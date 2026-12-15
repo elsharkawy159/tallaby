@@ -1,3 +1,5 @@
+import type { CodeNodeProps } from "../code/code-node";
+import { MAX_BLOCKS, normalizeBlocks, normalizeSettings, type SectionSchema, type StoredBlock } from "../code/section-schema";
 import type { ComponentNode, SectionInstance } from "../config/schema";
 import { recommendedImageSize, type RecommendedImageSize } from "./image-size";
 
@@ -20,6 +22,10 @@ import { recommendedImageSize, type RecommendedImageSize } from "./image-size";
  * node becomes a background `video` node (muted, autoplay, loop, no controls)
  * with the same id, style and role, marked `heroBanner` so it stays a banner
  * slot and turns back into a photo when a photo is chosen again.
+ *
+ * A Liquid kit hero (F-146h; Tallaby Classic since v11 and every Liquid theme)
+ * is a `custom-section` holding one `code` element, so its photos are settings
+ * and blocks, not nodes: see "Liquid heroes" below.
  */
 
 export type HeroBanners = {
@@ -33,6 +39,16 @@ export type HeroBanners = {
   srcs: string[];
   /** What to tell the seller to upload, from the first photo's ratio. */
   size?: RecommendedImageSize;
+  /**
+   * Set for a Liquid kit hero: `imageIds` are then its photo slots (a slide's
+   * block id for a carousel; `image`, `image_2` or `tile:<block id>` for a
+   * fixed hero), not node ids.
+   */
+  engine?: "liquid";
+  /** Most banners a carousel takes, when fewer than MAX_HERO_BANNERS (a Liquid slideshow's `max_blocks`). */
+  max?: number;
+  /** False when the hero can't play a video banner (a Liquid slide or photo setting): a video banner keeps the hero's own photo there. */
+  video?: boolean;
 };
 
 /** Most slides a carousel hero takes from this list. */
@@ -103,6 +119,13 @@ export function findHeroBanners(sections: readonly SectionInstance[], isNotHero:
     const designId = designIdOf(section);
     if (!tree?.length || (designId && isNotHero(designId))) continue;
 
+    const code = liquidHeroCode(section);
+    if (code) {
+      const hero = findLiquidHero(section.id, code);
+      if (hero) return hero;
+      continue;
+    }
+
     const carousel = find(tree, (n) => n.type === "carousel");
     if (carousel) {
       const photos = carousel.children.map(slidePhoto).filter((n): n is ComponentNode => Boolean(n));
@@ -148,6 +171,7 @@ const allIds = (sections: readonly SectionInstance[]) => {
 export function applyHeroBanners(sections: readonly SectionInstance[], hero: HeroBanners, srcs: readonly string[]): SectionInstance[] {
   return sections.map((section) => {
     if (section.id !== hero.sectionId || !section.componentTree) return section;
+    if (hero.engine === "liquid") return applyLiquidHero(section, hero, srcs);
     if (hero.kind === "fixed") {
       const ids = new Map(hero.imageIds.map((id, i) => [id, srcs[i] ?? ""] as const));
       return { ...section, componentTree: section.componentTree.map((node) => setSrc(node, ids)) };
@@ -189,8 +213,10 @@ export function applyHeroBanners(sections: readonly SectionInstance[], hero: Her
  * MAX_HERO_BANNERS.
  */
 export function heroBannerSrcs(hero: HeroBanners, banners: readonly string[]): string[] {
-  if (hero.kind === "fixed") return hero.imageIds.map((_, i) => banners[i] || hero.srcs[i] || "");
-  return banners.slice(0, MAX_HERO_BANNERS);
+  // A hero that can't play a video keeps its own photo where a video banner is (a carousel drops it).
+  const usable = (src: string | undefined) => (src && (hero.video !== false || !isHeroBannerVideo(src)) ? src : "");
+  if (hero.kind === "fixed") return hero.imageIds.map((_, i) => usable(banners[i]) || hero.srcs[i] || "");
+  return banners.filter((src) => usable(src)).slice(0, hero.max ?? MAX_HERO_BANNERS);
 }
 
 const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((value, i) => value === b[i]);
@@ -212,4 +238,179 @@ export function withHeroBanners(
   const srcs = heroBannerSrcs(hero, banners);
   if (!srcs.length || sameList(srcs, hero.srcs)) return sections;
   return applyHeroBanners(sections, hero, srcs);
+}
+
+// ── Liquid heroes (F-146h) ──
+//
+// A Liquid hero is known by its schema's shape, not by its `source` tag: a
+// template's sections carry no tag (only library inserts do,
+// `liquid:<entry>@<hash>`), and a store keeps its own copy of whichever kit
+// file it got, so the setting ids the kit heroes share are what stays true
+// across copies:
+// - a carousel: a `slide` block type with an `image` photo setting (kit `hero-slideshow`);
+// - a fixed hero: an `image` photo setting plus the heroes' own `button2_style`
+//   (`heroSettings` of `hero-split`, `hero-full` and `hero-editorial`), or plus
+//   the `word` text and `tile` photo blocks of `hero-mosaic`.
+// No other kit section has either shape (`hero-banners-liquid.test.ts`). New
+// values go through the schema (`normalizeSettings`, `normalizeBlocks`), as
+// every stored code element's do.
+
+type SettingDefs = SectionSchema["settings"];
+type LiquidHeroCode = { props: CodeNodeProps; kind: HeroBanners["kind"] };
+
+const hasSetting = (defs: SettingDefs, id: string, type: string) => defs.some((def) => def.type === type && "id" in def && def.id === id);
+const hasPhotoBlock = (schema: SectionSchema, type: string) => {
+  const def = schema.blocks.find((block) => block.type === type);
+  return Boolean(def && hasSetting(def.settings, "image", "image_picker"));
+};
+
+/** The section's code element props and hero kind, when the section is a Liquid kit hero. */
+function liquidHeroCode(section: SectionInstance): LiquidHeroCode | undefined {
+  const root = section.componentTree?.length === 1 ? section.componentTree[0] : undefined;
+  const node = root?.type === "section" && root.children.length === 1 ? root.children[0] : undefined;
+  if (node?.type !== "code") return undefined;
+  const raw = node.props as Partial<CodeNodeProps>;
+  const schema = raw.schema;
+  if (!schema || !Array.isArray(schema.settings) || !Array.isArray(schema.blocks)) return undefined;
+  const props = { ...raw, schema, settings: raw.settings ?? {}, blocks: Array.isArray(raw.blocks) ? raw.blocks : [] } as CodeNodeProps;
+  if (hasPhotoBlock(schema, "slide")) return { props, kind: "carousel" };
+  if (!hasSetting(schema.settings, "image", "image_picker")) return undefined;
+  if (hasSetting(schema.settings, "button2_style", "select")) return { props, kind: "fixed" };
+  if (hasSetting(schema.settings, "word", "text") && hasPhotoBlock(schema, "tile")) return { props, kind: "fixed" };
+  return undefined;
+}
+
+/** `hero-full` plays a video file as its background (`media: "video"` and `video`). */
+const playsVideo = (schema: SectionSchema) => hasSetting(schema.settings, "video", "video_url") && hasSetting(schema.settings, "media", "select");
+
+/** A photo slot's picture: the photo, else its phone crop. */
+const photoOf = (settings: Record<string, unknown>) => str(settings.image) || str(settings.image_tall);
+
+const TILE = "tile:";
+
+function findLiquidHero(sectionId: string, { props, kind }: LiquidHeroCode): HeroBanners | null {
+  const { schema, settings, blocks } = props;
+  if (kind === "carousel") {
+    const slides = blocks.filter((block) => block.type === "slide" && photoOf(block.settings));
+    if (!slides.length) return null;
+    // Slides without a photo stay and count against the schema's block cap.
+    const room = Math.min(schema.max_blocks ?? MAX_BLOCKS, MAX_BLOCKS) - (blocks.length - slides.length);
+    return {
+      sectionId,
+      kind,
+      imageIds: slides.map((block) => block.id),
+      srcs: slides.map((block) => photoOf(block.settings)),
+      engine: "liquid",
+      ...(room < MAX_HERO_BANNERS && { max: Math.max(room, 1) }),
+      video: false,
+    };
+  }
+  const video = playsVideo(schema);
+  const slots: [string, string][] = [];
+  const main = video && settings.media === "video" && str(settings.video) ? str(settings.video) : photoOf(settings);
+  if (main) slots.push(["image", main]);
+  if (hasSetting(schema.settings, "image_2", "image_picker") && str(settings.image_2)) slots.push(["image_2", str(settings.image_2)]);
+  for (const block of blocks) if (block.type === "tile" && photoOf(block.settings)) slots.push([`${TILE}${block.id}`, photoOf(block.settings)]);
+  if (!slots.length) return null;
+  return { sectionId, kind, imageIds: slots.map(([id]) => id), srcs: slots.map(([, src]) => src), engine: "liquid", video };
+}
+
+/**
+ * A photo slot's settings showing `src`. Its phone crop goes, so phones show
+ * the banner too; a new photo also drops the old photo's description (it
+ * described another picture), and the schema's empty default takes its place.
+ */
+const withPhoto = (settings: Record<string, unknown>, src: string) => {
+  const { image_tall: _tall, image_alt: alt, ...rest } = settings;
+  return { ...rest, ...(str(settings.image) === src && alt !== undefined && { image_alt: alt }), image: src };
+};
+
+/** A cloned slide's id: `<id>-b<n>`, unused and within the 40-character block id limit. */
+const cloneId = (id: string, taken: ReadonlySet<string>) => {
+  for (let n = 1; ; n += 1) {
+    const suffix = `-b${n}`;
+    const next = `${id.slice(0, 40 - suffix.length)}${suffix}`;
+    if (!taken.has(next)) return next;
+  }
+};
+
+/**
+ * The Liquid hero showing `srcs`, as `applyHeroBanners` does for trees: a
+ * fixed hero fills its slots in order; a carousel reuses its photo slides in
+ * order, drops extra ones and clones the last one for new banners (its words
+ * and links too). A video banner reaches only `hero-full`'s main photo.
+ */
+function applyLiquidHero(section: SectionInstance, hero: HeroBanners, srcs: readonly string[]): SectionInstance {
+  const code = liquidHeroCode(section);
+  if (!code || code.kind !== hero.kind) return section;
+  const { schema } = code.props;
+  let settings: Record<string, unknown> = code.props.settings;
+  let blocks: StoredBlock[];
+
+  if (hero.kind === "carousel") {
+    const wanted = srcs.filter((src) => src && !isHeroBannerVideo(src)).slice(0, hero.max ?? MAX_HERO_BANNERS);
+    if (!wanted.length) return section;
+    const taken = new Set(code.props.blocks.map((block) => block.id));
+    blocks = [];
+    let used = 0;
+    let last: StoredBlock | undefined;
+    for (const block of code.props.blocks) {
+      if (block.type !== "slide" || !photoOf(block.settings)) {
+        blocks.push(block);
+        continue;
+      }
+      last = block;
+      if (used >= wanted.length) continue;
+      blocks.push({ ...block, settings: withPhoto(block.settings, wanted[used]!) });
+      used += 1;
+    }
+    for (; used < wanted.length && last; used += 1) {
+      const id = cloneId(last.id, taken);
+      taken.add(id);
+      blocks.push({ ...last, id, settings: withPhoto(structuredClone(last.settings), wanted[used]!) });
+    }
+  } else {
+    blocks = code.props.blocks.map((block) => ({ ...block }));
+    const video = playsVideo(schema);
+    hero.imageIds.forEach((slot, i) => {
+      const src = srcs[i];
+      if (!src) return;
+      if (isHeroBannerVideo(src)) {
+        // The photo stays as the video's poster.
+        if (slot === "image" && video) settings = { ...settings, media: "video", video: src };
+        return;
+      }
+      if (slot === "image") settings = { ...withPhoto(settings, src), ...(video && { media: "image" }) };
+      else if (slot === "image_2") settings = { ...settings, image_2: src };
+      else if (slot.startsWith(TILE)) {
+        const block = blocks.find((b) => b.type === "tile" && b.id === slot.slice(TILE.length));
+        if (block) block.settings = withPhoto(block.settings, src);
+      }
+    });
+  }
+
+  const props: CodeNodeProps = { ...code.props, settings: normalizeSettings(schema.settings, settings), blocks: normalizeBlocks(schema, blocks) };
+  const root = section.componentTree![0]!;
+  return { ...section, componentTree: [{ ...root, children: [{ ...root.children[0]!, props }] }] };
+}
+
+/**
+ * A Liquid hero with `alt` as the description of each banner photo (a slide's,
+ * the main photo's or a tile's `image_alt`; `image_2` has none). Other
+ * sections, and a tree hero, are returned as they are.
+ */
+export function withLiquidHeroAlt(sections: readonly SectionInstance[], hero: HeroBanners, alt: { ar: string; en: string }): SectionInstance[] {
+  return sections.map((section) => {
+    if (hero.engine !== "liquid" || section.id !== hero.sectionId) return section;
+    const code = liquidHeroCode(section);
+    if (!code) return section;
+    const slots = new Set(hero.imageIds);
+    const blockSlot = (id: string) => (hero.kind === "carousel" ? id : `${TILE}${id}`);
+    const { schema } = code.props;
+    const settings = slots.has("image") && hero.kind === "fixed" ? { ...code.props.settings, image_alt: alt } : code.props.settings;
+    const blocks = code.props.blocks.map((block) => (slots.has(blockSlot(block.id)) ? { ...block, settings: { ...block.settings, image_alt: alt } } : block));
+    const props: CodeNodeProps = { ...code.props, settings: normalizeSettings(schema.settings, settings), blocks: normalizeBlocks(schema, blocks) };
+    const root = section.componentTree![0]!;
+    return { ...section, componentTree: [{ ...root, children: [{ ...root.children[0]!, props }] }] };
+  });
 }

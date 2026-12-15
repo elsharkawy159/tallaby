@@ -1,5 +1,5 @@
 import type { ComponentNode, SectionInstance } from "@workspace/store-sections";
-import { applyHeroBanners, findHeroBanners } from "@workspace/store-sections/hero-banners";
+import { applyHeroBanners, findHeroBanners, withLiquidHeroAlt } from "@workspace/store-sections/hero-banners";
 import type { StockPhoto } from "@/lib/stock-photos/stock-photos.lib";
 
 /**
@@ -104,6 +104,12 @@ export function withIndustryBanners(
 ): SectionInstance[] | null {
   const hero = urls.length ? findHeroBanners(sections, isNotHero) : null;
   if (!hero) return null;
+  if (hero.engine === "liquid") {
+    // A Liquid hero (Tallaby Classic since v11): its slide blocks take the banners, then their description.
+    const filled = applyHeroBanners(sections, hero, urls);
+    const after = findHeroBanners(filled, isNotHero);
+    return after ? withLiquidHeroAlt(filled, after, alt) : filled;
+  }
   const ids = new Set(hero.imageIds);
   return applyHeroBanners(sections, hero, urls).map((section) =>
     section.id === hero.sectionId && section.componentTree ? { ...section, componentTree: section.componentTree.map((node) => withAlt(node, ids, alt, locale)) } : section,

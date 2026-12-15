@@ -307,7 +307,7 @@ export function DesignSystemEditor({
                 <FaviconField value={brand.faviconUrl} onChange={(faviconUrl) => setBrand((b) => ({ ...b, faviconUrl }))} disabled={readOnly || savingBrand} />
                 {/* Only a theme whose hero has photos gets banners (owner, 2026-10-31). */}
                 {heroBanners && (
-                  <HeroBannerList kind={heroBanners.hero.kind} size={heroBanners.hero.size} value={banners} onChange={setBanners} disabled={readOnly || savingBrand || conflict} />
+                  <HeroBannerList kind={heroBanners.hero.kind} size={heroBanners.hero.size} max={heroBanners.hero.max} video={heroBanners.hero.video} value={banners} onChange={setBanners} disabled={readOnly || savingBrand || conflict} />
                 )}
                 <Note>{t("brand.hint")}</Note>
                 <div className="flex justify-end max-[720px]:[&>*]:flex-1">

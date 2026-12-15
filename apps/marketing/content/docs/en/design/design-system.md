@@ -2,7 +2,7 @@
 title: Brand & style
 description: Change your Tallaby store's colors, fonts, corners, spacing and motion in one place, and every section changes.
 order: 20
-updated: 2026-12-14
+updated: 2026-12-15
 sources:
   - packages/store-sections/src/config/schema.ts
   - packages/store-sections/src/core/theme.ts
@@ -35,7 +35,7 @@ The same colors and fonts are in the editor under **Brand**, along with motion: 
 
 ## Can a banner be a video?
 
-Yes. Under **Store banner**, upload an MP4 video (up to 50 MB) instead of a photo. It plays on its own, muted and on repeat, at the top of your home page. It shows as soon as you press save.
+Yes. Under **Store banner**, upload an MP4 video (up to 50 MB) instead of a photo. It plays on its own, muted and on repeat, at the top of your home page. It shows as soon as you press save. Some top sections, such as a slideshow, show photos only: then **Store banner** has no video option.
 
 ## How does a change reach every section?
 

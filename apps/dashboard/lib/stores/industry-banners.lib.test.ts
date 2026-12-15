@@ -57,7 +57,8 @@ describe("industry banners", () => {
     const urls = checkedBanners(null, "sports")!;
     const sections = withIndustryBanners(home.sections, urls, { ar: "رياضة", en: "Sports" }, "ar", isNotHeroDesign)!;
     expect(findHeroBanners(sections, isNotHeroDesign)!.srcs).toEqual(urls);
-    expect(JSON.stringify(sections[0])).toContain('"alt":"رياضة"');
+    // Classic's hero is Liquid since v11: each slide's `image_alt` names the trade.
+    expect(JSON.stringify(sections[0])).toContain('"image_alt":{"ar":"رياضة","en":"Sports"}');
     expect(JSON.stringify(sections[0])).not.toContain("علب هدايا");
     expect(sections.slice(1)).toEqual(home.sections.slice(1));
     expect(validatePageContent({ ...home, sections }, { allowedSections: storeSectionRegistry.allowedSections() }).success).toBe(true);
