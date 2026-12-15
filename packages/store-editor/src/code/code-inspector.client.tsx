@@ -24,7 +24,6 @@ import {
   addBlock,
   asLocalized,
   codeFileOf,
-  groupSettings,
   labelText,
   listLimit,
   moveBlock,
@@ -51,6 +50,7 @@ import { codePreviewInput } from "./code-preview.lib";
 import { IDLE_PREVIEW_STORE, useCodePreview } from "./code-preview.client";
 import { parseSettingMark } from "../lib/section-only.lib";
 import { CardPicture } from "../panels/add/liquid-library.client";
+import { blockTitle, groupOfSetting, initialOpenGroups, settingGroups } from "./setting-groups.lib";
 
 // CodeMirror loads only when the Code tab opens (never in the editor's first bundle).
 const CodeEditor = lazy(() => import("./code-editor.client"));
@@ -208,7 +208,10 @@ export function LiquidSectionInspector({
   const mediaStore = useMemo(() => ({ storeId, readOnly }), [storeId, readOnly]);
   const box = useRef<HTMLDivElement>(null);
   const focusMark = parseSettingMark(focusSetting) ? focusSetting : undefined;
-  const focus = useMemo(() => (focusMark ? { blockId: parseSettingMark(focusMark)!.blockId, request: focusRequest } : undefined), [focusMark, focusRequest]);
+  const focus = useMemo(() => {
+    const parsed = parseSettingMark(focusMark);
+    return parsed ? { blockId: parsed.blockId, settingId: parsed.settingId, request: focusRequest } : undefined;
+  }, [focusMark, focusRequest]);
   useEffect(() => {
     if (!focusMark) return;
     // A block's panel opens on the next render: look again for a few frames.
@@ -495,8 +498,8 @@ export function CodeContent({
   uiLocale: string;
   catalog: Catalog;
   readOnly: boolean;
-  /** The block whose panel a click on the page opened (F-146d); `request` changes on every click. */
-  focus?: { blockId?: string; request: unknown };
+  /** The setting (or block) a click on the page asked for (F-146d); `request` changes on every click. */
+  focus?: { blockId?: string; settingId?: string; request: unknown };
 }) {
   const t = useTranslations("storeEditor.code.content");
   const tInspector = useTranslations("storeEditor.inspector");
@@ -512,17 +515,96 @@ export function CodeContent({
       {schema.settings.length === 0 && schema.blocks.length === 0 && (
         <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">{t("noSettings")}</p>
       )}
-      {/* One group per schema `header`, so a long list reads in parts (F-146c). */}
-      {groupSettings(schema.settings).map((group, index) => (
-        <section key={index} className={cn("space-y-4", index > 0 && "border-t border-(--s-line-soft) pt-4")}>
-          {group.title !== undefined && <h3 className="text-xs font-semibold text-muted-foreground">{labelText(group.title, uiLocale)}</h3>}
-          {group.settings.map((def, i) => (
-            <SettingField key={def.id ?? `label-${i}`} def={def} values={settings} onChange={setSectionSetting} idPrefix={`${node.id}-s`} target={target} />
-          ))}
-        </section>
-      ))}
+      {/* Keyed by the node: another section starts with its own groups folded. */}
+      <SettingGroups
+        key={node.id}
+        settingDefs={schema.settings}
+        values={settings}
+        onChange={setSectionSetting}
+        idPrefix={`${node.id}-s`}
+        target={target}
+        focusSettingId={focus?.blockId ? undefined : focus?.settingId}
+        focusRequest={focus?.request}
+      />
       {schema.blocks.length > 0 && <BlocksEditor node={node} blockDefs={schema.blocks} maxBlocks={schema.maxBlocks} onEdit={onEdit} target={target} focus={focus} />}
     </div>
+  );
+}
+
+/**
+ * The section's settings in groups (F-147c): the main group open, each later
+ * one (a schema `header`, or "More options" when there are none) a folded row.
+ * A click on the page opens the group of the setting it names.
+ */
+function SettingGroups({
+  settingDefs,
+  values,
+  onChange,
+  idPrefix,
+  target,
+  focusSettingId,
+  focusRequest,
+}: {
+  settingDefs: CodeSettingDef[];
+  values: Record<string, unknown>;
+  onChange: (id: string, value: unknown) => void;
+  idPrefix: string;
+  target: FieldTarget;
+  focusSettingId?: string;
+  focusRequest?: unknown;
+}) {
+  const t = useTranslations("storeEditor.code.content");
+  const groups = useMemo(() => settingGroups(settingDefs, isEditableSetting), [settingDefs]);
+  const [open, setOpen] = useState(() => initialOpenGroups(groups, focusSettingId));
+  const focusGroup = groupOfSetting(groups, focusSettingId);
+  useEffect(() => {
+    if (focusGroup) setOpen((current) => (current.has(focusGroup) ? current : new Set(current).add(focusGroup)));
+  }, [focusGroup, focusRequest]);
+  const toggle = (key: string) =>
+    setOpen((current) => {
+      const next = new Set(current);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+
+  return (
+    <>
+      {groups.map((group) => {
+        const fields = group.settings.map((def, i) => <SettingField key={def.id ?? `label-${i}`} def={def} values={values} onChange={onChange} idPrefix={idPrefix} target={target} />);
+        const title = group.title !== undefined ? labelText(group.title, target.uiLocale) : "";
+        if (group.kind === "main") {
+          return (
+            <section key={group.key} className="space-y-4">
+              {title && <h3 className="text-xs font-semibold text-muted-foreground">{title}</h3>}
+              {fields}
+            </section>
+          );
+        }
+        const isOpen = open.has(group.key);
+        const panelId = `${idPrefix}-group-${group.key}`;
+        return (
+          <section key={group.key} className="border-t border-(--s-line-soft) pt-2" data-setting-group={group.key}>
+            <h3>
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                aria-controls={isOpen ? panelId : undefined}
+                onClick={() => toggle(group.key)}
+                className="flex w-full items-center gap-2 rounded-md py-1.5 text-start text-sm font-semibold hover:text-(--s-primary) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--s-primary)/40"
+              >
+                <span className="min-w-0 flex-1 truncate">{title || t("moreOptions")}</span>
+                <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-180")} aria-hidden />
+              </button>
+            </h3>
+            {isOpen && (
+              <div id={panelId} className="space-y-4 pt-2 pb-1">
+                {fields}
+              </div>
+            )}
+          </section>
+        );
+      })}
+    </>
   );
 }
 
@@ -559,6 +641,22 @@ function BlocksEditor({
     if (!over || active.id === over.id) return;
     editBlocks((list) => moveBlock(list, list.findIndex((b) => b.id === active.id), list.findIndex((b) => b.id === over.id)), "move");
   };
+  // One "Add" per block type: the main action while the list is empty, outlined below it after.
+  const addButtons = (primary: boolean) =>
+    blockDefs.map((def) => (
+      <Button
+        key={def.type}
+        type="button"
+        variant={primary ? "default" : "outline"}
+        size="sm"
+        className={primary ? undefined : "flex-1"}
+        disabled={locked || full}
+        onClick={() => editBlocks((list) => addBlock(list, def, maxBlocks), "add")}
+      >
+        <Plus aria-hidden />
+        {t("add", { name: labelText(def.name, target.uiLocale) || def.type })}
+      </Button>
+    ));
 
   return (
     <fieldset className="space-y-2">
@@ -568,13 +666,21 @@ function BlocksEditor({
           {blocks.length}/{maxBlocks}
         </span>
       </legend>
-      {known.length === 0 && <p className="text-xs text-muted-foreground">{t("empty")}</p>}
+      {known.length === 0 && (
+        // Nothing yet (an FAQ with no questions): say so, and offer the first one (F-147c).
+        <div className="space-y-2.5 rounded-lg border border-dashed p-3 text-center">
+          <p className="text-xs text-muted-foreground">{t("empty")}</p>
+          <div className="flex flex-wrap justify-center gap-1.5">{addButtons(true)}</div>
+        </div>
+      )}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={known.map((b) => b.id)} strategy={verticalListSortingStrategy}>
           <ul className="space-y-1.5">
             {known.map((block, index) => {
               const def = blockDefs.find((d) => d.type === block.type)!;
               const name = labelText(def.name, target.uiLocale) || block.type;
+              // The row reads as its first text (the question, the slide title), else the block's name.
+              const title = blockTitle(def, block, target.locale, target.defaultLocale) ?? name;
               return (
                 <SortableBlock key={block.id} id={block.id} label={t("dragHandle", { name: `${name} ${index + 1}` })} disabled={locked}>
                   <div className="flex min-w-0 flex-1 items-center gap-1">
@@ -585,7 +691,7 @@ function BlocksEditor({
                       className="flex min-w-0 flex-1 items-center gap-1.5 py-1 text-start text-sm"
                     >
                       <span className="min-w-0 flex-1 truncate">
-                        {name} <span className="text-xs text-muted-foreground">#{index + 1}</span>
+                        {title} <span className="text-xs text-muted-foreground">#{index + 1}</span>
                       </span>
                       <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open === block.id && "rotate-180")} aria-hidden />
                     </button>
@@ -623,22 +729,7 @@ function BlocksEditor({
           </ul>
         </SortableContext>
       </DndContext>
-      <div className="flex flex-wrap gap-1.5">
-        {blockDefs.map((def) => (
-          <Button
-            key={def.type}
-            type="button"
-            variant="outline"
-            size="sm"
-            className="flex-1"
-            disabled={locked || full}
-            onClick={() => editBlocks((list) => addBlock(list, def, maxBlocks), "add")}
-          >
-            <Plus aria-hidden />
-            {t("add", { name: labelText(def.name, target.uiLocale) || def.type })}
-          </Button>
-        ))}
-      </div>
+      {known.length > 0 && <div className="flex flex-wrap gap-1.5">{addButtons(false)}</div>}
       {full && <p className="text-xs text-muted-foreground">{t("full")}</p>}
     </fieldset>
   );

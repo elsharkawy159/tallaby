@@ -9,7 +9,7 @@ import { codeNodeFromFile } from "@workspace/store-sections/code-server";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import { CodeSectionEntry } from "../panels/add/code-section-entry.client";
-import { CodeNodeInspector } from "./code-inspector.client";
+import { CodeNodeInspector, LiquidSectionInspector } from "./code-inspector.client";
 import { CodePreviewValueProvider, renderCanvasCodeNode } from "./code-preview.client";
 import { codePreviewInput, createCodePreviewRunner, createCodePreviewStore, previewKey } from "./code-preview.lib";
 
@@ -188,6 +188,76 @@ describe("code node inspector", () => {
     const html = inspector({ locale: "ar", defaultLocale: "en" });
     expect(html).toContain('value="مرحبا"');
     expect(html).toMatch(/<fieldset disabled=""[^>]*>.*?id="n1-s-f_color"/s);
+  });
+
+  describe("groups and blocks (F-147c)", () => {
+    const GROUPED = {
+      name: "Grouped",
+      settings: [
+        { type: "text", id: "g_title", label: "L title" },
+        { type: "header", content: "Layout" },
+        { type: "select", id: "g_layout", label: "L layout", options: [{ value: "a", label: "Opt A" }] },
+        { type: "header", content: "Section style" },
+        { type: "range", id: "g_space", label: "L space", min: 0, max: 10 },
+      ],
+      blocks: [{ type: "item", name: "Item", settings: [{ type: "text", id: "label", label: "Item text" }] }],
+      max_blocks: 3,
+    };
+    const later = (html: string, title: string) => html.match(new RegExp(`<button[^>]*aria-expanded="(true|false)"[^>]*>(?:(?!</button>).)*${title}`, "s"))?.[1];
+
+    it("shows the first group open and folds the later ones", () => {
+      const html = inspector({ node: codeNode({ schema: GROUPED, settings: {} }) });
+      expect(html).toContain('id="n1-s-g_title"');
+      expect(later(html, "Layout")).toBe("false");
+      expect(later(html, "Section style")).toBe("false");
+      expect(html).not.toContain('id="n1-s-g_layout"');
+      expect(html).not.toContain('id="n1-s-g_space"');
+    });
+
+    it("folds the display options under More options when the schema has no headers", () => {
+      const schema = { ...GROUPED, settings: GROUPED.settings.filter((s) => s.type !== "header") };
+      const html = inspector({ node: codeNode({ schema, settings: {} }) });
+      expect(html).toContain('id="n1-s-g_title"');
+      expect(later(html, en.storeEditor.code.content.moreOptions)).toBe("false");
+      expect(html).not.toContain('id="n1-s-g_layout"');
+    });
+
+    it("opens the group of the setting clicked on the page", () => {
+      const html = render(
+        withCode,
+        <LiquidSectionInspector
+          node={codeNode({ schema: GROUPED, settings: {} })}
+          onEdit={() => {}}
+          codeEditing={false}
+          locale="en"
+          defaultLocale="en"
+          uiLocale="en"
+          catalog={catalog}
+          storeId="s1"
+          readOnly={false}
+          focusSetting="g_space"
+        />,
+      );
+      expect(later(html, "Section style")).toBe("true");
+      expect(html).toContain('id="n1-s-g_space"');
+      expect(later(html, "Layout")).toBe("false");
+    });
+
+    it("shows a message and a main Add button while there are no blocks", () => {
+      const html = inspector({ node: codeNode({ schema: GROUPED, settings: {}, blocks: [] }) });
+      expect(html).toContain(en.storeEditor.code.blocks.empty);
+      expect(html.match(/Add Item/g)).toHaveLength(1);
+      // With blocks, the message goes and Add stays.
+      expect(inspector()).not.toContain(en.storeEditor.code.blocks.empty);
+      expect(inspector()).toContain("Add Item");
+    });
+
+    it("titles a block row with its first text, else the block's name", () => {
+      const html = inspector();
+      // b1 has the text "A"; b2 has none.
+      expect(html).toMatch(/truncate">A<!-- --> <span[^>]*>#<!-- -->1/);
+      expect(html).toMatch(/truncate">Item<!-- --> <span[^>]*>#<!-- -->2/);
+    });
   });
 });
 

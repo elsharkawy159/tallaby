@@ -78,10 +78,11 @@ describe("inspector of a Liquid section (F-146c)", () => {
       // Even a click on its code element selects the section.
       store.getState().select({ target: "page", sectionId: section.id, nodeId: "code-liq" });
       const html = render(store, adapter);
-      // Its settings, the second group under its schema header.
-      for (const text of ["Heading", "What they say", "Look", "Layout", "Cards", "Quote", "Show stars", "Columns"]) expect(html).toContain(text);
+      // Its settings: the first group open, the one under its schema header folded (F-147c).
+      for (const text of ["Heading", "What they say", "Look"]) expect(html).toContain(text);
       expect(html.indexOf("Heading")).toBeLessThan(html.indexOf(">Look<"));
-      expect(html.indexOf(">Look<")).toBeLessThan(html.indexOf("Layout"));
+      expect(html).toMatch(/aria-expanded="false"[^>]*><span[^>]*>Look</);
+      for (const text of ["Layout", "Show stars", "Columns"]) expect(html).not.toContain(text);
       // Its blocks: listed, with add and remove.
       expect(html).toContain(en.storeEditor.code.blocks.title);
       expect(html).toContain("Add Review");
@@ -104,7 +105,7 @@ describe("inspector of a Liquid section (F-146c)", () => {
     const store = setup([section], true);
     store.getState().select({ target: "page", sectionId: section.id });
     const html = render(store, withCode, "ar");
-    for (const text of ["العنوان", "الشكل", "الترتيب", "بطاقات", "إظهار النجوم"]) expect(html).toContain(text);
+    for (const text of ["العنوان", "الشكل"]) expect(html).toContain(text);
     expect(html).toContain(ar.storeEditor.style.shell.scheme);
   });
 

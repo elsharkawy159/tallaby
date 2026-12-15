@@ -1098,6 +1098,7 @@
       "content": {
         "noSettings": "This code has no settings yet. Add them to the schema in the Code tab.",
         "richTextHint": "You can use simple HTML for bold text and links.",
+        "moreOptions": "More options",
         "align": {
           "left": "Left",
           "center": "Center",
@@ -1137,7 +1138,7 @@
       },
       "blocks": {
         "title": "Blocks",
-        "empty": "No blocks yet.",
+        "empty": "Nothing here yet. Add the first one.",
         "add": "Add {name}",
         "remove": "Remove {name}",
         "dragHandle": "Drag & Drop to reorder {name}",
