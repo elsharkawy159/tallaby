@@ -10,7 +10,7 @@ import { drawCodePieces } from "./draw-store-elements";
 import { checkLiquidSource, renderLiquid } from "./liquid.server";
 import type { LiquidScope } from "./liquid-objects";
 import { renderCodePreview } from "./preview-code.server";
-import { clearCodeRenderCache, renderCodeNode } from "./render-code.server";
+import { clearCodeRenderCache, codeNodeRenderer, renderCodeNode } from "./render-code.server";
 import { MAX_STORE_ELEMENTS, STORE_ELEMENT_TYPES, elementPlaceholder, readElementArgs, storeElementArgs } from "./store-elements";
 
 const FORM = { id: "f1", fields: [{ key: "email", type: "email" as const, label: "Email", required: true }] };
@@ -105,6 +105,21 @@ describe("{% store_element %} on the storefront", () => {
   it("loads the forms a section's settings hold with the page's others", () => {
     const instance = { id: "i", sectionId: "custom-section", version: 1, props: {}, componentTree: [codeNode("<p>x</p>")] };
     expect(collectFormIds([instance], storeSectionRegistry)).toEqual(["f1"]);
+  });
+
+  it("a preview renderer keeps the store elements and sends site links through its href (template gallery)", () => {
+    const href = (path: string) => `/preview?to=${encodeURIComponent(path)}`;
+    const render = codeNodeRenderer({ href });
+    const node = codeNode(`<div class="hero"><a href="/products?category=a&amp;b=1">Shop</a>{% store_element 'search', placeholder: 'Find' %}<section><a href="/about">About</a></section><a href="https://x.com/">X</a></div>`);
+    const html = renderToStaticMarkup(<>{render(node, context(), undefined)}</>);
+    expect(html).toContain(`href="/preview?to=${encodeURIComponent("/products?category=a&b=1")}"`);
+    expect(html).toContain(`href="/preview?to=${encodeURIComponent("/about")}"`);
+    expect(html).toContain('role="search"');
+    expect(html).toContain('placeholder="Find"');
+    expect(html).toContain('href="https://x.com/"');
+    // Without store elements: the cleaned HTML, links rewritten the same way.
+    const plain = renderToStaticMarkup(<>{render(codeNode(`<a href="/faq?a=1&amp;b=2">FAQ</a>`), context(), undefined)}</>);
+    expect(plain).toBe(`<div data-node-id="n1" class="code-node"><a href="/preview?to=${encodeURIComponent("/faq?a=1&b=2")}">FAQ</a></div>`);
   });
 });
 

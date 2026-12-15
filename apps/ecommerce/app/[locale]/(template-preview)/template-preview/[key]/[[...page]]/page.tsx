@@ -17,7 +17,7 @@ import {
   type ProductDetail,
   type RenderContext,
 } from "@workspace/store-sections/render";
-import { codePageCss, renderCodeHtml } from "@workspace/store-sections/code-render";
+import { codeNodeRenderer, codePageCss } from "@workspace/store-sections/code-render";
 import { CarouselRuntime, MotionRuntime, PhotoToolsRuntime } from "@workspace/store-sections/client";
 import { prepareTemplateForStore, resolveDemoCatalog, templateDemoProduct, templateFormNeeds, type TemplateDemo, type TemplateMeta } from "@workspace/store-sections/templates";
 import { starterPreviewForm } from "@workspace/lib/store-forms/starter";
@@ -213,10 +213,9 @@ function buildContext(
     mode: "public",
     // Only our own templates' code is drawn here (F-130), never a seller's. `defaultLocale`: Liquid's links stay unprefixed, as `previewHref` reads them.
     codeSections: { enabled: true, storeId: `template-preview:${key}`, pageType: "page", passThrough: false, currency: "EGP", designSystem: site.designSystem, defaultLocale: locale },
-    renderCodeNode: (node, ctx, scope) => {
-      const html = renderCodeHtml(node, ctx, scope).replace(/ href="(\/[^"]*)"/g, (_, href: string) => ` href="${previewHref(href.replaceAll("&amp;", "&")).replaceAll("&", "&amp;").replaceAll('"', "&quot;")}"`);
-      return html ? <div data-node-id={node.id} className="code-node" dangerouslySetInnerHTML={{ __html: html }} /> : null;
-    },
+    // With its store elements (the search box, a newsletter form, a countdown, a video), as a storefront draws
+    // them; site links stay inside the preview (store elements link through `Link` below).
+    renderCodeNode: codeNodeRenderer({ href: previewHref }),
     reveal: true,
     revealDefault: site.designSystem.motion?.default,
     locale,

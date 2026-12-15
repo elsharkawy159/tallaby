@@ -28,6 +28,7 @@ import { codeCssTargets } from "../elements/style";
 import { cleanCodeOutput, type CodeOutput } from "./code-output";
 import { blockSettingDefs, readCodeProps, type RenderableCodeProps } from "./code-props";
 import { isListSource, productSourceKey, sourceListNode, type ArticleListSource, type CollectionListSource, type ProductListSource } from "./list-source";
+import type { CodePiece } from "./code-pieces";
 import { drawCodePieces } from "./draw-store-elements";
 import { renderLiquid } from "./liquid.server";
 import {
@@ -470,7 +471,42 @@ function renderCodeOutput(node: ComponentNode, ctx: RenderContext, scope?: DataR
 
 /** `ctx.renderCodeNode` for the storefront's server render. */
 export function renderCodeNode(node: ComponentNode, ctx: RenderContext, scope: DataRecord | undefined): ReactNode {
-  const { html, tree } = renderCodeOutput(node, ctx, scope);
+  return drawCodeOutput(renderCodeOutput(node, ctx, scope), node, ctx, scope);
+}
+
+/**
+ * A `ctx.renderCodeNode` like `renderCodeNode`, store elements included, whose
+ * site-relative links (`href="/…"`) go through `href` first: the template
+ * gallery's preview keeps its visitors inside the preview. Store elements link
+ * through `ctx.Link`, which the caller rewrites itself.
+ */
+export function codeNodeRenderer({ href }: { href: (path: string) => string }): NonNullable<RenderContext["renderCodeNode"]> {
+  return (node, ctx, scope) => {
+    const { html, tree } = renderCodeOutput(node, ctx, scope);
+    return drawCodeOutput({ html: rewriteHtmlLinks(html, href), ...(tree && { tree: rewriteTreeLinks(tree, href) }) }, node, ctx, scope);
+  };
+}
+
+/** The cleaner writes attributes double-quoted, `&` as `&amp;`. */
+function rewriteHtmlLinks(html: string, href: (path: string) => string): string {
+  return html.replace(/ href="(\/[^"]*)"/g, (_, path: string) => ` href="${href(path.replaceAll("&amp;", "&")).replaceAll("&", "&amp;").replaceAll('"', "&quot;")}"`);
+}
+
+/** A tag's `props` hold decoded values (React escapes them); whole-HTML pieces are cleaned HTML. */
+function rewriteTreeLinks(pieces: readonly CodePiece[], href: (path: string) => string): CodePiece[] {
+  return pieces.map((piece) => {
+    if (typeof piece === "string" || "element" in piece) return piece;
+    const link = piece.props.href;
+    return {
+      ...piece,
+      ...(typeof link === "string" && link.startsWith("/") && { props: { ...piece.props, href: href(link) } }),
+      ...(piece.html !== undefined && { html: rewriteHtmlLinks(piece.html, href) }),
+      ...(piece.kids && { kids: rewriteTreeLinks(piece.kids, href) }),
+    };
+  });
+}
+
+function drawCodeOutput({ html, tree }: CodeOutput, node: ComponentNode, ctx: RenderContext, scope: DataRecord | undefined): ReactNode {
   if (tree) {
     return (
       <div data-node-id={node.id} className="code-node">

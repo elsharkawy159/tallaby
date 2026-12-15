@@ -13,6 +13,27 @@ import { stockPhoto } from "./stock-photos";
 const INDUSTRIES = [...STOCK_INDUSTRIES, undefined];
 const json = (value: unknown) => JSON.stringify(value);
 
+// Pexels photos once in the stock sets that show a person (a face, a body, hands or feet) or a mannequin. A
+// section's default photos never show people (store-templates skill), whatever the store's industry (2026-12-15).
+const PEOPLE_PHOTO_IDS = [
+  6567651, 6919423, 11952304, 6567204, 9212993, 25361524, 6833756, 8311880, 5236997, 12700583, 7778906, 8387127, 2680272, 1343522, 5560288, 7857501, 4901935,
+  8117154, 27954772, 4792720, 5650531, 4482931, 10873814, 6159660, 10221846, 14490634, 39200939, 18436011, 8900035, 7677886, 34587985, 111159, 6974751, 5275834,
+  32950999, 19916130, 3661452, 32950998, 39485366, 25596879, 3838705, 19146676, 40006615, 17979564, 7509916, 1697570, 8762862, 6001451, 11124936, 4866043, 14797864,
+  8436608, 16903641, 14253964, 34930123, 38333259, 5264088, 34442582, 17029940, 19477337, 39934744, 27837173, 20362433, 4898085, 6334697, 35996127,
+];
+
+describe("stock photos", () => {
+  it("no industry set holds a photo of people", () => {
+    for (const industry of INDUSTRIES) {
+      for (let i = 0; i < 10; i++) {
+        const id = Number(/\/photos\/(\d+)\//.exec(stockPhoto(industry, i))?.[1]);
+        expect(id, `${industry ?? "general"} #${i}`).toBeGreaterThan(0);
+        expect(PEOPLE_PHOTO_IDS, `${industry ?? "general"} #${i}`).not.toContain(id);
+      }
+    }
+  });
+});
+
 describe("photo slots", () => {
   it("formats and matches slots", () => {
     expect(photoSlot("photo", 3)).toBe("stock:photo:3");
