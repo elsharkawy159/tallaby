@@ -25,6 +25,7 @@ import { LOYALTY_ENTRIES } from "./entries/loyalty";
 import { NEWSLETTER_ENTRIES } from "./entries/newsletter";
 import { PAGE_HEADER_ENTRIES } from "./entries/page-header";
 import { PAYMENT_ENTRIES } from "./entries/payment";
+import { POPUP_ENTRIES } from "./entries/popups";
 import { PRODUCT_ENTRIES } from "./entries/products";
 import { PROMOTION_ENTRIES } from "./entries/promotions";
 import { RICH_TEXT_ENTRIES } from "./entries/rich-text";
@@ -41,7 +42,7 @@ export type { LibraryEntry, LiquidLibraryCard } from "./types";
 export { codeFileHash, kitSourceHash, liquidSourceTag, parseLiquidSource } from "./source";
 
 /** In Add panel order: category by category, then the entries of each in order. */
-export const LIQUID_LIBRARY: readonly LibraryEntry[] = Object.freeze([...HERO_ENTRIES, ...CATEGORY_ENTRIES, ...SEED_ENTRIES, ...IMAGE_TEXT_ENTRIES, ...NEWSLETTER_ENTRIES, ...PRODUCT_ENTRIES, ...BUNDLE_ENTRIES, ...FINDER_ENTRIES, ...PROMOTION_ENTRIES, ...TESTIMONIALS_ENTRIES, ...FEATURE_ENTRIES, ...PAYMENT_ENTRIES, ...STATISTICS_ENTRIES, ...GALLERY_ENTRIES, ...VIDEO_ENTRIES, ...BRANDS_ENTRIES, ...RICH_TEXT_ENTRIES, ...PAGE_HEADER_ENTRIES, ...BLOG_ENTRIES, ...SERVICES_ENTRIES, ...LOYALTY_ENTRIES, ...FAQ_ENTRIES, ...CONTACT_ENTRIES, ...ABOUT_ENTRIES, ...TRACKING_ENTRIES, ...CART_ENTRIES]);
+export const LIQUID_LIBRARY: readonly LibraryEntry[] = Object.freeze([...HERO_ENTRIES, ...CATEGORY_ENTRIES, ...SEED_ENTRIES, ...IMAGE_TEXT_ENTRIES, ...NEWSLETTER_ENTRIES, ...PRODUCT_ENTRIES, ...BUNDLE_ENTRIES, ...FINDER_ENTRIES, ...PROMOTION_ENTRIES, ...TESTIMONIALS_ENTRIES, ...FEATURE_ENTRIES, ...PAYMENT_ENTRIES, ...STATISTICS_ENTRIES, ...GALLERY_ENTRIES, ...VIDEO_ENTRIES, ...BRANDS_ENTRIES, ...RICH_TEXT_ENTRIES, ...PAGE_HEADER_ENTRIES, ...BLOG_ENTRIES, ...SERVICES_ENTRIES, ...LOYALTY_ENTRIES, ...FAQ_ENTRIES, ...CONTACT_ENTRIES, ...ABOUT_ENTRIES, ...TRACKING_ENTRIES, ...CART_ENTRIES, ...POPUP_ENTRIES]);
 
 const BY_ID = new Map(LIQUID_LIBRARY.map((entry) => [entry.id, entry]));
 

@@ -50,6 +50,7 @@ export { contact } from "./sections/contact";
 export { about } from "./sections/about";
 export { orderHelp } from "./sections/order-help";
 export { cart } from "./sections/cart";
+export { popup } from "./sections/popup";
 export { aboutPage } from "./sections/about-page";
 export { contactPage } from "./sections/contact-page";
 export { faqPage } from "./sections/faq-page";

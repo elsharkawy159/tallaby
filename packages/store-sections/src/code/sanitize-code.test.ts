@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sanitizeCodeHtml } from "./sanitize-code";
 import { findBlockedConstructs } from "./blocked";
-import { CODE_CAROUSEL_ATTRS, isCodeCarouselAttr } from "./code-actions";
+import { CODE_CAROUSEL_ATTRS, CODE_POPUP_ATTRS, isCodeCarouselAttr, isCodePopupAttr } from "./code-actions";
 
 const clean = (html: string) => sanitizeCodeHtml(html, { nodeId: "n1" });
 
@@ -214,6 +214,32 @@ describe("sanitizeCodeHtml: removed content", () => {
     // A whole slideshow as the kit writes it survives byte for byte.
     const show = '<div data-carousel data-interval="6000" data-autoplay="1" role="region" aria-roledescription="carousel"><div data-carousel-track><div data-carousel-slide aria-roledescription="slide"><img data-tl-slide="image" src="/a.png" /></div></div><div data-carousel-bar><button type="button" data-carousel-dot="0" aria-current="true">1</button><button type="button" data-carousel-play aria-pressed="false">p</button><button type="button" data-carousel-go="-1">b</button><button type="button" data-carousel-go="1">n</button></div></div>';
     expect(clean(show)).toBe(show);
+  });
+
+  it("keeps the popup contract's attributes as written, with every value it allows (CODE_POPUP_ATTRS), and nothing else", () => {
+    const samples: Record<string, string[]> = {
+      "data-tl-popup": ["enter", "exit", "timer"],
+      "data-tl-popup-delay": ["0", "5", "30", "300"],
+      "data-tl-popup-once": ["visitor", "session"],
+      "data-tl-popup-place": ["center", "corner"],
+      "data-tl-popup-close": [""],
+    };
+    expect(Object.keys(samples).sort()).toEqual(Object.keys(CODE_POPUP_ATTRS).sort());
+    for (const [name, values] of Object.entries(samples)) {
+      for (const value of values) {
+        expect(isCodePopupAttr(name, value), `${name}=${value}`).toBe(true);
+        const html = value ? `<div ${name}="${value}">a</div>` : `<div ${name}>a</div>`;
+        expect(clean(html), `${name}=${value}`).toBe(html);
+      }
+    }
+    for (const [name, value] of [["data-tl-popup", "scroll"], ["data-tl-popup", ""], ["data-tl-popup-delay", "-1"], ["data-tl-popup-delay", "1000"], ["data-tl-popup-delay", "05"], ["data-tl-popup-once", "always"], ["data-tl-popup-place", "top"], ["data-tl-popup-close", "x"], ["data-tl-popup-open", ""], ["data-tl-popup-x", "1"]] as const) {
+      expect(isCodePopupAttr(name, value), `${name}=${value}`).toBe(false);
+      expect(clean(`<div ${name}="${value}">a</div>`), `${name}=${value}`).toBe("<div>a</div>");
+    }
+    // A popup as the kit writes it survives byte for byte; popover and command attributes never do.
+    const box = '<div data-tl-popup="timer" data-tl-popup-delay="10" data-tl-popup-once="visitor" data-tl-popup-place="corner" class="pu"><button type="button" data-tl-popup-close aria-label="Close">x</button></div>';
+    expect(clean(box)).toBe(box);
+    expect(clean('<div data-tl-popup="enter" popover="manual"><button popovertarget="x" commandfor="x" command="show-modal">x</button></div>')).toBe('<div data-tl-popup="enter"><button type="button">x</button></div>');
   });
 
   it("drops a data-* value that is a javascript: URL", () => {

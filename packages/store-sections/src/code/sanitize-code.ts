@@ -32,6 +32,7 @@ import {
   codeElementId as prefixId,
   isCodeAction,
   isCodeMark,
+  isCodePopupAttr,
   isCodeProductId,
 } from "./code-actions";
 
@@ -310,7 +311,8 @@ function cleanTlAttr(name: string, value: string, nodeId: string): string | null
     case CODE_SLIDE_ATTR:
       return isSlidePart(v) ? v : null;
     default:
-      return null;
+      // The popup contract (`CODE_POPUP_ATTRS`): exactly its names and values.
+      return isCodePopupAttr(name, v) ? v : null;
   }
 }
 
@@ -558,7 +560,7 @@ function isSafeTlAttr(name: string, value: string): boolean {
     case CODE_SLIDE_ATTR:
       return isSlidePart(value);
     default:
-      return false;
+      return isCodePopupAttr(name, value);
   }
 }
 

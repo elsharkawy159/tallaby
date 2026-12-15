@@ -1,6 +1,6 @@
 import { cn } from "@workspace/ui/lib/utils";
 import { CLASSIC_TOKENS, SITE_ROOT_CLASS, SiteTheme, bottomNavOn, chromeHasThemeToggle, designSystemToCss, siteMotionAttrs } from "@workspace/store-sections/render";
-import { CarouselRuntime, MotionRuntime, PhotoToolsRuntime } from "@workspace/store-sections/client";
+import { CarouselRuntime, MotionRuntime, PhotoToolsRuntime, PopupRuntime } from "@workspace/store-sections/client";
 import { AuthDialogProvider } from "@/components/auth/auth-dialog-provider";
 import { CurrencyLabelProvider } from "@/lib/currency-label.client";
 import { StoreDefaultLocaleProvider } from "@/i18n/navigation";
@@ -132,6 +132,8 @@ export async function StorefrontShell({
         {site && <MotionRuntime />}
         {/* Buttons, menus and the cart count of code sections (F-119b); shared pages (checkout, orders, account) draw no code. */}
         {site && !shared && <CodeActions />}
+        {/* Popups of code sections (F-146f): store pages only, never checkout, orders or account; once per visit or visitor, per store. */}
+        {site && !shared && <PopupRuntime storeKey={store.storeId} />}
         {!shared && <StorefrontTracking store={store} />}
         {/* First-touch UTM cookie for the Campaigns report (ROADMAP.md F-26a); client-only, pages stay cached. */}
         {!shared && !preview && <CampaignCapture />}

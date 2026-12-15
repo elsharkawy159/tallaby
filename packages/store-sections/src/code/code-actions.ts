@@ -79,6 +79,43 @@ export const CODE_CAROUSEL_ATTRS: Readonly<Record<string, RegExp>> = {
 export const isCodeCarouselAttr = (name: string, value: string): boolean => Object.hasOwn(CODE_CAROUSEL_ATTRS, name) && CODE_CAROUSEL_ATTRS[name]!.test(value);
 
 /**
+ * The popup contract (F-146f): the attributes the storefront's popup runtime
+ * (`render/popup-runtime.client.tsx`) reads, with the values a code section
+ * may give them. A code section opens over the page only through these (no
+ * script, `CLAUDE.md` rule 9); the kit's `popup` section writes them. The
+ * cleaner keeps exactly these (`sanitize-code.ts`, pinned by
+ * `sanitize-code.test.ts` and `render/popup-code.test.ts`).
+ *
+ * - `data-tl-popup` (`enter`, `exit` or `timer`): the box that opens. `enter`
+ *   opens soon after the page shows, `timer` after `data-tl-popup-delay`
+ *   seconds, `exit` when the mouse leaves through the top of the window (on a
+ *   touch screen, which has no such move, after the delay as `timer`).
+ * - `data-tl-popup-delay` (whole seconds, 0-999; the runtime caps it at 300).
+ * - `data-tl-popup-once` (`visitor` or `session`): shown once per visitor of
+ *   the store (this browser), or once per visit (the default).
+ * - `data-tl-popup-place` (`center` or `corner`): a modal dialog in the middle
+ *   (a bottom sheet on a phone; the default), or a small card in the bottom
+ *   corner that leaves the page usable.
+ * - `data-tl-popup-close` (no value): a button inside that closes it.
+ * The runtime sets `data-tl-popup-open` while it is open (code never writes
+ * it). Until then the storefront draws a popup section as nothing; the
+ * editor canvas, which runs no popup runtime, draws it in the page.
+ */
+export const CODE_POPUP_ATTR = "data-tl-popup";
+export const CODE_POPUP_OPEN_ATTR = "data-tl-popup-open";
+export const CODE_POPUP_TRIGGERS = ["enter", "exit", "timer"] as const;
+export type CodePopupTrigger = (typeof CODE_POPUP_TRIGGERS)[number];
+export const CODE_POPUP_ATTRS: Readonly<Record<string, RegExp>> = {
+  [CODE_POPUP_ATTR]: /^(?:enter|exit|timer)$/,
+  "data-tl-popup-delay": /^(?:0|[1-9]\d{0,2})$/,
+  "data-tl-popup-once": /^(?:visitor|session)$/,
+  "data-tl-popup-place": /^(?:center|corner)$/,
+  "data-tl-popup-close": /^$/,
+};
+
+export const isCodePopupAttr = (name: string, value: string): boolean => Object.hasOwn(CODE_POPUP_ATTRS, name) && CODE_POPUP_ATTRS[name]!.test(value);
+
+/**
  * The marks of the renderer's own photo comparison, photo dots, counting
  * numbers and steps, with the only values code may give them (F-121): they let
  * the runtimes (`photo-tools.client.ts`, `count-up.client.ts`,
