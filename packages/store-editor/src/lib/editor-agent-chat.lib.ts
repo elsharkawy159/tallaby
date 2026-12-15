@@ -153,6 +153,7 @@ export function createAgentChat(editor: EditorStore) {
   let context: AgentDockContext | null = null;
   const chat: AiChatStore<AgentSidebarView> = createAiChatStore(agentChatConfig(editor, () => context));
   const ui = createStore<AgentDockState>()(() => ({ open: false, dismissed: null }));
+  let started = false;
   return {
     chat,
     ui,
@@ -162,6 +163,17 @@ export function createAgentChat(editor: EditorStore) {
     },
     setOpen: (open: boolean) => ui.setState({ open }),
     dismiss: (key: string | null) => ui.setState({ dismissed: key }),
+    /**
+     * Opens the chat when the editor opens with it asked for (the host's
+     * `agent.openOnStart`, F-146g): once per editor, so a seller who folds it
+     * keeps it folded as the dock re-mounts. True when it opened it now.
+     */
+    openOnStart(): boolean {
+      if (started) return false;
+      started = true;
+      ui.setState({ open: true });
+      return true;
+    },
   };
 }
 

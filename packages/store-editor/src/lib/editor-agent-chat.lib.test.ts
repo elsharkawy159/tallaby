@@ -332,5 +332,17 @@ describe("agent chat turns", () => {
     expect(messages().at(-1)).not.toHaveProperty("undoMarker");
     expect(lastView(messages())?.outcome).toEqual({ applied: [], stale: true });
   });
+});
 
+describe("opening the chat when the editor opens (F-146g)", () => {
+  it("opens once per editor, never again after the seller folds it", () => {
+    const { dock } = setup();
+    expect(dock.ui.getState().open).toBe(false);
+    expect(dock.openOnStart()).toBe(true);
+    expect(dock.ui.getState().open).toBe(true);
+    dock.setOpen(false);
+    // The dock re-mounts as the selection changes: the start request is spent.
+    expect(dock.openOnStart()).toBe(false);
+    expect(dock.ui.getState().open).toBe(false);
+  });
 });

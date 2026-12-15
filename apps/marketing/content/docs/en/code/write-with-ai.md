@@ -3,7 +3,7 @@ title: Write a section with AI
 description: A ready prompt for ChatGPT or Claude that carries Tallaby's rules, how to bring the result back, and how to fix common problems.
 order: 5
 group: Guides
-updated: 2026-12-03
+updated: 2026-12-15
 sources:
   - packages/store-sections/src/agent/prompt.lib.ts
   - packages/store-sections/src/code/code-issues.ts
@@ -13,7 +13,7 @@ sources:
 
 ChatGPT, Claude and Gemini can write a full section file for a Tallaby store when they know the rules. Copy the prompt below, describe your section in the first part, and send it.
 
-Have a design in mind and don't need settings or your own products? [UI Blocks](/code/ui-blocks) is shorter: it takes plain HTML.
+Have a design in mind and don't need settings or your own products? **Paste code** in [Drag & Drop](/design/drag-and-drop) is shorter: it takes plain HTML.
 
 ## The prompt
 
@@ -91,7 +91,7 @@ You can also add a link to these docs. Every page has a plain text copy for assi
 1. Copy the whole code block, from the first tag to `{% endschema %}`.
 2. In the **Code Editor**, add a section with the plus next to a page, then select all the text in the file and paste over it.
 3. Look at **Problems** under the editor. When there are none, press **Save**.
-4. Fill in the photos, texts and blocks from **Drag & Drop** or **UI Blocks**.
+4. Fill in the photos, texts and blocks from **Drag & Drop**.
 5. Check a phone width and both languages, then **Publish**.
 
 ## Fix common problems
@@ -109,6 +109,6 @@ Copy the problem's text, send it to the assistant, and ask for the whole file ag
 The file has no problems but looks wrong? These are the usual reasons:
 
 - **Prices look 100 times too big.** They are printed without the `money` filter.
-- **There are no blocks.** The section has no blocks of that type yet. Add them in **Drag & Drop** or **UI Blocks**.
+- **There are no blocks.** The section has no blocks of that type yet. Add them in **Drag & Drop**.
 - **Old text shows.** The setting has the same id as one from the old file, so its value stayed.
 - **You see `&lt;b&gt;` in the text.** Another filter changed the text after the `escape` filter. Remove `escape`, because Liquid here escapes by itself.

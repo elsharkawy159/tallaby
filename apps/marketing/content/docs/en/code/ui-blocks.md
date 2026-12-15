@@ -3,7 +3,7 @@ title: UI Blocks
 description: Paste a page from ChatGPT or any HTML, turn it into sections, save your own blocks and replace the header, footer or product card.
 order: 2
 group: Guides
-updated: 2026-12-03
+updated: 2026-12-15
 sources:
   - packages/store-editor/src/ui-blocks/ui-blocks.client.tsx
   - packages/store-editor/src/blocks/paste-code-dialog.client.tsx
@@ -11,6 +11,8 @@ sources:
   - packages/lib/src/store-sites/blocks.lib.ts
   - packages/store-editor/src/messages/en.json
 ---
+
+> **UI Blocks is not offered for now.** To turn HTML into sections, use **Paste code** in [Drag & Drop](/design/drag-and-drop). The steps below are for when it comes back.
 
 **UI Blocks** in Tallaby turns an HTML page into sections of your store. You paste the code, check how it looks, and add it. Then you change its texts, photos and links like any other section.
 

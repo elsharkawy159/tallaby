@@ -8,7 +8,7 @@ import { loadStorePage } from "@/lib/stores/store-page.server";
 import { SellerEditor } from "./seller-editor.client";
 import { SmallScreenNoticeFrame } from "./small-screen-notice.client";
 import { EditorEntryChooser } from "./editor-entry-chooser";
-import { aiEditorHref, EDIT_WITH_AI_AVAILABLE, resolveEditorEntry } from "./editor-entry.lib";
+import { aiEditorHref, EDIT_WITH_AI_AVAILABLE, opensAiChat, resolveEditorEntry } from "./editor-entry.lib";
 import { EditorEntrySkeleton } from "./editor-entry-skeleton";
 import { codeBlocksEnabled, editorAiEnabled } from "./server/editor-entry.data";
 import { loadEditorInitial } from "./server/editor-initial.data";
@@ -65,6 +65,8 @@ export default async function StoreEditorPage({
         codeBlocks={loaded.codeBlocks}
         editorAgent={loaded.editorAgent}
         aiEditor={aiEnabled && EDIT_WITH_AI_AVAILABLE}
+        // "Edit website with AI" (F-146g): `?ai=1` opens the chat; without the agent there is none to open.
+        openAgent={loaded.editorAgent && opensAiChat(query)}
       />
     </SmallScreenNoticeFrame>
   );

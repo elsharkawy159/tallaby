@@ -38,7 +38,7 @@ import { editorAgentTurn } from "./server/editor-agent.server";
 import { translateSiteWithAi } from "./server/ai-translate.server";
 import { requestWelcomeGiftCheck } from "@/components/layout/welcome-gift.lib";
 import { usePublishNeedsProductToast } from "@/lib/stores/publish-needs-product.client";
-import { aiEditorHref, blocksEditorHref, codeEditorHref, DRAG_DROP_AI_AVAILABLE, manualEditorHref } from "./editor-entry.lib";
+import { aiEditorHref, blocksEditorHref, codeEditorHref, DRAG_DROP_AI_AVAILABLE, manualEditorHref, UI_BLOCKS_AVAILABLE } from "./editor-entry.lib";
 
 /** The seller's editor has everything. */
 const SELLER_CAPABILITIES: EditorCapabilities = {
@@ -66,7 +66,9 @@ const SELLER_CAPABILITIES: EditorCapabilities = {
  * the "AI | Manual" switch; its links carry the seller's language.
  * `codeBlocks`: the `code_blocks` switch (F-119), which needs `codeSections`
  * too; only then the adapter has `code.importHtml` and `blocks`, and the top
- * bar's switch offers UI Blocks and the Code Editor.
+ * bar's switch offers the Code Editor (and UI Blocks while `UI_BLOCKS_AVAILABLE`).
+ * `openAgent`: the editor opens with the AI chat open (`?ai=1`, the chooser's
+ * "Edit website with AI" card, F-146g); only with `editorAgent`.
  */
 export function useSellerEditorAdapter(
   storeId: string,
@@ -75,6 +77,7 @@ export function useSellerEditorAdapter(
   editorAgent = false,
   aiEditor = false,
   codeBlocks = false,
+  openAgent = false,
 ): EditorAdapter {
   // Callers may pass a fresh object each render; the adapter changes only when a value does.
   const overridesKey = JSON.stringify(capabilities ?? {});
@@ -89,7 +92,8 @@ export function useSellerEditorAdapter(
       links: {
         aiEditor: aiEditor ? getPathname({ href: aiEditorHref(storeId), locale }) : null,
         manualEditor: aiEditor || codeBlocks ? getPathname({ href: manualEditorHref(storeId), locale }) : null,
-        blocksEditor: codeBlocks ? getPathname({ href: blocksEditorHref(storeId), locale }) : null,
+        // UI Blocks is hidden for now (owner, 2026-12-15, F-146g).
+        blocksEditor: codeBlocks && UI_BLOCKS_AVAILABLE ? getPathname({ href: blocksEditorHref(storeId), locale }) : null,
         codeEditor: codeBlocks ? getPathname({ href: codeEditorHref(storeId), locale }) : null,
       },
       saveDraft: (pageId, content, clientVersion) => saveDraft(storeId, pageId, content, clientVersion),
@@ -176,6 +180,8 @@ export function useSellerEditorAdapter(
               },
               signal,
             ),
+          // "Edit website with AI" (F-146g): open the chat when the editor opens.
+          ...(openAgent && { openOnStart: true }),
         },
       }),
       ...(codeSections && {
@@ -194,6 +200,6 @@ export function useSellerEditorAdapter(
           },
         }),
     }),
-    [storeId, merged, router, locale, needsProduct, codeSections, editorAgent, aiEditor, codeBlocks],
+    [storeId, merged, router, locale, needsProduct, codeSections, editorAgent, aiEditor, codeBlocks, openAgent],
   );
 }

@@ -1,12 +1,69 @@
 import { describe, expect, it } from "vitest";
-import { aiEditorHref, blocksEditorHref, codeEditorHref, codeFileHref, codeFileLink, codeModeGate, EDIT_WITH_AI_AVAILABLE, manualEditorHref, resolveEditorEntry } from "./editor-entry.lib";
+import {
+  aiChatEditorHref,
+  aiEditorHref,
+  blocksEditorHref,
+  codeEditorHref,
+  codeFileHref,
+  codeFileLink,
+  codeModeGate,
+  DRAG_DROP_AI_AVAILABLE,
+  EDIT_WITH_AI_AVAILABLE,
+  manualEditorHref,
+  opensAiChat,
+  resolveEditorEntry,
+  showAiChatCard,
+  UI_BLOCKS_AVAILABLE,
+} from "./editor-entry.lib";
 
 const on = { aiEnabled: true, aiAvailable: true };
 const off = { aiEnabled: false, aiAvailable: true };
-/** AI on, Edit with AI off in code (owner, 2026-12-01). */
-const soon = { aiEnabled: true, aiAvailable: false };
+/** AI on, Edit with AI and the Drag & Drop chat both off in code (owner, 2026-12-01/02). */
+const soon = { aiEnabled: true, aiAvailable: false, chatAvailable: false };
+/** AI on, the Drag & Drop chat on, the separate AI editor off (owner, 2026-12-15, F-146g). */
+const chat = { aiEnabled: true, aiAvailable: false, chatAvailable: true };
 
-describe("resolveEditorEntry while Edit with AI is off in code", () => {
+describe("the central editor (F-146g)", () => {
+  it("turns the Drag & Drop chat on and hides UI Blocks in code", () => {
+    expect(DRAG_DROP_AI_AVAILABLE).toBe(true);
+    expect(UI_BLOCKS_AVAILABLE).toBe(false);
+    expect(EDIT_WITH_AI_AVAILABLE).toBe(false);
+  });
+  it("shows the choice while AI is on, even with the AI editor off", () => {
+    expect(resolveEditorEntry({}, chat)).toBe("choose");
+    expect(resolveEditorEntry({ mode: "<x>" }, chat)).toBe("choose");
+    expect(resolveEditorEntry({}, { aiEnabled: true })).toBe(DRAG_DROP_AI_AVAILABLE || EDIT_WITH_AI_AVAILABLE ? "choose" : "editor");
+  });
+  it("never sends ?mode=ai to the AI editor while it is off", () => {
+    expect(resolveEditorEntry({ mode: "ai" }, chat)).toBe("editor");
+  });
+  it("opens the editor for the AI card's link", () => {
+    expect(resolveEditorEntry({ mode: "manual", ai: "1" }, chat)).toBe("editor");
+    expect(resolveEditorEntry({ ai: "1" }, chat)).toBe("editor");
+    expect(resolveEditorEntry({ mode: "manual", ai: "1" }, { ...chat, codeBlocks: true })).toBe("editor");
+  });
+  it("opens the editor directly with only one way to edit", () => {
+    expect(resolveEditorEntry({}, { aiEnabled: false, chatAvailable: true })).toBe("editor");
+    expect(resolveEditorEntry({}, soon)).toBe("editor");
+  });
+  it("shows the AI card only while AI is on and the chat is available", () => {
+    expect(showAiChatCard({ aiEnabled: true, chatAvailable: true })).toBe(true);
+    expect(showAiChatCard({ aiEnabled: false, chatAvailable: true })).toBe(false);
+    expect(showAiChatCard({ aiEnabled: true, chatAvailable: false })).toBe(false);
+    expect(showAiChatCard({ aiEnabled: true })).toBe(DRAG_DROP_AI_AVAILABLE);
+  });
+  it("builds the AI card's link and reads it back", () => {
+    expect(aiChatEditorHref("s1")).toBe("/stores/s1/editor?mode=manual&ai=1");
+    expect(aiChatEditorHref("a/b")).toBe("/stores/a%2Fb/editor?mode=manual&ai=1");
+    expect(opensAiChat({ mode: "manual", ai: "1" })).toBe(true);
+    expect(opensAiChat({ ai: ["1", "0"] })).toBe(true);
+    expect(opensAiChat({})).toBe(false);
+    expect(opensAiChat({ ai: "0" })).toBe(false);
+    expect(opensAiChat({ ai: "true" })).toBe(false);
+  });
+});
+
+describe("resolveEditorEntry while Edit with AI and the Drag & Drop chat are off in code", () => {
   it("has no choice left to show: the editor opens", () => {
     expect(resolveEditorEntry({}, soon)).toBe("editor");
   });

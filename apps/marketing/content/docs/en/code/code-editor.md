@@ -3,7 +3,7 @@ title: The Code Editor
 description: Open your store as files, edit with a live preview, fix problems, convert a section to code and publish.
 order: 3
 group: Guides
-updated: 2026-12-03
+updated: 2026-12-15
 sources:
   - packages/store-editor/src/ide/ide.client.tsx
   - packages/store-editor/src/ide/site-tree.lib.ts
@@ -13,7 +13,7 @@ sources:
   - packages/store-editor/src/messages/en.json
 ---
 
-The **Code Editor** in Tallaby shows your store as files, with tabs, search, a list of problems and a live preview. Every file is a part of the same draft that **Drag & Drop** and **UI Blocks** edit.
+The **Code Editor** in Tallaby shows your store as files, with tabs, search, a list of problems and a live preview. Every file is a part of the same draft that **Drag & Drop** edits.
 
 ## The files
 

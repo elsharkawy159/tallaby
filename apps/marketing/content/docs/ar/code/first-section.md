@@ -3,7 +3,7 @@ title: ابنِ أول قسم لك
 description: درس قصير تبني فيه قسم «كيف تطلب؟» بإعدادات وخطوات متكررة وزر وتصميم يناسب الهاتف.
 order: 4
 group: أدلة
-updated: 2026-12-13
+updated: 2026-12-15
 sources:
   - packages/store-editor/src/code/code-file.lib.ts
   - packages/store-sections/src/code/section-file.ts
@@ -197,7 +197,7 @@ sources:
 
 ## املأه وانشره
 
-1. في **UI Blocks** أو **Drag & Drop** حدّد القسم واكتب الخطوات الثلاث: اختر المنتج، اكتب عنوانك، استلم طلبك.
+1. في **Drag & Drop** حدّد القسم واكتب الخطوات الثلاث: اختر المنتج، اكتب عنوانك، استلم طلبك.
 2. راجعه على مقاس الهاتف وباللغتين.
 3. اضغط **نشر**.
 

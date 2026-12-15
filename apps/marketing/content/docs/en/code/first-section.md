@@ -3,7 +3,7 @@ title: Build your first section
 description: A short tutorial. Build a "How to order" section with settings, repeated steps, a button and a design that fits phones.
 order: 4
 group: Guides
-updated: 2026-12-13
+updated: 2026-12-15
 sources:
   - packages/store-editor/src/code/code-file.lib.ts
   - packages/store-sections/src/code/section-file.ts
@@ -197,7 +197,7 @@ What is new here:
 
 ## Fill it and publish
 
-1. In **UI Blocks** or **Drag & Drop**, select the section and write the three steps: pick a product, write your address, receive your order.
+1. In **Drag & Drop**, select the section and write the three steps: pick a product, write your address, receive your order.
 2. Check it on a phone and in both languages.
 3. Press **Publish**.
 

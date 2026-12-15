@@ -88,6 +88,13 @@ function AgentDockBody({ store, uiLocale, storeId, agent }: { store: EditorStore
 
   const focusInput = () => requestAnimationFrame(() => panel.current?.querySelector("textarea")?.focus());
 
+  // "Edit website with AI" (F-146g): the editor opens with the chat open and its message box focused.
+  const openOnStart = agent.openOnStart === true;
+  useEffect(() => {
+    if (openOnStart && dock.openOnStart()) focusInput();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- focusInput reads only the panel ref
+  }, [dock, openOnStart]);
+
   return (
     <div className="shrink-0 border-t border-(--s-line-soft) p-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] lg:pb-2.5">
       <button

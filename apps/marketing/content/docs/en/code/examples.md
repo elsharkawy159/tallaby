@@ -3,7 +3,7 @@ title: Ready examples
 description: Six complete sections to copy. Announcement bar, hero, product grid, questions, testimonials and an offer with a countdown.
 order: 6
 group: Guides
-updated: 2026-12-03
+updated: 2026-12-15
 sources:
   - packages/store-sections/src/code/section-schema.ts
   - packages/store-sections/src/code/liquid-objects.ts
@@ -12,7 +12,7 @@ sources:
 
 Each example here is a whole section file for a Tallaby store. Add a section in the **Code Editor**, replace all of its text with the example, and save. They use your store's colours and fonts, work in Arabic and English, and fit phones.
 
-Photos, products and blocks are filled in from **Drag & Drop** or **UI Blocks**, like any other section.
+Photos, products and blocks are filled in from **Drag & Drop**, like any other section.
 
 ## Announcement bar
 

@@ -37,6 +37,7 @@ import { grantWelcomeGiftSafely } from "@workspace/lib/store-wallet/server";
 import { loadEditorForms, loadEditorLogo, loadEditorSnapshot, type EditorCatalogSnapshot, type EditorForm } from "./editor.data";
 import { EDITOR_ERRORS, type EditorErrorKey, type EditorFormSummary, type EditorResult, type FillTranslationsSummary } from "@workspace/store-editor/editor.dto";
 import { aiConfigured } from "@workspace/ai";
+import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { DRAG_DROP_AI_AVAILABLE } from "../editor-entry.lib";
 import { getAiCreditStatus } from "@workspace/lib/billing/credits";
 import { getBillingState } from "@workspace/lib/billing/server";
@@ -117,7 +118,7 @@ export async function fillTranslations(storeId: string) {
  * The price is the most the run can cost (F-136): one per planned model batch. Not exported: never a client-callable action.
  */
 async function aiTranslateOffer(sellerId: string, storeId: string): Promise<{ credits: number | null; cost: number } | null> {
-  if (!DRAG_DROP_AI_AVAILABLE || !aiConfigured()) return null;
+  if (!DRAG_DROP_AI_AVAILABLE || !aiConfigured() || !(await isSwitchOn("editor_agent").catch(() => false))) return null;
   const billing = await getBillingState().catch(() => null);
   if (!billing) return null;
   const collected = await collectStoreSiteUntranslated(sellerId, storeId).catch(() => null);

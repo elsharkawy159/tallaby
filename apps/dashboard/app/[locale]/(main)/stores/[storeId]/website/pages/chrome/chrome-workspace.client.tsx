@@ -31,7 +31,7 @@ import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.c
 import { Modal, Note, SaveBar, Segmented, SellerButton, SellerCard } from "@/components/seller-ui";
 import { LogoField } from "@/components/stores/brand-image-fields.client";
 import { cn } from "@/lib/utils";
-import { blocksEditorHref, codeFileHref, manualEditorHref } from "@/app/[locale]/(builder)/stores/[storeId]/editor/editor-entry.lib";
+import { blocksEditorHref, codeFileHref, manualEditorHref, UI_BLOCKS_AVAILABLE } from "@/app/[locale]/(builder)/stores/[storeId]/editor/editor-entry.lib";
 import { restorePart } from "@/app/[locale]/(builder)/stores/[storeId]/editor/code/server/code-editor.server";
 import { saveChrome } from "@/app/[locale]/(builder)/stores/[storeId]/editor/server/editor.server";
 import { saveStoreGeneral } from "../../../settings/store-settings.server";
@@ -215,10 +215,13 @@ export function ChromeWorkspace({ storeId, part, initial, pages, readOnly }: { s
               </SellerButton>
               {code && (
                 <>
-                  <SellerButton variant="outline" size="sm" onClick={() => openEditor(blocksEditorHref(storeId))}>
-                    <MousePointer2 aria-hidden />
-                    {t("code.fields")}
-                  </SellerButton>
+                  {/* UI Blocks is hidden for now (owner, 2026-12-15, F-146g). */}
+                  {UI_BLOCKS_AVAILABLE && (
+                    <SellerButton variant="outline" size="sm" onClick={() => openEditor(blocksEditorHref(storeId))}>
+                      <MousePointer2 aria-hidden />
+                      {t("code.fields")}
+                    </SellerButton>
+                  )}
                   <SellerButton variant="outline" size="sm" disabled={disabled} onClick={() => setDialog("restore")}>
                     <RotateCcw aria-hidden />
                     {t("code.restore")}

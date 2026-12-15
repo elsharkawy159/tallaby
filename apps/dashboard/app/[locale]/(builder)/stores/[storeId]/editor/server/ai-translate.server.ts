@@ -26,6 +26,7 @@ import {
 import { applyStoreSiteAiTranslations, collectStoreSiteUntranslated } from "@workspace/lib/store-sites/server";
 import type { AiTranslateSummary, EditorErrorKey, EditorResult } from "@workspace/store-editor/editor.dto";
 import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { DRAG_DROP_AI_AVAILABLE } from "../editor-entry.lib";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 
@@ -79,7 +80,8 @@ export async function translateSiteWithAi(storeId: string): Promise<EditorResult
     return fail(error.code === "store_read_only" ? "readOnly" : "notFound");
   }
 
-  if (!DRAG_DROP_AI_AVAILABLE || !aiConfigured()) return fail("aiUnavailable");
+  // The editor_agent switch gates every AI action of the editor (F-146g, 2026-12-15).
+  if (!DRAG_DROP_AI_AVAILABLE || !aiConfigured() || !(await isSwitchOn("editor_agent").catch(() => false))) return fail("aiUnavailable");
   if (!burstLimiter.check(sellerId)) return fail("rateLimited");
 
   const collected = await collectStoreSiteUntranslated(sellerId, ownStoreId);

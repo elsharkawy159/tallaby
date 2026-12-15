@@ -3,7 +3,7 @@ title: محرر الكود
 description: افتح متجرك كملفات، وعدّل مع معاينة مباشرة، وأصلح المشاكل، وحوّل قسمًا إلى كود، ثم انشر.
 order: 3
 group: أدلة
-updated: 2026-12-03
+updated: 2026-12-15
 sources:
   - packages/store-editor/src/ide/ide.client.tsx
   - packages/store-editor/src/ide/site-tree.lib.ts
@@ -13,7 +13,7 @@ sources:
   - packages/store-editor/src/messages/en.json
 ---
 
-يعرض **محرر الكود** في طلبي متجرك كملفات، مع تبويبات وبحث وقائمة مشاكل ومعاينة مباشرة. كل ملف جزء من المسودة نفسها التي يعدّلها **Drag & Drop** و**UI Blocks**.
+يعرض **محرر الكود** في طلبي متجرك كملفات، مع تبويبات وبحث وقائمة مشاكل ومعاينة مباشرة. كل ملف جزء من المسودة نفسها التي يعدّلها **Drag & Drop**.
 
 ## الملفات
 

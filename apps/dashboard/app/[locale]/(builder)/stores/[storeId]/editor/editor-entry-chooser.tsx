@@ -5,7 +5,10 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { getPathname, Link } from "@/i18n/navigation";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { loadStorePageAccess } from "@/lib/stores/store-page.server";
-import { aiEditorHref, blocksEditorHref, codeEditorHref, EDIT_WITH_AI_AVAILABLE, manualEditorHref } from "./editor-entry.lib";
+import { aiChatEditorHref, aiEditorHref, blocksEditorHref, codeEditorHref, EDIT_WITH_AI_AVAILABLE, manualEditorHref, showAiChatCard, UI_BLOCKS_AVAILABLE } from "./editor-entry.lib";
+
+/** Each card rises a little after the one before it (literal classes, so Tailwind keeps them). */
+const DELAYS = ["", "[animation-delay:60ms]", "[animation-delay:120ms]", "[animation-delay:180ms]"] as const;
 
 /* The add-product chooser's cards (products/add/add-method-chooser.client.tsx), as links. */
 const CARD =
@@ -63,34 +66,41 @@ function Card({
 }
 
 /**
- * The first step of /stores/[storeId]/editor: which way to edit. While AI is on
- * (owner, 2026-11-26) it offers AI and by hand; with `codeBlocks` on (owner,
- * 2026-12-02; F-119f) the three ways to edit the one draft, and the AI card.
- * No AI card while Edit with AI is off in code (owner, 2026-12-03). It reads
- * only the checked store (its id), never the editor's data, so it renders fast.
+ * The first step of /stores/[storeId]/editor: which way to edit (owner,
+ * 2026-11-26). One central editor (owner, 2026-12-15; F-146g): "Edit website
+ * with AI" comes first and opens Drag & Drop with its AI chat open, then Drag
+ * & Drop, then the Code Editor while `codeBlocks` is on (F-119f). UI Blocks
+ * has no card while it is hidden (`UI_BLOCKS_AVAILABLE`). The separate AI
+ * editor gets the AI card only while it is on in code and the chat is off. It
+ * reads only the checked store (its id), never the editor's data, so it
+ * renders fast.
  */
 export async function EditorEntryChooser({ storeId, aiEnabled, codeBlocks }: { storeId: string; aiEnabled: boolean; codeBlocks: boolean }) {
   const [store, t, locale] = await Promise.all([loadStorePageAccess(storeId), getTranslations("editorEntry"), getLocale()]);
   if (!storeBuilderEnabled(store.sellerId)) notFound();
 
-  const showAi = aiEnabled && EDIT_WITH_AI_AVAILABLE;
-  const aiCard = showAi && (
-    <Card
-      href={aiEditorHref(store.id)}
-      image="/illustrations/features/add-ai.png"
-      title={t("aiTitle")}
-      body={t("aiBody")}
-      meta={t("aiMeta")}
-      className="border-(--s-primary)/40"
-    />
-  );
-  const ways = [
-    { key: "dragDrop", href: manualEditorHref(store.id), image: "/illustrations/onboarding/setup-design.png" },
-    { key: "blocks", href: blocksEditorHref(store.id), image: "/illustrations/features/add-file.png" },
-    { key: "code", href: codeEditorHref(store.id), image: "/illustrations/features/add-manual.png" },
-  ] as const;
-  // Four cards are two rows of two; three are one row.
-  const three = codeBlocks && !showAi;
+  const aiChat = showAiChatCard({ aiEnabled });
+  const aiEditor = !aiChat && aiEnabled && EDIT_WITH_AI_AVAILABLE;
+  type Way = { key: string; href: string; image: string; title: string; body: string; meta: string; highlight?: boolean };
+  const way = (key: "ai" | "dragDrop" | "blocks" | "code", href: string, image: string): Way => ({
+    key,
+    href,
+    image,
+    title: t(`ways.${key}.title`),
+    body: t(`ways.${key}.body`),
+    meta: t(`ways.${key}.meta`),
+  });
+  const ways: Way[] = [
+    ...(aiChat ? [{ ...way("ai", aiChatEditorHref(store.id), "/illustrations/features/add-ai.png"), highlight: true }] : []),
+    ...(aiEditor
+      ? [{ key: "aiEditor", href: aiEditorHref(store.id), image: "/illustrations/features/add-ai.png", title: t("aiTitle"), body: t("aiBody"), meta: t("aiMeta"), highlight: true }]
+      : []),
+    way("dragDrop", manualEditorHref(store.id), "/illustrations/onboarding/setup-design.png"),
+    ...(codeBlocks && UI_BLOCKS_AVAILABLE ? [way("blocks", blocksEditorHref(store.id), "/illustrations/features/add-file.png")] : []),
+    ...(codeBlocks ? [way("code", codeEditorHref(store.id), "/illustrations/features/add-manual.png")] : []),
+  ];
+  // Three cards are one row; two or four are rows of two.
+  const columns = ways.length === 3 ? "grid-cols-3" : "grid-cols-2";
 
   return (
     // "!": on desktop `.seller-shell` is the dashboard's dark frame (app/globals.css), which this page has no panel on.
@@ -106,38 +116,25 @@ export async function EditorEntryChooser({ storeId, aiEnabled, codeBlocks }: { s
           <div className="flex flex-col items-center gap-2 text-center motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500">
             <h1 className="text-[26px] leading-normal font-bold text-balance text-(--s-ink) max-[640px]:text-[21px]">{t("title")}</h1>
           </div>
-          <ul aria-label={t("label")} className={`grid gap-4 max-[640px]:grid-cols-1 ${three ? "grid-cols-3" : "grid-cols-2"}`}>
-            {codeBlocks ? (
-              <>
-                {ways.map(({ key, href, image }) => (
-                  <li key={key}>
-                    <Card
-                      href={getPathname({ href, locale })}
-                      fullLoad
-                      image={image}
-                      title={t(`ways.${key}.title`)}
-                      body={t(`ways.${key}.body`)}
-                      meta={t(`ways.${key}.meta`)}
-                    />
-                  </li>
-                ))}
-                {aiCard && <li>{aiCard}</li>}
-              </>
-            ) : (
-              <>
-                {aiCard && <li>{aiCard}</li>}
-                <li>
-                  <Card
-                    href={manualEditorHref(store.id)}
-                    image="/illustrations/onboarding/setup-design.png"
-                    title={t("manualTitle")}
-                    body={t("manualBody")}
-                    meta={t("manualMeta")}
-                    className="[animation-delay:60ms]"
-                  />
-                </li>
-              </>
-            )}
+          <ul aria-label={t("label")} className={`grid gap-4 max-[640px]:grid-cols-1 ${columns}`}>
+            {ways.map(({ key, href, image, title, body, meta, highlight }, index) => (
+              <li key={key}>
+                <Card
+                  href={getPathname({ href, locale })}
+                  fullLoad
+                  image={image}
+                  title={title}
+                  body={body}
+                  meta={meta}
+                  className={[
+                    highlight && "border-(--s-primary) bg-(--s-primary)/5 shadow-[0_12px_32px_rgba(20,81,99,.10)]",
+                    DELAYS[Math.min(index, DELAYS.length - 1)],
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                />
+              </li>
+            ))}
           </ul>
         </div>
       </div>

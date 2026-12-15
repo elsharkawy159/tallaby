@@ -10109,10 +10109,12 @@
     "aiTitle": "Edit with AI",
     "aiBody": "Tell the AI what to change: sections, photos, products and more. Upload photos and product files.",
     "aiMeta": "Write what you want in your own words",
-    "manualTitle": "Manual edit",
-    "manualBody": "Drag & Drop sections and edit every element yourself.",
-    "manualMeta": "Full control over every element",
     "ways": {
+      "ai": {
+        "title": "Edit website with AI",
+        "body": "Write what you want to change and watch it change in Drag & Drop. Visitors see nothing until you publish.",
+        "meta": "The easiest way to start"
+      },
       "dragDrop": {
         "title": "Drag & Drop",
         "body": "Move sections and change every element yourself, with no code.",

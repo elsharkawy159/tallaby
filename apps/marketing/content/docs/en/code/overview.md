@@ -1,9 +1,9 @@
 ---
 title: Edit your store with code
-description: Three ways to edit one draft. Drag & Drop, UI Blocks and the Code Editor, and when to use each one.
+description: Ways to edit one draft. Drag & Drop, with or without AI, and the Code Editor, and when to use each one.
 order: 1
 group: Guides
-updated: 2026-12-13
+updated: 2026-12-15
 sources:
   - docs/superpowers/specs/2026-12-02-code-blocks-design.md
   - packages/store-editor/src/ide/ide.client.tsx
@@ -11,19 +11,19 @@ sources:
   - packages/store-sections/src/code/render-code.server.tsx
 ---
 
-A Tallaby store has one draft that you can edit in three ways, two of them with code. A change made in one shows in the other two. Visitors see nothing until you press **Publish**.
+A Tallaby store has one draft that you can edit in Drag & Drop or in the Code Editor. A change made in one shows in the other. Visitors see nothing until you press **Publish**.
 
-Open **Online store › Edit store design** and choose a way.
+Open **Online store › Edit store design** and choose **Edit website with AI**, **Drag & Drop** or **Code Editor**. **UI Blocks** is not offered for now.
 
 ## Which way to use
 
 | Way | What you do | Best for |
 | --- | --- | --- |
-| **Drag & Drop** | Move sections and change every element by hand | Everyday edits, with no code |
-| **UI Blocks** | Paste an HTML page, for example one that ChatGPT wrote, and it becomes sections | Ready code, with no need to understand it |
+| **Edit website with AI** | Write what to change, and the AI changes it in Drag & Drop | The easiest way to start |
+| **Drag & Drop** | Move sections and change every element by hand. **Paste code** turns HTML into sections | Everyday edits, with no code |
 | **Code Editor** | Open the store as files and edit HTML, Liquid and CSS | Developers |
 
-You don't have to pick one for good. Write a section in the **Code Editor**, let the seller change its texts in **Drag & Drop**, and reorder the page in **UI Blocks**. The switch between the three is in the top bar.
+You don't have to pick one for good. Write a section in the **Code Editor**, then let the seller change its texts and reorder the page in **Drag & Drop**. The switch between them is in the top bar.
 
 ## What you can change with code
 

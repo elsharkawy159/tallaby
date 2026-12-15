@@ -2,19 +2,27 @@
 title: Edit with Drag & Drop
 description: Edit your Tallaby store's pages with no code: press any part to change it, drag it to move it, then publish.
 order: 30
-updated: 2026-12-13
+updated: 2026-12-15
 sources:
   - packages/store-editor/src/editor.client.tsx
   - packages/store-editor/src/canvas/editor-canvas.client.tsx
   - packages/store-editor/src/shell/editor-topbar.client.tsx
   - packages/store-editor/src/shell/editor-rail.client.tsx
+  - packages/store-editor/src/inspector/agent-dock.client.tsx
+  - apps/dashboard/app/[locale]/(builder)/stores/[storeId]/editor/editor-entry-chooser.tsx
 ---
 
 The Drag & Drop editor in Tallaby shows your store's page as visitors see it, and you edit it directly with no code. Your changes save as a draft, and nobody sees them before you publish.
 
 ## Open the editor
 
-Open **Online store › Edit store design**. If it asks how you want to edit your website, choose **Drag & Drop**. A computer is easier, but it works on a phone too.
+Open **Online store › Edit store design**. If it asks how you want to edit your website, choose one:
+
+- **Edit website with AI**: Drag & Drop opens with the AI chat open.
+- **Drag & Drop**: you edit everything yourself.
+- **Code Editor**: for developers. See [Edit your store with code](/code/overview).
+
+A computer is easier, but it works on a phone too.
 
 ## Edit a part
 
@@ -35,6 +43,14 @@ Made a mistake? Press **Undo** or Ctrl+Z. Edit a product's name and price on the
 | **Forms** | Contact and sign-up forms |
 | **Pages** | Move between pages and create them |
 | **Brand** | The website's colors and fonts |
+
+## Edit with AI
+
+1. Press **AI assistant** at the bottom of the side panel. It is already open if you chose **Edit website with AI**.
+2. Select a section to change it, or select nothing to work on the whole page.
+3. Write what you want, for example “add an FAQ section”, and send it.
+
+You see the change on the page right away. Don’t like it? Press **Undo**. It uses your AI credits.
 
 ## Publish
 

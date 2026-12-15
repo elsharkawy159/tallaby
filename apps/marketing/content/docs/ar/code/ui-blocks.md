@@ -3,7 +3,7 @@ title: UI Blocks
 description: الصق صفحة من ChatGPT أو أي كود HTML لتصبح أقسامًا، واحفظ أقسامك، واستبدل رأس الموقع أو الفوتر أو بطاقة المنتج.
 order: 2
 group: أدلة
-updated: 2026-12-03
+updated: 2026-12-15
 sources:
   - packages/store-editor/src/ui-blocks/ui-blocks.client.tsx
   - packages/store-editor/src/blocks/paste-code-dialog.client.tsx
@@ -11,6 +11,8 @@ sources:
   - packages/lib/src/store-sites/blocks.lib.ts
   - packages/store-editor/src/messages/en.json
 ---
+
+> **لا يتوفر UI Blocks حاليًا.** لتحويل HTML إلى أقسام، استخدم **الصق الكود** في [Drag & Drop](/design/drag-and-drop). الخطوات أدناه لحين عودته.
 
 يحوّل **UI Blocks** في طلبي صفحة HTML إلى أقسام في متجرك. تلصق الكود، وتراجع شكله، ثم تضيفه. وبعدها تغيّر نصوصه وصوره وروابطه مثل أي قسم آخر.
 

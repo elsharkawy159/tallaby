@@ -264,6 +264,8 @@ export type EditorAdapter = {
      * input `turn` takes. Used when present.
      */
     transport?: AiChatTransport<EditorAgentTurnView>;
+    /** Open the chat, its message box focused, when the editor opens (F-146g: the dashboard's "Edit website with AI"). Once per editor. */
+    openOnStart?: boolean;
   };
 
   // Optional groups; present iff the matching capability is true.
