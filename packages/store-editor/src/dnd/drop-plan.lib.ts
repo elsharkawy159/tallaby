@@ -25,6 +25,7 @@ import {
 } from "@workspace/store-sections/render";
 import { payloadPreset, presetChromePart } from "../lib/editor-library.lib";
 import { getInstance, partField } from "../lib/editor-selection.lib";
+import { isSectionOnly } from "../lib/section-only.lib";
 import { canMoveAboveHeader } from "../lib/top-bar.lib";
 import type { Selection } from "../state/editor.store";
 import type { CanvasPayload, CanvasProbe, DropPlan, ImageCandidate, NodeSlot } from "./dnd.types";
@@ -123,6 +124,8 @@ export function planDrop(payload: CanvasPayload, probe: CanvasProbe | null, sour
   const limit = source.maxSections !== undefined ? ("oneSection" as const) : ("limit" as const);
   const over = probe.overSectionId ? sections.find((s) => s.id === probe.overSectionId) : undefined;
   const custom = over?.sectionId === CUSTOM ? over : undefined;
+  // A Liquid section is edited by its settings only (F-146c): no element goes in or comes out.
+  const sectionOnly = isSectionOnly(over);
 
   if (payload.kind === "section") {
     const definition = storeSectionRegistry.get(payload.sectionId);
@@ -167,8 +170,9 @@ export function planDrop(payload: CanvasPayload, probe: CanvasProbe | null, sour
 
   // Header and footer elements stay in their own tree (the logo, links, cart and icons rearranged).
   if (payload.kind === "move-chrome-node") {
-    const tree = (payload.part === "header" ? source.header : source.footer)?.componentTree ?? [];
-    if (!findNode(tree, payload.nodeId)) return null;
+    const chrome = payload.part === "header" ? source.header : source.footer;
+    const tree = chrome?.componentTree ?? [];
+    if (!findNode(tree, payload.nodeId) || isSectionOnly(chrome)) return null;
     for (const [i, slot] of probe.slots.entries()) {
       if (slot.parentId === null) continue;
       const moved = moveWithin(tree, payload.nodeId, slot);
@@ -182,7 +186,8 @@ export function planDrop(payload: CanvasPayload, probe: CanvasProbe | null, sour
   if (payload.kind === "move-node") {
     const from = sections.find((s) => s.id === payload.sectionInstanceId);
     const node = from ? findNode(from.componentTree ?? [], payload.nodeId) : null;
-    if (!from || !node) return null;
+    if (!from || !node || isSectionOnly(from)) return null;
+    if (sectionOnly) return { kind: "invalid", reason: "unsupported", index: at };
     // An Image element dropped on another image of this page takes its place.
     if (node.type === "image") {
       const candidate = probe.images.findIndex(
@@ -221,7 +226,7 @@ export function planDrop(payload: CanvasPayload, probe: CanvasProbe | null, sour
   // New elements (element, preset, or an image as an Image element). Planning uses throwaway ids.
   let n = 0;
   const nodes = payloadNodes(payload, () => `__plan-${n++}`);
-  if (!nodes.length) return { kind: "invalid", reason: "unsupported", index: at };
+  if (!nodes.length || sectionOnly) return { kind: "invalid", reason: "unsupported", index: at };
   if (custom) {
     const tree = custom.componentTree ?? [];
     for (const [i, slot] of probe.slots.entries()) {

@@ -356,6 +356,7 @@
       "selectedOnly": "Selected element only",
       "showAll": "Show all",
       "customHint": "Add elements from the Add panel, then click any element on the page to edit it.",
+      "olderSection": "This is an older section. Replace it with a new one to edit it with settings.",
       "settings": {
         "title": "Section options",
         "selectOnPage": "Select on page",
@@ -1048,6 +1049,7 @@
       },
       "name": "Name in Layers",
       "namePlaceholder": "Code section",
+      "nameAndCode": "Name and code",
       "content": {
         "noSettings": "This code has no settings yet. Add them to the schema in the Code tab.",
         "richTextHint": "You can use simple HTML for bold text and links.",

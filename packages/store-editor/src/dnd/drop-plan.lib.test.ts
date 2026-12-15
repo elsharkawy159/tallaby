@@ -331,3 +331,39 @@ describe("the Above header (all pages) zone", () => {
     expect(applyDropPlan(content(), { kind: "move-above-header", instanceId: "top" }, move, deps)).toBeNull();
   });
 });
+
+describe("Liquid sections move as a whole (F-146c)", () => {
+  /** tree (custom) · a Liquid section (one code element) · faq */
+  const liquidPage = (): PageContent => ({
+    sections: [
+      section("custom", "custom-section", [node("root", "section", [node("h", "heading"), node("p", "paragraph")])]),
+      section("liq", "custom-section", [node("liq-root", "section", [node("liq-code", "code", [], { liquid: "<p>Hi</p>" })])]),
+      section("faq", "faq"),
+    ],
+  });
+
+  it("drop plan refuses a node drop into a Liquid section", () => {
+    const content = liquidPage();
+    const over = probe({ sectionIndex: 1, overSectionId: "liq", slots: [{ parentId: "liq-root", beforeId: "liq-code" }, { parentId: null, beforeId: null }] });
+    expect(planDrop({ kind: "move-node", sectionInstanceId: "custom", nodeId: "h" }, over, src(content))).toEqual({ kind: "invalid", reason: "unsupported", index: 1 });
+    expect(planDrop({ kind: "element", elementType: "heading" }, over, src(content))).toEqual({ kind: "invalid", reason: "unsupported", index: 1 });
+    expect(planDrop({ kind: "preset", presetId: "two-column" }, over, src(content))).toEqual({ kind: "invalid", reason: "unsupported", index: 1 });
+  });
+
+  it("drop plan refuses moving a node out of a Liquid section", () => {
+    const content = liquidPage();
+    const payload: CanvasPayload = { kind: "move-node", sectionInstanceId: "liq", nodeId: "liq-code" };
+    expect(planDrop(payload, probe({ sectionIndex: 0, overSectionId: "custom", slots: [{ parentId: "root", beforeId: "h" }] }), src(content))).toBeNull();
+    expect(planDrop(payload, probe({ sectionIndex: 3, overSectionId: "faq" }), src(content))).toBeNull();
+  });
+
+  it("section reorder of a Liquid section still works", () => {
+    const content = liquidPage();
+    const payload: CanvasPayload = { kind: "move-section", instanceId: "liq" };
+    const plan = planDrop(payload, probe({ sectionIndex: 0, overSectionId: "custom" }), src(content));
+    expect(plan).toEqual({ kind: "move-section", instanceId: "liq", to: 0 });
+    expect(ids(apply(content, plan, payload)!.content)).toEqual(["liq", "custom", "faq"]);
+    const down = planDrop(payload, probe({ sectionIndex: 3 }), src(content));
+    expect(ids(apply(content, down, payload)!.content)).toEqual(["custom", "faq", "liq"]);
+  });
+});

@@ -42,14 +42,15 @@ function setup(ids = ["a", "b"], maxSections?: number) {
 }
 
 describe("insertImported", () => {
-  it("puts every part after the selection in one undo step and selects the first one's code", () => {
+  it("puts every part after the selection in one undo step and selects the first one, whole (F-146c)", () => {
     const { store, commands, sections, texts } = setup();
     store.getState().select({ target: "page", sectionId: "a" });
     const steps = store.getState().past.length;
     expect(commands.insertImported([part("x"), part("y")])).toBe(true);
     expect(texts()).toEqual(["a", "x", "y", "b"]);
     expect(store.getState().past.length).toBe(steps + 1);
-    expect(store.getState().selection).toEqual({ target: "page", sectionId: sections()[1]!.id, nodeId: "n-x" });
+    // A Liquid section is only ever selected whole: its settings, not its code element.
+    expect(store.getState().selection).toEqual({ target: "page", sectionId: sections()[1]!.id });
     store.getState().undo();
     expect(texts()).toEqual(["a", "b"]);
   });
@@ -83,11 +84,11 @@ describe("insertImported", () => {
 
 describe("replaceWithImported", () => {
   it("takes the section's place in one undo step, also on a full page", () => {
-    const { store, commands, texts } = setup(["a", "b"], 3);
+    const { store, commands, sections, texts } = setup(["a", "b"], 3);
     expect(commands.replaceWithImported("a", [part("x"), part("y")])).toBe(true);
     expect(texts()).toEqual(["x", "y", "b"]);
     expect(store.getState().past).toHaveLength(1);
-    expect(store.getState().selection).toMatchObject({ nodeId: "n-x" });
+    expect(store.getState().selection).toEqual({ target: "page", sectionId: sections()[0]!.id });
     store.getState().undo();
     expect(texts()).toEqual(["a", "b"]);
   });

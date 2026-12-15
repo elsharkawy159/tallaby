@@ -81,6 +81,16 @@ export function readCodeSchema(raw: unknown): CodeSchemaView {
   return { name: schema.name as CodeLabel | undefined, settings: readSettingDefs(schema.settings), blocks, maxBlocks: Math.min(max, MAX_CODE_BLOCKS) };
 }
 
+/** Settings in groups, one per schema `header` (its `content` is the title); those before the first header have no title. Empty groups are left out. */
+export function groupSettings(settings: readonly CodeSettingDef[]): { title?: CodeLabel; settings: CodeSettingDef[] }[] {
+  const groups: { title?: CodeLabel; settings: CodeSettingDef[] }[] = [{ settings: [] }];
+  for (const def of settings) {
+    if (def.type === "header") groups.push({ ...(def.content !== undefined && { title: def.content }), settings: [] });
+    else groups.at(-1)!.settings.push(def);
+  }
+  return groups.filter((group) => group.settings.length > 0);
+}
+
 export function readSettings(raw: unknown): Record<string, unknown> {
   return isPlainObject(raw) ? raw : {};
 }

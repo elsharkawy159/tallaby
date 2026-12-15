@@ -5,6 +5,7 @@ import type { DesignSystem, PageContent, SectionInstance, SiteLocale } from "@wo
 import type { SectionPreset } from "@workspace/store-sections/render";
 import type { LiquidLibraryCard } from "@workspace/store-sections/liquid-library";
 import { MAX_HISTORY } from "../lib/editor.lib";
+import { sectionLevel } from "../lib/section-only.lib";
 
 /**
  * Editor state (PLAN.md P4-01/P4-06), modelled on the reference
@@ -32,9 +33,11 @@ export type SectionRef = { target: "page"; sectionId: string } | { target: "head
 /**
  * What is selected (P4B-04): a section, one of its editable parts
  * (`part` = prop key or `collection.index.field`), or an element of a
- * custom section (`nodeId`).
+ * custom section (`nodeId`). A Liquid section is only ever selected whole
+ * (F-146c, `sectionLevel`); `focusSetting` is the schema setting whose input
+ * the inspector focuses.
  */
-export type Selection = (SectionRef & { part?: string; nodeId?: string }) | null;
+export type Selection = (SectionRef & { part?: string; nodeId?: string; focusSetting?: string }) | null;
 /** Rail tabs. Media holds the store library and Explore (stock photos) as its two tabs (owner, F-74). */
 export type Rail = "add" | "layers" | "media" | "forms" | "pages" | "brand";
 /** Media panel tabs: the store library and Explore (stock photos). */
@@ -266,7 +269,12 @@ export function createEditorStore(initial: Pick<EditorState, "pages" | "header" 
         set({ ...restore(state, next), future: state.future.slice(1), past: [...state.past, snapshot(state)], lastCommit: null });
       },
 
-      select: (selection) => set({ selection, lastCommit: null, imagePreview: null, chromeFocus: null }),
+      select: (selection) => {
+        const state = get();
+        const page = state.pages.find((p) => p.id === state.activePageId);
+        const source = { content: { sections: page?.content.sections ?? [] }, header: state.header, footer: state.footer };
+        set({ selection: sectionLevel(selection, source), lastCommit: null, imagePreview: null, chromeFocus: null });
+      },
       focusChrome: (chromeFocus) => set({ selection: { target: "header" }, lastCommit: null, imagePreview: null, chromeFocus, inspectorTab: "content" }),
       setActivePage: (pageId) => set({ activePageId: pageId, selection: null, imagePreview: null }),
       setLocale: (locale) => set({ locale }),

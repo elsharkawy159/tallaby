@@ -34,6 +34,7 @@ import type { EditorCommands } from "../lib/editor-commands.lib";
 import { CANVAS_DROP_ID, isCanvasPayload } from "../dnd/dnd.types";
 import { InvalidBadge, useEditorDnd, type AboveHeaderZone, type DropMarker } from "../dnd/editor-dnd.client";
 import { getInstance, inlineTextInfo, isImageSelection, refOf, sameRef, splitPartAttr } from "../lib/editor-selection.lib";
+import { isSectionOnly, sectionLevel } from "../lib/section-only.lib";
 import type { Device, EditorStore, SectionRef, Selection } from "../state/editor.store";
 
 const DEVICE_WIDTH: Record<Device, string> = { desktop: "100%", tablet: "820px", mobile: "390px" };
@@ -342,6 +343,17 @@ export function EditorCanvas({
     observer.observe(document.head, { childList: true });
 
     const select = (sel: Selection) => store.getState().select(sel);
+    // Inside a Liquid section, everything (store elements drawn in its code too) is the section itself (F-146c):
+    // hover, click, press and the right-click menu see the whole section, never an element to drag or edit in place.
+    const hitAt = (target: HTMLElement | null) => {
+      const hit = hitTest(target);
+      if (!hit) return null;
+      const { sections: list, header: h, footer: f } = latest.current;
+      const selection = sectionLevel(hit.selection, { content: { sections: list }, header: h, footer: f });
+      if (selection === hit.selection) return hit;
+      const element = hit.element.closest<HTMLElement>("[data-editor-chrome]") ?? hit.element.closest<HTMLElement>("[data-section-id]") ?? hit.element;
+      return { selection, element };
+    };
     // Dragging an element (P4B-12): the press and the moves after it go to its drag source in the
     // editor document, mapped to its coordinates, so the editor's one DndContext carries the drag.
     let release: (() => void) | null = null;
@@ -350,7 +362,7 @@ export function EditorCanvas({
       release?.();
       const target = event.target as HTMLElement | null;
       if (event.button !== 0 || target?.isContentEditable) return;
-      const hit = hitTest(target);
+      const hit = hitAt(target);
       if (!hit || (!hit.selection.nodeId && !hit.selection.part)) return;
       const source = document.querySelector<HTMLElement>(`[data-element-drag="${esc(elementDragKey(hit.selection))}"]`);
       if (!source) return;
@@ -422,16 +434,18 @@ export function EditorCanvas({
         store.getState().focusChrome(phoneChrome);
         return;
       }
-      const hit = hitTest(target);
+      const hit = hitAt(target);
       if (hit) select(hit.selection);
     };
     const onDoubleClick = (event: MouseEvent) => {
-      const hit = hitTest(event.target as HTMLElement | null);
+      const hit = hitAt(event.target as HTMLElement | null);
       if (!hit) return;
       event.preventDefault();
       const { sections: list, header: h, footer: f } = latest.current;
       const instance = getInstance({ content: { sections: list }, header: h, footer: f }, refOf(hit.selection));
       select(hit.selection);
+      // A Liquid section has no text edited in place: its inputs are in the sidebar.
+      if (isSectionOnly(instance)) return;
       if (isImageSelection(instance, hit.selection)) {
         latest.current.onRequestImage();
         return;
@@ -443,7 +457,7 @@ export function EditorCanvas({
       store.getState().setFocusSelected(true);
     };
     const onMove = (event: MouseEvent) => {
-      const hit = hitTest(event.target as HTMLElement | null);
+      const hit = hitAt(event.target as HTMLElement | null);
       setHover((prev) => {
         const next = hit?.selection ?? null;
         if (prev === next) return prev;
@@ -453,7 +467,7 @@ export function EditorCanvas({
     };
     const onLeave = () => setHover(null);
     const onContextMenu = (event: MouseEvent) => {
-      const hit = hitTest(event.target as HTMLElement | null);
+      const hit = hitAt(event.target as HTMLElement | null);
       if (!hit || !frame.current || !container.current) return;
       event.preventDefault();
       select(hit.selection);

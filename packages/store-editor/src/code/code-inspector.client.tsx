@@ -8,18 +8,21 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from "@dnd-kit/utilities";
 import { useStore } from "zustand";
 import type { ComponentNode, SiteLocale } from "@workspace/store-sections";
-import type { PropDefinition } from "@workspace/store-sections/render";
+import type { PropDefinition, SectionShellStyle } from "@workspace/store-sections/render";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
 import { cn } from "@workspace/ui/lib/utils";
 import { Field, InspectorStoreProvider } from "../inspector/editor-inspector.client";
+import { SectionShellControls } from "../inspector/controls/section-shell.client";
 import type { EditorCategory, EditorForm, EditorProduct } from "../editor.dto";
 import {
+  LABEL_SETTING_TYPES,
   LOCALIZED_SETTING_TYPES,
   addBlock,
   asLocalized,
   codeFileOf,
+  groupSettings,
   labelText,
   listLimit,
   moveBlock,
@@ -84,25 +87,11 @@ export function CodeNodeInspector({
   const t = useTranslations("storeEditor.code");
   const [tab, setTab] = useState<"content" | "code">(initialTab);
   const mediaStore = useMemo(() => ({ storeId, readOnly }), [storeId, readOnly]);
-  const name = typeof node.props.name === "string" ? node.props.name : "";
 
   return (
     <InspectorStoreProvider value={mediaStore}>
       <div className="space-y-4">
-        <div className="space-y-1.5">
-          <Label htmlFor={`${node.id}-name`}>{t("name")}</Label>
-          <Input
-            id={`${node.id}-name`}
-            value={name}
-            maxLength={MAX_NAME_LENGTH}
-            placeholder={t("namePlaceholder")}
-            disabled={readOnly}
-            onChange={(e) => {
-              const value = e.target.value.slice(0, MAX_NAME_LENGTH);
-              onEdit((n) => ({ ...n, props: setSetting(n.props, "name", value.trim() ? value : undefined) }), "name");
-            }}
-          />
-        </div>
+        <CodeNameField node={node} onEdit={onEdit} readOnly={readOnly} />
         <div role="tablist" aria-label={t("tabsLabel")} className="grid grid-cols-2 gap-0.5 rounded-xl bg-(--s-fill) p-[3px]">
           {(["content", "code"] as const).map((key) => {
             const TabIcon = key === "content" ? PenLine : Code;
@@ -128,6 +117,107 @@ export function CodeNodeInspector({
           <CodeContent node={node} onEdit={onEdit} locale={locale} defaultLocale={defaultLocale} uiLocale={uiLocale} catalog={catalog} readOnly={readOnly} />
         ) : (
           <CodeTab node={node} onEdit={onEdit} readOnly={readOnly} />
+        )}
+      </div>
+    </InspectorStoreProvider>
+  );
+}
+
+/** The code element's name in Layers. */
+function CodeNameField({ node, onEdit, readOnly }: { node: ComponentNode; onEdit: CodeNodeEdit; readOnly: boolean }) {
+  const t = useTranslations("storeEditor.code");
+  const name = typeof node.props.name === "string" ? node.props.name : "";
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={`${node.id}-name`}>{t("name")}</Label>
+      <Input
+        id={`${node.id}-name`}
+        value={name}
+        maxLength={MAX_NAME_LENGTH}
+        placeholder={t("namePlaceholder")}
+        disabled={readOnly}
+        onChange={(e) => {
+          const value = e.target.value.slice(0, MAX_NAME_LENGTH);
+          onEdit((n) => ({ ...n, props: setSetting(n.props, "name", value.trim() ? value : undefined) }), "name");
+        }}
+      />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// A Liquid section, edited whole (F-146c)
+// ---------------------------------------------------------------------------
+
+/** The shared section frame (`instance.style.shell`) as the sidebar passes it; page sections only. */
+export type LiquidSectionShell = {
+  value: SectionShellStyle;
+  onChange: (patch: Partial<SectionShellStyle>) => void;
+  readOnly: boolean;
+  defaultWidth?: SectionShellStyle["width"];
+  scrollEffects?: readonly NonNullable<SectionShellStyle["scrollEffect"]>[];
+};
+
+/**
+ * The sidebar of a selected Liquid section (spec 2026-12-15-liquid-only-editor
+ * §5.3): its settings (grouped by the schema's headers) and blocks, then the
+ * section frame (colours, spacing, width, background, animation). No style
+ * panel: the look comes from the settings. The name and the code itself sit
+ * folded at the end, for sellers who edit code (only when the host previews it).
+ */
+export function LiquidSectionInspector({
+  node,
+  onEdit,
+  shell,
+  codeEditing,
+  locale,
+  defaultLocale,
+  uiLocale,
+  catalog,
+  storeId,
+  readOnly,
+}: {
+  /** The section's one `code` element. */
+  node: ComponentNode;
+  onEdit: CodeNodeEdit;
+  shell?: LiquidSectionShell;
+  codeEditing: boolean;
+  locale: SiteLocale;
+  defaultLocale: SiteLocale;
+  uiLocale: string;
+  catalog: Catalog;
+  storeId: string;
+  readOnly: boolean;
+}) {
+  const t = useTranslations("storeEditor.code");
+  const tStyle = useTranslations("storeEditor.style");
+  const [codeOpen, setCodeOpen] = useState(false);
+  const mediaStore = useMemo(() => ({ storeId, readOnly }), [storeId, readOnly]);
+  return (
+    <InspectorStoreProvider value={mediaStore}>
+      <div className="space-y-5">
+        <CodeContent node={node} onEdit={onEdit} locale={locale} defaultLocale={defaultLocale} uiLocale={uiLocale} catalog={catalog} readOnly={readOnly} />
+        {shell && (
+          <section className="space-y-3 border-t border-(--s-line-soft) pt-4">
+            <h3 className="text-xs font-semibold text-muted-foreground">{tStyle("groups.section")}</h3>
+            <SectionShellControls value={shell.value} onChange={shell.onChange} readOnly={shell.readOnly} defaultWidth={shell.defaultWidth} scrollEffects={shell.scrollEffects} />
+          </section>
+        )}
+        {codeEditing && (
+          // CodeMirror loads only once this is opened.
+          <details className="group rounded-lg border" open={codeOpen} onToggle={(e) => setCodeOpen(e.currentTarget.open)}>
+            <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
+              <Code className="size-4 text-muted-foreground" aria-hidden />
+              <span className="flex-1">{t("nameAndCode")}</span>
+              <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+            </summary>
+            {codeOpen && (
+              <div className="space-y-4 border-t px-3 py-3">
+                <CodeNameField node={node} onEdit={onEdit} readOnly={readOnly} />
+                <CodeTab node={node} onEdit={onEdit} readOnly={readOnly} />
+              </div>
+            )}
+          </details>
         )}
       </div>
     </InspectorStoreProvider>
@@ -189,6 +279,13 @@ export function propForSetting(def: CodeSettingDef, alignLabels: Record<"left" |
     default:
       return null;
   }
+}
+
+/** Whether the inspector has an input for a schema setting (headers and help text count: they are shown). */
+export function isEditableSetting(def: CodeSettingDef): boolean {
+  if (LABEL_SETTING_TYPES.has(def.type)) return true;
+  if (!def.id) return false;
+  return def.type === "range" || isListSettingType(def.type) || propForSetting(def, { left: "", center: "", right: "" }) !== null;
 }
 
 function SettingField({
@@ -326,13 +423,15 @@ export function CodeContent({
       {schema.settings.length === 0 && schema.blocks.length === 0 && (
         <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">{t("noSettings")}</p>
       )}
-      {schema.settings.length > 0 && (
-        <div className="space-y-4">
-          {schema.settings.map((def, index) => (
-            <SettingField key={def.id ?? `label-${index}`} def={def} values={settings} onChange={setSectionSetting} idPrefix={`${node.id}-s`} target={target} />
+      {/* One group per schema `header`, so a long list reads in parts (F-146c). */}
+      {groupSettings(schema.settings).map((group, index) => (
+        <section key={index} className={cn("space-y-4", index > 0 && "border-t border-(--s-line-soft) pt-4")}>
+          {group.title !== undefined && <h3 className="text-xs font-semibold text-muted-foreground">{labelText(group.title, uiLocale)}</h3>}
+          {group.settings.map((def, i) => (
+            <SettingField key={def.id ?? `label-${i}`} def={def} values={settings} onChange={setSectionSetting} idPrefix={`${node.id}-s`} target={target} />
           ))}
-        </div>
-      )}
+        </section>
+      ))}
       {schema.blocks.length > 0 && <BlocksEditor node={node} blockDefs={schema.blocks} maxBlocks={schema.maxBlocks} onEdit={onEdit} target={target} />}
     </div>
   );

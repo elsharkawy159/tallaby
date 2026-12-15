@@ -2,7 +2,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, ClipboardPaste, Copy, CopyPlus, Eye, GripVertical, Paintbrush, Plus, Scissors, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, ClipboardPaste, Copy, CopyPlus, Eye, EyeOff, GripVertical, Paintbrush, Plus, Scissors, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useDraggable } from "@dnd-kit/core";
 import { useStore } from "zustand";
@@ -22,6 +22,8 @@ import { useDragData } from "../dnd/editor-dnd.client";
 import type { EditorCommands } from "../lib/editor-commands.lib";
 import { getInstance, refOf, selectionLabel } from "../lib/editor-selection.lib";
 import { movableOf } from "../lib/editor-slots.lib";
+import { isSectionOnly } from "../lib/section-only.lib";
+import { readOwnStyle } from "../lib/editor-style.lib";
 import type { EditorStore, Selection } from "../state/editor.store";
 import type { SelectionHandles } from "./canvas-handles.lib";
 import { ElementPopover } from "./element-popover.client";
@@ -96,6 +98,7 @@ export function EditorOverlay({
   const tTopBar = useTranslations("storeEditor.topBar");
   const selection = useStore(store, (s) => s.selection);
   const gridOverlay = useStore(store, (s) => s.gridOverlay);
+  const device = useStore(store, (s) => s.device);
   const source = { content: { sections }, header, footer };
   const selectedInstance = selection ? getInstance(source, refOf(selection)) : null;
   const selectedInfo = selectionLabel(selectedInstance, selection, uiLocale);
@@ -107,11 +110,14 @@ export function EditorOverlay({
   const { frame, selected, hover: hoverBox, section: sectionBox, drag: dragBox, handles } = boxes;
   const toolbarIndex = toolbarSection ? sections.findIndex((s) => s.id === toolbarSection) : -1;
   const toolbarInstance = toolbarIndex >= 0 ? sections[toolbarIndex]! : null;
-  const isSection = !!selection && !selection.part && !selection.nodeId;
+  // A Liquid section's handles also hide it on this device (its elements have none of their own).
+  const toolbarHidden = toolbarInstance && isSectionOnly(toolbarInstance) ? readOwnStyle(toolbarInstance, { kind: "section" }, device).hidden === true : null;
+  // A Liquid section is edited whole (F-146c): no element popover, resize or gap handles inside it.
+  const isSection = (!!selection && !selection.part && !selection.nodeId) || isSectionOnly(selectedInstance);
   const isPageSection = isSection && selection?.target === "page";
   // Elements and parts are dragged by themselves: the canvas forwards a press on them to this source.
   const dragInstance = dragTarget ? getInstance(source, refOf(dragTarget)) : null;
-  const dragPayload = elementDragPayload(dragTarget, dragInstance);
+  const dragPayload = isSectionOnly(dragInstance) ? null : elementDragPayload(dragTarget, dragInstance);
   const dragLabel = selectionLabel(dragInstance, dragTarget, uiLocale)?.title ?? "";
   // Above the header and back (top-bar.lib.ts): only with a header to move into.
   const topBar = {
@@ -186,6 +192,7 @@ export function EditorOverlay({
                 action();
               }}
               commands={commands}
+              hidden={toolbarHidden}
               aboveHeader={topBar.toolbar}
               onMoveAboveHeader={() => topBar.moveAbove(toolbarInstance.id)}
             />
@@ -299,7 +306,8 @@ function ElementDragSource({ dragKey, payload, label, style }: { dragKey: string
 
 /**
  * The toolbar of the hovered page section: drag to sort, move up/down,
- * duplicate and delete. The buttons select the section, then act on it.
+ * duplicate, hide (a Liquid section) and delete. The buttons select the
+ * section, then act on it.
  */
 function SectionToolbar({
   box,
@@ -312,6 +320,7 @@ function SectionToolbar({
   onPointer,
   run,
   commands,
+  hidden,
   aboveHeader,
   onMoveAboveHeader,
 }: {
@@ -325,12 +334,15 @@ function SectionToolbar({
   onPointer: (inside: boolean) => void;
   run: (action: () => void) => void;
   commands: EditorCommands;
+  /** Hide on this device (Liquid sections; null: not offered): whether it is hidden now. */
+  hidden: boolean | null;
   /** "Move above header": null with no header (not shown), false when this section can't go there. */
   aboveHeader: boolean | null;
   onMoveAboveHeader: () => void;
 }) {
   const t = useTranslations("storeEditor.canvas");
   const tTopBar = useTranslations("storeEditor.topBar");
+  const tSidebar = useTranslations("storeEditor.sidebar");
   // Kept inside the frame when the section starts above it.
   const top = Math.max(box.top - frame.top, 0) + 4;
   return (
@@ -350,6 +362,11 @@ function SectionToolbar({
       <ToolButton label={t("duplicate")} onClick={() => run(() => commands.duplicate())}>
         <CopyPlus className="size-3.5" />
       </ToolButton>
+      {hidden !== null && (
+        <ToolButton label={tSidebar(hidden ? "actions.show" : "actions.hide")} onClick={() => run(() => commands.toggleHidden())}>
+          {hidden ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+        </ToolButton>
+      )}
       {aboveHeader !== null && (
         <ToolButton label={aboveHeader ? tTopBar("moveAbove") : tTopBar("unavailable")} disabled={!aboveHeader} onClick={() => run(onMoveAboveHeader)}>
           <ArrowUpToLine className="size-3.5" />

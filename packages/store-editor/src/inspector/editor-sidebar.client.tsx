@@ -24,7 +24,9 @@ import { sectionScrollTargets } from "../lib/editor-motion.lib";
 import { isProductPage } from "@workspace/store-sections";
 import { nameOf } from "../panels/pages-panel.client";
 import { useEditorAdapter } from "../adapter.client";
-import { CodeNodeInspector } from "../code/code-inspector.client";
+import { CodeNodeInspector, LiquidSectionInspector } from "../code/code-inspector.client";
+import { codeSectionNode } from "@workspace/store-sections/agent";
+import { isSectionOnly } from "../lib/section-only.lib";
 
 /** Three everyday shortcuts under the empty state (the full list is in the shortcuts dialog). */
 const EMPTY_TIPS = [
@@ -80,6 +82,8 @@ export function EditorSidebar({
   // The style-only element the seller still chose Content for.
   const [contentFor, setContentFor] = useState<string | null>(null);
   const focusSelected = useStore(store, (s) => s.focusSelected);
+  // With the Liquid library on, a tree section says it is an older one (F-146c); it still edits as before.
+  const liquidLibrary = useStore(store, (s) => Boolean(s.liquidLibrary));
   // Code nodes are edited only when the host previews them (F-101e); otherwise they are style-only boxes.
   const codeEditing = Boolean(useEditorAdapter().code);
   const page = pages.find((p) => p.id === activePageId) ?? pages[0]!;
@@ -143,7 +147,10 @@ export function EditorSidebar({
   const selectionKey = `${instance.id}:${selection.nodeId ?? selection.part ?? ""}`;
   // An element with nothing to fill in (spacer, divider, box…) opens on Style, without changing the tab others open on.
   const styleOnly = Boolean(node) && getElementDefinition(node!.type)?.fields.length === 0 && !(codeEditing && node!.type === "code");
-  const tab = styleOnly && contentFor !== selectionKey ? "style" : preferredTab;
+  // A Liquid section is edited whole, by its settings (F-146c): one panel, no Style tab.
+  const liquidNode = isSectionOnly(instance) ? codeSectionNode(instance.componentTree) : null;
+  const olderSection = liquidLibrary && ref.target === "page" && !liquidNode;
+  const tab = liquidNode ? "content" : styleOnly && contentFor !== selectionKey ? "style" : preferredTab;
   const openTab = (key: "content" | "style") => {
     setContentFor(styleOnly && key === "content" ? selectionKey : null);
     if (!styleOnly || key === "content") state.setInspectorTab(key);
@@ -162,6 +169,19 @@ export function EditorSidebar({
     storeId,
     readOnly,
   };
+  // The shared section frame (page sections only; one value for every device).
+  const shell =
+    ref.target === "page" && target.kind === "section"
+      ? {
+          value: readShell(instance),
+          onChange: (patch: Partial<ReturnType<typeof readShell>>) =>
+            state.editSection(ref, (i) => setShell(i, patch), `shell:${selectionKey}:${Object.keys(patch).join(",")}`),
+          readOnly,
+          defaultWidth: hasCarousel(instance.componentTree ?? []) ? ("full" as const) : ("contained" as const),
+          // Only what does something here: a movable photo or a background photo; fade-exit on the page's first section.
+          scrollEffects: sectionScrollTargets(instance, page.content.sections[0]?.id === instance.id).effects,
+        }
+      : undefined;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -175,29 +195,36 @@ export function EditorSidebar({
         readOnly={readOnly}
         device={device}
       />
-      <div role="tablist" className="mx-3.5 mt-3 grid grid-cols-2 gap-0.5 rounded-xl bg-(--s-fill) p-[3px]">
-        {(["content", "style"] as const).map((key) => {
-          const TabIcon = key === "content" ? PenLine : Paintbrush;
-          return (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={tab === key}
-              onClick={() => openTab(key)}
-              className={cn(
-                "inline-flex h-8 items-center justify-center gap-1.5 rounded-[9px] text-[12.5px] font-semibold transition-colors max-lg:h-[38px]",
-                tab === key ? "bg-(--s-surface) text-(--s-ink) shadow-[0_1px_3px_rgb(13_55_67/0.1)]" : "text-(--s-subtle) hover:text-(--s-ink)",
-              )}
-            >
-              <TabIcon className="size-3.5" aria-hidden />
-              {t(`tabs.${key}`)}
-            </button>
-          );
-        })}
-      </div>
+      {!liquidNode && (
+        <div role="tablist" className="mx-3.5 mt-3 grid grid-cols-2 gap-0.5 rounded-xl bg-(--s-fill) p-[3px]">
+          {(["content", "style"] as const).map((key) => {
+            const TabIcon = key === "content" ? PenLine : Paintbrush;
+            return (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={tab === key}
+                onClick={() => openTab(key)}
+                className={cn(
+                  "inline-flex h-8 items-center justify-center gap-1.5 rounded-[9px] text-[12.5px] font-semibold transition-colors max-lg:h-[38px]",
+                  tab === key ? "bg-(--s-surface) text-(--s-ink) shadow-[0_1px_3px_rgb(13_55_67/0.1)]" : "text-(--s-subtle) hover:text-(--s-ink)",
+                )}
+              >
+                <TabIcon className="size-3.5" aria-hidden />
+                {t(`tabs.${key}`)}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <div className="min-h-0 flex-1 overflow-y-auto p-3.5">
+        {olderSection && (
+          <p role="note" className="mb-3 rounded-xl bg-(--s-tint) p-2.5 text-xs text-(--s-muted)">
+            {t("olderSection")}
+          </p>
+        )}
         {tab === "content" && ref.target !== "page" && !selection.part && (!node || node.type === "section") && (
           // The whole header or footer is selected: its logo and tools (drawn, never saved into the tree).
           <ChromeOptions
@@ -215,7 +242,23 @@ export function EditorSidebar({
           />
         )}
         {tab === "content" ? (
-          node?.type === "code" && codeEditing ? (
+          liquidNode ? (
+            <LiquidSectionInspector
+              key={liquidNode.id}
+              node={liquidNode}
+              onEdit={(update, key) =>
+                state.editSection(ref, (i) => withTree(i, (nodes) => updateNode(nodes, liquidNode.id, update)), `content:${selectionKey}:${key}`)
+              }
+              shell={shell}
+              codeEditing={codeEditing}
+              locale={locale}
+              defaultLocale={defaultLocale}
+              uiLocale={uiLocale}
+              catalog={catalog}
+              storeId={storeId}
+              readOnly={readOnly}
+            />
+          ) : node?.type === "code" && codeEditing ? (
             <CodeNodeInspector
               key={node.id}
               node={node}
@@ -307,18 +350,7 @@ export function EditorSidebar({
             }
             onReset={() => state.editSection(ref, (i) => clearStyle(i, target, device))}
             onResetDevice={() => state.editSection(ref, (i) => clearDeviceOverrides(i, device))}
-            shell={
-              ref.target === "page" && target.kind === "section"
-                ? {
-                    value: readShell(instance),
-                    onChange: (patch) => state.editSection(ref, (i) => setShell(i, patch), `shell:${selectionKey}:${Object.keys(patch).join(",")}`),
-                    readOnly,
-                    defaultWidth: hasCarousel(instance.componentTree ?? []) ? "full" : "contained",
-                    // Only what does something here: a movable photo or a background photo; fade-exit on the page's first section.
-                    scrollEffects: sectionScrollTargets(instance, page.content.sections[0]?.id === instance.id).effects,
-                  }
-                : undefined
-            }
+            shell={shell}
           />
         )}
       </div>
