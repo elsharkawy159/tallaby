@@ -24,8 +24,13 @@ const PACKS: readonly Edition[] = [onFixture(DRESSES)];
 /** The catalog, with the fixture theme in it (it is never registered). */
 const lookup = (key: string) => (key === FIXTURE_KEY ? FIXTURE_THEME : CODE_TEMPLATES.find((template) => template.key === key));
 /** The hand-written Liquid templates: Liquid, and no edition-ready look (a kit theme such as `fashion-luxe` takes packs). */
-/** An edition-ready tree look of the catalogue (the first left). */
-const TREE_LOOK = () => CODE_TEMPLATES.find((template) => isEditionReady(template.key) && !isLiquidTemplate(template.key))!;
+/**
+ * An edition-ready tree look of the catalogue (the first left); since the food batch (F-146h, 2026-12-15) every
+ * edition-ready look is a Liquid theme, so then any other tree template.
+ */
+const TREE_LOOK = () =>
+  CODE_TEMPLATES.find((template) => isEditionReady(template.key) && !isLiquidTemplate(template.key)) ??
+  CODE_TEMPLATES.find((template) => template !== DEFAULT_TEMPLATE && !isLiquidTemplate(template.key))!;
 const NATIVE_LIQUID = CODE_TEMPLATES.filter((template) => isLiquidTemplate(template.key) && !isEditionReady(template.key));
 
 describe("which templates the AI store builder may offer", () => {

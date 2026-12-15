@@ -30,14 +30,19 @@ const GUARDED: readonly string[] = [...new Set([...guardedLooks(editionReadyLook
 describe("which looks are guarded", () => {
   it("guards the converted tree looks and never asks a Liquid theme for a fixture", () => {
     // Any converted tree look still guarded (the first, whichever is left as the batches turn looks into Liquid themes);
-    // `fashion-luxe` is a Liquid theme since plan task 8 (its tree fixture is gone).
-    const tree = getCodeTemplate(GUARDED.find((key) => key !== process.env.LOOK_FIXTURE)!)!;
-    expect(guardedLooks([tree, FIXTURE_THEME, getCodeTemplate("fashion-luxe")!])).toEqual([tree.key]);
+    // `fashion-luxe` is a Liquid theme since plan task 8 (its tree fixture is gone). Since the food batch (F-146h,
+    // 2026-12-15) every edition-ready look is a Liquid theme, so none may be left: then none of them is guarded.
+    const key = GUARDED.find((k) => k !== process.env.LOOK_FIXTURE);
+    const tree = key ? [getCodeTemplate(key)!] : [];
+    expect(guardedLooks([...tree, FIXTURE_THEME, getCodeTemplate("fashion-luxe")!])).toEqual(tree.map((t) => t.key));
+    if (!key) expect(guardedLooks(editionReadyLooks().map((k) => getCodeTemplate(k)!))).toEqual([]);
     expect(readFixture(FIXTURE_THEME)).toBeNull();
   });
 });
 
 describe("edition-ready looks build exactly what they built before their conversion", () => {
+  // No tree look is left to guard once every edition-ready look is a Liquid theme (`it.each` of nothing is an error).
+  if (GUARDED.length === 0) it("has no converted tree look left to guard", () => expect(GUARDED).toEqual([]));
   it.each(GUARDED)("%s", (key) => {
     const template = getCodeTemplate(key)!;
     expect(template, `${key} is not a code template`).toBeDefined();
