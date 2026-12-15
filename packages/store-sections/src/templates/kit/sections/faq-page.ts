@@ -45,7 +45,7 @@ ${pageCss("fq")}
 .fq__q::marker { content: ""; }
 .fq__q-text { min-inline-size: 0; overflow-wrap: anywhere; }
 .fq__q::after { content: "+"; flex: none; display: grid; place-items: center; inline-size: 32px; block-size: 32px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--sf-ink) 30%, transparent); font-family: inherit; font-size: 20px; line-height: 1; }
-.fq__item[open] > .fq__q::after { content: "\\2212"; background: var(--sf-ink); color: var(--sf-paper, #fff); }
+.fq__item[open] > .fq__q::after { content: "−"; background: var(--sf-ink); color: var(--sf-paper, #fff); }
 .fq__a { display: flex; flex-direction: column; gap: 0.9em; padding-block-end: 22px; max-inline-size: 40em; color: var(--sf-muted); line-height: 1.75; }
 @media (min-width: 900px) {
   .fq__inner { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); align-items: start; }
