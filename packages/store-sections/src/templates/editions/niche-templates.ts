@@ -199,7 +199,10 @@ export const MAX_NICHE_ALTERNATES = 3;
  * native template of the niche's industry, in no `NICHE_TEMPLATES` row; its
  * photos live under `editions/<niche>-<key>/`.
  */
-export const NICHE_ALTERNATES: NicheAlternates = {};
+export const NICHE_ALTERNATES: NicheAlternates = {
+  "menswear": ["tiraz"],
+  "tshirts": ["sibgha"],
+};
 
 /**
  * Industries (`STORE_INDUSTRIES` ids) whose galleries are niche-only: one card

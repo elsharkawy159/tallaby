@@ -114,6 +114,8 @@ export const TEMPLATE_RELEASES: Readonly<Record<string, TemplateRelease>> = {
   "khayt": { version: 1, added: "2026-12-16" },
   "alwan": { version: 1, added: "2026-12-16" },
   "safi": { version: 1, added: "2026-12-16" },
+  "tiraz": { version: 1, added: "2026-12-16" },
+  "sibgha": { version: 1, added: "2026-12-16" },
   "khodra": { version: 1, added: "2026-12-05" },
 };
 

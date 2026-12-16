@@ -49,7 +49,8 @@ function switchProblems(industry: string, rows: readonly NicheTemplate[] = NICHE
     const row = rows.find((r) => r.niche === niche.id);
     if (!row || row.status === "pending") problems.push(`niche ${niche.id} has no ready row`);
   }
-  const served = new Set(rows.map((row) => row.template));
+  // A template serves a niche as its primary (a row) or as an alternate (NICHE_ALTERNATES, 2026-12-16).
+  const served = new Set([...rows.map((row) => row.template), ...Object.values(NICHE_ALTERNATES).flat()]);
   for (const template of CODE_TEMPLATES.filter((t) => t.category === industry && t.key !== CLASSIC_KEY)) {
     if (!served.has(template.key)) problems.push(`template ${template.key} is in no row`);
   }
@@ -68,7 +69,7 @@ describe("NICHE_TEMPLATES", () => {
     const served = [...NICHE_TEMPLATES.map((row) => row.template), ...Object.values(NICHE_ALTERNATES).flat()];
     // Landing themes are a separate kind with their own list (`LANDING_TEMPLATES`, landing-templates.test.ts).
     expect(CODE_TEMPLATES.filter((t) => t.key !== CLASSIC_KEY && t.category !== LANDING_CATEGORY && !served.includes(t.key)).map((t) => t.key)).toEqual([]);
-    expect(CODE_TEMPLATES).toHaveLength(98);
+    expect(CODE_TEMPLATES).toHaveLength(100);
     // A template borrowed from another industry moved to its niche's, so the niche's tab lists it.
     // kasr moved from fashion to shoes & bags with its Liquid theme (2026-12-15): no exception left.
     for (const row of NICHE_TEMPLATES) {
