@@ -102,35 +102,11 @@ export function resolveStorefrontShipping(input: {
 
   if (found) {
     const { zone } = found;
-    // A zone's own free-over wins; otherwise the store-wide offer (Shipping ›
-    // Free delivery: null = none, 0 = every order, X = orders of X or more).
-    const quoted = quoteZone(
-      { price: zone.price, freeOver: zone.freeOver ?? settings.freeShippingOver },
-      subtotal,
-    );
-    // Free-over wins over the rules (spec §5.4). Otherwise the rules and the
-    // store's min/max run on the zone price; a rule-made 0 is not free-over.
-    let amountPiastres = quoted.amountPiastres;
-    let applied: AppliedRule[] = [];
-    let clamped: "min" | "max" | null = null;
-    if (!quoted.free && rulesActive(input.rules)) {
-      ({ amountPiastres, applied, clamped } = evaluateShippingRules(
-        quoted.amountPiastres,
-        input.rules.list,
-        {
-          lines: input.rules.lines,
-          subtotal,
-          zoneId: zone.id,
-          paymentMethod: input.rules.paymentMethod,
-          defaultWeightGrams: input.rules.settings.defaultWeightGrams,
-        },
-        input.rules.settings,
-      ));
-    }
+    const { amountPiastres, free, applied, clamped } = quoteStoreZone(zone, settings, subtotal, input.rules);
     return {
       kind: "zone",
       shippingCost: amountPiastres / 100,
-      free: quoted.free,
+      free,
       basePrice: zone.price,
       rules: applied,
       clamped,
@@ -145,6 +121,39 @@ export function resolveStorefrontShipping(input: {
 
   if (settings.otherPlaces === "refuse" || !ratesApply) return { kind: "not_covered", place };
   return { kind: "tallaby_rates", shippingCost: tallabyRate(state), place };
+}
+
+/**
+ * One zone's price for a cart, in piastres. A zone's own free-over wins;
+ * otherwise the store-wide offer (Shipping › Free delivery: null = none, 0 =
+ * every order, X = orders of X or more). Free-over wins over the rules (spec
+ * §5.4); otherwise the rules and the store's min/max run on the zone price, and
+ * a rule-made 0 is not free-over. Shared by the checkout quote and the cart
+ * page estimate, so both price a zone the same way.
+ */
+export function quoteStoreZone(
+  zone: ZoneForQuote,
+  settings: Pick<StoreShippingSettings, "freeShippingOver">,
+  subtotal: number,
+  rules?: StoreRulesInput,
+): { amountPiastres: number; free: boolean; applied: AppliedRule[]; clamped: "min" | "max" | null } {
+  const quoted = quoteZone({ price: zone.price, freeOver: zone.freeOver ?? settings.freeShippingOver }, subtotal);
+  if (quoted.free || !rulesActive(rules)) {
+    return { amountPiastres: quoted.amountPiastres, free: quoted.free, applied: [], clamped: null };
+  }
+  const { amountPiastres, applied, clamped } = evaluateShippingRules(
+    quoted.amountPiastres,
+    rules.list,
+    {
+      lines: rules.lines,
+      subtotal,
+      zoneId: zone.id,
+      paymentMethod: rules.paymentMethod,
+      defaultWeightGrams: rules.settings.defaultWeightGrams,
+    },
+    rules.settings,
+  );
+  return { amountPiastres, free: false, applied, clamped };
 }
 
 /** Bosta and Egypt Post take Egyptian addresses and collect EGP, nothing else. */

@@ -5,6 +5,7 @@
  * spec §6.5). Never cached (rule 8).
  */
 import {
+  quoteStoreZone,
   resolveStoreOrderShipping,
   rulePaymentMethod,
   zoneSellerFreeDeliveryDiscount,
@@ -12,7 +13,7 @@ import {
   type StorefrontShipping,
 } from "@workspace/lib/shipping/store-quote";
 import { cartLineVariantId, loadRuleCartLines } from "@workspace/lib/shipping/rule-cart/server";
-import { cartHasPhysicalItems, resolveCartSubtotal } from "@workspace/lib/shipping";
+import { cartFullyCoveredBySellerFreeDelivery, cartHasPhysicalItems, resolveCartSubtotal } from "@workspace/lib/shipping";
 import { resolveAddressPlace } from "@workspace/lib/places";
 import { getStorefrontShippingContext } from "@workspace/lib/stores/server";
 import type { CheckoutSummary } from "@/lib/coupon-utils";
@@ -31,6 +32,54 @@ export type CheckoutShippingOptions = {
   paymentMethod?: string | null;
 };
 
+/** The cart lines as `loadRuleCartLines` takes them; lines without a product are left out. */
+function ruleCartItems(items: CheckoutShippingItem[]) {
+  return items.flatMap((item) =>
+    item.productId
+      ? [
+          {
+            productId: item.productId,
+            variantId: cartLineVariantId(item.variant),
+            quantity: item.quantity,
+            unitPrice: Number(item.price ?? 0),
+          },
+        ]
+      : [],
+  );
+}
+
+export type StorefrontDeliveryEstimate = { fromPrice: number; free: boolean };
+
+/**
+ * The cart page's "Delivery from X" (F-150): the lowest price over the store's
+ * enabled zones for this cart, with the zone free-over, the rules and the
+ * min/max applied the same way checkout does. No address and no payment method
+ * yet, so a cash on delivery rule never adds here. Null when the cart ships
+ * nothing, the store uses Tallaby shipping, or it has no enabled zones.
+ * `storeId` must be server-trusted (the cart scope from the request host).
+ * Never cached (rule 8).
+ */
+export async function getStorefrontDeliveryEstimate(
+  storeId: string,
+  items: CheckoutShippingItem[],
+): Promise<StorefrontDeliveryEstimate | null> {
+  if (!cartHasPhysicalItems(items)) return null;
+  const context = await getStorefrontShippingContext(storeId);
+  if (!context || context.settings.method !== "own") return null;
+  const zones = context.zones.filter((zone) => zone.enabled);
+  if (zones.length === 0) return null;
+  // The seller's free delivery waives the whole zone price at checkout.
+  if (cartFullyCoveredBySellerFreeDelivery(items)) return { fromPrice: 0, free: true };
+
+  const subtotal = resolveCartSubtotal(items);
+  const lines = context.rules.length > 0 ? await loadRuleCartLines(storeId, ruleCartItems(items)) : [];
+  const rules = { list: context.rules, settings: context.rulesSettings, lines, paymentMethod: null };
+  const lowest = Math.min(
+    ...zones.map((zone) => quoteStoreZone(zone, context.settings, subtotal, rules).amountPiastres),
+  );
+  return { fromPrice: lowest / 100, free: lowest === 0 };
+}
+
 async function quoteWithContext(
   storeId: string,
   address: ShippingAddress | null,
@@ -43,24 +92,7 @@ async function quoteWithContext(
   if (!context) return { quote: null, codRule: false };
   const subtotal = resolveCartSubtotal(items);
   // The rules read the cart only when the store has rules (same as placeOrderFromCart).
-  const ruleLines =
-    context.rules.length > 0
-      ? await loadRuleCartLines(
-          storeId,
-          items.flatMap((item) =>
-            item.productId
-              ? [
-                  {
-                    productId: item.productId,
-                    variantId: cartLineVariantId(item.variant),
-                    quantity: item.quantity,
-                    unitPrice: Number(item.price ?? 0),
-                  },
-                ]
-              : [],
-          ),
-        )
-      : [];
+  const ruleLines = context.rules.length > 0 ? await loadRuleCartLines(storeId, ruleCartItems(items)) : [];
   const quote = resolveStoreOrderShipping(context, {
     address,
     items,

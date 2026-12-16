@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CrossSellOffers } from "@/components/storefront/cross-sell-offers.client";
 import { CartOffers } from "@/components/storefront/cart-offers.client";
 import { getCartOffers, type CartOffersView } from "@/actions/cart-offers";
+import { getCartDeliveryEstimate } from "@/actions/cart-delivery";
 import { Trash2 } from "lucide-react";
 import { useCurrencyLabel } from "@/lib/currency-label.client";
 import { ShoppingBag } from "lucide-react";
@@ -53,6 +54,18 @@ export function StorefrontCart({
   const [offers, setOffers] = useState<CartOffersView>({ lines: {}, totalPiastres: 0, coupons: [], appliedCouponCode: null, gifts: [], nextGift: null, removedGifts: false });
   const [offersRevision, setOffersRevision] = useState(0);
   const offersKey = items.map((item) => `${item.id}:${item.quantity}`).join(",");
+  // "Delivery from X" (F-150): the store's cheapest zone for this cart, priced on the server.
+  const [delivery, setDelivery] = useState<Awaited<ReturnType<typeof getCartDeliveryEstimate>>>(null);
+  useEffect(() => {
+    if (!offersKey) return;
+    let stale = false;
+    getCartDeliveryEstimate().then((estimate) => {
+      if (!stale) setDelivery(estimate);
+    });
+    return () => {
+      stale = true;
+    };
+  }, [offersKey]);
   useEffect(() => {
     if (!offersKey) return;
     let stale = false;
@@ -211,7 +224,22 @@ export function StorefrontCart({
             <span className="tabular-nums">-<PriceText locale={locale}>{formatPriceMarked(offers.totalPiastres / 100, locale, currencyLabel)}</PriceText></span>
           </div>
         )}
-        <p className="text-xs text-(--sf-muted)">{t("shippingNote")}</p>
+        {delivery ? (
+          <div>
+            <p className="text-sm font-medium">
+              {delivery.free ? (
+                t("deliveryFree")
+              ) : (
+                <PriceText locale={locale}>
+                  {t("deliveryFrom", { amount: formatPriceMarked(delivery.fromPrice, locale, currencyLabel) })}
+                </PriceText>
+              )}
+            </p>
+            <p className="text-xs text-(--sf-muted)">{t("deliveryEstimateNote")}</p>
+          </div>
+        ) : (
+          <p className="text-xs text-(--sf-muted)">{t("shippingNote")}</p>
+        )}
         {minOrderCheck.ok ? (
           <Button asChild className={cn("h-12 w-full rounded-full text-base font-semibold", STORE_SOLID_BUTTON)}>
             <Link href="/cart/checkout" onClick={onNavigate}>

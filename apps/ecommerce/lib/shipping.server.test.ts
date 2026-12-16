@@ -15,7 +15,7 @@ vi.mock("@workspace/lib/shipping/rule-cart/server", async (importOriginal) => ({
   loadRuleCartLines: mocks.ruleLines,
 }));
 
-const { getCheckoutShipping } = await import("./shipping.server");
+const { getCheckoutShipping, getStorefrontDeliveryEstimate } = await import("./shipping.server");
 const { buildSummaryWithCoupon, calculateCouponDiscount } = await import("./coupon-utils");
 type CouponData = import("./coupon-utils").CouponData;
 
@@ -217,5 +217,86 @@ describe("store shipping rules at checkout (F-150c)", () => {
     expect((await getCheckoutShipping([line], cairo, scope, { paymentMethod: "online_payment" })).shippingCost).toBe(55);
     // No method chosen yet: no cash on delivery charge.
     expect((await getCheckoutShipping([line], cairo, scope)).shippingCost).toBe(55);
+  });
+});
+
+describe("getStorefrontDeliveryEstimate on the cart page (F-150)", () => {
+  const P1 = "11111111-1111-4111-8111-111111111111";
+  const zone = (id: string, price: number, freeOver: number | null = null) => ({
+    ...zoneContext.zones[0]!,
+    id,
+    places: [`EG/${id.toUpperCase()}`],
+    price,
+    freeOver,
+  });
+  const addRule = (conditions: unknown[], amount: number) => ({
+    id: "r1",
+    position: 0,
+    enabled: true,
+    name: { ar: null, en: null },
+    conditions,
+    action: { type: "add_fixed", amount },
+    stopAfter: false,
+  });
+  const ruleLine = (quantity: number) => ({
+    productId: P1,
+    quantity,
+    unitPrice: 10,
+    categoryChain: [],
+    brandId: null,
+    weightGrams: null,
+    digital: false,
+  });
+  const line = (quantity: number, price = "10.00") => ({ productId: P1, variant: null, ...physical(price), quantity });
+
+  it("is the lowest zone price with the rules applied", async () => {
+    mocks.context.mockResolvedValue({
+      ...zoneContext,
+      zones: [zone("z50", 50), zone("z30", 30)],
+      rules: [addRule([{ type: "item_count", min: 5, max: null }], 20)],
+    });
+    mocks.ruleLines.mockResolvedValue([ruleLine(6)]);
+    expect(await getStorefrontDeliveryEstimate(STORE, [line(6)])).toEqual({ fromPrice: 50, free: false });
+    expect(mocks.context).toHaveBeenCalledTimes(1);
+    expect(mocks.ruleLines).toHaveBeenCalledTimes(1);
+    expect(mocks.ruleLines).toHaveBeenCalledWith(STORE, [{ productId: P1, variantId: null, quantity: 6, unitPrice: 10 }]);
+  });
+
+  it("is free when the cart reaches a zone's free-over", async () => {
+    mocks.context.mockResolvedValue({
+      ...zoneContext,
+      zones: [zone("z50", 50), zone("z30", 30, 100)],
+      rules: [addRule([], 20)],
+    });
+    mocks.ruleLines.mockResolvedValue([ruleLine(2)]);
+    expect(await getStorefrontDeliveryEstimate(STORE, [line(2, "60.00")])).toEqual({ fromPrice: 0, free: true });
+  });
+
+  it("is null when the store has no zones, uses Tallaby shipping, or the cart ships nothing", async () => {
+    mocks.context.mockResolvedValue({ ...zoneContext, zones: [] });
+    expect(await getStorefrontDeliveryEstimate(STORE, [line(1)])).toBeNull();
+
+    mocks.context.mockResolvedValue({ ...zoneContext, settings: { ...zoneContext.settings, method: "tallaby" } });
+    expect(await getStorefrontDeliveryEstimate(STORE, [line(1)])).toBeNull();
+
+    mocks.context.mockClear();
+    expect(await getStorefrontDeliveryEstimate(STORE, [digital("100.00")])).toBeNull();
+    expect(mocks.context).not.toHaveBeenCalled();
+  });
+
+  it("does not charge a cash on delivery rule and skips the cart read without rules", async () => {
+    mocks.context.mockResolvedValue({ ...zoneContext, rules: [addRule([{ type: "payment_cod" }], 10)] });
+    mocks.ruleLines.mockResolvedValue([ruleLine(1)]);
+    expect(await getStorefrontDeliveryEstimate(STORE, [line(1)])).toEqual({ fromPrice: 55, free: false });
+
+    mocks.ruleLines.mockClear();
+    mocks.context.mockResolvedValue(zoneContext);
+    expect(await getStorefrontDeliveryEstimate(STORE, [line(1)])).toEqual({ fromPrice: 55, free: false });
+    expect(mocks.ruleLines).not.toHaveBeenCalled();
+  });
+
+  it("is free when the seller delivers every item free", async () => {
+    const item = { ...line(1), product: { ...physical("10.00").product, freeDelivery: true } };
+    expect(await getStorefrontDeliveryEstimate(STORE, [item])).toEqual({ fromPrice: 0, free: true });
   });
 });
