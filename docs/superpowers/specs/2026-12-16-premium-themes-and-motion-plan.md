@@ -427,3 +427,4 @@ The engine already reads `data-reveal`, `data-reveal-step`, `data-sf-scroll`, `d
 ## 10. Log
 
 - 2026-12-16: analysis and plan written from three code audits (Liquid engine and kit; motion and storefront runtime; editor, templates and roadmap) and the F-117 spec. No code, no migration. Waiting for the owner's decisions (§9).
+- 2026-12-16: owner answered D-1 (levels for new templates only) and D-8 (no animated cards) and said "go". M1 built: engine 32cffa18e, kit ef1d8dcea, docs fb05f3fff (ROADMAP F-148a). M-G1–M-G4, M-G6, M-G8, M-G9 addressed; M-G5 (scrub/horizontal fallback) and M-G7 (editor Play motion) move to M2.

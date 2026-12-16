@@ -2014,9 +2014,9 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-148 Premium Liquid themes and scroll motion — P1 · Owner request 2026-12-16
 
 **What:** bring the Liquid theme system and its motion to the level of the best Shopify themes: Liquid kit sections on the platform's motion engine with scroll-based effects (reveals, masks, parallax, pinned scenes, horizontal scroll, scroll-scrubbed video, page transitions), a richer Liquid engine (platform snippets, theme and nested blocks, `visible_if`, more setting types, colour schemes, a theme settings schema, every page kind as a template, a Liquid product page, section groups), a theme platform (theme library, references instead of copies, theme updates, theme check) and 3–5 flagship premium themes. Gap analysis and plan: [`docs/superpowers/specs/2026-12-16-premium-themes-and-motion-plan.md`](docs/superpowers/specs/2026-12-16-premium-themes-and-motion-plan.md).
-**Status:** [Planned] 2026-12-16: analysis and plan only, no code. Waiting for the owner's decisions D-1 … D-8 (plan §9) and a go per phase.
+**Status:** [Building] 2026-12-16: owner said "go"; motion levels for **new templates only** (current templates unchanged), no animated gallery cards (D-8 no). F-148a done on `main`, not pushed, no migration; D-2 … D-7 open until their phases. Nothing is live: docs updated with the code, changelog when it ships (rules 22, 24).
 
-- **F-148a · P1** M1 Motion contract for Liquid: `data-tl-*` attributes, `--tl-progress` scroll variables, section Motion settings, motion levels, kit sections off load-time keyframes, hero visible at paint.
+- **F-148a · P1** [x] 2026-12-16 (32cffa18e, ef1d8dcea, fb05f3fff) M1 Motion contract for Liquid: `data-tl-*` attributes, `--tl-progress` scroll variables, section Motion settings, motion levels, kit sections off load-time keyframes, hero visible at paint.
 - **F-148b · P1** M2 Pinned scenes, sticky stack, highlight text, page transitions (`<ViewTransition>`), add-to-cart fly, editor Play motion.
 - **F-148c · P2** M3 Lazy heavy effects (video scrub, ambient video, image sequence, tilt and magnet).
 - **F-148d · P1** L-A Engine core: platform snippets via `render`, responsive images, product options, menus, cart and recommendations objects, `visible_if`, new setting types.
@@ -2950,6 +2950,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-147h On-page text editing, phone editor — 2026-12-16 (e24810e8, 97fe5614, dd3eeb75), not deployed; open owner decision: Classic announcement bar stacks on phones with animations off (rule 12)
 
 ## 7. Log
+
+### 2026-12-16 — F-148a Motion for Liquid sections (owner: "we need to improve the motion system itself", levels on next templates only, "Go")
+
+- **Engine (32cffa18e):** code sections may write `data-tl-motion="2"` (the v2 scope), `data-sf-scroll` `parallax|zoom|fade-exit|progress|track|highlight`, `data-sf-frame`, `data-sf-depth` (±1, ±2) and `data-sf-swap`, exact values only; new reveals `blur-in`, `scale-in`, `mask-circle`, `curtain`; `track`/`highlight` expose a registered `--sf-progress` (CSS scroll timelines, engine fallback, 1 at rest). Tree output and v1 CSS unchanged; motion JS 6,185 B gzip, budget raised to 7 KB.
+- **Kit (ef1d8dcea):** every kit body section gains a Motion group (`motion_entrance`: none, rise, fade, blur, scale, reveal, words; `motion_scroll`: none, parallax, zoom, fade-exit where supported). At `none` every section and library entry renders byte for byte as before (tested on all 258 entries); kit load-time keyframes stop inside the motion scope. `ThemeSpec.motionLevel` (calm, refined, cinematic) writes them for new themes; no registered theme sets one. Render cost +3.4% across the library (measured).
+- **Docs (fb05f3fff):** `docs/section-rules.md` §6 and `docs/template-rules.md` §6a match the code and the levels; store-templates skill updated; new docs page `code/motion` (ar, en), Motion on `design/sections-and-pages`, bundle regenerated; code editor help lists `data-tl-motion`.
+- **Checks:** store-sections and store-editor typecheck clean; store-editor 734/734, marketing docs 254/254; store-sections full suite fails only under parallel load (Liquid 50 ms render limit), every failing file passes alone (checked by the lead). No migration, nothing deployed.
+- **Next:** M2 (pinned scenes, page transitions, editor Play motion) and L-A, waiting for the owner's go.
 
 ### 2026-12-16 — F-09 Staff accounts: delay lifted, design revision 2 (owner: "plan for the system and start work on it … do the recommendations")
 
