@@ -5576,6 +5576,7 @@
       "invalidInput": "Some values are not valid. Please check them.",
       "overlap": "A place you chose is already in another zone that's on.",
       "tooManyZones": "You've reached the maximum of 30 zones.",
+      "tooManyRules": "You've reached the maximum of 20 rules.",
       "noZones": "Own delivery needs at least one enabled zone.",
       "readOnly": "This store is read-only.",
       "notFound": "Not found.",

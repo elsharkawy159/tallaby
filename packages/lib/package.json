@@ -767,6 +767,10 @@
       "types": "./src/stores/platform-switches.server.ts",
       "default": "./src/stores/platform-switches.server.ts"
     },
+    "./stores/shipping-rules/server": {
+      "types": "./src/stores/shipping-rules.server.ts",
+      "default": "./src/stores/shipping-rules.server.ts"
+    },
     "./stores/scope/server": {
       "types": "./src/stores/store-scope.server.ts",
       "default": "./src/stores/store-scope.server.ts"

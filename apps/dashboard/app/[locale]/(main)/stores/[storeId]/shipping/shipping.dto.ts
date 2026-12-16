@@ -7,6 +7,7 @@ export type StoreShippingErrorKey =
   | "invalidInput"
   | "overlap"
   | "tooManyZones"
+  | "tooManyRules"
   | "noZones"
   | "tallabyUnavailable"
   | "zonesExist"

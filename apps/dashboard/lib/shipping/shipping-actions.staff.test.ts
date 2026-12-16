@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { asStaff, defaultWorld, ORDER, ORDER_2, ORDER_OTHER_STORE, OWNER, STORE, type World } from "@/lib/auth/staff-world.fixture";
+import { asStaff, defaultWorld, ORDER, ORDER_2, ORDER_OTHER_STORE, OTHER_SELLER, OWNER, STORE, type World } from "@/lib/auth/staff-world.fixture";
 
 /**
  * Delivery tracking for staff (ROADMAP.md F-09d): status moves and rider
@@ -16,6 +16,7 @@ const h = vi.hoisted(() => ({
   wheres: [] as unknown[],
   applied: [] as Record<string, unknown>[],
   inserted: [] as Record<string, unknown>[],
+  ruleCalls: [] as { fn: string; args: unknown[] }[],
 }));
 
 const flat = (c: Cond): { col: string; val: unknown }[] =>
@@ -89,8 +90,19 @@ vi.mock("@/lib/stores/current-store.server", () => ({ getSellerStores: async () 
 vi.mock("@/actions/auth", () => ({ getUser: async () => ({ user: { id: h.world.session } }) }));
 vi.mock("@/lib/i18n/revalidate-dashboard-path.server", () => ({ revalidateDashboardPath: () => {} }));
 vi.mock("next-intl/server", () => ({ getTranslations: async (ns: string) => (key: string) => `${ns}.${key}` }));
+/** Shipping rules (F-150d): the library is mocked; these tests check who may call it. */
+vi.mock("@workspace/lib/stores/shipping-rules/server", () => {
+  const ok = (fn: string) => async (...args: unknown[]) => (h.ruleCalls.push({ fn, args }), fn === "saveShippingRule" ? { ok: true, id: "r1" } : { ok: true });
+  return {
+    saveShippingRule: ok("saveShippingRule"),
+    deleteShippingRule: ok("deleteShippingRule"),
+    reorderShippingRules: ok("reorderShippingRules"),
+    saveShippingRulesSettings: ok("saveShippingRulesSettings"),
+  };
+});
 
 const { updateShipmentStatus, bulkUpdateShipmentStatus, assignRider } = await import("@/actions/shipping");
+const rules = await import("@/app/[locale]/(main)/stores/[storeId]/shipping/rules.server");
 
 const orderRow = (id: string, storeId: string, over: Record<string, unknown> = {}) => ({
   id,
@@ -115,6 +127,7 @@ beforeEach(() => {
   h.wheres = [];
   h.applied = [];
   h.inserted = [];
+  h.ruleCalls = [];
 });
 
 describe("updateShipmentStatus", () => {
@@ -173,5 +186,51 @@ describe("assignRider", () => {
     const result = await assignRider({ orderIds: [ORDER, ORDER_OTHER_STORE], riderId: "77777777-7777-4777-8777-777777777777" });
     expect(result.success).toBe(false);
     expect(h.inserted).toEqual([]);
+  });
+});
+
+describe("shipping rules actions", () => {
+  const RULE = "99999999-9999-4999-8999-999999999999";
+  const input = { enabled: true, conditions: [], action: { type: "free" }, stopAfter: false };
+  const settings = { defaultWeightGrams: 1000, minPrice: null, maxPrice: null };
+  const calls = [
+    ["saveShippingRule", () => rules.saveShippingRule(STORE, null, input)],
+    ["deleteShippingRule", () => rules.deleteShippingRule(STORE, RULE)],
+    ["reorderShippingRules", () => rules.reorderShippingRules(STORE, [RULE])],
+    ["saveShippingRulesSettings", () => rules.saveShippingRulesSettings(STORE, settings)],
+  ] as const;
+
+  it("owner: each action runs with the owner's account and the explicit store", async () => {
+    for (const [fn, call] of calls) expect((await call()).success, fn).toBe(true);
+    expect(h.ruleCalls.map((c) => [c.fn, c.args[0], c.args[1]])).toEqual(calls.map(([fn]) => [fn, OWNER, STORE]));
+  });
+
+  it("a manager runs them with the owner's account", async () => {
+    asStaff(h.world, "manager");
+    for (const [fn, call] of calls) expect((await call()).success, fn).toBe(true);
+    expect(h.ruleCalls.length).toBe(calls.length);
+    expect(h.ruleCalls.every((c) => c.args[0] === OWNER && c.args[1] === STORE)).toBe(true);
+  });
+
+  it("a staff role without delivery permission is refused for each action", async () => {
+    for (const role of ["orders", "products", "website"]) {
+      asStaff(h.world, role);
+      for (const [fn, call] of calls) expect((await call()).success, `${role} ${fn}`).toBe(false);
+    }
+    expect(h.ruleCalls).toEqual([]);
+  });
+
+  it("another seller's store is refused", async () => {
+    h.world.session = OTHER_SELLER;
+    for (const [fn, call] of calls) expect((await call()).success, fn).toBe(false);
+    expect(h.ruleCalls).toEqual([]);
+  });
+
+  it("invalid input never reaches the library", async () => {
+    expect(await rules.saveShippingRule(STORE, null, { ...input, action: { type: "nope" } })).toEqual({ success: false, error: "invalidInput" });
+    expect(await rules.saveShippingRule(STORE, "not-a-uuid", input)).toEqual({ success: false, error: "notFound" });
+    expect(await rules.reorderShippingRules(STORE, ["x"])).toEqual({ success: false, error: "invalidInput" });
+    expect(await rules.saveShippingRulesSettings(STORE, { ...settings, minPrice: 9, maxPrice: 1 })).toEqual({ success: false, error: "invalidInput" });
+    expect(h.ruleCalls).toEqual([]);
   });
 });
