@@ -29,8 +29,12 @@ describe("shippingRuleInputSchema", () => {
     ).toBe(true);
   });
 
-  it("rejects 11 conditions", () => {
-    const conditions = Array.from({ length: 11 }, () => ({ type: "payment_cod" }));
+  it("rejects two conditions of the same type", () => {
+    const OTHER = "22222222-2222-4222-8222-222222222222";
+    const conditions = [
+      { type: "contains_category", ids: [ID], mode: "any" },
+      { type: "contains_category", ids: [OTHER], mode: "all" },
+    ];
     expect(ok({ conditions })).toBe(false);
   });
 

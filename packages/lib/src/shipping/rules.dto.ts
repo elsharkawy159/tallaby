@@ -82,8 +82,9 @@ export const shippingRuleInputSchema = z
     enabled: z.boolean(),
     conditions: z
       .array(shippingRuleConditionSchema)
+      // Defensive cap: only 8 condition types exist and each may appear once.
       .max(MAX_RULE_CONDITIONS)
-      // At most one condition of each type: simpler to read and to evaluate.
+      /** One condition per type (controller ruling): the dashboard form offers each type once. */
       .refine((list) => new Set(list.map((c) => c.type)).size === list.length, "duplicate_condition"),
     action: shippingRuleActionSchema,
     stopAfter: z.boolean(),
@@ -131,7 +132,10 @@ const storedName = z
   .nullish()
   .catch(null);
 
-/** A stored row → rule; invalid stored JSON returns null so the rule is skipped. */
+/**
+ * A stored row → rule; invalid stored JSON returns null so the rule is skipped.
+ * The schemas are strict, so a row with unknown keys is skipped (not applied) by design.
+ */
 export function parseStoredRule(row: {
   id: string;
   position: number;

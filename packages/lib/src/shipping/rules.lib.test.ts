@@ -220,6 +220,27 @@ describe("evaluateShippingRules", () => {
     expect(res.applied).toEqual([{ ruleId: r.id, deltaPiastres: 7000 }]);
   });
 
+  it("free is not raised by minPrice", () => {
+    const free = rule([], { type: "free" });
+    const res = run([free], ctx(), 3000, { minPrice: 15, maxPrice: null });
+    expect(res.amountPiastres).toBe(0);
+    expect(res.clamped).toBeNull();
+  });
+
+  it("set_price 0 is still raised by minPrice", () => {
+    const r = rule([], { type: "set_price", amount: 0 });
+    const res = run([r], ctx(), 3000, { minPrice: 15, maxPrice: null });
+    expect(res.amountPiastres).toBe(1500);
+    expect(res.clamped).toBe("min");
+  });
+
+  it("negative percent rounds an exact half toward +∞", () => {
+    const r = rule([], { type: "add_percent_shipping", percent: -50 });
+    const res = run([r], ctx(), 333);
+    expect(res.applied).toEqual([{ ruleId: r.id, deltaPiastres: -166 }]);
+    expect(res.amountPiastres).toBe(167);
+  });
+
   it("clamp min", () => {
     const r = rule([], { type: "add_fixed", amount: -25 });
     const res = run([r], ctx(), 3000, { minPrice: 15, maxPrice: null });

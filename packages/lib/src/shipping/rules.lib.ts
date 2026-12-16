@@ -36,10 +36,12 @@ type ContainsCondition = Extract<
 
 const toPiastres = (amount: number) => Math.round(amount * 100);
 
-/** Half-up (away from zero) to the piastre, tolerant of float noise. */
+/**
+ * Half-up to the piastre: an exact half always rounds toward +∞, negatives
+ * too (−166.5 → −166, 3.5 → 4). The 1e-9 absorbs float noise.
+ */
 function roundHalfUp(value: number): number {
-  const sign = value < 0 ? -1 : 1;
-  return sign * Math.floor(Math.abs(value) + 0.5 + 1e-9);
+  return Math.floor(value + 0.5 + 1e-9);
 }
 
 const physical = (lines: RuleCartLine[]) => lines.filter((l) => !l.digital && l.quantity > 0);
@@ -164,6 +166,7 @@ export function evaluateShippingRules(
   const ordered = [...rules].sort((a, b) => a.position - b.position);
   const applied: AppliedRule[] = [];
   let price = Math.max(0, Math.round(basePiastres));
+  let freeByRule = false;
 
   for (const rule of ordered) {
     if (!rule.enabled) continue;
@@ -171,10 +174,16 @@ export function evaluateShippingRules(
     const next = Math.max(0, applyAction(price, rule, ctx, lines));
     applied.push({ ruleId: rule.id, deltaPiastres: next - price });
     price = next;
-    if (rule.action.type === "free" || rule.stopAfter) break;
+    if (rule.action.type === "free") {
+      freeByRule = true;
+      break;
+    }
+    if (rule.stopAfter) break;
   }
 
   let clamped: RulesResult["clamped"] = null;
+  // A `free` rule is never raised by minPrice (max is irrelevant at 0).
+  if (freeByRule) return { amountPiastres: price, applied, clamped };
   if (limits.minPrice !== null && price < toPiastres(limits.minPrice)) {
     price = toPiastres(limits.minPrice);
     clamped = "min";
