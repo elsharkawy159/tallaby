@@ -17,6 +17,7 @@ import { EditProduct } from "./edit-product";
 import { buildEditDefaultValues } from "./edit-product.lib";
 import { loadProductStorePage, taxonomyScopeOf } from "@/lib/products/product-store.server";
 import { loadProductStoreRounding } from "@/lib/products/price-rounding.server";
+import { storeRequiresProductWeight } from "@workspace/lib/products/weight/server";
 import { loadSellerTaxonomyOptions } from "../../categories-brands/categories-brands.data";
 import { loadProductLinkHost } from "../../add/product-link-host.data";
 import { loadSellerPricing } from "../../add/seller-pricing.data";
@@ -62,7 +63,7 @@ async function EditProductPageContent({
   const access = await loadProductStorePage(storeId, "products.manage");
   const { store } = access;
   const sellerId = access.seller.sellerId;
-  const [productResult, categoriesRes, pricing, sellerTaxonomy, linkHost, socialProof, priceRounding] =
+  const [productResult, categoriesRes, pricing, sellerTaxonomy, linkHost, socialProof, priceRounding, weightRequired] =
     await Promise.all([
       getProduct(store.id, productId),
       getAllCategories(),
@@ -73,6 +74,8 @@ async function EditProductPageContent({
       loadProductSocialProof(sellerId, productId, access.inStore),
       // The store's price rounding rule (F-112b): the form shows the price that will be saved.
       loadProductStoreRounding(access),
+      // A shipping rule reads weight (F-150f): the form asks for it.
+      storeRequiresProductWeight(sellerId, store.id),
     ]);
 
   if (!productResult.success || !productResult.data) {
@@ -126,6 +129,7 @@ async function EditProductPageContent({
       defaultValues={defaultValues}
       categories={categories}
       sellerPricing={sellerPricing}
+      weightRequired={weightRequired}
       sellerTaxonomy={sellerTaxonomy}
       linkHost={linkHost}
       aiEnabled={aiConfigured()}

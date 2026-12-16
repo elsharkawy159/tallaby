@@ -599,6 +599,10 @@
       "types": "./src/products/trash.lib.ts",
       "default": "./src/products/trash.lib.ts"
     },
+    "./products/weight/server": {
+      "types": "./src/products/weight.server.ts",
+      "default": "./src/products/weight.server.ts"
+    },
     "./products/trash/server": {
       "types": "./src/products/trash.server.ts",
       "default": "./src/products/trash.server.ts"

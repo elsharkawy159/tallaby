@@ -225,6 +225,7 @@ export function VariantsEditor({
         option2: localized.en.option2,
         option3: localized.en.option3,
         barCode: existing?.barCode || "",
+        weightGrams: existing?.weightGrams ?? null,
         position: index + 1,
       };
     });
@@ -968,6 +969,7 @@ function CombinationRow({
   const finalError = useFieldError(`variants.${index}.price`);
   const priceError = listError ?? finalError;
   const skuError = useFieldError(`variants.${index}.sku`);
+  const weightError = useFieldError(`variants.${index}.weightGrams`);
   const image = isDefault ? mainImages[0] : (row?.images?.[0] ?? row?.imageUrl);
   const salePrice = Number(row?.price) || 0;
   const onSale = salePrice > 0 && salePrice < (Number(row?.listPrice) || 0);
@@ -1159,6 +1161,34 @@ function CombinationRow({
               />
             )}
           />
+        </div>
+
+        {/* Its own weight in grams (F-150f); empty uses the product's weight. */}
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`variant-weight-${index}`} className="text-xs font-semibold text-(--s-muted)">
+            {t("columns.weight")}
+          </label>
+          <Controller
+            name={`variants.${index}.weightGrams`}
+            control={form.control}
+            render={({ field }) => (
+              <TextInput
+                id={`variant-weight-${index}`}
+                value={field.value == null ? "" : String(field.value)}
+                onChange={(e) => {
+                  const digits = toAsciiDigits(e.target.value).replace(/\D/g, "").slice(0, 7);
+                  field.onChange(digits === "" ? null : Number(digits));
+                }}
+                onBlur={field.onBlur}
+                inputMode="numeric"
+                dir="ltr"
+                placeholder={t("weightPlaceholder")}
+                aria-invalid={Boolean(weightError)}
+                className={cn("h-10 max-w-40 font-montserrat text-xs rtl:text-right", weightError && "border-destructive")}
+              />
+            )}
+          />
+          {weightError ? <p className="text-xs font-semibold text-destructive">{weightError}</p> : <FieldHint>{t("weightHint")}</FieldHint>}
         </div>
 
         {!isDefault && (

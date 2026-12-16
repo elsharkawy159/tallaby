@@ -156,4 +156,19 @@ describe("product columns a seller can write", () => {
     await createProduct(STORE, { ...FORM, ...file, title: "Cup", slug: "cup" } as never, { stockReason: "import" });
     expect(fake.writes[0]).toMatchObject(file);
   });
+
+  it("a variant weight saves to weight_grams, and a caller without it leaves the column alone (F-150f)", async () => {
+    const { syncProductVariants } = await import("@workspace/db/products");
+    const sync = vi.mocked(syncProductVariants);
+    sync.mockClear();
+    const variant = { title: "Red", sku: "R", price: 90 };
+    await updateProduct(STORE, PRODUCT, { ...FORM, variants: [{ ...variant, weightGrams: 750 }, { ...variant, sku: "B", weightGrams: null }] } as never);
+    const rows = sync.mock.calls[0]![2] as Record<string, unknown>[];
+    expect(rows[0]).toMatchObject({ weightGrams: 750 });
+    expect(rows[1]).toMatchObject({ weightGrams: null });
+
+    sync.mockClear();
+    await updateProduct(STORE, PRODUCT, { ...FORM, variants: [variant] } as never);
+    expect(sync.mock.calls[0]![2]![0]).not.toHaveProperty("weightGrams");
+  });
 });

@@ -20,6 +20,7 @@ import {
   SearchX,
   Share2,
   Trash2,
+  Weight,
   X,
 } from "lucide-react";
 import { EmptyState, PageHeader, SellerButton } from "@/components/seller-ui";
@@ -39,6 +40,7 @@ import { formatNumber } from "@/lib/i18n/format";
 import { ImportExportButton } from "./import-export-button.client";
 import { ProductCard, ProductPhoneRow } from "./product-card.client";
 import { VendorProductsTable } from "./vendor-products-table.client";
+import { SetWeightDialog } from "./set-weight-dialog.client";
 import { bulkSetPublishedAction, listFilteredProductIdsAction } from "./products-list.server";
 import type { ProductsCategoryOption } from "./products-list.query";
 import {
@@ -144,6 +146,8 @@ export function VendorProductsSection({
   const [bulkUndo, setBulkUndo] = useState<BulkEditUndo | null>(null);
   // Shareable catalog of the picked products (F-11c).
   const [sharing, setSharing] = useState(false);
+  // "Set weight" on the picked products (F-150f).
+  const [settingWeight, setSettingWeight] = useState(false);
   const clearBulkUndo = useCallback(() => setBulkUndo(null), []);
   const [isPending, startTransition] = useTransition();
   // A filter or page change: the current rows stay on screen until the next arrive.
@@ -324,6 +328,8 @@ export function VendorProductsSection({
           const on = filters.tab === key;
           // Bundles (F-07f): a tab only for a store that has one (or while it is open).
           if (key === "bundles" && !on && counts.bundles === 0) return null;
+          // No weight (F-150f): only while some products have none (or while it is open).
+          if (key === "noWeight" && !on && counts.noWeight === 0) return null;
           return (
             <button
               key={key}
@@ -592,6 +598,7 @@ export function VendorProductsSection({
           {(
             [
               [PencilLine, t("bulkEdit"), () => setBulkEditing(true)],
+              [Weight, t("setWeight.button"), () => setSettingWeight(true)],
               [Share2, t("shareCatalog"), () => setSharing(true)],
               [Eye, t("bulkPublish"), () => bulkPublish(true)],
               [EyeOff, t("bulkDraft"), () => bulkPublish(false)],
@@ -632,6 +639,16 @@ export function VendorProductsSection({
       />
 
       <ShareCatalogDialog open={sharing} onOpenChange={setSharing} productIds={[...selected]} />
+
+      <SetWeightDialog
+        open={settingWeight}
+        onOpenChange={setSettingWeight}
+        ids={[...selected]}
+        onApplied={() => {
+          setSelected(new Set());
+          router.refresh();
+        }}
+      />
 
       <BulkEditDialog
         open={bulkEditing}

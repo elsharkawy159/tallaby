@@ -52,6 +52,8 @@ type ProductForEdit = {
     option3?: string | null;
     barCode?: string | null;
     position?: number | null;
+    /** 0214 (F-150f). */
+    weightGrams?: number | null;
   }>;
 };
 
@@ -174,6 +176,7 @@ export function buildEditDefaultValues(
       option3: localized.en.option3 ?? v.option3 ?? undefined,
       barCode: v.barCode ?? undefined,
       position: v.position ?? undefined,
+      weightGrams: v.weightGrams ?? null,
     };
   });
 

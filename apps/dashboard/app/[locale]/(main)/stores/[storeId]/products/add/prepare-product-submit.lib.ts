@@ -129,5 +129,7 @@ export function toProductPayload (data: AddProductFormData) {
   const categoryKind = productType === "digital" ? "digital" : "physical"
   // A digital product (F-108a) has no options: an edit removes any it had.
   if (productType === "digital") return { payload: { ...payload, categoryKind, variants: [], variantTypes: [] }, taxonomy }
-  return { payload: { ...payload, categoryKind }, taxonomy }
+  // Variant weight (F-150f): always sent, so an emptied field clears it (null = the product's weight).
+  const variants = payload.variants?.map((v) => ({ ...v, weightGrams: v.weightGrams ?? null }))
+  return { payload: { ...payload, categoryKind, ...(variants && { variants }) }, taxonomy }
 }

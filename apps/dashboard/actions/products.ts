@@ -36,6 +36,7 @@ import { getSellerAccess } from "@/lib/auth/seller-access";
 import { assertProductTaxonomyInStore, requireProductSeller, requireProductStore, requireStoreProduct } from "@/lib/products/product-store.server";
 import { assertCategoryKindForProduct } from "@/lib/products/category-kind.server";
 import { productCreateColumns, productUpdateColumns } from "@/lib/products/product-columns.lib";
+import { variantWeightColumn } from "@/lib/products/product-weight.lib";
 import { autoPublishStoreIfReady } from "@/lib/stores/auto-publish-store.server";
 import { loadProductStoreRounding, loadStorePriceRounding, resolveProductStoreRounding, roundPricePayload, roundVariantPriceRow, type PriceRoundingRule } from "@/lib/products/price-rounding.server";
 import {
@@ -301,6 +302,8 @@ function mapVariantFormToDb(v: any, index: number) {
     option3: englishFields?.option3 ?? v.option3,
     barCode: v.barCode,
     position: v.position ?? index + 1,
+    // F-150f: only when the client sent it, so callers without the field leave it as it is.
+    ...variantWeightColumn(v),
   };
 }
 

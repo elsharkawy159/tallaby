@@ -190,6 +190,8 @@ export const addProductFormSchema = z
           option3: z.string().optional(),
           barCode: z.string().optional(),
           position: z.number().int().min(1).optional(),
+          /** Grams; empty uses the product's weight (0214, F-150f). */
+          weightGrams: z.number().int().min(1).max(1_000_000).nullable().optional(),
         })
       )
       .optional(),
@@ -252,7 +254,8 @@ export const addProductFormSchema = z
         path: ["price", "final"],
       })
     }
-    // The packed weight is optional (owner, 2026-10-26): shipping counts a missing weight as no extra weight.
+    // The packed weight is optional (owner, 2026-10-26), unless the store has a shipping rule that reads
+    // weight (F-150f): the form checks that before saving and the save action checks it again.
 
     // Pre-order (F-23b): a delivery date, when set, is from today (Cairo); saveProductSocialProof checks it again.
     if (data.preorderEnabled && data.preorderShipsAt && !isAllowedPreorderDay(data.preorderShipsAt)) {

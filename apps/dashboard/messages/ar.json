@@ -1221,7 +1221,8 @@
       "reviewerNameRequired": "اكتب اسم العميل",
       "preorderDateRequired": "اختر موعد تسليم من اليوم فصاعدًا",
       "digitalFilesRequired": "أضف ملفًا واحدًا على الأقل ليحمّله العميل",
-      "liveViewsRange": "أكبر عدد يجب ألا يقل عن أقل عدد"
+      "liveViewsRange": "أكبر عدد يجب ألا يقل عن أقل عدد",
+      "weightRequired": "أدخل الوزن، فمتجرك يحسب التوصيل بالوزن"
     },
     "seller": {
       "businessNameRequired": "اسم النشاط التجاري مطلوب",
@@ -1639,7 +1640,20 @@
         "draft": "مسودة",
         "lowStock": "مخزون منخفض",
         "outOfStock": "نفد المخزون",
-        "bundles": "حزم"
+        "bundles": "حزم",
+        "noWeight": "بلا وزن"
+      },
+      "setWeight": {
+        "button": "تحديد الوزن",
+        "title": "{count, plural, one {وزن منتج واحد} two {وزن منتجين} few {وزن # منتجات} many {وزن # منتجًا} other {وزن # منتج}}",
+        "description": "نضع هذا الوزن على كل المنتجات المحددة. المنتجات الرقمية لا تتغير.",
+        "label": "الوزن بعد التغليف",
+        "unit": "الوحدة",
+        "apply": "حفظ",
+        "cancel": "إلغاء",
+        "done": "{count, plural, =0 {لم يتغير أي منتج} one {تم تحديد وزن منتج واحد} two {تم تحديد وزن منتجين} few {تم تحديد وزن # منتجات} many {تم تحديد وزن # منتجًا} other {تم تحديد وزن # منتج}}",
+        "failed": "تعذّر حفظ الوزن. حاول مرة أخرى.",
+        "tooMany": "اختر {max} منتج أو أقل."
       },
       "searchPlaceholder": "ابحث بالاسم أو رمز المنتج…",
       "searchLabel": "البحث في المنتجات",
@@ -2257,8 +2271,11 @@
         "barcode": "الباركود",
         "variant": "النوع",
         "price": "السعر",
-        "discount": "الخصم"
+        "discount": "الخصم",
+        "weight": "الوزن (جم)"
       },
+      "weightHint": "اتركه فارغًا ليأخذ وزن المنتج.",
+      "weightPlaceholder": "مثل 500",
       "setDefault": "تعيين {name} كمتغير افتراضي",
       "default": "افتراضي",
       "emptyTitle": "هل للمنتج ألوان أو مقاسات؟",
@@ -2539,7 +2556,8 @@
         "soon": "قريبًا",
         "summaryFree": "توصيل مجاني",
         "summaryHandling": "تجهيز {days, plural, one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}",
-        "optional": "اختياري"
+        "optional": "اختياري",
+        "weightRequiredHint": "مطلوب، لأن متجرك يحسب التوصيل بالوزن."
       },
       "visibility": {
         "title": "الترويج والظهور في البحث",

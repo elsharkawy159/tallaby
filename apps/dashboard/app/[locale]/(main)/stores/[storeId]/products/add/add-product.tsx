@@ -28,9 +28,11 @@ import {
 import { IconButton, PHONE_COMPACT_ACTIONS, SellerButton } from "@/components/seller-ui";
 import { Form } from "@workspace/ui/components/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select";
-import { createProduct, setProductPublished, updateProduct } from "@/actions/products";
+import { setProductPublished } from "@/actions/products";
+import { createProductFromForm, updateProductFromForm } from "./product-save.server";
+import { productMissingWeight, WEIGHT_REQUIRED } from "@/lib/products/product-weight.lib";
 import { cn } from "@/lib/utils";
-import { useLocalizedResolver } from "@/lib/i18n/localized-resolver";
+import { useLocalizedResolver, useValidationMessage } from "@/lib/i18n/localized-resolver";
 import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 import type { SellerPricingSettings } from "@/lib/utils/product-pricing.lib";
 import {
@@ -108,6 +110,8 @@ interface AddProductProps {
   aiEnabled?: boolean;
   /** Sections that save on their own, under the form in the same column (edit page). */
   afterForm?: React.ReactNode;
+  /** The store has a shipping rule that reads weight (F-150f): a physical product needs a weight. */
+  weightRequired?: boolean;
 }
 
 /** The page's padding and width, shared by the header and the form so they line up. */
@@ -147,6 +151,7 @@ function AddProductForm({
   headerActions,
   aiEnabled = false,
   afterForm,
+  weightRequired = false,
   aiStageOpen = false,
   urlStageOpen = false,
   addView = "manual",
@@ -175,6 +180,7 @@ function AddProductForm({
   const tToast = useTranslations("toast");
   const t = useTranslations("productForm.page");
   const tForm = useTranslations("productForm");
+  const validationMessage = useValidationMessage();
 
   const tAi = useTranslations("productForm.ai");
   const tBasic = useTranslations("productForm.sections.basic");
@@ -371,15 +377,24 @@ function AddProductForm({
       toast.warning(tTaxonomy("brandLinkFailed"));
   };
 
+  /** F-150f: the weight a store with a weight shipping rule needs, shown on the field. */
+  const showWeightRequired = () => {
+    form.setError("dimensions.weight", { type: "manual", message: validationMessage("product.weightRequired") }, { shouldFocus: false });
+    toast.error(t("fixRequired"));
+    scrollToSection("sec-shipping");
+  };
+
   const handleSubmit = (data: AddProductFormData) => {
+    if (weightRequired && productMissingWeight(data)) return showWeightRequired();
     if (edit) return handleUpdate(edit.productId, data);
     startTransition(async () => {
       try {
         const { payload, taxonomy } = toPayload(data);
-        const result = await createProduct(
+        const result = await createProductFromForm(
           productStoreId,
-          { ...payload, addedVia: data.addedVia } as Parameters<typeof createProduct>[1],
+          { ...payload, addedVia: data.addedVia } as Parameters<typeof createProductFromForm>[1],
         );
+        if (!result.success && result.error === WEIGHT_REQUIRED) return showWeightRequired();
 
         if (result.success) {
           if (result.data?.id) {
@@ -417,11 +432,12 @@ function AddProductForm({
     startTransition(async () => {
       try {
         const { payload, taxonomy } = toPayload(data);
-        const result = await updateProduct(productStoreId, productId, {
+        const result = await updateProductFromForm(productStoreId, productId, {
           ...payload,
           quantity: String(data.quantity),
           handlingTime: String(data.handlingTime),
-        } as unknown as Parameters<typeof updateProduct>[2]);
+        } as unknown as Parameters<typeof updateProductFromForm>[2]);
+        if (!result.success && result.error === WEIGHT_REQUIRED) return showWeightRequired();
 
         if (result.success) {
           await saveDigital(productId, data, false);
@@ -721,7 +737,7 @@ function AddProductForm({
             </div>
             {/* The same form state (FormProvider), outside <form> only for the layout. @container: the sections fit the column, not the screen. */}
             <div onInput={markUserEdited} onChange={markUserEdited} className="@container flex min-w-0 flex-col gap-4 max-[600px]:gap-3">
-              {!isDigital && <ShippingSection sellerPricing={sellerPricing} />}
+              {!isDigital && <ShippingSection sellerPricing={sellerPricing} weightRequired={weightRequired} />}
               <SocialProofSection />
               <VisibilitySection activeLocale={activeLocale} />
               <AdvancedSection activeLocale={activeLocale} />

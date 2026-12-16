@@ -5,13 +5,16 @@
 import { storeProductsHref } from "@/lib/products/product-routes.lib";
 import { categoryFilterValue, parseCategoryFilter } from "./product-category-filter.lib";
 
-export type ProductsTab = "all" | "published" | "draft" | "lowStock" | "outOfStock" | "bundles";
+export type ProductsTab = "all" | "published" | "draft" | "lowStock" | "outOfStock" | "bundles" | "noWeight";
 export type ProductsSort = "newest" | "priceAsc" | "priceDesc" | "stockAsc" | "name";
 export type ProductsViewMode = "grid" | "table";
 export type StockLevel = "in" | "low" | "out";
 
-/** "bundles" (F-07f): shown only while the store has one, or while it is open. */
-export const PRODUCTS_TABS: ProductsTab[] = ["all", "published", "draft", "lowStock", "outOfStock", "bundles"];
+/**
+ * "bundles" (F-07f): shown only while the store has one, or while it is open.
+ * "noWeight" (F-150f): physical products with no weight, shown the same way.
+ */
+export const PRODUCTS_TABS: ProductsTab[] = ["all", "published", "draft", "lowStock", "outOfStock", "bundles", "noWeight"];
 export const PRODUCTS_SORTS: ProductsSort[] = ["newest", "priceAsc", "priceDesc", "stockAsc", "name"];
 
 export const PRODUCTS_PAGE_SIZES = [20, 50, 100, 200] as const;

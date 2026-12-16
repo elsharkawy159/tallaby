@@ -10,6 +10,7 @@ import { loadSellerTaxonomyOptions } from "../categories-brands/categories-brand
 import { loadProductLinkHost } from "./product-link-host.data";
 import { loadSellerPricing } from "./seller-pricing.data";
 import { loadProductStoreRounding } from "@/lib/products/price-rounding.server";
+import { storeRequiresProductWeight } from "@workspace/lib/products/weight/server";
 import type { CategoryOption } from "./add-product.schema";
 
 export const instant = true;
@@ -27,13 +28,15 @@ async function AddProductPageContent({ params }: { params: Promise<{ storeId: st
   // The URL store, checked against the session (F-87c); the form saves into it.
   const access = await loadProductStorePage((await params).storeId, "products.manage");
   const { seller } = access;
-  const [categories, sellerPricing, sellerTaxonomy, linkHost, priceRounding] = await Promise.all([
+  const [categories, sellerPricing, sellerTaxonomy, linkHost, priceRounding, weightRequired] = await Promise.all([
     getAllCategories(),
     loadSellerPricing(access),
     loadSellerTaxonomyOptions(taxonomyScopeOf(access)),
     loadProductLinkHost(seller.sellerId),
     // The store's price rounding rule (F-112b): the form shows the price that will be saved.
     loadProductStoreRounding(access),
+    // A shipping rule reads weight (F-150f): the form asks for it.
+    storeRequiresProductWeight(seller.sellerId, access.store.id),
   ]);
 
   return (
@@ -43,6 +46,7 @@ async function AddProductPageContent({ params }: { params: Promise<{ storeId: st
       linkHost={linkHost}
       aiEnabled={aiConfigured()}
       sellerPricing={{ ...sellerPricing, priceRounding }}
+      weightRequired={weightRequired}
     />
   );
 }

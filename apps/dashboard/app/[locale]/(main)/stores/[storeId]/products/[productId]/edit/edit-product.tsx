@@ -20,6 +20,8 @@ interface EditProductProps {
   defaultValues: AddProductFormData;
   categories: CategoryOption[];
   sellerPricing: SellerPricingSettings;
+  /** A shipping rule reads weight (F-150f): a physical product needs a weight. */
+  weightRequired?: boolean;
   /** The store's own category and brand lists. */
   sellerTaxonomy: { categories: SellerTaxonomyOption[]; brands: SellerTaxonomyOption[] };
   linkHost: string | null;
@@ -39,6 +41,7 @@ export function EditProduct({
   defaultValues,
   categories,
   sellerPricing,
+  weightRequired,
   sellerTaxonomy,
   linkHost,
   aiEnabled,
@@ -49,6 +52,7 @@ export function EditProduct({
     <AddProduct
       categories={categories}
       sellerPricing={sellerPricing}
+      weightRequired={weightRequired}
       sellerTaxonomy={sellerTaxonomy}
       linkHost={linkHost}
       aiEnabled={aiEnabled}

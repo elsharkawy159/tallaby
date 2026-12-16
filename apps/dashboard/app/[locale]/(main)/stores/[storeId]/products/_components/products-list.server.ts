@@ -1,6 +1,12 @@
 "use server";
 
 import { getLocale } from "next-intl/server";
+import { applyInvalidation, invalidateProduct, mergeInvalidations } from "@workspace/cache";
+import { db } from "@workspace/db";
+import { bulkRowSnapshot, loadBulkRows } from "@workspace/lib/products/bulk-edit/server";
+import { MAX_PRODUCT_WEIGHT_GRAMS, MAX_SET_WEIGHT_PRODUCTS, setProductsWeight } from "@workspace/lib/products/weight/server";
+import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
+import { STORE_PRODUCTS_PATTERN } from "@/lib/products/product-routes.lib";
 import { setProductPublished } from "@/actions/products";
 import { isAccessError } from "@/lib/auth/require-seller.server";
 import { requireProductStore } from "@/lib/products/product-store.server";
@@ -96,5 +102,37 @@ export async function bulkSetPublishedAction(
     return { success: true, done, failed, ...(live && { live }) };
   } catch (error) {
     return failure(error, "bulk publish");
+  }
+}
+
+/**
+ * "Set weight" on the selected products (ROADMAP.md F-150f): whole grams,
+ * at most 500 products. Only this store's physical products outside Trash
+ * change (setProductsWeight checks the store and the ids again).
+ */
+export async function bulkSetWeightAction(
+  storeId: unknown,
+  ids: unknown,
+  grams: unknown,
+): Promise<{ success: true; updated: number } | { success: false; error?: "too_many" | "invalid_weight" }> {
+  try {
+    const { seller, store, inStore } = await requireProductStore(storeId, { staff: "products.manage" });
+    const wanted = Array.isArray(ids) ? [...new Set(ids.filter((id): id is string => typeof id === "string"))] : [];
+    if (wanted.length > MAX_SET_WEIGHT_PRODUCTS) return { success: false, error: "too_many" };
+    if (typeof grams !== "number" || !Number.isInteger(grams) || grams < 1 || grams > MAX_PRODUCT_WEIGHT_GRAMS) {
+      return { success: false, error: "invalid_weight" };
+    }
+    const result = await setProductsWeight(seller.sellerId, store.id, wanted, grams);
+    if (result.ids.length) {
+      const rows = await loadBulkRows(db, seller.sellerId, inStore, result.ids, false, await getLocale());
+      await applyInvalidation(mergeInvalidations(...rows.map((row) => invalidateProduct(bulkRowSnapshot(row), bulkRowSnapshot(row)))), {
+        from: "dashboard",
+        mode: "action",
+      });
+      revalidateDashboardPath(STORE_PRODUCTS_PATTERN, "page");
+    }
+    return { success: true, updated: result.updated };
+  } catch (error) {
+    return failure(error, "bulk weight");
   }
 }

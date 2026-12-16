@@ -24,9 +24,12 @@ import type { AddProductFormData } from "../add-product.schema";
 export function ShippingSection({
   id = "sec-shipping",
   sellerPricing,
+  weightRequired = false,
 }: {
   id?: string;
   sellerPricing: SellerPricingSettings;
+  /** The store has a shipping rule that reads weight (F-150f): the weight is required. */
+  weightRequired?: boolean;
 }) {
   const t = useTranslations("productForm.sections.shipping");
   const tUnits = useTranslations("productForm.price.units");
@@ -58,7 +61,7 @@ export function ShippingSection({
       icon={Truck}
       title={t("title")}
       summary={summary}
-      summaryTone={hasHandling ? "ok" : "need"}
+      summaryTone={hasHandling && (hasWeight || !weightRequired) ? "ok" : "need"}
       invalid={Boolean(weightError || handlingError)}
       filled={hasWeight || Boolean(freeDelivery)}
     >
@@ -124,7 +127,7 @@ export function ShippingSection({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <FieldLabel htmlFor="weight" note={t("optional")}>
+          <FieldLabel htmlFor="weight" required={weightRequired} note={weightRequired ? undefined : t("optional")}>
             {t("weight")}
           </FieldLabel>
           <InputGroup invalid={Boolean(weightError)}>
@@ -146,7 +149,7 @@ export function ShippingSection({
               )}
             />
           </InputGroup>
-          <FieldError>{weightError}</FieldError>
+          {weightError ? <FieldError>{weightError}</FieldError> : weightRequired && <p className="text-xs text-(--s-muted)">{t("weightRequiredHint")}</p>}
         </div>
       </div>
 

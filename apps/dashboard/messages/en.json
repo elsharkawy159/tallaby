@@ -1221,7 +1221,8 @@
       "reviewerNameRequired": "Enter the customer's name",
       "preorderDateRequired": "Pick a delivery date from today on",
       "digitalFilesRequired": "Add at least one file for the customer to download",
-      "liveViewsRange": "The maximum can't be below the minimum"
+      "liveViewsRange": "The maximum can't be below the minimum",
+      "weightRequired": "Enter the weight. Your store prices delivery by weight."
     },
     "seller": {
       "businessNameRequired": "Business name is required",
@@ -1639,7 +1640,20 @@
         "draft": "Draft",
         "lowStock": "Low stock",
         "outOfStock": "Out of stock",
-        "bundles": "Bundles"
+        "bundles": "Bundles",
+        "noWeight": "No weight"
+      },
+      "setWeight": {
+        "button": "Set weight",
+        "title": "{count, plural, one {Weight of # product} other {Weight of # products}}",
+        "description": "This weight goes on every selected product. Digital products don't change.",
+        "label": "Packed weight",
+        "unit": "Unit",
+        "apply": "Save",
+        "cancel": "Cancel",
+        "done": "{count, plural, =0 {No product changed} one {Weight set on # product} other {Weight set on # products}}",
+        "failed": "Couldn't save the weight. Try again.",
+        "tooMany": "Pick {max} products or fewer."
       },
       "searchPlaceholder": "Search by name or SKU…",
       "searchLabel": "Search products",
@@ -2257,8 +2271,11 @@
         "barcode": "Barcode",
         "variant": "Variant",
         "price": "Price",
-        "discount": "Discount"
+        "discount": "Discount",
+        "weight": "Weight (g)"
       },
+      "weightHint": "Leave empty to use the product's weight.",
+      "weightPlaceholder": "e.g. 500",
       "setDefault": "Set {name} as default variant",
       "default": "Default",
       "emptyTitle": "Does this product come in colors or sizes?",
@@ -2539,7 +2556,8 @@
         "soon": "Soon",
         "summaryFree": "Free delivery",
         "summaryHandling": "Ships in {days, plural, one {# day} other {# days}}",
-        "optional": "Optional"
+        "optional": "Optional",
+        "weightRequiredHint": "Needed: your store prices delivery by weight."
       },
       "visibility": {
         "title": "Promotion & search visibility",

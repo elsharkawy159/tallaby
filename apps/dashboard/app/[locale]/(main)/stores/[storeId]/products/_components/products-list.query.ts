@@ -19,6 +19,7 @@ import type { SQL } from "drizzle-orm";
 import { parsePriceJson } from "@workspace/lib";
 import { categoryBranchIds } from "@workspace/lib/store-sites/category-tree/server";
 import { taxonomyInStore, type TaxonomyScope } from "@workspace/lib/stores/scope/server";
+import { productMissingWeight } from "@workspace/lib/products/weight/server";
 import { richTextToPlainText } from "@workspace/tiptap/plain-text";
 import { buildCategoryOptions, parseCategoryFilter, type ProductsCategoryOption } from "./product-category-filter.lib";
 import {
@@ -59,6 +60,9 @@ function tabCondition(tab: ProductsTab): SQL | undefined {
     case "bundles":
       // F-07f (0188). A bundle never tracks stock itself, so it is in neither stock tab.
       return eq(products.isBundle, true);
+    case "noWeight":
+      // F-150f: physical products with no weight of their own (the store default weight is used for them).
+      return productMissingWeight;
     default:
       return undefined;
   }
@@ -277,6 +281,7 @@ export async function countSellerProductsByTab(sellerId: string, inStore: SQL | 
       lowStock: sql<number>`count(*) FILTER (WHERE ${tabCondition("lowStock")})::int`,
       outOfStock: sql<number>`count(*) FILTER (WHERE ${tabCondition("outOfStock")})::int`,
       bundles: sql<number>`count(*) FILTER (WHERE ${tabCondition("bundles")})::int`,
+      noWeight: sql<number>`count(*) FILTER (WHERE ${tabCondition("noWeight")})::int`,
     })
     .from(products)
     .where(and(...baseConditions(sellerId, inStore)));
