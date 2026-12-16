@@ -4,7 +4,7 @@ import * as React from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@workspace/ui/lib/utils";
 import { CtaButton } from "@/components/marketing/site/cta-button";
-import { ROOT_DOMAIN, slugify } from "@/lib/marketing/site.lib";
+import { STORE_ROOT_DOMAIN, slugify } from "@/lib/marketing/site.lib";
 import { useSignup } from "./signup-dialog.client";
 import type { SignupPlanHint } from "./signup-hint.lib";
 
@@ -92,7 +92,7 @@ export function SlugClaimForm({
           aria-label={t("storeLink")}
           className="min-w-0 flex-1 bg-transparent p-0 text-left font-latin text-base font-semibold text-ink-900 outline-none"
         />
-        <span className="font-latin font-medium text-neutral-500 dark:text-ink-500">.{ROOT_DOMAIN}</span>
+        <span className="font-latin font-medium text-neutral-500 dark:text-ink-500">.{STORE_ROOT_DOMAIN}</span>
       </label>
       <CtaButton type="submit" className="w-full rounded-xl sm:w-auto sm:rounded-full">
         {submitLabel ?? t("claimLink")}

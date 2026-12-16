@@ -10,6 +10,7 @@ import { z } from "zod";
 
 import { ORDER_GRACE_DAYS_NEW } from "@workspace/lib/billing/order-grace";
 import type { PhoneCountry } from "@workspace/lib/sellers/phone";
+import { storeRootDomain } from "@workspace/lib/storefront";
 import { Form, FormField, FormItem, FormMessage } from "@workspace/ui/components/form";
 
 import { logoutWithDevice } from "@/lib/auth/logout-with-device.client";
@@ -52,7 +53,7 @@ const ERROR_FIELD: Partial<Record<SignupErrorKey, keyof FormValues>> = {
   phoneInvalid: "phone",
 };
 
-const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "tallaby.com";
+const ROOT_DOMAIN = storeRootDomain();
 
 /** Live-check answers that open the folded address (a too-short one waits for submit: the seller may still be typing the name). */
 const ADDRESS_PROBLEMS = new Set(["taken", "reserved"]);

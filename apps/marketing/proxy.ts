@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { isAppsHost, isDocsHost, isThemesHost } from "@workspace/lib/storefront/platform-hosts";
-import { isMarketplaceHost, isPlatformHost, storeSubdomainFromHost } from "@workspace/lib/storefront";
+import { isMarketplaceHost, isPlatformHost, legacyStoreSubdomainFromHost, storeSubdomainFromHost } from "@workspace/lib/storefront";
 import { REFERRAL_COOKIE, referralCookieOptions, referralCookieToSet } from "@workspace/lib/referrals";
 import { LOCALE_COOKIE, routing } from "@/i18n/routing";
 import { isInternalAppsPath, routeAppsRequest } from "@/lib/apps-site/apps-routing";
@@ -33,7 +33,7 @@ function rememberReferral(request: NextRequest, response: NextResponse): NextRes
 export async function proxy(request: NextRequest) {
   const host = request.headers.get("host");
 
-  if (storeSubdomainFromHost(host) || !isPlatformHost(host)) {
+  if (storeSubdomainFromHost(host) || legacyStoreSubdomainFromHost(host) || !isPlatformHost(host)) {
     // A store host reached this app by mistake: show nothing.
     return new NextResponse(null, { status: 404 });
   }

@@ -12,6 +12,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@workspace/ui/components/form";
+import { storeRootDomain } from "@workspace/lib/storefront";
 import { cn } from "@workspace/ui/lib/utils";
 
 export type SubdomainCheckStatus =
@@ -31,11 +32,11 @@ export type SubdomainCheckResult = {
 
 type CheckState = { status: "idle" } | { status: "checking" } | SubdomainCheckResult;
 
-const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "tallaby.com";
+const ROOT_DOMAIN = storeRootDomain();
 const DEBOUNCE_MS = 400;
 
 /**
- * Store address input (`____.tallaby.com`) with a live, debounced availability
+ * Store address input (`____.mytallaby.com`) with a live, debounced availability
  * check. Used by signup and "create store". The server re-checks on submit;
  * this is UX only. Reports availability through `onAvailabilityChange` so the
  * form can block submitting a taken address.

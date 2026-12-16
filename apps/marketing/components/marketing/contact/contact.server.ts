@@ -5,6 +5,7 @@ import { contacts, db } from "@workspace/db";
 import { createRateLimiter } from "@workspace/lib/http/rate-limit";
 import { contactSchema, type ContactInput, type ContactResult } from "./contact.dto";
 import { getClientIp } from "@workspace/lib/http/client-ip";
+import { STORE_ROOT_DOMAIN } from "@/lib/marketing/site.lib";
 
 const limiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
 
@@ -21,7 +22,7 @@ export async function submitContactMessage(input: ContactInput): Promise<Contact
   if (!limiter.check(ip)) return { ok: false, error: "rateLimited" };
 
   const { role, topic, fullName, email, storeLink, message } = parsed.data;
-  const store = role === "seller" && storeLink ? `\n\nStore: ${storeLink}.tallaby.com` : "";
+  const store = role === "seller" && storeLink ? `\n\nStore: ${storeLink}.${STORE_ROOT_DOMAIN}` : "";
 
   try {
     await db.insert(contacts).values({

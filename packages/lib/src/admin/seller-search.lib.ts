@@ -12,14 +12,15 @@ export const SELLER_SEARCH_MAX = 100;
 /** How many sellers one search returns. */
 export const SELLER_SEARCH_LIMIT = 8;
 
-const TALLABY_HOST_SUFFIX = ".tallaby.com";
+/** Store addresses: the store root (`<sub>.mytallaby.com`) and the old one (`<sub>.tallaby.com`). */
+const TALLABY_HOST_SUFFIXES = [".mytallaby.com", ".tallaby.com"];
 
 export type SellerSearchTerms = {
   /** The text as typed (trimmed, spaces collapsed): names and emails. */
   text: string;
   /** A host from a pasted link or domain: lowercase, no scheme, `www.`, port or path. */
   host: string;
-  /** The `<sub>` of `<sub>.tallaby.com`, else null. */
+  /** The `<sub>` of `<sub>.mytallaby.com` or `<sub>.tallaby.com`, else null. */
   subdomain: string | null;
 };
 
@@ -51,10 +52,8 @@ export function sellerSearchTerms(input: unknown): SellerSearchTerms | null {
     .replace(/:\d+$/, "")
     .replace(/^www\./, "")
     .replace(/\.$/, "");
-  const subdomain =
-    host.endsWith(TALLABY_HOST_SUFFIX) && host.length > TALLABY_HOST_SUFFIX.length
-      ? host.slice(0, -TALLABY_HOST_SUFFIX.length).split(".").pop()!
-      : null;
+  const suffix = TALLABY_HOST_SUFFIXES.find((s) => host.endsWith(s) && host.length > s.length);
+  const subdomain = suffix ? host.slice(0, -suffix.length).split(".").pop()! : null;
 
   return { text, host: host || text.toLowerCase(), subdomain };
 }

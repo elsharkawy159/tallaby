@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Label } from "@workspace/ui/components/label";
 import { cn } from "@workspace/ui/lib/utils";
 import { Link } from "@/i18n/navigation";
-import { DASHBOARD_URL, LOGIN_URL, ROOT_DOMAIN, hasArabic, slugify } from "@/lib/marketing/site.lib";
+import { DASHBOARD_URL, LOGIN_URL, STORE_ROOT_DOMAIN, hasArabic, slugify } from "@/lib/marketing/site.lib";
 import { CtaButton } from "@/components/marketing/site/cta-button";
 import { trackSignupComplete } from "@/lib/meta/meta.client";
 import { useSlugCheck, type SlugState } from "./slug-check.client";
@@ -276,7 +276,7 @@ function SignupForm({
             dir="ltr"
             className="mt-2.5 mb-[22px] inline-block max-w-full truncate rounded-[10px] bg-tint px-3.5 py-2 font-latin text-[15px] font-bold text-ink-brand"
           >
-            {step.subdomain}.{ROOT_DOMAIN}
+            {step.subdomain}.{STORE_ROOT_DOMAIN}
           </span>
         </DialogDescription>
         <div className="grid gap-2">
@@ -385,9 +385,9 @@ function SignupForm({
           aria-invalid={slugBad || undefined}
           className={cn(inputEl, "pe-1 font-latin font-semibold text-ink-900")}
         />
-        <span className="pe-3.5 font-latin text-[15px] text-neutral-500 dark:text-ink-500">.{ROOT_DOMAIN}</span>
+        <span className="pe-3.5 font-latin text-[15px] text-neutral-500 dark:text-ink-500">.{STORE_ROOT_DOMAIN}</span>
       </div>
-      <SlugHint id="signup-slug-hint" state={slugState} host={`${slug}.${ROOT_DOMAIN}`} onPick={setSlug} />
+      <SlugHint id="signup-slug-hint" state={slugState} host={`${slug}.${STORE_ROOT_DOMAIN}`} onPick={setSlug} />
     </>
   );
 

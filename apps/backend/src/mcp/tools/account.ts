@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { and, db, eq, inArray, isNull, products, sql, stores } from "@workspace/db";
 import { parseStoreCurrency } from "@workspace/lib";
+import { storeUrl } from "@workspace/lib/storefront";
 import type { AgentActor } from "@workspace/lib/agents";
 import { productInStoreOf } from "@workspace/lib/stores/scope/server";
 import { isSwitchOn } from "@workspace/lib/stores/switches/server";
@@ -86,7 +87,7 @@ export const accountTools = [
           stores: rows.map((s) => ({
             id: s.id,
             name: s.name,
-            url: `https://${s.subdomain}.tallaby.com`,
+            url: storeUrl(s.subdomain),
             primary: s.isPrimary,
             status: s.status,
             website: s.siteStatus,

@@ -5,6 +5,8 @@ describe("isTallabyUrl", () => {
   it("allows https tallaby.com and its subdomains only", () => {
     expect(isTallabyUrl("https://tallaby.com/pricing")).toBe(true);
     expect(isTallabyUrl("https://docs.tallaby.com/ar/x")).toBe(true);
+    expect(isTallabyUrl("https://glow.mytallaby.com/products/x")).toBe(true);
+    expect(isTallabyUrl("https://notmytallaby.com")).toBe(false);
     expect(isTallabyUrl("http://tallaby.com")).toBe(false);
     expect(isTallabyUrl("https://tallaby.com.evil.io")).toBe(false);
     expect(isTallabyUrl("https://eviltallaby.com")).toBe(false);

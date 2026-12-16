@@ -24,6 +24,14 @@ describe("sellerSearchTerms", () => {
     expect(sellerSearchTerms("tallaby.com")?.subdomain).toBeNull();
   });
 
+  it("reads the subdomain of a mytallaby.com link", () => {
+    expect(sellerSearchTerms("https://nour.mytallaby.com/products/x")).toMatchObject({
+      host: "nour.mytallaby.com",
+      subdomain: "nour",
+    });
+    expect(sellerSearchTerms("mytallaby.com")?.subdomain).toBeNull();
+  });
+
   it("strips scheme, www, port and path from a custom domain", () => {
     expect(sellerSearchTerms("http://www.Nour-Shop.com:443/ar/cart")).toMatchObject({
       host: "nour-shop.com",

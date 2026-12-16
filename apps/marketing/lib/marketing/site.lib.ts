@@ -24,6 +24,9 @@ export const CONTACT = {
 
 export const ROOT_DOMAIN = "tallaby.com";
 
+/** The domain store addresses live under (`glow.mytallaby.com`); tallaby.com until NEXT_PUBLIC_STORE_ROOT_DOMAIN is set. */
+export const STORE_ROOT_DOMAIN = process.env.NEXT_PUBLIC_STORE_ROOT_DOMAIN || ROOT_DOMAIN;
+
 const withSlash = (url: string) => (url.endsWith("/") ? url : `${url}/`);
 
 /** Seller dashboard (signup, login). */

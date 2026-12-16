@@ -1,19 +1,22 @@
 /**
  * Cleans a Tallaby Mate answer before the seller sees it
  * (docs/plans/tallaby-mate.md §4 step 5, §8): no HTML, no images, and links
- * only to tallaby.com and its subdomains (anything else keeps its text and
+ * only to tallaby.com, mytallaby.com and their subdomains (anything else keeps its text and
  * loses the link). The panel renders plain paragraphs, numbered steps and
  * bold only. Pure.
  */
 
 export const MATE_ANSWER_MAX = 1200;
 
-/** https only, on tallaby.com or a subdomain. */
+/** tallaby.com and mytallaby.com, the store root (`<store>.mytallaby.com`). */
+const TALLABY_ROOTS = ["tallaby.com", "mytallaby.com"];
+
+/** https only, on tallaby.com, mytallaby.com or a subdomain. */
 export function isTallabyUrl(value: string): boolean {
   try {
     const url = new URL(value);
     const host = url.hostname.toLowerCase();
-    return url.protocol === "https:" && !url.username && !url.password && (host === "tallaby.com" || host.endsWith(".tallaby.com"));
+    return url.protocol === "https:" && !url.username && !url.password && TALLABY_ROOTS.some((root) => host === root || host.endsWith(`.${root}`));
   } catch {
     return false;
   }

@@ -3,6 +3,7 @@ import Image from "next/image";
 import { AppWindow, ChartColumn, ExternalLink, Globe, Menu, Package, ShoppingBag, Truck, type LucideIcon } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { cn } from "@workspace/ui/lib/utils";
+import { STORE_ROOT_DOMAIN } from "@/lib/marketing/site.lib";
 
 /** Small parts of the dashboard illustrations. They're pictures of the product: always aria-hidden by their parent. */
 
@@ -115,7 +116,7 @@ const NAV: { key: string; Icon: LucideIcon }[] = [
 export async function DashFrame({
   active,
   title,
-  host = "glow.tallaby.com",
+  host = `glow.${STORE_ROOT_DOMAIN}`,
   bodyClassName,
   children,
 }: {

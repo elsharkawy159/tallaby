@@ -15,7 +15,7 @@ import {
 } from "@workspace/ui/components/dialog";
 import { Label } from "@workspace/ui/components/label";
 import { reasonOrDefault } from "@workspace/lib/admin";
-import { SUBDOMAIN_MAX_LENGTH } from "@workspace/lib/storefront";
+import { storeHostname, storeRootDomain, SUBDOMAIN_MAX_LENGTH } from "@workspace/lib/storefront";
 import { cn } from "@workspace/ui/lib/utils";
 import { ReasonField } from "../../sellers/[id]/seller-account.client";
 import { changeStoreSubdomainAction } from "./store-subdomain.server";
@@ -78,7 +78,7 @@ export function EditSubdomainButton({ storeId, current, customDomain }: { storeI
           <DialogHeader>
             <DialogTitle>Edit the store&apos;s subdomain</DialogTitle>
             <DialogDescription>
-              The store moves to the new address. {current}.tallaby.com keeps redirecting to it, so links already shared still
+              The store moves to the new address. {storeHostname(current)} keeps redirecting to it, so links already shared still
               work, and no other store can take it.
               {customDomain ? ` The custom domain ${customDomain} is not affected.` : ""}
             </DialogDescription>
@@ -111,7 +111,7 @@ export function EditSubdomainButton({ storeId, current, customDomain }: { storeI
                   aria-invalid={hint.problem !== null && hint.problem !== "same"}
                   className="h-full min-w-0 flex-1 bg-transparent px-3 font-medium outline-none"
                 />
-                <span className="flex h-full items-center border-s bg-muted px-3 text-muted-foreground">.tallaby.com</span>
+                <span className="flex h-full items-center border-s bg-muted px-3 text-muted-foreground">.{storeRootDomain()}</span>
               </div>
               <p
                 id="admin-subdomain-hint"
@@ -119,7 +119,7 @@ export function EditSubdomainButton({ storeId, current, customDomain }: { storeI
                 className={cn("text-xs", hint.problem && hint.problem !== "same" ? "text-destructive" : "text-muted-foreground")}
               >
                 {hint.problem === null
-                  ? `New address: ${hint.subdomain}.tallaby.com`
+                  ? `New address: ${storeHostname(hint.subdomain)}`
                   : hint.problem === "same"
                     ? "This is the current subdomain. Type a new one."
                     : storeSubdomainError(hint.problem)}

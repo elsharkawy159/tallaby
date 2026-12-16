@@ -55,6 +55,9 @@ ENV NODE_ENV=production \
 # Exit when the shared DB pool wedges so Docker restarts the container
 # (packages/db/src/drizzle/pool-watchdog.ts, incident 2026-12-09).
 ENV DB_POOL_WATCHDOG=1
+# Store addresses (storeUrl in @workspace/lib/storefront, e.g. the MCP
+# list_stores links) live under the store root, not tallaby.com.
+ENV NEXT_PUBLIC_STORE_ROOT_DOMAIN=mytallaby.com
 
 # The official image ships an unprivileged `node` user (uid 1000).
 COPY --from=builder --chown=node:node /repo/apps/backend/dist/server.mjs ./dist/server.mjs

@@ -10,7 +10,7 @@ import { ToggleGroup, ToggleGroupItem } from "@workspace/ui/components/toggle-gr
 import { cn } from "@workspace/ui/lib/utils";
 import { ChoiceGroup } from "@/components/marketing/site/choice-group.client";
 import { CtaButton } from "@/components/marketing/site/cta-button";
-import { ROOT_DOMAIN, slugify } from "@/lib/marketing/site.lib";
+import { STORE_ROOT_DOMAIN, slugify } from "@/lib/marketing/site.lib";
 import { CONTACT_ROLES, type ContactRole } from "./contact.dto";
 import { submitContactMessage } from "./contact.server";
 
@@ -154,7 +154,7 @@ export function ContactForm() {
         <Field id="contact-store" label={t("storeLink")}>
           <div dir="ltr" className={cn("flex items-center border", fieldClass, "focus-within:border-ink-brand focus-within:ring-[4px] focus-within:ring-ink-brand/10")}>
             <input id="contact-store" name="store" placeholder="yourbrand" className="min-w-0 flex-1 bg-transparent font-latin font-semibold outline-none" />
-            <span className="font-latin text-neutral-500 dark:text-ink-500">.{ROOT_DOMAIN}</span>
+            <span className="font-latin text-neutral-500 dark:text-ink-500">.{STORE_ROOT_DOMAIN}</span>
           </div>
         </Field>
       ) : null}

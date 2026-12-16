@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Confetti } from "@/app/[locale]/(main)/_components/publish-celebration.client";
 import { SellerButton, TextAction } from "@/components/seller-ui";
 import type { BuilderReview } from "@/app/[locale]/(main)/ai-builder/builder.dto";
+import { storeHostname } from "@workspace/lib/storefront";
 import { whatsappShare } from "./workspace.lib";
 
 /**
@@ -52,7 +53,7 @@ export function DoneCard({
 }: {
   buildId: string;
   review: BuilderReview;
-  /** "oud.tallaby.com", once known. */
+  /** "oud.mytallaby.com", once known. */
   address: string | null;
   busy: boolean;
   error: string | null;
@@ -62,7 +63,7 @@ export function DoneCard({
   const t = useTranslations("aiBuilder");
   const first = useFirstTime(buildId);
   const [copied, setCopied] = useState(false);
-  const shown = address ?? (review.subdomain ? `${review.subdomain}.tallaby.com` : null);
+  const shown = address ?? (review.subdomain ? storeHostname(review.subdomain) : null);
   const url = shown ? `https://${shown}` : null;
   const editor = review.storeId ? `/stores/${review.storeId}/editor?mode=manual` : null;
   const issues = review.issues;

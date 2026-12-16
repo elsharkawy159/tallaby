@@ -7,6 +7,7 @@ import { Button } from "@workspace/ui/components/button";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { Switch } from "@workspace/ui/components/switch";
 import { AGENT_SCOPES, type AgentScope, DEFAULT_SCOPES, REQUIRED_SCOPE } from "@workspace/lib/agents/scopes";
+import { storeHostname } from "@workspace/lib/storefront";
 import { approveAgentConsent, type ConsentStore, denyAgentConsent } from "./authorize.server";
 
 type Props = {
@@ -93,7 +94,7 @@ export function ConsentForm({ query, clientName, clientLogo, redirectHost, selle
               <span className="min-w-0">
                 <span className="block truncate text-sm font-medium">{store.name}</span>
                 <span className="block truncate text-xs text-muted-foreground" dir="ltr">
-                  {store.subdomain}.{process.env.NEXT_PUBLIC_ROOT_DOMAIN || "tallaby.com"}
+                  {storeHostname(store.subdomain)}
                 </span>
               </span>
             </label>

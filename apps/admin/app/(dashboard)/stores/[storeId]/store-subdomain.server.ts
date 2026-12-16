@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { applyInvalidation, invalidateCustomDomain, invalidateStorefront, mergeInvalidations } from "@workspace/cache";
 import { logServerError } from "@workspace/db/log";
 import { changeStoreSubdomainByAdmin } from "@workspace/lib/admin/server";
+import { storeHostname } from "@workspace/lib/storefront";
 import { adminActorId, type AdminActionResult } from "../../_lib/saas-admin.server";
 import { storeSubdomainError } from "./store-subdomain.lib";
 
@@ -40,7 +41,7 @@ export async function changeStoreSubdomainAction(input: unknown): Promise<AdminA
     revalidatePath(`/stores/${storeId}`, "layout");
     revalidatePath("/stores");
     revalidatePath(`/sellers/${sellerId}`);
-    return { success: true, message: `The store is now at ${subdomain}.tallaby.com. ${previous}.tallaby.com redirects there. Logged.` };
+    return { success: true, message: `The store is now at ${storeHostname(subdomain)}. ${storeHostname(previous)} redirects there. Logged.` };
   } catch (error) {
     logServerError("admin", "store subdomain change failed", { storeId: typeof raw.storeId === "string" ? raw.storeId : null }, error);
     return { success: false, error: storeSubdomainError("generic") };

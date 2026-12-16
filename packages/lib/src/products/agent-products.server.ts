@@ -66,6 +66,7 @@ import {
   type TaxonomyScope,
 } from "../stores/store-scope.server";
 import { isSwitchOn } from "../stores/platform-switches.server";
+import { storeUrl } from "../storefront";
 import { categoryPaths, flattenCategoryTree } from "../store-sites/category-tree.lib";
 import { categoryBranchIds } from "../store-sites/category-tree.server";
 import { isRichTextEmpty, sanitizeRichTextHtml } from "@workspace/tiptap/sanitize";
@@ -1010,7 +1011,7 @@ export async function agentGetProduct(ctx: AgentProductContext, productId: strin
     inTrash: Boolean(product.deletedAt),
     sku: product.sku,
     slug: enSlug,
-    url: enSlug && store.subdomain ? `https://${store.subdomain}.tallaby.com/products/${enSlug}` : null,
+    url: enSlug && store.subdomain ? `${storeUrl(store.subdomain)}/products/${enSlug}` : null,
     price: price.price,
     compareAtPrice: price.compareAtPrice,
     discountEndsAt: price.discountEndsAt,

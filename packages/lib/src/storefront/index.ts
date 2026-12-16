@@ -1,6 +1,7 @@
 /**
- * Seller storefront subdomains (`{subdomain}.tallaby.com`) and custom
- * domains (`faster-eg.com`, migration 0048).
+ * Seller storefront subdomains (`{subdomain}.mytallaby.com`, the store root
+ * from NEXT_PUBLIC_STORE_ROOT_DOMAIN; `{subdomain}.tallaby.com` before it)
+ * and custom domains (`faster-eg.com`, migration 0048).
  *
  * Edge-safe: no database or Node imports, so the ecommerce proxy can use it.
  * The same rules are enforced in SQL by is_reserved_subdomain and the
@@ -85,21 +86,59 @@ export function storefrontRootDomain(): string {
 }
 
 /**
+ * The domain store subdomains live under: NEXT_PUBLIC_STORE_ROOT_DOMAIN
+ * (`mytallaby.com`), else the platform root (storefrontRootDomain). Platform
+ * hosts (tallaby.com, dashboard., account., docs. …) stay on the platform
+ * root. In local development (`localhost:3000`) stores stay on `*.localhost`.
+ * Read through the literal `process.env.NEXT_PUBLIC_STORE_ROOT_DOMAIN`, so
+ * Next inlines it in client bundles.
+ */
+export function storeRootDomain(): string {
+  const platform = storefrontRootDomain();
+  if (platform.startsWith("localhost")) return platform;
+  const store = (process.env.NEXT_PUBLIC_STORE_ROOT_DOMAIN || "")
+    .replace(/^https?:\/\//, "")
+    .replace(/\/.*$/, "")
+    .replace(/^www\./, "");
+  return store || platform;
+}
+
+/** The store label of `hostname` (no port) directly under `root`, or null. */
+function storeLabelUnder(hostname: string, root: string): string | null {
+  if (!root || !hostname.endsWith(`.${root}`)) return null;
+  const sub = hostname.slice(0, -(root.length + 1));
+  if (sub.includes(".") || validateSubdomain(sub)) return null;
+  return sub;
+}
+
+/**
  * The store subdomain a request host points at, or null for the main site.
- * `faster.tallaby.com` → "faster"; `faster.localhost:3000` works in dev.
+ * `faster.mytallaby.com` → "faster" (the store root); `faster.localhost:3000`
+ * works in dev. Once the store root differs from the platform root,
+ * `faster.tallaby.com` is not a store host: see legacyStoreSubdomainFromHost.
  */
 export function storeSubdomainFromHost(host: string | null | undefined): string | null {
   if (!host) return null;
   const hostname = host.toLowerCase().replace(/:\d+$/, "");
 
-  const root = storefrontRootDomain().replace(/:\d+$/, "");
+  const root = storeRootDomain().replace(/:\d+$/, "");
   for (const candidate of new Set([root, "localhost"])) {
     if (!hostname.endsWith(`.${candidate}`)) continue;
-    const sub = hostname.slice(0, -(candidate.length + 1));
-    if (sub.includes(".") || validateSubdomain(sub)) return null;
-    return sub;
+    return storeLabelUnder(hostname, candidate);
   }
   return null;
+}
+
+/**
+ * The store label of an old store address on the platform root
+ * (`faster.tallaby.com` → "faster") once stores moved to their own root
+ * (`mytallaby.com`). Null when both roots are the same, for reserved names
+ * (`docs.tallaby.com`) and for any other host.
+ */
+export function legacyStoreSubdomainFromHost(host: string | null | undefined): string | null {
+  const platform = hostnameOf(storefrontRootDomain());
+  if (!platform || platform === hostnameOf(storeRootDomain())) return null;
+  return storeLabelUnder(hostnameOf(host), platform);
 }
 
 /** True when storefronts run on `*.localhost` (local development). */
@@ -114,21 +153,21 @@ export function isLocalHost(host: string | null | undefined): boolean {
 }
 
 /**
- * Public URL of a store, e.g. `https://faster.tallaby.com`, or its own
+ * Public URL of a store, e.g. `https://faster.mytallaby.com`, or its own
  * domain (`https://faster-eg.com`) once one is active. In local development
  * a store keeps its `*.localhost` subdomain: its custom domain is production.
  */
 export function storeUrl(subdomain: string, customDomain?: string | null): string {
   const local = isLocalStorefrontRoot();
   if (customDomain && (!local || !subdomain)) return `https://${customDomain}`;
-  const root = storefrontRootDomain();
+  const root = storeRootDomain();
   return `${local ? "http" : "https"}://${subdomain}.${root}`;
 }
 
-/** Hostname only, for display: `faster.tallaby.com` or `faster-eg.com` (the subdomain in local development). */
+/** Hostname only, for display: `faster.mytallaby.com` or `faster-eg.com` (the subdomain in local development). */
 export function storeHostname(subdomain: string, customDomain?: string | null): string {
   if (customDomain && (!isLocalStorefrontRoot() || !subdomain)) return customDomain;
-  return `${subdomain}.${storefrontRootDomain()}`;
+  return `${subdomain}.${storeRootDomain()}`;
 }
 
 /* Custom domains (faster-eg.com). Same rules as migration 0048. */
@@ -155,9 +194,17 @@ export function normalizeCustomDomain(input: string): string {
   return hostnameOf(host).replace(/^www\./, "");
 }
 
-/** tallaby.com, anything under it, and other hosts Tallaby itself answers on. */
+/**
+ * tallaby.com, the store root (mytallaby.com), anything under them, and other
+ * hosts Tallaby itself answers on.
+ */
 function isTallabyHostname(hostname: string): boolean {
-  const roots = new Set([hostnameOf(storefrontRootDomain()), "tallaby.com"]);
+  const roots = new Set([
+    hostnameOf(storefrontRootDomain()),
+    hostnameOf(storeRootDomain()),
+    "tallaby.com",
+    "mytallaby.com",
+  ]);
   for (const root of roots) {
     if (hostname === root || hostname.endsWith(`.${root}`)) return true;
   }
@@ -189,11 +236,11 @@ export function isPlatformHost(host: string | null | undefined): boolean {
 
 /**
  * The marketplace itself (tallaby.com, previews, localhost), not a seller
- * storefront subdomain or custom domain. Tallaby's own tracking (Meta pixel,
- * CAPI) runs only here (PLAN.md P5-05).
+ * storefront subdomain (current or legacy) or custom domain. Tallaby's own
+ * tracking (Meta pixel, CAPI) runs only here (PLAN.md P5-05).
  */
 export function isMarketplaceHost(host: string | null | undefined): boolean {
-  return isPlatformHost(host) && !storeSubdomainFromHost(host);
+  return isPlatformHost(host) && !storeSubdomainFromHost(host) && !legacyStoreSubdomainFromHost(host);
 }
 
 /* Store languages (owner, 2026-11-14): a store's unprefixed address shows its

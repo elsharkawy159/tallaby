@@ -7,14 +7,15 @@ import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { SELLER_SEARCH_MAX, SELLER_SEARCH_MIN, type SellerSearchResult } from "@workspace/lib/admin";
+import { storeHostname } from "@workspace/lib/storefront";
 import { searchSellersAction } from "./seller-notifications.server";
 
 const DEBOUNCE_MS = 300;
 
-/** "Nour · nour.tallaby.com · nour-shop.com" for one result. */
+/** "Nour · nour.mytallaby.com · nour-shop.com" for one result. */
 function SellerLines({ seller }: { seller: SellerSearchResult }) {
   const places = [
-    ...seller.stores.map((store) => (store.subdomain ? `${store.subdomain}.tallaby.com` : store.name)),
+    ...seller.stores.map((store) => (store.subdomain ? storeHostname(store.subdomain) : store.name)),
     ...seller.domains,
   ];
   return (

@@ -5,7 +5,7 @@ import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Check, Copy, ExternalLink, Facebook, Instagram, LoaderCircle, MessageCircle, Pencil, X } from "lucide-react";
-import { normalizeSubdomain, storeHostname, storefrontRootDomain, storeUrl, SUBDOMAIN_MAX_LENGTH } from "@workspace/lib/storefront";
+import { normalizeSubdomain, storeHostname, storeRootDomain, storeUrl, SUBDOMAIN_MAX_LENGTH } from "@workspace/lib/storefront";
 import { checkStoreSubdomain, updateStoreSubdomain } from "@/actions/seller";
 import { Field, InputGroup, SellerButton } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
@@ -94,7 +94,7 @@ export function StoreAddressCard({
             <InputGroup
               id="store-subdomain"
               start="https://"
-              end={`.${storefrontRootDomain()}`}
+              end={`.${storeRootDomain()}`}
               value={draft}
               onChange={(e) => setDraft(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
               maxLength={SUBDOMAIN_MAX_LENGTH}

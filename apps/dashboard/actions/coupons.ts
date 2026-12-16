@@ -3,6 +3,7 @@
 import { applyInvalidation, invalidateSellerCoupons } from "@workspace/cache";
 import { db, coupons, couponUsage, productTranslations, products, sellers } from "@workspace/db";
 import { parsePriceJson } from "@workspace/lib";
+import { storeHostname } from "@workspace/lib/storefront";
 import {
   deleteCoupon,
   saveCoupon,
@@ -47,8 +48,6 @@ export type SellerCouponsPage = {
   /** The seller's stores for the "Apply on" choice (shown with more than one). */
   stores: { id: string; name: string }[];
 };
-
-const STORE_ROOT_DOMAIN = "tallaby.com";
 
 /** Store pages read the seller's coupons through the cache (the pop-up, coupon sections). */
 async function invalidateStoreCoupons(sellerId: string) {
@@ -125,7 +124,7 @@ export async function getSellerCouponsPage(storeId: string): Promise<SellerCoupo
       ...(locked && { usageCount: 0 }),
     })),
     storeHost: seller?.subdomain
-      ? `${seller.subdomain}.${STORE_ROOT_DOMAIN}`
+      ? storeHostname(seller.subdomain)
       : null,
     productStoreId,
     stores: (sellerStores?.stores ?? [])
@@ -164,7 +163,7 @@ async function staffCouponsPage({ seller, store }: StoreAccessContext): Promise<
       ...toSellerCouponRow(c, discountByCoupon.get(c.id) ?? 0),
       ...(locked && { usageCount: 0 }),
     })),
-    storeHost: owner?.subdomain ? `${owner.subdomain}.${STORE_ROOT_DOMAIN}` : null,
+    storeHost: owner?.subdomain ? storeHostname(owner.subdomain) : null,
     productStoreId: store.id,
     stores: [{ id: store.id, name: store.name }],
   };

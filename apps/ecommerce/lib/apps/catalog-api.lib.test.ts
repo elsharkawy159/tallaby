@@ -5,6 +5,8 @@ describe("public App Center catalog API (F-93)", () => {
   it("allows only tallaby.com and its subdomains over https", () => {
     expect(corsHeaders("https://apps.tallaby.com", true)["Access-Control-Allow-Origin"]).toBe("https://apps.tallaby.com");
     expect(corsHeaders("https://tallaby.com", true)["Access-Control-Allow-Origin"]).toBe("https://tallaby.com");
+    expect(corsHeaders("https://glow.mytallaby.com", true)["Access-Control-Allow-Origin"]).toBe("https://glow.mytallaby.com");
+    expect(corsHeaders("https://evil-mytallaby.com", true)["Access-Control-Allow-Origin"]).toBeUndefined();
     expect(corsHeaders("https://evil-tallaby.com", true)["Access-Control-Allow-Origin"]).toBeUndefined();
     expect(corsHeaders("https://tallaby.com.evil.io", true)["Access-Control-Allow-Origin"]).toBeUndefined();
     expect(corsHeaders("http://apps.tallaby.com", true)["Access-Control-Allow-Origin"]).toBeUndefined();

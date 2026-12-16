@@ -18,7 +18,7 @@ import { IconTile, SiteCard } from "@/components/marketing/site/site-card";
 import { findIndustry, STORE_KIND_LINKS } from "@/lib/marketing/industries.lib";
 import { withPrices } from "@/components/marketing/pricing/with-prices";
 import { PRICE_TOKENS } from "@/lib/marketing/pricing.lib";
-import { ROOT_DOMAIN } from "@/lib/marketing/site.lib";
+import { STORE_ROOT_DOMAIN } from "@/lib/marketing/site.lib";
 import type { DashboardScene, Solution, SolutionStepVisual } from "@/lib/marketing/solutions.lib";
 import { getTemplateGallery } from "@/lib/marketing/templates.server";
 import { TemplateRail } from "./template-rail.client";
@@ -123,7 +123,7 @@ async function StepPicture({ visual, productName, photo }: { visual: SolutionSte
     link: () => (
       <>
         <div dir="ltr" className="flex h-[38px] items-center rounded-full border-[1.5px] border-ink-brand bg-surface px-3 font-latin text-[13px] font-semibold text-ink-900 shadow-[0_0_0_4px_rgba(20,81,99,0.08)]">
-          glow<span className="font-medium text-[#8a989b]">.{ROOT_DOMAIN}</span>
+          glow<span className="font-medium text-[#8a989b]">.{STORE_ROOT_DOMAIN}</span>
         </div>
         <span className="flex items-center gap-1.5 text-xs font-semibold text-[#15803d]">
           <CircleCheck className="size-3.5" />

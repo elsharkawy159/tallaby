@@ -4,8 +4,10 @@ import {
   isLocalHost,
   isMarketplaceHost,
   isPlatformHost,
+  legacyStoreSubdomainFromHost,
   normalizeCustomDomain,
   storeHostname,
+  storeRootDomain,
   storeSubdomainFromHost,
   storeUrl,
   subdomainFromName,
@@ -72,7 +74,7 @@ describe("validateCustomDomain", () => {
     (domain) => expect(validateCustomDomain(domain)).toBe("invalid"),
   );
 
-  it.each(["tallaby.com", "faster.tallaby.com", "my-app.vercel.app"])(
+  it.each(["tallaby.com", "faster.tallaby.com", "mytallaby.com", "faster.mytallaby.com", "my-app.vercel.app"])(
     "rejects platform domain %s",
     (domain) => expect(validateCustomDomain(domain)).toBe("platform"),
   );
@@ -136,6 +138,87 @@ describe("store URLs", () => {
   it("custom domains are not mistaken for store subdomains", () => {
     expect(storeSubdomainFromHost("faster-eg.com")).toBeNull();
     expect(hostnameOf("Faster-EG.com:443")).toBe("faster-eg.com");
+  });
+});
+
+describe("store root unset (stores on tallaby.com, as before)", () => {
+  beforeEach(() => {
+    delete process.env.NEXT_PUBLIC_STORE_ROOT_DOMAIN;
+  });
+
+  it("keeps stores on the platform root", () => {
+    expect(storeRootDomain()).toBe("tallaby.com");
+    expect(storeUrl("faster")).toBe("https://faster.tallaby.com");
+    expect(storeHostname("faster")).toBe("faster.tallaby.com");
+    expect(storeSubdomainFromHost("faster.tallaby.com")).toBe("faster");
+    expect(legacyStoreSubdomainFromHost("faster.tallaby.com")).toBeNull();
+    expect(isMarketplaceHost("faster.tallaby.com")).toBe(false);
+  });
+});
+
+describe("store root mytallaby.com", () => {
+  const STORE_ROOT = process.env.NEXT_PUBLIC_STORE_ROOT_DOMAIN;
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_STORE_ROOT_DOMAIN = "mytallaby.com";
+  });
+  afterEach(() => {
+    if (STORE_ROOT === undefined) delete process.env.NEXT_PUBLIC_STORE_ROOT_DOMAIN;
+    else process.env.NEXT_PUBLIC_STORE_ROOT_DOMAIN = STORE_ROOT;
+  });
+
+  it("builds store addresses on the store root", () => {
+    expect(storeRootDomain()).toBe("mytallaby.com");
+    expect(storeUrl("faster")).toBe("https://faster.mytallaby.com");
+    expect(storeHostname("faster", null)).toBe("faster.mytallaby.com");
+    expect(storeUrl("faster", "faster-eg.com")).toBe("https://faster-eg.com");
+  });
+
+  it("reads stores from the store root only", () => {
+    expect(storeSubdomainFromHost("faster.mytallaby.com")).toBe("faster");
+    expect(storeSubdomainFromHost("Faster.MyTallaby.com:443")).toBe("faster");
+    expect(storeSubdomainFromHost("faster.tallaby.com")).toBeNull();
+    expect(storeSubdomainFromHost("faster.localhost:3000")).toBe("faster");
+    expect(storeSubdomainFromHost("www.mytallaby.com")).toBeNull();
+    expect(storeSubdomainFromHost("account.mytallaby.com")).toBeNull();
+    expect(storeSubdomainFromHost("mytallaby.com")).toBeNull();
+  });
+
+  it("finds old store addresses on tallaby.com", () => {
+    expect(legacyStoreSubdomainFromHost("faster.tallaby.com")).toBe("faster");
+    expect(legacyStoreSubdomainFromHost("FASTER.tallaby.com:443")).toBe("faster");
+    expect(legacyStoreSubdomainFromHost("docs.tallaby.com")).toBeNull();
+    expect(legacyStoreSubdomainFromHost("dashboard.tallaby.com")).toBeNull();
+    expect(legacyStoreSubdomainFromHost("tallaby.com")).toBeNull();
+    expect(legacyStoreSubdomainFromHost("a.b.tallaby.com")).toBeNull();
+    expect(legacyStoreSubdomainFromHost("faster.mytallaby.com")).toBeNull();
+    expect(legacyStoreSubdomainFromHost("faster-eg.com")).toBeNull();
+    expect(legacyStoreSubdomainFromHost(null)).toBeNull();
+  });
+
+  it.each(["mytallaby.com", "faster.mytallaby.com", "www.mytallaby.com", "faster.tallaby.com", "tallaby.com"])(
+    "%s is Tallaby's",
+    (host) => expect(isPlatformHost(host)).toBe(true),
+  );
+
+  it("tells store hosts from the marketplace", () => {
+    expect(isMarketplaceHost("faster.mytallaby.com")).toBe(false);
+    expect(isMarketplaceHost("faster.tallaby.com")).toBe(false);
+    expect(isMarketplaceHost("tallaby.com")).toBe(true);
+    expect(isMarketplaceHost("www.tallaby.com")).toBe(true);
+    expect(isMarketplaceHost("faster-eg.com")).toBe(false);
+  });
+
+  it("rejects the store root as a custom domain", () => {
+    expect(validateCustomDomain("mytallaby.com")).toBe("platform");
+    expect(validateCustomDomain("shop.mytallaby.com")).toBe("platform");
+    expect(validateCustomDomain("notmytallaby.com")).toBeNull();
+  });
+
+  it("keeps stores on *.localhost in local development", () => {
+    process.env.NEXT_PUBLIC_ROOT_DOMAIN = "localhost:3000";
+    expect(storeRootDomain()).toBe("localhost:3000");
+    expect(storeUrl("faster")).toBe("http://faster.localhost:3000");
+    expect(legacyStoreSubdomainFromHost("faster.localhost:3000")).toBeNull();
   });
 });
 
