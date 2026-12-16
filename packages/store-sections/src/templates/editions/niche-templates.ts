@@ -202,6 +202,10 @@ export const MAX_NICHE_ALTERNATES = 3;
 export const NICHE_ALTERNATES: NicheAlternates = {
   "menswear": ["tiraz"],
   "tshirts": ["sibgha"],
+  "kidswear": ["burum"],
+  "lingerie-sleepwear": ["duha"],
+  "womens-boutique": ["siyyan"],
+  "pants-jeans": ["haffa"],
 };
 
 /**

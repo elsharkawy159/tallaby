@@ -48,8 +48,13 @@ describe("templates as Liquid for new sellers (F-121f)", () => {
       const fitted = prepareTemplateForStore(templateEssentials(template.config()), { defaultLocale, storeName: "Nada", formIds: { contact: "c", newsletter: "n" } });
       const checked = validateSiteConfig(fitted, { serverChecks: CODE_SERVER_CHECKS });
       expect(checked.success ? [] : checked.issues.slice(0, 2), template.key).toEqual([]);
-      // A store theme keeps its hero, collections and products; a landing theme its hero and buy panel (ROADMAP F-132).
-      expect(fitted.pages.find((p) => p.isHome)!.content.sections.filter(isCode), template.key).toHaveLength(template.category === LANDING_CATEGORY ? 2 : 3);
+      // A store theme keeps at least its hero, collections and products, plus any other Liquid section that lists the
+      // store's records (Idda's products showcase of its first category); a landing theme its hero and buy panel (ROADMAP F-132).
+      const home = fitted.pages.find((p) => p.isHome)!.content.sections.filter(isCode);
+      const essentials = templateEssentials(template.config()).pages.find((p) => p.isHome)!.content.sections.filter(isCode);
+      expect(home.map((s) => s.id), template.key).toEqual(essentials.map((s) => s.id));
+      if (template.category === LANDING_CATEGORY) expect(home, template.key).toHaveLength(2);
+      else expect(home.length, template.key).toBeGreaterThanOrEqual(3);
     }
   }, 120_000);
 
