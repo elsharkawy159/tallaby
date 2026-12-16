@@ -5555,3 +5555,76 @@ export const storefrontUiLanguages = pgTable("storefront_ui_languages", {
 	check("storefront_ui_languages_status_check", sql`status IN ('pending', 'running', 'ready', 'failed')`),
 	check("storefront_ui_languages_last_error_length", sql`char_length(last_error) <= 500`),
 ]);
+
+/**
+ * Per-store staff (0212, ROADMAP.md F-09b): one row per store and email. The
+ * owner (seller_id = stores.seller_id, guard trigger) adds an email with a
+ * role; user_id is set when that email's confirmed user is linked. Roles and
+ * permissions live in @workspace/lib/staff. Ended rows ('removed' | 'left')
+ * stay as history. Server-only: RLS on, no policies.
+ */
+export const storeStaff = pgTable("store_staff", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	/** The store owner's seller id. */
+	sellerId: uuid("seller_id").notNull(),
+	storeId: uuid("store_id").notNull(),
+	/** Lower-case, never changes on a row. */
+	email: text().notNull(),
+	/** NULL until the email's confirmed user is linked. */
+	userId: uuid("user_id"),
+	/** 'manager' | 'orders' | 'products' | 'website' */
+	role: text().notNull(),
+	/** 'pending' | 'active' | 'removed' | 'left' */
+	status: text().default('pending').notNull(),
+	addedBy: uuid("added_by"),
+	linkedAt: timestamp("linked_at", { withTimezone: true, mode: 'string' }),
+	endedAt: timestamp("ended_at", { withTimezone: true, mode: 'string' }),
+	endedBy: uuid("ended_by"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("store_staff_store_email_open_key").using("btree", table.storeId, table.email).where(sql`status IN ('pending', 'active')`),
+	uniqueIndex("store_staff_store_user_open_key").using("btree", table.storeId, table.userId).where(sql`status IN ('pending', 'active') AND user_id IS NOT NULL`),
+	index("store_staff_user_active_idx").using("btree", table.userId).where(sql`status = 'active'`),
+	index("store_staff_email_pending_idx").using("btree", table.email).where(sql`status = 'pending'`),
+	index("store_staff_seller_idx").using("btree", table.sellerId),
+	foreignKey({ columns: [table.sellerId], foreignColumns: [sellers.id], name: "store_staff_seller_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "store_staff_store_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.userId], foreignColumns: [users.id], name: "store_staff_user_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.addedBy], foreignColumns: [users.id], name: "store_staff_added_by_fkey" }).onDelete("set null"),
+	foreignKey({ columns: [table.endedBy], foreignColumns: [users.id], name: "store_staff_ended_by_fkey" }).onDelete("set null"),
+	check("store_staff_email_check", sql`email = lower(email) AND char_length(email) BETWEEN 3 AND 254`),
+	check("store_staff_role_check", sql`role IN ('manager', 'orders', 'products', 'website')`),
+	check("store_staff_status_check", sql`status IN ('pending', 'active', 'removed', 'left')`),
+	check("store_staff_active_has_user", sql`status <> 'active' OR user_id IS NOT NULL`),
+	check("store_staff_not_owner", sql`user_id IS NULL OR user_id <> seller_id`),
+]);
+
+/**
+ * Who did what in a seller's account (0212, F-09b): staff management now,
+ * every staff write later. Written by server code in the same transaction as
+ * the change; metadata is a small object, never tokens or secrets.
+ * Server-only: RLS on, no policies.
+ */
+export const sellerAuditLog = pgTable("seller_audit_log", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	sellerId: uuid("seller_id").notNull(),
+	storeId: uuid("store_id"),
+	actorUserId: uuid("actor_user_id"),
+	/** 'owner' | 'staff' | 'system' */
+	actorKind: text("actor_kind").notNull(),
+	action: text().notNull(),
+	targetType: text("target_type"),
+	targetId: text("target_id"),
+	metadata: jsonb().default({}).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("seller_audit_log_seller_created_idx").using("btree", table.sellerId, table.createdAt.desc()),
+	foreignKey({ columns: [table.sellerId], foreignColumns: [sellers.id], name: "seller_audit_log_seller_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "seller_audit_log_store_id_fkey" }).onDelete("set null"),
+	foreignKey({ columns: [table.actorUserId], foreignColumns: [users.id], name: "seller_audit_log_actor_user_id_fkey" }).onDelete("set null"),
+	check("seller_audit_log_actor_kind_check", sql`actor_kind IN ('owner', 'staff', 'system')`),
+	check("seller_audit_log_action_length", sql`char_length(action) BETWEEN 1 AND 80`),
+	check("seller_audit_log_target_length", sql`(target_type IS NULL OR char_length(target_type) <= 40) AND (target_id IS NULL OR char_length(target_id) <= 80)`),
+	check("seller_audit_log_metadata_check", sql`jsonb_typeof(metadata) = 'object' AND pg_column_size(metadata) <= 4096`),
+]);

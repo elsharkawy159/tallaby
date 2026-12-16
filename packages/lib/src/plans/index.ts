@@ -19,6 +19,12 @@ export type PlanLimits = PlanFeatures & {
   emailsMonthly: number;
   /** Content languages per store (ROADMAP.md F-144, owner 2026-12-13); null = unlimited. */
   maxStoreLanguages: number | null;
+  /**
+   * Staff seats per owner account: distinct emails with a pending or active
+   * membership in any of the owner's stores (ROADMAP.md F-09, owner
+   * 2026-12-16). A downgrade removes nobody; it only blocks adding.
+   */
+  maxStaff: number;
 };
 
 export const PLANS = {
@@ -27,6 +33,7 @@ export const PLANS = {
     aiCreditsMonthly: 100,
     emailsMonthly: 500,
     maxStoreLanguages: 2,
+    maxStaff: 2,
     ai: true,
     advancedSettings: false,
     // Custom domains are already available to every seller today.
@@ -41,6 +48,7 @@ export const PLANS = {
     aiCreditsMonthly: 2000,
     emailsMonthly: 10000,
     maxStoreLanguages: null,
+    maxStaff: 10,
     ai: true,
     advancedSettings: false,
     customDomain: true,

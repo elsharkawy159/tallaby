@@ -2562,7 +2562,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-08a Inline order form (owner approval) (delayed by owner 2026-11-04)
 - [ ] F-08b Landing page designs (delayed by owner 2026-11-04)
 - [x] F-09a Staff design + security review (2026-10-30; revision 2 per-store staff 2026-12-16, owner-approved)
-- [ ] F-09b Staff migration + `@workspace/lib/staff` (started 2026-12-16)
+- [x] F-09b Staff migration + `@workspace/lib/staff` (2026-12-16; 0212 written, not applied anywhere; DB integration test not run, no TEST_DATABASE_URL)
 - [ ] F-09c Staff dashboard foundation + Staff page
 - [ ] F-09d Open areas to staff (orders, products, website, settings, reports)
 - [ ] F-09e Guard test, E2E, docs and changelog
@@ -2955,6 +2955,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 - **Design:** per-store membership (`store_staff`: store × email → role), linked at once to an existing confirmed Tallaby user or on that email's first confirmed sign-in; no invite token or accept page. A member may own their own stores too; shared stores show in the switcher marked "Shared". Roles manager / orders / products / website; money, plan, payment methods, domains, API keys and agents, staff and store create/archive stay owner-only; refunds manager-only. Seats per owner account: Free 2, Pro 10. Note: `docs/superpowers/specs/2026-10-30-staff-accounts-design.md` §0.
 - **Enforcement:** `requireSeller`/`requireStore` unchanged (owner-only by construction); a new `requireStoreAccess(storeId, permission)` opens areas one at a time (F-09d).
+- **F-09b built:** migration `0212_store_staff.sql` (**not applied anywhere**; additive; `store_staff` with an ownership guard trigger, `seller_audit_log`; RLS on, no policies), schema mirror, `@workspace/lib/staff` (+ `/server`): permissions, add / role / remove / leave / list / link-by-confirmed-email (`auth.users.email_confirmed_at`) / seats, audit rows in the same transaction; `maxStaff` Free 2, Pro 10. Seats count only live stores. Unit tests 91 pass; the 8 DB integration tests need `TEST_DATABASE_URL`.
 
 ### 2026-12-16 — F-148 Premium Liquid themes and scroll motion (planning only)
 

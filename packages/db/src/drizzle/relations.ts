@@ -9,6 +9,7 @@ import { productAiPrompts } from "./schema";
 import { sellerImageImports, storeWebhooks, storeWebhookEvents } from "./schema";
 import { mateQuestions } from "./schema";
 import { storefrontUiLanguages } from "./schema";
+import { storeStaff, sellerAuditLog } from "./schema";
 import { tallabyPayWallets, tallabyPaySales, tallabyPayPayouts, tallabyPayEntries, tallabyPayKyc } from "./schema";
 import { sellerSetupReminders, sellerEmailOptOuts } from "./schema";
 import { storeMessageMutes, storeOrderEmailSettings, storeWhatsappSettings, whatsappSettings, whatsappContacts, whatsappMessages, whatsappInbound } from "./schema";
@@ -1675,4 +1676,18 @@ export const mateQuestionsRelations = relations(mateQuestions, ({one}) => ({
 
 export const storefrontUiLanguagesRelations = relations(storefrontUiLanguages, ({one}) => ({
 	requestedBySeller: one(sellers, { fields: [storefrontUiLanguages.requestedBySellerId], references: [sellers.id] }),
+}));
+
+export const storeStaffRelations = relations(storeStaff, ({one}) => ({
+	seller: one(sellers, { fields: [storeStaff.sellerId], references: [sellers.id] }),
+	store: one(stores, { fields: [storeStaff.storeId], references: [stores.id] }),
+	user: one(users, { fields: [storeStaff.userId], references: [users.id] }),
+	addedByUser: one(users, { fields: [storeStaff.addedBy], references: [users.id] }),
+	endedByUser: one(users, { fields: [storeStaff.endedBy], references: [users.id] }),
+}));
+
+export const sellerAuditLogRelations = relations(sellerAuditLog, ({one}) => ({
+	seller: one(sellers, { fields: [sellerAuditLog.sellerId], references: [sellers.id] }),
+	store: one(stores, { fields: [sellerAuditLog.storeId], references: [stores.id] }),
+	actor: one(users, { fields: [sellerAuditLog.actorUserId], references: [users.id] }),
 }));
