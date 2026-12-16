@@ -119,7 +119,7 @@ const catalogue = demoStore({
   // then the grinder, the wrench, the safety set and the drill bits (the library grid). The 3rd category, the home's
   // rail, holds none of those eight; the showcase shows the 1st category, priciest first.
   products: [
-    ["cordless-drill", "power-tools", "مثقاب لاسلكي", "Cordless drill", P("cordless-drill"), 3450, { sold90: 640 }],
+    ["cordless-drill", "power-tools", "مثقاب لاسلكي", "Cordless drill", P("cordless-drill"), 3450, { sold90: 640, isFeatured: true }],
     ["screwdriver-set", "hand-tools", "طقم مفكات ٦ قطع", "Screwdriver set, 6 pieces", P("screwdriver-set"), 380, { sold90: 560 }],
     ["tool-box", "storage-safety", "صندوق عدة", "Tool box", P("tool-box"), 650, { sold90: 480 }],
     ["claw-hammer", "hand-tools", "مطرقة بمخلب", "Claw hammer", P("claw-hammer"), 260, { sold90: 400 }],

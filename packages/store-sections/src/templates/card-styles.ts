@@ -32,6 +32,7 @@ export const TEMPLATE_CARD_STYLES: Readonly<Record<string, CardStyleId>> = {
   doodle: "icon",
   hekaya: "outline",
   "kids-luxe": "quiet",
+  alwan: "editorial",
   // electronics
   techhub: "compact",
   arena: "framed",
@@ -41,6 +42,7 @@ export const TEMPLATE_CARD_STYLES: Readonly<Record<string, CardStyleId>> = {
   "electronics-luxe": "editorial",
   // fashion
   streetwear: "framed",
+  mawja: "quiet",
   // kasr moved to shoes & bags with its Liquid theme (2026-12-15), beside ghorza (editorial): classic, as its style is luxe and classic.
   kasr: "classic",
   zay: "quiet",
@@ -68,6 +70,7 @@ export const TEMPLATE_CARD_STYLES: Readonly<Record<string, CardStyleId>> = {
   "gifts-luxe": "quiet",
   "gifts-warm": "classic",
   yasmin: "quiet",
+  khayt: "editorial",
   // health
   nada: "quiet",
   ward: "outline",
@@ -80,6 +83,7 @@ export const TEMPLATE_CARD_STYLES: Readonly<Record<string, CardStyleId>> = {
   "furniture-luxe": "editorial",
   sakina: "quiet",
   idda: "outline",
+  nazafa: "icon",
   // jewelry
   karat: "framed",
   fadda: "quiet",
@@ -98,6 +102,7 @@ export const TEMPLATE_CARD_STYLES: Readonly<Record<string, CardStyleId>> = {
   matbakh: "framed",
   qahwa: "icon",
   beity: "classic",
+  safi: "quiet",
   // landing (one-product pages, F-132)
   khodra: "framed",
   // mobile accessories

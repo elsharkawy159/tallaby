@@ -14,6 +14,8 @@ import type { TemplateDefinition } from "./types";
 import { BEITY } from "./beity";
 import { FURNITURE_LUXE } from "./furniture-luxe";
 import { IDDA } from "./idda";
+import { NAZAFA } from "./nazafa";
+import { SAFI } from "./safi";
 import { SAKINA } from "./sakina";
 import { MAFRASH } from "./mafrash";
 import { MATBAKH } from "./matbakh";
@@ -24,8 +26,8 @@ import { TANZIM } from "./tanzim";
 import { ZAREA } from "./zarea";
 
 const INDUSTRIES: [string, TemplateDefinition[]][] = [
-  ["home", [FURNITURE_LUXE, MAFRASH, ROKN, ZAREA, TANZIM, SAKINA, IDDA]],
-  ["kitchen", [MATBAKH, SUFRA, QAHWA, BEITY]],
+  ["home", [FURNITURE_LUXE, MAFRASH, ROKN, ZAREA, TANZIM, SAKINA, IDDA, NAZAFA]],
+  ["kitchen", [MATBAKH, SUFRA, QAHWA, BEITY, SAFI]],
 ];
 
 /** The hero's kit file and the settings that change its composition. */

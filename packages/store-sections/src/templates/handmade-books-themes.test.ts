@@ -10,20 +10,22 @@
  */
 import { describe, expect, it } from "vitest";
 import { isLiquidTemplate } from "./catalog";
+import { ALWAN } from "./alwan";
 import { DOODLE } from "./doodle";
 import { FOKHAR } from "./fokhar";
 import { GIFTS_LUXE } from "./gifts-luxe";
 import { GIFTS_WARM } from "./gifts-warm";
 import { HEKAYA } from "./hekaya";
 import { KIDS_LUXE } from "./kids-luxe";
+import { KHAYT } from "./khayt";
 import { codeSettings, homeOf, localOf } from "./kit/home.test-lib";
 import { themeKitParts } from "./kit/theme";
 import { TAWLA } from "./tawla";
 import type { TemplateDefinition } from "./types";
 
 const INDUSTRIES: Record<string, readonly TemplateDefinition[]> = {
-  handmade: [GIFTS_WARM, FOKHAR, GIFTS_LUXE, TAWLA],
-  books: [HEKAYA, DOODLE, KIDS_LUXE],
+  handmade: [GIFTS_WARM, FOKHAR, GIFTS_LUXE, TAWLA, KHAYT],
+  books: [HEKAYA, DOODLE, KIDS_LUXE, ALWAN],
 };
 
 /** The hero's kit file and the settings that change its composition. */

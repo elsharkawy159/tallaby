@@ -103,6 +103,11 @@ import { JOURI } from "./jouri";
 import { TABKHA } from "./tabkha";
 import { SAKINA } from "./sakina";
 import { IDDA } from "./idda";
+import { NAZAFA } from "./nazafa";
+import { MAWJA } from "./mawja";
+import { KHAYT } from "./khayt";
+import { ALWAN } from "./alwan";
+import { SAFI } from "./safi";
 import { KHODRA } from "./khodra";
 import { isLiquidConfig } from "./_liquid";
 import { templateRefConfig } from "./ref-config";
@@ -139,7 +144,7 @@ export const LIBRARY_TEMPLATES: readonly TemplateDefinition[] = [STREETWEAR, KAS
   // After the khan-wrd store's EasyOrders look (owner, 2026-12-08), with Pexels photos.
   JOURI,
   // Kit themes for three new niches, the first with a motion level (ROADMAP F-148i, 2026-12-16).
-  TABKHA, SAKINA, IDDA,
+  TABKHA, SAKINA, IDDA, NAZAFA, MAWJA, KHAYT, ALWAN, SAFI,
   // Landing themes: one-product home pages in Liquid, a separate kind with their own gallery tab (ROADMAP F-132, `LANDING_TEMPLATES`).
   KHODRA,
 ];

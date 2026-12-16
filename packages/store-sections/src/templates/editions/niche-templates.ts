@@ -49,6 +49,7 @@ export const NICHE_TEMPLATES: readonly NicheTemplate[] = [
   { niche: "winter-wear", template: "dafa", status: "ready" }, // native, Liquid
   { niche: "uniforms-scrubs", template: "mihna", status: "ready" }, // native, Liquid
   { niche: "womens-boutique", template: "jouri", status: "ready" }, // native, Liquid
+  { niche: "swimwear", template: "mawja", status: "ready" }, // native, Liquid (F-148i)
   // ── shoes & bags ──
   { niche: "handbags", template: "shanta", edition: "handbags", status: "ready" },
   { niche: "womens-shoes", template: "kasr", edition: "womens-shoes", status: "ready" },
@@ -89,11 +90,13 @@ export const NICHE_TEMPLATES: readonly NicheTemplate[] = [
   { niche: "home-organisation", template: "tanzim", edition: "home-organisation", status: "ready" }, // a kitchen template
   { niche: "prayer-essentials", template: "sakina", status: "ready" }, // native, Liquid (F-148i)
   { niche: "tools-hardware", template: "idda", status: "ready" }, // native, Liquid (F-148i)
+  { niche: "home-cleaning", template: "nazafa", status: "ready" }, // native, Liquid (F-148i)
   // ── kitchen (wave 4) ──
   { niche: "cookware", template: "matbakh", edition: "cookware", status: "ready" },
   { niche: "tableware", template: "sufra", edition: "tableware", status: "ready" },
   { niche: "coffee-gear", template: "qahwa", edition: "coffee-gear", status: "ready" },
   { niche: "kitchen-appliances", template: "beity", status: "own" },
+  { niche: "water-filters", template: "safi", status: "ready" }, // native, Liquid (F-148i)
   // ── food (wave 5) ──
   { niche: "grocery", template: "souq", status: "own" },
   { niche: "fresh-produce", template: "khodar", edition: "fresh-produce", status: "ready" },
@@ -140,10 +143,12 @@ export const NICHE_TEMPLATES: readonly NicheTemplate[] = [
   { niche: "candles-soap", template: "gifts-luxe", status: "own" },
   { niche: "crochet-embroidery", template: "tawla", status: "own" }, // a home template
   { niche: "flowers-bouquets", template: "yasmin", status: "ready" }, // native, Liquid
+  { niche: "fabrics-sewing", template: "khayt", status: "ready" }, // native, Liquid (F-148i)
   // ── books & stationery (wave 13) ──
   { niche: "books", template: "hekaya", status: "own" },
   { niche: "stationery", template: "doodle", status: "own" }, // a kids template
   { niche: "kids-books", template: "kids-luxe", status: "own" }, // a kids template
+  { niche: "art-supplies", template: "alwan", status: "ready" }, // native, Liquid (F-148i)
 ];
 
 /**

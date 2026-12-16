@@ -102,6 +102,13 @@ const ROWS: readonly Row[] = [
     "women's boutique, boutique, ladies boutique, women's fashion store, ladies fashion, ladies clothes, home wear, lounge wear, house dresses, clothing boutique",
     "jouri",
   ],
+  [
+    // Swimsuits, burkinis and beachwear (2026-12-16, F-148i).
+    "swimwear", "fashion", "مايوهات وبوركيني", "Swimwear & burkinis",
+    "مايوهات وبوركيني, مايوه, مايوهات, مايو, بوركيني, بركيني, مايوه شرعي, مايوه محجبات, ملابس سباحة, لبس سباحة, ملابس بحر, لبس بحر, مايوه اطفال, مايوه رجالي, شورت سباحة, شورت بحر, كاب سباحة, ملابس شاطئ, شنطة بحر, فوطة بحر",
+    "swimwear, swimsuit, swimsuits, burkini, burkinis, modest swimwear, bathing suit, bathing suits, swim shorts, board shorts, swimming costume, kids swimwear, swim trunks, swim cap, rash guard, beachwear, cover up, beach cover up, beach bag, one piece swimsuit",
+    "mawja",
+  ],
 
   // ── shoes-bags ──
   [
@@ -322,6 +329,13 @@ const ROWS: readonly Row[] = [
     "tools, hardware, hardware store, tool shop, power tools, hand tools, drill, cordless drill, angle grinder, jigsaw, screwdrivers, hammer, wrench, spirit level, tool box, drill bits, work light, safety gloves",
     "idda",
   ],
+  [
+    // Household cleaners, laundry care, mops and cleaning tools (2026-12-16, F-148i).
+    "home-cleaning", "home", "منظفات البيت", "Home cleaning",
+    "منظفات البيت, منظفات منزلية, أدوات تنظيف, مستلزمات تنظيف, نضافة, نظافة البيت, منظف غسيل, مسحوق غسيل, صابون غسيل, منعم أقمشة, سائل أطباق, صابون أطباق, منظف أرضيات, كلور, ممسحة, مساحة, جردل مساحة, إسفنج مطبخ, فرشاة حمام, بخاخ تنظيف",
+    "home cleaning, cleaning supplies, household cleaners, cleaning products, detergent, laundry detergent, washing powder, fabric softener, dish soap, dishwashing liquid, floor cleaner, bleach, mop, spin mop, sponges, cleaning cloths, cleaning tools, toilet brush, spray cleaner, cleaning caddy",
+    "nazafa",
+  ],
 
   // ── kitchen ──
   [
@@ -347,6 +361,13 @@ const ROWS: readonly Row[] = [
     "اجهزة مطبخ, خلاط, خلاطات, كبة, محضر طعام, محضرة طعام, قلاية هوائية, اير فراير, ميكروويف, مايكرويف, غلاية, كاتل, توستر, عجانة, عجان, مضرب كهربائي, عصارة, فرن كهربائي, بوتاجاز, شواية كهربائية",
     "kitchen appliances, blender, blenders, mixer, mixers, air fryer, air fryers, microwave, kettle, electric kettle, toaster, food processor, juicer, stand mixer, electric oven, hand blender, rice cooker, cooker",
     "beity, shasha",
+  ],
+  [
+    // Water filters, jugs and spare cartridges (2026-12-16, F-148i).
+    "water-filters", "kitchen", "فلاتر مياه", "Water filters",
+    "فلاتر مياه, فلتر مياه, فلتر مية, فلاتر مية, فلتر ماء, فلتر, فلاتر, فلتر حنفية, فلاتر حنفيات, فلتر دش, فلتر تحت الحوض, ابريق فلتر, جك فلتر, شمعات فلتر, شمع فلاتر, شمعات غيار, تنقية مياه, فلاتر منزلية, فلتر مطبخ, قطع غيار فلاتر",
+    "water filters, water filter, filter, filters, water purifier, water purifiers, filter jug, filter pitcher, pitcher filter, tap filter, faucet filter, shower filter, under sink filter, under-sink system, reverse osmosis, ro system, filter cartridge, filter cartridges, replacement cartridges, sediment filter",
+    "safi",
   ],
 
   // ── food ──
@@ -594,6 +615,13 @@ const ROWS: readonly Row[] = [
     "flowers, flower, bouquet, bouquets, florist, flower shop, fresh flowers, roses, rose box, flower box, flower delivery, dried flowers, preserved roses, tulips, bridal bouquet, flower arrangements",
     "yasmin",
   ],
+  [
+    // Fabric by the metre and sewing supplies (2026-12-16, F-148i); yarn stays crochet-embroidery.
+    "fabrics-sewing", "handmade", "أقمشة ومستلزمات خياطة", "Fabrics & sewing",
+    "أقمشة ومستلزمات خياطة, أقمشة, قماش, قماش بالمتر, محل قماش, محل اقمشة, مستلزمات خياطة, خياطة, قماش كتان, قماش قطن, شيفون, ساتان, قماش بطانة, سوست, زراير, أزرار, مقص خياطة, دبابيس, خردوات, باترون",
+    "fabrics & sewing, fabric, fabrics, fabric store, fabric by the metre, fabric by the meter, sewing, sewing supplies, haberdashery, linen fabric, cotton fabric, chiffon, satin, lining fabric, zippers, zips, buttons, sewing scissors, sewing pins, dressmaking",
+    "khayt",
+  ],
 
   // ── books ──
   [
@@ -613,6 +641,13 @@ const ROWS: readonly Row[] = [
     "كتب اطفال, قصص اطفال, قصص مصورة, قصص تربوية, قصص قبل النوم, حواديت, حدوتة, حكايات, حكايات اطفال, كتب تلوين, كتاب تلوين, كتب تفاعلية, مجلات اطفال",
     "children's books, kids books, picture books, storybooks, story books, coloring books, colouring books, bedtime stories, activity books, board books, fairy tales, early readers",
     "kids-luxe, hekaya, kids-warm",
+  ],
+  [
+    // Paints, brushes, canvases and drawing tools (2026-12-16, F-148i); office and school pens stay stationery.
+    "art-supplies", "books", "أدوات رسم وفنون", "Art supplies",
+    "أدوات رسم وفنون, أدوات رسم, مستلزمات رسم, أدوات فنية, مستلزمات فنون, ادوات فنون, ألوان أكريليك, الوان اكريلك, ألوان مائية, ألوان زيت, ألوان جواش, فرش رسم, فرشاة رسم, كانفاس, كانفس, لوحات رسم, كراسة رسم, اسكتش بوك, حامل رسم, فحم رسم",
+    "art supplies, art supply, art store, artist supplies, painting supplies, drawing supplies, acrylic paint, acrylics, watercolor, watercolour, oil paint, gouache, paint brushes, artist brushes, canvas, canvases, sketchbook, easel, charcoal, palette knife",
+    "alwan",
   ],
 ];
 
