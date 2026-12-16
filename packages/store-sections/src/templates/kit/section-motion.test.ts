@@ -277,8 +277,10 @@ describe("a theme's motion level", () => {
     expect(byId.get("home/story")).toMatchObject({ motion_entrance: "reveal", motion_scroll: "parallax" });
   });
 
-  it("no registered template sets a level yet: they draw as before", () => {
-    for (const template of CODE_TEMPLATES) {
+  // Motion levels are for new templates only (owner, 2026-12-16): the F-148i themes set one; every older template draws as before.
+  const LEVELLED = new Set(["tabkha", "sakina", "idda", "nazafa", "mawja", "khayt", "alwan", "safi"]);
+  it("no template from before F-148i sets a level: they draw as before", () => {
+    for (const template of CODE_TEMPLATES.filter((t) => !LEVELLED.has(t.key))) {
       for (const [id, settings] of liquidSettings(template.config(), template.key)) {
         expect(settings.motion_entrance ?? "none", `${template.key} ${id}`).toBe("none");
         expect(settings.motion_scroll ?? "none", `${template.key} ${id}`).toBe("none");
