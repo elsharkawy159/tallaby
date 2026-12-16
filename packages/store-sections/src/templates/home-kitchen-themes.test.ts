@@ -13,6 +13,8 @@ import { themeKitParts } from "./kit/theme";
 import type { TemplateDefinition } from "./types";
 import { BEITY } from "./beity";
 import { FURNITURE_LUXE } from "./furniture-luxe";
+import { IDDA } from "./idda";
+import { SAKINA } from "./sakina";
 import { MAFRASH } from "./mafrash";
 import { MATBAKH } from "./matbakh";
 import { QAHWA } from "./qahwa";
@@ -22,7 +24,7 @@ import { TANZIM } from "./tanzim";
 import { ZAREA } from "./zarea";
 
 const INDUSTRIES: [string, TemplateDefinition[]][] = [
-  ["home", [FURNITURE_LUXE, MAFRASH, ROKN, ZAREA, TANZIM]],
+  ["home", [FURNITURE_LUXE, MAFRASH, ROKN, ZAREA, TANZIM, SAKINA, IDDA]],
   ["kitchen", [MATBAKH, SUFRA, QAHWA, BEITY]],
 ];
 

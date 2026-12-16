@@ -87,6 +87,8 @@ export const NICHE_TEMPLATES: readonly NicheTemplate[] = [
   { niche: "decor", template: "rokn", edition: "decor", status: "ready" },
   { niche: "plants-garden", template: "zarea", status: "own" },
   { niche: "home-organisation", template: "tanzim", edition: "home-organisation", status: "ready" }, // a kitchen template
+  { niche: "prayer-essentials", template: "sakina", status: "ready" }, // native, Liquid (F-148i)
+  { niche: "tools-hardware", template: "idda", status: "ready" }, // native, Liquid (F-148i)
   // ── kitchen (wave 4) ──
   { niche: "cookware", template: "matbakh", edition: "cookware", status: "ready" },
   { niche: "tableware", template: "sufra", edition: "tableware", status: "ready" },
@@ -99,6 +101,7 @@ export const NICHE_TEMPLATES: readonly NicheTemplate[] = [
   { niche: "bakery", template: "loaf", edition: "bakery", status: "ready" },
   { niche: "spices-herbs", template: "atara", edition: "spices-herbs", status: "ready" },
   { niche: "fast-food", template: "sizzle", status: "own" },
+  { niche: "homemade-food", template: "tabkha", status: "ready" }, // native, Liquid (F-148i)
   // ── sweets (wave 6) ──
   { niche: "oriental-sweets", template: "halawa", status: "own" },
   { niche: "chocolate-cakes", template: "roast", status: "own" }, // a food template

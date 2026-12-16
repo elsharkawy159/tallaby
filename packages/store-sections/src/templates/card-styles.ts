@@ -61,6 +61,7 @@ export const TEMPLATE_CARD_STYLES: Readonly<Record<string, CardStyleId>> = {
   lahma: "outline",
   atara: "icon",
   souq: "framed",
+  tabkha: "quiet",
   // handmade
   fokhar: "icon",
   tawla: "outline",
@@ -77,6 +78,8 @@ export const TEMPLATE_CARD_STYLES: Readonly<Record<string, CardStyleId>> = {
   mafrash: "outline",
   rokn: "classic",
   "furniture-luxe": "editorial",
+  sakina: "quiet",
+  idda: "outline",
   // jewelry
   karat: "framed",
   fadda: "quiet",

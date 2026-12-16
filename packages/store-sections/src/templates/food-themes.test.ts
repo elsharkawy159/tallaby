@@ -20,10 +20,11 @@ import { LOAF } from "./loaf";
 import { ROAST } from "./roast";
 import { SIZZLE } from "./sizzle";
 import { SOUQ } from "./souq";
+import { TABKHA } from "./tabkha";
 import type { TemplateDefinition } from "./types";
 
 const INDUSTRIES: Record<string, readonly TemplateDefinition[]> = {
-  food: [LOAF, SOUQ, KHODAR, LAHMA, ATARA, SIZZLE],
+  food: [LOAF, SOUQ, KHODAR, LAHMA, ATARA, SIZZLE, TABKHA],
   sweets: [HALAWA, ROAST, BUNN, GROCERY_LUXE],
 };
 

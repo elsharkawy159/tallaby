@@ -308,6 +308,20 @@ const ROWS: readonly Row[] = [
     "organizer, organizers, organiser, organisers, home organization, home organisation, storage, storage boxes, storage bins, baskets, shelves, shelf, hangers, racks, drawer organizer, closet organizer, containers",
     "tanzim",
   ],
+  [
+    // Prayer mats, misbahas, lanterns and prayer gift sets (2026-12-16, F-148i).
+    "prayer-essentials", "home", "مستلزمات الصلاة", "Prayer essentials",
+    "مستلزمات الصلاة, مستلزمات صلاة, سجادة صلاة, سجاجيد صلاة, مصلية, مصليات, سبحة, سبح, مسبحة, سبحة كهرمان, سجادة سفر, طاقية صلاة, طرحة صلاة, فانوس, فوانيس, فانوس رمضان, هدايا رمضان, هدايا العيد, طقم صلاة, بوكس صلاة",
+    "prayer essentials, prayer mat, prayer mats, prayer rug, janamaz, misbaha, tasbih, prayer beads, amber beads, travel prayer mat, kids prayer mat, prayer cap, kufi, prayer scarf, lantern, ramadan lantern, ramadan gifts, eid gifts, prayer gift set",
+    "sakina",
+  ],
+  [
+    // Power and hand tools for tradesmen and DIY (2026-12-16, F-148i).
+    "tools-hardware", "home", "عدد وأدوات", "Tools & hardware",
+    "عدد, عدة, أدوات, عدد يدوية, عدد كهربائية, شنيور, دريل, صاروخ, صاروخ قطعية, منشار, أركت, مفك, مفكات, شاكوش, مفتاح انجليزي, ميزان مية, صندوق عدة, بنط, محل عدد",
+    "tools, hardware, hardware store, tool shop, power tools, hand tools, drill, cordless drill, angle grinder, jigsaw, screwdrivers, hammer, wrench, spirit level, tool box, drill bits, work light, safety gloves",
+    "idda",
+  ],
 
   // ── kitchen ──
   [
@@ -368,9 +382,16 @@ const ROWS: readonly Row[] = [
   ],
   [
     "fast-food", "food", "وجبات سريعة", "Fast food",
-    "وجبات سريعة, وجبات, مطعم, مطاعم, برجر, بيتزا, شاورما, كريب, سندوتشات, ساندوتشات, سندوتش, فرايد تشيكن, بروست, كشري, فطار, اكل بيتي, اكل جاهز, دليفري, حواوشي, مشويات",
-    "fast food, restaurant, restaurants, burger, burgers, pizza, shawarma, sandwiches, sandwich, fried chicken, crepe, crepes, takeaway, delivery, meals, home food, food truck, wraps",
+    "وجبات سريعة, وجبات, مطعم, مطاعم, برجر, بيتزا, شاورما, كريب, سندوتشات, ساندوتشات, سندوتش, فرايد تشيكن, بروست, كشري, فطار, اكل جاهز, دليفري, حواوشي, مشويات",
+    "fast food, restaurant, restaurants, burger, burgers, pizza, shawarma, sandwiches, sandwich, fried chicken, crepe, crepes, takeaway, delivery, meals, food truck, wraps",
     "sizzle",
+  ],
+  [
+    // Home-cooked trays and frozen ready-to-cook food (2026-12-16, F-148i); "اكل بيتي" and "home food" moved here from fast-food.
+    "homemade-food", "food", "أكل بيتي", "Homemade food",
+    "أكل بيتي, طبخ بيتي, طبيخ بيتي, أكل منزلي, صينية محشي, محشي, محاشي, ورق عنب, بشاميل, مكرونة بشاميل, ملوخية, أكل مجمد, سمبوسك, مخلل, طرشي, رز بلبن, حلويات بيتي",
+    "homemade food, home food, home cooked food, home cooking, home kitchen, mahshi, stuffed vine leaves, bechamel, molokhia, frozen food, ready to cook, kofta, sambousek, pickles, rice pudding, homemade desserts",
+    "tabkha",
   ],
 
   // ── sweets ──
