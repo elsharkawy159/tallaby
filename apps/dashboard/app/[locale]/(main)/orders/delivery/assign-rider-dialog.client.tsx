@@ -22,7 +22,8 @@ interface Props {
   riders: SellerRider[];
   onClose: () => void;
   onDone?: () => void;
-  onAddRider: () => void;
+  /** Unset for staff (F-09d): only the owner adds riders. */
+  onAddRider?: () => void;
 }
 
 export function AssignRiderDialog({
@@ -77,15 +78,17 @@ export function AssignRiderDialog({
       {assignable.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border-[1.5px] border-dashed border-(--s-field-strong) p-5 text-center text-[13px] text-(--s-muted)">
           {t("noActiveRiders")}
-          <SellerButton
-            size="sm"
-            onClick={() => {
-              onClose();
-              onAddRider();
-            }}
-          >
-            {t("addFirstRider")}
-          </SellerButton>
+          {onAddRider && (
+            <SellerButton
+              size="sm"
+              onClick={() => {
+                onClose();
+                onAddRider();
+              }}
+            >
+              {t("addFirstRider")}
+            </SellerButton>
+          )}
         </div>
       ) : (
         <Field label={t("rider")} htmlFor="assign-rider">

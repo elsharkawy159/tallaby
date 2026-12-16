@@ -12,7 +12,7 @@ import { listMutedCustomers } from "@workspace/lib/order-messages/server";
 import { listStoreBlockedPhones } from "@workspace/lib/stores/blocked-phones/server";
 import { PageHeader } from "@/components/seller-ui";
 import { loadStoreMoney } from "@/lib/stores/account-money.server";
-import { requireSeller } from "@/lib/auth/require-seller.server";
+import { requireOrdersStoreAccess } from "@/lib/auth/require-seller.server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
 import { getLiveStoreUrl } from "@/lib/stores/store-link.server";
 import { CustomersView } from "./customers.client";
@@ -31,13 +31,15 @@ export async function CustomersData({
   storeId: string;
   searchParams: Partial<Record<keyof CustomersListFilters, string | string[] | undefined>>;
 }) {
-  const [seller, { stores }, t, cookieStore] = await Promise.all([
-    requireSeller(),
-    getSellerStores(),
+  // The owner, or staff whose role has customers.view (F-09d); `seller` is the owner's account.
+  const [access, t, cookieStore] = await Promise.all([
+    requireOrdersStoreAccess(storeId, "customers.view"),
     getTranslations("customers"),
     cookies(),
   ]);
-  // getSellerStores returns only this seller's stores.
+  const { seller } = access;
+  // getSellerStores returns only this seller's stores; staff get only the shared store.
+  const { stores } = access.actor.kind === "owner" ? await getSellerStores() : { stores: [access.store] };
   const store = stores.find((s) => s.id === storeId) ?? null;
   const parsed = parseCustomersListFilters(searchParams, cookieStore.get(CUSTOMER_PAGE_SIZE_COOKIE)?.value);
 

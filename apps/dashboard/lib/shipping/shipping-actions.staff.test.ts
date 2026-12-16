@@ -1,0 +1,177 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { asStaff, defaultWorld, ORDER, ORDER_2, ORDER_OTHER_STORE, OWNER, STORE, type World } from "@/lib/auth/staff-world.fixture";
+
+/**
+ * Delivery tracking for staff (ROADMAP.md F-09d): status moves and rider
+ * assignment run with the OWNER's account and the order's store in the same
+ * SQL; a paid order can't be cancelled without orders.refund; riders are the
+ * owner's. The owner keeps the session path (requireSellerId).
+ */
+type Cond = { col: string; val: unknown } | Cond[] | { sql: true } | null | undefined;
+const h = vi.hoisted(() => ({
+  world: null as unknown as World,
+  /** What loadOwnedOrder's select returns, per order id. */
+  orders: {} as Record<string, Record<string, unknown>>,
+  rider: { id: "rider", isSuspended: false } as Record<string, unknown> | null,
+  wheres: [] as unknown[],
+  applied: [] as Record<string, unknown>[],
+  inserted: [] as Record<string, unknown>[],
+}));
+
+const flat = (c: Cond): { col: string; val: unknown }[] =>
+  Array.isArray(c) ? c.flatMap(flat) : c && "col" in c ? [c] : [];
+
+vi.mock("@/lib/auth/require-seller.server", async () => (await import("@/lib/auth/staff-world.fixture")).staffWorldModule(() => h.world));
+vi.mock("@workspace/db", () => {
+  const table = (name: string) => new Proxy({}, { get: (_t, prop) => `${name}.${String(prop)}` });
+  const select = () => {
+    let from = "";
+    let where: Cond = null;
+    const chain = {
+      from(t: Record<string, string>) {
+        from = String(t.id).split(".")[0]!;
+        return chain;
+      },
+      leftJoin: () => chain,
+      innerJoin: () => chain,
+      where(w: Cond) {
+        where = w;
+        h.wheres.push(w);
+        return chain;
+      },
+      async limit() {
+        if (from === "sellerRiders") {
+          // The rider must be the account's own: sellerRiders.sellerId in the WHERE.
+          const owner = flat(where).find((c) => c.col === "sellerRiders.sellerId")?.val;
+          return owner === OWNER && h.rider ? [h.rider] : [];
+        }
+        const conds = flat(where);
+        const id = conds.find((c) => c.col === "orders.id")?.val as string;
+        const store = conds.find((c) => c.col === "orders.storeId")?.val;
+        const row = h.orders[id];
+        return row && (store === undefined || row.storeId === store) ? [row] : [];
+      },
+    };
+    return chain;
+  };
+  const write = (op: string) => () => {
+    const chain = {
+      values: (v: Record<string, unknown>) => (h.inserted.push({ op, ...v }), chain),
+      set: () => chain,
+      where: () => chain,
+      onConflictDoUpdate: () => chain,
+      then: (ok: (v: unknown) => unknown) => Promise.resolve([]).then(ok),
+    };
+    return chain;
+  };
+  const tx = { insert: write("insert"), update: write("update") };
+  const sql = Object.assign(() => ({ sql: true }), { join: () => ({ sql: true }) });
+  return {
+    db: { select, transaction: async (fn: (t: unknown) => unknown) => fn(tx) },
+    and: (...c: Cond[]) => c,
+    eq: (col: string, val: unknown) => ({ col, val }),
+    inArray: (col: string, val: unknown) => ({ col: `${col}[]`, val }),
+    desc: () => null,
+    sql,
+    orders: table("orders"),
+    orderItems: table("orderItems"),
+    sellerRiders: table("sellerRiders"),
+    shipments: table("shipments"),
+    users: table("users"),
+  };
+});
+vi.mock("@workspace/db/supabase/service", () => ({ getServiceClient: () => ({}) }));
+vi.mock("@workspace/lib/billing/order-lock", () => ({ getOrderLock: async () => ({ ordersLocked: false }) }));
+vi.mock("@/lib/shipping/apply-seller-shipment", () => ({
+  applySellerShipmentStatus: async (args: Record<string, unknown>) => void h.applied.push(args),
+}));
+vi.mock("@/lib/stores/current-store.server", () => ({ getSellerStores: async () => ({ stores: [], selected: null }) }));
+vi.mock("@/actions/auth", () => ({ getUser: async () => ({ user: { id: h.world.session } }) }));
+vi.mock("@/lib/i18n/revalidate-dashboard-path.server", () => ({ revalidateDashboardPath: () => {} }));
+vi.mock("next-intl/server", () => ({ getTranslations: async (ns: string) => (key: string) => `${ns}.${key}` }));
+
+const { updateShipmentStatus, bulkUpdateShipmentStatus, assignRider } = await import("@/actions/shipping");
+
+const orderRow = (id: string, storeId: string, over: Record<string, unknown> = {}) => ({
+  id,
+  storeId,
+  status: "shipped",
+  paymentStatus: "pending",
+  depositStatus: null,
+  shipmentId: `ship-${id}`,
+  shipmentStatus: "assigned",
+  shipmentSellerId: OWNER,
+  ...over,
+});
+
+beforeEach(() => {
+  h.world = defaultWorld();
+  h.orders = {
+    [ORDER]: orderRow(ORDER, STORE),
+    [ORDER_2]: orderRow(ORDER_2, STORE),
+    [ORDER_OTHER_STORE]: orderRow(ORDER_OTHER_STORE, "66666666-6666-4666-8666-666666666666"),
+  };
+  h.rider = { id: "rider", isSuspended: false };
+  h.wheres = [];
+  h.applied = [];
+  h.inserted = [];
+});
+
+describe("updateShipmentStatus", () => {
+  it("owner: unchanged, no store filter", async () => {
+    expect((await updateShipmentStatus({ orderId: ORDER, status: "cancelled" })).success).toBe(true);
+    expect(h.applied[0]).toMatchObject({ orderId: ORDER, sellerId: OWNER, status: "cancelled" });
+    expect(flat(h.wheres[0] as Cond).some((c) => c.col === "orders.storeId")).toBe(false);
+  });
+
+  it("orders staff: the owner's account and the store in the same SQL", async () => {
+    asStaff(h.world, "orders");
+    expect((await updateShipmentStatus({ orderId: ORDER, status: "out_for_delivery" })).success).toBe(true);
+    expect(h.applied[0]).toMatchObject({ orderId: ORDER, sellerId: OWNER });
+    expect(flat(h.wheres[0] as Cond)).toContainEqual({ col: "orders.storeId", val: STORE });
+  });
+
+  it("orders staff can't cancel a paid order; a manager can", async () => {
+    h.orders[ORDER] = orderRow(ORDER, STORE, { paymentStatus: "paid" });
+    asStaff(h.world, "orders");
+    expect(await updateShipmentStatus({ orderId: ORDER, status: "cancelled" })).toEqual({ success: false, error: "shipping.errors.paidCancel" });
+    expect(h.applied).toEqual([]);
+    asStaff(h.world, "manager");
+    expect((await updateShipmentStatus({ orderId: ORDER, status: "cancelled" })).success).toBe(true);
+  });
+
+  it("products staff are forbidden; staff of another store and removed members get nothing", async () => {
+    asStaff(h.world, "products");
+    expect(await updateShipmentStatus({ orderId: ORDER, status: "out_for_delivery" })).toEqual({ success: false, error: "shipping.errors.forbidden" });
+    asStaff(h.world, "manager", "66666666-6666-4666-8666-666666666666");
+    expect((await updateShipmentStatus({ orderId: ORDER, status: "out_for_delivery" })).success).toBe(false);
+    asStaff(h.world, "manager", STORE, "left");
+    expect((await updateShipmentStatus({ orderId: ORDER, status: "out_for_delivery" })).success).toBe(false);
+    expect(h.applied).toEqual([]);
+  });
+});
+
+describe("bulkUpdateShipmentStatus", () => {
+  it("staff: ids of the owner's other store are skipped, never moved", async () => {
+    asStaff(h.world, "orders");
+    const result = await bulkUpdateShipmentStatus({ orderIds: [ORDER, ORDER_2, ORDER_OTHER_STORE], status: "out_for_delivery" });
+    expect(result.data).toEqual({ updated: 2, skipped: 1 });
+    expect(h.applied.map((a) => a.orderId)).toEqual([ORDER, ORDER_2]);
+  });
+});
+
+describe("assignRider", () => {
+  it("staff assign the owner's rider to this store's orders", async () => {
+    asStaff(h.world, "orders");
+    h.orders[ORDER] = orderRow(ORDER, STORE, { status: "confirmed", shipmentId: null, shipmentStatus: null });
+    expect((await assignRider({ orderIds: [ORDER], riderId: "77777777-7777-4777-8777-777777777777" })).success).toBe(true);
+    expect(h.inserted[0]).toMatchObject({ orderId: ORDER, sellerId: OWNER });
+  });
+
+  it("refuses a batch that reaches into another store", async () => {
+    asStaff(h.world, "orders");
+    const result = await assignRider({ orderIds: [ORDER, ORDER_OTHER_STORE], riderId: "77777777-7777-4777-8777-777777777777" });
+    expect(result.success).toBe(false);
+    expect(h.inserted).toEqual([]);
+  });
+});

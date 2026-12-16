@@ -32,7 +32,7 @@ import { HEADER_ROUND_BUTTON } from "@/components/layout/header-button.lib";
 import { useSidebarStore } from "@/stores/sidebar.store";
 import type { AccountNavData } from "./account-nav.lib";
 import { ProfileMenu } from "./profile-menu.client";
-import type { SidebarCounts } from "./sidebar.types";
+import { EMPTY_SIDEBAR_COUNTS, type SidebarCounts } from "./sidebar.types";
 import {
   SIDEBAR_CONFIG,
   findActiveHref,
@@ -192,8 +192,9 @@ export const Sidebar = ({
   };
 
   const content = {
-    ordersLocked,
-    counts,
+    // In a shared store the seller's own counts and lock banner are not that store's (F-09d).
+    ordersLocked: sharedRole ? false : ordersLocked,
+    counts: sharedRole ? EMPTY_SIDEBAR_COUNTS : counts,
     account,
     entries,
     stores,

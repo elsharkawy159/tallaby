@@ -3,7 +3,7 @@
 import { and, db, eq, orderItems, orders, stores } from "@workspace/db";
 import { parseCustomerInputsSnapshot, snapshotFiles } from "@workspace/lib/products/customer-fields";
 import { signCustomerUploadDownload, signCustomerUploadViews } from "@workspace/lib/products/customer-fields/server";
-import { isAccessError, requireOrderSeller } from "@/lib/auth/require-seller.server";
+import { isAccessError, requireOrderAccess } from "@/lib/auth/require-seller.server";
 
 export type CustomerUploadLinks = { path: string; view: string; download: string | null }[];
 
@@ -14,10 +14,11 @@ export type CustomerUploadLinks = { path: string; view: string; download: string
  * of one of their own stores (CLAUDE.md rule 5); the ids from the client only
  * pick the line, never grant it. Paths come from the stored snapshot, so a
  * forged path can't be signed. The bucket is private with no policies.
+ * Staff with orders.view (F-09d): the owner's account and only their store.
  */
 export async function getOrderLineUploads(orderId: string, orderItemId: string): Promise<CustomerUploadLinks> {
   try {
-    const { sellerId } = await requireOrderSeller(String(orderId));
+    const { sellerId, storeId } = await requireOrderAccess(String(orderId), "orders.view");
     const [line] = await db
       .select({ customerInputs: orderItems.customerInputs })
       .from(orderItems)
@@ -29,6 +30,7 @@ export async function getOrderLineUploads(orderId: string, orderItemId: string):
           eq(orderItems.orderId, String(orderId)),
           eq(orderItems.sellerId, sellerId),
           eq(stores.sellerId, sellerId),
+          storeId ? eq(orders.storeId, storeId) : undefined,
         ),
       )
       .limit(1);

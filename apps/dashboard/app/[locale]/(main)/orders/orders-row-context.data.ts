@@ -11,3 +11,24 @@ export async function loadOrderRowContext(sellerId: string): Promise<OrderRowCon
   ]);
   return { stores, bostaStores, wassalhaStores };
 }
+
+/**
+ * The row context of ONE store a staff member works in (F-09d): only that
+ * store, and only its integrations, never the owner's other stores. `sellerId`
+ * is the store owner's account.
+ */
+export async function loadStoreOrderRowContext(
+  sellerId: string,
+  store: { id: string; name: string; subdomain: string },
+): Promise<OrderRowContext> {
+  const [bosta, wassalha] = await Promise.all([
+    listSellerBostaStores(sellerId),
+    listSellerStoresWith(sellerId, "wassalha"),
+  ]);
+  const bostaStore = bosta.get(store.id);
+  return {
+    stores: [{ id: store.id, name: store.name, subdomain: store.subdomain }],
+    bostaStores: new Map(bostaStore ? [[store.id, bostaStore]] : []),
+    wassalhaStores: new Set(wassalha.has(store.id) ? [store.id] : []),
+  };
+}

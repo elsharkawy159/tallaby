@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 import { redirect } from "@/i18n/navigation";
 import { createTranslator, type AbstractIntlMessages } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
-import { isAccessError, requireOrdersSeller } from "@/lib/auth/require-seller.server";
+import {
+  isAccessError,
+  requireOrdersSeller,
+  resolveSharedOrders,
+  type StoreAccessContext,
+} from "@/lib/auth/require-seller.server";
 import ar from "@/messages/ar.json";
 import en from "@/messages/en.json";
 import { InvoiceDocument, PickingDocument, SlipDocument, type PrintT } from "./print-documents";
@@ -37,28 +42,33 @@ export default async function PrintOrdersPage({
 }: {
   searchParams: Promise<{ ids?: string | string[]; doc?: string; lang?: string; print?: string }>;
 }) {
-  let sellerId: string;
+  const [params, dashboardLocale] = await Promise.all([searchParams, getLocale()]);
+  const doc = parsePrintDoc(params.doc);
+  const ids = parsePrintIds(params.ids);
+
+  // The owner path is unchanged; staff (F-09d, orders.view) print only the
+  // orders of the stores shared with them, read with the owner's account and that store.
+  let sellerId: string | null = null;
+  let shared: Map<string, StoreAccessContext> | null = null;
   try {
-    ({ sellerId } = await requireOrdersSeller());
+    shared = await resolveSharedOrders(ids, "orders.view");
+    if (!shared) ({ sellerId } = await requireOrdersSeller());
   } catch (error) {
     if (isAccessError(error)) redirect({ href: "/", locale: await getLocale() });
     throw error;
   }
-
-  const [params, dashboardLocale] = await Promise.all([searchParams, getLocale()]);
-  const doc = parsePrintDoc(params.doc);
-  const ids = parsePrintIds(params.ids);
   const locale = parsePrintLocale(params.lang, dashboardLocale === "en" ? "en" : "ar");
   // Typed loosely: inferring keys from the whole messages file is too heavy for tsc.
   const messages = (locale === "en" ? en : ar) as AbstractIntlMessages;
   const t = createTranslator({ locale, messages, namespace: "orders" }) as unknown as PrintT;
 
-  const orders = await loadPrintOrders(sellerId, ids, {
+  const marketplaceSender = {
     name: t("print.tallaby"),
     logoUrl: "/logo/logo.png",
     website: "tallaby.com",
     phone: null,
-  });
+  };
+  const orders = shared ? await loadSharedPrintOrders(ids, shared, marketplaceSender) : await loadPrintOrders(sellerId!, ids, marketplaceSender);
 
   const href = (nextDoc: typeof doc, nextLocale: typeof locale) =>
     `${printOrdersHref(nextDoc, ids)}&lang=${nextLocale}`;
@@ -97,4 +107,27 @@ export default async function PrintOrdersPage({
       )}
     </div>
   );
+}
+
+/** A staff member's print run (F-09d): each shared store read on its own, in the order asked. */
+async function loadSharedPrintOrders(
+  ids: readonly string[],
+  shared: Map<string, StoreAccessContext>,
+  marketplaceSender: Parameters<typeof loadPrintOrders>[2],
+) {
+  const stores = new Map<string, { access: StoreAccessContext; ids: string[] }>();
+  for (const id of ids) {
+    const access = shared.get(id);
+    if (!access) continue;
+    const group = stores.get(access.store.id) ?? { access, ids: [] };
+    group.ids.push(id);
+    stores.set(access.store.id, group);
+  }
+  const loaded = await Promise.all(
+    [...stores.values()].map(({ access, ids: storeIds }) =>
+      loadPrintOrders(access.seller.sellerId, storeIds, marketplaceSender, { storeId: access.store.id }),
+    ),
+  );
+  const byId = new Map(loaded.flat().map((order) => [order.id, order]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
 }

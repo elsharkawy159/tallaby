@@ -20,6 +20,13 @@ import {
 } from "@workspace/db";
 import { getServiceClient } from "@workspace/db/supabase/service";
 import { TALLABY_SERVICES_ENABLED } from "@workspace/lib/fulfillment";
+import { isOrderMoneyIn } from "@workspace/lib/store-api/order-flow";
+import {
+  isAccessError,
+  resolveSharedOrders,
+  resolveSharedStore,
+  type StoreAccessContext,
+} from "@/lib/auth/require-seller.server";
 
 import { applySellerShipmentStatus } from "@/lib/shipping/apply-seller-shipment";
 import {
@@ -68,12 +75,33 @@ async function fail(
   context: string,
   error: unknown
 ): Promise<{ success: false; error: string }> {
+  // A staff refusal (F-09d): a role without the permission reads why, anything else as a sign-in.
+  if (isAccessError(error)) error = new ShippingError(error.code === "forbidden" ? "forbidden" : "unauthorized");
   console.error(`${context}:`, error);
   const t = await getTranslations("shipping.errors");
   return {
     success: false,
     error: error instanceof ShippingError ? t(error.key, error.values) : t("generic"),
   };
+}
+
+/**
+ * A staff member's scope on one order (F-09d): the store owner's account and
+ * the order's store, both in every query; `canRefund` (orders.refund: the
+ * owner or a manager) to cancel an order with money in.
+ */
+type StaffOrderScope = { storeId: string; canRefund: boolean };
+
+const staffScopeOf = (access: StoreAccessContext): StaffOrderScope => ({
+  storeId: access.store.id,
+  canRefund: access.actor.permissions.includes("orders.refund"),
+});
+
+/** The order ids of a request, when they parse, for resolveSharedOrders. */
+function orderIdsOf(input: unknown): unknown[] {
+  const value = input as { orderId?: unknown; orderIds?: unknown } | null;
+  if (Array.isArray(value?.orderIds)) return value.orderIds;
+  return value?.orderId === undefined ? [] : [value.orderId];
 }
 
 async function message(key: string, values?: Record<string, string | number>) {
@@ -114,18 +142,27 @@ function ownedOrderCondition(orderIdColumn: unknown, sellerId: string) {
   )!;
 }
 
-async function loadOwnedOrder(orderId: string, sellerId: string) {
+/** `storeId`: a staff member's store (F-09d): the order must be in it, in the same SQL. */
+async function loadOwnedOrder(orderId: string, sellerId: string, storeId?: string) {
   const [row] = await db
     .select({
       id: orders.id,
       status: orders.status,
+      paymentStatus: orders.paymentStatus,
+      depositStatus: orders.depositStatus,
       shipmentId: shipments.id,
       shipmentStatus: shipments.status,
       shipmentSellerId: shipments.sellerId,
     })
     .from(orders)
     .leftJoin(shipments, eq(shipments.orderId, orders.id))
-    .where(and(eq(orders.id, orderId), ownedOrderCondition(orders.id, sellerId)))
+    .where(
+      and(
+        eq(orders.id, orderId),
+        ownedOrderCondition(orders.id, sellerId),
+        storeId ? eq(orders.storeId, storeId) : undefined
+      )
+    )
     .limit(1);
 
   if (!row) throw new ShippingError("orderNotFound");
@@ -199,7 +236,12 @@ async function loadRiders(sellerId: string): Promise<SellerRider[]> {
  */
 export async function getShippingOverview(storeId?: string): Promise<ActionResult<ShippingOverview>> {
   try {
-    const [sellerId, { stores, selected: sidebarStore }] = await Promise.all([requireSellerId(), getSellerStores()]);
+    // A store shared with a staff member whose role has orders.view (F-09d): the
+    // owner's account and only that store. Null: the owner path below, unchanged.
+    const shared = storeId === undefined ? null : await resolveSharedStore(storeId, "orders.view");
+    const [sellerId, { stores, selected: sidebarStore }] = shared
+      ? [shared.seller.sellerId, { stores: [shared.store], selected: shared.store }]
+      : await Promise.all([requireSellerId(), getSellerStores()]);
     // Never trust a client store id (rule 5): only one of this seller's own stores.
     const selected = storeId === undefined ? sidebarStore : (stores.find((s) => s.id === storeId) ?? null);
     if (storeId !== undefined && !selected) throw new ShippingError("generic");
@@ -351,9 +393,14 @@ async function applyStatusChange(
   sellerId: string,
   orderId: string,
   status: ShippingStatus,
-  failureReason?: string
+  failureReason?: string,
+  staff?: StaffOrderScope
 ) {
-  const order = await loadOwnedOrder(orderId, sellerId);
+  const order = await loadOwnedOrder(orderId, sellerId, staff?.storeId);
+  // Cancelling an order with money in is the owner's or a manager's (orders.refund, spec T12).
+  if (staff && !staff.canRefund && status === "cancelled" && isOrderMoneyIn(order, false)) {
+    throw new ShippingError("paidCancel");
+  }
   if (!order.shipmentId || !order.shipmentStatus) {
     throw new ShippingError("assignFirst");
   }
@@ -377,6 +424,15 @@ async function applyStatusChange(
 
 export async function updateShipmentStatus(input: unknown): Promise<ActionResult> {
   try {
+    const shared = await resolveSharedOrders(orderIdsOf(input), "orders.manage");
+    if (shared) {
+      const { orderId, status, failureReason } = updateStatusSchema.parse(input);
+      const access = shared.get(orderId);
+      if (!access) throw new ShippingError("orderNotFound");
+      await applyStatusChange(access.seller.sellerId, orderId, status, failureReason, staffScopeOf(access));
+      refresh();
+      return { success: true, message: await message("shipmentUpdated") };
+    }
     const sellerId = await requireSellerId();
     const { orderId, status, failureReason } = updateStatusSchema.parse(input);
     await applyStatusChange(sellerId, orderId, status, failureReason);
@@ -402,13 +458,19 @@ export async function bulkUpdateShipmentStatus(
   input: unknown
 ): Promise<ActionResult<{ updated: number; skipped: number }>> {
   try {
-    const sellerId = await requireSellerId();
+    // Staff (F-09d): only orders of their stores move; any other id is skipped.
+    const shared = await resolveSharedOrders(orderIdsOf(input), "orders.manage");
+    const sellerId = shared ? null : await requireSellerId();
     const { orderIds, status } = bulkStatusSchema.parse(input);
     let updated = 0;
     let skipped = 0;
     for (const orderId of new Set(orderIds)) {
       try {
-        await applyStatusChange(sellerId, orderId, status);
+        const access = shared?.get(orderId);
+        if (shared && !access) throw new ShippingError("orderNotFound");
+        await (access
+          ? applyStatusChange(access.seller.sellerId, orderId, status, undefined, staffScopeOf(access))
+          : applyStatusChange(sellerId!, orderId, status));
         updated++;
       } catch (error) {
         if (!(error instanceof ShippingError)) console.error("bulkUpdateShipmentStatus:", error);
@@ -436,7 +498,21 @@ export async function assignRider(
   input: unknown
 ): Promise<ActionResult<{ assigned: number }>> {
   try {
-    const sellerId = await requireSellerId();
+    // Staff (F-09d): every order must be in one store shared with them
+    // (orders.manage); the rider must be the store owner's. Rider management stays owner only.
+    const shared = await resolveSharedOrders(orderIdsOf(input), "orders.manage");
+    let sellerId: string;
+    let storeId: string | undefined;
+    if (shared) {
+      const ids = assignSchema.parse(input).orderIds;
+      const scopes = ids.map((id) => shared.get(id));
+      const first = scopes[0];
+      if (!first || scopes.some((scope) => scope?.store.id !== first.store.id)) throw new ShippingError("orderNotFound");
+      sellerId = first.seller.sellerId;
+      storeId = first.store.id;
+    } else {
+      sellerId = await requireSellerId();
+    }
     const { orderIds, riderId } = assignSchema.parse(input);
 
     const [rider] = await db
@@ -449,7 +525,7 @@ export async function assignRider(
     if (!rider) throw new ShippingError("riderNotFound");
     if (rider.isSuspended) throw new ShippingError("riderDeactivated");
 
-    const loaded = await Promise.all(orderIds.map((id) => loadOwnedOrder(id, sellerId)));
+    const loaded = await Promise.all(orderIds.map((id) => loadOwnedOrder(id, sellerId, storeId)));
 
     for (const o of loaded) {
       const current = (o.shipmentStatus ?? "pending") as ShippingStatus;

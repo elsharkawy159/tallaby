@@ -2,17 +2,18 @@
  * Pure helpers of the dashboard side of per-store staff (ROADMAP.md F-09c,
  * docs/superpowers/specs/2026-10-30-staff-accounts-design.md §0).
  */
-import type { StaffRole } from "@workspace/lib/staff";
+import { roleHas, type StaffRole } from "@workspace/lib/staff";
 
 /** Owner statuses whose stores their staff can see (checkSellerAccess's allowed set). */
 export const SHARED_OWNER_STATUSES: ReadonlySet<string> = new Set(["approved", "restricted"]);
 
 /**
- * The first page a staff member may open in a shared store. Nothing but the
- * "Shared store" page is open to staff until F-09d opens the store areas one
- * at a time; each opened area then goes first here for the roles that may use it.
+ * The first page a staff member may open in a shared store. F-09d opens the
+ * store areas one at a time; each opened area goes first here for the roles
+ * that may use it, else the "Shared store" page.
  */
-export function staffLandingPath(storeId: string, _role: StaffRole): string {
+export function staffLandingPath(storeId: string, role: StaffRole): string {
+  if (roleHas(role, "orders.view")) return `/stores/${storeId}/orders`;
   return `/stores/${storeId}/team-access`;
 }
 

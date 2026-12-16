@@ -157,7 +157,10 @@ vi.mock("@/lib/auth/require-seller.server", () => {
     if (fake.state.order === "blocked") throw new AccessError("orders_locked");
     return { sellerId: SELLER, userId: SELLER };
   };
-  return { AccessError, requireOrderSeller: seller, requireOrdersSeller: seller };
+  // The owner path of F-09d's helpers: no order is in a store shared with the user.
+  const requireOrderAccess = async () => ({ ...(await seller()), storeId: null, staff: false, canRefund: true });
+  const resolveSharedOrders = async () => null;
+  return { AccessError, requireOrderSeller: seller, requireOrdersSeller: seller, requireOrderAccess, resolveSharedOrders };
 });
 
 const SELLER = "11111111-1111-4111-8111-111111111111";

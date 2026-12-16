@@ -26,17 +26,20 @@ const contactPhone =(contact: unknown): string | null => {
  * Orders to print (ROADMAP.md F-04a), in the order asked for. Only orders with
  * at least one of the seller's lines are read, with only those lines; a store
  * is read only when it is the seller's. Ids the seller cannot see are dropped.
+ * `storeId`: a staff member's store (F-09d): only that store's orders, in the same SQL.
  */
 export async function loadPrintOrders(
   sellerId: string,
   ids: readonly string[],
   marketplaceSender: Omit<PrintSender, "marketplace">,
+  { storeId }: { storeId?: string } = {},
 ): Promise<PrintOrder[]> {
   if (ids.length === 0) return [];
 
   const list = await db.query.orders.findMany({
     where: and(
       inArray(orders.id, [...ids]),
+      storeId ? eq(orders.storeId, storeId) : undefined,
       inArray(
         orders.id,
         db.select({ id: orderItems.orderId }).from(orderItems).where(eq(orderItems.sellerId, sellerId)),

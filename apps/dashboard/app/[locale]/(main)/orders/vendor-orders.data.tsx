@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { PRINT_MAX_ORDERS } from "@/app/[locale]/print/orders/print-orders.lib";
-import { requireOrdersView } from "@/lib/auth/require-seller.server";
+import { requireOrdersStoreAccess } from "@/lib/auth/require-seller.server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
 import { getLiveStoreUrl } from "@/lib/stores/store-link.server";
 import {
@@ -11,7 +11,7 @@ import {
   loadOrdersOverview,
 } from "./orders-list.query";
 import { VendorOrdersTable } from "./orders-chunks";
-import { loadOrderRowContext } from "./orders-row-context.data";
+import { loadOrderRowContext, loadStoreOrderRowContext } from "./orders-row-context.data";
 import { loadOrderSummaries, loadSellerOrders } from "./orders.query";
 import {
   ORDERS_PAGE_SIZE_COOKIE,
@@ -43,17 +43,21 @@ export async function VendorOrdersData({
   searchParams: Partial<Record<keyof OrdersListFilters | "order", string | string[] | undefined>>;
 }) {
   // Locked orders (F-84) throw here, before any order is read: the page shows the top-up screen first.
-  const [{ sellerId }, cookieStore] = await Promise.all([requireOrdersView(), cookies()]);
+  // The owner, or staff whose role has orders.view (F-09d); `seller` is the OWNER's account.
+  const [access, cookieStore] = await Promise.all([requireOrdersStoreAccess(storeId, "orders.view"), cookies()]);
+  const { sellerId } = access.seller;
+  const staff = access.actor.kind === "staff";
   const parsed = parseOrdersFilters(searchParams, cookieStore.get(ORDERS_PAGE_SIZE_COOKIE)?.value);
 
   // Every read below starts as soon as its own inputs exist, not one stage after another.
-  const contextP = started(loadOrderRowContext(sellerId));
-  // The same per-request read loadOrderRowContext makes (cache()): the channel
-  // needs only the stores, not the Bosta and Wassalha lists still loading.
-  const { stores } = await getSellerStores();
+  // Staff get this one store only, never the owner's other stores (F-09d).
+  const contextP = started(staff ? loadStoreOrderRowContext(sellerId, access.store) : loadOrderRowContext(sellerId));
   // The store in the address (F-145d; stores are separate, owner 2026-11-29); an
   // old `?channel=` is ignored. resolveOrdersChannel keeps it only when it is one of the seller's stores.
-  const channel = resolveOrdersChannel(storeId, stores.map((s) => s.id), null);
+  // getSellerStores is the same per-request read loadOrderRowContext makes (cache()).
+  const channel = staff
+    ? access.store.id
+    : resolveOrdersChannel(storeId, (await getSellerStores()).stores.map((s) => s.id), null);
   const isStore = channel !== "all";
   const overviewP = started(loadOrdersOverview(sellerId, channel));
 
@@ -92,7 +96,9 @@ export async function VendorOrdersData({
   const requestedOrderId = isOrderId(orderParam) ? orderParam : null;
   const rowsP = Promise.all([pageP, contextP]).then(([{ ids }, context]) => {
     const offPage = requestedOrderId && !ids.includes(requestedOrderId) ? [requestedOrderId] : [];
-    return Promise.all([loadSellerOrders(sellerId, ids, context), loadSellerOrders(sellerId, offPage, context)]);
+    // Staff: an order of the owner's other stores is never read (F-09d).
+    const scope = staff ? { storeId: channel } : undefined;
+    return Promise.all([loadSellerOrders(sellerId, ids, context, scope), loadSellerOrders(sellerId, offPage, context, scope)]);
   });
 
   const [counts, overview, filters, { total, pages, page }, [rows, linkedRows], printIds, shipQueue] =

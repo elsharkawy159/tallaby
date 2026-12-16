@@ -6,6 +6,7 @@ import { getBillingState } from "@workspace/lib/billing/server";
 import { loadBillingState } from "@/lib/billing/billing-state.server";
 import { permissionsForRole, STAFF_PERMISSIONS, type StaffPermission, type StaffRole } from "@workspace/lib/staff";
 import { loadActiveMembership } from "@/lib/staff/memberships.server";
+import { loadOrderStores } from "./order-stores.server";
 import {
   type AccessCode,
   type AccessOptions,
@@ -221,6 +222,131 @@ export async function requireOrdersStoreAccess(
   const result = await requireStoreAccess(storeId, permission, options);
   if ((await loadOrderAccessLock(result.seller.sellerId)).ordersLocked) throw new AccessError("orders_locked");
   return result;
+}
+
+// ── Orders of a store shared with the user (F-09d) ─────────────────────────
+
+/**
+ * For a store-scoped orders entry point whose owner path stays exactly as it
+ * was (F-09d): the staff access when `storeId` is a store shared with the
+ * session user, else null, and the caller runs its owner code unchanged.
+ *
+ * - One of the user's own stores, or an id that isn't a uuid → null.
+ * - A store of another owner → `requireOrdersStoreAccess(storeId, permission)`:
+ *   the OWNER's order lock applies; `forbidden` for a role without the
+ *   permission. A user with a seller account who is no member there → null
+ *   (the owner path then fails exactly as before); anyone else → `not_found`.
+ */
+export async function resolveSharedStore(
+  storeId: unknown,
+  permission: StaffPermission,
+  options: RequireSellerOptions = {},
+): Promise<StoreAccessContext | null> {
+  const userId = await loadSession(options.verifiedSession === true);
+  if (!userId) throw new AccessError("unauthorized");
+  const own = await loadSeller(userId);
+  if (typeof storeId !== "string" || !isUuid(storeId)) {
+    if (own) return null;
+    throw new AccessError("not_found");
+  }
+  if (own && (await loadStore(own.id, storeId))) return null;
+  try {
+    return await requireOrdersStoreAccess(storeId, permission, options);
+  } catch (error) {
+    if (own && isAccessError(error) && error.code === "not_found") return null;
+    throw error;
+  }
+}
+
+/**
+ * Orders given only by id (F-09d): each order's store and that store's owner
+ * are read in SQL (loadOrderStores), never taken from the client, and each
+ * store of ANOTHER owner is authorized with `requireOrdersStoreAccess(store,
+ * permission)` (the owner's order lock applies).
+ *
+ * Returns null when no id is in a store shared with the user: the caller runs
+ * its owner code unchanged (same results, same errors). Otherwise a map of
+ * order id → that store's staff access, holding only the orders of the stores
+ * the user may act on; every other id is dropped (its caller skips it). The
+ * caller must still scope every read and write by `seller.sellerId` AND
+ * `store.id` in SQL. Marketplace orders (no store) are owner only.
+ *
+ * Throws `forbidden` (or another refusal) when a shared store refused and none
+ * allowed, and `not_found` for a user with no seller account and nothing allowed.
+ */
+export async function resolveSharedOrders(
+  orderIds: readonly unknown[],
+  permission: StaffPermission,
+  options: RequireSellerOptions = {},
+): Promise<Map<string, StoreAccessContext> | null> {
+  const userId = await loadSession(options.verifiedSession === true);
+  if (!userId) throw new AccessError("unauthorized");
+  const own = await loadSeller(userId);
+  const ids = [...new Set(orderIds.filter((id): id is string => typeof id === "string" && isUuid(id)))];
+  const rows = ids.length ? await loadOrderStores(ids) : [];
+
+  const foreign = [
+    ...new Set(rows.flatMap((r) => (r.storeId && r.storeSellerId !== (own?.id ?? null) ? [r.storeId] : []))),
+  ];
+  const allowed = new Map<string, StoreAccessContext>();
+  let refused: AccessError | null = null;
+  for (const storeId of foreign) {
+    try {
+      const access = await requireOrdersStoreAccess(storeId, permission, options);
+      if (access.actor.kind === "staff") allowed.set(storeId, access);
+    } catch (error) {
+      if (!isAccessError(error)) throw error;
+      // A refusal that says more than "not found" (forbidden, locked, read only) wins.
+      if (!refused || refused.code === "not_found") refused = error;
+    }
+  }
+
+  if (allowed.size === 0) {
+    if (refused && refused.code !== "not_found") throw refused;
+    if (own) return null;
+    throw refused ?? new AccessError("not_found");
+  }
+  return new Map(rows.flatMap((r) => (r.storeId && allowed.has(r.storeId) ? [[r.id, allowed.get(r.storeId)!] as const] : [])));
+}
+
+/** Who acts on one order (F-09d) and within what. */
+export type OrderAccess = {
+  /** The account every query filters by: the store owner's. */
+  sellerId: string;
+  /** The signed-in user, for actor and audit columns. */
+  userId: string;
+  /** Set for staff: every read and write must also match `orders.store_id = storeId`. Null on the owner path. */
+  storeId: string | null;
+  staff: boolean;
+  /** Cancelling a paid order or confirming money in: the owner, or staff with `orders.refund` (manager). */
+  canRefund: boolean;
+};
+
+/**
+ * `requireOrderSeller` for an order a staff member may also act on (F-09d).
+ * The owner path is exactly `requireOrderSeller`; a staff member gets the
+ * order's store scope (resolveSharedOrders). The permission is a literal in
+ * the calling code.
+ */
+export async function requireOrderAccess(
+  orderId: unknown,
+  permission: StaffPermission,
+  options: RequireSellerOptions = {},
+): Promise<OrderAccess> {
+  const shared = await resolveSharedOrders([orderId], permission, options);
+  const access = typeof orderId === "string" ? shared?.get(orderId) : undefined;
+  if (shared) {
+    if (!access) throw new AccessError("not_found");
+    return {
+      sellerId: access.seller.sellerId,
+      userId: access.actor.userId,
+      storeId: access.store.id,
+      staff: true,
+      canRefund: access.actor.permissions.includes("orders.refund"),
+    };
+  }
+  const seller = await requireOrderSeller(String(orderId), options);
+  return { sellerId: seller.sellerId, userId: seller.userId, storeId: null, staff: false, canRefund: true };
 }
 
 /**

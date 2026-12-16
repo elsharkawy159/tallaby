@@ -261,6 +261,8 @@
     "goOnlineTopUp": "Top up your wallet to bring your store back online.",
     "offlineBody": "Your free days are over, so your store is closed to visitors and takes no new orders. Top up your wallet{amount, select, none {} other {, starting from {amount} only,}} and your store comes back online at once.",
     "offlineHomeNote": "Your dashboard, store builder and products keep working, so you can keep preparing your store.",
+    "staffTitle": "Orders are paused",
+    "staffBody": "This store's orders are paused for now. Ask the store owner to check their account.",
     "sidebar": "Please top up your wallet, from just {min}, to see your orders"
   },
   "bulkFileImport": {
@@ -2999,6 +3001,7 @@
       "emailFailed": "The new link is ready, but the email didn't send. Send it on WhatsApp.",
       "errors": {
         "not_found": "We couldn't find this order.",
+        "forbidden": "Only the store owner or a manager can confirm a payment.",
         "not_allowed": "You can't do this on this order right now.",
         "revoked": "This link was stopped and can't be renewed.",
         "nothing_to_send": "There's no ready link to send. Make a new one.",
@@ -3180,6 +3183,7 @@
       "rejected": "Marked as not received. The customer can send it again.",
       "errors": {
         "not_found": "We couldn't find this order on your stores.",
+        "forbidden": "Only the store owner or a manager can confirm a deposit.",
         "not_pending": "This order's deposit can't be changed now.",
         "already_paid": "This deposit is already confirmed.",
         "generic": "Something went wrong. Try again."
@@ -3198,6 +3202,8 @@
         "digital": "Digital orders have no delivery to update."
       },
       "unauthorized": "Sign in again to update orders.",
+      "forbidden": "Your role in this store doesn't allow this.",
+      "paidCancel": "Only the store owner or a manager can cancel a paid order.",
       "invalid": "Something in the request isn't valid. Refresh and try again.",
       "generic": "Couldn't update the order. Try again."
     },
@@ -3745,6 +3751,8 @@
     "errors": {
       "generic": "Something went wrong. Please try again.",
       "unauthorized": "Your session has expired. Please sign in again.",
+      "forbidden": "Your role in this store doesn't allow this.",
+      "paidCancel": "Only the store owner or a manager can cancel a paid order.",
       "orderNotFound": "Order not found",
       "handledByTallaby": "This order's delivery isn't managed from your account.",
       "assignFirst": "Assign a rider before updating the delivery status.",

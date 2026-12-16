@@ -4,14 +4,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   error: null as { code: string } | null,
   applied: [] as { sellerId: string; storeId: string; entries: unknown[]; options: unknown }[],
+  permissions: [] as { permission: string; options: unknown }[],
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/lib/rate-limit.lib", () => ({ createRateLimiter: () => ({ check: () => true }) }));
 vi.mock("@/lib/auth/require-seller.server", () => ({
   isAccessError: (error: unknown) => Boolean(error && typeof error === "object" && "code" in error),
-  requireOrdersStore: async (storeId: string) => {
+  requireOrdersStoreAccess: async (storeId: string, permission: string, options: unknown) => {
     if (state.error) throw state.error;
+    state.permissions.push({ permission, options });
     return { seller: { sellerId: "seller-from-session" }, store: { id: storeId } };
   },
 }));
@@ -26,6 +28,13 @@ describe("Wassalha tracking actions", () => {
   beforeEach(() => {
     state.error = null;
     state.applied = [];
+    state.permissions = [];
+  });
+
+  it("asks for orders.manage, for writing (F-09d)", async () => {
+    const { saveWassalhaTrackingNumber } = await import("./wassalha-tracking.server");
+    await saveWassalhaTrackingNumber("s1", "ORD11111", "EG12345");
+    expect(state.permissions).toEqual([{ permission: "orders.manage", options: { forWrite: true } }]);
   });
 
   it("stops at the top-up lock and writes nothing", async () => {

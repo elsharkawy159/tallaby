@@ -110,14 +110,17 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
     exact: true,
     // The to-do count: orders waiting to be prepared (countOrdersAwaitingPrep).
     countKey: "orders",
+    // Staff tags (F-09d): each page checks requireStoreAccess with the same permission.
+    staff: "orders.view",
     items: [
       // Missed orders: store checkouts with an address but no order (F-03).
-      { key: "missedOrders", href: "/stores/[storeId]/orders/missed", status: "live" },
+      { key: "missedOrders", href: "/stores/[storeId]/orders/missed", status: "live", staff: "orders.view" },
       // Customers with items in a store's cart who haven't ordered (F-67).
-      { key: "pendingCarts", href: "/stores/[storeId]/orders/pending-carts", status: "live" },
+      { key: "pendingCarts", href: "/stores/[storeId]/orders/pending-carts", status: "live", staff: "orders.view" },
       // Daily work on orders, so it sits with them (D2); /shipping redirects here (P3-06).
-      { key: "deliveryTracking", href: "/stores/[storeId]/orders/delivery", countKey: "shipping", status: "live" },
+      { key: "deliveryTracking", href: "/stores/[storeId]/orders/delivery", countKey: "shipping", status: "live", staff: "orders.view" },
       // Only while the selected store ships its orders itself (owner, 2026-11-27); the page stays open by URL.
+      // Riders are the owner's people, shared by every store: owner only (F-09d).
       { key: "riders", href: "/stores/[storeId]/orders/riders", status: "live", feature: "selfDelivery" },
       // Scan returns (F-04e) stay hidden: the /orders search finds the order (owner, 2026-10-31).
     ],
@@ -146,7 +149,7 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
     icon: Users,
     items: [
       // Customers of a store, grouped from its orders by phone (F-01).
-      { key: "customers", href: "/stores/[storeId]/customers", status: "live" },
+      { key: "customers", href: "/stores/[storeId]/customers", status: "live", staff: "customers.view" },
       { key: "reviews", href: "/stores/[storeId]/reviews", status: "live" },
       // Newsletter sign-ups from the store's sign-up forms (F-16d).
       { key: "subscribers", href: "/stores/[storeId]/subscribers", status: "live" },

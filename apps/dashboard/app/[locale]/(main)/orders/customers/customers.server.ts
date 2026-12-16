@@ -15,7 +15,7 @@ import {
   saveStoreCustomerNote,
 } from "@workspace/lib/customers/server";
 import { setCustomerMuted } from "@workspace/lib/order-messages/server";
-import { isAccessError, requireOrdersStore } from "@/lib/auth/require-seller.server";
+import { isAccessError, requireOrdersStoreAccess } from "@/lib/auth/require-seller.server";
 
 /**
  * Orders › Customers drawer (ROADMAP.md F-01b). Takes an explicit storeId,
@@ -40,7 +40,7 @@ export async function loadCustomerOrders(input: { storeId: string; key: string }
   try {
     const key = String(input?.key ?? "");
     if (!parseCustomerKey(key)) return { success: false, error: "notFound" };
-    const { seller, store } = await requireOrdersStore(String(input?.storeId ?? ""));
+    const { seller, store } = await requireOrdersStoreAccess(String(input?.storeId ?? ""), "customers.view");
     const result = await getStoreCustomer(seller.sellerId, store.id, key);
     if (!result) return { success: false, error: "notFound" };
     return {
@@ -72,7 +72,7 @@ export type ExportCustomersResult =
  */
 export async function exportFilteredCustomers(input: { storeId: string; filters: unknown }): Promise<ExportCustomersResult> {
   try {
-    const { seller, store } = await requireOrdersStore(String(input?.storeId ?? ""));
+    const { seller, store } = await requireOrdersStoreAccess(String(input?.storeId ?? ""), "customers.view");
     const filters = parseCustomersListFilters((input?.filters ?? {}) as Parameters<typeof parseCustomersListFilters>[0]);
     const [customers, notes] = await Promise.all([
       listFilteredStoreCustomers(seller.sellerId, store.id, filters),
@@ -103,7 +103,7 @@ export async function saveCustomerNote(input: {
   try {
     const key = String(input?.key ?? "");
     if (!parseCustomerKey(key)) return { success: false, error: "notFound" };
-    const { seller, store } = await requireOrdersStore(String(input?.storeId ?? ""), { forWrite: true });
+    const { seller, store } = await requireOrdersStoreAccess(String(input?.storeId ?? ""), "customers.manage", { forWrite: true });
     const result = await saveStoreCustomerNote(seller.sellerId, {
       storeId: store.id,
       key,
@@ -127,7 +127,7 @@ export async function saveCustomerNote(input: {
  */
 export async function setCustomerMessages(input: { storeId: string; key: string; on: boolean }): Promise<{ success: boolean }> {
   try {
-    const { seller, store } = await requireOrdersStore(String(input?.storeId ?? ""), { forWrite: true });
+    const { seller, store } = await requireOrdersStoreAccess(String(input?.storeId ?? ""), "customers.manage", { forWrite: true });
     const saved = await setCustomerMuted(seller.sellerId, {
       storeId: store.id,
       key: String(input?.key ?? ""),

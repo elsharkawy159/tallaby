@@ -7,18 +7,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * placeholders with no cart query.
  */
 const STORE = "22222222-2222-4222-8222-222222222222";
-const state = vi.hoisted(() => ({ locked: true, dataRendered: false, foreign: false }));
+const state = vi.hoisted(() => ({ locked: true, dataRendered: false, foreign: false, staff: false }));
 
 vi.mock("@/lib/auth/require-seller.server", () => ({
-  currentOrderLock: async () => ({ activated: !state.locked, ordersLocked: state.locked, firstOrderId: null, pendingReview: false, grace: null }),
+  loadOrderLock: async () => ({ activated: !state.locked, ordersLocked: state.locked, firstOrderId: null, pendingReview: false, grace: null }),
 }));
 vi.mock("@/lib/stores/store-page.server", () => ({
-  loadStorePageAccess: async (storeId: string) => {
-    if (state.foreign) throw new Error("NEXT_NOT_FOUND");
-    return { id: storeId, sellerId: "seller", name: "Store", subdomain: "store", isPrimary: true, status: "active" };
+  loadStorePageAccessFor: async (storeId: string, permission: string) => {
+    if (state.foreign || permission !== "orders.view") throw new Error("NEXT_NOT_FOUND");
+    return {
+      actor: { userId: "seller", kind: state.staff ? "staff" : "owner", role: state.staff ? "orders" : null, permissions: [] },
+      seller: { userId: "seller", sellerId: "seller", status: "approved", plan: "free", maxStoresOverride: null },
+      store: { id: storeId, sellerId: "seller", name: "Store", subdomain: "store", isPrimary: true, status: "active" },
+    };
   },
 }));
-vi.mock("@/components/orders/orders-locked", () => ({ OrdersLocked: () => null }));
+vi.mock("@/components/orders/orders-locked", () => ({ OrdersLocked: () => null, StaffOrdersLocked: () => null }));
 vi.mock("@/app/[locale]/(main)/orders/pending-carts/pending-carts.data", () => ({
   PendingCartsData: () => {
     state.dataRendered = true;
@@ -40,6 +44,16 @@ describe("Pending carts page", () => {
   beforeEach(() => {
     state.dataRendered = false;
     state.foreign = false;
+    state.staff = false;
+  });
+
+  it("shows staff the owner's lock without the wallet top-up (F-09d)", async () => {
+    state.locked = true;
+    state.staff = true;
+    const { StaffOrdersLocked } = await import("@/components/orders/orders-locked");
+    const element = await renderContent(Promise.resolve({}));
+    expect(element.type).toBe(StaffOrdersLocked);
+    expect(state.dataRendered).toBe(false);
   });
 
   it("404s a store that is not the seller's, before the lock or the data", async () => {

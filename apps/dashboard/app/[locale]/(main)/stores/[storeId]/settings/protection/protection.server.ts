@@ -8,7 +8,7 @@ import {
   unblockStorePhone,
   type StoreBlockedPhone,
 } from "@workspace/lib/stores/blocked-phones/server";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError, requireStore, requireStoreAccess } from "@/lib/auth/require-seller.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { ORDER_CONFIRM_TEMPLATE_MAX } from "../../../../orders/order-confirm.lib";
 import type { BlockedCustomersErrorKey, BlockedCustomersResult } from "./protection.dto";
@@ -36,7 +36,8 @@ export async function blockCustomerPhone(
   input: { phone: string; reason?: string },
 ): Promise<BlockedCustomersResult<StoreBlockedPhone>> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    // Also staff whose role has customers.manage (F-09d), from Orders and Customers; `seller` is the owner's account.
+    const { seller, store } = await requireStoreAccess(String(storeId), "customers.manage", { forWrite: true });
     if (!writeLimiter.check(`blocked:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const parsed = blockPhoneSchema.safeParse({ phone: input?.phone ?? "", reason: input?.reason });
@@ -64,7 +65,8 @@ export async function unblockCustomerPhone(
   target: { id: string } | { phone: string },
 ): Promise<BlockedCustomersResult<null>> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    // Also staff whose role has customers.manage (F-09d).
+    const { seller, store } = await requireStoreAccess(String(storeId), "customers.manage", { forWrite: true });
     if (!writeLimiter.check(`blocked:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     let match: { id: string } | { phone: string };

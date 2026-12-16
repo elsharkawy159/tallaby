@@ -443,10 +443,33 @@ describe("resolveSidebar in a store shared with the user (F-09c)", () => {
   const hrefs = (entries: ReturnType<typeof resolveSidebar>) =>
     entries.flatMap((e) => (e.kind === "link" ? [e.href] : e.kind === "group" ? e.items.map((i) => i.href) : []));
 
-  it("shows only the shared store's page: every link is owner-only until it is tagged", () => {
-    const entries = resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: ["orders.view", "orders.manage"] } });
+  it("shows only the shared store's page to a role with no opened area: every link is owner-only until it is tagged", () => {
+    const entries = resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: ["website.manage"] } });
     expect(hrefs(entries)).toEqual([`/stores/${SHARED}/team-access`]);
     expect(entries.some((e) => e.kind === "divider")).toBe(false);
+  });
+
+  it("opens Orders and Customers to the orders role, without riders (F-09d)", () => {
+    const entries = resolveSidebar(SIDEBAR_CONFIG, {
+      storeId: SHARED,
+      features: allOn,
+      staff: { permissions: ["orders.view", "orders.manage", "customers.view", "customers.manage", "products.view"] },
+    });
+    expect(hrefs(entries)).toEqual([
+      `/stores/${SHARED}/team-access`,
+      `/stores/${SHARED}/orders`,
+      `/stores/${SHARED}/orders/missed`,
+      `/stores/${SHARED}/orders/pending-carts`,
+      `/stores/${SHARED}/orders/delivery`,
+      `/stores/${SHARED}/customers`,
+    ]);
+  });
+
+  it("hides Orders and Customers from the products and website roles (F-09d)", () => {
+    for (const permissions of [["products.view", "products.manage", "media.manage"], ["website.manage", "website.publish", "media.manage", "products.view"]] as const) {
+      const all = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions } }));
+      expect(all.some((href) => href.includes("/orders") || href.endsWith("/customers"))).toBe(false);
+    }
   });
 
   it("never shows wallet, plan, earnings, settings, apps or affiliate to a manager", () => {

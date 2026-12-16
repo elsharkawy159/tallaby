@@ -113,11 +113,13 @@ export async function loadOrderSummaries(
   sellerId: string,
   ids: string[],
   { bostaStores, wassalhaStores }: Pick<OrderRowContext, "bostaStores" | "wassalhaStores">,
+  /** A staff member's store (F-09d): only that store's orders, in the same SQL. */
+  { storeId }: { storeId?: string } = {},
 ): Promise<OrderSummary[]> {
   if (ids.length === 0) return [];
   const [list, walletPaid] = await Promise.all([
     db.query.orders.findMany({
-      where: and(inArray(orders.id, ids), ownOrders(sellerId)),
+      where: and(inArray(orders.id, ids), ownOrders(sellerId), storeId ? eq(orders.storeId, storeId) : undefined),
       columns: { id: true, status: true, paymentStatus: true, isDigitalOnly: true, storeId: true, isTest: true, depositStatus: true },
       with: {
         shipments: { columns: { status: true, sellerId: true, externalId: true, carrier: true, trackingNumber: true } },
@@ -159,12 +161,15 @@ export async function loadSellerOrders(
   sellerId: string,
   ids: string[],
   { stores, bostaStores, wassalhaStores }: OrderRowContext,
-  /** The export has no risk column, and risks are the costly part of a row. */
-  options: { withRisks?: boolean } = {},
+  /**
+   * `withRisks`: the export has no risk column, and risks are the costly part of a row.
+   * `storeId`: a staff member's store (F-09d): only that store's orders, in the same SQL.
+   */
+  options: { withRisks?: boolean; storeId?: string } = {},
 ): Promise<SellerOrderRow[]> {
   if (ids.length === 0) return [];
   const found = await db.query.orders.findMany({
-    where: and(inArray(orders.id, ids), ownOrders(sellerId)),
+    where: and(inArray(orders.id, ids), ownOrders(sellerId), options.storeId ? eq(orders.storeId, options.storeId) : undefined),
     columns: {
       id: true,
       orderNumber: true,

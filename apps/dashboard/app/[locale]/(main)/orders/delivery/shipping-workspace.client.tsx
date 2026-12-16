@@ -81,11 +81,14 @@ export function ShippingWorkspace({
   orders,
   riders,
   initialView = "orders",
+  manageRiders = true,
 }: {
   orders: ShippingOrderRow[];
   riders: SellerRider[];
   /** …/orders/delivery opens the deliveries, …/orders/riders the riders (P3-06). */
   initialView?: "orders" | "riders";
+  /** False for staff (F-09d): they assign the owner's riders but never add, edit or switch them off. */
+  manageRiders?: boolean;
 }) {
   const t = useTranslations("shipping");
   const tStatus = useTranslations("status.shipping");
@@ -282,10 +285,12 @@ export function ShippingWorkspace({
         title={view === "orders" ? t("pageTitle") : t("ridersTitle")}
         description={t("subtitle")}
         actions={
-          <SellerButton onClick={openNewRider}>
-            <Plus aria-hidden />
-            {t("addRider")}
-          </SellerButton>
+          manageRiders ? (
+            <SellerButton onClick={openNewRider}>
+              <Plus aria-hidden />
+              {t("addRider")}
+            </SellerButton>
+          ) : undefined
         }
       />
 
@@ -326,7 +331,7 @@ export function ShippingWorkspace({
         onChange={(key) => setView(key as "orders" | "riders")}
         tabs={[
           { key: "orders", label: t("deliveries", { count: orders.length }), icon: Truck },
-          { key: "riders", label: t("riders", { count: riders.length }), icon: Bike },
+          ...(manageRiders ? [{ key: "riders", label: t("riders", { count: riders.length }), icon: Bike }] : []),
         ]}
       />
 
@@ -396,13 +401,15 @@ export function ShippingWorkspace({
         currentRiderId={assignCurrent}
         riders={riders}
         onClose={() => setAssignIds([])}
-        onAddRider={openNewRider}
+        onAddRider={manageRiders ? openNewRider : undefined}
       />
-      <RiderFormDialog
-        open={riderDialog.open}
-        rider={riderDialog.rider}
-        onClose={() => setRiderDialog({ open: false, rider: null })}
-      />
+      {manageRiders && (
+        <RiderFormDialog
+          open={riderDialog.open}
+          rider={riderDialog.rider}
+          onClose={() => setRiderDialog({ open: false, rider: null })}
+        />
+      )}
     </>
   );
 }

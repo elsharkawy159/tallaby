@@ -115,6 +115,23 @@ export async function OrdersLocked({ lock }: { lock: OrderLock }) {
 }
 
 /**
+ * What a staff member sees when the OWNER's orders are locked (F-09d): no
+ * amount, wallet or top-up, which are the owner's (spec §0.3), and no order data.
+ */
+export async function StaffOrdersLocked() {
+  const t = await getTranslations("orderLock");
+  return (
+    <div className="flex min-h-[50vh] items-center justify-center p-4">
+      <div className="w-full max-w-md rounded-2xl border bg-card p-6 text-center shadow-lg">
+        <Clock className="mx-auto mb-3 size-8 text-primary" aria-hidden />
+        <h1 className="text-lg font-bold">{t("staffTitle")}</h1>
+        <p className="mt-2 text-pretty text-sm text-muted-foreground">{t("staffBody")}</p>
+      </div>
+    </div>
+  );
+}
+
+/**
  * The amber notice row. Phones: the icon and text get the full width and the
  * button goes on its own line under them, full width; from `sm` it sits inline
  * at the end. (The old wrapping row never wrapped: its `flex-1` text column has

@@ -8,7 +8,7 @@ import {
   type TrackingProblem,
 } from "@workspace/lib/shipping/wassalha-tracking";
 import { applyWassalhaTracking, type TrackingApplyReason } from "@workspace/lib/shipping/wassalha-tracking/server";
-import { isAccessError, requireOrdersStore } from "@/lib/auth/require-seller.server";
+import { isAccessError, requireOrdersStoreAccess } from "@/lib/auth/require-seller.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 
 /**
@@ -41,7 +41,7 @@ function failure(error: unknown): WassalhaTrackingActionResult {
 
 async function save(storeId: string, raw: RawTrackingEntry[], replace: boolean): Promise<WassalhaTrackingActionResult> {
   try {
-    const { seller, store } = await requireOrdersStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireOrdersStoreAccess(String(storeId), "orders.manage", { forWrite: true });
     if (!limiter.check(`wassalha-tracking:${store.id}`)) return { success: false, error: "rateLimited" };
     if (raw.length > WASSALHA_TRACKING_MAX_ROWS) return { success: false, error: "tooMany" };
 

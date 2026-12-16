@@ -14,7 +14,7 @@ import { productInStore } from "@workspace/lib/stores/scope/server";
 import { storeSellsProduct } from "@workspace/lib/stores/server";
 import { storeUrl } from "@workspace/lib/storefront";
 import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
-import { isAccessError, requireOrdersStore } from "@/lib/auth/require-seller.server";
+import { isAccessError, requireOrdersStoreAccess } from "@/lib/auth/require-seller.server";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 
 /**
@@ -42,7 +42,7 @@ const PRODUCT_LIMIT = 15;
 
 export async function searchManualOrderProducts(storeId: string, query: string): Promise<ManualProductOption[]> {
   try {
-    const { seller, store } = await requireOrdersStore(String(storeId));
+    const { seller, store } = await requireOrdersStoreAccess(String(storeId), "orders.manage");
     const [locale, catalogSplit] = await Promise.all([getLocale(), isSwitchOn("stores_catalog_split")]);
     const text = String(query ?? "").trim().slice(0, 100);
     const pattern = `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -119,7 +119,7 @@ export type ManualCustomerOption = { key: string; name: string; phone: string; g
 /** This store's own customers. A seller never reaches another seller's or Tallaby's accounts. */
 export async function searchManualOrderCustomers(storeId: string, query: string): Promise<ManualCustomerOption[]> {
   try {
-    const { seller, store } = await requireOrdersStore(String(storeId));
+    const { seller, store } = await requireOrdersStoreAccess(String(storeId), "customers.view");
     const text = String(query ?? "").trim();
     if (text.length < 2) return [];
     const { customers } = await listStoreCustomersPage(
@@ -142,7 +142,7 @@ export type ManualPreviewResult = { success: true; totals: ManualOrderTotals } |
 
 export async function previewManualOrderAction(storeId: string, input: unknown): Promise<ManualPreviewResult> {
   try {
-    const { seller, store } = await requireOrdersStore(String(storeId));
+    const { seller, store } = await requireOrdersStoreAccess(String(storeId), "orders.manage");
     const parsed = manualOrderInputSchema.safeParse(input);
     if (!parsed.success) return { success: false, error: "invalid" };
     return await previewManualOrder({ sellerId: seller.sellerId, actorId: seller.userId, storeId: store.id }, parsed.data);
@@ -158,7 +158,7 @@ export type ManualCreateResult =
 
 export async function createManualOrderAction(storeId: string, input: unknown): Promise<ManualCreateResult> {
   try {
-    const { seller, store } = await requireOrdersStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireOrdersStoreAccess(String(storeId), "orders.manage", { forWrite: true });
     const parsed = manualOrderInputSchema.safeParse(input);
     if (!parsed.success) return { success: false, error: "invalid" };
 

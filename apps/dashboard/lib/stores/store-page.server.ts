@@ -54,6 +54,25 @@ export const loadStorePageAccess = cache(async (storeId: string): Promise<StoreC
 });
 
 /**
+ * `loadStorePageAccess` for a page a staff member may also open (F-09d): the
+ * same checks as loadStorePageFor without reading the whole `stores` row.
+ * `seller` is the OWNER's account (use `seller.sellerId`, e.g. for the order
+ * lock); `actor` says who is looking. Once per request.
+ */
+export const loadStorePageAccessFor = cache(
+  async (
+    storeId: string,
+    permission: StaffPermission | "member",
+  ): Promise<{ actor: StoreActor; seller: SellerContext; store: StoreContext }> => {
+    try {
+      return await requireStoreAccess(storeId, permission);
+    } catch (error) {
+      return onAccessError(error);
+    }
+  },
+);
+
+/**
  * `loadStorePage` for a page a staff member may also open (F-09c): the store's
  * owner or a member whose role has `permission` (`"member"`: any active
  * membership). Same redirects, and a missing, foreign, deleted or forged store

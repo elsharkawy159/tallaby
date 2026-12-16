@@ -4,7 +4,7 @@ import { listStoreCheckoutLeads, listStoreLeadSettings } from "@workspace/lib/ch
 import type { LeadRange, LeadStatus } from "@workspace/lib/checkout-leads";
 import { Note, PageHeader } from "@/components/seller-ui";
 import { loadStoreMoney } from "@/lib/stores/account-money.server";
-import { requireSeller } from "@/lib/auth/require-seller.server";
+import { requireOrdersStoreAccess } from "@/lib/auth/require-seller.server";
 import { storePageHref } from "@/lib/navigation/storeless-routes.lib";
 import { MissedOrdersView } from "./missed-orders.client";
 
@@ -24,8 +24,11 @@ export async function MissedOrdersData({
   range: LeadRange;
   status: LeadStatus;
 }) {
-  const [seller, t] = await Promise.all([requireSeller(), getTranslations("missedOrders")]);
-  const [allStores, storeMoney] = await Promise.all([listStoreLeadSettings(seller.sellerId), loadStoreMoney(seller.sellerId)]);
+  // The owner, or staff whose role has orders.view (F-09d); `seller` is the owner's account.
+  const [{ seller }, t] = await Promise.all([requireOrdersStoreAccess(storeId, "orders.view"), getTranslations("missedOrders")]);
+  const [allStores, allMoney] = await Promise.all([listStoreLeadSettings(seller.sellerId), loadStoreMoney(seller.sellerId)]);
+  // Only this store's currency: nothing of the owner's other stores reaches the page.
+  const storeMoney = storeId in allMoney ? { [storeId]: allMoney[storeId]! } : {};
   // The lead query re-checks the seller.
   const stores = allStores.filter((s) => s.storeId === storeId);
   const leads = await listStoreCheckoutLeads(seller.sellerId, { storeId, range, status });
