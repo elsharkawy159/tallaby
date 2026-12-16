@@ -71,6 +71,7 @@ export function StoreShippingSettings({
   bosta,
   wassalha,
   mode,
+  rules,
   readOnly,
 }: {
   storeId: string;
@@ -92,6 +93,8 @@ export function StoreShippingSettings({
   wassalha: WassalhaOverview | null;
   /** How the store delivers (owner, 2026-11-27); null until the seller chooses, which shows only the two choices. */
   mode: ShippingMode | null;
+  /** The Price rules section (F-150e), rendered on the server; shown under the zones. */
+  rules?: React.ReactNode;
   readOnly: boolean;
 }) {
   const t = useTranslations("storeShipping");
@@ -223,6 +226,8 @@ export function StoreShippingSettings({
           onAddZone={() => setEditing("new")}
         />
       )}
+
+      {rules}
 
       {/* Step 2: the seller's own riders, or the shipping companies. Step 3 is the rules card in both. */}
       {mode === "self" ? (

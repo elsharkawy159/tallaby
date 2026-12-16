@@ -23,6 +23,8 @@ import { ListCardSkeleton } from "@/app/[locale]/(main)/_components/home.skeleto
 import { StoreShippingSettings } from "../../shipping/shipping.client";
 import { currencyCountry, type CoverageItem, type TemplateOption, type ZoneView } from "../../shipping/shipping.dto";
 import { SettingsPageIntro } from "../settings-page-intro";
+import { Note } from "@/components/seller-ui";
+import { ShippingRulesData } from "../../shipping/rules.data";
 
 export const instant = true;
 
@@ -123,7 +125,7 @@ async function StoreShippingContent({ params }: { params: StoreParams }) {
   const hasCarrier = [bosta, wassalha].some((carrier) => carrier !== null && carrier.summary.status !== "disconnected");
   const mode = resolveShippingMode(parseShippingMode(store.settings), { hasCarrier, hasZones: shipping.zones.length > 0 });
 
-  const t = await getTranslations("storeShipping");
+  const [t, tRules] = await Promise.all([getTranslations("storeShipping"), getTranslations("storeShippingRules")]);
   const offline = store.siteStatus === "unpublished" || store.siteStatus === "draft";
 
   return (
@@ -161,6 +163,23 @@ async function StoreShippingContent({ params }: { params: StoreParams }) {
         bosta={bosta}
         wassalha={wassalha}
         mode={mode}
+        rules={
+          // Price rules change only the seller's own zone prices (F-150e, spec §3 non-goals).
+          shipping.settings.method === "own" ? (
+            <Suspense fallback={<ListCardSkeleton rows={3} />}>
+              <ShippingRulesData
+                sellerId={store.sellerId}
+                storeId={store.id}
+                money={money}
+                zones={shipping.zones}
+                storeFreeOver={shipping.settings.freeShippingOver}
+                readOnly={store.status !== "active"}
+              />
+            </Suspense>
+          ) : (
+            <Note>{tRules("hiddenNote")}</Note>
+          )
+        }
         readOnly={store.status !== "active"}
       />
     </>

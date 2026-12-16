@@ -5411,6 +5411,206 @@
       "testModeWarning": "Test mode: customers can \"pay\" with test cards and their orders are confirmed, but no money arrives. Switch to live keys before you sell."
     }
   },
+  "storeShippingRules": {
+    "title": "Price rules",
+    "description": "Change the delivery price by the order: items, weight, amount and more.",
+    "order": "Rules run from top to bottom. Drag & Drop to change the order.",
+    "empty": "No rules yet. Each area keeps its own price.",
+    "add": "Add rule",
+    "ready": "Use a ready rule",
+    "count": "{count} of {max} rules",
+    "limitReached": "You've reached the maximum of {max} rules.",
+    "ruleOn": "Rule on",
+    "off": "Off",
+    "stops": "Stops later rules",
+    "dragLabel": "Move rule {index}",
+    "edit": "Edit rule",
+    "delete": "Delete rule",
+    "cancel": "Cancel",
+    "deleteTitle": "Delete this rule?",
+    "deleteDescription": "Delivery prices go back to how they were without it.",
+    "deleteConfirm": "Delete",
+    "saved": "Rule saved",
+    "deleted": "Rule deleted",
+    "orderSaved": "Order saved",
+    "hiddenNote": "Price rules work only with your own delivery prices.",
+    "noZonesNote": "Add a delivery area first. Rules change its price.",
+    "templates": {
+      "title": "Ready rules",
+      "description": "Pick one, then change the numbers if you like.",
+      "big_orders": "Big orders",
+      "heavy_orders": "Heavy orders",
+      "bulky_category": "Bulky products",
+      "free_over_amount": "Free over an amount",
+      "cod_fee": "Cash on delivery fee",
+      "pickCategories": "Pick your bulky categories in the rule."
+    },
+    "sheet": {
+      "addTitle": "Add rule",
+      "editTitle": "Edit rule",
+      "description": "When an order matches, its delivery price changes.",
+      "when": "When",
+      "whenHelp": "The order must match all of these. No conditions means every order.",
+      "addCondition": "Add condition",
+      "removeCondition": "Remove condition",
+      "then": "Then",
+      "stop": "Stop later rules after this one",
+      "save": "Save rule",
+      "invalid": "Check the fields marked in red.",
+      "pickOne": "Pick at least one.",
+      "from": "From",
+      "to": "To",
+      "rangeHelp": "Leave one empty for no limit.",
+      "kg": "kg",
+      "mode": "Match",
+      "noCategories": "This store has no categories yet.",
+      "noBrands": "This store has no brands yet.",
+      "noZones": "This store has no delivery areas yet.",
+      "search": "Search products",
+      "noResults": "No products found.",
+      "selected": "{count, plural, one {# picked} other {# picked}}",
+      "remove": "Remove",
+      "direction": "Change",
+      "increase": "Add",
+      "decrease": "Take off",
+      "amount": "Amount",
+      "percent": "Percent",
+      "unit": "Count by",
+      "unitItem": "Item",
+      "unitKg": "Kilogram",
+      "overItems": "Starting after (items)",
+      "overKg": "Starting after (kg)",
+      "scope": "Count",
+      "scopeCart": "Whole cart",
+      "scopeMatching": "Matching items only",
+      "matchingHelp": "Matching items are the categories, products or brands in your conditions.",
+      "freeHelp": "Delivery is free, and later rules stop."
+    },
+    "cond": {
+      "item_count": "Number of items",
+      "total_weight": "Total weight",
+      "subtotal": "Order amount",
+      "contains_category": "Categories in the cart",
+      "contains_product": "Products in the cart",
+      "contains_brand": "Brands in the cart",
+      "zone": "Delivery area",
+      "payment_cod": "Cash on delivery"
+    },
+    "mode": {
+      "any": "Any of them",
+      "all": "All of them",
+      "only": "Only these"
+    },
+    "act": {
+      "add_fixed": "Add or take off an amount",
+      "add_percent_shipping": "Change by a percent",
+      "add_percent_subtotal": "Add a percent of the order",
+      "per_unit_over": "Add for each extra item or kg",
+      "set_price": "Set the delivery price",
+      "free": "Free delivery"
+    },
+    "sentence": {
+      "rule": "If {conditions}: {action}",
+      "every": "Every order: {action}",
+      "and": " and ",
+      "listSep": ", ",
+      "more": "+{count}",
+      "removed": "(removed)",
+      "money": "{unit} {amount}",
+      "cond": {
+        "items": {
+          "min": "items are {min} or more",
+          "max": "items are {max} or fewer",
+          "between": "items are {min} to {max}"
+        },
+        "weight": {
+          "min": "weight is {min} kg or more",
+          "max": "weight is {max} kg or less",
+          "between": "weight is {min} to {max} kg"
+        },
+        "subtotal": {
+          "min": "the order is {min} or more",
+          "max": "the order is {max} or less",
+          "between": "the order is {min} to {max}"
+        },
+        "category": {
+          "any": "the cart has {names}",
+          "all": "the cart has all of {names}",
+          "only": "the cart has only {names}"
+        },
+        "brand": {
+          "any": "the cart has {names}",
+          "all": "the cart has all of {names}",
+          "only": "the cart has only {names}"
+        },
+        "product": {
+          "any": "the cart has {names}",
+          "all": "the cart has all of {names}",
+          "only": "the cart has only {names}"
+        },
+        "zone": "delivery is to {names}",
+        "cod": "payment is cash on delivery"
+      },
+      "action": {
+        "addFixed": "add {amount}",
+        "discountFixed": "take off {amount}",
+        "addPercentShipping": "add {percent}% to delivery",
+        "discountPercentShipping": "take {percent}% off delivery",
+        "addPercentSubtotal": "add {percent}% of the order",
+        "perItem": "add {amount} for each item after the first {over}",
+        "perItemEvery": "add {amount} for each item",
+        "perMatchingItem": "add {amount} for each matching item after the first {over}",
+        "perMatchingItemEvery": "add {amount} for each matching item",
+        "perKg": "add {amount} for each kg over {over} kg",
+        "perKgEvery": "add {amount} for each kg",
+        "perMatchingKg": "add {amount} for each kg of matching items over {over} kg",
+        "perMatchingKgEvery": "add {amount} for each kg of matching items",
+        "setPrice": "delivery costs {amount}",
+        "free": "delivery is free"
+      }
+    },
+    "limits": {
+      "title": "Price limits and weight",
+      "description": "Keep delivery prices in a range, and set a weight for products with none.",
+      "minPrice": "Lowest delivery price",
+      "maxPrice": "Highest delivery price",
+      "noLimit": "No limit",
+      "limitsHelp": "Free delivery stays free.",
+      "defaultWeight": "Default weight (kg)",
+      "defaultWeightHelp": "Used for products with no weight.",
+      "save": "Save",
+      "saved": "Saved",
+      "orderError": "The lowest price can't be more than the highest.",
+      "weightError": "Enter a weight from 0.001 to 1000 kg."
+    },
+    "noWeight": {
+      "title": "{count, plural, one {# product has no weight} other {# products have no weight}}",
+      "body": "They count as {weight} kg each until you add their weight.",
+      "link": "Show them"
+    },
+    "tester": {
+      "title": "Try a cart",
+      "description": "See what a customer pays for delivery, with your saved rules.",
+      "zone": "Delivery area",
+      "modeNumbers": "Type numbers",
+      "modeProducts": "Pick products",
+      "items": "Items",
+      "weight": "Total weight (kg)",
+      "amount": "Order amount",
+      "cod": "Cash on delivery",
+      "qty": "Quantity of {name}",
+      "pickHint": "Pick products to fill the cart.",
+      "base": "Area price",
+      "limitMin": "Lowest price limit",
+      "limitMax": "Highest price limit",
+      "freeOver": "Free over {amount}",
+      "total": "Customer pays",
+      "free": "Free",
+      "noRule": "No rule matched this cart.",
+      "noZones": "Add a delivery area to try a cart.",
+      "note": "Coupons and free-delivery products can lower it more."
+    }
+  },
   "storeShipping": {
     "describe": {
       "button": "Add delivery area with AI",
