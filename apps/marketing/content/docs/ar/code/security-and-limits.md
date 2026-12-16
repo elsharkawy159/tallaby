@@ -3,7 +3,7 @@ title: الأمان والحدود
 description: لماذا لا يوجد JavaScript، وأي HTML يبقى وأيه يُحذف، وكل حدود الحجم والوقت والعدد في القسم.
 order: 18
 group: المرجع
-updated: 2026-12-03
+updated: 2026-12-16
 sources:
   - packages/store-sections/src/code/sanitize-code.ts
   - packages/store-sections/src/code/blocked.ts
@@ -45,7 +45,7 @@ sources:
 ## الخصائص والروابط
 
 - تبقى `class` و`id` و`title` و`dir` و`lang` و`role` و`style` و`inert` و`aria-…` وخصائصك `data-…`.
-- الخصائص `data-node-…` و`data-section-…` و`data-editor-…` و`data-sf-…` و`data-hs-…` تخص المتجر وتُحذف، ما عدا علامات [الأقسام المحوّلة](/code/actions).
+- الخصائص `data-node-…` و`data-section-…` و`data-editor-…` و`data-sf-…` و`data-hs-…` تخص المتجر وتُحذف، ما عدا علامات [الأقسام المحوّلة](/code/actions) وعلامات [الحركة](/code/motion).
 - يكون الرابط `http` أو `https` أو `mailto:` أو `tel:` أو مسارًا أو `#part`. وأي شيء آخر يفقد عنوانه.
 - تكون الصورة `https` أو مسارًا. وتُحذف الصور المكتوبة داخل الكود (`data:`).
 - الرابط الذي فيه `target="_blank"` يأخذ `rel="noopener noreferrer"`.

@@ -2,7 +2,7 @@
 title: Sections and pages in the editor
 description: Add ready-made sections to your Tallaby store's pages, reorder them, and create a new page in the editor.
 order: 40
-updated: 2026-12-03
+updated: 2026-12-16
 sources:
   - packages/store-editor/src/panels/add/section-library.client.tsx
   - packages/store-editor/src/panels/pages-panel.client.tsx
@@ -24,6 +24,15 @@ Sections for products, categories and reviews show your store's real data. To bu
 - Drag the section on the page or in **Layers**.
 - Use **Duplicate** to copy it, and **Delete** to remove it.
 - Under **Style**, change its colors, spacing and animation.
+
+## Motion
+
+Some sections have a **Motion** group in their settings:
+
+- **Entrance**: how the section appears when it scrolls into view: **None**, **Rise**, **Fade**, **Blur**, **Scale**, **Reveal** or **Word by word**.
+- **On scroll**: the photo moves as the page scrolls: **Parallax**, **Zoom** or **Fade out**. Only some sections have it.
+
+It plays once, and nothing moves for shoppers whose phone asks for less motion. To stop all motion, turn off sections appearing on scroll under **Brand**.
 
 ## Create a page
 

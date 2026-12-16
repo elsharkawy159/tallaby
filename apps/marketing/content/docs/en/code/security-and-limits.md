@@ -3,7 +3,7 @@ title: Security and limits
 description: Why there is no JavaScript, which HTML stays and which is removed, and every size, time and count limit of a section.
 order: 18
 group: Reference
-updated: 2026-12-13
+updated: 2026-12-16
 sources:
   - packages/store-sections/src/code/sanitize-code.ts
   - packages/store-sections/src/code/blocked.ts
@@ -45,7 +45,7 @@ Any other tag is removed. `input`, `select`, `textarea`, `dialog`, `template` an
 ## Attributes and links
 
 - `class`, `id`, `title`, `dir`, `lang`, `role`, `style`, `inert`, `aria-…` and your own `data-…` stay.
-- `data-node-…`, `data-section-…`, `data-editor-…`, `data-sf-…` and `data-hs-…` belong to the store and are removed, except the marks in [converted sections](/code/actions).
+- `data-node-…`, `data-section-…`, `data-editor-…`, `data-sf-…` and `data-hs-…` belong to the store and are removed, except the marks in [converted sections](/code/actions) and the [motion](/code/motion) marks.
 - A link can be `http`, `https`, `mailto:`, `tel:`, a path or `#part`. Anything else loses its address.
 - A photo has to be `https` or a path. Photos written inside the code (`data:`) are removed.
 - A link with `target="_blank"` gets `rel="noopener noreferrer"`.

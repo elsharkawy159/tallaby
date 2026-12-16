@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CODE_ACTIONS, CODE_FILTER_NAMES, CODE_TL_ATTRS, STORE_ELEMENT_TYPES } from "@workspace/store-sections/code-vocabulary";
+import { CODE_ACTIONS, CODE_FILTER_NAMES, CODE_MOTION_ATTR, CODE_TL_ATTRS, STORE_ELEMENT_TYPES } from "@workspace/store-sections/code-vocabulary";
 import { ROOT_OBJECTS } from "../ide/completion.lib";
 import ar from "./ar.json";
 import en from "./en.json";
@@ -18,7 +18,7 @@ describe("editor messages", () => {
       expect(Object.keys(help.object).sort()).toEqual([...ROOT_OBJECTS].sort());
       expect(Object.keys(help.filter).sort()).toEqual([...CODE_FILTER_NAMES].sort());
       expect(Object.keys(help.element).sort()).toEqual([...STORE_ELEMENT_TYPES].sort());
-      expect(Object.keys(help.attribute).sort()).toEqual([...CODE_TL_ATTRS].sort());
+      expect(Object.keys(help.attribute).sort()).toEqual([...CODE_TL_ATTRS, CODE_MOTION_ATTR].sort());
       for (const action of CODE_ACTIONS) expect(help.attribute["data-tl-action"]).toContain(action);
     }
   });

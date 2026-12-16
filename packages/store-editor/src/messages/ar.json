@@ -1785,12 +1785,13 @@
           "theme_switch": "التبديل بين الفاتح والداكن",
           "app_button": "زر تثبيت تطبيق متجرك"
         },
-        "attributes": "أزرار تعمل دون JavaScript",
+        "attributes": "أزرار وحركة دون JavaScript",
         "attribute": {
           "data-tl-action": "ما يفعله الضغط: add-to-cart أو buy-now أو wishlist أو toggle",
           "data-tl-product": "المنتج المقصود بالضغط، وعادةً يكون رقمه (id)",
           "data-tl-target": "رقم (id) الجزء الذي يفتحه toggle ويغلقه",
-          "data-tl-cart-count": "يعرض عدد المنتجات في السلة"
+          "data-tl-cart-count": "يعرض عدد المنتجات في السلة",
+          "data-tl-motion": "اكتب 2 على الوسم الخارجي للقسم ليظهر data-reveal بحركة أنعم"
         }
       },
       "errors": {

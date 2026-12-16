@@ -1785,12 +1785,13 @@
           "theme_switch": "Switches between light and dark",
           "app_button": "The button that installs your store's app"
         },
-        "attributes": "Buttons without JavaScript",
+        "attributes": "Buttons and motion without JavaScript",
         "attribute": {
           "data-tl-action": "What a click does: add-to-cart, buy-now, wishlist or toggle",
           "data-tl-product": "The product the click is about, usually its id",
           "data-tl-target": "The id of the part that toggle opens and closes",
-          "data-tl-cart-count": "Shows how many items are in the cart"
+          "data-tl-cart-count": "Shows how many items are in the cart",
+          "data-tl-motion": "Write 2 on the section's outer tag for smoother data-reveal entrances"
         }
       },
       "errors": {

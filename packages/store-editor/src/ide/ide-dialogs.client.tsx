@@ -4,7 +4,7 @@ import { Suspense, lazy, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { LoaderCircle } from "lucide-react";
 import { MAX_BLOCK_NAME_LENGTH } from "@workspace/lib/store-sites/blocks";
-import { CODE_FILTER_NAMES, CODE_TL_ATTRS, LIQUID_OBJECT_FIELDS, STORE_ELEMENT_TYPES, storeElementArgs } from "@workspace/store-sections/code-vocabulary";
+import { CODE_FILTER_NAMES, CODE_MOTION_ATTR, CODE_TL_ATTRS, LIQUID_OBJECT_FIELDS, STORE_ELEMENT_TYPES, storeElementArgs } from "@workspace/store-sections/code-vocabulary";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@workspace/ui/components/alert-dialog";
 import { Button } from "@workspace/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog";
@@ -213,7 +213,7 @@ export function HelpDialog({ open, onOpenChange }: { open: boolean; onOpenChange
           <HelpList title={t("objects")} rows={ROOT_OBJECTS.map((name) => ({ name, text: t(`object.${name}`), more: LIQUID_OBJECT_FIELDS[name].join("  ") }))} />
           <HelpList title={t("filters")} rows={CODE_FILTER_NAMES.map((name) => ({ name, text: t(`filter.${name}`) }))} />
           <HelpList title={t("elements")} rows={STORE_ELEMENT_TYPES.map((name) => ({ name, text: t(`element.${name}`), more: Object.keys(storeElementArgs(name)).join("  ") }))} />
-          <HelpList title={t("attributes")} rows={CODE_TL_ATTRS.map((name) => ({ name, text: t(`attribute.${name}`) }))} />
+          <HelpList title={t("attributes")} rows={[...CODE_TL_ATTRS, CODE_MOTION_ATTR].map((name) => ({ name, text: t(`attribute.${name}`) }))} />
         </div>
       </DialogContent>
     </Dialog>

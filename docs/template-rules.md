@@ -142,30 +142,33 @@ The full design language (direction, spacing and type, layout, responsive rules,
 
 ## 6a. Scroll animations
 
-Simple, calm, **on by default** and the same everywhere. The full system (tokens, variants, builder controls, how it is built) is `docs/section-rules.md` §6. For templates:
+**On by default**, quick and the same everywhere. The full system (levels, tokens, variants, builder controls, how it is built) is `docs/section-rules.md` §6.
 
-- Every home section except the hero **fades up once** as it enters the screen (700 ms, 24 px), its cards **one by one** (80 ms stagger, at most 6 steps).
-- Photos in banners, image with text and galleries **zoom in** slightly (1.06 → 1) inside their frame.
-- The hero shows at once: its heading is never hidden and its photo may only use a transform-only zoom, because it is the largest content on screen.
-- Product card photos zoom to 104 % on hover; buttons change colour or lift 2 px.
-- No marquee, word reveal, wipe or parallax in v0.2 of the section rules.
+**Motion levels (owner, 2026-12-16).** Templates that exist today stay exactly as they are: they are **Calm**. A **new** template picks a level in its `theme.ts` (`motionLevel`): **Calm**, **Refined** or **Cinematic** (`docs/section-rules.md` §6.0). The level caps what its sections may use; the engine and the kit never change an existing template's look or motion.
+
+- **Calm** (today's templates): every home section except the hero fades up once as it enters, its cards one by one; photos zoom in slightly inside their frame; at most one hero moment (for example a hero photo that drifts on scroll); product card photos zoom to 104% on hover, buttons change colour or lift 2 px.
+- **Refined**: Calm, plus blur, scale, mask and curtain reveals, word by word on big headings, wipes, second-photo hover, parallax and zoom on photo bands, the hero copy fading out on exit, marquee and count-up.
+- **Cinematic**: Refined, plus sticky steps, highlighted text, multi-layer parallax and the section's own scroll effects on `--sf-progress`.
+- The numbers (durations, distances, stagger) come from code: `packages/motion/src/tokens.ts` (v2) and `elements/motion.ts` (v1, frozen). Never copy them into a template.
 
 **Always**
 
-- Each element animates **once**, the first time it comes into view.
-- Content is **visible without the script**, and with *reduce motion* on nothing moves.
-- Only `opacity` and `transform` animate, so the layout never jumps.
-- No reveal animation: header (it only hides and shows on scroll), bottom navigation, footer, announcement bar, product buy box, cart, checkout, forms.
+- The hero and the first screen show at once: the heading, line, button and first photo are never hidden, because they are the largest content on screen. The photo may only use a transform-only zoom or a scroll effect after paint.
+- Each reveal plays **once**, the first time it comes into view.
+- Content is **visible without the script**, and with *reduce motion* on, or Theme › Motion off, nothing moves.
+- Only `opacity`, `transform` and `clip-path` animate (plus `blur-in`'s short `filter`), so the layout never jumps.
+- No motion on the header (it only hides and shows on scroll), bottom navigation, footer, announcement bar, product buy box, cart, checkout, forms or popups.
 - Nothing in the editor canvas is ever hidden; with Preview animations on, a changed section plays its reveal once (`docs/section-rules.md` §6.8).
-- A template never adds its own animation CSS or library and leaves each section's Animation on Same as site unless a section must not move (`docs/section-rules.md` §6.9).
+- A template never adds its own animation CSS, keyframes, script or library. It moves only through the platform: the section's Animation setting (trees) or its **Motion** settings (kit sections), and the theme's `motionLevel` (`docs/section-rules.md` §6.9). No seller JavaScript (`CLAUDE.md` rule 9).
 
 **In the website builder** (`docs/section-rules.md` §6.6)
 
-- **Theme › Motion**: Reveal sections on scroll, on (default) / off for the whole site; while on, a Default animation (Automatic by default) and an Animation speed (Normal by default); and **Hover effect** (zoom, none).
-- **Section**: an Animation select, Same as site (default) / None / Fade / Fade up / Slide from start / Slide from end / Zoom in / One after another.
-- **Element** (advanced): Reveal = Auto / Fade up / Fade / Zoom in / Slide from start / Slide from end / None.
+- **Theme › Motion**: Reveal sections on scroll, on (default) / off for the whole site; while on, a Default animation (Automatic by default), an Animation speed and an Intensity (Normal by default); and **Hover effect** (zoom, none).
+- **Section** (trees): an Animation select, Same as site (default) / None / Fade / Fade up / Slide from start / Slide from end / Zoom in / One after another.
+- **Section** (kit): **Motion** › Entrance (None by default, Rise, Fade, Blur, Scale, Reveal, Word by word) and, where the section supports it, On scroll (None by default, Parallax, Zoom, Fade out).
+- **Element** (advanced, trees): Reveal = Auto / Fade up / Fade / Zoom in / Slide from start / Slide from end / None.
 
-**How**: one small platform script using `IntersectionObserver` (`MotionRuntime`, `docs/section-rules.md` §6.7); no GSAP or other animation library (blocked by ESLint).
+**How**: one small platform reveal script (`MotionRuntime`) and one scroll engine for browsers without CSS scroll timelines (`docs/section-rules.md` §6.7); no GSAP, Lenis or other animation library (blocked by ESLint).
 
 ## 7. Checks (to be automated)
 

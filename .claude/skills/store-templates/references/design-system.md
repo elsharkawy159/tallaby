@@ -64,10 +64,23 @@ Shoppers must read the Arabic at a glance, so templates use popular, well-made A
 
 ## Motion
 
-Calm, on by default, the same platform runtime everywhere (`docs/section-rules.md` §6; tokens: 700 ms reveal, 24 px rise, 80 ms stagger, image zoom 1.06 → 1). For templates:
+On by default, the same platform runtime everywhere (`docs/section-rules.md` §6). The numbers live in code (`packages/motion/src/tokens.ts` for v2, `elements/motion.ts` for the frozen v1); don't copy them into a template.
 
-- Each home section except the hero reveals once on scroll; the hero heading is never hidden.
-- One orchestrated moment per template (for example a hero photo that drifts as the page scrolls, `kasr`), set on nodes, plus the library's reveals. Nothing else moves; no marquee, parallax or wipe unless the design provides it.
-- Never add animation CSS or a library (GSAP is blocked by ESLint); leave sections on "Same as site" unless one must not move.
-- With reduced motion nothing moves and all content stays visible.
-- Motion v2 plan: `docs/motion-v2-plan.md`.
+**Levels (owner, 2026-12-16).** Every template that exists today stays exactly as it is and counts as **Calm**. A **new** template sets `motionLevel` in its `theme.ts`:
+
+| Level | What may move |
+|---|---|
+| `calm` | Fades and rises, photo zoom-in, card hover, at most one hero moment (for example a hero photo that drifts on scroll, `kasr`) |
+| `refined` | Calm + blur, scale, mask and curtain reveals, word by word on big headings, wipes, second-photo hover, parallax and zoom on photo bands, hero copy fading out on exit, marquee, count-up |
+| `cinematic` | Refined + sticky steps, highlighted text, multi-layer parallax and the section's own scroll effects on `--sf-progress` |
+
+The level caps what sections may use; it never forces an effect. A kit section moves through its **Motion** settings (`motion_entrance`, `motion_scroll`, default None); a template picks them per section within its level.
+
+Always:
+
+- The hero and the first screen are visible at first paint: heading, line, button and first photo are never hidden. The photo may use a transform-only zoom or a scroll effect after paint.
+- Reveals play once. Only `opacity`, `transform` and `clip-path` move (plus `blur-in`'s short `filter`).
+- Never on the header, footer, announcement bar, buy box, cart, checkout, forms or popups.
+- With reduced motion, or Theme › Motion off, nothing moves and all content stays visible (`--sf-progress` rests at 1).
+- Never add animation CSS, keyframes, a script or a library (GSAP and Lenis are blocked by ESLint; no seller JS, `CLAUDE.md` rule 9). Tree sections stay on "Same as site" unless one must not move.
+- Plans: `docs/motion-v2-plan.md` (engine) and `docs/superpowers/specs/2026-12-16-premium-themes-and-motion-plan.md` §3 (levels, Liquid contract). Public code reference: docs.tallaby.com `code/motion`.

@@ -187,48 +187,70 @@ Library category `footers`; drawn by the chrome (`docs/template-rules.md` §4.3)
 
 ## 6. Motion system
 
-Motion is **on by default**, calm, quick and the same everywhere. It is off when the visitor asks for less motion, and content never depends on it.
+Motion is **on by default**, quick and the same everywhere. It is off when the visitor asks for less motion or the seller turns it off, and content never depends on it. The full engine plan is `docs/motion-v2-plan.md`; the plan for Liquid themes is `docs/superpowers/specs/2026-12-16-premium-themes-and-motion-plan.md` §3.
+
+### 6.0 Motion levels (owner, 2026-12-16)
+
+The engine can do more than any one template uses. A theme picks how much of it to use with one level:
+
+| Level | What may move |
+|---|---|
+| **Calm** | Fades and rises, photo zoom-in, card hover, at most one hero moment (for example a hero photo that drifts as the page scrolls) |
+| **Refined** | Calm, plus blur, scale, mask and curtain reveals on photos, word by word on big headings, second-photo hover, parallax and zoom on photo bands, fade out of the hero copy, marquee, count-up |
+| **Cinematic** | Refined, plus sticky steps, highlighted text, multi-layer parallax (`data-sf-depth`) and the section's own scroll effects on `--sf-progress` |
+
+- **Every template that exists today stays exactly as it is.** It counts as Calm, and no change to the engine or the kit may change how it looks or moves (rule 3; `motion-v1-freeze.test.tsx` pins v1).
+- **A new template picks a level** in its `theme.ts` (`motionLevel: "calm" | "refined" | "cinematic"`). The level caps what its sections may use; it never forces an effect onto a section.
+- Every kit section has a **Motion** group (`motion_entrance`, `motion_scroll`), default None, so a section the seller never touched looks as before.
 
 ### 6.1 Motion tokens
 
-| Token | Value |
-|---|---|
-| Reveal duration | 700 ms |
-| Easing | `cubic-bezier(.2,.7,.2,1)` |
-| Rise distance | 24 px |
-| Image zoom-in | scale 1.06 → 1 |
-| Stagger step | 80 ms, at most 6 steps (item 7 onwards appears with item 6) |
-| Start point | `IntersectionObserver` threshold 0.15 |
-| Hover, images | scale 1.04 over 600 ms |
-| Hover, buttons | colour change or 2 px lift over 200 ms |
+Numbers come from code, never from this table: v2 from `packages/motion/src/tokens.ts`, v1 (frozen) from `elements/motion.ts`.
+
+| Token | v1 (stores saved before v2; frozen) | v2 (`data-sf-mv="2"` trees, `data-tl-motion="2"` code) |
+|---|---|---|
+| Easing | `cubic-bezier(.16,1,.3,1)` | `cubic-bezier(.22,1,.36,1)` |
+| Fade up | 28 px, opacity 0.9 s, transform 1.1 s | 20 px, 700 ms |
+| Fade | 0.9 s | 600 ms |
+| Photo zoom-in | scale 1.1 → 1 with a 6% inset unmask, 1.6 s | scale 1.06 → 1 with a 4% inset unmask, 1000 ms |
+| Wipe (one edge) | — | 900 ms, scale 1.06 → 1 |
+| Words | — | 600 ms each, 40 ms apart, at most 12 steps and 24 words |
+| Stagger | 90 ms per step (item 7 onwards plays with item 6) | 0, 60, 110, 150, 185, 215 ms (item 7 onwards plays with item 6) |
+| Start point | `IntersectionObserver` threshold 0.15 | top of the element crosses about 88% of the screen |
+| Speed | Theme › Motion speed ×1.6 / ×1 / ×0.6 | same |
+| Intensity | — | Theme › Motion intensity ×0.6 / ×1 / ×1.4 on distances and zoom |
+| Hover, images | scale 1.04 over 600 ms | same |
+| Hover, buttons | colour change or 2 px lift over 200 ms | same |
 
 ### 6.2 Reveal variants (play once, the first time the element comes into view)
 
 | Variant | What it does | Used on |
 |---|---|---|
-| `fade-up` (default) | opacity 0 → 1, `translateY(24px)` → 0 | Section heads, cards, buttons, text |
-| `fade` | opacity 0 → 1 | Logos, small text, rows inside a strip |
-| `zoom-in` | the image scales 1.1 → 1 and unmasks from a 6% inset (`clip-path`) inside its frame, with a fade (2026-10-27, from the Claude Design premium motion) | Photos in banners, image with text, galleries |
-| `slide-start` | opacity 0 → 1, moves in 24 px from the start edge (RTL-aware) | The text column of a split section |
-| `slide-end` | opacity 0 → 1, moves in 24 px from the end edge (RTL-aware; added 2026-10-29) | A section a seller sets to it |
+| `fade-up` (default) | fades in and rises | Section heads, cards, buttons, text |
+| `fade` | fades in | Logos, small text, rows inside a strip |
+| `zoom-in` | the photo settles from a slight zoom and unmasks from an inset (`clip-path`) | Photos in banners, image with text, galleries |
+| `slide-start`, `slide-end` | fades in from the reading start or end (RTL-aware) | The text column of a split section |
+| `wipe-start`, `wipe-end`, `wipe-up` | v2 only: the photo stays opaque and unmasks from one edge while it settles | Photos |
+| `words` | v2 only: each word rises in turn; split on spaces only, never into letters (Arabic stays joined) | Short headings (Refined and up) |
+| `blur-in`, `scale-in`, `mask-circle`, `curtain` | code only (`REVEAL_CODE_VARIANTS`, F-148a): rises out of a short blur, a card grows into place, a photo opens from its centre or from the top down | Refined and up |
 | `none` | no motion | Chrome, buy box, forms, cart |
 
 Directions are logical, never left/right: `slide-start` comes from the reading start (the right in Arabic), `slide-end` from the reading end.
 
-The renderer picks the variant from the node, so a seller doesn't have to: a section's head and body items get `fade-up`, a grid's or list's items are **staggered**, and an image with `role: "image"` gets `zoom-in`. An element may override it (§6.6).
+For trees the renderer picks the variant from the node, so a seller doesn't have to: a section's head and body items get `fade-up`, a grid's or list's items are **staggered**, and an image with `role: "image"` gets `zoom-in`. An element may override it (§6.6). Code (Liquid) sections write `data-reveal` themselves (`CODE_REVEALS` in `code/code-actions.ts`).
 
-### 6.3 Continuous motion
+### 6.3 Continuous and scroll-linked motion
 
 - **Marquee** (`marquee` element, built 2026-10-27, G10): its items loop sideways at `speed` seconds per loop (8–120, default 30), two copies of the row with the second `aria-hidden` and `inert`; it pauses on hover, runs the other way on RTL pages, and is a still wrapped row with reduced motion, with Theme › Animations off, and in the editor canvas. Used by `promo-marquee`. The older tickers (`promo-ticker`, `features-ticker`) stay static rows.
 - **Countdown** (`countdown` element, built 2026-10-27): days, hours, minutes and seconds left until `endsAt`, a date the seller sets. The server draws the time left and `MotionRuntime` ticks it every second (also with reduced motion). Publicly a countdown with no date or a passed date draws nothing, so a store never shows a fake or expired deadline; designs leave the date empty. Its boxes pop in one after another when revealed. Used by `hero-banner`, `promo-countdown` and `products-deal`.
-- No counting numbers, no parallax, no sticky reveal.
+- **Scroll effects** (motion v2, `docs/motion-v2-plan.md` §5.4–§5.5): `data-sf-scroll` = `parallax` and `zoom` (a photo inside its `data-sf-frame`), `fade-exit` (hero copy as its section leaves), `progress` (a bar), `track` (gives the element `--sf-progress`, 0 → 1 over its pass, 1 at rest), `highlight` (text fills in), plus count-up (`data-sf-count`) and sticky steps (`data-sf-steps`). `horizontal` and the scrubs stay the renderer's. They run on CSS scroll timelines where the browser has them and on the one-loop scroll engine (`render/scroll-engine.client.ts`) elsewhere. Code sections may write the values in `CODE_SCROLL_EFFECTS` and the marks in `CODE_MARKS`; the public reference is docs.tallaby.com `code/motion`.
 
 ### 6.4 Rules that always apply
 
 - **Content is visible by default.** The motion script first adds `sf-motion` to the site root. Only under that class are `[data-reveal]` elements hidden before they enter. No script means nothing is hidden.
-- **Reduced motion**: with `prefers-reduced-motion: reduce` there are no transforms, and opacity changes instantly. Hover colour changes stay.
-- **The hero is never hidden.** Its `h1` and first photo are the largest content on screen (LCP). The photo may use a transform-only `zoom-in` (no fade), and the heading has no reveal. This is the one exception to "every section animates".
-- **No layout shift**: animate `opacity` and `transform` only.
+- **Reduced motion means none**: with `prefers-reduced-motion: reduce` nothing moves (no transforms, no scroll effects) and everything shows at once. Hover colour changes stay. Theme › Motion off does the same for the whole site, and `--sf-progress` then rests at 1, so a section's own scroll CSS must look finished at 1.
+- **The first screen is never hidden.** The hero's heading, line, button and first photo are the largest content on screen (LCP) and are visible at first paint. The photo may use a transform-only `zoom-in` (no fade) or a scroll effect after paint (drift, zoom, fade out on exit); the heading has no reveal. Elements already on screen when the runtime starts lose their `data-reveal`.
+- **No layout shift**: animate `opacity`, `transform` and `clip-path` only, plus `filter` for `blur-in`'s short blur. Never sizes, margins or other layout properties.
 - **Once only**: elements are not hidden again when the visitor scrolls back up.
 - **No reveal animation**: header (it only hides and shows on scroll, §5.6), bottom navigation, footer, announcement bar, product buy box and price, cart, checkout, forms and their inputs, popups (they keep their own open fade).
 - **Editor**: nothing in the editing canvas is ever hidden: the canvas never runs the scroll runtime. With **Preview animations** on (toolbar, default on), a section whose Animation changes plays its reveal once with Web Animations (`fill: backwards`, so it is visible the moment it ends); with it off the canvas is fully static (§6.8). Preview mode and the live site show the scroll reveals.
@@ -250,6 +272,7 @@ Rebuilt 2026-10-29 (GSAP removed; shared presets in `@workspace/motion/presets`)
 - **Section** (`style.shell.animation`): an **Animation** select = Same as site (default, stored as nothing) / None / Fade / Fade up / Slide from start / Slide from end / Zoom in / One after another (`SHELL_ANIMATIONS`). Old stored values: `rise` → Same as site, `scale-in` → Zoom in, `fade-in` → Fade, anything unknown → Same as site (`parseAnimationSetting`).
 - **What plays** (`resolveAnimation`): master switch off → nothing; None → nothing; Same as site → the site default; else the section's own. **Automatic** keeps each element's own variant (§6.2), so stores that never touch these settings look exactly as before. A preset replaces every element's Auto variant in the section; items stagger only with Automatic and One after another. An element's own Reveal (advanced) still wins.
 - **Element** (advanced): Reveal = Auto (default) / Fade up / Fade / Zoom in / Slide from start / Slide from end / None.
+- **Kit (Liquid) section** › **Motion** «الحركة» (F-148a, added by `composeSection` like Section style): **Entrance** «الظهور» (`motion_entrance`) = None «بدون» (default) / Rise «صعود» / Fade «تلاشي» / Blur «ضبابي» / Scale «تكبير» / Reveal «كشف» / Word by word «كلمة كلمة»; and, only on sections that can draw it, **On scroll** «مع التمرير» (`motion_scroll`) = None (default) / Parallax «عمق» / Zoom «تقريب» / Fade out «اختفاء». The defaults give today's output byte for byte; a new theme's `motionLevel` decides which choices its sections use.
 - Every control has Arabic and English labels.
 
 ### 6.7 How it is built
@@ -268,7 +291,10 @@ Rebuilt 2026-10-29 (GSAP removed; shared presets in `@workspace/motion/presets`)
 
 ### 6.9 Rules for every new section and template
 
-- Motion comes only from the renderer's `data-reveal` attributes and the shared presets; a design never sets animation CSS, classes or scripts, and never imports an animation library.
+- Motion comes only from the platform: the renderer's `data-reveal` attributes and the shared presets for trees, and for kit (Liquid) sections the contract in `code/code-actions.ts` (`data-tl-motion="2"`, `data-reveal`, `data-sf-scroll`, `data-sf-frame`, `data-sf-depth`, `data-sf-swap`, `--sf-progress`) driven by the section's Motion settings. A section or template never ships its own reveal keyframes, animation library or script (no seller JS, `CLAUDE.md` rule 9; GSAP and Lenis are blocked by ESLint). A section's own CSS may read `--sf-progress`.
+- Every effect plays **once** (reveals) or follows the scroll (scroll effects); nothing loops for the whole page except a marquee.
+- Never on the header, footer, announcement bar, buy box, cart, checkout, forms or popups (§6.4).
+- Use only what the theme's motion level allows (§6.0); a template that exists today stays Calm.
 - Its frame takes the section **Animation** setting (`style.shell.animation`, default Same as site); designs and templates leave it unset unless a section must not move (`none`).
 - Directions are logical (`slide-start`, `slide-end`), so Arabic mirrors itself.
 - It renders fully visible without JavaScript and with reduced motion.
