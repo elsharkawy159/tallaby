@@ -356,6 +356,8 @@ export const productVariants = pgTable("product_variants", {
 	locale: text().default('en'),
 /** Vendor-set discount expiry for this variant's own price; null = no expiry (toggle off in the dashboard). */
 	discountEndsAt: timestamp("discount_ends_at", { withTimezone: true, mode: 'string' }),
+	/** Weight of one variant in grams (0214, F-150); null = use the product's weight. */
+	weightGrams: integer("weight_grams"),
 }, (table) => [
 	// No index existed on this FK — every variant lookup by product was a seq scan.
 	index("product_variants_product_id_idx").using("btree", table.productId.asc().nullsLast().op("uuid_ops")),
@@ -365,6 +367,7 @@ export const productVariants = pgTable("product_variants", {
 			name: "product_variants_product_id_fkey"
 		}).onDelete("cascade"),
 	check("product_variants_stock_non_negative", sql`stock >= 0`),
+	check("product_variants_weight_grams_check", sql`weight_grams IS NULL OR (weight_grams > 0 AND weight_grams <= 1000000)`),
 ]);
 
 export const refunds = pgTable("refunds", {
@@ -3255,6 +3258,32 @@ export const storeShippingZones = pgTable("store_shipping_zones", {
 	check("store_shipping_zones_per_kg_check", sql`per_kg_surcharge >= 0`),
 	check("store_shipping_zones_free_over_check", sql`free_over IS NULL OR free_over >= 0`),
 	check("store_shipping_zones_days_check", sql`delivery_days_min >= 0 AND delivery_days_max >= delivery_days_min`),
+]);
+
+/**
+ * Shipping rules (0214, ROADMAP.md F-150): ordered "if ... then ..." rules on top of the
+ * zone price. `name` is {ar, en}; `conditions` and `action` are validated by zod in
+ * @workspace/lib/shipping. Guard trigger: the seller owns the store. Server-only: RLS on, no policies.
+ */
+export const storeShippingRules = pgTable("store_shipping_rules", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	sellerId: uuid("seller_id").notNull(),
+	storeId: uuid("store_id").notNull(),
+	name: jsonb().default({}).notNull(),
+	enabled: boolean().default(true).notNull(),
+	position: integer().default(0).notNull(),
+	conditions: jsonb().default([]).notNull(),
+	action: jsonb().notNull(),
+	stopAfter: boolean("stop_after").default(false).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("store_shipping_rules_store_idx").using("btree", table.storeId, table.position),
+	foreignKey({ columns: [table.sellerId], foreignColumns: [sellers.id], name: "store_shipping_rules_seller_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "store_shipping_rules_store_id_fkey" }).onDelete("cascade"),
+	check("store_shipping_rules_name_check", sql`jsonb_typeof(name) = 'object'`),
+	check("store_shipping_rules_conditions_check", sql`jsonb_typeof(conditions) = 'array'`),
+	check("store_shipping_rules_action_check", sql`jsonb_typeof(action) = 'object'`),
 ]);
 
 /**

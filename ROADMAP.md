@@ -2037,6 +2037,20 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-149d · P1** [x] 2026-12-16 Words: messages (ar, en), docs pages, changelog entry.
 - **F-149e · P1 · owner** Deploy (migration `0213` applied on production 2026-12-16).
 
+### F-150 Shipping rules and product weight — P1 · Owner request 2026-12-16
+
+**What:** sellers add ordered "if … then …" rules on top of their zone delivery prices (item count, weight, order amount, category / product / brand, zone, cash on delivery), with product and variant weight, a store default weight, price limits, a "Try a cart" tester, a cart-page estimate and a seller "Free delivery" coupon. Zero rules means today's behaviour. Spec: `docs/superpowers/specs/2026-12-16-shipping-rules-design.md`; plan: `docs/superpowers/plans/2026-12-16-shipping-rules.md`.
+**Status:** [In progress] 2026-12-16: F-150a built (migration `0214` written, not applied anywhere); nothing deployed.
+
+- **F-150a · P1** [x] 2026-12-16 Migration `0214` and Drizzle schema: server-only `store_shipping_rules`, `product_variants.weight_grams`.
+- **F-150b · P1** Pure evaluator and weight helpers in `packages/lib/src/shipping` (`rules.dto.ts`, `rules.lib.ts`, `weight.lib.ts`).
+- **F-150c · P1** Evaluator wired into `resolveStorefrontShipping` (checkout preview, `placeOrderFromCart`, manual orders).
+- **F-150d · P1** Dashboard server actions and queries for rules (tenant checks, max 20 rules).
+- **F-150e · P1** Dashboard rules page: list, rule editor, "Try a cart" tester, store settings (default weight, price limits).
+- **F-150f · P1** Product and variant weight in the product form.
+- **F-150g · P1** Storefront cart-page delivery estimate and the seller "Free delivery" coupon.
+- **F-150h · P1** Docs pages (ar, en), docs bundle, changelog entry, `PLAN.md` log.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
@@ -2593,6 +2607,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-149c Legacy 301 and preview/auth fixes — 2026-12-16 (8ea73becd)
 - [x] F-149d Messages, docs, changelog — 2026-12-16, not deployed
 - [ ] F-149e Deploy; migration 0213 on production (owner approval)
+- [x] F-150a Migration 0214 and Drizzle schema — 2026-12-16, not applied
+- [ ] F-150b Shipping rules evaluator and weight helpers
+- [ ] F-150c Evaluator in resolveStorefrontShipping
+- [ ] F-150d Dashboard actions and queries
+- [ ] F-150e Dashboard rules page, tester, store settings
+- [ ] F-150f Product and variant weight in the product form
+- [ ] F-150g Cart estimate and Free delivery coupon
+- [ ] F-150h Docs, changelog, PLAN.md log
 
 **P2 / P3**
 
@@ -2994,6 +3016,11 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Infra (2026-12-16):** Namecheap nameservers → Cloudflare; zone `mytallaby.com` (Full strict, proxied `@` and `*` → 2.28.78.10, payment/feeds/unsubscribe config rule, `/_next/image` cache rule, apex and `www` 308 → `https://www.tallaby.com/`); Origin CA cert for `mytallaby.com` + `*.mytallaby.com` (Coolify `mytallaby-origin-cert.yaml`); Supabase Auth redirect URL `https://*.mytallaby.com/**`. Details: `docs/plans/hetzner-migration.md` §7.11.
 - **Words:** store addresses in dashboard, ecommerce and marketing messages (ar, en), tallaby.com demo hosts, llms.txt, the public API examples and docs pages (create your store, custom domain, Search Console, show on Google, product feeds, tracking, developers) now say `mytallaby.com`; notes that old `.tallaby.com` addresses redirect and that Search Console needs the new address. Docs bundle regenerated. Changelog `store-address-mytallaby` (ar, en, illustration, cards) ships with the deploy.
 - **Left:** deploy and live checks (legacy 301 and preview/auth fixes done in `8ea73becd`; `0213` applied on production 2026-12-16).
+
+### 2026-12-16 — F-150a Shipping rules: migration 0214 (owner request)
+
+- **Migration `0214_store_shipping_rules.sql`** (**not applied anywhere**; additive, no row changes, idempotent; apply on staging, then production with owner approval, BEFORE deploying, since Drizzle selects every `product_variants` column): server-only `store_shipping_rules` (RLS on, no policies; guard trigger: the seller owns the store; JSON-type CHECKs) and nullable `product_variants.weight_grams` (CHECK 1–1,000,000).
+- **Code:** `storeShippingRules` table and `productVariants.weightGrams` in `packages/db/src/drizzle/schema.ts`, relations in `relations.ts`. Next free migration number is `0215`.
 
 ### 2026-12-16 — F-148a Motion for Liquid sections (owner: "we need to improve the motion system itself", levels on next templates only, "Go")
 

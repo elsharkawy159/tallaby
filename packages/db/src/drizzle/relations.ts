@@ -10,6 +10,7 @@ import { sellerImageImports, storeWebhooks, storeWebhookEvents } from "./schema"
 import { mateQuestions } from "./schema";
 import { storefrontUiLanguages } from "./schema";
 import { storeStaff, sellerAuditLog } from "./schema";
+import { storeShippingRules } from "./schema";
 import { tallabyPayWallets, tallabyPaySales, tallabyPayPayouts, tallabyPayEntries, tallabyPayKyc } from "./schema";
 import { sellerSetupReminders, sellerEmailOptOuts } from "./schema";
 import { storeMessageMutes, storeOrderEmailSettings, storeWhatsappSettings, whatsappSettings, whatsappContacts, whatsappMessages, whatsappInbound } from "./schema";
@@ -1106,7 +1107,12 @@ export const storeShippingZonesRelations = relations(storeShippingZones, ({one})
 	}),
 }));
 
-export const storeSettingsAuditRelations = relations(storeSettingsAudit, ({one}) => ({
+export const storeShippingRulesRelations = relations(storeShippingRules, ({one}) => ({
+	seller: one(sellers, { fields: [storeShippingRules.sellerId], references: [sellers.id] }),
+	store: one(stores, { fields: [storeShippingRules.storeId], references: [stores.id] }),
+}));
+
+export const storeSettingsAuditRelations =relations(storeSettingsAudit, ({one}) => ({
 	store: one(stores, {
 		fields: [storeSettingsAudit.storeId],
 		references: [stores.id]
