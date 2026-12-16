@@ -8,6 +8,6 @@ export const instant = false;
 
 /** The old combined page; categories and brands now have their own pages. */
 export default async function CategoriesBrandsPage({ params }: { params: Promise<{ storeId: string }> }) {
-  const { store } = await loadProductStorePage((await params).storeId);
+  const { store } = await loadProductStorePage((await params).storeId, "products.manage");
   redirect({ href: storeProductsHref(store.id, "/categories"), locale: await getLocale() });
 }

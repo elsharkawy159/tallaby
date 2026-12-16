@@ -6,6 +6,7 @@ import { TOP_UP_PROOF_BUCKET, isOwnTopUpProofPath } from "@workspace/lib/store-w
 import { randomUUID } from "node:crypto";
 import { THEME_REQUEST_BUCKET, buildThemeRequestImagePath, themeRequestImageProblem } from "@workspace/lib/theme-requests";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
+import { requireProductSeller } from "@/lib/products/product-store.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 
 /**
@@ -44,9 +45,18 @@ export type SellersBucketUploadResult =
  * so a browser can never write into another seller's folder, and the bucket
  * no longer accepts anonymous uploads (0152).
  */
-export async function createSellersBucketUploadUrl(folder: string, fileName: string): Promise<SellersBucketUploadResult> {
+export async function createSellersBucketUploadUrl(
+  folder: string,
+  fileName: string,
+  /**
+   * The Products page's store (category and brand images, F-09d): a staff
+   * member of that shared store with products.manage uploads into the OWNER's
+   * folder. Omitted: the session seller's own folder, as before.
+   */
+  productsStoreId?: string,
+): Promise<SellersBucketUploadResult> {
   try {
-    const seller = await requireSeller({ forWrite: true });
+    const seller = await requireProductSeller(productsStoreId, "products.manage", { forWrite: true });
     if (!SELLERS_BUCKET_FOLDERS.has(String(folder)) || !SELLERS_FILE_NAME_RE.test(String(fileName))) {
       return { success: false, error: "invalidPath" };
     }
@@ -71,10 +81,12 @@ export async function createSellersBucketUploadUrl(folder: string, fileName: str
  * of the public `products` bucket: `<sellerId>/<YYYY-MM-DD>/<file>`. The bucket
  * has no write policies (0153), so the browser can only write the exact path
  * the server signed here. Older flat `<YYYY-MM-DD>/<file>` paths stay readable.
+ * `storeId` (the Products page's store, F-09d): a staff member of that shared
+ * store with products.manage gets a path in the OWNER's folder, built here.
  */
-export async function createProductImageUploadUrl(fileName: string): Promise<SellersBucketUploadResult> {
+export async function createProductImageUploadUrl(fileName: string, storeId?: string): Promise<SellersBucketUploadResult> {
   try {
-    const seller = await requireSeller({ forWrite: true });
+    const seller = await requireProductSeller(storeId, "products.manage", { forWrite: true });
     if (!SELLERS_FILE_NAME_RE.test(String(fileName))) return { success: false, error: "invalidPath" };
     if (!limiter.check(`upload:${seller.sellerId}`)) return { success: false, error: "notAllowed" };
 

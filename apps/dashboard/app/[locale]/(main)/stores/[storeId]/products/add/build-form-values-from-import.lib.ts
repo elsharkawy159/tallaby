@@ -27,6 +27,8 @@ import type { ParsedProductImport } from "./parse-product-import.types"
 export interface BuildFormValuesContext {
   sellerPricing: SellerPricingSettings
   categories: CategoryOption[]
+  /** The page's store: lets a staff member of a shared store copy photos too (F-09d). */
+  storeId?: string
 }
 
 export interface BuildFormValuesOptions {
@@ -104,7 +106,8 @@ function resolveCategoryId (
 
 /** Import remote images into storage, keyed by their original URL. */
 async function importImageMap (
-  imageUrls: string[]
+  imageUrls: string[],
+  storeId?: string
 ): Promise<Map<string, string>> {
   const unique = Array.from(new Set(imageUrls))
   const map = new Map<string, string>()
@@ -114,7 +117,7 @@ async function importImageMap (
     const importRes = await fetch("/api/import-product-images", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ urls: batch }),
+      body: JSON.stringify(storeId ? { urls: batch, storeId } : { urls: batch }),
     })
 
     if (!importRes.ok) continue
@@ -499,7 +502,7 @@ export async function buildFormValuesFromImport (
 
   const imageMap =
     productImageUrls.length > 0 || variantImageUrls.length > 0
-      ? await importImageMap([...productImageUrls, ...variantImageUrls])
+      ? await importImageMap([...productImageUrls, ...variantImageUrls], ctx.storeId)
       : new Map<string, string>()
 
   if (hasExistingImages) {

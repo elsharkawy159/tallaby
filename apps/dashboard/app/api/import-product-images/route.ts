@@ -3,10 +3,13 @@ import { z } from "zod";
 import { getServiceClient } from "@workspace/db/supabase/service";
 import { shrinkStoredPhoto } from "@/lib/images/shrink-photo.server";
 import { fetchPublicImage, SafeFetchError } from "@workspace/lib/agents/server";
-import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireProductSeller } from "@/lib/products/product-store.server";
 
 const bodySchema = z.object({
   urls: z.array(z.string().url()).min(1),
+  /** The product page's store: a staff member of that shared store may import too (F-09d). */
+  storeId: z.string().max(64).optional(),
 });
 
 const MAX_BYTES = 2 * 1024 * 1024; // 2MB (match UI expectation)
@@ -33,9 +36,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // The products bucket has no write policies (0153): a signed-in seller only, then the service role.
+    // The products bucket has no write policies (0153): a signed-in seller (or, with the
+    // page's store, its staff with products.manage, F-09d) only, then the service role.
     try {
-      await requireSeller({ forWrite: true });
+      await requireProductSeller(parsed.data.storeId, "products.manage", { forWrite: true });
     } catch (error) {
       if (isAccessError(error)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
       throw error;

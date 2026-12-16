@@ -100,13 +100,13 @@ function AddItemForm({ kind, onOpenChange, items, initialParentId = null, onAdde
   useEffect(() => {
     if (!searched) return;
     let cancelled = false;
-    searchTaxonomyPack(kind, searched).then((result) => {
+    searchTaxonomyPack(kind, searched, storeId).then((result) => {
       if (!cancelled) setFound({ term: searched, list: result.success ? result.data : [] });
     });
     return () => {
       cancelled = true;
     };
-  }, [searched, kind]);
+  }, [searched, kind, storeId]);
 
   const taken = useMemo(() => {
     // Names are unique in one place (0171): the main categories, or those inside the chosen one.

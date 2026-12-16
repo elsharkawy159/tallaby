@@ -17,6 +17,7 @@ import {
   AlertDialogTitle,
 } from "@workspace/ui/components/alert-dialog";
 import { FieldHint, SMALL_BUTTON_CLASS } from "@/app/[locale]/(main)/stores/[storeId]/products/add/form-kit";
+import { useProductStoreId } from "@/app/[locale]/(main)/stores/[storeId]/products/_components/product-store.client";
 import { SELLER_IMAGE_ACCEPT_ATTR, useSellerUpload } from "@/components/inputs/use-seller-upload";
 import { RemoteImage } from "@/components/media/remote-image";
 import { TutorialVideoButton } from "@/components/tutorials/tutorial-video-button.client";
@@ -104,7 +105,8 @@ export function ImageField({
 }) {
   const t = useTranslations("categoriesBrands");
   const inputRef = useRef<HTMLInputElement>(null);
-  const { upload, isUploading } = useSellerUpload({ folder: TAXONOMY_UPLOAD_FOLDER, kind: "catalog" });
+  const productsStoreId = useProductStoreId();
+  const { upload, isUploading } = useSellerUpload({ folder: TAXONOMY_UPLOAD_FOLDER, kind: "catalog", productsStoreId });
   const [preview, setPreview] = useState<string | null>(null);
 
   useEffect(() => onBusyChange(isUploading), [isUploading, onBusyChange]);

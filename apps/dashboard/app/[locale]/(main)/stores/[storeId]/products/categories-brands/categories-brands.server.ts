@@ -19,7 +19,7 @@ import {
   sql,
 } from "@workspace/db";
 import { aliasedTaxonomyInStore, taxonomyInStore, taxonomyItemsInStore, taxonomyStoreIdForWrite } from "@workspace/lib/stores/scope/server";
-import { requireSeller } from "@/lib/auth/require-seller.server";
+import { requireProductSeller } from "@/lib/products/product-store.server";
 import {
   TAXONOMY_MAX_ITEMS,
   addTaxonomyItemSchema,
@@ -91,10 +91,17 @@ const isKind = (kind: unknown): kind is TaxonomyKind => kind === "category" || k
 const isAllowedImage = (image: string | null | undefined, sellerId: string): boolean =>
   image == null || isSellerTaxonomyImage(image, process.env.NEXT_PUBLIC_SUPABASE_URL, sellerId);
 
-/** Search the Tallaby pack (admin-curated categories or brands) as the seller types. */
-export async function searchTaxonomyPack(kind: TaxonomyKind, query: string): Promise<TaxonomyResult<PackSuggestion[]>> {
+/**
+ * Search the Tallaby pack (admin-curated categories or brands) as the seller
+ * types. `storeId`: the page's store, so its staff may search too (F-09d).
+ */
+export async function searchTaxonomyPack(
+  kind: TaxonomyKind,
+  query: string,
+  storeId?: string,
+): Promise<TaxonomyResult<PackSuggestion[]>> {
   try {
-    await requireSeller();
+    await requireProductSeller(storeId, "products.manage");
     const term = typeof query === "string" ? query.trim().slice(0, 80) : "";
     if (!isKind(kind) || !term) return { success: true, data: [] };
     const pattern = `%${escapeLike(term)}%`;

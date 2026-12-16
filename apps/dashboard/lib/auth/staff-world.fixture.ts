@@ -140,6 +140,22 @@ export function staffWorldModule(get: () => World) {
       get().calls.push({ fn: "requireOrdersStoreAccess", target: storeId, permission, options });
       return storeAccess(storeId, permission, options);
     },
+    resolveStaffStore: async (storeId: unknown, permission: StaffPermission, options?: AccessOptions) => {
+      const { w, own } = session();
+      w.calls.push({ fn: "resolveStaffStore", target: storeId, permission, options });
+      const store = w.stores.find((s) => s.id === storeId);
+      if (store && own && store.sellerId === own) return null;
+      if (typeof storeId !== "string" || !store) {
+        if (own) return null;
+        throw new AccessError("not_found");
+      }
+      try {
+        return storeAccess(storeId, permission, options);
+      } catch (error) {
+        if (own && error instanceof AccessError && error.code === "not_found") return null;
+        throw error;
+      }
+    },
     resolveSharedStore: async (storeId: unknown, permission: StaffPermission, options?: AccessOptions) => {
       const { w, own } = session();
       w.calls.push({ fn: "resolveSharedStore", target: storeId, permission, options });

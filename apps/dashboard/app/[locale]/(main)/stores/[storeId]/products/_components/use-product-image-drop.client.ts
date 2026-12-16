@@ -51,7 +51,7 @@ export function useProductImageDrop({
         // Checks the format and size; HEIC, BMP, TIFF… are uploaded as a JPEG.
         const upload = await prepareImageForUpload(file);
         // Signed upload into the seller's own folder (the bucket refuses direct writes, 0153).
-        return await uploadProductImage(upload);
+        return await uploadProductImage(upload, productStoreId);
       } catch (error) {
         console.error("File upload error:", error);
         const key = error instanceof Error ? error.message : "";
@@ -59,7 +59,7 @@ export function useProductImageDrop({
         return null;
       }
     },
-    [tToast]
+    [tToast, productStoreId]
   );
 
   const onDrop = useCallback(

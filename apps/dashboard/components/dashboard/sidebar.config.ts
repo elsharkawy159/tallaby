@@ -134,12 +134,14 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
     overviewKey: "manageProducts",
     noStoreHref: "/products",
     exact: true,
+    // Staff tags (F-09d): the Products pages have no read-only mode, so they need products.manage.
+    staff: "products.manage",
     items: [
       // Adding a product opens from All products, so it has no link here (owner, 2026-12-04).
-      { key: "sellerCategories", href: "/stores/[storeId]/products/categories", status: "live" },
-      { key: "sellerBrands", href: "/stores/[storeId]/products/brands", status: "live" },
+      { key: "sellerCategories", href: "/stores/[storeId]/products/categories", status: "live", staff: "products.manage" },
+      { key: "sellerBrands", href: "/stores/[storeId]/products/brands", status: "live", staff: "products.manage" },
       // Low stock, quick restock and stock history (0125, F-10).
-      { key: "inventory", href: "/stores/[storeId]/products/inventory", status: "live" },
+      { key: "inventory", href: "/stores/[storeId]/products/inventory", status: "live", staff: "products.manage" },
     ],
   },
   // Customers as their own section (owner, 2026-12-13).
@@ -150,7 +152,8 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
     items: [
       // Customers of a store, grouped from its orders by phone (F-01).
       { key: "customers", href: "/stores/[storeId]/customers", status: "live", staff: "customers.view" },
-      { key: "reviews", href: "/stores/[storeId]/reviews", status: "live" },
+      // Reviews and questions: answering is product work (products.manage, F-09d).
+      { key: "reviews", href: "/stores/[storeId]/reviews", status: "live", staff: "products.manage" },
       // Newsletter sign-ups from the store's sign-up forms (F-16d).
       { key: "subscribers", href: "/stores/[storeId]/subscribers", status: "live" },
     ],

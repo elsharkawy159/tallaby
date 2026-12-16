@@ -19,7 +19,11 @@ import {
   type ProductAutofillResponse,
 } from "@/app/[locale]/(main)/stores/[storeId]/products/add/ai/ai-autofill.dto"
 
-/** AI product autofill (PLAN.md AI-1): photos, a PDF and/or text → form values. Never saves. */
+/**
+ * AI product autofill (PLAN.md AI-1): photos, a PDF and/or text → form values. Never saves.
+ * Staff (F-09d): a member of the page's shared store with products.manage uses
+ * it with the OWNER's account: the owner's credits, under the owner's daily cap.
+ */
 
 export const maxDuration = 60
 
@@ -59,12 +63,14 @@ async function readFile(value: FormDataEntryValue): Promise<AutofillFile | null>
 }
 
 export async function POST(request: NextRequest) {
-  let sellerId: string
+  // No seller account of their own: maybe staff of the page's store (checked below, before any AI).
+  let sellerId: string | null
   try {
     sellerId = (await requireSeller({ forWrite: true })).sellerId
   } catch (error) {
-    if (isAccessError(error)) return fail("unauthorized")
-    throw error
+    if (!isAccessError(error)) throw error
+    if (error.code !== "no_seller") return fail("unauthorized")
+    sellerId = null
   }
 
   if (!aiConfigured()) return fail("disabled")
@@ -98,30 +104,34 @@ export async function POST(request: NextRequest) {
   let taxonomy
   let storeId: string
   try {
-    const productStore = await requireProductStore(form.get("storeId"), { read: true })
+    const productStore = await requireProductStore(form.get("storeId"), { read: true, staff: "products.manage" })
     storeId = productStore.store.id
     taxonomy = taxonomyScopeOf(productStore)
+    // Staff spend the store owner's credits; the owner's own id is unchanged.
+    if (productStore.actor.kind === "staff") sellerId = productStore.seller.sellerId
   } catch (error) {
     if (isAccessError(error)) return fail("unauthorized")
     throw error
   }
 
-  if (!burstLimiter.check(sellerId)) return fail("rateLimited")
+  if (!sellerId) return fail("unauthorized")
+  const accountId: string = sellerId
+  if (!burstLimiter.check(accountId)) return fail("rateLimited")
   // Once credits are on (0136, F-57), Pro's 2,000 a month needs a higher abuse guard.
   const billing = await getBillingState().catch(() => null)
   if (!billing) return fail("failed")
   const planRow = billing.usdLive
-    ? (await db.select({ plan: sellers.plan, planExpiresAt: sellers.planExpiresAt, planGraceUntil: sellers.planGraceUntil }).from(sellers).where(eq(sellers.id, sellerId)))[0]
+    ? (await db.select({ plan: sellers.plan, planExpiresAt: sellers.planExpiresAt, planGraceUntil: sellers.planGraceUntil }).from(sellers).where(eq(sellers.id, accountId)))[0]
     : null
   const limit = planRow && isProActive(planRow) ? dailyLimit() * PRO_DAILY_MULTIPLIER : dailyLimit()
   // Fails closed: without the usage table (0110) there is no cap, so no AI.
-  const cap = await checkDailyCap(sellerId, AUTOFILL_FEATURE, limit).catch((error: unknown) => {
+  const cap = await checkDailyCap(accountId, AUTOFILL_FEATURE, limit).catch((error: unknown) => {
     console.error("[ai] daily cap check failed", error instanceof Error ? error.message : error)
     return null
   })
   if (!cap) return fail("failed")
   if (!cap.allowed) {
-    await logAiUsage({ sellerId, feature: AUTOFILL_FEATURE, model: modelIdForTier("fast"), status: "blocked", errorCode: "daily_limit" })
+    await logAiUsage({ sellerId: accountId, feature: AUTOFILL_FEATURE, model: modelIdForTier("fast"), status: "blocked", errorCode: "daily_limit" })
     return fail("dailyLimit")
   }
 
@@ -131,19 +141,19 @@ export async function POST(request: NextRequest) {
   // The price comes from the credit table (F-136); a free feature takes nothing.
   const creditCost = aiCreditCost(AUTOFILL_FEATURE)
   if (billing.usdLive && creditCost > 0) {
-    const claim = await claimAiCredits(sellerId, AUTOFILL_FEATURE, creditCost).catch((error: unknown) => {
+    const claim = await claimAiCredits(accountId, AUTOFILL_FEATURE, creditCost).catch((error: unknown) => {
       console.error("[ai] credit claim failed", error instanceof Error ? error.message : error)
       return null
     })
     if (!claim) return fail("failed")
     if (!claim.ok) {
-      await logAiUsage({ sellerId, feature: AUTOFILL_FEATURE, model: modelIdForTier("fast"), status: "blocked", errorCode: "no_credits" })
+      await logAiUsage({ sellerId: accountId, feature: AUTOFILL_FEATURE, model: modelIdForTier("fast"), status: "blocked", errorCode: "no_credits" })
       return fail("noCredits")
     }
     creditReference = claim.reference
   }
   const giveBack = async () => {
-    if (creditReference) await refundAiCredit(sellerId, creditReference).catch(() => {})
+    if (creditReference) await refundAiCredit(accountId, creditReference).catch(() => {})
   }
 
   try {
@@ -151,7 +161,7 @@ export async function POST(request: NextRequest) {
     if (cached) await giveBack()
     // For Admin's product page (0181): the text and file counts only. Best-effort, never throws.
     await recordAutofillPrompt({
-      sellerId,
+      sellerId: accountId,
       storeId,
       mode: current ? "edit" : "add",
       text,
@@ -159,7 +169,7 @@ export async function POST(request: NextRequest) {
       hasPdf: pdf !== null,
       cached,
     })
-    const credits = billing.usdLive ? await getAiCreditStatus(sellerId).catch(() => null) : null
+    const credits = billing.usdLive ? await getAiCreditStatus(accountId).catch(() => null) : null
     return NextResponse.json<ProductAutofillResponse>({
       ok: true,
       // A cached answer made no model call, so it does not use up a call.

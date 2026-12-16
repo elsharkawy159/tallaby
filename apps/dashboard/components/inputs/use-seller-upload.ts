@@ -28,8 +28,8 @@ export const SELLER_IMAGE_ACCEPT_ATTR = 'image/png,image/jpeg,image/webp'
  * path. The bucket refuses anonymous writes (0152), and the browser has no
  * readable session in production. Resolves to the stored path.
  */
-async function uploadToSellersBucket (file: File, folder: string, fileName: string): Promise<string> {
-  const signed = await createSellersBucketUploadUrl(folder, fileName)
+async function uploadToSellersBucket (file: File, folder: string, fileName: string, productsStoreId?: string): Promise<string> {
+  const signed = await createSellersBucketUploadUrl(folder, fileName, productsStoreId)
   if (!signed.success) throw new Error(`upload not signed: ${signed.error}`)
   const { data, error } = await createClient()
     .storage.from('sellers')
@@ -42,11 +42,12 @@ async function uploadToSellersBucket (file: File, folder: string, fileName: stri
  * Uploads one product photo into `<sellerId>/<YYYY-MM-DD>/` of the public
  * `products` bucket through a signed upload URL (the bucket has no write
  * policies, 0153). Pass the file `prepareImageForUpload` returned. Resolves to the stored path (what `products.images`
- * holds); throws on failure.
+ * holds); throws on failure. `storeId`: the Products page's store (a staff
+ * member's upload then goes to the store owner's folder, F-09d).
  */
-export async function uploadProductImage (file: File): Promise<string> {
+export async function uploadProductImage (file: File, storeId?: string): Promise<string> {
   const fileName = generateImageName(file).split('/').pop() ?? ''
-  const signed = await createProductImageUploadUrl(fileName)
+  const signed = await createProductImageUploadUrl(fileName, storeId || undefined)
   if (!signed.success) throw new Error(`upload not signed: ${signed.error}`)
   const { data, error } = await createClient()
     .storage.from('products')
@@ -60,8 +61,8 @@ export async function uploadProductImage (file: File): Promise<string> {
  * progress. Check it with `productVideoProblem` first. Resolves to the stored
  * path (what `products.videos` holds); throws on failure.
  */
-export async function uploadProductVideo (file: File, onProgress: (ratio: number) => void): Promise<string> {
-  const signed = await createProductImageUploadUrl(generateImageName(file).split('/').pop() ?? '')
+export async function uploadProductVideo (file: File, onProgress: (ratio: number) => void, storeId?: string): Promise<string> {
+  const signed = await createProductImageUploadUrl(generateImageName(file).split('/').pop() ?? '', storeId || undefined)
   if (!signed.success) throw new Error(`upload not signed: ${signed.error}`)
   // Some systems give an MP4 no type; stored without one, a browser would download it instead of playing it.
   const typed = file.type === 'video/mp4' ? file : new File([file], file.name, { type: 'video/mp4' })
@@ -98,9 +99,12 @@ export async function uploadOwnFolderFile (
 export function useSellerUpload ({
   folder,
   kind = folder === 'logos' ? 'logo' : 'catalog',
+  productsStoreId,
 }: {
   folder: 'logos' | 'banners'
   kind?: PhotoKind
+  /** The Products page's store: staff of a shared store upload into the owner's folder (F-09d). */
+  productsStoreId?: string
 }) {
   const t = useTranslations('inputs.sellerImage')
   const [isUploading, setIsUploading] = useState(false)
@@ -120,7 +124,7 @@ export function useSellerUpload ({
           return null
         }
         const fileName = generateImageName(file).split('/').pop() ?? ''
-        const path = await uploadToSellersBucket(file, folder, fileName)
+        const path = await uploadToSellersBucket(file, folder, fileName, productsStoreId || undefined)
         return getPublicUrl(path, 'sellers')
       } catch (error) {
         console.error('Seller image upload failed:', error)
@@ -130,7 +134,7 @@ export function useSellerUpload ({
         setIsUploading(false)
       }
     },
-    [folder, kind, t]
+    [folder, kind, t, productsStoreId]
   )
 
   return { upload, isUploading }

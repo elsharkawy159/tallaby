@@ -139,7 +139,7 @@ describe("loadCategoryTree", () => {
     expect(result).toMatchObject({ success: true, data: { noCategoryCount: 5 } });
     if (result.success) expect(result.data.items.map((i) => i.productCount)).toEqual([7, 6, 4, 8]);
     expect(wheres()[1]!.sql).toContain(MARKER);
-    expect(mocks.requireProductStore).toHaveBeenCalledWith(STORE, { read: true });
+    expect(mocks.requireProductStore).toHaveBeenCalledWith(STORE, { read: true, staff: "products.view" });
   });
 });
 

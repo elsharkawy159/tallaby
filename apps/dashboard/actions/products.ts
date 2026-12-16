@@ -33,7 +33,7 @@ import { normalizePrice } from "@workspace/lib";
 import { parseProductAddedVia, type ProductAddedVia } from "@workspace/lib/products/added-via";
 import { resolveProductSlug } from "@workspace/lib/products/slug/server";
 import { getSellerAccess } from "@/lib/auth/seller-access";
-import { assertProductTaxonomyInStore, requireProductStore, requireStoreProduct } from "@/lib/products/product-store.server";
+import { assertProductTaxonomyInStore, requireProductSeller, requireProductStore, requireStoreProduct } from "@/lib/products/product-store.server";
 import { assertCategoryKindForProduct } from "@/lib/products/category-kind.server";
 import { productCreateColumns, productUpdateColumns } from "@/lib/products/product-columns.lib";
 import { autoPublishStoreIfReady } from "@/lib/stores/auto-publish-store.server";
@@ -780,7 +780,10 @@ export async function bulkInsertProductsAction(storeId: string, records: ParsedB
       errors: [],
     };
 
-    const priceRounding = await loadStorePriceRounding(session.user.id, storeId);
+    // A staff member of this shared store imports into the OWNER's account (F-09d);
+    // createProductInStore checks the store again for each row. The owner's own id otherwise.
+    const { sellerId } = await requireProductSeller(storeId, "products.manage");
+    const priceRounding = await loadStorePriceRounding(sellerId, storeId);
     for (const rec of records) {
       try {
         const res = await createProductInStore(storeId, {
@@ -838,7 +841,7 @@ export async function bulkInsertProductsAction(storeId: string, records: ParsedB
               await db.insert(productAnswers).values({
                 questionId,
                 userId: session.user.id,
-                sellerId: session.user.id,
+                sellerId,
                 answer: qa.answer,
                 isAnonymous: false,
                 isVerified: true,
@@ -949,7 +952,7 @@ export async function bulkCreateProductsAction(
 /** One product of the store `storeId` (checked against the session, F-87c slice 2); outside it: "Product not found". */
 export async function getProduct(storeId: string, productId: string) {
   try {
-    const { seller, inStore } = await requireProductStore(storeId, { read: true });
+    const { seller, inStore } = await requireProductStore(storeId, { read: true, staff: "products.view" });
 
     const product = await db.query.products.findFirst({
       where: and(
@@ -1149,8 +1152,11 @@ async function createProductInStore(
     if (!session?.user?.id) {
       throw new Error("Unauthorized");
     }
-    const productStore = await requireProductStore(storeId);
+    const productStore = await requireProductStore(storeId, { staff: "products.manage" });
     const { store } = productStore;
+    // F-09d: the store OWNER's account for every row; the signed-in user (the owner or staff) for the stock history.
+    const sellerId = productStore.seller.sellerId;
+    const actorId = productStore.seller.userId;
 
     const { productUrl: _productUrl, ...rest } = data as CreateProductLegacy & {
       productUrl?: string;
@@ -1170,14 +1176,14 @@ async function createProductInStore(
       sku,
       // How it was added (0199), for Admin only. Set here, not in the picked columns, so a bad value never reaches the check.
       addedVia: parseProductAddedVia(rest.addedVia) ?? "manual",
-      sellerId: session.user.id,
+      sellerId,
       // Set after the spread, so the client never picks the store (rule 5). No
       // store_products row: today a new product shows in "all" stores only.
       storeId: store.id,
       status: nextProductStatus({
         previous: null,
         hasImage: hasProductImage(columns.images),
-        canPublish: await canPublishProducts(session.user.id),
+        canPublish: await canPublishProducts(sellerId),
       }),
     } as any;
 
@@ -1193,7 +1199,7 @@ async function createProductInStore(
     const slugsForSnapshot: { locale: string; slug: string | null }[] = [];
 
     const createdProduct = await db.transaction(async (tx) => {
-      await setStockContext(tx, { reason: options?.stockReason === "import" ? "import" : "edit", actorId: session.user.id });
+      await setStockContext(tx, { reason: options?.stockReason === "import" ? "import" : "edit", actorId });
       const newProduct = await tx
         .insert(products)
         .values(productPayload)
@@ -1249,7 +1255,7 @@ async function createProductInStore(
       if (localizedData) {
         const enTitle = (localizedData.en.title ?? "").trim() || "Untitled";
         const enSlug = await resolveProductSlug(tx, {
-          sellerId: session.user.id,
+          sellerId: sellerId,
           productId: created.id,
           desired:
             (localizedData.en.slug ?? "").trim() ||
@@ -1422,12 +1428,15 @@ export async function updateProduct(
       throw new Error("Unauthorized");
     }
 
-    const productStore = await requireStoreProduct(storeId, productId);
+    const productStore = await requireStoreProduct(storeId, productId, { staff: "products.manage" });
+    // F-09d: the store OWNER's account for every row; the signed-in user for the stock history.
+    const sellerId = productStore.seller.sellerId;
+    const actorId = productStore.seller.userId;
     const before = await toSnapshot(productId);
-    if (!before || before.sellerId !== session.user.id) {
+    if (!before || before.sellerId !== sellerId) {
       throw new Error("Product not found or unauthorized");
     }
-    const canPublish = await canPublishProducts(session.user.id);
+    const canPublish = await canPublishProducts(sellerId);
 
     // Only the columns a seller may set: the owner, the store, the status and
     // Admin's flags stay as they are (rule 5). Content lives in product_translations.
@@ -1443,12 +1452,12 @@ export async function updateProduct(
     }
     // A category or brand in the payload must be this store's (F-87d).
     await assertProductTaxonomyInStore(productStore, productData as { sellerCategoryId?: unknown; sellerBrandId?: unknown });
-    await assertCategoryKindForProduct(data as { categoryId?: unknown; categoryKind?: unknown }, { productId, sellerId: session.user.id }); // F-108e
+    await assertCategoryKindForProduct(data as { categoryId?: unknown; categoryKind?: unknown }, { productId, sellerId }); // F-108e
 
     // The status this save set; null when it left the status alone.
     let wrote: ProductStatus | null = null as ProductStatus | null;
     const updatedProduct = await db.transaction(async (tx) => {
-      await setStockContext(tx, { reason: "edit", actorId: session.user.id });
+      await setStockContext(tx, { reason: "edit", actorId });
       // Update the main product (shared fields only). Status comes from
       // nextProductStatus, never from `productData` (the seller form cannot
       // set it): a live product stays live, a draft stays a draft.
@@ -1479,7 +1488,8 @@ export async function updateProduct(
         .where(
           and(
             eq(products.id, productId),
-            eq(products.sellerId, session.user.id),
+            eq(products.sellerId, sellerId),
+            productStore.inStore,
             isNull(products.deletedAt),
             statusChanges ? eq(products.status, before.status as ProductStatus) : undefined,
           )
@@ -1495,7 +1505,7 @@ export async function updateProduct(
       if (localizedData) {
         const enTitle = (localizedData.en?.title ?? "").trim() || "Untitled";
         const enSlug = await resolveProductSlug(tx, {
-          sellerId: session.user.id,
+          sellerId,
           productId,
           desired:
             (localizedData.en?.slug ?? "").trim() ||
@@ -1680,12 +1690,16 @@ export async function setProductPublished(storeId: string, productId: string, pu
     if (!session?.user?.id) {
       throw new Error("Unauthorized");
     }
-    const productStore = await requireStoreProduct(storeId, productId);
+    const productStore = await requireStoreProduct(storeId, productId, { staff: "products.manage" });
+    // F-09d: the store OWNER's account, and only a product of this store.
+    const sellerId = productStore.seller.sellerId;
+    const { inStore } = productStore;
 
     const product = await db.query.products.findFirst({
       where: and(
         eq(products.id, productId),
-        eq(products.sellerId, session.user.id),
+        eq(products.sellerId, sellerId),
+        inStore,
         isNull(products.deletedAt)
       ),
     });
@@ -1720,7 +1734,7 @@ export async function setProductPublished(storeId: string, productId: string, pu
     const digitalError = published && product.productType === "digital" ? await digitalPublishError(product.sellerId, productId) : null;
     if (digitalError) return { success: false, error: digitalError };
 
-    if (published && !(await canPublishProducts(session.user.id))) {
+    if (published && !(await canPublishProducts(sellerId))) {
       return {
         success: false,
         error: "Your account can't publish products right now",
@@ -1736,7 +1750,7 @@ export async function setProductPublished(storeId: string, productId: string, pu
         updatedAt: new Date().toISOString(),
       })
       // Only over the status checked above: an admin may have taken the product down meanwhile.
-      .where(and(eq(products.id, productId), eq(products.sellerId, session.user.id), isNull(products.deletedAt), eq(products.status, product.status)))
+      .where(and(eq(products.id, productId), eq(products.sellerId, sellerId), inStore, isNull(products.deletedAt), eq(products.status, product.status)))
       .returning();
     if (!updatedProduct.length) {
       return { success: false, error: "The product changed in the meantime. Reload the page and try again." };
@@ -1847,7 +1861,7 @@ export async function answerProductQuestion(data: {
     }
 
     // The store must be the session seller's (a foreign or forged one is not_found).
-    const { inStore } = await requireProductStore(data.storeId);
+    const { inStore, seller } = await requireProductStore(data.storeId, { staff: "products.manage" });
 
     // Verify the question exists and belongs to a product of this seller in that store
     const questionRow = await db
@@ -1865,7 +1879,7 @@ export async function answerProductQuestion(data: {
       .where(
         and(
           eq(products.id, questionRow[0].productId as any),
-          eq(products.sellerId, session.user.id),
+          eq(products.sellerId, seller.sellerId),
           inStore
         )
       );
@@ -1879,8 +1893,9 @@ export async function answerProductQuestion(data: {
       .values({
         questionId: data.questionId,
         answer: data.answer,
-        sellerId: session.user.id,
-        userId: session.user.id,
+        // F-09d: the store owner's answer, written by the signed-in user (owner or staff).
+        sellerId: seller.sellerId,
+        userId: seller.userId,
         isVerified: true,
       })
       .returning();
@@ -1911,12 +1926,12 @@ export async function updateProductAnswer(data: {
     if (!session?.user?.id) {
       throw new Error("Unauthorized");
     }
-    const { inStore } = await requireProductStore(data.storeId);
+    const { inStore, seller } = await requireProductStore(data.storeId, { staff: "products.manage" });
     const storeQuestions = db
       .select({ id: productQuestions.id })
       .from(productQuestions)
       .innerJoin(products, eq(products.id, productQuestions.productId))
-      .where(and(eq(products.sellerId, session.user.id), inStore));
+      .where(and(eq(products.sellerId, seller.sellerId), inStore));
 
     const updated = await db
       .update(productAnswers)
@@ -1927,7 +1942,7 @@ export async function updateProductAnswer(data: {
       .where(
         and(
           eq(productAnswers.id, data.answerId),
-          eq(productAnswers.sellerId, session.user.id),
+          eq(productAnswers.sellerId, seller.sellerId),
           inArray(productAnswers.questionId, storeQuestions)
         )
       )
@@ -2130,7 +2145,10 @@ export async function getSellerQuestions(params?: {
     if (!session?.user?.id) {
       throw new Error("Unauthorized");
     }
-    const inStore = params?.storeId ? (await requireProductStore(params.storeId, { read: true })).inStore : undefined;
+    // With a store, a staff member of that shared store reads the OWNER's questions there (F-09d).
+    const scope = params?.storeId ? await requireProductStore(params.storeId, { read: true, staff: "products.view" }) : null;
+    const inStore = scope?.inStore;
+    const sellerId = scope ? scope.seller.sellerId : session.user.id;
 
     const limit = params?.limit ?? 50;
     const offset = params?.offset ?? 0;
@@ -2155,7 +2173,7 @@ export async function getSellerQuestions(params?: {
           eq(productTranslations.locale, "en")
         )
       )
-      .where(and(eq(products.sellerId, session.user.id), inStore))
+      .where(and(eq(products.sellerId, sellerId), inStore))
       .orderBy(
         asc(productQuestions.isAnswered),
         desc(productQuestions.createdAt)

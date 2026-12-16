@@ -37,7 +37,7 @@ export async function VendorProductsData({
           // No store yet: the account catalog and the seller's own category list.
           taxonomy: { sellerId: seller.sellerId, storeId: null, catalogSplit: false } satisfies TaxonomyScope,
         }))
-      : loadProductStorePage(storeId).then((ctx) => ({
+      : loadProductStorePage(storeId, "products.manage").then((ctx) => ({
           sellerId: ctx.seller.sellerId,
           inStore: ctx.inStore,
           storeId: ctx.store.id,

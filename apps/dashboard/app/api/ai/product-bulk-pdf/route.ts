@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
+import { requireProductSeller } from "@/lib/products/product-store.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { AUTOFILL_PDF_TYPE, countPdfPages } from "@/app/[locale]/(main)/stores/[storeId]/products/add/ai/ai-autofill.dto";
 import { BULK_LIMITS, type BulkErrorCode, type PdfChunkResponse } from "@/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file.dto";
@@ -10,6 +11,9 @@ import { extractPdfRows } from "@/app/[locale]/(main)/stores/[storeId]/products/
  * browser splits the file; a route and not an action, because server actions
  * take 1 MB bodies. Nothing is saved here. Every limit is checked on the bytes
  * that arrive, so a page batch can't be larger than it says.
+ *
+ * Staff (F-09d): with the page's `storeId`, a member of that shared store
+ * with products.manage reads with the OWNER's account (credits and daily cap).
  */
 
 export const maxDuration = 60;
@@ -39,12 +43,14 @@ const intField = (form: FormData, name: string) => {
 };
 
 export async function POST(request: NextRequest) {
-  let sellerId: string;
+  // No seller account of their own: maybe staff of the store in the form (checked below).
+  let sellerId: string | null;
   try {
     sellerId = (await requireSeller({ forWrite: true })).sellerId;
   } catch (error) {
-    if (isAccessError(error)) return fail("unauthorized");
-    throw error;
+    if (!isAccessError(error)) throw error;
+    if (error.code !== "no_seller") return fail("unauthorized");
+    sellerId = null;
   }
 
   // Reject an oversized body before reading it.
@@ -74,6 +80,17 @@ export async function POST(request: NextRequest) {
   const pages = countPdfPages(data);
   if (pages === null || to <= from || pages !== to - from) return fail("invalid");
   if (pages > BULK_LIMITS.pdfPagesPerCall) return fail("pdfTooLong");
+
+  const storeId = form.get("storeId");
+  if (storeId) {
+    try {
+      sellerId = (await requireProductSeller(storeId, "products.manage", { forWrite: true })).sellerId;
+    } catch (error) {
+      if (isAccessError(error)) return fail("unauthorized");
+      throw error;
+    }
+  }
+  if (!sellerId) return fail("unauthorized");
 
   if (!burstLimiter.check(sellerId)) return fail("rateLimited");
 

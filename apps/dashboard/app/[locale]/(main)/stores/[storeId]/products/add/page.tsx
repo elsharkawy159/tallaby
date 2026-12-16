@@ -25,11 +25,11 @@ export default function AddProductPage({ params }: { params: Promise<{ storeId: 
 
 async function AddProductPageContent({ params }: { params: Promise<{ storeId: string }> }) {
   // The URL store, checked against the session (F-87c); the form saves into it.
-  const access = await loadProductStorePage((await params).storeId);
+  const access = await loadProductStorePage((await params).storeId, "products.manage");
   const { seller } = access;
   const [categories, sellerPricing, sellerTaxonomy, linkHost, priceRounding] = await Promise.all([
     getAllCategories(),
-    loadSellerPricing(),
+    loadSellerPricing(access),
     loadSellerTaxonomyOptions(taxonomyScopeOf(access)),
     loadProductLinkHost(seller.sellerId),
     // The store's price rounding rule (F-112b): the form shows the price that will be saved.

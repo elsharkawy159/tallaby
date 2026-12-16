@@ -14,6 +14,7 @@ import {
 } from "./parse-product-import.lib";
 import { MAX_BULK_IMPORT_URLS } from "./parse-product-import.types";
 import type { AddProductFormData, CategoryOption } from "./add-product.schema";
+import { useProductStoreId } from "../_components/product-store.client";
 
 interface UseProductImportOptions {
   categories: CategoryOption[];
@@ -32,6 +33,7 @@ export function useProductImport({
   onBulkUrls,
 }: UseProductImportOptions) {
   const form = useFormContext<AddProductFormData>();
+  const storeId = useProductStoreId();
   const tToast = useTranslations("toast");
   const t = useTranslations("productForm.basic");
   const tBulk = useTranslations("productForm.bulk");
@@ -98,6 +100,7 @@ export function useProductImport({
         const applyResult = await applyProductImportToForm(form, parsed, {
           sellerPricing,
           categories,
+          storeId,
         });
         // The import reset the form, so pasted data (below) stays "manual".
         form.setValue("addedVia", "url");
@@ -122,6 +125,7 @@ export function useProductImport({
       const applyResult = await applyProductImportToForm(form, parseResult.data, {
         sellerPricing,
         categories,
+        storeId,
       });
 
       if (applyResult.imagesImported > 0) {

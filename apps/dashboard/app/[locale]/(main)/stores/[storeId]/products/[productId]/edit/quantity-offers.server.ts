@@ -37,7 +37,7 @@ export async function listQuantityOffers(storeId: string, productId: string): Pr
   if (!UUID.test(String(productId))) return [];
   let sellerId: string;
   try {
-    ({ sellerId } = (await requireStoreProduct(storeId, productId, { read: true })).seller);
+    ({ sellerId } = (await requireStoreProduct(storeId, productId, { read: true, staff: "products.view" })).seller);
   } catch (error) {
     if (isAccessError(error)) return [];
     throw error;
@@ -64,7 +64,7 @@ export async function saveQuantityOffers(input: {
   try {
     const productId = String(input?.productId ?? "");
     if (!UUID.test(productId)) return { success: false, error: "notFound" };
-    const ctx = await requireStoreProduct(input?.storeId, productId);
+    const ctx = await requireStoreProduct(input?.storeId, productId, { staff: "products.manage" });
     const { sellerId } = ctx.seller;
     if (!limiter.check(`quantity-offers:${sellerId}`)) return { success: false, error: "rateLimited" };
 

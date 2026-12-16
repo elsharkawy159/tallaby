@@ -10,6 +10,8 @@ import { buildFormValuesFromImport } from "./build-form-values-from-import.lib"
 export interface ApplyProductImportContext {
   sellerPricing: SellerPricingSettings
   categories: CategoryOption[]
+  /** The page's store: lets a staff member of a shared store copy photos too (F-09d). */
+  storeId?: string
 }
 
 export interface ApplyProductImportResult {

@@ -99,7 +99,7 @@ const isUuid = (value: unknown): value is string =>
 /** The category's products in their current "Featured" order. */
 export async function loadCategoryProductOrder(storeId: string, categoryId: unknown): Promise<CategoryOrderLoadResult> {
   try {
-    const ctx = await requireProductStore(storeId, { read: true });
+    const ctx = await requireProductStore(storeId, { read: true, staff: "products.view" });
     const { seller, inStore } = ctx;
     if (!isUuid(categoryId)) return { success: false, error: "invalidInput" };
     const category = await ownedCategory(ctx, categoryId);
@@ -155,7 +155,7 @@ async function afterChange(sellerId: string, storeId: string) {
 /** Saves the order: the listed products get positions 0..n-1, the rest of the category follows newest first. */
 export async function saveCategoryProductOrder(storeId: string, input: unknown): Promise<CategoryOrderSaveResult> {
   try {
-    const ctx = await requireProductStore(storeId);
+    const ctx = await requireProductStore(storeId, { staff: "products.manage" });
     const { seller, store, inStore } = ctx;
     const parsed = saveCategoryOrderSchema.safeParse(input);
     if (!parsed.success) return { success: false, error: "invalidInput" };
@@ -201,7 +201,7 @@ export async function saveCategoryProductOrder(storeId: string, input: unknown):
 /** Forgets the manual order: the category goes back to newest first. */
 export async function resetCategoryProductOrder(storeId: string, categoryId: unknown): Promise<CategoryOrderSaveResult> {
   try {
-    const ctx = await requireProductStore(storeId);
+    const ctx = await requireProductStore(storeId, { staff: "products.manage" });
     const { seller, store, inStore } = ctx;
     if (!isUuid(categoryId)) return { success: false, error: "invalidInput" };
     const category = await ownedCategory(ctx, categoryId);

@@ -65,7 +65,7 @@ function accessError(error: unknown): "readOnly" | "notFound" | null {
  */
 export async function createDigitalFileUploadUrl(storeId: string, file: { name: string; size: number }): Promise<DigitalUploadUrlResult> {
   try {
-    const { seller, store } = await requireProductStore(storeId);
+    const { seller, store } = await requireProductStore(storeId, { staff: "products.manage" });
     const name = String(file?.name ?? "");
     const size = Number(file?.size);
     if (name.length > 255 || digitalFileProblem({ name, size })) return { success: false, error: "invalidFile" };
@@ -178,7 +178,7 @@ type Outcome =
  */
 export async function saveProductDigital(storeId: string, productId: string, input: unknown): Promise<SaveProductDigitalResult> {
   try {
-    const { seller, store, inStore } = await requireProductStore(storeId);
+    const { seller, store, inStore } = await requireProductStore(storeId, { staff: "products.manage" });
     const parsed = productDigitalInputSchema.safeParse(input);
     if (!parsed.success || typeof productId !== "string" || !UUID_RE.test(productId)) return { success: false, error: "invalidInput" };
     const sellerId = seller.sellerId;

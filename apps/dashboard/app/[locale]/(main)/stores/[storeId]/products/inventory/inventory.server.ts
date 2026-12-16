@@ -29,7 +29,7 @@ function accessErrorCode(code: string): "readOnly" | "notFound" | "unauthorized"
 
 export async function restockAction(storeId: string, input: unknown): Promise<RestockResult> {
   try {
-    const { seller, inStore } = await requireProductStore(storeId);
+    const { seller, inStore } = await requireProductStore(storeId, { staff: "products.manage" });
     const parsed = parseRestockInput(input);
     if (!parsed) return { success: false, error: "invalidInput" };
     const { productId, variantId, add } = parsed;

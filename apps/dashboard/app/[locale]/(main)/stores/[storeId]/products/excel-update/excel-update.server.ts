@@ -240,7 +240,7 @@ async function planFor(q: Queryable, ctx: ProductStoreContext, rows: ParsedSheet
 /** Before → after for every row of the uploaded sheet; writes nothing. */
 export async function previewExcelUpdateAction(storeId: string, formData: FormData): Promise<ExcelPreviewResult> {
   try {
-    const productStore = await requireProductStore(storeId, { read: true });
+    const productStore = await requireProductStore(storeId, { read: true, staff: "products.view" });
     const sheet = await readSheet(formData);
     if (!sheet.ok) return { success: false, error: sheet.error };
     const { plan } = await planFor(db, productStore, sheet.rows, false, await getLocale());
@@ -328,7 +328,7 @@ async function afterWrite(edits: { row: LoadedProduct; before: ProductWrite; aft
 /** Applies the sheet in one transaction (rows locked, re-planned) and clears caches. */
 export async function applyExcelUpdateAction(storeId: string, formData: FormData): Promise<ExcelApplyResult> {
   try {
-    const productStore = await requireProductStore(storeId);
+    const productStore = await requireProductStore(storeId, { staff: "products.manage" });
     const { seller, store, inStore } = productStore;
     const sheet = await readSheet(formData);
     if (!sheet.ok) return { success: false, error: sheet.error };
@@ -380,7 +380,7 @@ const exportIdsSchema = z.array(z.uuid()).max(EXCEL_UPDATE_MAX_ROWS);
  */
 export async function exportExcelUpdateSheetAction(storeId: string, ids: unknown): Promise<ExcelExportResult> {
   try {
-    const { seller, inStore } = await requireProductStore(storeId, { read: true });
+    const { seller, inStore } = await requireProductStore(storeId, { read: true, staff: "products.view" });
     const parsed = exportIdsSchema.safeParse(ids ?? []);
     if (!parsed.success) return { success: false, error: "generic" };
     const wanted = [...new Set(parsed.data)];

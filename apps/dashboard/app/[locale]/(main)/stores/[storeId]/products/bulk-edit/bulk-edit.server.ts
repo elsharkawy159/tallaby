@@ -130,7 +130,7 @@ const isPriceChange = (change: { kind: string }) => change.kind === "price" || c
 /** Before → after for every selected product; writes nothing. */
 export async function previewBulkEditAction(storeId: unknown, input: unknown): Promise<BulkPreviewResult> {
   try {
-    const productStore = await requireProductStore(storeId);
+    const productStore = await requireProductStore(storeId, { staff: "products.manage" });
     const { seller, inStore } = productStore;
     const parsed = bulkEditInputSchema.safeParse(input);
     if (!parsed.success) return { success: false, error: "invalidInput" };
@@ -155,7 +155,7 @@ export async function previewBulkEditAction(storeId: unknown, input: unknown): P
 /** Applies the change in one transaction and returns a signed 10-minute Undo token. */
 export async function applyBulkEditAction(storeId: unknown, input: unknown): Promise<BulkApplyResult> {
   try {
-    const productStore = await requireProductStore(storeId);
+    const productStore = await requireProductStore(storeId, { staff: "products.manage" });
     const { seller, store, inStore } = productStore;
     const parsed = bulkEditInputSchema.safeParse(input);
     if (!parsed.success) return { success: false, error: "invalidInput" };
@@ -205,7 +205,7 @@ export async function undoBulkEditAction(storeId: unknown, token: unknown): Prom
   try {
     // The token is bound to the seller; a product outside this store is never
     // loaded (inStore), so it counts as a conflict and is left alone.
-    const { seller, store, inStore } = await requireProductStore(storeId);
+    const { seller, store, inStore } = await requireProductStore(storeId, { staff: "products.manage" });
     const payload = verifyUndoToken(token, undoKey());
     if (!payload || payload.sellerId !== seller.sellerId) return { success: false, error: "expired" };
     const ids = [...new Set(payload.entries.map((e) => e.id))].slice(0, 500);

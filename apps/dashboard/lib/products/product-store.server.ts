@@ -3,12 +3,17 @@ import { notFound } from "next/navigation";
 import { redirect } from "@/i18n/navigation";
 import { getLocale } from "next-intl/server";
 import { productInStore, storeHasProduct, taxonomyItemsInStore, type TaxonomyScope } from "@workspace/lib/stores/scope/server";
+import { STAFF_PERMISSIONS, type StaffPermission } from "@workspace/lib/staff";
 import type { AccessOptions } from "@/lib/auth/access.lib";
 import {
   AccessError,
   isAccessError,
+  requireSeller,
   requireStore,
+  resolveStaffStore,
+  type RequireSellerOptions,
   type SellerContext,
+  type StoreActor,
   type StoreContext,
 } from "@/lib/auth/require-seller.server";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
@@ -33,9 +38,22 @@ import { isSwitchOn } from "@/lib/stores/platform-switches.server";
  * status never owned them: blocking writes there would lock a seller whose
  * primary store an admin suspended out of their whole catalog, which today
  * they are not. Reads never check the status (the pages show read-only data).
+ *
+ * Staff (F-09d): an entry point a staff member may also use passes `staff`
+ * with its permission, a literal in the calling code. A store shared with the
+ * session user then gives the OWNER's account in `seller` (`seller.sellerId`
+ * for every query, `seller.userId` = the actor) and the member in `actor`;
+ * any other store runs exactly the owner code. Without `staff` the helpers
+ * stay owner-only (coupons, apps, settings call them too).
  */
 
+/** The permissions a products entry point may ask for (F-09d). */
+export type ProductPermission = Extract<StaffPermission, "products.view" | "products.manage" | "products.purge">;
+
 export type ProductStoreContext = {
+  /** Who acts: the owner (every permission) or a staff member of the store (F-09d). */
+  actor: StoreActor;
+  /** The store OWNER's account: `sellerId` filters every query, `userId` is the actor. */
   seller: SellerContext;
   store: StoreContext;
   catalogSplit: boolean;
@@ -46,19 +64,51 @@ export type ProductStoreContext = {
 export type ProductStoreOptions = AccessOptions & {
   /** A read (page, list, export): never refused for the store's status. Default: a write. */
   read?: boolean;
+  /** Also open to staff of a shared store with this permission (F-09d). Omitted: owner only. */
+  staff?: ProductPermission;
 };
+
+const ownerActor = (userId: string): StoreActor => ({ userId, kind: "owner", role: null, permissions: STAFF_PERMISSIONS });
 
 /** The store named by the request, owned by the session's seller, with the product condition for it. */
 export async function requireProductStore(
   storeId: unknown,
   options: ProductStoreOptions = {},
 ): Promise<ProductStoreContext> {
-  const { read = false, ...access } = options;
+  const { read = false, staff, ...access } = options;
   const catalogSplit = await isSwitchOn("stores_catalog_split");
   // After the split a product write is a write to that store: archived/suspended stores are read-only.
   const storeAccess: AccessOptions = !read && catalogSplit ? { ...access, forWrite: true } : access;
+  // A store shared with the session user (F-09d); null runs the owner code unchanged.
+  const shared = staff ? await resolveStaffStore(storeId, staff, storeAccess) : null;
+  if (shared) {
+    const { actor, seller, store } = shared;
+    return { actor, seller, store, catalogSplit, inStore: productInStore(store.id, { catalogSplit, scope: "managed" }) };
+  }
   const { seller, store } = await requireStore(typeof storeId === "string" ? storeId : "", storeAccess);
-  return { seller, store, catalogSplit, inStore: productInStore(store.id, { catalogSplit, scope: "managed" }) };
+  return {
+    actor: ownerActor(seller.userId),
+    seller,
+    store,
+    catalogSplit,
+    inStore: productInStore(store.id, { catalogSplit, scope: "managed" }),
+  };
+}
+
+/**
+ * For a products action that is per account, not per store (the file import's
+ * AI status and column mapping, the URL import's photo copy): with the page's
+ * `storeId`, a staff member of that shared store gets the OWNER's account
+ * (F-09d); otherwise exactly `requireSeller(options)`.
+ */
+export async function requireProductSeller(
+  storeId: unknown,
+  permission: ProductPermission,
+  options: RequireSellerOptions = {},
+): Promise<SellerContext> {
+  const shared =
+    storeId === undefined || storeId === null || storeId === "" ? null : await resolveStaffStore(storeId, permission, options);
+  return shared ? shared.seller : requireSeller(options);
 }
 
 /**
@@ -110,10 +160,11 @@ export async function requireStoreProduct(
  * `requireProductStore` for a `/stores/[storeId]/products/*` page (a read). A
  * missing, deleted, foreign or forged store is a 404, as on every other store
  * page (`loadStorePage`); no session goes to login, no seller row to signup.
+ * `staff`: the permission a staff member needs to open the page (F-09d).
  */
-export async function loadProductStorePage(storeId: string): Promise<ProductStoreContext> {
+export async function loadProductStorePage(storeId: string, staff?: ProductPermission): Promise<ProductStoreContext> {
   try {
-    return await requireProductStore(storeId, { read: true });
+    return await requireProductStore(storeId, staff ? { read: true, staff } : { read: true });
   } catch (error) {
     if (isAccessError(error)) {
       if (error.code === "unauthorized") redirect({ href: "/login", locale: await getLocale() });

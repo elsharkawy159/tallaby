@@ -70,7 +70,7 @@ vi.mock("@workspace/lib/billing/order-lock", () => ({ getOrderLock: async () => 
 vi.mock("@workspace/lib/billing/server", () => ({ getBillingState: vi.fn() }));
 vi.mock("@/lib/billing/billing-state.server", () => ({ loadBillingState: vi.fn() }));
 
-const { resolveSharedStore, resolveSharedOrders, requireOrderAccess, isAccessError } = await import("./require-seller.server");
+const { resolveSharedStore, resolveStaffStore, resolveSharedOrders, requireOrderAccess, isAccessError } = await import("./require-seller.server");
 
 const OWNER = "11111111-1111-4111-8111-111111111111";
 const STAFF = "22222222-2222-4222-8222-222222222222";
@@ -263,5 +263,46 @@ describe("a staff member who also has their own seller account", () => {
   it("falls back to their own (owner) path where they are no member", async () => {
     expect(await resolveSharedOrders([ORDER], "orders.manage")).toBeNull();
     expect(await resolveSharedStore(STORE, "orders.view")).toBeNull();
+  });
+});
+
+describe("resolveStaffStore (F-09d, products): resolveSharedStore without the order lock", () => {
+  it("is null for the owner's own store and for a non-uuid id, so the owner code runs unchanged", async () => {
+    state.sessionUserId = OWNER;
+    expect(await resolveStaffStore(STORE, "products.manage")).toBeNull();
+    expect(await resolveStaffStore("nope", "products.manage")).toBeNull();
+  });
+
+  it("gives a products member of THIS store the owner's account and themself as actor, even while orders are locked", async () => {
+    state.sessionUserId = STAFF;
+    state.ordersLocked = true;
+    member("products");
+    const shared = await resolveStaffStore(STORE, "products.manage");
+    expect(shared?.seller).toMatchObject({ sellerId: OWNER, userId: STAFF });
+    expect(shared?.actor).toMatchObject({ kind: "staff", role: "products", userId: STAFF });
+    expect(shared?.store.id).toBe(STORE);
+  });
+
+  it("refuses a role without the permission: orders and website may view, never manage or purge", async () => {
+    state.sessionUserId = STAFF;
+    for (const role of ["orders", "website"]) {
+      member(role);
+      expect((await resolveStaffStore(STORE, "products.view"))?.seller.sellerId).toBe(OWNER);
+      expect(await codeOf(() => resolveStaffStore(STORE, "products.manage"))).toBe("forbidden");
+    }
+    member("products");
+    expect(await codeOf(() => resolveStaffStore(STORE, "products.purge"))).toBe("forbidden");
+    member("manager");
+    expect((await resolveStaffStore(STORE, "products.purge"))?.seller.sellerId).toBe(OWNER);
+  });
+
+  it("is not_found for staff of another store and for removed or left members", async () => {
+    state.sessionUserId = STAFF;
+    member("products", OWNER_STORE_2);
+    expect(await codeOf(() => resolveStaffStore(STORE, "products.view"))).toBe("not_found");
+    for (const status of ["removed", "left"]) {
+      member("products", STORE, status);
+      expect(await codeOf(() => resolveStaffStore(STORE, "products.view"))).toBe("not_found");
+    }
   });
 });

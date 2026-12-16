@@ -15,13 +15,11 @@ import { getProduct } from "@/actions/products";
 import { getAllCategories } from "@/actions/categories";
 import { EditProduct } from "./edit-product";
 import { buildEditDefaultValues } from "./edit-product.lib";
-import { getSellerProfile } from "@/lib/sellers/seller-profile.server";
-import { getBillingState } from "@workspace/lib/billing/server";
-import { DEFAULT_COMMISSION_RATE } from "@/lib/utils/product-pricing.lib";
 import { loadProductStorePage, taxonomyScopeOf } from "@/lib/products/product-store.server";
 import { loadProductStoreRounding } from "@/lib/products/price-rounding.server";
 import { loadSellerTaxonomyOptions } from "../../categories-brands/categories-brands.data";
 import { loadProductLinkHost } from "../../add/product-link-host.data";
+import { loadSellerPricing } from "../../add/seller-pricing.data";
 import { loadProductStoreLinks } from "../../_components/product-store-links.data";
 import { loadProductViewStats } from "../../_components/product-views.data";
 import { loadProductSocialProof } from "../../social-proof/social-proof.data";
@@ -61,18 +59,18 @@ async function EditProductPageContent({
   // A mistyped or old link: show the 404 instead of a uuid cast error (500) from the queries below.
   if (!UUID.test(productId)) notFound();
   // The URL store, checked against the session (a foreign or forged one is a 404); a product outside it is a 404 too (F-87c).
-  const access = await loadProductStorePage(storeId);
+  const access = await loadProductStorePage(storeId, "products.manage");
   const { store } = access;
   const sellerId = access.seller.sellerId;
-  const [productResult, categoriesRes, sellerProfile, sellerTaxonomy, linkHost, socialProof, billing, priceRounding] =
+  const [productResult, categoriesRes, pricing, sellerTaxonomy, linkHost, socialProof, priceRounding] =
     await Promise.all([
       getProduct(store.id, productId),
       getAllCategories(),
-      getSellerProfile(),
+      // The store owner's pricing settings (a staff member gets the owner's, F-09d).
+      loadSellerPricing(access),
       loadSellerTaxonomyOptions(taxonomyScopeOf(access)),
       loadProductLinkHost(sellerId),
       loadProductSocialProof(sellerId, productId, access.inStore),
-      getBillingState(),
       // The store's price rounding rule (F-112b): the form shows the price that will be saved.
       loadProductStoreRounding(access),
     ]);
@@ -87,19 +85,7 @@ async function EditProductPageContent({
   // Product type and files (F-108a): names and sizes only, no download links.
   const digital = await loadProductDigital(sellerId, productId, access.inStore);
   const categories = (categoriesRes.data || []) as CategoryOption[];
-  const seller = sellerProfile.success ? sellerProfile.data : null;
-  const sellerPricing = {
-    commissionRate: seller?.commissionRate ?? DEFAULT_COMMISSION_RATE,
-    isCommissionExempt: seller?.isCommissionExempt ?? false,
-    sellerFreeDelivery: seller?.freeDelivery ?? false,
-    feeTrialStartedAt: seller?.feeTrialStartedAt ?? null,
-    feeTrialEndsAt: seller?.feeTrialEndsAt ?? null,
-    feeBilling: { usdLive: billing.usdLive, marketRate: billing.marketRate },
-    plan: seller?.plan ?? null,
-    planExpiresAt: seller?.planExpiresAt ?? null,
-    planGraceUntil: seller?.planGraceUntil ?? null,
-    priceRounding,
-  };
+  const sellerPricing = { ...pricing, priceRounding };
   const defaultValues = {
     ...buildEditDefaultValues(product as Parameters<typeof buildEditDefaultValues>[0], sellerPricing),
     showLiveViews: socialProof.showLiveViews,

@@ -13,6 +13,7 @@ import { cn, getPublicUrl } from "@/lib/utils";
 import { PRODUCT_IMAGE_ACCEPT } from "@/lib/images/image-format.lib";
 import { prepareImageForUpload } from "@/lib/images/prepare-image.client";
 import { RemoteImage } from "@/components/media/remote-image";
+import { useProductStoreId } from "@/app/[locale]/(main)/stores/[storeId]/products/_components/product-store.client";
 
 interface FileToUpload {
   file?: File;
@@ -62,6 +63,8 @@ export function ImageUpload({
 }: ImageUploadProps) {
   const tToast = useTranslations("toast");
   const t = useTranslations("inputs.imageUpload");
+  // The Products page's store: a staff member's uploads go to the owner's folder (F-09d).
+  const storeId = useProductStoreId();
 
   const [files, setFiles] = useState<FileToUpload[]>(() =>
     value.map((file) => ({ liveSource: file, isUploaded: true }))
@@ -117,7 +120,7 @@ export function ImageUpload({
     async (file: File): Promise<string | null> => {
       try {
         // Signed upload into the seller's own folder (the bucket refuses direct writes, 0153).
-        const path = await uploadProductImage(file);
+        const path = await uploadProductImage(file, storeId);
         setFiles((prev) =>
           prev.map((item) =>
             item.file === file ? { ...item, liveSource: path, isUploaded: true } : item
@@ -130,7 +133,7 @@ export function ImageUpload({
         return null;
       }
     },
-    [tToast]
+    [tToast, storeId]
   );
 
   const uploadVideo = async (file: File) => {
@@ -138,7 +141,8 @@ export function ImageUpload({
     setUploadingVideos((list) => [...list, { key, name: file.name, progress: 0 }]);
     try {
       const path = await uploadProductVideo(file, (progress) =>
-        setUploadingVideos((list) => list.map((item) => (item.key === key ? { ...item, progress } : item)))
+        setUploadingVideos((list) => list.map((item) => (item.key === key ? { ...item, progress } : item))),
+        storeId
       );
       const current = videosRef.current;
       if (current) {

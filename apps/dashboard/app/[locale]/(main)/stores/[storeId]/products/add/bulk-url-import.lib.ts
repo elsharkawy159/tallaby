@@ -31,6 +31,8 @@ export interface BulkProductItem {
 export interface BulkScrapeContext {
   sellerPricing: SellerPricingSettings
   categories: CategoryOption[]
+  /** The page's store: lets a staff member of a shared store copy photos too (F-09d). */
+  storeId?: string
 }
 
 const FETCH_CONCURRENCY = 3;

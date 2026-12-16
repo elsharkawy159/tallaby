@@ -131,7 +131,9 @@ const COUPON_PICKER_LIMIT = 40;
  * already-chosen ones so they stay visible. Only products of the named store
  * (F-87c: the store must be the session seller's, products filtered with
  * `productInStore`, scope `managed`); ids from the client just narrow that.
- * The cross-sell form uses it too, with its page's store.
+ * The cross-sell form uses it too, with its page's store: a read of the
+ * store's products, so staff with products.view may use it (F-09d); saving a
+ * coupon stays owner-only.
  */
 export async function searchCouponProducts(input: {
   storeId: string;
@@ -140,7 +142,7 @@ export async function searchCouponProducts(input: {
 }): Promise<CouponProductOption[]> {
   let scope: Awaited<ReturnType<typeof requireProductStore>>;
   try {
-    scope = await requireProductStore(input?.storeId, { read: true });
+    scope = await requireProductStore(input?.storeId, { read: true, staff: "products.view" });
   } catch (error) {
     if (isAccessError(error)) return [];
     throw error;

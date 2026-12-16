@@ -22,7 +22,7 @@ export type TaxonomyContext = { scope: TaxonomyScope; storeId: string; inStore: 
 
 /** The session seller's own store (`requireProductStore`): a foreign, deleted or forged id is "not found". */
 export async function requireTaxonomyStore(storeId: unknown, options: { read?: boolean } = {}): Promise<TaxonomyContext> {
-  const ctx = options.read ? await requireProductStore(storeId, { read: true }) : await requireProductStore(storeId);
+  const ctx = options.read ? await requireProductStore(storeId, { read: true, staff: "products.view" }) : await requireProductStore(storeId, { staff: "products.manage" });
   return { scope: taxonomyScopeOf(ctx), storeId: ctx.store.id, inStore: ctx.inStore };
 }
 

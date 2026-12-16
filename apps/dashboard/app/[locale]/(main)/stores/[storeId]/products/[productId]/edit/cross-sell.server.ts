@@ -38,7 +38,7 @@ export async function listCrossSells(storeId: string, productId: string): Promis
   if (!UUID.test(String(productId))) return [];
   let sellerId: string;
   try {
-    ({ sellerId } = (await requireStoreProduct(storeId, productId, { read: true })).seller);
+    ({ sellerId } = (await requireStoreProduct(storeId, productId, { read: true, staff: "products.view" })).seller);
   } catch (error) {
     if (isAccessError(error)) return [];
     throw error;
@@ -92,7 +92,7 @@ export async function addCrossSell(input: {
     if (!discount || !UUID.test(productId) || !UUID.test(offerProductId) || productId === offerProductId) {
       return { success: false, error: "invalid" };
     }
-    const ctx = await requireStoreProduct(input?.storeId, productId);
+    const ctx = await requireStoreProduct(input?.storeId, productId, { staff: "products.manage" });
     const { sellerId } = ctx.seller;
     if (!limiter.check(`cross-sell:${sellerId}`)) return { success: false, error: "rateLimited" };
     // Both products in the page's store (not only the same seller): one read, the shared condition.
@@ -117,7 +117,7 @@ export async function addCrossSell(input: {
 export async function setCrossSellActive(input: { storeId: string; id: string; productId: string; isActive: boolean }): Promise<CrossSellResult> {
   try {
     if (!UUID.test(String(input?.id)) || !UUID.test(String(input?.productId))) return { success: false, error: "invalid" };
-    const ctx = await requireStoreProduct(input?.storeId, input.productId);
+    const ctx = await requireStoreProduct(input?.storeId, input.productId, { staff: "products.manage" });
     const { sellerId } = ctx.seller;
     // The offer must hang off the checked product: a row id alone never reaches another store's offer.
     const updated = await db
@@ -135,7 +135,7 @@ export async function setCrossSellActive(input: { storeId: string; id: string; p
 export async function removeCrossSell(input: { storeId: string; id: string; productId: string }): Promise<CrossSellResult> {
   try {
     if (!UUID.test(String(input?.id)) || !UUID.test(String(input?.productId))) return { success: false, error: "invalid" };
-    const ctx = await requireStoreProduct(input?.storeId, input.productId);
+    const ctx = await requireStoreProduct(input?.storeId, input.productId, { staff: "products.manage" });
     const { sellerId } = ctx.seller;
     await db
       .delete(productCrossSells)

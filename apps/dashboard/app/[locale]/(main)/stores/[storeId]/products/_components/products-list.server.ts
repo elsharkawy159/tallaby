@@ -37,7 +37,7 @@ export async function exportFilteredProductsAction(
 ): Promise<{ success: true; products: VendorProduct[] } | { success: false }> {
   try {
     // The page's store, checked against the session (F-87c slice 2): only its products are exported.
-    const [{ seller, inStore }, locale] = await Promise.all([requireProductStore(storeId, { read: true }), getLocale()]);
+    const [{ seller, inStore }, locale] = await Promise.all([requireProductStore(storeId, { read: true, staff: "products.view" }), getLocale()]);
     return {
       success: true,
       products: await listSellerProductsForExport(seller.sellerId, inStore, parseListFilters(filters), locale),
@@ -52,7 +52,7 @@ export async function listFilteredProductIdsAction(
   filters: unknown,
 ): Promise<{ success: true; ids: string[] } | { success: false }> {
   try {
-    const [{ seller, inStore }, locale] = await Promise.all([requireProductStore(storeId, { read: true }), getLocale()]);
+    const [{ seller, inStore }, locale] = await Promise.all([requireProductStore(storeId, { read: true, staff: "products.view" }), getLocale()]);
     return { success: true, ids: await listSellerProductIds(seller.sellerId, inStore, parseListFilters(filters), locale) };
   } catch (error) {
     return failure(error, "list ids");
@@ -71,7 +71,7 @@ export async function bulkSetPublishedAction(
 ): Promise<{ success: true; done: number; failed: number; live?: LiveSite } | { success: false }> {
   try {
     // The store is the page's, checked against the session (F-87c); only its products are touched.
-    const { seller, store, inStore } = await requireProductStore(storeId);
+    const { seller, store, inStore } = await requireProductStore(storeId, { staff: "products.manage" });
     const wanted = Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string").slice(0, MAX_BULK_PUBLISH) : [];
     const own = await loadOwnProductStatuses(seller.sellerId, wanted, inStore);
     const candidates = own.filter((p) => p.status !== "rejected" && (p.status === "active") !== published);

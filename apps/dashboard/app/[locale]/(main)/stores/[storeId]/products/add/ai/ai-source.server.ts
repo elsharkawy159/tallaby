@@ -22,7 +22,7 @@ const RECENT_AUTOFILL_MS = 24 * 60 * 60 * 1000
 export async function markProductAiAssisted(storeId: string, productId: string, mode: "add" | "edit"): Promise<{ success: boolean }> {
   try {
     if (typeof productId !== "string" || (mode !== "add" && mode !== "edit")) return { success: false }
-    const { seller, store, inStore } = await requireProductStore(storeId)
+    const { seller, store, inStore } = await requireProductStore(storeId, { staff: "products.manage" })
     const used = await countAiUsageSince(seller.sellerId, AUTOFILL_FEATURE, new Date(Date.now() - RECENT_AUTOFILL_MS))
     if (used === 0) return { success: false }
 

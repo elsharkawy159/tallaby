@@ -104,7 +104,13 @@ async function sendPdfChunk(body: FormData): Promise<PdfChunkResponse> {
  * pages 6 to 10" would pay for all 20 pages four times. Object streams are off
  * so the server can count the pages it receives.
  */
-export async function readPdfRows(file: File, buffer: ArrayBuffer, onProgress: (progress: PdfProgress) => void): Promise<MappedRow[]> {
+export async function readPdfRows(
+  file: File,
+  buffer: ArrayBuffer,
+  onProgress: (progress: PdfProgress) => void,
+  /** The page's store: a staff member reads with the owner's AI credits (F-09d). */
+  storeId = "",
+): Promise<MappedRow[]> {
   const { PDFDocument } = await import("pdf-lib");
   let document: Awaited<ReturnType<typeof PDFDocument.load>>;
   try {
@@ -132,6 +138,7 @@ export async function readPdfRows(file: File, buffer: ArrayBuffer, onProgress: (
     body.append("to", String(to));
     body.append("totalPages", String(totalPages));
     body.append("fileBytes", String(file.size));
+    if (storeId) body.append("storeId", storeId);
 
     const response = await sendPdfChunk(body);
     if (!response.ok) throw new PdfReadFailure(response.error);

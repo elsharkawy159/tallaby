@@ -242,6 +242,28 @@ export async function resolveSharedStore(
   permission: StaffPermission,
   options: RequireSellerOptions = {},
 ): Promise<StoreAccessContext | null> {
+  return resolveShared(storeId, permission, options, requireOrdersStoreAccess);
+}
+
+/**
+ * `resolveSharedStore` for a store-scoped entry point outside orders (F-09d,
+ * products): the same rules with `requireStoreAccess`, so no order lock. Null
+ * means "run the owner code unchanged".
+ */
+export async function resolveStaffStore(
+  storeId: unknown,
+  permission: StaffPermission,
+  options: RequireSellerOptions = {},
+): Promise<StoreAccessContext | null> {
+  return resolveShared(storeId, permission, options, requireStoreAccess);
+}
+
+async function resolveShared(
+  storeId: unknown,
+  permission: StaffPermission,
+  options: RequireSellerOptions,
+  check: (storeId: string, permission: StaffPermission, options: RequireSellerOptions) => Promise<StoreAccessContext>,
+): Promise<StoreAccessContext | null> {
   const userId = await loadSession(options.verifiedSession === true);
   if (!userId) throw new AccessError("unauthorized");
   const own = await loadSeller(userId);
@@ -251,7 +273,7 @@ export async function resolveSharedStore(
   }
   if (own && (await loadStore(own.id, storeId))) return null;
   try {
-    return await requireOrdersStoreAccess(storeId, permission, options);
+    return await check(storeId, permission, options);
   } catch (error) {
     if (own && isAccessError(error) && error.code === "not_found") return null;
     throw error;

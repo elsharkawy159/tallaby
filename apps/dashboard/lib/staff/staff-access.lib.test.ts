@@ -9,8 +9,11 @@ describe("staffLandingPath (F-09d)", () => {
     expect(staffLandingPath(STORE, "manager")).toBe(`/stores/${STORE}/orders`);
   });
 
+  it("opens Products for the products role (F-09d)", () => {
+    expect(staffLandingPath(STORE, "products")).toBe(`/stores/${STORE}/products`);
+  });
+
   it("keeps the shared store's page for roles whose area isn't open yet", () => {
-    expect(staffLandingPath(STORE, "products")).toBe(`/stores/${STORE}/team-access`);
     expect(staffLandingPath(STORE, "website")).toBe(`/stores/${STORE}/team-access`);
   });
 });

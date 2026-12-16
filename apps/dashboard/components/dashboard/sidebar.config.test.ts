@@ -472,6 +472,21 @@ describe("resolveSidebar in a store shared with the user (F-09c)", () => {
     }
   });
 
+  it("opens Products, its pages and Reviews to the products role only (F-09d)", () => {
+    const products = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: ["products.view", "products.manage", "media.manage"] } }));
+    expect(products).toEqual([
+      `/stores/${SHARED}/team-access`,
+      `/stores/${SHARED}/products`,
+      `/stores/${SHARED}/products/categories`,
+      `/stores/${SHARED}/products/brands`,
+      `/stores/${SHARED}/products/inventory`,
+      `/stores/${SHARED}/reviews`,
+    ]);
+    // products.view alone (the orders and website roles) opens no Products page: they have no read-only mode.
+    const viewOnly = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: ["website.manage", "website.publish", "media.manage", "products.view"] } }));
+    expect(viewOnly.some((href) => href.includes("/products") || href.endsWith("/reviews"))).toBe(false);
+  });
+
   it("never shows wallet, plan, earnings, settings, apps or affiliate to a manager", () => {
     const entries = resolveSidebar(SIDEBAR_CONFIG, {
       storeId: SHARED,

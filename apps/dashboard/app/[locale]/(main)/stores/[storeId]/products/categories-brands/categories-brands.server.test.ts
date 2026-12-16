@@ -131,7 +131,7 @@ describe("a refused store (foreign, deleted, forged)", () => {
     expect(await actions.deleteTaxonomyItem(OTHER, "brand", ITEM)).toEqual(notFound);
     expect(await actions.reorderTaxonomyItems(OTHER, "category", [ITEM])).toEqual(notFound);
     expect(await actions.setProductSellerTaxonomy(OTHER, PRODUCT, { sellerCategoryId: ITEM, sellerBrandId: null })).toEqual(notFound);
-    expect(mocks.requireProductStore).toHaveBeenCalledWith(OTHER);
+    expect(mocks.requireProductStore).toHaveBeenCalledWith(OTHER, { staff: "products.manage" });
     expect(fake.state.calls).toEqual([]);
   });
 

@@ -112,7 +112,7 @@ export async function loadBundle(storeId: string, productId: string): Promise<Bu
   if (!UUID.test(String(productId))) return EMPTY;
   let ctx: Awaited<ReturnType<typeof requireStoreProduct>>;
   try {
-    ctx = await requireStoreProduct(storeId, productId, { read: true });
+    ctx = await requireStoreProduct(storeId, productId, { read: true, staff: "products.view" });
   } catch (error) {
     if (isAccessError(error)) return EMPTY;
     throw error;
@@ -215,7 +215,7 @@ export async function searchBundleItems(input: { storeId: string; productId: str
   if (!UUID.test(productId) || text.length === 0) return [];
   let ctx: Awaited<ReturnType<typeof requireStoreProduct>>;
   try {
-    ctx = await requireStoreProduct(input?.storeId, productId, { read: true });
+    ctx = await requireStoreProduct(input?.storeId, productId, { read: true, staff: "products.view" });
   } catch (error) {
     if (isAccessError(error)) return [];
     throw error;
@@ -322,7 +322,7 @@ export async function saveBundle(input: { storeId: string; productId: string; is
   try {
     const productId = String(input?.productId ?? "");
     if (!UUID.test(productId)) return { success: false, error: "notFound" };
-    const ctx = await requireStoreProduct(input?.storeId, productId, { forWrite: true });
+    const ctx = await requireStoreProduct(input?.storeId, productId, { forWrite: true, staff: "products.manage" });
     const { sellerId } = ctx.seller;
     if (!limiter.check(`bundles:${sellerId}`)) return { success: false, error: "rateLimited" };
 

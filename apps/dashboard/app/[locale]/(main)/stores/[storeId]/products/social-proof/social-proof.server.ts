@@ -59,7 +59,7 @@ async function productPageInvalidation(productId: string, sellerId: string, stat
  */
 export async function saveProductSocialProof(storeId: string, productId: string, input: unknown): Promise<SocialProofResult> {
   try {
-    const { seller, inStore } = await requireProductStore(storeId);
+    const { seller, inStore } = await requireProductStore(storeId, { staff: "products.manage" });
     const parsed = productSocialProofSchema.safeParse(input);
     if (!parsed.success || typeof productId !== "string") return { success: false, error: "invalidInput" };
     const { showLiveViews, trackStock, showLowStockBadge, lowStockThreshold, minOrderQuantity, hideWhenOutOfStock, preorderEnabled, preorderShipsAt, preorderShipsInDays, videos, pageOptions, directCheckout, hideFromListings, reviews: list } = parsed.data;

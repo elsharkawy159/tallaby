@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   autoPublishStoreIfReady: vi.fn(),
   requireStoreProduct: vi.fn(),
   access: { allowed: true, status: "approved" } as { allowed: boolean; status?: string },
+  sessionUserId: "11111111-1111-4111-8111-111111111111",
+  getSellerAccess: vi.fn(),
 }));
 
 vi.mock("@workspace/db", () => ({
@@ -47,9 +49,9 @@ vi.mock("@workspace/lib", () => ({ normalizePrice: vi.fn() }));
 vi.mock("@workspace/lib/products/slug/server", () => ({ resolveProductSlug: vi.fn() }));
 vi.mock("@workspace/tiptap", () => ({ isRichTextEmpty: () => true, sanitizeRichTextHtml: (html: string) => html }));
 vi.mock("xlsx", () => ({}));
-vi.mock("@/actions/auth", () => ({ getUser: async () => ({ user: { id: SELLER } }) }));
+vi.mock("@/actions/auth", () => ({ getUser: async () => ({ user: { id: mocks.sessionUserId } }) }));
 vi.mock("@/lib/i18n/revalidate-dashboard-path.server", () => ({ revalidateDashboardPath: vi.fn() }));
-vi.mock("@/lib/auth/seller-access", () => ({ getSellerAccess: async () => mocks.access }));
+vi.mock("@/lib/auth/seller-access", () => ({ getSellerAccess: mocks.getSellerAccess }));
 vi.mock("@/lib/products/product-store.server", () => ({
   assertProductTaxonomyInStore: vi.fn(),
   requireProductStore: vi.fn(),
@@ -67,6 +69,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.updates = [];
   mocks.access = { allowed: true, status: "approved" };
+  mocks.sessionUserId = SELLER;
+  mocks.getSellerAccess.mockImplementation(async () => mocks.access);
   mocks.product = { id: PRODUCT, sellerId: SELLER, storeId: STORE, categoryId: "c1", status: "draft", images: ["a.jpg"] };
   mocks.requireStoreProduct.mockResolvedValue({ seller: { sellerId: SELLER, userId: SELLER }, store: { id: STORE } });
   mocks.autoPublishStoreIfReady.mockResolvedValue(false);
@@ -101,6 +105,18 @@ describe("setProductPublished and the store going live", () => {
 
     expect(mocks.updates).toEqual([]);
     expect(mocks.autoPublishStoreIfReady).not.toHaveBeenCalled();
+  });
+
+  it("a staff member of the shared store publishes in the OWNER's account and is the actor (F-09d)", async () => {
+    const STAFF = "55555555-5555-4555-8555-555555555555";
+    mocks.sessionUserId = STAFF;
+    mocks.requireStoreProduct.mockResolvedValue({ seller: { sellerId: SELLER, userId: STAFF }, store: { id: STORE }, inStore: "IN" });
+
+    expect(await setProductPublished(STORE, PRODUCT, true)).toMatchObject({ success: true });
+    expect(mocks.requireStoreProduct).toHaveBeenCalledWith(STORE, PRODUCT, { staff: "products.manage" });
+    // The owner's account decides whether products may go live, never the member's.
+    expect(mocks.getSellerAccess).toHaveBeenCalledWith(SELLER);
+    expect(mocks.autoPublishStoreIfReady).toHaveBeenCalledExactlyOnceWith(SELLER, STORE, STAFF);
   });
 
   it("does not ask for a product outside the store", async () => {

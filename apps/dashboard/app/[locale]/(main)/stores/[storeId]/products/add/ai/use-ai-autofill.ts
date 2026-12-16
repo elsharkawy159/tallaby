@@ -198,7 +198,7 @@ export function useAiAutofill ({
             ? await prepareImageForUpload(file)
             : await convertToJpegFile(file)
           // Signed upload into the seller's own folder (the bucket refuses direct writes, 0153).
-          return await uploadProductImage(upload)
+          return await uploadProductImage(upload, productStoreId)
         } catch {
           return null
         }

@@ -30,16 +30,20 @@ const rowsOf = <T,>(result: unknown): T[] =>
  * before the split the seller's, so the same rows). Views and orders still
  * come from every store of the seller, as a product's page can be visited on
  * each store that shows it. `null`: the account (the old /products page).
+ *
+ * A staff member of a shared store (F-09d) sees that store's views only, and
+ * the order counts only with orders.view (else they are hidden, like a lock).
  */
 export async function loadProductViewStats(storeId: string | null, productIds?: string[]): Promise<ProductViewStats> {
   try {
-    const [{ sellerId, inStore }, { stores }] = await Promise.all([
-      storeId === null
-        ? requireSeller().then((seller) => ({ sellerId: seller.sellerId, inStore: undefined }))
-        : requireProductStore(storeId, { read: true }).then((ctx) => ({ sellerId: ctx.seller.sellerId, inStore: ctx.inStore })),
-      getSellerStores(),
-    ]);
-    const storeIds = stores.map((s) => s.id);
+    const { sellerId, inStore, staffStore } = await (storeId === null
+      ? requireSeller().then((seller) => ({ sellerId: seller.sellerId, inStore: undefined, staffStore: null }))
+      : requireProductStore(storeId, { read: true, staff: "products.view" }).then((ctx) => ({
+          sellerId: ctx.seller.sellerId,
+          inStore: ctx.inStore,
+          staffStore: ctx.actor.kind === "staff" ? { id: ctx.store.id, ordersVisible: ctx.actor.permissions.includes("orders.view") } : null,
+        })));
+    const storeIds = staffStore ? [staffStore.id] : (await getSellerStores()).stores.map((s) => s.id);
     const days = PRODUCT_VIEWS_DAYS;
     const paths = await getProductPathViews(sellerId, storeIds, days);
     if (!paths) return null;
@@ -59,7 +63,7 @@ export async function loadProductViewStats(storeId: string | null, productIds?: 
     // The aliased SQL below gets the shared condition on the bare products table.
     const storeFilter = inStore ? sql`AND EXISTS (SELECT 1 FROM ${products} WHERE ${products.id} = p.id AND ${inStore})` : sql``;
     // Orders per product wait for activation (ROADMAP.md F-68); views don't.
-    const { ordersLocked: locked } = await loadOrderLock(sellerId);
+    const locked = (staffStore !== null && !staffStore.ordersVisible) || (await loadOrderLock(sellerId)).ordersLocked;
     const [slugRows, orderResult] = await Promise.all([
       db
         .select({

@@ -189,7 +189,7 @@ export function FromFile({ aiEnabled }: { aiEnabled: boolean }) {
   useEffect(() => {
     if (stage !== "confirm" || !skuKey) return;
     let cancelled = false;
-    void findExistingSkusAction({ skus: skuKey.split("|") })
+    void findExistingSkusAction({ skus: skuKey.split("|") }, productStoreId)
       .then((found) => {
         if (!cancelled && found.ok) setExisting(new Set(found.existing));
       })
@@ -197,7 +197,7 @@ export function FromFile({ aiEnabled }: { aiEnabled: boolean }) {
     return () => {
       cancelled = true;
     };
-  }, [skuKey, stage]);
+  }, [skuKey, stage, productStoreId]);
 
   // Closing the page mid-run loses nothing, but the seller should know it stops.
   useEffect(() => {
@@ -238,11 +238,11 @@ export function FromFile({ aiEnabled }: { aiEnabled: boolean }) {
       setStage("reading");
       const buffer = await chosen.arrayBuffer();
       const key = await hashFile(buffer);
-      const loaded = await getBulkStatusAction();
+      const loaded = await getBulkStatusAction(productStoreId);
       if (loaded.ok) setStatus(loaded);
 
       if (isPdfFile(chosen)) {
-        const read = await readPdfRows(chosen, buffer, setPdfProgress);
+        const read = await readPdfRows(chosen, buffer, setPdfProgress, productStoreId);
         setFile({ name: chosen.name, bytes: chosen.size, key, source: "pdf", sheetCount: 1 });
         setPdfRows(read);
         setStage("confirm");
@@ -255,7 +255,7 @@ export function FromFile({ aiEnabled }: { aiEnabled: boolean }) {
         fileBytes: chosen.size,
         totalRows: sheet.model.rows.length,
         columns: columnSamples(sheet.model),
-      });
+      }, productStoreId);
       if (!mapped.ok) throw new PdfReadFailure(mapped.error);
       setFile({ name: chosen.name, bytes: chosen.size, key, source: "sheet", sheetCount: sheet.sheetCount });
       setModel(sheet.model);

@@ -41,7 +41,7 @@ export default function ProductInventoryPage({ params, searchParams }: Props) {
 
 async function ProductInventoryContent({ params, searchParams }: Props) {
   // The URL store's stock only (F-87c slice 2); a foreign or forged store is a 404.
-  const { seller, inStore } = await loadProductStorePage((await params).storeId);
+  const { seller, inStore } = await loadProductStorePage((await params).storeId, "products.manage");
   const locale = (await getLocale()) === "en" ? "en" : "ar";
   const productId = selectedProductParam((await searchParams).product);
 

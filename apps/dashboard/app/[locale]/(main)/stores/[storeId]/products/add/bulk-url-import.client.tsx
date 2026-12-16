@@ -232,7 +232,7 @@ export function BulkUrlImport ({
 
     scrapeBulkUrls(
       initialItems,
-      { sellerPricing, categories },
+      { sellerPricing, categories, storeId: productStoreId },
       (item) => {
         if (!cancelled) updateItem(item);
       }
@@ -243,7 +243,7 @@ export function BulkUrlImport ({
     return () => {
       cancelled = true;
     };
-  }, [initialItems, sellerPricing, categories, updateItem]);
+  }, [initialItems, sellerPricing, categories, updateItem, productStoreId]);
 
   const fetchedCount = items.filter(
     (i) => i.status !== "pending" && i.status !== "fetching"
@@ -290,7 +290,7 @@ export function BulkUrlImport ({
     if (!item) return;
 
     updateItem({ ...item, status: "fetching", error: undefined });
-    const result = await retryBulkItem(item, { sellerPricing, categories });
+    const result = await retryBulkItem(item, { sellerPricing, categories, storeId: productStoreId });
     updateItem(result);
     if (result.status === "ready") {
       toast.success(t("fetched"));

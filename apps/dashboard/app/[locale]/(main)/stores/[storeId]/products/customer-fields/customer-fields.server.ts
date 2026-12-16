@@ -26,7 +26,7 @@ export type CustomerFieldsSaveResult = { success: true } | { success: false; err
  */
 export async function saveProductCustomerFields(storeId: string, productId: string, input: unknown): Promise<CustomerFieldsSaveResult> {
   try {
-    const { seller, inStore } = await requireProductStore(storeId);
+    const { seller, inStore } = await requireProductStore(storeId, { staff: "products.manage" });
     const parsed = customerFieldsSchema.safeParse(input);
     if (!parsed.success || typeof productId !== "string") return { success: false, error: "invalidInput" };
     const customerFields = parsed.data.length ? parsed.data : null;

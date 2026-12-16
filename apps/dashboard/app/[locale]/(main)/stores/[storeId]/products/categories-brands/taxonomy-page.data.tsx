@@ -45,7 +45,7 @@ export function TaxonomyPage({ kind, params }: { kind: TaxonomyKind; params: Sto
  * same store id back with every action, and the server checks it again.
  */
 async function TaxonomyContent({ kind, params }: { kind: TaxonomyKind; params: StoreParams }) {
-  const ctx = await loadProductStorePage((await params).storeId);
+  const ctx = await loadProductStorePage((await params).storeId, "products.manage");
   const scope = taxonomyScopeOf(ctx);
   const [items, noCategoryCount] = await Promise.all([
     loadSellerTaxonomyList(scope, kind),

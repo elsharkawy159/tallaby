@@ -15,7 +15,7 @@ import { loadProductViewTarget } from "./product-store-links.data";
  */
 export async function getProductViewUrl(storeId: string, productId: string): Promise<string | null> {
   try {
-    const { seller, store } = await requireStoreProduct(storeId, productId, { read: true });
+    const { seller, store } = await requireStoreProduct(storeId, productId, { read: true, staff: "products.view" });
     const [row, target] = await Promise.all([
       db.query.products.findFirst({
         where: and(eq(products.id, productId), eq(products.sellerId, seller.sellerId)),

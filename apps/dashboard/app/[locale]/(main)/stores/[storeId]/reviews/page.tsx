@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { useTranslations } from "next-intl";
 import { PageContainer, PageHeader } from "@/components/seller-ui";
-import { loadStorePageAccess } from "@/lib/stores/store-page.server";
+import { loadStorePageAccessFor } from "@/lib/stores/store-page.server";
 import { VendorReviewsData } from "@/app/[locale]/(main)/reviews/vendor-reviews.data";
 import { VendorReviewsSkeleton } from "@/app/[locale]/(main)/reviews/reviews.chunks";
 
@@ -24,6 +24,7 @@ export default function StoreReviewsPage({ params }: Props) {
 
 async function ReviewsContent({ params }: Props) {
   // A missing, deleted or foreign store is a 404 (rule 5), before any review is read.
-  const store = await loadStorePageAccess((await params).storeId);
+  // Staff with products.manage may answer here too (F-09d); the page has no read-only mode.
+  const { store } = await loadStorePageAccessFor((await params).storeId, "products.manage");
   return <VendorReviewsData storeId={store.id} />;
 }

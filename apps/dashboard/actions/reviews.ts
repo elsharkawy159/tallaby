@@ -8,12 +8,16 @@ import { requireStoreProduct } from "@/lib/products/product-store.server";
 import { storeOwnedBy } from "@workspace/lib/stores/scope/server";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { reviewInStore } from "@/lib/reviews/review-in-store.server";
+import { resolveStaffStore } from "@/lib/auth/require-seller.server";
 
 export async function getSellerReviews(params?: {
   rating?: number;
   productId?: string;
   reviewType?: "product" | "store";
-  /** Only this store's reviews (checked against the session); omitted or null = the whole account, as before. */
+  /**
+   * Only this store's reviews (checked against the session); omitted or null = the whole account, as before.
+   * A store shared with the session user lists its OWNER's reviews there (staff with products.view, F-09d).
+   */
   storeId?: string | null;
   limit?: number;
   offset?: number;
@@ -24,11 +28,13 @@ export async function getSellerReviews(params?: {
       throw new Error("Unauthorized");
     }
 
-    const conditions = [eq(reviews.sellerId, session.user.id)];
+    const shared = params?.storeId ? await resolveStaffStore(params.storeId, "products.view") : null;
+    const sellerId = shared ? shared.seller.sellerId : session.user.id;
+    const conditions = [eq(reviews.sellerId, sellerId)];
 
     if (params?.storeId) {
-      // Never trust the client's store: a store that isn't this seller's lists nothing.
-      if (!(await storeOwnedBy(session.user.id, params.storeId))) return { success: true, data: [] };
+      // Never trust the client's store: a store that isn't this seller's (or shared with this user) lists nothing.
+      if (!shared && !(await storeOwnedBy(session.user.id, params.storeId))) return { success: true, data: [] };
       conditions.push(reviewInStore(params.storeId, { catalogSplit: await isSwitchOn("stores_catalog_split") }));
     }
 
@@ -81,7 +87,7 @@ export async function getSellerReviews(params?: {
         },
         // Only "has the seller replied"; the list never shows the text or the votes.
         reviewComments: {
-          where: eq(reviewComments.sellerId, session.user.id),
+          where: eq(reviewComments.sellerId, sellerId),
           columns: { id: true },
         },
       },
