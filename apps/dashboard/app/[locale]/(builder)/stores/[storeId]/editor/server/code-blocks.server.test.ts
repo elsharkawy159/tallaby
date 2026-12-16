@@ -22,7 +22,7 @@ class FakeAccessError extends Error {
   }
 }
 
-vi.mock("@/lib/auth/require-seller.server", () => ({ requireStore: mocks.requireStore, isAccessError: (error: unknown) => error instanceof FakeAccessError }));
+vi.mock("@/lib/auth/require-seller.server", () => ({ requireStore: mocks.requireStore, resolveStaffStore: async () => null, isAccessError: (error: unknown) => error instanceof FakeAccessError }));
 vi.mock("@/lib/stores/platform-switches.server", () => ({ isSwitchOn: mocks.isSwitchOn }));
 vi.mock("@workspace/db", () => ({
   db: { select: () => ({ from: () => ({ where: () => ({ orderBy: () => ({ limit: (n: number) => mocks.productRows(n) }) }) }) }) },

@@ -29,7 +29,8 @@ import type { ProductDetail } from "@workspace/store-sections/render";
 import { storeUrl } from "@workspace/lib/storefront";
 import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
 import { storeSectionRegistry } from "@workspace/store-sections/render";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { listStoreForms } from "@workspace/lib/store-forms/server";
 import { getStoreCatalog } from "@workspace/lib/stores/server";
@@ -46,7 +47,9 @@ import { siteTranslateBatchCount, siteTranslateCredits } from "@workspace/lib/st
 /**
  * Website editor actions (PLAN.md P4-04). Every action takes the store id
  * from the editor URL and re-checks it with requireStore; nothing trusts a
- * seller or store id from the client. Content is validated against the
+ * seller or store id from the client. Staff of a shared store (F-09d) pass with
+ * `website.manage` (publish and unpublish: `website.publish`); `seller.sellerId`
+ * is then the store OWNER's account and `seller.userId` the member. Content is validated against the
  * section library in @workspace/lib. Publish is rate-limited and only
  * invalidates this store's storefront.
  */
@@ -56,7 +59,10 @@ const saveLimiter = createRateLimiter({ limit: 240, windowMs: 10 * 60_000 });
 const publishLimiter = createRateLimiter({ limit: 20, windowMs: 10 * 60_000 });
 const previewLimiter = createRateLimiter({ limit: 30, windowMs: 10 * 60_000 });
 
-type Access = Awaited<ReturnType<typeof requireStore>>;
+type Access = Awaited<ReturnType<typeof requireStoreOrStaff>>;
+
+/** What a staff member of the store needs for the action (F-09d). */
+type Need = { staff: "website.manage" | "website.publish" };
 
 function fail<T>(error: string | EditorErrorKey): EditorResult<T> {
   return { success: false, error: EDITOR_ERRORS[error] ?? (error as EditorErrorKey) ?? "generic" };
@@ -64,11 +70,12 @@ function fail<T>(error: string | EditorErrorKey): EditorResult<T> {
 
 async function withStore<T>(
   storeId: string,
-  options: { forWrite?: boolean; forPublish?: boolean; publishAction?: "publish" | "unpublish" },
+  options: Need & { forWrite?: boolean; forPublish?: boolean; publishAction?: "publish" | "unpublish" },
   run: (access: Access) => Promise<EditorResult<T>>,
 ): Promise<EditorResult<T>> {
   try {
-    const access = await requireStore(String(storeId), options);
+    const { staff, publishAction: _publishAction, ...guard } = options;
+    const access = await requireStoreOrStaff(String(storeId), staff, guard);
     return await run(access);
   } catch (error) {
     if (isAccessError(error)) return fail(error.code === "store_read_only" ? "readOnly" : error.code === "publish_blocked" ? "publishBlocked" : "notFound");
@@ -90,7 +97,7 @@ async function invalidateStore(access: Access) {
 }
 
 export async function saveDraft(storeId: string, pageId: string, content: unknown, clientVersion: number) {
-  return withStore<{ draftVersion: number }>(storeId, { forWrite: true }, async ({ seller, store }) => {
+  return withStore<{ draftVersion: number }>(storeId, { staff: "website.manage", forWrite: true }, async ({ seller, store }) => {
     if (!saveLimiter.check(`editor:${seller.sellerId}`)) return fail("rateLimited");
     const result = await saveStorePageDraft(seller.sellerId, store.id, String(pageId), content, Number(clientVersion), { allowedSections: ALLOWED });
     return result.success ? result : fail(result.error);
@@ -104,7 +111,7 @@ export async function saveDraft(storeId: string, pageId: string, content: unknow
  * offers the AI step (`translateSiteWithAi`) with the seller's credits.
  */
 export async function fillTranslations(storeId: string) {
-  return withStore<FillTranslationsSummary>(storeId, { forWrite: true }, async ({ seller, store }) => {
+  return withStore<FillTranslationsSummary>(storeId, { staff: "website.manage", forWrite: true }, async ({ seller, store }) => {
     if (!saveLimiter.check(`editor:${seller.sellerId}`)) return fail("rateLimited");
     const result = await fillStoreSiteTranslations(seller.sellerId, store.id);
     if (!result.success) return fail(result.error);
@@ -130,7 +137,7 @@ async function aiTranslateOffer(sellerId: string, storeId: string): Promise<{ cr
 }
 
 export async function saveDesignSystem(storeId: string, designSystem: unknown, clientVersion: number) {
-  return withStore<{ version: number }>(storeId, { forWrite: true }, async ({ seller, store }) => {
+  return withStore<{ version: number }>(storeId, { staff: "website.manage", forWrite: true }, async ({ seller, store }) => {
     if (!saveLimiter.check(`editor:${seller.sellerId}`)) return fail("rateLimited");
     const result = await saveStoreDesignSystem(seller.sellerId, store.id, designSystem, Number(clientVersion));
     return result.success ? result : fail(result.error);
@@ -138,7 +145,7 @@ export async function saveDesignSystem(storeId: string, designSystem: unknown, c
 }
 
 export async function saveChrome(storeId: string, part: "header" | "footer", instance: unknown, clientVersion: number) {
-  return withStore<{ version: number }>(storeId, { forWrite: true }, async ({ seller, store }) => {
+  return withStore<{ version: number }>(storeId, { staff: "website.manage", forWrite: true }, async ({ seller, store }) => {
     if (!saveLimiter.check(`editor:${seller.sellerId}`)) return fail("rateLimited");
     const result = await saveStoreChrome(seller.sellerId, store.id, part, instance, Number(clientVersion), { allowedSections: ALLOWED });
     return result.success ? result : fail(result.error);
@@ -154,14 +161,14 @@ const refreshLimiter = createRateLimiter({ limit: 120, windowMs: 10 * 60_000 });
  * adding records in another tab. Read-only, never cached, store-checked.
  */
 export async function draftVersions(storeId: string) {
-  return withStore<NonNullable<Awaited<ReturnType<typeof getStoreDraftVersions>>>>(storeId, {}, async ({ seller, store }) => {
+  return withStore<NonNullable<Awaited<ReturnType<typeof getStoreDraftVersions>>>>(storeId, { staff: "website.manage" }, async ({ seller, store }) => {
     const versions = await getStoreDraftVersions(seller.sellerId, store.id);
     return versions ? { success: true, data: versions } : fail("notFound");
   });
 }
 
 export async function refreshEditorData(storeId: string) {
-  return withStore<EditorCatalogSnapshot>(storeId, {}, async ({ seller, store }) => {
+  return withStore<EditorCatalogSnapshot>(storeId, { staff: "website.manage" }, async ({ seller, store }) => {
     if (!refreshLimiter.check(`${seller.sellerId}:${store.id}`)) return fail("rateLimited");
     const catalog = await getStoreCatalog(seller.sellerId, store.id);
     if (!catalog) return fail("notFound");
@@ -180,7 +187,7 @@ const previewProductLimiter = createRateLimiter({ limit: 120, windowMs: 10 * 60_
  * never cached; only products this store shows are returned.
  */
 export async function previewProduct(storeId: string, productId: string | undefined, locale: string) {
-  return withStore<ProductDetail | null>(storeId, {}, async ({ seller, store }) => {
+  return withStore<ProductDetail | null>(storeId, { staff: "website.manage" }, async ({ seller, store }) => {
     if (!previewProductLimiter.check(`${seller.sellerId}:${store.id}`)) return fail("rateLimited");
     const id = typeof productId === "string" && productId ? productId : undefined;
     const detail = await getStorePreviewProduct(seller.sellerId, store.id, id, { locale: locale === "en" ? "en" : "ar" });
@@ -191,7 +198,7 @@ export async function previewProduct(storeId: string, productId: string | undefi
 }
 
 export async function listForms(storeId: string) {
-  return withStore<{ forms: EditorForm[]; summaries: EditorFormSummary[] }>(storeId, {}, async ({ seller, store }) => {
+  return withStore<{ forms: EditorForm[]; summaries: EditorFormSummary[] }>(storeId, { staff: "website.manage" }, async ({ seller, store }) => {
     const [forms, summaries] = await Promise.all([loadEditorForms(seller.sellerId, store.id), listStoreForms(seller.sellerId, store.id)]);
     return {
       success: true,
@@ -204,7 +211,7 @@ export async function listForms(storeId: string) {
 }
 
 export async function createPage(storeId: string, input: { name: { ar?: string; en?: string }; slug: string }) {
-  return withStore<{ id: string; slug: string }>(storeId, { forWrite: true }, async ({ seller, store }) => {
+  return withStore<{ id: string; slug: string }>(storeId, { staff: "website.manage", forWrite: true }, async ({ seller, store }) => {
     const result = await createStorePage(seller.sellerId, store.id, input);
     return result.success ? result : fail(result.error);
   });
@@ -215,28 +222,28 @@ export async function updatePage(
   pageId: string,
   input: { name?: { ar?: string; en?: string }; slug?: string; seo?: unknown; showInNav?: boolean },
 ) {
-  return withStore<null>(storeId, { forWrite: true }, async ({ seller, store }) => {
+  return withStore<null>(storeId, { staff: "website.manage", forWrite: true }, async ({ seller, store }) => {
     const result = await updateStorePage(seller.sellerId, store.id, String(pageId), input);
     return result.success ? result : fail(result.error);
   });
 }
 
 export async function deletePage(storeId: string, pageId: string) {
-  return withStore<null>(storeId, { forWrite: true }, async ({ seller, store }) => {
+  return withStore<null>(storeId, { staff: "website.manage", forWrite: true }, async ({ seller, store }) => {
     const result = await deleteStorePage(seller.sellerId, store.id, String(pageId));
     return result.success ? result : fail(result.error);
   });
 }
 
 export async function reorderPages(storeId: string, pageIds: string[]) {
-  return withStore<null>(storeId, { forWrite: true }, async ({ seller, store }) => {
+  return withStore<null>(storeId, { staff: "website.manage", forWrite: true }, async ({ seller, store }) => {
     const result = await reorderStorePages(seller.sellerId, store.id, pageIds);
     return result.success ? result : fail(result.error);
   });
 }
 
 export async function publish(storeId: string) {
-  return withStore<{ revisionId: string; revisionNumber: number }>(storeId, { forPublish: true, publishAction: "publish" }, async (access) => {
+  return withStore<{ revisionId: string; revisionNumber: number }>(storeId, { staff: "website.publish", forPublish: true, publishAction: "publish" }, async (access) => {
     if (!publishLimiter.check(`publish:${access.seller.sellerId}`)) return fail("rateLimited");
     // A store goes live only after its seller chose a template (owner 2026-10-27);
     // checked in the publish transaction for this seller's store. While the seller's
@@ -260,7 +267,7 @@ export async function publish(storeId: string) {
 }
 
 export async function unpublish(storeId: string) {
-  return withStore<null>(storeId, { forWrite: true, publishAction: "unpublish" }, async (access) => {
+  return withStore<null>(storeId, { staff: "website.publish", forWrite: true, publishAction: "unpublish" }, async (access) => {
     const result = await unpublishStoreSite(access.seller.sellerId, access.store.id);
     if (!result.success) return fail(result.error);
     await invalidateStore(access);
@@ -270,28 +277,28 @@ export async function unpublish(storeId: string) {
 }
 
 export async function discardDraft(storeId: string) {
-  return withStore<{ pages: number }>(storeId, { forWrite: true }, async ({ seller, store }) => {
+  return withStore<{ pages: number }>(storeId, { staff: "website.manage", forWrite: true }, async ({ seller, store }) => {
     const result = await discardStoreDrafts(seller.sellerId, store.id);
     return result.success ? result : fail(result.error);
   });
 }
 
 export async function listRevisions(storeId: string) {
-  return withStore<StoreRevisionRow[]>(storeId, {}, async ({ seller, store }) => {
+  return withStore<StoreRevisionRow[]>(storeId, { staff: "website.manage" }, async ({ seller, store }) => {
     const rows = await listStoreRevisions(seller.sellerId, store.id);
     return rows ? { success: true, data: rows } : fail("notFound");
   });
 }
 
 export async function restoreRevision(storeId: string, revisionId: string) {
-  return withStore<{ pages: number }>(storeId, { forWrite: true }, async ({ seller, store }) => {
+  return withStore<{ pages: number }>(storeId, { staff: "website.manage", forWrite: true }, async ({ seller, store }) => {
     const result = await restoreRevisionToDraft(seller.sellerId, store.id, String(revisionId));
     return result.success ? result : fail(result.error);
   });
 }
 
 export async function siteStatus(storeId: string) {
-  return withStore<NonNullable<Awaited<ReturnType<typeof getStoreSiteStatus>>>>(storeId, {}, async ({ seller, store }) => {
+  return withStore<NonNullable<Awaited<ReturnType<typeof getStoreSiteStatus>>>>(storeId, { staff: "website.manage" }, async ({ seller, store }) => {
     const status = await getStoreSiteStatus(seller.sellerId, store.id);
     return status ? { success: true, data: status } : fail("notFound");
   });
@@ -304,7 +311,7 @@ export async function siteStatus(storeId: string) {
  * Fails closed when STORE_PREVIEW_SECRET is not configured.
  */
 export async function previewLink(storeId: string) {
-  return withStore<{ url: string; expiresAt: number }>(storeId, {}, async ({ seller, store }) => {
+  return withStore<{ url: string; expiresAt: number }>(storeId, { staff: "website.manage" }, async ({ seller, store }) => {
     const secret = storePreviewSecret();
     if (!secret) return fail("previewUnavailable");
     if (store.status !== "active") return fail("readOnly");

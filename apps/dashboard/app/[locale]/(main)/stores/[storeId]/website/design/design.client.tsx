@@ -302,12 +302,12 @@ export function DesignSystemEditor({
             {tab === "brand" && (
               <>
                 <div className="rounded-[20px] border border-(--s-line) bg-(--s-surface) p-3.5">
-                  <LogoField value={brand.logoUrl} onChange={(logoUrl) => setBrand((b) => ({ ...b, logoUrl }))} name={store.name} disabled={readOnly || savingBrand} />
+                  <LogoField value={brand.logoUrl} onChange={(logoUrl) => setBrand((b) => ({ ...b, logoUrl }))} name={store.name} disabled={readOnly || savingBrand} websiteStoreId={storeId} />
                 </div>
-                <FaviconField value={brand.faviconUrl} onChange={(faviconUrl) => setBrand((b) => ({ ...b, faviconUrl }))} disabled={readOnly || savingBrand} />
+                <FaviconField value={brand.faviconUrl} onChange={(faviconUrl) => setBrand((b) => ({ ...b, faviconUrl }))} disabled={readOnly || savingBrand} websiteStoreId={storeId} />
                 {/* Only a theme whose hero has photos gets banners (owner, 2026-10-31). */}
                 {heroBanners && (
-                  <HeroBannerList kind={heroBanners.hero.kind} size={heroBanners.hero.size} max={heroBanners.hero.max} video={heroBanners.hero.video} value={banners} onChange={setBanners} disabled={readOnly || savingBrand || conflict} />
+                  <HeroBannerList kind={heroBanners.hero.kind} size={heroBanners.hero.size} max={heroBanners.hero.max} video={heroBanners.hero.video} value={banners} onChange={setBanners} disabled={readOnly || savingBrand || conflict} storeId={storeId} />
                 )}
                 <Note>{t("brand.hint")}</Note>
                 <div className="flex justify-end max-[720px]:[&>*]:flex-1">

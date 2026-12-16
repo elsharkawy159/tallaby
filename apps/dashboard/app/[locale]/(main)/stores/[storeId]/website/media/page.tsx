@@ -6,7 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { MediaAdapterProvider } from "@/components/media/media-adapter.client";
 import { PageContainer } from "@/components/seller-ui";
-import { loadStorePage } from "@/lib/stores/store-page.server";
+import { loadStorePageFor } from "@/lib/stores/store-page.server";
 import { SiteOfflineNote } from "../_components/site-offline-note";
 import { loadMediaLibrary } from "./media.data";
 import { MediaManager } from "./media-manager.client";
@@ -36,7 +36,8 @@ export default function StoreMediaPage({ params }: { params: Promise<{ storeId: 
 
 async function StoreMediaPageContent({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
-  const store = await loadStorePage(storeId);
+  // Staff of a shared store need media.manage (website and products roles, F-09d).
+  const { store } = await loadStorePageFor(storeId, "media.manage");
   if (!storeBuilderEnabled(store.sellerId)) notFound();
   const library = await loadMediaLibrary(store.sellerId, store.id);
   if (!library) notFound();

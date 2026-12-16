@@ -66,7 +66,7 @@ type Props = {
 
 /** The header buttons: they link into this store, and "New post" shows only while it can be edited. */
 async function BlogActions({ params }: { params: Props["params"] }) {
-  const [store, t] = await Promise.all([params.then((p) => loadWebsiteStorePage(p.storeId)), getTranslations("websiteBlog")]);
+  const [store, t] = await Promise.all([params.then((p) => loadWebsiteStorePage(p.storeId, "website.manage")), getTranslations("websiteBlog")]);
   const base = `/stores/${store.id}/website/blog`;
 
   return (
@@ -98,7 +98,7 @@ async function BlogActions({ params }: { params: Props["params"] }) {
 async function StoreBlogContent({ params, searchParams }: Props) {
   const { storeId } = await params;
   const query = await searchParams;
-  const store = await loadWebsiteStorePage(storeId);
+  const store = await loadWebsiteStorePage(storeId, "website.manage");
   const state: StateFilter = (STATES as readonly string[]).includes(first(query.state) ?? "") ? (first(query.state) as StateFilter) : "all";
   const tag = first(query.tag)?.trim().toLowerCase().slice(0, 40) || undefined;
   const q = first(query.q)?.trim().slice(0, 80) || undefined;

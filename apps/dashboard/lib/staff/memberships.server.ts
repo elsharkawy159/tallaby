@@ -9,6 +9,7 @@ import {
 } from "@workspace/lib/staff/server";
 import { getSessionUser } from "@/lib/auth/session.server";
 import { SELECTED_STORE_COOKIE } from "@/lib/stores/selected-store-cookie.lib";
+import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { isStaffTableMissing, pgCode, SHARED_OWNER_STATUSES } from "./staff-access.lib";
 
 /**
@@ -53,6 +54,8 @@ export type SharedStore = {
   /** stores.status: active | archived | suspended */
   status: string;
   role: StaffRole;
+  /** The website builder is rolled out to the store's owner (STORE_BUILDER_SELLER_IDS), for the Website menu (F-09d). */
+  storeBuilder: boolean;
 };
 
 /**
@@ -68,7 +71,14 @@ export const getSharedStores = cache(async (): Promise<SharedStore[]> => {
     const rows = await listMembershipsForUser(user.id);
     return rows
       .filter((row) => row.ownerSellerId !== user.id && row.ownerStatus !== null && SHARED_OWNER_STATUSES.has(row.ownerStatus))
-      .map((row) => ({ id: row.storeId, name: row.storeName, subdomain: row.subdomain, status: row.storeStatus, role: row.role }));
+      .map((row) => ({
+        id: row.storeId,
+        name: row.storeName,
+        subdomain: row.subdomain,
+        status: row.storeStatus,
+        role: row.role,
+        storeBuilder: storeBuilderEnabled(row.ownerSellerId),
+      }));
   } catch (error) {
     if (!isStaffTableMissing(error)) console.error("[staff] shared stores read failed", pgCode(error));
     return [];

@@ -18,7 +18,7 @@ export default function NewBlogPostPage({ params }: { params: Promise<{ storeId:
 
 async function NewBlogPostPageContent({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
-  const store = await loadWebsiteStorePage(storeId);
+  const store = await loadWebsiteStorePage(storeId, "website.manage");
   const categories = await listBlogCategories(store.sellerId, store.id);
   return (
     <PostEditor

@@ -9,7 +9,8 @@ import {
   restoreCmsItemRevision,
   saveBlogPost,
 } from "@workspace/lib/cms/server";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { BLOG_ERRORS, type BlogPostState, type BlogResult, type BlogRevision } from "./blog.dto";
 
@@ -22,11 +23,11 @@ import { BLOG_ERRORS, type BlogPostState, type BlogResult, type BlogRevision } f
 
 const saveLimiter = createRateLimiter({ limit: 120, windowMs: 10 * 60_000 });
 
-type Access = Awaited<ReturnType<typeof requireStore>>;
+type Access = Awaited<ReturnType<typeof requireStoreOrStaff>>;
 
 async function withStore<T>(storeId: string, forWrite: boolean, run: (access: Access) => Promise<BlogResult<T>>): Promise<BlogResult<T>> {
   try {
-    const access = await requireStore(String(storeId), { forWrite });
+    const access = await requireStoreOrStaff(String(storeId), "website.manage", { forWrite });
     return await run(access);
   } catch (error) {
     if (isAccessError(error)) return { success: false, error: error.code === "store_read_only" ? "readOnly" : "notFound" };

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
-import { loadStorePage } from "@/lib/stores/store-page.server";
+import { loadStorePageFor } from "@/lib/stores/store-page.server";
 import { codeFileLink, codeModeGate } from "../editor-entry.lib";
 import { codeBlocksEnabled } from "../server/editor-entry.data";
 import { CodeEditor } from "./code-editor.client";
@@ -44,7 +44,7 @@ export default async function StoreCodeEditorPage({
 }
 
 async function CodeEditorLoader({ storeId, link }: { storeId: string; link: ReturnType<typeof codeFileLink> }) {
-  const [store, codeBlocks] = await Promise.all([loadStorePage(storeId), codeBlocksEnabled()]);
+  const [store, codeBlocks] = await Promise.all([loadStorePageFor(storeId, "website.manage").then((page) => page.store), codeBlocksEnabled()]);
   const gate = codeModeGate({ builderEnabled: storeBuilderEnabled(store.sellerId), codeBlocks });
   if (gate === "notFound") notFound();
   if (gate === "editor") redirect({ href: `/stores/${encodeURIComponent(store.id)}/editor`, locale: await getLocale() });

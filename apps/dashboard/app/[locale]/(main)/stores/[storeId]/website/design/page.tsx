@@ -54,7 +54,7 @@ export default function WebsiteDesignPage({ params }: { params: Promise<{ storeI
 
 async function WebsiteDesignPageContent({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
-  const store = await loadWebsiteStorePage(storeId);
+  const store = await loadWebsiteStorePage(storeId, "website.manage");
   const [editor, catalog] = await Promise.all([
     getStoreForEditor(store.sellerId, store.id),
     // What the storefront shows (productInStore, scope shown), as the editor canvas does.

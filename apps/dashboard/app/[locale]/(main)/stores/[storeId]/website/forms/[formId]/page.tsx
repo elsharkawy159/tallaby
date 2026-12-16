@@ -25,7 +25,7 @@ export default function StoreFormEditorPage({ params }: { params: Promise<{ stor
 
 async function StoreFormEditorPageContent({ params }: { params: Promise<{ storeId: string; formId: string }> }) {
   const { storeId, formId } = await params;
-  const store = await loadWebsiteStorePage(storeId);
+  const store = await loadWebsiteStorePage(storeId, "website.manage");
   const form = await getStoreForm(store.sellerId, store.id, formId);
   if (!form) notFound();
 

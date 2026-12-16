@@ -33,6 +33,8 @@ export type World = {
   stores: { id: string; sellerId: string }[];
   orders: { id: string; storeId: string | null }[];
   memberships: { userId: string; storeId: string; role: string; status: string }[];
+  /** Owners whose sellers.status is `restricted` (they and their staff may not publish). */
+  restrictedOwners?: string[];
   /** Every guard call: what was asked for. */
   calls: { fn: string; target: unknown; permission?: string; options?: unknown }[];
 };
@@ -75,8 +77,9 @@ export function staffWorldModule(get: () => World) {
       return { actor: { userId, kind: "owner" as const, role: null, permissions: STAFF_PERMISSIONS }, seller: sellerCtx(userId, own), store: storeCtx(store.id, own) };
     }
     const m = w.memberships.find((x) => x.userId === userId && x.storeId === storeId && x.status === "active");
+    const ownerStatus = store && w.restrictedOwners?.includes(store.sellerId) ? "restricted" : "approved";
     const result = checkStaffStoreAccess(
-      m && store ? { role: m.role, ownerStatus: "approved", storeStatus: "active" } : null,
+      m && store ? { role: m.role, ownerStatus, storeStatus: "active" } : null,
       permission,
       options,
     );

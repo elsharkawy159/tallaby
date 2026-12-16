@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
-import { loadStorePage } from "@/lib/stores/store-page.server";
+import { loadStorePageFor } from "@/lib/stores/store-page.server";
 import { loadUiBlocksInitial } from "../code/server/code-editor.data";
 import { codeModeGate, manualEditorHref, UI_BLOCKS_AVAILABLE } from "../editor-entry.lib";
 import { codeBlocksEnabled } from "../server/editor-entry.data";
@@ -38,7 +38,7 @@ export default async function StoreBlocksPage({ params }: { params: Promise<{ st
 }
 
 async function UiBlocksLoader({ storeId }: { storeId: string }) {
-  const [store, codeBlocks] = await Promise.all([loadStorePage(storeId), codeBlocksEnabled()]);
+  const [store, codeBlocks] = await Promise.all([loadStorePageFor(storeId, "website.manage").then((page) => page.store), codeBlocksEnabled()]);
   const gate = codeModeGate({ builderEnabled: storeBuilderEnabled(store.sellerId), codeBlocks: codeBlocks && UI_BLOCKS_AVAILABLE });
   if (gate === "notFound") notFound();
   if (gate === "editor") redirect({ href: manualEditorHref(store.id), locale: await getLocale() });

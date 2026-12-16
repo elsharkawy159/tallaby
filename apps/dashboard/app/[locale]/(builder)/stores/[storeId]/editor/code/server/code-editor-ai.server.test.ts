@@ -30,7 +30,7 @@ class FakeAccessError extends Error {
 }
 
 vi.mock("@/lib/auth/require-seller.server", () => ({
-  requireStore: mocks.requireStore,
+  requireStore: mocks.requireStore, resolveStaffStore: async () => null,
   isAccessError: (error: unknown) => error instanceof FakeAccessError,
 }));
 vi.mock("@workspace/ai", () => ({

@@ -20,6 +20,7 @@ export function HeroBannerList({
   value,
   onChange,
   disabled,
+  storeId,
 }: {
   kind: HeroBanners["kind"];
   size?: HeroBanners["size"];
@@ -30,6 +31,8 @@ export function HeroBannerList({
   value: string[];
   onChange: (value: string[]) => void;
   disabled?: boolean;
+  /** The store: staff of a shared store upload into the owner's folder (F-09d). */
+  storeId?: string;
 }) {
   const t = useTranslations("websiteDesign.banners");
   const carousel = kind === "carousel";
@@ -59,10 +62,11 @@ export function HeroBannerList({
           sizeNote={sizeNote}
           removable={carousel && value.length > 1}
           video={video}
+          websiteStoreId={storeId}
         />
       ))}
       {carousel && value.length < max && (
-        <BannerField value="" onChange={(src) => src && onChange([...value, src])} disabled={disabled} label={t("add")} sizeNote={sizeNote} video={video} />
+        <BannerField value="" onChange={(src) => src && onChange([...value, src])} disabled={disabled} label={t("add")} sizeNote={sizeNote} video={video} websiteStoreId={storeId} />
       )}
     </div>
   );

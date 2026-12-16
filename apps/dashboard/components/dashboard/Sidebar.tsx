@@ -166,10 +166,11 @@ export const Sidebar = ({
     () =>
       resolveSidebar(SIDEBAR_CONFIG, {
         storeId: currentStoreId,
-        features: sharedRole ? {} : features,
+        // A shared store's menu: only the Website group's rollout, which is its owner's (F-09d).
+        features: sharedRole ? { storeBuilder: currentShared?.storeBuilder === true } : features,
         staff: sharedRole ? { permissions: permissionsForRole(sharedRole) } : null,
       }),
-    [currentStoreId, features, sharedRole],
+    [currentStoreId, features, sharedRole, currentShared?.storeBuilder],
   );
   // The eye opens the seller's own selected store; not shown on a shared one.
   const eyeHref = currentShared ? null : storeHref;

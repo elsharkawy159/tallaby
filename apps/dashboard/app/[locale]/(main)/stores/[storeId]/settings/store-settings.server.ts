@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { applyInvalidation, invalidateStorefront } from "@workspace/cache";
 import { updateStoreSettings } from "@workspace/lib/stores/server";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError, requireStore, resolveStaffStore } from "@/lib/auth/require-seller.server";
 import { runStorefrontUiFill } from "@/lib/stores/storefront-ui-fill.server";
 import type { StoreSettingsResult } from "./store-settings.dto";
 
@@ -31,9 +31,21 @@ function failure(error: unknown): StoreSettingsResult {
   return { success: false, error: "generic" };
 }
 
+/** What Website › Design and Header & footer save here: the only keys website staff may change (F-09d). */
+const WEBSITE_BRAND_KEYS: ReadonlySet<string> = new Set(["logoUrl", "faviconUrl"]);
+
+function isWebsiteBrandOnly(input: unknown): boolean {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return false;
+  const keys = Object.keys(input);
+  return keys.length > 0 && keys.every((key) => WEBSITE_BRAND_KEYS.has(key));
+}
+
 export async function saveStoreGeneral(storeId: string, input: unknown): Promise<StoreSettingsResult> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    // Only the logo and the tab icon: a staff member of this shared store with website.manage
+    // saves them in the OWNER's account (F-09d). Every other save, and every owner, as before.
+    const shared = isWebsiteBrandOnly(input) ? await resolveStaffStore(String(storeId), "website.manage", { forWrite: true }) : null;
+    const { seller, store } = shared ?? (await requireStore(String(storeId), { forWrite: true }));
     const result = await updateStoreSettings(seller.sellerId, store.id, input as never);
     if (!result.success) {
       const error = result.error;

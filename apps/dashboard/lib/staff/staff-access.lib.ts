@@ -15,6 +15,7 @@ export const SHARED_OWNER_STATUSES: ReadonlySet<string> = new Set(["approved", "
 export function staffLandingPath(storeId: string, role: StaffRole): string {
   if (roleHas(role, "orders.view")) return `/stores/${storeId}/orders`;
   if (roleHas(role, "products.manage")) return `/stores/${storeId}/products`;
+  if (roleHas(role, "website.manage")) return `/stores/${storeId}/website`;
   return `/stores/${storeId}/team-access`;
 }
 

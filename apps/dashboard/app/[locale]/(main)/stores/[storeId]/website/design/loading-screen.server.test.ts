@@ -29,7 +29,7 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock("@/lib/auth/require-seller.server", () => ({
-  requireStore: mocks.requireStore,
+  requireStore: mocks.requireStore, resolveStaffStore: async () => null,
   isAccessError: (error: unknown) => error instanceof mocks.AccessError,
 }));
 vi.mock("@/lib/rate-limit.lib", () => ({ createRateLimiter: () => ({ check: () => true }) }));

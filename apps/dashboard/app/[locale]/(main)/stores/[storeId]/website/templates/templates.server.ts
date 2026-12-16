@@ -15,7 +15,8 @@ import { effectiveStoreNiche } from "@workspace/lib/stores/niche";
 import { getStore } from "@workspace/lib/stores/server";
 import { contentOverrideKeys, isNotHeroDesign, storeSectionRegistry } from "@workspace/store-sections/render";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { autoPublishStore } from "@/lib/stores/auto-publish-store.server";
 import type { LiveSite } from "@/app/[locale]/(main)/_components/publish-celebration.client";
@@ -69,11 +70,11 @@ async function templateFormInput(kind: string, locale: "ar" | "en") {
   return buildTemplateForm(template, (key) => t(key as never));
 }
 
-type Access = Awaited<ReturnType<typeof requireStore>>;
+type Access = Awaited<ReturnType<typeof requireStoreOrStaff>>;
 
 async function withStore<T>(storeId: string, run: (access: Access) => Promise<TemplateActionResult<T>>): Promise<TemplateActionResult<T>> {
   try {
-    const access = await requireStore(String(storeId), { forWrite: true });
+    const access = await requireStoreOrStaff(String(storeId), "website.manage", { forWrite: true });
     if (!limiter.check(`templates:${access.seller.sellerId}`)) return { success: false, error: "rateLimited" };
     const result = await run(access);
     if (result.success) {
@@ -130,7 +131,7 @@ export async function applyTemplate(storeId: string, templateKey: string, editio
  */
 export async function listTemplatesPage(storeId: string, query: Partial<TemplatesPageQuery> = {}): Promise<TemplateActionResult<TemplatesPageView>> {
   try {
-    const { seller, store } = await requireStore(String(storeId));
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "website.manage");
     if (!storeBuilderEnabled(seller.sellerId)) return { success: false, error: "notFound" };
     const [row, gallery] = await Promise.all([getStore(seller.sellerId, store.id), listStoreTemplates(seller.sellerId, store.id, undefined, loadCachedTemplateCards)]);
     if (!row || !gallery) return { success: false, error: "notFound" };
@@ -199,7 +200,7 @@ export async function listTemplatesPage(storeId: string, query: Partial<Template
 /** Read-only: the template's pages and look for the preview dialog (not rate-limited, no write access needed). */
 export async function templatePreview(storeId: string, templateKey: string, editionId?: string | null): Promise<TemplateActionResult<TemplatePreviewView>> {
   try {
-    const { seller, store } = await requireStore(String(storeId));
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "website.manage");
     // A niche edition the template offers, else null: the preview then shows the template's own content.
     const edition = templateEditionId(String(templateKey), editionId);
     // The design system "Use template" would write: the store's own once the seller changed it (F-139).

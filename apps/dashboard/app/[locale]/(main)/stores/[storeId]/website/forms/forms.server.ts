@@ -12,7 +12,8 @@ import {
   updateStoreForm,
 } from "@workspace/lib/store-forms/server";
 import { buildTemplateForm, getFormTemplate } from "@workspace/lib/store-forms";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { INBOX_STATUSES, type FormsActionResult, type FormsErrorKey, type InboxFilter } from "./forms.dto";
 
@@ -21,6 +22,9 @@ import { INBOX_STATUSES, type FormsActionResult, type FormsErrorKey, type InboxF
  * storeId and re-checks it with requireStore; form and submission ids are
  * then matched against that store by @workspace/lib/store-forms/server, so a
  * foreign id is "not found". Never trusts a seller id from the client.
+ * Staff of a shared store (F-09d): forms need website.manage; submissions are
+ * customers' personal data, so reading, marking and exporting them need
+ * customers.view and deleting them customers.manage.
  */
 
 const writeLimiter = createRateLimiter({ limit: 120, windowMs: 10 * 60_000 });
@@ -46,7 +50,7 @@ const refreshPublicForms = (sellerId: string, storeId: string) =>
 
 export async function createForm(storeId: string, input: unknown): Promise<FormsActionResult<{ id: string }>> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "website.manage", { forWrite: true });
     if (!writeLimiter.check(seller.sellerId)) return { success: false, error: "rateLimited" };
     const result = await createStoreForm(seller.sellerId, store.id, input as never);
     if (!result.success) return { success: false, error: ERRORS[result.error] ?? "generic" };
@@ -73,7 +77,7 @@ export async function createFormFromTemplate(storeId: string, templateId: unknow
 
 export async function saveForm(storeId: string, formId: string, input: unknown): Promise<FormsActionResult> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "website.manage", { forWrite: true });
     if (!writeLimiter.check(seller.sellerId)) return { success: false, error: "rateLimited" };
     const result = await updateStoreForm(seller.sellerId, store.id, String(formId), input as never);
     if (!result.success) return { success: false, error: ERRORS[result.error] ?? "generic" };
@@ -90,7 +94,7 @@ export async function saveForm(storeId: string, formId: string, input: unknown):
 
 export async function deleteForm(storeId: string, formId: string): Promise<FormsActionResult> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "website.manage", { forWrite: true });
     const result = await deleteStoreForm(seller.sellerId, store.id, String(formId));
     if (!result.success) return { success: false, error: ERRORS[result.error] ?? "generic" };
     revalidateDashboardPath(formsPath(store.id));
@@ -107,7 +111,7 @@ export async function deleteForm(storeId: string, formId: string): Promise<Forms
 /** Inbox actions work on archived stores too (the owner can still read and erase PII). */
 export async function updateSubmissionsStatus(storeId: string, ids: unknown, status: unknown): Promise<FormsActionResult<{ updated: number }>> {
   try {
-    const { seller, store } = await requireStore(String(storeId));
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "customers.view");
     if (!Array.isArray(ids) || !INBOX_STATUSES.includes(status as never)) return { success: false, error: "invalidInput" };
     const result = await setSubmissionStatus(seller.sellerId, store.id, ids.map(String), status as (typeof INBOX_STATUSES)[number]);
     if (!result.success) return { success: false, error: ERRORS[result.error] ?? "generic" };
@@ -123,7 +127,7 @@ export async function updateSubmissionsStatus(storeId: string, ids: unknown, sta
 
 export async function deleteSubmissions(storeId: string, ids: unknown): Promise<FormsActionResult<{ deleted: number }>> {
   try {
-    const { seller, store } = await requireStore(String(storeId));
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "customers.manage");
     if (!Array.isArray(ids)) return { success: false, error: "invalidInput" };
     const result = await deleteFormSubmissions(seller.sellerId, store.id, ids.map(String));
     if (!result.success) return { success: false, error: ERRORS[result.error] ?? "generic" };
@@ -140,7 +144,7 @@ export async function deleteSubmissions(storeId: string, ids: unknown): Promise<
 /** CSV of the filtered submissions (cells escaped against formula injection in the lib). */
 export async function exportSubmissions(storeId: string, filter: InboxFilter): Promise<FormsActionResult<{ csv: string }>> {
   try {
-    const { seller, store } = await requireStore(String(storeId));
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "customers.view");
     if (!exportLimiter.check(seller.sellerId)) return { success: false, error: "rateLimited" };
     const t = await getTranslations("storeForms.inbox");
     const status = INBOX_STATUSES.includes(filter?.status as never) ? (filter.status as (typeof INBOX_STATUSES)[number]) : "all";

@@ -21,7 +21,7 @@ class FakeAccessError extends Error {
   }
 }
 
-vi.mock("@/lib/auth/require-seller.server", () => ({ requireStore: mocks.requireStore, isAccessError: (error: unknown) => error instanceof FakeAccessError }));
+vi.mock("@/lib/auth/require-seller.server", () => ({ requireStore: mocks.requireStore, resolveStaffStore: async () => null, isAccessError: (error: unknown) => error instanceof FakeAccessError }));
 vi.mock("@/lib/i18n/revalidate-dashboard-path.server", () => ({ revalidateDashboardPath: vi.fn() }));
 vi.mock("@/lib/stores/platform-switches.server", () => ({ isSwitchOn: vi.fn() }));
 vi.mock("@workspace/cache", () => ({ applyInvalidation: mocks.applyInvalidation, invalidateStoreSite: vi.fn() }));

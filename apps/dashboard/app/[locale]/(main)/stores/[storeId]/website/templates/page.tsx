@@ -36,7 +36,7 @@ export default function WebsiteTemplatesPage({ params }: { params: Promise<{ sto
 
 async function WebsiteTemplatesPageContent({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
-  const store = await loadWebsiteStorePage(storeId);
+  const store = await loadWebsiteStorePage(storeId, "website.manage");
 
   return (
     <>

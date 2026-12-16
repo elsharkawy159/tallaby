@@ -10,7 +10,8 @@ import {
   loadingScreenTypeMatchesPath,
   type StoreLoadingScreen,
 } from "@workspace/lib/stores/loading-screen";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import type { LoadingScreenResult } from "./loading-screen.dto";
 
@@ -28,7 +29,7 @@ const saveLimiter = createRateLimiter({ limit: 30, windowMs: 10 * 60_000 });
 
 export async function saveLoadingScreen(storeId: string, input: unknown): Promise<LoadingScreenResult> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "website.manage", { forWrite: true });
     if (!saveLimiter.check(`store-loading-screen:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const parsed = loadingScreenSchema.safeParse(input);

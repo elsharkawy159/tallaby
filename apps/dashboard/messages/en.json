@@ -8067,7 +8067,8 @@
       "retention": "Messages are deleted automatically after 12 months.",
       "csvDate": "Date",
       "csvForm": "Form",
-      "csvStatus": "Status"
+      "csvStatus": "Status",
+      "staffLocked": "Form messages hold customers' details, so only people who can see customers can open them."
     },
     "errors": {
       "invalidInput": "Some details are invalid. Check the form and try again.",

@@ -6,7 +6,9 @@ import { MEDIA_BUCKET, MEDIA_MAX_BYTES, buildMediaPath, isMediaMimeType, mediaEx
 import { recordMediaAsset } from "@workspace/lib/media/server";
 import { toAssetView } from "@workspace/store-editor/media/media.lib";
 import type { MediaAssetView } from "@workspace/store-editor/editor.dto";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { getServiceClient } from "@workspace/db/supabase/service";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { PexelsUnavailable, getPexelsPhoto, pexelsConfigured, searchPexels } from "@/lib/stock-photos/pexels.server";
 import { PHOTO_ID_RE, cleanQuery, importSource, isPexelsImageUrl, type StockPhotoPage } from "@/lib/stock-photos/stock-photos.lib";
@@ -18,6 +20,9 @@ import { createClient } from "@/supabase/server";
  * server. Import never takes a URL from the browser: it looks the photo up
  * by id and downloads only from images.pexels.com, then stores it in this
  * store's media library like an upload (same path rules and size limit).
+ * Staff of a shared store (F-09d) need `media.manage`; the photo goes into the
+ * OWNER's folder for that store, written with the service role (the bucket
+ * policy only lets a session write its own folder), the path built here.
  */
 
 import type { ExploreErrorKey, ExploreResult } from "@workspace/store-editor/editor.dto";
@@ -41,7 +46,7 @@ async function guard<T>(run: () => Promise<ExploreResult<T>>): Promise<ExploreRe
 
 export async function searchStockPhotos(storeId: string, query: string, page = 1): Promise<ExploreResult<StockPhotoPage>> {
   return guard(async () => {
-    const { seller } = await requireStore(String(storeId));
+    const { seller } = await requireStoreOrStaff(String(storeId), "media.manage");
     const q = cleanQuery(query);
     const n = Number(page);
     if (!q || !Number.isInteger(n) || n < 1 || n > 50) return { success: false, error: "invalidInput" };
@@ -53,7 +58,7 @@ export async function searchStockPhotos(storeId: string, query: string, page = 1
 /** Copies a Pexels photo into this store's media library and returns the asset. */
 export async function importStockPhoto(storeId: string, photoId: string): Promise<ExploreResult<MediaAssetView>> {
   return guard(async () => {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { actor, seller, store } = await requireStoreOrStaff(String(storeId), "media.manage", { forWrite: true });
     const id = String(photoId);
     if (!PHOTO_ID_RE.test(id)) return { success: false, error: "invalidInput" };
     if (!importLimiter.check(`explore-import:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
@@ -74,9 +79,10 @@ export async function importStockPhoto(storeId: string, photoId: string): Promis
     const stored = await shrinkStoredPhoto({ bytes, mime: type, ext: mediaExtension(type) } as StoredPhoto, "photo");
 
     // The seller's own session uploads, so the bucket policy limits it to their folder.
+    // A staff member's session has no right to the owner's folder: the service role writes this server-built path.
     const path = buildMediaPath(seller.sellerId, store.id, stored.mime);
-    const supabase = await createClient();
-    const { error: uploadError } = await supabase.storage.from(MEDIA_BUCKET).upload(path, stored.bytes, { contentType: stored.mime, cacheControl: "31536000", upsert: false });
+    const storage = actor.kind === "staff" ? getServiceClient().storage : (await createClient()).storage;
+    const { error: uploadError } = await storage.from(MEDIA_BUCKET).upload(path, stored.bytes, { contentType: stored.mime, cacheControl: "31536000", upsert: false });
     if (uploadError) throw new Error(`storage upload failed: ${uploadError.message}`);
 
     const result = await recordMediaAsset(seller.sellerId, store.id, {
@@ -87,7 +93,7 @@ export async function importStockPhoto(storeId: string, photoId: string): Promis
       ...(photo.alt ? { altText: { en: photo.alt.slice(0, 200) } } : {}),
     });
     if (!result.success) {
-      await supabase.storage.from(MEDIA_BUCKET).remove([path]).catch(() => undefined);
+      await storage.from(MEDIA_BUCKET).remove([path]).catch(() => undefined);
       return { success: false, error: result.error === "too_many" ? "tooMany" : result.error === "too_large" ? "tooLarge" : "generic" };
     }
     revalidateDashboardPath(`/stores/${store.id}/website/media`);

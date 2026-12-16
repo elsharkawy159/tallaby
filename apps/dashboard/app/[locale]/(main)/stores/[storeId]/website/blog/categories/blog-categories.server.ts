@@ -3,7 +3,8 @@
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { applyInvalidation, invalidateStoreCms } from "@workspace/cache";
 import { updateBlogCategories } from "@workspace/lib/cms/server";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { BLOG_ERRORS, type BlogResult } from "../blog.dto";
 
@@ -18,7 +19,7 @@ const limiter = createRateLimiter({ limit: 120, windowMs: 10 * 60_000 });
 
 export async function changeBlogCategory(storeId: string, op: unknown): Promise<BlogResult<{ id: string | null }>> {
   try {
-    const access = await requireStore(String(storeId), { forWrite: true });
+    const access = await requireStoreOrStaff(String(storeId), "website.manage", { forWrite: true });
     if (!limiter.check(`blog-categories:${access.seller.sellerId}`)) return { success: false, error: "rateLimited" };
     const result = await updateBlogCategories(access.seller.sellerId, access.store.id, op);
     if (!result.success) return { success: false, error: BLOG_ERRORS[result.error] ?? "generic" };

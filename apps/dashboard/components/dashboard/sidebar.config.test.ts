@@ -444,9 +444,31 @@ describe("resolveSidebar in a store shared with the user (F-09c)", () => {
     entries.flatMap((e) => (e.kind === "link" ? [e.href] : e.kind === "group" ? e.items.map((i) => i.href) : []));
 
   it("shows only the shared store's page to a role with no opened area: every link is owner-only until it is tagged", () => {
-    const entries = resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: ["website.manage"] } });
+    const entries = resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: ["reports.view"] } });
     expect(hrefs(entries)).toEqual([`/stores/${SHARED}/team-access`]);
     expect(entries.some((e) => e.kind === "divider")).toBe(false);
+  });
+
+  it("opens the Website group to the website role, Media alone to the products role (F-09d)", () => {
+    const website = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: ["website.manage", "website.publish", "media.manage", "products.view"] } }));
+    expect(website).toEqual([
+      `/stores/${SHARED}/team-access`,
+      `/stores/${SHARED}/website`,
+      `/stores/${SHARED}/editor`,
+      `/stores/${SHARED}/website/templates`,
+      `/stores/${SHARED}/website/design`,
+      `/stores/${SHARED}/website/pages`,
+      `/stores/${SHARED}/website/blog`,
+      `/stores/${SHARED}/website/forms`,
+      `/stores/${SHARED}/website/media`,
+    ]);
+    const products = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: ["products.view", "products.manage", "media.manage"] } }));
+    expect(products.filter((href) => href.includes("/website") || href.endsWith("/editor"))).toEqual([`/stores/${SHARED}/website/media`]);
+    // The orders role sees nothing of the website; nobody sees it while the owner is outside the builder rollout.
+    const orders = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: ["orders.view", "customers.view"] } }));
+    expect(orders.some((href) => href.includes("/website") || href.endsWith("/editor"))).toBe(false);
+    const off = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: { storeBuilder: false }, staff: { permissions: ["website.manage", "media.manage"] } }));
+    expect(off.some((href) => href.includes("/website") || href.endsWith("/editor"))).toBe(false);
   });
 
   it("opens Orders and Customers to the orders role, without riders (F-09d)", () => {
@@ -481,6 +503,8 @@ describe("resolveSidebar in a store shared with the user (F-09c)", () => {
       `/stores/${SHARED}/products/brands`,
       `/stores/${SHARED}/products/inventory`,
       `/stores/${SHARED}/reviews`,
+      // media.manage (F-09d): the media library, nothing else of the website.
+      `/stores/${SHARED}/website/media`,
     ]);
     // products.view alone (the orders and website roles) opens no Products page: they have no read-only mode.
     const viewOnly = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: ["website.manage", "website.publish", "media.manage", "products.view"] } }));

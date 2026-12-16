@@ -23,8 +23,8 @@ import { cn, getPublicUrl } from "@/lib/utils";
  * identity section of /settings; uploads go through useSellerUpload.
  */
 
-function useUploadPreview(folder: "logos" | "banners", onUploaded: (url: string) => void) {
-  const { upload, isUploading } = useSellerUpload({ folder });
+function useUploadPreview(folder: "logos" | "banners", onUploaded: (url: string) => void, websiteStoreId?: string) {
+  const { upload, isUploading } = useSellerUpload({ folder, websiteStoreId });
   const [preview, setPreview] = useState<string | null>(null);
   const pick = async (file: File) => {
     const blob = URL.createObjectURL(file);
@@ -42,7 +42,7 @@ function useUploadPreview(folder: "logos" | "banners", onUploaded: (url: string)
  * banner): checked like a product video, uploaded the same way (the seller's
  * folder of the public `products` bucket, 50 MB), and handed on as its public URL.
  */
-function useVideoUpload(onUploaded: (url: string) => void) {
+function useVideoUpload(onUploaded: (url: string) => void, websiteStoreId?: string) {
   const t = useTranslations("websiteDesign.banners");
   const [progress, setProgress] = useState<number | null>(null);
   const pick = async (file: File) => {
@@ -53,7 +53,7 @@ function useVideoUpload(onUploaded: (url: string) => void) {
     }
     setProgress(0);
     try {
-      const path = await uploadProductVideo(file, setProgress);
+      const path = await uploadProductVideo(file, setProgress, undefined, websiteStoreId);
       onUploaded(getPublicUrl(path, "products"));
     } catch (error) {
       console.error("Banner video upload failed:", error);
@@ -70,16 +70,19 @@ export function LogoField({
   onChange,
   name,
   disabled,
+  websiteStoreId,
 }: {
   value: string;
   onChange: (value: string) => void;
   /** Store name, for the fallback initial. */
   name: string;
   disabled?: boolean;
+  /** A Website page's store: staff of a shared store upload into the owner's folder (F-09d). */
+  websiteStoreId?: string;
 }) {
   const t = useTranslations("settings");
   const inputRef = useRef<HTMLInputElement>(null);
-  const logo = useUploadPreview("logos", onChange);
+  const logo = useUploadPreview("logos", onChange, websiteStoreId);
   const src = logo.preview ?? storeLogoSrc(value);
 
   return (
@@ -148,6 +151,7 @@ export function BannerField({
   sizeNote,
   removable = true,
   video = false,
+  websiteStoreId,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -159,11 +163,13 @@ export function BannerField({
   removable?: boolean;
   /** Also takes an MP4 video (shown muted and looping); the value is then the video's URL. */
   video?: boolean;
+  /** A Website page's store: staff of a shared store upload into the owner's folder (F-09d). */
+  websiteStoreId?: string;
 }) {
   const t = useTranslations("settings");
   const tv = useTranslations("websiteDesign.banners");
-  const banner = useUploadPreview("banners", onChange);
-  const clip = useVideoUpload(onChange);
+  const banner = useUploadPreview("banners", onChange, websiteStoreId);
+  const clip = useVideoUpload(onChange, websiteStoreId);
   const busy = banner.isUploading || clip.isUploading;
   const src = banner.preview ?? storeLogoSrc(value);
   const drop = useDropzone({
@@ -268,10 +274,21 @@ function UploadProgress({ progress, className }: { progress: number | null; clas
  * the Website › Design look. Moved from design.client.tsx so other pages can
  * use the same field.
  */
-export function FaviconField({ value, onChange, disabled }: { value: string; onChange: (value: string) => void; disabled?: boolean }) {
+export function FaviconField({
+  value,
+  onChange,
+  disabled,
+  websiteStoreId,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+  /** A Website page's store: staff of a shared store upload into the owner's folder (F-09d). */
+  websiteStoreId?: string;
+}) {
   const t = useTranslations("websiteDesign.brand");
   const inputRef = useRef<HTMLInputElement>(null);
-  const { upload, isUploading } = useSellerUpload({ folder: "logos" });
+  const { upload, isUploading } = useSellerUpload({ folder: "logos", websiteStoreId });
   const src = storeLogoSrc(value);
 
   return (

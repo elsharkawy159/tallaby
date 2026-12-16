@@ -4,7 +4,8 @@ import { getStorePreviewProduct } from "@workspace/lib/store-sites/preview-produ
 import type { CodePreviewView, EditorAdapter } from "@workspace/store-editor";
 import { EDITOR_ERRORS, type EditorErrorKey, type EditorResult } from "@workspace/store-editor/editor.dto";
 import { codePreviewContentQueries, codePreviewQueries, prepareCodePreview, renderPreparedCodePreview } from "@workspace/store-sections/code-preview";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { codePreviewInputSchema } from "./code-preview.dto";
@@ -26,7 +27,7 @@ const fail = (error: EditorErrorKey): EditorResult<CodePreviewView> => ({ succes
  */
 export async function previewCodeNode(storeId: string, input: CodePreviewInput): Promise<EditorResult<CodePreviewView>> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "website.manage", { forWrite: true });
     if (!(await isSwitchOn("code_sections"))) return fail("notFound");
     if (!codePreviewLimiter.check(`code:${seller.sellerId}`)) return fail("rateLimited");
     const parsed = codePreviewInputSchema.safeParse(input);

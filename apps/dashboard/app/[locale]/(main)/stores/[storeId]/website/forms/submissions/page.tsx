@@ -15,7 +15,7 @@ export default async function StoreFormSubmissionsPage({
 }) {
   const [{ storeId }, query] = await Promise.all([params, searchParams]);
   // The forms layout no longer checks the store: a foreign store stays a 404 here, not a redirect.
-  await loadWebsiteStorePage(storeId);
+  await loadWebsiteStorePage(storeId, "website.manage");
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
     for (const v of Array.isArray(value) ? value : value === undefined ? [] : [value]) search.append(key, v);

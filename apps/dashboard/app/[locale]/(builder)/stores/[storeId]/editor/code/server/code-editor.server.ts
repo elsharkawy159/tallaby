@@ -21,7 +21,8 @@ import type { EditorResult } from "@workspace/store-editor/editor.dto";
 import type { CardPreviewInput, CardPreviewView, IdeAdapter, IdeErrorKey, IdePart, IdePartVersion, IdeResult, IdeSite } from "@workspace/store-editor/ide/ide-adapter.types";
 import { codePreviewContentQueries, codePreviewQueries, prepareCodePreview, renderPreparedCardPreview } from "@workspace/store-sections/code-preview";
 import { storeSectionRegistry, type CatalogQuery } from "@workspace/store-sections/render";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter, type RateLimiter } from "@/lib/rate-limit.lib";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { loadCodePreviewEnv, loadCodePreviewStore } from "../../server/code-preview.data";
@@ -55,7 +56,7 @@ const writeLimiter = createRateLimiter({ limit: 240, windowMs: 10 * 60_000 });
 /** Typing pauses before each one, like the canvas's code preview. */
 const cardLimiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
 
-type Access = Awaited<ReturnType<typeof requireStore>>;
+type Access = Awaited<ReturnType<typeof requireStoreOrStaff>>;
 type Failure<E extends string = IdeErrorKey> = { success: false; error: E };
 const fail = <E extends IdeErrorKey>(error: E): Failure<E> => ({ success: false, error });
 
@@ -71,7 +72,7 @@ async function withCodeEditor<S extends z.ZodType, R>(
   run: (access: Access, input: z.output<S>) => Promise<R>,
 ): Promise<R | Failure<"readOnly" | "notFound" | "rateLimited" | "invalidInput" | "generic">> {
   try {
-    const access = await requireStore(String(storeId), { forWrite });
+    const access = await requireStoreOrStaff(String(storeId), "website.manage", { forWrite });
     const [codeSections, codeBlocks] = await Promise.all([isSwitchOn("code_sections"), isSwitchOn("code_blocks")]);
     if (!codeSections || !codeBlocks) return fail("notFound");
     if (!limiter.check(`code-editor:${access.seller.sellerId}`)) return fail("rateLimited");

@@ -6,7 +6,8 @@ import type { EditorErrorKey, EditorResult } from "@workspace/store-editor/edito
 import { validatePageContent, type SectionInstance, type SiteLocale } from "@workspace/store-sections";
 import { buildAgentContent } from "@workspace/store-sections/agent-server";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { DRAG_DROP_AI_AVAILABLE } from "../editor-entry.lib";
@@ -59,7 +60,7 @@ export async function runEditorAgentSurface(storeId: string, input: unknown, emi
   let sellerId: string;
   let ownStoreId: string;
   try {
-    const access = await requireStore(String(storeId ?? ""), { forWrite: true });
+    const access = await requireStoreOrStaff(String(storeId ?? ""), "website.manage", { forWrite: true });
     sellerId = access.seller.sellerId;
     ownStoreId = access.store.id;
   } catch (error) {

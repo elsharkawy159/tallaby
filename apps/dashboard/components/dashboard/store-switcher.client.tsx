@@ -31,6 +31,8 @@ export type SharedSwitcherStore = {
   subdomain: string;
   status: string;
   role: StaffRole;
+  /** The Website menu shows for this store (the builder is rolled out to its owner, F-09d). */
+  storeBuilder?: boolean;
 };
 
 const STATUS_DOT: Record<"live" | "offline" | "draft" | "archived", string> = {

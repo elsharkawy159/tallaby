@@ -25,7 +25,7 @@ vi.mock("@workspace/store-sections/render", () => ({
   storeSectionRegistry: { allowedSections: () => ({ hero: 1 }) },
 }));
 vi.mock("@/components/dashboard/sidebar.config", () => ({ storeBuilderEnabled: () => true }));
-vi.mock("@/lib/auth/require-seller.server", () => ({ isAccessError: () => false, requireStore: mocks.requireStore }));
+vi.mock("@/lib/auth/require-seller.server", () => ({ isAccessError: () => false, requireStore: mocks.requireStore, resolveStaffStore: async () => null }));
 vi.mock("@/lib/i18n/revalidate-dashboard-path.server", () => ({ revalidateDashboardPath: mocks.revalidateDashboardPath }));
 vi.mock("@/lib/store-templates.data", () => ({ loadCachedTemplateCards: vi.fn(), loadCachedTemplateConfig: vi.fn() }));
 vi.mock("@/lib/stores/auto-publish-store.server", () => ({ autoPublishStore: mocks.autoPublishStore }));

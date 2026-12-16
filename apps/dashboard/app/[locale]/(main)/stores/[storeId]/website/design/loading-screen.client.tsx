@@ -72,7 +72,7 @@ export function LoadingScreenSettings({
       const paths = await createUploadPaths(storeId, { shared: false, types: [file.type] });
       const path = paths.success ? paths.data[0] : null;
       if (!path) throw new Error("no upload path");
-      await uploadOwnFolderFile(file, { bucket: MEDIA_BUCKET, path });
+      await uploadOwnFolderFile(file, { bucket: MEDIA_BUCKET, path, mediaStoreId: storeId });
       const recorded = await recordUpload(storeId, { storagePath: path, filename: file.name.slice(0, 200) || "loading" });
       if (!recorded.success) throw new Error(recorded.error);
       setValue((prev) => ({ ...prev, mediaPath: path }));

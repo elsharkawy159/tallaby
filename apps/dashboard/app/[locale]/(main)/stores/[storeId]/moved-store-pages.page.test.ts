@@ -21,12 +21,14 @@ vi.mock("@/components/seller-ui", () => ({
   PageContainer: (props: { children?: unknown }) => props.children,
   PageHeader: () => null,
 }));
-vi.mock("@/lib/stores/store-page.server", () => ({
-  loadStorePageAccess: async (storeId: string) => {
+vi.mock("@/lib/stores/store-page.server", () => {
+  const loadStorePageAccess = async (storeId: string) => {
     if (state.foreign) throw new Error("NEXT_NOT_FOUND");
     return { id: storeId, sellerId: "seller", name: "Store", subdomain: "store", isPrimary: true, status: "active" };
-  },
-}));
+  };
+  // Pages a staff member may open (F-09d) check a permission first; the owner path is the same.
+  return { loadStorePageAccess, loadStorePageAccessFor: async (storeId: string) => ({ store: await loadStorePageAccess(storeId) }) };
+});
 vi.mock("@/app/[locale]/(main)/coupons/_components/coupons.data", () => ({ CouponsData: loader("coupons") }));
 vi.mock("@/app/[locale]/(main)/marketing/discounts/discount-rules.data", () => ({ DiscountRulesData: loader("discounts") }));
 vi.mock("@/app/[locale]/(main)/marketing/emails/email-campaigns.data", () => ({ EmailCampaignsData: loader("emails") }));

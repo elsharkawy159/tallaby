@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
-import { loadStorePage } from "@/lib/stores/store-page.server";
+import { loadStorePageFor } from "@/lib/stores/store-page.server";
 import { SellerEditor } from "./seller-editor.client";
 import { SmallScreenNoticeFrame } from "./small-screen-notice.client";
 import { EditorEntryChooser } from "./editor-entry-chooser";
@@ -24,7 +24,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * Website editor for one store (PLAN.md P4-06). The store id comes from the
- * URL and is checked by loadStorePage (404 for a foreign or missing store);
+ * URL and is checked by loadStorePageFor (404 for a foreign or missing store;
+ * staff of a shared store need website.manage, F-09d);
  * every save goes through the editor actions, which check it again. While AI,
  * or UI Blocks and the Code Editor, are on, a bare /editor first asks how to
  * edit (`resolveEditorEntry`).
@@ -48,7 +49,7 @@ export default async function StoreEditorPage({
     );
   }
 
-  const store = await loadStorePage(storeId);
+  const { store } = await loadStorePageFor(storeId, "website.manage");
   if (!storeBuilderEnabled(store.sellerId)) notFound();
   if (entry === "ai") redirect({ href: aiEditorHref(store.id), locale: await getLocale() });
 

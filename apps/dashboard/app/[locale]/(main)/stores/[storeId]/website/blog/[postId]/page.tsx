@@ -20,7 +20,7 @@ export default function EditBlogPostPage({ params }: { params: Promise<{ storeId
 
 async function EditBlogPostPageContent({ params }: { params: Promise<{ storeId: string; postId: string }> }) {
   const { storeId, postId } = await params;
-  const store = await loadWebsiteStorePage(storeId);
+  const store = await loadWebsiteStorePage(storeId, "website.manage");
   const [found, categories] = await Promise.all([getCmsItem(store.sellerId, store.id, postId), listBlogCategories(store.sellerId, store.id)]);
   if (!found || found.collection.kind !== "blog") notFound();
 

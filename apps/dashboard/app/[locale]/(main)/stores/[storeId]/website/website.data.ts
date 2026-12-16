@@ -5,7 +5,7 @@ import { storeHostname, storeUrl } from "@workspace/lib/storefront";
 import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
 import type { StoreRow } from "@workspace/lib/stores/server";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
-import { loadStorePage } from "@/lib/stores/store-page.server";
+import { loadStorePageFor } from "@/lib/stores/store-page.server";
 import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { codeBlocksEnabled } from "@/app/[locale]/(builder)/stores/[storeId]/editor/server/editor-entry.data";
 import { loadEditorBrands, loadEditorCategories } from "@/app/[locale]/(builder)/stores/[storeId]/editor/server/editor.data";
@@ -17,9 +17,10 @@ import type { WebsiteOverviewData, WebsitePageRow } from "./website.types";
  * A /stores/[storeId]/website/… page: the store must be the session seller's
  * (404 otherwise, via loadStorePage) and the website builder must be rolled
  * out to this seller (STORE_BUILDER_SELLER_IDS, same flag as the editor).
+ * Staff of a shared store need website.manage (F-09d); `sellerId` is then the OWNER's.
  */
 export async function loadWebsiteStore(storeId: string): Promise<StoreRow> {
-  const store = await loadStorePage(storeId);
+  const { store } = await loadStorePageFor(storeId, "website.manage");
   if (!storeBuilderEnabled(store.sellerId)) notFound();
   return store;
 }

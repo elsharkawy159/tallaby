@@ -3,7 +3,8 @@
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { applyInvalidation } from "@workspace/cache";
 import { setStoreHeroBanners } from "@workspace/lib/stores/hero-banners/server";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 
 /**
@@ -22,7 +23,7 @@ const saveLimiter = createRateLimiter({ limit: 30, windowMs: 10 * 60_000 });
 
 export async function saveHeroBanners(storeId: string, input: unknown): Promise<HeroBannersResult> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "website.manage", { forWrite: true });
     if (!saveLimiter.check(`store-hero-banners:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const saved = await setStoreHeroBanners(seller.sellerId, store.id, input);

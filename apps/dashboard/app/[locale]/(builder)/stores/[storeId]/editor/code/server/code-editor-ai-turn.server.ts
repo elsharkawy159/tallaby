@@ -6,7 +6,8 @@ import { validatePageContent, type SiteLocale } from "@workspace/store-sections"
 import { codeSectionNode, MAX_CODE_PROMPT_BYTES, type SectionOpName } from "@workspace/store-sections/agent";
 import { siteOutline } from "@workspace/store-sections/agent-server";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { agentLookCheck } from "../../server/agent-look.server";
 import { loadCodePreviewStore } from "../../server/code-preview.data";
@@ -51,7 +52,7 @@ export async function runCodeEditorAiSurface(storeId: string, input: unknown, em
   let sellerId: string;
   let ownStoreId: string;
   try {
-    const access = await requireStore(String(storeId ?? ""), { forWrite: true });
+    const access = await requireStoreOrStaff(String(storeId ?? ""), "website.manage", { forWrite: true });
     sellerId = access.seller.sellerId;
     ownStoreId = access.store.id;
   } catch (error) {

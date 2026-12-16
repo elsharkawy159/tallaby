@@ -28,8 +28,8 @@ export const SELLER_IMAGE_ACCEPT_ATTR = 'image/png,image/jpeg,image/webp'
  * path. The bucket refuses anonymous writes (0152), and the browser has no
  * readable session in production. Resolves to the stored path.
  */
-async function uploadToSellersBucket (file: File, folder: string, fileName: string, productsStoreId?: string): Promise<string> {
-  const signed = await createSellersBucketUploadUrl(folder, fileName, productsStoreId)
+async function uploadToSellersBucket (file: File, folder: string, fileName: string, productsStoreId?: string, websiteStoreId?: string): Promise<string> {
+  const signed = await createSellersBucketUploadUrl(folder, fileName, productsStoreId, websiteStoreId)
   if (!signed.success) throw new Error(`upload not signed: ${signed.error}`)
   const { data, error } = await createClient()
     .storage.from('sellers')
@@ -61,8 +61,8 @@ export async function uploadProductImage (file: File, storeId?: string): Promise
  * progress. Check it with `productVideoProblem` first. Resolves to the stored
  * path (what `products.videos` holds); throws on failure.
  */
-export async function uploadProductVideo (file: File, onProgress: (ratio: number) => void, storeId?: string): Promise<string> {
-  const signed = await createProductImageUploadUrl(generateImageName(file).split('/').pop() ?? '', storeId || undefined)
+export async function uploadProductVideo (file: File, onProgress: (ratio: number) => void, storeId?: string, websiteStoreId?: string): Promise<string> {
+  const signed = await createProductImageUploadUrl(generateImageName(file).split('/').pop() ?? '', storeId || undefined, websiteStoreId || undefined)
   if (!signed.success) throw new Error(`upload not signed: ${signed.error}`)
   // Some systems give an MP4 no type; stored without one, a browser would download it instead of playing it.
   const typed = file.type === 'video/mp4' ? file : new File([file], file.name, { type: 'video/mp4' })
@@ -79,9 +79,9 @@ export async function uploadProductVideo (file: File, onProgress: (ratio: number
  */
 export async function uploadOwnFolderFile (
   file: File,
-  { bucket, path, cacheControl = '31536000' }: { bucket: string; path: string; cacheControl?: string }
+  { bucket, path, cacheControl = '31536000', mediaStoreId }: { bucket: string; path: string; cacheControl?: string; /** The store page's store: staff of a shared store upload into the owner's `store-media` folder (F-09d). */ mediaStoreId?: string }
 ): Promise<string> {
-  const signed = await createSellerUploadUrl(bucket, path)
+  const signed = await createSellerUploadUrl(bucket, path, mediaStoreId || undefined)
   if (!signed.success) throw new Error(`upload not signed: ${signed.error}`)
   const { data, error } = await createClient()
     .storage.from(bucket)
@@ -100,11 +100,14 @@ export function useSellerUpload ({
   folder,
   kind = folder === 'logos' ? 'logo' : 'catalog',
   productsStoreId,
+  websiteStoreId,
 }: {
   folder: 'logos' | 'banners'
   kind?: PhotoKind
   /** The Products page's store: staff of a shared store upload into the owner's folder (F-09d). */
   productsStoreId?: string
+  /** A Website page's store (logo, tab icon, banners): the same for website staff (F-09d). */
+  websiteStoreId?: string
 }) {
   const t = useTranslations('inputs.sellerImage')
   const [isUploading, setIsUploading] = useState(false)
@@ -124,7 +127,7 @@ export function useSellerUpload ({
           return null
         }
         const fileName = generateImageName(file).split('/').pop() ?? ''
-        const path = await uploadToSellersBucket(file, folder, fileName, productsStoreId || undefined)
+        const path = await uploadToSellersBucket(file, folder, fileName, productsStoreId || undefined, websiteStoreId || undefined)
         return getPublicUrl(path, 'sellers')
       } catch (error) {
         console.error('Seller image upload failed:', error)
@@ -134,7 +137,7 @@ export function useSellerUpload ({
         setIsUploading(false)
       }
     },
-    [folder, kind, t, productsStoreId]
+    [folder, kind, t, productsStoreId, websiteStoreId]
   )
 
   return { upload, isUploading }

@@ -5,10 +5,10 @@ import { getTranslations } from "next-intl/server";
 import { Inbox, LayoutList, ShoppingBag } from "lucide-react";
 import { listFormSubmissions, listStoreFormDefinitions, listStoreForms } from "@workspace/lib/store-forms/server";
 import { parseStoreCheckoutForm, visibleCheckoutFields } from "@workspace/lib/stores/checkout-form";
-import { PageHeader } from "@/components/seller-ui";
+import { Note, PageHeader } from "@/components/seller-ui";
 import { FormCardSkeleton } from "@/app/[locale]/(main)/_components/page.skeletons";
 import { ListCardSkeleton } from "@/app/[locale]/(main)/_components/home.skeletons";
-import { loadWebsiteStorePage } from "@/lib/stores/website-page.server";
+import { loadWebsiteStorePage, loadWebsiteStorePageFor } from "@/lib/stores/website-page.server";
 import { SiteOfflineNote } from "../_components/site-offline-note";
 import { InPageNav } from "../_components/section-group";
 import { BUILT_IN_FORM_KINDS, parseBuiltInFormPointers, resolveBuiltInForms } from "./built-in-forms.lib";
@@ -32,7 +32,8 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * Website › Forms: the forms the storefront already has (#built-in: checkout,
  * newsletter, contact), the seller's own forms (#forms) and, below them, the
- * submissions inbox (#submissions; customer PII: owner only, never cached).
+ * submissions inbox (#submissions; customer PII: never cached, and for staff
+ * of a shared store only with customers.view, F-09d).
  * The inbox filter and page come from the URL (?form=…&status=…&page=…).
  */
 export default function StoreFormsPage({ params, searchParams }: Props) {
@@ -74,13 +75,16 @@ type Props = {
 };
 
 async function FormsOfflineNote({ params }: { params: Props["params"] }) {
-  const store = await loadWebsiteStorePage((await params).storeId);
+  const store = await loadWebsiteStorePage((await params).storeId, "website.manage");
   return <SiteOfflineNote storeId={store.id} siteStatus={store.siteStatus} />;
 }
 
 async function StoreFormsContent({ params, searchParams }: Props) {
   const [{ storeId }, query] = await Promise.all([params, searchParams]);
-  const store = await loadWebsiteStorePage(storeId);
+  const { actor, store } = await loadWebsiteStorePageFor(storeId, "website.manage");
+  // Submissions are customers' personal data: a staff member sees them only with customers.view (F-09d).
+  const canSeeSubmissions = actor.permissions.includes("customers.view");
+  const tInbox = await getTranslations("storeForms.inbox");
   const [forms, definitions] = await Promise.all([
     listStoreForms(store.sellerId, store.id),
     listStoreFormDefinitions(store.sellerId, store.id),
@@ -91,11 +95,13 @@ async function StoreFormsContent({ params, searchParams }: Props) {
     status: INBOX_STATUSES.includes(query.status as never) ? (query.status as InboxFilter["status"]) : "all",
   };
   const page = Math.max(1, Number.parseInt(query.page ?? "1", 10) || 1);
-  const { rows, total } = await listFormSubmissions(store.sellerId, store.id, {
-    ...filter,
-    limit: PAGE_SIZE,
-    offset: (page - 1) * PAGE_SIZE,
-  });
+  const { rows, total } = canSeeSubmissions
+    ? await listFormSubmissions(store.sellerId, store.id, {
+        ...filter,
+        limit: PAGE_SIZE,
+        offset: (page - 1) * PAGE_SIZE,
+      })
+    : { rows: [], total: 0 };
 
   const pointers = parseBuiltInFormPointers(store.settings);
   const builtIn = resolveBuiltInForms(pointers, definitions);
@@ -123,15 +129,19 @@ async function StoreFormsContent({ params, searchParams }: Props) {
         <FormsList storeId={store.id} forms={forms.filter((f) => !builtInIds.has(f.id))} readOnly={readOnly} />
       </div>
       <div id="submissions" className="flex scroll-mt-24 flex-col gap-3.5">
-        <SubmissionsInbox
-          storeId={store.id}
-          forms={definitions.map((f) => ({ id: f.id, name: f.name, fields: f.fields.map((x) => ({ key: x.key, label: x.label })) }))}
-          filter={filter}
-          rows={rows}
-          total={total}
-          page={page}
-          pageSize={PAGE_SIZE}
-        />
+        {canSeeSubmissions ? (
+          <SubmissionsInbox
+            storeId={store.id}
+            forms={definitions.map((f) => ({ id: f.id, name: f.name, fields: f.fields.map((x) => ({ key: x.key, label: x.label })) }))}
+            filter={filter}
+            rows={rows}
+            total={total}
+            page={page}
+            pageSize={PAGE_SIZE}
+          />
+        ) : (
+          <Note tone="info">{tInbox("staffLocked")}</Note>
+        )}
       </div>
     </>
   );

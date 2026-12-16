@@ -25,7 +25,8 @@ import {
 } from "@workspace/lib/store-sites/ai-translate";
 import { applyStoreSiteAiTranslations, collectStoreSiteUntranslated } from "@workspace/lib/store-sites/server";
 import type { AiTranslateSummary, EditorErrorKey, EditorResult } from "@workspace/store-editor/editor.dto";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { DRAG_DROP_AI_AVAILABLE } from "../editor-entry.lib";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
@@ -72,7 +73,7 @@ export async function translateSiteWithAi(storeId: string): Promise<EditorResult
   let sellerId: string;
   let ownStoreId: string;
   try {
-    const access = await requireStore(String(storeId ?? ""), { forWrite: true });
+    const access = await requireStoreOrStaff(String(storeId ?? ""), "website.manage", { forWrite: true });
     sellerId = access.seller.sellerId;
     ownStoreId = access.store.id;
   } catch (error) {

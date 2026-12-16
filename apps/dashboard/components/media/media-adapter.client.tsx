@@ -20,7 +20,7 @@ export function sellerMediaAdapter(storeId: string): EditorAdapter["media"] {
     createUploadPaths: (input) => createUploadPaths(storeId, input),
     // Signed by the server for a path in the seller's own `store-media` folder (the browser has no readable session).
     uploadFile: async (path, file) => {
-      await uploadOwnFolderFile(file, { bucket: MEDIA_BUCKET, path, cacheControl: "31536000" });
+      await uploadOwnFolderFile(file, { bucket: MEDIA_BUCKET, path, cacheControl: "31536000", mediaStoreId: storeId });
     },
     recordUpload: (input) => recordUpload(storeId, input),
     update: (assetId, input) => updateMedia(storeId, assetId, input),

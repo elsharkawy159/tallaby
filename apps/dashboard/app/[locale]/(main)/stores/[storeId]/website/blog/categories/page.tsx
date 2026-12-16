@@ -24,7 +24,7 @@ export default function BlogCategoriesPage({ params }: { params: Promise<{ store
 
 async function BlogCategoriesPageContent({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
-  const store = await loadWebsiteStorePage(storeId);
+  const store = await loadWebsiteStorePage(storeId, "website.manage");
   const [t, categories] = await Promise.all([getTranslations("websiteBlog.categories"), listBlogCategories(store.sellerId, store.id)]);
   if (!categories) notFound();
   return <BlogCategories storeId={store.id} initial={categories} readOnly={store.status !== "active"} title={t("title")} description={t("subtitle")} />;

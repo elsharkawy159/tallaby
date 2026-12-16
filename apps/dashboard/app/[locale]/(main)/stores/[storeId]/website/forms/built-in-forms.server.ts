@@ -4,7 +4,8 @@ import { and, db, eq, isNull, sql, stores } from "@workspace/db";
 import { createStoreForm, listStoreFormDefinitions } from "@workspace/lib/store-forms/server";
 import { starterFormInput } from "@workspace/lib/store-forms/starter";
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { isBuiltInFormKind, parseBuiltInFormPointers, resolveBuiltInForms } from "./built-in-forms.lib";
 import type { FormsActionResult, FormsErrorKey } from "./forms.dto";
@@ -32,7 +33,7 @@ const ERRORS: Record<string, FormsErrorKey> = {
 export async function openBuiltInForm(storeId: string, kind: unknown): Promise<FormsActionResult<{ id: string }>> {
   if (!isBuiltInFormKind(kind)) return { success: false, error: "invalidInput" };
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "website.manage", { forWrite: true });
     if (!openLimiter.check(`built-in-form:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const ownStore = and(eq(stores.id, store.id), eq(stores.sellerId, seller.sellerId), isNull(stores.deletedAt));

@@ -13,7 +13,7 @@ const PHOTO = "https://x.supabase.co/storage/v1/object/public/sellers/banners/s/
 
 const mocks = vi.hoisted(() => ({ requireStore: vi.fn(), set: vi.fn() }));
 
-vi.mock("@/lib/auth/require-seller.server", () => ({ requireStore: mocks.requireStore, isAccessError: () => false }));
+vi.mock("@/lib/auth/require-seller.server", () => ({ requireStore: mocks.requireStore, resolveStaffStore: async () => null, isAccessError: () => false }));
 vi.mock("@/lib/rate-limit.lib", () => ({ createRateLimiter: () => ({ check: () => true }) }));
 vi.mock("@/lib/i18n/revalidate-dashboard-path.server", () => ({ revalidateDashboardPath: vi.fn() }));
 vi.mock("@workspace/cache", () => ({ applyInvalidation: vi.fn(async () => undefined), invalidateStorefront: () => ({ tags: [], paths: [] }) }));

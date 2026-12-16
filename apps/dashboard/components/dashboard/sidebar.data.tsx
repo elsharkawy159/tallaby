@@ -94,8 +94,8 @@ export async function SidebarData() {
 }
 
 /** Only what the store menu needs of a shared store: never the owner's ids. */
-function sharedSwitcherStore({ id, name, subdomain, status, role }: SharedStore) {
-  return { id, name, subdomain, status, role };
+function sharedSwitcherStore({ id, name, subdomain, status, role, storeBuilder }: SharedStore) {
+  return { id, name, subdomain, status, role, storeBuilder };
 }
 
 /**

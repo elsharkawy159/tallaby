@@ -7,6 +7,7 @@ import { loadWelcomeGiftWatch } from "@/components/layout/welcome-gift.data";
 import { getSellerAccess } from "@/lib/auth/seller-access";
 import { getSessionUser } from "@/lib/auth/session.server";
 import { loadSeller } from "@/lib/auth/require-seller.server";
+import { loadShellStaffOnly } from "@/components/layout/shell.server";
 import { ClarityIdentify } from "@/components/clarity.client";
 import { enabledClarityProjectId } from "@/lib/analytics/clarity.lib";
 import { resolvePlanId } from "@workspace/lib/plans";
@@ -19,14 +20,20 @@ export const instant = false;
 
 /**
  * Full-screen builder routes (PLAN.md P4-06): the same seller gate as the
- * dashboard layout, without the sidebar.
+ * dashboard layout, without the sidebar. A user with no seller account and
+ * stores shared with them (F-09d) gets the editor of those stores with
+ * nothing of a seller account (welcome gift, AI points, Clarity tag); every
+ * page checks the store and the permission itself.
  */
 export default async function BuilderLayout({ children }: { children: React.ReactNode }) {
   const user = await getSessionUser();
   if (!user) redirect({ href: "/login", locale: await getLocale() });
 
   const access = await getSellerAccess(user.id);
-  if (!access.allowed && access.reason === "no_seller") redirect({ href: "/signup", locale: await getLocale() });
+  if (!access.allowed && access.reason === "no_seller") {
+    if (await loadShellStaffOnly()) return <div className="min-h-dvh bg-background">{children}</div>;
+    redirect({ href: "/signup", locale: await getLocale() });
+  }
   if (!access.allowed) return <SellerAccessBlocked access={access} />;
 
   // A seller who publishes from the builder sees the welcome gift popup here (0119).

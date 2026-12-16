@@ -6,7 +6,8 @@ import type { BlockErrorKey, BlockResult, CodeImportInput, CodeImportView, Saved
 import { EDITOR_ERRORS, type EditorErrorKey, type EditorResult } from "@workspace/store-editor/editor.dto";
 import { IMPORT_MAX_BYTES } from "@workspace/store-sections/code-import-types";
 import { storeSectionRegistry } from "@workspace/store-sections/render";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter, type RateLimiter } from "@/lib/rate-limit.lib";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { importProductIds, renderImportPreviews } from "./code-blocks.data";
@@ -27,7 +28,7 @@ const blocksLimiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
 
 const ALLOWED = storeSectionRegistry.allowedSections();
 
-type Access = Awaited<ReturnType<typeof requireStore>>;
+type Access = Awaited<ReturnType<typeof requireStoreOrStaff>>;
 type Failure<E extends string = EditorErrorKey> = { success: false; error: E };
 
 const fail = (error: string): Failure => ({ success: false, error: EDITOR_ERRORS[error] ?? (error as EditorErrorKey) });
@@ -43,7 +44,7 @@ async function withCodeBlocks<R>(
   run: (access: Access) => Promise<R>,
 ): Promise<R | Failure> {
   try {
-    const access = await requireStore(String(storeId), { forWrite });
+    const access = await requireStoreOrStaff(String(storeId), "website.manage", { forWrite });
     const [codeSections, codeBlocks] = await Promise.all([isSwitchOn("code_sections"), isSwitchOn("code_blocks")]);
     if (!codeSections || !codeBlocks) return fail("notFound");
     if (!limiter.check(`code-blocks:${access.seller.sellerId}`)) return fail("rateLimited");

@@ -4,7 +4,8 @@ import { randomUUID } from "node:crypto";
 import { EDITOR_ERRORS, type EditorErrorKey, type EditorResult } from "@workspace/store-editor/editor.dto";
 import type { SectionInstance } from "@workspace/store-sections";
 import { getLibraryEntry, libraryEntryInstance } from "@workspace/store-sections/liquid-library";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { findIndustry } from "@/lib/stores/industries.lib";
@@ -29,7 +30,7 @@ const fail = (error: string): { success: false; error: EditorErrorKey } => ({ su
 
 export async function buildLibrarySection(storeId: string, input: { entryId: string }): Promise<EditorResult<{ section: SectionInstance }>> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "website.manage", { forWrite: true });
     const [codeSections, codeBlocks, liquidLibrary] = await Promise.all([isSwitchOn("code_sections"), isSwitchOn("code_blocks"), isSwitchOn("liquid_library")]);
     if (!codeSections || !codeBlocks || !liquidLibrary) return fail("notFound");
     if (!limiter.check(`liquid-library:${seller.sellerId}`)) return fail("rateLimited");

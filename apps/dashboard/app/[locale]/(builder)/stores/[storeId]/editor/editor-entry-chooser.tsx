@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { getPathname, Link } from "@/i18n/navigation";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
-import { loadStorePageAccess } from "@/lib/stores/store-page.server";
+import { loadStorePageAccessFor } from "@/lib/stores/store-page.server";
 import { aiChatEditorHref, aiEditorHref, blocksEditorHref, codeEditorHref, EDIT_WITH_AI_AVAILABLE, manualEditorHref, showAiChatCard, UI_BLOCKS_AVAILABLE } from "./editor-entry.lib";
 
 /** Each card rises a little after the one before it (literal classes, so Tailwind keeps them). */
@@ -76,7 +76,7 @@ function Card({
  * renders fast.
  */
 export async function EditorEntryChooser({ storeId, aiEnabled, codeBlocks }: { storeId: string; aiEnabled: boolean; codeBlocks: boolean }) {
-  const [store, t, locale] = await Promise.all([loadStorePageAccess(storeId), getTranslations("editorEntry"), getLocale()]);
+  const [store, t, locale] = await Promise.all([loadStorePageAccessFor(storeId, "website.manage").then((page) => page.store), getTranslations("editorEntry"), getLocale()]);
   if (!storeBuilderEnabled(store.sellerId)) notFound();
 
   const aiChat = showAiChatCard({ aiEnabled });

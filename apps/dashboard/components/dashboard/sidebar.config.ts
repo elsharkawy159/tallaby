@@ -197,16 +197,19 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
     href: "/stores/[storeId]/website",
     overviewKey: "websiteOverview",
     exact: true,
+    // Staff tags (F-09d): each page checks website.manage; the media library media.manage (products staff too).
+    staff: "website.manage",
     items: [
-      { key: "websiteBuilder", href: "/stores/[storeId]/editor", status: "live" },
-      { key: "templates", href: "/stores/[storeId]/website/templates", status: "live" },
-      { key: "designSystem", href: "/stores/[storeId]/website/design", status: "live" },
+      { key: "websiteBuilder", href: "/stores/[storeId]/editor", status: "live", staff: "website.manage" },
+      { key: "templates", href: "/stores/[storeId]/website/templates", status: "live", staff: "website.manage" },
+      { key: "designSystem", href: "/stores/[storeId]/website/design", status: "live", staff: "website.manage" },
       // "Header & footer" (owner, 2026-12-03); the store's pages are managed there too.
-      { key: "pages", href: "/stores/[storeId]/website/pages", status: "live" },
+      { key: "pages", href: "/stores/[storeId]/website/pages", status: "live", staff: "website.manage" },
       // Blog categories open from the blog page.
-      { key: "blog", href: "/stores/[storeId]/website/blog", status: "live" },
-      { key: "forms", href: "/stores/[storeId]/website/forms", countKey: "forms", status: "live" },
-      { key: "mediaLibrary", href: "/stores/[storeId]/website/media", status: "live" },
+      { key: "blog", href: "/stores/[storeId]/website/blog", status: "live", staff: "website.manage" },
+      // The submissions inbox on it shows only with customers.view.
+      { key: "forms", href: "/stores/[storeId]/website/forms", countKey: "forms", status: "live", staff: "website.manage" },
+      { key: "mediaLibrary", href: "/stores/[storeId]/website/media", status: "live", staff: "media.manage" },
     ],
   },
   { kind: "link", key: "apps", href: "/stores/[storeId]/apps", icon: AppWindow, status: "live" },

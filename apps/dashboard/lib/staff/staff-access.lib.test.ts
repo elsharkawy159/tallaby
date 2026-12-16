@@ -13,7 +13,7 @@ describe("staffLandingPath (F-09d)", () => {
     expect(staffLandingPath(STORE, "products")).toBe(`/stores/${STORE}/products`);
   });
 
-  it("keeps the shared store's page for roles whose area isn't open yet", () => {
-    expect(staffLandingPath(STORE, "website")).toBe(`/stores/${STORE}/team-access`);
+  it("opens the Website overview for the website role (F-09d)", () => {
+    expect(staffLandingPath(STORE, "website")).toBe(`/stores/${STORE}/website`);
   });
 });

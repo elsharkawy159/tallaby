@@ -184,7 +184,7 @@ export function ChromeWorkspace({ storeId, part, initial, pages, readOnly }: { s
   /** The editors read the saved draft, so unsaved work is saved first. */
   const openEditor = (href: string) => (dirty && !readOnly ? save(() => router.push(href)) : router.push(href));
   const codeHref = codeFileHref(storeId, part, { convert: !code });
-  const logoUpload = <LogoField value={logoUrl} onChange={(next) => void changeLogo(next)} name={store.name} disabled={disabled} />;
+  const logoUpload = <LogoField value={logoUrl} onChange={(next) => void changeLogo(next)} name={store.name} disabled={disabled} websiteStoreId={storeId} />;
 
   return (
     <ChromeDataProvider value={data}>
