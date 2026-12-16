@@ -79,6 +79,7 @@ export {
   getCouponProductIds,
   isCouponAllowedOnChannel,
   isLineEligibleForCoupon,
+  isOwnStoreCoupon,
   type CouponChannel,
   type CouponScopeInput,
   type CouponScopeLine,

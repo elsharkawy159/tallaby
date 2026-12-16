@@ -5,6 +5,8 @@ import {
   isCouponAllowedOnChannel,
   isCouponInStore,
   isLineEligibleForCoupon,
+  isOwnStoreCoupon,
+  SELLER_COUPON_DISCOUNT_TYPES,
   sellerCouponTargetError,
 } from './coupon-scope.lib'
 
@@ -89,5 +91,22 @@ describe('allocateDiscountAcrossLines', () => {
 
   it('returns zeros when nothing to discount', () => {
     expect(allocateDiscountAcrossLines(0, [10, 20])).toEqual([0, 0])
+  })
+})
+
+describe("isOwnStoreCoupon (F-150g: a store's free delivery coupon)", () => {
+  it("lets a seller coupon waive delivery only on that seller's own store", () => {
+    expect(isOwnStoreCoupon({ sellerId: 'seller-a' }, 'seller-a')).toBe(true)
+    expect(isOwnStoreCoupon({ sellerId: 'seller-a' }, 'seller-b')).toBe(false)
+  })
+
+  it('never on the marketplace, and never for a platform coupon', () => {
+    expect(isOwnStoreCoupon({ sellerId: 'seller-a' }, null)).toBe(false)
+    expect(isOwnStoreCoupon({ sellerId: 'seller-a' }, undefined)).toBe(false)
+    expect(isOwnStoreCoupon({ sellerId: null }, 'seller-a')).toBe(false)
+  })
+
+  it('sellers can issue free delivery coupons', () => {
+    expect(SELLER_COUPON_DISCOUNT_TYPES).toContain('free_shipping')
   })
 })

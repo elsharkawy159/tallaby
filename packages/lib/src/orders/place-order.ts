@@ -45,6 +45,7 @@ import {
   allocateDiscountAcrossLines,
   isCouponAllowedOnChannel,
   isLineEligibleForCoupon,
+  isOwnStoreCoupon,
 } from './coupon-scope.lib'
 import {
   formatDecimal,
@@ -358,13 +359,17 @@ export async function placeOrderFromCart(
   // stale cart. No conversion, the amounts are the same numbers (ROADMAP.md F-61).
   // Marketplace carts have no store and stay in EGP.
   let orderCurrency: string = DEFAULT_CURRENCY
+  // The seller of the cart's store, from the store row: a seller's own
+  // free-delivery coupon works only there (F-150g).
+  let storeSellerId: string | null = null
   if (cart.storeId) {
     const [store] = await db
-      .select({ settings: stores.settings })
+      .select({ settings: stores.settings, sellerId: stores.sellerId })
       .from(stores)
       .where(eq(stores.id, cart.storeId))
       .limit(1)
     orderCurrency = parseStoreCurrency(store?.settings).currency
+    storeSellerId = store?.sellerId ?? null
   }
   const isForeignCurrency = orderCurrency !== DEFAULT_CURRENCY
   // Only a store's own rules can price this cart: refuse it on any other flow.
@@ -774,8 +779,11 @@ export async function placeOrderFromCart(
         merchandiseDiscount = Number(coupon.discountValue)
       } else if (
         coupon.discountType === 'free_shipping' &&
-        !coupon.sellerId
+        (!coupon.sellerId ||
+          // A store's own free-delivery coupon, on its own storefront (F-150g).
+          (orderSource === 'storefront' && isOwnStoreCoupon(coupon, storeSellerId)))
       ) {
+        // The largest waiver still wins; never summed.
         shippingDiscount = Math.max(shippingDiscount, shippingCost)
       }
 

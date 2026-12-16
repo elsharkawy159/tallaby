@@ -76,7 +76,8 @@ const couponInputSchema = z
       .regex(/^[A-Z0-9_-]{3,24}$/),
     name: z.string().trim().min(1).max(80),
     discountType: z.enum(SELLER_COUPON_DISCOUNT_TYPES),
-    discountValue: z.number().positive(),
+    // Any value for free delivery: it is saved as 0 (F-150g).
+    discountValue: z.number().nonnegative(),
     minimumPurchase: optionalAmount,
     maximumDiscount: optionalAmount,
     usageLimit: optionalCount,
@@ -97,9 +98,9 @@ const couponInputSchema = z
   })
   .refine(
     (v) =>
-      v.discountType === "percentage"
-        ? v.discountValue <= 90
-        : v.discountValue <= 10_000_000,
+      v.discountType === "free_shipping" ||
+      (v.discountValue > 0 &&
+        (v.discountType === "percentage" ? v.discountValue <= 90 : v.discountValue <= 10_000_000)),
     { path: ["discountValue"] }
   );
 
@@ -114,7 +115,9 @@ export function toSellerCouponRow(
     code: coupon.code,
     name: coupon.name,
     discountType:
-      coupon.discountType === "fixed_amount" ? "fixed_amount" : "percentage",
+      coupon.discountType === "fixed_amount" || coupon.discountType === "free_shipping"
+        ? coupon.discountType
+        : "percentage",
     discountValue: Number(coupon.discountValue),
     minimumPurchase:
       coupon.minimumPurchase != null ? Number(coupon.minimumPurchase) : null,
@@ -198,7 +201,8 @@ export async function saveCoupon({
     code: v.code,
     name: v.name,
     discountType: v.discountType,
-    discountValue: v.discountValue.toFixed(2),
+    // Free delivery has no amount: it waives the store's delivery fee.
+    discountValue: v.discountType === "free_shipping" ? "0.00" : v.discountValue.toFixed(2),
     minimumPurchase: v.minimumPurchase?.toFixed(2) ?? null,
     // A cap only means something on a percentage off.
     maximumDiscount:

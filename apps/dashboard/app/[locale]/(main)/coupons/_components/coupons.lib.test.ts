@@ -41,3 +41,31 @@ describe("validateCouponForm", () => {
     expect(validateCouponForm({ ...emptyCouponForm(), code: "SALE10", name: "Sale", discountValue: "abc" }).errors.discountValue).toBe("value");
   });
 });
+
+describe("free delivery coupons (F-150g)", () => {
+  const base = { ...emptyCouponForm("store-a"), code: "FREESHIP", name: "Free delivery", discountType: "free_shipping" as const };
+
+  it("saves with value 0, whatever the hidden value field holds", () => {
+    for (const discountValue of ["", "abc", "15"]) {
+      const { errors, input } = validateCouponForm({ ...base, discountValue });
+      expect(errors).toEqual({});
+      expect(input).toMatchObject({ discountType: "free_shipping", discountValue: 0, maximumDiscount: null });
+    }
+  });
+
+  it("never saves a store pop-up, which shows an amount off", () => {
+    const { errors, input } = validateCouponForm({ ...base, popupTrigger: "enter", popupDuration: "" });
+    expect(errors).toEqual({});
+    expect(input?.popup).toBeNull();
+  });
+
+  it("reads a saved free delivery coupon back into the form", () => {
+    const row = {
+      id: "c1", code: "FREESHIP", name: "Free", discountType: "free_shipping" as const, discountValue: 0,
+      minimumPurchase: 300, maximumDiscount: null, usageLimit: null, usageCount: 0, perUserLimit: null,
+      productIds: null, channels: ["storefront" as const], popup: null, showInCart: true, isActive: true,
+      storeId: "store-a", startsAt: "2026-11-01T00:00:00Z", expiresAt: "2026-12-01T00:00:00Z", createdAt: null, discountGiven: 0,
+    };
+    expect(couponToForm(row)).toMatchObject({ discountType: "free_shipping", minimumPurchase: "300" });
+  });
+});

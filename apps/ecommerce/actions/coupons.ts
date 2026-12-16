@@ -10,6 +10,7 @@ import { activeCartWhere, getCartScope } from "@/lib/storefront.server"
 import {
   isCouponAllowedOnChannel,
   isLineEligibleForCoupon,
+  isOwnStoreCoupon,
 } from "@workspace/lib/orders/coupon-scope"
 import { couponInStore } from "@workspace/lib/stores/scope/server"
 import {
@@ -253,11 +254,13 @@ export async function validateCoupon(
     )
     const { shippingCost, sellerFreeDeliveryDiscount, storeShipping, addressPlace } =
       await getCheckoutShipping(cart.cartItems, address, scope, { paymentMethod: options.paymentMethod })
+    // A seller's free-delivery coupon waives delivery only on that seller's own
+    // store (F-150g), as placeOrderFromCart does; the seller comes from the host.
     const calculationResult = calculateCouponDiscount(
       coupon as CouponData,
       cartItemsForCoupon,
       shippingCost ?? 0,
-      true // isGlobalShipping
+      !isOwnStoreCoupon(coupon, scope?.sellerId) // isGlobalShipping
     )
 
     if (calculationResult.error) {

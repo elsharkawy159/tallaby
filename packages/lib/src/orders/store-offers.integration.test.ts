@@ -612,4 +612,78 @@ describe.skipIf(!isStaging)("store offers at checkout (integration)", { timeout:
       expect(left.map((item) => item.productId)).toEqual([paid]);
     });
   });
+
+  describe("free delivery coupons (F-150g)", () => {
+    /** A free_shipping coupon of `owner` (null = Tallaby), saved with value 0 like the dashboard does. */
+    async function addFreeShippingCoupon(owner: string | null, couponStoreId: string | null) {
+      const { db, coupons } = await load();
+      const code = `F${randomUUID().slice(0, 8)}`.toUpperCase();
+      const [coupon] = await db
+        .insert(coupons)
+        .values({
+          code,
+          name: code,
+          sellerId: owner,
+          storeId: couponStoreId,
+          discountType: "free_shipping",
+          discountValue: "0.00",
+          startsAt: new Date(Date.now() - 86_400_000).toISOString(),
+          expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+        } as never)
+        .returning({ id: coupons.id });
+      couponIds.push(coupon!.id);
+      return code;
+    }
+
+    const shippingLine = (placed: Awaited<ReturnType<typeof read>>) =>
+      placed.lines.find((entry) => entry.type === "free_shipping_coupon");
+
+    it("waives the whole delivery fee with the store's own coupon", async () => {
+      const productId = await addProduct("fs-own", 100);
+      const placed = await place([{ productId, price: "100.00", quantity: 1 }], {
+        couponCode: await addFreeShippingCoupon(sellerId, storeId),
+      });
+      invariants(placed);
+      expect(Number(placed.order.shippingCost)).toBeGreaterThan(0);
+      expect(Number(shippingLine(placed)?.amount)).toBeCloseTo(Number(placed.order.shippingCost), 2);
+      expect(Number(placed.order.totalAmount)).toBeCloseTo(Number(placed.order.subtotal), 2);
+    });
+
+    it("also works when the coupon is for all the seller's stores", async () => {
+      const productId = await addProduct("fs-all", 100);
+      const placed = await place([{ productId, price: "100.00", quantity: 1 }], {
+        couponCode: await addFreeShippingCoupon(sellerId, null),
+      });
+      expect(Number(shippingLine(placed)?.amount)).toBeCloseTo(Number(placed.order.shippingCost), 2);
+    });
+
+    it("ignores another store's coupon, as today", async () => {
+      const { db, sql } = await load();
+      const [other] = await db.execute(sql`SELECT id FROM stores WHERE seller_id = ${otherSeller} LIMIT 1`);
+      const productId = await addProduct("fs-other", 100);
+      const placed = await place([{ productId, price: "100.00", quantity: 1 }], {
+        couponCode: await addFreeShippingCoupon(otherSeller, (other as { id: string }).id),
+      });
+      invariants(placed);
+      expect(shippingLine(placed)).toBeUndefined();
+      expect(Number(placed.order.totalAmount)).toBeCloseTo(Number(placed.order.subtotal) + Number(placed.order.shippingCost), 2);
+    });
+
+    it("refuses another seller's all-stores coupon, as today", async () => {
+      const productId = await addProduct("fs-otherall", 100);
+      const result = await placeCart(await makeCart([{ productId, price: "100.00", quantity: 1 }]), {
+        couponCode: await addFreeShippingCoupon(otherSeller, null),
+      });
+      expect(result).toMatchObject({ success: false, error: "couponNoEligibleItems" });
+    });
+
+    it("keeps a Tallaby free delivery coupon as it was", async () => {
+      const productId = await addProduct("fs-platform", 100);
+      const placed = await place([{ productId, price: "100.00", quantity: 1 }], {
+        couponCode: await addFreeShippingCoupon(null, null),
+      });
+      invariants(placed);
+      expect(Number(shippingLine(placed)?.amount)).toBeCloseTo(Number(placed.order.shippingCost), 2);
+    });
+  });
 });

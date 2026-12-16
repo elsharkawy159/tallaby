@@ -5,10 +5,11 @@ import { cn } from "@workspace/ui/lib/utils";
 import { formatNumber } from "@/lib/i18n/format";
 import { useAccountMoney } from "@/components/account-money.client";
 import { Money } from "@/components/money";
+import type { SellerCouponDiscountType } from "@workspace/lib/orders/coupon-scope";
 import type { CouponStatus } from "./coupons.lib";
 
 type Props = {
-  discountType: "percentage" | "fixed_amount";
+  discountType: SellerCouponDiscountType;
   discountValue: number;
   status: CouponStatus;
   /** Background the ticket sits on, so the punched notches read as holes. */
@@ -35,10 +36,13 @@ export function CouponTicketStub({
   const locale = useLocale();
   const { unit } = useAccountMoney();
 
+  const freeShipping = discountType === "free_shipping";
   const figure =
-    discountType === "percentage"
-      ? `${formatNumber(discountValue, locale, { maximumFractionDigits: 2 })}%`
-      : <Money value={discountValue} locale={locale} unit={unit} />;
+    freeShipping
+      ? t("freeShippingTop")
+      : discountType === "percentage"
+        ? `${formatNumber(discountValue, locale, { maximumFractionDigits: 2 })}%`
+        : <Money value={discountValue} locale={locale} unit={unit} />;
 
   return (
     <div
@@ -53,17 +57,17 @@ export function CouponTicketStub({
       )}
     >
       <span
-        dir="ltr"
+        dir={freeShipping ? undefined : "ltr"}
         className={cn(
           "font-bold leading-none tabular-nums tracking-tight",
           size === "lg" ? "text-4xl" : "text-xl",
-          discountType === "fixed_amount" && (size === "lg" ? "text-2xl" : "text-base")
+          discountType !== "percentage" && (size === "lg" ? "text-2xl" : "text-base")
         )}
       >
         {figure}
       </span>
       <span className={cn("mt-1 opacity-80", size === "lg" ? "text-sm" : "text-xs")}>
-        {t("off")}
+        {freeShipping ? t("freeShippingBottom") : t("off")}
       </span>
 
       {/* Perforation along the tear edge, with a punched notch at each end. */}

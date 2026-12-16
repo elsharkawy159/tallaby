@@ -129,6 +129,21 @@ describe("getCheckoutShipping on a store website", () => {
     expect(summary.totalAfterDiscount).toBe(200);
   });
 
+  it("waives the zone price with the store's own free delivery coupon, and refuses it elsewhere (F-150g)", async () => {
+    const items = [physical("200.00")];
+    const shipping = await getCheckoutShipping(items, cairo, scope);
+    const storeCoupon: CouponData = { ...freeShippingCoupon, sellerId: "s1" };
+    const lines = [{ id: "i1", productId: "p1", sellerId: "s1", quantity: 1, price: "200.00" }];
+    // validateCoupon passes isGlobalShipping = false only on the coupon seller's own store.
+    const own = calculateCouponDiscount(storeCoupon, lines, shipping.shippingCost ?? 0, false);
+    expect(own.error).toBeUndefined();
+    const summary = buildSummaryWithCoupon(baseSummary(200, shipping), storeCoupon, own);
+    expect(summary.shippingDiscount).toBe(55);
+    expect(summary.totalAfterDiscount).toBe(200);
+    expect(summary.discounts).toEqual([expect.objectContaining({ type: "free_shipping_coupon", amount: "55.00" })]);
+    expect(calculateCouponDiscount(storeCoupon, lines, 55, true).error).toBe("sellerCouponGlobalShipping");
+  });
+
   it("waives the whole zone price for a seller with free delivery", async () => {
     const items = [physical("200.00", { freeDelivery: true })];
     const shipping = await getCheckoutShipping(items, cairo, scope);

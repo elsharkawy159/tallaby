@@ -1,5 +1,5 @@
 import type { SellerCouponInput, SellerCouponRow } from "@/actions/coupons";
-import type { CouponChannel } from "@workspace/lib/orders/coupon-scope";
+import type { CouponChannel, SellerCouponDiscountType } from "@workspace/lib/orders/coupon-scope";
 import { COUPON_POPUP_MAX_MINUTES, type CouponPopupTrigger } from "@workspace/lib/orders/coupon-popup";
 
 export type CouponStatus = "running" | "scheduled" | "ended" | "usedUp" | "off";
@@ -30,7 +30,8 @@ export function channelsKey(channels: CouponChannel[]): "both" | CouponChannel {
 export type CouponFormState = {
   code: string;
   name: string;
-  discountType: "percentage" | "fixed_amount";
+  /** `free_shipping` (F-150g): no amount, saved as 0. */
+  discountType: SellerCouponDiscountType;
   discountValue: string;
   maximumDiscount: string;
   minimumPurchase: string;
@@ -166,7 +167,9 @@ export function validateCouponForm(
 ): { errors: CouponFormErrors; input: SellerCouponInput | null } {
   const errors: CouponFormErrors = {};
   const code = normalizeCode(form.code);
-  const value = toAmount(form.discountValue);
+  // Free delivery has no amount (F-150g): it is saved as 0.
+  const freeShipping = form.discountType === "free_shipping";
+  const value = freeShipping ? 0 : toAmount(form.discountValue);
 
   if (!CODE_PATTERN.test(code)) errors.code = "code";
   if (!form.name.trim()) errors.name = "name";
@@ -177,7 +180,9 @@ export function validateCouponForm(
   if (!form.startDate || !form.endDate) errors.dates = "dates";
   else if (form.endDate < form.startDate) errors.dates = "invalid_dates";
   const popupMinutes = toCount(form.popupDuration) == null ? null : Number(ascii(form.popupDuration)) * UNIT_MINUTES[form.popupUnit];
-  if (form.popupTrigger !== "off" && (popupMinutes == null || popupMinutes > COUPON_POPUP_MAX_MINUTES)) {
+  // The store pop-up shows an amount off, so a free-delivery coupon has none.
+  const popupOn = form.popupTrigger !== "off" && !freeShipping;
+  if (popupOn && (popupMinutes == null || popupMinutes > COUPON_POPUP_MAX_MINUTES)) {
     errors.popupDuration = "popupDuration";
   }
 
@@ -198,7 +203,9 @@ export function validateCouponForm(
       channels: ["storefront"],
       showInCart: form.showInCart,
       popup:
-        form.popupTrigger === "off" ? null : { trigger: form.popupTrigger, durationMinutes: popupMinutes! },
+        !popupOn || form.popupTrigger === "off"
+          ? null
+          : { trigger: form.popupTrigger, durationMinutes: popupMinutes! },
       // Whole days in the seller's timezone: from the first moment of the
       // start day to the last moment of the end day.
       startsAt: new Date(`${form.startDate}T00:00:00`).toISOString(),

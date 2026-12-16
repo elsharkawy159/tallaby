@@ -15,10 +15,14 @@ export const COUPON_CHANNELS: readonly CouponChannel[] = [
   'storefront',
 ]
 
-/** Discount types a seller can issue from the dashboard. */
+/**
+ * Discount types a seller can issue. `free_shipping` (F-150g) waives the
+ * delivery fee on the seller's own store and is saved with value 0.
+ */
 export const SELLER_COUPON_DISCOUNT_TYPES = [
   'percentage',
   'fixed_amount',
+  'free_shipping',
 ] as const
 
 export type SellerCouponDiscountType =
@@ -92,6 +96,22 @@ export function isCouponInStore(
 ): boolean {
   if (coupon.storeId == null) return true
   return storeId != null && coupon.storeId === storeId
+}
+
+/**
+ * Whether a seller's free-delivery coupon may waive this cart's delivery fee
+ * (F-150g): only on that seller's own store, where the cart and its one
+ * delivery fee are the store's. `storeSellerId` is the seller of the cart's
+ * store (from the cart row or the request host, never from a client); null on
+ * the marketplace, where a seller coupon never waives delivery. Platform
+ * coupons (`sellerId` null) are not store coupons: callers keep their own
+ * rule for those.
+ */
+export function isOwnStoreCoupon(
+  coupon: { sellerId: string | null },
+  storeSellerId: string | null | undefined,
+): boolean {
+  return coupon.sellerId != null && storeSellerId != null && coupon.sellerId === storeSellerId
 }
 
 /**

@@ -123,6 +123,7 @@ export function CouponEditor({ open, onOpenChange, coupon, stores, onSaved }: Pr
   const fieldError = (key: keyof CouponFormErrors) => (errors[key] ? tErrors(errors[key]!) : undefined);
 
   const isPercent = form.discountType === "percentage";
+  const isFreeShipping = form.discountType === "free_shipping";
   const previewValue = Number(form.discountValue.replace(",", ".")) || 0;
   const previewStatus =
     form.startDate && form.startDate > toDateInput(Date.now()) ? "scheduled" : "running";
@@ -212,9 +213,13 @@ export function CouponEditor({ open, onOpenChange, coupon, stores, onSaved }: Pr
                 options={[
                   { value: "percentage", label: t("percentage") },
                   { value: "fixed_amount", label: t("fixed") },
+                  { value: "free_shipping", label: t("freeShipping") },
                 ]}
                 className="self-start max-[600px]:w-full"
               />
+              {isFreeShipping ? (
+                <p className="text-xs text-(--s-subtle)">{t("freeShippingHint")}</p>
+              ) : (
               <FieldRow>
                 <Field label={isPercent ? t("percentValue") : t("amountValue")} htmlFor={`${ids}-value`} error={fieldError("discountValue")}>
                   {isPercent ? (
@@ -248,7 +253,8 @@ export function CouponEditor({ open, onOpenChange, coupon, stores, onSaved }: Pr
                   </Field>
                 )}
               </FieldRow>
-              <MixedCurrencyNote />
+              )}
+              {!isFreeShipping && <MixedCurrencyNote />}
             </fieldset>
 
             {/* Products */}
@@ -365,7 +371,8 @@ export function CouponEditor({ open, onOpenChange, coupon, stores, onSaved }: Pr
               <Toggle id={`${ids}-show-in-cart`} checked={form.showInCart} onCheckedChange={(checked) => set("showInCart", checked)} />
             </div>
 
-            {/* Store pop-up (0114) */}
+            {/* Store pop-up (0114); it shows an amount off, so not for free delivery. */}
+            {!isFreeShipping && (
             <fieldset className="flex min-w-0 flex-col gap-3">
               <legend className="mb-1 text-[14.5px] font-bold text-(--s-ink)">{t("popup")}</legend>
               <p className="text-xs text-(--s-subtle)">{t("popupHint")}</p>
@@ -404,6 +411,7 @@ export function CouponEditor({ open, onOpenChange, coupon, stores, onSaved }: Pr
                 </Field>
               )}
             </fieldset>
+            )}
           </div>
 
           {/* Live preview: what the customer is handed. */}

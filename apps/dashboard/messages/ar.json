@@ -3872,6 +3872,8 @@
     "emptyFilter": "لا توجد كوبونات هنا.",
     "row": {
       "off": "خصم",
+      "freeShippingTop": "توصيل",
+      "freeShippingBottom": "مجاني",
       "allProducts": "كل منتجاتك",
       "someProducts": "{count, plural, one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجًا} other {# منتج}}",
       "channels": {
@@ -3905,6 +3907,8 @@
       "discount": "الخصم",
       "percentage": "نسبة مئوية",
       "fixed": "مبلغ ثابت",
+      "freeShipping": "توصيل مجاني",
+      "freeShippingHint": "لا يدفع العميل رسوم التوصيل في متجرك.",
       "percentValue": "نسبة الخصم",
       "amountValue": "قيمة الخصم",
       "maxDiscount": "أقصى خصم",

@@ -3872,6 +3872,8 @@
     "emptyFilter": "No coupons here.",
     "row": {
       "off": "off",
+      "freeShippingTop": "Free",
+      "freeShippingBottom": "delivery",
       "allProducts": "All your products",
       "someProducts": "{count, plural, one {# product} other {# products}}",
       "channels": {
@@ -3905,6 +3907,8 @@
       "discount": "Discount",
       "percentage": "Percentage",
       "fixed": "Fixed amount",
+      "freeShipping": "Free delivery",
+      "freeShippingHint": "Customers pay no delivery fee on your store.",
       "percentValue": "Percent off",
       "amountValue": "Amount off",
       "maxDiscount": "Max discount",
