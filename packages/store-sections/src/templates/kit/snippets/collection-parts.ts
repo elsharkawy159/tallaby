@@ -5,6 +5,7 @@
  * heading, line, eyebrow or link hides its part.
  */
 import { bi, tr } from "./i18n";
+import { MO, moCss, moWords } from "./motion-parts";
 
 /** Most categories one section lists. */
 export const MAX_COLLECTIONS = 12;
@@ -25,9 +26,9 @@ export const collectionEyebrowSetting = () => ({ id: "eyebrow", type: "text", la
  * line. Reads `s` (the settings); `pre` is the BEM block.
  */
 export const collectionHead = (pre: string): string => `{%- assign has_all = false -%}{%- if s.button != blank and s.link != blank -%}{%- assign has_all = true -%}{%- endif -%}
-{%- if s.eyebrow != blank -%}<p class="${pre}__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank or has_all -%}<div class="${pre}__head">{%- if s.heading != blank -%}<h2 class="${pre}__title" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}{%- if has_all -%}<a class="link ${pre}__all" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}</div>{%- endif -%}
-{%- if s.line != blank -%}<p class="${pre}__line muted" data-setting="line">{{ s.line }}</p>{%- endif -%}`;
+{%- if s.eyebrow != blank -%}<p class="${pre}__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank or has_all -%}<div class="${pre}__head">{%- if s.heading != blank -%}<h2 class="${pre}__title" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}{%- if has_all -%}<a class="link ${pre}__all" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}</div>{%- endif -%}
+{%- if s.line != blank -%}<p class="${pre}__line muted" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}`;
 
 /** "12 products": the category's own count, never a typed one. */
 export const collectionCount = (pre: string): string =>
@@ -56,4 +57,5 @@ export const collectionCss = (pre: string): string => `
   .${pre}__item:nth-child(2) { animation-delay: 0.05s; }
   .${pre}__item:nth-child(3) { animation-delay: 0.1s; }
   .${pre}__item:nth-child(4) { animation-delay: 0.15s; }
-}`.trim();
+}${moCss(`
+.mo .${pre}__item { animation: none; }`)}`.trim();

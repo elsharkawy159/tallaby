@@ -25,6 +25,7 @@ import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { ICON_BOX, ICON_CHAT, ICON_HEART_LG, ICON_REFRESH, ICON_SHIELD, ICON_TRUCK } from "../snippets/icons";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 
 const svg = (inner: string) =>
   `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
@@ -62,11 +63,11 @@ const IMG = (sizes: string) => `<img class="ft__img" src="{{ s.image | image_url
 
 /** Every drawn point once; in `orbit` the round photo is a list item of its own between the two halves. */
 const ITEMS = `{%- assign i = 0 -%}{%- for b in section.blocks -%}${DRAWN}{%- if d -%}{%- assign i = i | plus: 1 -%}
-{%- if orbit and i == rest -%}<li class="ft__circle">${IMG("(min-width: 900px) 34vw, 80vw")}</li>{%- endif -%}${ITEM}{%- endif -%}{%- endfor -%}`;
+{%- if orbit and i == rest -%}<li class="ft__circle"${MO.item}>${IMG("(min-width: 900px) 34vw, 80vw")}</li>{%- endif -%}${ITEM}{%- endif -%}{%- endfor -%}`;
 
-const HEAD_TEXT = `{%- if s.eyebrow != blank -%}<p class="ft__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="ft__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="ft__intro" data-setting="line">{{ s.line }}</p>{%- endif -%}`;
+const HEAD_TEXT = `{%- if s.eyebrow != blank -%}<p class="ft__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="ft__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="ft__intro" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}`;
 
 const HEAD = `{%- if has_head -%}<header class="ft__head">${HEAD_TEXT}</header>{%- endif -%}`;
 
@@ -94,7 +95,7 @@ const MARKUP = `{%- assign s = section.settings -%}
 {%- if s.layout == "photo" and has_img -%}<div class="ft__media">${IMG("(min-width: 900px) 45vw, 100vw")}</div>{%- endif -%}
 <div class="ft__main">
 {%- if s.layout == "bento" -%}
-${BENTO_FILL}<ul class="ft__list" style="--ft-f2: {{ f2 }}; --ft-f3: {{ f3 }}">{%- if has_head or has_btn -%}<li class="ft__tile">${HEAD_TEXT}${BUTTON}</li>{%- endif -%}${ITEMS}</ul>
+${BENTO_FILL}<ul class="ft__list" style="--ft-f2: {{ f2 }}; --ft-f3: {{ f3 }}">{%- if has_head or has_btn -%}<li class="ft__tile"${MO.item}>${HEAD_TEXT}${BUTTON}</li>{%- endif -%}${ITEMS}</ul>
 {%- else -%}
 ${HEAD}<ul class="ft__list"{% if orbit %} style="--ft-half: {{ half }}"{% endif %}>${ITEMS}</ul>${BUTTON}
 {%- endif -%}

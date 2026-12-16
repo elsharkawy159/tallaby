@@ -19,6 +19,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 
 const svg = (inner: string) =>
   `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
@@ -52,7 +53,7 @@ const LINE = `{%- if f.line != blank -%}<span class="fd__line" data-setting="{{ 
 const ANSWER = `{%- assign chip = false -%}{%- if s.layout == "buttons" or s.layout == "rows" -%}{%- assign chip = true -%}{%- endif -%}
 {%- assign pair = false -%}{%- if s.layout == "pair" -%}{%- assign pair = true -%}{%- endif -%}
 <li class="fd__answer{% if pair %} fd__pick{% endif %}"><a class="fd__link" href="{{ f.link }}">
-{%- if pair -%}<span class="fd__media">{%- if f.image -%}<img src="{{ f.image | image_url }}" alt="{{ f.image_alt }}" loading="lazy" decoding="async" sizes="(min-width: 900px) 40vw, 50vw" data-setting="{{ b.id }}.image">{%- endif -%}{%- endif -%}
+{%- if pair -%}<span class="fd__media"${MO.media}>{%- if f.image -%}<img src="{{ f.image | image_url }}" alt="{{ f.image_alt }}" loading="lazy" decoding="async" sizes="(min-width: 900px) 40vw, 50vw" data-setting="{{ b.id }}.image">{%- endif -%}{%- endif -%}
 {%- if chip or pair and f.image == blank -%}<span class="{% if pair %}fd__glyph{% else %}fd__icon{% endif %}">${ICON_OF("f.icon")}</span>{%- endif -%}
 {%- if pair -%}</span>{%- endif -%}
 {%- if s.layout == "quiz" -%}<span class="fd__letter" aria-hidden="true"></span>{%- endif -%}
@@ -78,14 +79,14 @@ ${ANSWER}{%- assign k = k | plus: 1 -%}{%- endif -%}{%- endif -%}
 
 const PRODUCTS = `{%- if s.items.size > 0 -%}<div class="fd__products">
 {%- if s.items_heading != blank -%}<p class="fd__products-title" data-setting="items_heading">{{ s.items_heading }}</p>{%- endif -%}
-<ul class="fd__grid" role="list">{%- for product in s.items limit: 8 -%}<li><a class="fd__product" href="{{ product.url }}"><span class="fd__frame">{%- if product.featured_image -%}<img src="{{ product.featured_image | image_url }}" alt="{{ product.featured_image.alt }}" loading="lazy" decoding="async" sizes="(min-width: 900px) 20vw, 45vw">{%- endif -%}</span>
+<ul class="fd__grid" role="list">{%- for product in s.items limit: 8 -%}<li${MO.item}><a class="fd__product" href="{{ product.url }}"><span class="fd__frame">{%- if product.featured_image -%}<img src="{{ product.featured_image | image_url }}" alt="{{ product.featured_image.alt }}" loading="lazy" decoding="async" sizes="(min-width: 900px) 20vw, 45vw">{%- endif -%}</span>
 <span class="fd__pname">{{ product.title }}</span><span class="fd__price">{{ product.price | money }}{%- if product.on_sale %} <s>{{ product.compare_at_price | money }}</s>{%- endif -%}</span></a></li>{%- endfor -%}</ul>
 </div>{%- endif -%}`;
 
 const HEAD = `{%- if s.eyebrow != blank or s.heading != blank or s.line != blank -%}<header class="fd__head">
-{%- if s.eyebrow != blank -%}<p class="fd__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="fd__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="fd__intro" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="fd__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="fd__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="fd__intro" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 </header>{%- endif -%}`;
 
 const MARKUP = `{%- assign s = section.settings -%}

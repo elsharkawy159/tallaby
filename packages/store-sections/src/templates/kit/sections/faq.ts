@@ -23,6 +23,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 import { paragraphs } from "../snippets/page-parts";
 
 const svg = (inner: string, size = 20) =>
@@ -39,7 +40,7 @@ const QUESTION = `<span class="fa__q-text" data-setting="{{ b.id }}.question">{{
 
 const DETAILS = `<details class="fa__item" {{ b.attributes }}${OPEN}><summary class="fa__q">${QUESTION}</summary>${ANSWER}</details>`;
 const CARD = `<div class="fa__item fa__card" {{ b.attributes }}><span class="fa__mark">${ICON_HELP}</span><div class="fa__card-text"><h3 class="fa__q">${QUESTION}</h3>${ANSWER}</div></div>`;
-const PAIR = `<li class="fa__pair" {{ b.attributes }}><p class="fa__bubble fa__bubble--q">${QUESTION}</p><div class="fa__bubble fa__bubble--a">${ANSWER}</div></li>`;
+const PAIR = `<li class="fa__pair"${MO.item} {{ b.attributes }}><p class="fa__bubble fa__bubble--q">${QUESTION}</p><div class="fa__bubble fa__bubble--a">${ANSWER}</div></li>`;
 
 /** The questions with no groups. */
 const LIST = `<div class="fa__list">{%- assign k = 0 -%}{%- for b in section.blocks -%}{%- if ${QOK} -%}{%- assign k = k | plus: 1 -%}{%- if s.layout == "cards" -%}${CARD}{%- else -%}${DETAILS}{%- endif -%}{%- endif -%}{%- endfor -%}</div>`;
@@ -56,9 +57,9 @@ const GROUPS = `<div class="fa__groups">{%- assign in_g = false -%}{%- assign g 
 const NAV = `{%- if n_g > 0 -%}<nav class="fa__nav" aria-label="${tr("المجموعات", "Groups")}"><ul role="list">{%- assign g = 0 -%}{%- for b in section.blocks -%}{%- if b.type == "group" and b.settings.title != blank -%}{%- assign g = g | plus: 1 -%}<li><a href="#c-{{ section.id }}-fa-g-{{ g }}" data-setting="{{ b.id }}.title">{{ b.settings.title }}</a></li>{%- endif -%}{%- endfor -%}</ul></nav>{%- endif -%}`;
 
 const HEAD = `{%- if has_head -%}<header class="fa__head">
-{%- if s.eyebrow != blank -%}<p class="fa__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="fa__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="fa__line" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="fa__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="fa__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="fa__line" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 </header>{%- endif -%}`;
 
 const BUTTON = `{%- if has_btn -%}<p class="fa__cta"><a class="button fa__btn" href="{{ s.link }}" data-setting="button">{{ s.button }}</a></p>{%- endif -%}`;

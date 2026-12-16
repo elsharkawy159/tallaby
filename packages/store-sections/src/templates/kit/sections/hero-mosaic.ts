@@ -21,6 +21,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 import { productCardSettings } from "../snippets/product-card";
 
 const SHELF = "var(--sf-shelf, color-mix(in srgb, var(--sf-ink) 5%, var(--sf-paper, #fff)))";
@@ -38,14 +39,14 @@ const num = (n: string) => `{%- if s.numbered -%}<span class="hm__no">{% if ${n}
 const MAIN_IMG = (sizes: string) => `<img class="hm__img" data-setting="image" src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="eager" decoding="async" sizes="${sizes}">`;
 
 /** The message: eyebrow, heading (the `h1`), line and button, each only when set. */
-const MESSAGE = (eyebrowClass: string) => `{%- if s.eyebrow != blank -%}<p class="${eyebrowClass}" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h1 class="hm__title" data-setting="heading">{{ s.heading }}</h1>{%- endif -%}
-{%- if s.line != blank -%}<p class="hm__line" data-setting="line">{{ s.line }}</p>{%- endif -%}
-{%- if has_btn -%}<a class="button hm__btn" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}`;
+const MESSAGE = (eyebrowClass: string) => `{%- if s.eyebrow != blank -%}<p class="${eyebrowClass}" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h1 class="hm__title" data-setting="heading"${MO.head}>${moWords("s.heading")}</h1>{%- endif -%}
+{%- if s.line != blank -%}<p class="hm__line" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
+{%- if has_btn -%}<a class="button hm__btn" href="{{ s.link }}" data-setting="button"${MO.text}>{{ s.button }}</a>{%- endif -%}`;
 
 /** One tile photo with its caption; `cls` adds a class, `sizes` its width. `k` counts the tiles drawn (from 2: the main photo is 1). */
 const TILE = (cls: string, sizes: string) => `{%- assign k = k | plus: 1 -%}
-{%- if b.settings.link != blank -%}<a class="hm__tile ${cls} hm__tile--{{ k }}" href="{{ b.settings.link }}">{%- else -%}<figure class="hm__tile ${cls} hm__tile--{{ k }}">{%- endif -%}
+{%- if b.settings.link != blank -%}<a class="hm__tile ${cls} hm__tile--{{ k }}" href="{{ b.settings.link }}"${MO.item}>{%- else -%}<figure class="hm__tile ${cls} hm__tile--{{ k }}"${MO.item}>{%- endif -%}
 <span class="hm__pic"><img class="hm__img" data-setting="{{ b.id }}.image" src="{{ b.settings.image | image_url }}" alt="{{ b.settings.image_alt }}" loading="lazy" decoding="async" sizes="${sizes}"></span>
 {%- if b.settings.caption != blank or s.numbered -%}<span class="hm__cap">${num("k")}{%- if b.settings.caption != blank -%}<span data-setting="{{ b.id }}.caption">{{ b.settings.caption }}</span>{%- endif -%}</span>{%- endif -%}
 {%- if b.settings.link != blank -%}</a>{%- else -%}</figure>{%- endif -%}`;
@@ -54,7 +55,7 @@ const TILES = (cls: string, sizes: string) => `{%- assign k = 1 -%}{%- for b in 
 
 const TICKET = `{%- if s.image != blank or has_msg -%}
 <section class="hm hm--ticket{% if n_tile > 0 %} hm--sides{% endif %}{% if s.image == blank %} hm--nophoto{% endif %}" dir="{{ shop.dir }}" aria-label="${tr("الرئيسية", "Hero")}"><div class="hm__wrap">
-<div class="hm__main">{%- if s.image != blank -%}<span class="hm__pic">${MAIN_IMG("(min-width: 900px) 66vw, 100vw")}</span>{%- endif -%}
+<div class="hm__main"${MO.media}>{%- if s.image != blank -%}<span class="hm__pic">${MAIN_IMG("(min-width: 900px) 66vw, 100vw")}</span>{%- endif -%}
 {%- if has_msg -%}<div class="hm__ticket">{%- if s.numbered -%}<span class="hm__no hm__no--big">01</span>{%- endif -%}${MESSAGE("hm__badge")}</div>{%- endif -%}
 </div>
 {%- if n_tile > 0 -%}<div class="hm__side">${TILES("hm__tile--wide", "(min-width: 900px) 30vw, 50vw")}</div>{%- endif -%}
@@ -64,13 +65,13 @@ const TICKET = `{%- if s.image != blank or has_msg -%}
 const COLLAGE = `{%- if s.image != blank or has_msg -%}
 <section class="hm hm--collage" dir="{{ shop.dir }}" aria-label="${tr("الرئيسية", "Hero")}"><div class="hm__wrap">
 {%- if has_msg -%}<div class="hm__copy">${MESSAGE("hm__badge")}</div>{%- endif -%}
-{%- if s.image != blank -%}<figure class="hm__tile hm__tile--1"><span class="hm__pic">${MAIN_IMG("(min-width: 900px) 33vw, 100vw")}</span>
+{%- if s.image != blank -%}<figure class="hm__tile hm__tile--1"${MO.item}><span class="hm__pic">${MAIN_IMG("(min-width: 900px) 33vw, 100vw")}</span>
 {%- if s.caption != blank or s.numbered -%}<span class="hm__cap">{%- if s.numbered -%}<span class="hm__no">01</span>{%- endif -%}{%- if s.caption != blank -%}<span data-setting="caption">{{ s.caption }}</span>{%- endif -%}</span>{%- endif -%}</figure>{%- endif -%}
 ${TILES("", "(min-width: 900px) 33vw, 100vw")}
 </div></section>
 {%- endif -%}`;
 
-const PRODUCT_TILE = `{%- if product -%}<a class="hm__cell hm__product" href="{{ product.url }}">
+const PRODUCT_TILE = `{%- if product -%}<a class="hm__cell hm__product" href="{{ product.url }}"${MO.item}>
 {%- if product.featured_image -%}<span class="hm__pic"><img class="hm__img" src="{{ product.featured_image | image_url }}" alt="{{ product.featured_image.alt }}" loading="lazy" decoding="async" sizes="(min-width: 900px) 25vw, 50vw"></span>{%- endif -%}
 <span class="hm__name">{{ product.title }}</span>
 <span class="hm__price">{{ product.price | money }}{%- if product.on_sale -%} <s>{{ product.compare_at_price | money }}</s>{%- endif -%}</span>
@@ -79,19 +80,19 @@ const PRODUCT_TILE = `{%- if product -%}<a class="hm__cell hm__product" href="{{
 const BENTO = `{%- if has_msg or s.image != blank or product -%}
 <section class="hm hm--bento{% if s.image == blank %} hm--nophoto{% endif %}" dir="{{ shop.dir }}" aria-label="${tr("الرئيسية", "Hero")}"><div class="hm__wrap">
 {%- if has_msg -%}<div class="hm__cell hm__msg">${MESSAGE("hm__dot")}</div>{%- endif -%}
-{%- if s.image != blank -%}<span class="hm__cell hm__photo hm__pic">${MAIN_IMG("(min-width: 900px) 25vw, 100vw")}</span>{%- endif -%}
+{%- if s.image != blank -%}<span class="hm__cell hm__photo hm__pic"${MO.media}>${MAIN_IMG("(min-width: 900px) 25vw, 100vw")}</span>{%- endif -%}
 {%- if product or s.note_value != blank -%}<div class="hm__aside">${PRODUCT_TILE}
-{%- if s.note_value != blank -%}<div class="hm__cell hm__note"><b data-setting="note_value">{{ s.note_value }}</b>{%- if s.note_line != blank -%}<span data-setting="note_line">{{ s.note_line }}</span>{%- endif -%}</div>{%- endif -%}
+{%- if s.note_value != blank -%}<div class="hm__cell hm__note"${MO.item}><b data-setting="note_value">{{ s.note_value }}</b>{%- if s.note_line != blank -%}<span data-setting="note_line">{{ s.note_line }}</span>{%- endif -%}</div>{%- endif -%}
 </div>{%- endif -%}
 </div></section>
 {%- endif -%}`;
 
 const WORD = `{%- if product -%}
 <section class="hm hm--word" dir="{{ shop.dir }}" aria-label="${tr("الرئيسية", "Hero")}"><div class="hm__wrap">
-<div class="hm__stage">{%- if s.word != blank -%}<span class="hm__word" aria-hidden="true" data-setting="word">{{ s.word }}</span>{%- endif -%}
+<div class="hm__stage"${MO.media}>{%- if s.word != blank -%}<span class="hm__word" aria-hidden="true" data-setting="word">{{ s.word }}</span>{%- endif -%}
 {%- if product.featured_image -%}<a class="hm__frame" href="{{ product.url }}"><img class="hm__img" src="{{ product.featured_image | image_url }}" alt="{{ product.featured_image.alt }}" loading="eager" decoding="async" sizes="(min-width: 1180px) 1080px, 100vw"></a>{%- endif -%}
 </div>
-<div class="hm__buy"><h1 class="hm__name"><a href="{{ product.url }}">{{ product.title }}</a></h1>
+<div class="hm__buy"${MO.text}><h1 class="hm__name"><a href="{{ product.url }}">{{ product.title }}</a></h1>
 <p class="hm__price">{{ product.price | money }}{%- if product.on_sale -%} <s>{{ product.compare_at_price | money }}</s>{%- endif -%}</p>
 {%- if product.available == false -%}{%- if s.sold != blank -%}<span class="hm__sold" data-setting="sold">{{ s.sold }}</span>{%- endif -%}
 {%- elsif product.has_options -%}{%- if s.choose != blank -%}<a class="button hm__btn" href="{{ product.url }}" data-setting="choose">{{ s.choose }}</a>{%- endif -%}

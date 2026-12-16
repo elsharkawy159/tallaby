@@ -34,6 +34,7 @@ import { parseSectionSchema, type SectionSchema, type StoredBlock } from "../cod
 import type { SiteLocale } from "../config/schema";
 import { LIQUID_LIBRARY, libraryEntryInstance, getLibraryEntry, type LibraryEntry } from "../templates/kit/library";
 import { KIT_KEYWORDS } from "../templates/kit/library/keywords";
+import { SECTION_MOTION_IDS } from "../templates/kit/section-motion";
 import { SECTION_STYLE_IDS } from "../templates/kit/section-style";
 import { normalizeKitText, wordStartPattern } from "./kit-text";
 
@@ -176,8 +177,11 @@ export function kitFile(id: string): string {
 
 const MAX_KIT_LINE_LENGTH = 320;
 const NO_ID_TYPES = new Set(["header", "paragraph"]);
-/** Every body section has the shared style settings; the prompt names them once (`SECTION_STYLE_PROMPT`), not on each line. */
-const SHARED_IDS = new Set<string>(SECTION_STYLE_IDS);
+/**
+ * Every body section has the shared style settings; the prompt names them once (`SECTION_STYLE_PROMPT`), not on each line.
+ * The shared Motion settings (F-148a, default none) are left out of the lines too: new themes set them through their level.
+ */
+const SHARED_IDS = new Set<string>([...SECTION_STYLE_IDS, ...SECTION_MOTION_IDS]);
 
 /** One prompt line on the shared style settings every ready section has (`templates/kit/section-style.ts`). */
 export const SECTION_STYLE_PROMPT =

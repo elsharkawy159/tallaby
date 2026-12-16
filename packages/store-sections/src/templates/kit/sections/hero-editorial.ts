@@ -20,6 +20,7 @@
  */
 import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
+import { MO, moWords } from "../snippets/motion-parts";
 import { choice, HERO_BUTTONS, HERO_CSS, HERO_FLAGS, heroMarkup, heroPicture, heroSettings, heroText } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
 
@@ -96,33 +97,33 @@ ${HERO_CSS}
 const SIZES = `{% if s.layout == "beside" %}(min-width: 768px) 32vw, 62vw{% else %}(min-width: 768px) 38vw, 62vw{% endif %}`;
 
 /** The words of `inline` and `poster`: line and buttons, each only when set. */
-const PITCH = `{%- if s.line != blank or has_btn or has_btn2 -%}<div class="hr__pitch">{%- if s.line != blank -%}<p class="hr__line" data-setting="line">{{ s.line }}</p>{%- endif -%}
+const PITCH = `{%- if s.line != blank or has_btn or has_btn2 -%}<div class="hr__pitch">{%- if s.line != blank -%}<p class="hr__line" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 ${HERO_BUTTONS}
 </div>{%- endif -%}`;
 
-const TOP = `{%- if s.eyebrow != blank or s.meta != blank -%}<div class="hr__top">{%- if s.eyebrow != blank -%}<p class="hr__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}{%- if s.meta != blank -%}<span class="hr__meta" data-setting="meta">{{ s.meta }}</span>{%- endif -%}</div>{%- endif -%}`;
+const TOP = `{%- if s.eyebrow != blank or s.meta != blank -%}<div class="hr__top"${MO.text}>{%- if s.eyebrow != blank -%}<p class="hr__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}{%- if s.meta != blank -%}<span class="hr__meta" data-setting="meta">{{ s.meta }}</span>{%- endif -%}</div>{%- endif -%}`;
 
 /** A capsule photo inside the headline (decorative). Plain tags here: a trimming tag would eat the spaces between the words. */
 const capsule = (key: string) => `{% if s.${key} != blank %} <span class="hr__cap"><img data-setting="${key}" src="{{ s.${key} | image_url }}" alt="" loading="eager" decoding="async" sizes="160px"></span>{% endif %}`;
 
 const INLINE = `{%- assign has_chip = false -%}{%- for b in section.blocks -%}{%- if b.type == "chip" and b.settings.label != blank and b.settings.link != blank -%}{%- assign has_chip = true -%}{%- endif -%}{%- endfor -%}
 {%- if has_copy or has_chip or s.meta != blank -%}
-<section class="hr hr--type hr--inline hr--tone-{{ s.tone }}" dir="{{ shop.dir }}" aria-label="${tr("الرئيسية", "Hero")}"><div class="hr__wrap">
+<section class="hr hr--type hr--inline hr--tone-{{ s.tone }}" dir="{{ shop.dir }}" aria-label="${tr("الرئيسية", "Hero")}"${MO.track}><div class="hr__wrap"${MO.copy}>
 ${TOP}
-{%- if s.heading != blank or s.heading_mid != blank or s.heading_end != blank -%}<h1 class="hr__type" data-setting="heading">{{ s.heading }}${capsule("image")}{% if s.heading_mid != blank %} <span data-setting="heading_mid">{{ s.heading_mid }}</span>{% endif %}${capsule("image_2")}{% if s.heading_end != blank %} <span class="hr__end" data-setting="heading_end">{{ s.heading_end }}</span>{% endif %}</h1>{%- endif -%}
+{%- if s.heading != blank or s.heading_mid != blank or s.heading_end != blank -%}<h1 class="hr__type" data-setting="heading"${MO.head}>{{ s.heading }}${capsule("image")}{% if s.heading_mid != blank %} <span data-setting="heading_mid">{{ s.heading_mid }}</span>{% endif %}${capsule("image_2")}{% if s.heading_end != blank %} <span class="hr__end" data-setting="heading_end">{{ s.heading_end }}</span>{% endif %}</h1>{%- endif -%}
 {%- if s.line != blank or has_btn or has_btn2 or has_chip -%}<div class="hr__low">${PITCH}
-{%- if has_chip -%}<ul class="hr__chips">{%- for b in section.blocks -%}{%- if b.type == "chip" and b.settings.label != blank and b.settings.link != blank -%}<li><a class="hr__chip" href="{{ b.settings.link }}" data-setting="{{ b.id }}.label">{{ b.settings.label }}</a></li>{%- endif -%}{%- endfor -%}</ul>{%- endif -%}
+{%- if has_chip -%}<ul class="hr__chips"${MO.text}>{%- for b in section.blocks -%}{%- if b.type == "chip" and b.settings.label != blank and b.settings.link != blank -%}<li><a class="hr__chip" href="{{ b.settings.link }}" data-setting="{{ b.id }}.label">{{ b.settings.label }}</a></li>{%- endif -%}{%- endfor -%}</ul>{%- endif -%}
 </div>{%- endif -%}
 </div></section>
 {%- endif -%}`;
 
 const POSTER = `{%- if has_copy or has_img -%}
-<section class="hr hr--type hr--poster hr--tone-{{ s.tone }}{% unless has_img %} hr--noimg{% endunless %}" dir="{{ shop.dir }}" aria-label="${tr("الرئيسية", "Hero")}"><div class="hr__wrap">
+<section class="hr hr--type hr--poster hr--tone-{{ s.tone }}{% unless has_img %} hr--noimg{% endunless %}" dir="{{ shop.dir }}" aria-label="${tr("الرئيسية", "Hero")}"${MO.track}><div class="hr__wrap">
 ${TOP}
-{%- if has_img -%}<div class="hr__frame">${heroPicture("(min-width: 768px) 90vw, 100vw")}
+{%- if has_img -%}<div class="hr__frame"${MO.media}>${heroPicture("(min-width: 768px) 90vw, 100vw")}
 {%- if s.sticker_big != blank -%}<div class="hr__sticker" aria-hidden="true">{%- if s.sticker_top != blank -%}<span data-setting="sticker_top">{{ s.sticker_top }}</span>{%- endif -%}<b data-setting="sticker_big">{{ s.sticker_big }}</b>{%- if s.sticker_bottom != blank -%}<span data-setting="sticker_bottom">{{ s.sticker_bottom }}</span>{%- endif -%}</div>{%- endif -%}
 </div>{%- endif -%}
-{%- if s.heading != blank or s.line != blank or has_btn or has_btn2 -%}<div class="hr__low">{%- if s.heading != blank -%}<h1 class="hr__type" data-setting="heading">{{ s.heading }}</h1>{%- endif -%}${PITCH}</div>{%- endif -%}
+{%- if s.heading != blank or s.line != blank or has_btn or has_btn2 -%}<div class="hr__low"${MO.copy}>{%- if s.heading != blank -%}<h1 class="hr__type" data-setting="heading"${MO.head}>${moWords("s.heading")}</h1>{%- endif -%}${PITCH}</div>{%- endif -%}
 </div></section>
 {%- endif -%}`;
 
@@ -144,6 +145,7 @@ export function heroEditorial(opts: { media?: "below" | "beside" } = {}): KitSec
   return {
     // A hero keeps its own height: it takes the background only.
     style: { space: false, width: false },
+    motion: { scroll: ["parallax", "fade-exit"] },
     markup: MARKUP,
     css: CSS,
     schema: {

@@ -16,6 +16,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 
 const GIFT = `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="16" height="11" rx="1"/><path d="M3 9h18"/><path d="M12 9v11"/><path d="M12 9c-2-4-6-4-6-1.5S10 9 12 9Zm0 0c2-4 6-4 6-1.5S14 9 12 9Z"/></svg>`;
 
@@ -37,9 +38,9 @@ const MARKUP = `{%- assign s = section.settings -%}
 <div class="wrap rw__wrap"><div class="rw__frame">
 ${CARD}
 <div class="rw__text">
-{%- if s.eyebrow != blank -%}<p class="rw__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="rw__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="rw__line" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="rw__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="rw__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="rw__line" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 ${CHIPS}
 {%- if s.form != blank -%}<div class="rw__form">{% store_element 'form', form: s.form %}</div>
 {%- elsif has_btn -%}<p class="rw__cta"><a class="button rw__btn" href="{{ s.link }}" data-setting="button">{{ s.button }}</a></p>{%- endif -%}

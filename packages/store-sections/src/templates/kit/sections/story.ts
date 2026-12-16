@@ -17,12 +17,13 @@
  * - `button_style`: `solid`, `outline` or `link` (underlined, with an arrow).
  * - `text_2`: a second paragraph. `point` blocks (up to 6): a ticked list
  *   under the text.
- * No motion beyond the button hover.
+ * Motion only through the shared Motion settings (`../section-motion.ts`): its photo can drift (parallax).
  */
 import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 
 const SETTINGS = [
   { id: "eyebrow", type: "text", label: bi("سطر صغير فوق العنوان", "Small line above the heading"), default: bi("قصتنا", "Our story") },
@@ -38,7 +39,7 @@ const ARROW = `<svg class="st__arrow" width="18" height="18" viewBox="0 0 24 24"
 const TICK = `<svg class="st__tick" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 
 const IS_POINT = `b.type == "point" and b.settings.text != blank`;
-const POINTS = `{%- if n_pt > 0 -%}<ul class="st__points">{%- for b in section.blocks -%}{%- if ${IS_POINT} -%}<li class="st__point">${TICK}<span data-setting="{{ b.id }}.text">{{ b.settings.text }}</span></li>{%- endif -%}{%- endfor -%}</ul>{%- endif -%}`;
+const POINTS = `{%- if n_pt > 0 -%}<ul class="st__points">{%- for b in section.blocks -%}{%- if ${IS_POINT} -%}<li class="st__point"${MO.item}>${TICK}<span data-setting="{{ b.id }}.text">{{ b.settings.text }}</span></li>{%- endif -%}{%- endfor -%}</ul>{%- endif -%}`;
 
 const MARKUP = `{%- assign s = section.settings -%}
 {%- assign has_img = false -%}{%- if s.image != blank -%}{%- assign has_img = true -%}{%- endif -%}
@@ -48,14 +49,14 @@ const MARKUP = `{%- assign s = section.settings -%}
 {%- if has_copy or has_img -%}
 <section class="st st--media-{{ s.media_side }} st--{{ s.layout }} st--r-{{ s.ratio }} st--tone-{{ s.tone }} st--btn-{{ s.button_style }}{% unless has_img %} st--noimg{% endunless %}{% unless has_copy %} st--nocopy{% endunless %}" dir="{{ shop.dir }}" aria-label="${tr("قصتنا", "Our story")}">
 <div class="wrap st__inner">
-{%- if has_img -%}<div class="st__media"><img data-setting="image" src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="lazy" decoding="async" sizes="(min-width: 768px) 50vw, 100vw"></div>{%- endif -%}
+{%- if has_img -%}<div class="st__media"${MO.media}${MO.frame}><img data-setting="image" src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="lazy" decoding="async" sizes="(min-width: 768px) 50vw, 100vw"${MO.scroll}></div>{%- endif -%}
 {%- if has_copy -%}<div class="st__text">
-{%- if s.eyebrow != blank -%}<p class="st__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="st__title" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.text != blank -%}<p class="st__body" data-setting="text">{{ s.text }}</p>{%- endif -%}
-{%- if s.text_2 != blank -%}<p class="st__body" data-setting="text_2">{{ s.text_2 }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="st__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="st__title" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.text != blank -%}<p class="st__body" data-setting="text"${MO.text}>{{ s.text }}</p>{%- endif -%}
+{%- if s.text_2 != blank -%}<p class="st__body" data-setting="text_2"${MO.text}>{{ s.text_2 }}</p>{%- endif -%}
 ${POINTS}
-{%- if has_btn -%}{%- if s.button_style == "link" -%}<a class="st__link" href="{{ s.link }}"><span data-setting="button">{{ s.button }}</span>${ARROW}</a>{%- else -%}<a class="button st__btn" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}{%- endif -%}
+{%- if has_btn -%}{%- if s.button_style == "link" -%}<a class="st__link" href="{{ s.link }}"${MO.text}><span data-setting="button">{{ s.button }}</span>${ARROW}</a>{%- else -%}<a class="button st__btn" href="{{ s.link }}" data-setting="button"${MO.text}>{{ s.button }}</a>{%- endif -%}{%- endif -%}
 </div>{%- endif -%}
 </div>
 </section>
@@ -170,6 +171,7 @@ ${onBrand(".st--two-tone .st__text")}
 export function story(opts: { mediaSide?: "start" | "end" } = {}): KitSection {
   const side = opts.mediaSide === "end" ? "end" : "start";
   return {
+    motion: { scroll: ["parallax"] },
     markup: MARKUP,
     css: CSS,
     schema: {

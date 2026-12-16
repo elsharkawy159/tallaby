@@ -20,6 +20,7 @@ import { choice } from "../snippets/hero-parts";
 import { ICON_CHAT, ICON_HEART_LG } from "../snippets/icons";
 import { paragraphs } from "../snippets/page-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 
 const svg = (inner: string) =>
   `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
@@ -36,9 +37,9 @@ const ICON = `{%- case s.icon -%}${ICONS.map(([value, icon]) => `{%- when "${val
 
 const ARROW = `<svg class="rt__arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>`;
 
-const EYEBROW = `{%- if s.eyebrow != blank -%}<p class="rt__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}`;
-const HEADING = `{%- if s.heading != blank -%}<h2 class="rt__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}`;
-const TEXT_BODY = `{%- if s.text != blank -%}<div class="rt__text" data-setting="text">${paragraphs("s.text", "rt")}</div>{%- endif -%}`;
+const EYEBROW = `{%- if s.eyebrow != blank -%}<p class="rt__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}`;
+const HEADING = `{%- if s.heading != blank -%}<h2 class="rt__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}`;
+const TEXT_BODY = `{%- if s.text != blank -%}<div class="rt__text" data-setting="text"${MO.text}>${paragraphs("s.text", "rt")}</div>{%- endif -%}`;
 const SIGNATURE = `{%- if s.signature != blank -%}<p class="rt__sign" data-setting="signature">{{ s.signature }}</p>{%- endif -%}`;
 const ACTION = `{%- if has_btn -%}{%- if s.button_style == "link" -%}<a class="rt__link" href="{{ s.link }}"><span data-setting="button">{{ s.button }}</span>${ARROW}</a>{%- else -%}<a class="button rt__btn" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}{%- endif -%}`;
 

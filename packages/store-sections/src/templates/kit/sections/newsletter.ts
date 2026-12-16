@@ -27,6 +27,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moCss, moWords } from "../snippets/motion-parts";
 import { SHELF_BG } from "../snippets/product-parts";
 
 export type NewsletterLayout = "stack" | "split" | "strip" | "big" | "photo" | "banner" | "letter";
@@ -70,14 +71,14 @@ const MARKUP = `{%- assign s = section.settings -%}
 {%- assign n_topics = 0 -%}{%- for b in section.blocks -%}{%- if ${TOPIC_OK} -%}{%- assign n_topics = n_topics | plus: 1 -%}{%- endif -%}{%- endfor -%}
 <section class="nl nl--{{ s.layout }} nl--tone-{{ s.tone }} nl--frame-{{ s.frame }} nl--media-{{ s.media_side }}{% if has_media %} nl--has-media{% endif %}" dir="{{ shop.dir }}" aria-label="${tr("النشرة البريدية", "Newsletter")}">
 <div class="wrap nl__inner">
-{%- if has_media -%}<div class="nl__media"><img data-setting="image" src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="lazy" decoding="async" sizes="(min-width: 900px) 50vw, 100vw"></div>{%- endif -%}
+{%- if has_media -%}<div class="nl__media"${MO.media}><img data-setting="image" src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="lazy" decoding="async" sizes="(min-width: 900px) 50vw, 100vw"></div>{%- endif -%}
 <div class="nl__card">
 <div class="nl__copy">
 {%- if s.icon -%}<span class="nl__icon">${MAIL}</span>{%- endif -%}
-{%- if s.eyebrow != blank -%}<p class="nl__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="nl__title" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="nl__line" data-setting="line">{{ s.line }}</p>{%- endif -%}
-{%- if n_topics > 0 -%}<ul class="nl__topics">{%- for b in section.blocks -%}{%- if ${TOPIC_OK} -%}<li class="nl__topic" data-setting="{{ b.id }}.label">{{ b.settings.label }}</li>{%- endif -%}{%- endfor -%}</ul>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="nl__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="nl__title" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="nl__line" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
+{%- if n_topics > 0 -%}<ul class="nl__topics">{%- for b in section.blocks -%}{%- if ${TOPIC_OK} -%}<li class="nl__topic"${MO.item} data-setting="{{ b.id }}.label">{{ b.settings.label }}</li>{%- endif -%}{%- endfor -%}</ul>{%- endif -%}
 {%- if s.layout == "letter" and s.signature != blank -%}<p class="nl__sign"><span data-setting="signature">{{ s.signature }}</span> <strong>{{ shop.name }}</strong></p>{%- endif -%}
 </div>
 <div class="nl__form">{% store_element 'form', form: s.form, layout: s.form_layout %}
@@ -182,7 +183,7 @@ const CSS = `${BASE_CSS}
 .nl__sign strong { color: var(--sf-ink); }
 .nl--letter .nl__form { inline-size: 100%; margin: 0; padding-block-start: 18px; border-block-start: ${RULE}; background: none; padding-inline: 0; }
 @keyframes nl-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: no-preference) { .nl__card { animation: nl-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; } }`;
+@media (prefers-reduced-motion: no-preference) { .nl__card { animation: nl-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; } }${moCss("\n.mo .nl__card { animation: none; }")}`;
 
 /** `layout` sets the default of the `layout` setting (one composed file per set of defaults). */
 export function newsletter(opts: { layout?: NewsletterLayout } = {}): KitSection {

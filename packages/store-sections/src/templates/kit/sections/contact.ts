@@ -24,6 +24,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 
 const svg = (inner: string, size = 22) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
@@ -57,9 +58,9 @@ const CHANNELS = `{%- if n_ch > 0 -%}<ul class="cn__channels" role="list">
 const SOCIAL = `{%- if has_social -%}<ul class="cn__social" aria-label="${tr("تابعنا", "Follow us")}">{%- for p in shop.social -%}<li><a href="{{ p.url }}" aria-label="{{ p.name }}">{%- if p.icon -%}{{ p.icon }}{%- else -%}{{ p.name }}{%- endif -%}</a></li>{%- endfor -%}</ul>{%- endif -%}`;
 
 const HEAD = `{%- if has_head -%}<header class="cn__head">
-{%- if s.eyebrow != blank -%}<p class="cn__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="cn__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="cn__line" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="cn__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="cn__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="cn__line" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 </header>{%- endif -%}`;
 
 const WA_BTN = `{%- if has_wa_btn -%}<a class="button cn__btn cn__btn--wa" href="{{ shop.whatsapp_url }}">${ICON.whatsapp}<span data-setting="button">{{ s.button }}</span></a>{%- endif -%}`;
@@ -74,8 +75,8 @@ const HREF = `{%- assign href = "" -%}{%- case f.contact -%}{%- when "whatsapp" 
 /** `d`: block `b` is an item that draws (a router option also needs somewhere to go). */
 const DRAWN = `{%- assign d = false -%}{%- if b.type == "item" -%}{%- assign f = b.settings -%}${HREF}{%- if f.title != blank -%}{%- assign d = true -%}{%- endif -%}{%- if s.layout == "router" and href == blank -%}{%- assign d = false -%}{%- endif -%}{%- endif -%}`;
 
-const POINTS = `{%- if n_items > 0 -%}<ul class="cn__points" role="list">{%- for b in section.blocks -%}${DRAWN}{%- if d -%}<li class="cn__point">${TICK}<span data-setting="{{ b.id }}.title">{{ f.title }}</span></li>{%- endif -%}{%- endfor -%}</ul>{%- endif -%}`;
-const OPTIONS = `{%- if n_items > 0 -%}<ul class="cn__options" role="list">{%- for b in section.blocks -%}${DRAWN}{%- if d -%}<li class="cn__option"><a class="cn__option-link" href="{{ href }}"><span class="cn__option-text"><span class="cn__option-title" data-setting="{{ b.id }}.title">{{ f.title }}</span>{%- if f.line != blank -%}<span class="cn__option-line" data-setting="{{ b.id }}.line">{{ f.line }}</span>{%- endif -%}</span>${ARROW}</a></li>{%- endif -%}{%- endfor -%}</ul>{%- endif -%}`;
+const POINTS = `{%- if n_items > 0 -%}<ul class="cn__points" role="list">{%- for b in section.blocks -%}${DRAWN}{%- if d -%}<li class="cn__point"${MO.item}>${TICK}<span data-setting="{{ b.id }}.title">{{ f.title }}</span></li>{%- endif -%}{%- endfor -%}</ul>{%- endif -%}`;
+const OPTIONS = `{%- if n_items > 0 -%}<ul class="cn__options" role="list">{%- for b in section.blocks -%}${DRAWN}{%- if d -%}<li class="cn__option"${MO.item}><a class="cn__option-link" href="{{ href }}"><span class="cn__option-text"><span class="cn__option-title" data-setting="{{ b.id }}.title">{{ f.title }}</span>{%- if f.line != blank -%}<span class="cn__option-line" data-setting="{{ b.id }}.line">{{ f.line }}</span>{%- endif -%}</span>${ARROW}</a></li>{%- endif -%}{%- endfor -%}</ul>{%- endif -%}`;
 
 const MARKUP = `{%- assign s = section.settings -%}
 {%- assign has_head = false -%}{%- if s.eyebrow != blank or s.heading != blank or s.line != blank -%}{%- assign has_head = true -%}{%- endif -%}

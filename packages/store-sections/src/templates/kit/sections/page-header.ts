@@ -24,6 +24,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO } from "../snippets/motion-parts";
 
 const ARROW = `<svg class="ph__arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>`;
 
@@ -36,7 +37,7 @@ const CRUMBS = `{%- if s.show_crumbs -%}<nav class="ph__crumbs" aria-label="${tr
 </ol></nav>{%- endif -%}`;
 
 const TITLE = `{%- if title != blank -%}<h1 class="ph__title"{% if s.title != blank %} data-setting="title"{% endif %}>{{ title }}</h1>{%- endif -%}`;
-const LINE = `{%- if s.line != blank -%}<p class="ph__line" data-setting="line">{{ s.line }}</p>{%- endif -%}`;
+const LINE = `{%- if s.line != blank -%}<p class="ph__line" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}`;
 const COUNT = `{%- if has_count -%}<p class="ph__count" data-setting="count_label">{{ count_text }}</p>{%- endif -%}`;
 const ACTION = `{%- if has_btn -%}<a class="ph__link" href="{{ s.link }}"><span data-setting="button">{{ s.button }}</span>${ARROW}</a>{%- endif -%}`;
 
@@ -45,7 +46,7 @@ const IMG = (cls: string, sizes: string) =>
 
 const CHIPS = `{%- if chips > 0 -%}<ul class="ph__chips">{%- for b in section.blocks -%}{%- if b.type == "chip" and b.settings.label != blank and b.settings.link != blank -%}<li><a class="ph__chip{% if b.settings.image != blank %} ph__chip--img{% endif %}" href="{{ b.settings.link }}">{%- if b.settings.image != blank -%}<img src="{{ b.settings.image | image_url }}" alt="" loading="lazy" decoding="async" sizes="36px" data-setting="{{ b.id }}.image">{%- endif -%}<span data-setting="{{ b.id }}.label">{{ b.settings.label }}</span></a></li>{%- endif -%}{%- endfor -%}</ul>{%- endif -%}`;
 
-const PRODUCTS = `{%- if has_items -%}<ul class="ph__products">{%- for product in s.items -%}<li><a class="ph__product" href="{{ product.url }}">{%- if product.featured_image -%}<img src="{{ product.featured_image | image_url }}" alt="{{ product.title }}" loading="lazy" decoding="async" sizes="(min-width: 900px) 16vw, 30vw">{%- endif -%}</a></li>{%- endfor -%}</ul>{%- endif -%}`;
+const PRODUCTS = `{%- if has_items -%}<ul class="ph__products">{%- for product in s.items -%}<li${MO.item}><a class="ph__product" href="{{ product.url }}">{%- if product.featured_image -%}<img src="{{ product.featured_image | image_url }}" alt="{{ product.title }}" loading="lazy" decoding="async" sizes="(min-width: 900px) 16vw, 30vw">{%- endif -%}</a></li>{%- endfor -%}</ul>{%- endif -%}`;
 
 const TABS = `{%- if s.categories.size > 0 -%}<nav class="ph__tabs" aria-label="${tr("الأقسام", "Categories")}"><ul>{%- for c in s.categories -%}<li><a href="{{ c.url }}">{{ c.title }}</a></li>{%- endfor -%}</ul></nav>{%- endif -%}`;
 

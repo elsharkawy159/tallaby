@@ -20,6 +20,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 import { SHELF_BG } from "../snippets/product-parts";
 
 const cols = (n: number) => `grid-template-columns: repeat(${n}, minmax(0, 1fr));`;
@@ -31,9 +32,9 @@ export const FOLLOW = `{%- assign net = false -%}{%- for x in shop.social -%}{%-
 /** A photo is drawn when it has an image. Sets `d`. */
 const DRAWN = `{%- assign d = false -%}{%- if b.type == "photo" and b.settings.image != blank -%}{%- assign d = true -%}{%- endif -%}`;
 
-const INTRO = `{%- if s.eyebrow != blank -%}<p class="gg__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="gg__title" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="gg__line" data-setting="line">{{ s.line }}</p>{%- endif -%}`;
+const INTRO = `{%- if s.eyebrow != blank -%}<p class="gg__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="gg__title" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="gg__line" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}`;
 
 const HANDLE = `{%- if s.handle != blank -%}{%- if follow != blank -%}<a class="gg__handle" href="{{ follow }}">{%- if net -%}{{ net.icon }}{%- endif -%}<span data-setting="handle">{{ s.handle }}</span></a>{%- else -%}<p class="gg__handle"><span data-setting="handle">{{ s.handle }}</span></p>{%- endif -%}{%- endif -%}`;
 
@@ -46,7 +47,7 @@ const HEAD = `{%- if has_copy -%}<header class="gg__head"><div class="gg__intro"
 const COPY_BOX = (cls: string, tag = "div") => `{%- if has_copy -%}<${tag} class="${cls}">${INTRO}${HANDLE}${BUTTON("")}</${tag}>{%- endif -%}`;
 
 const PHOTO = `{%- assign t = b.settings -%}{%- assign href = t.link -%}{%- if href == blank -%}{%- assign href = follow -%}{%- endif -%}
-<li class="gg__item"><figure class="gg__fig">
+<li class="gg__item"${MO.item}><figure class="gg__fig">
 {%- if href != blank -%}<a class="gg__media" href="{{ href }}">{%- else -%}<div class="gg__media">{%- endif -%}
 <img src="{{ t.image | image_url }}" alt="{{ t.image_alt }}" loading="lazy" decoding="async" sizes="{{ sizes }}" data-setting="{{ b.id }}.image">
 {%- if href != blank -%}</a>{%- else -%}</div>{%- endif -%}

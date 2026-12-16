@@ -85,7 +85,8 @@ describe("what the shared style costs a section file", () => {
   it.each(LIQUID_LIBRARY.map((entry) => [entry.id, entry] as const))("%s gains at most 4 KB, 1 KB of it CSS", (_id, entry) => {
     const bytes = (text: string) => Buffer.byteLength(text, "utf8");
     const own = composeSection(entry.make(), { sectionStyle: false });
-    const full = composeSection(entry.make());
+    // The style alone (the Motion group has its own cost guard, `section-motion.test.ts`).
+    const full = composeSection(entry.make(), { sectionMotion: false });
     expect(bytes(full) - bytes(own)).toBeLessThanOrEqual(4 * 1024);
     expect(bytes(splitSectionFile(full).css) - bytes(splitSectionFile(own).css)).toBeLessThanOrEqual(1024);
   });

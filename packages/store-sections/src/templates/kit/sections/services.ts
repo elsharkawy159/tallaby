@@ -23,6 +23,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 
 const svg = (inner: string) =>
   `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
@@ -59,7 +60,7 @@ const TITLE = (cls: string) =>
 const LINE = `{%- if f.line != blank -%}<p class="sv__line" data-setting="{{ b.id }}.line">{{ f.line }}</p>{%- endif -%}`;
 const VALUE = (cls: string) => `{%- if f.value != blank -%}<span class="${cls}" data-setting="{{ b.id }}.value">{{ f.value }}</span>{%- endif -%}`;
 
-const CARD = `<li class="sv__item"><span class="sv__icon">${ICON_OF("f.icon")}</span><div class="sv__text">${TITLE("sv__title")}${LINE}</div>
+const CARD = `<li class="sv__item"${MO.item}><span class="sv__icon">${ICON_OF("f.icon")}</span><div class="sv__text">${TITLE("sv__title")}${LINE}</div>
 {%- if f.value != blank or href != blank -%}<div class="sv__foot">${VALUE("sv__value")}{%- if href != blank -%}${ARROW}{%- endif -%}</div>{%- endif -%}</li>`;
 
 const PLAN = `<li class="sv__item sv__plan{% if f.highlight %} sv__plan--on{% endif %}">
@@ -82,7 +83,7 @@ const ITEMS = `{%- for b in section.blocks -%}${DRAWN}{%- if d -%}{%- case s.lay
 /** The price menu: a `group` block opens a column; rows before any group get a column with no heading. */
 const MENU = `<div class="sv__menu">{%- assign open = false -%}{%- for b in section.blocks -%}
 {%- if b.type == "group" and b.settings.title != blank -%}{%- if open -%}</ul></div>{%- endif -%}<div class="sv__group"><h3 class="sv__group-title" data-setting="{{ b.id }}.title">{{ b.settings.title }}</h3><ul class="sv__rows" role="list">{%- assign open = true -%}
-{%- else -%}${DRAWN}{%- if d -%}{%- unless open -%}<div class="sv__group"><ul class="sv__rows" role="list">{%- assign open = true -%}{%- endunless -%}<li class="sv__row">${TITLE("sv__title")}${VALUE("sv__value")}</li>{%- endif -%}{%- endif -%}
+{%- else -%}${DRAWN}{%- if d -%}{%- unless open -%}<div class="sv__group"><ul class="sv__rows" role="list">{%- assign open = true -%}{%- endunless -%}<li class="sv__row"${MO.item}>${TITLE("sv__title")}${VALUE("sv__value")}</li>{%- endif -%}{%- endif -%}
 {%- endfor -%}{%- if open -%}</ul></div>{%- endif -%}</div>`;
 
 const MORE = `{%- if has_btn -%}<p class="sv__more"><a class="sv__btn" href="{{ more_href }}" data-setting="button">{{ s.button }}${ARROW}</a></p>{%- endif -%}`;
@@ -96,9 +97,9 @@ const MARKUP = `{%- assign s = section.settings -%}
 <section class="sv sv--{{ s.layout }} sv--c{{ s.columns }} sv--tone-{{ s.tone }} sv--align-{{ s.align }}" dir="{{ shop.dir }}" aria-label="${tr("الخدمات", "Services")}">
 <div class="wrap sv__wrap">
 {%- if has_head or s.layout == "areas" and has_btn -%}<header class="sv__head">
-{%- if s.eyebrow != blank -%}<p class="sv__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="sv__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="sv__intro" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="sv__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="sv__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="sv__intro" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 {%- if s.layout == "areas" -%}${MORE}{%- endif -%}</header>{%- endif -%}
 {%- if s.layout == "menu" -%}${MENU}{%- else -%}<ul class="sv__list" role="list">${ITEMS}</ul>{%- endif -%}
 {%- if s.layout != "areas" -%}${MORE}{%- endif -%}

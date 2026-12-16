@@ -23,6 +23,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 import { PRODUCT_RATING, PRODUCT_WISH, productAction, productCard, productCardCss, productCardSettings } from "../snippets/product-card";
 import { eyebrowSetting, productsCss, SHELF_BG } from "../snippets/product-parts";
 
@@ -66,18 +67,18 @@ ${productsCss("pf")}
 ${productCardCss()}`;
 
 const HEAD = `<div class="wrap pf__wrap">
-{%- if s.eyebrow != blank and s.layout != "deal" -%}<p class="pf__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank or has_all -%}<div class="pf__head">{%- if s.heading != blank -%}<h2 class="pf__title" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}{%- if has_all -%}<a class="link pf__all" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}</div>{%- endif -%}
-{%- if s.line != blank -%}<p class="pf__line muted" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank and s.layout != "deal" -%}<p class="pf__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank or has_all -%}<div class="pf__head">{%- if s.heading != blank -%}<h2 class="pf__title" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}{%- if has_all -%}<a class="link pf__all" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}</div>{%- endif -%}
+{%- if s.line != blank -%}<p class="pf__line muted" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 </div>`;
 
 const NAME = `<a href="{{ product.url }}">{{ product.title }}</a>`;
 
 const DEAL = `{%- for product in s.featured limit: 1 -%}
 <div class="pf__stage"><article class="pf__deal">
-<div class="pf__media"><a class="pf__photo" href="{{ product.url }}">{%- if product.featured_image -%}<img src="{{ product.featured_image | image_url }}" alt="{{ product.featured_image.alt }}" loading="lazy" decoding="async" sizes="(min-width: 768px) 50vw, 100vw">{%- endif -%}</a>${PRODUCT_WISH}</div>
+<div class="pf__media"${MO.media}><a class="pf__photo" href="{{ product.url }}">{%- if product.featured_image -%}<img src="{{ product.featured_image | image_url }}" alt="{{ product.featured_image.alt }}" loading="lazy" decoding="async" sizes="(min-width: 768px) 50vw, 100vw">{%- endif -%}</a>${PRODUCT_WISH}</div>
 <div class="pf__body">
-{%- if s.eyebrow != blank -%}<p class="pf__badge" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="pf__badge" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
 {%- if s.heading != blank -%}<h3 class="pf__name">${NAME}</h3>{%- else -%}<h2 class="pf__name">${NAME}</h2>{%- endif -%}
 ${PRODUCT_RATING}
 <p class="pf__price">{{ product.price | money }}{%- if product.on_sale -%}<s>{{ product.compare_at_price | money }}</s>{%- if product.discount_percent -%}<span class="pf__off" dir="ltr">-{{ product.discount_percent | format_number }}%</span>{%- endif -%}{%- endif -%}</p>
@@ -89,7 +90,7 @@ ${productAction("button pf__buy")}
 {%- endfor -%}`;
 
 const SPREAD = `<div class="pf__grid">
-{%- for product in s.featured limit: 1 -%}<div class="pf__lead">{%- if s.kicker != blank -%}<p class="pf__kicker" data-setting="kicker">{{ s.kicker }}</p>{%- endif -%}${productCard({ sizes: "(min-width: 900px) 50vw, 100vw" })}</div>{%- endfor -%}
+{%- for product in s.featured limit: 1 -%}<div class="pf__lead">{%- if s.kicker != blank -%}<p class="pf__kicker" data-setting="kicker"${MO.text}>{{ s.kicker }}</p>{%- endif -%}${productCard({ sizes: "(min-width: 900px) 50vw, 100vw" })}</div>{%- endfor -%}
 {%- if s.items.size > 0 -%}<ul class="pf__small">
 {%- for product in s.items limit: 4 -%}<li class="pf__item">${productCard({ sizes: "(min-width: 900px) 25vw, 50vw" })}</li>{%- endfor -%}
 </ul>{%- endif -%}

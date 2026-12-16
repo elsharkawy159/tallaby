@@ -19,6 +19,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 
 const ARROW = `<svg class="bs__arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>`;
 
@@ -48,7 +49,7 @@ const CARD = `<li class="bs__item bs__card">
 <div class="bs__text">${SET_NAME("h3", "bs__name")}${SET_LINE}${COUNT}${SET_PRICE}</div>
 </li>`;
 
-const PIECE = `<li class="bs__piece"><a class="bs__photo" href="{{ product.url }}">${PHOTO("bs__frame", "(min-width: 900px) 18vw, 45vw")}<span class="bs__piece-name">{{ product.title }}</span></a>
+const PIECE = `<li class="bs__piece"${MO.item}><a class="bs__photo" href="{{ product.url }}">${PHOTO("bs__frame", "(min-width: 900px) 18vw, 45vw")}<span class="bs__piece-name">{{ product.title }}</span></a>
 <span class="bs__piece-price">{{ product.price | money }}{%- if product.on_sale %} <s>{{ product.compare_at_price | money }}</s>{%- endif -%}</span>`;
 
 const PIECE_BUY = `{%- if product.available -%}
@@ -66,7 +67,7 @@ const PANE = `<div class="bs__pane" id="bs-{{ b.id }}">
 
 const GROUP = `<li class="bs__group">
 <div class="bs__group-head"><span class="bs__num" aria-hidden="true"></span>${SET_NAME("h3", "bs__name")}</div>${SET_LINE}
-<ul class="bs__choices" role="list">{%- for product in f.items limit: 4 -%}<li class="bs__choice"><a class="bs__photo" href="{{ product.url }}">${PHOTO("bs__frame", "96px")}<span class="bs__choice-text"><span class="bs__piece-name">{{ product.title }}</span><span class="bs__piece-price">{{ product.price | money }}{%- if product.on_sale %} <s>{{ product.compare_at_price | money }}</s>{%- endif -%}</span></span></a>${PIECE_BUY}</li>{%- endfor -%}</ul>
+<ul class="bs__choices" role="list">{%- for product in f.items limit: 4 -%}<li class="bs__choice"${MO.item}><a class="bs__photo" href="{{ product.url }}">${PHOTO("bs__frame", "96px")}<span class="bs__choice-text"><span class="bs__piece-name">{{ product.title }}</span><span class="bs__piece-price">{{ product.price | money }}{%- if product.on_sale %} <s>{{ product.compare_at_price | money }}</s>{%- endif -%}</span></span></a>${PIECE_BUY}</li>{%- endfor -%}</ul>
 </li>`;
 
 const EACH = (body: string) => `{%- for b in section.blocks -%}{%- if b.type == "set" -%}${SET_VARS}{%- if n > 0 -%}${body}{%- endif -%}{%- endif -%}{%- endfor -%}`;
@@ -78,9 +79,9 @@ const MARKUP = `{%- assign s = section.settings -%}
 <section class="bs bs--{{ s.layout }} bs--tone-{{ s.tone }}" dir="{{ shop.dir }}" aria-label="${tr("الباقات", "Bundles")}">
 <div class="wrap bs__wrap">
 {%- if s.eyebrow != blank or s.heading != blank or s.line != blank or has_all -%}<header class="bs__head"><div class="bs__head-text">
-{%- if s.eyebrow != blank -%}<p class="bs__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="bs__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="bs__intro" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="bs__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="bs__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="bs__intro" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 </div>{%- if has_all -%}<a class="link bs__all" href="{{ s.link }}" data-setting="button_all">{{ s.button_all }}</a>{%- endif -%}</header>{%- endif -%}
 {%- case s.layout -%}
 {%- when "cards" -%}<ul class="bs__list" role="list">${EACH(CARD)}</ul>

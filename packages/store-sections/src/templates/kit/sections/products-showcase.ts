@@ -22,6 +22,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 import { productAction, productCard, productCardCss, productCardSettings } from "../snippets/product-card";
 import { eyebrowSetting, productsCss, SHELF_BG } from "../snippets/product-parts";
 import { SCRIM_BOTTOM_ALPHA, SCRIM_MIN_ALPHA } from "./hero-full";
@@ -80,12 +81,12 @@ ${productsCss("ps")}
 }
 ${productCardCss()}`;
 
-const COPY = `{%- if s.eyebrow != blank -%}<p class="ps__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="ps__title" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="ps__line" data-setting="line">{{ s.line }}</p>{%- endif -%}
+const COPY = `{%- if s.eyebrow != blank -%}<p class="ps__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="ps__title" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="ps__line" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 {%- if has_all -%}<a class="button ps__btn" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}`;
 
-const ROW = `<div class="ps__row">
+const ROW = `<div class="ps__row"${MO.item}>
 <a class="ps__thumb" href="{{ product.url }}">{%- if product.featured_image -%}<img src="{{ product.featured_image | image_url }}" alt="{{ product.featured_image.alt }}" loading="lazy" decoding="async" sizes="72px">{%- endif -%}</a>
 <div class="ps__info"><a class="ps__name" href="{{ product.url }}">{{ product.title }}</a>
 <span class="ps__price">{{ product.price | money }}{%- if product.on_sale -%} <s>{{ product.compare_at_price | money }}</s>{%- endif -%}</span>
@@ -106,8 +107,8 @@ const MARKUP = `{%- assign s = section.settings -%}
 </div>{%- endif -%}
 <div class="ps__main">
 {%- if s.panel == "none" -%}
-{%- if s.heading != blank or has_all -%}<div class="ps__head">{%- if s.heading != blank -%}<h2 class="ps__title" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}{%- if has_all -%}<a class="link ps__all" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}</div>{%- endif -%}
-{%- if s.line != blank -%}<p class="ps__line muted" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.heading != blank or has_all -%}<div class="ps__head">{%- if s.heading != blank -%}<h2 class="ps__title" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}{%- if has_all -%}<a class="link ps__all" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}</div>{%- endif -%}
+{%- if s.line != blank -%}<p class="ps__line muted" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 {%- endif -%}
 {%- if s.row_title != blank -%}<p class="ps__row-title" data-setting="row_title">{{ s.row_title }}</p>{%- endif -%}
 <ul class="ps__list">

@@ -19,6 +19,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 import { productAction } from "../snippets/product-card";
 import { SHELF_BG } from "../snippets/product-parts";
 
@@ -42,7 +43,7 @@ const SPOTS = `{%- if s.pins != "none" -%}{%- assign i = 0 -%}
 {%- if product -%}${HOTSPOT}{%- endif -%}{%- endif -%}
 {%- endif -%}{%- endfor -%}{%- endif -%}`;
 
-const ROWS = `{%- if s.list != "none" and s.items.size > 0 -%}<ol class="gl__rows">{%- for product in s.items -%}<li class="gl__row">
+const ROWS = `{%- if s.list != "none" and s.items.size > 0 -%}<ol class="gl__rows">{%- for product in s.items -%}<li class="gl__row"${MO.item}>
 {%- if s.pins == "numbers" -%}<span class="gl__no" aria-hidden="true">{{ forloop.index | format_number }}</span>{%- endif -%}
 <a class="gl__thumb" href="{{ product.url }}">{%- if product.featured_image -%}<img src="{{ product.featured_image | image_url }}" alt="{{ product.featured_image.alt }}" loading="lazy" decoding="async" sizes="64px">{%- endif -%}</a>
 <div class="gl__info"><a class="gl__name" href="{{ product.url }}">{{ product.title }}</a>${PRICE}
@@ -54,14 +55,14 @@ const MARKUP = `{%- assign s = section.settings -%}
 {%- if s.image != blank -%}
 <section class="gl gl--side-{{ s.photo_side }} gl--pins-{{ s.pins }} gl--list-{{ s.list }} gl--r-{{ s.ratio }} gl--tone-{{ s.tone }}" dir="{{ shop.dir }}" aria-label="${tr("تسوّق من الصورة", "Shop the photo")}">
 <div class="wrap gl__grid">
-<div class="gl__photo" dir="ltr">
+<div class="gl__photo" dir="ltr"${MO.media}>
 <img class="gl__img" src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="lazy" decoding="async" sizes="(min-width: 900px) 50vw, 100vw" data-setting="image">
 ${SPOTS}
 </div>
 <div class="gl__copy">
-{%- if s.eyebrow != blank -%}<p class="gl__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="gl__title" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="gl__line" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="gl__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="gl__title" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="gl__line" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 ${ROWS}
 {%- if s.button != blank and s.link != blank -%}<a class="button gl__btn" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}
 </div>

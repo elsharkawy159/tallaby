@@ -124,5 +124,5 @@ const SCHEMA = (variant: FooterVariant) => ({
 });
 
 export function footerSection(variant: FooterVariant): KitSection {
-  return { markup: MARKUP(variant), css: CSS(variant), schema: SCHEMA(variant), style: false };
+  return { markup: MARKUP(variant), css: CSS(variant), schema: SCHEMA(variant), style: false, motion: false };
 }

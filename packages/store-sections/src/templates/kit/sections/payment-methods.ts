@@ -15,6 +15,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 
 /** [key, ar, en]: the checkout's payment keys (`elements/store-payments.tsx`) a note can name. */
 export const PAYMENT_KEYS: [string, string, string][] = [
@@ -34,10 +35,10 @@ const LOGO = `{%- if m.image -%}<img class="pm__logo{% if m.is_card %} pm__logo-
 
 const NOTES = `{%- for b in section.blocks -%}{%- if b.type == "note" and b.settings.method == m.type and b.settings.line != blank -%}<p class="pm__note" data-setting="{{ b.id }}.line">{{ b.settings.line }}</p>{%- endif -%}{%- endfor -%}`;
 
-const CELLS = `<ul class="pm__list" role="list">{%- for m in shop.payment_methods -%}<li class="pm__item"><span class="pm__mark">${LOGO}</span><span class="pm__name">{{ m.name }}</span>${NOTES}</li>{%- endfor -%}</ul>`;
+const CELLS = `<ul class="pm__list" role="list">{%- for m in shop.payment_methods -%}<li class="pm__item"${MO.item}><span class="pm__mark">${LOGO}</span><span class="pm__name">{{ m.name }}</span>${NOTES}</li>{%- endfor -%}</ul>`;
 
 const STRIP = `<div class="pm__strip"><p class="pm__lead"><span class="pm__lead-icon">${CARD}</span>{%- if s.heading != blank -%}<span data-setting="heading">{{ s.heading }}</span>{%- endif -%}</p>
-<ul class="pm__logos" role="list">{%- for m in shop.payment_methods -%}<li class="pm__chip" title="{{ m.name }}">{%- if m.image -%}<img class="pm__logo{% if m.is_card %} pm__logo--card{% endif %}" src="{{ m.image }}" alt="{{ m.name }}" height="28" loading="lazy" decoding="async" sizes="56px">{%- else -%}{%- if m.icon -%}<span class="pm__icon">{{ m.icon }}</span>{%- endif -%}<span>{{ m.name }}</span>{%- endif -%}</li>{%- endfor -%}</ul></div>`;
+<ul class="pm__logos" role="list">{%- for m in shop.payment_methods -%}<li class="pm__chip"${MO.item} title="{{ m.name }}">{%- if m.image -%}<img class="pm__logo{% if m.is_card %} pm__logo--card{% endif %}" src="{{ m.image }}" alt="{{ m.name }}" height="28" loading="lazy" decoding="async" sizes="56px">{%- else -%}{%- if m.icon -%}<span class="pm__icon">{{ m.icon }}</span>{%- endif -%}<span>{{ m.name }}</span>{%- endif -%}</li>{%- endfor -%}</ul></div>`;
 
 const MARKUP = `{%- assign s = section.settings -%}
 {%- if shop.payment_methods.size > 0 -%}
@@ -46,9 +47,9 @@ const MARKUP = `{%- assign s = section.settings -%}
 {%- if s.layout == "strip" -%}${STRIP}
 {%- else -%}
 {%- if s.eyebrow != blank or s.heading != blank or s.line != blank -%}<header class="pm__head">
-{%- if s.eyebrow != blank -%}<p class="pm__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="pm__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="pm__intro" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="pm__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="pm__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="pm__intro" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 </header>{%- endif -%}
 ${CELLS}
 {%- endif -%}

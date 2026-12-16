@@ -25,6 +25,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 
 const SHELF = "var(--sf-shelf, color-mix(in srgb, var(--sf-ink) 5%, var(--sf-paper, #fff)))";
 const PAPER = "var(--sf-paper, #fff)";
@@ -63,16 +64,16 @@ const BARS = `<ul class="ts__bars">{%- for k in (1..5) reversed -%}{%- case k -%
 {%- assign pct = c | times: 100.0 | divided_by: n | round -%}<li class="ts__bar"><span class="ts__bar-k">{{ k | format_number }}${STAR_SVG("ts__bar-star")}</span><span class="ts__track"><span class="ts__fill" style="inline-size: {{ pct }}%"></span></span><span class="ts__bar-c">{{ c | format_number }}</span></li>{%- endfor -%}</ul>`;
 
 const HEAD = `{%- if s.eyebrow != blank or s.heading != blank or s.line != blank or s.summary == "inline" -%}<header class="ts__head">
-{%- if s.eyebrow != blank -%}<p class="ts__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="ts__title" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="ts__line" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="ts__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="ts__title" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="ts__line" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 ${INLINE}</header>{%- endif -%}`;
 
 const BUTTON = `{%- if s.button != blank and s.link != blank -%}<p class="ts__more"><a class="button ts__btn" href="{{ s.link }}" data-setting="button">{{ s.button }}</a></p>{%- endif -%}`;
 
 const ASIDE = `<div class="ts__aside">${HEAD}<div class="ts__score">${AVG(" ts__avg--big")}<span class="ts__score-side">${stars("avg_r")}${COUNT_TEXT}</span></div>${BARS}${BUTTON}</div>`;
 
-const TILE = `<li class="ts__tile">${AVG(" ts__avg--big")}${stars("avg_r")}${COUNT_TEXT}</li>`;
+const TILE = `<li class="ts__tile"${MO.item}>${AVG(" ts__avg--big")}${stars("avg_r")}${COUNT_TEXT}</li>`;
 
 const PERSON = `{%- if r.name != blank or r.place != blank or s.verified_text != blank -%}<figcaption class="ts__who">
 {%- if s.show_initials and r.name != blank -%}<span class="ts__avatar" aria-hidden="true" data-setting="{{ b.id }}.name">{{ r.name | slice: 0 }}</span>{%- endif -%}
@@ -107,11 +108,11 @@ const CARD = `{%- assign chip = false -%}{%- if s.media == "photo" and r.image !
 </div></figure>`;
 
 const LIST = `<ul class="ts__list">{%- if s.summary == "tile" -%}${TILE}{%- endif -%}
-{%- for b in section.blocks -%}${DRAWN}{%- if d -%}${VARS}<li class="ts__item">${CARD}</li>{%- endif -%}{%- endfor -%}
+{%- for b in section.blocks -%}${DRAWN}{%- if d -%}${VARS}<li class="ts__item"${MO.item}>${CARD}</li>{%- endif -%}{%- endfor -%}
 </ul>`;
 
 const SPOT = `{%- assign i = 0 -%}{%- for b in section.blocks -%}${DRAWN}{%- if d -%}{%- assign i = i | plus: 1 -%}{%- if i == 1 -%}${VARS}
-<figure class="ts__spot">{%- if s.quote_icon -%}<span class="ts__mark">${QUOTE_SVG}</span>{%- endif -%}
+<figure class="ts__spot"${MO.media}>{%- if s.quote_icon -%}<span class="ts__mark">${QUOTE_SVG}</span>{%- endif -%}
 {%- if s.show_stars -%}${stars("rt")}{%- endif -%}
 {%- if r.quote != blank -%}<blockquote class="ts__quote ts__quote--big"><p data-setting="{{ b.id }}.quote">{{ r.quote }}</p></blockquote>{%- endif -%}
 ${PERSON}</figure>{%- endif -%}{%- endif -%}{%- endfor -%}

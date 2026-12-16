@@ -21,6 +21,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 
 const SHELF = "var(--sf-shelf, color-mix(in srgb, var(--sf-ink) 5%, var(--sf-paper, #fff)))";
 const RADIUS = "max(12px, calc(var(--sf-radius, 8px) * 2))";
@@ -59,14 +60,14 @@ const MARKUP = `{%- assign s = section.settings -%}
 <section class="pd pd--{{ s.layout }} pd--r-{{ s.ratio }} pd--tone-{{ s.tone }}" dir="{{ shop.dir }}" aria-label="${tr("صورة بالتفاصيل", "Photo in focus")}">
 <div class="wrap pd__wrap">
 {%- if s.eyebrow != blank or s.heading != blank or s.line != blank -%}<header class="pd__head">
-{%- if s.eyebrow != blank -%}<p class="pd__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="pd__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="pd__line" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="pd__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="pd__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="pd__line" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 </header>{%- endif -%}
 {%- if s.layout == "compare" and s.image_before != blank -%}${COMPARE}
 {%- elsif s.layout == "notes" -%}${NOTES}
-{%- else -%}<div class="pd__frame">${IMG("image", "s.image_alt", "pd__img")}</div>{%- endif -%}
-{%- if has_btn -%}<a class="button pd__btn" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}
+{%- else -%}<div class="pd__frame"${MO.media}>${IMG("image", "s.image_alt", "pd__img")}</div>{%- endif -%}
+{%- if has_btn -%}<a class="button pd__btn" href="{{ s.link }}" data-setting="button"${MO.text}>{{ s.button }}</a>{%- endif -%}
 </div>
 </section>
 {%- endif -%}`;

@@ -15,6 +15,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 import { SHELF_BG } from "../snippets/product-parts";
 import { VIDEO_ACCEPT } from "./video-feature";
 
@@ -25,7 +26,7 @@ const DRAWN = `{%- assign d = false -%}{%- if b.type == "video" -%}{%- if b.sett
 
 const PLAYER = `<div class="vg__player" data-setting="{{ b.id }}.poster">{%- if t.poster != blank -%}{% store_element 'video', url: t.url, title: t.title, poster: t.poster, thumbnail: 'custom' %}{%- else -%}{% store_element 'video', url: t.url, title: t.title %}{%- endif -%}</div>`;
 
-const ITEM = `{%- assign t = b.settings -%}<li class="vg__item">${PLAYER}
+const ITEM = `{%- assign t = b.settings -%}<li class="vg__item"${MO.item}>${PLAYER}
 {%- if t.title != blank or t.duration != blank -%}<div class="vg__meta">{%- if t.title != blank -%}<h3 class="vg__title" data-setting="{{ b.id }}.title">{{ t.title }}</h3>{%- endif -%}{%- if t.duration != blank -%}<span class="vg__dur" dir="ltr" data-setting="{{ b.id }}.duration">{{ t.duration }}</span>{%- endif -%}</div>{%- endif -%}
 </li>`;
 
@@ -36,9 +37,9 @@ const MARKUP = `{%- assign s = section.settings -%}
 <section class="vg vg--{{ s.layout }} vg--cols-{{ s.columns }} vg--tone-{{ s.tone }} vg--align-{{ s.align }}{% if s.rail_phone %} vg--rail{% endif %}" dir="{{ shop.dir }}" aria-label="${tr("فيديوهات", "Videos")}">
 <div class="wrap vg__wrap">
 {%- if s.eyebrow != blank or s.heading != blank or s.line != blank or has_btn -%}<header class="vg__head"><div class="vg__intro">
-{%- if s.eyebrow != blank -%}<p class="vg__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="vg__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="vg__line" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="vg__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="vg__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="vg__line" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 </div>{%- if has_btn -%}<a class="link vg__all" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}</header>{%- endif -%}
 {%- if s.layout == "playlist" -%}<div class="vg__playlist">{% store_element 'video_playlist', videos: section.blocks, list: s.list %}</div>
 {%- else -%}<ul class="vg__list">{%- for b in section.blocks -%}${DRAWN}{%- if d -%}${ITEM}{%- endif -%}{%- endfor -%}</ul>{%- endif -%}

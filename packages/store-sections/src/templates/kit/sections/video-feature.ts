@@ -22,6 +22,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 import { productAction } from "../snippets/product-card";
 import { SHELF_BG } from "../snippets/product-parts";
 
@@ -34,19 +35,19 @@ const CHECK = `<svg class="vf__check" width="20" height="20" viewBox="0 0 24 24"
 
 const PLAYER = `<div class="vf__player" data-setting="poster">{%- if s.poster != blank -%}{% store_element 'video', url: s.video, title: s.video_title, poster: s.poster, thumbnail: 'custom', autoplay: s.autoplay %}{%- else -%}{% store_element 'video', url: s.video, title: s.video_title, autoplay: s.autoplay %}{%- endif -%}</div>`;
 
-const INTRO = `{%- if s.eyebrow != blank -%}<p class="vf__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="vf__title" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="vf__line" data-setting="line">{{ s.line }}</p>{%- endif -%}`;
+const INTRO = `{%- if s.eyebrow != blank -%}<p class="vf__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="vf__title" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="vf__line" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}`;
 
 const BUTTON = `{%- if has_btn -%}<a class="button vf__btn" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}`;
 
 const POINTS = `{%- assign np = 0 -%}{%- for b in section.blocks -%}{%- if b.type == "point" and b.settings.text != blank -%}{%- assign np = np | plus: 1 -%}{%- endif -%}{%- endfor -%}
-{%- if np > 0 -%}<ul class="vf__points">{%- for b in section.blocks -%}{%- if b.type == "point" and b.settings.text != blank -%}<li class="vf__point">${CHECK}<span data-setting="{{ b.id }}.text">{{ b.settings.text }}</span></li>{%- endif -%}{%- endfor -%}</ul>{%- endif -%}`;
+{%- if np > 0 -%}<ul class="vf__points">{%- for b in section.blocks -%}{%- if b.type == "point" and b.settings.text != blank -%}<li class="vf__point"${MO.item}>${CHECK}<span data-setting="{{ b.id }}.text">{{ b.settings.text }}</span></li>{%- endif -%}{%- endfor -%}</ul>{%- endif -%}`;
 
 const CHAPTERS = `{%- assign nc = 0 -%}{%- for b in section.blocks -%}{%- if b.type == "chapter" and b.settings.title != blank -%}{%- assign nc = nc | plus: 1 -%}{%- endif -%}{%- endfor -%}
-{%- if nc > 0 -%}<ol class="vf__chapters" aria-label="${tr("فصول الفيديو", "Video chapters")}">{%- for b in section.blocks -%}{%- if b.type == "chapter" and b.settings.title != blank -%}<li class="vf__chapter">{%- if b.settings.time != blank -%}<span class="vf__time" dir="ltr" data-setting="{{ b.id }}.time">{{ b.settings.time }}</span>{%- endif -%}<span class="vf__ctitle" data-setting="{{ b.id }}.title">{{ b.settings.title }}</span></li>{%- endif -%}{%- endfor -%}</ol>{%- endif -%}`;
+{%- if nc > 0 -%}<ol class="vf__chapters" aria-label="${tr("فصول الفيديو", "Video chapters")}">{%- for b in section.blocks -%}{%- if b.type == "chapter" and b.settings.title != blank -%}<li class="vf__chapter"${MO.item}>{%- if b.settings.time != blank -%}<span class="vf__time" dir="ltr" data-setting="{{ b.id }}.time">{{ b.settings.time }}</span>{%- endif -%}<span class="vf__ctitle" data-setting="{{ b.id }}.title">{{ b.settings.title }}</span></li>{%- endif -%}{%- endfor -%}</ol>{%- endif -%}`;
 
-const PRODUCTS = `{%- if s.show_products and s.items.size > 0 -%}<ul class="vf__products">{%- for product in s.items -%}<li class="vf__prod">
+const PRODUCTS = `{%- if s.show_products and s.items.size > 0 -%}<ul class="vf__products">{%- for product in s.items -%}<li class="vf__prod"${MO.item}>
 <a class="vf__thumb" href="{{ product.url }}">{%- if product.featured_image -%}<img src="{{ product.featured_image | image_url }}" alt="{{ product.featured_image.alt }}" loading="lazy" decoding="async" sizes="64px">{%- endif -%}</a>
 <div class="vf__info"><a class="vf__name" href="{{ product.url }}">{{ product.title }}</a><span class="vf__price">{{ product.price | money }}{%- if product.on_sale -%} <s>{{ product.compare_at_price | money }}</s>{%- endif -%}</span>
 {%- if product.available == false and s.sold != blank -%}<span class="vf__sold">{{ s.sold }}</span>{%- endif -%}</div>

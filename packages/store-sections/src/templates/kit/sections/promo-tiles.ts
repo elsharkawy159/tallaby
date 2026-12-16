@@ -17,6 +17,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 
 const ACCENT = "var(--sf-accent, color-mix(in srgb, var(--sf-brand) 45%, var(--sf-paper, #fff)))";
 const RADIUS = "max(16px, calc(var(--sf-radius, 8px) * 2.5))";
@@ -24,7 +25,7 @@ const ARROW = `<svg class="pt__arrow" width="20" height="20" viewBox="0 0 24 24"
 
 /** Sets `shown` for block `b` (Liquid has no parentheses). */
 const SHOWN = `{%- assign shown = false -%}{%- if b.type == "tile" -%}{%- if b.settings.title != blank or b.settings.image != blank -%}{%- assign shown = true -%}{%- endif -%}{%- endif -%}`;
-const PHOTO = `{%- if t.image != blank -%}<div class="pt__photo"><img data-setting="{{ b.id }}.image" src="{{ t.image | image_url }}" alt="{{ t.image_alt }}" loading="lazy" decoding="async" sizes="(min-width: 768px) 50vw, 100vw"></div>{%- endif -%}`;
+const PHOTO = `{%- if t.image != blank -%}<div class="pt__photo"${MO.media}><img data-setting="{{ b.id }}.image" src="{{ t.image | image_url }}" alt="{{ t.image_alt }}" loading="lazy" decoding="async" sizes="(min-width: 768px) 50vw, 100vw"></div>{%- endif -%}`;
 const BADGE = `{%- if t.badge != blank -%}<span class="pt__badge" data-setting="{{ b.id }}.badge">{{ t.badge }}</span>{%- endif -%}`;
 const TITLE = `{%- if t.title != blank -%}<h3 class="pt__title" data-setting="{{ b.id }}.title">{{ t.title }}</h3>{%- endif -%}`;
 const LINE = `{%- if t.line != blank -%}<p class="pt__line" data-setting="{{ b.id }}.line">{{ t.line }}</p>{%- endif -%}`;
@@ -44,7 +45,7 @@ const MARKUP = `{%- assign s = section.settings -%}
 <section class="pt pt--{{ s.layout }} pt--shape-{{ s.image_shape }} pt--n{{ n }}" dir="{{ shop.dir }}" aria-label="${tr("إعلانات المتجر", "Store announcements")}">
 <div class="wrap pt__wrap">
 {%- if s.heading != blank or has_all -%}<header class="pt__head">
-{%- if s.heading != blank -%}<h2 class="pt__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="pt__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
 {%- if has_all -%}<a class="pt__all" href="{{ s.link }}"><span data-setting="button">{{ s.button }}</span>${ARROW}</a>{%- endif -%}
 </header>{%- endif -%}
 <ul class="pt__grid">{%- assign k = 0 -%}{%- for b in section.blocks -%}${SHOWN}{%- if shown -%}{%- assign k = k | plus: 1 -%}{%- assign t = b.settings -%}<li class="pt__item{% if k == 1 %} pt__item--first{% endif %}{% assign odd = k | modulo: 2 %}{% if odd == 1 %} pt__item--odd{% else %} pt__item--even{% endif %}">${TILE}</li>{%- endif -%}{%- endfor -%}</ul>

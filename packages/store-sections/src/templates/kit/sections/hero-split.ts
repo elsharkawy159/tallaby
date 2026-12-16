@@ -21,6 +21,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice, HERO_CSS, heroMarkup, heroPicture, heroSettings, heroText } from "../snippets/hero-parts";
 import { bi } from "../snippets/i18n";
+import { MO } from "../snippets/motion-parts";
 
 const SHELF = "var(--sf-shelf, color-mix(in srgb, var(--sf-ink) 5%, var(--sf-paper, #fff)))";
 /** Kit tokens have no accent colour yet (F-146f risk 5): a theme may set `--sf-accent`, else a light brand tint. */
@@ -82,7 +83,7 @@ ${HERO_CSS}
 /** Small tiles under the description; a block with no value is skipped. */
 const FACTS = `
 {%- assign n_fact = 0 -%}{%- for b in section.blocks -%}{%- if b.type == "highlight" and b.settings.value != blank -%}{%- assign n_fact = n_fact | plus: 1 -%}{%- endif -%}{%- endfor -%}
-{%- if n_fact > 0 -%}<ul class="hr__facts">{%- for b in section.blocks -%}{%- if b.type == "highlight" and b.settings.value != blank -%}<li class="hr__fact"><b data-setting="{{ b.id }}.value">{{ b.settings.value }}</b>{%- if b.settings.label != blank -%}<span data-setting="{{ b.id }}.label">{{ b.settings.label }}</span>{%- endif -%}</li>{%- endif -%}{%- endfor -%}</ul>{%- endif -%}`;
+{%- if n_fact > 0 -%}<ul class="hr__facts">{%- for b in section.blocks -%}{%- if b.type == "highlight" and b.settings.value != blank -%}<li class="hr__fact"${MO.item}><b data-setting="{{ b.id }}.value">{{ b.settings.value }}</b>{%- if b.settings.label != blank -%}<span data-setting="{{ b.id }}.label">{{ b.settings.label }}</span>{%- endif -%}</li>{%- endif -%}{%- endfor -%}</ul>{%- endif -%}`;
 
 const TAG = `{%- if s.tag_title != blank -%}<div class="hr__tag">{%- if s.tag_kicker != blank -%}<span class="hr__tag-kicker" data-setting="tag_kicker">{{ s.tag_kicker }}</span>{%- endif -%}<span class="hr__tag-title" data-setting="tag_title">{{ s.tag_title }}</span>{%- if s.tag_line != blank -%}<span class="hr__tag-line" data-setting="tag_line">{{ s.tag_line }}</span>{%- endif -%}</div>{%- endif -%}`;
 
@@ -93,6 +94,7 @@ export function heroSplit(opts: { mediaSide?: "start" | "end" } = {}): KitSectio
   return {
     // A hero keeps its own height: it takes the background only.
     style: { space: false, width: false },
+    motion: { scroll: ["parallax", "fade-exit"] },
     markup: heroMarkup(VARIANT, { media: heroPicture("(min-width: 768px) 50vw, 100vw") + TAG, text: heroText(FACTS) }),
     css: CSS,
     schema: {

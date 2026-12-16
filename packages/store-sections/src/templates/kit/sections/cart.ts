@@ -17,19 +17,20 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 import { productAction } from "../snippets/product-card";
 
 const BAG = `<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2L5 8Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>`;
 
 const HEAD = `{%- if has_head -%}<header class="ct__head"><div class="ct__titles">
-{%- if s.eyebrow != blank -%}<p class="ct__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="ct__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="ct__line" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="ct__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="ct__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="ct__line" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 </div>{%- if has_btn and s.layout == "extras" -%}<a class="link ct__all" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}</header>{%- endif -%}`;
 
 const EXTRAS = `<ul class="ct__list" role="list">
 {%- for product in s.items -%}
-<li class="ct__item"><article class="ct__card{% unless product.available %} ct__card--sold{% endunless %}">
+<li class="ct__item"${MO.item}><article class="ct__card{% unless product.available %} ct__card--sold{% endunless %}">
 <a class="ct__link" href="{{ product.url }}"><span class="ct__photo">{%- if product.featured_image -%}<img src="{{ product.featured_image | image_url }}" alt="{{ product.featured_image.alt }}" loading="lazy" decoding="async" sizes="96px">{%- endif -%}</span>
 <span class="ct__info"><span class="ct__name">{{ product.title }}</span><span class="ct__price">{{ product.price | money }}</span></span></a>
 ${productAction("button ct__add")}

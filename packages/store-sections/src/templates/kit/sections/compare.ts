@@ -20,6 +20,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 
 const STAR = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9L12 3.5Z"/></svg>`;
 const TICK = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
@@ -59,7 +60,7 @@ const BUY = (cls: string) => `{%- if product.available -%}
 {%- endif -%}`;
 
 const PHOTO = (sizes: string) =>
-  `<span class="cp__frame">{%- if product.featured_image -%}<img src="{{ product.featured_image | image_url }}" alt="{{ product.featured_image.alt }}" loading="lazy" decoding="async" sizes="${sizes}">{%- endif -%}</span>`;
+  `<span class="cp__frame"${MO.media}>{%- if product.featured_image -%}<img src="{{ product.featured_image | image_url }}" alt="{{ product.featured_image.alt }}" loading="lazy" decoding="async" sizes="${sizes}">{%- endif -%}</span>`;
 const CARD = (sizes: string) => `<a class="cp__product" href="{{ product.url }}">${PHOTO(sizes)}<span class="cp__name">{{ product.title }}</span></a>`;
 
 const TABLE = `{%- assign max = 4 -%}<div class="cp__scroll"><table class="cp__table">
@@ -85,9 +86,9 @@ const MARKUP = `{%- assign s = section.settings -%}
 <section class="cp cp--{{ s.layout }} cp--tone-{{ s.tone }}" dir="{{ shop.dir }}" aria-label="${tr("مقارنة المنتجات", "Product comparison")}">
 <div class="wrap cp__wrap">
 {%- if s.eyebrow != blank or s.heading != blank or s.line != blank or has_all -%}<header class="cp__head"><div class="cp__head-text">
-{%- if s.eyebrow != blank -%}<p class="cp__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="cp__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="cp__intro" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="cp__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="cp__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="cp__intro" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 </div>{%- if has_all -%}<a class="link cp__all" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}</header>{%- endif -%}
 {%- case s.layout -%}
 {%- when "versus" -%}${VERSUS}

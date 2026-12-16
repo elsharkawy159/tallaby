@@ -17,6 +17,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 
 const SHELF = "var(--sf-shelf, color-mix(in srgb, var(--sf-ink) 5%, var(--sf-paper, #fff)))";
 const RADIUS = "max(16px, calc(var(--sf-radius, 8px) * 2))";
@@ -31,11 +32,11 @@ const PHOTO = (cls: string, attrs = "") => `<div class="${cls}"${attrs}><img dat
 
 const LOOP = (body: string) => `{%- assign k = 0 -%}{%- for b in section.blocks -%}${SHOWN}{%- if shown -%}{%- assign k = k | plus: 1 -%}{%- assign t = b.settings -%}${body}{%- endif -%}{%- endfor -%}`;
 
-const LIST = `<ol class="ir__list">${LOOP(`<li class="ir__item">{%- if t.image != blank -%}${PHOTO("ir__photo")}{%- endif -%}<div class="ir__words">${WORDS}</div></li>`)}</ol>`;
+const LIST = `<ol class="ir__list">${LOOP(`<li class="ir__item"${MO.item}>{%- if t.image != blank -%}${PHOTO("ir__photo")}{%- endif -%}<div class="ir__words">${WORDS}</div></li>`)}</ol>`;
 
 /** Steps: `data-sf-steps` needs 2 to 8 steps; with one, it is a plain list. */
 const STEPS = `<div class="ir__steps"{% if n > 1 %} data-sf-steps="{{ n }}"{% endif %}>
-<ol class="ir__list">${LOOP(`{%- assign j = k | minus: 1 -%}<li class="ir__item"{% if n > 1 %} data-sf-step-item="{{ j }}"{% endif %}><div class="ir__words">${WORDS}</div>{%- if t.image != blank -%}${PHOTO("ir__photo ir__own", `{% if n > 1 %} data-sf-step-own{% endif %}`)}{%- endif -%}</li>`)}</ol>
+<ol class="ir__list">${LOOP(`{%- assign j = k | minus: 1 -%}<li class="ir__item"${MO.item}{% if n > 1 %} data-sf-step-item="{{ j }}"{% endif %}><div class="ir__words">${WORDS}</div>{%- if t.image != blank -%}${PHOTO("ir__photo ir__own", `{% if n > 1 %} data-sf-step-own{% endif %}`)}{%- endif -%}</li>`)}</ol>
 {%- if n > 1 -%}<div class="ir__column" data-sf-steps-media>${LOOP(`{%- assign j = k | minus: 1 -%}{%- if t.image != blank -%}${PHOTO("ir__photo", ` data-sf-step-media="{{ j }}"`)}{%- else -%}<div class="ir__photo ir__blank" data-sf-step-media="{{ j }}"></div>{%- endif -%}`)}<span class="ir__bar" aria-hidden="true"><span class="ir__fill" data-sf-scroll="progress"></span></span></div>{%- endif -%}
 </div>`;
 
@@ -45,9 +46,9 @@ const MARKUP = `{%- assign s = section.settings -%}
 <section class="ir ir--{{ s.layout }} ir--first-{{ s.first_side }} ir--r-{{ s.ratio }} ir--tone-{{ s.tone }}" dir="{{ shop.dir }}" aria-label="${tr("صور ونص", "Photos with text")}">
 <div class="wrap ir__wrap">
 {%- if s.eyebrow != blank or s.heading != blank or s.line != blank -%}<header class="ir__head">
-{%- if s.eyebrow != blank -%}<p class="ir__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="ir__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="ir__line" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="ir__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="ir__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="ir__line" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 </header>{%- endif -%}
 {%- if s.layout == "steps" -%}${STEPS}{%- else -%}${LIST}{%- endif -%}
 </div>

@@ -23,6 +23,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 
 const PLUS = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`;
 const TICK = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
@@ -38,8 +39,8 @@ const PIECE_BUY = `{%- if piece_buy and product.available -%}
 {%- elsif product.has_options == false and s.add != blank -%}<a class="bd__add" href="{{ product.url }}" data-tl-action="add-to-cart" data-tl-product="{{ product.id }}" data-setting="add">{{ s.add }}</a>{%- endif -%}
 {%- elsif product.available == false and s.sold != blank -%}<span class="bd__sold" data-setting="sold">{{ s.sold }}</span>{%- endif -%}`;
 
-const TILE = `<li class="bd__piece">${PHOTO("(min-width: 900px) 20vw, 50vw")}<span class="bd__text">${NAME}${PRICE}</span>${PIECE_BUY}</li>`;
-const LINE = `<li class="bd__line"><span class="bd__text">${NAME}${PRICE}</span>${PIECE_BUY}</li>`;
+const TILE = `<li class="bd__piece"${MO.item}>${PHOTO("(min-width: 900px) 20vw, 50vw")}<span class="bd__text">${NAME}${PRICE}</span>${PIECE_BUY}</li>`;
+const LINE = `<li class="bd__line"${MO.item}><span class="bd__text">${NAME}${PRICE}</span>${PIECE_BUY}</li>`;
 
 /** The card that sells the bundle: the bundle product, else the pieces' total. */
 const DEAL = `{%- if bundle -%}<div class="bd__deal">
@@ -57,28 +58,28 @@ const DEAL = `{%- if bundle -%}<div class="bd__deal">
 </div>{%- endif -%}`;
 
 const HEAD = `{%- if s.eyebrow != blank or s.heading != blank or s.line != blank -%}<header class="bd__head">
-{%- if s.eyebrow != blank -%}<p class="bd__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="bd__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="bd__intro" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="bd__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="bd__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="bd__intro" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 </header>{%- endif -%}`;
 
 const PLUS_ROW = `<div class="bd__grid"><ul class="bd__pieces" role="list">{%- for product in s.items limit: 4 -%}${TILE}{%- unless forloop.last -%}<li class="bd__plus" aria-hidden="true">${PLUS}</li>{%- endunless -%}{%- endfor -%}</ul>${DEAL}</div>`;
 
 const TOGETHER = `<div class="bd__grid">
-<ul class="bd__photos" role="list" aria-hidden="true">{%- for product in s.items limit: 4 -%}<li class="bd__shot">${PHOTO("(min-width: 900px) 15vw, 30vw")}</li>{%- unless forloop.last -%}<li class="bd__plus">${PLUS}</li>{%- endunless -%}{%- endfor -%}</ul>
+<ul class="bd__photos" role="list" aria-hidden="true">{%- for product in s.items limit: 4 -%}<li class="bd__shot"${MO.item}>${PHOTO("(min-width: 900px) 15vw, 30vw")}</li>{%- unless forloop.last -%}<li class="bd__plus">${PLUS}</li>{%- endunless -%}{%- endfor -%}</ul>
 <div class="bd__side"><ul class="bd__lines" role="list">{%- for product in s.items limit: 4 -%}${LINE}{%- endfor -%}</ul>${DEAL}</div>
 </div>`;
 
 const BOX = `<div class="bd__grid">
-<ul class="bd__box" role="list" aria-hidden="true">{%- for product in s.items limit: 4 -%}<li class="bd__shot">${PHOTO("(min-width: 900px) 22vw, 45vw")}</li>{%- endfor -%}</ul>
-<div class="bd__side"><ul class="bd__lines" role="list">{%- for product in s.items limit: 4 -%}<li class="bd__line"><span class="bd__tick">${TICK}</span><span class="bd__text">${NAME}${PRICE}</span>${PIECE_BUY}</li>{%- endfor -%}</ul>${DEAL}</div>
+<ul class="bd__box" role="list" aria-hidden="true">{%- for product in s.items limit: 4 -%}<li class="bd__shot"${MO.item}>${PHOTO("(min-width: 900px) 22vw, 45vw")}</li>{%- endfor -%}</ul>
+<div class="bd__side"><ul class="bd__lines" role="list">{%- for product in s.items limit: 4 -%}<li class="bd__line"${MO.item}><span class="bd__tick">${TICK}</span><span class="bd__text">${NAME}${PRICE}</span>${PIECE_BUY}</li>{%- endfor -%}</ul>${DEAL}</div>
 </div>`;
 
 const POSTER = `<div class="bd__grid">
 <div class="bd__tile">
-{%- if s.eyebrow != blank -%}<p class="bd__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="bd__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="bd__intro" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="bd__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="bd__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="bd__intro" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 <ul class="bd__ticks" role="list">{%- for product in s.items limit: 4 -%}<li>${TICK}${NAME}${PIECE_BUY}</li>{%- endfor -%}</ul>
 ${DEAL}
 </div>

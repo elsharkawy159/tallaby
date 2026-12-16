@@ -17,6 +17,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 
 const INFO = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>`;
 
@@ -40,9 +41,9 @@ const MARKUP = `{%- assign s = section.settings -%}
 <section class="pi pi--{{ s.layout }} pi--tone-{{ s.tone }} pi--align-{{ s.align }}" dir="{{ shop.dir }}" aria-label="${tr("الدفع والتوصيل", "Payment and delivery")}">
 <div class="wrap pi__wrap">
 {%- if s.eyebrow != blank or s.heading != blank or s.line != blank -%}<header class="pi__head">
-{%- if s.eyebrow != blank -%}<p class="pi__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="pi__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="pi__intro" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="pi__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="pi__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="pi__intro" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 </header>{%- endif -%}
 <ol class="pi__list" role="list">{%- for b in section.blocks -%}${DRAWN}{%- if d -%}${ITEM}{%- endif -%}{%- endfor -%}</ol>
 {%- if s.note != blank or has_btn -%}<div class="pi__foot">

@@ -22,6 +22,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 
 const ARROW = `<svg class="bp__arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>`;
 
@@ -44,12 +45,12 @@ const ROW = (thumb: boolean) =>
 
 /** The newest post on its own: feature and headline. */
 const SINGLE = `{%- for article in s.posts limit: 1 -%}<article class="bp__single">${COVER("(min-width: 900px) 40vw, 100vw")}<div class="bp__body">
-{%- if s.layout == "feature" and s.eyebrow != blank -%}<p class="bp__badge" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.layout == "feature" and s.eyebrow != blank -%}<p class="bp__badge" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
 ${DATE}${TITLE("bp__title bp__title--big")}${EXCERPT}${READ}</div></article>{%- endfor -%}`;
 
-const HEAD_TEXT = `{%- if s.eyebrow != blank -%}<p class="bp__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="bp__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="bp__intro" data-setting="line">{{ s.line }}</p>{%- endif -%}`;
+const HEAD_TEXT = `{%- if s.eyebrow != blank -%}<p class="bp__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="bp__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="bp__intro" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}`;
 
 const ALL = `<a class="bp__all" href="{{ s.link }}" data-setting="button">{{ s.button }}${ARROW}</a>`;
 
@@ -65,14 +66,14 @@ const MARKUP = `{%- assign s = section.settings -%}
 {%- assign has_topics = false -%}{%- for b in section.blocks -%}{%- if b.type == "link" and b.settings.label != blank and b.settings.url != blank -%}{%- assign has_topics = true -%}{%- endif -%}{%- endfor -%}
 <section class="bp bp--{{ s.layout }} bp--c{{ s.columns }} bp--tone-{{ s.tone }} bp--align-{{ s.align }}" dir="{{ shop.dir }}" aria-label="${tr("المدونة", "Blog")}">
 <div class="wrap bp__wrap">
-{%- if has_head -%}<header class="bp__head"><div class="bp__titles">{%- if s.layout == "feature" -%}{%- if s.heading != blank -%}<h2 class="bp__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}{%- if s.line != blank -%}<p class="bp__intro" data-setting="line">{{ s.line }}</p>{%- endif -%}{%- else -%}${HEAD_TEXT}{%- endif -%}</div>{%- if head_all -%}${ALL}{%- endif -%}</header>{%- endif -%}
+{%- if has_head -%}<header class="bp__head"><div class="bp__titles">{%- if s.layout == "feature" -%}{%- if s.heading != blank -%}<h2 class="bp__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}{%- if s.line != blank -%}<p class="bp__intro" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}{%- else -%}${HEAD_TEXT}{%- endif -%}</div>{%- if head_all -%}${ALL}{%- endif -%}</header>{%- endif -%}
 ${TOPICS}
 {%- if single -%}${SINGLE}
 {%- elsif s.layout == "list" -%}<ol class="bp__rows" role="list">{%- for article in s.posts -%}<li>${ROW(false)}</li>{%- endfor -%}</ol>
 {%- elsif s.layout == "lead" -%}<ul class="bp__list" role="list" style="--bp-rest: {{ n | minus: 1 | at_least: 1 }}">{%- for article in s.posts -%}{%- if forloop.first -%}<li class="bp__item bp__item--lead">${CARD("(min-width: 900px) 55vw, 100vw")}</li>{%- else -%}<li class="bp__item bp__item--row">${ROW(true)}</li>{%- endif -%}{%- endfor -%}</ul>
 {%- elsif s.layout == "bento" -%}<ul class="bp__list" role="list">{%- for article in s.posts limit: 3 -%}<li class="bp__item{% if forloop.first %} bp__item--lead{% endif %}">${CARD("(min-width: 900px) 45vw, 100vw")}</li>{%- endfor -%}
-{%- if s.panel_heading != blank or has_all -%}<li class="bp__panel">{%- if s.panel_heading != blank -%}<h3 class="bp__panel-title" data-setting="panel_heading">{{ s.panel_heading }}</h3>{%- endif -%}{%- if has_all -%}<a class="button bp__panel-btn" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}</li>{%- endif -%}</ul>
-{%- else -%}<ul class="bp__list" role="list">{%- for article in s.posts -%}<li class="bp__item">${CARD("(min-width: 1024px) 30vw, (min-width: 700px) 45vw, 50vw")}</li>{%- endfor -%}</ul>
+{%- if s.panel_heading != blank or has_all -%}<li class="bp__panel"${MO.item}>{%- if s.panel_heading != blank -%}<h3 class="bp__panel-title" data-setting="panel_heading">{{ s.panel_heading }}</h3>{%- endif -%}{%- if has_all -%}<a class="button bp__panel-btn" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}</li>{%- endif -%}</ul>
+{%- else -%}<ul class="bp__list" role="list">{%- for article in s.posts -%}<li class="bp__item"${MO.item}>${CARD("(min-width: 1024px) 30vw, (min-width: 700px) 45vw, 50vw")}</li>{%- endfor -%}</ul>
 {%- endif -%}
 </div>
 </section>

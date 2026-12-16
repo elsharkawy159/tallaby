@@ -14,6 +14,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 import { SHELF_BG } from "../snippets/product-parts";
 
 const svg = (inner: string, cls: string) =>
@@ -45,9 +46,9 @@ const MARKUP = `{%- assign s = section.settings -%}
 <section class="gs gs--r-{{ s.ratio }} gs--nav-{{ s.nav }} gs--align-{{ s.align }}" dir="{{ shop.dir }}" aria-label="${tr("معرض الصور", "Photo gallery")}">
 <div class="wrap gs__wrap">
 {%- if s.eyebrow != blank or s.heading != blank or s.line != blank -%}<header class="gs__head">
-{%- if s.eyebrow != blank -%}<p class="gs__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="gs__title" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="gs__line" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="gs__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="gs__title" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="gs__line" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 </header>{%- endif -%}
 <div class="gs__show" data-carousel data-interval="{{ s.interval | times: 1000 }}" data-autoplay="{% if s.autoplay %}1{% else %}0{% endif %}" style="--sf-slide: {{ s.interval | plus: 1 }}s" role="region" aria-roledescription="carousel" aria-label="{{ 'slides' | t }}">
 <div class="gs__track" data-carousel-track>

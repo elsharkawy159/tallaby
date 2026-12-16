@@ -101,6 +101,32 @@ container is elsewhere sets `style` on its `KitSection` (`collection-grid`, `pro
 Tallaby Classic composes with `kitSections(key, { sectionStyle: false })` to keep its captured v11 build.
 Never add a section-level setting with these ids. `section-style.test.ts` guards it.
 
+## Section motion (F-148a)
+
+`composeSection` adds a "Motion" group after Section style (`section-motion.ts`): `motion_entrance` (`none` |
+`rise` | `fade` | `blur` | `scale` | `reveal` | `words`) and, on a section that declares it, `motion_scroll`
+(`none` | `parallax` | `zoom` | `fade-exit`). Both default to `none`, and at `none` the section draws byte for byte
+what it drew before (owner, 2026-12-16: motion levels are for new themes only). Otherwise the markup is wrapped (inside
+the Section style wrapper) in `<div data-tl-motion="2" class="mo">` (`display: contents`) and its marks print the
+platform's `data-reveal` / `data-sf-*` attributes; the runtime and `MOTION_CSS` do the rest, no JS of ours.
+
+- **Marks** (`snippets/motion-parts.ts`) are build-time placeholders a section writes in its markup: `MO.head`,
+  `MO.text`, `MO.media`, `MO.item` inside an opening tag (`<h2 class="x"${MO.head}>`), `moWords("s.heading")` as a
+  heading's text (one `<span data-w>` per word, split on spaces, never letters; more than 24 words show whole),
+  `MO.frame` on a photo box and `MO.scroll` on the `<img>` directly inside it (parallax, zoom), `MO.track` on the
+  section's tag and `MO.copy` on its copy (fade-exit). `ENTRANCE_REVEALS` maps an entrance to each role's reveal.
+- **Which settings.** Entrance only when the markup marks a part that can reveal (`words` only with a `moWords`
+  heading); `motion_scroll` only with `KitSection.motion.scroll` and the matching marks. Declare `zoom` only on a
+  full-bleed photo section. Header, footer and popups set `motion: false`; the marquee and strip sections have no
+  marks (they already move).
+- **Load-time keyframes.** A kit section's own on-load rise (`hr-rise`, `cg-rise`/`cl-rise`, `nl-rise`) is turned off
+  inside `.mo` with a `moCss(...)` rule, so the reveals take over and the copy is on screen at first paint.
+- **Without motion** (`kitSections(key, { sectionStyle: false })`, Tallaby Classic, or `{ sectionMotion: false }`)
+  every mark and motion-only rule is removed, so the composed file is the one it was before F-148a.
+- **Theme levels.** `ThemeSpec.motionLevel` (`calm` | `refined` | `cinematic`, `MOTION_LEVEL_RULES`) writes both
+  settings on every kit body section of the theme's pages (not the chrome, not library designs) unless `home.ts` set
+  one. No registered theme sets it yet. `section-motion.test.ts` guards all of this.
+
 ## Sharing is build-time only
 
 The renderer blocks `include`, `render`, `section` and `sections`, and caps a

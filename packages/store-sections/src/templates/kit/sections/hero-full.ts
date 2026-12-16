@@ -21,6 +21,7 @@
  */
 import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
+import { MO, moWords } from "../snippets/motion-parts";
 import { choice, HERO_BUTTONS, HERO_CSS, HERO_FLAGS, heroPicture, heroSettings } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
 
@@ -93,13 +94,13 @@ const MARKUP = `${HERO_FLAGS}
 {%- if s.search -%}{%- assign has_copy = true -%}{%- endif -%}
 {%- assign has_strip = false -%}{%- if s.strip_title != blank or s.strip_ends != blank -%}{%- assign has_strip = true -%}{%- endif -%}
 {%- if has_copy or has_img -%}
-<section class="hr hr--full hr--align-{{ s.align }} hr--h-{{ s.height }} hr--frame-{{ s.frame }} hr--tone-{{ s.tone }}{% unless has_img %} hr--noimg{% endunless %}" dir="{{ shop.dir }}" aria-label="${tr("الرئيسية", "Hero")}">
-{%- if has_img -%}<div class="hr__media">${MEDIA}</div>{%- endif -%}
-{%- if has_copy -%}<div class="hr__text">
-{%- if s.eyebrow != blank -%}<p class="hr__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h1 class="hr__title" data-setting="heading">{{ s.heading }}</h1>{%- endif -%}
-{%- if s.line != blank -%}<p class="hr__line" data-setting="line">{{ s.line }}</p>{%- endif -%}
-{%- if s.search -%}<div class="hr__search">{% store_element 'search', placeholder: s.search_placeholder %}</div>{%- endif -%}
+<section class="hr hr--full hr--align-{{ s.align }} hr--h-{{ s.height }} hr--frame-{{ s.frame }} hr--tone-{{ s.tone }}{% unless has_img %} hr--noimg{% endunless %}" dir="{{ shop.dir }}" aria-label="${tr("الرئيسية", "Hero")}"${MO.track}>
+{%- if has_img -%}<div class="hr__media"${MO.media}>${MEDIA}</div>{%- endif -%}
+{%- if has_copy -%}<div class="hr__text"${MO.copy}>
+{%- if s.eyebrow != blank -%}<p class="hr__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h1 class="hr__title" data-setting="heading"${MO.head}>${moWords("s.heading")}</h1>{%- endif -%}
+{%- if s.line != blank -%}<p class="hr__line" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
+{%- if s.search -%}<div class="hr__search"${MO.text}>{% store_element 'search', placeholder: s.search_placeholder %}</div>{%- endif -%}
 ${HERO_BUTTONS}
 </div>{%- endif -%}
 </section>
@@ -117,6 +118,8 @@ export function heroFull(): KitSection {
   return {
     // A hero keeps its own height: it takes the background only.
     style: { space: false, width: false },
+    // Full-bleed: its photo can drift or zoom, and its copy fade as it leaves.
+    motion: { scroll: ["parallax", "zoom", "fade-exit"] },
     markup: MARKUP,
     css: CSS,
     schema: {

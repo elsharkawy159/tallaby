@@ -18,6 +18,7 @@ import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { COLLECTION_ARROW, collectionCount, collectionCss, collectionEyebrowSetting, collectionHead, collectionSettings } from "../snippets/collection-parts";
 import { bi } from "../snippets/i18n";
+import { MO } from "../snippets/motion-parts";
 import { SHELF_BG } from "../snippets/product-parts";
 
 const RULE = "1px solid color-mix(in srgb, var(--sf-ink) 14%, transparent)";
@@ -57,7 +58,7 @@ ${collectionCss("cl")}
 .cl__plate .cl__name { font-size: clamp(20px, 2.2vw, 28px); }
 @media (prefers-reduced-motion: reduce) { .cl__row { transition: none; } .cl__lead img { transition: none; } .cl__lead:hover img { transform: none; } }`;
 
-const ROW = `<li class="cl__item"><a class="cl__row" href="{{ c.url }}">
+const ROW = `<li class="cl__item"${MO.item}><a class="cl__row" href="{{ c.url }}">
 {%- if s.style == "index" -%}<span class="cl__num" dir="ltr">{% if n < 10 %}0{% endif %}{{ n }}</span>
 {%- else -%}<span class="cl__thumb">{%- if c.image -%}<img src="{{ c.image | image_url }}" alt="" loading="lazy" decoding="async" sizes="104px">{%- endif -%}</span>{%- endif -%}
 <span class="cl__copy"><span class="cl__name">{{ c.title }}</span>{%- if s.show_count -%}${collectionCount("cl")}{%- endif -%}</span>
@@ -70,8 +71,8 @@ const MARKUP = `{%- assign s = section.settings -%}
 <div class="wrap cl__inner">
 ${collectionHead("cl")}
 <div class="cl__body">
-{%- if lead_tile -%}{%- for c in s.categories limit: 1 -%}<a class="cl__lead" href="{{ c.url }}">{%- if c.image -%}<img src="{{ c.image | image_url }}" alt="" loading="lazy" decoding="async" sizes="(min-width: 900px) 50vw, 100vw">{%- endif -%}<span class="cl__plate"><span class="cl__name">{{ c.title }}</span>{%- if s.show_count -%}${collectionCount("cl")}{%- endif -%}</span></a>{%- endfor -%}
-{%- elsif s.lead == "photo" -%}{%- for c in s.categories limit: 1 -%}{%- if c.image -%}<div class="cl__photo"><img src="{{ c.image | image_url }}" alt="" loading="lazy" decoding="async" sizes="50vw"></div>{%- endif -%}{%- endfor -%}{%- endif -%}
+{%- if lead_tile -%}{%- for c in s.categories limit: 1 -%}<a class="cl__lead" href="{{ c.url }}"${MO.media}>{%- if c.image -%}<img src="{{ c.image | image_url }}" alt="" loading="lazy" decoding="async" sizes="(min-width: 900px) 50vw, 100vw">{%- endif -%}<span class="cl__plate"><span class="cl__name">{{ c.title }}</span>{%- if s.show_count -%}${collectionCount("cl")}{%- endif -%}</span></a>{%- endfor -%}
+{%- elsif s.lead == "photo" -%}{%- for c in s.categories limit: 1 -%}{%- if c.image -%}<div class="cl__photo"${MO.media}><img src="{{ c.image | image_url }}" alt="" loading="lazy" decoding="async" sizes="50vw"></div>{%- endif -%}{%- endfor -%}{%- endif -%}
 <ol class="cl__list">
 {%- assign n = 0 -%}
 {%- for c in s.categories -%}{%- unless lead_tile and forloop.first -%}{%- assign n = n | plus: 1 -%}

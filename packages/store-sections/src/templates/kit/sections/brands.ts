@@ -20,6 +20,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 
 const ARROW = `<svg class="bd__arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>`;
 
@@ -30,7 +31,7 @@ const DRAWN = `{%- assign d = false -%}{%- if b.type == "brand" -%}{%- if b.sett
 const MARK = `{%- if f.logo != blank -%}<img class="bd__logo" src="{{ f.logo | image_url }}" alt="{{ f.name }}" loading="lazy" decoding="async" sizes="(min-width: 900px) 16vw, 40vw" data-setting="{{ b.id }}.logo">{%- else -%}<span class="bd__word" data-setting="{{ b.id }}.name">{{ f.name }}</span>{%- endif -%}`;
 
 /** One brand: a link when it has one. */
-const BRAND = `{%- assign f = b.settings -%}<li class="bd__item">{%- if f.link != blank -%}<a class="bd__brand" href="{{ f.link }}">{%- else -%}<div class="bd__brand">{%- endif -%}
+const BRAND = `{%- assign f = b.settings -%}<li class="bd__item"${MO.item}>{%- if f.link != blank -%}<a class="bd__brand" href="{{ f.link }}">{%- else -%}<div class="bd__brand">{%- endif -%}
 <span class="bd__mark">${MARK}</span>
 {%- if f.line != blank -%}<span class="bd__line" data-setting="{{ b.id }}.line">{{ f.line }}</span>{%- endif -%}
 {%- if s.layout == "cards" and f.link != blank -%}${ARROW}{%- endif -%}
@@ -56,9 +57,9 @@ const MARKUP = `{%- assign s = section.settings -%}
 <section class="bd bd--{{ s.layout }} bd--c{{ bd_c }} bd--logos-{{ s.logos }} bd--tone-{{ s.tone }} bd--align-{{ s.align }}" dir="{{ shop.dir }}" aria-label="${tr("العلامات التجارية", "Brands")}">
 <div class="wrap bd__wrap">
 {%- if s.eyebrow != blank or s.heading != blank or s.line != blank or has_btn -%}<header class="bd__head"><div class="bd__titles">
-{%- if s.eyebrow != blank -%}<p class="bd__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="bd__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="bd__intro" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="bd__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="bd__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="bd__intro" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 </div>{%- if has_btn -%}<a class="link bd__all" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}</header>{%- endif -%}
 {%- if s.layout == "az" -%}${AZ}{%- else -%}${LIST}{%- endif -%}
 </div>

@@ -25,6 +25,7 @@
  */
 import { SCRIM_BOTTOM_ALPHA, SCRIM_MIN_ALPHA } from "../sections/hero-full";
 import { bi } from "./i18n";
+import { MO } from "./motion-parts";
 
 export const CARD_STYLES = ["plain", "framed", "overlay", "shelf", "centered"] as const;
 export type CardStyle = (typeof CARD_STYLES)[number];
@@ -82,7 +83,7 @@ export const productAction = (cls: string): string => `{%- if product.available 
 export const PRODUCT_WISH = `{%- if s.wishlist -%}<button type="button" class="pc__wish" data-tl-action="wishlist" data-tl-product="{{ product.id }}" aria-label="{{ 'add_to_wishlist' | t }}">${HEART}</button>{%- endif -%}`;
 
 /** One product, in an `<article>`; `sizes` goes on the photo. */
-export const productCard = (opts: { sizes: string }): string => `<article class="pc pc--{{ s.card_style }} pc--r-{{ s.photo_ratio }}{% unless product.available %} pc--sold{% endunless %}">
+export const productCard = (opts: { sizes: string }): string => `<article class="pc pc--{{ s.card_style }} pc--r-{{ s.photo_ratio }}{% unless product.available %} pc--sold{% endunless %}"${MO.item}>
 <a class="pc__link" href="{{ product.url }}">
 <span class="pc__frame">{%- if product.featured_image -%}<img src="{{ product.featured_image | image_url }}" alt="{{ product.featured_image.alt }}" loading="lazy" decoding="async" sizes="${opts.sizes}">{%- endif -%}{%- if product.available == false and s.sold != blank -%}<span class="pc__badge" data-setting="sold">{{ s.sold }}</span>{%- elsif s.show_sale and product.discount_percent -%}<span class="pc__sale" dir="ltr">-{{ product.discount_percent | format_number }}%</span>{%- endif -%}</span>
 <span class="pc__body">${PRODUCT_RATING}<span class="pc__title">{{ product.title }}</span>

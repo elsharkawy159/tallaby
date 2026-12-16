@@ -21,6 +21,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO } from "../snippets/motion-parts";
 import { slideOpen, slidePart, slidesCss, slidesRoot } from "../snippets/slides-parts";
 import { SCRIM_BOTTOM_ALPHA, SCRIM_MIN_ALPHA } from "./hero-full";
 
@@ -38,7 +39,7 @@ const PICTURE = `<picture>{%- if t.image_tall != blank and t.image != blank -%}
 
 const COPY = `{%- assign has_b1 = false -%}{%- if t.button != blank and t.link != blank -%}{%- assign has_b1 = true -%}{%- endif -%}
 {%- assign has_b2 = false -%}{%- if t.button2 != blank and t.link2 != blank -%}{%- assign has_b2 = true -%}{%- endif -%}
-{%- if t.eyebrow != blank or t.heading != blank or t.line != blank or has_b1 or has_b2 or s.numbers -%}<div class="hs__copy"><div class="hs__inner">
+{%- if t.eyebrow != blank or t.heading != blank or t.line != blank or has_b1 or has_b2 or s.numbers -%}<div class="hs__copy"${MO.copy}><div class="hs__inner">
 {%- if s.numbers or t.eyebrow != blank -%}<p class="hs__top" ${slidePart("text")}>{%- if s.numbers -%}<span class="hs__num">{% if i < 10 %}0{% endif %}{{ i }} / {% if n < 10 %}0{% endif %}{{ n }}</span>{%- endif -%}{%- if t.eyebrow != blank -%}<span class="hs__eyebrow" data-setting="{{ b.id }}.eyebrow">{{ t.eyebrow }}</span>{%- endif -%}</p>{%- endif -%}
 {%- if t.heading != blank -%}{%- if i == 1 -%}<h1 class="hs__title" ${slidePart("heading")} data-setting="{{ b.id }}.heading">{{ t.heading }}</h1>{%- else -%}<h2 class="hs__title" ${slidePart("heading")} data-setting="{{ b.id }}.heading">{{ t.heading }}</h2>{%- endif -%}{%- endif -%}
 {%- if t.line != blank -%}<p class="hs__line" ${slidePart("paragraph")} data-setting="{{ b.id }}.line">{{ t.line }}</p>{%- endif -%}
@@ -60,7 +61,7 @@ ${slideOpen("hs", `{% if t.image == blank and t.image_tall == blank %} hs__slide
 const MARKUP = `{%- assign s = section.settings -%}
 {%- assign n = 0 -%}{%- for b in section.blocks -%}${DRAWN}{%- if d -%}{%- assign n = n | plus: 1 -%}{%- endif -%}{%- endfor -%}
 {%- if n > 0 -%}
-<section class="hs hs--{{ s.style }} hs--h-{{ s.height }} hs--c-{{ s.controls }} hs--btn-{{ s.button_shape }}{% if s.uppercase_en %} hs--caps{% endif %}" dir="{{ shop.dir }}" aria-label="${tr("الرئيسية", "Hero")}">
+<section class="hs hs--{{ s.style }} hs--h-{{ s.height }} hs--c-{{ s.controls }} hs--btn-{{ s.button_shape }}{% if s.uppercase_en %} hs--caps{% endif %}" dir="{{ shop.dir }}" aria-label="${tr("الرئيسية", "Hero")}"${MO.track}>
 ${slidesRoot("hs", { interval: "s.interval", autoplay: "s.autoplay", count: "n", slides: SLIDES })}
 </section>
 {%- endif -%}`;
@@ -127,6 +128,8 @@ export function heroSlideshow(): KitSection {
   return {
     // A hero keeps its own height: it takes the background only.
     style: { space: false, width: false },
+    // The slides animate their own parts (the carousel); on scroll only the copy fades as the hero leaves.
+    motion: { scroll: ["fade-exit"] },
     markup: MARKUP,
     css: CSS,
     schema: {

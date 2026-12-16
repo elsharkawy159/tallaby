@@ -11,6 +11,8 @@ import { normalizeBlocks } from "../../code/section-schema";
 import { joinSectionFile, splitSectionFile } from "../../code/section-file";
 import type { SectionInstance } from "../../config/schema";
 import { liquidSection } from "../_liquid";
+import { hasMotionPlaceholder } from "./snippets/motion-parts";
+import { sectionMotionParts, type SectionMotionSpec } from "./section-motion";
 import { sectionStyleParts, type SectionStyleSpec } from "./section-style";
 
 /** The JSON of a `{% schema %}` block; `code/section-schema.ts` validates it. */
@@ -22,10 +24,25 @@ export type SectionSchemaInput = { name: string | { ar: string; en: string }; se
  * sits in one `.wrap`, a `SectionStyleSpec` when it lives elsewhere, `false`
  * for the header, the footer and popups (no style settings).
  */
-export type KitSection = { markup: string; css: string; schema: SectionSchemaInput; style?: SectionStyleSpec | false };
+export type KitSection = {
+  markup: string;
+  css: string;
+  schema: SectionSchemaInput;
+  style?: SectionStyleSpec | false;
+  /**
+   * The shared Motion settings (`./section-motion.ts`): what the section can
+   * draw on scroll (`scroll`), or `false` for none (header, footer, popups).
+   * Omitted: entrance only, when its markup has motion marks.
+   */
+  motion?: SectionMotionSpec;
+};
 
-/** `sectionStyle: false` composes without the shared style settings (Tallaby Classic's captured v11 build, `CLAUDE.md` rule 12). */
-export type ComposeOptions = { sectionStyle?: boolean };
+/**
+ * `sectionStyle: false` composes without the shared style settings (Tallaby Classic's captured v11 build,
+ * `CLAUDE.md` rule 12); `sectionMotion: false` without the Motion settings (its marks print nothing and its
+ * motion-only CSS is left out). `sectionMotion` follows `sectionStyle` when omitted, so Classic gets neither.
+ */
+export type ComposeOptions = { sectionStyle?: boolean; sectionMotion?: boolean };
 
 /** The section with the shared style settings, wrapper and CSS added (`./section-style.ts`); unchanged when it takes none. */
 export function withSectionStyle(section: KitSection): KitSection {
@@ -42,10 +59,24 @@ export function withSectionStyle(section: KitSection): KitSection {
 /** Tags the renderer refuses, caught here so the author sees it at build time. */
 const BLOCKED_TAG = /\{%-?\s*(include|render|section|sections|layout|content_for|javascript|form|paginate)\b/;
 
+/**
+ * The section with its motion marks resolved (`on`: as Liquid, else removed)
+ * and the Motion settings it gains appended (`./section-motion.ts`). Style
+ * goes on after it, so the motion scope sits inside the style wrapper.
+ */
+function withSectionMotion(section: KitSection, on: boolean): { section: KitSection; settings: unknown[] } {
+  const parts = sectionMotionParts(section.motion, section.markup, section.css, on);
+  return { section: { ...section, markup: parts.markup, css: parts.css }, settings: parts.settings };
+}
+
 export function composeSection(input: KitSection, options: ComposeOptions = {}): string {
-  const section = options.sectionStyle === false ? input : withSectionStyle(input);
+  const moved = withSectionMotion(input, options.sectionMotion ?? options.sectionStyle !== false);
+  const styled = options.sectionStyle === false ? moved.section : withSectionStyle(moved.section);
+  // The Motion group comes after the Section style group.
+  const section: KitSection = moved.settings.length ? { ...styled, schema: { ...styled.schema, settings: [...(styled.schema.settings ?? []), ...moved.settings] } } : styled;
   const blockedTag = BLOCKED_TAG.exec(section.markup);
   if (blockedTag) throw new Error(`Kit section uses the blocked {% ${blockedTag[1]} %} tag.`);
+  if (hasMotionPlaceholder(section.markup) || hasMotionPlaceholder(section.css)) throw new Error("Kit section has a motion mark outside its markup or stylesheet.");
 
   const file = joinSectionFile({ source: section.markup, css: section.css, schema: section.schema });
   if (utf8Length(file) > MAX_CODE_SOURCE_BYTES) throw new Error(`Kit section is ${Math.ceil(utf8Length(file) / 1024)} KB; the limit is 64 KB.`);

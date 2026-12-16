@@ -6,6 +6,7 @@
  * Logical properties only, no animation.
  */
 import { bi } from "./i18n";
+import { MO, moWords } from "./motion-parts";
 
 /** The heading and the line under it, both optional (cleared = hidden). */
 export const headSettings = (heading: [string, string], line: [string, string] = ["", ""]) => [
@@ -18,7 +19,7 @@ export const HEAD_FLAG = `{%- assign has_head = false -%}{%- if s.heading != bla
 
 /** The page head. The only `h1` on a content page. */
 export const pageHead = (pre: string): string =>
-  `{%- if has_head -%}<header class="${pre}__head">{%- if s.heading != blank -%}<h1 class="${pre}__title" data-setting="heading">{{ s.heading }}</h1>{%- endif -%}{%- if s.line != blank -%}<p class="${pre}__line" data-setting="line">{{ s.line }}</p>{%- endif -%}</header>{%- endif -%}`;
+  `{%- if has_head -%}<header class="${pre}__head">{%- if s.heading != blank -%}<h1 class="${pre}__title" data-setting="heading"${MO.head}>${moWords("s.heading")}</h1>{%- endif -%}{%- if s.line != blank -%}<p class="${pre}__line" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}</header>{%- endif -%}`;
 
 /** Prints `source` (a Liquid expression) as one `<p>` per non-empty line. `tmp` names the loop variables. */
 export const paragraphs = (source: string, tmp: string): string =>

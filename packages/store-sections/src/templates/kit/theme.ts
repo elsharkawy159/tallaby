@@ -36,6 +36,7 @@ import type { TemplateStyle } from "../traits";
 import type { TemplateDefinition, TemplateDemo, TemplatePreview } from "../types";
 import { parseBind, slotKind, type Bind, type BindEntry } from "./bind";
 import { kitBlockId, kitSections, type KitSection } from "./compose";
+import { levelSettings, type MotionLevel } from "./section-motion";
 import { placeChrome } from "./sections/header";
 
 /** A home section: a kit section placed with `kitSections(key)`, or a library design (`fromLibrary`). */
@@ -64,6 +65,12 @@ export type ThemeSpec = {
   /** One frame for every product photo (`designSystem.spacing.productStage`); a pack's replaces it. */
   productStage?: ProductStage;
   motion?: SiteConfig["designSystem"]["motion"];
+  /**
+   * The motion level of a new theme (F-148a, `./section-motion.ts` `MOTION_LEVEL_RULES`): every kit body
+   * section on its pages (not the header, footer or library designs) gets the level's `motion_entrance` and
+   * `motion_scroll`, unless `home.ts` wrote a motion setting on it. Omitted (every theme before F-148): none.
+   */
+  motionLevel?: MotionLevel;
   /** How the product page (a library tree) looks. */
   productPage?: ProductPageSpec;
   /** The product card style of the library product lists. */
@@ -314,6 +321,23 @@ export function themeKitParts(themeKey: string): ThemeKitParts | undefined {
   return KIT_PARTS.get(themeKey);
 }
 
+/** The page with its kit body sections set to the theme's motion level (`levelSettings`); the page itself when there is none. */
+function withMotionLevel(page: LiquidPage, level: MotionLevel | undefined): LiquidPage {
+  if (!level) return page;
+  const first = page.sections.findIndex((item) => !isDesign(item));
+  return {
+    ...page,
+    sections: page.sections.map((item, i) => {
+      if (isDesign(item) || !isLiquidSection(item)) return item;
+      const settings = levelSettings(level, codeProps(item), i === first);
+      if (!settings) return item;
+      const out = structuredClone(item);
+      Object.assign(codeProps(out).settings, settings);
+      return out;
+    }),
+  };
+}
+
 /** A theme as a template, and as an edition-ready look (`registerEditionLook`). */
 export function defineTheme(spec: ThemeSpec): TemplateDefinition {
   const { key } = spec;
@@ -321,7 +345,7 @@ export function defineTheme(spec: ThemeSpec): TemplateDefinition {
   const place = kitSections(key);
   const header = isKit(spec.header) ? place("header", spec.header) : spec.header;
   const footer = isKit(spec.footer) ? place("footer", spec.footer) : spec.footer;
-  const pages: LiquidPage[] = [{ slug: "home", name: HOME_NAME, sections: spec.home }, ...spec.pages];
+  const pages: LiquidPage[] = [{ slug: "home", name: HOME_NAME, sections: spec.home }, ...spec.pages].map((page) => withMotionLevel(page, spec.motionLevel));
 
   // Every Liquid section by the id it was placed with.
   const sections = new Map<string, SectionInstance>();

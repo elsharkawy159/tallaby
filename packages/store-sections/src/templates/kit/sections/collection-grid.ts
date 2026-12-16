@@ -32,6 +32,7 @@ import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { COLLECTION_ARROW, collectionCount, collectionCss, collectionEyebrowSetting, collectionHead, collectionSettings } from "../snippets/collection-parts";
 import { bi } from "../snippets/i18n";
+import { MO } from "../snippets/motion-parts";
 import { SHELF_BG } from "../snippets/product-parts";
 
 export type CollectionLayout = "grid" | "rail" | "grid-rail" | "bento" | "panels";
@@ -236,7 +237,7 @@ ${collectionHead("cg")}
 </div>
 <ul class="cg__list">
 {%- for c in s.categories -%}
-<li class="cg__item${fill ? `{% if forloop.last and bn_style != "" %}{% unless g_o and forloop.first %} cg__item--fill{% endunless %}{% endif %}` : ""}"><a class="cg__tile" href="{{ c.url }}"><span class="cg__frame">{%- if c.image -%}<img src="{{ c.image | image_url }}" alt="" loading="lazy" decoding="async" sizes="{% if s.layout == 'rail' %}(min-width: 700px) 200px, 30vw{% else %}(min-width: 1000px) {{ 100 | divided_by: s.columns }}vw, 50vw{% endif %}">{%- endif -%}{%- if s.numbers -%}<span class="cg__num" dir="ltr">{% if forloop.index < 10 %}0{% endif %}{{ forloop.index }}</span>{%- endif -%}</span><span class="cg__copy"><span class="cg__name">{{ c.title }}</span>{%- if s.show_count -%}${collectionCount("cg")}{%- endif -%}{%- if arrow -%}<span class="cg__arrow">${COLLECTION_ARROW}</span>{%- endif -%}{%- if s.cta != blank -%}<span class="cg__cta" data-setting="cta">{{ s.cta }}</span>{%- endif -%}</span></a></li>
+<li class="cg__item${fill ? `{% if forloop.last and bn_style != "" %}{% unless g_o and forloop.first %} cg__item--fill{% endunless %}{% endif %}` : ""}"${MO.item}><a class="cg__tile" href="{{ c.url }}"><span class="cg__frame">{%- if c.image -%}<img src="{{ c.image | image_url }}" alt="" loading="lazy" decoding="async" sizes="{% if s.layout == 'rail' %}(min-width: 700px) 200px, 30vw{% else %}(min-width: 1000px) {{ 100 | divided_by: s.columns }}vw, 50vw{% endif %}">{%- endif -%}{%- if s.numbers -%}<span class="cg__num" dir="ltr">{% if forloop.index < 10 %}0{% endif %}{{ forloop.index }}</span>{%- endif -%}</span><span class="cg__copy"><span class="cg__name">{{ c.title }}</span>{%- if s.show_count -%}${collectionCount("cg")}{%- endif -%}{%- if arrow -%}<span class="cg__arrow">${COLLECTION_ARROW}</span>{%- endif -%}{%- if s.cta != blank -%}<span class="cg__cta" data-setting="cta">{{ s.cta }}</span>{%- endif -%}</span></a></li>
 {%- endfor -%}
 </ul>
 </div>

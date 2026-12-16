@@ -11,6 +11,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO } from "../snippets/motion-parts";
 
 const MARKUP = `{%- assign s = section.settings -%}
 {%- assign has_btn = false -%}{%- if s.button != blank and s.link != blank -%}{%- assign has_btn = true -%}{%- endif -%}
@@ -22,10 +23,10 @@ const MARKUP = `{%- assign s = section.settings -%}
 {%- if has_words -%}<div class="bf__copy">
 {%- if s.logo != blank -%}<img class="bf__logo" src="{{ s.logo | image_url }}" alt="{{ s.name }}" loading="lazy" decoding="async" sizes="240px" data-setting="logo">{%- if s.name != blank -%}<h2 class="bf__name bf__name--quiet" data-setting="name">{{ s.name }}</h2>{%- endif -%}
 {%- elsif s.name != blank -%}<h2 class="bf__name" data-setting="name">{{ s.name }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="bf__line" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.line != blank -%}<p class="bf__line" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 {%- if has_btn -%}<a class="button bf__btn" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}
 </div>{%- endif -%}
-{%- if has_items -%}<ul class="bf__items">{%- for product in s.items -%}<li><a class="bf__item" href="{{ product.url }}">{%- if product.featured_image -%}<img src="{{ product.featured_image | image_url }}" alt="{{ product.featured_image.alt }}" loading="lazy" decoding="async" sizes="(min-width: 900px) 18vw, 30vw">{%- endif -%}<span class="bf__title">{{ product.title }}</span></a></li>{%- endfor -%}</ul>{%- endif -%}
+{%- if has_items -%}<ul class="bf__items">{%- for product in s.items -%}<li${MO.item}><a class="bf__item" href="{{ product.url }}">{%- if product.featured_image -%}<img src="{{ product.featured_image | image_url }}" alt="{{ product.featured_image.alt }}" loading="lazy" decoding="async" sizes="(min-width: 900px) 18vw, 30vw">{%- endif -%}<span class="bf__title">{{ product.title }}</span></a></li>{%- endfor -%}</ul>{%- endif -%}
 </div></div>
 </section>
 {%- endif -%}`;

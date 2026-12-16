@@ -22,6 +22,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 import { SERVICE_ICONS } from "./services";
 
 const TICK = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
@@ -35,12 +36,12 @@ const ITEM_VALUE = `{%- if b.settings.value != blank -%}<span class="sr__item-va
 /** The items, drawn as the layout wants them. */
 const ITEMS = `{%- if n > 0 -%}
 {%- if s.list_title != blank -%}<p class="sr__list-title" data-setting="list_title">{{ s.list_title }}</p>{%- endif -%}
-<ul class="sr__items" role="list">{%- for b in section.blocks -%}${DRAWN}{%- if d -%}<li class="sr__item">{%- if s.layout == "tile" -%}${TICK}{%- endif -%}${ITEM_TITLE}${ITEM_VALUE}</li>{%- endif -%}{%- endfor -%}</ul>
+<ul class="sr__items" role="list">{%- for b in section.blocks -%}${DRAWN}{%- if d -%}<li class="sr__item"${MO.item}>{%- if s.layout == "tile" -%}${TICK}{%- endif -%}${ITEM_TITLE}${ITEM_VALUE}</li>{%- endif -%}{%- endfor -%}</ul>
 {%- endif -%}`;
 
-const HEAD = `{%- if s.eyebrow != blank -%}<p class="sr__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="sr__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="sr__line" data-setting="line">{{ s.line }}</p>{%- endif -%}`;
+const HEAD = `{%- if s.eyebrow != blank -%}<p class="sr__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="sr__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="sr__line" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}`;
 
 const NOTE = `{%- if s.note != blank -%}<p class="sr__note">${CLOCK}<span data-setting="note">{{ s.note }}</span></p>{%- endif -%}`;
 const BUTTON = `{%- if has_btn -%}<p class="sr__cta"><a class="button sr__btn" href="{{ btn_href }}" data-setting="button">{{ s.button }}</a></p>{%- endif -%}`;

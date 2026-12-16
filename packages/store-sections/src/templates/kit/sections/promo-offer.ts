@@ -19,6 +19,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 
 const SHELF = "var(--sf-shelf, color-mix(in srgb, var(--sf-ink) 5%, var(--sf-paper, #fff)))";
 const ACCENT = "var(--sf-accent, color-mix(in srgb, var(--sf-brand) 45%, var(--sf-paper, #fff)))";
@@ -26,15 +27,15 @@ const RADIUS = "max(18px, calc(var(--sf-radius, 8px) * 3))";
 const LINE = "color-mix(in srgb, var(--sf-ink) 14%, transparent)";
 const TAG = `<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8L3 12Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>`;
 
-const EYEBROW = `{%- if s.eyebrow != blank -%}<p class="po__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}`;
-const HEADING = `{%- if s.heading != blank -%}<h2 class="po__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}`;
-const LINE_TEXT = `{%- if s.line != blank -%}<p class="po__line" data-setting="line">{{ s.line }}</p>{%- endif -%}`;
+const EYEBROW = `{%- if s.eyebrow != blank -%}<p class="po__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}`;
+const HEADING = `{%- if s.heading != blank -%}<h2 class="po__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}`;
+const LINE_TEXT = `{%- if s.line != blank -%}<p class="po__line" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}`;
 const VALUE = (cls: string) => `{%- if s.value != blank -%}<span class="${cls}" data-setting="value">{{ s.value }}</span>{%- endif -%}`;
 const VALUE_LINE = `{%- if s.value_line != blank -%}<span class="po__value-line" data-setting="value_line">{{ s.value_line }}</span>{%- endif -%}`;
 const CODE = `{%- if s.code != blank -%}<p class="po__code"><span class="po__code-label">${tr("الكود", "Code")}</span> <b data-setting="code">{{ s.code }}</b></p>{%- endif -%}`;
 const COUNT = `{%- if s.ends_at != blank -%}{% store_element 'countdown', ends_at: s.ends_at, caption: s.countdown_caption, class: 'po__count' %}{%- endif -%}`;
 const BUTTON = `{%- if has_btn -%}<a class="button po__btn" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}`;
-const PHOTO = `{%- if s.image != blank -%}<div class="po__photo"><img data-setting="image" src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="lazy" decoding="async" sizes="(min-width: 768px) 60vw, 100vw"></div>{%- endif -%}`;
+const PHOTO = `{%- if s.image != blank -%}<div class="po__photo"${MO.media}><img data-setting="image" src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="lazy" decoding="async" sizes="(min-width: 768px) 60vw, 100vw"></div>{%- endif -%}`;
 
 const BODY = `{%- case s.layout -%}
 {%- when "deal" -%}${PHOTO}<div class="po__words">${EYEBROW}${HEADING}${LINE_TEXT}${VALUE("po__badge")}${CODE}</div>{%- if s.ends_at != blank or has_btn -%}<div class="po__end">${COUNT}${BUTTON}</div>{%- endif -%}

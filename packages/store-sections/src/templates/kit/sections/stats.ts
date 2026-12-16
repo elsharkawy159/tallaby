@@ -21,6 +21,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 
 const DRAWN = `{%- assign d = false -%}{%- if b.type == "stat" -%}{%- assign t = b.settings -%}{%- if t.value != blank or t.label != blank -%}{%- assign d = true -%}{%- endif -%}{%- endif -%}`;
 
@@ -31,16 +32,16 @@ const LABEL = `{%- if t.label != blank -%}<span class="st__label" data-setting="
 
 const BAR = `{%- if s.layout == "bars" -%}{%- assign pct = t.percent | default: 0 -%}{%- if pct > 100 -%}{%- assign pct = 100 -%}{%- endif -%}<span class="st__track" aria-hidden="true"><span class="st__fill" style="inline-size: {{ pct }}%"></span></span>{%- endif -%}`;
 
-const ITEM = `<li class="st__item">{%- if s.layout == "bars" -%}<span class="st__row">${LABEL}${VALUE("st__value")}</span>${BAR}{%- else -%}${VALUE("st__value")}${LABEL}{%- endif -%}</li>`;
+const ITEM = `<li class="st__item"${MO.item}>{%- if s.layout == "bars" -%}<span class="st__row">${LABEL}${VALUE("st__value")}</span>${BAR}{%- else -%}${VALUE("st__value")}${LABEL}{%- endif -%}</li>`;
 
 const LOOP = (item: string) => `{%- for b in section.blocks -%}${DRAWN}{%- if d -%}${item}{%- endif -%}{%- endfor -%}`;
 
 const SENTENCE = `<h2 class="st__sentence">${LOOP(`{%- if t.label != blank -%}<span class="st__words" data-setting="{{ b.id }}.label">{{ t.label }}</span>{%- endif -%}${VALUE("st__mark")}`)}{%- if s.sentence_end != blank -%}<span class="st__words" data-setting="sentence_end">{{ s.sentence_end }}</span>{%- endif -%}</h2>`;
 
 const HEAD = `{%- if s.eyebrow != blank or s.heading != blank or s.line != blank -%}<header class="st__head">
-{%- if s.eyebrow != blank -%}<p class="st__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="st__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="st__intro" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="st__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="st__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="st__intro" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 </header>{%- endif -%}`;
 
 const MARKUP = `{%- assign s = section.settings -%}
@@ -51,7 +52,7 @@ const MARKUP = `{%- assign s = section.settings -%}
 <div class="wrap st__wrap">
 {%- if s.layout == "sentence" -%}${SENTENCE}
 {%- else -%}
-{%- if has_img -%}<div class="st__media"><img class="st__img" src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="lazy" decoding="async" sizes="(min-width: 900px) 45vw, 100vw" data-setting="image"></div>{%- endif -%}
+{%- if has_img -%}<div class="st__media"${MO.media}><img class="st__img" src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="lazy" decoding="async" sizes="(min-width: 900px) 45vw, 100vw" data-setting="image"></div>{%- endif -%}
 <div class="st__body">${HEAD}<ul class="st__list">${LOOP(ITEM)}</ul></div>
 {%- endif -%}
 </div>

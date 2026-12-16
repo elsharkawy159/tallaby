@@ -16,6 +16,7 @@ import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { paragraphs } from "../snippets/page-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 
 const DRAWN = `{%- assign d = false -%}{%- if b.type == "item" -%}{%- if b.settings.title != blank or b.settings.text != blank -%}{%- assign d = true -%}{%- endif -%}{%- endif -%}`;
 
@@ -28,8 +29,8 @@ const MARKUP = `{%- assign s = section.settings -%}
 <section class="tl tl--{{ s.layout }} tl--tone-{{ s.tone }}{% if toc %} tl--toc{% endif %}" dir="{{ shop.dir }}" aria-label="${tr("نص بأجزاء", "Text list")}">
 <div class="wrap tl__wrap">
 {%- if s.heading != blank or s.line != blank -%}<header class="tl__head">
-{%- if s.heading != blank -%}<h2 class="tl__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="tl__intro" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="tl__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="tl__intro" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 </header>{%- endif -%}
 <div class="tl__frame">
 {%- if toc -%}<nav class="tl__toc" aria-label="{%- if s.contents_label != blank -%}{{ s.contents_label }}{%- else -%}${tr("المحتوى", "Contents")}{%- endif -%}">
@@ -41,7 +42,7 @@ const MARKUP = `{%- assign s = section.settings -%}
 {%- if s.layout == "terms" -%}<dl class="tl__list">{%- else -%}<ol class="tl__list">{%- endif -%}
 {%- assign k = 0 -%}{%- for b in section.blocks -%}${DRAWN}{%- if d -%}{%- assign k = k | plus: 1 -%}{%- assign f = b.settings -%}
 {%- if s.layout == "terms" -%}<div class="tl__item">{%- if f.title != blank -%}<dt class="tl__title" data-setting="{{ b.id }}.title">{{ f.title }}</dt>{%- else -%}<dt class="tl__title"></dt>{%- endif -%}<dd class="tl__text">${BODY}</dd></div>
-{%- else -%}<li class="tl__item" id="tl-{{ k }}">{%- if s.layout == "steps" -%}<span class="tl__num" aria-hidden="true"></span>{%- endif -%}<div class="tl__text">{%- if f.title != blank -%}<h3 class="tl__title" data-setting="{{ b.id }}.title">{{ f.title }}</h3>{%- endif -%}${BODY}</div></li>
+{%- else -%}<li class="tl__item"${MO.item} id="tl-{{ k }}">{%- if s.layout == "steps" -%}<span class="tl__num" aria-hidden="true"></span>{%- endif -%}<div class="tl__text">{%- if f.title != blank -%}<h3 class="tl__title" data-setting="{{ b.id }}.title">{{ f.title }}</h3>{%- endif -%}${BODY}</div></li>
 {%- endif -%}
 {%- endif -%}{%- endfor -%}
 {%- if s.layout == "terms" -%}</dl>{%- else -%}</ol>{%- endif -%}

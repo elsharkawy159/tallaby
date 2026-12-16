@@ -26,6 +26,7 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 
 const svg = (inner: string, size = 22) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
@@ -61,9 +62,9 @@ const ROW_HREF = `${waWith("f.message")}{%- assign href = wa -%}{%- if href == b
 const DRAWN = `{%- assign d = false -%}{%- if b.type == "item" -%}{%- assign f = b.settings -%}{%- if f.title != blank -%}{%- assign d = true -%}{%- endif -%}{%- if s.layout == "problems" and d -%}${ROW_HREF}{%- if href == blank -%}{%- assign d = false -%}{%- endif -%}{%- endif -%}{%- endif -%}`;
 
 const HEAD = `{%- if has_head -%}<header class="oh__head">
-{%- if s.eyebrow != blank -%}<p class="oh__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="oh__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="oh__line" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="oh__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="oh__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="oh__line" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 </header>{%- endif -%}`;
 
 const ORDERS_BTN = `{%- if has_orders_btn -%}<a class="button oh__btn" href="{{ s.link }}">${svg(ICONS.package!, 20)}<span data-setting="button">{{ s.button }}</span></a>{%- endif -%}`;
@@ -82,7 +83,7 @@ const ITEM_TEXT = `<span class="oh__item-text"><span class="oh__item-title" data
  * link to WhatsApp (`href`) with a chat mark.
  */
 const ITEMS = `{%- if n_items > 0 -%}<ol class="oh__items" role="list">{%- assign n = 0 -%}{%- for b in section.blocks -%}${DRAWN}{%- if d -%}{%- assign n = n | plus: 1 -%}
-<li class="oh__item">{%- if s.layout == "problems" -%}<a class="oh__row" href="{{ href }}">{%- else -%}<div class="oh__row">{%- endif -%}
+<li class="oh__item"${MO.item}>{%- if s.layout == "problems" -%}<a class="oh__row" href="{{ href }}">{%- else -%}<div class="oh__row">{%- endif -%}
 <span class="oh__marker">{%- if s.layout == "returns" -%}<span class="oh__num" aria-hidden="true">{{ n | format_number }}</span>{%- else -%}<span class="oh__mark">${ITEM_ICON}</span>{%- endif -%}{%- if s.layout == "stages" and n < n_items -%}<span class="oh__rule" aria-hidden="true"></span>{%- endif -%}</span>
 ${ITEM_TEXT}{%- if s.layout == "problems" -%}<span class="oh__chat" aria-hidden="true">${svg(ICONS.chat!)}</span></a>{%- else -%}</div>{%- endif -%}</li>
 {%- endif -%}{%- endfor -%}</ol>{%- endif -%}`;

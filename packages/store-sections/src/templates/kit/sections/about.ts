@@ -17,26 +17,27 @@ import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
 import { choice } from "../snippets/hero-parts";
 import { bi, tr } from "../snippets/i18n";
+import { MO, moWords } from "../snippets/motion-parts";
 import { paragraphs } from "../snippets/page-parts";
 
 const HEAD = `{%- if has_head -%}<header class="au__head">
-{%- if s.eyebrow != blank -%}<p class="au__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="au__heading" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="au__eyebrow" data-setting="eyebrow"${MO.text}>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="au__heading" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
 </header>{%- endif -%}`;
 
-const TEXT = `{%- if s.text != blank -%}<div class="au__text" data-setting="text">${paragraphs("s.text", "p")}</div>{%- endif -%}`;
+const TEXT = `{%- if s.text != blank -%}<div class="au__text" data-setting="text"${MO.text}>${paragraphs("s.text", "p")}</div>{%- endif -%}`;
 const SIGN = `{%- if s.signature != blank -%}<p class="au__sign" data-setting="signature">{{ s.signature }}</p>{%- endif -%}`;
 const BUTTON = `{%- if s.button != blank and s.link != blank -%}<p class="au__cta"><a class="button au__btn" href="{{ s.link }}" data-setting="button">{{ s.button }}</a></p>{%- endif -%}`;
 const IMG = (sizes: string) =>
-  `{%- if s.image != blank -%}<div class="au__media"><img data-setting="image" src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="lazy" decoding="async" sizes="${sizes}"></div>{%- endif -%}`;
+  `{%- if s.image != blank -%}<div class="au__media"${MO.media}><img data-setting="image" src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="lazy" decoding="async" sizes="${sizes}"></div>{%- endif -%}`;
 
 const ITEM_OK = `b.type == "item" and b.settings.title != blank`;
 const ITEM_TITLE = (cls: string) => `<h3 class="${cls}" data-setting="{{ b.id }}.title">{{ b.settings.title }}</h3>`;
 const ITEM_TEXT = `{%- if b.settings.text != blank -%}<p class="au__item-text" data-setting="{{ b.id }}.text">{{ b.settings.text }}</p>{%- endif -%}`;
 
-const VALUES = `{%- if n_items > 0 -%}<ol class="au__values" role="list">{%- for b in section.blocks -%}{%- if ${ITEM_OK} -%}<li class="au__value" {{ b.attributes }}><span class="au__num" aria-hidden="true"></span>${ITEM_TITLE("au__value-title")}${ITEM_TEXT}</li>{%- endif -%}{%- endfor -%}</ol>{%- endif -%}`;
-const CARDS = `{%- if n_items > 0 -%}<ul class="au__cards" role="list">{%- for b in section.blocks -%}{%- if ${ITEM_OK} -%}<li class="au__card" {{ b.attributes }}><span class="au__initial" aria-hidden="true">{{ b.settings.title | strip | slice: 0 }}</span>${ITEM_TITLE("au__card-title")}${ITEM_TEXT}</li>{%- endif -%}{%- endfor -%}</ul>{%- endif -%}`;
-const PHOTOS = `{%- if n_photos > 0 -%}<ul class="au__photos" role="list">{%- for b in section.blocks -%}{%- if b.type == "photo" and b.settings.image != blank -%}<li class="au__photo" {{ b.attributes }}><img data-setting="{{ b.id }}.image" src="{{ b.settings.image | image_url }}" alt="{{ b.settings.alt }}" loading="lazy" decoding="async" sizes="(min-width: 900px) 30vw, 50vw"></li>{%- endif -%}{%- endfor -%}</ul>{%- endif -%}`;
+const VALUES = `{%- if n_items > 0 -%}<ol class="au__values" role="list">{%- for b in section.blocks -%}{%- if ${ITEM_OK} -%}<li class="au__value"${MO.item} {{ b.attributes }}><span class="au__num" aria-hidden="true"></span>${ITEM_TITLE("au__value-title")}${ITEM_TEXT}</li>{%- endif -%}{%- endfor -%}</ol>{%- endif -%}`;
+const CARDS = `{%- if n_items > 0 -%}<ul class="au__cards" role="list">{%- for b in section.blocks -%}{%- if ${ITEM_OK} -%}<li class="au__card"${MO.item} {{ b.attributes }}><span class="au__initial" aria-hidden="true">{{ b.settings.title | strip | slice: 0 }}</span>${ITEM_TITLE("au__card-title")}${ITEM_TEXT}</li>{%- endif -%}{%- endfor -%}</ul>{%- endif -%}`;
+const PHOTOS = `{%- if n_photos > 0 -%}<ul class="au__photos" role="list">{%- for b in section.blocks -%}{%- if b.type == "photo" and b.settings.image != blank -%}<li class="au__photo"${MO.item} {{ b.attributes }}><img data-setting="{{ b.id }}.image" src="{{ b.settings.image | image_url }}" alt="{{ b.settings.alt }}" loading="lazy" decoding="async" sizes="(min-width: 900px) 30vw, 50vw"></li>{%- endif -%}{%- endfor -%}</ul>{%- endif -%}`;
 
 const QUOTE = `{%- if s.quote != blank -%}<figure class="au__panel"><span class="au__quote-mark" aria-hidden="true">&ldquo;</span><blockquote class="au__quote" data-setting="quote">${paragraphs("s.quote", "q")}</blockquote>
 <figcaption class="au__by"><span class="au__initial au__initial--by" aria-hidden="true">{%- if s.signature != blank -%}{{ s.signature | strip | slice: 0 }}{%- else -%}{{ shop.name | strip | slice: 0 }}{%- endif -%}</span>{%- if s.signature != blank -%}<span class="au__sign" data-setting="signature">{{ s.signature }}</span>{%- else -%}<span class="au__sign">{{ shop.name }}</span>{%- endif -%}</figcaption></figure>{%- endif -%}`;

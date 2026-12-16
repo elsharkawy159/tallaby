@@ -28,8 +28,6 @@ import { defineTheme, type ThemeSpec } from "../theme";
 
 export const FIXTURE_KEY = "test-theme";
 const radius = 4;
-const section = kitSections(FIXTURE_KEY);
-const lib = (id: string, patch: LibraryPatch = {}) => fromLibrary(FIXTURE_KEY, getDesign(id)!, { corners: radius, ...patch });
 
 /** The t-shirt fixture's catalogue, its tiles as the categories' photos. */
 const demo: TemplateDemo = { ...TSHIRTS.demo, categories: TSHIRTS.demo.categories.map((c, i) => ({ ...c, image: TSHIRTS.photos.tiles[i]! })) };
@@ -56,61 +54,71 @@ export const FIXTURE_CONTENT: LookDefaults = {
   photos: { hero: { wide: pexels(27609337, 1600), tall: pexels(27609337, 1200) }, story: TSHIRTS.photos.story, about: TSHIRTS.photos.banner },
 };
 
+/**
+ * The fixture's spec under another key (its sections placed with that key), so a test can define a
+ * variant theme of it (`section-motion.test.ts`: a motion level). `FIXTURE_SPEC` is `fixtureSpec(FIXTURE_KEY)`.
+ */
+export function fixtureSpec(key: string): ThemeSpec {
+  const section = kitSections(key);
+  const lib = (id: string, patch: LibraryPatch = {}) => fromLibrary(key, getDesign(id)!, { corners: radius, ...patch });
+  return {
+    key,
+    version: 1,
+    name: L("ثيم التجربة", "Fixture theme"),
+    description: L("ثيم صغير للاختبارات.", "A small theme for tests."),
+    category: "fashion",
+    style: ["minimal"],
+    sortOrder: 1,
+    changelog: "Fixture theme v1.",
+    palette: ["#183954", "#fffdf8", "#abd3ed"],
+    colors: { primary: "#183954", foreground: "#182f46", background: "#fffdf8", secondary: "#abd3ed", accent: "#f6df94", muted: "#364d60", border: "#b7c7d3" },
+    fonts: { heading: "Reem Kufi", body: "Noto Sans Arabic" },
+    radius,
+    productStage: { ratio: "4:5", fit: "cover" },
+    header: section("header", headerSection("bar"), { show_wishlist: true }),
+    footer: footerSection("columns"),
+    home: [
+      section("hero", heroSplit(), { link: "/products" }),
+      section("collections", collectionGrid(), { link: "/products" }),
+      section("products", productsGrid(), { link: "/products?sort=newest" }),
+      // Three across: a pack category holds at least three products, so its row is always full.
+      lib("products-category-carousel", { nodes: { "منتجات القسم": { style: { columns: 3 } } } }),
+      section("feature", story({ mediaSide: "start" }), { link: "/products" }),
+      // A generic shop label over the library grid: allowed because it is listed in `neutral`.
+      lib("products-grid", { text: { "وصل حديثًا": L("كل المنتجات", "All products") } }),
+      section("story", story(), { link: "/about" }),
+      section("promises", promises()),
+      section("newsletter", newsletter(), { form: "newsletter" }),
+    ],
+    pages: [
+      { slug: "about", name: L("من نحن", "About us"), sections: [section("about", aboutPage())] },
+      { slug: "contact", name: L("تواصل معنا", "Contact"), sections: [section("contact", contactPage()), lib("contact-form", { form: "contact" })] },
+      { slug: "faq", name: L("الأسئلة الشائعة", "FAQ"), sections: [section("faq", faqPage())] },
+    ],
+    demo,
+    content: FIXTURE_CONTENT,
+    neutral: ["products-grid.text.وصل حديثًا"],
+    bind: {
+      ...headerBinds(),
+      ...navBinds(),
+      ...heroBinds(),
+      ...collectionBinds(),
+      ...productsBinds(),
+      ...bannerBinds("feature"),
+      // The banner here shows the first category's photo.
+      "feature.image": "photos.tiles.0",
+      ...storyBinds(),
+      ...promisesBinds(),
+      ...newsletterBinds(),
+      ...footerBinds(),
+      ...aboutBinds(),
+      ...contactBinds(),
+      ...faqBinds(),
+    },
+  };
+}
+
 /** The spec, so tests can build variants of it with one thing changed. */
-export const FIXTURE_SPEC: ThemeSpec = {
-  key: FIXTURE_KEY,
-  version: 1,
-  name: L("ثيم التجربة", "Fixture theme"),
-  description: L("ثيم صغير للاختبارات.", "A small theme for tests."),
-  category: "fashion",
-  style: ["minimal"],
-  sortOrder: 1,
-  changelog: "Fixture theme v1.",
-  palette: ["#183954", "#fffdf8", "#abd3ed"],
-  colors: { primary: "#183954", foreground: "#182f46", background: "#fffdf8", secondary: "#abd3ed", accent: "#f6df94", muted: "#364d60", border: "#b7c7d3" },
-  fonts: { heading: "Reem Kufi", body: "Noto Sans Arabic" },
-  radius,
-  productStage: { ratio: "4:5", fit: "cover" },
-  header: section("header", headerSection("bar"), { show_wishlist: true }),
-  footer: footerSection("columns"),
-  home: [
-    section("hero", heroSplit(), { link: "/products" }),
-    section("collections", collectionGrid(), { link: "/products" }),
-    section("products", productsGrid(), { link: "/products?sort=newest" }),
-    // Three across: a pack category holds at least three products, so its row is always full.
-    lib("products-category-carousel", { nodes: { "منتجات القسم": { style: { columns: 3 } } } }),
-    section("feature", story({ mediaSide: "start" }), { link: "/products" }),
-    // A generic shop label over the library grid: allowed because it is listed in `neutral`.
-    lib("products-grid", { text: { "وصل حديثًا": L("كل المنتجات", "All products") } }),
-    section("story", story(), { link: "/about" }),
-    section("promises", promises()),
-    section("newsletter", newsletter(), { form: "newsletter" }),
-  ],
-  pages: [
-    { slug: "about", name: L("من نحن", "About us"), sections: [section("about", aboutPage())] },
-    { slug: "contact", name: L("تواصل معنا", "Contact"), sections: [section("contact", contactPage()), lib("contact-form", { form: "contact" })] },
-    { slug: "faq", name: L("الأسئلة الشائعة", "FAQ"), sections: [section("faq", faqPage())] },
-  ],
-  demo,
-  content: FIXTURE_CONTENT,
-  neutral: ["products-grid.text.وصل حديثًا"],
-  bind: {
-    ...headerBinds(),
-    ...navBinds(),
-    ...heroBinds(),
-    ...collectionBinds(),
-    ...productsBinds(),
-    ...bannerBinds("feature"),
-    // The banner here shows the first category's photo.
-    "feature.image": "photos.tiles.0",
-    ...storyBinds(),
-    ...promisesBinds(),
-    ...newsletterBinds(),
-    ...footerBinds(),
-    ...aboutBinds(),
-    ...contactBinds(),
-    ...faqBinds(),
-  },
-};
+export const FIXTURE_SPEC: ThemeSpec = fixtureSpec(FIXTURE_KEY);
 
 export const FIXTURE_THEME = defineTheme(FIXTURE_SPEC);
