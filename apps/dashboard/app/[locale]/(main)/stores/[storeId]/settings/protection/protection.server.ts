@@ -8,7 +8,7 @@ import {
   unblockStorePhone,
   type StoreBlockedPhone,
 } from "@workspace/lib/stores/blocked-phones/server";
-import { isAccessError, requireStore, requireStoreAccess } from "@/lib/auth/require-seller.server";
+import { isAccessError, requireStoreAccess } from "@/lib/auth/require-seller.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { ORDER_CONFIRM_TEMPLATE_MAX } from "../../../../orders/order-confirm.lib";
 import type { BlockedCustomersErrorKey, BlockedCustomersResult } from "./protection.dto";
@@ -101,7 +101,8 @@ export async function saveOrderConfirmTemplate(
   template: string,
 ): Promise<BlockedCustomersResult<string | null>> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    // Also a staff member with store.settings (manager, F-09d); `seller` is the owner's account.
+    const { seller, store } = await requireStoreAccess(String(storeId), "store.settings", { forWrite: true });
     if (!writeLimiter.check(`blocked:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const value = typeof template === "string" ? template.trim() : "";

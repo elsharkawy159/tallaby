@@ -87,9 +87,10 @@ async function governorates(sellerId: string, storeId: string, start: string): P
   }));
 }
 
-async function sources(sellerId: string, storeId: string, start: string, currency: string) {
+async function sources(sellerId: string, storeId: string, start: string, currency: string, storeOnly: boolean) {
   // order_items.seller_id scopes every row to this seller, whatever the store.
   // Only this store's currency: another store's sales in another currency can't share a chart.
+  // `storeOnly` (staff, F-09d): only this store's orders, never the owner's other stores or marketplace sales.
   const result = await db.execute(sql`
     SELECT CASE
              WHEN o.order_source IN ('external', 'manual') THEN 'manual'
@@ -108,6 +109,7 @@ async function sources(sellerId: string, storeId: string, start: string, currenc
        AND coalesce(oi.is_refunded, false) = false
        AND coalesce(o.currency, 'EGP') = ${currency}
        AND NOT o.is_test
+       ${storeOnly ? sql`AND o.store_id = ${storeId}::uuid` : sql``}
      GROUP BY 1
   `);
   return rowsOf(result).map((r) => ({
@@ -186,10 +188,11 @@ async function loadStoreReport(
   locale: string,
   currency: string,
   catalogSplit: boolean,
+  storeOnly: boolean,
 ): Promise<StoreReportData> {
   const [govs, srcs, methods, abandoned, best, worst] = await Promise.all([
     governorates(sellerId, storeId, start),
-    sources(sellerId, storeId, start, currency),
+    sources(sellerId, storeId, start, currency, storeOnly),
     paymentMethods(sellerId, storeId, start, currency),
     abandonedCheckouts(sellerId, storeId, start),
     loadBestSellers({ sellerId, storeId, start: sql`${start}::timestamptz`, currency }, locale, REPORT_PRODUCTS_MAX).then((rows) => rows.map(toProduct)),
@@ -203,7 +206,8 @@ const getCachedStoreReport = createCachedQuery({
   name: "dashboard:store-report:v3",
   ttl: REPORT_TTL_SECONDS,
   // The switch is part of the key: flipping it never serves a report built on the other rule.
-  tags: (sellerId: string, storeId: string, _start: string, _locale: string, _currency: string, _catalogSplit: boolean) => [
+  // `storeOnly` is part of the key too: a staff report never shares an entry with the owner's.
+  tags: (sellerId: string, storeId: string, _start: string, _locale: string, _currency: string, _catalogSplit: boolean, _storeOnly: boolean) => [
     storeTags.reports(sellerId, storeId),
   ],
   query: loadStoreReport,
@@ -211,7 +215,8 @@ const getCachedStoreReport = createCachedQuery({
 
 /**
  * One store's report from `start` (Cairo midnight, reportPeriod()) to now.
- * `storeId` must already be checked with requireStore() for this seller.
+ * `storeId` must already be checked with requireStore() for this seller (or
+ * requireOrdersStoreAccess for a staff member, with `storeOnly`).
  */
 export async function getStoreReport(
   sellerId: string,
@@ -220,8 +225,13 @@ export async function getStoreReport(
   locale: string,
   /** The store's currency: the report's money counts only orders in it. */
   currency: string,
+  /**
+   * A staff member's report (F-09d): sales by source count only this store's
+   * orders, so no figure of the owner's other stores or marketplace leaks (T3).
+   */
+  options: { storeOnly?: boolean } = {},
 ): Promise<StoreReportData | null> {
   if (!UUID_RE.test(sellerId) || !UUID_RE.test(storeId) || Number.isNaN(Date.parse(start))) return null;
   const catalogSplit = await isSwitchOn("stores_catalog_split");
-  return getCachedStoreReport(sellerId, storeId, start, locale.startsWith("ar") ? "ar" : "en", currency, catalogSplit);
+  return getCachedStoreReport(sellerId, storeId, start, locale.startsWith("ar") ? "ar" : "en", currency, catalogSplit, options.storeOnly === true);
 }

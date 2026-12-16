@@ -6,7 +6,7 @@ import { PageContainer, PageHeader, Tag } from "@/components/seller-ui";
 import { StoreLogo } from "@/components/stores/store-logo.client";
 import { StoreSiteStatusNote } from "@/components/stores/store-site-status-note";
 import { getVapidPublicKey } from "@/lib/push/push-alerts.server";
-import { loadStorePage } from "@/lib/stores/store-page.server";
+import { loadStorePageFor } from "@/lib/stores/store-page.server";
 import { StoreSettingsTabs } from "./store-settings-tabs.client";
 
 type StoreParams = Promise<{ storeId: string }>;
@@ -16,7 +16,9 @@ type StoreParams = Promise<{ storeId: string }>;
  * site status note and tabs stream in their own <Suspense> holes, so the layout
  * never blocks its pages (docs/plans/dashboard-performance.md B4). Not a guard:
  * every settings page loads the store itself (loadStorePage: a foreign,
- * deleted or forged store is a 404).
+ * deleted or forged store is a 404). A member of a shared store gets the
+ * frame (F-09d); each page checks its own permission or stays owner only, and
+ * the menu lists only the pages the role may open.
  */
 export default async function StoreSettingsLayout({
   children,
@@ -57,7 +59,7 @@ export default async function StoreSettingsLayout({
 }
 
 async function StoreChip({ params }: { params: StoreParams }) {
-  const store = await loadStorePage((await params).storeId);
+  const { store } = await loadStorePageFor((await params).storeId, "member");
   const tSettings = await getTranslations("storeSettings");
   return (
     <div className="flex min-w-0 max-w-full items-center gap-2.5 rounded-full border border-(--s-line) bg-(--s-surface) py-1 ps-1 pe-3.5">
@@ -76,12 +78,18 @@ async function StoreChip({ params }: { params: StoreParams }) {
 }
 
 async function StoreStatusNote({ params }: { params: StoreParams }) {
-  const store = await loadStorePage((await params).storeId);
+  const { store } = await loadStorePageFor((await params).storeId, "member");
   return <StoreSiteStatusNote siteStatus={store.siteStatus} className="text-[13px]" />;
 }
 
 async function SettingsTabs({ params }: { params: StoreParams }) {
-  const store = await loadStorePage((await params).storeId);
+  const { actor, store } = await loadStorePageFor((await params).storeId, "member");
   // Phone alerts (F-06) is listed only when push is configured (VAPID keys set).
-  return <StoreSettingsTabs storeId={store.id} phoneAlerts={getVapidPublicKey() !== null} />;
+  return (
+    <StoreSettingsTabs
+      storeId={store.id}
+      phoneAlerts={getVapidPublicKey() !== null}
+      staffPermissions={actor.kind === "staff" ? actor.permissions : null}
+    />
+  );
 }

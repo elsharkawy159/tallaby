@@ -10,13 +10,14 @@ import {
   normalizeWhatsAppButtonInput,
   type StoreWhatsAppButtonSettings,
 } from "@workspace/lib/stores/whatsapp-button";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { afterAppChange, appsSaveLimiter } from "../../apps-action.lib";
 
 /**
  * Store › Apps › WhatsApp button (owner, 2026-11-27). storeId is explicit and
- * re-checked with requireStore; the input is cleaned again on the server and
+ * re-checked with requireStoreOrStaff (owner, or integrations.manage staff, F-09d); the input is cleaned again on the server and
  * saved in `stores.settings.whatsappButton` (other keys kept). Saving works
  * while the app is not installed (like Size chart's charts): the storefront
  * shows nothing until it is. The storefront profile carrying the settings is
@@ -37,7 +38,7 @@ function accessError(error: unknown): { success: false; error: ErrorKey } | null
 
 export async function saveStoreWhatsAppButton(storeId: string, input: unknown): Promise<StoreWhatsAppButtonResult> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "integrations.manage", { forWrite: true });
     if (!saveLimiter.check(`store-whatsapp-button:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const normalized = normalizeWhatsAppButtonInput(input);
@@ -68,7 +69,7 @@ export async function setWhatsAppButtonInstalled(
   installed: boolean,
 ): Promise<{ success: true } | { success: false; error: ErrorKey }> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "integrations.manage", { forWrite: true });
     if (!appsSaveLimiter.check(`apps:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
     const target = { sellerId: seller.sellerId, storeId: store.id, appKey: WHATSAPP_BUTTON_APP };
     if (installed === true) {

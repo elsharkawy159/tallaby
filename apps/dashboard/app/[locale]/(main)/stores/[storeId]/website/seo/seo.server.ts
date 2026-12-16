@@ -3,7 +3,8 @@
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { applyInvalidation, invalidateStorefront } from "@workspace/cache";
 import { updateStoreSeo } from "@workspace/lib/stores/server";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import type { DomainSeoResult } from "./seo.dto";
 
 /**
@@ -16,7 +17,7 @@ import type { DomainSeoResult } from "./seo.dto";
  */
 export async function saveStoreSeo(storeId: string, input: unknown): Promise<DomainSeoResult> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "store.settings", { forWrite: true });
     const { googleSiteVerification: _ownApp, ...form } = (input ?? {}) as Record<string, unknown>;
     const result = await updateStoreSeo(seller.sellerId, store.id, form as never);
     if (!result.success) {

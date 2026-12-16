@@ -154,26 +154,27 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
       { key: "customers", href: "/stores/[storeId]/customers", status: "live", staff: "customers.view" },
       // Reviews and questions: answering is product work (products.manage, F-09d).
       { key: "reviews", href: "/stores/[storeId]/reviews", status: "live", staff: "products.manage" },
-      // Newsletter sign-ups from the store's sign-up forms (F-16d).
-      { key: "subscribers", href: "/stores/[storeId]/subscribers", status: "live" },
+      // Newsletter sign-ups from the store's sign-up forms (F-16d): marketing.manage, and the page also needs customers.view (F-09d).
+      { key: "subscribers", href: "/stores/[storeId]/subscribers", status: "live", staff: "marketing.manage" },
     ],
   },
   {
     kind: "group",
     key: "marketing",
     icon: Megaphone,
+    // Staff tags (F-09d): marketing.manage (manager); the App Center is integrations.manage.
     items: [
-      { key: "coupons", href: "/stores/[storeId]/coupons", status: "live" },
+      { key: "coupons", href: "/stores/[storeId]/coupons", status: "live", staff: "marketing.manage" },
       // Store-wide discounts with no code (F-13a).
-      { key: "automaticDiscounts", href: "/stores/[storeId]/marketing/discounts", status: "live" },
+      { key: "automaticDiscounts", href: "/stores/[storeId]/marketing/discounts", status: "live", staff: "marketing.manage" },
       // Cross-sell, downsell, quantity offers, bundles, sales pop-up and free shipping on one page (F-145f).
-      { key: "offers", href: "/stores/[storeId]/offers", status: "live" },
-      // Store email campaigns + win-back (F-16a, F-16e).
-      { key: "emailCampaigns", href: "/stores/[storeId]/marketing/emails", status: "live" },
+      { key: "offers", href: "/stores/[storeId]/offers", status: "live", staff: "marketing.manage" },
+      // Store email campaigns + win-back (F-16a, F-16e). Buying email credits stays owner only.
+      { key: "emailCampaigns", href: "/stores/[storeId]/marketing/emails", status: "live", staff: "marketing.manage" },
       // Shareable product catalog link / PDF for WhatsApp (F-11c).
-      { key: "catalogShare", href: "/stores/[storeId]/marketing/catalog", status: "live" },
+      { key: "catalogShare", href: "/stores/[storeId]/marketing/catalog", status: "live", staff: "marketing.manage" },
       // The App Center's marketing apps (offers, pop-ups, coupons): its `#sales` section (owner, 2026-12-13).
-      { key: "salesApps", href: "/stores/[storeId]/apps#sales", status: "live" },
+      { key: "salesApps", href: "/stores/[storeId]/apps#sales", status: "live", staff: "integrations.manage" },
     ],
   },
   // Pages that had no menu entry before F-145.
@@ -182,9 +183,10 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
     key: "insights",
     icon: ChartLine,
     items: [
-      { key: "reports", href: "/stores/[storeId]/insights/reports", status: "live" },
-      { key: "storeAnalytics", href: "/stores/[storeId]/insights/visits", status: "live" },
-      // The selected store's Tallaby Pay earnings (F-100f): only while the store has Tallaby Pay on.
+      // Staff tags (F-09d): reports.view (manager), with no wallet, fee or payout figure.
+      { key: "reports", href: "/stores/[storeId]/insights/reports", status: "live", staff: "reports.view" },
+      { key: "storeAnalytics", href: "/stores/[storeId]/insights/visits", status: "live", staff: "reports.view" },
+      // The selected store's Tallaby Pay earnings (F-100f): only while the store has Tallaby Pay on. Owner only.
       { key: "tallabyPayEarnings", href: "/stores/[storeId]/earnings", status: "live", feature: "tallabyPayEarnings" },
     ],
   },
@@ -212,9 +214,11 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
       { key: "mediaLibrary", href: "/stores/[storeId]/website/media", status: "live", staff: "media.manage" },
     ],
   },
-  { kind: "link", key: "apps", href: "/stores/[storeId]/apps", icon: AppWindow, status: "live" },
+  // Staff (F-09d): the App Center with integrations.manage; owner-only apps (payments, API, AI agents) 404 for staff.
+  { kind: "link", key: "apps", href: "/stores/[storeId]/apps", icon: AppWindow, status: "live", staff: "integrations.manage" },
   // Opens the settings hub; its pages are in the page's own menu (owner, 2026-11-27).
-  { kind: "link", key: "settingsGroup", href: "/stores/[storeId]/settings", icon: Settings, status: "live" },
+  // Staff (F-09d): store.settings; the menu lists only the pages the role may open.
+  { kind: "link", key: "settingsGroup", href: "/stores/[storeId]/settings", icon: Settings, status: "live", staff: "store.settings" },
   // Account-wide, not tied to the selected store.
   { kind: "divider", label: "sectionAccount" },
   // Wallet › Transactions opens from the wallet page.

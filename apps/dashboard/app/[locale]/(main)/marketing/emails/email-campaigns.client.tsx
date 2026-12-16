@@ -110,6 +110,8 @@ type Props = {
   allowance: EmailAllowance;
   /** Automatic win-back emails don't go out (the email policy, after the USD switch). */
   winbackPaused: boolean;
+  /** False for a staff member (F-09d): buying emails and topping up the wallet are the owner's. Default true. */
+  canBuy?: boolean;
   data: Data | null;
 };
 
@@ -141,7 +143,7 @@ const toContent = (d: Draft) => ({
 });
 
 /** Marketing › Email campaigns: stats, campaign list and composer, win-back card. */
-export function EmailCampaignsView({ storeId, storeName, storeLive, limits, allowance, winbackPaused, data }: Props) {
+export function EmailCampaignsView({ storeId, storeName, storeLive, limits, allowance, winbackPaused, canBuy = true, data }: Props) {
   const t = useTranslations("emailCampaigns");
   const locale = useLocale();
   const egpRate = useEgpRate();
@@ -207,14 +209,14 @@ export function EmailCampaignsView({ storeId, storeName, storeLive, limits, allo
       {allowance.locked ? (
         <Note tone="amber">
           {allowance.pendingReview ? t("allowance.pending") : t("allowance.locked", { min: formatUsdPrice(TOP_UP_MIN_USD_CENTS, locale, egpRate) })}{" "}
-          {!allowance.pendingReview && (
+          {!allowance.pendingReview && canBuy && (
             <Link href="/wallet" className="-my-2 inline-block py-2 underline underline-offset-2">
               {t("allowance.topUp")}
             </Link>
           )}
         </Note>
       ) : (
-        allowance.live && <EmailAllowanceLine allowance={allowance} />
+        allowance.live && <EmailAllowanceLine allowance={allowance} canBuy={canBuy} />
       )}
 
       {!editing && hasHistory && (
@@ -999,7 +1001,7 @@ function EmptyCard({ title, body }: { title: string; body: string }) {
 }
 
 /** What's left this month, and buying more from the wallet (ROADMAP.md F-69). */
-function EmailAllowanceLine({ allowance }: { allowance: EmailAllowance }) {
+function EmailAllowanceLine({ allowance, canBuy }: { allowance: EmailAllowance; canBuy: boolean }) {
   const t = useTranslations("emailCampaigns.allowance");
   const tErrors = useTranslations("emailCampaigns.errors");
   const egpRate = useEgpRate();
@@ -1031,9 +1033,11 @@ function EmailAllowanceLine({ allowance }: { allowance: EmailAllowance }) {
           monthly: new Intl.NumberFormat(locale).format(allowance.monthly),
         })}
       </p>
-      <TextAction type="button" className="min-h-10" onClick={() => setOpen(true)}>
-        {t("buy", values)}
-      </TextAction>
+      {canBuy && (
+        <TextAction type="button" className="min-h-10" onClick={() => setOpen(true)}>
+          {t("buy", values)}
+        </TextAction>
+      )}
       <ConfirmActionDialog
         open={open}
         onOpenChange={setOpen}

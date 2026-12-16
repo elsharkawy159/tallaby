@@ -1,13 +1,25 @@
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { applyInvalidation, invalidateStoreIntegrations, invalidateStoreSizeCharts } from "@workspace/cache";
 import { getApp } from "@workspace/apps";
-import { isAccessError } from "@/lib/auth/require-seller.server";
+import { isAccessError, resolveStaffStore } from "@/lib/auth/require-seller.server";
+import { requireProductStore, type ProductStoreContext } from "@/lib/products/product-store.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import type { StoreAppsResult } from "./apps.dto";
 
 /** Shared by the Apps server actions (PLAN.md §9, P7-02 … P7-07). */
 
 export const appsSaveLimiter = createRateLimiter({ limit: 30, windowMs: 10 * 60_000 });
+
+/**
+ * `requireProductStore` for an app action that writes product-linked data of
+ * the store (size chart targets, downsell offers). The owner: exactly
+ * `requireProductStore(storeId)`. A staff member of this shared store needs
+ * integrations.manage (the manager, F-09d) and gets the OWNER's account.
+ */
+export async function requireProductStoreForApp(storeId: string): Promise<ProductStoreContext> {
+  const shared = await resolveStaffStore(storeId, "integrations.manage", { forWrite: true });
+  return shared ? requireProductStore(storeId, { staff: "products.manage" }) : requireProductStore(storeId);
+}
 
 export function appsAccessError(error: unknown): StoreAppsResult<never> | null {
   if (!isAccessError(error)) return null;

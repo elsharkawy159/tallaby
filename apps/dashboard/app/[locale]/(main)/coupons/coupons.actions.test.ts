@@ -86,6 +86,11 @@ vi.mock("@/lib/auth/require-seller.server", () => {
   class AccessError extends Error {}
   return { AccessError, isAccessError: (e: unknown) => e instanceof AccessError, loadOrderAccessLock: async () => ({ ordersLocked: false }) };
 });
+// The owner path: no store shared with the session user (staff paths: coupons.staff.server.test.ts).
+vi.mock("@/app/[locale]/(main)/coupons/_components/coupon-access.server", () => ({
+  resolveCouponStore: async () => null,
+  resolveCouponById: async () => null,
+}));
 vi.mock("@/lib/products/product-store.server", async () => {
   const { AccessError } = (await import("@/lib/auth/require-seller.server")) as unknown as { AccessError: new (m: string) => Error };
   const { sql } = await import("drizzle-orm");

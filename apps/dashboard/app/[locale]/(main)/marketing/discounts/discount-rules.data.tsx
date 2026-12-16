@@ -4,7 +4,7 @@ import { getStore } from "@workspace/lib/stores/server";
 import { asc, db, sellerProductCategories } from "@workspace/db";
 import { taxonomyInStore } from "@workspace/lib/stores/scope/server";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
-import { requireSeller } from "@/lib/auth/require-seller.server";
+import { requireSellerOrStaff } from "@/lib/auth/store-or-staff.server";
 import { ProductStoreProvider } from "@/app/[locale]/(main)/stores/[storeId]/products/_components/product-store.client";
 import { DiscountRulesView } from "./discount-rules.client";
 import { listDiscountRules } from "./discount-rules.server";
@@ -16,7 +16,12 @@ import { labelStoreCategories } from "@/lib/stores/category-labels.lib";
  * session seller's own. Saves still name their store and check it on the server.
  */
 export async function DiscountRulesData({ storeId }: { storeId: string }) {
-  const [seller, locale, catalogSplit] = await Promise.all([requireSeller(), getLocale(), isSwitchOn("stores_catalog_split")]);
+  // A store shared with the session user (F-09d, marketing.manage) reads in the OWNER's account.
+  const [{ seller }, locale, catalogSplit] = await Promise.all([
+    requireSellerOrStaff(storeId, "marketing.manage"),
+    getLocale(),
+    isSwitchOn("stores_catalog_split"),
+  ]);
   const [rules, storeRow, categories] = await Promise.all([
     listDiscountRules(storeId),
     getStore(seller.sellerId, storeId),

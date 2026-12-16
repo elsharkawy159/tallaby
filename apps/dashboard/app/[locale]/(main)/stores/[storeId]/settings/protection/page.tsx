@@ -3,7 +3,7 @@ import { SettingsTabSkeleton } from "../settings.skeleton";
 import { listStoreBlockedPhones } from "@workspace/lib/stores/blocked-phones/server";
 import { parseStoreOrderCountries, storeSellingCountries } from "@workspace/lib/stores/order-countries";
 import { db, eq, storeShippingZones } from "@workspace/db";
-import { loadStorePage } from "@/lib/stores/store-page.server";
+import { loadStoreSettingsPage } from "@/lib/stores/store-page.server";
 import { parseOrderConfirmTemplate } from "../../../../orders/order-confirm.lib";
 import { BlockedCustomersSettings } from "./protection.client";
 import { OrderConfirmTemplateSettings } from "./order-confirm-template.client";
@@ -22,7 +22,7 @@ export default function StoreOrderProtectionPage({ params }: { params: Promise<{
 
 async function StoreOrderProtectionPageContent({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
-  const store = await loadStorePage(storeId);
+  const { store } = await loadStoreSettingsPage(storeId, "store.settings");
   // The store was checked against the session by loadStorePage; zones are read by its id.
   const [rows, zones] = await Promise.all([
     listStoreBlockedPhones(store.id),

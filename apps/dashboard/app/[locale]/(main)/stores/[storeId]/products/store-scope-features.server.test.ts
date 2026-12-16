@@ -151,6 +151,8 @@ vi.mock("@/lib/auth/require-seller.server", () => {
     AccessError,
     isAccessError: (error: unknown) => error instanceof AccessError,
     loadOrderLock: async () => ({ ordersLocked: false }),
+    // Coupons of a shared store (F-09d): never one here, so the owner path runs.
+    resolveStaffStore: async () => null,
   };
 });
 vi.mock("@/lib/products/product-store.server", () => ({

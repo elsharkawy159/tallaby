@@ -14,6 +14,7 @@ import { appCanRemove, appPrimaryAction, appState, isAppCenterListed } from "../
 import { appStartKind, appStartSteps } from "./app-start.lib";
 import { OtherApps, type OtherApp } from "./other-apps.client";
 import { pickOtherApps } from "./other-apps.lib";
+import { staffMayUseApp } from "../app-staff.lib";
 
 export const instant = true;
 
@@ -34,7 +35,7 @@ async function AppDetailPageContent({ params }: { params: Promise<{ storeId: str
   const { storeId, slug } = await params;
   const manifest = getAppBySlug(slug);
   if (!manifest) notFound();
-  const [{ store, state, readOnly }, locale, t, tApps, tStart, tFeature] = await Promise.all([
+  const [{ store, state, readOnly, staff }, locale, t, tApps, tStart, tFeature] = await Promise.all([
     loadAppCenterPage(storeId),
     getLocale(),
     getTranslations("appCenter"),
@@ -42,6 +43,8 @@ async function AppDetailPageContent({ params }: { params: Promise<{ storeId: str
     getTranslations("appDetail"),
     getTranslations("featurePageApp"),
   ]);
+  // Owner-only and paid apps are not shown to staff (F-09d, app-staff.lib.ts).
+  if (staff && !staffMayUseApp(manifest)) notFound();
   const app = getStoreApp(manifest.id)!;
   const current = appState(app, state);
   const vendor = localize(manifest.vendor, locale);
@@ -56,6 +59,7 @@ async function AppDetailPageContent({ params }: { params: Promise<{ storeId: str
       (other) =>
         other.manifest.id !== manifest.id &&
         isAppCenterListed(other.manifest) &&
+        (!staff || staffMayUseApp(other.manifest)) &&
         !other.state.installed &&
         other.state.available &&
         !other.state.requestable &&

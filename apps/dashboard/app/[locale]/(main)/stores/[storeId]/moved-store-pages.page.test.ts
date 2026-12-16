@@ -27,7 +27,13 @@ vi.mock("@/lib/stores/store-page.server", () => {
     return { id: storeId, sellerId: "seller", name: "Store", subdomain: "store", isPrimary: true, status: "active" };
   };
   // Pages a staff member may open (F-09d) check a permission first; the owner path is the same.
-  return { loadStorePageAccess, loadStorePageAccessFor: async (storeId: string) => ({ store: await loadStorePageAccess(storeId) }) };
+  return {
+    loadStorePageAccess,
+    loadStorePageAccessFor: async (storeId: string) => ({
+      actor: { kind: "owner", permissions: ["customers.view", "marketing.manage", "products.manage"] },
+      store: await loadStorePageAccess(storeId),
+    }),
+  };
 });
 vi.mock("@/app/[locale]/(main)/coupons/_components/coupons.data", () => ({ CouponsData: loader("coupons") }));
 vi.mock("@/app/[locale]/(main)/marketing/discounts/discount-rules.data", () => ({ DiscountRulesData: loader("discounts") }));

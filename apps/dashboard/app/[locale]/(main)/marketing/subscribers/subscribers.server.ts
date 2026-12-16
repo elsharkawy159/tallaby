@@ -7,14 +7,24 @@ import {
   listAllStoreSubscribers,
   setStoreSubscribersStatus,
 } from "@workspace/lib/store-forms/subscribers/server";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { AccessError, isAccessError, type RequireSellerOptions } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 
 /**
  * Marketing › Subscribers actions (ROADMAP.md F-16d). Every action takes an
  * explicit storeId, re-checked against the session's seller (requireStore);
  * the queries are scoped by that seller and store again. Submission ids from
  * the client only pick rows inside that store's sign-up forms. Never cached.
+ *
+ * Staff (F-09d): a store shared with the session user, in the OWNER's account,
+ * for a role with marketing.manage AND customers.view (sign-ups are personal data, T9).
  */
+
+async function requireSubscribersStore(storeId: string, options: RequireSellerOptions = {}) {
+  const access = await requireStoreOrStaff(storeId, "marketing.manage", options);
+  if (!access.actor.permissions.includes("customers.view")) throw new AccessError("forbidden");
+  return access;
+}
 
 export type SubscribersActionResult =
   | { success: true; count: number }
@@ -37,7 +47,7 @@ export async function setSubscribersStatus(input: {
   status: "subscribed" | "unsubscribed";
 }): Promise<SubscribersActionResult> {
   try {
-    const { seller, store } = await requireStore(String(input?.storeId ?? ""), { forWrite: true });
+    const { seller, store } = await requireSubscribersStore(String(input?.storeId ?? ""), { forWrite: true });
     const status = input?.status === "subscribed" ? "subscribed" : "unsubscribed";
     const result = await setStoreSubscribersStatus(seller.sellerId, store.id, Array.isArray(input?.ids) ? input.ids : [], status);
     if (!result.success) return { success: false, error: "notFound" };
@@ -50,7 +60,7 @@ export async function setSubscribersStatus(input: {
 
 export async function deleteSubscribers(input: { storeId: string; ids: string[] }): Promise<SubscribersActionResult> {
   try {
-    const { seller, store } = await requireStore(String(input?.storeId ?? ""), { forWrite: true });
+    const { seller, store } = await requireSubscribersStore(String(input?.storeId ?? ""), { forWrite: true });
     const result = await deleteStoreSubscribers(seller.sellerId, store.id, Array.isArray(input?.ids) ? input.ids : []);
     if (!result.success) return { success: false, error: "notFound" };
     revalidateDashboardPath(PATH, "page");
@@ -71,7 +81,7 @@ export async function exportSubscribers(input: {
   query?: string;
 }): Promise<ExportSubscribersResult> {
   try {
-    const { seller, store } = await requireStore(String(input?.storeId ?? ""));
+    const { seller, store } = await requireSubscribersStore(String(input?.storeId ?? ""));
     const rows = await listAllStoreSubscribers(seller.sellerId, store.id, {
       status: parseSubscriberFilter(input?.status),
       query: typeof input?.query === "string" ? input.query : null,

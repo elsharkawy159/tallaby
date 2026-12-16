@@ -8,6 +8,8 @@ vi.mock("@workspace/cache", () => ({ applyInvalidation: vi.fn(), invalidateStore
 vi.mock("@workspace/lib/stores/server", () => ({ updateStoreGoogleSiteVerification: update }));
 vi.mock("./apps-action.lib", () => ({ appsAccessError: () => null, appsSaveLimiter: { check: () => true } }));
 vi.mock("@/lib/auth/require-seller.server", () => ({
+  // The owner path of requireStoreOrStaff (F-09d): not a shared store.
+  resolveStaffStore: async () => null,
   requireStore: async () => ({ seller: { sellerId: "seller" }, store: { id: "store", subdomain: "shop" } }),
   loadOrderLock: async () => ({ activated: state.activated }),
 }));

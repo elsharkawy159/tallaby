@@ -17,10 +17,12 @@ import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.se
 import { getLocale } from "next-intl/server";
 import { z } from "zod";
 import { getUser } from "./auth";
-import { isAccessError, loadOrderAccessLock } from "@/lib/auth/require-seller.server";
+import { isAccessError, loadOrderAccessLock, type StoreAccessContext } from "@/lib/auth/require-seller.server";
 import { requireProductStore } from "@/lib/products/product-store.server";
-import { couponInStore } from "@workspace/lib/stores/scope/server";
+import { couponInStore, productInStore } from "@workspace/lib/stores/scope/server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
+import { isSwitchOn } from "@/lib/stores/platform-switches.server";
+import { resolveCouponById, resolveCouponStore } from "@/app/[locale]/(main)/coupons/_components/coupon-access.server";
 
 // The coupon rules live in packages/lib, shared with the API and the assistants (ROADMAP.md F-17b).
 export type { SaveCouponError, SellerCouponInput, SellerCouponRow };
@@ -69,6 +71,15 @@ async function getSellerId() {
  * store explicitly.
  */
 export async function getSellerCouponsPage(storeId: string): Promise<SellerCouponsPage> {
+  // A store shared with the session user (F-09d, marketing.manage); null runs the owner code below.
+  let shared: StoreAccessContext | null;
+  try {
+    shared = await resolveCouponStore(storeId);
+  } catch (error) {
+    if (isAccessError(error)) return { coupons: [], storeHost: null, productStoreId: null, stores: [] };
+    throw error;
+  }
+  if (shared) return staffCouponsPage(shared);
   const sellerId = await getSellerId();
   if (!sellerId) return { coupons: [], storeHost: null, productStoreId: null, stores: [] };
 
@@ -120,6 +131,42 @@ export async function getSellerCouponsPage(storeId: string): Promise<SellerCoupo
     stores: (sellerStores?.stores ?? [])
       .filter((store) => store.status !== "archived")
       .map((store) => ({ id: store.id, name: store.name })),
+  };
+}
+
+/**
+ * The coupons page for a staff member (F-09d): only this store's own coupons
+ * (no "All stores" ones, which reach the owner's other stores), in the
+ * OWNER's account, under the owner's order lock; the store choice is this store.
+ */
+async function staffCouponsPage({ seller, store }: StoreAccessContext): Promise<SellerCouponsPage> {
+  const sellerId = seller.sellerId;
+  const { ordersLocked: locked } = await loadOrderAccessLock(sellerId);
+  const own = and(eq(coupons.sellerId, sellerId), eq(coupons.storeId, store.id));
+  const [couponRows, discountRows, owner] = await Promise.all([
+    db.query.coupons.findMany({ where: own, orderBy: [desc(coupons.createdAt)] }),
+    locked
+      ? []
+      : db
+          .select({
+            couponId: couponUsage.couponId,
+            total: sql<string>`coalesce(sum(${couponUsage.discountAmount}), 0)`,
+          })
+          .from(couponUsage)
+          .innerJoin(coupons, eq(coupons.id, couponUsage.couponId))
+          .where(own)
+          .groupBy(couponUsage.couponId),
+    db.query.sellers.findFirst({ where: eq(sellers.id, sellerId), columns: { subdomain: true } }),
+  ]);
+  const discountByCoupon = new Map(discountRows.map((r) => [r.couponId, Number(r.total)]));
+  return {
+    coupons: couponRows.map((c) => ({
+      ...toSellerCouponRow(c, discountByCoupon.get(c.id) ?? 0),
+      ...(locked && { usageCount: 0 }),
+    })),
+    storeHost: owner?.subdomain ? `${owner.subdomain}.${STORE_ROOT_DOMAIN}` : null,
+    productStoreId: store.id,
+    stores: [{ id: store.id, name: store.name }],
   };
 }
 
@@ -225,6 +272,16 @@ export async function saveSellerCoupon(
 ): Promise<
   { success: true; data: SellerCouponRow } | { success: false; error: SaveCouponError }
 > {
+  // A store shared with the session user (F-09d, marketing.manage): that store only, in the owner's account.
+  // "All stores" (null) is never a staff target, so it runs the owner code below.
+  let shared: StoreAccessContext | null = null;
+  try {
+    if (typeof storeId === "string") shared = await resolveCouponStore(storeId, { forWrite: true });
+  } catch (error) {
+    if (isAccessError(error)) return { success: false, error: "invalid_store" };
+    throw error;
+  }
+  if (shared) return saveStaffCoupon(shared, input, couponId);
   const sellerId = await getSellerId();
   if (!sellerId) return { success: false, error: "unauthorized" };
 
@@ -254,10 +311,61 @@ export async function saveSellerCoupon(
   return result;
 }
 
+/** `saveSellerCoupon` for a staff member: the coupon stays in, or moves to, their store only. */
+async function saveStaffCoupon(
+  { seller, store }: StoreAccessContext,
+  input: SellerCouponInput,
+  couponId?: string,
+): Promise<{ success: true; data: SellerCouponRow } | { success: false; error: SaveCouponError }> {
+  const sellerId = seller.sellerId;
+  const catalogSplit = await isSwitchOn("stores_catalog_split");
+  const result = await saveCoupon({
+    sellerId,
+    storeId: store.id,
+    input,
+    couponId,
+    // Only the checked store; product targets must be in it (the owner path's rule, scope `managed`).
+    loadStore: async (id) =>
+      id === store.id ? { storeId: store.id, inStore: productInStore(store.id, { catalogSplit, scope: "managed" }) } : null,
+    // An update touches only a coupon of this store, never an "All stores" one.
+    where: eq(coupons.storeId, store.id),
+  });
+  if (!result.success) return result;
+  try {
+    await invalidateStoreCoupons(sellerId);
+  } catch (error) {
+    console.error("Error saving coupon:", error);
+    return { success: false, error: "unknown" };
+  }
+  return result;
+}
+
+/** The staff access for a coupon given by id (F-09d): null runs the owner code; `false` is a refusal. */
+async function couponStaff(couponId: unknown): Promise<StoreAccessContext | null | false> {
+  try {
+    return await resolveCouponById(couponId);
+  } catch (error) {
+    if (isAccessError(error)) return false;
+    throw error;
+  }
+}
+
 export async function setSellerCouponActive(
   couponId: string,
   isActive: boolean
 ): Promise<{ success: boolean }> {
+  const shared = await couponStaff(couponId);
+  if (shared === false) return { success: false };
+  if (shared) {
+    const ok = await setCouponActive({
+      sellerId: shared.seller.sellerId,
+      couponId,
+      isActive,
+      where: eq(coupons.storeId, shared.store.id),
+    });
+    await invalidateStoreCoupons(shared.seller.sellerId);
+    return { success: ok };
+  }
   const sellerId = await getSellerId();
   if (!sellerId) return { success: false };
 
@@ -273,6 +381,14 @@ export async function setSellerCouponActive(
 export async function deleteSellerCoupon(
   couponId: string
 ): Promise<{ success: boolean; archived?: boolean }> {
+  const shared = await couponStaff(couponId);
+  if (shared === false) return { success: false };
+  if (shared) {
+    const outcome = await deleteCoupon({ sellerId: shared.seller.sellerId, couponId, where: eq(coupons.storeId, shared.store.id) });
+    if (outcome === "not_found") return { success: false };
+    await invalidateStoreCoupons(shared.seller.sellerId);
+    return outcome === "archived" ? { success: true, archived: true } : { success: true };
+  }
   const sellerId = await getSellerId();
   if (!sellerId) return { success: false };
 

@@ -12,6 +12,7 @@ import { AppStateBadge } from "../app-center.client";
 import { loadAppCenterPage } from "../app-center.data";
 import { appState } from "../app-center.lib";
 import { appSection } from "./app-section.lib";
+import { staffMayUseApp } from "../app-staff.lib";
 
 type AppParams = Promise<{ storeId: string; slug: string }>;
 
@@ -20,8 +21,8 @@ type AppParams = Promise<{ storeId: string; slug: string }>;
  * Overview / Settings tabs. The layout awaits nothing: the header streams in
  * its own <Suspense> hole and the pages render beside it
  * (docs/plans/dashboard-performance.md B4). `slug` comes from the registry; an
- * unknown one is a 404. The store is the session seller's (loadStorePage,
- * rule 5); both pages check slug and store themselves, so this is not their guard.
+ * unknown one is a 404. The store is the session seller's, or shared with a
+ * manager (loadAppCenterPage, rule 5; owner-only and paid apps 404 for staff); both pages check slug and store themselves, so this is not their guard.
  */
 export default function AppLayout({ params, children }: { params: AppParams; children: React.ReactNode }) {
   return (
@@ -54,13 +55,14 @@ async function AppHeader({ params }: { params: AppParams }) {
   const { storeId, slug } = await params;
   const manifest = getAppBySlug(slug);
   if (!manifest) notFound();
-  const [{ store, state }, locale, t, tNav, tSettings] = await Promise.all([
+  const [{ store, state, staff }, locale, t, tNav, tSettings] = await Promise.all([
     loadAppCenterPage(storeId),
     getLocale(),
     getTranslations("appCenter"),
     getTranslations("nav"),
     getTranslations("storeSettingsMenu"),
   ]);
+  if (staff && !staffMayUseApp(manifest)) notFound();
   const current = appState(getStoreApp(manifest.id)!, state);
   const developer = localize(APP_DEVELOPERS[manifest.developer].name, locale);
   // F-145f: the dashboard section the app lives in, e.g. Marketing › Offers.

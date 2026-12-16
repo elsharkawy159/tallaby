@@ -8,7 +8,7 @@ import { parseStoreSeo, storeSeoDefaults } from "@workspace/lib/stores";
 import { storeHostname, storeUrl } from "@workspace/lib/storefront";
 import { Link } from "@/i18n/navigation";
 import { FormCardSkeleton } from "@/app/[locale]/(main)/_components/page.skeletons";
-import { loadStorePage } from "@/lib/stores/store-page.server";
+import { loadStoreSettingsPage } from "@/lib/stores/store-page.server";
 import { SiteOfflineNote } from "../../website/_components/site-offline-note";
 import { loadLiveDomain } from "../../website/domain/domain.data";
 import { PagesSeo } from "../../website/seo/pages-seo.client";
@@ -50,7 +50,7 @@ export default function StoreSeoSettingsPage({ params }: { params: Promise<{ sto
 
 async function StoreSeoContent({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
-  const store = await loadStorePage(storeId);
+  const { store } = await loadStoreSettingsPage(storeId, "store.settings");
   const liveDomain = await loadLiveDomain(store);
   const [blockedBy, defaults, pages, tp] = await Promise.all([
     loadNoindexReasons(store),

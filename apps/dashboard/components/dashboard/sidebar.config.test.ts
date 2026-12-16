@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { permissionsForRole } from "@workspace/lib/staff";
 import { LayoutDashboard } from "lucide-react";
 import ar from "../../messages/ar.json";
 import en from "../../messages/en.json";
@@ -444,7 +445,7 @@ describe("resolveSidebar in a store shared with the user (F-09c)", () => {
     entries.flatMap((e) => (e.kind === "link" ? [e.href] : e.kind === "group" ? e.items.map((i) => i.href) : []));
 
   it("shows only the shared store's page to a role with no opened area: every link is owner-only until it is tagged", () => {
-    const entries = resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: ["reports.view"] } });
+    const entries = resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: [] } });
     expect(hrefs(entries)).toEqual([`/stores/${SHARED}/team-access`]);
     expect(entries.some((e) => e.kind === "divider")).toBe(false);
   });
@@ -511,15 +512,34 @@ describe("resolveSidebar in a store shared with the user (F-09c)", () => {
     expect(viewOnly.some((href) => href.includes("/products") || href.endsWith("/reviews"))).toBe(false);
   });
 
-  it("never shows wallet, plan, earnings, settings, apps or affiliate to a manager", () => {
-    const entries = resolveSidebar(SIDEBAR_CONFIG, {
-      storeId: SHARED,
-      features: allOn,
-      staff: { permissions: ["orders.view", "orders.manage", "orders.refund", "store.settings", "integrations.manage", "reports.view"] },
-    });
+  it("never shows wallet, plan, earnings, affiliate, riders or the account block to a manager (F-09d)", () => {
+    const entries = resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: permissionsForRole("manager") } });
     const all = hrefs(entries);
-    for (const ownerOnly of ["/wallet", "/settings/plan", "/earn", `/stores/${SHARED}/earnings`, `/stores/${SHARED}/settings`, `/stores/${SHARED}/apps`]) {
+    for (const ownerOnly of ["/wallet", "/settings/plan", "/earn", "/help", "/roadmap", `/stores/${SHARED}/earnings`, `/stores/${SHARED}/orders/riders`]) {
       expect(all).not.toContain(ownerOnly);
+    }
+    expect(entries.some((e) => e.kind === "divider")).toBe(false);
+  });
+
+  it("opens marketing, reports, the App Center and Store settings to the manager only (F-09d)", () => {
+    const manager = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: permissionsForRole("manager") } }));
+    const opened = [
+      `/stores/${SHARED}/subscribers`,
+      `/stores/${SHARED}/coupons`,
+      `/stores/${SHARED}/marketing/discounts`,
+      `/stores/${SHARED}/offers`,
+      `/stores/${SHARED}/marketing/emails`,
+      `/stores/${SHARED}/marketing/catalog`,
+      `/stores/${SHARED}/apps#sales`,
+      `/stores/${SHARED}/insights/reports`,
+      `/stores/${SHARED}/insights/visits`,
+      `/stores/${SHARED}/apps`,
+      `/stores/${SHARED}/settings`,
+    ];
+    for (const href of opened) expect(manager).toContain(href);
+    for (const role of ["orders", "products", "website"] as const) {
+      const all = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: permissionsForRole(role) } }));
+      for (const href of opened) expect(all).not.toContain(href);
     }
   });
 

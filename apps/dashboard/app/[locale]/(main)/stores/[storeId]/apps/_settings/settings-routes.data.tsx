@@ -61,7 +61,9 @@ import { WhatsAppButtonApp } from "./whatsapp-button/whatsapp-button.client";
  * EXISTING settings screen it renders at `/stores/:storeId/apps/:slug/settings`
  * (ROADMAP.md F-93). Typed `Record<AppSettingsRoute, …>`: a new key in the
  * registry does not compile until it has a screen here. Each loader reads
- * only the session seller's store (`ctx.store`, from loadStorePage, rule 5).
+ * only the checked store (`ctx.store`, from loadAppCenterPage, rule 5): the
+ * owner's, or one shared with a manager, who never reaches an owner-only or
+ * paid app's screen (app-staff.lib.ts, the settings page 404s it).
  */
 
 export type AppSettingsContext = {

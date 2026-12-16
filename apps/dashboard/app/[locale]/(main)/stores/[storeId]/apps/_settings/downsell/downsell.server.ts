@@ -4,14 +4,13 @@ import { logServerError } from "@workspace/db/log";
 import { installStoreApp, uninstallStoreApp } from "@workspace/lib/billing/apps";
 import { DOWNSELL_APP, downsellSaveSchema } from "@workspace/lib/downsell";
 import { deleteProductDownsell, saveProductDownsell, type DownsellSaveError } from "@workspace/lib/downsell/server";
-import { requireStore } from "@/lib/auth/require-seller.server";
-import { requireProductStore } from "@/lib/products/product-store.server";
-import { afterAppChange, appsAccessError, appsSaveLimiter } from "../../apps-action.lib";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
+import { afterAppChange, appsAccessError, appsSaveLimiter, requireProductStoreForApp } from "../../apps-action.lib";
 import type { DownsellActionResult, DownsellErrorKey } from "./downsell.dto";
 
 /**
  * Store › Apps › Downsell (ROADMAP.md F-116). Every action takes the store
- * explicitly and re-checks it with `requireStore` (rule 5); product and coupon
+ * explicitly and re-checks it with `requireStoreOrStaff` (owner, or integrations.manage staff, F-09d; rule 5); product and coupon
  * ids are matched to that store on the server (`saveProductDownsell`).
  * The storefront reads offers fresh at checkout, so there is no cache to purge
  * beyond the App Center pages.
@@ -36,7 +35,7 @@ function failure(error: unknown, what: string, storeId: unknown): DownsellAction
 /** Turns the app on (install) or off (uninstall). Offers are kept either way. */
 export async function setDownsellAppInstalled(storeId: string, installed: boolean): Promise<DownsellActionResult> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "integrations.manage", { forWrite: true });
     if (!appsSaveLimiter.check(`apps:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
     const target = { sellerId: seller.sellerId, storeId: store.id, appKey: DOWNSELL_APP };
     if (installed === true) {
@@ -56,7 +55,7 @@ export async function setDownsellAppInstalled(storeId: string, installed: boolea
 /** Saves one product's offer (a cheaper product or a coupon), replacing an older one. */
 export async function saveDownsell(storeId: string, input: unknown): Promise<DownsellActionResult> {
   try {
-    const { seller, store, catalogSplit } = await requireProductStore(String(storeId));
+    const { seller, store, catalogSplit } = await requireProductStoreForApp(String(storeId));
     if (!appsSaveLimiter.check(`downsell:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
     const parsed = downsellSaveSchema.safeParse(input);
     if (!parsed.success) return { success: false, error: "invalid" };
@@ -72,7 +71,7 @@ export async function saveDownsell(storeId: string, input: unknown): Promise<Dow
 /** Removes the offer of one product of the store. */
 export async function removeDownsell(storeId: string, productId: string): Promise<DownsellActionResult> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "integrations.manage", { forWrite: true });
     if (!appsSaveLimiter.check(`downsell:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
     const parsed = downsellSaveSchema.shape.productId.safeParse(productId);
     if (!parsed.success) return { success: false, error: "invalid" };

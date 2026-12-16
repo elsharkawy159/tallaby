@@ -9,6 +9,7 @@ import { CardGridSkeleton, PageHeaderSkeleton } from "@/app/[locale]/(main)/_com
 import { AppCenter } from "./app-center.client";
 import { loadAppCenterPage } from "./app-center.data";
 import { appState, isAppCenterListed } from "./app-center.lib";
+import { staffMayUseApp } from "./app-staff.lib";
 
 export const instant = true;
 
@@ -41,11 +42,12 @@ type Props = {
 
 async function StoreAppCenterContent({ params, searchParams }: Props) {
   const [{ storeId }, query] = await Promise.all([params, searchParams]);
-  const { store, state, readOnly } = await loadAppCenterPage(storeId);
+  const { store, state, readOnly, staff } = await loadAppCenterPage(storeId);
   // Old Google OAuth round-trips came back to the Apps page (`?google=…`); the toast now lives on Google Sheets › Settings.
   const google = typeof query.google === "string" ? query.google : null;
   if (google) redirect({ href: `${appPaths.settings(store.id, getApp("google_sheets")!)}?google=${encodeURIComponent(google)}`, locale: await getLocale() });
-  const items = APPS.filter(isAppCenterListed).map((manifest) => ({ id: manifest.id, state: appState(getStoreApp(manifest.id)!, state) }));
+  // A staff member (manager, F-09d) sees only the apps they may set up: no owner-only or paid ones.
+  const items = APPS.filter((manifest) => isAppCenterListed(manifest) && (!staff || staffMayUseApp(manifest))).map((manifest) => ({ id: manifest.id, state: appState(getStoreApp(manifest.id)!, state) }));
 
   return (
     <AppCenter

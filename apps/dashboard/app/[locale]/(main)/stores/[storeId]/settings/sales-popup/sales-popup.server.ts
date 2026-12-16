@@ -4,7 +4,8 @@ import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.se
 import { applyInvalidation, invalidateStorefront } from "@workspace/cache";
 import { and, db, eq, sql, stores } from "@workspace/db";
 import { normalizeSalesPopupInput, type StoreSalesPopupSettings } from "@workspace/lib/stores/sales-popup";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 
 /**
@@ -22,7 +23,7 @@ export type StoreSalesPopupResult =
 
 export async function saveStoreSalesPopup(storeId: string, input: unknown): Promise<StoreSalesPopupResult> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "store.settings", { forWrite: true });
     if (!saveLimiter.check(`store-sales-popup:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const settings = normalizeSalesPopupInput(input);

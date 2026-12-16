@@ -9,7 +9,7 @@ import { getLocale } from "next-intl/server";
 import { STORE_INDUSTRIES } from "@/lib/stores/industries.lib";
 import { nicheChoices } from "@/lib/stores/niche-choices.lib";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
-import { loadStorePage } from "@/lib/stores/store-page.server";
+import { loadStoreSettingsPage } from "@/lib/stores/store-page.server";
 import { loadBillingState } from "@/lib/billing/billing-state.server";
 import { StoreGeneralForm } from "./store-general.client";
 import { loadCatalogProducts } from "./catalog.data";
@@ -29,7 +29,7 @@ export default function StoreGeneralSettingsPage({ params }: { params: Promise<{
 
 async function StoreGeneralSettingsPageContent({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
-  const store = await loadStorePage(storeId);
+  const { store } = await loadStoreSettingsPage(storeId, "store.settings");
   const [catalog, catalogProducts, billing, locale] = await Promise.all([
     getStoreCatalog(store.sellerId, store.id),
     loadCatalogProducts(store.sellerId, store.id),

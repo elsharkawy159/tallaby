@@ -42,9 +42,11 @@ function isWebsiteBrandOnly(input: unknown): boolean {
 
 export async function saveStoreGeneral(storeId: string, input: unknown): Promise<StoreSettingsResult> {
   try {
-    // Only the logo and the tab icon: a staff member of this shared store with website.manage
-    // saves them in the OWNER's account (F-09d). Every other save, and every owner, as before.
-    const shared = isWebsiteBrandOnly(input) ? await resolveStaffStore(String(storeId), "website.manage", { forWrite: true }) : null;
+    // A staff member of this shared store saves in the OWNER's account (F-09d): the logo and the
+    // tab icon alone need website.manage (Website › Design, Header & footer), anything else
+    // store.settings (manager). Every owner, as before.
+    const permission = isWebsiteBrandOnly(input) ? "website.manage" : "store.settings";
+    const shared = await resolveStaffStore(String(storeId), permission, { forWrite: true });
     const { seller, store } = shared ?? (await requireStore(String(storeId), { forWrite: true }));
     const result = await updateStoreSettings(seller.sellerId, store.id, input as never);
     if (!result.success) {

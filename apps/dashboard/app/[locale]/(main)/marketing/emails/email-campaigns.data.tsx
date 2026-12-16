@@ -9,7 +9,8 @@ import {
   listStoreCampaigns,
 } from "@workspace/lib/email-campaigns/server";
 import { isAutomaticEmailPaused } from "@workspace/lib/emails/policy";
-import { requireSeller } from "@/lib/auth/require-seller.server";
+import { getStore } from "@workspace/lib/stores/server";
+import { requireSellerOrStaff } from "@/lib/auth/store-or-staff.server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
 import { EmailCampaignsView } from "./email-campaigns.client";
 
@@ -20,13 +21,12 @@ import { EmailCampaignsView } from "./email-campaigns.client";
  * fresh on every request (personal data; counts only, never addresses).
  */
 export async function EmailCampaignsData({ storeId }: { storeId: string }) {
-  const [seller, { stores }, locale] = await Promise.all([
-    requireSeller(),
-    getSellerStores(),
-    getLocale(),
-  ]);
-  // Only one of the seller's own stores (the page checked it; this list is the seller's).
-  const store = stores.find((s) => s.id === storeId) ?? null;
+  // A store shared with the session user (F-09d, marketing.manage): the OWNER's account and that store only.
+  const [{ seller, shared }, locale] = await Promise.all([requireSellerOrStaff(storeId, "marketing.manage"), getLocale()]);
+  const store = shared
+    ? await getStore(seller.sellerId, shared.store.id)
+    : // Only one of the seller's own stores (the page checked it; this list is the seller's).
+      ((await getSellerStores()).stores.find((s) => s.id === storeId) ?? null);
   const [allowance, winbackPaused] = await Promise.all([getEmailAllowance(seller.sellerId), isAutomaticEmailPaused("store_winback")]);
 
   const data = store
@@ -49,6 +49,8 @@ export async function EmailCampaignsData({ storeId }: { storeId: string }) {
         limits={emailCampaignLimits(allowance.live ? allowance.plan : seller.plan)}
         allowance={allowance}
         winbackPaused={winbackPaused}
+        // Buying emails and topping up the wallet are the owner's (F-09d).
+        canBuy={!shared}
         data={
           data
             ? {

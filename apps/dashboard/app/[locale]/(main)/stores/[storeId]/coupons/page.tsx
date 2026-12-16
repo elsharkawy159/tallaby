@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { PageContainer } from "@/components/seller-ui";
-import { loadStorePageAccess } from "@/lib/stores/store-page.server";
+import { loadStorePageAccessFor } from "@/lib/stores/store-page.server";
 import { CouponsData } from "@/app/[locale]/(main)/coupons/_components/coupons.data";
 import { CouponsSkeleton } from "@/app/[locale]/(main)/coupons/_components/coupons.skeleton";
 
@@ -21,6 +21,6 @@ export default function StoreCouponsPage({ params }: Props) {
 
 async function CouponsContent({ params }: Props) {
   // A missing, deleted or foreign store is a 404 (rule 5), before any coupon is read.
-  const store = await loadStorePageAccess((await params).storeId);
+  const { store } = await loadStorePageAccessFor((await params).storeId, "marketing.manage");
   return <CouponsData storeId={store.id} />;
 }

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { SettingsTabSkeleton } from "../settings.skeleton";
 import { appShortName, parseStoreApp } from "@workspace/lib/stores/app";
 import { storeUrl } from "@workspace/lib/storefront";
-import { loadStorePage } from "@/lib/stores/store-page.server";
+import { loadStoreSettingsPage } from "@/lib/stores/store-page.server";
 import { StoreAppSettings } from "./app.client";
 
 export const instant = true;
@@ -18,7 +18,7 @@ export default function StoreAppPage({ params }: { params: Promise<{ storeId: st
 
 async function StoreAppPageContent({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
-  const store = await loadStorePage(storeId);
+  const { store } = await loadStoreSettingsPage(storeId, "store.settings");
 
   return (
     <StoreAppSettings

@@ -30,7 +30,7 @@ export default function StoreSocialSettingsPage({ params }: { params: Promise<{ 
 
 async function StoreSocialSettingsContent({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
-  const store = await loadWebsiteStorePage(storeId);
+  const store = await loadWebsiteStorePage(storeId, "store.settings");
   const rows = toSocialRows(readStoreSocialLinks(store.contact));
   const contact = (store.contact ?? {}) as { whatsapp?: string; phone?: string };
 

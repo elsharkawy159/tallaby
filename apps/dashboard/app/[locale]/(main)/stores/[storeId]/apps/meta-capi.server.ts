@@ -5,7 +5,7 @@ import {
   testStoreMetaCapi,
   type StoreIntegrationSummary,
 } from "@workspace/lib/integrations/server";
-import { requireStore } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { afterAppChange, appsAccessError, appsSaveLimiter } from "./apps-action.lib";
 import type { StoreAppsErrorKey, StoreAppsResult } from "./apps.dto";
@@ -35,7 +35,7 @@ export async function saveMetaCapi(
   input: { accessToken?: string; testEventCode?: string },
 ): Promise<StoreAppsResult<StoreIntegrationSummary>> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "integrations.manage", { forWrite: true });
     if (!appsSaveLimiter.check(`apps:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const raw = {
@@ -58,7 +58,7 @@ export async function saveMetaCapi(
 
 export async function testMetaCapi(storeId: string): Promise<StoreAppsResult<StoreIntegrationSummary>> {
   try {
-    const { seller, store } = await requireStore(String(storeId));
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "integrations.manage");
     if (!testLimiter.check(`apps-test:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const result = await testStoreMetaCapi(seller.sellerId, store.id, {

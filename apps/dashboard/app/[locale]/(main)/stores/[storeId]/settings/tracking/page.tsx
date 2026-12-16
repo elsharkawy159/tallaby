@@ -11,7 +11,7 @@ import { parseStoreSeo } from "@workspace/lib/stores";
 import { Row, Rows, SectionCard, Tag } from "@/components/seller-ui";
 import { Link } from "@/i18n/navigation";
 import { FormCardSkeleton } from "@/app/[locale]/(main)/_components/page.skeletons";
-import { loadStorePage } from "@/lib/stores/store-page.server";
+import { loadStoreSettingsPage } from "@/lib/stores/store-page.server";
 import { AppLogo } from "../../apps/app-logo";
 import { PixelSettings } from "../../tracking/pixels/pixels.client";
 import { SettingsPageIntro } from "../settings-page-intro";
@@ -61,7 +61,7 @@ export default function StoreTrackingSettingsPage({ params }: { params: Promise<
 
 async function StoreTrackingContent({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
-  const store = await loadStorePage(storeId);
+  const { store } = await loadStoreSettingsPage(storeId, "integrations.manage");
   const integrations = await listStoreIntegrations(store.sellerId, store.id);
   if (!integrations) notFound();
   const [t, tApps, locale] = await Promise.all([getTranslations("trackingTools.settings"), getTranslations("storeApps"), getLocale()]);

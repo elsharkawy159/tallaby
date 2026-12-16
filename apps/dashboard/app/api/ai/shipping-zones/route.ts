@@ -5,7 +5,8 @@ import { isProActive } from "@workspace/lib/billing";
 import { claimAiCredits, getAiCreditStatus, refundAiCredit } from "@workspace/lib/billing/credits";
 import { aiCreditCost } from "@workspace/lib/billing/credit-costs";
 import { getBillingState } from "@workspace/lib/billing/server";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { proposeZones } from "@/app/[locale]/(main)/stores/[storeId]/shipping/ai/ai-zones.server";
 import {
@@ -63,9 +64,10 @@ export async function POST(request: NextRequest) {
   }
 
   // The store comes from the session seller; requireStore refuses a foreign or read-only one.
+  // A manager of a shared store (store.settings, F-09d) uses the OWNER's credits and daily cap.
   let sellerId: string;
   try {
-    sellerId = (await requireStore(String(body?.storeId ?? ""), { forWrite: true })).seller.sellerId;
+    sellerId = (await requireStoreOrStaff(String(body?.storeId ?? ""), "store.settings", { forWrite: true })).seller.sellerId;
   } catch (error) {
     if (!isAccessError(error)) throw error;
     if (error.code === "not_found") return fail("notFound");

@@ -58,7 +58,8 @@ export function CatalogShareForm({ productIds }: { productIds?: string[] }) {
 
   useEffect(() => {
     let live = true;
-    void listCatalogShareStoresAction().then((all) => {
+    // The fixed store lets a staff member of that shared store list it (F-09d).
+    void listCatalogShareStoresAction(fixedStoreId || undefined).then((all) => {
       if (!live) return;
       const list = fixedStoreId ? all.filter((s) => s.id === fixedStoreId) : all;
       setStores(list);

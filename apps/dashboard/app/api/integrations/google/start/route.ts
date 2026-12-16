@@ -2,7 +2,8 @@ import { type NextRequest, NextResponse } from "next/server";
 import { requestOrigin } from "@workspace/lib/http/request-origin";
 import { buildGoogleAuthUrl } from "@workspace/lib/integrations";
 import { newOAuthNonce, OAUTH_STATE_TTL_MS, signOAuthState } from "@workspace/lib/integrations/server";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import {
   GOOGLE_OAUTH_COOKIE_PATH,
@@ -16,8 +17,9 @@ const limiter = createRateLimiter({ limit: 20, windowMs: 10 * 60_000 });
 
 /**
  * Starts "Connect Google Sheets" for one store (PLAN.md P7-06). The store is
- * re-checked against the session seller; the signed state binds the round
- * trip to that seller + store and to a nonce in an httpOnly cookie (CSRF).
+ * re-checked against the session (owner, or staff with integrations.manage,
+ * F-09d); the signed state binds the round
+ * trip to that seller + store + user and to a nonce in an httpOnly cookie (CSRF).
  * 404 when the Google OAuth env is not configured.
  */
 export async function GET(request: NextRequest) {
@@ -26,13 +28,14 @@ export async function GET(request: NextRequest) {
 
   const storeId = request.nextUrl.searchParams.get("storeId") ?? "";
   try {
-    const { seller, store } = await requireStore(storeId, { forWrite: true });
+    // The owner, or a staff member of this shared store with integrations.manage (F-09d): the state binds who started it.
+    const { actor, seller, store } = await requireStoreOrStaff(storeId, "integrations.manage", { forWrite: true });
     if (!limiter.check(`google-start:${seller.sellerId}`)) {
       const settings = `/stores/${store.id}/apps/google-sheets/settings?google=rateLimited`;
       return NextResponse.redirect(new URL(savedLocaleHref(settings, request.cookies.get(LOCALE_COOKIE)?.value), requestOrigin(request)));
     }
     const nonce = newOAuthNonce();
-    const state = signOAuthState({ sellerId: seller.sellerId, storeId: store.id, nonce });
+    const state = signOAuthState({ sellerId: seller.sellerId, storeId: store.id, nonce, userId: actor.userId });
     const response = NextResponse.redirect(buildGoogleAuthUrl(client, state));
     response.cookies.set(GOOGLE_OAUTH_NONCE_COOKIE, nonce, {
       httpOnly: true,

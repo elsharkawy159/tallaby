@@ -5,14 +5,16 @@ import { and, db, desc, eq, inArray, isNull, products, sellerProductCategories, 
 import { parseDiscountRule, type DiscountRule, type DiscountRuleError } from "@workspace/lib/orders/automatic-discounts";
 import { toDiscountRule } from "@workspace/lib/orders/line-discounts/server";
 import { productInStore, taxonomyInStore } from "@workspace/lib/stores/scope/server";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 
 /**
  * Automatic discounts (ROADMAP.md F-13a). Every action takes an explicit store id
- * and checks it belongs to the session's seller; ids from the client only narrow
- * that. Gift products must be in the rule's store (F-87c: `productInStore`,
+ * and checks it belongs to the session's seller, or is a store shared with the
+ * session user whose role has marketing.manage (F-09d: the owner's account, that
+ * store only); ids from the client only narrow that. Gift products must be in the rule's store (F-87c: `productInStore`,
  * scope `managed`; before the split the seller's, as before). Category scope
  * ids must be in the rule's store list (F-87d, `taxonomyInStore`: the seller's
  * list before the split, the store's after it). Checkout reads the rules fresh, so nothing here is cached.
@@ -24,7 +26,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export type RuleResult = { success: true; rules: DiscountRule[] } | { success: false; error: DiscountRuleError | "notFound" | "rateLimited" | "generic" };
 
 export async function listDiscountRules(storeId: string): Promise<DiscountRule[]> {
-  const { store, seller } = await requireStore(storeId);
+  const { store, seller } = await requireStoreOrStaff(storeId, "marketing.manage");
   const rows = await db
     .select()
     .from(storeDiscountRules)
@@ -46,7 +48,7 @@ async function after(storeId: string): Promise<RuleResult> {
 
 export async function saveDiscountRule(input: { storeId: string; id?: string | null; rule: Record<string, unknown> }): Promise<RuleResult> {
   try {
-    const { seller, store } = await requireStore(String(input?.storeId ?? ""), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.manage", { forWrite: true });
     if (!limiter.check(`discount-rules:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const parsed = parseDiscountRule(input?.rule, new Date());
@@ -103,7 +105,7 @@ export async function saveDiscountRule(input: { storeId: string; id?: string | n
 
 export async function setDiscountRuleActive(input: { storeId: string; id: string; isActive: boolean }): Promise<RuleResult> {
   try {
-    const { seller, store } = await requireStore(String(input?.storeId ?? ""), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.manage", { forWrite: true });
     if (!UUID.test(String(input?.id))) return { success: false, error: "notFound" };
     const updated = await db
       .update(storeDiscountRules)
@@ -119,7 +121,7 @@ export async function setDiscountRuleActive(input: { storeId: string; id: string
 
 export async function deleteDiscountRule(input: { storeId: string; id: string }): Promise<RuleResult> {
   try {
-    const { seller, store } = await requireStore(String(input?.storeId ?? ""), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.manage", { forWrite: true });
     if (!UUID.test(String(input?.id))) return { success: false, error: "notFound" };
     await db
       .delete(storeDiscountRules)

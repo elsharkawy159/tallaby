@@ -16,7 +16,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { notFound } from "next/navigation";
 import { StoreSiteStatusNote } from "@/components/stores/store-site-status-note";
-import { loadStorePage } from "@/lib/stores/store-page.server";
+import { loadStoreSettingsPage } from "@/lib/stores/store-page.server";
 import { cn } from "@/lib/utils";
 import { TutorialVideoButton } from "@/components/tutorials/tutorial-video-button.client";
 import { ListCardSkeleton } from "@/app/[locale]/(main)/_components/home.skeletons";
@@ -53,7 +53,7 @@ export default function StoreDeliverySettingsPage({ params }: { params: StorePar
 
 async function StoreShippingContent({ params }: { params: StoreParams }) {
   const { storeId } = await params;
-  const store = await loadStorePage(storeId);
+  const { store } = await loadStoreSettingsPage(storeId, "store.settings");
   const [shipping, bosta, wassalha] = await Promise.all([
     getStoreShipping(store.sellerId, store.id),
     getBostaOverview(store.sellerId, store.id),

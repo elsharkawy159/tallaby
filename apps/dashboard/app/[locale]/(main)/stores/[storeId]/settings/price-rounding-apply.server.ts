@@ -6,7 +6,7 @@ import { and, asc, db, desc, eq, isNull, productTranslations, productVariants, p
 import { parsePriceRounding, type PriceRoundingRule } from "@workspace/lib/products/price-rounding";
 import { getLocale } from "next-intl/server";
 import type { SQL } from "drizzle-orm";
-import { isAccessError } from "@/lib/auth/require-seller.server";
+import { AccessError, isAccessError } from "@/lib/auth/require-seller.server";
 import { requireProductStore } from "@/lib/products/product-store.server";
 import { STORE_PRODUCTS_PATTERN } from "@/lib/products/product-routes.lib";
 import type { ProductStatus } from "@/lib/products/product-status.lib";
@@ -51,6 +51,16 @@ function failure(error: unknown, label: string): { success: false; error: PriceR
   if (isAccessError(error)) return { success: false, error: error.code === "store_read_only" ? "readOnly" : "notFound" };
   console.error(`[store-price-rounding] ${label} failed`, (error as Error)?.message);
   return { success: false, error: "generic" };
+}
+
+/**
+ * The store and its product condition. Staff of a shared store need products.manage (prices
+ * change) AND store.settings (the saved rule): the manager (F-09d). The owner, as before.
+ */
+async function requireRoundingStore(storeId: unknown) {
+  const ctx = await requireProductStore(storeId, { forWrite: true, staff: "products.manage" });
+  if (!ctx.actor.permissions.includes("store.settings")) throw new AccessError("forbidden");
+  return ctx;
 }
 
 function publicImage(path: unknown): string | null {
@@ -146,7 +156,7 @@ async function planFor(q: Queryable, scope: Scope, rule: PriceRoundingRule, loca
 /** Before → after of every price the saved rule would change; writes nothing. */
 export async function previewStorePriceRounding(storeId: unknown): Promise<PriceRoundingPreviewResult> {
   try {
-    const { seller, store, inStore } = await requireProductStore(storeId, { forWrite: true });
+    const { seller, store, inStore } = await requireRoundingStore(storeId);
     if (!previewLimiter.check(`store-price-rounding-preview:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
     const locale = await getLocale();
     const rule = await loadRule(db, seller.sellerId, store.id, false);
@@ -250,7 +260,7 @@ function snapshot(row: LoadedProduct, price: unknown): ProductCacheSnapshot {
 /** Rounds every price of the store with the saved rule, in one transaction. */
 export async function applyStorePriceRounding(storeId: unknown): Promise<PriceRoundingApplyResult> {
   try {
-    const { seller, store, inStore } = await requireProductStore(storeId, { forWrite: true });
+    const { seller, store, inStore } = await requireRoundingStore(storeId);
     if (!applyLimiter.check(`store-price-rounding-apply:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
     const locale = await getLocale();
     const scope: Scope = { sellerId: seller.sellerId, inStore };

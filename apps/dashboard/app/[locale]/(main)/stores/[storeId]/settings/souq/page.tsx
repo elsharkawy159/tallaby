@@ -11,7 +11,7 @@ import {
   type SouqExclusionTables,
 } from "@workspace/lib/souq/seller/server";
 import { Note, SectionCard } from "@/components/seller-ui";
-import { loadStorePageAccess } from "@/lib/stores/store-page.server";
+import { loadStoreSettingsPage } from "@/lib/stores/store-page.server";
 import { parseSouqSettingsQuery } from "./souq.dto";
 import { SouqListingSettings } from "./souq.client";
 
@@ -50,7 +50,7 @@ async function StoreSouqPageContent({
   params: Promise<{ storeId: string }>;
   searchParams: Promise<{ q?: string | string[]; page?: string | string[] }>;
 }) {
-  const store = await loadStorePageAccess((await params).storeId);
+  const { store } = await loadStoreSettingsPage((await params).storeId, "store.settings");
   const t = await getTranslations("storeSouq");
   const tables: SouqExclusionTables = await getSouqExclusionTables().catch(() => ({ products: false, stores: false }));
 

@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import type { StaffPermission } from "@workspace/lib/staff";
 import {
   Activity,
   Bell,
@@ -52,6 +53,13 @@ export type StoreSettingsMenuItem = {
   icon: LucideIcon;
   /** Listed only while phone alerts are set up (VAPID keys set). */
   requiresPhoneAlerts?: boolean;
+  /**
+   * Shown in a store shared with the user (F-09c/d) only to a staff member
+   * whose role has this permission. Unset: owner only (account pages, money,
+   * domains, staff). Set it only once the page checks the same permission.
+   * Presentation only: each page is the guard.
+   */
+  staff?: StaffPermission;
 };
 
 export type StoreSettingsMenuGroup = { key: "store" | "selling" | "online" | "other"; items: StoreSettingsMenuItem[] };
@@ -65,11 +73,11 @@ export const STORE_SETTINGS_MENU: StoreSettingsMenuGroup[] = [
   {
     key: "store",
     items: [
-      { key: "general", path: "", icon: Store },
+      { key: "general", path: "", icon: Store, staff: "store.settings" },
       { key: "contact", path: "/contact", icon: Headphones },
       { key: "policies", path: "/policies", icon: FileCheck },
       // A section of General, not a page: the link never shows as the current one.
-      { key: "languages", path: "#languages", icon: Languages },
+      { key: "languages", path: "#languages", icon: Languages, staff: "store.settings" },
       // Owner only: who helps run this store and what each person can do (F-09c).
       { key: "staff", path: "/staff", icon: UserCog },
     ],
@@ -78,21 +86,21 @@ export const STORE_SETTINGS_MENU: StoreSettingsMenuGroup[] = [
     key: "selling",
     items: [
       { key: "payments", path: "/payments", icon: CreditCard },
-      { key: "checkout", path: "/checkout", icon: ClipboardCheck },
-      { key: "delivery", path: "/delivery", icon: Truck },
-      { key: "protection", path: "/protection", icon: ShieldCheck },
+      { key: "checkout", path: "/checkout", icon: ClipboardCheck, staff: "store.settings" },
+      { key: "delivery", path: "/delivery", icon: Truck, staff: "store.settings" },
+      { key: "protection", path: "/protection", icon: ShieldCheck, staff: "store.settings" },
       // Tallaby Souq: the per-product listing switch (F-118f).
-      { key: "souq", path: "/souq", icon: ShoppingBag },
+      { key: "souq", path: "/souq", icon: ShoppingBag, staff: "store.settings" },
     ],
   },
   {
     key: "online",
     items: [
       { key: "domain", path: "/domain", icon: Globe },
-      { key: "seo", path: "/seo", icon: SearchCheck },
-      { key: "social", path: "/social", icon: Share2 },
-      { key: "tracking", path: "/tracking", icon: Activity },
-      { key: "storeApp", path: "/app", icon: Smartphone },
+      { key: "seo", path: "/seo", icon: SearchCheck, staff: "store.settings" },
+      { key: "social", path: "/social", icon: Share2, staff: "store.settings" },
+      { key: "tracking", path: "/tracking", icon: Activity, staff: "integrations.manage" },
+      { key: "storeApp", path: "/app", icon: Smartphone, staff: "store.settings" },
     ],
   },
   {
@@ -100,7 +108,7 @@ export const STORE_SETTINGS_MENU: StoreSettingsMenuGroup[] = [
     items: [
       { key: "phoneAlerts", path: "/notifications", icon: Bell, requiresPhoneAlerts: true },
       // Deleted products wait here 30 days (0123, F-35; moved from Products, owner 2026-11-27).
-      { key: "trash", path: "/trash", icon: Trash2 },
+      { key: "trash", path: "/trash", icon: Trash2, staff: "products.manage" },
       // Always last (owner, 2026-12-13). An account page: its URL stays /settings/account/delete,
       // which Google Play links to (ROADMAP.md F-140), so it opens outside the settings frame.
       { key: "deleteAccount", path: "", href: "/settings/account/delete", icon: UserX, danger: true },
@@ -108,16 +116,21 @@ export const STORE_SETTINGS_MENU: StoreSettingsMenuGroup[] = [
   },
 ];
 
-/** The menu for one store: hrefs filled, Phone alerts only when they are set up. Empty groups are dropped. */
+/**
+ * The menu for one store: hrefs filled, Phone alerts only when they are set up. Empty groups are dropped.
+ * `staff`: the role's permissions in a store shared with the user (F-09d): only items tagged with a
+ * granted permission show, so every owner-only item is hidden. Presentation only.
+ */
 export function storeSettingsMenu(
   storeId: string,
-  { phoneAlerts }: { phoneAlerts: boolean },
+  { phoneAlerts, staff = null }: { phoneAlerts: boolean; staff?: { permissions: readonly StaffPermission[] } | null },
 ): { key: StoreSettingsMenuGroup["key"]; items: (StoreSettingsMenuItem & { href: string })[] }[] {
   const base = `/stores/${storeId}/settings`;
   return STORE_SETTINGS_MENU.map((group) => ({
     key: group.key,
     items: group.items
       .filter((item) => !item.requiresPhoneAlerts || phoneAlerts)
+      .filter((item) => !staff || (item.staff !== undefined && staff.permissions.includes(item.staff)))
       .map((item) => ({ ...item, href: item.href ?? `${base}${item.path}` })),
   })).filter((group) => group.items.length > 0);
 }

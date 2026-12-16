@@ -10,7 +10,8 @@ import { productInStore } from "@workspace/lib/stores/scope/server";
 import { storeUrl } from "@workspace/lib/storefront";
 import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
 import { getLocale } from "next-intl/server";
-import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireSellerOrStaff } from "@/lib/auth/store-or-staff.server";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import {
   catalogLinkInputSchema,
@@ -23,19 +24,31 @@ import {
  * Shareable catalog links (ROADMAP.md F-11c). The seller comes from the
  * session; every store and product is checked against it. A link is a signed
  * token (`@workspace/lib/catalog-share`), nothing is stored: no migration.
+ *
+ * Staff (F-09d): with a store shared with the session user whose role has
+ * marketing.manage, the actions read and sign in the OWNER's account, for that
+ * store only (requireSellerOrStaff); everyone else exactly as before.
  */
 
 const ownActiveStore = (sellerId: string, storeId: string) =>
   and(eq(stores.id, storeId), eq(stores.sellerId, sellerId), isNull(stores.deletedAt), eq(stores.status, "active"));
 
-/** The seller's active stores, primary first. */
-export async function listCatalogShareStoresAction(): Promise<CatalogShareStore[]> {
+/**
+ * The seller's active stores, primary first. With the page's `storeId`, a
+ * staff member of that shared store gets only that store (F-09d).
+ */
+export async function listCatalogShareStoresAction(storeId?: string): Promise<CatalogShareStore[]> {
   try {
-    const { sellerId } = await requireSeller();
+    const { seller, shared } = await requireSellerOrStaff(storeId, "marketing.manage");
+    const { sellerId } = seller;
     const rows = await db
       .select({ id: stores.id, name: stores.name, siteStatus: stores.siteStatus, catalogMode: stores.catalogMode })
       .from(stores)
-      .where(and(eq(stores.sellerId, sellerId), isNull(stores.deletedAt), eq(stores.status, "active")))
+      .where(
+        shared
+          ? ownActiveStore(sellerId, shared.store.id)
+          : and(eq(stores.sellerId, sellerId), isNull(stores.deletedAt), eq(stores.status, "active")),
+      )
       .orderBy(desc(stores.isPrimary), asc(stores.createdAt));
     return rows.map((row) => ({
       id: row.id,
@@ -52,7 +65,7 @@ export async function listCatalogShareStoresAction(): Promise<CatalogShareStore[
 /** The store's categories as its website groups them (same keys as the store's catalog filter). */
 export async function listCatalogShareCategoriesAction(storeId: string): Promise<CatalogShareCategory[]> {
   try {
-    const { sellerId } = await requireSeller();
+    const { sellerId } = (await requireSellerOrStaff(storeId, "marketing.manage")).seller;
     const [store] = await db
       .select({ id: stores.id, catalogMode: stores.catalogMode })
       .from(stores)
@@ -79,8 +92,8 @@ export async function createCatalogLinkAction(input: unknown): Promise<CatalogLi
   const parsed = catalogLinkInputSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: "invalid" };
   try {
-    const { sellerId } = await requireSeller();
     const { storeId, source } = parsed.data;
+    const { sellerId } = (await requireSellerOrStaff(storeId, "marketing.manage")).seller;
     const [store] = await db
       .select({
         id: stores.id,

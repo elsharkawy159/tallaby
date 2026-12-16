@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Ban, CreditCard, PackageX, Percent, ReceiptText, ShoppingBag, Trophy, Truck, Wallet } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { formatNumber } from "@/lib/i18n/format";
-import { isAccessError, requireOrdersStore } from "@/lib/auth/require-seller.server";
+import { isAccessError, requireOrdersStore, resolveSharedStore } from "@/lib/auth/require-seller.server";
 import { getHomeTraffic } from "@/lib/analytics/home-traffic.server";
 import { isStoreViewsConfigured } from "@/lib/analytics/store-views.server";
 import { LEAD_RETENTION_DAYS } from "@workspace/lib/checkout-leads";
@@ -38,11 +38,16 @@ const CHART_GOVERNORATES = 8;
 /**
  * One store's report (ROADMAP.md F-15a). The store id from the URL is checked
  * against the session's seller, and an activated one, before any query runs.
+ * A store shared with the session user needs reports.view and the OWNER's
+ * order lock (F-09d); its report counts only this store's orders (storeOnly).
  */
 export async function StoreReportData({ storeId, range }: { storeId: string; range: ReportRange }) {
   let access;
+  let staff = false;
   try {
-    access = await requireOrdersStore(storeId);
+    const shared = await resolveSharedStore(storeId, "reports.view");
+    staff = shared !== null;
+    access = shared ?? (await requireOrdersStore(storeId));
   } catch (error) {
     if (isAccessError(error)) notFound();
     throw error;
@@ -53,7 +58,7 @@ export async function StoreReportData({ storeId, range }: { storeId: string; ran
   const unit = <MoneyText locale={locale}>{moneyUnitMarked(locale, storeUnit)}</MoneyText>;
   const period = reportPeriod(range);
   const [report, traffic] = await Promise.all([
-    getStoreReport(seller.sellerId, store.id, period.start, locale, storeUnit.currency),
+    getStoreReport(seller.sellerId, store.id, period.start, locale, storeUnit.currency, { storeOnly: staff }),
     getHomeTraffic(seller.sellerId, [store.id], range),
   ]);
   if (!report) notFound();

@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
+import type { StaffPermission } from "@workspace/lib/staff";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { SectionSelect } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
@@ -43,7 +44,16 @@ const HEADING =
  * Contact, policies and phone alerts are seller-account data (moved from the old /settings page, owner
  * 2026-11-27), shown under whichever store is open. Phone alerts only when push is set up.
  */
-export function StoreSettingsTabs({ storeId, phoneAlerts }: { storeId: string; phoneAlerts: boolean }) {
+export function StoreSettingsTabs({
+  storeId,
+  phoneAlerts,
+  staffPermissions = null,
+}: {
+  storeId: string;
+  phoneAlerts: boolean;
+  /** In a store shared with the user (F-09d): the role's permissions; only the pages it may open are listed. */
+  staffPermissions?: readonly StaffPermission[] | null;
+}) {
   const t = useTranslations("storeSettingsMenu");
   const pathname = usePathname();
   const router = useRouter();
@@ -51,7 +61,7 @@ export function StoreSettingsTabs({ storeId, phoneAlerts }: { storeId: string; p
   const base = `/stores/${storeId}/settings`;
 
   // The item list is shared with the command palette (store-settings-menu.lib.ts).
-  const groups = storeSettingsMenu(storeId, { phoneAlerts }).map((group) => ({
+  const groups = storeSettingsMenu(storeId, { phoneAlerts, staff: staffPermissions ? { permissions: staffPermissions } : null }).map((group) => ({
     label: t(`groups.${group.key}`),
     items: group.items.map((item) => ({ key: item.key, href: item.href, label: t(item.key), icon: item.icon, danger: item.danger })),
   }));

@@ -3,7 +3,7 @@
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { logServerError } from "@workspace/db/log";
 import { saveWassalhaSettings as save, type WassalhaOverview } from "@workspace/lib/integrations/server";
-import { requireStore } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { afterAppChange, appsAccessError, appsSaveLimiter } from "../../apps-action.lib";
 import type { StoreAppsErrorKey, StoreAppsResult } from "../../apps.dto";
 
@@ -28,7 +28,7 @@ export type WassalhaForm = {
 
 export async function saveWassalha(storeId: string, input: WassalhaForm): Promise<StoreAppsResult<WassalhaOverview>> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "integrations.manage", { forWrite: true });
     if (!appsSaveLimiter.check(`apps:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const note = typeof input?.note === "string" ? input.note.trim() : "";

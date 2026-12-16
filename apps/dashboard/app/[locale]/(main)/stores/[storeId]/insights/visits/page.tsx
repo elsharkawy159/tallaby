@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { logServerError } from "@workspace/db/log";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { PageContainer, PageHeader } from "@/components/seller-ui";
-import { loadStorePage } from "@/lib/stores/store-page.server";
+import { loadStorePageFor } from "@/lib/stores/store-page.server";
 import { parseStoreViewsRange, type StoreViewsReport } from "@/lib/analytics/store-views.lib";
 import { getStoreViews, isStoreViewsConfigured } from "@/lib/analytics/store-views.server";
 import { ChartSkeleton, ListCardSkeleton } from "@/app/[locale]/(main)/_components/home.skeletons";
@@ -54,7 +54,7 @@ export default function StoreVisitsPage({
 }
 
 async function AnalyticsDescription({ params }: { params: StoreParams }) {
-  const [store, t] = await Promise.all([params.then((p) => loadStorePage(p.storeId)), getTranslations("storeAnalytics")]);
+  const [store, t] = await Promise.all([params.then(async (p) => (await loadStorePageFor(p.storeId, "reports.view")).store), getTranslations("storeAnalytics")]);
   return t("description", { store: store.name });
 }
 
@@ -66,7 +66,7 @@ async function StoreAnalyticsContent({
   searchParams: Promise<{ range?: string | string[] }>;
 }) {
   const [{ storeId }, query] = await Promise.all([params, searchParams]);
-  const store = await loadStorePage(storeId);
+  const { store } = await loadStorePageFor(storeId, "reports.view");
   const range = parseStoreViewsRange(query.range);
 
   let report: StoreViewsReport | null = null;

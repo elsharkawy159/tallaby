@@ -13,7 +13,8 @@ import {
   type StoreShippingZone,
 } from "@workspace/lib/stores/server";
 import type { ShippingMode } from "@workspace/lib/shipping/mode";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import type { StoreShippingErrorKey, StoreShippingResult } from "./shipping.dto";
 
@@ -42,7 +43,7 @@ async function run<T>(
   fn: (sellerId: string, actorId: string, id: string) => Promise<{ success: true; data: T } | { success: false; error: string }>,
 ): Promise<StoreShippingResult<T>> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "store.settings", { forWrite: true });
     if (!limiter.check(`shipping:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
     const result = await fn(seller.sellerId, seller.userId, store.id);
     if (!result.success) return { success: false, error: ERRORS[result.error] ?? "generic" };

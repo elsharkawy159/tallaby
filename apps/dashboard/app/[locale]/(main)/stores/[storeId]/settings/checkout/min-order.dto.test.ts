@@ -64,6 +64,8 @@ vi.mock("@/lib/auth/require-seller.server", () => ({
     return { seller: { sellerId: "seller-1" }, store: { id: String(args[0]), subdomain: "shop" } };
   },
   isAccessError: (error: unknown) => (error as { code?: string })?.code === "store_not_found",
+  // requireStoreOrStaff (F-09d): not a shared store, so the owner path runs.
+  resolveStaffStore: async () => null,
 }));
 vi.mock("@workspace/cache", () => ({
   applyInvalidation: async (inv: unknown) => {

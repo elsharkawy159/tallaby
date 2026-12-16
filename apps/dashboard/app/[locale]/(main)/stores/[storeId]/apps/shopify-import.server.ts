@@ -9,7 +9,8 @@ import {
   type ShopifyPreview,
   type StoreIntegrationSummary,
 } from "@workspace/lib/integrations/server";
-import { requireStore } from "@/lib/auth/require-seller.server";
+import { AccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { type StoredPhoto, shrinkStoredPhoto } from "@/lib/images/shrink-photo.server";
 import { getServiceClient } from "@workspace/db/supabase/service";
@@ -51,7 +52,7 @@ export async function connectShopifyStore(
   input: { shopDomain?: string; accessToken?: string },
 ): Promise<StoreAppsResult<StoreIntegrationSummary>> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireShopifyStore(String(storeId));
     if (!appsSaveLimiter.check(`apps:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
     const raw = {
       shopDomain: typeof input?.shopDomain === "string" ? input.shopDomain : "",
@@ -71,7 +72,7 @@ export async function connectShopifyStore(
 
 export async function previewShopifyStore(storeId: string): Promise<StoreAppsResult<ShopifyPreview>> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireShopifyStore(String(storeId));
     if (!previewLimiter.check(`shopify-preview:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
     const result = await previewShopifyImport(seller.sellerId, store.id, { apiVersion: apiVersion() });
     if (!result.success) return { success: false, error: ERRORS[result.error] ?? "generic" };
@@ -88,6 +89,17 @@ function todayFolder(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+/**
+ * The owner: exactly `requireStore(storeId, { forWrite: true })`. A staff member
+ * of this shared store needs integrations.manage AND products.manage, since an
+ * import writes products (the manager, F-09d); the OWNER's account is used.
+ */
+async function requireShopifyStore(storeId: string) {
+  const access = await requireStoreOrStaff(storeId, "integrations.manage", { forWrite: true });
+  if (access.actor.kind === "staff" && !access.actor.permissions.includes("products.manage")) throw new AccessError("forbidden");
+  return access;
+}
+
 const MAP_KEYS = 200;
 
 export async function importShopifyBatch(
@@ -95,7 +107,7 @@ export async function importShopifyBatch(
   input: { cursor?: string | null; categoryMap?: Record<string, string>; defaultCategoryId?: string },
 ): Promise<StoreAppsResult<ShopifyChunkResult>> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireShopifyStore(String(storeId));
     if (!batchLimiter.check(`shopify-batch:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const cursor = typeof input?.cursor === "string" && input.cursor.length <= 512 ? input.cursor : null;
@@ -107,7 +119,7 @@ export async function importShopifyBatch(
       }
     }
 
-    // The products bucket has no write policies (0153); requireStore checked the seller above.
+    // The products bucket has no write policies (0153); requireShopifyStore checked the store above.
     const supabase = getServiceClient();
     const result = await importShopifyChunk(
       seller.sellerId,

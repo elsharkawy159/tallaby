@@ -43,7 +43,7 @@ import {
   type ResolvedGroup,
   type ResolvedLink,
 } from "./sidebar.config";
-import { permissionsForRole } from "@workspace/lib/staff";
+import { permissionsForRole, type StaffPermission } from "@workspace/lib/staff";
 import { StoreSwitcher, type SharedSwitcherStore, type SwitcherStore } from "./store-switcher.client";
 import {
   CopyPageLinkButton,
@@ -93,6 +93,8 @@ type DrawerPanel = { panel: "main" | "settings"; animate: boolean };
 
 type DrawerNav = DrawerPanel & {
   phoneAlerts: boolean;
+  /** The drawer's settings panel store, when it is one shared with the user (F-09d): the role's permissions. */
+  staff: { permissions: readonly StaffPermission[] } | null;
   setPanel: (panel: "main" | "settings") => void;
   close: () => void;
 };
@@ -185,9 +187,14 @@ export const Sidebar = ({
       setDrawerPanel({ panel: isStoreSettingsPath(pathname, currentStoreId) ? "settings" : "main", animate: false });
     }
   }
+  // The settings panel lists the selected store's pages; a shared one only those its role may open (F-09d).
+  const drawerSharedRole = stores.some((s) => s.id === selectedStoreId)
+    ? null
+    : (shared.find((s) => s.id === selectedStoreId)?.role ?? null);
   const drawerNav: DrawerNav = {
     ...drawerPanel,
     phoneAlerts,
+    staff: drawerSharedRole ? { permissions: permissionsForRole(drawerSharedRole) } : null,
     setPanel: (panel) => setDrawerPanel({ panel, animate: true }),
     close: closeMobile,
   };
@@ -592,6 +599,7 @@ const SidebarContent = ({
             <SettingsDrawerPanel
               storeId={selectedStoreId}
               phoneAlerts={drawer.phoneAlerts}
+              staff={drawer.staff}
               onBack={() => drawer.setPanel("main")}
               onNavigate={drawer.close}
               backRef={backRef}

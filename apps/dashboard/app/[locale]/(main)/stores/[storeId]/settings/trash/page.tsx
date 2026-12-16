@@ -27,9 +27,10 @@ export default function StoreTrashPage({ params }: { params: Promise<{ storeId: 
 }
 
 async function StoreTrashPageContent({ params }: { params: Promise<{ storeId: string }> }) {
-  const { seller, store, inStore } = await loadProductStorePage((await params).storeId);
+  // Also a staff member with products.manage (F-09d), in the OWNER's account; deleting for good needs products.purge.
+  const { actor, seller, store, inStore } = await loadProductStorePage((await params).storeId, "products.manage");
   const locale = (await getLocale()) === "en" ? "en" : "ar";
   const items = await listTrashedProducts(seller.sellerId, locale, { inStore });
 
-  return <ProductTrash storeId={store.id} items={items} />;
+  return <ProductTrash storeId={store.id} items={items} canPurge={actor.permissions.includes("products.purge")} />;
 }

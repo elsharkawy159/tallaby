@@ -9,7 +9,8 @@ import { getBillingState } from "@workspace/lib/billing/server";
 import { storeCategoryFor } from "@workspace/lib/stores";
 import { getStore } from "@workspace/lib/stores/server";
 import { storeCategoryGroups } from "@workspace/lib/store-sites/catalog-data";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { AI_SEO_FEATURE, AI_SEO_LIMITS, aiSeoOutputSchema, type AiSeoErrorCode, type AiSeoResult, type AiSeoTarget } from "./ai-seo.dto";
@@ -39,9 +40,10 @@ const fail = (error: AiSeoErrorCode): AiSeoResult => ({ ok: false, error });
 
 export async function writeSeoWithAi(storeId: string, target: AiSeoTarget): Promise<AiSeoResult> {
   // The store comes from the session seller; requireStore refuses a foreign or read-only one.
+  // A manager of a shared store (store.settings, F-09d) uses the OWNER's credits and daily cap.
   let sellerId: string;
   try {
-    sellerId = (await requireStore(String(storeId ?? ""), { forWrite: true })).seller.sellerId;
+    sellerId = (await requireStoreOrStaff(String(storeId ?? ""), "store.settings", { forWrite: true })).seller.sellerId;
   } catch (error) {
     if (!isAccessError(error)) throw error;
     return fail(error.code === "store_read_only" ? "readOnly" : "notFound");

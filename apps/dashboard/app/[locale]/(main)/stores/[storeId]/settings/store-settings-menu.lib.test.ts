@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { permissionsForRole, type StaffPermission } from "@workspace/lib/staff";
 import { STORE_SETTINGS_MENU, activeStoreSettingsKey, isStoreSettingsPath, storeSettingsMenu } from "./store-settings-menu.lib";
 
 const STORE = "33333333-3333-4333-8333-333333333333";
@@ -60,5 +61,27 @@ describe("isStoreSettingsPath (which drawer panel opens)", () => {
     expect(isStoreSettingsPath("/settings/plan", STORE)).toBe(false);
     expect(isStoreSettingsPath(`/stores/${OTHER}/settings`, STORE)).toBe(false);
     expect(isStoreSettingsPath(BASE, null)).toBe(false);
+  });
+});
+
+describe("storeSettingsMenu in a store shared with the user (F-09d)", () => {
+  const keys = (permissions: readonly StaffPermission[] | null) =>
+    storeSettingsMenu(STORE, { phoneAlerts: true, staff: permissions ? { permissions } : null }).flatMap((g) => g.items.map((i) => i.key));
+  const OWNER_ONLY = ["contact", "policies", "staff", "payments", "domain", "phoneAlerts", "deleteAccount"];
+
+  it("lists the store pages to a manager and never an owner-only one", () => {
+    const manager = keys(permissionsForRole("manager"));
+    expect(manager).toEqual(["general", "languages", "checkout", "delivery", "protection", "souq", "seo", "social", "tracking", "storeApp", "trash"]);
+    for (const key of OWNER_ONLY) expect(manager).not.toContain(key);
+  });
+
+  it("lists only Trash to the products role and nothing to the orders and website roles", () => {
+    expect(keys(permissionsForRole("products"))).toEqual(["trash"]);
+    expect(keys(permissionsForRole("orders"))).toEqual([]);
+    expect(keys(permissionsForRole("website"))).toEqual([]);
+  });
+
+  it("leaves the owner's menu unchanged", () => {
+    expect(keys(null)).toEqual(STORE_SETTINGS_MENU.flatMap((g) => g.items.map((i) => i.key)));
   });
 });

@@ -2,7 +2,8 @@
 
 import { applyInvalidation, souqTags } from "@workspace/cache";
 import { getSouqExclusionTables, setSouqProductsListed } from "@workspace/lib/souq/seller/server";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { souqListingInputSchema } from "./souq.dto";
@@ -23,7 +24,7 @@ export type SouqListingResult =
 
 export async function setSouqListingAction(storeId: string, input: unknown): Promise<SouqListingResult> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "store.settings", { forWrite: true });
     const parsed = souqListingInputSchema.safeParse(input);
     if (!parsed.success) return { success: false, error: "invalid" };
     if (!saveLimiter.check(`store-souq:${seller.sellerId}`)) return { success: false, error: "rateLimited" };

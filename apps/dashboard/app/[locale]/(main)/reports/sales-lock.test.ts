@@ -12,14 +12,20 @@ const touchDb = () => {
 vi.mock("@/lib/auth/require-seller.server", () => ({
   currentOrderLock: async () => ({ activated: !state.locked, ordersLocked: state.locked, firstOrderId: null, pendingReview: false, grace: null }),
   loadOrderAccessLock: async () => ({ activated: !state.locked, ordersLocked: state.locked, firstOrderId: null, pendingReview: false, grace: null }),
+  loadOrderLock: async () => ({ activated: !state.locked, ordersLocked: state.locked, firstOrderId: null, pendingReview: false, grace: null }),
 }));
-vi.mock("@/components/orders/orders-locked", () => ({ OrdersLocked: () => null }));
+vi.mock("@/components/orders/orders-locked", () => ({ OrdersLocked: () => null, StaffOrdersLocked: () => null }));
 vi.mock("@/lib/stores/current-store.server", () => ({ getSellerStores: touchDb }));
 // Reports is under its store since F-145d: the store check comes first (a foreign store is a 404).
 vi.mock("@/lib/stores/store-page.server", () => ({
-  loadStorePageAccess: async (storeId: string) => {
+  // Staff may open it with reports.view (F-09d); the owner path is the same check.
+  loadStorePageAccessFor: async (storeId: string) => {
     if (storeId === "foreign") throw new Error("NEXT_NOT_FOUND");
-    return { id: storeId, sellerId: "seller-1", name: "Store", subdomain: "store", isPrimary: true, status: "active" };
+    return {
+      actor: { kind: "owner" },
+      seller: { sellerId: "seller-1" },
+      store: { id: storeId, sellerId: "seller-1", name: "Store", subdomain: "store", isPrimary: true, status: "active" },
+    };
   },
 }));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => () => "" }));

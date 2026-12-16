@@ -94,3 +94,20 @@ export const loadStorePageFor = cache(
     }
   },
 );
+
+/**
+ * A Store settings page (F-09d). The store is read once per request with the
+ * settings layout (`loadStorePageFor(storeId, "member")`); then `permission`:
+ * a staff member whose role lacks it gets a 404, and `"owner"` keeps the page
+ * owner only. The owner has every permission, so the owner path is
+ * loadStorePage's (same checks, same redirects).
+ */
+export async function loadStoreSettingsPage(
+  storeId: string,
+  permission: StaffPermission | "owner",
+): Promise<{ actor: StoreActor; seller: SellerContext; store: StoreRow }> {
+  const page = await loadStorePageFor(storeId, "member");
+  const allowed = permission === "owner" ? page.actor.kind === "owner" : page.actor.permissions.includes(permission);
+  if (!allowed) notFound();
+  return page;
+}

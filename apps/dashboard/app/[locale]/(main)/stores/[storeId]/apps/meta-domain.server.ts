@@ -2,7 +2,7 @@
 
 import { applyInvalidation, invalidateStorefront } from "@workspace/cache";
 import { updateStoreFacebookDomainVerification } from "@workspace/lib/stores/server";
-import { requireStore } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { appsAccessError, appsSaveLimiter } from "./apps-action.lib";
 import type { StoreAppsResult } from "./apps.dto";
 
@@ -17,7 +17,7 @@ export async function saveMetaDomainVerification(
   token: string,
 ): Promise<StoreAppsResult<{ token: string | null }>> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "integrations.manage", { forWrite: true });
     if (!appsSaveLimiter.check(`apps:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const result = await updateStoreFacebookDomainVerification(seller.sellerId, store.id, String(token ?? ""));

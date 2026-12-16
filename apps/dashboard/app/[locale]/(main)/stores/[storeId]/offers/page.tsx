@@ -10,7 +10,7 @@ import { parseStoreSalesPopup } from "@workspace/lib/stores/sales-popup";
 import { PageContainer, PageHeader, Row, Rows, SellerCard, Tag } from "@/components/seller-ui";
 import { Link } from "@/i18n/navigation";
 import { FormCardSkeleton } from "@/app/[locale]/(main)/_components/page.skeletons";
-import { loadStorePage } from "@/lib/stores/store-page.server";
+import { loadStorePageFor } from "@/lib/stores/store-page.server";
 import { AppLogo } from "../apps/app-logo";
 import { offerTools, type OfferTool } from "./offers.lib";
 
@@ -42,8 +42,8 @@ export default function OffersPage({ params }: { params: StoreParams }) {
 
 async function OffersContent({ params }: { params: StoreParams }) {
   const { storeId } = await params;
-  // The session seller's store or a 404 (rule 5); every read below filters by its seller and id.
-  const store = await loadStorePage(storeId);
+  // The session seller's store, or a shared one for marketing.manage (F-09d), or a 404 (rule 5); every read below filters by its owner and id.
+  const { store } = await loadStorePageFor(storeId, "marketing.manage");
   const [downsellOn, t, tNav, locale] = await Promise.all([
     // A read failure shows the switch as off instead of breaking the page.
     isStoreAppActive(store.sellerId, store.id, DOWNSELL_APP).catch(() => false),

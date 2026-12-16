@@ -11,7 +11,10 @@ import {
 } from "@workspace/lib/integrations/server";
 import { ORDER_EMAILS_APP, setOrderEmailsInstalled, WHATSAPP_APP } from "@workspace/lib/order-messages/server";
 import { setStoreWhatsAppEnabled } from "@workspace/lib/whatsapp/store/server";
+import { getApp } from "@workspace/apps";
 import { requireStore } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
+import { staffMayUseApp, staffMayUseProvider } from "./app-staff.lib";
 import { afterAppChange, appsAccessError, appsSaveLimiter } from "./apps-action.lib";
 import type { StoreAppsErrorKey, StoreAppsResult } from "./apps.dto";
 
@@ -19,7 +22,31 @@ import type { StoreAppsErrorKey, StoreAppsResult } from "./apps.dto";
  * Store › Apps (PLAN.md §9, P7-02). storeId is explicit and re-checked with
  * requireStore; only a validated public id is stored. A change invalidates
  * that store's tracking tag only, so its storefront picks it up at once.
+ *
+ * Staff (F-09d): a manager of a shared store (integrations.manage) connects,
+ * requests and disconnects apps, in the OWNER's account; installing or
+ * removing goes through `requireInstallAccess`: only free apps that aren't
+ * owner only (app-staff.lib.ts), since a paid one charges the owner's wallet.
  */
+
+/**
+ * The store for installing or removing `appKey`: exactly `requireStore` for
+ * the owner; a staff member with integrations.manage only for a free app that
+ * isn't owner only (else `not_found`, as for any other refused store).
+ */
+async function requireInstallAccess(storeId: string, appKey: string) {
+  const app = getApp(appKey);
+  return app && staffMayUseApp(app)
+    ? requireStoreOrStaff(storeId, "integrations.manage", { forWrite: true })
+    : requireStore(storeId, { forWrite: true });
+}
+
+/** `requireInstallAccess` for a connection: staff only for a provider of an app they may use (never a payment gateway). */
+async function requireProviderAccess(storeId: string, provider: string) {
+  return staffMayUseProvider(provider)
+    ? requireStoreOrStaff(storeId, "integrations.manage", { forWrite: true })
+    : requireStore(storeId, { forWrite: true });
+}
 
 const ERRORS: Record<string, StoreAppsErrorKey> = {
   invalid_id: "invalidId",
@@ -35,7 +62,7 @@ export async function connectStoreApp(
   id: string,
 ): Promise<StoreAppsResult<StoreIntegrationSummary>> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireProviderAccess(String(storeId), String(provider));
     if (!appsSaveLimiter.check(`apps:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const result = await connectIdentifierIntegration(seller.sellerId, seller.userId, store.id, String(provider), id);
@@ -76,7 +103,7 @@ const INSTALL_ERRORS: Record<AppInstallError, StoreAppsErrorKey> = {
 /** Asks for an app that isn't open yet (F-62). Saved once per store; the Admin bell announces it. */
 export async function requestApp(storeId: string, appKey: string): Promise<StoreAppsResult<null>> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireInstallAccess(String(storeId), String(appKey));
     if (!appsSaveLimiter.check(`apps:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const result = await requestStoreApp({
@@ -98,7 +125,7 @@ export async function requestApp(storeId: string, appKey: string): Promise<Store
 /** Installs a catalog app. The price comes from the catalog; a paid app is charged to the store wallet (F-47). */
 export async function installApp(storeId: string, appKey: string): Promise<StoreAppsResult<null>> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireInstallAccess(String(storeId), String(appKey));
     if (!appsSaveLimiter.check(`apps:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const turnedOn = await setOrderMessageApp(seller.sellerId, store.id, String(appKey), true);
@@ -129,7 +156,7 @@ export async function installApp(storeId: string, appKey: string): Promise<Store
 /** Removes an installed app. `endsAt` is set when a paid month keeps it until then (F-47). */
 export async function uninstallApp(storeId: string, appKey: string): Promise<StoreAppsResult<{ endsAt: string | null }>> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireInstallAccess(String(storeId), String(appKey));
     if (!appsSaveLimiter.check(`apps:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const turnedOff = await setOrderMessageApp(seller.sellerId, store.id, String(appKey), false);
@@ -154,7 +181,7 @@ export async function uninstallApp(storeId: string, appKey: string): Promise<Sto
 
 export async function disconnectStoreApp(storeId: string, provider: string): Promise<StoreAppsResult<null>> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireProviderAccess(String(storeId), String(provider));
     if (!appsSaveLimiter.check(`apps:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     // Google Sheets also revokes its token at Google before the row goes (P7-06).

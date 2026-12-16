@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { PageContainer, PageHeader, SectionCard } from "@/components/seller-ui";
-import { loadStorePageAccess } from "@/lib/stores/store-page.server";
+import { loadStorePageAccessFor } from "@/lib/stores/store-page.server";
 import { ProductStoreProvider } from "@/app/[locale]/(main)/stores/[storeId]/products/_components/product-store.client";
 import { CatalogShareForm } from "@/app/[locale]/(main)/marketing/catalog/catalog-share.client";
 
@@ -39,7 +39,7 @@ export default function StoreCatalogSharePage({ params }: Props) {
 
 async function CatalogShareContent({ params }: Props) {
   // A missing, deleted or foreign store is a 404 (rule 5); the share actions check the store again.
-  const store = await loadStorePageAccess((await params).storeId);
+  const { store } = await loadStorePageAccessFor((await params).storeId, "marketing.manage");
   return (
     <ProductStoreProvider storeId={store.id}>
       {/* A new store is a new form (its categories, no stale link). */}

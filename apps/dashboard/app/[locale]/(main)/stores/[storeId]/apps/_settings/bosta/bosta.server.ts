@@ -10,7 +10,7 @@ import {
   type BostaOverview,
 } from "@workspace/lib/integrations/server";
 import type { BostaPickupLocation } from "@workspace/lib/shipping/bosta";
-import { requireStore } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { afterAppChange, appsAccessError, appsSaveLimiter } from "../../apps-action.lib";
 import type { StoreAppsErrorKey, StoreAppsResult } from "../../apps.dto";
@@ -51,7 +51,7 @@ export type BostaKeyResult = { overview: BostaOverview; pickupLocations: BostaPi
 /** Wizard step 3 / "Replace key": verify with Bosta, then save. An empty key re-checks the saved one. */
 export async function verifyBostaKey(storeId: string, apiKey: string): Promise<StoreAppsResult<BostaKeyResult>> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "integrations.manage", { forWrite: true });
     if (!verifyLimiter.check(`bosta-verify:${store.id}`)) return { success: false, error: "rateLimited" };
 
     const result = await saveBostaKey(seller.sellerId, seller.userId, store.id, typeof apiKey === "string" ? apiKey : "");
@@ -80,7 +80,7 @@ export type BostaSettingsForm = {
 /** Wizard step 4, the settings view and the Shipping page's "Create Bosta shipments" choice. */
 export async function updateBostaSettings(storeId: string, input: BostaSettingsForm): Promise<StoreAppsResult<BostaOverview>> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "integrations.manage", { forWrite: true });
     if (!appsSaveLimiter.check(`apps:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const result = await saveBostaSettings(seller.sellerId, store.id, input);
@@ -99,7 +99,7 @@ export async function updateBostaSettings(storeId: string, input: BostaSettingsF
 /** "Test connection": the saved key can still read the Bosta account. */
 export async function testBosta(storeId: string): Promise<StoreAppsResult<BostaPickupLocation[]>> {
   try {
-    const { seller, store } = await requireStore(String(storeId));
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "integrations.manage");
     if (!testLimiter.check(`apps-test:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const tested = await testStoreBosta(seller.sellerId, store.id);
@@ -119,7 +119,7 @@ export async function testBosta(storeId: string): Promise<StoreAppsResult<BostaP
 /** The account's pickup locations for the settings form, loaded after the page renders. */
 export async function loadBostaPickupLocations(storeId: string): Promise<StoreAppsResult<BostaPickupLocation[]>> {
   try {
-    const { seller, store } = await requireStore(String(storeId));
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "integrations.manage");
     if (!testLimiter.check(`apps-test:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
     const result = await listStoreBostaPickupLocations(seller.sellerId, store.id);
     return result.success ? { success: true, data: result.data } : { success: false, error: ERRORS[result.error] ?? "generic" };

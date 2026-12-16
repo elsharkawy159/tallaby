@@ -4,12 +4,13 @@ import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.se
 import { applyInvalidation, invalidateStorefront } from "@workspace/cache";
 import { and, db, eq, sql, stores } from "@workspace/db";
 import { normalizeTopLoaderInput, type StoreTopLoaderSettings } from "@workspace/lib/stores/top-loader";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 
 /**
  * Store › Apps › Top loader (owner, 2026-11-27). storeId is explicit and
- * re-checked with requireStore; the input is cleaned again on the server and
+ * re-checked with requireStoreOrStaff (owner, or integrations.manage staff, F-09d); the input is cleaned again on the server and
  * saved in `stores.settings.topLoader` (other keys kept). The storefront
  * profile carrying it is cached, so the store's hosts are invalidated.
  */
@@ -22,7 +23,7 @@ export type StoreTopLoaderResult =
 
 export async function saveStoreTopLoader(storeId: string, input: unknown): Promise<StoreTopLoaderResult> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "integrations.manage", { forWrite: true });
     if (!saveLimiter.check(`store-top-loader:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const settings = normalizeTopLoaderInput(input);

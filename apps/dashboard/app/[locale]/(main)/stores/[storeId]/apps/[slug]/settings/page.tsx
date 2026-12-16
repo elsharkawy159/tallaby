@@ -6,6 +6,7 @@ import { getLocale } from "next-intl/server";
 import { appPaths, getAppBySlug } from "@workspace/apps";
 import { loadAppCenterPage } from "../../app-center.data";
 import { APP_SETTINGS_SCREENS } from "../../_settings/settings-routes.data";
+import { staffMayUseApp } from "../../app-staff.lib";
 
 export const instant = true;
 
@@ -26,7 +27,9 @@ async function AppSettingsPageContent({ params }: { params: Promise<{ storeId: s
   const { storeId, slug } = await params;
   const manifest = getAppBySlug(slug);
   if (!manifest) notFound();
-  const { store, state, readOnly } = await loadAppCenterPage(storeId);
+  const { store, state, readOnly, staff } = await loadAppCenterPage(storeId);
+  // Owner-only and paid apps (payments, API keys, AI connections …) are a 404 for staff (F-09d, app-staff.lib.ts).
+  if (staff && !staffMayUseApp(manifest)) notFound();
   if (!manifest.settingsRoute) redirect({ href: appPaths.detail(store.id, manifest), locale: await getLocale() });
 
   return <div className="flex flex-col gap-5">{await APP_SETTINGS_SCREENS[manifest.settingsRoute]({ store, manifest, state, readOnly })}</div>;

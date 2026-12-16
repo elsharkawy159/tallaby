@@ -4,7 +4,8 @@ import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.se
 import { applyInvalidation, invalidateStorefront } from "@workspace/cache";
 import { priceRoundingSchema } from "@workspace/lib/products/price-rounding";
 import { setStorePriceRounding } from "@workspace/lib/stores/server";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import type { PriceRoundingSaveResult } from "./price-rounding.dto";
 
@@ -18,7 +19,7 @@ const saveLimiter = createRateLimiter({ limit: 30, windowMs: 10 * 60_000 });
  */
 export async function saveStorePriceRounding(storeId: string, input: unknown): Promise<PriceRoundingSaveResult> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "store.settings", { forWrite: true });
     if (!saveLimiter.check(`store-price-rounding:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     let rule = null;

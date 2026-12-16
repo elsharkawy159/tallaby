@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import {
   buildGoogleAuthUrl,
@@ -34,10 +34,16 @@ const order = (id: string, createdAt: string, overrides: Partial<SheetOrder> = {
 
 describe("OAuth state", () => {
   const key = deriveOAuthStateKey(randomBytes(32));
-  const payload = { sellerId: "seller-a", storeId: "store-a1", nonce: "n0nce" };
+  const payload = { sellerId: "seller-a", storeId: "store-a1", nonce: "n0nce", userId: "staff-x" };
 
-  it("round-trips the seller, store and nonce", () => {
+  it("round-trips the seller, store, nonce and the user who started it", () => {
     expect(verifyOAuthState(signOAuthState(payload, key), key)).toEqual(payload);
+  });
+
+  it("reads a state signed before it carried a user as the owner's (F-09d)", () => {
+    const encoded = Buffer.from(JSON.stringify({ s: "store-a1", u: "seller-a", n: "n0nce", e: Date.now() + 60_000 })).toString("base64url");
+    const legacy = `${encoded}.${createHmac("sha256", key).update(encoded).digest("base64url")}`;
+    expect(verifyOAuthState(legacy, key)).toEqual({ sellerId: "seller-a", storeId: "store-a1", nonce: "n0nce", userId: "seller-a" });
   });
 
   it("rejects tampering, another key, expiry and junk", () => {

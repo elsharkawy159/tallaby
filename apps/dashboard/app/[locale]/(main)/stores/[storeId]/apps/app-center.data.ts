@@ -9,17 +9,23 @@ import { getOrderEmailSwitches, isOrderMessageApp, ORDER_EMAILS_APP, WHATSAPP_AP
 import { getWhatsAppGlobalSettings, isStoreWhatsAppOn } from "@workspace/lib/whatsapp/store/server";
 import { loadSeller } from "@/lib/auth/require-seller.server";
 import { isGoogleSheetsConfigured } from "@/lib/integrations/google-oauth.server";
-import { loadStorePage } from "@/lib/stores/store-page.server";
+import { loadStorePageFor } from "@/lib/stores/store-page.server";
 import { getStoreWalletBalance } from "../../../wallet/store-wallet.server";
 import type { AppCenterStoreState } from "./app-center.lib";
 
 /**
  * One store's App Center state (ROADMAP.md F-93). Every query is scoped to the
- * session seller's store (`loadStorePage` already checked it; the lib queries
+ * session seller's store (`loadStorePageFor` already checked it; the lib queries
  * filter by seller and store again, rule 5). Never cached: install state is
  * per store and changes on every connect (rule 8).
+ *
+ * `staff` (F-09d): a staff member of a shared store never gets the OWNER's
+ * plan or wallet balance (T3); they see only free apps (app-staff.lib.ts).
  */
-export async function loadAppCenterState(store: StoreRow): Promise<AppCenterStoreState & { summaries: StoreIntegrationSummary[] }> {
+export async function loadAppCenterState(
+  store: StoreRow,
+  { staff = false }: { staff?: boolean } = {},
+): Promise<AppCenterStoreState & { summaries: StoreIntegrationSummary[] }> {
   const [integrations, installs, requests, billing, whatsappOn, emailSwitches, whatsappGlobal, seller, wallet] = await Promise.all([
     listStoreIntegrations(store.sellerId, store.id),
     listStoreAppInstalls(store.sellerId, store.id),
@@ -31,8 +37,8 @@ export async function loadAppCenterState(store: StoreRow): Promise<AppCenterStor
     getOrderEmailSwitches(store.id),
     getWhatsAppGlobalSettings(),
     // F-110: Pro makes a free-with-Pro app free; the wallet balance decides the "Top up wallet" hint (sellers.id = the store's seller, rule 5).
-    loadSeller(store.sellerId),
-    getStoreWalletBalance(store.sellerId),
+    staff ? null : loadSeller(store.sellerId),
+    staff ? null : getStoreWalletBalance(store.sellerId),
   ]);
   if (!integrations) notFound();
   return {
@@ -55,9 +61,13 @@ export async function loadAppCenterState(store: StoreRow): Promise<AppCenterStor
 /**
  * The store and its App Center state, once per request: the app layout and
  * its pages both call this (React `cache`, keyed by the store id string).
+ * The owner, or a staff member of this shared store with integrations.manage
+ * (F-09d; any other role or store is a 404). `staff` is true for the latter:
+ * the pages then leave out and 404 the owner-only and paid apps (app-staff.lib.ts).
  */
 export const loadAppCenterPage = cache(async (storeId: string) => {
-  const store = await loadStorePage(storeId);
-  const state = await loadAppCenterState(store);
-  return { store, state, readOnly: store.status !== "active" };
+  const { actor, store } = await loadStorePageFor(storeId, "integrations.manage");
+  const staff = actor.kind === "staff";
+  const state = await loadAppCenterState(store, { staff });
+  return { store, state, readOnly: store.status !== "active", staff };
 });

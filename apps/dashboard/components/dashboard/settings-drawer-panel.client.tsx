@@ -3,6 +3,7 @@
 import { Fragment, type Ref } from "react";
 import { ChevronLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { StaffPermission } from "@workspace/lib/staff";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import {
@@ -24,12 +25,15 @@ const DANGER = "text-destructive hover:text-destructive [&_svg]:text-destructive
 export function SettingsDrawerPanel({
   storeId,
   phoneAlerts,
+  staff = null,
   onBack,
   onNavigate,
   backRef,
 }: {
   storeId: string;
   phoneAlerts: boolean;
+  /** In a store shared with the user (F-09d): the role's permissions; owner-only pages are hidden. */
+  staff?: { permissions: readonly StaffPermission[] } | null;
   onBack: () => void;
   /** Closes the drawer: a tap on the current page (or a `#section` of it) does not change the path. */
   onNavigate: () => void;
@@ -37,7 +41,7 @@ export function SettingsDrawerPanel({
 }) {
   const t = useTranslations();
   const pathname = usePathname();
-  const groups = storeSettingsMenu(storeId, { phoneAlerts });
+  const groups = storeSettingsMenu(storeId, { phoneAlerts, staff });
   const activeKey = activeStoreSettingsKey(
     groups.flatMap((group) => group.items),
     pathname,

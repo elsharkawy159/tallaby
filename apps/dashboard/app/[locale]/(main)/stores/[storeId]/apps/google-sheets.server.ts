@@ -7,7 +7,8 @@ import {
   exportStoreOrdersToSheet,
   type ExportSummary,
 } from "@workspace/lib/integrations/server";
-import { requireOrdersStore, requireStore } from "@/lib/auth/require-seller.server";
+import { AccessError, requireOrdersStore, resolveSharedStore } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { afterAppChange, appsAccessError } from "./apps-action.lib";
 import type { StoreAppsErrorKey, StoreAppsResult } from "./apps.dto";
@@ -16,6 +17,11 @@ import type { StoreAppsErrorKey, StoreAppsResult } from "./apps.dto";
  * Store › Apps › Google Sheets (PLAN.md §9.2, P7-06): create the sheet and
  * export that store's orders on demand. Not reachable when the Google OAuth
  * env is unset (the page shows the app as "Soon").
+ *
+ * Staff (F-09d): a manager of a shared store (integrations.manage) creates the
+ * sheet; exporting orders also needs orders.view and customers.view (names and
+ * phones, T9) and the OWNER's order lock applies. The sheet has no fee or
+ * wallet column. Every query uses the OWNER's account and this store.
  */
 
 const limiter = createRateLimiter({ limit: 20, windowMs: 10 * 60_000 });
@@ -37,7 +43,7 @@ export async function createGoogleSheet(storeId: string): Promise<StoreAppsResul
   try {
     const client = readGoogleClientEnv();
     if (!client) return { success: false, error: "notAvailable" };
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "integrations.manage", { forWrite: true });
     if (!limiter.check(`google:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const t = await getTranslations("storeApps.googleSheets");
@@ -62,7 +68,11 @@ export async function exportOrdersToGoogleSheet(storeId: string): Promise<StoreA
   try {
     const client = readGoogleClientEnv();
     if (!client) return { success: false, error: "notAvailable" };
-    const { seller, store } = await requireOrdersStore(String(storeId));
+    const shared = await resolveSharedStore(String(storeId), "integrations.manage");
+    if (shared && !(shared.actor.permissions.includes("orders.view") && shared.actor.permissions.includes("customers.view"))) {
+      throw new AccessError("forbidden");
+    }
+    const { seller, store } = shared ?? (await requireOrdersStore(String(storeId)));
     if (!limiter.check(`google:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const result = await exportStoreOrdersToSheet(seller.sellerId, store.id, client);

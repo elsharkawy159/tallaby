@@ -3,11 +3,13 @@
 import { and, asc, db, desc, eq, exists, ilike, isNull, or, products, productTranslations, sql, stores } from "@workspace/db";
 import { productInStore } from "@workspace/lib/stores/scope/server";
 import { getLocale } from "next-intl/server";
-import { loadOrderLock, requireStore } from "@/lib/auth/require-seller.server";
+import { loadOrderLock } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 
 export async function searchQrProducts(storeId: string, query: string) {
-  const { seller, store } = await requireStore(storeId);
+  // The owner, or a manager of this shared store (integrations.manage, F-09d).
+  const { seller, store } = await requireStoreOrStaff(storeId, "integrations.manage");
   if (seller.status !== "approved" || store.status !== "active") return [];
   const [liveStore] = await db.select({ defaultLocale: stores.defaultLocale }).from(stores).where(and(
     eq(stores.id, store.id),

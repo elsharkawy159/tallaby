@@ -3,7 +3,7 @@
 import { logServerError } from "@workspace/db/log";
 import { isPixelProvider, type PixelProvider } from "@workspace/lib/integrations";
 import { disconnectStoreIntegration, savePixelIds, type StoreIntegrationSummary } from "@workspace/lib/integrations/server";
-import { requireStore } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { afterAppChange, appsAccessError, appsSaveLimiter } from "../apps/apps-action.lib";
 import type { StoreAppsErrorKey, StoreAppsResult } from "../apps/apps.dto";
 
@@ -28,7 +28,7 @@ export async function saveStorePixels(
   ids: string[],
 ): Promise<StoreAppsResult<StoreIntegrationSummary | null>> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "integrations.manage", { forWrite: true });
     if (!appsSaveLimiter.check(`apps:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
     if (!isPixelProvider(provider) || !Array.isArray(ids)) return { success: false, error: "notAvailable" };
 

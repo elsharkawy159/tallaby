@@ -21,6 +21,8 @@ class FakeAccessError extends Error {
 vi.mock("@/lib/auth/require-seller.server", () => ({
   requireStore: mocks.requireStore,
   isAccessError: (error: unknown) => error instanceof FakeAccessError,
+  // requireStoreOrStaff (F-09d): not a shared store, so the owner path runs.
+  resolveStaffStore: async () => null,
 }));
 vi.mock("@workspace/ai", () => ({
   aiConfigured: () => true,

@@ -21,9 +21,19 @@ import { deleteProductsForeverAction, restoreProductsAction } from "@/app/[local
  * Store settings › Trash (moved from Products, owner 2026-11-27): each deleted
  * product waits 30 days, then the daily job deletes it. The seller restores it
  * as it was, or deletes it for good now. `storeId` is the store the page
- * checked; every action checks it against the session again.
+ * checked; every action checks it against the session again. `canPurge`:
+ * false for a staff member without products.purge (F-09d), who only restores;
+ * the action refuses them anyway.
  */
-export function ProductTrash({ storeId: productStoreId, items }: { storeId: string; items: TrashedProduct[] }) {
+export function ProductTrash({
+  storeId: productStoreId,
+  items,
+  canPurge = true,
+}: {
+  storeId: string;
+  items: TrashedProduct[];
+  canPurge?: boolean;
+}) {
   const t = useTranslations("products.trash");
   const locale = useLocale();
   const router = useRouter();
@@ -88,10 +98,12 @@ export function ProductTrash({ storeId: productStoreId, items }: { storeId: stri
                   <RotateCcw aria-hidden />
                   {t("restoreCount", { count: visibleSelected.length })}
                 </SellerButton>
-                <SellerButton variant="danger" size="sm" className="max-[600px]:flex-1" disabled={isPending} onClick={() => setConfirming(visibleSelected)}>
-                  <Trash2 aria-hidden />
-                  {t("deleteCount", { count: visibleSelected.length })}
-                </SellerButton>
+                {canPurge && (
+                  <SellerButton variant="danger" size="sm" className="max-[600px]:flex-1" disabled={isPending} onClick={() => setConfirming(visibleSelected)}>
+                    <Trash2 aria-hidden />
+                    {t("deleteCount", { count: visibleSelected.length })}
+                  </SellerButton>
+                )}
               </div>
             )}
           </div>
@@ -135,10 +147,12 @@ export function ProductTrash({ storeId: productStoreId, items }: { storeId: stri
                       <RotateCcw aria-hidden />
                       {t("restore")}
                     </SellerButton>
-                    <SellerButton variant="mini" size="sm" className="text-destructive max-[720px]:flex-1 [&_svg]:text-destructive" disabled={isPending} onClick={() => setConfirming([item.id])}>
-                      <Trash2 aria-hidden />
-                      {t("deleteForever")}
-                    </SellerButton>
+                    {canPurge && (
+                      <SellerButton variant="mini" size="sm" className="text-destructive max-[720px]:flex-1 [&_svg]:text-destructive" disabled={isPending} onClick={() => setConfirming([item.id])}>
+                        <Trash2 aria-hidden />
+                        {t("deleteForever")}
+                      </SellerButton>
+                    )}
                   </div>
                 </Row>
               );

@@ -1,7 +1,7 @@
 "use server";
 
 import { saveMetaTrackingSettings, type StoreIntegrationSummary } from "@workspace/lib/integrations/server";
-import { requireStore } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { afterAppChange, appsAccessError, appsSaveLimiter } from "./apps-action.lib";
 import type { StoreAppsErrorKey, StoreAppsResult } from "./apps.dto";
 
@@ -24,7 +24,7 @@ export async function saveMetaEvents(
   input: { events?: Record<string, boolean>; purchaseOn?: string },
 ): Promise<StoreAppsResult<StoreIntegrationSummary>> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "integrations.manage", { forWrite: true });
     if (!appsSaveLimiter.check(`apps:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const result = await saveMetaTrackingSettings(seller.sellerId, store.id, {

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { useTranslations } from "next-intl";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { PageContainer, PageHeader } from "@/components/seller-ui";
-import { loadStorePageAccess } from "@/lib/stores/store-page.server";
+import { loadStorePageAccessFor } from "@/lib/stores/store-page.server";
 import { DiscountRulesData } from "@/app/[locale]/(main)/marketing/discounts/discount-rules.data";
 
 export const instant = true;
@@ -24,6 +24,6 @@ export default function StoreDiscountRulesPage({ params }: Props) {
 
 async function DiscountRulesContent({ params }: Props) {
   // A missing, deleted or foreign store is a 404 (rule 5), before any rule is read.
-  const store = await loadStorePageAccess((await params).storeId);
+  const { store } = await loadStorePageAccessFor((await params).storeId, "marketing.manage");
   return <DiscountRulesData storeId={store.id} />;
 }

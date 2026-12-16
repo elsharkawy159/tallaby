@@ -4,7 +4,7 @@ import { parseStoreCheckoutForm, parseStoreThankYou } from "@workspace/lib/store
 import { parseStoreCurrency } from "@workspace/lib";
 import { parseStoreMinOrder } from "@workspace/lib/stores/min-order";
 import { storeUrl } from "@workspace/lib/storefront";
-import { loadStorePage } from "@/lib/stores/store-page.server";
+import { loadStoreSettingsPage } from "@/lib/stores/store-page.server";
 import { StoreCheckoutSettingsForm } from "./checkout-settings.client";
 
 export const instant = true;
@@ -20,7 +20,7 @@ export default function StoreCheckoutSettingsPage({ params }: { params: Promise<
 
 async function StoreCheckoutSettingsPageContent({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
-  const store = await loadStorePage(storeId);
+  const { store } = await loadStoreSettingsPage(storeId, "store.settings");
   const contact = (store.contact ?? {}) as { whatsapp?: string; phone?: string };
   const readOnly = store.status !== "active";
 
