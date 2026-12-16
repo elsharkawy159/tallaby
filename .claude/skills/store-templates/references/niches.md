@@ -31,9 +31,9 @@ Rules enforced by `editions/niche-templates.test.ts`: a template is in at most o
 | mobile-accessories | 3 | phone-cases → `volt` ✓; chargers-cables → `kabl` ✓; earbuds → `wasla` own |
 | electronics | 6 | pc-gaming → `arena` ✓; lighting-smart-home → `zaki` ✓; mobiles → `techhub` own; audio → `electronics-luxe` own; wearables → `saa` native; small-appliances → `shasha` own |
 | beauty | 5 | skincare → `pure` ✓; mens-grooming → `barber` ✓; makeup → `beauty-bold` own; perfumes → `perfumes-bold` own; haircare → `botanica` own |
-| home | 5 | furniture → `furniture-luxe` ✓; bedding-textiles → `mafrash` ✓; decor → `rokn` ✓; home-organisation → `tanzim` ✓; plants-garden → `zarea` own |
+| home | 7 | furniture → `furniture-luxe` ✓; bedding-textiles → `mafrash` ✓; decor → `rokn` ✓; home-organisation → `tanzim` ✓; plants-garden → `zarea` own; prayer-essentials → `sakina` native; tools-hardware → `idda` native |
 | kitchen | 4 | cookware → `matbakh` ✓; tableware → `sufra` ✓; coffee-gear → `qahwa` ✓; kitchen-appliances → `beity` own |
-| food | 6 | fresh-produce → `khodar` ✓; meat-poultry → `lahma` ✓; bakery → `loaf` ✓; spices-herbs → `atara` ✓ (these four are uncommitted, in progress); grocery → `souq` own; fast-food → `sizzle` own |
+| food | 7 | fresh-produce → `khodar` ✓; meat-poultry → `lahma` ✓; bakery → `loaf` ✓; spices-herbs → `atara` ✓ (these four are uncommitted, in progress); grocery → `souq` own; fast-food → `sizzle` own; homemade-food → `tabkha` native |
 | sweets | 4 | oriental-sweets → `halawa`; chocolate-cakes → `roast`; coffee-beans → `bunn`; dates-nuts → `grocery-luxe` (all own) |
 | kids | 4 | toys → `farha`; baby-essentials → `bambino`; kids-gifts → `hadaya`; school-supplies → `kids-bold` (all own) |
 | sports | 6 | gym-fitness → `core`; football → `koora`; running → `stride`; cycling → `darraga`; outdoor-camping → `basecamp`; yoga → `yoga` (all own) |
@@ -49,7 +49,7 @@ The photo status of every niche (what is generated, what is still missing) is in
 
 ## Adding a niche
 
-1. **Owner first.** A new niche needs its own template (one template per niche), so it is an owner decision. Proposed new niches wait in `docs/systems/editions-photos.md` "Wave 14" (flowers-bouquets, homemade-food, home-cleaning, prayer-essentials, tools-hardware) until each has a template. Log the request in `ROADMAP.md` §5 (`CLAUDE.md` rule 19).
+1. **Owner first.** A new niche needs its own template (one template per niche), so it is an owner decision. Proposed new niches wait in `docs/systems/editions-photos.md` "Wave 14" until each has a template (2026-12-16: only home-cleaning is left; flowers, homemade food, prayer essentials and tools have theirs). Log the request in `ROADMAP.md` §5 (`CLAUDE.md` rule 19).
 2. **Niche row** in `NICHES` (`niches.ts`): a new permanent id, its industry, Arabic and English names, keywords a seller would type (no brands). A word that belongs to two niches must be listed in `SHARED_KEYWORDS` in `niches.test.ts`. Run `npx vitest run src/templates/editions/niches.test.ts src/templates/editions/match.test.ts`.
 3. **A template no other row uses**: a new template in its own folder, registered in `LIBRARY_TEMPLATES` (`catalog.ts`), with `category` = the niche's industry. It must differ in layout, palette and type from the other templates of its industry.
 4. **Map row** in `NICHE_TEMPLATES`, one line, `status: "own"` until the pack and photos exist.

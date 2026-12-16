@@ -114,3 +114,4 @@ All three are Liquid themes on the kit (`defineTheme`, kit `README.md`), set a *
 ## 5. Log
 
 - 2026-12-16: plan written; three builder agents started.
+- 2026-12-16: built and registered (813ab65f6). Departures, by the builders, reviewed: Tabkha categories as `rows` (index numbers them; numbers stay for the steps), square packshots on white instead of 4:5 cover; Sakina has 9 sections with a category carousel (home essentials rule), the arch has parallax, not mask-circle (no such kit entrance); Idda's buttons are charcoal and yellow stays an accent in the photos (accent token gap), its hero fades its copy on exit instead of zooming. Kit follow-ups in ROADMAP §7.
