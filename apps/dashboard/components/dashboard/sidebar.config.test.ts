@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LayoutDashboard } from "lucide-react";
 import ar from "../../messages/ar.json";
 import en from "../../messages/en.json";
 import {
@@ -433,5 +434,52 @@ describe("Products under their store (F-87c slice 2)", () => {
     expect(products.href).toBe("/products");
     expect(products.items.map((i) => i.href)).toEqual(["/products"]);
     expect(products.items[0]).toMatchObject({ key: "manageProducts", exact: true });
+  });
+});
+
+describe("resolveSidebar in a store shared with the user (F-09c)", () => {
+  const SHARED = "99999999-9999-4999-8999-999999999999";
+  const allOn = { storeBuilder: true, tallabyPayEarnings: true, selfDelivery: true };
+  const hrefs = (entries: ReturnType<typeof resolveSidebar>) =>
+    entries.flatMap((e) => (e.kind === "link" ? [e.href] : e.kind === "group" ? e.items.map((i) => i.href) : []));
+
+  it("shows only the shared store's page: every link is owner-only until it is tagged", () => {
+    const entries = resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: ["orders.view", "orders.manage"] } });
+    expect(hrefs(entries)).toEqual([`/stores/${SHARED}/team-access`]);
+    expect(entries.some((e) => e.kind === "divider")).toBe(false);
+  });
+
+  it("never shows wallet, plan, earnings, settings, apps or affiliate to a manager", () => {
+    const entries = resolveSidebar(SIDEBAR_CONFIG, {
+      storeId: SHARED,
+      features: allOn,
+      staff: { permissions: ["orders.view", "orders.manage", "orders.refund", "store.settings", "integrations.manage", "reports.view"] },
+    });
+    const all = hrefs(entries);
+    for (const ownerOnly of ["/wallet", "/settings/plan", "/earn", `/stores/${SHARED}/earnings`, `/stores/${SHARED}/settings`, `/stores/${SHARED}/apps`]) {
+      expect(all).not.toContain(ownerOnly);
+    }
+  });
+
+  it("shows a tagged link only to a role with its permission", () => {
+    const config: NavEntry[] = [
+      { kind: "link", key: "dashboard", href: "/", status: "live" },
+      { kind: "group", key: "ordersGroup", icon: LayoutDashboard, href: "/stores/[storeId]/orders", staff: "orders.view", items: [
+        { key: "missedOrders", href: "/stores/[storeId]/orders/missed", status: "live", staff: "orders.manage" },
+        { key: "riders", href: "/stores/[storeId]/orders/riders", status: "live" },
+      ] },
+      { kind: "link", key: "help", href: "/help", status: "live", staff: "member" },
+    ];
+    const orders = resolveSidebar(config, { storeId: SHARED, features: {}, staff: { permissions: ["orders.view", "orders.manage"] } });
+    expect(hrefs(orders)).toEqual([`/stores/${SHARED}/team-access`, `/stores/${SHARED}/orders`, `/stores/${SHARED}/orders/missed`, "/help"]);
+    const products = resolveSidebar(config, { storeId: SHARED, features: {}, staff: { permissions: ["products.view"] } });
+    expect(hrefs(products)).toEqual([`/stores/${SHARED}/team-access`, "/help"]);
+  });
+
+  it("leaves the owner's sidebar unchanged (no shared page, tags ignored)", () => {
+    const owner = resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn });
+    expect(hrefs(owner)).not.toContain(`/stores/${SHARED}/team-access`);
+    expect(hrefs(owner)).toEqual(hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: null })));
+    expect(hrefs(owner)).toContain("/wallet");
   });
 });

@@ -38,6 +38,8 @@ export const EMAIL_RULES = {
   tallaby_pay_kyc_rejected: "keep",
   // The code that confirms Settings › Delete account (Google Play's in-app deletion, 0207): one email per code
   seller_account_deletion_code: "keep",
+  // A store owner added this email to a store's staff (F-09c, 0212): one email per staff row
+  store_staff_added: "keep",
   // The buyer's download links after an online payment (F-108c): the purchase itself, never charged
   digital_delivery: "keep",
   // Store setup reminders, 24 hours and 7 days after signup (F-94; own claim table, 0170)

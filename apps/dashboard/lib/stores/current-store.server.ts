@@ -4,13 +4,17 @@ import { isProActive } from "@workspace/lib/billing";
 import { getMaxStores, PLANS } from "@workspace/lib/plans";
 import { listStores, type StoreSummary } from "@workspace/lib/stores/server";
 import { loadSeller, requireSeller } from "@/lib/auth/require-seller.server";
+import { SELECTED_STORE_COOKIE } from "./selected-store-cookie.lib";
 
 /**
  * The store the sidebar's store-scoped links open (PLAN.md §3 item 5, §7.1).
  * NAVIGATION ONLY: the cookie is a preference, never the target of a write.
  * Every store-scoped action takes an explicit storeId and runs requireStore().
+ * `selected` is always one of the seller's OWN stores: a cookie pointing at a
+ * store shared with the user (F-09c) is ignored here and read by
+ * getSelectedSharedStore (lib/staff/memberships.server.ts) instead.
  */
-export const SELECTED_STORE_COOKIE = "tallaby_store";
+export { SELECTED_STORE_COOKIE };
 
 export type SellerStores = {
   stores: StoreSummary[];

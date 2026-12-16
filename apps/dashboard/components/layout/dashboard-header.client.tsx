@@ -31,6 +31,7 @@ export function DashboardHeader({
   userId,
   pushPublicKey,
   paletteFeatures,
+  staffOnly = false,
 }: {
   storeLink: { url: string; host: string; href: string } | null;
   /** The selected store (navigation only): where the palette's Products links go (F-87c). */
@@ -43,6 +44,8 @@ export function DashboardHeader({
   pushPublicKey: string | null;
   /** The sidebar's feature flags for the selected store, and phone alerts: the palette lists pages under the same rules. */
   paletteFeatures: PaletteFeatures;
+  /** A user with only shared stores (F-09c): just the menu button; no search, bell or setup step of a seller account. */
+  staffOnly?: boolean;
 }) {
   const t = useTranslations("header");
   const setMobileOpen = useSidebarStore((state) => state.setMobileOpen);
@@ -81,8 +84,10 @@ export function DashboardHeader({
 
       {/* The next setup step (owner, 2026-11-18; "Visit store" is the sidebar's eye since 2026-11-27). Always rendered: it keeps the actions at the end. */}
       <div className="mx-auto flex min-w-0 flex-[1_1_0] justify-center max-[720px]:justify-start">
-        <HeaderNextStep key={storeId ?? "none"} initial={setupNextStep} storeHref={storeLink?.href ?? null} />
+        {!staffOnly && <HeaderNextStep key={storeId ?? "none"} initial={setupNextStep} storeHref={storeLink?.href ?? null} />}
       </div>
+
+      {!staffOnly && (
 
       <div className="flex shrink-0 items-center gap-1">
         {/* Desktop: a field-like Search button (F-145e). Phones keep the bottom nav's Search (or this header's icon while Mate holds it). */}
@@ -114,8 +119,9 @@ export function DashboardHeader({
         </IconButton>
         <NotificationBell userId={userId} pushPublicKey={pushPublicKey} storeId={storeId} />
       </div>
+      )}
 
-      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} storeId={storeId} features={paletteFeatures} />
+      {!staffOnly && <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} storeId={storeId} features={paletteFeatures} />}
     </header>
   );
 }

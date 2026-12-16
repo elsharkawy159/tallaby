@@ -1,5 +1,7 @@
 import { getStore } from "@workspace/lib/stores/server";
 import { isUuid } from "@/lib/auth/access.lib";
+import { loadActiveMembership } from "@/lib/staff/memberships.server";
+import { SHARED_OWNER_STATUSES } from "@/lib/staff/staff-access.lib";
 
 /**
  * The one check and cookie behind "select this store" (the store switcher's
@@ -28,4 +30,18 @@ export async function findSelectableStore(sellerId: string, storeId: unknown): P
   const store = await getStore(sellerId, storeId);
   if (!store || store.sellerId !== sellerId || store.status === "archived") return null;
   return { id: store.id };
+}
+
+/**
+ * A store shared with `userId` (F-09c): an active membership in a live store
+ * that isn't archived, whose owner may use the dashboard; else null. `userId`
+ * must come from the session; `storeId` is untrusted. The cookie stays a
+ * navigation preference: pages and actions still check requireStoreAccess.
+ */
+export async function findSelectableSharedStore(userId: string, storeId: unknown): Promise<{ id: string } | null> {
+  if (typeof storeId !== "string" || !isUuid(storeId)) return null;
+  const membership = await loadActiveMembership(userId, storeId);
+  if (!membership || membership.storeStatus === "archived") return null;
+  if (membership.ownerStatus === null || !SHARED_OWNER_STATUSES.has(membership.ownerStatus)) return null;
+  return { id: storeId };
 }

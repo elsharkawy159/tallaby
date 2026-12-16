@@ -45,6 +45,8 @@ export const STORE_SECTIONS = [
   "settings",
   "shipping",
   "subscribers",
+  // The page a store shared with the user opens on (F-09c).
+  "team-access",
   "tracking",
   "website",
   "welcome",
@@ -68,6 +70,8 @@ export const STORE_SETTINGS_PAGES = [
   "seo",
   "social",
   "souq",
+  // Owner only: the store's staff (F-09c).
+  "staff",
   "tracking",
   "trash",
 ] as const;

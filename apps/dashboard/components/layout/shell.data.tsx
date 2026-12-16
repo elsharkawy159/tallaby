@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
-import { SidebarData } from "@/components/dashboard/sidebar.data";
+import { SidebarData, StaffSidebarData } from "@/components/dashboard/sidebar.data";
 import { AccountMoneyProvider } from "@/components/account-money.client";
 import { ClarityIdentify } from "@/components/clarity.client";
 import { EgpRateProvider } from "@/components/egp-rate.client";
@@ -32,7 +32,7 @@ import { SellerAccessBlocked } from "./seller-access-blocked";
 import { AiPointsDialog } from "./ai-points-dialog.client";
 import { WelcomeGiftDialog } from "./welcome-gift-dialog.client";
 import { loadWelcomeGiftWatch } from "./welcome-gift.data";
-import { loadShellAccess, shellAccountMoney, shellEgpRate, shellSiteData } from "./shell.server";
+import { loadShellAccess, loadShellStaffOnly, shellAccountMoney, shellEgpRate, shellSiteData } from "./shell.server";
 
 /*
  * The (main) layout's streamed holes (docs/plans/dashboard-performance.md B2).
@@ -44,12 +44,15 @@ import { loadShellAccess, shellAccountMoney, shellEgpRate, shellSiteData } from 
  */
 
 /**
- * Signed in but not a seller yet (e.g. a customer account): finish signup.
- * Pending, suspended or no seller: a full-screen notice over the frame.
+ * Signed in but not a seller yet (e.g. a customer account): finish signup,
+ * unless stores are shared with them (F-09c): then the dashboard opens with
+ * only those stores. Pending, suspended or no seller: a full-screen notice
+ * over the frame.
  */
 export async function SellerGate() {
   const { user, access } = await loadShellAccess();
   if (user && !access.allowed && access.reason === "no_seller") {
+    if (await loadShellStaffOnly()) return null;
     const next = afterSignupPath((await headers()).get(AFTER_SIGNUP_HEADER)) ?? undefined;
     redirect({ href: withQuery("/signup", { next }), locale: await getLocale() });
   }
@@ -75,17 +78,35 @@ export async function RestrictedBanner() {
   );
 }
 
-/** SidebarData calls requireSeller, which throws for a blocked seller: only an allowed one gets it. */
+/**
+ * SidebarData calls requireSeller, which throws for a blocked seller: only an
+ * allowed one gets it. A user with only shared stores gets their store menu (F-09c).
+ */
 export async function GatedSidebar() {
   const { access } = await loadShellAccess();
-  if (!access.allowed) return null;
+  if (!access.allowed) return (await loadShellStaffOnly()) ? <StaffSidebarData /> : null;
   return <SidebarData />;
 }
 
 /** The top bar's data: store link, setup step, the bell's user id. The live/offline eye is in the sidebar (sidebar.data.tsx). */
 export async function HeaderData() {
   const { user, access } = await loadShellAccess();
-  if (!user || !access.allowed) return null;
+  if (!user) return null;
+  if (!access.allowed) {
+    // Only shared stores (F-09c): the menu button, nothing of a seller account (search, bell, setup step, push).
+    if (!(await loadShellStaffOnly())) return null;
+    return (
+      <DashboardHeader
+        staffOnly
+        storeLink={null}
+        storeId={null}
+        setupNextStep={null}
+        userId={null}
+        pushPublicKey={null}
+        paletteFeatures={{ selfDelivery: false, tallabyPayEarnings: false, storeBuilder: false, phoneAlerts: false }}
+      />
+    );
+  }
   const storesRead = getSellerStores();
   const [storeLink, { selected }, setupNextStep, selfDelivery, tallabyPayEarnings] = await Promise.all([
     getSelectedStoreLink().catch(() => null),

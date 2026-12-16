@@ -16,6 +16,7 @@ import {
   Store,
   Trash2,
   Truck,
+  UserCog,
   UserX,
 } from "lucide-react";
 
@@ -25,6 +26,7 @@ export type StoreSettingsMenuKey =
   | "contact"
   | "policies"
   | "languages"
+  | "staff"
   | "payments"
   | "checkout"
   | "delivery"
@@ -68,6 +70,8 @@ export const STORE_SETTINGS_MENU: StoreSettingsMenuGroup[] = [
       { key: "policies", path: "/policies", icon: FileCheck },
       // A section of General, not a page: the link never shows as the current one.
       { key: "languages", path: "#languages", icon: Languages },
+      // Owner only: who helps run this store and what each person can do (F-09c).
+      { key: "staff", path: "/staff", icon: UserCog },
     ],
   },
   {

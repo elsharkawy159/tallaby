@@ -32,6 +32,7 @@ import {
 import { sendFeeTrialReminder } from "../lib/fee-trial-reminder";
 import { sendSellerSetupReminder } from "../lib/emails/setup-reminder-email";
 import { sendSellerAccountDeletionCode } from "../lib/emails/account-deletion-code-email";
+import { sendStoreStaffAdded } from "../lib/emails/store-staff-email";
 import { sendSellerInsightsEmails } from "../lib/emails/seller-insights-email";
 import { sendBackInStock } from "../lib/emails/stock-alert-email";
 import {
@@ -292,6 +293,27 @@ app.post("/seller-account-deletion-code", async (c) => {
   } catch (error) {
     console.error("Error sending account deletion code:", error instanceof Error ? error.message : String(error));
     return c.json({ error: "Failed to send account deletion code" }, 500);
+  }
+});
+
+const storeStaffAddedSchema = z.object({
+  staffId: z.string().uuid(),
+  locale: z.string().max(10).optional(),
+});
+
+/** A store owner added an email to a store's staff (F-09c, 0212): the member's mail, once per row. */
+app.post("/store-staff-added", async (c) => {
+  const parsed = storeStaffAddedSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ error: "Invalid request" }, 400);
+  }
+  try {
+    const result = await sendStoreStaffAdded(parsed.data);
+    if (result.status === "skipped" && result.reason === "not_found") return c.json({ error: "Staff row not found" }, 404);
+    return c.json({ success: true, result });
+  } catch (error) {
+    console.error("Error sending store staff email:", error instanceof Error ? error.message : String(error));
+    return c.json({ error: "Failed to send store staff email" }, 500);
   }
 });
 

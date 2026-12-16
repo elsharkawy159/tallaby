@@ -445,6 +445,9 @@
     }
   },
   "nav": {
+    "sharedStore": "Shared store",
+    "sharedWithYou": "Shared with you",
+    "sharedRole": "Shared · {role}",
     "dashboard": "Home",
     "products": "Products",
     "manageProducts": "All products",
@@ -4623,6 +4626,26 @@
     }
   },
   "stores": {
+    "shared": {
+      "title": "Shared with you",
+      "description": "Stores other sellers added you to.",
+      "onlyTitle": "My stores",
+      "onlyDescription": "Stores other sellers added you to.",
+      "open": "Open",
+      "archived": "Archived",
+      "leave": "Leave",
+      "leaveOf": "Leave {name}",
+      "leaveTitle": "Leave this store?",
+      "leaveDescription": "You'll lose access to {name}. Its owner can add you again.",
+      "left": "You left {name}",
+      "cancel": "Cancel",
+      "errors": {
+        "notFound": "Not found. Refresh and try again.",
+        "rateLimited": "Too many tries. Try again in a few minutes.",
+        "unavailable": "Not available yet.",
+        "generic": "Something went wrong. Try again."
+      }
+    },
     "title": "My stores",
     "description": "Each store has its own address, design and settings. Your products, wallet and plan are shared.",
     "usage": "{count} of {max} stores",
@@ -4725,6 +4748,63 @@
       "unavailable": "This feature isn't available yet. Check back soon."
     }
   },
+  "staffRoles": {
+    "manager": "Store manager",
+    "orders": "Orders staff",
+    "products": "Products staff",
+    "website": "Website staff"
+  },
+  "staffRoleHints": {
+    "manager": "Everything in the store except money, plan, domains, staff and deleting it.",
+    "orders": "Orders, delivery and customers. Can see products.",
+    "products": "Products, stock, categories, brands, reviews and photos.",
+    "website": "The website, its pages and photos. Can publish it."
+  },
+  "teamAccess": {
+    "title": "Your access",
+    "sharedAs": "Shared with you · {role}",
+    "ownerView": "This is the page your staff see first.",
+    "ownerHint": "Add staff from Store settings › Staff.",
+    "soon": "The pages for your role open here soon."
+  },
+  "storeStaff": {
+    "title": "Staff",
+    "description": "Add people to help run this store. Each person sees only what their role allows.",
+    "unavailable": "Staff isn't available yet.",
+    "readOnly": "This store is read-only, so staff can't change.",
+    "seats": "{used} of {max} seats",
+    "seatsFull": "All {max} seats are used. Remove someone, or move to Pro for more.",
+    "email": "Email",
+    "emailPlaceholder": "name@example.com",
+    "role": "Role",
+    "add": "Add",
+    "addedActive": "Added. They can open the store now.",
+    "addedPending": "Added. They'll see the store after they sign in with this email.",
+    "empty": "No staff yet.",
+    "pending": "Waiting to sign in",
+    "active": "Active",
+    "roleOf": "Role of {email}",
+    "roleChanged": "Role changed",
+    "remove": "Remove",
+    "removeOf": "Remove {email}",
+    "removeTitle": "Remove from staff?",
+    "removeDescription": "{email} will lose access to this store right away.",
+    "removed": "Removed",
+    "cancel": "Cancel",
+    "errors": {
+      "invalidEmail": "Check the email.",
+      "invalidRole": "Pick a role.",
+      "notFound": "Not found. Refresh and try again.",
+      "ownEmail": "That's your own email.",
+      "alreadyMember": "This email is already on the staff.",
+      "seatLimit": "All {max} seats are used.",
+      "tooManyStores": "This email is already on the staff of too many stores.",
+      "readOnly": "This store is read-only.",
+      "rateLimited": "Too many changes. Try again in a few minutes.",
+      "unavailable": "Staff isn't available yet.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
   "storeSettingsMenu": {
     "label": "Store settings",
     "groups": {
@@ -4737,6 +4817,7 @@
     "contact": "Contact",
     "policies": "Policies",
     "languages": "Languages",
+    "staff": "Staff",
     "payments": "Payment methods",
     "checkout": "Checkout & thank you",
     "delivery": "Delivery prices",

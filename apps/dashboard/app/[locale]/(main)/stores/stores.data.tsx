@@ -1,15 +1,35 @@
 import { and, db, eq, sellerCustomDomains } from "@workspace/db";
 import { getLocale } from "next-intl/server";
-import { requireSeller } from "@/lib/auth/require-seller.server";
+import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
+import { getSharedStores } from "@/lib/staff/memberships.server";
+import { staffLandingPath } from "@/lib/staff/staff-access.lib";
 import { STORE_INDUSTRIES } from "@/lib/stores/industries.lib";
 import { nicheChoices } from "@/lib/stores/niche-choices.lib";
 import { getSellerStores } from "@/lib/stores/current-store.server";
 import { builderEnabled } from "../ai-builder/builder-access.server";
 import { StoresView } from "./stores.client";
-import type { StoreCardData } from "./stores.dto";
+import type { SharedStoreCardData, StoreCardData } from "./stores.dto";
+import { SharedStoresOnlyView } from "./shared-stores-only.client";
 import { customDomainPublicHostSql } from "@workspace/lib/storefront/server";
 
 export async function StoresData({ openCreate }: { openCreate: boolean }) {
+  // Stores shared with the user (F-09c): listed apart, never mixed with the seller's own.
+  const sharedStores = await getSharedStores();
+  const shared: SharedStoreCardData[] = sharedStores.map(({ id, name, subdomain, status, role }) => ({
+    id,
+    name,
+    subdomain,
+    status,
+    role,
+    href: staffLandingPath(id, role),
+  }));
+  // A user with no seller account and shared stores sees only those (the shell lets them in).
+  try {
+    await requireSeller();
+  } catch (error) {
+    if (isAccessError(error) && error.code === "no_seller" && shared.length > 0) return <SharedStoresOnlyView shared={shared} />;
+    throw error;
+  }
   const [seller, { stores, selected, maxStores, upgradeMaxStores }, locale] = await Promise.all([requireSeller(), getSellerStores(), getLocale()]);
 
   // Active custom domains (one per store) so cards link to the address customers use.
@@ -34,6 +54,7 @@ export async function StoresData({ openCreate }: { openCreate: boolean }) {
   return (
     <StoresView
       stores={cards}
+      shared={shared}
       selectedId={selected?.id ?? null}
       maxStores={maxStores}
       upgradeMaxStores={upgradeMaxStores}

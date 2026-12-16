@@ -10,12 +10,14 @@ import { afterSignupPath } from "@/app/[locale]/signup/signup.dto";
 import { withQuery } from "@/lib/auth/after-signup.lib";
 import { LOCALE_COOKIE } from "@/i18n/config";
 import { savedLocaleHref } from "@/lib/i18n/saved-locale-href.lib";
+import { userHasSharedStores } from "@/lib/staff/memberships.server";
 
 /**
  * OAuth and email-confirmation callback. After the session is established, a
  * pending signup (signed intent cookie, or the choices saved in user_metadata
  * at email signup) becomes the seller account + primary store (PLAN.md P2-03).
- * A signed-in user with no seller row and no pending signup goes to /signup.
+ * A signed-in user with no seller row and no pending signup goes to /signup,
+ * unless stores are shared with them (F-09c): then the dashboard opens.
  * No revalidatePath("/", "layout") here: in a route handler it only purges
  * the Data Cache (the template gallery, library sections…), and nothing
  * cached depends on the user (docs/egress-audit.md §2).
@@ -29,7 +31,10 @@ async function finish(go: (path: string) => NextResponse, next: string, user: Us
   const intent = (await readSignupIntentCookie()) ?? signupIntentFromMetadata(user);
   // The seller came for the AI Store Builder: step 2 of signup keeps taking them there.
   const after = afterSignupPath(next);
-  if (!intent) return go(withQuery("/signup", { next: after ?? undefined }));
+  if (!intent) {
+    if (await userHasSharedStores(user.id, user.email)) return go(next);
+    return go(withQuery("/signup", { next: after ?? undefined }));
+  }
 
   const result = await completeSignup(user, intent);
   if (!result.success) {

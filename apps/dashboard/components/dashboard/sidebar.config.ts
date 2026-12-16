@@ -12,9 +12,11 @@ import {
   Package,
   Settings,
   ShoppingBag,
+  UserRound,
   Users,
   Wallet,
 } from "lucide-react";
+import type { StaffPermission } from "@workspace/lib/staff";
 import type { NavKey } from "../layout/dashboard-routes.lib";
 import type { SidebarCounts } from "./sidebar.types";
 
@@ -49,6 +51,14 @@ export type NavLinkConfig = {
   newTab?: boolean;
   /** Rendered with extra data: `wallet` shows the balance and the trial's days left. */
   slot?: "wallet";
+  /**
+   * Shown in a store shared with the user (F-09c) only to a staff member whose
+   * role has this permission (`"member"`: any member). Unset: owner only, so
+   * every link is hidden from staff by default. Set it only once the page
+   * checks requireStoreAccess with the same permission (F-09d). Presentation
+   * only: the page is the guard.
+   */
+  staff?: StaffPermission | "member";
 };
 
 export type NavGroupConfig = {
@@ -70,6 +80,8 @@ export type NavGroupConfig = {
   exact?: boolean;
   /** With `href`: the number shown on the group label. */
   countKey?: keyof SidebarCounts;
+  /** With `href`: who sees the landing page in a shared store (NavLinkConfig.staff). */
+  staff?: StaffPermission | "member";
   items: NavLinkConfig[];
 };
 
@@ -233,7 +245,21 @@ export type ResolvedEntry = ResolvedLink | ResolvedGroup | NavDivider;
 export type SidebarContext = {
   storeId: string | null;
   features: Partial<Record<NavFeature, boolean>>;
+  /**
+   * Set when the current store is one shared with the user (F-09c): the
+   * role's permissions. Only links tagged `staff` with a granted permission
+   * show, plus the shared store's own page; every owner-only link (wallet,
+   * plan, earnings, settings, apps, …) is hidden. Presentation only.
+   */
+  staff?: { permissions: readonly StaffPermission[] } | null;
 };
+
+/** Whether a staff member may see an entry tagged `tag` (untagged: never). */
+function staffSees(tag: StaffPermission | "member" | undefined, ctx: SidebarContext): boolean {
+  if (!ctx.staff) return true;
+  if (!tag) return false;
+  return tag === "member" || ctx.staff.permissions.includes(tag);
+}
 
 /** Fills in `[storeId]`; null when the href is store-scoped and no store is selected. */
 function resolveHref(href: string, ctx: SidebarContext): string | null {
@@ -243,6 +269,7 @@ function resolveHref(href: string, ctx: SidebarContext): string | null {
 
 function resolveLink(link: NavLinkConfig, ctx: SidebarContext): ResolvedLink | null {
   if (link.status === "planned") return null;
+  if (!staffSees(link.staff, ctx)) return null;
   if (link.feature && !ctx.features[link.feature]) return null;
   const href = resolveHref(link.href, ctx);
   if (!href) return null;
@@ -261,6 +288,10 @@ function resolveLink(link: NavLinkConfig, ctx: SidebarContext): ResolvedLink | n
 
 export function resolveSidebar(config: NavEntry[], ctx: SidebarContext): ResolvedEntry[] {
   const out: ResolvedEntry[] = [];
+  // A shared store opens on its own page (lib/staff/staff-access.lib.ts staffLandingPath).
+  if (ctx.staff && ctx.storeId) {
+    out.push({ kind: "link", key: "sharedStore", href: `/stores/${ctx.storeId}/team-access`, icon: UserRound, disabled: false, exact: true });
+  }
   for (const entry of config) {
     if (entry.kind === "divider") {
       // Never first or doubled (a whole section can resolve to nothing): the later section's heading wins.
@@ -276,7 +307,7 @@ export function resolveSidebar(config: NavEntry[], ctx: SidebarContext): Resolve
     if (entry.feature && !ctx.features[entry.feature]) continue;
     const items = entry.items.map((item) => resolveLink(item, ctx)).filter((l): l is ResolvedLink => l !== null);
     // The landing page is the first item; a store-scoped one with no store uses `noStoreHref`, else it is hidden.
-    const ownHref = entry.href ? (resolveHref(entry.href, ctx) ?? entry.noStoreHref ?? null) : null;
+    const ownHref = entry.href && staffSees(entry.staff, ctx) ? (resolveHref(entry.href, ctx) ?? entry.noStoreHref ?? null) : null;
     if (ownHref) {
       items.unshift({
         kind: "link",

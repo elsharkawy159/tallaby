@@ -2,6 +2,7 @@ import { cache } from "react";
 import { getSiteData } from "@/actions/site-data";
 import { getSellerAccess, type SellerAccess } from "@/lib/auth/seller-access";
 import { getSessionUser } from "@/lib/auth/session.server";
+import { getSharedStores } from "@/lib/staff/memberships.server";
 import { getSellerEgpPerUsd } from "@/lib/billing/egp-rate.server";
 import { loadAccountMoney } from "@/lib/stores/account-money.server";
 import { EGP_ACCOUNT, type AccountMoney } from "@/lib/stores/account-money.lib";
@@ -26,6 +27,18 @@ export const loadShellAccess = cache(async (): Promise<{
     ? await getSellerAccess(user.id)
     : ({ allowed: false, reason: "no_seller" } as const);
   return { user, access };
+});
+
+/**
+ * A signed-in user with no seller account who has stores shared with them
+ * (F-09c): the shell shows those stores and nothing of a seller account
+ * (wallet, plan, pop-ups), and doesn't send them to /signup. False for
+ * everyone else, sellers included. Presentation only: pages check access.
+ */
+export const loadShellStaffOnly = cache(async (): Promise<boolean> => {
+  const { user, access } = await loadShellAccess();
+  if (!user || access.allowed || access.reason !== "no_seller") return false;
+  return (await getSharedStores()).length > 0;
 });
 
 type SiteData = Awaited<ReturnType<typeof getSiteData>>;

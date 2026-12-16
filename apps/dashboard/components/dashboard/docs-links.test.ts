@@ -15,10 +15,17 @@ const liveSidebarHrefs = SIDEBAR_CONFIG.flatMap((entry) => {
   return [...(entry.kind === "group" && entry.href ? [entry.href] : []), ...links.filter((link) => link.status === "live").map((link) => link.href)];
 });
 
+/**
+ * Settings pages that are not live yet, so they have no public docs page
+ * (CLAUDE.md rule 22). Staff (F-09c) gets its page and link with F-09e, once
+ * migration 0212 is applied and the feature goes live.
+ */
+const NOT_LIVE_SETTINGS = new Set(["staff"]);
+
 const settingsHrefs = [
   "/stores/[storeId]/settings",
   ...readdirSync(SETTINGS)
-    .filter((name) => existsSync(path.join(SETTINGS, name, "page.tsx")))
+    .filter((name) => existsSync(path.join(SETTINGS, name, "page.tsx")) && !NOT_LIVE_SETTINGS.has(name))
     .map((name) => `/stores/[storeId]/settings/${name}`),
 ];
 

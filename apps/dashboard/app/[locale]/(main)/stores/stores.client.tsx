@@ -57,10 +57,12 @@ import { IconButton, Note, PageHeader, SellerButton, SellerCard, Tag } from "@/c
 import { cn } from "@/lib/utils";
 import type { NicheChoice, NicheChoices } from "@/lib/stores/niche-choices.lib";
 import { archiveStoreAction, checkNewStoreSubdomain, createStoreAction, restoreStoreAction } from "./stores.server";
-import type { StoreCardData, StoreErrorKey } from "./stores.dto";
+import type { SharedStoreCardData, StoreCardData, StoreErrorKey } from "./stores.dto";
+import { SharedStoresSection } from "./shared-stores.client";
 
 export function StoresView({
   stores,
+  shared = [],
   selectedId,
   maxStores,
   upgradeMaxStores = null,
@@ -70,6 +72,8 @@ export function StoresView({
   nicheOptions = {},
 }: {
   stores: StoreCardData[];
+  /** Stores shared with the user (F-09c), listed under "Shared with you". */
+  shared?: SharedStoreCardData[];
   selectedId: string | null;
   maxStores: number;
   /** Pro's store limit when moving to Pro would raise this seller's limit (shown at the limit). */
@@ -147,6 +151,8 @@ export function StoresView({
           <StoreCard key={store.id} store={store} isSelected={store.id === selectedId} />
         ))}
       </div>
+
+      <SharedStoresSection stores={shared} />
 
       <CreateStoreDialog open={createOpen} onOpenChange={setCreateOpen} industries={industries} nicheOptions={nicheOptions} />
     </>

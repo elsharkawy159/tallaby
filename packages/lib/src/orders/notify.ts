@@ -106,6 +106,19 @@ export async function sendAccountDeletionCodeEmail(params: {
   return postEmail('seller-account-deletion-code', params)
 }
 
+/**
+ * A store owner added this email to a store's staff (ROADMAP.md F-09c,
+ * 0212). The backend re-reads the open `store_staff` row (the address is the
+ * row's own, never one from the request) and mails it once per row. Best
+ * effort: a failure never fails the add.
+ */
+export async function sendStoreStaffAddedEmail(params: {
+  staffId: string
+  locale: string
+}): Promise<EmailResult> {
+  return postEmail('store-staff-added', params)
+}
+
 /** Seller onboarding mail for a new store. */
 export async function sendStoreCreatedEmail(storeId: string): Promise<EmailResult> {
   return postEmail('store-created', { storeId })

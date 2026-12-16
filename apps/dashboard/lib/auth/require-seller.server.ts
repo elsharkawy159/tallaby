@@ -4,10 +4,13 @@ import { and, db, eq, isNull, sellers, stores } from "@workspace/db";
 import { getSessionUser, getVerifiedSessionUser } from "./session.server";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { loadBillingState } from "@/lib/billing/billing-state.server";
+import { permissionsForRole, STAFF_PERMISSIONS, type StaffPermission, type StaffRole } from "@workspace/lib/staff";
+import { loadActiveMembership } from "@/lib/staff/memberships.server";
 import {
   type AccessCode,
   type AccessOptions,
   checkSellerAccess,
+  checkStaffStoreAccess,
   checkStoreAccess,
   isUuid,
 } from "./access.lib";
@@ -129,6 +132,95 @@ export async function requireStore(
 
   const { deletedAt: _deletedAt, ...store } = row!;
   return { seller, store };
+}
+
+// ── Per-store staff (ROADMAP.md F-09c) ─────────────────────────────────────
+
+/** Who is acting in the store: its owner (every permission) or a staff member (the role's). */
+export type StoreActor = {
+  /** The signed-in user: goes into every actor and audit column. */
+  userId: string;
+  kind: "owner" | "staff";
+  /** The staff role; null for the owner. */
+  role: StaffRole | null;
+  permissions: readonly StaffPermission[];
+};
+
+export type StoreAccessContext = {
+  actor: StoreActor;
+  /**
+   * The store OWNER's account, with the same contract as requireSeller's:
+   * `sellerId` is the account every query filters by (stores.seller_id), and
+   * `userId` is the ACTOR (the signed-in user), which for staff is not the
+   * account. So never read the account from `seller.userId` (e.g.
+   * `loadSeller(seller.userId)`): use `seller.sellerId`. `status`, `plan` and
+   * `maxStoresOverride` are the owner's.
+   */
+  seller: SellerContext;
+  store: StoreContext;
+};
+
+/**
+ * `requireStore` for a page or action a staff member may also use
+ * (docs/superpowers/specs/2026-10-30-staff-accounts-design.md §0.5). The
+ * permission is always a literal in the calling code; `"member"` asks only for
+ * an active membership (the shared store's landing page).
+ *
+ * - The store is the session seller's own → exactly `requireStore` (same
+ *   checks, same errors), with every permission.
+ * - Otherwise an active membership of the session user in this live store is
+ *   needed (read from the DB every request, never cached across requests),
+ *   with the OWNER's status and the store's status checked like requireStore's
+ *   (`checkStaffStoreAccess`): none → `not_found`, a role without the
+ *   permission → `forbidden`.
+ *
+ * Until migration 0212 is applied there are no memberships: staff get `not_found`.
+ */
+export async function requireStoreAccess(
+  storeId: string,
+  permission: StaffPermission | "member",
+  options: RequireSellerOptions = {},
+): Promise<StoreAccessContext> {
+  const userId = await loadSession(options.verifiedSession === true);
+  if (!userId) throw new AccessError("unauthorized");
+  if (typeof storeId !== "string" || !isUuid(storeId)) throw new AccessError("not_found");
+
+  // The owner: one of the session seller's own (not deleted) stores. Then the
+  // checks are requireStore's own; its reads are the same per-request memos.
+  const own = await loadSeller(userId);
+  if (own && (await loadStore(own.id, storeId))) {
+    const { seller, store } = await requireStore(storeId, options);
+    return { actor: { userId, kind: "owner", role: null, permissions: STAFF_PERMISSIONS }, seller, store };
+  }
+
+  const membership = await loadActiveMembership(userId, storeId);
+  const result = checkStaffStoreAccess(membership, permission, options);
+  if (!result.ok) throw new AccessError(result.code);
+
+  // Read again scoped by the owner, so the store and the owner always match.
+  const [owner, row] = await Promise.all([loadSeller(membership!.sellerId), loadStore(membership!.sellerId, storeId)]);
+  if (!owner || !row) throw new AccessError("not_found");
+  const ownerStatus = owner.status ?? "pending";
+  const recheck = checkStaffStoreAccess({ role: membership!.role, ownerStatus, storeStatus: row.status }, permission, options);
+  if (!recheck.ok) throw new AccessError(recheck.code);
+
+  const { deletedAt: _deletedAt, ...store } = row;
+  return {
+    actor: { userId, kind: "staff", role: membership!.role, permissions: permissionsForRole(membership!.role) },
+    seller: { userId, sellerId: owner.id, status: ownerStatus, plan: owner.plan, maxStoresOverride: owner.maxStoresOverride },
+    store,
+  };
+}
+
+/** `requireStoreAccess` for anything that reads or changes orders: the OWNER's order lock applies. */
+export async function requireOrdersStoreAccess(
+  storeId: string,
+  permission: StaffPermission,
+  options: RequireSellerOptions = {},
+): Promise<StoreAccessContext> {
+  const result = await requireStoreAccess(storeId, permission, options);
+  if ((await loadOrderAccessLock(result.seller.sellerId)).ordersLocked) throw new AccessError("orders_locked");
+  return result;
 }
 
 /**

@@ -55,6 +55,8 @@ export const EMAIL_TYPES = {
   tallabyPayKycRejected: "tallaby_pay_kyc_rejected",
   /** reference_id = seller_account_deletion_codes.id: one email per code (0207). */
   sellerAccountDeletionCode: "seller_account_deletion_code",
+  /** reference_id = store_staff.id: one email per staff row (F-09c, 0212). */
+  storeStaffAdded: "store_staff_added",
 } as const;
 
 export type EmailType = (typeof EMAIL_TYPES)[keyof typeof EMAIL_TYPES];

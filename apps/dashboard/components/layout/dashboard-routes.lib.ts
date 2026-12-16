@@ -7,6 +7,8 @@
 
 /** Keys under the `nav` message namespace. */
 export type NavKey =| "dashboard"| "orders"| "products"
+  // The landing page of a store shared with the user (F-09c)
+  | "sharedStore"
   | "manageProducts"
   | "addProducts"
   | "editProduct"

@@ -105,7 +105,7 @@ describe("buildPalettePages", () => {
 describe("STORE_SETTINGS_MENU", () => {
   it("keeps the approved hub order (docs/dashboard-ux-map.md §9.2)", () => {
     expect(STORE_SETTINGS_MENU.map((g) => [g.key, g.items.map((i) => i.key)])).toEqual([
-      ["store", ["general", "contact", "policies", "languages"]],
+      ["store", ["general", "contact", "policies", "languages", "staff"]],
       ["selling", ["payments", "checkout", "delivery", "protection", "souq"]],
       ["online", ["domain", "seo", "social", "tracking", "storeApp"]],
       ["other", ["phoneAlerts", "trash", "deleteAccount"]],

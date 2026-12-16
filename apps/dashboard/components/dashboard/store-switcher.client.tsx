@@ -3,8 +3,10 @@
 import { useState, useTransition } from "react";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronsUpDown, ExternalLink, Plus, Store } from "lucide-react";
+import { ChevronsUpDown, ExternalLink, Plus, Store, Users } from "lucide-react";
+import type { StaffRole } from "@workspace/lib/staff";
 import { storeHostname } from "@workspace/lib/storefront";
+import { staffLandingPath } from "@/lib/staff/staff-access.lib";
 import { AnchoredSheet } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
 import { StoreLogo } from "@/components/stores/store-logo.client";
@@ -20,6 +22,15 @@ export type SwitcherStore = {
   status: string;
   logoUrl: string | null;
   siteStatus: string;
+};
+
+/** A store shared with the user (F-09c): no logo, status or link of its owner's account. */
+export type SharedSwitcherStore = {
+  id: string;
+  name: string;
+  subdomain: string;
+  status: string;
+  role: StaffRole;
 };
 
 const STATUS_DOT: Record<"live" | "offline" | "draft" | "archived", string> = {
@@ -65,27 +76,41 @@ const ACTION =
  * the seller's other stores, store actions, then language, dark mode, install
  * app and Log out (owner, 2026-12-14; they were in a menu at the bottom of the
  * sidebar). Picking a store only changes which store the store-scoped links
- * open; on a store page it moves to the same page of the new store.
+ * open; on a store page it moves to the same page of the new store. Stores
+ * shared with the user are listed apart, "Shared with you" (F-09c), and open
+ * on their own page.
  */
 export function StoreSwitcher({
   stores,
+  shared = [],
   selectedId,
   maxStores,
+  ownAccount = true,
   isCollapsed,
 }: {
   stores: SwitcherStore[];
+  /** Stores shared with the user (F-09c). */
+  shared?: SharedSwitcherStore[];
   selectedId: string | null;
   maxStores: number;
+  /** False for a user with no seller account (only shared stores): no "Create store". */
+  ownAccount?: boolean;
   isCollapsed: boolean;
 }) {
   const t = useTranslations("nav");
+  const tRoles = useTranslations("staffRoles");
   const router = useRouter();
   const pathname = usePathname();
   const rtl = useLocale().startsWith("ar");
   const setMobileOpen = useSidebarStore((state) => state.setMobileOpen);
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const selected = stores.find((s) => s.id === selectedId) ?? stores[0];
+  const selectedShared = shared.find((s) => s.id === selectedId && !stores.some((own) => own.id === s.id)) ?? null;
+  const selectedOwn = selectedShared ? null : (stores.find((s) => s.id === selectedId) ?? stores[0] ?? null);
+  const fallbackShared = !selectedShared && !selectedOwn ? (shared[0] ?? null) : null;
+  const current = selectedShared ?? fallbackShared;
+  const selected: { id: string; name: string; subdomain: string; logoUrl: string | null } | null =
+    selectedOwn ?? (current ? { ...current, logoUrl: null } : null);
   if (!selected) return null;
 
   const close = () => {
@@ -100,7 +125,10 @@ export function StoreSwitcher({
       const result = await selectStore(store.id);
       if (!result.success) return;
       const prefix = `/stores/${selected.id}`;
-      if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
+      if (current) {
+        // From a shared store to one of the seller's own: its pages differ, so Home.
+        router.push("/");
+      } else if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
         router.push(`/stores/${store.id}${pathname.slice(prefix.length)}`);
       } else if (pathname === "/") {
         // Home follows the active store (owner, 2026-11-29): drop its store filter, keep the period.
@@ -114,8 +142,18 @@ export function StoreSwitcher({
     });
   };
 
-  const canCreate = stores.length < maxStores;
+  const switchToShared = (store: SharedSwitcherStore) => {
+    setOpen(false);
+    if (store.id === selected.id) return;
+    startTransition(async () => {
+      const result = await selectStore(store.id);
+      if (result.success) router.push(staffLandingPath(store.id, store.role));
+    });
+  };
+
+  const canCreate = ownAccount && stores.length < maxStores;
   const others = stores.filter((s) => s.id !== selected.id);
+  const otherShared = shared.filter((s) => s.id !== selected.id);
 
   return (
     <AnchoredSheet
@@ -160,13 +198,18 @@ export function StoreSwitcher({
             <p dir="ltr" className="truncate text-start font-montserrat text-[11px] font-medium text-(--s-subtle) rtl:text-end">
               {storeHostname(selected.subdomain)}
             </p>
-            <p className="mt-1 flex items-center gap-2">
-              <StoreStatus store={selected} withLabel />
-              {selected.isPrimary && (
-                <span className="text-[11.5px] font-semibold text-(--s-subtle)">{t("primaryStore")}</span>
-              )}
-            </p>
+            {selectedOwn ? (
+              <p className="mt-1 flex items-center gap-2">
+                <StoreStatus store={selectedOwn} withLabel />
+                {selectedOwn.isPrimary && (
+                  <span className="text-[11.5px] font-semibold text-(--s-subtle)">{t("primaryStore")}</span>
+                )}
+              </p>
+            ) : current ? (
+              <p className="mt-1 text-[11.5px] font-semibold text-(--s-muted)">{t("sharedRole", { role: tRoles(current.role) })}</p>
+            ) : null}
           </div>
+          {selectedOwn && (
           <a
             href={`/api/stores/${selected.id}/view`}
             target="_blank"
@@ -178,6 +221,7 @@ export function StoreSwitcher({
           >
             <ExternalLink aria-hidden className="size-4" />
           </a>
+          )}
         </div>
       </div>
 
@@ -204,8 +248,34 @@ export function StoreSwitcher({
         </div>
       )}
 
+      {/* Stores shared with the user (F-09c). */}
+      {otherShared.length > 0 && (
+        <div className="max-h-[30dvh] overflow-y-auto px-2 pt-2">
+          <p className="px-3 pb-1 pt-1 text-[11.5px] font-bold text-(--s-faint)">{t("sharedWithYou")}</p>
+          {otherShared.map((store) => {
+            const archived = store.status === "archived";
+            return (
+              <button
+                key={store.id}
+                type="button"
+                disabled={archived}
+                onClick={() => switchToShared(store)}
+                className="flex min-h-11 w-full cursor-pointer items-center gap-[11px] rounded-xl px-2 text-start transition-colors duration-150 hover:bg-(--s-hover) disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-[9px] bg-(--s-fill) text-(--s-muted)">
+                  <Users className="size-4" />
+                </span>
+                <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-(--s-ink)">{store.name}</span>
+                <span className="shrink-0 text-[11.5px] font-semibold text-(--s-subtle)">{tRoles(store.role)}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* Store actions. */}
       <div className="flex flex-col p-2">
+        {ownAccount && (
         <Link
           href={canCreate ? "/stores?create=1" : "/stores"}
           aria-disabled={!canCreate || undefined}
@@ -218,6 +288,7 @@ export function StoreSwitcher({
             {t("storeUsage", { count: stores.length, max: maxStores })}
           </span>
         </Link>
+        )}
         <Link href="/stores" className={ACTION} onClick={close}>
           <Store aria-hidden />
           {t("manageStores")}

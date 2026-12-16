@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkSellerAccess, checkStoreAccess, isUuid, type StoreRecord } from "./access.lib";
+import { checkSellerAccess, checkStaffStoreAccess, checkStoreAccess, isUuid, type StaffStoreRecord, type StoreRecord } from "./access.lib";
 
 const SELLER = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
@@ -90,5 +90,80 @@ describe("isUuid", () => {
     expect(isUuid("not-a-uuid")).toBe(false);
     expect(isUuid("")).toBe(false);
     expect(isUuid("33333333-3333-4333-8333-333333333333' OR 1=1")).toBe(false);
+  });
+});
+
+describe("checkStaffStoreAccess (F-09c)", () => {
+  const member = (over: Partial<StaffStoreRecord> = {}): StaffStoreRecord => ({
+    role: "orders",
+    ownerStatus: "approved",
+    storeStatus: "active",
+    ...over,
+  });
+
+  it("refuses no membership as not_found (never forbidden, never reveals the store)", () => {
+    expect(checkStaffStoreAccess(null, "orders.view", {})).toEqual({ ok: false, code: "not_found" });
+    expect(checkStaffStoreAccess(null, "member", {})).toEqual({ ok: false, code: "not_found" });
+  });
+
+  it("treats an unknown role or a missing owner row as no membership", () => {
+    expect(checkStaffStoreAccess(member({ role: "owner" }), "orders.view", {})).toEqual({ ok: false, code: "not_found" });
+    expect(checkStaffStoreAccess(member({ ownerStatus: null }), "orders.view", {})).toEqual({ ok: false, code: "not_found" });
+  });
+
+  it.each([
+    ["manager", "orders.refund", true],
+    ["manager", "website.publish", true],
+    ["orders", "orders.manage", true],
+    ["orders", "customers.view", true],
+    ["orders", "orders.refund", false],
+    ["orders", "products.manage", false],
+    ["orders", "website.manage", false],
+    ["products", "products.manage", true],
+    ["products", "customers.view", false],
+    ["products", "orders.view", false],
+    ["website", "website.publish", true],
+    ["website", "products.manage", false],
+    ["website", "orders.view", false],
+  ] as const)("%s × %s → %s", (role, permission, allowed) => {
+    expect(checkStaffStoreAccess(member({ role }), permission, {})).toEqual(
+      allowed ? { ok: true } : { ok: false, code: "forbidden" },
+    );
+  });
+
+  it("lets every role pass the member check", () => {
+    for (const role of ["manager", "orders", "products", "website"]) {
+      expect(checkStaffStoreAccess(member({ role }), "member", {})).toEqual({ ok: true });
+    }
+  });
+
+  it("blocks staff of a pending or suspended owner like the owner", () => {
+    expect(checkStaffStoreAccess(member({ ownerStatus: "suspended" }), "orders.view", {})).toEqual({ ok: false, code: "seller_blocked" });
+    expect(checkStaffStoreAccess(member({ ownerStatus: "pending" }), "member", {})).toEqual({ ok: false, code: "seller_blocked" });
+    expect(checkStaffStoreAccess(member({ ownerStatus: "restricted" }), "orders.view", { forWrite: true })).toEqual({ ok: true });
+  });
+
+  it("keeps an archived or suspended store read-only for staff", () => {
+    const archived = member({ role: "manager", storeStatus: "archived" });
+    expect(checkStaffStoreAccess(archived, "orders.view", {})).toEqual({ ok: true });
+    expect(checkStaffStoreAccess(archived, "orders.manage", { forWrite: true })).toEqual({ ok: false, code: "store_read_only" });
+    expect(checkStaffStoreAccess(member({ storeStatus: "suspended" }), "orders.manage", { forWrite: true })).toEqual({
+      ok: false,
+      code: "store_read_only",
+    });
+  });
+
+  it("checks the permission before the store state (a missing permission is forbidden, not read-only)", () => {
+    expect(checkStaffStoreAccess(member({ storeStatus: "archived" }), "website.manage", { forWrite: true })).toEqual({
+      ok: false,
+      code: "forbidden",
+    });
+  });
+
+  it("refuses publishing while the owner is restricted", () => {
+    expect(checkStaffStoreAccess(member({ role: "website", ownerStatus: "restricted" }), "website.publish", { forPublish: true })).toEqual({
+      ok: false,
+      code: "publish_blocked",
+    });
   });
 });

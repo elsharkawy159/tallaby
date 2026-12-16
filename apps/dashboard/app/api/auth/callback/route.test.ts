@@ -8,7 +8,9 @@ const mocks = vi.hoisted(() => ({
   sellerRows: vi.fn(),
   completeSignup: vi.fn(),
   intentFromMetadata: vi.fn(),
+  userHasSharedStores: vi.fn(),
 }));
+vi.mock("@/lib/staff/memberships.server", () => ({ userHasSharedStores: mocks.userHasSharedStores }));
 vi.mock("@/supabase/server", () => ({
   createClient: async () => ({ auth: { exchangeCodeForSession: mocks.exchange, getUser: mocks.getUser } }),
 }));
@@ -42,6 +44,14 @@ describe("auth callback with a theme", () => {
     mocks.getUser.mockResolvedValue({ data: { user: { id: "u1" } }, error: null });
     mocks.sellerRows.mockResolvedValue([]);
     mocks.intentFromMetadata.mockReturnValue(null);
+    mocks.userHasSharedStores.mockResolvedValue(false);
+  });
+
+  it("opens the dashboard for a user with no seller account but stores shared with them (F-09c)", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "u1", email: "a@b.co" } }, error: null });
+    mocks.userHasSharedStores.mockResolvedValue(true);
+    expect((await land({ code: "c", next: "/" })).path).toBe("/");
+    expect(mocks.userHasSharedStores).toHaveBeenCalledWith("u1", "a@b.co");
   });
 
   it("takes an existing seller (Google sign-in) to the theme, in their language", async () => {

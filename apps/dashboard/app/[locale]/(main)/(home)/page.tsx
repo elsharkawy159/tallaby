@@ -38,6 +38,9 @@ import { SetupHomeData } from "../_components/setup-home.data";
 import { FirstOrderCardData } from "../_components/first-order-card.data";
 import { PushOfferCard } from "../_components/push-offer.client";
 import { getVapidPublicKey } from "@/lib/push/push-alerts.server";
+import { redirect } from "@/i18n/navigation";
+import { getLocale } from "next-intl/server";
+import { staffOnlyLandingHref } from "@/lib/staff/staff-landing.server";
 
 export const instant = true;
 
@@ -58,6 +61,9 @@ export default function VendorDashboardPage({ searchParams }: { searchParams: Pr
 }
 
 async function VendorDashboardContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  // A user with only shared stores has no Home of their own (F-09c): their first shared store's page.
+  const staffLanding = await staffOnlyLandingHref();
+  if (staffLanding) redirect({ href: staffLanding, locale: await getLocale() });
   const lockPromise = currentOrderLock();
   const [{ range: rawRange, channel: rawChannel, welcome, signup }, { stores, selected }, orderLock, snapshot, graceStoreReady] = await Promise.all([
     searchParams,

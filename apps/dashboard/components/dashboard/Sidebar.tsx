@@ -43,7 +43,8 @@ import {
   type ResolvedGroup,
   type ResolvedLink,
 } from "./sidebar.config";
-import { StoreSwitcher, type SwitcherStore } from "./store-switcher.client";
+import { permissionsForRole } from "@workspace/lib/staff";
+import { StoreSwitcher, type SharedSwitcherStore, type SwitcherStore } from "./store-switcher.client";
 import {
   CopyPageLinkButton,
   SupportToolsContext,
@@ -64,6 +65,10 @@ interface SidebarProps {
   /** The account block's Wallet: balance and the trial's days left (account-nav.server.ts). */
   account: AccountNavData;
   stores: SwitcherStore[];
+  /** Stores shared with the user (F-09c): the store menu lists them; on one, the menu shows only what the role may open. */
+  shared?: SharedSwitcherStore[];
+  /** A user with no seller account, only shared stores: no "Create store". */
+  staffOnly?: boolean;
   selectedStoreId: string | null;
   /** The selected store's public link, for the eye beside the collapse button (owner, 2026-11-27). */
   storeHref: string | null;
@@ -107,6 +112,8 @@ export const Sidebar = ({
   counts,
   account,
   stores,
+  shared = [],
+  staffOnly = false,
   selectedStoreId,
   storeHref,
   siteLive,
@@ -147,13 +154,25 @@ export const Sidebar = ({
 
   // On a /stores/<id>/… page the sidebar follows the store in the address (one of
   // the seller's own, F-145d) before the selected-store cookie catches up.
-  const storeIds = useMemo(() => stores.map((s) => s.id), [stores]);
+  // Stores shared with the user count too (F-09c).
+  const storeIds = useMemo(() => [...stores, ...shared].map((s) => s.id), [stores, shared]);
   const currentStoreId = storeIdFromPath(pathname, storeIds) ?? selectedStoreId;
+  // On a shared store the menu shows only what the role may open, never an owner-only page (presentation only).
+  const currentShared = stores.some((s) => s.id === currentStoreId)
+    ? null
+    : (shared.find((s) => s.id === currentStoreId) ?? null);
+  const sharedRole = currentShared?.role ?? null;
   const entries = useMemo(
     () =>
-      resolveSidebar(SIDEBAR_CONFIG, { storeId: currentStoreId, features }),
-    [currentStoreId, features],
+      resolveSidebar(SIDEBAR_CONFIG, {
+        storeId: currentStoreId,
+        features: sharedRole ? {} : features,
+        staff: sharedRole ? { permissions: permissionsForRole(sharedRole) } : null,
+      }),
+    [currentStoreId, features, sharedRole],
   );
+  // The eye opens the seller's own selected store; not shown on a shared one.
+  const eyeHref = currentShared ? null : storeHref;
 
   // Each time the drawer opens, it opens on the Store settings panel when the page is one of
   // them, else on the main list (adjusted while rendering, not in an effect).
@@ -178,6 +197,8 @@ export const Sidebar = ({
     account,
     entries,
     stores,
+    shared,
+    staffOnly,
     selectedStoreId: currentStoreId,
     maxStores,
     // Hidden at once in both the desktop sidebar and the phone drawer; the cookie keeps it gone 2 weeks.
@@ -208,7 +229,7 @@ export const Sidebar = ({
           {!isCollapsed && <SidebarLogo />}
           <div className="flex items-center gap-0.5">
             {/* No room beside the button in the 76px rail, so the eye shows only while expanded. */}
-            {!isCollapsed && <VisitStoreEye href={storeHref} siteLive={siteLive} />}
+            {!isCollapsed && <VisitStoreEye href={eyeHref} siteLive={siteLive} />}
             <Tooltip>
               <TooltipTrigger asChild>
                 <IconButton
@@ -258,7 +279,7 @@ export const Sidebar = ({
         <div className="flex h-[68px] shrink-0 items-center justify-between gap-2 px-[18px] max-[600px]:h-[60px]">
           <SidebarLogo />
           <div className="flex items-center gap-1.5">
-            <VisitStoreEye href={storeHref} siteLive={siteLive} className={HEADER_ROUND_BUTTON} />
+            <VisitStoreEye href={eyeHref} siteLive={siteLive} className={HEADER_ROUND_BUTTON} />
             <IconButton onClick={closeMobile} aria-label={t("nav.closeMenu")} className={HEADER_ROUND_BUTTON}>
               <X />
             </IconButton>
@@ -316,6 +337,8 @@ interface SidebarContentProps {
   account: AccountNavData;
   entries: ResolvedEntry[];
   stores: SwitcherStore[];
+  shared: SharedSwitcherStore[];
+  staffOnly: boolean;
   selectedStoreId: string | null;
   maxStores: number;
   showUpgrade: boolean;
@@ -331,6 +354,8 @@ const SidebarContent = ({
   account,
   entries,
   stores,
+  shared,
+  staffOnly,
   selectedStoreId,
   maxStores,
   showUpgrade,
@@ -531,10 +556,12 @@ const SidebarContent = ({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {stores.length > 0 ? (
+      {stores.length > 0 || shared.length > 0 ? (
         <div className={cn("mb-1.5 shrink-0", isCollapsed ? "mx-3" : "mx-3.5")}>
           <StoreSwitcher
             stores={stores}
+            shared={shared}
+            ownAccount={!staffOnly}
             selectedId={selectedStoreId}
             maxStores={maxStores}
             isCollapsed={isCollapsed}

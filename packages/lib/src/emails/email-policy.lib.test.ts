@@ -22,6 +22,7 @@ describe("email policy", () => {
       "seller_store_offline_reminder",
       "seller_store_offline_soon",
       "seller_weekly_insights",
+      "store_staff_added",
       "tallaby_pay_kyc_rejected",
       "tallaby_pay_payout_paid",
       "tallaby_pay_payout_rejected",

@@ -1,0 +1,124 @@
+"use server";
+
+import { getLocale } from "next-intl/server";
+import { isProActive } from "@workspace/lib/billing";
+import { sendStoreStaffAddedEmail } from "@workspace/lib/orders";
+import type { StoreStaffMember } from "@workspace/lib/staff";
+import { addStoreStaff, removeStoreStaff, updateStoreStaffRole } from "@workspace/lib/staff/server";
+import { isAccessError, loadSeller, requireStore } from "@/lib/auth/require-seller.server";
+import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
+import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { isStaffTableMissing, pgCode } from "@/lib/staff/staff-access.lib";
+import {
+  addStaffInputSchema,
+  changeStaffRoleInputSchema,
+  removeStaffInputSchema,
+  type StaffActionError,
+  type StaffActionResult,
+  staffErrorKey,
+  type StaffMemberView,
+} from "./staff.dto";
+
+/**
+ * Store settings › Staff (ROADMAP.md F-09c,
+ * docs/superpowers/specs/2026-10-30-staff-accounts-design.md §0). OWNER ONLY:
+ * every action runs `requireStore(storeId, { forWrite: true })`, which accepts
+ * only the session seller's own store, so a staff member (of this store or any
+ * other) gets "not found", like a stranger. The owner account and the actor
+ * come from the session, never from the client; the service re-checks the
+ * store and every row in SQL and writes the audit row.
+ */
+
+const limiter = createRateLimiter({ limit: 30, windowMs: 10 * 60_000 });
+
+function fail(error: StaffActionError): { success: false; error: StaffActionError } {
+  return { success: false, error };
+}
+
+function failure(error: unknown, what: string): { success: false; error: StaffActionError } {
+  if (isAccessError(error)) return fail(error.code === "store_read_only" ? "readOnly" : "notFound");
+  if (isStaffTableMissing(error)) return fail("unavailable");
+  console.error(`[store-staff] ${what} failed`, pgCode(error));
+  return fail("generic");
+}
+
+function view(member: StoreStaffMember): StaffMemberView {
+  return { id: member.id, email: member.email, name: member.name, role: member.role, status: member.status };
+}
+
+export async function addStaffMemberAction(storeId: string, input: unknown): Promise<StaffActionResult<{ member: StaffMemberView }>> {
+  try {
+    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const parsed = addStaffInputSchema.safeParse(input);
+    if (!parsed.success) {
+      const roleBad = parsed.error.issues.some((issue) => issue.path[0] === "role");
+      return fail(roleBad ? "invalidRole" : "invalidEmail");
+    }
+    if (!limiter.check(`store-staff:${seller.sellerId}`)) return fail("rateLimited");
+
+    // The plan that applies now: a lapsed Pro gets Free's seat limit (sellers.id = the owner's account).
+    const account = await loadSeller(seller.sellerId);
+    const plan = account && isProActive(account) ? "pro" : "free";
+    const result = await addStoreStaff({
+      ownerSellerId: seller.sellerId,
+      actorUserId: seller.userId,
+      storeId: store.id,
+      email: parsed.data.email,
+      role: parsed.data.role,
+      plan,
+    });
+    if (!result.ok) return fail(staffErrorKey(result.code));
+
+    // Best effort: a failed email never fails the add (the backend sends once per row).
+    try {
+      await sendStoreStaffAddedEmail({ staffId: result.member.id, locale: await getLocale() });
+    } catch (error) {
+      console.error("[store-staff] member email failed", error instanceof Error ? error.name : "error");
+    }
+    revalidateDashboardPath(`/stores/${store.id}/settings/staff`);
+    return { success: true, member: view(result.member) };
+  } catch (error) {
+    return failure(error, "add");
+  }
+}
+
+export async function changeStaffRoleAction(storeId: string, input: unknown): Promise<StaffActionResult<{ changed: boolean }>> {
+  try {
+    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const parsed = changeStaffRoleInputSchema.safeParse(input);
+    if (!parsed.success) return fail("invalidRole");
+    if (!limiter.check(`store-staff:${seller.sellerId}`)) return fail("rateLimited");
+    const result = await updateStoreStaffRole({
+      ownerSellerId: seller.sellerId,
+      actorUserId: seller.userId,
+      storeId: store.id,
+      staffId: parsed.data.staffId,
+      role: parsed.data.role,
+    });
+    if (!result.ok) return fail(staffErrorKey(result.code));
+    revalidateDashboardPath(`/stores/${store.id}/settings/staff`);
+    return { success: true, changed: result.changed };
+  } catch (error) {
+    return failure(error, "change role");
+  }
+}
+
+export async function removeStaffMemberAction(storeId: string, input: unknown): Promise<StaffActionResult> {
+  try {
+    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const parsed = removeStaffInputSchema.safeParse(input);
+    if (!parsed.success) return fail("notFound");
+    if (!limiter.check(`store-staff:${seller.sellerId}`)) return fail("rateLimited");
+    const result = await removeStoreStaff({
+      ownerSellerId: seller.sellerId,
+      actorUserId: seller.userId,
+      storeId: store.id,
+      staffId: parsed.data.staffId,
+    });
+    if (!result.ok) return fail(staffErrorKey(result.code));
+    revalidateDashboardPath(`/stores/${store.id}/settings/staff`);
+    return { success: true };
+  } catch (error) {
+    return failure(error, "remove");
+  }
+}

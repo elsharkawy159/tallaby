@@ -3,9 +3,13 @@ import { notFound } from "next/navigation";
 import { redirect } from "@/i18n/navigation";
 import { getLocale } from "next-intl/server";
 import { getStore, type StoreRow } from "@workspace/lib/stores/server";
+import type { StaffPermission } from "@workspace/lib/staff";
 import {
   isAccessError,
   requireStore,
+  requireStoreAccess,
+  type SellerContext,
+  type StoreActor,
   type StoreContext,
 } from "@/lib/auth/require-seller.server";
 
@@ -48,3 +52,26 @@ export const loadStorePageAccess = cache(async (storeId: string): Promise<StoreC
     return onAccessError(error);
   }
 });
+
+/**
+ * `loadStorePage` for a page a staff member may also open (F-09c): the store's
+ * owner or a member whose role has `permission` (`"member"`: any active
+ * membership). Same redirects, and a missing, foreign, deleted or forged store
+ * (or a missing permission) is a 404. `actor` says who is looking; `seller`
+ * is the owner's account (see StoreAccessContext). Once per request.
+ */
+export const loadStorePageFor = cache(
+  async (
+    storeId: string,
+    permission: StaffPermission | "member",
+  ): Promise<{ actor: StoreActor; seller: SellerContext; store: StoreRow }> => {
+    try {
+      const { actor, seller } = await requireStoreAccess(storeId, permission);
+      const store = await getStore(seller.sellerId, storeId);
+      if (!store) notFound();
+      return { actor, seller, store };
+    } catch (error) {
+      return onAccessError(error);
+    }
+  },
+);
