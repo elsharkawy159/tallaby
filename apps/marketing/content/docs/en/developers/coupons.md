@@ -3,7 +3,7 @@ title: Coupons API
 description: List, add, change and delete the coupons of your Tallaby store, with limits, dates, chosen products and the pop-up.
 order: 9
 group: Reference
-updated: 2026-12-03
+updated: 2026-12-16
 sources:
   - apps/backend/src/rest/routes/coupons.ts
   - packages/lib/src/store-api/coupons/coupons.dto.ts
@@ -75,8 +75,8 @@ curl "https://api.tallaby.com/v1/coupons?isActive=true" \
 | --- | --- | --- | --- |
 | `code` | text | Yes | What customers type: 3 to 24 English letters, digits, `-` or `_`. Saved in capitals. Another store on Tallaby may have taken it |
 | `name` | text | Yes | A name only you see, up to 80 letters |
-| `discountType` | text | Yes | `percentage` or `fixed_amount` |
-| `discountValue` | money | Yes | The percent, up to `"90"`, or the amount |
+| `discountType` | text | Yes | `percentage`, `fixed_amount`, or `free_shipping` (no delivery fee on this store) |
+| `discountValue` | money | Yes | The percent, up to `"90"`, or the amount. For `free_shipping`, send `"0"` |
 | `expiresAt` | time | Yes | When it stops working |
 | `startsAt` | time | No | When it starts. Left out: now |
 | `minimumPurchase` | money or null | No | The smallest order it works on |

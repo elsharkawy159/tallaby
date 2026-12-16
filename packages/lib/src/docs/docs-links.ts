@@ -19,6 +19,8 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "/stores/[storeId]/settings/domain": "/start/custom-domain",
   "/stores/[storeId]/settings/delivery": "/orders/shipping",
   "/stores/[storeId]/settings/delivery#free-shipping": "/marketing/free-shipping-and-minimum-order",
+  // The Price rules card on the delivery page (id="shipping-rules", ROADMAP.md F-150e).
+  "/stores/[storeId]/settings/delivery#shipping-rules": "/orders/shipping-rules",
   "/stores/[storeId]/settings/seo": "/content/seo",
   "/stores/[storeId]/settings/social": "/content/social-links",
   "/stores/[storeId]/settings/tracking": "/connect/tracking",

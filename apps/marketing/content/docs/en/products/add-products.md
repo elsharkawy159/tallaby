@@ -2,8 +2,10 @@
 title: Add a product
 description: Add a product to your Tallaby store by hand or with AI. A name, a photo, a category and a price are enough to publish it.
 order: 10
-updated: 2026-12-13
+updated: 2026-12-16
 sources:
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/sections/shipping-section.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/_components/set-weight.lib.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/add-product.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/add-method.lib.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/add-product.schema.ts
@@ -43,6 +45,14 @@ It writes the title, description and search details in Arabic and English, and u
 ## Show a sale price
 
 In the **Price** section, turn on **Discount** and set a percentage or an amount. You can set a date when the original price comes back by itself.
+
+## Weight
+
+Enter the **Packed weight** in **Shipping & handling**. Each color and size combination has a **Weight (g)** field; leave it empty to use the product's weight.
+
+Weight is optional, unless your store has a weight [delivery price rule](/orders/shipping-rules): then physical products need it. A product with no weight counts as your store's default weight.
+
+To set the weight of many products at once, open the **No weight** tab in **Products**, select the products and press **Set weight**. Up to 500 products at a time.
 
 ## Advanced settings
 

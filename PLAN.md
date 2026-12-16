@@ -5001,3 +5001,7 @@ Search Console (domain property `tallaby.com`, read in the owner's browser): 16 
   - A browser pass of the three chats in ar/en.
 - **Details:** ROADMAP.md §7, 2026-12-13.
 
+### 2026-12-16: F-150 shipping rules and product weight, built
+
+- **State:** built on `main`, not pushed; migration `0214` not applied anywhere (staging, then production with owner approval, before the deploy). Unit tests pass; DB integration tests skip without `TEST_DATABASE_URL`; no browser E2E yet (to do: rule sheet, Try a cart, checkout price with a rule, cart "Delivery from", Free delivery coupon, in ar/en). Changelog illustration and cards pending. Details: ROADMAP.md §7, 2026-12-16.
+

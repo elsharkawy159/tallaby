@@ -2,8 +2,10 @@
 title: إضافة منتج
 description: أضف منتجًا إلى متجرك على طلبي يدويًا أو بالذكاء الاصطناعي. يكفي الاسم وصورة والفئة والسعر لتنشره.
 order: 10
-updated: 2026-12-13
+updated: 2026-12-16
 sources:
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/sections/shipping-section.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/_components/set-weight.lib.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/add-product.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/add-method.lib.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/add-product.schema.ts
@@ -43,6 +45,14 @@ sources:
 ## اعرض سعرًا مخفّضًا
 
 في قسم **السعر** فعّل **خصم**، وحدد النسبة أو المبلغ. يمكنك تحديد موعد يعود بعده السعر الأصلي تلقائيًا.
+
+## الوزن
+
+اكتب **الوزن بعد التغليف** في قسم **الشحن والتجهيز**. ولكل تركيبة من الألوان والمقاسات خانة **الوزن (جم)**، اتركها فارغة لتأخذ وزن المنتج.
+
+الوزن اختياري، إلا إذا كانت لمتجرك [قاعدة سعر توصيل](/orders/shipping-rules) بالوزن: عندها يصبح مطلوبًا للمنتجات غير الرقمية. المنتج بلا وزن يُحسب بالوزن الافتراضي لمتجرك.
+
+لتحديد وزن منتجات كثيرة مرة واحدة: افتح تبويب **بلا وزن** في **المنتجات**، وحدد المنتجات، واضغط **تحديد الوزن**. حتى 500 منتج في المرة.
 
 ## إعدادات متقدمة
 

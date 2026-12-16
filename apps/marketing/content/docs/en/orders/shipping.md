@@ -3,10 +3,11 @@ title: Delivery areas and prices
 description: Set where your Tallaby store delivers and for how much, free delivery, preparation time, and what happens outside your areas.
 order: 80
 group: Shipping and delivery
-updated: 2026-12-13
+updated: 2026-12-16
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/delivery/page.tsx
   - packages/lib/src/shipping/store-zones.ts
+  - apps/ecommerce/actions/cart-delivery.ts
 ---
 
 In Tallaby you set where you deliver and for how much, under **Store settings › Delivery prices**. Tallaby doesn't deliver orders: you deliver them yourself, or connect your store with many shipping companies.
@@ -28,11 +29,17 @@ The more specific place comes first: a New Cairo area beats a Cairo area. In Egy
 - **A store in Egyptian pounds:** under **Other places**, choose the default rates or not delivering. Until you add your first area, the default rates apply to all of Egypt.
 - **A store in another currency:** nobody can order from a place no area covers.
 
+## Price rules
+
+To change the price by the order, such as more for 5 items or more, or by weight, add **Price rules** under your areas. See [Delivery price rules](/orders/shipping-rules).
+
+On the cart page, customers see **Delivery from** your lowest price. The final price shows at checkout, after the address.
+
 ## Free delivery
 
 Choose **Free over an amount** or **Free on every order**. You pay the cost. Each area can have its own amount.
 
-You can also turn on **Free delivery on this product** on a product's page. The customer pays no delivery only when every item in the cart has free delivery. One item without it, and the normal price applies.
+You can also turn on **Free delivery on this product** on a product's page, or create a **Free delivery** [coupon](/marketing/coupons). The customer pays no delivery only when every item in the cart has free delivery. One item without it, and the normal price applies.
 
 ## Preparation time
 
@@ -47,5 +54,6 @@ The limit is 30 areas per store.
 
 ## What next
 
+- [Delivery price rules](/orders/shipping-rules)
 - [Connect Bosta](/orders/bosta)
 - [Your riders](/orders/riders)

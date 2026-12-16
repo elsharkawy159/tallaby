@@ -3,7 +3,7 @@ title: API الكوبونات
 description: اعرض كوبونات متجرك على طلبي وأضفها وغيّرها واحذفها، مع الحدود والتواريخ والمنتجات المختارة والنافذة المنبثقة.
 order: 9
 group: المرجع
-updated: 2026-12-03
+updated: 2026-12-16
 sources:
   - apps/backend/src/rest/routes/coupons.ts
   - packages/lib/src/store-api/coupons/coupons.dto.ts
@@ -75,8 +75,8 @@ curl "https://api.tallaby.com/v1/coupons?isActive=true" \
 | --- | --- | --- | --- |
 | `code` | نص | نعم | ما يكتبه العميل: من 3 إلى 24 حرفًا إنجليزيًا أو رقمًا أو `-` أو `_`. يُحفظ بحروف كبيرة. وقد يكون متجر آخر على طلبي قد أخذه |
 | `name` | نص | نعم | اسم تراه أنت فقط، حتى 80 حرفًا |
-| `discountType` | نص | نعم | `percentage` (نسبة) أو `fixed_amount` (مبلغ) |
-| `discountValue` | مبلغ | نعم | النسبة، حتى `"90"`، أو المبلغ |
+| `discountType` | نص | نعم | `percentage` (نسبة) أو `fixed_amount` (مبلغ) أو `free_shipping` (بلا رسوم توصيل في هذا المتجر) |
+| `discountValue` | مبلغ | نعم | النسبة، حتى `"90"`، أو المبلغ. مع `free_shipping` أرسل `"0"` |
 | `expiresAt` | وقت | نعم | متى يتوقف |
 | `startsAt` | وقت | لا | متى يبدأ. إذا تركته: الآن |
 | `minimumPurchase` | مبلغ أو null | لا | أقل طلب يعمل عليه |

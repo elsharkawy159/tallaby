@@ -3,7 +3,7 @@ title: Coupons
 description: Create a discount code, choose its products, conditions and dates, and show it in the cart or as a pop-up.
 order: 20
 group: Offers and discounts
-updated: 2026-12-13
+updated: 2026-12-16
 sources:
   - apps/dashboard/app/[locale]/(main)/coupons/_components/coupon-editor.tsx
   - apps/dashboard/app/[locale]/(main)/coupons/_components/coupons.lib.ts
@@ -18,7 +18,7 @@ A coupon in Tallaby is a code customers enter at checkout to get a discount. Cre
 2. Enter a **Code** of 3 to 24 English letters or numbers, or press **Generate**.
 3. Enter a **Name**. Customers see it next to the discount.
 4. Under **Apply on**, choose one store or all your stores.
-5. Choose **Percentage**, from 1 to 90, or **Fixed amount**. With a percentage you can set a **Max discount**.
+5. Choose **Percentage**, from 1 to 90, **Fixed amount**, or **Free delivery**. With a percentage you can set a **Max discount**. **Free delivery** has no amount: customers pay no delivery fee on your store, and it has no pop-up.
 6. Choose **All my products** or **Selected products**. To pick products, choose one store.
 7. Set the conditions, the start date and the end date, then press **Create coupon**.
 

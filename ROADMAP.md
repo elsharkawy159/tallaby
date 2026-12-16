@@ -2040,16 +2040,16 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-150 Shipping rules and product weight — P1 · Owner request 2026-12-16
 
 **What:** sellers add ordered "if … then …" rules on top of their zone delivery prices (item count, weight, order amount, category / product / brand, zone, cash on delivery), with product and variant weight, a store default weight, price limits, a "Try a cart" tester, a cart-page estimate and a seller "Free delivery" coupon. Zero rules means today's behaviour. Spec: `docs/superpowers/specs/2026-12-16-shipping-rules-design.md`; plan: `docs/superpowers/plans/2026-12-16-shipping-rules.md`.
-**Status:** [In progress] 2026-12-16: F-150a–d built (migration `0214` written, not applied anywhere; evaluator, checkout/orders wiring, dashboard actions); nothing deployed.
+**Status:** [Built, not deployed] 2026-12-16: F-150a–h built on `main` (not pushed). Migration `0214` is **not applied anywhere**; apply it on staging, then production with owner approval, BEFORE deploying. No browser check yet. Changelog entry `shipping-rules` written; its illustration and card images are still to make. Mark Live with the date on the deploy day.
 
 - **F-150a · P1** [x] 2026-12-16 Migration `0214` and Drizzle schema: server-only `store_shipping_rules`, `product_variants.weight_grams`.
 - **F-150b · P1** [x] 2026-12-16 Pure evaluator and weight helpers in `packages/lib/src/shipping` (`rules.dto.ts`, `rules.lib.ts`, `weight.lib.ts`).
 - **F-150c · P1** [x] 2026-12-16 Evaluator wired into `resolveStorefrontShipping` (checkout preview, `placeOrderFromCart`, manual orders).
 - **F-150d · P1** [x] 2026-12-16 Dashboard server actions and queries for rules (tenant checks, max 20 rules).
-- **F-150e · P1** Dashboard rules page: list, rule editor, "Try a cart" tester, store settings (default weight, price limits).
-- **F-150f · P1** Product and variant weight in the product form.
-- **F-150g · P1** Storefront cart-page delivery estimate and the seller "Free delivery" coupon.
-- **F-150h · P1** Docs pages (ar, en), docs bundle, changelog entry, `PLAN.md` log.
+- **F-150e · P1** [x] 2026-12-16 Dashboard rules page: list, rule editor, "Try a cart" tester, store settings (default weight, price limits), no-weight notice (a80b4faeb).
+- **F-150f · P1** [x] 2026-12-16 Product and variant weight in the product form, **No weight** tab and bulk **Set weight**; weight required in the form while a weight rule is on (855b07a0f).
+- **F-150g · P1** [x] 2026-12-16 Storefront cart-page delivery estimate (424958b7d) and the seller "Free delivery" coupon (71901701d).
+- **F-150h · P1** [x] 2026-12-16 Docs pages (ar, en), docs bundle, changelog entry, `PLAN.md` log.
 
 ## 5. Owner feature requests (intake)
 
@@ -2611,10 +2611,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-150b Shipping rules evaluator and weight helpers — 2026-12-16 (4fdae462d, 040bb13ca)
 - [x] F-150c Evaluator in resolveStorefrontShipping — 2026-12-16 (9b2a5ca19)
 - [x] F-150d Dashboard actions and queries — 2026-12-16 (c3321fb11, 45b49c962)
-- [ ] F-150e Dashboard rules page, tester, store settings
-- [ ] F-150f Product and variant weight in the product form
-- [ ] F-150g Cart estimate and Free delivery coupon
-- [ ] F-150h Docs, changelog, PLAN.md log
+- [x] F-150e Dashboard rules page, tester, store settings — 2026-12-16 (a80b4faeb)
+- [x] F-150f Product and variant weight in the product form — 2026-12-16 (855b07a0f)
+- [x] F-150g Cart estimate and Free delivery coupon — 2026-12-16 (424958b7d, 71901701d)
+- [x] F-150h Docs, changelog, PLAN.md log — 2026-12-16 (changelog illustration and cards pending)
 
 **P2 / P3**
 
@@ -3021,6 +3021,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 - **Migration `0214_store_shipping_rules.sql`** (**not applied anywhere**; additive, no row changes, idempotent; apply on staging, then production with owner approval, BEFORE deploying, since Drizzle selects every `product_variants` column): server-only `store_shipping_rules` (RLS on, no policies; guard trigger: the seller owns the store; JSON-type CHECKs) and nullable `product_variants.weight_grams` (CHECK 1–1,000,000).
 - **Code:** `storeShippingRules` table and `productVariants.weightGrams` in `packages/db/src/drizzle/schema.ts`, relations in `relations.ts`. Next free migration number is `0215`.
+
+### 2026-12-16 — F-150b–h Shipping rules and product weight: built (owner request)
+
+- **Commits (on `main`, not pushed):** e968e2e14 (0214 + schema), 4fdae462d / 040bb13ca (evaluator, weight helpers), 9b2a5ca19 (checkout and orders), c3321fb11 / 45b49c962 (dashboard actions), 855b07a0f (product and variant weight, **No weight** tab, bulk **Set weight**, weight required in the form while a weight rule is on), 71901701d (store **Free delivery** coupon; checkout honours a store's own `free_shipping` coupon), 424958b7d (cart page "Delivery from X"), a80b4faeb (Delivery page **Price rules** card, rule sheet, **Try a cart**, price limits, default weight, no-weight notice); docs, changelog and this log in the F-150h change.
+- **Migration:** `0214_store_shipping_rules.sql` **not applied anywhere**; apply on staging, then production with owner approval, BEFORE deploying (Drizzle selects every `product_variants` column).
+- **Docs (rule 22):** new `orders/shipping-rules` (ar, en); `orders/shipping` (Price rules, cart estimate, Free delivery coupon), `products/add-products` (Weight), `marketing/coupons` (Free delivery type), `developers/coupons` (`free_shipping` in the API, the docs-api test asked for it); `docs-links.ts` maps `/stores/[storeId]/settings/delivery#shipping-rules`; docs bundle regenerated. `storefront-ui-messages.generated.json` regenerated (stale since 424958b7d's cart strings).
+- **Changelog (rule 24):** `shipping-rules` (ar, en, `roadmap: F-150`, icon `truck`), dated 2026-12-16; the Codex illustration and `changelog:card` images are still to make (Codex out of usage); the entry shows the icon card until then. Re-date it if the deploy is later.
+- **Verification:** unit tests pass (`@workspace/lib`, marketing, dashboard docs-links); DB integration tests (weight, store offers) skip without `TEST_DATABASE_URL`; no browser check yet. Remaining failures belong to uncommitted theme work (liquid-template, template-editions, themes share image `sibgha`, `burum`).
 
 ### 2026-12-16 — F-148a Motion for Liquid sections (owner: "we need to improve the motion system itself", levels on next templates only, "Go")
 
