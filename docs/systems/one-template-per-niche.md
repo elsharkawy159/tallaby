@@ -160,3 +160,12 @@ The owner likes romana.tallaby.com and janelle-eg.com for being very simple, and
 ## 6. Landing themes (owner, 2026-12-05)
 
 A **landing theme** is a template whose home sells one hero product (ROADMAP F-132). It is a separate kind: a niche may have **one store theme and one landing theme**, so the landing theme never takes the niche's row in `NICHE_TEMPLATES`; landing themes have their own list, `LANDING_TEMPLATES` (`templates/editions/landing-templates.ts`), category `landing`, and their own gallery tab. They may show **sample** reviews, stars, numbers and badges (owner, 2026-12-05), each one a section setting labelled "(sample)" that the seller replaces or hides; real names, brands, certification bodies and health claims stay banned. Every rule is in `.claude/skills/store-templates/references/landing-pages.md`.
+
+## 7. 2026-12-16: alternates for high-demand niches
+
+Owner decision (spec `docs/superpowers/specs/2026-12-16-demand-led-themes.md` §2): a niche with proven demand may show up to **4 templates**, its primary (its `NICHE_TEMPLATES` row, unchanged) plus up to 3 **alternates**. Every other niche keeps one template.
+
+- `HIGH_DEMAND_NICHES` (`niche-templates.ts`) lists the niches that may have alternates: ≥ 3 stores saved the niche, or a product family sold by ≥ 5 stores (spec §1).
+- `NICHE_ALTERNATES` maps such a niche to its alternates, `"niche": ["key", …]`, one niche per line. An alternate is native (its own content, no pack), its `category` is the niche's industry, and a template is a primary or an alternate exactly once (`niche-templates.test.ts`).
+- `nicheTemplateKeys(niche)` gives the primary first, then the alternates; `nicheOfTemplate(key)` finds the niche of a primary or an alternate.
+- Galleries: a niche tab and an industry tab list the primary, then its alternates (the dashboard gallery still sorts each tab by "most updated", owner 2026-12-08); an alternate's card shows its niche and no edition. A store of that niche sees them first (`relevanceRank`, tier 0). The AI builder treats an alternate like any hand-written Liquid theme: it is not in the builder's pool, and when a pool has it, it follows the primary.

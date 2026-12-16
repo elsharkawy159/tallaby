@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CODE_TEMPLATES, DEFAULT_TEMPLATE } from "./catalog";
 import { LANDING_TEMPLATES } from "./editions/landing-templates";
-import { NICHE_TEMPLATES } from "./editions/niche-templates";
+import { nicheOfTemplate } from "./editions/niche-templates";
 import { TEMPLATE_PREVIEW_DIR, TEMPLATE_PREVIEW_WIDTH, previewShot, shotPreview, templatePreview, templatePreviewUrl } from "./preview";
 import { PREVIEW_SHOTS } from "./preview-shots.generated";
 import type { TemplatePreviewShots } from "./types";
@@ -47,9 +47,9 @@ describe("template card screenshots", () => {
     expect(SHOT).toEqual(CODE_TEMPLATES.map((template) => template.key).sort());
   });
 
-  it("shows each niche template with its niche row's pack, and Tallaby Classic and the landing themes with their own content", () => {
+  it("shows each niche template with its niche row's pack (an alternate: none, it is native), and Tallaby Classic and the landing themes with their own content", () => {
     for (const template of withPreview) {
-      const row = NICHE_TEMPLATES.find((r) => r.template === template.key);
+      const row = nicheOfTemplate(template.key);
       if (template.key === DEFAULT_TEMPLATE.key || LANDING_TEMPLATES.some((r) => r.template === template.key)) {
         expect(row, template.key).toBeUndefined();
         expect(template.preview!.edition, template.key).toBeNull();

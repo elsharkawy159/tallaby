@@ -8,7 +8,9 @@ import {
   editionsForNiche,
   isIndustrySwitched,
   isRetiredTemplate,
+  nicheAlternateRows,
   nicheTemplateFirst,
+  nicheTemplateKeys,
   readyNicheTemplate,
   resolveTemplateMeta,
   templateMeta,
@@ -78,10 +80,13 @@ export const getTemplateGallery = cache(async (locale: string): Promise<GalleryE
  */
 export const getTemplateNicheTabs = cache(async (locale: string): Promise<GalleryNicheTab[]> => {
   const niches: CatalogNiche[] = NICHES.flatMap((niche): CatalogNiche[] => {
-    // A niche-only industry (ROADMAP F-90): the niche's one template, with its edition (none when native).
+    // A niche-only industry (ROADMAP F-90): the niche's template with its edition (none when native), then its
+    // alternates (high-demand niches, 2026-12-16), native, so drawn with their own content.
     if (isIndustrySwitched(niche.industry)) {
-      const row = readyNicheTemplate(niche.id);
-      return row ? [{ id: niche.id, industry: niche.industry, name: niche.name, looks: [row.template], switched: true, edition: row.edition ?? null }] : [];
+      const looks = nicheTemplateKeys(niche.id);
+      const alternates = nicheAlternateRows(niche.id).map((row) => row.template);
+      const edition = readyNicheTemplate(niche.id)?.edition ?? null;
+      return looks.length ? [{ id: niche.id, industry: niche.industry, name: niche.name, looks, switched: true, edition, ...(alternates.length > 0 && { alternates }) }] : [];
     }
     // Elsewhere the niche's looks, its own niche template first when it is ready.
     const looks = nicheTemplateFirst(niche.id, editionsForNiche(niche.id).map((entry) => entry.look));

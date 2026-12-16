@@ -158,3 +158,23 @@ describe("the niche template (one template per niche, ROADMAP F-90)", () => {
     expect(rankTemplates(rest)[0]!.key).toBe("fashion-luxe");
   });
 });
+
+describe("with a high-demand niche's alternates (NICHE_ALTERNATES, 2026-12-16)", () => {
+  // Fixture: a fake alternate of t-shirts in the pool, behind the primary (`fashion-luxe` here).
+  const rows = [{ niche: "tshirts", template: "fashion-luxe", status: "ready" as const }];
+  const alternates = { tshirts: ["f-minimal"] };
+
+  it("lists the alternate right after the primary, whatever its score", () => {
+    const ranked = rankTemplates(base({ nicheId: "tshirts", styleWords: ["warm"], nicheTemplates: rows, nicheAlternates: alternates }));
+    expect(ranked.slice(0, 2).map((entry) => entry.key)).toEqual(["fashion-luxe", "f-minimal"]);
+    expect(ranked).toHaveLength(POOL.length);
+  });
+
+  it("changes nothing with no alternates, or for another niche", () => {
+    const without = rankTemplates(base({ nicheId: "tshirts", styleWords: ["warm"], nicheTemplates: rows, nicheAlternates: {} }));
+    expect(without[0]!.key).toBe("fashion-luxe");
+    expect(without[1]!.key).not.toBe("f-minimal");
+    const other = rankTemplates(base({ nicheId: "dresses", styleWords: ["warm"], nicheTemplates: rows, nicheAlternates: alternates }));
+    expect(other.map((entry) => entry.key)).toEqual(rankTemplates(base({ nicheId: "dresses", styleWords: ["warm"], nicheTemplates: rows, nicheAlternates: {} })).map((entry) => entry.key));
+  });
+});

@@ -11,11 +11,12 @@
 //                               tall gallery cards on wide or 2x screens and its template page preview
 // then rewrites src/templates/preview-shots.generated.ts from every file in that folder.
 //
-// --keys   template keys to shoot (default: every "ready" row of NICHE_TEMPLATES whose pack, or
-//          native template, draws the generated photos (`editionPhoto(`)). Re-run with new keys as
-//          more niches become ready; files of other templates are kept.
+// --keys   template keys to shoot (default: every "ready" row of NICHE_TEMPLATES, and every alternate of
+//          NICHE_ALTERNATES (native, no edition), whose pack, or native template, draws the generated
+//          photos (`editionPhoto(`)). Re-run with new keys as more niches become ready; files of other
+//          templates are kept.
 // --all    every catalog template (2026-11-16): each NICHE_TEMPLATES row, whatever its status, drawn
-//          with its edition (its own content when it has none), plus Tallaby Classic.
+//          with its edition (its own content when it has none), each alternate, plus Tallaby Classic.
 // --concurrency N  pages shot at once (default 1; 2-3 is fine once the dev server has compiled).
 // --list   print the default keys and exit.
 // --manifest-only  rewrite the manifest from the files without shooting.
@@ -63,11 +64,24 @@ const option = (name) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 
-/** NICHE_TEMPLATES rows (one per line in niche-templates.ts, as that file requires). */
+/** NICHE_TEMPLATES rows (one per line in niche-templates.ts, as that file requires), then the NICHE_ALTERNATES rows. */
 function nicheRows() {
   const source = fs.readFileSync(path.join(TEMPLATES, "editions/niche-templates.ts"), "utf8");
   const re = /\{\s*niche:\s*"([^"]+)",\s*template:\s*"([^"]+)"(?:,\s*edition:\s*"([^"]+)")?,\s*status:\s*"([^"]+)"\s*\}/g;
-  return [...source.matchAll(re)].map(([, niche, template, edition, status]) => ({ niche, template, edition: edition ?? null, status }));
+  const rows = [...source.matchAll(re)].map(([, niche, template, edition, status]) => ({ niche, template, edition: edition ?? null, status }));
+  return [...rows, ...alternateRows(source)];
+}
+
+/**
+ * NICHE_ALTERNATES rows (2026-12-16): `"niche": ["key", …],` in its block, one niche per line.
+ * Alternates are native: no edition, always shown ("ready").
+ */
+function alternateRows(source) {
+  const block = source.match(/export const NICHE_ALTERNATES[^=]*=\s*\{([^}]*)\}/)?.[1];
+  if (block === undefined) throw new Error("NICHE_ALTERNATES not found in niche-templates.ts");
+  return [...block.matchAll(/"?([a-z0-9-]+)"?\s*:\s*\[([^\]]*)\]/g)].flatMap(([, niche, list]) =>
+    [...list.matchAll(/"([^"]+)"/g)].map(([, template]) => ({ niche, template, edition: null, status: "ready" })),
+  );
 }
 
 /** LANDING_TEMPLATES rows (landing themes, ROADMAP F-132): their own content, no edition. */
@@ -116,7 +130,7 @@ function writeManifest(rows) {
   const entries = {};
   for (const key of keys) {
     if (!editionOf.has(key)) {
-      console.warn(`skip ${key}: not in NICHE_TEMPLATES`);
+      console.warn(`skip ${key}: not in NICHE_TEMPLATES or NICHE_ALTERNATES`);
       continue;
     }
     if (!LOCALES.every((l) => files.has(`${key}.${l}.webp`))) {
@@ -270,7 +284,7 @@ if (!flag("--manifest-only")) {
       : readyKeys(rows);
   const editionOf = new Map(catalog.map((row) => [row.template, row.edition]));
   const unknown = keys.filter((k) => !editionOf.has(k));
-  if (unknown.length) throw new Error(`Not in NICHE_TEMPLATES or Tallaby Classic: ${unknown.join(", ")}`);
+  if (unknown.length) throw new Error(`Not in NICHE_TEMPLATES, NICHE_ALTERNATES or Tallaby Classic: ${unknown.join(", ")}`);
   const nextDir = path.dirname(createRequire(import.meta.url).resolve("next/package.json", { paths: [path.join(ROOT, "apps/ecommerce")] }));
   const sharp = createRequire(path.join(nextDir, "package.json"))("sharp");
   const { chromium } = loadPlaywright();

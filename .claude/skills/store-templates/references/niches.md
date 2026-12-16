@@ -56,3 +56,13 @@ The photo status of every niche (what is generated, what is still missing) is in
 5. **Photos:** add the niche's section (prompts, palette, "Save to") to `docs/systems/editions-photos.md` before any photo work (references/photos.md).
 6. **Pack**, then flip the row to `ready` (references/workflow.md).
 7. Shoot its card screenshots, update `docs/systems/one-template-per-niche.md` counts and the ROADMAP F-90 log.
+
+## Adding an alternate
+
+A high-demand niche may show up to 4 templates: its primary row plus up to 3 alternates (2026-12-16, `docs/superpowers/specs/2026-12-16-demand-led-themes.md` §2, `docs/systems/one-template-per-niche.md` §7).
+
+1. **The niche must be in `HIGH_DEMAND_NICHES`** (`niche-templates.ts`). Adding a niche there needs new demand numbers (spec §1), so it is an owner decision.
+2. **A new native template** in its own folder, registered in `LIBRARY_TEMPLATES`, with `category` = the niche's industry. It has its own content (no pack) and differs from the niche's primary and its other alternates on every axis of spec §3.
+3. **Add it to `NICHE_ALTERNATES`**: `"niche": ["key"],` (one niche per line; append to the niche's list, at most 3). Never add it to `NICHE_TEMPLATES` or to a pack's `looks`.
+4. **Photos** under `editions/<niche>-<key>/` (references/photos.md), with their prompts in `docs/systems/editions-photos.md`.
+5. Run `npx vitest run src/templates/editions/niche-templates.test.ts`, shoot its card screenshots (`template-shots.mjs --keys <key>`, which reads `NICHE_ALTERNATES`), and update the gallery counts in the tests that pin them.

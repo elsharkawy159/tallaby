@@ -34,6 +34,15 @@ describe("sortByRelevance", () => {
     ]);
   });
 
+  it("puts a high-demand niche's alternates right after its primary (NICHE_ALTERNATES, 2026-12-16)", () => {
+    const context = { industryId: "fashion", nicheId: "tshirts", nicheAlternates: { tshirts: ["fashion-2", "home-1"] } };
+    expect(keys(sortByRelevance(LIST, context)).slice(0, 3)).toEqual(["streetwear", "fashion-2", "home-1"]);
+    // The alternate's industry is its niche's, whatever its category.
+    expect(templateIndustry(tpl("home-1", "home"), undefined, context.nicheAlternates)).toBe("fashion");
+    // Still below tier 1.
+    expect(relevanceRank(context)(tpl("home-1", "home"))).toBeLessThan(1);
+  });
+
   it("puts templates with the niche's edition next when the niche has no ready template", () => {
     const rank = relevanceRank({ industryId: "fashion", nicheId: "tshirts", nicheTemplates: [] });
     expect(rank(tpl("streetwear", "fashion"))).toBe(1);

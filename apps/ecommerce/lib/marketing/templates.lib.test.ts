@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CODE_TEMPLATES, NICHES, getEdition, isRetiredTemplate, readyNicheTemplate } from "@workspace/store-sections/templates";
-import { buildGallery, buildNicheTabs, categoryCode, galleryCards, localized, nicheEntries, pickEdition, tabEdition, templateFrameSrc, type CatalogTemplate, type GalleryNicheTab } from "./templates.lib";
+import { buildGallery, buildNicheTabs, categoryCode, galleryCards, localized, lookEdition, nicheEntries, pickEdition, tabEdition, templateFrameSrc, type CatalogTemplate, type GalleryNicheTab } from "./templates.lib";
 
 const row = (over: Partial<CatalogTemplate>): CatalogTemplate => ({
   key: "x",
@@ -259,5 +259,39 @@ describe("whole gallery, one template per niche (ROADMAP F-90, 2026-11-12)", () 
       const cards = galleryCards(gallery, tabs, tab.category, tab.id);
       expect(cards.map((c) => [c.entry.id, c.tag]), tab.id).toEqual([[tab.looks[0], tab.name]]);
     }
+  });
+});
+
+// A high-demand niche may show alternates after its template (2026-12-16, spec 2026-12-16-demand-led-themes.md §2). Fixture keys.
+describe("a switched niche with alternates", () => {
+  const tabs = buildNicheTabs(
+    [{ id: "tshirts", industry: "fashion", name: { ar: "تيشيرتات", en: "T-shirts" }, looks: ["streetwear", "alt-a", "alt-b"], switched: true, edition: "tshirts", alternates: ["alt-a", "alt-b"] }],
+    ["streetwear", "alt-a", "alt-b", "other"],
+    "en",
+  );
+  const entries = [
+    { id: "other", category: "fa" },
+    { id: "alt-b", category: "fa" },
+    { id: "alt-a", category: "fa" },
+    { id: "streetwear", category: "fa" },
+  ];
+
+  it("lists the alternates right after the template, drawn with their own content", () => {
+    expect(tabs[0]).toMatchObject({ looks: ["streetwear", "alt-a", "alt-b"], edition: "tshirts", alternates: ["alt-a", "alt-b"] });
+    const cards = galleryCards(entries, tabs, "fa", "tshirts");
+    expect(cards.map((c) => [c.entry.id, c.edition, c.tag])).toEqual([
+      ["streetwear", "tshirts", "T-shirts"],
+      ["alt-a", null, "T-shirts"],
+      ["alt-b", null, "T-shirts"],
+    ]);
+    // The category tab leads with them too, in the same order.
+    expect(galleryCards(entries, tabs, "fa", null).map((c) => c.entry.id)).toEqual(["streetwear", "alt-a", "alt-b", "other"]);
+    expect(lookEdition(tabs[0]!, "streetwear")).toBe("tshirts");
+    expect(lookEdition(tabs[0]!, "alt-a")).toBeNull();
+  });
+
+  it("drops an alternate the gallery does not list", () => {
+    const [tab] = buildNicheTabs([{ id: "tshirts", industry: "fashion", name: { ar: "x", en: "x" }, looks: ["streetwear", "alt-a"], switched: true, edition: "tshirts", alternates: ["alt-a"] }], ["streetwear"], "en");
+    expect(tab).toEqual({ id: "tshirts", category: "fa", name: "x", looks: ["streetwear"], switched: true, edition: "tshirts" });
   });
 });

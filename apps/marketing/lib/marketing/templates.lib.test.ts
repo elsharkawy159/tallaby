@@ -188,9 +188,9 @@ describe("whole gallery, one template per niche (ROADMAP F-90, 2026-11-12)", () 
   });
   const tabs = buildNicheTabs(niches, gallery.map((e) => e.id), "en");
 
-  it("has one tab per niche (88) and 90 templates: one per niche, Tallaby Classic and the landing theme", () => {
-    expect(tabs).toHaveLength(88);
-    expect(gallery).toHaveLength(90);
+  it("has one tab per niche (96) and 98 templates: one per niche, Tallaby Classic and the landing theme", () => {
+    expect(tabs).toHaveLength(96);
+    expect(gallery).toHaveLength(98);
     // Landing themes (ROADMAP F-132) get their own code, listed last, never "ge".
     expect(gallery.filter((e) => e.category === "la").map((e) => e.id)).toEqual(["khodra"]);
     for (const key of ["kettan", "nour", "mobilia", "kohl", "pace", "drive", "gifts-bold"]) expect(gallery.some((e) => e.id === key), key).toBe(false);
@@ -198,5 +198,17 @@ describe("whole gallery, one template per niche (ROADMAP F-90, 2026-11-12)", () 
 
   it("every niche has its one template", () => {
     for (const tab of tabs) expect(tab.looks, tab.id).toHaveLength(1);
+  });
+});
+
+// A high-demand niche may show alternates after its template (2026-12-16, spec 2026-12-16-demand-led-themes.md §2). Fixture keys.
+describe("a switched niche with alternates", () => {
+  it("keeps the template first, then the listed alternates", () => {
+    const tabs = buildNicheTabs(
+      [{ id: "tshirts", industry: "fashion", name: { ar: "تيشيرتات", en: "T-shirts" }, looks: ["streetwear", "alt-a", "alt-b"], switched: true, edition: "tshirts", alternates: ["alt-a", "alt-b"] }],
+      ["alt-b", "streetwear", "alt-a"],
+      "en",
+    );
+    expect(tabs).toEqual([{ id: "tshirts", category: "fa", name: "T-shirts", looks: ["streetwear", "alt-a", "alt-b"], switched: true, edition: "tshirts", alternates: ["alt-a", "alt-b"] }]);
   });
 });

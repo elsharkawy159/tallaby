@@ -20,7 +20,9 @@
  * One template per niche (ROADMAP F-90, docs/systems/one-template-per-niche.md
  * §1): the niche's own template (`NICHE_TEMPLATES`), when its row is ready
  * and it is allowed, is ranked first whatever its score, so it is always the
- * first suggestion. The rest keep their order.
+ * first suggestion; a high-demand niche's alternates (`NICHE_ALTERNATES`,
+ * native, so offered only when the pool has them, like any hand-written
+ * Liquid theme) come right after it. The rest keep their order.
  *
  * Liquid themes (plan task 7, ROADMAP F-143m): when the store niche's pack is
  * on a template of the pool, a Liquid theme (`liquid`) is offered only with
@@ -38,10 +40,11 @@ import {
   editionOnLook,
   builderNeedsPack,
   builderTemplates,
-  readyNicheTemplate,
+  nicheTemplateKeys,
   templateTraits,
   TEMPLATE_STYLES,
   type Edition,
+  type NicheAlternates,
   type NicheTemplate,
   type TemplateStyle,
   type TemplateTraits,
@@ -78,6 +81,8 @@ export type TemplateShortlistInput = {
   editions?: readonly Edition[];
   /** The niche template rows. Tests only: callers leave it out (`NICHE_TEMPLATES`). */
   nicheTemplates?: readonly NicheTemplate[];
+  /** The niche alternates. Tests only: callers leave it out (`NICHE_ALTERNATES`). */
+  nicheAlternates?: NicheAlternates;
 };
 
 export type ScoredTemplate = {
@@ -265,11 +270,11 @@ function rank(input: TemplateShortlistInput): Ranked[] {
   return nicheTemplateLeads(ranked, input);
 }
 
-/** The store niche's ready niche template first (when it is in the list); the others in their order. */
+/** The store niche's shown niche templates first (its primary, then its alternates, those in the list); the others in their order. */
 function nicheTemplateLeads(ranked: Ranked[], input: TemplateShortlistInput): Ranked[] {
-  const lead = readyNicheTemplate(input.nicheId, input.nicheTemplates)?.template;
-  const index = lead ? ranked.findIndex((entry) => entry.key === lead) : -1;
-  return index > 0 ? [ranked[index]!, ...ranked.slice(0, index), ...ranked.slice(index + 1)] : ranked;
+  const keys = nicheTemplateKeys(input.nicheId, input.nicheTemplates, input.nicheAlternates);
+  const leads = keys.flatMap((key) => ranked.filter((entry) => entry.key === key));
+  return leads.length ? [...leads, ...ranked.filter((entry) => !leads.includes(entry))] : ranked;
 }
 
 /**

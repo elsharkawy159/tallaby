@@ -6,7 +6,16 @@
 import type { StoreTemplateCard } from "@workspace/lib/store-sites/server";
 import { templatePreviewOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { getDesign, storeSectionRegistry } from "@workspace/store-sections/render";
-import { LANDING_CATEGORY, SWITCHED_INDUSTRIES, getTemplateDesign, isRetiredTemplate, sortByLatestRelease, type NicheOption } from "@workspace/store-sections/templates";
+import {
+  LANDING_CATEGORY,
+  NICHE_ALTERNATES,
+  SWITCHED_INDUSTRIES,
+  getTemplateDesign,
+  isRetiredTemplate,
+  sortByLatestRelease,
+  type NicheAlternates,
+  type NicheOption,
+} from "@workspace/store-sections/templates";
 import { RELATED_INDUSTRIES } from "@/lib/stores/industries.lib";
 import { templatePreviewSrc } from "@/app/[locale]/(builder)/ai-builder/_components/workspace.lib";
 import type { TemplateCardView } from "./templates.dto";
@@ -171,14 +180,18 @@ export function pageTemplates<T extends { category: string; sortOrder?: number; 
 }
 
 // ── One template per niche (ROADMAP F-90, docs/systems/one-template-per-niche.md §1) ──
-// `switched` is a parameter only so tests can pass a set; callers leave it out.
+// `switched` and `alternates` are parameters only so tests can pass their own; callers leave them out.
 
 // galleryNiches, nicheCards and cardEdition live in @workspace/store-editor (shared with Admin's change-theme dialog).
 export { cardEdition, galleryNiches, nicheCards } from "@workspace/store-editor/lib/template-niches.lib";
 
-/** The gallery without the templates a niche-only industry leaves out (none until an industry switches). */
-export function galleryTemplates<T extends { key: string; category: string }>(templates: readonly T[], switched: ReadonlySet<string> = SWITCHED_INDUSTRIES): T[] {
-  return templates.filter((tpl) => !isRetiredTemplate(tpl, switched));
+/** The gallery without the templates a niche-only industry leaves out: those that are no niche's primary or alternate. */
+export function galleryTemplates<T extends { key: string; category: string }>(
+  templates: readonly T[],
+  switched: ReadonlySet<string> = SWITCHED_INDUSTRIES,
+  alternates: NicheAlternates = NICHE_ALTERNATES,
+): T[] {
+  return templates.filter((tpl) => !isRetiredTemplate(tpl, switched, undefined, alternates));
 }
 
 /** preview.tallaby.com, where the full-page template preview (`/template-preview/<key>`) and the card screenshots (`/template-previews/*`) live. */

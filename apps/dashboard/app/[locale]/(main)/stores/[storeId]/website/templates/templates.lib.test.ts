@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CODE_TEMPLATES, LANDING_CATEGORY, LANDING_TEMPLATES, NICHES, NICHE_TEMPLATES } from "@workspace/store-sections/templates";
+import { CODE_TEMPLATES, LANDING_CATEGORY, LANDING_TEMPLATES, NICHES, NICHE_ALTERNATES, NICHE_TEMPLATES, SWITCHED_INDUSTRIES, nicheTemplateKeys } from "@workspace/store-sections/templates";
 import {
   cardEdition,
   categoryOrder,
@@ -298,27 +298,28 @@ describe("every industry switched to one template per niche (ROADMAP F-90, 2026-
   const gallery = galleryTemplates(CODE_TEMPLATES.map((t) => ({ key: t.key, category: t.category })));
   const keys = new Set(gallery.map((tpl) => tpl.key));
 
-  it("shows the niche cards, Tallaby Classic and the landing themes, nothing else", () => {
+  it("shows the niche cards (primaries and alternates), Tallaby Classic and the landing themes, nothing else", () => {
     expect(gallery).toHaveLength(98);
-    expect(gallery.filter((tpl) => tpl.key !== "tallaby-classic" && tpl.category !== LANDING_CATEGORY).map((tpl) => tpl.key).sort()).toEqual(NICHE_TEMPLATES.map((row) => row.template).sort());
+    const served = [...NICHE_TEMPLATES.map((row) => row.template), ...Object.values(NICHE_ALTERNATES).flat()];
+    expect(gallery.filter((tpl) => tpl.key !== "tallaby-classic" && tpl.category !== LANDING_CATEGORY).map((tpl) => tpl.key).sort()).toEqual(served.sort());
     expect(gallery.filter((tpl) => tpl.category === LANDING_CATEGORY).map((tpl) => tpl.key)).toEqual(LANDING_TEMPLATES.map((row) => row.template));
     // The landing tab has no niche filter.
     expect(galleryNiches(LANDING_CATEGORY, keys)).toMatchObject({ switched: false, niches: [], tabLooks: null });
     for (const key of ["kettan", "nour", "mobilia", "kohl", "pace", "drive", "gifts-bold"]) expect(keys.has(key), key).toBe(false);
   });
 
-  it("every industry tab lists one card per niche, the most updated first, with the niche's name", () => {
+  it("every industry tab lists each niche's cards (its primary, then its alternates), the most updated first, with the niche's name", () => {
     for (const industry of new Set(NICHES.map((niche) => niche.industry))) {
       const niches = NICHES.filter((niche) => niche.industry === industry);
       const filter = galleryNiches(industry, keys);
       expect(filter.switched, industry).toBe(true);
       expect(filter.niches.map((n) => n.id), industry).toEqual(niches.map((n) => n.id));
-      const looks = niches.map((niche) => NICHE_TEMPLATES.find((row) => row.niche === niche.id)!.template);
+      const looks = niches.flatMap((niche) => nicheTemplateKeys(niche.id));
       expect(filter.tabLooks, industry).toEqual(looks);
       const all = pageTemplates(gallery, { page: 1, category: industry, nicheLooks: filter.looksOf(null), tabLooks: filter.tabLooks, pageSize: 100 });
       expect(all.items.map((tpl) => tpl.key), industry).toEqual(sortNewest(looks.flatMap((key) => gallery.filter((tpl) => tpl.key === key))).map((tpl) => tpl.key));
       const cards = nicheCards(looks);
-      for (const [i, key] of looks.entries()) expect(cards[key]?.niche, key).toBe(niches[i]!.id);
+      for (const niche of niches) for (const key of nicheTemplateKeys(niche.id)) expect(cards[key]?.niche, key).toBe(niche.id);
     }
   });
 
@@ -328,6 +329,36 @@ describe("every industry switched to one template per niche (ROADMAP F-90, 2026-
       botanica: { niche: "haircare", name: expect.objectContaining({ en: expect.any(String) }), edition: null },
       wasla: { niche: "earbuds", name: expect.objectContaining({ en: expect.any(String) }), edition: null },
     });
+  });
+});
+
+describe("a high-demand niche's alternates (NICHE_ALTERNATES, 2026-12-16)", () => {
+  // Fixture: two made-up alternates of t-shirts, never registered.
+  const ALT = { tshirts: ["alt-a", "alt-b"] };
+  const templates = [
+    ...CODE_TEMPLATES.map((t) => ({ key: t.key, category: t.category })),
+    { key: "alt-a", category: "fashion" },
+    { key: "alt-b", category: "fashion" },
+  ];
+  const gallery = galleryTemplates(templates, SWITCHED_INDUSTRIES, ALT);
+  const keys = new Set(gallery.map((tpl) => tpl.key));
+
+  it("keeps the alternates in the gallery, and leaves them out without the map", () => {
+    expect(keys.has("alt-a") && keys.has("alt-b")).toBe(true);
+    expect(galleryTemplates(templates, SWITCHED_INDUSTRIES, {}).some((tpl) => tpl.key.startsWith("alt-"))).toBe(false);
+  });
+
+  it("lists them right after the primary in the niche tab and the industry tab, one tab per niche", () => {
+    const filter = galleryNiches("fashion", keys, SWITCHED_INDUSTRIES, ALT);
+    expect(filter.looksOf("tshirts")).toEqual(["streetwear", "alt-a", "alt-b"]);
+    expect(filter.niches.filter((n) => n.id === "tshirts")).toHaveLength(1);
+    expect(filter.niches.map((n) => n.id)).toEqual(galleryNiches("fashion", keys, SWITCHED_INDUSTRIES, {}).niches.map((n) => n.id));
+    const at = filter.tabLooks!.indexOf("streetwear");
+    expect(filter.tabLooks!.slice(at, at + 3)).toEqual(["streetwear", "alt-a", "alt-b"]);
+  });
+
+  it("tags an alternate's card with its niche and no edition (native)", () => {
+    expect(nicheCards(["alt-a"], SWITCHED_INDUSTRIES, ALT)).toEqual({ "alt-a": { niche: "tshirts", name: expect.objectContaining({ en: expect.any(String) }), edition: null } });
   });
 });
 

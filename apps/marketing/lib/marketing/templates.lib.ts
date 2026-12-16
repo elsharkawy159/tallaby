@@ -151,14 +151,16 @@ export function buildGallery(rows: readonly CatalogTemplate[], locale: string, r
  * with the niche's edition.
  *
  * `switched` (one template per niche, ROADMAP F-90): the niche of an
- * industry whose gallery is niche-only. Its `looks` is its one template, its
- * card shows `edition` (null: the template's own content is the niche) on
- * every tab, and "All <category>" lists the switched niches' cards first.
+ * industry whose gallery is niche-only. Its `looks` is its template, then
+ * its `alternates` (high-demand niches, 2026-12-16; native, so always drawn
+ * with their own content); its template's card shows `edition` (null: the
+ * template's own content is the niche) on every tab, and "All <category>"
+ * lists the switched niches' cards first.
  */
-export type GalleryNicheTab = { id: string; category: IndustryCode; name: string; looks: string[]; switched?: true; edition?: string | null };
+export type GalleryNicheTab = { id: string; category: IndustryCode; name: string; looks: string[]; switched?: true; edition?: string | null; alternates?: string[] };
 
 /** A niche with an edition, as the catalog gives it (`offeredNiches` + `editionsForNiche`), or a switched niche's one template. */
-export type CatalogNiche = { id: string; industry: string; name: { ar: string; en: string }; looks: readonly string[]; switched?: true; edition?: string | null };
+export type CatalogNiche = { id: string; industry: string; name: { ar: string; en: string }; looks: readonly string[]; switched?: true; edition?: string | null; alternates?: readonly string[] };
 
 /**
  * The niche tabs for a locale: each niche under its industry's category
@@ -171,6 +173,7 @@ export function buildNicheTabs(niches: readonly CatalogNiche[], entryIds: Iterab
     const looks = [...new Set(niche.looks)].filter((look) => listed.has(look));
     if (!looks.length) return [];
     const tab: GalleryNicheTab = { id: niche.id, category: categoryCode(niche.industry), name: localized(niche.name, locale) ?? niche.id, looks };
-    return [niche.switched ? { ...tab, switched: true as const, edition: niche.edition ?? null } : tab];
+    const alternates = (niche.alternates ?? []).filter((look) => looks.includes(look));
+    return [niche.switched ? { ...tab, switched: true as const, edition: niche.edition ?? null, ...(alternates.length > 0 && { alternates }) } : tab];
   });
 }

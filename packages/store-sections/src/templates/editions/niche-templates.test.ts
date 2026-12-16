@@ -10,17 +10,24 @@ import { CODE_TEMPLATES } from "../catalog";
 import { EDITIONS, isEditionReady } from "./index";
 import { LANDING_CATEGORY } from "./landing-templates";
 import {
+  HIGH_DEMAND_NICHES,
+  MAX_NICHE_ALTERNATES,
+  NICHE_ALTERNATES,
   NICHE_TEMPLATES,
   SWITCHED_INDUSTRIES,
   isIndustrySwitchable,
   isIndustrySwitched,
   isRetiredTemplate,
+  nicheAlternateRows,
   nicheOfTemplate,
   nicheTemplateFirst,
   nicheTemplateFor,
+  nicheTemplateKeys,
   readyNicheTemplate,
+  shownNicheRows,
   switchedNicheCard,
   switchedNicheTemplates,
+  type NicheAlternates,
   type NicheTemplate,
 } from "./niche-templates";
 import { NICHES, getNiche } from "./niches";
@@ -57,8 +64,8 @@ describe("NICHE_TEMPLATES", () => {
     expect(NICHE_TEMPLATES.filter((row) => row.status === "pending").map((row) => row.niche)).toEqual([]);
   });
 
-  it("every template but Tallaby Classic and the landing themes serves exactly one niche, in the niche's own industry", () => {
-    const served = NICHE_TEMPLATES.map((row) => row.template);
+  it("every template but Tallaby Classic and the landing themes is a niche's primary or an alternate, in the niche's own industry", () => {
+    const served = [...NICHE_TEMPLATES.map((row) => row.template), ...Object.values(NICHE_ALTERNATES).flat()];
     // Landing themes are a separate kind with their own list (`LANDING_TEMPLATES`, landing-templates.test.ts).
     expect(CODE_TEMPLATES.filter((t) => t.key !== CLASSIC_KEY && t.category !== LANDING_CATEGORY && !served.includes(t.key)).map((t) => t.key)).toEqual([]);
     expect(CODE_TEMPLATES).toHaveLength(98);
@@ -140,6 +147,82 @@ describe("NICHE_TEMPLATES", () => {
     expect(nicheTemplateFirst("kidswear", ["zay", "fashion-warm"])).toEqual(["fashion-warm", "zay"]);
     expect(nicheTemplateFirst("kidswear", ["zay", "fashion-warm"], [{ niche: "kidswear", template: "fashion-warm", status: "pending" }])).toEqual(["zay", "fashion-warm"]);
     expect(nicheTemplateFirst(null, ["zay"])).toEqual(["zay"]);
+  });
+});
+
+describe("NICHE_ALTERNATES (2026-12-16, spec 2026-12-16-demand-led-themes.md §2)", () => {
+  /** Every rule the alternates must meet: their problems, empty when they are valid. */
+  function alternateProblems(alternates: NicheAlternates, rows: readonly NicheTemplate[] = NICHE_TEMPLATES, catalog: readonly { key: string; category: string }[] = CODE_TEMPLATES): string[] {
+    const problems: string[] = [];
+    const seen = new Set(rows.map((row) => row.template));
+    for (const [niche, keys] of Object.entries(alternates)) {
+      if (!HIGH_DEMAND_NICHES.includes(niche)) problems.push(`niche ${niche} is not high-demand`);
+      if (keys.length > MAX_NICHE_ALTERNATES) problems.push(`niche ${niche} has ${keys.length} alternates`);
+      for (const key of keys) {
+        if (seen.has(key)) problems.push(`template ${key} is listed twice`);
+        seen.add(key);
+        const template = catalog.find((t) => t.key === key);
+        if (!template) problems.push(`template ${key} is not in the catalog`);
+        else if (template.category !== getNiche(niche)?.industry) problems.push(`template ${key} is not in ${niche}'s industry`);
+      }
+    }
+    return problems;
+  }
+
+  it("the high-demand niches are real niches, listed once", () => {
+    expect(HIGH_DEMAND_NICHES.filter((id) => !getNiche(id))).toEqual([]);
+    expect(new Set(HIGH_DEMAND_NICHES).size).toBe(HIGH_DEMAND_NICHES.length);
+  });
+
+  it("the real alternates meet every rule", () => {
+    expect(alternateProblems(NICHE_ALTERNATES)).toEqual([]);
+    // Native: no pack draws on an alternate.
+    for (const key of Object.values(NICHE_ALTERNATES).flat()) for (const edition of EDITIONS) expect(edition.looks, `${edition.niche}: ${key}`).not.toContain(key);
+  });
+
+  it("catches each broken rule on fixture maps", () => {
+    const catalog = [...CODE_TEMPLATES, ...["alt-1", "alt-2", "alt-3", "alt-4"].map((key) => ({ key, category: "fashion" })), { key: "alt-beauty", category: "beauty" }];
+    expect(alternateProblems({ tshirts: ["alt-1", "alt-2", "alt-3"] }, NICHE_TEMPLATES, catalog)).toEqual([]);
+    expect(alternateProblems({ dresses: ["alt-1"] }, NICHE_TEMPLATES, catalog)).toEqual(["niche dresses is not high-demand"]);
+    expect(alternateProblems({ tshirts: ["alt-1", "alt-2", "alt-3", "alt-4"] }, NICHE_TEMPLATES, catalog)).toEqual(["niche tshirts has 4 alternates"]);
+    expect(alternateProblems({ tshirts: ["alt-1"], menswear: ["alt-1"] }, NICHE_TEMPLATES, catalog)).toEqual(["template alt-1 is listed twice"]);
+    expect(alternateProblems({ tshirts: ["zay"] }, NICHE_TEMPLATES, catalog)).toEqual(["template zay is listed twice"]);
+    expect(alternateProblems({ tshirts: ["alt-beauty"] }, NICHE_TEMPLATES, catalog)).toEqual(["template alt-beauty is not in tshirts's industry"]);
+    expect(alternateProblems({ tshirts: ["nope"] }, NICHE_TEMPLATES, catalog)).toEqual(["template nope is not in the catalog"]);
+  });
+
+  const ALT: NicheAlternates = { tshirts: ["alt-a", "alt-b"] };
+
+  it("lists a niche's primary first, then its alternates, as native rows", () => {
+    expect(nicheTemplateKeys("tshirts", NICHE_TEMPLATES, ALT)).toEqual(["streetwear", "alt-a", "alt-b"]);
+    expect(nicheTemplateKeys("tshirts")).toEqual(["streetwear", ...(NICHE_ALTERNATES.tshirts ?? [])]);
+    expect(nicheTemplateKeys("dresses", NICHE_TEMPLATES, ALT)).toEqual(["fashion-luxe"]);
+    expect(nicheTemplateKeys(null, NICHE_TEMPLATES, ALT)).toEqual([]);
+    expect(nicheAlternateRows("tshirts", ALT)).toEqual([
+      { niche: "tshirts", template: "alt-a", status: "ready", alternate: true },
+      { niche: "tshirts", template: "alt-b", status: "ready", alternate: true },
+    ]);
+    // Not an own property: nothing from the prototype.
+    expect(nicheAlternateRows("constructor", ALT)).toEqual([]);
+    // A primary that cannot be shown leaves the alternates.
+    expect(shownNicheRows("tshirts", [{ niche: "tshirts", template: "streetwear", status: "pending" }], ALT).map((row) => row.template)).toEqual(["alt-a", "alt-b"]);
+  });
+
+  it("finds an alternate's niche, and the primary stays the niche's row", () => {
+    expect(nicheOfTemplate("alt-b", NICHE_TEMPLATES, ALT)).toMatchObject({ niche: "tshirts", alternate: true });
+    expect(nicheOfTemplate("streetwear", NICHE_TEMPLATES, ALT)?.alternate).toBeUndefined();
+    expect(nicheTemplateFor("tshirts")?.template).toBe("streetwear");
+    expect(readyNicheTemplate("tshirts")?.template).toBe("streetwear");
+  });
+
+  it("a switched industry's cards list each niche's alternates right after its primary, and never retire them", () => {
+    const rows = switchedNicheTemplates("fashion", SWITCHED_INDUSTRIES, NICHE_TEMPLATES, ALT).map((row) => row.template);
+    const at = rows.indexOf("streetwear");
+    expect(rows.slice(at, at + 3)).toEqual(["streetwear", "alt-a", "alt-b"]);
+    expect(switchedNicheCard("alt-a", SWITCHED_INDUSTRIES, NICHE_TEMPLATES, ALT)?.niche).toBe("tshirts");
+    expect(isRetiredTemplate({ key: "alt-a", category: "fashion" }, SWITCHED_INDUSTRIES, NICHE_TEMPLATES, ALT)).toBe(false);
+    expect(isRetiredTemplate({ key: "alt-a", category: "fashion" }, SWITCHED_INDUSTRIES, NICHE_TEMPLATES, {})).toBe(true);
+    expect(nicheTemplateFirst("tshirts", ["zay", "alt-b", "streetwear"], NICHE_TEMPLATES, ALT)).toEqual(["streetwear", "alt-b", "zay"]);
   });
 });
 

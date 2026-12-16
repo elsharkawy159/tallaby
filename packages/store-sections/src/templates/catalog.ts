@@ -117,7 +117,7 @@ import type { TemplateDefinition, TemplateDemo } from "./types";
 /**
  * Templates 02–110, built from section-library designs (`library-template.ts`), in registry order.
  * One template per niche since 2026-11-12 (ROADMAP F-90, docs/systems/one-template-per-niche.md):
- * every template here serves one row of `NICHE_TEMPLATES`; the 32 that served none were deleted
+ * every template here serves one row of `NICHE_TEMPLATES` (or, since 2026-12-16, is a `NICHE_ALTERNATES` alternate); the 32 that served none were deleted
  * (stores keep their own copies).
  */
 export const LIBRARY_TEMPLATES: readonly TemplateDefinition[] = [STREETWEAR, KASR, TECHHUB, VOLT, ARENA, PURE, BOTANICA, SIZZLE, LOAF, ROAST, KARAT, FADDA, BAMBINO, DOODLE, HEKAYA, STRIDE, CORE, BASECAMP, GARAGE, MOTO,

@@ -18,6 +18,12 @@
  * one row, every edition in `EDITIONS` and, when ready, drawn on its
  * template; every niche of a switched industry has a ready row and every
  * template of a switched industry is in a row (Tallaby Classic excepted).
+ *
+ * Alternates (2026-12-16, docs/superpowers/specs/2026-12-16-demand-led-themes.md
+ * §2): a high-demand niche (`HIGH_DEMAND_NICHES`) may also show up to 3 more
+ * templates (`NICHE_ALTERNATES`), each native (its own content, no pack). A
+ * template is a primary or an alternate exactly once. Galleries list a
+ * niche's primary first, then its alternates (`nicheTemplateKeys`).
  */
 import { CLASSIC_KEY } from "../classic";
 import { NICHES, getNiche } from "./niches";
@@ -32,7 +38,12 @@ export type NicheTemplate = {
   /** The niche's pack (its niche id), drawn on `template`. Absent: native, or no pack yet. */
   edition?: string;
   status: NicheTemplateStatus;
+  /** Set only on the rows made from `NICHE_ALTERNATES` (never in `NICHE_TEMPLATES`): a native alternate of the niche. */
+  alternate?: true;
 };
+
+/** Niche id → its alternate templates (`CODE_TEMPLATES` keys), in the order shown after the primary. */
+export type NicheAlternates = Readonly<Record<string, readonly string[]>>;
 
 /** Every niche (plan §2): wave 1, then waves 2–13 (2026-11-12). One row per line; a row gets its `edition` and "ready" when its pack is built. */
 export const NICHE_TEMPLATES: readonly NicheTemplate[] = [
@@ -152,6 +163,45 @@ export const NICHE_TEMPLATES: readonly NicheTemplate[] = [
 ];
 
 /**
+ * The niches with proven demand (spec 2026-12-16-demand-led-themes.md §1:
+ * ≥ 3 stores saved the niche, or a product family sold by ≥ 5 stores), the
+ * only ones that may have alternates (§2). Add one only with new numbers.
+ */
+export const HIGH_DEMAND_NICHES: readonly string[] = [
+  // fashion
+  "tshirts",
+  "menswear",
+  "kidswear",
+  "pants-jeans",
+  "womens-boutique",
+  "lingerie-sleepwear",
+  "modest-wear",
+  // beauty
+  "skincare",
+  "perfumes",
+  "haircare",
+  "makeup",
+  // electronics and mobile accessories
+  "mobiles",
+  "chargers-cables",
+  "phone-cases",
+  // handmade
+  "handmade-gifts",
+  "crochet-embroidery",
+];
+
+/** The most alternates a niche may have (4 templates in all with its primary). */
+export const MAX_NICHE_ALTERNATES = 3;
+
+/**
+ * Alternate templates of high-demand niches (spec §2): `"niche": ["key", …],`
+ * one niche per line (template-shots.mjs reads this block). Each key is a
+ * native template of the niche's industry, in no `NICHE_TEMPLATES` row; its
+ * photos live under `editions/<niche>-<key>/`.
+ */
+export const NICHE_ALTERNATES: NicheAlternates = {};
+
+/**
  * Industries (`STORE_INDUSTRIES` ids) whose galleries are niche-only: one card
  * per niche. Add one only when `isIndustrySwitchable` says so; the switch
  * also deletes the industry's templates that are in no row (plan §2).
@@ -181,20 +231,53 @@ export const SWITCHED_INDUSTRIES: ReadonlySet<string> = new Set<string>([
 /** A row a gallery shows: its pack drawn (or native), or the template's own content until the pack is built. */
 const isReady = (row: NicheTemplate) => row.status === "ready" || row.status === "own";
 
-/** A niche's row, or undefined. */
+/** A niche's row (its primary), or undefined. */
 export function nicheTemplateFor(nicheId: string | null | undefined, rows: readonly NicheTemplate[] = NICHE_TEMPLATES): NicheTemplate | undefined {
   return nicheId ? rows.find((row) => row.niche === nicheId) : undefined;
 }
 
-/** The row a template serves, or undefined. */
-export function nicheOfTemplate(templateKey: string | null | undefined, rows: readonly NicheTemplate[] = NICHE_TEMPLATES): NicheTemplate | undefined {
-  return templateKey ? rows.find((row) => row.template === templateKey) : undefined;
+/** A niche's alternates as rows (native, always shown, `alternate: true`), in their order. */
+export function nicheAlternateRows(nicheId: string | null | undefined, alternates: NicheAlternates = NICHE_ALTERNATES): NicheTemplate[] {
+  if (!nicheId || !Object.hasOwn(alternates, nicheId)) return [];
+  return (alternates[nicheId] ?? []).map((template): NicheTemplate => ({ niche: nicheId, template, status: "ready", alternate: true }));
 }
 
-/** A niche's row when it can be shown (`"ready"` or `"own"`). */
+/** The row a template serves: its niche's primary row, else an alternate row, else undefined. */
+export function nicheOfTemplate(
+  templateKey: string | null | undefined,
+  rows: readonly NicheTemplate[] = NICHE_TEMPLATES,
+  alternates: NicheAlternates = NICHE_ALTERNATES,
+): NicheTemplate | undefined {
+  if (!templateKey) return undefined;
+  const row = rows.find((r) => r.template === templateKey);
+  if (row) return row;
+  const niche = Object.keys(alternates).find((id) => alternates[id]!.includes(templateKey));
+  return niche ? nicheAlternateRows(niche, alternates).find((r) => r.template === templateKey) : undefined;
+}
+
+/** A niche's primary row when it can be shown (`"ready"` or `"own"`); `shownNicheRows` adds its alternates. */
 export function readyNicheTemplate(nicheId: string | null | undefined, rows: readonly NicheTemplate[] = NICHE_TEMPLATES): NicheTemplate | undefined {
   const row = nicheTemplateFor(nicheId, rows);
   return row && isReady(row) ? row : undefined;
+}
+
+/** The rows a niche shows: its primary when it can be shown, then its alternates. */
+export function shownNicheRows(
+  nicheId: string | null | undefined,
+  rows: readonly NicheTemplate[] = NICHE_TEMPLATES,
+  alternates: NicheAlternates = NICHE_ALTERNATES,
+): NicheTemplate[] {
+  const primary = readyNicheTemplate(nicheId, rows);
+  return [...(primary ? [primary] : []), ...nicheAlternateRows(nicheId, alternates)];
+}
+
+/** A niche's template keys: its primary (when it can be shown) first, then its alternates. */
+export function nicheTemplateKeys(
+  nicheId: string | null | undefined,
+  rows: readonly NicheTemplate[] = NICHE_TEMPLATES,
+  alternates: NicheAlternates = NICHE_ALTERNATES,
+): string[] {
+  return shownNicheRows(nicheId, rows, alternates).map((row) => row.template);
 }
 
 /** Can the industry switch to niche-only? Every niche of it in `NICHES` has a ready row (an industry with no niche cannot). */
@@ -208,30 +291,50 @@ export function isIndustrySwitched(industryId: string | null | undefined, switch
   return !!industryId && switched.has(industryId);
 }
 
-/** A switched industry's ready rows, in `NICHES` order (its gallery cards); empty for an unswitched one. */
-export function switchedNicheTemplates(industryId: string | null | undefined, switched: ReadonlySet<string> = SWITCHED_INDUSTRIES, rows: readonly NicheTemplate[] = NICHE_TEMPLATES): NicheTemplate[] {
+/** A switched industry's shown rows (its gallery cards): in `NICHES` order, each niche's primary then its alternates; empty for an unswitched one. */
+export function switchedNicheTemplates(
+  industryId: string | null | undefined,
+  switched: ReadonlySet<string> = SWITCHED_INDUSTRIES,
+  rows: readonly NicheTemplate[] = NICHE_TEMPLATES,
+  alternates: NicheAlternates = NICHE_ALTERNATES,
+): NicheTemplate[] {
   if (!isIndustrySwitched(industryId, switched)) return [];
-  return NICHES.filter((niche) => niche.industry === industryId).flatMap((niche) => readyNicheTemplate(niche.id, rows) ?? []);
+  return NICHES.filter((niche) => niche.industry === industryId).flatMap((niche) => shownNicheRows(niche.id, rows, alternates));
 }
 
-/** The ready row a template serves in a switched industry (its niche card), else undefined. */
-export function switchedNicheCard(templateKey: string, switched: ReadonlySet<string> = SWITCHED_INDUSTRIES, rows: readonly NicheTemplate[] = NICHE_TEMPLATES): NicheTemplate | undefined {
-  const row = nicheOfTemplate(templateKey, rows);
+/** The shown row a template serves in a switched industry (its niche card, primary or alternate), else undefined. */
+export function switchedNicheCard(
+  templateKey: string,
+  switched: ReadonlySet<string> = SWITCHED_INDUSTRIES,
+  rows: readonly NicheTemplate[] = NICHE_TEMPLATES,
+  alternates: NicheAlternates = NICHE_ALTERNATES,
+): NicheTemplate | undefined {
+  const row = nicheOfTemplate(templateKey, rows, alternates);
   return row && isReady(row) && isIndustrySwitched(getNiche(row.niche)?.industry, switched) ? row : undefined;
 }
 
 /**
  * A template a niche-only gallery leaves out: its own industry is switched
- * and it serves no ready row there (Tallaby Classic never). Deleted from code
- * with the switch; until then, galleries hide it.
+ * and it serves no shown row there, primary or alternate (Tallaby Classic
+ * never). Deleted from code with the switch; until then, galleries hide it.
  */
-export function isRetiredTemplate(template: { key: string; category: string }, switched: ReadonlySet<string> = SWITCHED_INDUSTRIES, rows: readonly NicheTemplate[] = NICHE_TEMPLATES): boolean {
+export function isRetiredTemplate(
+  template: { key: string; category: string },
+  switched: ReadonlySet<string> = SWITCHED_INDUSTRIES,
+  rows: readonly NicheTemplate[] = NICHE_TEMPLATES,
+  alternates: NicheAlternates = NICHE_ALTERNATES,
+): boolean {
   if (template.key === CLASSIC_KEY || !isIndustrySwitched(template.category, switched)) return false;
-  return switchedNicheCard(template.key, switched, rows) === undefined;
+  return switchedNicheCard(template.key, switched, rows, alternates) === undefined;
 }
 
-/** A niche's looks (best first) with its ready niche template moved to the front when it is among them. */
-export function nicheTemplateFirst(nicheId: string | null | undefined, looks: readonly string[], rows: readonly NicheTemplate[] = NICHE_TEMPLATES): string[] {
-  const lead = readyNicheTemplate(nicheId, rows)?.template;
-  return lead && looks.includes(lead) ? [lead, ...looks.filter((look) => look !== lead)] : [...looks];
+/** A niche's looks (best first) with its shown niche templates (primary, then alternates) moved to the front when they are among them. */
+export function nicheTemplateFirst(
+  nicheId: string | null | undefined,
+  looks: readonly string[],
+  rows: readonly NicheTemplate[] = NICHE_TEMPLATES,
+  alternates: NicheAlternates = NICHE_ALTERNATES,
+): string[] {
+  const leads = nicheTemplateKeys(nicheId, rows, alternates).filter((key) => looks.includes(key));
+  return [...leads, ...looks.filter((look) => !leads.includes(look))];
 }
