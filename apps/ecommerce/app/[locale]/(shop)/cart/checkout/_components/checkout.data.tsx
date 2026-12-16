@@ -254,6 +254,9 @@ export const CheckoutData = ({
         ? t("egyptOnly")
         : null;
   const isZoneShipping = storeShipping?.kind === "zone";
+  // A store rule charges cash on delivery differently (F-150): the summary is
+  // re-quoted with the picked method. Without such a rule the method is not sent.
+  const quoteMethod = storeShipping?.codRule ? paymentMethod || undefined : undefined;
   const isForeignCurrency = (checkoutData.currency ?? "EGP") !== "EGP";
 
   // Store websites: the store's minimum order (F-13b), on the items subtotal
@@ -312,6 +315,7 @@ export const CheckoutData = ({
         const result = await recalculateCheckoutSummary({
           shippingAddressId: addressId,
           couponCode: appliedCoupon?.code,
+          paymentMethod: quoteMethod,
         });
 
         if (cancelled || !result.success || !result.data?.summary) {
@@ -343,7 +347,7 @@ export const CheckoutData = ({
     return () => {
       cancelled = true;
     };
-  }, [shippingAddressId, priceRevision, appliedCoupon?.code, form, t]);
+  }, [shippingAddressId, priceRevision, appliedCoupon?.code, quoteMethod, form, t]);
 
   const billedShipping = Math.max(
     0,

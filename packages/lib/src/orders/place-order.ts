@@ -76,9 +76,11 @@ import { getTallabyPaySettings } from '../tallaby-pay/settings.server'
 import { amountToPiastres, customerTallabyPayFee, piastresToAmount } from '../tallaby-pay/fee.lib'
 import {
   resolveStoreOrderShipping,
+  rulePaymentMethod,
   zoneSellerFreeDeliveryDiscount,
   type StorefrontShipping,
 } from '../shipping/store-quote'
+import { cartLineVariantId, loadRuleCartLines } from '../shipping/rule-cart.server'
 import { getStorefrontShippingContext } from '../stores/shipping-context.server'
 import { isStorePhoneBlocked } from '../stores/blocked-phones.server'
 import { productsOutsideStore } from '../stores/catalog.server'
@@ -109,6 +111,12 @@ export interface StoreShippingSnapshot {
   zoneName?: { ar: string; en: string | null }
   place: string | null
   billedPiastres: number
+  /** Zone orders (F-150): the zone price before rules and limits, in piastres. */
+  basePiastres?: number
+  /** Zone orders (F-150): the store rules that changed the price, in order. */
+  rules?: { id: string; deltaPiastres: number }[]
+  /** Zone orders (F-150): the store's min or max price that capped it, or null. */
+  clamped?: 'min' | 'max' | null
   /**
    * Who collects the customer's money (`storeShippingCollector`). The seller
    * shipping credit is posted only for `tallaby`; cash paid to the deliverer
@@ -560,12 +568,28 @@ export async function placeOrderFromCart(
     shippingAddress
   ) {
     const context = await getStorefrontShippingContext(cart.storeId)
+    // Store rules (F-150) read the cart only when the store has rules, and see
+    // the order's final payment method (admin overrides included).
+    const ruleLines =
+      context && context.rules.length > 0
+        ? await loadRuleCartLines(
+            cart.storeId,
+            cart.cartItems.map((item) => ({
+              productId: item.productId,
+              variantId: cartLineVariantId(item.variant),
+              quantity: item.quantity,
+              unitPrice: Number(item.price),
+            })),
+          )
+        : []
     storeQuote = context
       ? resolveStoreOrderShipping(context, {
           address: shippingAddress,
           items: shippingItems,
           subtotal: cartSubtotal,
           tallabyRate: () => tallabyShippingCost,
+          ruleLines,
+          paymentMethod: rulePaymentMethod(paymentOverrides?.paymentMethod ?? paymentMethod),
         })
       : null
     if (storeQuote?.kind === 'not_covered') {
@@ -1036,7 +1060,13 @@ export async function placeOrderFromCart(
           method: 'own',
           pricedBy: storeQuote.kind,
           ...(storeQuote.kind === 'zone'
-            ? { zoneId: storeQuote.zoneId, zoneName: storeQuote.zoneName }
+            ? {
+                zoneId: storeQuote.zoneId,
+                zoneName: storeQuote.zoneName,
+                basePiastres: Math.round(storeQuote.basePrice * 100),
+                rules: storeQuote.rules.map(({ ruleId, deltaPiastres }) => ({ id: ruleId, deltaPiastres })),
+                clamped: storeQuote.clamped,
+              }
             : {}),
           place: storeQuote.place,
           billedPiastres: Math.round(billedShipping * 100),

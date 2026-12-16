@@ -26,6 +26,8 @@ describe.skipIf(!TEST_DATABASE_URL)('storefront shipping at order placement (int
   let placeOrderFromCart: PlaceOrder
   let productId = ''
   let cairoZone = ''
+  /** Products the shipping-rule tests add (F-150c), on the store they belong to. */
+  const ruleProducts: string[] = []
   const addr: Record<'cairo' | 'aswan' | 'saudi' | 'giza' | 'alex', string> = {
     cairo: '',
     aswan: '',
@@ -168,6 +170,7 @@ describe.skipIf(!TEST_DATABASE_URL)('storefront shipping at order placement (int
     }
     await db.delete(s.carts).where(eq(s.carts.userId, buyer))
     if (productId) await db.delete(s.products).where(eq(s.products.id, productId))
+    if (ruleProducts.length) await db.delete(s.products).where(inArray(s.products.id, ruleProducts))
     await db.delete(s.userAddresses).where(eq(s.userAddresses.userId, buyer))
     await db.delete(s.users).where(eq(s.users.id, buyer))
     await w?.cleanup()
@@ -271,6 +274,116 @@ describe.skipIf(!TEST_DATABASE_URL)('storefront shipping at order placement (int
       method: 'own',
       pricedBy: 'tallaby_rates',
       billedPiastres: Math.round(expected * 100),
+    })
+  })
+
+  describe('store shipping rules (F-150c)', () => {
+    let aswanZone = ''
+    let a2Product = ''
+    let a1Product = ''
+
+    async function addProduct (storeId: string) {
+      const [category] = await db.select({ id: s.categories.id }).from(s.categories).limit(1)
+      const [row] = await db
+        .insert(s.products)
+        .values({
+          sellerId: w.a.sellerId,
+          storeId,
+          categoryId: category!.id,
+          status: 'active',
+          quantity: '1000',
+          sku: `sr-${randomUUID().slice(0, 8)}`,
+        })
+        .returning({ id: s.products.id })
+      ruleProducts.push(row!.id)
+      return row!.id
+    }
+
+    /** A fresh a2 cart of `qty` × the a2 product at 10.00. */
+    async function a2Cart (qty: number) {
+      const [row] = await db
+        .insert(s.carts)
+        .values({ userId: buyer, currency: 'EGP', storeId: w.a.a2, storeSellerId: w.a.sellerId })
+        .returning({ id: s.carts.id })
+      await db.insert(s.cartItems).values({ cartId: row!.id, productId: a2Product, sellerId: w.a.sellerId, price: '10.00', quantity: qty })
+      return row!.id
+    }
+
+    async function withRules (
+      rules: { conditions: unknown[]; action: Record<string, unknown> }[],
+      run: () => Promise<void>,
+    ) {
+      await db.insert(s.storeShippingRules).values(
+        rules.map((rule, position) => ({ sellerId: w.a.sellerId, storeId: w.a.a2, position, ...rule })),
+      )
+      try {
+        await run()
+      } finally {
+        await db.delete(s.storeShippingRules).where(eq(s.storeShippingRules.storeId, w.a.a2))
+      }
+    }
+
+    const itemCountRule = { conditions: [{ type: 'item_count', min: 5, max: null }], action: { type: 'add_fixed', amount: 20 } }
+    const storeShippingOf = (order: { metadata: unknown }) =>
+      (order.metadata as { storeShipping: Record<string, unknown> }).storeShipping
+
+    beforeAll(async () => {
+      await setShipping(w.a.a2, { method: 'own', handlingDays: 1, freeShippingOver: null })
+      aswanZone = await addZone(w.a.a2, { places: ['EG/ASWAN'], price: '30.00', codEnabled: true })
+      a2Product = await addProduct(w.a.a2)
+      a1Product = await addProduct(w.a.a1)
+    })
+
+    afterAll(async () => {
+      if (aswanZone) await db.delete(s.storeShippingZones).where(eq(s.storeShippingZones.id, aswanZone))
+    })
+
+    it('adds a matching rule to the zone price and snapshots it', async () => {
+      await withRules([itemCountRule], async () => {
+        const order = await placeOk(await a2Cart(6), addr.aswan)
+        expect(order.shippingCost).toBe('50.00')
+        expect(storeShippingOf(order)).toMatchObject({
+          pricedBy: 'zone',
+          zoneId: aswanZone,
+          basePiastres: 3000,
+          billedPiastres: 5000,
+          clamped: null,
+        })
+        const rules = storeShippingOf(order).rules as { id: string; deltaPiastres: number }[]
+        expect(rules).toHaveLength(1)
+        expect(rules[0]!.deltaPiastres).toBe(2000)
+      })
+    })
+
+    it('keeps the zone price, with rules: [], when no rule matches', async () => {
+      await withRules([itemCountRule], async () => {
+        const order = await placeOk(await a2Cart(2), addr.aswan)
+        expect(order.shippingCost).toBe('30.00')
+        expect(storeShippingOf(order)).toMatchObject({ basePiastres: 3000, billedPiastres: 3000, rules: [], clamped: null })
+      })
+    })
+
+    it('applies a cash on delivery rule only when the order is cash on delivery', async () => {
+      const codRule = { conditions: [{ type: 'payment_cod' }], action: { type: 'add_fixed', amount: 15 } }
+      await withRules([codRule], async () => {
+        const cod = await placeOk(await a2Cart(1), addr.aswan, { paymentMethod: 'cash_on_delivery' })
+        expect(cod.shippingCost).toBe('45.00')
+        const online = await placeOk(await a2Cart(1), addr.aswan)
+        expect(online.shippingCost).toBe('30.00')
+      })
+    })
+
+    it('never matches a product of another store', async () => {
+      const foreign = { conditions: [{ type: 'contains_product', ids: [a1Product], mode: 'any' }], action: { type: 'add_fixed', amount: 99 } }
+      await withRules([foreign], async () => {
+        const order = await placeOk(await a2Cart(1), addr.aswan)
+        expect(order.shippingCost).toBe('30.00')
+      })
+      // The loader drops lines of another store.
+      const { loadRuleCartLines } = await import('../shipping/rule-cart.server')
+      const item = (id: string) => ({ productId: id, variantId: null, quantity: 1, unitPrice: 10 })
+      expect(await loadRuleCartLines(w.a.a2, [item(a1Product)])).toEqual([])
+      expect(await loadRuleCartLines(w.a.a2, [item(a2Product)])).toMatchObject([{ productId: a2Product, digital: false }])
     })
   })
 })

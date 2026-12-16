@@ -8,8 +8,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 const STORE = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
-const mocks = vi.hoisted(() => ({ context: vi.fn() }));
+const mocks = vi.hoisted(() => ({ context: vi.fn(), ruleLines: vi.fn() }));
 vi.mock("@workspace/lib/stores/server", () => ({ getStorefrontShippingContext: mocks.context }));
+vi.mock("@workspace/lib/shipping/rule-cart/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@workspace/lib/shipping/rule-cart/server")>()),
+  loadRuleCartLines: mocks.ruleLines,
+}));
 
 const { getCheckoutShipping } = await import("./shipping.server");
 const { buildSummaryWithCoupon, calculateCouponDiscount } = await import("./coupon-utils");
@@ -42,6 +46,9 @@ const zoneContext = {
       enabled: true,
     },
   ],
+  currency: "EGP",
+  rules: [] as unknown[],
+  rulesSettings: { defaultWeightGrams: 1000, minPrice: null, maxPrice: null },
 };
 
 const freeShippingCoupon: CouponData = {
@@ -81,6 +88,8 @@ function baseSummary(subtotal: number, shipping: Awaited<ReturnType<typeof getCh
 beforeEach(() => {
   mocks.context.mockReset();
   mocks.context.mockResolvedValue(zoneContext);
+  mocks.ruleLines.mockReset();
+  mocks.ruleLines.mockResolvedValue([]);
 });
 
 describe("getCheckoutShipping on a store website", () => {
@@ -146,5 +155,52 @@ describe("getCheckoutShipping on a store website", () => {
   it("reports a refused place with no price", async () => {
     const shipping = await getCheckoutShipping([physical("200.00")], { country: "Egypt", state: "Aswan" }, scope);
     expect(shipping).toEqual({ shippingCost: null, sellerFreeDeliveryDiscount: 0, storeShipping: { kind: "not_covered" }, addressPlace: "EG/ASWAN" });
+  });
+});
+
+describe("store shipping rules at checkout (F-150c)", () => {
+  const P1 = "11111111-1111-4111-8111-111111111111";
+  const line = { productId: P1, variant: null, ...physical("100.00") };
+  const rule = (conditions: unknown[], amount: number) => ({
+    id: "r1",
+    position: 0,
+    enabled: true,
+    name: { ar: null, en: null },
+    conditions,
+    action: { type: "add_fixed", amount },
+    stopAfter: false,
+  });
+  const ruleLine = (quantity: number) => ({
+    productId: P1,
+    quantity,
+    unitPrice: 100,
+    categoryChain: [],
+    brandId: null,
+    weightGrams: null,
+    digital: false,
+  });
+
+  it("does not read the cart for rules when the store has none", async () => {
+    const shipping = await getCheckoutShipping([line], cairo, scope);
+    expect(mocks.ruleLines).not.toHaveBeenCalled();
+    expect(shipping).toMatchObject({ shippingCost: 55, storeShipping: { kind: "zone", codRule: false } });
+  });
+
+  it("adds a matching rule to the zone price, reading the cart's own lines", async () => {
+    mocks.context.mockResolvedValue({ ...zoneContext, rules: [rule([{ type: "item_count", min: 5, max: null }], 20)] });
+    mocks.ruleLines.mockResolvedValue([ruleLine(6)]);
+    const shipping = await getCheckoutShipping([{ ...line, quantity: 6 }], cairo, scope);
+    expect(shipping.shippingCost).toBe(75);
+    expect(mocks.ruleLines).toHaveBeenCalledWith(STORE, [{ productId: P1, variantId: null, quantity: 6, unitPrice: 100 }]);
+  });
+
+  it("applies a cash on delivery rule only for the chosen cash on delivery", async () => {
+    mocks.context.mockResolvedValue({ ...zoneContext, rules: [rule([{ type: "payment_cod" }], 10)] });
+    mocks.ruleLines.mockResolvedValue([ruleLine(1)]);
+    const cod = await getCheckoutShipping([line], cairo, scope, { paymentMethod: "cash_on_delivery" });
+    expect(cod).toMatchObject({ shippingCost: 65, storeShipping: { codRule: true } });
+    expect((await getCheckoutShipping([line], cairo, scope, { paymentMethod: "online_payment" })).shippingCost).toBe(55);
+    // No method chosen yet: no cash on delivery charge.
+    expect((await getCheckoutShipping([line], cairo, scope)).shippingCost).toBe(55);
   });
 });

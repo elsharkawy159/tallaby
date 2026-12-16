@@ -28,6 +28,7 @@ import {
   getThresholdShippingDiscount,
 } from "../shipping/shipping.lib";
 import { resolveStoreOrderShipping, zoneSellerFreeDeliveryDiscount } from "../shipping/store-quote";
+import { cartLineVariantId, loadRuleCartLines } from "../shipping/rule-cart.server";
 import { getPriceFinal } from "../utils/parse-price-json";
 import {
   capManualDiscountPiastres,
@@ -163,11 +164,26 @@ export async function previewManualOrder(actor: Actor, input: ManualOrderInput):
   );
   const context = await getStorefrontShippingContext(actor.storeId);
   if (context) {
+    // Store rules (F-150): cash on delivery is the order's `cash_on_delivery`.
+    const ruleLines =
+      context.rules.length > 0
+        ? await loadRuleCartLines(
+            actor.storeId,
+            resolved.lines.map((line) => ({
+              productId: line.productId,
+              variantId: cartLineVariantId(line.variantData),
+              quantity: line.quantity,
+              unitPrice: line.price,
+            })),
+          )
+        : [];
     const quote = resolveStoreOrderShipping(context, {
       address: { state, city: input.address.city, country: "Egypt", addressLine1: input.address.addressLine1 },
       items,
       subtotal: cartSubtotal,
       tallabyRate: () => rate,
+      ruleLines,
+      paymentMethod: input.payment === "cod" ? "cod" : "other",
     });
     if (quote?.kind === "not_covered") return { success: false, error: "notCovered" };
     if (quote?.kind === "outside_egypt") return { success: false, error: "outsideEgypt" };

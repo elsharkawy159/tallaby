@@ -4,10 +4,13 @@ import {
   isEgyptianCarrierOrder,
   resolveStoreOrderShipping,
   resolveStorefrontShipping,
+  rulePaymentMethod,
   zoneSellerFreeDeliveryDiscount,
   type ShippingCartItem,
 } from "./store-quote";
 import type { StoreShippingSettings, ZoneForQuote } from "./store-zones";
+import type { ShippingRule, ShippingRulesSettings } from "./rules.dto";
+import type { RuleCartLine } from "./rules.lib";
 
 const settings = (over: Partial<StoreShippingSettings> = {}): StoreShippingSettings => ({
   method: "own",
@@ -129,6 +132,9 @@ describe("resolveStorefrontShipping", () => {
       daysMin: 3,
       daysMax: 5,
       codEnabled: true,
+      basePrice: 55,
+      rules: [],
+      clamped: null,
     });
   });
 
@@ -208,5 +214,107 @@ describe("isEgyptianCarrierOrder", () => {
     expect(isEgyptianCarrierOrder({ currency: null }, null)).toBe(true);
     expect(isEgyptianCarrierOrder({ currency: "SAR" }, { country: "Egypt", state: "Cairo" })).toBe(false);
     expect(isEgyptianCarrierOrder({ currency: "EGP" }, { country: "Saudi Arabia", state: "Riyadh" })).toBe(false);
+  });
+});
+
+describe("store shipping rules in the quote (F-150c)", () => {
+  const cairo = { country: "Egypt", state: "Cairo" };
+  const noLimits: ShippingRulesSettings = { defaultWeightGrams: 1000, minPrice: null, maxPrice: null };
+  const line = (quantity: number): RuleCartLine => ({
+    productId: "p1",
+    quantity,
+    unitPrice: 100,
+    categoryChain: [],
+    brandId: null,
+    weightGrams: null,
+    digital: false,
+  });
+  const addRule = (over: Partial<ShippingRule> = {}): ShippingRule => ({
+    id: "r1",
+    position: 0,
+    enabled: true,
+    name: { ar: null, en: null },
+    conditions: [{ type: "item_count", min: 5, max: null }],
+    action: { type: "add_fixed", amount: 20 },
+    stopAfter: false,
+    ...over,
+  });
+  const rules = (list: ShippingRule[], lines: RuleCartLine[], settings = noLimits, paymentMethod: "cod" | "other" | null = null) => ({
+    list,
+    settings,
+    lines,
+    paymentMethod,
+  });
+
+  it("zero rules keeps today's quote", () => {
+    const today = {
+      kind: "zone",
+      shippingCost: 55,
+      free: false,
+      zoneId: "z1",
+      zoneName: { ar: "القاهرة", en: "Cairo" },
+      place: "EG/CAIRO",
+      daysMin: 3,
+      daysMax: 5,
+      codEnabled: true,
+    };
+    const extra = { basePrice: 55, rules: [], clamped: null };
+    expect(resolveStorefrontShipping({ ...base, address: cairo })).toEqual({ ...today, ...extra });
+    expect(resolveStorefrontShipping({ ...base, address: cairo, rules: rules([], [line(6)]) })).toEqual({ ...today, ...extra });
+  });
+
+  it("rule adds to zone price", () => {
+    const r = resolveStorefrontShipping({ ...base, address: cairo, rules: rules([addRule()], [line(6)]) });
+    expect(r).toMatchObject({ kind: "zone", shippingCost: 75, free: false, basePrice: 55, rules: [{ ruleId: "r1", deltaPiastres: 2000 }], clamped: null });
+    const small = resolveStorefrontShipping({ ...base, address: cairo, rules: rules([addRule()], [line(2)]) });
+    expect(small).toMatchObject({ shippingCost: 55, rules: [] });
+  });
+
+  it("free_over wins over rules", () => {
+    const r = resolveStorefrontShipping({ ...base, subtotal: 1000, address: cairo, rules: rules([addRule()], [line(6)]) });
+    expect(r).toMatchObject({ kind: "zone", shippingCost: 0, free: true, basePrice: 55, rules: [], clamped: null });
+  });
+
+  it("rules ignored on tallaby_rates", () => {
+    const r = resolveStorefrontShipping({ ...base, address: { country: "Egypt", state: "Aswan" }, rules: rules([addRule({ conditions: [] })], [line(6)]) });
+    expect(r).toEqual({ kind: "tallaby_rates", shippingCost: 70, place: "EG/ASWAN" });
+  });
+
+  it("clamps the zone price to the store limits even with no rules", () => {
+    const r = resolveStorefrontShipping({ ...base, address: cairo, rules: rules([], [], { ...noLimits, maxPrice: 40 }) });
+    expect(r).toMatchObject({ shippingCost: 40, basePrice: 55, rules: [], clamped: "max" });
+  });
+
+  it("a rule-made zero is not free-over", () => {
+    const r = resolveStorefrontShipping({ ...base, address: cairo, rules: rules([addRule({ conditions: [], action: { type: "free" } })], [line(1)]) });
+    expect(r).toMatchObject({ shippingCost: 0, free: false, rules: [{ ruleId: "r1", deltaPiastres: -5500 }] });
+  });
+
+  it("applies a cash on delivery rule only for cash on delivery", () => {
+    const cod = addRule({ conditions: [{ type: "payment_cod" }], action: { type: "add_fixed", amount: 10 } });
+    const quote = (paymentMethod: "cod" | "other" | null) =>
+      resolveStorefrontShipping({ ...base, address: cairo, rules: rules([cod], [line(1)], noLimits, paymentMethod) });
+    expect(quote("cod")).toMatchObject({ shippingCost: 65 });
+    expect(quote("other")).toMatchObject({ shippingCost: 55 });
+    expect(quote(null)).toMatchObject({ shippingCost: 55 });
+  });
+
+  it("resolveStoreOrderShipping passes the context's rules through", () => {
+    const context = { settings: settings(), zones: [zone()], currency: "EGP", rules: [addRule()], rulesSettings: noLimits };
+    const input = { items, subtotal: 200, tallabyRate, address: cairo };
+    expect(resolveStoreOrderShipping(context, { ...input, ruleLines: [line(6)], paymentMethod: null })).toMatchObject({ shippingCost: 75 });
+    // No context rules: today's quote.
+    expect(resolveStoreOrderShipping({ settings: settings(), zones: [zone()], currency: "EGP" }, input)).toMatchObject({ shippingCost: 55, rules: [] });
+  });
+});
+
+describe("rulePaymentMethod", () => {
+  it("maps cash on delivery (also after a wallet part) to cod, others to other, none to null", () => {
+    expect(rulePaymentMethod("cash_on_delivery")).toBe("cod");
+    expect(rulePaymentMethod("wallet_cash_on_delivery")).toBe("cod");
+    expect(rulePaymentMethod("online_payment")).toBe("other");
+    expect(rulePaymentMethod("instapay")).toBe("other");
+    expect(rulePaymentMethod(null)).toBeNull();
+    expect(rulePaymentMethod("")).toBeNull();
   });
 });

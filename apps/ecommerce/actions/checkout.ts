@@ -173,6 +173,8 @@ function buildBaseSummary(
 export async function recalculateCheckoutSummary(data: {
   shippingAddressId?: string;
   couponCode?: string;
+  /** The picked payment method; sent only when a store rule charges cash on delivery (F-150). */
+  paymentMethod?: string;
 }) {
   try {
     const userId = await getCurrentUserId();
@@ -192,7 +194,7 @@ export async function recalculateCheckoutSummary(data: {
 
     const address = await getShippingAddress(userId, data.shippingAddressId);
     const { shippingCost, sellerFreeDeliveryDiscount, storeShipping, addressPlace } =
-      await getCheckoutShipping(cart.cartItems, address, scope);
+      await getCheckoutShipping(cart.cartItems, address, scope, { paymentMethod: data.paymentMethod });
 
     const offers = await storeCartDiscounts(cart.storeId, cart.cartItems);
     const baseSummary = buildBaseSummary(
@@ -207,6 +209,7 @@ export async function recalculateCheckoutSummary(data: {
     if (data.couponCode?.trim()) {
       const couponValidation = await validateCoupon(data.couponCode, cart, {
         shippingAddressId: data.shippingAddressId,
+        paymentMethod: data.paymentMethod,
       });
 
       if (couponValidation.success && couponValidation.data?.summary) {

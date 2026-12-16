@@ -69,6 +69,8 @@ export type CheckoutStoreShipping = {
   daysMin?: number
   daysMax?: number
   codEnabled?: boolean
+  /** A store rule charges cash on delivery differently (F-150): re-quote when the method changes. */
+  codRule?: boolean
 } | null
 
 export interface CheckoutSummary {

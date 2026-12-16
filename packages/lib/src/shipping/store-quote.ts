@@ -6,6 +6,8 @@
 import { EGYPT, resolveAddressPlace } from "../places";
 import { cartFullyCoveredBySellerFreeDelivery, type calculateLocationShippingCost } from "./shipping.lib";
 import { findZoneForPlace, quoteZone, type StoreShippingSettings, type ZoneForQuote } from "./store-zones";
+import type { ShippingRule, ShippingRulesSettings } from "./rules.dto";
+import { evaluateShippingRules, type AppliedRule, type RuleCartLine } from "./rules.lib";
 
 /** The country a currency is first sold in, for the checkout's default. */
 const CURRENCY_COUNTRY: Readonly<Record<string, string>> = {
@@ -21,11 +23,38 @@ export type ShippingAddress = {
   addressLine1?: string | null;
 };
 
+/** The store's shipping rules (F-150) for one quote; amounts in the store's currency. */
+export type StoreRulesInput = {
+  list: ShippingRule[];
+  settings: ShippingRulesSettings;
+  lines: RuleCartLine[];
+  paymentMethod: "cod" | "other" | null;
+};
+
+/**
+ * A payment method as a rule sees it: cash on delivery (also the rest of a
+ * wallet part paid on delivery) is "cod", any other method "other", none yet null.
+ */
+export function rulePaymentMethod(method: string | null | undefined): "cod" | "other" | null {
+  if (!method) return null;
+  return method === "cash_on_delivery" || method === "wallet_cash_on_delivery" ? "cod" : "other";
+}
+
+/** Whether the rules or the min/max limits can change a zone price. */
+function rulesActive(rules: StoreRulesInput | undefined): rules is StoreRulesInput {
+  return Boolean(rules && (rules.list.length > 0 || rules.settings.minPrice !== null || rules.settings.maxPrice !== null));
+}
+
 export type StorefrontShipping =
   | {
       kind: "zone";
       shippingCost: number;
       free: boolean;
+      /** The zone's own price, before rules and limits. */
+      basePrice: number;
+      /** The rules that changed the price, in order. */
+      rules: AppliedRule[];
+      clamped: "min" | "max" | null;
       zoneId: string;
       zoneName: { ar: string; en: string | null };
       place: string;
@@ -46,6 +75,8 @@ export function resolveStorefrontShipping(input: {
   tallabyRate: (state: string | null) => number;
   /** The store's currency. Tallaby's rates are in EGP, so another currency never gets them. */
   currency?: string;
+  /** The store's rules (F-150). Absent: the zone price as is. */
+  rules?: StoreRulesInput;
 }): StorefrontShipping {
   const { settings, zones, address, subtotal, tallabyRate, currency = "EGP" } = input;
   const place = resolveAddressPlace(address);
@@ -73,14 +104,36 @@ export function resolveStorefrontShipping(input: {
     const { zone } = found;
     // A zone's own free-over wins; otherwise the store-wide offer (Shipping ›
     // Free delivery: null = none, 0 = every order, X = orders of X or more).
-    const { amountPiastres, free } = quoteZone(
+    const quoted = quoteZone(
       { price: zone.price, freeOver: zone.freeOver ?? settings.freeShippingOver },
       subtotal,
     );
+    // Free-over wins over the rules (spec §5.4). Otherwise the rules and the
+    // store's min/max run on the zone price; a rule-made 0 is not free-over.
+    let amountPiastres = quoted.amountPiastres;
+    let applied: AppliedRule[] = [];
+    let clamped: "min" | "max" | null = null;
+    if (!quoted.free && rulesActive(input.rules)) {
+      ({ amountPiastres, applied, clamped } = evaluateShippingRules(
+        quoted.amountPiastres,
+        input.rules.list,
+        {
+          lines: input.rules.lines,
+          subtotal,
+          zoneId: zone.id,
+          paymentMethod: input.rules.paymentMethod,
+          defaultWeightGrams: input.rules.settings.defaultWeightGrams,
+        },
+        input.rules.settings,
+      ));
+    }
     return {
       kind: "zone",
       shippingCost: amountPiastres / 100,
-      free,
+      free: quoted.free,
+      basePrice: zone.price,
+      rules: applied,
+      clamped,
       zoneId: zone.id,
       zoneName: { ar: zone.nameAr, en: zone.nameEn },
       place,
@@ -143,11 +196,36 @@ function storeSellsAbroad(zones: Pick<ZoneForQuote, "places" | "enabled">[], cur
  * decides this for checkout, the summary and manual orders.
  */
 export function resolveStoreOrderShipping(
-  context: { settings: StoreShippingSettings; zones: ZoneForQuote[]; currency: string },
-  input: Omit<Parameters<typeof resolveStorefrontShipping>[0], "settings" | "zones" | "currency">,
+  context: {
+    settings: StoreShippingSettings;
+    zones: ZoneForQuote[];
+    currency: string;
+    rules?: ShippingRule[];
+    rulesSettings?: ShippingRulesSettings;
+  },
+  input: Omit<Parameters<typeof resolveStorefrontShipping>[0], "settings" | "zones" | "currency" | "rules"> & {
+    /** The cart as the rules read it (`loadRuleCartLines`); only needed when the store has rules. */
+    ruleLines?: RuleCartLine[];
+    paymentMethod?: "cod" | "other" | null;
+  },
 ): StorefrontShipping | null {
   if (context.settings.method === "own") {
-    return resolveStorefrontShipping({ ...input, settings: context.settings, zones: context.zones, currency: context.currency });
+    const { ruleLines, paymentMethod, ...quoteInput } = input;
+    const rules: StoreRulesInput | undefined = context.rulesSettings
+      ? {
+          list: context.rules ?? [],
+          settings: context.rulesSettings,
+          lines: ruleLines ?? [],
+          paymentMethod: paymentMethod ?? null,
+        }
+      : undefined;
+    return resolveStorefrontShipping({
+      ...quoteInput,
+      settings: context.settings,
+      zones: context.zones,
+      currency: context.currency,
+      rules,
+    });
   }
   const place = resolveAddressPlace(input.address);
   return context.currency === "EGP" && place?.split("/")[0] === EGYPT ? null : { kind: "not_covered", place };

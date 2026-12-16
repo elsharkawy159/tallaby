@@ -6,10 +6,12 @@
  */
 import {
   resolveStoreOrderShipping,
+  rulePaymentMethod,
   zoneSellerFreeDeliveryDiscount,
   type ShippingAddress,
   type StorefrontShipping,
 } from "@workspace/lib/shipping/store-quote";
+import { cartLineVariantId, loadRuleCartLines } from "@workspace/lib/shipping/rule-cart/server";
 import { cartHasPhysicalItems, resolveCartSubtotal } from "@workspace/lib/shipping";
 import { resolveAddressPlace } from "@workspace/lib/places";
 import { getStorefrontShippingContext } from "@workspace/lib/stores/server";
@@ -21,6 +23,56 @@ import {
   type OrderShippingCartItem,
 } from "@/lib/shipping";
 
+/** A checkout cart line: the shipping fields, plus the product and variant the store rules read (F-150). */
+export type CheckoutShippingItem = OrderShippingCartItem & { productId?: string; variant?: unknown };
+
+export type CheckoutShippingOptions = {
+  /** The payment method the customer picked, when known; a cash on delivery rule needs it. */
+  paymentMethod?: string | null;
+};
+
+async function quoteWithContext(
+  storeId: string,
+  address: ShippingAddress | null,
+  items: CheckoutShippingItem[],
+  options: CheckoutShippingOptions,
+): Promise<{ quote: StorefrontShipping | null; codRule: boolean }> {
+  // A digital-only cart ships nothing: placeOrderFromCart skips the quote too.
+  if (!address || !cartHasPhysicalItems(items)) return { quote: null, codRule: false };
+  const context = await getStorefrontShippingContext(storeId);
+  if (!context) return { quote: null, codRule: false };
+  const subtotal = resolveCartSubtotal(items);
+  // The rules read the cart only when the store has rules (same as placeOrderFromCart).
+  const ruleLines =
+    context.rules.length > 0
+      ? await loadRuleCartLines(
+          storeId,
+          items.flatMap((item) =>
+            item.productId
+              ? [
+                  {
+                    productId: item.productId,
+                    variantId: cartLineVariantId(item.variant),
+                    quantity: item.quantity,
+                    unitPrice: Number(item.price ?? 0),
+                  },
+                ]
+              : [],
+          ),
+        )
+      : [];
+  const quote = resolveStoreOrderShipping(context, {
+    address,
+    items,
+    subtotal,
+    tallabyRate: (state) => calculateOrderShippingCost(items, { destinationState: state, cartSubtotal: subtotal }) ?? 0,
+    ruleLines,
+    paymentMethod: rulePaymentMethod(options.paymentMethod),
+  });
+  const codRule = context.rules.some((rule) => rule.conditions.some((c) => c.type === "payment_cod"));
+  return { quote, codRule };
+}
+
 /**
  * The store-website shipping quote for an address, or null when there is no
  * address yet, the cart has nothing to ship, or the store does not deliver
@@ -30,19 +82,10 @@ import {
 export async function getStorefrontShippingQuote(
   storeId: string,
   address: ShippingAddress | null,
-  items: OrderShippingCartItem[],
+  items: CheckoutShippingItem[],
+  options: CheckoutShippingOptions = {},
 ): Promise<StorefrontShipping | null> {
-  // A digital-only cart ships nothing: placeOrderFromCart skips the quote too.
-  if (!address || !cartHasPhysicalItems(items)) return null;
-  const context = await getStorefrontShippingContext(storeId);
-  if (!context) return null;
-  const subtotal = resolveCartSubtotal(items);
-  return resolveStoreOrderShipping(context, {
-    address,
-    items,
-    subtotal,
-    tallabyRate: (state) => calculateOrderShippingCost(items, { destinationState: state, cartSubtotal: subtotal }) ?? 0,
-  });
+  return (await quoteWithContext(storeId, address, items, options)).quote;
 }
 
 export type CheckoutShipping = {
@@ -59,18 +102,20 @@ export type CheckoutShipping = {
  * price; a refused address gives no price and the reason.
  */
 export async function getCheckoutShipping(
-  items: OrderShippingCartItem[],
+  items: CheckoutShippingItem[],
   address: ShippingAddress | null,
   scope: CartScope | null,
+  options: CheckoutShippingOptions = {},
 ): Promise<CheckoutShipping> {
-  const quote = await checkoutShippingQuote(items, address, scope);
+  const quote = await checkoutShippingQuote(items, address, scope, options);
   return { ...quote, addressPlace: address ? resolveAddressPlace(address) : null };
 }
 
 async function checkoutShippingQuote(
-  items: OrderShippingCartItem[],
+  items: CheckoutShippingItem[],
   address: ShippingAddress | null,
   scope: CartScope | null,
+  options: CheckoutShippingOptions,
 ): Promise<Omit<CheckoutShipping, "addressPlace">> {
   const rateTable = (): Omit<CheckoutShipping, "storeShipping" | "addressPlace"> => {
     const destinationState = address?.state ?? null;
@@ -80,7 +125,9 @@ async function checkoutShippingQuote(
     };
   };
 
-  const quote = scope ? await getStorefrontShippingQuote(scope.storeId, address, items) : null;
+  const { quote, codRule } = scope
+    ? await quoteWithContext(scope.storeId, address, items, options)
+    : { quote: null, codRule: false };
   if (!quote) return { ...rateTable(), storeShipping: null };
 
   switch (quote.kind) {
@@ -93,6 +140,8 @@ async function checkoutShippingQuote(
           daysMin: quote.daysMin,
           daysMax: quote.daysMax,
           codEnabled: quote.codEnabled,
+          // The price changes with the payment method: checkout re-quotes on a change.
+          codRule,
         },
       };
     case "tallaby_rates":

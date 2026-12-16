@@ -62,6 +62,8 @@ interface CartWithItems {
 
 interface CouponValidationOptions {
   shippingAddressId?: string
+  /** The picked payment method, for a store's cash on delivery shipping rule (F-150). */
+  paymentMethod?: string
 }
 
 async function resolveShippingAddress(
@@ -250,7 +252,7 @@ export async function validateCoupon(
       options.shippingAddressId,
     )
     const { shippingCost, sellerFreeDeliveryDiscount, storeShipping, addressPlace } =
-      await getCheckoutShipping(cart.cartItems, address, scope)
+      await getCheckoutShipping(cart.cartItems, address, scope, { paymentMethod: options.paymentMethod })
     const calculationResult = calculateCouponDiscount(
       coupon as CouponData,
       cartItemsForCoupon,
