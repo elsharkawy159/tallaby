@@ -35,7 +35,7 @@ export const CONTENT_PAGE_LASTMOD: Record<string, string> = {
   "/industries": "2026-11-10",
   "/industries/clothing-store": "2026-11-10",
   "/industries/beauty-store": "2026-11-10",
-  "/industries/perfume-store": "2026-11-10",
+  "/industries/perfume-store": "2026-12-16",
   "/industries/electronics-store": "2026-11-10",
   "/industries/home-furniture-store": "2026-11-10",
   "/industries/jewelry-accessories-store": "2026-11-10",

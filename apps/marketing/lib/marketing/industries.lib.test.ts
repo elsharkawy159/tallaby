@@ -119,3 +119,21 @@ describe.each(["ar", "en"])("industry messages (%s)", (locale) => {
     if (locale === "ar") expect(text).not.toMatch(/ج\.م|موبايل|إزاي|عشان|دومين|البائع|الجوال/);
   });
 });
+
+describe("English perfume page (task #228)", () => {
+  const m = load("en") as Record<string, Record<string, Json>>;
+
+  it("targets 'perfume store builder' in the title and 'perfume store' in the H1", () => {
+    const title = (m.meta!["industry-perfume-store"] as unknown as { title: string }).title;
+    expect(title.startsWith("Perfume store builder")).toBe(true);
+    expect(`${title} | Tallaby`.length).toBeLessThanOrEqual(62);
+    const h1 = (m.industryPages!["perfume-store"] as unknown as { title: string }).title.replace(/<[^>]+>/g, "");
+    expect(h1.toLowerCase()).toContain("perfume store");
+  });
+
+  it("keeps perfumes-bold as the first theme card, linked to themes.tallaby.com", () => {
+    const perfume = INDUSTRIES.find((industry) => industry.slug === "perfume-store")!;
+    expect(perfume.templateKeys?.[0]).toBe("perfumes-bold");
+    expect(industryTemplates(perfume, catalog)[0]?.id).toBe("perfumes-bold");
+  });
+});

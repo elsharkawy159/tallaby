@@ -13,7 +13,7 @@
       "description": "A beauty and skincare store with elegant templates: photo galleries, quantity offers, back-in-stock alerts and real customer reviews."
     },
     "industry-perfume-store": {
-      "title": "Create an online perfume store",
+      "title": "Perfume store builder to sell perfume online",
       "description": "A perfume store with sizes and prices per scent, quantity offers and premium templates in Arabic and English, with no monthly fee."
     },
     "industry-electronics-store": {
@@ -424,7 +424,7 @@
     "perfume-store": {
       "crumb": "Perfume store",
       "tag": "For perfume and fragrance stores",
-      "title": "A perfume store with a <em>premium feel</em>",
+      "title": "Build a perfume store and <em>sell fragrance online</em>",
       "lead": "Create an online perfume store where each scent comes in several sizes and prices, with offers for buying more than one bottle, on a premium template that suits your products.",
       "checks": [
         "A size and price per scent",
