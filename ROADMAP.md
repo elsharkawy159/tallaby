@@ -493,11 +493,13 @@ Task format: **ID · Priority · deps** — what to do. Files are proposals; re-
 
 **Why:** Sellers with a team share one password today.
 **What:** Invite staff by email to one or more stores with roles (orders only, products, full). Staff never see wallet/payout unless allowed.
-**Status:** [Delayed] Owner, 2026-11-04: later.
+**Status:** [In progress] 2026-12-16. Owner 2026-12-16 lifted the delay: "admin seller can add an email of his staff member to have access to his store, the admin's store should be added directly to the member staff account stores with the allowed access depends on his role … do the recommendations". Design revision 2 (per-store membership, no accept step, roles manager / orders / products / website, owner-only money, domains, keys and staff, seats Free 2 / Pro 10): [`docs/superpowers/specs/2026-10-30-staff-accounts-design.md`](docs/superpowers/specs/2026-10-30-staff-accounts-design.md) §0.
 
-- **F-09a · P1 · deps: —** Design note: how `requireSeller`/`requireStore` resolve a staff member to the owner's seller id, and every action that must check the role. Security review before code.
-- **F-09b · P1 · deps: F-09a** Migration `store_staff` (`seller_id`, `user_id`, `store_ids`, `role`, invite token, status) and audit log entries.
-- **F-09c · P1 · deps: F-09b** Invite flow, accept page, staff list, role-gated sidebar and server checks.
+- **F-09a · P1 · deps: —** Design note and security review (revision 2, 2026-12-16: per-store staff).
+- **F-09b · P1 · deps: F-09a** Migration `0212_store_staff.sql` (`store_staff`, `seller_audit_log`), schema mirror, `@workspace/lib/staff` (permissions, add / role / remove / leave / list / link by confirmed email, seats, audit), `maxStaff` in plans.
+- **F-09c · P1 · deps: F-09b** Dashboard foundation: `requireStoreAccess`, shared stores in the switcher and My stores, membership-only users get the dashboard, sidebar by permission, Store settings › Staff (owner only), member email, Leave store.
+- **F-09d · P1 · deps: F-09c** Open areas one at a time (orders and customers, products, website, store settings and apps, reports) with isolation tests.
+- **F-09e · P1 · deps: F-09d** Static guard test for `"use server"` exports, manual E2E, docs page and changelog entry at go-live.
 
 ### F-10 Inventory alerts & stock history — P1
 
@@ -2316,6 +2318,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-15 | "make all sections on website editor to be in liquid please, use subagents if possible"; then "I don't need to make a converter, I need everything to be in Liquid please, drag/drop editor just to drag/drop the sections, but editing sections will be from inputs or AI chat"; then "okay, agreed, go ahead, make it like shopify" | F-146 | **Approved** 2026-12-15 (approach: rebuild the library as Liquid kit sections with presets; design and plan approved); then "keep working ... all templates and sections should be in liquid, Edit website with AI card on edit website method=choose, hide the UI Blocks for now as we need to make one centralized website editor that has edit with AI and drag/drop sections ... simple, clear and best UX ... keep the changes committed to main only without pushing live" (F-146g) |
 | 2026-12-15 | "analyze them and let me know if there's any gaps or chance to improve something on website editing, to be more professional and advanced, and best ux for sellers to edit easily"; then "start and keep going, do the recommendations, I will review at the end" | F-147 | **Approved** 2026-12-15 (lead's recommended order: link picker, section style settings, simpler inspector and Add panel, card pictures, then F-143i/h, version history, pre-publish check, on-page text, phone editor) |
 | 2026-12-16 | "improve the templates/themes functionality to be same as Shopify, more advanced effects and animations, looks professsional and premium, ability to make animation scroll-based, very advanced templates/themes system, take shopify themes system as reference please … all of our current and future templates will be in Liquid so we need to improve the liquid system and animations, etc … analyze and find gaps to fix and improvements for our themes/templates … don't write code now, just analyze and plan please" | F-148 | **Planned** 2026-12-16: plan [`docs/superpowers/specs/2026-12-16-premium-themes-and-motion-plan.md`](docs/superpowers/specs/2026-12-16-premium-themes-and-motion-plan.md); waiting for owner decisions D-1 … D-8 |
+| 2026-12-16 | "Think and plan for Staff account access on dashboard, so admin seller can add an email of his staf member to have access to his store, the admin's store should be added directly to the member staff account stores with the allowed access depends on his rule, plan for the system and start work on it"; "do the recommendations" | F-09 | **Approved** 2026-12-16: design revision 2 (per-store staff, no accept step, lead's recommended answers to the 12 questions); F-09b started |
 
 ---
 
@@ -2558,9 +2561,11 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-07c Quantity offers on storefront (2026-11-04; `1f227bf8`; inside the buy box, not a builder element)
 - [ ] F-08a Inline order form (owner approval) (delayed by owner 2026-11-04)
 - [ ] F-08b Landing page designs (delayed by owner 2026-11-04)
-- [x] F-09a Staff design + security review (2026-10-30, note written; owner answers pending)
-- [ ] F-09b Staff migration (delayed by owner 2026-11-04)
-- [ ] F-09c Staff invite + roles (delayed by owner 2026-11-04)
+- [x] F-09a Staff design + security review (2026-10-30; revision 2 per-store staff 2026-12-16, owner-approved)
+- [ ] F-09b Staff migration + `@workspace/lib/staff` (started 2026-12-16)
+- [ ] F-09c Staff dashboard foundation + Staff page
+- [ ] F-09d Open areas to staff (orders, products, website, settings, reports)
+- [ ] F-09e Guard test, E2E, docs and changelog
 - [x] F-10a Inventory migration (2026-10-30, uncommitted; 0125 on staging)
 - [x] F-10b Stock movements + low-stock alert (2026-10-30, uncommitted)
 - [x] F-11a Product feed route (2026-10-30, uncommitted; `/api/feeds/products.{xml,csv}`)
@@ -2945,6 +2950,11 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-147h On-page text editing, phone editor — 2026-12-16 (e24810e8, 97fe5614, dd3eeb75), not deployed; open owner decision: Classic announcement bar stacks on phones with animations off (rule 12)
 
 ## 7. Log
+
+### 2026-12-16 — F-09 Staff accounts: delay lifted, design revision 2 (owner: "plan for the system and start work on it … do the recommendations")
+
+- **Design:** per-store membership (`store_staff`: store × email → role), linked at once to an existing confirmed Tallaby user or on that email's first confirmed sign-in; no invite token or accept page. A member may own their own stores too; shared stores show in the switcher marked "Shared". Roles manager / orders / products / website; money, plan, payment methods, domains, API keys and agents, staff and store create/archive stay owner-only; refunds manager-only. Seats per owner account: Free 2, Pro 10. Note: `docs/superpowers/specs/2026-10-30-staff-accounts-design.md` §0.
+- **Enforcement:** `requireSeller`/`requireStore` unchanged (owner-only by construction); a new `requireStoreAccess(storeId, permission)` opens areas one at a time (F-09d).
 
 ### 2026-12-16 — F-148 Premium Liquid themes and scroll motion (planning only)
 

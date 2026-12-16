@@ -1,6 +1,67 @@
 # Staff accounts & permissions: design note and security review (F-09a)
 
-**Status:** Draft for owner review (2026-10-30). Documents only: no code, migration or roadmap change has been made.
+**Status:** Revised 2026-12-16 and **approved** (owner: "plan for the system and start work on it … do the recommendations"). Revision 2 (§0) **replaces** §2.3, §2.4, §2.5 (invite/accept rows), §3.2, §5, §6.2 and the answers to §10. The rest (threat list §8, enforcement principles §4, inventory §7) still applies, read with "per store" in place of "per account".
+
+---
+
+## 0. Revision 2 (2026-12-16): per-store staff, no accept step
+
+### 0.1 Why it changed
+
+- The owner's ask: "the seller adds the email of a staff member; **the seller's store is added directly to the staff member's account stores**, with access that depends on the role". A staff member can therefore **have their own Tallaby account and stores** too. The October rule "one account per staff user, owners can't be staff" (Q1) is dropped.
+- Since 2026-11-10 (0163, F-87m) products, categories, brands and coupons belong to **one store** (`store_id`), and since F-145d every dashboard page lives under `/stores/<id>/…`. Nearly all data is store-scoped now, so a membership is **one row per store and person**. The account-level "all stores" problem from §2.4 is gone.
+
+### 0.2 Model
+
+| Term | Meaning |
+| --- | --- |
+| Actor | The signed-in user (`auth.uid()`). Goes into every actor/audit column. |
+| Owner account | `stores.seller_id` of the store being acted on. Every query filters by it **and** by `store_id`. |
+| Membership | One `store_staff` row: `(store_id, email)` → role, status, linked `user_id`. |
+
+- **Adding:** the owner of a store enters an email and a role on Store settings › Staff. No invite token, no accept page. If a Tallaby user with that **confirmed** email exists, the row is linked at once (`status='active'`); otherwise it stays `pending` and is linked the first time that email signs in with a confirmed address. The member gets an email ("<store> added you as <role>").
+- **Seeing the store:** the store switcher and My stores list the user's own stores **plus** every store with an active membership, marked "Shared · <role>". Opening a shared store's pages works exactly like an own store, limited by the role.
+- **A user with no seller account** (only memberships) gets the dashboard with only the shared stores, no wallet, plan or account pages. `/signup` stays open to them: creating their own store later is fine because every store action already takes an explicit `storeId` (rule 5) and the owner is always derived from `stores.seller_id`.
+- **Leaving / removal:** the owner removes (`status='removed'`), or the member leaves (`status='left'`). Both take effect on the next request (membership is read from the DB every request, never cached across requests).
+- **Owner status:** a suspended or pending owner blocks their staff in that store too (same `checkSellerAccess` rule on the owner's row).
+
+### 0.3 Roles and permissions (pure module `packages/lib/src/staff/permissions.ts`)
+
+Keys: `orders.view`, `orders.manage`, `orders.refund`, `customers.view`, `customers.manage`, `products.view`, `products.manage`, `products.purge`, `marketing.manage`, `website.manage`, `website.publish`, `media.manage`, `store.settings`, `integrations.manage`, `reports.view`.
+
+| Role | Grants |
+| --- | --- |
+| `manager` | every key |
+| `orders` | orders.view, orders.manage, customers.view, customers.manage, products.view |
+| `products` | products.view, products.manage, media.manage (reviews, questions, inventory, categories and brands come with products.manage; AI autofill spends the owner's credits under the owner's daily cap) |
+| `website` | website.manage, website.publish, media.manage, products.view |
+
+**Owner only, never grantable:** wallet, top-ups, payouts, earnings, Tallaby Pay payouts and KYC, plan and billing, store payment methods (the numbers customers pay into), subdomain and custom domains, API keys, webhooks and AI agent (MCP) connections, staff management, creating, archiving or deleting stores, account settings and account deletion, affiliate (`/earn`), roadmap votes, onboarding pop-ups. `orders.refund` (cancel a paid or wallet-paid order, which returns money) is manager-only.
+
+### 0.4 Limits
+
+- Seats per **owner account** (distinct emails with a pending or active membership in any of the owner's stores): **Free 2, Pro 10** (`maxStaff` in `@workspace/lib/plans`). A downgrade never removes anyone; it only blocks adding.
+- At most 25 shared stores per user (sanity cap).
+
+### 0.5 Enforcement
+
+- `requireSeller()` / `requireStore()` are **unchanged** and stay owner-only by construction (`stores.seller_id = <caller's own seller id>`). Every one of today's ~170 call sites is closed to staff until it is moved on purpose.
+- New `requireStoreAccess(storeId, permission, options)` in `apps/dashboard/lib/auth/require-seller.server.ts`: owner of the store → all permissions (same checks as `requireStore`); else an active membership for `(storeId, userId)` whose role grants `permission`, with the owner's status and the store's status checked the same way. Returns `{ actor: { userId, kind: "owner" | "staff", role, permissions }, seller: <owner's SellerContext>, store }`. A foreign store, a missing membership and a missing store all give `not_found`; a membership without the permission gives `forbidden`. The permission is always a literal in the calling code.
+- Areas open one at a time by swapping `requireStore`/`loadStorePage` for the permission-checked versions, with tests that a staff member of another store, of another role, or a removed member gets nothing. Order actions that take only an `orderId` load the order's `store_id` in the same SQL and check it.
+- Audit: server-only `seller_audit_log` for every staff-management event and every write by a staff actor.
+
+### 0.6 Not in v1
+
+Push alerts and realtime bell for staff (staff see no owner bell rows in v1), wallet view grant, agencies dashboard, admin view of staff (later, read-only).
+
+### 0.7 Tasks (ROADMAP.md F-09)
+
+- **F-09b** Migration `0212_store_staff.sql` (`store_staff`, `seller_audit_log`), schema mirror, `@workspace/lib/staff` (permissions, service: add, change role, remove, leave, list, link pending by confirmed email, seat count; audit writes), `maxStaff` in plans. Unit + DB integration tests.
+- **F-09c** Dashboard foundation: `requireStoreAccess`, memberships in the store switcher / My stores / shell (membership-only users not sent to `/signup`), sidebar items filtered by permission, Store settings › Staff page (owner only), member email, "Leave store".
+- **F-09d** Open areas one at a time: orders and customers → products → website → store settings and apps → reports, each with isolation tests.
+- **F-09e** Static test that fails on a `"use server"` export without a guard; manual E2E; docs page and changelog entry when live.
+
+---
 **Roadmap:** `ROADMAP.md` §4 F-09 (F-09a this note; F-09b migration; F-09c invite flow, roles and checks). F-17a (API keys) depends on this note.
 **Central rule:** `CLAUDE.md` rule 5 (tenant isolation). Rules 6 (migrations), 7 (money), 8 (caching), 10 (secrets) and 14 (file split) also apply.
 
