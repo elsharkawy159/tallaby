@@ -112,7 +112,7 @@ ENV DB_POOL_WATCHDOG=1
 # restarts the container (instrumentation.ts, incident 2026-12-09). The probe
 # loads the owner's own store; any answer (a 404 too) counts as alive.
 ENV SELF_PROBE_WATCHDOG=1 \
-    SELF_PROBE_HOST=tallabya.tallaby.com
+    SELF_PROBE_HOST=tallabya.mytallaby.com
 
 # The official image ships an unprivileged `node` user (uid 1000).
 # public/ is ~86 MB (mostly template-previews).

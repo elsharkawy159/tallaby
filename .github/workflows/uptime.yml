@@ -36,7 +36,7 @@ jobs:
             "https://mcp.tallaby.com/.well-known/oauth-protected-resource|^200$"
             # A real store page (the owner's store): on 2026-12-09 every store
             # hung while the hosts above stayed green.
-            "https://tallabya.tallaby.com/|^200$"
+            "https://tallabya.mytallaby.com/|^200$"
           )
           failed=0
           printf '%-36s %-6s %-8s %s\n' "URL" "CODE" "TIME" "RESULT"

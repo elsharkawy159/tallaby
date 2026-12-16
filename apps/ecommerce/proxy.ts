@@ -5,6 +5,7 @@ import {
   isLocalHost,
   isMarketplaceHost,
   isPlatformHost,
+  legacyStoreSubdomainFromHost,
   storeSubdomainFromHost,
 } from "@workspace/lib/storefront";
 import { isSouqAliasHost, isSouqHost, souqOrigin } from "@workspace/lib/storefront/platform-hosts";
@@ -28,6 +29,7 @@ import {
   storeHostForSubdomain,
   type StoreHostInfo,
 } from "@/lib/custom-domain-lookup";
+import { isApiPath, legacyRedirectHeaders, legacyRedirectStatus, legacyStoreRedirectTarget } from "@/lib/legacy-store-host.lib";
 import { updateSession } from "./supabase/middleware";
 import { applyCsp, cspOriginOf, storefrontCsp } from "@workspace/lib/security/csp";
 
@@ -99,7 +101,31 @@ function withStorefrontCsp(request: NextRequest, response: NextResponse): NextRe
   return response;
 }
 
+/**
+ * An old store address (`faster.tallaby.com`, legacyStoreSubdomainFromHost)
+ * → the same path and query on the store's current one (lib/legacy-store-host.lib.ts):
+ * 301 for GET/HEAD, 308 otherwise. A page reuses the cached store lookup to
+ * go straight to an active custom domain. Null for every other host.
+ */
+async function legacyStoreRedirect(request: NextRequest): Promise<NextResponse | null> {
+  const subdomain = legacyStoreSubdomainFromHost(request.headers.get("host"));
+  if (!subdomain) return null;
+  const { pathname, search } = request.nextUrl;
+  const customDomain = isApiPath(pathname) ? null : (await storeHostForSubdomain(subdomain))?.customDomain;
+  return NextResponse.redirect(legacyStoreRedirectTarget(subdomain, `${pathname}${search}`, customDomain), {
+    status: legacyRedirectStatus(request.method),
+    headers: legacyRedirectHeaders(pathname),
+  });
+}
+
 export async function proxy(request: NextRequest) {
+  // Old store addresses first: platformSiteOf/strayPlatformResponse would send them to www.
+  const legacy = await legacyStoreRedirect(request);
+  if (legacy) return legacy;
+  // The second matcher brings /api/* of legacy hosts here only for the redirect
+  // above; any other request that reaches the proxy on /api/* runs untouched.
+  if (isApiPath(request.nextUrl.pathname)) return NextResponse.next();
+
   // Tallaby Souq (F-118c): souk.<root> only redirects; souq.<root> has its own routing.
   const requestHost = request.headers.get("host");
   if (isSouqAliasHost(requestHost)) {
@@ -190,5 +216,19 @@ export const config = {
      * Feel free to modify this pattern to include more paths.
      */
     "/((?!api/|_next/static|_next/image|favicon.ico|manifest.webmanifest|store-sw.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    /*
+     * /api/* of an old store address (`faster.tallaby.com`) only, so the proxy
+     * can redirect it to the store's new one (legacyStoreRedirect): payment
+     * returns, feeds, unsubscribe links. The host test is matched against the
+     * hostname (no port, anchored) and must be a constant. It leaves out
+     * tallaby.com itself and the platform hosts this app serves, so their
+     * route handlers never pass through the proxy (which would buffer request
+     * bodies). legacyStoreSubdomainFromHost still decides; anything else that
+     * matches goes on untouched (NextResponse.next()).
+     */
+    {
+      source: "/api/:path*",
+      has: [{ type: "host", value: "(?!(?:www|account|preview|souq|souk)\\.)[a-z0-9][a-z0-9-]*[a-z0-9]\\.tallaby\\.com" }],
+    },
   ],
 };

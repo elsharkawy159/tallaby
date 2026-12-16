@@ -6,6 +6,7 @@ import {
   verifyStorePreviewToken,
 } from "@workspace/lib/store-sites/preview";
 import { getRequestSiteUrl, getRequestStoreSubdomain, getStorefrontBySubdomain } from "@/lib/storefront.server";
+import { DRAFT_MODE_COOKIE, previewCookieAttributes } from "@/lib/store-site/preview-cookie.lib";
 
 
 const NO_STORE = {
@@ -43,11 +44,14 @@ export async function GET(request: NextRequest) {
   }
 
   (await draftMode()).enable();
-  (await cookies()).set(STORE_PREVIEW_COOKIE, token!, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
+  const jar = await cookies();
+  const attributes = previewCookieAttributes();
+  // Next sets its Draft Mode cookie unpartitioned; set it again partitioned
+  // so it also survives in the dashboard's cross-site iframe (preview-cookie.lib.ts).
+  const bypass = jar.get(DRAFT_MODE_COOKIE)?.value;
+  if (bypass) jar.set(DRAFT_MODE_COOKIE, bypass, attributes);
+  jar.set(STORE_PREVIEW_COOKIE, token!, {
+    ...attributes,
     maxAge: Math.max(1, verified.expiresAt - Math.floor(Date.now() / 1000)),
   });
 
@@ -58,7 +62,11 @@ export async function GET(request: NextRequest) {
 /** Leaves the preview (the banner's "Exit preview" form). */
 export async function POST() {
   (await draftMode()).disable();
-  (await cookies()).delete(STORE_PREVIEW_COOKIE);
+  // A partitioned cookie is only removed by an expired one with the same attributes.
+  const jar = await cookies();
+  const expired = { ...previewCookieAttributes(), maxAge: 0, expires: new Date(0) };
+  jar.set(DRAFT_MODE_COOKIE, "", expired);
+  jar.set(STORE_PREVIEW_COOKIE, "", expired);
   const origin = await getRequestSiteUrl();
   return NextResponse.redirect(`${origin}/`, { status: 303, headers: NO_STORE });
 }

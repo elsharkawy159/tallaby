@@ -21,6 +21,7 @@ import { storeSectionRegistry } from "@workspace/store-sections/render";
 import { validatePageContent } from "@workspace/store-sections/config";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
 import { publishStoreSite, saveStoreDesignSystem, saveStorePageDraft } from "../src/store-sites/server";
+import { storeUrl } from "../src/storefront";
 
 const apply = process.argv.includes("--apply");
 const SUBDOMAIN = "asomatozed";
@@ -148,7 +149,7 @@ async function main() {
   if (!pub.success) throw new Error("Publish failed.");
 
   // The store's own host reaches the storefront app (www.tallaby.com answered 200 but left the page cached).
-  const base = process.env.ECOMMERCE_REVALIDATE_URL || `https://${SUBDOMAIN}.tallaby.com`;
+  const base = process.env.ECOMMERCE_REVALIDATE_URL || storeUrl(SUBDOMAIN);
   if (process.env.REVALIDATE_SECRET) {
     const origin = base;
     const res = await fetch(`${origin.replace(/\/+$/, "")}/api/revalidate`, {

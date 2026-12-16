@@ -15,6 +15,7 @@ import { db } from "@workspace/db";
 import { storePages, stores } from "@workspace/db/schema";
 import { storeSectionRegistry } from "@workspace/store-sections/render";
 import { publishStoreSite, saveStoreChrome, saveStorePageDraft } from "../src/store-sites/server";
+import { storeUrl } from "../src/storefront";
 
 const apply = process.argv.includes("--apply");
 const SUBDOMAIN = "asomatozed";
@@ -68,7 +69,7 @@ async function main() {
   if (!pub.success) throw new Error("Publish failed.");
 
   if (!process.env.REVALIDATE_SECRET) return console.log("purge skipped: no secret in env");
-  const res = await fetch(`https://${SUBDOMAIN}.tallaby.com/api/revalidate`, {
+  const res = await fetch(`${storeUrl(SUBDOMAIN)}/api/revalidate`, {
     method: "POST",
     headers: { "content-type": "application/json", "x-revalidate-secret": process.env.REVALIDATE_SECRET },
     body: JSON.stringify({
