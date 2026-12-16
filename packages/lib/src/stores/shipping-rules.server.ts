@@ -107,7 +107,8 @@ async function keepOwnIds(tx: Tx, storeId: string, conditions: ShippingRuleCondi
   const out: ShippingRuleCondition[] = [];
   for (const c of conditions) {
     if (c.type === "contains_category" || c.type === "contains_brand" || c.type === "contains_product" || c.type === "zone") {
-      const wanted = c.type === "zone" ? c.zoneIds : c.ids;
+      // Postgres returns lowercase uuids: compare and store lowercase, each once.
+      const wanted = [...new Set((c.type === "zone" ? c.zoneIds : c.ids).map((id) => id.toLowerCase()))];
       const [idCol, storeCol, table] = byType[c.type];
       const found = await tx
         .select({ id: idCol })
@@ -138,13 +139,15 @@ const nameOf = (input: ShippingRuleInput) => ({
 export async function saveShippingRule(
   sellerId: string,
   storeId: string,
-  ruleId: string | null,
+  rawRuleId: string | null,
   input: ShippingRuleInput,
   { q = db, actorId = null }: ShippingRulesOptions = {},
 ): Promise<SaveShippingRuleResult> {
   const parsed = shippingRuleInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
-  if (ruleId !== null && !UUID_RE.test(ruleId)) return { ok: false, error: "rule_not_found" };
+  if (rawRuleId !== null && !UUID_RE.test(rawRuleId)) return { ok: false, error: "rule_not_found" };
+  // Postgres returns lowercase uuids; compare lowercase.
+  const ruleId = rawRuleId === null ? null : rawRuleId.toLowerCase();
   const rule = parsed.data;
   try {
     const id = await q.transaction(async (tx) => {
@@ -199,10 +202,11 @@ export async function saveShippingRule(
 export async function deleteShippingRule(
   sellerId: string,
   storeId: string,
-  ruleId: string,
+  rawRuleId: string,
   { q = db, actorId = null }: ShippingRulesOptions = {},
 ): Promise<{ ok: boolean }> {
-  if (!UUID_RE.test(ruleId)) return { ok: false };
+  if (!UUID_RE.test(rawRuleId)) return { ok: false };
+  const ruleId = rawRuleId.toLowerCase();
   return q.transaction(async (tx) => {
     if (!(await lockStore(tx, sellerId, storeId))) return { ok: false };
     const [gone] = await tx
@@ -226,10 +230,13 @@ export async function deleteShippingRule(
 export async function reorderShippingRules(
   sellerId: string,
   storeId: string,
-  orderedIds: string[],
+  ids: string[],
   { q = db, actorId = null }: ShippingRulesOptions = {},
 ): Promise<{ ok: boolean }> {
-  if (!Array.isArray(orderedIds) || orderedIds.length > MAX_SHIPPING_RULES_PER_STORE) return { ok: false };
+  if (!Array.isArray(ids) || ids.length > MAX_SHIPPING_RULES_PER_STORE) return { ok: false };
+  if (!ids.every((id) => typeof id === "string" && UUID_RE.test(id))) return { ok: false };
+  // Postgres returns lowercase uuids; compare (and audit) lowercase.
+  const orderedIds = ids.map((id) => id.toLowerCase());
   if (new Set(orderedIds).size !== orderedIds.length) return { ok: false };
   return q.transaction(async (tx) => {
     if (!(await lockStore(tx, sellerId, storeId))) return { ok: false };

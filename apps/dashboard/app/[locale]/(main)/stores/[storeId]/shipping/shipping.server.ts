@@ -15,7 +15,7 @@ import {
 import type { ShippingMode } from "@workspace/lib/shipping/mode";
 import { isAccessError } from "@/lib/auth/require-seller.server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
-import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { shippingLimiter } from "./shipping-rate-limit.server";
 import type { StoreShippingErrorKey, StoreShippingResult } from "./shipping.dto";
 
 /**
@@ -23,8 +23,6 @@ import type { StoreShippingErrorKey, StoreShippingResult } from "./shipping.dto"
  * explicit and re-checked with requireStore; validation, the no-overlap rule
  * and the audit row live in @workspace/lib/stores/server.
  */
-
-const limiter = createRateLimiter({ limit: 60, windowMs: 10 * 60_000 });
 
 const ERRORS: Record<string, StoreShippingErrorKey> = {
   invalid_input: "invalidInput",
@@ -44,7 +42,7 @@ async function run<T>(
 ): Promise<StoreShippingResult<T>> {
   try {
     const { seller, store } = await requireStoreOrStaff(String(storeId), "store.settings", { forWrite: true });
-    if (!limiter.check(`shipping:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
+    if (!shippingLimiter.check(`shipping:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
     const result = await fn(seller.sellerId, seller.userId, store.id);
     if (!result.success) return { success: false, error: ERRORS[result.error] ?? "generic" };
     revalidateDashboardPath(`/stores/${store.id}/settings/delivery`);

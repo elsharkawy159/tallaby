@@ -226,6 +226,14 @@ describe("shipping rules actions", () => {
     expect(h.ruleCalls).toEqual([]);
   });
 
+  it("uppercase rule ids reach the library lowercase (Postgres returns lowercase uuids)", async () => {
+    const upper = "ABCDEF12-3456-4ABC-8DEF-ABCDEF123456";
+    expect((await rules.saveShippingRule(STORE, upper, input)).success).toBe(true);
+    expect((await rules.deleteShippingRule(STORE, upper)).success).toBe(true);
+    expect((await rules.reorderShippingRules(STORE, [upper])).success).toBe(true);
+    expect(h.ruleCalls.map((c) => c.args[2])).toEqual([upper.toLowerCase(), upper.toLowerCase(), [upper.toLowerCase()]]);
+  });
+
   it("invalid input never reaches the library", async () => {
     expect(await rules.saveShippingRule(STORE, null, { ...input, action: { type: "nope" } })).toEqual({ success: false, error: "invalidInput" });
     expect(await rules.saveShippingRule(STORE, "not-a-uuid", input)).toEqual({ success: false, error: "notFound" });

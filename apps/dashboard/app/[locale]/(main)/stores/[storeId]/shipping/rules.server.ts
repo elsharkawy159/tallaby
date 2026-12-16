@@ -11,7 +11,7 @@ import {
 } from "@workspace/lib/stores/shipping-rules/server";
 import { isAccessError } from "@/lib/auth/require-seller.server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
-import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { shippingLimiter } from "./shipping-rate-limit.server";
 import type { StoreShippingResult } from "./shipping.dto";
 
 /**
@@ -20,8 +20,6 @@ import type { StoreShippingResult } from "./shipping.dto";
  * OWNER's account goes to the library, and every query there checks the store
  * belongs to it. Ids inside conditions are re-checked by the library too.
  */
-
-const limiter = createRateLimiter({ limit: 60, windowMs: 10 * 60_000 });
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const orderSchema = z.array(z.guid()).max(MAX_SHIPPING_RULES_PER_STORE);
@@ -32,7 +30,7 @@ async function run<T>(
 ): Promise<StoreShippingResult<T>> {
   try {
     const { seller, store } = await requireStoreOrStaff(String(storeId), "store.settings", { forWrite: true });
-    if (!limiter.check(`shipping:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
+    if (!shippingLimiter.check(`shipping:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
     const result = await fn(seller.sellerId, seller.userId, store.id);
     if (result.success) revalidateDashboardPath(`/stores/${store.id}/settings/delivery`);
     return result;
@@ -52,8 +50,9 @@ export async function saveShippingRule(
   const parsed = shippingRuleInputSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: "invalidInput" };
   if (ruleId !== null && !UUID_RE.test(String(ruleId))) return { success: false, error: "notFound" };
+  const target = ruleId === null ? null : String(ruleId).toLowerCase();
   return run(storeId, async (sellerId, actorId, id) => {
-    const res = await saveRule(sellerId, id, ruleId === null ? null : String(ruleId), parsed.data, { actorId });
+    const res = await saveRule(sellerId, id, target, parsed.data, { actorId });
     if (res.ok) return { success: true, data: { id: res.id } };
     const error = { store_not_found: "notFound", rule_not_found: "notFound", limit_reached: "tooManyRules", invalid: "invalidInput" } as const;
     return { success: false, error: error[res.error] };
@@ -62,9 +61,10 @@ export async function saveShippingRule(
 
 export async function deleteShippingRule(storeId: string, ruleId: string): Promise<StoreShippingResult<{ id: string }>> {
   if (!UUID_RE.test(String(ruleId))) return { success: false, error: "notFound" };
+  const target = String(ruleId).toLowerCase();
   return run(storeId, async (sellerId, actorId, id) =>
-    (await deleteRule(sellerId, id, String(ruleId), { actorId })).ok
-      ? { success: true, data: { id: String(ruleId) } }
+    (await deleteRule(sellerId, id, target, { actorId })).ok
+      ? { success: true, data: { id: target } }
       : { success: false, error: "notFound" },
   );
 }
@@ -74,7 +74,7 @@ export async function reorderShippingRules(storeId: string, orderedIds: unknown)
   const parsed = orderSchema.safeParse(orderedIds);
   if (!parsed.success) return { success: false, error: "invalidInput" };
   return run(storeId, async (sellerId, actorId, id) =>
-    (await reorderRules(sellerId, id, parsed.data, { actorId })).ok
+    (await reorderRules(sellerId, id, parsed.data.map((x) => x.toLowerCase()), { actorId })).ok
       ? { success: true, data: null }
       : { success: false, error: "invalidInput" },
   );
