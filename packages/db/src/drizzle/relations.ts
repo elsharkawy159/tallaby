@@ -1112,7 +1112,7 @@ export const storeShippingRulesRelations = relations(storeShippingRules, ({one})
 	store: one(stores, { fields: [storeShippingRules.storeId], references: [stores.id] }),
 }));
 
-export const storeSettingsAuditRelations =relations(storeSettingsAudit, ({one}) => ({
+export const storeSettingsAuditRelations = relations(storeSettingsAudit, ({one}) => ({
 	store: one(stores, {
 		fields: [storeSettingsAudit.storeId],
 		references: [stores.id]
