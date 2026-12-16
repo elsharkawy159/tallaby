@@ -118,7 +118,7 @@ function keyFacts(pay: TallabyPayFacts | null, usdCardTopUp: boolean): string[] 
     "Live integrations: shipping companies (Bosta, Wassalha), Paymob, Kashier, Meta Pixel and Conversions API, TikTok Pixel, Snapchat Pixel, Google Analytics 4, Google Tag Manager, Google Sheets, Shopify product import and product feeds.",
     "Stores add optional apps from the App Center, such as a size chart that suggests a shopper's size on the product page. Each app's price is shown in the dashboard before the seller turns it on.",
     "Stores are built from ready-made themes and edited in a visual builder, in Arabic and English. AI writes product titles and descriptions in both languages.",
-    "Every store gets a free yourbrand.tallaby.com address and can connect its own domain.",
+    "Every store gets a free yourbrand.mytallaby.com address and can connect its own domain.",
   ];
 }
 

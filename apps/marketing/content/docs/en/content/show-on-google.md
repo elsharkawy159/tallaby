@@ -3,7 +3,7 @@ title: Show on Google and the sitemap
 description: When Google can list your store, what its sitemap holds, and what to do if the store doesn't show in search.
 order: 80
 group: Showing on Google
-updated: 2026-12-13
+updated: 2026-12-16
 sources:
   - apps/ecommerce/lib/storefront.server.ts
   - apps/ecommerce/lib/sitemap/store-sitemap.server.ts
@@ -49,6 +49,7 @@ A new store can take days or weeks to show.
 | One page doesn't show | Check that **Hide from search engines** isn't on for it |
 | Google shows an old title | Wait for its next visit, or request indexing in Search Console |
 | You connected your own domain | Add the new address to Search Console. To Google it's a new site |
+| Google shows your old `.tallaby.com` address | It sends visitors to your `.mytallaby.com` address, and Google moves to it over time. Add the new address to Search Console |
 
 ## What next
 

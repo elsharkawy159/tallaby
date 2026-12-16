@@ -15,7 +15,7 @@
       "check3": "منتجات وطلبات غير محدودة",
       "mockup": {
         "storeName": "متجرك",
-        "storeUrl": "yourstore.tallaby.com",
+        "storeUrl": "yourstore.mytallaby.com",
         "search": "ابحث في الطلبات والمنتجات",
         "nav": {
           "dashboard": "لوحة التحكم",
@@ -184,7 +184,7 @@
       },
       "domain": {
         "title": "متجر يحمل اسمك",
-        "body": "بشعارك وألوانك، على <domain>yourbrand.tallaby.com</domain> أو على نطاق تملكه."
+        "body": "بشعارك وألوانك، على <domain>yourbrand.mytallaby.com</domain> أو على نطاق تملكه."
       },
       "mock": {
         "dashboard": "لوحة التحكم",
@@ -440,7 +440,7 @@
         },
         {
           "q": "هل يمكنني استخدام نطاقي الخاص؟",
-          "a": "نعم. يبدأ متجرك على yourbrand.tallaby.com، ويمكنك ربط نطاق تملكه من الموقع › النطاق."
+          "a": "نعم. يبدأ متجرك على yourbrand.mytallaby.com، ويمكنك ربط نطاق تملكه من الموقع › النطاق."
         },
         {
           "q": "هل أحتاج إلى معرفة بالبرمجة؟",

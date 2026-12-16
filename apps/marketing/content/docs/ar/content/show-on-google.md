@@ -3,7 +3,7 @@ title: الظهور في جوجل وخريطة الموقع
 description: متى يستطيع جوجل عرض متجرك، وما الذي تضمه خريطة الموقع، وماذا تفعل إذا لم يظهر متجرك في البحث.
 order: 80
 group: الظهور في جوجل
-updated: 2026-12-13
+updated: 2026-12-16
 sources:
   - apps/ecommerce/lib/storefront.server.ts
   - apps/ecommerce/lib/sitemap/store-sitemap.server.ts
@@ -49,6 +49,7 @@ https://YOUR-STORE/sitemap.xml
 | صفحة واحدة لا تظهر | تأكد أنك لم تفعّل لها **إخفاء من محركات البحث** |
 | جوجل يعرض عنوانًا قديمًا | انتظر زيارته التالية، أو اطلب الفهرسة من Search Console |
 | ربطت نطاقًا خاصًا | أضف العنوان الجديد إلى Search Console، فهو موقع جديد لديه |
+| جوجل يعرض عنوانك القديم على `.tallaby.com` | يحوّل الزوار إلى عنوانك على `.mytallaby.com`، وينتقل جوجل إليه مع الوقت. أضف العنوان الجديد إلى Search Console |
 
 ## الخطوة التالية
 

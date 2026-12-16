@@ -3,7 +3,7 @@ title: Google Search Console
 description: أكّد ملكية متجرك في Google Search Console وأرسل خريطة الموقع، ليجد جوجل صفحاتك ومنتجاتك أسرع.
 order: 120
 group: التتبع
-updated: 2026-12-13
+updated: 2026-12-16
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/search-console.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/search-console.lib.ts
@@ -40,6 +40,7 @@ sources:
 | الرمز مرفوض في طلبي | الصق علامة meta كاملة كما يعرضها جوجل |
 | خريطة الموقع فارغة | راجع [شروط الظهور في جوجل](/content/show-on-google) |
 | غيّرت نطاق متجرك | أضف العنوان الجديد كموقع جديد، وأرسل خريطته |
+| أضفت عنوانًا ينتهي بـ `.tallaby.com` من قبل | متجرك الآن على `.mytallaby.com`. أضف العنوان الجديد كموقع جديد، ووثّقه، وأرسل خريطته |
 
 > [!NOTE]
 > الربط يساعد جوجل على اكتشاف صفحاتك، ولا يضمن ترتيبها. ستحتاج البيانات إلى بضعة أيام لتظهر.

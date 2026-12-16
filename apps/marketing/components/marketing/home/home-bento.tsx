@@ -226,7 +226,7 @@ async function DomainStage() {
           <span className="size-2 rounded-full bg-[#28c840]" />
         </span>
         <Ltr className="min-w-0 truncate font-latin text-[12.5px] font-semibold text-ink-900">
-          yourbrand.tallaby.com
+          yourbrand.mytallaby.com
           <span className="animate-blink ms-px inline-block h-3.5 w-px translate-y-0.5 bg-teal-900" />
         </Ltr>
       </div>

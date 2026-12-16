@@ -3,7 +3,7 @@ title: كتالوج المنتجات
 description: رابط واحد بكل منتجاتك لكتالوجات ميتا وGoogle Merchant Center وتيك توك، وخطوات كل منصة، وما في الملف.
 order: 5
 group: بياناتك
-updated: 2026-12-03
+updated: 2026-12-16
 sources:
   - apps/ecommerce/app/api/feeds/[file]/route.ts
   - apps/ecommerce/lib/product-feed/product-feed.lib.ts
@@ -67,3 +67,4 @@ https://YOUR-STORE/api/feeds/products.xml
 - يتسع الملف لـ 5,000 سطر، والمنتجات الأحدث أولًا.
 - قد يحتاج التغيير إلى 15 دقيقة ليصل إلى الرابط، ثم تقرؤه المنصة في موعدها.
 - إذا لم يكن المتجر منشورًا أو كان متوقفًا يرد الرابط «Not found».
+- عناوين المتاجر تنتهي الآن بـ `.mytallaby.com`. الرابط القديم على `.tallaby.com` ما زال يعمل، لكن الأفضل أن تضع الرابط الجديد من **رابط الكتالوج**.

@@ -50,7 +50,7 @@ async function DomainShot() {
       <MockCard>
         <MockCardHead title={t("freeTitle")} hint={t("freeHint")} />
         <MockField>
-          glow<span className="font-medium text-[#808080] dark:text-ink-500">.tallaby.com</span>
+          glow<span className="font-medium text-[#808080] dark:text-ink-500">.mytallaby.com</span>
         </MockField>
       </MockCard>
     </DashFrame>

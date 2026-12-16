@@ -21,7 +21,7 @@ export const storeRoutes = [
         data: {
           id: "3e1d7a52-6f0b-4a8e-9b1c-5d2f8e7a4c90",
           name: "Example store",
-          url: "https://example.tallaby.com",
+          url: "https://example.mytallaby.com",
           subdomain: "example",
           customDomain: null,
           description: "Cotton clothes, made in Egypt.",

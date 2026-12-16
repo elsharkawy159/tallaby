@@ -3,7 +3,7 @@ title: Tracking and pixels
 description: Connect Meta, TikTok, Snapchat, Google Analytics and Google Tag Manager to your store, and see which events each one gets.
 order: 7
 group: Your data
-updated: 2026-12-13
+updated: 2026-12-16
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/tracking/page.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/tracking/pixels/pixels.client.tsx
@@ -51,7 +51,7 @@ Visits to pages are sent too. Events carry the product ids, the value and the cu
 - **Choose the events.** In the Meta Pixel app, switch each event on or off. `Lead`, for a shopper who wrote an address but didn't order, starts off.
 - **Meta Conversions API** sends the purchase from our servers too, so it arrives even when the browser blocks the pixel. Meta counts the two as one. With several pixels, it goes to the one marked **Main** only.
 - **Send Purchase when delivered.** With the Conversions API connected, refused and cancelled orders then never count as sales.
-- **Domain verification.** Paste the tag Meta gives you. It needs your own domain, not a `tallaby.com` address.
+- **Domain verification.** Paste the tag Meta gives you. It needs your own domain, not a `mytallaby.com` address.
 
 ## Google Tag Manager
 

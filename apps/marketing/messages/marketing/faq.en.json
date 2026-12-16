@@ -124,7 +124,7 @@
         "items": [
           {
             "q": "Can I use my own domain?",
-            "a": "Your store starts on a free address like yourbrand.tallaby.com. You can connect a domain you own from Domain & SEO, then update its DNS records."
+            "a": "Your store starts on a free address like yourbrand.mytallaby.com. You can connect a domain you own from Domain & SEO, then update its DNS records."
           },
           {
             "q": "Can I change my store link?",
@@ -164,7 +164,7 @@
       },
       {
         "q": "Can I use my own domain?",
-        "a": "Your store starts on a free address like yourbrand.tallaby.com. You can connect a domain you own from Domain & SEO, then update its DNS records."
+        "a": "Your store starts on a free address like yourbrand.mytallaby.com. You can connect a domain you own from Domain & SEO, then update its DNS records."
       },
       {
         "q": "How do my customers pay?",

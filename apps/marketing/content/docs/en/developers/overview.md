@@ -3,7 +3,7 @@ title: Get started with the Tallaby API
 description: Read and change your Tallaby store from your own code. Send your first request in two minutes, and see what the API can and can't do.
 order: 1
 group: Start here
-updated: 2026-12-13
+updated: 2026-12-16
 sources:
   - apps/backend/src/rest/registry.ts
   - apps/backend/src/rest/http.ts
@@ -35,7 +35,7 @@ You get your store as JSON, here shortened:
 {
   "data": {
     "name": "Example store",
-    "url": "https://example.tallaby.com",
+    "url": "https://example.mytallaby.com",
     "currency": "EGP",
     "status": "active",
     "website": "published"

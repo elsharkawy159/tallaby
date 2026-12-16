@@ -2,7 +2,7 @@
 title: Connect your own domain
 description: Open your Tallaby store on a domain you own, such as yourstore.com: adding the DNS records, how long it takes and common fixes.
 order: 40
-updated: 2026-12-13
+updated: 2026-12-16
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/domain/custom-domain-card.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/domain/domain-dns.lib.ts
@@ -32,6 +32,8 @@ It starts working within minutes to a few hours, and rarely 48 hours. After that
 > Don't delete MX or email records, or email on this domain will stop.
 
 ## Change your Tallaby address
+
+Your free address ends with `.mytallaby.com`, such as `yourstore.mytallaby.com`. An old address that ends with `.tallaby.com` sends visitors to it by itself.
 
 Under **Store address**, press **Change**, type the new address, then save it. The old address keeps working and sends visitors to the new one.
 

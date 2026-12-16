@@ -308,6 +308,16 @@ The questions as first asked:
 6. **Timing** of switch 1 (low-traffic hour; crons cut over in the same hour) and approval to disable the Vercel crons then.
 7. **Images:** server CPU + Cloudflare cache (recommended) or Cloudflare Image Transformations (paid beyond 5,000/month).
 
+### 7.11 Store root domain `mytallaby.com` (2026-12-16)
+
+Owner request 2026-12-16: stores move from `<store>.tallaby.com` to `<store>.mytallaby.com`; tallaby.com keeps every platform host (www, dashboard, api, mcp, docs, themes, apps, souq, account, preview) and seller custom domains keep pointing at `shops.tallaby.com` (ROADMAP.md F-149, code `e59e2119f`).
+
+- **Namecheap:** nameservers of `mytallaby.com` switched to Cloudflare 2026-12-16.
+- **Cloudflare zone `mytallaby.com`** (zone id `43ecf624bf7e2092bd4e7583945d3f7a`, same account and same nameservers `ariadne`/`jaime` as tallaby.com): settings copied from tallaby.com, SSL **Full (strict)**; proxied A `@` and `*` → 2.28.78.10; configuration rule for the payment, feeds and unsubscribe paths (same list as tallaby.com, see 7.10); Cache Rule on `/_next/image*`; redirect rule `mytallaby.com` and `www.mytallaby.com` → `https://www.tallaby.com/` (308).
+- **Origin CA:** certificate id `361895675043379279143420915533155368556391669931` (`mytallaby.com`, `*.mytallaby.com`, ECC, expires **2041-12-12**), installed as the Coolify dynamic config `mytallaby-origin-cert.yaml` (`tls.certificates`, picked by SNI). The tallaby.com default certificate is unchanged. Rollback: delete that file.
+- **Supabase Auth:** redirect URL `https://*.mytallaby.com/**` added.
+- **Still to do:** legacy `<store>.tallaby.com` → `<store>.mytallaby.com` 301 and the preview/auth fixes (code in progress), the deploy, and migration `0213` on production (custom domains can't be `mytallaby.com`; not applied anywhere).
+
 ## 8. Before deciding
 
 - Compare the real Vercel bill with Hetzner + Cloudflare for SaaS + the ops time a self-managed server needs.

@@ -2579,7 +2579,7 @@
           "whatsapp": "WhatsApp",
           "x": "X (Twitter)"
         },
-        "toast": "Live at nour.tallaby.com"
+        "toast": "Live at nour.mytallaby.com"
       },
       "moreTitle": "Also in your dashboard",
       "more": {
@@ -3063,7 +3063,7 @@
         "items": [
           {
             "q": "Can I use my own domain?",
-            "a": "Your store starts on a free address like yourbrand.tallaby.com. You can connect a domain you own from Settings, then update its DNS records."
+            "a": "Your store starts on a free address like yourbrand.mytallaby.com. You can connect a domain you own from Settings, then update its DNS records."
           },
           {
             "q": "Can I change my store link?",

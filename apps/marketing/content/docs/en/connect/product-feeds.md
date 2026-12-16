@@ -3,7 +3,7 @@ title: Product feeds
 description: One link with all your products for Meta, Google Merchant Center and TikTok catalogs, the steps for each, and what the feed holds.
 order: 5
 group: Your data
-updated: 2026-12-13
+updated: 2026-12-16
 sources:
   - apps/ecommerce/app/api/feeds/[file]/route.ts
   - apps/ecommerce/lib/product-feed/product-feed.lib.ts
@@ -67,3 +67,4 @@ https://YOUR-STORE/api/feeds/products.xml
 - The feed holds up to 5,000 lines, the newest products first.
 - A change can take up to 15 minutes to reach the link. Then the platform reads it on its own schedule.
 - If the store isn't published or is offline, the link answers "Not found".
+- Store addresses now end with `.mytallaby.com`. A feed link you added with `.tallaby.com` still works, but paste the new link from **Feed address** to be safe.

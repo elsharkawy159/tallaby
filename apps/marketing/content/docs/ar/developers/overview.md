@@ -3,7 +3,7 @@ title: ابدأ استخدام API طلبي
 description: اقرأ متجرك على طلبي وعدّله من الكود الخاص بك. أرسل أول طلب في دقيقتين، واعرف ما يفعله API وما لا يفعله.
 order: 1
 group: ابدأ هنا
-updated: 2026-12-05
+updated: 2026-12-16
 sources:
   - apps/backend/src/rest/registry.ts
   - apps/backend/src/rest/http.ts
@@ -35,7 +35,7 @@ curl https://api.tallaby.com/v1/store \
 {
   "data": {
     "name": "Example store",
-    "url": "https://example.tallaby.com",
+    "url": "https://example.mytallaby.com",
     "currency": "EGP",
     "status": "active",
     "website": "published"

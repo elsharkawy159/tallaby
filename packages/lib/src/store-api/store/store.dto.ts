@@ -9,7 +9,7 @@ export const storeInfoSchema = z.object({
   id: z.string().describe("The store's id."),
   name: z.string().describe("Store name."),
   url: z.string().describe("The store's address: its own domain when it has one."),
-  subdomain: z.string().describe("The part before .tallaby.com."),
+  subdomain: z.string().describe("The part before .mytallaby.com."),
   customDomain: z.string().nullable().describe("The store's own domain, when it works."),
   description: z.string().nullable().describe("What the store says about itself."),
   category: z.object({ ar: z.string().nullable().describe("Arabic."), en: z.string().nullable().describe("English.") }).describe("What the store sells."),

@@ -3,7 +3,7 @@ title: التتبع والبكسل
 description: اربط ميتا وتيك توك وسناب شات وGoogle Analytics وGoogle Tag Manager بمتجرك، واعرف الأحداث التي تصل إلى كل منها.
 order: 7
 group: بياناتك
-updated: 2026-12-13
+updated: 2026-12-16
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/tracking/page.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/tracking/pixels/pixels.client.tsx
@@ -51,7 +51,7 @@ sources:
 - **اختر الأحداث.** في تطبيق Meta Pixel شغّل كل حدث أو أوقفه. ويبدأ `Lead` متوقفًا، وهو لمن كتب عنوانه ولم يطلب.
 - **Meta Conversions API** يرسل الشراء من خوادمنا أيضًا، فيصل حتى إذا حجب المتصفح البكسل. وتحسبهما ميتا مرة واحدة. إذا أضفت أكثر من بيكسل فيصل إلى **الأساسي** فقط.
 - **إرسال الشراء عند التوصيل.** مع ربط Conversions API لا تُحسب الطلبات المرفوضة والملغاة مبيعات.
-- **توثيق النطاق.** الصق العلامة التي تعطيك إياها ميتا. يحتاج ذلك إلى نطاق خاص بك، وليس عنوان `tallaby.com`.
+- **توثيق النطاق.** الصق العلامة التي تعطيك إياها ميتا. يحتاج ذلك إلى نطاق خاص بك، وليس عنوان `mytallaby.com`.
 
 ## Google Tag Manager
 

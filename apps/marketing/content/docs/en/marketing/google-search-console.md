@@ -3,7 +3,7 @@ title: Google Search Console
 description: Verify your store in Google Search Console and submit its sitemap, so Google finds your pages and products faster.
 order: 120
 group: Tracking
-updated: 2026-12-13
+updated: 2026-12-16
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/search-console.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/search-console.lib.ts
@@ -40,6 +40,7 @@ You submit it only once. The sitemap updates by itself when you add products or 
 | Tallaby refuses the code | Paste the whole meta tag as Google shows it |
 | The sitemap is empty | Check [what Google needs](/content/show-on-google) |
 | You changed your store's domain | Add the new address as a new property, and submit its sitemap |
+| You added a `.tallaby.com` address before | Your store now opens on `.mytallaby.com`. Add the new address as a new property, verify it, and submit its sitemap |
 
 > [!NOTE]
 > Connecting helps Google discover your pages. It doesn't promise where they rank. The data takes a few days to show.

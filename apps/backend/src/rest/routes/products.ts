@@ -226,7 +226,7 @@ const exampleProduct = {
   inTrash: false,
   sku: "SHIRT-01",
   slug: "cotton-shirt",
-  url: "https://example.tallaby.com/products/cotton-shirt",
+  url: "https://example.mytallaby.com/products/cotton-shirt",
   currency: "EGP",
   price: "349.00",
   compareAtPrice: "450.00",

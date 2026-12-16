@@ -2026,6 +2026,17 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-148h · P2** T-B Theme updates with migrations, ZIP import and export.
 - **F-148i · P1** [started 2026-12-16] P Premium theme checklist and new flagship themes (first three: `tabkha`, `sakina`, `idda` for three new niches; spec `docs/superpowers/specs/2026-12-16-three-new-niche-themes.md`). No scroll-video cards (owner, D-8).
 
+### F-149 Store addresses on mytallaby.com — P1 · Owner request 2026-12-16
+
+**What:** every store's free address moves from `<store>.tallaby.com` to `<store>.mytallaby.com`, so stores live on their own root domain and tallaby.com keeps only platform hosts (www, dashboard, api, mcp, docs, themes, apps, souq, account, preview). Old store addresses 301 to the same page on the new one; shoppers sign in once more (the auth cookie is per root); sellers who verified the old address in Google Search Console re-verify the new one; sitemaps and feeds use the new address by themselves. Seller custom domains are unchanged (`shops.tallaby.com`). Infra: `docs/plans/hetzner-migration.md` §7.11.
+**Status:** [Built, not deployed] 2026-12-16: code (`e59e2119f`), Cloudflare zone, Origin CA and Supabase redirect URL done; words, docs and changelog written; the legacy 301 and preview/auth fixes are in progress; migration `0213` not applied anywhere. Goes live with the deploy (changelog `store-address-mytallaby` ships then).
+
+- **F-149a · P1** [x] 2026-12-16 (e59e2119f) Store root split: `NEXT_PUBLIC_STORE_ROOT_DOMAIN`, `storeRootDomain()`, `legacyStoreSubdomainFromHost()`, per-root auth cookie domain, build args, migration `0213` (custom domains can't be `mytallaby.com`).
+- **F-149b · P1** [x] 2026-12-16 Infra: Cloudflare zone `mytallaby.com`, Origin CA certificate in Coolify, Supabase Auth redirect URL `https://*.mytallaby.com/**`, Namecheap nameservers.
+- **F-149c · P1** Legacy `<store>.tallaby.com` → `<store>.mytallaby.com` 301 (same path and query), preview and auth host fixes.
+- **F-149d · P1** [x] 2026-12-16 Words: messages (ar, en), docs pages, changelog entry.
+- **F-149e · P1 · owner** Deploy, then migration `0213` on production (owner approval, rule 4).
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
@@ -2320,6 +2331,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-16 | "improve the templates/themes functionality to be same as Shopify, more advanced effects and animations, looks professsional and premium, ability to make animation scroll-based, very advanced templates/themes system, take shopify themes system as reference please … all of our current and future templates will be in Liquid so we need to improve the liquid system and animations, etc … analyze and find gaps to fix and improvements for our themes/templates … don't write code now, just analyze and plan please" | F-148 | **Planned** 2026-12-16: plan [`docs/superpowers/specs/2026-12-16-premium-themes-and-motion-plan.md`](docs/superpowers/specs/2026-12-16-premium-themes-and-motion-plan.md); waiting for owner decisions D-1 … D-8 |
 | 2026-12-16 | "as per our skills and /frontend-design:frontend-design and plans and discussion Can you build new 3 templates themes" | F-148i | **Building** 2026-12-16: three new niches from editions-photos Wave 14 with their own Liquid themes on the kit: `homemade-food` → `tabkha`, `prayer-essentials` → `sakina`, `tools-hardware` → `idda` (lead pick; `home-cleaning` waits); Codex photos; motion levels refined/refined/cinematic; spec [`docs/superpowers/specs/2026-12-16-three-new-niche-themes.md`](docs/superpowers/specs/2026-12-16-three-new-niche-themes.md) |
 | 2026-12-16 | "Think and plan for Staff account access on dashboard, so admin seller can add an email of his staf member to have access to his store, the admin's store should be added directly to the member staff account stores with the allowed access depends on his rule, plan for the system and start work on it"; "do the recommendations" | F-09 | **Approved** 2026-12-16: design revision 2 (per-store staff, no accept step, lead's recommended answers to the 12 questions); F-09b started |
+| 2026-12-16 | Move every store from `<store>.tallaby.com` to `<store>.mytallaby.com`; tallaby.com keeps the platform | F-149 | **Approved** 2026-12-16: built on `main` (`e59e2119f` + words), infra done (`docs/plans/hetzner-migration.md` §7.11); legacy 301 in progress; not deployed |
 
 ---
 
@@ -2573,6 +2585,11 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-11b Feed apps cards (2026-10-30, uncommitted; browser E2E pending)
 - [ ] F-12a Next carrier chosen (delayed by owner 2026-11-04)
 - [ ] F-12b Carrier integration (delayed by owner 2026-11-04)
+- [x] F-149a Store root split — 2026-12-16 (e59e2119f), not deployed
+- [x] F-149b Cloudflare zone mytallaby.com, Origin CA, Supabase redirect URL, nameservers — 2026-12-16
+- [~] F-149c Legacy 301 and preview/auth fixes (2026-12-16, main)
+- [x] F-149d Messages, docs, changelog — 2026-12-16, not deployed
+- [ ] F-149e Deploy; migration 0213 on production (owner approval)
 
 **P2 / P3**
 
@@ -2951,6 +2968,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-147h On-page text editing, phone editor — 2026-12-16 (e24810e8, 97fe5614, dd3eeb75), not deployed; open owner decision: Classic announcement bar stacks on phones with animations off (rule 12)
 
 ## 7. Log
+
+### 2026-12-16 — F-149 Store addresses on mytallaby.com (owner request)
+
+- **Code (`e59e2119f`):** stores are addressed on `NEXT_PUBLIC_STORE_ROOT_DOMAIN` (`mytallaby.com`); tallaby.com keeps every platform host; `storeRootDomain()`, `legacyStoreSubdomainFromHost()`, per-root auth cookie domain, store suffixes moved to the helpers, build args in the image workflows and Dockerfiles.
+- **Migration `0213_custom_domain_block_mytallaby.sql`** (**not applied anywhere**): custom domains can't be `mytallaby.com` or one of its subdomains. Apply on staging, then production with owner approval.
+- **Infra (2026-12-16):** Namecheap nameservers → Cloudflare; zone `mytallaby.com` (Full strict, proxied `@` and `*` → 2.28.78.10, payment/feeds/unsubscribe config rule, `/_next/image` cache rule, apex and `www` 308 → `https://www.tallaby.com/`); Origin CA cert for `mytallaby.com` + `*.mytallaby.com` (Coolify `mytallaby-origin-cert.yaml`); Supabase Auth redirect URL `https://*.mytallaby.com/**`. Details: `docs/plans/hetzner-migration.md` §7.11.
+- **Words:** store addresses in dashboard, ecommerce and marketing messages (ar, en), tallaby.com demo hosts, llms.txt, the public API examples and docs pages (create your store, custom domain, Search Console, show on Google, product feeds, tracking, developers) now say `mytallaby.com`; notes that old `.tallaby.com` addresses redirect and that Search Console needs the new address. Docs bundle regenerated. Changelog `store-address-mytallaby` (ar, en, illustration, cards) ships with the deploy.
+- **Left:** legacy 301 and preview/auth fixes (in progress), deploy, `0213` on production.
 
 ### 2026-12-16 — F-148a Motion for Liquid sections (owner: "we need to improve the motion system itself", levels on next templates only, "Go")
 

@@ -93,7 +93,7 @@
       "lead": "Put your store on an address with your brand's name, like glowskin.com, in a few steps.",
       "whatTitle": "What is it?",
       "what": [
-        "Every Tallaby store starts on a free address like glow.tallaby.com. When you're ready, you can connect a domain you own, so customers reach your store at an address with your brand's name.",
+        "Every Tallaby store starts on a free address like glow.mytallaby.com. When you're ready, you can connect a domain you own, so customers reach your store at an address with your brand's name.",
         "You do this in the dashboard under Website › Domain & SEO: enter the domain, add the records shown to the DNS settings where you bought it, and follow its status on the same page. For now it's available on your main store, with one domain per account."
       ],
       "benefits": [
@@ -120,7 +120,7 @@
         { "q": "Where do I buy a domain?", "a": "From any domain registrar, such as GoDaddy or Namecheap. After you buy it, you'll open its DNS settings there to add the records." },
         { "q": "How long does it take?", "a": "Usually a few minutes. DNS changes can take up to 48 hours, depending on your provider. We check automatically every day, and you can press Check now." },
         { "q": "Does my store get a security certificate?", "a": "Yes. Your store runs on your domain with a free security certificate once it's connected." },
-        { "q": "Does my tallaby.com address keep working?", "a": "Yes, and it forwards visitors to your domain. If you disconnect the domain, your store goes back to its Tallaby address." },
+        { "q": "Does my mytallaby.com address keep working?", "a": "Yes, and it forwards visitors to your domain. If you disconnect the domain, your store goes back to its Tallaby address." },
         { "q": "Can I connect more than one domain?", "a": "No. For now you can connect one domain per account, on your main store only." },
         { "q": "I use Cloudflare. What should I do?", "a": "Set the records to DNS only (the grey cloud), or the security certificate can't be issued." }
       ],
@@ -590,7 +590,7 @@
         },
         {
           "title": "Free link or your domain",
-          "body": "A tallaby.com link, or connect your own domain."
+          "body": "A mytallaby.com link, or connect your own domain."
         }
       ],
       "related": [
@@ -2084,7 +2084,7 @@
                 "label": "Glow | Skincare products"
               },
               {
-                "label": "glow.tallaby.com"
+                "label": "glow.mytallaby.com"
               }
             ]
           },

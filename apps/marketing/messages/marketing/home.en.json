@@ -15,7 +15,7 @@
       "check3": "Unlimited products and orders",
       "mockup": {
         "storeName": "Your store",
-        "storeUrl": "yourstore.tallaby.com",
+        "storeUrl": "yourstore.mytallaby.com",
         "search": "Search orders and products",
         "nav": {
           "dashboard": "Dashboard",
@@ -184,7 +184,7 @@
       },
       "domain": {
         "title": "A store with your name on it",
-        "body": "Your logo and colours, at <domain>yourbrand.tallaby.com</domain> or on a domain you own."
+        "body": "Your logo and colours, at <domain>yourbrand.mytallaby.com</domain> or on a domain you own."
       },
       "mock": {
         "dashboard": "Dashboard",
@@ -440,7 +440,7 @@
         },
         {
           "q": "Can I use my own domain?",
-          "a": "Yes. Your store starts on yourbrand.tallaby.com, and you can connect a domain you own from Website › Domain."
+          "a": "Yes. Your store starts on yourbrand.mytallaby.com, and you can connect a domain you own from Website › Domain."
         },
         {
           "q": "Do I need to know how to code?",

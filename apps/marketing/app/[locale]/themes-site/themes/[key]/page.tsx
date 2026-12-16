@@ -69,7 +69,7 @@ export default async function ThemePage({ params }: Props) {
             <ThemeFactsList theme={theme} />
           </div>
           <div className="min-w-0">
-            {theme.shot ? <TemplateShotViewer name={theme.name} shot={theme.shot} host="your-store.tallaby.com" /> : null}
+            {theme.shot ? <TemplateShotViewer name={theme.name} shot={theme.shot} host="your-store.mytallaby.com" /> : null}
             <ThemeContents theme={theme} />
           </div>
         </div>

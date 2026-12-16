@@ -2,7 +2,7 @@
 title: ربط نطاقك الخاص
 description: اجعل متجرك على طلبي يفتح على نطاق تملكه مثل yourstore.com: خطوات إضافة سجلات DNS والوقت المتوقع والمشكلات الشائعة.
 order: 40
-updated: 2026-12-13
+updated: 2026-12-16
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/domain/custom-domain-card.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/domain/domain-dns.lib.ts
@@ -32,6 +32,8 @@ sources:
 > لا تحذف سجلات MX أو سجلات البريد، وإلا توقف بريدك على هذا النطاق.
 
 ## غيّر عنوانك على طلبي
+
+ينتهي عنوانك المجاني بـ `.mytallaby.com`، مثل `yourstore.mytallaby.com`. والعنوان القديم الذي ينتهي بـ `.tallaby.com` يحوّل الزوار إليه تلقائيًا.
 
 في **عنوان المتجر** اضغط **تغيير**، واكتب العنوان الجديد، ثم احفظه. يظل العنوان القديم يعمل ويحوّل الزوار إلى الجديد.
 

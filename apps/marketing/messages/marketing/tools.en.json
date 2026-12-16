@@ -195,7 +195,7 @@
         },
         "free": { "q": "Is creating a store free?", "a": "Creating a store is free. The Free plan has no monthly fee, and you pay {orderFee} for each order you get." },
         "pro": { "q": "When does Pro cost less?", "a": "When your Free order fees add up to more than Pro's monthly {pro}. Enter your order count in the calculator to see which costs less." },
-        "domain": { "q": "Do I need to buy a domain?", "a": "No. Your store starts on a free tallaby.com link, and connecting your own domain is optional and on both plans." },
+        "domain": { "q": "Do I need to buy a domain?", "a": "No. Your store starts on a free mytallaby.com link, and connecting your own domain is optional and on both plans." },
         "gateway": { "q": "What do payment gateways charge?", "a": "Paymob or Kashier set it for your account, and Tallaby takes no share of sales. Type your account's rate in the calculator." },
         "shipping": {
           "q": "Why doesn't the calculator include shipping?",

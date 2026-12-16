@@ -3,7 +3,7 @@ title: API المنتجات
 description: اعرض منتجات متجرك على طلبي وأضفها وغيّرها واحذفها واسترجعها، مع التركيبات والصور، وابحث عن الفئة المناسبة.
 order: 5
 group: المرجع
-updated: 2026-12-03
+updated: 2026-12-16
 sources:
   - apps/backend/src/rest/routes/products.ts
   - apps/backend/src/rest/routes/categories.ts
@@ -79,7 +79,7 @@ curl https://api.tallaby.com/v1/products/6b1f3c0e-2a54-4c1d-9a43-0f3f6f1f7a10 \
     "inTrash": false,
     "sku": "SHIRT-01",
     "slug": "cotton-shirt",
-    "url": "https://example.tallaby.com/products/cotton-shirt",
+    "url": "https://example.mytallaby.com/products/cotton-shirt",
     "currency": "EGP",
     "price": "349.00",
     "compareAtPrice": "450.00",

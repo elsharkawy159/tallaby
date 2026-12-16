@@ -107,7 +107,7 @@ export async function TemplateScreens({ templates, priority }: { templates: read
   return (
     <div aria-hidden className="relative pb-6 sm:pe-10">
       <div className="overflow-hidden rounded-[14px] border border-line bg-surface shadow-[0_24px_56px_rgba(13,55,67,0.14)]">
-        <BrowserBar url={<span>{templates[0]}.tallaby.com</span>} />
+        <BrowserBar url={<span>{templates[0]}.mytallaby.com</span>} />
         <div className="relative aspect-[4/3]">
           <Image src={preview(templates[0], locale)} alt="" fill priority={priority} sizes="(min-width: 1081px) 640px, 92vw" className="object-cover object-top" />
         </div>
