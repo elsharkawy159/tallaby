@@ -135,7 +135,7 @@ Picked from the niche's industry first, the most polished and most recently revi
 
 **Stores on a deleted template** keep their own drafts and live site. A lookup by key returns nothing, and every caller already skips or refuses it (gallery, preview, Admin theme dialog, apply); an AI build that chose a deleted template installs Tallaby Classic instead (`installTarget` in the dashboard AI builder).
 
-**Counts:** 84 templates (83 + Classic), 83 rows (30 wave 1 + 53 later), 17 industries switched. Packs: 21 on 2026-11-12; 30 committed and 34 in the working tree on 2026-11-15 (37 rows `ready`, 46 `own`). Live counts: `store-templates` skill, `references/niches.md`. **2026-12-16 (F-148i):** 91 niches and 93 templates: three new niches (`homemade-food` → `tabkha`, `prayer-essentials` → `sakina`, `tools-hardware` → `idda`), native Liquid kit themes with Codex photos.
+**Counts:** 84 templates (83 + Classic), 83 rows (30 wave 1 + 53 later), 17 industries switched. Packs: 21 on 2026-11-12; 30 committed and 34 in the working tree on 2026-11-15 (37 rows `ready`, 46 `own`). Live counts: `store-templates` skill, `references/niches.md`. **2026-12-16 (F-148i):** 96 niches and 98 templates: eight new niches, first three (`homemade-food` → `tabkha`, `prayer-essentials` → `sakina`, `tools-hardware` → `idda`), native Liquid kit themes with Codex photos; then `home-cleaning` → `nazafa`, `swimwear` → `mawja`, `fabrics-sewing` → `khayt`, `art-supplies` → `alwan`, `water-filters` → `safi`.
 
 ## 3. The quality bar for every niche template
 

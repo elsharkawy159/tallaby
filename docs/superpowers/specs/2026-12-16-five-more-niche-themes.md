@@ -151,3 +151,4 @@ At most three agents at once (rule 21): Nazafa, Mawja and Khayt first, then Alwa
 ## 5. Log
 
 - 2026-12-16: plan written.
+- 2026-12-16: built and registered (026e607f8). Departures, reviewed: Khayt's hero is a collage (bento is Fokhar's), and Markazi Text is new to handmade, not to the catalog (Dafa uses it); Nazafa's niche is named «منظفات البيت» («منظفات» is a grocery keyword) and has 22 photos (two more slideshow scenes); Mawja's hero is a split (the full hero's scrim darkened the sea); Alwan's story uses words + parallax (no highlight-text section yet); Safi's category grid is portrait (kit last-tile bug). Kit follow-ups in ROADMAP §7.

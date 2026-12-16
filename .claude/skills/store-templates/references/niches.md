@@ -25,14 +25,14 @@ Rules enforced by `editions/niche-templates.test.ts`: a template is in at most o
 
 | Industry | Niches | Niche (English name) → template |
 |---|---|---|
-| fashion | 8 | dresses → `fashion-luxe` ✓; lingerie-sleepwear → `vella` ✓; tshirts → `streetwear` ✓; menswear → `zay` ✓; pants-jeans → `fashion-bold` ✓; sportswear → `sports-luxe` ✓; modest-wear → `sitara` native; kidswear → `fashion-warm` own |
+| fashion | 9 | dresses → `fashion-luxe` ✓; lingerie-sleepwear → `vella` ✓; tshirts → `streetwear` ✓; menswear → `zay` ✓; pants-jeans → `fashion-bold` ✓; sportswear → `sports-luxe` ✓; modest-wear → `sitara` native; kidswear → `fashion-warm` own; swimwear → `mawja` native |
 | shoes-bags | 6 | handbags → `shanta` ✓; womens-shoes → `kasr` ✓; mens-shoes → `ghorza` ✓; slippers-clogs → `tasfya` ✓; sneakers → `sports-bold` ✓; backpacks-travel → `safar` own |
 | jewelry (Accessories & jewelry) | 7 | gold-jewelry → `jewelry-luxe` ✓; glasses → `karat` ✓; watches → `saat` ✓; fashion-jewelry → `zahra` ✓; hair-accessories → `kholkhal` ✓; belts-wallets → `jewelry-warm` ✓; silver-jewelry → `fadda` native |
 | mobile-accessories | 3 | phone-cases → `volt` ✓; chargers-cables → `kabl` ✓; earbuds → `wasla` own |
 | electronics | 6 | pc-gaming → `arena` ✓; lighting-smart-home → `zaki` ✓; mobiles → `techhub` own; audio → `electronics-luxe` own; wearables → `saa` native; small-appliances → `shasha` own |
 | beauty | 5 | skincare → `pure` ✓; mens-grooming → `barber` ✓; makeup → `beauty-bold` own; perfumes → `perfumes-bold` own; haircare → `botanica` own |
-| home | 7 | furniture → `furniture-luxe` ✓; bedding-textiles → `mafrash` ✓; decor → `rokn` ✓; home-organisation → `tanzim` ✓; plants-garden → `zarea` own; prayer-essentials → `sakina` native; tools-hardware → `idda` native |
-| kitchen | 4 | cookware → `matbakh` ✓; tableware → `sufra` ✓; coffee-gear → `qahwa` ✓; kitchen-appliances → `beity` own |
+| home | 8 | furniture → `furniture-luxe` ✓; bedding-textiles → `mafrash` ✓; decor → `rokn` ✓; home-organisation → `tanzim` ✓; plants-garden → `zarea` own; prayer-essentials → `sakina` native; tools-hardware → `idda` native; home-cleaning → `nazafa` native |
+| kitchen | 5 | cookware → `matbakh` ✓; tableware → `sufra` ✓; coffee-gear → `qahwa` ✓; kitchen-appliances → `beity` own; water-filters → `safi` native |
 | food | 7 | fresh-produce → `khodar` ✓; meat-poultry → `lahma` ✓; bakery → `loaf` ✓; spices-herbs → `atara` ✓ (these four are uncommitted, in progress); grocery → `souq` own; fast-food → `sizzle` own; homemade-food → `tabkha` native |
 | sweets | 4 | oriental-sweets → `halawa`; chocolate-cakes → `roast`; coffee-beans → `bunn`; dates-nuts → `grocery-luxe` (all own) |
 | kids | 4 | toys → `farha`; baby-essentials → `bambino`; kids-gifts → `hadaya`; school-supplies → `kids-bold` (all own) |
@@ -40,8 +40,8 @@ Rules enforced by `editions/niche-templates.test.ts`: a template is in at most o
 | health | 3 | vitamins-supplements → `nada`; pharmacy-care → `ward`; medical-devices → `beauty-luxe` (all own) |
 | pets | 3 | pet-food → `grocery-warm`; pet-accessories → `kids-warm`; fish-birds → `sabaha` (all own) |
 | auto | 6 | car-accessories → `garage`; car-care → `garagy`; tyres-batteries → `tyre`; motorcycle → `moto`; car-interior → `zeina`; ev-charging → `kahraba` (all own) |
-| handmade | 4 | handmade-gifts → `gifts-warm`; ceramics → `fokhar`; candles-soap → `gifts-luxe`; crochet-embroidery → `tawla` (all own) |
-| books | 3 | books → `hekaya`; stationery → `doodle`; kids-books → `kids-luxe` (all own) |
+| handmade | 4 | handmade-gifts → `gifts-warm`; ceramics → `fokhar`; candles-soap → `gifts-luxe`; crochet-embroidery → `tawla` (all own); fabrics-sewing → `khayt` native |
+| books | 3 | books → `hekaya`; stationery → `doodle`; kids-books → `kids-luxe` (all own); art-supplies → `alwan` native |
 
 Totals: 83 niches, 37 ready (34 packs + 3 native), 46 own. Several templates are borrowed from another industry's design family (`tanzim` is a kitchen template serving home; `roast` and `grocery-luxe` are food templates serving sweets; `doodle` and `kids-luxe` kids templates serving books), but each template's `category` is now its niche's industry.
 
@@ -49,7 +49,7 @@ The photo status of every niche (what is generated, what is still missing) is in
 
 ## Adding a niche
 
-1. **Owner first.** A new niche needs its own template (one template per niche), so it is an owner decision. Proposed new niches wait in `docs/systems/editions-photos.md` "Wave 14" until each has a template (2026-12-16: only home-cleaning is left; flowers, homemade food, prayer essentials and tools have theirs). Log the request in `ROADMAP.md` §5 (`CLAUDE.md` rule 19).
+1. **Owner first.** A new niche needs its own template (one template per niche), so it is an owner decision. Proposed new niches wait in `docs/systems/editions-photos.md` "Wave 14" until each has a template (2026-12-16: all five have theirs; new niches beyond Wave 14 were added the same day: swimwear, fabrics-sewing, art-supplies, water-filters). Log the request in `ROADMAP.md` §5 (`CLAUDE.md` rule 19).
 2. **Niche row** in `NICHES` (`niches.ts`): a new permanent id, its industry, Arabic and English names, keywords a seller would type (no brands). A word that belongs to two niches must be listed in `SHARED_KEYWORDS` in `niches.test.ts`. Run `npx vitest run src/templates/editions/niches.test.ts src/templates/editions/match.test.ts`.
 3. **A template no other row uses**: a new template in its own folder, registered in `LIBRARY_TEMPLATES` (`catalog.ts`), with `category` = the niche's industry. It must differ in layout, palette and type from the other templates of its industry.
 4. **Map row** in `NICHE_TEMPLATES`, one line, `status: "own"` until the pack and photos exist.
