@@ -2029,13 +2029,13 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-149 Store addresses on mytallaby.com — P1 · Owner request 2026-12-16
 
 **What:** every store's free address moves from `<store>.tallaby.com` to `<store>.mytallaby.com`, so stores live on their own root domain and tallaby.com keeps only platform hosts (www, dashboard, api, mcp, docs, themes, apps, souq, account, preview). Old store addresses 301 to the same page on the new one; shoppers sign in once more (the auth cookie is per root); sellers who verified the old address in Google Search Console re-verify the new one; sitemaps and feeds use the new address by themselves. Seller custom domains are unchanged (`shops.tallaby.com`). Infra: `docs/plans/hetzner-migration.md` §7.11.
-**Status:** [Built, not deployed] 2026-12-16: code (`e59e2119f`), Cloudflare zone, Origin CA and Supabase redirect URL done; words, docs and changelog written; the legacy 301 and preview/auth fixes are in progress; migration `0213` not applied anywhere. Goes live with the deploy (changelog `store-address-mytallaby` ships then).
+**Status:** [Built, not deployed] 2026-12-16: code (`e59e2119f`), Cloudflare zone, Origin CA and Supabase redirect URL done; words, docs and changelog written; the legacy 301 and preview/auth fixes done (`8ea73becd`); migration `0213` applied on production 2026-12-16. Goes live with the deploy (changelog `store-address-mytallaby` ships then).
 
 - **F-149a · P1** [x] 2026-12-16 (e59e2119f) Store root split: `NEXT_PUBLIC_STORE_ROOT_DOMAIN`, `storeRootDomain()`, `legacyStoreSubdomainFromHost()`, per-root auth cookie domain, build args, migration `0213` (custom domains can't be `mytallaby.com`).
 - **F-149b · P1** [x] 2026-12-16 Infra: Cloudflare zone `mytallaby.com`, Origin CA certificate in Coolify, Supabase Auth redirect URL `https://*.mytallaby.com/**`, Namecheap nameservers.
-- **F-149c · P1** Legacy `<store>.tallaby.com` → `<store>.mytallaby.com` 301 (same path and query), preview and auth host fixes.
+- **F-149c · P1** [x] 2026-12-16 (8ea73becd) Legacy `<store>.tallaby.com` → `<store>.mytallaby.com` 301 (same path and query), preview and auth host fixes.
 - **F-149d · P1** [x] 2026-12-16 Words: messages (ar, en), docs pages, changelog entry.
-- **F-149e · P1 · owner** Deploy, then migration `0213` on production (owner approval, rule 4).
+- **F-149e · P1 · owner** Deploy (migration `0213` applied on production 2026-12-16).
 
 ## 5. Owner feature requests (intake)
 
@@ -2575,7 +2575,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-08a Inline order form (owner approval) (delayed by owner 2026-11-04)
 - [ ] F-08b Landing page designs (delayed by owner 2026-11-04)
 - [x] F-09a Staff design + security review (2026-10-30; revision 2 per-store staff 2026-12-16, owner-approved)
-- [x] F-09b Staff migration + `@workspace/lib/staff` (2026-12-16; 0212 written, not applied anywhere; DB integration test not run, no TEST_DATABASE_URL)
+- [x] F-09b Staff migration + `@workspace/lib/staff` (2026-12-16; 0212 applied on production 2026-12-16 after a rolled-back dry run; DB integration test not run, no TEST_DATABASE_URL)
 - [x] F-09c Staff dashboard foundation + Staff page (2026-12-16; inert until 0212 is applied)
 - [x] F-09d Open areas to staff (orders + customers, products, website, store settings + apps + marketing + reports done 2026-12-16)
 - [ ] F-09e Guard test, E2E, docs and changelog
@@ -2587,7 +2587,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-12b Carrier integration (delayed by owner 2026-11-04)
 - [x] F-149a Store root split — 2026-12-16 (e59e2119f), not deployed
 - [x] F-149b Cloudflare zone mytallaby.com, Origin CA, Supabase redirect URL, nameservers — 2026-12-16
-- [~] F-149c Legacy 301 and preview/auth fixes (2026-12-16, main)
+- [x] F-149c Legacy 301 and preview/auth fixes — 2026-12-16 (8ea73becd)
 - [x] F-149d Messages, docs, changelog — 2026-12-16, not deployed
 - [ ] F-149e Deploy; migration 0213 on production (owner approval)
 
@@ -2980,10 +2980,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 ### 2026-12-16 — F-149 Store addresses on mytallaby.com (owner request)
 
 - **Code (`e59e2119f`):** stores are addressed on `NEXT_PUBLIC_STORE_ROOT_DOMAIN` (`mytallaby.com`); tallaby.com keeps every platform host; `storeRootDomain()`, `legacyStoreSubdomainFromHost()`, per-root auth cookie domain, store suffixes moved to the helpers, build args in the image workflows and Dockerfiles.
-- **Migration `0213_custom_domain_block_mytallaby.sql`** (**not applied anywhere**): custom domains can't be `mytallaby.com` or one of its subdomains. Apply on staging, then production with owner approval.
+- **Migration `0213_custom_domain_block_mytallaby.sql`** (**applied on production 2026-12-16**, after a rolled-back dry run; staging not reachable): custom domains can't be `mytallaby.com` or one of its subdomains. Apply on staging, then production with owner approval.
 - **Infra (2026-12-16):** Namecheap nameservers → Cloudflare; zone `mytallaby.com` (Full strict, proxied `@` and `*` → 2.28.78.10, payment/feeds/unsubscribe config rule, `/_next/image` cache rule, apex and `www` 308 → `https://www.tallaby.com/`); Origin CA cert for `mytallaby.com` + `*.mytallaby.com` (Coolify `mytallaby-origin-cert.yaml`); Supabase Auth redirect URL `https://*.mytallaby.com/**`. Details: `docs/plans/hetzner-migration.md` §7.11.
 - **Words:** store addresses in dashboard, ecommerce and marketing messages (ar, en), tallaby.com demo hosts, llms.txt, the public API examples and docs pages (create your store, custom domain, Search Console, show on Google, product feeds, tracking, developers) now say `mytallaby.com`; notes that old `.tallaby.com` addresses redirect and that Search Console needs the new address. Docs bundle regenerated. Changelog `store-address-mytallaby` (ar, en, illustration, cards) ships with the deploy.
-- **Left:** legacy 301 and preview/auth fixes (in progress), deploy, `0213` on production.
+- **Left:** deploy and live checks (legacy 301 and preview/auth fixes done in `8ea73becd`; `0213` applied on production 2026-12-16).
 
 ### 2026-12-16 — F-148a Motion for Liquid sections (owner: "we need to improve the motion system itself", levels on next templates only, "Go")
 
@@ -2997,7 +2997,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 - **Design:** per-store membership (`store_staff`: store × email → role), linked at once to an existing confirmed Tallaby user or on that email's first confirmed sign-in; no invite token or accept page. A member may own their own stores too; shared stores show in the switcher marked "Shared". Roles manager / orders / products / website; money, plan, payment methods, domains, API keys and agents, staff and store create/archive stay owner-only; refunds manager-only. Seats per owner account: Free 2, Pro 10. Note: `docs/superpowers/specs/2026-10-30-staff-accounts-design.md` §0.
 - **Enforcement:** `requireSeller`/`requireStore` unchanged (owner-only by construction); a new `requireStoreAccess(storeId, permission)` opens areas one at a time (F-09d).
-- **F-09b built:** migration `0212_store_staff.sql` (**not applied anywhere**; additive; `store_staff` with an ownership guard trigger, `seller_audit_log`; RLS on, no policies), schema mirror, `@workspace/lib/staff` (+ `/server`): permissions, add / role / remove / leave / list / link-by-confirmed-email (`auth.users.email_confirmed_at`) / seats, audit rows in the same transaction; `maxStaff` Free 2, Pro 10. Seats count only live stores. Unit tests 91 pass; the 8 DB integration tests need `TEST_DATABASE_URL`.
+- **F-09b built:** migration `0212_store_staff.sql` (**applied on production 2026-12-16**, before the deploy, after a rolled-back dry run; additive; `store_staff` with an ownership guard trigger, `seller_audit_log`; RLS on, no policies), schema mirror, `@workspace/lib/staff` (+ `/server`): permissions, add / role / remove / leave / list / link-by-confirmed-email (`auth.users.email_confirmed_at`) / seats, audit rows in the same transaction; `maxStaff` Free 2, Pro 10. Seats count only live stores. Unit tests 91 pass; the 8 DB integration tests need `TEST_DATABASE_URL`.
 - **F-09c built:** `requireStoreAccess(storeId, permission | "member")` and `requireOrdersStoreAccess` (owner path = unchanged `requireStore`; staff path re-reads owner and store, `forbidden` for a role without the permission); `getSharedStores()` links pending memberships (confirmation re-checked in `auth.users`) and feeds a "Shared with you" group in the switcher and My stores (`getSellerStores().selected` stays own-only; separate `getSelectedSharedStore()`); users with only shared stores get the shell without wallet, plan or counts and land on `/stores/<id>/team-access`; OAuth callback no longer sends them to `/signup`; Store settings › Staff (owner only: add by email + role, change role, remove, seats); Leave store; member email `store_staff_added` through the backend. Sidebar shows staff no area until F-09d tags it. Docs-links test has a temporary `NOT_LIVE_SETTINGS = {staff}` exception (remove in F-09e). Two small indexed queries per seller page render.
 - **F-09d part 1 (orders + customers) built:** store pages and actions use literal permissions (`orders.view`/`orders.manage`/`customers.view`/`customers.manage`); actions that take only order ids read each order's store and owner in SQL (`resolveSharedOrders`, `requireOrderAccess`) and write with owner account AND store; the owner path is unchanged. Money stays with owner and manager (`orders.refund`): cancelling a paid order, confirming a COD deposit or a digital payment; Tallaby Pay fee view, rider create/edit, order-confirm template and marketplace orders stay owner-only. Staff follow the owner's order lock (own message, no top-up screen). Lead review: a mixed bulk of own + shared ids changes only the shared ones (fails closed; UI is per store).
 - **F-09d part 2 (products) built:** product guards take an opt-in `staff` permission (without it they stay owner-only: coupons, downsell, size charts, settings Trash page). Products pages need `products.manage` (no read-only mode); delete forever needs `products.purge` (manager). Legacy `actions/products.ts` now writes with the owner's id and records the actor (stock history, `deleted_by`, answers). Upload signers build paths from the owner's id; AI autofill and PDF import spend the owner's credits under the owner's cap (`ai_usage_logs` has no actor column). Lead review warnings to narrow later: products staff can sign uploads into the owner's `logos/`/`banners/` folder (no upsert, so nothing is replaced); URL import may read the owner's first custom domain of another store.
