@@ -75,6 +75,15 @@ describe('calculateCartWeightGrams', () => {
     ).toBe(2000)
   })
 
+  it('reads lb and oz weights instead of treating them as kg', () => {
+    expect(
+      calculateCartWeightGrams([
+        { quantity: 1, product: { productType: 'physical', dimensions: { weight: 2, weightUnit: 'lb' } } },
+        { quantity: 1, product: { productType: 'physical', dimensions: { weight: 16, weightUnit: 'oz' } } },
+      ]),
+    ).toBe(907 + 454)
+  })
+
   it('uses dimensions.weight with kg units', () => {
     expect(
       calculateCartWeightGrams([

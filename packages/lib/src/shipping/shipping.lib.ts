@@ -1,4 +1,5 @@
 import { normalizeGovernorate } from './governorate.lib'
+import { weightToGrams } from './weight.lib'
 import {
   CAIRO_ORIGIN_RATES,
   EXTRA_KG_RATE,
@@ -120,17 +121,7 @@ function itemWeightToGrams(
   weight: number | string | null | undefined,
   weightUnit: string | null | undefined,
 ): number {
-  const parsed = Number(weight)
-  if (!Number.isFinite(parsed) || parsed <= 0) {
-    return DEFAULT_ITEM_WEIGHT_GRAMS
-  }
-
-  const unit = (weightUnit ?? 'kg').toLowerCase()
-  if (unit === 'g' || unit === 'gram' || unit === 'grams') {
-    return parsed
-  }
-
-  return parsed * 1000
+  return weightToGrams(weight, weightUnit) ?? DEFAULT_ITEM_WEIGHT_GRAMS
 }
 
 function parseProductDimensions(

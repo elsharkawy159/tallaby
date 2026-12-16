@@ -103,6 +103,18 @@
       "types": "./src/shipping/store-quote.ts",
       "default": "./src/shipping/store-quote.ts"
     },
+    "./shipping/rules": {
+      "types": "./src/shipping/rules.lib.ts",
+      "default": "./src/shipping/rules.lib.ts"
+    },
+    "./shipping/rules-dto": {
+      "types": "./src/shipping/rules.dto.ts",
+      "default": "./src/shipping/rules.dto.ts"
+    },
+    "./shipping/weight": {
+      "types": "./src/shipping/weight.lib.ts",
+      "default": "./src/shipping/weight.lib.ts"
+    },
     "./shipping/mode": {
       "types": "./src/shipping/shipping-mode.lib.ts",
       "default": "./src/shipping/shipping-mode.lib.ts"
