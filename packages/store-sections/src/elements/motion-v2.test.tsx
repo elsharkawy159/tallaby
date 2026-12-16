@@ -14,6 +14,9 @@ import {
   MOTION_CSS_POLISH,
   MOTION_CSS_SCROLL,
   REVEAL_CHOICES,
+  REVEAL_CODE_VARIANTS,
+  REVEAL_V2_VARIANTS,
+  REVEAL_VARIANTS,
   intensityFactor,
   isMotionV2,
   revealFromV2,
@@ -22,6 +25,7 @@ import {
   wipeInset,
 } from "./motion";
 import { getElementDefinition } from "./registry";
+import { CODE_REVEALS } from "../code/code-actions";
 
 let n = 0;
 const node = (type: string, props: Record<string, unknown> = {}, children: ComponentNode[] = []): ComponentNode => ({
@@ -291,5 +295,62 @@ describe("rails", () => {
     expect(html({ rail: true })).toContain('data-sf-rail=""');
     expect(html({ mobileRail: true })).toContain('data-sf-rail=""');
     expect(html({})).not.toContain("data-sf-rail");
+  });
+});
+
+describe("motion for code sections (F-148a)", () => {
+  it("gives data-tl-motion=\"2\" every v2 rule data-sf-mv=\"2\" has", () => {
+    for (const css of [MOTION_CSS_V2, MOTION_CSS_POLISH]) {
+      const tree = css.split('[data-sf-mv="2"]').length - 1;
+      expect(tree).toBeGreaterThan(0);
+      expect(css.split('[data-tl-motion="2"]').length - 1).toBe(tree);
+    }
+    expect(MOTION_CSS_V2).toContain('.sf-motion [data-tl-motion="2"] [data-reveal]:not(.is-inview)[data-reveal="fade-up"],.sf-motion [data-sf-mv="2"] [data-reveal]:not(.is-inview)[data-reveal="fade-up"]{transform:translate3d(0,var(--sf-dist),0)}');
+    expect(MOTION_CSS_V2).toContain('[dir="rtl"] .sf-motion [data-tl-motion="2"] [data-reveal]:not(.is-inview)[data-reveal="slide-start"],[dir="rtl"] .sf-motion [data-sf-mv="2"]');
+    expect(MOTION_CSS_V1).not.toContain("data-tl-motion");
+  });
+
+  it("adds blur-in, scale-in, mask-circle and curtain behind reduced motion and the runtime, outside the tree's Reveal list", () => {
+    expect(REVEAL_CODE_VARIANTS).toEqual(["blur-in", "scale-in", "mask-circle", "curtain"]);
+    for (const variant of REVEAL_CODE_VARIANTS) expect(REVEAL_CHOICES).not.toContain(variant);
+    expect([...CODE_REVEALS]).toEqual([...REVEAL_VARIANTS, ...REVEAL_V2_VARIANTS, ...REVEAL_CODE_VARIANTS]);
+    const [prelude, body] = blocks(MOTION_CSS_V2).find(([p]) => p.startsWith("@media"))!;
+    expect(prelude).toBe("@media (prefers-reduced-motion:no-preference)");
+    for (const variant of REVEAL_CODE_VARIANTS) {
+      const rules = blocks(body).filter(([selector]) => selector.includes(`[data-reveal="${variant}"]`) && !selector.startsWith(":where"));
+      expect(rules.map(([s]) => s), variant).toEqual([`.sf-motion [data-reveal][data-reveal="${variant}"]:not(.is-inview)`, `.sf-motion [data-reveal][data-reveal="${variant}"].is-inview`]);
+      // Only opacity, transform, clip-path and (blur-in) filter move.
+      const moved = [...rules[1]![1].matchAll(/(?:^|,|transition:)([a-z-]+) calc/g)].map((m) => m[1]);
+      expect(moved.length, variant).toBeGreaterThanOrEqual(2);
+      expect(moved.every((p) => ["opacity", "transform", "clip-path", "filter"].includes(p!)), variant).toBe(true);
+      if (variant !== "blur-in") expect(rules[0]![1]).not.toContain("filter");
+    }
+    expect(body).toContain("filter:blur(min(8px,calc(6px * var(--sf-intensity,1))))");
+    expect(body).toContain("clip-path:circle(0% at 50% 50%)");
+    expect(body).toContain('[data-reveal="curtain"]:not(.is-inview){opacity:1;transform:scale(var(--sf-zoom));clip-path:inset(0 calc(50% - 50% / var(--sf-zoom)) 100% calc(50% - 50% / var(--sf-zoom)))}');
+    // Tokens reach them in any section, like the wipes.
+    expect(MOTION_CSS_V2).toContain('[data-reveal="blur-in"],[data-reveal="scale-in"],[data-reveal="mask-circle"],[data-reveal="curtain"]){--sf-dist:');
+  });
+
+  it("registers --sf-progress, drives track and highlight from scroll timelines, and rests at 1 without motion", () => {
+    const [first] = MOTION_CSS_SCROLL.split("@media screen and (prefers-reduced-motion:no-preference)");
+    // Outside every motion condition: the registration and the rest value (1, the finished state).
+    expect(first).toContain('@property --sf-progress{syntax:"<number>";inherits:true;initial-value:0}');
+    expect(first).toContain(':is([data-sf-scroll="track"],[data-sf-scroll="highlight"]){--sf-progress:1}');
+    expect(first).not.toMatch(/animation|background|text-fill/);
+    expect(MOTION_CSS_SCROLL).toContain('@supports (animation-timeline:view()){');
+    expect(MOTION_CSS_SCROLL).toContain('.sf-site:not([data-sf-motion="off"]) :is([data-sf-scroll="track"],[data-sf-scroll="highlight"]){animation:sf-track linear both;animation-timeline:view();animation-range:cover 0% cover 100%}');
+    expect(MOTION_CSS_SCROLL).toContain("@keyframes sf-track{from{--sf-progress:0}to{--sf-progress:1}}");
+    // Highlight paints only with motion on, where text can clip a background, from the reading start.
+    const highlight = MOTION_CSS_SCROLL.indexOf('[data-sf-scroll="highlight"]{background:');
+    expect(highlight).toBeGreaterThan(MOTION_CSS_SCROLL.indexOf("@supports (background-clip:text) or (-webkit-background-clip:text){"));
+    expect(MOTION_CSS_SCROLL).toContain('.sf-site:not([data-sf-motion="off"]) [data-sf-scroll="highlight"]{background:linear-gradient(currentColor,currentColor) no-repeat 0 0/calc(clamp(0,(var(--sf-progress) - 0.2) / 0.4,1) * 100%) 100%;');
+    expect(MOTION_CSS_SCROLL).toContain('[dir="rtl"]) [data-sf-scroll="highlight"]{background-position:100% 0}');
+  });
+
+  it("multiplies a parallax layer's range by its depth, the other way when negative", () => {
+    expect(MOTION_CSS_SCROLL).toContain('[data-sf-scroll="parallax"]:is([data-sf-depth="2"],[data-sf-depth="-2"]){--sf-r:calc(0.16 * var(--sf-intensity,1))}');
+    expect(MOTION_CSS_SCROLL).toContain('[data-sf-scroll="parallax"][data-sf-depth^="-"]{animation-direction:reverse}');
+    expect(MOTION_CSS_SCROLL).toContain('[data-sf-scroll="parallax"][data-sf-depth^="-"][data-sf-live]{translate:0 calc((2 * var(--sf-progress,.5) - 1) * var(--sf-r) * 100%)}');
   });
 });

@@ -9,7 +9,7 @@
 import { ANIMATION_SPEEDS, animationDefaultSchema } from "@workspace/motion/presets";
 import { INTENSITY_FACTOR, MOTION_V2, MOTION_V2_EASE, MOTION_V2_SCROLL, wordStep } from "@workspace/motion/tokens";
 import { SITE_ROOT_CLASS } from "../core/theme";
-import { MOTION_V2_ATTR, MOTION_V2_MARK, REVEAL_SPEED_FACTOR } from "./motion-flags";
+import { MOTION_V2_SCOPES, REVEAL_SPEED_FACTOR } from "./motion-flags";
 import { HORIZONTAL, SCRUB, STEPS_MAX } from "./scroll-progress.lib";
 
 /** The reveals every store has had since before motion v2 (their v1 look is frozen). */
@@ -21,12 +21,20 @@ export const REVEAL_VARIANTS = ["fade-up", "fade", "zoom-in", "slide-start", "sl
  * tokens in every section.
  */
 export const REVEAL_V2_VARIANTS = ["words", "wipe-start", "wipe-end", "wipe-up"] as const;
+/**
+ * Reveals for code sections (F-148a), in any section like the wipes: text
+ * rises out of a short blur (`blur-in`), a card grows into place (`scale-in`),
+ * a photo opens from its centre (`mask-circle`) or from its top down while it
+ * settles (`curtain`, the clip's bottom edge travels). Kept out of
+ * `REVEAL_CHOICES`, so the tree inspector's Reveal list doesn't change.
+ */
+export const REVEAL_CODE_VARIANTS = ["blur-in", "scale-in", "mask-circle", "curtain"] as const;
 export type RevealVariant = (typeof REVEAL_VARIANTS)[number] | (typeof REVEAL_V2_VARIANTS)[number];
 /** An element's Reveal override (advanced): `auto` lets the renderer pick. */
 export const REVEAL_CHOICES = ["auto", ...REVEAL_VARIANTS, ...REVEAL_V2_VARIANTS, "none"] as const;
 export type RevealChoice = (typeof REVEAL_CHOICES)[number];
 
-export { MOTION_V2_ATTR, MOTION_V2_MARK, MOTION_V2_PROP, REVEAL_SPEED_FACTOR, isMotionV2 } from "./motion-flags";
+export { MOTION_V2_ATTR, MOTION_V2_CODE_ATTR, MOTION_V2_MARK, MOTION_V2_PROP, MOTION_V2_SCOPES, REVEAL_SPEED_FACTOR, isMotionV2 } from "./motion-flags";
 
 /** Stagger steps: item 7 onwards appears with item 6. */
 export const REVEAL_MAX_STEP = 5;
@@ -270,15 +278,34 @@ export const MOTION_CSS_V1 = [
 const ms = (value: number) => `calc(${value / 1000}s * var(--sf-speed,1))`;
 /** One v2 reveal part: its time, the v2 ease, then its batch delay (`--sf-delay`, set by the runtime). */
 const partV2 = (property: string, duration: number) => `${property} ${ms(duration)} ${MOTION_V2_EASE} var(--sf-delay,0s)`;
-/** An element of a v2 section, under the motion runtime. */
-const v2 = `.sf-motion [${MOTION_V2_ATTR}="${MOTION_V2_MARK}"]`;
-const v2Hidden = `${v2} [data-reveal]:not(.is-inview)`;
+/**
+ * One selector per motion v2 scope (code's `data-tl-motion="2"`, then the
+ * trees' `data-sf-mv="2"`), joined as a list: `at(scope)` writes it around a
+ * scope. A list keeps each tree selector exactly as it was (no `:is()`, whose
+ * support and specificity would differ on older browsers).
+ */
+const eachV2 = (at: (scope: string) => string) => MOTION_V2_SCOPES.map(at).join(",");
+/** `rest` inside a v2 section, under the motion runtime; `before` comes ahead of `.sf-motion` (`[dir="rtl"] `). */
+const v2 = (rest: string, before = "") => eachV2((scope) => `${before}.sf-motion ${scope} ${rest}`);
+/** A v2 section's waiting reveal of `variant`. */
+const v2Hidden = (variant: string, before = "") => v2(`[data-reveal]:not(.is-inview)[data-reveal="${variant}"]`, before);
 /** The v2-only variants, in any section (v1 sections included): their attribute is repeated so they outrank the v2 section rules. */
 const wipe = `[data-reveal^="wipe-"][data-reveal]`;
 const words = `[data-reveal="words"][data-reveal]`;
 /** The part of a wipe's clip that keeps a zoomed photo inside its own box: (1 - 1/zoom) / 2. */
 const WIPE_SIDE = "calc(50% - 50% / var(--sf-zoom))";
 const { fadeUp, fade, zoomIn, slide } = MOTION_V2;
+/**
+ * An F-148a reveal (`REVEAL_CODE_VARIANTS`): the plain attribute first, so
+ * these selectors never read as a v1 variant's, and the repeat outranks the v2
+ * section rules.
+ */
+const codeVariant = (variant: (typeof REVEAL_CODE_VARIANTS)[number]) => `[data-reveal][data-reveal="${variant}"]`;
+const codeReveal = REVEAL_CODE_VARIANTS.map((variant) => `[data-reveal="${variant}"]`).join(",");
+/** Blur-in's blur at normal intensity, and its cap (px); scale-in's shrink at normal intensity. */
+const BLUR = 6;
+const BLUR_MAX = 8;
+const SCALE_IN = 0.06;
 
 // ---------------------------------------------------------------------------
 // Motion v2 scroll effects and steps (docs/motion-v2-plan.md §5.4-§5.5). Opt-in
@@ -306,6 +333,10 @@ const noReveal = (scope: string) => {
   const waiting = `${scope} [data-reveal][data-reveal][data-reveal]:not(.is-inview)`;
   return `${waiting},${waiting} :is([data-w],[data-countdown-unit]){opacity:1;transform:none;clip-path:none}`;
 };
+/** An element that gets `--sf-progress` over its own pass (F-148a). */
+const progressTrack = `:is([data-sf-scroll="track"],[data-sf-scroll="highlight"])`;
+/** Highlight: the fill runs from `from` to `from + span` of the pass; unfilled text shows `dim`% of its colour. */
+export const HIGHLIGHT = { from: 0.2, span: 0.4, dim: 25 } as const;
 /** A `horizontal` section and its row. */
 const horizontalSection = `${on} [data-sf-h]`;
 const horizontalRow = `${horizontalSection} [data-sf-scroll="horizontal"]`;
@@ -335,9 +366,22 @@ export const MOTION_CSS_SCROLL = [
   // A photo's frame clips it, so a moving photo never shows an edge.
   "[data-sf-frame]{overflow:clip}",
   ...stepRules(),
+  // `track` and `highlight` (F-148a): `--sf-progress` is a registered number, so CSS scroll timelines
+  // animate it smoothly. At rest (reduced motion, Animations off, print, no engine yet) it is 1: a
+  // section's CSS draws its finished state at 1, and a highlight shows its text filled.
+  '@property --sf-progress{syntax:"<number>";inherits:true;initial-value:0}',
+  `${progressTrack}{--sf-progress:1}`,
   "@media screen and (prefers-reduced-motion:no-preference){",
   // How far a parallax photo drifts each way, as a fraction of its height.
   `${on} [data-sf-scroll]{--sf-r:calc(${parallaxRange / 100} * var(--sf-intensity,1))}`,
+  // A parallax layer's depth (`data-sf-depth`, F-148a): twice the range at ±2, the other way when negative.
+  `${on} [data-sf-scroll="parallax"]:is([data-sf-depth="2"],[data-sf-depth="-2"]){--sf-r:calc(${(2 * parallaxRange) / 100} * var(--sf-intensity,1))}`,
+  // Highlight: a full-colour fill sweeps over dimmed text from the reading start, line after line on an
+  // inline element, between 20% and 60% of its pass (`--sf-progress`). Where text can't clip a background, nothing changes.
+  "@supports (background-clip:text) or (-webkit-background-clip:text){",
+  `${on} [data-sf-scroll="highlight"]{background:linear-gradient(currentColor,currentColor) no-repeat 0 0/calc(clamp(0,(var(--sf-progress) - ${HIGHLIGHT.from}) / ${HIGHLIGHT.span},1) * 100%) 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:color-mix(in srgb,currentColor ${HIGHLIGHT.dim}%,transparent)}`,
+  `:is([dir="rtl"] ${on},${on}[dir="rtl"]) [data-sf-scroll="highlight"]{background-position:100% 0}`,
+  "}",
   // Progress bars grow from the reading start (the right in Arabic), a vertical one from the top.
   `${on} [data-sf-scroll="progress"]{transform-origin:left center}`,
   `:is([dir="rtl"] ${on},${on}[dir="rtl"]) [data-sf-scroll="progress"]{transform-origin:right center}`,
@@ -361,6 +405,9 @@ export const MOTION_CSS_SCROLL = [
   `${on} [data-sf-scroll="scrub-copy"]{animation:sf-scrub-copy linear both;${scrubRange}}`,
   `${on} [data-sf-scroll="scrub-photo"]{animation:sf-scrub-photo linear both;${scrubRange}}`,
   noReveal(`${on} [data-sf-scrub]`),
+  // F-148a: `--sf-progress` over the element's own pass (the engine's `pass`), and a negative parallax depth runs the other way.
+  `${on} ${progressTrack}{animation:sf-track linear both;animation-timeline:view();animation-range:cover 0% cover 100%}`,
+  `${on} [data-sf-scroll="parallax"][data-sf-depth^="-"]{animation-direction:reverse}`,
   "}",
   // The engine (Firefox, older Safari): `--sf-progress` / `--sf-exit`, once it drives an element (`data-sf-live`).
   "@supports not (animation-timeline:view()){",
@@ -369,6 +416,7 @@ export const MOTION_CSS_SCROLL = [
   `${on} [data-sf-scroll="fade-exit"][data-sf-live]{opacity:calc(1 - ${Math.round((1 - fadeExitOpacity) * 100) / 100} * var(--sf-exit,0));translate:0 calc(-${fadeExitRise}px * var(--sf-intensity,1) * var(--sf-exit,0))}`,
   `${on} [data-sf-scroll="progress"][data-sf-live]{scale:var(--sf-progress,0) 1;transition:scale .1s linear}`,
   `${on} [data-sf-scroll="progress"][data-sf-axis="y"][data-sf-live]{scale:1 var(--sf-progress,0)}`,
+  `${on} [data-sf-scroll="parallax"][data-sf-depth^="-"][data-sf-live]{translate:0 calc((2 * var(--sf-progress,.5) - 1) * var(--sf-r) * 100%)}`,
   "}",
   // A parallax photo is scaled so its drift never shows an edge (1 + 2 × range).
   "@keyframes sf-parallax{from{translate:0 calc(var(--sf-r) * 100%);scale:calc(1 + 2 * var(--sf-r))}to{translate:0 calc(var(--sf-r) * -100%);scale:calc(1 + 2 * var(--sf-r))}}",
@@ -376,6 +424,7 @@ export const MOTION_CSS_SCROLL = [
   `@keyframes sf-fade-exit{from{opacity:1;translate:none}to{opacity:${fadeExitOpacity};translate:0 calc(-${fadeExitRise}px * var(--sf-intensity,1))}}`,
   "@keyframes sf-progress{from{scale:0 1}to{scale:1 1}}",
   "@keyframes sf-progress-y{from{scale:1 0}to{scale:1 1}}",
+  "@keyframes sf-track{from{--sf-progress:0}to{--sf-progress:1}}",
   `@keyframes sf-scrub-copy{from{opacity:0;translate:0 calc(${SCRUB.rise}px * var(--sf-intensity,1))}${Math.round(SCRUB.fade * 100)}%{opacity:1}to{opacity:1;translate:none}}`,
   `@keyframes sf-scrub-photo{from{opacity:${SCRUB.photoOpacity};scale:calc(1 + ${SCRUB.zoom} * var(--sf-intensity,1))}to{opacity:1;scale:1}}`,
   "}",
@@ -403,9 +452,9 @@ export const MOTION_CSS_SCROLL = [
 ].join("");
 
 /** A motion v2 section, at zero specificity (a seller's own Hover style still wins). */
-const v2Hover = `:where(${root}:not([data-sf-hover="none"]) [${MOTION_V2_ATTR}="${MOTION_V2_MARK}"])`;
-/** A live carousel's track inside a motion v2 section. */
-const liveTrackV2 = `${root}:not([data-sf-motion="off"]) [${MOTION_V2_ATTR}="${MOTION_V2_MARK}"] [data-carousel]>[data-carousel-track]`;
+const v2Hover = `:where(${eachV2((scope) => `${root}:not([data-sf-hover="none"]) ${scope}`)})`;
+/** `rest` after a live carousel's track inside a motion v2 section. */
+const liveTrackV2 = (rest: string) => eachV2((scope) => `${root}:not([data-sf-motion="off"]) ${scope} [data-carousel]>[data-carousel-track]${rest}`);
 
 /**
  * Motion v2 interaction polish (§5.6), only inside marked sections; unmarked
@@ -427,7 +476,7 @@ export const MOTION_CSS_POLISH = [
   `${v2Hover} :where([data-node-type="button"],[data-node-type="addToCart"] button):active{transition-duration:.15s}`,
   "}",
   "@media (prefers-reduced-motion:no-preference){",
-  `${liveTrackV2}>[data-sf-leaving] :is([data-node-type="heading"],[data-node-type="paragraph"],[data-node-type="text"],[data-node-type="button"]){animation:sf-leave .25s ${EXIT_EASE} both}`,
+  `${liveTrackV2(`>[data-sf-leaving] :is([data-node-type="heading"],[data-node-type="paragraph"],[data-node-type="text"],[data-node-type="button"])`)}{animation:sf-leave .25s ${EXIT_EASE} both}`,
   "@keyframes sf-leave{to{opacity:0;transform:translate3d(0,-8px,0)}}",
   "}",
 ].join("");
@@ -439,19 +488,19 @@ export const MOTION_CSS_V2 = [
   "@media (prefers-reduced-motion:no-preference){",
   `${root}[data-sf-intensity="subtle"]{--sf-intensity:${INTENSITY_FACTOR.subtle}}${root}[data-sf-intensity="expressive"]{--sf-intensity:${INTENSITY_FACTOR.expressive}}`,
   // Tokens as variables, scaled by Theme › Motion › Intensity and Speed.
-  `:where([${MOTION_V2_ATTR}="${MOTION_V2_MARK}"],[data-reveal^="wipe-"],[data-reveal="words"]){--sf-dist:calc(${fadeUp.distance}px * var(--sf-intensity,1));--sf-zoom:calc(1 + ${Math.round((zoomIn.scale - 1) * 1000) / 1000} * var(--sf-intensity,1));--sf-dur:${ms(fadeUp.duration)}}`,
+  `:where(${MOTION_V2_SCOPES.join(",")},[data-reveal^="wipe-"],[data-reveal="words"],${codeReveal}){--sf-dist:calc(${fadeUp.distance}px * var(--sf-intensity,1));--sf-zoom:calc(1 + ${Math.round((zoomIn.scale - 1) * 1000) / 1000} * var(--sf-intensity,1));--sf-dur:${ms(fadeUp.duration)}}`,
   // The runtime gives each item of a batch its own `--sf-delay` (eased stagger); the server's step is ignored here.
-  `${v2} [data-reveal-step]{--sf-delay:0s}`,
-  `${v2Hidden}[data-reveal="fade-up"]{transform:translate3d(0,var(--sf-dist),0)}`,
-  `${v2Hidden}[data-reveal="zoom-in"]{transform:scale(var(--sf-zoom));clip-path:inset(${zoomIn.clipInset}%)}`,
-  `${v2Hidden}[data-reveal="slide-start"]{transform:translate3d(calc(-1 * var(--sf-dist)),0,0)}`,
-  `[dir="rtl"] ${v2Hidden}[data-reveal="slide-start"]{transform:translate3d(var(--sf-dist),0,0)}`,
-  `${v2Hidden}[data-reveal="slide-end"]{transform:translate3d(var(--sf-dist),0,0)}`,
-  `[dir="rtl"] ${v2Hidden}[data-reveal="slide-end"]{transform:translate3d(calc(-1 * var(--sf-dist)),0,0)}`,
-  `${v2} [data-reveal].is-inview{transition:${partV2("opacity", fade.duration)},transform var(--sf-dur) ${MOTION_V2_EASE} var(--sf-delay,0s),${HOVER_TRANSITION}}`,
-  `${v2} [data-reveal="fade"].is-inview{transition:${partV2("opacity", fade.duration)},${HOVER_TRANSITION}}`,
-  `${v2} :is([data-reveal="slide-start"],[data-reveal="slide-end"]).is-inview{transition:${partV2("opacity", fade.duration)},${partV2("transform", slide.duration)},${HOVER_TRANSITION}}`,
-  `${v2} [data-reveal="zoom-in"].is-inview{clip-path:inset(0);transition:${partV2("opacity", fade.duration)},${partV2("transform", zoomIn.duration)},${partV2("clip-path", zoomIn.duration)},${HOVER_TRANSITION}}`,
+  `${v2("[data-reveal-step]")}{--sf-delay:0s}`,
+  `${v2Hidden("fade-up")}{transform:translate3d(0,var(--sf-dist),0)}`,
+  `${v2Hidden("zoom-in")}{transform:scale(var(--sf-zoom));clip-path:inset(${zoomIn.clipInset}%)}`,
+  `${v2Hidden("slide-start")}{transform:translate3d(calc(-1 * var(--sf-dist)),0,0)}`,
+  `${v2Hidden("slide-start", '[dir="rtl"] ')}{transform:translate3d(var(--sf-dist),0,0)}`,
+  `${v2Hidden("slide-end")}{transform:translate3d(var(--sf-dist),0,0)}`,
+  `${v2Hidden("slide-end", '[dir="rtl"] ')}{transform:translate3d(calc(-1 * var(--sf-dist)),0,0)}`,
+  `${v2("[data-reveal].is-inview")}{transition:${partV2("opacity", fade.duration)},transform var(--sf-dur) ${MOTION_V2_EASE} var(--sf-delay,0s),${HOVER_TRANSITION}}`,
+  `${v2('[data-reveal="fade"].is-inview')}{transition:${partV2("opacity", fade.duration)},${HOVER_TRANSITION}}`,
+  `${v2(':is([data-reveal="slide-start"],[data-reveal="slide-end"]).is-inview')}{transition:${partV2("opacity", fade.duration)},${partV2("transform", slide.duration)},${HOVER_TRANSITION}}`,
+  `${v2('[data-reveal="zoom-in"].is-inview')}{clip-path:inset(0);transition:${partV2("opacity", fade.duration)},${partV2("transform", zoomIn.duration)},${partV2("clip-path", zoomIn.duration)},${HOVER_TRANSITION}}`,
   // Wipe: the photo stays opaque and unmasks from one edge while it settles from the zoom.
   `.sf-motion ${wipe}:not(.is-inview){opacity:1;transform:scale(var(--sf-zoom))}`,
   `.sf-motion [data-reveal="wipe-start"][data-reveal]:not(.is-inview){clip-path:${wipeInset("wipe-start", false, WIPE_SIDE)}}`,
@@ -464,6 +513,21 @@ export const MOTION_CSS_V2 = [
   `.sf-motion ${words}:not(.is-inview){opacity:1;transform:none}`,
   `.sf-motion ${words}:not(.is-inview) [data-w]{opacity:0;transform:translate3d(0,calc(${MOTION_V2.words.rise}em * var(--sf-intensity,1)),0)}`,
   `.sf-motion ${words}.is-inview [data-w]{transition:opacity ${ms(MOTION_V2.words.duration)} ${MOTION_V2_EASE} calc(var(--sf-delay,0s) + var(--i,0) * ${ms(MOTION_V2.words.perWord)}),transform ${ms(MOTION_V2.words.duration)} ${MOTION_V2_EASE} calc(var(--sf-delay,0s) + var(--i,0) * ${ms(MOTION_V2.words.perWord)})}`,
+  // F-148a reveals (any section, like the wipes). Each one's transform runs longest, so the runtime's
+  // `transitionend` on it ends the reveal after the rest.
+  // Blur-in: rises half the distance out of a short blur (at most 8px).
+  `.sf-motion ${codeVariant("blur-in")}:not(.is-inview){opacity:0;transform:translate3d(0,calc(var(--sf-dist) / 2),0);filter:blur(min(${BLUR_MAX}px,calc(${BLUR}px * var(--sf-intensity,1))))}`,
+  `.sf-motion ${codeVariant("blur-in")}.is-inview{transition:${partV2("opacity", fade.duration)},${partV2("filter", fade.duration)},${partV2("transform", fadeUp.duration)},${HOVER_TRANSITION}}`,
+  // Scale-in: grows from a little smaller, no clip.
+  `.sf-motion ${codeVariant("scale-in")}:not(.is-inview){opacity:0;transform:scale(calc(1 - ${SCALE_IN} * var(--sf-intensity,1)))}`,
+  `.sf-motion ${codeVariant("scale-in")}.is-inview{transition:${partV2("opacity", fade.duration)},${partV2("transform", zoomIn.duration)},${HOVER_TRANSITION}}`,
+  // Mask-circle: a photo opens from its centre (75% of the box's radius reaches every corner) while it settles from the zoom.
+  `.sf-motion ${codeVariant("mask-circle")}:not(.is-inview){opacity:1;transform:scale(var(--sf-zoom));clip-path:circle(0% at 50% 50%)}`,
+  `.sf-motion ${codeVariant("mask-circle")}.is-inview{clip-path:circle(75% at 50% 50%);transition:${partV2("clip-path", MOTION_V2.wipe.duration)},${partV2("transform", MOTION_V2.wipe.duration)},${HOVER_TRANSITION}}`,
+  // Curtain: the clip's bottom edge travels down (the photo shows from its top) while it settles from the zoom;
+  // the sides keep the zoomed photo inside its own box, as in a wipe.
+  `.sf-motion ${codeVariant("curtain")}:not(.is-inview){opacity:1;transform:scale(var(--sf-zoom));clip-path:inset(0 ${WIPE_SIDE} 100% ${WIPE_SIDE})}`,
+  `.sf-motion ${codeVariant("curtain")}.is-inview{clip-path:inset(0);transition:${partV2("clip-path", MOTION_V2.wipe.duration)},${partV2("transform", MOTION_V2.wipe.duration)},${HOVER_TRANSITION}}`,
   "}",
 ].join("");
 

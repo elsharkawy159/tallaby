@@ -9,8 +9,8 @@
  * frame. No function here reads layout.
  */
 
-/** What `data-sf-scroll` may say (the renderer writes enum values only). */
-export const SCROLL_EFFECTS = ["parallax", "zoom", "fade-exit", "progress", "scrub-photo", "scrub-copy", "horizontal"] as const;
+/** What `data-sf-scroll` may say (the renderer writes enum values only; `track` and `highlight` are written by code sections, F-148a). */
+export const SCROLL_EFFECTS = ["parallax", "zoom", "fade-exit", "progress", "scrub-photo", "scrub-copy", "horizontal", "track", "highlight"] as const;
 export type ScrollEffect = (typeof SCROLL_EFFECTS)[number];
 /** A section's Scroll effect (`style.shell.scrollEffect`); `none` is stored as nothing. */
 export const SHELL_SCROLL_EFFECTS = ["none", "parallax", "zoom", "fade-exit", "reveal-scrub", "horizontal"] as const;

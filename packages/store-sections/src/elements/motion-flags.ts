@@ -14,6 +14,14 @@
 export const MOTION_V2_PROP = "motion";
 export const MOTION_V2_MARK = 2;
 export const MOTION_V2_ATTR = "data-sf-mv";
+/**
+ * The same scope for code sections (F-148a): `data-sf-*` is reserved, so code
+ * writes `data-tl-motion="2"` (the cleaner keeps only that value,
+ * `code/code-actions.ts`) and gets every motion v2 rule and the v2 trigger.
+ */
+export const MOTION_V2_CODE_ATTR = "data-tl-motion";
+/** Both v2 scopes as attribute selectors, code first (so a rule's tree selector ends right before its block). */
+export const MOTION_V2_SCOPES = [`[${MOTION_V2_CODE_ATTR}="${MOTION_V2_MARK}"]`, `[${MOTION_V2_ATTR}="${MOTION_V2_MARK}"]`] as const;
 
 /** True when a section root node asks for motion v2. */
 export function isMotionV2(props: Record<string, unknown> | null | undefined): boolean {

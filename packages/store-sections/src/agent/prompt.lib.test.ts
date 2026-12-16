@@ -62,7 +62,8 @@ describe("editor agent system prompt", () => {
     expect(plain.length).toBeLessThan(7500);
     // +300 for patch_code_section (F-142f): its line pays for itself on the first small edit that skips a whole file.
     // +600 for the code-section settings ops (F-146e), as above.
-    expect(withCode.length).toBeLessThan(18_400);
+    // +550 for the motion marks code may write (F-148a): one line instead of sections that hand-roll motion the cleaner strips.
+    expect(withCode.length).toBeLessThan(18_950);
   });
 
   it("offers add_library_section only on a turn with ready sections, never without code, and never add_kit_section", () => {

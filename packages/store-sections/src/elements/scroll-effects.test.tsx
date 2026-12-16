@@ -398,6 +398,7 @@ describe("scroll effect CSS", () => {
       for (const [selector] of blocks(body)) if (!selector.startsWith("@keyframes")) expect(selector, selector).toContain('[data-sf-mv="2"]');
     }
     expect(MOTION_CSS_POLISH).toContain("[data-sf-swap]>img+img{scale:1.04;transition:scale .7s cubic-bezier(.22,1,.36,1)}");
-    expect(MOTION_CSS_POLISH).toContain('[dir="rtl"] :where(.sf-site:not([data-sf-hover="none"]) [data-sf-mv="2"]) [data-sf-link]:is(:hover,:focus-visible) [data-node-type="icon"]{translate:-3px 0}');
+    // Code sections' scope (`data-tl-motion="2"`, F-148a) gets the same polish.
+    expect(MOTION_CSS_POLISH).toContain('[dir="rtl"] :where(.sf-site:not([data-sf-hover="none"]) [data-tl-motion="2"],.sf-site:not([data-sf-hover="none"]) [data-sf-mv="2"]) [data-sf-link]:is(:hover,:focus-visible) [data-node-type="icon"]{translate:-3px 0}');
   });
 });

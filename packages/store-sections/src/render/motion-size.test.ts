@@ -3,7 +3,7 @@
  * runtime with the scroll engine and count-ups (`MotionRuntime`), and the
  * carousel runtime (with the burger sheet and bottom bar it mounts), bundled
  * together the way a storefront ships them (minified, React external), stay
- * at or under 6 KB gzip. zod and the copy table must never get in.
+ * at or under 7 KB gzip (6 KB until F-148a). zod and the copy table must never get in.
  */
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -11,7 +11,8 @@ import { build } from "esbuild";
 import { describe, expect, it } from "vitest";
 
 const dir = fileURLToPath(new URL(".", import.meta.url));
-const BUDGET = 6 * 1024;
+// 7 KB since F-148a (code sections reach the v2 scope, track and highlight, the clipped reveals): 6132 B before it.
+const BUDGET = 7 * 1024;
 
 async function bundle(contents: string) {
   const result = await build({
@@ -33,7 +34,7 @@ async function bundle(contents: string) {
 }
 
 describe("motion client bundle", () => {
-  it("stays within 6 KB gzip, without zod or the copy table", async () => {
+  it("stays within 7 KB gzip, without zod or the copy table", async () => {
     const all = await bundle(
       [
         `export { MotionRuntime } from "./motion-runtime.client";`,

@@ -408,6 +408,22 @@ Every phase:
 
 ---
 
+### 9.1 Owner answers (2026-12-16)
+
+- **D-1:** motion levels apply to **new templates only**; current templates stay exactly as they are. The motion **system itself** must get stronger. So every new section motion setting defaults to today's output (byte for byte, like F-147b's section style), and only new themes set a level.
+- **D-8:** no animated gallery cards; keep today's screenshots. §6.3 is dropped.
+- **"Go":** start with M1. D-2 … D-7 stay open until their phases.
+
+### 9.2 Lead decision at M1 start (naming)
+
+The engine already reads `data-reveal`, `data-reveal-step`, `data-sf-scroll`, `data-sf-frame` and `data-sf-swap`, and `data-reveal` already passes the cleaner. Inventing `data-tl-reveal`/`data-tl-scroll` aliases (§3.3 A) would duplicate `MOTION_CSS` for no gain. **M1 uses the engine's names:**
+
+- the cleaner's allow-list (`CODE_MARKS`) opens the scroll and hover marks with exact values;
+- one new scope mark, `data-tl-motion="2"`, which code may write, does what the reserved `data-sf-mv="2"` does for trees;
+- new effects are new values of those same attributes, so trees could use them too.
+
+§3.3's table stays as the list of *effects* to build; the attribute names follow this section.
+
 ## 10. Log
 
 - 2026-12-16: analysis and plan written from three code audits (Liquid engine and kit; motion and storefront runtime; editor, templates and roadmap) and the F-117 spec. No code, no migration. Waiting for the owner's decisions (§9).

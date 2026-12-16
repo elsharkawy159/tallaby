@@ -62,6 +62,8 @@ export const LIQUID_OBJECT_FIELDS = {
 
 export { CODE_FILTER_NAMES, STOREFRONT_STRINGS } from "./liquid-filters";
 export { CODE_ACTION_ATTR, CODE_ACTIONS, CODE_CART_COUNT_ATTR, CODE_PRODUCT_ATTR, CODE_TARGET_ATTR, CODE_TL_ATTRS } from "./code-actions";
+// Motion (F-148a): the v2 scope mark, the reveals and the scroll marks code may write, with their values.
+export { CODE_MARKS, CODE_MOTION_ATTR, CODE_MOTION_MARK, CODE_REVEALS, CODE_SCROLL_EFFECTS } from "./code-actions";
 export { SETTING_TYPES } from "./section-schema";
 export * from "./list-source";
 export { STORE_ELEMENT_TYPES, isStoreElementType, storeElementArgs } from "./store-elements";

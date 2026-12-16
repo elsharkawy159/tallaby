@@ -16,17 +16,17 @@ import { useEffect } from "react";
 import { MOTION_V2_TRIGGER, staggerDelay } from "@workspace/motion/tokens";
 import { SITE_ROOT_CLASS } from "../core/site-root";
 import { countdownParts, formatCountdownUnit } from "../elements/countdown";
-import { MOTION_V2_ATTR, MOTION_V2_MARK, REVEAL_SPEED_FACTOR } from "../elements/motion-flags";
+import { MOTION_V2_SCOPES, REVEAL_SPEED_FACTOR } from "../elements/motion-flags";
 import { startScrollEngine } from "./scroll-engine.client";
 import { watchMounts } from "./watch-mounts.client";
 
 const SELECTOR = "[data-reveal]:not(.is-inview)";
-/** A section inserted with motion v2 (`defineDesign` marks it): its reveals use the v2 trigger and eased batch stagger. */
-const V2_SECTION = `[${MOTION_V2_ATTR}="${MOTION_V2_MARK}"]`;
+/** A section inserted with motion v2 (`defineDesign` marks it; code writes `data-tl-motion="2"`): its reveals use the v2 trigger and eased batch stagger. */
+const V2_SECTION = MOTION_V2_SCOPES.join();
 /** A list drawn as a sideways row (`rail`, `mobileRail`): its cards reveal together, when the row enters view. */
 const RAIL = "[data-sf-rail]";
-/** A wipe reveal (`wipe-start`, `wipe-end`, `wipe-up`). */
-const WIPE = "[data-reveal^=wi]";
+/** A reveal that starts fully clipped: a wipe (`wipe-start`, `wipe-end`, `wipe-up`), `mask-circle` or `curtain`. */
+const WIPE = "[data-reveal^=wi],[data-reveal^=mask],[data-reveal=curtain]";
 const SWAP_PHOTO ="[data-sf-swap]>img";
 const SECOND_PHOTO = "[data-sf-swap]>img:nth-child(2)";
 

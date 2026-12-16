@@ -24,6 +24,7 @@ import {
   CODE_ACTION_ATTR,
   CODE_CART_COUNT_ATTR,
   CODE_HANDLE_ATTR,
+  CODE_MOTION_ATTR,
   CODE_PRODUCT_ATTR,
   CODE_RAIL_ATTR,
   CODE_SLIDE_ATTR,
@@ -32,6 +33,7 @@ import {
   codeElementId as prefixId,
   isCodeAction,
   isCodeMark,
+  isCodeMotionMark,
   isCodePopupAttr,
   isCodeProductId,
 } from "./code-actions";
@@ -103,7 +105,7 @@ const ARIA_ID_REFS = new Set([
 
 const ARIA_NAME = /^aria-[a-z]+$/;
 const DATA_NAME = /^data-[a-z0-9][a-z0-9_.-]*$/;
-/** Ours: only the four of `code-actions.ts`, with checked values (`cleanTlAttr`). */
+/** Ours: only those of `code-actions.ts`, with checked values (`cleanTlAttr`). */
 const TL_DATA = /^data-tl-/;
 /**
  * data-* names the builder canvas and storefront runtimes read. Code must not
@@ -310,6 +312,8 @@ function cleanTlAttr(name: string, value: string, nodeId: string): string | null
       return "";
     case CODE_SLIDE_ATTR:
       return isSlidePart(v) ? v : null;
+    case CODE_MOTION_ATTR:
+      return isCodeMotionMark(v) ? v : null;
     default:
       // The popup contract (`CODE_POPUP_ATTRS`): exactly its names and values.
       return isCodePopupAttr(name, v) ? v : null;
@@ -559,6 +563,8 @@ function isSafeTlAttr(name: string, value: string): boolean {
       return value === "";
     case CODE_SLIDE_ATTR:
       return isSlidePart(value);
+    case CODE_MOTION_ATTR:
+      return isCodeMotionMark(value);
     default:
       return isCodePopupAttr(name, value);
   }

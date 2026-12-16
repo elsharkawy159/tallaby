@@ -1,6 +1,7 @@
 /**
  * Scroll-progress engine (docs/motion-v2-plan.md §5.4): drives the scroll
  * effects the renderer marks (`data-sf-scroll="parallax|zoom|fade-exit|progress"`,
+ * and `track|highlight`, which code sections write, F-148a;
  * `data-sf-steps="n"`). Mounted by `MotionRuntime`, so every host that draws
  * a public site gets it; the editor canvas draws none of these attributes.
  *
@@ -170,6 +171,8 @@ export function startScrollEngine(document: Document): (() => void) | undefined 
         const effect = el.dataset.sfScroll;
         if (cssDriven) continue;
         if (effect === "parallax" || effect === "zoom") add(el, el.parentElement ?? el, "pass");
+        // Its own pass as `--sf-progress`, for the section's CSS (F-148a).
+        else if (effect === "track" || effect === "highlight") add(el, el, "pass");
         else if (effect === "fade-exit") add(el, el.closest<HTMLElement>(SECTION) ?? el, "exit");
         else if (effect === "progress") {
           // A bar inside a steps block follows the step under the middle of the screen; elsewhere, its section's pass.

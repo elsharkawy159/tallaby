@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sanitizeCodeHtml } from "./sanitize-code";
 import { findBlockedConstructs } from "./blocked";
-import { CODE_CAROUSEL_ATTRS, CODE_POPUP_ATTRS, isCodeCarouselAttr, isCodePopupAttr } from "./code-actions";
+import { CODE_CAROUSEL_ATTRS, CODE_MARKS, CODE_POPUP_ATTRS, isCodeCarouselAttr, isCodePopupAttr } from "./code-actions";
 
 const clean = (html: string) => sanitizeCodeHtml(html, { nodeId: "n1" });
 
@@ -172,7 +172,7 @@ describe("sanitizeCodeHtml: removed content", () => {
   it("keeps the sideways row's mark, always without a value, and no other data-sf-*", () => {
     expect(clean("<div data-sf-rail>a</div>")).toBe("<div data-sf-rail>a</div>");
     expect(clean('<div DATA-SF-RAIL="javascript-x">a</div>')).toBe("<div data-sf-rail>a</div>");
-    expect(clean('<div data-sf-rail-x data-sf-rails data-sf-scroll="parallax" data-sf-swap>a</div>')).toBe("<div>a</div>");
+    expect(clean('<div data-sf-rail-x data-sf-rails data-sf-scroll="horizontal" data-sf-swap="1">a</div>')).toBe("<div>a</div>");
   });
 
   it("keeps the marks of our own photo comparison, dots and counting numbers, with their own values only", () => {
@@ -183,11 +183,35 @@ describe("sanitizeCodeHtml: removed content", () => {
     expect(clean('<div data-sf-ba="1" data-sf-ba-layer="top" data-sf-hotspot="" data-hs-static="x" data-hs-open data-sf-count="9">a</div>')).toBe("<div>a</div>");
     const steps = '<div data-sf-steps="3" data-sf-track><i data-sf-step-item="0" data-sf-step-own>a</i><i data-sf-steps-media data-sf-step-media="7">b</i><i data-sf-scroll="progress" data-sf-axis="y"></i></div>';
     expect(clean(steps)).toBe(steps);
-    expect(clean('<div data-sf-steps="99" data-sf-step="1" data-sf-step-item="8" data-sf-scroll="zoom" data-sf-frame data-sf-live>a</div>')).toBe("<div>a</div>");
+    expect(clean('<div data-sf-steps="99" data-sf-step="1" data-sf-step-item="8" data-sf-scroll="scrub-photo" data-sf-frame="x" data-sf-live>a</div>')).toBe("<div>a</div>");
     // The handle alone takes the keyboard focus.
     expect(clean('<div tabindex="0">a</div><div data-sf-ba-handle tabindex="2">b</div><button tabindex="-1">c</button>')).toBe('<div>a</div><div data-sf-ba-handle>b</div><button type="button">c</button>');
     expect(clean('<div inert="false">a</div><button inert>b</button>')).toBe('<div inert>a</div><button type="button" inert>b</button>');
     expect(clean('<img data-tl-slide="image" src="/a.png"><p data-tl-slide="photo">x</p>')).toBe('<img data-tl-slide="image" src="/a.png" /><p>x</p>');
+  });
+
+  it("keeps the motion marks (F-148a) with exactly their values, and drops every other", () => {
+    expect(CODE_MARKS["data-sf-scroll"]).toEqual(["progress", "parallax", "zoom", "fade-exit", "track", "highlight"]);
+    expect(CODE_MARKS["data-sf-depth"]).toEqual(["-2", "-1", "1", "2"]);
+    expect(CODE_MARKS["data-sf-frame"]).toEqual([""]);
+    expect(CODE_MARKS["data-sf-swap"]).toEqual([""]);
+    for (const effect of CODE_MARKS["data-sf-scroll"]!) {
+      expect(clean(`<div data-sf-scroll="${effect}">a</div>`), effect).toBe(`<div data-sf-scroll="${effect}">a</div>`);
+    }
+    for (const depth of ["-2", "-1", "1", "2"]) {
+      expect(clean(`<img data-sf-scroll="parallax" data-sf-depth="${depth}" src="/a.png">`)).toBe(`<img data-sf-scroll="parallax" data-sf-depth="${depth}" src="/a.png" />`);
+    }
+    const frame = '<section data-tl-motion="2" data-sf-track><div data-sf-frame><img data-sf-scroll="zoom" src="/a.png" /></div><a href="/p" data-sf-swap><img src="/a.png" /><img src="/b.png" /></a><h2 data-reveal="blur-in">a</h2></section>';
+    expect(clean(frame)).toBe(frame);
+    expect(clean(' <div DATA-TL-MOTION=" 2 ">a</div>')).toBe(' <div data-tl-motion="2">a</div>');
+    for (const bad of [
+      'data-tl-motion="3"', 'data-tl-motion="1"', "data-tl-motion", 'data-tl-motions="2"',
+      'data-sf-scroll="horizontal"', 'data-sf-scroll="scrub-photo"', 'data-sf-scroll="scrub-copy"', 'data-sf-scroll="Parallax"', "data-sf-scroll",
+      'data-sf-depth="9"', 'data-sf-depth="0"', 'data-sf-depth="+1"', 'data-sf-depth="1.5"', "data-sf-depth",
+      'data-sf-frame="1"', 'data-sf-swap="x"', 'data-sf-mv="2"', "data-sf-live", 'data-sf-h="4"', "data-sf-h-pin", "data-sf-scrub",
+    ]) {
+      expect(clean(`<div ${bad}>a</div>`), bad).toBe("<div>a</div>");
+    }
   });
 
   it("drops attribute values that carry markup", () => {

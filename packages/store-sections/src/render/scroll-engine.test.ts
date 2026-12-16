@@ -221,6 +221,31 @@ describe("scroll engine", () => {
     expect(byId("steps").getAttribute("data-sf-step")).toBe("1");
   });
 
+  it("writes a code section's track and highlight from their own pass (F-148a)", () => {
+    // Code markup: the code node's wrapper sits inside the section wrapper, with the marks the cleaner keeps.
+    document.body.innerHTML = `<div class="sf-site"><div data-section-id="s1"><div data-node-id="c1" class="code-node"><section data-tl-motion="2"><div id="track" data-sf-scroll="track"><span id="hl" data-sf-scroll="highlight">Words</span></div></section></div></div></div>`;
+    geometry.set(byId("track"), { top: 1000, height: 400 });
+    geometry.set(byId("hl"), { top: 1100, height: 40 });
+    startScrollEngine(document);
+    expect([...engineIO().targets]).toEqual([byId("track"), byId("hl")]);
+    engineIO().fire([byId("track"), byId("hl")]);
+    tick();
+    expect(byId("track").style.getPropertyValue("--sf-progress")).toBe("0");
+    expect(byId("track").hasAttribute("data-sf-live")).toBe(true);
+    scrollTo(600);
+    tick();
+    // (600 + 800 - 1000) / (800 + 400) and (600 + 800 - 1100) / (800 + 40)
+    expect(byId("track").style.getPropertyValue("--sf-progress")).toBe("0.3333");
+    expect(byId("hl").style.getPropertyValue("--sf-progress")).toBe("0.3571");
+  });
+
+  it("leaves track and highlight to CSS scroll timelines", () => {
+    cssTimelines = true;
+    document.body.innerHTML = `<div class="sf-site"><div data-sf-scroll="track"></div><span data-sf-scroll="highlight">a</span></div>`;
+    startScrollEngine(document);
+    expect(engineIO().targets.size).toBe(0);
+  });
+
   it("leaves value effects to CSS scroll timelines, but still runs steps", () => {
     cssTimelines = true;
     document.body.innerHTML = `<div class="sf-site"><div id="frame"><img data-sf-scroll="parallax"></div><div id="steps" data-sf-steps="3"></div></div>`;

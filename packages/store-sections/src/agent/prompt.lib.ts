@@ -16,7 +16,7 @@
 import { ALLOWED_TAGS, DROPPED_TAG_NAMES, LIQUID_MAX_LIST_ITEMS } from "../code/liquid.server";
 import { CODE_FILTER_NAMES, STOREFRONT_STRINGS } from "../code/liquid-filters";
 import { LIQUID_OBJECT_FIELDS } from "../code/liquid-vocabulary";
-import { CODE_ACTION_ATTR, CODE_ACTIONS, CODE_CART_COUNT_ATTR, CODE_PRODUCT_ATTR, CODE_TARGET_ATTR, type CodeAction } from "../code/code-actions";
+import { CODE_ACTION_ATTR, CODE_ACTIONS, CODE_CART_COUNT_ATTR, CODE_MOTION_ATTR, CODE_MOTION_MARK, CODE_PRODUCT_ATTR, CODE_REVEALS, CODE_SCROLL_EFFECTS, CODE_TARGET_ATTR, type CodeAction } from "../code/code-actions";
 import { MAX_CODE_CSS_BYTES, MAX_CODE_SOURCE_BYTES } from "../code/code-node";
 import { ARTICLE_LIST_SOURCES, COLLECTION_LIST_SOURCES, PRODUCT_LIST_SOURCES } from "../code/list-source";
 import { CODE_OUTPUT_MAX_CHARS, CODE_OUTPUT_MAX_DEPTH, CODE_OUTPUT_MAX_TAGS } from "../code/sanitize-code";
@@ -260,7 +260,7 @@ Schema JSON keys: name, tag, class, settings, blocks, max_blocks, presets, defau
 Every text, image, colour and link the section shows must be a setting (with "ar" and "en" defaults for text), never written into the HTML, so the seller can change it without code. The HTML holds only structure and Liquid.
 
 HTML: use ${list(SAFE_HTML_TAGS_FOR_PROMPT)}. These are removed with their content: ${list(REMOVED_HTML_TAGS_FOR_PROMPT)}. No JavaScript at all: no <script>, no on…= attributes, no javascript: links, no forms or inputs, no iframes, no <style> or <link> tags (CSS goes in {% stylesheet %}). For an FAQ or accordion use <details><summary>. A call to action is an <a href> link styled as a button.
-Buttons that act: <button ${CODE_ACTION_ATTR}="…">, where ${actionsReference()}. An empty <span ${CODE_CART_COUNT_ATTR}></span> shows the cart's item count. Any other data-tl-* is removed. data-node-*, data-section-*, data-editor-* and data-sf-* attributes are reserved.
+Buttons that act: <button ${CODE_ACTION_ATTR}="…">, where ${actionsReference()}. An empty <span ${CODE_CART_COUNT_ATTR}></span> shows the cart's item count. Any other data-tl-* is removed. data-node-*, data-section-*, data-editor-* and data-sf-* attributes are reserved, except these motion marks (no script): ${CODE_MOTION_ATTR}="${CODE_MOTION_MARK}" on the root (smoother reveals); data-reveal="${CODE_REVEALS.join("|")}" (once, never on the first screen); data-sf-scroll="${CODE_SCROLL_EFFECTS.join("|")}": parallax/zoom on an <img> in a data-sf-frame box (data-sf-depth="-2|-1|1|2"), track gives your CSS var(--sf-progress) 0 to 1 (1 at rest), highlight fills a <span> of text in; data-sf-swap on a box of two <img>.
 
 Accessibility: one clear heading order (h2 for the section title, h3 inside it); alt text on every image (from a setting, or the product title); links say where they go; good colour contrast; tables have <th> headers (and scope).
 

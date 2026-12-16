@@ -129,7 +129,7 @@ const VECTORS: [string, string][] = [
   ["tl slide markup", '<div data-carousel><div data-carousel-track><img data-tl-slide="image\" onerror=\"alert(1)" src="x"><p data-tl-slide="script">x</p></div></div>'],
   ["runtime marks with values", '<div data-sf-ba="javascript:alert(1)" data-sf-ba-layer="&lt;script&gt;"><i data-sf-ba-handle=1 tabindex=0 onfocus=alert(1) autofocus>x</i></div>'],
   ["runtime marks with breakouts", '<button data-sf-hotspot-dot=\'"><script>alert(1)</script>\' data-sf-hotspot=\'text" onclick="alert(1)\' data-hs-static onmouseover=alert(1)>x</button>'],
-  ["runtime marks that aren't ours to give", '<div data-hs-open data-sf-count-live="<b>" data-sf-sheet data-sf-menu-open="m" data-sf-steps="9" data-sf-scroll="parallax" data-sf-scrub>x</div>'],
+  ["runtime marks that aren't ours to give", '<div data-hs-open data-sf-count-live="<b>" data-sf-sheet data-sf-menu-open="m" data-sf-steps="9" data-sf-scroll="horizontal" data-sf-depth="9" data-tl-motion="3" data-sf-scrub>x</div>'],
   ["tabindex", '<div tabindex="1" onfocus="alert(1)">a</div><div data-sf-ba-handle tabindex="99">b</div><button data-sf-ba-handle tabindex=\'0" autofocus onfocus="alert(1)\'>c</button><a tabindex=0>d</a>'],
   ["inert with a handler", '<div inert="" onclick="alert(1)" INERT=x>a<script>alert(1)</script></div>'],
   // --- Store elements: what their tag leaves in the HTML is text (store-elements.ts) --
@@ -242,13 +242,13 @@ const TAG = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)([^<>]*)>/g;
 const ATTR = /\s([^\s"'=<>/]+)(?:="([^"]*)")?/g;
 
 /** The only `data-tl-*` a code section may write (an id with odd characters is matched exactly, never as a selector). */
-const TL_ATTR = /^(?:data-tl-action=(?:add-to-cart|buy-now|wishlist|toggle)|data-tl-product=[A-Za-z0-9_-]{1,64}|data-tl-target=c-xss-\S+|data-tl-cart-count=|data-tl-slide=(?:image|heading|paragraph|text|button))$/;
+const TL_ATTR = /^(?:data-tl-action=(?:add-to-cart|buy-now|wishlist|toggle)|data-tl-product=[A-Za-z0-9_-]{1,64}|data-tl-target=c-xss-\S+|data-tl-cart-count=|data-tl-slide=(?:image|heading|paragraph|text|button)|data-tl-motion=2)$/;
 
 function decode(s: string): string {
   return s.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 }
 
-const RUNTIME_ATTR = /^(?:data-sf-(?:rail|ba|ba-rail|ba-handle|hotspot-dot|hotspot-pop|count|count-live|steps-media|step-own|track)=|data-sf-steps=[2-8]|data-sf-step-(?:item|media)=[0-7]|data-sf-scroll=progress|data-sf-axis=y|data-sf-ba-layer=(?:before|after)|data-sf-hotspot=(?:text|product)|data-hs-static=)$/;
+const RUNTIME_ATTR = /^(?:data-sf-(?:rail|ba|ba-rail|ba-handle|hotspot-dot|hotspot-pop|count|count-live|steps-media|step-own|track)=|data-sf-steps=[2-8]|data-sf-step-(?:item|media)=[0-7]|data-sf-scroll=(?:progress|parallax|zoom|fade-exit|track|highlight)|data-sf-(?:frame|swap)=|data-sf-depth=(?:-2|-1|1|2)|data-sf-axis=y|data-sf-ba-layer=(?:before|after)|data-sf-hotspot=(?:text|product)|data-hs-static=)$/;
 
 /** What a browser would see once it drops whitespace and control characters. */
 function compact(s: string): string {

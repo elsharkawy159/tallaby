@@ -10,6 +10,11 @@ import {
   BLOCK_END_TAGS,
   CODE_ACTION_ATTR,
   CODE_ACTIONS,
+  CODE_MARKS,
+  CODE_MOTION_ATTR,
+  CODE_MOTION_MARK,
+  CODE_REVEALS,
+  CODE_SCROLL_EFFECTS,
   CODE_TL_ATTRS,
   INNER_TAGS,
   LIQUID_FILTER_NAMES,
@@ -21,7 +26,17 @@ import {
   storeElementArgs,
 } from "@workspace/store-sections/code-vocabulary";
 
-export type Suggestion = { label: string; type: "keyword" | "function" | "variable" | "property" | "constant"; detail?: string };
+/** The motion attributes code may write (F-148a), with their values (empty for a mark without one). */
+const MOTION_VALUES: Record<string, readonly string[]> = {
+  [CODE_MOTION_ATTR]: [CODE_MOTION_MARK],
+  "data-reveal": CODE_REVEALS,
+  "data-sf-scroll": CODE_SCROLL_EFFECTS,
+  "data-sf-depth": CODE_MARKS["data-sf-depth"]!,
+  "data-sf-frame": [],
+  "data-sf-swap": [],
+};
+
+export type Suggestion ={ label: string; type: "keyword" | "function" | "variable" | "property" | "constant"; detail?: string };
 /** `length`: how many characters before the cursor the choice replaces. */
 export type Suggestions = { length: number; options: Suggestion[] };
 
@@ -123,8 +138,12 @@ export function liquidSuggestions(before: string, file: string): Suggestions | n
     // Markup: our own attributes, inside a tag.
     const action = new RegExp(`${CODE_ACTION_ATTR}="([\\w-]*)$`).exec(before);
     if (action) return { length: action[1]!.length, options: options(CODE_ACTIONS, "constant") };
+    // Motion (F-148a): the values the cleaner keeps for each mark.
+    const mark = /\s(data-[\w-]+)="([\w-]*)$/.exec(before);
+    const values = mark && MOTION_VALUES[mark[1]!];
+    if (mark && values?.length) return { length: mark[2]!.length, options: options(values, "constant") };
     const attribute = /<[a-z][^<>]*\s(data-[\w-]*)$/i.exec(before);
-    return attribute ? { length: attribute[1]!.length, options: options(CODE_TL_ATTRS, "property") } : null;
+    return attribute ? { length: attribute[1]!.length, options: options([...CODE_TL_ATTRS, ...Object.keys(MOTION_VALUES)], "property") } : null;
   }
 
   const code = before.slice(inTag ? tagAt + 2 : outputAt + 2).replace(/^-/, "");

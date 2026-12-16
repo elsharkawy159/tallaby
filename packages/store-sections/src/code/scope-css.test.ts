@@ -157,6 +157,17 @@ describe("scopeCss declarations", () => {
     );
   });
 
+  it("keeps reads of the scroll progress (F-148a) in calc(), clamp() and on custom properties, but no @property", () => {
+    const out = run(
+      ".a { opacity: var(--sf-progress); translate: 0 calc((1 - var(--sf-progress, 1)) * 40px); --k: clamp(0, var(--sf-progress) * 2, 1); scale: calc(1 + var(--k) * .1) } " +
+        '@property --sf-progress { syntax: "<number>"; inherits: true; initial-value: 0 }',
+    );
+    expect(out.css.replace(/\s+/g, " ").trim()).toBe(
+      `${SCOPE} .a { opacity: var(--sf-progress); translate: 0 calc((1 - var(--sf-progress, 1)) * 40px); --k: clamp(0, var(--sf-progress) * 2, 1); scale: calc(1 + var(--k) * .1) }`,
+    );
+    expect(out.issues.map((issue) => issue.code)).toEqual(["css_at_rule_blocked"]);
+  });
+
   it("removes comments", () => {
     const out = css("/* top */ .a { /* in */ color: red /* value */; }");
     expect(out).not.toContain("/*");

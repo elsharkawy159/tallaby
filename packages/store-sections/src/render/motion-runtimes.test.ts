@@ -93,6 +93,19 @@ describe("reveal runtime", () => {
     stop();
   });
 
+  it("puts a code section's data-tl-motion=\"2\" on the v2 observer, and watches a clipped reveal's frame (F-148a)", () => {
+    page(
+      `<div class="sf-site"><div data-node-id="c1" class="code-node"><section data-tl-motion="2"><p id="a" data-reveal="blur-in"></p><div id="f1"><img id="m" data-reveal="mask-circle"></div><div id="f2"><img id="c" data-reveal="curtain"></div></section></div>` +
+        `<section data-tl-motion="3"><p id="b" data-reveal="scale-in"></p></section></div>`,
+    );
+    const stop = startReveals(document)!;
+    expect([...v2Observer().targets]).toEqual([byId("a"), byId("f1"), byId("f2")]);
+    expect([...v1Observer().targets]).toEqual([byId("b")]);
+    v2Observer().fire([byId("f1")]);
+    expect(byId("m").classList.contains("is-inview")).toBe(true);
+    stop();
+  });
+
   it("staggers a v2 batch by page order from the eased table, times the site speed", () => {
     const items = Array.from({ length: 8 }, (_, i) => `<div id="i${i}" data-reveal="fade-up" data-reveal-step="${Math.min(i, 5)}"></div>`).join("");
     page(`<div class="sf-site" data-sf-speed="slow"><section data-sf-mv="2">${items}</section></div>`);

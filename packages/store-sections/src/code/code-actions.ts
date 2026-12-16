@@ -6,14 +6,33 @@
  * them. Browser-safe: the cleaner, the runtime and the agent prompt all read
  * the names from here.
  */
+import { MOTION_V2_CODE_ATTR, MOTION_V2_MARK } from "../elements/motion-flags";
 
 export const CODE_ACTION_ATTR = "data-tl-action";
 export const CODE_PRODUCT_ATTR = "data-tl-product";
 export const CODE_TARGET_ATTR = "data-tl-target";
 export const CODE_CART_COUNT_ATTR = "data-tl-cart-count";
 
-/** Every `data-tl-*` attribute code may write; any other is removed. */
+/** The `data-tl-*` actions code may write (with the slide, popup and motion marks below; any other is removed). */
 export const CODE_TL_ATTRS = [CODE_ACTION_ATTR, CODE_PRODUCT_ATTR, CODE_TARGET_ATTR, CODE_CART_COUNT_ATTR] as const;
+
+/**
+ * Motion v2 for a code section (F-148a): `data-tl-motion="2"`, the only value
+ * the cleaner keeps, does what the reserved `data-sf-mv="2"` does for trees
+ * (`elements/motion-flags.ts`): the v2 reveals, trigger and stagger, and the
+ * hover polish inside it.
+ */
+export const CODE_MOTION_ATTR = MOTION_V2_CODE_ATTR;
+export const CODE_MOTION_MARK = String(MOTION_V2_MARK);
+export const isCodeMotionMark = (value: string): boolean => value === CODE_MOTION_MARK;
+
+/**
+ * The reveals code may write as `data-reveal` (any section): the v1 and v2 ones
+ * and F-148a's `blur-in`, `scale-in`, `mask-circle` and `curtain`
+ * (`REVEAL_CODE_VARIANTS`, `elements/motion.ts`). For the editor's hints and the
+ * agent's prompt; the cleaner keeps any `data-reveal`, which only CSS reads.
+ */
+export const CODE_REVEALS = ["fade-up", "fade", "zoom-in", "slide-start", "slide-end", "words", "wipe-start", "wipe-end", "wipe-up", "blur-in", "scale-in", "mask-circle", "curtain"] as const;
 
 /** Set by the runtime only (never by code): the panel of a `toggle` it manages, and that panel while open. */
 export const CODE_COLLAPSIBLE_ATTR = "data-tl-collapsible";
@@ -124,6 +143,8 @@ export const isCodePopupAttr = (name: string, value: string): boolean => Object.
  * `data-hs-*` stays reserved.
  */
 const STEPS = ["0", "1", "2", "3", "4", "5", "6", "7"];
+/** The `data-sf-scroll` values code may write (F-148a). */
+export const CODE_SCROLL_EFFECTS = ["progress", "parallax", "zoom", "fade-exit", "track", "highlight"] as const;
 export const CODE_HANDLE_ATTR = "data-sf-ba-handle";
 export const CODE_MARKS: Readonly<Record<string, readonly string[]>> = {
   "data-sf-ba": [""],
@@ -140,7 +161,16 @@ export const CODE_MARKS: Readonly<Record<string, readonly string[]>> = {
   "data-sf-step-media": STEPS,
   "data-sf-steps-media": [""],
   "data-sf-step-own": [""],
-  "data-sf-scroll": ["progress"],
+  // Scroll effects (F-148a, `elements/motion.ts`): a photo's parallax or zoom inside its
+  // frame (`data-sf-frame`), the copy that fades as its section leaves, a progress bar,
+  // `--sf-progress` for the section's own CSS (`track`) and text that fills in (`highlight`).
+  // `horizontal` and the scrubs stay the renderer's.
+  "data-sf-scroll": [...CODE_SCROLL_EFFECTS],
+  "data-sf-frame": [""],
+  // A parallax layer's speed: two layers apart, or the other way (negative).
+  "data-sf-depth": ["-2", "-1", "1", "2"],
+  // A card's second photo, shown on hover in a motion v2 scope.
+  "data-sf-swap": [""],
   "data-sf-axis": ["y"],
   "data-sf-track": [""],
   "data-sf-count": [""],
