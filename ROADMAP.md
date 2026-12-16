@@ -2040,12 +2040,12 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-150 Shipping rules and product weight — P1 · Owner request 2026-12-16
 
 **What:** sellers add ordered "if … then …" rules on top of their zone delivery prices (item count, weight, order amount, category / product / brand, zone, cash on delivery), with product and variant weight, a store default weight, price limits, a "Try a cart" tester, a cart-page estimate and a seller "Free delivery" coupon. Zero rules means today's behaviour. Spec: `docs/superpowers/specs/2026-12-16-shipping-rules-design.md`; plan: `docs/superpowers/plans/2026-12-16-shipping-rules.md`.
-**Status:** [In progress] 2026-12-16: F-150a built (migration `0214` written, not applied anywhere); nothing deployed.
+**Status:** [In progress] 2026-12-16: F-150a–d built (migration `0214` written, not applied anywhere; evaluator, checkout/orders wiring, dashboard actions); nothing deployed.
 
 - **F-150a · P1** [x] 2026-12-16 Migration `0214` and Drizzle schema: server-only `store_shipping_rules`, `product_variants.weight_grams`.
-- **F-150b · P1** Pure evaluator and weight helpers in `packages/lib/src/shipping` (`rules.dto.ts`, `rules.lib.ts`, `weight.lib.ts`).
-- **F-150c · P1** Evaluator wired into `resolveStorefrontShipping` (checkout preview, `placeOrderFromCart`, manual orders).
-- **F-150d · P1** Dashboard server actions and queries for rules (tenant checks, max 20 rules).
+- **F-150b · P1** [x] 2026-12-16 Pure evaluator and weight helpers in `packages/lib/src/shipping` (`rules.dto.ts`, `rules.lib.ts`, `weight.lib.ts`).
+- **F-150c · P1** [x] 2026-12-16 Evaluator wired into `resolveStorefrontShipping` (checkout preview, `placeOrderFromCart`, manual orders).
+- **F-150d · P1** [x] 2026-12-16 Dashboard server actions and queries for rules (tenant checks, max 20 rules).
 - **F-150e · P1** Dashboard rules page: list, rule editor, "Try a cart" tester, store settings (default weight, price limits).
 - **F-150f · P1** Product and variant weight in the product form.
 - **F-150g · P1** Storefront cart-page delivery estimate and the seller "Free delivery" coupon.
@@ -2608,9 +2608,9 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-149d Messages, docs, changelog — 2026-12-16, not deployed
 - [ ] F-149e Deploy; migration 0213 on production (owner approval)
 - [x] F-150a Migration 0214 and Drizzle schema — 2026-12-16, not applied
-- [ ] F-150b Shipping rules evaluator and weight helpers
-- [ ] F-150c Evaluator in resolveStorefrontShipping
-- [ ] F-150d Dashboard actions and queries
+- [x] F-150b Shipping rules evaluator and weight helpers — 2026-12-16 (4fdae462d, 040bb13ca)
+- [x] F-150c Evaluator in resolveStorefrontShipping — 2026-12-16 (9b2a5ca19)
+- [x] F-150d Dashboard actions and queries — 2026-12-16 (c3321fb11, 45b49c962)
 - [ ] F-150e Dashboard rules page, tester, store settings
 - [ ] F-150f Product and variant weight in the product form
 - [ ] F-150g Cart estimate and Free delivery coupon
