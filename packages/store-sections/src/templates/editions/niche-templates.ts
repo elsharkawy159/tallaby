@@ -206,6 +206,8 @@ export const NICHE_ALTERNATES: NicheAlternates = {
   "lingerie-sleepwear": ["duha"],
   "womens-boutique": ["siyyan"],
   "pants-jeans": ["haffa"],
+  "modest-wear": ["riwaq"],
+  "haircare": ["khusla"],
 };
 
 /**

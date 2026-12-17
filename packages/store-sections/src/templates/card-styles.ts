@@ -46,6 +46,8 @@ export const TEMPLATE_CARD_STYLES: Readonly<Record<string, CardStyleId>> = {
   tiraz: "editorial",
   sibgha: "icon",
   burum: "outline",
+  riwaq: "quiet",
+  khusla: "framed",
   duha: "outline",
   siyyan: "outline",
   haffa: "framed",
