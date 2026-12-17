@@ -254,7 +254,7 @@ describe("one template per niche (ROADMAP F-90)", () => {
     expect(filter.niches.map((n) => n.id)).toEqual(expect.arrayContaining(["pc-gaming", "lighting-smart-home"]));
     // lighting-smart-home: its own template first (nour was deleted on 2026-11-12), then the industry's other Liquid themes,
     // which take its packs too since they became kit themes (F-139 industry offers, F-146h).
-    expect(filter.looksOf("lighting-smart-home")).toEqual(["zaki", "techhub", "arena", "saa", "shasha", "electronics-luxe"]);
+    expect(filter.looksOf("lighting-smart-home")).toEqual(["zaki", "techhub", "arena", "saa", "shasha", "electronics-luxe", "ishara"]);
     expect(filter.looksOf(null)).toEqual([]);
     expect(galleryNiches("all", keys).niches).toEqual([]);
     // The same tab, switched: its niche cards in the gallery, in niche order (pc-gaming, then lighting).
@@ -299,7 +299,7 @@ describe("every industry switched to one template per niche (ROADMAP F-90, 2026-
   const keys = new Set(gallery.map((tpl) => tpl.key));
 
   it("shows the niche cards (primaries and alternates), Tallaby Classic and the landing themes, nothing else", () => {
-    expect(gallery).toHaveLength(110);
+    expect(gallery).toHaveLength(113);
     const served = [...NICHE_TEMPLATES.map((row) => row.template), ...Object.values(NICHE_ALTERNATES).flat()];
     expect(gallery.filter((tpl) => tpl.key !== "tallaby-classic" && tpl.category !== LANDING_CATEGORY).map((tpl) => tpl.key).sort()).toEqual(served.sort());
     expect(gallery.filter((tpl) => tpl.category === LANDING_CATEGORY).map((tpl) => tpl.key)).toEqual(LANDING_TEMPLATES.map((row) => row.template));

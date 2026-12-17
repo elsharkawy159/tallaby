@@ -69,7 +69,7 @@ describe("NICHE_TEMPLATES", () => {
     const served = [...NICHE_TEMPLATES.map((row) => row.template), ...Object.values(NICHE_ALTERNATES).flat()];
     // Landing themes are a separate kind with their own list (`LANDING_TEMPLATES`, landing-templates.test.ts).
     expect(CODE_TEMPLATES.filter((t) => t.key !== CLASSIC_KEY && t.category !== LANDING_CATEGORY && !served.includes(t.key)).map((t) => t.key)).toEqual([]);
-    expect(CODE_TEMPLATES).toHaveLength(110);
+    expect(CODE_TEMPLATES).toHaveLength(113);
     // A template borrowed from another industry moved to its niche's, so the niche's tab lists it.
     // kasr moved from fashion to shoes & bags with its Liquid theme (2026-12-15): no exception left.
     for (const row of NICHE_TEMPLATES) {
@@ -282,7 +282,9 @@ describe("switched industries", () => {
 
   it("the template rule: every template of a switched industry is in a row", () => {
     const mobileTemplates = CODE_TEMPLATES.filter((t) => t.category === "mobile-accessories").map((t) => t.key);
-    const missing = mobileTemplates.filter((key) => !FAKE.some((row) => row.template === key));
+    // A niche's alternates (NICHE_ALTERNATES) are served by their niche, so a fake rows list never needs them.
+    const alternates = new Set(Object.values(NICHE_ALTERNATES).flat());
+    const missing = mobileTemplates.filter((key) => !FAKE.some((row) => row.template === key) && !alternates.has(key));
     expect(switchProblems("mobile-accessories", FAKE)).toEqual(missing.map((key) => `template ${key} is in no row`));
     const full: NicheTemplate[] = [...FAKE, ...missing.map((key, i): NicheTemplate => ({ niche: `fake-${i}`, template: key, status: "ready" }))];
     expect(switchProblems("mobile-accessories", full)).toEqual([]);
@@ -294,10 +296,13 @@ describe("switched industries", () => {
     expect(isIndustrySwitched("fashion", FAKE_SWITCHED)).toBe(false);
     expect(isIndustrySwitched(null, FAKE_SWITCHED)).toBe(false);
     const order = NICHES.filter((n) => n.industry === "mobile-accessories").map((n) => n.id);
-    expect(switchedNicheTemplates("mobile-accessories", FAKE_SWITCHED, FAKE).map((row) => row.niche)).toEqual(order);
+    // Each niche once for its primary, then once per alternate (NICHE_ALTERNATES), in NICHES order.
+    const withAlternates = order.flatMap((id) => [id, ...(NICHE_ALTERNATES[id] ?? []).map(() => id)]);
+    expect(switchedNicheTemplates("mobile-accessories", FAKE_SWITCHED, FAKE).map((row) => row.niche)).toEqual(withAlternates);
     expect(switchedNicheTemplates("fashion", FAKE_SWITCHED, FAKE)).toEqual([]);
     expect(switchedNicheTemplates("mobile-accessories", new Set<string>())).toEqual([]);
-    expect(switchedNicheTemplates("mobile-accessories").map((row) => row.template)).toEqual(["volt", "kabl", "wasla"]);
+    // Each niche's primary first, then its alternates (spec 2026-12-16-demand-led-themes.md §2).
+    expect(switchedNicheTemplates("mobile-accessories").map((row) => row.template)).toEqual(["volt", "ghilaf", "kabl", "wamda", "wasla"]);
   });
 
   it("a switched card is a ready row of a switched industry", () => {

@@ -120,6 +120,9 @@ import { HINDAM } from "./hindam";
 import { ANBAR } from "./anbar";
 import { GHASOOL } from "./ghasool";
 import { MIRAH } from "./mirah";
+import { ISHARA } from "./ishara";
+import { WAMDA } from "./wamda";
+import { GHILAF } from "./ghilaf";
 import { KHODRA } from "./khodra";
 import { isLiquidConfig } from "./_liquid";
 import { templateRefConfig } from "./ref-config";
@@ -158,7 +161,7 @@ export const LIBRARY_TEMPLATES: readonly TemplateDefinition[] = [STREETWEAR, KAS
   // Kit themes for three new niches, the first with a motion level (ROADMAP F-148i, 2026-12-16).
   TABKHA, SAKINA, IDDA, NAZAFA, MAWJA, KHAYT, ALWAN, SAFI,
   // Alternates of high-demand niches (NICHE_ALTERNATES; docs/superpowers/specs/2026-12-16-demand-led-themes.md).
-  TIRAZ, SIBGHA, BURUM, DUHA, SIYYAN, HAFFA, KHUSLA, RIWAQ, HINDAM, ANBAR, GHASOOL, MIRAH,
+  TIRAZ, SIBGHA, BURUM, DUHA, SIYYAN, HAFFA, KHUSLA, RIWAQ, HINDAM, ANBAR, GHASOOL, MIRAH, ISHARA, WAMDA, GHILAF,
   // Landing themes: one-product home pages in Liquid, a separate kind with their own gallery tab (ROADMAP F-132, `LANDING_TEMPLATES`).
   KHODRA,
 ];

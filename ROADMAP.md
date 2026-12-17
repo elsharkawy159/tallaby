@@ -2994,6 +2994,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-12-17 — F-148i Demand-led themes: Ishara, Wamda and Ghilaf (electronics) (owner: "Keep doing new themes")
+
+- **Built (on `main`, not pushed, no migration):** `ishara` (mobiles: deep violet, a spec-sheet comparison of 2–4 of the store's own phones whose demo specs show only on the demo, framed cards), `wamda` (chargers-cables: copper and graphite, a drawn port board linking connectors to categories, a socket footer) and `ghilaf` (phone-cases: berry and lemon stickers, a "pick your phone" finder with CSS phone outlines linking to categories, a sticker-sheet footer). Their own Codex photos, six-axis tests, card screenshots and theme-share images. NICHE_ALTERNATES gains mobiles, chargers-cables and phone-cases; 113 templates.
+- **Photos:** the first device prompt drew iPhones, then Pixels; the rule is now a round module centred near the top or a flush same-colour band, no watch crown, pebble earbuds cases, Europlug chargers (Egypt). Remakes are mapped per demo (`REMADE`); unused first uploads were removed from the bucket.
+- **Tests:** the mobile-accessories tab now lists each niche's alternates after its primary (niche-templates test), and lighting-smart-home's looks gain Ishara (a new electronics kit theme takes the industry's packs, F-139).
+- **Follow-up (not done):** a kit `grid-rail` category grid whose last row is short widens the last tile, and its photo makes the row taller than the tiles beside it, leaving a gap under them (Ghilaf with seven categories). Fix in `kit/sections/collection-grid.ts` (the filled tile's frame should take the row's height), then re-shoot.
+
 ### 2026-12-17 — F-148i Demand-led themes: Hindam, Anbar, Ghasool and Mirah (owner: "Keep doing new themes")
 
 - **Built (on `main`, not pushed, no migration):** `hindam` (menswear #3: formal and occasion wear; a suit rail hero, an occasion board of four looks linking to categories, overlay cards, a tape-measure footer), `anbar` (perfumes: cognac and smoke, a scent-family board of arched niches with each family's notes, cinematic motion), `ghasool` (skincare: natural soap, oils and scrubs; plum and kaolin, an ingredient press linking to the store's categories, a soap-bar footer) and `mirah` (makeup: ultraviolet and lilac, a shade wall of seller-typed colours, an eyeshadow-pan footer). Native Liquid kit themes with their own Codex photos, six-axis uniqueness tests, card screenshots and theme-share images. NICHE_ALTERNATES gains perfumes, skincare and makeup, and menswear's second alternate; 110 templates.
