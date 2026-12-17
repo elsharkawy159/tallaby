@@ -128,3 +128,4 @@ Each wave:
 - 2026-12-17: W1 done: `tiraz` (menswear), `sibgha` (tshirts), `burum` (kidswear), all alternates; not deployed.
 - 2026-12-17: W2 done: `duha` (lingerie-sleepwear), `siyyan` (womens-boutique), `haffa` (pants-jeans), all alternates; Siyyan and Haffa gained the products-by-category carousel every home needs; not deployed.
 - 2026-12-17: W3–W7 (second session): `khusla` (haircare) and `riwaq` (modest-wear) registered with photos; built and waiting for photos: anbar, ghasool, mirah (beauty), ishara, wamda, ghilaf (electronics), hindam, hibr, khuzama, mahd (fashion), buqja, sinnara (handmade). Names are checked against kit/designs (a name inside a common word breaks the Liquid name check: طاقة in بطاقة, تيار in اختيار) and dashboard words (شحن is shipping, جوال is banned); not deployed.
+- 2026-12-17: `hindam` (menswear #3), `anbar` (perfumes), `ghasool` (skincare) and `mirah` (makeup) registered with photos; 110 templates; not deployed.

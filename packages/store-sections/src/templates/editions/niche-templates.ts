@@ -200,12 +200,15 @@ export const MAX_NICHE_ALTERNATES = 3;
  * photos live under `editions/<niche>-<key>/`.
  */
 export const NICHE_ALTERNATES: NicheAlternates = {
-  "menswear": ["tiraz"],
+  "menswear": ["tiraz", "hindam"],
   "tshirts": ["sibgha"],
   "kidswear": ["burum"],
   "lingerie-sleepwear": ["duha"],
   "womens-boutique": ["siyyan"],
   "pants-jeans": ["haffa"],
+  "makeup": ["mirah"],
+  "skincare": ["ghasool"],
+  "perfumes": ["anbar"],
   "modest-wear": ["riwaq"],
   "haircare": ["khusla"],
 };

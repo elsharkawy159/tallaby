@@ -2994,6 +2994,11 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-12-17 — F-148i Demand-led themes: Hindam, Anbar, Ghasool and Mirah (owner: "Keep doing new themes")
+
+- **Built (on `main`, not pushed, no migration):** `hindam` (menswear #3: formal and occasion wear; a suit rail hero, an occasion board of four looks linking to categories, overlay cards, a tape-measure footer), `anbar` (perfumes: cognac and smoke, a scent-family board of arched niches with each family's notes, cinematic motion), `ghasool` (skincare: natural soap, oils and scrubs; plum and kaolin, an ingredient press linking to the store's categories, a soap-bar footer) and `mirah` (makeup: ultraviolet and lilac, a shade wall of seller-typed colours, an eyeshadow-pan footer). Native Liquid kit themes with their own Codex photos, six-axis uniqueness tests, card screenshots and theme-share images. NICHE_ALTERNATES gains perfumes, skincare and makeup, and menswear's second alternate; 110 templates.
+- **Review fixes:** every new theme's products-by-category carousel now shows the 4th category or earlier (a store with four categories drew an empty row); photos that failed the check by eye point at their later file through each demo's `REMADE` map; Anbar's five unchecked first uploads were deleted from the bucket after their remakes.
+
 ### 2026-12-17 — F-148i Demand-led themes, waves W3–W7 begin: Khusla and Riwaq (owner: "Keep doing new themes")
 
 - **Built (on `main`, not pushed, no migration):** `khusla` (haircare alternate: a cool salon blue, a wash → condition → mask → style routine whose steps link to the store's first four categories, its own tile footer) and `riwaq` (modest-wear alternate: abayas, isdals, galabeyas and hijabs; a limestone and brass look, a slideshow hero, a pinked fabric-swatch board linking to categories, its own brass-rail footer). Native Liquid kit themes, refined motion, six-axis uniqueness tests against every theme of their industry; their own Codex photos (`editions/haircare-khusla/`, `editions/modest-wear-riwaq/`), card screenshots and theme-share images.
