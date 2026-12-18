@@ -1,5 +1,5 @@
 {
- "version": "d736f9727461badeefded7480f66390827eefef4b1b3e3078e8789e09422cba7",
+ "version": "8cb1dfef8d4d7f1ffa0aae883f310daa413eab605200c6bb9bff2c7dd095d119",
  "pages": {
   "ar": [
    {
@@ -2414,6 +2414,43 @@
      }
     ],
     "body": "في طلبي تكتب سياسات الاسترجاع والشحن والخصوصية مرة واحدة، وتظهر في صفحات جاهزة على كل متاجرك.\n\n## اكتب السياسات\n\n1. افتح **إعدادات المتجر › السياسات**.\n2. اكتب **سياسة الاسترجاع والاستبدال** و**سياسة الشحن** و**سياسة الخصوصية**.\n3. احفظ.\n\nتظهر في الصفحات `/returns` و`/shipping` و`/privacy`. إذا تركت سياسة فارغة، يظهر نص عام باسم متجرك.\n\n## ماذا تكتب؟\n\n- **الاسترجاع:** خلال كم يوم، وبأي حالة، ومن يدفع الشحن، وكيف يعود المبلغ.\n- **الشحن:** أين توصّل، وكم يستغرق، وبكم.\n- **الخصوصية:** كيف تستخدم بيانات العميل.\n\nاكتب ما تلتزم به فعلًا، وبجمل قصيرة. القوانين تختلف من بلد إلى آخر، فراجع قوانين البلد الذي تبيع فيه.\n\n## صمّم الصفحة بنفسك\n\nإذا أنشأت صفحة بالعنوان نفسه من [المحرر](/design/sections-and-pages)، فستظهر بدل النص المكتوب هنا.\n\n## الخطوة التالية\n\n- [الإلغاء والمرتجعات](/orders/returns-and-cancellations)\n- [الهيدر والفوتر](/design/header-and-footer)"
+   },
+   {
+    "path": "/settings/staff",
+    "section": "settings",
+    "title": "الفريق",
+    "description": "أضف أشخاصًا يساعدونك في إدارة متجرك على طلبي بالبريد الإلكتروني، واختر دور كل شخص، واحذفه متى شئت.",
+    "headings": [
+     {
+      "id": "add-a-person",
+      "text": "أضف شخصًا"
+     },
+     {
+      "id": "roles",
+      "text": "الأدوار"
+     },
+     {
+      "id": "what-stays-with-you",
+      "text": "ما يبقى لك وحدك"
+     },
+     {
+      "id": "seats",
+      "text": "المقاعد"
+     },
+     {
+      "id": "remove-a-person",
+      "text": "احذف شخصًا"
+     },
+     {
+      "id": "if-someone-added-you",
+      "text": "إذا أضافك أحد"
+     },
+     {
+      "id": "what-next",
+      "text": "الخطوة التالية"
+     }
+    ],
+    "body": "الفريق في طلبي يتيح لأشخاص آخرين مساعدتك في إدارة متجرك، ولكل منهم دخوله الخاص. أضفهم بالبريد الإلكتروني واختر دورًا، فيرى كل شخص ما يسمح به دوره فقط.\n\n## أضف شخصًا\n\n1. افتح **إعدادات المتجر › الفريق**.\n2. اكتب **البريد الإلكتروني** واختر **الدور**.\n3. اضغط **إضافة**.\n\nلا يوجد رابط دعوة ينتظر القبول. إذا كان لديه حساب على طلبي بهذا البريد، يفتح المتجر فورًا. وإن لم يكن، يظهر **بانتظار الدخول** حتى يدخل إلى طلبي بهذا البريد ويؤكده. ونرسل له رسالة تخبره بأنك أضفته.\n\nلكل متجر فريقه. لإضافة شخص إلى متجرين، أضفه في كل متجر.\n\n## الأدوار\n\n- **مدير المتجر:** الطلبات والعملاء والمنتجات والتسويق والموقع والتقارير ومركز التطبيقات ومعظم إعدادات المتجر. ويمكنه إلغاء طلب مدفوع وحذف المنتجات نهائيًا.\n- **مسؤول الطلبات:** الطلبات والتوصيل والعملاء و«طلبات لم تكتمل». ويرى المنتجات. ولا يمكنه إلغاء طلب مدفوع.\n- **مسؤول المنتجات:** المنتجات والمخزون والأقسام والعلامات التجارية والتقييمات والصور.\n- **مسؤول الموقع:** الموقع وصفحاته وصوره. ويمكنه نشره، وتغيير الشعار وأيقونة المتصفح.\n\nلتغيير الدور، اختر دورًا جديدًا بجوار اسم الشخص. يسري فورًا.\n\n## ما يبقى لك وحدك\n\nصاحب المتجر وحده يفتح: المحفظة والشحن، والأرباح والسحب، والخطة والاستخدام، وطرق الدفع، والنطاق، وبيانات التواصل، والسياسات، وتنبيهات الهاتف، والفريق، وواجهة المطورين ومساعدي الذكاء الاصطناعي، والتطبيقات المدفوعة، وأرشفة المتجر أو حذفه.\n\nرصيد الذكاء الاصطناعي ورسائل الحملات التي يستخدمها فريقك يُخصم من حسابك.\n\n## المقاعد\n\n- **Free:** شخصان.\n- **Pro:** 10 أشخاص.\n\nالمقعد شخص واحد في كل متاجرك، فالبريد نفسه في متجرين يأخذ مقعدًا واحدًا. ومن ينتظر الدخول يُحسب أيضًا. إذا انتقلت من Pro إلى Free، لا يُحذف أحد، لكن لا يمكنك إضافة المزيد حتى تصبح تحت الحد.\n\n## احذف شخصًا\n\nاضغط سلة المهملات بجوار اسمه، ثم **حذف**. يفقد الوصول إلى المتجر فورًا.\n\n## إذا أضافك أحد\n\nيظهر المتجر في قائمة المتاجر وفي **متاجري** تحت **متاجر مشتركة معك**، ومعه دورك. افتحه لترى الصفحات التي يسمح بها دورك.\n\nللتوقف، افتح **متاجري** واضغط **مغادرة** بجوار المتجر. تفقد الوصول فورًا، ويمكن لصاحبه إضافتك مرة أخرى.\n\nويمكنك أن تملك متاجرك الخاصة على طلبي أيضًا، وتظهر بجوار المتاجر المشتركة.\n\n## الخطوة التالية\n\n- [الباقة المجانية وPro](/payments/plans)\n- [الإعدادات العامة](/settings/general)"
    },
    {
     "path": "/settings/checkout",
@@ -6427,6 +6464,43 @@
      }
     ],
     "body": "In Tallaby you write your return, shipping and privacy policies once, and they show on ready-made pages in all your stores.\n\n## Write the policies\n\n1. Open **Store settings › Policies**.\n2. Write the **Return and replacement policy**, **Shipping policy** and **Privacy policy**.\n3. Save.\n\nThey show at `/returns`, `/shipping` and `/privacy`. If you leave one empty, general text with your store's name shows instead.\n\n## What should you write?\n\n- **Returns:** within how many days, in what condition, who pays for shipping, and how the money is returned.\n- **Shipping:** where you deliver, how long it takes and how much it costs.\n- **Privacy:** how you use customers' details.\n\nWrite what you'll really do, in short sentences. Laws differ between countries, so check those of the country you sell in.\n\n## Design the page yourself\n\nIf you create a page with the same address in the [editor](/design/sections-and-pages), it shows instead of the text written here.\n\n## What next\n\n- [Cancellations and returns](/orders/returns-and-cancellations)\n- [Header and footer](/design/header-and-footer)"
+   },
+   {
+    "path": "/settings/staff",
+    "section": "settings",
+    "title": "Staff",
+    "description": "Add people to help run your Tallaby store by email, give each one a role, and remove them at any time.",
+    "headings": [
+     {
+      "id": "add-a-person",
+      "text": "Add a person"
+     },
+     {
+      "id": "roles",
+      "text": "Roles"
+     },
+     {
+      "id": "what-stays-with-you",
+      "text": "What stays with you"
+     },
+     {
+      "id": "seats",
+      "text": "Seats"
+     },
+     {
+      "id": "remove-a-person",
+      "text": "Remove a person"
+     },
+     {
+      "id": "if-someone-added-you",
+      "text": "If someone added you"
+     },
+     {
+      "id": "what-next",
+      "text": "What next"
+     }
+    ],
+    "body": "Staff lets other people help run your Tallaby store, each with their own sign-in. Add them by email and pick a role. They see only what their role allows.\n\n## Add a person\n\n1. Open **Store settings › Staff**.\n2. Type their **Email** and pick a **Role**.\n3. Press **Add**.\n\nThere's no invite link to accept. If they already have a Tallaby account with that email, they can open the store right away. If not, they show as **Waiting to sign in** until they sign in to Tallaby with that email and confirm it. We also email them to tell them they were added.\n\nEach store has its own staff. To add someone to two stores, add them in each one.\n\n## Roles\n\n- **Store manager:** orders, customers, products, marketing, the website, reports, the App Center and most store settings. Can cancel a paid order and delete products forever.\n- **Orders staff:** orders, delivery, customers and the **Not completed** list. Can see products. Can't cancel a paid order.\n- **Products staff:** products, stock, categories, brands, reviews and photos.\n- **Website staff:** the website, its pages and photos. Can publish it, and change the logo and tab icon.\n\nTo change a role, pick a new one next to the person's name. It applies at once.\n\n## What stays with you\n\nOnly the store owner can open: the wallet and top-ups, earnings and payouts, plan and usage, payment methods, the domain, contact details, policies, phone alerts, staff, the Developer API and AI assistants, paid apps, and archiving or deleting the store.\n\nAI and email campaign credits your staff use come from your account.\n\n## Seats\n\n- **Free:** 2 people.\n- **Pro:** 10 people.\n\nA seat is one person across all your stores, so the same email in two stores takes one seat. People still waiting to sign in count too. If you move from Pro to Free, nobody is removed; you just can't add more until you're under the limit.\n\n## Remove a person\n\nPress the bin next to their name, then **Remove**. They lose access to the store right away.\n\n## If someone added you\n\nThe store shows in your store switcher and in **My stores**, under **Shared with you**, with your role. Open it to see the pages your role allows.\n\nTo stop helping, open **My stores**, then **Leave** next to the store. You lose access at once, and the owner can add you again.\n\nYou can still have your own stores on Tallaby. They show next to the shared ones.\n\n## What next\n\n- [Free and Pro plans](/payments/plans)\n- [General settings](/settings/general)"
    },
    {
     "path": "/settings/checkout",

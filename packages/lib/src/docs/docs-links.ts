@@ -94,6 +94,9 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "/stores/[storeId]/settings/protection": "/orders/order-protection",
   "/stores/[storeId]/settings/souq": "/settings/tallaby-souq",
   "/stores/[storeId]/settings/notifications": "/settings/phone-alerts",
+  "/stores/[storeId]/settings/staff": "/settings/staff",
+  // A store shared with the user opens here (F-09c).
+  "/stores/[storeId]/team-access": "/settings/staff#if-someone-added-you",
   "/stores/[storeId]/settings/trash": "/products/trash",
   "/settings/account/delete": "/settings/delete-account",
   "/help": "/settings/help-and-ideas",
