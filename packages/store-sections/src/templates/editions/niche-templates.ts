@@ -200,18 +200,20 @@ export const MAX_NICHE_ALTERNATES = 3;
  * photos live under `editions/<niche>-<key>/`.
  */
 export const NICHE_ALTERNATES: NicheAlternates = {
-  "menswear": ["tiraz", "hindam"],
-  "tshirts": ["sibgha"],
-  "kidswear": ["burum"],
+  "menswear": ["tiraz", "hindam", "liwan"],
+  "tshirts": ["sibgha", "hibr"],
+  "kidswear": ["burum", "mahd"],
   "lingerie-sleepwear": ["duha"],
-  "womens-boutique": ["siyyan"],
+  "womens-boutique": ["siyyan", "khuzama"],
   "pants-jeans": ["haffa"],
+  "crochet-embroidery": ["sinnara"],
+  "handmade-gifts": ["buqja"],
   "phone-cases": ["ghilaf"],
   "chargers-cables": ["wamda"],
   "mobiles": ["ishara"],
   "makeup": ["mirah"],
   "skincare": ["ghasool"],
-  "perfumes": ["anbar"],
+  "perfumes": ["anbar", "razaz"],
   "modest-wear": ["riwaq"],
   "haircare": ["khusla"],
 };

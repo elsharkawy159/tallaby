@@ -129,6 +129,13 @@ export const TEMPLATE_RELEASES: Readonly<Record<string, TemplateRelease>> = {
   "ishara": { version: 1, added: "2026-12-17" },
   "wamda": { version: 1, added: "2026-12-17" },
   "ghilaf": { version: 1, added: "2026-12-17" },
+  "hibr": { version: 1, added: "2026-12-18" },
+  "buqja": { version: 1, added: "2026-12-18" },
+  "sinnara": { version: 1, added: "2026-12-18" },
+  "khuzama": { version: 1, added: "2026-12-18" },
+  "mahd": { version: 1, added: "2026-12-18" },
+  "razaz": { version: 1, added: "2026-12-18" },
+  "liwan": { version: 1, added: "2026-12-18" },
   "khodra": { version: 1, added: "2026-12-05" },
 };
 

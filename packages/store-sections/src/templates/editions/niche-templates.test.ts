@@ -69,7 +69,7 @@ describe("NICHE_TEMPLATES", () => {
     const served = [...NICHE_TEMPLATES.map((row) => row.template), ...Object.values(NICHE_ALTERNATES).flat()];
     // Landing themes are a separate kind with their own list (`LANDING_TEMPLATES`, landing-templates.test.ts).
     expect(CODE_TEMPLATES.filter((t) => t.key !== CLASSIC_KEY && t.category !== LANDING_CATEGORY && !served.includes(t.key)).map((t) => t.key)).toEqual([]);
-    expect(CODE_TEMPLATES).toHaveLength(113);
+    expect(CODE_TEMPLATES).toHaveLength(120);
     // A template borrowed from another industry moved to its niche's, so the niche's tab lists it.
     // kasr moved from fashion to shoes & bags with its Liquid theme (2026-12-15): no exception left.
     for (const row of NICHE_TEMPLATES) {

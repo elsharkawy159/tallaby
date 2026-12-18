@@ -2994,6 +2994,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-12-18 — F-148i Demand-led themes: Hibr, Buqja, Sinnara, Khuzama, Mahd, Razaz, Liwan (owner: "finalize them, don't make new themes")
+
+- **Finished (on `main`, not pushed, no migration):** `hibr` (tshirts #3: print studio), `buqja` (handmade-gifts), `sinnara` (crochet-embroidery), `khuzama` (womens-boutique #3), `mahd` (kidswear #3: babies), `razaz` (perfumes #3: pastel, gifts and travel sizes) and `liwan` (menswear #4: traditional). Native Liquid kit themes with their own Codex photos (every file a theme points at, `REMADE` maps included, is in `library-media`), registered in `CATALOG`, `NICHE_ALTERNATES` and `TEMPLATE_RELEASES`, card screenshots re-shot, 120 templates.
+- **Fixes at finish:** Razaz's primary moved from `#8a2b7f` to `#8f2a72` (27.7° from Ghasool's plum, under the 30° palette rule); Buqja's industry test now lists Sinnara since it is registered.
+- **Not done:** theme-share images and changelog entries (a theme gets its entry the day it goes live).
+
 ### 2026-12-17 — F-148i Demand-led themes: Ishara, Wamda and Ghilaf (electronics) (owner: "Keep doing new themes")
 
 - **Built (on `main`, not pushed, no migration):** `ishara` (mobiles: deep violet, a spec-sheet comparison of 2–4 of the store's own phones whose demo specs show only on the demo, framed cards), `wamda` (chargers-cables: copper and graphite, a drawn port board linking connectors to categories, a socket footer) and `ghilaf` (phone-cases: berry and lemon stickers, a "pick your phone" finder with CSS phone outlines linking to categories, a sticker-sheet footer). Their own Codex photos, six-axis tests, card screenshots and theme-share images. NICHE_ALTERNATES gains mobiles, chargers-cables and phone-cases; 113 templates.
