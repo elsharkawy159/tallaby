@@ -70,7 +70,7 @@ async function EditProductPageContent({
       // The store owner's pricing settings (a staff member gets the owner's, F-09d).
       loadSellerPricing(access),
       loadSellerTaxonomyOptions(taxonomyScopeOf(access)),
-      loadProductLinkHost(sellerId),
+      loadProductLinkHost(sellerId, store.id),
       loadProductSocialProof(sellerId, productId, access.inStore),
       // The store's price rounding rule (F-112b): the form shows the price that will be saved.
       loadProductStoreRounding(access),

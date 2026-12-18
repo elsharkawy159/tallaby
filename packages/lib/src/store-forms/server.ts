@@ -38,6 +38,8 @@ const isUuid = (value: unknown): value is string => typeof value === "string" &&
 
 export type FormResult<T, E extends string> = { success: true; data: T } | { success: false; error: E };
 export type FormWriteError = "not_found" | "store_read_only" | "invalid_input" | "limit_reached";
+/** `has_submissions`: `onlyIfNoSubmissions` was asked and the form has submissions (they would go with it). */
+export type FormDeleteError = FormWriteError | "has_submissions";
 
 export type StoreFormSummary = {
   id: string;
@@ -163,11 +165,11 @@ async function writableStore(tx: Tx, sellerId: string, storeId: string) {
   if (store.status !== "active") throw new FormsError("store_read_only");
 }
 
-async function runWrite<T>(q: Queryable, fn: (tx: Tx) => Promise<T>): Promise<FormResult<T, FormWriteError>> {
+async function runWrite<T, E extends string = FormWriteError>(q: Queryable, fn: (tx: Tx) => Promise<T>): Promise<FormResult<T, E>> {
   try {
     return { success: true, data: await q.transaction(fn) };
   } catch (error) {
-    if (error instanceof FormsError) return { success: false, error: error.code as FormWriteError };
+    if (error instanceof FormsError) return { success: false, error: error.code as E };
     throw error;
   }
 }
@@ -232,16 +234,36 @@ export async function updateStoreForm(
   });
 }
 
-/** Deletes a form and (cascade) its submissions. */
+/**
+ * Deletes a form; its submissions go with it (ON DELETE CASCADE). With
+ * `onlyIfNoSubmissions` (a staff member who may not delete customers' data),
+ * a form with any submission is kept and `has_submissions` returned. The form
+ * row is locked first, so a new submission waits until the delete is done.
+ */
 export async function deleteStoreForm(
   sellerId: string,
   storeId: string,
   formId: string,
   q: Queryable = db,
-): Promise<FormResult<{ id: string }, FormWriteError>> {
+  options: { onlyIfNoSubmissions?: boolean } = {},
+): Promise<FormResult<{ id: string }, FormDeleteError>> {
   if (!isUuid(formId)) return { success: false, error: "not_found" };
-  return runWrite(q, async (tx) => {
+  return runWrite<{ id: string }, FormDeleteError>(q, async (tx) => {
     await writableStore(tx, sellerId, storeId);
+    if (options.onlyIfNoSubmissions) {
+      const [form] = await tx
+        .select({ id: storeForms.id })
+        .from(storeForms)
+        .where(and(eq(storeForms.id, formId), eq(storeForms.storeId, storeId)))
+        .for("update");
+      if (!form) throw new FormsError("not_found");
+      const [{ total } = { total: 0 }] = await tx
+        .select({ total: count() })
+        .from(storeFormSubmissions)
+        // By form only: that is the key the cascade deletes on.
+        .where(eq(storeFormSubmissions.formId, formId));
+      if (Number(total) > 0) throw new FormsError("has_submissions");
+    }
     const deleted = await tx
       .delete(storeForms)
       .where(and(eq(storeForms.id, formId), eq(storeForms.storeId, storeId)))

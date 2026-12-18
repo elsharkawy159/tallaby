@@ -176,7 +176,12 @@ describe.skipIf(!TEST_DATABASE_URL)("store forms (integration)", () => {
     expect(await deleteFormSubmissions(w.a.sellerId, w.a.a1, rows.map((r) => r.id), db)).toEqual({ success: true, data: { deleted: 1 } });
     const extra = await createStoreForm(w.a.sellerId, w.a.a1, { ...contact, name: "Temp" }, db);
     if (!extra.success) throw new Error("create failed");
+    // onlyIfNoSubmissions (staff without customers.manage) deletes an empty form only.
+    const empty = await createStoreForm(w.a.sellerId, w.a.a1, { ...contact, name: "Empty" }, db);
+    if (!empty.success) throw new Error("create failed");
+    expect(await deleteStoreForm(w.a.sellerId, w.a.a1, empty.data.id, db, { onlyIfNoSubmissions: true })).toEqual({ success: true, data: { id: empty.data.id } });
     await submitStoreForm(w.a.a1, extra.data.id, { name: "T", email: "t@t.co" }, meta(null), db);
+    expect(await deleteStoreForm(w.a.sellerId, w.a.a1, extra.data.id, db, { onlyIfNoSubmissions: true })).toEqual({ success: false, error: "has_submissions" });
     expect(await deleteStoreForm(w.a.sellerId, w.a.a1, extra.data.id, db)).toEqual({ success: true, data: { id: extra.data.id } });
     const left = await db.select({ id: s.storeFormSubmissions.id }).from(s.storeFormSubmissions).where(eq(s.storeFormSubmissions.formId, extra.data.id));
     expect(left).toEqual([]);

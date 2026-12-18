@@ -493,7 +493,7 @@ Task format: **ID · Priority · deps** — what to do. Files are proposals; re-
 
 **Why:** Sellers with a team share one password today.
 **What:** Invite staff by email to one or more stores with roles (orders only, products, full). Staff never see wallet/payout unless allowed.
-**Status:** [In progress] 2026-12-16. Owner 2026-12-16 lifted the delay: "admin seller can add an email of his staff member to have access to his store, the admin's store should be added directly to the member staff account stores with the allowed access depends on his role … do the recommendations". Design revision 2 (per-store membership, no accept step, roles manager / orders / products / website, owner-only money, domains, keys and staff, seats Free 2 / Pro 10): [`docs/superpowers/specs/2026-10-30-staff-accounts-design.md`](docs/superpowers/specs/2026-10-30-staff-accounts-design.md) §0.
+**Status:** [Live] 2026-12-18 (docs page and changelog; the review fixes of 2026-12-18 wait for the next deploy; manual E2E still open). Owner 2026-12-16 lifted the delay: "admin seller can add an email of his staff member to have access to his store, the admin's store should be added directly to the member staff account stores with the allowed access depends on his role … do the recommendations". Design revision 2 (per-store membership, no accept step, roles manager / orders / products / website, owner-only money, domains, keys and staff, seats Free 2 / Pro 10): [`docs/superpowers/specs/2026-10-30-staff-accounts-design.md`](docs/superpowers/specs/2026-10-30-staff-accounts-design.md) §0.
 
 - **F-09a · P1 · deps: —** Design note and security review (revision 2, 2026-12-16: per-store staff).
 - **F-09b · P1 · deps: F-09a** Migration `0212_store_staff.sql` (`store_staff`, `seller_audit_log`), schema mirror, `@workspace/lib/staff` (permissions, add / role / remove / leave / list / link by confirmed email, seats, audit), `maxStaff` in plans.
@@ -2595,7 +2595,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-09b Staff migration + `@workspace/lib/staff` (2026-12-16; 0212 applied on production 2026-12-16 after a rolled-back dry run; DB integration test not run, no TEST_DATABASE_URL)
 - [x] F-09c Staff dashboard foundation + Staff page (2026-12-16; inert until 0212 is applied)
 - [x] F-09d Open areas to staff (orders + customers, products, website, store settings + apps + marketing + reports done 2026-12-16)
-- [ ] F-09e Guard test, E2E, docs and changelog
+- [x] F-09e Guard test, docs and changelog (2026-12-18; review fixes done; manual two-account E2E not run yet)
 - [x] F-10a Inventory migration (2026-10-30, uncommitted; 0125 on staging)
 - [x] F-10b Stock movements + low-stock alert (2026-10-30, uncommitted)
 - [x] F-11a Product feed route (2026-10-30, uncommitted; `/api/feeds/products.{xml,csv}`)
@@ -3061,6 +3061,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Docs (fb05f3fff):** `docs/section-rules.md` §6 and `docs/template-rules.md` §6a match the code and the levels; store-templates skill updated; new docs page `code/motion` (ar, en), Motion on `design/sections-and-pages`, bundle regenerated; code editor help lists `data-tl-motion`.
 - **Checks:** store-sections and store-editor typecheck clean; store-editor 734/734, marketing docs 254/254; store-sections full suite fails only under parallel load (Liquid 50 ms render limit), every failing file passes alone (checked by the lead). No migration, nothing deployed.
 - **Next:** M2 (pinned scenes, page transitions, editor Play motion) and L-A, waiting for the owner's go.
+
+### 2026-12-18 — F-09e Staff accounts: review, fixes, docs and changelog (owner: "ensure that the store staff members system is finished and works well")
+
+- **Review:** two independent reviews of F-09b–d found no cross-store leak. Fixed: staff can no longer open an archived or suspended store (`not_found`), while its owner can still change roles and remove people there (add still needs an active store); a member whose own account is suspended (`users.is_suspended`) or whose own seller row is pending/suspended is refused (`seller_blocked`; no users row passes); order and stock actions record the staff member as actor (`runSellerOrderAction`/`restockSellerReturn` `actorId`, default the owner; no money logic changed); adds are capped at 20 per owner per 24 h from `seller_audit_log`, and a re-add of the same email to the same store within 24 h sends no second email; adds also lock the email (25-store cap race); Google Sheets connect is owner-only again and the daily cron skips connections made by someone who is no longer the owner or an active member; staff product checks fail closed while `stores_catalog_split` is off; website staff can't delete a form that has submissions without `customers.manage`; staff get no AI credit balance; URL import and the link preview show only that store's custom domain; `bulkCreateProductsAction` uses the owner for price rounding; `supabase/server.ts` is no longer a `"use server"` module.
+- **Guard test hardened:** `lib/auth/server-actions-guarded.test.ts` splits files into top-level statements, reads typed and wrapper consts, fails on any unrecognised export form, and no longer counts a bare session read as a guard (three exports got a real guard; the rest are allowlisted with reasons, six of them unused legacy reads to delete later).
+- **UX:** the member page lists the areas the role opens (same as the sidebar) instead of "opens here soon"; the Store manager hint lists every owner-only area; users with only shared stores get "Create your own store" (signup).
+- **Docs:** docs.tallaby.com `/settings/staff` (ar/en), linked from Store settings › Staff and the member page; `NOT_LIVE_SETTINGS` removed; changelog entry `store-staff` (roadmap F-09). No migration.
+- **Not done:** manual two-account E2E (no test accounts here); DB integration tests (no `TEST_DATABASE_URL`); per-write `seller_audit_log` rows for staff writes (design §0.5; only actor columns so far); a removed member's Google token isn't revoked (the cron filter stops the data).
 
 ### 2026-12-16 — F-09 Staff accounts: delay lifted, design revision 2 (owner: "plan for the system and start work on it … do the recommendations")
 

@@ -60,12 +60,14 @@ export function checkStoreAccess(
  *
  * - No membership (none, removed, left, another store, a deleted store, or the
  *   owner's seller row missing) → `not_found`: existence is never revealed.
+ * - The store isn't active (archived or suspended) → `not_found` too, for
+ *   reading and writing: staff only work in live stores (the owner keeps a
+ *   read-only view through checkStoreAccess).
  * - The owner is pending or suspended → `seller_blocked`, as for the owner
  *   (a blocked owner blocks their staff in that store too).
  * - The role lacks the permission → `forbidden`. `"member"` asks only for an
  *   active membership (the shared store's landing page).
- * - Writing in an archived or suspended store → `store_read_only`; publishing
- *   while the owner is restricted → `publish_blocked`, as for the owner.
+ * - Publishing while the owner is restricted → `publish_blocked`, as for the owner.
  */
 export type StaffStoreRecord = {
   role: string;
@@ -81,12 +83,35 @@ export function checkStaffStoreAccess(
   options: AccessOptions,
 ): AccessResult {
   if (!membership || !isStaffRole(membership.role)) return { ok: false, code: "not_found" };
+  if (membership.storeStatus !== "active") return { ok: false, code: "not_found" };
   const owner = checkSellerAccess(membership.ownerStatus, options);
   if (!owner.ok) return owner.code === "no_seller" ? { ok: false, code: "not_found" } : owner;
   if (permission !== "member" && !roleHas(membership.role, permission)) return { ok: false, code: "forbidden" };
-  const writing = options.forWrite || options.forPublish;
-  if (writing && membership.storeStatus !== "active") return { ok: false, code: "store_read_only" };
   if (options.forPublish && membership.ownerStatus !== "approved") return { ok: false, code: "publish_blocked" };
+  return { ok: true };
+}
+
+/**
+ * The staff member's OWN standing (not the owner's): an admin-suspended user
+ * (`users.is_suspended`) or a user whose own seller account is blocked (what
+ * checkSellerAccess refuses: pending or suspended) acts in no shared store.
+ * No own seller row is fine (most staff have none). No users row is fine too:
+ * a suspension can only be recorded on that row, and refusing would lock out a
+ * real member whose row was never made.
+ */
+export type StaffActorStanding = {
+  /** users.is_suspended */
+  suspended: boolean;
+  /** The actor's own sellers.status; null when they have no seller account. */
+  ownSellerStatus: string | null;
+};
+
+export function checkStaffActor(standing: StaffActorStanding | null): AccessResult {
+  if (!standing) return { ok: true };
+  if (standing.suspended) return { ok: false, code: "seller_blocked" };
+  if (standing.ownSellerStatus !== null && !checkSellerAccess(standing.ownSellerStatus, {}).ok) {
+    return { ok: false, code: "seller_blocked" };
+  }
   return { ok: true };
 }
 

@@ -61,8 +61,10 @@ describe("findSelectableSharedStore (F-09c)", () => {
     await expect(findSelectableSharedStore(USER, STORE)).resolves.toBeNull();
   });
 
-  it("refuses an archived store and a blocked owner", async () => {
+  it("refuses an archived or suspended store and a blocked owner", async () => {
     mocks.loadActiveMembership.mockResolvedValue(member({ storeStatus: "archived" }));
+    await expect(findSelectableSharedStore(USER, STORE)).resolves.toBeNull();
+    mocks.loadActiveMembership.mockResolvedValue(member({ storeStatus: "suspended" }));
     await expect(findSelectableSharedStore(USER, STORE)).resolves.toBeNull();
     mocks.loadActiveMembership.mockResolvedValue(member({ ownerStatus: "suspended" }));
     await expect(findSelectableSharedStore(USER, STORE)).resolves.toBeNull();

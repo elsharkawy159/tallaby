@@ -83,7 +83,9 @@ export async function requireProductStore(
   const shared = staff ? await resolveStaffStore(storeId, staff, storeAccess) : null;
   if (shared) {
     const { actor, seller, store } = shared;
-    return { actor, seller, store, catalogSplit, inStore: productInStore(store.id, { catalogSplit, scope: "managed" }) };
+    // Before the split the catalog is the owner's whole account: staff of one store get none of it (fail closed).
+    if (!catalogSplit) throw new AccessError("not_found");
+    return { actor, seller, store, catalogSplit, inStore: productInStore(store.id, { catalogSplit, scope: "managed", actor: "staff" }) };
   }
   const { seller, store } = await requireStore(typeof storeId === "string" ? storeId : "", storeAccess);
   return {
@@ -151,7 +153,7 @@ export async function requireStoreProduct(
   const ctx = await requireProductStore(storeId, options);
   const ok =
     typeof productId === "string" &&
-    (await storeHasProduct(ctx.store.id, productId, { catalogSplit: ctx.catalogSplit, scope: "managed" }));
+    (await storeHasProduct(ctx.store.id, productId, { catalogSplit: ctx.catalogSplit, scope: "managed", actor: ctx.actor.kind }));
   if (!ok) throw new AccessError("not_found");
   return ctx;
 }

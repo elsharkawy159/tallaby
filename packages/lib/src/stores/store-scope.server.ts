@@ -86,6 +86,12 @@ export type ProductInStoreOptions = {
   /** Whether the catalog split has run (`stores_catalog_split`). Required: this SQL builder never reads the switch. */
   catalogSplit: boolean;
   scope?: ProductStoreScope;
+  /**
+   * `staff`: a staff member of the store acts (F-09d). Before the split the
+   * catalog is the owner's whole account, which a member of one store must
+   * never reach, so this matches nothing (fail closed). Default `owner`.
+   */
+  actor?: "owner" | "staff";
 };
 
 /**
@@ -110,7 +116,8 @@ export function productInStoreOf(storeIdColumn: SQL, options: ProductInStoreOpti
   return productInStoreSql(storeIdColumn, options);
 }
 
-function productInStoreSql(storeId: SQL, { catalogSplit, scope = "shown" }: ProductInStoreOptions): SQL {
+function productInStoreSql(storeId: SQL, { catalogSplit, scope = "shown", actor = "owner" }: ProductInStoreOptions): SQL {
+  if (actor === "staff" && !catalogSplit) return sql`false`;
   const store =sql`scope_store.id = ${storeId} AND scope_store.deleted_at IS NULL AND scope_store.seller_id = ${products.sellerId}`;
   if (catalogSplit) {
     return sql`(${products.storeId} = ${storeId} AND EXISTS (SELECT 1 FROM ${stores} scope_store WHERE ${store}))`;
@@ -166,6 +173,8 @@ export type StoreProductOptions = {
   catalogSplit?: boolean;
   /** Before the split: `shown` (default) or `managed`; see `ProductStoreScope`. */
   scope?: ProductStoreScope;
+  /** `staff`: nothing matches before the split (see `ProductInStoreOptions.actor`). */
+  actor?: "owner" | "staff";
 };
 
 /**
@@ -186,7 +195,7 @@ export async function storeHasProduct(
   const [row] = await q
     .select({ ok: sql<boolean>`true` })
     .from(products)
-    .where(and(eq(products.id, productId), productInStore(storeId, { catalogSplit, scope: options.scope })))
+    .where(and(eq(products.id, productId), productInStore(storeId, { catalogSplit, scope: options.scope, actor: options.actor })))
     .limit(1);
   return Boolean(row);
 }

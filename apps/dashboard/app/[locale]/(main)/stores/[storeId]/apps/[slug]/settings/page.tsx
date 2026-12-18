@@ -32,5 +32,5 @@ async function AppSettingsPageContent({ params }: { params: Promise<{ storeId: s
   if (staff && !staffMayUseApp(manifest)) notFound();
   if (!manifest.settingsRoute) redirect({ href: appPaths.detail(store.id, manifest), locale: await getLocale() });
 
-  return <div className="flex flex-col gap-5">{await APP_SETTINGS_SCREENS[manifest.settingsRoute]({ store, manifest, state, readOnly })}</div>;
+  return <div className="flex flex-col gap-5">{await APP_SETTINGS_SCREENS[manifest.settingsRoute]({ store, manifest, state, readOnly, staff })}</div>;
 }

@@ -66,8 +66,11 @@ export async function POST(request: NextRequest) {
   // The store comes from the session seller; requireStore refuses a foreign or read-only one.
   // A manager of a shared store (store.settings, F-09d) uses the OWNER's credits and daily cap.
   let sellerId: string;
+  let isStaff: boolean;
   try {
-    sellerId = (await requireStoreOrStaff(String(body?.storeId ?? ""), "store.settings", { forWrite: true })).seller.sellerId;
+    const access = await requireStoreOrStaff(String(body?.storeId ?? ""), "store.settings", { forWrite: true });
+    sellerId = access.seller.sellerId;
+    isStaff = access.actor.kind === "staff";
   } catch (error) {
     if (!isAccessError(error)) throw error;
     if (error.code === "not_found") return fail("notFound");
@@ -124,7 +127,8 @@ export async function POST(request: NextRequest) {
     // No zones means the seller got nothing for the credit.
     if (cached || !zones.length) await giveBack();
     if (!zones.length) return fail("noZones");
-    const credits = billing.usdLive ? await getAiCreditStatus(sellerId).catch(() => null) : null;
+    // The balance is the owner's account data: staff don't see it (owner-only, like the wallet).
+    const credits = billing.usdLive && !isStaff ? await getAiCreditStatus(sellerId).catch(() => null) : null;
     return NextResponse.json<AiZonesResponse>({
       ok: true,
       zones,

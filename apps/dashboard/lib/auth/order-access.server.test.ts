@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
   orders: [] as { id: string; storeId: string | null; storeSellerId: string | null }[],
   memberships: [] as { userId: string; storeId: string; role: string; status: string }[],
   ordersLocked: false,
+  blockedActors: [] as string[],
 }));
 
 vi.mock("@workspace/db", () => {
@@ -65,6 +66,10 @@ vi.mock("@/lib/staff/memberships.server", () => ({
     const owner = state.rows.sellers.find((s) => s.id === store?.sellerId);
     return { id: "m", role: m.role, sellerId: store?.sellerId, storeStatus: store?.status, ownerStatus: owner?.status ?? null };
   },
+}));
+// The staff member's own standing: blocked only when listed in state.blockedActors.
+vi.mock("@/lib/staff/actor-standing.server", () => ({
+  loadActorStanding: async (userId: string) => ({ suspended: state.blockedActors.includes(userId), ownSellerStatus: null }),
 }));
 vi.mock("@workspace/lib/billing/order-lock", () => ({ getOrderLock: async () => ({ ordersLocked: state.ordersLocked }) }));
 vi.mock("@workspace/lib/billing/server", () => ({ getBillingState: vi.fn() }));
@@ -131,6 +136,7 @@ beforeEach(() => {
   ];
   state.memberships = [];
   state.ordersLocked = false;
+  state.blockedActors = [];
 });
 
 describe("the owner path is unchanged", () => {
@@ -235,6 +241,26 @@ describe("staff of ANOTHER store and removed members", () => {
       expect(await codeOf(() => resolveSharedOrders([ORDER, ORDER_2], "orders.manage"))).toBe("not_found");
       expect(await codeOf(() => resolveSharedStore(STORE, "orders.view"))).toBe("not_found");
     }
+  });
+
+  it("an archived or suspended store's orders are not_found for its staff (resolveSharedOrders, requireOrderAccess, resolveStaffStore)", async () => {
+    member("manager");
+    for (const status of ["archived", "suspended"]) {
+      state.rows.stores[0] = storeRow(STORE, OWNER, { status });
+      expect(await codeOf(() => requireOrderAccess(ORDER, "orders.view"))).toBe("not_found");
+      expect(await codeOf(() => resolveSharedOrders([ORDER, ORDER_2], "orders.manage"))).toBe("not_found");
+      expect(await codeOf(() => resolveSharedStore(STORE, "orders.view"))).toBe("not_found");
+      expect(await codeOf(() => resolveStaffStore(STORE, "products.view"))).toBe("not_found");
+    }
+  });
+
+  it("a member whose own account is suspended is blocked everywhere", async () => {
+    member("manager");
+    state.blockedActors = [STAFF];
+    expect(await codeOf(() => requireOrderAccess(ORDER, "orders.view"))).toBe("seller_blocked");
+    expect(await codeOf(() => resolveSharedOrders([ORDER], "orders.manage"))).toBe("seller_blocked");
+    expect(await codeOf(() => resolveSharedStore(STORE, "orders.view"))).toBe("seller_blocked");
+    expect(await codeOf(() => resolveStaffStore(STORE, "products.view"))).toBe("seller_blocked");
   });
 
   it("marketplace orders stay owner only", async () => {

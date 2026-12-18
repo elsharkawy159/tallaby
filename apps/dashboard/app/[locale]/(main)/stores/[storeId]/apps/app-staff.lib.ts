@@ -30,6 +30,20 @@ export function staffMayUseApp(app: Pick<AppManifest, "id" | "mechanism" | "pric
 }
 
 /**
+ * Providers whose connection is an OAuth grant of the connecting person's OWN
+ * account: Google Sheets. A staff member's Google account would keep getting
+ * the store's customer data (the daily export) after they leave, so only the
+ * owner connects it; staff may still use the owner's connection (create the
+ * sheet, export, disconnect). The OAuth routes refuse staff (requireStore).
+ */
+const OWNER_ONLY_CONNECT_PROVIDERS: ReadonlySet<string> = new Set(["google_sheets"]);
+
+/** Whether a staff member may CONNECT this provider (not only use it). */
+export function staffMayConnectProvider(provider: string): boolean {
+  return staffMayUseProvider(provider) && !OWNER_ONLY_CONNECT_PROVIDERS.has(provider);
+}
+
+/**
  * The same rule for a `store_integrations.provider` (connect, disconnect): the
  * app that stores its connection under it. Deny by default: a provider no app
  * names (or a payment gateway's) is the owner's.

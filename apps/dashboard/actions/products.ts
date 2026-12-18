@@ -909,7 +909,9 @@ export async function bulkCreateProductsAction(
       errors: [],
     };
 
-    const priceRounding = await loadStorePriceRounding(session.user.id, storeId);
+    // A staff member of this shared store creates in the OWNER's account (F-09d), as bulkInsertProductsAction.
+    const { sellerId } = await requireProductSeller(storeId, "products.manage");
+    const priceRounding = await loadStorePriceRounding(sellerId, storeId);
     for (let index = 0; index < products.length; index++) {
       const product = products[index];
       if (!product) continue;

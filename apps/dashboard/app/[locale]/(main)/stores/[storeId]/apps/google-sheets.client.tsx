@@ -24,12 +24,15 @@ export function GoogleSheetsPanel({
   storeId,
   current,
   readOnly,
+  canConnect = true,
   onRemoved,
   onClose,
 }: {
   storeId: string;
   current?: StoreIntegrationSummary;
   readOnly: boolean;
+  /** False for staff: only the store owner connects Google (F-09d). */
+  canConnect?: boolean;
   onRemoved: () => void;
   onClose: () => void;
 }) {
@@ -110,10 +113,11 @@ export function GoogleSheetsPanel({
           </Note>
         )}
         {connected && <p className="text-xs text-(--s-faint)">{t("googleSheets.dailyNote")}</p>}
+        {!connected && !canConnect && <Note tone="amber">{t("googleSheets.ownerOnlyConnect")}</Note>}
       </div>
       <SheetFooter className={APP_DRAWER_FOOTER_CLASS}>
         {!connected ? (
-          readOnly ? (
+          readOnly || !canConnect ? (
             <SellerButton disabled>{t("googleSheets.connect")}</SellerButton>
           ) : (
             <SellerButton asChild>

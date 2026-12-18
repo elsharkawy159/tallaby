@@ -22,9 +22,12 @@ import {
 /**
  * Store settings › Staff (ROADMAP.md F-09c,
  * docs/superpowers/specs/2026-10-30-staff-accounts-design.md §0). OWNER ONLY:
- * every action runs `requireStore(storeId, { forWrite: true })`, which accepts
- * only the session seller's own store, so a staff member (of this store or any
- * other) gets "not found", like a stranger. The owner account and the actor
+ * every action runs `requireStore(storeId, …)`, which accepts only the
+ * session seller's own (not deleted) store, so a staff member (of this store
+ * or any other) gets "not found", like a stranger. Adding needs an active
+ * store (`forWrite`); changing a role and removing also work in an archived
+ * or suspended store, so the owner can always take access away (staff can't
+ * open such a store anyway: checkStaffStoreAccess). The owner account and the actor
  * come from the session, never from the client; the service re-checks the
  * store and every row in SQL and writes the audit row.
  */
@@ -70,10 +73,13 @@ export async function addStaffMemberAction(storeId: string, input: unknown): Pro
     if (!result.ok) return fail(staffErrorKey(result.code));
 
     // Best effort: a failed email never fails the add (the backend sends once per row).
-    try {
-      await sendStoreStaffAddedEmail({ staffId: result.member.id, locale: await getLocale() });
-    } catch (error) {
-      console.error("[store-staff] member email failed", error instanceof Error ? error.name : "error");
+    // None when this email was already added to this store in the last 24 hours (no repeat mail).
+    if (result.notify) {
+      try {
+        await sendStoreStaffAddedEmail({ staffId: result.member.id, locale: await getLocale() });
+      } catch (error) {
+        console.error("[store-staff] member email failed", error instanceof Error ? error.name : "error");
+      }
     }
     revalidateDashboardPath(`/stores/${store.id}/settings/staff`);
     return { success: true, member: view(result.member) };
@@ -84,7 +90,8 @@ export async function addStaffMemberAction(storeId: string, input: unknown): Pro
 
 export async function changeStaffRoleAction(storeId: string, input: unknown): Promise<StaffActionResult<{ changed: boolean }>> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    // No forWrite: the owner may change roles in an archived or suspended store too.
+    const { seller, store } = await requireStore(String(storeId));
     const parsed = changeStaffRoleInputSchema.safeParse(input);
     if (!parsed.success) return fail("invalidRole");
     if (!limiter.check(`store-staff:${seller.sellerId}`)) return fail("rateLimited");
@@ -105,7 +112,8 @@ export async function changeStaffRoleAction(storeId: string, input: unknown): Pr
 
 export async function removeStaffMemberAction(storeId: string, input: unknown): Promise<StaffActionResult> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    // No forWrite: the owner can always remove a member, even from an archived or suspended store.
+    const { seller, store } = await requireStore(String(storeId));
     const parsed = removeStaffInputSchema.safeParse(input);
     if (!parsed.success) return fail("notFound");
     if (!limiter.check(`store-staff:${seller.sellerId}`)) return fail("rateLimited");

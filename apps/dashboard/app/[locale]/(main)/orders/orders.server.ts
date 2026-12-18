@@ -35,9 +35,11 @@ import type { StockShortage } from "./orders.types";
  * as for the API. The owner path is unchanged.
  */
 
-/** A staff member's store scope for runSellerOrderAction; nothing for the owner. */
-const staffScope = (access: { storeId: string | null; canRefund: boolean }) =>
-  access.storeId ? { storeId: access.storeId, ...(access.canRefund ? {} : { refusePaidCancel: true }) } : {};
+/** A staff member's store scope and actor for runSellerOrderAction; nothing for the owner. */
+const staffScope = (access: { storeId: string | null; canRefund: boolean; userId: string }) =>
+  access.storeId
+    ? { storeId: access.storeId, actorId: access.userId, ...(access.canRefund ? {} : { refusePaidCancel: true }) }
+    : {};
 
 type ActionResult =
   /** `tallabyPayRefundRequested`: the cancel also sent Tallaby a refund request (F-100d); the toast says so. */
@@ -103,9 +105,9 @@ export async function restockReturnedOrder(input: unknown): Promise<ActionResult
   const t = await getTranslations("orders.errors");
   try {
     const { orderId } = z.object({ orderId: z.uuid() }).parse(input);
-    const { sellerId, storeId } = await requireOrderAccess(orderId, "orders.manage");
-    // Staff: the order must be in their store, in the same SQL (F-09d).
-    await (storeId ? restockSellerReturn(sellerId, orderId, effects, storeId) : restockSellerReturn(sellerId, orderId, effects));
+    const { sellerId, storeId, userId } = await requireOrderAccess(orderId, "orders.manage");
+    // Staff: the order must be in their store, in the same SQL (F-09d), and the stock moves are theirs.
+    await (storeId ? restockSellerReturn(sellerId, orderId, effects, storeId, userId) : restockSellerReturn(sellerId, orderId, effects));
     revalidateDashboardPath("/stores/[storeId]/orders", "layout");
     return { success: true };
   } catch (error) {
@@ -183,6 +185,7 @@ async function bulkUpdateSharedOrders(
     try {
       await runSellerOrderAction(access.seller.sellerId, orderId, action, undefined, effects, {
         storeId: access.store.id,
+        actorId: access.actor.userId,
         ...(access.actor.permissions.includes("orders.refund") ? {} : { refusePaidCancel: true }),
       });
       done += 1;

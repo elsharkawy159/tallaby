@@ -32,7 +32,7 @@ async function AddProductPageContent({ params }: { params: Promise<{ storeId: st
     getAllCategories(),
     loadSellerPricing(access),
     loadSellerTaxonomyOptions(taxonomyScopeOf(access)),
-    loadProductLinkHost(seller.sellerId),
+    loadProductLinkHost(seller.sellerId, access.store.id),
     // The store's price rounding rule (F-112b): the form shows the price that will be saved.
     loadProductStoreRounding(access),
     // A shipping rule reads weight (F-150f): the form asks for it.

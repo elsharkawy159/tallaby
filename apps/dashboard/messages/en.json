@@ -530,6 +530,7 @@
     "switchStore": "Switch store",
     "yourStores": "My stores",
     "createStore": "Create store",
+    "createOwnStore": "Create your own store",
     "storeUsage": "{count} of {max}",
     "primaryStore": "Main store",
     "archived": "Archived",
@@ -4661,6 +4662,7 @@
       "description": "Stores other sellers added you to.",
       "onlyTitle": "My stores",
       "onlyDescription": "Stores other sellers added you to.",
+      "createOwn": "Create your own store",
       "open": "Open",
       "archived": "Archived",
       "leave": "Leave",
@@ -4785,7 +4787,7 @@
     "website": "Website staff"
   },
   "staffRoleHints": {
-    "manager": "Everything in the store except money, plan, domains, staff and deleting it.",
+    "manager": "Everything except money, plan, domain, payment methods, contact, policies, staff and paid apps.",
     "orders": "Orders, delivery and customers. Can see products.",
     "products": "Products, stock, categories, brands, reviews and photos.",
     "website": "The website, its pages and photos. Can publish it."
@@ -4795,13 +4797,13 @@
     "sharedAs": "Shared with you · {role}",
     "ownerView": "This is the page your staff see first.",
     "ownerHint": "Add staff from Store settings › Staff.",
-    "soon": "The pages for your role open here soon."
+    "areas": "What you can open"
   },
   "storeStaff": {
     "title": "Staff",
     "description": "Add people to help run this store. Each person sees only what their role allows.",
     "unavailable": "Staff isn't available yet.",
-    "readOnly": "This store is read-only, so staff can't change.",
+    "readOnly": "This store isn't active. You can't add staff, and staff can't open it. You can still change roles or remove people.",
     "seats": "{used} of {max} seats",
     "seatsFull": "All {max} seats are used. Remove someone, or move to Pro for more.",
     "email": "Email",
@@ -4831,6 +4833,7 @@
       "tooManyStores": "This email is already on the staff of too many stores.",
       "readOnly": "This store is read-only.",
       "rateLimited": "Too many changes. Try again in a few minutes.",
+      "dailyLimit": "You added too many people today. Try again tomorrow.",
       "unavailable": "Staff isn't available yet.",
       "generic": "Something went wrong. Try again."
     }
@@ -6697,6 +6700,7 @@
       "connect": "Connect Google Sheets",
       "connected": "Google Sheets connected",
       "scopeNote": "Tallaby can only open the spreadsheets it creates for you, nothing else in your Google Drive.",
+      "ownerOnlyConnect": "Only the store owner can connect Google.",
       "createSheet": "Create spreadsheet",
       "sheetCreated": "Spreadsheet created",
       "sheetTitle": "{store} orders (طلبي)",
@@ -8298,6 +8302,7 @@
       "readOnly": "This store is archived, so it can't be changed.",
       "notFound": "This form no longer exists.",
       "limitReached": "You've reached the maximum number of forms for this store.",
+      "hasSubmissions": "This form has messages from customers, and deleting it deletes them too. Ask the store owner or a manager to delete it.",
       "rateLimited": "Too many changes in a short time. Wait a few minutes and try again.",
       "generic": "Something went wrong. Please try again."
     }

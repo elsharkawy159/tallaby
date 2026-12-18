@@ -89,7 +89,7 @@ describe("requireProductStore", () => {
 describe("requireStoreProduct", () => {
   it("accepts a product of the store", async () => {
     await expect(requireStoreProduct(STORE, PRODUCT)).resolves.toMatchObject({ store: { id: STORE } });
-    expect(mocks.storeHasProduct).toHaveBeenCalledWith(STORE, PRODUCT, { catalogSplit: false, scope: "managed" });
+    expect(mocks.storeHasProduct).toHaveBeenCalledWith(STORE, PRODUCT, { catalogSplit: false, scope: "managed", actor: "owner" });
   });
 
   it("refuses a product outside the store with not_found", async () => {

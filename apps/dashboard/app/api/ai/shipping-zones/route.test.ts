@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 
 const mocks = vi.hoisted(() => ({
   requireStore: vi.fn(),
+  resolveStaffStore: vi.fn(),
   generateStructured: vi.fn(),
   checkDailyCap: vi.fn(),
   logAiUsage: vi.fn(),
@@ -21,8 +22,8 @@ class FakeAccessError extends Error {
 vi.mock("@/lib/auth/require-seller.server", () => ({
   requireStore: mocks.requireStore,
   isAccessError: (error: unknown) => error instanceof FakeAccessError,
-  // requireStoreOrStaff (F-09d): not a shared store, so the owner path runs.
-  resolveStaffStore: async () => null,
+  // requireStoreOrStaff (F-09d): not a shared store unless a test says so, so the owner path runs.
+  resolveStaffStore: mocks.resolveStaffStore,
 }));
 vi.mock("@workspace/ai", () => ({
   aiConfigured: () => true,
@@ -57,6 +58,7 @@ describe("POST /api/ai/shipping-zones", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     // A new seller each test, so the in-memory burst limiter never interferes.
+    mocks.resolveStaffStore.mockResolvedValue(null);
     mocks.requireStore.mockImplementation(async () => ({ seller: { sellerId: crypto.randomUUID() }, store: { id: STORE_ID } }));
     mocks.checkDailyCap.mockResolvedValue({ allowed: true, remaining: 5 });
     mocks.getBillingState.mockResolvedValue({ usdLive: true });
@@ -84,6 +86,22 @@ describe("POST /api/ai/shipping-zones", () => {
     // The price comes from the credit table (F-136).
     expect(mocks.claimAiCredits).toHaveBeenCalledWith(expect.any(String), "shipping_zones", 1);
     expect(mocks.refundAiCredit).not.toHaveBeenCalled();
+  });
+
+  it("a manager of a shared store spends the owner's credits but never sees the balance", async () => {
+    const owner = crypto.randomUUID();
+    mocks.resolveStaffStore.mockResolvedValueOnce({
+      actor: { userId: "staff-user", kind: "staff", role: "manager", permissions: [] },
+      seller: { userId: "staff-user", sellerId: owner },
+      store: { id: STORE_ID },
+    });
+    const response = await post({ storeId: STORE_ID, text: "Cairo 60" });
+    expect(response.status).toBe(200);
+    const json = await response.json();
+    expect(json).toMatchObject({ ok: true, remainingToday: 4 });
+    expect(json).not.toHaveProperty("creditsRemaining");
+    expect(mocks.claimAiCredits).toHaveBeenCalledWith(owner, "shipping_zones", 1);
+    expect(mocks.getAiCreditStatus).not.toHaveBeenCalled();
   });
 
   it("refuses a store the session seller can't write to, before any AI", async () => {

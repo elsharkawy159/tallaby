@@ -68,7 +68,8 @@ describe("updateSellerOrder", () => {
   it("orders staff of this store: the owner's account, pinned to the store, paid cancels refused", async () => {
     asStaff(h.world, "orders");
     expect(await updateSellerOrder({ orderId: ORDER, action: "confirm" })).toEqual({ success: true });
-    expect(h.runs[0]).toMatchObject({ sellerId: OWNER, options: { storeId: STORE, refusePaidCancel: true } });
+    // The member is the actor of every stock and refund-request row; the owner's account stays the scope.
+    expect(h.runs[0]).toMatchObject({ sellerId: OWNER, options: { storeId: STORE, refusePaidCancel: true, actorId: STAFF } });
     expect(h.world.calls[0]).toMatchObject({ fn: "resolveSharedOrders", permission: "orders.manage" });
   });
 
@@ -101,7 +102,8 @@ describe("restockReturnedOrder", () => {
     await restockReturnedOrder({ orderId: ORDER });
     asStaff(h.world, "orders");
     await restockReturnedOrder({ orderId: ORDER });
-    expect(h.restocks).toEqual([[OWNER, ORDER], [OWNER, ORDER, STORE]]);
+    // Staff: the stock moves are recorded as the member (actor), not the owner.
+    expect(h.restocks).toEqual([[OWNER, ORDER], [OWNER, ORDER, STORE, STAFF]]);
   });
 
   it("products staff are refused", async () => {
@@ -126,7 +128,7 @@ describe("bulkUpdateSellerOrders", () => {
     });
     expect(result).toEqual({ success: true, done: 2, skipped: 2 });
     expect(h.runs.map((r) => r.orderId)).toEqual([ORDER, ORDER_2]);
-    for (const run of h.runs) expect(run).toMatchObject({ sellerId: OWNER, options: { storeId: STORE, refusePaidCancel: true } });
+    for (const run of h.runs) expect(run).toMatchObject({ sellerId: OWNER, options: { storeId: STORE, refusePaidCancel: true, actorId: STAFF } });
   });
 
   it("products staff are refused and nothing changes", async () => {

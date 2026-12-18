@@ -49,6 +49,7 @@ export function IntegrationSettings({
   categories,
   readOnly,
   googleSheetsEnabled,
+  canConnect = true,
   detailHref,
 }: {
   storeId: string;
@@ -59,6 +60,8 @@ export function IntegrationSettings({
   categories: AppCategoryOption[];
   readOnly: boolean;
   googleSheetsEnabled: boolean;
+  /** False for staff on an app only the owner connects (Google Sheets, app-staff.lib.ts). */
+  canConnect?: boolean;
   /** The app's overview: where Cancel goes. No Cancel without it (Tracking tools pages, F-120). */
   detailHref?: string;
 }) {
@@ -109,7 +112,14 @@ export function IntegrationSettings({
         <ShopifyImportPanel storeId={storeId} current={current} categories={categories} readOnly={readOnly} onSaved={onSaved} onRemoved={onRemoved} onClose={onClose} />
       ) : provider === "google_sheets" ? (
         googleSheetsEnabled ? (
-          <GoogleSheetsPanel storeId={storeId} current={current} readOnly={readOnly} onRemoved={onRemoved} onClose={onClose} />
+          <GoogleSheetsPanel
+            storeId={storeId}
+            current={current}
+            readOnly={readOnly}
+            canConnect={canConnect}
+            onRemoved={onRemoved}
+            onClose={onClose}
+          />
         ) : (
           <div className="p-[18px]">
             <Note tone="amber">{t("comingSoon")}</Note>

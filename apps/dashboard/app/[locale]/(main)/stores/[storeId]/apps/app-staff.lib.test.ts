@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { APPS, getApp } from "@workspace/apps";
-import { isOwnerOnlyApp, staffMayUseApp, staffMayUseProvider } from "./app-staff.lib";
+import { isOwnerOnlyApp, staffMayConnectProvider, staffMayUseApp, staffMayUseProvider } from "./app-staff.lib";
 
 /** Which apps a manager of a shared store may use (F-09d); the App Center pages 404 the rest for staff. */
 describe("staff app policy", () => {
@@ -37,5 +37,12 @@ describe("staff app policy", () => {
     expect(staffMayUseProvider("bosta")).toBe(true);
     expect(staffMayUseProvider("meta_pixel")).toBe(true);
     for (const provider of ["paymob", "kashier", "easykash", "tallaby_pay", "unknown", ""]) expect(staffMayUseProvider(provider)).toBe(false);
+  });
+
+  it("lets only the owner connect Google Sheets (an OAuth grant of the connecting person's own account)", () => {
+    expect(staffMayUseProvider("google_sheets")).toBe(true);
+    expect(staffMayConnectProvider("google_sheets")).toBe(false);
+    expect(staffMayConnectProvider("bosta")).toBe(true);
+    expect(staffMayConnectProvider("paymob")).toBe(false);
   });
 });

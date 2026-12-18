@@ -95,7 +95,7 @@ export function StoreSwitcher({
   shared?: SharedSwitcherStore[];
   selectedId: string | null;
   maxStores: number;
-  /** False for a user with no seller account (only shared stores): no "Create store". */
+  /** False for a user with no seller account (only shared stores): "Create your own store" (signup) instead of "Create store". */
   ownAccount?: boolean;
   isCollapsed: boolean;
 }) {
@@ -290,6 +290,13 @@ export function StoreSwitcher({
             {t("storeUsage", { count: stores.length, max: maxStores })}
           </span>
         </Link>
+        )}
+        {/* Only shared stores (no seller account): signup's store step makes their own account and store. */}
+        {!ownAccount && (
+          <Link href="/signup" className={ACTION} onClick={close}>
+            <Plus aria-hidden />
+            {t("createOwnStore")}
+          </Link>
         )}
         <Link href="/stores" className={ACTION} onClick={close}>
           <Store aria-hidden />

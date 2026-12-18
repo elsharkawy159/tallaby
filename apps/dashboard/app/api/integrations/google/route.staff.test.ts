@@ -3,9 +3,10 @@ import { NextRequest } from "next/server";
 import { asStaff, defaultWorld, OWNER, STAFF, STORE, type World } from "@/lib/auth/staff-world.fixture";
 
 /**
- * Google Sheets OAuth for staff (F-09d, T8): a manager of a shared store may
- * connect it, in the OWNER's account; the signed state binds the user who
- * started it, and the callback refuses a state minted for anyone else.
+ * Google Sheets OAuth (F-09d): OWNER ONLY. A staff member's own Google account
+ * would keep getting the store's customer data from the daily export after
+ * they leave, so every staff role (manager included) gets 404 / invalid; the
+ * signed state binds the owner who started it.
  */
 
 let world: World = defaultWorld();
@@ -58,14 +59,8 @@ describe("Google OAuth start", () => {
     expect(h.signed).toEqual([{ sellerId: OWNER, storeId: STORE, nonce: "n0nce", userId: OWNER }]);
   });
 
-  it("binds a manager to the owner's account and to themselves", async () => {
-    asStaff(world, "manager");
-    expect((await start.GET(startReq())).status).toBe(307);
-    expect(h.signed).toEqual([{ sellerId: OWNER, storeId: STORE, nonce: "n0nce", userId: STAFF }]);
-  });
-
-  it("404s the other roles", async () => {
-    for (const role of ["orders", "products", "website"]) {
+  it("404s every staff role, the manager included", async () => {
+    for (const role of ["manager", "orders", "products", "website"]) {
       asStaff(world, role);
       expect((await start.GET(startReq())).status).toBe(404);
     }
@@ -80,11 +75,12 @@ describe("Google OAuth callback", () => {
     expect(h.save).toHaveBeenCalledWith(OWNER, OWNER, STORE, expect.anything());
   });
 
-  it("a manager connects with their own state, in the owner's account", async () => {
+  it("a manager can't connect, even with a state minted for them", async () => {
     asStaff(world, "manager");
     h.state = { sellerId: OWNER, storeId: STORE, nonce: "n0nce", userId: STAFF };
-    expect(location(await callback.GET(callbackReq()))).toContain("google=connected");
-    expect(h.save).toHaveBeenCalledWith(OWNER, STAFF, STORE, expect.anything());
+    expect(location(await callback.GET(callbackReq()))).toContain("google=invalid");
+    expect(h.exchange).not.toHaveBeenCalled();
+    expect(h.save).not.toHaveBeenCalled();
   });
 
   it("rejects a state minted for another user", async () => {

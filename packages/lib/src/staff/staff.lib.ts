@@ -8,6 +8,9 @@ export const STAFF_EMAIL_MAX_LENGTH = 254;
 /** Shared stores one email may hold at once, pending or active (sanity cap, design note §0.4). */
 export const MAX_SHARED_STORES_PER_MEMBER = 25;
 
+/** Staff adds one owner account may make in 24 hours (each can send an email), counted from seller_audit_log. */
+export const MAX_STAFF_ADDS_PER_DAY = 20;
+
 export const STAFF_STATUSES = ["pending", "active", "removed", "left"] as const;
 export type StaffStatus = (typeof STAFF_STATUSES)[number];
 
@@ -22,7 +25,8 @@ export type StaffErrorCode =
   | "own_email"
   | "already_member"
   | "seat_limit"
-  | "too_many_stores";
+  | "too_many_stores"
+  | "rate_limited";
 
 export type StaffResult<T extends object = object> = ({ ok: true } & T) | { ok: false; code: StaffErrorCode };
 

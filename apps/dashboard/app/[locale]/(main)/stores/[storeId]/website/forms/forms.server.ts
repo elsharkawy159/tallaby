@@ -15,7 +15,7 @@ import { buildTemplateForm, getFormTemplate } from "@workspace/lib/store-forms";
 import { isAccessError } from "@/lib/auth/require-seller.server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
-import { INBOX_STATUSES, type FormsActionResult, type FormsErrorKey, type InboxFilter } from "./forms.dto";
+import { INBOX_STATUSES, type DeleteFormResult, type FormsActionResult, type FormsErrorKey, type InboxFilter } from "./forms.dto";
 
 /**
  * Website › Forms (PLAN.md §8.4, P4-10). Every action takes the explicit
@@ -92,11 +92,19 @@ export async function saveForm(storeId: string, formId: string, input: unknown):
   }
 }
 
-export async function deleteForm(storeId: string, formId: string): Promise<FormsActionResult> {
+/**
+ * Deleting a form deletes its submissions (customers' data). A staff member
+ * without customers.manage (the website role) may only delete a form that has
+ * none; the owner and a manager delete as before.
+ */
+export async function deleteForm(storeId: string, formId: string): Promise<DeleteFormResult> {
   try {
-    const { seller, store } = await requireStoreOrStaff(String(storeId), "website.manage", { forWrite: true });
-    const result = await deleteStoreForm(seller.sellerId, store.id, String(formId));
-    if (!result.success) return { success: false, error: ERRORS[result.error] ?? "generic" };
+    const { seller, store, actor } = await requireStoreOrStaff(String(storeId), "website.manage", { forWrite: true });
+    const onlyIfNoSubmissions = actor.kind === "staff" && !actor.permissions.includes("customers.manage");
+    const result = await deleteStoreForm(seller.sellerId, store.id, String(formId), undefined, { onlyIfNoSubmissions });
+    if (!result.success) {
+      return { success: false, error: result.error === "has_submissions" ? "hasSubmissions" : (ERRORS[result.error] ?? "generic") };
+    }
     revalidateDashboardPath(formsPath(store.id));
     await refreshPublicForms(seller.sellerId, store.id);
     return { success: true, data: undefined };

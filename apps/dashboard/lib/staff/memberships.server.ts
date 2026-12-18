@@ -10,6 +10,7 @@ import {
 import { getSessionUser } from "@/lib/auth/session.server";
 import { SELECTED_STORE_COOKIE } from "@/lib/stores/selected-store-cookie.lib";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
+import { staffActorAllowed } from "./actor-standing.server";
 import { isStaffTableMissing, pgCode, SHARED_OWNER_STATUSES } from "./staff-access.lib";
 
 /**
@@ -58,19 +59,29 @@ export type SharedStore = {
   storeBuilder: boolean;
 };
 
+/** A membership row staff may work in: the store is active and its owner may use the dashboard. */
+const usableMembership = (row: { ownerSellerId: string; ownerStatus: string | null; storeStatus: string }, userId: string) =>
+  row.ownerSellerId !== userId &&
+  row.ownerStatus !== null &&
+  SHARED_OWNER_STATUSES.has(row.ownerStatus) &&
+  row.storeStatus === "active";
+
 /**
- * The stores shared with the session user: active memberships in live stores
- * whose owner may use the dashboard (approved or restricted), never the user's
- * own. Links pending memberships first. An error reads as none (logged).
+ * The stores shared with the session user: active memberships in ACTIVE stores
+ * (an archived or suspended store is not listed; staff can't open it) whose
+ * owner may use the dashboard (approved or restricted), never the user's own.
+ * None for a user whose own standing is blocked (checkStaffActor). Links
+ * pending memberships first. An error reads as none (logged).
  */
 export const getSharedStores = cache(async (): Promise<SharedStore[]> => {
   const user = await getSessionUser();
   if (!user || user.is_anonymous) return [];
   if (user.email) await linkPendingOnce(user.id, user.email);
   try {
-    const rows = await listMembershipsForUser(user.id);
+    const rows = (await listMembershipsForUser(user.id)).filter((row) => usableMembership(row, user.id));
+    // The actor's own standing is read only when something is shared (one PK read, per request).
+    if (rows.length === 0 || !(await staffActorAllowed(user.id))) return [];
     return rows
-      .filter((row) => row.ownerSellerId !== user.id && row.ownerStatus !== null && SHARED_OWNER_STATUSES.has(row.ownerStatus))
       .map((row) => ({
         id: row.storeId,
         name: row.storeName,
@@ -107,7 +118,7 @@ export async function userHasSharedStores(userId: string, email: string | null |
   try {
     if (email) await linkPendingMemberships(userId, email);
     const rows = await listMembershipsForUser(userId);
-    return rows.some((row) => row.ownerSellerId !== userId && row.ownerStatus !== null && SHARED_OWNER_STATUSES.has(row.ownerStatus));
+    return rows.some((row) => usableMembership(row, userId)) && (await staffActorAllowed(userId));
   } catch (error) {
     if (!isStaffTableMissing(error)) console.error("[staff] shared stores check failed", pgCode(error));
     return false;

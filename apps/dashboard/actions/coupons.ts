@@ -312,7 +312,7 @@ export async function saveSellerCoupon(
 
 /** `saveSellerCoupon` for a staff member: the coupon stays in, or moves to, their store only. */
 async function saveStaffCoupon(
-  { seller, store }: StoreAccessContext,
+  { actor, seller, store }: StoreAccessContext,
   input: SellerCouponInput,
   couponId?: string,
 ): Promise<{ success: true; data: SellerCouponRow } | { success: false; error: SaveCouponError }> {
@@ -325,7 +325,9 @@ async function saveStaffCoupon(
     couponId,
     // Only the checked store; product targets must be in it (the owner path's rule, scope `managed`).
     loadStore: async (id) =>
-      id === store.id ? { storeId: store.id, inStore: productInStore(store.id, { catalogSplit, scope: "managed" }) } : null,
+      id === store.id
+        ? { storeId: store.id, inStore: productInStore(store.id, { catalogSplit, scope: "managed", actor: actor.kind }) }
+        : null,
     // An update touches only a coupon of this store, never an "All stores" one.
     where: eq(coupons.storeId, store.id),
   });

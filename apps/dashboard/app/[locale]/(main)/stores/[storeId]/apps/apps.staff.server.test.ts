@@ -37,7 +37,8 @@ vi.mock("@/lib/auth/require-seller.server", async () => (await import("@/lib/aut
 vi.mock("@workspace/db/log", () => ({ logServerError: vi.fn() }));
 vi.mock("@workspace/cache", () => ({ applyInvalidation: vi.fn(), invalidateStoreIntegrations: vi.fn(), invalidateStoreSizeCharts: vi.fn() }));
 vi.mock("@/lib/i18n/revalidate-dashboard-path.server", () => ({ revalidateDashboardPath: vi.fn() }));
-vi.mock("@/lib/stores/platform-switches.server", () => ({ isSwitchOn: vi.fn(async () => false) }));
+const switches = vi.hoisted(() => ({ catalogSplit: false }));
+vi.mock("@/lib/stores/platform-switches.server", () => ({ isSwitchOn: vi.fn(async () => switches.catalogSplit) }));
 vi.mock("@workspace/lib/stores/scope/server", () => ({ productInStore: vi.fn(() => ({})), storeHasProduct: vi.fn(), taxonomyItemsInStore: vi.fn() }));
 vi.mock("@/i18n/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("next-intl/server", () => ({ getLocale: vi.fn(async () => "en"), getTranslations: vi.fn(async () => (key: string) => key) }));
@@ -103,6 +104,7 @@ const REFUSED: [role: string, store: string, status?: string][] = [
 
 beforeEach(() => {
   world = defaultWorld();
+  switches.catalogSplit = false;
   vi.clearAllMocks();
   lib.saveBostaKey.mockResolvedValue({ success: true, data: { summary, settings: {} } });
 });
@@ -192,8 +194,12 @@ describe("app settings", () => {
 
   it("size chart targets: a manager, with the owner's account; the products role is refused", async () => {
     asStaff(world, "manager");
+    // Before the catalog split the products are the owner's whole account: staff get none of them (fail closed).
+    expect(await saveSizeChartTargets(STORE, "chart", { productIds: [], categoryIds: [] })).toEqual(NOT_FOUND);
+    expect(lib.setSizeChartTargets).not.toHaveBeenCalled();
+    switches.catalogSplit = true;
     expect((await saveSizeChartTargets(STORE, "chart", { productIds: [], categoryIds: [] })).success).toBe(true);
-    expect(lib.setSizeChartTargets).toHaveBeenCalledWith({ sellerId: OWNER, storeId: STORE, catalogSplit: false }, "chart", expect.anything());
+    expect(lib.setSizeChartTargets).toHaveBeenCalledWith({ sellerId: OWNER, storeId: STORE, catalogSplit: true }, "chart", expect.anything());
     lib.setSizeChartTargets.mockClear();
     for (const [role, store, status] of REFUSED) {
       asStaff(world, role, store, status);

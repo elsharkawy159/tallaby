@@ -31,7 +31,7 @@ export function StaffManager({
   seats,
 }: {
   storeId: string;
-  /** An archived or suspended store: nothing can change. */
+  /** An archived or suspended store: no one can be added (roles and removals still work). */
   readOnly: boolean;
   members: StaffMemberView[];
   seats: { used: number; max: number };
@@ -161,7 +161,7 @@ export function StaffManager({
                       aria-label={t("roleOf", { email: member.email })}
                       value={member.role}
                       onChange={(e) => changeRole(member, e.target.value as StaffRole)}
-                      disabled={readOnly || isPending}
+                      disabled={isPending}
                       className="h-10 w-[170px] max-[600px]:w-[130px]"
                     >
                       {STAFF_ROLES.map((r) => (
@@ -175,7 +175,7 @@ export function StaffManager({
                       aria-label={t("removeOf", { email: member.email })}
                       title={t("remove")}
                       onClick={() => setRemoving(member)}
-                      disabled={readOnly || isPending}
+                      disabled={isPending}
                     >
                       <Trash2 />
                     </IconButton>

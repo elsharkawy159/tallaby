@@ -15,6 +15,8 @@ const state = vi.hoisted(() => ({
   loadActiveMembership: null as unknown as ReturnType<typeof vi.fn>,
   ordersLocked: false,
   lockSellerIds: [] as string[],
+  /** The session user's own standing (loadActorStanding), by user id; missing = no row. */
+  standing: {} as Record<string, { suspended: boolean; ownSellerStatus: string | null }>,
 }));
 
 vi.mock("@workspace/db", () => {
@@ -57,6 +59,9 @@ vi.mock("@/lib/staff/memberships.server", () => {
   state.loadActiveMembership = vi.fn();
   return { loadActiveMembership: (...args: unknown[]) => state.loadActiveMembership(...args) };
 });
+vi.mock("@/lib/staff/actor-standing.server", () => ({
+  loadActorStanding: async (userId: string) => state.standing[userId] ?? null,
+}));
 vi.mock("@workspace/lib/billing/order-lock", () => ({
   getOrderLock: async (sellerId: string) => {
     state.lockSellerIds.push(sellerId);
@@ -112,6 +117,7 @@ beforeEach(() => {
   state.loadActiveMembership.mockReset().mockResolvedValue(null);
   state.ordersLocked = false;
   state.lockSellerIds = [];
+  state.standing = { [STAFF]: { suspended: false, ownSellerStatus: null } };
 });
 
 describe("requireStoreAccess: the owner", () => {
@@ -177,11 +183,37 @@ describe("requireStoreAccess: staff", () => {
     expect(await codeOf(() => requireStoreAccess(STORE, "orders.view"))).toBe("seller_blocked");
   });
 
-  it("keeps an archived store read-only for staff writes", async () => {
+  it("denies staff an archived or suspended store, reads included (not_found), while the owner keeps read access", async () => {
+    for (const status of ["archived", "suspended"]) {
+      state.loadActiveMembership.mockResolvedValue(membership({ storeStatus: status }));
+      state.rows.stores[0] = storeRow(STORE, OWNER, { status });
+      expect(await codeOf(() => requireStoreAccess(STORE, "member"))).toBe("not_found");
+      expect(await codeOf(() => requireStoreAccess(STORE, "orders.view"))).toBe("not_found");
+      expect(await codeOf(() => requireStoreAccess(STORE, "orders.manage", { forWrite: true }))).toBe("not_found");
+    }
+    // The store row is re-read: a membership read as active but a store archived since is refused too.
     state.loadActiveMembership.mockResolvedValue(membership());
-    state.rows.stores[0] = storeRow(STORE, OWNER, { status: "archived" });
+    expect(await codeOf(() => requireStoreAccess(STORE, "orders.view"))).toBe("not_found");
+    state.sessionUserId = OWNER;
     expect(await codeOf(() => requireStoreAccess(STORE, "orders.view"))).toBe("ok");
-    expect(await codeOf(() => requireStoreAccess(STORE, "orders.manage", { forWrite: true }))).toBe("store_read_only");
+  });
+
+  it("blocks a member whose own account is suspended or whose own seller account is blocked", async () => {
+    state.loadActiveMembership.mockResolvedValue(membership());
+    state.standing[STAFF] = { suspended: true, ownSellerStatus: null };
+    expect(await codeOf(() => requireStoreAccess(STORE, "orders.view"))).toBe("seller_blocked");
+    state.standing[STAFF] = { suspended: false, ownSellerStatus: "suspended" };
+    expect(await codeOf(() => requireStoreAccess(STORE, "orders.view"))).toBe("seller_blocked");
+    // No users row: nothing records a suspension, so the member passes.
+    delete state.standing[STAFF];
+    expect(await codeOf(() => requireStoreAccess(STORE, "orders.view"))).toBe("ok");
+    state.standing[STAFF] = { suspended: false, ownSellerStatus: "approved" };
+    expect(await codeOf(() => requireStoreAccess(STORE, "orders.view"))).toBe("ok");
+  });
+
+  it("keeps not_found for a blocked user with no membership (standing is read only for members)", async () => {
+    state.standing[STAFF] = { suspended: true, ownSellerStatus: null };
+    expect(await codeOf(() => requireStoreAccess(STORE, "orders.view"))).toBe("not_found");
   });
 
   it("refuses a membership whose store isn't the owner's (mismatch) as not_found", async () => {

@@ -1,5 +1,4 @@
-"use server";
-
+// A server-only helper (it reads next/headers), not a server action: no "use server".
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 

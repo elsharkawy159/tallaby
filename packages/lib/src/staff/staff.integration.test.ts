@@ -14,6 +14,7 @@ describe.skipIf(!TEST_DATABASE_URL)("store staff (integration)", { timeout: 120_
   const ownerA = randomUUID();
   const ownerB = randomUUID();
   const ownerC = randomUUID();
+  const ownerD = randomUUID(); // daily add limit
   const member = randomUUID(); // confirmed user
   const later = randomUUID(); // confirms later
   let storeA1 = "";
@@ -39,12 +40,12 @@ describe.skipIf(!TEST_DATABASE_URL)("store staff (integration)", { timeout: 120_
 
   beforeAll(async () => {
     const { db, sql } = await load();
-    await createAuthUsers(ownerA, ownerB, ownerC, member, later);
-    for (const id of [ownerA, ownerB, ownerC, member, later]) {
+    await createAuthUsers(ownerA, ownerB, ownerC, ownerD, member, later);
+    for (const id of [ownerA, ownerB, ownerC, ownerD, member, later]) {
       await db.execute(sql`INSERT INTO users (id, email, full_name, is_guest) VALUES (${id}, ${emailOf(id)}, ${`QA ${id.slice(0, 4)}`}, false) ON CONFLICT DO NOTHING`);
     }
-    await db.execute(sql`UPDATE auth.users SET email_confirmed_at = now() WHERE id = ANY(${[ownerA, ownerB, ownerC, member]}::uuid[])`);
-    for (const id of [ownerA, ownerB, ownerC]) {
+    await db.execute(sql`UPDATE auth.users SET email_confirmed_at = now() WHERE id = ANY(${[ownerA, ownerB, ownerC, ownerD, member]}::uuid[])`);
+    for (const id of [ownerA, ownerB, ownerC, ownerD]) {
       const sub = `qa-${id.slice(0, 8)}`;
       await db.execute(sql`INSERT INTO sellers (id, business_name, display_name, slug, subdomain, support_email, status) VALUES (${id}, 'QA', 'QA', ${sub}, ${sub}, ${emailOf(id)}, 'approved')`);
     }
@@ -182,6 +183,23 @@ describe.skipIf(!TEST_DATABASE_URL)("store staff (integration)", { timeout: 120_
     const results = await Promise.all([addStoreStaff(input), addStoreStaff(input), addStoreStaff(input)]);
     expect(results.filter((r) => r.ok)).toHaveLength(1);
     expect(results.filter((r) => !r.ok).map((r) => !r.ok && r.code)).toEqual(["already_member", "already_member"]);
+  });
+
+  it("limits an owner to MAX_STAFF_ADDS_PER_DAY adds a day, and mails a re-added email only once", async () => {
+    const { addStoreStaff, removeStoreStaff, MAX_STAFF_ADDS_PER_DAY } = { ...(await load()), ...(await import("./staff.lib")) };
+    const storeD = await newStore(ownerD, "D");
+    const email = freshEmail();
+    const input = { ownerSellerId: ownerD, actorUserId: ownerD, storeId: storeD, email, role: "orders", plan: "pro" };
+    for (let i = 0; i < MAX_STAFF_ADDS_PER_DAY; i += 1) {
+      const added = await addStoreStaff(input);
+      expect(added.ok).toBe(true);
+      if (!added.ok) return;
+      // Only the first add of this email to this store in 24 hours sends the "added you" email.
+      expect(added.notify).toBe(i === 0);
+      expect(await removeStoreStaff({ ownerSellerId: ownerD, actorUserId: ownerD, storeId: storeD, staffId: added.member.id })).toEqual({ ok: true });
+    }
+    expect(await addStoreStaff(input)).toEqual({ ok: false, code: "rate_limited" });
+    expect(await addStoreStaff({ ...input, email: freshEmail() })).toEqual({ ok: false, code: "rate_limited" });
   });
 
   async function listMembershipsForUserIds(userId: string) {

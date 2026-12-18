@@ -17,7 +17,7 @@ import {
   checkStoreSubdomain as checkStoreSubdomainStatus,
   updateStoreSubdomain as updateStoreSubdomainForStore,
 } from "@workspace/lib/stores/server";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { isAccessError, requireSeller, requireStore } from "@/lib/auth/require-seller.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { getUser } from "./auth";
 
@@ -43,10 +43,8 @@ export async function updateSellerProfile(input: z.input<typeof sellerProfileSch
   try {
     // A server action is a public endpoint: its argument types check nothing.
     const data = sellerProfileSchema.parse(input);
-    const session = await getUser();
-    if (!session?.user?.id) {
-      throw new Error("Unauthorized");
-    }
+    // The session's own seller account, writable (its callers check the same first).
+    const { sellerId } = await requireSeller({ forWrite: true });
 
     const updatedSeller = await db
       .update(sellers)
@@ -54,7 +52,7 @@ export async function updateSellerProfile(input: z.input<typeof sellerProfileSch
         ...data,
         updatedAt: new Date().toISOString(),
       })
-      .where(eq(sellers.id, session.user.id))
+      .where(eq(sellers.id, sellerId))
       .returning();
 
     // Name, logo, banner and policies all show on the storefront.

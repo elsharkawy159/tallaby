@@ -55,6 +55,7 @@ import { WassalhaApp } from "./wassalha/wassalha.client";
 import { OrderEmailsApp } from "./order-messages/order-emails.client";
 import { WhatsAppApp } from "./whatsapp/whatsapp.client";
 import { WhatsAppButtonApp } from "./whatsapp-button/whatsapp-button.client";
+import { staffMayConnectProvider } from "../app-staff.lib";
 
 /**
  * Every `settingsRoute` key of the registry (@workspace/apps) mapped to the
@@ -71,6 +72,8 @@ export type AppSettingsContext = {
   manifest: AppManifest;
   state: AppCenterStoreState & { summaries: StoreIntegrationSummary[] };
   readOnly: boolean;
+  /** A staff member of this shared store (F-09d), not the owner. */
+  staff?: boolean;
 };
 
 type CategoryNode = { id: string; name: string | null; nameAr: string | null; categories?: CategoryNode[] };
@@ -84,7 +87,7 @@ function categoryOptions(nodes: CategoryNode[], locale: string, prefix = ""): Ap
   });
 }
 
-async function integration({ store, manifest, state, readOnly }: AppSettingsContext): Promise<ReactNode> {
+async function integration({ store, manifest, state, readOnly, staff = false }: AppSettingsContext): Promise<ReactNode> {
   const provider = manifest.internal.provider;
   if (!provider || !isIntegrationProvider(provider)) return null;
   const needsCategories = provider === "shopify_import";
@@ -104,6 +107,7 @@ async function integration({ store, manifest, state, readOnly }: AppSettingsCont
       categories={categories}
       readOnly={readOnly}
       googleSheetsEnabled={state.googleSheetsEnabled}
+      canConnect={!staff || staffMayConnectProvider(provider)}
       detailHref={appPaths.detail(store.id, manifest)}
     />
   );

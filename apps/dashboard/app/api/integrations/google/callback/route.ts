@@ -3,8 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { requestOrigin } from "@workspace/lib/http/request-origin";
 import { exchangeGoogleCode } from "@workspace/lib/integrations";
 import { nonceMatches, saveGoogleSheetsConnection, verifyOAuthState } from "@workspace/lib/integrations/server";
-import { isAccessError } from "@/lib/auth/require-seller.server";
-import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
+import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
 import {
   GOOGLE_OAUTH_COOKIE_PATH,
   GOOGLE_OAUTH_NONCE_COOKIE,
@@ -16,9 +15,9 @@ import { savedLocaleHref } from "@/lib/i18n/saved-locale-href.lib";
 /**
  * Google OAuth callback for the Sheets app (PLAN.md P7-06). Accepted only
  * when the signed state is valid and unexpired, its nonce matches this
- * browser's httpOnly cookie, the session user may still manage the store the
- * state names (owner, or staff with integrations.manage, F-09d) and is the user
- * who started it. The refresh token is encrypted before it is stored and never
+ * browser's httpOnly cookie, the session user still OWNS the store the state
+ * names (owner only, F-09d: never a staff member's own Google account) and is
+ * the user who started it. The refresh token is encrypted before it is stored and never
  * logged. 404 when the Google OAuth env is not configured.
  */
 export async function GET(request: NextRequest) {
@@ -41,9 +40,9 @@ export async function GET(request: NextRequest) {
   const appsPath = `/stores/${state.storeId}/apps/google-sheets/settings`;
 
   try {
-    // The owner, or a staff member with integrations.manage (F-09d); either way the same user who started it.
-    const { actor, seller, store } = await requireStoreOrStaff(state.storeId, "integrations.manage", { forWrite: true });
-    if (seller.sellerId !== state.sellerId || actor.userId !== state.userId) return finish("/?google=invalid");
+    // The owner only, and the same user who started it.
+    const { seller, store } = await requireStore(state.storeId, { forWrite: true });
+    if (seller.sellerId !== state.sellerId || seller.userId !== state.userId) return finish("/?google=invalid");
 
     const code = params.get("code");
     // Denied consent (error=access_denied) or a missing code.

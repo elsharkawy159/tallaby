@@ -52,16 +52,33 @@ beforeEach(() => {
   mocks.requireStore.mockResolvedValue({ seller: { userId: OWNER, sellerId: OWNER }, store: { id: STORE, sellerId: OWNER } });
   mocks.loadSeller.mockResolvedValue({ id: OWNER, plan: "free", planExpiresAt: null, planGraceUntil: null });
   mocks.check.mockReturnValue(true);
-  mocks.addStoreStaff.mockResolvedValue({ ok: true, member });
+  mocks.addStoreStaff.mockResolvedValue({ ok: true, member, notify: true });
   mocks.updateStoreStaffRole.mockResolvedValue({ ok: true, changed: true });
   mocks.removeStoreStaff.mockResolvedValue({ ok: true });
   mocks.sendStoreStaffAddedEmail.mockResolvedValue({ success: true });
 });
 
 describe("every Staff action is owner only", () => {
-  it.each(CALLS)("%s checks the store with requireStore for a write", async (_name, call) => {
-    await call();
-    expect(mocks.requireStore).toHaveBeenCalledWith(STORE, { forWrite: true });
+  it("add checks the store with requireStore for a write; role change and removal with requireStore (owner, any status)", async () => {
+    await CALLS[0]![1]();
+    expect(mocks.requireStore).toHaveBeenLastCalledWith(STORE, { forWrite: true });
+    await CALLS[1]![1]();
+    expect(mocks.requireStore).toHaveBeenLastCalledWith(STORE);
+    await CALLS[2]![1]();
+    expect(mocks.requireStore).toHaveBeenLastCalledWith(STORE);
+  });
+
+  it("lets the owner change a role and remove a member in an archived or suspended store, but not add one", async () => {
+    // requireStore refuses only writes on a store that isn't active (checkStoreAccess).
+    mocks.requireStore.mockImplementation(async (_storeId: string, options?: { forWrite?: boolean }) => {
+      if (options?.forWrite) throw new FakeAccessError("store_read_only");
+      return { seller: { userId: OWNER, sellerId: OWNER }, store: { id: STORE, sellerId: OWNER, status: "archived" } };
+    });
+    expect(await actions.removeStaffMemberAction(STORE, { staffId: STAFF_ID })).toEqual({ success: true });
+    expect(mocks.removeStoreStaff).toHaveBeenCalledWith({ ownerSellerId: OWNER, actorUserId: OWNER, storeId: STORE, staffId: STAFF_ID });
+    expect(await actions.changeStaffRoleAction(STORE, { staffId: STAFF_ID, role: "website" })).toEqual({ success: true, changed: true });
+    expect(await actions.addStaffMemberAction(STORE, { email: "a@b.co", role: "orders" })).toEqual({ success: false, error: "readOnly" });
+    expect(mocks.addStoreStaff).not.toHaveBeenCalled();
   });
 
   it.each(CALLS)("%s refuses a staff member of this store, or the owner of another store (not found), and touches nothing", async (_name, call) => {
@@ -153,6 +170,19 @@ describe("add", () => {
     const result = await actions.addStaffMemberAction(STORE, { email: "a@b.co", role: "orders" });
     expect(result).toEqual({ success: true, member: { id: STAFF_ID, email: "a@b.co", name: null, role: "orders", status: "pending" } });
     expect(mocks.sendStoreStaffAddedEmail).toHaveBeenCalledWith({ staffId: STAFF_ID, locale: "ar" });
+  });
+
+  it("refuses an add past the owner's daily limit (rate_limited) with its own message", async () => {
+    mocks.addStoreStaff.mockResolvedValueOnce({ ok: false, code: "rate_limited" });
+    expect(await actions.addStaffMemberAction(STORE, { email: "a@b.co", role: "orders" })).toEqual({ success: false, error: "dailyLimit" });
+    expect(mocks.sendStoreStaffAddedEmail).not.toHaveBeenCalled();
+  });
+
+  it("adds the row but sends no second email when the same email was added to this store in the last 24 hours", async () => {
+    mocks.addStoreStaff.mockResolvedValueOnce({ ok: true, member, notify: false });
+    const result = await actions.addStaffMemberAction(STORE, { email: "a@b.co", role: "orders" });
+    expect(result).toMatchObject({ success: true, member: { id: STAFF_ID } });
+    expect(mocks.sendStoreStaffAddedEmail).not.toHaveBeenCalled();
   });
 
   it("sends no email when the add fails", async () => {

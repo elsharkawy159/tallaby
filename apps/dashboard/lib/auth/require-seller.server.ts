@@ -6,11 +6,13 @@ import { getBillingState } from "@workspace/lib/billing/server";
 import { loadBillingState } from "@/lib/billing/billing-state.server";
 import { permissionsForRole, STAFF_PERMISSIONS, type StaffPermission, type StaffRole } from "@workspace/lib/staff";
 import { loadActiveMembership } from "@/lib/staff/memberships.server";
+import { loadActorStanding } from "@/lib/staff/actor-standing.server";
 import { loadOrderStores } from "./order-stores.server";
 import {
   type AccessCode,
   type AccessOptions,
   checkSellerAccess,
+  checkStaffActor,
   checkStaffStoreAccess,
   checkStoreAccess,
   isUuid,
@@ -172,8 +174,10 @@ export type StoreAccessContext = {
  * - Otherwise an active membership of the session user in this live store is
  *   needed (read from the DB every request, never cached across requests),
  *   with the OWNER's status and the store's status checked like requireStore's
- *   (`checkStaffStoreAccess`): none → `not_found`, a role without the
- *   permission → `forbidden`.
+ *   (`checkStaffStoreAccess`): none, or a store that isn't active →
+ *   `not_found`, a role without the permission → `forbidden`. The member's
+ *   OWN standing is checked too (`checkStaffActor`): an admin-suspended user
+ *   or one whose own seller account is blocked → `seller_blocked`.
  *
  * Until migration 0212 is applied there are no memberships: staff get `not_found`.
  */
@@ -197,6 +201,9 @@ export async function requireStoreAccess(
   const membership = await loadActiveMembership(userId, storeId);
   const result = checkStaffStoreAccess(membership, permission, options);
   if (!result.ok) throw new AccessError(result.code);
+  // Only once a membership exists, so a non-member's refusal stays exactly as before.
+  const actor = checkStaffActor(await loadActorStanding(userId));
+  if (!actor.ok) throw new AccessError(actor.code);
 
   // Read again scoped by the owner, so the store and the owner always match.
   const [owner, row] = await Promise.all([loadSeller(membership!.sellerId), loadStore(membership!.sellerId, storeId)]);

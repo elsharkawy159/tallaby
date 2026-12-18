@@ -78,7 +78,13 @@ export async function loadProductStoreLinks(
     db
       .select({ storeId: sellerCustomDomains.storeId, domain: customDomainPublicHostSql() })
       .from(sellerCustomDomains)
-      .where(and(eq(sellerCustomDomains.sellerId, sellerId), eq(sellerCustomDomains.status, "active"))),
+      .where(
+        and(
+          eq(sellerCustomDomains.sellerId, sellerId),
+          inArray(sellerCustomDomains.storeId, ids),
+          eq(sellerCustomDomains.status, "active"),
+        ),
+      ),
   ]);
   const selectedMode = new Set(modes.filter((m) => m.catalogMode === "selected").map((m) => m.id));
   const picks = selectedMode.size

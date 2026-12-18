@@ -27,7 +27,7 @@ vi.mock("@/lib/i18n/revalidate-dashboard-path.server", () => ({ revalidateDashbo
 vi.mock("@/lib/rate-limit.lib", () => ({ createRateLimiter: () => ({ check: () => true }) }));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
 
-const { deleteSubmissions, exportSubmissions, saveForm, updateSubmissionsStatus } = await import("./forms.server");
+const { deleteForm, deleteSubmissions, exportSubmissions, saveForm, updateSubmissionsStatus } = await import("./forms.server");
 
 const FORM = "14141414-1414-4414-8414-141414141414";
 const IDS = ["s1", "s-of-another-store"];
@@ -43,6 +43,8 @@ it("the owner edits forms and handles submissions as before", async () => {
   expect(await exportSubmissions(STORE, { formId: null, status: "all" })).toEqual({ success: true, data: { csv: "csv" } });
   expect(await deleteSubmissions(STORE, IDS)).toMatchObject({ success: true });
   expect(mocks.deleteFormSubmissions).toHaveBeenCalledWith(OWNER, STORE, IDS);
+  expect(await deleteForm(STORE, FORM)).toEqual({ success: true, data: undefined });
+  expect(mocks.deleteStoreForm).toHaveBeenCalledWith(OWNER, STORE, FORM, undefined, { onlyIfNoSubmissions: false });
 });
 
 describe("a website member of THIS store", () => {
@@ -62,6 +64,13 @@ describe("a website member of THIS store", () => {
     expect(mocks.deleteFormSubmissions).not.toHaveBeenCalled();
   });
 
+  it("deletes a form only while it has no submissions (deleting it would delete them)", async () => {
+    expect(await deleteForm(STORE, FORM)).toEqual({ success: true, data: undefined });
+    expect(mocks.deleteStoreForm).toHaveBeenCalledWith(OWNER, STORE, FORM, undefined, { onlyIfNoSubmissions: true });
+    mocks.deleteStoreForm.mockResolvedValueOnce({ success: false, error: "has_submissions" } as never);
+    expect(await deleteForm(STORE, FORM)).toEqual({ success: false, error: "hasSubmissions" });
+  });
+
   it("cannot reach the owner's other store", async () => {
     expect(await saveForm(OWNER_STORE_2, FORM, {})).toEqual({ success: false, error: "notFound" });
     expect(mocks.updateStoreForm).not.toHaveBeenCalled();
@@ -75,6 +84,8 @@ describe("customers.view and customers.manage", () => {
     expect(mocks.exportFormSubmissionsCsv).toHaveBeenCalledWith(OWNER, STORE, { formId: null, status: "all" }, expect.anything());
     expect(await deleteSubmissions(STORE, IDS)).toMatchObject({ success: true });
     expect(mocks.deleteFormSubmissions).toHaveBeenCalledWith(OWNER, STORE, IDS);
+    expect(await deleteForm(STORE, FORM)).toEqual({ success: true, data: undefined });
+    expect(mocks.deleteStoreForm).toHaveBeenCalledWith(OWNER, STORE, FORM, undefined, { onlyIfNoSubmissions: false });
   });
 
   it("the orders role may handle submissions but not edit forms", async () => {

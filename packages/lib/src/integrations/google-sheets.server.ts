@@ -291,7 +291,12 @@ export async function disconnectGoogleSheets(
   return { success: true, data: null };
 }
 
-/** Stores with a connected sheet, for the daily append (cron). */
+/**
+ * Stores with a connected sheet, for the daily append (cron). Only a
+ * connection made by the store's owner (or before staff existed: no
+ * connected_by), or by a staff member still active in that store: a removed
+ * or departed member's Google account gets no more customer data (F-09d).
+ */
 export async function listStoresForDailySheetExport(q: Queryable = db): Promise<Array<{ sellerId: string; storeId: string }>> {
   const rows = await q
     .select({ sellerId: storeIntegrations.sellerId, storeId: storeIntegrations.storeId, config: storeIntegrations.config })
@@ -303,6 +308,15 @@ export async function listStoresForDailySheetExport(q: Queryable = db): Promise<
         eq(storeIntegrations.status, "connected"),
         eq(stores.sellerId, storeIntegrations.sellerId),
         sql`${stores.deletedAt} IS NULL`,
+        sql`(${storeIntegrations.connectedBy} IS NULL
+          OR ${storeIntegrations.connectedBy} = ${storeIntegrations.sellerId}
+          OR EXISTS (
+            SELECT 1 FROM store_staff ss
+             WHERE ss.store_id = ${storeIntegrations.storeId}
+               AND ss.seller_id = ${storeIntegrations.sellerId}
+               AND ss.user_id = ${storeIntegrations.connectedBy}
+               AND ss.status = 'active'
+          ))`,
       ),
     );
   return rows

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { checkSellerAccess, checkStaffStoreAccess, checkStoreAccess, isUuid, type StaffStoreRecord, type StoreRecord } from "./access.lib";
+import {
+  checkSellerAccess,
+  checkStaffActor,
+  checkStaffStoreAccess,
+  checkStoreAccess,
+  isUuid,
+  type StaffStoreRecord,
+  type StoreRecord,
+} from "./access.lib";
 
 const SELLER = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
@@ -84,6 +92,21 @@ describe("checkStoreAccess", () => {
   });
 });
 
+describe("checkStaffActor (the staff member's own standing)", () => {
+  it("allows a user with no seller account, or an approved or restricted one", () => {
+    expect(checkStaffActor({ suspended: false, ownSellerStatus: null })).toEqual({ ok: true });
+    expect(checkStaffActor({ suspended: false, ownSellerStatus: "approved" })).toEqual({ ok: true });
+    expect(checkStaffActor({ suspended: false, ownSellerStatus: "restricted" })).toEqual({ ok: true });
+  });
+
+  it("blocks a suspended user and a blocked own seller account; no users row passes", () => {
+    expect(checkStaffActor({ suspended: true, ownSellerStatus: null })).toEqual({ ok: false, code: "seller_blocked" });
+    expect(checkStaffActor({ suspended: false, ownSellerStatus: "suspended" })).toEqual({ ok: false, code: "seller_blocked" });
+    expect(checkStaffActor({ suspended: false, ownSellerStatus: "pending" })).toEqual({ ok: false, code: "seller_blocked" });
+    expect(checkStaffActor(null)).toEqual({ ok: true });
+  });
+});
+
 describe("isUuid", () => {
   it("accepts uuids and rejects anything else", () => {
     expect(isUuid(SELLER)).toBe(true);
@@ -143,21 +166,15 @@ describe("checkStaffStoreAccess (F-09c)", () => {
     expect(checkStaffStoreAccess(member({ ownerStatus: "restricted" }), "orders.view", { forWrite: true })).toEqual({ ok: true });
   });
 
-  it("keeps an archived or suspended store read-only for staff", () => {
-    const archived = member({ role: "manager", storeStatus: "archived" });
-    expect(checkStaffStoreAccess(archived, "orders.view", {})).toEqual({ ok: true });
-    expect(checkStaffStoreAccess(archived, "orders.manage", { forWrite: true })).toEqual({ ok: false, code: "store_read_only" });
-    expect(checkStaffStoreAccess(member({ storeStatus: "suspended" }), "orders.manage", { forWrite: true })).toEqual({
-      ok: false,
-      code: "store_read_only",
-    });
-  });
-
-  it("checks the permission before the store state (a missing permission is forbidden, not read-only)", () => {
-    expect(checkStaffStoreAccess(member({ storeStatus: "archived" }), "website.manage", { forWrite: true })).toEqual({
-      ok: false,
-      code: "forbidden",
-    });
+  it("denies staff an archived or suspended store entirely, reads included, as not_found", () => {
+    for (const storeStatus of ["archived", "suspended"]) {
+      const closed = member({ role: "manager", storeStatus });
+      expect(checkStaffStoreAccess(closed, "member", {})).toEqual({ ok: false, code: "not_found" });
+      expect(checkStaffStoreAccess(closed, "orders.view", {})).toEqual({ ok: false, code: "not_found" });
+      expect(checkStaffStoreAccess(closed, "orders.manage", { forWrite: true })).toEqual({ ok: false, code: "not_found" });
+      // Never says more than a missing membership would (no "forbidden" for a role without the permission).
+      expect(checkStaffStoreAccess(closed, "website.manage", { forWrite: true })).toEqual({ ok: false, code: "not_found" });
+    }
   });
 
   it("refuses publishing while the owner is restricted", () => {

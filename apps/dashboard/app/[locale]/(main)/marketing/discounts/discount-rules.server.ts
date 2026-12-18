@@ -48,7 +48,7 @@ async function after(storeId: string): Promise<RuleResult> {
 
 export async function saveDiscountRule(input: { storeId: string; id?: string | null; rule: Record<string, unknown> }): Promise<RuleResult> {
   try {
-    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.manage", { forWrite: true });
+    const { actor, seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.manage", { forWrite: true });
     if (!limiter.check(`discount-rules:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const parsed = parseDiscountRule(input?.rule, new Date());
@@ -65,7 +65,7 @@ export async function saveDiscountRule(input: { storeId: string; id?: string | n
       if (owned.length !== rule.categoryIds.length) return { success: false, error: "categories" };
     }
     if (rule.giftProductIds.length > 0) {
-      const inStore = productInStore(store.id, { catalogSplit, scope: "managed" });
+      const inStore = productInStore(store.id, { catalogSplit, scope: "managed", actor: actor.kind });
       const owned = await db
         .select({ id: products.id })
         .from(products)

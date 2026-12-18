@@ -21,6 +21,7 @@ import {
   type ActiveMembership,
   fitsStaffSeats,
   MAX_SHARED_STORES_PER_MEMBER,
+  MAX_STAFF_ADDS_PER_DAY,
   normalizeStaffEmail,
   OPEN_STAFF_STATUSES,
   type StaffMembership,
@@ -50,6 +51,34 @@ async function ownedStore(q: Tx | typeof db, ownerSellerId: string, storeId: str
 /** One owner's staff changes run one at a time, so two adds can't both take the last seat. */
 async function lockOwner(tx: Tx, ownerSellerId: string): Promise<void> {
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`store_staff:${ownerSellerId}`}, 0))`);
+}
+
+/**
+ * Adds of one email (by any owner) run one at a time, so two owners can't both
+ * take its last shared-store slot. Always taken AFTER lockOwner, never before,
+ * so the two locks can't deadlock.
+ */
+async function lockEmail(tx: Tx, email: string): Promise<void> {
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`store_staff_email:${email}`}, 0))`);
+}
+
+/**
+ * This owner's `staff.added` events in the last 24 hours, and whether this
+ * email was already added to this store in that time. Reads the owner's slice
+ * of seller_audit_log through seller_audit_log_seller_created_idx.
+ */
+async function recentAdds(tx: Tx, ownerSellerId: string, storeId: string, email: string): Promise<{ count: number; sameEmail: boolean }> {
+  const [row] = rowsOf(
+    await tx.execute(sql`
+      SELECT count(*)::int AS n,
+             coalesce(bool_or(store_id = ${storeId}::uuid AND metadata->>'email' = ${email}), false) AS same_email
+        FROM seller_audit_log
+       WHERE seller_id = ${ownerSellerId}::uuid
+         AND created_at > now() - interval '24 hours'
+         AND action = 'staff.added'
+    `),
+  );
+  return { count: Number(row?.n ?? 0), sameEmail: row?.same_email === true };
 }
 
 /**
@@ -159,8 +188,13 @@ export type AddStoreStaffInput = {
  * Adds an email to a store with a role. Linked at once (`active`) when a user
  * with that confirmed email exists, else `pending` until that email signs in
  * confirmed (`linkPendingMemberships`).
+ *
+ * At most MAX_STAFF_ADDS_PER_DAY adds per owner in 24 hours (`rate_limited`).
+ * `notify` is false when this email was already added to this store in the
+ * last 24 hours (removed and added again): the row is added, but the caller
+ * sends no second "added you" email.
  */
-export async function addStoreStaff(input: AddStoreStaffInput): Promise<StaffResult<{ member: StoreStaffMember }>> {
+export async function addStoreStaff(input: AddStoreStaffInput): Promise<StaffResult<{ member: StoreStaffMember; notify: boolean }>> {
   const { ownerSellerId, actorUserId, storeId } = input;
   if (!isUuid(ownerSellerId) || !isUuid(actorUserId) || !isUuid(storeId)) return { ok: false, code: "store_not_found" };
   const email = normalizeStaffEmail(input.email);
@@ -169,10 +203,13 @@ export async function addStoreStaff(input: AddStoreStaffInput): Promise<StaffRes
   const role: StaffRole = input.role;
   const maxStaff = getPlanLimits(input.plan).maxStaff;
 
-  return db.transaction(async (tx): Promise<StaffResult<{ member: StoreStaffMember }>> => {
+  return db.transaction(async (tx): Promise<StaffResult<{ member: StoreStaffMember; notify: boolean }>> => {
     await lockOwner(tx, ownerSellerId);
+    await lockEmail(tx, email);
     if (!(await ownedStore(tx, ownerSellerId, storeId))) return { ok: false, code: "store_not_found" };
     if ((await ownerEmails(tx, ownerSellerId)).includes(email)) return { ok: false, code: "own_email" };
+    const recent = await recentAdds(tx, ownerSellerId, storeId, email);
+    if (recent.count >= MAX_STAFF_ADDS_PER_DAY) return { ok: false, code: "rate_limited" };
 
     const [existing] = await tx
       .select({ id: storeStaff.id })
@@ -230,6 +267,7 @@ export async function addStoreStaff(input: AddStoreStaffInput): Promise<StaffRes
     return {
       ok: true,
       member: { id: row.id, storeId, email, role, status, userId, name, createdAt: row.createdAt, linkedAt: row.linkedAt },
+      notify: !recent.sameEmail,
     };
   });
 }

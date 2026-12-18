@@ -184,7 +184,11 @@ async function cancelOrder(
   { order, shipment }: LoadedOrder,
   sellerId: string,
   effects: SellerOrderEffects,
-  { tallabyPayRefund = false, refusePaidCancel = false }: { tallabyPayRefund?: boolean; refusePaidCancel?: boolean } = {},
+  {
+    tallabyPayRefund = false,
+    refusePaidCancel = false,
+    actorId = sellerId,
+  }: { tallabyPayRefund?: boolean; refusePaidCancel?: boolean; actorId?: string } = {},
 ) {
   const now = new Date().toISOString();
   const stockLines = orderStockLines(order);
@@ -231,13 +235,13 @@ async function cancelOrder(
       const requested = await requestTallabyPayOrderRefund(tx, {
         orderId: order.id,
         sellerId,
-        requestedBy: sellerId,
+        requestedBy: actorId,
         reason: TALLABY_PAY_REFUND_REASONS.sellerCancelled,
       });
       if (requested.length === 0) throw new SellerOrderActionError("alreadyUpdated");
     }
 
-    const results = await restoreStock(tx, stockLines, { reason: "cancel", orderId: order.id, actorId: sellerId });
+    const results = await restoreStock(tx, stockLines, { reason: "cancel", orderId: order.id, actorId });
     await cancelPendingAffiliateCommission(tx, order.id);
     return results;
   });
@@ -290,7 +294,7 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 async function takeStockAgain(
   tx: Tx,
   order: LoadedOrder["order"],
-  sellerId: string,
+  actorId: string,
   addMissingStock = false,
 ): Promise<StockResult[]> {
   const lines = orderStockLines(order);
@@ -306,9 +310,9 @@ async function takeStockAgain(
   const tracked = lines.filter((l) => !(l.kind === "variant" && untracked.has(l.id)));
   try {
     if (addMissingStock) {
-      await ensureStockAtLeast(tx, tracked, { reason: "edit", orderId: order.id, actorId: sellerId });
+      await ensureStockAtLeast(tx, tracked, { reason: "edit", orderId: order.id, actorId });
     }
-    return await decrementStock(tx, tracked, { reason: "order", orderId: order.id, actorId: sellerId });
+    return await decrementStock(tx, tracked, { reason: "order", orderId: order.id, actorId });
   } catch (error) {
     if (error instanceof InsufficientStockError) throw new SellerOrderActionError("outOfStock");
     throw error;
@@ -334,7 +338,8 @@ async function setReturnRestocked(tx: Tx, orderId: string, restocked: boolean, n
 async function applyStockMove(
   tx: Tx,
   { order, flow }: LoadedOrder,
-  sellerId: string,
+  /** Who moved the stock (stock_movements.actor_user_id): the signed-in user, the owner by default. */
+  actorId: string,
   action: SellerOrderAction,
   { restock, addMissingStock }: StockOptions,
 ): Promise<StockResult[]> {
@@ -348,12 +353,12 @@ async function applyStockMove(
   });
   let results: StockResult[] = [];
   if (move === "take") {
-    results = await takeStockAgain(tx, order, sellerId, addMissingStock);
+    results = await takeStockAgain(tx, order, actorId, addMissingStock);
   } else if (move === "restore") {
     results = await restoreStock(tx, orderStockLines(order), {
       reason: action === "return" ? "return" : "cancel",
       orderId: order.id,
-      actorId: sellerId,
+      actorId,
     });
   }
   const restocked = action === "return" && Boolean(restock);
@@ -382,17 +387,18 @@ async function correctClosedOrder(
   reason: string | undefined,
   stockOptions: StockOptions,
   effects: SellerOrderEffects,
+  actorId: string = sellerId,
 ) {
   const { order } = loaded;
   let stockResults: StockResult[] = [];
 
   if (action === "reopen") {
-    stockResults = await reopenOrder(loaded, sellerId, stockOptions);
+    stockResults = await reopenOrder(loaded, sellerId, stockOptions, actorId);
   } else {
     const status = CORRECTION_SHIPMENT_STATUS[action];
     if (!status) throw new SellerOrderActionError("notAllowed");
     await moveShipment(loaded, sellerId, status, reason, async (tx) => {
-      stockResults = await applyStockMove(tx, loaded, sellerId, action, stockOptions);
+      stockResults = await applyStockMove(tx, loaded, actorId, action, stockOptions);
       // A delivered order's commission may already be scheduled, not just pending.
       if (status === "cancelled") await reverseAffiliateCommission(tx, order.id);
     });
@@ -406,6 +412,7 @@ async function reopenOrder(
   loaded: LoadedOrder,
   sellerId: string,
   stockOptions: StockOptions,
+  actorId: string = sellerId,
 ): Promise<StockResult[]> {
   const { order, shipment } = loaded;
   const now = new Date().toISOString();
@@ -437,7 +444,7 @@ async function reopenOrder(
       if (moved.length === 0) throw new SellerOrderActionError("alreadyUpdated");
     }
 
-    return applyStockMove(tx, loaded, sellerId, "reopen", stockOptions);
+    return applyStockMove(tx, loaded, actorId, "reopen", stockOptions);
   });
 }
 
@@ -490,8 +497,15 @@ export async function runSellerOrderAction(
     allowCorrections = false,
     refusePaidCancel = false,
     storeId: inStore,
+    actorId = sellerId,
     ...stockOptions
-  }: { allowCorrections?: boolean; refusePaidCancel?: boolean; storeId?: string } & StockOptions = {},
+  }: {
+    allowCorrections?: boolean;
+    refusePaidCancel?: boolean;
+    storeId?: string;
+    /** The signed-in user who acts (a staff member, F-09d), for actor columns; the owner by default. Never moves money. */
+    actorId?: string;
+  } & StockOptions = {},
 ): Promise<{ tallabyPayRefundRequested?: true } | void> {
   const loaded = await loadSellerOrder(orderId, sellerId, inStore);
 
@@ -510,12 +524,12 @@ export async function runSellerOrderAction(
     if (!allowCorrections || carrierManaged || !TALLABY_PAY_CANCEL_STAGES.includes(stage)) {
       throw new SellerOrderActionError("notAllowed");
     }
-    await cancelOrder(loaded, sellerId, effects, { tallabyPayRefund: true });
+    await cancelOrder(loaded, sellerId, effects, { tallabyPayRefund: true, actorId });
     return { tallabyPayRefundRequested: true };
   }
   if (!loaded.flow.actions.includes(action)) {
     if (allowCorrections && loaded.flow.corrections.includes(action)) {
-      await correctClosedOrder(loaded, sellerId, action, reason, stockOptions, effects);
+      await correctClosedOrder(loaded, sellerId, action, reason, stockOptions, effects, actorId);
       return;
     }
     throw new SellerOrderActionError("notAllowed");
@@ -531,7 +545,7 @@ export async function runSellerOrderAction(
     // The shopper's WhatsApp update (F-109), after the response; a no-op while WhatsApp is off.
     effects.after(() => notifyOrderWhatsApp(orderId, "order_confirmed"));
   }
-  else if (action === "cancel") await cancelOrder(loaded, sellerId, effects, { refusePaidCancel });
+  else if (action === "cancel") await cancelOrder(loaded, sellerId, effects, { refusePaidCancel, actorId });
   else {
     const status = ACTION_SHIPMENT_STATUS[action];
     if (!status) throw new SellerOrderActionError("notAllowed");
@@ -543,7 +557,7 @@ export async function runSellerOrderAction(
       reason,
       action === "return"
         ? async (tx) => {
-            stockResults = await applyStockMove(tx, loaded, sellerId, action, stockOptions);
+            stockResults = await applyStockMove(tx, loaded, actorId, action, stockOptions);
           }
         : undefined,
     );
@@ -648,7 +662,14 @@ async function loadBundleStockShortage(
  * seller left the box off and later finds the items are fine. The claim on the
  * order makes it work once, however many times it's pressed.
  */
-export async function restockSellerReturn(sellerId: string, orderId: string, effects: SellerOrderEffects, storeId?: string): Promise<void> {
+export async function restockSellerReturn(
+  sellerId: string,
+  orderId: string,
+  effects: SellerOrderEffects,
+  storeId?: string,
+  /** The signed-in user who acts (a staff member, F-09d); the owner by default. */
+  actorId: string = sellerId,
+): Promise<void> {
   const loaded = await loadSellerOrder(orderId, sellerId, storeId);
   const { order, flow } = loaded;
   if (flow.readOnly) throw new SellerOrderActionError(`readOnly.${flow.readOnly}`);
@@ -666,7 +687,7 @@ export async function restockSellerReturn(sellerId: string, orderId: string, eff
       .where(and(eq(orders.id, order.id), eq(orders.status, order.status ?? "pending"), sql`${orders.metadata}->>${RETURN_RESTOCKED_KEY} IS NULL`))
       .returning({ id: orders.id });
     if (claimed.length === 0) throw new SellerOrderActionError("alreadyUpdated");
-    return restoreStock(tx, orderStockLines(order), { reason: "return", orderId: order.id, actorId: sellerId });
+    return restoreStock(tx, orderStockLines(order), { reason: "return", orderId: order.id, actorId });
   });
 
   await invalidateOrderStock(order, stockResults, effects);

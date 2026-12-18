@@ -33,15 +33,16 @@ export async function findSelectableStore(sellerId: string, storeId: unknown): P
 }
 
 /**
- * A store shared with `userId` (F-09c): an active membership in a live store
- * that isn't archived, whose owner may use the dashboard; else null. `userId`
+ * A store shared with `userId` (F-09c): an active membership in an active
+ * store (staff can't open an archived or suspended one), whose owner may use
+ * the dashboard; else null. `userId`
  * must come from the session; `storeId` is untrusted. The cookie stays a
  * navigation preference: pages and actions still check requireStoreAccess.
  */
 export async function findSelectableSharedStore(userId: string, storeId: unknown): Promise<{ id: string } | null> {
   if (typeof storeId !== "string" || !isUuid(storeId)) return null;
   const membership = await loadActiveMembership(userId, storeId);
-  if (!membership || membership.storeStatus === "archived") return null;
+  if (!membership || membership.storeStatus !== "active") return null;
   if (membership.ownerStatus === null || !SHARED_OWNER_STATUSES.has(membership.ownerStatus)) return null;
   return { id: storeId };
 }

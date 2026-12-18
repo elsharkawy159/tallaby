@@ -8,7 +8,7 @@ import { requireStoreProduct } from "@/lib/products/product-store.server";
 import { storeOwnedBy } from "@workspace/lib/stores/scope/server";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { reviewInStore } from "@/lib/reviews/review-in-store.server";
-import { resolveStaffStore } from "@/lib/auth/require-seller.server";
+import { requireSeller, resolveStaffStore } from "@/lib/auth/require-seller.server";
 
 export async function getSellerReviews(params?: {
   rating?: number;
@@ -160,6 +160,8 @@ export async function replyToReview(data: {
     if (!session?.user?.id) {
       throw new Error("Unauthorized");
     }
+    // The session's own writable seller account (its id is session.user.id).
+    await requireSeller({ forWrite: true });
 
     // Verify review is for seller's product
     const review = await db.query.reviews.findFirst({
@@ -294,6 +296,8 @@ export async function deleteReviewComment(commentId: string) {
     if (!session?.user?.id) {
       throw new Error("Unauthorized");
     }
+    // The session's own writable seller account (its id is session.user.id).
+    await requireSeller({ forWrite: true });
 
     const deleted = await db
       .delete(reviewComments)

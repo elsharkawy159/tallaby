@@ -103,12 +103,16 @@ export async function POST(request: NextRequest) {
   // or forged one is refused before any AI is used.
   let taxonomy
   let storeId: string
+  let isStaff = false
   try {
     const productStore = await requireProductStore(form.get("storeId"), { read: true, staff: "products.manage" })
     storeId = productStore.store.id
     taxonomy = taxonomyScopeOf(productStore)
     // Staff spend the store owner's credits; the owner's own id is unchanged.
-    if (productStore.actor.kind === "staff") sellerId = productStore.seller.sellerId
+    if (productStore.actor.kind === "staff") {
+      sellerId = productStore.seller.sellerId
+      isStaff = true
+    }
   } catch (error) {
     if (isAccessError(error)) return fail("unauthorized")
     throw error
@@ -169,7 +173,8 @@ export async function POST(request: NextRequest) {
       hasPdf: pdf !== null,
       cached,
     })
-    const credits = billing.usdLive ? await getAiCreditStatus(accountId).catch(() => null) : null
+    // The balance is the owner's account data: staff don't see it (owner-only, like the wallet).
+    const credits = billing.usdLive && !isStaff ? await getAiCreditStatus(accountId).catch(() => null) : null
     return NextResponse.json<ProductAutofillResponse>({
       ok: true,
       // A cached answer made no model call, so it does not use up a call.

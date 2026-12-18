@@ -31,6 +31,7 @@ export type StaffActionError =
   | "tooManyStores"
   | "readOnly"
   | "rateLimited"
+  | "dailyLimit"
   | "unavailable"
   | "generic";
 
@@ -45,6 +46,7 @@ const ERROR_KEYS: Record<StaffErrorCode, StaffActionError> = {
   already_member: "alreadyMember",
   seat_limit: "seatLimit",
   too_many_stores: "tooManyStores",
+  rate_limited: "dailyLimit",
 };
 
 export function staffErrorKey(code: StaffErrorCode): StaffActionError {
