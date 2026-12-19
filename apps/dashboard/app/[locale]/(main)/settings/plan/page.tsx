@@ -3,7 +3,7 @@ import { cookies, headers } from "next/headers";
 import { Link } from "@/i18n/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Check, Gem, Minus, Receipt, Store } from "lucide-react";
-import { and, db, eq, gte, orderItems, sellers, sql } from "@workspace/db";
+import { and, db, eq, gte, orderItems, sellerWallet, sellers, sql } from "@workspace/db";
 import { getAiCreditStatus } from "@workspace/lib/billing/credits";
 import { getClientCountry } from "@workspace/lib/http/client-ip";
 import { PRICE_CURRENCY_COOKIE, resolveCurrency } from "@/lib/billing/price-currency.lib";
@@ -177,6 +177,18 @@ async function loadPriceCurrency() {
   });
 }
 
+/**
+ * How far below zero a plan charge may take the wallet, in US cents: the
+ * wallet's `negative_limit`, NULL (or no wallet row yet) = 0, the rule
+ * `postStoreWalletEntry` enforces with `enforceNegativeLimit` (D21). Display
+ * only; the charge itself is checked again in the database.
+ */
+async function loadOverdraftCents(sellerId: string): Promise<number> {
+  const [row] = await db.select({ limit: sellerWallet.negativeLimit }).from(sellerWallet).where(eq(sellerWallet.sellerId, sellerId));
+  const limit = row?.limit == null ? 0 : Number(row.limit);
+  return Number.isFinite(limit) && limit > 0 ? Math.round(limit * 100) : 0;
+}
+
 const FREE_PLAN_STATE: PlanLiveProps["planState"] = {
   plan: "free",
   planInterval: "monthly",
@@ -194,7 +206,7 @@ async function LivePlanPage() {
   const since = last30DaysStart();
   // A seller who isn't activated doesn't see order numbers (ROADMAP.md F-68), so this one isn't even read.
   const { ordersLocked: locked } = await loadOrderLock(seller.sellerId);
-  const [[row], credits, wallet, orderCount, currency] = await Promise.all([
+  const [[row], credits, wallet, orderCount, currency, overdraftCents] = await Promise.all([
     db
       .select({
         plan: sellers.plan,
@@ -218,6 +230,7 @@ async function LivePlanPage() {
           .where(and(eq(orderItems.sellerId, seller.sellerId), gte(orderItems.createdAt, since)))
           .then(([result]) => result?.count ?? 0),
     loadPriceCurrency(),
+    loadOverdraftCents(seller.sellerId),
   ]);
   return (
     <PlanLive
@@ -225,6 +238,7 @@ async function LivePlanPage() {
       currency={currency}
       credits={credits}
       walletBalance={wallet?.balance ?? 0}
+      overdraftCents={overdraftCents}
       ordersLast30Days={orderCount}
     />
   );

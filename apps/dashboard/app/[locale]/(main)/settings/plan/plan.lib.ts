@@ -110,10 +110,27 @@ export type PlanPageOptions = {
   interval: PlanInterval;
   currency: PriceCurrency;
   locale: string;
-  /** The store wallet balance in US cents. */
+  /** The store wallet balance in US cents (may be negative). */
   walletCents: number;
+  /**
+   * How far below zero a plan charge may take the wallet, in US cents: the
+   * wallet's `negative_limit` (NULL = 0), the rule `postStoreWalletEntry`
+   * enforces for `enforceNegativeLimit` purchases. Default 0.
+   */
+  overdraftCents?: number;
   now?: Date;
 };
+
+/** What the wallet can pay for an optional purchase: balance plus the allowed overdraft, in US cents. */
+export function spendableCents(walletCents: number, overdraftCents = 0): number {
+  return walletCents + Math.max(0, overdraftCents);
+}
+
+/** The dollars still missing for a charge (a negative wallet adds to it), or null when it can be paid. */
+export function shortfall(chargeCents: number, spendable: number, locale: string): TopUpPrompt | null {
+  const missing = chargeCents - spendable;
+  return missing > 0 ? { missingCents: missing, missingText: formatUsdShort(missing, locale) } : null;
+}
 
 /** Every planLive message key this module hands out (the test checks ar and en have them). */
 export const PLAN_MESSAGE_KEYS = [
@@ -138,7 +155,8 @@ const periodDate = (value: string | null, locale: string) =>
   value ? formatDate(value, locale, { dateStyle: "medium", timeZone: "Africa/Cairo" }) : "";
 
 export function buildPlanPage(state: PlanSellerState, options: PlanPageOptions): PlanPageModel {
-  const { interval, currency, locale, walletCents } = options;
+  const { interval, currency, locale } = options;
+  const spendable = spendableCents(options.walletCents, options.overdraftCents);
   const now = options.now ?? new Date();
   const usd = (cents: number) => formatUsdShort(cents, locale);
   const current = effectivePlanId(
@@ -200,14 +218,13 @@ export function buildPlanPage(state: PlanSellerState, options: PlanPageOptions):
         const start = decideStart(state, plan, interval, now);
         if (start.ok && start.kind === "charge") {
           const kind = paid ? "upgrade" : "start";
-          const missing = chargeCents - Math.max(0, walletCents);
           action = {
             kind,
             plan,
             interval,
             chargeCents,
             chargeText,
-            topUp: missing > 0 ? { missingCents: missing, missingText: usd(missing) } : null,
+            topUp: shortfall(chargeCents, spendable, locale),
             labelKey: kind === "start" ? "actions.start" : "actions.upgrade",
             confirm: {
               titleKey: kind === "start" ? "confirmStartTitle" : "confirmUpgradeTitle",
@@ -278,14 +295,14 @@ const KNOWN_ERRORS = new Set<string>(PLAN_ACTION_ERRORS);
 export function planErrorView(
   error: string,
   action: PlanCardAction,
-  walletCents: number,
+  /** Balance plus allowed overdraft, in US cents (`spendableCents`). */
+  spendable: number,
   locale: string,
 ): { messageKey: string; topUp: TopUpPrompt | null } {
   const code = KNOWN_ERRORS.has(error) ? error : "generic";
   let topUp: TopUpPrompt | null = null;
   if (code === "insufficient_balance" && (action.kind === "start" || action.kind === "upgrade")) {
-    const missing = action.chargeCents - Math.max(0, walletCents);
-    if (missing > 0) topUp = { missingCents: missing, missingText: formatUsdShort(missing, locale) };
+    topUp = shortfall(action.chargeCents, spendable, locale);
   }
   return { messageKey: `errors.${code}`, topUp };
 }

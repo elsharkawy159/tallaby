@@ -24,7 +24,7 @@ import { aiCreditsReset } from "@/lib/billing/ai-credits-reset.lib";
 import { formatUsdShort } from "@/lib/billing/order-lock-copy.lib";
 import { PRICE_CURRENCIES, parsePriceCurrency, priceCurrencyCookie } from "@/lib/billing/price-currency.lib";
 import { cn } from "@/lib/utils";
-import { PAID_NAMES, buildPlanPage, planErrorView, type PlanCardAction, type PlanCardModel, type PlanSellerState, type TopUpPrompt } from "./plan.lib";
+import { PAID_NAMES, buildPlanPage, planErrorView, spendableCents, type PlanCardAction, type PlanCardModel, type PlanSellerState, type TopUpPrompt } from "./plan.lib";
 import { buyCreditPacksAction, schedulePlanAction, startPlanAction, undoPlanChangeAction, type PlanActionState } from "./plan.server";
 
 export type PlanLiveProps = {
@@ -33,6 +33,8 @@ export type PlanLiveProps = {
   currency: PriceCurrency;
   credits: AiCreditStatus;
   walletBalance: number;
+  /** How far below zero a plan charge may take the wallet, in US cents (`seller_wallet.negative_limit`, NULL = 0). */
+  overdraftCents?: number;
   /** Null for a seller who isn't activated: no order numbers yet (ROADMAP.md F-68). */
   ordersLast30Days: number | null;
 };
@@ -47,7 +49,7 @@ type ConfirmableAction = Extract<PlanCardAction, { kind: "start" | "upgrade" | "
  * server action decides again and charges.
  */
 export function PlanLive(props: PlanLiveProps) {
-  const { planState, credits, walletBalance, ordersLast30Days } = props;
+  const { planState, credits, walletBalance, overdraftCents = 0, ordersLast30Days } = props;
   const t = useTranslations("planLive");
   const locale = useLocale();
   // Every amount paid from (or into) the USD store wallet shows in dollars (owner, 2026-11-27).
@@ -61,7 +63,7 @@ export function PlanLive(props: PlanLiveProps) {
   const [packs, setPacks] = useState(1);
   const currencyId = useId();
 
-  const model = buildPlanPage(planState, { interval, currency, locale, walletCents });
+  const model = buildPlanPage(planState, { interval, currency, locale, walletCents, overdraftCents });
   const paid = model.current !== "free";
   const currentName = paid ? PAID_NAMES[model.current as keyof typeof PAID_NAMES] : null;
 
@@ -83,7 +85,7 @@ export function PlanLive(props: PlanLiveProps) {
         toast.success(done);
         return;
       }
-      const view = planErrorView(result.error, action, walletCents, locale);
+      const view = planErrorView(result.error, action, spendableCents(walletCents, overdraftCents), locale);
       setShortfall(result.error === "insufficient_balance" ? view.topUp : null);
       toast.error(t(view.messageKey));
     });
@@ -110,7 +112,11 @@ export function PlanLive(props: PlanLiveProps) {
     <>
       {currentName ? t("yourPlanPaid", { plan: currentName, interval: model.currentInterval ?? "monthly" }) : t("yourPlanFree")}
       {paid && model.periodEndText && !model.adminGranted && (
-        <> {model.scheduled ? t("endsOn", { date: model.periodEndText }) : t("renewsOn", { date: model.periodEndText })}</>
+        <> {model.scheduled?.plan === "free"
+            ? t("endsOn", { date: model.periodEndText })
+            : model.scheduled
+              ? t("changesOn", { date: model.periodEndText })
+              : t("renewsOn", { date: model.periodEndText })}</>
       )}
       {paid && model.adminGranted && <> {model.periodEndText ? t("grantedUntil", { date: model.periodEndText }) : t("granted")}</>}
     </>

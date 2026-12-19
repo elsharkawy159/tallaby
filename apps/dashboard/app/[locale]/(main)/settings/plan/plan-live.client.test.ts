@@ -136,6 +136,30 @@ describe("PlanLive plans and currency", () => {
     expect(html).toContain("مُجدول: Growth شهري من");
     expect(html).toContain("تراجع");
     expect(html).toContain("الاحتفاظ بهذه الباقة");
+    expect(html).toContain("تتغير في");
+    expect(html).not.toContain("تنتقل إلى الباقة المجانية");
+    expect(html).not.toContain("مُجدول: الباقة المجانية");
+  });
+
+  it("a yearly seller who scheduled monthly is not told they move to Free", () => {
+    const planState = { ...FREE_STATE, plan: "growth", planInterval: "yearly", planExpiresAt: END, planNext: "growth", planNextInterval: "monthly" };
+    const html = render({ planState, walletBalance: 100 });
+    expect(html).toContain("مُجدول: Growth شهري من");
+    expect(html).not.toContain("تنتقل إلى الباقة المجانية");
+  });
+
+  it("a cancel still says the plan ends and moves to Free", () => {
+    const planState = { ...FREE_STATE, plan: "pro", planExpiresAt: END, planNext: "free", planCancelAtPeriodEnd: true };
+    const html = render({ planState, walletBalance: 100 });
+    expect(html).toContain("ثم تنتقل إلى الباقة المجانية.");
+    expect(html).toContain("مُجدول: الباقة المجانية من");
+    expect(html).not.toContain("تتغير في");
+  });
+
+  it("counts an Admin-set overdraft before asking for a top-up", () => {
+    const html = render({ walletBalance: -5, overdraftCents: 5000 });
+    expect(html).not.toContain("إلى محفظتك لتدفع هذه الباقة");
+    expect(html).toContain("اختر Growth");
   });
 
   it("asks for the missing dollars when the wallet can't pay", () => {

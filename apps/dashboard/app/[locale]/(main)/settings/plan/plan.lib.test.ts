@@ -6,6 +6,7 @@ import {
   PLAN_MESSAGE_KEYS,
   buildPlanPage,
   planErrorView,
+  spendableCents,
   type PlanCardModel,
   type PlanSellerState,
 } from "./plan.lib";
@@ -171,6 +172,34 @@ describe("wallet shortfall", () => {
   it("insufficient_balance with nothing missing on our side still says top up, without an amount", () => {
     const action = card(FREE, "growth", { walletCents: 5000 }).action;
     expect(planErrorView("insufficient_balance", action, 5000, "en")).toEqual({ messageKey: "errors.insufficient_balance", topUp: null });
+  });
+
+  it("a negative wallet adds to what is missing", () => {
+    expect(card(FREE, "growth", { walletCents: -500 }).action).toMatchObject({ topUp: { missingCents: 1500, missingText: "$15" } });
+  });
+
+  it("an empty wallet misses the whole price", () => {
+    expect(card(FREE, "growth", { walletCents: 0 }).action).toMatchObject({ topUp: { missingCents: 1000, missingText: "$10" } });
+  });
+
+  it("a wallet with enough has no top-up prompt", () => {
+    expect(card(FREE, "growth", { walletCents: 2000 }).action).toMatchObject({ kind: "start", topUp: null });
+  });
+
+  it("Pro monthly with $15 misses $14", () => {
+    expect(card(FREE, "pro", { walletCents: 1500 }).action).toMatchObject({ topUp: { missingCents: 1400, missingText: "$14" } });
+  });
+
+  it("an Admin-set overdraft counts, as the server's negative limit does", () => {
+    expect(card(FREE, "growth", { walletCents: -500, overdraftCents: 2000 }).action).toMatchObject({ kind: "start", topUp: null });
+    expect(card(FREE, "pro", { walletCents: 0, overdraftCents: 2000 }).action).toMatchObject({ topUp: { missingCents: 900 } });
+    expect(spendableCents(-500, 2000)).toBe(1500);
+    expect(spendableCents(1000)).toBe(1000);
+  });
+
+  it("the server's insufficient_balance uses the same spendable amount, negative included", () => {
+    const action = card(FREE, "growth", { walletCents: -500 }).action;
+    expect(planErrorView("insufficient_balance", action, spendableCents(-500), "en").topUp).toEqual({ missingCents: 1500, missingText: "$15" });
   });
 });
 
