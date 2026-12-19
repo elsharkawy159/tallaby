@@ -26,6 +26,7 @@ const base: PlanLiveProps = {
     monthlyRemaining: 5,
     purchasedRemaining: 0,
     notActivated: true,
+    resetsAt: "2099-01-02T22:00:00.000Z",
   } as PlanLiveProps["credits"],
   walletBalance: 0,
   ordersLast30Days: 42,
@@ -69,9 +70,9 @@ describe("PlanLive prices in dollars (paid from the USD wallet)", () => {
 });
 
 describe("PlanLive AI credits before activation (docs/seller-top-up-rules.md)", () => {
-  it("says 10 a month during the trial", () => {
+  it("says 12 a month (3 a week) during the trial", () => {
     const html = render({});
-    expect(html).toContain("لديك الآن 10 نقاط ذكاء اصطناعي شهريًا");
+    expect(html).toContain("لديك الآن 12 نقطة ذكاء اصطناعي شهريًا");
     expect(html).not.toContain("توقفت طلبات الذكاء الاصطناعي");
   });
 
@@ -80,5 +81,21 @@ describe("PlanLive AI credits before activation (docs/seller-top-up-rules.md)", 
     const html = render({ credits: stopped });
     expect(html).toContain("توقفت طلبات الذكاء الاصطناعي إلى أن تشحن محفظتك");
     expect(html).not.toContain("لديك الآن 5 نقاط ذكاء اصطناعي شهريًا");
+  });
+});
+
+describe("PlanLive weekly AI credits", () => {
+  it("shows the weekly pool and when it resets, in Cairo time", () => {
+    const credits = { ...base.credits, plan: "free" as const, notActivated: false, monthlyAllowance: 30, monthlyRemaining: 12, total: 12 };
+    const html = render({ credits });
+    expect(html).toContain("متبقٍ 12 من 30 رصيد أسبوعي.");
+    expect(html).toContain("يتجدد بعد");
+    expect(html).toContain("بتوقيت القاهرة");
+    expect(html).not.toContain("أول الشهر");
+  });
+
+  it("shows no reset line while AI is stopped", () => {
+    const stopped = { ...base.credits, total: 0, monthlyAllowance: 0, monthlyRemaining: 0, stopped: true };
+    expect(render({ credits: stopped })).not.toContain("يتجدد بعد");
   });
 });

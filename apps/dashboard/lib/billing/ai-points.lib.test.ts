@@ -13,6 +13,12 @@ describe("aiPointsOffer", () => {
     expect(aiPointsOffer({ notActivated: false, walletUsdCents: 100 })).toEqual({ mode: "buy", walletUsdCents: 100 });
     for (const walletUsdCents of [99, 0, -50]) expect(aiPointsOffer({ notActivated: false, walletUsdCents }).mode).toBe("topUp");
   });
+
+  it("carries when the weekly credits come back, for the pop-up's reset line", () => {
+    const resetsAt = "2026-12-25T22:00:00.000Z";
+    expect(aiPointsOffer({ notActivated: false, walletUsdCents: 0, resetsAt })).toEqual({ mode: "topUp", walletUsdCents: 0, resetsAt });
+    expect(aiPointsOffer({ notActivated: false, walletUsdCents: 100, resetsAt }).resetsAt).toBe(resetsAt);
+  });
 });
 
 describe("askForAiPoints", () => {

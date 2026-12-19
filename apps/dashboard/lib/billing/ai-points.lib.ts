@@ -11,18 +11,22 @@ export const AI_POINTS_EVENT = "tallaby:ai-points";
 export const AI_POINTS_ADDED_EVENT = "tallaby:ai-points-added";
 
 /** GET /api/ai/credits. `live: false` before the USD switch: no points, only daily caps. */
-export type AiPointsAnswer = { live: false } | { live: true; total: number; notActivated: boolean; walletUsdCents: number };
+export type AiPointsAnswer =
+  | { live: false }
+  | { live: true; total: number; notActivated: boolean; walletUsdCents: number; /** Next weekly reset (ISO, Saturday 00:00 Cairo). */ resetsAt?: string };
 
 /**
- * - `activate`: never topped up, so one top-up comes first (it gives points every month).
+ * - `activate`: never topped up, so one top-up comes first (it gives points every week).
  * - `buy`: topped up, and the wallet pays for at least one pack.
  * - `topUp`: topped up before, but the wallet can't pay for a pack now.
+ * `resetsAt`: when the weekly credits come back, if known.
  */
-export type AiPointsOffer = { mode: "activate" | "buy" | "topUp"; walletUsdCents: number };
+export type AiPointsOffer = { mode: "activate" | "buy" | "topUp"; walletUsdCents: number; resetsAt?: string };
 
-export function aiPointsOffer({ notActivated, walletUsdCents }: { notActivated: boolean; walletUsdCents: number }): AiPointsOffer {
-  if (notActivated) return { mode: "activate", walletUsdCents };
-  return { mode: walletUsdCents >= CREDIT_PACK_USD_CENTS ? "buy" : "topUp", walletUsdCents };
+export function aiPointsOffer({ notActivated, walletUsdCents, resetsAt }: { notActivated: boolean; walletUsdCents: number; resetsAt?: string }): AiPointsOffer {
+  const reset = resetsAt ? { resetsAt } : {};
+  if (notActivated) return { mode: "activate", walletUsdCents, ...reset };
+  return { mode: walletUsdCents >= CREDIT_PACK_USD_CENTS ? "buy" : "topUp", walletUsdCents, ...reset };
 }
 
 async function readAiPoints(): Promise<Extract<AiPointsAnswer, { live: true }> | null> {

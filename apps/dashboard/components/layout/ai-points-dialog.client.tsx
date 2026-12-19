@@ -18,6 +18,7 @@ import {
 import { buyCreditPacksAction } from "@/app/[locale]/(main)/settings/plan/plan.server";
 import { ChoiceCheck } from "@/components/seller-ui";
 import { Link } from "@/i18n/navigation";
+import { aiCreditsReset } from "@/lib/billing/ai-credits-reset.lib";
 import { AI_POINTS_EVENT, announceAiPoints, type AiPointsOffer } from "@/lib/billing/ai-points.lib";
 import { formatUsdShort } from "@/lib/billing/order-lock-copy.lib";
 import { cn } from "@/lib/utils";
@@ -41,6 +42,8 @@ export function AiPointsDialog() {
   const [buying, startBuying] = useTransition();
   const usd = (cents: number) => formatUsdShort(cents, locale);
   const min = usd(TOP_UP_MIN_USD_CENTS);
+  // Out of credits on an activated account: say when the weekly credits come back.
+  const reset = offer.mode === "activate" ? null : aiCreditsReset(offer.resetsAt, locale);
 
   useEffect(() => {
     const onAsk = (event: Event) => {
@@ -83,6 +86,7 @@ export function AiPointsDialog() {
                 ? t("topUp.body", { min })
                 : t("activate.body", { count: aiCreditsMonthlyShown("free"), min })}
           </DialogDescription>
+          {reset && <p className="text-sm text-muted-foreground">{t("resetsIn", reset)}</p>}
         </DialogHeader>
 
         {offer.mode === "buy" && (

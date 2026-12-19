@@ -23,6 +23,7 @@ export async function GET() {
     total: credits.total,
     notActivated: credits.notActivated,
     walletUsdCents: wallet?.currency === "USD" ? Math.round(wallet.balance * 100) : 0,
+    resetsAt: credits.resetsAt,
   };
   return NextResponse.json(answer, { headers: { "Cache-Control": "no-store" } });
 }

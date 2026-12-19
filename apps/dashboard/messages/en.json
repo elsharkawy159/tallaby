@@ -4163,7 +4163,8 @@
     "failed": "That didn't work. Try again.",
     "notAllowed": "You can't change this account.",
     "topUpNow": "Top up now",
-    "later": "Later"
+    "later": "Later",
+    "resetsIn": "Your weekly credits come back in {days, plural, one {# day} other {# days}}, on {date} (Cairo time)."
   },
   "negativeWalletDialog": {
     "descriptionUsd": "Tallaby takes its order fee from your wallet for each new order on the Free plan. Top up to clear the amount you owe.",
@@ -5026,9 +5027,9 @@
     "cancelled": "Pro won't renew.",
     "creditsTitle": "AI credits",
     "creditsHelp": "Most AI actions use 1 credit, bigger ones use more. Everyone on your account shares them.",
-    "monthlyLeft": "{left, number} of {total, number} monthly credits left.",
+    "weeklyLeft": "{left, number} of {total, number} weekly credits left.",
     "purchasedLeft": "Plus {count, number} bought credits, which don't expire.",
-    "resetsFree": "Monthly credits reset on the 1st.",
+    "resetsIn": "They reset in {days, plural, one {# day} other {# days}}, on {date} (Cairo time).",
     "creditsNotActivated": "You have {locked, plural, one {# AI credit} other {# AI credits}} a month for now. To activate your store, top up your wallet once, from {min}, and get {full, number} a month.",
     "creditsStopped": "Your free days are over, so AI requests are stopped until you top up your wallet, starting from {min} only. Then you have {full, number} a month.",
     "fewerPacks": "Fewer credits",

@@ -19,6 +19,7 @@ import { AI_CREDITS_WEEKLY_NOT_ACTIVATED, PLANS, aiCreditsMonthlyShown } from "@
 import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.client";
 import { Note, PageContainer, PageHeader, SellerButton, SellerCard, Tag, TwoColumns } from "@/components/seller-ui";
 import { formatDate, formatNumber, formatWalletMoney } from "@/lib/i18n/format";
+import { aiCreditsReset } from "@/lib/billing/ai-credits-reset.lib";
 import { formatUsdShort } from "@/lib/billing/order-lock-copy.lib";
 import { cn } from "@/lib/utils";
 import { buyCreditPacksAction, setPlanCancelAction, upgradeToProAction, type PlanActionState } from "./plan.server";
@@ -59,8 +60,9 @@ export function PlanLive(props: PlanLiveProps) {
   const packCost = packs * CREDIT_PACK_USD_CENTS;
   const canAffordPacks = walletBalance * 100 >= packCost;
   const format1000 = formatNumber(EMAIL_PACK_EMAILS, locale);
-  const monthlyUsed = credits.monthlyAllowance - credits.monthlyRemaining;
-  const monthlyShare = credits.monthlyAllowance > 0 ? Math.min(100, (credits.monthlyRemaining / credits.monthlyAllowance) * 100) : 0;
+  // monthlyAllowance / monthlyRemaining hold the WEEKLY pool (names predate the weekly switch).
+  const reset = credits.stopped ? null : aiCreditsReset(credits.resetsAt, locale);
+  const weeklyShare = credits.monthlyAllowance > 0 ? Math.min(100, (credits.monthlyRemaining / credits.monthlyAllowance) * 100) : 0;
 
   const act = (work: () => Promise<PlanActionState>, done: string) =>
     startTransition(async () => {
@@ -122,7 +124,7 @@ export function PlanLive(props: PlanLiveProps) {
       <TwoColumns className="items-stretch gap-3.5">
         {(
           [
-            { id: "free", price: t("freePrice", { amount: usd(0) }), fee: usd(FREE_ORDER_FEE_USD_CENTS), credits: credits.notActivated ? credits.monthlyAllowance : aiCreditsMonthlyShown("free"), emails: PLANS.free.emailsMonthly, stores: PLANS.free.maxStores, current: !isPro },
+            { id: "free", price: t("freePrice", { amount: usd(0) }), fee: usd(FREE_ORDER_FEE_USD_CENTS), credits: credits.notActivated ? AI_CREDITS_WEEKLY_NOT_ACTIVATED * 4 : aiCreditsMonthlyShown("free"), emails: PLANS.free.emailsMonthly, stores: PLANS.free.maxStores, current: !isPro },
             { id: "pro", price: t("proPrice", { amount: usd(PRO_MONTHLY_USD_CENTS) }), fee: t("noFee"), credits: aiCreditsMonthlyShown("pro"), emails: PLANS.pro.emailsMonthly, stores: PLANS.pro.maxStores, current: isPro },
           ] as const
         ).map((plan) => (
@@ -204,17 +206,17 @@ export function PlanLive(props: PlanLiveProps) {
         <div
           className="mt-4 h-2 overflow-hidden rounded-full bg-(--s-fill)"
           role="progressbar"
-          aria-label={t("monthlyLeft", { left: credits.monthlyRemaining, total: credits.monthlyAllowance })}
+          aria-label={t("weeklyLeft", { left: credits.monthlyRemaining, total: credits.monthlyAllowance })}
           aria-valuenow={credits.monthlyRemaining}
           aria-valuemin={0}
           aria-valuemax={credits.monthlyAllowance}
         >
-          <div className="h-full rounded-full bg-(--s-primary) transition-[width]" style={{ width: `${monthlyShare}%` }} />
+          <div className="h-full rounded-full bg-(--s-primary) transition-[width]" style={{ width: `${weeklyShare}%` }} />
         </div>
         <p className="mt-2 text-xs text-(--s-subtle)">
-          {t("monthlyLeft", { left: credits.monthlyRemaining, total: credits.monthlyAllowance })}
+          {t("weeklyLeft", { left: credits.monthlyRemaining, total: credits.monthlyAllowance })}
           {credits.purchasedRemaining > 0 && <> {t("purchasedLeft", { count: credits.purchasedRemaining })}</>}
-          {monthlyUsed > 0 && credits.plan === "free" && <> {t("resetsFree")}</>}
+          {reset && <> {t("resetsIn", reset)}</>}
         </p>
         {credits.notActivated && (
           <Note tone="amber" className="mt-3">

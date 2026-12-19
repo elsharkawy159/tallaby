@@ -1,8 +1,8 @@
 ---
 title: AI credits
-description: How many credits Tallaby's AI tools use, how many you get each month, when they reset and how to buy more.
+description: How many credits Tallaby's AI tools use, how many you get each week, when they reset and how to buy more.
 order: 60
-updated: 2026-12-13
+updated: 2026-12-19
 sources:
   - packages/lib/src/billing/ai-credits.lib.ts
   - packages/lib/src/billing/ai-credit-costs.lib.ts
@@ -38,17 +38,17 @@ If an AI action fails, or gives back a result it made before, you get the credit
 
 ## How many do you have?
 
-| Your account | Credits a month |
+| Your account | Credits a week |
 | --- | --- |
-| Before your first wallet top-up | 5 |
-| Free plan | 100 |
-| Pro | 2,000 |
+| Before your first wallet top-up | 3 |
+| Free plan | 30 |
+| Pro | 500 |
 
 Open **Plan & usage** to see what's left. All your stores share them.
 
 ## When do they reset?
 
-On the Free plan, on the 1st of each month, and what's left doesn't carry over. Credits you buy don't expire. Your monthly credits are used first, then the ones you bought.
+Every Saturday at 12:00 AM Cairo time, on every plan, and what's left doesn't carry over. **Plan & usage** shows how many days are left and the exact time. Credits you buy don't expire. Your weekly credits are used first, then the ones you bought.
 
 ## Buy more
 
