@@ -9,7 +9,7 @@ export type PaidPlanId = "growth" | "pro";
 export type PlanInterval = "monthly" | "yearly";
 export type PriceCurrency = "EGP" | "USD" | "SAR" | "EUR" | "AED";
 
-/** Monthly price per currency, in minor units (cents, piastres, fils). Yearly is 10 x monthly. */
+/** Monthly price per currency, in whole currency units (499 = 499 EGP). Yearly is 10 x monthly. */
 export const PLAN_LOCAL_PRICES: Record<PriceCurrency, Record<PaidPlanId, number>> = {
   EGP: { growth: 499, pro: 1499 },
   USD: { growth: 10, pro: 29 },

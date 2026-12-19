@@ -975,6 +975,10 @@
       "types": "./src/billing/billing.lib.ts",
       "default": "./src/billing/billing.lib.ts"
     },
+    "./billing/plan-prices": {
+      "types": "./src/billing/plan-prices.lib.ts",
+      "default": "./src/billing/plan-prices.lib.ts"
+    },
     "./billing/credit-costs": {
       "types": "./src/billing/ai-credit-costs.lib.ts",
       "default": "./src/billing/ai-credit-costs.lib.ts"
