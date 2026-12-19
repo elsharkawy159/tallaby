@@ -94,3 +94,9 @@ File-level breakdown, test list (limits per plan, price table per currency, year
 - **USD amounts in copy:** fees and pack prices keep using the existing price tokens, shown in the visitor's currency as "about" values.
 - **Price table:** a code constant with a test that checks yearly = 10 x monthly and that every currency has both plans. A price change ships with a deploy.
 - **SEO:** JSON-LD and meta use the USD default.
+
+## Plan change charging (owner-approved 2026-12-19)
+
+- **Upgrade** (Growth to Pro, monthly to yearly): immediate, charges the full new price from the wallet, new period starts now, no proration and no credit for the unused old period.
+- **Downgrade** (Pro to Growth, yearly to monthly) or **cancel**: takes effect at the end of the paid period, no refund; the seller keeps the paid plan until then.
+- **Renewal with too little balance:** the grace behaviour Pro has today, then Free. A yearly plan gets no extra grace.
