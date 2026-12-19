@@ -4,8 +4,12 @@
  * and rates in 1/10000 of an EGP, so no float ever touches a balance.
  */
 
+import { resolvePlanId, type PlanId } from "../plans";
+import { planUsdCents, type PlanInterval } from "./plan-prices.lib";
+
 export const FREE_ORDER_FEE_USD_CENTS = 3;
-export const PRO_MONTHLY_USD_CENTS = 2900;
+export const GROWTH_MONTHLY_USD_CENTS = planUsdCents("growth", "monthly");
+export const PRO_MONTHLY_USD_CENTS = planUsdCents("pro", "monthly");
 export const CREDIT_PACK_CREDITS = 100;
 export const CREDIT_PACK_USD_CENTS = 100;
 /** Extra campaign emails from the wallet (owner, 2026-11-04). */
@@ -192,28 +196,48 @@ export type PlanDates = {
   plan?: string | null;
   planExpiresAt?: string | Date | null;
   planGraceUntil?: string | Date | null;
+  planInterval?: PlanInterval | null;
 };
 
 /**
- * Whether Pro applies right now. The dates decide, not only the column, so a
- * lapsed seller stops counting as Pro even before the renewal job runs. No end
- * date means Pro never lapses (an open-ended Admin grant). `souqActivatedSellerSql`
+ * The plan that applies right now. The dates decide, not only the column, so a
+ * lapsed seller stops counting as paid even before the renewal job runs. No end
+ * date means the plan never lapses (an open-ended Admin grant). `souqActivatedSellerSql`
  * (souq/souq-sql.server.ts) repeats this rule in SQL: change both together.
  */
-export function isProActive(seller: PlanDates, at: Date = new Date()): boolean {
-  if (seller.plan !== "pro") return false;
+export function effectivePlanId(seller: PlanDates & { plan?: string | null }, at: Date = new Date()): PlanId {
+  const plan = resolvePlanId(seller.plan);
+  if (plan === "free") return "free";
   const ends = [seller.planExpiresAt, seller.planGraceUntil]
     .filter((value) => value != null)
     .map((value) => new Date(value as string | Date).getTime());
-  if (ends.length === 0) return true;
-  return Math.max(...ends) > at.getTime();
+  if (ends.length === 0) return plan;
+  return Math.max(...ends) > at.getTime() ? plan : "free";
 }
+
+/** Whether a paid plan (Growth or Pro) applies right now. */
+export function isPaidActive(seller: PlanDates, at: Date = new Date()): boolean {
+  return effectivePlanId(seller, at) !== "free";
+}
+
+/** @deprecated Old name of `isPaidActive`; Task 5 of the Growth plan renames every caller. */
+export const isProActive = isPaidActive;
 
 /** One calendar month after a date, keeping the end of the month sensible. */
 export function addOneMonth(from: Date): Date {
   const next = new Date(from);
   const day = next.getUTCDate();
   next.setUTCMonth(next.getUTCMonth() + 1);
+  if (next.getUTCDate() !== day) next.setUTCDate(0);
+  return next;
+}
+
+/** The end of a billing period that starts at `from`: a month or a year later. */
+export function addPeriod(from: Date, interval: PlanInterval): Date {
+  if (interval === "monthly") return addOneMonth(from);
+  const next = new Date(from);
+  const day = next.getUTCDate();
+  next.setUTCFullYear(next.getUTCFullYear() + 1);
   if (next.getUTCDate() !== day) next.setUTCDate(0);
   return next;
 }

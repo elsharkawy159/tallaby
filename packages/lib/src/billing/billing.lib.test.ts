@@ -8,6 +8,10 @@ import {
   cairoMonthKey,
   isPlausibleRate,
   isProActive,
+  effectivePlanId,
+  addPeriod,
+  isPaidActive,
+  GROWTH_MONTHLY_USD_CENTS,
   minorToAmount,
   parseUsdTopUp,
   piastresToUsdCents,
@@ -167,5 +171,32 @@ describe("exchange rate source", () => {
     expect(usdRatesFromResponse({ result: "error", rates: { SAR: 3.75 } }, codes)).toEqual({});
     expect(usdRatesFromResponse(null, codes)).toEqual({});
     expect(usdRatesFromResponse({ result: "success", rates: "nope" }, codes)).toEqual({});
+  });
+});
+
+describe("effectivePlanId", () => {
+  const now = new Date("2026-12-10T00:00:00Z");
+  it("is the paid plan while active or in grace, free once past grace", () => {
+    expect(effectivePlanId({ plan: "growth", planExpiresAt: "2026-12-20T00:00:00Z" }, now)).toBe("growth");
+    expect(effectivePlanId({ plan: "pro", planExpiresAt: "2026-12-01T00:00:00Z", planGraceUntil: "2026-12-12T00:00:00Z" }, now)).toBe("pro");
+    expect(effectivePlanId({ plan: "growth", planExpiresAt: "2026-12-01T00:00:00Z" }, now)).toBe("free");
+    expect(effectivePlanId({ plan: "free" }, now)).toBe("free");
+    expect(effectivePlanId({ plan: null }, now)).toBe("free");
+  });
+  it("keeps isPaidActive and isProActive consistent", () => {
+    expect(isPaidActive({ plan: "growth" }, now)).toBe(true);
+    expect(isPaidActive({ plan: "free" }, now)).toBe(false);
+    expect(isProActive({ plan: "pro" }, now)).toBe(true);
+  });
+  it("prices Growth monthly at 1000 cents", () => {
+    expect(GROWTH_MONTHLY_USD_CENTS).toBe(1000);
+  });
+});
+
+describe("addPeriod", () => {
+  it("adds a month or a year", () => {
+    expect(addPeriod(new Date("2026-01-31T00:00:00Z"), "monthly").toISOString()).toBe("2026-02-28T00:00:00.000Z");
+    expect(addPeriod(new Date("2026-03-10T00:00:00Z"), "yearly").toISOString()).toBe("2027-03-10T00:00:00.000Z");
+    expect(addPeriod(new Date("2028-02-29T00:00:00Z"), "yearly").toISOString()).toBe("2029-02-28T00:00:00.000Z");
   });
 });
