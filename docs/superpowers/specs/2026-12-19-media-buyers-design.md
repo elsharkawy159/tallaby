@@ -1,4 +1,4 @@
-# Media Buyers directory (ROADMAP.md F-149) — design
+# Media Buyers directory (ROADMAP.md F-151) — design
 
 Owner request 2026-12-19. Approved in conversation the same day (option A: contact only).
 
@@ -26,7 +26,7 @@ Sellers want ad help. Media buyers (people who run paid ads) want clients. Talla
 - **Dashboard:** sidebar item and page `/media-buyers` (seller session required): cards for `approved` profiles only, filters (charge type, min years, platform), contact buttons (WhatsApp `wa.me`, call, email, social links), Report button, notice that Tallaby is not part of the deal. Contact data is read on the server for approved rows only.
 - **Admin:** Admin › Media buyers: list by status, approve, reject with reason, pause; reports list. Admin bell links to it.
 - **Shared code:** `packages/lib/src/media-buyers` (`.lib.ts` schema/consts, `.server.ts` queries, tests), mirrored in `schema.ts`/`relations.ts`.
-- **Also required:** ar/en strings, docs page (ar+en, bundle regenerated, docs-links entry), changelog entry (changelog-entry skill, only when live: gets written at the end since the owner asked to finalize), ROADMAP F-149 (Status, tasks, §7 log), PLAN-free.
+- **Also required:** ar/en strings, docs page (ar+en, bundle regenerated, docs-links entry), changelog entry (changelog-entry skill, only when live: gets written at the end since the owner asked to finalize), ROADMAP F-151 (Status, tasks, §7 log), PLAN-free.
 
 ## Constraints
 CLAUDE.md rules 3, 5, 6 (migration hand-written, not applied to production without owner approval), 10, 13, 14, 16, 21, 22, 23, 24.

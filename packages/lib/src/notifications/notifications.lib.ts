@@ -37,7 +37,7 @@ export const ADMIN_NOTIFICATION_TYPES = [
   "tallaby_pay_refund_requested",
   // A seller asked to delete their account in Settings › Delete account (0207): `data` = { sellerName, email, purgeAfter, storeCount }
   "account_deletion_requested",
-  // Media Buyers (0215, F-149): a profile was submitted for review (`data` = { userId, displayName, resubmitted }) or a seller reported one (`data` = { reportId, buyerUserId, buyerName, sellerName })
+  // Media Buyers (0215, F-151): a profile was submitted for review (`data` = { userId, displayName, resubmitted }) or a seller reported one (`data` = { reportId, buyerUserId, buyerName, sellerName })
   "media_buyer_submitted",
   "media_buyer_reported",
 ] as const;

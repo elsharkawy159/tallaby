@@ -57,7 +57,7 @@ export const EMAIL_TYPES = {
   sellerAccountDeletionCode: "seller_account_deletion_code",
   /** reference_id = store_staff.id: one email per staff row (F-09c, 0212). */
   storeStaffAdded: "store_staff_added",
-  /** reference_id = a uuid derived from (buyer, status, updated_at): one email per decision (F-149, 0215). */
+  /** reference_id = a uuid derived from (buyer, status, updated_at): one email per decision (F-151, 0215). */
   mediaBuyerReviewed: "media_buyer_reviewed",
 } as const;
 

@@ -18,7 +18,7 @@ function listHref(filters: MediaBuyerFilters, page: number): string {
 }
 
 /**
- * Media Buyers (F-149): approved buyers only, with their contact details. The
+ * Media Buyers (F-151): approved buyers only, with their contact details. The
  * list is the same for every seller, so it is read fresh and never cached.
  * The seller session is checked by the page.
  */

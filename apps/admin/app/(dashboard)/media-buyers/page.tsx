@@ -23,7 +23,7 @@ import {
 export const instant = true;
 
 /**
- * Media buyers directory review (ROADMAP.md F-149, 0215). Approve or reject a
+ * Media buyers directory review (ROADMAP.md F-151, 0215). Approve or reject a
  * profile (a reason is required to reject and the buyer is emailed), pause an
  * approved one, and work through seller reports.
  */

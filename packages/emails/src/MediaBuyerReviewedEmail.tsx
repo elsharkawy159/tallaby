@@ -2,7 +2,7 @@ import { PLATFORM_BRAND } from "./kit/brand.js";
 import { Block, Callout, Cta, emailFrame, EmailShell, H1, Lead, Pill, SellerHelpLine, Strong } from "./kit/components.js";
 
 /*
- * The media buyers directory's review outcome (ROADMAP.md F-149): the buyer is
+ * The media buyers directory's review outcome (ROADMAP.md F-151): the buyer is
  * told their profile was approved or rejected (a pause sends nothing). One
  * email, Arabic first then English, because the sign-up form has no language
  * of its own. The reject reason is the admin's text, shown as written.

@@ -21,7 +21,7 @@ import {
 } from "./media-buyers.lib";
 
 /**
- * Media Buyers directory (ROADMAP.md F-149, 0215). Server-only. Every function
+ * Media Buyers directory (ROADMAP.md F-151, 0215). Server-only. Every function
  * takes the caller's id from the SESSION (never from client input). Contact
  * details (email, phone, links) leave this module only for `approved` rows,
  * through `listApprovedMediaBuyers`, and for the owner of the row.

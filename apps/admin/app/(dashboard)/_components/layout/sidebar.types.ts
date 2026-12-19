@@ -17,7 +17,7 @@ export interface SidebarCounts {
   pendingAppRequests: number;
   /** Theme requests sellers sent that nobody started yet (status `new`, 0156, F-77). */
   newThemeRequests: number;
-  /** Media buyer profiles waiting for review plus open seller reports (0215, F-149). */
+  /** Media buyer profiles waiting for review plus open seller reports (0215, F-151). */
   mediaBuyersToReview: number;
   /** Sellers with at least one fulfillment service requested, under review or awaiting agreement. */
   fulfillmentOpenSellers: number;

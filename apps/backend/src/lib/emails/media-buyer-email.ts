@@ -12,7 +12,7 @@ function reviewReferenceId(userId: string, status: string, updatedAt: string): s
 }
 
 /**
- * "Your media buyer profile was approved / rejected" (ROADMAP.md F-149, 0215).
+ * "Your media buyer profile was approved / rejected" (ROADMAP.md F-151, 0215).
  * Admin posts the buyer's id after the status change commits; the profile is
  * re-read here: it must be approved or rejected right now, and the address and
  * the reason are the row's own, never from the request. A pause sends nothing.

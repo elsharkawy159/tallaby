@@ -227,7 +227,7 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
   { kind: "link", key: "planUsage", href: "/settings/plan", icon: Gem, status: "live" },
   // Affiliate program (F-37): referral link, rewards, withdrawals.
   { kind: "link", key: "earn", href: "/earn", icon: HandCoins, status: "live" },
-  // Approved ad buyers a seller can contact (F-149).
+  // Approved ad buyers a seller can contact (F-151).
   { kind: "link", key: "mediaBuyers", href: "/media-buyers", icon: Handshake, status: "live" },
   { kind: "link", key: "help", href: "/help", icon: CircleHelp, status: "live" },
   // The public roadmap is outside the dashboard frame (anyone can open it, signed in or not; the

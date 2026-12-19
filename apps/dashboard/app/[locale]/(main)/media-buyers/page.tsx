@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("metaTitle") };
 }
 
-/** Media Buyers ("ميديا بايرز", route /media-buyers): approved ad buyers a seller can contact (ROADMAP.md F-149). */
+/** Media Buyers ("ميديا بايرز", route /media-buyers): approved ad buyers a seller can contact (ROADMAP.md F-151). */
 export default function MediaBuyersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   return (
     <PageContainer>

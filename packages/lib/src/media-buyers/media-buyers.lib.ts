@@ -1,5 +1,5 @@
 /**
- * Media Buyers directory (ROADMAP.md F-149, migration 0215). Pure: limits,
+ * Media Buyers directory (ROADMAP.md F-151, migration 0215). Pure: limits,
  * profile validation, phone and WhatsApp handling, the re-review rule and the
  * list filters. Server functions are in `./server`.
  *

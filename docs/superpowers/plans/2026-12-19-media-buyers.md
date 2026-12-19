@@ -74,7 +74,7 @@
 - [ ] Bell items open this page. Verify typecheck/lint/test for `admin` and `emails`; commit by path.
 
 ### Task 6: Docs, roadmap, rules text
-**Files:** `apps/marketing/content/docs/{ar,en}/<section>/media-buyers.md` (pick the section and format from `docs/superpowers/specs/2026-12-03-docs-site-design.md`, short answer-first), `packages/lib/src/docs/docs-bundle.generated.json` (run `pnpm --filter @workspace/lib docs:bundle`), `ROADMAP.md` (F-149 feature, tasks checklist, Status `[Built, not deployed]`, §7 log entry incl. migration 0215 not applied), `CLAUDE.md` rule 6 (next free number `0216`; one-line `0215` note: not applied anywhere, additive, apply BEFORE deploying the code that reads it).
+**Files:** `apps/marketing/content/docs/{ar,en}/<section>/media-buyers.md` (pick the section and format from `docs/superpowers/specs/2026-12-03-docs-site-design.md`, short answer-first), `packages/lib/src/docs/docs-bundle.generated.json` (run `pnpm --filter @workspace/lib docs:bundle`), `ROADMAP.md` (F-151 feature, tasks checklist, Status `[Built, not deployed]`, §7 log entry incl. migration 0215 not applied), `CLAUDE.md` rule 6 (next free number `0216`; one-line `0215` note: not applied anywhere, additive, apply BEFORE deploying the code that reads it).
 - [ ] No changelog entry yet (rule 24: written the day it goes live; list in ROADMAP Status "changelog on go-live").
 - [ ] Run docs tests (`pnpm --filter @workspace/lib test`, `pnpm --filter marketing test`); commit by path.
 

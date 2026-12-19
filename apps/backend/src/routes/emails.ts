@@ -320,7 +320,7 @@ app.post("/store-staff-added", async (c) => {
 
 const mediaBuyerReviewedSchema = z.object({ userId: z.string().uuid() });
 
-/** A media buyer's profile was approved or rejected (F-149, 0215): the buyer's mail, once per decision. */
+/** A media buyer's profile was approved or rejected (F-151, 0215): the buyer's mail, once per decision. */
 app.post("/media-buyer-reviewed", async (c) => {
   const parsed = mediaBuyerReviewedSchema.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) {

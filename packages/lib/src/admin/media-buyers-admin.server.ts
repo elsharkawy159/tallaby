@@ -10,7 +10,7 @@ import {
 import { AdminActorError, assertAdminActor, type Queryable } from "./guard.server";
 
 /**
- * Admin › Media buyers (ROADMAP.md F-149, 0215). Approve, reject (with a
+ * Admin › Media buyers (ROADMAP.md F-151, 0215). Approve, reject (with a
  * reason), pause; list and resolve seller reports. Every write re-checks the
  * admin actor inside its transaction; `reviewed_by` records who decided.
  */

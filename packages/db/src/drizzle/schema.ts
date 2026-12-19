@@ -3341,7 +3341,7 @@ export const themeRequests = pgTable("theme_requests", {
 ]);
 
 /**
- * Media Buyers directory (0215, ROADMAP.md F-149). Server-only. One profile per
+ * Media Buyers directory (0215, ROADMAP.md F-151). Server-only. One profile per
  * Supabase auth user (`user_id` -> auth.users ON DELETE CASCADE; auth.users is
  * not modelled here, so no FK is declared in this file). Contact details are
  * read only for `approved` rows.

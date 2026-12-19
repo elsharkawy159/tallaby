@@ -17,7 +17,7 @@ import { createClient } from "@/supabase/server";
 import type { MediaBuyerActionResult, MediaBuyerErrorKey, MediaBuyerLoadResult, MediaBuyerPhotoTicket } from "./media-buyers.dto";
 
 /**
- * Actions of tallaby.com/media-buyers (ROADMAP.md F-149). A media buyer is a
+ * Actions of tallaby.com/media-buyers (ROADMAP.md F-151). A media buyer is a
  * plain Supabase user: nothing here creates a seller, store or wallet. The
  * user id always comes from the session, never from the client. Rate limits
  * are per instance, like the signup ones.

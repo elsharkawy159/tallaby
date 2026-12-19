@@ -22,7 +22,7 @@ const BENEFITS = [
 ] as const;
 const STEPS = ["one", "two", "three", "four"] as const;
 
-/** Where media buyers make their profile for Tallaby sellers (ROADMAP.md F-149). No buyer data is rendered here: the form loads after sign-in. */
+/** Where media buyers make their profile for Tallaby sellers (ROADMAP.md F-151). No buyer data is rendered here: the form loads after sign-in. */
 export default async function MediaBuyersPage() {
   const t = await getTranslations("mediaBuyers");
   return (

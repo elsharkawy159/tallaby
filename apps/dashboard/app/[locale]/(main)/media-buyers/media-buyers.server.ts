@@ -6,7 +6,7 @@ import { createRateLimiter } from "@/lib/rate-limit.lib";
 import type { ReportMediaBuyerActionResult } from "./media-buyers.dto";
 
 /**
- * Media Buyers › Report (ROADMAP.md F-149). The seller comes from the session,
+ * Media Buyers › Report (ROADMAP.md F-151). The seller comes from the session,
  * never from the client; `reportMediaBuyer` validates the ids and the reason,
  * accepts approved buyers only, and keeps one open report per seller and buyer.
  */

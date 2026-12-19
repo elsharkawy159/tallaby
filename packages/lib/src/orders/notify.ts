@@ -120,7 +120,7 @@ export async function sendStoreStaffAddedEmail(params: {
 }
 
 /**
- * A media buyer's profile was approved or rejected (ROADMAP.md F-149, 0215).
+ * A media buyer's profile was approved or rejected (ROADMAP.md F-151, 0215).
  * The backend re-reads the profile (status, address and reason are the row's
  * own) and mails once per decision. Best effort: a failure never fails the review.
  */
