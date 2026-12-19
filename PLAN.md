@@ -1305,6 +1305,8 @@ Unpublish ([Proposed], P4-04): sets `site_status = 'unpublished'` and keeps `pub
 
 - **Grace period before top-up (owner, 2026-11-09, ROADMAP.md F-84, 0159; replaces F-76, changes F-68):** a published store is **public from day one and takes real orders** (normal checkout, the Free $0.03 fee from the store wallet, which may go negative), activated or not; there are no more private stores or test orders for activation. A Free seller who is not activated (no approved top-up, never a balance above zero, not Pro) sees their orders during a **grace window** that ends at the earlier of **14 days** after `max(sellers.created_at, 2026-11-09 00:00 Cairo)` or their **second real order**; after that orders, customers and sales totals are hidden again, but the **first order stays visible** in full. A top-up activates for good, as before. **AI (20 requests a month) and campaign / win-back emails still need a top-up**, not the grace window. Existing sellers not activated on 2026-11-09 get 14 days from that day. No money or ledger logic changes.
 
+- **Growth plan, local prices, weekly AI credits (owner, 2026-12-19, ROADMAP.md F-152, 0216; built, not live until the release step):** a middle plan Growth costs EGP 499 / $10 / SAR 35 / EUR 9 / AED 37 a month and yearly is 10 months; Pro stays $29 (EGP 1,499 / SAR 109 / EUR 27 / AED 107). Free is limited to 1 store (Growth 5, Pro 10; sellers with more keep them). Plan prices show in the visitor's currency from a hand-set table, but the wallet is still debited only the USD price. AI credits reset every week (30 / 150 / 500, Saturday 00:00 Cairo, shown monthly as 120 / 600 / 2,000). Growth and Pro pay no order fee; the Free fee is unchanged.
+
 ### 13.2 Calculation [Proposed] (P6-01)
 
 `packages/lib/src/orders/platform-fee.lib.ts`:
@@ -2765,6 +2767,11 @@ Tick each box when its acceptance is met, and add the date and commit.
 **Free and Pro, USD wallet, AI credits (owner, 2026-11-03)**
 
 - [ ] Tracked in `ROADMAP.md` §3.1 and §6: F-56 USD wallet and exchange rate → F-55 plans and fee → F-57 AI credits. Tick this when all three are live and §13.1 is rewritten.
+
+**Growth plan, local prices, weekly AI credits (owner, 2026-12-19)**
+
+- [x] GP-01 `@workspace/lib/plans` Growth, weekly credits, Free 1 store; price table and `effectivePlanId`; migration `0216` (not applied); Growth and yearly billing with scheduled downgrades; weekly AI credits; marketing pricing, docs and dashboard plan picker (ROADMAP.md F-152a–j, 2026-12-19/20)
+- [ ] GP-01 release: apply `0216` on production (rolled-back dry run, lock timeout), deploy docs, marketing and dashboard together, check the dashboard plan page in a browser, then the changelog entry
 
 **Seller store analytics (owner, 2026-10-27)**
 
@@ -5005,3 +5012,8 @@ Search Console (domain property `tallaby.com`, read in the owner's browser): 16 
 
 - **State:** built on `main`, not pushed; migration `0214` not applied anywhere (staging, then production with owner approval, before the deploy). Unit tests pass; DB integration tests skip without `TEST_DATABASE_URL`; no browser E2E yet (to do: rule sheet, Try a cart, checkout price with a rule, cart "Delivery from", Free delivery coupon, in ar/en). Changelog illustration and cards pending. Details: ROADMAP.md §7, 2026-12-16.
 
+### 2026-12-20: F-152 Growth plan, local prices and weekly AI credits, built
+
+- **State:** built on `main`, not pushed; migration `0216` not applied anywhere (production only with owner approval, a rolled-back dry run and a lock timeout, before the deploy). Docs, marketing and the dashboard plan page must ship in the same deploy. Owner approval 2026-12-19: Growth at EGP 499 / $10 / SAR 35 / EUR 9 / AED 37 a month (yearly = 10 months), Free limited to 1 store, weekly AI credits 30 / 150 / 500 (shown monthly 120 / 600 / 2,000), local-currency display prices with the wallet still debited in USD.
+- **Where the code differed from the plan:** week key `w<Saturday date>`; `/pricing` stayed static with the currency picked in the browser (the marketing layout is `ensureStatic`); the dashboard currency is the shared `tl_currency` cookie, no new column; `isProActive` was removed in favour of `effectivePlanId` and `isPaidActive`; price table values are whole units.
+- **Details and open owner decisions:** ROADMAP.md §7, 2026-12-20.

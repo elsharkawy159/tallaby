@@ -2063,6 +2063,36 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-151e · P1** [x] 2026-12-19 (fd0fe03ec) Admin › Media buyers: review tabs, reports, bell, approval email.
 - **F-151f · P1** [x] 2026-12-19 (be1b87305) Docs pages (ar, en), docs link and bundle. Changelog entry on go-live (rule 24).
 
+### F-152 Growth plan, local prices and weekly AI credits — P1 · Owner request 2026-12-19
+
+**What:** a middle plan **Growth** between Free and Pro, plan prices shown in the visitor's currency from a hand-set table (the wallet is still debited in USD), yearly billing at 10 months, Free limited to 1 store, and AI credits that reset every week. Spec: `docs/superpowers/specs/2026-12-19-growth-plan-localized-pricing-design.md`; plan: `docs/superpowers/plans/2026-12-19-growth-plan-localized-pricing.md`.
+**Status:** [Built, not deployed] 2026-12-20: F-152a–j built on `main` (not pushed). Migration `0216` is **not applied anywhere**; apply it on production with owner approval (rolled-back dry run first, with a lock timeout) BEFORE deploying. **Ship in one deploy:** the docs pages, the marketing site and the dashboard plan page already say Growth, so never deploy only part. No browser check of the dashboard plan page at 360/1440 in ar/en yet. No changelog entry yet: it is written the day this goes live (rule 24). Mark Live with the date on the deploy day.
+
+| | Free | Growth | Pro |
+| --- | --- | --- | --- |
+| Stores | 1 | 5 | 10 |
+| AI credits a week (shown a month) | 30 (120) | 150 (600) | 500 (2,000) |
+| Campaign emails a month | 500 | 3,000 | 10,000 |
+| Store languages | 2 | 3 | unlimited |
+| Staff seats | 2 | 5 | 10 |
+| Order fee | $0.03 | none | none |
+
+- **Prices a month (yearly = 10 x monthly):** Growth EGP 499 / USD 10 / SAR 35 / EUR 9 / AED 37; Pro EGP 1,499 / USD 29 / SAR 109 / EUR 27 / AED 107. An unknown country shows USD. The wallet is debited only the USD price (Growth 1000 / 10000 cents, Pro 2900 / 29000 cents, monthly / yearly), claimed once per period with `plan:<seller>:<period start>`.
+- **Charging:** upgrade (Growth to Pro, monthly to yearly) is immediate at the full new price with a new period, no proration; downgrade or cancel happens at period end, no refund; a failed renewal gets `PLAN_GRACE_DAYS` (3) then Free (yearly gets no extra grace). Sellers over the Free store limit keep their stores; only creating more is blocked.
+- **Weekly credits:** the Cairo week starts Saturday 00:00, no roll-over, bought credits untouched, a not-activated Free seller gets 3 a week. Week key `w<Saturday date>`.
+
+- **F-152a · P1** [x] 2026-12-19 (ed6a8bad8) `@workspace/lib/plans`: Growth entry, weekly credits, Free 1 store.
+- **F-152b · P1** [x] 2026-12-19 (bec85bc41) Plan price table, intervals and `effectivePlanId`.
+- **F-152c · P1** [x] 2026-12-19 (31cbb759d) Migration `0216` and Drizzle schema: `sellers.plan_interval`, `plan_next`, `plan_next_interval`.
+- **F-152d · P1** [x] 2026-12-19 (995044897, 506157fbf) Growth and yearly billing, scheduled downgrades (`startPaidPlan`, `scheduleDowngrade`).
+- **F-152e · P1** [x] 2026-12-19 (845437e41, d3f42af6c, 64685aede) Every plan decision reads the effective plan; `isProActive` removed.
+- **F-152f · P1** [x] 2026-12-19 (1d651a23a, 1ec52a807) Weekly AI credit reset and the dashboard shows when it resets.
+- **F-152g · P1** [x] 2026-12-19 (93227163c) Visitor currency and the shared plan price formatter (`@workspace/lib/billing/plan-prices`).
+- **F-152h · P1** [x] 2026-12-19 (54bcf1e62, 1fa713745, 8f9f37aa8) tallaby.com pricing, FAQ, compare, legal and docs copy for Growth.
+- **F-152i · P1** [x] 2026-12-19 (7f18685ed, a1b3ae991) Dashboard Growth and yearly plan picker.
+- **F-152j · P1** [x] 2026-12-20 Docs, last copy gaps, `PLAN.md` and this file. Changelog entry on go-live (rule 24).
+- **F-152k · P1 · owner** Release: apply `0216`, deploy in one go, check the plan page in a browser.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
@@ -2360,6 +2390,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-16 | "Improve templates/themes plans and files, don't make themes/templates similar to each other, make unique templates and very high quality and best UI even if custom theme liquid code, pay more attension to the fashion niches as most of our stores are fashions also, analyze our stores industries and sort by most used industries niches and focus on it by creating new templates use subagents to create new themes/stores, Keep doing new themes, use our Claude limits usage" | F-148i | **Running** 2026-12-16: demand analysis (production counts) and plan [`docs/superpowers/specs/2026-12-16-demand-led-themes.md`](docs/superpowers/specs/2026-12-16-demand-led-themes.md); high-demand niches may show up to 4 templates (alternates); stricter six-axis uniqueness and a bespoke Liquid signature section per theme; waves W1 (fashion) … W5. **W1 done** 2026-12-17 (Tiraz menswear 64d41e22f, Sibgha T-shirts 64d41e22f, Burum kidswear) and **W2 done** 2026-12-17 (Duha lingerie-sleepwear, Siyyan womens-boutique, Haffa pants-jeans), all `NICHE_ALTERNATES`, not deployed (§7) |
 | 2026-12-16 | "Think and plan for Staff account access on dashboard, so admin seller can add an email of his staf member to have access to his store, the admin's store should be added directly to the member staff account stores with the allowed access depends on his rule, plan for the system and start work on it"; "do the recommendations" | F-09 | **Approved** 2026-12-16: design revision 2 (per-store staff, no accept step, lead's recommended answers to the 12 questions); F-09b started |
 | 2026-12-16 | Move every store from `<store>.tallaby.com` to `<store>.mytallaby.com`; tallaby.com keeps the platform | F-149 | **Approved** 2026-12-16: built on `main` (`e59e2119f` + words), infra done (`docs/plans/hetzner-migration.md` §7.11); legacy 301 in progress; not deployed |
+| 2026-12-20 | Follow-ups of F-152 (Growth plan), none built: (a) the admin broadcast audience (`growth_plan` / paid) and Admin "Pro plan counts" exclude Growth; (b) migration `0159`'s `first_order_top_up` trigger still treats only `plan = 'pro'` as activated (fix with a later migration from the live definition; near-zero impact); (c) the store-cost calculator compares Free and Pro only; (d) credit packs on the dashboard ignore the admin overdraft; (e) add Growth to the dashboard "free with Pro" apps decision (owner); (f) small ledger edges: a stale-key guard at the Saturday boundary, and a refund across the weekly reset | F-152 | **Open** 2026-12-20 |
 | 2026-12-19 | "I need to make a new tab on sidebar which is Media Buyers, inside that page we show the media buyers profiles, sellers can contact any of them and make the deal. Media buyers can add their profile using public page tallaby.com/media-buyers; media buyer should just sign in then auto fill the profile with a simple form (profile picture, name, years of experience, about, how you get charged: fixed fee / % of sales / both, email, mobile phone, social links). Make the system advanced and fully handled." Then: "A. yes deal can happen outside tallaby for now" and "start and keep going, finalize the whole thing" | F-151 (`docs/superpowers/specs/2026-12-19-media-buyers-design.md`) | **Approved** 2026-12-19; built, not deployed |
 | 2026-12-16 | "Analyze the shipping system for storefront to be more advanced and add more options and better UX/UI and easy, give more options to make conditions shipping cost per category, products count, weight (but require adding weight for products), etc. for example more than 5 products shipping cost be higher by 20EGP or percentage, and so on. Make shipping system very advanced"; then "agreed" (rules on top of zone prices; store default weight for products with none) | F-150 (`docs/superpowers/specs/2026-12-16-shipping-rules-design.md`) | **Approved** 2026-12-16; planning |
 
@@ -2634,6 +2665,17 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-151d Dashboard Media Buyers page — 2026-12-19 (155eaebfc)
 - [x] F-151e Admin › Media buyers — 2026-12-19 (fd0fe03ec)
 - [x] F-151f Docs — 2026-12-19 (be1b87305); changelog on go-live
+- [x] F-152a Growth plan, weekly credits, Free 1 store in `@workspace/lib/plans` — 2026-12-19 (ed6a8bad8)
+- [x] F-152b Plan price table, intervals, `effectivePlanId` — 2026-12-19 (bec85bc41)
+- [x] F-152c Migration 0216 and Drizzle schema — 2026-12-19, not applied (31cbb759d)
+- [x] F-152d Growth and yearly billing, scheduled downgrades — 2026-12-19 (995044897, 506157fbf)
+- [x] F-152e Effective plan everywhere, `isProActive` removed — 2026-12-19 (845437e41, d3f42af6c, 64685aede)
+- [x] F-152f Weekly AI credits — 2026-12-19 (1d651a23a, 1ec52a807)
+- [x] F-152g Visitor currency and price formatter — 2026-12-19 (93227163c)
+- [x] F-152h tallaby.com pricing, FAQ, compare, legal, docs copy — 2026-12-19 (54bcf1e62, 1fa713745, 8f9f37aa8)
+- [x] F-152i Dashboard plan picker — 2026-12-19 (7f18685ed, a1b3ae991)
+- [x] F-152j Docs, last copy gaps, records — 2026-12-20; changelog on go-live
+- [ ] F-152k Release: apply 0216 on production, one deploy, browser check of the plan page
 
 **P2 / P3**
 
@@ -3012,6 +3054,17 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-147h On-page text editing, phone editor — 2026-12-16 (e24810e8, 97fe5614, dd3eeb75), not deployed; open owner decision: Classic announcement bar stacks on phones with animations off (rule 12)
 
 ## 7. Log
+
+### 2026-12-20 — F-152 Growth plan, local prices and weekly AI credits: built (owner request; migration 0216 not applied; not deployed)
+
+- **Owner (2026-12-19):** approved Growth at EGP 499 / $10 / SAR 35 / EUR 9 / AED 37 a month (yearly = 10 months), Free limited to 1 store, AI credits that reset weekly (30 / 150 / 500, shown monthly as 120 / 600 / 2,000), and plan prices shown in the visitor's currency while the wallet is still debited in USD.
+- **Commits (on `main`, not pushed):** ed6a8bad8, bec85bc41, 31cbb759d, 995044897, 506157fbf, 845437e41, d3f42af6c, 64685aede, 1d651a23a, 1ec52a807, 93227163c, 54bcf1e62, 1fa713745, 8f9f37aa8, 7f18685ed, a1b3ae991, then the records and copy commits of 2026-12-20.
+- **Migration `0216_growth_plan.sql`** (**not applied anywhere**; additive, no row changes, idempotent): `sellers.plan_interval` (`monthly | yearly`, default `monthly`), `plan_next`, `plan_next_interval`, guarded CHECKs, and a guarded rebuild of a live `sellers.plan` CHECK if one exists (a read-only catalog query on production on 2026-12-19 found none, so that block is a no-op there). Apply on production only with the owner's approval and a rolled-back dry run, BEFORE deploying, since Drizzle selects every `sellers` column. The file sets `SET LOCAL lock_timeout = '5s'` (the `0214` precedent: a stalled read query held a lock).
+- **Deploy order (do not split):** the docs pages, the marketing site and the dashboard plan page ship in the SAME deploy; docs and marketing already say Growth, so deploying only part shows a plan the dashboard cannot sell (or the reverse). Never deploy only part of the plan and weekly-credit code either.
+- **Where the code differed from the plan:** the week key is `w<Saturday date>` and the credit period key is `<plan>:<week>`; `/pricing` stayed static with the currency picked in the browser, because the marketing layout is `ensureStatic`; the dashboard currency is the shared `tl_currency` cookie (no new column); `isProActive` is gone in favour of `effectivePlanId` and `isPaidActive`; price table values are whole currency units, not minor units; an instant change to a lower plan or shorter interval is refused (`not_upgrade`) and goes through `scheduleDowngrade`.
+- **Owner decisions still open:** (1) credit farming: one allowance per plan key per week, so up to 683 (3 + 30 + 150 + 500) against 500, only by paying for two upgrades in one week; (2) Growth gets Pro's AI abuse caps (10x requests, $5 a day); (3) mixed currencies on /pricing for a visitor outside the five table currencies (plan cards in USD, order-fee tokens in the detected currency); (4) Growth in the "free with Pro" apps.
+- **Follow-ups:** the §5 intake row of 2026-12-20.
+- **Before go-live:** apply `0216`; check the dashboard plan page at 360 and 1440 in ar and en as a seller; write the changelog entry (rule 24).
 
 ### 2026-12-19 — F-151 Media Buyers directory: built (owner request; migration 0215 not applied; not deployed)
 
