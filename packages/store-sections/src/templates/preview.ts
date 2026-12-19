@@ -33,16 +33,26 @@ export const TEMPLATE_PREVIEW_WIDTH = 600;
  */
 export const TEMPLATE_PREVIEW_MOBILE_MEDIA = "(max-width: 640px)";
 
+/**
+ * Templates whose shot URLs carry `?v=2`. Their shots were first requested
+ * before the files were deployed (2026-12-18, F-148i), and the storefront
+ * server cached that 404 for a year (`s-maxage=31536000`, kept across
+ * deploys), so the plain URLs keep answering 404. A query string is a new
+ * cache key. New templates don't need it: add a key only after such a miss.
+ */
+const BUSTED_SHOT_KEYS: ReadonlySet<string> = new Set(["hibr", "buqja", "sinnara", "khuzama", "mahd", "razaz", "liwan"]);
+
 /** A generated entry as a template's `preview`. */
 function generatedPreview(key: string, entry: TemplatePreviewShots): TemplatePreview {
+  const bust = BUSTED_SHOT_KEYS.has(key) ? "?v=2" : "";
   const shot = (locale: "ar" | "en"): TemplatePreviewShot => {
     const { desktop, mobile, large } = entry[locale];
     return {
-      src: `${TEMPLATE_PREVIEW_DIR}/${key}.${locale}.webp`,
+      src: `${TEMPLATE_PREVIEW_DIR}/${key}.${locale}.webp${bust}`,
       width: desktop.width,
       height: desktop.height,
-      ...(mobile ? { mobile: { src: `${TEMPLATE_PREVIEW_DIR}/${key}.${locale}.mobile.webp`, width: mobile.width, height: mobile.height } } : {}),
-      ...(large ? { large: { src: `${TEMPLATE_PREVIEW_DIR}/${key}.${locale}.lg.webp`, width: large.width, height: large.height } } : {}),
+      ...(mobile ? { mobile: { src: `${TEMPLATE_PREVIEW_DIR}/${key}.${locale}.mobile.webp${bust}`, width: mobile.width, height: mobile.height } } : {}),
+      ...(large ? { large: { src: `${TEMPLATE_PREVIEW_DIR}/${key}.${locale}.lg.webp${bust}`, width: large.width, height: large.height } } : {}),
     };
   };
   return { edition: entry.edition, ar: shot("ar"), en: shot("en") };

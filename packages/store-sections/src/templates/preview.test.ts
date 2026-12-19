@@ -19,6 +19,9 @@ const PUBLIC = join(__dirname, "../../../../apps/ecommerce/public");
  */
 const SHOT = Object.keys(PREVIEW_SHOTS).sort();
 
+/** A shot URL without its cache-busting query: the file path. */
+const noQuery = (src: string): string => src.split("?")[0]!;
+
 /** A WebP file's pixel size from its header (VP8, VP8L or VP8X). */
 function webpSize(file: string): { width: number; height: number } {
   const b = readFileSync(file);
@@ -64,8 +67,8 @@ describe("template card screenshots", () => {
     for (const template of withPreview) {
       for (const locale of ["ar", "en"] as const) {
         const shot = template.preview![locale];
-        expect(shot.src).toBe(`${TEMPLATE_PREVIEW_DIR}/${template.key}.${locale}.webp`);
-        const file = join(PUBLIC, shot.src);
+        expect(noQuery(shot.src)).toBe(`${TEMPLATE_PREVIEW_DIR}/${template.key}.${locale}.webp`);
+        const file = join(PUBLIC, noQuery(shot.src));
         expect(existsSync(file), file).toBe(true);
         expect(webpSize(file), file).toEqual({ width: shot.width, height: shot.height });
         expect(shot.width).toBe(TEMPLATE_PREVIEW_WIDTH);
@@ -79,8 +82,8 @@ describe("template card screenshots", () => {
       for (const locale of ["ar", "en"] as const) {
         const mobile = template.preview![locale].mobile;
         expect(mobile, `${template.key} ${locale}`).toBeDefined();
-        expect(mobile!.src).toBe(`${TEMPLATE_PREVIEW_DIR}/${template.key}.${locale}.mobile.webp`);
-        const file = join(PUBLIC, mobile!.src);
+        expect(noQuery(mobile!.src)).toBe(`${TEMPLATE_PREVIEW_DIR}/${template.key}.${locale}.mobile.webp`);
+        const file = join(PUBLIC, noQuery(mobile!.src));
         expect(existsSync(file), file).toBe(true);
         expect(webpSize(file), file).toEqual({ width: mobile!.width, height: mobile!.height });
         expect(readFileSync(file).length, file).toBeLessThan(MOBILE_MAX_KB * 1024);
@@ -94,8 +97,8 @@ describe("template card screenshots", () => {
         const shot = template.preview![locale];
         const large = shot.large;
         expect(large, `${template.key} ${locale}`).toBeDefined();
-        expect(large!.src).toBe(`${TEMPLATE_PREVIEW_DIR}/${template.key}.${locale}.lg.webp`);
-        const file = join(PUBLIC, large!.src);
+        expect(noQuery(large!.src)).toBe(`${TEMPLATE_PREVIEW_DIR}/${template.key}.${locale}.lg.webp`);
+        const file = join(PUBLIC, noQuery(large!.src));
         expect(existsSync(file), file).toBe(true);
         expect(webpSize(file), file).toEqual({ width: large!.width, height: large!.height });
         expect(large!.width).toBe(LARGE_WIDTH);
@@ -114,7 +117,7 @@ describe("template card screenshots", () => {
   it("leaves no file in the folder that no template declares", () => {
     const declared = new Set(
       withPreview.flatMap((template) =>
-        [template.preview!.ar, template.preview!.en].flatMap((shot) => [shot.src, shot.mobile?.src, shot.large?.src]).flatMap((src) => (src ? [src.split("/").pop()] : [])),
+        [template.preview!.ar, template.preview!.en].flatMap((shot) => [shot.src, shot.mobile?.src, shot.large?.src]).flatMap((src) => (src ? [noQuery(src).split("/").pop()] : [])),
       ),
     );
     const files = readdirSync(join(PUBLIC, TEMPLATE_PREVIEW_DIR));
@@ -211,5 +214,19 @@ describe("previewShot", () => {
   it("builds another app's URL from the tallaby.com origin", () => {
     expect(templatePreviewUrl("/template-previews/vella.ar.webp", "https://tallaby.com/")).toBe("https://tallaby.com/template-previews/vella.ar.webp");
     expect(templatePreviewUrl("https://cdn.example/x.webp", "https://tallaby.com")).toBe("https://cdn.example/x.webp");
+  });
+});
+
+describe("cache-busted shot URLs", () => {
+  it("adds ?v=2 to every size of the niche alternates whose 404 was cached", () => {
+    const shots = { khuzama: { edition: null, ar: { desktop: { width: 600, height: 2800 }, mobile: { width: 600, height: 9000 }, large: { width: 1200, height: 5600 } }, en: { desktop: { width: 600, height: 2800 }, mobile: { width: 600, height: 9000 }, large: { width: 1200, height: 5600 } } } };
+    const en = shotPreview("khuzama", undefined, shots)?.en;
+    expect(en?.src).toBe("/template-previews/khuzama.en.webp?v=2");
+    expect(en?.mobile?.src).toBe("/template-previews/khuzama.en.mobile.webp?v=2");
+    expect(en?.large?.src).toBe("/template-previews/khuzama.en.lg.webp?v=2");
+  });
+
+  it("leaves other templates' URLs alone", () => {
+    expect(templatePreview("vella", "lingerie-sleepwear", { ar: 1, en: 1 }, SHOTS).en.src).toBe("/template-previews/vella.en.webp");
   });
 });
