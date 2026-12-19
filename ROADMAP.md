@@ -2051,6 +2051,18 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-150g · P1** [x] 2026-12-16 Storefront cart-page delivery estimate (424958b7d) and the seller "Free delivery" coupon (71901701d).
 - **F-150h · P1** [x] 2026-12-16 Docs pages (ar, en), docs bundle, changelog entry, `PLAN.md` log.
 
+### F-151 Media Buyers directory — P1 · Owner request 2026-12-19
+
+**What:** a "Media Buyers" (ميديا بايرز) page in the seller sidebar that lists Admin-approved media-buyer profiles (photo, name, years of experience, about, how they charge: fixed fee / % of sales / both, platforms, email, phone, social links). A seller contacts a buyer directly (WhatsApp, call, email, links) and the deal happens outside Tallaby; Tallaby shows a "we are not part of the deal" note and a Report button. Media buyers sign in on the public page tallaby.com/media-buyers and manage one profile there (save, pause, delete). Signing in as a media buyer creates no seller, store or wallet. Admin approves, rejects (with a reason) or pauses each profile; the buyer gets an email. Spec `docs/superpowers/specs/2026-12-19-media-buyers-design.md`, plan `docs/superpowers/plans/2026-12-19-media-buyers.md`. This is the planned replacement for the hidden paid-ads page (F-65a).
+**Status:** [Built, not deployed] 2026-12-19: built on `main` (not pushed). Migration `0215` is **not applied anywhere**; apply it on staging, then production with owner approval, BEFORE deploying (the code reads its tables). Changelog entry is written on go-live day (rule 24). Not tried in a browser. Not in scope: in-app chat, deal requests, payments or fees, ratings (a later step if wanted).
+
+- **F-151a · P1** [x] 2026-12-19 Migration `0215` and Drizzle schema: server-only `media_buyers` and `media_buyer_reports`, public `media-buyers` photo bucket, admin bell types `media_buyer_submitted` and `media_buyer_reported`.
+- **F-151b · P1** [x] 2026-12-19 Shared library `@workspace/lib/media-buyers` (schema, phone and WhatsApp helpers, re-review rule, list, report) and `admin/media-buyers-admin.server.ts`.
+- **F-151c · P1** [x] 2026-12-19 (0b0bc84d1) Public page tallaby.com/media-buyers: sign-in without a seller, profile form, status banner, pause and delete.
+- **F-151d · P1** [x] 2026-12-19 (155eaebfc) Dashboard Media Buyers page: sidebar item, cards, filters, contact buttons, Report.
+- **F-151e · P1** [x] 2026-12-19 (fd0fe03ec) Admin › Media buyers: review tabs, reports, bell, approval email.
+- **F-151f · P1** [x] 2026-12-19 (be1b87305) Docs pages (ar, en), docs link and bundle. Changelog entry on go-live (rule 24).
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
@@ -2348,6 +2360,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-16 | "Improve templates/themes plans and files, don't make themes/templates similar to each other, make unique templates and very high quality and best UI even if custom theme liquid code, pay more attension to the fashion niches as most of our stores are fashions also, analyze our stores industries and sort by most used industries niches and focus on it by creating new templates use subagents to create new themes/stores, Keep doing new themes, use our Claude limits usage" | F-148i | **Running** 2026-12-16: demand analysis (production counts) and plan [`docs/superpowers/specs/2026-12-16-demand-led-themes.md`](docs/superpowers/specs/2026-12-16-demand-led-themes.md); high-demand niches may show up to 4 templates (alternates); stricter six-axis uniqueness and a bespoke Liquid signature section per theme; waves W1 (fashion) … W5. **W1 done** 2026-12-17 (Tiraz menswear 64d41e22f, Sibgha T-shirts 64d41e22f, Burum kidswear) and **W2 done** 2026-12-17 (Duha lingerie-sleepwear, Siyyan womens-boutique, Haffa pants-jeans), all `NICHE_ALTERNATES`, not deployed (§7) |
 | 2026-12-16 | "Think and plan for Staff account access on dashboard, so admin seller can add an email of his staf member to have access to his store, the admin's store should be added directly to the member staff account stores with the allowed access depends on his rule, plan for the system and start work on it"; "do the recommendations" | F-09 | **Approved** 2026-12-16: design revision 2 (per-store staff, no accept step, lead's recommended answers to the 12 questions); F-09b started |
 | 2026-12-16 | Move every store from `<store>.tallaby.com` to `<store>.mytallaby.com`; tallaby.com keeps the platform | F-149 | **Approved** 2026-12-16: built on `main` (`e59e2119f` + words), infra done (`docs/plans/hetzner-migration.md` §7.11); legacy 301 in progress; not deployed |
+| 2026-12-19 | "I need to make a new tab on sidebar which is Media Buyers, inside that page we show the media buyers profiles, sellers can contact any of them and make the deal. Media buyers can add their profile using public page tallaby.com/media-buyers; media buyer should just sign in then auto fill the profile with a simple form (profile picture, name, years of experience, about, how you get charged: fixed fee / % of sales / both, email, mobile phone, social links). Make the system advanced and fully handled." Then: "A. yes deal can happen outside tallaby for now" and "start and keep going, finalize the whole thing" | F-151 (`docs/superpowers/specs/2026-12-19-media-buyers-design.md`) | **Approved** 2026-12-19; built, not deployed |
 | 2026-12-16 | "Analyze the shipping system for storefront to be more advanced and add more options and better UX/UI and easy, give more options to make conditions shipping cost per category, products count, weight (but require adding weight for products), etc. for example more than 5 products shipping cost be higher by 20EGP or percentage, and so on. Make shipping system very advanced"; then "agreed" (rules on top of zone prices; store default weight for products with none) | F-150 (`docs/superpowers/specs/2026-12-16-shipping-rules-design.md`) | **Approved** 2026-12-16; planning |
 
 ---
@@ -2615,6 +2628,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-150f Product and variant weight in the product form — 2026-12-16 (855b07a0f)
 - [x] F-150g Cart estimate and Free delivery coupon — 2026-12-16 (424958b7d, 71901701d)
 - [x] F-150h Docs, changelog, PLAN.md log — 2026-12-16 (changelog illustration and cards pending)
+- [x] F-151a Migration 0215 and Drizzle schema — 2026-12-19, not applied (5aee84930)
+- [x] F-151b Media buyers library and admin functions — 2026-12-19 (2fb24cc38)
+- [x] F-151c Public page tallaby.com/media-buyers — 2026-12-19 (0b0bc84d1)
+- [x] F-151d Dashboard Media Buyers page — 2026-12-19 (155eaebfc)
+- [x] F-151e Admin › Media buyers — 2026-12-19 (fd0fe03ec)
+- [x] F-151f Docs — 2026-12-19 (be1b87305); changelog on go-live
 
 **P2 / P3**
 
@@ -2993,6 +3012,16 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-147h On-page text editing, phone editor — 2026-12-16 (e24810e8, 97fe5614, dd3eeb75), not deployed; open owner decision: Classic announcement bar stacks on phones with animations off (rule 12)
 
 ## 7. Log
+
+### 2026-12-19 — F-151 Media Buyers directory: built (owner request; migration 0215 not applied; not deployed)
+
+- **Owner:** asked for a Media Buyers sidebar tab where sellers see media-buyer profiles and contact them, and a public page tallaby.com/media-buyers where buyers sign in and add their profile. Chose "A": contact only, the deal happens outside Tallaby. Then: "start and keep going, finalize the whole thing".
+- **Commits (on `main`, not pushed):** 07942ec2c (design), 909955611 (plan), 5aee84930 (0215 + schema), 2fb24cc38 (`@workspace/lib/media-buyers` + admin functions), 0b0bc84d1 (tallaby.com/media-buyers) + a copy fix, 155eaebfc (dashboard page), be1b87305 (docs ar/en, docs link, bundle), fd0fe03ec (Admin page, bell, sidebar count, approval email through the backend).
+- **Migration `0215_media_buyers.sql`** (**not applied anywhere**; additive, no row changes, idempotent): `media_buyers`, `media_buyer_reports`, public `media-buyers` bucket, admin bell types `media_buyer_submitted` and `media_buyer_reported`. Apply on staging, then production with owner approval, BEFORE deploying.
+- **Rules built in:** one profile per auth user; sign-in on tallaby.com/media-buyers has its own callback and never creates a seller; Admin approves before sellers see a profile; editing name, photo, about, email, phone or links sends an approved profile back to review (years, charge model, platforms apply directly); a profile an admin paused can't be resumed by the buyer; one open report per seller and buyer; contact data is read only on the server and only for approved rows; the approval and rejection email re-reads the profile in the backend and goes once per decision.
+- **Beyond the plan:** `paused_by` column, backend route `/media-buyer-reviewed` and `sendMediaBuyerReviewedEmail` (the backend is where emails are sent), email inventory row and policy entry.
+- **Before go-live (owner):** allow `https://tallaby.com/api/auth/media-buyers-callback` in the Supabase Auth redirect URLs (Google and email link); apply 0215; write the changelog entry (rule 24); read the Arabic copy; try the whole flow in a browser (nothing was clicked end to end).
+- **Checks (re-run by me):** `tsc --noEmit` clean for db, lib, admin, marketing and backend; dashboard `tsc` shows only 4 errors, all in the stale git-ignored `.next/dev/types` (a removed `login-phone-audit-tmp` page), none in source. Vitest passes: lib (media-buyers, docs, emails, notifications: 130), dashboard (sidebar, command palette, bottom nav: 72), admin (220), emails (82), marketing media-buyers helpers (5) and marketing docs tests (254). Lint and a browser run were not done by me. Reported by the agents and not re-checked on a clean `main`: dashboard lint errors (`react-hooks/set-state-in-effect`), dashboard `templates.lib.test.ts`, marketing `themes-seo` (missing Hibr share image).
 
 ### 2026-12-18 — F-148i Demand-led themes: Hibr, Buqja, Sinnara, Khuzama, Mahd, Razaz, Liwan (owner: "finalize them, don't make new themes")
 
