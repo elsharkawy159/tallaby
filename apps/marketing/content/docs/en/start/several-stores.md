@@ -2,14 +2,14 @@
 title: Several stores in one account
 description: Create a second store in your Tallaby account, switch between stores, see what they share, and archive one.
 order: 50
-updated: 2026-12-13
+updated: 2026-12-20
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/stores.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/stores.server.ts
   - packages/lib/src/plans/index.ts
 ---
 
-You can run several stores from one Tallaby account: up to 3 on the Free plan and up to 10 on Pro. Each store has its own address, design and products.
+You can run several stores from one Tallaby account: 1 on the Free plan, up to 5 on Growth and up to 10 on Pro. If you have more stores than your plan allows, you keep them; you just can't add more. Each store has its own address, design and products.
 
 ## Create another store
 

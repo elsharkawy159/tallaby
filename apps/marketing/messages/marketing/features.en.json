@@ -38,7 +38,7 @@
     },
     "feature-custom-domain": {
       "title": "Connect your own domain to your store",
-      "description": "Connect your own domain to your Tallaby store so customers see your brand. Connecting is free on both plans, with a free security certificate."
+      "description": "Connect your own domain to your Tallaby store so customers see your brand. Connecting is free on every plan, with a free security certificate."
     },
     "feature-ai-online-store": {
       "title": "AI for your online store: products written for you",
@@ -116,7 +116,7 @@
         { "title": "Meta Pixel", "body": "Measure your Facebook and Instagram ads." }
       ],
       "faq": [
-        { "q": "Is connecting a custom domain free?", "a": "Yes. Connecting is free on both Free and Pro. You buy the domain from a registrar, at their price." },
+        { "q": "Is connecting a custom domain free?", "a": "Yes. Connecting is free on every plan. You buy the domain from a registrar, at their price." },
         { "q": "Where do I buy a domain?", "a": "From any domain registrar, such as GoDaddy or Namecheap. After you buy it, you'll open its DNS settings there to add the records." },
         { "q": "How long does it take?", "a": "Usually a few minutes. DNS changes can take up to 48 hours, depending on your provider. We check automatically every day, and you can press Check now." },
         { "q": "Does my store get a security certificate?", "a": "Yes. Your store runs on your domain with a free security certificate once it's connected." },
@@ -167,7 +167,7 @@
         { "title": "A product from a photo", "body": "Upload product photos or describe it in a line, and get a complete product page." },
         { "title": "Many products from a file", "body": "An Excel, CSV or PDF file, with AI writing their copy in one go." },
         { "title": "From Claude or ChatGPT", "body": "Connect your store, then add, edit or search your products from a chat." },
-        { "title": "Monthly credits", "body": "AI credits every month on both plans, and more on Pro." }
+        { "title": "Monthly credits", "body": "AI credits on every plan, and more on Growth and Pro." }
       ],
       "stepsTitle": "How to add a product with AI",
       "steps": [
@@ -257,7 +257,7 @@
         },
         { "q": "Does Tallaby send the confirmation message automatically?", "a": "Yes. With each new order, your customer gets a WhatsApp message with buttons to confirm or cancel. You can also press \"Ask to confirm\" to send your own message." },
         { "q": "Does a blocked customer see that they're blocked?", "a": "They see a general message that the order didn't go through, with no mention of the block." },
-        { "q": "Is protection on the Free plan?", "a": "Yes. Every protection tool is on both plans at no extra cost." },
+        { "q": "Is protection on the Free plan?", "a": "Yes. Every protection tool is on every plan at no extra cost." },
         {
           "q": "Can I ask customers for a verification code?",
           "a": "Not yet. What you have today is blocking, the risk badge, WhatsApp confirmation and the repeat-order limit."
@@ -324,7 +324,7 @@
         { "q": "Does the customer get a reminder email?", "a": "Yes, if they have an account on your store: they get a cart reminder under your store's name, and the row shows it was sent." },
         { "q": "How long do unfinished checkouts stay?", "a": "30 days, then they're removed automatically. Anyone who places the order leaves the list right away." },
         { "q": "Does the customer know I may contact them?", "a": "Yes. Checkout shows a short line saying the store may get in touch about the order." },
-        { "q": "Is it on the Free plan?", "a": "Yes. Unfinished checkouts are on both plans at no extra cost." }
+        { "q": "Is it on the Free plan?", "a": "Yes. Unfinished checkouts are on every plan at no extra cost." }
       ],
       "closingTitle": "Win back the orders you almost lost",
       "mock": {
@@ -443,7 +443,7 @@
       "custom-domain": "Connect your own domain so your store carries your brand."
     },
     "explainerTitle": "Which features does your online store need?",
-    "explainer": "An online store in Egypt needs more than product pages: cash on delivery with protection from refused orders, shipping for each governorate, follow-up for people who didn't finish ordering, and clear product copy in both languages. Every one of these features is on both plans, and each page here explains what the feature does today, with no promises about what isn't built yet. Shipping, payment and tracking integrations have their own page.",
+    "explainer": "An online store in Egypt needs more than product pages: cash on delivery with protection from refused orders, shipping for each governorate, follow-up for people who didn't finish ordering, and clear product copy in both languages. Every one of these features is on every plan, and each page here explains what the feature does today, with no promises about what isn't built yet. Shipping, payment and tracking integrations have their own page.",
     "closingTitle": "Try every feature in your store",
     "closingBody": "Every feature is on the Free plan, with no monthly fee."
   },
@@ -630,7 +630,7 @@
         },
         {
           "q": "What does this cost?",
-          "a": "It's in both plans at no extra cost. The Free plan has no monthly fee and charges {orderFee} per order; Pro is {pro} a month with no order fee."
+          "a": "It's on every plan at no extra cost. Free has no monthly fee and charges {orderFee} per order; Growth is {growth} and Pro {pro} a month, with no order fee."
         }
       ],
       "closingTitle": "Design your store and publish it today"
@@ -737,7 +737,7 @@
         },
         {
           "title": "Pricing",
-          "body": "The Free and Pro plans."
+          "body": "The Free, Growth and Pro plans."
         }
       ],
       "faq": [
@@ -759,7 +759,7 @@
         },
         {
           "q": "What does this cost?",
-          "a": "It's in both plans at no extra cost. The Free plan has no monthly fee and charges {orderFee} per order; Pro is {pro} a month with no order fee."
+          "a": "It's on every plan at no extra cost. Free has no monthly fee and charges {orderFee} per order; Growth is {growth} and Pro {pro} a month, with no order fee."
         }
       ],
       "closingTitle": "Put your store on every customer's phone"
@@ -952,7 +952,7 @@
         },
         {
           "q": "Is there a limit on products?",
-          "a": "There is no product limit on either plan."
+          "a": "There is no product limit on any plan."
         },
         {
           "q": "What if I delete a product by mistake?",
@@ -960,7 +960,7 @@
         },
         {
           "q": "What does this cost?",
-          "a": "It's in both plans at no extra cost. The Free plan has no monthly fee and charges {orderFee} per order; Pro is {pro} a month with no order fee."
+          "a": "It's on every plan at no extra cost. Free has no monthly fee and charges {orderFee} per order; Growth is {growth} and Pro {pro} a month, with no order fee."
         }
       ],
       "closingTitle": "Add your products and start selling today",
@@ -1201,7 +1201,7 @@
         },
         {
           "q": "What does this cost?",
-          "a": "It's in both plans at no extra cost. The Free plan has no monthly fee and charges {orderFee} per order; Pro is {pro} a month with no order fee."
+          "a": "It's on every plan at no extra cost. Free has no monthly fee and charges {orderFee} per order; Growth is {growth} and Pro {pro} a month, with no order fee."
         }
       ],
       "closingTitle": "Run your orders from one screen",
@@ -1406,7 +1406,7 @@
         },
         {
           "title": "Pricing",
-          "body": "The Free and Pro plans."
+          "body": "The Free, Growth and Pro plans."
         }
       ],
       "faq": [
@@ -1428,7 +1428,7 @@
         },
         {
           "q": "What does this cost?",
-          "a": "It's in both plans at no extra cost. The Free plan has no monthly fee and charges {orderFee} per order; Pro is {pro} a month with no order fee."
+          "a": "It's on every plan at no extra cost. Free has no monthly fee and charges {orderFee} per order; Growth is {growth} and Pro {pro} a month, with no order fee."
         }
       ],
       "closingTitle": "Launch your store's first offer today",
@@ -1620,7 +1620,7 @@
         },
         {
           "q": "What does this cost?",
-          "a": "It's in both plans at no extra cost. The Free plan has no monthly fee and charges {orderFee} per order; Pro is {pro} a month with no order fee."
+          "a": "It's on every plan at no extra cost. Free has no monthly fee and charges {orderFee} per order; Growth is {growth} and Pro {pro} a month, with no order fee."
         }
       ],
       "closingTitle": "Send your first campaign",
@@ -1837,7 +1837,7 @@
         },
         {
           "q": "What does this cost?",
-          "a": "It's in both plans at no extra cost. The Free plan has no monthly fee and charges {orderFee} per order; Pro is {pro} a month with no order fee."
+          "a": "It's on every plan at no extra cost. Free has no monthly fee and charges {orderFee} per order; Growth is {growth} and Pro {pro} a month, with no order fee."
         }
       ],
       "closingTitle": "Know your store's numbers from the first order",
@@ -1893,7 +1893,7 @@
       "checks": [
         "An automatic sitemap and robots file",
         "Google Search Console verification",
-        "Every search setting on both plans"
+        "Every search setting on every plan"
       ],
       "whatTitle": "What is SEO for an online store?",
       "what": [
@@ -2065,11 +2065,11 @@
         },
         {
           "q": "Is SEO on the Free plan?",
-          "a": "Yes. Every search setting is on both plans."
+          "a": "Yes. Every search setting is on every plan."
         },
         {
           "q": "What does this cost?",
-          "a": "It's in both plans at no extra cost. The Free plan has no monthly fee and charges {orderFee} per order; Pro is {pro} a month with no order fee."
+          "a": "It's on every plan at no extra cost. Free has no monthly fee and charges {orderFee} per order; Growth is {growth} and Pro {pro} a month, with no order fee."
         }
       ],
       "closingTitle": "Get your store ready for search",

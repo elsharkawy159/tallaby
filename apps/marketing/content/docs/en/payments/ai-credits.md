@@ -2,7 +2,7 @@
 title: AI credits
 description: How many credits Tallaby's AI tools use, how many you get each week, when they reset and how to buy more.
 order: 60
-updated: 2026-12-19
+updated: 2026-12-20
 sources:
   - packages/lib/src/billing/ai-credits.lib.ts
   - packages/lib/src/billing/ai-credit-costs.lib.ts
@@ -42,6 +42,7 @@ If an AI action fails, or gives back a result it made before, you get the credit
 | --- | --- |
 | Before your first wallet top-up | 3 |
 | Free plan | 30 |
+| Growth | 150 |
 | Pro | 500 |
 
 Open **Plan & usage** to see what's left. All your stores share them.

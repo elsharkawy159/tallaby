@@ -2,7 +2,7 @@
 title: Staff
 description: Add people to help run your Tallaby store by email, give each one a role, and remove them at any time.
 order: 35
-updated: 2026-12-18
+updated: 2026-12-20
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/staff/staff.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/staff/staff.server.ts
@@ -45,9 +45,10 @@ Only you can connect Google Sheets. AI and email campaign credits your staff use
 ## Seats
 
 - **Free:** 2 people.
+- **Growth:** 5 people.
 - **Pro:** 10 people.
 
-A seat is one person across all your stores, so the same email in two stores takes one seat. People still waiting to sign in count too. If you move from Pro to Free, nobody is removed; you just can't add more until you're under the limit.
+A seat is one person across all your stores, so the same email in two stores takes one seat. People still waiting to sign in count too. If you move to a smaller plan, nobody is removed; you just can't add more until you're under the limit.
 
 ## Remove a person
 
@@ -65,5 +66,5 @@ You can still have your own stores on Tallaby. They show next to the shared ones
 
 ## What next
 
-- [Free and Pro plans](/payments/plans)
+- [Free, Growth and Pro plans](/payments/plans)
 - [General settings](/settings/general)

@@ -2,7 +2,7 @@
 title: Connect your own domain
 description: Open your Tallaby store on a domain you own, such as yourstore.com: adding the DNS records, how long it takes and common fixes.
 order: 40
-updated: 2026-12-16
+updated: 2026-12-20
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/domain/custom-domain-card.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/domain/domain-dns.lib.ts
@@ -14,7 +14,7 @@ To connect your domain to your Tallaby store, type it on the **Domain** page, th
 
 ## Before you start
 
-- You can connect a domain on both plans.
+- You can connect a domain on every plan.
 - For now, only your main store can have its own domain.
 - Tallaby doesn't sell domains. Buy yours from any registrar, and it stays registered to you.
 

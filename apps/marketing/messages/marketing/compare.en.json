@@ -823,7 +823,7 @@
     },
     "expandcart": {
       "name": "ExpandCart",
-      "intro": "ExpandCart sells monthly plans priced in Egyptian pounds and unlocks features by plan. Tallaby starts with no monthly fee, with the same tools on both plans. Here is how they compare, with a source for every ExpandCart fact.",
+      "intro": "ExpandCart sells monthly plans priced in Egyptian pounds and unlocks features by plan. Tallaby starts with no monthly fee, with the same tools on every plan. Here is how they compare, with a source for every ExpandCart fact.",
       "priceNote": "ExpandCart's plans run from {ecStandard} a month (Standard: up to 100 products and 1 template) to {ecUltimate} a month (Ultimate), as listed on its pricing page, with a yearly discount and no sales commission.",
       "cost": "ExpandCart: {ecStandard} a month on Standard, with no fee per order and no sales commission. A bigger catalog needs a higher plan.",
       "verdictTallaby": [
@@ -997,7 +997,7 @@
       "priceNote": "Zid's Starter plan is free. In Egypt, Rise is {zidRise} a month and Growth {zidGrowth} a month on monthly billing, as listed on zid.eg, with a discount for yearly billing. Online card payments start on Rise.",
       "cost": "Zid: nothing on Starter, with no fee per order, but Starter takes only bank transfer and cash on delivery; card payments start on Rise at {zidRise} a month, plus the payment fees.",
       "verdictTallaby": [
-        "You want card payments from the start: on Tallaby you connect your own Paymob or Kashier account on either plan.",
+        "You want card payments from the start: on Tallaby you connect your own Paymob or Kashier account on any plan.",
         "You want fake-order protection, shipping company integrations and email campaigns without a paid plan.",
         "You want to start with no monthly fee: Tallaby's Free plan is {orderFee} per order."
       ],

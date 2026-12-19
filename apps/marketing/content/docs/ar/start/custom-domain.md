@@ -2,7 +2,7 @@
 title: ربط نطاقك الخاص
 description: اجعل متجرك على طلبي يفتح على نطاق تملكه مثل yourstore.com: خطوات إضافة سجلات DNS والوقت المتوقع والمشكلات الشائعة.
 order: 40
-updated: 2026-12-16
+updated: 2026-12-20
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/domain/custom-domain-card.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/domain/domain-dns.lib.ts
@@ -14,7 +14,7 @@ sources:
 
 ## قبل أن تبدأ
 
-- الربط متاح في الباقتين.
+- الربط متاح في كل الباقات.
 - حاليًا يُربط النطاق بمتجرك الرئيسي فقط.
 - طلبي لا يبيع النطاقات. اشترِه من أي مزوّد، ويبقى مسجلًا باسمك.
 

@@ -26,7 +26,7 @@ import { createClient } from "@/supabase/server";
  * (signed intent cookie, or the choices saved in user_metadata) becomes the
  * seller account + primary store, then the seller lands in the dashboard.
  * The hint cookie (or `signup_plan` in user_metadata) only changes where:
- * the Plans page after the Pro button, and the address typed before a Google
+ * the Plans page after a paid plan's button (Growth or Pro), and the address typed before a Google
  * signup pre-filled on the dashboard's store step (checked there again).
  */
 async function finish(origin: string, user: User | null) {
@@ -37,15 +37,15 @@ async function finish(origin: string, user: User | null) {
   if (cookieHint) await clearSignupHintCookie();
   // A paid plan's button (Growth or Pro): both land on the Plans page.
   const plan = cookieHint?.plan ?? cleanPlanHint(user.user_metadata?.signup_plan);
-  const pro = plan !== undefined;
-  const proUrl = `${DASHBOARD_URL}${PRO_PLAN_PATH.slice(1)}`;
+  const paid = plan !== undefined;
+  const planUrl = `${DASHBOARD_URL}${PRO_PLAN_PATH.slice(1)}`;
   const [seller] = await db.select({ id: sellers.id }).from(sellers).where(eq(sellers.id, user.id)).limit(1);
   if (seller) {
     // Already a seller (Google with an existing account): a hero intake (F-82d)
     // is still theirs, with no store bound; the builder creates or picks one.
     const intakeId = await claimSignupIntake(seller.id, cookieIntent ?? intakeFromMetadata(user.user_metadata), null);
     if (cookieIntent) await clearSignupIntentCookie();
-    return NextResponse.redirect(intakeId ? builderUrlFor(intakeId) : pro ? proUrl : DASHBOARD_URL);
+    return NextResponse.redirect(intakeId ? builderUrlFor(intakeId) : paid ? planUrl : DASHBOARD_URL);
   }
 
   const intent = cookieIntent ?? signupIntentFromMetadata(user);
@@ -57,14 +57,14 @@ async function finish(origin: string, user: User | null) {
   const result = await completeSignup(user, intent);
   if (!result.success) {
     const error = result.error === "taken" ? "subdomainTaken" : "generic";
-    return NextResponse.redirect(`${DASHBOARD_URL}signup?error=${error}${pro ? `&next=${encodeURIComponent(PRO_PLAN_PATH)}` : ""}`);
+    return NextResponse.redirect(`${DASHBOARD_URL}signup?error=${error}${paid ? `&next=${encodeURIComponent(PRO_PLAN_PATH)}` : ""}`);
   }
   // `signup` only for a new account: the welcome page (or the builder, after a
   // hero intake) fires Meta's CompleteRegistration once.
   const signup = result.signup ? `&signup=${result.signup}` : "";
   if (result.intakeId) return NextResponse.redirect(`${builderUrlFor(result.intakeId)}&welcome=1${signup}`);
-  // The Pro button: the Plans page, where the seller upgrades through the normal flow.
-  if (pro) return NextResponse.redirect(`${proUrl}?welcome=1${signup}`);
+  // A paid plan's button: the Plans page, where the seller upgrades through the normal flow.
+  if (paid) return NextResponse.redirect(`${planUrl}?welcome=1${signup}`);
   return NextResponse.redirect(`${DASHBOARD_URL}?welcome=1${signup}`);
 }
 

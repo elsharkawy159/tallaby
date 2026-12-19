@@ -61,7 +61,7 @@
           "clauses": [
             {
               "title": "Plans",
-              "body": "Tallaby has two plans. Free costs nothing each month and has an order fee of {orderFee} per new order. Pro costs {pro} a month and has no order fee. Each account can have up to 3 stores on Free and up to 10 on Pro. Prices are set in US dollars and shown approximately in Egyptian pounds or your local currency at the current exchange rate; top-ups are paid in Egyptian pounds. Prices may change; we will tell you before a change applies to you."
+              "body": "Tallaby has three plans. Free costs nothing each month and has an order fee of {orderFee} per new order. Growth costs {growth} a month and Pro costs {pro} a month, and neither has an order fee. Growth and Pro can also be paid yearly, at the price of 10 months. Each account can have 1 store on Free, up to 5 on Growth and up to 10 on Pro. Prices are set in US dollars and shown approximately in Egyptian pounds or your local currency at the current exchange rate; top-ups are paid in Egyptian pounds. Prices may change; we will tell you before a change applies to you."
             },
             {
               "title": "Your wallet",
@@ -101,7 +101,7 @@
             },
             {
               "title": "AI credits",
-              "body": "AI features use credits. Free includes 100 credits a month and Pro includes 2,000 a month. Monthly credits reset and don't carry over. You can buy more from your wallet at the price shown in your dashboard before you buy; bought credits don't expire and are used after your monthly credits. Credits have no cash value and can't be refunded or transferred."
+              "body": "AI features use credits. Free includes 120 credits a month, Growth 600 and Pro 2,000, given as a weekly allowance (30, 150 and 500 a week) that renews every Saturday. Unused weekly credits don't carry over. You can buy more from your wallet at the price shown in your dashboard before you buy; bought credits don't expire and are used after your monthly credits. Credits have no cash value and can't be refunded or transferred."
             },
             {
               "title": "Amounts already taken",

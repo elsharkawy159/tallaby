@@ -167,7 +167,7 @@
       "introTitle": "Can I really create a free online store?",
       "intro": [
         "Yes. You can create a free online store on Tallaby with no monthly fee and no setup fee. On the Free plan you pay {orderFee} for each order you get, so if no orders come in, you pay no fees.",
-        "It's a complete store: a ready-made template you edit by drag and drop, a link with your store's name, cash on delivery on from the start, and shipping companies, Paymob and Kashier ready to connect from your dashboard. The two plans differ in fees, AI credits and campaign emails, not in the tools you sell with.",
+        "It's a complete store: a ready-made template you edit by drag and drop, a link with your store's name, cash on delivery on from the start, and shipping companies, Paymob and Kashier ready to connect from your dashboard. The plans differ in fees and limits, such as AI credits, campaign emails and stores, not in the tools you sell with.",
         "As your orders grow, Pro at {pro} a month with no order fees may cost you less. Check it with the store cost calculator before you decide."
       ],
       "stepsTitle": "Your free store in 4 steps",
@@ -198,8 +198,8 @@
           "a": "The Free plan has no monthly fee, and we don't ask for a credit card. It isn't cost-free, though: you pay {orderFee} per order, and you need a first wallet top-up from {topUpMin} within {days} days to send campaigns and keep your store online."
         },
         {
-          "q": "What's the difference between Free and Pro?",
-          "a": "On Free you pay {orderFee} per order and no monthly fee. On Pro you pay {pro} a month and no order fees, with more AI credits and campaign emails. Which costs less depends on how many orders you get."
+          "q": "What's the difference between the plans?",
+          "a": "On Free you pay {orderFee} per order and no monthly fee. On Growth ({growth}) or Pro ({pro}) you pay a monthly price and no order fees, with more AI credits, campaign emails and stores. Which costs less depends on how many orders you get."
         },
         { "q": "Do I need a credit card to sign up?", "a": "No. Sign up with email or a Google account, and top up your wallet later in EGP.", "aOutsideEgypt": "No. Sign up with email or a Google account, and top up your wallet later by card in USD." },
         {
@@ -216,7 +216,7 @@
         }
       ],
       "related": [
-        { "title": "Tallaby pricing", "body": "Both plans and their fees in detail." },
+        { "title": "Tallaby pricing", "body": "All plans and their fees in detail." },
         { "title": "Create an online store in Egypt", "body": "Payments and shipping with local tools." },
         { "title": "Store cost calculator", "body": "Compare Free and Pro for your order count." },
         { "title": "How to create an online store", "body": "From claiming your link to publishing your store." }

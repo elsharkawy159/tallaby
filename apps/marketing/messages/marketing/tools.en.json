@@ -195,11 +195,11 @@
         },
         "free": { "q": "Is creating a store free?", "a": "Creating a store is free. The Free plan has no monthly fee, and you pay {orderFee} for each order you get." },
         "pro": { "q": "When does Pro cost less?", "a": "When your Free order fees add up to more than Pro's monthly {pro}. Enter your order count in the calculator to see which costs less." },
-        "domain": { "q": "Do I need to buy a domain?", "a": "No. Your store starts on a free mytallaby.com link, and connecting your own domain is optional and on both plans." },
+        "domain": { "q": "Do I need to buy a domain?", "a": "No. Your store starts on a free mytallaby.com link, and connecting your own domain is optional and on every plan." },
         "gateway": { "q": "What do payment gateways charge?", "a": "Paymob or Kashier set it for your account, and Tallaby takes no share of sales. Type your account's rate in the calculator." },
         "shipping": {
           "q": "Why doesn't the calculator include shipping?",
-          "a": "The customer usually pays shipping with the order, and it costs the same on both plans. To see shipping's effect on profit, use the profit margin calculator."
+          "a": "The customer usually pays shipping with the order, and it costs the same on every plan. To see shipping's effect on profit, use the profit margin calculator."
         },
         "topUp": {
           "q": "How do I pay Tallaby's fees?",
@@ -210,7 +210,7 @@
       "relatedTitle": "Related pages",
       "related": [
         { "title": "Profit margin calculator", "body": "Work out profit and price per product." },
-        { "title": "Tallaby pricing", "body": "Both plans and their fees in detail." },
+        { "title": "Tallaby pricing", "body": "All plans and their fees in detail." },
         { "title": "Free online store", "body": "No monthly fee and no credit card." },
         { "title": "Paymob integration", "body": "Card payments on your own account." }
       ],
