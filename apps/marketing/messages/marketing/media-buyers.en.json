@@ -23,7 +23,7 @@
       "title": "How it works",
       "one": { "title": "Sign in", "body": "With Google, or with a link sent to your email." },
       "two": { "title": "Fill your profile", "body": "Photo, experience, about you and how to reach you." },
-      "three": { "title": "We review it", "body": "Usually within a few days. If we say no, we tell you why." },
+      "three": { "title": "We review it", "body": "If we say no, we tell you why." },
       "four": { "title": "Sellers contact you", "body": "Your profile shows to sellers inside Tallaby." }
     },
     "panel": {
