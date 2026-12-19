@@ -129,6 +129,7 @@ const KEYWORDS: Record<string, readonly string[]> = {
   "nav.transactions": ["history", "fees", "حركة", "رسوم"],
   "nav.planUsage": ["plan", "pro", "subscription", "باقة", "اشتراك"],
   "nav.earn": ["affiliate", "referral", "invite", "عمولة", "دعوة"],
+  "nav.mediaBuyers": ["ads", "media buyer", "advertising", "marketing", "إعلانات", "ميديا بايرز", "تسويق"],
   "nav.help": ["support", "faq", "مساعدة", "دعم"],
   "nav.myStores": ["stores", "new store", "متاجر", "متجر جديد"],
   "settings.general": ["store name", "logo", "phone", "currency", "اسم المتجر", "شعار", "هاتف", "عملة"],

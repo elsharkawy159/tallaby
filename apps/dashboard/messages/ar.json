@@ -544,6 +544,7 @@
     "sellerCategories": "الفئات",
     "sellerBrands": "الماركات",
     "earn": "التسويق بالعمولة",
+    "mediaBuyers": "ميديا بايرز",
     "orderProtection": "حماية الطلبات",
     "storeApp": "تطبيق المتجر",
     "salesPopup": "إشعارات المبيعات (Sales pop-up)",
@@ -9199,6 +9200,77 @@
       "rateLimited": "وصلت للحد اليومي للاقتراحات (5). حاول غداً.",
       "invalidInput": "تحقق من البيانات وحاول مرة أخرى.",
       "generic": "حدث خطأ، حاول مرة أخرى."
+    }
+  },
+  "mediaBuyers": {
+    "metaTitle": "ميديا بايرز",
+    "title": "ميديا بايرز",
+    "description": "أشخاص يديرون الإعلانات للمتاجر. اختر واحدًا وتواصل معه.",
+    "notice": "طلبي ليست طرفًا في الاتفاق. تحقق من أعماله السابقة قبل أن تدفع.",
+    "filters": {
+      "charge": "طريقة الحساب",
+      "years": "سنوات الخبرة",
+      "platform": "المنصة",
+      "any": "الكل",
+      "yearsOption": "{count} سنوات فأكثر"
+    },
+    "charge": {
+      "fixed": "مبلغ ثابت",
+      "percent": "نسبة من المبيعات",
+      "both": "ثابت أو نسبة"
+    },
+    "platform": {
+      "meta": "Meta",
+      "tiktok": "TikTok",
+      "google": "Google",
+      "snapchat": "Snapchat",
+      "other": "أخرى"
+    },
+    "card": {
+      "years": "{count, plural, one {سنة} two {سنتان} few {# سنوات} many {# سنة} other {# سنة}} من الخبرة",
+      "more": "المزيد",
+      "less": "أقل",
+      "whatsapp": "واتساب",
+      "call": "اتصال",
+      "email": "بريد"
+    },
+    "links": {
+      "facebook": "فيسبوك",
+      "instagram": "إنستجرام",
+      "tiktok": "تيك توك",
+      "website": "الموقع",
+      "other": "رابط"
+    },
+    "empty": {
+      "title": "لا يوجد ميديا بايرز بعد",
+      "body": "عد بعد قليل."
+    },
+    "emptyFiltered": {
+      "title": "لا توجد نتائج",
+      "body": "جرّب فلاتر أخرى."
+    },
+    "clearFilters": "امسح الفلاتر",
+    "pagination": {
+      "label": "الصفحات",
+      "previous": "السابق",
+      "next": "عرض المزيد"
+    },
+    "report": {
+      "button": "بلّغ",
+      "title": "بلّغ عن {name}",
+      "description": "اكتب ما حدث. سيراجعه فريق طلبي.",
+      "reason": "ماذا حدث؟",
+      "cancel": "إلغاء",
+      "submit": "إرسال البلاغ",
+      "messages": {
+        "reported": "تم إرسال البلاغ. شكرًا لك.",
+        "alreadyReported": "سبق أن بلّغت عن هذا الشخص.",
+        "invalidInput": "اكتب ما حدث، حتى 500 حرف.",
+        "notFound": "هذا الشخص لم يعد في القائمة.",
+        "rateLimited": "بلاغات كثيرة. حاول لاحقًا.",
+        "suspended": "لا يمكن لحسابك تنفيذ هذا الآن.",
+        "generic": "حدث خطأ. حاول مرة أخرى."
+      }
     }
   },
   "earn": {

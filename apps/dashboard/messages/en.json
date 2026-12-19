@@ -544,6 +544,7 @@
     "sellerCategories": "Categories",
     "sellerBrands": "Brands",
     "earn": "Affiliate program",
+    "mediaBuyers": "Media Buyers",
     "orderProtection": "Order protection",
     "storeApp": "Store app",
     "salesPopup": "Sales pop-up",
@@ -9199,6 +9200,77 @@
       "rateLimited": "You reached today's suggestion limit (5). Try again tomorrow.",
       "invalidInput": "Check your input and try again.",
       "generic": "Something went wrong. Please try again."
+    }
+  },
+  "mediaBuyers": {
+    "metaTitle": "Media Buyers",
+    "title": "Media Buyers",
+    "description": "People who run ads for stores. Pick one and contact them.",
+    "notice": "Tallaby is not part of the deal. Check the buyer's past work before you pay.",
+    "filters": {
+      "charge": "How they charge",
+      "years": "Years of experience",
+      "platform": "Platform",
+      "any": "Any",
+      "yearsOption": "{count}+ years"
+    },
+    "charge": {
+      "fixed": "Fixed fee",
+      "percent": "Percent of sales",
+      "both": "Fixed or percent"
+    },
+    "platform": {
+      "meta": "Meta",
+      "tiktok": "TikTok",
+      "google": "Google",
+      "snapchat": "Snapchat",
+      "other": "Other"
+    },
+    "card": {
+      "years": "{count, plural, one {# year} other {# years}} of experience",
+      "more": "More",
+      "less": "Less",
+      "whatsapp": "WhatsApp",
+      "call": "Call",
+      "email": "Email"
+    },
+    "links": {
+      "facebook": "Facebook",
+      "instagram": "Instagram",
+      "tiktok": "TikTok",
+      "website": "Website",
+      "other": "Link"
+    },
+    "empty": {
+      "title": "No media buyers yet",
+      "body": "Check back soon."
+    },
+    "emptyFiltered": {
+      "title": "No match",
+      "body": "Try other filters."
+    },
+    "clearFilters": "Clear filters",
+    "pagination": {
+      "label": "Pages",
+      "previous": "Previous",
+      "next": "Load more"
+    },
+    "report": {
+      "button": "Report",
+      "title": "Report {name}",
+      "description": "Tell us what went wrong. The Tallaby team will check it.",
+      "reason": "What happened?",
+      "cancel": "Cancel",
+      "submit": "Send report",
+      "messages": {
+        "reported": "Report sent. Thank you.",
+        "alreadyReported": "You already reported this buyer.",
+        "invalidInput": "Write what happened, up to 500 characters.",
+        "notFound": "This buyer is no longer listed.",
+        "rateLimited": "Too many reports. Try again later.",
+        "suspended": "Your account can't do this now.",
+        "generic": "Something went wrong. Please try again."
+      }
     }
   },
   "earn": {

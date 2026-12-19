@@ -85,6 +85,7 @@ describe("SIDEBAR_CONFIG", () => {
       "wallet",
       "planUsage",
       "earn",
+      "mediaBuyers",
       "help",
       "roadmap",
     ]);
@@ -155,7 +156,7 @@ describe("SIDEBAR_CONFIG", () => {
 
   it("keeps every other page reachable", () => {
     const hrefs = allLinks(resolveSidebar(SIDEBAR_CONFIG, { storeId: STORE, features: {} })).map((l) => l.href);
-    for (const href of ["/", `${S}/orders`, `${S}/orders/delivery`, `${S}/customers`, P, `${P}/categories`, `${P}/brands`, `${S}/reviews`, `${S}/coupons`, `${S}/subscribers`, `${S}/marketing/emails`, `${S}/marketing/catalog`, `${S}/insights/reports`, `${S}/insights/visits`, "/wallet", "/settings/plan", "/help", "/earn", "/roadmap"]) {
+    for (const href of ["/", `${S}/orders`, `${S}/orders/delivery`, `${S}/customers`, P, `${P}/categories`, `${P}/brands`, `${S}/reviews`, `${S}/coupons`, `${S}/subscribers`, `${S}/marketing/emails`, `${S}/marketing/catalog`, `${S}/insights/reports`, `${S}/insights/visits`, "/wallet", "/settings/plan", "/help", "/earn", "/media-buyers", "/roadmap"]) {
       expect(hrefs, href).toContain(href);
     }
   });
@@ -211,6 +212,7 @@ describe("SIDEBAR_CONFIG", () => {
       "wallet",
       "planUsage",
       "earn",
+      "mediaBuyers",
       "help",
       "roadmap",
     ]);
@@ -515,7 +517,7 @@ describe("resolveSidebar in a store shared with the user (F-09c)", () => {
   it("never shows wallet, plan, earnings, affiliate, riders or the account block to a manager (F-09d)", () => {
     const entries = resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: permissionsForRole("manager") } });
     const all = hrefs(entries);
-    for (const ownerOnly of ["/wallet", "/settings/plan", "/earn", "/help", "/roadmap", `/stores/${SHARED}/earnings`, `/stores/${SHARED}/orders/riders`]) {
+    for (const ownerOnly of ["/wallet", "/settings/plan", "/earn", "/media-buyers", "/help", "/roadmap", `/stores/${SHARED}/earnings`, `/stores/${SHARED}/orders/riders`]) {
       expect(all).not.toContain(ownerOnly);
     }
     expect(entries.some((e) => e.kind === "divider")).toBe(false);

@@ -39,7 +39,7 @@ describe("buildPalettePages", () => {
   });
 
   it("lists the pages that open from another page", () => {
-    expect(hrefs(pages)).toEqual(expect.arrayContaining(["/wallet", "/wallet/transactions", "/stores", "/settings/plan", "/earn", "/help", `${S}/offers`, `${S}/apps`, `${S}/website/blog/categories`]));
+    expect(hrefs(pages)).toEqual(expect.arrayContaining(["/wallet", "/wallet/transactions", "/stores", "/settings/plan", "/earn", "/media-buyers", "/help", `${S}/offers`, `${S}/apps`, `${S}/website/blog/categories`]));
   });
 
   it("lists Sales apps and Delete account once each, found by their words", () => {
