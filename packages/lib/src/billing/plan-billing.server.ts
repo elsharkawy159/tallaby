@@ -32,7 +32,7 @@ export type PlanActionResult =
   | { success: true }
   | {
       success: false;
-      error: "not_live" | "insufficient_balance" | "already_on_plan" | "not_upgrade" | "not_paid" | "not_found";
+      error: "not_live" | "insufficient_balance" | "already_on_plan" | "not_upgrade" | "not_downgrade" | "not_paid" | "not_found";
     };
 
 const PLAN_LABEL: Record<PaidPlanId, string> = { growth: "Tallaby Growth", pro: "Tallaby Pro" };
@@ -88,7 +88,8 @@ const FREE_STATE = {
 /**
  * Buy a paid plan or move up (Growth to Pro, monthly to yearly): charged the full
  * price now, a new period starts now, no credit for the old one. An Admin grant
- * ends when the seller pays. Moving down goes through `scheduleDowngrade`.
+ * ends when the seller pays. Moving down goes through `scheduleDowngrade`;
+ * asking for the current plan after scheduling a change only clears it.
  */
 export async function startPaidPlan(
   sellerId: string,
@@ -103,6 +104,13 @@ export async function startPaidPlan(
       if (!seller) return { success: false, error: "not_found" } as const;
       const decision = decideStart(seller, plan, interval, new Date());
       if (!decision.ok) return { success: false, error: decision.error } as const;
+      if (decision.kind === "clear_schedule") {
+        await tx
+          .update(sellers)
+          .set({ planNext: null, planNextInterval: null, planCancelAtPeriodEnd: false })
+          .where(eq(sellers.id, sellerId));
+        return { success: true } as const;
+      }
 
       await chargePeriod(tx, sellerId, decision, actorId);
       await tx

@@ -147,6 +147,28 @@ describe.skipIf(!TEST_DATABASE_URL)("plan billing (integration)", { timeout: 120
     expect(await balance()).toBe(61);
   });
 
+  it("keeping Pro after scheduling Growth clears planNext and charges nothing", async () => {
+    const { startPaidPlan, scheduleDowngrade } = await load();
+    await setBalance("50.00");
+    await startPaidPlan(sellerId, sellerId, "pro", "monthly");
+    const expires = (await seller()).planExpiresAt;
+    const charges = (await planCharges()).length;
+    await scheduleDowngrade(sellerId, { plan: "growth" });
+    expect(await startPaidPlan(sellerId, sellerId, "pro", "monthly")).toEqual({ success: true });
+    expect(await seller()).toMatchObject({ plan: "pro", planNext: null, planNextInterval: null, planCancelAtPeriodEnd: false, planExpiresAt: expires });
+    expect(await balance()).toBe(21);
+    expect((await planCharges()).length).toBe(charges);
+    expect(await startPaidPlan(sellerId, sellerId, "pro", "monthly")).toEqual({ success: false, error: "already_on_plan" });
+  });
+
+  it("refuses Growth yearly to Pro monthly as an immediate upgrade", async () => {
+    const { startPaidPlan } = await load();
+    await setBalance("150.00");
+    await startPaidPlan(sellerId, sellerId, "growth", "yearly");
+    expect(await startPaidPlan(sellerId, sellerId, "pro", "monthly")).toEqual({ success: false, error: "not_upgrade" });
+    expect(await balance()).toBe(50);
+  });
+
   it("insufficient balance returns insufficient_balance and changes nothing", async () => {
     const { startPaidPlan } = await load();
     await setBalance("5.00");

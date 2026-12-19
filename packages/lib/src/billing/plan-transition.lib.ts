@@ -36,32 +36,60 @@ const activePlan = (seller: PlanSnapshot, now: Date): PlanId =>
   effectivePlanId({ plan: seller.plan, planExpiresAt: seller.planExpiresAt, planGraceUntil: seller.planGraceUntil }, now);
 
 export type StartDecision =
-  | { ok: true; plan: PaidPlanId; interval: PlanInterval; chargeCents: number; periodStart: Date; expiresAt: Date }
+  | {
+      ok: true;
+      kind: "charge";
+      plan: PaidPlanId;
+      interval: PlanInterval;
+      chargeCents: number;
+      periodStart: Date;
+      expiresAt: Date;
+    }
+  /** The seller asked to keep the plan they have: drop the scheduled change, charge nothing. */
+  | { ok: true; kind: "clear_schedule"; chargeCents: 0 }
   | { ok: false; error: "already_on_plan" | "not_upgrade" };
 
 /**
  * Buying a paid plan now. A Free or lapsed seller can buy any plan; a seller on
  * an active plan (paid, in grace or admin-granted) can only move up: a higher
- * plan, or the same plan from monthly to yearly.
+ * plan on the same or a longer interval, or the same plan from monthly to
+ * yearly. A higher plan on a shorter interval (Growth yearly to Pro monthly)
+ * would throw away a prepaid year, so it goes through `scheduleDowngrade`.
+ * Asking for the current plan and interval after scheduling a change keeps
+ * that plan: the schedule is cleared at no charge.
  */
 export function decideStart(seller: PlanSnapshot, plan: PaidPlanId, interval: PlanInterval, now: Date): StartDecision {
   const current = activePlan(seller, now);
   if (current !== "free") {
     const currentInterval = resolvePlanInterval(seller.planInterval);
-    if (current === plan && currentInterval === interval) return { ok: false, error: "already_on_plan" };
-    const up = RANK[plan] > RANK[current] || (plan === current && currentInterval === "monthly" && interval === "yearly");
+    if (current === plan && currentInterval === interval) {
+      const scheduled = seller.planNext != null || seller.planCancelAtPeriodEnd;
+      return scheduled ? { ok: true, kind: "clear_schedule", chargeCents: 0 } : { ok: false, error: "already_on_plan" };
+    }
+    const shorter = currentInterval === "yearly" && interval === "monthly";
+    const up =
+      (RANK[plan] > RANK[current] && !shorter) || (plan === current && currentInterval === "monthly" && interval === "yearly");
     if (!up) return { ok: false, error: "not_upgrade" };
   }
-  return { ok: true, plan, interval, chargeCents: planUsdCents(plan, interval), periodStart: now, expiresAt: addPeriod(now, interval) };
+  return {
+    ok: true,
+    kind: "charge",
+    plan,
+    interval,
+    chargeCents: planUsdCents(plan, interval),
+    periodStart: now,
+    expiresAt: addPeriod(now, interval),
+  };
 }
 
 export type ScheduleDecision =
   | { ok: true; planNext: PlanId | null; planNextInterval: PlanInterval | null; planCancelAtPeriodEnd: boolean }
-  | { ok: false; error: "not_paid" | "already_on_plan" };
+  | { ok: false; error: "not_paid" | "already_on_plan" | "not_downgrade" };
 
 /**
  * The plan that takes over when the paid period ends; `null` clears it. Only a
  * seller on an active, self-paid plan has a period end to schedule against.
+ * A higher plan is bought now (`decideStart`), never scheduled.
  */
 export function decideSchedule(
   seller: PlanSnapshot,
@@ -72,6 +100,7 @@ export function decideSchedule(
   if (current === "free" || seller.planAdminGranted) return { ok: false, error: "not_paid" };
   if (next === null) return { ok: true, planNext: null, planNextInterval: null, planCancelAtPeriodEnd: false };
   if (next.plan === "free") return { ok: true, planNext: "free", planNextInterval: null, planCancelAtPeriodEnd: true };
+  if (RANK[next.plan] > RANK[current]) return { ok: false, error: "not_downgrade" };
   const currentInterval = resolvePlanInterval(seller.planInterval);
   const nextInterval = next.interval ?? currentInterval;
   if (next.plan === current && nextInterval === currentInterval) return { ok: false, error: "already_on_plan" };

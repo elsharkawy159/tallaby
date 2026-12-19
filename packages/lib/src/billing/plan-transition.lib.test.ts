@@ -27,6 +27,7 @@ describe("decideStart", () => {
   it("charges Growth monthly 1000 cents and starts a month now", () => {
     expect(decideStart(free, "growth", "monthly", NOW)).toEqual({
       ok: true,
+      kind: "charge",
       plan: "growth",
       interval: "monthly",
       chargeCents: 1000,
@@ -61,6 +62,21 @@ describe("decideStart", () => {
     expect(decideStart(paid("pro"), "growth", "monthly", NOW)).toEqual({ ok: false, error: "not_upgrade" });
     expect(decideStart(paid("pro", { planInterval: "yearly" }), "pro", "monthly", NOW)).toEqual({ ok: false, error: "not_upgrade" });
     expect(decideStart(paid("pro"), "growth", "yearly", NOW)).toEqual({ ok: false, error: "not_upgrade" });
+    // A higher plan on a shorter interval would throw away a prepaid year.
+    expect(decideStart(paid("growth", { planInterval: "yearly" }), "pro", "monthly", NOW)).toEqual({ ok: false, error: "not_upgrade" });
+    expect(decideStart(paid("growth", { planInterval: "yearly" }), "pro", "yearly", NOW)).toMatchObject({ ok: true, chargeCents: 29000 });
+  });
+
+  it("keeping the current plan after a scheduled change clears the schedule, with no charge", () => {
+    expect(decideStart(paid("pro", { planNext: "growth", planNextInterval: "monthly" }), "pro", "monthly", NOW)).toEqual({
+      ok: true,
+      kind: "clear_schedule",
+      chargeCents: 0,
+    });
+    expect(decideStart(paid("pro", { planNext: "free", planCancelAtPeriodEnd: true }), "pro", "monthly", NOW)).toMatchObject({
+      kind: "clear_schedule",
+      chargeCents: 0,
+    });
   });
 
   it("starts any plan for a lapsed seller", () => {
@@ -113,6 +129,10 @@ describe("decideSchedule", () => {
   it("refuses the current plan and interval", () => {
     expect(decideSchedule(paid("pro"), { plan: "pro", interval: "monthly" }, NOW)).toEqual({ ok: false, error: "already_on_plan" });
     expect(decideSchedule(paid("pro"), { plan: "pro" }, NOW)).toEqual({ ok: false, error: "already_on_plan" });
+  });
+
+  it("refuses a higher plan, which is bought now with decideStart", () => {
+    expect(decideSchedule(paid("growth"), { plan: "pro" }, NOW)).toEqual({ ok: false, error: "not_downgrade" });
   });
 
   it("refuses Free, lapsed and admin-granted sellers", () => {
