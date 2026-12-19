@@ -8,7 +8,7 @@ const ENV = "TEST_METER_DAILY_LIMIT";
 function fakes(over: Partial<AiMeterDeps> = {}) {
   const deps = {
     getBillingState: vi.fn(async () => ({ usdLive: true })),
-    isProSeller: vi.fn(async () => false),
+    isPaidSeller: vi.fn(async () => false),
     checkDailyCap: vi.fn(async () => ({ allowed: true, remaining: 7 })),
     checkDailySpend: vi.fn(async () => ({ allowed: true })),
     claimAiCredits: vi.fn(async () => ({ ok: true as const, reference: "ref-1" })),
@@ -47,7 +47,7 @@ describe("open: daily spend cap", () => {
     const free = fakes();
     await make(free).open();
     expect(free.checkDailySpend).toHaveBeenLastCalledWith("s1", 1_000_000);
-    const pro = fakes({ isProSeller: vi.fn(async () => true) });
+    const pro = fakes({ isPaidSeller: vi.fn(async () => true) });
     await make(pro).open();
     expect(pro.checkDailySpend).toHaveBeenLastCalledWith("s1", 5_000_000);
 
@@ -98,16 +98,16 @@ describe("open", () => {
     await make(deps).open();
     expect(deps.checkDailyCap).toHaveBeenLastCalledWith("s1", FEATURE, 60);
 
-    const pro = fakes({ isProSeller: vi.fn(async () => true) });
+    const pro = fakes({ isPaidSeller: vi.fn(async () => true) });
     process.env[ENV] = "25";
     await make(pro).open();
     expect(pro.checkDailyCap).toHaveBeenLastCalledWith("s1", FEATURE, 250);
   });
 
   it("ignores the Pro plan before the USD switch", async () => {
-    const deps = fakes({ getBillingState: vi.fn(async () => ({ usdLive: false })), isProSeller: vi.fn(async () => true) });
+    const deps = fakes({ getBillingState: vi.fn(async () => ({ usdLive: false })), isPaidSeller: vi.fn(async () => true) });
     await make(deps).open();
-    expect(deps.isProSeller).not.toHaveBeenCalled();
+    expect(deps.isPaidSeller).not.toHaveBeenCalled();
     expect(deps.checkDailyCap).toHaveBeenLastCalledWith("s1", FEATURE, 60);
   });
 

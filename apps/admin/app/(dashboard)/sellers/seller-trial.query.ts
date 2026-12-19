@@ -48,13 +48,13 @@ export const sellersTrialColumns: SellerColumns = {
   createdAt: sellers.createdAt,
 };
 
-/** isProActive (billing.lib.ts): plan 'pro' and the later end date unset or ahead (`greatest` skips NULLs). */
-const proActiveSql = (s: SellerColumns) => sql`(${s.plan} = 'pro'
+/** isPaidActive (billing.lib.ts): plan 'growth' or 'pro' and the later end date unset or ahead (`greatest` skips NULLs). */
+const paidActiveSql = (s: SellerColumns) => sql`(${s.plan} IN ('growth', 'pro')
   AND (greatest(${s.planExpiresAt}, ${s.planGraceUntil}) IS NULL OR greatest(${s.planExpiresAt}, ${s.planGraceUntil}) > now()))`;
 
-/** isActivated without the USD switch: active Pro, a top-up, or a balance ever above zero. */
+/** isActivated without the USD switch: an active paid plan, a top-up, or a balance ever above zero. */
 export const sellerActivatedSql = (s: SellerColumns) =>
-  sql`(${proActiveSql(s)} OR ${sellerHasTopUpSql(s.id)} OR ${sellerHadPositiveBalanceSql(s.id)})`;
+  sql`(${paidActiveSql(s)} OR ${sellerHasTopUpSql(s.id)} OR ${sellerHadPositiveBalanceSql(s.id)})`;
 
 /** sellerTrialStatus's state (seller-trial.lib.ts) in SQL, for the list filter. */
 export const sellerTrialStateSql = (s: SellerColumns) => sql<SellerTrialState>`(CASE

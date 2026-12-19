@@ -1,6 +1,6 @@
 import { checkDailyCap, checkDailySpend, logAiUsage, modelIdForTier, streamStructured } from "@workspace/ai";
 import { db, eq, sellers } from "@workspace/db";
-import { isProActive } from "@workspace/lib/billing";
+import { isPaidActive } from "@workspace/lib/billing";
 import { aiCreditCost } from "@workspace/lib/billing/credit-costs";
 import { claimAiCredits, getAiCreditStatus, refundAiCredit } from "@workspace/lib/billing/credits";
 import { getBillingState } from "@workspace/lib/billing/server";
@@ -18,7 +18,8 @@ export type AiMeterError = "generic" | "aiDailyLimit" | "aiNoCredits";
 
 export type AiMeterDeps = {
   getBillingState: () => Promise<{ usdLive: boolean }>;
-  isProSeller: (sellerId: string) => Promise<boolean>;
+  /** An active paid plan (Growth or Pro): the higher abuse guards apply; credits stay the real limit. */
+  isPaidSeller: (sellerId: string) => Promise<boolean>;
   checkDailyCap: (sellerId: string, feature: string, limit: number) => Promise<{ allowed: boolean; remaining: number }>;
   /** Dollar cap per seller per Cairo day over all AI features (F-142r). */
   checkDailySpend: (sellerId: string, capMicroUsd: number) => Promise<{ allowed: boolean }>;
@@ -74,12 +75,12 @@ const RESULT_CACHE_MS = 600_000;
 
 const defaultDeps: AiMeterDeps = {
   getBillingState: () => getBillingState(),
-  isProSeller: async (sellerId) => {
+  isPaidSeller: async (sellerId) => {
     const [row] = await db
       .select({ plan: sellers.plan, planExpiresAt: sellers.planExpiresAt, planGraceUntil: sellers.planGraceUntil })
       .from(sellers)
       .where(eq(sellers.id, sellerId));
-    return row ? isProActive(row) : false;
+    return row ? isPaidActive(row) : false;
   },
   checkDailyCap: (sellerId, feature, limit) => checkDailyCap(sellerId, feature, limit),
   checkDailySpend: (sellerId, capMicroUsd) => checkDailySpend(sellerId, capMicroUsd),
@@ -133,8 +134,8 @@ export function createAiMeter(init: AiMeterInit, overrides: Partial<AiMeterDeps>
       const billing = await deps.getBillingState().catch(() => null);
       if (!billing) return { ok: false, error: "generic" };
       usdLive = billing.usdLive;
-      const isPro = usdLive ? await deps.isProSeller(sellerId).catch(() => false) : false;
-      const limit = isPro ? dailyLimit() * (init.proMultiplier ?? 10) : dailyLimit();
+      const isPaid = usdLive ? await deps.isPaidSeller(sellerId).catch(() => false) : false;
+      const limit = isPaid ? dailyLimit() * (init.proMultiplier ?? 10) : dailyLimit();
       // Fails closed: without the usage table there is no cap, so no AI.
       const cap = await deps.checkDailyCap(sellerId, init.feature, limit).catch((error: unknown) => {
         console.error("[ai] daily cap check failed", errorMessage(error));
@@ -146,7 +147,7 @@ export function createAiMeter(init: AiMeterInit, overrides: Partial<AiMeterDeps>
         return { ok: false, error: "aiDailyLimit" };
       }
       // The dollar cap covers every feature and status; fails closed too.
-      const spendCapMicroUsd = isPro
+      const spendCapMicroUsd = isPaid
         ? spendCap("AI_DAILY_SPEND_CAP_PRO_MICRO_USD", DEFAULT_SPEND_CAP_PRO_MICRO_USD)
         : spendCap("AI_DAILY_SPEND_CAP_MICRO_USD", DEFAULT_SPEND_CAP_MICRO_USD);
       const spend = await deps.checkDailySpend(sellerId, spendCapMicroUsd).catch((error: unknown) => {

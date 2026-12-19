@@ -79,6 +79,8 @@ function Row({ label, children, action }: { label: string; children: React.React
 /** Plan, store limit, fee plan, fee trial, exemption and wallet limit, with audited overrides (P9-01, P9-02). */
 export function SellerAccountPanel({ sellerId, account }: { sellerId: string; account: SellerAccountForAdmin }) {
   const router = useRouter();
+  // The raw column, as before: Growth shows its badge, dates and "Move to Free" like Pro (set_plan free works for both).
+  const onPaidPlan = account.plan === "pro" || account.plan === "growth";
   const [open, setOpen] = useState<OverrideKind | null>(null);
   const [value, setValue] = useState("");
   const [pending, startTransition] = useTransition();
@@ -159,7 +161,7 @@ export function SellerAccountPanel({ sellerId, account }: { sellerId: string; ac
               >
                 {account.planAdminGranted ? "Change free Pro" : "Give Pro for free"}
               </Button>
-              {account.plan === "pro" && (
+              {onPaidPlan && (
                 <Button size="sm" variant="outline" onClick={() => openDialog("end_pro")}>
                   Move to Free
                 </Button>
@@ -168,13 +170,13 @@ export function SellerAccountPanel({ sellerId, account }: { sellerId: string; ac
           }
         >
           <span className="font-medium capitalize">{account.plan}</span>
-          {account.plan === "pro" && (
+          {onPaidPlan && (
             <Badge variant="outline" className="ms-2">
               {account.planAdminGranted ? "Free from Admin" : "Paid"}
             </Badge>
           )}
           <span className="text-muted-foreground"> · since {formatDate(account.planStartedAt)}</span>
-          {account.plan === "pro" && (
+          {onPaidPlan && (
             <div className="text-xs text-muted-foreground">
               {account.planExpiresAt
                 ? `${account.planCancelAtPeriodEnd ? "Ends" : account.planAdminGranted ? "Free until" : "Renews"} ${formatDateTime(account.planExpiresAt)}`

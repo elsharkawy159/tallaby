@@ -220,9 +220,6 @@ export function isPaidActive(seller: PlanDates, at: Date = new Date()): boolean 
   return effectivePlanId(seller, at) !== "free";
 }
 
-/** @deprecated Old name of `isPaidActive`; Task 5 of the Growth plan renames every caller. */
-export const isProActive = isPaidActive;
-
 /** One calendar month after a date, keeping the end of the month sensible. */
 export function addOneMonth(from: Date): Date {
   const next = new Date(from);

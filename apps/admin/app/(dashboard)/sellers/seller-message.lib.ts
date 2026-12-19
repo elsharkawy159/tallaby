@@ -94,12 +94,13 @@ export const dialectFor = (country: MessageCountry | null): MessageDialect =>
 /** Same rule as `orderLockState` (packages/lib/src/billing/order-lock.lib.ts), for many sellers at once. */
 export function sellerMessageActivation(facts: {
   usdLive: boolean;
-  isPro: boolean;
+  /** An active paid plan (Growth or Pro, isPaidActive). */
+  isPaid: boolean;
   hasTopUp: boolean;
   hasHadPositiveBalance: boolean;
   hasPendingTopUp: boolean;
 }): SellerActivation {
-  if (!facts.usdLive || facts.isPro || facts.hasTopUp || facts.hasHadPositiveBalance) return "active";
+  if (!facts.usdLive || facts.isPaid || facts.hasTopUp || facts.hasHadPositiveBalance) return "active";
   return facts.hasPendingTopUp ? "pending" : "needed";
 }
 

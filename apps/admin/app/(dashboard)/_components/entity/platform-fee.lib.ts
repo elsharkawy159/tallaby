@@ -3,7 +3,7 @@ import {
   isTrialActive,
   type SellerFeeProfile,
 } from "@workspace/lib/orders/platform-fee";
-import { FREE_ORDER_FEE_USD_CENTS, isProActive } from "@workspace/lib/billing";
+import { effectivePlanId, FREE_ORDER_FEE_USD_CENTS } from "@workspace/lib/billing";
 
 /**
  * How the Tallaby fee applies to a seller, for display only (PLAN.md §13):
@@ -14,7 +14,8 @@ import { FREE_ORDER_FEE_USD_CENTS, isProActive } from "@workspace/lib/billing";
 export type PlatformFeeState =
   | { kind: "exempt"; label: string }
   | { kind: "trial"; label: string; endsAt: string }
-  | { kind: "pro"; label: string }
+  /** An active paid plan (Growth or Pro): no order fee. */
+  | { kind: "paid"; label: string }
   | { kind: "standard"; label: string };
 
 export const FLAT_FEE_LABEL = `EGP ${STANDARD_FEE_MIN_PIASTRES / 100} per delivered order`;
@@ -31,5 +32,7 @@ export function platformFeeState(seller: PlatformFeeSeller, at: Date = new Date(
     return { kind: "trial", label: "Free trial", endsAt: new Date(seller.feeTrialEndsAt).toISOString() };
   }
   if (seller.walletCurrency !== "USD") return { kind: "standard", label: FLAT_FEE_LABEL };
-  return isProActive(seller, at) ? { kind: "pro", label: "Pro: no order fee" } : { kind: "standard", label: USD_FEE_LABEL };
+  const plan = effectivePlanId(seller, at);
+  if (plan === "free") return { kind: "standard", label: USD_FEE_LABEL };
+  return { kind: "paid", label: `${plan === "pro" ? "Pro" : "Growth"}: no order fee` };
 }

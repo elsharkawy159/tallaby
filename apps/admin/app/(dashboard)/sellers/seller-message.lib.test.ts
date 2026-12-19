@@ -73,12 +73,12 @@ describe("activation and offline", () => {
   });
 
   it("follows the activation rule", () => {
-    const base = { usdLive: true, isPro: false, hasTopUp: false, hasHadPositiveBalance: false, hasPendingTopUp: false };
+    const base = { usdLive: true, isPaid: false, hasTopUp: false, hasHadPositiveBalance: false, hasPendingTopUp: false };
     expect(sellerMessageActivation(base)).toBe("needed");
     expect(sellerMessageActivation({ ...base, hasPendingTopUp: true })).toBe("pending");
     expect(sellerMessageActivation({ ...base, hasTopUp: true })).toBe("active");
     expect(sellerMessageActivation({ ...base, hasHadPositiveBalance: true })).toBe("active");
-    expect(sellerMessageActivation({ ...base, isPro: true })).toBe("active");
+    expect(sellerMessageActivation({ ...base, isPaid: true })).toBe("active");
     expect(sellerMessageActivation({ ...base, usdLive: false })).toBe("active");
   });
 });

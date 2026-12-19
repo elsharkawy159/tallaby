@@ -1,5 +1,5 @@
 import { db, sql } from "@workspace/db";
-import { isProActive } from "@workspace/lib/billing";
+import { isPaidActive } from "@workspace/lib/billing";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { storeUrl } from "@workspace/lib/storefront";
 import { customDomainPublicHostRawSql } from "@workspace/lib/storefront/server";
@@ -104,7 +104,7 @@ export async function getSellerWhatsAppMessages(sellerIds: string[]): Promise<Ma
         storeCurrency: row.store_currency,
         phones: [row.owner_phone, row.support_phone],
       });
-      const isPro = isProActive({
+      const isPaid = isPaidActive({
         plan: row.plan,
         planExpiresAt: row.plan_expires_at,
         planGraceUntil: row.plan_grace_until,
@@ -112,7 +112,7 @@ export async function getSellerWhatsAppMessages(sellerIds: string[]): Promise<Ma
       const activation = sellerMessageActivation({
         // No billing state: treat as before the switch, so no top-up is mentioned by mistake.
         usdLive: billing?.usdLive === true,
-        isPro,
+        isPaid,
         hasTopUp: row.has_top_up,
         hasHadPositiveBalance: row.had_positive_balance,
         hasPendingTopUp: row.has_pending_top_up,

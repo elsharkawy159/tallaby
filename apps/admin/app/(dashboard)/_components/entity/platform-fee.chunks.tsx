@@ -51,8 +51,8 @@ export function PlatformFeeSummary({
             ? "No platform fee is taken from this seller's store wallet."
             : state.kind === "trial"
               ? `No fee until ${DATE.format(new Date(state.endsAt))}, then ${usd ? USD_FEE_LABEL : FLAT_FEE_LABEL}.`
-              : state.kind === "pro"
-                ? "Pro has no order fee. The monthly price is taken from the store wallet."
+              : state.kind === "paid"
+                ? "Paid plans (Growth and Pro) have no order fee. The plan price is taken from the store wallet."
                 : usd
                   ? "Taken from the store wallet when an order is placed."
                   : "Taken from the store wallet when an order is delivered."}

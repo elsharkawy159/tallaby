@@ -9,10 +9,11 @@ describe("platform fee display", () => {
     expect(platformFeeState({}, at)).toEqual({ kind: "standard", label: FLAT_FEE_LABEL });
   });
 
-  it("follows a USD wallet: 3 cents on Free, nothing on an active Pro", () => {
+  it("follows a USD wallet: 3 cents on Free, nothing on an active Growth or Pro", () => {
     const usd = { walletCurrency: "USD" };
     expect(platformFeeState(usd, at)).toEqual({ kind: "standard", label: "$0.03 per order" });
-    expect(platformFeeState({ ...usd, plan: "pro", planExpiresAt: "2026-11-21T00:00:00Z" }, at).kind).toBe("pro");
+    expect(platformFeeState({ ...usd, plan: "pro", planExpiresAt: "2026-11-21T00:00:00Z" }, at)).toEqual({ kind: "paid", label: "Pro: no order fee" });
+    expect(platformFeeState({ ...usd, plan: "growth", planExpiresAt: "2026-11-21T00:00:00Z" }, at)).toEqual({ kind: "paid", label: "Growth: no order fee" });
     expect(platformFeeState({ ...usd, plan: "pro", planExpiresAt: "2026-10-01T00:00:00Z" }, at)).toEqual({
       kind: "standard",
       label: "$0.03 per order",
