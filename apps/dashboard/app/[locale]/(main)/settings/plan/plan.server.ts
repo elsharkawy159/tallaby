@@ -2,7 +2,7 @@
 
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { buyAiCreditPacks } from "@workspace/lib/billing/credits";
-import { setProCancelAtPeriodEnd, startProPlan } from "@workspace/lib/billing/plans";
+import { scheduleDowngrade, startPaidPlan } from "@workspace/lib/billing/plans";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
 
@@ -37,7 +37,7 @@ const generic = (error: string): PlanActionState =>
 
 export async function upgradeToProAction(): Promise<PlanActionState> {
   return run(async ({ sellerId, userId }) => {
-    const result = await startProPlan(sellerId, userId);
+    const result = await startPaidPlan(sellerId, userId, "pro", "monthly");
     return result.success ? result : generic(result.error);
   });
 }
@@ -45,7 +45,7 @@ export async function upgradeToProAction(): Promise<PlanActionState> {
 /** `cancel: true` stops the renewal; Pro lasts until the paid period ends. */
 export async function setPlanCancelAction(cancel: boolean): Promise<PlanActionState> {
   return run(async ({ sellerId }) => {
-    const result = await setProCancelAtPeriodEnd(sellerId, cancel === true);
+    const result = await scheduleDowngrade(sellerId, cancel === true ? { plan: "free" } : null);
     return result.success ? result : generic(result.error);
   });
 }

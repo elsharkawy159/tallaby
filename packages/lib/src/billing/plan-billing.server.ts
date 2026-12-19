@@ -1,66 +1,122 @@
-import { and, db, eq, lte, sellerNotifications, sellers } from "@workspace/db";
+import { and, db, eq, inArray, lte, sellerNotifications, sellers } from "@workspace/db";
 import {
   DuplicateStoreWalletEntryError,
   postStoreWalletEntry,
   STORE_WALLET_REFERENCE_TYPES,
   StoreWalletLimitError,
 } from "@workspace/db/wallet";
-import { addOneMonth, isProActive, minorToAmount, PLAN_GRACE_DAYS, PRO_MONTHLY_USD_CENTS } from "./billing.lib";
+import type { PlanId } from "../plans";
+import { minorToAmount } from "./billing.lib";
 import { getBillingState } from "./billing.server";
+import type { PaidPlanId, PlanInterval } from "./plan-prices.lib";
+import {
+  decideRenewal,
+  decideRenewalFailure,
+  decideSchedule,
+  decideStart,
+  resolvePlanInterval,
+  type PlanSnapshot,
+} from "./plan-transition.lib";
 
 /**
- * The Pro plan, paid from the store wallet (ROADMAP.md F-55d). Every charge
- * claims `plan:<seller>:<period start>`, so a retried renewal can't charge a
- * period twice. Server-only; the seller id comes from the session.
+ * Growth and Pro, paid from the store wallet (ROADMAP.md F-55d; Growth plan
+ * design, "Plan change charging"). Every charge claims
+ * `plan:<seller>:<period start>`, so a retried renewal can't charge a period
+ * twice. The decisions live in `plan-transition.lib.ts`; this file applies them
+ * under the seller row lock. Server-only; the seller id comes from the session.
  */
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export type PlanActionResult =
   | { success: true }
-  | { success: false; error: "not_live" | "insufficient_balance" | "already_pro" | "not_pro" | "not_found" };
+  | {
+      success: false;
+      error: "not_live" | "insufficient_balance" | "already_on_plan" | "not_upgrade" | "not_paid" | "not_found";
+    };
 
-const PRO_AMOUNT = `-${minorToAmount(PRO_MONTHLY_USD_CENTS)}`;
+const PLAN_LABEL: Record<PaidPlanId, string> = { growth: "Tallaby Growth", pro: "Tallaby Pro" };
 
-async function chargePeriod(tx: Tx, sellerId: string, periodStart: Date, actorId: string | null) {
+const snapshotColumns = {
+  plan: sellers.plan,
+  planInterval: sellers.planInterval,
+  planExpiresAt: sellers.planExpiresAt,
+  planGraceUntil: sellers.planGraceUntil,
+  planCancelAtPeriodEnd: sellers.planCancelAtPeriodEnd,
+  planAdminGranted: sellers.planAdminGranted,
+  planNext: sellers.planNext,
+  planNextInterval: sellers.planNextInterval,
+};
+
+async function lockSeller(tx: Tx, sellerId: string): Promise<PlanSnapshot | undefined> {
+  const [seller] = await tx.select(snapshotColumns).from(sellers).where(eq(sellers.id, sellerId)).for("update");
+  return seller;
+}
+
+async function chargePeriod(
+  tx: Tx,
+  sellerId: string,
+  charge: { plan: PaidPlanId; interval: PlanInterval; chargeCents: number; periodStart: Date },
+  actorId: string | null,
+) {
   await postStoreWalletEntry(tx, {
     sellerId,
     type: "service_charge",
-    amount: PRO_AMOUNT,
+    amount: `-${minorToAmount(charge.chargeCents)}`,
     currency: "USD",
     referenceType: STORE_WALLET_REFERENCE_TYPES.plan,
-    referenceId: `${sellerId}:${periodStart.toISOString()}`,
-    description: "Tallaby Pro",
-    metadata: { plan: "pro", periodStart: periodStart.toISOString() },
+    referenceId: `${sellerId}:${charge.periodStart.toISOString()}`,
+    description: PLAN_LABEL[charge.plan],
+    metadata: { plan: charge.plan, interval: charge.interval, periodStart: charge.periodStart.toISOString() },
     createdBy: actorId,
     enforceNegativeLimit: true,
   });
 }
 
-/** Upgrade: charged now, Pro starts now, and a new month begins. */
-export async function startProPlan(sellerId: string, actorId: string): Promise<PlanActionResult> {
+/** The columns of a seller back on Free. */
+const FREE_STATE = {
+  plan: "free",
+  planInterval: "monthly",
+  planExpiresAt: null,
+  planCancelAtPeriodEnd: false,
+  planGraceUntil: null,
+  planAdminGranted: false,
+  planNext: null,
+  planNextInterval: null,
+} as const;
+
+/**
+ * Buy a paid plan or move up (Growth to Pro, monthly to yearly): charged the full
+ * price now, a new period starts now, no credit for the old one. An Admin grant
+ * ends when the seller pays. Moving down goes through `scheduleDowngrade`.
+ */
+export async function startPaidPlan(
+  sellerId: string,
+  actorId: string,
+  plan: PaidPlanId,
+  interval: PlanInterval,
+): Promise<PlanActionResult> {
   if (!(await getBillingState()).usdLive) return { success: false, error: "not_live" };
   try {
     return await db.transaction(async (tx) => {
-      const [seller] = await tx
-        .select({ plan: sellers.plan, planExpiresAt: sellers.planExpiresAt, planGraceUntil: sellers.planGraceUntil })
-        .from(sellers)
-        .where(eq(sellers.id, sellerId))
-        .for("update");
+      const seller = await lockSeller(tx, sellerId);
       if (!seller) return { success: false, error: "not_found" } as const;
-      if (isProActive(seller)) return { success: false, error: "already_pro" } as const;
+      const decision = decideStart(seller, plan, interval, new Date());
+      if (!decision.ok) return { success: false, error: decision.error } as const;
 
-      const now = new Date();
-      await chargePeriod(tx, sellerId, now, actorId);
+      await chargePeriod(tx, sellerId, decision, actorId);
       await tx
         .update(sellers)
         .set({
-          plan: "pro",
-          planStartedAt: now.toISOString(),
-          planExpiresAt: addOneMonth(now).toISOString(),
+          plan: decision.plan,
+          planInterval: decision.interval,
+          planStartedAt: decision.periodStart.toISOString(),
+          planExpiresAt: decision.expiresAt.toISOString(),
           planCancelAtPeriodEnd: false,
           planGraceUntil: null,
           planAdminGranted: false,
+          planNext: null,
+          planNextInterval: null,
         })
         .where(eq(sellers.id, sellerId));
       return { success: true } as const;
@@ -71,90 +127,104 @@ export async function startProPlan(sellerId: string, actorId: string): Promise<P
   }
 }
 
-/** Downgrade: stays Pro until the paid period ends, no refund. `cancel: false` undoes it. */
-export async function setProCancelAtPeriodEnd(sellerId: string, cancel: boolean): Promise<PlanActionResult> {
-  const updated = await db
-    .update(sellers)
-    .set({ planCancelAtPeriodEnd: cancel })
-    .where(and(eq(sellers.id, sellerId), eq(sellers.plan, "pro"), eq(sellers.planAdminGranted, false)))
-    .returning({ id: sellers.id });
-  return updated.length ? { success: true } : { success: false, error: "not_pro" };
+/**
+ * The plan that takes over when the paid period ends, no refund: a cheaper plan,
+ * another interval, or Free (`{ plan: "free" }` = cancel). `null` undoes it.
+ */
+export async function scheduleDowngrade(
+  sellerId: string,
+  next: { plan: PlanId; interval?: PlanInterval } | null,
+): Promise<PlanActionResult> {
+  return db.transaction(async (tx) => {
+    const seller = await lockSeller(tx, sellerId);
+    if (!seller) return { success: false, error: "not_found" } as const;
+    const decision = decideSchedule(seller, next, new Date());
+    if (!decision.ok) return { success: false, error: decision.error } as const;
+    await tx
+      .update(sellers)
+      .set({
+        planNext: decision.planNext,
+        planNextInterval: decision.planNextInterval,
+        planCancelAtPeriodEnd: decision.planCancelAtPeriodEnd,
+      })
+      .where(eq(sellers.id, sellerId));
+    return { success: true } as const;
+  });
 }
 
-/** Admin grant: free until a date (null = open-ended), never charged, not counted as income. */
+/** Admin grant: Pro free until a date (null = open-ended), never charged, not counted as income. */
 export async function grantProPlan(sellerId: string, until: Date | null): Promise<void> {
   await db
     .update(sellers)
     .set({
       plan: "pro",
+      planInterval: "monthly",
       planStartedAt: new Date().toISOString(),
       planExpiresAt: until ? until.toISOString() : null,
       planCancelAtPeriodEnd: false,
       planGraceUntil: null,
       planAdminGranted: true,
+      planNext: null,
+      planNextInterval: null,
     })
     .where(eq(sellers.id, sellerId));
 }
 
 /** Admin: back to Free right away, with no refund. */
 export async function endProPlan(sellerId: string): Promise<void> {
-  await db
-    .update(sellers)
-    .set({ plan: "free", planExpiresAt: null, planCancelAtPeriodEnd: false, planGraceUntil: null, planAdminGranted: false })
-    .where(eq(sellers.id, sellerId));
+  await db.update(sellers).set(FREE_STATE).where(eq(sellers.id, sellerId));
 }
 
-async function notify(tx: Tx, sellerId: string, type: "plan_renewed" | "plan_renewal_failed" | "plan_ended", key: string) {
+type PlanNotification = "plan_renewed" | "plan_renewal_failed" | "plan_ended";
+
+async function notify(
+  tx: Tx,
+  sellerId: string,
+  type: PlanNotification,
+  key: string,
+  data: { plan: string; interval: PlanInterval },
+) {
   await tx
     .insert(sellerNotifications)
-    .values({ sellerId, type, data: { plan: "pro" }, dedupeKey: `${type}:${sellerId}:${key}` })
+    .values({ sellerId, type, data, dedupeKey: `${type}:${sellerId}:${key}` })
     .onConflictDoNothing();
 }
 
 export type RenewalOutcome = "renewed" | "grace" | "ended" | "skipped";
 
-/** One seller's renewal. Locks the row, so a second run of the job finds nothing to do. */
+/**
+ * One seller's renewal. Locks the row, so a second run of the job finds nothing
+ * to do; the charge claim stops a replay that slips past the dates.
+ */
 export async function renewOnePlan(sellerId: string, now: Date = new Date()): Promise<RenewalOutcome> {
   return db.transaction(async (tx) => {
-    const [seller] = await tx
-      .select({
-        plan: sellers.plan,
-        planExpiresAt: sellers.planExpiresAt,
-        planGraceUntil: sellers.planGraceUntil,
-        planCancelAtPeriodEnd: sellers.planCancelAtPeriodEnd,
-        planAdminGranted: sellers.planAdminGranted,
-      })
-      .from(sellers)
-      .where(eq(sellers.id, sellerId))
-      .for("update");
-    if (!seller || seller.plan !== "pro" || !seller.planExpiresAt) return "skipped";
-    const periodEnd = new Date(seller.planExpiresAt);
-    if (periodEnd > now) return "skipped";
+    const seller = await lockSeller(tx, sellerId);
+    if (!seller) return "skipped";
+    const decision = decideRenewal(seller, now);
+    if (decision.kind === "skip") return "skipped";
+    // Safe: decideRenewal skips a row with no end date.
+    const periodKey = seller.planExpiresAt!;
+    const current = { plan: seller.plan ?? "free", interval: resolvePlanInterval(seller.planInterval) };
 
     const toFree = async () => {
-      await tx
-        .update(sellers)
-        .set({ plan: "free", planExpiresAt: null, planCancelAtPeriodEnd: false, planGraceUntil: null, planAdminGranted: false })
-        .where(eq(sellers.id, sellerId));
-      await notify(tx, sellerId, "plan_ended", seller.planExpiresAt!);
+      await tx.update(sellers).set(FREE_STATE).where(eq(sellers.id, sellerId));
+      await notify(tx, sellerId, "plan_ended", periodKey, current);
       return "ended" as const;
     };
 
-    if (seller.planAdminGranted || seller.planCancelAtPeriodEnd) return toFree();
+    if (decision.kind === "end") return toFree();
 
     try {
-      await tx.transaction((sp) => chargePeriod(sp as unknown as Tx, sellerId, periodEnd, null));
+      await tx.transaction((sp) => chargePeriod(sp as unknown as Tx, sellerId, decision, null));
     } catch (error) {
       if (error instanceof DuplicateStoreWalletEntryError) {
         // Already charged for this period: only the dates were left behind.
       } else if (error instanceof StoreWalletLimitError) {
-        if (seller.planGraceUntil && new Date(seller.planGraceUntil) <= now) return toFree();
-        if (!seller.planGraceUntil) {
-          await tx
-            .update(sellers)
-            .set({ planGraceUntil: new Date(now.getTime() + PLAN_GRACE_DAYS * 86_400_000).toISOString() })
-            .where(eq(sellers.id, sellerId));
-          await notify(tx, sellerId, "plan_renewal_failed", seller.planExpiresAt);
+        const failure = decideRenewalFailure(seller, now);
+        if (failure.kind === "end") return toFree();
+        if (failure.kind === "start_grace") {
+          await tx.update(sellers).set({ planGraceUntil: failure.graceUntil.toISOString() }).where(eq(sellers.id, sellerId));
+          await notify(tx, sellerId, "plan_renewal_failed", periodKey, current);
         }
         return "grace";
       } else {
@@ -164,9 +234,16 @@ export async function renewOnePlan(sellerId: string, now: Date = new Date()): Pr
 
     await tx
       .update(sellers)
-      .set({ planExpiresAt: addOneMonth(periodEnd).toISOString(), planGraceUntil: null })
+      .set({
+        plan: decision.plan,
+        planInterval: decision.interval,
+        planExpiresAt: decision.expiresAt.toISOString(),
+        planGraceUntil: null,
+        planNext: null,
+        planNextInterval: null,
+      })
       .where(eq(sellers.id, sellerId));
-    await notify(tx, sellerId, "plan_renewed", seller.planExpiresAt);
+    await notify(tx, sellerId, "plan_renewed", periodKey, { plan: decision.plan, interval: decision.interval });
     return "renewed";
   });
 }
@@ -178,7 +255,7 @@ export async function renewDuePlans(now: Date = new Date()): Promise<Record<Rene
   const due = await db
     .select({ id: sellers.id })
     .from(sellers)
-    .where(and(eq(sellers.plan, "pro"), lte(sellers.planExpiresAt, now.toISOString())));
+    .where(and(inArray(sellers.plan, ["growth", "pro"]), lte(sellers.planExpiresAt, now.toISOString())));
   for (const { id } of due) {
     try {
       counts[await renewOnePlan(id, now)] += 1;
