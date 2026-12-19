@@ -347,6 +347,14 @@
       "types": "./src/theme-requests/server.ts",
       "default": "./src/theme-requests/server.ts"
     },
+    "./media-buyers": {
+      "types": "./src/media-buyers/index.ts",
+      "default": "./src/media-buyers/index.ts"
+    },
+    "./media-buyers/server": {
+      "types": "./src/media-buyers/server.ts",
+      "default": "./src/media-buyers/server.ts"
+    },
     "./notifications": {
       "types": "./src/notifications/index.ts",
       "default": "./src/notifications/index.ts"
