@@ -5,12 +5,14 @@ import {
   EMAIL_PACK_EMAILS,
   EMAIL_PACK_USD_CENTS,
   FREE_ORDER_FEE_USD_CENTS,
+  GROWTH_MONTHLY_USD_CENTS,
   PRO_MONTHLY_USD_CENTS,
   TOP_UP_MAX_USD_CENTS,
   TOP_UP_MIN_USD_CENTS,
   usdCentsToPiastres,
 } from "@workspace/lib/billing";
 import { ORDER_GRACE_DAYS_NEW } from "@workspace/lib/billing/order-grace";
+import { type PaidPlanId, type PriceCurrency, formatPlanPrice, planLocalPrice } from "@workspace/lib/billing/plan-prices";
 import { PLANS, aiCreditsMonthlyShown } from "@workspace/lib/plans";
 
 /**
@@ -41,6 +43,7 @@ export const formatEgp = (egp: number) => egp.toLocaleString("en-US", { minimumF
 
 export const PLAN_PRICES = {
   free: { orderFeeCents: FREE_ORDER_FEE_USD_CENTS, aiCredits: aiCreditsMonthlyShown("free"), emails: PLANS.free.emailsMonthly },
+  growth: { monthlyCents: GROWTH_MONTHLY_USD_CENTS, aiCredits: aiCreditsMonthlyShown("growth"), emails: PLANS.growth.emailsMonthly },
   pro: { monthlyCents: PRO_MONTHLY_USD_CENTS, aiCredits: aiCreditsMonthlyShown("pro"), emails: PLANS.pro.emailsMonthly },
   emailPack: { emails: EMAIL_PACK_EMAILS, cents: EMAIL_PACK_USD_CENTS },
   creditPack: { credits: CREDIT_PACK_CREDITS, cents: CREDIT_PACK_USD_CENTS },
@@ -102,7 +105,7 @@ export const COMPETITOR_PRICES = {
 
 export type CompetitorPriceKey = keyof typeof COMPETITOR_PRICES;
 
-const TALLABY_PRICE_NAMES = ["orderFee", "pro", "topUpMin", "topUpMax"] as const;
+const TALLABY_PRICE_NAMES = ["orderFee", "growth", "pro", "topUpMin", "topUpMax"] as const;
 
 /** The monthly order count of the compare pages' cost example (copy uses `{costOrders}`, never the number). */
 export const COST_EXAMPLE_ORDERS = 500;
@@ -168,8 +171,15 @@ export function formatNativeCompetitorPrice(price: Pick<CompetitorPrice, "minor"
 /**
  * Every price token: our USD prices and competitors' USD and SAR prices through
  * `format` (USD cents in), competitors' EGP prices and percentages as published.
+ * `planPrice` formats the paid plans' monthly price (`{growth}`, `{pro}`): the
+ * hand-set price table in one currency (`@workspace/lib/billing/plan-prices`);
+ * without it they go through `format` like any USD price.
  */
-export function priceVarsWith(format: (usdCents: number) => string, locale = "ar"): MarketingPriceVars {
+export function priceVarsWith(
+  format: (usdCents: number) => string,
+  locale = "ar",
+  planPrice?: (plan: PaidPlanId) => string,
+): MarketingPriceVars {
   const competitors = Object.fromEntries(
     (Object.entries(COMPETITOR_PRICES) as [CompetitorPriceKey, CompetitorPrice][]).map(([key, price]) => {
       const cents = competitorPriceUsdCents(price);
@@ -178,7 +188,8 @@ export function priceVarsWith(format: (usdCents: number) => string, locale = "ar
   ) as Record<CompetitorPriceKey, string>;
   return {
     orderFee: format(FREE_ORDER_FEE_USD_CENTS),
-    pro: format(PRO_MONTHLY_USD_CENTS),
+    growth: planPrice ? planPrice("growth") : format(GROWTH_MONTHLY_USD_CENTS),
+    pro: planPrice ? planPrice("pro") : format(PRO_MONTHLY_USD_CENTS),
     topUpMin: format(TOP_UP_MIN_USD_CENTS),
     topUpMax: format(TOP_UP_MAX_USD_CENTS),
     freeAtVolume: format(VOLUME_PRICE_CENTS.freeAtVolume),
@@ -195,9 +206,14 @@ export function priceVarsWith(format: (usdCents: number) => string, locale = "ar
  * `isolate: false` drops the bidi isolates for meta descriptions and structured data.
  */
 export function marketingPriceVars(rate: number, locale: string, { isolate = true }: { isolate?: boolean } = {}): MarketingPriceVars {
-  const vars = priceVarsWith((cents) => formatEgpApprox(cents, rate, locale), locale);
+  const vars = priceVarsWith((cents) => formatEgpApprox(cents, rate, locale), locale, (plan) => planMonthlyPrice("EGP", plan, locale));
   if (isolate) return vars;
   return Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, stripBidiIsolates(value)])) as MarketingPriceVars;
+}
+
+/** A paid plan's monthly price from the hand-set table: "499 EGP", "$10", "⁦499⁩ جنيه". Exact, so no "≈". */
+export function planMonthlyPrice(currency: PriceCurrency, plan: PaidPlanId, locale: string): string {
+  return formatPlanPrice(currency, planLocalPrice(currency, plan, "monthly"), locale);
 }
 
 /** Each token as itself: pass to `t()` so the formatted string keeps `{orderFee}` for `withPrices` to fill on the page. */
@@ -240,9 +256,19 @@ export function usdPriceParts(cents: number): { unit: "cent" | "dollar"; cents: 
  * descriptions, `{orderFeeUsd}` and `{proUsd}`): what a seller is billed, so the
  * snippet doesn't change with the daily rate. Pages keep showing ≈ EGP.
  */
-export function metaUsdPriceVars(locale: string): { orderFeeUsd: string; proUsd: string } {
+export function metaUsdPriceVars(locale: string): { orderFeeUsd: string; growthUsd: string; proUsd: string } {
   const usd = (cents: number) => (locale === "ar" ? `${formatUsd(cents).slice(1)} دولار` : formatUsd(cents));
-  return { orderFeeUsd: usd(FREE_ORDER_FEE_USD_CENTS), proUsd: usd(PRO_MONTHLY_USD_CENTS) };
+  return { orderFeeUsd: usd(FREE_ORDER_FEE_USD_CENTS), growthUsd: usd(GROWTH_MONTHLY_USD_CENTS), proUsd: usd(PRO_MONTHLY_USD_CENTS) };
+}
+
+/** Orders a month from which Growth costs less than Free's order fees. */
+export function growthBreakEvenOrders(): number {
+  return Math.ceil(GROWTH_MONTHLY_USD_CENTS / FREE_ORDER_FEE_USD_CENTS);
+}
+
+/** The Growth break-even as copy shows it: rounded up to the next 50 (334 → 350). */
+export function growthBreakEvenOrdersShown(): number {
+  return Math.ceil(growthBreakEvenOrders() / 50) * 50;
 }
 
 /** Orders a month from which Pro costs less than Free's order fees. */
@@ -259,22 +285,48 @@ export type PlanEstimateInput = { orders: number };
 
 export type PlanEstimate = {
   freeCents: number;
+  growthCents: number;
   proCents: number;
-  cheaper: "free" | "pro" | "same";
-  /** The monthly difference between the two, always positive or zero. */
+  /** Free or Growth: Pro has the same features as Growth at a higher price, so it is never the cheaper one. */
+  cheaper: "free" | "growth" | "same";
+  /** The monthly difference between Free and Growth, always positive or zero. */
   savingCents: number;
 };
+
+const cheaperOf = (free: number, growth: number): PlanEstimate["cheaper"] => (free === growth ? "same" : free < growth ? "free" : "growth");
 
 /** A month on each plan from the orders alone, before any apps or extra packs: those prices live in the dashboard. */
 export function estimatePlans({ orders }: PlanEstimateInput): PlanEstimate {
   const count = Math.max(0, Math.floor(orders));
   const freeCents = count * FREE_ORDER_FEE_USD_CENTS;
-  const proCents = PRO_MONTHLY_USD_CENTS;
+  const growthCents = GROWTH_MONTHLY_USD_CENTS;
   return {
     freeCents,
-    proCents,
-    cheaper: freeCents === proCents ? "same" : freeCents < proCents ? "free" : "pro",
-    savingCents: Math.abs(freeCents - proCents),
+    growthCents,
+    proCents: PRO_MONTHLY_USD_CENTS,
+    cheaper: cheaperOf(freeCents, growthCents),
+    savingCents: Math.abs(freeCents - growthCents),
+  };
+}
+
+export type LocalPlanEstimate = { free: number; growth: number; pro: number; cheaper: PlanEstimate["cheaper"]; saving: number };
+
+/**
+ * The fee estimator's month in one price currency: Growth and Pro at the
+ * hand-set price (what the cards show), Free's order fees converted at `rate`
+ * (USD→currency; EGP with the wallet's rounding). Amounts in whole currency
+ * units, up to 2 decimals.
+ */
+export function estimatePlansLocal({ orders, currency, rate }: PlanEstimateInput & { currency: PriceCurrency; rate: number }): LocalPlanEstimate {
+  const { freeCents } = estimatePlans({ orders });
+  const free = currency === "EGP" ? usdCentsToEgp(freeCents, rate) : Math.round((freeCents / 100) * rate * 100) / 100;
+  const growth = planLocalPrice(currency, "growth", "monthly");
+  return {
+    free,
+    growth,
+    pro: planLocalPrice(currency, "pro", "monthly"),
+    cheaper: cheaperOf(free, growth),
+    saving: Math.round(Math.abs(free - growth) * 100) / 100,
   };
 }
 

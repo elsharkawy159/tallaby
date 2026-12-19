@@ -1,4 +1,5 @@
 import { getLocale, getTranslations } from "next-intl/server";
+import { PlanPricingProvider } from "@/components/marketing/pricing/plan-pricing.client";
 import { VisitorPricesProvider } from "@/components/marketing/pricing/visitor-prices.client";
 import { SignupProvider } from "@/components/marketing/signup/signup-dialog.client";
 import { JsonLd } from "@/components/marketing/site/json-ld";
@@ -8,10 +9,11 @@ import { WhatsAppButton } from "@/components/marketing/site/whatsapp-button";
 import { getMarketingPriceTable } from "@/lib/marketing/exchange-rate.server";
 import { siteGraph } from "@/lib/marketing/structured-data.lib";
 
-/** Header, footer, the signup dialog and the visitor-currency prices shared by every marketing page. */
+/** Header, footer, the signup dialog and the visitor-currency prices (plan currency and interval first) shared by every marketing page. */
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const [t, tSite, priceTable] = await Promise.all([getTranslations("nav"), getTranslations("site.schema"), getLocale().then(getMarketingPriceTable)]);
   return (
+    <PlanPricingProvider>
     <VisitorPricesProvider table={priceTable}>
     <SignupProvider>
       <JsonLd data={siteGraph({ description: tSite("description"), knowsAbout: tSite.raw("knowsAbout") as string[] })} />
@@ -29,5 +31,6 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <WhatsAppButton label={t("whatsapp")} />
     </SignupProvider>
     </VisitorPricesProvider>
+    </PlanPricingProvider>
   );
 }

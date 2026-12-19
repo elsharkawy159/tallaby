@@ -18,7 +18,7 @@ import { isEmailError, isSignupEmail, type SignupStage } from "./signup-step.lib
 
 /**
  * `intake`: the hero composer's saved brief (F-82d), claimed by the new account.
- * `plan: "pro"`: the Pro button. Only where the new seller lands (the dashboard's
+ * `plan: "pro"` or `"growth"`: a paid plan's button. Only where the new seller lands (the dashboard's
  * Plans page); the upgrade itself is their own click there.
  */
 type SignupOptions = { plan?: SignupPlanHint };
@@ -284,10 +284,10 @@ function SignupForm({
             <CtaButton asChild className="w-full rounded-xl">
               <a href={step.builderUrl}>{t("continueBuilder")}</a>
             </CtaButton>
-          ) : plan === "pro" ? (
-            // The Pro button: the dashboard's Plans page; the upgrade is the seller's own click there.
+          ) : plan ? (
+            // A paid plan's button: the dashboard's Plans page; the upgrade is the seller's own click there.
             <CtaButton asChild className="w-full rounded-xl">
-              <a href={`${DASHBOARD_URL}${PRO_PLAN_PATH.slice(1)}`}>{t("continuePro")}</a>
+              <a href={`${DASHBOARD_URL}${PRO_PLAN_PATH.slice(1)}`}>{t(plan === "growth" ? "continueGrowth" : "continuePro")}</a>
             </CtaButton>
           ) : (
             <CtaButton asChild className="w-full rounded-xl">

@@ -10,8 +10,9 @@ import {
   isApproxCurrency,
   localPriceVars,
 } from "@/lib/marketing/local-currency.lib";
-import type { MarketingPriceVars, PriceName } from "@/lib/marketing/pricing.lib";
+import { type MarketingPriceVars, type PriceName, planMonthlyPrice } from "@/lib/marketing/pricing.lib";
 import { useVisitorCurrency } from "@/lib/marketing/visitor-currency.client";
+import { usePlanPricing } from "./plan-pricing.client";
 
 type VisitorPrices = {
   locale: string;
@@ -23,6 +24,9 @@ type VisitorPrices = {
   /** Whether prices show with "≈" (every currency but USD). */
   approx: boolean;
   vars: MarketingPriceVars;
+  /** Every USD→X rate we have (EGP and USD always), for a price shown in another currency. */
+  rates: Readonly<Record<string, number>>;
+  labels: Readonly<Record<string, string>>;
 };
 
 const VisitorPricesContext = createContext<VisitorPrices | null>(null);
@@ -33,17 +37,29 @@ const VisitorPricesContext = createContext<VisitorPrices | null>(null);
  * until the country is known: EGP in every language (owner, 2026-11-16). Then
  * the country's currency when we have a rate for it, else USD: a Swedish
  * visitor reads "≈ 0.29 SEK per order", a Saudi one "≈ 0.11 ريال لكل طلب".
+ * A currency picked in the pricing switcher (`PlanPricingProvider`) wins when
+ * we have its rate. `{growth}` and `{pro}` always show the hand-set plan price
+ * in the plan currency, never a converted one.
  */
 export function VisitorPricesProvider({ table, children }: { table: MarketingPriceTable; children: React.ReactNode }) {
   const { locale, rates, labels } = table;
-  const currency = useVisitorCurrency(locale, (code) => Boolean(rates[code]));
+  const detected = useVisitorCurrency(locale, (code) => Boolean(rates[code]));
+  const plan = usePlanPricing();
+  const chosen = plan?.chosen;
+  const planCurrency = plan?.currency ?? USD;
   const value = useMemo<VisitorPrices>(() => {
+    const currency = chosen && rates[chosen] ? chosen : detected;
     // The default currency always has a rate (EGP and USD are never missing); USD is the last resort.
     const code = rates[currency] ? currency : rates[defaultCurrency(locale)] ? defaultCurrency(locale) : USD;
     const rate = rates[code] ?? 1;
     const label = currencyLabel(code, labels);
-    return { locale, currency: code, rate, label, approx: isApproxCurrency(code), vars: localPriceVars(code, rate, locale, label) };
-  }, [currency, locale, rates, labels]);
+    const vars = {
+      ...localPriceVars(code, rate, locale, label),
+      growth: planMonthlyPrice(planCurrency, "growth", locale),
+      pro: planMonthlyPrice(planCurrency, "pro", locale),
+    };
+    return { locale, currency: code, rate, label, approx: isApproxCurrency(code), vars, rates, labels };
+  }, [chosen, detected, planCurrency, locale, rates, labels]);
   return <VisitorPricesContext value={value}>{children}</VisitorPricesContext>;
 }
 

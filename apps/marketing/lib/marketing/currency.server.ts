@@ -5,13 +5,15 @@ import { PRICE_CURRENCY_COOKIE, resolveCurrency } from "./currency.lib";
 import { requestCountry } from "./visitor-country.lib";
 
 /**
- * The currency to show this visitor: the switcher cookie, else the country the
- * site already detects (`x-vercel-ip-country`, `?country=` outside production),
- * else USD.
+ * The currency to show this visitor: the switcher cookie, else the country
+ * header the site already reads (`x-vercel-ip-country`), else USD. The
+ * `?country=` override of `/api/geo` is not read here (no request URL).
  *
  * Reads cookies and headers, so a page that calls this renders per visitor.
  * Callers must not statically cache or share the rendered price across
  * countries (CLAUDE.md rule 8); never call it inside a "use cache" scope.
+ * The tallaby.com pages are static (`ensureStatic = "navigation"`), so they
+ * pick the currency in the browser instead (`plan-pricing.client.tsx`).
  */
 export async function getVisitorCurrency(): Promise<PriceCurrency> {
   const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);

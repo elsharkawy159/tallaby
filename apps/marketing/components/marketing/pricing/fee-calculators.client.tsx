@@ -5,8 +5,10 @@ import { Info } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Slider } from "@workspace/ui/components/slider";
 import { cn } from "@workspace/ui/lib/utils";
-import { formatLocalAmount, formatLocalApprox, isApproxCurrency } from "@/lib/marketing/local-currency.lib";
-import { FALLBACK_EGP_PER_USD, PLAN_PRICES, estimatePlans, formatNumber, proBreakEvenOrdersShown } from "@/lib/marketing/pricing.lib";
+import { currencyLabel, formatLocalApprox, isApproxCurrency } from "@/lib/marketing/local-currency.lib";
+import { FALLBACK_EGP_PER_USD, PLAN_PRICES, estimatePlansLocal, formatNumber, growthBreakEvenOrdersShown, planMonthlyPrice } from "@/lib/marketing/pricing.lib";
+import { formatPlanAmount } from "./plan-cards.lib";
+import { usePlanPricing } from "./plan-pricing.client";
 import { useVisitorPrices } from "./visitor-prices.client";
 
 const MIN_ORDERS = 10;
@@ -18,30 +20,35 @@ const lightSlider =
 
 /**
  * "What would a month cost you?": orders a month only (owner, 2026-11-06),
- * with Free and Pro side by side on wide screens and stacked on phones.
- * Amounts show in the visitor's currency like the plan cards (owner,
- * 2026-11-09: no "$" amount; `VisitorPricesProvider`): EGP on the Arabic
- * server render and for Egypt, at the wallet's rate and rounding, USD on the
- * English one, else the visitor's own currency. `rates` (USD→X by ISO code,
- * EGP always among them) only stand in outside the provider.
+ * with Free, Growth and Pro, side by side with the slider on wide screens and
+ * stacked on phones. Amounts show in the plan cards' currency
+ * (`PlanPricingProvider`): Growth and Pro at the hand-set price, Free's order
+ * fees at the live rate (EGP with the wallet's rounding) and "≈". `rates`
+ * (USD→X by ISO code, EGP always among them) stand in outside the provider.
+ * Pro has Growth's features at a higher price, so the "cheaper" badge is Free or Growth.
  */
 export function FeeEstimator({ rates }: { rates: Record<string, number> }) {
   const t = useTranslations("pricing.estimate");
   const tc = useTranslations("pricing.plans.currency");
   const locale = useLocale();
   const [orders, setOrders] = React.useState(300);
-  const estimate = estimatePlans({ orders });
 
   const visitor = useVisitorPrices();
-  const currency = visitor?.currency ?? "EGP";
-  const rate = visitor?.rate ?? rates.EGP ?? FALLBACK_EGP_PER_USD;
-  const label = visitor?.label ?? tc("EGP");
-  const approx = isApproxCurrency(currency);
-  const money = (cents: number) => formatLocalApprox(cents, currency, rate, locale, label);
+  const currency = usePlanPricing()?.currency ?? "USD";
+  const allRates = visitor?.rates ?? rates;
+  // USD, the billing currency, is always 1; EGP always has the wallet's rate. Another currency the feed lacks reads USD.
+  const code = currency === "USD" || allRates[currency] ? currency : "USD";
+  const rate = code === "USD" ? 1 : (allRates[code] ?? (code === "EGP" ? FALLBACK_EGP_PER_USD : 1));
+  const label = visitor ? currencyLabel(code, visitor.labels) : tc(code);
+  const estimate = estimatePlansLocal({ orders, currency: code, rate });
+  const approx = isApproxCurrency(code);
+  const fee = formatLocalApprox(PLAN_PRICES.free.orderFeeCents, code, rate, locale, label);
   const plans = [
-    { id: "free" as const, name: t("free"), cents: estimate.freeCents, detail: t("perOrder", { fee: money(PLAN_PRICES.free.orderFeeCents) }) },
-    { id: "pro" as const, name: "Pro", cents: estimate.proCents, detail: t("perMonth", { price: money(PLAN_PRICES.pro.monthlyCents) }) },
+    { id: "free" as const, name: t("free"), amount: estimate.free, approx, detail: t("perOrder", { fee }) },
+    { id: "growth" as const, name: "Growth", amount: estimate.growth, approx: false, detail: t("perMonth", { price: planMonthlyPrice(code, "growth", locale) }) },
+    { id: "pro" as const, name: "Pro", amount: estimate.pro, approx: false, detail: t("perMonth", { price: planMonthlyPrice(code, "pro", locale) }) },
   ];
+  const saving = `${approx ? "≈ " : ""}${locale === "en" ? "" : "⁦"}${formatPlanAmount(estimate.saving)}${locale === "en" ? "" : "⁩"} ${label}`;
 
   return (
     <div className="overflow-hidden rounded-card border border-line bg-surface shadow-soft min-[641px]:rounded-card-lg">
@@ -88,7 +95,7 @@ export function FeeEstimator({ rates }: { rates: Record<string, number> }) {
           </div>
           <p className="mt-auto flex items-start gap-2 rounded-card-sm bg-tint/70 p-3.5 text-[13.5px] text-pretty text-ink-700">
             <Info className="mt-0.5 size-4 flex-none text-ink-brand" aria-hidden />
-            {t("breakEven", { orders: formatNumber(proBreakEvenOrdersShown()), price: money(PLAN_PRICES.pro.monthlyCents) })}
+            {t("breakEven", { orders: formatNumber(growthBreakEvenOrdersShown()), price: planMonthlyPrice(code, "growth", locale) })}
           </p>
         </div>
 
@@ -101,16 +108,16 @@ export function FeeEstimator({ rates }: { rates: Record<string, number> }) {
                 <div key={plan.id} className={cn("flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-card-sm border bg-surface p-4", best ? "border-ink-brand shadow-soft" : "border-[#8a5300]/15 dark:border-amber-500/20")}>
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="flex items-center gap-2">
-                      <b className={cn("text-[15px] text-ink-900", plan.id === "pro" && "font-latin")}>{plan.name}</b>
+                      <b className={cn("text-[15px] text-ink-900", plan.id !== "free" && "font-latin")}>{plan.name}</b>
                       {best ? <span className="rounded-full bg-teal-900 px-2 py-0.5 text-[11px] font-bold text-white">{t("cheaper")}</span> : null}
                     </span>
                     <small className="text-xs text-[#6b5a3a] dark:text-[#e3cfa6]">{plan.detail}</small>
                   </span>
                   <span className="flex flex-col items-end gap-1">
                     <span className="flex items-baseline gap-1.5">
-                      {approx ? <span className="text-[18px] leading-none font-bold text-ink-900">≈</span> : null}
+                      {plan.approx ? <span className="text-[18px] leading-none font-bold text-ink-900">≈</span> : null}
                       <b dir="ltr" className="font-latin text-[28px] leading-none font-extrabold text-ink-900 tabular-nums">
-                        {formatLocalAmount(plan.cents, currency, rate)}
+                        {formatPlanAmount(plan.amount)}
                       </b>
                       <span className="text-[15px] leading-none font-bold text-ink-900">{label}</span>
                     </span>
@@ -118,9 +125,9 @@ export function FeeEstimator({ rates }: { rates: Record<string, number> }) {
                 </div>
               );
             })}
-            {estimate.savingCents > 0 ? (
+            {estimate.saving > 0 ? (
               <p className="text-sm font-semibold text-[#5b4a2c] dark:text-[#f0dcb4]">
-                {t(estimate.cheaper === "pro" ? "savingPro" : "savingFree", { amount: money(estimate.savingCents) })}
+                {t(estimate.cheaper === "growth" ? "savingGrowth" : "savingFree", { amount: saving })}
               </p>
             ) : null}
           </div>

@@ -3,7 +3,7 @@
  * never add ratings, reviews or user counts here unless they are real and
  * visible on the page.
  */
-import { FREE_ORDER_FEE_USD_CENTS, PRO_MONTHLY_USD_CENTS } from "@workspace/lib/billing";
+import { FREE_ORDER_FEE_USD_CENTS, GROWTH_MONTHLY_USD_CENTS, PRO_MONTHLY_USD_CENTS } from "@workspace/lib/billing";
 import { fillPriceTokens, stripBidiIsolates } from "./pricing.lib";
 import { CONTACT, SITE_URL, SOCIAL_LINKS } from "./site.lib";
 
@@ -65,10 +65,10 @@ export function siteGraph({ description, knowsAbout }: { description: string; kn
 const usdPrice = (cents: number) => (cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2));
 
 /**
- * The product itself, for the home and pricing pages. Both plans in USD, the
- * currency sellers are billed in (`@workspace/lib/billing`), so the data does
- * not move with the daily EGP rate: Free is 0 a month plus a fee per order,
- * Pro a monthly price and no order fee.
+ * The product itself, for the home and pricing pages. The three plans in USD,
+ * the currency sellers are billed in (`@workspace/lib/billing`), so the data
+ * does not move with the visitor's currency: Free is 0 a month plus a fee per
+ * order, Growth and Pro a monthly price and no order fee.
  */
 export function softwareApplicationSchema({ url, description, inLanguage }: { url: string; description: string; inLanguage: string }) {
   return {
@@ -94,19 +94,25 @@ export function softwareApplicationSchema({ url, description, inLanguage }: { ur
           referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitText: "order" },
         },
       },
-      {
-        "@type": "Offer",
-        name: "Pro",
-        price: usdPrice(PRO_MONTHLY_USD_CENTS),
-        priceCurrency: "USD",
-        priceSpecification: {
-          "@type": "UnitPriceSpecification",
-          price: usdPrice(PRO_MONTHLY_USD_CENTS),
-          priceCurrency: "USD",
-          billingDuration: "P1M",
-        },
-      },
+      monthlyOffer("Growth", GROWTH_MONTHLY_USD_CENTS),
+      monthlyOffer("Pro", PRO_MONTHLY_USD_CENTS),
     ],
+  };
+}
+
+/** A paid plan's monthly offer in USD, with no order fee. */
+function monthlyOffer(name: string, cents: number) {
+  return {
+    "@type": "Offer",
+    name,
+    price: usdPrice(cents),
+    priceCurrency: "USD",
+    priceSpecification: {
+      "@type": "UnitPriceSpecification",
+      price: usdPrice(cents),
+      priceCurrency: "USD",
+      billingDuration: "P1M",
+    },
   };
 }
 

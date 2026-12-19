@@ -35,7 +35,9 @@ async function finish(origin: string, user: User | null) {
   const cookieIntent = await readSignupIntentCookie();
   const cookieHint = await readSignupHintCookie();
   if (cookieHint) await clearSignupHintCookie();
-  const pro = (cookieHint?.plan ?? cleanPlanHint(user.user_metadata?.signup_plan)) === "pro";
+  // A paid plan's button (Growth or Pro): both land on the Plans page.
+  const plan = cookieHint?.plan ?? cleanPlanHint(user.user_metadata?.signup_plan);
+  const pro = plan !== undefined;
   const proUrl = `${DASHBOARD_URL}${PRO_PLAN_PATH.slice(1)}`;
   const [seller] = await db.select({ id: sellers.id }).from(sellers).where(eq(sellers.id, user.id)).limit(1);
   if (seller) {
@@ -49,7 +51,7 @@ async function finish(origin: string, user: User | null) {
   const intent = cookieIntent ?? signupIntentFromMetadata(user);
   // Signed in but no pending choice: the dashboard signup asks for the store.
   if (!intent) {
-    return NextResponse.redirect(`${DASHBOARD_URL}signup${dashboardSignupQuery({ subdomain: cookieHint?.subdomain, plan: pro ? "pro" : undefined })}`);
+    return NextResponse.redirect(`${DASHBOARD_URL}signup${dashboardSignupQuery({ subdomain: cookieHint?.subdomain, plan })}`);
   }
 
   const result = await completeSignup(user, intent);

@@ -1,6 +1,40 @@
 import { describe, expect, it } from "vitest";
 import { formatPlanPrice, planLocalPrice } from "@workspace/lib/billing/plan-prices";
-import { PRICE_CURRENCY_COOKIE, priceCurrencyCookieOptions, resolveCurrency } from "./currency.lib";
+import {
+  PRICE_CURRENCY_COOKIE,
+  parsePriceCurrency,
+  priceCurrencyCookieOptions,
+  readCookieValue,
+  resolveCurrency,
+  serializePriceCurrencyCookie,
+} from "./currency.lib";
+
+describe("parsePriceCurrency", () => {
+  it("accepts a supported currency in any case, else null", () => {
+    expect(parsePriceCurrency(" eur ")).toBe("EUR");
+    expect(parsePriceCurrency("KWD")).toBeNull();
+    expect(parsePriceCurrency(undefined)).toBeNull();
+  });
+});
+
+describe("readCookieValue", () => {
+  it("finds one cookie in a document.cookie string", () => {
+    expect(readCookieValue("a=1; tl_currency=SAR; b=2", "tl_currency")).toBe("SAR");
+    expect(readCookieValue("tl_currency_x=SAR", "tl_currency")).toBeNull();
+    expect(readCookieValue("", "tl_currency")).toBeNull();
+  });
+});
+
+describe("serializePriceCurrencyCookie", () => {
+  it("writes the switcher's choice with the cookie options", () => {
+    expect(serializePriceCurrencyCookie("EGP", priceCurrencyCookieOptions({ host: "tallaby.com", production: true }))).toBe(
+      "tl_currency=EGP; Path=/; Max-Age=31536000; SameSite=Lax; Domain=.tallaby.com; Secure",
+    );
+    expect(serializePriceCurrencyCookie("USD", priceCurrencyCookieOptions({ host: "localhost", production: false }))).toBe(
+      "tl_currency=USD; Path=/; Max-Age=31536000; SameSite=Lax",
+    );
+  });
+});
 
 describe("resolveCurrency", () => {
   it("a valid cookie wins over the country", () => {

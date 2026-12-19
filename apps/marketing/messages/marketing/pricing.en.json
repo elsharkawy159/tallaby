@@ -1,15 +1,15 @@
 {
   "meta": {
     "pricing": {
-      "title": "Pricing | Two simple plans, no percentage of sales",
-      "description": "Two simple plans. Start free and pay {orderFee} ({orderFeeUsd}) per order, or go Pro for {pro} ({proUsd}) a month with no order fee."
+      "title": "Pricing | Three simple plans, no percentage of sales",
+      "description": "Three simple plans. Start free and pay {orderFeeUsd} per order, or pick Growth for {growthUsd} or Pro for {proUsd} a month with no order fee."
     }
   },
   "pricing": {
     "hero": {
       "eyebrow": "Pricing",
-      "title": "Two simple plans, switch any time",
-      "lead": "Start free and pay a few cents per order, or go Pro for a flat monthly price.",
+      "title": "Three simple plans, switch any time",
+      "lead": "Start free and pay a few cents per order, or pick Growth or Pro for a flat monthly price.",
       "noCard": "No card to start",
       "switch": "Switch plans any time",
       "noPercent": "No percentage of your sales"
@@ -18,29 +18,47 @@
       "heading": "Plans",
       "freeName": "Free",
       "proName": "Pro",
-      "freeTagline": "For starting out and growing.",
+      "growthName": "Growth",
+      "growthTagline": "For stores that are growing.",
+      "growthCta": "Pick Growth",
+      "freeTagline": "For starting out.",
       "perOrder": "per order",
       "freeNote": "no monthly fee",
       "freeCta": "Start your store for free",
       "proTagline": "For stores with steady orders.",
       "perMonth": "per month",
-      "proNote": "zero per-order fee",
       "proCta": "Go Pro",
+      "paidNote": "No fee per order",
+      "yearlyNote": "{price} paid once a year",
       "proRibbon": "Best for busy stores",
       "freeRibbon": "Most used",
       "featureProducts": "Unlimited products",
       "featureOrders": "Unlimited orders",
       "featureOrdersNoFee": "Unlimited orders with no commission",
-      "featureVisits": "Unlimited visits",
-      "featureCredits": "{count} AI credits a month",
+      "featureCredits": "{count} AI credits a month, renewed weekly",
       "featureEmails": "{count} campaign emails a month",
       "featureEverything": "Everything in Free",
+      "featureEverythingGrowth": "Everything in Growth",
       "featureOrderWhatsapp": "Automatic WhatsApp order confirmation message",
-      "featureOrderEmail": "Automatic email order confirmation message",
       "featureTallabyPay": "Tallaby Pay for online payments",
       "featureSupport": "Fast support around the clock",
-      "featureStores": "Up to {count} {stores, plural, one {store} other {stores}} in your account",
+      "featureStores": "{stores, plural, one {One store} other {Up to {count} stores}} in your account",
+      "featureLanguages": "{n, plural, one {One store language} other {{count} store languages}}",
+      "featureLanguagesUnlimited": "Unlimited store languages",
+      "featureStaff": "{n, plural, one {One team member} other {{count} team members}}",
       "usd": "<num>${dollars}</num>",
+      "billingLabel": "Billing period",
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "yearlyBadge": "2 months free",
+      "currencyLabel": "Currency",
+      "currencyName": {
+        "EGP": "EGP, Egyptian pound",
+        "USD": "USD, US dollar",
+        "SAR": "SAR, Saudi riyal",
+        "EUR": "EUR, euro",
+        "AED": "AED, UAE dirham"
+      },
       "currency": {
         "EGP": "EGP",
         "USD": "USD",
@@ -66,14 +84,14 @@
     "estimate": {
       "kicker": "Estimate",
       "title": "What would a month cost you?",
-      "desc": "Move the slider to your monthly orders and compare both plans.",
+      "desc": "Move the slider to your monthly orders and compare the plans.",
       "orders": "Orders a month",
       "monthly": "Estimated cost a month",
       "free": "Free",
       "cheaper": "Cheaper",
       "savingFree": "You save {amount} a month on the free plan.",
-      "savingPro": "You save {amount} a month on Pro.",
-      "breakEven": "From about {orders} orders a month, Pro at {price} costs less than order fees.",
+      "savingGrowth": "You save {amount} a month on Growth.",
+      "breakEven": "From about {orders} orders a month, Growth at {price} costs less than order fees.",
       "note": "Payment gateway fees, shipping, apps and extra packs are separate and aren't included here.",
       "range": "{min} to {max} orders",
       "perOrder": "{fee} per order",
@@ -82,7 +100,7 @@
     "compare": {
       "kicker": "Compare plans",
       "title": "Every feature, side by side",
-      "desc": "Both plans come with every store feature. They differ only in how you pay, your monthly AI credits and campaign emails, and how many stores you can have.",
+      "desc": "Every plan has every store feature. They differ only in price and limits: stores, store languages, team members, AI credits and campaign emails.",
       "jump": "Compare all features",
       "count": "{count} features in {groups} groups",
       "openAll": "Open all groups",
@@ -91,14 +109,19 @@
       "included": "Included",
       "groupCount": "{count} features",
       "headFree": "{orderFee} per order",
+      "headGrowth": "{growth} a month",
       "headPro": "{pro} a month",
-      "note": "Amounts are approximate at today's exchange rate. Apps, extra packs, payment gateway fees and shipping are separate, and their cost is shown before you pay.",
+      "ctaFree": "Start free",
+      "note": "Amounts marked ≈ use today's exchange rate. Apps, extra packs, payment gateway fees and shipping are separate, and their cost is shown before you pay.",
       "values": {
         "none": "None",
         "unlimited": "Unlimited",
         "proMonthly": "{pro} a month",
+        "growthMonthly": "{growth} a month",
         "orderFee": "{orderFee} per order",
-        "stores": "Up to {count}",
+        "stores": "{n, plural, one {One store} other {Up to {count}}}",
+        "languages": "{n, plural, one {One language} other {{count} languages}}",
+        "staff": "{n, plural, one {One member} other {{count} members}}",
         "perMonthCount": "{count} a month"
       },
       "groups": {
@@ -116,7 +139,7 @@
       "rows": {
         "monthlyFee": {
           "label": "Monthly fee",
-          "desc": "Taken from your store wallet. Pro has no yearly plan."
+          "desc": "Taken from your store wallet. Pay yearly and get 2 months free."
         },
         "orderFee": {
           "label": "Fee per order",
@@ -138,9 +161,17 @@
           "label": "Stores per account",
           "desc": "Each store has its own products, design and settings."
         },
+        "storeLanguages": {
+          "label": "Store languages",
+          "desc": "The languages one store can show, such as Arabic and English."
+        },
+        "staff": {
+          "label": "Team members",
+          "desc": "People you invite to help run your stores, each with their own role."
+        },
         "switchPlan": {
           "label": "Switch plans any time",
-          "desc": "Move between Free and Pro from your dashboard."
+          "desc": "Move between plans from your dashboard."
         },
         "templates": {
           "label": "Ready-made templates",
@@ -404,7 +435,7 @@
         },
         "aiCredits": {
           "label": "AI credits",
-          "desc": "Each AI action uses credits. They are shared across your whole account."
+          "desc": "Each AI action uses credits, shared across your account. They renew every week, and your dashboard shows when."
         },
         "extraCredits": {
           "label": "Extra AI credits",
@@ -497,16 +528,20 @@
           "a": "{orderFee} per created order, whatever its value. No monthly fee and no percentage."
         },
         {
-          "q": "Do both plans have the same features?",
-          "a": "Yes. Every store feature is on both plans. Pro has no order fee, and comes with {proCredits} AI credits and more campaign emails a month, and up to 10 stores."
+          "q": "Do all plans have the same features?",
+          "a": "Yes. Every store feature is on every plan. Growth and Pro have no order fee, and give you more stores, store languages, team members, AI credits and campaign emails."
         },
         {
           "q": "Is the free plan completely free?",
           "a": "There's no subscription and no card to start, and your store takes orders from day one. Make a first top-up from {topUpMin} within {days} days to send campaigns and keep your store online; then {orderFee} per order comes out of your wallet."
         },
         {
-          "q": "When is Pro worth it?",
-          "a": "From about {breakEven} orders a month, the flat {pro} costs less than per-order fees. Pro also gives you {proCredits} AI credits."
+          "q": "When is a paid plan worth it?",
+          "a": "From about {breakEven} orders a month, Growth at {growth} costs less than order fees. Pro at {pro} gives you more stores, languages and AI credits."
+        },
+        {
+          "q": "Can I pay yearly?",
+          "a": "Yes. A year of Growth or Pro costs the same as 10 months, so you get 2 months free. The year is taken from your wallet at once."
         },
         {
           "q": "Do my customers get order messages automatically?",
@@ -514,7 +549,7 @@
         },
         {
           "q": "What is an AI credit?",
-          "a": "Each AI action, like preparing a product from photos or text, uses one credit. Credits are shared across your whole account, not per team member."
+          "a": "Each AI action, like preparing a product from photos or text, uses one credit. Credits are shared across your whole account, not per team member. Your plan's credits renew every week, and your dashboard shows the next renewal."
         },
         {
           "q": "How do I top up my wallet from Egypt?",

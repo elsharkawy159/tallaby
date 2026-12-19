@@ -1,4 +1,4 @@
-import { PLANS } from "@workspace/lib/plans";
+import { PLANS, type PlanId } from "@workspace/lib/plans";
 import { PLAN_PRICES, formatNumber } from "@/lib/marketing/pricing.lib";
 
 /**
@@ -7,34 +7,45 @@ import { PLAN_PRICES, formatNumber } from "@/lib/marketing/pricing.lib";
  * every task `[x]`) belong here; nothing "soon". The labels live in
  * `pricing.compare.rows.<id>` ({ label, desc }) and the values in
  * `pricing.compare.values.<key>`. Numbers come from the plans module, never
- * the copy: today the plans differ only by price, AI credits, campaign
- * emails and the store limit (`@workspace/lib/plans`).
+ * the copy: the plans differ only by price and limits (stores, store
+ * languages, team members, AI credits, campaign emails; `@workspace/lib/plans`).
  */
 
-/** "yes": included (a check). "text": a value key, with ICU values (`{count}`) or price tokens (`{pro}`). */
-export type CompareCell = { kind: "yes" } | { kind: "text"; key: string; values?: Record<string, string> };
+/**
+ * "yes": included (a check). "text": a value key, with ICU values (`{count}`,
+ * shown; `{n}`, the number for plural forms) or price tokens (`{pro}`).
+ */
+export type CompareCell = { kind: "yes" } | { kind: "text"; key: string; values?: Record<string, string | number> };
 
-export type CompareRow = { id: string; free: CompareCell; pro: CompareCell };
+export type CompareRow = { id: string; free: CompareCell; growth: CompareCell; pro: CompareCell };
 
 export type CompareGroupId = "plan" | "website" | "products" | "orders" | "payments" | "shipping" | "marketing" | "ai" | "analytics" | "account";
 
 export type CompareGroup = { id: CompareGroupId; rows: CompareRow[] };
 
 const yes: CompareCell = { kind: "yes" };
-const both = (id: string): CompareRow => ({ id, free: yes, pro: yes });
-const text = (key: string, values?: Record<string, string>): CompareCell => ({ kind: "text", key, values });
-const same = (id: string, cell: CompareCell): CompareRow => ({ id, free: cell, pro: cell });
+const both = (id: string): CompareRow => ({ id, free: yes, growth: yes, pro: yes });
+const text = (key: string, values?: Record<string, string | number>): CompareCell => ({ kind: "text", key, values });
+const same = (id: string, cell: CompareCell): CompareRow => ({ id, free: cell, growth: cell, pro: cell });
+/** One row whose cell comes from each plan's own numbers. */
+const perPlan = (id: string, cell: (plan: PlanId) => CompareCell): CompareRow => ({ id, free: cell("free"), growth: cell("growth"), pro: cell("pro") });
+const counted = (key: string, n: number): CompareCell => text(key, { count: formatNumber(n), n });
 
 export const COMPARE_GROUPS: readonly CompareGroup[] = [
   {
     id: "plan",
     rows: [
-      { id: "monthlyFee", free: text("none"), pro: text("proMonthly") },
-      { id: "orderFee", free: text("orderFee"), pro: text("none") },
+      { id: "monthlyFee", free: text("none"), growth: text("growthMonthly"), pro: text("proMonthly") },
+      { id: "orderFee", free: text("orderFee"), growth: text("none"), pro: text("none") },
       same("salesShare", text("none")),
       same("products", text("unlimited")),
       same("visits", text("unlimited")),
-      { id: "stores", free: text("stores", { count: formatNumber(PLANS.free.maxStores) }), pro: text("stores", { count: formatNumber(PLANS.pro.maxStores) }) },
+      perPlan("stores", (plan) => counted("stores", PLANS[plan].maxStores)),
+      perPlan("storeLanguages", (plan) => {
+        const max = PLANS[plan].maxStoreLanguages;
+        return max === null ? text("unlimited") : counted("languages", max);
+      }),
+      perPlan("staff", (plan) => counted("staff", PLANS[plan].maxStaff)),
       both("switchPlan"),
     ],
   },
@@ -111,11 +122,7 @@ export const COMPARE_GROUPS: readonly CompareGroup[] = [
       both("discounts"),
       both("quantityOffers"),
       both("crossSell"),
-      {
-        id: "emailCampaigns",
-        free: text("perMonthCount", { count: formatNumber(PLAN_PRICES.free.emails) }),
-        pro: text("perMonthCount", { count: formatNumber(PLAN_PRICES.pro.emails) }),
-      },
+      perPlan("emailCampaigns", (plan) => text("perMonthCount", { count: formatNumber(PLAN_PRICES[plan].emails) })),
       both("extraEmails"),
       both("winback"),
       both("subscribers"),
@@ -128,11 +135,7 @@ export const COMPARE_GROUPS: readonly CompareGroup[] = [
   {
     id: "ai",
     rows: [
-      {
-        id: "aiCredits",
-        free: text("perMonthCount", { count: formatNumber(PLAN_PRICES.free.aiCredits) }),
-        pro: text("perMonthCount", { count: formatNumber(PLAN_PRICES.pro.aiCredits) }),
-      },
+      perPlan("aiCredits", (plan) => text("perMonthCount", { count: formatNumber(PLAN_PRICES[plan].aiCredits) })),
       both("extraCredits"),
       both("autofill"),
       both("aiSeo"),
@@ -154,10 +157,13 @@ export const COMPARE_ROW_IDS: readonly string[] = COMPARE_GROUPS.flatMap((group)
 
 /** Every value key a cell uses, for the message tests. */
 export const COMPARE_VALUE_KEYS: readonly string[] = [
-  ...new Set(COMPARE_GROUPS.flatMap((group) => group.rows.flatMap((row) => [row.free, row.pro]).flatMap((cell) => (cell.kind === "text" ? [cell.key] : [])))),
+  ...new Set(
+    COMPARE_GROUPS.flatMap((group) => group.rows.flatMap((row) => [row.free, row.growth, row.pro])).flatMap((cell) => (cell.kind === "text" ? [cell.key] : [])),
+  ),
 ];
 
-/** Whether the two plans differ on this row (shown a little stronger). */
+/** Whether any of the three plans differs on this row (shown a little stronger). */
 export function rowDiffers(row: CompareRow): boolean {
-  return JSON.stringify(row.free) !== JSON.stringify(row.pro);
+  const free = JSON.stringify(row.free);
+  return JSON.stringify(row.growth) !== free || JSON.stringify(row.pro) !== free;
 }

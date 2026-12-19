@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { MARKETING_MAX_SHOWN_USD_CENTS, quoteTopUp } from "@workspace/lib/billing";
 import { ORDER_GRACE_DAYS_NEW } from "@workspace/lib/billing/order-grace";
-import { estimatePlans, fillPriceTokens, formatEgp, formatUsd, marketingPriceVars, PRICE_TOKENS, stripBidiIsolates, orderFee, PLAN_PRICES, priceVarsWith, proBreakEvenOrders, proBreakEvenOrdersShown, suggestedPrice, usdCentsToEgp, usdPriceParts } from "./pricing.lib";
+import { estimatePlans, estimatePlansLocal, fillPriceTokens, growthBreakEvenOrders, growthBreakEvenOrdersShown, formatEgp, formatUsd, marketingPriceVars, PRICE_TOKENS, stripBidiIsolates, orderFee, PLAN_PRICES, priceVarsWith, proBreakEvenOrders, proBreakEvenOrdersShown, suggestedPrice, usdCentsToEgp, usdPriceParts } from "./pricing.lib";
 
 describe("PLAN_PRICES", () => {
   it("matches the agreed prices", () => {
     expect(PLAN_PRICES.free).toEqual({ orderFeeCents: 3, aiCredits: 120, emails: 500 });
+    expect(PLAN_PRICES.growth).toEqual({ monthlyCents: 1000, aiCredits: 600, emails: 3000 });
     expect(PLAN_PRICES.pro).toEqual({ monthlyCents: 2900, aiCredits: 2000, emails: 10_000 });
     expect(PLAN_PRICES.emailPack).toEqual({ emails: 1000, cents: 150 });
     expect(PLAN_PRICES.creditPack).toEqual({ credits: 100, cents: 100 });
@@ -33,13 +34,19 @@ describe("usdPriceParts", () => {
 describe("marketingPriceVars", () => {
   it("fills every price token in EGP with the billing module's format (number then EGP)", () => {
     const vars = marketingPriceVars(50, "en");
-    expect(vars).toMatchObject({ orderFee: "≈ 1.50 EGP", pro: "≈ 1,450 EGP", topUpMin: "≈ 250 EGP", topUpMax: "≈ 50,000 EGP" });
+    expect(vars).toMatchObject({ orderFee: "≈ 1.50 EGP", topUpMin: "≈ 250 EGP", topUpMax: "≈ 50,000 EGP" });
     for (const value of Object.values(marketingPriceVars(50, "ar"))) expect(value).not.toMatch(/[$]|USD|دولار/);
   });
 
+  it("shows Growth and Pro at the hand-set EGP price, never a converted one", () => {
+    expect(marketingPriceVars(50, "en")).toMatchObject({ growth: "499 EGP", pro: "1,499 EGP" });
+    expect(marketingPriceVars(53.9007, "ar").pro).toBe("\u20661,499\u2069 جنيه");
+    expect(marketingPriceVars(53.9007, "ar", { isolate: false }).growth).toBe("499 جنيه");
+  });
+
   it("writes جنيه in Arabic with the number isolated, or plain for meta text", () => {
-    expect(marketingPriceVars(53.9007, "ar").pro).toBe("≈ \u20661,563\u2069 جنيه");
-    expect(marketingPriceVars(53.9007, "ar", { isolate: false }).pro).toBe("≈ 1,563 جنيه");
+    expect(marketingPriceVars(53.9007, "ar").orderFee).toBe("≈ \u20661.62\u2069 جنيه");
+    expect(marketingPriceVars(53.9007, "ar", { isolate: false }).orderFee).toBe("≈ 1.62 جنيه");
     expect(stripBidiIsolates("a\u2066b\u2069")).toBe("ab");
   });
 
@@ -87,29 +94,48 @@ describe("usdCentsToEgp", () => {
   });
 });
 
+describe("growthBreakEvenOrders", () => {
+  it("is where the order fees reach Growth's price, shown rounded up to 50", () => {
+    expect(growthBreakEvenOrders()).toBe(334);
+    expect(growthBreakEvenOrdersShown()).toBe(350);
+  });
+});
+
 describe("estimatePlans", () => {
-  it("charges Free per order and Pro a flat price", () => {
+  it("charges Free per order and Growth and Pro a flat price", () => {
     expect(estimatePlans({ orders: 100 })).toEqual({
       freeCents: 300,
+      growthCents: 1000,
       proCents: 2900,
       cheaper: "free",
-      savingCents: 2600,
+      savingCents: 700,
     });
   });
 
-  it("makes Pro cheaper past the break-even", () => {
+  it("makes Growth cheaper past the break-even", () => {
     const estimate = estimatePlans({ orders: 2000 });
-    expect(estimate.cheaper).toBe("pro");
+    expect(estimate.cheaper).toBe("growth");
     expect(estimate.freeCents).toBe(6000);
-    expect(estimate.savingCents).toBe(3100);
+    expect(estimate.savingCents).toBe(5000);
   });
 
   it("counts only orders: emails and packs are not in the estimate", () => {
-    expect(estimatePlans({ orders: 0 })).toEqual({ freeCents: 0, proCents: 2900, cheaper: "free", savingCents: 2900 });
+    expect(estimatePlans({ orders: 0 })).toEqual({ freeCents: 0, growthCents: 1000, proCents: 2900, cheaper: "free", savingCents: 1000 });
   });
 
   it("treats a negative order count as none", () => {
     expect(estimatePlans({ orders: -5 }).freeCents).toBe(0);
+  });
+});
+
+describe("estimatePlansLocal", () => {
+  it("prices Growth and Pro from the hand-set table and Free at the rate", () => {
+    expect(estimatePlansLocal({ orders: 100, currency: "EGP", rate: 50 })).toEqual({ free: 150, growth: 499, pro: 1499, cheaper: "free", saving: 349 });
+    expect(estimatePlansLocal({ orders: 1000, currency: "USD", rate: 1 })).toEqual({ free: 30, growth: 10, pro: 29, cheaper: "growth", saving: 20 });
+  });
+
+  it("calls it even when both cost the same", () => {
+    expect(estimatePlansLocal({ orders: 1000, currency: "SAR", rate: 35 / 30 })).toMatchObject({ free: 35, growth: 35, cheaper: "same", saving: 0 });
   });
 });
 

@@ -15,11 +15,14 @@ import { ComparePlans } from "@/components/marketing/pricing/compare-plans";
 import { PlanCards } from "@/components/marketing/pricing/plan-cards";
 import { getMarketingPriceVars, getMarketingUsdRates } from "@/lib/marketing/exchange-rate.server";
 import { localizedUrl, pageMetadata } from "@/lib/marketing/metadata.lib";
-import { PLAN_PRICES, PRICE_TOKENS, fillPriceTokens, formatNumber, metaUsdPriceVars, proBreakEvenOrdersShown } from "@/lib/marketing/pricing.lib";
+import { PRICE_TOKENS, fillPriceTokens, formatNumber, growthBreakEvenOrdersShown, metaUsdPriceVars } from "@/lib/marketing/pricing.lib";
 import { withPrices } from "@/components/marketing/pricing/with-prices";
 import { CONTACT } from "@/lib/marketing/site.lib";
 import { breadcrumbSchema } from "@/lib/marketing/structured-data.lib";
 
+// The page stays static HTML (`ensureStatic = "navigation"` on the marketing layout): plan prices in the
+// visitor's currency and the monthly / yearly switch are picked in the browser (`PlanPricingProvider`),
+// never rendered per country on the server. Meta and JSON-LD use the USD prices (`metaUsdPriceVars`).
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   return pageMetadata({ locale, page: "pricing", path: "/pricing", values: { ...(await getMarketingPriceVars(locale, { isolate: false })), ...metaUsdPriceVars(locale) } });
@@ -34,8 +37,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
   ]);
   const prices = {
     ...PRICE_TOKENS,
-    proCredits: formatNumber(PLAN_PRICES.pro.aiCredits),
-    breakEven: formatNumber(proBreakEvenOrdersShown()),
+    breakEven: formatNumber(growthBreakEvenOrdersShown()),
   };
 
   const included = [
@@ -69,7 +71,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
         <Container className="pb-14 min-[861px]:pb-[72px]">
           <h2 className="sr-only">{t("plans.heading")}</h2>
           {/* Above the fold: no fade-in, so the cards paint with the server HTML (a late reveal was the LCP). */}
-          <PlanCards reveal={false} />
+          <PlanCards reveal={false} switches />
           <Reveal className="mx-auto mt-7 flex max-w-[880px] flex-wrap justify-center gap-x-[22px] gap-y-2.5 text-sm text-[#3f5358] dark:text-ink-700">
             {included.map((item) => (
               <span key={item.label} className="inline-flex items-center gap-1.5">

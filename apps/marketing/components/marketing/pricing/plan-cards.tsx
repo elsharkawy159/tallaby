@@ -1,97 +1,119 @@
 import { Check } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
+import type { PriceCurrency } from "@workspace/lib/billing/plan-prices";
 import { cn } from "@workspace/ui/lib/utils";
-import { PLANS } from "@workspace/lib/plans";
 import { Num } from "@/components/marketing/site/layout-primitives";
 import { Reveal } from "@/components/marketing/site/reveal.client";
 import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.client";
+import { PRICE_CURRENCIES } from "@/lib/marketing/currency.lib";
 import { getTallabyPayFacts, type TallabyPayRefresh } from "@/lib/marketing/tallaby-pay.server";
-import { PLAN_PRICES, formatNumber, usdPriceParts } from "@/lib/marketing/pricing.lib";
-import { PlanPrice } from "./plan-price.client";
+import { formatNumber, usdPriceParts } from "@/lib/marketing/pricing.lib";
+import { BillingSwitch } from "./billing-switch.client";
+import { CurrencySwitch } from "./currency-switch.client";
+import { type PlanCardId, planCardLimits } from "./plan-cards.lib";
+import { PaidPlanPrice, PlanPrice } from "./plan-price.client";
 
 /**
- * The Free and Pro cards, on the home page and /pricing. Every number comes
- * from the code (`@workspace/lib/plans`, `@workspace/lib/billing`). Prices
- * show in the visitor's currency (owner, 2026-11-09), formatted by
- * `PlanPrice` from `VisitorPricesProvider`'s rates: EGP on the server render
- * (the dashboard wallet's live rate and rounding), then the visitor's own
- * currency when we have a rate for it. The billed USD price sits in small
- * text above it (owner, 2026-12-01). The pages stay static.
+ * The Free, Growth and Pro cards, on the home page and /pricing. Every number
+ * comes from the code (`@workspace/lib/plans`, `@workspace/lib/billing`).
+ * Growth and Pro show the hand-set price of the visitor's currency
+ * (`@workspace/lib/billing/plan-prices`), Free its order fee in the same
+ * currency at the live rate. The currency and the monthly / yearly choice live
+ * in `PlanPricingProvider` (the (site) layout), picked in the browser, so the
+ * pages stay static.
  *
+ * `switches`: the monthly / yearly and currency switches above the cards (/pricing).
  * `reveal={false}` where the cards are above the fold (/pricing): a `Reveal`
  * keeps them at opacity 0 until hydration, which made them the page's late LCP.
  * `payRefresh`: how long Tallaby Pay's switch is kept (the home page: a minute; /pricing: with its rates).
  */
-export async function PlanCards({ reveal = true, payRefresh = "threeHours" }: { reveal?: boolean; payRefresh?: TallabyPayRefresh } = {}) {
+export async function PlanCards({
+  reveal = true,
+  switches = false,
+  payRefresh = "threeHours",
+}: { reveal?: boolean; switches?: boolean; payRefresh?: TallabyPayRefresh } = {}) {
   const Card = reveal ? Reveal : "article";
   const [t, locale, tallabyPay] = await Promise.all([getTranslations("pricing.plans"), getLocale(), getTallabyPayFacts(payRefresh)]);
-  const { free, pro } = PLAN_PRICES;
+  const labels = t.raw("currency") as Record<string, string>;
   const usd = (cents: number) => t.rich("usd", { ...usdPriceParts(cents), num: (chunks) => <Num>{chunks}</Num> });
 
-  // On both cards (owner, 2026-12-03). Tallaby Pay only while its switch is on (docs/marketing-site-rules.md).
+  // The limits every card lists, from the plans module.
+  const limitFeatures = (plan: PlanCardId) => {
+    const limits = planCardLimits(plan);
+    return [
+      t("featureStores", { count: formatNumber(limits.stores), stores: limits.stores }),
+      t("featureCredits", { count: formatNumber(limits.aiCreditsMonthly) }),
+      t("featureEmails", { count: formatNumber(limits.emailsMonthly) }),
+      limits.storeLanguages === null
+        ? t("featureLanguagesUnlimited")
+        : t("featureLanguages", { count: formatNumber(limits.storeLanguages), n: limits.storeLanguages }),
+      t("featureStaff", { count: formatNumber(limits.staff), n: limits.staff }),
+    ];
+  };
+  // On every card (owner, 2026-12-03). Tallaby Pay only while its switch is on (docs/marketing-site-rules.md).
   const shared = [...(tallabyPay?.live ? [t("featureTallabyPay")] : []), t("featureSupport")];
+  const paidPrice = (plan: "growth" | "pro") => (
+    <PaidPlanPrice plan={plan} labels={labels} perMonth={t("perMonth")} note={t("paidNote")} yearlyNote={t("yearlyNote", { price: "{price}" })} />
+  );
 
+  const freeFee = planCardLimits("free").orderFeeCents ?? 0;
   const cards = [
     {
       plan: "free" as const,
       name: t("freeName"),
       latinName: false,
       tagline: t("freeTagline"),
-      cents: free.orderFeeCents,
-      usd: usd(free.orderFeeCents),
-      per: t("perOrder"),
-      note: t("freeNote"),
+      price: <PlanPrice cents={freeFee} usd={usd(freeFee)} per={t("perOrder")} note={t("freeNote")} inverted />,
       cta: t("freeCta"),
       // The most used plan (owner, 2026-11-16): the highlighted card, in the brand colour.
       tone: "amber" as const,
       featured: true,
       ribbon: t("freeRibbon"),
-      features: [
-        t("featureProducts"),
-        t("featureOrders"),
-        t("featureVisits"),
-        t("featureCredits", { count: formatNumber(free.aiCredits) }),
-        t("featureEmails", { count: formatNumber(free.emails) }),
-        t("featureOrderWhatsapp"),
-        t("featureOrderEmail"),
-        ...shared,
-      ],
+      features: [t("featureProducts"), t("featureOrders"), ...limitFeatures("free"), t("featureOrderWhatsapp"), ...shared],
+    },
+    {
+      plan: "growth" as const,
+      name: t("growthName"),
+      latinName: true,
+      tagline: t("growthTagline"),
+      price: paidPrice("growth"),
+      cta: t("growthCta"),
+      tone: "outline" as const,
+      featured: false,
+      ribbon: null,
+      features: [t("featureEverything"), t("featureOrdersNoFee"), ...limitFeatures("growth"), ...shared],
     },
     {
       plan: "pro" as const,
       name: t("proName"),
       latinName: locale === "en",
       tagline: t("proTagline"),
-      cents: pro.monthlyCents,
-      usd: usd(pro.monthlyCents),
-      per: t("perMonth"),
-      note: t("proNote"),
+      price: paidPrice("pro"),
       cta: t("proCta"),
       tone: "teal" as const,
       featured: false,
       ribbon: t("proRibbon"),
-      features: [
-        t("featureEverything"),
-        t("featureOrdersNoFee"),
-        t("featureProducts"),
-        t("featureVisits"),
-        t("featureCredits", { count: formatNumber(pro.aiCredits) }),
-        t("featureEmails", { count: formatNumber(pro.emails) }),
-        t("featureStores", { count: formatNumber(PLANS.pro.maxStores), stores: PLANS.pro.maxStores }),
-        ...shared,
-      ],
+      features: [t("featureEverythingGrowth"), t("featureOrdersNoFee"), ...limitFeatures("pro"), ...shared],
     },
   ];
 
+  const currencyNames = Object.fromEntries(PRICE_CURRENCIES.map((code) => [code, t(`currencyName.${code}`)])) as Record<PriceCurrency, string>;
+
   return (
     <>
-      <div className="mx-auto grid max-w-[520px] gap-5 min-[861px]:max-w-[880px] min-[861px]:grid-cols-2">
+      {switches ? (
+        <div className="mb-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+          <BillingSwitch label={t("billingLabel")} monthly={t("monthly")} yearly={t("yearly")} badge={t("yearlyBadge")} />
+          <CurrencySwitch label={t("currencyLabel")} names={currencyNames} />
+        </div>
+      ) : null}
+      <div className="mx-auto grid max-w-[520px] gap-5 min-[1001px]:max-w-[1120px] min-[1001px]:grid-cols-3">
         {cards.map((card) => (
           <Card
             {...(reveal ? { as: "article" } : {})}
-            key={card.name}
+            key={card.plan}
             className={cn(
-              "relative flex flex-col gap-3.5 rounded-card border p-6 min-[641px]:rounded-card-lg min-[641px]:p-8",
+              "relative flex flex-col gap-3.5 rounded-card border p-6 min-[641px]:rounded-card-lg min-[641px]:p-8 min-[1001px]:p-7",
               card.featured ? "border-teal-900 bg-teal-900 text-white shadow-raise" : "border-line bg-surface shadow-soft",
             )}
           >
@@ -111,8 +133,8 @@ export async function PlanCards({ reveal = true, payRefresh = "threeHours" }: { 
                 <h3 className={cn("text-[22px] font-bold", card.featured ? "text-white" : "text-ink-900", card.latinName && "font-latin")}>{card.name}</h3>
                 <p className={cn("text-sm", card.featured ? "text-white/75" : "text-ink-500")}>{card.tagline}</p>
               </div>
-              <PlanPrice cents={card.cents} usd={card.usd} per={card.per} note={card.note} inverted={card.featured} />
-              <SignupTrigger tone={card.tone} plan={card.plan === "pro" ? "pro" : undefined} className="w-full">
+              {card.price}
+              <SignupTrigger tone={card.tone} plan={card.plan === "free" ? undefined : card.plan} className="w-full">
                 {card.cta}
               </SignupTrigger>
               <ul className={cn("m-0 mt-1 flex list-none flex-col gap-2.5 p-0 text-[14.5px]", card.featured ? "text-white/90" : "text-ink-700")}>

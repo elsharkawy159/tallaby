@@ -34,17 +34,19 @@ const GROUP_ICONS: Record<CompareGroupId, LucideIcon> = {
   account: UserRound,
 };
 
-/** Shared by the sticky plan bar, the group headers and every table, so the columns line up. */
-const COLS = "grid grid-cols-[minmax(0,1fr)_76px_76px] min-[641px]:grid-cols-[minmax(0,1fr)_150px_150px] min-[861px]:grid-cols-[minmax(0,1fr)_210px_210px]";
+/** Shared by the sticky plan bar, the group headers and every table, so the three plan columns line up. */
+const COLS =
+  "grid grid-cols-[minmax(0,1fr)_62px_62px_62px] min-[641px]:grid-cols-[minmax(0,1fr)_118px_118px_118px] min-[861px]:grid-cols-[minmax(0,1fr)_170px_170px_170px]";
 /** Group headers span the full width on phones, and line up with the plan columns from 641px. */
-const SUMMARY_COLS = "block min-[641px]:grid min-[641px]:grid-cols-[minmax(0,1fr)_150px_150px] min-[861px]:grid-cols-[minmax(0,1fr)_210px_210px]";
-const PLAN_COL = "w-[76px] min-[641px]:w-[150px] min-[861px]:w-[210px]";
-/** The Pro column's tint, unbroken from the sticky bar to the last row. */
+const SUMMARY_COLS =
+  "block min-[641px]:grid min-[641px]:grid-cols-[minmax(0,1fr)_118px_118px_118px] min-[861px]:grid-cols-[minmax(0,1fr)_170px_170px_170px]";
+const PLAN_COL = "w-[62px] min-[641px]:w-[118px] min-[861px]:w-[170px]";
+/** The Pro column's tint, unbroken from the sticky bar to the last row (Pro only). */
 const PRO_TINT = "bg-tint/70";
 
 /**
- * "Compare plans": every live feature, grouped like a Shopify-style plan
- * table (owner, 2026-11-12). Server-rendered; each group is a native
+ * "Compare plans": every live feature, grouped in a plan table with Free,
+ * Growth and Pro columns (owner, 2026-11-12; Growth 2026-12-19). Server-rendered; each group is a native
  * `<details>` holding a real `<table>` (row headers, sr-only column headers),
  * and the plan bar sticks under the site header. The only client part is the
  * open/close-all button, which also folds the groups after the first on phones.
@@ -62,7 +64,12 @@ export async function ComparePlans() {
       );
     }
     return (
-      <span className={cn("block text-[12.5px] leading-snug text-pretty min-[641px]:text-[14px]", strong ? "font-bold text-ink-900" : "font-semibold text-ink-600")}>
+      <span
+        className={cn(
+          "block text-[12px] leading-snug break-words text-pretty min-[641px]:text-[14px]",
+          strong ? "font-bold text-ink-900" : "font-semibold text-ink-600",
+        )}
+      >
         {withPrices(t(`compare.values.${value.key}`, { ...PRICE_TOKENS, ...value.values }))}
       </span>
     );
@@ -84,12 +91,17 @@ export async function ComparePlans() {
             <span className="text-[13px] font-semibold text-ink-500 min-[641px]:text-sm">{t("compare.featureCol")}</span>
           </div>
           <PlanHead name={t("plans.freeName")} price={withPrices(t("compare.headFree", PRICE_TOKENS))}>
-            <SignupTrigger tone="outline" size="sm" className="mt-2 hidden w-full min-[861px]:inline-flex">
-              {t("plans.freeCta")}
+            <SignupTrigger tone="outline" size="sm" className={HEAD_CTA}>
+              {t("compare.ctaFree")}
+            </SignupTrigger>
+          </PlanHead>
+          <PlanHead name="Growth" latin price={withPrices(t("compare.headGrowth", PRICE_TOKENS))}>
+            <SignupTrigger tone="outline" size="sm" plan="growth" className={HEAD_CTA}>
+              {t("plans.growthCta")}
             </SignupTrigger>
           </PlanHead>
           <PlanHead name="Pro" latin price={withPrices(t("compare.headPro", PRICE_TOKENS))} className={cn(PRO_TINT, "rounded-se-card")}>
-            <SignupTrigger tone="amber" size="sm" plan="pro" className="mt-2 hidden w-full min-[861px]:inline-flex">
+            <SignupTrigger tone="amber" size="sm" plan="pro" className={HEAD_CTA}>
               {t("plans.proCta")}
             </SignupTrigger>
           </PlanHead>
@@ -119,6 +131,7 @@ export async function ComparePlans() {
                   <ChevronDown className="ms-auto size-5 flex-none text-ink-500 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
                 </h3>
                 <span aria-hidden className="hidden min-[641px]:block" />
+                <span aria-hidden className="hidden min-[641px]:block" />
                 <span aria-hidden className={cn(PRO_TINT, "hidden min-[641px]:block", last && "group-not-open:rounded-ee-card")} />
               </summary>
 
@@ -128,11 +141,13 @@ export async function ComparePlans() {
                   <col />
                   <col className={PLAN_COL} />
                   <col className={PLAN_COL} />
+                  <col className={PLAN_COL} />
                 </colgroup>
                 <thead className="sr-only">
                   <tr>
                     <th scope="col">{t("compare.featureCol")}</th>
                     <th scope="col">{t("plans.freeName")}</th>
+                    <th scope="col">Growth</th>
                     <th scope="col">Pro</th>
                   </tr>
                 </thead>
@@ -142,12 +157,13 @@ export async function ComparePlans() {
                     const lastRow = last && rowIndex === group.rows.length - 1;
                     return (
                       <tr key={row.id} className="border-t border-line-soft">
-                        <th scope="row" className="px-4 py-3.5 text-start align-top font-normal min-[641px]:px-6 min-[641px]:py-4">
+                        <th scope="row" className="py-3.5 ps-4 pe-2 text-start align-top font-normal min-[641px]:px-6 min-[641px]:py-4">
                           <span className="block text-[14px] leading-snug font-semibold text-ink-900 min-[641px]:text-[15px]">{t(`compare.rows.${row.id}.label`)}</span>
                           <span className="mt-1 block text-[12.5px] leading-relaxed text-pretty text-ink-500 min-[641px]:text-[13.5px]">{t(`compare.rows.${row.id}.desc`)}</span>
                         </th>
-                        <td className="px-1.5 py-3.5 text-center align-top min-[641px]:px-3 min-[641px]:py-4">{cell(row.free, strong)}</td>
-                        <td className={cn(PRO_TINT, "px-1.5 py-3.5 text-center align-top min-[641px]:px-3 min-[641px]:py-4", lastRow && "rounded-ee-card")}>
+                        <td className={CELL}>{cell(row.free, strong)}</td>
+                        <td className={CELL}>{cell(row.growth, strong)}</td>
+                        <td className={cn(PRO_TINT, CELL, lastRow && "rounded-ee-card")}>
                           {cell(row.pro, strong)}
                         </td>
                       </tr>
@@ -165,11 +181,15 @@ export async function ComparePlans() {
   );
 }
 
+const CELL = "px-1 py-3.5 text-center align-top min-[641px]:px-3 min-[641px]:py-4";
+/** The head buttons show where the columns are wide enough for them. */
+const HEAD_CTA = "mt-2 hidden w-full px-3 min-[961px]:inline-flex";
+
 function PlanHead({ name, latin, price, className, children }: { name: string; latin?: boolean; price: React.ReactNode; className?: string; children?: React.ReactNode }) {
   return (
-    <div className={cn("flex flex-col items-center justify-end px-1.5 py-3 text-center min-[641px]:px-4 min-[641px]:py-5", className)}>
-      <span className={cn("text-[15px] leading-tight font-bold text-ink-900 min-[641px]:text-[19px]", latin && "font-latin")}>{name}</span>
-      <span className="mt-1 text-[11.5px] leading-snug text-pretty text-ink-500 min-[641px]:text-[13px]">{price}</span>
+    <div className={cn("flex min-w-0 flex-col items-center justify-end px-1 py-3 text-center min-[641px]:px-3 min-[641px]:py-5", className)}>
+      <span className={cn("text-[13px] leading-tight font-bold break-words text-ink-900 min-[641px]:text-[19px]", latin && "font-latin")}>{name}</span>
+      <span className="mt-1 text-[11px] leading-snug break-words text-pretty text-ink-500 min-[641px]:text-[13px]">{price}</span>
       {children}
     </div>
   );
