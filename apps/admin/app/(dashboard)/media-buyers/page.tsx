@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Badge } from "@workspace/ui/components/badge";
 import { Card, CardContent } from "@workspace/ui/components/card";
+import { SocialIcon } from "@workspace/store-sections/social-icon";
 import { cn } from "@workspace/ui/lib/utils";
 import { listMediaBuyerReports, listMediaBuyersAdmin } from "@workspace/lib/admin/server";
 import { validateAdminAccess } from "@/lib/auth/admin-auth";
@@ -121,7 +122,8 @@ async function ProfilesList({ status }: { status: "pending" | "approved" | "paus
                 {links.length > 0 ? (
                   <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                     {links.map(([key, value]) => (
-                      <li key={key}>
+                      <li key={key} className="flex items-center gap-1.5">
+                        <SocialIcon platform={key} className="size-4 shrink-0" />
                         <span className="text-muted-foreground">{LINK_LABELS[key] ?? key}: </span>
                         {isHttpsLink(value) ? (
                           <a className="underline" href={value} target="_blank" rel="noopener noreferrer nofollow">

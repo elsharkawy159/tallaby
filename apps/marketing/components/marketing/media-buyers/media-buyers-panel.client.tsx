@@ -1,13 +1,17 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
+import { Phone } from "lucide-react";
+import { SocialIcon } from "@workspace/store-sections/social-icon";
 import { useLocale, useTranslations } from "next-intl";
-import { MEDIA_BUYER_BUCKET, MEDIA_BUYER_CHARGE_MODELS, MEDIA_BUYER_LINK_KEYS, MEDIA_BUYER_PLATFORMS, mediaBuyerPhotoProblem } from "@workspace/lib/media-buyers";
+import { MEDIA_BUYER_BUCKET, MEDIA_BUYER_CHARGE_MODELS, MEDIA_BUYER_PLATFORMS, mediaBuyerPhotoProblem } from "@workspace/lib/media-buyers";
 import type { OwnMediaBuyerProfile } from "@workspace/lib/media-buyers";
 import { cn } from "@workspace/ui/lib/utils";
 import { GoogleButton } from "@workspace/ui/components/google-button";
 import { CtaButton, ctaButtonVariants } from "@/components/marketing/site/cta-button";
 import { Field, TextArea, TextInput } from "@/components/marketing/site/field";
+import { MediaBuyerLinks } from "./media-buyer-links.client";
 import type { MediaBuyerErrorKey, MediaBuyerLoadResult } from "./media-buyers.dto";
 import {
   MEDIA_BUYER_AUTH_ERROR_PARAM,
@@ -25,6 +29,12 @@ import {
   saveMediaBuyerProfile,
   sendMediaBuyerSignInLink,
 } from "./media-buyers.server";
+
+// The phone input brings the phone-number rules (libphonenumber): loaded only once someone is signed in and sees the form.
+const MediaBuyerPhone = dynamic(() => import("./media-buyer-phone.client"), {
+  ssr: false,
+  loading: () => <div aria-hidden className="h-[50px] rounded-[14px] border-[1.5px] border-line-strong bg-surface" />,
+});
 
 type Notice = { tone: "ok" | "error"; text: string } | null;
 
@@ -379,8 +389,17 @@ function ProfileForm({
             <TextInput id="mb-email" type="email" dir="ltr" autoComplete="email" value={values.email} maxLength={254} className={invalidClass("email")} onChange={(event) => set("email", event.target.value)} />
             {err("email")}
           </Field>
-          <Field label={t("fields.phone")} htmlFor="mb-phone">
-            <TextInput id="mb-phone" type="tel" dir="ltr" autoComplete="tel" value={values.phone} maxLength={40} className={invalidClass("phone")} onChange={(event) => set("phone", event.target.value)} />
+          <Field
+            label={
+              <span className="inline-flex items-center gap-1.5">
+                <Phone aria-hidden className="size-4 text-slate-ink" />
+                {t("fields.phone")}
+                <SocialIcon platform="whatsapp" className="size-4 text-[#25D366]" />
+              </span>
+            }
+            htmlFor="mb-phone"
+          >
+            <MediaBuyerPhone id="mb-phone" defaultValue={values.phone} invalid={bad.includes("phone")} onValueChange={(phone) => set("phone", phone)} />
             <p className="mt-1.5 mb-0 text-xs text-slate-ink">{t("fields.phoneHelp")}</p>
             {err("phone")}
           </Field>
@@ -388,22 +407,7 @@ function ProfileForm({
         <div className="grid gap-3">
           <b className="text-sm text-ink-700">{t("fields.links")}</b>
           <span className="-mt-2 text-xs text-slate-ink">{t("fields.linksHelp")}</span>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {MEDIA_BUYER_LINK_KEYS.map((key) => (
-              <Field key={key} label={t(`links.${key}`)} htmlFor={`mb-link-${key}`}>
-                <TextInput
-                  id={`mb-link-${key}`}
-                  type={key === "whatsapp" ? "text" : "url"}
-                  dir="ltr"
-                  value={values.links[key]}
-                  maxLength={300}
-                  placeholder={key === "whatsapp" ? "01012345678" : "https://"}
-                  className={invalidClass("links")}
-                  onChange={(event) => set("links", { ...values.links, [key]: event.target.value })}
-                />
-              </Field>
-            ))}
-          </div>
+          <MediaBuyerLinks values={values.links} onChange={(key, value) => set("links", { ...values.links, [key]: value })} />
           {err("links")}
         </div>
       </div>

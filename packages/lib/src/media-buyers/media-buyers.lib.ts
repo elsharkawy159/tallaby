@@ -7,6 +7,7 @@
  * seller: signing in creates no seller, store or wallet.
  */
 import { z } from "zod";
+import { SOCIAL_PLATFORM_KEYS, normalizeSocialLink } from "@workspace/store-sections/social";
 
 export const MEDIA_BUYER_CHARGE_MODELS = ["fixed", "percent", "both"] as const;
 export type MediaBuyerChargeModel = (typeof MEDIA_BUYER_CHARGE_MODELS)[number];
@@ -17,9 +18,23 @@ export type MediaBuyerStatus = (typeof MEDIA_BUYER_STATUSES)[number];
 export const MEDIA_BUYER_PLATFORMS = ["meta", "tiktok", "google", "snapchat", "other"] as const;
 export type MediaBuyerPlatform = (typeof MEDIA_BUYER_PLATFORMS)[number];
 
-export const MEDIA_BUYER_LINK_KEYS = ["whatsapp", "facebook", "instagram", "tiktok", "website", "other"] as const;
+/**
+ * Link keys a profile can hold: the shared social platform keys
+ * (`@workspace/store-sections/social`, the same as a store's social links),
+ * a portfolio `website`, and the older `other`. Profiles saved before the
+ * shared list (whatsapp, facebook, instagram, tiktok, website, other) are all
+ * still valid. `other` is no longer offered in the form but is kept when saved.
+ */
+export const MEDIA_BUYER_LINK_KEYS = [...SOCIAL_PLATFORM_KEYS, "website", "other"] as const;
 export type MediaBuyerLinkKey = (typeof MEDIA_BUYER_LINK_KEYS)[number];
 export type MediaBuyerLinks = Partial<Record<MediaBuyerLinkKey, string>>;
+
+/** The links the form offers, in order: WhatsApp first, the portfolio website last. */
+export const MEDIA_BUYER_FORM_LINK_KEYS = ["whatsapp", "facebook", "instagram", "tiktok", "youtube", "linkedin", "x", "snapchat", "telegram", "website"] as const satisfies readonly MediaBuyerLinkKey[];
+
+export function isMediaBuyerLinkKey(key: string): key is MediaBuyerLinkKey {
+  return (MEDIA_BUYER_LINK_KEYS as readonly string[]).includes(key);
+}
 
 export const MEDIA_BUYER_REPORT_STATUSES = ["open", "resolved"] as const;
 export type MediaBuyerReportStatus = (typeof MEDIA_BUYER_REPORT_STATUSES)[number];
@@ -133,10 +148,30 @@ export function whatsappUrl(link: string | null, phone: string): string {
   return normalized ? `https://wa.me/${normalized.slice(1)}` : "";
 }
 
+/**
+ * The canonical https link for what the buyer typed for one link key, or null.
+ * WhatsApp takes a number or a wa.me link, the shared social platforms follow
+ * `normalizeSocialLink` (a handle or a link on the platform's own domains),
+ * and `website` / `other` take any public https address.
+ */
+export function normalizeMediaBuyerLink(key: string, raw: string): string | null {
+  const value = typeof raw === "string" ? raw.trim() : "";
+  if (!value || value.length > MEDIA_BUYER_LINK_MAX || !isMediaBuyerLinkKey(key)) return null;
+  // Only https: the shared social rules would upgrade an http link, this directory refuses it.
+  if (/^http:/i.test(value)) return null;
+  if (key === "whatsapp") return normalizeWhatsappLink(value);
+  if (key === "website" || key === "other") {
+    const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`;
+    return isMediaBuyerHttpsUrl(withScheme) ? withScheme : null;
+  }
+  const link = normalizeSocialLink(key, value);
+  return link && link.length <= MEDIA_BUYER_LINK_MAX ? link : null;
+}
+
 const cleanedLinks = z.record(z.string(), z.unknown()).transform((input, ctx) => {
   const out: MediaBuyerLinks = {};
   for (const key of Object.keys(input)) {
-    if (!(MEDIA_BUYER_LINK_KEYS as readonly string[]).includes(key)) {
+    if (!isMediaBuyerLinkKey(key)) {
       ctx.addIssue({ code: "custom", message: "invalid_link", path: [key] });
       continue;
     }
@@ -148,21 +183,9 @@ const cleanedLinks = z.record(z.string(), z.unknown()).transform((input, ctx) =>
     }
     const value = raw.trim();
     if (!value) continue;
-    if (value.length > MEDIA_BUYER_LINK_MAX) {
-      ctx.addIssue({ code: "custom", message: "invalid_link", path: [key] });
-      continue;
-    }
-    if (key === "whatsapp") {
-      const link = normalizeWhatsappLink(value);
-      if (!link) ctx.addIssue({ code: "custom", message: "invalid_link", path: [key] });
-      else out.whatsapp = link;
-      continue;
-    }
-    if (!isMediaBuyerHttpsUrl(value)) {
-      ctx.addIssue({ code: "custom", message: "invalid_link", path: [key] });
-      continue;
-    }
-    out[key as MediaBuyerLinkKey] = value;
+    const link = normalizeMediaBuyerLink(key, value);
+    if (!link) ctx.addIssue({ code: "custom", message: "invalid_link", path: [key] });
+    else out[key] = link;
   }
   return out;
 });

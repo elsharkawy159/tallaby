@@ -2,16 +2,19 @@
 
 import { useState, useTransition } from "react";
 import Image from "next/image";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Facebook, Flag, Globe, Instagram, Link2, LoaderCircle, Mail, MessageCircle, Music2, Phone } from "lucide-react";
+import { Flag, Globe, Link2, LoaderCircle, Mail, MessageCircle, Phone } from "lucide-react";
 import {
   MEDIA_BUYER_CHARGE_MODELS,
+  MEDIA_BUYER_LINK_KEYS,
   MEDIA_BUYER_PLATFORMS,
   MEDIA_BUYER_REASON_MAX,
   type MediaBuyerCard,
   type MediaBuyerLinkKey,
 } from "@workspace/lib/media-buyers";
+import { getSocialPlatform } from "@workspace/store-sections/social";
+import { SocialIcon } from "@workspace/store-sections/social-icon";
 import { Field, Modal, NativeSelect, SellerButton, SellerCard, StatusBadge, Tag, TextArea } from "@/components/seller-ui";
 import { useRouter } from "@/i18n/navigation";
 import { reportMediaBuyerAction } from "./media-buyers.server";
@@ -71,14 +74,13 @@ export function MediaBuyerFiltersBar({ chargeModel, minYears, platform }: { char
   );
 }
 
-const LINK_ICONS: Partial<Record<MediaBuyerLinkKey, typeof Globe>> = {
-  facebook: Facebook,
-  instagram: Instagram,
-  tiktok: Music2,
-  website: Globe,
-  other: Link2,
-};
-const LINK_KEYS = ["facebook", "instagram", "tiktok", "website", "other"] as const;
+// Every stored link but WhatsApp (it has its own button above); the shared platforms show their brand logo.
+const LINK_KEYS = MEDIA_BUYER_LINK_KEYS.filter((key) => key !== "whatsapp");
+
+function LinkIcon({ linkKey }: { linkKey: MediaBuyerLinkKey }) {
+  if (getSocialPlatform(linkKey)) return <SocialIcon platform={linkKey} className="size-4" />;
+  return linkKey === "website" ? <Globe aria-hidden /> : <Link2 aria-hidden />;
+}
 
 function initialsOf(name: string): string {
   const letters = name
@@ -92,6 +94,8 @@ function initialsOf(name: string): string {
 /** One approved buyer: photo or initials, facts, an expandable about text, contact buttons and Report. */
 export function MediaBuyerCardView({ card }: { card: MediaBuyerCard }) {
   const t = useTranslations("mediaBuyers");
+  const locale = useLocale() === "en" ? "en" : "ar";
+  const linkLabel = (key: MediaBuyerLinkKey) => getSocialPlatform(key)?.label[locale] ?? t(`links.${key}`);
   const [expanded, setExpanded] = useState(false);
   const long = card.about.length > ABOUT_EXCERPT;
   const about = expanded || !long ? card.about : `${card.about.slice(0, ABOUT_EXCERPT).trimEnd()}…`;
@@ -154,11 +158,10 @@ export function MediaBuyerCardView({ card }: { card: MediaBuyerCard }) {
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             {socialLinks.map(({ key, href }) => {
-              const Icon = LINK_ICONS[key] ?? Link2;
               return (
                 <SellerButton key={key} variant="mini" size="xs" data-phone-icon asChild>
-                  <a href={href} target="_blank" rel="noopener noreferrer nofollow" aria-label={t(`links.${key}`)} title={t(`links.${key}`)}>
-                    <Icon aria-hidden />
+                  <a href={href} target="_blank" rel="noopener noreferrer nofollow" aria-label={linkLabel(key)} title={linkLabel(key)}>
+                    <LinkIcon linkKey={key} />
                   </a>
                 </SellerButton>
               );

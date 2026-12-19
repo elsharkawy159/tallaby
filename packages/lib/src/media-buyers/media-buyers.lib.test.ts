@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { parseSellerPhone } from "../sellers/seller-phone.lib";
 import {
   isOwnMediaBuyerPhotoPath,
   buildMediaBuyerPhotoPath,
   mediaBuyerProfileInputSchema,
   needsReReview,
+  MEDIA_BUYER_FORM_LINK_KEYS,
+  MEDIA_BUYER_LINK_KEYS,
   normalizeContactPhone,
+  normalizeMediaBuyerLink,
   normalizeWhatsappLink,
   parseMediaBuyerFilters,
   whatsappUrl,
@@ -194,5 +198,55 @@ describe("parseMediaBuyerFilters", () => {
   });
   it("exposes the page size", () => {
     expect(MEDIA_BUYERS_PAGE_SIZE).toBe(24);
+  });
+});
+
+describe("link keys", () => {
+  it("keeps every key a profile could hold before the shared platform list", () => {
+    for (const key of ["whatsapp", "facebook", "instagram", "tiktok", "website", "other"]) {
+      expect(MEDIA_BUYER_LINK_KEYS as readonly string[]).toContain(key);
+    }
+  });
+  it("offers only keys the schema accepts", () => {
+    for (const key of MEDIA_BUYER_FORM_LINK_KEYS) expect(MEDIA_BUYER_LINK_KEYS as readonly string[]).toContain(key);
+    expect(MEDIA_BUYER_FORM_LINK_KEYS).toContain("youtube");
+    expect(MEDIA_BUYER_FORM_LINK_KEYS).toContain("website");
+  });
+  it("accepts the new platforms and turns handles into links", () => {
+    const out = mediaBuyerProfileInputSchema.parse({
+      ...base,
+      links: { tiktok: "@omar.ads", youtube: "https://youtube.com/@omar", linkedin: "linkedin.com/in/omar", telegram: "omar_ads" },
+    });
+    expect(out.links).toEqual({
+      tiktok: "https://www.tiktok.com/@omar.ads",
+      youtube: "https://youtube.com/@omar",
+      linkedin: "https://linkedin.com/in/omar",
+      telegram: "https://t.me/omar_ads",
+    });
+  });
+  it("keeps the older other key and rejects a link on the wrong platform", () => {
+    expect(mediaBuyerProfileInputSchema.parse({ ...base, links: { other: "https://omar.example.com/me" } }).links).toEqual({ other: "https://omar.example.com/me" });
+    expect(normalizeMediaBuyerLink("facebook", "https://evil.com/omar")).toBeNull();
+    expect(normalizeMediaBuyerLink("youtube", "http://youtube.com/@omar")).toBeNull();
+    expect(normalizeMediaBuyerLink("website", "omar.example.com")).toBe("https://omar.example.com");
+    expect(normalizeMediaBuyerLink("website", "javascript:alert(1)")).toBeNull();
+    expect(normalizeMediaBuyerLink("nope", "https://x.com")).toBeNull();
+  });
+});
+
+describe("phone input value handoff", () => {
+  // What the shared PhoneInput sends (parseSellerPhone().value) must be accepted by the profile schema.
+  it.each([
+    ["01012345678", "EG", "+201012345678"],
+    ["+967 730 102 337", "EG", "+967730102337"],
+    ["0551234567", "SA", "+966551234567"],
+  ])("%s in %s becomes %s", (typed, country, expected) => {
+    const sent = parseSellerPhone(typed, country as never)?.value ?? "";
+    expect(normalizeContactPhone(sent)).toBe(expected);
+    expect(mediaBuyerProfileInputSchema.parse({ ...base, phone: sent }).phone).toBe(expected);
+  });
+  it("sends an empty value for a number that is not valid, which the schema rejects", () => {
+    expect(parseSellerPhone("123", "EG")).toBeNull();
+    expect(mediaBuyerProfileInputSchema.safeParse({ ...base, phone: "" }).success).toBe(false);
   });
 });

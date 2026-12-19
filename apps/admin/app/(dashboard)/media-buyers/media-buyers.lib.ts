@@ -1,3 +1,4 @@
+import { SOCIAL_PLATFORMS } from "@workspace/store-sections/social";
 import type { MediaBuyerChargeModel, MediaBuyerPlatform, MediaBuyerStatus } from "@workspace/lib/media-buyers";
 
 export const TABS = ["pending", "approved", "paused", "rejected", "reports"] as const;
@@ -37,10 +38,7 @@ export const PLATFORM_LABELS: Record<MediaBuyerPlatform, string> = {
 };
 
 export const LINK_LABELS: Record<string, string> = {
-  whatsapp: "WhatsApp",
-  facebook: "Facebook",
-  instagram: "Instagram",
-  tiktok: "TikTok",
+  ...Object.fromEntries(SOCIAL_PLATFORMS.map((platform) => [platform.key, platform.label.en])),
   website: "Website",
   other: "Other",
 };

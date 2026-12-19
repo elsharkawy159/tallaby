@@ -68,9 +68,11 @@
         "platformsHelp": "Pick the ones you work on.",
         "email": "Email",
         "phone": "Phone",
-        "phoneHelp": "Like 01012345678 or +966501234567.",
+        "phoneHelp": "Pick your country, then type your number. Sellers can message you on WhatsApp.",
+        "phoneCountry": "Country code",
+        "phonePlaceholder": "01012345678",
         "links": "Links",
-        "linksHelp": "Optional. https links only. For WhatsApp you can type the number.",
+        "linksHelp": "Optional. Tap a platform, then add your link or handle. For WhatsApp, type the number.",
         "contactTitle": "Contact details",
         "contactHelp": "Sellers see these after your profile is approved."
       },
@@ -92,7 +94,11 @@
         "instagram": "Instagram",
         "tiktok": "TikTok",
         "website": "Portfolio website",
-        "other": "Other link"
+        "other": "Other link",
+        "whatsappPlaceholder": "01012345678",
+        "invalid": "This is not a valid {platform} link.",
+        "invalidWhatsapp": "Type a WhatsApp number or a wa.me link.",
+        "remove": "Remove {platform}"
       },
       "actions": {
         "save": "Save profile",
@@ -115,7 +121,7 @@
         "about": "Write 20 to 1000 characters about you.",
         "email": "Enter a valid email.",
         "phone": "Enter a valid phone number.",
-        "links": "Check the links: https only.",
+        "links": "Check your links.",
         "platforms": "Pick a valid platform.",
         "chargeModel": "Pick how you charge."
       },
