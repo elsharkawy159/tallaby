@@ -1,16 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { AI_CREDITS_MONTHLY_NOT_ACTIVATED, canCreateStore, canUseStoreLanguages, getMaxStoreLanguages, getMaxStores, getPlanLimits, hasFeature, resolvePlanId } from "./index";
+import { AI_CREDITS_WEEKLY_NOT_ACTIVATED, aiCreditsMonthlyShown, canCreateStore, canUseStoreLanguages, getMaxStoreLanguages, getMaxStores, getPlanLimits, hasFeature, resolvePlanId } from "./index";
 import { isProActive } from "../billing/billing.lib";
 
 describe("getPlanLimits", () => {
-  it("gives the Free plan a limit of 3 stores", () => {
-    expect(getPlanLimits("free").maxStores).toBe(3);
+  it("gives the Free plan a limit of 1 store", () => {
+    expect(getPlanLimits("free").maxStores).toBe(1);
+  });
+
+  it("defines the Growth plan", () => {
+    expect(getPlanLimits("growth")).toEqual({
+      maxStores: 5,
+      aiCreditsWeekly: 150,
+      emailsMonthly: 3000,
+      maxStoreLanguages: 3,
+      maxStaff: 5,
+      ai: true,
+      advancedSettings: false,
+      customDomain: true,
+      removeTallabyBadge: false,
+    });
   });
 
   it("gives the Pro plan a limit of 10 stores (owner, 2026-11-18)", () => {
     expect(getPlanLimits("pro").maxStores).toBe(10);
     expect(getMaxStores("pro")).toBe(10);
-    expect(getMaxStores("free")).toBe(3);
+    expect(getMaxStores("free")).toBe(1);
+    expect(getMaxStores("growth")).toBe(5);
   });
 
   it("falls back to Free for an unknown plan", () => {
@@ -28,16 +43,18 @@ describe("resolvePlanId", () => {
     expect(resolvePlanId("free")).toBe("free");
     expect(resolvePlanId("FREE ")).toBe("free");
     expect(resolvePlanId("pro")).toBe("pro");
+    expect(resolvePlanId("GROWTH")).toBe("growth");
     expect(resolvePlanId("enterprise")).toBe("free");
   });
 });
 
 describe("canCreateStore", () => {
-  it("allows a third store when the seller has two", () => {
-    expect(canCreateStore("free", 2)).toBe(true);
+  it("allows the first store and refuses a second on Free", () => {
+    expect(canCreateStore("free", 0)).toBe(true);
+    expect(canCreateStore("free", 1)).toBe(false);
   });
 
-  it("refuses a fourth store when the seller has three", () => {
+  it("refuses when a Free seller already has three stores (kept, never deleted)", () => {
     expect(canCreateStore("free", 3)).toBe(false);
   });
 
@@ -72,9 +89,13 @@ describe("hasFeature", () => {
   it("gives both plans AI, and only credits, emails and stores differ (owner, 2026-11-03, 2026-11-18)", () => {
     expect(hasFeature("free", "ai")).toBe(true);
     expect(hasFeature("free", "advancedSettings")).toBe(false);
-    expect(getPlanLimits("free").aiCreditsMonthly).toBe(100);
-    expect(getPlanLimits("pro").aiCreditsMonthly).toBe(2000);
-    expect(AI_CREDITS_MONTHLY_NOT_ACTIVATED).toBe(10);
+    expect(getPlanLimits("free").aiCreditsWeekly).toBe(30);
+    expect(getPlanLimits("growth").aiCreditsWeekly).toBe(150);
+    expect(getPlanLimits("pro").aiCreditsWeekly).toBe(500);
+    expect(aiCreditsMonthlyShown("free")).toBe(120);
+    expect(aiCreditsMonthlyShown("growth")).toBe(600);
+    expect(aiCreditsMonthlyShown("pro")).toBe(2000);
+    expect(AI_CREDITS_WEEKLY_NOT_ACTIVATED).toBe(3);
     expect(getPlanLimits("free").emailsMonthly).toBe(500);
     expect(getPlanLimits("pro").emailsMonthly).toBe(10000);
     expect(hasFeature("pro", "removeTallabyBadge")).toBe(false);

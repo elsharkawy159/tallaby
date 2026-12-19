@@ -6,7 +6,7 @@ import {
 } from "@workspace/lib/billing";
 import type { DocsKnowledgePage } from "@workspace/lib/docs/docs-knowledge/server";
 import { normalizeDocsSearch } from "@workspace/lib/docs/docs-search";
-import { AI_CREDITS_MONTHLY_NOT_ACTIVATED, PLANS } from "@workspace/lib/plans";
+import { AI_CREDITS_WEEKLY_NOT_ACTIVATED, PLANS, aiCreditsMonthlyShown } from "@workspace/lib/plans";
 import type { StoreHealth } from "@workspace/lib/stores/health";
 import { hasMateWord } from "./mate-intent.lib";
 import type { MateHistoryItem, MateLocale } from "./mate.dto";
@@ -53,8 +53,8 @@ const usd = (cents: number) => `$${(cents / 100).toFixed(cents % 100 === 0 ? 0 :
 /** Plan facts from code, never typed numbers. */
 export function planFactsText(): string {
   return [
-    `Free plan: no monthly price; ${usd(FREE_ORDER_FEE_USD_CENTS)} per order from the store wallet; up to ${PLANS.free.maxStores} stores; ${PLANS.free.aiCreditsMonthly} AI points a month (${AI_CREDITS_MONTHLY_NOT_ACTIVATED} a month before the first wallet top-up).`,
-    `Pro plan: ${usd(PRO_MONTHLY_USD_CENTS)} a month from the store wallet; no order fee; up to ${PLANS.pro.maxStores} stores; ${PLANS.pro.aiCreditsMonthly} AI points a month.`,
+    `Free plan: no monthly price; ${usd(FREE_ORDER_FEE_USD_CENTS)} per order from the store wallet; up to ${PLANS.free.maxStores} stores; ${aiCreditsMonthlyShown("free")} AI points a month (${AI_CREDITS_WEEKLY_NOT_ACTIVATED * 4} a month before the first wallet top-up).`,
+    `Pro plan: ${usd(PRO_MONTHLY_USD_CENTS)} a month from the store wallet; no order fee; up to ${PLANS.pro.maxStores} stores; ${aiCreditsMonthlyShown("pro")} AI points a month.`,
     `Extra AI points: ${CREDIT_PACK_CREDITS} for ${usd(CREDIT_PACK_USD_CENTS)} from the wallet. 1 AI point per AI action; a Tallaby Mate answer by AI costs 1 point.`,
   ].join("\n");
 }

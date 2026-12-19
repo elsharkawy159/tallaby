@@ -1,4 +1,4 @@
-import { AI_CREDITS_MONTHLY_NOT_ACTIVATED, getPlanLimits } from "../plans";
+import { AI_CREDITS_WEEKLY_NOT_ACTIVATED, getPlanLimits } from "../plans";
 
 /** Which monthly allowance applies now, and the key that loads it once per period. */
 export function aiCreditAllowance(input: {
@@ -15,14 +15,14 @@ export function aiCreditAllowance(input: {
   month: string;
 }): { plan: "free" | "pro"; allowance: number; period: string; notActivated: boolean; stopped: boolean } {
   if (input.isPro) {
-    return { plan: "pro", allowance: getPlanLimits("pro").aiCreditsMonthly, period: `pro:${input.planExpiresAt ?? "open"}`, notActivated: false, stopped: false };
+    return { plan: "pro", allowance: getPlanLimits("pro").aiCreditsWeekly, period: `pro:${input.planExpiresAt ?? "open"}`, notActivated: false, stopped: false };
   }
   if (input.locked && input.trialOver) {
     return { plan: "free", allowance: 0, period: `free-ended:${input.month}`, notActivated: true, stopped: true };
   }
   return input.locked
-    ? { plan: "free", allowance: AI_CREDITS_MONTHLY_NOT_ACTIVATED, period: `free-locked:${input.month}`, notActivated: true, stopped: false }
-    : { plan: "free", allowance: getPlanLimits("free").aiCreditsMonthly, period: `free:${input.month}`, notActivated: false, stopped: false };
+    ? { plan: "free", allowance: AI_CREDITS_WEEKLY_NOT_ACTIVATED, period: `free-locked:${input.month}`, notActivated: true, stopped: false }
+    : { plan: "free", allowance: getPlanLimits("free").aiCreditsWeekly, period: `free:${input.month}`, notActivated: false, stopped: false };
 }
 
 /** `locked`: a not-activated key, in the trial (`free-locked`) or after it (`free-ended`, allowance 0). */

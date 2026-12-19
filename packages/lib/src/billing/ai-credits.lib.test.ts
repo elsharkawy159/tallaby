@@ -5,12 +5,12 @@ describe("aiCreditAllowance", () => {
   const base = { isPro: false, planExpiresAt: null, locked: false, month: "2026-11" };
 
   it("gives Free its normal allowance when activated", () => {
-    expect(aiCreditAllowance(base)).toEqual({ plan: "free", allowance: 100, period: "free:2026-11", notActivated: false, stopped: false });
+    expect(aiCreditAllowance(base)).toEqual({ plan: "free", allowance: 30, period: "free:2026-11", notActivated: false, stopped: false });
   });
 
-  it("gives 10 under its own key when locked", () => {
-    expect(aiCreditAllowance({ ...base, locked: true })).toEqual({ plan: "free", allowance: 10, period: "free-locked:2026-11", notActivated: true, stopped: false });
-    expect(aiCreditAllowance({ ...base, locked: true, trialOver: false }).allowance).toBe(10);
+  it("gives the not-activated allowance under its own key when locked", () => {
+    expect(aiCreditAllowance({ ...base, locked: true })).toEqual({ plan: "free", allowance: 3, period: "free-locked:2026-11", notActivated: true, stopped: false });
+    expect(aiCreditAllowance({ ...base, locked: true, trialOver: false }).allowance).toBe(3);
   });
 
   it("gives 0 under its own key once the trial's days are over (not activated)", () => {
@@ -24,13 +24,13 @@ describe("aiCreditAllowance", () => {
   });
 
   it("ignores the trial on an activated seller and on Pro", () => {
-    expect(aiCreditAllowance({ ...base, locked: false, trialOver: true })).toMatchObject({ allowance: 100, period: "free:2026-11", stopped: false });
-    expect(aiCreditAllowance({ ...base, isPro: true, locked: true, trialOver: true })).toMatchObject({ plan: "pro", allowance: 2000, stopped: false });
+    expect(aiCreditAllowance({ ...base, locked: false, trialOver: true })).toMatchObject({ allowance: 30, period: "free:2026-11", stopped: false });
+    expect(aiCreditAllowance({ ...base, isPro: true, locked: true, trialOver: true })).toMatchObject({ plan: "pro", allowance: 500, stopped: false });
   });
 
   it("ignores the lock on Pro", () => {
     const pro = aiCreditAllowance({ ...base, isPro: true, planExpiresAt: "2026-12-01", locked: true });
-    expect(pro).toEqual({ plan: "pro", allowance: 2000, period: "pro:2026-12-01", notActivated: false, stopped: false });
+    expect(pro).toEqual({ plan: "pro", allowance: 500, period: "pro:2026-12-01", notActivated: false, stopped: false });
   });
 });
 

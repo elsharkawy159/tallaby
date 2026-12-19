@@ -5,7 +5,7 @@ import { estimatePlans, fillPriceTokens, formatEgp, formatUsd, marketingPriceVar
 
 describe("PLAN_PRICES", () => {
   it("matches the agreed prices", () => {
-    expect(PLAN_PRICES.free).toEqual({ orderFeeCents: 3, aiCredits: 100, emails: 500 });
+    expect(PLAN_PRICES.free).toEqual({ orderFeeCents: 3, aiCredits: 120, emails: 500 });
     expect(PLAN_PRICES.pro).toEqual({ monthlyCents: 2900, aiCredits: 2000, emails: 10_000 });
     expect(PLAN_PRICES.emailPack).toEqual({ emails: 1000, cents: 150 });
     expect(PLAN_PRICES.creditPack).toEqual({ credits: 100, cents: 100 });

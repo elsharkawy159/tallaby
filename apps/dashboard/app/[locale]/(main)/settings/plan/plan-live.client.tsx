@@ -15,7 +15,7 @@ import {
   TOP_UP_MIN_USD_CENTS,
 } from "@workspace/lib/billing";
 import type { AiCreditStatus } from "@workspace/lib/billing/credits";
-import { AI_CREDITS_MONTHLY_NOT_ACTIVATED, PLANS } from "@workspace/lib/plans";
+import { AI_CREDITS_WEEKLY_NOT_ACTIVATED, PLANS, aiCreditsMonthlyShown } from "@workspace/lib/plans";
 import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.client";
 import { Note, PageContainer, PageHeader, SellerButton, SellerCard, Tag, TwoColumns } from "@/components/seller-ui";
 import { formatDate, formatNumber, formatWalletMoney } from "@/lib/i18n/format";
@@ -122,8 +122,8 @@ export function PlanLive(props: PlanLiveProps) {
       <TwoColumns className="items-stretch gap-3.5">
         {(
           [
-            { id: "free", price: t("freePrice", { amount: usd(0) }), fee: usd(FREE_ORDER_FEE_USD_CENTS), credits: credits.notActivated ? credits.monthlyAllowance : PLANS.free.aiCreditsMonthly, emails: PLANS.free.emailsMonthly, stores: PLANS.free.maxStores, current: !isPro },
-            { id: "pro", price: t("proPrice", { amount: usd(PRO_MONTHLY_USD_CENTS) }), fee: t("noFee"), credits: PLANS.pro.aiCreditsMonthly, emails: PLANS.pro.emailsMonthly, stores: PLANS.pro.maxStores, current: isPro },
+            { id: "free", price: t("freePrice", { amount: usd(0) }), fee: usd(FREE_ORDER_FEE_USD_CENTS), credits: credits.notActivated ? credits.monthlyAllowance : aiCreditsMonthlyShown("free"), emails: PLANS.free.emailsMonthly, stores: PLANS.free.maxStores, current: !isPro },
+            { id: "pro", price: t("proPrice", { amount: usd(PRO_MONTHLY_USD_CENTS) }), fee: t("noFee"), credits: aiCreditsMonthlyShown("pro"), emails: PLANS.pro.emailsMonthly, stores: PLANS.pro.maxStores, current: isPro },
           ] as const
         ).map((plan) => (
           <SellerCard
@@ -219,8 +219,8 @@ export function PlanLive(props: PlanLiveProps) {
         {credits.notActivated && (
           <Note tone="amber" className="mt-3">
             {credits.stopped
-              ? t("creditsStopped", { full: PLANS.free.aiCreditsMonthly, min: usd(TOP_UP_MIN_USD_CENTS) })
-              : t("creditsNotActivated", { locked: AI_CREDITS_MONTHLY_NOT_ACTIVATED, full: PLANS.free.aiCreditsMonthly, min: usd(TOP_UP_MIN_USD_CENTS) })}{" "}
+              ? t("creditsStopped", { full: aiCreditsMonthlyShown("free"), min: usd(TOP_UP_MIN_USD_CENTS) })
+              : t("creditsNotActivated", { locked: AI_CREDITS_WEEKLY_NOT_ACTIVATED * 4, full: aiCreditsMonthlyShown("free"), min: usd(TOP_UP_MIN_USD_CENTS) })}{" "}
             <Link href="/wallet" className="underline underline-offset-2">
               {t("topUpFirst")}
             </Link>

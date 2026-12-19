@@ -14,7 +14,8 @@ export type PlanFeatures = {
 
 export type PlanLimits = PlanFeatures & {
   maxStores: number;
-  aiCreditsMonthly: number;
+  /** AI credits granted each Cairo week (Saturday start); no roll-over (owner, 2026-12-19). */
+  aiCreditsWeekly: number;
   /** Campaign emails a month, shared across the seller's stores (owner, 2026-11-04). */
   emailsMonthly: number;
   /** Content languages per store (ROADMAP.md F-144, owner 2026-12-13); null = unlimited. */
@@ -29,8 +30,8 @@ export type PlanLimits = PlanFeatures & {
 
 export const PLANS = {
   free: {
-    maxStores: 3,
-    aiCreditsMonthly: 100,
+    maxStores: 1,
+    aiCreditsWeekly: 30,
     emailsMonthly: 500,
     maxStoreLanguages: 2,
     maxStaff: 2,
@@ -40,12 +41,24 @@ export const PLANS = {
     customDomain: true,
     removeTallabyBadge: false,
   },
+  // Between Free and Pro (owner, 2026-12-19): no order fee.
+  growth: {
+    maxStores: 5,
+    aiCreditsWeekly: 150,
+    emailsMonthly: 3000,
+    maxStoreLanguages: 3,
+    maxStaff: 5,
+    ai: true,
+    advancedSettings: false,
+    customDomain: true,
+    removeTallabyBadge: false,
+  },
   // Owner: credits, campaign emails, the order fee, the store limit
   // (10 stores, owner 2026-11-18) and languages per store (unlimited,
   // owner 2026-12-13) are the only differences.
   pro: {
     maxStores: 10,
-    aiCreditsMonthly: 2000,
+    aiCreditsWeekly: 500,
     emailsMonthly: 10000,
     maxStoreLanguages: null,
     maxStaff: 10,
@@ -57,13 +70,17 @@ export const PLANS = {
 } as const satisfies Record<string, PlanLimits>;
 
 /**
- * AI requests a month for a Free seller who isn't activated yet (order lock,
- * ROADMAP.md F-68), in place of Free's `aiCreditsMonthly`. Pro is never locked.
- * 5 since 2026-12-02 (owner; it was 20).
+ * AI requests a week for a Free seller who isn't activated yet (order lock,
+ * ROADMAP.md F-68), in place of Free's `aiCreditsWeekly`. Pro is never locked.
  */
-export const AI_CREDITS_MONTHLY_NOT_ACTIVATED = 10;
+export const AI_CREDITS_WEEKLY_NOT_ACTIVATED = 3;
 
 export type PlanId = keyof typeof PLANS;
+
+/** The weekly grant shown as a monthly figure (weekly x 4), for pricing and plan pages. */
+export function aiCreditsMonthlyShown(plan: string | null | undefined): number {
+  return getPlanLimits(plan).aiCreditsWeekly * 4;
+}
 
 export const DEFAULT_PLAN: PlanId = "free";
 

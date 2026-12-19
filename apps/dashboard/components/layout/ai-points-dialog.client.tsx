@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { LoaderCircle, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { CREDIT_PACK_CREDITS, CREDIT_PACK_USD_CENTS, TOP_UP_MIN_USD_CENTS } from "@workspace/lib/billing";
-import { PLANS } from "@workspace/lib/plans";
+import { aiCreditsMonthlyShown } from "@workspace/lib/plans";
 import { Button } from "@workspace/ui/components/button";
 import {
   Dialog,
@@ -81,7 +81,7 @@ export function AiPointsDialog() {
               ? t("buy.body", { balance: usd(offer.walletUsdCents) })
               : offer.mode === "topUp"
                 ? t("topUp.body", { min })
-                : t("activate.body", { count: PLANS.free.aiCreditsMonthly, min })}
+                : t("activate.body", { count: aiCreditsMonthlyShown("free"), min })}
           </DialogDescription>
         </DialogHeader>
 

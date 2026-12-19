@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FREE_ORDER_FEE_USD_CENTS, PRO_MONTHLY_USD_CENTS } from "@workspace/lib/billing";
-import { PLANS } from "@workspace/lib/plans";
+import { PLANS, aiCreditsMonthlyShown } from "@workspace/lib/plans";
 import type { StoreHealth } from "@workspace/lib/stores/health";
 import { buildMatePrompt, healthFactsText, MATE_SYSTEM_RULES, mentionsPlans, planFactsText } from "./mate-prompt.lib";
 
@@ -39,7 +39,7 @@ describe("planFactsText", () => {
     const text = planFactsText();
     expect(text).toContain(`up to ${PLANS.free.maxStores} stores`);
     expect(text).toContain(`up to ${PLANS.pro.maxStores} stores`);
-    expect(text).toContain(`${PLANS.pro.aiCreditsMonthly} AI points`);
+    expect(text).toContain(`${aiCreditsMonthlyShown("pro")} AI points`);
     expect(text).toContain(`$${(PRO_MONTHLY_USD_CENTS / 100).toFixed(0)} a month`);
     expect(text).toContain(`$${(FREE_ORDER_FEE_USD_CENTS / 100).toFixed(2)} per order`);
   });

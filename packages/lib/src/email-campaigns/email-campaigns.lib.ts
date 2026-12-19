@@ -49,6 +49,7 @@ export type EmailCampaignLimits = {
 
 export const EMAIL_CAMPAIGN_LIMITS: Record<PlanId, EmailCampaignLimits> = {
   free: { campaignsPerDay: 1, maxRecipients: 500, testSendsPerCampaign: 5, winbackPerStorePerDay: 50 },
+  growth: { campaignsPerDay: 1, maxRecipients: 3_000, testSendsPerCampaign: 5, winbackPerStorePerDay: 50 },
   pro: { campaignsPerDay: 1, maxRecipients: 10_000, testSendsPerCampaign: 5, winbackPerStorePerDay: 50 },
 };
 

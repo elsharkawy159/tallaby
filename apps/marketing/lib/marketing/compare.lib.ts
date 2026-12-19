@@ -176,7 +176,7 @@ export const COMPARE_GROUPS: readonly { id: string; icon: LucideIcon; rows: read
       { id: "aiImages", tallaby: "n" }, // photos are read as input, never generated or edited
       { id: "aiAssistant", tallaby: "n" }, // no chat assistant inside the dashboard yet
       { id: "mcp", tallaby: "y" }, // F-29 OAuth + /mcp product tools (Claude, ChatGPT)
-      { id: "aiLimits", tallaby: "y" }, // PLANS.*.aiCreditsMonthly (100 / 2,000), stated on /pricing
+      { id: "aiLimits", tallaby: "y" }, // aiCreditsMonthlyShown (120 / 2,000), stated on /pricing
       { id: "aiStoreBuilder", tallaby: "n" }, // F-82 off (STORE_BUILDER_AI_ENABLED)
     ],
   },

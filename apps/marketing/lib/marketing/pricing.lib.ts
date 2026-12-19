@@ -11,7 +11,7 @@ import {
   usdCentsToPiastres,
 } from "@workspace/lib/billing";
 import { ORDER_GRACE_DAYS_NEW } from "@workspace/lib/billing/order-grace";
-import { PLANS } from "@workspace/lib/plans";
+import { PLANS, aiCreditsMonthlyShown } from "@workspace/lib/plans";
 
 /**
  * Marketing-site price maths. Every number comes from the billing and plans
@@ -40,8 +40,8 @@ export function usdCentsToEgp(usdCents: number, rate: number): number {
 export const formatEgp = (egp: number) => egp.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
 export const PLAN_PRICES = {
-  free: { orderFeeCents: FREE_ORDER_FEE_USD_CENTS, aiCredits: PLANS.free.aiCreditsMonthly, emails: PLANS.free.emailsMonthly },
-  pro: { monthlyCents: PRO_MONTHLY_USD_CENTS, aiCredits: PLANS.pro.aiCreditsMonthly, emails: PLANS.pro.emailsMonthly },
+  free: { orderFeeCents: FREE_ORDER_FEE_USD_CENTS, aiCredits: aiCreditsMonthlyShown("free"), emails: PLANS.free.emailsMonthly },
+  pro: { monthlyCents: PRO_MONTHLY_USD_CENTS, aiCredits: aiCreditsMonthlyShown("pro"), emails: PLANS.pro.emailsMonthly },
   emailPack: { emails: EMAIL_PACK_EMAILS, cents: EMAIL_PACK_USD_CENTS },
   creditPack: { credits: CREDIT_PACK_CREDITS, cents: CREDIT_PACK_USD_CENTS },
   topUp: { minCents: TOP_UP_MIN_USD_CENTS, maxCents: TOP_UP_MAX_USD_CENTS },

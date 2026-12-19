@@ -6,7 +6,7 @@ import { logServerError } from "@workspace/db/log";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { getPlatformSettingsForAdmin, type AdminPlatformSettings } from "@workspace/lib/admin/server";
 import { FEE_TRIAL_DAYS, STANDARD_FEE_MIN_PIASTRES } from "@workspace/lib/orders/platform-fee";
-import { DEFAULT_PLAN, PLANS, type PlanId } from "@workspace/lib/plans";
+import { DEFAULT_PLAN, PLANS, aiCreditsMonthlyShown, type PlanId } from "@workspace/lib/plans";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { AdminTable, type AdminTableColumn } from "../_components/admin-table/admin-table";
 import { formatAdminDate, localizedText } from "../stores/stores.lib";
@@ -210,7 +210,7 @@ async function SettingsContent() {
                     </span>
                   ),
                   maxStores: <span className="tabular-nums">{plan.maxStores}</span>,
-                  aiCredits: <span className="tabular-nums">{plan.aiCreditsMonthly}</span>,
+                  aiCredits: <span className="tabular-nums">{aiCreditsMonthlyShown(id)}</span>,
                   emails: <span className="tabular-nums">{plan.emailsMonthly.toLocaleString()}</span>,
                   features: (
                     <div className="flex flex-wrap gap-1">
