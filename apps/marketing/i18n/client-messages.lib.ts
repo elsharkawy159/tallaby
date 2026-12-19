@@ -29,6 +29,7 @@ export const MARKETING_CLIENT_NAMESPACES = [
   "careers",
   "common",
   "contact",
+  "mediaBuyers",
   "home.hero.live",
   "nav",
   "pricing.estimate",

@@ -1,0 +1,134 @@
+{
+  "meta": {
+    "mediaBuyers": {
+      "title": "Media buyers: offer your service to sellers",
+      "description": "Make your media buyer profile once. After a review, Tallaby sellers see it and contact you directly."
+    }
+  },
+  "siteFooter": {
+    "mediaBuyers": "Media buyers"
+  },
+  "mediaBuyers": {
+    "eyebrow": "For media buyers",
+    "title": "Offer your service to <em>Tallaby sellers</em>",
+    "lead": "Make one profile. After we review it, sellers can see it and contact you.",
+    "cta": "Start your profile",
+    "benefits": {
+      "title": "Why Tallaby",
+      "one": { "title": "Sellers who need ads", "body": "Tallaby sellers browse media buyers and pick one." },
+      "two": { "title": "Direct contact", "body": "Sellers reach you on WhatsApp or by phone. No middleman." },
+      "three": { "title": "You set your price", "body": "A fixed fee, a share of sales, or both. The deal is between you and the seller." }
+    },
+    "how": {
+      "title": "How it works",
+      "one": { "title": "Sign in", "body": "With Google, or with a link sent to your email." },
+      "two": { "title": "Fill your profile", "body": "Photo, experience, about you and how to reach you." },
+      "three": { "title": "We review it", "body": "Usually within a few days. If we say no, we tell you why." },
+      "four": { "title": "Sellers contact you", "body": "Your profile shows to sellers inside Tallaby." }
+    },
+    "panel": {
+      "title": "Media buyer profile",
+      "loading": "Loading...",
+      "signIn": {
+        "title": "Sign in first",
+        "lead": "We do not make a store for you. Signing in only saves your profile.",
+        "google": "Continue with Google",
+        "or": "or",
+        "emailLabel": "Email",
+        "emailPlaceholder": "name@example.com",
+        "send": "Email me a sign-in link",
+        "sending": "Sending...",
+        "sent": "We sent a sign-in link to {email}. Open your email and tap it.",
+        "authError": "Could not sign in. Please try again."
+      },
+      "signedAs": "Account: {email}",
+      "signOut": "Sign out",
+      "status": {
+        "pending": { "title": "Your profile is in review", "body": "We will tell you when it is approved. Sellers cannot see it until then." },
+        "approved": { "title": "Sellers can see your profile", "body": "They can view it and contact you." },
+        "rejected": { "title": "We did not approve your profile", "body": "Reason: {reason}. Edit your profile and save it to be reviewed again." },
+        "rejectedNoReason": { "title": "We did not approve your profile", "body": "Edit your profile and save it to be reviewed again." },
+        "paused": { "title": "Your profile is paused", "body": "Sellers cannot see it now. You can resume it any time." },
+        "pausedByAdmin": { "title": "We paused your profile", "body": "Sellers cannot see it now. Contact us to learn why." }
+      },
+      "reviewNote": "Changing your name, photo, about text or contact details sends an approved profile back to review. Changing years, price type or platforms is saved right away.",
+      "fields": {
+        "photo": "Photo",
+        "photoHelp": "JPEG, PNG or WebP, up to 2 MB.",
+        "photoChoose": "Choose a photo",
+        "photoChange": "Change photo",
+        "photoRemove": "Remove photo",
+        "photoAlt": "Your photo",
+        "name": "Name",
+        "years": "Years of experience",
+        "about": "About you",
+        "aboutHelp": "20 to 1000 characters. What you offer and what you achieved.",
+        "charge": "How you charge",
+        "platforms": "Platforms",
+        "platformsHelp": "Pick the ones you work on.",
+        "email": "Email",
+        "phone": "Phone",
+        "phoneHelp": "Like 01012345678 or +966501234567.",
+        "links": "Links",
+        "linksHelp": "Optional. https links only. For WhatsApp you can type the number.",
+        "contactTitle": "Contact details",
+        "contactHelp": "Sellers see these after your profile is approved."
+      },
+      "charge": {
+        "fixed": "Fixed fee",
+        "percent": "% of sales",
+        "both": "Both"
+      },
+      "platforms": {
+        "meta": "Meta",
+        "tiktok": "TikTok",
+        "google": "Google",
+        "snapchat": "Snapchat",
+        "other": "Other"
+      },
+      "links": {
+        "whatsapp": "WhatsApp",
+        "facebook": "Facebook",
+        "instagram": "Instagram",
+        "tiktok": "TikTok",
+        "website": "Portfolio website",
+        "other": "Other link"
+      },
+      "actions": {
+        "save": "Save profile",
+        "create": "Send profile for review",
+        "saving": "Saving...",
+        "saved": "Saved.",
+        "savedReview": "Saved. Your profile is now in review.",
+        "pause": "Pause my profile",
+        "resume": "Resume my profile",
+        "delete": "Delete my profile",
+        "deleteTitle": "Delete your profile?",
+        "deleteBody": "Your profile and photo are removed for good. You can make a new one later.",
+        "deleteConfirm": "Yes, delete",
+        "cancel": "Cancel",
+        "uploading": "Uploading photo..."
+      },
+      "invalid": {
+        "displayName": "Enter a name of 2 to 80 characters.",
+        "yearsExperience": "Enter years from 0 to 50.",
+        "about": "Write 20 to 1000 characters about you.",
+        "email": "Enter a valid email.",
+        "phone": "Enter a valid phone number.",
+        "links": "Check the links: https only.",
+        "platforms": "Pick a valid platform.",
+        "chargeModel": "Pick how you charge."
+      },
+      "errors": {
+        "unauthenticated": "Your session ended. Please sign in again.",
+        "rateLimited": "Too many tries. Wait a little, then try again.",
+        "invalidInput": "Check your profile details and try again.",
+        "invalidPhoto": "This photo is not valid. Use JPEG, PNG or WebP up to 2 MB.",
+        "emailNotConfirmed": "Your email is not confirmed. Sign in with the email link or with Google.",
+        "notFound": "There is no profile.",
+        "invalidState": "This can not be done now.",
+        "generic": "Something went wrong. Please try again."
+      }
+    }
+  }
+}

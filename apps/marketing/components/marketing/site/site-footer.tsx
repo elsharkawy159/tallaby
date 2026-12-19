@@ -48,6 +48,7 @@ export async function SiteFooter() {
         { href: "/affiliates", label: t("affiliates") },
         { href: "/blog", label: t("blog") },
         { href: "/changelog", label: t("changelog") },
+        { href: "/media-buyers", label: t("mediaBuyers") },
       ],
     },
     {
