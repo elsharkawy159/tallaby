@@ -119,6 +119,15 @@ export async function sendStoreStaffAddedEmail(params: {
   return postEmail('store-staff-added', params)
 }
 
+/**
+ * A media buyer's profile was approved or rejected (ROADMAP.md F-149, 0215).
+ * The backend re-reads the profile (status, address and reason are the row's
+ * own) and mails once per decision. Best effort: a failure never fails the review.
+ */
+export async function sendMediaBuyerReviewedEmail(userId: string): Promise<EmailResult> {
+  return postEmail('media-buyer-reviewed', { userId })
+}
+
 /** Seller onboarding mail for a new store. */
 export async function sendStoreCreatedEmail(storeId: string): Promise<EmailResult> {
   return postEmail('store-created', { storeId })

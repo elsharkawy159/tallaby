@@ -17,6 +17,7 @@ export {
   sendRefundIssuedEmail,
   sendAccountDeletionCodeEmail,
   sendStoreCreatedEmail,
+  sendMediaBuyerReviewedEmail,
   sendStoreStaffAddedEmail,
   sendStoreWalletTopUpEmail,
   sendTallabyPayKycRejectedEmail,

@@ -33,6 +33,7 @@ import { sendFeeTrialReminder } from "../lib/fee-trial-reminder";
 import { sendSellerSetupReminder } from "../lib/emails/setup-reminder-email";
 import { sendSellerAccountDeletionCode } from "../lib/emails/account-deletion-code-email";
 import { sendStoreStaffAdded } from "../lib/emails/store-staff-email";
+import { sendMediaBuyerReviewed } from "../lib/emails/media-buyer-email";
 import { sendSellerInsightsEmails } from "../lib/emails/seller-insights-email";
 import { sendBackInStock } from "../lib/emails/stock-alert-email";
 import {
@@ -314,6 +315,24 @@ app.post("/store-staff-added", async (c) => {
   } catch (error) {
     console.error("Error sending store staff email:", error instanceof Error ? error.message : String(error));
     return c.json({ error: "Failed to send store staff email" }, 500);
+  }
+});
+
+const mediaBuyerReviewedSchema = z.object({ userId: z.string().uuid() });
+
+/** A media buyer's profile was approved or rejected (F-149, 0215): the buyer's mail, once per decision. */
+app.post("/media-buyer-reviewed", async (c) => {
+  const parsed = mediaBuyerReviewedSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ error: "Invalid request" }, 400);
+  }
+  try {
+    const result = await sendMediaBuyerReviewed(parsed.data);
+    if (result.status === "skipped" && result.reason === "not_found") return c.json({ error: "Profile not found" }, 404);
+    return c.json({ success: true, result });
+  } catch (error) {
+    console.error("Error sending media buyer email:", error instanceof Error ? error.message : String(error));
+    return c.json({ error: "Failed to send media buyer email" }, 500);
   }
 });
 

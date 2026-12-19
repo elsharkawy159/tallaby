@@ -17,6 +17,8 @@ export interface SidebarCounts {
   pendingAppRequests: number;
   /** Theme requests sellers sent that nobody started yet (status `new`, 0156, F-77). */
   newThemeRequests: number;
+  /** Media buyer profiles waiting for review plus open seller reports (0215, F-149). */
+  mediaBuyersToReview: number;
   /** Sellers with at least one fulfillment service requested, under review or awaiting agreement. */
   fulfillmentOpenSellers: number;
   /** Ad campaign requests in `pending`. */
@@ -53,6 +55,7 @@ export const EMPTY_SIDEBAR_COUNTS: SidebarCounts = {
   pendingStoreTopUps: 0,
   pendingAppRequests: 0,
   newThemeRequests: 0,
+  mediaBuyersToReview: 0,
   fulfillmentOpenSellers: 0,
   pendingAdRequests: 0,
   integrationErrors: 0,

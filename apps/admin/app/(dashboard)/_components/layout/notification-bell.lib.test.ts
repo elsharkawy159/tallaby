@@ -72,3 +72,22 @@ describe('describeAdminNotification (0176, Tallaby Pay)', () => {
     expect(describeAdminNotification({ type: 'something_new', data: {} })).toEqual({ title: 'Notification', body: '' })
   })
 })
+
+describe('describeAdminNotification (0215, media buyers)', () => {
+  it('describes a submitted and a resubmitted profile', () => {
+    expect(describeAdminNotification({ type: 'media_buyer_submitted', data: { displayName: 'Sara' } })).toEqual({
+      title: 'New media buyer profile',
+      body: 'Sara',
+    })
+    expect(
+      describeAdminNotification({ type: 'media_buyer_submitted', data: { displayName: 'Sara', resubmitted: true } }).title
+    ).toBe('Media buyer profile resubmitted')
+  })
+
+  it('describes a report with the buyer and the seller', () => {
+    expect(
+      describeAdminNotification({ type: 'media_buyer_reported', data: { buyerName: 'Sara', sellerName: 'Mona' } })
+    ).toEqual({ title: 'Media buyer reported', body: 'Sara by Mona' })
+    expect(describeAdminNotification({ type: 'media_buyer_reported', data: {} }).body).toBe('A seller reported a media buyer.')
+  })
+})

@@ -16,6 +16,8 @@ import {
   sellerWalletTopUps,
   storeAppRequests,
   themeRequests,
+  mediaBuyers,
+  mediaBuyerReports,
   sellerFulfillmentServices,
   adCampaignRequests,
   storeIntegrations,
@@ -89,6 +91,22 @@ export const getSidebarCounts = cache(async function getSidebarCounts(): Promise
       console.error("Error fetching Tallaby Pay queue counts:", error);
     }
 
+    // Its own statement: a database without 0215 loses only this badge.
+    let mediaBuyersToReview = 0;
+    try {
+      const result = await db.execute(sql`
+        SELECT
+          (SELECT count(*)::int FROM ${mediaBuyers} WHERE ${mediaBuyers.status} = 'pending')
+          + (SELECT count(*)::int FROM ${mediaBuyerReports} WHERE ${mediaBuyerReports.status} = 'open') AS total
+      `);
+      const rows = Array.isArray(result)
+        ? result
+        : ((result as { rows?: Array<Record<string, unknown>> }).rows ?? []);
+      mediaBuyersToReview = Number((rows[0] as Record<string, unknown> | undefined)?.total ?? 0);
+    } catch (error) {
+      console.error("Error fetching media buyer counts:", error);
+    }
+
     return {
       newCustomers: Number(row.new_customers ?? 0),
       newSellers: Number(row.new_sellers ?? 0),
@@ -99,6 +117,7 @@ export const getSidebarCounts = cache(async function getSidebarCounts(): Promise
       pendingStoreTopUps: Number(row.pending_store_top_ups ?? 0),
       pendingAppRequests: Number(row.pending_app_requests ?? 0),
       newThemeRequests: Number(row.new_theme_requests ?? 0),
+      mediaBuyersToReview,
       fulfillmentOpenSellers: Number(row.fulfillment_open_sellers ?? 0),
       pendingAdRequests: Number(row.pending_ad_requests ?? 0),
       integrationErrors: Number(row.integration_errors ?? 0),

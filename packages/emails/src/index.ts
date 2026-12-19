@@ -21,3 +21,4 @@ export * from "./SellerStoreOfflineEmail.js";
 export * from "./SellerWeeklyInsightsEmail.js";
 export * from "./SellerAccountDeletionCodeEmail.js";
 export * from "./StoreStaffAddedEmail.js";
+export * from "./MediaBuyerReviewedEmail.js";

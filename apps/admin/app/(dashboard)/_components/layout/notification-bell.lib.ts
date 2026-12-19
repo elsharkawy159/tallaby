@@ -117,6 +117,21 @@ export function describeAdminNotification(n: Pick<NotificationItem, 'type' | 'da
         title: 'Theme requested',
         body: who(seller, store) || 'A seller asked for a new theme.',
       }
+    case 'media_buyer_submitted': {
+      const name = notificationText(n.data, 'displayName')
+      const resubmitted = n.data?.resubmitted === true
+      return {
+        title: resubmitted ? 'Media buyer profile resubmitted' : 'New media buyer profile',
+        body: name || 'A media buyer sent a profile to review.',
+      }
+    }
+    case 'media_buyer_reported': {
+      const buyer = notificationText(n.data, 'buyerName')
+      return {
+        title: 'Media buyer reported',
+        body: [buyer, seller && `by ${seller}`].filter(Boolean).join(' ') || 'A seller reported a media buyer.',
+      }
+    }
     case 'app_requested':
       return {
         title: 'App requested',
