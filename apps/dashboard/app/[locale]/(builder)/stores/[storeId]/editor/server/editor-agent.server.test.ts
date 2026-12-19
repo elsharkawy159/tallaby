@@ -50,7 +50,7 @@ vi.mock("@workspace/db", () => ({
   stores: { id: "id", sellerId: "s", deletedAt: "d", defaultLocale: "l", supportedLocales: "sl" },
 }));
 vi.mock("@workspace/lib", () => ({ currencyLabelText: () => "ج.م", parseStoreCurrency: () => ({ currency: "EGP", label: null }) }));
-vi.mock("@workspace/lib/billing", () => ({ isProActive: () => false }));
+vi.mock("@workspace/lib/billing", () => ({ isPaidActive: () => false }));
 vi.mock("@workspace/lib/billing/credits", () => ({ claimAiCredits: mocks.claimAiCredits, refundAiCredit: mocks.refundAiCredit }));
 vi.mock("@workspace/lib/billing/server", () => ({ getBillingState: mocks.getBillingState }));
 vi.mock("@workspace/lib/store-sites/preview-product", () => ({ getStorePreviewProduct: async () => null }));

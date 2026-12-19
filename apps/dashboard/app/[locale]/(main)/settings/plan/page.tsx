@@ -3,7 +3,7 @@ import { Link } from "@/i18n/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Check, Gem, Minus, Receipt, Store } from "lucide-react";
 import { and, db, eq, gte, orderItems, sellers, sql } from "@workspace/db";
-import { isProActive } from "@workspace/lib/billing";
+import { effectivePlanId } from "@workspace/lib/billing";
 import { getAiCreditStatus } from "@workspace/lib/billing/credits";
 import { loadBillingState } from "@/lib/billing/billing-state.server";
 import { FEE_TRIAL_DAYS, STANDARD_FEE_MIN_PIASTRES } from "@workspace/lib/orders";
@@ -186,7 +186,8 @@ async function LivePlanPage() {
   ]);
   return (
     <PlanLive
-      isPro={row ? isProActive(row) : false}
+      // Pro alone until the Growth plan page (plan Task 9): a Growth seller is not shown as Pro.
+      isPro={row ? effectivePlanId(row) === "pro" : false}
       periodEnd={row?.planExpiresAt ?? null}
       cancelAtPeriodEnd={row?.planCancelAtPeriodEnd ?? false}
       graceUntil={row?.planGraceUntil ?? null}

@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { aiConfigured, aiErrorKind, checkDailyCap, generateStructured, logAiUsage, modelIdForTier } from "@workspace/ai";
 import { and, db, eq, isNull, sellers, stores } from "@workspace/db";
-import { isProActive } from "@workspace/lib/billing";
+import { isPaidActive } from "@workspace/lib/billing";
 import { claimAiCredit, getAiCreditStatus, refundAiCredit } from "@workspace/lib/billing/credits";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { DOCS_BUNDLE_VERSION, docsPageByPath, findDocsForQuestion } from "@workspace/lib/docs/docs-knowledge/server";
@@ -191,7 +191,7 @@ async function answerWithAi(
   const planRow = billing.usdLive
     ? (await db.select({ plan: sellers.plan, planExpiresAt: sellers.planExpiresAt, planGraceUntil: sellers.planGraceUntil }).from(sellers).where(eq(sellers.id, sellerId)))[0]
     : null;
-  const limit = planRow && isProActive(planRow) ? dailyLimit() * PRO_DAILY_MULTIPLIER : dailyLimit();
+  const limit = planRow && isPaidActive(planRow) ? dailyLimit() * PRO_DAILY_MULTIPLIER : dailyLimit();
   // Fails closed: without the usage table (0110) there is no cap, so no AI.
   const cap = await checkDailyCap(sellerId, MATE_FEATURE, limit).catch((error: unknown) => {
     console.error("[mate] daily cap check failed", error instanceof Error ? error.message : error);

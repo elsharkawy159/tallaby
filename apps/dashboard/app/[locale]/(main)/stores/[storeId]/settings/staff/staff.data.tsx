@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Users } from "lucide-react";
-import { isProActive } from "@workspace/lib/billing";
+import { effectivePlanId } from "@workspace/lib/billing";
 import { getStaffSeatUsage, listStoreStaff } from "@workspace/lib/staff/server";
 import { Note, SectionCard } from "@/components/seller-ui";
 import { loadSeller } from "@/lib/auth/require-seller.server";
@@ -24,7 +24,7 @@ export async function StaffData({ storeId }: { storeId: string }) {
   try {
     // sellers.id = the owner's account (rule 5); the plan that applies now.
     const account = await loadSeller(store.sellerId);
-    const plan = account && isProActive(account) ? "pro" : "free";
+    const plan = account ? effectivePlanId(account) : "free";
     const [list, usage] = await Promise.all([listStoreStaff(store.sellerId, store.id), getStaffSeatUsage(store.sellerId, plan)]);
     members = list.ok ? list.members.map(({ id, email, name, role, status }) => ({ id, email, name, role, status })) : [];
     seats = usage;

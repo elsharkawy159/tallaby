@@ -38,7 +38,7 @@ vi.mock("@workspace/db", () => ({
   eq: () => null,
   sellers: { id: "id", plan: "plan", planExpiresAt: "e", planGraceUntil: "g" },
 }));
-vi.mock("@workspace/lib/billing", () => ({ isProActive: () => false }));
+vi.mock("@workspace/lib/billing", () => ({ isPaidActive: () => false }));
 vi.mock("@workspace/lib/billing/credits", () => ({
   claimAiCredits: mocks.claimAiCredits,
   refundAiCredit: mocks.refundAiCredit,

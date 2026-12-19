@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { notFound } from "next/navigation";
-import { isProActive } from "@workspace/lib/billing";
+import { effectivePlanId } from "@workspace/lib/billing";
 import { listStoreAppInstalls } from "@workspace/lib/billing/apps";
 import { loadBillingState } from "@/lib/billing/billing-state.server";
 import { listStoreAppRequests, listStoreIntegrations, type StoreIntegrationSummary } from "@workspace/lib/integrations/server";
@@ -53,7 +53,8 @@ export async function loadAppCenterState(
     googleSheetsEnabled: isGoogleSheetsConfigured(),
     usdLive: billing.usdLive,
     whatsappLive: whatsappGlobal.enabled,
-    isPro: seller ? isProActive(seller) : false,
+    // Free-with-Pro apps (F-110) are a Pro feature: Growth pays for them like Free.
+    isPro: seller ? effectivePlanId(seller) === "pro" : false,
     walletUsdCents: wallet?.currency === "USD" ? Math.round(wallet.balance * 100) : null,
   };
 }

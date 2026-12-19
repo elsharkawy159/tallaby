@@ -59,7 +59,7 @@ vi.mock("@workspace/db", () => ({
 }));
 vi.mock("@workspace/lib/billing", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@workspace/lib/billing")>()),
-  isProActive: () => false,
+  isPaidActive: () => false,
 }));
 vi.mock("@workspace/lib/billing/credits", () => ({
   claimAiCredit: mocks.claimAiCredit,

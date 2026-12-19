@@ -32,7 +32,7 @@ vi.mock("@workspace/db", () => ({
   eq: vi.fn(),
   sellers: {},
 }));
-vi.mock("@workspace/lib/billing", () => ({ isProActive: () => false }));
+vi.mock("@workspace/lib/billing", () => ({ isPaidActive: () => false }));
 vi.mock("@workspace/lib/billing/credits", () => ({
   claimAiCredits: ai.claimAiCredits,
   getAiCreditStatus: ai.getAiCreditStatus,

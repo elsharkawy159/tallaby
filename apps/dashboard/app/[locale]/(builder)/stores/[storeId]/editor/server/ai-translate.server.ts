@@ -11,7 +11,7 @@ import {
   resultCacheKey,
 } from "@workspace/ai";
 import { db, eq, sellers } from "@workspace/db";
-import { isProActive } from "@workspace/lib/billing";
+import { isPaidActive } from "@workspace/lib/billing";
 import { claimAiCredits, getAiCreditStatus, refundAiCredit } from "@workspace/lib/billing/credits";
 import { getBillingState } from "@workspace/lib/billing/server";
 import {
@@ -96,7 +96,7 @@ export async function translateSiteWithAi(storeId: string): Promise<EditorResult
   const planRow = billing.usdLive
     ? (await db.select({ plan: sellers.plan, planExpiresAt: sellers.planExpiresAt, planGraceUntil: sellers.planGraceUntil }).from(sellers).where(eq(sellers.id, sellerId)))[0]
     : null;
-  const limit = planRow && isProActive(planRow) ? dailyLimit() * PRO_DAILY_MULTIPLIER : dailyLimit();
+  const limit = planRow && isPaidActive(planRow) ? dailyLimit() * PRO_DAILY_MULTIPLIER : dailyLimit();
   // Fails closed: without the usage table there is no cap, so no AI.
   const cap = await checkDailyCap(sellerId, SITE_TRANSLATE_FEATURE, limit).catch((error: unknown) => {
     console.error("[ai] daily cap check failed", error instanceof Error ? error.message : error);

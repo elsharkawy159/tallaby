@@ -50,7 +50,7 @@ vi.mock("@workspace/db", () => {
   };
 });
 vi.mock("@workspace/lib/agents/server", () => ({ fetchPublicImage: mocks.fetchPublicImage }));
-vi.mock("@workspace/lib/billing", () => ({ isProActive: () => false }));
+vi.mock("@workspace/lib/billing", () => ({ isPaidActive: () => false }));
 vi.mock("@workspace/lib/billing/credits", () => ({
   claimAiCredits: mocks.claimAiCredits,
   getAiCreditStatus: mocks.getAiCreditStatus,

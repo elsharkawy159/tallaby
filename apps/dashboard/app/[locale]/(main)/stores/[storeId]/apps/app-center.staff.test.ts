@@ -18,7 +18,7 @@ const h = vi.hoisted(() => ({
 vi.mock("@/lib/stores/store-page.server", () => ({ loadStorePageFor: h.loadStorePageFor }));
 vi.mock("@/lib/auth/require-seller.server", () => ({ loadSeller: h.seller }));
 vi.mock("../../../wallet/store-wallet.server", () => ({ getStoreWalletBalance: h.wallet }));
-vi.mock("@workspace/lib/billing", () => ({ isProActive: () => true }));
+vi.mock("@workspace/lib/billing", () => ({ effectivePlanId: () => "pro" }));
 vi.mock("@workspace/lib/billing/apps", () => ({ listStoreAppInstalls: vi.fn(async () => []) }));
 vi.mock("@/lib/billing/billing-state.server", () => ({ loadBillingState: vi.fn(async () => ({ usdLive: true })) }));
 vi.mock("@workspace/lib/integrations/server", () => ({

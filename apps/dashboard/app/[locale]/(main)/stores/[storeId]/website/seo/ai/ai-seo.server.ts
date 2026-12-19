@@ -2,7 +2,7 @@
 
 import { aiConfigured, aiErrorKind, checkDailyCap, generateStructured, logAiUsage, modelIdForTier } from "@workspace/ai";
 import { and, db, eq, sellers, storePages } from "@workspace/db";
-import { isProActive } from "@workspace/lib/billing";
+import { isPaidActive } from "@workspace/lib/billing";
 import { claimAiCredits, getAiCreditStatus, refundAiCredit } from "@workspace/lib/billing/credits";
 import { aiCreditCost } from "@workspace/lib/billing/credit-costs";
 import { getBillingState } from "@workspace/lib/billing/server";
@@ -73,7 +73,7 @@ export async function writeSeoWithAi(storeId: string, target: AiSeoTarget): Prom
   const planRow = billing.usdLive
     ? (await db.select({ plan: sellers.plan, planExpiresAt: sellers.planExpiresAt, planGraceUntil: sellers.planGraceUntil }).from(sellers).where(eq(sellers.id, sellerId)))[0]
     : null;
-  const limit = planRow && isProActive(planRow) ? dailyLimit() * PRO_DAILY_MULTIPLIER : dailyLimit();
+  const limit = planRow && isPaidActive(planRow) ? dailyLimit() * PRO_DAILY_MULTIPLIER : dailyLimit();
   // Fails closed: without the usage table there is no cap, so no AI.
   const cap = await checkDailyCap(sellerId, AI_SEO_FEATURE, limit).catch((error: unknown) => {
     console.error("[ai] daily cap check failed", error instanceof Error ? error.message : error);

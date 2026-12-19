@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { aiConfigured, aiErrorKind, checkDailyCap, generateStructured, logAiUsage, modelIdForTier } from "@workspace/ai";
 import { and, count, db, desc, eq, inArray, isNull, products, sellers } from "@workspace/db";
 import { fetchPublicImage } from "@workspace/lib/agents/server";
-import { isProActive } from "@workspace/lib/billing";
+import { isPaidActive } from "@workspace/lib/billing";
 import { BULK_PRODUCTS_PER_CREDIT, creditsForItems, PDF_PAGES_PER_CREDIT } from "@workspace/lib/billing/credit-costs";
 import { claimAiCredits, getAiCreditStatus, refundAiCredit, type AiCreditClaim } from "@workspace/lib/billing/credits";
 import { getBillingState } from "@workspace/lib/billing/server";
@@ -88,22 +88,22 @@ const PDF_DAILY_LIMIT = () => envLimit("AI_PRODUCT_BULK_PDF_DAILY_LIMIT", 40);
 
 const logError = (label: string, error: unknown) => console.error(`[ai] ${label}`, error instanceof Error ? error.message : error);
 
-type Billing = { usdLive: boolean; isPro: boolean };
+type Billing = { usdLive: boolean; isPaid: boolean };
 
 /** Fails closed, like the autofill: null means no AI. */
 async function loadBilling(sellerId: string): Promise<Billing | null> {
   const billing = await getBillingState().catch(() => null);
   if (!billing) return null;
-  if (!billing.usdLive) return { usdLive: false, isPro: false };
+  if (!billing.usdLive) return { usdLive: false, isPaid: false };
   const [plan] = await db
     .select({ plan: sellers.plan, planExpiresAt: sellers.planExpiresAt, planGraceUntil: sellers.planGraceUntil })
     .from(sellers)
     .where(eq(sellers.id, sellerId));
-  return { usdLive: true, isPro: Boolean(plan && isProActive(plan)) };
+  return { usdLive: true, isPaid: Boolean(plan && isPaidActive(plan)) };
 }
 
 const capFor = (sellerId: string, feature: string, baseLimit: number, billing: Billing) =>
-  checkDailyCap(sellerId, feature, billing.isPro ? baseLimit * PRO_DAILY_MULTIPLIER : baseLimit).catch((error: unknown) => {
+  checkDailyCap(sellerId, feature, billing.isPaid ? baseLimit * PRO_DAILY_MULTIPLIER : baseLimit).catch((error: unknown) => {
     logError("daily cap check failed", error);
     return null;
   });

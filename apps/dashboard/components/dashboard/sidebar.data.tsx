@@ -1,5 +1,5 @@
 import { loadOrderLock, loadSeller, requireSeller } from "@/lib/auth/require-seller.server";
-import { isProActive } from "@workspace/lib/billing";
+import { effectivePlanId } from "@workspace/lib/billing";
 import { cookies } from "next/headers";
 import { UPGRADE_CARD_COOKIE } from "./upgrade-card.lib";
 import { getSessionUser } from "@/lib/auth/session.server";
@@ -87,7 +87,7 @@ export async function SidebarData() {
       supportTools={isSupportAccount(user?.email)}
       // The drawer's Store settings panel lists Phone alerts only while push is set up, like the settings menu.
       phoneAlerts={getVapidPublicKey() !== null}
-      showUpgrade={!upgradeHidden && (sellerRow ? !isProActive(sellerRow) : false)}
+      showUpgrade={!upgradeHidden && (sellerRow ? effectivePlanId(sellerRow) !== "pro" : false)}
       features={{ storeBuilder: storeBuilderEnabled(seller.sellerId), tallabyPayEarnings, selfDelivery }}
     />
   );

@@ -49,7 +49,7 @@ vi.mock("@workspace/db", () => ({
   eq: () => null,
   sellers: { id: "id", plan: "plan", planExpiresAt: "e", planGraceUntil: "g" },
 }));
-vi.mock("@workspace/lib/billing", () => ({ isProActive: () => false }));
+vi.mock("@workspace/lib/billing", () => ({ isPaidActive: () => false }));
 vi.mock("@workspace/lib/billing/credits", () => ({ claimAiCredits: mocks.claimAiCredits, refundAiCredit: mocks.refundAiCredit, getAiCreditStatus: mocks.getAiCreditStatus }));
 vi.mock("@workspace/lib/billing/server", () => ({ getBillingState: mocks.getBillingState }));
 vi.mock("@workspace/lib/store-sites/server", () => ({ getStoreForEditor: mocks.getStoreForEditor }));

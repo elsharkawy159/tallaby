@@ -1,7 +1,7 @@
 "use server";
 
 import { getLocale } from "next-intl/server";
-import { isProActive } from "@workspace/lib/billing";
+import { effectivePlanId } from "@workspace/lib/billing";
 import { sendStoreStaffAddedEmail } from "@workspace/lib/orders";
 import type { StoreStaffMember } from "@workspace/lib/staff";
 import { addStoreStaff, removeStoreStaff, updateStoreStaffRole } from "@workspace/lib/staff/server";
@@ -59,9 +59,9 @@ export async function addStaffMemberAction(storeId: string, input: unknown): Pro
     }
     if (!limiter.check(`store-staff:${seller.sellerId}`)) return fail("rateLimited");
 
-    // The plan that applies now: a lapsed Pro gets Free's seat limit (sellers.id = the owner's account).
+    // The plan that applies now: a lapsed paid plan gets Free's seat limit (sellers.id = the owner's account).
     const account = await loadSeller(seller.sellerId);
-    const plan = account && isProActive(account) ? "pro" : "free";
+    const plan = account ? effectivePlanId(account) : "free";
     const result = await addStoreStaff({
       ownerSellerId: seller.sellerId,
       actorUserId: seller.userId,
