@@ -103,7 +103,7 @@ export const COMPARE_GROUPS: readonly { id: string; icon: LucideIcon; rows: read
       { id: "orderFee", tallaby: "y" }, // Free pays per order, Pro doesn't
       { id: "salesShare", tallaby: "y" }, // flat fee, no % of the order value
       { id: "activation", tallaby: "p" }, // F-84i trial, ORDER_GRACE_DAYS_NEW + TOP_UP_MIN
-      { id: "yearly", tallaby: "n" }, // Pro is billed monthly from the wallet only (PRO_MONTHLY_USD_CENTS)
+      { id: "yearly", tallaby: "y" }, // Growth and Pro, monthly or yearly (10 x monthly, planUsdCents) from the wallet
       { id: "trial", tallaby: "n" }, // no trial since 0119; Free itself has no monthly fee
       { id: "gatewayFees", tallaby: "y" }, // the seller's own Paymob/Kashier (F-39): no Tallaby fee on top
       { id: "limits", tallaby: "y" }, // PLANS.*.maxStores
@@ -119,7 +119,7 @@ export const COMPARE_GROUPS: readonly { id: string; icon: LucideIcon; rows: read
       { id: "import", tallaby: "y" }, // Excel, URL and Shopify import
       { id: "domain", tallaby: "y" }, // PLANS.*.customDomain
       { id: "arabicAdmin", tallaby: "y" }, // dashboard default locale ar
-      { id: "multiStore", tallaby: "y" }, // PLANS.free.maxStores = 3, PLANS.pro.maxStores = 10
+      { id: "multiStore", tallaby: "y" }, // PLANS.*.maxStores: free 1, growth 5, pro 10
       { id: "staff", tallaby: "n" }, // F-09 delayed (owner, 2026-11-04)
       { id: "export", tallaby: "y" }, // products, orders (F-04b) and customers (F-01d) to Excel
     ],
@@ -176,7 +176,7 @@ export const COMPARE_GROUPS: readonly { id: string; icon: LucideIcon; rows: read
       { id: "aiImages", tallaby: "n" }, // photos are read as input, never generated or edited
       { id: "aiAssistant", tallaby: "n" }, // no chat assistant inside the dashboard yet
       { id: "mcp", tallaby: "y" }, // F-29 OAuth + /mcp product tools (Claude, ChatGPT)
-      { id: "aiLimits", tallaby: "y" }, // aiCreditsMonthlyShown (120 / 2,000), stated on /pricing
+      { id: "aiLimits", tallaby: "y" }, // aiCreditsMonthlyShown (120 / 600 / 2,000), stated on /pricing
       { id: "aiStoreBuilder", tallaby: "n" }, // F-82 off (STORE_BUILDER_AI_ENABLED)
     ],
   },

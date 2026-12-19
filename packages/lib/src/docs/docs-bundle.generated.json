@@ -1,5 +1,5 @@
 {
- "version": "1017d951f0d8bac57559efaaabcfff8a40d4d0160d955b88c87449d1f413ac02",
+ "version": "7ddf90801500e2d07a6a44136993c1c9d25b370819dd675e448353132b0feff8",
  "pages": {
   "ar": [
    {
@@ -1056,31 +1056,39 @@
    {
     "path": "/payments/plans",
     "section": "payments",
-    "title": "الباقة المجانية وPro",
-    "description": "قارن باقتي طلبي: الاشتراك ورسم الطلب والمتاجر والأرصدة، وكيف تنتقل إلى Pro أو تلغيها.",
+    "title": "الباقة المجانية وGrowth وPro",
+    "description": "قارن باقات طلبي الثلاث: الاشتراك ورسم الطلب والمتاجر وأرصدة الذكاء الاصطناعي والحدود، والدفع السنوي، وكيف تغيّر باقتك أو تلغيها.",
     "headings": [
      {
       "id": "compare-the-plans",
-      "text": "قارن الباقتين"
+      "text": "قارن الباقات"
      },
      {
-      "id": "move-to-pro",
-      "text": "انتقل إلى Pro"
+      "id": "prices-in-your-currency",
+      "text": "الأسعار بعملتك"
      },
      {
-      "id": "cancel-pro",
-      "text": "ألغِ Pro"
+      "id": "pay-yearly",
+      "text": "ادفع سنويًا"
      },
      {
-      "id": "which-costs-less",
-      "text": "أيهما أوفر؟"
+      "id": "ai-credits-renew-every-week",
+      "text": "أرصدة الذكاء الاصطناعي تتجدد كل أسبوع"
+     },
+     {
+      "id": "change-your-plan",
+      "text": "غيّر باقتك"
+     },
+     {
+      "id": "cancel",
+      "text": "ألغِ الباقة"
      },
      {
       "id": "what-next",
       "text": "الخطوة التالية"
      }
     ],
-    "body": "لدى طلبي باقتان: المجانية بلا اشتراك وبرسم صغير عن كل طلب، وPro باشتراك شهري دون رسوم على الطلبات. يبدأ الجميع بالمجانية.\n\n## قارن الباقتين\n\n| | المجانية | Pro |\n| --- | --- | --- |\n| الاشتراك الشهري | بدون | 29 دولارًا |\n| رسم كل طلب | 0.03 دولار (نحو جنيه ونصف) | بدون |\n| أرصدة الذكاء الاصطناعي شهريًا | 100 | 2,000 |\n| رسائل الحملات شهريًا | 500 | 10,000 |\n| المتاجر | حتى 3 | حتى 10 |\n\nفي المجانية يُخصم الرسم عند إنشاء الطلب، مهما حدث له بعد ذلك. وفي طلبات البطاقة يُخصم عند تأكيد الدفع.\n\nبقية المزايا واحدة. لا تأخذ أي باقة نسبة من مبيعاتك، أما [طلبي باي](/payments/tallaby-pay) فله رسومه إذا شغّلته.\n\n## انتقل إلى Pro\n\n1. افتح **الباقة والاستخدام**.\n2. تأكد أن رصيد [محفظتك](/payments/wallet) يكفي.\n3. اضغط **الانتقال إلى Pro** وأكّد.\n\nتتجدد كل شهر من المحفظة. إذا لم يكفِ الرصيد، فلديك 3 أيام للشحن قبل الرجوع إلى المجانية.\n\n## ألغِ Pro\n\nاضغط **إلغاء Pro** في الصفحة نفسها. تبقى عليها حتى نهاية الشهر المدفوع، ولا يوجد استرداد عنه.\n\n## أيهما أوفر؟\n\nتعرض صفحة الباقة رسوم طلباتك في آخر 30 يومًا، وتوضح هل كانت Pro ستوفر لك.\n\n## الخطوة التالية\n\n- [المحفظة](/payments/wallet)\n- [أكثر من متجر](/start/several-stores)"
+    "body": "لدى طلبي ثلاث باقات: المجانية بلا اشتراك وبرسم صغير عن كل طلب، وGrowth وPro باشتراك شهري دون رسوم على الطلبات. يبدأ الجميع بالمجانية.\n\n## قارن الباقات\n\n| | المجانية | Growth | Pro |\n| --- | --- | --- | --- |\n| الاشتراك الشهري | بدون | 10 دولارات | 29 دولارًا |\n| رسم كل طلب | 0.03 دولار (نحو جنيه ونصف) | بدون | بدون |\n| المتاجر | متجر واحد | حتى 5 | حتى 10 |\n| لغات المتجر | 2 | 3 | بلا حد |\n| أعضاء الفريق | 2 | 5 | 10 |\n| أرصدة الذكاء الاصطناعي شهريًا | 120 | 600 | 2,000 |\n| رسائل الحملات شهريًا | 500 | 3,000 | 10,000 |\n\nفي المجانية يُخصم الرسم عند إنشاء الطلب، مهما حدث له بعد ذلك. وفي طلبات البطاقة يُخصم عند تأكيد الدفع.\n\nبقية المزايا واحدة. لا تأخذ أي باقة نسبة من مبيعاتك، أما [طلبي باي](/payments/tallaby-pay) فله رسومه إذا شغّلته.\n\n## الأسعار بعملتك\n\nتظهر أسعار الباقات بعملتك. وتُخصم من المحفظة دائمًا بسعرها بالدولار.\n\n| العملة | Growth شهريًا | Pro شهريًا |\n| --- | --- | --- |\n| الدولار | 10 دولارات | 29 دولارًا |\n| الجنيه المصري | 499 جنيه | 1,499 جنيه |\n| الريال السعودي | 35 ريالًا | 109 ريالات |\n| الدرهم الإماراتي | 37 درهمًا | 107 دراهم |\n| اليورو | 9 يورو | 27 يورو |\n\nتظهر الأسعار بالدولار في باقي الدول.\n\n## ادفع سنويًا\n\nسعر السنة يساوي 10 أشهر، أي تحصل على شهرين مجانًا: 100 دولار لـ Growth أو 290 دولارًا لـ Pro، تُخصم من محفظتك مرة واحدة.\n\n## أرصدة الذكاء الاصطناعي تتجدد كل أسبوع\n\nتصلك أرصدة باقتك كل أسبوع، من السبت الساعة 00:00 بتوقيت القاهرة: 30 في المجانية، و150 في Growth، و500 في Pro. الرصيد غير المستخدم لا ينتقل للأسبوع التالي. والرصيد الذي تشتريه لا تنتهي صلاحيته. وتعرض لوحة التحكم موعد الرصيد القادم.\n\n## غيّر باقتك\n\n1. افتح **الباقة والاستخدام**.\n2. تأكد أن رصيد [محفظتك](/payments/wallet) يكفي.\n3. اختر Growth أو Pro، شهريًا أو سنويًا، وأكّد.\n\nالباقة الأكبر تبدأ فورًا بسعرها الكامل. والباقة الأصغر تبدأ عند نهاية المدة المدفوعة، دون استرداد.\n\nتتجدد من المحفظة. إذا لم يكفِ الرصيد، فلديك 3 أيام للشحن قبل الرجوع إلى المجانية.\n\n## ألغِ الباقة\n\nألغِ من الصفحة نفسها. تبقى على باقتك حتى نهاية المدة المدفوعة، ولا يوجد استرداد عنها.\n\nفي المجانية تبقى متاجرك الحالية كما هي، لكن لا يمكنك إضافة أكثر من متجر واحد.\n\n## الخطوة التالية\n\n- [المحفظة](/payments/wallet)\n- [أكثر من متجر](/start/several-stores)"
    },
    {
     "path": "/payments/ai-credits",
@@ -5139,31 +5147,39 @@
    {
     "path": "/payments/plans",
     "section": "payments",
-    "title": "Free and Pro plans",
-    "description": "Compare Tallaby's two plans: the price, order fee, stores and credits, and how to move to Pro or cancel it.",
+    "title": "Free, Growth and Pro plans",
+    "description": "Compare Tallaby's three plans: the price, order fee, stores, AI credits and limits, yearly billing, and how to change or cancel a plan.",
     "headings": [
      {
       "id": "compare-the-plans",
       "text": "Compare the plans"
      },
      {
-      "id": "move-to-pro",
-      "text": "Move to Pro"
+      "id": "prices-in-your-currency",
+      "text": "Prices in your currency"
      },
      {
-      "id": "cancel-pro",
-      "text": "Cancel Pro"
+      "id": "pay-yearly",
+      "text": "Pay yearly"
      },
      {
-      "id": "which-costs-less",
-      "text": "Which costs less?"
+      "id": "ai-credits-renew-every-week",
+      "text": "AI credits renew every week"
+     },
+     {
+      "id": "change-your-plan",
+      "text": "Change your plan"
+     },
+     {
+      "id": "cancel",
+      "text": "Cancel"
      },
      {
       "id": "what-next",
       "text": "What next"
      }
     ],
-    "body": "Tallaby has two plans: Free, with no subscription and a small fee per order, and Pro, with a monthly price and no order fees. Everyone starts on Free.\n\n## Compare the plans\n\n| | Free | Pro |\n| --- | --- | --- |\n| Monthly price | None | $29 |\n| Fee per order | $0.03 (about EGP 1.5) | None |\n| AI credits a month | 100 | 2,000 |\n| Campaign emails a month | 500 | 10,000 |\n| Stores | Up to 3 | Up to 10 |\n\nOn Free, the fee is taken when the order is created, whatever happens to it later. For card orders, it is taken when the payment is confirmed.\n\nEverything else is the same. Neither plan takes a percentage of your sales, but [Tallaby Pay](/payments/tallaby-pay) has its own fee if you turn it on.\n\n## Move to Pro\n\n1. Open **Plan & usage**.\n2. Make sure your [wallet](/payments/wallet) has enough.\n3. Press **Move to Pro** and confirm.\n\nIt renews every month from the wallet. If the balance isn't enough, you have 3 days to top up before you move back to Free.\n\n## Cancel Pro\n\nPress **Cancel Pro** on the same page. You keep it until the end of the month you paid for, with no refund for that month.\n\n## Which costs less?\n\nThe plan page shows your order fees for the last 30 days and whether Pro would have saved you money.\n\n## What next\n\n- [Wallet](/payments/wallet)\n- [Several stores](/start/several-stores)"
+    "body": "Tallaby has three plans: Free, with no subscription and a small fee per order, and Growth and Pro, with a monthly price and no order fees. Everyone starts on Free.\n\n## Compare the plans\n\n| | Free | Growth | Pro |\n| --- | --- | --- | --- |\n| Monthly price | None | $10 | $29 |\n| Fee per order | $0.03 (about EGP 1.5) | None | None |\n| Stores | 1 | Up to 5 | Up to 10 |\n| Store languages | 2 | 3 | No limit |\n| Team members | 2 | 5 | 10 |\n| AI credits a month | 120 | 600 | 2,000 |\n| Campaign emails a month | 500 | 3,000 | 10,000 |\n\nOn Free, the fee is taken when the order is created, whatever happens to it later. For card orders, it is taken when the payment is confirmed.\n\nEverything else is the same. No plan takes a percentage of your sales, but [Tallaby Pay](/payments/tallaby-pay) has its own fee if you turn it on.\n\n## Prices in your currency\n\nPlan prices show in your currency. The wallet is always charged the US dollar price.\n\n| Currency | Growth a month | Pro a month |\n| --- | --- | --- |\n| US dollar | $10 | $29 |\n| Egyptian pound | EGP 499 | EGP 1,499 |\n| Saudi riyal | SAR 35 | SAR 109 |\n| UAE dirham | AED 37 | AED 107 |\n| Euro | €9 | €27 |\n\nOther countries see US dollars.\n\n## Pay yearly\n\nA year costs the same as 10 months, so you get 2 months free: $100 for Growth or $290 for Pro, taken from your wallet at once.\n\n## AI credits renew every week\n\nYour plan's AI credits come every week, from Saturday 00:00 Cairo time: 30 on Free, 150 on Growth and 500 on Pro. Unused credits don't carry over. Credits you buy never expire. Your dashboard shows when the next ones come.\n\n## Change your plan\n\n1. Open **Plan & usage**.\n2. Make sure your [wallet](/payments/wallet) has enough.\n3. Pick Growth or Pro, monthly or yearly, and confirm.\n\nA bigger plan starts now, at its full price. A smaller plan starts when your paid period ends, with no refund.\n\nIt renews from the wallet. If the balance isn't enough, you have 3 days to top up before you move back to Free.\n\n## Cancel\n\nCancel on the same page. You keep your plan until the end of the period you paid for, with no refund.\n\nOn Free you keep the stores you already have, but you can't add more than 1.\n\n## What next\n\n- [Wallet](/payments/wallet)\n- [Several stores](/start/several-stores)"
    },
    {
     "path": "/payments/ai-credits",

@@ -144,7 +144,7 @@
       },
       "limits": {
         "label": "Product and order limits",
-        "tallaby": "No limit on either plan, and up to 3 stores on Free or 10 on Pro"
+        "tallaby": "No limit on any plan, and 1 store on Free, up to 5 on Growth or 10 on Pro"
       },
       "signup": {
         "label": "Sign-up",
@@ -236,7 +236,7 @@
       },
       "aiProductCopy": {
         "label": "AI product writing",
-        "tallaby": "AI writes product titles and descriptions in Arabic and English: 100 credits a month on Free, 2,000 on Pro"
+        "tallaby": "AI writes product titles and descriptions in Arabic and English: 120 credits a month on Free, 600 on Growth, 2,000 on Pro"
       },
       "aiStoreBuilder": {
         "label": "AI builds the whole store",
@@ -264,7 +264,7 @@
       },
       "yearly": {
         "label": "Yearly billing",
-        "tallaby": "No yearly plan: Pro is {pro} a month, taken from your wallet"
+        "tallaby": "Growth and Pro can be paid yearly for the price of 10 months, from your wallet"
       },
       "trial": {
         "label": "Free trial",
@@ -276,7 +276,7 @@
       },
       "multiStore": {
         "label": "Several stores on one account",
-        "tallaby": "Up to 3 stores on Free and 10 on Pro"
+        "tallaby": "1 store on Free, up to 5 on Growth and 10 on Pro"
       },
       "staff": {
         "label": "Staff accounts",
@@ -316,7 +316,7 @@
       },
       "aiLimits": {
         "label": "Published AI limits",
-        "tallaby": "100 AI credits a month on Free, 2,000 on Pro"
+        "tallaby": "120 AI credits a month on Free, 600 on Growth, 2,000 on Pro"
       },
       "pos": {
         "label": "Point of sale (POS) for a shop",
