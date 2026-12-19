@@ -23,6 +23,9 @@
 
 BEGIN;
 
+-- 0214 precedent: a stalled read query held a lock, so give up instead of queueing.
+SET LOCAL lock_timeout = '5s';
+
 ALTER TABLE public.sellers
   ADD COLUMN IF NOT EXISTS plan_interval text NOT NULL DEFAULT 'monthly',
   ADD COLUMN IF NOT EXISTS plan_next text,
