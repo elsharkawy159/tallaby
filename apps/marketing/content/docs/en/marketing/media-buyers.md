@@ -23,7 +23,7 @@ Each card shows the buyer's photo, years of experience, how they charge, their p
 
 ## Contact a buyer
 
-Press **WhatsApp**, **Call** or **Email** on the card. Some cards also link to Facebook, Instagram, TikTok or a website.
+Press **WhatsApp**, **Call** or **Email** on the card. Some cards also show icons for Facebook, Instagram, TikTok, YouTube, LinkedIn, X, Snapchat, Telegram or a website.
 
 ## Before you pay
 
