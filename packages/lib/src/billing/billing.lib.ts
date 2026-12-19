@@ -186,10 +186,63 @@ export function isPlausibleRate(rate: number): boolean {
   return Number.isFinite(rate) && rate >= 10 && rate <= 500;
 }
 
-/** Cairo calendar month, e.g. "2026-11": when Free credits reset. */
+/** Cairo calendar month, e.g. "2026-11". AI credits no longer reset on it (weekly since 2026-12-19: `cairoWeekKey`). */
 export function cairoMonthKey(at: Date = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit" }).format(at);
   return parts.slice(0, 7);
+}
+
+const CAIRO_PARTS = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Africa/Cairo",
+  hourCycle: "h23",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  weekday: "short",
+});
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAY_MS = 86_400_000;
+
+/** The Cairo wall clock of an instant, read as if it were UTC, plus its weekday (0 = Sunday). */
+function cairoWallClock(at: Date): { wall: number; weekday: number } {
+  const parts = Object.fromEntries(CAIRO_PARTS.formatToParts(at).map((part) => [part.type, part.value]));
+  const wall = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute), Number(parts.second));
+  return { wall, weekday: WEEKDAYS.indexOf(parts.weekday!) };
+}
+
+/** The Cairo date (as a UTC midnight) of the Saturday that starts the week holding `at`. */
+function cairoWeekStartDay(at: Date): number {
+  const { wall, weekday } = cairoWallClock(at);
+  const day = wall - (wall % DAY_MS);
+  return day - ((weekday + 1) % 7) * DAY_MS;
+}
+
+/** The instant of 00:00 Cairo on a Cairo date given as a UTC midnight. DST-aware (Egypt never changes clocks at midnight on a Saturday). */
+function cairoMidnight(day: number): Date {
+  let instant = day - 2 * 3_600_000;
+  for (let i = 0; i < 2; i++) {
+    const offset = cairoWallClock(new Date(instant)).wall - instant;
+    instant = day - offset;
+  }
+  return new Date(instant);
+}
+
+/**
+ * The Cairo week holding `at`, for weekly AI credits: a week runs from Saturday 00:00
+ * Cairo to the next Saturday 00:00 Cairo. The key is `w` plus the date of that
+ * Saturday, e.g. "w2026-12-19": unique per week across years (no ISO week-numbering
+ * edge cases) and never equal to the old monthly keys ("2026-12", a renewal date).
+ */
+export function cairoWeekKey(at: Date = new Date()): string {
+  return `w${new Date(cairoWeekStartDay(at)).toISOString().slice(0, 10)}`;
+}
+
+/** When the weekly AI credits next reset: the next Saturday 00:00 Cairo strictly after `at` (an instant exactly at it belongs to the new week). */
+export function nextWeekResetAt(at: Date = new Date()): Date {
+  return cairoMidnight(cairoWeekStartDay(at) + 7 * DAY_MS);
 }
 
 export type PlanDates = {

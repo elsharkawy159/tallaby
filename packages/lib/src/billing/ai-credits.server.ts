@@ -1,14 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { aiCreditLedger, db, eq, sellerAiCredits, sellers, sql } from "@workspace/db";
 import { postStoreWalletEntry, STORE_WALLET_REFERENCE_TYPES, StoreWalletLimitError } from "@workspace/db/wallet";
-import { aiCreditAllowance, nextMonthlyCredits } from "./ai-credits.lib";
-import { cairoMonthKey, CREDIT_PACK_CREDITS, CREDIT_PACK_USD_CENTS, effectivePlanId, minorToAmount } from "./billing.lib";
+import { aiCreditAllowance, nextWeeklyCredits } from "./ai-credits.lib";
+import { cairoWeekKey, CREDIT_PACK_CREDITS, CREDIT_PACK_USD_CENTS, effectivePlanId, minorToAmount, nextWeekResetAt } from "./billing.lib";
 import { getOrderLock, trialDaysOver } from "./order-lock.server";
 import type { PlanId } from "../plans";
 
 /**
  * AI credits (ROADMAP.md F-57). One balance per seller account, shared by
- * everyone on it. 1 credit = 1 action. Monthly credits are spent first and
+ * everyone on it. 1 credit = 1 action. Weekly credits (reset Saturday 00:00
+ * Cairo, every plan; kept in the `monthly_*` columns and `monthly_grant` ledger
+ * rows, whose names predate the weekly switch of 2026-12-19) are spent first and
  * don't carry over; bought credits never expire. Every change is one UPDATE
  * guarded by its own WHERE, so parallel calls can't overspend, and the ledger's
  * unique claim makes each entry happen once. Server-only.
@@ -18,11 +20,14 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Queryable = Tx | typeof db;
 
 export type AiCreditStatus = {
+  /** Weekly credits left this week. The name predates the weekly switch (2026-12-19). */
   monthlyRemaining: number;
+  /** This week's allowance (`PLANS[plan].aiCreditsWeekly`, or the not-activated 3). The name predates the weekly switch. */
   monthlyAllowance: number;
   purchasedRemaining: number;
   total: number;
-  /** When the monthly credits next reset, if known: a Pro renewal. Free resets on the 1st. */
+  /** When the weekly credits next reset (ISO): the next Saturday 00:00 Cairo, for every plan. */
+  resetsAt: string;
   plan: PlanId;
   /** A Free seller on the smaller allowance until activated (order lock, F-68). */
   notActivated: boolean;
@@ -41,11 +46,12 @@ async function aiLockState(sellerId: string): Promise<{ locked: boolean; trialOv
 }
 
 /**
- * Moves the seller to the period that applies now, once (`nextMonthlyCredits` has the
- * rules). `state` comes from getOrderLock (`aiLockState`), read before the transaction
- * so it never needs a second connection while this one is held.
+ * Moves the seller to the period (Cairo week) that applies now, once (`nextWeeklyCredits`
+ * has the rules). `state` comes from getOrderLock (`aiLockState`), read before the
+ * transaction so it never needs a second connection while this one is held. `now` decides
+ * the week, so the status and its `resetsAt` always describe the same week.
  */
-async function ensureCurrentPeriod(tx: Tx, sellerId: string, state: { locked: boolean; trialOver: boolean }) {
+async function ensureCurrentPeriod(tx: Tx, sellerId: string, state: { locked: boolean; trialOver: boolean }, now: Date = new Date()) {
   const [seller] = await tx
     .select({ plan: sellers.plan, planExpiresAt: sellers.planExpiresAt, planGraceUntil: sellers.planGraceUntil })
     .from(sellers)
@@ -56,7 +62,7 @@ async function ensureCurrentPeriod(tx: Tx, sellerId: string, state: { locked: bo
     planExpiresAt: seller.planExpiresAt,
     locked: state.locked,
     trialOver: state.trialOver,
-    month: cairoMonthKey(),
+    week: cairoWeekKey(now),
   });
   const result = { plan, allowance, notActivated, stopped };
 
@@ -71,7 +77,7 @@ async function ensureCurrentPeriod(tx: Tx, sellerId: string, state: { locked: bo
   const [row] = await tx.select().from(sellerAiCredits).where(own).for("update");
   if (!row || settled(row.monthlyPeriod, row.monthlyRemaining)) return result;
 
-  const next = nextMonthlyCredits({
+  const next = nextWeeklyCredits({
     previousPeriod: row.monthlyPeriod,
     remaining: row.monthlyRemaining,
     nextPeriod: period,
@@ -80,7 +86,8 @@ async function ensureCurrentPeriod(tx: Tx, sellerId: string, state: { locked: bo
   });
   await tx.update(sellerAiCredits).set({ monthlyRemaining: next, monthlyPeriod: period, updatedAt: sql`now()` }).where(own);
 
-  // A key can come back in one month (a lock check failed open, then recovered, or the cap above). The row
+  // One `monthly_grant` row per period key, `reference` = the key (e.g. "free:w2026-12-19").
+  // A key can come back in one week (a lock check failed open, then recovered, a plan change, or the cap above). The row
   // lock already makes this move happen once, so a repeat only needs its own reference.
   const monthlyDelta = next - row.monthlyRemaining;
   const claimed = await tx
@@ -94,7 +101,7 @@ async function ensureCurrentPeriod(tx: Tx, sellerId: string, state: { locked: bo
   return result;
 }
 
-/** Monthly credits used since this period key first loaded; null if it never has. */
+/** Weekly credits used since this period key first loaded; null if it never has. */
 async function usedSinceFirstGrant(tx: Tx, sellerId: string, period: string): Promise<number | null> {
   const [grant] = await tx
     .select({ at: aiCreditLedger.createdAt })
@@ -110,8 +117,9 @@ async function usedSinceFirstGrant(tx: Tx, sellerId: string, period: string): Pr
 
 export async function getAiCreditStatus(sellerId: string): Promise<AiCreditStatus> {
   const state = await aiLockState(sellerId);
+  const now = new Date();
   return db.transaction(async (tx) => {
-    const { plan, allowance, notActivated, stopped } = await ensureCurrentPeriod(tx, sellerId, state);
+    const { plan, allowance, notActivated, stopped } = await ensureCurrentPeriod(tx, sellerId, state, now);
     const [row] = await tx.select().from(sellerAiCredits).where(eq(sellerAiCredits.sellerId, sellerId));
     const monthly = row?.monthlyRemaining ?? 0;
     const purchased = row?.purchasedRemaining ?? 0;
@@ -121,6 +129,7 @@ export async function getAiCreditStatus(sellerId: string): Promise<AiCreditStatu
       purchasedRemaining: purchased,
       // What the seller can use now: nothing while AI is stopped.
       total: stopped ? 0 : monthly + purchased,
+      resetsAt: nextWeekResetAt(now).toISOString(),
       plan,
       notActivated,
       stopped,
@@ -139,7 +148,7 @@ export async function claimAiCredit(sellerId: string, feature: string): Promise<
 }
 
 /**
- * Takes `count` credits at once (F-136), monthly first, then bought: all or nothing.
+ * Takes `count` credits at once (F-136), weekly first, then bought: all or nothing.
  * One ledger row holds both parts, so refundAiCredit gives back exactly what was taken.
  */
 export async function claimAiCredits(sellerId: string, feature: string, count: number): Promise<AiCreditClaim> {
@@ -189,7 +198,7 @@ export async function claimAiCredits(sellerId: string, feature: string, count: n
   });
 }
 
-/** A failed or cached call costs nothing. Works once per claim (one or many credits); a monthly credit from a past period isn't restored. */
+/** A failed or cached call costs nothing. Works once per claim (one or many credits); a weekly credit from a past period isn't restored. */
 export async function refundAiCredit(sellerId: string, reference: string): Promise<void> {
   await db.transaction(async (tx) => {
     const [use] = await tx

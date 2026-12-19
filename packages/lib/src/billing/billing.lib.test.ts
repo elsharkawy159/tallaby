@@ -6,6 +6,8 @@ import {
   usdCentsToApproxEgp,
   addOneMonth,
   cairoMonthKey,
+  cairoWeekKey,
+  nextWeekResetAt,
   isPlausibleRate,
   effectivePlanId,
   addPeriod,
@@ -142,6 +144,44 @@ describe("helpers", () => {
   it("uses the Cairo month", () => {
     expect(cairoMonthKey(new Date("2026-10-31T22:30:00Z"))).toBe("2026-11");
     expect(cairoMonthKey(new Date("2026-10-31T20:00:00Z"))).toBe("2026-10");
+  });
+});
+
+describe("Cairo week (weekly AI credits, Saturday 00:00 Cairo)", () => {
+  it("keeps one key from Saturday 00:00 to Friday 23:59 Cairo and changes at Saturday 00:00", () => {
+    // Winter (UTC+2): Saturday 2026-12-19 00:00 Cairo = 2026-12-18T22:00Z.
+    expect(cairoWeekKey(new Date("2026-12-12T22:00:00Z"))).toBe("w2026-12-12"); // Sat 00:00
+    expect(cairoWeekKey(new Date("2026-12-16T10:00:00Z"))).toBe("w2026-12-12"); // Wed
+    expect(cairoWeekKey(new Date("2026-12-18T21:59:00Z"))).toBe("w2026-12-12"); // Fri 23:59
+    expect(cairoWeekKey(new Date("2026-12-18T22:00:00Z"))).toBe("w2026-12-19"); // Sat 00:00
+    expect(cairoWeekKey(new Date("2026-12-25T21:59:59Z"))).toBe("w2026-12-19"); // Fri 23:59:59
+  });
+
+  it("is unique across a year boundary", () => {
+    // Saturday 2027-01-02 00:00 Cairo = 2027-01-01T22:00Z; the week before starts 2026-12-26.
+    expect(cairoWeekKey(new Date("2027-01-01T21:59:00Z"))).toBe("w2026-12-26");
+    expect(cairoWeekKey(new Date("2027-01-01T22:00:00Z"))).toBe("w2027-01-02");
+  });
+
+  it("handles the weeks with an Egypt DST change", () => {
+    // Summer time starts Friday 2026-04-24 00:00 (to 01:00): Saturday 04-25 00:00 Cairo = 04-24T21:00Z (UTC+3).
+    expect(cairoWeekKey(new Date("2026-04-17T22:00:00Z"))).toBe("w2026-04-18"); // Sat 04-18 00:00, UTC+2
+    expect(cairoWeekKey(new Date("2026-04-24T20:59:00Z"))).toBe("w2026-04-18"); // Fri 23:59, UTC+3
+    expect(cairoWeekKey(new Date("2026-04-24T21:00:00Z"))).toBe("w2026-04-25");
+    // Summer time ends Thursday 2026-10-29 24:00 (to 23:00): Saturday 10-31 00:00 Cairo = 10-30T22:00Z (UTC+2).
+    expect(cairoWeekKey(new Date("2026-10-23T21:00:00Z"))).toBe("w2026-10-24"); // Sat 10-24 00:00, UTC+3
+    expect(cairoWeekKey(new Date("2026-10-30T21:59:00Z"))).toBe("w2026-10-24");
+    expect(cairoWeekKey(new Date("2026-10-30T22:00:00Z"))).toBe("w2026-10-31");
+  });
+
+  it("gives the next Saturday 00:00 Cairo, strictly after the instant", () => {
+    expect(nextWeekResetAt(new Date("2026-12-16T10:00:00Z")).toISOString()).toBe("2026-12-18T22:00:00.000Z");
+    expect(nextWeekResetAt(new Date("2026-12-18T21:59:59Z")).toISOString()).toBe("2026-12-18T22:00:00.000Z");
+    // Exactly at the boundary: the new week has started, so the next reset is a week later.
+    expect(nextWeekResetAt(new Date("2026-12-18T22:00:00Z")).toISOString()).toBe("2026-12-25T22:00:00.000Z");
+    // Across DST changes the instant moves by an hour; the Cairo time stays 00:00.
+    expect(nextWeekResetAt(new Date("2026-04-20T12:00:00Z")).toISOString()).toBe("2026-04-24T21:00:00.000Z");
+    expect(nextWeekResetAt(new Date("2026-10-26T12:00:00Z")).toISOString()).toBe("2026-10-30T22:00:00.000Z");
   });
 });
 
