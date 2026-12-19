@@ -5,7 +5,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { MEDIA_BUYER_BUCKET, MEDIA_BUYER_CHARGE_MODELS, MEDIA_BUYER_LINK_KEYS, MEDIA_BUYER_PLATFORMS, mediaBuyerPhotoProblem } from "@workspace/lib/media-buyers";
 import type { OwnMediaBuyerProfile } from "@workspace/lib/media-buyers";
 import { cn } from "@workspace/ui/lib/utils";
-import { CtaButton } from "@/components/marketing/site/cta-button";
+import { GoogleButton } from "@workspace/ui/components/google-button";
+import { CtaButton, ctaButtonVariants } from "@/components/marketing/site/cta-button";
 import { Field, TextArea, TextInput } from "@/components/marketing/site/field";
 import type { MediaBuyerErrorKey, MediaBuyerLoadResult } from "./media-buyers.dto";
 import {
@@ -81,16 +82,19 @@ function SignIn({ locale, authError }: { locale: string; authError: boolean }) {
   const t = useTranslations("mediaBuyers.panel");
   const [email, setEmail] = React.useState("");
   const [pending, setPending] = React.useState(false);
+  const [googlePending, setGooglePending] = React.useState(false);
   const [sentTo, setSentTo] = React.useState<string | null>(null);
   const [error, setError] = React.useState<MediaBuyerErrorKey | null>(authError ? "generic" : null);
 
   const google = async () => {
     setPending(true);
+    setGooglePending(true);
     setError(null);
     // Loaded on this click only, like the seller signup: supabase-js stays out of the first load.
     const supabase = await import("@/supabase/client").catch(() => null);
     if (!supabase) {
       setPending(false);
+      setGooglePending(false);
       setError("generic");
       return;
     }
@@ -100,6 +104,7 @@ function SignIn({ locale, authError }: { locale: string; authError: boolean }) {
     });
     if (oauthError) {
       setPending(false);
+      setGooglePending(false);
       setError("generic");
     }
   };
@@ -120,9 +125,9 @@ function SignIn({ locale, authError }: { locale: string; authError: boolean }) {
         <h2 className="m-0 text-2xl font-extrabold text-ink-900">{t("signIn.title")}</h2>
         <p className="mt-2 mb-0 text-slate-ink">{t("signIn.lead")}</p>
       </div>
-      <CtaButton tone="outline" className="w-full" onClick={google} disabled={pending}>
+      <GoogleButton className={cn(ctaButtonVariants({ tone: "outline" }), "w-full")} onClick={google} loading={googlePending} disabled={pending}>
         {t("signIn.google")}
-      </CtaButton>
+      </GoogleButton>
       <p className="m-0 text-sm text-slate-ink" aria-hidden>
         {t("signIn.or")}
       </p>
