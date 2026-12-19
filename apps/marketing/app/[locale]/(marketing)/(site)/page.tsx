@@ -5,6 +5,7 @@ import {
   HomeHero,
   PricingTeaser,
   TemplatesSection,
+  TopStoresSection,
 } from "@/components/marketing/home/home-sections";
 import { HomeBento } from "@/components/marketing/home/home-bento";
 import { HomeApps, HomeBuilder, HomeCustomers, HomeTallabyAi, HomeTallabyPay } from "@/components/marketing/home/home-product-sections";
@@ -43,6 +44,7 @@ export default function HomePage() {
       <HomeCustomers />
       <HomeTallabyAi />
       <TemplatesSection />
+      <TopStoresSection />
       <HomeApps />
       <PricingTeaser />
       <HomeFaq />

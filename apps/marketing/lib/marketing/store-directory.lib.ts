@@ -28,6 +28,8 @@ export type DirectoryStore = {
   /** One of the listed industries, never a seller's free text. */
   industry: StoreIndustryId | null;
   productCount: number;
+  /** The first https image of the published home page's top section, else the store banner; null when neither. */
+  heroImageUrl?: string | null;
 };
 
 /** One row of the directory query (stores.server.ts). */
@@ -39,6 +41,9 @@ export type DirectoryStoreRow = {
   store_category: unknown;
   store_category_ar: unknown;
   product_count: unknown;
+  /** First image URL found in the published home page's first section (optional: older callers omit it). */
+  hero_image?: unknown;
+  banner_url?: unknown;
 };
 
 const str = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
@@ -65,7 +70,15 @@ export function shapeDirectoryStore(
     logoUrl: logo.startsWith("https://") ? logo : null,
     industry: storeIndustryId({ en: row.store_category as string | null, ar: row.store_category_ar as string | null }),
     productCount: Math.floor(productCount),
+    heroImageUrl: heroImage(str(row.hero_image), str(row.banner_url), toLogo),
   };
+}
+
+/** The hero photo for a store card: the home hero's image, else the banner; https only. */
+function heroImage(hero: string, banner: string, toPublic: (path: string) => string): string | null {
+  if (hero.startsWith("https://")) return hero;
+  const fromBanner = banner ? toPublic(banner) : "";
+  return fromBanner.startsWith("https://") ? fromBanner : null;
 }
 
 /** Name order, the same in both languages so a page number always means the same stores. */
@@ -104,6 +117,32 @@ export function selectLogoStrip(stores: readonly DirectoryStore[]): DirectorySto
     .sort((a, b) => b.productCount - a.productCount || byName(a, b))
     .slice(0, LOGO_STRIP_MAX);
   return picked.length >= LOGO_STRIP_MIN_SHOWN ? picked : [];
+}
+
+/** Cards on the home page's top stores grid. */
+export const TOP_STORES_MAX = 6;
+/** Fewer qualifying stores than this and the grid is not shown. */
+export const TOP_STORES_MIN_SHOWN = 3;
+
+/** True when the image is one the seller uploaded to Tallaby storage, not a template's stock photo. */
+const isOwnUpload = (url: string) => url.includes("/storage/v1/object/");
+
+/**
+ * The home page's top stores: an uploaded logo, a hero image and at least LOGO_STRIP_MIN_PRODUCTS
+ * products. Stores with their own hero photo come first, then most products; at most TOP_STORES_MAX.
+ * Empty below TOP_STORES_MIN_SHOWN, so the section hides.
+ */
+export function selectTopStores(stores: readonly DirectoryStore[]): DirectoryStore[] {
+  const picked = stores
+    .filter((s) => isUploadedLogo(s.logoUrl) && !!s.heroImageUrl && s.productCount >= LOGO_STRIP_MIN_PRODUCTS)
+    .sort(
+      (a, b) =>
+        Number(isOwnUpload(b.heroImageUrl ?? "")) - Number(isOwnUpload(a.heroImageUrl ?? "")) ||
+        b.productCount - a.productCount ||
+        byName(a, b),
+    )
+    .slice(0, TOP_STORES_MAX);
+  return picked.length >= TOP_STORES_MIN_SHOWN ? picked : [];
 }
 
 /** Every directory store in name order (one entry per address). */

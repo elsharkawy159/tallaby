@@ -81,7 +81,13 @@ const DIRECTORY_MAX_ROWS = 3000;
  */
 export async function readDirectoryStores(catalogSplit: boolean): Promise<DirectoryStore[]> {
   const result = await db.execute(sql`
-    SELECT st.name, st.subdomain, st.logo_url, st.store_category, st.store_category_ar, pc.product_count,
+    SELECT st.name, st.subdomain, st.logo_url, st.store_category, st.store_category_ar, st.banner_url, pc.product_count,
+      (SELECT (regexp_match(home.sec::text, '"(https://[^"]+[.](?:jpe?g|png|webp|avif)[^"]*)"', 'i'))[1]
+        FROM store_site_revisions rev
+        CROSS JOIN LATERAL (SELECT pg.value -> 'content' -> 'sections' -> 0 AS sec
+                            FROM jsonb_array_elements(rev.snapshot -> 'pages') pg
+                            WHERE (pg.value ->> 'isHome') = 'true' LIMIT 1) home
+        WHERE rev.id = st.published_revision_id) AS hero_image,
       (SELECT ${customDomainPublicHostRawSql("d")} FROM seller_custom_domains d
         WHERE d.store_id = st.id AND d.status = 'active'
         ORDER BY d.verified_at DESC NULLS LAST LIMIT 1) AS custom_domain

@@ -48,6 +48,7 @@ describe("shapeDirectoryStore", () => {
       logoUrl: "https://x.supabase.co/storage/v1/object/public/sellers/logos/a.png",
       industry: "fashion",
       productCount: 12,
+      heroImageUrl: null,
     });
   });
 

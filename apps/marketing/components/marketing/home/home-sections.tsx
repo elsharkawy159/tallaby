@@ -37,7 +37,7 @@ import { TemplatePreviewCard } from "@/components/marketing/templates/template-p
 import { withPrices } from "@/components/marketing/pricing/with-prices";
 import { selectStoreLine } from "@/lib/marketing/recent-stores.lib";
 import { CONTACT } from "@/lib/marketing/site.lib";
-import { selectLogoStrip } from "@/lib/marketing/store-directory.lib";
+import { selectLogoStrip, selectTopStores } from "@/lib/marketing/store-directory.lib";
 import { getDirectoryStores, getRecentStores } from "@/lib/marketing/stores.server";
 import { getTemplateGallery } from "@/lib/marketing/templates.server";
 import { templateFrameSrc, type GalleryEntry } from "@/lib/marketing/templates.lib";
@@ -47,6 +47,7 @@ import { HomeTemplateCarousel, type HomeCarouselCard } from "./home-template-car
 import { latestHomeTemplates } from "./home-templates.lib";
 import { LiveStoreLine } from "./live-store-line.client";
 import { StoreLogoStrip } from "./store-logo-strip";
+import { TopStoresGrid } from "./top-stores-grid";
 
 /** One icon per `home.hero.marquee` item, by position (same order in ar and en; keep in step with the JSON). */
 const MARQUEE_ICONS: readonly LucideIcon[] = [
@@ -179,6 +180,20 @@ export async function TrustedStoresSection() {
   if (stores.length === 0) return null;
   const [t, locale] = await Promise.all([getTranslations("home.trusted"), getLocale()]);
   return <StoreLogoStrip stores={stores} labels={{ title: t("title"), all: t("all"), listLabel: t("listLabel") }} locale={locale} />;
+}
+
+/** The home page's top stores: hero photo cards with the store logo; hidden until enough stores qualify (selectTopStores). */
+export async function TopStoresSection() {
+  const stores = selectTopStores(await getDirectoryStores());
+  if (stores.length === 0) return null;
+  const [t, locale] = await Promise.all([getTranslations("home.topStores"), getLocale()]);
+  return (
+    <TopStoresGrid
+      stores={stores}
+      labels={{ kicker: t("kicker"), title: t("title"), body: t("body"), all: t("all") }}
+      locale={locale}
+    />
+  );
 }
 
 /**
