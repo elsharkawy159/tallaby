@@ -102,6 +102,7 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "/help": "/settings/help-and-ideas",
   "/roadmap": "/settings/help-and-ideas#suggest-a-feature",
   "/earn": "/settings/affiliate-program",
+  "/media-buyers": "/marketing/media-buyers",
 
   // Content: pages, blog, forms, media and search.
   "/stores/[storeId]/website/pages": "/design/header-and-footer",
