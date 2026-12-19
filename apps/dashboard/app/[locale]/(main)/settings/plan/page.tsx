@@ -1,10 +1,12 @@
 import { Suspense } from "react";
+import { cookies, headers } from "next/headers";
 import { Link } from "@/i18n/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Check, Gem, Minus, Receipt, Store } from "lucide-react";
 import { and, db, eq, gte, orderItems, sellers, sql } from "@workspace/db";
-import { effectivePlanId } from "@workspace/lib/billing";
 import { getAiCreditStatus } from "@workspace/lib/billing/credits";
+import { getClientCountry } from "@workspace/lib/http/client-ip";
+import { PRICE_CURRENCY_COOKIE, resolveCurrency } from "@/lib/billing/price-currency.lib";
 import { loadBillingState } from "@/lib/billing/billing-state.server";
 import { FEE_TRIAL_DAYS, STANDARD_FEE_MIN_PIASTRES } from "@workspace/lib/orders";
 import { getPlanLimits, resolvePlanId, type PlanFeatures } from "@workspace/lib/plans";
@@ -16,7 +18,7 @@ import { getSellerStores } from "@/lib/stores/current-store.server";
 import { getStoreWalletBalance } from "../../wallet/store-wallet.server";
 import { SignupPixelData } from "../../_components/signup-pixel.data";
 import { PageSkeleton } from "../../_components/page.skeletons";
-import { PlanLive } from "./plan-live.client";
+import { PlanLive, type PlanLiveProps } from "./plan-live.client";
 
 export const instant = true;
 
@@ -157,20 +159,52 @@ async function PlanContent({ searchParams }: { searchParams: Promise<SearchParam
   );
 }
 
-/** Plan & usage once the new pricing is live (ROADMAP.md F-55e). */
+/** The start of the last 30 days, for the order count (a helper, since it reads the clock). */
+function last30DaysStart(): string {
+  return new Date(Date.now() - 30 * 86_400_000).toISOString();
+}
+
+/**
+ * The currency plan prices show in: the shared `tl_currency` cookie (the page's
+ * picker and tallaby.com's switcher write it), else the request country, else USD.
+ * Display only; the wallet is always debited in USD.
+ */
+async function loadPriceCurrency() {
+  const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
+  return resolveCurrency({
+    cookie: cookieStore.get(PRICE_CURRENCY_COOKIE)?.value,
+    country: getClientCountry(headerStore) ?? headerStore.get("cf-ipcountry"),
+  });
+}
+
+const FREE_PLAN_STATE: PlanLiveProps["planState"] = {
+  plan: "free",
+  planInterval: "monthly",
+  planExpiresAt: null,
+  planGraceUntil: null,
+  planCancelAtPeriodEnd: false,
+  planAdminGranted: false,
+  planNext: null,
+  planNextInterval: null,
+};
+
+/** Plan & usage once the new pricing is live (ROADMAP.md F-55e; Growth, yearly billing, local prices). */
 async function LivePlanPage() {
   const seller = await requireSeller();
-  const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+  const since = last30DaysStart();
   // A seller who isn't activated doesn't see order numbers (ROADMAP.md F-68), so this one isn't even read.
   const { ordersLocked: locked } = await loadOrderLock(seller.sellerId);
-  const [[row], credits, wallet, orderCount] = await Promise.all([
+  const [[row], credits, wallet, orderCount, currency] = await Promise.all([
     db
       .select({
         plan: sellers.plan,
+        planInterval: sellers.planInterval,
         planExpiresAt: sellers.planExpiresAt,
         planGraceUntil: sellers.planGraceUntil,
         planCancelAtPeriodEnd: sellers.planCancelAtPeriodEnd,
         planAdminGranted: sellers.planAdminGranted,
+        planNext: sellers.planNext,
+        planNextInterval: sellers.planNextInterval,
       })
       .from(sellers)
       .where(eq(sellers.id, seller.sellerId)),
@@ -183,15 +217,12 @@ async function LivePlanPage() {
           .from(orderItems)
           .where(and(eq(orderItems.sellerId, seller.sellerId), gte(orderItems.createdAt, since)))
           .then(([result]) => result?.count ?? 0),
+    loadPriceCurrency(),
   ]);
   return (
     <PlanLive
-      // Pro alone until the Growth plan page (plan Task 9): a Growth seller is not shown as Pro.
-      isPro={row ? effectivePlanId(row) === "pro" : false}
-      periodEnd={row?.planExpiresAt ?? null}
-      cancelAtPeriodEnd={row?.planCancelAtPeriodEnd ?? false}
-      graceUntil={row?.planGraceUntil ?? null}
-      adminGranted={row?.planAdminGranted ?? false}
+      planState={row ?? FREE_PLAN_STATE}
+      currency={currency}
       credits={credits}
       walletBalance={wallet?.balance ?? 0}
       ordersLast30Days={orderCount}

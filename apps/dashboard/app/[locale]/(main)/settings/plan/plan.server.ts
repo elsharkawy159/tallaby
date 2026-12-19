@@ -1,19 +1,25 @@
 "use server";
 
+import { z } from "zod";
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { buyAiCreditPacks } from "@workspace/lib/billing/credits";
 import { scheduleDowngrade, startPaidPlan } from "@workspace/lib/billing/plans";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
+import type { PlanActionError } from "./plan.lib";
 
 /**
- * Plan & usage actions (ROADMAP.md F-55e, F-57d). The seller comes from the
- * session, and the prices live on the server: the client only says what it wants.
+ * Plan & usage actions (ROADMAP.md F-55e, F-57d; Growth plan design). The
+ * account is the seller of the session, never an id from the client, and the
+ * prices live on the server: the client only says which plan and interval it
+ * wants, and `startPaidPlan` / `scheduleDowngrade` decide and charge.
  */
 
-export type PlanActionState =
-  | { success: true }
-  | { success: false; error: "insufficient_balance" | "not_live" | "unauthorized" | "generic" };
+export type PlanActionState = { success: true } | { success: false; error: PlanActionError };
+
+const paidPlanSchema = z.enum(["growth", "pro"]);
+const planSchema = z.enum(["free", "growth", "pro"]);
+const intervalSchema = z.enum(["monthly", "yearly"]);
 
 async function run(action: (seller: { sellerId: string; userId: string }) => Promise<PlanActionState>): Promise<PlanActionState> {
   try {
@@ -32,27 +38,38 @@ async function run(action: (seller: { sellerId: string; userId: string }) => Pro
   }
 }
 
-const generic = (error: string): PlanActionState =>
-  error === "insufficient_balance" ? { success: false, error: "insufficient_balance" } : { success: false, error: "generic" };
+const invalid: PlanActionState = { success: false, error: "generic" };
 
-export async function upgradeToProAction(): Promise<PlanActionState> {
-  return run(async ({ sellerId, userId }) => {
-    const result = await startPaidPlan(sellerId, userId, "pro", "monthly");
-    return result.success ? result : generic(result.error);
-  });
+/** Buy Growth or Pro, or move up (charged now, full price, new period from now). */
+export async function startPlanAction(plan: unknown, interval: unknown): Promise<PlanActionState> {
+  const parsedPlan = paidPlanSchema.safeParse(plan);
+  const parsedInterval = intervalSchema.safeParse(interval);
+  if (!parsedPlan.success || !parsedInterval.success) return invalid;
+  return run(({ sellerId, userId }) => startPaidPlan(sellerId, userId, parsedPlan.data, parsedInterval.data));
 }
 
-/** `cancel: true` stops the renewal; Pro lasts until the paid period ends. */
-export async function setPlanCancelAction(cancel: boolean): Promise<PlanActionState> {
-  return run(async ({ sellerId }) => {
-    const result = await scheduleDowngrade(sellerId, cancel === true ? { plan: "free" } : null);
-    return result.success ? result : generic(result.error);
-  });
+/**
+ * Move down at the end of the paid period, no refund: a smaller plan, a shorter
+ * interval, or Free (= cancel, `interval` ignored).
+ */
+export async function schedulePlanAction(plan: unknown, interval: unknown): Promise<PlanActionState> {
+  const parsedPlan = planSchema.safeParse(plan);
+  if (!parsedPlan.success) return invalid;
+  if (parsedPlan.data === "free") return run(({ sellerId }) => scheduleDowngrade(sellerId, { plan: "free" }));
+  const parsedInterval = intervalSchema.safeParse(interval);
+  if (!parsedInterval.success) return invalid;
+  return run(({ sellerId }) => scheduleDowngrade(sellerId, { plan: parsedPlan.data, interval: parsedInterval.data }));
+}
+
+/** Undo the scheduled change (or cancel): the plan keeps renewing. Never charges. */
+export async function undoPlanChangeAction(): Promise<PlanActionState> {
+  return run(({ sellerId }) => scheduleDowngrade(sellerId, null));
 }
 
 export async function buyCreditPacksAction(packs: number): Promise<PlanActionState> {
   return run(async ({ sellerId, userId }) => {
     const result = await buyAiCreditPacks(sellerId, userId, packs);
-    return result.success ? { success: true } : generic(result.error);
+    if (result.success) return { success: true };
+    return { success: false, error: result.error === "insufficient_balance" ? "insufficient_balance" : "generic" };
   });
 }

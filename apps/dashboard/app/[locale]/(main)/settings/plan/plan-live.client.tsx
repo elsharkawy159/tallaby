@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { Link } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -11,85 +11,129 @@ import {
   EMAIL_PACK_EMAILS,
   EMAIL_PACK_USD_CENTS,
   FREE_ORDER_FEE_USD_CENTS,
-  PRO_MONTHLY_USD_CENTS,
+  GROWTH_MONTHLY_USD_CENTS,
   TOP_UP_MIN_USD_CENTS,
 } from "@workspace/lib/billing";
+import type { PlanInterval, PriceCurrency } from "@workspace/lib/billing/plan-prices";
 import type { AiCreditStatus } from "@workspace/lib/billing/credits";
-import { AI_CREDITS_WEEKLY_NOT_ACTIVATED, PLANS, aiCreditsMonthlyShown } from "@workspace/lib/plans";
+import { AI_CREDITS_WEEKLY_NOT_ACTIVATED, aiCreditsMonthlyShown } from "@workspace/lib/plans";
 import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.client";
-import { Note, PageContainer, PageHeader, SellerButton, SellerCard, Tag, TwoColumns } from "@/components/seller-ui";
-import { formatDate, formatNumber, formatWalletMoney } from "@/lib/i18n/format";
+import { Note, PageContainer, PageHeader, SellerButton, SellerCard, Tag } from "@/components/seller-ui";
+import { formatDate, formatNumber } from "@/lib/i18n/format";
 import { aiCreditsReset } from "@/lib/billing/ai-credits-reset.lib";
 import { formatUsdShort } from "@/lib/billing/order-lock-copy.lib";
+import { PRICE_CURRENCIES, parsePriceCurrency, priceCurrencyCookie } from "@/lib/billing/price-currency.lib";
 import { cn } from "@/lib/utils";
-import { buyCreditPacksAction, setPlanCancelAction, upgradeToProAction, type PlanActionState } from "./plan.server";
+import { PAID_NAMES, buildPlanPage, planErrorView, type PlanCardAction, type PlanCardModel, type PlanSellerState, type TopUpPrompt } from "./plan.lib";
+import { buyCreditPacksAction, schedulePlanAction, startPlanAction, undoPlanChangeAction, type PlanActionState } from "./plan.server";
 
 export type PlanLiveProps = {
-  isPro: boolean;
-  periodEnd: string | null;
-  cancelAtPeriodEnd: boolean;
-  graceUntil: string | null;
-  adminGranted: boolean;
+  planState: PlanSellerState;
+  /** Display currency (cookie, else country, else USD). The wallet always pays in USD. */
+  currency: PriceCurrency;
   credits: AiCreditStatus;
   walletBalance: number;
   /** Null for a seller who isn't activated: no order numbers yet (ROADMAP.md F-68). */
   ordersLast30Days: number | null;
 };
 
-
+type ConfirmableAction = Extract<PlanCardAction, { kind: "start" | "upgrade" | "schedule" | "cancel" }>;
 
 /**
- * Plan & usage once the new pricing is live (ROADMAP.md F-55e). The page answers
- * the seller's real question with their own number: at the orders you actually
- * got, what would each plan have cost you?
+ * Plan & usage once the new pricing is live (ROADMAP.md F-55e; Growth plan
+ * design). The seller's own numbers come first, then Free, Growth and Pro with a
+ * monthly / yearly switch and prices in their currency, next to what the USD
+ * wallet really pays. Which button a card has comes from `plan.lib.ts`; the
+ * server action decides again and charges.
  */
 export function PlanLive(props: PlanLiveProps) {
-  const { isPro, periodEnd, cancelAtPeriodEnd, graceUntil, adminGranted, credits, walletBalance, ordersLast30Days } = props;
+  const { planState, credits, walletBalance, ordersLast30Days } = props;
   const t = useTranslations("planLive");
   const locale = useLocale();
-  // Every amount here is paid from (or into) the USD store wallet, so it shows in dollars,
-  // like the wallet and the order lock (owner, 2026-11-27; replaced the EGP view of 2026-11-09).
+  // Every amount paid from (or into) the USD store wallet shows in dollars (owner, 2026-11-27).
   const usd = (cents: number) => formatUsdShort(cents, locale);
+  const walletCents = Math.round(walletBalance * 100);
   const [isPending, startTransition] = useTransition();
-  const [confirm, setConfirm] = useState<"upgrade" | "cancel" | null>(null);
+  const [currency, setCurrency] = useState<PriceCurrency>(props.currency);
+  const [interval, setBillingInterval] = useState<PlanInterval>(planState.planInterval === "yearly" ? "yearly" : "monthly");
+  const [confirm, setConfirm] = useState<ConfirmableAction | null>(null);
+  const [shortfall, setShortfall] = useState<TopUpPrompt | null>(null);
   const [packs, setPacks] = useState(1);
+  const currencyId = useId();
+
+  const model = buildPlanPage(planState, { interval, currency, locale, walletCents });
+  const paid = model.current !== "free";
+  const currentName = paid ? PAID_NAMES[model.current as keyof typeof PAID_NAMES] : null;
 
   const freeCost = (ordersLast30Days ?? 0) * FREE_ORDER_FEE_USD_CENTS;
-  const proSaves = freeCost > PRO_MONTHLY_USD_CENTS;
-  const canAffordPro = walletBalance * 100 >= PRO_MONTHLY_USD_CENTS;
+  const growthSaves = freeCost > GROWTH_MONTHLY_USD_CENTS;
   const packCost = packs * CREDIT_PACK_USD_CENTS;
-  const canAffordPacks = walletBalance * 100 >= packCost;
+  const canAffordPacks = walletCents >= packCost;
   const format1000 = formatNumber(EMAIL_PACK_EMAILS, locale);
   // monthlyAllowance / monthlyRemaining hold the WEEKLY pool (names predate the weekly switch).
   const reset = credits.stopped ? null : aiCreditsReset(credits.resetsAt, locale);
   const weeklyShare = credits.monthlyAllowance > 0 ? Math.min(100, (credits.monthlyRemaining / credits.monthlyAllowance) * 100) : 0;
 
-  const act = (work: () => Promise<PlanActionState>, done: string) =>
+  const act = (work: () => Promise<PlanActionState>, done: string, action: PlanCardAction = { kind: "none" }) =>
     startTransition(async () => {
       const result = await work();
       setConfirm(null);
-      if (result.success) toast.success(done);
-      else toast.error(t(`errors.${result.error}`));
+      if (result.success) {
+        setShortfall(null);
+        toast.success(done);
+        return;
+      }
+      const view = planErrorView(result.error, action, walletCents, locale);
+      setShortfall(result.error === "insufficient_balance" ? view.topUp : null);
+      toast.error(t(view.messageKey));
     });
+
+  const pickCurrency = (value: string) => {
+    const next = parsePriceCurrency(value);
+    if (!next) return;
+    setCurrency(next);
+    // The same cookie as tallaby.com's switcher, so both show the seller's choice.
+    document.cookie = priceCurrencyCookie(next, { host: window.location.host, production: process.env.NODE_ENV === "production" });
+  };
+
+  const runConfirmed = (action: ConfirmableAction) => {
+    if (action.kind === "start" || action.kind === "upgrade") {
+      act(() => startPlanAction(action.plan, action.interval), t("started", { plan: PAID_NAMES[action.plan] }), action);
+    } else if (action.kind === "schedule") {
+      act(() => schedulePlanAction(action.plan, action.interval), t("scheduledDone", { date: action.dateText }), action);
+    } else {
+      act(() => schedulePlanAction("free", null), t("cancelledDone"), action);
+    }
+  };
 
   const planLine = (
     <>
-      {isPro ? t("yourPlanPro") : t("yourPlanFree")}
-      {isPro && periodEnd && !adminGranted && (
-        <> {cancelAtPeriodEnd ? t("endsOn", { date: formatDate(periodEnd, locale) }) : t("renewsOn", { date: formatDate(periodEnd, locale) })}</>
+      {currentName ? t("yourPlanPaid", { plan: currentName, interval: model.currentInterval ?? "monthly" }) : t("yourPlanFree")}
+      {paid && model.periodEndText && !model.adminGranted && (
+        <> {model.scheduled ? t("endsOn", { date: model.periodEndText }) : t("renewsOn", { date: model.periodEndText })}</>
       )}
-      {isPro && adminGranted && <> {periodEnd ? t("grantedUntil", { date: formatDate(periodEnd, locale) }) : t("granted")}</>}
+      {paid && model.adminGranted && <> {model.periodEndText ? t("grantedUntil", { date: model.periodEndText }) : t("granted")}</>}
     </>
   );
+
+  const scheduledText = model.scheduled
+    ? model.scheduled.plan === "free"
+      ? t("scheduledFree", { date: model.scheduled.dateText })
+      : t("scheduled", {
+          plan: PAID_NAMES[model.scheduled.plan],
+          interval: model.scheduled.interval ?? "monthly",
+          date: model.scheduled.dateText,
+        })
+    : null;
 
   return (
     <PageContainer narrow>
       <PageHeader title={t("title")} />
 
-      {graceUntil && (
+      {planState.planGraceUntil && paid && currentName && (
         <Note tone="danger" className="text-[13px]">
           <span role="alert">
-            {t("grace", { date: formatDate(graceUntil, locale) })}{" "}
+            {t("grace", { plan: currentName, date: formatDate(planState.planGraceUntil, locale) })}{" "}
             <Link href="/wallet?topup=1" className="underline">
               {t("topUp")}
             </Link>
@@ -109,10 +153,10 @@ export function PlanLive(props: PlanLiveProps) {
                 {t("ordersHeadline", { count: ordersLast30Days })}
               </h2>
               <p className="mt-1.5 max-w-prose text-pretty text-sm text-white/75">
-                {isPro
-                  ? t("proSummary", { fees: usd(freeCost) })
-                  : proSaves
-                    ? t("freeButProSaves", { fees: usd(freeCost), saves: usd(freeCost - PRO_MONTHLY_USD_CENTS) })
+                {currentName
+                  ? t("paidSummary", { fees: usd(freeCost), plan: currentName })
+                  : growthSaves
+                    ? t("freeButGrowthSaves", { fees: usd(freeCost), saves: usd(freeCost - GROWTH_MONTHLY_USD_CENTS) })
                     : t("freeIsRight", { fees: usd(freeCost) })}
               </p>
             </>
@@ -120,79 +164,86 @@ export function PlanLive(props: PlanLiveProps) {
         </div>
       </section>
 
-      {/* The two plans, side by side. Only what differs. */}
-      <TwoColumns className="items-stretch gap-3.5">
-        {(
-          [
-            { id: "free", price: t("freePrice", { amount: usd(0) }), fee: usd(FREE_ORDER_FEE_USD_CENTS), credits: credits.notActivated ? AI_CREDITS_WEEKLY_NOT_ACTIVATED * 4 : aiCreditsMonthlyShown("free"), emails: PLANS.free.emailsMonthly, stores: PLANS.free.maxStores, current: !isPro },
-            { id: "pro", price: t("proPrice", { amount: usd(PRO_MONTHLY_USD_CENTS) }), fee: t("noFee"), credits: aiCreditsMonthlyShown("pro"), emails: PLANS.pro.emailsMonthly, stores: PLANS.pro.maxStores, current: isPro },
-          ] as const
-        ).map((plan) => (
-          <SellerCard
-            key={plan.id}
-            className={cn(
-              "flex flex-col p-[22px] max-[720px]:p-4",
-              plan.current && "border-(--s-primary) shadow-[0_0_0_3px_var(--s-focus-soft)]",
-            )}
+      {scheduledText && (
+        <Note tone="info" className="text-[13px]">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <span>{scheduledText}</span>
+            <SellerButton variant="mini" size="xs" disabled={isPending} onClick={() => act(undoPlanChangeAction, t("undone"))}>
+              {t("undo")}
+            </SellerButton>
+          </span>
+        </Note>
+      )}
+
+      {/* Interval and currency. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div role="group" aria-label={t("intervalLabel")} className="inline-flex rounded-full bg-(--s-fill) p-1">
+          {(["monthly", "yearly"] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={interval === value}
+              onClick={() => setBillingInterval(value)}
+              className={cn(
+                "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[13px] font-bold transition-colors duration-150",
+                interval === value ? "bg-(--s-surface) text-(--s-ink) shadow-sm" : "text-(--s-muted) hover:text-(--s-ink)",
+              )}
+            >
+              {t(value)}
+              {value === "yearly" && (
+                <span className="rounded-full bg-(--s-tint) px-2 py-0.5 text-[11px] font-bold text-(--s-primary)">{t("yearlyBadge")}</span>
+              )}
+            </button>
+          ))}
+        </div>
+        <div className="inline-flex items-center gap-2 text-[13px]">
+          <label htmlFor={currencyId} className="font-semibold text-(--s-muted)">
+            {t("currencyLabel")}
+          </label>
+          <select
+            id={currencyId}
+            value={currency}
+            onChange={(event) => pickCurrency(event.target.value)}
+            className="h-9 rounded-full border-[1.5px] border-(--s-field) bg-(--s-surface) ps-3 pe-8 text-[13px] font-semibold text-(--s-ink)"
           >
-            <div className="flex items-center justify-between gap-3">
-              <h3 className="text-[16.5px] font-bold text-(--s-ink)">{t(`plans.${plan.id}`)}</h3>
-              {plan.current && <Tag tone="info">{t("current")}</Tag>}
-            </div>
-            <p className="mt-1 font-montserrat text-[26px] font-extrabold text-(--s-ink) tabular-nums">
-              <bdi>{plan.price}</bdi>
-            </p>
-            <ul className="mt-3.5 flex flex-1 flex-col gap-2.5 text-[13px] text-(--s-body)">
-              {[t("feeLine", { fee: plan.fee }), t("creditsLine", { count: plan.credits }), t("emailsLine", { count: plan.emails }), t("emailsExtra", { price: usd(EMAIL_PACK_USD_CENTS), emails: format1000 }), t("storesLine", { count: plan.stores }), t("unlimited"), t("everythingElse")].map((line) => (
-                <li key={line} className="flex items-start gap-2">
-                  <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
-                  <span>{line}</span>
-                </li>
-              ))}
-            </ul>
-            {plan.id === "pro" && !isPro && (
-              <div className="mt-5">
-                {canAffordPro ? (
-                  <SellerButton className="w-full" disabled={isPending} onClick={() => setConfirm("upgrade")}>
-                    <Sparkles aria-hidden />
-                    {t("upgrade")}
-                  </SellerButton>
-                ) : (
-                  <>
-                    <SellerButton asChild variant="outline" className="w-full">
-                      <Link href="/wallet?topup=1">{t("topUpFirst")}</Link>
-                    </SellerButton>
-                    <p className="mt-2 text-xs text-(--s-subtle)">
-                      {t("needBalance", {
-                        amount: usd(PRO_MONTHLY_USD_CENTS),
-                        balance: formatWalletMoney(walletBalance, "USD", locale),
-                      })}
-                    </p>
-                  </>
-                )}
-              </div>
-            )}
-            {plan.id === "pro" && isPro && !adminGranted && (
-              <div className="mt-5">
-                {cancelAtPeriodEnd ? (
-                  <SellerButton
-                    variant="outline"
-                    className="w-full"
-                    disabled={isPending}
-                    onClick={() => act(() => setPlanCancelAction(false), t("resumed"))}
-                  >
-                    {t("resume")}
-                  </SellerButton>
-                ) : (
-                  <SellerButton variant="mini" className="w-full" disabled={isPending} onClick={() => setConfirm("cancel")}>
-                    {t("cancel")}
-                  </SellerButton>
-                )}
-              </div>
-            )}
-          </SellerCard>
+            {PRICE_CURRENCIES.map((code) => (
+              <option key={code} value={code}>
+                {t(`currencies.${code}`)}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Free, Growth, Pro. */}
+      <div className="grid grid-cols-3 items-stretch gap-3.5 max-[860px]:grid-cols-1 [&>*]:min-w-0">
+        {model.cards.map((card) => (
+          <PlanCard
+            key={card.id}
+            card={card}
+            interval={interval}
+            pending={isPending}
+            creditsShown={card.id === "free" && credits.notActivated ? AI_CREDITS_WEEKLY_NOT_ACTIVATED * 4 : card.limits.credits}
+            scheduledDate={model.scheduled?.dateText ?? ""}
+            onConfirm={setConfirm}
+            onUndo={() => act(undoPlanChangeAction, t("undone"))}
+          />
         ))}
-      </TwoColumns>
+      </div>
+      <p className="-mt-1 text-pretty text-xs text-(--s-subtle)">
+        {t("emailsExtra", { price: usd(EMAIL_PACK_USD_CENTS), emails: format1000 })}
+      </p>
+
+      {shortfall && (
+        <Note tone="amber" className="text-[13px]">
+          <span role="alert">
+            {t("topUpMissing", { amount: shortfall.missingText })}{" "}
+            <Link href="/wallet?topup=1" className="underline underline-offset-2">
+              {t("topUpFirst")}
+            </Link>
+          </span>
+        </Note>
+      )}
 
       {/* AI credits */}
       <SellerCard className="p-[22px] max-[720px]:p-4">
@@ -274,18 +325,105 @@ export function PlanLive(props: PlanLiveProps) {
       <ConfirmActionDialog
         open={confirm !== null}
         onOpenChange={(open) => !open && setConfirm(null)}
-        title={confirm === "upgrade" ? t("confirmUpgradeTitle", { amount: usd(PRO_MONTHLY_USD_CENTS) }) : t("confirmCancelTitle")}
-        description={confirm === "upgrade" ? t("confirmUpgradeBody") : t("confirmCancelBody", { date: periodEnd ? formatDate(periodEnd, locale) : "" })}
-        confirmLabel={confirm === "upgrade" ? t("upgrade") : t("cancel")}
+        title={confirm ? t(confirm.confirm.titleKey, confirm.confirm.values) : ""}
+        description={confirm ? t(confirm.confirm.bodyKey, confirm.confirm.values) : undefined}
+        confirmLabel={confirm ? t(confirm.labelKey, confirm.confirm.values) : ""}
         cancelLabel={t("back")}
-        destructive={confirm === "cancel"}
+        destructive={confirm?.kind === "cancel"}
         pending={isPending}
-        onConfirm={() =>
-          confirm === "upgrade"
-            ? act(upgradeToProAction, t("upgraded"))
-            : act(() => setPlanCancelAction(true), t("cancelled"))
-        }
+        onConfirm={() => confirm && runConfirmed(confirm)}
       />
     </PageContainer>
+  );
+}
+
+function PlanCard({
+  card,
+  interval,
+  pending,
+  creditsShown,
+  scheduledDate,
+  onConfirm,
+  onUndo,
+}: {
+  card: PlanCardModel;
+  interval: PlanInterval;
+  pending: boolean;
+  creditsShown: number;
+  scheduledDate: string;
+  onConfirm: (action: ConfirmableAction) => void;
+  onUndo: () => void;
+}) {
+  const t = useTranslations("planLive");
+  const locale = useLocale();
+  const { action, limits } = card;
+  const yearly = card.id !== "free" && interval === "yearly";
+  const lines = [
+    t("feeLine", { fee: limits.orderFeeCents > 0 ? formatUsdShort(limits.orderFeeCents, locale) : t("noFee") }),
+    t("storesLine", { count: limits.stores }),
+    t("creditsLine", { count: creditsShown }),
+    t("emailsLine", { count: limits.emails }),
+    limits.languages === null ? t("languagesUnlimited") : t("languagesLine", { count: limits.languages }),
+    t("staffLine", { count: limits.staff }),
+    t("unlimited"),
+  ];
+  const planName = card.id === "free" ? t("plans.free") : PAID_NAMES[card.id];
+
+  return (
+    <SellerCard
+      className={cn(
+        "flex flex-col p-[22px] max-[720px]:p-4",
+        card.current && "border-(--s-primary) shadow-[0_0_0_3px_var(--s-focus-soft)]",
+      )}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-[16.5px] font-bold text-(--s-ink)">{t(`plans.${card.id}`)}</h3>
+        {card.current && <Tag tone="info">{t("current")}</Tag>}
+        {card.scheduledHere && action.kind === "none" && <Tag tone="muted">{t("scheduledTag", { date: scheduledDate })}</Tag>}
+      </div>
+      <p className="mt-1 font-montserrat text-[24px] font-extrabold text-(--s-ink) tabular-nums">
+        <bdi>{t(yearly ? "priceYearly" : "priceMonthly", { price: card.priceText })}</bdi>
+      </p>
+      {card.perMonthText && <p className="text-xs text-(--s-subtle)">{t("perMonth", { price: card.perMonthText })}</p>}
+      {card.debitText && card.debitKey && (
+        <p className="mt-1 text-xs font-semibold text-(--s-muted)">{t(card.debitKey, { amount: card.debitText })}</p>
+      )}
+      <ul className="mt-3.5 flex flex-1 flex-col gap-2.5 text-[13px] text-(--s-body)">
+        {lines.map((line) => (
+          <li key={line} className="flex items-start gap-2">
+            <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
+            <span>{line}</span>
+          </li>
+        ))}
+      </ul>
+      {action.kind !== "none" && (
+        <div className="mt-5">
+          {(action.kind === "start" || action.kind === "upgrade") &&
+            (action.topUp ? (
+              <>
+                <SellerButton asChild variant="outline" className="w-full">
+                  <Link href="/wallet?topup=1">{t("topUpFirst")}</Link>
+                </SellerButton>
+                <p className="mt-2 text-xs text-(--s-subtle)">{t("topUpMissing", { amount: action.topUp.missingText })}</p>
+              </>
+            ) : (
+              <SellerButton className="w-full" disabled={pending} onClick={() => onConfirm(action)}>
+                <Sparkles aria-hidden />
+                {t(action.labelKey, { plan: planName })}
+              </SellerButton>
+            ))}
+          {(action.kind === "schedule" || action.kind === "cancel") && (
+            <SellerButton variant="mini" className="w-full" disabled={pending} onClick={() => onConfirm(action)}>
+              {t(action.labelKey, { plan: planName })}
+            </SellerButton>
+          )}
+          {action.kind === "undo" && (
+            <SellerButton variant="outline" className="w-full" disabled={pending} onClick={onUndo}>
+              {t(action.labelKey)}
+            </SellerButton>
+          )}
+        </div>
+      )}
+    </SellerCard>
   );
 }

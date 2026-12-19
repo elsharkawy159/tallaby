@@ -979,6 +979,10 @@
       "types": "./src/billing/plan-prices.lib.ts",
       "default": "./src/billing/plan-prices.lib.ts"
     },
+    "./billing/plan-transition": {
+      "types": "./src/billing/plan-transition.lib.ts",
+      "default": "./src/billing/plan-transition.lib.ts"
+    },
     "./billing/credit-costs": {
       "types": "./src/billing/ai-credit-costs.lib.ts",
       "default": "./src/billing/ai-credit-costs.lib.ts"

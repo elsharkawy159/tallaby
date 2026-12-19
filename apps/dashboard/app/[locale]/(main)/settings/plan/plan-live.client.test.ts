@@ -9,16 +9,25 @@ import { PlanLive, type PlanLiveProps } from "./plan-live.client";
 vi.mock("@/supabase/client", () => ({ createClient: () => ({}), supabase: {} }));
 vi.mock("./plan.server", () => ({
   buyCreditPacksAction: vi.fn(),
-  setPlanCancelAction: vi.fn(),
-  upgradeToProAction: vi.fn(),
+  schedulePlanAction: vi.fn(),
+  startPlanAction: vi.fn(),
+  undoPlanChangeAction: vi.fn(),
 }));
 
+const FREE_STATE: PlanLiveProps["planState"] = {
+  plan: "free",
+  planInterval: "monthly",
+  planExpiresAt: null,
+  planGraceUntil: null,
+  planCancelAtPeriodEnd: false,
+  planAdminGranted: false,
+  planNext: null,
+  planNextInterval: null,
+};
+
 const base: PlanLiveProps = {
-  isPro: false,
-  periodEnd: null,
-  cancelAtPeriodEnd: false,
-  graceUntil: null,
-  adminGranted: false,
+  planState: FREE_STATE,
+  currency: "USD",
   credits: {
     plan: "free",
     total: 5,
@@ -51,13 +60,12 @@ describe("PlanLive before activation", () => {
 });
 
 describe("PlanLive prices in dollars (paid from the USD wallet)", () => {
-  it("shows the plan prices, the order fee and the credit pack in $, never EGP", () => {
+  it("shows the wallet debit, the order fee and the credit pack in $", () => {
     const html = render({ walletBalance: 50 });
-    expect(html).toContain("⁦0$⁩ شهريًا");
-    expect(html).toContain("⁦29$⁩ شهريًا");
+    expect(html).toContain("يُخصم ⁦10$⁩ شهريًا من محفظتك.");
+    expect(html).toContain("يُخصم ⁦29$⁩ شهريًا من محفظتك.");
     expect(html).toContain("⁦0.03$⁩ رسوم على الطلب");
     expect(html).toContain("اشترِ بـ⁦1$⁩");
-    expect(html).not.toContain("جنيه");
   });
 
   it("shows neither to a seller who isn't activated, and the plan line takes the heading", () => {
@@ -97,5 +105,42 @@ describe("PlanLive weekly AI credits", () => {
   it("shows no reset line while AI is stopped", () => {
     const stopped = { ...base.credits, total: 0, monthlyAllowance: 0, monthlyRemaining: 0, stopped: true };
     expect(render({ credits: stopped })).not.toContain("يتجدد بعد");
+  });
+});
+
+const END = "2099-02-01T10:00:00.000Z";
+
+describe("PlanLive plans and currency", () => {
+  it("shows Free, Growth and Pro in the display currency, with the USD debit next to it", () => {
+    const html = render({ currency: "EGP", walletBalance: 50 });
+    expect(html).toContain("⁦499⁩ جنيه شهريًا");
+    expect(html).toContain("⁦1,499⁩ جنيه شهريًا");
+    expect(html).toContain("يُخصم ⁦10$⁩ شهريًا من محفظتك.");
+    expect(html).toContain("اختر Growth");
+    expect(html).toContain("اختر Pro");
+    expect(html).toContain("شهران مجانًا");
+  });
+
+  it("marks Growth current for a Growth seller and offers Pro as an upgrade", () => {
+    const planState = { ...FREE_STATE, plan: "growth", planExpiresAt: END };
+    const html = render({ planState, walletBalance: 100 });
+    expect(html).toContain("أنت على باقة Growth، بدفع شهري.");
+    expect(html).toContain("الترقية الآن");
+    expect(html).toContain("إلغاء الباقة");
+    expect(html).not.toContain("أنت على الباقة المجانية.");
+  });
+
+  it("shows a scheduled downgrade with Undo", () => {
+    const planState = { ...FREE_STATE, plan: "pro", planExpiresAt: END, planNext: "growth", planNextInterval: "monthly" };
+    const html = render({ planState, walletBalance: 100 });
+    expect(html).toContain("مُجدول: Growth شهري من");
+    expect(html).toContain("تراجع");
+    expect(html).toContain("الاحتفاظ بهذه الباقة");
+  });
+
+  it("asks for the missing dollars when the wallet can't pay", () => {
+    const html = render({ walletBalance: 4 });
+    expect(html).toContain("أضف ⁦6$⁩ إلى محفظتك لتدفع هذه الباقة.");
+    expect(html).toContain("أضف ⁦25$⁩ إلى محفظتك لتدفع هذه الباقة.");
   });
 });
