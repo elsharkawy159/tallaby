@@ -3340,6 +3340,72 @@ export const themeRequests = pgTable("theme_requests", {
 	check("theme_requests_content_check", sql`reference_url IS NOT NULL OR coalesce(cardinality(image_paths), 0) > 0 OR (description IS NOT NULL AND char_length(btrim(description)) > 0)`),
 ]);
 
+/**
+ * Media Buyers directory (0215, ROADMAP.md F-149). Server-only. One profile per
+ * Supabase auth user (`user_id` -> auth.users ON DELETE CASCADE; auth.users is
+ * not modelled here, so no FK is declared in this file). Contact details are
+ * read only for `approved` rows.
+ */
+export const mediaBuyers = pgTable("media_buyers", {
+	userId: uuid("user_id").primaryKey().notNull(),
+	displayName: text("display_name").notNull(),
+	/** Path in the public `media-buyers` bucket (`<userId>/<uuid>.<ext>`). */
+	photoPath: text("photo_path"),
+	yearsExperience: integer("years_experience").default(0).notNull(),
+	about: text().notNull(),
+	/** fixed | percent | both */
+	chargeModel: text("charge_model").notNull(),
+	email: text().notNull(),
+	/** E.164, `+<8-15 digits>` */
+	phone: text().notNull(),
+	/** { whatsapp, facebook, instagram, tiktok, website, other } */
+	links: jsonb().default({}).notNull(),
+	/** meta | tiktok | google | snapchat | other, at most 5 */
+	platforms: text().array().default([]).notNull(),
+	/** pending | approved | rejected | paused */
+	status: text().default('pending').notNull(),
+	rejectReason: text("reject_reason"),
+	/** buyer | admin: who paused the profile (null unless paused) */
+	pausedBy: text("paused_by"),
+	approvedAt: timestamp("approved_at", { withTimezone: true, mode: 'string' }),
+	reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("media_buyers_status_approved_idx").using("btree", table.status, table.approvedAt.desc()),
+	check("media_buyers_display_name_check", sql`char_length(btrim(display_name)) BETWEEN 2 AND 80`),
+	check("media_buyers_photo_path_check", sql`photo_path IS NULL OR char_length(photo_path) <= 200`),
+	check("media_buyers_years_check", sql`years_experience BETWEEN 0 AND 50`),
+	check("media_buyers_about_check", sql`char_length(btrim(about)) BETWEEN 20 AND 1000`),
+	check("media_buyers_charge_model_check", sql`charge_model IN ('fixed', 'percent', 'both')`),
+	check("media_buyers_email_check", sql`char_length(email) BETWEEN 3 AND 254`),
+	check("media_buyers_phone_check", sql`phone ~ '^[+][0-9]{8,15}$'`),
+	check("media_buyers_links_check", sql`jsonb_typeof(links) = 'object'`),
+	check("media_buyers_platforms_check", sql`coalesce(cardinality(platforms), 0) <= 5 AND platforms <@ ARRAY['meta', 'tiktok', 'google', 'snapchat', 'other']::text[]`),
+	check("media_buyers_status_check", sql`status IN ('pending', 'approved', 'rejected', 'paused')`),
+	check("media_buyers_reject_reason_check", sql`reject_reason IS NULL OR char_length(reject_reason) <= 500`),
+	check("media_buyers_paused_by_check", sql`paused_by IS NULL OR paused_by IN ('buyer', 'admin')`),
+]);
+
+/** A seller's report of a media buyer (0215). Server-only; one open report per seller x buyer. */
+export const mediaBuyerReports = pgTable("media_buyer_reports", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	sellerId: uuid("seller_id").notNull().references(() => sellers.id, { onDelete: "cascade" }),
+	buyerUserId: uuid("buyer_user_id").notNull().references(() => mediaBuyers.userId, { onDelete: "cascade" }),
+	reason: text().notNull(),
+	/** open | resolved */
+	status: text().default('open').notNull(),
+	resolvedBy: uuid("resolved_by").references(() => users.id, { onDelete: "set null" }),
+	resolvedAt: timestamp("resolved_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("media_buyer_reports_one_open_idx").using("btree", table.sellerId, table.buyerUserId).where(sql`status = 'open'`),
+	index("media_buyer_reports_status_created_idx").using("btree", table.status, table.createdAt.desc()),
+	index("media_buyer_reports_buyer_idx").using("btree", table.buyerUserId),
+	check("media_buyer_reports_reason_check", sql`char_length(btrim(reason)) BETWEEN 1 AND 500`),
+	check("media_buyer_reports_status_check", sql`status IN ('open', 'resolved')`),
+]);
+
 export const storeAppInstalls = pgTable("store_app_installs", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	sellerId: uuid("seller_id").notNull().references(() => sellers.id, { onDelete: "cascade" }),
