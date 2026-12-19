@@ -2,8 +2,9 @@ import { randomUUID } from "node:crypto";
 import { aiCreditLedger, db, eq, sellerAiCredits, sellers, sql } from "@workspace/db";
 import { postStoreWalletEntry, STORE_WALLET_REFERENCE_TYPES, StoreWalletLimitError } from "@workspace/db/wallet";
 import { aiCreditAllowance, nextMonthlyCredits } from "./ai-credits.lib";
-import { cairoMonthKey, CREDIT_PACK_CREDITS, CREDIT_PACK_USD_CENTS, isProActive, minorToAmount } from "./billing.lib";
+import { cairoMonthKey, CREDIT_PACK_CREDITS, CREDIT_PACK_USD_CENTS, effectivePlanId, minorToAmount } from "./billing.lib";
 import { getOrderLock, trialDaysOver } from "./order-lock.server";
+import type { PlanId } from "../plans";
 
 /**
  * AI credits (ROADMAP.md F-57). One balance per seller account, shared by
@@ -22,7 +23,7 @@ export type AiCreditStatus = {
   purchasedRemaining: number;
   total: number;
   /** When the monthly credits next reset, if known: a Pro renewal. Free resets on the 1st. */
-  plan: "free" | "pro";
+  plan: PlanId;
   /** A Free seller on the smaller allowance until activated (order lock, F-68). */
   notActivated: boolean;
   /** Not activated and the trial's days are over: no AI request until a top-up, bought credits included (F-84i). */
@@ -51,7 +52,7 @@ async function ensureCurrentPeriod(tx: Tx, sellerId: string, state: { locked: bo
     .where(eq(sellers.id, sellerId));
   if (!seller) throw new Error("Seller not found");
   const { plan, allowance, period, notActivated, stopped } = aiCreditAllowance({
-    isPro: isProActive(seller),
+    plan: effectivePlanId(seller),
     planExpiresAt: seller.planExpiresAt,
     locked: state.locked,
     trialOver: state.trialOver,

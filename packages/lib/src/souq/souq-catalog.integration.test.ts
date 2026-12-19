@@ -365,14 +365,14 @@ describe.skipIf(!TEST_DATABASE_URL)("souq catalog (integration)", { timeout: 60_
 
   it("agrees with the billing activation check for sellers A to E", async () => {
     const { isActivatedByMoney } = await import("../billing/order-lock.server");
-    const { isProActive } = await import("../billing/billing.lib");
+    const { isPaidActive } = await import("../billing/billing.lib");
     const { souqActivatedSellerSql } = await import("./souq-sql.server");
     for (const id of Object.values(ids)) {
       const [seller] = await db
         .select({ plan: s.sellers.plan, planExpiresAt: s.sellers.planExpiresAt, planGraceUntil: s.sellers.planGraceUntil })
         .from(s.sellers)
         .where(eq(s.sellers.id, id));
-      const expected = (await isActivatedByMoney(id)) || isProActive(seller!);
+      const expected = (await isActivatedByMoney(id)) || isPaidActive(seller!);
       const rows = await db.execute<{ ok: boolean }>(sql`SELECT ${souqActivatedSellerSql(sql`${id}::uuid`)} AS ok`);
       expect(rows[0]?.ok).toBe(expected);
     }

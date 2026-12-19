@@ -21,7 +21,7 @@ import {
   type AppPricingModel,
   type AppUsageUnit,
 } from "./app-pricing.lib";
-import { addOneMonth, isProActive, PLAN_GRACE_DAYS } from "./billing.lib";
+import { addOneMonth, effectivePlanId, PLAN_GRACE_DAYS } from "./billing.lib";
 import { getBillingState } from "./billing.server";
 
 /**
@@ -118,13 +118,16 @@ async function charge(
   });
 }
 
-/** Whether the seller's Pro plan is active at `at` (isProActive: the plan dates decide). */
+/**
+ * Whether the seller's Pro plan is active at `at` (effectivePlanId: the plan dates decide).
+ * Pro alone: "free with Pro" is a Pro feature, so Growth pays for these apps like Free.
+ */
 async function sellerOnPro(tx: Tx, sellerId: string, at: Date): Promise<boolean> {
   const [seller] = await tx
     .select({ plan: sellers.plan, planExpiresAt: sellers.planExpiresAt, planGraceUntil: sellers.planGraceUntil })
     .from(sellers)
     .where(eq(sellers.id, sellerId));
-  return seller ? isProActive(seller, at) : false;
+  return seller ? effectivePlanId(seller, at) === "pro" : false;
 }
 
 /** Whether this period of a monthly install was charged (its claim is in the ledger). */

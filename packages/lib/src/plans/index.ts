@@ -104,9 +104,9 @@ export type StoreLimitOptions = {
 };
 
 /**
- * Pass the plan that applies right now (`isProActive(seller) ? "pro" : "free"`
- * from `@workspace/lib/billing`), not the raw `sellers.plan` column, so a
- * lapsed Pro seller gets Free's limit before the renewal job runs.
+ * Pass the plan that applies right now (`effectivePlanId(seller)` from
+ * `@workspace/lib/billing`), not the raw `sellers.plan` column, so a lapsed
+ * paid seller gets Free's limit before the renewal job runs.
  */
 export function getMaxStores(plan: string | null | undefined, options: StoreLimitOptions = {}): number {
   const override = options.maxStoresOverride;
@@ -131,7 +131,7 @@ export function canCreateStore(
 /**
  * Content languages one store may have (ROADMAP.md F-144: Free 2, Pro
  * unlimited = null). Pass the plan that applies right now
- * (`isProActive(seller) ? "pro" : "free"`), so a lapsed Pro seller gets
+ * (`effectivePlanId(seller)`), so a lapsed paid seller gets
  * Free's limit before the renewal job runs.
  */
 export function getMaxStoreLanguages(plan: string | null | undefined): number | null {

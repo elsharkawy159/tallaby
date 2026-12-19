@@ -71,7 +71,7 @@ export async function loadTopUpReminderCandidates(
          ${options.sellerId ? sql`AND s.id = ${options.sellerId}::uuid` : sql``}
          -- Not activated (the same checks as getOrderLock and 0159).
          AND NOT (
-           s.plan = 'pro'
+           s.plan IN ('growth', 'pro')
            AND ((s.plan_expires_at IS NULL AND s.plan_grace_until IS NULL)
                 OR greatest(coalesce(s.plan_expires_at, '-infinity'::timestamptz), coalesce(s.plan_grace_until, '-infinity'::timestamptz)) > now())
          )

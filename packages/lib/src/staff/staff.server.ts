@@ -164,7 +164,7 @@ async function seatUsage(q: Tx | typeof db, ownerSellerId: string, email?: strin
 /**
  * Seats used by the owner account (distinct emails, pending or active, in its
  * live stores) and the plan's limit. Pass the plan that applies right now
- * (`isProActive(seller) ? "pro" : "free"`).
+ * (`effectivePlanId(seller)`).
  */
 export async function getStaffSeatUsage(ownerSellerId: string, plan: string | null | undefined): Promise<{ used: number; max: number }> {
   const max = getPlanLimits(plan).maxStaff;
@@ -180,7 +180,7 @@ export type AddStoreStaffInput = {
   storeId: string;
   email: string;
   role: string;
-  /** The plan that applies right now (`isProActive(seller) ? "pro" : "free"`). */
+  /** The plan that applies right now (`effectivePlanId(seller)`). */
   plan: string | null | undefined;
 };
 

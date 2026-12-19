@@ -13,9 +13,9 @@ import { logServerError } from "@workspace/db/log";
 import { and, db, desc, eq, isNull, products, sellerEmailCredits, sellers, sql, storeEmailCampaigns, stores } from "@workspace/db";
 import { postStoreWalletEntry, STORE_WALLET_REFERENCE_TYPES, StoreWalletLimitError } from "@workspace/db/wallet";
 import { getBillingState } from "../billing/billing.server";
-import { EMAIL_PACK_EMAILS, EMAIL_PACK_USD_CENTS, isProActive, minorToAmount } from "../billing/billing.lib";
+import { EMAIL_PACK_EMAILS, EMAIL_PACK_USD_CENTS, effectivePlanId, minorToAmount } from "../billing/billing.lib";
 import { getOrderLock } from "../billing/order-lock.server";
-import { getPlanLimits } from "../plans";
+import { getPlanLimits, type PlanId } from "../plans";
 import { listStoreCustomers } from "../customers/customers.server";
 import { listAllStoreSubscribers } from "../store-forms/subscribers.server";
 import { blockedPhoneCustomerKey } from "../stores/blocked-phones.lib";
@@ -415,7 +415,7 @@ export async function buyEmailPacks(sellerId: string, actorId: string, packs: nu
 export type EmailAllowance = {
   /** False before the USD switch: no monthly limit and no top-up needed yet. */
   live: boolean;
-  plan: "free" | "pro";
+  plan: PlanId;
   monthly: number;
   /** Monthly left plus bought emails. */
   remaining: number;
@@ -442,7 +442,7 @@ export async function getEmailAllowance(sellerId: string, q: Queryable = db): Pr
     countEmailsUsedThisMonth(sellerId, q),
     purchasedEmails(sellerId, q),
   ]);
-  const plan = seller && isProActive(seller) ? "pro" : "free";
+  const plan: PlanId = seller ? effectivePlanId(seller) : "free";
   const monthly = getPlanLimits(plan).emailsMonthly;
   return {
     live: true,

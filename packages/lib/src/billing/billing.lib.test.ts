@@ -7,7 +7,6 @@ import {
   addOneMonth,
   cairoMonthKey,
   isPlausibleRate,
-  isProActive,
   effectivePlanId,
   addPeriod,
   isPaidActive,
@@ -113,19 +112,19 @@ describe("plan dates", () => {
   const now = new Date("2026-11-10T00:00:00Z");
 
   it("is Pro only on the pro plan and inside the paid period", () => {
-    expect(isProActive({ plan: "free" }, now)).toBe(false);
-    expect(isProActive({ plan: "pro", planExpiresAt: "2026-12-01T00:00:00Z" }, now)).toBe(true);
-    expect(isProActive({ plan: "pro", planExpiresAt: "2026-11-01T00:00:00Z" }, now)).toBe(false);
+    expect(isPaidActive({ plan: "free" }, now)).toBe(false);
+    expect(isPaidActive({ plan: "pro", planExpiresAt: "2026-12-01T00:00:00Z" }, now)).toBe(true);
+    expect(isPaidActive({ plan: "pro", planExpiresAt: "2026-11-01T00:00:00Z" }, now)).toBe(false);
   });
 
   it("keeps Pro during grace", () => {
     expect(
-      isProActive({ plan: "pro", planExpiresAt: "2026-11-09T00:00:00Z", planGraceUntil: "2026-11-12T00:00:00Z" }, now),
+      isPaidActive({ plan: "pro", planExpiresAt: "2026-11-09T00:00:00Z", planGraceUntil: "2026-11-12T00:00:00Z" }, now),
     ).toBe(true);
   });
 
   it("treats no end date as an open-ended grant", () => {
-    expect(isProActive({ plan: "pro" }, now)).toBe(true);
+    expect(isPaidActive({ plan: "pro" }, now)).toBe(true);
   });
 
   it("adds a month without spilling over", () => {
@@ -183,10 +182,24 @@ describe("effectivePlanId", () => {
     expect(effectivePlanId({ plan: "free" }, now)).toBe("free");
     expect(effectivePlanId({ plan: null }, now)).toBe("free");
   });
-  it("keeps isPaidActive and isProActive consistent", () => {
+  it("is true for both paid plans in isPaidActive", () => {
     expect(isPaidActive({ plan: "growth" }, now)).toBe(true);
     expect(isPaidActive({ plan: "free" }, now)).toBe(false);
-    expect(isProActive({ plan: "pro" }, now)).toBe(true);
+    expect(isPaidActive({ plan: "pro" }, now)).toBe(true);
+  });
+  it("is free once the grace period has passed too", () => {
+    expect(
+      effectivePlanId({ plan: "growth", planExpiresAt: "2026-12-01T00:00:00Z", planGraceUntil: "2026-12-04T00:00:00Z" }, now),
+    ).toBe("free");
+    expect(effectivePlanId({ plan: "pro", planExpiresAt: null, planGraceUntil: "2026-12-04T00:00:00Z" }, now)).toBe("free");
+  });
+  it("treats a null end date as an open-ended grant", () => {
+    expect(effectivePlanId({ plan: "pro", planExpiresAt: null, planGraceUntil: null }, now)).toBe("pro");
+    expect(effectivePlanId({ plan: "growth", planExpiresAt: null }, now)).toBe("growth");
+  });
+  it("reads an unknown plan id as free", () => {
+    expect(effectivePlanId({ plan: "enterprise", planExpiresAt: "2027-01-01T00:00:00Z" }, now)).toBe("free");
+    expect(isPaidActive({ plan: "enterprise" }, now)).toBe(false);
   });
   it("prices Growth monthly at 1000 cents", () => {
     expect(GROWTH_MONTHLY_USD_CENTS).toBe(1000);

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { aiCreditAllowance, nextMonthlyCredits } from "./ai-credits.lib";
 
 describe("aiCreditAllowance", () => {
-  const base = { isPro: false, planExpiresAt: null, locked: false, month: "2026-11" };
+  const base = { plan: "free" as const, planExpiresAt: null, locked: false, month: "2026-11" };
 
   it("gives Free its normal allowance when activated", () => {
     expect(aiCreditAllowance(base)).toEqual({ plan: "free", allowance: 30, period: "free:2026-11", notActivated: false, stopped: false });
@@ -25,11 +25,16 @@ describe("aiCreditAllowance", () => {
 
   it("ignores the trial on an activated seller and on Pro", () => {
     expect(aiCreditAllowance({ ...base, locked: false, trialOver: true })).toMatchObject({ allowance: 30, period: "free:2026-11", stopped: false });
-    expect(aiCreditAllowance({ ...base, isPro: true, locked: true, trialOver: true })).toMatchObject({ plan: "pro", allowance: 500, stopped: false });
+    expect(aiCreditAllowance({ ...base, plan: "pro" as const, locked: true, trialOver: true })).toMatchObject({ plan: "pro", allowance: 500, stopped: false });
+  });
+
+  it("gives Growth its own allowance under its own key, and ignores the lock (Growth plan)", () => {
+    const growth = aiCreditAllowance({ ...base, plan: "growth", planExpiresAt: "2027-01-19", locked: true, trialOver: true });
+    expect(growth).toEqual({ plan: "growth", allowance: 150, period: "growth:2027-01-19", notActivated: false, stopped: false });
   });
 
   it("ignores the lock on Pro", () => {
-    const pro = aiCreditAllowance({ ...base, isPro: true, planExpiresAt: "2026-12-01", locked: true });
+    const pro = aiCreditAllowance({ ...base, plan: "pro" as const, planExpiresAt: "2026-12-01", locked: true });
     expect(pro).toEqual({ plan: "pro", allowance: 500, period: "pro:2026-12-01", notActivated: false, stopped: false });
   });
 });

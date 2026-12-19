@@ -90,7 +90,7 @@ describe("sellerAudienceCondition", () => {
   it("not_activated: getOrderLock's rule as one set query", () => {
     const where = text("not_activated");
     expect(where).toContain("b.usd_live IS TRUE");
-    expect(where).toContain("s.plan = 'pro'");
+    expect(where).toContain("s.plan IN ('growth', 'pro')");
     expect(where).toContain("t.status = 'succeeded'");
     expect(where).toContain("wt.type = 'top_up'");
     expect(where).toContain("seller_wallet w WHERE w.seller_id = s.id), 0) <= 0");
@@ -128,11 +128,13 @@ describe("sellerAudienceCondition", () => {
     expect(text("no_shipping_zones")).toContain("z.enabled IS TRUE");
   });
 
-  it("free_plan and pro_plan: isProActive's rule, one the negation of the other", () => {
-    const pro = "(s.plan = 'pro' AND (greatest(s.plan_expires_at, s.plan_grace_until) IS NULL OR greatest(s.plan_expires_at, s.plan_grace_until) > now()))";
+  it("free_plan, pro_plan and not_activated: the effective plan's rule (Growth counts as paid, not as Pro)", () => {
+    const active = "(greatest(s.plan_expires_at, s.plan_grace_until) IS NULL OR greatest(s.plan_expires_at, s.plan_grace_until) > now())";
+    const pro = `(s.plan = 'pro' AND ${active})`;
+    const paid = `(s.plan IN ('growth', 'pro') AND ${active})`;
     expect(text("pro_plan")).toContain(`AND ${pro}`);
-    expect(text("free_plan")).toContain(`AND NOT ${pro}`);
-    expect(text("not_activated")).toContain(`AND NOT ${pro}`);
+    expect(text("free_plan")).toContain(`AND NOT ${paid}`);
+    expect(text("not_activated")).toContain(`AND NOT ${paid}`);
   });
 
   it("joined_last_7_days: created in the last 7 days", () => {

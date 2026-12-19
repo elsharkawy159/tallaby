@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AI_CREDITS_WEEKLY_NOT_ACTIVATED, aiCreditsMonthlyShown, canCreateStore, canUseStoreLanguages, getMaxStoreLanguages, getMaxStores, getPlanLimits, hasFeature, resolvePlanId } from "./index";
-import { isProActive } from "../billing/billing.lib";
+import { effectivePlanId } from "../billing/billing.lib";
 
 describe("getPlanLimits", () => {
   it("gives the Free plan a limit of 1 store", () => {
@@ -124,9 +124,18 @@ describe("store languages (F-144, owner 2026-12-13)", () => {
   it("gives a lapsed Pro seller Free's limit", () => {
     const now = new Date("2026-12-13T12:00:00Z");
     const lapsed = { plan: "pro", planExpiresAt: new Date("2026-12-01T00:00:00Z"), planGraceUntil: new Date("2026-12-05T00:00:00Z") };
-    const plan = isProActive(lapsed, now) ? "pro" : "free";
+    const plan = effectivePlanId(lapsed, now);
     expect(getMaxStoreLanguages(plan)).toBe(2);
     expect(canUseStoreLanguages(plan, 3)).toBe(false);
+  });
+
+  it("gives an active Growth seller Growth's limits, not Pro's (Growth plan)", () => {
+    const now = new Date("2026-12-19T12:00:00Z");
+    const plan = effectivePlanId({ plan: "growth", planExpiresAt: "2027-01-19T00:00:00Z" }, now);
+    expect(plan).toBe("growth");
+    expect(getMaxStores(plan)).toBe(5);
+    expect(getMaxStoreLanguages(plan)).toBe(3);
+    expect(canUseStoreLanguages(plan, 4)).toBe(false);
   });
 });
 

@@ -169,7 +169,7 @@ export type LanguageChangeDecision =
  * - adding a language other than ar/en needs the `store_languages_any` switch;
  * - the plan limit (Free 2, Pro unlimited) applies only when the count grows,
  *   so a lapsed Pro store keeps what it has and removing is always allowed.
- * `plan` is the plan that applies now (`isProActive(seller) ? "pro" : "free"`).
+ * `plan` is the plan that applies now (`effectivePlanId(seller)`).
  */
 export function languageChangeDecision(input: {
   before: readonly string[];

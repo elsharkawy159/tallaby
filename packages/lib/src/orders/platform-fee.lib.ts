@@ -6,7 +6,7 @@
  * (1 EGP = 100).
  */
 
-import { FREE_ORDER_FEE_USD_CENTS, isProActive, usdCentsToPiastres, type PlanDates } from '../billing/billing.lib'
+import { FREE_ORDER_FEE_USD_CENTS, isPaidActive, usdCentsToPiastres, type PlanDates } from '../billing/billing.lib'
 import { allocateDiscountAcrossLines } from './coupon-scope.lib'
 
 /** No percentage: the fee is the flat minimum (owner decision, 2026-10-18). */
@@ -116,6 +116,7 @@ export type PlatformFeeSnapshot = {
   /** USD wallet only: what the wallet is charged, and the rate behind feePiastres. */
   feeUsdCents?: number
   rate?: number
+  /** A paid plan (Growth or Pro) applied, so no order fee. Named `pro` from before Growth; stored snapshots keep the key. */
   pro?: boolean
 }
 
@@ -143,7 +144,8 @@ export function computeSellerPlatformFee (
   const exempt = seller.isCommissionExempt === true
   const trial = isTrialActive(seller, at)
   const usd = billing?.usdLive === true && billing.marketRate != null
-  const pro = usd && isProActive(seller, at)
+  // No order fee on any paid plan (Growth or Pro, owner 2026-12-19).
+  const pro = usd && isPaidActive(seller, at)
   const feeUsdCents = usd && !exempt && !trial && !pro && eligiblePiastres > 0 ? FREE_ORDER_FEE_USD_CENTS : 0
   // The line amounts stay in EGP for order reports; the wallet is charged feeUsdCents.
   // On a foreign order the amounts are in another currency, so nothing is capped at them.

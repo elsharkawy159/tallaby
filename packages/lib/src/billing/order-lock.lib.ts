@@ -1,4 +1,4 @@
-import { isProActive } from "./billing.lib";
+import { isPaidActive } from "./billing.lib";
 
 /**
  * Activation and the trial before a top-up (ROADMAP.md F-68, F-84, F-84i; the
@@ -99,7 +99,7 @@ export type ActivationInput = {
 /** Activated for good, or nothing applies (before the switch, or no seller row). */
 export function isActivated(input: ActivationInput): boolean {
   if (!input.usdLive || !input.seller) return true;
-  return isProActive(input.seller, input.at) || input.hasTopUp || input.hasHadPositiveBalance;
+  return isPaidActive(input.seller, input.at) || input.hasTopUp || input.hasHadPositiveBalance;
 }
 
 /** When a seller's grace window starts: sign-up, but never before ORDER_GRACE_START_FLOOR. */

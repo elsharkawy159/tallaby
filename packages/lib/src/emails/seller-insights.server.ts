@@ -59,9 +59,9 @@ export const accountFilters = sql`
   AND s.referral_excluded_at IS NULL
   AND EXISTS (SELECT 1 FROM stores st WHERE st.seller_id = s.id AND st.deleted_at IS NULL)`;
 
-/** Activated (order-lock.lib.ts `isActivated`): active Pro, an approved top-up, or a balance ever above zero. Alias `s`. */
+/** Activated (order-lock.lib.ts `isActivated`): an active paid plan (Growth or Pro), an approved top-up, or a balance ever above zero. Alias `s`. */
 export const activated = sql`(
-  (s.plan = 'pro'
+  (s.plan IN ('growth', 'pro')
     AND ((s.plan_expires_at IS NULL AND s.plan_grace_until IS NULL)
          OR greatest(coalesce(s.plan_expires_at, '-infinity'::timestamptz), coalesce(s.plan_grace_until, '-infinity'::timestamptz)) > now()))
   OR EXISTS (SELECT 1 FROM seller_wallet_top_ups t WHERE t.seller_id = s.id AND t.status = 'succeeded')

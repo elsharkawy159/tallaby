@@ -52,7 +52,7 @@ import { rebaseStoreDraftsLocale } from "../store-sites/site-locale.server";
 import { requestStorefrontUiLanguages } from "../i18n/storefront-ui-requests.server";
 import { toShippingZone, type StoreShippingZone } from "./shipping-context.server";
 import { canCreateStore } from "../plans";
-import { isProActive } from "../billing/billing.lib";
+import { effectivePlanId } from "../billing/billing.lib";
 import { isSwitchOn } from "./platform-switches.server";
 import { productShownInStore } from "./store-scope.server";
 import { effectiveStoreNiche, industryOfCategory, nicheForIndustry } from "./store-niche.lib";
@@ -339,8 +339,8 @@ export async function createStore(
         .select({ value: count() })
         .from(stores)
         .where(and(eq(stores.sellerId, sellerId), isNull(stores.deletedAt)));
-      // The plan that applies now: a lapsed Pro gets Free's limit before the renewal job runs.
-      const plan = isProActive(seller) ? "pro" : "free";
+      // The plan that applies now: a lapsed paid plan gets Free's limit before the renewal job runs.
+      const plan = effectivePlanId(seller);
       if (!canCreateStore(plan, current, { maxStoresOverride: seller.maxStoresOverride })) {
         throw new StoreActionError("limit_reached");
       }
@@ -492,8 +492,8 @@ export async function updateStoreSettings(
       const decision = languageChangeDecision({
         before: locked.supportedLocales,
         after: nextLocales,
-        // The plan that applies now: a lapsed Pro gets Free's limit before the renewal job runs.
-        plan: isProActive(seller) ? "pro" : "free",
+        // The plan that applies now: a lapsed paid plan gets Free's limit before the renewal job runs.
+        plan: effectivePlanId(seller),
         switchOn: await isSwitchOn("store_languages_any", tx),
       });
       if (!decision.ok) return { success: false, error: decision.error };

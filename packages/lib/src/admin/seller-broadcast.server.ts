@@ -15,13 +15,14 @@ import type { AdminResult } from "./admin.lib";
 import { AdminActorError, assertAdminActor, type Queryable } from "./guard.server";
 
 /**
- * isProActive (billing.lib.ts) in SQL: plan 'pro' and the later of
- * plan_expires_at / plan_grace_until is unset or still ahead. `greatest`
- * ignores NULLs like isProActive's filter, and `plan` is NOT NULL, so this is
- * never NULL.
+ * effectivePlanId (billing.lib.ts) in SQL: the later of plan_expires_at /
+ * plan_grace_until is unset or still ahead. `greatest` ignores NULLs like
+ * effectivePlanId's filter, and `plan` is NOT NULL, so these are never NULL.
+ * `paidActive` is isPaidActive (Growth or Pro); `proActive` is Pro alone.
  */
-const proActive = sql`(s.plan = 'pro' AND (greatest(s.plan_expires_at, s.plan_grace_until) IS NULL
-  OR greatest(s.plan_expires_at, s.plan_grace_until) > now()))`;
+const planPeriodActive = sql`(greatest(s.plan_expires_at, s.plan_grace_until) IS NULL OR greatest(s.plan_expires_at, s.plan_grace_until) > now())`;
+const paidActive = sql`(s.plan IN ('growth', 'pro') AND ${planPeriodActive})`;
+const proActive = sql`(s.plan = 'pro' AND ${planPeriodActive})`;
 
 /** A store of seller `s` that the seller still has: not deleted, not archived. */
 const liveStore = (alias: string) =>
@@ -38,7 +39,7 @@ const hasLiveStore = sql`EXISTS (SELECT 1 FROM stores st WHERE ${liveStore("st")
  *   coalesce(seller_wallet.balance, 0), is 0 or below. One wallet per seller
  *   account (the per-store wallet split isn't built).
  * - `not_activated`: getOrderLock's rule (billing/order-lock.server.ts) as one
- *   set query: the USD switch is on, no active Pro (isProActive), no succeeded
+ *   set query: the USD switch is on, no active paid plan (isPaidActive), no succeeded
  *   top-up, no `top_up` ledger entry, no balance above 0 now and no USD entry
  *   that left it above 0.
  * - Store audiences need a live store (`liveStore`) and look at live stores only:
@@ -51,7 +52,8 @@ const hasLiveStore = sql`EXISTS (SELECT 1 FROM stores st WHERE ${liveStore("st")
  *   - `site_not_published`: no `site_status = 'published'`.
  *   - `no_shipping_zones`: no `enabled` zone (store-quote.ts only uses enabled
  *     zones).
- * - `free_plan` / `pro_plan`: `proActive` false / true.
+ * - `free_plan`: no active paid plan (`paidActive` false); `pro_plan`: active
+ *   Pro (`proActive`). An active Growth seller is in neither.
  * - `joined_last_7_days`: `sellers.created_at` within the last 7 days.
  */
 export function sellerAudienceCondition(audience: SellerAudience): SQL {
@@ -67,7 +69,7 @@ export function sellerAudienceCondition(audience: SellerAudience): SQL {
     case "not_activated":
       return sql`${base}
         AND EXISTS (SELECT 1 FROM billing_settings b WHERE b.usd_live IS TRUE)
-        AND NOT ${proActive}
+        AND NOT ${paidActive}
         AND NOT EXISTS (SELECT 1 FROM seller_wallet_top_ups t WHERE t.seller_id = s.id AND t.status = 'succeeded')
         AND NOT EXISTS (SELECT 1 FROM wallet_transactions wt WHERE wt.seller_id = s.id AND wt.type = 'top_up')
         AND ${walletBalance} <= 0
@@ -89,7 +91,7 @@ export function sellerAudienceCondition(audience: SellerAudience): SQL {
         AND NOT EXISTS (SELECT 1 FROM stores st JOIN store_shipping_zones z ON z.store_id = st.id
           WHERE ${liveStore("st")} AND z.enabled IS TRUE)`;
     case "free_plan":
-      return sql`${base} AND NOT ${proActive}`;
+      return sql`${base} AND NOT ${paidActive}`;
     case "pro_plan":
       return sql`${base} AND ${proActive}`;
     case "joined_last_7_days":

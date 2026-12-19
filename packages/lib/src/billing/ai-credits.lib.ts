@@ -1,8 +1,9 @@
-import { AI_CREDITS_WEEKLY_NOT_ACTIVATED, getPlanLimits } from "../plans";
+import { AI_CREDITS_WEEKLY_NOT_ACTIVATED, getPlanLimits, type PlanId } from "../plans";
 
 /** Which monthly allowance applies now, and the key that loads it once per period. */
 export function aiCreditAllowance(input: {
-  isPro: boolean;
+  /** The plan that applies now (`effectivePlanId`). A paid plan gets its own allowance and ignores the lock. */
+  plan: PlanId;
   planExpiresAt: string | null;
   /** Not activated: `!getOrderLock().activated`, never the grace window (F-84); always false before the USD switch. */
   locked: boolean;
@@ -13,9 +14,9 @@ export function aiCreditAllowance(input: {
    */
   trialOver?: boolean;
   month: string;
-}): { plan: "free" | "pro"; allowance: number; period: string; notActivated: boolean; stopped: boolean } {
-  if (input.isPro) {
-    return { plan: "pro", allowance: getPlanLimits("pro").aiCreditsWeekly, period: `pro:${input.planExpiresAt ?? "open"}`, notActivated: false, stopped: false };
+}): { plan: PlanId; allowance: number; period: string; notActivated: boolean; stopped: boolean } {
+  if (input.plan !== "free") {
+    return { plan: input.plan, allowance: getPlanLimits(input.plan).aiCreditsWeekly, period: `${input.plan}:${input.planExpiresAt ?? "open"}`, notActivated: false, stopped: false };
   }
   if (input.locked && input.trialOver) {
     return { plan: "free", allowance: 0, period: `free-ended:${input.month}`, notActivated: true, stopped: true };
