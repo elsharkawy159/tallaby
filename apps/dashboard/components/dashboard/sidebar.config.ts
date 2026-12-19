@@ -50,6 +50,8 @@ export type NavLinkConfig = {
   exact?: boolean;
   /** Opens in a new tab (a page outside the dashboard frame). */
   newTab?: boolean;
+  /** A small "New" pill beside a page that just shipped. Remove the flag when it is no longer news. */
+  badge?: "new";
   /** Rendered with extra data: `wallet` shows the balance and the trial's days left. */
   slot?: "wallet";
   /**
@@ -228,7 +230,7 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
   // Affiliate program (F-37): referral link, rewards, withdrawals.
   { kind: "link", key: "earn", href: "/earn", icon: HandCoins, status: "live" },
   // Approved ad buyers a seller can contact (F-151).
-  { kind: "link", key: "mediaBuyers", href: "/media-buyers", icon: Handshake, status: "live" },
+  { kind: "link", key: "mediaBuyers", href: "/media-buyers", icon: Handshake, status: "live", badge: "new" },
   { kind: "link", key: "help", href: "/help", icon: CircleHelp, status: "live" },
   // The public roadmap is outside the dashboard frame (anyone can open it, signed in or not; the
   // (main) layout would send a visitor to sign up), so it opens in a new tab.
@@ -244,6 +246,7 @@ export type ResolvedLink = {
   disabled: boolean;
   exact: boolean;
   newTab?: boolean;
+  badge?: "new";
   slot?: "wallet";
 };
 
@@ -298,6 +301,7 @@ function resolveLink(link: NavLinkConfig, ctx: SidebarContext): ResolvedLink | n
     disabled: link.status === "soon",
     exact: link.exact ?? false,
     ...(link.newTab ? { newTab: true } : {}),
+    ...(link.badge ? { badge: link.badge } : {}),
     ...(link.slot ? { slot: link.slot } : {}),
   };
 }

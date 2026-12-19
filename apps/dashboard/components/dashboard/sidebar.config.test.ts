@@ -91,6 +91,16 @@ describe("SIDEBAR_CONFIG", () => {
     ]);
   });
 
+  it("marks Media Buyers as New and nothing else", () => {
+    const flagged = allLinks(resolvedAll).filter((l) => (l as ResolvedLink).badge === "new");
+    expect(flagged.map((l) => l.key)).toEqual(["mediaBuyers"]);
+  });
+
+  it("has the New label in both languages", () => {
+    expect(en.nav.badgeNew).toBe("New");
+    expect(ar.nav.badgeNew).toBe("جديد");
+  });
+
   it("lists each section's pages in the approved order", () => {
     // Orders and Customers live under their store (F-145d).
     expect(groupItems("ordersGroup")).toEqual([`${S}/orders`, `${S}/orders/missed`, `${S}/orders/pending-carts`, `${S}/orders/delivery`, `${S}/orders/riders`]);

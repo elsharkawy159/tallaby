@@ -483,7 +483,10 @@ const SidebarContent = ({
         )}
         {link.newTab && <span className="sr-only"> ({t("nav.opensNewTab")})</span>}
         {ordersLocked && LOCKED_KEYS.includes(link.key) && <OrdersWarning />}
-        {!isCollapsed && (link.disabled ? <SoonBadge /> : null)}
+        {!isCollapsed && (link.disabled ? <SoonBadge /> : link.badge === "new" ? <NewBadge /> : null)}
+        {isCollapsed && link.badge === "new" && (
+          <span aria-hidden className="absolute end-2 top-2 size-2 rounded-full bg-accent" />
+        )}
       </Link>
     );
     if (copyLink) {
@@ -824,6 +827,16 @@ function CountBadge({ count, strong }: { count: number; strong: boolean }) {
   return (
     <span className="grid h-5 min-w-[22px] shrink-0 place-items-center rounded-full bg-(--s-fill) px-1.5 font-montserrat text-[10.5px] font-semibold text-(--s-muted) tabular-nums">
       {format.number(count)}
+    </span>
+  );
+}
+
+/** "New" beside a page that just shipped (`badge: "new"` in sidebar.config.ts). */
+function NewBadge() {
+  const t = useTranslations("nav");
+  return (
+    <span className="shrink-0 rounded-full bg-accent px-2 py-px text-[10px] font-bold text-(--tallaby-teal-900)">
+      {t("badgeNew")}
     </span>
   );
 }
