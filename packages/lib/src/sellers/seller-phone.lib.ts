@@ -95,3 +95,15 @@ export function currencyForSellerPhone(phone: string): StoreCurrency {
   const parsed = parseSellerPhone(phone);
   return parsed ? (COUNTRY_CURRENCY[parsed.country] ?? "USD") : DEFAULT_CURRENCY;
 }
+
+/**
+ * The country and number rules, in the shape the shared `PhoneInput`
+ * (`@workspace/ui/components/phone-input`) takes. The UI package can't import
+ * this module (this package already depends on it), so callers pass it in.
+ */
+export const PHONE_INPUT_ADAPTER = {
+  countries: PHONE_COUNTRIES as readonly string[],
+  callingCode: (country: string) => phoneCallingCode(country as PhoneCountry),
+  detectCountry: (text: string): string | null => detectPhoneCountry(text),
+  parse: (text: string, country: string) => parseSellerPhone(text, country as PhoneCountry),
+};
