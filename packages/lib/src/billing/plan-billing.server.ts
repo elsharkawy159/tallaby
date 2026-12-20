@@ -4,6 +4,7 @@ import {
   postStoreWalletEntry,
   STORE_WALLET_REFERENCE_TYPES,
   StoreWalletLimitError,
+  StoreWalletNotActiveError,
 } from "@workspace/db/wallet";
 import type { PlanId } from "../plans";
 import { minorToAmount } from "./billing.lib";
@@ -201,6 +202,15 @@ async function notify(
 export type RenewalOutcome = "renewed" | "grace" | "ended" | "skipped";
 
 /**
+ * The wallet couldn't pay a renewal: too little balance, or a frozen or closed
+ * wallet. Both take the same path (grace, then Free), so a frozen wallet never
+ * fails the job every day while the paid plan stays on.
+ */
+export function isUnpaidRenewalError(error: unknown): boolean {
+  return error instanceof StoreWalletLimitError || error instanceof StoreWalletNotActiveError;
+}
+
+/**
  * One seller's renewal. Locks the row, so a second run of the job finds nothing
  * to do; the charge claim stops a replay that slips past the dates.
  */
@@ -227,7 +237,7 @@ export async function renewOnePlan(sellerId: string, now: Date = new Date()): Pr
     } catch (error) {
       if (error instanceof DuplicateStoreWalletEntryError) {
         // Already charged for this period: only the dates were left behind.
-      } else if (error instanceof StoreWalletLimitError) {
+      } else if (isUnpaidRenewalError(error)) {
         const failure = decideRenewalFailure(seller, now);
         if (failure.kind === "end") return toFree();
         if (failure.kind === "start_grace") {

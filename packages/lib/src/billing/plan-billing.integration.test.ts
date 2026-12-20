@@ -193,4 +193,21 @@ describe.skipIf(!TEST_DATABASE_URL)("plan billing (integration)", { timeout: 120
     expect(await seller()).toMatchObject({ plan: "free", planInterval: "monthly", planNext: null });
     expect(await balance()).toBe(1);
   });
+
+  it("a renewal with a frozen wallet enters grace too, then ends on Free (never fails every day)", async () => {
+    const { renewOnePlan, db, sellerWallet, eq } = await load();
+    await setBalance("100.00");
+    await db.update(sellerWallet).set({ status: "frozen" }).where(eq(sellerWallet.sellerId, sellerId));
+    try {
+      await setPlan({ plan: "growth", planInterval: "monthly", planExpiresAt: new Date(Date.now() - 3_600_000).toISOString() });
+      expect(await renewOnePlan(sellerId)).toBe("grace");
+      expect((await seller()).planGraceUntil).not.toBeNull();
+      await setPlan({ planGraceUntil: new Date(Date.now() - 1000).toISOString() });
+      expect(await renewOnePlan(sellerId)).toBe("ended");
+      expect(await seller()).toMatchObject({ plan: "free" });
+      expect(await balance()).toBe(100);
+    } finally {
+      await db.update(sellerWallet).set({ status: "active" }).where(eq(sellerWallet.sellerId, sellerId));
+    }
+  });
 });

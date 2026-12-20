@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aiCreditAllowance, nextWeeklyCredits } from "./ai-credits.lib";
+import { aiCreditAllowance, isOlderPeriod, nextWeeklyCredits } from "./ai-credits.lib";
 
 const WEEK = "w2026-12-19";
 
@@ -113,5 +113,31 @@ describe("nextWeeklyCredits", () => {
       expect(move(`growth:${WEEK}`, 40, `pro:${WEEK}`, 500)).toBe(500);
       expect(move(`growth:${WEEK}`, 40, `pro:${WEEK}`, 500, 480)).toBe(40);
     });
+  });
+});
+
+describe("isOlderPeriod (a stale `now` never moves the key back a week)", () => {
+  it("a request that read the clock before Saturday 00:00 finds the row already in the new week: no move, no second grant", () => {
+    expect(isOlderPeriod("free:w2026-12-26", "free:w2026-12-19")).toBe(true);
+    expect(isOlderPeriod("pro:w2026-12-26", "growth:w2026-12-19")).toBe(true);
+    expect(isOlderPeriod("free-locked:w2026-12-26", "free:w2026-12-19")).toBe(true);
+  });
+
+  it("moving from a legacy monthly key to the first week still happens, and grants the allowance once", () => {
+    expect(isOlderPeriod("free:2026-12", "free:w2026-12-19")).toBe(false);
+    expect(isOlderPeriod("pro:2026-12-01T00:00:00.000Z", "pro:w2026-12-19")).toBe(false);
+    expect(nextWeeklyCredits({ previousPeriod: "free:2026-12", remaining: 90, nextPeriod: "free:w2026-12-19", allowance: 30, usedSinceGrant: null })).toBe(30);
+  });
+
+  it("the same week twice is not older (the row is already settled, nothing is granted again)", () => {
+    expect(isOlderPeriod("free:w2026-12-19", "free:w2026-12-19")).toBe(false);
+    expect(isOlderPeriod("free:w2026-12-19", "growth:w2026-12-19")).toBe(false);
+    expect(nextWeeklyCredits({ previousPeriod: "growth:w2026-12-19", remaining: 100, nextPeriod: "free:w2026-12-19", allowance: 30, usedSinceGrant: 5 })).toBeLessThanOrEqual(30);
+  });
+
+  it("a newer week, a first load or an unreadable key is never older", () => {
+    expect(isOlderPeriod("free:w2026-12-19", "free:w2026-12-26")).toBe(false);
+    expect(isOlderPeriod(null, "free:w2026-12-19")).toBe(false);
+    expect(isOlderPeriod("junk", "free:w2026-12-19")).toBe(false);
   });
 });

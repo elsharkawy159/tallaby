@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { aiCreditLedger, db, eq, sellerAiCredits, sellers, sql } from "@workspace/db";
 import { postStoreWalletEntry, STORE_WALLET_REFERENCE_TYPES, StoreWalletLimitError } from "@workspace/db/wallet";
-import { aiCreditAllowance, nextWeeklyCredits } from "./ai-credits.lib";
+import { aiCreditAllowance, isOlderPeriod, nextWeeklyCredits } from "./ai-credits.lib";
 import { cairoWeekKey, CREDIT_PACK_CREDITS, CREDIT_PACK_USD_CENTS, effectivePlanId, minorToAmount, nextWeekResetAt } from "./billing.lib";
 import { getOrderLock, trialDaysOver } from "./order-lock.server";
 import type { PlanId } from "../plans";
@@ -75,7 +75,8 @@ async function ensureCurrentPeriod(tx: Tx, sellerId: string, state: { locked: bo
 
   // Only on a change: the row lock makes one caller do the move, and the rest see it done.
   const [row] = await tx.select().from(sellerAiCredits).where(own).for("update");
-  if (!row || settled(row.monthlyPeriod, row.monthlyRemaining)) return result;
+  // A `now` from before Saturday 00:00 that lost the lock to a request already in the new week: never move back.
+  if (!row || settled(row.monthlyPeriod, row.monthlyRemaining) || isOlderPeriod(row.monthlyPeriod, period)) return result;
 
   const next = nextWeeklyCredits({
     previousPeriod: row.monthlyPeriod,
@@ -198,7 +199,7 @@ export async function claimAiCredits(sellerId: string, feature: string, count: n
   });
 }
 
-/** A failed or cached call costs nothing. Works once per claim (one or many credits); a weekly credit from a past period isn't restored. */
+/** A failed or cached call costs nothing. Works once per claim (one or many credits); the credit is added back even when the claim was made in an earlier week (no reset check). */
 export async function refundAiCredit(sellerId: string, reference: string): Promise<void> {
   await db.transaction(async (tx) => {
     const [use] = await tx

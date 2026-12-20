@@ -72,3 +72,20 @@ export function nextWeeklyCredits(input: {
   if (input.usedSinceGrant === null) return input.allowance;
   return Math.min(input.allowance, Math.max(input.remaining, input.allowance - input.usedSinceGrant));
 }
+
+const isWeek = (when: string) => /^w\d{4}-\d{2}-\d{2}$/.test(when);
+
+/**
+ * True when `nextPeriod` is for an older week than the stored `previousPeriod`: a
+ * request that read the clock just before Saturday 00:00 Cairo and locked the row
+ * after another request moved it to the new week. Such a move is skipped, so the key
+ * never goes back a week and the old week's allowance is never granted twice. Week
+ * keys (`w<YYYY-MM-DD>`) sort as strings; a legacy key (a month or a renewal date,
+ * from before the weekly switch) is older than any week key, so it never blocks.
+ */
+export function isOlderPeriod(previousPeriod: string | null, nextPeriod: string): boolean {
+  const before = parsePeriod(previousPeriod);
+  const after = parsePeriod(nextPeriod);
+  if (!before || !after || !isWeek(before.when)) return false;
+  return !isWeek(after.when) || after.when < before.when;
+}
