@@ -23,14 +23,14 @@ Tallaby's AI tools, such as writing a product from a message, use credits. Most 
 | Each **Edit with AI** message that changes the website | 1 |
 | **Edit with AI** chat about products | 3 a message |
 | **Edit with AI** chat about shipping, settings or the theme | 1 a message |
-| Confirm the changes the chat suggests | Free |
+| Confirm the changes the chat suggests | StartUp (Free) |
 | Products from a file, with AI text | 1 for every 5 products |
 | Read a PDF file | 1 for every 2 pages |
-| Read a file's column names | Free |
+| Read a file's column names | StartUp (Free) |
 | Translate the website | 1 for each part of the text, and you see the total first |
-| Build your first store with AI | Free |
+| Build your first store with AI | StartUp (Free) |
 | Build another store with AI | See below |
-| AI assistants you connect, such as Claude or ChatGPT | Free |
+| AI assistants you connect, such as Claude or ChatGPT | StartUp (Free) |
 
 Building another store with AI uses 2 for the plan, 2 for the website text, 1 for each product, 1 for delivery and 1 for the policies. The final check and the chat are free.
 
@@ -41,8 +41,8 @@ If an AI action fails, or gives back a result it made before, you get the credit
 | Your account | Credits a week |
 | --- | --- |
 | Before your first wallet top-up | 3 |
-| Free plan | 30 |
-| Growth | 150 |
+| StartUp (Free) plan | 30 |
+| Plus | 150 |
 | Pro | 500 |
 
 Open **Plan & usage** to see what's left. All your stores share them.

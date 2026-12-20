@@ -29,6 +29,7 @@ const lightSlider =
  */
 export function FeeEstimator({ rates }: { rates: Record<string, number> }) {
   const t = useTranslations("pricing.estimate");
+  const planNames = useTranslations("pricing.plans");
   const tc = useTranslations("pricing.plans.currency");
   const locale = useLocale();
   const [orders, setOrders] = React.useState(300);
@@ -45,7 +46,7 @@ export function FeeEstimator({ rates }: { rates: Record<string, number> }) {
   const fee = formatLocalApprox(PLAN_PRICES.free.orderFeeCents, code, rate, locale, label);
   const plans = [
     { id: "free" as const, name: t("free"), amount: estimate.free, approx, detail: t("perOrder", { fee }) },
-    { id: "growth" as const, name: "Growth", amount: estimate.growth, approx: false, detail: t("perMonth", { price: planMonthlyPrice(code, "growth", locale) }) },
+    { id: "growth" as const, name: planNames("growthName"), amount: estimate.growth, approx: false, detail: t("perMonth", { price: planMonthlyPrice(code, "growth", locale) }) },
     { id: "pro" as const, name: "Pro", amount: estimate.pro, approx: false, detail: t("perMonth", { price: planMonthlyPrice(code, "pro", locale) }) },
   ];
   const saving = `${approx ? "≈ " : ""}${locale === "en" ? "" : "⁦"}${formatPlanAmount(estimate.saving)}${locale === "en" ? "" : "⁩"} ${label}`;

@@ -32,7 +32,7 @@ An email campaign in Tallaby is a message you send to your customers and newslet
 
 - Your website must be published, and you must have topped up your wallet once.
 - One campaign a day for each store.
-- 500 emails a month on Free, 3,000 on Growth and 10,000 on Pro, shared by all your stores. You can buy more on the same page.
+- 500 emails a month on StartUp (Free), 3,000 on Plus and 10,000 on Pro, shared by all your stores. You can buy more on the same page.
 - Scheduled campaigns go out in the first daily send after the time you chose, around 10:00 Cairo time, up to 30 days ahead.
 - Don't write links in the message. The button and the products open your website.
 

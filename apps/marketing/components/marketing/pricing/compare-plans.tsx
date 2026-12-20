@@ -95,7 +95,7 @@ export async function ComparePlans() {
               {t("compare.ctaFree")}
             </SignupTrigger>
           </PlanHead>
-          <PlanHead name="Growth" latin price={withPrices(t("compare.headGrowth", PRICE_TOKENS))}>
+          <PlanHead name={t("plans.growthName")} latin price={withPrices(t("compare.headGrowth", PRICE_TOKENS))}>
             <SignupTrigger tone="outline" size="sm" plan="growth" className={HEAD_CTA}>
               {t("plans.growthCta")}
             </SignupTrigger>
@@ -147,7 +147,7 @@ export async function ComparePlans() {
                   <tr>
                     <th scope="col">{t("compare.featureCol")}</th>
                     <th scope="col">{t("plans.freeName")}</th>
-                    <th scope="col">Growth</th>
+                    <th scope="col">{t("plans.growthName")}</th>
                     <th scope="col">Pro</th>
                   </tr>
                 </thead>

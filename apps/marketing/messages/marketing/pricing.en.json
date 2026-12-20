@@ -2,25 +2,25 @@
   "meta": {
     "pricing": {
       "title": "Pricing | Three simple plans, no percentage of sales",
-      "description": "Three simple plans. Start free and pay {orderFeeUsd} per order, or pick Growth for {growthUsd} or Pro for {proUsd} a month with no order fee."
+      "description": "Three simple plans. Start free and pay {orderFeeUsd} per order, or pick Plus for {growthUsd} or Pro for {proUsd} a month with no order fee."
     }
   },
   "pricing": {
     "hero": {
       "eyebrow": "Pricing",
       "title": "Three simple plans, switch any time",
-      "lead": "Start free and pay a few cents per order, or pick Growth or Pro for a flat monthly price.",
+      "lead": "Start free and pay a few cents per order, or pick Plus or Pro for a flat monthly price.",
       "noCard": "No card to start",
       "switch": "Switch plans any time",
       "noPercent": "No percentage of your sales"
     },
     "plans": {
       "heading": "Plans",
-      "freeName": "Free",
+      "freeName": "StartUp (Free)",
       "proName": "Pro",
-      "growthName": "Growth",
+      "growthName": "Plus",
       "growthTagline": "For stores that are growing.",
-      "growthCta": "Pick Growth",
+      "growthCta": "Pick Plus",
       "freeTagline": "For starting out.",
       "perOrder": "per order",
       "freeNote": "no monthly fee",
@@ -37,8 +37,8 @@
       "featureOrdersNoFee": "Unlimited orders with no commission",
       "featureCredits": "{count} AI credits a month, renewed weekly",
       "featureEmails": "{count} campaign emails a month",
-      "featureEverything": "Everything in Free",
-      "featureEverythingGrowth": "Everything in Growth",
+      "featureEverything": "Everything in StartUp (Free)",
+      "featureEverythingGrowth": "Everything in Plus",
       "featureOrderWhatsapp": "Automatic WhatsApp order confirmation message",
       "featureTallabyPay": "Tallaby Pay for online payments",
       "featureSupport": "Fast support around the clock",
@@ -87,11 +87,11 @@
       "desc": "Move the slider to your monthly orders and compare the plans.",
       "orders": "Orders a month",
       "monthly": "Estimated cost a month",
-      "free": "Free",
+      "free": "StartUp (Free)",
       "cheaper": "Cheaper",
       "savingFree": "You save {amount} a month on the free plan.",
-      "savingGrowth": "You save {amount} a month on Growth.",
-      "breakEven": "From about {orders} orders a month, Growth at {price} costs less than order fees.",
+      "savingGrowth": "You save {amount} a month on Plus.",
+      "breakEven": "From about {orders} orders a month, Plus at {price} costs less than order fees.",
       "note": "Payment gateway fees, shipping, apps and extra packs are separate and aren't included here.",
       "range": "{min} to {max} orders",
       "perOrder": "{fee} per order",
@@ -505,8 +505,8 @@
       "desc": "These come out of your store wallet, which you top up in Egyptian pounds.",
       "descOutsideEgypt": "These come out of your store wallet, which you top up by card in US dollars.",
       "topUpTitle": "Wallet top-ups",
-      "topUpBody": "From {topUpMin} to {topUpMax}, paid in EGP. On the Free plan, make your first top-up within {days} days to send campaigns and keep your store online.",
-      "topUpBodyOutsideEgypt": "From {topUpMin} to {topUpMax}, paid by card in USD. On the Free plan, make your first top-up within {days} days to send campaigns and keep your store online.",
+      "topUpBody": "From {topUpMin} to {topUpMax}, paid in EGP. On the StartUp (Free) plan, make your first top-up within {days} days to send campaigns and keep your store online.",
+      "topUpBodyOutsideEgypt": "From {topUpMin} to {topUpMax}, paid by card in USD. On the StartUp (Free) plan, make your first top-up within {days} days to send campaigns and keep your store online.",
       "appsTitle": "Apps",
       "appsBody": "Some apps and extras have a small cost, shown in your dashboard before you turn them on, such as order status messages to your customers. They're optional and set per store.",
       "emailsTitle": "Extra campaign emails",
@@ -529,7 +529,7 @@
         },
         {
           "q": "Do all plans have the same features?",
-          "a": "Yes. Every store feature is on every plan. Growth and Pro have no order fee, and give you more stores, store languages, team members, AI credits and campaign emails."
+          "a": "Yes. Every store feature is on every plan. Plus and Pro have no order fee, and give you more stores, store languages, team members, AI credits and campaign emails."
         },
         {
           "q": "Is the free plan completely free?",
@@ -537,11 +537,11 @@
         },
         {
           "q": "When is a paid plan worth it?",
-          "a": "From about {breakEven} orders a month, Growth at {growth} costs less than order fees. Pro at {pro} gives you more stores, languages and AI credits."
+          "a": "From about {breakEven} orders a month, Plus at {growth} costs less than order fees. Pro at {pro} gives you more stores, languages and AI credits."
         },
         {
           "q": "Can I pay yearly?",
-          "a": "Yes. A year of Growth or Pro costs the same as 10 months, so you get 2 months free. The year is taken from your wallet at once."
+          "a": "Yes. A year of Plus or Pro costs the same as 10 months, so you get 2 months free. The year is taken from your wallet at once."
         },
         {
           "q": "Do my customers get order messages automatically?",
