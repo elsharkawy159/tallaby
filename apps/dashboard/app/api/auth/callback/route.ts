@@ -45,6 +45,8 @@ async function finish(go: (path: string) => NextResponse, next: string, user: Us
   return go(withQuery(after ?? "/", { welcome: "1", signup: result.signup }));
 }
 
+const RESET_PASSWORD_PATH = "/reset-password";
+
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const origin = requestOrigin(request);
@@ -67,6 +69,10 @@ export async function GET(request: NextRequest) {
   // OAuth (and PKCE email confirmation) callback with a code
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
+    // The password reset email: open the "set a new password" page, whoever the user is (no signup step).
+    if (next === RESET_PASSWORD_PATH) {
+      return error ? go(withQuery("/login", { reset: "expired" })) : go(RESET_PASSWORD_PATH);
+    }
     if (error) return goLogin();
     const {
       data: { user },

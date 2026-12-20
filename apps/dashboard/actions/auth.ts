@@ -68,7 +68,9 @@ export const resetPassword = async (email: string): Promise<AuthActionResult> =>
   const t = await getTranslations("auth.errors");
 
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/login?reset=true`,
+    // The link signs them in (the callback exchanges the code), then opens the "set a new password" page.
+    // Clicking it changes nothing: the password changes only when they submit that page.
+    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/api/auth/callback?next=${encodeURIComponent("/reset-password")}`,
   });
 
   if (error) {
@@ -77,6 +79,32 @@ export const resetPassword = async (email: string): Promise<AuthActionResult> =>
     if (error.message.includes("not found")) return { error: t("accountNotFound") };
     return { error: t("generic") };
   }
+  return { error: null };
+};
+
+/**
+ * Sets the new password for the signed-in recovery session (the reset email link signs the user in
+ * through /api/auth/callback). Signs the session out afterwards, so they sign in with the new password.
+ */
+export const updatePassword = async (password: string): Promise<AuthActionResult> => {
+  const t = await getTranslations("auth.errors");
+  if (typeof password !== "string" || password.length < 8 || password.length > 128) {
+    return { error: t("passwordTooShort") };
+  }
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: t("resetLinkExpired") };
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    if (/same password|different from the old/i.test(error.message)) return { error: t("samePassword") };
+    if (/rate limit/i.test(error.message)) return { error: t("rateLimited") };
+    if (/weak|least \d+ characters/i.test(error.message)) return { error: t("passwordTooShort") };
+    return { error: t("generic") };
+  }
+  await supabase.auth.signOut();
   return { error: null };
 };
 

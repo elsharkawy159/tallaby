@@ -87,3 +87,21 @@ describe("auth callback with a theme", () => {
     expect((await land({ code: "c", next: "/orders" })).url).toBe("/login");
   });
 });
+
+describe("auth callback with the password reset link", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mocks.exchange.mockResolvedValue({ error: null });
+    mocks.sellerRows.mockResolvedValue([]);
+  });
+
+  it("opens the set-a-new-password page, even for an account with no seller row", async () => {
+    expect((await land({ code: "c", next: "/reset-password" })).url).toBe("/reset-password");
+    expect(mocks.completeSignup).not.toHaveBeenCalled();
+  });
+
+  it("sends an expired or used link to sign in with an explanation, not a success message", async () => {
+    mocks.exchange.mockResolvedValue({ error: new Error("expired") });
+    expect((await land({ code: "c", next: "/reset-password" })).url).toBe("/login?reset=expired");
+  });
+});

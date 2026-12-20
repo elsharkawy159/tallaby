@@ -64,8 +64,11 @@ export default function AuthPage() {
     const resetParam = searchParams.get("reset");
     if (resetParam === "true") {
       toast.success(tToast("passwordResetSuccessful"));
+    } else if (resetParam === "expired") {
+      // The link was used already, is older than an hour, or was opened in another browser.
+      setFormError(t("errors.resetLinkExpired"));
     }
-  }, [searchParams, tToast]);
+  }, [searchParams, tToast, t]);
 
   // Sign In Form
   const signInForm = useForm<SignInFormData>({

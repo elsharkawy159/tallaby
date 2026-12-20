@@ -44,6 +44,7 @@ const ALLOWED: Record<string, string> = {
   // Auth: these run before there is a session, or end or read the caller's own one.
   "actions/auth.ts::login": "signs the user in; no session yet",
   "actions/auth.ts::resetPassword": "sends a reset email; no session yet",
+  "actions/auth.ts::updatePassword": "changes only the caller's own password, from the recovery session the reset email opened",
   "actions/auth.ts::resendConfirmation": "re-sends the confirmation email; no session yet",
   "actions/auth.ts::logout": "ends the caller's own session",
   "actions/auth.ts::getUser": "returns the caller's own auth user; reads nothing of a seller or store",

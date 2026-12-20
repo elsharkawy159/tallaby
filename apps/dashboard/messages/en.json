@@ -1200,7 +1200,18 @@
       "invalidEmail": "Please enter a valid email address",
       "rateLimited": "Too many requests. Please wait a moment before trying again",
       "accountNotFound": "No account found with this email address",
+      "passwordTooShort": "The password must be at least 8 characters.",
+      "resetLinkExpired": "This reset link has expired or was already used. Request a new one.",
+      "samePassword": "Choose a password different from your old one.",
       "generic": "Something went wrong. Please try again."
+    },
+    "newPassword": {
+      "title": "Set a new password",
+      "description": "Choose a new password for your account.",
+      "password": "New password",
+      "confirm": "Confirm new password",
+      "submit": "Save new password",
+      "mismatch": "The passwords don't match."
     },
     "showPassword": "Show password",
     "hidePassword": "Hide password",
