@@ -77,6 +77,8 @@ describe("sellerOverrideSchema", () => {
       { action: "set_plan", sellerId, reason: "  ", plan: "free" },
       { action: "set_plan", sellerId, plan: "free" },
       { action: "set_plan", sellerId, reason, plan: "gold" },
+      // Growth is bought from the wallet only: an admin can't set a forever, never-charged Growth.
+      { action: "set_plan", sellerId, reason, plan: "growth" },
       { action: "set_plan", sellerId, reason, plan: "pro", planExpiresAt: "next month" },
       { action: "set_fee_plan", sellerId, reason, feePlan: "five_percent" },
       { action: "set_store_limit", sellerId, reason, maxStoresOverride: 1.5 },

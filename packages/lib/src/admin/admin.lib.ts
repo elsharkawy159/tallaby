@@ -12,7 +12,7 @@ import {
   isDashboardPath,
 } from "../notifications/notifications.lib";
 import { FEE_PLANS, type FeePlanId } from "../orders/platform-fee.lib";
-import { PLANS, type PlanId } from "../plans";
+import type { PlanId } from "../plans";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -173,7 +173,12 @@ const reason = z
   .min(ADMIN_REASON_MIN, `Reason must be at least ${ADMIN_REASON_MIN} characters`)
   .max(ADMIN_REASON_MAX, `Reason must be at most ${ADMIN_REASON_MAX} characters`);
 
-const PLAN_IDS = Object.keys(PLANS) as [PlanId, ...PlanId[]];
+/**
+ * Plans an admin may set: Free (end a plan) or Pro (a free grant). Growth is
+ * bought from the wallet only (`startPaidPlan`): a Growth set here would be
+ * never charged and never end.
+ */
+const ADMIN_PLAN_IDS = ["free", "pro"] as const satisfies readonly PlanId[];
 const FEE_PLAN_IDS = Object.keys(FEE_PLANS) as [FeePlanId, ...FeePlanId[]];
 
 /** A non-negative EGP amount up to ADMIN_MONEY_MAX_PIASTRES, normalised to 2 dp. */
@@ -196,7 +201,7 @@ export const sellerOverrideSchema = z.discriminatedUnion("action", [
   z.strictObject({
     action: z.literal("set_plan"),
     ...base,
-    plan: z.enum(PLAN_IDS),
+    plan: z.enum(ADMIN_PLAN_IDS),
     /** Pro only: when the free Pro ends; null or missing = open-ended (ROADMAP.md F-55f). */
     planExpiresAt: z.iso.datetime({ offset: true }).nullable().optional(),
   }),

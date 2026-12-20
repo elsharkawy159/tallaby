@@ -109,8 +109,8 @@ type SellerChange = {
   set: Partial<typeof sellers.$inferInsert>;
 };
 
-/** What one override changes on the sellers row. Throws OverrideError for refused changes. */
-function sellerChange(o: SellerOverride, seller: SellerSnapshot, now: Date): SellerChange | null {
+/** What one override changes on the sellers row. Throws OverrideError for refused changes. Exported for unit tests. */
+export function sellerChange(o: SellerOverride, seller: SellerSnapshot, now: Date): SellerChange | null {
   const nothing = () => {
     throw new OverrideError("no_change");
   };
@@ -138,6 +138,10 @@ function sellerChange(o: SellerOverride, seller: SellerSnapshot, now: Date): Sel
           planAdminGranted: grant,
           planCancelAtPeriodEnd: false,
           planGraceUntil: null,
+          // As grantProPlan and FREE_STATE: a grant or Free has no yearly interval and no scheduled plan change.
+          planInterval: "monthly",
+          planNext: null,
+          planNextInterval: null,
         },
       };
     }
