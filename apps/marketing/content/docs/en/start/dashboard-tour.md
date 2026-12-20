@@ -55,7 +55,7 @@ If you have more than one store, switch between them at the top of the menu. Pag
 
 Press your store's name at the top of the side menu. There you switch stores, open your store, add a store, change the language and dark mode, install the app or log out. With no store yet, press your name there instead.
 
-On the Free plan, **Upgrade to Pro** at the bottom of the side menu opens **Plan & usage**.
+On the Free plan, **Upgrade to Plus** at the bottom of the side menu opens **Plan & usage**.
 
 On a phone, the bar at the bottom has Home, Orders, Products, Search and **More**. **More** opens every other section and your account.
 

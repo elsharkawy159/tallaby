@@ -43,7 +43,7 @@ export async function SidebarData() {
     Promise.all([sellerRead, storesRead]).then(([s, { selected: store }]) => storeShipsItself(s.sellerId, store?.id ?? null)),
     // The account block's Wallet: balance and the trial's days left (per-request memo; the More sheet reads it too).
     sellerRead.then((s) => loadAccountNav(s.sellerId)),
-    // "Upgrade to Pro" shows only on Free: the plan dates come from the seller row requireSeller already read (per-request memo).
+    // "Upgrade to Plus" shows only on Free: the plan dates come from the seller row requireSeller already read (per-request memo).
     sellerRead.then((s) => loadSeller(s.userId)),
     // The seller hid the card with its X: gone for 2 weeks (upgrade-card.lib.ts).
     cookies(),
@@ -87,7 +87,7 @@ export async function SidebarData() {
       supportTools={isSupportAccount(user?.email)}
       // The drawer's Store settings panel lists Phone alerts only while push is set up, like the settings menu.
       phoneAlerts={getVapidPublicKey() !== null}
-      showUpgrade={!upgradeHidden && (sellerRow ? effectivePlanId(sellerRow) !== "pro" : false)}
+      showUpgrade={!upgradeHidden && (sellerRow ? effectivePlanId(sellerRow) === "free" : false)}
       features={{ storeBuilder: storeBuilderEnabled(seller.sellerId), tallabyPayEarnings, selfDelivery }}
     />
   );

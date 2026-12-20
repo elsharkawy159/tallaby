@@ -1,5 +1,5 @@
 /**
- * The sidebar's "Upgrade to Pro" card can be hidden for 2 weeks with its X
+ * The sidebar's "Upgrade to Plus" card can be hidden for 2 weeks with its X
  * (owner, 2026-12-14). A cookie, so the server leaves the card out and it never
  * flashes on load; it expires by itself and the card comes back.
  */

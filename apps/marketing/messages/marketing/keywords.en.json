@@ -14,7 +14,7 @@
     },
     "solution-cash-on-delivery-store": {
       "title": "Online store builder with cash on delivery",
-      "description": "Sell with cash on delivery wherever you are, from day one: a one-step order form, WhatsApp confirmation and fake-order checks. No monthly fee on Free."
+      "description": "Sell with cash on delivery wherever you are, from day one: a one-step order form, WhatsApp confirmation and fake-order checks. No monthly fee on StartUp (Free)."
     },
     "solutions": {
       "title": "Online store solutions for every seller",
@@ -86,7 +86,7 @@
         "ordersHead": ["Product", "Governorate", "Total", "Status"],
         "orders": [["Cotton T-shirt", "Cairo", "420 EGP", "New"], ["Handbag", "Giza", "260 EGP", "Shipping"], ["Wristwatch", "Alexandria", "310 EGP", "Delivered"]]
       },
-      "trust": ["No monthly subscription on Free", "{orderFee} per order", "No developer needed", "A store in Arabic and English"],
+      "trust": ["No monthly subscription on StartUp (Free)", "{orderFee} per order", "No developer needed", "A store in Arabic and English"],
       "introTitle": "How do you create an online store yourself?",
       "intro": [
         "Creating an online store takes four steps: claim your store's link, pick a template, add your products, then turn on payments and shipping and publish. On Tallaby every step happens in your dashboard, with no developer and no code.",
@@ -113,9 +113,9 @@
       "costTitle": "How much does it cost to create an online store?",
       "cost": [
         { "label": "Setup cost", "tallaby": "EGP 0", "other": "The developer's fee, which varies by project" },
-        { "label": "Monthly subscription", "tallaby": "None on Free, {pro} a month on Pro", "other": "Depends on the platform" },
+        { "label": "Monthly subscription", "tallaby": "None on StartUp (Free), {pro} a month on Pro", "other": "Depends on the platform" },
         { "label": "Hosting", "tallaby": "Included", "other": "Paid to your hosting provider" },
-        { "label": "Order fees", "tallaby": "{orderFee} per order on Free, none on Pro", "other": "Depends on the platform" },
+        { "label": "Order fees", "tallaby": "{orderFee} per order on StartUp (Free), none on Pro", "other": "Depends on the platform" },
         { "label": "Maintenance and updates", "tallaby": "Included", "other": "At your cost, with your developer" },
         { "label": "Time to launch", "tallaby": "You can publish the same day", "other": "Weeks to months" },
         { "label": "Payment and shipping", "tallaby": "Ready to connect from your dashboard", "other": "Each connection needs development" }
@@ -129,7 +129,7 @@
         { "q": "How long does it take to create an online store on Tallaby?", "a": "You can sign up, pick a template and add your products in a day, then publish when you're ready." },
         {
           "q": "Is creating a store free?",
-          "a": "Creating a store is free. The Free plan has no monthly subscription, you don't need a credit card to sign up, and you pay {orderFee} per order. Your store takes orders from day one; make a first top-up from {topUpMin} within {days} days to send campaigns and keep your store online. Order confirmation reaches your customers by email and WhatsApp at no extra cost. Order status messages are optional, and you see their cost in your dashboard before you turn them on."
+          "a": "Creating a store is free. The StartUp (Free) plan has no monthly subscription, you don't need a credit card to sign up, and you pay {orderFee} per order. Your store takes orders from day one; make a first top-up from {topUpMin} within {days} days to send campaigns and keep your store online. Order confirmation reaches your customers by email and WhatsApp at no extra cost. Order status messages are optional, and you see their cost in your dashboard before you turn them on."
         },
         { "q": "Do I need a developer or technical experience?", "a": "No. Every step happens visually in your dashboard, from picking a template to connecting payment and shipping." },
         { "q": "Can I use my own domain?", "a": "Yes. Your store starts on a free link like yourbrand.mytallaby.com, and you can connect a domain you own to your main store by adding its DNS records." },
@@ -155,7 +155,7 @@
         "title": "Plan and wallet",
         "greeting": "Your plan: Free",
         "sub": "No monthly fee. You only pay per order.",
-        "planName": "Free plan",
+        "planName": "StartUp (Free) plan",
         "planHint": "Fees come out of your store wallet",
         "planActive": "Active",
         "planRows": [{ "label": "Monthly fee", "value": "None" }, { "label": "Setup fee", "value": "None" }, { "label": "Fee per order", "value": "{orderFee}" }],
@@ -166,7 +166,7 @@
       "trust": ["No monthly fee", "{orderFee} per order", "Orders show from day one", "No credit card"],
       "introTitle": "Can I really create a free online store?",
       "intro": [
-        "Yes. You can create a free online store on Tallaby with no monthly fee and no setup fee. On the Free plan you pay {orderFee} for each order you get, so if no orders come in, you pay no fees.",
+        "Yes. You can create a free online store on Tallaby with no monthly fee and no setup fee. On the StartUp (Free) plan you pay {orderFee} for each order you get, so if no orders come in, you pay no fees.",
         "It's a complete store: a ready-made template you edit by drag and drop, a link with your store's name, cash on delivery on from the start, and shipping companies, Paymob and Kashier ready to connect from your dashboard. The plans differ in fees and limits, such as AI credits, campaign emails and stores, not in the tools you sell with.",
         "As your orders grow, Pro at {pro} a month with no order fees may cost you less. Check it with the store cost calculator before you decide."
       ],
@@ -178,7 +178,7 @@
         { "title": "Publish and take orders", "body": "Cash on delivery is on from the start, and orders show in your dashboard from day one." }
       ],
       "features": [
-        { "title": "AI that writes your products", "body": "Names, descriptions and search fields in two languages, with monthly credits included on Free." },
+        { "title": "AI that writes your products", "body": "Names, descriptions and search fields in two languages, with monthly credits included on StartUp (Free)." },
         { "title": "Ready-made themes", "body": "Themes for every kind of business, edited without code and changed whenever you like." },
         { "title": "An online store with cash on delivery", "body": "On in every store, with number blocking and WhatsApp order confirmation." },
         { "title": "A free link or your own domain", "body": "Start on a mytallaby.com link, and connect your domain whenever you like." }
@@ -195,11 +195,11 @@
       "faq": [
         {
           "q": "Is the store free forever?",
-          "a": "The Free plan has no monthly fee, and we don't ask for a credit card. It isn't cost-free, though: you pay {orderFee} per order, and you need a first wallet top-up from {topUpMin} within {days} days to send campaigns and keep your store online."
+          "a": "The StartUp (Free) plan has no monthly fee, and we don't ask for a credit card. It isn't cost-free, though: you pay {orderFee} per order, and you need a first wallet top-up from {topUpMin} within {days} days to send campaigns and keep your store online."
         },
         {
           "q": "What's the difference between the plans?",
-          "a": "On Free you pay {orderFee} per order and no monthly fee. On Growth ({growth}) or Pro ({pro}) you pay a monthly price and no order fees, with more AI credits, campaign emails and stores. Which costs less depends on how many orders you get."
+          "a": "On StartUp (Free) you pay {orderFee} per order and no monthly fee. On Plus ({growth}) or Pro ({pro}) you pay a monthly price and no order fees, with more AI credits, campaign emails and stores. Which costs less depends on how many orders you get."
         },
         { "q": "Do I need a credit card to sign up?", "a": "No. Sign up with email or a Google account, and top up your wallet later in EGP.", "aOutsideEgypt": "No. Sign up with email or a Google account, and top up your wallet later by card in USD." },
         {
@@ -212,7 +212,7 @@
         },
         {
           "q": "Does Tallaby take a share of my sales?",
-          "a": "No. The Free plan's fee is a fixed amount per order, not a share of its value. If you connect Paymob or Kashier, your payment provider sets its own card fees."
+          "a": "No. The StartUp (Free) plan's fee is a fixed amount per order, not a share of its value. If you connect Paymob or Kashier, your payment provider sets its own card fees."
         }
       ],
       "related": [
@@ -267,7 +267,7 @@
           "q": "What's the easiest way to create an online store in Egypt without a developer?",
           "a": "Use a platform with cash on delivery and local shipping built in. On Tallaby you sign up, pick a template, add your products and set your shipping zones, then publish, all from your dashboard."
         },
-        { "q": "Can I create a free online store in Egypt?", "a": "Yes. The Free plan has no monthly fee, and you pay {orderFee} per order. You top up your wallet in EGP, from {topUpMin}." },
+        { "q": "Can I create a free online store in Egypt?", "a": "Yes. The StartUp (Free) plan has no monthly fee, and you pay {orderFee} per order. You top up your wallet in EGP, from {topUpMin}." },
         {
           "q": "Does Tallaby deliver orders to customers?",
           "a": "No. Tallaby doesn't deliver orders itself. Connect your store with many shipping companies, using your own accounts, or use your own riders."

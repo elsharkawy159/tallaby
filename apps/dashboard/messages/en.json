@@ -581,8 +581,8 @@
     "accountMenu": "Account menu",
     "opensNewTab": "Opens in a new tab",
     "switchTo": "Switch to",
-    "upgradeTitle": "Upgrade to Pro",
-    "upgradeLine": "No order fee, 2,000 AI credits a month and up to 10 stores.",
+    "upgradeTitle": "Upgrade to Plus",
+    "upgradeLine": "No order fee, 600 AI credits a month and up to 5 stores.",
     "upgradeCta": "Compare plans",
     "upgradeHide": "Hide for 2 weeks",
     "trialDaysLeft": "{days, plural, one {# day left} other {# days left}}"
@@ -4056,13 +4056,13 @@
       },
       "fees": {
         "question": "What does Tallaby charge?",
-        "answerUsd": "On the Free plan, {fee} per new order, taken from your store wallet when the order is placed. An order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Growth is {growth} a month and Pro {pro} a month, both with no order fee. See Plan & usage.",
-        "answerOnDelivery": "On the Free plan, {fee} per order, taken from your store wallet when the order is delivered. An order that is still open 14 days after it was placed is charged then. A cancelled or returned order is never charged, and an order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Growth is {growth} a month and Pro {pro} a month, both with no order fee. See Plan & usage.",
+        "answerUsd": "On the StartUp (Free) plan, {fee} per new order, taken from your store wallet when the order is placed. An order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Plus is {growth} a month and Pro {pro} a month, both with no order fee. See Plan & usage.",
+        "answerOnDelivery": "On the StartUp (Free) plan, {fee} per order, taken from your store wallet when the order is delivered. An order that is still open 14 days after it was placed is charged then. A cancelled or returned order is never charged, and an order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Plus is {growth} a month and Pro {pro} a month, both with no order fee. See Plan & usage.",
         "answer": "A flat EGP 5 per new order, taken from your store wallet when the order is placed. An order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. New sellers get EGP 100 in their wallet when they finish their store (choose a theme, add a product and publish), valid for 30 days."
       },
       "plan": {
         "question": "How many stores can I have?",
-        "answer": "Free includes 1 store, Growth up to 5 and Pro up to 10. You can see how many you're using in Plan & usage. If you need more, contact us."
+        "answer": "StartUp (Free) includes 1 store, Plus up to 5 and Pro up to 10. You can see how many you're using in Plan & usage. If you need more, contact us."
       },
       "addProduct": {
         "question": "How do I add a product?",
@@ -5011,10 +5011,10 @@
     "grace": "Your wallet couldn't pay for {plan}. Top up by {date} to keep it.",
     "topUp": "Top up",
     "ordersHeadline": "{count, plural, =0 {No orders in the last 30 days} one {# order in the last 30 days} other {# orders in the last 30 days}}",
-    "freeIsRight": "On Free, those cost {fees} in order fees, so Free is the cheaper plan for you right now.",
+    "freeIsRight": "On StartUp (Free), those cost {fees} in order fees, so StartUp (Free) is the cheaper plan for you right now.",
     "plans": {
-      "free": "Free",
-      "growth": "Growth",
+      "free": "StartUp (Free)",
+      "growth": "Plus",
       "pro": "Pro"
     },
     "current": "Your plan",
@@ -5053,7 +5053,7 @@
     },
     "yourPlanPaid": "You're on {plan}, paid {interval, select, yearly {yearly} other {monthly}}.",
     "paidSummary": "On Free, those would have cost {fees} in order fees. {plan} has none.",
-    "freeButGrowthSaves": "On Free, those cost {fees} in order fees. Growth would have saved you {saves}.",
+    "freeButGrowthSaves": "On StartUp (Free), those cost {fees} in order fees. Plus would have saved you {saves}.",
     "intervalLabel": "Pay",
     "monthly": "Monthly",
     "yearly": "Yearly",

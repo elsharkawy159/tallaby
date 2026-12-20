@@ -132,7 +132,7 @@
       },
       "orderFee": {
         "label": "Fee per order",
-        "tallaby": "{orderFee} per order on Free, none on Pro"
+        "tallaby": "{orderFee} per order on StartUp (Free), none on Pro"
       },
       "salesShare": {
         "label": "Share of sales",
@@ -144,7 +144,7 @@
       },
       "limits": {
         "label": "Product and order limits",
-        "tallaby": "No limit on any plan, and 1 store on Free, up to 5 on Growth or 10 on Pro"
+        "tallaby": "No limit on any plan, and 1 store on StartUp (Free), up to 5 on Plus or 10 on Pro"
       },
       "signup": {
         "label": "Sign-up",
@@ -220,7 +220,7 @@
       },
       "email": {
         "label": "Email campaigns",
-        "tallaby": "500 emails a month on Free, 10,000 on Pro"
+        "tallaby": "500 emails a month on StartUp (Free), 10,000 on Pro"
       },
       "feeds": {
         "label": "Catalog product feed",
@@ -236,7 +236,7 @@
       },
       "aiProductCopy": {
         "label": "AI product writing",
-        "tallaby": "AI writes product titles and descriptions in Arabic and English: 120 credits a month on Free, 600 on Growth, 2,000 on Pro"
+        "tallaby": "AI writes product titles and descriptions in Arabic and English: 120 credits a month on StartUp (Free), 600 on Plus, 2,000 on Pro"
       },
       "aiStoreBuilder": {
         "label": "AI builds the whole store",
@@ -264,11 +264,11 @@
       },
       "yearly": {
         "label": "Yearly billing",
-        "tallaby": "Growth and Pro can be paid yearly for the price of 10 months, from your wallet"
+        "tallaby": "Plus and Pro can be paid yearly for the price of 10 months, from your wallet"
       },
       "trial": {
         "label": "Free trial",
-        "tallaby": "No trial needed: the Free plan has no monthly fee"
+        "tallaby": "No trial needed: the StartUp (Free) plan has no monthly fee"
       },
       "gatewayFees": {
         "label": "No platform fee on top of gateway fees",
@@ -276,7 +276,7 @@
       },
       "multiStore": {
         "label": "Several stores on one account",
-        "tallaby": "1 store on Free, up to 5 on Growth and 10 on Pro"
+        "tallaby": "1 store on StartUp (Free), up to 5 on Plus and 10 on Pro"
       },
       "staff": {
         "label": "Staff accounts",
@@ -316,7 +316,7 @@
       },
       "aiLimits": {
         "label": "Published AI limits",
-        "tallaby": "120 AI credits a month on Free, 600 on Growth, 2,000 on Pro"
+        "tallaby": "120 AI credits a month on StartUp (Free), 600 on Plus, 2,000 on Pro"
       },
       "pos": {
         "label": "Point of sale (POS) for a shop",

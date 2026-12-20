@@ -9,7 +9,7 @@ sources:
   - packages/lib/src/plans/index.ts
 ---
 
-You can run several stores from one Tallaby account: 1 on the Free plan, up to 5 on Growth and up to 10 on Pro. If you have more stores than your plan allows, you keep them; you just can't add more. Each store has its own address, design and products.
+You can run several stores from one Tallaby account: 1 on the StartUp (Free) plan, up to 5 on Plus and up to 10 on Pro. If you have more stores than your plan allows, you keep them; you just can't add more. Each store has its own address, design and products.
 
 ## Create another store
 
