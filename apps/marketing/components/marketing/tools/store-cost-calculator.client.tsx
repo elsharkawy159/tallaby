@@ -160,7 +160,7 @@ export function StoreCostCalculator({ egpPerUsd }: { egpPerUsd: number }) {
       <div aria-live="polite" className="flex flex-col gap-4 border-t border-line bg-gradient-to-b from-[#f1f7f8] dark:from-surface-muted to-[#f8fbfb] dark:to-surface-muted p-[18px] py-[22px] sm:px-8 sm:py-[30px] min-[961px]:border-s min-[961px]:border-t-0">
         <span className="text-sm font-semibold text-ink-500">{t("results.title")}</span>
         <div className="grid gap-3 sm:grid-cols-2">
-          <PlanColumn name="Free" cost={result.free} best={result.cheaper !== "pro"} t={t} />
+          <PlanColumn name="StartUp (Free)" cost={result.free} best={result.cheaper !== "pro"} t={t} />
           <PlanColumn name="Pro" cost={result.pro} best={result.cheaper === "pro"} t={t} />
         </div>
         <p className="rounded-[14px] bg-[#e9f7ee] px-3.5 py-3 text-sm leading-[1.7] text-[#166534]">{verdict}</p>

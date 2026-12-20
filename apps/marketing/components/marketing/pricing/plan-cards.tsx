@@ -61,7 +61,7 @@ export async function PlanCards({
     {
       plan: "free" as const,
       name: t("freeName"),
-      latinName: false,
+      latinName: true,
       tagline: t("freeTagline"),
       price: <PlanPrice cents={freeFee} usd={usd(freeFee)} per={t("perOrder")} note={t("freeNote")} inverted />,
       cta: t("freeCta"),

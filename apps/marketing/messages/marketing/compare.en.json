@@ -132,7 +132,7 @@
       },
       "orderFee": {
         "label": "Fee per order",
-        "tallaby": "{orderFee} per order on Free, none on Pro"
+        "tallaby": "{orderFee} per order on StartUp, none on Pro"
       },
       "salesShare": {
         "label": "Share of sales",
@@ -144,7 +144,7 @@
       },
       "limits": {
         "label": "Product and order limits",
-        "tallaby": "No limit on any plan, and 1 store on Free, up to 5 on Growth or 10 on Pro"
+        "tallaby": "No limit on any plan, and 1 store on StartUp, up to 5 on Plus or 10 on Pro"
       },
       "signup": {
         "label": "Sign-up",
@@ -220,7 +220,7 @@
       },
       "email": {
         "label": "Email campaigns",
-        "tallaby": "500 emails a month on Free, 10,000 on Pro"
+        "tallaby": "500 emails a month on StartUp, 10,000 on Pro"
       },
       "feeds": {
         "label": "Catalog product feed",
@@ -236,7 +236,7 @@
       },
       "aiProductCopy": {
         "label": "AI product writing",
-        "tallaby": "AI writes product titles and descriptions in Arabic and English: 120 credits a month on Free, 600 on Growth, 2,000 on Pro"
+        "tallaby": "AI writes product titles and descriptions in Arabic and English: 120 credits a month on StartUp, 600 on Plus, 2,000 on Pro"
       },
       "aiStoreBuilder": {
         "label": "AI builds the whole store",
@@ -264,11 +264,11 @@
       },
       "yearly": {
         "label": "Yearly billing",
-        "tallaby": "Growth and Pro can be paid yearly for the price of 10 months, from your wallet"
+        "tallaby": "Plus and Pro can be paid yearly for the price of 10 months, from your wallet"
       },
       "trial": {
         "label": "Free trial",
-        "tallaby": "No trial needed: the Free plan has no monthly fee"
+        "tallaby": "No trial needed: the StartUp plan has no monthly fee"
       },
       "gatewayFees": {
         "label": "No platform fee on top of gateway fees",
@@ -276,7 +276,7 @@
       },
       "multiStore": {
         "label": "Several stores on one account",
-        "tallaby": "1 store on Free, up to 5 on Growth and 10 on Pro"
+        "tallaby": "1 store on StartUp, up to 5 on Plus and 10 on Pro"
       },
       "staff": {
         "label": "Staff accounts",
@@ -316,7 +316,7 @@
       },
       "aiLimits": {
         "label": "Published AI limits",
-        "tallaby": "120 AI credits a month on Free, 600 on Growth, 2,000 on Pro"
+        "tallaby": "120 AI credits a month on StartUp, 600 on Plus, 2,000 on Pro"
       },
       "pos": {
         "label": "Point of sale (POS) for a shop",
@@ -333,7 +333,7 @@
     "strengthsTallaby": [
       {
         "title": "Start without a subscription",
-        "body": "The Free plan has no monthly fee. You pay {orderFee} per order, with no share of your sales."
+        "body": "The StartUp plan has no monthly fee. You pay {orderFee} per order, with no share of your sales."
       },
       {
         "title": "Built for selling in Egypt",
@@ -370,7 +370,7 @@
     "faq": {
       "price": {
         "q": "Is Tallaby cheaper than {name}?",
-        "a": "On Tallaby you start on the Free plan with no monthly subscription and pay {orderFee} per order, or choose Pro at {pro} a month with no order fee."
+        "a": "On Tallaby you start on the StartUp plan with no monthly subscription and pay {orderFee} per order, or choose Pro at {pro} a month with no order fee."
       },
       "move": {
         "q": "Can I move my products from {name} to Tallaby?",
@@ -411,7 +411,7 @@
     "pricingLinkBody": "Free at {orderFee} per order, or Pro at {pro} a month.",
     "costTitle": "What {costOrders} orders a month cost",
     "costLead": "A simple example with the prices published on the date shown, before payment-gateway fees, shipping and any extra apps.",
-    "costTallaby": "Tallaby: {freeAtVolume} in order fees on Free, or {pro} on Pro with no order fee.",
+    "costTallaby": "Tallaby: {freeAtVolume} in order fees on StartUp, or {pro} on Pro with no order fee.",
     "costNote": "Amounts are approximate at today's exchange rate, and prices change, so check each platform's own page before you decide."
   },
   "alternativesPage": {
@@ -426,11 +426,11 @@
     "listNote": "Tallaby is our platform, so we list it first. Check each platform's own pages before you decide.",
     "ours": "Our platform",
     "tallabyName": "Tallaby",
-    "tallabyPrice": "Free plan at {orderFee} per order with no monthly fee, or Pro at {pro} a month with no order fee.",
+    "tallabyPrice": "StartUp plan at {orderFee} per order with no monthly fee, or Pro at {pro} a month with no order fee.",
     "tallabyPick": {
       "bestFor": "Sellers in Egypt who want cash on delivery, shipping company integrations and their own Paymob or Kashier account in one dashboard, without a monthly fee.",
       "pros": [
-        "No monthly subscription on Free, and no share of your sales",
+        "No monthly subscription on StartUp, and no share of your sales",
         "Fake-order protection and abandoned checkouts built in",
         "AI writes product copy in Arabic and English"
       ],
@@ -450,7 +450,7 @@
     "faq": {
       "free": {
         "q": "Can I start on Tallaby without a monthly fee?",
-        "a": "Yes. The Free plan has no monthly subscription: you pay {orderFee} per order. Your store takes orders from day one; make a first top-up from {topUpMin} within {days} days to keep your store online."
+        "a": "Yes. The StartUp plan has no monthly subscription: you pay {orderFee} per order. Your store takes orders from day one; make a first top-up from {topUpMin} within {days} days to keep your store online."
       },
       "how": {
         "q": "How did you put this list together?",
@@ -467,7 +467,7 @@
       "priceNote": "EasyOrders charges {eoOrderFee} per order on its Regular plan, or {eoPro} a month on Professional with no order fee, after a {eoActivation} wallet top-up to activate. It prices in US dollars, converted here at today's rate. Its pages don't say whether cancelled or fake orders are charged.",
       "cost": "EasyOrders: {eoAtVolume} in order fees on Regular, or {eoPro} on Professional with no order fee.",
       "verdictTallaby": [
-        "You want a lower fee per order: Tallaby's Free plan is {orderFee} per order.",
+        "You want a lower fee per order: Tallaby's StartUp plan is {orderFee} per order.",
         "You want your store in Arabic and English, and a list of abandoned checkouts to follow up on WhatsApp.",
         "You want your own Paymob or Kashier account and shipping companies in one dashboard."
       ],
@@ -584,7 +584,7 @@
         "faq": [
           {
             "q": "Is there a platform like EasyOrders with a lower fee per order?",
-            "a": "Tallaby's Free plan has no monthly fee and charges {orderFee} per order, against {eoOrderFee} on EasyOrders' Regular plan when we checked. Both need a first top-up."
+            "a": "Tallaby's StartUp plan has no monthly fee and charges {orderFee} per order, against {eoOrderFee} on EasyOrders' Regular plan when we checked. Both need a first top-up."
           }
         ]
       }
@@ -597,7 +597,7 @@
       "verdictTallaby": [
         "You sell in Egypt and want Paymob or Kashier with no extra platform fee on card orders.",
         "You want cash on delivery, fake-order protection and shipping company integrations built in, without paid apps.",
-        "You want to start with no monthly fee: Tallaby's Free plan is {orderFee} per order."
+        "You want to start with no monthly fee: Tallaby's StartUp plan is {orderFee} per order."
       ],
       "verdict": [
         "You sell in many countries and languages and need the largest app store.",
@@ -720,7 +720,7 @@
         "faq": [
           {
             "q": "Is there a free Shopify alternative in Egypt?",
-            "a": "Tallaby's Free plan has no monthly fee: you pay {orderFee} per order and no share of your sales. Shopify has no free plan, only a short trial."
+            "a": "Tallaby's StartUp plan has no monthly fee: you pay {orderFee} per order and no share of your sales. Shopify has no free plan, only a short trial."
           }
         ]
       }
@@ -733,7 +733,7 @@
       "verdictTallaby": [
         "You want a store that's hosted, secured and updated for you, with no plugins to maintain.",
         "You want shipping company integrations, fake-order protection and abandoned checkouts built in.",
-        "You want to start with no monthly fee: Tallaby's Free plan is {orderFee} per order."
+        "You want to start with no monthly fee: Tallaby's StartUp plan is {orderFee} per order."
       ],
       "verdict": [
         "You want full control of your code, hosting and data, and have someone to run it.",
@@ -827,7 +827,7 @@
       "priceNote": "ExpandCart's plans run from {ecStandard} a month (Standard: up to 100 products and 1 template) to {ecUltimate} a month (Ultimate), as listed on its pricing page, with a yearly discount and no sales commission.",
       "cost": "ExpandCart: {ecStandard} a month on Standard, with no fee per order and no sales commission. A bigger catalog needs a higher plan.",
       "verdictTallaby": [
-        "You want to start with no monthly fee: Tallaby's Free plan is {orderFee} per order.",
+        "You want to start with no monthly fee: Tallaby's StartUp plan is {orderFee} per order.",
         "You want abandoned checkouts, email campaigns and every template on the plan you start with.",
         "You want cash on delivery, fake-order protection and AI product writing from day one."
       ],
@@ -883,7 +883,7 @@
       "faq": [
         {
           "q": "Does ExpandCart have a free plan?",
-          "a": "When we checked, its price cards listed paid plans only, with a free trial of 14 or 15 days (its pages differ). Tallaby's Free plan has no monthly fee and charges {orderFee} per order."
+          "a": "When we checked, its price cards listed paid plans only, with a free trial of 14 or 15 days (its pages differ). Tallaby's StartUp plan has no monthly fee and charges {orderFee} per order."
         }
       ],
       "shortlist": {
@@ -908,7 +908,7 @@
       "verdictTallaby": [
         "You sell from Egypt: Tallaby works with Egyptian documents, Paymob, Kashier and shipping companies.",
         "You want cash on delivery with fake-order protection and Egyptian shipping zones.",
-        "You want to start with no monthly fee: Tallaby's Free plan is {orderFee} per order."
+        "You want to start with no monthly fee: Tallaby's StartUp plan is {orderFee} per order."
       ],
       "verdict": [
         "You sell in Saudi Arabia or the UAE and can register a Saudi business.",
@@ -999,7 +999,7 @@
       "verdictTallaby": [
         "You want card payments from the start: on Tallaby you connect your own Paymob or Kashier account on any plan.",
         "You want fake-order protection, shipping company integrations and email campaigns without a paid plan.",
-        "You want to start with no monthly fee: Tallaby's Free plan is {orderFee} per order."
+        "You want to start with no monthly fee: Tallaby's StartUp plan is {orderFee} per order."
       ],
       "verdict": [
         "You want a free plan with no fee per order and can live without online payments at first.",

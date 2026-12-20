@@ -20,12 +20,12 @@ const lightSlider =
 
 /**
  * "What would a month cost you?": orders a month only (owner, 2026-11-06),
- * with Free, Growth and Pro, side by side with the slider on wide screens and
+ * with Free, Plus and Pro, side by side with the slider on wide screens and
  * stacked on phones. Amounts show in the plan cards' currency
- * (`PlanPricingProvider`): Growth and Pro at the hand-set price, Free's order
+ * (`PlanPricingProvider`): Plus and Pro at the hand-set price, Free's order
  * fees at the live rate (EGP with the wallet's rounding) and "≈". `rates`
  * (USD→X by ISO code, EGP always among them) stand in outside the provider.
- * Pro has Growth's features at a higher price, so the "cheaper" badge is Free or Growth.
+ * Pro has Plus's features at a higher price, so the "cheaper" badge is Free or Plus.
  */
 export function FeeEstimator({ rates }: { rates: Record<string, number> }) {
   const t = useTranslations("pricing.estimate");
@@ -45,7 +45,7 @@ export function FeeEstimator({ rates }: { rates: Record<string, number> }) {
   const fee = formatLocalApprox(PLAN_PRICES.free.orderFeeCents, code, rate, locale, label);
   const plans = [
     { id: "free" as const, name: t("free"), amount: estimate.free, approx, detail: t("perOrder", { fee }) },
-    { id: "growth" as const, name: "Growth", amount: estimate.growth, approx: false, detail: t("perMonth", { price: planMonthlyPrice(code, "growth", locale) }) },
+    { id: "growth" as const, name: "Plus", amount: estimate.growth, approx: false, detail: t("perMonth", { price: planMonthlyPrice(code, "growth", locale) }) },
     { id: "pro" as const, name: "Pro", amount: estimate.pro, approx: false, detail: t("perMonth", { price: planMonthlyPrice(code, "pro", locale) }) },
   ];
   const saving = `${approx ? "≈ " : ""}${locale === "en" ? "" : "⁦"}${formatPlanAmount(estimate.saving)}${locale === "en" ? "" : "⁩"} ${label}`;

@@ -31,11 +31,11 @@
         "items": [
           {
             "q": "How much does Tallaby cost?",
-            "a": "There are three plans. Free has no monthly fee and costs {orderFee} per order, with 120 AI credits and 500 campaign emails a month. Growth costs {growth} a month with no order fee, 600 AI credits and 3,000 campaign emails a month. Pro costs {pro} a month with no order fee, 2,000 AI credits and 10,000 campaign emails a month."
+            "a": "There are three plans. StartUp has no monthly fee and costs {orderFee} per order, with 120 AI credits and 500 campaign emails a month. Plus costs {growth} a month with no order fee, 600 AI credits and 3,000 campaign emails a month. Pro costs {pro} a month with no order fee, 2,000 AI credits and 10,000 campaign emails a month."
           },
           {
             "q": "What do I need to pay before I can start?",
-            "a": "Creating and publishing a store costs nothing, and your store takes orders from day one. On the Free plan, make a first top-up from {topUpMin} within {days} days to send campaigns and keep your store online."
+            "a": "Creating and publishing a store costs nothing, and your store takes orders from day one. On the StartUp plan, make a first top-up from {topUpMin} within {days} days to send campaigns and keep your store online."
           },
           {
             "q": "How do wallet top-ups work?",
@@ -51,20 +51,20 @@
             "a": "When a new order is placed, or when payment is confirmed for a card order. An order that looks fake or duplicated is charged only if it is delivered. The fee can take your balance below zero, and you settle it by topping up."
           },
           {
-            "q": "Do customers get order messages on the Free plan?",
+            "q": "Do customers get order messages on the StartUp plan?",
             "a": "Yes. On every plan, customers get an order confirmation by email and WhatsApp at no extra cost. Order status messages, such as shipping and delivery, are optional. You turn them on per store, and you see their cost in your dashboard first."
           },
           {
             "q": "How many campaign emails can I send?",
-            "a": "Free includes 500 a month, Growth 3,000 and Pro 10,000, shared across your stores. Monthly emails reset on the 1st and don't carry over. You can buy extra emails from your wallet, and they don't expire. You see the price in your dashboard first. You can send campaigns after your first approved top-up."
+            "a": "StartUp includes 500 a month, Plus 3,000 and Pro 10,000, shared across your stores. Monthly emails reset on the 1st and don't carry over. You can buy extra emails from your wallet, and they don't expire. You see the price in your dashboard first. You can send campaigns after your first approved top-up."
           },
           {
             "q": "How do AI credits work?",
-            "a": "AI features use credits. Free includes 120 a month, Growth 600 and Pro 2,000, and they renew every week. You can buy extra credits from your wallet, and they don't expire. You see the price in your dashboard first."
+            "a": "AI features use credits. StartUp includes 120 a month, Plus 600 and Pro 2,000, and they renew every week. You can buy extra credits from your wallet, and they don't expire. You see the price in your dashboard first."
           },
           {
             "q": "Is there a limit on products or orders?",
-            "a": "No. Products, orders and visitors are unlimited on every plan. Each account can have 1 store on Free, up to 5 on Growth and up to 10 on Pro."
+            "a": "No. Products, orders and visitors are unlimited on every plan. Each account can have 1 store on StartUp, up to 5 on Plus and up to 10 on Pro."
           }
         ]
       },
@@ -140,7 +140,7 @@
       },
       {
         "q": "How much does Tallaby cost?",
-        "a": "Free has no monthly fee and costs {orderFee} per order. Pro costs {pro} a month with no order fee. On Free, make a first top-up from {topUpMin} within {days} days to keep your store online. Order confirmation reaches your customers by email and WhatsApp at no extra cost. Order status messages are optional, and you see their cost in your dashboard before you turn them on."
+        "a": "StartUp has no monthly fee and costs {orderFee} per order. Pro costs {pro} a month with no order fee. On StartUp, make a first top-up from {topUpMin} within {days} days to keep your store online. Order confirmation reaches your customers by email and WhatsApp at no extra cost. Order status messages are optional, and you see their cost in your dashboard before you turn them on."
       },
       {
         "q": "Does the fee change with the order value?",
@@ -148,7 +148,7 @@
       },
       {
         "q": "How is the fee collected?",
-        "a": "Your account has one wallet. On Free, {orderFee} comes out when a new order is placed. The fee can take your balance below zero, and you settle it by topping up."
+        "a": "Your account has one wallet. On StartUp, {orderFee} comes out when a new order is placed. The fee can take your balance below zero, and you settle it by topping up."
       },
       {
         "q": "Can I use my own couriers?",
@@ -160,7 +160,7 @@
       },
       {
         "q": "Is there a limit on products or orders?",
-        "a": "No. Products, orders and visitors are unlimited on every plan. Each account can have 1 store on Free, up to 5 on Growth and up to 10 on Pro."
+        "a": "No. Products, orders and visitors are unlimited on every plan. Each account can have 1 store on StartUp, up to 5 on Plus and up to 10 on Pro."
       },
       {
         "q": "Can I use my own domain?",

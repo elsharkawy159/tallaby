@@ -106,11 +106,11 @@ function keyFacts(pay: TallabyPayFacts | null, usdCardTopUp: boolean): string[] 
   const payLive = pay?.live === true;
   return [
     "Tallaby's Arabic brand name is طلبي. Tallaby is an Egyptian company based in Cairo.",
-    `Free plan: no monthly fee and no percentage of sales; ${formatUsd(FREE_ORDER_FEE_USD_CENTS)} per created order, taken from the store's prepaid wallet. Includes ${formatNumber(aiCreditsMonthlyShown("free"))} AI credits and ${formatNumber(free.emailsMonthly)} campaign emails a month, ${limits(free)}.`,
-    `Growth plan: ${formatUsd(GROWTH_MONTHLY_USD_CENTS)} a month from the store wallet, no order fee, ${formatNumber(aiCreditsMonthlyShown("growth"))} AI credits and ${formatNumber(growth.emailsMonthly)} campaign emails a month, ${limits(growth)}.`,
+    `StartUp (Free) plan: no monthly fee and no percentage of sales; ${formatUsd(FREE_ORDER_FEE_USD_CENTS)} per created order, taken from the store's prepaid wallet. Includes ${formatNumber(aiCreditsMonthlyShown("free"))} AI credits and ${formatNumber(free.emailsMonthly)} campaign emails a month, ${limits(free)}.`,
+    `Plus plan: ${formatUsd(GROWTH_MONTHLY_USD_CENTS)} a month from the store wallet, no order fee, ${formatNumber(aiCreditsMonthlyShown("growth"))} AI credits and ${formatNumber(growth.emailsMonthly)} campaign emails a month, ${limits(growth)}.`,
     `Pro plan: ${formatUsd(PRO_MONTHLY_USD_CENTS)} a month from the store wallet, no order fee, ${formatNumber(aiCreditsMonthlyShown("pro"))} AI credits and ${formatNumber(pro.emailsMonthly)} campaign emails a month, ${limits(pro)}.`,
     "Every plan has the same store features. Paid plans can be billed yearly for the price of 10 months. AI credits renew every week (shown as a monthly figure). Prices are shown in the visitor's currency on tallaby.com; the wallet is charged the US dollar price.",
-    `A store is public and takes orders from day one with no card. On the Free plan, a first wallet top-up within ${ORDER_GRACE_DAYS_NEW} days (from ${formatUsd(TOP_UP_MIN_USD_CENTS)}, paid in Egyptian pounds${usdCardTopUp ? ", or by card in US dollars outside Egypt" : ""}) is needed to keep the store online and send campaigns. Orders show in the dashboard before the top-up.`,
+    `A store is public and takes orders from day one with no card. On the StartUp plan, a first wallet top-up within ${ORDER_GRACE_DAYS_NEW} days (from ${formatUsd(TOP_UP_MIN_USD_CENTS)}, paid in Egyptian pounds${usdCardTopUp ? ", or by card in US dollars outside Egypt" : ""}) is needed to keep the store online and send campaigns. Orders show in the dashboard before the top-up.`,
     `Payments go to the seller: cash on delivery (with an optional deposit before shipping), InstaPay and Egyptian mobile wallets pay the seller's own details, and cards go through the seller's own Paymob or Kashier account. Tallaby takes no cut of ${payLive ? "these sales" : "sales"}.`,
     ...(payLive
       ? [
@@ -140,7 +140,7 @@ export function buildLlmsTxt(
   const lines = [
     "# Tallaby (طلبي)",
     "",
-    "> Tallaby is an online store builder. Sellers open their own branded online store, with no code, and sell in Egypt and worldwide. The free plan has no monthly fee and charges a small flat fee per order; Growth and Pro are fixed monthly prices with no order fee.",
+    "> Tallaby is an online store builder. Sellers open their own branded online store, with no code, and sell in Egypt and worldwide. The free plan has no monthly fee and charges a small flat fee per order; Plus and Pro are fixed monthly prices with no order fee.",
     "",
     "Tallaby is for small sellers and brands, mostly in Egypt and the Arab world, who sell on Instagram, Facebook or WhatsApp and want a store of their own. The site and the dashboard are in Arabic (default) and English.",
     "",

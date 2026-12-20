@@ -25,7 +25,7 @@ describe("llms.txt", () => {
     expect(text.startsWith("# Tallaby (طلبي)\n\n> ")).toBe(true);
     expect(text).toContain(`${formatUsd(FREE_ORDER_FEE_USD_CENTS)} per created order`);
     expect(text).toContain(`${formatUsd(PRO_MONTHLY_USD_CENTS)} a month`);
-    expect(text).toContain(`Growth plan: ${formatUsd(GROWTH_MONTHLY_USD_CENTS)} a month`);
+    expect(text).toContain(`Plus plan: ${formatUsd(GROWTH_MONTHLY_USD_CENTS)} a month`);
     expect(text).toContain("up to 1 store, 2 store languages");
     expect(text).toContain(`(${SITE_URL}/en/pricing)`);
     expect(text).toContain(`(${SITE_URL}/en/faq)`);

@@ -46,7 +46,7 @@ const PRO_TINT = "bg-tint/70";
 
 /**
  * "Compare plans": every live feature, grouped in a plan table with Free,
- * Growth and Pro columns (owner, 2026-11-12; Growth 2026-12-19). Server-rendered; each group is a native
+ * Plus and Pro columns (owner, 2026-11-12; Growth 2026-12-19). Server-rendered; each group is a native
  * `<details>` holding a real `<table>` (row headers, sr-only column headers),
  * and the plan bar sticks under the site header. The only client part is the
  * open/close-all button, which also folds the groups after the first on phones.
@@ -90,12 +90,12 @@ export async function ComparePlans() {
           <div className="flex items-end p-3 ps-4 min-[641px]:p-5 min-[641px]:ps-6">
             <span className="text-[13px] font-semibold text-ink-500 min-[641px]:text-sm">{t("compare.featureCol")}</span>
           </div>
-          <PlanHead name={t("plans.freeName")} price={withPrices(t("compare.headFree", PRICE_TOKENS))}>
+          <PlanHead name={t("plans.freeName")} latin price={withPrices(t("compare.headFree", PRICE_TOKENS))}>
             <SignupTrigger tone="outline" size="sm" className={HEAD_CTA}>
               {t("compare.ctaFree")}
             </SignupTrigger>
           </PlanHead>
-          <PlanHead name="Growth" latin price={withPrices(t("compare.headGrowth", PRICE_TOKENS))}>
+          <PlanHead name={t("plans.growthName")} latin price={withPrices(t("compare.headGrowth", PRICE_TOKENS))}>
             <SignupTrigger tone="outline" size="sm" plan="growth" className={HEAD_CTA}>
               {t("plans.growthCta")}
             </SignupTrigger>
@@ -147,7 +147,7 @@ export async function ComparePlans() {
                   <tr>
                     <th scope="col">{t("compare.featureCol")}</th>
                     <th scope="col">{t("plans.freeName")}</th>
-                    <th scope="col">Growth</th>
+                    <th scope="col">{t("plans.growthName")}</th>
                     <th scope="col">Pro</th>
                   </tr>
                 </thead>

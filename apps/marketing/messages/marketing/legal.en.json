@@ -8,7 +8,7 @@
         },
         {
           "title": "Fees are simple",
-          "body": "Free plan at {orderFee} per order, or Growth at {growth} and Pro at {pro} a month. No percentage of sales."
+          "body": "StartUp plan at {orderFee} per order, or Plus at {growth} and Pro at {pro} a month. No percentage of sales."
         },
         {
           "title": "Leave anytime",
@@ -61,11 +61,11 @@
           "clauses": [
             {
               "title": "Plans",
-              "body": "Tallaby has three plans. Free costs nothing each month and has an order fee of {orderFee} per new order. Growth costs {growth} a month and Pro costs {pro} a month, and neither has an order fee. Growth and Pro can also be paid yearly, at the price of 10 months. Each account can have 1 store on Free, up to 5 on Growth and up to 10 on Pro. Prices are set in US dollars and shown approximately in Egyptian pounds or your local currency at the current exchange rate; top-ups are paid in Egyptian pounds. Prices may change; we will tell you before a change applies to you."
+              "body": "Tallaby has three plans. StartUp costs nothing each month and has an order fee of {orderFee} per new order. Plus costs {growth} a month and Pro costs {pro} a month, and neither has an order fee. Plus and Pro can also be paid yearly, at the price of 10 months. Each account can have 1 store on StartUp, up to 5 on Plus and up to 10 on Pro. Prices are set in US dollars and shown approximately in Egyptian pounds or your local currency at the current exchange rate; top-ups are paid in Egyptian pounds. Prices may change; we will tell you before a change applies to you."
             },
             {
               "title": "Your wallet",
-              "body": "Your account has one Tallaby wallet, held in US dollars. You use it to pay Tallaby for order fees, Growth and Pro, AI credits and other paid services. It is for spending on Tallaby only: wallet money is not a bank balance, earns no interest, and can't be withdrawn, refunded in cash or moved to another account. Order money doesn't pass through the wallet, because your customers pay you directly."
+              "body": "Your account has one Tallaby wallet, held in US dollars. You use it to pay Tallaby for order fees, Plus and Pro, AI credits and other paid services. It is for spending on Tallaby only: wallet money is not a bank balance, earns no interest, and can't be withdrawn, refunded in cash or moved to another account. Order money doesn't pass through the wallet, because your customers pay you directly."
             },
             {
               "title": "Topping up",
@@ -73,11 +73,11 @@
             },
             {
               "title": "Activating your account",
-              "body": "On the Free plan, your store is public and takes orders from day one. To see your orders you need a first approved top-up, starting from {topUpMin}, or a wallet balance above zero. You have {days} days to make it; after that, every store of yours goes offline until you do. Sending campaigns needs the same top-up, and until then AI features are limited to 20 requests a month. The order fee applies to every order. Once your account is activated, none of this applies."
+              "body": "On the StartUp plan, your store is public and takes orders from day one. To see your orders you need a first approved top-up, starting from {topUpMin}, or a wallet balance above zero. You have {days} days to make it; after that, every store of yours goes offline until you do. Sending campaigns needs the same top-up, and until then AI features are limited to 20 requests a month. The order fee applies to every order. Once your account is activated, none of this applies."
             },
             {
               "title": "Order fees",
-              "body": "On the Free plan, the fee is taken from your wallet when a new order is placed, or when payment is confirmed for a card order. An order that looks fake or duplicated is charged only if it is delivered. The fee doesn't depend on the order's value, and we take no percentage of your sales."
+              "body": "On the StartUp plan, the fee is taken from your wallet when a new order is placed, or when payment is confirmed for a card order. An order that looks fake or duplicated is charged only if it is delivered. The fee doesn't depend on the order's value, and we take no percentage of your sales."
             },
             {
               "title": "Payment and shipping costs",
@@ -85,15 +85,15 @@
             },
             {
               "title": "Negative balance",
-              "body": "Order fees can take your balance below zero. A negative balance is an amount you owe Tallaby, and you settle it by topping up. Optional purchases such as Growth, Pro and AI credits can't be paid for with money you don't have in the wallet."
+              "body": "Order fees can take your balance below zero. A negative balance is an amount you owe Tallaby, and you settle it by topping up. Optional purchases such as Plus, Pro and AI credits can't be paid for with money you don't have in the wallet."
             },
             {
               "title": "Paid plan renewal",
-              "body": "Growth and Pro renew every month or every year from your wallet, for as long as they stay on. If your balance can't cover a renewal, you get 3 days to top up, and you keep your plan during that time. After that, your account moves to Free. A bigger plan or yearly billing starts right away at its full price, with no credit for the rest of your current period. A smaller plan or a cancel takes effect at the end of the period you paid for, with no refund for the unused part."
+              "body": "Plus and Pro renew every month or every year from your wallet, for as long as they stay on. If your balance can't cover a renewal, you get 3 days to top up, and you keep your plan during that time. After that, your account moves to StartUp. A bigger plan or yearly billing starts right away at its full price, with no credit for the rest of your current period. A smaller plan or a cancel takes effect at the end of the period you paid for, with no refund for the unused part."
             },
             {
               "title": "Campaign emails",
-              "body": "Free includes 500 campaign emails a month, Growth 3,000 and Pro 10,000, shared across your stores. Monthly emails reset on the 1st and don't carry over. You can buy more from your wallet at the price shown in your dashboard before you buy; bought emails don't expire. You can send campaigns once your account is activated."
+              "body": "StartUp includes 500 campaign emails a month, Plus 3,000 and Pro 10,000, shared across your stores. Monthly emails reset on the 1st and don't carry over. You can buy more from your wallet at the price shown in your dashboard before you buy; bought emails don't expire. You can send campaigns once your account is activated."
             },
             {
               "title": "Customer order messages",
@@ -101,7 +101,7 @@
             },
             {
               "title": "AI credits",
-              "body": "AI features use credits. Free includes 120 credits a month, Growth 600 and Pro 2,000, given as a weekly allowance (30, 150 and 500 a week) that renews every Saturday. Unused weekly credits don't carry over. You can buy more from your wallet at the price shown in your dashboard before you buy; bought credits don't expire and are used after your weekly credits. Credits have no cash value and can't be refunded or transferred."
+              "body": "AI features use credits. StartUp includes 120 credits a month, Plus 600 and Pro 2,000, given as a weekly allowance (30, 150 and 500 a week) that renews every Saturday. Unused weekly credits don't carry over. You can buy more from your wallet at the price shown in your dashboard before you buy; bought credits don't expire and are used after your weekly credits. Credits have no cash value and can't be refunded or transferred."
             },
             {
               "title": "Amounts already taken",
@@ -348,7 +348,7 @@
         },
         {
           "title": "Charges are final",
-          "body": "Order fees, Growth, Pro and AI credits can't be refunded once they are taken."
+          "body": "Order fees, Plus, Pro and AI credits can't be refunded once they are taken."
         },
         {
           "title": "Store purchases: ask the seller",
@@ -360,7 +360,7 @@
           "id": "scope",
           "title": "What this policy covers",
           "paragraphs": [
-            "This policy explains what happens to money you pay Tallaby: wallet top-ups, order fees, Growth and Pro, AI credits and other paid services. It adds to our Terms of service and doesn't change them.",
+            "This policy explains what happens to money you pay Tallaby: wallet top-ups, order fees, Plus and Pro, AI credits and other paid services. It adds to our Terms of service and doesn't change them.",
             "It doesn't cover purchases from sellers' stores on Tallaby, which have their own section below."
           ]
         },
@@ -380,8 +380,8 @@
             "Amounts deducted from your wallet are non-refundable, except where we correct a mistake or where the law requires otherwise. This includes:"
           ],
           "list": [
-            "Order fees on the Free plan.",
-            "Growth and Pro: if you cancel, your plan continues until the end of the period you paid for, with no refund for the unused part.",
+            "Order fees on the StartUp plan.",
+            "Plus and Pro: if you cancel, your plan continues until the end of the period you paid for, with no refund for the unused part.",
             "AI credits and campaign emails you buy, which have no cash value.",
             "Apps and other paid services."
           ],

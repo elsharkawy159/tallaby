@@ -581,8 +581,8 @@
     "accountMenu": "Account menu",
     "opensNewTab": "Opens in a new tab",
     "switchTo": "Switch to",
-    "upgradeTitle": "Upgrade to Pro",
-    "upgradeLine": "No order fee, 2,000 AI credits a month and up to 10 stores.",
+    "upgradeTitle": "Upgrade to Plus",
+    "upgradeLine": "No order fee, 600 AI credits a month and up to 5 stores.",
     "upgradeCta": "Compare plans",
     "upgradeHide": "Hide for 2 weeks",
     "trialDaysLeft": "{days, plural, one {# day left} other {# days left}}"
@@ -1315,7 +1315,7 @@
       "notStarted": "No platform fee for 7 days, counted from the day your first store was created.",
       "activeTitle": "{days, plural, one {# day} other {# days}} left in your free trial",
       "active": "No platform fee on orders placed until {date}. After that, the fee is a flat EGP 5 per new order.",
-      "activeUsd": "No platform fee on orders placed until {date}. After that, the fee on the Free plan is {fee} per new order."
+      "activeUsd": "No platform fee on orders placed until {date}. After that, the fee on the StartUp plan is {fee} per new order."
     },
     "range": {
       "label": "Reporting period",
@@ -4056,13 +4056,13 @@
       },
       "fees": {
         "question": "What does Tallaby charge?",
-        "answerUsd": "On the Free plan, {fee} per new order, taken from your store wallet when the order is placed. An order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Growth is {growth} a month and Pro {pro} a month, both with no order fee. See Plan & usage.",
-        "answerOnDelivery": "On the Free plan, {fee} per order, taken from your store wallet when the order is delivered. An order that is still open 14 days after it was placed is charged then. A cancelled or returned order is never charged, and an order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Growth is {growth} a month and Pro {pro} a month, both with no order fee. See Plan & usage.",
+        "answerUsd": "On the StartUp plan, {fee} per new order, taken from your store wallet when the order is placed. An order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Plus is {growth} a month and Pro {pro} a month, both with no order fee. See Plan & usage.",
+        "answerOnDelivery": "On the StartUp plan, {fee} per order, taken from your store wallet when the order is delivered. An order that is still open 14 days after it was placed is charged then. A cancelled or returned order is never charged, and an order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Plus is {growth} a month and Pro {pro} a month, both with no order fee. See Plan & usage.",
         "answer": "A flat EGP 5 per new order, taken from your store wallet when the order is placed. An order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. New sellers get EGP 100 in their wallet when they finish their store (choose a theme, add a product and publish), valid for 30 days."
       },
       "plan": {
         "question": "How many stores can I have?",
-        "answer": "Free includes 1 store, Growth up to 5 and Pro up to 10. You can see how many you're using in Plan & usage. If you need more, contact us."
+        "answer": "StartUp includes 1 store, Plus up to 5 and Pro up to 10. You can see how many you're using in Plan & usage. If you need more, contact us."
       },
       "addProduct": {
         "question": "How do I add a product?",
@@ -4178,7 +4178,7 @@
     "resetsIn": "Your weekly credits come back in {days, plural, one {# day} other {# days}}, on {date} (Cairo time)."
   },
   "negativeWalletDialog": {
-    "descriptionUsd": "Tallaby takes its order fee from your wallet for each new order on the Free plan. Top up to clear the amount you owe.",
+    "descriptionUsd": "Tallaby takes its order fee from your wallet for each new order on the StartUp plan. Top up to clear the amount you owe.",
     "title": "Your wallet balance is negative",
     "description": "Tallaby takes a flat EGP 5 from your wallet for each new order. Top up to clear the amount you owe.",
     "balanceLabel": "Current balance:",
@@ -5000,10 +5000,10 @@
     }
   },
   "planLive": {
-    "yourPlanFree": "You're on Free.",
+    "yourPlanFree": "You're on StartUp.",
     "title": "Plan & usage",
     "renewsOn": "Renews {date} from your wallet.",
-    "endsOn": "Ends {date}, then you move to Free.",
+    "endsOn": "Ends {date}, then you move to StartUp.",
     "changesOn": "Changes on {date}.",
     "graceKeep": "Add balance by {date} to keep your plan.",
     "granted": "Given by the Tallaby team.",
@@ -5011,10 +5011,10 @@
     "grace": "Your wallet couldn't pay for {plan}. Top up by {date} to keep it.",
     "topUp": "Top up",
     "ordersHeadline": "{count, plural, =0 {No orders in the last 30 days} one {# order in the last 30 days} other {# orders in the last 30 days}}",
-    "freeIsRight": "On Free, those cost {fees} in order fees, so Free is the cheaper plan for you right now.",
+    "freeIsRight": "On StartUp, those cost {fees} in order fees, so StartUp is the cheaper plan for you right now.",
     "plans": {
-      "free": "Free",
-      "growth": "Growth",
+      "free": "StartUp (Free)",
+      "growth": "Plus",
       "pro": "Pro"
     },
     "current": "Your plan",
@@ -5052,8 +5052,8 @@
       "not_found": "We couldn't find your account. Try again."
     },
     "yourPlanPaid": "You're on {plan}, paid {interval, select, yearly {yearly} other {monthly}}.",
-    "paidSummary": "On Free, those would have cost {fees} in order fees. {plan} has none.",
-    "freeButGrowthSaves": "On Free, those cost {fees} in order fees. Growth would have saved you {saves}.",
+    "paidSummary": "On StartUp, those would have cost {fees} in order fees. {plan} has none.",
+    "freeButGrowthSaves": "On StartUp, those cost {fees} in order fees. Plus would have saved you {saves}.",
     "intervalLabel": "Pay",
     "monthly": "Monthly",
     "yearly": "Yearly",
@@ -5082,7 +5082,7 @@
       "undo": "Keep this plan"
     },
     "scheduled": "Scheduled: {plan} {interval, select, yearly {yearly} other {monthly}} from {date}.",
-    "scheduledFree": "Scheduled: Free from {date}.",
+    "scheduledFree": "Scheduled: StartUp from {date}.",
     "scheduledTag": "From {date}",
     "undo": "Undo",
     "undone": "Done. You stay on your plan.",
@@ -5097,15 +5097,15 @@
     "confirmScheduleTitle": "Switch to {plan} on {date}?",
     "confirmScheduleBody": "You keep your plan until {date}. Then {plan} renews {interval, select, yearly {yearly} other {monthly}} at {amount} from your wallet. No refund for the current period.",
     "confirmCancelTitle": "Cancel {plan}?",
-    "confirmCancelBody": "You keep {plan} until {date}, then move to Free. No refund for the current period."
+    "confirmCancelBody": "You keep {plan} until {date}, then move to StartUp. No refund for the current period."
   },
   "planUsage": {
     "description": "Your plan decides how many stores you can run and which tools you get.",
     "title": "Plan & usage",
     "currentPlan": "Current plan",
-    "currentPlanDescription": "Everyone starts on Free. Paid plans with more stores and tools are coming.",
+    "currentPlanDescription": "Everyone starts on StartUp. Plus and Pro include more stores and higher limits.",
     "plans": {
-      "free": "Free"
+      "free": "StartUp (Free)"
     },
     "stores": "Stores",
     "storesUsage": "{count} of {max} stores",
@@ -7252,7 +7252,7 @@
     }
   },
   "storeWallet": {
-    "pageDescriptionUsd": "Your wallet pays Tallaby's {fee} fee on each order on the Free plan, and Pro. Top up any time, paid in EGP.",
+    "pageDescriptionUsd": "Your wallet pays Tallaby's {fee} fee on each order on the StartUp plan, and Pro. Top up any time, paid in EGP.",
     "topUp": {
       "button": "Top up",
       "title": "Top up your store wallet",
@@ -7294,15 +7294,15 @@
     "negative": "Your balance is below zero. New sales pay it back automatically, or you can top up at any time.",
     "negativeStrong": "Your balance is well below zero. Top up soon: until it recovers, ads and other paid services can't be paid from the wallet.",
     "howTitle": "How the platform fee works",
-    "howUsd": "On the Free plan, Tallaby takes {fee} from your wallet for each new order; the Pro plan has no order fee. A test or duplicate order is charged only if it is delivered. The order amount is never added to the wallet.",
-    "howUsdOnDelivery": "On the Free plan, Tallaby takes {fee} from your wallet when an order is delivered, or 14 days after it was placed if it is still open; the Pro plan has no order fee. A cancelled or returned order is never charged, and a test or duplicate order only if it is delivered. The order amount is never added to the wallet.",
+    "howUsd": "On the StartUp plan, Tallaby takes {fee} from your wallet for each new order; the Pro plan has no order fee. A test or duplicate order is charged only if it is delivered. The order amount is never added to the wallet.",
+    "howUsdOnDelivery": "On the StartUp plan, Tallaby takes {fee} from your wallet when an order is delivered, or 14 days after it was placed if it is still open; the Pro plan has no order fee. A cancelled or returned order is never charged, and a test or duplicate order only if it is delivered. The order amount is never added to the wallet.",
     "how": "For each new order, Tallaby takes a flat EGP 5 from your wallet when the order is placed, whatever the total. An order that looks like a test (a name like \"test\" or a phone like 01000000000) or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. The order amount is never added to the wallet. If your balance is zero or less, it goes below zero.",
     "trialActive": "Free trial: {days, plural, one {# day} other {# days}} left, no fee on orders placed until {date}.",
     "trialNotStarted": "Your 7-day free trial starts when your first store is created.",
     "entriesTitle": "Wallet activity",
     "entriesDescription": "Everything added to or taken from your balance",
     "orderFee": "Order fee",
-    "howFree": "Free plan",
+    "howFree": "StartUp plan",
     "howPerOrder": "order",
     "howPro": "Pro plan",
     "howProValue": "No order fees",
@@ -8773,7 +8773,7 @@
         "body": "An app on one of your stores has ended."
       },
       "plan_ended": {
-        "title": "You're on Free now",
+        "title": "You're on StartUp now",
         "body": "Your Pro plan has ended."
       },
       "welcome_gift_expired": {

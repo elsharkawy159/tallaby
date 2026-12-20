@@ -127,13 +127,13 @@ describe("structured data", () => {
 
   it("offers the three plans in USD from the billing module, whatever the EGP rate", () => {
     const { offers } = softwareApplicationSchema({ url: SITE_URL, description: "d", inLanguage: "en" });
-    expect(offers.map((offer) => offer.name)).toEqual(["Free", "Growth", "Pro"]);
+    expect(offers.map((offer) => offer.name)).toEqual(["StartUp (Free)", "Plus", "Pro"]);
     const free = offers[0]!;
     const growth = offers[1]!;
     const pro = offers[2]!;
     expect([growth.price, growth.priceCurrency]).toEqual(["10", "USD"]);
     expect(growth.priceSpecification).toMatchObject({ price: "10", priceCurrency: "USD", billingDuration: "P1M" });
-    expect([free.name, free.price, free.priceCurrency]).toEqual(["Free", "0", "USD"]);
+    expect([free.name, free.price, free.priceCurrency]).toEqual(["StartUp (Free)", "0", "USD"]);
     expect(free.priceSpecification).toEqual({
       "@type": "UnitPriceSpecification",
       price: (FREE_ORDER_FEE_USD_CENTS / 100).toFixed(2),

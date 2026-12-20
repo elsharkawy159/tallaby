@@ -68,7 +68,7 @@ const usdPrice = (cents: number) => (cents % 100 === 0 ? String(cents / 100) : (
  * The product itself, for the home and pricing pages. The three plans in USD,
  * the currency sellers are billed in (`@workspace/lib/billing`), so the data
  * does not move with the visitor's currency: Free is 0 a month plus a fee per
- * order, Growth and Pro a monthly price and no order fee.
+ * order, Plus and Pro a monthly price and no order fee.
  */
 export function softwareApplicationSchema({ url, description, inLanguage }: { url: string; description: string; inLanguage: string }) {
   return {
@@ -84,7 +84,7 @@ export function softwareApplicationSchema({ url, description, inLanguage }: { ur
     offers: [
       {
         "@type": "Offer",
-        name: "Free",
+        name: "StartUp (Free)",
         price: "0",
         priceCurrency: "USD",
         priceSpecification: {
@@ -94,7 +94,7 @@ export function softwareApplicationSchema({ url, description, inLanguage }: { ur
           referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitText: "order" },
         },
       },
-      monthlyOffer("Growth", GROWTH_MONTHLY_USD_CENTS),
+      monthlyOffer("Plus", GROWTH_MONTHLY_USD_CENTS),
       monthlyOffer("Pro", PRO_MONTHLY_USD_CENTS),
     ],
   };

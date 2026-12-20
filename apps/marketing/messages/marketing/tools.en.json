@@ -6,7 +6,7 @@
     },
     "tool-store-cost-calculator": {
       "title": "Online store cost calculator for Egypt",
-      "description": "Work out your store's monthly cost from your order count: platform fees, domain and card payments, Free plan vs Pro."
+      "description": "Work out your store's monthly cost from your order count: platform fees, domain and card payments, StartUp plan vs Pro."
     },
     "tools": {
       "title": "Free tools for online store owners",
@@ -33,9 +33,9 @@
           "ad": "Ad cost per order",
           "adHint": "spend ÷ orders",
           "plan": "Your Tallaby plan",
-          "planFree": "Free",
+          "planFree": "StartUp (Free)",
           "planPro": "Pro",
-          "planFreeNote": "Free plan: {orderFee} per order at today's exchange rate, taken from your store wallet.",
+          "planFreeNote": "StartUp plan: {orderFee} per order at today's exchange rate, taken from your store wallet.",
           "planProNote": "Pro plan: {pro} a month with no order fee, so it doesn't count against a single order.",
           "sell": "Selling price",
           "sellHint": "what the customer pays"
@@ -59,7 +59,7 @@
       },
       "soft": {
         "title": "Done the sums? Start selling from your own store",
-        "body": "No monthly subscription on the Free plan, and cash on delivery from day one.",
+        "body": "No monthly subscription on the StartUp plan, and cash on delivery from day one.",
         "cta": "Create your store for free"
       },
       "how": {
@@ -110,10 +110,10 @@
         "saved": { "q": "Are the numbers I enter saved?", "a": "Only on your device, so they're there when you come back. Nothing is sent to a server. Press Reset to go back to the example figures." },
         "fee": {
           "q": "How does the calculator count the Tallaby fee?",
-          "a": "The Free plan's fee is {orderFee} per order at today's exchange rate, taken from your store wallet, while your orders and prices stay in pounds. So the calculator counts {fee} EGP per order. Pro costs {pro} a month with no order fee, so it doesn't count against a single order."
+          "a": "The StartUp plan's fee is {orderFee} per order at today's exchange rate, taken from your store wallet, while your orders and prices stay in pounds. So the calculator counts {fee} EGP per order. Pro costs {pro} a month with no order fee, so it doesn't count against a single order."
         }
       },
-      "closing": { "title": "Turn your numbers into a store that sells", "body": "No monthly subscription on the Free plan, and {orderFee} per order." },
+      "closing": { "title": "Turn your numbers into a store that sells", "body": "No monthly subscription on the StartUp plan, and {orderFee} per order." },
       "relatedTitle": "Related tools and pages",
       "related": [
         { "title": "Store cost calculator", "body": "What does your store cost each month?" },
@@ -127,7 +127,7 @@
       "crumb": "Store cost calculator",
       "eyebrow": "Free tool",
       "title": "What will your online store cost <em>each month?</em>",
-      "lead": "Enter your order count and average order value, and see what your Tallaby store costs each month on Free and on Pro, with card fees and a domain.",
+      "lead": "Enter your order count and average order value, and see what your Tallaby store costs each month on StartUp and on Pro, with card fees and a domain.",
       "calculator": {
         "title": "Your store's numbers",
         "reset": "Reset",
@@ -159,17 +159,17 @@
           "cardOrders": "{count, plural, =0 {No card orders this month.} one {# card order this month.} other {# card orders this month.}}"
         },
         "verdict": {
-          "free": "Free costs you about EGP {saving} less a month. Pro costs less from about {orders} orders a month.",
+          "free": "StartUp costs you about EGP {saving} less a month. Pro costs less from about {orders} orders a month.",
           "pro": "Pro costs you about EGP {saving} less a month, since it has no order fees.",
           "same": "Both plans cost the same at this order count."
         }
       },
-      "soft": { "title": "Know your cost? Start your store now", "body": "No monthly fee on the Free plan, and no credit card.", "cta": "Create your store for free" },
+      "soft": { "title": "Know your cost? Start your store now", "body": "No monthly fee on the StartUp plan, and no credit card.", "cta": "Create your store for free" },
       "costs": {
         "title": "What goes into an online store's cost?",
         "lead": "The cost of an online store in Egypt isn't one number. These are the items you pay each month, and who sets each one.",
         "items": [
-          { "title": "Platform fees", "body": "On Tallaby: {orderFee} per order on the Free plan, or {pro} a month on Pro with no order fees." },
+          { "title": "Platform fees", "body": "On Tallaby: {orderFee} per order on the StartUp plan, or {pro} a month on Pro with no order fees." },
           { "title": "Payment gateway", "body": "If you take cards through Paymob or Kashier, the gateway charges its fees for your account. Cash on delivery has no gateway fee." },
           { "title": "Domain", "body": "Optional. Your store starts on a free link; for your own domain you pay a registrar each year." },
           { "title": "Shipping", "body": "The customer usually pays it with the order, and you pay your carrier or rider as agreed." },
@@ -185,15 +185,15 @@
         "platform": "Tallaby fees",
         "gateway": "Gateway fees",
         "total": "Monthly total",
-        "note": "In this example Free costs EGP {freeTotal} and Pro EGP {proTotal}, and Pro costs less from about {breakEven} orders a month."
+        "note": "In this example StartUp costs EGP {freeTotal} and Pro EGP {proTotal}, and Pro costs less from about {breakEven} orders a month."
       },
       "faqTitle": "Questions about the cost of an online store",
       "faq": {
         "total": {
           "q": "How much does it cost to create an online store in Egypt?",
-          "a": "On Tallaby there's no setup fee and no monthly fee on the Free plan, and you pay {orderFee} per order. Add your gateway's fees if you take cards, and a domain if you want your own."
+          "a": "On Tallaby there's no setup fee and no monthly fee on the StartUp plan, and you pay {orderFee} per order. Add your gateway's fees if you take cards, and a domain if you want your own."
         },
-        "free": { "q": "Is creating a store free?", "a": "Creating a store is free. The Free plan has no monthly fee, and you pay {orderFee} for each order you get." },
+        "free": { "q": "Is creating a store free?", "a": "Creating a store is free. The StartUp plan has no monthly fee, and you pay {orderFee} for each order you get." },
         "pro": { "q": "When does Pro cost less?", "a": "When your Free order fees add up to more than Pro's monthly {pro}. Enter your order count in the calculator to see which costs less." },
         "domain": { "q": "Do I need to buy a domain?", "a": "No. Your store starts on a free mytallaby.com link, and connecting your own domain is optional and on every plan." },
         "gateway": { "q": "What do payment gateways charge?", "a": "Paymob or Kashier set it for your account, and Tallaby takes no share of sales. Type your account's rate in the calculator." },
@@ -232,10 +232,10 @@
     "count": "{count} tools",
     "noneTitle": "No results",
     "noneBody": "Try another word or pick a different category.",
-    "items": { "store-cost-calculator": "What your store costs each month on Free and on Pro.", "profit-margin-calculator": "Your profit per order, and the price that hits the margin you want." },
+    "items": { "store-cost-calculator": "What your store costs each month on StartUp and on Pro.", "profit-margin-calculator": "Your profit per order, and the price that hits the margin you want." },
     "explainerTitle": "Why work it out before you sell?",
     "explainer": "Most sellers know their buying price, but few add up shipping, ads, platform fees and card fees together. These tools do it for you: the store cost calculator tells you what you pay each month and which plan costs less, and the profit margin calculator tells you what you keep from each order. Your numbers stay in your browser and are sent nowhere.",
     "closingTitle": "Done the maths? Start your store",
-    "closingBody": "No monthly fee on the Free plan."
+    "closingBody": "No monthly fee on the StartUp plan."
   }
 }
