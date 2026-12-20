@@ -74,6 +74,7 @@ export default async function AboutPage() {
               })}
             </p>
             <p className="mt-9 text-[15px] text-slate-ink">{t("story2")}</p>
+            <p className="mt-4 text-[15px] text-slate-ink">{t("founder")}</p>
           </Reveal>
         </Container>
       </section>

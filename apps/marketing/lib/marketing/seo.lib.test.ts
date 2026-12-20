@@ -96,7 +96,7 @@ describe("structured data", () => {
     const app = JSON.stringify(softwareApplicationSchema({ url: SITE_URL, description: "d", inLanguage: "ar" }));
     expect(graph).toContain("طلبي");
     expect(graph).toContain("+201003272830");
-    for (const json of [graph, app]) expect(json).not.toMatch(/aggregateRating|"review"|founder/);
+    for (const json of [graph, app]) expect(json).not.toMatch(/aggregateRating|"review"/);
     expect(graph).not.toContain("SearchAction"); // tallaby.com has no site search.
   });
 
@@ -107,7 +107,8 @@ describe("structured data", () => {
     expect(org.areaServed).toBe("Worldwide");
     expect(org.knowsAbout).toEqual(["E-commerce"]);
     expect(JSON.stringify(org.contactPoint)).not.toContain("areaServed");
-    expect(org).not.toHaveProperty("foundingDate"); // Not stated anywhere in the repo.
+    expect(org.foundingDate).toBe("2026");
+    expect(org.founder).toEqual({ "@type": "Person", name: "Omar Mohamed" });
   });
 
   it("names the blog publisher exactly as the Organization", () => {

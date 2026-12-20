@@ -11,6 +11,8 @@ const ORGANIZATION_ID = `${SITE_URL}/#organization`;
 const WEBSITE_ID = `${SITE_URL}/#website`;
 const BRAND = { name: "Tallaby", alternateName: "طلبي" };
 const LOGO_URL = `${SITE_URL}/logo-mark.png`;
+const FOUNDING_YEAR = "2026";
+const FOUNDER_NAME = "Omar Mohamed";
 
 /**
  * The Organization as another node names it (a blog post's publisher): the
@@ -22,8 +24,8 @@ export function organizationReference() {
 
 /**
  * Organization and WebSite for every marketing page. `description` and
- * `knowsAbout` come from the page's language (`site.schema` messages). No
- * founder or founding date: the repo states neither.
+ * `knowsAbout` come from the page's language (`site.schema` messages).
+ * Founded 2026 by Omar Mohamed (owner, 2026-12-20; also stated on /about).
  */
 export function siteGraph({ description, knowsAbout }: { description: string; knowsAbout: readonly string[] }) {
   return {
@@ -39,6 +41,8 @@ export function siteGraph({ description, knowsAbout }: { description: string; kn
         // Based in Cairo (the About page), serving sellers anywhere.
         address: { "@type": "PostalAddress", addressLocality: "Cairo", addressCountry: "EG" },
         areaServed: "Worldwide",
+        foundingDate: FOUNDING_YEAR,
+        founder: { "@type": "Person", name: FOUNDER_NAME },
         knowsAbout: [...knowsAbout],
         sameAs: Object.values(SOCIAL_LINKS).map((s) => s.href),
         contactPoint: {

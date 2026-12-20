@@ -2,7 +2,7 @@
   "meta": {
     "home": {
       "title": "Tallaby | Free AI online store builder",
-      "description": "Build your online store with AI on Tallaby. AI writes your products in Arabic and English, you take cash on delivery orders. Start free ({orderFeeUsd} per order)."
+      "description": "Tallaby (طلبي) is an AI-powered, no-code store builder for merchants in Egypt. AI writes your products in Arabic and English. Start free ({orderFeeUsd} per order)."
     }
   },
   "home": {
@@ -152,7 +152,7 @@
     "bento": {
       "kicker": "Meet Tallaby",
       "title": "What is Tallaby?",
-      "lead": "A platform to build an online store under your own brand and run it yourself, with no code.",
+      "lead": "Tallaby (طلبي) is an AI-powered, no-code e-commerce platform that lets merchants in Egypt launch an online store, manage cash-on-delivery orders, and connect local shipping and payment tools.",
       "platform": {
         "title": "All-in-one platform",
         "body": "Your store, products, orders, payments, shipping and marketing, in one dashboard."

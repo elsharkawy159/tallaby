@@ -104,7 +104,7 @@ function keyFacts(pay: TallabyPayFacts | null, usdCardTopUp: boolean): string[] 
   const pro = PLANS.pro;
   const payLive = pay?.live === true;
   return [
-    "Tallaby's Arabic brand name is طلبي. Tallaby is an Egyptian company based in Cairo.",
+    "Tallaby's Arabic brand name is طلبي. Tallaby is an Egyptian company based in Cairo, founded in 2026 by Omar Mohamed.",
     `Free plan: no monthly fee and no percentage of sales; ${formatUsd(FREE_ORDER_FEE_USD_CENTS)} per created order, taken from the store's prepaid wallet. Includes ${formatNumber(free.aiCreditsMonthly)} AI credits and ${formatNumber(free.emailsMonthly)} campaign emails a month.`,
     `Pro plan: ${formatUsd(PRO_MONTHLY_USD_CENTS)} a month from the store wallet, no order fee, ${formatNumber(pro.aiCreditsMonthly)} AI credits and ${formatNumber(pro.emailsMonthly)} campaign emails a month. Both plans have the same store features.`,
     `A store is public and takes orders from day one with no card. On the Free plan, a first wallet top-up within ${ORDER_GRACE_DAYS_NEW} days (from ${formatUsd(TOP_UP_MIN_USD_CENTS)}, paid in Egyptian pounds${usdCardTopUp ? ", or by card in US dollars outside Egypt" : ""}) is needed to keep the store online and send campaigns. Orders show in the dashboard before the top-up.`,
@@ -137,7 +137,7 @@ export function buildLlmsTxt(
   const lines = [
     "# Tallaby (طلبي)",
     "",
-    "> Tallaby is an online store builder. Sellers open their own branded online store, with no code, and sell in Egypt and worldwide. The free plan has no monthly fee and charges a small flat fee per order; Pro is a fixed monthly price with no order fee.",
+    "> Tallaby (طلبي) is an AI-powered, no-code e-commerce platform that lets merchants in Egypt launch an online store, manage cash-on-delivery orders, and connect local shipping and payment tools. Sellers open their own branded store and sell in Egypt and worldwide. The free plan has no monthly fee and charges a small flat fee per order; Pro is a fixed monthly price with no order fee.",
     "",
     "Tallaby is for small sellers and brands, mostly in Egypt and the Arab world, who sell on Instagram, Facebook or WhatsApp and want a store of their own. The site and the dashboard are in Arabic (default) and English.",
     "",
