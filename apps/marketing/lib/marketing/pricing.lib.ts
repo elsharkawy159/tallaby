@@ -211,6 +211,20 @@ export function marketingPriceVars(rate: number, locale: string, { isolate = tru
   return Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, stripBidiIsolates(value)])) as MarketingPriceVars;
 }
 
+/**
+ * The price tokens for structured data (FAQ JSON-LD): `{growth}` and `{pro}` in
+ * USD, the currency the page renders the plan prices in by default and that meta
+ * uses (spec 2026-12-19: "JSON-LD and meta use the USD default"); the other
+ * tokens as `marketingPriceVars` gives them. No bidi isolates.
+ */
+export function structuredDataPriceVars(rate: number, locale: string): MarketingPriceVars {
+  return {
+    ...marketingPriceVars(rate, locale, { isolate: false }),
+    growth: stripBidiIsolates(planMonthlyPrice("USD", "growth", locale)),
+    pro: stripBidiIsolates(planMonthlyPrice("USD", "pro", locale)),
+  };
+}
+
 /** A paid plan's monthly price from the hand-set table: "499 EGP", "$10", "⁦499⁩ جنيه". Exact, so no "≈". */
 export function planMonthlyPrice(currency: PriceCurrency, plan: PaidPlanId, locale: string): string {
   return formatPlanPrice(currency, planLocalPrice(currency, plan, "monthly"), locale);

@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import type { PriceCurrency } from "@workspace/lib/billing/plan-prices";
 import { cn } from "@workspace/ui/lib/utils";
 import { Num } from "@/components/marketing/site/layout-primitives";
@@ -33,7 +33,7 @@ export async function PlanCards({
   payRefresh = "threeHours",
 }: { reveal?: boolean; switches?: boolean; payRefresh?: TallabyPayRefresh } = {}) {
   const Card = reveal ? Reveal : "article";
-  const [t, locale, tallabyPay] = await Promise.all([getTranslations("pricing.plans"), getLocale(), getTallabyPayFacts(payRefresh)]);
+  const [t, tallabyPay] = await Promise.all([getTranslations("pricing.plans"), getTallabyPayFacts(payRefresh)]);
   const labels = t.raw("currency") as Record<string, string>;
   const usd = (cents: number) => t.rich("usd", { ...usdPriceParts(cents), num: (chunks) => <Num>{chunks}</Num> });
 
@@ -86,7 +86,7 @@ export async function PlanCards({
     {
       plan: "pro" as const,
       name: t("proName"),
-      latinName: locale === "en",
+      latinName: true,
       tagline: t("proTagline"),
       price: paidPrice("pro"),
       cta: t("proCta"),

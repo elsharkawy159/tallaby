@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MARKETING_MAX_SHOWN_USD_CENTS, quoteTopUp } from "@workspace/lib/billing";
 import { ORDER_GRACE_DAYS_NEW } from "@workspace/lib/billing/order-grace";
-import { estimatePlans, estimatePlansLocal, fillPriceTokens, growthBreakEvenOrders, growthBreakEvenOrdersShown, formatEgp, formatUsd, marketingPriceVars, PRICE_TOKENS, stripBidiIsolates, orderFee, PLAN_PRICES, priceVarsWith, proBreakEvenOrders, proBreakEvenOrdersShown, suggestedPrice, usdCentsToEgp, usdPriceParts } from "./pricing.lib";
+import { estimatePlans, estimatePlansLocal, fillPriceTokens, structuredDataPriceVars, growthBreakEvenOrders, growthBreakEvenOrdersShown, formatEgp, formatUsd, marketingPriceVars, PRICE_TOKENS, stripBidiIsolates, orderFee, PLAN_PRICES, priceVarsWith, proBreakEvenOrders, proBreakEvenOrdersShown, suggestedPrice, usdCentsToEgp, usdPriceParts } from "./pricing.lib";
 
 describe("PLAN_PRICES", () => {
   it("matches the agreed prices", () => {
@@ -42,6 +42,12 @@ describe("marketingPriceVars", () => {
     expect(marketingPriceVars(50, "en")).toMatchObject({ growth: "499 EGP", pro: "1,499 EGP" });
     expect(marketingPriceVars(53.9007, "ar").pro).toBe("\u20661,499\u2069 جنيه");
     expect(marketingPriceVars(53.9007, "ar", { isolate: false }).growth).toBe("499 جنيه");
+  });
+
+  it("structured data shows Growth and Pro in USD, as the page renders them by default", () => {
+    expect(structuredDataPriceVars(50, "en")).toMatchObject({ growth: "$10", pro: "$29", orderFee: "≈ 1.50 EGP" });
+    for (const value of Object.values(structuredDataPriceVars(53.9007, "ar"))) expect(value).not.toMatch(/[⁦-⁩]/);
+    expect(structuredDataPriceVars(53.9007, "ar").growth).not.toMatch(/جنيه|EGP/);
   });
 
   it("writes جنيه in Arabic with the number isolated, or plain for meta text", () => {

@@ -8,7 +8,7 @@
         },
         {
           "title": "Fees are simple",
-          "body": "Free plan at {orderFee} per order, or Pro at {pro} a month. No percentage of sales."
+          "body": "Free plan at {orderFee} per order, or Growth at {growth} and Pro at {pro} a month. No percentage of sales."
         },
         {
           "title": "Leave anytime",
@@ -65,7 +65,7 @@
             },
             {
               "title": "Your wallet",
-              "body": "Your account has one Tallaby wallet, held in US dollars. You use it to pay Tallaby for order fees, Pro, AI credits and other paid services. It is for spending on Tallaby only: wallet money is not a bank balance, earns no interest, and can't be withdrawn, refunded in cash or moved to another account. Order money doesn't pass through the wallet, because your customers pay you directly."
+              "body": "Your account has one Tallaby wallet, held in US dollars. You use it to pay Tallaby for order fees, Growth and Pro, AI credits and other paid services. It is for spending on Tallaby only: wallet money is not a bank balance, earns no interest, and can't be withdrawn, refunded in cash or moved to another account. Order money doesn't pass through the wallet, because your customers pay you directly."
             },
             {
               "title": "Topping up",
@@ -85,11 +85,11 @@
             },
             {
               "title": "Negative balance",
-              "body": "Order fees can take your balance below zero. A negative balance is an amount you owe Tallaby, and you settle it by topping up. Optional purchases such as Pro and AI credits can't be paid for with money you don't have in the wallet."
+              "body": "Order fees can take your balance below zero. A negative balance is an amount you owe Tallaby, and you settle it by topping up. Optional purchases such as Growth, Pro and AI credits can't be paid for with money you don't have in the wallet."
             },
             {
-              "title": "Pro renewal",
-              "body": "Pro renews every month from your wallet, for as long as it stays on. If your balance can't cover a renewal, you get 3 days to top up, and you keep Pro during that time. After that, your account moves to Free. You can cancel at any time: Pro continues until the end of the month you paid for, with no refund for the unused part."
+              "title": "Paid plan renewal",
+              "body": "Growth and Pro renew every month or every year from your wallet, for as long as they stay on. If your balance can't cover a renewal, you get 3 days to top up, and you keep your plan during that time. After that, your account moves to Free. A bigger plan or yearly billing starts right away at its full price, with no credit for the rest of your current period. A smaller plan or a cancel takes effect at the end of the period you paid for, with no refund for the unused part."
             },
             {
               "title": "Campaign emails",
@@ -348,7 +348,7 @@
         },
         {
           "title": "Charges are final",
-          "body": "Order fees, Pro and AI credits can't be refunded once they are taken."
+          "body": "Order fees, Growth, Pro and AI credits can't be refunded once they are taken."
         },
         {
           "title": "Store purchases: ask the seller",
@@ -360,7 +360,7 @@
           "id": "scope",
           "title": "What this policy covers",
           "paragraphs": [
-            "This policy explains what happens to money you pay Tallaby: wallet top-ups, order fees, Pro, AI credits and other paid services. It adds to our Terms of service and doesn't change them.",
+            "This policy explains what happens to money you pay Tallaby: wallet top-ups, order fees, Growth and Pro, AI credits and other paid services. It adds to our Terms of service and doesn't change them.",
             "It doesn't cover purchases from sellers' stores on Tallaby, which have their own section below."
           ]
         },
@@ -381,7 +381,7 @@
           ],
           "list": [
             "Order fees on the Free plan.",
-            "Pro: if you cancel, it continues until the end of the month you paid for, with no refund for the unused part.",
+            "Growth and Pro: if you cancel, your plan continues until the end of the period you paid for, with no refund for the unused part.",
             "AI credits and campaign emails you buy, which have no cash value.",
             "Apps and other paid services."
           ],
