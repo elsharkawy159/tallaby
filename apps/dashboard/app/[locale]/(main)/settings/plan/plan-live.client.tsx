@@ -111,14 +111,7 @@ export function PlanLive(props: PlanLiveProps) {
   const planLine = (
     <>
       {currentName ? t("yourPlanPaid", { plan: currentName, interval: model.currentInterval ?? "monthly" }) : t("yourPlanFree")}
-      {paid && model.periodEndText && !model.adminGranted && (
-        <> {model.scheduled?.plan === "free"
-            ? t("endsOn", { date: model.periodEndText })
-            : model.scheduled
-              ? t("changesOn", { date: model.periodEndText })
-              : t("renewsOn", { date: model.periodEndText })}</>
-      )}
-      {paid && model.adminGranted && <> {model.periodEndText ? t("grantedUntil", { date: model.periodEndText }) : t("granted")}</>}
+      {model.periodLine && <> {t(model.periodLine.key, { date: model.periodLine.date })}</>}
     </>
   );
 

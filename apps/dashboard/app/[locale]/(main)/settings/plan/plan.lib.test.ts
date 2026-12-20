@@ -220,3 +220,31 @@ describe("error messages", () => {
     }
   });
 });
+
+describe("plan line while the renewal is in grace", () => {
+  const PAST_END = "2027-01-09T10:00:00.000Z";
+  const GRACE = "2027-01-12T10:00:00.000Z";
+
+  it("shows the grace end date, not the period end that has passed", () => {
+    const model = page(paid("growth", "monthly", { planExpiresAt: PAST_END, planGraceUntil: GRACE }));
+    expect(model.current).toBe("growth");
+    expect(model.periodLine).toEqual({ key: "graceKeep", date: "Jan 12, 2027" });
+  });
+
+  it("keeps the renewal date outside grace", () => {
+    expect(page(paid("pro", "monthly")).periodLine).toEqual({ key: "renewsOn", date: "Feb 1, 2027" });
+    expect(page(paid("pro", "monthly", { planCancelAtPeriodEnd: true })).periodLine).toEqual({ key: "endsOn", date: "Feb 1, 2027" });
+    expect(page(paid("pro", "monthly", { planNext: "growth" })).periodLine).toEqual({ key: "changesOn", date: "Feb 1, 2027" });
+  });
+
+  it("shows a grant's end, and nothing on Free", () => {
+    expect(page(paid("pro", "monthly", { planAdminGranted: true })).periodLine).toEqual({ key: "grantedUntil", date: "Feb 1, 2027" });
+    expect(page(paid("pro", "monthly", { planAdminGranted: true, planExpiresAt: null })).periodLine).toEqual({ key: "granted", date: "" });
+    expect(page(FREE).periodLine).toBeNull();
+  });
+
+  it("keeps the cards' actions as they were", () => {
+    const inGrace = page(paid("growth", "monthly", { planExpiresAt: PAST_END, planGraceUntil: GRACE }));
+    expect(inGrace.cards.find((c) => c.id === "pro")!.action.kind).toBe("upgrade");
+  });
+});

@@ -101,6 +101,12 @@ export type PlanPageModel = {
   current: PlanId;
   currentInterval: PlanInterval | null;
   periodEndText: string | null;
+  /**
+   * The hero's date line (`planLive.<key>`, `{date}`): renews, changes or ends on
+   * the period end; while a renewal is in grace (the period end has passed) the
+   * day to add balance by; a grant's end. Null on Free.
+   */
+  periodLine: { key: "renewsOn" | "changesOn" | "endsOn" | "graceKeep" | "grantedUntil" | "granted"; date: string } | null;
   adminGranted: boolean;
   scheduled: { plan: PlanId; interval: PlanInterval | null; dateText: string } | null;
   cards: PlanCardModel[];
@@ -149,6 +155,12 @@ export const PLAN_MESSAGE_KEYS = [
   "confirmCancelBody",
   "debitMonthly",
   "debitYearly",
+  "renewsOn",
+  "changesOn",
+  "endsOn",
+  "graceKeep",
+  "grantedUntil",
+  "granted",
 ] as const;
 
 const periodDate = (value: string | null, locale: string) =>
@@ -264,10 +276,25 @@ export function buildPlanPage(state: PlanSellerState, options: PlanPageOptions):
     };
   };
 
+  const inGrace =
+    paid && !adminGranted && state.planGraceUntil != null && state.planExpiresAt != null && new Date(state.planExpiresAt) <= now;
+  const periodLine: PlanPageModel["periodLine"] = !paid
+    ? null
+    : adminGranted
+      ? periodEndText
+        ? { key: "grantedUntil", date: periodEndText }
+        : { key: "granted", date: "" }
+      : inGrace
+        ? { key: "graceKeep", date: periodDate(state.planGraceUntil, locale) }
+        : periodEndText
+          ? { key: scheduled?.plan === "free" ? "endsOn" : scheduled ? "changesOn" : "renewsOn", date: periodEndText }
+          : null;
+
   return {
     current,
     currentInterval,
     periodEndText,
+    periodLine,
     adminGranted,
     scheduled,
     cards: [freeCard(), paidCard("growth"), paidCard("pro")],

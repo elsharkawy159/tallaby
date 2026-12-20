@@ -582,7 +582,7 @@
     "opensNewTab": "Opens in a new tab",
     "switchTo": "Switch to",
     "upgradeTitle": "Upgrade to Pro",
-    "upgradeLine": "No order fee, 20× the AI credits and up to 10 stores.",
+    "upgradeLine": "No order fee, 2,000 AI credits a month and up to 10 stores.",
     "upgradeCta": "Compare plans",
     "upgradeHide": "Hide for 2 weeks",
     "trialDaysLeft": "{days, plural, one {# day left} other {# days left}}"
@@ -4045,13 +4045,13 @@
       },
       "fees": {
         "question": "What does Tallaby charge?",
-        "answerUsd": "On the Free plan, {fee} per new order, taken from your store wallet when the order is placed. An order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. The Pro plan is {pro} a month with no order fee. See Plan & usage.",
-        "answerOnDelivery": "On the Free plan, {fee} per order, taken from your store wallet when the order is delivered. An order that is still open 14 days after it was placed is charged then. A cancelled or returned order is never charged, and an order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. The Pro plan is {pro} a month with no order fee. See Plan & usage.",
+        "answerUsd": "On the Free plan, {fee} per new order, taken from your store wallet when the order is placed. An order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Growth is {growth} a month and Pro {pro} a month, both with no order fee. See Plan & usage.",
+        "answerOnDelivery": "On the Free plan, {fee} per order, taken from your store wallet when the order is delivered. An order that is still open 14 days after it was placed is charged then. A cancelled or returned order is never charged, and an order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Growth is {growth} a month and Pro {pro} a month, both with no order fee. See Plan & usage.",
         "answer": "A flat EGP 5 per new order, taken from your store wallet when the order is placed. An order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. New sellers get EGP 100 in their wallet when they finish their store (choose a theme, add a product and publish), valid for 30 days."
       },
       "plan": {
         "question": "How many stores can I have?",
-        "answer": "The Free plan includes up to 3 stores, and Pro up to 10. You can see how many you're using in Plan & usage. If you need more, contact us."
+        "answer": "Free includes 1 store, Growth up to 5 and Pro up to 10. You can see how many you're using in Plan & usage. If you need more, contact us."
       },
       "addProduct": {
         "question": "How do I add a product?",
@@ -4994,6 +4994,7 @@
     "renewsOn": "Renews {date} from your wallet.",
     "endsOn": "Ends {date}, then you move to Free.",
     "changesOn": "Changes on {date}.",
+    "graceKeep": "Add balance by {date} to keep your plan.",
     "granted": "Given by the Tallaby team.",
     "grantedUntil": "Given by the Tallaby team until {date}.",
     "grace": "Your wallet couldn't pay for {plan}. Top up by {date} to keep it.",

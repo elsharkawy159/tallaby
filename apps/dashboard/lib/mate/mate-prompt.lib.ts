@@ -2,12 +2,11 @@ import {
   CREDIT_PACK_CREDITS,
   CREDIT_PACK_USD_CENTS,
   FREE_ORDER_FEE_USD_CENTS,
-  GROWTH_MONTHLY_USD_CENTS,
-  PRO_MONTHLY_USD_CENTS,
 } from "@workspace/lib/billing";
 import type { DocsKnowledgePage } from "@workspace/lib/docs/docs-knowledge/server";
 import { normalizeDocsSearch } from "@workspace/lib/docs/docs-search";
-import { AI_CREDITS_WEEKLY_NOT_ACTIVATED, PLANS, aiCreditsMonthlyShown } from "@workspace/lib/plans";
+import { planUsdCents, type PaidPlanId } from "@workspace/lib/billing/plan-prices";
+import { AI_CREDITS_WEEKLY_NOT_ACTIVATED, PLANS, aiCreditsMonthlyShown, type PlanId } from "@workspace/lib/plans";
 import type { StoreHealth } from "@workspace/lib/stores/health";
 import { hasMateWord } from "./mate-intent.lib";
 import type { MateHistoryItem, MateLocale } from "./mate.dto";
@@ -51,12 +50,22 @@ export function mentionsPlans(question: string): boolean {
 
 const usd = (cents: number) => `$${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2)}`;
 
+const storesText = (max: number) => (max === 1 ? "1 store" : `up to ${max} stores`);
+
+/** AI points as granted (weekly) and as shown on the pricing pages (a month = 4 weeks). */
+const pointsText = (plan: PlanId) => `${PLANS[plan].aiCreditsWeekly} AI points a week (shown as ${aiCreditsMonthlyShown(plan)} a month)`;
+
+/** A paid plan's monthly and yearly debit from the store wallet. */
+const paidPriceText = (plan: PaidPlanId) =>
+  `${usd(planUsdCents(plan, "monthly"))} a month or ${usd(planUsdCents(plan, "yearly"))} a year (a year costs ${planUsdCents(plan, "yearly") / planUsdCents(plan, "monthly")} months) from the store wallet`;
+
 /** Plan facts from code, never typed numbers. */
 export function planFactsText(): string {
   return [
-    `Free plan: no monthly price; ${usd(FREE_ORDER_FEE_USD_CENTS)} per order from the store wallet; up to ${PLANS.free.maxStores} stores; ${aiCreditsMonthlyShown("free")} AI points a month (${AI_CREDITS_WEEKLY_NOT_ACTIVATED * 4} a month before the first wallet top-up).`,
-    `Growth plan: ${usd(GROWTH_MONTHLY_USD_CENTS)} a month from the store wallet; no order fee; up to ${PLANS.growth.maxStores} stores; ${aiCreditsMonthlyShown("growth")} AI points a month.`,
-    `Pro plan: ${usd(PRO_MONTHLY_USD_CENTS)} a month from the store wallet; no order fee; up to ${PLANS.pro.maxStores} stores; ${aiCreditsMonthlyShown("pro")} AI points a month.`,
+    `Free plan: no monthly price; ${usd(FREE_ORDER_FEE_USD_CENTS)} per order from the store wallet; ${storesText(PLANS.free.maxStores)}; ${pointsText("free")}; ${AI_CREDITS_WEEKLY_NOT_ACTIVATED} a week before the first wallet top-up.`,
+    `Growth plan: ${paidPriceText("growth")}; no order fee; ${storesText(PLANS.growth.maxStores)}; ${pointsText("growth")}.`,
+    `Pro plan: ${paidPriceText("pro")}; no order fee; ${storesText(PLANS.pro.maxStores)}; ${pointsText("pro")}.`,
+    "AI points renew every week, on Saturday at 00:00 Cairo time; unused weekly points don't carry over. A bigger plan or yearly billing starts now at its full price; a smaller plan or a cancel starts at the end of the paid period, with no refund.",
     `Extra AI points: ${CREDIT_PACK_CREDITS} for ${usd(CREDIT_PACK_USD_CENTS)} from the wallet. 1 AI point per AI action; a Tallaby Mate answer by AI costs 1 point.`,
   ].join("\n");
 }

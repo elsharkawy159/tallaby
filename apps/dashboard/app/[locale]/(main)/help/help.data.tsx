@@ -1,7 +1,7 @@
 import { shellEgpRate } from "@/components/layout/shell.server";
 import { Link } from "@/i18n/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { FREE_ORDER_FEE_USD_CENTS, PRO_MONTHLY_USD_CENTS, TOP_UP_MAX_USD_CENTS, TOP_UP_MIN_USD_CENTS } from "@workspace/lib/billing";
+import { FREE_ORDER_FEE_USD_CENTS, GROWTH_MONTHLY_USD_CENTS, PRO_MONTHLY_USD_CENTS, TOP_UP_MAX_USD_CENTS, TOP_UP_MIN_USD_CENTS } from "@workspace/lib/billing";
 import { formatUsdPrice } from "@/lib/i18n/format";
 import { ChevronRight, Compass, PlayCircle } from "lucide-react";
 import { loadBillingState } from "@/lib/billing/billing-state.server";
@@ -31,7 +31,7 @@ export async function HelpData() {
   ]);
   // Prices in the answers show in EGP at the live rate (owner, 2026-11-09), in dollars for a seller abroad.
   const usdPrice = (cents: number) => formatUsdPrice(cents, locale, egpRate);
-  const prices = { fee: usdPrice(FREE_ORDER_FEE_USD_CENTS), pro: usdPrice(PRO_MONTHLY_USD_CENTS), min: usdPrice(TOP_UP_MIN_USD_CENTS), max: usdPrice(TOP_UP_MAX_USD_CENTS) };
+  const prices = { fee: usdPrice(FREE_ORDER_FEE_USD_CENTS), growth: usdPrice(GROWTH_MONTHLY_USD_CENTS), pro: usdPrice(PRO_MONTHLY_USD_CENTS), min: usdPrice(TOP_UP_MIN_USD_CENTS), max: usdPrice(TOP_UP_MAX_USD_CENTS) };
   const ctx = { storeId: selected?.id ?? null, builder: storeBuilderEnabled(seller.sellerId) };
 
   const answerKey = (key: string) =>

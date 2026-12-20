@@ -37,11 +37,14 @@ describe("mentionsPlans", () => {
 describe("planFactsText", () => {
   it("takes every number from code", () => {
     const text = planFactsText();
-    expect(text).toContain(`up to ${PLANS.free.maxStores} stores`);
+    expect(PLANS.free.maxStores).toBe(1);
+    expect(text).toContain("per order from the store wallet; 1 store;");
     expect(text).toContain(`up to ${PLANS.pro.maxStores} stores`);
     expect(text).toContain(`Growth plan: $${(GROWTH_MONTHLY_USD_CENTS / 100).toFixed(0)} a month`);
-    expect(text).toContain(`up to ${PLANS.growth.maxStores} stores; ${aiCreditsMonthlyShown("growth")} AI points`);
-    expect(text).toContain(`${aiCreditsMonthlyShown("pro")} AI points`);
+    expect(text).toContain(`up to ${PLANS.growth.maxStores} stores; ${PLANS.growth.aiCreditsWeekly} AI points a week (shown as ${aiCreditsMonthlyShown("growth")} a month)`);
+    expect(text).toContain(`$${(GROWTH_MONTHLY_USD_CENTS / 10).toFixed(0)} a year (a year costs 10 months)`);
+    expect(text).toContain("every week, on Saturday at 00:00 Cairo time");
+    expect(text).toContain(`${PLANS.pro.aiCreditsWeekly} AI points a week (shown as ${aiCreditsMonthlyShown("pro")} a month)`);
     expect(text).toContain(`$${(PRO_MONTHLY_USD_CENTS / 100).toFixed(0)} a month`);
     expect(text).toContain(`$${(FREE_ORDER_FEE_USD_CENTS / 100).toFixed(2)} per order`);
   });
