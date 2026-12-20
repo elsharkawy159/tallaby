@@ -19,6 +19,8 @@ const store = (name: string, productCount = 20, industry: DirectoryStore["indust
   logoUrl: `https://cdn.example/${name}.png`,
   industry,
   productCount,
+  activated: true,
+  orderCount: 0,
 });
 
 function render(locale: "ar" | "en", stores: DirectoryStore[]) {

@@ -38,6 +38,8 @@ const store = (name: string, productCount: number, logo = true): DirectoryStore 
   logoUrl: logo ? `https://cdn.example/${name}.png` : null,
   industry: null,
   productCount,
+  activated: true,
+  orderCount: 0,
 });
 
 describe("shapeDirectoryStore", () => {
@@ -49,7 +51,10 @@ describe("shapeDirectoryStore", () => {
       industry: "fashion",
       productCount: 12,
       heroImageUrl: null,
+      activated: false,
+      orderCount: 0,
     });
+    expect(shapeDirectoryStore(row({ activated: true, order_count: 7 }), toUrl, toLogo)).toMatchObject({ activated: true, orderCount: 7 });
   });
 
   it("links to the live custom domain when there is one", () => {

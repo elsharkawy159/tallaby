@@ -21,6 +21,8 @@ const store = (name: string, over: Partial<DirectoryStore> = {}): DirectoryStore
   industry: null,
   productCount: 20,
   heroImageUrl: `https://cdn.example/${name}-hero.jpg`,
+  activated: true,
+  orderCount: 0,
   ...over,
 });
 
@@ -31,7 +33,17 @@ describe("selectTopStores", () => {
     expect(picked.map((s) => s.name)).toEqual(["A", "B", "C"]);
   });
 
-  it("puts own-upload heroes first, caps at six", () => {
+  it("shows only activated stores, most orders first", () => {
+    const picked = selectTopStores([
+      store("Few", { orderCount: 2 }),
+      store("Top", { orderCount: 90 }),
+      store("Unpaid", { activated: false, orderCount: 500 }),
+      store("Mid", { orderCount: 30 }),
+    ]);
+    expect(picked.map((s) => s.name)).toEqual(["Top", "Mid", "Few"]);
+  });
+
+  it("puts own-upload heroes first among equal orders, caps at six", () => {
     const own = "https://x.supabase.co/storage/v1/object/public/sellers/h.jpg";
     const many = ["A", "B", "C", "D", "E", "F", "G"].map((n) => store(n));
     const picked = selectTopStores([...many, store("Own", { heroImageUrl: own, productCount: 5 })]);

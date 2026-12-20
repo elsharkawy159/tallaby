@@ -30,6 +30,10 @@ export type DirectoryStore = {
   productCount: number;
   /** The first https image of the published home page's top section, else the store banner; null when neither. */
   heroImageUrl?: string | null;
+  /** The seller has topped up or holds an active paid plan (same rule as Souq). */
+  activated: boolean;
+  /** Real orders of this store (not test, not unpaid online, not cancelled, refunded or returned). */
+  orderCount: number;
 };
 
 /** One row of the directory query (stores.server.ts). */
@@ -44,6 +48,8 @@ export type DirectoryStoreRow = {
   /** First image URL found in the published home page's first section (optional: older callers omit it). */
   hero_image?: unknown;
   banner_url?: unknown;
+  activated?: unknown;
+  order_count?: unknown;
 };
 
 const str = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
@@ -71,6 +77,8 @@ export function shapeDirectoryStore(
     industry: storeIndustryId({ en: row.store_category as string | null, ar: row.store_category_ar as string | null }),
     productCount: Math.floor(productCount),
     heroImageUrl: heroImage(str(row.hero_image), str(row.banner_url), toLogo),
+    activated: row.activated === true,
+    orderCount: Number.isFinite(Number(row.order_count)) ? Math.max(0, Math.floor(Number(row.order_count))) : 0,
   };
 }
 
@@ -128,15 +136,17 @@ export const TOP_STORES_MIN_SHOWN = 3;
 const isOwnUpload = (url: string) => url.includes("/storage/v1/object/");
 
 /**
- * The home page's top stores: an uploaded logo, a hero image and at least LOGO_STRIP_MIN_PRODUCTS
- * products. Stores with their own hero photo come first, then most products; at most TOP_STORES_MAX.
- * Empty below TOP_STORES_MIN_SHOWN, so the section hides.
+ * The home page's popular stores (owner, 2026-12-20): only activated sellers (topped up or on a
+ * paid plan), with an uploaded logo, a hero image and at least LOGO_STRIP_MIN_PRODUCTS products.
+ * Most orders first, then stores with their own hero photo, then most products; at most
+ * TOP_STORES_MAX. Empty below TOP_STORES_MIN_SHOWN, so the section hides.
  */
 export function selectTopStores(stores: readonly DirectoryStore[]): DirectoryStore[] {
   const picked = stores
-    .filter((s) => isUploadedLogo(s.logoUrl) && !!s.heroImageUrl && s.productCount >= LOGO_STRIP_MIN_PRODUCTS)
+    .filter((s) => s.activated && isUploadedLogo(s.logoUrl) && !!s.heroImageUrl && s.productCount >= LOGO_STRIP_MIN_PRODUCTS)
     .sort(
       (a, b) =>
+        b.orderCount - a.orderCount ||
         Number(isOwnUpload(b.heroImageUrl ?? "")) - Number(isOwnUpload(a.heroImageUrl ?? "")) ||
         b.productCount - a.productCount ||
         byName(a, b),

@@ -4,6 +4,7 @@ import { db, sql } from "@workspace/db";
 import { products } from "@workspace/db/schema";
 import { storeUrl } from "@workspace/lib/storefront";
 import { customDomainPublicHostRawSql } from "@workspace/lib/storefront/server";
+import { souqActivatedSellerSql } from "@workspace/lib/souq/sql";
 import { productInStoreOf } from "@workspace/lib/stores/scope/server";
 import { getPublicUrl } from "@workspace/ui/lib/utils";
 import { isSwitchOn } from "@/lib/platform-switches.server";
@@ -82,6 +83,10 @@ const DIRECTORY_MAX_ROWS = 3000;
 export async function readDirectoryStores(catalogSplit: boolean): Promise<DirectoryStore[]> {
   const result = await db.execute(sql`
     SELECT st.name, st.subdomain, st.logo_url, st.store_category, st.store_category_ar, st.banner_url, pc.product_count,
+      ${souqActivatedSellerSql(sql`st.seller_id`)} AS activated,
+      (SELECT count(*)::int FROM orders o
+        WHERE o.store_id = st.id AND NOT o.is_test
+          AND o.status NOT IN ('payment_processing', 'cancelled', 'refunded', 'returned')) AS order_count,
       (SELECT (regexp_match(home.sec::text, '"(https://[^"]+[.](?:jpe?g|png|webp|avif)[^"]*)"', 'i'))[1]
         FROM store_site_revisions rev
         CROSS JOIN LATERAL (SELECT pg.value -> 'content' -> 'sections' -> 0 AS sec
