@@ -6,7 +6,6 @@ import { Num } from "@/components/marketing/site/layout-primitives";
 import { Reveal } from "@/components/marketing/site/reveal.client";
 import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.client";
 import { PRICE_CURRENCIES } from "@/lib/marketing/currency.lib";
-import { getTallabyPayFacts, type TallabyPayRefresh } from "@/lib/marketing/tallaby-pay.server";
 import { formatNumber, usdPriceParts } from "@/lib/marketing/pricing.lib";
 import { BillingSwitch } from "./billing-switch.client";
 import { CurrencySwitch } from "./currency-switch.client";
@@ -25,15 +24,13 @@ import { PaidPlanPrice, PlanPrice } from "./plan-price.client";
  * `switches`: the monthly / yearly and currency switches above the cards (/pricing).
  * `reveal={false}` where the cards are above the fold (/pricing): a `Reveal`
  * keeps them at opacity 0 until hydration, which made them the page's late LCP.
- * `payRefresh`: how long Tallaby Pay's switch is kept (the home page: a minute; /pricing: with its rates).
  */
 export async function PlanCards({
   reveal = true,
   switches = false,
-  payRefresh = "threeHours",
-}: { reveal?: boolean; switches?: boolean; payRefresh?: TallabyPayRefresh } = {}) {
+}: { reveal?: boolean; switches?: boolean } = {}) {
   const Card = reveal ? Reveal : "article";
-  const [t, tallabyPay] = await Promise.all([getTranslations("pricing.plans"), getTallabyPayFacts(payRefresh)]);
+  const t = await getTranslations("pricing.plans");
   const labels = t.raw("currency") as Record<string, string>;
   const usd = (cents: number) => t.rich("usd", { ...usdPriceParts(cents), num: (chunks) => <Num>{chunks}</Num> });
 
@@ -47,8 +44,6 @@ export async function PlanCards({
       [t("featureEmails"), limits.emailsMonthly],
     ] as const;
   };
-  // On every card (owner, 2026-12-03). Tallaby Pay only while its switch is on (docs/marketing-site-rules.md).
-  const shared = [t("featureCreditRenewal"), ...(tallabyPay?.live ? [t("featureTallabyPay")] : []), t("featureSupport")];
   const paidPrice = (plan: "growth" | "pro") => (
     <PaidPlanPrice plan={plan} inverted={plan === "growth"} labels={labels} perMonth={t("perMonth")} note={t("paidNote")} yearlyNote={t("yearlyNote", { price: "{price}" })} />
   );
@@ -64,7 +59,7 @@ export async function PlanCards({
       cta: t("freeCta"),
       tone: "outline" as const,
       featured: false,
-      features: [t("featureProducts"), t("featureOrders"), t("featureOrderWhatsapp"), ...shared],
+      features: [t("featureProducts"), t("featureOrders"), t("featureOrderWhatsapp"), t("featureSupport")],
     },
     {
       plan: "growth" as const,
@@ -75,7 +70,7 @@ export async function PlanCards({
       cta: t("growthCta"),
       tone: "amber" as const,
       featured: true,
-      features: [t("featureSetup"), t("featureEverything"), t("featureOrdersNoFee"), ...shared],
+      features: [t("featureSetup"), t("featureEverything"), t("featureOrdersNoFee"), t("featureSupport")],
     },
     {
       plan: "pro" as const,
@@ -86,7 +81,7 @@ export async function PlanCards({
       cta: t("proCta"),
       tone: "teal" as const,
       featured: false,
-      features: [t("featureEverythingGrowth"), t("featureOrdersNoFee"), ...shared],
+      features: [t("featureEverythingGrowth"), t("featureOrdersNoFee"), t("featureSupport")],
     },
   ];
 

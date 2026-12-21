@@ -14,7 +14,6 @@ vi.mock("next-intl/server", () => ({
     onError: (error) => { throw error; },
   }),
 }));
-vi.mock("@/lib/marketing/tallaby-pay.server", () => ({ getTallabyPayFacts: async () => null }));
 vi.mock("@/components/marketing/signup/signup-trigger.client", () => ({
   SignupTrigger: ({ children }: { children: string }) => <button>{children}</button>,
 }));
@@ -27,6 +26,11 @@ describe("pricing cards", () => {
     const html = renderToStaticMarkup(await PlanCards({ reveal: false }));
     const cards = html.match(/<article\b[\s\S]*?<\/article>/g) ?? [];
     expect(cards).toHaveLength(3);
+    for (const card of cards) {
+      expect(card).toContain(labels.featureSupport);
+      expect(card).not.toContain("Tallaby Pay");
+      expect(card).not.toContain(locale === "ar" ? "يتجدد رصيد الذكاء الاصطناعي أسبوعيًا" : "AI credits renew weekly");
+    }
     expect(cards.filter((card) => card.includes(labels.growthRibbon))).toEqual([cards[1]]);
     expect(cards[1]).toContain(labels.featureSetup);
     expect(cards[1]).toContain(">499<");

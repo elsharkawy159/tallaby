@@ -177,6 +177,9 @@ export function BannerField({
     // "video/*" so another video format gets a clear message instead of vanishing.
     accept: video ? { ...SELLER_IMAGE_ACCEPT, "video/*": [".mp4"] } : SELLER_IMAGE_ACCEPT,
     multiple: false,
+    // The plain <input accept="…video/*,.mp4"> lists videos in the OS dialog; the
+    // File System Access picker built from this map left MP4 files out.
+    useFsAccessApi: false,
     disabled: disabled || busy,
     noClick: Boolean(src),
     noKeyboard: Boolean(src),
