@@ -3,7 +3,7 @@ import type { ShellScrollEffect } from "../elements/scroll-progress.lib";
 import type { NodeTemplate } from "../elements/tree";
 
 /**
- * The 29 groups of the section library (Add panel), in display order: the
+ * The groups of the section library (Add panel), in display order: the
  * categories of the Claude Design section library (2026-10-19; bundles,
  * finder, payment, popups, loyalty, services, about, tracking and cart
  * added 2026-10-20).
@@ -27,6 +27,7 @@ export const LIBRARY_CATEGORY_IDS = [
   "faq",
   "blog",
   "newsletter",
+  "bottom-nav",
   "popups",
   "loyalty",
   "services",

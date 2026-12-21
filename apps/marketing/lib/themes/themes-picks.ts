@@ -26,9 +26,6 @@ export function picksFirst<T extends { id: string }>(themes: readonly T[]): T[] 
   return [...themes].sort((a, b) => rank(a) - rank(b));
 }
 
-/** The home page's opening row, in order: pictures that read at a glance, each a different colour. None of them is a pick. */
-export const HERO_THEMES: readonly string[] = ["hadaya", "furniture-luxe", "tasfya", "streetwear", "lahma"];
-
 /** The theme whose picture stands for each industry on the home page. */
 export const INDUSTRY_COVERS: Record<IndustryCode, string> = {
   fa: "fashion-warm",

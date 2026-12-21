@@ -17,6 +17,8 @@
  *   browser nests it (no `<div>` in a `<p>`, no link in a link): otherwise the
  *   page the visitor gets and the one React expects would differ.
  */
+import { isHeroBannerVideo, liquidHeroKind } from "../elements/hero-banners";
+import type { RenderableCodeProps } from "./code-props";
 import type { CodeIssue } from "./code-issues";
 import type { CodePiece } from "./code-pieces";
 import { OUTPUT_ATTR, OUTPUT_TAG, decodeOutputEntities, sanitizeCodeHtml, splitDeclarations, type ResizePhoto } from "./sanitize-code";
@@ -29,13 +31,50 @@ export type CodeOutput = {
   tree?: CodePiece[];
 };
 
-export function cleanCodeOutput(rendered: { html: string; elements?: CollectedElements }, nodeId: string, resizePhoto?: ResizePhoto): { output: CodeOutput; issue?: CodeIssue } {
+// Installed Liquid themes still emit <img> for these slots. Keep the HTML
+// allowlist unchanged and use only the cleaner's already escaped attributes.
+function bannerMedia(html: string, videos: Set<string>): string {
+  let out = "";
+  let from = 0;
+  for (const match of html.matchAll(OUTPUT_TAG)) {
+    if (match[2] !== "img") continue;
+    const attrs = [...(match[3] ?? "").matchAll(OUTPUT_ATTR)];
+    const src = attrs.find((attr) => attr[1] === "src")?.[2];
+    if (!src || !videos.has(decodeOutputEntities(src))) continue;
+    const kept = attrs.filter((attr) => ["src", "class", "data-setting"].includes(attr[1]!)).map((attr) => attr[0]).join("");
+    let start = match.index;
+    let end = start + match[0].length;
+    // A replacement clears the phone crop, leaving one img in the picture.
+    if (html.slice(start - 9, start) === "<picture>" && html.startsWith("</picture>", end)) {
+      start -= 9;
+      end += 10;
+    }
+    out += html.slice(from, start) + `<video${kept} autoplay muted loop playsinline preload="metadata" aria-hidden="true" style="width:100%;height:100%;object-fit:cover"></video>`;
+    from = end;
+  }
+  return out + html.slice(from);
+}
+
+function bannerVideos(code?: RenderableCodeProps) {
+  if (!code || !liquidHeroKind(code.schema)) return;
+  const sources = [code.settings.image, code.settings.image_2, ...code.blocks.map((block) => block.settings.image)];
+  const videos = sources.filter((src): src is string => typeof src === "string" && isHeroBannerVideo(src));
+  return videos.length ? new Set(videos) : undefined;
+}
+
+export function cleanCodeOutput(rendered: { html: string; elements?: CollectedElements }, nodeId: string, resizePhoto?: ResizePhoto, code?: RenderableCodeProps): { output: CodeOutput; issue?: CodeIssue } {
   const { elements } = rendered;
-  const html = sanitizeCodeHtml(rendered.html, { nodeId, resizePhoto });
+  const videos = bannerVideos(code);
+  const resize = videos && resizePhoto ? (url: string, sizes: string) => videos.has(url) ? { src: url } : resizePhoto(url, sizes) : resizePhoto;
+  const clean = (input: string) => {
+    const safe = sanitizeCodeHtml(input, { nodeId, resizePhoto: resize });
+    return videos ? bannerMedia(safe, videos) : safe;
+  };
+  const html = clean(rendered.html);
   if (!elements?.calls.length) return { output: { html } };
   const read = readTree(html, elements);
   if (!("issue" in read)) return { output: read };
-  return { output: { html: sanitizeCodeHtml(rendered.html.replace(elementPlaceholders(elements.token), ""), { nodeId, resizePhoto }) }, issue: read.issue };
+  return { output: { html: clean(rendered.html.replace(elementPlaceholders(elements.token), "")) }, issue: read.issue };
 }
 
 // ---------------------------------------------------------------------------

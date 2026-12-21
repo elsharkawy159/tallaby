@@ -1,11 +1,11 @@
 import type { TemplateStyle } from "@workspace/store-sections/templates";
 import type { IndustryCode } from "@/lib/marketing/templates.data";
 import { collectionThemes, themeCollections } from "./theme-collections";
-import { HERO_THEMES, INDUSTRY_COVERS, THEME_PICKS } from "./themes-picks";
+import { INDUSTRY_COVERS, THEME_PICKS } from "./themes-picks";
 import type { ThemeListItem } from "./themes.types";
 
 const TOP = 6;
-const LATEST = 5;
+const RELEASES_PER_ROW = 5;
 const PER_STYLE = 4;
 
 export type HomeShowcase<T> = {
@@ -18,8 +18,7 @@ export type HomeShowcase<T> = {
 
 /**
  * Which themes the home page shows where. A theme isn't repeated from one row
- * to the next while the next row still has others; the latest row always
- * shows the newest themes.
+ * to the next while the next row still has others.
  */
 export function homeShowcase<T extends ThemeListItem>(themes: readonly T[]): HomeShowcase<T> {
   const shown = new Set<string>();
@@ -31,11 +30,10 @@ export function homeShowcase<T extends ThemeListItem>(themes: readonly T[]): Hom
   const named = (ids: readonly string[]) => ids.flatMap((id) => themes.filter((theme) => theme.id === id));
   const collections = themeCollections(themes);
 
-  // The hero is a fixed list. The latest row picks next, so it always shows the newest themes
-  // (just added or given a new version); the other rows, in the page's order, leave out what is
-  // already shown.
-  const hero = take(named(HERO_THEMES), HERO_THEMES.length);
-  const latest = take(collectionThemes(themes, collections[0]!), LATEST);
+  // Reserve the newest additions and updates before choosing industry covers and picks.
+  const newest = collectionThemes(themes, { id: "new", kind: "new" });
+  const hero = take(newest, RELEASES_PER_ROW);
+  const latest = take(newest.slice(RELEASES_PER_ROW), RELEASES_PER_ROW);
   const industries = collections.flatMap((collection) => {
     if (collection.kind !== "industry") return [];
     const own = collectionThemes(themes, collection);

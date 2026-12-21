@@ -14,10 +14,10 @@ import { type PlanCardId, planCardLimits } from "./plan-cards.lib";
 import { PaidPlanPrice, PlanPrice } from "./plan-price.client";
 
 /**
- * The Free, Growth and Pro cards, on the home page and /pricing. Every number
+ * The StartUp, Plus and Pro cards, on the home page and /pricing. Every number
  * comes from the code (`@workspace/lib/plans`, `@workspace/lib/billing`).
- * Growth and Pro show the hand-set price of the visitor's currency
- * (`@workspace/lib/billing/plan-prices`), Free its order fee in the same
+ * Plus and Pro show the hand-set price of the visitor's currency
+ * (`@workspace/lib/billing/plan-prices`), StartUp its order fee in the same
  * currency at the live rate. The currency and the monthly / yearly choice live
  * in `PlanPricingProvider` (the (site) layout), picked in the browser, so the
  * pages stay static.
@@ -37,23 +37,20 @@ export async function PlanCards({
   const labels = t.raw("currency") as Record<string, string>;
   const usd = (cents: number) => t.rich("usd", { ...usdPriceParts(cents), num: (chunks) => <Num>{chunks}</Num> });
 
-  // The limits every card lists, from the plans module.
-  const limitFeatures = (plan: PlanCardId) => {
+  const limitRows = (plan: PlanCardId) => {
     const limits = planCardLimits(plan);
     return [
-      t("featureStores", { count: formatNumber(limits.stores), stores: limits.stores }),
-      t("featureCredits", { count: formatNumber(limits.aiCreditsMonthly) }),
-      t("featureEmails", { count: formatNumber(limits.emailsMonthly) }),
-      limits.storeLanguages === null
-        ? t("featureLanguagesUnlimited")
-        : t("featureLanguages", { count: formatNumber(limits.storeLanguages), n: limits.storeLanguages }),
-      t("featureStaff", { count: formatNumber(limits.staff), n: limits.staff }),
-    ];
+      [t("featureStores"), limits.stores],
+      [t("featureStaff"), limits.staff],
+      [t("featureLanguages"), limits.storeLanguages],
+      [t("featureCredits"), limits.aiCreditsMonthly],
+      [t("featureEmails"), limits.emailsMonthly],
+    ] as const;
   };
   // On every card (owner, 2026-12-03). Tallaby Pay only while its switch is on (docs/marketing-site-rules.md).
-  const shared = [...(tallabyPay?.live ? [t("featureTallabyPay")] : []), t("featureSupport")];
+  const shared = [t("featureCreditRenewal"), ...(tallabyPay?.live ? [t("featureTallabyPay")] : []), t("featureSupport")];
   const paidPrice = (plan: "growth" | "pro") => (
-    <PaidPlanPrice plan={plan} labels={labels} perMonth={t("perMonth")} note={t("paidNote")} yearlyNote={t("yearlyNote", { price: "{price}" })} />
+    <PaidPlanPrice plan={plan} inverted={plan === "growth"} labels={labels} perMonth={t("perMonth")} note={t("paidNote")} yearlyNote={t("yearlyNote", { price: "{price}" })} />
   );
 
   const freeFee = planCardLimits("free").orderFeeCents ?? 0;
@@ -63,13 +60,11 @@ export async function PlanCards({
       name: t("freeName"),
       latinName: true,
       tagline: t("freeTagline"),
-      price: <PlanPrice cents={freeFee} usd={usd(freeFee)} per={t("perOrder")} note={t("freeNote")} inverted />,
+      price: <PlanPrice cents={freeFee} usd={usd(freeFee)} per={t("perOrder")} note={t("freeNote")} />,
       cta: t("freeCta"),
-      // The most used plan (owner, 2026-11-16): the highlighted card, in the brand colour.
-      tone: "amber" as const,
-      featured: true,
-      ribbon: t("freeRibbon"),
-      features: [t("featureProducts"), t("featureOrders"), ...limitFeatures("free"), t("featureOrderWhatsapp"), ...shared],
+      tone: "outline" as const,
+      featured: false,
+      features: [t("featureProducts"), t("featureOrders"), t("featureOrderWhatsapp"), ...shared],
     },
     {
       plan: "growth" as const,
@@ -78,10 +73,9 @@ export async function PlanCards({
       tagline: t("growthTagline"),
       price: paidPrice("growth"),
       cta: t("growthCta"),
-      tone: "outline" as const,
-      featured: false,
-      ribbon: null,
-      features: [t("featureEverything"), t("featureOrdersNoFee"), ...limitFeatures("growth"), ...shared],
+      tone: "amber" as const,
+      featured: true,
+      features: [t("featureSetup"), t("featureEverything"), t("featureOrdersNoFee"), ...shared],
     },
     {
       plan: "pro" as const,
@@ -92,8 +86,7 @@ export async function PlanCards({
       cta: t("proCta"),
       tone: "teal" as const,
       featured: false,
-      ribbon: t("proRibbon"),
-      features: [t("featureEverythingGrowth"), t("featureOrdersNoFee"), ...limitFeatures("pro"), ...shared],
+      features: [t("featureEverythingGrowth"), t("featureOrdersNoFee"), ...shared],
     },
   ];
 
@@ -113,20 +106,15 @@ export async function PlanCards({
             {...(reveal ? { as: "article" } : {})}
             key={card.plan}
             className={cn(
-              "relative flex flex-col gap-3.5 rounded-card border p-6 min-[641px]:rounded-card-lg min-[641px]:p-8 min-[1001px]:p-7",
+              "relative flex flex-col gap-3.5 rounded-card border p-6 min-[641px]:rounded-card-lg min-[641px]:p-8 min-[1001px]:row-span-5 min-[1001px]:grid min-[1001px]:grid-rows-subgrid min-[1001px]:p-7",
               card.featured ? "border-teal-900 bg-teal-900 text-white shadow-raise" : "border-line bg-surface shadow-soft",
             )}
           >
             {/* One child: Reveal passes its children on as a prop array, which made React ask for keys. */}
             <>
-              {card.ribbon ? (
-                <span
-                  className={cn(
-                    "absolute -top-3 start-6 max-w-[calc(100%-48px)] rounded-full px-3 py-0.5 text-xs font-bold min-[641px]:start-8",
-                    card.featured ? "bg-amber-600 text-teal-900" : "bg-teal-900 text-white",
-                  )}
-                >
-                  {card.ribbon}
+              {card.featured ? (
+                <span className="absolute -top-3 start-6 max-w-[calc(100%-48px)] rounded-full bg-amber-500 px-3 py-0.5 text-xs font-bold text-teal-900 min-[641px]:start-8">
+                  {t("growthRibbon")}
                 </span>
               ) : null}
               <div>
@@ -137,6 +125,16 @@ export async function PlanCards({
               <SignupTrigger tone={card.tone} plan={card.plan === "free" ? undefined : card.plan} className="w-full">
                 {card.cta}
               </SignupTrigger>
+              <dl className={cn("m-0 divide-y border-y text-sm", card.featured ? "divide-white/15 border-white/20 text-white/90" : "divide-line border-line text-ink-700")}>
+                {limitRows(card.plan).map(([label, value]) => (
+                  <div key={label} className="flex items-center justify-between gap-3 py-2">
+                    <dt>{label}</dt>
+                    <dd className={cn("m-0 shrink-0 font-bold leading-6", card.featured ? "text-amber-500" : "text-ink-900")}>
+                      {value === null ? t("featureLanguagesUnlimited") : <Num dir="ltr" className="text-lg leading-6">{formatNumber(value)}</Num>}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
               <ul className={cn("m-0 mt-1 flex list-none flex-col gap-2.5 p-0 text-[14.5px]", card.featured ? "text-white/90" : "text-ink-700")}>
                 {card.features.map((feature) => (
                   <li key={feature} className="flex items-start gap-2.5">

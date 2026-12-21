@@ -5,7 +5,7 @@ import ar from "@/messages/marketing/themes.ar.json";
 import en from "@/messages/marketing/themes.en.json";
 import { EMPTY_THEME_FILTERS, filterThemes, parseThemeFilters } from "./theme-filters.lib";
 import { collectionListPath, collectionThemes, findCollection, similarThemes, themeCollections, NEW_COLLECTION_SIZE } from "./theme-collections";
-import { HERO_THEMES, INDUSTRY_COVERS, THEME_PICKS } from "./themes-picks";
+import { INDUSTRY_COVERS, THEME_PICKS } from "./themes-picks";
 import { homeShowcase } from "./theme-showcase.lib";
 import { everyThemeItems } from "./theme-industries";
 import { categoryCode } from "@/lib/marketing/templates.lib";
@@ -83,13 +83,13 @@ describe("similar themes", { timeout: 120_000 }, () => {
 describe("the home page", { timeout: 120_000 }, () => {
   it("every hand-picked theme exists, and each cover belongs to its industry", async () => {
     const themes = await getThemes("en");
-    for (const id of [...HERO_THEMES, ...THEME_PICKS]) expect(themes.some((theme) => theme.id === id), id).toBe(true);
+    for (const id of THEME_PICKS) expect(themes.some((theme) => theme.id === id), id).toBe(true);
     for (const [code, id] of Object.entries(INDUSTRY_COVERS)) expect(themes.find((theme) => theme.id === id)?.category, id).toBe(code);
   });
 
   it("fills every section, and shows a theme again only when there is nothing new to show", async () => {
     const home = homeShowcase(await getThemes("ar"));
-    expect(home.hero).toHaveLength(HERO_THEMES.length);
+    expect(home.hero).toHaveLength(5);
     expect(home.industries).toHaveLength(12);
     expect(home.top.length).toBe(6);
     expect(home.latest.length).toBe(5);
@@ -110,17 +110,22 @@ describe("the home page", { timeout: 120_000 }, () => {
     }
   });
 
-  it("the latest row shows the newest themes, whatever the other rows show", async () => {
-    const themes = await getThemes("ar");
+  it.each(["ar", "en"])("shows the newest five releases in the %s hero and the next five below", async (locale) => {
+    const themes = await getThemes(locale);
     const home = homeShowcase(themes);
-    const newest = collectionThemes(themes, findCollection(themes, "new")!).filter((theme) => !home.hero.includes(theme));
-    expect(home.latest.map(({ id }) => id)).toEqual(newest.slice(0, 5).map(({ id }) => id));
+    const newest = collectionThemes(themes, findCollection(themes, "new")!);
+    expect(home.hero).toEqual(newest.slice(0, 5));
+    expect(home.latest).toEqual(newest.slice(5, 10));
   });
 
-  it("a removed pick leaves its place out instead of breaking the page", async () => {
-    const themes = (await getThemes("ar")).filter((theme) => theme.id !== HERO_THEMES[0] && theme.id !== INDUSTRY_COVERS.fa);
-    const home = homeShowcase(themes);
-    expect(home.hero).toHaveLength(HERO_THEMES.length - 1);
+  it("promotes a newly updated theme and fills the hero after a removal", async () => {
+    const themes = await getThemes("ar");
+    const [removed] = homeShowcase(themes).hero;
+    const remaining = themes.filter((theme) => theme !== removed && theme.id !== INDUSTRY_COVERS.fa);
+    const updated = { ...remaining.at(-1)!, releasedAt: "2099-01-01" };
+    const home = homeShowcase([...remaining.slice(0, -1), updated]);
+    expect(home.hero[0]).toBe(updated);
+    expect(home.hero).toHaveLength(5);
     expect(home.industries).toHaveLength(12);
   });
 });

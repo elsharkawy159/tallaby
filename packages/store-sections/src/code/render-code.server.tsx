@@ -456,7 +456,7 @@ function renderCodeOutput(node: ComponentNode, ctx: RenderContext, scope?: DataR
       // One line: never the template or the message (it can quote the seller's code).
       console.warn(`[code-section] render failed store=${cs.storeId} node=${node.id} kind=${result.error.kind}`);
     } else {
-      const cleaned = cleanCodeOutput(result, node.id, ctx.optimizeImage);
+      const cleaned = cleanCodeOutput(result, node.id, ctx.optimizeImage, code);
       output = cleaned.output;
       if (cleaned.issue) console.warn(`[code-section] store elements left out store=${cs.storeId} node=${node.id} reason=${cleaned.issue.code}`);
     }

@@ -643,6 +643,21 @@
   }
 }
 
+/* A page with a Liquid bar supplies its own shortcuts. Reserve space after
+   the footer regardless of where the seller placed the section. */
+@media (max-width: 767px) {
+  .root:has(:global(.code-node > .sf-liquid-bottom-nav)) {
+    padding-block-end: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+  .root:has(:global(.code-node > .sf-liquid-bottom-nav)) :global(.sf-bnav),
+  .root:has(:global(.code-node > .sf-liquid-bottom-nav)) :global(.sf-bnav-space),
+  .root:has(:global(.code-node > .sf-liquid-bottom-nav)) .cartBar,
+  .root:has(:global(.code-node > .sf-liquid-bottom-nav)) .barSpacer,
+  .root:has([data-sf-buy-bar]) :global(.code-node > .sf-liquid-bottom-nav) {
+    display: none;
+  }
+}
+
 /* Phones: the product page's docked buy bar owns the bottom edge, so the floating cart bar steps aside. */
 :global(.sf-site:has([data-sf-buy-bar])) .cartBar,
 :global(.sf-site:has([data-sf-buy-bar])) .barSpacer {

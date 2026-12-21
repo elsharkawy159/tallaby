@@ -2152,7 +2152,7 @@
       "englishOff": "Your store doesn't show English yet. These fonts apply once you add English."
     },
     "brand": {
-      "hint": "Logo, favicon and banner photos apply to your store as soon as you save.",
+      "hint": "Logo, favicon and banners apply to your store as soon as you save.",
       "save": "Save brand",
       "saved": "Brand saved.",
       "favicon": "Favicon",
@@ -2163,11 +2163,11 @@
     },
     "banners": {
       "title": "Store banner",
-      "carouselHint": "The sliding photos at the top of your home page, one per slide (up to {max}). They show on your website as soon as you save.",
-      "fixedHint": "The photo at the top of your home page. It shows on your website as soon as you save.",
+      "carouselHint": "The sliding banners at the top of your home page, one per slide (up to {max}). They show on your website as soon as you save.",
+      "fixedHint": "The banner at the top of your home page. It shows on your website as soon as you save.",
       "sizeNote": "{size} px recommended",
-      "phoneCropHint": "Phones show a narrower part of the photo, so keep the important part in the middle and text away from the edges.",
-      "single": "Banner photo",
+      "phoneCropHint": "Phones show a narrower part of the banner, so keep the important part in the middle and text away from the edges.",
+      "single": "Banner",
       "item": "Banner {number}",
       "add": "Add banner",
       "videoHint": "You can upload an MP4 video instead of a photo. It plays on its own, muted, on repeat.",

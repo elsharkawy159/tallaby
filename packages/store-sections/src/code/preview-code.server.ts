@@ -189,7 +189,7 @@ export function renderPreparedCodePreview(prepared: PreparedCodePreview, file: s
           issues.push({ code: result.error.kind === "limit" ? "render_limit" : "render_failed", message, params: renderParams(result.error), ...at });
         }
       } else {
-        const cleaned = cleanCodeOutput(result, nodeId);
+        const cleaned = cleanCodeOutput(result, nodeId, undefined, code);
         output = cleaned.output;
         if (cleaned.issue) issues.push(cleaned.issue);
       }

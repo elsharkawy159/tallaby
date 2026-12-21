@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { storeContext } from "../code/from-tree/store.test-lib";
+import { renderCodePreview } from "../code/preview-code.server";
+import { joinSectionFile } from "../code/section-file";
+import { renderCodeHtml } from "../code/render-code.server";
 import type { CodeNodeProps } from "../code/code-node";
 import type { SectionInstance } from "../config/schema";
 import { DEFAULT_TEMPLATE } from "../templates/catalog";
@@ -38,7 +42,6 @@ describe("Tallaby Classic v11's Liquid slideshow hero", () => {
       srcs: original,
       engine: "liquid",
       max: 6,
-      video: false,
     });
   });
 
@@ -83,11 +86,44 @@ describe("Tallaby Classic v11's Liquid slideshow hero", () => {
     expect(code(out).blocks[0]!.settings.image_tall).toBeUndefined();
   });
 
-  it("takes no video banners: a slide only shows photos", () => {
+  it("keeps videos and photos in slide order, bypassing photo resizing for MP4s", () => {
     const found = findHeroBanners([hero], notHero)!;
-    expect(heroBannerSrcs(found, [MP4, PHOTO])).toEqual([PHOTO]);
-    const sections = [hero];
-    expect(withHeroBanners(sections, [MP4], notHero)).toBe(sections);
+    expect(heroBannerSrcs(found, [MP4, PHOTO])).toEqual([MP4, PHOTO]);
+    const [mixed] = withHeroBanners([hero], [MP4, PHOTO], notHero);
+    expect(slidePhotos(mixed!)).toEqual([MP4, PHOTO]);
+    const resized: string[] = [];
+    const ctx = storeContext("en");
+    const html = renderCodeHtml(mixed!.componentTree![0]!.children[0]!, { ...ctx, optimizeImage: (src) => {
+      resized.push(src);
+      return { src };
+    } });
+    expect(html).toMatch(/<video[^>]* autoplay muted loop playsinline/);
+    expect(html).toContain(MP4);
+    expect(html).toContain(PHOTO);
+    expect(html).not.toContain("<picture><video");
+    expect(resized).toContain(PHOTO);
+    expect(resized).not.toContain(MP4);
+  });
+
+  it("renders an all-video slideshow in the editor preview", () => {
+    const props = code(withStoreHeroBanners([hero], [MP4])[0]!);
+    const preview = renderCodePreview({
+      nodeId: "hero1",
+      file: joinSectionFile({ ...props, css: props.css ?? "" }),
+      settings: props.settings,
+      blocks: props.blocks,
+      locale: "en",
+      pageType: "page",
+      storeId: "store-a",
+      store: { name: "Store", url: "https://x.tallaby.com" },
+      currency: "EGP",
+      catalog: { products: {}, categories: [] },
+      imageUrl: (path) => path,
+    });
+    expect(preview.issues).toEqual([]);
+    expect(preview.html).toMatch(/<video[^>]* autoplay muted loop playsinline/);
+    expect(preview.html).toContain(MP4);
+    expect(preview.html).not.toMatch(/<img[^>]*\.mp4/);
   });
 
   it("wins at render (storefront and editor canvas), and is stable once applied", () => {
@@ -110,7 +146,6 @@ describe("a single-photo Liquid kit hero", () => {
       imageIds: ["image"],
       srcs: ["https://cdn.example.com/own.webp"],
       engine: "liquid",
-      video: false,
     });
   });
 
@@ -121,9 +156,14 @@ describe("a single-photo Liquid kit hero", () => {
     expect(withStoreHeroBanners([out], [PHOTO])[0]).toBe(out);
   });
 
-  it("keeps its photo for a video banner", () => {
-    const sections = [split];
-    expect(withStoreHeroBanners(sections, [MP4])).toBe(sections);
+  it("plays an MP4 in a fixed slot and switches back to an image", () => {
+    const [video] = withStoreHeroBanners([split], [MP4]);
+    expect(findHeroBanners([video!], notHero)!.srcs).toEqual([MP4]);
+    const draw = (section: SectionInstance) => renderCodeHtml(section.componentTree![0]!.children[0]!, storeContext("ar"));
+    expect(draw(video!)).toMatch(/<video[^>]* autoplay muted loop playsinline/);
+    const [photo] = withStoreHeroBanners([video!], [PHOTO]);
+    expect(draw(photo!)).toContain(PHOTO);
+    expect(draw(photo!)).not.toContain("<video");
   });
 
   it("is not a banner hero without a photo", () => {
@@ -132,7 +172,7 @@ describe("a single-photo Liquid kit hero", () => {
 
   it("plays a video banner in hero-full, and turns back into a photo", () => {
     const full = kit("hero", heroFull(), { image: "https://cdn.example.com/own.webp" });
-    expect(findHeroBanners([full], notHero)).toMatchObject({ kind: "fixed", imageIds: ["image"], video: true });
+    expect(findHeroBanners([full], notHero)).toMatchObject({ kind: "fixed", imageIds: ["image"] });
     const video = withStoreHeroBanners([full], [MP4])[0]!;
     expect(code(video).settings).toMatchObject({ media: "video", video: MP4, image: "https://cdn.example.com/own.webp" });
     expect(findHeroBanners([video], notHero)!.srcs).toEqual([MP4]);

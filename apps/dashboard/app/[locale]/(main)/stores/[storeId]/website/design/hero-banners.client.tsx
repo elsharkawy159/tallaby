@@ -9,14 +9,12 @@ import { MAX_HERO_BANNERS, type HeroBanners } from "@workspace/store-sections/he
  * The home page hero's photos as a list (`@workspace/store-sections/hero-banners`). A carousel
  * hero adds and removes banners (one slide each, at least one); any other
  * hero only replaces its fixed photos. A banner can be an MP4 video instead
- * of a photo; the hero plays it muted and looping (not a Liquid slide or
- * photo, `video` false).
+ * of a photo; the hero plays it muted and looping.
  */
 export function HeroBannerList({
   kind,
   size,
   max = MAX_HERO_BANNERS,
-  video = true,
   value,
   onChange,
   disabled,
@@ -26,8 +24,6 @@ export function HeroBannerList({
   size?: HeroBanners["size"];
   /** Most banners a carousel takes (a Liquid slideshow's block cap). */
   max?: number;
-  /** False when the hero can't play a video banner (a Liquid photo or slide). */
-  video?: boolean;
   value: string[];
   onChange: (value: string[]) => void;
   disabled?: boolean;
@@ -49,7 +45,7 @@ export function HeroBannerList({
         <p className="text-sm font-semibold">{t("title")}</p>
         <FieldHint>{carousel ? t("carouselHint", { max }) : t("fixedHint")}</FieldHint>
         {size?.cropsOnPhones && <FieldHint>{t("phoneCropHint")}</FieldHint>}
-        {video && <FieldHint>{t("videoHint")}</FieldHint>}
+        <FieldHint>{t("videoHint")}</FieldHint>
       </div>
       {value.map((src, index) => (
         <BannerField
@@ -61,12 +57,12 @@ export function HeroBannerList({
           label={value.length > 1 ? t("item", { number: index + 1 }) : t("single")}
           sizeNote={sizeNote}
           removable={carousel && value.length > 1}
-          video={video}
+          video
           websiteStoreId={storeId}
         />
       ))}
       {carousel && value.length < max && (
-        <BannerField value="" onChange={(src) => src && onChange([...value, src])} disabled={disabled} label={t("add")} sizeNote={sizeNote} video={video} websiteStoreId={storeId} />
+        <BannerField value="" onChange={(src) => src && onChange([...value, src])} disabled={disabled} label={t("add")} sizeNote={sizeNote} video websiteStoreId={storeId} />
       )}
     </div>
   );

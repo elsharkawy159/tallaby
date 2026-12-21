@@ -24,14 +24,11 @@ export function PlanPrice({
   per,
   note,
   usd,
-  inverted = false,
 }: {
   cents: number;
   per: string;
   note: string;
   usd?: ReactNode;
-  /** White text, on the highlighted (brand-colour) card. */
-  inverted?: boolean;
 }) {
   const visitor = useVisitorPrices();
   const plan = usePlanPricing();
@@ -39,8 +36,8 @@ export function PlanPrice({
   const rate = visitor?.rates[currency] ?? 1;
   const amount = visitor ? formatLocalAmount(cents, currency, rate) : "";
   const label = visitor ? currencyLabel(currency, visitor.labels) : currency;
-  const strong = inverted ? "text-white" : "text-ink-900";
-  const soft = inverted ? "text-white/75" : "text-ink-500";
+  const strong = "text-ink-900";
+  const soft = "text-ink-500";
   const showUsd = usd && currency !== USD;
   return (
     <div className="flex flex-col gap-1.5">
@@ -70,6 +67,7 @@ export function PaidPlanPrice({
   perMonth,
   note,
   yearlyNote,
+  inverted = false,
 }: {
   plan: PaidPlanId;
   /** `pricing.plans.currency`: a word per currency in Arabic, the ISO code in English. */
@@ -78,7 +76,9 @@ export function PaidPlanPrice({
   /** Under a monthly price. */
   note: string;
   yearlyNote: string;
+  inverted?: boolean;
 }) {
+  const soft = inverted ? "text-white/75" : "text-ink-500";
   const pricing = usePlanPricing();
   const currency = pricing?.currency ?? USD;
   const interval = pricing?.interval ?? "monthly";
@@ -88,14 +88,14 @@ export function PaidPlanPrice({
   const total = `⁦${formatPlanAmount(price.total)}⁩ ${label}`;
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-ink-900">
+      <div className={`flex flex-wrap items-baseline gap-x-2 gap-y-1 ${inverted ? "text-white" : "text-ink-900"}`}>
         <Num dir="ltr" className="text-[44px] leading-none font-extrabold min-[641px]:text-[54px]">
           {formatPlanAmount(price.perMonth)}
         </Num>
         <span className="text-[22px] leading-none font-bold min-[641px]:text-[26px]">{label}</span>
-        <span className="text-[15px] font-semibold text-ink-500">{perMonth}</span>
+        <span className={`text-[15px] font-semibold ${soft}`}>{perMonth}</span>
       </div>
-      <p className="m-0 text-[13px] text-ink-500">{interval === "yearly" ? yearlyNote.replace("{price}", total) : note}</p>
+      <p className={`m-0 text-[13px] ${soft}`}>{interval === "yearly" ? yearlyNote.replace("{price}", total) : note}</p>
     </div>
   );
 }

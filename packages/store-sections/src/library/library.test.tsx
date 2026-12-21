@@ -30,7 +30,7 @@ const ctx: RenderContext = {
 };
 
 describe("library catalog", () => {
-  it("lists all 29 categories once, in order, each with subcategories", () => {
+  it("lists all categories once, in order, each with subcategories", () => {
     expect(LIBRARY_CATEGORIES.map((c) => c.id)).toEqual([...LIBRARY_CATEGORY_IDS]);
     for (const category of LIBRARY_CATEGORIES) {
       expect(category.subcategories.length, category.id).toBeGreaterThan(0);

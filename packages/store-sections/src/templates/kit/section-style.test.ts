@@ -93,12 +93,12 @@ describe("what the shared style costs a section file", () => {
 });
 
 describe("which sections take the settings", () => {
-  it("every library section has them (a hero the background only), popups none", () => {
+  it("every library section has them (a hero the background only), fixed sections none", () => {
     for (const entry of LIQUID_LIBRARY) {
       const ids = settingIds(entry.make());
       // Heroes keep their own height; the scrolling words already run the full width.
       const expected = entry.category === "hero" ? ["section_tone"] : entry.kit === "text-marquee" ? ["section_tone", "section_space"] : [...SECTION_STYLE_IDS];
-      const shown = entry.category === "popups" ? [] : expected;
+      const shown = ["popups", "bottom-nav"].includes(entry.category) ? [] : expected;
       for (const id of SECTION_STYLE_IDS) expect(ids.includes(id), `${entry.id} ${id}`).toBe(shown.includes(id));
     }
   });
