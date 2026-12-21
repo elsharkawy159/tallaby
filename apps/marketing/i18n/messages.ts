@@ -25,7 +25,6 @@ const MARKETING_GROUPS = [
   "industries",
   "keywords",
   "followUs",
-  "stores",
   "docs",
   "themes",
   "apps",

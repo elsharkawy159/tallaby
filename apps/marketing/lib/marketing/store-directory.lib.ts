@@ -1,9 +1,7 @@
-import { routing } from "@/i18n/routing";
-import { type MarketingSitemapEntry, sitemapEntries } from "./seo.lib";
 import { storeIndustryId, type StoreIndustryId } from "./recent-stores.lib";
 
 /**
- * tallaby.com's public store list: the home page's logo strip and /stores
+ * tallaby.com's public store list: the home page's logo strip and top stores (there is no all-stores page: owner, 2026-12-21)
  * (owner, 2026-11-14: store logos on the home page, overriding F-73's "no store
  * names" for this section only). Only public store data: name, logo, address,
  * listed industry and how many products it shows. Nothing about the seller.
@@ -15,8 +13,6 @@ export const LOGO_STRIP_MIN_PRODUCTS = 5;
 export const LOGO_STRIP_MAX = 30;
 /** Fewer qualifying stores than this and the strip is not shown at all (no near-empty line). */
 export const LOGO_STRIP_MIN_SHOWN = 4;
-/** Stores per /stores page. */
-export const DIRECTORY_PAGE_SIZE = 60;
 
 /** A live, indexable store with at least one product, as tallaby.com may show it. */
 export type DirectoryStore = {
@@ -153,47 +149,4 @@ export function selectTopStores(stores: readonly DirectoryStore[]): DirectorySto
     )
     .slice(0, TOP_STORES_MAX);
   return picked.length >= TOP_STORES_MIN_SHOWN ? picked : [];
-}
-
-/** Every directory store in name order (one entry per address). */
-export function directoryStores(stores: readonly DirectoryStore[]): DirectoryStore[] {
-  const seen = new Set<string>();
-  return [...stores].sort(byName).filter((store) => (seen.has(store.url) ? false : (seen.add(store.url), true)));
-}
-
-/** How many /stores pages there are (at least one, for the empty page). */
-export function directoryPageCount(total: number): number {
-  return Math.max(1, Math.ceil(total / DIRECTORY_PAGE_SIZE));
-}
-
-/** The path of directory page `page`: `/stores`, then `/stores/page/2`, … */
-export function directoryPagePath(page: number): string {
-  return page <= 1 ? "/stores" : `/stores/page/${page}`;
-}
-
-/** The stores of one page (1-based), or null when the page doesn't exist. */
-export function directoryPage(stores: readonly DirectoryStore[], page: number): DirectoryStore[] | null {
-  if (!Number.isInteger(page) || page < 1 || page > directoryPageCount(stores.length)) return null;
-  return stores.slice((page - 1) * DIRECTORY_PAGE_SIZE, page * DIRECTORY_PAGE_SIZE);
-}
-
-/**
- * The page number in `/stores/page/<n>`: a plain positive integer without
- * leading zeros (so each page has one address), else null.
- */
-export function parseDirectoryPage(segment: string): number | null {
-  return /^[1-9]\d{0,4}$/.test(segment) ? Number(segment) : null;
-}
-
-/**
- * Sitemap rows for the directory: every page (`/stores`, then
- * `/stores/page/2`, …) in every locale, all on tallaby.com. Store home
- * addresses are left out: a sitemap may list only its own host (Search
- * Console rejects `*.tallaby.com` and custom domains here), so stores are
- * found through their own sitemaps and the directory's links (owner,
- * 2026-11-15).
- */
-export function directorySitemapEntries(stores: readonly DirectoryStore[]): MarketingSitemapEntry[] {
-  const pages = directoryPageCount(directoryStores(stores).length);
-  return Array.from({ length: pages }, (_, i) => sitemapEntries(directoryPagePath(i + 1), routing.locales)).flat();
 }

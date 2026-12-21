@@ -1,5 +1,4 @@
 import type { CSSProperties } from "react";
-import { Link } from "@/i18n/navigation";
 import { Container } from "@/components/marketing/site/layout-primitives";
 import { STORE_INDUSTRY_NAMES } from "@/lib/marketing/recent-stores.lib";
 import type { DirectoryStore } from "@/lib/marketing/store-directory.lib";
@@ -11,10 +10,10 @@ import type { DirectoryStore } from "@/lib/marketing/store-directory.lib";
  * the second only closes the loop, so it is hidden from readers and tab order.
  * It pauses on hover and focus, and under reduced motion it becomes one static,
  * wrapped row (marketing.css, `.logo-marquee`). Logos keep their own colours,
- * with the store's listed industry under them (the /stores label), when it has one
+ * with the store's listed industry under them (the same label as the top stores), when it has one
  * (owner, 2026-11-16).
  */
-export type StoreLogoStripLabels = { title: string; all: string; listLabel: string };
+export type StoreLogoStripLabels = { title: string; listLabel: string };
 
 export function StoreLogoStrip({ stores, labels, locale }: { stores: readonly DirectoryStore[]; labels: StoreLogoStripLabels; locale: string }) {
   if (stores.length === 0) return null;
@@ -28,12 +27,6 @@ export function StoreLogoStrip({ stores, labels, locale }: { stores: readonly Di
         <h2 id="trusted-stores-title" className="text-[clamp(20px,2.4vw,26px)] leading-snug font-bold text-ink-900">
           {labels.title}
         </h2>
-        <Link
-          href="/stores"
-          className="rounded-sm text-sm font-bold text-ink-brand underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-brand"
-        >
-          {labels.all}
-        </Link>
       </Container>
       <div
         className="store-marquee logo-marquee overflow-hidden"

@@ -1,10 +1,9 @@
-import { Link } from "@/i18n/navigation";
 import { Container, Section, SectionHeading } from "@/components/marketing/site/layout-primitives";
 import { Reveal } from "@/components/marketing/site/reveal.client";
 import { STORE_INDUSTRY_NAMES } from "@/lib/marketing/recent-stores.lib";
 import type { DirectoryStore } from "@/lib/marketing/store-directory.lib";
 
-export type TopStoresLabels = { kicker: string; title: string; body: string; all: string };
+export type TopStoresLabels = { kicker: string; title: string; body: string };
 
 /**
  * "Top stores" on the home page: a grid of cards, each showing the store's own hero photo with its
@@ -63,14 +62,6 @@ export function TopStoresGrid({ stores, labels, locale }: { stores: readonly Dir
             );
           })}
         </ul>
-        <div className="mt-10 flex justify-center">
-          <Link
-            href="/stores"
-            className="rounded-sm text-sm font-bold text-ink-brand underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-brand"
-          >
-            {labels.all}
-          </Link>
-        </div>
       </Container>
     </Section>
   );

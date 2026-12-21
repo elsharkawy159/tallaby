@@ -154,7 +154,6 @@ export const STATIC_PAGES: StaticPageDef[] = [
   { path: "/products", changeFrequency: "daily", priority: 0.9 },
   { path: "/categories", changeFrequency: "weekly", priority: 0.8 },
   { path: "/brands", changeFrequency: "weekly", priority: 0.6 },
-  { path: "/stores", changeFrequency: "weekly", priority: 0.6 },
   { path: "/sell", changeFrequency: "weekly", priority: 0.7 },
   // Affiliate program is off for now (AFFILIATE_PROGRAM_ENABLED).
   // { path: "/affiliate", changeFrequency: "monthly", priority: 0.5 },

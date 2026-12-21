@@ -1,19 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { localizedUrl } from "./seo.lib";
-import { SITE_URL } from "./site.lib";
 import {
-  DIRECTORY_PAGE_SIZE,
   type DirectoryStore,
   type DirectoryStoreRow,
-  directoryPage,
-  directoryPageCount,
-  directoryPagePath,
-  directorySitemapEntries,
-  directoryStores,
   isUploadedLogo,
   LOGO_STRIP_MAX,
   LOGO_STRIP_MIN_PRODUCTS,
-  parseDirectoryPage,
   selectLogoStrip,
   shapeDirectoryStore,
 } from "./store-directory.lib";
@@ -121,47 +112,5 @@ describe("isUploadedLogo", () => {
     expect(isUploadedLogo("http://cdn.example/a.png")).toBe(false);
     expect(isUploadedLogo("https://cdn.example/")).toBe(false);
     expect(isUploadedLogo("https://cdn.example/no-image.jpg")).toBe(false);
-  });
-});
-
-describe("directory pages", () => {
-  const many = Array.from({ length: DIRECTORY_PAGE_SIZE * 2 + 5 }, (_, i) => store(`Store${String(i).padStart(3, "0")}`, 1, false));
-
-  it("sorts by name and drops duplicate addresses", () => {
-    const listed = directoryStores([store("Zed", 3), store("alpha", 1), store("Zed", 9)]);
-    expect(listed.map((s) => s.name)).toEqual(["alpha", "Zed"]);
-  });
-
-  it("pages 60 at a time, with /stores as page 1", () => {
-    expect(directoryPageCount(0)).toBe(1);
-    expect(directoryPageCount(many.length)).toBe(3);
-    expect(directoryPage(many, 1)).toHaveLength(DIRECTORY_PAGE_SIZE);
-    expect(directoryPage(many, 3)).toHaveLength(5);
-    expect(directoryPage(many, 4)).toBeNull();
-    expect(directoryPage(many, 0)).toBeNull();
-    expect(directoryPage([], 1)).toEqual([]);
-    expect(directoryPagePath(1)).toBe("/stores");
-    expect(directoryPagePath(2)).toBe("/stores/page/2");
-  });
-
-  it("reads only plain page numbers", () => {
-    expect(parseDirectoryPage("2")).toBe(2);
-    for (const bad of ["0", "02", "-1", "1.5", "abc", "", "999999"]) expect(parseDirectoryPage(bad), bad).toBeNull();
-  });
-
-  it("lists every directory page in both languages in the sitemap, and no store address", () => {
-    const entries = directorySitemapEntries([...many, { ...many[0]!, name: "Own", url: "https://faster-eg.com" }]);
-    const urls = entries.map((e) => e.url);
-    expect(urls).toContain(localizedUrl("ar", "/stores"));
-    expect(urls).toContain(localizedUrl("en", "/stores"));
-    expect(urls).toContain(localizedUrl("ar", "/stores/page/2"));
-    expect(urls).toContain(localizedUrl("en", "/stores/page/3"));
-    expect(entries.find((e) => e.url === localizedUrl("ar", "/stores"))?.alternates.languages.en).toBe(localizedUrl("en", "/stores"));
-    expect(urls).toHaveLength(3 * 2);
-    for (const url of urls) expect(new URL(url).host, url).toBe(new URL(SITE_URL).host);
-  });
-
-  it("lists page 1 for an empty directory", () => {
-    expect(directorySitemapEntries([]).map((e) => e.url).sort()).toEqual([localizedUrl("en", "/stores"), localizedUrl("ar", "/stores")].sort());
   });
 });

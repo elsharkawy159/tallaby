@@ -4,7 +4,7 @@ import { db, sql } from "@workspace/db";
 import { products } from "@workspace/db/schema";
 import { storeUrl } from "@workspace/lib/storefront";
 import { customDomainPublicHostRawSql } from "@workspace/lib/storefront/server";
-import { souqActivatedSellerSql } from "@workspace/lib/souq/sql";
+import { souqActivatedSellerSql, souqContentFlagSql } from "@workspace/lib/souq/sql";
 import { productInStoreOf } from "@workspace/lib/stores/scope/server";
 import { getPublicUrl } from "@workspace/ui/lib/utils";
 import { isSwitchOn } from "@/lib/platform-switches.server";
@@ -77,7 +77,8 @@ const DIRECTORY_MAX_ROWS = 3000;
  * host rule), search indexing not turned off (`seo.indexing`, as
  * `isStorefrontIndexable`), and at least one active, non-trashed product the
  * store shows (`productInStoreOf`, per catalog mode), counted in one query.
- * Only public store data leaves this function: name, address, logo, listed
+ * A store with any adult product (Souq content filter, `souqContentFlagSql`: adult category or title
+ * terms) is left out, a stricter rule than Souq's 20% (owner, 2026-12-21: Dal3any, 6 of 247). Only public store data leaves this function: name, address, logo, listed
  * industry and the product count. Nothing about the seller.
  */
 export async function readDirectoryStores(catalogSplit: boolean): Promise<DirectoryStore[]> {
@@ -111,6 +112,11 @@ export async function readDirectoryStores(catalogSplit: boolean): Promise<Direct
       AND (st.seo -> 'indexing') IS DISTINCT FROM 'false'::jsonb
       AND st.subdomain <> ''
       AND pc.product_count >= 1
+      AND NOT EXISTS (
+        SELECT 1 FROM products ah_p
+        CROSS JOIN LATERAL (SELECT ${souqContentFlagSql({ id: sql`ah_p.id`, categoryId: sql`ah_p.category_id` })} AS flag) ah_f
+        WHERE ah_p.store_id = st.id AND ah_p.status = 'active' AND ah_p.deleted_at IS NULL AND ah_f.flag = 'adult'
+      )
     ORDER BY pc.product_count DESC, st.created_at
     LIMIT ${DIRECTORY_MAX_ROWS}
   `);

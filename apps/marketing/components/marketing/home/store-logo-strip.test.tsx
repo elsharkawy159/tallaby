@@ -24,8 +24,8 @@ const store = (name: string, productCount = 20, industry: DirectoryStore["indust
 });
 
 function render(locale: "ar" | "en", stores: DirectoryStore[]) {
-  const { title, all, listLabel } = (locale === "ar" ? ar : en).home.trusted;
-  return renderToStaticMarkup(<StoreLogoStrip stores={stores} labels={{ title, all, listLabel }} locale={locale} />);
+  const { title, listLabel } = (locale === "ar" ? ar : en).home.trusted;
+  return renderToStaticMarkup(<StoreLogoStrip stores={stores} labels={{ title, listLabel }} locale={locale} />);
 }
 
 describe("StoreLogoStrip", () => {
@@ -34,16 +34,15 @@ describe("StoreLogoStrip", () => {
     expect(render("ar", few)).toBe("");
   });
 
-  it("links each logo to its store with the store name as alt text, and a link to all stores", () => {
+  it("links each logo to its store with the store name as alt text, and no link to an all-stores page", () => {
     const html = render("en", selectLogoStrip([store("Alpha"), store("Beta"), store("Gamma"), store("Delta")]));
     expect(html).toContain("Stores selling on Tallaby");
-    expect(html).toContain('href="/stores"');
     expect(html).toContain('href="https://alpha.tallaby.com"');
     expect(html).toContain('alt="Alpha"');
     expect(html).toContain('loading="lazy"');
-    // Store logos open in a new tab (owner, 2026-11-15); "all stores" stays in this tab.
+    // Store logos open in a new tab (owner, 2026-11-15).
     expect(html.match(/target="_blank" rel="noopener noreferrer"/g)).toHaveLength(8);
-    expect(html).not.toMatch(/href="\/stores"[^>]*target=/);
+    expect(html).not.toContain('href="/stores"');
   });
 
   it("is a marquee with a hidden, untabbable second copy that reduced motion removes", () => {

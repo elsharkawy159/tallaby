@@ -179,7 +179,7 @@ export async function TrustedStoresSection() {
   const stores = selectLogoStrip(await getDirectoryStores());
   if (stores.length === 0) return null;
   const [t, locale] = await Promise.all([getTranslations("home.trusted"), getLocale()]);
-  return <StoreLogoStrip stores={stores} labels={{ title: t("title"), all: t("all"), listLabel: t("listLabel") }} locale={locale} />;
+  return <StoreLogoStrip stores={stores} labels={{ title: t("title"), listLabel: t("listLabel") }} locale={locale} />;
 }
 
 /** The home page's top stores: hero photo cards with the store logo; hidden until enough stores qualify (selectTopStores). */
@@ -190,7 +190,7 @@ export async function TopStoresSection() {
   return (
     <TopStoresGrid
       stores={stores}
-      labels={{ kicker: t("kicker"), title: t("title"), body: t("body"), all: t("all") }}
+      labels={{ kicker: t("kicker"), title: t("title"), body: t("body") }}
       locale={locale}
     />
   );

@@ -131,14 +131,12 @@
     },
     "trusted": {
       "title": "Stores selling on Tallaby",
-      "all": "See all stores",
       "listLabel": "Logos of stores on Tallaby"
     },
     "topStores": {
       "kicker": "Made with Tallaby",
       "title": "Real stores, selling now",
-      "body": "A look at stores our sellers built.",
-      "all": "See all stores"
+      "body": "A look at stores our sellers built."
     },
     "common": {
       "soon": "Soon",

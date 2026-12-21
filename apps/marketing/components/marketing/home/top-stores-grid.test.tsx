@@ -56,16 +56,16 @@ describe("TopStoresGrid", () => {
   it("renders hero, logo and link per card, in both languages", () => {
     const stores = selectTopStores([store("Alpha"), store("Beta"), store("Gamma")]);
     for (const [locale, m] of [["en", en], ["ar", ar]] as const) {
-      const { kicker, title, body, all } = m.home.topStores;
-      const html = renderToStaticMarkup(<TopStoresGrid stores={stores} labels={{ kicker, title, body, all }} locale={locale} />);
+      const { kicker, title, body } = m.home.topStores;
+      const html = renderToStaticMarkup(<TopStoresGrid stores={stores} labels={{ kicker, title, body }} locale={locale} />);
       expect(html).toContain('href="https://alpha.tallaby.com"');
       expect(html).toContain("Alpha-hero.jpg");
       expect(html).toContain('alt="Alpha"');
-      expect(html).toContain('href="/stores"');
+      expect(html).not.toContain('href="/stores"');
     }
   });
 
   it("renders nothing without stores", () => {
-    expect(renderToStaticMarkup(<TopStoresGrid stores={[]} labels={{ kicker: "", title: "", body: "", all: "" }} locale="en" />)).toBe("");
+    expect(renderToStaticMarkup(<TopStoresGrid stores={[]} labels={{ kicker: "", title: "", body: "" }} locale="en" />)).toBe("");
   });
 });

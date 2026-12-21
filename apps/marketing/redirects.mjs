@@ -18,6 +18,13 @@ export const redirects = [
   { source: "/en/become-seller", destination: "/en", permanent: true, has: [PLATFORM_HOST] },
   { source: "/en/sell", destination: "/en", permanent: true, has: [PLATFORM_HOST] },
 
+  // The all-stores directory is gone (owner, 2026-12-21: competitors would use it to contact every
+  // seller). Old links and indexed pages go to the home page.
+  { source: "/stores", destination: "/", permanent: true, has: [PLATFORM_HOST] },
+  { source: "/stores/:path*", destination: "/", permanent: true, has: [PLATFORM_HOST] },
+  { source: "/en/stores", destination: "/en", permanent: true, has: [PLATFORM_HOST] },
+  { source: "/en/stores/:path*", destination: "/en", permanent: true, has: [PLATFORM_HOST] },
+
   // The old marketplace's catalog and wishlist are gone from tallaby.com, but
   // search engines still crawl them (Search Console 404s, 2026-11-27): each
   // goes to its language's home page. The query (e.g. ?category=) is passed on
