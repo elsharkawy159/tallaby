@@ -10,6 +10,7 @@ import {
   isTrialEmailDue,
   latestFinishedWeek,
   parseStoreSessionsReport,
+  qualifiesForWeeklyInsights,
   sendBudget,
   signSellerEmailOptOutToken,
   verifySellerEmailOptOutToken,
@@ -18,6 +19,14 @@ import {
 
 const SELLER = "0b9f5c3e-6a1d-4f7e-9c2b-1a2b3c4d5e6f";
 const key = deriveSellerEmailOptOutKey(Buffer.alloc(32, 7));
+
+it("requires five orders across the seller's stores in the reported week", () => {
+  const store = (current: number) => ({ orders: { current, previous: 20 } });
+  expect(qualifiesForWeeklyInsights([])).toBe(false);
+  expect(qualifiesForWeeklyInsights([store(4)])).toBe(false);
+  expect(qualifiesForWeeklyInsights([store(2), store(3)])).toBe(true);
+  expect(qualifiesForWeeklyInsights([store(6)])).toBe(true);
+});
 
 describe("send budget", () => {
   it("is what is left of the day, at most the run cap", () => {

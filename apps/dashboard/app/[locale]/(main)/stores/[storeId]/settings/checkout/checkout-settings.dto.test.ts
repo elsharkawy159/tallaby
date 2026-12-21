@@ -17,10 +17,16 @@ describe("parseStoreCheckoutSettingsInput", () => {
     expect(result).toEqual({
       ok: true,
       value: {
+        autoOpenCart: true,
         checkoutForm: { fields: { ...CHECKOUT_FORM_DEFAULTS.fields, email: "required" }, order: ["email", "notes", "secondPhone", "customQuestion"], question: "" },
         thankYou: { message: "Thanks!", whatsappButton: true, suggestedProducts: false },
       },
     });
+  });
+
+  it("keeps auto-open disabled and rejects non-boolean values", () => {
+    expect(parseStoreCheckoutSettingsInput({ ...valid(), autoOpenCart: false })).toMatchObject({ ok: true, value: { autoOpenCart: false } });
+    expect(parseStoreCheckoutSettingsInput({ ...valid(), autoOpenCart: "false" })).toEqual({ ok: false, error: "invalid" });
   });
 
   it("refuses unknown modes, keys and oversized text", () => {

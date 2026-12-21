@@ -33,10 +33,12 @@ function isCartLink(a: HTMLAnchorElement): boolean {
  * JavaScript.
  */
 export function StoreCartSheet({
+  autoOpenCart = true,
   storeName,
   minOrder,
   fontClassName,
 }: {
+  autoOpenCart?: boolean;
   storeName: string;
   /** The store's minimum order (F-13b), for the "add X more" line. */
   minOrder?: StoreMinOrder | null;
@@ -65,15 +67,15 @@ export function StoreCartSheet({
       show();
     };
     // Show the shopper what they just added.
-    const offAdded = onCartItemAdded(show);
+    const offAdded = autoOpenCart ? onCartItemAdded(show) : undefined;
     window.addEventListener(OPEN_EVENT, show);
     document.addEventListener("click", onClick, true);
     return () => {
-      offAdded();
+      offAdded?.();
       window.removeEventListener(OPEN_EVENT, show);
       document.removeEventListener("click", onClick, true);
     };
-  }, []);
+  }, [autoOpenCart]);
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -82,7 +84,7 @@ export function StoreCartSheet({
         side={side}
         hideClose
         data-sf-motion="off"
-        className={cn(s.tokens, fontClassName, "flex w-full touch-pan-y flex-col gap-0 bg-(--sf-paper) p-5 text-(--sf-ink) sm:max-w-md")}
+        className={cn(s.tokens, fontClassName, "flex w-2/3 touch-pan-y flex-col gap-0 bg-(--sf-paper) p-3 sm:w-full sm:p-5 text-(--sf-ink) sm:max-w-md")}
       >
         <SheetHeader className="flex-row items-center justify-between gap-3 p-0 pb-2 text-start">
           <SheetTitle className="text-xl font-bold">{t("cartTitle")}</SheetTitle>

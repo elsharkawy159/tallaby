@@ -2170,6 +2170,7 @@
       "single": "Banner",
       "item": "Banner {number}",
       "add": "Add banner",
+      "uploadVideo": "Upload MP4",
       "videoHint": "You can upload an MP4 video instead of a photo. It plays on its own, muted, on repeat.",
       "empty": "Drag a photo or video here or click to upload",
       "formats": "PNG, JPG or WebP photo up to 5 MB, or MP4 video up to {max} MB",

@@ -124,11 +124,11 @@ export function StorefrontCart({
           const cartProduct = item.product as { quantity?: number | string; trackStock?: boolean | null };
           const stock = cartProduct.trackStock === false ? undefined : cartProduct.quantity;
           return (
-            <li key={item.id} className="flex gap-3 py-4">
+            <li key={item.id} className="flex gap-2 py-4 sm:gap-3">
               <Link
                 href={`/products/${item.product.slug}`}
                 onClick={onNavigate}
-                className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-(--sf-shelf)"
+                className="relative size-12 shrink-0 sm:size-20 overflow-hidden rounded-xl bg-(--sf-shelf)"
               >
                 <ImageWithFallback
                   src={resolvePrimaryImage(item.product.images)}
@@ -173,7 +173,7 @@ export function StorefrontCart({
                     )}</PriceText>
                   </p>
                 )}
-                <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
                   {item.giftRuleId ? (
                     <button
                       type="button"
@@ -210,7 +210,7 @@ export function StorefrontCart({
       />
 
       <div className="space-y-3 border-t border-(--sf-line) pt-4">
-        <div className="flex items-baseline justify-between">
+        <div className="flex flex-wrap items-baseline justify-between">
           <span className="text-(--sf-muted)">
             {t("subtotal")} <span className="text-sm">({t("itemCount", { count })})</span>
           </span>
@@ -219,7 +219,7 @@ export function StorefrontCart({
           </span>
         </div>
         {offers.totalPiastres > 0 && (
-          <div className="flex items-baseline justify-between text-sm font-medium text-(--sf-brand)">
+          <div className="flex flex-wrap items-baseline justify-between text-sm font-medium text-(--sf-brand)">
             <span>{t("offersTotal")}</span>
             <span className="tabular-nums">-<PriceText locale={locale}>{formatPriceMarked(offers.totalPiastres / 100, locale, currencyLabel)}</PriceText></span>
           </div>

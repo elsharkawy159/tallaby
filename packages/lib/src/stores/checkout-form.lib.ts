@@ -16,6 +16,10 @@ import { normalizeLeadPhone } from "../checkout-leads/checkout-leads.lib";
  * else.
  */
 
+export function parseAutoOpenCart(settings: unknown): boolean {
+  return (settings as { autoOpenCart?: unknown } | null)?.autoOpenCart !== false;
+}
+
 /** Extra checkout fields, in their default order. */
 export const CHECKOUT_FIELDS = ["email", "secondPhone", "customQuestion", "notes"] as const;
 export type CheckoutFieldKey = (typeof CHECKOUT_FIELDS)[number];

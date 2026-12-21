@@ -9702,6 +9702,8 @@
     }
   },
   "storeCheckoutSettings": {
+    "autoOpenCart": "Open cart after adding a product",
+    "autoOpenCartHint": "Turn this off to let customers keep shopping until they open the cart themselves.",
     "readOnly": "This store is not active, so its settings can't be changed.",
     "formTitle": "Checkout form",
     "formDescription": "Choose which extra fields your store website's checkout shows, whether they are required, and their order.",

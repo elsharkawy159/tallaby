@@ -53,6 +53,14 @@ export const TRIAL_EMAILS = {
   reminder: { type: STORE_OFFLINE_REMINDER_EMAIL_TYPE, dailyCap: 10, runCap: 5 },
 } as const satisfies Record<TrialEmailStage, { type: string; dailyCap: number; runCap: number }>;
 
+export const WEEKLY_INSIGHTS_MIN_ORDERS = 5;
+
+export function qualifiesForWeeklyInsights(stores: Iterable<{ orders: { current: number } }>): boolean {
+  let total = 0;
+  for (const store of stores) total += store.orders.current;
+  return total >= WEEKLY_INSIGHTS_MIN_ORDERS;
+}
+
 export const WEEKLY_INSIGHTS_DAILY_CAP = 10;
 export const WEEKLY_INSIGHTS_RUN_CAP = 5;
 /** Stores per weekly email: Pro's store limit, so every store of a seller fits. */

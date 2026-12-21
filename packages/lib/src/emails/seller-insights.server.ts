@@ -15,6 +15,7 @@ import {
   TRIAL_EMAIL_STAGES,
   WEEKLY_INSIGHTS_EMAIL_TYPE,
   WEEKLY_INSIGHTS_MAX_STORES,
+  WEEKLY_INSIGHTS_MIN_ORDERS,
   WEEKLY_INSIGHTS_TOP_PRODUCTS,
   deriveSellerEmailOptOutKey,
   verifySellerEmailOptOutToken,
@@ -229,6 +230,19 @@ export async function loadWeeklyInsightsCandidates(limit: number, q: Queryable =
          AND NOT (d.week_index = 1 AND EXISTS (
                SELECT 1 FROM email_deliveries ed
                 WHERE ed.email_type = ${FIRST_WEEK_EMAIL_TYPE}::text AND ed.reference_id = d.id))
+         -- Apply the threshold before the run limit so skipped sellers cannot block the queue.
+         AND EXISTS (
+               SELECT 1 FROM orders o
+               JOIN (
+                 SELECT id FROM stores WHERE seller_id = d.id AND deleted_at IS NULL
+                 ORDER BY is_primary DESC, created_at, id
+                 LIMIT ${WEEKLY_INSIGHTS_MAX_STORES}::int
+               ) st ON st.id = o.store_id
+               WHERE NOT o.is_test AND o.status IS DISTINCT FROM 'payment_processing'
+                 AND o.created_at >= (d.week_start::timestamp AT TIME ZONE ${INSIGHTS_TIME_ZONE}::text)
+                 AND o.created_at < ((d.week_start + 7)::timestamp AT TIME ZONE ${INSIGHTS_TIME_ZONE}::text)
+               OFFSET ${WEEKLY_INSIGHTS_MIN_ORDERS - 1}::int
+             )
        ORDER BY d.week_start, d.id
        LIMIT ${limit}::int
     `),

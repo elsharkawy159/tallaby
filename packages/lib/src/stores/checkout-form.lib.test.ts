@@ -7,6 +7,7 @@ import {
   THANK_YOU_DEFAULTS,
   THANK_YOU_MESSAGE_MAX,
   applyCheckoutAnswers,
+  parseAutoOpenCart,
   isDefaultCheckoutForm,
   isDefaultThankYou,
   normalizeCheckoutFormInput,
@@ -20,6 +21,12 @@ import {
 
 const form = (patch: Partial<StoreCheckoutForm["fields"]>, extra: Partial<StoreCheckoutForm> = {}): StoreCheckoutForm =>
   normalizeCheckoutFormInput({ fields: { ...CHECKOUT_FORM_DEFAULTS.fields, ...patch }, question: "Size?", ...extra });
+
+it("only disables automatic cart opening for an explicit false", () => {
+  expect(parseAutoOpenCart(null)).toBe(true);
+  expect(parseAutoOpenCart({ autoOpenCart: "false" })).toBe(true);
+  expect(parseAutoOpenCart({ autoOpenCart: false })).toBe(false);
+});
 
 describe("parseStoreCheckoutForm", () => {
   it("defaults when nothing is saved or the value is junk", () => {

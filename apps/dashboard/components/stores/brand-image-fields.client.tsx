@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useDropzone } from "react-dropzone";
 import { toast } from "sonner";
-import { ImagePlus, ImageUp, LoaderCircle, Trash2, Upload, UploadCloud } from "lucide-react";
+import { ImagePlus, ImageUp, LoaderCircle, Trash2, Upload, UploadCloud, Video } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@workspace/ui/components/avatar";
 import { Button } from "@workspace/ui/components/button";
 import { FieldHint, LabelNote, SMALL_BUTTON_CLASS } from "@/components/form/form-ui";
@@ -169,6 +169,7 @@ export function BannerField({
   const t = useTranslations("settings");
   const tv = useTranslations("websiteDesign.banners");
   const banner = useUploadPreview("banners", onChange, websiteStoreId);
+  const videoInput = useRef<HTMLInputElement>(null);
   const clip = useVideoUpload(onChange, websiteStoreId);
   const busy = banner.isUploading || clip.isUploading;
   const src = banner.preview ?? storeLogoSrc(value);
@@ -189,10 +190,32 @@ export function BannerField({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <p className="flex justify-between gap-2 text-[13px] font-semibold">
-        {label ?? t("fields.banner")}
-        <LabelNote>{sizeNote ?? t("identity.bannerSize")}</LabelNote>
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="flex flex-1 flex-wrap justify-between gap-2 text-[13px] font-semibold">
+          {label ?? t("fields.banner")}
+          <LabelNote>{sizeNote ?? t("identity.bannerSize")}</LabelNote>
+        </p>
+        {video && (
+          <>
+            <input
+              ref={videoInput}
+              type="file"
+              hidden
+              accept="video/mp4,.mp4"
+              disabled={disabled || busy}
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = "";
+                if (file) void clip.pick(file);
+              }}
+            />
+            <Button type="button" variant="neutral" className={SMALL_BUTTON_CLASS} disabled={disabled || busy} onClick={() => videoInput.current?.click()}>
+              <Video aria-hidden />
+              {tv("uploadVideo")}
+            </Button>
+          </>
+        )}
+      </div>
       <div
         {...drop.getRootProps({ "aria-label": src ? undefined : video ? tv("empty") : t("identity.bannerEmpty") })}
         className={cn(

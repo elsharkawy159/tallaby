@@ -125,7 +125,7 @@ export async function StorefrontShell({
         {/* Phones: the bottom navigation (on by default; its cart badge replaces the floating cart bar). */}
         {site && bottomNavOn(site.header) ? <StoreSiteBottomNav site={site} locale={locale} /> : !shared && <MobileCartBar />}
         {/* The cart opens as a sheet from every cart link and after add-to-cart (not on shared pages: orders, checkout). */}
-        {!shared && <StoreCartSheet storeName={store.displayName} minOrder={store.minOrder} fontClassName={cn(storefrontFont.variable, site && [SITE_ROOT_CLASS, storeFontVariables])} />}
+        {!shared && <StoreCartSheet autoOpenCart={store.autoOpenCart} storeName={store.displayName} minOrder={store.minOrder} fontClassName={cn(storefrontFont.variable, site && [SITE_ROOT_CLASS, storeFontVariables])} />}
         <AuthDialogProvider />
         {site && <CarouselRuntime />}
         {site && <PhotoToolsRuntime />}

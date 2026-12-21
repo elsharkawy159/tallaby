@@ -20,6 +20,7 @@ const mode = z.enum(CHECKOUT_FIELD_MODES);
 
 export const storeCheckoutSettingsSchema = z
   .object({
+    autoOpenCart: z.boolean().default(true),
     checkoutForm: z.object({
       fields: z.object({ email: mode, secondPhone: mode, customQuestion: mode, notes: mode }),
       order: z.array(z.enum(CHECKOUT_FIELDS)).max(CHECKOUT_FIELDS.length),
@@ -33,7 +34,7 @@ export const storeCheckoutSettingsSchema = z
   })
   .strict();
 
-export type StoreCheckoutSettings = { checkoutForm: StoreCheckoutForm; thankYou: StoreThankYou };
+export type StoreCheckoutSettings = { autoOpenCart: boolean; checkoutForm: StoreCheckoutForm; thankYou: StoreThankYou };
 
 export type StoreCheckoutSettingsInputError = "invalid" | "questionRequired";
 
@@ -49,6 +50,6 @@ export function parseStoreCheckoutSettingsInput(
   }
   return {
     ok: true,
-    value: { checkoutForm: normalizeCheckoutFormInput(checkoutForm), thankYou: normalizeThankYouInput(thankYou) },
+    value: { autoOpenCart: parsed.data.autoOpenCart, checkoutForm: normalizeCheckoutFormInput(checkoutForm), thankYou: normalizeThankYouInput(thankYou) },
   };
 }

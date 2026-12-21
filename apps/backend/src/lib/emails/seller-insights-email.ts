@@ -22,6 +22,7 @@ import {
   isTrialEmailDue,
   latestFinishedWeek,
   parseStoreSessionsReport,
+  qualifiesForWeeklyInsights,
   sendBudget,
   signSellerEmailOptOutToken,
   weeklyInsightsReferenceId,
@@ -154,6 +155,9 @@ async function sendWeeklyInsightsEmails(): Promise<Counts | { status: "migration
       const stores = await loadInsightsStores(candidate.sellerId);
       if (stores.length === 0) return "skipped";
       const [stats, sessions] = await Promise.all([loadWeeklyStoreStats(candidate.sellerId, stores, week), loadSessions(stores, week)]);
+
+      // Orders can change between candidate selection and the report query.
+      if (!qualifiesForWeeklyInsights(stats.values())) return "skipped";
 
       const storeRows: WeeklyInsightsStore[] = stores.map((store) => {
         const s = stats.get(store.id);

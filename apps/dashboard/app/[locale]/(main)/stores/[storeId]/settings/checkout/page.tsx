@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { SettingsTabSkeleton } from "../settings.skeleton";
-import { parseStoreCheckoutForm, parseStoreThankYou } from "@workspace/lib/stores/checkout-form";
+import { parseAutoOpenCart, parseStoreCheckoutForm, parseStoreThankYou } from "@workspace/lib/stores/checkout-form";
 import { parseStoreCurrency } from "@workspace/lib";
 import { parseStoreMinOrder } from "@workspace/lib/stores/min-order";
 import { storeUrl } from "@workspace/lib/storefront";
@@ -32,7 +32,7 @@ async function StoreCheckoutSettingsPageContent({ params }: { params: Promise<{ 
         siteUrl={storeUrl(store.subdomain, null)}
         money={parseStoreCurrency(store.settings)}
         initialMinOrder={parseStoreMinOrder(store.settings)}
-        initial={{ checkoutForm: parseStoreCheckoutForm(store.settings), thankYou: parseStoreThankYou(store.settings) }}
+        initial={{ autoOpenCart: parseAutoOpenCart(store.settings), checkoutForm: parseStoreCheckoutForm(store.settings), thankYou: parseStoreThankYou(store.settings) }}
         hasWhatsapp={Boolean(contact.whatsapp || contact.phone)}
         readOnly={readOnly}
       />

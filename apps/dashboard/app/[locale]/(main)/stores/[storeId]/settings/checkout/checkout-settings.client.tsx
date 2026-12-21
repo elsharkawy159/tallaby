@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, Check, ExternalLink, Eye, ListChecks, Lock, MessageCircle, PartyPopper } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ExternalLink, Eye, ListChecks, Lock, MessageCircle, PartyPopper, ShoppingCart } from "lucide-react";
 
 import {
   CHECKOUT_FIELD_MODES,
@@ -28,6 +28,7 @@ import {
   TextAction,
   TextArea,
   TextInput,
+  Toggle,
   TwoColumns,
 } from "@/components/seller-ui";
 import { SortableList } from "@/components/form/sortable-list.client";
@@ -36,7 +37,7 @@ import { cn } from "@/lib/utils";
 import { saveStoreCheckoutSettings } from "./checkout-settings.server";
 import { StoreMinOrderCard, useStoreMinOrder } from "./min-order.client";
 
-type Settings = { checkoutForm: StoreCheckoutForm; thankYou: StoreThankYou };
+type Settings = { autoOpenCart: boolean; checkoutForm: StoreCheckoutForm; thankYou: StoreThankYou };
 
 const MOVE = "size-7 rounded-lg max-[600px]:size-10 [&_svg]:size-3.5";
 
@@ -69,11 +70,12 @@ export function StoreCheckoutSettingsForm({
   const tSetup = useTranslations("storeSetup");
   const minOrder = useStoreMinOrder(storeId, money, initialMinOrder);
   const [saved, setSaved] = useState<Settings>(initial);
+  const [autoOpenCart, setAutoOpenCart] = useState(initial.autoOpenCart);
   const [form, setForm] = useState<StoreCheckoutForm>(initial.checkoutForm);
   const [thankYou, setThankYou] = useState<StoreThankYou>(initial.thankYou);
   const [isPending, startTransition] = useTransition();
   const disabled = readOnly || isPending;
-  const settingsDirty = JSON.stringify({ checkoutForm: form, thankYou }) !== JSON.stringify(saved);
+  const settingsDirty = JSON.stringify({ autoOpenCart, checkoutForm: form, thankYou }) !== JSON.stringify(saved);
 
   const setMode = (key: CheckoutFieldKey, mode: CheckoutFieldMode) =>
     setForm((current) => ({ ...current, fields: { ...current.fields, [key]: mode } }));
@@ -95,7 +97,7 @@ export function StoreCheckoutSettingsForm({
         return;
       }
       if (settingsDirty) {
-        const result = await saveStoreCheckoutSettings(storeId, { checkoutForm: form, thankYou });
+        const result = await saveStoreCheckoutSettings(storeId, { autoOpenCart, checkoutForm: form, thankYou });
         if (!result.success) {
           toast.error(t(`errors.${result.error}`));
           return;
@@ -110,6 +112,7 @@ export function StoreCheckoutSettingsForm({
 
   const discard = () => {
     minOrder.reset();
+    setAutoOpenCart(saved.autoOpenCart);
     setForm(saved.checkoutForm);
     setThankYou(saved.thankYou);
   };
@@ -125,6 +128,13 @@ export function StoreCheckoutSettingsForm({
   return (
     <div className="flex flex-col gap-4">
       {readOnly && <Note tone="amber">{t("readOnly")}</Note>}
+
+      <SectionCard
+        icon={ShoppingCart}
+        title={t("autoOpenCart")}
+        description={t("autoOpenCartHint")}
+        action={<Toggle aria-label={t("autoOpenCart")} checked={autoOpenCart} disabled={disabled} onCheckedChange={setAutoOpenCart} />}
+      />
 
       <StoreMinOrderCard money={money} state={minOrder} disabled={disabled} />
 
