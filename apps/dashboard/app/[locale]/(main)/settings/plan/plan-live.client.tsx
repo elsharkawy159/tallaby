@@ -11,7 +11,7 @@ import {
   EMAIL_PACK_EMAILS,
   EMAIL_PACK_USD_CENTS,
   FREE_ORDER_FEE_USD_CENTS,
-  GROWTH_MONTHLY_USD_CENTS,
+  BASIC_MONTHLY_USD_CENTS,
   TOP_UP_MIN_USD_CENTS,
 } from "@workspace/lib/billing";
 import type { PlanInterval, PriceCurrency } from "@workspace/lib/billing/plan-prices";
@@ -42,8 +42,8 @@ export type PlanLiveProps = {
 type ConfirmableAction = Extract<PlanCardAction, { kind: "start" | "upgrade" | "schedule" | "cancel" }>;
 
 /**
- * Plan & usage once the new pricing is live (ROADMAP.md F-55e; Growth plan
- * design). The seller's own numbers come first, then Free, Growth and Pro with a
+ * Plan & usage once the new pricing is live (ROADMAP.md F-55e; Basic plan
+ * design). The seller's own numbers come first, then Free, Basic and Pro with a
  * monthly / yearly switch and prices in their currency, next to what the USD
  * wallet really pays. Which button a card has comes from `plan.lib.ts`; the
  * server action decides again and charges.
@@ -68,7 +68,7 @@ export function PlanLive(props: PlanLiveProps) {
   const currentName = paid ? PAID_NAMES[model.current as keyof typeof PAID_NAMES] : null;
 
   const freeCost = (ordersLast30Days ?? 0) * FREE_ORDER_FEE_USD_CENTS;
-  const growthSaves = freeCost > GROWTH_MONTHLY_USD_CENTS;
+  const basicSaves = freeCost > BASIC_MONTHLY_USD_CENTS;
   const packCost = packs * CREDIT_PACK_USD_CENTS;
   const canAffordPacks = walletCents >= packCost;
   const format1000 = formatNumber(EMAIL_PACK_EMAILS, locale);
@@ -154,8 +154,8 @@ export function PlanLive(props: PlanLiveProps) {
               <p className="mt-1.5 max-w-prose text-pretty text-sm text-white/75">
                 {currentName
                   ? t("paidSummary", { fees: usd(freeCost), plan: currentName })
-                  : growthSaves
-                    ? t("freeButGrowthSaves", { fees: usd(freeCost), saves: usd(freeCost - GROWTH_MONTHLY_USD_CENTS) })
+                  : basicSaves
+                    ? t("freeButBasicSaves", { fees: usd(freeCost), saves: usd(freeCost - BASIC_MONTHLY_USD_CENTS) })
                     : t("freeIsRight", { fees: usd(freeCost) })}
               </p>
             </>
@@ -214,7 +214,7 @@ export function PlanLive(props: PlanLiveProps) {
         </div>
       </div>
 
-      {/* Free, Growth, Pro. */}
+      {/* Free, Basic, Pro. */}
       <div className="grid grid-cols-3 items-stretch gap-3.5 max-[860px]:grid-cols-1 [&>*]:min-w-0">
         {model.cards.map((card) => (
           <PlanCard

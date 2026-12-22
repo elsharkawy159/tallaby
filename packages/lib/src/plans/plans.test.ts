@@ -7,8 +7,8 @@ describe("getPlanLimits", () => {
     expect(getPlanLimits("free").maxStores).toBe(1);
   });
 
-  it("defines the Growth plan", () => {
-    expect(getPlanLimits("growth")).toEqual({
+  it("defines the Basic plan", () => {
+    expect(getPlanLimits("basic")).toEqual({
       maxStores: 5,
       aiCreditsWeekly: 150,
       emailsMonthly: 3000,
@@ -25,7 +25,7 @@ describe("getPlanLimits", () => {
     expect(getPlanLimits("pro").maxStores).toBe(10);
     expect(getMaxStores("pro")).toBe(10);
     expect(getMaxStores("free")).toBe(1);
-    expect(getMaxStores("growth")).toBe(5);
+    expect(getMaxStores("basic")).toBe(5);
   });
 
   it("falls back to Free for an unknown plan", () => {
@@ -43,7 +43,7 @@ describe("resolvePlanId", () => {
     expect(resolvePlanId("free")).toBe("free");
     expect(resolvePlanId("FREE ")).toBe("free");
     expect(resolvePlanId("pro")).toBe("pro");
-    expect(resolvePlanId("GROWTH")).toBe("growth");
+    expect(resolvePlanId("BASIC")).toBe("basic");
     expect(resolvePlanId("enterprise")).toBe("free");
   });
 });
@@ -90,10 +90,10 @@ describe("hasFeature", () => {
     expect(hasFeature("free", "ai")).toBe(true);
     expect(hasFeature("free", "advancedSettings")).toBe(false);
     expect(getPlanLimits("free").aiCreditsWeekly).toBe(30);
-    expect(getPlanLimits("growth").aiCreditsWeekly).toBe(150);
+    expect(getPlanLimits("basic").aiCreditsWeekly).toBe(150);
     expect(getPlanLimits("pro").aiCreditsWeekly).toBe(500);
     expect(aiCreditsMonthlyShown("free")).toBe(120);
-    expect(aiCreditsMonthlyShown("growth")).toBe(600);
+    expect(aiCreditsMonthlyShown("basic")).toBe(600);
     expect(aiCreditsMonthlyShown("pro")).toBe(2000);
     expect(AI_CREDITS_WEEKLY_NOT_ACTIVATED).toBe(3);
     expect(getPlanLimits("free").emailsMonthly).toBe(500);
@@ -129,10 +129,10 @@ describe("store languages (F-144, owner 2026-12-13)", () => {
     expect(canUseStoreLanguages(plan, 3)).toBe(false);
   });
 
-  it("gives an active Growth seller Growth's limits, not Pro's (Growth plan)", () => {
+  it("gives an active Basic seller Basic's limits, not Pro's (Basic plan)", () => {
     const now = new Date("2026-12-19T12:00:00Z");
-    const plan = effectivePlanId({ plan: "growth", planExpiresAt: "2027-01-19T00:00:00Z" }, now);
-    expect(plan).toBe("growth");
+    const plan = effectivePlanId({ plan: "basic", planExpiresAt: "2027-01-19T00:00:00Z" }, now);
+    expect(plan).toBe("basic");
     expect(getMaxStores(plan)).toBe(5);
     expect(getMaxStoreLanguages(plan)).toBe(3);
     expect(canUseStoreLanguages(plan, 4)).toBe(false);

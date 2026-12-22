@@ -38,7 +38,7 @@ const VisitorPricesContext = createContext<VisitorPrices | null>(null);
  * the country's currency when we have a rate for it, else USD: a Swedish
  * visitor reads "≈ 0.29 SEK per order", a Saudi one "≈ 0.11 ريال لكل طلب".
  * A currency picked in the pricing switcher (`PlanPricingProvider`) wins when
- * we have its rate. `{growth}` and `{pro}` always show the hand-set plan price
+ * we have its rate. `{basic}` and `{pro}` always show the hand-set plan price
  * in the plan currency, never a converted one.
  */
 export function VisitorPricesProvider({ table, children }: { table: MarketingPriceTable; children: React.ReactNode }) {
@@ -55,7 +55,7 @@ export function VisitorPricesProvider({ table, children }: { table: MarketingPri
     const label = currencyLabel(code, labels);
     const vars = {
       ...localPriceVars(code, rate, locale, label),
-      growth: planMonthlyPrice(planCurrency, "growth", locale),
+      basic: planMonthlyPrice(planCurrency, "basic", locale),
       pro: planMonthlyPrice(planCurrency, "pro", locale),
     };
     return { locale, currency: code, rate, label, approx: isApproxCurrency(code), vars, rates, labels };

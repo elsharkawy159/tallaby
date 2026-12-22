@@ -44,10 +44,10 @@ describe.each(["ar", "en"])("compare table messages (%s)", (locale) => {
     const copy = JSON.stringify(compare.values);
     for (const n of [
       aiCreditsMonthlyShown("free"),
-      aiCreditsMonthlyShown("growth"),
+      aiCreditsMonthlyShown("basic"),
       aiCreditsMonthlyShown("pro"),
       PLANS.free.emailsMonthly,
-      PLANS.growth.emailsMonthly,
+      PLANS.basic.emailsMonthly,
       PLANS.pro.emailsMonthly,
     ]) {
       expect(copy).not.toContain(n.toLocaleString("en-US"));
@@ -67,7 +67,7 @@ describe("COMPARE_GROUPS", () => {
   it("gives every row a cell for each of the three plans", () => {
     for (const row of rows) {
       expect(row.free, row.id).toBeDefined();
-      expect(row.growth, row.id).toBeDefined();
+      expect(row.basic, row.id).toBeDefined();
       expect(row.pro, row.id).toBeDefined();
     }
   });
@@ -77,36 +77,36 @@ describe("COMPARE_GROUPS", () => {
     expect(differing).toEqual(["aiCredits", "emailCampaigns", "monthlyFee", "orderFee", "staff", "storeLanguages", "stores"]);
   });
 
-  it("counts a row as different when only Growth differs", () => {
+  it("counts a row as different when only Basic differs", () => {
     const yes = { kind: "yes" } as const;
-    expect(rowDiffers({ id: "x", free: yes, growth: { kind: "text", key: "none" }, pro: yes })).toBe(true);
-    expect(rowDiffers({ id: "y", free: yes, growth: yes, pro: yes })).toBe(false);
+    expect(rowDiffers({ id: "x", free: yes, basic: { kind: "text", key: "none" }, pro: yes })).toBe(true);
+    expect(rowDiffers({ id: "y", free: yes, basic: yes, pro: yes })).toBe(false);
   });
 
   it("shows monthly AI credits for the three plans: 120 / 600 / 2,000", () => {
     const row = find("aiCredits");
-    expect([count(row.free), count(row.growth), count(row.pro)]).toEqual(["120", "600", "2,000"]);
+    expect([count(row.free), count(row.basic), count(row.pro)]).toEqual(["120", "600", "2,000"]);
   });
 
-  it("shows 1 store on Free, 5 on Growth and 10 on Pro", () => {
+  it("shows 1 store on Free, 5 on Basic and 10 on Pro", () => {
     const row = find("stores");
-    expect([count(row.free), count(row.growth), count(row.pro)]).toEqual(["1", "5", "10"]);
+    expect([count(row.free), count(row.basic), count(row.pro)]).toEqual(["1", "5", "10"]);
   });
 
   it("shows campaign emails, store languages and team members from the plans module", () => {
     const emails = find("emailCampaigns");
-    expect([count(emails.free), count(emails.growth), count(emails.pro)]).toEqual(["500", "3,000", "10,000"]);
+    expect([count(emails.free), count(emails.basic), count(emails.pro)]).toEqual(["500", "3,000", "10,000"]);
     const languages = find("storeLanguages");
-    expect([count(languages.free), count(languages.growth)]).toEqual(["2", "3"]);
+    expect([count(languages.free), count(languages.basic)]).toEqual(["2", "3"]);
     expect(languages.pro).toEqual({ kind: "text", key: "unlimited" });
     const staff = find("staff");
-    expect([count(staff.free), count(staff.growth), count(staff.pro)]).toEqual(["2", "5", "10"]);
+    expect([count(staff.free), count(staff.basic), count(staff.pro)]).toEqual(["2", "5", "10"]);
   });
 
-  it("charges an order fee on Free only, and a monthly price on Growth and Pro", () => {
+  it("charges an order fee on Free only, and a monthly price on Basic and Pro", () => {
     const fee = find("orderFee");
-    expect([fee.free, fee.growth, fee.pro]).toEqual([{ kind: "text", key: "orderFee" }, { kind: "text", key: "none" }, { kind: "text", key: "none" }]);
+    expect([fee.free, fee.basic, fee.pro]).toEqual([{ kind: "text", key: "orderFee" }, { kind: "text", key: "none" }, { kind: "text", key: "none" }]);
     const monthly = find("monthlyFee");
-    expect([monthly.free, monthly.growth, monthly.pro]).toEqual([{ kind: "text", key: "none" }, { kind: "text", key: "growthMonthly" }, { kind: "text", key: "proMonthly" }]);
+    expect([monthly.free, monthly.basic, monthly.pro]).toEqual([{ kind: "text", key: "none" }, { kind: "text", key: "basicMonthly" }, { kind: "text", key: "proMonthly" }]);
   });
 });

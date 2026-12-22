@@ -4,10 +4,10 @@ import { calculateSellerEarning } from './product-pricing.lib'
 const base = { commissionRate: 5, isCommissionExempt: false }
 
 describe('calculateSellerEarning (platform fee, PLAN.md §13)', () => {
-  it('takes max(EGP 5, 2%) from a one-unit order', () => {
-    expect(calculateSellerEarning(100, base)).toBe(95)
-    expect(calculateSellerEarning(1000, base)).toBe(995)
-    expect(calculateSellerEarning('251', base)).toBe(246)
+  it('takes the flat EGP 2 from a one-unit order', () => {
+    expect(calculateSellerEarning(100, base)).toBe(98)
+    expect(calculateSellerEarning(1000, base)).toBe(998)
+    expect(calculateSellerEarning('251', base)).toBe(249)
   })
 
   it('after the USD switch: the EGP equivalent of 3 cents on Free, nothing on Pro', () => {
@@ -20,12 +20,15 @@ describe('calculateSellerEarning (platform fee, PLAN.md §13)', () => {
     expect(calculateSellerEarning(100, { ...live, plan: 'pro', planExpiresAt: past })).toBe(98.5)
   })
 
-  it('stays EGP 5 while the switch is off', () => {
-    expect(calculateSellerEarning(100, { ...base, feeBilling: { usdLive: false, marketRate: 50 } })).toBe(95)
+  it('stays the flat EGP 2 while the switch is off', () => {
+    expect(calculateSellerEarning(100, { ...base, feeBilling: { usdLive: false, marketRate: 50 } })).toBe(98)
+    // A paid plan pays no fee on the EGP wallet either.
+    const until = new Date(Date.now() + 86_400_000).toISOString()
+    expect(calculateSellerEarning(100, { ...base, plan: 'basic', planExpiresAt: until, feeBilling: { usdLive: false, marketRate: 50 } })).toBe(100)
   })
 
-  it('never goes below zero for prices under EGP 5', () => {
-    expect(calculateSellerEarning(3, base)).toBe(0)
+  it('never goes below zero for prices under EGP 2', () => {
+    expect(calculateSellerEarning(1.5, base)).toBe(0)
   })
 
   it('charges nothing when exempt or during the trial', () => {

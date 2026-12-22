@@ -10,7 +10,7 @@ import { useVisitorPrices } from "./visitor-prices.client";
 
 /**
  * The price block of the Free card: the order fee in the plan currency
- * (`PlanPricingProvider`, the same currency as the Growth and Pro cards) when
+ * (`PlanPricingProvider`, the same currency as the Basic and Pro cards) when
  * we have its rate, else the visitor's currency (owner, 2026-11-09):
  * "≈ 1.62 جنيه لكل طلب", "0.03 USD per order". USD, the billing currency, has
  * no "≈". `cents` is the plan's USD price.
@@ -56,7 +56,7 @@ export function PlanPrice({
 }
 
 /**
- * The price block of a paid card (Growth, Pro): the hand-set price in the plan
+ * The price block of a paid card (Basic, Pro): the hand-set price in the plan
  * currency, never converted. Monthly: the monthly price. Yearly: the per-month
  * equivalent, big, and the year's total under it ("4,990 جنيه تُدفع مرة كل سنة").
  * `yearlyNote` holds `{price}` for the total.

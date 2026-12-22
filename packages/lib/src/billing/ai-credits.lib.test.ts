@@ -30,9 +30,9 @@ describe("aiCreditAllowance", () => {
     expect(aiCreditAllowance({ ...base, plan: "pro" as const, locked: true, trialOver: true })).toMatchObject({ plan: "pro", allowance: 500, stopped: false });
   });
 
-  it("gives Growth 150 a week under a weekly key, not the renewal date, and ignores the lock", () => {
-    const growth = aiCreditAllowance({ ...base, plan: "growth", planExpiresAt: "2027-01-19", locked: true, trialOver: true });
-    expect(growth).toEqual({ plan: "growth", allowance: 150, period: `growth:${WEEK}`, notActivated: false, stopped: false });
+  it("gives Basic 150 a week under a weekly key, not the renewal date, and ignores the lock", () => {
+    const basic = aiCreditAllowance({ ...base, plan: "basic", planExpiresAt: "2027-01-19", locked: true, trialOver: true });
+    expect(basic).toEqual({ plan: "basic", allowance: 150, period: `basic:${WEEK}`, notActivated: false, stopped: false });
   });
 
   it("gives Pro 500 a week under a weekly key, not the renewal date", () => {
@@ -56,7 +56,7 @@ describe("nextWeeklyCredits", () => {
       // Old paid keys were the renewal date (or "open" for an Admin grant).
       expect(move("pro:2027-01-05T10:00:00.000Z", 1700, `pro:${WEEK}`, 500)).toBe(500);
       expect(move("pro:open", 12, `pro:${WEEK}`, 500)).toBe(500);
-      expect(move("growth:2027-01-19", 400, `growth:${WEEK}`, 150)).toBe(150);
+      expect(move("basic:2027-01-19", 400, `basic:${WEEK}`, 150)).toBe(150);
     });
   });
 
@@ -65,7 +65,7 @@ describe("nextWeeklyCredits", () => {
     expect(move("free:w2026-12-12", 1, `free-locked:${WEEK}`, 3)).toBe(3);
     expect(move("free-locked:w2026-12-12", 3, `free:${WEEK}`, 30)).toBe(30);
     expect(move("pro:w2026-12-12", 400, `free:${WEEK}`, 30)).toBe(30);
-    expect(move("free:w2026-12-12", 0, `growth:${WEEK}`, 150)).toBe(150);
+    expect(move("free:w2026-12-12", 0, `basic:${WEEK}`, 150)).toBe(150);
   });
 
   it("keeps nothing when the trial's days end, and activation then loads the Free allowance", () => {
@@ -97,21 +97,21 @@ describe("nextWeeklyCredits", () => {
   });
 
   describe("plan change mid-week", () => {
-    it("Free to Growth: the Growth allowance replaces what is left of Free, never added on top", () => {
-      // Used 20 of 30 this week on Free, 10 left: Growth loads 150, not 160.
-      expect(move(`free:${WEEK}`, 10, `growth:${WEEK}`, 150)).toBe(150);
+    it("Free to Basic: the Basic allowance replaces what is left of Free, never added on top", () => {
+      // Used 20 of 30 this week on Free, 10 left: Basic loads 150, not 160.
+      expect(move(`free:${WEEK}`, 10, `basic:${WEEK}`, 150)).toBe(150);
     });
 
-    it("Free to Growth to Free to Growth in one week: the second Growth load doesn't refill", () => {
-      // Growth first loaded (150); 60 used since. Back on Free: capped to Free's 30 (not kept at 90).
-      expect(move(`growth:${WEEK}`, 90, `free:${WEEK}`, 30, 0)).toBe(30);
-      // Growth again: what the week's Growth still has after the 60 + 5 used since it first loaded.
-      expect(move(`free:${WEEK}`, 25, `growth:${WEEK}`, 150, 65)).toBe(85);
+    it("Free to Basic to Free to Basic in one week: the second Basic load doesn't refill", () => {
+      // Basic first loaded (150); 60 used since. Back on Free: capped to Free's 30 (not kept at 90).
+      expect(move(`basic:${WEEK}`, 90, `free:${WEEK}`, 30, 0)).toBe(30);
+      // Basic again: what the week's Basic still has after the 60 + 5 used since it first loaded.
+      expect(move(`free:${WEEK}`, 25, `basic:${WEEK}`, 150, 65)).toBe(85);
     });
 
-    it("Growth to Pro mid-week loads Pro's allowance once; a second Pro load uses the same rule", () => {
-      expect(move(`growth:${WEEK}`, 40, `pro:${WEEK}`, 500)).toBe(500);
-      expect(move(`growth:${WEEK}`, 40, `pro:${WEEK}`, 500, 480)).toBe(40);
+    it("Basic to Pro mid-week loads Pro's allowance once; a second Pro load uses the same rule", () => {
+      expect(move(`basic:${WEEK}`, 40, `pro:${WEEK}`, 500)).toBe(500);
+      expect(move(`basic:${WEEK}`, 40, `pro:${WEEK}`, 500, 480)).toBe(40);
     });
   });
 });
@@ -119,7 +119,7 @@ describe("nextWeeklyCredits", () => {
 describe("isOlderPeriod (a stale `now` never moves the key back a week)", () => {
   it("a request that read the clock before Saturday 00:00 finds the row already in the new week: no move, no second grant", () => {
     expect(isOlderPeriod("free:w2026-12-26", "free:w2026-12-19")).toBe(true);
-    expect(isOlderPeriod("pro:w2026-12-26", "growth:w2026-12-19")).toBe(true);
+    expect(isOlderPeriod("pro:w2026-12-26", "basic:w2026-12-19")).toBe(true);
     expect(isOlderPeriod("free-locked:w2026-12-26", "free:w2026-12-19")).toBe(true);
   });
 
@@ -131,8 +131,8 @@ describe("isOlderPeriod (a stale `now` never moves the key back a week)", () => 
 
   it("the same week twice is not older (the row is already settled, nothing is granted again)", () => {
     expect(isOlderPeriod("free:w2026-12-19", "free:w2026-12-19")).toBe(false);
-    expect(isOlderPeriod("free:w2026-12-19", "growth:w2026-12-19")).toBe(false);
-    expect(nextWeeklyCredits({ previousPeriod: "growth:w2026-12-19", remaining: 100, nextPeriod: "free:w2026-12-19", allowance: 30, usedSinceGrant: 5 })).toBeLessThanOrEqual(30);
+    expect(isOlderPeriod("free:w2026-12-19", "basic:w2026-12-19")).toBe(false);
+    expect(nextWeeklyCredits({ previousPeriod: "basic:w2026-12-19", remaining: 100, nextPeriod: "free:w2026-12-19", allowance: 30, usedSinceGrant: 5 })).toBeLessThanOrEqual(30);
   });
 
   it("a newer week, a first load or an unreadable key is never older", () => {

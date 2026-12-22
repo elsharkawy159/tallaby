@@ -16,7 +16,7 @@ const free: PlanSnapshot = {
   planNext: null,
   planNextInterval: null,
 };
-const paid = (plan: "growth" | "pro", extra: Partial<PlanSnapshot> = {}): PlanSnapshot => ({
+const paid = (plan: "basic" | "pro", extra: Partial<PlanSnapshot> = {}): PlanSnapshot => ({
   ...free,
   plan,
   planExpiresAt: iso(NOW.getTime() + 10 * DAY),
@@ -24,11 +24,11 @@ const paid = (plan: "growth" | "pro", extra: Partial<PlanSnapshot> = {}): PlanSn
 });
 
 describe("decideStart", () => {
-  it("charges Growth monthly 1000 cents and starts a month now", () => {
-    expect(decideStart(free, "growth", "monthly", NOW)).toEqual({
+  it("charges Basic monthly 1000 cents and starts a month now", () => {
+    expect(decideStart(free, "basic", "monthly", NOW)).toEqual({
       ok: true,
       kind: "charge",
-      plan: "growth",
+      plan: "basic",
       interval: "monthly",
       chargeCents: 1000,
       periodStart: NOW,
@@ -41,8 +41,8 @@ describe("decideStart", () => {
     expect(d).toMatchObject({ ok: true, chargeCents: 29000, expiresAt: new Date("2027-12-19T10:00:00.000Z") });
   });
 
-  it("upgrades Growth to Pro with the full 2900 and a new period from now, no credit", () => {
-    const d = decideStart(paid("growth"), "pro", "monthly", NOW);
+  it("upgrades Basic to Pro with the full 2900 and a new period from now, no credit", () => {
+    const d = decideStart(paid("basic"), "pro", "monthly", NOW);
     expect(d).toMatchObject({ ok: true, plan: "pro", chargeCents: 2900, periodStart: NOW, expiresAt: new Date("2027-01-19T10:00:00.000Z") });
   });
 
@@ -51,7 +51,7 @@ describe("decideStart", () => {
   });
 
   it("refuses the same plan and interval while it is active", () => {
-    expect(decideStart(paid("growth"), "growth", "monthly", NOW)).toEqual({ ok: false, error: "already_on_plan" });
+    expect(decideStart(paid("basic"), "basic", "monthly", NOW)).toEqual({ ok: false, error: "already_on_plan" });
     expect(decideStart(paid("pro", { planInterval: "yearly" }), "pro", "yearly", NOW)).toEqual({ ok: false, error: "already_on_plan" });
     // In grace still counts as on the plan.
     const grace = paid("pro", { planExpiresAt: iso(NOW.getTime() - DAY), planGraceUntil: iso(NOW.getTime() + DAY) });
@@ -59,16 +59,16 @@ describe("decideStart", () => {
   });
 
   it("refuses a downgrade, which only happens at period end", () => {
-    expect(decideStart(paid("pro"), "growth", "monthly", NOW)).toEqual({ ok: false, error: "not_upgrade" });
+    expect(decideStart(paid("pro"), "basic", "monthly", NOW)).toEqual({ ok: false, error: "not_upgrade" });
     expect(decideStart(paid("pro", { planInterval: "yearly" }), "pro", "monthly", NOW)).toEqual({ ok: false, error: "not_upgrade" });
-    expect(decideStart(paid("pro"), "growth", "yearly", NOW)).toEqual({ ok: false, error: "not_upgrade" });
+    expect(decideStart(paid("pro"), "basic", "yearly", NOW)).toEqual({ ok: false, error: "not_upgrade" });
     // A higher plan on a shorter interval would throw away a prepaid year.
-    expect(decideStart(paid("growth", { planInterval: "yearly" }), "pro", "monthly", NOW)).toEqual({ ok: false, error: "not_upgrade" });
-    expect(decideStart(paid("growth", { planInterval: "yearly" }), "pro", "yearly", NOW)).toMatchObject({ ok: true, chargeCents: 29000 });
+    expect(decideStart(paid("basic", { planInterval: "yearly" }), "pro", "monthly", NOW)).toEqual({ ok: false, error: "not_upgrade" });
+    expect(decideStart(paid("basic", { planInterval: "yearly" }), "pro", "yearly", NOW)).toMatchObject({ ok: true, chargeCents: 29000 });
   });
 
   it("keeping the current plan after a scheduled change clears the schedule, with no charge", () => {
-    expect(decideStart(paid("pro", { planNext: "growth", planNextInterval: "monthly" }), "pro", "monthly", NOW)).toEqual({
+    expect(decideStart(paid("pro", { planNext: "basic", planNextInterval: "monthly" }), "pro", "monthly", NOW)).toEqual({
       ok: true,
       kind: "clear_schedule",
       chargeCents: 0,
@@ -81,27 +81,27 @@ describe("decideStart", () => {
 
   it("starts any plan for a lapsed seller", () => {
     const lapsed = paid("pro", { planExpiresAt: iso(NOW.getTime() - DAY) });
-    expect(decideStart(lapsed, "growth", "monthly", NOW)).toMatchObject({ ok: true, chargeCents: 1000 });
+    expect(decideStart(lapsed, "basic", "monthly", NOW)).toMatchObject({ ok: true, chargeCents: 1000 });
   });
 
   it("lets an admin-granted seller upgrade by paying", () => {
-    const granted = paid("growth", { planAdminGranted: true, planExpiresAt: null });
+    const granted = paid("basic", { planAdminGranted: true, planExpiresAt: null });
     expect(decideStart(granted, "pro", "monthly", NOW)).toMatchObject({ ok: true, chargeCents: 2900 });
   });
 });
 
 describe("decideSchedule", () => {
-  it("schedules Pro to Growth at period end, keeping the interval", () => {
-    expect(decideSchedule(paid("pro"), { plan: "growth" }, NOW)).toEqual({
+  it("schedules Pro to Basic at period end, keeping the interval", () => {
+    expect(decideSchedule(paid("pro"), { plan: "basic" }, NOW)).toEqual({
       ok: true,
-      planNext: "growth",
+      planNext: "basic",
       planNextInterval: "monthly",
       planCancelAtPeriodEnd: false,
     });
   });
 
   it("schedules a cancel to Free with the cancel flag", () => {
-    expect(decideSchedule(paid("growth"), { plan: "free" }, NOW)).toEqual({
+    expect(decideSchedule(paid("basic"), { plan: "free" }, NOW)).toEqual({
       ok: true,
       planNext: "free",
       planNextInterval: null,
@@ -118,7 +118,7 @@ describe("decideSchedule", () => {
   });
 
   it("clears with null", () => {
-    expect(decideSchedule(paid("pro", { planNext: "growth", planNextInterval: "monthly" }), null, NOW)).toEqual({
+    expect(decideSchedule(paid("pro", { planNext: "basic", planNextInterval: "monthly" }), null, NOW)).toEqual({
       ok: true,
       planNext: null,
       planNextInterval: null,
@@ -132,7 +132,7 @@ describe("decideSchedule", () => {
   });
 
   it("refuses a higher plan, which is bought now with decideStart", () => {
-    expect(decideSchedule(paid("growth"), { plan: "pro" }, NOW)).toEqual({ ok: false, error: "not_downgrade" });
+    expect(decideSchedule(paid("basic"), { plan: "pro" }, NOW)).toEqual({ ok: false, error: "not_downgrade" });
   });
 
   it("refuses Free, lapsed and admin-granted sellers", () => {
@@ -143,7 +143,7 @@ describe("decideSchedule", () => {
 });
 
 describe("decideRenewal", () => {
-  const due = (plan: "growth" | "pro", extra: Partial<PlanSnapshot> = {}) =>
+  const due = (plan: "basic" | "pro", extra: Partial<PlanSnapshot> = {}) =>
     paid(plan, { planExpiresAt: "2026-12-19T09:00:00.000Z", ...extra });
 
   it("renews the same plan and interval from the old period end", () => {
@@ -165,26 +165,26 @@ describe("decideRenewal", () => {
     });
   });
 
-  it("applies a scheduled Pro to Growth at 1000", () => {
-    expect(decideRenewal(due("pro", { planNext: "growth", planNextInterval: "monthly" }), NOW)).toMatchObject({
+  it("applies a scheduled Pro to Basic at 1000", () => {
+    expect(decideRenewal(due("pro", { planNext: "basic", planNextInterval: "monthly" }), NOW)).toMatchObject({
       kind: "charge",
-      plan: "growth",
+      plan: "basic",
       interval: "monthly",
       chargeCents: 1000,
     });
   });
 
   it("uses the current interval when the next one is missing", () => {
-    expect(decideRenewal(due("pro", { planInterval: "yearly", planNext: "growth" }), NOW)).toMatchObject({
-      plan: "growth",
+    expect(decideRenewal(due("pro", { planInterval: "yearly", planNext: "basic" }), NOW)).toMatchObject({
+      plan: "basic",
       interval: "yearly",
       chargeCents: 10000,
     });
   });
 
   it("ends the plan for planNext = free, a cancel, or an admin grant", () => {
-    expect(decideRenewal(due("growth", { planNext: "free" }), NOW)).toEqual({ kind: "end" });
-    expect(decideRenewal(due("growth", { planCancelAtPeriodEnd: true }), NOW)).toEqual({ kind: "end" });
+    expect(decideRenewal(due("basic", { planNext: "free" }), NOW)).toEqual({ kind: "end" });
+    expect(decideRenewal(due("basic", { planCancelAtPeriodEnd: true }), NOW)).toEqual({ kind: "end" });
     expect(decideRenewal(due("pro", { planAdminGranted: true }), NOW)).toEqual({ kind: "end" });
   });
 

@@ -31,7 +31,7 @@ export default defineApp({
   keywords: ["remove branding", "white label", "powered by", "badge", "tallaby badge", "شارة"],
   icon: { background: "#E6F0F2", foreground: "#145163" },
   screenshots: [],
-  pricing: { model: "monthly", usdCents: 100 },
+  pricing: { model: "monthly", usdCents: 100, piastres: 5000 },
   freeWithPro: true,
   plans: ["free", "pro"],
   developer: "tallaby",

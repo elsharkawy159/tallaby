@@ -386,7 +386,7 @@ describe.skipIf(!TEST_DATABASE_URL)("plans and credits (integration)", { timeout
       expect(await grantRows(id, `free:${cairoWeekKey()}`)).toEqual([{ delta: -65 }]);
     });
 
-    it("Free to Growth mid-week loads Growth's 150 once, in place of the Free leftover", async () => {
+    it("Free to Basic mid-week loads Basic's 150 once, in place of the Free leftover", async () => {
       const { getAiCreditStatus, claimAiCredit, db, sellers, eq } = await load();
       const { cairoWeekKey } = await import("./billing.lib");
       const week = cairoWeekKey();
@@ -396,11 +396,11 @@ describe.skipIf(!TEST_DATABASE_URL)("plans and credits (integration)", { timeout
       expect((await getAiCreditStatus(id)).monthlyRemaining).toBe(30);
       for (let i = 0; i < 20; i++) expect((await claimAiCredit(id, "qa")).ok).toBe(true);
 
-      await db.update(sellers).set({ plan: "growth", planExpiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(), planGraceUntil: null }).where(eq(sellers.id, id));
-      expect(await getAiCreditStatus(id)).toMatchObject({ plan: "growth", monthlyAllowance: 150, monthlyRemaining: 150 });
-      expect(await grantRows(id, `growth:${week}`)).toEqual([{ delta: 140 }]);
+      await db.update(sellers).set({ plan: "basic", planExpiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(), planGraceUntil: null }).where(eq(sellers.id, id));
+      expect(await getAiCreditStatus(id)).toMatchObject({ plan: "basic", monthlyAllowance: 150, monthlyRemaining: 150 });
+      expect(await grantRows(id, `basic:${week}`)).toEqual([{ delta: 140 }]);
       expect((await getAiCreditStatus(id)).monthlyRemaining).toBe(150);
-      expect(await grantRows(id, `growth:${week}`)).toHaveLength(1);
+      expect(await grantRows(id, `basic:${week}`)).toHaveLength(1);
     });
   });
 

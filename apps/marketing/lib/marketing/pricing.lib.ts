@@ -5,7 +5,7 @@ import {
   EMAIL_PACK_EMAILS,
   EMAIL_PACK_USD_CENTS,
   FREE_ORDER_FEE_USD_CENTS,
-  GROWTH_MONTHLY_USD_CENTS,
+  BASIC_MONTHLY_USD_CENTS,
   PRO_MONTHLY_USD_CENTS,
   TOP_UP_MAX_USD_CENTS,
   TOP_UP_MIN_USD_CENTS,
@@ -43,7 +43,7 @@ export const formatEgp = (egp: number) => egp.toLocaleString("en-US", { minimumF
 
 export const PLAN_PRICES = {
   free: { orderFeeCents: FREE_ORDER_FEE_USD_CENTS, aiCredits: aiCreditsMonthlyShown("free"), emails: PLANS.free.emailsMonthly },
-  growth: { monthlyCents: GROWTH_MONTHLY_USD_CENTS, aiCredits: aiCreditsMonthlyShown("growth"), emails: PLANS.growth.emailsMonthly },
+  basic: { monthlyCents: BASIC_MONTHLY_USD_CENTS, aiCredits: aiCreditsMonthlyShown("basic"), emails: PLANS.basic.emailsMonthly },
   pro: { monthlyCents: PRO_MONTHLY_USD_CENTS, aiCredits: aiCreditsMonthlyShown("pro"), emails: PLANS.pro.emailsMonthly },
   emailPack: { emails: EMAIL_PACK_EMAILS, cents: EMAIL_PACK_USD_CENTS },
   creditPack: { credits: CREDIT_PACK_CREDITS, cents: CREDIT_PACK_USD_CENTS },
@@ -105,7 +105,7 @@ export const COMPETITOR_PRICES = {
 
 export type CompetitorPriceKey = keyof typeof COMPETITOR_PRICES;
 
-const TALLABY_PRICE_NAMES = ["orderFee", "growth", "pro", "topUpMin", "topUpMax"] as const;
+const TALLABY_PRICE_NAMES = ["orderFee", "basic", "pro", "topUpMin", "topUpMax"] as const;
 
 /** The monthly order count of the compare pages' cost example (copy uses `{costOrders}`, never the number). */
 export const COST_EXAMPLE_ORDERS = 500;
@@ -171,7 +171,7 @@ export function formatNativeCompetitorPrice(price: Pick<CompetitorPrice, "minor"
 /**
  * Every price token: our USD prices and competitors' USD and SAR prices through
  * `format` (USD cents in), competitors' EGP prices and percentages as published.
- * `planPrice` formats the paid plans' monthly price (`{growth}`, `{pro}`): the
+ * `planPrice` formats the paid plans' monthly price (`{basic}`, `{pro}`): the
  * hand-set price table in one currency (`@workspace/lib/billing/plan-prices`);
  * without it they go through `format` like any USD price.
  */
@@ -188,7 +188,7 @@ export function priceVarsWith(
   ) as Record<CompetitorPriceKey, string>;
   return {
     orderFee: format(FREE_ORDER_FEE_USD_CENTS),
-    growth: planPrice ? planPrice("growth") : format(GROWTH_MONTHLY_USD_CENTS),
+    basic: planPrice ? planPrice("basic") : format(BASIC_MONTHLY_USD_CENTS),
     pro: planPrice ? planPrice("pro") : format(PRO_MONTHLY_USD_CENTS),
     topUpMin: format(TOP_UP_MIN_USD_CENTS),
     topUpMax: format(TOP_UP_MAX_USD_CENTS),
@@ -212,7 +212,7 @@ export function marketingPriceVars(rate: number, locale: string, { isolate = tru
 }
 
 /**
- * The price tokens for structured data (FAQ JSON-LD): `{growth}` and `{pro}` in
+ * The price tokens for structured data (FAQ JSON-LD): `{basic}` and `{pro}` in
  * USD, the currency the page renders the plan prices in by default and that meta
  * uses (spec 2026-12-19: "JSON-LD and meta use the USD default"); the other
  * tokens as `marketingPriceVars` gives them. No bidi isolates.
@@ -220,7 +220,7 @@ export function marketingPriceVars(rate: number, locale: string, { isolate = tru
 export function structuredDataPriceVars(rate: number, locale: string): MarketingPriceVars {
   return {
     ...marketingPriceVars(rate, locale, { isolate: false }),
-    growth: stripBidiIsolates(planMonthlyPrice("USD", "growth", locale)),
+    basic: stripBidiIsolates(planMonthlyPrice("USD", "basic", locale)),
     pro: stripBidiIsolates(planMonthlyPrice("USD", "pro", locale)),
   };
 }
@@ -270,19 +270,19 @@ export function usdPriceParts(cents: number): { unit: "cent" | "dollar"; cents: 
  * descriptions, `{orderFeeUsd}` and `{proUsd}`): what a seller is billed, so the
  * snippet doesn't change with the daily rate. Pages keep showing ≈ EGP.
  */
-export function metaUsdPriceVars(locale: string): { orderFeeUsd: string; growthUsd: string; proUsd: string } {
+export function metaUsdPriceVars(locale: string): { orderFeeUsd: string; basicUsd: string; proUsd: string } {
   const usd = (cents: number) => (locale === "ar" ? `${formatUsd(cents).slice(1)} دولار` : formatUsd(cents));
-  return { orderFeeUsd: usd(FREE_ORDER_FEE_USD_CENTS), growthUsd: usd(GROWTH_MONTHLY_USD_CENTS), proUsd: usd(PRO_MONTHLY_USD_CENTS) };
+  return { orderFeeUsd: usd(FREE_ORDER_FEE_USD_CENTS), basicUsd: usd(BASIC_MONTHLY_USD_CENTS), proUsd: usd(PRO_MONTHLY_USD_CENTS) };
 }
 
-/** Orders a month from which Growth costs less than Free's order fees. */
-export function growthBreakEvenOrders(): number {
-  return Math.ceil(GROWTH_MONTHLY_USD_CENTS / FREE_ORDER_FEE_USD_CENTS);
+/** Orders a month from which Basic costs less than Free's order fees. */
+export function basicBreakEvenOrders(): number {
+  return Math.ceil(BASIC_MONTHLY_USD_CENTS / FREE_ORDER_FEE_USD_CENTS);
 }
 
-/** The Growth break-even as copy shows it: rounded up to the next 50 (334 → 350). */
-export function growthBreakEvenOrdersShown(): number {
-  return Math.ceil(growthBreakEvenOrders() / 50) * 50;
+/** The Basic break-even as copy shows it: rounded up to the next 50 (334 → 350). */
+export function basicBreakEvenOrdersShown(): number {
+  return Math.ceil(basicBreakEvenOrders() / 50) * 50;
 }
 
 /** Orders a month from which Pro costs less than Free's order fees. */
@@ -299,34 +299,34 @@ export type PlanEstimateInput = { orders: number };
 
 export type PlanEstimate = {
   freeCents: number;
-  growthCents: number;
+  basicCents: number;
   proCents: number;
-  /** Free or Growth: Pro has the same features as Growth at a higher price, so it is never the cheaper one. */
-  cheaper: "free" | "growth" | "same";
-  /** The monthly difference between Free and Growth, always positive or zero. */
+  /** Free or Basic: Pro has the same features as Basic at a higher price, so it is never the cheaper one. */
+  cheaper: "free" | "basic" | "same";
+  /** The monthly difference between Free and Basic, always positive or zero. */
   savingCents: number;
 };
 
-const cheaperOf = (free: number, growth: number): PlanEstimate["cheaper"] => (free === growth ? "same" : free < growth ? "free" : "growth");
+const cheaperOf = (free: number, basic: number): PlanEstimate["cheaper"] => (free === basic ? "same" : free < basic ? "free" : "basic");
 
 /** A month on each plan from the orders alone, before any apps or extra packs: those prices live in the dashboard. */
 export function estimatePlans({ orders }: PlanEstimateInput): PlanEstimate {
   const count = Math.max(0, Math.floor(orders));
   const freeCents = count * FREE_ORDER_FEE_USD_CENTS;
-  const growthCents = GROWTH_MONTHLY_USD_CENTS;
+  const basicCents = BASIC_MONTHLY_USD_CENTS;
   return {
     freeCents,
-    growthCents,
+    basicCents,
     proCents: PRO_MONTHLY_USD_CENTS,
-    cheaper: cheaperOf(freeCents, growthCents),
-    savingCents: Math.abs(freeCents - growthCents),
+    cheaper: cheaperOf(freeCents, basicCents),
+    savingCents: Math.abs(freeCents - basicCents),
   };
 }
 
-export type LocalPlanEstimate = { free: number; growth: number; pro: number; cheaper: PlanEstimate["cheaper"]; saving: number };
+export type LocalPlanEstimate = { free: number; basic: number; pro: number; cheaper: PlanEstimate["cheaper"]; saving: number };
 
 /**
- * The fee estimator's month in one price currency: Growth and Pro at the
+ * The fee estimator's month in one price currency: Basic and Pro at the
  * hand-set price (what the cards show), Free's order fees converted at `rate`
  * (USD→currency; EGP with the wallet's rounding). Amounts in whole currency
  * units, up to 2 decimals.
@@ -334,13 +334,13 @@ export type LocalPlanEstimate = { free: number; growth: number; pro: number; che
 export function estimatePlansLocal({ orders, currency, rate }: PlanEstimateInput & { currency: PriceCurrency; rate: number }): LocalPlanEstimate {
   const { freeCents } = estimatePlans({ orders });
   const free = currency === "EGP" ? usdCentsToEgp(freeCents, rate) : Math.round((freeCents / 100) * rate * 100) / 100;
-  const growth = planLocalPrice(currency, "growth", "monthly");
+  const basic = planLocalPrice(currency, "basic", "monthly");
   return {
     free,
-    growth,
+    basic,
     pro: planLocalPrice(currency, "pro", "monthly"),
-    cheaper: cheaperOf(free, growth),
-    saving: Math.round(Math.abs(free - growth) * 100) / 100,
+    cheaper: cheaperOf(free, basic),
+    saving: Math.round(Math.abs(free - basic) * 100) / 100,
   };
 }
 

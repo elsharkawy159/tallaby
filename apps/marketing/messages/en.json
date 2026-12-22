@@ -2238,7 +2238,7 @@
     "addProduct": "Add your first product",
     "continueBuilder": "Continue building your store",
     "continuePro": "Continue to the Pro plan",
-    "continueGrowth": "Continue to the Plus plan",
+    "continueBasic": "Continue to the Basic plan",
     "goDashboard": "Go to dashboard",
     "confirmTitle": "Check your email",
     "confirmBody": "We sent a confirmation link to <b>{email}</b>. Open it to finish creating your store.",

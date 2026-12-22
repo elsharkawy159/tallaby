@@ -17,26 +17,26 @@ import { PLAN_PRICES, formatNumber } from "@/lib/marketing/pricing.lib";
  */
 export type CompareCell = { kind: "yes" } | { kind: "text"; key: string; values?: Record<string, string | number> };
 
-export type CompareRow = { id: string; free: CompareCell; growth: CompareCell; pro: CompareCell };
+export type CompareRow = { id: string; free: CompareCell; basic: CompareCell; pro: CompareCell };
 
 export type CompareGroupId = "plan" | "website" | "products" | "orders" | "payments" | "shipping" | "marketing" | "ai" | "analytics" | "account";
 
 export type CompareGroup = { id: CompareGroupId; rows: CompareRow[] };
 
 const yes: CompareCell = { kind: "yes" };
-const both = (id: string): CompareRow => ({ id, free: yes, growth: yes, pro: yes });
+const both = (id: string): CompareRow => ({ id, free: yes, basic: yes, pro: yes });
 const text = (key: string, values?: Record<string, string | number>): CompareCell => ({ kind: "text", key, values });
-const same = (id: string, cell: CompareCell): CompareRow => ({ id, free: cell, growth: cell, pro: cell });
+const same = (id: string, cell: CompareCell): CompareRow => ({ id, free: cell, basic: cell, pro: cell });
 /** One row whose cell comes from each plan's own numbers. */
-const perPlan = (id: string, cell: (plan: PlanId) => CompareCell): CompareRow => ({ id, free: cell("free"), growth: cell("growth"), pro: cell("pro") });
+const perPlan = (id: string, cell: (plan: PlanId) => CompareCell): CompareRow => ({ id, free: cell("free"), basic: cell("basic"), pro: cell("pro") });
 const counted = (key: string, n: number): CompareCell => text(key, { count: formatNumber(n), n });
 
 export const COMPARE_GROUPS: readonly CompareGroup[] = [
   {
     id: "plan",
     rows: [
-      { id: "monthlyFee", free: text("none"), growth: text("growthMonthly"), pro: text("proMonthly") },
-      { id: "orderFee", free: text("orderFee"), growth: text("none"), pro: text("none") },
+      { id: "monthlyFee", free: text("none"), basic: text("basicMonthly"), pro: text("proMonthly") },
+      { id: "orderFee", free: text("orderFee"), basic: text("none"), pro: text("none") },
       same("salesShare", text("none")),
       same("products", text("unlimited")),
       same("visits", text("unlimited")),
@@ -158,12 +158,12 @@ export const COMPARE_ROW_IDS: readonly string[] = COMPARE_GROUPS.flatMap((group)
 /** Every value key a cell uses, for the message tests. */
 export const COMPARE_VALUE_KEYS: readonly string[] = [
   ...new Set(
-    COMPARE_GROUPS.flatMap((group) => group.rows.flatMap((row) => [row.free, row.growth, row.pro])).flatMap((cell) => (cell.kind === "text" ? [cell.key] : [])),
+    COMPARE_GROUPS.flatMap((group) => group.rows.flatMap((row) => [row.free, row.basic, row.pro])).flatMap((cell) => (cell.kind === "text" ? [cell.key] : [])),
   ),
 ];
 
 /** Whether any of the three plans differs on this row (shown a little stronger). */
 export function rowDiffers(row: CompareRow): boolean {
   const free = JSON.stringify(row.free);
-  return JSON.stringify(row.growth) !== free || JSON.stringify(row.pro) !== free;
+  return JSON.stringify(row.basic) !== free || JSON.stringify(row.pro) !== free;
 }

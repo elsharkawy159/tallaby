@@ -65,7 +65,7 @@ describe("app manifests", () => {
 
   it("makes only Remove Tallaby badge free with Pro, and only a monthly app can be (F-110)", () => {
     expect(APPS.filter((app) => app.freeWithPro).map((app) => app.id)).toEqual(["remove_branding"]);
-    expect(getApp("remove_branding")!.pricing).toEqual({ model: "monthly", usdCents: 100 });
+    expect(getApp("remove_branding")!.pricing).toEqual({ model: "monthly", usdCents: 100, piastres: 5000 });
     const notifications = MANIFESTS.find((m) => m.id === "customer_notifications")!;
     expect(appManifestSchema.safeParse({ ...notifications, freeWithPro: true }).success).toBe(false);
   });
@@ -75,9 +75,18 @@ describe("app manifests", () => {
       ["customer_notifications", "free", 1],
       ["whatsapp", "free", 5],
     ]);
+    // The EGP price of each pack, in piastres per order (docs/plans/egp-pricing.md).
+    expect(APPS.filter((app) => app.orderStatusPiastres).map((app) => [app.id, app.orderStatusPiastres])).toEqual([
+      ["customer_notifications", 50],
+      ["whatsapp", 400],
+    ]);
+    const chat = MANIFESTS.find((m) => m.id === "customer_notifications")!;
+    expect(appManifestSchema.safeParse({ ...chat, orderStatusPiastres: undefined }).success).toBe(false);
+    expect(appManifestSchema.safeParse({ ...chat, orderStatusUsdCents: undefined }).success).toBe(false);
     expect(APPS.filter((app) => app.hidden).map((app) => app.id)).toEqual(["sms"]);
     const badge = MANIFESTS.find((m) => m.id === "remove_branding")!;
     expect(appManifestSchema.safeParse({ ...badge, orderStatusUsdCents: 1 }).success).toBe(false);
+    expect(appManifestSchema.safeParse({ ...badge, orderStatusPiastres: 50 }).success).toBe(false);
   });
 
   it("keeps the old dashboard URLs: slugs bosta, wassalha, size-chart and ai-assistants", () => {

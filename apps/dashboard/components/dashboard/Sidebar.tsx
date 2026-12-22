@@ -80,7 +80,7 @@ interface SidebarProps {
   supportTools?: boolean;
   /** Phone alerts are set up (VAPID keys set): the drawer's Store settings panel lists them. */
   phoneAlerts?: boolean;
-  /** The seller is on Free: the bottom of the sidebar shows "Upgrade to Plus". */
+  /** The seller is on Free: the bottom of the sidebar shows "Upgrade to Basic". */
   showUpgrade?: boolean;
 }
 
@@ -643,7 +643,7 @@ const SidebarContent = ({
         )}
       </nav>
 
-      {/* "Upgrade to Plus" for a seller on Free (owner, 2026-12-14). Language, theme, install app and
+      {/* "Upgrade to Basic" for a seller on Free (owner, 2026-12-14). Language, theme, install app and
           log out moved to the store menu at the top; no WhatsApp support button here (Help and search
           still link to it). */}
       {showUpgrade && (
@@ -662,7 +662,7 @@ const PRO_FOCUS =
   "outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-frame)";
 
 /**
- * "Upgrade to Plus" at the bottom of the sidebar for a seller on Free (owner,
+ * "Upgrade to Basic" at the bottom of the sidebar for a seller on Free (owner,
  * 2026-12-14). Its X hides it for 2 weeks; the collapsed tile has no room for one.
  */
 function UpgradeCard({ isCollapsed, onHide }: { isCollapsed: boolean; onHide: () => void }) {

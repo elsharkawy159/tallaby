@@ -79,8 +79,8 @@ function Row({ label, children, action }: { label: string; children: React.React
 /** Plan, store limit, fee plan, fee trial, exemption and wallet limit, with audited overrides (P9-01, P9-02). */
 export function SellerAccountPanel({ sellerId, account }: { sellerId: string; account: SellerAccountForAdmin }) {
   const router = useRouter();
-  // The raw column, as before: Growth shows its badge, dates and "Move to Free" like Pro (set_plan free works for both).
-  const onPaidPlan = account.plan === "pro" || account.plan === "growth";
+  // The raw column, as before: Basic shows its badge, dates and "Move to Free" like Pro (set_plan free works for both).
+  const onPaidPlan = account.plan === "pro" || account.plan === "basic";
   const [open, setOpen] = useState<OverrideKind | null>(null);
   const [value, setValue] = useState("");
   const [pending, startTransition] = useTransition();

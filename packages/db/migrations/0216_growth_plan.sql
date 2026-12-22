@@ -1,4 +1,4 @@
--- 0216_growth_plan.sql: the Growth plan columns
+-- 0216_growth_plan.sql: the Basic plan columns (file name kept: the plan was called growth before the 2026-12-22 rename; 0216 was never applied, so no row holds that id)
 -- (docs/superpowers/specs/2026-12-19-growth-plan-localized-pricing-design.md).
 --
 --   1. sellers.plan_interval: 'monthly' | 'yearly', the billing interval of the
@@ -6,10 +6,10 @@
 --   2. sellers.plan_next / sellers.plan_next_interval: the plan (and interval)
 --      that takes over at the end of the current period (a downgrade or a
 --      cancel to 'free'); NULL = nothing pending.
---   3. sellers.plan may now be 'growth'. Migration 0050 added the column with no
+--   3. sellers.plan may now be 'basic'. Migration 0050 added the column with no
 --      CHECK, so normally nothing needs widening. If a live database does carry
---      a CHECK on sellers.plan that lacks 'growth', it is rebuilt from its live
---      definition with 'growth' added (a guarded swap, so a re-run is a no-op).
+--      a CHECK on sellers.plan that lacks 'basic', it is rebuilt from its live
+--      definition with 'basic' added (a guarded swap, so a re-run is a no-op).
 --
 -- Additive and idempotent, no row changes (ADD COLUMN with a constant default
 -- is not a table rewrite on Postgres 11+). NOT applied anywhere yet: apply on
@@ -39,7 +39,7 @@ BEGIN
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'sellers_plan_next_check' AND conrelid = 'public.sellers'::regclass) THEN
     ALTER TABLE public.sellers ADD CONSTRAINT sellers_plan_next_check
-      CHECK (plan_next IS NULL OR plan_next IN ('free', 'growth', 'pro'));
+      CHECK (plan_next IS NULL OR plan_next IN ('free', 'basic', 'pro'));
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'sellers_plan_next_interval_check' AND conrelid = 'public.sellers'::regclass) THEN
     ALTER TABLE public.sellers ADD CONSTRAINT sellers_plan_next_interval_check
@@ -47,7 +47,7 @@ BEGIN
   END IF;
 END $$;
 
--- Widen a live CHECK on sellers.plan (if any) to allow 'growth'.
+-- Widen a live CHECK on sellers.plan (if any) to allow 'basic'.
 DO $$
 DECLARE
   c record;
@@ -60,7 +60,7 @@ BEGIN
       AND contype = 'c'
       AND conname NOT IN ('sellers_plan_interval_check', 'sellers_plan_next_check', 'sellers_plan_next_interval_check')
       AND pg_get_constraintdef(oid) ~ '\(plan = ANY|\(plan IN'
-      AND pg_get_constraintdef(oid) NOT LIKE '%growth%'
+      AND pg_get_constraintdef(oid) NOT LIKE '%basic%'
   LOOP
     def := c.d;
     IF def LIKE '%''pro''::text%' THEN
@@ -68,7 +68,7 @@ BEGIN
       EXECUTE format(
         'ALTER TABLE public.sellers ADD CONSTRAINT %I %s',
         c.conname,
-        replace(def, '''pro''::text', '''pro''::text, ''growth''::text')
+        replace(def, '''pro''::text', '''pro''::text, ''basic''::text')
       );
     ELSE
       RAISE NOTICE 'sellers constraint % checks plan but has no pro value; left unchanged: %', c.conname, def;

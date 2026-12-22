@@ -75,7 +75,7 @@ describe("store apps catalog", () => {
       { key: "developer_api", group: "ai", kind: "server", live: true, pricing: FREE, defaultInstalled: true },
       { key: "size_chart", group: "storefront", kind: "widget", live: true, pricing: FREE },
       { key: "qr_codes", group: "storefront", kind: "widget", live: true, pricing: FREE, defaultInstalled: true },
-      { key: "remove_branding", group: "storefront", kind: "widget", live: true, pricing: { model: "monthly", usdCents: 100 }, freeWithPro: true },
+      { key: "remove_branding", group: "storefront", kind: "widget", live: true, pricing: { model: "monthly", usdCents: 100, piastres: 5000 }, freeWithPro: true },
       { key: "store_app", group: "storefront", kind: "widget", live: true, pricing: FREE, defaultInstalled: true },
       { key: "languages", group: "storefront", kind: "widget", live: true, pricing: FREE, defaultInstalled: true },
       // More features with their own pages, listed as apps too (owner, 2026-12-13).
@@ -145,7 +145,7 @@ describe("store apps catalog", () => {
       expect(isPaidAppPricing(storeAppPricing(app)), app.key).toBe(app.key === "remove_branding");
       expect(isStoreAppFreeWithPro(app), app.key).toBe(app.key === "remove_branding");
     }
-    expect(storeAppPricing(getStoreApp("remove_branding")!)).toEqual({ model: "monthly", usdCents: 100 });
+    expect(storeAppPricing(getStoreApp("remove_branding")!)).toEqual({ model: "monthly", usdCents: 100, piastres: 5000 });
   });
 
   it("lists the built-in apps, and every built-in app is live", () => {

@@ -32,7 +32,7 @@ export type SouqScope = { categoryIds?: string[]; storeId?: string; dealsOnly?: 
 /**
  * The seller is activated, in SQL, for every row at once. Mirrors
  * `loadActivationFacts` + `isActivatedByMoney` (billing/order-lock.server.ts) and
- * `isPaidActive` (billing/billing.lib.ts: an active Growth or Pro plan) exactly;
+ * `isPaidActive` (billing/billing.lib.ts: an active Basic or Pro plan) exactly;
  * a change to either side must change the other. `usd_live` is not read: it is
  * on in production since 2026-11-06, and before the switch nobody would be
  * "activated" here.
@@ -45,7 +45,7 @@ export function souqActivatedSellerSql(sellerId: AnyColumn | SQL): SQL {
     OR EXISTS (SELECT 1 FROM wallet_transactions act_u WHERE act_u.seller_id = ${sellerId} AND act_u.currency = 'USD' AND act_u.balance_after > 0)
     OR EXISTS (
       SELECT 1 FROM sellers act_p
-      WHERE act_p.id = ${sellerId} AND act_p.plan IN ('growth', 'pro')
+      WHERE act_p.id = ${sellerId} AND act_p.plan IN ('basic', 'pro')
         AND ((act_p.plan_expires_at IS NULL AND act_p.plan_grace_until IS NULL)
           OR GREATEST(act_p.plan_expires_at, act_p.plan_grace_until) > now())
     )

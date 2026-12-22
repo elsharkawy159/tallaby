@@ -1,7 +1,7 @@
 import { currencyForCountry, type PriceCurrency } from "@workspace/lib/billing/plan-prices";
 
 /**
- * The currency the plan page shows prices in (Growth plan design). The SAME
+ * The currency the plan page shows prices in (Basic plan design). The SAME
  * `tl_currency` cookie as tallaby.com's currency switcher, so a choice made on
  * one shows on the other. Copied from apps/marketing/lib/marketing/currency.lib.ts
  * (apps don't import each other): change both together. Display only; the

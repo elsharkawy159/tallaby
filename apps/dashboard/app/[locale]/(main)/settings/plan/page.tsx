@@ -200,7 +200,7 @@ const FREE_PLAN_STATE: PlanLiveProps["planState"] = {
   planNextInterval: null,
 };
 
-/** Plan & usage once the new pricing is live (ROADMAP.md F-55e; Growth, yearly billing, local prices). */
+/** Plan & usage once the new pricing is live (ROADMAP.md F-55e; Basic, yearly billing, local prices). */
 async function LivePlanPage() {
   const seller = await requireSeller();
   const since = last30DaysStart();

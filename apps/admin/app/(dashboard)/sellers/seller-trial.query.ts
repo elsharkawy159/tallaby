@@ -48,8 +48,8 @@ export const sellersTrialColumns: SellerColumns = {
   createdAt: sellers.createdAt,
 };
 
-/** isPaidActive (billing.lib.ts): plan 'growth' or 'pro' and the later end date unset or ahead (`greatest` skips NULLs). */
-const paidActiveSql = (s: SellerColumns) => sql`(${s.plan} IN ('growth', 'pro')
+/** isPaidActive (billing.lib.ts): plan 'basic' or 'pro' and the later end date unset or ahead (`greatest` skips NULLs). */
+const paidActiveSql = (s: SellerColumns) => sql`(${s.plan} IN ('basic', 'pro')
   AND (greatest(${s.planExpiresAt}, ${s.planGraceUntil}) IS NULL OR greatest(${s.planExpiresAt}, ${s.planGraceUntil}) > now()))`;
 
 /** isActivated without the USD switch: an active paid plan, a top-up, or a balance ever above zero. */

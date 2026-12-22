@@ -3,7 +3,7 @@
  * never add ratings, reviews or user counts here unless they are real and
  * visible on the page.
  */
-import { FREE_ORDER_FEE_USD_CENTS, GROWTH_MONTHLY_USD_CENTS, PRO_MONTHLY_USD_CENTS } from "@workspace/lib/billing";
+import { FREE_ORDER_FEE_USD_CENTS, BASIC_MONTHLY_USD_CENTS, PRO_MONTHLY_USD_CENTS } from "@workspace/lib/billing";
 import { fillPriceTokens, stripBidiIsolates } from "./pricing.lib";
 import { CONTACT, SITE_URL, SOCIAL_LINKS } from "./site.lib";
 
@@ -68,7 +68,7 @@ const usdPrice = (cents: number) => (cents % 100 === 0 ? String(cents / 100) : (
  * The product itself, for the home and pricing pages. The three plans in USD,
  * the currency sellers are billed in (`@workspace/lib/billing`), so the data
  * does not move with the visitor's currency: Free is 0 a month plus a fee per
- * order, Plus and Pro a monthly price and no order fee.
+ * order, Basic and Pro a monthly price and no order fee.
  */
 export function softwareApplicationSchema({ url, description, inLanguage }: { url: string; description: string; inLanguage: string }) {
   return {
@@ -94,7 +94,7 @@ export function softwareApplicationSchema({ url, description, inLanguage }: { ur
           referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitText: "order" },
         },
       },
-      monthlyOffer("Plus", GROWTH_MONTHLY_USD_CENTS),
+      monthlyOffer("Basic", BASIC_MONTHLY_USD_CENTS),
       monthlyOffer("Pro", PRO_MONTHLY_USD_CENTS),
     ],
   };

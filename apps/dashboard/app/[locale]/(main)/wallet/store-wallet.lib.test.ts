@@ -30,9 +30,9 @@ describe("orderCountValues", () => {
 
 describe("ordersCovered", () => {
   it("divides by the flat fee and rounds down", () => {
-    expect(FEE_PER_ORDER_EGP).toBe(5);
-    expect(ordersCovered(538.2)).toBe(107);
-    expect(ordersCovered(250)).toBe(50);
+    expect(FEE_PER_ORDER_EGP).toBe(2);
+    expect(ordersCovered(538.2)).toBe(269);
+    expect(ordersCovered(250)).toBe(125);
   });
 
   it("covers nothing at zero or below", () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { loadAllMessages } from "@/i18n/messages";
 import enBase from "@/messages/en.json";
-import { FREE_ORDER_FEE_USD_CENTS, GROWTH_MONTHLY_USD_CENTS, PRO_MONTHLY_USD_CENTS, TOP_UP_MIN_USD_CENTS } from "@workspace/lib/billing";
+import { FREE_ORDER_FEE_USD_CENTS, BASIC_MONTHLY_USD_CENTS, PRO_MONTHLY_USD_CENTS, TOP_UP_MIN_USD_CENTS } from "@workspace/lib/billing";
 import { ORDER_GRACE_DAYS_NEW } from "@workspace/lib/billing/order-grace";
 import { docsOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { docsUrl } from "@/lib/docs/docs-urls.lib";
@@ -25,7 +25,7 @@ describe("llms.txt", () => {
     expect(text.startsWith("# Tallaby (طلبي)\n\n> ")).toBe(true);
     expect(text).toContain(`${formatUsd(FREE_ORDER_FEE_USD_CENTS)} per created order`);
     expect(text).toContain(`${formatUsd(PRO_MONTHLY_USD_CENTS)} a month`);
-    expect(text).toContain(`Plus plan: ${formatUsd(GROWTH_MONTHLY_USD_CENTS)} a month`);
+    expect(text).toContain(`Basic plan: ${formatUsd(BASIC_MONTHLY_USD_CENTS)} a month`);
     expect(text).toContain("up to 1 store, 2 store languages");
     expect(text).toContain(`(${SITE_URL}/en/pricing)`);
     expect(text).toContain(`(${SITE_URL}/en/faq)`);

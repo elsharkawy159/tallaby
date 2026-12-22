@@ -174,8 +174,8 @@ const reason = z
   .max(ADMIN_REASON_MAX, `Reason must be at most ${ADMIN_REASON_MAX} characters`);
 
 /**
- * Plans an admin may set: Free (end a plan) or Pro (a free grant). Growth is
- * bought from the wallet only (`startPaidPlan`): a Growth set here would be
+ * Plans an admin may set: Free (end a plan) or Pro (a free grant). Basic is
+ * bought from the wallet only (`startPaidPlan`): a Basic set here would be
  * never charged and never end.
  */
 const ADMIN_PLAN_IDS = ["free", "pro"] as const satisfies readonly PlanId[];

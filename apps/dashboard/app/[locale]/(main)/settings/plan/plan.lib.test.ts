@@ -24,7 +24,7 @@ const FREE: PlanSellerState = {
   planNext: null,
   planNextInterval: null,
 };
-const paid = (plan: "growth" | "pro", interval: "monthly" | "yearly", extra: Partial<PlanSellerState> = {}): PlanSellerState => ({
+const paid = (plan: "basic" | "pro", interval: "monthly" | "yearly", extra: Partial<PlanSellerState> = {}): PlanSellerState => ({
   ...FREE,
   plan,
   planInterval: interval,
@@ -38,12 +38,12 @@ const card = (state: PlanSellerState, id: PlanCardModel["id"], opts: Partial<Par
   page(state, opts).cards.find((c) => c.id === id)!;
 
 describe("plan card prices", () => {
-  it("yearly Growth in EGP shows 4,990 and the $100 wallet debit", () => {
-    const growth = card(FREE, "growth", { interval: "yearly", currency: "EGP" });
-    expect(growth.priceText).toBe("4,990 EGP");
-    expect(growth.debitText).toBe("$100");
-    expect(growth.debitKey).toBe("debitYearly");
-    expect(growth.perMonthText).toBe("416 EGP");
+  it("yearly Basic in EGP shows 4,990 and the $100 wallet debit", () => {
+    const basic = card(FREE, "basic", { interval: "yearly", currency: "EGP" });
+    expect(basic.priceText).toBe("4,990 EGP");
+    expect(basic.debitText).toBe("$100");
+    expect(basic.debitKey).toBe("debitYearly");
+    expect(basic.perMonthText).toBe("416 EGP");
   });
 
   it("monthly Pro in USD shows $29 and the $29 debit, no per-month line", () => {
@@ -57,7 +57,7 @@ describe("plan card prices", () => {
   it("formats all five currencies, in Arabic too", () => {
     const expected = { EGP: "499 EGP", USD: "$10", SAR: "35 SAR", EUR: "€9", AED: "37 AED" } as const;
     for (const [currency, text] of Object.entries(expected)) {
-      expect(card(FREE, "growth", { currency: currency as keyof typeof expected }).priceText).toBe(text);
+      expect(card(FREE, "basic", { currency: currency as keyof typeof expected }).priceText).toBe(text);
     }
     expect(card(FREE, "pro", { currency: "SAR", locale: "ar", interval: "yearly" }).priceText).toBe("⁦1,090⁩ ريال");
     expect(card(FREE, "pro", { currency: "SAR", locale: "ar", interval: "yearly" }).debitText).toBe("⁦290$⁩");
@@ -65,15 +65,15 @@ describe("plan card prices", () => {
 
   it("takes the card limits from PLANS", () => {
     expect(card(FREE, "free").limits).toMatchObject({ stores: 1, credits: 120, emails: 500, languages: 2, staff: 2, orderFeeCents: 3 });
-    expect(card(FREE, "growth").limits).toMatchObject({ stores: 5, credits: 600, emails: 3000, languages: 3, staff: 5, orderFeeCents: 0 });
+    expect(card(FREE, "basic").limits).toMatchObject({ stores: 5, credits: 600, emails: 3000, languages: 3, staff: 5, orderFeeCents: 0 });
     expect(card(FREE, "pro").limits).toMatchObject({ stores: 10, credits: 2000, emails: 10000, languages: null, staff: 10, orderFeeCents: 0 });
   });
 });
 
 describe("plan card actions", () => {
-  it("Free to Growth is start, charging the USD price", () => {
-    const action = card(FREE, "growth").action;
-    expect(action).toMatchObject({ kind: "start", plan: "growth", interval: "monthly", chargeCents: 1000, chargeText: "$10", topUp: null });
+  it("Free to Basic is start, charging the USD price", () => {
+    const action = card(FREE, "basic").action;
+    expect(action).toMatchObject({ kind: "start", plan: "basic", interval: "monthly", chargeCents: 1000, chargeText: "$10", topUp: null });
   });
 
   it("marks Free current for a Free seller, with no action", () => {
@@ -82,34 +82,34 @@ describe("plan card actions", () => {
     expect(free.action.kind).toBe("none");
   });
 
-  it("Growth monthly to Growth yearly is upgrade", () => {
-    expect(card(paid("growth", "monthly"), "growth", { interval: "yearly" }).action).toMatchObject({
+  it("Basic monthly to Basic yearly is upgrade", () => {
+    expect(card(paid("basic", "monthly"), "basic", { interval: "yearly" }).action).toMatchObject({
       kind: "upgrade",
       chargeCents: 10000,
     });
   });
 
-  it("Growth yearly to Growth monthly is schedule, from the period end", () => {
-    const action = card(paid("growth", "yearly"), "growth", { interval: "monthly" }).action;
-    expect(action).toMatchObject({ kind: "schedule", plan: "growth", interval: "monthly", dateText: "Feb 1, 2027" });
+  it("Basic yearly to Basic monthly is schedule, from the period end", () => {
+    const action = card(paid("basic", "yearly"), "basic", { interval: "monthly" }).action;
+    expect(action).toMatchObject({ kind: "schedule", plan: "basic", interval: "monthly", dateText: "Feb 1, 2027" });
   });
 
-  it("Growth to Pro is upgrade", () => {
-    expect(card(paid("growth", "monthly"), "pro").action).toMatchObject({ kind: "upgrade", plan: "pro", chargeCents: 2900 });
+  it("Basic to Pro is upgrade", () => {
+    expect(card(paid("basic", "monthly"), "pro").action).toMatchObject({ kind: "upgrade", plan: "pro", chargeCents: 2900 });
   });
 
-  it("Growth yearly to Pro monthly offers nothing (a prepaid year is never thrown away; Pro yearly is the upgrade)", () => {
-    expect(card(paid("growth", "yearly"), "pro", { interval: "monthly" }).action.kind).toBe("none");
+  it("Basic yearly to Pro monthly offers nothing (a prepaid year is never thrown away; Pro yearly is the upgrade)", () => {
+    expect(card(paid("basic", "yearly"), "pro", { interval: "monthly" }).action.kind).toBe("none");
   });
 
-  it("Pro to Growth is schedule, with the period end date in the confirm text", () => {
-    const action = card(paid("pro", "monthly"), "growth").action;
-    expect(action).toMatchObject({ kind: "schedule", plan: "growth", interval: "monthly", dateText: "Feb 1, 2027" });
+  it("Pro to Basic is schedule, with the period end date in the confirm text", () => {
+    const action = card(paid("pro", "monthly"), "basic").action;
+    expect(action).toMatchObject({ kind: "schedule", plan: "basic", interval: "monthly", dateText: "Feb 1, 2027" });
     if (action.kind !== "schedule") throw new Error("expected schedule");
     expect(action.confirm).toEqual({
       titleKey: "confirmScheduleTitle",
       bodyKey: "confirmScheduleBody",
-      values: { plan: "Growth", interval: "monthly", date: "Feb 1, 2027", amount: "$10" },
+      values: { plan: "Basic", interval: "monthly", date: "Feb 1, 2027", amount: "$10" },
     });
   });
 
@@ -118,27 +118,27 @@ describe("plan card actions", () => {
   });
 
   it("the current plan with nothing scheduled is none", () => {
-    const growth = card(paid("growth", "monthly"), "growth");
-    expect(growth.current).toBe(true);
-    expect(growth.action.kind).toBe("none");
-    expect(card(paid("growth", "monthly"), "free").current).toBe(false);
+    const basic = card(paid("basic", "monthly"), "basic");
+    expect(basic.current).toBe(true);
+    expect(basic.action.kind).toBe("none");
+    expect(card(paid("basic", "monthly"), "free").current).toBe(false);
   });
 
   it("the current plan with a scheduled change is undo, and the target is marked", () => {
-    const state = paid("pro", "monthly", { planNext: "growth", planNextInterval: "monthly" });
+    const state = paid("pro", "monthly", { planNext: "basic", planNextInterval: "monthly" });
     const model = page(state);
     expect(model.cards.find((c) => c.id === "pro")!.action.kind).toBe("undo");
-    const growth = model.cards.find((c) => c.id === "growth")!;
-    expect(growth.scheduledHere).toBe(true);
-    expect(growth.action.kind).toBe("none");
-    expect(model.scheduled).toEqual({ plan: "growth", interval: "monthly", dateText: "Feb 1, 2027" });
+    const basic = model.cards.find((c) => c.id === "basic")!;
+    expect(basic.scheduledHere).toBe(true);
+    expect(basic.action.kind).toBe("none");
+    expect(model.scheduled).toEqual({ plan: "basic", interval: "monthly", dateText: "Feb 1, 2027" });
   });
 
   it("a scheduled cancel marks the Free card and shows in the page model", () => {
-    const model = page(paid("growth", "monthly", { planNext: "free", planCancelAtPeriodEnd: true }));
+    const model = page(paid("basic", "monthly", { planNext: "free", planCancelAtPeriodEnd: true }));
     expect(model.scheduled).toEqual({ plan: "free", interval: null, dateText: "Feb 1, 2027" });
     expect(model.cards.find((c) => c.id === "free")!).toMatchObject({ scheduledHere: true, action: { kind: "none" } });
-    expect(model.cards.find((c) => c.id === "growth")!.action.kind).toBe("undo");
+    expect(model.cards.find((c) => c.id === "basic")!.action.kind).toBe("undo");
   });
 
   it("an Admin-granted Pro shows as granted and offers no paid action", () => {
@@ -162,7 +162,7 @@ describe("wallet shortfall", () => {
   });
 
   it("insufficient_balance from the server maps to the top-up prompt", () => {
-    const action = card(FREE, "growth", { walletCents: 400 }).action;
+    const action = card(FREE, "basic", { walletCents: 400 }).action;
     expect(planErrorView("insufficient_balance", action, 400, "en")).toEqual({
       messageKey: "errors.insufficient_balance",
       topUp: { missingCents: 600, missingText: "$6" },
@@ -170,20 +170,20 @@ describe("wallet shortfall", () => {
   });
 
   it("insufficient_balance with nothing missing on our side still says top up, without an amount", () => {
-    const action = card(FREE, "growth", { walletCents: 5000 }).action;
+    const action = card(FREE, "basic", { walletCents: 5000 }).action;
     expect(planErrorView("insufficient_balance", action, 5000, "en")).toEqual({ messageKey: "errors.insufficient_balance", topUp: null });
   });
 
   it("a negative wallet adds to what is missing", () => {
-    expect(card(FREE, "growth", { walletCents: -500 }).action).toMatchObject({ topUp: { missingCents: 1500, missingText: "$15" } });
+    expect(card(FREE, "basic", { walletCents: -500 }).action).toMatchObject({ topUp: { missingCents: 1500, missingText: "$15" } });
   });
 
   it("an empty wallet misses the whole price", () => {
-    expect(card(FREE, "growth", { walletCents: 0 }).action).toMatchObject({ topUp: { missingCents: 1000, missingText: "$10" } });
+    expect(card(FREE, "basic", { walletCents: 0 }).action).toMatchObject({ topUp: { missingCents: 1000, missingText: "$10" } });
   });
 
   it("a wallet with enough has no top-up prompt", () => {
-    expect(card(FREE, "growth", { walletCents: 2000 }).action).toMatchObject({ kind: "start", topUp: null });
+    expect(card(FREE, "basic", { walletCents: 2000 }).action).toMatchObject({ kind: "start", topUp: null });
   });
 
   it("Pro monthly with $15 misses $14", () => {
@@ -191,14 +191,14 @@ describe("wallet shortfall", () => {
   });
 
   it("an Admin-set overdraft counts, as the server's negative limit does", () => {
-    expect(card(FREE, "growth", { walletCents: -500, overdraftCents: 2000 }).action).toMatchObject({ kind: "start", topUp: null });
+    expect(card(FREE, "basic", { walletCents: -500, overdraftCents: 2000 }).action).toMatchObject({ kind: "start", topUp: null });
     expect(card(FREE, "pro", { walletCents: 0, overdraftCents: 2000 }).action).toMatchObject({ topUp: { missingCents: 900 } });
     expect(spendableCents(-500, 2000)).toBe(1500);
     expect(spendableCents(1000)).toBe(1000);
   });
 
   it("the server's insufficient_balance uses the same spendable amount, negative included", () => {
-    const action = card(FREE, "growth", { walletCents: -500 }).action;
+    const action = card(FREE, "basic", { walletCents: -500 }).action;
     expect(planErrorView("insufficient_balance", action, spendableCents(-500), "en").topUp).toEqual({ missingCents: 1500, missingText: "$15" });
   });
 });
@@ -226,15 +226,15 @@ describe("plan line while the renewal is in grace", () => {
   const GRACE = "2027-01-12T10:00:00.000Z";
 
   it("shows the grace end date, not the period end that has passed", () => {
-    const model = page(paid("growth", "monthly", { planExpiresAt: PAST_END, planGraceUntil: GRACE }));
-    expect(model.current).toBe("growth");
+    const model = page(paid("basic", "monthly", { planExpiresAt: PAST_END, planGraceUntil: GRACE }));
+    expect(model.current).toBe("basic");
     expect(model.periodLine).toEqual({ key: "graceKeep", date: "Jan 12, 2027" });
   });
 
   it("keeps the renewal date outside grace", () => {
     expect(page(paid("pro", "monthly")).periodLine).toEqual({ key: "renewsOn", date: "Feb 1, 2027" });
     expect(page(paid("pro", "monthly", { planCancelAtPeriodEnd: true })).periodLine).toEqual({ key: "endsOn", date: "Feb 1, 2027" });
-    expect(page(paid("pro", "monthly", { planNext: "growth" })).periodLine).toEqual({ key: "changesOn", date: "Feb 1, 2027" });
+    expect(page(paid("pro", "monthly", { planNext: "basic" })).periodLine).toEqual({ key: "changesOn", date: "Feb 1, 2027" });
   });
 
   it("shows a grant's end, and nothing on Free", () => {
@@ -244,7 +244,7 @@ describe("plan line while the renewal is in grace", () => {
   });
 
   it("keeps the cards' actions as they were", () => {
-    const inGrace = page(paid("growth", "monthly", { planExpiresAt: PAST_END, planGraceUntil: GRACE }));
+    const inGrace = page(paid("basic", "monthly", { planExpiresAt: PAST_END, planGraceUntil: GRACE }));
     expect(inGrace.cards.find((c) => c.id === "pro")!.action.kind).toBe("upgrade");
   });
 });

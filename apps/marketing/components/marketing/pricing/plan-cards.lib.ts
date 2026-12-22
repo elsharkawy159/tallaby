@@ -8,7 +8,7 @@ import { PLANS, aiCreditsMonthlyShown } from "@workspace/lib/plans";
  * `@workspace/lib/plans`; nothing is typed here. Pure.
  */
 
-export const PLAN_CARD_IDS = ["free", "growth", "pro"] as const;
+export const PLAN_CARD_IDS = ["free", "basic", "pro"] as const;
 export type PlanCardId = (typeof PLAN_CARD_IDS)[number];
 
 /** Rounded the way the card shows it: whole units from 100, else 2 decimals. */

@@ -28,7 +28,7 @@ export async function ProductJsonLd({ page, path }: { page: "home" | "pricing"; 
  * FAQPage data for the questions a page shows from `<namespace>.items` (the
  * same strings its FaqAccordion renders). `values` fills the page's own
  * non-price tokens first, as the page does; prices are then filled as the page
- * renders them by default: Growth and Pro in USD, the other prices in EGP.
+ * renders them by default: Basic and Pro in USD, the other prices in EGP.
  */
 export async function FaqJsonLd({ namespace, values }: { namespace: string; values?: Record<string, string> }) {
   const [locale, t, rate] = await Promise.all([getLocale(), getTranslations(namespace), getMarketingEgpPerUsd()]);

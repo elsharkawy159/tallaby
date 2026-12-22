@@ -1,21 +1,30 @@
 /**
  * Tallaby platform fee (PLAN.md §13, P6-01; flat fee since 2026-10-18).
  *
- * fee = a flat EGP 5 per seller per order, shipping excluded, capped at the
- * eligible subtotal. Pure and integer-based: every amount here is in piastres
- * (1 EGP = 100).
+ * fee = a flat fee per seller per order, shipping excluded, capped at the
+ * eligible subtotal: EGP 2 on the Free plan, nothing on Basic and Pro (EGP
+ * pricing, docs/plans/egp-pricing.md; it was EGP 5 before). A live USD wallet
+ * is charged the USD fee instead. Pure and integer-based: every amount here is
+ * in piastres (1 EGP = 100).
  */
 
-import { FREE_ORDER_FEE_USD_CENTS, isPaidActive, usdCentsToPiastres, type PlanDates } from '../billing/billing.lib'
+import { FREE_ORDER_FEE_PIASTRES } from '../billing/egp-prices.lib'
+import {
+  FREE_ORDER_FEE_USD_CENTS,
+  isPaidActive,
+  usdCentsToPiastres,
+  type PlanDates,
+} from '../billing/billing.lib'
 import { allocateDiscountAcrossLines } from './coupon-scope.lib'
 
 /** No percentage: the fee is the flat minimum (owner decision, 2026-10-18). */
 export const STANDARD_FEE_RATE_BPS = 0
-export const STANDARD_FEE_MIN_PIASTRES = 500
+/** The EGP fee per order on Free (EGP 2, owner 2026-12-22). The plan id `flat_5` below is a stored key (sellers.fee_plan, order snapshots) and keeps its name. */
+export const STANDARD_FEE_MIN_PIASTRES = FREE_ORDER_FEE_PIASTRES
 /** No-fee days, counted from the seller's first store's created_at (0067). */
 export const FEE_TRIAL_DAYS = 7
 
-/** One plan today (D1); per-service fees are designed later. */
+/** One plan today (D1); per-service fees are designed later. The id `flat_5` predates the EGP 2 fee and stays, since it is stored. */
 export const FEE_PLANS = {
   flat_5: { rateBps: STANDARD_FEE_RATE_BPS, minPiastres: STANDARD_FEE_MIN_PIASTRES },
 } as const satisfies Record<string, { rateBps: number; minPiastres: number }>
@@ -116,7 +125,7 @@ export type PlatformFeeSnapshot = {
   /** USD wallet only: what the wallet is charged, and the rate behind feePiastres. */
   feeUsdCents?: number
   rate?: number
-  /** A paid plan (Growth or Pro) applied, so no order fee. Named `pro` from before Growth; stored snapshots keep the key. */
+  /** A paid plan (Basic or Pro) applied, so no order fee. Named `pro` from before Basic; stored snapshots keep the key. */
   pro?: boolean
 }
 
@@ -144,15 +153,17 @@ export function computeSellerPlatformFee (
   const exempt = seller.isCommissionExempt === true
   const trial = isTrialActive(seller, at)
   const usd = billing?.usdLive === true && billing.marketRate != null
-  // No order fee on any paid plan (Growth or Pro, owner 2026-12-19).
+  // No order fee on any paid plan (Basic or Pro, owner 2026-12-19).
   const pro = usd && isPaidActive(seller, at)
   const feeUsdCents = usd && !exempt && !trial && !pro && eligiblePiastres > 0 ? FREE_ORDER_FEE_USD_CENTS : 0
   // The line amounts stay in EGP for order reports; the wallet is charged feeUsdCents.
   // On a foreign order the amounts are in another currency, so nothing is capped at them.
   const cap = foreignOrder ? Number.MAX_SAFE_INTEGER : eligiblePiastres
+  // EGP wallet: Free pays the flat fee, a paid plan (Basic or Pro) nothing, same as the USD branch.
+  const paidEgp = !usd && isPaidActive(seller, at)
   const feePiastres = usd
     ? Math.min(cap, usdCentsToPiastres(feeUsdCents, billing!.marketRate!))
-    : exempt || trial
+    : exempt || trial || paidEgp
       ? 0
       : eligiblePiastres > 0
         ? computePlatformFeePiastres(cap, plan)

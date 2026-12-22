@@ -2,14 +2,14 @@
   "meta": {
     "pricing": {
       "title": "Pricing | Three simple plans, no percentage of sales",
-      "description": "Three simple plans. Start free and pay {orderFeeUsd} per order, or pick Plus for {growthUsd} or Pro for {proUsd} a month with no order fee."
+      "description": "Three simple plans. Start free and pay {orderFeeUsd} per order, or pick Basic for {basicUsd} or Pro for {proUsd} a month with no order fee."
     }
   },
   "pricing": {
     "hero": {
       "eyebrow": "Pricing",
       "title": "Three simple plans, switch any time",
-      "lead": "Start free and pay a few cents per order, or pick Plus or Pro for a flat monthly price.",
+      "lead": "Start free and pay a few cents per order, or pick Basic or Pro for a flat monthly price.",
       "noCard": "No card to start",
       "switch": "Switch plans any time",
       "noPercent": "No percentage of your sales"
@@ -18,9 +18,9 @@
       "heading": "Plans",
       "freeName": "StartUp (Free)",
       "proName": "Pro",
-      "growthName": "Plus",
-      "growthTagline": "For stores that are growing.",
-      "growthCta": "Pick Plus",
+      "basicName": "Basic",
+      "basicTagline": "For stores that are growing.",
+      "basicCta": "Pick Basic",
       "freeTagline": "For starting out.",
       "perOrder": "per order",
       "freeNote": "no monthly fee",
@@ -30,7 +30,7 @@
       "proCta": "Go Pro",
       "paidNote": "No fee per order",
       "yearlyNote": "{price} paid once a year",
-      "growthRibbon": "Best seller",
+      "basicRibbon": "Best seller",
       "featureSetup": "Our team helps you set up your store for free",
       "featureProducts": "Unlimited products",
       "featureOrders": "Unlimited orders",
@@ -38,7 +38,7 @@
       "featureCredits": "AI credits per month",
       "featureEmails": "Campaign emails per month",
       "featureEverything": "Everything in StartUp",
-      "featureEverythingGrowth": "Everything in Plus",
+      "featureEverythingBasic": "Everything in Basic",
       "featureOrderWhatsapp": "Automatic WhatsApp order confirmation message",
       "featureSupport": "Fast support around the clock",
       "featureStores": "Stores",
@@ -89,8 +89,8 @@
       "free": "StartUp (Free)",
       "cheaper": "Cheaper",
       "savingFree": "You save {amount} a month on the free plan.",
-      "savingGrowth": "You save {amount} a month on Plus.",
-      "breakEven": "From about {orders} orders a month, Plus at {price} costs less than order fees.",
+      "savingBasic": "You save {amount} a month on Basic.",
+      "breakEven": "From about {orders} orders a month, Basic at {price} costs less than order fees.",
       "note": "Payment gateway fees, shipping, apps and extra packs are separate and aren't included here.",
       "range": "{min} to {max} orders",
       "perOrder": "{fee} per order",
@@ -108,7 +108,7 @@
       "included": "Included",
       "groupCount": "{count} features",
       "headFree": "{orderFee} per order",
-      "headGrowth": "{growth} a month",
+      "headBasic": "{basic} a month",
       "headPro": "{pro} a month",
       "ctaFree": "Start free",
       "note": "Amounts marked ≈ use today's exchange rate. Apps, extra packs, payment gateway fees and shipping are separate, and their cost is shown before you pay.",
@@ -116,7 +116,7 @@
         "none": "None",
         "unlimited": "Unlimited",
         "proMonthly": "{pro} a month",
-        "growthMonthly": "{growth} a month",
+        "basicMonthly": "{basic} a month",
         "orderFee": "{orderFee} per order",
         "stores": "{n, plural, one {One store} other {Up to {count}}}",
         "languages": "{n, plural, one {One language} other {{count} languages}}",
@@ -528,7 +528,7 @@
         },
         {
           "q": "Do all plans have the same features?",
-          "a": "Yes. Every store feature is on every plan. Plus and Pro have no order fee, and give you more stores, store languages, team members, AI credits and campaign emails."
+          "a": "Yes. Every store feature is on every plan. Basic and Pro have no order fee, and give you more stores, store languages, team members, AI credits and campaign emails."
         },
         {
           "q": "Is the free plan completely free?",
@@ -536,11 +536,11 @@
         },
         {
           "q": "When is a paid plan worth it?",
-          "a": "From about {breakEven} orders a month, Plus at {growth} costs less than order fees. Pro at {pro} gives you more stores, languages and AI credits."
+          "a": "From about {breakEven} orders a month, Basic at {basic} costs less than order fees. Pro at {pro} gives you more stores, languages and AI credits."
         },
         {
           "q": "Can I pay yearly?",
-          "a": "Yes. A year of Plus or Pro costs the same as 10 months, so you get 2 months free. The year is taken from your wallet at once."
+          "a": "Yes. A year of Basic or Pro costs the same as 10 months, so you get 2 months free. The year is taken from your wallet at once."
         },
         {
           "q": "Do my customers get order messages automatically?",

@@ -18,10 +18,10 @@ import { AdminActorError, assertAdminActor, type Queryable } from "./guard.serve
  * effectivePlanId (billing.lib.ts) in SQL: the later of plan_expires_at /
  * plan_grace_until is unset or still ahead. `greatest` ignores NULLs like
  * effectivePlanId's filter, and `plan` is NOT NULL, so these are never NULL.
- * `paidActive` is isPaidActive (Growth or Pro); `proActive` is Pro alone.
+ * `paidActive` is isPaidActive (Basic or Pro); `proActive` is Pro alone.
  */
 const planPeriodActive = sql`(greatest(s.plan_expires_at, s.plan_grace_until) IS NULL OR greatest(s.plan_expires_at, s.plan_grace_until) > now())`;
-const paidActive = sql`(s.plan IN ('growth', 'pro') AND ${planPeriodActive})`;
+const paidActive = sql`(s.plan IN ('basic', 'pro') AND ${planPeriodActive})`;
 const proActive = sql`(s.plan = 'pro' AND ${planPeriodActive})`;
 
 /** A store of seller `s` that the seller still has: not deleted, not archived. */
@@ -53,7 +53,7 @@ const hasLiveStore = sql`EXISTS (SELECT 1 FROM stores st WHERE ${liveStore("st")
  *   - `no_shipping_zones`: no `enabled` zone (store-quote.ts only uses enabled
  *     zones).
  * - `free_plan`: no active paid plan (`paidActive` false); `pro_plan`: active
- *   Pro (`proActive`). An active Growth seller is in neither.
+ *   Pro (`proActive`). An active Basic seller is in neither.
  * - `joined_last_7_days`: `sellers.created_at` within the last 7 days.
  */
 export function sellerAudienceCondition(audience: SellerAudience): SQL {

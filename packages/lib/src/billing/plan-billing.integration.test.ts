@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * Growth and yearly plans, scheduled downgrades (Growth plan design, "Plan
+ * Basic and yearly plans, scheduled downgrades (Basic plan design, "Plan
  * change charging"). Uses its own throwaway seller on a USD wallet. The real
  * usd_live switch is never touched: only getBillingState is mocked to answer
  * "live". Runs only when TEST_DATABASE_URL is set; never point it at production.
@@ -76,22 +76,22 @@ describe.skipIf(!TEST_DATABASE_URL)("plan billing (integration)", { timeout: 120
     await endProPlan(sellerId);
   });
 
-  it("charges Growth monthly 1000 cents once", async () => {
+  it("charges Basic monthly 1000 cents once", async () => {
     const { startPaidPlan } = await load();
     await setBalance("50.00");
-    expect(await startPaidPlan(sellerId, sellerId, "growth", "monthly")).toEqual({ success: true });
+    expect(await startPaidPlan(sellerId, sellerId, "basic", "monthly")).toEqual({ success: true });
     expect(await balance()).toBe(40);
-    expect(await startPaidPlan(sellerId, sellerId, "growth", "monthly")).toEqual({ success: false, error: "already_on_plan" });
+    expect(await startPaidPlan(sellerId, sellerId, "basic", "monthly")).toEqual({ success: false, error: "already_on_plan" });
     expect(await balance()).toBe(40);
     const row = await seller();
-    expect(row).toMatchObject({ plan: "growth", planInterval: "monthly", planNext: null });
-    expect((await planCharges()).at(-1)).toMatchObject({ amount: -10, plan: "growth", interval: "monthly" });
+    expect(row).toMatchObject({ plan: "basic", planInterval: "monthly", planNext: null });
+    expect((await planCharges()).at(-1)).toMatchObject({ amount: -10, plan: "basic", interval: "monthly" });
   });
 
-  it("upgrades Growth to Pro with the full 2900 now and a new period, no credit", async () => {
+  it("upgrades Basic to Pro with the full 2900 now and a new period, no credit", async () => {
     const { startPaidPlan } = await load();
     await setBalance("50.00");
-    await startPaidPlan(sellerId, sellerId, "growth", "monthly");
+    await startPaidPlan(sellerId, sellerId, "basic", "monthly");
     const before = Date.now();
     expect(await startPaidPlan(sellerId, sellerId, "pro", "monthly")).toEqual({ success: true });
     expect(await balance()).toBe(11);
@@ -103,7 +103,7 @@ describe.skipIf(!TEST_DATABASE_URL)("plan billing (integration)", { timeout: 120
   it("renewing twice in a row charges once", async () => {
     const { renewOnePlan } = await load();
     await setBalance("100.00");
-    await setPlan({ plan: "growth", planInterval: "monthly", planExpiresAt: new Date(Date.now() - 3_600_000).toISOString() });
+    await setPlan({ plan: "basic", planInterval: "monthly", planExpiresAt: new Date(Date.now() - 3_600_000).toISOString() });
     const [a, b] = await Promise.all([renewOnePlan(sellerId), renewOnePlan(sellerId)]);
     expect([a, b].sort()).toEqual(["renewed", "skipped"]);
     expect(await renewOnePlan(sellerId)).toBe("skipped");
@@ -122,24 +122,24 @@ describe.skipIf(!TEST_DATABASE_URL)("plan billing (integration)", { timeout: 120
     expect(next.getUTCMonth()).toBe(end.getUTCMonth());
   });
 
-  it("scheduleDowngrade Pro to Growth keeps Pro until expiry, then renews as Growth at 1000", async () => {
+  it("scheduleDowngrade Pro to Basic keeps Pro until expiry, then renews as Basic at 1000", async () => {
     const { startPaidPlan, scheduleDowngrade, renewOnePlan } = await load();
     await setBalance("50.00");
     await startPaidPlan(sellerId, sellerId, "pro", "monthly");
-    expect(await scheduleDowngrade(sellerId, { plan: "growth" })).toEqual({ success: true });
-    expect(await seller()).toMatchObject({ plan: "pro", planNext: "growth", planNextInterval: "monthly" });
+    expect(await scheduleDowngrade(sellerId, { plan: "basic" })).toEqual({ success: true });
+    expect(await seller()).toMatchObject({ plan: "pro", planNext: "basic", planNextInterval: "monthly" });
     expect(await renewOnePlan(sellerId)).toBe("skipped");
 
     await setPlan({ planExpiresAt: new Date(Date.now() - 1000).toISOString() });
     expect(await renewOnePlan(sellerId)).toBe("renewed");
-    expect(await seller()).toMatchObject({ plan: "growth", planInterval: "monthly", planNext: null });
+    expect(await seller()).toMatchObject({ plan: "basic", planInterval: "monthly", planNext: null });
     expect(await balance()).toBe(11);
   });
 
   it("upgrading back before expiry clears planNext, with no double charge", async () => {
     const { startPaidPlan, scheduleDowngrade } = await load();
     await setBalance("100.00");
-    await startPaidPlan(sellerId, sellerId, "growth", "monthly");
+    await startPaidPlan(sellerId, sellerId, "basic", "monthly");
     await scheduleDowngrade(sellerId, { plan: "free" });
     expect(await seller()).toMatchObject({ planNext: "free", planCancelAtPeriodEnd: true });
     expect(await startPaidPlan(sellerId, sellerId, "pro", "monthly")).toEqual({ success: true });
@@ -147,13 +147,13 @@ describe.skipIf(!TEST_DATABASE_URL)("plan billing (integration)", { timeout: 120
     expect(await balance()).toBe(61);
   });
 
-  it("keeping Pro after scheduling Growth clears planNext and charges nothing", async () => {
+  it("keeping Pro after scheduling Basic clears planNext and charges nothing", async () => {
     const { startPaidPlan, scheduleDowngrade } = await load();
     await setBalance("50.00");
     await startPaidPlan(sellerId, sellerId, "pro", "monthly");
     const expires = (await seller()).planExpiresAt;
     const charges = (await planCharges()).length;
-    await scheduleDowngrade(sellerId, { plan: "growth" });
+    await scheduleDowngrade(sellerId, { plan: "basic" });
     expect(await startPaidPlan(sellerId, sellerId, "pro", "monthly")).toEqual({ success: true });
     expect(await seller()).toMatchObject({ plan: "pro", planNext: null, planNextInterval: null, planCancelAtPeriodEnd: false, planExpiresAt: expires });
     expect(await balance()).toBe(21);
@@ -161,10 +161,10 @@ describe.skipIf(!TEST_DATABASE_URL)("plan billing (integration)", { timeout: 120
     expect(await startPaidPlan(sellerId, sellerId, "pro", "monthly")).toEqual({ success: false, error: "already_on_plan" });
   });
 
-  it("refuses Growth yearly to Pro monthly as an immediate upgrade", async () => {
+  it("refuses Basic yearly to Pro monthly as an immediate upgrade", async () => {
     const { startPaidPlan } = await load();
     await setBalance("150.00");
-    await startPaidPlan(sellerId, sellerId, "growth", "yearly");
+    await startPaidPlan(sellerId, sellerId, "basic", "yearly");
     expect(await startPaidPlan(sellerId, sellerId, "pro", "monthly")).toEqual({ success: false, error: "not_upgrade" });
     expect(await balance()).toBe(50);
   });
@@ -172,7 +172,7 @@ describe.skipIf(!TEST_DATABASE_URL)("plan billing (integration)", { timeout: 120
   it("insufficient balance returns insufficient_balance and changes nothing", async () => {
     const { startPaidPlan } = await load();
     await setBalance("5.00");
-    expect(await startPaidPlan(sellerId, sellerId, "growth", "monthly")).toEqual({ success: false, error: "insufficient_balance" });
+    expect(await startPaidPlan(sellerId, sellerId, "basic", "monthly")).toEqual({ success: false, error: "insufficient_balance" });
     expect(await balance()).toBe(5);
     expect(await seller()).toMatchObject({ plan: "free", planExpiresAt: null });
   });
@@ -199,7 +199,7 @@ describe.skipIf(!TEST_DATABASE_URL)("plan billing (integration)", { timeout: 120
     await setBalance("100.00");
     await db.update(sellerWallet).set({ status: "frozen" }).where(eq(sellerWallet.sellerId, sellerId));
     try {
-      await setPlan({ plan: "growth", planInterval: "monthly", planExpiresAt: new Date(Date.now() - 3_600_000).toISOString() });
+      await setPlan({ plan: "basic", planInterval: "monthly", planExpiresAt: new Date(Date.now() - 3_600_000).toISOString() });
       expect(await renewOnePlan(sellerId)).toBe("grace");
       expect((await seller()).planGraceUntil).not.toBeNull();
       await setPlan({ planGraceUntil: new Date(Date.now() - 1000).toISOString() });

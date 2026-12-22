@@ -167,7 +167,7 @@
         { "title": "A product from a photo", "body": "Upload product photos or describe it in a line, and get a complete product page." },
         { "title": "Many products from a file", "body": "An Excel, CSV or PDF file, with AI writing their copy in one go." },
         { "title": "From Claude or ChatGPT", "body": "Connect your store, then add, edit or search your products from a chat." },
-        { "title": "Monthly credits", "body": "AI credits on every plan, and more on Plus and Pro." }
+        { "title": "Monthly credits", "body": "AI credits on every plan, and more on Basic and Pro." }
       ],
       "stepsTitle": "How to add a product with AI",
       "steps": [
@@ -630,7 +630,7 @@
         },
         {
           "q": "What does this cost?",
-          "a": "It's on every plan at no extra cost. StartUp has no monthly fee and charges {orderFee} per order; Plus is {growth} and Pro {pro} a month, with no order fee."
+          "a": "It's on every plan at no extra cost. StartUp has no monthly fee and charges {orderFee} per order; Basic is {basic} and Pro {pro} a month, with no order fee."
         }
       ],
       "closingTitle": "Design your store and publish it today"
@@ -737,7 +737,7 @@
         },
         {
           "title": "Pricing",
-          "body": "The StartUp, Plus and Pro plans."
+          "body": "The StartUp, Basic and Pro plans."
         }
       ],
       "faq": [
@@ -759,7 +759,7 @@
         },
         {
           "q": "What does this cost?",
-          "a": "It's on every plan at no extra cost. StartUp has no monthly fee and charges {orderFee} per order; Plus is {growth} and Pro {pro} a month, with no order fee."
+          "a": "It's on every plan at no extra cost. StartUp has no monthly fee and charges {orderFee} per order; Basic is {basic} and Pro {pro} a month, with no order fee."
         }
       ],
       "closingTitle": "Put your store on every customer's phone"
@@ -960,7 +960,7 @@
         },
         {
           "q": "What does this cost?",
-          "a": "It's on every plan at no extra cost. StartUp has no monthly fee and charges {orderFee} per order; Plus is {growth} and Pro {pro} a month, with no order fee."
+          "a": "It's on every plan at no extra cost. StartUp has no monthly fee and charges {orderFee} per order; Basic is {basic} and Pro {pro} a month, with no order fee."
         }
       ],
       "closingTitle": "Add your products and start selling today",
@@ -1201,7 +1201,7 @@
         },
         {
           "q": "What does this cost?",
-          "a": "It's on every plan at no extra cost. StartUp has no monthly fee and charges {orderFee} per order; Plus is {growth} and Pro {pro} a month, with no order fee."
+          "a": "It's on every plan at no extra cost. StartUp has no monthly fee and charges {orderFee} per order; Basic is {basic} and Pro {pro} a month, with no order fee."
         }
       ],
       "closingTitle": "Run your orders from one screen",
@@ -1406,7 +1406,7 @@
         },
         {
           "title": "Pricing",
-          "body": "The StartUp, Plus and Pro plans."
+          "body": "The StartUp, Basic and Pro plans."
         }
       ],
       "faq": [
@@ -1428,7 +1428,7 @@
         },
         {
           "q": "What does this cost?",
-          "a": "It's on every plan at no extra cost. StartUp has no monthly fee and charges {orderFee} per order; Plus is {growth} and Pro {pro} a month, with no order fee."
+          "a": "It's on every plan at no extra cost. StartUp has no monthly fee and charges {orderFee} per order; Basic is {basic} and Pro {pro} a month, with no order fee."
         }
       ],
       "closingTitle": "Launch your store's first offer today",
@@ -1469,7 +1469,7 @@
       "title": "Bring your customers back",
       "lead": "Send your offer or new products to customers and subscribers in an email with your store's name and colours, and let win-back emails run on their own.",
       "checks": [
-        "500 emails a month on StartUp, 3,000 on Plus, 10,000 on Pro",
+        "500 emails a month on StartUp, 3,000 on Basic, 10,000 on Pro",
         "An unsubscribe link in every email",
         "Preview the email before you send"
       ],
@@ -1604,7 +1604,7 @@
       "faq": [
         {
           "q": "How many emails can I send?",
-          "a": "StartUp includes 500 emails a month, Plus 3,000 and Pro 10,000. You can buy extra emails in your dashboard, and they don't expire."
+          "a": "StartUp includes 500 emails a month, Basic 3,000 and Pro 10,000. You can buy extra emails in your dashboard, and they don't expire."
         },
         {
           "q": "Why do campaigns need a top-up?",
@@ -1620,7 +1620,7 @@
         },
         {
           "q": "What does this cost?",
-          "a": "It's on every plan at no extra cost. StartUp has no monthly fee and charges {orderFee} per order; Plus is {growth} and Pro {pro} a month, with no order fee."
+          "a": "It's on every plan at no extra cost. StartUp has no monthly fee and charges {orderFee} per order; Basic is {basic} and Pro {pro} a month, with no order fee."
         }
       ],
       "closingTitle": "Send your first campaign",
@@ -1837,7 +1837,7 @@
         },
         {
           "q": "What does this cost?",
-          "a": "It's on every plan at no extra cost. StartUp has no monthly fee and charges {orderFee} per order; Plus is {growth} and Pro {pro} a month, with no order fee."
+          "a": "It's on every plan at no extra cost. StartUp has no monthly fee and charges {orderFee} per order; Basic is {basic} and Pro {pro} a month, with no order fee."
         }
       ],
       "closingTitle": "Know your store's numbers from the first order",
@@ -2069,7 +2069,7 @@
         },
         {
           "q": "What does this cost?",
-          "a": "It's on every plan at no extra cost. StartUp has no monthly fee and charges {orderFee} per order; Plus is {growth} and Pro {pro} a month, with no order fee."
+          "a": "It's on every plan at no extra cost. StartUp has no monthly fee and charges {orderFee} per order; Basic is {basic} and Pro {pro} a month, with no order fee."
         }
       ],
       "closingTitle": "Get your store ready for search",

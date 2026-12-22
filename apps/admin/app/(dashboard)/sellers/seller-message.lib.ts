@@ -94,7 +94,7 @@ export const dialectFor = (country: MessageCountry | null): MessageDialect =>
 /** Same rule as `orderLockState` (packages/lib/src/billing/order-lock.lib.ts), for many sellers at once. */
 export function sellerMessageActivation(facts: {
   usdLive: boolean;
-  /** An active paid plan (Growth or Pro, isPaidActive). */
+  /** An active paid plan (Basic or Pro, isPaidActive). */
   isPaid: boolean;
   hasTopUp: boolean;
   hasHadPositiveBalance: boolean;

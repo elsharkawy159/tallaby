@@ -13,9 +13,9 @@ import { type PlanCardId, planCardLimits } from "./plan-cards.lib";
 import { PaidPlanPrice, PlanPrice } from "./plan-price.client";
 
 /**
- * The StartUp, Plus and Pro cards, on the home page and /pricing. Every number
+ * The StartUp, Basic and Pro cards, on the home page and /pricing. Every number
  * comes from the code (`@workspace/lib/plans`, `@workspace/lib/billing`).
- * Plus and Pro show the hand-set price of the visitor's currency
+ * Basic and Pro show the hand-set price of the visitor's currency
  * (`@workspace/lib/billing/plan-prices`), StartUp its order fee in the same
  * currency at the live rate. The currency and the monthly / yearly choice live
  * in `PlanPricingProvider` (the (site) layout), picked in the browser, so the
@@ -44,8 +44,8 @@ export async function PlanCards({
       [t("featureEmails"), limits.emailsMonthly],
     ] as const;
   };
-  const paidPrice = (plan: "growth" | "pro") => (
-    <PaidPlanPrice plan={plan} inverted={plan === "growth"} labels={labels} perMonth={t("perMonth")} note={t("paidNote")} yearlyNote={t("yearlyNote", { price: "{price}" })} />
+  const paidPrice = (plan: "basic" | "pro") => (
+    <PaidPlanPrice plan={plan} inverted={plan === "basic"} labels={labels} perMonth={t("perMonth")} note={t("paidNote")} yearlyNote={t("yearlyNote", { price: "{price}" })} />
   );
 
   const freeFee = planCardLimits("free").orderFeeCents ?? 0;
@@ -62,12 +62,12 @@ export async function PlanCards({
       features: [t("featureProducts"), t("featureOrders"), t("featureOrderWhatsapp"), t("featureSupport")],
     },
     {
-      plan: "growth" as const,
-      name: t("growthName"),
+      plan: "basic" as const,
+      name: t("basicName"),
       latinName: true,
-      tagline: t("growthTagline"),
-      price: paidPrice("growth"),
-      cta: t("growthCta"),
+      tagline: t("basicTagline"),
+      price: paidPrice("basic"),
+      cta: t("basicCta"),
       tone: "amber" as const,
       featured: true,
       features: [t("featureSetup"), t("featureEverything"), t("featureOrdersNoFee"), t("featureSupport")],
@@ -81,7 +81,7 @@ export async function PlanCards({
       cta: t("proCta"),
       tone: "teal" as const,
       featured: false,
-      features: [t("featureEverythingGrowth"), t("featureOrdersNoFee"), t("featureSupport")],
+      features: [t("featureEverythingBasic"), t("featureOrdersNoFee"), t("featureSupport")],
     },
   ];
 
@@ -109,7 +109,7 @@ export async function PlanCards({
             <>
               {card.featured ? (
                 <span className="absolute -top-3 start-6 max-w-[calc(100%-48px)] rounded-full bg-amber-500 px-3 py-0.5 text-xs font-bold text-teal-900 min-[641px]:start-8">
-                  {t("growthRibbon")}
+                  {t("basicRibbon")}
                 </span>
               ) : null}
               <div>

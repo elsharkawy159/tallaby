@@ -1,10 +1,10 @@
 /**
- * Plan change decisions (Growth plan design, "Plan change charging", owner
+ * Plan change decisions (Basic plan design, "Plan change charging", owner
  * 2026-12-19). Pure: given the seller's plan columns and a time, says what to
  * charge and which state comes next. `plan-billing.server.ts` applies the
  * answer under the seller row lock and charges through `postStoreWalletEntry`.
  *
- * - Upgrade (Growth to Pro, monthly to yearly): now, full new price, new period
+ * - Upgrade (Basic to Pro, monthly to yearly): now, full new price, new period
  *   from now, no proration and no credit for the old period.
  * - Downgrade or cancel: at period end (`planNext`), no refund.
  * - Failed renewal: `PLAN_GRACE_DAYS` of grace, then Free; yearly gets no more.
@@ -29,7 +29,7 @@ export function resolvePlanInterval(value: string | null | undefined): PlanInter
   return value === "yearly" ? "yearly" : "monthly";
 }
 
-const RANK: Record<PlanId, number> = { free: 0, growth: 1, pro: 2 };
+const RANK: Record<PlanId, number> = { free: 0, basic: 1, pro: 2 };
 
 /** The plan in force at `now`: the dates decide (grace included), as everywhere else. */
 const activePlan = (seller: PlanSnapshot, now: Date): PlanId =>
@@ -53,7 +53,7 @@ export type StartDecision =
  * Buying a paid plan now. A Free or lapsed seller can buy any plan; a seller on
  * an active plan (paid, in grace or admin-granted) can only move up: a higher
  * plan on the same or a longer interval, or the same plan from monthly to
- * yearly. A higher plan on a shorter interval (Growth yearly to Pro monthly)
+ * yearly. A higher plan on a shorter interval (Basic yearly to Pro monthly)
  * would throw away a prepaid year, so it goes through `scheduleDowngrade`.
  * Asking for the current plan and interval after scheduling a change keeps
  * that plan: the schedule is cleared at no charge.

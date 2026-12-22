@@ -20,7 +20,7 @@ import {
 } from "./plan-transition.lib";
 
 /**
- * Growth and Pro, paid from the store wallet (ROADMAP.md F-55d; Growth plan
+ * Basic and Pro, paid from the store wallet (ROADMAP.md F-55d; Basic plan
  * design, "Plan change charging"). Every charge claims
  * `plan:<seller>:<period start>`, so a retried renewal can't charge a period
  * twice. The decisions live in `plan-transition.lib.ts`; this file applies them
@@ -36,7 +36,7 @@ export type PlanActionResult =
       error: "not_live" | "insufficient_balance" | "already_on_plan" | "not_upgrade" | "not_downgrade" | "not_paid" | "not_found";
     };
 
-const PLAN_LABEL: Record<PaidPlanId, string> = { growth: "Tallaby Growth", pro: "Tallaby Pro" };
+const PLAN_LABEL: Record<PaidPlanId, string> = { basic: "Tallaby Basic", pro: "Tallaby Pro" };
 
 const snapshotColumns = {
   plan: sellers.plan,
@@ -87,7 +87,7 @@ const FREE_STATE = {
 } as const;
 
 /**
- * Buy a paid plan or move up (Growth to Pro, monthly to yearly): charged the full
+ * Buy a paid plan or move up (Basic to Pro, monthly to yearly): charged the full
  * price now, a new period starts now, no credit for the old one. An Admin grant
  * ends when the seller pays. Moving down goes through `scheduleDowngrade`;
  * asking for the current plan after scheduling a change only clears it.
@@ -273,7 +273,7 @@ export async function renewDuePlans(now: Date = new Date()): Promise<Record<Rene
   const due = await db
     .select({ id: sellers.id })
     .from(sellers)
-    .where(and(inArray(sellers.plan, ["growth", "pro"]), lte(sellers.planExpiresAt, now.toISOString())));
+    .where(and(inArray(sellers.plan, ["basic", "pro"]), lte(sellers.planExpiresAt, now.toISOString())));
   for (const { id } of due) {
     try {
       counts[await renewOnePlan(id, now)] += 1;

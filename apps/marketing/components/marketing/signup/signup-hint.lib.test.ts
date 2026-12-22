@@ -16,12 +16,12 @@ describe("signup hint", () => {
     expect(dashboardSignupQuery({ subdomain: "faster-eg" })).toBe("?subdomain=faster-eg");
     expect(dashboardSignupQuery({ subdomain: "faster-eg", plan: "pro" })).toBe("?subdomain=faster-eg&next=%2Fsettings%2Fplan");
     expect(dashboardSignupQuery({ plan: "pro" })).toBe("?next=%2Fsettings%2Fplan");
-    expect(dashboardSignupQuery({ plan: "growth" })).toBe("?next=%2Fsettings%2Fplan");
+    expect(dashboardSignupQuery({ plan: "basic" })).toBe("?next=%2Fsettings%2Fplan");
   });
 
-  it("keeps the growth plan hint too", () => {
-    expect(cleanSignupHint({ plan: "growth" })).toEqual({ plan: "growth" });
-    expect(cleanPlanHint("growth")).toBe("growth");
-    expect(cleanPlanHint("Growth")).toBeUndefined();
+  it("keeps the basic plan hint too", () => {
+    expect(cleanSignupHint({ plan: "basic" })).toEqual({ plan: "basic" });
+    expect(cleanPlanHint("basic")).toBe("basic");
+    expect(cleanPlanHint("Basic")).toBeUndefined();
   });
 });

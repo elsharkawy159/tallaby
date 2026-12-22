@@ -26,7 +26,7 @@ import { ADMIN_MESSAGE_BODY_MAX, ADMIN_MESSAGE_TITLE_MAX, isDashboardPath } from
  * - `no_shipping_zones`: no enabled shipping zone in any live store (checkout
  *   then uses Tallaby's rates).
  * - `free_plan` / `pro_plan`: the plan that applies now (effectivePlanId; a
- *   lapsed paid plan counts as Free). An active Growth seller is in neither.
+ *   lapsed paid plan counts as Free). An active Basic seller is in neither.
  * - `joined_last_7_days`: signed up in the last 7 days.
  */
 export const SELLER_AUDIENCES = [

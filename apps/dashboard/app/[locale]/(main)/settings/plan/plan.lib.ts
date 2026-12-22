@@ -13,7 +13,7 @@ import { formatDate } from "@/lib/i18n/format";
 import { formatUsdShort } from "@/lib/billing/order-lock-copy.lib";
 
 /**
- * The plan page's cards (Growth plan design, "Plan change charging"). Pure: from
+ * The plan page's cards (Basic plan design, "Plan change charging"). Pure: from
  * the seller's plan columns, the picked interval and currency, says what each
  * card shows and which button it has. The button rules come from the same
  * `decideStart` / `decideSchedule` the server runs, so the page never offers a
@@ -45,8 +45,8 @@ export const PLAN_ACTION_ERRORS: readonly PlanActionError[] = [
   "generic",
 ];
 
-/** Plan names stay Latin in both languages (Growth, Pro). */
-export const PAID_NAMES: Record<PaidPlanId, string> = { growth: "Growth", pro: "Pro" };
+/** Plan names stay Latin in both languages (Basic, Pro). */
+export const PAID_NAMES: Record<PaidPlanId, string> = { basic: "Basic", pro: "Pro" };
 
 export type TopUpPrompt = { missingCents: number; missingText: string };
 
@@ -297,7 +297,7 @@ export function buildPlanPage(state: PlanSellerState, options: PlanPageOptions):
     periodLine,
     adminGranted,
     scheduled,
-    cards: [freeCard(), paidCard("growth"), paidCard("pro")],
+    cards: [freeCard(), paidCard("basic"), paidCard("pro")],
   };
 }
 

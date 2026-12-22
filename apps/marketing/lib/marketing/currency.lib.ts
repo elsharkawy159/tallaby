@@ -1,7 +1,7 @@
 import { currencyForCountry, type PriceCurrency } from "@workspace/lib/billing/plan-prices";
 
 /**
- * The currency a visitor sees plan prices in (Growth plan design). The switcher
+ * The currency a visitor sees plan prices in (Basic plan design). The switcher
  * stores the choice in this cookie; without one, the country picks it; else USD.
  * Pure functions only.
  */

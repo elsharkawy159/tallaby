@@ -2238,7 +2238,7 @@
     "addProduct": "أضف أول منتج",
     "continueBuilder": "أكمل بناء متجرك",
     "continuePro": "تابع إلى خطة Pro",
-    "continueGrowth": "تابع إلى خطة Plus",
+    "continueBasic": "تابع إلى خطة Basic",
     "goDashboard": "انتقل إلى لوحة التحكم",
     "confirmTitle": "تحقق من بريدك الإلكتروني",
     "confirmBody": "أرسلنا رابط تأكيد إلى <b>{email}</b>. افتحه لإكمال إنشاء متجرك.",

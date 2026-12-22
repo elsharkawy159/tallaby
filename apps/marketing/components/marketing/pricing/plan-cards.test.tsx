@@ -20,7 +20,7 @@ vi.mock("@/components/marketing/signup/signup-trigger.client", () => ({
 vi.mock("./plan-pricing.client", () => ({ usePlanPricing: () => ({ currency: "EGP", interval: "monthly" }) }));
 
 describe("pricing cards", () => {
-  it.each(["en", "ar"])("features Plus alone and compares the same limits in %s", async (locale) => {
+  it.each(["en", "ar"])("features Basic alone and compares the same limits in %s", async (locale) => {
     state.locale = locale;
     const labels = (locale === "ar" ? ar : en).pricing.plans;
     const html = renderToStaticMarkup(await PlanCards({ reveal: false }));
@@ -31,7 +31,7 @@ describe("pricing cards", () => {
       expect(card).not.toContain("Tallaby Pay");
       expect(card).not.toContain(locale === "ar" ? "يتجدد رصيد الذكاء الاصطناعي أسبوعيًا" : "AI credits renew weekly");
     }
-    expect(cards.filter((card) => card.includes(labels.growthRibbon))).toEqual([cards[1]]);
+    expect(cards.filter((card) => card.includes(labels.basicRibbon))).toEqual([cards[1]]);
     expect(cards[1]).toContain(labels.featureSetup);
     expect(cards[1]).toContain(">499<");
     expect(cards[2]).toContain(">1,499<");

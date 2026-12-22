@@ -24,7 +24,7 @@ function query(overrides: Partial<SouqQuery> = {}): SouqQuery {
 }
 
 describe("souqActivatedSellerSql", () => {
-  it("mirrors loadActivationFacts and isPaidActive (Growth and Pro)", () => {
+  it("mirrors loadActivationFacts and isPaidActive (Basic and Pro)", () => {
     const { sql: text } = render(souqActivatedSellerSql(sql.raw("s.id")));
     expect(text).toContain("seller_wallet_top_ups");
     expect(text).toContain("'succeeded'");
@@ -34,7 +34,7 @@ describe("souqActivatedSellerSql", () => {
     expect(text).toContain("seller_wallet");
     expect(text).toContain("plan_grace_until");
     expect(text).toContain("plan_expires_at");
-    expect(text).toContain("act_p.plan IN ('growth', 'pro')");
+    expect(text).toContain("act_p.plan IN ('basic', 'pro')");
   });
 });
 

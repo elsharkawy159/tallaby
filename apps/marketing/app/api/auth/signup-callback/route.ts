@@ -26,7 +26,7 @@ import { createClient } from "@/supabase/server";
  * (signed intent cookie, or the choices saved in user_metadata) becomes the
  * seller account + primary store, then the seller lands in the dashboard.
  * The hint cookie (or `signup_plan` in user_metadata) only changes where:
- * the Plans page after a paid plan's button (Growth or Pro), and the address typed before a Google
+ * the Plans page after a paid plan's button (Basic or Pro), and the address typed before a Google
  * signup pre-filled on the dashboard's store step (checked there again).
  */
 async function finish(origin: string, user: User | null) {
@@ -35,7 +35,7 @@ async function finish(origin: string, user: User | null) {
   const cookieIntent = await readSignupIntentCookie();
   const cookieHint = await readSignupHintCookie();
   if (cookieHint) await clearSignupHintCookie();
-  // A paid plan's button (Growth or Pro): both land on the Plans page.
+  // A paid plan's button (Basic or Pro): both land on the Plans page.
   const plan = cookieHint?.plan ?? cleanPlanHint(user.user_metadata?.signup_plan);
   const paid = plan !== undefined;
   const planUrl = `${DASHBOARD_URL}${PRO_PLAN_PATH.slice(1)}`;

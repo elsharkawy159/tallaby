@@ -9,7 +9,7 @@ import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
 import type { PlanActionError } from "./plan.lib";
 
 /**
- * Plan & usage actions (ROADMAP.md F-55e, F-57d; Growth plan design). The
+ * Plan & usage actions (ROADMAP.md F-55e, F-57d; Basic plan design). The
  * account is the seller of the session, never an id from the client, and the
  * prices live on the server: the client only says which plan and interval it
  * wants, and `startPaidPlan` / `scheduleDowngrade` decide and charge.
@@ -17,8 +17,8 @@ import type { PlanActionError } from "./plan.lib";
 
 export type PlanActionState = { success: true } | { success: false; error: PlanActionError };
 
-const paidPlanSchema = z.enum(["growth", "pro"]);
-const planSchema = z.enum(["free", "growth", "pro"]);
+const paidPlanSchema = z.enum(["basic", "pro"]);
+const planSchema = z.enum(["free", "basic", "pro"]);
 const intervalSchema = z.enum(["monthly", "yearly"]);
 
 async function run(action: (seller: { sellerId: string; userId: string }) => Promise<PlanActionState>): Promise<PlanActionState> {
@@ -40,7 +40,7 @@ async function run(action: (seller: { sellerId: string; userId: string }) => Pro
 
 const invalid: PlanActionState = { success: false, error: "generic" };
 
-/** Buy Growth or Pro, or move up (charged now, full price, new period from now). */
+/** Buy Basic or Pro, or move up (charged now, full price, new period from now). */
 export async function startPlanAction(plan: unknown, interval: unknown): Promise<PlanActionState> {
   const parsedPlan = paidPlanSchema.safeParse(plan);
   const parsedInterval = intervalSchema.safeParse(interval);

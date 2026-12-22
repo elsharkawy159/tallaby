@@ -7,8 +7,24 @@
 import { resolvePlanId, type PlanId } from "../plans";
 import { planUsdCents, type PlanInterval } from "./plan-prices.lib";
 
+export {
+  BASIC_MONTHLY_PIASTRES,
+  CREDIT_PACK_PIASTRES,
+  CUSTOMER_NOTIFICATIONS_ORDER_STATUS_PIASTRES,
+  EMAIL_PACK_PIASTRES,
+  FREE_ORDER_FEE_PIASTRES,
+  PRO_MONTHLY_PIASTRES,
+  REFERRAL_QUALIFYING_TOP_UP_PIASTRES,
+  REMOVE_BRANDING_APP_PIASTRES,
+  TOP_UP_MAX_PIASTRES,
+  TOP_UP_MIN_PIASTRES,
+  TOP_UP_PRESETS_PIASTRES,
+  WHATSAPP_ORDER_STATUS_PIASTRES,
+} from "./egp-prices.lib";
+
+/** Deprecated: USD wallet price (removed with the USD wallet, docs/plans/egp-pricing.md task C). */
 export const FREE_ORDER_FEE_USD_CENTS = 3;
-export const GROWTH_MONTHLY_USD_CENTS = planUsdCents("growth", "monthly");
+export const BASIC_MONTHLY_USD_CENTS = planUsdCents("basic", "monthly");
 export const PRO_MONTHLY_USD_CENTS = planUsdCents("pro", "monthly");
 export const CREDIT_PACK_CREDITS = 100;
 export const CREDIT_PACK_USD_CENTS = 100;
@@ -268,7 +284,7 @@ export function effectivePlanId(seller: PlanDates & { plan?: string | null }, at
   return Math.max(...ends) > at.getTime() ? plan : "free";
 }
 
-/** Whether a paid plan (Growth or Pro) applies right now. */
+/** Whether a paid plan (Basic or Pro) applies right now. */
 export function isPaidActive(seller: PlanDates, at: Date = new Date()): boolean {
   return effectivePlanId(seller, at) !== "free";
 }

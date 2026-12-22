@@ -65,12 +65,12 @@ describe("activation", () => {
     expect(orderLockState({ ...base, seller: paid, at })).toEqual(ORDERS_UNLOCKED);
   });
 
-  it("exempts active Growth like Pro, and an ended Growth is back on the grace rule (Growth plan)", () => {
+  it("exempts active Basic like Pro, and an ended Basic is back on the grace rule (Basic plan)", () => {
     const at = new Date(SIGNUP_MS + 40 * DAY);
-    const growth = { ...free, plan: "growth", planExpiresAt: iso(SIGNUP_MS + 60 * DAY) };
-    expect(orderLockState({ ...base, seller: growth, at })).toEqual(ORDERS_UNLOCKED);
-    expect(isActivated({ ...base, seller: growth, at })).toBe(true);
-    const ended = { ...growth, planExpiresAt: iso(SIGNUP_MS + 5 * DAY) };
+    const basic = { ...free, plan: "basic", planExpiresAt: iso(SIGNUP_MS + 60 * DAY) };
+    expect(orderLockState({ ...base, seller: basic, at })).toEqual(ORDERS_UNLOCKED);
+    expect(isActivated({ ...base, seller: basic, at })).toBe(true);
+    const ended = { ...basic, planExpiresAt: iso(SIGNUP_MS + 5 * DAY) };
     expect(isActivated({ ...base, seller: ended, at })).toBe(false);
   });
 

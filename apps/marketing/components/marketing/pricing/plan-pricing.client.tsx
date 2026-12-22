@@ -36,7 +36,7 @@ const noCookie = () => null;
 
 /**
  * The plan cards' currency and billing interval, shared by the switches, the
- * cards and every `{growth}` / `{pro}` price token (`VisitorPricesProvider`).
+ * cards and every `{basic}` / `{pro}` price token (`VisitorPricesProvider`).
  *
  * The tallaby.com pages are static HTML (`ensureStatic = "navigation"` on the
  * marketing layout), so the server can't read the visitor's cookie or country

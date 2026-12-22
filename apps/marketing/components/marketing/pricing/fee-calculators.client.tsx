@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Slider } from "@workspace/ui/components/slider";
 import { cn } from "@workspace/ui/lib/utils";
 import { currencyLabel, formatLocalApprox, isApproxCurrency } from "@/lib/marketing/local-currency.lib";
-import { FALLBACK_EGP_PER_USD, PLAN_PRICES, estimatePlansLocal, formatNumber, growthBreakEvenOrdersShown, planMonthlyPrice } from "@/lib/marketing/pricing.lib";
+import { FALLBACK_EGP_PER_USD, PLAN_PRICES, estimatePlansLocal, formatNumber, basicBreakEvenOrdersShown, planMonthlyPrice } from "@/lib/marketing/pricing.lib";
 import { formatPlanAmount } from "./plan-cards.lib";
 import { usePlanPricing } from "./plan-pricing.client";
 import { useVisitorPrices } from "./visitor-prices.client";
@@ -20,12 +20,12 @@ const lightSlider =
 
 /**
  * "What would a month cost you?": orders a month only (owner, 2026-11-06),
- * with Free, Plus and Pro, side by side with the slider on wide screens and
+ * with Free, Basic and Pro, side by side with the slider on wide screens and
  * stacked on phones. Amounts show in the plan cards' currency
- * (`PlanPricingProvider`): Plus and Pro at the hand-set price, Free's order
+ * (`PlanPricingProvider`): Basic and Pro at the hand-set price, Free's order
  * fees at the live rate (EGP with the wallet's rounding) and "≈". `rates`
  * (USD→X by ISO code, EGP always among them) stand in outside the provider.
- * Pro has Plus's features at a higher price, so the "cheaper" badge is Free or Plus.
+ * Pro has Basic's features at a higher price, so the "cheaper" badge is Free or Basic.
  */
 export function FeeEstimator({ rates }: { rates: Record<string, number> }) {
   const t = useTranslations("pricing.estimate");
@@ -45,7 +45,7 @@ export function FeeEstimator({ rates }: { rates: Record<string, number> }) {
   const fee = formatLocalApprox(PLAN_PRICES.free.orderFeeCents, code, rate, locale, label);
   const plans = [
     { id: "free" as const, name: t("free"), amount: estimate.free, approx, detail: t("perOrder", { fee }) },
-    { id: "growth" as const, name: "Plus", amount: estimate.growth, approx: false, detail: t("perMonth", { price: planMonthlyPrice(code, "growth", locale) }) },
+    { id: "basic" as const, name: "Basic", amount: estimate.basic, approx: false, detail: t("perMonth", { price: planMonthlyPrice(code, "basic", locale) }) },
     { id: "pro" as const, name: "Pro", amount: estimate.pro, approx: false, detail: t("perMonth", { price: planMonthlyPrice(code, "pro", locale) }) },
   ];
   const saving = `${approx ? "≈ " : ""}${locale === "en" ? "" : "⁦"}${formatPlanAmount(estimate.saving)}${locale === "en" ? "" : "⁩"} ${label}`;
@@ -95,7 +95,7 @@ export function FeeEstimator({ rates }: { rates: Record<string, number> }) {
           </div>
           <p className="mt-auto flex items-start gap-2 rounded-card-sm bg-tint/70 p-3.5 text-[13.5px] text-pretty text-ink-700">
             <Info className="mt-0.5 size-4 flex-none text-ink-brand" aria-hidden />
-            {t("breakEven", { orders: formatNumber(growthBreakEvenOrdersShown()), price: planMonthlyPrice(code, "growth", locale) })}
+            {t("breakEven", { orders: formatNumber(basicBreakEvenOrdersShown()), price: planMonthlyPrice(code, "basic", locale) })}
           </p>
         </div>
 
@@ -127,7 +127,7 @@ export function FeeEstimator({ rates }: { rates: Record<string, number> }) {
             })}
             {estimate.saving > 0 ? (
               <p className="text-sm font-semibold text-[#5b4a2c] dark:text-[#f0dcb4]">
-                {t(estimate.cheaper === "growth" ? "savingGrowth" : "savingFree", { amount: saving })}
+                {t(estimate.cheaper === "basic" ? "savingBasic" : "savingFree", { amount: saving })}
               </p>
             ) : null}
           </div>

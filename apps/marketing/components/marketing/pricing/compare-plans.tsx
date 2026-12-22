@@ -46,7 +46,7 @@ const PRO_TINT = "bg-tint/70";
 
 /**
  * "Compare plans": every live feature, grouped in a plan table with Free,
- * Plus and Pro columns (owner, 2026-11-12; Growth 2026-12-19). Server-rendered; each group is a native
+ * Basic and Pro columns (owner, 2026-11-12; Basic 2026-12-19). Server-rendered; each group is a native
  * `<details>` holding a real `<table>` (row headers, sr-only column headers),
  * and the plan bar sticks under the site header. The only client part is the
  * open/close-all button, which also folds the groups after the first on phones.
@@ -95,9 +95,9 @@ export async function ComparePlans() {
               {t("compare.ctaFree")}
             </SignupTrigger>
           </PlanHead>
-          <PlanHead name={t("plans.growthName")} latin price={withPrices(t("compare.headGrowth", PRICE_TOKENS))}>
-            <SignupTrigger tone="outline" size="sm" plan="growth" className={HEAD_CTA}>
-              {t("plans.growthCta")}
+          <PlanHead name={t("plans.basicName")} latin price={withPrices(t("compare.headBasic", PRICE_TOKENS))}>
+            <SignupTrigger tone="outline" size="sm" plan="basic" className={HEAD_CTA}>
+              {t("plans.basicCta")}
             </SignupTrigger>
           </PlanHead>
           <PlanHead name="Pro" latin price={withPrices(t("compare.headPro", PRICE_TOKENS))} className={cn(PRO_TINT, "rounded-se-card")}>
@@ -147,7 +147,7 @@ export async function ComparePlans() {
                   <tr>
                     <th scope="col">{t("compare.featureCol")}</th>
                     <th scope="col">{t("plans.freeName")}</th>
-                    <th scope="col">{t("plans.growthName")}</th>
+                    <th scope="col">{t("plans.basicName")}</th>
                     <th scope="col">Pro</th>
                   </tr>
                 </thead>
@@ -162,7 +162,7 @@ export async function ComparePlans() {
                           <span className="mt-1 block text-[12.5px] leading-relaxed text-pretty text-ink-500 min-[641px]:text-[13.5px]">{t(`compare.rows.${row.id}.desc`)}</span>
                         </th>
                         <td className={CELL}>{cell(row.free, strong)}</td>
-                        <td className={CELL}>{cell(row.growth, strong)}</td>
+                        <td className={CELL}>{cell(row.basic, strong)}</td>
                         <td className={cn(PRO_TINT, CELL, lastRow && "rounded-ee-card")}>
                           {cell(row.pro, strong)}
                         </td>

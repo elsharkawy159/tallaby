@@ -35,7 +35,7 @@ export type AppCenterStoreState = {
   usdLive: boolean;
   /** The admin's WhatsApp switch (F-109, 0180). Off or unknown: the WhatsApp app is "Coming soon". */
   whatsappLive?: boolean;
-  /** The seller's Pro plan is active (effectivePlanId is `pro`; Growth doesn't count): a free-with-Pro app costs nothing (F-110). */
+  /** The seller's Pro plan is active (effectivePlanId is `pro`; Basic doesn't count): a free-with-Pro app costs nothing (F-110). */
   isPro?: boolean;
   /** The store wallet's balance in US cents, read fresh; null when unknown or not in dollars (the server then decides). */
   walletUsdCents?: number | null;

@@ -3,15 +3,15 @@
  * anything. `subdomain` is the store address typed before a Google signup
  * without a valid phone (no full intent), pre-filled on the dashboard's store
  * step, which checks it live and on submit like a typed one. `plan: "pro"` or
- * `"growth"` (a paid plan's button) only sends the new seller to the dashboard's Plans page;
+ * `"basic"` (a paid plan's button) only sends the new seller to the dashboard's Plans page;
  * the upgrade itself is the seller's own click there. Both are untrusted and
  * cleaned on every read.
  */
-export type SignupPlanHint = "pro" | "growth";
+export type SignupPlanHint = "pro" | "basic";
 export type SignupHint = { subdomain?: string; plan?: SignupPlanHint };
 
 export function cleanPlanHint(value: unknown): SignupPlanHint | undefined {
-  return value === "pro" || value === "growth" ? value : undefined;
+  return value === "pro" || value === "basic" ? value : undefined;
 }
 
 /** Same cleaning as the dashboard's `cleanSubdomainPrefill`. */

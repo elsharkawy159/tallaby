@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FREE_ORDER_FEE_USD_CENTS, GROWTH_MONTHLY_USD_CENTS, PRO_MONTHLY_USD_CENTS } from "@workspace/lib/billing";
+import { FREE_ORDER_FEE_USD_CENTS, BASIC_MONTHLY_USD_CENTS, PRO_MONTHLY_USD_CENTS } from "@workspace/lib/billing";
 import { PLANS, aiCreditsMonthlyShown } from "@workspace/lib/plans";
 import type { StoreHealth } from "@workspace/lib/stores/health";
 import { buildMatePrompt, healthFactsText, MATE_SYSTEM_RULES, mentionsPlans, planFactsText } from "./mate-prompt.lib";
@@ -40,9 +40,9 @@ describe("planFactsText", () => {
     expect(PLANS.free.maxStores).toBe(1);
     expect(text).toContain("per order from the store wallet; 1 store;");
     expect(text).toContain(`up to ${PLANS.pro.maxStores} stores`);
-    expect(text).toContain(`Growth plan: $${(GROWTH_MONTHLY_USD_CENTS / 100).toFixed(0)} a month`);
-    expect(text).toContain(`up to ${PLANS.growth.maxStores} stores; ${PLANS.growth.aiCreditsWeekly} AI points a week (shown as ${aiCreditsMonthlyShown("growth")} a month)`);
-    expect(text).toContain(`$${(GROWTH_MONTHLY_USD_CENTS / 10).toFixed(0)} a year (a year costs 10 months)`);
+    expect(text).toContain(`Basic plan: $${(BASIC_MONTHLY_USD_CENTS / 100).toFixed(0)} a month`);
+    expect(text).toContain(`up to ${PLANS.basic.maxStores} stores; ${PLANS.basic.aiCreditsWeekly} AI points a week (shown as ${aiCreditsMonthlyShown("basic")} a month)`);
+    expect(text).toContain(`$${(BASIC_MONTHLY_USD_CENTS / 10).toFixed(0)} a year (a year costs 10 months)`);
     expect(text).toContain("every week, on Saturday at 00:00 Cairo time");
     expect(text).toContain(`${PLANS.pro.aiCreditsWeekly} AI points a week (shown as ${aiCreditsMonthlyShown("pro")} a month)`);
     expect(text).toContain(`$${(PRO_MONTHLY_USD_CENTS / 100).toFixed(0)} a month`);

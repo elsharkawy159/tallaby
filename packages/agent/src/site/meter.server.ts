@@ -18,7 +18,7 @@ export type AiMeterError = "generic" | "aiDailyLimit" | "aiNoCredits";
 
 export type AiMeterDeps = {
   getBillingState: () => Promise<{ usdLive: boolean }>;
-  /** An active paid plan (Growth or Pro): the higher abuse guards apply; credits stay the real limit. */
+  /** An active paid plan (Basic or Pro): the higher abuse guards apply; credits stay the real limit. */
   isPaidSeller: (sellerId: string) => Promise<boolean>;
   checkDailyCap: (sellerId: string, feature: string, limit: number) => Promise<{ allowed: boolean; remaining: number }>;
   /** Dollar cap per seller per Cairo day over all AI features (F-142r). */

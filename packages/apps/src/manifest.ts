@@ -222,14 +222,24 @@ export type LocalizedText = z.infer<typeof localized>;
 
 const hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
 const cents = z.number().int().positive();
+/** EGP piastres (1 EGP = 100), the price once the wallet is EGP (docs/plans/egp-pricing.md). */
+const piastres = z.number().int().positive();
 
-/** Same shape as `AppPricing` in @workspace/lib/billing (US cents); the lib adapter checks they stay equal. */
+/**
+ * Same shape as `AppPricing` in @workspace/lib/billing (US cents); the lib adapter checks they stay equal.
+ * `piastres` is the EGP price, optional next to `usdCents` until the USD price goes away (task A2).
+ */
 export const appPricingSchema = z.discriminatedUnion("model", [
   z.strictObject({ model: z.literal("free") }),
-  z.strictObject({ model: z.literal("one_time"), usdCents: cents }),
-  z.strictObject({ model: z.literal("monthly"), usdCents: cents }),
-  z.strictObject({ model: z.literal("per_order"), usdCents: cents }),
-  z.strictObject({ model: z.literal("usage"), usdCents: cents, unit: z.enum(["action", "minute", "hour", "day"]) }),
+  z.strictObject({ model: z.literal("one_time"), usdCents: cents, piastres: piastres.optional() }),
+  z.strictObject({ model: z.literal("monthly"), usdCents: cents, piastres: piastres.optional() }),
+  z.strictObject({ model: z.literal("per_order"), usdCents: cents, piastres: piastres.optional() }),
+  z.strictObject({
+    model: z.literal("usage"),
+    usdCents: cents,
+    piastres: piastres.optional(),
+    unit: z.enum(["action", "minute", "hour", "day"]),
+  }),
 ]);
 export type AppManifestPricing = z.infer<typeof appPricingSchema>;
 
@@ -268,6 +278,8 @@ export const appManifestSchema = z
      * on in the app's settings; off by default.
      */
     orderStatusUsdCents: cents.optional(),
+    /** The same pack in EGP piastres per order (docs/plans/egp-pricing.md); optional next to `orderStatusUsdCents` until it goes away. */
+    orderStatusPiastres: piastres.optional(),
     /** A monthly app that charges nothing while the seller's Pro plan is active (F-110, owner 2026-11-26). */
     freeWithPro: z.boolean().default(false),
     /** The other company charges its own fees on its own account (shipping, card fees). Tallaby takes nothing. */
@@ -317,6 +329,12 @@ export const appManifestSchema = z
     }
     if (manifest.orderStatusUsdCents !== undefined && manifest.pricing.model !== "free") {
       ctx.addIssue({ code: "custom", path: ["orderStatusUsdCents"], message: "only a free app sells the order status pack" });
+    }
+    if (manifest.orderStatusPiastres !== undefined && manifest.pricing.model !== "free") {
+      ctx.addIssue({ code: "custom", path: ["orderStatusPiastres"], message: "only a free app sells the order status pack" });
+    }
+    if ((manifest.orderStatusPiastres !== undefined) !== (manifest.orderStatusUsdCents !== undefined)) {
+      ctx.addIssue({ code: "custom", path: ["orderStatusPiastres"], message: "the order status pack has a USD and an EGP price, or neither" });
     }
     if (manifest.freeWithPro && manifest.pricing.model !== "monthly") {
       ctx.addIssue({ code: "custom", path: ["freeWithPro"], message: "only a monthly app can be free with Pro" });

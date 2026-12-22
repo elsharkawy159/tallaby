@@ -581,7 +581,7 @@
     "accountMenu": "Account menu",
     "opensNewTab": "Opens in a new tab",
     "switchTo": "Switch to",
-    "upgradeTitle": "Upgrade to Plus",
+    "upgradeTitle": "Upgrade to Basic",
     "upgradeLine": "No order fee, 600 AI credits a month and up to 5 stores.",
     "upgradeCta": "Compare plans",
     "upgradeHide": "Hide for 2 weeks",
@@ -4056,13 +4056,13 @@
       },
       "fees": {
         "question": "What does Tallaby charge?",
-        "answerUsd": "On the StartUp plan, {fee} per new order, taken from your store wallet when the order is placed. An order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Plus is {growth} a month and Pro {pro} a month, both with no order fee. See Plan & usage.",
-        "answerOnDelivery": "On the StartUp plan, {fee} per order, taken from your store wallet when the order is delivered. An order that is still open 14 days after it was placed is charged then. A cancelled or returned order is never charged, and an order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Plus is {growth} a month and Pro {pro} a month, both with no order fee. See Plan & usage.",
+        "answerUsd": "On the StartUp plan, {fee} per new order, taken from your store wallet when the order is placed. An order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Basic is {basic} a month and Pro {pro} a month, both with no order fee. See Plan & usage.",
+        "answerOnDelivery": "On the StartUp plan, {fee} per order, taken from your store wallet when the order is delivered. An order that is still open 14 days after it was placed is charged then. A cancelled or returned order is never charged, and an order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Basic is {basic} a month and Pro {pro} a month, both with no order fee. See Plan & usage.",
         "answer": "A flat EGP 5 per new order, taken from your store wallet when the order is placed. An order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. New sellers get EGP 100 in their wallet when they finish their store (choose a theme, add a product and publish), valid for 30 days."
       },
       "plan": {
         "question": "How many stores can I have?",
-        "answer": "StartUp includes 1 store, Plus up to 5 and Pro up to 10. You can see how many you're using in Plan & usage. If you need more, contact us."
+        "answer": "StartUp includes 1 store, Basic up to 5 and Pro up to 10. You can see how many you're using in Plan & usage. If you need more, contact us."
       },
       "addProduct": {
         "question": "How do I add a product?",
@@ -5014,7 +5014,7 @@
     "freeIsRight": "On StartUp, those cost {fees} in order fees, so StartUp is the cheaper plan for you right now.",
     "plans": {
       "free": "StartUp (Free)",
-      "growth": "Plus",
+      "basic": "Basic",
       "pro": "Pro"
     },
     "current": "Your plan",
@@ -5053,7 +5053,7 @@
     },
     "yourPlanPaid": "You're on {plan}, paid {interval, select, yearly {yearly} other {monthly}}.",
     "paidSummary": "On StartUp, those would have cost {fees} in order fees. {plan} has none.",
-    "freeButGrowthSaves": "On StartUp, those cost {fees} in order fees. Plus would have saved you {saves}.",
+    "freeButBasicSaves": "On StartUp, those cost {fees} in order fees. Basic would have saved you {saves}.",
     "intervalLabel": "Pay",
     "monthly": "Monthly",
     "yearly": "Yearly",
@@ -5103,7 +5103,7 @@
     "description": "Your plan decides how many stores you can run and which tools you get.",
     "title": "Plan & usage",
     "currentPlan": "Current plan",
-    "currentPlanDescription": "Everyone starts on StartUp. Plus and Pro include more stores and higher limits.",
+    "currentPlanDescription": "Everyone starts on StartUp. Basic and Pro include more stores and higher limits.",
     "plans": {
       "free": "StartUp (Free)"
     },

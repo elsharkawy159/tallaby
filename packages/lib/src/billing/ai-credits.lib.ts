@@ -2,7 +2,7 @@ import { AI_CREDITS_WEEKLY_NOT_ACTIVATED, getPlanLimits, type PlanId } from "../
 
 /**
  * Which weekly allowance applies now, and the key that loads it once per period. Every
- * plan resets weekly (Saturday 00:00 Cairo, `cairoWeekKey`), Growth and Pro included,
+ * plan resets weekly (Saturday 00:00 Cairo, `cairoWeekKey`), Basic and Pro included,
  * not on the renewal date: the key is `<plan>:<week>`, so a plan change mid-week
  * starts a new period for the new plan (`nextWeeklyCredits` keeps it from refilling).
  */
@@ -52,7 +52,7 @@ const parsePeriod = (period: string | null) => {
  *   trial's days end the allowance is 0, so nothing is kept. The same cap applies inside
  *   a locked period whose allowance was lowered after it loaded;
  * - a key loaded for the first time this week gets its full allowance, in place of what
- *   was left of the old one (Free to Growth: 150, not 150 plus Free's leftover);
+ *   was left of the old one (Free to Basic: 150, not 150 plus Free's leftover);
  * - a key that already loaded this week can't refill: it gives back only what its
  *   allowance still has after what was used since it first loaded, never more than the
  *   allowance (so a smaller plan never keeps a bigger plan's leftover).

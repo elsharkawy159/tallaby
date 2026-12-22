@@ -39,6 +39,7 @@ export default defineApp({
   screenshots: [],
   pricing: { model: "free" },
   orderStatusUsdCents: 5,
+  orderStatusPiastres: 400,
   plans: ["free", "pro"],
   developer: "tallaby",
   status: "live",

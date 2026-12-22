@@ -42,7 +42,7 @@ export const PLANS = {
     removeTallabyBadge: false,
   },
   // Between Free and Pro (owner, 2026-12-19): no order fee.
-  growth: {
+  basic: {
     maxStores: 5,
     aiCreditsWeekly: 150,
     emailsMonthly: 3000,

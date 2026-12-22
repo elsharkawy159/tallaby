@@ -1,31 +1,55 @@
 /**
- * Plan prices shown in the visitor's currency (Growth plan design,
- * docs/superpowers/specs/2026-12-19-growth-plan-localized-pricing-design.md).
- * A hand-set table, not a live conversion. Display only: the wallet is debited
- * the USD price (`planUsdCents`), always in integer cents. Pure.
+ * Plan prices (Basic plan design,
+ * docs/superpowers/specs/2026-12-19-growth-plan-localized-pricing-design.md;
+ * EGP pricing, docs/plans/egp-pricing.md). EGP is the price: Basic EGP 499 and
+ * Pro EGP 1,499 a month, yearly = 10 months, held in integer piastres
+ * (`planPiastres`). The USD, SAR, EUR and AED table below is the old hand-set
+ * display table and the USD wallet's price (`planUsdCents`); both stay only
+ * until the EGP-only switch (tasks A2 and C of the plan) removes them. Pure.
  */
 
-export type PaidPlanId = "growth" | "pro";
+export type PaidPlanId = "basic" | "pro";
 export type PlanInterval = "monthly" | "yearly";
 export type PriceCurrency = "EGP" | "USD" | "SAR" | "EUR" | "AED";
 
-/** Monthly price per currency, in whole currency units (499 = 499 EGP). Yearly is 10 x monthly. */
+/** Monthly price in piastres (1 EGP = 100): Basic EGP 499, Pro EGP 1,499 (owner, 2026-12-22). */
+export const PLAN_MONTHLY_PIASTRES: Record<PaidPlanId, number> = { basic: 49_900, pro: 149_900 };
+
+/**
+ * Monthly price per currency, in whole currency units (499 = 499 EGP). Yearly is 10 x monthly.
+ * EGP comes from `PLAN_MONTHLY_PIASTRES`. The other currencies are DEPRECATED
+ * display prices: tallaby.com shows EGP only after the EGP switch (docs/plans/egp-pricing.md task C removes them).
+ */
 export const PLAN_LOCAL_PRICES: Record<PriceCurrency, Record<PaidPlanId, number>> = {
-  EGP: { growth: 499, pro: 1499 },
-  USD: { growth: 10, pro: 29 },
-  SAR: { growth: 35, pro: 109 },
-  EUR: { growth: 9, pro: 27 },
-  AED: { growth: 37, pro: 107 },
+  EGP: { basic: PLAN_MONTHLY_PIASTRES.basic / 100, pro: PLAN_MONTHLY_PIASTRES.pro / 100 },
+  USD: { basic: 10, pro: 29 },
+  SAR: { basic: 35, pro: 109 },
+  EUR: { basic: 9, pro: 27 },
+  AED: { basic: 37, pro: 107 },
 };
 
-const USD_MONTHLY_CENTS: Record<PaidPlanId, number> = { growth: 1000, pro: 2900 };
+/** Deprecated: The USD wallet's plan price; goes with the USD wallet (docs/plans/egp-pricing.md task C). */
+const USD_MONTHLY_CENTS: Record<PaidPlanId, number> = { basic: 1000, pro: 2900 };
 
 /** Yearly costs this many months. */
 const YEARLY_MONTHS = 10;
 
 const intervalMultiplier = (interval: PlanInterval) => (interval === "yearly" ? YEARLY_MONTHS : 1);
 
-/** What the store wallet is debited, in US cents. */
+/** What the plan costs in piastres for the interval: monthly, or 10 x monthly for a year. */
+export function planPiastres(plan: PaidPlanId, interval: PlanInterval): number {
+  return PLAN_MONTHLY_PIASTRES[plan] * intervalMultiplier(interval);
+}
+
+/**
+ * The yearly price shown as a monthly figure ("about EGP 416 a month" for Basic):
+ * the yearly price over 12, rounded to a whole pound, in piastres. Display only.
+ */
+export function yearlyMonthlyEquivalentPiastres(plan: PaidPlanId): number {
+  return Math.round(planPiastres(plan, "yearly") / 12 / 100) * 100;
+}
+
+/** Deprecated: What the USD store wallet is debited, in US cents; goes with the USD wallet. */
 export function planUsdCents(plan: PaidPlanId, interval: PlanInterval): number {
   return USD_MONTHLY_CENTS[plan] * intervalMultiplier(interval);
 }

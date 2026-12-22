@@ -15,7 +15,7 @@ import { ComparePlans } from "@/components/marketing/pricing/compare-plans";
 import { PlanCards } from "@/components/marketing/pricing/plan-cards";
 import { getMarketingPriceVars, getMarketingUsdRates } from "@/lib/marketing/exchange-rate.server";
 import { localizedUrl, pageMetadata } from "@/lib/marketing/metadata.lib";
-import { PRICE_TOKENS, fillPriceTokens, formatNumber, growthBreakEvenOrdersShown, metaUsdPriceVars } from "@/lib/marketing/pricing.lib";
+import { PRICE_TOKENS, fillPriceTokens, formatNumber, basicBreakEvenOrdersShown, metaUsdPriceVars } from "@/lib/marketing/pricing.lib";
 import { withPrices } from "@/components/marketing/pricing/with-prices";
 import { CONTACT } from "@/lib/marketing/site.lib";
 import { breadcrumbSchema } from "@/lib/marketing/structured-data.lib";
@@ -37,7 +37,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
   ]);
   const prices = {
     ...PRICE_TOKENS,
-    breakEven: formatNumber(growthBreakEvenOrdersShown()),
+    breakEven: formatNumber(basicBreakEvenOrdersShown()),
   };
 
   const included = [

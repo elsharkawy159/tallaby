@@ -7,14 +7,14 @@ import { effectivePlanId, FREE_ORDER_FEE_USD_CENTS } from "@workspace/lib/billin
 
 /**
  * How the Tallaby fee applies to a seller, for display only (PLAN.md §13):
- * a flat EGP 5 per delivered order from the store wallet, nothing during the
+ * a flat EGP 2 per delivered order from the store wallet, nothing during the
  * 7-day trial, nothing when exempt. `sellers.commission_rate` is legacy and
  * never shown. The fee itself is computed by `computeSellerPlatformFee`.
  */
 export type PlatformFeeState =
   | { kind: "exempt"; label: string }
   | { kind: "trial"; label: string; endsAt: string }
-  /** An active paid plan (Growth or Pro): no order fee. */
+  /** An active paid plan (Basic or Pro): no order fee. */
   | { kind: "paid"; label: string }
   | { kind: "standard"; label: string };
 
@@ -34,5 +34,5 @@ export function platformFeeState(seller: PlatformFeeSeller, at: Date = new Date(
   if (seller.walletCurrency !== "USD") return { kind: "standard", label: FLAT_FEE_LABEL };
   const plan = effectivePlanId(seller, at);
   if (plan === "free") return { kind: "standard", label: USD_FEE_LABEL };
-  return { kind: "paid", label: `${plan === "pro" ? "Pro" : "Growth"}: no order fee` };
+  return { kind: "paid", label: `${plan === "pro" ? "Pro" : "Basic"}: no order fee` };
 }

@@ -467,7 +467,7 @@ export const sellers = pgTable("sellers", {
 	planExpiresAt: timestamp("plan_expires_at", { withTimezone: true, mode: 'string' }),
 	/** Billing interval of the current plan period: monthly | yearly (0216). */
 	planInterval: text("plan_interval").default('monthly').notNull(),
-	/** Plan taking over at period end (downgrade or cancel): free | growth | pro; NULL = none (0216). */
+	/** Plan taking over at period end (downgrade or cancel): free | basic | pro; NULL = none (0216). */
 	planNext: text("plan_next"),
 	planNextInterval: text("plan_next_interval"),
 	/** Audited admin override of the plan's store limit (D27). NULL = plan limit. */
@@ -507,7 +507,7 @@ export const sellers = pgTable("sellers", {
 }, (table) => [
 	index("sellers_heard_about_us_idx").using("btree", table.heardAboutUs.asc().nullsLast().op("text_ops")).where(sql`heard_about_us IS NOT NULL`),
 	check("sellers_plan_interval_check", sql`plan_interval IN ('monthly', 'yearly')`),
-	check("sellers_plan_next_check", sql`plan_next IS NULL OR plan_next IN ('free', 'growth', 'pro')`),
+	check("sellers_plan_next_check", sql`plan_next IS NULL OR plan_next IN ('free', 'basic', 'pro')`),
 	check("sellers_plan_next_interval_check", sql`plan_next_interval IS NULL OR plan_next_interval IN ('monthly', 'yearly')`),
 	check("sellers_heard_about_us_check", sql`heard_about_us IS NULL OR heard_about_us IN ('facebook', 'instagram', 'youtube', 'tiktok', 'google', 'friend', 'other')`),
 	check("sellers_heard_about_us_other_check", sql`heard_about_us_other IS NULL OR char_length(heard_about_us_other) <= 120`),

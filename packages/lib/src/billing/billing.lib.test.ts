@@ -12,7 +12,25 @@ import {
   effectivePlanId,
   addPeriod,
   isPaidActive,
-  GROWTH_MONTHLY_USD_CENTS,
+  BASIC_MONTHLY_USD_CENTS,
+  BASIC_MONTHLY_PIASTRES,
+  CREDIT_PACK_CREDITS,
+  CREDIT_PACK_PIASTRES,
+  CUSTOMER_NOTIFICATIONS_ORDER_STATUS_PIASTRES,
+  EMAIL_PACK_EMAILS,
+  EMAIL_PACK_PIASTRES,
+  FREE_ORDER_FEE_PIASTRES,
+  FREE_ORDER_FEE_USD_CENTS,
+  PRO_MONTHLY_PIASTRES,
+  PRO_MONTHLY_USD_CENTS,
+  REFERRAL_QUALIFYING_TOP_UP_PIASTRES,
+  REMOVE_BRANDING_APP_PIASTRES,
+  TOP_UP_MAX_PIASTRES,
+  TOP_UP_MAX_USD_CENTS,
+  TOP_UP_MIN_PIASTRES,
+  TOP_UP_MIN_USD_CENTS,
+  TOP_UP_PRESETS_PIASTRES,
+  WHATSAPP_ORDER_STATUS_PIASTRES,
   minorToAmount,
   parseUsdTopUp,
   piastresToUsdCents,
@@ -20,6 +38,7 @@ import {
   usdCentsToPiastres,
   usdRatesFromResponse,
 } from "./billing.lib";
+import { planPiastres } from "./plan-prices.lib";
 
 const state = { marketRate: 50, taxEnabled: false, taxRateBps: 1400 };
 
@@ -216,33 +235,33 @@ describe("exchange rate source", () => {
 describe("effectivePlanId", () => {
   const now = new Date("2026-12-10T00:00:00Z");
   it("is the paid plan while active or in grace, free once past grace", () => {
-    expect(effectivePlanId({ plan: "growth", planExpiresAt: "2026-12-20T00:00:00Z" }, now)).toBe("growth");
+    expect(effectivePlanId({ plan: "basic", planExpiresAt: "2026-12-20T00:00:00Z" }, now)).toBe("basic");
     expect(effectivePlanId({ plan: "pro", planExpiresAt: "2026-12-01T00:00:00Z", planGraceUntil: "2026-12-12T00:00:00Z" }, now)).toBe("pro");
-    expect(effectivePlanId({ plan: "growth", planExpiresAt: "2026-12-01T00:00:00Z" }, now)).toBe("free");
+    expect(effectivePlanId({ plan: "basic", planExpiresAt: "2026-12-01T00:00:00Z" }, now)).toBe("free");
     expect(effectivePlanId({ plan: "free" }, now)).toBe("free");
     expect(effectivePlanId({ plan: null }, now)).toBe("free");
   });
   it("is true for both paid plans in isPaidActive", () => {
-    expect(isPaidActive({ plan: "growth" }, now)).toBe(true);
+    expect(isPaidActive({ plan: "basic" }, now)).toBe(true);
     expect(isPaidActive({ plan: "free" }, now)).toBe(false);
     expect(isPaidActive({ plan: "pro" }, now)).toBe(true);
   });
   it("is free once the grace period has passed too", () => {
     expect(
-      effectivePlanId({ plan: "growth", planExpiresAt: "2026-12-01T00:00:00Z", planGraceUntil: "2026-12-04T00:00:00Z" }, now),
+      effectivePlanId({ plan: "basic", planExpiresAt: "2026-12-01T00:00:00Z", planGraceUntil: "2026-12-04T00:00:00Z" }, now),
     ).toBe("free");
     expect(effectivePlanId({ plan: "pro", planExpiresAt: null, planGraceUntil: "2026-12-04T00:00:00Z" }, now)).toBe("free");
   });
   it("treats a null end date as an open-ended grant", () => {
     expect(effectivePlanId({ plan: "pro", planExpiresAt: null, planGraceUntil: null }, now)).toBe("pro");
-    expect(effectivePlanId({ plan: "growth", planExpiresAt: null }, now)).toBe("growth");
+    expect(effectivePlanId({ plan: "basic", planExpiresAt: null }, now)).toBe("basic");
   });
   it("reads an unknown plan id as free", () => {
     expect(effectivePlanId({ plan: "enterprise", planExpiresAt: "2027-01-01T00:00:00Z" }, now)).toBe("free");
     expect(isPaidActive({ plan: "enterprise" }, now)).toBe(false);
   });
-  it("prices Growth monthly at 1000 cents", () => {
-    expect(GROWTH_MONTHLY_USD_CENTS).toBe(1000);
+  it("prices Basic monthly at 1000 cents", () => {
+    expect(BASIC_MONTHLY_USD_CENTS).toBe(1000);
   });
 });
 
@@ -251,5 +270,64 @@ describe("addPeriod", () => {
     expect(addPeriod(new Date("2026-01-31T00:00:00Z"), "monthly").toISOString()).toBe("2026-02-28T00:00:00.000Z");
     expect(addPeriod(new Date("2026-03-10T00:00:00Z"), "yearly").toISOString()).toBe("2027-03-10T00:00:00.000Z");
     expect(addPeriod(new Date("2028-02-29T00:00:00Z"), "yearly").toISOString()).toBe("2029-02-28T00:00:00.000Z");
+  });
+});
+
+describe("EGP prices in piastres (docs/plans/egp-pricing.md)", () => {
+  it("fixes the Free fee, the top-up range and the presets", () => {
+    expect(FREE_ORDER_FEE_PIASTRES).toBe(200);
+    expect(TOP_UP_MIN_PIASTRES).toBe(20_000);
+    expect(TOP_UP_MAX_PIASTRES).toBe(2_000_000);
+    expect(TOP_UP_PRESETS_PIASTRES).toEqual([20_000, 50_000, 100_000, 200_000, 500_000]);
+    expect(TOP_UP_PRESETS_PIASTRES.every((amount) => amount >= TOP_UP_MIN_PIASTRES && amount <= TOP_UP_MAX_PIASTRES)).toBe(true);
+    // The minimum covers 100 Free orders.
+    expect(TOP_UP_MIN_PIASTRES / FREE_ORDER_FEE_PIASTRES).toBe(100);
+  });
+
+  it("prices the plans, and a year at 10 months", () => {
+    expect(BASIC_MONTHLY_PIASTRES).toBe(49_900);
+    expect(PRO_MONTHLY_PIASTRES).toBe(149_900);
+    expect(planPiastres("basic", "monthly")).toBe(49_900);
+    expect(planPiastres("basic", "yearly")).toBe(499_000);
+    expect(planPiastres("pro", "monthly")).toBe(149_900);
+    expect(planPiastres("pro", "yearly")).toBe(1_499_000);
+  });
+
+  it("prices packs, the affiliate threshold and the paid apps", () => {
+    expect(CREDIT_PACK_CREDITS).toBe(100);
+    expect(CREDIT_PACK_PIASTRES).toBe(5_000);
+    expect(EMAIL_PACK_EMAILS).toBe(1000);
+    expect(EMAIL_PACK_PIASTRES).toBe(8_000);
+    expect(REFERRAL_QUALIFYING_TOP_UP_PIASTRES).toBe(20_000);
+    expect(REMOVE_BRANDING_APP_PIASTRES).toBe(5_000);
+    expect(CUSTOMER_NOTIFICATIONS_ORDER_STATUS_PIASTRES).toBe(50);
+    expect(WHATSAPP_ORDER_STATUS_PIASTRES).toBe(400);
+  });
+
+  it("keeps every amount a whole number of piastres", () => {
+    for (const amount of [
+      FREE_ORDER_FEE_PIASTRES,
+      TOP_UP_MIN_PIASTRES,
+      TOP_UP_MAX_PIASTRES,
+      BASIC_MONTHLY_PIASTRES,
+      PRO_MONTHLY_PIASTRES,
+      CREDIT_PACK_PIASTRES,
+      EMAIL_PACK_PIASTRES,
+      REFERRAL_QUALIFYING_TOP_UP_PIASTRES,
+      REMOVE_BRANDING_APP_PIASTRES,
+      CUSTOMER_NOTIFICATIONS_ORDER_STATUS_PIASTRES,
+      WHATSAPP_ORDER_STATUS_PIASTRES,
+      ...TOP_UP_PRESETS_PIASTRES,
+    ]) {
+      expect(Number.isInteger(amount)).toBe(true);
+    }
+  });
+
+  it("leaves the USD wallet's prices as they are", () => {
+    expect(FREE_ORDER_FEE_USD_CENTS).toBe(3);
+    expect(BASIC_MONTHLY_USD_CENTS).toBe(1000);
+    expect(PRO_MONTHLY_USD_CENTS).toBe(2900);
+    expect(TOP_UP_MIN_USD_CENTS).toBe(500);
+    expect(TOP_UP_MAX_USD_CENTS).toBe(100_000);
   });
 });

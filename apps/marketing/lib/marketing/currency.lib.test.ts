@@ -69,7 +69,7 @@ describe("priceCurrencyCookieOptions", () => {
 
 describe("plan price table", () => {
   it("formats yearly prices in whole units", () => {
-    expect(formatPlanPrice("EGP", planLocalPrice("EGP", "growth", "yearly"), "en")).toBe("4,990 EGP");
-    expect(formatPlanPrice("USD", planLocalPrice("USD", "growth", "yearly"), "en")).toBe("$100");
+    expect(formatPlanPrice("EGP", planLocalPrice("EGP", "basic", "yearly"), "en")).toBe("4,990 EGP");
+    expect(formatPlanPrice("USD", planLocalPrice("USD", "basic", "yearly"), "en")).toBe("$100");
   });
 });

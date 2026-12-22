@@ -13,10 +13,10 @@ describe("withPrices", () => {
     expect(html).toBe("≈ ⁦1.50⁩ جنيه per order, ⁦29⁩ دولار a month");
   });
 
-  it("shows Growth and Pro at the hand-set price of the plan currency, USD until the visitor is known", () => {
+  it("shows Basic and Pro at the hand-set price of the plan currency, USD until the visitor is known", () => {
     const html = renderToStaticMarkup(
       <PlanPricingProvider>
-        <VisitorPricesProvider table={{ ...table, locale: "en" }}>{withPrices("{growth} / {pro}")}</VisitorPricesProvider>
+        <VisitorPricesProvider table={{ ...table, locale: "en" }}>{withPrices("{basic} / {pro}")}</VisitorPricesProvider>
       </PlanPricingProvider>,
     );
     expect(html).toBe("$10 / $29");

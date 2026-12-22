@@ -120,7 +120,7 @@ async function charge(
 
 /**
  * Whether the seller's Pro plan is active at `at` (effectivePlanId: the plan dates decide).
- * Pro alone: "free with Pro" is a Pro feature, so Growth pays for these apps like Free.
+ * Pro alone: "free with Pro" is a Pro feature, so Basic pays for these apps like Free.
  */
 async function sellerOnPro(tx: Tx, sellerId: string, at: Date): Promise<boolean> {
   const [seller] = await tx

@@ -14,13 +14,13 @@ import {
 
 describe('computePlatformFeePiastres (PLAN.md §13.1)', () => {
   it.each([
-    [100, 500],
-    [250, 500],
-    [251, 500],
-    [500, 500],
-    [1000, 500],
-    [100_000, 500],
-  ])('EGP %d → %d piastres (flat EGP 5)', (egp, fee) => {
+    [100, 200],
+    [250, 200],
+    [251, 200],
+    [500, 200],
+    [1000, 200],
+    [100_000, 200],
+  ])('EGP %d → %d piastres (flat EGP 2)', (egp, fee) => {
     expect(computePlatformFeePiastres(egp * 100)).toBe(fee)
   })
 
@@ -30,10 +30,10 @@ describe('computePlatformFeePiastres (PLAN.md §13.1)', () => {
     expect(computePlatformFeePiastres(Number.NaN)).toBe(0)
   })
 
-  it('caps the fee at the subtotal for orders under EGP 5', () => {
-    expect(computePlatformFeePiastres(300)).toBe(300)
+  it('caps the fee at the subtotal for orders under EGP 2', () => {
+    expect(computePlatformFeePiastres(150)).toBe(150)
     expect(computePlatformFeePiastres(1)).toBe(1)
-    expect(computePlatformFeePiastres(500)).toBe(500)
+    expect(computePlatformFeePiastres(200)).toBe(200)
   })
 })
 
@@ -44,7 +44,7 @@ describe('resolveFeePlan', () => {
     expect(resolveFeePlan('legacy_5pct')).toBe(STANDARD_FEE_PLAN)
     expect(resolveFeePlan('standard_2pct_min5')).toBe(STANDARD_FEE_PLAN)
     expect(resolveFeePlan(' Flat_5 ')).toBe('flat_5')
-    expect(FEE_PLANS[STANDARD_FEE_PLAN]).toEqual({ rateBps: 0, minPiastres: 500 })
+    expect(FEE_PLANS[STANDARD_FEE_PLAN]).toEqual({ rateBps: 0, minPiastres: 200 })
   })
 })
 
@@ -123,15 +123,15 @@ describe('computeSellerPlatformFee', () => {
 
   it('charges a regular seller and splits the fee', () => {
     const result = computeSellerPlatformFee({ feePlan: STANDARD_FEE_PLAN }, [{ total: '300.00' }, { total: '200.00' }], at)
-    expect(result.feePiastres).toBe(500)
-    expect(result.lineFeesPiastres).toEqual([300, 200])
-    expect(result.effectiveRate).toBe(0.01)
+    expect(result.feePiastres).toBe(200)
+    expect(result.lineFeesPiastres).toEqual([120, 80])
+    expect(result.effectiveRate).toBe(0.004)
     expect(result.snapshot).toEqual({
       plan: 'flat_5',
       rateBps: 0,
-      minPiastres: 500,
+      minPiastres: 200,
       eligiblePiastres: 50_000,
-      feePiastres: 500,
+      feePiastres: 200,
       trial: false,
       exempt: false,
       computedAt: '2026-11-15T12:00:00.000Z',
@@ -140,8 +140,8 @@ describe('computeSellerPlatformFee', () => {
 
   it('charges the flat fee on small orders', () => {
     const result = computeSellerPlatformFee({}, [{ total: 100 }], at)
-    expect(result.feePiastres).toBe(500)
-    expect(result.effectiveRate).toBe(0.05)
+    expect(result.feePiastres).toBe(200)
+    expect(result.effectiveRate).toBe(0.02)
   })
 
   it('charges nothing during the 7-day trial', () => {
@@ -161,7 +161,7 @@ describe('computeSellerPlatformFee', () => {
       [{ total: 1_000 }],
       at,
     )
-    expect(result.feePiastres).toBe(500)
+    expect(result.feePiastres).toBe(200)
     expect(result.snapshot.trial).toBe(false)
   })
 
@@ -178,7 +178,7 @@ describe('computeSellerPlatformFee', () => {
   })
 
   it('uses the current time by default', () => {
-    expect(computeSellerPlatformFee({}, [{ total: 500 }]).feePiastres).toBe(500)
+    expect(computeSellerPlatformFee({}, [{ total: 500 }]).feePiastres).toBe(200)
   })
 })
 
@@ -195,12 +195,12 @@ describe('computeOrderLineFees (D22)', () => {
       new Map([['b', { isCommissionExempt: true }]]),
       at,
     )
-    expect(fees.map((fee) => fee.commissionAmount)).toEqual(['4.29', '0.00', '0.71'])
-    expect(fees.map((fee) => fee.sellerEarning)).toEqual(['295.71', '100.00', '49.29'])
+    expect(fees.map((fee) => fee.commissionAmount)).toEqual(['1.71', '0.00', '0.29'])
+    expect(fees.map((fee) => fee.sellerEarning)).toEqual(['298.29', '100.00', '49.71'])
     expect(fees[0]!.platformFee).toBe(fees[2]!.platformFee)
-    expect(fees[0]!.platformFee.feePiastres).toBe(500)
+    expect(fees[0]!.platformFee.feePiastres).toBe(200)
     expect(fees[1]!.platformFee.exempt).toBe(true)
-    expect(fees[0]!.commissionRate).toBe(0.0143)
+    expect(fees[0]!.commissionRate).toBe(0.0057)
   })
 
   it('charges the flat fee to each seller separately', () => {
@@ -212,7 +212,7 @@ describe('computeOrderLineFees (D22)', () => {
       new Map(),
       at,
     )
-    expect(fees.map((fee) => fee.commissionAmount)).toEqual(['5.00', '5.00'])
+    expect(fees.map((fee) => fee.commissionAmount)).toEqual(['2.00', '2.00'])
   })
 
   it('returns nothing for no lines', () => {
@@ -225,14 +225,14 @@ describe("a foreign order's fee (F-61)", () => {
 
   it("is not capped by amounts in another currency, and the parts still add up", () => {
     const fees = computeOrderLineFees([line("1.00"), line("2.00")], new Map(), new Date(), undefined, true);
-    expect(fees.map((f) => f.commissionAmount)).toEqual(["1.67", "3.33"]);
+    expect(fees.map((f) => f.commissionAmount)).toEqual(["0.67", "1.33"]);
     expect(fees.map((f) => f.sellerEarning)).toEqual(["1.00", "2.00"]);
     expect(fees[0]!.commissionRate).toBe(0);
   });
 
   it("is the same on a big order, and nothing is taken from the seller's amount", () => {
     const [fee] = computeOrderLineFees([line("10000.00")], new Map(), new Date(), undefined, true);
-    expect(fee).toMatchObject({ commissionAmount: "5.00", sellerEarning: "10000.00" });
+    expect(fee).toMatchObject({ commissionAmount: "2.00", sellerEarning: "10000.00" });
   });
 
   it("stays free for an empty order, and for an exempt seller", () => {
