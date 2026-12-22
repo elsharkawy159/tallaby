@@ -151,7 +151,7 @@ describe.skipIf(!TEST_DATABASE_URL)("store app billing (integration)", { timeout
     const app = testApp(`qa_one_time_${randomUUID().slice(0, 6)}`, { model: "one_time", usdCents: 100, piastres: 100 });
     await setBalance("10.00");
     await db.update(sellerWallet).set({ currency: "USD" }).where(eq(sellerWallet.sellerId, sellerId));
-    expect(await install(app)).toEqual({ success: false, error: "wallet_not_usd" });
+    expect(await install(app)).toEqual({ success: false, error: "wallet_not_egp" });
     await db.update(sellerWallet).set({ currency: "EGP" }).where(eq(sellerWallet.sellerId, sellerId));
     expect(await balance()).toBe(10);
   });

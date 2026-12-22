@@ -35,8 +35,6 @@ export const REFERRAL_PROGRAM: ReferralProgram = "signup_bonus";
 export const REFERRAL_RATE_PERCENT = 25;
 /** EGP 100 per referred seller account, once (owner, 2026-11-12). */
 export const REFERRAL_SIGNUP_BONUS_PIASTRES = 10_000;
-/** Deprecated: the old $5 line. The bonus line is `REFERRAL_QUALIFYING_TOP_UP_PIASTRES` (EGP 200). Removed in task C (the dashboard affiliate card still reads it). */
-export const REFERRAL_SIGNUP_BONUS_THRESHOLD_USD_CENTS = 500;
 /** EGP 500, the smallest withdrawal (owner, 2026-10-29). No referral count is needed since 2026-11-12. */
 export const REFERRAL_MIN_PAYOUT_PIASTRES = 50_000;
 

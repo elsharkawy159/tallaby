@@ -1,14 +1,14 @@
 /**
  * Prices and money maths for the store wallet, plans and AI credits (ROADMAP.md
  * F-55, F-56, F-57). The wallet is EGP since 0217 (docs/plans/egp-pricing.md): every
- * charge is in piastres (`egp-prices.lib.ts`). The US-cent constants and helpers
- * below are LEGACY: history (orders, installs and top-ups priced in USD), Admin AI-cost
- * estimates, and the USD screens that task C removes. Pure and integer-based: piastres,
- * US cents, and rates in 1/10000 of an EGP, so no float ever touches a balance.
+ * charge is in piastres (`egp-prices.lib.ts`). The US-cent helpers below are LEGACY
+ * conversions: history (orders, installs and top-ups priced in USD), competitor prices on
+ * tallaby.com and Admin AI-cost estimates. Pure and integer-based: piastres, US cents, and
+ * rates in 1/10000 of an EGP, so no float ever touches a balance.
  */
 
 import { resolvePlanId, type PlanId } from "../plans";
-import { planUsdCents, type PlanInterval } from "./plan-prices.lib";
+import type { PlanInterval } from "./plan-prices.lib";
 
 export {
   BASIC_MONTHLY_PIASTRES,
@@ -25,21 +25,9 @@ export {
   WHATSAPP_ORDER_STATUS_PIASTRES,
 } from "./egp-prices.lib";
 
-/**
- * Deprecated: the USD wallet's prices and limits. Nothing on the server charges or checks them
- * any more; the dashboard and marketing screens and the emails still import them. Removed in task C
- * of docs/plans/egp-pricing.md.
- */
-export const FREE_ORDER_FEE_USD_CENTS = 3;
-export const BASIC_MONTHLY_USD_CENTS = planUsdCents("basic", "monthly");
-export const PRO_MONTHLY_USD_CENTS = planUsdCents("pro", "monthly");
 export const CREDIT_PACK_CREDITS = 100;
-export const CREDIT_PACK_USD_CENTS = 100;
 /** Extra campaign emails from the wallet (owner, 2026-11-04). */
 export const EMAIL_PACK_EMAILS = 1000;
-export const EMAIL_PACK_USD_CENTS = 150;
-export const TOP_UP_MIN_USD_CENTS = 500;
-export const TOP_UP_MAX_USD_CENTS = 100_000;
 /** Days a Pro seller keeps Pro after a renewal the wallet couldn't pay. */
 export const PLAN_GRACE_DAYS = 3;
 
@@ -47,20 +35,12 @@ export type BillingState = {
   /** Billing is on (`billing_settings.billing_live`, 0217): order lock, plan and app charges, AI credits, email limits. */
   billingLive: boolean;
   /**
-   * Deprecated, equal to `billingLive`; display code (UI, Admin pages) still reads it. Removed in task C
-   * of docs/plans/egp-pricing.md. Server gates read `billingLive`.
-   */
-  usdLive: boolean;
-  /**
    * EGP per USD the one-way wallet conversion used (`billing_settings.egp_conversion_rate`, 0217); null until it ran.
    * The only rate that converts a legacy USD amount (an order's `feeUsdCents`, an install's `price_usd_cents`).
    */
   egpConversionRate: number | null;
   /** EGP per USD: the Admin override, else the latest fetch. Null before the first fetch. Admin AI-cost estimates and marketing only. */
   marketRate: number | null;
-  /** Deprecated with the USD top-up (no VAT on EGP top-ups, owner 2026-12-22); read only by the USD UI until task C. */
-  taxEnabled: boolean;
-  taxRateBps: number;
   /** When the latest market rate was fetched. */
   rateFetchedAt: string | null;
 };
@@ -83,41 +63,9 @@ export function legacyUsdCentsToPiastres(usdCents: number, rate: number | string
   return usdCentsToPiastres(usdCents, value);
 }
 
-/** Piastres at this rate, in US cents, rounded to the nearest cent. */
-export function piastresToUsdCents(piastres: number, rate: number): number {
-  return Math.round((piastres * 10_000) / rateUnits(rate));
-}
-
-/** Deprecated with the USD top-up (there is no VAT or quote on an EGP top-up): read only by the dashboard's USD top-up panel. Removed in task C. */
-export type TopUpQuote = {
-  usdCents: number;
-  rate: number;
-  /** The EGP the top-up is worth, before tax. */
-  basePiastres: number;
-  taxPiastres: number;
-  /** What the seller pays. */
-  totalPiastres: number;
-};
-
-/** Down to a whole pound: 1471.57 EGP is 1471 EGP (owner, 2026-11-04). */
-const wholePounds = (piastres: number) => Math.floor(piastres / 100) * 100;
-
-/** Deprecated, USD top-up only (the server no longer calls it): a top-up at the market rate, no margin (owner, 2026-11-04). Removed in task C. */
-export function quoteTopUp(
-  usdCents: number,
-  state: Pick<BillingState, "marketRate" | "taxEnabled" | "taxRateBps">,
-): TopUpQuote | null {
-  if (!state.marketRate) return null;
-  const rate = state.marketRate;
-  const basePiastres = wholePounds(usdCentsToPiastres(usdCents, rate));
-  const taxPiastres = state.taxEnabled ? wholePounds((basePiastres * state.taxRateBps) / 10_000) : 0;
-  return { usdCents, rate, basePiastres, taxPiastres, totalPiastres: basePiastres + taxPiastres };
-}
-
 /**
- * A USD amount in whole EGP for display, the way /wallet's top-up quote prices it
- * (`quoteTopUp`, before tax): rounded up to the piastre, then down to a whole
- * pound. Under a dollar (the $0.03 order fee) whole pounds would hide the amount,
+ * A USD amount in whole EGP for display: rounded up to the piastre, then down to a whole
+ * pound (1471.57 EGP is 1471 EGP). Under a dollar (the $0.03 order fee) whole pounds would hide the amount,
  * so it keeps the piastres. Display only: nothing is charged from this figure.
  */
 export function usdCentsToApproxEgp(usdCents: number, rate: number): number {
@@ -128,11 +76,11 @@ export function usdCentsToApproxEgp(usdCents: number, rate: number): number {
 }
 
 /**
- * The largest USD amount tallaby.com shows converted to EGP (the top-up maximum,
- * $1,000). Every marketing price must stay at or below it (a test in the
- * ecommerce app's `pricing.lib.test.ts` checks the price tokens).
+ * The largest USD amount tallaby.com shows converted to EGP ($1,000). Every
+ * competitor price must stay at or below it (a test in the marketing app's
+ * `pricing.lib.test.ts` checks the price tokens).
  */
-export const MARKETING_MAX_SHOWN_USD_CENTS = TOP_UP_MAX_USD_CENTS;
+export const MARKETING_MAX_SHOWN_USD_CENTS = 100_000;
 
 /**
  * True when tallaby.com would show a different EGP figure at `next` than at
@@ -168,20 +116,6 @@ export function formatEgpApprox(usdCents: number, rate: number, locale: string):
   const number = egp.toLocaleString("en-US", { minimumFractionDigits: small ? 2 : 0, maximumFractionDigits: small ? 2 : 0 });
   const approx = egp === 0 ? "" : "≈ ";
   return locale.startsWith("ar") ? `${approx}\u2066${number}\u2069 جنيه` : `${approx}${number} EGP`;
-}
-
-export type UsdAmountResult =
-  | { success: true; usdCents: number }
-  | { success: false; error: "invalid" | "too_small" | "too_large" };
-
-/** Deprecated, USD top-up only (the server no longer calls it): a seller-entered USD amount, up to 2 decimals. Removed in task C. */
-export function parseUsdTopUp(raw: unknown): UsdAmountResult {
-  const text = typeof raw === "number" ? String(raw) : typeof raw === "string" ? raw.trim().replace(",", ".") : "";
-  if (!/^\d{1,6}(\.\d{1,2})?$/.test(text)) return { success: false, error: "invalid" };
-  const usdCents = Math.round(Number(text) * 100);
-  if (usdCents < TOP_UP_MIN_USD_CENTS) return { success: false, error: "too_small" };
-  if (usdCents > TOP_UP_MAX_USD_CENTS) return { success: false, error: "too_large" };
-  return { success: true, usdCents };
 }
 
 /**

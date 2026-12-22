@@ -14,7 +14,6 @@ import {
   isPaidActive,
   legacyUsdCentsToPiastres,
   positiveBalanceEntrySql,
-  BASIC_MONTHLY_USD_CENTS,
   BASIC_MONTHLY_PIASTRES,
   CREDIT_PACK_CREDITS,
   CREDIT_PACK_PIASTRES,
@@ -22,35 +21,24 @@ import {
   EMAIL_PACK_EMAILS,
   EMAIL_PACK_PIASTRES,
   FREE_ORDER_FEE_PIASTRES,
-  FREE_ORDER_FEE_USD_CENTS,
   PRO_MONTHLY_PIASTRES,
-  PRO_MONTHLY_USD_CENTS,
   REFERRAL_QUALIFYING_TOP_UP_PIASTRES,
   REMOVE_BRANDING_APP_PIASTRES,
   TOP_UP_MAX_PIASTRES,
-  TOP_UP_MAX_USD_CENTS,
   TOP_UP_MIN_PIASTRES,
-  TOP_UP_MIN_USD_CENTS,
   TOP_UP_PRESETS_PIASTRES,
   WHATSAPP_ORDER_STATUS_PIASTRES,
   minorToAmount,
-  parseUsdTopUp,
-  piastresToUsdCents,
-  quoteTopUp,
   usdCentsToPiastres,
   usdRatesFromResponse,
 } from "./billing.lib";
 import { planPiastres } from "./plan-prices.lib";
-
-const state = { marketRate: 50, taxEnabled: false, taxRateBps: 1400 };
 
 describe("rates", () => {
   it("converts without floats drifting", () => {
     expect(usdCentsToPiastres(500, 51)).toBe(25_500);
     expect(usdCentsToPiastres(3, 50)).toBe(150);
     expect(usdCentsToPiastres(1, 50.0001)).toBe(51);
-    expect(piastresToUsdCents(50_000, 50)).toBe(1000);
-    expect(piastresToUsdCents(500, 50)).toBe(10);
   });
 
   it("rejects implausible rates", () => {
@@ -61,9 +49,9 @@ describe("rates", () => {
 });
 
 describe("EGP display of USD prices", () => {
-  it("matches the top-up quote for whole dollars and keeps piastres under a dollar", () => {
+  it("rounds whole dollars down to a pound and keeps piastres under a dollar", () => {
     for (const cents of [100, 500, 2900, 4321, 100_000]) {
-      expect(usdCentsToApproxEgp(cents, 53.9007)).toBe(quoteTopUp(cents, { ...state, marketRate: 53.9007 })!.basePiastres / 100);
+      expect(usdCentsToApproxEgp(cents, 53.9007)).toBe(Math.floor(Math.ceil((cents * 539_007) / 10_000) / 100));
     }
     expect(usdCentsToApproxEgp(2900, 53.9007)).toBe(1563);
     expect(usdCentsToApproxEgp(3, 53.9007)).toBe(1.62);
@@ -85,49 +73,6 @@ describe("EGP display of USD prices", () => {
     expect(formatEgpApprox(100_000, 50, "ar")).toBe("≈ \u206650,000\u2069 جنيه");
     expect(formatEgpApprox(-3, 50, "ar")).toBe("≈ \u2066-1.50\u2069 جنيه");
     expect(formatEgpApprox(0, 50, "ar")).toBe("\u20660\u2069 جنيه");
-  });
-});
-
-describe("top-up quote", () => {
-  it("prices $5 at the market rate, with no margin and no tax while tax is off", () => {
-    expect(quoteTopUp(500, state)).toEqual({
-      usdCents: 500,
-      rate: 50,
-      basePiastres: 25_000,
-      taxPiastres: 0,
-      totalPiastres: 25_000,
-    });
-  });
-
-  it("rounds the EGP down to a whole pound, never up", () => {
-    // $30 at 49.0523 is 1471.57 EGP.
-    expect(quoteTopUp(3000, { ...state, marketRate: 49.0523 })!.totalPiastres).toBe(147_100);
-  });
-
-  it("adds 14% once when tax is on, in whole pounds", () => {
-    const quote = quoteTopUp(500, { ...state, taxEnabled: true })!;
-    expect(quote.taxPiastres).toBe(3500);
-    expect(quote.totalPiastres).toBe(28_500);
-  });
-
-  it("can't quote before there is a rate", () => {
-    expect(quoteTopUp(500, { ...state, marketRate: null })).toBeNull();
-  });
-});
-
-describe("parseUsdTopUp", () => {
-  it("accepts $5 to $1,000", () => {
-    expect(parseUsdTopUp("5")).toEqual({ success: true, usdCents: 500 });
-    expect(parseUsdTopUp(1000)).toEqual({ success: true, usdCents: 100_000 });
-    expect(parseUsdTopUp("12,50")).toEqual({ success: true, usdCents: 1250 });
-  });
-
-  it("refuses anything else", () => {
-    expect(parseUsdTopUp("4.99")).toEqual({ success: false, error: "too_small" });
-    expect(parseUsdTopUp("1000.01")).toEqual({ success: false, error: "too_large" });
-    expect(parseUsdTopUp("abc")).toEqual({ success: false, error: "invalid" });
-    expect(parseUsdTopUp("-5")).toEqual({ success: false, error: "invalid" });
-    expect(parseUsdTopUp(null)).toEqual({ success: false, error: "invalid" });
   });
 });
 
@@ -262,9 +207,6 @@ describe("effectivePlanId", () => {
     expect(effectivePlanId({ plan: "enterprise", planExpiresAt: "2027-01-01T00:00:00Z" }, now)).toBe("free");
     expect(isPaidActive({ plan: "enterprise" }, now)).toBe(false);
   });
-  it("prices Basic monthly at 1000 cents", () => {
-    expect(BASIC_MONTHLY_USD_CENTS).toBe(1000);
-  });
 });
 
 describe("addPeriod", () => {
@@ -323,14 +265,6 @@ describe("EGP prices in piastres (docs/plans/egp-pricing.md)", () => {
     ]) {
       expect(Number.isInteger(amount)).toBe(true);
     }
-  });
-
-  it("leaves the USD wallet's prices as they are", () => {
-    expect(FREE_ORDER_FEE_USD_CENTS).toBe(3);
-    expect(BASIC_MONTHLY_USD_CENTS).toBe(1000);
-    expect(PRO_MONTHLY_USD_CENTS).toBe(2900);
-    expect(TOP_UP_MIN_USD_CENTS).toBe(500);
-    expect(TOP_UP_MAX_USD_CENTS).toBe(100_000);
   });
 });
 

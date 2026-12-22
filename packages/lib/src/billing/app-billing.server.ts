@@ -73,14 +73,14 @@ export type AppInstallError =
   | "already_installed"
   | "insufficient_balance"
   | "wallet_inactive"
-  /** Can't happen with an EGP-only wallet; kept so the dashboard's error map still compiles (removed in task C). */
-  | "wallet_not_usd";
+  /** The wallet is not in EGP (a USD wallet the conversion has not reached yet). */
+  | "wallet_not_egp";
 
 export type AppInstallResult = { success: true } | { success: false; error: AppInstallError };
 export type AppUninstallResult = { success: true; endsAt: string | null } | { success: false; error: "not_installed" };
 export type AppUsageResult =
   | { charged: true }
-  | { charged: false; reason: "duplicate" | "invalid" | "not_installed" | "insufficient_balance" | "wallet_not_usd" };
+  | { charged: false; reason: "duplicate" | "invalid" | "not_installed" | "insufficient_balance" | "wallet_not_egp" };
 
 const liveInstall = ({ sellerId, storeId, appKey }: AppTarget) =>
   and(
@@ -158,10 +158,10 @@ async function monthlyPeriodPaid(tx: Tx, target: AppTarget, periodStart: Date): 
   return Boolean(paid);
 }
 
-function walletRefusal(error: unknown): "insufficient_balance" | "wallet_inactive" | "wallet_not_usd" | null {
+function walletRefusal(error: unknown): "insufficient_balance" | "wallet_inactive" | "wallet_not_egp" | null {
   if (error instanceof StoreWalletLimitError) return "insufficient_balance";
   if (error instanceof StoreWalletNotActiveError) return "wallet_inactive";
-  if (error instanceof StoreWalletCurrencyError) return "wallet_not_usd";
+  if (error instanceof StoreWalletCurrencyError) return "wallet_not_egp";
   return null;
 }
 
@@ -308,7 +308,7 @@ export async function chargeAppUsage(target: AppTarget & { eventId: string; quan
   } catch (error) {
     if (error instanceof DuplicateStoreWalletEntryError) return { charged: false, reason: "duplicate" };
     const refusal = walletRefusal(error);
-    if (refusal === "wallet_not_usd") return { charged: false, reason: "wallet_not_usd" };
+    if (refusal === "wallet_not_egp") return { charged: false, reason: "wallet_not_egp" };
     if (refusal) return { charged: false, reason: "insufficient_balance" };
     throw error;
   }

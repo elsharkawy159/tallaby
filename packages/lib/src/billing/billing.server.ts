@@ -19,11 +19,8 @@ export async function getBillingState(): Promise<BillingState> {
   const egpRate = settings?.egpConversionRate ? Number(settings.egpConversionRate) : null;
   return {
     billingLive,
-    usdLive: billingLive,
     egpConversionRate: egpRate !== null && Number.isFinite(egpRate) && egpRate > 0 ? egpRate : null,
     marketRate: override ?? fetched ?? (settings?.conversionRate ? Number(settings.conversionRate) : null),
-    taxEnabled: settings?.taxEnabled === true,
-    taxRateBps: settings?.taxRateBps ?? 1400,
     rateFetchedAt: latest?.fetchedAt ?? null,
   };
 }
@@ -63,11 +60,10 @@ export async function refreshExchangeRate(
   }
 }
 
-/** Admin › Billing: an optional fixed rate (and, for old callers, the tax switch, unused since EGP top-ups have no VAT). Numbers already validated by the caller. */
+/** Admin › Billing: an optional fixed rate. Numbers already validated by the caller. */
 export async function updateBillingSettings(
   input: {
     rateOverride: number | null;
-    taxEnabled?: boolean;
     updatedBy: string;
   },
   q: Pick<typeof db, "update"> = db,
@@ -76,7 +72,6 @@ export async function updateBillingSettings(
     .update(billingSettings)
     .set({
       rateOverride: input.rateOverride === null ? null : input.rateOverride.toFixed(4),
-      ...(input.taxEnabled === undefined ? {} : { taxEnabled: input.taxEnabled }),
       updatedBy: input.updatedBy,
       updatedAt: new Date().toISOString(),
     })

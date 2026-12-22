@@ -27,12 +27,11 @@ export function parseStoreTopUpReference(reference: string | null | undefined): 
 /**
  * What a top-up puts in the wallet: the EGP paid, always (wallets are EGP since 0217, no VAT on
  * top-ups). The USD credit columns of a top-up from before the conversion are history; `billing_switch_to_egp`
- * clears them on the ones still waiting. The `currency` type keeps its USD member only for callers that
- * still compare it (removed in task C of docs/plans/egp-pricing.md).
+ * clears them on the ones still waiting.
  */
 export function topUpCredit(topUp: { amount: string; creditAmount?: string | null; creditCurrency?: string | null }): {
   amount: string;
-  currency: "EGP" | "USD";
+  currency: "EGP";
 } {
   return { amount: topUp.amount, currency: "EGP" };
 }

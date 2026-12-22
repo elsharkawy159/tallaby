@@ -182,17 +182,6 @@ async function notifyCommissionEarned(tx: Tx, referrerId: string, amount: string
 }
 
 /**
- * A referred seller's succeeded top-ups in USD, as numeric SQL for display only
- * (the /earn page still formats it as dollars until task C of docs/plans/egp-pricing.md moves it to EGP).
- * `alias` is a fixed sellers alias written in code, never input.
- */
-export function toppedUpUsdSql(alias: "r") {
-  return sql.raw(`(SELECT round(coalesce(sum(CASE WHEN t.credit_currency = 'USD' AND t.credit_amount IS NOT NULL THEN t.credit_amount
-      ELSE t.amount / nullif((SELECT b.conversion_rate FROM billing_settings b WHERE b.id), 0) END), 0), 2)
-    FROM seller_wallet_top_ups t WHERE t.seller_id = ${alias}.id AND t.status = 'succeeded')`);
-}
-
-/**
  * A referred seller's succeeded top-ups in EGP, as numeric SQL: EGP credits as they
  * are, USD credits (history) at `egp_conversion_rate` (a NULL rate leaves them out of the sum, so no bonus is guessed
  * from them). The qualifying test uses this. `alias` is a fixed sellers alias written in code, never input.
@@ -246,8 +235,6 @@ export type ReferralRow = {
   storeName: string | null;
   signedUpAt: string | null;
   stores: number;
-  /** Deprecated, display only: USD of succeeded top-ups (old EGP ones at the USD switch rate); moves to EGP in task C. */
-  toppedUp: string;
   /** EGP of succeeded top-ups: EGP credits as they are, old USD credits at `egp_conversion_rate` (what /earn shows). */
   toppedUpEgp: string;
   /** Reached EGP 200 (the bonus line; paid by percentage when that was before 2026-11-12). */
@@ -326,13 +313,12 @@ export async function getReferralOverview(sellerId: string, q: Queryable = db): 
       .where(eq(referralPayouts.referrerSellerId, sellerId))
       .orderBy(sql`${referralPayouts.createdAt} DESC`)
       .limit(20),
-    q.execute<{ store_name: string | null; signed_up_at: string | null; stores: number; topped_up: string; topped_up_egp: string; commission: string }>(sql`
+    q.execute<{ store_name: string | null; signed_up_at: string | null; stores: number; topped_up_egp: string; commission: string }>(sql`
       SELECT
         (SELECT st.name FROM stores st WHERE st.seller_id = r.id AND st.deleted_at IS NULL
           ORDER BY st.is_primary DESC, st.created_at ASC LIMIT 1) AS store_name,
         coalesce(r.referred_at, r.created_at)::text AS signed_up_at,
         (SELECT count(*)::int FROM stores st WHERE st.seller_id = r.id AND st.deleted_at IS NULL) AS stores,
-        ${toppedUpUsdSql("r")}::text AS topped_up,
         ${toppedUpEgpSql("r")}::text AS topped_up_egp,
         coalesce((SELECT sum(c.amount) FROM referral_commissions c
           WHERE c.referred_seller_id = r.id AND c.referrer_seller_id = ${sellerId} AND c.status = 'earned'), 0)::text AS commission
@@ -360,12 +346,11 @@ export async function getReferralOverview(sellerId: string, q: Queryable = db): 
     }),
     openPayout,
     payouts,
-    referrals: (referralRows as unknown as { store_name: string | null; signed_up_at: string | null; stores: number; topped_up: string; topped_up_egp: string; commission: string }[]).map(
+    referrals: (referralRows as unknown as { store_name: string | null; signed_up_at: string | null; stores: number; topped_up_egp: string; commission: string }[]).map(
       (r) => ({
         storeName: r.store_name,
         signedUpAt: r.signed_up_at,
         stores: Number(r.stores),
-        toppedUp: fromPiastres(toPiastres(r.topped_up)),
         toppedUpEgp: fromPiastres(toPiastres(r.topped_up_egp)),
         qualified: toPiastres(r.topped_up_egp) >= REFERRAL_QUALIFYING_TOP_UP_PIASTRES,
         commission: fromPiastres(toPiastres(r.commission)),
