@@ -4,7 +4,7 @@ import { getStoreApp } from "@workspace/lib/integrations";
 import { appPrimaryAction, appState, type AppCenterStoreState } from "../../(main)/stores/[storeId]/apps/app-center.lib";
 import { installLinkPath, installOffer, preselectedInstallStore, type InstallOffer } from "./install-app.lib";
 
-const EMPTY: AppCenterStoreState = { integrations: [], installs: [], requests: [], googleSheetsEnabled: true, billingLive: true, walletUsdCents: 1000 };
+const EMPTY: AppCenterStoreState = { integrations: [], installs: [], requests: [], googleSheetsEnabled: true, billingLive: true, walletPiastres: 100000 };
 
 /** What the pop-up offers for an app in a store with this state. */
 function offer(id: string, store: Partial<AppCenterStoreState> = {}): InstallOffer {
@@ -33,8 +33,8 @@ describe("installOffer", () => {
   });
 
   it("asks for a top-up when the wallet can't pay, and never from a Pro seller for a Pro app", () => {
-    expect(offer("remove_branding", { walletUsdCents: 0 })).toBe("top_up");
-    expect(offer("remove_branding", { walletUsdCents: 0, isPro: true })).toBe("install");
+    expect(offer("remove_branding", { walletPiastres: 0 })).toBe("top_up");
+    expect(offer("remove_branding", { walletPiastres: 0, isPro: true })).toBe("install");
     expect(offer("remove_branding", { billingLive: false })).toBe("unavailable");
   });
 

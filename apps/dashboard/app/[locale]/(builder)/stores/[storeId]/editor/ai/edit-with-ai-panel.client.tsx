@@ -41,7 +41,7 @@ export function EditWithAiPanel({
   apiRef: RefObject<EditorAssistantApi | null>;
   chat: EditWithAiChat;
   storeId: string;
-  /** AI credits left; null hides the chip (credits don't apply before the USD switch). */
+  /** AI credits left; null hides the chip (credits don't apply while billing is off). */
   credits: number | null;
   /** The translate card's button (the editor's AI translation). */
   onTranslateSite?: () => Promise<TranslateOutcome>;

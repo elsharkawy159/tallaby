@@ -610,7 +610,7 @@ describe("editWithAiTurn", () => {
       expect(mocks.logAiUsage).toHaveBeenCalledWith(expect.objectContaining({ feature: "agent_products", status: "blocked", errorCode: "no_credits" }));
     });
 
-    it("claims nothing before the USD switch", async () => {
+    it("claims nothing while billing is off", async () => {
       mocks.getBillingState.mockResolvedValue({ billingLive: false });
       mocks.runStoreAgentTurn.mockResolvedValue({ text: "Proposed", proposals: [], rejected: [], reads: [], steps: 1 });
       const result = await editWithAiTurn(STORE_ID, input({ message: "add this product, price 450" }));
@@ -702,7 +702,7 @@ describe("editWithAiTurn", () => {
     expect(mocks.claimAiCredits).not.toHaveBeenCalled();
   });
 
-  it("reports no credits before the USD switch", async () => {
+  it("reports no credits while billing is off", async () => {
     mocks.getBillingState.mockResolvedValue({ billingLive: false });
     const result = await editWithAiTurn(STORE_ID, input());
     expect(result).toMatchObject({ success: true, data: { creditsUsed: 0, creditsRemaining: null } });

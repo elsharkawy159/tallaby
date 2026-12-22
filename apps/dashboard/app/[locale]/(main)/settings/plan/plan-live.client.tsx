@@ -1,40 +1,36 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { Link } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Check, LoaderCircle, Minus, Plus, Sparkles } from "lucide-react";
 import {
   CREDIT_PACK_CREDITS,
-  CREDIT_PACK_USD_CENTS,
+  CREDIT_PACK_PIASTRES,
   EMAIL_PACK_EMAILS,
-  EMAIL_PACK_USD_CENTS,
-  FREE_ORDER_FEE_USD_CENTS,
-  BASIC_MONTHLY_USD_CENTS,
-  TOP_UP_MIN_USD_CENTS,
+  EMAIL_PACK_PIASTRES,
+  FREE_ORDER_FEE_PIASTRES,
+  BASIC_MONTHLY_PIASTRES,
+  TOP_UP_MIN_PIASTRES,
 } from "@workspace/lib/billing";
-import type { PlanInterval, PriceCurrency } from "@workspace/lib/billing/plan-prices";
+import type { PlanInterval } from "@workspace/lib/billing/plan-prices";
 import type { AiCreditStatus } from "@workspace/lib/billing/credits";
 import { AI_CREDITS_WEEKLY_NOT_ACTIVATED, aiCreditsMonthlyShown } from "@workspace/lib/plans";
 import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.client";
 import { Note, PageContainer, PageHeader, SellerButton, SellerCard, Tag } from "@/components/seller-ui";
-import { formatDate, formatNumber } from "@/lib/i18n/format";
+import { formatDate, formatNumber, formatPiastres } from "@/lib/i18n/format";
 import { aiCreditsReset } from "@/lib/billing/ai-credits-reset.lib";
-import { formatUsdShort } from "@/lib/billing/order-lock-copy.lib";
-import { PRICE_CURRENCIES, parsePriceCurrency, priceCurrencyCookie } from "@/lib/billing/price-currency.lib";
 import { cn } from "@/lib/utils";
-import { PAID_NAMES, buildPlanPage, planErrorView, spendableCents, type PlanCardAction, type PlanCardModel, type PlanSellerState, type TopUpPrompt } from "./plan.lib";
+import { PAID_NAMES, buildPlanPage, planErrorView, spendablePiastres, type PlanCardAction, type PlanCardModel, type PlanSellerState, type TopUpPrompt } from "./plan.lib";
 import { buyCreditPacksAction, schedulePlanAction, startPlanAction, undoPlanChangeAction, type PlanActionState } from "./plan.server";
 
 export type PlanLiveProps = {
   planState: PlanSellerState;
-  /** Display currency (cookie, else country, else USD). The wallet always pays in USD. */
-  currency: PriceCurrency;
   credits: AiCreditStatus;
   walletBalance: number;
-  /** How far below zero a plan charge may take the wallet, in US cents (`seller_wallet.negative_limit`, NULL = 0). */
-  overdraftCents?: number;
+  /** How far below zero a plan charge may take the wallet, in piastres (`seller_wallet.negative_limit`, NULL = 0). */
+  overdraftPiastres?: number;
   /** Null for a seller who isn't activated: no order numbers yet (ROADMAP.md F-68). */
   ordersLast30Days: number | null;
 };
@@ -44,33 +40,30 @@ type ConfirmableAction = Extract<PlanCardAction, { kind: "start" | "upgrade" | "
 /**
  * Plan & usage once the new pricing is live (ROADMAP.md F-55e; Basic plan
  * design). The seller's own numbers come first, then Free, Basic and Pro with a
- * monthly / yearly switch and prices in their currency, next to what the USD
- * wallet really pays. Which button a card has comes from `plan.lib.ts`; the
+ * monthly / yearly switch and prices in EGP, which is also what the wallet
+ * pays. Which button a card has comes from `plan.lib.ts`; the
  * server action decides again and charges.
  */
 export function PlanLive(props: PlanLiveProps) {
-  const { planState, credits, walletBalance, overdraftCents = 0, ordersLast30Days } = props;
+  const { planState, credits, walletBalance, overdraftPiastres = 0, ordersLast30Days } = props;
   const t = useTranslations("planLive");
   const locale = useLocale();
-  // Every amount paid from (or into) the USD store wallet shows in dollars (owner, 2026-11-27).
-  const usd = (cents: number) => formatUsdShort(cents, locale);
-  const walletCents = Math.round(walletBalance * 100);
+  const egp = (piastres: number) => formatPiastres(piastres, locale);
+  const walletPiastres = Math.round(walletBalance * 100);
   const [isPending, startTransition] = useTransition();
-  const [currency, setCurrency] = useState<PriceCurrency>(props.currency);
   const [interval, setBillingInterval] = useState<PlanInterval>(planState.planInterval === "yearly" ? "yearly" : "monthly");
   const [confirm, setConfirm] = useState<ConfirmableAction | null>(null);
   const [shortfall, setShortfall] = useState<TopUpPrompt | null>(null);
   const [packs, setPacks] = useState(1);
-  const currencyId = useId();
 
-  const model = buildPlanPage(planState, { interval, currency, locale, walletCents, overdraftCents });
+  const model = buildPlanPage(planState, { interval, locale, walletPiastres, overdraftPiastres });
   const paid = model.current !== "free";
   const currentName = paid ? PAID_NAMES[model.current as keyof typeof PAID_NAMES] : null;
 
-  const freeCost = (ordersLast30Days ?? 0) * FREE_ORDER_FEE_USD_CENTS;
-  const basicSaves = freeCost > BASIC_MONTHLY_USD_CENTS;
-  const packCost = packs * CREDIT_PACK_USD_CENTS;
-  const canAffordPacks = walletCents >= packCost;
+  const freeCost = (ordersLast30Days ?? 0) * FREE_ORDER_FEE_PIASTRES;
+  const basicSaves = freeCost > BASIC_MONTHLY_PIASTRES;
+  const packCost = packs * CREDIT_PACK_PIASTRES;
+  const canAffordPacks = walletPiastres >= packCost;
   const format1000 = formatNumber(EMAIL_PACK_EMAILS, locale);
   // monthlyAllowance / monthlyRemaining hold the WEEKLY pool (names predate the weekly switch).
   const reset = credits.stopped ? null : aiCreditsReset(credits.resetsAt, locale);
@@ -85,18 +78,10 @@ export function PlanLive(props: PlanLiveProps) {
         toast.success(done);
         return;
       }
-      const view = planErrorView(result.error, action, spendableCents(walletCents, overdraftCents), locale);
+      const view = planErrorView(result.error, action, spendablePiastres(walletPiastres, overdraftPiastres), locale);
       setShortfall(result.error === "insufficient_balance" ? view.topUp : null);
       toast.error(t(view.messageKey));
     });
-
-  const pickCurrency = (value: string) => {
-    const next = parsePriceCurrency(value);
-    if (!next) return;
-    setCurrency(next);
-    // The same cookie as tallaby.com's switcher, so both show the seller's choice.
-    document.cookie = priceCurrencyCookie(next, { host: window.location.host, production: process.env.NODE_ENV === "production" });
-  };
 
   const runConfirmed = (action: ConfirmableAction) => {
     if (action.kind === "start" || action.kind === "upgrade") {
@@ -153,10 +138,10 @@ export function PlanLive(props: PlanLiveProps) {
               </h2>
               <p className="mt-1.5 max-w-prose text-pretty text-sm text-white/75">
                 {currentName
-                  ? t("paidSummary", { fees: usd(freeCost), plan: currentName })
+                  ? t("paidSummary", { fees: egp(freeCost), plan: currentName })
                   : basicSaves
-                    ? t("freeButBasicSaves", { fees: usd(freeCost), saves: usd(freeCost - BASIC_MONTHLY_USD_CENTS) })
-                    : t("freeIsRight", { fees: usd(freeCost) })}
+                    ? t("freeButBasicSaves", { fees: egp(freeCost), saves: egp(freeCost - BASIC_MONTHLY_PIASTRES) })
+                    : t("freeIsRight", { fees: egp(freeCost) })}
               </p>
             </>
           )}
@@ -174,7 +159,7 @@ export function PlanLive(props: PlanLiveProps) {
         </Note>
       )}
 
-      {/* Interval and currency. */}
+      {/* Interval. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label={t("intervalLabel")} className="inline-flex rounded-full bg-(--s-fill) p-1">
           {(["monthly", "yearly"] as const).map((value) => (
@@ -195,23 +180,6 @@ export function PlanLive(props: PlanLiveProps) {
             </button>
           ))}
         </div>
-        <div className="inline-flex items-center gap-2 text-[13px]">
-          <label htmlFor={currencyId} className="font-semibold text-(--s-muted)">
-            {t("currencyLabel")}
-          </label>
-          <select
-            id={currencyId}
-            value={currency}
-            onChange={(event) => pickCurrency(event.target.value)}
-            className="h-9 rounded-full border-[1.5px] border-(--s-field) bg-(--s-surface) ps-3 pe-8 text-[13px] font-semibold text-(--s-ink)"
-          >
-            {PRICE_CURRENCIES.map((code) => (
-              <option key={code} value={code}>
-                {t(`currencies.${code}`)}
-              </option>
-            ))}
-          </select>
-        </div>
       </div>
 
       {/* Free, Basic, Pro. */}
@@ -230,7 +198,7 @@ export function PlanLive(props: PlanLiveProps) {
         ))}
       </div>
       <p className="-mt-1 text-pretty text-xs text-(--s-subtle)">
-        {t("emailsExtra", { price: usd(EMAIL_PACK_USD_CENTS), emails: format1000 })}
+        {t("emailsExtra", { price: egp(EMAIL_PACK_PIASTRES), emails: format1000 })}
       </p>
 
       {shortfall && (
@@ -271,8 +239,8 @@ export function PlanLive(props: PlanLiveProps) {
         {credits.notActivated && (
           <Note tone="amber" className="mt-3">
             {credits.stopped
-              ? t("creditsStopped", { full: aiCreditsMonthlyShown("free"), min: usd(TOP_UP_MIN_USD_CENTS) })
-              : t("creditsNotActivated", { locked: AI_CREDITS_WEEKLY_NOT_ACTIVATED * 4, full: aiCreditsMonthlyShown("free"), min: usd(TOP_UP_MIN_USD_CENTS) })}{" "}
+              ? t("creditsStopped", { full: aiCreditsMonthlyShown("free"), min: egp(TOP_UP_MIN_PIASTRES) })
+              : t("creditsNotActivated", { locked: AI_CREDITS_WEEKLY_NOT_ACTIVATED * 4, full: aiCreditsMonthlyShown("free"), min: egp(TOP_UP_MIN_PIASTRES) })}{" "}
             <Link href="/wallet" className="underline underline-offset-2">
               {t("topUpFirst")}
             </Link>
@@ -310,7 +278,7 @@ export function PlanLive(props: PlanLiveProps) {
               onClick={() => act(() => buyCreditPacksAction(packs), t("bought", { count: packs * CREDIT_PACK_CREDITS }))}
             >
               {isPending && <LoaderCircle className="animate-spin" aria-hidden />}
-              {t("buy", { amount: usd(packCost) })}
+              {t("buy", { amount: egp(packCost) })}
             </SellerButton>
           ) : (
             <SellerButton asChild variant="outline">
@@ -358,7 +326,7 @@ function PlanCard({
   const { action, limits } = card;
   const yearly = card.id !== "free" && interval === "yearly";
   const lines = [
-    t("feeLine", { fee: limits.orderFeeCents > 0 ? formatUsdShort(limits.orderFeeCents, locale) : t("noFee") }),
+    t("feeLine", { fee: limits.orderFeePiastres > 0 ? formatPiastres(limits.orderFeePiastres, locale) : t("noFee") }),
     t("storesLine", { count: limits.stores }),
     t("creditsLine", { count: creditsShown }),
     t("emailsLine", { count: limits.emails }),
@@ -384,9 +352,6 @@ function PlanCard({
         <bdi>{t(yearly ? "priceYearly" : "priceMonthly", { price: card.priceText })}</bdi>
       </p>
       {card.perMonthText && <p className="text-xs text-(--s-subtle)">{t("perMonth", { price: card.perMonthText })}</p>}
-      {card.debitText && card.debitKey && (
-        <p className="mt-1 text-xs font-semibold text-(--s-muted)">{t(card.debitKey, { amount: card.debitText })}</p>
-      )}
       <ul className="mt-3.5 flex flex-1 flex-col gap-2.5 text-[13px] text-(--s-body)">
         {lines.map((line) => (
           <li key={line} className="flex items-start gap-2">

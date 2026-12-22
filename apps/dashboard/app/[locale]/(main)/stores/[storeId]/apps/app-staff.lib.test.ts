@@ -13,7 +13,7 @@ describe("staff app policy", () => {
   });
 
   it("keeps every app that can charge the wallet with the owner", () => {
-    for (const app of APPS.filter((a) => a.pricing.model !== "free" || a.orderStatusUsdCents !== undefined)) {
+    for (const app of APPS.filter((a) => a.pricing.model !== "free" || a.orderStatusPiastres !== undefined)) {
       expect(staffMayUseApp(app)).toBe(false);
     }
     for (const id of ["remove_branding", "whatsapp", "customer_notifications"]) expect(staffMayUseApp(getApp(id)!)).toBe(false);

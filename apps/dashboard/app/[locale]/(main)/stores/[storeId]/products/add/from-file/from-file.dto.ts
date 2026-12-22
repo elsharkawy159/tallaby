@@ -218,7 +218,7 @@ export type BulkStatus =
   | {
       ok: true;
       aiEnabled: boolean;
-      /** False before the USD switch: AI runs on the daily limit alone, like the autofill. */
+      /** False while billing is off: AI runs on the daily limit alone, like the autofill. */
       creditsLive: boolean;
       creditsLeft: number | null;
       /** AI calls left today; each writes up to `batchSize` products. */

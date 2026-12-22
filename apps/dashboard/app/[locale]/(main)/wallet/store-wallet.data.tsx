@@ -14,13 +14,12 @@ import { getLocale, getTranslations } from "next-intl/server";
 
 import { getFeeTrialStatus } from "@workspace/lib/sellers";
 import { cn } from "@workspace/ui/lib/utils";
-import { loadBillingState } from "@/lib/billing/billing-state.server";
 import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { IconTile, Note, Row, Rows, SellerCard, SellerCardHeader } from "@/components/seller-ui";
 import { PageHelpButton } from "@/components/seller-ui/page-help-button.client";
 import { formatDate } from "@/lib/i18n/format";
 import { getStoreWalletOverview } from "./store-wallet.server";
-import { FEE_PER_ORDER_EGP, FEE_PER_ORDER_USD, orderCountValues, ordersCovered, walletMoney } from "./store-wallet.lib";
+import { FEE_PER_ORDER_EGP, orderCountValues, ordersCovered, walletMoney } from "./store-wallet.lib";
 import { TopUpPanel } from "./top-up.client";
 
 /** The runway bar is full at this many orders. */
@@ -28,7 +27,6 @@ const RUNWAY_FULL_ORDERS = 200;
 
 /** Below this (EGP) the notice gets stronger (D21 / P6-08). Optional purchases stop at the wallet's limit. */
 const NEGATIVE_ALERT_EGP = -500;
-const NEGATIVE_ALERT_USD = -10;
 
 /**
  * Store wallet (PLAN.md §13.4, P6-06): signed balance, trial, how the fee works
@@ -41,20 +39,17 @@ export async function StoreWalletSection({
   sellerId: string;
   openTopUp?: boolean;
 }) {
-  const [overview, topUps, gift, t, locale, billing, feeOnDelivery] = await Promise.all([
+  const [overview, topUps, gift, t, locale, feeOnDelivery] = await Promise.all([
     getStoreWalletOverview(sellerId),
     listManualStoreTopUps(sellerId),
     // The welcome gift (0119); a missing table before the migration shows nothing.
     getWelcomeGiftStatus(sellerId).catch(() => null),
     getTranslations("storeWallet"),
     getLocale(),
-    loadBillingState(),
     // The fee is taken on delivery (or after 14 days) while this is on (owner, 2026-11-26).
     isSwitchOn("fee_on_delivery"),
   ]);
   if (!overview) return null;
-  const usd = overview.currency === "USD";
-  // The balance stays in the wallet's own currency: dollars on a USD wallet (owner, 2026-11-09).
   const money = (value: string | number) => walletMoney(value, overview.currency, locale);
 
   const balance = Number(overview.balance);
@@ -63,7 +58,7 @@ export async function StoreWalletSection({
     feeTrialStartedAt: overview.trial.startedAt,
     feeTrialEndsAt: overview.trial.endsAt,
   });
-  const runway = ordersCovered(balance, overview.currency);
+  const runway = ordersCovered(balance);
   const pendingTotal = topUps
     .filter((r) => r.status === "pending")
     .reduce((sum, r) => sum + Number(r.amount), 0);
@@ -114,7 +109,7 @@ export async function StoreWalletSection({
                 <span>{t("runway", orderCountValues(runway, locale))}</span>
                 <span>
                   {t("orderFee")}{" "}
-                  <bdi className="font-montserrat font-bold text-white">{money(usd ? FEE_PER_ORDER_USD : FEE_PER_ORDER_EGP)}</bdi>
+                  <bdi className="font-montserrat font-bold text-white">{money(FEE_PER_ORDER_EGP)}</bdi>
                 </span>
               </div>
               <span className="h-2 overflow-hidden rounded-full bg-white/12" aria-hidden>
@@ -130,12 +125,11 @@ export async function StoreWalletSection({
 
       {balance < 0 && (
         <Note tone="danger" icon={AlertTriangle} className="text-[13px]">
-          {balance <= (usd ? NEGATIVE_ALERT_USD : NEGATIVE_ALERT_EGP) ? t("negativeStrong") : t("negative")}
+          {balance <= NEGATIVE_ALERT_EGP ? t("negativeStrong") : t("negative")}
         </Note>
       )}
 
       <TopUpPanel
-        billing={usd ? billing : null}
         sellerId={sellerId}
         disabled={overview.status !== "active"}
         defaultOpen={openTopUp}
@@ -207,22 +201,20 @@ export async function StoreWalletSection({
                 />
               </summary>
               <p className="mt-2.5 text-pretty text-[12.5px] leading-[1.8] text-(--s-muted)">
-                {usd ? t(feeOnDelivery ? "howUsdOnDelivery" : "howUsd", { fee: money(FEE_PER_ORDER_USD) }) : t("how")}
+                {t(feeOnDelivery ? "howOnDelivery" : "how", { fee: money(FEE_PER_ORDER_EGP) })}
               </p>
-              {usd && (
-                <ul className="mt-2.5 flex flex-col gap-1.5 text-[12.5px] text-(--s-muted)">
-                  <li className="flex justify-between gap-3 rounded-xl bg-(--s-tint) px-3 py-2">
-                    <span>{t("howFree")}</span>
-                    <b className="text-(--s-ink)">
-                      <bdi className="font-montserrat">{money(FEE_PER_ORDER_USD)}</bdi> / {t("howPerOrder")}
-                    </b>
-                  </li>
-                  <li className="flex justify-between gap-3 rounded-xl bg-(--s-tint) px-3 py-2">
-                    <span>{t("howPro")}</span>
-                    <b className="text-(--s-ink)">{t("howProValue")}</b>
-                  </li>
-                </ul>
-              )}
+              <ul className="mt-2.5 flex flex-col gap-1.5 text-[12.5px] text-(--s-muted)">
+                <li className="flex justify-between gap-3 rounded-xl bg-(--s-tint) px-3 py-2">
+                  <span>{t("howFree")}</span>
+                  <b className="text-(--s-ink)">
+                    <bdi className="font-montserrat">{money(FEE_PER_ORDER_EGP)}</bdi> / {t("howPerOrder")}
+                  </b>
+                </li>
+                <li className="flex justify-between gap-3 rounded-xl bg-(--s-tint) px-3 py-2">
+                  <span>{t("howPro")}</span>
+                  <b className="text-(--s-ink)">{t("howProValue")}</b>
+                </li>
+              </ul>
             </details>
           </>
         }

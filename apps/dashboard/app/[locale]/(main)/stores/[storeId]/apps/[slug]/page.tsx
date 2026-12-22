@@ -185,9 +185,9 @@ async function AppDetailPageContent({ params }: { params: Promise<{ storeId: str
             <Row label={t("detail.pricing")}>
               <AppPrice appId={manifest.id} freeWithPro={current.freeWithPro} />
             </Row>
-            {manifest.orderStatusUsdCents && (
+            {manifest.orderStatusPiastres && (
               <Row label={t("detail.orderStatus")}>
-                <PackPrice usdCents={manifest.orderStatusUsdCents} />
+                <PackPrice piastres={manifest.orderStatusPiastres} />
               </Row>
             )}
             <Row label={t("detail.plans")}>{bothPlans ? t("detail.allPlans") : manifest.plans.join(", ")}</Row>

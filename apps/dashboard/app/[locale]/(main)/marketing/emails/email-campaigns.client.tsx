@@ -4,8 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { EMAIL_PACK_EMAILS, EMAIL_PACK_USD_CENTS, TOP_UP_MIN_USD_CENTS } from "@workspace/lib/billing";
-import { useEgpRate } from "@/components/egp-rate.client";
+import { EMAIL_PACK_EMAILS, EMAIL_PACK_PIASTRES, TOP_UP_MIN_PIASTRES } from "@workspace/lib/billing";
 import type { EmailAllowance } from "@workspace/lib/email-campaigns/server";
 import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.client";
 import { ArrowLeft, Ban, Check, Eye, LoaderCircle, Mail, Pencil, Plus, Send, SendHorizonal, Trash2, Undo2, Users } from "lucide-react";
@@ -65,7 +64,7 @@ import type {
   StoreCampaign,
   WinbackOverview,
 } from "@workspace/lib/email-campaigns/server";
-import { formatDateTime, formatNumber, formatUsdPrice } from "@/lib/i18n/format";
+import { formatDateTime, formatNumber, formatPiastres } from "@/lib/i18n/format";
 import { useWholeNumberInput } from "@/components/form/whole-number.client";
 import type { WholeNumberRange } from "@/components/form/whole-number.lib";
 import {
@@ -108,7 +107,7 @@ type Props = {
   storeLive: boolean;
   limits: EmailCampaignLimits;
   allowance: EmailAllowance;
-  /** Automatic win-back emails don't go out (the email policy, after the USD switch). */
+  /** Automatic win-back emails don't go out (the email policy). */
   winbackPaused: boolean;
   /** False for a staff member (F-09d): buying emails and topping up the wallet are the owner's. Default true. */
   canBuy?: boolean;
@@ -146,7 +145,6 @@ const toContent = (d: Draft) => ({
 export function EmailCampaignsView({ storeId, storeName, storeLive, limits, allowance, winbackPaused, canBuy = true, data }: Props) {
   const t = useTranslations("emailCampaigns");
   const locale = useLocale();
-  const egpRate = useEgpRate();
   const router = useRouter();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ kind: "delete" | "cancel"; id: string } | null>(null);
@@ -208,7 +206,7 @@ export function EmailCampaignsView({ storeId, storeName, storeLive, limits, allo
 
       {allowance.locked ? (
         <Note tone="amber">
-          {allowance.pendingReview ? t("allowance.pending") : t("allowance.locked", { min: formatUsdPrice(TOP_UP_MIN_USD_CENTS, locale, egpRate) })}{" "}
+          {allowance.pendingReview ? t("allowance.pending") : t("allowance.locked", { min: formatPiastres(TOP_UP_MIN_PIASTRES, locale) })}{" "}
           {!allowance.pendingReview && canBuy && (
             <Link href="/wallet" className="-my-2 inline-block py-2 underline underline-offset-2">
               {t("allowance.topUp")}
@@ -1004,15 +1002,13 @@ function EmptyCard({ title, body }: { title: string; body: string }) {
 function EmailAllowanceLine({ allowance, canBuy }: { allowance: EmailAllowance; canBuy: boolean }) {
   const t = useTranslations("emailCampaigns.allowance");
   const tErrors = useTranslations("emailCampaigns.errors");
-  const egpRate = useEgpRate();
   const locale = useLocale();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const values = {
     emails: new Intl.NumberFormat(locale).format(EMAIL_PACK_EMAILS),
-    // In EGP at the live rate (owner, 2026-11-09); the pack is still charged in USD.
-    price: formatUsdPrice(EMAIL_PACK_USD_CENTS, locale, egpRate),
+    price: formatPiastres(EMAIL_PACK_PIASTRES, locale),
   };
   const buy = () =>
     startTransition(async () => {

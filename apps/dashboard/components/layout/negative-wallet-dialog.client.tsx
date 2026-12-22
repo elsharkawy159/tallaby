@@ -13,7 +13,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@workspace/ui/components/dialog";
-import { formatWalletMoney, moneyDir } from "@/lib/i18n/format";
+import { FREE_ORDER_FEE_PIASTRES } from "@workspace/lib/billing";
+import { formatMoney, formatWalletMoney, moneyDir } from "@/lib/i18n/format";
 
 /** Per browser session: closing the pop-up hides it until the next session. */
 const DISMISSED_KEY = "tallaby:negative-wallet-dialog";
@@ -29,8 +30,7 @@ export function NegativeWalletDialog({ balance, currency }: { balance: number | 
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
-  // At a few cents a fee, a tiny debt isn't worth a pop-up asking for a $5 top-up.
-  const negative = balance != null && balance <= (currency === "USD" ? -1 : -0.01);
+  const negative = balance != null && balance <= -0.01;
   const onWalletPage = pathname === "/wallet" || pathname.startsWith("/wallet/");
 
   useEffect(() => {
@@ -63,7 +63,7 @@ export function NegativeWalletDialog({ balance, currency }: { balance: number | 
             <AlertTriangle className="size-6" aria-hidden />
           </span>
           <DialogTitle>{t("title")}</DialogTitle>
-          <DialogDescription>{t(currency === "USD" ? "descriptionUsd" : "description")}</DialogDescription>
+          <DialogDescription>{t("description", { fee: formatMoney(FREE_ORDER_FEE_PIASTRES / 100, locale) })}</DialogDescription>
         </DialogHeader>
         <p className="text-center text-sm text-muted-foreground">
           {t("balanceLabel")}{" "}

@@ -1,20 +1,17 @@
-import { FREE_ORDER_FEE_USD_CENTS, effectivePlanId } from "@workspace/lib/billing";
+import { FREE_ORDER_FEE_PIASTRES, effectivePlanId } from "@workspace/lib/billing";
 import {
-  formatPlanPrice,
-  planLocalPrice,
-  planUsdCents,
+  planPiastres,
+  yearlyMonthlyEquivalentPiastres,
   type PaidPlanId,
   type PlanInterval,
-  type PriceCurrency,
 } from "@workspace/lib/billing/plan-prices";
 import { decideSchedule, decideStart, resolvePlanInterval, type PlanSnapshot } from "@workspace/lib/billing/plan-transition";
 import { PLANS, aiCreditsMonthlyShown, resolvePlanId, type PlanId } from "@workspace/lib/plans";
-import { formatDate } from "@/lib/i18n/format";
-import { formatUsdShort } from "@/lib/billing/order-lock-copy.lib";
+import { formatDate, formatPiastres } from "@/lib/i18n/format";
 
 /**
  * The plan page's cards (Basic plan design, "Plan change charging"). Pure: from
- * the seller's plan columns, the picked interval and currency, says what each
+ * the seller's plan columns, the picked interval, says what each
  * card shows and which button it has. The button rules come from the same
  * `decideStart` / `decideSchedule` the server runs, so the page never offers a
  * move the server refuses. Display only: the server action re-checks and charges.
@@ -48,7 +45,7 @@ export const PLAN_ACTION_ERRORS: readonly PlanActionError[] = [
 /** Plan names stay Latin in both languages (Basic, Pro). */
 export const PAID_NAMES: Record<PaidPlanId, string> = { basic: "Basic", pro: "Pro" };
 
-export type TopUpPrompt = { missingCents: number; missingText: string };
+export type TopUpPrompt = { missingPiastres: number; missingText: string };
 
 export type ConfirmCopy = {
   titleKey: string;
@@ -62,9 +59,9 @@ export type PlanCardAction =
       kind: "start" | "upgrade";
       plan: PaidPlanId;
       interval: PlanInterval;
-      chargeCents: number;
+      chargePiastres: number;
       chargeText: string;
-      /** The wallet can't pay it: show the missing dollars and the top-up link instead of the button. */
+      /** The wallet can't pay it: show the missing amount and the top-up link instead of the button. */
       topUp: TopUpPrompt | null;
       labelKey: string;
       confirm: ConfirmCopy;
@@ -82,9 +79,6 @@ export type PlanCardModel = {
   priceText: string;
   /** Yearly only: the price of one month of it, rounded. */
   perMonthText: string | null;
-  /** What the USD wallet is debited for this card's price; null on Free. */
-  debitText: string | null;
-  debitKey: "debitMonthly" | "debitYearly" | null;
   limits: {
     stores: number;
     credits: number;
@@ -92,7 +86,7 @@ export type PlanCardModel = {
     /** null = no limit. */
     languages: number | null;
     staff: number;
-    orderFeeCents: number;
+    orderFeePiastres: number;
   };
   action: PlanCardAction;
 };
@@ -114,28 +108,27 @@ export type PlanPageModel = {
 
 export type PlanPageOptions = {
   interval: PlanInterval;
-  currency: PriceCurrency;
   locale: string;
-  /** The store wallet balance in US cents (may be negative). */
-  walletCents: number;
+  /** The store wallet balance in piastres (may be negative). */
+  walletPiastres: number;
   /**
-   * How far below zero a plan charge may take the wallet, in US cents: the
+   * How far below zero a plan charge may take the wallet, in piastres: the
    * wallet's `negative_limit` (NULL = 0), the rule `postStoreWalletEntry`
    * enforces for `enforceNegativeLimit` purchases. Default 0.
    */
-  overdraftCents?: number;
+  overdraftPiastres?: number;
   now?: Date;
 };
 
-/** What the wallet can pay for an optional purchase: balance plus the allowed overdraft, in US cents. */
-export function spendableCents(walletCents: number, overdraftCents = 0): number {
-  return walletCents + Math.max(0, overdraftCents);
+/** What the wallet can pay for an optional purchase: balance plus the allowed overdraft, in piastres. */
+export function spendablePiastres(walletPiastres: number, overdraftPiastres = 0): number {
+  return walletPiastres + Math.max(0, overdraftPiastres);
 }
 
-/** The dollars still missing for a charge (a negative wallet adds to it), or null when it can be paid. */
-export function shortfall(chargeCents: number, spendable: number, locale: string): TopUpPrompt | null {
-  const missing = chargeCents - spendable;
-  return missing > 0 ? { missingCents: missing, missingText: formatUsdShort(missing, locale) } : null;
+/** The EGP still missing for a charge (a negative wallet adds to it), or null when it can be paid. */
+export function shortfall(chargePiastres: number, spendable: number, locale: string): TopUpPrompt | null {
+  const missing = chargePiastres - spendable;
+  return missing > 0 ? { missingPiastres: missing, missingText: formatPiastres(missing, locale) } : null;
 }
 
 /** Every planLive message key this module hands out (the test checks ar and en have them). */
@@ -153,8 +146,6 @@ export const PLAN_MESSAGE_KEYS = [
   "confirmScheduleBody",
   "confirmCancelTitle",
   "confirmCancelBody",
-  "debitMonthly",
-  "debitYearly",
   "renewsOn",
   "changesOn",
   "endsOn",
@@ -167,10 +158,9 @@ const periodDate = (value: string | null, locale: string) =>
   value ? formatDate(value, locale, { dateStyle: "medium", timeZone: "Africa/Cairo" }) : "";
 
 export function buildPlanPage(state: PlanSellerState, options: PlanPageOptions): PlanPageModel {
-  const { interval, currency, locale } = options;
-  const spendable = spendableCents(options.walletCents, options.overdraftCents);
+  const { interval, locale } = options;
+  const spendable = spendablePiastres(options.walletPiastres, options.overdraftPiastres);
   const now = options.now ?? new Date();
-  const usd = (cents: number) => formatUsdShort(cents, locale);
   const current = effectivePlanId(
     { plan: state.plan, planExpiresAt: state.planExpiresAt, planGraceUntil: state.planGraceUntil },
     now,
@@ -206,18 +196,16 @@ export function buildPlanPage(state: PlanSellerState, options: PlanPageOptions):
       id: "free",
       current: !paid,
       scheduledHere: isTarget,
-      priceText: formatPlanPrice(currency, 0, locale),
+      priceText: formatPiastres(0, locale),
       perMonthText: null,
-      debitText: null,
-      debitKey: null,
-      limits: limitsOf("free", FREE_ORDER_FEE_USD_CENTS),
+      limits: limitsOf("free", FREE_ORDER_FEE_PIASTRES),
       action,
     };
   };
 
   const paidCard = (plan: PaidPlanId): PlanCardModel => {
-    const chargeCents = planUsdCents(plan, interval);
-    const chargeText = usd(chargeCents);
+    const chargePiastres = planPiastres(plan, interval);
+    const chargeText = formatPiastres(chargePiastres, locale);
     const name = PAID_NAMES[plan];
     const isTarget = scheduled != null && scheduled.plan === plan && scheduled.interval === interval;
     let action: PlanCardAction = { kind: "none" };
@@ -234,9 +222,9 @@ export function buildPlanPage(state: PlanSellerState, options: PlanPageOptions):
             kind,
             plan,
             interval,
-            chargeCents,
+            chargePiastres,
             chargeText,
-            topUp: shortfall(chargeCents, spendable, locale),
+            topUp: shortfall(chargePiastres, spendable, locale),
             labelKey: kind === "start" ? "actions.start" : "actions.upgrade",
             confirm: {
               titleKey: kind === "start" ? "confirmStartTitle" : "confirmUpgradeTitle",
@@ -262,15 +250,12 @@ export function buildPlanPage(state: PlanSellerState, options: PlanPageOptions):
       }
     }
 
-    const local = planLocalPrice(currency, plan, interval);
     return {
       id: plan,
       current: current === plan,
       scheduledHere: isTarget,
-      priceText: formatPlanPrice(currency, local, locale),
-      perMonthText: interval === "yearly" ? formatPlanPrice(currency, Math.round(local / 12), locale) : null,
-      debitText: chargeText,
-      debitKey: interval === "yearly" ? "debitYearly" : "debitMonthly",
+      priceText: chargeText,
+      perMonthText: interval === "yearly" ? formatPiastres(yearlyMonthlyEquivalentPiastres(plan), locale) : null,
       limits: limitsOf(plan, 0),
       action,
     };
@@ -301,7 +286,7 @@ export function buildPlanPage(state: PlanSellerState, options: PlanPageOptions):
   };
 }
 
-function limitsOf(plan: PlanId, orderFeeCents: number): PlanCardModel["limits"] {
+function limitsOf(plan: PlanId, orderFeePiastres: number): PlanCardModel["limits"] {
   const limits = PLANS[plan];
   return {
     stores: limits.maxStores,
@@ -309,27 +294,27 @@ function limitsOf(plan: PlanId, orderFeeCents: number): PlanCardModel["limits"] 
     emails: limits.emailsMonthly,
     languages: limits.maxStoreLanguages,
     staff: limits.maxStaff,
-    orderFeeCents,
+    orderFeePiastres,
   };
 }
 
 const KNOWN_ERRORS = new Set<string>(PLAN_ACTION_ERRORS);
 
 /**
- * The message for a failed action, and for a short wallet the dollars still
+ * The message for a failed action, and for a short wallet the amount still
  * missing (from the price the card asked for), so the top-up link can say it.
  */
 export function planErrorView(
   error: string,
   action: PlanCardAction,
-  /** Balance plus allowed overdraft, in US cents (`spendableCents`). */
+  /** Balance plus allowed overdraft, in piastres (`spendablePiastres`). */
   spendable: number,
   locale: string,
 ): { messageKey: string; topUp: TopUpPrompt | null } {
   const code = KNOWN_ERRORS.has(error) ? error : "generic";
   let topUp: TopUpPrompt | null = null;
   if (code === "insufficient_balance" && (action.kind === "start" || action.kind === "upgrade")) {
-    topUp = shortfall(action.chargeCents, spendable, locale);
+    topUp = shortfall(action.chargePiastres, spendable, locale);
   }
   return { messageKey: `errors.${code}`, topUp };
 }

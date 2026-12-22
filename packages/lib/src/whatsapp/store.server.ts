@@ -62,8 +62,10 @@ export type StoreWhatsAppStats = {
   failed: number;
   confirmedByButton: number;
   cancelledByButton: number;
-  /** What the seller was charged, US cents: the status pack, once per order. */
+  /** What the seller was charged, US cents: the status pack, once per order. A legacy figure: the price is EGP now (use `chargedMessages`). */
   costUsdCents: number;
+  /** Messages that carried the status pack's charge (once per order); the seller pays the pack's EGP price for each. */
+  chargedMessages: number;
 };
 
 export type StoreWhatsAppOverview = {
@@ -179,6 +181,7 @@ export async function getStoreWhatsAppOverview(sellerId: string, storeId: string
         read: sql<number>`count(*) filter (where ${whatsappMessages.status} = 'read')`.mapWith(Number),
         failed: sql<number>`count(*) filter (where ${whatsappMessages.status} = 'failed')`.mapWith(Number),
         cost: sql<number>`coalesce(sum(${whatsappMessages.priceUsdCents}), 0)`.mapWith(Number),
+        charged: sql<number>`count(*) filter (where ${whatsappMessages.priceUsdCents} > 0)`.mapWith(Number),
       })
       .from(whatsappMessages)
       .where(
@@ -219,6 +222,7 @@ export async function getStoreWhatsAppOverview(sellerId: string, storeId: string
       confirmedByButton: buttons?.confirmed ?? 0,
       cancelledByButton: buttons?.cancelled ?? 0,
       costUsdCents: messages?.cost ?? 0,
+      chargedMessages: messages?.charged ?? 0,
     },
   };
 }

@@ -1,17 +1,14 @@
 import { HandCoins } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import {
-  REFERRAL_SIGNUP_BONUS_PIASTRES,
-  REFERRAL_SIGNUP_BONUS_THRESHOLD_USD_CENTS,
-  fromPiastres,
-} from "@workspace/lib/referrals";
+import { REFERRAL_QUALIFYING_TOP_UP_PIASTRES } from "@workspace/lib/billing";
+import { REFERRAL_SIGNUP_BONUS_PIASTRES, fromPiastres } from "@workspace/lib/referrals";
 import { Link } from "@/i18n/navigation";
 import { SellerButton } from "@/components/seller-ui";
 import { formatMoney } from "@/lib/i18n/format";
 
 /**
  * The affiliate program on the home page (ROADMAP.md F-37h, owner 2026-11-16):
- * EGP 100 per invited seller who tops up $5, linking to /earn. Same dark teal
+ * EGP 100 per invited seller who tops up EGP 200, linking to /earn. Same dark teal
  * and amber as the /earn hero. Amounts come from the referral rules, never typed.
  */
 export async function AffiliateCard() {
@@ -24,7 +21,7 @@ export async function AffiliateCard() {
     fromPiastres(REFERRAL_SIGNUP_BONUS_PIASTRES),
     locale,
   );
-  const usd = REFERRAL_SIGNUP_BONUS_THRESHOLD_USD_CENTS / 100;
+  const topUp = formatMoney(fromPiastres(REFERRAL_QUALIFYING_TOP_UP_PIASTRES), locale);
 
   return (
     // Always dark, in both themes, like the /earn hero.
@@ -52,7 +49,7 @@ export async function AffiliateCard() {
           {t("title")}
         </h2>
         <p className="text-pretty text-[13px] text-[#c6d8dc]">
-          {t("description", { bonus, usd })}
+          {t("description", { bonus, topUp })}
         </p>
       </div>
       <SellerButton

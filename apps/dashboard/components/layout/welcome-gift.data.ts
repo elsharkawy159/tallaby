@@ -3,7 +3,7 @@ import { getWelcomeGiftWatch, type WelcomeGiftWatch } from "@workspace/lib/store
 import { loadBillingState } from "@/lib/billing/billing-state.server";
 
 /**
- * The USD launch removes the gift for new sellers (F-44c). The pop-up stops
+ * Billing being on removes the gift for new sellers (F-44c; stays off in the EGP wallet, owner 2026-12-22). The pop-up stops
  * here; a gift already granted still shows on the wallet page. A failed read
  * (billing tables not applied yet) leaves the gift as it is today.
  */

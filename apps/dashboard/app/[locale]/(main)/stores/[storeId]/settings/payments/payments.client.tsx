@@ -32,9 +32,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@workspace/ui/components/sheet";
 import { ChoiceCheck, Field, Note, Rows, SectionCard, SellerButton, Tag, TextArea, TextInput, Toggle, fieldClass, toggleCardClass } from "@/components/seller-ui";
 import { DEFAULT_CURRENCY } from "@workspace/lib";
+import { FREE_ORDER_FEE_PIASTRES } from "@workspace/lib/billing";
 import { gatewaySupportsCurrency, isTransferAllowedForCurrency } from "@workspace/lib/payments/store-methods";
 import { CurrencyInput } from "@/components/form/currency-input";
-import { formatNumber, moneyUnitText, type MoneyUnit } from "@/lib/i18n/format";
+import { formatNumber, formatPiastres, moneyUnitText, type MoneyUnit } from "@/lib/i18n/format";
 import { PaymentMethodLogo } from "@/components/payments/payment-method-logo";
 import { cn } from "@/lib/utils";
 import { TutorialVideoButton } from "@/components/tutorials/tutorial-video-button.client";
@@ -115,7 +116,6 @@ export function StorePaymentsSettings({
   gateways,
   easykashCallbackUrl,
   readOnly,
-  usdLive,
   feeOnDelivery = false,
 }: {
   /** The store's currency: the cash fee and maximum are in it. */
@@ -130,8 +130,6 @@ export function StorePaymentsSettings({
   /** This seller's EasyKash Callback URL, computed on the server (null: no public backend URL). */
   easykashCallbackUrl: string | null;
   readOnly: boolean;
-  /** The USD switch (0136): the order fee is no longer EGP 5. */
-  usdLive: boolean;
   /** `fee_on_delivery` (owner, 2026-11-26): the order fee is taken when the order is delivered. */
   feeOnDelivery?: boolean;
 }) {
@@ -255,7 +253,7 @@ export function StorePaymentsSettings({
         </div>
         {readOnly && <Note tone="amber">{t("readOnly")}</Note>}
         {!egyptian && <Note tone="amber">{t("currencyNotice", { unit: moneyUnitText(locale, money) })}</Note>}
-        <Note tone="info">{t(usdLive ? "checkoutNoticeUsd" : "checkoutNotice")}</Note>
+        <Note tone="info">{t("checkoutNotice", { fee: formatPiastres(FREE_ORDER_FEE_PIASTRES, locale) })}</Note>
 
         <SectionCard icon={Banknote} tone="success" title={t("cashTitle")} description={t("cashDescription")}>
           <Rows>{row("cod")}</Rows>
@@ -285,7 +283,7 @@ export function StorePaymentsSettings({
         </SectionCard>
 
         <div id="payments-card-gateway" className="scroll-mt-24">
-          <StoreGatewaysCard storeId={storeId} initial={gateways} readOnly={readOnly} usdLive={usdLive} feeOnDelivery={feeOnDelivery} currency={money.currency ?? DEFAULT_CURRENCY} easykashCallbackUrl={easykashCallbackUrl} />
+          <StoreGatewaysCard storeId={storeId} initial={gateways} readOnly={readOnly} feeOnDelivery={feeOnDelivery} currency={money.currency ?? DEFAULT_CURRENCY} easykashCallbackUrl={easykashCallbackUrl} />
         </div>
       </div>
 

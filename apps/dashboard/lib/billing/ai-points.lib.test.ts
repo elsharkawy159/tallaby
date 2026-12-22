@@ -5,19 +5,19 @@ const answer = (body: unknown, ok = true) => vi.stubGlobal("fetch", vi.fn(async 
 
 describe("aiPointsOffer", () => {
   it("asks a seller who never topped up to do it first, whatever the balance", () => {
-    expect(aiPointsOffer({ notActivated: true, walletUsdCents: 0 }).mode).toBe("activate");
-    expect(aiPointsOffer({ notActivated: true, walletUsdCents: 900 }).mode).toBe("activate");
+    expect(aiPointsOffer({ notActivated: true, walletPiastres: 0 }).mode).toBe("activate");
+    expect(aiPointsOffer({ notActivated: true, walletPiastres: 90000 }).mode).toBe("activate");
   });
 
   it("sells points only while the wallet pays for a pack", () => {
-    expect(aiPointsOffer({ notActivated: false, walletUsdCents: 100 })).toEqual({ mode: "buy", walletUsdCents: 100 });
-    for (const walletUsdCents of [99, 0, -50]) expect(aiPointsOffer({ notActivated: false, walletUsdCents }).mode).toBe("topUp");
+    expect(aiPointsOffer({ notActivated: false, walletPiastres: 5000 })).toEqual({ mode: "buy", walletPiastres: 5000 });
+    for (const walletPiastres of [4999, 0, -50]) expect(aiPointsOffer({ notActivated: false, walletPiastres }).mode).toBe("topUp");
   });
 
   it("carries when the weekly credits come back, for the pop-up's reset line", () => {
     const resetsAt = "2026-12-25T22:00:00.000Z";
-    expect(aiPointsOffer({ notActivated: false, walletUsdCents: 0, resetsAt })).toEqual({ mode: "topUp", walletUsdCents: 0, resetsAt });
-    expect(aiPointsOffer({ notActivated: false, walletUsdCents: 100, resetsAt }).resetsAt).toBe(resetsAt);
+    expect(aiPointsOffer({ notActivated: false, walletPiastres: 0, resetsAt })).toEqual({ mode: "topUp", walletPiastres: 0, resetsAt });
+    expect(aiPointsOffer({ notActivated: false, walletPiastres: 5000, resetsAt }).resetsAt).toBe(resetsAt);
   });
 });
 
@@ -34,9 +34,9 @@ describe("askForAiPoints", () => {
   });
 
   it("opens the pop-up with the offer that fits the seller", async () => {
-    answer({ live: true, total: 0, notActivated: true, walletUsdCents: 0 });
+    answer({ live: true, total: 0, notActivated: true, walletPiastres: 0 });
     expect(await askForAiPoints()).toBe(true);
-    answer({ live: true, total: 0, notActivated: false, walletUsdCents: 450 });
+    answer({ live: true, total: 0, notActivated: false, walletPiastres: 45000 });
     expect(await askForAiPoints()).toBe(true);
     expect(opened.mock.calls.map(([event]) => (event as CustomEvent).detail.mode)).toEqual(["activate", "buy"]);
   });
@@ -53,14 +53,14 @@ describe("askForAiPoints", () => {
 
   it("says it showed nothing when no pop-up is listening", async () => {
     window.removeEventListener(AI_POINTS_EVENT, opened);
-    answer({ live: true, total: 0, notActivated: true, walletUsdCents: 0 });
+    answer({ live: true, total: 0, notActivated: true, walletPiastres: 0 });
     expect(await askForAiPoints()).toBe(false);
   });
 
   it("tells the open screen the new total after a purchase", async () => {
     const added = vi.fn();
     window.addEventListener(AI_POINTS_ADDED_EVENT, (event) => added((event as CustomEvent<number>).detail));
-    answer({ live: true, total: 300, notActivated: false, walletUsdCents: 150 });
+    answer({ live: true, total: 300, notActivated: false, walletPiastres: 150 });
     await announceAiPoints();
     expect(added).toHaveBeenCalledExactlyOnceWith(300);
   });

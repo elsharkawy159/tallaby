@@ -16,7 +16,7 @@ describe("trialDaysLeft", () => {
     expect(trialDaysLeft(inTrial("2026-12-13T12:00:00Z"), NOW)).toBe(1);
   });
 
-  it("shows nothing for an activated seller, before the USD switch, or once the stores are offline", () => {
+  it("shows nothing for an activated seller, while billing is off, or once the stores are offline", () => {
     expect(trialDaysLeft(ORDERS_UNLOCKED, NOW)).toBe(0);
     expect(trialDaysLeft({ ...ORDERS_UNLOCKED, activated: false }, NOW)).toBe(0);
     expect(trialDaysLeft(inTrial("2026-12-12T09:00:00Z", { storeOffline: true }), NOW)).toBe(0);

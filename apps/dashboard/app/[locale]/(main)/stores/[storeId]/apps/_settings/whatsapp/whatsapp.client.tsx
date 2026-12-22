@@ -40,7 +40,8 @@ import {
   type BadgeTone,
   type Column,
 } from "@/components/seller-ui";
-import { formatDateTime, formatNumber, formatUsdPrice } from "@/lib/i18n/format";
+import { WHATSAPP_ORDER_STATUS_PIASTRES } from "@workspace/lib/billing";
+import { formatDateTime, formatNumber, formatPiastres } from "@/lib/i18n/format";
 import { OrderMessageSwitches } from "../order-messages/order-message-switches.client";
 import { loadWhatsAppMessages } from "./whatsapp.server";
 import { whatsAppEventPreview } from "./whatsapp-preview.lib";
@@ -125,7 +126,7 @@ export function WhatsAppApp({
             icon={Wallet}
             tone="accent"
             label={t("stats.cost")}
-            value={overview.stats.costUsdCents === 0 ? t("price.free") : formatUsdPrice(overview.stats.costUsdCents, locale, null)}
+            value={overview.stats.chargedMessages === 0 ? t("price.free") : formatPiastres(overview.stats.chargedMessages * WHATSAPP_ORDER_STATUS_PIASTRES, locale)}
           />
         </StatStrip>
       </section>
@@ -232,7 +233,7 @@ function MessageHistory({ storeId, initial }: { storeId: string; initial: StoreW
       key: "price",
       header: t("history.columns.price"),
       wideOnly: true,
-      cell: (row) => (row.priceUsdCents === 0 ? t("price.free") : formatUsdPrice(row.priceUsdCents, locale, null)),
+      cell: (row) => (row.priceUsdCents === 0 ? t("price.free") : formatPiastres(WHATSAPP_ORDER_STATUS_PIASTRES, locale)),
     },
   ];
 

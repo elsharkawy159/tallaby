@@ -5,24 +5,30 @@ import { useRouter } from "@/i18n/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { isPaidAppPricing, type AppPricing } from "@workspace/lib/billing/app-pricing";
+import type { AppUsageUnit } from "@workspace/lib/billing/app-pricing";
 import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.client";
-import { formatUsdPrice } from "@/lib/i18n/format";
+import { formatPiastres } from "@/lib/i18n/format";
 import { installApp, uninstallApp } from "./apps.server";
 
 /** Where a seller tops up the store wallet: /wallet opens its top-up panel. */
 export const WALLET_TOP_UP_HREF = "/wallet?topup=1";
 
-/** The price line on an app's card (F-47). */
+/** What a price line needs: an app's `pricing`, or just `{ model, piastres }` (the order status pack). */
+export type AppPriceInput =
+  | { model: "free" }
+  | { model: "one_time" | "monthly" | "per_order"; piastres?: number }
+  | { model: "usage"; piastres?: number; unit: AppUsageUnit };
+
+/** The price line on an app's card (F-47), in EGP like the store wallet that pays for it. */
 export function useAppPriceLabel() {
   const t = useTranslations("storeApps.price");
   const locale = useLocale();
   /** `freeWithPro`: the app is free with Pro and the seller is on Pro (F-110). */
-  return (pricing: AppPricing, freeWithPro = false): string => {
+  return (pricing: AppPriceInput, freeWithPro = false): string => {
     if (freeWithPro) return t("freeWithPro");
-    if (!isPaidAppPricing(pricing)) return t("free");
-    // Always in dollars, like the store wallet that pays for it (owner, 2026-12-03; it was in EGP at the live rate).
-    const price = formatUsdPrice(pricing.usdCents, locale, null);
+    if (pricing.model === "free") return t("free");
+    // A paid app always has its EGP price in its manifest; "—" only if one ever lacks it.
+    const price = pricing.piastres === undefined ? "—" : formatPiastres(pricing.piastres, locale);
     return pricing.model === "usage" ? t(`usage.${pricing.unit}`, { price }) : t(pricing.model, { price });
   };
 }
@@ -62,7 +68,7 @@ export function AppInstallDialog({
 }: {
   storeId: string;
   /** `name` is already translated. Null closes the dialog. */
-  target: { key: string; name: string; pricing: AppPricing; installed: boolean; freeWithPro?: boolean } | null;
+  target: { key: string; name: string; pricing: AppPriceInput; installed: boolean; freeWithPro?: boolean } | null;
   onClose: () => void;
 }) {
   const t = useTranslations("storeApps");
@@ -71,7 +77,7 @@ export function AppInstallDialog({
   const priceLabel = useAppPriceLabel();
   const install = useInstallApp(storeId);
   const [pending, startTransition] = useTransition();
-  const paid = target ? isPaidAppPricing(target.pricing) : false;
+  const paid = target ? target.pricing.model !== "free" : false;
 
   const confirm = () => {
     if (!target) return;

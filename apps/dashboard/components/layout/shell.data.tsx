@@ -4,7 +4,6 @@ import { redirect } from "@/i18n/navigation";
 import { SidebarData, StaffSidebarData } from "@/components/dashboard/sidebar.data";
 import { AccountMoneyProvider } from "@/components/account-money.client";
 import { ClarityIdentify } from "@/components/clarity.client";
-import { EgpRateProvider } from "@/components/egp-rate.client";
 import { SiteDataProvider } from "@/providers/site-data";
 import { loadSetupNextStep } from "@/app/[locale]/(main)/_components/setup-next-step.server";
 import { StoreLiveCelebration } from "@/app/[locale]/(main)/_components/store-live-celebration.client";
@@ -32,7 +31,7 @@ import { SellerAccessBlocked } from "./seller-access-blocked";
 import { AiPointsDialog } from "./ai-points-dialog.client";
 import { WelcomeGiftDialog } from "./welcome-gift-dialog.client";
 import { loadWelcomeGiftWatch } from "./welcome-gift.data";
-import { loadShellAccess, loadShellStaffOnly, shellAccountMoney, shellEgpRate, shellSiteData } from "./shell.server";
+import { loadShellAccess, loadShellStaffOnly, shellAccountMoney, shellSiteData } from "./shell.server";
 
 /*
  * The (main) layout's streamed holes (docs/plans/dashboard-performance.md B2).
@@ -224,7 +223,7 @@ export async function ShellDialogs() {
 export function ShellProviders({ children }: { children: React.ReactNode }) {
   return (
     <SiteDataProvider promise={shellSiteData()}>
-      <EgpRateProvider rate={shellEgpRate()}>{children}</EgpRateProvider>
+      {children}
     </SiteDataProvider>
   );
 }

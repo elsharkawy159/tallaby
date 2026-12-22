@@ -31,14 +31,14 @@ export type AppCenterStoreState = {
   requests: { appKey: string; status: AppRequestStatus }[];
   /** Google OAuth env present: Google Sheets can't connect without it. */
   googleSheetsEnabled: boolean;
-  /** The USD switch (0136): a paid app can't be bought before it. */
+  /** Billing is on: a paid app can't be bought before it. */
   billingLive: boolean;
   /** The admin's WhatsApp switch (F-109, 0180). Off or unknown: the WhatsApp app is "Coming soon". */
   whatsappLive?: boolean;
   /** The seller's Pro plan is active (effectivePlanId is `pro`; Basic doesn't count): a free-with-Pro app costs nothing (F-110). */
   isPro?: boolean;
-  /** The store wallet's balance in US cents, read fresh; null when unknown or not in dollars (the server then decides). */
-  walletUsdCents?: number | null;
+  /** The store wallet's balance in piastres, read fresh; null when unknown (the server then decides). */
+  walletPiastres?: number | null;
 };
 
 /** The one badge a card shows, most important first. */
@@ -65,7 +65,7 @@ export type AppState = {
   hasInstallRow: boolean;
   /** Removed, but a paid month keeps it until the period ends. */
   cancelAtPeriodEnd: boolean;
-  /** Paid, not bought, and the wallet is not in dollars yet. */
+  /** Paid, not bought, and billing is not on yet. */
   paidLocked: boolean;
   /** Free for this seller because the app is free with Pro and they are on Pro (F-110). */
   freeWithPro: boolean;
@@ -102,8 +102,9 @@ export function appState(app: StoreApp, store: AppCenterStoreState): AppState {
     !freeWithPro &&
     !paidLocked &&
     !hasInstallRow &&
-    store.walletUsdCents != null &&
-    store.walletUsdCents < pricing.usdCents;
+    store.walletPiastres != null &&
+    pricing.piastres !== undefined &&
+    store.walletPiastres < pricing.piastres;
   const requestable = isStoreAppRequestable(app);
   const requestStatus = request?.status ?? null;
 
@@ -148,7 +149,7 @@ export function appState(app: StoreApp, store: AppCenterStoreState): AppState {
  * - `install` / `remove`: the install engine's confirm dialog.
  * - `request`: ask for it (F-62). `requested`: already asked.
  * - `top_up`: paid, and the wallet holds less than its price: top up first (F-110).
- * - `none`: coming soon, or locked until the USD switch.
+ * - `none`: coming soon, or locked until billing is on.
  */
 export type AppPrimaryAction = "settings" | "install" | "top_up" | "remove" | "request" | "requested" | "none";
 

@@ -90,14 +90,13 @@ async function setOrderMessageApp(sellerId: string, storeId: string, appKey: str
   return true;
 }
 
-const INSTALL_ERRORS: Record<AppInstallError, StoreAppsErrorKey> = {
+const INSTALL_ERRORS: Partial<Record<AppInstallError, StoreAppsErrorKey>> = {
   not_available: "notAvailable",
   not_live: "notLive",
   not_found: "notFound",
   already_installed: "alreadyInstalled",
   insufficient_balance: "insufficientBalance",
   wallet_inactive: "walletInactive",
-  wallet_not_usd: "walletNotUsd",
 };
 
 /** Asks for an app that isn't open yet (F-62). Saved once per store; the Admin bell announces it. */
@@ -141,7 +140,7 @@ export async function installApp(storeId: string, appKey: string): Promise<Store
       appKey: String(appKey),
       actorId: seller.userId,
     });
-    if (!result.success) return { success: false, error: INSTALL_ERRORS[result.error] };
+    if (!result.success) return { success: false, error: INSTALL_ERRORS[result.error] ?? "generic" };
 
     await afterAppChange(seller.sellerId, store.id, String(appKey));
     return { success: true, data: null };

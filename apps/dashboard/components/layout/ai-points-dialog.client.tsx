@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { LoaderCircle, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { CREDIT_PACK_CREDITS, CREDIT_PACK_USD_CENTS, TOP_UP_MIN_USD_CENTS } from "@workspace/lib/billing";
+import { CREDIT_PACK_CREDITS, CREDIT_PACK_PIASTRES, TOP_UP_MIN_PIASTRES } from "@workspace/lib/billing";
 import { aiCreditsMonthlyShown } from "@workspace/lib/plans";
 import { Button } from "@workspace/ui/components/button";
 import {
@@ -20,7 +20,7 @@ import { ChoiceCheck } from "@/components/seller-ui";
 import { Link } from "@/i18n/navigation";
 import { aiCreditsReset } from "@/lib/billing/ai-credits-reset.lib";
 import { AI_POINTS_EVENT, announceAiPoints, type AiPointsOffer } from "@/lib/billing/ai-points.lib";
-import { formatUsdShort } from "@/lib/billing/order-lock-copy.lib";
+import { formatPiastres } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 
 /** Packs of CREDIT_PACK_CREDITS on offer here; Plan & usage sells any number. */
@@ -37,11 +37,11 @@ export function AiPointsDialog() {
   const locale = useLocale();
   const [open, setOpen] = useState(false);
   // Kept while the pop-up closes, so its text doesn't change during the animation.
-  const [offer, setOffer] = useState<AiPointsOffer>({ mode: "activate", walletUsdCents: 0 });
+  const [offer, setOffer] = useState<AiPointsOffer>({ mode: "activate", walletPiastres: 0 });
   const [packs, setPacks] = useState(1);
   const [buying, startBuying] = useTransition();
-  const usd = (cents: number) => formatUsdShort(cents, locale);
-  const min = usd(TOP_UP_MIN_USD_CENTS);
+  const egp = (piastres: number) => formatPiastres(piastres, locale);
+  const min = egp(TOP_UP_MIN_PIASTRES);
   // Out of credits on an activated account: say when the weekly credits come back.
   const reset = offer.mode === "activate" ? null : aiCreditsReset(offer.resetsAt, locale);
 
@@ -65,7 +65,7 @@ export function AiPointsDialog() {
         void announceAiPoints();
       } else if (result.error === "insufficient_balance") {
         // The wallet was spent elsewhere since the pop-up opened.
-        setOffer({ mode: "topUp", walletUsdCents: 0 });
+        setOffer({ mode: "topUp", walletPiastres: 0 });
       } else {
         toast.error(t(result.error === "unauthorized" ? "notAllowed" : "failed"));
       }
@@ -81,7 +81,7 @@ export function AiPointsDialog() {
           <DialogTitle>{t(`${offer.mode}.title`)}</DialogTitle>
           <DialogDescription>
             {offer.mode === "buy"
-              ? t("buy.body", { balance: usd(offer.walletUsdCents) })
+              ? t("buy.body", { balance: egp(offer.walletPiastres) })
               : offer.mode === "topUp"
                 ? t("topUp.body", { min })
                 : t("activate.body", { count: aiCreditsMonthlyShown("free"), min })}
@@ -92,7 +92,7 @@ export function AiPointsDialog() {
         {offer.mode === "buy" && (
           <div role="radiogroup" aria-label={t("buy.choose")} className="grid grid-cols-3 gap-2">
             {PACKS.map((count) => {
-              const cost = count * CREDIT_PACK_USD_CENTS;
+              const cost = count * CREDIT_PACK_PIASTRES;
               const selected = packs === count;
               return (
                 <label
@@ -108,11 +108,11 @@ export function AiPointsDialog() {
                     name="ai-points-pack"
                     className="sr-only"
                     checked={selected}
-                    disabled={buying || cost > offer.walletUsdCents}
+                    disabled={buying || cost > offer.walletPiastres}
                     onChange={() => setPacks(count)}
                   />
                   <span className="text-lg font-bold tabular-nums">{t("buy.points", { count: count * CREDIT_PACK_CREDITS })}</span>
-                  <span className="text-sm text-muted-foreground tabular-nums">{usd(cost)}</span>
+                  <span className="text-sm text-muted-foreground tabular-nums">{egp(cost)}</span>
                   <ChoiceCheck selected={selected} className="bg-primary text-primary-foreground" />
                 </label>
               );
@@ -127,7 +127,7 @@ export function AiPointsDialog() {
           {offer.mode === "buy" ? (
             <Button type="button" variant="accent" disabled={buying} onClick={buy}>
               {buying && <LoaderCircle className="animate-spin" aria-hidden />}
-              {t("buy.submit", { amount: usd(packs * CREDIT_PACK_USD_CENTS) })}
+              {t("buy.submit", { amount: egp(packs * CREDIT_PACK_PIASTRES) })}
             </Button>
           ) : (
             <Button asChild variant="accent">

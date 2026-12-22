@@ -15,14 +15,14 @@ export async function GET() {
     throw error;
   }
   const billing = await getBillingState();
-  // No credits before the USD switch: the buttons run on the daily cap alone.
+  // No credits while billing is off: the buttons run on the daily cap alone.
   if (!billing.billingLive) return NextResponse.json({ live: false }, { headers: { "Cache-Control": "no-store" } });
   const [credits, wallet] = await Promise.all([getAiCreditStatus(sellerId), getStoreWalletBalance(sellerId)]);
   const answer: AiPointsAnswer = {
     live: true,
     total: credits.total,
     notActivated: credits.notActivated,
-    walletUsdCents: wallet?.currency === "USD" ? Math.round(wallet.balance * 100) : 0,
+    walletPiastres: Math.round((wallet?.balance ?? 0) * 100),
     resetsAt: credits.resetsAt,
   };
   return NextResponse.json(answer, { headers: { "Cache-Control": "no-store" } });

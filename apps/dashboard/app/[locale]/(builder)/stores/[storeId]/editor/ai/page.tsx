@@ -38,7 +38,7 @@ export default async function StoreEditorAiPage({ params }: { params: Promise<{ 
   );
 }
 
-/** AI credits left, only where credits apply (after the USD switch). Never cached; a failed read just hides the chip. */
+/** AI credits left, only where credits apply (while billing is on). Never cached; a failed read just hides the chip. */
 async function loadAiCredits(sellerId: string): Promise<number | null> {
   const billing = await getBillingState().catch(() => null);
   if (!billing?.billingLive) return null;

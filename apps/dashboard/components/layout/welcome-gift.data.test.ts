@@ -17,13 +17,13 @@ const unseen = { state: "unseen", amount: "100.00", expiresAt: "2026-12-01" } as
 describe("loadWelcomeGiftWatch", () => {
   beforeEach(() => vi.resetAllMocks());
 
-  it("keeps the pop-up while the USD switch is off", async () => {
+  it("keeps the pop-up while billing is off", async () => {
     getWelcomeGiftWatch.mockResolvedValue(unseen);
     getBillingState.mockResolvedValue({ billingLive: false });
     expect(await loadWelcomeGiftWatch("s")).toEqual(unseen);
   });
 
-  it("hides the pop-up once the USD switch is on", async () => {
+  it("hides the pop-up once billing is on", async () => {
     getWelcomeGiftWatch.mockResolvedValue({ state: "pending" });
     getBillingState.mockResolvedValue({ billingLive: true });
     expect(await loadWelcomeGiftWatch("s")).toEqual({ state: "none" });
@@ -36,7 +36,7 @@ describe("loadWelcomeGiftWatch", () => {
   });
 
   // Billing is read once per request anyway; once the gift has ended the gift row isn't read.
-  it("skips the gift read once the USD switch is on", async () => {
+  it("skips the gift read once billing is on", async () => {
     getBillingState.mockResolvedValue({ billingLive: true });
     expect(await loadWelcomeGiftWatch("s")).toEqual({ state: "none" });
     expect(getWelcomeGiftWatch).not.toHaveBeenCalled();

@@ -3,7 +3,6 @@ import { getSiteData } from "@/actions/site-data";
 import { getSellerAccess, type SellerAccess } from "@/lib/auth/seller-access";
 import { getSessionUser } from "@/lib/auth/session.server";
 import { getSharedStores } from "@/lib/staff/memberships.server";
-import { getSellerEgpPerUsd } from "@/lib/billing/egp-rate.server";
 import { loadAccountMoney } from "@/lib/stores/account-money.server";
 import { EGP_ACCOUNT, type AccountMoney } from "@/lib/stores/account-money.lib";
 
@@ -53,12 +52,6 @@ const NO_SITE_DATA: SiteData = {
 export const shellSiteData = cache(
   (): Promise<SiteData> =>
     loadShellAccess().then(({ access }) => (access.allowed ? getSiteData() : NO_SITE_DATA)),
-);
-
-/** USD wallet amounts and prices are shown in EGP at this rate (owner, 2026-11-09), in dollars (null) for a seller abroad. Display only. */
-export const shellEgpRate = cache(
-  (): Promise<number | null> =>
-    loadShellAccess().then(({ user, access }) => (user && access.allowed ? getSellerEgpPerUsd(user.id) : null)),
 );
 
 /** The currency of the seller's account-level amounts (AccountMoneyProvider). Display only. */

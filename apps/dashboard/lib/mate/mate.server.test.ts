@@ -195,7 +195,7 @@ describe("askMate", () => {
     expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
   });
 
-  it("takes no point while USD billing isn't live", async () => {
+  it("takes no point while billing isn't live", async () => {
     mocks.getBillingState.mockResolvedValue({ billingLive: false });
     const result = await ask("How do I add a coupon?");
     expect(result.ok).toBe(true);

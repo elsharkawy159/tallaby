@@ -121,8 +121,8 @@ export function showFirstOrderHome(input: { hasRealOrders: boolean }): boolean {
 
 /**
  * The wallet card's deadline (F-145a, D3): the days left before every store goes offline, counted like
- * the home's top-up notice (daysUntilOffline). Null when no countdown applies: activated, before the USD
- * switch, a top-up in review, or already offline. 1 or less reads "Top up today".
+ * the home's top-up notice (daysUntilOffline). Null when no countdown applies: activated, while billing is off
+ * a top-up in review, or already offline. 1 or less reads "Top up today".
  */
 export function walletStepDaysLeft(lock: OrderLock, at: Date = new Date()): number | null {
   if (lock.activated || !lock.grace || lock.pendingReview || lock.storeOffline) return null;

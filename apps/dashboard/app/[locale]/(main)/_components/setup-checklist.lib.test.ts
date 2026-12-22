@@ -220,7 +220,7 @@ describe("walletStepDaysLeft (F-145a, D3)", () => {
     expect(walletStepDaysLeft(lock({ grace: { endsAt: "x", offlineAt: "2026-12-13T20:00:00Z", firstOrderReceived: false, endedBy: null } }), at)).toBe(1);
   });
 
-  it("is null with no countdown: activated, before the USD switch, a top-up in review, or already offline", () => {
+  it("is null with no countdown: activated, while billing is off, a top-up in review, or already offline", () => {
     expect(walletStepDaysLeft(lock({ activated: true }), at)).toBeNull();
     expect(walletStepDaysLeft(lock({ grace: null }), at)).toBeNull();
     expect(walletStepDaysLeft(lock({ pendingReview: true }), at)).toBeNull();

@@ -1,15 +1,13 @@
-import { shellEgpRate } from "@/components/layout/shell.server";
 import { Link } from "@/i18n/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { FREE_ORDER_FEE_USD_CENTS, BASIC_MONTHLY_USD_CENTS, PRO_MONTHLY_USD_CENTS, TOP_UP_MAX_USD_CENTS, TOP_UP_MIN_USD_CENTS } from "@workspace/lib/billing";
-import { formatUsdPrice } from "@/lib/i18n/format";
+import { BASIC_MONTHLY_PIASTRES, FREE_ORDER_FEE_PIASTRES, PRO_MONTHLY_PIASTRES, TOP_UP_MAX_PIASTRES, TOP_UP_MIN_PIASTRES } from "@workspace/lib/billing";
+import { formatPiastres } from "@/lib/i18n/format";
 import { ChevronRight, Compass, PlayCircle } from "lucide-react";
-import { loadBillingState } from "@/lib/billing/billing-state.server";
 import { PageContainer, PageHeader, Row, Rows, SectionCard, Tag } from "@/components/seller-ui";
 import { requireSeller } from "@/lib/auth/require-seller.server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
-import { HELP_SHORTCUTS, HELP_TOPICS, HELP_VIDEOS, ON_DELIVERY_ANSWER_FAQS, USD_ANSWER_FAQS, resolveHelpLink } from "./help.lib";
+import { HELP_SHORTCUTS, HELP_TOPICS, HELP_VIDEOS, ON_DELIVERY_ANSWER_FAQS, resolveHelpLink } from "./help.lib";
 import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { ContactDesk, FaqBrowser, type FaqTopicView } from "./help.client";
 
@@ -19,27 +17,21 @@ import { ContactDesk, FaqBrowser, type FaqTopicView } from "./help.client";
  * The selected store only fills navigation links (never a write target).
  */
 export async function HelpData() {
-  const [seller, { selected }, t, tNav, billing, locale, feeOnDelivery, egpRate] = await Promise.all([
+  const [seller, { selected }, t, tNav, locale, feeOnDelivery] = await Promise.all([
     requireSeller(),
     getSellerStores(),
     getTranslations("help"),
     getTranslations("nav"),
-    loadBillingState(),
     getLocale(),
     isSwitchOn("fee_on_delivery"),
-    shellEgpRate(),
   ]);
-  // Prices in the answers show in EGP at the live rate (owner, 2026-11-09), in dollars for a seller abroad.
-  const usdPrice = (cents: number) => formatUsdPrice(cents, locale, egpRate);
-  const prices = { fee: usdPrice(FREE_ORDER_FEE_USD_CENTS), basic: usdPrice(BASIC_MONTHLY_USD_CENTS), pro: usdPrice(PRO_MONTHLY_USD_CENTS), min: usdPrice(TOP_UP_MIN_USD_CENTS), max: usdPrice(TOP_UP_MAX_USD_CENTS) };
+  // The prices in the answers come from the billing constants, in EGP.
+  const egp = (piastres: number) => formatPiastres(piastres, locale);
+  const prices = { fee: egp(FREE_ORDER_FEE_PIASTRES), basic: egp(BASIC_MONTHLY_PIASTRES), pro: egp(PRO_MONTHLY_PIASTRES), min: egp(TOP_UP_MIN_PIASTRES), max: egp(TOP_UP_MAX_PIASTRES) };
   const ctx = { storeId: selected?.id ?? null, builder: storeBuilderEnabled(seller.sellerId) };
 
   const answerKey = (key: string) =>
-    !billing.usdLive || !USD_ANSWER_FAQS.has(key)
-      ? `faqs.${key}.answer`
-      : feeOnDelivery && ON_DELIVERY_ANSWER_FAQS.has(key)
-        ? `faqs.${key}.answerOnDelivery`
-        : `faqs.${key}.answerUsd`;
+    feeOnDelivery && ON_DELIVERY_ANSWER_FAQS.has(key) ? `faqs.${key}.answerOnDelivery` : `faqs.${key}.answer`;
 
   const topics: FaqTopicView[] = HELP_TOPICS.map((topic) => ({
     key: topic.key,

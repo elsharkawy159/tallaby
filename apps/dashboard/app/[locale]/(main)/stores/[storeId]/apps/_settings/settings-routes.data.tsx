@@ -5,7 +5,6 @@ import { asc, db, sellerProductCategories } from "@workspace/db";
 import { DEFAULT_CURRENCY, parseStoreCurrency } from "@workspace/lib";
 import { DEFAULT_MCP_RESOURCE } from "@workspace/lib/agents";
 import { loadOrderLock } from "@/lib/auth/require-seller.server";
-import { loadBillingState } from "@/lib/billing/billing-state.server";
 import { isIntegrationProvider } from "@workspace/lib/integrations";
 import { getBostaOverview, getWassalhaOverview, type StoreIntegrationSummary } from "@workspace/lib/integrations/server";
 import { easykashCallbackUrl } from "@workspace/lib/payments/store-gateways";
@@ -133,8 +132,7 @@ export const APP_SETTINGS_SCREENS: Record<AppSettingsRoute, (ctx: AppSettingsCon
 
   // F-39 / F-100: the same card as Store settings › Payment methods, showing only this gateway (Tallaby Pay: Turn on / off).
   gateway: async ({ store, manifest, readOnly }) => {
-    const [{ usdLive }, overview, feeOnDelivery] = await Promise.all([
-      loadBillingState(),
+    const [overview, feeOnDelivery] = await Promise.all([
       getStoreGatewayOverview(store.sellerId, store.id),
       isSwitchOn("fee_on_delivery"),
     ]);
@@ -143,7 +141,6 @@ export const APP_SETTINGS_SCREENS: Record<AppSettingsRoute, (ctx: AppSettingsCon
         storeId={store.id}
         initial={overview ?? { connected: null, webhooksReady: false, tallabyPay: { ...TALLABY_PAY_DEFAULT_SETTINGS } }}
         readOnly={readOnly}
-        usdLive={usdLive}
         feeOnDelivery={feeOnDelivery}
         currency={parseStoreCurrency(store.settings).currency ?? DEFAULT_CURRENCY}
         only={[manifest.id]}

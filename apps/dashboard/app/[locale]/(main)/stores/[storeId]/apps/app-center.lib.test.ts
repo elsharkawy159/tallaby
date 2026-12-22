@@ -46,7 +46,7 @@ describe("App Center state (F-93)", () => {
     expect(actionOf("remove_branding", { installs: [{ appKey: "remove_branding", cancelAtPeriodEnd: true }] })).toBe("install");
   });
 
-  it("locks a paid app before the USD switch, unless it is already bought", () => {
+  it("locks a paid app while billing is off, unless it is already bought", () => {
     expect(stateOf("remove_branding", { billingLive: false })).toMatchObject({ paidLocked: true, badge: "paid_locked" });
     expect(actionOf("remove_branding", { billingLive: false })).toBe("none");
     expect(stateOf("remove_branding", { billingLive: false, installs: [{ appKey: "remove_branding", cancelAtPeriodEnd: false }] }).paidLocked).toBe(false);
@@ -54,7 +54,7 @@ describe("App Center state (F-93)", () => {
 
   it("keeps the order message apps free, with settings and Remove while they are on (F-127)", () => {
     for (const id of ["customer_notifications", "whatsapp"]) {
-      const on = { whatsappLive: true, walletUsdCents: 0, installs: [{ appKey: id, cancelAtPeriodEnd: false }] };
+      const on = { whatsappLive: true, walletPiastres: 0, installs: [{ appKey: id, cancelAtPeriodEnd: false }] };
       expect(stateOf(id, on), id).toMatchObject({ installed: true, badge: "installed", paidLocked: false, needsTopUp: false });
       expect(actionOf(id, on), id).toBe("settings");
       expect(appCanRemove(entry(id).manifest, stateOf(id, on)), id).toBe(true);
@@ -63,19 +63,19 @@ describe("App Center state (F-93)", () => {
   });
 
   it("asks for a top-up when the wallet holds less than a monthly app's price (F-110)", () => {
-    expect(actionOf("remove_branding", { walletUsdCents: 0 })).toBe("top_up");
-    expect(actionOf("remove_branding", { walletUsdCents: 99 })).toBe("top_up");
-    expect(actionOf("remove_branding", { walletUsdCents: 100 })).toBe("install");
+    expect(actionOf("remove_branding", { walletPiastres: 0 })).toBe("top_up");
+    expect(actionOf("remove_branding", { walletPiastres: 4999 })).toBe("top_up");
+    expect(actionOf("remove_branding", { walletPiastres: 5000 })).toBe("install");
     // Unknown balance: the server decides.
-    expect(actionOf("remove_branding", { walletUsdCents: null })).toBe("install");
+    expect(actionOf("remove_branding", { walletPiastres: null })).toBe("install");
     // Removed but still paid for: keeping it again is free.
-    expect(actionOf("remove_branding", { walletUsdCents: 0, installs: [{ appKey: "remove_branding", cancelAtPeriodEnd: true }] })).toBe("install");
-    expect(actionOf("remove_branding", { walletUsdCents: 0, installs: [{ appKey: "remove_branding", cancelAtPeriodEnd: false }] })).toBe("remove");
+    expect(actionOf("remove_branding", { walletPiastres: 0, installs: [{ appKey: "remove_branding", cancelAtPeriodEnd: true }] })).toBe("install");
+    expect(actionOf("remove_branding", { walletPiastres: 0, installs: [{ appKey: "remove_branding", cancelAtPeriodEnd: false }] })).toBe("remove");
   });
 
   it("makes a free-with-Pro app free for Pro sellers, with no top-up (F-110)", () => {
-    expect(stateOf("remove_branding", { isPro: true, walletUsdCents: 0 })).toMatchObject({ freeWithPro: true, needsTopUp: false });
-    expect(actionOf("remove_branding", { isPro: true, walletUsdCents: 0 })).toBe("install");
+    expect(stateOf("remove_branding", { isPro: true, walletPiastres: 0 })).toMatchObject({ freeWithPro: true, needsTopUp: false });
+    expect(actionOf("remove_branding", { isPro: true, walletPiastres: 0 })).toBe("install");
     expect(stateOf("remove_branding", { isPro: false }).freeWithPro).toBe(false);
     expect(stateOf("customer_notifications", { isPro: true }).freeWithPro).toBe(false);
   });

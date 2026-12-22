@@ -1,6 +1,6 @@
 import { Banknote, Eye, Percent, Receipt, ShoppingBag, Star, UserPlus, Wallet } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { formatNumber, formatWalletMoney, moneyUnitMarked } from "@/lib/i18n/format";
+import { formatNumber, moneyUnitMarked } from "@/lib/i18n/format";
 import { MoneyLines, MoneyText } from "@/components/money";
 import { KpiCard, KpiGrid, StatItem, StatStrip } from "@/components/seller-ui";
 import {
@@ -96,7 +96,6 @@ async function WalletAndRatingItems() {
   const num = (value: number, digits = 0) => formatNumber(value, locale, { maximumFractionDigits: digits });
   const wallet = snapshot?.walletBalance ?? 0;
   const walletState = walletKpiState(wallet);
-  const usdWallet = snapshot?.walletCurrency === "USD";
   const rating = snapshot?.storeRating;
   const hasRating = rating != null && (snapshot?.totalRatings ?? 0) > 0;
 
@@ -108,8 +107,8 @@ async function WalletAndRatingItems() {
         icon={Wallet}
         tone={walletState === "negative" ? "danger" : "accent"}
         label={t("storeWallet")}
-        value={usdWallet ? <bdi dir="ltr">{formatWalletMoney(wallet, "USD", locale)}</bdi> : num(wallet, 2)}
-        unit={usdWallet ? undefined : t("currency")}
+        value={num(wallet, 2)}
+        unit={t("currency")}
         note={walletState === "negative" ? t("walletNegative") : undefined}
         noteTone={walletState === "negative" ? "danger" : undefined}
       />

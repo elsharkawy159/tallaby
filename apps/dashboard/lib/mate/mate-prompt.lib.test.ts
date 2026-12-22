@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { FREE_ORDER_FEE_USD_CENTS, BASIC_MONTHLY_USD_CENTS, PRO_MONTHLY_USD_CENTS } from "@workspace/lib/billing";
+import { BASIC_MONTHLY_PIASTRES, CREDIT_PACK_PIASTRES, FREE_ORDER_FEE_PIASTRES, PRO_MONTHLY_PIASTRES } from "@workspace/lib/billing";
 import { PLANS, aiCreditsMonthlyShown } from "@workspace/lib/plans";
 import type { StoreHealth } from "@workspace/lib/stores/health";
-import { buildMatePrompt, healthFactsText, MATE_SYSTEM_RULES, mentionsPlans, planFactsText } from "./mate-prompt.lib";
+import { buildMatePrompt, egpText, healthFactsText, MATE_SYSTEM_RULES, mentionsPlans, planFactsText } from "./mate-prompt.lib";
 
 const base = {
   question: "how do I add a coupon?",
@@ -40,13 +40,23 @@ describe("planFactsText", () => {
     expect(PLANS.free.maxStores).toBe(1);
     expect(text).toContain("per order from the store wallet; 1 store;");
     expect(text).toContain(`up to ${PLANS.pro.maxStores} stores`);
-    expect(text).toContain(`Basic plan: $${(BASIC_MONTHLY_USD_CENTS / 100).toFixed(0)} a month`);
+    expect(text).toContain(`Basic plan: ${egpText(BASIC_MONTHLY_PIASTRES)} a month`);
     expect(text).toContain(`up to ${PLANS.basic.maxStores} stores; ${PLANS.basic.aiCreditsWeekly} AI points a week (shown as ${aiCreditsMonthlyShown("basic")} a month)`);
-    expect(text).toContain(`$${(BASIC_MONTHLY_USD_CENTS / 10).toFixed(0)} a year (a year costs 10 months)`);
+    expect(text).toContain(`${egpText(BASIC_MONTHLY_PIASTRES * 10)} a year (a year costs 10 months)`);
     expect(text).toContain("every week, on Saturday at 00:00 Cairo time");
     expect(text).toContain(`${PLANS.pro.aiCreditsWeekly} AI points a week (shown as ${aiCreditsMonthlyShown("pro")} a month)`);
-    expect(text).toContain(`$${(PRO_MONTHLY_USD_CENTS / 100).toFixed(0)} a month`);
-    expect(text).toContain(`$${(FREE_ORDER_FEE_USD_CENTS / 100).toFixed(2)} per order`);
+    expect(text).toContain(`${egpText(PRO_MONTHLY_PIASTRES)} a month`);
+    expect(text).toContain(`${egpText(FREE_ORDER_FEE_PIASTRES)} per order`);
+    expect(text).toContain(`${CREDIT_PACK_PIASTRES / 100}`);
+  });
+
+  it("writes every price in EGP, never dollars", () => {
+    const text = planFactsText();
+    expect(text).toContain("Free plan: no monthly price; EGP 2 per order");
+    expect(text).toContain("Basic plan: EGP 499 a month or EGP 4,990 a year (a year costs 10 months)");
+    expect(text).toContain("Pro plan: EGP 1,499 a month or EGP 14,990 a year");
+    expect(text).toContain("100 for EGP 50 from the wallet");
+    expect(text).not.toContain("$");
   });
 });
 

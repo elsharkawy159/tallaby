@@ -80,7 +80,7 @@ const envLimit = (name: string, fallback: number) => {
 /**
  * Model calls per seller per Cairo day. One copy call writes up to 10 products,
  * so 100 calls is about 1,000 products. The credit system is the real price
- * once it is on; this is what bounds the cost before the USD switch.
+ * once it is on; this is what bounds the cost while billing is off.
  */
 const COPY_DAILY_LIMIT = () => envLimit("AI_PRODUCT_BULK_DAILY_LIMIT", 100);
 const MAP_DAILY_LIMIT = () => envLimit("AI_PRODUCT_BULK_MAP_DAILY_LIMIT", 20);

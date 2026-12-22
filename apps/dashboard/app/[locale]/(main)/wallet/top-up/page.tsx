@@ -3,7 +3,6 @@ import { Link, redirect } from "@/i18n/navigation";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { CheckCircle2, Clock, LockKeyhole, XCircle } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { topUpCredit } from "@workspace/lib/store-wallet";
 import { getStoreTopUp } from "@workspace/lib/store-wallet/server";
 import { IconTile, PageContainer, SellerButton, SellerCard } from "@/components/seller-ui";
 import { PaymentMethodLogos } from "@/components/payments/payment-method-logos";
@@ -67,10 +66,8 @@ async function TopUpReturnContent({ searchParams }: { searchParams: Promise<Sear
         : nextStep && !nextStep.done
           ? { href: nextStep.href, label: tHeader("nextStep", { step: tSteps(`${nextStep.key}.title`) }) }
           : { href: "/", label: t("goHome") };
-  // What the wallet gets, not the EGP paid: the same until the USD switch.
-  const credit = topUpCredit(row);
-  // What the wallet was credited, in its own currency: dollars on a USD wallet (owner, 2026-11-09).
-  const creditText = walletMoney(Number(credit.amount), credit.currency, locale);
+  // What the wallet gets: the EGP paid (no tax, owner 2026-12-22).
+  const creditText = walletMoney(Number(row.amount), "EGP", locale);
 
   return (
     <PageContainer data-clarity-mask="true" className="max-w-[480px]">

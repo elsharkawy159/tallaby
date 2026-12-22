@@ -37,8 +37,7 @@ export type StoreAppsErrorKey =
   | "alreadyInstalled"
   | "notInstalled"
   | "insufficientBalance"
-  | "walletInactive"
-  | "walletNotUsd";
+  | "walletInactive";
 
 export type StoreAppsResult<T> =
   | { success: true; data: T }

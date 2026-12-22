@@ -22,7 +22,6 @@ import { sendWebPushes, type WebPushJob } from "@workspace/lib/push/server";
 import arMessages from "@/messages/ar.json";
 import enMessages from "@/messages/en.json";
 import { formatMoney, formatWalletMoney } from "@/lib/i18n/format";
-import { getEgpPerUsd } from "@/lib/billing/egp-rate.server";
 import type { PushSubscriptionInput } from "./push-alerts.dto";
 import {
   BELL_TEXT_PUSH_TYPES,
@@ -338,11 +337,9 @@ export async function dispatchSellerPushes(limit: number = PUSH_CLAIM_LIMIT): Pr
   const deliveries = planPushDeliveries(rows, prefs, devices, new Date());
   if (deliveries.length === 0) return { enabled: true, ...empty, expired, claimed: claimed.length };
 
-  // A USD wallet amount in a bell row is pushed in EGP at the live rate (owner, 2026-11-09).
   const deliverySellers = [...new Set(deliveries.map((d) => d.row.sellerId))];
-  const [amounts, egpRate, unread] = await Promise.all([
+  const [amounts, unread] = await Promise.all([
     loadOrderAmounts(deliveries.map((d) => d.row)),
-    getEgpPerUsd(),
     loadUnreadCounts(deliverySellers, claimed, lockedSellers),
   ]);
   const jobs = deliveries.map(({ row, category, device }) => {
@@ -353,7 +350,7 @@ export async function dispatchSellerPushes(limit: number = PUSH_CLAIM_LIMIT): Pr
     const bell = BELL_TEXT_TYPES.has(row.type)
       ? {
           t: BELL_TRANSLATORS[device.locale],
-          values: sellerNotificationValues(row.data, (value, currency) => formatWalletMoney(value, currency, device.locale, egpRate)),
+          values: sellerNotificationValues(row.data, (value, currency) => formatWalletMoney(value, currency, device.locale)),
         }
       : undefined;
     return {

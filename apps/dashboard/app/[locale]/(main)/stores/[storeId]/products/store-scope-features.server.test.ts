@@ -134,7 +134,7 @@ vi.mock("@workspace/cache", () => ({
   reviewTags: { seller: () => "", product: () => "" },
 }));
 vi.mock("@workspace/lib", () => ({ getPriceFinal: () => 100, parsePriceJson: () => ({ final: 100 }) }));
-vi.mock("@workspace/lib/billing/server", () => ({ getBillingState: async () => ({ billingLive: false, usdLive: false, egpConversionRate: null, marketRate: 50 }) }));
+vi.mock("@workspace/lib/billing/server", () => ({ getBillingState: async () => ({ billingLive: false, egpConversionRate: null, marketRate: 50 }) }));
 vi.mock("@workspace/lib/fulfillment/server", () => ({ uniqueViolationConstraint: () => null }));
 vi.mock("@workspace/ai", () => ({ countAiUsageSince: async () => 1 }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));

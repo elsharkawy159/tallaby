@@ -9,7 +9,7 @@ import { MateLauncher } from "./mate-launcher.client";
  * Tallaby Mate's hole in the (main) layout (docs/plans/tallaby-mate.md §5.5,
  * dashboard-performance B2): nothing at all while the `mate_enabled` switch is
  * off or the user may not use the dashboard; else the launcher with the AI
- * credits left (null before the USD switch, when credits don't apply) and the
+ * credits left (null while billing is off, when credits don't apply) and the
  * store selected in the sidebar. The API routes check the switch and the
  * store again on every call.
  */

@@ -1,4 +1,4 @@
-import { CREDIT_PACK_USD_CENTS } from "@workspace/lib/billing";
+import { CREDIT_PACK_PIASTRES } from "@workspace/lib/billing";
 
 /**
  * Opens the one "out of AI points" pop-up (`AiPointsDialog`, in both dashboard
@@ -10,10 +10,10 @@ export const AI_POINTS_EVENT = "tallaby:ai-points";
 /** Fired after points were bought in the pop-up; `detail` is the new total, for screens that show it. */
 export const AI_POINTS_ADDED_EVENT = "tallaby:ai-points-added";
 
-/** GET /api/ai/credits. `live: false` before the USD switch: no points, only daily caps. */
+/** GET /api/ai/credits. `live: false` while billing is off: no points, only daily caps. */
 export type AiPointsAnswer =
   | { live: false }
-  | { live: true; total: number; notActivated: boolean; walletUsdCents: number; /** Next weekly reset (ISO, Saturday 00:00 Cairo). */ resetsAt?: string };
+  | { live: true; total: number; notActivated: boolean; walletPiastres: number; /** Next weekly reset (ISO, Saturday 00:00 Cairo). */ resetsAt?: string };
 
 /**
  * - `activate`: never topped up, so one top-up comes first (it gives points every week).
@@ -21,12 +21,12 @@ export type AiPointsAnswer =
  * - `topUp`: topped up before, but the wallet can't pay for a pack now.
  * `resetsAt`: when the weekly credits come back, if known.
  */
-export type AiPointsOffer = { mode: "activate" | "buy" | "topUp"; walletUsdCents: number; resetsAt?: string };
+export type AiPointsOffer = { mode: "activate" | "buy" | "topUp"; walletPiastres: number; resetsAt?: string };
 
-export function aiPointsOffer({ notActivated, walletUsdCents, resetsAt }: { notActivated: boolean; walletUsdCents: number; resetsAt?: string }): AiPointsOffer {
+export function aiPointsOffer({ notActivated, walletPiastres, resetsAt }: { notActivated: boolean; walletPiastres: number; resetsAt?: string }): AiPointsOffer {
   const reset = resetsAt ? { resetsAt } : {};
-  if (notActivated) return { mode: "activate", walletUsdCents, ...reset };
-  return { mode: walletUsdCents >= CREDIT_PACK_USD_CENTS ? "buy" : "topUp", walletUsdCents, ...reset };
+  if (notActivated) return { mode: "activate", walletPiastres, ...reset };
+  return { mode: walletPiastres >= CREDIT_PACK_PIASTRES ? "buy" : "topUp", walletPiastres, ...reset };
 }
 
 async function readAiPoints(): Promise<Extract<AiPointsAnswer, { live: true }> | null> {

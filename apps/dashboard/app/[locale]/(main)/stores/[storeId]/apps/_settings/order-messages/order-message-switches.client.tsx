@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Download, LoaderCircle, UserX } from "lucide-react";
 
-import { orderStatusPackCents, type OrderMessageApp, type OrderMessageSettings } from "@workspace/lib/order-messages";
+import { orderStatusPackPiastres, type OrderMessageApp, type OrderMessageSettings } from "@workspace/lib/order-messages";
 import { Link } from "@/i18n/navigation";
 import { Note, SellerButton, SellerCard, Tag, Toggle } from "@/components/seller-ui";
 import { useAppPriceLabel, useInstallApp } from "../../app-install.client";
@@ -97,7 +97,7 @@ export function OrderMessageSwitches({
       <SwitchCard
         title={t("statuses.title")}
         body={t("statuses.body")}
-        tag={<Tag tone="info">{priceLabel({ model: "per_order", usdCents: orderStatusPackCents(app) })}</Tag>}
+        tag={<Tag tone="info">{priceLabel({ model: "per_order", piastres: orderStatusPackPiastres(app) })}</Tag>}
         checked={settings.enabled && settings.statuses && !locked}
         // It can always be turned off.
         disabled={disabled || (!statusesAvailable && !settings.statuses)}

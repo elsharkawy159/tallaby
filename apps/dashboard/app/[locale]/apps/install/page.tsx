@@ -8,10 +8,9 @@ import { appPaths, getAppBySlug, localize } from "@workspace/apps";
 import { getStoreApp } from "@workspace/lib/integrations";
 import { storeHostname } from "@workspace/lib/storefront";
 import { appsOrigin } from "@workspace/lib/storefront/platform-hosts";
-import { EgpRateProvider } from "@/components/egp-rate.client";
 import { LanguageSwitcher } from "@/components/layout/language-switcher.client";
 import { SellerAccessBlocked } from "@/components/layout/seller-access-blocked";
-import { loadShellAccess, shellEgpRate } from "@/components/layout/shell.server";
+import { loadShellAccess } from "@/components/layout/shell.server";
 import { EmptyState, SellerButton } from "@/components/seller-ui";
 import { Link, redirect } from "@/i18n/navigation";
 import { withQuery } from "@/lib/auth/after-signup.lib";
@@ -107,7 +106,6 @@ async function InstallAppContent({ searchParams }: { searchParams: Promise<Recor
 
   return (
     <Frame>
-      <EgpRateProvider rate={shellEgpRate()}>
         <InstallApp
           // Another app's link starts over.
           key={manifest.id}
@@ -123,7 +121,6 @@ async function InstallAppContent({ searchParams }: { searchParams: Promise<Recor
           stores={options}
           initialStoreId={preselectedInstallStore(options)}
         />
-      </EgpRateProvider>
       {/* A new seller can land here from signup (?welcome=1&signup=…), not on home. */}
       {welcome === "1" && signup && (
         <Suspense fallback={null}>

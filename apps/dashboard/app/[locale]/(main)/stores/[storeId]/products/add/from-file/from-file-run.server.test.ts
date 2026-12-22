@@ -306,7 +306,7 @@ describe("runBulkBatch", () => {
     });
   });
 
-  describe("before the USD switch", () => {
+  describe("while billing is off", () => {
     it("runs on the daily cap alone, like the autofill: no credits taken", async () => {
       const result = await runBulkBatch(SELLER, batch([row(2)]), OPTS);
       expect(mocks.claimAiCredits).not.toHaveBeenCalled();
@@ -475,7 +475,7 @@ describe("extractPdfRows", () => {
     expect(mocks.generateStructured).not.toHaveBeenCalled();
   });
 
-  it("before the USD switch it takes no credits", async () => {
+  it("while billing is off it takes no credits", async () => {
     mocks.getBillingState.mockResolvedValue({ billingLive: false, marketRate: 50 });
     expect(await extractPdfRows(SELLER, pdf(0, 4))).toMatchObject({ ok: true });
     expect(mocks.claimAiCredits).not.toHaveBeenCalled();

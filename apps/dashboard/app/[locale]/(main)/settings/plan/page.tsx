@@ -1,12 +1,9 @@
 import { Suspense } from "react";
-import { cookies, headers } from "next/headers";
 import { Link } from "@/i18n/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Check, Gem, Minus, Receipt, Store } from "lucide-react";
 import { and, db, eq, gte, orderItems, sellerWallet, sellers, sql } from "@workspace/db";
 import { getAiCreditStatus } from "@workspace/lib/billing/credits";
-import { getClientCountry } from "@workspace/lib/http/client-ip";
-import { PRICE_CURRENCY_COOKIE, resolveCurrency } from "@/lib/billing/price-currency.lib";
 import { loadBillingState } from "@/lib/billing/billing-state.server";
 import { FEE_TRIAL_DAYS, STANDARD_FEE_MIN_PIASTRES } from "@workspace/lib/orders";
 import { getPlanLimits, resolvePlanId, type PlanFeatures } from "@workspace/lib/plans";
@@ -165,25 +162,12 @@ function last30DaysStart(): string {
 }
 
 /**
- * The currency plan prices show in: the shared `tl_currency` cookie (the page's
- * picker and tallaby.com's switcher write it), else the request country, else USD.
- * Display only; the wallet is always debited in USD.
- */
-async function loadPriceCurrency() {
-  const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
-  return resolveCurrency({
-    cookie: cookieStore.get(PRICE_CURRENCY_COOKIE)?.value,
-    country: getClientCountry(headerStore) ?? headerStore.get("cf-ipcountry"),
-  });
-}
-
-/**
- * How far below zero a plan charge may take the wallet, in US cents: the
+ * How far below zero a plan charge may take the wallet, in piastres: the
  * wallet's `negative_limit`, NULL (or no wallet row yet) = 0, the rule
  * `postStoreWalletEntry` enforces with `enforceNegativeLimit` (D21). Display
  * only; the charge itself is checked again in the database.
  */
-async function loadOverdraftCents(sellerId: string): Promise<number> {
+async function loadOverdraftPiastres(sellerId: string): Promise<number> {
   const [row] = await db.select({ limit: sellerWallet.negativeLimit }).from(sellerWallet).where(eq(sellerWallet.sellerId, sellerId));
   const limit = row?.limit == null ? 0 : Number(row.limit);
   return Number.isFinite(limit) && limit > 0 ? Math.round(limit * 100) : 0;
@@ -200,13 +184,13 @@ const FREE_PLAN_STATE: PlanLiveProps["planState"] = {
   planNextInterval: null,
 };
 
-/** Plan & usage once the new pricing is live (ROADMAP.md F-55e; Basic, yearly billing, local prices). */
+/** Plan & usage once the new pricing is live (ROADMAP.md F-55e; Basic, yearly billing, EGP). */
 async function LivePlanPage() {
   const seller = await requireSeller();
   const since = last30DaysStart();
   // A seller who isn't activated doesn't see order numbers (ROADMAP.md F-68), so this one isn't even read.
   const { ordersLocked: locked } = await loadOrderLock(seller.sellerId);
-  const [[row], credits, wallet, orderCount, currency, overdraftCents] = await Promise.all([
+  const [[row], credits, wallet, orderCount, overdraftPiastres] = await Promise.all([
     db
       .select({
         plan: sellers.plan,
@@ -229,16 +213,14 @@ async function LivePlanPage() {
           .from(orderItems)
           .where(and(eq(orderItems.sellerId, seller.sellerId), gte(orderItems.createdAt, since)))
           .then(([result]) => result?.count ?? 0),
-    loadPriceCurrency(),
-    loadOverdraftCents(seller.sellerId),
+    loadOverdraftPiastres(seller.sellerId),
   ]);
   return (
     <PlanLive
       planState={row ?? FREE_PLAN_STATE}
-      currency={currency}
       credits={credits}
       walletBalance={wallet?.balance ?? 0}
-      overdraftCents={overdraftCents}
+      overdraftPiastres={overdraftPiastres}
       ordersLast30Days={orderCount}
     />
   );

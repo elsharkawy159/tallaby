@@ -15,7 +15,7 @@ import type { OrderLock } from "@workspace/lib/billing/order-grace";
  * Pure.
  */
 
-/** Not activated, after the USD switch: the trial and its countdown apply. */
+/** Not activated, with billing on: the trial and its countdown apply. */
 function inTrialRules(lock: OrderLock): boolean {
   return !lock.activated && lock.grace !== null;
 }

@@ -10,7 +10,6 @@ import { STORE_INDUSTRIES } from "@/lib/stores/industries.lib";
 import { nicheChoices } from "@/lib/stores/niche-choices.lib";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { loadStoreSettingsPage } from "@/lib/stores/store-page.server";
-import { loadBillingState } from "@/lib/billing/billing-state.server";
 import { StoreGeneralForm } from "./store-general.client";
 import { loadCatalogProducts } from "./catalog.data";
 import { formLanguages, type StoreGeneralFormValues } from "./store-settings.dto";
@@ -30,10 +29,9 @@ export default function StoreGeneralSettingsPage({ params }: { params: Promise<{
 async function StoreGeneralSettingsPageContent({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
   const { store } = await loadStoreSettingsPage(storeId, "store.settings");
-  const [catalog, catalogProducts, billing, locale] = await Promise.all([
+  const [catalog, catalogProducts, locale] = await Promise.all([
     getStoreCatalog(store.sellerId, store.id),
     loadCatalogProducts(store.sellerId, store.id),
-    loadBillingState(),
     getLocale(),
   ]);
   if (!catalog) notFound();
@@ -64,7 +62,6 @@ async function StoreGeneralSettingsPageContent({ params }: { params: Promise<{ s
 
   return (
     <StoreGeneralForm
-      usdLive={billing.usdLive}
       languageStatus={languageStatus}
       social={toSocialRows(readStoreSocialLinks(store.contact))}
       storeId={store.id}

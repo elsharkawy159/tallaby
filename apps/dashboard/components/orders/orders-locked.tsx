@@ -7,14 +7,10 @@ import {
 } from "@workspace/lib/billing/order-lock";
 import { Button } from "@workspace/ui/components/button";
 import {
-  FREE_ORDER_FEE_USD_CENTS,
-  TOP_UP_MIN_USD_CENTS,
+  FREE_ORDER_FEE_PIASTRES,
+  TOP_UP_MIN_PIASTRES,
 } from "@workspace/lib/billing";
-import {
-  getMinTopUpText,
-  getOrderFeeEgpText,
-} from "@/lib/billing/min-top-up-egp.server";
-import { formatUsdShort } from "@/lib/billing/order-lock-copy.lib";
+import { formatPiastres } from "@/lib/i18n/format";
 import { showGraceNotice } from "@/lib/billing/grace-notice.lib";
 import { TOP_UP_TO_GO_ONLINE_HREF } from "@/lib/billing/top-up-to-go-online.lib";
 import { IconTile, SellerButton, SellerCard } from "@/components/seller-ui";
@@ -28,9 +24,8 @@ const PLACEHOLDER_ROWS = ["w-3/4", "w-2/3", "w-4/5", "w-1/2", "w-3/5", "w-2/3"];
  * sent to the browser.
  */
 /**
- * The title names the smallest top-up in dollars ("$5", owner 2026-11-18: the
- * banner says why and how much in one glance); the offline and review titles
- * name no amount.
+ * The title names the smallest top-up ("EGP 200"; the banner says why and how
+ * much in one glance); the offline and review titles name no amount.
  */
 async function lockTitle(lock: OrderLock) {
   const [t, locale] = await Promise.all([
@@ -40,13 +35,13 @@ async function lockTitle(lock: OrderLock) {
   if (lock.pendingReview) return t("reviewTitle");
   return lock.storeOffline
     ? t("offlineTitle")
-    : t("title", { min: formatUsdShort(TOP_UP_MIN_USD_CENTS, locale) });
+    : t("title", { min: formatPiastres(TOP_UP_MIN_PIASTRES, locale) });
 }
 
 /**
  * The message under the title: a top-up in review, the store already offline
  * (the trial's days are over, owner 2026-11-17; still the EGP minimum), or the
- * Free plan's per-order fee ("3 cents ≈ 1.62 EGP", no EGP part with no rate),
+ * Free plan's per-order fee ("EGP 2"),
  * with the days until the store goes offline while the countdown runs. Only a
  * seller who isn't activated sees it, and an active Pro plan activates, so the
  * fee line always applies.
@@ -58,14 +53,8 @@ async function lockBody(lock: OrderLock) {
   ]);
   if (lock.pendingReview) return t("reviewBody");
   if (lock.storeOffline)
-    return t("offlineBody", {
-      amount: (await getMinTopUpText(locale)) ?? "none",
-    });
-  const fee = {
-    cents: FREE_ORDER_FEE_USD_CENTS,
-    centsText: FREE_ORDER_FEE_USD_CENTS.toLocaleString("en-US"),
-    feeEgp: (await getOrderFeeEgpText()) ?? "none",
-  };
+    return t("offlineBody", { amount: formatPiastres(TOP_UP_MIN_PIASTRES, locale) });
+  const fee = { fee: formatPiastres(FREE_ORDER_FEE_PIASTRES, locale) };
   const offlineIn = lock.grace ? daysUntilOffline(lock.grace) : 0;
   return offlineIn > 0
     ? t("bodyShort", { ...fee, days: offlineIn })

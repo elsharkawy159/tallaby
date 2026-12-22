@@ -1,4 +1,5 @@
 import { BadgeCheck, Banknote, CircleCheck, CircleX, Clock, MessageCircle, Route, TrendingUp, UserPlus, Users, Wallet } from "lucide-react";
+import { REFERRAL_QUALIFYING_TOP_UP_PIASTRES } from "@workspace/lib/billing";
 import { getLocale, getTranslations } from "next-intl/server";
 import { REFERRAL_MIN_PAYOUT_PIASTRES, fromPiastres, referralShareUrl } from "@workspace/lib/referrals";
 import { getReferralOverview, type ReferralPayoutView } from "@workspace/lib/referrals/server";
@@ -13,7 +14,7 @@ const HOW_STEPS = ["share", "topUp", "earn"] as const;
 
 /**
  * Affiliate program (F-37, route /earn): earnings totals, the share link, how many referred
- * sellers reached $5 (the EGP 100 bonus), referred sellers and withdrawals. Never cached: money data is
+ * sellers reached EGP 200 (the EGP 100 bonus), referred sellers and withdrawals. Never cached: money data is
  * read fresh on every request (CLAUDE.md rule 8).
  */
 export async function EarnSection({ sellerId }: { sellerId: string }) {
@@ -28,6 +29,7 @@ export async function EarnSection({ sellerId }: { sellerId: string }) {
   const minimum = formatMoney(fromPiastres(REFERRAL_MIN_PAYOUT_PIASTRES), locale);
   const shareUrl = referralShareUrl(overview.code, STOREFRONT_URL);
   const bonus = formatMoney(overview.bonus, locale);
+  const topUp = formatMoney(REFERRAL_QUALIFYING_TOP_UP_PIASTRES / 100, locale);
   const bonusNumber = String(Math.round(Number(overview.bonus)));
   const { referred, qualified } = overview.counts;
   const qualifiedPercent = referred > 0 ? Math.min(100, Math.round((qualified / referred) * 100)) : 0;
@@ -39,7 +41,7 @@ export async function EarnSection({ sellerId }: { sellerId: string }) {
         <span aria-hidden className="pointer-events-none absolute -inset-y-1/2 start-[45%] end-[-10%] bg-[radial-gradient(50%_50%_at_50%_40%,rgb(253_173_40/.24),transparent_70%)]" />
         <div className="relative min-w-0">
           <h1 className="text-[clamp(22px,3vw,30px)] font-bold leading-[1.35]">{t("title")}</h1>
-          <p className="mt-1.5 max-w-[560px] text-pretty text-sm text-[#c6d8dc]">{t("intro", { bonus })}</p>
+          <p className="mt-1.5 max-w-[560px] text-pretty text-sm text-[#c6d8dc]">{t("intro", { bonus, topUp })}</p>
         </div>
         <div className="relative grid size-[120px] place-items-center rounded-full border border-white/10 bg-white/5 text-center max-[600px]:size-[96px]">
           <div>
@@ -80,7 +82,7 @@ export async function EarnSection({ sellerId }: { sellerId: string }) {
             <li key={step} className="flex flex-col gap-1.5 rounded-[18px] border border-(--s-line-soft) bg-(--s-tint) p-4">
               <span className="grid size-[30px] place-items-center rounded-full bg-accent font-montserrat text-[13px] font-extrabold text-(--tallaby-teal-900)">{index + 1}</span>
               <b className="text-sm font-bold text-(--s-ink)">{tSetup(`how.${step}.title`)}</b>
-              <small className="text-[12.5px] leading-[1.7] text-(--s-muted)">{tSetup(`how.${step}.body`, { bonus })}</small>
+              <small className="text-[12.5px] leading-[1.7] text-(--s-muted)">{tSetup(`how.${step}.body`, { bonus, topUp })}</small>
             </li>
           ))}
         </ol>
@@ -90,12 +92,12 @@ export async function EarnSection({ sellerId }: { sellerId: string }) {
         <SectionCard icon={BadgeCheck} tone={qualified > 0 ? "success" : "accent"} title={t("progress.title")}>
           <div className="flex flex-col gap-1.5">
             <p className="text-[13px] text-(--s-text) tabular-nums">{t("progress.referred", { count: referred })}</p>
-            <p className="text-[13px] text-(--s-text) tabular-nums">{t("progress.qualified", { count: qualified })}</p>
-            <span role="progressbar" aria-valuenow={qualified} aria-valuemin={0} aria-valuemax={Math.max(referred, 1)} aria-label={t("progress.qualified", { count: qualified })} className="block h-2 overflow-hidden rounded-full bg-(--s-fill)">
+            <p className="text-[13px] text-(--s-text) tabular-nums">{t("progress.qualified", { count: qualified, topUp })}</p>
+            <span role="progressbar" aria-valuenow={qualified} aria-valuemin={0} aria-valuemax={Math.max(referred, 1)} aria-label={t("progress.qualified", { count: qualified, topUp })} className="block h-2 overflow-hidden rounded-full bg-(--s-fill)">
               <i className="block h-full rounded-full bg-(--s-primary)" style={{ width: `${qualifiedPercent}%` }} />
             </span>
           </div>
-          <p className="text-pretty text-xs text-(--s-faint)">{t("progress.rule", { bonus })}</p>
+          <p className="text-pretty text-xs text-(--s-faint)">{t("progress.rule", { bonus, topUp })}</p>
         </SectionCard>
 
         <SectionCard icon={Banknote} title={t("withdraw.title")} description={t("withdraw.minimum", { amount: minimum })}>
@@ -140,7 +142,7 @@ export async function EarnSection({ sellerId }: { sellerId: string }) {
                 phone: "full",
                 cell: (r) => (
                   <span className="inline-flex flex-wrap items-center gap-1.5">
-                    <span className="tabular-nums">{formatMoney(r.toppedUp, locale, { currency: "USD" })}</span>
+                    <span className="tabular-nums">{formatMoney(r.toppedUpEgp, locale)}</span>
                     {r.qualified && <StatusBadge tone="success">{t("referrals.qualified")}</StatusBadge>}
                   </span>
                 ),

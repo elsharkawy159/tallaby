@@ -10,11 +10,13 @@ import { isStoreAppLive, storeAppsInGroup, type StoreApp } from "@workspace/lib/
 import { isStoreGatewayProvider, type StoreGatewayProvider } from "@workspace/lib/payments/store-gateways";
 import { gatewaySupportsCurrency } from "@workspace/lib/payments/store-methods";
 import type { StoreGatewayOverview } from "@workspace/lib/payments/store-gateways/server";
+import { FREE_ORDER_FEE_PIASTRES } from "@workspace/lib/billing";
 import { splitTallabyPay } from "@workspace/lib/tallaby-pay";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@workspace/ui/components/sheet";
 import { Field, Note, OptionCard, OptionCards, Rows, SectionCard, SellerButton, Tag, TextInput } from "@/components/seller-ui";
 import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.client";
+import { formatPiastres } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { APP_DRAWER_CLASS, APP_DRAWER_FOOTER_CLASS } from "../../apps/app-drawer.lib";
 import { AppLogo } from "../../apps/app-logo";
@@ -24,8 +26,6 @@ import { GATEWAY_FIELDS } from "./gateways.dto";
 /** Tallaby Pay first, then Paymob, Kashier, EasyKash and PayPal: the catalog's payments group. */
 const GATEWAYS = storeAppsInGroup("payments");
 
-/** The "how it works" line about Tallaby's order fee: EGP 5, the USD plan fee, or the plan fee on delivery. */
-type GatewayFeeKey = "howItWorks.fee" | "howItWorks.feeUsd" | "howItWorks.feeUsdOnDelivery";
 
 /**
  * Store settings › Payment methods › Online card payments (ROADMAP.md F-39):
@@ -38,7 +38,6 @@ export function StoreGatewaysCard({
   storeId,
   initial,
   readOnly,
-  usdLive,
   feeOnDelivery = false,
   currency,
   only,
@@ -47,7 +46,6 @@ export function StoreGatewaysCard({
   storeId: string;
   initial: StoreGatewayOverview;
   readOnly: boolean;
-  usdLive: boolean;
   /** `fee_on_delivery` (owner, 2026-11-26): the order fee is taken when the order is delivered. */
   feeOnDelivery?: boolean;
   /** The store's currency: a gateway that can't charge in it can't be connected or used. */
@@ -60,7 +58,9 @@ export function StoreGatewaysCard({
   const t = useTranslations("storePayments.gateways");
   const tApp = useTranslations("storeApps.providers");
   const router = useRouter();
-  const feeKey: GatewayFeeKey = !usdLive ? "howItWorks.fee" : feeOnDelivery ? "howItWorks.feeUsdOnDelivery" : "howItWorks.feeUsd";
+  const locale = useLocale();
+  // The Free plan's order fee (Basic and Pro pay none), taken from the store wallet.
+  const feeLine = t(feeOnDelivery ? "howItWorks.feeOnDelivery" : "howItWorks.fee", { fee: formatPiastres(FREE_ORDER_FEE_PIASTRES, locale) });
   const [overview, setOverview] = useState(initial);
   const [editing, setEditing] = useState<StoreGatewayProvider | null>(null);
   const [confirming, setConfirming] = useState<StoreGatewayProvider | null>(null);
@@ -252,7 +252,7 @@ export function StoreGatewaysCard({
         <TallabyPaySheet
           storeId={storeId}
           settings={overview.tallabyPay}
-          feeKey={feeKey}
+          feeLine={feeLine}
           onClose={() => setTurningOn(false)}
           onTurnedOn={(next) => {
             setOverview(next);
@@ -264,7 +264,7 @@ export function StoreGatewaysCard({
       )}
       {editing && (
         <GatewaySheet
-          feeKey={feeKey}
+          feeLine={feeLine}
           key={editing}
           provider={editing}
           storeId={storeId}
@@ -346,13 +346,13 @@ function TallabyPayFeePayerChoice({
 function TallabyPaySheet({
   storeId,
   settings,
-  feeKey,
+  feeLine,
   onClose,
   onTurnedOn,
 }: {
   storeId: string;
   settings: StoreGatewayOverview["tallabyPay"];
-  feeKey: GatewayFeeKey;
+  feeLine: string;
   onClose: () => void;
   onTurnedOn: (overview: StoreGatewayOverview) => void;
 }) {
@@ -384,7 +384,7 @@ function TallabyPaySheet({
     settings.holdDays === 0 ? t("tallabyPay.terms.availableOnDelivery") : t("tallabyPay.terms.availableAfter", { days: settings.holdDays }),
     t("tallabyPay.terms.withdraw", { minimum }),
     t("tallabyPay.terms.refunds"),
-    t(feeKey),
+    feeLine,
   ];
 
   return (
@@ -462,10 +462,10 @@ function GatewaySheet({
   currentMode,
   onClose,
   onConnected,
-  feeKey,
+  feeLine,
   callbackUrl,
 }: {
-  feeKey: GatewayFeeKey;
+  feeLine: string;
   /** EasyKash only: the URL the seller pastes in EasyKash (server-computed). */
   callbackUrl: string | null;
   provider: StoreGatewayProvider;
@@ -551,7 +551,7 @@ function GatewaySheet({
             <span className="flex flex-col gap-1.5">
               <span>{providerText("howItWorks.verify")}</span>
               <span>{t("howItWorks.money")}</span>
-              <span>{t(feeKey)}</span>
+              <span>{feeLine}</span>
             </span>
           </Note>
 

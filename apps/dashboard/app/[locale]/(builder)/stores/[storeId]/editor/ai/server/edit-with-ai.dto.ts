@@ -222,7 +222,7 @@ export type EditWithAiTurnView = {
   /** Ops or proposals that were refused, by code only. */
   rejected: { code: string; index?: number; tool?: string }[];
   creditsUsed: number;
-  /** AI credits the seller has left after this turn; null when unknown or credits don't apply (before the USD switch). */
+  /** AI credits the seller has left after this turn; null when unknown or credits don't apply (while billing is off). */
   creditsRemaining: number | null;
   /** Set when a site turn's code was refused and a retry with the stronger AI is offered, at this price in points (F-142i). */
   escalate?: { points: number };

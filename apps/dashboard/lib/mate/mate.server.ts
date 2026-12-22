@@ -23,7 +23,7 @@ import { MATE_FEATURE, mateOutputSchema, type MateErrorCode, type MateIntent, ty
  * `mate_enabled` switch; the store, only when the session seller owns it (read
  * access is enough); sorting in code (greeting, thanks and off-topic answers
  * are written replies, free); the daily cap (fails closed); 1 AI point, only
- * while USD billing is live, claimed before the one AI call and given back
+ * while billing is live, claimed before the one AI call and given back
  * when it fails, comes from the result cache or says nothing; the answer
  * cleaned and its links built in code; the question logged (best effort).
  *

@@ -30,7 +30,7 @@ import { access, fail, runEditWithAiSurface, switchOn } from "./edit-with-ai-tur
 const actionLimiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
 
 
-/** The seller's AI credits now, read after the turn's claim or refund settled. Never cached; null before the USD switch or when the read fails. */
+/** The seller's AI credits now, read after the turn's claim or refund settled. Never cached; null while billing is off or when the read fails. */
 async function creditsLeft(sellerId: string, billingLive: boolean): Promise<number | null> {
   if (!billingLive) return null;
   return getAiCreditStatus(sellerId)

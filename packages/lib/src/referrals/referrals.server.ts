@@ -248,6 +248,8 @@ export type ReferralRow = {
   stores: number;
   /** Deprecated, display only: USD of succeeded top-ups (old EGP ones at the USD switch rate); moves to EGP in task C. */
   toppedUp: string;
+  /** EGP of succeeded top-ups: EGP credits as they are, old USD credits at `egp_conversion_rate` (what /earn shows). */
+  toppedUpEgp: string;
   /** Reached EGP 200 (the bonus line; paid by percentage when that was before 2026-11-12). */
   qualified: boolean;
   /** EGP earned from this seller: the bonus, plus any older percent commissions. */
@@ -364,6 +366,7 @@ export async function getReferralOverview(sellerId: string, q: Queryable = db): 
         signedUpAt: r.signed_up_at,
         stores: Number(r.stores),
         toppedUp: fromPiastres(toPiastres(r.topped_up)),
+        toppedUpEgp: fromPiastres(toPiastres(r.topped_up_egp)),
         qualified: toPiastres(r.topped_up_egp) >= REFERRAL_QUALIFYING_TOP_UP_PIASTRES,
         commission: fromPiastres(toPiastres(r.commission)),
       }),

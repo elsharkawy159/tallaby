@@ -7,8 +7,8 @@ import { isSupportAccount } from "@/lib/auth/support-accounts.lib";
 import { getSellerStores } from "@/lib/stores/current-store.server";
 import { getSelectedStoreLink } from "@/lib/stores/store-link.server";
 import { getLocale } from "next-intl/server";
-import { TOP_UP_MIN_USD_CENTS } from "@workspace/lib/billing";
-import { formatUsdShort } from "@/lib/billing/order-lock-copy.lib";
+import { TOP_UP_MIN_PIASTRES } from "@workspace/lib/billing";
+import { formatPiastres } from "@/lib/i18n/format";
 import { Sidebar } from "./Sidebar";
 import { storeBuilderEnabled } from "./sidebar.config";
 import { getSidebarCounts } from "./sidebar.server";
@@ -54,9 +54,9 @@ export async function SidebarData() {
   ]);
   const upgradeHidden = cookieStore.get(UPGRADE_CARD_COOKIE)?.value === "1";
   const ordersLocked = lock.ordersLocked;
-  // In dollars ("$5"), like the orders-lock banner (owner, 2026-11-18).
+  // "EGP 200", like the orders-lock banner.
   const minTopUp = ordersLocked
-    ? formatUsdShort(TOP_UP_MIN_USD_CENTS, await getLocale())
+    ? formatPiastres(TOP_UP_MIN_PIASTRES, await getLocale())
     : null;
 
   return (

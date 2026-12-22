@@ -26,7 +26,7 @@ import { afterAppChange, appsAccessError, appsSaveLimiter } from "../../apps-act
  */
 
 /** Error keys live under `orderMessages.errors`. */
-export type OrderMessagesErrorKey = "notAvailable" | "notInstalled" | "walletNotUsd" | "notFound" | "readOnly" | "rateLimited" | "generic";
+export type OrderMessagesErrorKey = "notAvailable" | "notInstalled" | "notFound" | "readOnly" | "rateLimited" | "generic";
 export type OrderMessagesResult = { success: true; data: OrderMessageSettings } | { success: false; error: OrderMessagesErrorKey };
 
 const inputSchema = z.strictObject({
@@ -55,7 +55,7 @@ export async function saveOrderMessages(storeId: string, input: unknown): Promis
       else if (!(await setStoreWhatsAppConfirmation(seller.sellerId, store.id, on)).success) return { success: false, error: "notAvailable" };
     } else if (on) {
       const result = await turnOnStatusPack({ sellerId: seller.sellerId, storeId: store.id, app, actorId: seller.userId });
-      if (!result.success) return { success: false, error: result.error === "not_live" || result.error === "wallet_not_usd" ? "walletNotUsd" : "notAvailable" };
+      if (!result.success) return { success: false, error: "notAvailable" };
     } else {
       await turnOffStatusPack({ sellerId: seller.sellerId, storeId: store.id, app });
     }

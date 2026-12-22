@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import {
   ArrowLeft,
   Check,
-  Coins,
   Copy,
   CreditCard,
   Hourglass,
@@ -18,7 +17,6 @@ import {
   Plus,
   Send,
   ShieldCheck,
-  Store,
   X,
   Zap,
 } from "lucide-react";
@@ -41,9 +39,7 @@ import { uploadOwnFolderFile } from "@/components/inputs/use-seller-upload";
 import { PaymentMethodLogo } from "@/components/payments/payment-method-logo";
 import { PaymentMethodLogos } from "@/components/payments/payment-method-logos";
 import { cn } from "@/lib/utils";
-import { FREE_ORDER_FEE_USD_CENTS, TOP_UP_MAX_USD_CENTS, TOP_UP_MIN_USD_CENTS, minorToAmount, parseUsdTopUp, quoteTopUp, type BillingState } from "@workspace/lib/billing";
-import { formatNumber, formatUsdPrice } from "@/lib/i18n/format";
-import { DEFAULT_TOP_UP_USD, POPULAR_TOP_UP, POPULAR_TOP_UP_USD, TOP_UP_PRESETS, TOP_UP_PRESETS_USD, TOP_UP_STEP_EGP, TOP_UP_STEP_USD, orderCountValues, ordersCovered, stepTopUpAmount, stepUsdTopUp, TOP_UP_MAX_EGP, walletMoney, walletPoundLabel } from "./store-wallet.lib";
+import { DEFAULT_TOP_UP, POPULAR_TOP_UP, TOP_UP_PRESETS, TOP_UP_STEP_EGP, orderCountValues, ordersCovered, stepTopUpAmount, TOP_UP_MAX_EGP, walletMoney, walletPoundLabel } from "./store-wallet.lib";
 import { startTopUp, submitManualTopUp } from "./top-up.server";
 import { LAST_PAGE_STORAGE_KEY } from "@/lib/wallet/top-up-return.lib";
 import { TutorialVideoButton } from "@/components/tutorials/tutorial-video-button.client";
@@ -56,8 +52,6 @@ import { TutorialVideoButton } from "@/components/tutorials/tutorial-video-butto
  * don't divide the cards evenly, min-h keeps a full row square and the short last row wider than tall.
  */
 const PRESET_CARD_LAYOUT: Record<number, string> = {
-  // USD: 2 x 2, then 4 across from 400px (where the longest line still fits); as tall as the content, not square (owner, 2026-11-21).
-  4: "min-h-[84px] basis-[calc((100%-10px)/2)] @[400px]:basis-[calc((100%-30px)/4)]",
   // 2 square, then 3 + 3 + 2, then 4 + 4 square, then 8 square.
   8: "aspect-square basis-[calc((100%-10px)/2)] @[290px]:aspect-auto @[290px]:min-h-[calc((100cqw-20px)/3)] @[290px]:basis-[calc((100%-20px)/3)] @[400px]:aspect-square @[400px]:min-h-auto @[400px]:basis-[calc((100%-30px)/4)] @[820px]:basis-[calc((100%-70px)/8)]",
   // 3 + 2, then 5 square.
@@ -103,12 +97,9 @@ export function TopUpPanel({
   sellerId,
   disabled,
   defaultOpen,
-  billing,
   below,
   side,
 }: {
-  /** Set once the wallet is in USD (0136): priced in dollars, paid in EGP. */
-  billing?: BillingState | null;
   /** The receipt goes into this seller's own folder of the private proof bucket. */
   sellerId: string;
   disabled?: boolean;
@@ -127,9 +118,8 @@ export function TopUpPanel({
   const ids = useId();
   const amountInput = useRef<HTMLInputElement>(null);
 
-  const usd = Boolean(billing?.usdLive);
-  const presets = usd ? TOP_UP_PRESETS_USD : TOP_UP_PRESETS;
-  const [amount, setAmount] = useState(usd ? String(DEFAULT_TOP_UP_USD) : "250");
+  const presets = TOP_UP_PRESETS;
+  const [amount, setAmount] = useState(String(DEFAULT_TOP_UP));
   const [isPending, startTransition] = useTransition();
   // Stays true once Kashier's page is opening, so a second tap can't start a second session.
   const [leaving, setLeaving] = useState(false);
@@ -143,34 +133,13 @@ export function TopUpPanel({
   // InstaPay or Vodafone Cash: a transfer with a receipt an admin reviews.
   const manual: ManualMethod | null = method === "kashier" ? null : method;
 
-  // Prices show in EGP at this rate (owner, 2026-11-09). The amount typed stays in dollars:
-  // that is what the wallet is credited and what the quote below prices, unchanged.
-  const rate = usd ? (billing?.marketRate ?? null) : null;
-  const limitValues = usd
-    ? {
-        min: formatUsdPrice(TOP_UP_MIN_USD_CENTS, locale, rate),
-        max: formatUsdPrice(TOP_UP_MAX_USD_CENTS, locale, rate),
-        minUsd: (TOP_UP_MIN_USD_CENTS / 100).toLocaleString("en-US"),
-        maxUsd: (TOP_UP_MAX_USD_CENTS / 100).toLocaleString("en-US"),
-      }
-    : { min: walletMoney(STORE_TOP_UP_MIN_EGP, "EGP", locale), max: walletMoney(TOP_UP_MAX_EGP, "EGP", locale), minUsd: "", maxUsd: "" };
-  const usdParsed = usd ? parseUsdTopUp(amount) : null;
-  const quote = usdParsed?.success && billing ? quoteTopUp(usdParsed.usdCents, billing) : null;
-  // Whichever mode: `parsed.amount` is what the seller typed, `money` is the EGP to pay.
-  const parsed: ReturnType<typeof parseStoreTopUpAmount> = !usd
-    ? parseStoreTopUpAmount(amount)
-    : usdParsed?.success
-      ? quote
-        ? { success: true, piastres: quote.totalPiastres, amount: minorToAmount(usdParsed.usdCents) }
-        : { success: false, error: "invalid" }
-      : { success: false, error: usdParsed?.error ?? "invalid" };
+  // The wallet is EGP: what the seller types is what they pay and what the wallet gets, no tax (owner, 2026-12-22).
+  const limitValues = { min: walletMoney(STORE_TOP_UP_MIN_EGP, "EGP", locale), max: walletMoney(TOP_UP_MAX_EGP, "EGP", locale) };
+  const parsed = parseStoreTopUpAmount(amount);
   const value = Number(amount) || 0;
-  const money = !parsed.success ? "" : walletMoney(quote ? quote.totalPiastres / 100 : parsed.amount, "EGP", locale);
-  // The top-up before tax in EGP: the quote's own whole pounds, so amount + tax = total.
-  const credited = !parsed.success ? "—" : quote ? walletMoney(quote.basePiastres / 100, "EGP", locale) : walletMoney(parsed.amount, usd ? "USD" : "EGP", locale, rate);
+  const money = !parsed.success ? "" : walletMoney(parsed.amount, "EGP", locale);
   // Only a typed amount gets an error; an empty field just shows the limits.
-  // The shared errors name EGP limits; in USD mode the limits line says it right.
-  const amountError = !parsed.success && value > 0 && parsed.error !== "invalid" ? (usd ? t("limitsUsd", limitValues) : tErrors(parsed.error, limitValues)) : null;
+  const amountError = !parsed.success && value > 0 && parsed.error !== "invalid" ? tErrors(parsed.error, limitValues) : null;
   const busy = isPending || leaving;
   const canStart = parsed.success && !disabled && !busy && !(manual && sent);
 
@@ -233,7 +202,7 @@ export function TopUpPanel({
         setFileError(tInsta("receipt.uploadFailed"));
         return;
       }
-      // The typed amount (dollars on a USD wallet); the server validates and prices it again.
+      // The typed amount; the server validates it again.
       const result = await submitManualTopUp({ method: manual, amount: parsed.amount, proofPath: path });
       if (!result.success) {
         const error = result.error;
@@ -256,7 +225,7 @@ export function TopUpPanel({
     if (busy) return;
     if (manual) return submitTransfer();
     startTransition(async () => {
-      // The typed amount (dollars on a USD wallet); the server validates and quotes it again.
+      // The typed amount; the server validates it again.
       // The page the seller came from, for "Back to where you were" after paying (F-145g); the server checks it.
       const result = await startTopUp(amount, readLastPage());
       if (!result.success) {
@@ -394,8 +363,6 @@ export function TopUpPanel({
             <div className="flex flex-wrap gap-x-2 gap-y-3 pt-2 sm:gap-x-2.5">
               {presets.map((preset) => {
                 const selected = value === preset;
-                // What the seller pays for this card, the same figure as the summary's total.
-                const presetQuote = usd && billing ? quoteTopUp(preset * 100, billing) : null;
                 return (
                   <button
                     key={preset}
@@ -409,7 +376,7 @@ export function TopUpPanel({
                       selected && "border-(--s-primary) bg-(--s-tint) shadow-[0_0_0_3px_var(--s-focus-soft)]",
                     )}
                   >
-                    {preset === (usd ? POPULAR_TOP_UP_USD : POPULAR_TOP_UP) && (
+                    {preset === POPULAR_TOP_UP && (
                       // leading-4 ends the badge exactly where the circle starts, so the two never touch on a narrow card.
                       <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-accent px-1 text-[10.5px] font-bold leading-4 text-accent-foreground @[290px]:px-2">
                         {t("panel.popular")}
@@ -429,24 +396,11 @@ export function TopUpPanel({
                         aria-hidden
                       />
                     </span>
-                    {presetQuote ? (
-                      // USD wallet: the dollars credited lead, big; the EGP the seller pays sits under them, smaller,
-                      // so it reads as "topping up dollars, paying in pounds" (owner, 2026-11-27).
-                      <>
-                        <bdi dir="ltr" className="font-montserrat text-xl/7 font-extrabold text-(--s-ink) tabular-nums">
-                          ${preset.toLocaleString("en-US")}
-                        </bdi>
-                        <bdi className="whitespace-nowrap font-montserrat text-[12.5px]/5 font-semibold text-(--s-muted) tabular-nums">
-                          {walletMoney(presetQuote.totalPiastres / 100, "EGP", locale)}
-                        </bdi>
-                      </>
-                    ) : (
-                      <bdi dir="ltr" className="font-montserrat text-lg/6 font-extrabold text-(--s-ink) tabular-nums">
-                        {usd ? "$" : ""}{preset.toLocaleString("en-US")}
-                      </bdi>
-                    )}
+                    <bdi dir="ltr" className="font-montserrat text-lg/6 font-extrabold text-(--s-ink) tabular-nums">
+                      {preset.toLocaleString("en-US")}
+                    </bdi>
                     <span className="whitespace-nowrap text-[11.5px]/4 text-(--s-subtle)">
-                      {t("panel.approxOrders", orderCountValues(ordersCovered(preset, usd ? "USD" : "EGP"), locale))}
+                      {t("panel.approxOrders", orderCountValues(ordersCovered(preset), locale))}
                     </span>
                   </button>
                 );
@@ -469,7 +423,7 @@ export function TopUpPanel({
               )}
             >
               <span className="flex items-center ps-3.5 pe-1 font-montserrat text-[15px] font-bold text-(--s-subtle)">
-                {usd ? "$" : walletPoundLabel(locale)}
+                {walletPoundLabel(locale)}
               </span>
               <input
                 ref={amountInput}
@@ -485,8 +439,8 @@ export function TopUpPanel({
               />
               {(
                 [
-                  [usd ? -TOP_UP_STEP_USD : -TOP_UP_STEP_EGP, Minus, "panel.decrease"],
-                  [usd ? TOP_UP_STEP_USD : TOP_UP_STEP_EGP, Plus, "panel.increase"],
+                  [-TOP_UP_STEP_EGP, Minus, "panel.decrease"],
+                  [TOP_UP_STEP_EGP, Plus, "panel.increase"],
                 ] as const
               ).map(([delta, Icon, label]) => (
                 <button
@@ -494,7 +448,7 @@ export function TopUpPanel({
                   type="button"
                   disabled={disabled}
                   aria-label={t(label)}
-                  onClick={() => setAmount(String(usd ? stepUsdTopUp(value, delta) : stepTopUpAmount(value, delta)))}
+                  onClick={() => setAmount(String(stepTopUpAmount(value, delta)))}
                   className="grid w-11 shrink-0 cursor-pointer place-items-center border-s border-(--s-line-soft) text-(--s-primary) transition-colors duration-150 hover:bg-(--s-hover)"
                 >
                   <Icon className="size-[18px]" aria-hidden />
@@ -505,7 +459,7 @@ export function TopUpPanel({
               id={`${ids}-amount-hint`}
               className={cn("min-w-0 flex-1 basis-40 text-pretty text-xs", amountError ? "font-semibold text-destructive" : "text-(--s-faint)")}
             >
-              {amountError ?? (usd ? t("limitsUsd", limitValues) : t("limits"))}
+              {amountError ?? t("limits", limitValues)}
             </p>
           </div>
         </div>
@@ -573,11 +527,8 @@ export function TopUpPanel({
           <h3 id={`${ids}-summary`} className="text-[15.5px] font-bold text-(--s-ink)">
             {t("panel.summary.title")}
           </h3>
-          <SummaryRow label={t("panel.summary.amount")} value={usd ? credited : total} />
-          {quote && quote.taxPiastres > 0 && (
-            <SummaryRow label={t("panel.summary.tax")} value={walletMoney(quote.taxPiastres / 100, "EGP", locale)} />
-          )}
-          {!usd && <SummaryRow label={t("panel.summary.fee")} value={t("panel.summary.free")} />}
+          <SummaryRow label={t("panel.summary.amount")} value={total} />
+          <SummaryRow label={t("panel.summary.fee")} value={t("panel.summary.free")} />
           <div className="flex items-baseline justify-between gap-3 rounded-[18px] border border-(--tallaby-amber-100) bg-accent-soft p-4 dark:border-transparent">
             <span className="whitespace-nowrap text-[13.5px] font-bold text-accent-ink">{t(manual ? "panel.summary.totalTransfer" : "panel.summary.total")}</span>
             <bdi className="whitespace-nowrap font-montserrat text-[26px] font-extrabold leading-none text-(--s-ink) tabular-nums">{total}</bdi>
@@ -608,21 +559,8 @@ export function TopUpPanel({
             </li>
             <li className="flex items-center gap-2">
               <InfinityIcon className="size-[15px] shrink-0 text-success" aria-hidden />
-              {usd ? t("panel.trust.noExpiry") : t("panel.trust.noExpiryEgp")}
+              {t("panel.trust.noExpiryEgp")}
             </li>
-            {usd && (
-              <>
-                <li className="flex items-center gap-2">
-                  <Coins className="size-[15px] shrink-0 text-success" aria-hidden />
-                  {/* In US cents, from the Free plan's per-order fee (owner, 2026-11-27). */}
-                  {t("panel.trust.feeUsd", { count: FREE_ORDER_FEE_USD_CENTS, formatted: formatNumber(FREE_ORDER_FEE_USD_CENTS, locale) })}
-                </li>
-                <li className="flex items-center gap-2">
-                  <Store className="size-[15px] shrink-0 text-success" aria-hidden />
-                  {t("panel.trust.activeForLife")}
-                </li>
-              </>
-            )}
           </ul>
         </SellerCard>
         {side}

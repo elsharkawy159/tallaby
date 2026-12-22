@@ -55,7 +55,7 @@ export async function loadAppCenterState(
     whatsappLive: whatsappGlobal.enabled,
     // Free-with-Pro apps (F-110) are a Pro feature: Basic pays for them like Free.
     isPro: seller ? effectivePlanId(seller) === "pro" : false,
-    walletUsdCents: wallet?.currency === "USD" ? Math.round(wallet.balance * 100) : null,
+    walletPiastres: wallet ? Math.round(wallet.balance * 100) : null,
   };
 }
 

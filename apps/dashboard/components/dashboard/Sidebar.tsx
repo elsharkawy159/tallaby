@@ -59,7 +59,7 @@ import { hideUpgradeCard } from "./upgrade-card.lib";
 interface SidebarProps {
   /** No first top-up yet: Orders shows a warning (F-68). */
   ordersLocked: boolean;
-  /** The smallest top-up in dollars ("$5"), shown in the warning's tooltip (owner, 2026-11-18). Null when orders aren't locked. */
+  /** The smallest top-up ("EGP 200"), shown in the warning's tooltip (owner, 2026-11-18). Null when orders aren't locked. */
   minTopUp: string | null;
   counts: SidebarCounts;
   /** The account block's Wallet: balance and the trial's days left (account-nav.server.ts). */

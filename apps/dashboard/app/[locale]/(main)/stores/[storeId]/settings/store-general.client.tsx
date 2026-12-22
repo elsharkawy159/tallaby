@@ -71,15 +71,12 @@ export function StoreGeneralForm({
   brandInSettings,
   catalog: catalogProps,
   social: socialInitial,
-  usdLive,
   languageStatus,
 }: {
   /** Every social platform's row (Website › Social media's list), saved with the same button. */
   social: SocialRow[];
   /** Whether each extra language's shared storefront words are ready (F-144a); missing = getting ready. */
   languageStatus: Partial<Record<StoreLanguage, "preparing" | "ready">>;
-  /** The USD switch (0136): the wallet is no longer in EGP. */
-  usdLive: boolean;
   storeId: string;
   initial: StoreGeneralFormValues;
   /** Each industry's niche chips, in the page's language (owner, 2026-11-15). */
@@ -436,7 +433,7 @@ export function StoreGeneralForm({
                 <span role="alert">{t("currency.changeWarning", { from: initial.currency, to: currency })}</span>
               </Note>
             )}
-            <p className="text-pretty text-xs text-(--s-faint)">{t(usdLive ? "currency.hintUsd" : "currency.hint")}</p>
+            <p className="text-pretty text-xs text-(--s-faint)">{t("currency.hint")}</p>
           </SectionCard>
         </div>
       </TwoColumns>

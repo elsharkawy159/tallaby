@@ -251,15 +251,15 @@
   },
   "orderLock": {
     "title": "Please top up your wallet, from just {min}",
-    "body": "Each order takes {cents, plural, one {{centsText} cent} other {{centsText} cents}}{feeEgp, select, none {} other { (≈ {feeEgp} EGP)}} from your wallet.",
-    "bodyShort": "Each order takes {cents, plural, one {{centsText} cent} other {{centsText} cents}}{feeEgp, select, none {} other { (≈ {feeEgp} EGP)}} from your wallet. Top up within {days, plural, one {# day} other {# days}} to keep your store online.",
+    "body": "Each order takes {fee} from your wallet.",
+    "bodyShort": "Each order takes {fee} from your wallet. Top up within {days, plural, one {# day} other {# days}} to keep your store online.",
     "reviewTitle": "Your top-up is being reviewed",
     "reviewBody": "Your store stays online while we review it.",
     "topUp": "Top up",
     "viewWallet": "View wallet",
     "offlineTitle": "Your store is offline: top up to bring it back",
     "goOnlineTopUp": "Top up your wallet to bring your store back online.",
-    "offlineBody": "Your free days are over, so your store is closed to visitors and takes no new orders. Top up your wallet{amount, select, none {} other {, starting from {amount} only,}} and your store comes back online at once.",
+    "offlineBody": "Your free days are over, so your store is closed to visitors and takes no new orders. Top up your wallet, starting from {amount} only, and your store comes back online at once.",
     "offlineHomeNote": "Your dashboard, store builder and products keep working, so you can keep preparing your store.",
     "staffTitle": "Orders are paused",
     "staffBody": "This store's orders are paused for now. Ask the store owner to check their account.",
@@ -1314,8 +1314,7 @@
       "notStartedTitle": "Your 7-day free trial is waiting",
       "notStarted": "No platform fee for 7 days, counted from the day your first store was created.",
       "activeTitle": "{days, plural, one {# day} other {# days}} left in your free trial",
-      "active": "No platform fee on orders placed until {date}. After that, the fee is a flat EGP 5 per new order.",
-      "activeUsd": "No platform fee on orders placed until {date}. After that, the fee on the StartUp plan is {fee} per new order."
+      "active": "No platform fee on orders placed until {date}. After that, the fee on the StartUp plan is {fee} per new order."
     },
     "range": {
       "label": "Reporting period",
@@ -1578,7 +1577,7 @@
     },
     "affiliate": {
       "title": "Affiliate program",
-      "description": "Earn {bonus} for every seller you invite who tops up ${usd}.",
+      "description": "Earn {bonus} for every seller you invite who tops up {topUp}.",
       "unit": "EGP",
       "cta": "Get your link"
     }
@@ -4056,9 +4055,8 @@
       },
       "fees": {
         "question": "What does Tallaby charge?",
-        "answerUsd": "On the StartUp plan, {fee} per new order, taken from your store wallet when the order is placed. An order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Basic is {basic} a month and Pro {pro} a month, both with no order fee. See Plan & usage.",
         "answerOnDelivery": "On the StartUp plan, {fee} per order, taken from your store wallet when the order is delivered. An order that is still open 14 days after it was placed is charged then. A cancelled or returned order is never charged, and an order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Basic is {basic} a month and Pro {pro} a month, both with no order fee. See Plan & usage.",
-        "answer": "A flat EGP 5 per new order, taken from your store wallet when the order is placed. An order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. New sellers get EGP 100 in their wallet when they finish their store (choose a theme, add a product and publish), valid for 30 days."
+        "answer": "On the StartUp plan, {fee} per new order, taken from your store wallet when the order is placed. An order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Basic is {basic} a month and Pro {pro} a month, both with no order fee. See Plan & usage."
       },
       "plan": {
         "question": "How many stores can I have?",
@@ -4090,8 +4088,7 @@
       },
       "topUp": {
         "question": "How do I top up my wallet?",
-        "answerUsd": "Open Wallet and choose Top up. Pick an amount from {min} to {max}; you see the total in EGP before you pay. Pay through Kashier by card, Meeza, mobile wallet, Apple Pay or Google Pay. Your balance is added as soon as the payment goes through.",
-        "answer": "Open Wallet and choose Top up. Pick between EGP 100 and EGP 20,000 and pay through Kashier by card, Meeza, mobile wallet, Apple Pay or Google Pay. Your balance updates as soon as the payment goes through."
+        "answer": "Open Wallet and choose Top up. Pick an amount from {min} to {max} and pay through Kashier by card, Meeza, mobile wallet, Apple Pay or Google Pay. Your balance is added as soon as the payment goes through."
       },
       "paymentMethods": {
         "question": "Which payment methods can my store offer?",
@@ -4178,9 +4175,8 @@
     "resetsIn": "Your weekly credits come back in {days, plural, one {# day} other {# days}}, on {date} (Cairo time)."
   },
   "negativeWalletDialog": {
-    "descriptionUsd": "Tallaby takes its order fee from your wallet for each new order on the StartUp plan. Top up to clear the amount you owe.",
     "title": "Your wallet balance is negative",
-    "description": "Tallaby takes a flat EGP 5 from your wallet for each new order. Top up to clear the amount you owe.",
+    "description": "Tallaby takes its order fee ({fee}) from your wallet for each new order on the StartUp plan. Top up to clear the amount you owe.",
     "balanceLabel": "Current balance:",
     "topUp": "Top up now",
     "later": "Later"
@@ -4979,8 +4975,7 @@
       "description": "The currency your prices are shown in on your store's website, and how its symbol looks.",
       "currency": "Currency",
       "symbol": "Currency symbol",
-      "hintUsd": "Prices are not converted: the amounts you enter are shown with this currency. This store's orders and delivery prices use it too. Your Tallaby wallet is in US dollars.",
-      "hint": "Prices are not converted: the amounts you enter are shown with this currency. This store's orders and delivery prices use it too. Your Tallaby wallet stays in EGP.",
+      "hint": "Prices are not converted: the amounts you enter are shown with this currency. This store's orders and delivery prices use it too. Your Tallaby wallet is always in EGP.",
       "groups": {
         "regional": "Egypt and the Gulf",
         "international": "International"
@@ -5058,19 +5053,9 @@
     "monthly": "Monthly",
     "yearly": "Yearly",
     "yearlyBadge": "2 months free",
-    "currencyLabel": "Currency",
-    "currencies": {
-      "EGP": "Egyptian pound (EGP)",
-      "USD": "US dollar (USD)",
-      "SAR": "Saudi riyal (SAR)",
-      "EUR": "Euro (EUR)",
-      "AED": "UAE dirham (AED)"
-    },
     "priceMonthly": "{price} a month",
     "priceYearly": "{price} a year",
     "perMonth": "About {price} a month",
-    "debitMonthly": "Your wallet pays {amount} a month.",
-    "debitYearly": "Your wallet pays {amount} a year.",
     "languagesLine": "{count, plural, one {# language} other {# languages}} per store",
     "languagesUnlimited": "Any number of languages per store",
     "staffLine": "Up to {count, plural, one {# team member} other {# team members}}",
@@ -5148,8 +5133,7 @@
     },
     "saved": "Payment methods updated.",
     "readOnly": "This store is read-only, so payment methods can't be changed.",
-    "checkoutNoticeUsd": "Your store's checkout shows only the methods you turn on here. Wallet and InstaPay payments go straight to your own account, so they are not added to your Tallaby wallet; only your plan's order fee, if it has one, is taken from it.",
-    "checkoutNotice": "Your store's checkout shows only the methods you turn on here. Wallet and InstaPay payments go straight to your own account, so they are not added to your Tallaby wallet; only the EGP 5 fee per order is taken from it.",
+    "checkoutNotice": "Your store's checkout shows only the methods you turn on here. Wallet and InstaPay payments go straight to your own account, so they are not added to your Tallaby wallet; only your plan's order fee ({fee} on StartUp, none on Basic and Pro) is taken from it.",
     "edit": "Edit",
     "setUp": "Set up",
     "toggle": "Turn {method} on or off",
@@ -5356,9 +5340,8 @@
       "howItWorks": {
         "verify": "We check your keys by creating a 1 EGP test checkout in your account. Nobody is charged.",
         "money": "Card payments go straight to your gateway account. Tallaby never holds this money, and refunds are made from your gateway's dashboard.",
-        "fee": "Tallaby's EGP 5 fee per order is taken from your store wallet once the payment is confirmed, as with any order.",
-        "feeUsd": "Your plan's order fee, if it has one, is taken from your store wallet once the payment is confirmed, as with any order.",
-        "feeUsdOnDelivery": "Your plan's order fee, if it has one, is taken from your store wallet when the order is delivered, as with any order."
+        "fee": "Tallaby's order fee ({fee} on the StartUp plan, none on Basic and Pro) is taken from your store wallet once the payment is confirmed, as with any order.",
+        "feeOnDelivery": "Tallaby's order fee ({fee} on the StartUp plan, none on Basic and Pro) is taken from your store wallet when the order is delivered, as with any order."
       },
       "tallabyPay": {
         "turnOn": "Turn on",
@@ -6474,7 +6457,7 @@
       "enabled": "Turned on",
       "request": "Request it",
       "coming_soon": "Coming soon",
-      "paid_locked": "After the dollar wallet",
+      "paid_locked": "Not open yet",
       "available": "Available"
     },
     "status": {
@@ -6524,7 +6507,7 @@
       "request": "Request it",
       "requested": "Requested",
       "comingSoon": "Coming soon",
-      "paidLocked": "Available after the dollar wallet",
+      "paidLocked": "Not open yet",
       "topUp": "Top up wallet",
       "topUpNote": "Your wallet has less than this app costs. Top up, then install it."
     },
@@ -6615,12 +6598,11 @@
       "bostaUnreachable": "Couldn't reach Bosta. Try again in a moment.",
       "bostaUnknownLocation": "That pickup location isn't in your Bosta account anymore. Pick another one.",
       "invalidSettings": "Check the settings and try again.",
-      "notLive": "Paid apps can't be installed yet. They open once wallets move to US dollars.",
+      "notLive": "Paid apps can't be installed yet.",
       "alreadyInstalled": "This app is already installed on this store.",
       "notInstalled": "This app isn't installed on this store.",
       "insufficientBalance": "Your wallet doesn't have enough. Top up and try again.",
-      "walletInactive": "Your wallet is on hold, so nothing can be charged to it.",
-      "walletNotUsd": "Your wallet hasn't moved to US dollars yet."
+      "walletInactive": "Your wallet is on hold, so nothing can be charged to it."
     },
     "views": {
       "installed": "Installed",
@@ -7252,12 +7234,11 @@
     }
   },
   "storeWallet": {
-    "pageDescriptionUsd": "Your wallet pays Tallaby's {fee} fee on each order on the StartUp plan, and Pro. Top up any time, paid in EGP.",
     "topUp": {
       "button": "Top up",
       "title": "Top up your store wallet",
       "amount": "Amount",
-      "limits": "From {min} to {max} at today's rate.",
+      "limits": "From {min} to {max}.",
       "continue": "Continue to payment",
       "refresh": "Check again",
       "backToWallet": "Back to wallet",
@@ -7265,7 +7246,7 @@
       "goHome": "Go to Home",
       "tryAgain": "Try again",
       "errors": {
-        "invalid": "Enter an amount in dollars, for example 10.",
+        "invalid": "Enter an amount in EGP, for example 500.",
         "too_small": "The minimum top-up is {min}.",
         "too_large": "The maximum top-up is {max}.",
         "not_configured": "Online payment isn't available right now. Try again later.",
@@ -7289,14 +7270,11 @@
       }
     },
     "title": "Wallet",
-    "pageDescription": "EGP {fee} is taken from your balance for every new order. Top up ahead so orders keep coming in.",
     "runway": "Covers about {count, plural, one {{formatted} order} other {{formatted} orders}}",
     "negative": "Your balance is below zero. New sales pay it back automatically, or you can top up at any time.",
     "negativeStrong": "Your balance is well below zero. Top up soon: until it recovers, ads and other paid services can't be paid from the wallet.",
     "howTitle": "How the platform fee works",
-    "howUsd": "On the StartUp plan, Tallaby takes {fee} from your wallet for each new order; the Pro plan has no order fee. A test or duplicate order is charged only if it is delivered. The order amount is never added to the wallet.",
-    "howUsdOnDelivery": "On the StartUp plan, Tallaby takes {fee} from your wallet when an order is delivered, or 14 days after it was placed if it is still open; the Pro plan has no order fee. A cancelled or returned order is never charged, and a test or duplicate order only if it is delivered. The order amount is never added to the wallet.",
-    "how": "For each new order, Tallaby takes a flat EGP 5 from your wallet when the order is placed, whatever the total. An order that looks like a test (a name like \"test\" or a phone like 01000000000) or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. The order amount is never added to the wallet. If your balance is zero or less, it goes below zero.",
+    "how": "On the StartUp plan, Tallaby takes {fee} from your wallet for each new order. Basic and Pro have no order fee. A test or duplicate order is charged only if it is delivered. The order amount is never added to the wallet.",
     "trialActive": "Free trial: {days, plural, one {# day} other {# days}} left, no fee on orders placed until {date}.",
     "trialNotStarted": "Your 7-day free trial starts when your first store is created.",
     "entriesTitle": "Wallet activity",
@@ -7304,7 +7282,7 @@
     "orderFee": "Order fee",
     "howFree": "StartUp plan",
     "howPerOrder": "order",
-    "howPro": "Pro plan",
+    "howPro": "Basic and Pro plans",
     "howProValue": "No order fees",
     "filterLabel": "Filter activity",
     "filters": {
@@ -7341,7 +7319,6 @@
       }
     },
     "manualTopUp": {
-      "limitsUsd": "Type the wallet amount in US dollars, {minUsd} to {maxUsd}. You pay in EGP.",
       "panel": {
         "title": "Top up wallet",
         "subtitle": "Choose an amount and how to pay in EGP. Online payments are added at once, InstaPay transfers after we check them.",
@@ -7370,8 +7347,6 @@
         "payHint": "You choose how to pay on Kashier's secure page, then come back here.",
         "secure": "Secure payment by Kashier",
         "summary": {
-          "rate": "Rate",
-          "tax": "Tax",
           "title": "Top-up summary",
           "amount": "Top-up amount",
           "fee": "Top-up fee",
@@ -7386,13 +7361,10 @@
         "trust": {
           "review": "Added once we check the receipt",
           "instant": "Added as soon as the payment goes through",
-          "noExpiry": "Lifetime balance, it never expires",
-          "noExpiryEgp": "Your balance never expires",
-          "feeUsd": "{count, plural, one {Only {formatted} cent per order} other {Only {formatted} cents per order}}",
-          "activeForLife": "Your store stays active for life"
+          "noExpiryEgp": "Your balance never expires"
         }
       },
-      "limits": "From 100 to 20,000 EGP.",
+      "limits": "From {min} to {max}.",
       "instapay": {
         "payButton": "Send {amount} with InstaPay",
         "vodafoneTo": "Send {amount} to this Vodafone Cash number",
@@ -7426,7 +7398,8 @@
         }
       }
     },
-    "welcomeGiftActive": "Welcome gift: {amount} left, valid until {date}. It pays your fees first."
+    "welcomeGiftActive": "Welcome gift: {amount} left, valid until {date}. It pays your fees first.",
+    "howOnDelivery": "On the StartUp plan, Tallaby takes {fee} from your wallet when an order is delivered, or 14 days after it was placed if it is still open. Basic and Pro have no order fee. A cancelled or returned order is never charged, and a test or duplicate order only if it is delivered. The order amount is never added to the wallet."
   },
   "paymentLogos": {
     "label": "Payment methods",
@@ -9327,7 +9300,7 @@
   "earn": {
     "metaTitle": "Affiliate program",
     "title": "Affiliate program",
-    "intro": "Share your link with your referral code. You earn {bonus} for every seller who signs up through it and tops up their wallet with $5 or more. Paid in cash (bank or Vodafone Cash), not as wallet credit.",
+    "intro": "Share your link with your referral code. You earn {bonus} for every seller who signs up through it and tops up their wallet with {topUp} or more. Paid in cash (bank or Vodafone Cash), not as wallet credit.",
     "stats": {
       "earned": "Total earned",
       "available": "Available to withdraw",
@@ -9346,8 +9319,8 @@
     "progress": {
       "title": "Sellers you referred",
       "referred": "Signed up through your link: {count}",
-      "qualified": "Topped up $5 or more: {count}",
-      "rule": "You earn {bonus} once for every seller whose wallet top-ups reach $5 in total, even over several top-ups. Earlier percentage commissions stay in your balance."
+      "qualified": "Topped up {topUp} or more: {count}",
+      "rule": "You earn {bonus} once for every seller whose wallet top-ups reach {topUp} in total, even over several top-ups. Earlier percentage commissions stay in your balance."
     },
     "referrals": {
       "title": "Your referrals",
@@ -10502,7 +10475,7 @@
       },
       "topUp": {
         "title": "They create a store and top up",
-        "body": "A seller counts for you once their wallet top-ups reach $5, in one top-up or several."
+        "body": "A seller counts for you once their wallet top-ups reach {topUp}, in one top-up or several."
       },
       "earn": {
         "title": "You earn your reward",
@@ -10516,8 +10489,7 @@
     "addApp": "Add an app",
     "suggestedTitle": "Suggested for your store",
     "featuredTitle": "Take payments and ship orders from one place",
-    "featuredBody": "Connect Paymob or Kashier to accept cards and wallets, and connect your store with many shipping companies.",
-    "paidAfterSwitch": "Available after the wallet moves to USD"
+    "featuredBody": "Connect Paymob or Kashier to accept cards and wallets, and connect your store with many shipping companies."
   },
   "sellerUi": {
     "saveBar": {
@@ -11506,7 +11478,6 @@
     "errors": {
       "notAvailable": "Not available right now.",
       "notInstalled": "Install the app first.",
-      "walletNotUsd": "Order status messages aren't available for your wallet right now.",
       "notFound": "We couldn't find this store.",
       "readOnly": "This store is read-only right now.",
       "rateLimited": "Too many tries. Wait a little and try again.",

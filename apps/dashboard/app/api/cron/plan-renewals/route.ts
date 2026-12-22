@@ -4,7 +4,7 @@ import { renewDuePlans } from "@workspace/lib/billing/plans";
 
 export const maxDuration = 300;
 
-/** Daily Pro and paid app renewals from the store wallet (ROADMAP.md F-55d, F-47). Does nothing before the USD switch. */
+/** Daily Pro and paid app renewals from the store wallet (ROADMAP.md F-55d, F-47). Does nothing while billing is off. */
 async function run(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {

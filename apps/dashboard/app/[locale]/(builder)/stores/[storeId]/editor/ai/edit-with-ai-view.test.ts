@@ -303,7 +303,7 @@ describe("the chat panel", () => {
     expect(html).toContain("The AI couldn&#x27;t finish that.");
   });
 
-  it("hides the credits before the USD switch", () => {
+  it("hides the credits while billing is off", () => {
     expect(panel(editor(), null)).not.toContain("AI credits left");
   });
 

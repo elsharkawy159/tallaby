@@ -12,7 +12,7 @@ import { APPS, getApp, type AppManifest } from "@workspace/apps";
  *   are owner only;
  * - every paid app (`pricing.model !== "free"`): installing or removing it is
  *   a charge to, or a decision about, the owner's wallet;
- * - a free app that sells the paid order status pack (`orderStatusUsdCents`:
+ * - a free app that sells the paid order status pack (`orderStatusPiastres`:
  *   WhatsApp, customer notifications): its screen shows what the owner was
  *   charged (T3) and its switch bills the owner's wallet per order.
  * Pure: the pages 404 an app staff may not use and the App Center leaves it
@@ -25,8 +25,8 @@ export function isOwnerOnlyApp(app: Pick<AppManifest, "id" | "mechanism">): bool
 }
 
 /** Whether a staff member with integrations.manage may see and set up this app. */
-export function staffMayUseApp(app: Pick<AppManifest, "id" | "mechanism" | "pricing" | "orderStatusUsdCents">): boolean {
-  return !isOwnerOnlyApp(app) && app.pricing.model === "free" && app.orderStatusUsdCents === undefined;
+export function staffMayUseApp(app: Pick<AppManifest, "id" | "mechanism" | "pricing" | "orderStatusPiastres">): boolean {
+  return !isOwnerOnlyApp(app) && app.pricing.model === "free" && app.orderStatusPiastres === undefined;
 }
 
 /**

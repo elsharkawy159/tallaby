@@ -10,7 +10,7 @@ const STORE = "44444444-4444-4444-8444-444444444444";
 const OWNER = "11111111-1111-4111-8111-111111111111";
 const h = vi.hoisted(() => ({
   actorKind: "owner" as "owner" | "staff",
-  wallet: vi.fn(async () => ({ currency: "USD", balance: 12.5 })),
+  wallet: vi.fn(async () => ({ currency: "EGP", balance: 12.5 })),
   seller: vi.fn(async () => ({ id: "owner", plan: "pro", planExpiresAt: null })),
   loadStorePageFor: vi.fn(),
 }));
@@ -57,7 +57,7 @@ describe("loadAppCenterPage", () => {
     h.actorKind = "owner";
     const { state, staff } = await loadAppCenterPage(STORE);
     expect(staff).toBe(false);
-    expect(state.walletUsdCents).toBe(1250);
+    expect(state.walletPiastres).toBe(1250);
     expect(state.isPro).toBe(true);
   });
 
@@ -65,7 +65,7 @@ describe("loadAppCenterPage", () => {
     h.actorKind = "staff";
     const { state, staff } = await loadAppCenterPage(STORE);
     expect(staff).toBe(true);
-    expect(state.walletUsdCents).toBeNull();
+    expect(state.walletPiastres).toBeNull();
     expect(state.isPro).toBe(false);
     expect(h.wallet).not.toHaveBeenCalled();
     expect(h.seller).not.toHaveBeenCalled();

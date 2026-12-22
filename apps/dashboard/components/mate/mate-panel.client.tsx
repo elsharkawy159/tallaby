@@ -74,7 +74,7 @@ function sessionStore(): Storage | null {
 type Props = {
   open: boolean;
   onClose: () => void;
-  /** AI credits left; null when credits don't apply (before the USD switch) or couldn't be read. */
+  /** AI credits left; null when credits don't apply (billing is off) or couldn't be read. */
   initialPoints: number | null;
   selectedStoreId: string | null;
 };

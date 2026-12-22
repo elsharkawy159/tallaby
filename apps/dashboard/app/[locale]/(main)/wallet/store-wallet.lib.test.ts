@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseUsdTopUp } from "@workspace/lib/billing";
-import { DEFAULT_TOP_UP_USD, FEE_PER_ORDER_EGP, POPULAR_TOP_UP_USD, TOP_UP_PRESETS_USD, orderCountValues, ordersCovered, stepTopUpAmount, walletMoney, walletPoundLabel } from "./store-wallet.lib";
+import { parseStoreTopUpAmount } from "@workspace/lib/store-wallet";
+import { DEFAULT_TOP_UP, FEE_PER_ORDER_EGP, POPULAR_TOP_UP, TOP_UP_PRESETS, orderCountValues, ordersCovered, stepTopUpAmount, walletMoney, walletPoundLabel } from "./store-wallet.lib";
 
 describe("walletMoney", () => {
   it("calls the pound جنيه in Arabic only", () => {
@@ -11,7 +11,7 @@ describe("walletMoney", () => {
     expect(walletPoundLabel("en")).toBe("EGP");
   });
 
-  it("leaves dollars alone", () => {
+  it("leaves an old dollar ledger row in dollars", () => {
     expect(walletMoney(5, "USD", "ar")).toBe("$5.00");
     expect(walletMoney(-5, "USD", "en")).toBe("-$5.00");
   });
@@ -32,7 +32,8 @@ describe("ordersCovered", () => {
   it("divides by the flat fee and rounds down", () => {
     expect(FEE_PER_ORDER_EGP).toBe(2);
     expect(ordersCovered(538.2)).toBe(269);
-    expect(ordersCovered(250)).toBe(125);
+    expect(ordersCovered(200)).toBe(100);
+    expect(ordersCovered(1)).toBe(0);
   });
 
   it("covers nothing at zero or below", () => {
@@ -41,15 +42,14 @@ describe("ordersCovered", () => {
   });
 });
 
-describe("USD presets", () => {
-  it("are all valid top-ups, and the default and popular cards are among them", () => {
-    expect(TOP_UP_PRESETS_USD).toEqual([5, 10, 20, 50]);
-    for (const preset of TOP_UP_PRESETS_USD) {
-      expect(parseUsdTopUp(String(preset))).toEqual({ success: true, usdCents: preset * 100 });
+describe("EGP presets", () => {
+  it("are the owner's five amounts, all valid top-ups, and the default and popular cards are among them", () => {
+    expect(TOP_UP_PRESETS).toEqual([200, 500, 1000, 2000, 5000]);
+    for (const preset of TOP_UP_PRESETS) {
+      expect(parseStoreTopUpAmount(String(preset))).toEqual({ success: true, piastres: preset * 100, amount: preset.toFixed(2) });
     }
-    expect(TOP_UP_PRESETS_USD).toContain(DEFAULT_TOP_UP_USD);
-    expect(TOP_UP_PRESETS_USD).toContain(POPULAR_TOP_UP_USD);
-    expect(DEFAULT_TOP_UP_USD).toBe(5);
+    expect(TOP_UP_PRESETS).toContain(DEFAULT_TOP_UP);
+    expect(TOP_UP_PRESETS).toContain(POPULAR_TOP_UP);
   });
 });
 

@@ -6,7 +6,7 @@ import {
   PLAN_MESSAGE_KEYS,
   buildPlanPage,
   planErrorView,
-  spendableCents,
+  spendablePiastres,
   type PlanCardModel,
   type PlanSellerState,
 } from "./plan.lib";
@@ -33,47 +33,44 @@ const paid = (plan: "basic" | "pro", interval: "monthly" | "yearly", extra: Part
 });
 
 const page = (state: PlanSellerState, opts: Partial<Parameters<typeof buildPlanPage>[1]> = {}) =>
-  buildPlanPage(state, { interval: "monthly", currency: "USD", locale: "en", walletCents: 1_000_000, now: NOW, ...opts });
+  buildPlanPage(state, { interval: "monthly", locale: "en", walletPiastres: 100_000_000, now: NOW, ...opts });
 const card = (state: PlanSellerState, id: PlanCardModel["id"], opts: Partial<Parameters<typeof buildPlanPage>[1]> = {}) =>
   page(state, opts).cards.find((c) => c.id === id)!;
 
 describe("plan card prices", () => {
-  it("yearly Basic in EGP shows 4,990 and the $100 wallet debit", () => {
-    const basic = card(FREE, "basic", { interval: "yearly", currency: "EGP" });
+  it("yearly Basic shows 4,990 EGP and about 416 EGP a month", () => {
+    const basic = card(FREE, "basic", { interval: "yearly" });
     expect(basic.priceText).toBe("4,990 EGP");
-    expect(basic.debitText).toBe("$100");
-    expect(basic.debitKey).toBe("debitYearly");
     expect(basic.perMonthText).toBe("416 EGP");
   });
 
-  it("monthly Pro in USD shows $29 and the $29 debit, no per-month line", () => {
+  it("monthly Basic and Pro show EGP 499 and 1,499, no per-month line", () => {
+    expect(card(FREE, "basic").priceText).toBe("499 EGP");
     const pro = card(FREE, "pro");
-    expect(pro.priceText).toBe("$29");
-    expect(pro.debitText).toBe("$29");
-    expect(pro.debitKey).toBe("debitMonthly");
+    expect(pro.priceText).toBe("1,499 EGP");
     expect(pro.perMonthText).toBeNull();
   });
 
-  it("formats all five currencies, in Arabic too", () => {
-    const expected = { EGP: "499 EGP", USD: "$10", SAR: "35 SAR", EUR: "€9", AED: "37 AED" } as const;
-    for (const [currency, text] of Object.entries(expected)) {
-      expect(card(FREE, "basic", { currency: currency as keyof typeof expected }).priceText).toBe(text);
-    }
-    expect(card(FREE, "pro", { currency: "SAR", locale: "ar", interval: "yearly" }).priceText).toBe("⁦1,090⁩ ريال");
-    expect(card(FREE, "pro", { currency: "SAR", locale: "ar", interval: "yearly" }).debitText).toBe("⁦290$⁩");
+  it("yearly Pro shows 14,990 EGP, and Free shows 0", () => {
+    expect(card(FREE, "pro", { interval: "yearly" }).priceText).toBe("14,990 EGP");
+    expect(card(FREE, "free").priceText).toBe("0 EGP");
+  });
+
+  it("writes the price in Arabic with جنيه", () => {
+    expect(card(FREE, "pro", { locale: "ar", interval: "yearly" }).priceText).toBe("14,990 جنيه");
   });
 
   it("takes the card limits from PLANS", () => {
-    expect(card(FREE, "free").limits).toMatchObject({ stores: 1, credits: 120, emails: 500, languages: 2, staff: 2, orderFeeCents: 3 });
-    expect(card(FREE, "basic").limits).toMatchObject({ stores: 5, credits: 600, emails: 3000, languages: 3, staff: 5, orderFeeCents: 0 });
-    expect(card(FREE, "pro").limits).toMatchObject({ stores: 10, credits: 2000, emails: 10000, languages: null, staff: 10, orderFeeCents: 0 });
+    expect(card(FREE, "free").limits).toMatchObject({ stores: 1, credits: 120, emails: 500, languages: 2, staff: 2, orderFeePiastres: 200 });
+    expect(card(FREE, "basic").limits).toMatchObject({ stores: 5, credits: 600, emails: 3000, languages: 3, staff: 5, orderFeePiastres: 0 });
+    expect(card(FREE, "pro").limits).toMatchObject({ stores: 10, credits: 2000, emails: 10000, languages: null, staff: 10, orderFeePiastres: 0 });
   });
 });
 
 describe("plan card actions", () => {
-  it("Free to Basic is start, charging the USD price", () => {
+  it("Free to Basic is start, charging the EGP price", () => {
     const action = card(FREE, "basic").action;
-    expect(action).toMatchObject({ kind: "start", plan: "basic", interval: "monthly", chargeCents: 1000, chargeText: "$10", topUp: null });
+    expect(action).toMatchObject({ kind: "start", plan: "basic", interval: "monthly", chargePiastres: 49_900, chargeText: "499 EGP", topUp: null });
   });
 
   it("marks Free current for a Free seller, with no action", () => {
@@ -85,7 +82,7 @@ describe("plan card actions", () => {
   it("Basic monthly to Basic yearly is upgrade", () => {
     expect(card(paid("basic", "monthly"), "basic", { interval: "yearly" }).action).toMatchObject({
       kind: "upgrade",
-      chargeCents: 10000,
+      chargePiastres: 499_000,
     });
   });
 
@@ -95,7 +92,7 @@ describe("plan card actions", () => {
   });
 
   it("Basic to Pro is upgrade", () => {
-    expect(card(paid("basic", "monthly"), "pro").action).toMatchObject({ kind: "upgrade", plan: "pro", chargeCents: 2900 });
+    expect(card(paid("basic", "monthly"), "pro").action).toMatchObject({ kind: "upgrade", plan: "pro", chargePiastres: 149_900 });
   });
 
   it("Basic yearly to Pro monthly offers nothing (a prepaid year is never thrown away; Pro yearly is the upgrade)", () => {
@@ -109,7 +106,7 @@ describe("plan card actions", () => {
     expect(action.confirm).toEqual({
       titleKey: "confirmScheduleTitle",
       bodyKey: "confirmScheduleBody",
-      values: { plan: "Basic", interval: "monthly", date: "Feb 1, 2027", amount: "$10" },
+      values: { plan: "Basic", interval: "monthly", date: "Feb 1, 2027", amount: "499 EGP" },
     });
   });
 
@@ -156,50 +153,50 @@ describe("plan card actions", () => {
 });
 
 describe("wallet shortfall", () => {
-  it("a start the wallet can't pay shows the top-up prompt with the missing USD", () => {
-    const action = card(FREE, "pro", { walletCents: 1250 }).action;
-    expect(action).toMatchObject({ kind: "start", topUp: { missingCents: 1650, missingText: "$16.50" } });
+  it("a start the wallet can't pay shows the top-up prompt with the missing EGP", () => {
+    const action = card(FREE, "pro", { walletPiastres: 100_000 }).action;
+    expect(action).toMatchObject({ kind: "start", topUp: { missingPiastres: 49_900, missingText: "499 EGP" } });
   });
 
   it("insufficient_balance from the server maps to the top-up prompt", () => {
-    const action = card(FREE, "basic", { walletCents: 400 }).action;
-    expect(planErrorView("insufficient_balance", action, 400, "en")).toEqual({
+    const action = card(FREE, "basic", { walletPiastres: 40_000 }).action;
+    expect(planErrorView("insufficient_balance", action, 40_000, "en")).toEqual({
       messageKey: "errors.insufficient_balance",
-      topUp: { missingCents: 600, missingText: "$6" },
+      topUp: { missingPiastres: 9_900, missingText: "99 EGP" },
     });
   });
 
   it("insufficient_balance with nothing missing on our side still says top up, without an amount", () => {
-    const action = card(FREE, "basic", { walletCents: 5000 }).action;
-    expect(planErrorView("insufficient_balance", action, 5000, "en")).toEqual({ messageKey: "errors.insufficient_balance", topUp: null });
+    const action = card(FREE, "basic", { walletPiastres: 500_000 }).action;
+    expect(planErrorView("insufficient_balance", action, 500_000, "en")).toEqual({ messageKey: "errors.insufficient_balance", topUp: null });
   });
 
   it("a negative wallet adds to what is missing", () => {
-    expect(card(FREE, "basic", { walletCents: -500 }).action).toMatchObject({ topUp: { missingCents: 1500, missingText: "$15" } });
+    expect(card(FREE, "basic", { walletPiastres: -5_000 }).action).toMatchObject({ topUp: { missingPiastres: 54_900, missingText: "549 EGP" } });
   });
 
   it("an empty wallet misses the whole price", () => {
-    expect(card(FREE, "basic", { walletCents: 0 }).action).toMatchObject({ topUp: { missingCents: 1000, missingText: "$10" } });
+    expect(card(FREE, "basic", { walletPiastres: 0 }).action).toMatchObject({ topUp: { missingPiastres: 49_900, missingText: "499 EGP" } });
   });
 
   it("a wallet with enough has no top-up prompt", () => {
-    expect(card(FREE, "basic", { walletCents: 2000 }).action).toMatchObject({ kind: "start", topUp: null });
+    expect(card(FREE, "basic", { walletPiastres: 49_900 }).action).toMatchObject({ kind: "start", topUp: null });
   });
 
-  it("Pro monthly with $15 misses $14", () => {
-    expect(card(FREE, "pro", { walletCents: 1500 }).action).toMatchObject({ topUp: { missingCents: 1400, missingText: "$14" } });
+  it("yearly Pro with EGP 10,000 misses EGP 4,990", () => {
+    expect(card(FREE, "pro", { interval: "yearly", walletPiastres: 1_000_000 }).action).toMatchObject({ topUp: { missingPiastres: 499_000, missingText: "4,990 EGP" } });
   });
 
   it("an Admin-set overdraft counts, as the server's negative limit does", () => {
-    expect(card(FREE, "basic", { walletCents: -500, overdraftCents: 2000 }).action).toMatchObject({ kind: "start", topUp: null });
-    expect(card(FREE, "pro", { walletCents: 0, overdraftCents: 2000 }).action).toMatchObject({ topUp: { missingCents: 900 } });
-    expect(spendableCents(-500, 2000)).toBe(1500);
-    expect(spendableCents(1000)).toBe(1000);
+    expect(card(FREE, "basic", { walletPiastres: -5_000, overdraftPiastres: 60_000 }).action).toMatchObject({ kind: "start", topUp: null });
+    expect(card(FREE, "pro", { walletPiastres: 0, overdraftPiastres: 100_000 }).action).toMatchObject({ topUp: { missingPiastres: 49_900 } });
+    expect(spendablePiastres(-5_000, 20_000)).toBe(15_000);
+    expect(spendablePiastres(10_000)).toBe(10_000);
   });
 
   it("the server's insufficient_balance uses the same spendable amount, negative included", () => {
-    const action = card(FREE, "basic", { walletCents: -500 }).action;
-    expect(planErrorView("insufficient_balance", action, spendableCents(-500), "en").topUp).toEqual({ missingCents: 1500, missingText: "$15" });
+    const action = card(FREE, "basic", { walletPiastres: -5_000 }).action;
+    expect(planErrorView("insufficient_balance", action, spendablePiastres(-5_000), "en").topUp).toEqual({ missingPiastres: 54_900, missingText: "549 EGP" });
   });
 });
 
