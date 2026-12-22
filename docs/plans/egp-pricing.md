@@ -43,7 +43,7 @@ Plan id: rename `growth` to `basic` everywhere. Safe because migration `0216` is
    | Top-up presets | 5 / 10 / 20 / 50 USD | 200 / 500 / 1,000 / 2,000 / 5,000 |
    | Top-up maximum | $1,000 | EGP 20,000 (already the EGP limit) |
 
-2. VAT (14%) on top-ups: none today on the EGP path. Charge it or not?
+2. ~~VAT (14%) on top-ups~~ **Decided 2026-12-22 (owner): no VAT.** The EGP top-up path stays without tax; `billing_settings.tax_enabled` / `tax_rate_bps` and the USD-only `quoteTopUp` tax branch go away with the USD code.
 3. Older sellers (7 or 14 days of grace): move everyone to 3 days, or only new ones?
 4. Welcome gift (EGP 100, off since the USD switch) and the 7-day fee trial: stay off?
 5. tallaby.com pricing page: show EGP only (my recommendation, since we only charge EGP), or keep the hand-set USD / SAR / EUR / AED display?
