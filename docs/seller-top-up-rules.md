@@ -1,24 +1,33 @@
 # Seller top-up rules
 
-Owner decision, 2026-11-17, updated 2026-12-01 (orders are no longer
+Owner decision, 2026-11-17, updated 2026-12-22 (EGP wallet: every seller, new or older, tops up at
+least EGP 200 within 3 days of creating the store), 2026-12-01 (orders are no longer
 hidden) and 2026-12-03 (3-day trial, the emails, Google Search Console). This file is the source of truth for what a seller gets before
 their first top-up and what happens when the trial ends. It replaces
 the earlier rules (F-84 grace of 2026-11-09, the short window of 2026-11-15 and
 "old sellers never go offline"). The code lives in
 `packages/lib/src/billing/order-lock.lib.ts`.
 
-These rules apply only while the USD switch is on (`billing_settings.usd_live`,
-live on production since 2026-11-06). They change no money or ledger logic.
+These rules apply only while billing is live (`billing_settings.usd_live`, the
+switch that has been on in production since 2026-11-06; the wallet moved back
+to EGP on 2026-12-22, `docs/plans/egp-pricing.md`). They change no money or
+ledger logic.
+
+**The rule since 2026-12-22 (owner):** every seller, new and older, must top up
+at least **EGP 200** within **3 days of creating the store** to keep taking
+orders. EGP 200 covers 100 Free orders at EGP 2. The smallest top-up is EGP 200,
+the largest EGP 20,000, with no VAT. Basic and Pro pay no order fee. A balance
+held in US dollars before 2026-12-22 was converted to EGP at that day's rate.
 
 ## 1. Activation
 
 A seller is **activated** as soon as one of these is true, and stays activated
 for good:
 
-- one approved wallet top-up (online or manual);
+- one approved wallet top-up of at least EGP 200 (online or manual);
 - the store wallet balance was ever above zero, which includes balance an admin
   adds by hand from the Admin project;
-- an active Pro plan.
+- an active paid plan (Basic or Pro).
 
 Everything below describes a seller who is **not activated**.
 
@@ -26,13 +35,15 @@ Everything below describes a seller who is **not activated**.
 
 | Seller | Trial length | Counted from |
 |---|---|---|
-| Signed up before 2026-11-16 00:00 Cairo | 14 days | sign-up, but never before 2026-11-09 00:00 Cairo |
-| Signed up from 2026-11-16 00:00 until 2026-12-04 00:00 Cairo | 7 days | sign-up |
-| Signed up on or after 2026-12-04 00:00 Cairo (owner, 2026-12-03) | 3 days | sign-up |
+| Every seller, new or older (owner, 2026-12-22) | 3 days | sign-up, but never before 2026-11-09 00:00 Cairo |
 
-So the first 14-day trials end on 2026-11-23 00:00 Cairo. The 3-day date is
-`NEW_GRACE_FROM` in the code; it must not be earlier than the deploy that
-ships it, so nobody who was promised 7 days gets 3.
+The three cohorts that used to differ (14 days before 2026-11-16, 7 days until
+2026-12-04, 3 days after) all give 3 days now: `ORDER_GRACE_DAYS`,
+`ORDER_GRACE_DAYS_SHORT` and `ORDER_GRACE_DAYS_NEW` in
+`packages/lib/src/billing/order-lock.lib.ts` are all 3, and the two dates
+(`SHORT_GRACE_FROM`, `NEW_GRACE_FROM`) stay only so no import breaks. A seller
+whose 3 days already ran out before 2026-12-22 and who never topped up is offline
+until one top-up of EGP 200 or more.
 
 The trial ends on its last day only. The number of orders received does not
 shorten it.
@@ -47,10 +58,10 @@ shorten it.
 - Google Search Console can't be connected: the app asks for a first top-up and
   the server refuses a new verification code (owner, 2026-12-03). A code saved
   before that stays, and can be removed.
-- AI: 5 requests a month (`AI_CREDITS_MONTHLY_NOT_ACTIVATED`; owner, 2026-12-02, it was 20). When
-  they are used, the dashboard asks the seller to activate: one top-up gives 100 a month. The same
-  pop-up (`AiPointsDialog`) sells a topped-up seller more points from the wallet, or asks for a
-  top-up when the wallet can't pay for 100 points (owner, 2026-12-03).
+- AI: 3 credits a week (`AI_CREDITS_WEEKLY_NOT_ACTIVATED` in `packages/lib/src/plans`). When
+  they are used, the dashboard asks the seller to activate: one top-up gives the Free plan's 30 a week. The same
+  pop-up (`AiPointsDialog`) sells a topped-up seller a pack of 100 credits for EGP 50 from the wallet, or asks for a
+  top-up when the wallet can't pay for it (owner, 2026-12-03; EGP 50, 2026-12-22).
 - The dashboard shows how many days are left before the store goes offline.
 
 ### The emails (owner, 2026-12-03)
@@ -60,14 +71,14 @@ activated or a manual top-up is in review.
 
 | When (3-day trial) | Email |
 |---|---|
-| Store created | "Your store is ready", with the free days and the first top-up |
+| Store created | "Your store is ready", with the free days and the first top-up (EGP 200) |
 | 24 hours after sign-up | Finish your store, only while it isn't set up |
 | 24 hours before the trial ends (48 hours after sign-up) | Your store goes offline within 24 hours |
 | The trial ended (72 hours) | Your store is offline |
 | 2 days after that email | Still offline, the last reminder |
 
-Sellers with a 7 or 14 day trial get the same emails around their own end date,
-and also the older 7-day setup reminder. Caps and details:
+Every seller has the 3-day trial now, so the emails above are the only schedule (the
+older 7-day setup reminder stays in the code). Caps and details:
 [`email-inventory.md`](email-inventory.md).
 
 A WhatsApp message also goes once, ever, to a seller whose stores went offline this way (only with a published store that has an active product), asking for one top-up, between 10:00 and 21:00 Cairo (ROADMAP.md F-138, [`whatsapp.md`](whatsapp.md) §11).

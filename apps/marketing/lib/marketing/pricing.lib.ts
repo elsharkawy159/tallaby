@@ -1,54 +1,57 @@
 import {
+  BASIC_MONTHLY_PIASTRES,
   CREDIT_PACK_CREDITS,
-  formatEgpApprox,
-  CREDIT_PACK_USD_CENTS,
+  CREDIT_PACK_PIASTRES,
   EMAIL_PACK_EMAILS,
-  EMAIL_PACK_USD_CENTS,
-  FREE_ORDER_FEE_USD_CENTS,
-  BASIC_MONTHLY_USD_CENTS,
-  PRO_MONTHLY_USD_CENTS,
-  TOP_UP_MAX_USD_CENTS,
-  TOP_UP_MIN_USD_CENTS,
-  usdCentsToPiastres,
+  EMAIL_PACK_PIASTRES,
+  FREE_ORDER_FEE_PIASTRES,
+  PRO_MONTHLY_PIASTRES,
+  TOP_UP_MAX_PIASTRES,
+  TOP_UP_MIN_PIASTRES,
+  formatEgpApprox,
 } from "@workspace/lib/billing";
 import { ORDER_GRACE_DAYS_NEW } from "@workspace/lib/billing/order-grace";
-import { type PaidPlanId, type PriceCurrency, formatPlanPrice, planLocalPrice } from "@workspace/lib/billing/plan-prices";
 import { PLANS, aiCreditsMonthlyShown } from "@workspace/lib/plans";
 
 /**
  * Marketing-site price maths. Every number comes from the billing and plans
  * modules; this file only powers what the pages show. What sellers are charged
  * is computed in `@workspace/lib/orders/platform-fee` and `billing`.
+ *
+ * Our prices are EGP only (owner, 2026-12-22, docs/plans/egp-pricing.md): exact,
+ * in integer piastres, never converted. The only conversion left is a
+ * competitor's USD or SAR price, shown as "≈ EGP" at the market rate.
  */
 
 /**
- * Only when the live rate can't be read: the site's "≈" EGP figures use the
- * dashboard's rate (`getMarketingEgpPerUsd`). Top-ups use the live rate at the time.
+ * Only when the live rate can't be read: the "≈" EGP figures of competitors'
+ * USD prices use the dashboard's rate (`getMarketingEgpPerUsd`).
  */
 export const FALLBACK_EGP_PER_USD = 50;
 
-/**
- * A USD amount in EGP the way the dashboard's /wallet shows it (`quoteTopUp`):
- * converted with the rate in 1/10000 EGP, rounded up to the piastre, then down
- * to a whole pound. Under a dollar (the $0.03 order fee) whole pounds would
- * hide the amount, so it keeps the piastres.
- */
-export function usdCentsToEgp(usdCents: number, rate: number): number {
-  const piastres = usdCentsToPiastres(Math.max(0, usdCents), rate);
-  return usdCents < 100 ? piastres / 100 : Math.floor(piastres / 100);
-}
-
-/** "1.5", "1,445", "49.85": Latin digits, up to 2 decimals, like /wallet. */
+/** "1.5", "1,445", "49.85": Latin digits, up to 2 decimals. */
 export const formatEgp = (egp: number) => egp.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
+/**
+ * Our own price in piastres as the pages show it: "499 EGP" / "⁦499⁩ جنيه".
+ * Exact, so no "≈". In Arabic only the number sits in a left-to-right isolate.
+ */
+export function formatEgpPrice(piastres: number, locale: string): string {
+  const number = formatEgp(Math.max(0, piastres) / 100);
+  return locale.startsWith("en") ? `${number} EGP` : `⁦${number}⁩ جنيه`;
+}
+
 export const PLAN_PRICES = {
-  free: { orderFeeCents: FREE_ORDER_FEE_USD_CENTS, aiCredits: aiCreditsMonthlyShown("free"), emails: PLANS.free.emailsMonthly },
-  basic: { monthlyCents: BASIC_MONTHLY_USD_CENTS, aiCredits: aiCreditsMonthlyShown("basic"), emails: PLANS.basic.emailsMonthly },
-  pro: { monthlyCents: PRO_MONTHLY_USD_CENTS, aiCredits: aiCreditsMonthlyShown("pro"), emails: PLANS.pro.emailsMonthly },
-  emailPack: { emails: EMAIL_PACK_EMAILS, cents: EMAIL_PACK_USD_CENTS },
-  creditPack: { credits: CREDIT_PACK_CREDITS, cents: CREDIT_PACK_USD_CENTS },
-  topUp: { minCents: TOP_UP_MIN_USD_CENTS, maxCents: TOP_UP_MAX_USD_CENTS },
+  free: { orderFeePiastres: FREE_ORDER_FEE_PIASTRES, aiCredits: aiCreditsMonthlyShown("free"), emails: PLANS.free.emailsMonthly },
+  basic: { monthlyPiastres: BASIC_MONTHLY_PIASTRES, aiCredits: aiCreditsMonthlyShown("basic"), emails: PLANS.basic.emailsMonthly },
+  pro: { monthlyPiastres: PRO_MONTHLY_PIASTRES, aiCredits: aiCreditsMonthlyShown("pro"), emails: PLANS.pro.emailsMonthly },
+  emailPack: { emails: EMAIL_PACK_EMAILS, piastres: EMAIL_PACK_PIASTRES },
+  creditPack: { credits: CREDIT_PACK_CREDITS, piastres: CREDIT_PACK_PIASTRES },
+  topUp: { minPiastres: TOP_UP_MIN_PIASTRES, maxPiastres: TOP_UP_MAX_PIASTRES },
 } as const;
+
+/** What `VisitorPricesProvider` needs: the locale and the EGP-per-USD rate for competitors' prices. */
+export type MarketingPriceTable = { locale: string; rate: number };
 
 /** Bidi isolates (around prices in Arabic) belong on the page, not in meta descriptions or JSON-LD. */
 export const stripBidiIsolates = (text: string) => text.replace(/[\u2066-\u2069]/g, "");
@@ -111,12 +114,12 @@ const TALLABY_PRICE_NAMES = ["orderFee", "basic", "pro", "topUpMin", "topUpMax"]
 export const COST_EXAMPLE_ORDERS = 500;
 
 /**
- * Prices computed from the ones above for the compare pages' cost example:
- * a month of `COST_EXAMPLE_ORDERS` orders on a per-order plan. USD cents, so
- * they show in the visitor's currency like every other price.
+ * Prices computed for the compare pages' cost example: a month of
+ * `COST_EXAMPLE_ORDERS` orders on a per-order plan. Free's is in piastres
+ * (exact EGP); EasyOrders' is in USD cents (a competitor price, shown "≈ EGP").
  */
 export const VOLUME_PRICE_CENTS = {
-  freeAtVolume: COST_EXAMPLE_ORDERS * FREE_ORDER_FEE_USD_CENTS,
+  freeAtVolume: COST_EXAMPLE_ORDERS * FREE_ORDER_FEE_PIASTRES,
   eoAtVolume: COST_EXAMPLE_ORDERS * COMPETITOR_PRICES.eoOrderFee.minor,
 } as const;
 
@@ -146,7 +149,7 @@ export type MarketingPriceVars = Record<PriceName, string> & {
  */
 export const COPY_VARS = { days: String(ORDER_GRACE_DAYS_NEW), costOrders: COST_EXAMPLE_ORDERS.toLocaleString("en-US") } as const;
 
-/** A competitor price in USD cents for the visitor-currency formatter, or null when it shows as published (EGP, percent). */
+/** A competitor price in USD cents (SAR through its peg) to show as "≈ EGP", or null when it shows as published (EGP, percent). */
 export function competitorPriceUsdCents(price: Pick<CompetitorPrice, "minor" | "currency">): number | null {
   if (price.currency === "USD") return price.minor;
   if (price.currency === "SAR") return Math.round(price.minor / SAR_PER_USD);
@@ -169,65 +172,39 @@ export function formatNativeCompetitorPrice(price: Pick<CompetitorPrice, "minor"
 }
 
 /**
- * Every price token: our USD prices and competitors' USD and SAR prices through
- * `format` (USD cents in), competitors' EGP prices and percentages as published.
- * `planPrice` formats the paid plans' monthly price (`{basic}`, `{pro}`): the
- * hand-set price table in one currency (`@workspace/lib/billing/plan-prices`);
- * without it they go through `format` like any USD price.
+ * Every price token: ours as exact EGP (`formatEgpPrice`), competitors' USD and
+ * SAR prices through `formatCompetitorUsd` (USD cents in, "≈ EGP" out), competitors'
+ * EGP prices and percentages as published.
  */
-export function priceVarsWith(
-  format: (usdCents: number) => string,
-  locale = "ar",
-  planPrice?: (plan: PaidPlanId) => string,
-): MarketingPriceVars {
+export function priceVarsWith(formatCompetitorUsd: (usdCents: number) => string, locale = "ar"): MarketingPriceVars {
   const competitors = Object.fromEntries(
     (Object.entries(COMPETITOR_PRICES) as [CompetitorPriceKey, CompetitorPrice][]).map(([key, price]) => {
       const cents = competitorPriceUsdCents(price);
-      return [key, cents === null ? formatNativeCompetitorPrice(price, locale) : format(cents)];
+      return [key, cents === null ? formatNativeCompetitorPrice(price, locale) : formatCompetitorUsd(cents)];
     }),
   ) as Record<CompetitorPriceKey, string>;
   return {
-    orderFee: format(FREE_ORDER_FEE_USD_CENTS),
-    basic: planPrice ? planPrice("basic") : format(BASIC_MONTHLY_USD_CENTS),
-    pro: planPrice ? planPrice("pro") : format(PRO_MONTHLY_USD_CENTS),
-    topUpMin: format(TOP_UP_MIN_USD_CENTS),
-    topUpMax: format(TOP_UP_MAX_USD_CENTS),
-    freeAtVolume: format(VOLUME_PRICE_CENTS.freeAtVolume),
-    eoAtVolume: format(VOLUME_PRICE_CENTS.eoAtVolume),
+    orderFee: formatEgpPrice(FREE_ORDER_FEE_PIASTRES, locale),
+    basic: formatEgpPrice(BASIC_MONTHLY_PIASTRES, locale),
+    pro: formatEgpPrice(PRO_MONTHLY_PIASTRES, locale),
+    topUpMin: formatEgpPrice(TOP_UP_MIN_PIASTRES, locale),
+    topUpMax: formatEgpPrice(TOP_UP_MAX_PIASTRES, locale),
+    freeAtVolume: formatEgpPrice(VOLUME_PRICE_CENTS.freeAtVolume, locale),
+    eoAtVolume: formatCompetitorUsd(VOLUME_PRICE_CENTS.eoAtVolume),
     ...competitors,
     ...COPY_VARS,
   };
 }
 
 /**
- * The price tokens in EGP ("≈ 1.62 جنيه" / "≈ 1.62 EGP", `formatEgpApprox` from
- * the billing module, as in the dashboard). For metadata, JSON-LD and the EGP
- * calculators; visible copy follows the visitor's currency (`VisitorPricesProvider`).
+ * The price tokens: our prices in exact EGP, a competitor's USD price as "≈ EGP"
+ * at `rate` (`formatEgpApprox` from the billing module, as in the dashboard).
  * `isolate: false` drops the bidi isolates for meta descriptions and structured data.
  */
 export function marketingPriceVars(rate: number, locale: string, { isolate = true }: { isolate?: boolean } = {}): MarketingPriceVars {
-  const vars = priceVarsWith((cents) => formatEgpApprox(cents, rate, locale), locale, (plan) => planMonthlyPrice("EGP", plan, locale));
+  const vars = priceVarsWith((cents) => formatEgpApprox(cents, rate, locale), locale);
   if (isolate) return vars;
   return Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, stripBidiIsolates(value)])) as MarketingPriceVars;
-}
-
-/**
- * The price tokens for structured data (FAQ JSON-LD): `{basic}` and `{pro}` in
- * USD, the currency the page renders the plan prices in by default and that meta
- * uses (spec 2026-12-19: "JSON-LD and meta use the USD default"); the other
- * tokens as `marketingPriceVars` gives them. No bidi isolates.
- */
-export function structuredDataPriceVars(rate: number, locale: string): MarketingPriceVars {
-  return {
-    ...marketingPriceVars(rate, locale, { isolate: false }),
-    basic: stripBidiIsolates(planMonthlyPrice("USD", "basic", locale)),
-    pro: stripBidiIsolates(planMonthlyPrice("USD", "pro", locale)),
-  };
-}
-
-/** A paid plan's monthly price from the hand-set table: "499 EGP", "$10", "⁦499⁩ جنيه". Exact, so no "≈". */
-export function planMonthlyPrice(currency: PriceCurrency, plan: PaidPlanId, locale: string): string {
-  return formatPlanPrice(currency, planLocalPrice(currency, plan, "monthly"), locale);
 }
 
 /** Each token as itself: pass to `t()` so the formatted string keeps `{orderFee}` for `withPrices` to fill on the page. */
@@ -248,49 +225,22 @@ export function fillCopyTokens(text: string): string {
   return fillPriceTokens(text, {});
 }
 
-/** $0.03, $29, $1.50, $1,000: cents only when there are any. Shown only as the plan cards' small USD line (`usdPriceParts`, owner 2026-12-01). */
-export function formatUsd(cents: number): string {
-  const whole = cents % 100 === 0;
-  return `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`;
-}
-
-/**
- * A plan's USD price for the small line above the card's local price (owner,
- * 2026-12-01), as `pricing.plans.usd` values: Arabic reads `cents` under a
- * dollar ("3 سنت") and `dollars` from one ("29 دولار"); English always reads
- * `dollars` after "$" ("$0.03", "$29"). Latin digits, no currency sign.
- */
-export function usdPriceParts(cents: number): { unit: "cent" | "dollar"; cents: string; dollars: string } {
-  const safe = Math.max(0, Math.round(cents));
-  return { unit: safe < 100 ? "cent" : "dollar", cents: formatNumber(safe), dollars: formatUsd(safe).slice(1) };
-}
-
-/**
- * The plans' USD prices for search snippets only (`meta.home`/`meta.pricing`
- * descriptions, `{orderFeeUsd}` and `{proUsd}`): what a seller is billed, so the
- * snippet doesn't change with the daily rate. Pages keep showing ≈ EGP.
- */
-export function metaUsdPriceVars(locale: string): { orderFeeUsd: string; basicUsd: string; proUsd: string } {
-  const usd = (cents: number) => (locale === "ar" ? `${formatUsd(cents).slice(1)} دولار` : formatUsd(cents));
-  return { orderFeeUsd: usd(FREE_ORDER_FEE_USD_CENTS), basicUsd: usd(BASIC_MONTHLY_USD_CENTS), proUsd: usd(PRO_MONTHLY_USD_CENTS) };
-}
-
-/** Orders a month from which Basic costs less than Free's order fees. */
+/** Orders a month from which Basic costs less than Free's order fees (exact: 499 / 2 = 250). */
 export function basicBreakEvenOrders(): number {
-  return Math.ceil(BASIC_MONTHLY_USD_CENTS / FREE_ORDER_FEE_USD_CENTS);
+  return Math.ceil(BASIC_MONTHLY_PIASTRES / FREE_ORDER_FEE_PIASTRES);
 }
 
-/** The Basic break-even as copy shows it: rounded up to the next 50 (334 → 350). */
+/** The Basic break-even as copy shows it: rounded up to the next 50 (251 becomes 300). */
 export function basicBreakEvenOrdersShown(): number {
   return Math.ceil(basicBreakEvenOrders() / 50) * 50;
 }
 
 /** Orders a month from which Pro costs less than Free's order fees. */
 export function proBreakEvenOrders(): number {
-  return Math.ceil(PRO_MONTHLY_USD_CENTS / FREE_ORDER_FEE_USD_CENTS);
+  return Math.ceil(PRO_MONTHLY_PIASTRES / FREE_ORDER_FEE_PIASTRES);
 }
 
-/** The break-even as marketing copy shows it: rounded up to a clean hundred (967 → 1,000). */
+/** The break-even as marketing copy shows it: rounded up to a clean hundred (749.5 becomes 800). */
 export function proBreakEvenOrdersShown(): number {
   return Math.ceil(proBreakEvenOrders() / 100) * 100;
 }
@@ -298,13 +248,13 @@ export function proBreakEvenOrdersShown(): number {
 export type PlanEstimateInput = { orders: number };
 
 export type PlanEstimate = {
-  freeCents: number;
-  basicCents: number;
-  proCents: number;
+  freePiastres: number;
+  basicPiastres: number;
+  proPiastres: number;
   /** Free or Basic: Pro has the same features as Basic at a higher price, so it is never the cheaper one. */
   cheaper: "free" | "basic" | "same";
   /** The monthly difference between Free and Basic, always positive or zero. */
-  savingCents: number;
+  savingPiastres: number;
 };
 
 const cheaperOf = (free: number, basic: number): PlanEstimate["cheaper"] => (free === basic ? "same" : free < basic ? "free" : "basic");
@@ -312,40 +262,18 @@ const cheaperOf = (free: number, basic: number): PlanEstimate["cheaper"] => (fre
 /** A month on each plan from the orders alone, before any apps or extra packs: those prices live in the dashboard. */
 export function estimatePlans({ orders }: PlanEstimateInput): PlanEstimate {
   const count = Math.max(0, Math.floor(orders));
-  const freeCents = count * FREE_ORDER_FEE_USD_CENTS;
-  const basicCents = BASIC_MONTHLY_USD_CENTS;
+  const freePiastres = count * FREE_ORDER_FEE_PIASTRES;
   return {
-    freeCents,
-    basicCents,
-    proCents: PRO_MONTHLY_USD_CENTS,
-    cheaper: cheaperOf(freeCents, basicCents),
-    savingCents: Math.abs(freeCents - basicCents),
+    freePiastres,
+    basicPiastres: BASIC_MONTHLY_PIASTRES,
+    proPiastres: PRO_MONTHLY_PIASTRES,
+    cheaper: cheaperOf(freePiastres, BASIC_MONTHLY_PIASTRES),
+    savingPiastres: Math.abs(freePiastres - BASIC_MONTHLY_PIASTRES),
   };
 }
 
-export type LocalPlanEstimate = { free: number; basic: number; pro: number; cheaper: PlanEstimate["cheaper"]; saving: number };
-
-/**
- * The fee estimator's month in one price currency: Basic and Pro at the
- * hand-set price (what the cards show), Free's order fees converted at `rate`
- * (USD→currency; EGP with the wallet's rounding). Amounts in whole currency
- * units, up to 2 decimals.
- */
-export function estimatePlansLocal({ orders, currency, rate }: PlanEstimateInput & { currency: PriceCurrency; rate: number }): LocalPlanEstimate {
-  const { freeCents } = estimatePlans({ orders });
-  const free = currency === "EGP" ? usdCentsToEgp(freeCents, rate) : Math.round((freeCents / 100) * rate * 100) / 100;
-  const basic = planLocalPrice(currency, "basic", "monthly");
-  return {
-    free,
-    basic,
-    pro: planLocalPrice(currency, "pro", "monthly"),
-    cheaper: cheaperOf(free, basic),
-    saving: Math.round(Math.abs(free - basic) * 100) / 100,
-  };
-}
-
-/** The old flat fee. Only the blog's price calculator below still uses it. */
-export const FLAT_FEE_EGP = 5;
+/** The Free plan's fee per order in EGP (EGP 2). Only the blog's price calculator below uses it. */
+export const FLAT_FEE_EGP = FREE_ORDER_FEE_PIASTRES / 100;
 
 export function orderFee(orderValue: number): number {
   return orderValue > 0 ? FLAT_FEE_EGP : 0;

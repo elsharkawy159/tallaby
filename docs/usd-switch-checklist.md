@@ -1,3 +1,5 @@
+> Moved back to EGP 2026-12-22 (docs/plans/egp-pricing.md). This file is history.
+
 # USD switch: go-live checklist
 
 Turns on the USD store wallet, Free and Pro plans and AI credits together (`ROADMAP.md` F-55h; design: `docs/superpowers/specs/2026-11-03-usd-wallet-and-plans-design.md`). It needs the owner's go-ahead (`CLAUDE.md` rule 4). Until step 8, every screen and fee stays as it is today.

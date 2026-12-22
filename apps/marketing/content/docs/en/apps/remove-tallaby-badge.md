@@ -3,7 +3,7 @@ title: Remove Tallaby badge
 description: Hide “Built with Tallaby” from the bottom of your store, and see what happens on Pro, at renewal and when you remove the app.
 order: 70
 group: Store website
-updated: 2026-12-13
+updated: 2026-12-22
 sources:
   - packages/apps/src/manifests/remove-branding.ts
   - packages/lib/src/billing/app-billing.server.ts
@@ -21,7 +21,7 @@ The badge disappears without publishing the website, and the app has no settings
 
 ## How is it paid?
 
-- It's charged to your store wallet every month. You see the price on the app's page before you install it.
+- It's charged to your store wallet every month: EGP 50 for each store. You see the price on the app's page before you install it.
 - It's free while you're on Pro. If Pro ends, the app is charged from its next renewal date.
 - If your wallet can't pay the renewal, you have 3 days to top up, then the badge comes back.
 

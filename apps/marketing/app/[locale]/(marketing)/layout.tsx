@@ -6,7 +6,7 @@ import { MarketingThemeProvider } from "@/components/marketing/site/theme-provid
 import { NextIntlClientProvider } from "next-intl";
 import { loadAllMessages } from "@/i18n/messages";
 import { MARKETING_CLIENT_NAMESPACES, pickMessages } from "@/i18n/client-messages.lib";
-import { metaUsdPriceVars } from "@/lib/marketing/pricing.lib";
+import { getMarketingPriceVars } from "@/lib/marketing/exchange-rate.server";
 import { SITE_URL } from "@/lib/marketing/site.lib";
 import "./marketing.css";
 
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return {
     metadataBase: new URL(SITE_URL),
     title: { default: t("home.title"), template: t("titleTemplate") },
-    description: t("home.description", metaUsdPriceVars(locale)),
+    description: t("home.description", await getMarketingPriceVars(locale, { isolate: false })),
     applicationName: t("siteName"),
     icons: { icon: "/favicon.ico", apple: "/logo-mark.png" },
   };

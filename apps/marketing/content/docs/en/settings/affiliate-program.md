@@ -2,7 +2,7 @@
 title: Affiliate program
 description: Invite sellers to Tallaby with your link, earn a cash reward for each one who tops up, and see how to withdraw it.
 order: 80
-updated: 2026-12-13
+updated: 2026-12-22
 sources:
   - apps/dashboard/app/[locale]/(main)/earn/earn.client.tsx
   - packages/lib/src/referrals/index.ts
@@ -19,7 +19,7 @@ Anyone who creates a store within 60 days of opening it counts for you.
 
 ## When do you earn?
 
-When a seller's wallet top-ups reach $5 in total, in one go or several. You get the reward once per seller, and the page shows the current amount.
+When a seller's wallet top-ups reach EGP 200 in total, in one go or several. You get the reward once per seller, and the page shows the current amount.
 
 ## Withdraw your rewards
 

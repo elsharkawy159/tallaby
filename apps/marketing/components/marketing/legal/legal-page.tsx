@@ -55,22 +55,22 @@ export async function LegalPage({
   summaryIcons,
   updated,
   minutes,
-  usdSwitchDate = null,
+  conversionDate = null,
 }: {
   doc: LegalDoc;
   summaryIcons: ComponentType<{ className?: string }>[];
   /** ISO date of the last revision. */
   updated: string;
   minutes: number;
-  /** ISO date of the USD switch. A clause that names it stays hidden until it is set. */
-  usdSwitchDate?: string | null;
+  /** ISO date the USD wallet balances became EGP. A clause that names it stays hidden until it is set. */
+  conversionDate?: string | null;
 }) {
   const t = await getTranslations("legal");
   const tm = await getTranslations("meta");
   const sections = t.raw(`${doc}.sections`) as LegalSection[];
   const summary = t.raw(`${doc}.summary`) as SummaryItem[];
   const locale = await getLocale();
-  const switchDate = usdSwitchDate ? formatLongDate(usdSwitchDate, locale) : null;
+  const switchDate = conversionDate ? formatLongDate(conversionDate, locale) : null;
 
   const related = LEGAL_DOCS.filter((d) => d.doc !== doc);
 

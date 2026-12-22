@@ -1,64 +1,60 @@
 import { describe, expect, it } from "vitest";
-import { MARKETING_MAX_SHOWN_USD_CENTS, quoteTopUp } from "@workspace/lib/billing";
+import { MARKETING_MAX_SHOWN_USD_CENTS } from "@workspace/lib/billing";
 import { ORDER_GRACE_DAYS_NEW } from "@workspace/lib/billing/order-grace";
-import { estimatePlans, estimatePlansLocal, fillPriceTokens, structuredDataPriceVars, basicBreakEvenOrders, basicBreakEvenOrdersShown, formatEgp, formatUsd, marketingPriceVars, PRICE_TOKENS, stripBidiIsolates, orderFee, PLAN_PRICES, priceVarsWith, proBreakEvenOrders, proBreakEvenOrdersShown, suggestedPrice, usdCentsToEgp, usdPriceParts } from "./pricing.lib";
+import { estimatePlans, fillPriceTokens, basicBreakEvenOrders, basicBreakEvenOrdersShown, formatEgp, formatEgpPrice, marketingPriceVars, PRICE_TOKENS, stripBidiIsolates, orderFee, PLAN_PRICES, priceVarsWith, proBreakEvenOrders, proBreakEvenOrdersShown, suggestedPrice } from "./pricing.lib";
 
 describe("PLAN_PRICES", () => {
-  it("matches the agreed prices", () => {
-    expect(PLAN_PRICES.free).toEqual({ orderFeeCents: 3, aiCredits: 120, emails: 500 });
-    expect(PLAN_PRICES.basic).toEqual({ monthlyCents: 1000, aiCredits: 600, emails: 3000 });
-    expect(PLAN_PRICES.pro).toEqual({ monthlyCents: 2900, aiCredits: 2000, emails: 10_000 });
-    expect(PLAN_PRICES.emailPack).toEqual({ emails: 1000, cents: 150 });
-    expect(PLAN_PRICES.creditPack).toEqual({ credits: 100, cents: 100 });
-    expect(PLAN_PRICES.topUp).toEqual({ minCents: 500, maxCents: 100_000 });
+  it("matches the agreed EGP prices, in piastres", () => {
+    expect(PLAN_PRICES.free).toEqual({ orderFeePiastres: 200, aiCredits: 120, emails: 500 });
+    expect(PLAN_PRICES.basic).toEqual({ monthlyPiastres: 49_900, aiCredits: 600, emails: 3000 });
+    expect(PLAN_PRICES.pro).toEqual({ monthlyPiastres: 149_900, aiCredits: 2000, emails: 10_000 });
+    expect(PLAN_PRICES.emailPack).toEqual({ emails: 1000, piastres: 8000 });
+    expect(PLAN_PRICES.creditPack).toEqual({ credits: 100, piastres: 5000 });
+    expect(PLAN_PRICES.topUp).toEqual({ minPiastres: 20_000, maxPiastres: 2_000_000 });
   });
 });
 
-describe("formatUsd", () => {
-  it("shows cents only when there are any", () => {
-    expect(formatUsd(3)).toBe("$0.03");
-    expect(formatUsd(150)).toBe("$1.50");
-    expect(formatUsd(2900)).toBe("$29");
-    expect(formatUsd(100_000)).toBe("$1,000");
-  });
-});
-
-describe("usdPriceParts", () => {
-  it("gives cents under a dollar and dollars from one, for the plan cards' small USD line", () => {
-    expect(usdPriceParts(3)).toEqual({ unit: "cent", cents: "3", dollars: "0.03" });
-    expect(usdPriceParts(2900)).toEqual({ unit: "dollar", cents: "2,900", dollars: "29" });
-    expect(usdPriceParts(150)).toEqual({ unit: "dollar", cents: "150", dollars: "1.50" });
+describe("formatEgpPrice", () => {
+  it("writes our own price exactly: no ≈, Latin digits, جنيه in Arabic with the number isolated", () => {
+    expect(formatEgpPrice(200, "en")).toBe("2 EGP");
+    expect(formatEgpPrice(49_900, "en")).toBe("499 EGP");
+    expect(formatEgpPrice(2_000_000, "en")).toBe("20,000 EGP");
+    expect(formatEgpPrice(150, "en")).toBe("1.5 EGP");
+    expect(formatEgpPrice(149_900, "ar")).toBe("⁦1,499⁩ جنيه");
   });
 });
 
 describe("marketingPriceVars", () => {
-  it("fills every price token in EGP with the billing module's format (number then EGP)", () => {
-    const vars = marketingPriceVars(50, "en");
-    expect(vars).toMatchObject({ orderFee: "≈ 1.50 EGP", topUpMin: "≈ 250 EGP", topUpMax: "≈ 50,000 EGP" });
-    for (const value of Object.values(marketingPriceVars(50, "ar"))) expect(value).not.toMatch(/[$]|USD|دولار/);
-  });
-
-  it("shows Basic and Pro at the hand-set EGP price, never a converted one", () => {
-    expect(marketingPriceVars(50, "en")).toMatchObject({ basic: "499 EGP", pro: "1,499 EGP" });
-    expect(marketingPriceVars(53.9007, "ar").pro).toBe("\u20661,499\u2069 جنيه");
+  it("fills our price tokens in exact EGP, whatever the rate", () => {
+    for (const rate of [47, 50, 53.9007]) {
+      expect(marketingPriceVars(rate, "en")).toMatchObject({ orderFee: "2 EGP", basic: "499 EGP", pro: "1,499 EGP", topUpMin: "200 EGP", topUpMax: "20,000 EGP", freeAtVolume: "1,000 EGP" });
+    }
+    expect(marketingPriceVars(53.9007, "ar").pro).toBe("⁦1,499⁩ جنيه");
     expect(marketingPriceVars(53.9007, "ar", { isolate: false }).basic).toBe("499 جنيه");
   });
 
-  it("structured data shows Basic and Pro in USD, as the page renders them by default", () => {
-    expect(structuredDataPriceVars(50, "en")).toMatchObject({ basic: "$10", pro: "$29", orderFee: "≈ 1.50 EGP" });
-    for (const value of Object.values(structuredDataPriceVars(53.9007, "ar"))) expect(value).not.toMatch(/[⁦-⁩]/);
-    expect(structuredDataPriceVars(53.9007, "ar").basic).not.toMatch(/جنيه|EGP/);
+  it("never shows a dollar or a euro price of ours", () => {
+    for (const locale of ["en", "ar"]) {
+      const vars = marketingPriceVars(50, locale);
+      for (const key of ["orderFee", "basic", "pro", "topUpMin", "topUpMax", "freeAtVolume"] as const) expect(vars[key]).not.toMatch(/[$€≈]|USD|دولار|SAR|ريال/);
+    }
+  });
+
+  it("converts only a competitor's USD price, as ≈ EGP at the rate", () => {
+    expect(marketingPriceVars(50, "en").shopifyBasic).toBe("≈ 1,350 EGP");
+    expect(marketingPriceVars(50, "en").eoAtVolume).toBe("≈ 1,000 EGP");
+    expect(marketingPriceVars(50, "en").ecStandard).toBe("599 EGP");
   });
 
   it("writes جنيه in Arabic with the number isolated, or plain for meta text", () => {
-    expect(marketingPriceVars(53.9007, "ar").orderFee).toBe("≈ \u20661.62\u2069 جنيه");
-    expect(marketingPriceVars(53.9007, "ar", { isolate: false }).orderFee).toBe("≈ 1.62 جنيه");
-    expect(stripBidiIsolates("a\u2066b\u2069")).toBe("ab");
+    expect(marketingPriceVars(53.9007, "ar").orderFee).toBe("⁦2⁩ جنيه");
+    expect(marketingPriceVars(53.9007, "ar", { isolate: false }).orderFee).toBe("2 جنيه");
+    expect(stripBidiIsolates("a⁦b⁩")).toBe("ab");
   });
 
   it("keeps tokens through PRICE_TOKENS and leaves unknown tokens in place", () => {
     expect(PRICE_TOKENS.orderFee).toBe("{orderFee}");
-    expect(fillPriceTokens("{orderFee} · {other}", { orderFee: "≈ 1.50 EGP" })).toBe("≈ 1.50 EGP · {other}");
+    expect(fillPriceTokens("{orderFee} · {other}", { orderFee: "2 EGP" })).toBe("2 EGP · {other}");
   });
 
   it("fills {days} from ORDER_GRACE_DAYS_NEW everywhere, never as a price token", () => {
@@ -70,30 +66,15 @@ describe("marketingPriceVars", () => {
 
 describe("proBreakEvenOrders", () => {
   it("is where the order fees reach Pro's price", () => {
-    expect(proBreakEvenOrders()).toBe(967);
+    expect(proBreakEvenOrders()).toBe(750);
   });
   it("is shown rounded up to a clean hundred", () => {
-    expect(proBreakEvenOrdersShown()).toBe(1000);
+    expect(proBreakEvenOrdersShown()).toBe(800);
   });
 });
 
-describe("usdCentsToEgp", () => {
-  const billing = { marketRate: 49.8567, taxEnabled: false, taxRateBps: 1400 };
-
-  it("matches /wallet's top-up quote for whole dollars", () => {
-    for (const cents of [100, 500, 2900, 4321, 100_000]) {
-      expect(usdCentsToEgp(cents, billing.marketRate)).toBe(quoteTopUp(cents, billing)!.basePiastres / 100);
-    }
-    expect(usdCentsToEgp(2900, 49.8567)).toBe(1445);
-  });
-
-  it("keeps the piastres under a dollar, rounded up", () => {
-    expect(usdCentsToEgp(3, 50)).toBe(1.5);
-    expect(usdCentsToEgp(3, 49.8567)).toBe(1.5);
-    expect(usdCentsToEgp(3, 47.12)).toBe(1.42);
-  });
-
-  it("formats like /wallet: Latin digits, up to two decimals", () => {
+describe("formatEgp", () => {
+  it("formats Latin digits, up to two decimals", () => {
     expect(formatEgp(1445)).toBe("1,445");
     expect(formatEgp(49.8567)).toBe("49.86");
     expect(formatEgp(1.5)).toBe("1.5");
@@ -102,64 +83,53 @@ describe("usdCentsToEgp", () => {
 
 describe("basicBreakEvenOrders", () => {
   it("is where the order fees reach Basic's price, shown rounded up to 50", () => {
-    expect(basicBreakEvenOrders()).toBe(334);
-    expect(basicBreakEvenOrdersShown()).toBe(350);
+    expect(basicBreakEvenOrders()).toBe(250);
+    expect(basicBreakEvenOrdersShown()).toBe(250);
   });
 });
 
 describe("estimatePlans", () => {
   it("charges Free per order and Basic and Pro a flat price", () => {
     expect(estimatePlans({ orders: 100 })).toEqual({
-      freeCents: 300,
-      basicCents: 1000,
-      proCents: 2900,
+      freePiastres: 20_000,
+      basicPiastres: 49_900,
+      proPiastres: 149_900,
       cheaper: "free",
-      savingCents: 700,
+      savingPiastres: 29_900,
     });
   });
 
   it("makes Basic cheaper past the break-even", () => {
     const estimate = estimatePlans({ orders: 2000 });
     expect(estimate.cheaper).toBe("basic");
-    expect(estimate.freeCents).toBe(6000);
-    expect(estimate.savingCents).toBe(5000);
+    expect(estimate.freePiastres).toBe(400_000);
+    expect(estimate.savingPiastres).toBe(350_100);
   });
 
   it("counts only orders: emails and packs are not in the estimate", () => {
-    expect(estimatePlans({ orders: 0 })).toEqual({ freeCents: 0, basicCents: 1000, proCents: 2900, cheaper: "free", savingCents: 1000 });
+    expect(estimatePlans({ orders: 0 })).toEqual({ freePiastres: 0, basicPiastres: 49_900, proPiastres: 149_900, cheaper: "free", savingPiastres: 49_900 });
   });
 
   it("treats a negative order count as none", () => {
-    expect(estimatePlans({ orders: -5 }).freeCents).toBe(0);
-  });
-});
-
-describe("estimatePlansLocal", () => {
-  it("prices Basic and Pro from the hand-set table and Free at the rate", () => {
-    expect(estimatePlansLocal({ orders: 100, currency: "EGP", rate: 50 })).toEqual({ free: 150, basic: 499, pro: 1499, cheaper: "free", saving: 349 });
-    expect(estimatePlansLocal({ orders: 1000, currency: "USD", rate: 1 })).toEqual({ free: 30, basic: 10, pro: 29, cheaper: "basic", saving: 20 });
-  });
-
-  it("calls it even when both cost the same", () => {
-    expect(estimatePlansLocal({ orders: 1000, currency: "SAR", rate: 35 / 30 })).toMatchObject({ free: 35, basic: 35, cheaper: "same", saving: 0 });
+    expect(estimatePlans({ orders: -5 }).freePiastres).toBe(0);
   });
 });
 
 describe("orderFee", () => {
-  it("is flat for any positive order and zero for none", () => {
-    expect(orderFee(150)).toBe(5);
+  it("is the Free plan's EGP 2 for any positive order and zero for none", () => {
+    expect(orderFee(150)).toBe(2);
     expect(orderFee(0)).toBe(0);
   });
 });
 
 describe("suggestedPrice", () => {
   it("matches the design's default inputs", () => {
-    // (180 + 15 + 45) × 1.6 = 384, + 5 = 389 → 389
+    // (180 + 15 + 45) × 1.6 = 384, + 2 = 386 → 389
     expect(suggestedPrice({ unitCost: 180, packaging: 15, shipping: 45, marginPct: 60 })).toEqual({
       price: 389,
       cost: 240,
-      fee: 5,
-      profit: 144,
+      fee: 2,
+      profit: 147,
     });
   });
 
@@ -169,17 +139,15 @@ describe("suggestedPrice", () => {
 });
 
 describe("MARKETING_MAX_SHOWN_USD_CENTS", () => {
-  // The exchange-rate cron only clears the cached rate when an EGP figure up to this amount changes.
-  it("covers every USD amount a price token or plan card shows", () => {
+  // The exchange-rate cron only clears the cached rate when an EGP figure up to this amount changes:
+  // now only competitors' USD prices are converted.
+  it("covers every USD amount a competitor price token shows", () => {
     const amounts: number[] = [];
     priceVarsWith((cents) => {
       amounts.push(cents);
       return "";
     });
-    const plan = PLAN_PRICES;
-    amounts.push(plan.free.orderFeeCents, plan.pro.monthlyCents, plan.emailPack.cents, plan.creditPack.cents, plan.topUp.minCents, plan.topUp.maxCents);
-    // The fee estimator's slider goes up to 3,000 orders a month.
-    amounts.push(estimatePlans({ orders: 3000 }).freeCents);
+    expect(amounts.length).toBeGreaterThan(0);
     for (const cents of amounts) {
       expect(Number.isInteger(cents)).toBe(true);
       expect(cents).toBeLessThanOrEqual(MARKETING_MAX_SHOWN_USD_CENTS);

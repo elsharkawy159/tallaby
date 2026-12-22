@@ -37,11 +37,10 @@ const defaultDraft = (): Draft => ({
   plan: DEFAULT_MARGIN_INPUT.plan,
 });
 
-const toInput = (draft: Draft, egpPerUsd: number): MarginInput => ({
+const toInput = (draft: Draft): MarginInput => ({
   buy: parseAmount(draft.buy),
   ship: parseAmount(draft.ship),
   ad: parseAmount(draft.ad),
-  egpPerUsd,
   sell: parseAmount(draft.sell),
   plan: draft.plan,
 });
@@ -104,11 +103,8 @@ function AmountField({
 }
 
 /** The live calculator. Figures stay in this browser: saved locally, never sent anywhere. */
-/**
- * `egpPerUsd` is the live rate (the dashboard wallet's), so the fee matches what
- * tallaby.com shows; `prices` fills the plan notes ("≈ … جنيه", owner, 2026-11-09).
- */
-export function MarginCalculator({ egpPerUsd, prices }: { egpPerUsd: number; prices: Record<string, string> }) {
+/** `prices` fills the plan notes ("2 جنيه" an order on Free, owner 2026-12-22). */
+export function MarginCalculator({ prices }: { prices: Record<string, string> }) {
   const t = useTranslations("toolPages.profit-margin-calculator.calculator");
   const [draft, setDraft] = React.useState<Draft>(defaultDraft);
   const loaded = React.useRef(false);
@@ -134,7 +130,7 @@ export function MarginCalculator({ egpPerUsd, prices }: { egpPerUsd: number; pri
   }, [draft]);
 
   const setField = (id: FieldId, value: string) => setDraft((current) => ({ ...current, [id]: value }));
-  const input = toInput(draft, egpPerUsd);
+  const input = toInput(draft);
   const result = calculateMargin(input);
   const segments = marginSegments(input, result);
   const unit = t("currency");

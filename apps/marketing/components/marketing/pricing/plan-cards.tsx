@@ -1,27 +1,23 @@
 import { Check } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import type { PriceCurrency } from "@workspace/lib/billing/plan-prices";
 import { cn } from "@workspace/ui/lib/utils";
 import { Num } from "@/components/marketing/site/layout-primitives";
 import { Reveal } from "@/components/marketing/site/reveal.client";
 import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.client";
-import { PRICE_CURRENCIES } from "@/lib/marketing/currency.lib";
-import { formatNumber, usdPriceParts } from "@/lib/marketing/pricing.lib";
+import { formatNumber } from "@/lib/marketing/pricing.lib";
 import { BillingSwitch } from "./billing-switch.client";
-import { CurrencySwitch } from "./currency-switch.client";
 import { type PlanCardId, planCardLimits } from "./plan-cards.lib";
 import { PaidPlanPrice, PlanPrice } from "./plan-price.client";
 
 /**
  * The StartUp, Basic and Pro cards, on the home page and /pricing. Every number
  * comes from the code (`@workspace/lib/plans`, `@workspace/lib/billing`).
- * Basic and Pro show the hand-set price of the visitor's currency
- * (`@workspace/lib/billing/plan-prices`), StartUp its order fee in the same
- * currency at the live rate. The currency and the monthly / yearly choice live
- * in `PlanPricingProvider` (the (site) layout), picked in the browser, so the
- * pages stay static.
+ * Every price is EGP (owner, 2026-12-22): Basic and Pro from
+ * `@workspace/lib/billing/plan-prices`, StartUp its order fee. The monthly /
+ * yearly choice lives in `PlanPricingProvider` (the (site) layout), picked in
+ * the browser, so the pages stay static.
  *
- * `switches`: the monthly / yearly and currency switches above the cards (/pricing).
+ * `switches`: the monthly / yearly switch above the cards (/pricing).
  * `reveal={false}` where the cards are above the fold (/pricing): a `Reveal`
  * keeps them at opacity 0 until hydration, which made them the page's late LCP.
  */
@@ -31,8 +27,7 @@ export async function PlanCards({
 }: { reveal?: boolean; switches?: boolean } = {}) {
   const Card = reveal ? Reveal : "article";
   const t = await getTranslations("pricing.plans");
-  const labels = t.raw("currency") as Record<string, string>;
-  const usd = (cents: number) => t.rich("usd", { ...usdPriceParts(cents), num: (chunks) => <Num>{chunks}</Num> });
+  const currency = t("currency");
 
   const limitRows = (plan: PlanCardId) => {
     const limits = planCardLimits(plan);
@@ -45,17 +40,17 @@ export async function PlanCards({
     ] as const;
   };
   const paidPrice = (plan: "basic" | "pro") => (
-    <PaidPlanPrice plan={plan} inverted={plan === "basic"} labels={labels} perMonth={t("perMonth")} note={t("paidNote")} yearlyNote={t("yearlyNote", { price: "{price}" })} />
+    <PaidPlanPrice plan={plan} inverted={plan === "basic"} label={currency} perMonth={t("perMonth")} note={t("paidNote")} yearlyNote={t("yearlyNote", { price: "{price}" })} />
   );
 
-  const freeFee = planCardLimits("free").orderFeeCents ?? 0;
+  const freeFee = planCardLimits("free").orderFeePiastres ?? 0;
   const cards = [
     {
       plan: "free" as const,
       name: t("freeName"),
       latinName: true,
       tagline: t("freeTagline"),
-      price: <PlanPrice cents={freeFee} usd={usd(freeFee)} per={t("perOrder")} note={t("freeNote")} />,
+      price: <PlanPrice piastres={freeFee} label={currency} per={t("perOrder")} note={t("freeNote")} />,
       cta: t("freeCta"),
       tone: "outline" as const,
       featured: false,
@@ -85,14 +80,11 @@ export async function PlanCards({
     },
   ];
 
-  const currencyNames = Object.fromEntries(PRICE_CURRENCIES.map((code) => [code, t(`currencyName.${code}`)])) as Record<PriceCurrency, string>;
-
   return (
     <>
       {switches ? (
         <div className="mb-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
           <BillingSwitch label={t("billingLabel")} monthly={t("monthly")} yearly={t("yearly")} badge={t("yearlyBadge")} />
-          <CurrencySwitch label={t("currencyLabel")} names={currencyNames} />
         </div>
       ) : null}
       <div className="mx-auto grid max-w-[520px] gap-5 min-[1001px]:max-w-[1120px] min-[1001px]:grid-cols-3">

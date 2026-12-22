@@ -35,7 +35,7 @@
           "plan": "Your Tallaby plan",
           "planFree": "StartUp (Free)",
           "planPro": "Pro",
-          "planFreeNote": "StartUp plan: {orderFee} per order at today's exchange rate, taken from your store wallet.",
+          "planFreeNote": "StartUp plan: {orderFee} per order, taken from your store wallet.",
           "planProNote": "Pro plan: {pro} a month with no order fee, so it doesn't count against a single order.",
           "sell": "Selling price",
           "sellHint": "what the customer pays"
@@ -83,7 +83,7 @@
         "buy": "Purchase price",
         "ship": "Shipping cost",
         "ad": "Ad cost per order",
-        "fee": "Tallaby fee ({orderFee} per order at today's exchange rate)",
+        "fee": "Tallaby fee ({orderFee} per order)",
         "cost": "Total costs",
         "sell": "Selling price",
         "profit": "Net profit ({sell} − {cost})",
@@ -110,7 +110,7 @@
         "saved": { "q": "Are the numbers I enter saved?", "a": "Only on your device, so they're there when you come back. Nothing is sent to a server. Press Reset to go back to the example figures." },
         "fee": {
           "q": "How does the calculator count the Tallaby fee?",
-          "a": "The StartUp plan's fee is {orderFee} per order at today's exchange rate, taken from your store wallet, while your orders and prices stay in pounds. So the calculator counts {fee} EGP per order. Pro costs {pro} a month with no order fee, so it doesn't count against a single order."
+          "a": "The StartUp plan's fee is {orderFee} per order, taken from your store wallet, in pounds like your orders and prices. So the calculator counts {fee} EGP per order. Pro costs {pro} a month with no order fee, so it doesn't count against a single order."
         }
       },
       "closing": { "title": "Turn your numbers into a store that sells", "body": "No monthly subscription on the StartUp plan, and {orderFee} per order." },
@@ -147,7 +147,7 @@
           "domainYearly": "Domain price per year",
           "domainYearlyHint": "0 for the free link"
         },
-        "note": "Tallaby's fees use today's exchange rate and come out of your store wallet. Gateway fees and domain prices are your own numbers; Tallaby doesn't set them. Shipping is left out, since the customer usually pays it.",
+        "note": "Tallaby's fees are in pounds and come out of your store wallet. Gateway fees and domain prices are your own numbers; Tallaby doesn't set them. Shipping is left out, since the customer usually pays it.",
         "results": {
           "title": "Your monthly cost",
           "platform": "Tallaby fees",
@@ -178,7 +178,7 @@
         ]
       },
       "example": {
-        "title": "A worked example at today's rate",
+        "title": "A worked example",
         "lead": "A store with {orders} orders a month at EGP {average} each on average, {cardShare}% of them paid by card at {gatewayPct}%.",
         "item": "Item",
         "orders": "Orders",
@@ -203,8 +203,7 @@
         },
         "topUp": {
           "q": "How do I pay Tallaby's fees?",
-          "a": "Fees come out of your store wallet, which you top up in EGP from {topUpMin}. You need a first top-up within {days} days to keep your store online.",
-          "aOutsideEgypt": "Fees come out of your store wallet, which you top up by card in USD from {topUpMin}. You need a first top-up within {days} days to keep your store online."
+          "a": "Fees come out of your store wallet, which you top up in EGP from {topUpMin}. You need a first top-up within {days} days to keep your store online."
         }
       },
       "relatedTitle": "Related pages",

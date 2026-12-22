@@ -8,7 +8,6 @@ import { CtaBand } from "@/components/marketing/site/cta-band";
 import { CtaButton } from "@/components/marketing/site/cta-button";
 import { FaqAccordion } from "@/components/marketing/site/faq-accordion";
 import { JsonLd } from "@/components/marketing/site/json-ld";
-import { TopUpCopy } from "@/components/marketing/site/top-up-copy.client";
 import { Container, Section, SectionHeading } from "@/components/marketing/site/layout-primitives";
 import { withPrices } from "@/components/marketing/pricing/with-prices";
 import { getMarketingPriceVars } from "@/lib/marketing/exchange-rate.server";
@@ -60,8 +59,7 @@ export async function PageTrail({ items, path, className }: { items: BreadcrumbI
   );
 }
 
-/** `aOutsideEgypt`: the wallet top-up answer for visitors outside Egypt (`TopUpCopy`); the data keeps `a`. */
-export type FaqItem = { q: string; a: string; aOutsideEgypt?: string };
+export type FaqItem = { q: string; a: string };
 
 /** FAQPage data (moved to structured-data.lib.ts; kept here for existing imports). */
 export { faqSchema };
@@ -78,7 +76,7 @@ export async function FaqBlock({ items, title }: { items: FaqItem[]; title?: str
         <FaqAccordion
           items={items.map((item) => ({
             q: withPrices(item.q, bidi),
-            a: item.aOutsideEgypt ? <TopUpCopy egp={withPrices(item.a, bidi)} usdCard={withPrices(item.aOutsideEgypt, bidi)} /> : withPrices(item.a, bidi),
+            a: withPrices(item.a, bidi),
           }))}
         />
       </Container>

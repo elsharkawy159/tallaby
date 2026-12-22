@@ -1,3 +1,5 @@
+> Moved back to EGP 2026-12-22 (docs/plans/egp-pricing.md). This file is history.
+
 # USD store wallet, Free and Pro plans, AI credits
 
 Owner decisions: `ROADMAP.md` §4, "Business update 2026-11-03". This note covers how it is built (F-56a, F-55a).

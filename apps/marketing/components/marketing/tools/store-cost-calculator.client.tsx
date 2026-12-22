@@ -24,10 +24,7 @@ const UNITS: Record<FieldId, "orders" | "currency" | "percent"> = {
 
 const defaultDraft = (): Draft => Object.fromEntries(FIELDS.map((id) => [id, String(DEFAULT_STORE_COST_INPUT[id])])) as Draft;
 
-const toInput = (draft: Draft, egpPerUsd: number): StoreCostInput => ({
-  ...(Object.fromEntries(FIELDS.map((id) => [id, parseAmount(draft[id])])) as Record<FieldId, number>),
-  egpPerUsd,
-});
+const toInput = (draft: Draft): StoreCostInput => Object.fromEntries(FIELDS.map((id) => [id, parseAmount(draft[id])])) as Record<FieldId, number>;
 
 const format = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
@@ -75,11 +72,8 @@ function PlanColumn({ name, cost, best, t }: { name: string; cost: PlanCost; bes
   );
 }
 
-/**
- * The live calculator. `egpPerUsd` is the live rate (the dashboard wallet's),
- * so Tallaby's fees match the rest of tallaby.com. Figures stay in this browser.
- */
-export function StoreCostCalculator({ egpPerUsd }: { egpPerUsd: number }) {
+/** The live calculator. Tallaby's fees are EGP, as on the rest of tallaby.com. Figures stay in this browser. */
+export function StoreCostCalculator() {
   const t = useTranslations("toolPages.store-cost-calculator.calculator");
   const [draft, setDraft] = React.useState<Draft>(defaultDraft);
   const loaded = React.useRef(false);
@@ -103,7 +97,7 @@ export function StoreCostCalculator({ egpPerUsd }: { egpPerUsd: number }) {
     }
   }, [draft]);
 
-  const result = calculateStoreCost(toInput(draft, egpPerUsd));
+  const result = calculateStoreCost(toInput(draft));
   const unitLabel = (id: FieldId) => (UNITS[id] === "currency" ? t("currency") : UNITS[id] === "percent" ? "%" : t("ordersUnit"));
   const verdict =
     result.cheaper === "same"

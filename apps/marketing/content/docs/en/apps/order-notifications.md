@@ -3,7 +3,7 @@ title: Email customer order notifications
 description: Your customer gets a free order confirmation email. Add order status emails, or stop the emails for the store or for one customer.
 order: 90
 group: Products and orders
-updated: 2026-12-13
+updated: 2026-12-22
 sources:
   - packages/apps/src/manifests/customer-notifications.ts
   - packages/lib/src/emails/email-policy.lib.ts
@@ -31,7 +31,7 @@ Emails then go out by themselves when the [order's status](/orders/manage-orders
 
 ## What does it cost?
 
-The order confirmation is free. Order status messages have a price per order, shown in the settings and paid from your [wallet](/payments/wallet). You pay once per order, however many emails it gets. An order that gets none costs nothing.
+The order confirmation is free. Order status messages cost EGP 0.50 per order, shown in the settings and paid from your [wallet](/payments/wallet). You pay once per order, however many emails it gets. An order that gets none costs nothing.
 
 ## Turn it off
 

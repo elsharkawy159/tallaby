@@ -2,14 +2,14 @@
   "meta": {
     "pricing": {
       "title": "Pricing | Three simple plans, no percentage of sales",
-      "description": "Three simple plans. Start free and pay {orderFeeUsd} per order, or pick Basic for {basicUsd} or Pro for {proUsd} a month with no order fee."
+      "description": "Three simple plans. Start free and pay {orderFee} per order, or pick Basic for {basic} or Pro for {pro} a month with no order fee."
     }
   },
   "pricing": {
     "hero": {
       "eyebrow": "Pricing",
       "title": "Three simple plans, switch any time",
-      "lead": "Start free and pay a few cents per order, or pick Basic or Pro for a flat monthly price.",
+      "lead": "Start free and pay a small fee per order, or pick Basic or Pro for a flat monthly price.",
       "noCard": "No card to start",
       "switch": "Switch plans any time",
       "noPercent": "No percentage of your sales"
@@ -45,40 +45,11 @@
       "featureLanguages": "Store languages",
       "featureLanguagesUnlimited": "Unlimited",
       "featureStaff": "Team members",
-      "usd": "<num>${dollars}</num>",
       "billingLabel": "Billing period",
       "monthly": "Monthly",
       "yearly": "Yearly",
       "yearlyBadge": "2 months free",
-      "currencyLabel": "Currency",
-      "currencyName": {
-        "EGP": "EGP, Egyptian pound",
-        "USD": "USD, US dollar",
-        "SAR": "SAR, Saudi riyal",
-        "EUR": "EUR, euro",
-        "AED": "AED, UAE dirham"
-      },
-      "currency": {
-        "EGP": "EGP",
-        "USD": "USD",
-        "SAR": "SAR",
-        "AED": "AED",
-        "KWD": "KWD",
-        "QAR": "QAR",
-        "BHD": "BHD",
-        "OMR": "OMR",
-        "JOD": "JOD",
-        "IQD": "IQD",
-        "MAD": "MAD",
-        "DZD": "DZD",
-        "TND": "TND",
-        "LYD": "LYD",
-        "TRY": "TRY",
-        "GBP": "GBP",
-        "EUR": "EUR",
-        "CAD": "CAD",
-        "AUD": "AUD"
-      }
+      "currency": "EGP"
     },
     "estimate": {
       "kicker": "Estimate",
@@ -87,6 +58,7 @@
       "orders": "Orders a month",
       "monthly": "Estimated cost a month",
       "free": "StartUp (Free)",
+      "currency": "EGP",
       "cheaper": "Cheaper",
       "savingFree": "You save {amount} a month on the free plan.",
       "savingBasic": "You save {amount} a month on Basic.",
@@ -111,7 +83,7 @@
       "headBasic": "{basic} a month",
       "headPro": "{pro} a month",
       "ctaFree": "Start free",
-      "note": "Amounts marked ≈ use today's exchange rate. Apps, extra packs, payment gateway fees and shipping are separate, and their cost is shown before you pay.",
+      "note": "Apps, extra packs, payment gateway fees and shipping are separate, and their cost is shown before you pay.",
       "values": {
         "none": "None",
         "unlimited": "Unlimited",
@@ -494,7 +466,7 @@
         },
         "referral": {
           "label": "Affiliate program",
-          "desc": "Earn EGP 100 for each seller you invite who tops up $5."
+          "desc": "Earn EGP 100 for each seller you invite who tops up EGP 200."
         }
       }
     },
@@ -502,10 +474,8 @@
       "kicker": "Other costs",
       "title": "Everything you might pay, plainly",
       "desc": "These come out of your store wallet, which you top up in Egyptian pounds.",
-      "descOutsideEgypt": "These come out of your store wallet, which you top up by card in US dollars.",
       "topUpTitle": "Wallet top-ups",
       "topUpBody": "From {topUpMin} to {topUpMax}, paid in EGP. On the StartUp plan, make your first top-up within {days} days to send campaigns and keep your store online.",
-      "topUpBodyOutsideEgypt": "From {topUpMin} to {topUpMax}, paid by card in USD. On the StartUp plan, make your first top-up within {days} days to send campaigns and keep your store online.",
       "appsTitle": "Apps",
       "appsBody": "Some apps and extras have a small cost, shown in your dashboard before you turn them on, such as order status messages to your customers. They're optional and set per store.",
       "emailsTitle": "Extra campaign emails",
@@ -551,7 +521,7 @@
           "a": "Each AI action, like preparing a product from photos or text, uses one credit. Credits are shared across your whole account, not per team member. Your plan's credits renew every week, and your dashboard shows the next renewal."
         },
         {
-          "q": "How do I top up my wallet from Egypt?",
+          "q": "How do I top up my wallet?",
           "a": "You choose a top-up from {topUpMin} to {topUpMax} and pay it in Egyptian pounds. You see the exact EGP amount before you pay."
         }
       ]

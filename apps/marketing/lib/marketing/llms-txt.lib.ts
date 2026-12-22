@@ -1,4 +1,4 @@
-import { FREE_ORDER_FEE_USD_CENTS, BASIC_MONTHLY_USD_CENTS, PRO_MONTHLY_USD_CENTS, TOP_UP_MIN_USD_CENTS } from "@workspace/lib/billing";
+import { FREE_ORDER_FEE_PIASTRES, BASIC_MONTHLY_PIASTRES, PRO_MONTHLY_PIASTRES, TOP_UP_MIN_PIASTRES } from "@workspace/lib/billing";
 import { ORDER_GRACE_DAYS_NEW } from "@workspace/lib/billing/order-grace";
 import { PLANS, type PlanLimits, aiCreditsMonthlyShown } from "@workspace/lib/plans";
 import { docsOrigin } from "@workspace/lib/storefront/platform-hosts";
@@ -9,13 +9,12 @@ import { COMPARE_PUBLIC, compareSlug, publicCompetitors } from "./compare.lib";
 import { FEATURE_PAGES, INTEGRATION_PAGES } from "./detail-pages.lib";
 import { PRODUCT_PAGES } from "./product-pages.lib";
 import { INDUSTRIES } from "./industries.lib";
-import { formatNumber, formatUsd } from "./pricing.lib";
+import { formatEgp, formatNumber } from "./pricing.lib";
 import { localizedUrl } from "./seo.lib";
 import { SITE_URL } from "./site.lib";
 import { SOLUTIONS } from "./solutions.lib";
 import type { TallabyPayFacts } from "./tallaby-pay.server";
 import { TOOL_SLUGS } from "./tools.lib";
-import { USD_CARD_TOP_UP_COPY_LIVE } from "./top-up-copy.lib";
 
 /**
  * tallaby.com's /llms.txt (llmstxt.org): a plain English summary of Tallaby
@@ -95,21 +94,22 @@ export function llmsTxtSections(comparePublic: boolean = COMPARE_PUBLIC, now: nu
 /**
  * The facts paragraph list, numbers from code. `pay`: Tallaby Pay's switch
  * and fee (`getTallabyPayFacts`); it is named only while live, and with no
- * answer it isn't named at all, as on the home page. `usdCardTopUp`: whether
- * sellers outside Egypt can top up by card in USD (`USD_CARD_TOP_UP_COPY_LIVE`).
+ * answer it isn't named at all, as on the home page.
  */
-function keyFacts(pay: TallabyPayFacts | null, usdCardTopUp: boolean): string[] {
+function keyFacts(pay: TallabyPayFacts | null): string[] {
+  /** "EGP 499": our prices are EGP only (owner, 2026-12-22). */
+  const egp = (piastres: number) => `EGP ${formatEgp(piastres / 100)}`;
   const { free, basic, pro } = PLANS;
   const limits = (plan: PlanLimits) =>
     `up to ${formatNumber(plan.maxStores)} ${plan.maxStores === 1 ? "store" : "stores"}, ${plan.maxStoreLanguages === null ? "unlimited" : formatNumber(plan.maxStoreLanguages)} store languages and ${formatNumber(plan.maxStaff)} team members`;
   const payLive = pay?.live === true;
   return [
     "Tallaby's Arabic brand name is طلبي. Tallaby is an Egyptian company based in Cairo.",
-    `StartUp (Free) plan: no monthly fee and no percentage of sales; ${formatUsd(FREE_ORDER_FEE_USD_CENTS)} per created order, taken from the store's prepaid wallet. Includes ${formatNumber(aiCreditsMonthlyShown("free"))} AI credits and ${formatNumber(free.emailsMonthly)} campaign emails a month, ${limits(free)}.`,
-    `Basic plan: ${formatUsd(BASIC_MONTHLY_USD_CENTS)} a month from the store wallet, no order fee, ${formatNumber(aiCreditsMonthlyShown("basic"))} AI credits and ${formatNumber(basic.emailsMonthly)} campaign emails a month, ${limits(basic)}.`,
-    `Pro plan: ${formatUsd(PRO_MONTHLY_USD_CENTS)} a month from the store wallet, no order fee, ${formatNumber(aiCreditsMonthlyShown("pro"))} AI credits and ${formatNumber(pro.emailsMonthly)} campaign emails a month, ${limits(pro)}.`,
-    "Every plan has the same store features. Paid plans can be billed yearly for the price of 10 months. AI credits renew every week (shown as a monthly figure). Prices are shown in the visitor's currency on tallaby.com; the wallet is charged the US dollar price.",
-    `A store is public and takes orders from day one with no card. On the StartUp plan, a first wallet top-up within ${ORDER_GRACE_DAYS_NEW} days (from ${formatUsd(TOP_UP_MIN_USD_CENTS)}, paid in Egyptian pounds${usdCardTopUp ? ", or by card in US dollars outside Egypt" : ""}) is needed to keep the store online and send campaigns. Orders show in the dashboard before the top-up.`,
+    `Free plan (called StartUp on the site): no monthly fee and no percentage of sales; ${egp(FREE_ORDER_FEE_PIASTRES)} per created order, taken from the store's prepaid wallet. Includes ${formatNumber(aiCreditsMonthlyShown("free"))} AI credits and ${formatNumber(free.emailsMonthly)} campaign emails a month, ${limits(free)}.`,
+    `Basic plan: ${egp(BASIC_MONTHLY_PIASTRES)} a month (or ${egp(BASIC_MONTHLY_PIASTRES * 10)} a year) from the store wallet, no order fee, ${formatNumber(aiCreditsMonthlyShown("basic"))} AI credits and ${formatNumber(basic.emailsMonthly)} campaign emails a month, ${limits(basic)}.`,
+    `Pro plan: ${egp(PRO_MONTHLY_PIASTRES)} a month (or ${egp(PRO_MONTHLY_PIASTRES * 10)} a year) from the store wallet, no order fee, ${formatNumber(aiCreditsMonthlyShown("pro"))} AI credits and ${formatNumber(pro.emailsMonthly)} campaign emails a month, ${limits(pro)}.`,
+    "Every plan has the same store features. Paid plans can be billed yearly for the price of 10 months. AI credits renew every week (shown as a monthly figure). All prices and the store wallet are in Egyptian pounds (EGP).",
+    `A store is public and takes orders from day one with no card. On the StartUp plan, a first wallet top-up within ${ORDER_GRACE_DAYS_NEW} days (at least ${egp(TOP_UP_MIN_PIASTRES)}, which covers ${formatNumber(TOP_UP_MIN_PIASTRES / FREE_ORDER_FEE_PIASTRES)} orders) is needed to keep the store online and send campaigns. Orders show in the dashboard before the top-up.`,
     `Payments go to the seller: cash on delivery (with an optional deposit before shipping), InstaPay and Egyptian mobile wallets pay the seller's own details, and cards go through the seller's own Paymob or Kashier account. Tallaby takes no cut of ${payLive ? "these sales" : "sales"}.`,
     ...(payLive
       ? [
@@ -127,14 +127,12 @@ function keyFacts(pay: TallabyPayFacts | null, usdCardTopUp: boolean): string[] 
 
 /**
  * The whole file. `title(metaKey)` gives a page's English meta title; `pay`
- * is Tallaby Pay's live switch and fee (null: not named); `usdCardTopUp`
- * names USD card top-ups outside Egypt only once they work.
+ * is Tallaby Pay's live switch and fee (null: not named).
  */
 export function buildLlmsTxt(
   title: (metaKey: string) => string,
   sections: LlmsSection[] = llmsTxtSections(),
   pay: TallabyPayFacts | null = null,
-  usdCardTopUp: boolean = USD_CARD_TOP_UP_COPY_LIVE,
 ): string {
   const lines = [
     "# Tallaby (طلبي)",
@@ -145,7 +143,7 @@ export function buildLlmsTxt(
     "",
     "## Key facts",
     "",
-    ...keyFacts(pay, usdCardTopUp).map((fact) => `- ${fact}`),
+    ...keyFacts(pay).map((fact) => `- ${fact}`),
     "",
     ...sections.flatMap((section) => [
       `## ${section.heading}`,

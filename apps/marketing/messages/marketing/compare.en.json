@@ -144,7 +144,7 @@
       },
       "limits": {
         "label": "Product and order limits",
-        "tallaby": "No limit on any plan, and 1 store on StartUp, up to 5 on Plus or 10 on Pro"
+        "tallaby": "No limit on any plan, and 1 store on StartUp, up to 5 on Basic or 10 on Pro"
       },
       "signup": {
         "label": "Sign-up",
@@ -236,7 +236,7 @@
       },
       "aiProductCopy": {
         "label": "AI product writing",
-        "tallaby": "AI writes product titles and descriptions in Arabic and English: 120 credits a month on StartUp, 600 on Plus, 2,000 on Pro"
+        "tallaby": "AI writes product titles and descriptions in Arabic and English: 120 credits a month on StartUp, 600 on Basic, 2,000 on Pro"
       },
       "aiStoreBuilder": {
         "label": "AI builds the whole store",
@@ -256,7 +256,7 @@
       },
       "egpPricing": {
         "label": "Priced in Egyptian pounds",
-        "tallaby": "Plans are priced in US dollars and shown in approximate pounds; you top up in pounds"
+        "tallaby": "Plans, fees and your wallet are all in Egyptian pounds"
       },
       "availableInEgypt": {
         "label": "Selling from Egypt",
@@ -264,7 +264,7 @@
       },
       "yearly": {
         "label": "Yearly billing",
-        "tallaby": "Plus and Pro can be paid yearly for the price of 10 months, from your wallet"
+        "tallaby": "Basic and Pro can be paid yearly for the price of 10 months, from your wallet"
       },
       "trial": {
         "label": "Free trial",
@@ -276,7 +276,7 @@
       },
       "multiStore": {
         "label": "Several stores on one account",
-        "tallaby": "1 store on StartUp, up to 5 on Plus and 10 on Pro"
+        "tallaby": "1 store on StartUp, up to 5 on Basic and 10 on Pro"
       },
       "staff": {
         "label": "Staff accounts",
@@ -316,7 +316,7 @@
       },
       "aiLimits": {
         "label": "Published AI limits",
-        "tallaby": "120 AI credits a month on StartUp, 600 on Plus, 2,000 on Pro"
+        "tallaby": "120 AI credits a month on StartUp, 600 on Basic, 2,000 on Pro"
       },
       "pos": {
         "label": "Point of sale (POS) for a shop",
@@ -436,7 +436,7 @@
       ],
       "cons": [
         "No landing-page funnels or installments yet",
-        "Plans are priced in US dollars (shown in approximate pounds)",
+        "Prices are in Egyptian pounds only for now",
         "A first wallet top-up is needed to keep your store online"
       ]
     },

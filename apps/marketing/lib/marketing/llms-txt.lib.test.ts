@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { loadAllMessages } from "@/i18n/messages";
 import enBase from "@/messages/en.json";
-import { FREE_ORDER_FEE_USD_CENTS, BASIC_MONTHLY_USD_CENTS, PRO_MONTHLY_USD_CENTS, TOP_UP_MIN_USD_CENTS } from "@workspace/lib/billing";
+import { FREE_ORDER_FEE_PIASTRES, BASIC_MONTHLY_PIASTRES, PRO_MONTHLY_PIASTRES, TOP_UP_MIN_PIASTRES } from "@workspace/lib/billing";
 import { ORDER_GRACE_DAYS_NEW } from "@workspace/lib/billing/order-grace";
 import { docsOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { docsUrl } from "@/lib/docs/docs-urls.lib";
@@ -9,7 +9,7 @@ import { appsUrl } from "@/lib/apps-site/apps-urls.lib";
 import { themesUrl } from "@/lib/themes/themes-urls.lib";
 import { COMPETITORS, compareSlug, publicCompetitors } from "./compare.lib";
 import { buildLlmsTxt, llmsTxtSections } from "./llms-txt.lib";
-import { formatUsd } from "./pricing.lib";
+import { formatEgp } from "./pricing.lib";
 import { SITE_URL } from "./site.lib";
 
 describe("llms.txt", () => {
@@ -23,9 +23,11 @@ describe("llms.txt", () => {
   it("states the plan prices from the billing module and links absolute English URLs", () => {
     const text = buildLlmsTxt((key) => `Title ${key}`);
     expect(text.startsWith("# Tallaby (طلبي)\n\n> ")).toBe(true);
-    expect(text).toContain(`${formatUsd(FREE_ORDER_FEE_USD_CENTS)} per created order`);
-    expect(text).toContain(`${formatUsd(PRO_MONTHLY_USD_CENTS)} a month`);
-    expect(text).toContain(`Basic plan: ${formatUsd(BASIC_MONTHLY_USD_CENTS)} a month`);
+    const egp = (piastres: number) => `EGP ${formatEgp(piastres / 100)}`;
+    expect(text).toContain(`${egp(FREE_ORDER_FEE_PIASTRES)} per created order`);
+    expect(text).toContain(`Pro plan: ${egp(PRO_MONTHLY_PIASTRES)} a month`);
+    expect(text).toContain(`Basic plan: ${egp(BASIC_MONTHLY_PIASTRES)} a month`);
+    expect(text).toContain("Free plan");
     expect(text).toContain("up to 1 store, 2 store languages");
     expect(text).toContain(`(${SITE_URL}/en/pricing)`);
     expect(text).toContain(`(${SITE_URL}/en/faq)`);
@@ -41,23 +43,20 @@ describe("llms.txt", () => {
     const text = buildLlmsTxt((key) => key);
     expect(text).toContain("Arabic brand name is طلبي");
     expect(text).toContain("based in Cairo");
-    expect(text).toContain(`within ${ORDER_GRACE_DAYS_NEW} days (from ${formatUsd(TOP_UP_MIN_USD_CENTS)}`);
+    expect(text).toContain(`within ${ORDER_GRACE_DAYS_NEW} days (at least EGP ${formatEgp(TOP_UP_MIN_PIASTRES / 100)}`);
     expect(text).toContain("TikTok Pixel, Snapchat Pixel");
     for (const never of ["Aramex", "J&T", "Mylerz", "PayPal", "SMS", "digital product", "coming soon", "Soon"]) expect(text, never).not.toContain(never);
   });
 
-  it("promises USD card top-ups only behind their switch, and never hides orders until a top-up", () => {
+  it("states every price in Egyptian pounds only, and never hides orders until a top-up", () => {
     const text = buildLlmsTxt((key) => key);
-    expect(text).not.toContain("US dollars");
+    expect(text).not.toMatch(/US dollar|USD|$d/);
     expect(text).not.toContain("see orders");
-    expect(text).toContain("paid in Egyptian pounds)");
+    expect(text).toContain("All prices and the store wallet are in Egyptian pounds (EGP)");
     expect(text).toContain("Orders show in the dashboard before the top-up");
     expect(text).toContain("InstaPay and Egyptian mobile wallets");
     expect(text).toContain("ready-made themes");
     expect(text).not.toContain("ready-made templates");
-    const usd = buildLlmsTxt((key) => key, llmsTxtSections(false), null, true);
-    expect(usd).toContain("by card in US dollars outside Egypt");
-    expect(usd).not.toContain("see orders");
   });
 
   it("names Tallaby Pay and its fee only while it is live", () => {

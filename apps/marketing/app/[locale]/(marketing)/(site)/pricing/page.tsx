@@ -7,30 +7,28 @@ import { FaqJsonLd, JsonLd, ProductJsonLd } from "@/components/marketing/site/js
 import { Container, Section, SectionHeading } from "@/components/marketing/site/layout-primitives";
 import { PageHero } from "@/components/marketing/site/page-hero";
 import { Reveal } from "@/components/marketing/site/reveal.client";
-import { TopUpCopy } from "@/components/marketing/site/top-up-copy.client";
 import { IconTile, SiteCard } from "@/components/marketing/site/site-card";
 import { SlugClaimForm } from "@/components/marketing/signup/signup-trigger.client";
 import { FeeEstimator } from "@/components/marketing/pricing/fee-calculators.client";
 import { ComparePlans } from "@/components/marketing/pricing/compare-plans";
 import { PlanCards } from "@/components/marketing/pricing/plan-cards";
-import { getMarketingPriceVars, getMarketingUsdRates } from "@/lib/marketing/exchange-rate.server";
+import { getMarketingPriceVars } from "@/lib/marketing/exchange-rate.server";
 import { localizedUrl, pageMetadata } from "@/lib/marketing/metadata.lib";
-import { PRICE_TOKENS, fillPriceTokens, formatNumber, basicBreakEvenOrdersShown, metaUsdPriceVars } from "@/lib/marketing/pricing.lib";
+import { PRICE_TOKENS, fillPriceTokens, formatNumber, basicBreakEvenOrdersShown } from "@/lib/marketing/pricing.lib";
 import { withPrices } from "@/components/marketing/pricing/with-prices";
 import { CONTACT } from "@/lib/marketing/site.lib";
 import { breadcrumbSchema } from "@/lib/marketing/structured-data.lib";
 
-// The page stays static HTML (`ensureStatic = "navigation"` on the marketing layout): plan prices in the
-// visitor's currency and the monthly / yearly switch are picked in the browser (`PlanPricingProvider`),
-// never rendered per country on the server. Meta and JSON-LD use the USD prices (`metaUsdPriceVars`).
+// The page stays static HTML (`ensureStatic = "navigation"` on the marketing layout): every price is EGP
+// (owner, 2026-12-22), and the monthly / yearly switch is picked in the browser (`PlanPricingProvider`).
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return pageMetadata({ locale, page: "pricing", path: "/pricing", values: { ...(await getMarketingPriceVars(locale, { isolate: false })), ...metaUsdPriceVars(locale) } });
+  return pageMetadata({ locale, page: "pricing", path: "/pricing", values: await getMarketingPriceVars(locale, { isolate: false }) });
 }
 
 export default async function PricingPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  const [t, tSite, tFooter, rates] = await Promise.all([getTranslations("pricing"), getTranslations("site"), getTranslations("siteFooter"), getMarketingUsdRates()]);
+  const [t, tSite, tFooter] = await Promise.all([getTranslations("pricing"), getTranslations("site"), getTranslations("siteFooter")]);
   const breadcrumbs = breadcrumbSchema([
     { name: tSite("home"), url: localizedUrl(locale, "/") },
     { name: tFooter("pricing"), url: localizedUrl(locale, "/pricing") },
@@ -46,7 +44,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
     { icon: Percent, label: t("hero.noPercent") },
   ];
   const extras = [
-    { icon: Wallet, title: t("extras.topUpTitle"), body: <TopUpCopy egp={withPrices(t("extras.topUpBody", prices))} usdCard={withPrices(t("extras.topUpBodyOutsideEgypt", prices))} /> },
+    { icon: Wallet, title: t("extras.topUpTitle"), body: withPrices(t("extras.topUpBody", prices)) },
     { icon: Blocks, title: t("extras.appsTitle"), body: t("extras.appsBody") },
     { icon: Mail, title: t("extras.emailsTitle"), body: t("extras.emailsBody", prices) },
     { icon: Sparkles, title: t("extras.creditsTitle"), body: t("extras.creditsBody", prices) },
@@ -57,7 +55,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
   ];
   const faq = (t.raw("faq.items") as FaqEntry[]).map((item) => ({
     q: item.q,
-    // Plan facts filled here, prices left as tokens for the visitor's currency.
+    // Plan facts filled here, prices left as tokens.
     a: withPrices(fillPriceTokens(String(item.a), prices)),
   }));
 
@@ -95,7 +93,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
             <SectionHeading kicker={t("estimate.kicker")} title={t("estimate.title")} description={t("estimate.desc")} centered />
           </Reveal>
           <Reveal>
-            <FeeEstimator rates={rates} />
+            <FeeEstimator />
           </Reveal>
         </Container>
       </Section>
@@ -112,7 +110,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
       <Section id="extras" className="pt-0 min-[861px]:pt-0">
         <Container>
           <Reveal>
-            <SectionHeading kicker={t("extras.kicker")} title={t("extras.title")} description={<TopUpCopy egp={t("extras.desc")} usdCard={t("extras.descOutsideEgypt")} />} centered />
+            <SectionHeading kicker={t("extras.kicker")} title={t("extras.title")} description={t("extras.desc")} centered />
           </Reveal>
           <div className="grid gap-4 min-[641px]:grid-cols-2 min-[1081px]:grid-cols-4">
             {extras.map((item) => (

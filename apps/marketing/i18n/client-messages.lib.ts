@@ -33,7 +33,6 @@ export const MARKETING_CLIENT_NAMESPACES = [
   "home.hero.live",
   "nav",
   "pricing.estimate",
-  "pricing.plans.currency",
   "signup",
   "site",
   "templates",

@@ -5,7 +5,7 @@ import { JsonLd } from "@/components/marketing/site/json-ld";
 import { Container, Eyebrow, Num, Section, SectionHeading } from "@/components/marketing/site/layout-primitives";
 import { richTags } from "@/components/marketing/site/rich-text";
 import { withPrices } from "@/components/marketing/pricing/with-prices";
-import { getMarketingEgpPerUsd, getMarketingPriceVars } from "@/lib/marketing/exchange-rate.server";
+import { getMarketingPriceVars } from "@/lib/marketing/exchange-rate.server";
 import { PRICE_TOKENS } from "@/lib/marketing/pricing.lib";
 import { localizedUrl } from "@/lib/marketing/seo.lib";
 import { calculateStoreCost, DEFAULT_STORE_COST_INPUT } from "@/lib/marketing/store-cost.lib";
@@ -18,12 +18,12 @@ const money = (value: number) => value.toLocaleString("en-US", { maximumFraction
 
 /** The worked example and the calculator run the same function, so the page and the tool can't disagree. */
 export async function StoreCostToolPage() {
-  const [locale, t, egpPerUsd] = await Promise.all([getLocale(), getTranslations(`toolPages.${SLUG}`), getMarketingEgpPerUsd()]);
+  const [locale, t] = await Promise.all([getLocale(), getTranslations(`toolPages.${SLUG}`)]);
   const prices = await getMarketingPriceVars(locale);
   const path = `/tools/${SLUG}`;
   const bidi = (part: string) => <BidiText text={part} />;
 
-  const example = calculateStoreCost({ ...DEFAULT_STORE_COST_INPUT, egpPerUsd });
+  const example = calculateStoreCost(DEFAULT_STORE_COST_INPUT);
   const values = {
     orders: money(DEFAULT_STORE_COST_INPUT.orders),
     average: money(DEFAULT_STORE_COST_INPUT.averageOrder),
@@ -35,8 +35,7 @@ export async function StoreCostToolPage() {
     ...prices,
   };
   const faq: FaqItem[] = FAQ_KEYS.map((key) => {
-    const outside = t.has(`faq.${key}.aOutsideEgypt`) ? (t.raw(`faq.${key}.aOutsideEgypt`) as string) : undefined;
-    return { q: t(`faq.${key}.q`), a: t.raw(`faq.${key}.a`) as string, ...(outside && { aOutsideEgypt: outside }) };
+    return { q: t(`faq.${key}.q`), a: t.raw(`faq.${key}.a`) as string };
   });
   const costs = t.raw("costs.items") as { title: string; body: string }[];
   const unit = t("calculator.currency");
@@ -71,7 +70,7 @@ export async function StoreCostToolPage() {
 
       <section className="pb-14">
         <Container>
-          <StoreCostCalculator egpPerUsd={egpPerUsd} />
+          <StoreCostCalculator />
           <div className="mt-[18px] flex flex-wrap items-center justify-between gap-4 rounded-[22px] border border-dashed border-teal-300 bg-surface p-4 sm:px-[22px] sm:py-[18px]">
             <div className="min-w-0 flex-1 basis-[320px]">
               <b className="text-base text-ink-900">{t("soft.title")}</b>

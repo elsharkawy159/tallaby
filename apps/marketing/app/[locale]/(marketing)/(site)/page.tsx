@@ -14,7 +14,7 @@ import { HomeSteps } from "@/components/marketing/home/home-steps";
 import { StickyCta } from "@/components/marketing/home/sticky-cta.client";
 import { FaqJsonLd, ProductJsonLd } from "@/components/marketing/site/json-ld";
 import { pageMetadata } from "@/lib/marketing/metadata.lib";
-import { metaUsdPriceVars } from "@/lib/marketing/pricing.lib";
+import { getMarketingPriceVars } from "@/lib/marketing/exchange-rate.server";
 
 // Static HTML, rebuilt at most once a minute: the hero's live store line, Tallaby Pay's switch and the
 // phone's templates are cached reads with `cacheLife("minute")`; the stats daily.
@@ -24,7 +24,7 @@ const HOME_OG_IMAGE = { url: "/marketing/home/og-home.jpg", width: 1200, height:
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return pageMetadata({ locale, page: "home", path: "/", absoluteTitle: true, values: metaUsdPriceVars(locale), image: HOME_OG_IMAGE });
+  return pageMetadata({ locale, page: "home", path: "/", absoluteTitle: true, values: await getMarketingPriceVars(locale, { isolate: false }), image: HOME_OG_IMAGE });
 }
 
 /** Section order: the owner's list (2026-11-25). */

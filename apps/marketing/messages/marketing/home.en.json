@@ -2,7 +2,7 @@
   "meta": {
     "home": {
       "title": "Tallaby | Free AI online store builder",
-      "description": "Build your online store with AI on Tallaby. AI writes your products in Arabic and English, you take cash on delivery orders. Start free ({orderFeeUsd} per order)."
+      "description": "Build your online store with AI on Tallaby. AI writes your products in Arabic and English, you take cash on delivery orders. Start free ({orderFee} per order)."
     }
   },
   "home": {
@@ -11,7 +11,7 @@
       "lead": "Run your store, orders, shipping and payment methods from one dashboard, with no coding skills needed. Our Arabic-speaking support team is with you around the clock, and helps with your marketing campaigns too.",
       "cta": "Create your store free",
       "check1": "Creating your store is free",
-      "check2": "Just <num>{cents}</num> cents per order",
+      "check2": "Just <num>{fee}</num> EGP per order",
       "check3": "Unlimited products and orders",
       "mockup": {
         "storeName": "Your store",
@@ -423,7 +423,7 @@
     "pricing": {
       "kicker": "Pricing",
       "title": "Create your online store in minutes",
-      "body": "Start free and pay a few cents per order, or pick Basic or Pro for a flat monthly price."
+      "body": "Start free and pay a small fee per order, or pick Basic or Pro for a flat monthly price."
     },
     "faq": {
       "kicker": "FAQ",

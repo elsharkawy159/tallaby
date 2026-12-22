@@ -6,7 +6,7 @@ import { JsonLd } from "@/components/marketing/site/json-ld";
 import { Container, Eyebrow, Num, Section, SectionHeading } from "@/components/marketing/site/layout-primitives";
 import { richTags } from "@/components/marketing/site/rich-text";
 import { withPrices } from "@/components/marketing/pricing/with-prices";
-import { getMarketingEgpPerUsd, getMarketingPriceVars } from "@/lib/marketing/exchange-rate.server";
+import { getMarketingPriceVars } from "@/lib/marketing/exchange-rate.server";
 import { PRICE_TOKENS } from "@/lib/marketing/pricing.lib";
 import { calculateMargin, DEFAULT_MARGIN_INPUT, markupPct, TARGET_MARGIN } from "@/lib/marketing/margin-calculator.lib";
 import { localizedUrl } from "@/lib/marketing/seo.lib";
@@ -23,13 +23,12 @@ const percent = (value: number) => `${value.toFixed(1)}%`;
 
 /** The page's worked example comes from the same function as the calculator, so the two can't disagree. */
 export async function MarginToolPage() {
-  const [locale, t, egpPerUsd] = await Promise.all([getLocale(), getTranslations(`toolPages.${SLUG}`), getMarketingEgpPerUsd()]);
-  // The calculator works in pounds, so its fee notes and worked example quote EGP.
+  const [locale, t] = await Promise.all([getLocale(), getTranslations(`toolPages.${SLUG}`)]);
+  // The calculator works in pounds, and so does the plan's fee (EGP 2 an order on Free).
   const prices = await getMarketingPriceVars(locale);
   const path = `/tools/${SLUG}`;
 
-  // The fee at the live rate (owner, 2026-11-09: prices show in EGP).
-  const example = { ...DEFAULT_MARGIN_INPUT, egpPerUsd };
+  const example = DEFAULT_MARGIN_INPUT;
   const result = calculateMargin(example);
   const margin = result.marginPct ?? 0;
   const values = {
@@ -87,7 +86,7 @@ export async function MarginToolPage() {
 
       <section className="pb-14">
         <Container>
-          <MarginCalculator egpPerUsd={egpPerUsd} prices={prices} />
+          <MarginCalculator prices={prices} />
           <div className="mt-[18px] flex flex-wrap items-center justify-between gap-4 rounded-[22px] border border-dashed border-teal-300 bg-surface p-4 sm:px-[22px] sm:py-[18px]">
             <div className="min-w-0 flex-1 basis-[320px]">
               <b className="text-base text-ink-900">{t("soft.title")}</b>

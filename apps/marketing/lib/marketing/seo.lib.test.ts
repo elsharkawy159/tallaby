@@ -2,11 +2,10 @@ import { describe, expect, it } from "vitest";
 import ar from "@/messages/ar.json";
 import en from "@/messages/en.json";
 import { loadAllMessages } from "@/i18n/messages";
-import { FREE_ORDER_FEE_USD_CENTS, BASIC_MONTHLY_USD_CENTS, PRO_MONTHLY_USD_CENTS } from "@workspace/lib/billing";
+import { FREE_ORDER_FEE_PIASTRES, BASIC_MONTHLY_PIASTRES, PRO_MONTHLY_PIASTRES } from "@workspace/lib/billing";
 import { hreflangMap, localizedUrl, sitemapEntries } from "./seo.lib";
 import { SITE_URL } from "./site.lib";
 import { breadcrumbSchema, faqSchema, organizationReference, serializeJsonLd, siteGraph, softwareApplicationSchema } from "./structured-data.lib";
-import { metaUsdPriceVars } from "./pricing.lib";
 
 describe("localized URLs and hreflang", () => {
   it("leaves Arabic unprefixed and has no trailing slash on the home page", () => {
@@ -75,24 +74,15 @@ describe("meta messages", () => {
   });
 });
 
-describe("USD figures in search snippets", () => {
-  it("come from the billing module in both languages", async () => {
-    expect(metaUsdPriceVars("en")).toEqual({
-      orderFeeUsd: `$${(FREE_ORDER_FEE_USD_CENTS / 100).toFixed(2)}`,
-      basicUsd: `$${BASIC_MONTHLY_USD_CENTS / 100}`,
-      proUsd: `$${PRO_MONTHLY_USD_CENTS / 100}`,
-    });
-    expect(metaUsdPriceVars("ar")).toEqual({
-      orderFeeUsd: `${(FREE_ORDER_FEE_USD_CENTS / 100).toFixed(2)} دولار`,
-      basicUsd: `${BASIC_MONTHLY_USD_CENTS / 100} دولار`,
-      proUsd: `${PRO_MONTHLY_USD_CENTS / 100} دولار`,
-    });
+describe("price tokens in search snippets", () => {
+  it("are the EGP price tokens in both languages, filled from the billing module by the page", async () => {
     for (const locale of ["ar", "en"] as const) {
       const meta = (await loadAllMessages(locale)).meta as Record<string, { description: string }>;
-      expect(meta.home!.description, `${locale} home`).toContain("{orderFeeUsd}");
-      expect(meta.pricing!.description, `${locale} pricing`).toContain("{orderFeeUsd}");
-      expect(meta.pricing!.description, `${locale} pricing`).toContain("{proUsd}");
-      expect(meta.pricing!.description, `${locale} pricing`).toContain("{basicUsd}");
+      expect(meta.home!.description, `${locale} home`).toContain("{orderFee}");
+      expect(meta.pricing!.description, `${locale} pricing`).toContain("{orderFee}");
+      expect(meta.pricing!.description, `${locale} pricing`).toContain("{pro}");
+      expect(meta.pricing!.description, `${locale} pricing`).toContain("{basic}");
+      expect(meta.pricing!.description, `${locale} pricing`).not.toMatch(/Usd|USD|دولار|\$/);
     }
   });
 });
@@ -125,23 +115,23 @@ describe("structured data", () => {
     expect([ref["@id"], ref.name, ref.alternateName]).toEqual([org["@id"], org.name, org.alternateName]);
   });
 
-  it("offers the three plans in USD from the billing module, whatever the EGP rate", () => {
+  it("offers the three plans in EGP from the billing module", () => {
     const { offers } = softwareApplicationSchema({ url: SITE_URL, description: "d", inLanguage: "en" });
-    expect(offers.map((offer) => offer.name)).toEqual(["StartUp (Free)", "Basic", "Pro"]);
+    expect(offers.map((offer) => offer.name)).toEqual(["Free", "Basic", "Pro"]);
     const free = offers[0]!;
     const basic = offers[1]!;
     const pro = offers[2]!;
-    expect([basic.price, basic.priceCurrency]).toEqual(["10", "USD"]);
-    expect(basic.priceSpecification).toMatchObject({ price: "10", priceCurrency: "USD", billingDuration: "P1M" });
-    expect([free.name, free.price, free.priceCurrency]).toEqual(["StartUp (Free)", "0", "USD"]);
+    expect([basic.price, basic.priceCurrency]).toEqual([String(BASIC_MONTHLY_PIASTRES / 100), "EGP"]);
+    expect(basic.priceSpecification).toMatchObject({ price: "499", priceCurrency: "EGP", billingDuration: "P1M" });
+    expect([free.name, free.price, free.priceCurrency]).toEqual(["Free", "0", "EGP"]);
     expect(free.priceSpecification).toEqual({
       "@type": "UnitPriceSpecification",
-      price: (FREE_ORDER_FEE_USD_CENTS / 100).toFixed(2),
-      priceCurrency: "USD",
+      price: String(FREE_ORDER_FEE_PIASTRES / 100),
+      priceCurrency: "EGP",
       referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitText: "order" },
     });
-    expect([pro.name, pro.price, pro.priceCurrency]).toEqual(["Pro", "29", "USD"]);
-    expect(pro.priceSpecification).toMatchObject({ price: String(PRO_MONTHLY_USD_CENTS / 100), priceCurrency: "USD", billingDuration: "P1M" });
+    expect([pro.name, pro.price, pro.priceCurrency]).toEqual(["Pro", "1499", "EGP"]);
+    expect(pro.priceSpecification).toMatchObject({ price: String(PRO_MONTHLY_PIASTRES / 100), priceCurrency: "EGP", billingDuration: "P1M" });
   });
 
   it("builds FAQPage data from the strings shown, prices filled and isolates removed", () => {

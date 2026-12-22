@@ -98,12 +98,12 @@ export const COMPARE_GROUPS: readonly { id: string; icon: LucideIcon; rows: read
     id: "pricing",
     icon: BadgePercent,
     rows: [
-      { id: "freePlan", tallaby: "y" }, // PLANS.free, FREE_ORDER_FEE_USD_CENTS
-      { id: "monthly", tallaby: "y" }, // PRO_MONTHLY_USD_CENTS
+      { id: "freePlan", tallaby: "y" }, // PLANS.free, FREE_ORDER_FEE_PIASTRES
+      { id: "monthly", tallaby: "y" }, // PRO_MONTHLY_PIASTRES
       { id: "orderFee", tallaby: "y" }, // Free pays per order, Pro doesn't
       { id: "salesShare", tallaby: "y" }, // flat fee, no % of the order value
       { id: "activation", tallaby: "p" }, // F-84i trial, ORDER_GRACE_DAYS_NEW + TOP_UP_MIN
-      { id: "yearly", tallaby: "y" }, // Basic and Pro, monthly or yearly (10 x monthly, planUsdCents) from the wallet
+      { id: "yearly", tallaby: "y" }, // Basic and Pro, monthly or yearly (10 x monthly, planPiastres) from the wallet
       { id: "trial", tallaby: "n" }, // no trial since 0119; Free itself has no monthly fee
       { id: "gatewayFees", tallaby: "y" }, // the seller's own Paymob/Kashier (F-39): no Tallaby fee on top
       { id: "limits", tallaby: "y" }, // PLANS.*.maxStores
@@ -195,7 +195,7 @@ export const COMPARE_GROUPS: readonly { id: string; icon: LucideIcon; rows: read
     rows: [
       { id: "language", tallaby: "y" },
       { id: "currencies", tallaby: "n" },
-      { id: "egpPricing", tallaby: "p" }, // USD prices shown ≈ EGP, top-ups in EGP
+      { id: "egpPricing", tallaby: "y" }, // plans, fees and the wallet are all EGP
       { id: "availableInEgypt", tallaby: "y" },
     ],
   },

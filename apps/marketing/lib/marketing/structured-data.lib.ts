@@ -3,7 +3,7 @@
  * never add ratings, reviews or user counts here unless they are real and
  * visible on the page.
  */
-import { FREE_ORDER_FEE_USD_CENTS, BASIC_MONTHLY_USD_CENTS, PRO_MONTHLY_USD_CENTS } from "@workspace/lib/billing";
+import { FREE_ORDER_FEE_PIASTRES, BASIC_MONTHLY_PIASTRES, PRO_MONTHLY_PIASTRES } from "@workspace/lib/billing";
 import { fillPriceTokens, stripBidiIsolates } from "./pricing.lib";
 import { CONTACT, SITE_URL, SOCIAL_LINKS } from "./site.lib";
 
@@ -61,14 +61,14 @@ export function siteGraph({ description, knowsAbout }: { description: string; kn
   };
 }
 
-/** A USD price as schema.org text: "0.03", "29" (from integer cents). */
-const usdPrice = (cents: number) => (cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2));
+/** An EGP price as schema.org text: "2", "499" (from integer piastres). */
+const egpPrice = (piastres: number) => (piastres % 100 === 0 ? String(piastres / 100) : (piastres / 100).toFixed(2));
 
 /**
- * The product itself, for the home and pricing pages. The three plans in USD,
- * the currency sellers are billed in (`@workspace/lib/billing`), so the data
- * does not move with the visitor's currency: Free is 0 a month plus a fee per
- * order, Basic and Pro a monthly price and no order fee.
+ * The product itself, for the home and pricing pages. The three plans in EGP,
+ * the only currency sellers are billed in (`@workspace/lib/billing`, owner
+ * 2026-12-22): Free is 0 a month plus a fee per order, Basic and Pro a monthly
+ * price and no order fee.
  */
 export function softwareApplicationSchema({ url, description, inLanguage }: { url: string; description: string; inLanguage: string }) {
   return {
@@ -84,33 +84,33 @@ export function softwareApplicationSchema({ url, description, inLanguage }: { ur
     offers: [
       {
         "@type": "Offer",
-        name: "StartUp (Free)",
+        name: "Free",
         price: "0",
-        priceCurrency: "USD",
+        priceCurrency: "EGP",
         priceSpecification: {
           "@type": "UnitPriceSpecification",
-          price: usdPrice(FREE_ORDER_FEE_USD_CENTS),
-          priceCurrency: "USD",
+          price: egpPrice(FREE_ORDER_FEE_PIASTRES),
+          priceCurrency: "EGP",
           referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitText: "order" },
         },
       },
-      monthlyOffer("Basic", BASIC_MONTHLY_USD_CENTS),
-      monthlyOffer("Pro", PRO_MONTHLY_USD_CENTS),
+      monthlyOffer("Basic", BASIC_MONTHLY_PIASTRES),
+      monthlyOffer("Pro", PRO_MONTHLY_PIASTRES),
     ],
   };
 }
 
-/** A paid plan's monthly offer in USD, with no order fee. */
-function monthlyOffer(name: string, cents: number) {
+/** A paid plan's monthly offer in EGP, with no order fee. */
+function monthlyOffer(name: string, piastres: number) {
   return {
     "@type": "Offer",
     name,
-    price: usdPrice(cents),
-    priceCurrency: "USD",
+    price: egpPrice(piastres),
+    priceCurrency: "EGP",
     priceSpecification: {
       "@type": "UnitPriceSpecification",
-      price: usdPrice(cents),
-      priceCurrency: "USD",
+      price: egpPrice(piastres),
+      priceCurrency: "EGP",
       billingDuration: "P1M",
     },
   };

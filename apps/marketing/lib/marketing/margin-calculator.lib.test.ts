@@ -12,26 +12,20 @@ import {
 const input = (over: Partial<MarginInput> = {}): MarginInput => ({ ...DEFAULT_MARGIN_INPUT, ...over });
 
 describe("planFeeEgp", () => {
-  it("charges Free $0.03 at the given rate and Pro nothing per order", () => {
-    expect(planFeeEgp("free", 50)).toBe(1.5);
-    expect(planFeeEgp("free", 48.37)).toBe(1.46); // 1.4511 rounds up to the piastre
-    expect(planFeeEgp("pro", 50)).toBe(0);
-  });
-
-  it("treats a bad rate as zero", () => {
-    expect(planFeeEgp("free", Number.NaN)).toBe(0);
-    expect(planFeeEgp("free", -5)).toBe(0);
+  it("charges Free EGP 2 an order and Pro nothing per order", () => {
+    expect(planFeeEgp("free")).toBe(2);
+    expect(planFeeEgp("pro")).toBe(0);
   });
 });
 
 describe("calculateMargin", () => {
   it("works the page's example", () => {
     const result = calculateMargin(input());
-    expect(result.fee).toBe(1.5);
-    expect(result.cost).toBe(306.5);
-    expect(result.profit).toBe(143.5);
-    expect(result.marginPct).toBeCloseTo(31.89, 2);
-    expect(result.suggestedPrice).toBe(438);
+    expect(result.fee).toBe(2);
+    expect(result.cost).toBe(307);
+    expect(result.profit).toBe(143);
+    expect(result.marginPct).toBeCloseTo(31.78, 2);
+    expect(result.suggestedPrice).toBe(439);
     expect(result.breakEvenPrice).toBe(307);
     expect(result.status).toBe("good");
   });

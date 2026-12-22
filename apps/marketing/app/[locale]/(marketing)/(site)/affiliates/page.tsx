@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ArrowUpRight, Banknote, Check, Link2, Share2, UserCheck, Wallet } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { REFERRAL_QUALIFYING_TOP_UP_PIASTRES } from "@workspace/lib/billing";
 import { CtaBand } from "@/components/marketing/site/cta-band";
 import { CtaButton } from "@/components/marketing/site/cta-button";
 import { FaqAccordion, type FaqEntry } from "@/components/marketing/site/faq-accordion";
@@ -122,7 +123,7 @@ export default async function AffiliatesPage() {
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               {[
-                { label: t("example.topUp"), value: "$5", unit: null },
+                { label: t("example.topUp"), value: String(REFERRAL_QUALIFYING_TOP_UP_PIASTRES / 100), unit: t("example.currency") },
                 { label: t("example.commission"), value: "100", unit: t("example.currency"), accent: true },
               ].map((item) => (
                 <div key={item.label} className="grid gap-1 rounded-[14px] bg-white/5 p-4">

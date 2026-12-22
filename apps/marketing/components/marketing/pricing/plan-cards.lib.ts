@@ -1,27 +1,24 @@
-import { FREE_ORDER_FEE_USD_CENTS } from "@workspace/lib/billing";
-import { type PaidPlanId, type PlanInterval, type PriceCurrency, planLocalPrice } from "@workspace/lib/billing/plan-prices";
+import { FREE_ORDER_FEE_PIASTRES } from "@workspace/lib/billing";
+import { type PaidPlanId, type PlanInterval, planPiastres, yearlyMonthlyEquivalentPiastres } from "@workspace/lib/billing/plan-prices";
 import { PLANS, aiCreditsMonthlyShown } from "@workspace/lib/plans";
 
 /**
  * The plan cards' data (/pricing and the home page). Prices come from the
- * hand-set table (`@workspace/lib/billing/plan-prices`), limits from
+ * EGP price table (`@workspace/lib/billing/plan-prices`, piastres), limits from
  * `@workspace/lib/plans`; nothing is typed here. Pure.
  */
 
 export const PLAN_CARD_IDS = ["free", "basic", "pro"] as const;
 export type PlanCardId = (typeof PLAN_CARD_IDS)[number];
 
-/** Rounded the way the card shows it: whole units from 100, else 2 decimals. */
-const shown = (amount: number) => (amount >= 100 ? Math.round(amount) : Math.round(amount * 100) / 100);
-
 /**
- * A paid plan's price in one currency. `total` is what one billing period
- * costs (yearly = 10 months); `perMonth` the per-month equivalent the card
- * shows big (yearly: total / 12, rounded for display).
+ * A paid plan's price in EGP. `total` is what one billing period costs
+ * (yearly = 10 months); `perMonth` the per-month equivalent the card shows big
+ * (yearly: total / 12, rounded to a whole pound for display).
  */
-export function paidPlanPrice(currency: PriceCurrency, plan: PaidPlanId, interval: PlanInterval): { total: number; perMonth: number } {
-  const total = planLocalPrice(currency, plan, interval);
-  return { total, perMonth: interval === "yearly" ? shown(total / 12) : total };
+export function paidPlanPrice(plan: PaidPlanId, interval: PlanInterval): { total: number; perMonth: number } {
+  const total = planPiastres(plan, interval) / 100;
+  return { total, perMonth: interval === "yearly" ? yearlyMonthlyEquivalentPiastres(plan) / 100 : total };
 }
 
 /** "14,990", "499", "8.33", "7.50": Latin digits, en-US grouping, 2 decimals only when there is a fraction. */
@@ -38,7 +35,7 @@ export type PlanCardLimits = {
   storeLanguages: number | null;
   staff: number;
   /** null = no order fee. */
-  orderFeeCents: number | null;
+  orderFeePiastres: number | null;
 };
 
 /** The key limits a card lists, straight from the plans module. */
@@ -50,6 +47,6 @@ export function planCardLimits(plan: PlanCardId): PlanCardLimits {
     emailsMonthly: limits.emailsMonthly,
     storeLanguages: limits.maxStoreLanguages,
     staff: limits.maxStaff,
-    orderFeeCents: plan === "free" ? FREE_ORDER_FEE_USD_CENTS : null,
+    orderFeePiastres: plan === "free" ? FREE_ORDER_FEE_PIASTRES : null,
   };
 }

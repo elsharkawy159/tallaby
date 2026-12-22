@@ -1,12 +1,12 @@
-import { FREE_ORDER_FEE_USD_CENTS, PRO_MONTHLY_USD_CENTS } from "@workspace/lib/billing";
-import { DEFAULT_EGP_PER_USD, parseAmount } from "./margin-calculator.lib";
+import { FREE_ORDER_FEE_PIASTRES, PRO_MONTHLY_PIASTRES } from "@workspace/lib/billing";
+import { parseAmount } from "./margin-calculator.lib";
 import { proBreakEvenOrders } from "./pricing.lib";
 
 /**
  * The /tools/store-cost-calculator maths: a month on Tallaby's Free and Pro
  * plans from the seller's own numbers. Pure, in integer piastres. Tallaby's
- * prices come from the billing module (USD) at the live rate the page passes
- * in; the gateway's rate and the domain price are the seller's to type, since
+ * prices come from the billing module (EGP, exact); the gateway's rate and
+ * the domain price are the seller's to type, since
  * Tallaby doesn't set them. Shipping is left out: the customer usually pays it,
  * and it's the same on both plans.
  */
@@ -26,7 +26,6 @@ export type StoreCostInput = {
   gatewayFixed: number;
   /** What the seller pays a registrar for a domain each year; 0 = the free tallaby.com link. */
   domainYearly: number;
-  egpPerUsd: number;
 };
 
 export const DEFAULT_STORE_COST_INPUT: StoreCostInput = {
@@ -36,7 +35,6 @@ export const DEFAULT_STORE_COST_INPUT: StoreCostInput = {
   gatewayPct: 3,
   gatewayFixed: 0,
   domainYearly: 0,
-  egpPerUsd: DEFAULT_EGP_PER_USD,
 };
 
 /** Every amount in EGP (two decimals at most). */
@@ -57,8 +55,6 @@ export type StoreCostResult = {
 const clamp = (value: number, min: number, max = Number.POSITIVE_INFINITY) => (Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min);
 const toPiastres = (egp: number) => Math.round(clamp(egp, 0) * 100);
 const toEgp = (piastres: number) => piastres / 100;
-/** USD cents to piastres, rounded up like a top-up quote. */
-const usdToPiastres = (cents: number, rate: number) => Math.ceil(cents * clamp(rate, 0));
 
 export function calculateStoreCost(input: StoreCostInput): StoreCostResult {
   const orders = Math.floor(clamp(input.orders, 0));
@@ -78,17 +74,16 @@ export function calculateStoreCost(input: StoreCostInput): StoreCostResult {
     };
   };
 
-  // The wallet is charged in USD cents ($0.03 an order on Free, $29 a month on Pro), so the plans are compared in cents and shown in EGP.
-  const freeCents = orders * FREE_ORDER_FEE_USD_CENTS;
-  const freePlatform = usdToPiastres(freeCents, input.egpPerUsd);
-  const proPlatform = usdToPiastres(PRO_MONTHLY_USD_CENTS, input.egpPerUsd);
+  // The wallet is charged in piastres (EGP 2 an order on Free, EGP 1,499 a month on Pro).
+  const freePlatform = orders * FREE_ORDER_FEE_PIASTRES;
+  const proPlatform = PRO_MONTHLY_PIASTRES;
   const free = plan(freePlatform);
   const pro = plan(proPlatform);
 
   return {
     free,
     pro,
-    cheaper: freeCents === PRO_MONTHLY_USD_CENTS ? "same" : freeCents < PRO_MONTHLY_USD_CENTS ? "free" : "pro",
+    cheaper: freePlatform === proPlatform ? "same" : freePlatform < proPlatform ? "free" : "pro",
     saving: toEgp(Math.abs(freePlatform - proPlatform)),
     breakEvenOrders: proBreakEvenOrders(),
     cardOrders,

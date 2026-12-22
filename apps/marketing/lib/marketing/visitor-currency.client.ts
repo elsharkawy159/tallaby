@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { visitorCurrency } from "./local-currency.lib";
 import { countryFromServerTiming, normalizeCountry } from "./visitor-country.lib";
 
 /**
- * The visitor's currency for tallaby.com's prices, shared so a page resolves
- * the country once, and kept for the session.
+ * The visitor's country, shared so a page resolves it once, and kept for the
+ * session. Prices don't use it any more (EGP only, owner 2026-12-22); the
+ * media-buyer phone field does.
  */
 
 const STORAGE_KEY = "tallaby:geo-country";
@@ -73,8 +73,7 @@ function visitorCountry(): Promise<string | null> {
 
 /**
  * The visitor's country: null on the server render and until it is known,
- * and null for good if it can't be read. Shared by the prices and the wallet
- * top-up copy (`top-up-copy.lib.ts`), so a page asks once.
+ * and null for good if it can't be read.
  */
 export function useVisitorCountry(): string | null {
   const [country, setCountry] = useState<string | null>(null);
@@ -90,14 +89,4 @@ export function useVisitorCountry(): string | null {
     };
   }, []);
   return country;
-}
-
-/**
- * The currency to show: the page's default on the server render and until the
- * country is known (EGP in every language, owner 2026-11-16; what crawlers
- * index), then the visitor's country's currency if `available(code)` (we have
- * a rate), else USD. If the country can't be read, the default stays.
- */
-export function useVisitorCurrency(locale: string, available: (code: string) => boolean): string {
-  return visitorCurrency(useVisitorCountry(), locale, available);
 }

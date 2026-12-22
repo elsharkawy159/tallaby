@@ -12,8 +12,8 @@ import { Container } from "@/components/marketing/site/layout-primitives";
 import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.client";
 import { BLOG_POSTS } from "@/lib/marketing/blog.data";
 import { getMarketingPost, getMarketingPosts } from "@/lib/marketing/blog.server";
-import { getMarketingEgpPerUsd, getMarketingPriceVars } from "@/lib/marketing/exchange-rate.server";
-import { PLAN_PRICES, PRICE_TOKENS, usdCentsToEgp } from "@/lib/marketing/pricing.lib";
+import { getMarketingPriceVars } from "@/lib/marketing/exchange-rate.server";
+import { PLAN_PRICES, PRICE_TOKENS } from "@/lib/marketing/pricing.lib";
 import { withPrices } from "@/components/marketing/pricing/with-prices";
 import { formatLongDate } from "@/lib/marketing/format.lib";
 import { localizedUrl, pageMetadata } from "@/lib/marketing/metadata.lib";
@@ -181,7 +181,7 @@ export default async function BlogPostPage({ params }: Props) {
 
 /** "How to price your products for online sales". */
 async function PricingArticle({ locale }: { locale: string }) {
-  const [t, prices, rate] = await Promise.all([getTranslations("blog.article"), getMarketingPriceVars(locale), getMarketingEgpPerUsd()]);
+  const [t, prices] = await Promise.all([getTranslations("blog.article"), getMarketingPriceVars(locale)]);
   const h2 = "mt-12 mb-4 scroll-mt-[100px] text-[28px] leading-[1.35] font-bold text-ink-900 en:leading-[1.2] en:tracking-[-0.02em]";
 
   return (
@@ -202,7 +202,7 @@ async function PricingArticle({ locale }: { locale: string }) {
         ))}
       </ul>
       {/* The calculator works in pounds, so its note quotes the fee in pounds too. */}
-      <PriceCalculator feeEgp={usdCentsToEgp(PLAN_PRICES.free.orderFeeCents, rate)} body={t("toolBody", prices)} />
+      <PriceCalculator feeEgp={PLAN_PRICES.free.orderFeePiastres / 100} body={t("toolBody", prices)} />
       <h2 id="s3" className={h2}>
         {t("s3")}
       </h2>

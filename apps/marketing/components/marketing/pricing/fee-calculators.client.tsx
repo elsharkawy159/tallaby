@@ -5,11 +5,8 @@ import { Info } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Slider } from "@workspace/ui/components/slider";
 import { cn } from "@workspace/ui/lib/utils";
-import { currencyLabel, formatLocalApprox, isApproxCurrency } from "@/lib/marketing/local-currency.lib";
-import { FALLBACK_EGP_PER_USD, PLAN_PRICES, estimatePlansLocal, formatNumber, basicBreakEvenOrdersShown, planMonthlyPrice } from "@/lib/marketing/pricing.lib";
+import { PLAN_PRICES, estimatePlans, formatEgpPrice, formatNumber, basicBreakEvenOrdersShown } from "@/lib/marketing/pricing.lib";
 import { formatPlanAmount } from "./plan-cards.lib";
-import { usePlanPricing } from "./plan-pricing.client";
-import { useVisitorPrices } from "./visitor-prices.client";
 
 const MIN_ORDERS = 10;
 const MAX_ORDERS = 3000;
@@ -21,34 +18,25 @@ const lightSlider =
 /**
  * "What would a month cost you?": orders a month only (owner, 2026-11-06),
  * with Free, Basic and Pro, side by side with the slider on wide screens and
- * stacked on phones. Amounts show in the plan cards' currency
- * (`PlanPricingProvider`): Basic and Pro at the hand-set price, Free's order
- * fees at the live rate (EGP with the wallet's rounding) and "≈". `rates`
- * (USD→X by ISO code, EGP always among them) stand in outside the provider.
+ * stacked on phones. Every amount is EGP and exact (owner, 2026-12-22): Free's
+ * order fees, Basic and Pro at their monthly price.
  * Pro has Basic's features at a higher price, so the "cheaper" badge is Free or Basic.
  */
-export function FeeEstimator({ rates }: { rates: Record<string, number> }) {
+export function FeeEstimator() {
   const t = useTranslations("pricing.estimate");
-  const tc = useTranslations("pricing.plans.currency");
+  const label = t("currency");
   const locale = useLocale();
   const [orders, setOrders] = React.useState(300);
 
-  const visitor = useVisitorPrices();
-  const currency = usePlanPricing()?.currency ?? "USD";
-  const allRates = visitor?.rates ?? rates;
-  // USD, the billing currency, is always 1; EGP always has the wallet's rate. Another currency the feed lacks reads USD.
-  const code = currency === "USD" || allRates[currency] ? currency : "USD";
-  const rate = code === "USD" ? 1 : (allRates[code] ?? (code === "EGP" ? FALLBACK_EGP_PER_USD : 1));
-  const label = visitor ? currencyLabel(code, visitor.labels) : tc(code);
-  const estimate = estimatePlansLocal({ orders, currency: code, rate });
-  const approx = isApproxCurrency(code);
-  const fee = formatLocalApprox(PLAN_PRICES.free.orderFeeCents, code, rate, locale, label);
+  const estimate = estimatePlans({ orders });
+  const egp = (piastres: number) => piastres / 100;
   const plans = [
-    { id: "free" as const, name: t("free"), amount: estimate.free, approx, detail: t("perOrder", { fee }) },
-    { id: "basic" as const, name: "Basic", amount: estimate.basic, approx: false, detail: t("perMonth", { price: planMonthlyPrice(code, "basic", locale) }) },
-    { id: "pro" as const, name: "Pro", amount: estimate.pro, approx: false, detail: t("perMonth", { price: planMonthlyPrice(code, "pro", locale) }) },
+    { id: "free" as const, name: t("free"), amount: egp(estimate.freePiastres), detail: t("perOrder", { fee: formatEgpPrice(PLAN_PRICES.free.orderFeePiastres, locale) }) },
+    { id: "basic" as const, name: "Basic", amount: egp(estimate.basicPiastres), detail: t("perMonth", { price: formatEgpPrice(PLAN_PRICES.basic.monthlyPiastres, locale) }) },
+    { id: "pro" as const, name: "Pro", amount: egp(estimate.proPiastres), detail: t("perMonth", { price: formatEgpPrice(PLAN_PRICES.pro.monthlyPiastres, locale) }) },
   ];
-  const saving = `${approx ? "≈ " : ""}${locale === "en" ? "" : "⁦"}${formatPlanAmount(estimate.saving)}${locale === "en" ? "" : "⁩"} ${label}`;
+  const saving = `${locale === "en" ? "" : "⁦"}${formatPlanAmount(egp(estimate.savingPiastres))}${locale === "en" ? "" : "⁩"} ${label}`;
+
 
   return (
     <div className="overflow-hidden rounded-card border border-line bg-surface shadow-soft min-[641px]:rounded-card-lg">
@@ -95,7 +83,7 @@ export function FeeEstimator({ rates }: { rates: Record<string, number> }) {
           </div>
           <p className="mt-auto flex items-start gap-2 rounded-card-sm bg-tint/70 p-3.5 text-[13.5px] text-pretty text-ink-700">
             <Info className="mt-0.5 size-4 flex-none text-ink-brand" aria-hidden />
-            {t("breakEven", { orders: formatNumber(basicBreakEvenOrdersShown()), price: planMonthlyPrice(code, "basic", locale) })}
+            {t("breakEven", { orders: formatNumber(basicBreakEvenOrdersShown()), price: formatEgpPrice(PLAN_PRICES.basic.monthlyPiastres, locale) })}
           </p>
         </div>
 
@@ -115,7 +103,6 @@ export function FeeEstimator({ rates }: { rates: Record<string, number> }) {
                   </span>
                   <span className="flex flex-col items-end gap-1">
                     <span className="flex items-baseline gap-1.5">
-                      {plan.approx ? <span className="text-[18px] leading-none font-bold text-ink-900">≈</span> : null}
                       <b dir="ltr" className="font-latin text-[28px] leading-none font-extrabold text-ink-900 tabular-nums">
                         {formatPlanAmount(plan.amount)}
                       </b>
@@ -125,7 +112,7 @@ export function FeeEstimator({ rates }: { rates: Record<string, number> }) {
                 </div>
               );
             })}
-            {estimate.saving > 0 ? (
+            {estimate.savingPiastres > 0 ? (
               <p className="text-sm font-semibold text-[#5b4a2c] dark:text-[#f0dcb4]">
                 {t(estimate.cheaper === "basic" ? "savingBasic" : "savingFree", { amount: saving })}
               </p>

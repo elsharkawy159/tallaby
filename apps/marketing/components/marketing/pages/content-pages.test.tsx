@@ -175,8 +175,8 @@ describe.each(["ar", "en"])("content pages render (%s)", (locale) => {
   it("the tool page, with its fee from the current price", async () => {
     const out = await html(await MarginToolPage());
     check(out);
-    expect(out).toContain("306.5");
-    expect(out).toContain("143.5");
+    expect(out).toContain("307");
+    expect(out).toContain("143");
     expect(out).toContain('href="/tools/store-cost-calculator"');
   });
 

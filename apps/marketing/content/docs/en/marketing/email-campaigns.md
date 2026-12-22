@@ -3,7 +3,7 @@ title: Email campaigns
 description: Send an email from your store to subscribers and customers, choose who gets it, schedule it, and see the sending limits.
 order: 90
 group: Reaching customers
-updated: 2026-12-20
+updated: 2026-12-22
 sources:
   - apps/dashboard/app/[locale]/(main)/marketing/emails/email-campaigns.client.tsx
   - packages/lib/src/email-campaigns/email-campaigns.lib.ts
@@ -32,7 +32,7 @@ An email campaign in Tallaby is a message you send to your customers and newslet
 
 - Your website must be published, and you must have topped up your wallet once.
 - One campaign a day for each store.
-- 500 emails a month on Free, 3,000 on Growth and 10,000 on Pro, shared by all your stores. You can buy more on the same page.
+- 500 emails a month on Free, 3,000 on Basic and 10,000 on Pro, shared by all your stores. You can buy more on the same page.
 - Scheduled campaigns go out in the first daily send after the time you chose, around 10:00 Cairo time, up to 30 days ahead.
 - Don't write links in the message. The button and the products open your website.
 

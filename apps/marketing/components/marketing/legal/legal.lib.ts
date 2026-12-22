@@ -4,7 +4,7 @@ import { fillPriceTokens } from "@/lib/marketing/pricing.lib";
 export type LegalClause = {
   title: string;
   body: string;
-  /** Names the day of the USD switch through `{date}`, so it stays hidden until that date exists. */
+  /** Names the day the wallet moved from US dollars to Egyptian pounds through `{date}`, so it stays hidden until that date exists. */
   needsSwitchDate?: boolean;
 };
 

@@ -1,8 +1,8 @@
 ---
-title: Free, Growth and Pro plans
+title: Free, Basic and Pro plans
 description: Compare Tallaby's three plans: the price, order fee, stores, AI credits and limits, yearly billing, and how to change or cancel a plan.
 order: 50
-updated: 2026-12-19
+updated: 2026-12-22
 sources:
   - packages/lib/src/plans/index.ts
   - packages/lib/src/billing/billing.lib.ts
@@ -10,14 +10,15 @@ sources:
   - apps/dashboard/app/[locale]/(main)/settings/plan/plan-live.client.tsx
 ---
 
-Tallaby has three plans: Free, with no subscription and a small fee per order, and Growth and Pro, with a monthly price and no order fees. Everyone starts on Free.
+Tallaby has three plans: Free, with no subscription and a small fee per order, and Basic and Pro, with a monthly price and no order fees. Everyone starts on Free.
 
 ## Compare the plans
 
-| | Free | Growth | Pro |
+| | Free | Basic | Pro |
 | --- | --- | --- | --- |
-| Monthly price | None | $10 | $29 |
-| Fee per order | $0.03 (about EGP 1.5) | None | None |
+| Monthly price | None | EGP 499 | EGP 1,499 |
+| Yearly price | None | EGP 4,990 | EGP 14,990 |
+| Fee per order | EGP 2 | None | None |
 | Stores | 1 | Up to 5 | Up to 10 |
 | Store languages | 2 | 3 | No limit |
 | Team members | 2 | 5 | 10 |
@@ -30,31 +31,21 @@ Everything else is the same. No plan takes a percentage of your sales, but [Tall
 
 ## Prices in your currency
 
-Plan prices show in your currency. The wallet is always charged the US dollar price.
-
-| Currency | Growth a month | Pro a month |
-| --- | --- | --- |
-| US dollar | $10 | $29 |
-| Egyptian pound | EGP 499 | EGP 1,499 |
-| Saudi riyal | SAR 35 | SAR 109 |
-| UAE dirham | AED 37 | AED 107 |
-| Euro | €9 | €27 |
-
-Other countries see US dollars.
+Plan prices and your wallet are in Egyptian pounds (EGP). The wallet is charged the price in EGP, whatever your store's currency.
 
 ## Pay yearly
 
-A year costs the same as 10 months, so you get 2 months free: $100 for Growth or $290 for Pro, taken from your wallet at once.
+A year costs the same as 10 months, so you get 2 months free: EGP 4,990 for Basic (about EGP 416 a month) or EGP 14,990 for Pro, taken from your wallet at once.
 
 ## AI credits renew every week
 
-Your plan's AI credits come every week, from Saturday 00:00 Cairo time: 30 on Free, 150 on Growth and 500 on Pro. Unused credits don't carry over. Credits you buy never expire. Your dashboard shows when the next ones come.
+Your plan's AI credits come every week, from Saturday 00:00 Cairo time: 30 on Free, 150 on Basic and 500 on Pro. Unused credits don't carry over. Credits you buy never expire. Your dashboard shows when the next ones come.
 
 ## Change your plan
 
 1. Open **Plan & usage**.
 2. Make sure your [wallet](/payments/wallet) has enough.
-3. Pick Growth or Pro, monthly or yearly, and confirm.
+3. Pick Basic or Pro, monthly or yearly, and confirm.
 
 A bigger plan starts now, at its full price. A smaller plan starts when your paid period ends, with no refund.
 

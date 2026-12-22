@@ -1,9 +1,9 @@
 /**
  * The price calculator in the blog's pricing article. Works in EGP, the
- * currency sellers price in. The Free plan fee comes in as EGP at the live rate
- * (the page passes it); without it, the rough rate of EGP 50 per dollar.
+ * currency sellers price in. The Free plan fee is EGP 2 per order (the page
+ * passes it from the billing module).
  */
-export const FREE_PLAN_FEE_EGP = 1.5;
+export const FREE_PLAN_FEE_EGP = 2;
 
 const clamp = (n: number) => (Number.isFinite(n) ? Math.max(0, n) : 0);
 

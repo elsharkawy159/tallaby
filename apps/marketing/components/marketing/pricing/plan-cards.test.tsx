@@ -17,7 +17,7 @@ vi.mock("next-intl/server", () => ({
 vi.mock("@/components/marketing/signup/signup-trigger.client", () => ({
   SignupTrigger: ({ children }: { children: string }) => <button>{children}</button>,
 }));
-vi.mock("./plan-pricing.client", () => ({ usePlanPricing: () => ({ currency: "EGP", interval: "monthly" }) }));
+vi.mock("./plan-pricing.client", () => ({ usePlanPricing: () => ({ interval: "monthly" }) }));
 
 describe("pricing cards", () => {
   it.each(["en", "ar"])("features Basic alone and compares the same limits in %s", async (locale) => {

@@ -3,7 +3,7 @@ title: WhatsApp customer order notifications
 description: Your customer gets a free WhatsApp message to confirm or cancel each order. Add order status messages, or stop them any time.
 order: 85
 group: Products and orders
-updated: 2026-12-13
+updated: 2026-12-22
 sources:
   - packages/apps/src/manifests/whatsapp.ts
   - packages/lib/src/whatsapp/events.lib.ts
@@ -35,7 +35,7 @@ If your store asks for a deposit, the button confirms the order only after you r
 
 ## What does it cost?
 
-The order confirmation is free. Order status messages have a price per order, shown in the settings and paid from your store wallet. You pay once per order, when the first one is delivered, however many follow. An order that gets none costs nothing.
+The order confirmation is free. Order status messages cost EGP 4 per order, shown in the settings and paid from your store wallet. You pay once per order, when the first one is delivered, however many follow. An order that gets none costs nothing.
 
 ## Turn it off
 

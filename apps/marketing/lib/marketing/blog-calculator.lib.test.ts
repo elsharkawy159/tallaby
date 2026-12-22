@@ -4,11 +4,11 @@ import { FREE_PLAN_FEE_EGP, suggestedProductPrice } from "./blog-calculator.lib"
 describe("suggestedProductPrice", () => {
   it("adds the margin and the Free plan fee, then rounds up to a price ending in 9", () => {
     const result = suggestedProductPrice({ unitCost: 180, packaging: 15, shipping: 45, marginPct: 60 });
-    // 240 cost × 1.6 = 384, plus 1.5 = 385.5 → 389.
-    expect(result).toEqual({ price: 389, cost: 240, fee: FREE_PLAN_FEE_EGP, profit: 147.5 });
+    // 240 cost × 1.6 = 384, plus 2 = 386 → 389.
+    expect(result).toEqual({ price: 389, cost: 240, fee: FREE_PLAN_FEE_EGP, profit: 147 });
   });
 
-  it("uses the fee it is given (EGP at the live rate)", () => {
+  it("uses the fee it is given (EGP)", () => {
     const result = suggestedProductPrice({ unitCost: 180, packaging: 15, shipping: 45, marginPct: 60, feeEgp: 1.62 });
     expect(result.fee).toBe(1.62);
     expect(result.price).toBe(389);

@@ -2160,7 +2160,7 @@
     },
     "affiliates": {
       "title": "Affiliate program",
-      "description": "Share your referral link and earn EGP 100 for every seller who signs up through it and tops up $5, paid in cash to your bank account or Vodafone Cash."
+      "description": "Share your referral link and earn EGP 100 for every seller who signs up through it and tops up EGP 200, paid in cash to your bank account or Vodafone Cash."
     },
     "followUs": {
       "title": "Follow us",
@@ -3081,14 +3081,14 @@
   "affiliates": {
     "hero": {
       "eyebrow": "Affiliate program",
-      "title": "Earn <em>EGP 100</em> for every seller you bring who tops up $5",
-      "lead": "Share your link with your referral code. Every seller who signs up through it and tops up their store wallet with $5 or more earns you EGP 100, once per seller, in cash, not wallet credit.",
+      "title": "Earn <em>EGP 100</em> for every seller you bring who tops up EGP 200",
+      "lead": "Share your link with your referral code. Every seller who signs up through it and tops up their store wallet with EGP 200 or more earns you EGP 100, once per seller, in cash, not wallet credit.",
       "getLink": "Get your link",
       "howLink": "How it works"
     },
     "card": {
       "rate": "100",
-      "rateLabel": "EGP for every seller who tops up $5",
+      "rateLabel": "EGP for every seller who tops up EGP 200",
       "lifetime": "Once per seller, even over several top-ups",
       "cash": "Cash to a bank account or Vodafone Cash",
       "minimum": "Withdraw from EGP 500"
@@ -3107,7 +3107,7 @@
         },
         {
           "title": "Earn EGP 100 per seller",
-          "body": "Once a seller you brought has topped up their store wallet with $5 or more in total, EGP 100 is credited to you, once for that seller."
+          "body": "Once a seller you brought has topped up their store wallet with EGP 200 or more in total, EGP 100 is credited to you, once for that seller."
         },
         {
           "title": "Withdraw in cash",
@@ -3117,8 +3117,8 @@
     },
     "example": {
       "kicker": "Example",
-      "title": "A $5 top-up = EGP 100 for you",
-      "body": "A seller who signed up through your link tops up their store wallet with $5, or $2 and then $3? You earn EGP 100 right away. Bring five such sellers and you can withdraw EGP 500.",
+      "title": "A top-up of EGP 200 = EGP 100 for you",
+      "body": "A seller who signed up through your link tops up their store wallet with EGP 200, or EGP 100 and then EGP 100? You earn EGP 100 right away. Bring five such sellers and you can withdraw EGP 500.",
       "topUp": "Seller's top-ups",
       "commission": "Your reward",
       "currency": "EGP"
@@ -3128,7 +3128,7 @@
       "title": "The program's terms, plainly",
       "items": [
         "Joining is free for every Tallaby seller account, and you don't need to top up your wallet to join or to withdraw your earnings.",
-        "You earn EGP 100 once for every seller who signs up through your link and whose store-wallet top-ups reach $5 in total.",
+        "You earn EGP 100 once for every seller who signs up through your link and whose store-wallet top-ups reach EGP 200 in total.",
         "The reward is per seller, not per store: a seller who opens 3 stores still earns you EGP 100 once.",
         "Your earnings are paid in cash to a bank account or Vodafone Cash, never as credit in your store wallet.",
         "You can withdraw once your balance reaches EGP 500, with no waiting period. Each request covers your whole balance, and you can have one open request at a time.",
@@ -3147,15 +3147,15 @@
         },
         {
           "q": "Do I need to top up my wallet to join or withdraw?",
-          "a": "No. Joining and withdrawing need no top-up from you. The only top-up that counts is the one by the seller who signed up through your link: $5 or more."
+          "a": "No. Joining and withdrawing need no top-up from you. The only top-up that counts is the one by the seller who signed up through your link: EGP 200 or more."
         },
         {
           "q": "When do I earn the EGP 100?",
-          "a": "As soon as a seller who signed up through your link has successfully topped up their store wallet with $5 or more, in one top-up or several. You earn it once per seller."
+          "a": "As soon as a seller who signed up through your link has successfully topped up their store wallet with EGP 200 or more, in one top-up or several. You earn it once per seller."
         },
         {
           "q": "When can I withdraw?",
-          "a": "Whenever your available balance is EGP 500 or more, for example after five sellers who each topped up $5. There is no referral or store count to reach."
+          "a": "Whenever your available balance is EGP 500 or more, for example after five sellers who each topped up EGP 200. There is no referral or store count to reach."
         },
         {
           "q": "How do I get paid?",

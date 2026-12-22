@@ -1,21 +1,15 @@
-import { FREE_ORDER_FEE_USD_CENTS } from "@workspace/lib/billing";
+import { FREE_ORDER_FEE_PIASTRES } from "@workspace/lib/billing";
 
 /**
  * The /tools/profit-margin-calculator maths. Pure, and in integer piastres so a
- * result never shows float noise. Money stays in EGP because orders and prices do;
- * the plan's order fee is in USD, so it's converted at the live rate the page passes in.
+ * result never shows float noise. Money stays in EGP because orders, prices and
+ * the plan's order fee all are (EGP 2 per order on Free, owner 2026-12-22).
  */
 
 export type MarginPlan = "free" | "pro";
 
 /** The margin the suggested price aims for. */
 export const TARGET_MARGIN = 0.3;
-
-/**
- * The rate in `DEFAULT_MARGIN_INPUT` (tests and the fallback); the page uses the
- * live rate. Only an input for this sum, never the rate a seller is charged.
- */
-export const DEFAULT_EGP_PER_USD = 50;
 
 export type MarginInput = {
   /** Cost of one unit. */
@@ -25,7 +19,6 @@ export type MarginInput = {
   /** Ad spend divided by orders. */
   ad: number;
   plan: MarginPlan;
-  egpPerUsd: number;
   sell: number;
 };
 
@@ -34,7 +27,6 @@ export const DEFAULT_MARGIN_INPUT: MarginInput = {
   ship: 45,
   ad: 60,
   plan: "free",
-  egpPerUsd: DEFAULT_EGP_PER_USD,
   sell: 450,
 };
 
@@ -67,15 +59,13 @@ export function parseAmount(raw: string | number): number {
   return Number.isFinite(value) ? value : 0;
 }
 
-/** The order fee in EGP: cents × rate, rounded up to the piastre like a top-up quote. */
-export function planFeeEgp(plan: MarginPlan, egpPerUsd: number): number {
-  if (plan === "pro") return 0;
-  const rate = Number.isFinite(egpPerUsd) ? Math.max(0, egpPerUsd) : 0;
-  return toEgp(Math.ceil(FREE_ORDER_FEE_USD_CENTS * rate));
+/** The order fee in EGP: EGP 2 on Free, nothing on Pro (paid by the month). */
+export function planFeeEgp(plan: MarginPlan): number {
+  return plan === "pro" ? 0 : toEgp(FREE_ORDER_FEE_PIASTRES);
 }
 
 export function calculateMargin(input: MarginInput): MarginResult {
-  const fee = toPiastres(planFeeEgp(input.plan, input.egpPerUsd));
+  const fee = toPiastres(planFeeEgp(input.plan));
   const sell = toPiastres(input.sell);
   const cost = toPiastres(input.buy) + toPiastres(input.ship) + toPiastres(input.ad) + fee;
   const profit = sell - cost;

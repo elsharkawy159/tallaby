@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { FREE_ORDER_FEE_USD_CENTS, PRO_MONTHLY_USD_CENTS } from "@workspace/lib/billing";
+import { FREE_ORDER_FEE_PIASTRES, PRO_MONTHLY_PIASTRES } from "@workspace/lib/billing";
 import { calculateStoreCost, DEFAULT_STORE_COST_INPUT } from "./store-cost.lib";
 import { proBreakEvenOrders } from "./pricing.lib";
 
-const base = { ...DEFAULT_STORE_COST_INPUT, egpPerUsd: 50 };
+const base = { ...DEFAULT_STORE_COST_INPUT };
 
 describe("calculateStoreCost", () => {
-  it("prices Free per order and Pro per month from the billing module, at the given rate", () => {
+  it("prices Free per order and Pro per month from the billing module, in exact EGP", () => {
     const out = calculateStoreCost({ ...base, orders: 100, cardShare: 0, domainYearly: 0 });
-    expect(out.free.platform).toBe((100 * FREE_ORDER_FEE_USD_CENTS * 50) / 100);
-    expect(out.pro.platform).toBe((PRO_MONTHLY_USD_CENTS * 50) / 100);
+    expect(out.free.platform).toBe((100 * FREE_ORDER_FEE_PIASTRES) / 100);
+    expect(out.pro.platform).toBe(PRO_MONTHLY_PIASTRES / 100);
     expect(out.free.gateway).toBe(0);
     expect(out.free.total).toBe(out.free.platform);
     expect(out.cheaper).toBe("free");
@@ -29,12 +29,10 @@ describe("calculateStoreCost", () => {
     expect(out.pro.domain).toBe(58.34);
   });
 
-  it("switches to Pro at the break-even order count, whatever the rate", () => {
+  it("switches to Pro at the break-even order count", () => {
     const n = proBreakEvenOrders();
-    for (const rate of [50, 53.9007]) {
-      expect(calculateStoreCost({ ...base, egpPerUsd: rate, orders: n - 1 }).cheaper).toBe("free");
-      expect(calculateStoreCost({ ...base, egpPerUsd: 50, orders: n + 50 }).cheaper).toBe("pro");
-    }
+    expect(calculateStoreCost({ ...base, orders: n - 1 }).cheaper).toBe("free");
+    expect(calculateStoreCost({ ...base, orders: n + 50 }).cheaper).toBe("pro");
     expect(calculateStoreCost(base).breakEvenOrders).toBe(n);
   });
 

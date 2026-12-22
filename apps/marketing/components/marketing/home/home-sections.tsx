@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
-import { FREE_ORDER_FEE_USD_CENTS } from "@workspace/lib/billing";
+import { FREE_ORDER_FEE_PIASTRES } from "@workspace/lib/billing";
 import { CtaBand } from "@/components/marketing/site/cta-band";
 import { FaqAccordion, type FaqEntry } from "@/components/marketing/site/faq-accordion";
 import { Container, Num, Section, SectionHeading } from "@/components/marketing/site/layout-primitives";
@@ -73,14 +73,14 @@ const MARQUEE_ICONS: readonly LucideIcon[] = [
 const LIVE_STORE_LINE_ON: boolean = false;
 
 export async function HomeHero() {
-  // Prices in the home copy (and the hero demo's wallet) are `{orderFee}`-style tokens or `Money`, shown in the visitor's currency.
+  // Prices in the home copy (and the hero demo's wallet) are `{orderFee}`-style tokens, in EGP.
   const [t, locale, recent] = await Promise.all([getTranslations("home.hero"), getLocale(), getRecentStores()]);
   const features = t.raw("marquee") as string[];
-  // The second check is the Free plan's per-order fee in US cents, from the billing constant (owner, 2026-12-01),
+  // The second check is the Free plan's per-order fee in EGP, from the billing constant (owner, 2026-12-22),
   // and links to the pricing section below.
   const checks: { key: string; label: React.ReactNode; href?: string }[] = [
     { key: "check1", label: t("check1") },
-    { key: "check2", label: t.rich("check2", { cents: FREE_ORDER_FEE_USD_CENTS, num: (chunks) => <Num>{chunks}</Num> }), href: "#pricing" },
+    { key: "check2", label: t.rich("check2", { fee: FREE_ORDER_FEE_PIASTRES / 100, num: (chunks) => <Num>{chunks}</Num> }), href: "#pricing" },
     { key: "check3", label: t("check3") },
   ];
   const checkIcon = <Check className="size-4 shrink-0 text-[#16a34a]" aria-hidden />;
