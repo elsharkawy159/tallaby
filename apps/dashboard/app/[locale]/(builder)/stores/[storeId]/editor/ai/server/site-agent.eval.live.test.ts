@@ -151,7 +151,7 @@ vi.mock("@workspace/lib/billing/credits", async (importOriginal) => ({
 }));
 vi.mock("@workspace/lib/billing/server", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  getBillingState: async () => ({ usdLive: true }),
+  getBillingState: async () => ({ billingLive: true }),
 }));
 vi.mock("@workspace/lib/store-sites/server", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),

@@ -3,18 +3,14 @@
  *
  * fee = a flat fee per seller per order, shipping excluded, capped at the
  * eligible subtotal: EGP 2 on the Free plan, nothing on Basic and Pro (EGP
- * pricing, docs/plans/egp-pricing.md; it was EGP 5 before). A live USD wallet
- * is charged the USD fee instead. Pure and integer-based: every amount here is
+ * pricing, docs/plans/egp-pricing.md; it was EGP 5 and then $0.03 before).
+ * EGP only: the wallet is EGP since 0217, so there is no market rate and no
+ * USD amount in a new snapshot. Pure and integer-based: every amount here is
  * in piastres (1 EGP = 100).
  */
 
 import { FREE_ORDER_FEE_PIASTRES } from '../billing/egp-prices.lib'
-import {
-  FREE_ORDER_FEE_USD_CENTS,
-  isPaidActive,
-  usdCentsToPiastres,
-  type PlanDates,
-} from '../billing/billing.lib'
+import { isPaidActive, type PlanDates } from '../billing/billing.lib'
 import { allocateDiscountAcrossLines } from './coupon-scope.lib'
 
 /** No percentage: the fee is the flat minimum (owner decision, 2026-10-18). */
@@ -88,9 +84,6 @@ function allocateForeignFee (feePiastres: number, linePiastres: number[]): numbe
   })
 }
 
-/** When the USD wallet is live (0136), the fee is in US cents by plan (owner, 2026-11-03). */
-export type FeeBilling = { usdLive: boolean; marketRate: number | null }
-
 export type SellerFeeProfile = PlanDates & {
   feePlan?: string | null
   feeTrialStartedAt?: string | Date | null
@@ -122,7 +115,14 @@ export type PlatformFeeSnapshot = {
   trial: boolean
   exempt: boolean
   computedAt: string
-  /** USD wallet only: what the wallet is charged, and the rate behind feePiastres. */
+  /**
+   * Marks a snapshot written since the EGP wallet (0217): `feePiastres` is what the wallet is charged. A snapshot
+   * without it is older. One with `feeUsdCents` was priced in USD and is charged at the conversion rate
+   * (`legacyUsdCentsToPiastres`); one with neither was placed before the USD wallet and stays uncharged if it
+   * was not charged then (owner, 2026-11-03).
+   */
+  currency?: 'EGP'
+  /** Legacy, read only (USD-wallet era, 2026-11-06 to 2026-12-22): what the USD wallet was to be charged, and the rate behind feePiastres. Never written now. */
   feeUsdCents?: number
   rate?: number
   /** A paid plan (Basic or Pro) applied, so no order fee. Named `pro` from before Basic; stored snapshots keep the key. */
@@ -143,8 +143,7 @@ export function computeSellerPlatformFee (
   seller: SellerFeeProfile,
   lines: ReadonlyArray<{ total: number | string }>,
   at: Date = new Date(),
-  billing?: FeeBilling,
-  /** The order's currency isn't EGP: line totals can't cap an EGP or USD fee (F-61). */
+  /** The order's currency isn't EGP: line totals can't cap an EGP fee (F-61). */
   foreignOrder = false,
 ): SellerPlatformFee {
   const linePiastres = lines.map((line) => Math.max(0, toPiastres(line.total)))
@@ -152,22 +151,12 @@ export function computeSellerPlatformFee (
   const plan = resolveFeePlan(seller.feePlan)
   const exempt = seller.isCommissionExempt === true
   const trial = isTrialActive(seller, at)
-  const usd = billing?.usdLive === true && billing.marketRate != null
-  // No order fee on any paid plan (Basic or Pro, owner 2026-12-19).
-  const pro = usd && isPaidActive(seller, at)
-  const feeUsdCents = usd && !exempt && !trial && !pro && eligiblePiastres > 0 ? FREE_ORDER_FEE_USD_CENTS : 0
-  // The line amounts stay in EGP for order reports; the wallet is charged feeUsdCents.
+  // No order fee on any paid plan (Basic or Pro, owner 2026-12-19), whatever any exchange rate says.
+  const pro = isPaidActive(seller, at)
   // On a foreign order the amounts are in another currency, so nothing is capped at them.
   const cap = foreignOrder ? Number.MAX_SAFE_INTEGER : eligiblePiastres
-  // EGP wallet: Free pays the flat fee, a paid plan (Basic or Pro) nothing, same as the USD branch.
-  const paidEgp = !usd && isPaidActive(seller, at)
-  const feePiastres = usd
-    ? Math.min(cap, usdCentsToPiastres(feeUsdCents, billing!.marketRate!))
-    : exempt || trial || paidEgp
-      ? 0
-      : eligiblePiastres > 0
-        ? computePlatformFeePiastres(cap, plan)
-        : 0
+  // Free pays the flat fee (EGP 2), capped at the eligible subtotal; trial, exempt and paid plans pay nothing.
+  const feePiastres = exempt || trial || pro ? 0 : eligiblePiastres > 0 ? computePlatformFeePiastres(cap, plan) : 0
 
   return {
     feePiastres,
@@ -185,7 +174,8 @@ export function computeSellerPlatformFee (
       trial,
       exempt,
       computedAt: at.toISOString(),
-      ...(usd && { feeUsdCents, rate: billing!.marketRate!, pro }),
+      currency: 'EGP',
+      ...(pro && { pro }),
     },
   }
 }
@@ -206,7 +196,6 @@ export function computeOrderLineFees (
   lines: ReadonlyArray<{ sellerId: string; total: number | string }>,
   profiles: ReadonlyMap<string, SellerFeeProfile>,
   at: Date = new Date(),
-  billing?: FeeBilling,
   /**
    * The order's currency isn't EGP (F-61). `commissionAmount` stays what the
    * wallet is charged, and `sellerEarning` stays the line's total in the order's
@@ -223,7 +212,7 @@ export function computeOrderLineFees (
 
   const result = new Array<OrderLineFee>(lines.length)
   for (const [sellerId, indexes] of groups) {
-    const fee = computeSellerPlatformFee(profiles.get(sellerId) ?? {}, indexes.map((i) => lines[i]!), at, billing, foreignOrder)
+    const fee = computeSellerPlatformFee(profiles.get(sellerId) ?? {}, indexes.map((i) => lines[i]!), at, foreignOrder)
     indexes.forEach((lineIndex, position) => {
       const total = Math.max(0, toPiastres(lines[lineIndex]!.total))
       const lineFee = fee.lineFeesPiastres[position] ?? 0

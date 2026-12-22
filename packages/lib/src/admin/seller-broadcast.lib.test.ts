@@ -89,12 +89,12 @@ describe("sellerAudienceCondition", () => {
 
   it("not_activated: getOrderLock's rule as one set query", () => {
     const where = text("not_activated");
-    expect(where).toContain("b.usd_live IS TRUE");
+    expect(where).toContain("b.billing_live IS TRUE");
     expect(where).toContain("s.plan IN ('basic', 'pro')");
     expect(where).toContain("t.status = 'succeeded'");
     expect(where).toContain("wt.type = 'top_up'");
     expect(where).toContain("seller_wallet w WHERE w.seller_id = s.id), 0) <= 0");
-    expect(where).toContain("wt.currency = 'USD' AND wt.balance_after > 0");
+    expect(where).toContain("wt.balance_after > 0 AND (wt.currency = 'USD' OR wt.created_at >= coalesce((SELECT b.usd_live_at FROM billing_settings b WHERE b.id)");
   });
 
   const LIVE_STORE = "st.seller_id = s.id AND st.deleted_at IS NULL AND st.status <> 'archived'";

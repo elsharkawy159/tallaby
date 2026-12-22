@@ -119,7 +119,7 @@ describe("editorAgentTurn", () => {
     mocks.requireStore.mockImplementation(async () => ({ seller: { sellerId: crypto.randomUUID() }, store: { id: STORE_ID } }));
     mocks.checkDailyCap.mockResolvedValue({ allowed: true, remaining: 10 });
     mocks.checkDailySpend.mockResolvedValue({ allowed: true });
-    mocks.getBillingState.mockResolvedValue({ usdLive: true });
+    mocks.getBillingState.mockResolvedValue({ billingLive: true });
     mocks.claimAiCredits.mockResolvedValue({ ok: true, reference: "ref-1" });
     mocks.refundAiCredit.mockResolvedValue(undefined);
     mocks.logAiUsage.mockResolvedValue(undefined);

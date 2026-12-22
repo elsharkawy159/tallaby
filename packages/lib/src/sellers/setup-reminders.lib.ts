@@ -17,7 +17,7 @@
  * email, so the run and the Cairo day are capped; what's left goes next run.
  */
 
-import { ORDER_GRACE_DAYS_NEW, orderGraceDays } from "../billing/order-lock.lib";
+import { NEW_GRACE_FROM, ORDER_GRACE_DAYS_NEW } from "../billing/order-lock.lib";
 import { isStoreSetupDone, type StoreSetupFlags } from "./store-setup.lib";
 
 /** Every seller, old ones too (owner, 2026-11-13: "consider old sellers who didn't finish setup"); an old seller gets only the day-7 email. */
@@ -87,7 +87,8 @@ export function dueSetupReminder(seller: SetupReminderSeller, now: Date): { kind
   if (!Number.isFinite(created)) return null;
   const age = now.getTime() - created;
   if (age < SETUP_REMINDER_DAY1_HOURS * HOUR || age > SETUP_REMINDER_WINDOW_DAYS * DAY) return null;
-  if (orderGraceDays(seller.createdAt) === ORDER_GRACE_DAYS_NEW && age >= (ORDER_GRACE_DAYS_NEW - 1) * DAY) return null;
+  // A seller from the 3-day cohort (NEW_GRACE_FROM; every cohort has 3 days since 2026-12-22, but the setup reminders keep this cohort's rule) gets no reminder from day 2: the store goes offline on day 3.
+  if (created >= Date.parse(NEW_GRACE_FROM) && age >= (ORDER_GRACE_DAYS_NEW - 1) * DAY) return null;
   if (seller.hasRealOrders || sellerSetupDone(seller.stores)) return null;
 
   const byKind = new Map(seller.reminders.map((row) => [row.kind, row]));

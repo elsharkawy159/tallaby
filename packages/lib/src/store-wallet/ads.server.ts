@@ -1,4 +1,5 @@
-import { adCampaignRequests, and, db, eq, sellerWallet, walletTransactions } from "@workspace/db";
+import { adCampaignRequests, and, db, eq, walletTransactions } from "@workspace/db";
+import { legacyUsdCentsToPiastres } from "../billing/billing.lib";
 import { getBillingState } from "../billing/billing.server";
 import { postStoreWalletEntryOnce } from "@workspace/db/wallet";
 
@@ -40,19 +41,22 @@ export async function refundRejectedWalletAdRequest(
           eq(walletTransactions.referenceId, requestId),
         ),
       );
-    const [wallet] = await tx
-      .select({ currency: sellerWallet.currency })
-      .from(sellerWallet)
-      .where(eq(sellerWallet.sellerId, request.sellerId));
     const charged = charge ? Math.abs(Number(charge.amount)) : Number(request.amount);
-    // Charged in EGP before the switch but refunded after it: the same value in USD.
-    const rate = charge?.currency !== "USD" && wallet?.currency === "USD" ? (await getBillingState()).marketRate : null;
-    const refund = rate ? charged / rate : charged;
+    // The wallet is EGP. A charge posted in USD (while wallets were USD) is given back at the
+    // rate the wallet was converted at (billing_settings.egp_conversion_rate), rounded up to a piastre.
+    let refundPiastres = Math.round(charged * 100);
+    if (charge?.currency === "USD") {
+      const converted = legacyUsdCentsToPiastres(Math.round(charged * 100), (await getBillingState()).egpConversionRate);
+      if (converted === null) throw new Error("refundRejectedWalletAdRequest: a USD ad charge needs billing_settings.egp_conversion_rate");
+      refundPiastres = converted;
+    }
+    const refund = refundPiastres / 100;
 
     const entry = await postStoreWalletEntryOnce(tx, {
       sellerId: request.sellerId,
       type: "adjustment",
       amount: refund.toFixed(2),
+      currency: "EGP",
       referenceType: "ad_request",
       referenceId: requestId,
       description: "Refund of a rejected product ad",

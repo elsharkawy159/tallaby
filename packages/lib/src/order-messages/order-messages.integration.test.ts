@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { WhatsAppEvent } from "../whatsapp/events.lib";
-import { ORDER_EMAILS_APP, orderStatusPackCents, WHATSAPP_APP, type OrderMessageApp } from "./order-messages.lib";
+import { ORDER_EMAILS_APP, orderStatusPackCents, orderStatusPackPiastres, WHATSAPP_APP, type OrderMessageApp } from "./order-messages.lib";
 
 /**
  * Customer order messages against a real database (ROADMAP.md F-127): the
@@ -25,21 +25,21 @@ describe.skipIf(!TEST_DATABASE_URL)("order messages (integration)", { timeout: 1
     ...(await import("../emails/email-policy.server")),
   });
 
-  const setBalance = async (usd: string) => {
+  const setBalance = async (egp: string) => {
     const { db, sellerWallet, eq } = await load();
-    await db.update(sellerWallet).set({ balance: usd, status: "active" }).where(eq(sellerWallet.sellerId, sellerId));
+    await db.update(sellerWallet).set({ balance: egp, status: "active" }).where(eq(sellerWallet.sellerId, sellerId));
   };
   const balance = async () => {
     const { db, sellerWallet, eq } = await load();
     const [row] = await db.select({ b: sellerWallet.balance }).from(sellerWallet).where(eq(sellerWallet.sellerId, sellerId));
     return Number(row!.b);
   };
-  /** Below the USD switch check, so the test doesn't depend on the database's billing state. */
+  /** Below the billing-live check, so the test doesn't depend on the database's billing state. The packs cost EGP 0.50 (emails) and EGP 4 (WhatsApp) per order. */
   const packOn = async (app: OrderMessageApp) => {
     const { chargeAndInstallApp } = await import("../billing/app-billing.server");
     const result = await chargeAndInstallApp(
       { sellerId, storeId, appKey: app, actorId: sellerId },
-      { key: app, pricing: { model: "per_order", usdCents: orderStatusPackCents(app) }, live: true },
+      { key: app, pricing: { model: "per_order", usdCents: orderStatusPackCents(app), piastres: orderStatusPackPiastres(app) }, live: true },
     );
     expect(result).toEqual({ success: true });
   };
@@ -70,7 +70,7 @@ describe.skipIf(!TEST_DATABASE_URL)("order messages (integration)", { timeout: 1
       await db.execute(sql`INSERT INTO auth.users (id, email, aud, role) VALUES (${id}, ${email}, 'authenticated', 'authenticated')`);
       await db.execute(sql`INSERT INTO users (id, email, is_guest) VALUES (${id}, ${email}, false) ON CONFLICT DO NOTHING`);
       await db.execute(sql`INSERT INTO sellers (id, business_name, display_name, slug, subdomain, support_email, status) VALUES (${id}, 'QA', 'QA', ${`qa-${id.slice(0, 8)}`}, ${`qa-${id.slice(0, 8)}`}, ${email}, 'approved')`);
-      await db.insert(sellerWallet).values({ sellerId: id, balance: "0", currency: "USD" }).onConflictDoUpdate({ target: sellerWallet.sellerId, set: { currency: "USD", balance: "0" } });
+      await db.insert(sellerWallet).values({ sellerId: id, balance: "0", currency: "EGP" }).onConflictDoUpdate({ target: sellerWallet.sellerId, set: { currency: "EGP", balance: "0" } });
     }
     await db.execute(sql`UPDATE users SET phone = ${phone} WHERE id = ${sellerId}`);
     await db.execute(sql`INSERT INTO stores (id, seller_id, name, subdomain, status) VALUES (${storeId}, ${sellerId}, 'QA', ${`qa-msg-${storeId.slice(0, 8)}`}, 'active')`);
@@ -87,7 +87,7 @@ describe.skipIf(!TEST_DATABASE_URL)("order messages (integration)", { timeout: 1
     await db.delete(storeAppInstalls).where(eq(storeAppInstalls.storeId, storeId));
     await db.delete(storeMessageMutes).where(eq(storeMessageMutes.storeId, storeId));
     await db.delete(storeOrderEmailSettings).where(eq(storeOrderEmailSettings.storeId, storeId));
-    await setBalance("1.00");
+    await setBalance("100.00");
   });
 
   it("is on with the confirmation and without the pack for a store that never touched it", async () => {
@@ -139,27 +139,28 @@ describe.skipIf(!TEST_DATABASE_URL)("order messages (integration)", { timeout: 1
 
     const placed = await makeMessage(orderId, "order_placed");
     await chargeDeliveredWhatsAppStatus(placed);
-    expect(await balance()).toBe(1);
+    expect(await balance()).toBe(100);
 
     const shipped = await makeMessage(orderId, "order_shipped");
     await Promise.all([chargeDeliveredWhatsAppStatus(shipped), chargeDeliveredWhatsAppStatus(shipped)]);
     const delivered = await makeMessage(orderId, "order_delivered");
     await chargeDeliveredWhatsAppStatus(delivered);
-    expect(await balance()).toBe(0.95);
+    expect(await balance()).toBe(96);
+    // The history column still counts the legacy USD cents of the order's charge.
     expect([await priceOf(placed), await priceOf(shipped), await priceOf(delivered)]).toEqual([0, 5, 0]);
 
     await chargeDeliveredWhatsAppStatus(await makeMessage(await makeOrder(), "order_cancelled"));
-    expect(await balance()).toBe(0.9);
+    expect(await balance()).toBe(92);
   });
 
-  it("charges the email pack 1 cent without touching the WhatsApp pack", async () => {
+  it("charges the email pack EGP 0.50 without touching the WhatsApp pack", async () => {
     const { chargeOrderNotification } = await load();
     await packOn(WHATSAPP_APP);
     await packOn(ORDER_EMAILS_APP);
     const orderId = await makeOrder();
     await chargeOrderNotification({ orderId, storeId });
     await chargeOrderNotification({ orderId, storeId });
-    expect(await balance()).toBe(0.99);
+    expect(await balance()).toBe(99.5);
   });
 
   it("refuses a status message the wallet can't pay for, starts the grace once, and still allows an order already paid for", async () => {
@@ -167,7 +168,7 @@ describe.skipIf(!TEST_DATABASE_URL)("order messages (integration)", { timeout: 1
     const paid = { sellerId, storeId, orderId: await makeOrder() };
     expect(await canPayWhatsAppStatus(paid)).toBe(false); // the pack is off
     await packOn(WHATSAPP_APP);
-    await setBalance("0.05");
+    await setBalance("4.00");
     expect(await canPayWhatsAppStatus(paid)).toBe(true);
     await chargeDeliveredWhatsAppStatus(await makeMessage(paid.orderId, "order_shipped"));
     expect(await balance()).toBe(0);
@@ -182,10 +183,10 @@ describe.skipIf(!TEST_DATABASE_URL)("order messages (integration)", { timeout: 1
     expect(await canPayWhatsAppStatus(paid)).toBe(true);
 
     // After a top-up the next charge ends the grace.
-    await setBalance("5.00");
+    await setBalance("50.00");
     expect(await canPayWhatsAppStatus(next)).toBe(true);
     await chargeDeliveredWhatsAppStatus(await makeMessage(next.orderId, "order_shipped"));
     expect(await grace()).toBeNull();
-    expect(await balance()).toBe(4.95);
+    expect(await balance()).toBe(46);
   });
 });

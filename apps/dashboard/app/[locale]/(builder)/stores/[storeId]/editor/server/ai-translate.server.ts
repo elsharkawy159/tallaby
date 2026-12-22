@@ -93,7 +93,7 @@ export async function translateSiteWithAi(storeId: string): Promise<EditorResult
 
   const billing = await getBillingState().catch(() => null);
   if (!billing) return fail("generic");
-  const planRow = billing.usdLive
+  const planRow = billing.billingLive
     ? (await db.select({ plan: sellers.plan, planExpiresAt: sellers.planExpiresAt, planGraceUntil: sellers.planGraceUntil }).from(sellers).where(eq(sellers.id, sellerId)))[0]
     : null;
   const limit = planRow && isPaidActive(planRow) ? dailyLimit() * PRO_DAILY_MULTIPLIER : dailyLimit();
@@ -110,7 +110,7 @@ export async function translateSiteWithAi(storeId: string): Promise<EditorResult
   let stoppedBy: AiTranslateSummary["stoppedBy"];
   const beforeAi = async (batches: number) => {
     const cost = siteTranslateCredits(batches);
-    if (!billing.usdLive || cost <= 0) return true;
+    if (!billing.billingLive || cost <= 0) return true;
     const claim = await claimAiCredits(sellerId, SITE_TRANSLATE_FEATURE, cost).catch((error: unknown) => {
       console.error("[ai] credit claim failed", error instanceof Error ? error.message : error);
       return null;
@@ -186,7 +186,7 @@ export async function translateSiteWithAi(storeId: string): Promise<EditorResult
     if (applied?.error === "locale_changed") return fail("versionConflict");
     return fail(applied ? "notFound" : "generic");
   }
-  const credits = billing.usdLive ? await getAiCreditStatus(sellerId).catch(() => null) : null;
+  const credits = billing.billingLive ? await getAiCreditStatus(sellerId).catch(() => null) : null;
   return {
     success: true,
     data: {

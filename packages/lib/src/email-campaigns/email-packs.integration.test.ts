@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 /**
  * Buying extra campaign emails (ROADMAP.md F-69) against staging. Each test runs
- * in one transaction that always rolls back, so the USD switch never stays on.
+ * in one transaction that always rolls back, so the wallet currency change never stays. The wallet is EGP since 0217; a pack is EGP 80.
  * Runs only when TEST_DATABASE_URL is set; never point it at production.
  */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
@@ -22,7 +22,8 @@ describe.skipIf(!TEST_DATABASE_URL)("email packs (integration)", { timeout: 90_0
     const { db, sql } = await load();
     await db
       .transaction(async (tx) => {
-        await tx.execute(sql`SELECT * FROM billing_switch_to_usd(50)`);
+        // A test database may still hold a USD wallet: make this one EGP inside the rolled-back transaction.
+        await tx.execute(sql`UPDATE seller_wallet SET currency = 'EGP' WHERE seller_id = ${sellerId}`);
         await fn(tx);
         throw new Rollback();
       })
@@ -54,17 +55,17 @@ describe.skipIf(!TEST_DATABASE_URL)("email packs (integration)", { timeout: 90_0
 
   afterAll(async () => {
     const { db, billingSettings } = await load();
-    const [row] = await db.select({ live: billingSettings.usdLive }).from(billingSettings);
+    const [row] = await db.select({ live: billingSettings.billingLive }).from(billingSettings);
     expect(row!.live).toBe(false);
   }, 90_000);
 
-  it("charges $1.50 and adds 1,000 emails", async () => {
+  it("charges EGP 80 and adds 1,000 emails", async () => {
     const { buyEmailPacks } = await load();
     await inRollback(async (tx) => {
-      await setBalance(tx, 10);
+      await setBalance(tx, 200);
       const result = await buyEmailPacks(sellerId, sellerId, 1, tx);
       expect(result).toEqual({ success: true, emails: 1000 });
-      expect(await walletOf(tx)).toBeCloseTo(8.5, 2);
+      expect(await walletOf(tx)).toBeCloseTo(120, 2);
       expect(await boughtOf(tx)).toBe(1000);
       await buyEmailPacks(sellerId, sellerId, 1, tx);
       expect(await boughtOf(tx)).toBe(2000);

@@ -3,7 +3,7 @@ import type { SQLWrapper } from "drizzle-orm";
 import { logServerError } from "@workspace/db/log";
 import { MANUAL_TOP_UP_METHODS } from "../store-wallet/top-up.lib";
 import { getBillingState } from "./billing.server";
-import type { BillingState } from "./billing.lib";
+import { positiveBalanceEntrySql, type BillingState } from "./billing.lib";
 import {
   NEW_GRACE_FROM,
   ORDERS_UNLOCKED,
@@ -37,7 +37,7 @@ export const trialEndSql = (createdAt: SQLWrapper) => sql`(
 /**
  * What activates a seller, read fresh: a succeeded top-up row of any provider or a
  * `top_up` ledger entry, and ever having a store wallet balance above zero (the
- * balance now, or a USD ledger entry with `balance_after` above zero). One
+ * balance now, or a ledger entry with `balance_after` above zero, `positiveBalanceEntrySql`). One
  * statement: the aggregate over the seller's top-ups always returns one row, and
  * the other facts are uncorrelated sub-selects on the same seller. Throws on a
  * database error; the callers decide how to fail. `souqActivatedSellerSql`
@@ -50,7 +50,7 @@ async function loadActivationFacts(sellerId: string) {
       pendingManual: sql<boolean | null>`bool_or(${sellerWalletTopUps.status} = 'pending' AND ${inArray(sellerWalletTopUps.provider, [...MANUAL_TOP_UP_METHODS])})`,
       hasTopUpEntry: sql<boolean>`EXISTS (SELECT 1 FROM ${walletTransactions} WHERE ${and(eq(walletTransactions.sellerId, sellerId), eq(walletTransactions.type, "top_up"))})`,
       balance: sql<string | null>`(SELECT ${sellerWallet.balance} FROM ${sellerWallet} WHERE ${eq(sellerWallet.sellerId, sellerId)} LIMIT 1)`,
-      hasPositiveEntry: sql<boolean>`EXISTS (SELECT 1 FROM ${walletTransactions} WHERE ${and(eq(walletTransactions.sellerId, sellerId), eq(walletTransactions.currency, "USD"), sql`${walletTransactions.balanceAfter} > 0`)})`,
+      hasPositiveEntry: sql<boolean>`EXISTS (SELECT 1 FROM wallet_transactions wt WHERE wt.seller_id = ${sellerId} AND ${sql.raw(positiveBalanceEntrySql("wt"))})`,
     })
     .from(sellerWalletTopUps)
     .where(eq(sellerWalletTopUps.sellerId, sellerId));
@@ -97,13 +97,13 @@ async function readLockSeller(sellerId: string): Promise<OrderLockSeller | null>
 /**
  * Activated by money, which can never be undone: an approved top-up, or a store
  * wallet balance that was ever above zero. Active Pro alone is NOT counted (a Pro
- * granted by an admin can end), nor is "before the USD switch", so `true` is safe
+ * granted by an admin can end), nor is "billing is off", so `true` is safe
  * to cache for long (the storefront does). Unlike getOrderLock it does not fail
  * open: it throws on a database error, so an error is never cached as "activated".
  */
 export async function isActivatedByMoney(sellerId: string): Promise<boolean> {
-  const { usdLive } = await getBillingState();
-  if (!usdLive) return false;
+  const { billingLive } = await getBillingState();
+  if (!billingLive) return false;
   const facts = await loadActivationFacts(sellerId);
   return facts.hasTopUp || facts.hasHadPositiveBalance;
 }
@@ -112,10 +112,11 @@ export async function isActivatedByMoney(sellerId: string): Promise<boolean> {
  * This seller's activation and grace window (ROADMAP.md F-68, F-84; order-lock.lib.ts
  * says what each flag means). A succeeded top-up row of any provider, old EGP ones
  * included, or any `top_up` ledger entry activates for good. So does ever having a
- * store wallet balance above zero (a gift, an admin credit): the balance now, or a USD
- * ledger entry with `balance_after` above zero. USD only, so an old EGP gift spent
- * before the switch doesn't count, while a wallet with money at the switch has a
- * positive USD conversion entry and does. Read fresh for one seller, never cached. If
+ * store wallet balance above zero (a gift, an admin credit): the balance now, or a ledger
+ * entry with `balance_after` above zero (`positiveBalanceEntrySql`: USD history and anything
+ * since the USD switch, so an old EGP gift spent before then does not count, while a wallet
+ * with money at the EGP conversion has a positive opening entry and does). Read fresh for
+ * one seller, never cached. If
  * the check throws nothing applies: an error must not take someone's store offline.
  */
 export async function getOrderLock(sellerId: string, reads: OrderLockReads = {}): Promise<OrderLock> {
@@ -134,9 +135,9 @@ export async function getOrderLock(sellerId: string, reads: OrderLockReads = {})
  * skip the seller for that run rather than guess.
  */
 export async function readOrderLockStrict(sellerId: string, reads: OrderLockReads = {}): Promise<OrderLock> {
-  const { usdLive } = await (reads.billing ?? getBillingState)();
+  const { billingLive } = await (reads.billing ?? getBillingState)();
   // No more queries before the switch.
-  if (!usdLive) return ORDERS_UNLOCKED;
+  if (!billingLive) return ORDERS_UNLOCKED;
 
   const [seller, facts] = await Promise.all([
     (reads.seller ?? (() => readLockSeller(sellerId)))(),
@@ -144,7 +145,7 @@ export async function readOrderLockStrict(sellerId: string, reads: OrderLockRead
   ]);
 
   const activation = {
-    usdLive,
+    billingLive,
     seller: seller ?? null,
     hasTopUp: facts.hasTopUp,
     hasHadPositiveBalance: facts.hasHadPositiveBalance,

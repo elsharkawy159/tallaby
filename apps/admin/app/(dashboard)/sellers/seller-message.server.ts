@@ -110,8 +110,8 @@ export async function getSellerWhatsAppMessages(sellerIds: string[]): Promise<Ma
         planGraceUntil: row.plan_grace_until,
       });
       const activation = sellerMessageActivation({
-        // No billing state: treat as before the switch, so no top-up is mentioned by mistake.
-        usdLive: billing?.usdLive === true,
+        // No billing state: treat as billing off, so no top-up is mentioned by mistake.
+        billingLive: billing?.billingLive === true,
         isPaid,
         hasTopUp: row.has_top_up,
         hasHadPositiveBalance: row.had_positive_balance,

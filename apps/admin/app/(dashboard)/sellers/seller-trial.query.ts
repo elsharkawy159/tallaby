@@ -1,5 +1,6 @@
 import { sellers } from "@workspace/db";
 import { sql, type SQLWrapper } from "drizzle-orm";
+import { positiveBalanceEntrySql } from "@workspace/lib/billing";
 import { trialEndSql } from "@workspace/lib/billing/order-lock";
 import { MANUAL_TOP_UP_METHODS } from "@workspace/lib/store-wallet";
 import type { SellerTrialState } from "./seller-trial.lib";
@@ -11,19 +12,19 @@ import type { SellerTrialState } from "./seller-trial.lib";
  * Each takes the outer seller columns, so it works with `sellers` or an alias.
  */
 
-/** The USD switch is on (`billing_settings.usd_live`). */
-export const usdLiveSql = sql`EXISTS (SELECT 1 FROM billing_settings b WHERE b.usd_live IS TRUE)`;
+/** Billing is on (`billing_settings.billing_live`). */
+export const billingLiveSql = sql`EXISTS (SELECT 1 FROM billing_settings b WHERE b.billing_live IS TRUE)`;
 
 /** A succeeded top-up row of any provider, or a `top_up` ledger entry. */
 export const sellerHasTopUpSql = (sellerId: SQLWrapper) => sql`(
   EXISTS (SELECT 1 FROM seller_wallet_top_ups t WHERE t.seller_id = ${sellerId} AND t.status = 'succeeded')
   OR EXISTS (SELECT 1 FROM wallet_transactions wt WHERE wt.seller_id = ${sellerId} AND wt.type = 'top_up'))`;
 
-/** The store wallet balance is above zero now, or a USD ledger entry once left it above zero. */
+/** The store wallet balance is above zero now, or a ledger entry once left it above zero (`positiveBalanceEntrySql`). */
 export const sellerHadPositiveBalanceSql = (sellerId: SQLWrapper) => sql`(
   coalesce((SELECT w.balance FROM seller_wallet w WHERE w.seller_id = ${sellerId}), 0) > 0
   OR EXISTS (SELECT 1 FROM wallet_transactions wt
-    WHERE wt.seller_id = ${sellerId} AND wt.currency = 'USD' AND wt.balance_after > 0))`;
+    WHERE wt.seller_id = ${sellerId} AND ${sql.raw(positiveBalanceEntrySql("wt"))}))`;
 
 /** A manual top-up (MANUAL_TOP_UP_METHODS) waits for review. */
 export const sellerPendingManualTopUpSql = (sellerId: SQLWrapper) => sql`EXISTS (
@@ -58,7 +59,7 @@ export const sellerActivatedSql = (s: SellerColumns) =>
 
 /** sellerTrialStatus's state (seller-trial.lib.ts) in SQL, for the list filter. */
 export const sellerTrialStateSql = (s: SellerColumns) => sql<SellerTrialState>`(CASE
-  WHEN NOT ${usdLiveSql} OR ${sellerActivatedSql(s)} THEN 'activated'
+  WHEN NOT ${billingLiveSql} OR ${sellerActivatedSql(s)} THEN 'activated'
   WHEN now() < ${trialEndSql(s.createdAt)} THEN 'in_trial'
   WHEN ${sellerPendingManualTopUpSql(s.id)} THEN 'in_review'
   ELSE 'offline' END)`;

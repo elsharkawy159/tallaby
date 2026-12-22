@@ -188,7 +188,7 @@ async function answerWithAi(
 ): Promise<AiResult> {
   const billing = await getBillingState().catch(() => null);
   if (!billing) return { ok: false, error: "failed" };
-  const planRow = billing.usdLive
+  const planRow = billing.billingLive
     ? (await db.select({ plan: sellers.plan, planExpiresAt: sellers.planExpiresAt, planGraceUntil: sellers.planGraceUntil }).from(sellers).where(eq(sellers.id, sellerId)))[0]
     : null;
   const limit = planRow && isPaidActive(planRow) ? dailyLimit() * PRO_DAILY_MULTIPLIER : dailyLimit();
@@ -205,7 +205,7 @@ async function answerWithAi(
 
   // Credits (F-57): one before the call, given back if it fails, was cached or said nothing.
   let creditReference: string | null = null;
-  if (billing.usdLive) {
+  if (billing.billingLive) {
     const claim = await claimAiCredit(sellerId, MATE_FEATURE).catch((error: unknown) => {
       console.error("[mate] credit claim failed", error instanceof Error ? error.message : error);
       return null;
@@ -267,7 +267,7 @@ async function answerWithAi(
   // A cached answer made no model call; an empty one gave the seller nothing.
   const charged = Boolean(creditReference) && !cached && answer.length > 0;
   if (creditReference && !charged) await giveBack();
-  const credits = billing.usdLive ? await getAiCreditStatus(sellerId).catch(() => null) : null;
+  const credits = billing.billingLive ? await getAiCreditStatus(sellerId).catch(() => null) : null;
   return {
     ok: true,
     answer,

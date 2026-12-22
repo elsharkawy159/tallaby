@@ -124,7 +124,7 @@ describe("codeEditorAiTurn", () => {
     mocks.isSwitchOn.mockResolvedValue(true);
     mocks.checkDailyCap.mockResolvedValue({ allowed: true, remaining: 10 });
     mocks.checkDailySpend.mockResolvedValue({ allowed: true });
-    mocks.getBillingState.mockResolvedValue({ usdLive: true });
+    mocks.getBillingState.mockResolvedValue({ billingLive: true });
     mocks.claimAiCredits.mockResolvedValue({ ok: true, reference: "ref-1" });
     mocks.refundAiCredit.mockResolvedValue(undefined);
     mocks.getAiCreditStatus.mockResolvedValue({ total: 41 });

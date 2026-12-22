@@ -56,8 +56,9 @@ describe("USD presets", () => {
 describe("stepTopUpAmount", () => {
   it("moves by the step within the limits", () => {
     expect(stepTopUpAmount(250, 50)).toBe(300);
-    expect(stepTopUpAmount(100, -50)).toBe(100);
+    // The minimum top-up is EGP 200 (owner, 2026-12-22).
+    expect(stepTopUpAmount(200, -50)).toBe(200);
     expect(stepTopUpAmount(19_980, 50)).toBe(20_000);
-    expect(stepTopUpAmount(0, 50)).toBe(100);
+    expect(stepTopUpAmount(0, 50)).toBe(200);
   });
 });

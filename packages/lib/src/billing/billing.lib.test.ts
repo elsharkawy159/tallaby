@@ -12,6 +12,8 @@ import {
   effectivePlanId,
   addPeriod,
   isPaidActive,
+  legacyUsdCentsToPiastres,
+  positiveBalanceEntrySql,
   BASIC_MONTHLY_USD_CENTS,
   BASIC_MONTHLY_PIASTRES,
   CREDIT_PACK_CREDITS,
@@ -329,5 +331,32 @@ describe("EGP prices in piastres (docs/plans/egp-pricing.md)", () => {
     expect(PRO_MONTHLY_USD_CENTS).toBe(2900);
     expect(TOP_UP_MIN_USD_CENTS).toBe(500);
     expect(TOP_UP_MAX_USD_CENTS).toBe(100_000);
+  });
+});
+
+describe("legacyUsdCentsToPiastres (a USD amount from before the EGP conversion)", () => {
+  it("is cents x the conversion rate, rounded up to a whole piastre", () => {
+    expect(legacyUsdCentsToPiastres(3, 53.9007)).toBe(162);
+    expect(legacyUsdCentsToPiastres(3, "53.9007")).toBe(162);
+    expect(legacyUsdCentsToPiastres(100, 50)).toBe(5000);
+    expect(legacyUsdCentsToPiastres(0, 50)).toBe(0);
+  });
+
+  it("has no answer without a usable rate", () => {
+    for (const rate of [null, undefined, "", 0, -3, "abc", Number.NaN]) expect(legacyUsdCentsToPiastres(3, rate)).toBeNull();
+  });
+});
+
+describe("positiveBalanceEntrySql (activation by a balance that was once above zero)", () => {
+  it("counts USD history and every entry since the USD switch, but not an EGP entry from before it", () => {
+    const sql = positiveBalanceEntrySql("w");
+    expect(sql).toContain("w.balance_after > 0");
+    expect(sql).toContain("w.currency = 'USD'");
+    expect(sql).toContain("w.created_at >= coalesce((SELECT b.usd_live_at FROM billing_settings b WHERE b.id), '-infinity'::timestamptz)");
+  });
+
+  it("takes the alias it is given, and nothing else", () => {
+    expect(positiveBalanceEntrySql("act_u")).toContain("act_u.balance_after");
+    expect(positiveBalanceEntrySql("act_u")).not.toContain("w.");
   });
 });

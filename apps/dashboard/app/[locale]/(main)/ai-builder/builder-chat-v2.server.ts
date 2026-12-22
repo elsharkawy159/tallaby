@@ -345,7 +345,7 @@ async function consent(ctx: ChatContext, build: BuildRow, state: BuilderState): 
     if (claim === "phoneUsed" || claim === "ipLimit" || claim === "platformBusy") return { view: toView(build), error: claim };
     if (claim === "already") {
       const billing = await getBillingState().catch(() => null);
-      if (!billing?.usdLive) return { view: toView(build), error: "creditsNotLive" };
+      if (!billing?.billingLive) return { view: toView(build), error: "creditsNotLive" };
       paid = true;
     } else free = true;
   }

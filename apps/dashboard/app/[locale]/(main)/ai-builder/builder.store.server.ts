@@ -122,7 +122,7 @@ export async function startBuild(sellerId: string, initial: (state: BuilderState
   const paid = !carried && (await hasFreeClaim(sellerId));
   if (paid) {
     const billing = await getBillingState().catch(() => null);
-    if (!billing?.usdLive) return { ok: false, error: "creditsNotLive" };
+    if (!billing?.billingLive) return { ok: false, error: "creditsNotLive" };
   }
 
   const state = initial(parseBuilderState({ paid }));
@@ -270,7 +270,7 @@ export async function checkModelCall(build: Pick<BuildRow, "id" | "sellerId" | "
     if (!cap.allowed) return blocked("dailyLimit");
     if (!build.state.paid || BUILDER_FREE_FEATURES.has(feature)) return { ok: true, creditReference: null };
     const billing = await getBillingState();
-    if (!billing.usdLive) return blocked("noCredits");
+    if (!billing.billingLive) return blocked("noCredits");
     // The step's price from the credit table (F-136): brief and site copy 2, the others 1; one reference refunds them all.
     const claim = await claimAiCredits(sellerId, feature, aiCreditCost(feature));
     return claim.ok ? { ok: true, creditReference: claim.reference } : blocked("noCredits");

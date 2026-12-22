@@ -13,6 +13,8 @@ import { getStoreApp, isStoreAppFreeWithPro, isStoreAppLive, storeAppPricing } f
 import {
   appChargeAmount,
   appChargeReference,
+  appPricePiastres,
+  installPricePiastres,
   isPaidAppPricing,
   isValidAppPricing,
   isValidAppUsageEvent,
@@ -25,8 +27,8 @@ import { addOneMonth, effectivePlanId, PLAN_GRACE_DAYS } from "./billing.lib";
 import { getBillingState } from "./billing.server";
 
 /**
- * Store app installs and their charges from the USD store wallet (ROADMAP.md
- * F-47; docs/superpowers/specs/2026-11-03-apps-marketplace-design.md).
+ * Store app installs and their charges from the EGP store wallet, in piastres
+ * (ROADMAP.md F-47; EGP since 0217, docs/plans/egp-pricing.md; docs/superpowers/specs/2026-11-03-apps-marketplace-design.md).
  * Server-only. Callers pass the session's seller and an explicit store; every
  * query filters on both. No app charge may take the wallet past its limit.
  */
@@ -53,6 +55,15 @@ const catalogApp: AppResolver = (key) => {
   return app ? { key: app.key, pricing: storeAppPricing(app), live: isStoreAppLive(app), freeWithPro: isStoreAppFreeWithPro(app) } : null;
 };
 
+/**
+ * The rate that converts a legacy USD price (`egp_conversion_rate`). Read only when an
+ * install row has no `price_piastres` (an install from before the conversion), so a normal
+ * charge costs no extra query.
+ */
+async function legacyRate(): Promise<number | null> {
+  return (await getBillingState()).egpConversionRate;
+}
+
 type AppTarget = { sellerId: string; storeId: string; appKey: string };
 
 export type AppInstallError =
@@ -62,6 +73,7 @@ export type AppInstallError =
   | "already_installed"
   | "insufficient_balance"
   | "wallet_inactive"
+  /** Can't happen with an EGP-only wallet; kept so the dashboard's error map still compiles (removed in task C). */
   | "wallet_not_usd";
 
 export type AppInstallResult = { success: true } | { success: false; error: AppInstallError };
@@ -81,7 +93,7 @@ const liveInstall = ({ sellerId, storeId, appKey }: AppTarget) =>
 async function charge(
   tx: Tx,
   target: AppTarget,
-  usdCents: number,
+  piastres: number,
   what: AppCharge,
   extra: { actorId?: string | null; orderId?: string | null; quantity?: number; metadata?: Record<string, unknown> } = {},
 ) {
@@ -107,12 +119,12 @@ async function charge(
     storeId: target.storeId,
     orderId: extra.orderId ?? null,
     type: "service_charge",
-    amount: appChargeAmount(usdCents, extra.quantity ?? 1),
-    currency: "USD",
+    amount: appChargeAmount(piastres, extra.quantity ?? 1),
+    currency: "EGP",
     referenceType,
     referenceId,
     description: APP_CHARGE_DESCRIPTIONS[target.appKey] ?? `App: ${target.appKey}`,
-    metadata: { appKey: target.appKey, model: what.model, usdCents, ...extra.metadata },
+    metadata: { appKey: target.appKey, model: what.model, piastres, ...extra.metadata },
     createdBy: extra.actorId ?? null,
     enforceNegativeLimit: true,
   });
@@ -154,7 +166,7 @@ function walletRefusal(error: unknown): "insufficient_balance" | "wallet_inactiv
 }
 
 /**
- * Installs an app. A paid one refuses before the USD switch. This is the
+ * Installs an app. A paid one refuses while billing is off. This is the
  * entry point for the dashboard; `resolveApp` is only for tests.
  */
 export async function installStoreApp(
@@ -163,11 +175,11 @@ export async function installStoreApp(
 ): Promise<AppInstallResult> {
   const app = resolveApp(input.appKey);
   if (!app || !app.live) return { success: false, error: "not_available" };
-  if (isPaidAppPricing(app.pricing) && !(await getBillingState()).usdLive) return { success: false, error: "not_live" };
+  if (isPaidAppPricing(app.pricing) && !(await getBillingState()).billingLive) return { success: false, error: "not_live" };
   return chargeAndInstallApp(input, app);
 }
 
-/** The install itself, below the USD switch check. Callers use `installStoreApp`. */
+/** The install itself, below the billing-live check. Callers use `installStoreApp`. */
 export async function chargeAndInstallApp(
   input: AppTarget & { actorId: string },
   app: BillableApp,
@@ -175,6 +187,11 @@ export async function chargeAndInstallApp(
 ): Promise<AppInstallResult> {
   const { pricing } = app;
   if (!isValidAppPricing(pricing)) return { success: false, error: "not_available" };
+  // The EGP price (the manifest's; a price with only usdCents is converted at the conversion rate).
+  const priceInPiastres = isPaidAppPricing(pricing)
+    ? appPricePiastres(pricing, pricing.piastres === undefined ? await legacyRate() : null)
+    : 0;
+  if (priceInPiastres === null) return { success: false, error: "not_available" };
   try {
     return await db.transaction(async (tx): Promise<AppInstallResult> => {
       const [store] = await tx
@@ -203,6 +220,7 @@ export async function chargeAndInstallApp(
           appKey: input.appKey,
           pricingModel: pricing.model,
           priceUsdCents: isPaidAppPricing(pricing) ? pricing.usdCents : 0,
+          pricePiastres: priceInPiastres,
           usageUnit: pricing.model === "usage" ? pricing.unit : null,
           currentPeriodStart: monthly ? now.toISOString() : null,
           currentPeriodEnd: monthly ? addOneMonth(now).toISOString() : null,
@@ -215,14 +233,14 @@ export async function chargeAndInstallApp(
 
       if (pricing.model === "one_time") {
         try {
-          await charge(tx, input, pricing.usdCents, { model: "one_time" }, { actorId: input.actorId });
+          await charge(tx, input, priceInPiastres, { model: "one_time" }, { actorId: input.actorId });
         } catch (error) {
           // A bought app stays bought: the claim is taken, so this reinstall is free.
           if (!(error instanceof DuplicateStoreWalletEntryError)) throw error;
         }
       } else if (monthly && !(app.freeWithPro && (await sellerOnPro(tx, input.sellerId, now)))) {
         // A free-with-Pro app on Pro starts its month with no charge; the next renewal decides again (F-110).
-        await charge(tx, input, pricing.usdCents, { model: "monthly", periodStart: now }, { actorId: input.actorId });
+        await charge(tx, input, priceInPiastres, { model: "monthly", periodStart: now }, { actorId: input.actorId });
       }
       return { success: true };
     });
@@ -276,10 +294,12 @@ export async function chargeAppUsage(target: AppTarget & { eventId: string; quan
     return await db.transaction(async (tx): Promise<AppUsageResult> => {
       const [install] = await tx.select().from(storeAppInstalls).where(liveInstall(target));
       if (!install || install.pricingModel !== "usage") return { charged: false, reason: "not_installed" };
+      const price = installPricePiastres(install, install.pricePiastres === null ? await legacyRate() : null);
+      if (price === null) return { charged: false, reason: "invalid" };
       await charge(
         tx,
         target,
-        install.priceUsdCents,
+        price,
         { model: "usage", eventId: target.eventId },
         { quantity, metadata: { unit: install.usageUnit, quantity } },
       );
@@ -341,8 +361,11 @@ export async function chargeStoreAppsForOrder(
     );
   for (const install of installs) {
     const target = { sellerId: order.sellerId, storeId: order.storeId, appKey: install.appKey };
+    // No EGP price and no conversion rate: nothing to charge, and the order never waits on it.
+    const price = installPricePiastres(install, install.pricePiastres === null ? await legacyRate() : null);
+    if (price === null) continue;
     try {
-      await charge(tx, target, install.priceUsdCents, { model: "per_order", orderId: order.orderId }, { orderId: order.orderId });
+      await charge(tx, target, price, { model: "per_order", orderId: order.orderId }, { orderId: order.orderId });
       counts.charged += 1;
       if (install.graceUntil) {
         await tx
@@ -382,12 +405,13 @@ export async function canPayStoreAppForOrder(target: AppTarget & { orderId: stri
         ),
       );
     if (paid) return true;
+    const price = installPricePiastres(install, install.pricePiastres === null ? await legacyRate() : null);
+    if (price === null) return false;
     const wallet = await getStoreWalletSummary(tx, target.sellerId);
-    const cents = (amount: string | null | undefined) => Math.round(Number(amount ?? 0) * 100);
+    const piastres = (amount: string | null | undefined) => Math.round(Number(amount ?? 0) * 100);
     if (
       wallet?.status === "active" &&
-      wallet.currency === "USD" &&
-      cents(wallet.balance) - install.priceUsdCents >= -cents(wallet.negativeLimit ?? DEFAULT_NEGATIVE_LIMIT)
+      piastres(wallet.balance) - price >= -piastres(wallet.negativeLimit ?? DEFAULT_NEGATIVE_LIMIT)
     ) {
       return true;
     }
@@ -420,8 +444,10 @@ export async function renewOneApp(
       if (!graceOver) return "skipped";
       // Per-order grace: nothing here retries a charge, so see whether the wallet can pay the next one.
       const wallet = await getStoreWalletSummary(tx, install.sellerId);
-      const walletCents = wallet ? Math.round(Number(wallet.balance) * 100) : 0;
-      if (wallet?.status === "active" && walletCents >= install.priceUsdCents) {
+      const walletPiastres = wallet ? Math.round(Number(wallet.balance) * 100) : 0;
+      const orderPrice = installPricePiastres(install, install.pricePiastres === null ? await legacyRate() : null);
+      if (orderPrice === null) return "skipped";
+      if (wallet?.status === "active" && walletPiastres >= orderPrice) {
         await tx.update(storeAppInstalls).set({ graceUntil: null, updatedAt: stamp }).where(eq(storeAppInstalls.id, install.id));
         return "renewed";
       }
@@ -437,8 +463,11 @@ export async function renewOneApp(
     const target = { sellerId: install.sellerId, storeId: install.storeId, appKey: install.appKey };
     // Free with Pro (F-110): Pro at the renewal date means a free month; after Pro, it is charged like any Free seller.
     const free = Boolean(app.freeWithPro) && (await sellerOnPro(tx, install.sellerId, now));
+    const monthlyPrice = free ? 0 : installPricePiastres(install, install.pricePiastres === null ? await legacyRate() : null);
+    // No EGP price and no conversion rate: leave the install alone for a later run.
+    if (monthlyPrice === null) return "skipped";
     try {
-      if (!free) await charge(tx, target, install.priceUsdCents, { model: "monthly", periodStart: periodEnd });
+      if (!free) await charge(tx, target, monthlyPrice, { model: "monthly", periodStart: periodEnd });
     } catch (error) {
       if (error instanceof DuplicateStoreWalletEntryError) {
         // Already charged for this period: only the dates were left behind.
@@ -466,10 +495,10 @@ export async function renewOneApp(
   });
 }
 
-/** The daily job (plan-renewals cron). Does nothing before the USD switch. One failure never stops the others. */
+/** The daily job (plan-renewals cron). Does nothing while billing is off. One failure never stops the others. */
 export async function renewDueApps(now: Date = new Date()): Promise<Record<AppRenewalOutcome | "failed", number>> {
   const counts = { renewed: 0, grace: 0, ended: 0, skipped: 0, failed: 0 };
-  if (!(await getBillingState()).usdLive) return counts;
+  if (!(await getBillingState()).billingLive) return counts;
   const stamp = now.toISOString();
   const due = await db
     .select({ id: storeAppInstalls.id })
@@ -498,7 +527,10 @@ export type StoreAppInstallSummary = {
   appKey: string;
   pricingModel: AppPricingModel;
   usageUnit: AppUsageUnit | null;
+  /** Deprecated, history: the USD price of an install from before the EGP conversion (removed in task C). */
   priceUsdCents: number;
+  /** The EGP price in piastres; null on an install the conversion did not fill. */
+  pricePiastres: number | null;
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;
   graceUntil: string | null;
@@ -512,6 +544,7 @@ export async function listStoreAppInstalls(sellerId: string, storeId: string): P
       pricingModel: storeAppInstalls.pricingModel,
       usageUnit: storeAppInstalls.usageUnit,
       priceUsdCents: storeAppInstalls.priceUsdCents,
+      pricePiastres: storeAppInstalls.pricePiastres,
       currentPeriodEnd: storeAppInstalls.currentPeriodEnd,
       cancelAtPeriodEnd: storeAppInstalls.cancelAtPeriodEnd,
       graceUntil: storeAppInstalls.graceUntil,

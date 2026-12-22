@@ -14,7 +14,7 @@ const ai = vi.hoisted(() => ({
   checkDailyCap: vi.fn(async () => ({ allowed: true, remaining: 5 })),
   autofillProduct: vi.fn(async () => ({ output: { ok: true }, cached: false })),
   recordAutofillPrompt: vi.fn(async () => {}),
-  usdLive: false,
+  billingLive: false,
   claimAiCredits: vi.fn(async () => ({ ok: true, reference: "ref-1" })),
   getAiCreditStatus: vi.fn(async () => ({ total: 42 })),
 }));
@@ -39,7 +39,7 @@ vi.mock("@workspace/lib/billing/credits", () => ({
   refundAiCredit: vi.fn(async () => {}),
 }));
 vi.mock("@workspace/lib/billing/credit-costs", () => ({ aiCreditCost: () => 1 }));
-vi.mock("@workspace/lib/billing/server", () => ({ getBillingState: async () => ({ usdLive: ai.usdLive }) }));
+vi.mock("@workspace/lib/billing/server", () => ({ getBillingState: async () => ({ billingLive: ai.billingLive }) }));
 vi.mock("@workspace/lib/products/ai-prompts/server", () => ({ recordAutofillPrompt: ai.recordAutofillPrompt }));
 vi.mock("@/app/[locale]/(main)/stores/[storeId]/products/add/ai/ai-autofill.server", () => ({ autofillProduct: ai.autofillProduct }));
 vi.mock("@/lib/stores/platform-switches.server", () => ({ isSwitchOn: async () => true }));
@@ -64,7 +64,7 @@ function request(storeId: string): NextRequest {
 beforeEach(() => {
   world = defaultWorld();
   vi.clearAllMocks();
-  ai.usdLive = false;
+  ai.billingLive = false;
 });
 
 describe("product autofill: whose AI allowance", () => {
@@ -84,7 +84,7 @@ describe("product autofill: whose AI allowance", () => {
   });
 
   it("the credit balance is the owner's to see: staff get none in the answer", async () => {
-    ai.usdLive = true;
+    ai.billingLive = true;
     const owner = await (await POST(request(STORE))).json();
     expect(owner.result.creditsRemaining).toBe(42);
     asStaff(world, "products");

@@ -30,6 +30,7 @@ import {
   isOrderMessageApp,
   ORDER_EMAILS_APP,
   orderStatusPackCents,
+  orderStatusPackPiastres,
   type OrderMessageApp,
   type OrderMessageSettings,
 } from "./order-messages.lib";
@@ -45,9 +46,9 @@ function logReadFailure(what: string, error: unknown) {
 
 // ── Status pack ──────────────────────────────────────────────────────────
 
-/** The pack as the install engine bills it: per order, at the manifest's price. */
+/** The pack as the install engine bills it: per order, at the manifest's EGP price (the USD one only fills the legacy column). */
 const statusPack: AppResolver = (key) =>
-  isOrderMessageApp(key) ? { key, pricing: { model: "per_order", usdCents: orderStatusPackCents(key) }, live: true } : null;
+  isOrderMessageApp(key) ? { key, pricing: { model: "per_order", usdCents: orderStatusPackCents(key), piastres: orderStatusPackPiastres(key) }, live: true } : null;
 
 /** Whether the store pays for this app's order status messages. Throws on a database error. */
 export async function isStatusPackOn(storeId: string, app: OrderMessageApp): Promise<boolean> {

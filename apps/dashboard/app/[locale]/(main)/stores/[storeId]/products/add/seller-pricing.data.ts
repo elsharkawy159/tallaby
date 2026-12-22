@@ -1,6 +1,5 @@
 import { db, eq, sellers } from "@workspace/db";
 import { getSellerProfile } from "@/lib/sellers/seller-profile.server";
-import { getBillingState } from "@workspace/lib/billing/server";
 import { DEFAULT_COMMISSION_RATE, type SellerPricingSettings } from "@/lib/utils/product-pricing.lib";
 import type { ProductStoreContext } from "@/lib/products/product-store.server";
 
@@ -44,12 +43,10 @@ async function loadOwnerPricingProfile(sellerId: string): Promise<PricingProfile
  * as before; a staff member gets the owner's (F-09d).
  */
 export async function loadSellerPricing(access: Pick<ProductStoreContext, "actor" | "seller">): Promise<SellerPricingSettings> {
-  const [profileResult, billing] = await Promise.all([
+  const profileResult =
     access.actor.kind === "staff"
-      ? loadOwnerPricingProfile(access.seller.sellerId).then((data) => (data ? { success: true as const, data } : { success: false as const }))
-      : getSellerProfile(),
-    getBillingState(),
-  ]);
+      ? await loadOwnerPricingProfile(access.seller.sellerId).then((data) => (data ? { success: true as const, data } : { success: false as const }))
+      : await getSellerProfile();
   const profile = profileResult.success ? (profileResult.data as PricingProfile) : null;
   return {
     commissionRate: profile?.commissionRate ?? DEFAULT_COMMISSION_RATE,
@@ -57,7 +54,6 @@ export async function loadSellerPricing(access: Pick<ProductStoreContext, "actor
     sellerFreeDelivery: profile?.freeDelivery ?? false,
     feeTrialStartedAt: profile?.feeTrialStartedAt ?? null,
     feeTrialEndsAt: profile?.feeTrialEndsAt ?? null,
-    feeBilling: { usdLive: billing.usdLive, marketRate: billing.marketRate },
     plan: profile?.plan ?? null,
     planExpiresAt: profile?.planExpiresAt ?? null,
     planGraceUntil: profile?.planGraceUntil ?? null,

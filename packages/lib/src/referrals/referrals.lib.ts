@@ -4,13 +4,14 @@
  *
  * A seller shares `tallaby.com/?ref=<code>`. Since 2026-11-12 (owner) every
  * seller who signs up through it earns the referrer EGP 100 once, when their
- * succeeded store-wallet top-ups first add up to $5 or more (0168). The older
+ * succeeded store-wallet top-ups first add up to EGP 200 or more (0168; it was $5 until the EGP wallet). The older
  * program, 25 % of each succeeded top-up, stays in code behind
  * `REFERRAL_PROGRAM` and earns nothing while it is off. Paid in cash by an
  * admin. Its own ledger: no wallet balance ever changes.
- * Money is integer piastres (EGP) or cents (USD) here; the DB stores numeric(10,2).
+ * Money is integer piastres (EGP) here, and US cents only for history; the DB stores numeric(10,2).
  */
 import { z } from "zod";
+import { REFERRAL_QUALIFYING_TOP_UP_PIASTRES } from "../billing/egp-prices.lib";
 
 // Self-contained (no ../fulfillment import): the proxies bundle this file.
 const EG_MOBILE_RE = /^01[0125][0-9]{8}$/;
@@ -34,7 +35,7 @@ export const REFERRAL_PROGRAM: ReferralProgram = "signup_bonus";
 export const REFERRAL_RATE_PERCENT = 25;
 /** EGP 100 per referred seller account, once (owner, 2026-11-12). */
 export const REFERRAL_SIGNUP_BONUS_PIASTRES = 10_000;
-/** $5 of succeeded top-ups earns the bonus. */
+/** Deprecated: the old $5 line. The bonus line is `REFERRAL_QUALIFYING_TOP_UP_PIASTRES` (EGP 200). Removed in task C (the dashboard affiliate card still reads it). */
 export const REFERRAL_SIGNUP_BONUS_THRESHOLD_USD_CENTS = 500;
 /** EGP 500, the smallest withdrawal (owner, 2026-10-29). No referral count is needed since 2026-11-12. */
 export const REFERRAL_MIN_PAYOUT_PIASTRES = 50_000;
@@ -72,24 +73,25 @@ export function availablePiastres(input: { earned: number; requestedOrPaid: numb
 }
 
 /**
- * Succeeded top-ups in US cents: the USD the wallet received, plus EGP-credited
- * top-ups from before the USD switch at the switch rate
- * (`billing_settings.conversion_rate`). Null when EGP credits exist but there
- * is no rate to measure them, so no bonus is guessed.
+ * Succeeded top-ups in piastres: the EGP credited, plus top-ups credited in USD
+ * from before the EGP conversion at `billing_settings.egp_conversion_rate`. Null
+ * when USD credits exist but there is no rate to measure them, so no bonus is guessed.
  */
-export function topUpsUsdCents(input: { usdCredited: string; egpCredited: string; rate: number | null }): number | null {
+export function topUpsPiastres(input: { usdCredited: string; egpCredited: string; rate: number | string | null | undefined }): number | null {
+  const egp = toPiastres(input.egpCredited);
   const usdCents = toPiastres(input.usdCredited);
-  const egpPiastres = toPiastres(input.egpCredited);
-  if (egpPiastres === 0) return usdCents;
-  if (!input.rate || !(input.rate > 0)) return null;
-  return usdCents + Math.round((egpPiastres * 10_000) / Math.round(input.rate * 10_000));
+  if (usdCents === 0) return egp;
+  const rate = input.rate == null ? Number.NaN : Number(input.rate);
+  if (!Number.isFinite(rate) || rate <= 0) return null;
+  // cents x rate = piastres, rounded up to a whole piastre (same rule as legacyUsdCentsToPiastres; kept inline so this file stays self-contained).
+  return egp + Math.ceil((usdCents * Math.round(rate * 10_000)) / 10_000);
 }
 
-/** Whether this top-up takes the seller's total from below $5 to $5 or more. */
-export function signupBonusCrossed(input: { beforeUsdCents: number; thisUsdCents: number }): boolean {
+/** Whether this top-up takes the seller's total from below EGP 200 to EGP 200 or more. */
+export function signupBonusCrossed(input: { beforePiastres: number; thisPiastres: number }): boolean {
   return (
-    input.beforeUsdCents < REFERRAL_SIGNUP_BONUS_THRESHOLD_USD_CENTS &&
-    input.beforeUsdCents + input.thisUsdCents >= REFERRAL_SIGNUP_BONUS_THRESHOLD_USD_CENTS
+    input.beforePiastres < REFERRAL_QUALIFYING_TOP_UP_PIASTRES &&
+    input.beforePiastres + input.thisPiastres >= REFERRAL_QUALIFYING_TOP_UP_PIASTRES
   );
 }
 

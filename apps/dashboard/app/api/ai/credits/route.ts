@@ -16,7 +16,7 @@ export async function GET() {
   }
   const billing = await getBillingState();
   // No credits before the USD switch: the buttons run on the daily cap alone.
-  if (!billing.usdLive) return NextResponse.json({ live: false }, { headers: { "Cache-Control": "no-store" } });
+  if (!billing.billingLive) return NextResponse.json({ live: false }, { headers: { "Cache-Control": "no-store" } });
   const [credits, wallet] = await Promise.all([getAiCreditStatus(sellerId), getStoreWalletBalance(sellerId)]);
   const answer: AiPointsAnswer = {
     live: true,

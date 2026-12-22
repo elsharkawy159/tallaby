@@ -39,13 +39,13 @@ const DAY_MS = 86_400_000;
  * part (a succeeded top-up, a balance ever above zero, active Pro).
  */
 export function sellerTrialStatus(input: {
-  usdLive: boolean;
+  billingLive: boolean;
   activated: boolean;
   hasPendingManualTopUp: boolean;
   createdAt: string | null | undefined;
   at?: Date;
 }): SellerTrialStatus {
-  if (!input.usdLive || input.activated) return { state: "activated", endsAt: null };
+  if (!input.billingLive || input.activated) return { state: "activated", endsAt: null };
   const at = input.at ?? new Date();
   const endsAt = new Date(orderGraceStart(input.createdAt).getTime() + orderGraceDays(input.createdAt) * DAY_MS);
   const state: SellerTrialState =

@@ -25,27 +25,27 @@ import { isPaidActive } from "./billing.lib";
  * ORDER_GRACE_START_FLOOR (so every seller not activated on 2026-11-09 counts
  * from then), and ends at the earlier of its days later or the seller's second
  * real order since it started. Sellers created before SHORT_GRACE_FROM get
- * ORDER_GRACE_DAYS (14); from SHORT_GRACE_FROM, ORDER_GRACE_DAYS_SHORT (7); from
- * NEW_GRACE_FROM, ORDER_GRACE_DAYS_NEW (3). The length is the only difference
- * between the groups. Before the USD switch nothing applies.
+ * ORDER_GRACE_DAYS; from SHORT_GRACE_FROM, ORDER_GRACE_DAYS_SHORT; from
+ * NEW_GRACE_FROM, ORDER_GRACE_DAYS_NEW. Every cohort gets 3 days since the EGP switch (owner, 2026-12-22); the three names and dates stay so no import breaks. Before billing is live
+ * nothing applies.
  */
-export const ORDER_GRACE_DAYS = 14;
+export const ORDER_GRACE_DAYS = 3;
 /** The window of sellers created from SHORT_GRACE_FROM until NEW_GRACE_FROM. */
-export const ORDER_GRACE_DAYS_SHORT = 7;
+export const ORDER_GRACE_DAYS_SHORT = 3;
 /** The window of sellers created on or after NEW_GRACE_FROM: what tallaby.com promises a new seller (owner, 2026-12-03). */
 export const ORDER_GRACE_DAYS_NEW = 3;
 /** 2026-11-09 00:00 Cairo: the owner's decision; nobody's grace starts earlier. */
 export const ORDER_GRACE_START_FLOOR = "2026-11-09T00:00:00+02:00";
 /**
- * Sellers created at or after this instant (Cairo) get the 7-day window; earlier
- * ones get 14 days (owner, 2026-11-15). Either way the stores go offline when
+ * Cohort boundary (owner, 2026-11-15): once 7 days against 14, both 3 days now; earlier
+ * and later sellers differ only by name. Either way the stores go offline when
  * the days run out (owner, 2026-11-17).
  */
 export const SHORT_GRACE_FROM = "2026-11-16T00:00:00+02:00";
 /**
  * Sellers created at or after this instant (Cairo) get the 3-day window (owner,
  * 2026-12-03: "new stores who sign up after next deployment"). It must not be
- * earlier than the deploy: a seller who was promised 7 days keeps them. Deploying
+ * earlier than the deploy. Deploying
  * later than this? Move it to the deploy time first.
  */
 export const NEW_GRACE_FROM = "2026-12-04T00:00:00+02:00";
@@ -88,7 +88,7 @@ export const ORDERS_UNLOCKED: OrderLock = {
 };
 
 export type ActivationInput = {
-  usdLive: boolean;
+  billingLive: boolean;
   seller: { plan: string | null; planExpiresAt: string | null; planGraceUntil: string | null } | null;
   hasTopUp: boolean;
   /** The balance is above zero now, or a USD ledger entry once left it above zero. */
@@ -98,7 +98,7 @@ export type ActivationInput = {
 
 /** Activated for good, or nothing applies (before the switch, or no seller row). */
 export function isActivated(input: ActivationInput): boolean {
-  if (!input.usdLive || !input.seller) return true;
+  if (!input.billingLive || !input.seller) return true;
   return isPaidActive(input.seller, input.at) || input.hasTopUp || input.hasHadPositiveBalance;
 }
 
@@ -114,7 +114,7 @@ function validDate(value: string | null | undefined): Date | null {
   return date && Number.isFinite(date.getTime()) ? date : null;
 }
 
-/** The length of this seller's grace window in days. Unknown sign-up = 14. In SQL: trialEndSql (order-lock.server.ts). */
+/** The length of this seller's grace window in days. Unknown sign-up = ORDER_GRACE_DAYS. In SQL: trialEndSql (order-lock.server.ts). */
 export function orderGraceDays(sellerCreatedAt: string | null | undefined): number {
   const created = validDate(sellerCreatedAt)?.getTime();
   if (created === undefined) return ORDER_GRACE_DAYS;

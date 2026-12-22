@@ -32,7 +32,7 @@ export type AppCenterStoreState = {
   /** Google OAuth env present: Google Sheets can't connect without it. */
   googleSheetsEnabled: boolean;
   /** The USD switch (0136): a paid app can't be bought before it. */
-  usdLive: boolean;
+  billingLive: boolean;
   /** The admin's WhatsApp switch (F-109, 0180). Off or unknown: the WhatsApp app is "Coming soon". */
   whatsappLive?: boolean;
   /** The seller's Pro plan is active (effectivePlanId is `pro`; Basic doesn't count): a free-with-Pro app costs nothing (F-110). */
@@ -92,7 +92,7 @@ export function appState(app: StoreApp, store: AppCenterStoreState): AppState {
   const hasInstallRow = Boolean(install);
   const installed = available && (isStoreAppDefaultInstalled(app) || connected || hasInstallRow);
   const pricing = storeAppPricing(app);
-  const paidLocked = isPaidAppPricing(pricing) && !store.usdLive && !hasInstallRow;
+  const paidLocked = isPaidAppPricing(pricing) && !store.billingLive && !hasInstallRow;
   const freeWithPro = isStoreAppFreeWithPro(app) && store.isPro === true;
   // A hint only: the install engine checks the wallet again and decides. A removed app still
   // in its paid month reinstalls for free, so it never asks for a top-up. Only the models

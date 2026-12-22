@@ -31,8 +31,8 @@ const actionLimiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
 
 
 /** The seller's AI credits now, read after the turn's claim or refund settled. Never cached; null before the USD switch or when the read fails. */
-async function creditsLeft(sellerId: string, usdLive: boolean): Promise<number | null> {
-  if (!usdLive) return null;
+async function creditsLeft(sellerId: string, billingLive: boolean): Promise<number | null> {
+  if (!billingLive) return null;
   return getAiCreditStatus(sellerId)
     .then((status) => status.total)
     .catch(() => null);
@@ -97,7 +97,7 @@ export async function confirmEditWithAiAction(storeId: string, actionId: string)
     const done = await editWithAiRuntime(who.sellerId, who.storeId).confirmAction(ctx, actionId);
     console.info("[edit-with-ai] confirmed", { storeId: who.storeId, tool: done.tool, credits: done.creditsCharged, replayed: done.replayed });
     const billing = await getBillingState().catch(() => null);
-    return { success: true, data: { tool: done.tool, result: done.result, creditsUsed: done.creditsCharged, creditsRemaining: await creditsLeft(who.sellerId, billing?.usdLive === true) } };
+    return { success: true, data: { tool: done.tool, result: done.result, creditsUsed: done.creditsCharged, creditsRemaining: await creditsLeft(who.sellerId, billing?.billingLive === true) } };
   } catch (error) {
     const key = agentErrorKey(error);
     console.error("[edit-with-ai] confirm failed", { storeId: who.storeId, error: key });

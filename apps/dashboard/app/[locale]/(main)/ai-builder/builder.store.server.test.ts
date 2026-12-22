@@ -55,7 +55,7 @@ beforeEach(() => {
   mocks.sums = [];
   mocks.sqlValues = [];
   mocks.checkDailyCap.mockResolvedValue({ allowed: true });
-  mocks.getBillingState.mockResolvedValue({ usdLive: true });
+  mocks.getBillingState.mockResolvedValue({ billingLive: true });
   mocks.claimAiCredits.mockResolvedValue({ ok: true, reference: "ref-1" });
   delete process.env.AI_STORE_BUILDER_DAILY_BUDGET_USD;
 });

@@ -5,7 +5,6 @@ import { orders, orderItems, sellers } from "@workspace/db";
 import { eq, and, desc, sql, gte, lte, like, or, inArray, notInArray } from "drizzle-orm";
 import { creditSellerOnDelivery } from "@workspace/db/wallet";
 import { fulfillDigitalOrderItems } from "@workspace/lib/digital";
-import { getBillingState } from "@workspace/lib/billing/server";
 import { notifyOrderWhatsApp, sendOrderEventEmail } from "@workspace/lib/orders";
 import { sendDeliveredMetaPurchase } from "@workspace/lib/integrations/server";
 import {
@@ -405,11 +404,8 @@ export async function updateOrderPricing(orderId: string, input: unknown) {
         })
         .from(sellers)
         .where(inArray(sellers.id, sellerIds));
-      // An order from before the USD switch keeps its old fee rules (0136).
-      const hadUsdFee = existing.orderItems.some(
-        (item) => (item.metadata as { platformFee?: { feeUsdCents?: number } } | null)?.platformFee?.feeUsdCents !== undefined,
-      );
-      const feeBilling = hadUsdFee ? await getBillingState() : undefined;
+      // The fee is EGP only now (0217): an order still holding a USD-era snapshot is recomputed as EGP
+      // (a fee already charged under its claim stays charged; the claim is per order and seller).
       lineFees = computeOrderLineFees(
         existing.orderItems.map((item, index) => ({
           sellerId: item.sellerId,
@@ -417,7 +413,6 @@ export async function updateOrderPricing(orderId: string, input: unknown) {
         })),
         new Map(profiles.map((profile) => [profile.id, profile])),
         existing.createdAt ? new Date(existing.createdAt) : new Date(),
-        feeBilling,
       );
     }
 

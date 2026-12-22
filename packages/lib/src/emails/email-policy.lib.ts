@@ -92,7 +92,7 @@ export function orderNotificationChargeable(orderStatus: string | null | undefin
 }
 
 /**
- * Before the USD switch everything sends as it did, so a deploy changes nothing.
+ * While billing is off everything sends as it did, so a deploy changes nothing.
  * After it, the rules apply. Only "order_app" emails charge: the wallet's
  * per-order claim makes every email after an order's first a no-op.
  *
@@ -103,7 +103,7 @@ export function orderNotificationChargeable(orderStatus: string | null | undefin
 export function emailDecision(input: {
   type: AutomaticEmailType;
   storeId: string | null;
-  usdLive: boolean;
+  billingLive: boolean;
   subscribed: boolean;
   confirmationOff?: boolean;
   muted?: boolean;
@@ -111,7 +111,7 @@ export function emailDecision(input: {
   const rule = emailRule(input.type);
   if (input.muted && (rule === "store_order" || rule === "order_app")) return { action: "skip", reason: "muted" };
   if (input.confirmationOff && rule === "store_order") return { action: "skip", reason: "turned_off" };
-  if (rule === "keep" || rule === "manual" || !input.usdLive) return { action: "send", charge: false };
+  if (rule === "keep" || rule === "manual" || !input.billingLive) return { action: "send", charge: false };
   if (rule === "paused" || !input.storeId) return { action: "skip", reason: "paused" };
   if (rule === "store_order") return { action: "send", charge: false };
   if (!input.subscribed) return { action: "skip", reason: "not_subscribed" };

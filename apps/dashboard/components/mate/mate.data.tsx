@@ -19,6 +19,6 @@ export async function MateData() {
   if (!(await readRenderSwitch("mate_enabled").catch(() => false))) return null;
   const [billing, { selected }] = await Promise.all([loadBillingState(), getSellerStores()]);
   // sellers.id = users.id.
-  const credits = billing.usdLive ? await getAiCreditStatus(user.id).catch(() => null) : null;
+  const credits = billing.billingLive ? await getAiCreditStatus(user.id).catch(() => null) : null;
   return <MateLauncher initialPoints={credits?.total ?? null} selectedStoreId={selected?.id ?? null} />;
 }

@@ -51,7 +51,7 @@ export async function loadAppCenterState(
     ],
     requests,
     googleSheetsEnabled: isGoogleSheetsConfigured(),
-    usdLive: billing.usdLive,
+    billingLive: billing.billingLive,
     whatsappLive: whatsappGlobal.enabled,
     // Free-with-Pro apps (F-110) are a Pro feature: Basic pays for them like Free.
     isPro: seller ? effectivePlanId(seller) === "pro" : false,

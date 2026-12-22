@@ -1,4 +1,5 @@
 import { db, sql } from "@workspace/db";
+import { positiveBalanceEntrySql } from "../billing/billing.lib";
 import { trialEndSql } from "../billing/order-lock.server";
 import { parseIntegrationKey } from "../integrations/crypto.server";
 import { MANUAL_TOP_UP_METHODS } from "../store-wallet/top-up.lib";
@@ -68,7 +69,7 @@ export const activated = sql`(
   OR EXISTS (SELECT 1 FROM seller_wallet_top_ups t WHERE t.seller_id = s.id AND t.status = 'succeeded')
   OR EXISTS (SELECT 1 FROM wallet_transactions w WHERE w.seller_id = s.id AND w.type = 'top_up')
   OR EXISTS (SELECT 1 FROM seller_wallet sw WHERE sw.seller_id = s.id AND sw.balance > 0)
-  OR EXISTS (SELECT 1 FROM wallet_transactions w WHERE w.seller_id = s.id AND w.currency = 'USD' AND w.balance_after > 0)
+  OR EXISTS (SELECT 1 FROM wallet_transactions w WHERE w.seller_id = s.id AND ${sql.raw(positiveBalanceEntrySql("w"))})
 )`;
 
 /** A manual top-up of seller `s` waits for review (it keeps the stores online). */

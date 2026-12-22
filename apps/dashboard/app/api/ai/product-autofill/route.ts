@@ -124,7 +124,7 @@ export async function POST(request: NextRequest) {
   // Once credits are on (0136, F-57), Pro's 2,000 a month needs a higher abuse guard.
   const billing = await getBillingState().catch(() => null)
   if (!billing) return fail("failed")
-  const planRow = billing.usdLive
+  const planRow = billing.billingLive
     ? (await db.select({ plan: sellers.plan, planExpiresAt: sellers.planExpiresAt, planGraceUntil: sellers.planGraceUntil }).from(sellers).where(eq(sellers.id, accountId)))[0]
     : null
   const limit = planRow && isPaidActive(planRow) ? dailyLimit() * PRO_DAILY_MULTIPLIER : dailyLimit()
@@ -144,7 +144,7 @@ export async function POST(request: NextRequest) {
   let creditReference: string | null = null
   // The price comes from the credit table (F-136); a free feature takes nothing.
   const creditCost = aiCreditCost(AUTOFILL_FEATURE)
-  if (billing.usdLive && creditCost > 0) {
+  if (billing.billingLive && creditCost > 0) {
     const claim = await claimAiCredits(accountId, AUTOFILL_FEATURE, creditCost).catch((error: unknown) => {
       console.error("[ai] credit claim failed", error instanceof Error ? error.message : error)
       return null
@@ -174,7 +174,7 @@ export async function POST(request: NextRequest) {
       cached,
     })
     // The balance is the owner's account data: staff don't see it (owner-only, like the wallet).
-    const credits = billing.usdLive && !isStaff ? await getAiCreditStatus(accountId).catch(() => null) : null
+    const credits = billing.billingLive && !isStaff ? await getAiCreditStatus(accountId).catch(() => null) : null
     return NextResponse.json<ProductAutofillResponse>({
       ok: true,
       // A cached answer made no model call, so it does not use up a call.

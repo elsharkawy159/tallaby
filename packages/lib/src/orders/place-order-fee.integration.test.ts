@@ -25,7 +25,7 @@ describe.skipIf(!TEST_DATABASE_URL)('platform fee at order placement (integratio
   const sellerA = randomUUID() // regular, no trial
   const sellerB = randomUUID() // in trial
   const sellerC = randomUUID() // exempt
-  const sellerD = randomUUID() // order under EGP 5
+  const sellerD = randomUUID() // a small EGP 3 order
   const sellers = [sellerA, sellerB, sellerC, sellerD]
   const products: Record<string, string> = {}
   const couponIds: string[] = []
@@ -168,7 +168,7 @@ describe.skipIf(!TEST_DATABASE_URL)('platform fee at order placement (integratio
     await client.end()
   })
 
-  it('charges each seller its own fee: regular, trial, exempt and under EGP 5 (D22)', async () => {
+  it('charges each seller its own fee: regular, trial, exempt and under EGP 2 (D22)', async () => {
     const { order, line } = await place(
       await cart([
         ['a1', sellerA, '150.00', 2],
@@ -193,20 +193,21 @@ describe.skipIf(!TEST_DATABASE_URL)('platform fee at order placement (integratio
       expect(line(key).total).toBe(line(key).subtotal)
     }
 
-    // A: flat 5.00, split 300:50.
-    expect(line('a1')).toMatchObject({ commissionAmount: '4.29', sellerEarning: '295.71', commissionRate: 0.0143 })
-    expect(line('a2')).toMatchObject({ commissionAmount: '0.71', sellerEarning: '49.29', commissionRate: 0.0143 })
+    // A: flat 2.00 (EGP 2 since 2026-12-22), split 300:50; the snapshot is an EGP one with no USD amount.
+    expect(line('a1')).toMatchObject({ commissionAmount: '1.71', sellerEarning: '298.29', commissionRate: 0.0057 })
+    expect(line('a2')).toMatchObject({ commissionAmount: '0.29', sellerEarning: '49.71', commissionRate: 0.0057 })
     expect(line('a1').metadata).toMatchObject({
-      platformFee: { plan: 'flat_5', eligiblePiastres: 35_000, feePiastres: 500, trial: false, exempt: false },
+      platformFee: { plan: 'flat_5', eligiblePiastres: 35_000, feePiastres: 200, trial: false, exempt: false, currency: 'EGP' },
     })
+    expect((line('a1').metadata as { platformFee: Record<string, unknown> }).platformFee).not.toHaveProperty('feeUsdCents')
     // B: trial → 0.
     expect(line('b1')).toMatchObject({ commissionAmount: '0.00', sellerEarning: '1000.00', commissionRate: 0 })
     expect(line('b1').metadata).toMatchObject({ platformFee: { trial: true, feePiastres: 0 } })
     // C: exempt → 0.
     expect(line('c1')).toMatchObject({ commissionAmount: '0.00', sellerEarning: '40.00' })
     expect(line('c1').metadata).toMatchObject({ platformFee: { exempt: true, feePiastres: 0 } })
-    // D: EGP 3 order → fee capped at 3.00.
-    expect(line('d1')).toMatchObject({ commissionAmount: '3.00', sellerEarning: '0.00', commissionRate: 1 })
+    // D: EGP 3 order → the EGP 2 fee, under the cap.
+    expect(line('d1')).toMatchObject({ commissionAmount: '2.00', sellerEarning: '1.00', commissionRate: 0.6667 })
   })
 
   it("takes the fee on the seller's price after the seller's own coupon (D2)", async () => {
@@ -218,10 +219,10 @@ describe.skipIf(!TEST_DATABASE_URL)('platform fee at order placement (integratio
     expect(order.discountAmount).toBe('70.00')
     expect(line('a1')).toMatchObject({ discountAmount: '60.00', total: '240.00' })
     expect(line('a2')).toMatchObject({ discountAmount: '10.00', total: '40.00' })
-    // Flat 5.00 on the seller's price, split 240:40.
-    expect(line('a1')).toMatchObject({ commissionAmount: '4.29', sellerEarning: '235.71' })
-    expect(line('a2')).toMatchObject({ commissionAmount: '0.71', sellerEarning: '39.29' })
-    expect(line('a1').metadata).toMatchObject({ platformFee: { eligiblePiastres: 28_000, feePiastres: 500 } })
+    // Flat 2.00 on the seller's price, split 240:40.
+    expect(line('a1')).toMatchObject({ commissionAmount: '1.71', sellerEarning: '238.29' })
+    expect(line('a2')).toMatchObject({ commissionAmount: '0.29', sellerEarning: '39.71' })
+    expect(line('a1').metadata).toMatchObject({ platformFee: { eligiblePiastres: 28_000, feePiastres: 200 } })
   })
 
   it('does not lower the fee for a Tallaby-funded coupon (D2)', async () => {
@@ -230,8 +231,8 @@ describe.skipIf(!TEST_DATABASE_URL)('platform fee at order placement (integratio
     const { order, line } = await place(await cart([['a1', sellerA, '150.00', 2], ['a2', sellerA, '50.00', 1]]), code)
 
     expect(order.discountAmount).toBe('50.00')
-    expect(line('a1')).toMatchObject({ total: '300.00', commissionAmount: '4.29' })
-    expect(line('a2')).toMatchObject({ total: '50.00', commissionAmount: '0.71' })
+    expect(line('a1')).toMatchObject({ total: '300.00', commissionAmount: '1.71' })
+    expect(line('a2')).toMatchObject({ total: '50.00', commissionAmount: '0.29' })
   })
 
   /** A confirmed (not awaiting card payment) order, so the fee is taken at creation. */
@@ -255,10 +256,10 @@ describe.skipIf(!TEST_DATABASE_URL)('platform fee at order placement (integratio
       .from(s.walletTransactions)
       .where(and(eq(s.walletTransactions.sellerId, sellerId), eq(s.walletTransactions.orderId, orderId)))
 
-  it('takes the EGP 5 at creation and holds a repeat of the same order within 2 hours', async () => {
+  it('takes the EGP 2 at creation and holds a repeat of the same order within 2 hours', async () => {
     const first = await placeConfirmed(await cart([['d1', sellerD, '100.00', 1]]))
     expect(await feeEntries(sellerD, first.id)).toEqual([
-      { type: 'fee', amount: '-5.00', metadata: { chargedAt: 'placed' } },
+      { type: 'fee', amount: '-2.00', metadata: { chargedAt: 'placed' } },
     ])
 
     // Same phone, same items, minutes later: a duplicate, nothing until delivery.

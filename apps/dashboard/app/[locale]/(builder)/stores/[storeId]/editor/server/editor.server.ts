@@ -131,7 +131,7 @@ async function aiTranslateOffer(sellerId: string, storeId: string): Promise<{ cr
   const collected = await collectStoreSiteUntranslated(sellerId, storeId).catch(() => null);
   if (!collected?.success) return null;
   const cost = siteTranslateCredits(siteTranslateBatchCount(collected.data.texts));
-  if (!billing.usdLive) return { credits: null, cost };
+  if (!billing.billingLive) return { credits: null, cost };
   const status = await getAiCreditStatus(sellerId).catch(() => null);
   return status ? { credits: status.total, cost } : null;
 }

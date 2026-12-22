@@ -20,7 +20,7 @@ import {
 } from "./plan-transition.lib";
 
 /**
- * Basic and Pro, paid from the store wallet (ROADMAP.md F-55d; Basic plan
+ * Basic and Pro, paid in EGP piastres from the store wallet (ROADMAP.md F-55d; Basic plan
  * design, "Plan change charging"). Every charge claims
  * `plan:<seller>:<period start>`, so a retried renewal can't charge a period
  * twice. The decisions live in `plan-transition.lib.ts`; this file applies them
@@ -57,14 +57,14 @@ async function lockSeller(tx: Tx, sellerId: string): Promise<PlanSnapshot | unde
 async function chargePeriod(
   tx: Tx,
   sellerId: string,
-  charge: { plan: PaidPlanId; interval: PlanInterval; chargeCents: number; periodStart: Date },
+  charge: { plan: PaidPlanId; interval: PlanInterval; chargePiastres: number; periodStart: Date },
   actorId: string | null,
 ) {
   await postStoreWalletEntry(tx, {
     sellerId,
     type: "service_charge",
-    amount: `-${minorToAmount(charge.chargeCents)}`,
-    currency: "USD",
+    amount: `-${minorToAmount(charge.chargePiastres)}`,
+    currency: "EGP",
     referenceType: STORE_WALLET_REFERENCE_TYPES.plan,
     referenceId: `${sellerId}:${charge.periodStart.toISOString()}`,
     description: PLAN_LABEL[charge.plan],
@@ -98,7 +98,7 @@ export async function startPaidPlan(
   plan: PaidPlanId,
   interval: PlanInterval,
 ): Promise<PlanActionResult> {
-  if (!(await getBillingState()).usdLive) return { success: false, error: "not_live" };
+  if (!(await getBillingState()).billingLive) return { success: false, error: "not_live" };
   try {
     return await db.transaction(async (tx) => {
       const seller = await lockSeller(tx, sellerId);
@@ -269,7 +269,7 @@ export async function renewOnePlan(sellerId: string, now: Date = new Date()): Pr
 /** The daily job. One seller's failure never stops the others. */
 export async function renewDuePlans(now: Date = new Date()): Promise<Record<RenewalOutcome | "failed", number>> {
   const counts = { renewed: 0, grace: 0, ended: 0, skipped: 0, failed: 0 };
-  if (!(await getBillingState()).usdLive) return counts;
+  if (!(await getBillingState()).billingLive) return counts;
   const due = await db
     .select({ id: sellers.id })
     .from(sellers)

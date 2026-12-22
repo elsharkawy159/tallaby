@@ -87,9 +87,9 @@ export type GrantWelcomeGiftResult = { granted: boolean };
  * Throws only on a database or wallet error (e.g. a frozen wallet), in which
  * case nothing is written; callers that must not fail use grantWelcomeGiftSafely.
  *
- * No gift once the USD switch is live (owner, F-55b): the amount is EGP 100, and
- * the same figure posted to a USD wallet would be $100. Checked here as well as
- * on the eligible flag, so a seller row written by old code still gets nothing.
+ * No gift once billing is live (owner, F-55b; `billing_settings.billing_live`).
+ * Checked here as well as on the eligible flag, so a seller row written by old
+ * code still gets nothing.
  */
 export async function grantWelcomeGiftIfEligible(sellerId: string, q: typeof db = db): Promise<GrantWelcomeGiftResult> {
   return q.transaction(async (tx) => {
@@ -97,13 +97,13 @@ export async function grantWelcomeGiftIfEligible(sellerId: string, q: typeof db 
       await tx.execute(sql`
         SELECT s.welcome_gift_eligible AS eligible,
                EXISTS (SELECT 1 FROM seller_welcome_gifts g WHERE g.seller_id = s.id) AS has_gift,
-               coalesce((SELECT b.usd_live FROM billing_settings b WHERE b.id), false) AS usd_live
+               coalesce((SELECT b.billing_live FROM billing_settings b WHERE b.id), false) AS billing_live
           FROM sellers s
          WHERE s.id = ${sellerId}
          FOR UPDATE OF s
       `),
     );
-    if (!seller || seller.eligible !== true || seller.has_gift === true || seller.usd_live === true) return { granted: false };
+    if (!seller || seller.eligible !== true || seller.has_gift === true || seller.billing_live === true) return { granted: false };
 
     const storeId = await setupStoreId(tx, sellerId);
     if (!storeId) return { granted: false };
@@ -161,8 +161,9 @@ async function chargesSinceGrant(q: Queryable, sellerId: string, grantedAt: stri
   const [row] = rowsOf(
     await q.execute(sql`
       SELECT coalesce(sum(
-               CASE WHEN t.currency = 'USD' OR b.conversion_rate IS NULL THEN t.amount
-                    ELSE round(t.amount / b.conversion_rate, 2) END
+               CASE WHEN t.currency = 'EGP' THEN t.amount
+                    WHEN b.egp_conversion_rate IS NULL THEN 0
+                    ELSE round(t.amount * b.egp_conversion_rate, 2) END
              ), 0)::text AS total
         FROM wallet_transactions t
         LEFT JOIN billing_settings b ON b.id
@@ -345,7 +346,7 @@ export async function runWelcomeGiftJob(q: typeof db = db): Promise<WelcomeGiftJ
     await q.execute(sql`
       SELECT s.id FROM sellers s
        WHERE s.welcome_gift_eligible
-         AND NOT coalesce((SELECT b.usd_live FROM billing_settings b WHERE b.id), false)
+         AND NOT coalesce((SELECT b.billing_live FROM billing_settings b WHERE b.id), false)
          AND NOT EXISTS (SELECT 1 FROM seller_welcome_gifts g WHERE g.seller_id = s.id)
          AND EXISTS (SELECT 1 FROM stores st WHERE st.seller_id = s.id AND st.deleted_at IS NULL AND st.site_status = 'published')
     `),

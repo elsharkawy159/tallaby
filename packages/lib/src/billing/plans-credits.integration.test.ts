@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 
 /**
  * Pro renewal and AI credits against staging (ROADMAP.md F-55d, F-57). Uses its
- * own throwaway seller on a USD wallet; usd_live itself stays off, so only the
+ * own throwaway seller on an EGP wallet (0217); billing_live itself stays off, so only the
  * entry points that don't read the switch run here. Runs only when
  * TEST_DATABASE_URL is set; never point it at production.
  */
@@ -12,14 +12,14 @@ if (TEST_DATABASE_URL) process.env.DATABASE_URL = TEST_DATABASE_URL;
 
 // The real switch stays off; this flag makes only getBillingState answer "live", for the lock tests.
 // `fail` makes the state read throw, so getOrderLock fails open.
-const billing = vi.hoisted(() => ({ usdLive: false, fail: false }));
+const billing = vi.hoisted(() => ({ billingLive: false, fail: false }));
 vi.mock("./billing.server", async (original) => {
   const actual = await original<typeof import("./billing.server")>();
   return {
     ...actual,
     getBillingState: async () => {
       if (billing.fail) throw new Error("boom");
-      return { ...(await actual.getBillingState()), usdLive: billing.usdLive };
+      return { ...(await actual.getBillingState()), billingLive: billing.billingLive };
     },
   };
 });
@@ -33,9 +33,9 @@ describe.skipIf(!TEST_DATABASE_URL)("plans and credits (integration)", { timeout
     ...(await import("./ai-credits.server")),
   });
 
-  const setBalance = async (usd: string) => {
+  const setBalance = async (egp: string) => {
     const { db, sellerWallet, eq } = await load();
-    await db.update(sellerWallet).set({ balance: usd }).where(eq(sellerWallet.sellerId, sellerId));
+    await db.update(sellerWallet).set({ balance: egp }).where(eq(sellerWallet.sellerId, sellerId));
   };
   const balance = async () => {
     const { db, sellerWallet, eq } = await load();
@@ -65,7 +65,7 @@ describe.skipIf(!TEST_DATABASE_URL)("plans and credits (integration)", { timeout
       INSERT INTO sellers (id, business_name, display_name, slug, support_email, status)
       SELECT ${id}, 'QA credits', 'QA credits', ${`qa-${id.slice(0, 8)}`}, ${email}, 'approved'
       FROM sellers LIMIT 1`);
-    await db.insert(sellerWallet).values({ sellerId: id, balance: "0", currency: "USD" }).onConflictDoUpdate({ target: sellerWallet.sellerId, set: { currency: "USD", balance: "0" } });
+    await db.insert(sellerWallet).values({ sellerId: id, balance: "0", currency: "EGP" }).onConflictDoUpdate({ target: sellerWallet.sellerId, set: { currency: "EGP", balance: "0" } });
   };
 
   beforeAll(() => createSeller(sellerId), 120_000);
@@ -77,14 +77,14 @@ describe.skipIf(!TEST_DATABASE_URL)("plans and credits (integration)", { timeout
 
   it("renews from the wallet, once per period", async () => {
     const { renewOnePlan } = await load();
-    await setBalance("100.00");
+    await setBalance("2000.00");
     const end = new Date(Date.now() - 3_600_000).toISOString();
     await setPro(end);
     expect(await renewOnePlan(sellerId)).toBe("renewed");
-    expect(await balance()).toBe(71);
+    expect(await balance()).toBe(501); // Pro is EGP 1,499 a month
     expect(new Date((await plan()).planExpiresAt!).getTime()).toBeGreaterThan(Date.now());
     expect(await renewOnePlan(sellerId)).toBe("skipped");
-    expect(await balance()).toBe(71);
+    expect(await balance()).toBe(501);
   });
 
   it("gives 3 days' grace, recovers when topped up, and ends after grace", async () => {
@@ -97,10 +97,10 @@ describe.skipIf(!TEST_DATABASE_URL)("plans and credits (integration)", { timeout
     expect((await plan()).planGraceUntil).not.toBeNull();
     expect(await balance()).toBe(1);
 
-    await setBalance("40.00");
+    await setBalance("2000.00");
     expect(await renewOnePlan(sellerId)).toBe("renewed");
     expect((await plan()).planGraceUntil).toBeNull();
-    expect(await balance()).toBe(11);
+    expect(await balance()).toBe(501);
 
     await setBalance("1.00");
     await setPro(end, { planGraceUntil: new Date(Date.now() - 1000).toISOString() });
@@ -215,20 +215,20 @@ describe.skipIf(!TEST_DATABASE_URL)("plans and credits (integration)", { timeout
 
   it("buys packs from the wallet, and refuses to go below zero", async () => {
     const { buyAiCreditPacks, getAiCreditStatus } = await load();
-    await setBalance("2.50");
+    await setBalance("125.00"); // a pack is EGP 50
     const start = (await getAiCreditStatus(sellerId)).purchasedRemaining;
     expect(await buyAiCreditPacks(sellerId, sellerId, 2)).toEqual({ success: true, credits: 200 });
-    expect(await balance()).toBe(0.5);
+    expect(await balance()).toBe(25);
     expect((await getAiCreditStatus(sellerId)).purchasedRemaining).toBe(start + 200);
     expect(await buyAiCreditPacks(sellerId, sellerId, 1)).toEqual({ success: false, error: "insufficient_balance" });
-    expect(await balance()).toBe(0.5);
+    expect(await balance()).toBe(25);
     expect(await buyAiCreditPacks(sellerId, sellerId, 0)).toEqual({ success: false, error: "invalid" });
   });
 
-  it("keeps the normal Free allowance before the USD switch, even with no top-up", async () => {
+  it("keeps the normal Free allowance while billing is off, even with no top-up", async () => {
     const { getAiCreditStatus } = await load();
     await setBalance("0");
-    billing.usdLive = false;
+    billing.billingLive = false;
     expect(await getAiCreditStatus(sellerId)).toMatchObject({ monthlyAllowance: 30, notActivated: false });
   });
 
@@ -255,7 +255,7 @@ describe.skipIf(!TEST_DATABASE_URL)("plans and credits (integration)", { timeout
     };
 
     afterEach(() => {
-      billing.usdLive = false;
+      billing.billingLive = false;
       billing.fail = false;
     });
 
@@ -265,7 +265,7 @@ describe.skipIf(!TEST_DATABASE_URL)("plans and credits (integration)", { timeout
       const week = cairoWeekKey();
       const id = randomUUID();
       await createSeller(id);
-      billing.usdLive = true;
+      billing.billingLive = true;
 
       // Locked: 3 a week, under its own key.
       expect(await getAiCreditStatus(id)).toMatchObject({ plan: "free", monthlyAllowance: 3, monthlyRemaining: 3, notActivated: true });
@@ -290,7 +290,7 @@ describe.skipIf(!TEST_DATABASE_URL)("plans and credits (integration)", { timeout
       const { cairoWeekKey } = await import("./billing.lib");
       const id = randomUUID();
       await createSeller(id);
-      billing.usdLive = true;
+      billing.billingLive = true;
       await getAiCreditStatus(id);
       await db.update(sellerAiCredits).set({ monthlyRemaining: 17 }).where(eq(sellerAiCredits.sellerId, id));
 
@@ -305,7 +305,7 @@ describe.skipIf(!TEST_DATABASE_URL)("plans and credits (integration)", { timeout
       const week = cairoWeekKey();
       const id = randomUUID();
       await createSeller(id);
-      billing.usdLive = true;
+      billing.billingLive = true;
 
       expect(await getAiCreditStatus(id)).toMatchObject({ monthlyAllowance: 3, monthlyRemaining: 3, notActivated: true });
       await claim(id, 1);
@@ -359,7 +359,7 @@ describe.skipIf(!TEST_DATABASE_URL)("plans and credits (integration)", { timeout
       const week = cairoWeekKey();
       const id = randomUUID();
       await createSeller(id);
-      billing.usdLive = false; // Before the USD switch the seller reads as activated: plain Free.
+      billing.billingLive = false; // While billing is off the seller reads as activated: plain Free.
       // The deploy day: 20 of the old 120 monthly credits left, and 7 bought.
       await db.insert(sellerAiCredits).values({ sellerId: id, monthlyRemaining: 20, monthlyPeriod: "free:2026-12", purchasedRemaining: 7 });
 
@@ -380,7 +380,7 @@ describe.skipIf(!TEST_DATABASE_URL)("plans and credits (integration)", { timeout
       const { cairoWeekKey } = await import("./billing.lib");
       const id = randomUUID();
       await createSeller(id);
-      billing.usdLive = false;
+      billing.billingLive = false;
       await db.insert(sellerAiCredits).values({ sellerId: id, monthlyRemaining: 95, monthlyPeriod: "free:2026-12", purchasedRemaining: 0 });
       expect(await getAiCreditStatus(id)).toMatchObject({ monthlyRemaining: 30 });
       expect(await grantRows(id, `free:${cairoWeekKey()}`)).toEqual([{ delta: -65 }]);
@@ -392,7 +392,7 @@ describe.skipIf(!TEST_DATABASE_URL)("plans and credits (integration)", { timeout
       const week = cairoWeekKey();
       const id = randomUUID();
       await createSeller(id);
-      billing.usdLive = false;
+      billing.billingLive = false;
       expect((await getAiCreditStatus(id)).monthlyRemaining).toBe(30);
       for (let i = 0; i < 20; i++) expect((await claimAiCredit(id, "qa")).ok).toBe(true);
 

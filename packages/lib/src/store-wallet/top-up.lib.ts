@@ -2,12 +2,13 @@
  * Store-wallet top-ups (PLAN.md §13.4, P6-09/P6-10). Pure.
  */
 import { z } from "zod";
+import { TOP_UP_MAX_PIASTRES, TOP_UP_MIN_PIASTRES } from "../billing/egp-prices.lib";
 import { EGYPT_MOBILE_REGEX } from "../fulfillment/validate";
 
-/** D23, raised to EGP 100 by the owner (2026-10-18): EGP 100 to EGP 20,000 per top-up. */
-export const STORE_TOP_UP_MIN_EGP = 100;
-export const STORE_TOP_UP_MIN_PIASTRES = STORE_TOP_UP_MIN_EGP * 100;
-export const STORE_TOP_UP_MAX_PIASTRES = 2_000_000;
+/** EGP 200 to EGP 20,000 per top-up (owner, 2026-12-22; it was EGP 100 before). The constants live in egp-prices.lib. */
+export const STORE_TOP_UP_MIN_EGP = TOP_UP_MIN_PIASTRES / 100;
+export const STORE_TOP_UP_MIN_PIASTRES = TOP_UP_MIN_PIASTRES;
+export const STORE_TOP_UP_MAX_PIASTRES = TOP_UP_MAX_PIASTRES;
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const REFERENCE_RE = new RegExp(`^stopup_(${UUID})$`, "i");
@@ -23,17 +24,20 @@ export function parseStoreTopUpReference(reference: string | null | undefined): 
   return match ? match[1]!.toLowerCase() : null;
 }
 
-/** What a succeeded top-up puts in the wallet: the saved credit, or the EGP paid on an old one (0136). */
-export function topUpCredit(topUp: { amount: string; creditAmount: string | null; creditCurrency: string | null }): {
+/**
+ * What a top-up puts in the wallet: the EGP paid, always (wallets are EGP since 0217, no VAT on
+ * top-ups). The USD credit columns of a top-up from before the conversion are history; `billing_switch_to_egp`
+ * clears them on the ones still waiting. The `currency` type keeps its USD member only for callers that
+ * still compare it (removed in task C of docs/plans/egp-pricing.md).
+ */
+export function topUpCredit(topUp: { amount: string; creditAmount?: string | null; creditCurrency?: string | null }): {
   amount: string;
   currency: "EGP" | "USD";
 } {
-  return topUp.creditAmount && topUp.creditCurrency === "USD"
-    ? { amount: topUp.creditAmount, currency: "USD" }
-    : { amount: topUp.amount, currency: "EGP" };
+  return { amount: topUp.amount, currency: "EGP" };
 }
 
-/** The EGP a referral commission is worked out on: what was paid, before any tax. */
+/** The EGP a referral commission is worked out on: what was paid. Top-ups carry no tax now; a leftover `taxAmount` of an old row is still taken out. */
 export function topUpCommissionBase(topUp: { amount: string; taxAmount: string | null }): string {
   const paid = Math.round(Number(topUp.amount) * 100);
   const tax = topUp.taxAmount ? Math.round(Number(topUp.taxAmount) * 100) : 0;

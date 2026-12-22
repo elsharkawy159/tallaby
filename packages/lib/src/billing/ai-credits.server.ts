@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { aiCreditLedger, db, eq, sellerAiCredits, sellers, sql } from "@workspace/db";
 import { postStoreWalletEntry, STORE_WALLET_REFERENCE_TYPES, StoreWalletLimitError } from "@workspace/db/wallet";
 import { aiCreditAllowance, isOlderPeriod, nextWeeklyCredits } from "./ai-credits.lib";
-import { cairoWeekKey, CREDIT_PACK_CREDITS, CREDIT_PACK_USD_CENTS, effectivePlanId, minorToAmount, nextWeekResetAt } from "./billing.lib";
+import { cairoWeekKey, CREDIT_PACK_CREDITS, CREDIT_PACK_PIASTRES, effectivePlanId, minorToAmount, nextWeekResetAt } from "./billing.lib";
 import { getOrderLock, trialDaysOver } from "./order-lock.server";
 import type { PlanId } from "../plans";
 
@@ -248,8 +248,8 @@ export async function buyAiCreditPacks(
       await postStoreWalletEntry(tx as Tx, {
         sellerId,
         type: "service_charge",
-        amount: `-${minorToAmount(packs * CREDIT_PACK_USD_CENTS)}`,
-        currency: "USD",
+        amount: `-${minorToAmount(packs * CREDIT_PACK_PIASTRES)}`,
+        currency: "EGP",
         referenceType: STORE_WALLET_REFERENCE_TYPES.aiCredits,
         referenceId: reference,
         description: `AI credits: ${credits}`,

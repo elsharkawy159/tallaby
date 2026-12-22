@@ -10,6 +10,7 @@
  */
 import type { SQL } from "drizzle-orm";
 import { db, sql } from "@workspace/db";
+import { positiveBalanceEntrySql } from "../billing/billing.lib";
 import { SELLER_AUDIENCE_SAMPLE, SELLER_BROADCAST_MAX, sellerAudienceSchema, sellerBroadcastSchema, type SellerAudience } from "./seller-broadcast.lib";
 import type { AdminResult } from "./admin.lib";
 import { AdminActorError, assertAdminActor, type Queryable } from "./guard.server";
@@ -68,13 +69,13 @@ export function sellerAudienceCondition(audience: SellerAudience): SQL {
       return sql`${base} AND ${walletBalance} <= 0`;
     case "not_activated":
       return sql`${base}
-        AND EXISTS (SELECT 1 FROM billing_settings b WHERE b.usd_live IS TRUE)
+        AND EXISTS (SELECT 1 FROM billing_settings b WHERE b.billing_live IS TRUE)
         AND NOT ${paidActive}
         AND NOT EXISTS (SELECT 1 FROM seller_wallet_top_ups t WHERE t.seller_id = s.id AND t.status = 'succeeded')
         AND NOT EXISTS (SELECT 1 FROM wallet_transactions wt WHERE wt.seller_id = s.id AND wt.type = 'top_up')
         AND ${walletBalance} <= 0
         AND NOT EXISTS (SELECT 1 FROM wallet_transactions wt
-          WHERE wt.seller_id = s.id AND wt.currency = 'USD' AND wt.balance_after > 0)`;
+          WHERE wt.seller_id = s.id AND ${sql.raw(positiveBalanceEntrySql("wt"))})`;
     case "tallaby_pay_not_connected":
       return sql`${base} AND ${hasLiveStore}
         AND NOT EXISTS (SELECT 1 FROM stores st JOIN store_integrations si ON si.store_id = st.id AND si.seller_id = s.id

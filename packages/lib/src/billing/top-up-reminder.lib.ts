@@ -43,15 +43,15 @@ export type TopUpReminderCandidate = {
 const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
 
-/** Whether this seller gets the reminder now. Before the USD switch nobody does. */
-export function isTopUpReminderDue(candidate: TopUpReminderCandidate, usdLive: boolean, now: Date = new Date()): boolean {
-  if (!usdLive || candidate.alreadyReminded || candidate.hasPendingManualTopUp) return false;
+/** Whether this seller gets the reminder now. While billing is off nobody does. */
+export function isTopUpReminderDue(candidate: TopUpReminderCandidate, billingLive: boolean, now: Date = new Date()): boolean {
+  if (!billingLive || candidate.alreadyReminded || candidate.hasPendingManualTopUp) return false;
   const created = new Date(candidate.firstStoreCreatedAt).getTime();
   if (!Number.isFinite(created)) return false;
   const age = now.getTime() - created;
   if (age < TOP_UP_REMINDER_AFTER_HOURS * HOUR_MS || age > TOP_UP_REMINDER_WINDOW_DAYS * DAY_MS) return false;
   return !isActivated({
-    usdLive,
+    billingLive,
     seller: { plan: candidate.plan, planExpiresAt: candidate.planExpiresAt, planGraceUntil: candidate.planGraceUntil },
     hasTopUp: candidate.hasTopUp,
     hasHadPositiveBalance: candidate.hasHadPositiveBalance,

@@ -15,7 +15,7 @@ import {
   referralShareUrl,
   signupBonusCrossed,
   toPiastres,
-  topUpsUsdCents,
+  topUpsPiastres,
   withdrawBlockReason,
 } from "./referrals.lib";
 
@@ -47,23 +47,25 @@ describe("sign-up bonus program (owner, 2026-11-12)", () => {
     expect(REFERRAL_SIGNUP_BONUS_PIASTRES).toBe(10_000);
   });
 
-  it("totals wallet-credited USD, converting old EGP-credited top-ups at the switch rate", () => {
-    expect(topUpsUsdCents({ usdCredited: "3.00", egpCredited: "0", rate: 53.9007 })).toBe(300);
-    // EGP 107.80 at 53.9007 = $2.00.
-    expect(topUpsUsdCents({ usdCredited: "3.00", egpCredited: "107.80", rate: 53.9007 })).toBe(500);
-    expect(topUpsUsdCents({ usdCredited: "0", egpCredited: "0", rate: null })).toBe(0);
-    // EGP credits cannot be measured without a rate.
-    expect(topUpsUsdCents({ usdCredited: "5.00", egpCredited: "100.00", rate: null })).toBeNull();
+  it("totals piastres: EGP credits as they are, old USD credits at the conversion rate rounded up", () => {
+    expect(topUpsPiastres({ usdCredited: "0", egpCredited: "150.00", rate: 53.9007 })).toBe(15_000);
+    // $3.00 = 300 cents x 53.9007 = 16170.21 piastres, rounded up to 16171.
+    expect(topUpsPiastres({ usdCredited: "3.00", egpCredited: "0", rate: 53.9007 })).toBe(16_171);
+    expect(topUpsPiastres({ usdCredited: "3.00", egpCredited: "100.00", rate: "53.9007" })).toBe(26_171);
+    expect(topUpsPiastres({ usdCredited: "0", egpCredited: "0", rate: null })).toBe(0);
+    // EGP credits need no rate; USD history cannot be measured without one.
+    expect(topUpsPiastres({ usdCredited: "0", egpCredited: "100.00", rate: null })).toBe(10_000);
+    expect(topUpsPiastres({ usdCredited: "5.00", egpCredited: "100.00", rate: null })).toBeNull();
   });
 
-  it("is earned only by the top-up that crosses from below $5 to $5 or more", () => {
-    expect(signupBonusCrossed({ beforeUsdCents: 0, thisUsdCents: 499 })).toBe(false);
-    expect(signupBonusCrossed({ beforeUsdCents: 0, thisUsdCents: 500 })).toBe(true);
-    // Cumulative: $2 then $3.
-    expect(signupBonusCrossed({ beforeUsdCents: 200, thisUsdCents: 300 })).toBe(true);
-    // Already at $5 before (paid by percentage, or a later top-up): never again.
-    expect(signupBonusCrossed({ beforeUsdCents: 500, thisUsdCents: 1000 })).toBe(false);
-    expect(signupBonusCrossed({ beforeUsdCents: 900, thisUsdCents: 500 })).toBe(false);
+  it("is earned only by the top-up that crosses from below EGP 200 to EGP 200 or more", () => {
+    expect(signupBonusCrossed({ beforePiastres: 0, thisPiastres: 19_999 })).toBe(false);
+    expect(signupBonusCrossed({ beforePiastres: 0, thisPiastres: 20_000 })).toBe(true);
+    // Cumulative: EGP 80 then EGP 120.
+    expect(signupBonusCrossed({ beforePiastres: 8_000, thisPiastres: 12_000 })).toBe(true);
+    // Already at EGP 200 before (paid by percentage, or a later top-up): never again.
+    expect(signupBonusCrossed({ beforePiastres: 20_000, thisPiastres: 50_000 })).toBe(false);
+    expect(signupBonusCrossed({ beforePiastres: 90_000, thisPiastres: 20_000 })).toBe(false);
   });
 });
 

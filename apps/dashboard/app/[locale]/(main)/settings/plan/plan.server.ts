@@ -24,7 +24,7 @@ const intervalSchema = z.enum(["monthly", "yearly"]);
 async function run(action: (seller: { sellerId: string; userId: string }) => Promise<PlanActionState>): Promise<PlanActionState> {
   try {
     const seller = await requireSeller({ forWrite: true });
-    if (!(await getBillingState()).usdLive) return { success: false, error: "not_live" };
+    if (!(await getBillingState()).billingLive) return { success: false, error: "not_live" };
     const result = await action(seller);
     if (result.success) {
       revalidateDashboardPath("/settings/plan");

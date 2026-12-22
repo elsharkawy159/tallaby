@@ -45,7 +45,7 @@ import {
 import { buildSellersWhere } from "./sellers.query";
 import { getSellerWhatsAppMessages } from "./seller-message.server";
 import { sellerTrialStatus } from "./seller-trial.lib";
-import { sellerActivatedSql, sellerPendingManualTopUpSql, sellersTrialColumns, usdLiveSql } from "./seller-trial.query";
+import { sellerActivatedSql, sellerPendingManualTopUpSql, sellersTrialColumns, billingLiveSql } from "./seller-trial.query";
 import type {
   HeardAboutUsCount,
   Seller,
@@ -165,7 +165,7 @@ export async function getSellers(query: SellersQuery = {}) {
         storeCount: sql<number>`(SELECT count(*)::int FROM stores st WHERE st.seller_id = ${sellers.id} AND st.deleted_at IS NULL)`,
         lastOrderAt: sql<string | null>`(SELECT max(oi.created_at)::text FROM order_items oi WHERE oi.seller_id = ${sellers.id})`,
         // The trial before a top-up (seller-trial.lib.ts), in this query: no per-row round trip.
-        usdLive: sql<boolean>`${usdLiveSql}`,
+        billingLive: sql<boolean>`${billingLiveSql}`,
         activated: sql<boolean>`${sellerActivatedSql(sellersTrialColumns)}`,
         hasPendingManualTopUp: sql<boolean>`${sellerPendingManualTopUpSql(sellers.id)}`,
       })
@@ -188,10 +188,10 @@ export async function getSellers(query: SellersQuery = {}) {
 
     // Cast the JSON fields to proper types
     const now = new Date();
-    const typedSellersData = sellersData.map(({ usdLive, activated, hasPendingManualTopUp, ...seller }) => ({
+    const typedSellersData = sellersData.map(({ billingLive, activated, hasPendingManualTopUp, ...seller }) => ({
       ...seller,
       trial: sellerTrialStatus({
-        usdLive: usdLive === true,
+        billingLive: billingLive === true,
         activated: activated === true,
         hasPendingManualTopUp: hasPendingManualTopUp === true,
         createdAt: seller.createdAt,

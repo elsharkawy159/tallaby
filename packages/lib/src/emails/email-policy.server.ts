@@ -27,17 +27,17 @@ export type { AutomaticEmailType, EmailDecision, EmailSendDecision, EmailSkipRea
  */
 export async function decideEmail(type: AutomaticEmailType, storeId: string | null, orderId?: string): Promise<EmailDecision> {
   const rule = emailRule(type);
-  if (rule === "keep" || rule === "manual") return emailDecision({ type, storeId, usdLive: false, subscribed: false });
+  if (rule === "keep" || rule === "manual") return emailDecision({ type, storeId, billingLive: false, subscribed: false });
   const muted = orderId && (rule === "store_order" || rule === "order_app") ? await isOrderCustomerMuted(orderId) : false;
   if (rule === "store_order" && storeId) {
     const { enabled, confirmation } = await getOrderEmailSwitches(storeId);
-    return emailDecision({ type, storeId, usdLive: true, subscribed: false, confirmationOff: !enabled || !confirmation, muted });
+    return emailDecision({ type, storeId, billingLive: true, subscribed: false, confirmationOff: !enabled || !confirmation, muted });
   }
   try {
-    const { usdLive } = await getBillingState();
+    const { billingLive } = await getBillingState();
     let subscribed = false;
-    if (usdLive && rule === "order_app" && storeId) subscribed = await isStatusPackOn(storeId, ORDER_EMAILS_APP);
-    return emailDecision({ type, storeId, usdLive, subscribed, muted });
+    if (billingLive && rule === "order_app" && storeId) subscribed = await isStatusPackOn(storeId, ORDER_EMAILS_APP);
+    return emailDecision({ type, storeId, billingLive, subscribed, muted });
   } catch (error) {
     logServerError("email", "email policy check failed", { type, storeId }, error);
     return { action: "skip", reason: "check_failed" };

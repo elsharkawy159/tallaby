@@ -20,7 +20,7 @@ vi.mock("@/lib/auth/require-seller.server", () => ({ loadSeller: h.seller }));
 vi.mock("../../../wallet/store-wallet.server", () => ({ getStoreWalletBalance: h.wallet }));
 vi.mock("@workspace/lib/billing", () => ({ effectivePlanId: () => "pro" }));
 vi.mock("@workspace/lib/billing/apps", () => ({ listStoreAppInstalls: vi.fn(async () => []) }));
-vi.mock("@/lib/billing/billing-state.server", () => ({ loadBillingState: vi.fn(async () => ({ usdLive: true })) }));
+vi.mock("@/lib/billing/billing-state.server", () => ({ loadBillingState: vi.fn(async () => ({ billingLive: true })) }));
 vi.mock("@workspace/lib/integrations/server", () => ({
   listStoreAppRequests: vi.fn(async () => []),
   listStoreIntegrations: vi.fn(async () => [

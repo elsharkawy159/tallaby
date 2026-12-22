@@ -19,13 +19,13 @@ describe("loadWelcomeGiftWatch", () => {
 
   it("keeps the pop-up while the USD switch is off", async () => {
     getWelcomeGiftWatch.mockResolvedValue(unseen);
-    getBillingState.mockResolvedValue({ usdLive: false });
+    getBillingState.mockResolvedValue({ billingLive: false });
     expect(await loadWelcomeGiftWatch("s")).toEqual(unseen);
   });
 
   it("hides the pop-up once the USD switch is on", async () => {
     getWelcomeGiftWatch.mockResolvedValue({ state: "pending" });
-    getBillingState.mockResolvedValue({ usdLive: true });
+    getBillingState.mockResolvedValue({ billingLive: true });
     expect(await loadWelcomeGiftWatch("s")).toEqual({ state: "none" });
   });
 
@@ -37,13 +37,13 @@ describe("loadWelcomeGiftWatch", () => {
 
   // Billing is read once per request anyway; once the gift has ended the gift row isn't read.
   it("skips the gift read once the USD switch is on", async () => {
-    getBillingState.mockResolvedValue({ usdLive: true });
+    getBillingState.mockResolvedValue({ billingLive: true });
     expect(await loadWelcomeGiftWatch("s")).toEqual({ state: "none" });
     expect(getWelcomeGiftWatch).not.toHaveBeenCalled();
   });
 
   it("shows nothing when the gift read fails", async () => {
-    getBillingState.mockResolvedValue({ usdLive: false });
+    getBillingState.mockResolvedValue({ billingLive: false });
     getWelcomeGiftWatch.mockRejectedValue(new Error("no column"));
     expect(await loadWelcomeGiftWatch("s")).toEqual({ state: "none" });
   });

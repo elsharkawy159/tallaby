@@ -3,6 +3,9 @@ import {
   APP_USAGE_UNITS,
   appChargeAmount,
   appChargeReference,
+  appPricePiastres,
+  installPricePiastres,
+  roundUpToHalfPound,
   isPaidAppPricing,
   isValidAppPricing,
   isValidAppUsageEvent,
@@ -34,6 +37,33 @@ describe("app pricing", () => {
     expect(appChargeAmount(2900)).toBe("-29.00");
     expect(appChargeAmount(3)).toBe("-0.03");
     expect(appChargeAmount(7, 3)).toBe("-0.21");
+  });
+
+  it("takes an EGP price as it is and checks it", () => {
+    expect(isValidAppPricing({ model: "monthly", usdCents: 100, piastres: 5000 })).toBe(true);
+    expect(isValidAppPricing({ model: "monthly", usdCents: 100, piastres: 0 })).toBe(false);
+    expect(isValidAppPricing({ model: "monthly", usdCents: 100, piastres: 50.5 })).toBe(false);
+    expect(appChargeAmount(5000)).toBe("-50.00");
+    expect(appChargeAmount(50, 3)).toBe("-1.50");
+  });
+
+  it("rounds a converted price up to a whole 50 piastres", () => {
+    expect(roundUpToHalfPound(1)).toBe(50);
+    expect(roundUpToHalfPound(50)).toBe(50);
+    expect(roundUpToHalfPound(5391)).toBe(5400);
+    // The manifest's own EGP price wins, with no rate at all.
+    expect(appPricePiastres({ model: "monthly", usdCents: 100, piastres: 5000 }, null)).toBe(5000);
+    // $1 at 53.9007 = 5390.07 piastres, rounded up to 5391, then to 5400.
+    expect(appPricePiastres({ model: "monthly", usdCents: 100 }, 53.9007)).toBe(5400);
+    expect(appPricePiastres({ model: "monthly", usdCents: 100 }, null)).toBeNull();
+  });
+
+  it("charges an install its price_piastres, else its USD price converted at the conversion rate", () => {
+    expect(installPricePiastres({ pricePiastres: 400, priceUsdCents: 5 }, 53.9007)).toBe(400);
+    expect(installPricePiastres({ pricePiastres: null, priceUsdCents: 100 }, 53.9007)).toBe(5400);
+    expect(installPricePiastres({ pricePiastres: null, priceUsdCents: 5 }, 53.9007)).toBe(300);
+    expect(installPricePiastres({ pricePiastres: null, priceUsdCents: 100 }, null)).toBeNull();
+    expect(installPricePiastres({ pricePiastres: null, priceUsdCents: 100 }, 0)).toBeNull();
   });
 
   it("claims per store and app, per period, per order and per event", () => {

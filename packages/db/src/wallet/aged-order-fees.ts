@@ -34,8 +34,8 @@ const list = (values: readonly string[]) => sql.join(values.map((value) => sql`$
  * One page of orders that should pay through the job, oldest first: created
  * on or after the switch went on and at least 14 days ago, not a test order,
  * not closed (aged-fee.lib.ts), with at least one seller whose open part pays
- * a fee (a USD snapshot above zero, so Pro, exempt and trial parts are left
- * out), isn't held, and has no fee entry under the `order:<id>` claim yet.
+ * a fee (an EGP snapshot with a commission above zero, or a legacy USD snapshot above
+ * zero, so Basic, Pro, exempt and trial parts are left out), isn't held, and has no fee entry under the `order:<id>` claim yet.
  * Leaving out what can never pay keeps each run from re-reading it every day.
  * `chargeAgedOrderFee` checks everything again under a lock.
  */
@@ -63,12 +63,11 @@ async function nextCandidates(
           WHERE oi.order_id = o.id
             AND coalesce(oi.status::text, 'pending') NOT IN (${list(AGED_FEE_CLOSED_LINE_STATUSES)})
             AND coalesce(oi.is_refunded, false) = false
-            AND coalesce((oi.metadata -> 'platformFee' ->> 'feeUsdCents')::numeric, 0) > 0
-            AND (CASE WHEN jsonb_typeof(${held}) = 'array' THEN jsonb_array_length(${held}) > 0 ELSE false END) = false
-            AND NOT EXISTS (
-              SELECT 1 FROM seller_wallet w
-               WHERE w.seller_id = oi.seller_id AND coalesce(w.currency, 'EGP') <> 'USD'
+            AND (
+              coalesce((oi.metadata -> 'platformFee' ->> 'feeUsdCents')::numeric, 0) > 0
+              OR ((oi.metadata -> 'platformFee' ->> 'currency') = 'EGP' AND oi.commission_amount > 0)
             )
+            AND (CASE WHEN jsonb_typeof(${held}) = 'array' THEN jsonb_array_length(${held}) > 0 ELSE false END) = false
             AND NOT EXISTS (
               SELECT 1 FROM wallet_transactions t
                WHERE t.seller_id = oi.seller_id

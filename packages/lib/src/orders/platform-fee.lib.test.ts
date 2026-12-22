@@ -135,6 +135,7 @@ describe('computeSellerPlatformFee', () => {
       trial: false,
       exempt: false,
       computedAt: '2026-11-15T12:00:00.000Z',
+      currency: 'EGP',
     })
   })
 
@@ -224,27 +225,29 @@ describe("a foreign order's fee (F-61)", () => {
   const line = (total: string) => ({ sellerId: "s1", total });
 
   it("is not capped by amounts in another currency, and the parts still add up", () => {
-    const fees = computeOrderLineFees([line("1.00"), line("2.00")], new Map(), new Date(), undefined, true);
+    const fees = computeOrderLineFees([line("1.00"), line("2.00")], new Map(), new Date(), true);
     expect(fees.map((f) => f.commissionAmount)).toEqual(["0.67", "1.33"]);
     expect(fees.map((f) => f.sellerEarning)).toEqual(["1.00", "2.00"]);
     expect(fees[0]!.commissionRate).toBe(0);
   });
 
   it("is the same on a big order, and nothing is taken from the seller's amount", () => {
-    const [fee] = computeOrderLineFees([line("10000.00")], new Map(), new Date(), undefined, true);
+    const [fee] = computeOrderLineFees([line("10000.00")], new Map(), new Date(), true);
     expect(fee).toMatchObject({ commissionAmount: "2.00", sellerEarning: "10000.00" });
   });
 
   it("stays free for an empty order, and for an exempt seller", () => {
-    expect(computeOrderLineFees([line("0.00")], new Map(), new Date(), undefined, true)[0]!.commissionAmount).toBe("0.00");
+    expect(computeOrderLineFees([line("0.00")], new Map(), new Date(), true)[0]!.commissionAmount).toBe("0.00");
     const exempt = new Map([["s1", { isCommissionExempt: true }]]);
-    expect(computeOrderLineFees([line("100.00")], exempt, new Date(), undefined, true)[0]!.commissionAmount).toBe("0.00");
+    expect(computeOrderLineFees([line("100.00")], exempt, new Date(), true)[0]!.commissionAmount).toBe("0.00");
   });
 
-  it("takes the USD fee in full", () => {
-    const [fee] = computeOrderLineFees([line("1.00")], new Map(), new Date(), { usdLive: true, marketRate: 50 }, true);
-    expect(fee!.platformFee.feeUsdCents).toBe(3);
-    expect(fee!.commissionAmount).toBe("1.50");
+  it("takes the EGP 2 fee in full, writes no USD amount, and never marks a paid plan's fee", () => {
+    const [fee] = computeOrderLineFees([line("1.00")], new Map(), new Date(), true);
+    expect(fee!.platformFee).toMatchObject({ feePiastres: 200, currency: "EGP" });
+    expect(fee!.platformFee).not.toHaveProperty("feeUsdCents");
+    expect(fee!.platformFee).not.toHaveProperty("rate");
+    expect(fee!.commissionAmount).toBe("2.00");
     expect(fee!.sellerEarning).toBe("1.00");
   });
 

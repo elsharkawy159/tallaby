@@ -86,7 +86,7 @@ export async function POST(request: NextRequest) {
   if (!burstLimiter.check(sellerId)) return fail("rateLimited");
   const billing = await getBillingState().catch(() => null);
   if (!billing) return fail("failed");
-  const planRow = billing.usdLive
+  const planRow = billing.billingLive
     ? (await db.select({ plan: sellers.plan, planExpiresAt: sellers.planExpiresAt, planGraceUntil: sellers.planGraceUntil }).from(sellers).where(eq(sellers.id, sellerId)))[0]
     : null;
   const limit = planRow && isPaidActive(planRow) ? dailyLimit() * PRO_DAILY_MULTIPLIER : dailyLimit();
@@ -106,7 +106,7 @@ export async function POST(request: NextRequest) {
   let creditReference: string | null = null;
   // The price comes from the credit table (F-136); a free feature takes nothing.
   const creditCost = aiCreditCost(AI_ZONES_FEATURE);
-  if (billing.usdLive && creditCost > 0) {
+  if (billing.billingLive && creditCost > 0) {
     const claim = await claimAiCredits(sellerId, AI_ZONES_FEATURE, creditCost).catch((error: unknown) => {
       console.error("[ai] credit claim failed", error instanceof Error ? error.message : error);
       return null;
@@ -128,7 +128,7 @@ export async function POST(request: NextRequest) {
     if (cached || !zones.length) await giveBack();
     if (!zones.length) return fail("noZones");
     // The balance is the owner's account data: staff don't see it (owner-only, like the wallet).
-    const credits = billing.usdLive && !isStaff ? await getAiCreditStatus(sellerId).catch(() => null) : null;
+    const credits = billing.billingLive && !isStaff ? await getAiCreditStatus(sellerId).catch(() => null) : null;
     return NextResponse.json<AiZonesResponse>({
       ok: true,
       zones,

@@ -73,8 +73,8 @@ describe.skipIf(!TEST_DATABASE_URL)("manual store top-ups (integration)", { time
     expect(await balance()).toBe("0");
   });
 
-  it("refuses another seller's receipt, a reused receipt and amounts under EGP 100", async () => {
-    const data = { method: "instapay", amount: "100", proofPath: proof(otherSeller) };
+  it("refuses another seller's receipt, a reused receipt and amounts under EGP 200", async () => {
+    const data = { method: "instapay", amount: "200", proofPath: proof(otherSeller) };
     expect(await submit({ sellerId, actorId: sellerId, data }, db)).toEqual({ success: false, error: "invalid_proof" });
     const path = proof();
     expect((await submit({ sellerId, actorId: sellerId, data: { ...data, proofPath: path } }, db)).success).toBe(true);
@@ -82,14 +82,14 @@ describe.skipIf(!TEST_DATABASE_URL)("manual store top-ups (integration)", { time
       success: false,
       error: "invalid_proof",
     });
-    expect(await submit({ sellerId, actorId: sellerId, data: { ...data, amount: "99", proofPath: proof() } }, db)).toEqual({
+    expect(await submit({ sellerId, actorId: sellerId, data: { ...data, amount: "199", proofPath: proof() } }, db)).toEqual({
       success: false,
       error: "too_small",
     });
   });
 
   it(`caps open requests at ${MAX_OPEN_MANUAL_TOP_UPS}`, async () => {
-    const data = () => ({ method: "instapay", amount: "100", proofPath: proof() });
+    const data = () => ({ method: "instapay", amount: "200", proofPath: proof() });
     // Two are already open from the tests above.
     expect((await submit({ sellerId, actorId: sellerId, data: data() }, db)).success).toBe(true);
     expect(await submit({ sellerId, actorId: sellerId, data: data() }, db)).toEqual({ success: false, error: "too_many_open" });

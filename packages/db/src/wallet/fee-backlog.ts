@@ -55,8 +55,8 @@ const list = (values: readonly string[]) => sql.join(values.map((value) => sql`$
  * first, with what each would pay. The rules mirror `postOrderFees("backlog")`
  * (fee-backlog.lib.ts): not a test order, not an unpaid card order, not an
  * unconfirmed manual link; per seller, every line has a fee snapshot, the USD
- * fee is above zero (no Pro, trial or exempt), the part isn't held, the wallet
- * is USD (or not created yet, which starts in USD), no fee entry exists under
+ * fee is above zero (no Pro, trial or exempt; the fee is read from the
+ * legacy USD snapshot and charged in EGP at the conversion rate), the part isn't held, no fee entry exists under
  * the `order:<id>` claim and no legacy sale row. Line statuses don't matter.
  * Read-only; `chargeBacklogOrderFee` checks everything again under a lock.
  */
@@ -87,10 +87,6 @@ async function nextCandidates(
                AND bool_and(CASE WHEN jsonb_typeof(${held}) = 'array' THEN jsonb_array_length(${held}) = 0 ELSE true END)
           ) s
          WHERE NOT EXISTS (
-                 SELECT 1 FROM seller_wallet w
-                  WHERE w.seller_id = s.seller_id AND coalesce(w.currency, 'EGP') <> 'USD'
-               )
-           AND NOT EXISTS (
                  SELECT 1 FROM wallet_transactions t
                   WHERE t.seller_id = s.seller_id
                     AND t.type = 'fee'

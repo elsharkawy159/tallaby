@@ -4,6 +4,7 @@
 import { cache } from 'react'
 import { db } from '@workspace/db'
 import { sql, type SQL } from 'drizzle-orm'
+import { positiveBalanceEntrySql } from '@workspace/lib/billing'
 import { customDomainPublicHostRawSql } from '@workspace/lib/storefront/server'
 import { getAdminUser } from '@/actions/auth'
 import { runLimited, toNumber } from './analytics.lib'
@@ -80,9 +81,9 @@ const either = (column: string) => sql`(${sql.raw(column)} >= b.ps AND ${sql.raw
 /**
  * Each seller's first activation event, mirroring loadActivationFacts in
  * packages/lib/src/billing/order-lock.server.ts: a succeeded top-up row, a
- * `top_up` ledger entry, or a USD ledger entry leaving the balance above zero.
- * ("Balance above zero now" has no date of its own; such a balance always comes
- * from a USD entry with `balance_after > 0`.)
+ * `top_up` ledger entry, or a ledger entry leaving the balance above zero
+ * (`positiveBalanceEntrySql`). ("Balance above zero now" has no date of its own;
+ * such a balance always comes from an entry with `balance_after > 0`.)
  */
 const FIRST_ACTIVATION = sql`
   SELECT ev.seller_id, min(ev.at) AS at FROM (
@@ -90,7 +91,7 @@ const FIRST_ACTIVATION = sql`
     UNION ALL
     SELECT t.seller_id, t.created_at FROM wallet_transactions t WHERE t.type = 'top_up'
     UNION ALL
-    SELECT t.seller_id, t.created_at FROM wallet_transactions t WHERE t.currency = 'USD' AND t.balance_after > 0
+    SELECT t.seller_id, t.created_at FROM wallet_transactions t WHERE ${sql.raw(positiveBalanceEntrySql('t'))}
   ) ev GROUP BY ev.seller_id`
 
 /**
@@ -111,7 +112,7 @@ export const getOverviewSnapshot = cache(async function getOverviewSnapshot (): 
           EXISTS (SELECT 1 FROM wallet_transactions t WHERE t.seller_id = se.id AND t.type = 'top_up') AS top_up_entry,
           coalesce((SELECT w.balance FROM seller_wallet w WHERE w.seller_id = se.id LIMIT 1), 0) > 0 AS positive_now,
           EXISTS (SELECT 1 FROM wallet_transactions t
-            WHERE t.seller_id = se.id AND t.currency = 'USD' AND t.balance_after > 0) AS positive_entry
+            WHERE t.seller_id = se.id AND ${sql.raw(positiveBalanceEntrySql('t'))}) AS positive_entry
         FROM sellers se
       )
       SELECT

@@ -93,21 +93,21 @@ export const dialectFor = (country: MessageCountry | null): MessageDialect =>
 
 /** Same rule as `orderLockState` (packages/lib/src/billing/order-lock.lib.ts), for many sellers at once. */
 export function sellerMessageActivation(facts: {
-  usdLive: boolean;
+  billingLive: boolean;
   /** An active paid plan (Basic or Pro, isPaidActive). */
   isPaid: boolean;
   hasTopUp: boolean;
   hasHadPositiveBalance: boolean;
   hasPendingTopUp: boolean;
 }): SellerActivation {
-  if (!facts.usdLive || facts.isPaid || facts.hasTopUp || facts.hasHadPositiveBalance) return "active";
+  if (!facts.billingLive || facts.isPaid || facts.hasTopUp || facts.hasHadPositiveBalance) return "active";
   return facts.hasPendingTopUp ? "pending" : "needed";
 }
 
 /**
  * Same rule as orderLockState's `storeOffline` (packages/lib/src/billing/order-lock.lib.ts):
- * the USD switch is on and the seller isn't activated ("needed"; "active" covers the
- * switch being off), the trial's days are over, and no manual top-up waits for review
+ * billing is on and the seller isn't activated ("needed"; "active" covers the
+ * billing being off), the trial's days are over, and no manual top-up waits for review
  * ("pending" keeps the stores online).
  */
 export function sellerMessageOffline(facts: {

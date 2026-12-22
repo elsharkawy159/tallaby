@@ -49,7 +49,7 @@ const reading = (patch = {}) => ({ object: { nameEn: null, industryHint: null, p
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.checkModelCall.mockResolvedValue({ ok: true, creditReference: null });
-  mocks.getBillingState.mockResolvedValue({ usdLive: true });
+  mocks.getBillingState.mockResolvedValue({ billingLive: true });
 });
 
 describe("the chat", () => {
@@ -167,7 +167,7 @@ describe("the brief", () => {
 
   it("stays on the card when the claim was used and credits aren't live yet", async () => {
     mocks.claimFreeBuild.mockResolvedValue("already");
-    mocks.getBillingState.mockResolvedValue({ usdLive: false });
+    mocks.getBillingState.mockResolvedValue({ billingLive: false });
     const { view, error } = await answerQuestion(CTX, build({ ...atBrief, brief: BRIEF }), { type: "chip", value: "confirm" });
     expect(error).toBe("creditsNotLive");
     expect(view.state.paid).toBe(false);

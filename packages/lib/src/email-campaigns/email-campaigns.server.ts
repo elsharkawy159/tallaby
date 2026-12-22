@@ -13,7 +13,7 @@ import { logServerError } from "@workspace/db/log";
 import { and, db, desc, eq, isNull, products, sellerEmailCredits, sellers, sql, storeEmailCampaigns, stores } from "@workspace/db";
 import { postStoreWalletEntry, STORE_WALLET_REFERENCE_TYPES, StoreWalletLimitError } from "@workspace/db/wallet";
 import { getBillingState } from "../billing/billing.server";
-import { EMAIL_PACK_EMAILS, EMAIL_PACK_USD_CENTS, effectivePlanId, minorToAmount } from "../billing/billing.lib";
+import { EMAIL_PACK_EMAILS, EMAIL_PACK_PIASTRES, effectivePlanId, minorToAmount } from "../billing/billing.lib";
 import { getOrderLock } from "../billing/order-lock.server";
 import { getPlanLimits, type PlanId } from "../plans";
 import { listStoreCustomers } from "../customers/customers.server";
@@ -379,7 +379,7 @@ async function purchasedEmails(sellerId: string, q: Queryable): Promise<number> 
 
 export type BuyEmailsResult = { success: true; emails: number } | { success: false; error: "insufficient_balance" | "invalid" };
 
-/** Buys 1,000 extra emails a pack ($1.50). The charge and the emails commit together; it can't take the wallet below zero. */
+/** Buys 1,000 extra emails a pack (EGP 80). The charge and the emails commit together; it can't take the wallet below zero. */
 export async function buyEmailPacks(sellerId: string, actorId: string, packs: number, q: typeof db = db): Promise<BuyEmailsResult> {
   if (!Number.isInteger(packs) || packs < 1 || packs > 20) return { success: false, error: "invalid" };
   const emails = packs * EMAIL_PACK_EMAILS;
@@ -388,8 +388,8 @@ export async function buyEmailPacks(sellerId: string, actorId: string, packs: nu
       await postStoreWalletEntry(tx, {
         sellerId,
         type: "service_charge",
-        amount: `-${minorToAmount(packs * EMAIL_PACK_USD_CENTS)}`,
-        currency: "USD",
+        amount: `-${minorToAmount(packs * EMAIL_PACK_PIASTRES)}`,
+        currency: "EGP",
         referenceType: STORE_WALLET_REFERENCE_TYPES.emailPack,
         referenceId: randomUUID(),
         description: `Campaign emails: ${emails}`,
@@ -413,7 +413,7 @@ export async function buyEmailPacks(sellerId: string, actorId: string, packs: nu
 }
 
 export type EmailAllowance = {
-  /** False before the USD switch: no monthly limit and no top-up needed yet. */
+  /** False while billing is off: no monthly limit and no top-up needed yet. */
   live: boolean;
   plan: PlanId;
   monthly: number;
@@ -427,8 +427,8 @@ export type EmailAllowance = {
 
 /** What this account may send now. Read fresh; the server decides, and queueCampaign re-checks under a lock. */
 export async function getEmailAllowance(sellerId: string, q: Queryable = db): Promise<EmailAllowance> {
-  const { usdLive } = await getBillingState();
-  if (!usdLive) {
+  const { billingLive } = await getBillingState();
+  if (!billingLive) {
     const monthly = getPlanLimits("free").emailsMonthly;
     return { live: false, plan: "free", monthly, remaining: monthly, purchased: 0, locked: false, pendingReview: false };
   }
@@ -621,7 +621,7 @@ const notFromSellers = (column: ReturnType<typeof sql.raw>, sellerIds: readonly 
  */
 export async function lockedEmailSellers(q: Queryable = db): Promise<string[]> {
   try {
-    if (!(await getBillingState()).usdLive) return [];
+    if (!(await getBillingState()).billingLive) return [];
     const rows = rowsOf<{ seller_id: string }>(
       await q.execute(sql`
         SELECT seller_id FROM store_email_campaigns WHERE status IN ('scheduled', 'sending')

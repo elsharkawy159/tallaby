@@ -8,7 +8,7 @@ const meterFake = (calls = 0) =>
   ({
     calls,
     cachedCalls: 0,
-    usdLive: true,
+    billingLive: true,
     open: vi.fn(),
     charge: vi.fn(),
     model: vi.fn(async () => ({ reply: "ok", ops: [] })),

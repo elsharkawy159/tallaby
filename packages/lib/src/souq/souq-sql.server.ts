@@ -5,6 +5,7 @@
  * (search terms, ids, subdomains, prices) is a bound parameter.
  */
 import { sql, type AnyColumn, type SQL } from "drizzle-orm";
+import { positiveBalanceEntrySql } from "../billing/billing.lib";
 import { customDomainPublicHostRawSql } from "../storefront/custom-domains.server";
 import {
   SOUQ_ADULT_CATEGORY_SLUGS,
@@ -33,16 +34,15 @@ export type SouqScope = { categoryIds?: string[]; storeId?: string; dealsOnly?: 
  * The seller is activated, in SQL, for every row at once. Mirrors
  * `loadActivationFacts` + `isActivatedByMoney` (billing/order-lock.server.ts) and
  * `isPaidActive` (billing/billing.lib.ts: an active Basic or Pro plan) exactly;
- * a change to either side must change the other. `usd_live` is not read: it is
- * on in production since 2026-11-06, and before the switch nobody would be
- * "activated" here.
+ * a change to either side must change the other. `billing_live` is not read: it is
+ * on in production, and while billing is off nobody would be "activated" here.
  */
 export function souqActivatedSellerSql(sellerId: AnyColumn | SQL): SQL {
   return sql`(
     EXISTS (SELECT 1 FROM seller_wallet_top_ups act_t WHERE act_t.seller_id = ${sellerId} AND act_t.status = 'succeeded')
     OR EXISTS (SELECT 1 FROM wallet_transactions act_w WHERE act_w.seller_id = ${sellerId} AND act_w.type = 'top_up')
     OR EXISTS (SELECT 1 FROM seller_wallet act_b WHERE act_b.seller_id = ${sellerId} AND act_b.balance > 0)
-    OR EXISTS (SELECT 1 FROM wallet_transactions act_u WHERE act_u.seller_id = ${sellerId} AND act_u.currency = 'USD' AND act_u.balance_after > 0)
+    OR EXISTS (SELECT 1 FROM wallet_transactions act_u WHERE act_u.seller_id = ${sellerId} AND ${sql.raw(positiveBalanceEntrySql("act_u"))})
     OR EXISTS (
       SELECT 1 FROM sellers act_p
       WHERE act_p.id = ${sellerId} AND act_p.plan IN ('basic', 'pro')

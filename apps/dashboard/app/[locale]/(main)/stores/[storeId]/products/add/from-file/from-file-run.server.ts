@@ -88,18 +88,18 @@ const PDF_DAILY_LIMIT = () => envLimit("AI_PRODUCT_BULK_PDF_DAILY_LIMIT", 40);
 
 const logError = (label: string, error: unknown) => console.error(`[ai] ${label}`, error instanceof Error ? error.message : error);
 
-type Billing = { usdLive: boolean; isPaid: boolean };
+type Billing = { billingLive: boolean; isPaid: boolean };
 
 /** Fails closed, like the autofill: null means no AI. */
 async function loadBilling(sellerId: string): Promise<Billing | null> {
   const billing = await getBillingState().catch(() => null);
   if (!billing) return null;
-  if (!billing.usdLive) return { usdLive: false, isPaid: false };
+  if (!billing.billingLive) return { billingLive: false, isPaid: false };
   const [plan] = await db
     .select({ plan: sellers.plan, planExpiresAt: sellers.planExpiresAt, planGraceUntil: sellers.planGraceUntil })
     .from(sellers)
     .where(eq(sellers.id, sellerId));
-  return { usdLive: true, isPaid: Boolean(plan && isPaidActive(plan)) };
+  return { billingLive: true, isPaid: Boolean(plan && isPaidActive(plan)) };
 }
 
 const capFor = (sellerId: string, feature: string, baseLimit: number, billing: Billing) =>
@@ -119,12 +119,12 @@ export async function loadBulkStatus(sellerId: string): Promise<BulkStatus> {
   if (!billing) return { ok: false, error: "failed" };
   const [cap, credits] = await Promise.all([
     capFor(sellerId, BULK_FEATURES.copy, COPY_DAILY_LIMIT(), billing),
-    billing.usdLive ? getAiCreditStatus(sellerId).catch(() => null) : null,
+    billing.billingLive ? getAiCreditStatus(sellerId).catch(() => null) : null,
   ]);
   return {
     ok: true,
     aiEnabled: aiConfigured(),
-    creditsLive: billing.usdLive,
+    creditsLive: billing.billingLive,
     creditsLeft: credits ? credits.total : null,
     callsLeftToday: cap?.remaining ?? 0,
   };
@@ -207,7 +207,7 @@ export async function extractPdfRows(
   }
 
   let creditReference: string | null = null;
-  if (billing.usdLive) {
+  if (billing.billingLive) {
     const claim = await claimAiCredits(sellerId, BULK_FEATURES.pdf, creditsForItems(input.to - input.from, PDF_PAGES_PER_CREDIT)).catch(
       (error: unknown) => {
         logError("credit claim failed", error);
@@ -514,7 +514,7 @@ export async function runBulkBatch(sellerId: string, input: AddBatchInput, optio
       markRows(aiRows, "remaining");
     } else {
       let writable = aiRows;
-      if (billing.usdLive && options.credits !== false) {
+      if (billing.billingLive && options.credits !== false) {
         const claimed = await claimGroups(sellerId, aiRows);
         for (const [row, group] of claimed.groups) claims.set(row, group);
         writable = aiRows.filter((row) => claimed.groups.has(row.row));

@@ -5,20 +5,21 @@ import type { AppResolver, BillableApp } from "./app-billing.server";
 
 /**
  * Store app charges against staging (ROADMAP.md F-47). Uses a throwaway seller
- * on a USD wallet and test-only catalog entries; usd_live stays off, so charges
- * run through the entry points below the switch. Runs only when
+ * on an EGP wallet (0217) and test-only catalog entries; billing_live stays off, so
+ * charges run through the entry points below the switch. A test app's `piastres`
+ * price equals its `usdCents` number, so a balance of 15 is EGP 15.00. Runs only when
  * TEST_DATABASE_URL is set; never point it at production.
  */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 if (TEST_DATABASE_URL) process.env.DATABASE_URL = TEST_DATABASE_URL;
 
 const testApp = (key: string, pricing: AppPricing): BillableApp => ({ key, pricing, live: true });
-const ONE_TIME = testApp("qa_one_time", { model: "one_time", usdCents: 1500 });
-const MONTHLY = testApp("qa_monthly", { model: "monthly", usdCents: 500 });
-const PER_ORDER = testApp("qa_per_order", { model: "per_order", usdCents: 25 });
-const USAGE = testApp("qa_usage", { model: "usage", usdCents: 2, unit: "action" });
+const ONE_TIME = testApp("qa_one_time", { model: "one_time", usdCents: 1500, piastres: 1500 });
+const MONTHLY = testApp("qa_monthly", { model: "monthly", usdCents: 500, piastres: 500 });
+const PER_ORDER = testApp("qa_per_order", { model: "per_order", usdCents: 25, piastres: 25 });
+const USAGE = testApp("qa_usage", { model: "usage", usdCents: 2, piastres: 2, unit: "action" });
 const FREE = testApp("qa_free", { model: "free" });
-const PRO_FREE: BillableApp = { ...testApp("qa_pro_free", { model: "monthly", usdCents: 100 }), freeWithPro: true };
+const PRO_FREE: BillableApp = { ...testApp("qa_pro_free", { model: "monthly", usdCents: 100, piastres: 100 }), freeWithPro: true };
 const resolveTestApp: AppResolver = (key) => [ONE_TIME, MONTHLY, PER_ORDER, USAGE, FREE, PRO_FREE].find((a) => a.key === key) ?? null;
 
 describe.skipIf(!TEST_DATABASE_URL)("store app billing (integration)", { timeout: 120_000 }, () => {
@@ -31,9 +32,9 @@ describe.skipIf(!TEST_DATABASE_URL)("store app billing (integration)", { timeout
     ...(await import("./app-billing.server")),
   });
 
-  const setBalance = async (usd: string) => {
+  const setBalance = async (egp: string) => {
     const { db, sellerWallet, eq } = await load();
-    await db.update(sellerWallet).set({ balance: usd, status: "active" }).where(eq(sellerWallet.sellerId, sellerId));
+    await db.update(sellerWallet).set({ balance: egp, status: "active" }).where(eq(sellerWallet.sellerId, sellerId));
   };
   const balance = async () => {
     const { db, sellerWallet, eq } = await load();
@@ -68,7 +69,7 @@ describe.skipIf(!TEST_DATABASE_URL)("store app billing (integration)", { timeout
       INSERT INTO sellers (id, business_name, display_name, slug, support_email, status)
       SELECT ${id}, 'QA apps', 'QA apps', ${`qa-${id.slice(0, 8)}`}, ${email}, 'approved'
       FROM sellers LIMIT 1`);
-    await db.insert(sellerWallet).values({ sellerId: id, balance: "0", currency: "USD" }).onConflictDoUpdate({ target: sellerWallet.sellerId, set: { currency: "USD", balance: "0" } });
+    await db.insert(sellerWallet).values({ sellerId: id, balance: "0", currency: "EGP" }).onConflictDoUpdate({ target: sellerWallet.sellerId, set: { currency: "EGP", balance: "0" } });
   };
 
   beforeAll(async () => {
@@ -92,7 +93,7 @@ describe.skipIf(!TEST_DATABASE_URL)("store app billing (integration)", { timeout
     await db.delete(storeAppInstalls).where(eq(storeAppInstalls.storeId, storeId));
   });
 
-  it("refuses a paid install before the USD switch, and lets a free one through", async () => {
+  it("refuses a paid install while billing is off, and lets a free one through", async () => {
     const { installStoreApp, uninstallStoreApp } = await load();
     await setBalance("100.00");
     const before = await balance();
@@ -131,27 +132,27 @@ describe.skipIf(!TEST_DATABASE_URL)("store app billing (integration)", { timeout
     expect(await balance()).toBe(1);
     const charges = (await entries()).filter((e) => e.referenceId === `${storeId}:${ONE_TIME.key}`);
     expect(charges).toHaveLength(1);
-    expect(charges[0]).toMatchObject({ type: "service_charge", currency: "USD", storeId });
+    expect(charges[0]).toMatchObject({ type: "service_charge", currency: "EGP", storeId });
   });
 
   it("refuses a one-time app the wallet can't pay, leaving nothing behind", async () => {
     const { db, storeAppInstalls, eq } = await load();
     await db.delete(storeAppInstalls).where(eq(storeAppInstalls.storeId, storeId));
     // The bought claim from the test above would make this free, so use a fresh key.
-    const app = testApp(`qa_one_time_${randomUUID().slice(0, 6)}`, { model: "one_time", usdCents: 1500 });
+    const app = testApp(`qa_one_time_${randomUUID().slice(0, 6)}`, { model: "one_time", usdCents: 1500, piastres: 1500 });
     await setBalance("14.99");
     expect(await install(app)).toEqual({ success: false, error: "insufficient_balance" });
     expect(await row(app.key)).toBeNull();
     expect(await balance()).toBe(14.99);
   });
 
-  it("refuses an EGP wallet", async () => {
+  it("refuses a wallet that is not in EGP (an unconverted USD wallet), leaving the balance alone", async () => {
     const { db, sellerWallet, eq } = await load();
-    const app = testApp(`qa_one_time_${randomUUID().slice(0, 6)}`, { model: "one_time", usdCents: 100 });
+    const app = testApp(`qa_one_time_${randomUUID().slice(0, 6)}`, { model: "one_time", usdCents: 100, piastres: 100 });
     await setBalance("10.00");
-    await db.update(sellerWallet).set({ currency: "EGP" }).where(eq(sellerWallet.sellerId, sellerId));
-    expect(await install(app)).toEqual({ success: false, error: "wallet_not_usd" });
     await db.update(sellerWallet).set({ currency: "USD" }).where(eq(sellerWallet.sellerId, sellerId));
+    expect(await install(app)).toEqual({ success: false, error: "wallet_not_usd" });
+    await db.update(sellerWallet).set({ currency: "EGP" }).where(eq(sellerWallet.sellerId, sellerId));
     expect(await balance()).toBe(10);
   });
 
@@ -339,7 +340,7 @@ describe.skipIf(!TEST_DATABASE_URL)("store app billing (integration)", { timeout
     await chargeOrderNotification({ orderId, storeId });
     expect(await balance()).toBe(0.05);
 
-    // Staging's usd_live is off, so every email still sends, uncharged.
+    // Staging's billing_live is off, so every email still sends, uncharged.
     expect(await decideEmail("seller_new_order", null)).toEqual({ action: "send", charge: false });
     expect(await decideEmail("order_confirmation", storeId)).toEqual({ action: "send", charge: false });
     expect(await decideEmail("seller_store_created", null)).toEqual({ action: "send", charge: false });

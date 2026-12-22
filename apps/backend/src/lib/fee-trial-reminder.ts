@@ -67,7 +67,7 @@ export async function sendFeeTrialReminder(
   try {
     const locale = resolveEmailLocale(row.preferredLanguage);
     const copy = getEmailMessages(locale).feeTrialReminder;
-    const { usdLive, marketRate } = await getBillingState();
+    const { billingLive, marketRate } = await getBillingState();
     const { id } = await sendEmail({
       decision,
       to: recipient,
@@ -78,7 +78,7 @@ export async function sendFeeTrialReminder(
         endsAt: new Date(row.endsAt!).toISOString(),
         dashboardUrl: DASHBOARD_URL,
         locale,
-        usdLive,
+        usdLive: billingLive,
         // Sellers see prices in EGP (owner, 2026-11-09); without a rate the email names no amount.
         orderFeeEgp: marketRate ? formatEgpApprox(FREE_ORDER_FEE_USD_CENTS, marketRate, locale) : undefined,
       }),

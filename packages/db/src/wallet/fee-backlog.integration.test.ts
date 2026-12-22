@@ -54,8 +54,8 @@ describe.skipIf(!TEST_DATABASE_URL)("fee-on-delivery backlog (integration)", { t
     });
     await db
       .insert(s.sellerWallet)
-      .values({ sellerId: id, balance: "0", currency: "USD" })
-      .onConflictDoUpdate({ target: s.sellerWallet.sellerId, set: { currency: "USD" } });
+      .values({ sellerId: id, balance: "0", currency: "EGP" })
+      .onConflictDoUpdate({ target: s.sellerWallet.sellerId, set: { currency: "EGP" } });
     const [product] = await db
       .insert(s.products)
       .values({ sellerId: id, categoryId, status: "active", quantity: "10", sku: `fb-${tag}-${sellerIds.length}` })
@@ -134,6 +134,8 @@ describe.skipIf(!TEST_DATABASE_URL)("fee-on-delivery backlog (integration)", { t
           VALUES (${FEE_ON_DELIVERY_SWITCH}, ${on}, ${WINDOW.to}::timestamptz)
           ON CONFLICT (key) DO UPDATE SET enabled = excluded.enabled, changed_at = excluded.changed_at
         `);
+        // The backlog's snapshots are legacy USD ones: charged in EGP at the conversion rate (3 cents x 50 = EGP 1.50).
+        await tx.execute(sql`UPDATE billing_settings SET egp_conversion_rate = 50 WHERE id`);
         await fn(tx);
         throw new Rollback();
       })
@@ -197,7 +199,7 @@ describe.skipIf(!TEST_DATABASE_URL)("fee-on-delivery backlog (integration)", { t
       expect(applied).toMatchObject({ charged: 6, entries: 7, unchanged: 0, failed: 0 });
       for (const charged of [delivered, cancelled, returned, split, paidCardRefunded]) {
         expect(await fees(tx, a.id, charged)).toEqual([
-          expect.objectContaining({ amount: "-0.03", metadata: { chargedAt: "backlog" } }),
+          expect.objectContaining({ amount: "-1.50", metadata: { chargedAt: "backlog" } }),
         ]);
       }
       expect(await fees(tx, b.id, split)).toHaveLength(1);

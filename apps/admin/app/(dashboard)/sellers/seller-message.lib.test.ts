@@ -59,27 +59,27 @@ describe("country and dialect", () => {
 describe("activation and offline", () => {
   it("is offline for billing only when not activated, no top-up in review and the trial's days are over", () => {
     const after = new Date("2026-12-01T10:00:00Z");
-    // Signed up 2026-11-20 (7-day trial, ended 2026-11-27).
+    // Signed up 2026-11-20 (every seller has a 3-day trial since 2026-12-22; it ended 2026-11-23).
     const shortTrial = "2026-11-20T10:00:00Z";
     expect(sellerMessageOffline({ activation: "needed", sellerCreatedAt: shortTrial, at: after })).toBe(true);
     expect(sellerMessageOffline({ activation: "pending", sellerCreatedAt: shortTrial, at: after })).toBe(false);
     expect(sellerMessageOffline({ activation: "active", sellerCreatedAt: shortTrial, at: after })).toBe(false);
     // Still in the trial.
     expect(
-      sellerMessageOffline({ activation: "needed", sellerCreatedAt: shortTrial, at: new Date("2026-11-25T10:00:00Z") }),
+      sellerMessageOffline({ activation: "needed", sellerCreatedAt: shortTrial, at: new Date("2026-11-22T10:00:00Z") }),
     ).toBe(false);
-    // Signed up before 2026-11-16: 14 days from the 2026-11-09 floor.
+    // Signed up before the 2026-11-09 floor: 3 days from the floor.
     expect(sellerMessageOffline({ activation: "needed", sellerCreatedAt: "2026-10-01T10:00:00Z", at: after })).toBe(true);
   });
 
   it("follows the activation rule", () => {
-    const base = { usdLive: true, isPaid: false, hasTopUp: false, hasHadPositiveBalance: false, hasPendingTopUp: false };
+    const base = { billingLive: true, isPaid: false, hasTopUp: false, hasHadPositiveBalance: false, hasPendingTopUp: false };
     expect(sellerMessageActivation(base)).toBe("needed");
     expect(sellerMessageActivation({ ...base, hasPendingTopUp: true })).toBe("pending");
     expect(sellerMessageActivation({ ...base, hasTopUp: true })).toBe("active");
     expect(sellerMessageActivation({ ...base, hasHadPositiveBalance: true })).toBe("active");
     expect(sellerMessageActivation({ ...base, isPaid: true })).toBe("active");
-    expect(sellerMessageActivation({ ...base, usdLive: false })).toBe("active");
+    expect(sellerMessageActivation({ ...base, billingLive: false })).toBe("active");
   });
 });
 

@@ -12,7 +12,7 @@
 
 import { resolvePlanId, type PlanId } from "../plans";
 import { addPeriod, effectivePlanId, PLAN_GRACE_DAYS } from "./billing.lib";
-import { planUsdCents, type PaidPlanId, type PlanInterval } from "./plan-prices.lib";
+import { planPiastres, type PaidPlanId, type PlanInterval } from "./plan-prices.lib";
 
 export type PlanSnapshot = {
   plan: string | null;
@@ -41,12 +41,12 @@ export type StartDecision =
       kind: "charge";
       plan: PaidPlanId;
       interval: PlanInterval;
-      chargeCents: number;
+      chargePiastres: number;
       periodStart: Date;
       expiresAt: Date;
     }
   /** The seller asked to keep the plan they have: drop the scheduled change, charge nothing. */
-  | { ok: true; kind: "clear_schedule"; chargeCents: 0 }
+  | { ok: true; kind: "clear_schedule"; chargePiastres: 0 }
   | { ok: false; error: "already_on_plan" | "not_upgrade" };
 
 /**
@@ -64,7 +64,7 @@ export function decideStart(seller: PlanSnapshot, plan: PaidPlanId, interval: Pl
     const currentInterval = resolvePlanInterval(seller.planInterval);
     if (current === plan && currentInterval === interval) {
       const scheduled = seller.planNext != null || seller.planCancelAtPeriodEnd;
-      return scheduled ? { ok: true, kind: "clear_schedule", chargeCents: 0 } : { ok: false, error: "already_on_plan" };
+      return scheduled ? { ok: true, kind: "clear_schedule", chargePiastres: 0 } : { ok: false, error: "already_on_plan" };
     }
     const shorter = currentInterval === "yearly" && interval === "monthly";
     const up =
@@ -76,7 +76,7 @@ export function decideStart(seller: PlanSnapshot, plan: PaidPlanId, interval: Pl
     kind: "charge",
     plan,
     interval,
-    chargeCents: planUsdCents(plan, interval),
+    chargePiastres: planPiastres(plan, interval),
     periodStart: now,
     expiresAt: addPeriod(now, interval),
   };
@@ -110,7 +110,7 @@ export function decideSchedule(
 export type RenewalDecision =
   | { kind: "skip" }
   | { kind: "end" }
-  | { kind: "charge"; plan: PaidPlanId; interval: PlanInterval; chargeCents: number; periodStart: Date; expiresAt: Date };
+  | { kind: "charge"; plan: PaidPlanId; interval: PlanInterval; chargePiastres: number; periodStart: Date; expiresAt: Date };
 
 /**
  * What a due renewal does. The new period starts at the old period end, which
@@ -137,7 +137,7 @@ export function decideRenewal(seller: PlanSnapshot, now: Date): RenewalDecision 
     kind: "charge",
     plan: nextPlan,
     interval: nextInterval,
-    chargeCents: planUsdCents(nextPlan, nextInterval),
+    chargePiastres: planPiastres(nextPlan, nextInterval),
     periodStart,
     expiresAt: addPeriod(periodStart, nextInterval),
   };

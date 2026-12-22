@@ -1,7 +1,10 @@
 /**
- * Prices and money maths for the USD store wallet, plans and AI credits
- * (ROADMAP.md F-55, F-56, F-57). Pure and integer-based: US cents, piastres,
- * and rates in 1/10000 of an EGP, so no float ever touches a balance.
+ * Prices and money maths for the store wallet, plans and AI credits (ROADMAP.md
+ * F-55, F-56, F-57). The wallet is EGP since 0217 (docs/plans/egp-pricing.md): every
+ * charge is in piastres (`egp-prices.lib.ts`). The US-cent constants and helpers
+ * below are LEGACY: history (orders, installs and top-ups priced in USD), Admin AI-cost
+ * estimates, and the USD screens that task C removes. Pure and integer-based: piastres,
+ * US cents, and rates in 1/10000 of an EGP, so no float ever touches a balance.
  */
 
 import { resolvePlanId, type PlanId } from "../plans";
@@ -22,7 +25,11 @@ export {
   WHATSAPP_ORDER_STATUS_PIASTRES,
 } from "./egp-prices.lib";
 
-/** Deprecated: USD wallet price (removed with the USD wallet, docs/plans/egp-pricing.md task C). */
+/**
+ * Deprecated: the USD wallet's prices and limits. Nothing on the server charges or checks them
+ * any more; the dashboard and marketing screens and the emails still import them. Removed in task C
+ * of docs/plans/egp-pricing.md.
+ */
 export const FREE_ORDER_FEE_USD_CENTS = 3;
 export const BASIC_MONTHLY_USD_CENTS = planUsdCents("basic", "monthly");
 export const PRO_MONTHLY_USD_CENTS = planUsdCents("pro", "monthly");
@@ -37,9 +44,21 @@ export const TOP_UP_MAX_USD_CENTS = 100_000;
 export const PLAN_GRACE_DAYS = 3;
 
 export type BillingState = {
+  /** Billing is on (`billing_settings.billing_live`, 0217): order lock, plan and app charges, AI credits, email limits. */
+  billingLive: boolean;
+  /**
+   * Deprecated, equal to `billingLive`; display code (UI, Admin pages) still reads it. Removed in task C
+   * of docs/plans/egp-pricing.md. Server gates read `billingLive`.
+   */
   usdLive: boolean;
-  /** EGP per USD: the Admin override, else the latest fetch. Null before the first fetch. */
+  /**
+   * EGP per USD the one-way wallet conversion used (`billing_settings.egp_conversion_rate`, 0217); null until it ran.
+   * The only rate that converts a legacy USD amount (an order's `feeUsdCents`, an install's `price_usd_cents`).
+   */
+  egpConversionRate: number | null;
+  /** EGP per USD: the Admin override, else the latest fetch. Null before the first fetch. Admin AI-cost estimates and marketing only. */
   marketRate: number | null;
+  /** Deprecated with the USD top-up (no VAT on EGP top-ups, owner 2026-12-22); read only by the USD UI until task C. */
   taxEnabled: boolean;
   taxRateBps: number;
   /** When the latest market rate was fetched. */
@@ -53,11 +72,23 @@ export function usdCentsToPiastres(usdCents: number, rate: number): number {
   return Math.ceil((usdCents * rateUnits(rate)) / 10_000);
 }
 
+/**
+ * A legacy USD amount (US cents) in piastres at the conversion rate, rounded up to a whole piastre
+ * (cents x rate = piastres). `rate` is `egp_conversion_rate`, a numeric(12,4) string or number. Null
+ * when the rate is missing or not positive: the caller then leaves the amount for a later run.
+ */
+export function legacyUsdCentsToPiastres(usdCents: number, rate: number | string | null | undefined): number | null {
+  const value = rate == null ? Number.NaN : Number(rate);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  return usdCentsToPiastres(usdCents, value);
+}
+
 /** Piastres at this rate, in US cents, rounded to the nearest cent. */
 export function piastresToUsdCents(piastres: number, rate: number): number {
   return Math.round((piastres * 10_000) / rateUnits(rate));
 }
 
+/** Deprecated with the USD top-up (there is no VAT or quote on an EGP top-up): read only by the dashboard's USD top-up panel. Removed in task C. */
 export type TopUpQuote = {
   usdCents: number;
   rate: number;
@@ -71,7 +102,7 @@ export type TopUpQuote = {
 /** Down to a whole pound: 1471.57 EGP is 1471 EGP (owner, 2026-11-04). */
 const wholePounds = (piastres: number) => Math.floor(piastres / 100) * 100;
 
-/** A top-up at the market rate, no margin (owner, 2026-11-04). Every EGP amount is whole pounds. */
+/** Deprecated, USD top-up only (the server no longer calls it): a top-up at the market rate, no margin (owner, 2026-11-04). Removed in task C. */
 export function quoteTopUp(
   usdCents: number,
   state: Pick<BillingState, "marketRate" | "taxEnabled" | "taxRateBps">,
@@ -143,7 +174,7 @@ export type UsdAmountResult =
   | { success: true; usdCents: number }
   | { success: false; error: "invalid" | "too_small" | "too_large" };
 
-/** A seller-entered USD top-up amount, up to 2 decimals. */
+/** Deprecated, USD top-up only (the server no longer calls it): a seller-entered USD amount, up to 2 decimals. Removed in task C. */
 export function parseUsdTopUp(raw: unknown): UsdAmountResult {
   const text = typeof raw === "number" ? String(raw) : typeof raw === "string" ? raw.trim().replace(",", ".") : "";
   if (!/^\d{1,6}(\.\d{1,2})?$/.test(text)) return { success: false, error: "invalid" };
@@ -151,6 +182,17 @@ export function parseUsdTopUp(raw: unknown): UsdAmountResult {
   if (usdCents < TOP_UP_MIN_USD_CENTS) return { success: false, error: "too_small" };
   if (usdCents > TOP_UP_MAX_USD_CENTS) return { success: false, error: "too_large" };
   return { success: true, usdCents };
+}
+
+/**
+ * "Has a positive-balance ledger entry" for the activation tests, as a SQL condition on a
+ * `wallet_transactions` alias (raw SQL, no user input). USD history counts, and so does anything
+ * written since the USD switch (`usd_live_at`: the conversion's opening entry and every EGP entry
+ * after it). An EGP entry from before the USD switch doesn't: an old EGP gift spent before then never
+ * activated anyone (owner, 2026-11-06). No `usd_live_at` (a database that never ran USD): every entry counts.
+ */
+export function positiveBalanceEntrySql(alias: string): string {
+  return `(${alias}.balance_after > 0 AND (${alias}.currency = 'USD' OR ${alias}.created_at >= coalesce((SELECT b.usd_live_at FROM billing_settings b WHERE b.id), '-infinity'::timestamptz)))`;
 }
 
 /** Integer minor units as the 2-decimal string the ledger stores. */

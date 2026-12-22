@@ -206,7 +206,7 @@ async function confirmBrief(ctx: ChatContext, build: BuildRow): Promise<ChatResu
     if (claim === "already") {
       // The free build was used: this one runs on credits, so credits must be on (as startBuild checks).
       const billing = await getBillingState().catch(() => null);
-      if (!billing?.usdLive) return { view: toView(build), error: "creditsNotLive" };
+      if (!billing?.billingLive) return { view: toView(build), error: "creditsNotLive" };
       paid = true;
     } else free = true;
   }

@@ -2,18 +2,18 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 /**
- * The activation rule against the staging database (ROADMAP.md F-68). The USD
- * switch stays off on staging, so `getBillingState` is stubbed to live for this
+ * The activation rule against the staging database (ROADMAP.md F-68). Billing
+ * stays off on staging, so `getBillingState` is stubbed to live for this
  * file only. Runs only when TEST_DATABASE_URL is set; never point it at production.
  */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 if (TEST_DATABASE_URL) process.env.DATABASE_URL = TEST_DATABASE_URL;
 
-const live = vi.hoisted(() => ({ usdLive: true, fail: false }));
+const live = vi.hoisted(() => ({ billingLive: true, fail: false }));
 vi.mock("./billing.server", () => ({
   getBillingState: async () => {
     if (live.fail) throw new Error("boom");
-    return { usdLive: live.usdLive };
+    return { billingLive: live.billingLive };
   },
 }));
 
@@ -108,55 +108,70 @@ describe.skipIf(!TEST_DATABASE_URL)("order lock (integration)", { timeout: 90_00
     const locked = async (id: string) => !(await (await load()).getOrderLock(id)).activated;
 
     it("activates for good, even at zero or below", async () => {
-      const id = await walletSeller("USD");
+      const id = await walletSeller("EGP");
       expect(await locked(id)).toBe(true);
       await post(id, "adjustment", "2.00");
       expect(await locked(id)).toBe(false);
       await post(id, "adjustment", "-2.00");
       expect(await locked(id)).toBe(false);
-      await post(id, "fee", "-0.03");
+      await post(id, "fee", "-2.00");
       expect(await locked(id)).toBe(false);
     });
 
-    it("doesn't count an EGP history with no USD entry above zero", async () => {
-      const { db, sellerWallet, eq } = await load();
+    it("doesn't count an EGP entry from before the USD switch, but counts one written since", async () => {
+      const { db, sql, walletTransactions } = await load();
+      const [settings] = (await db.execute(sql`SELECT usd_live_at FROM billing_settings`)) as unknown as { usd_live_at: string | null }[];
+      // A database that never ran USD counts every entry (no usd_live_at): nothing to check here.
+      if (!settings?.usd_live_at) return;
       const id = await walletSeller("EGP");
-      await post(id, "adjustment", "100.00");
-      await post(id, "adjustment", "-100.00");
-      expect(await locked(id)).toBe(true);
-      await db.update(sellerWallet).set({ currency: "USD" }).where(eq(sellerWallet.sellerId, id));
-      expect(await locked(id)).toBe(true);
-    });
-
-    it("counts money that was in the wallet at the switch, once it's spent", async () => {
-      const { db, walletTransactions } = await load();
-      const id = await walletSeller("USD");
-      // The row billing_switch_to_usd writes (0136). The balance stays 0, as if spent since.
+      const old = new Date(new Date(settings.usd_live_at).getTime() - 86_400_000).toISOString();
+      // An old EGP gift, spent before the switch: it never activated anyone.
       await db.insert(walletTransactions).values({
         sellerId: id,
         type: "adjustment",
-        amount: "2.00",
-        currency: "USD",
+        amount: "100.00",
+        currency: "EGP",
         description: "QA",
-        referenceType: "usd_conversion",
-        referenceId: `${id}:usd`,
+        referenceType: "admin",
+        referenceId: randomUUID(),
         balanceBefore: "0",
-        balanceAfter: "2.00",
+        balanceAfter: "100.00",
+        createdAt: old,
+      });
+      expect(await locked(id)).toBe(true);
+      await post(id, "adjustment", "100.00");
+      expect(await locked(id)).toBe(false);
+    });
+
+    it("counts money that was in the wallet at the EGP conversion, once it's spent", async () => {
+      const { db, walletTransactions } = await load();
+      const id = await walletSeller("EGP");
+      // The opening row billing_switch_to_egp writes (0217). The balance stays 0, as if spent since.
+      await db.insert(walletTransactions).values({
+        sellerId: id,
+        type: "adjustment",
+        amount: "200.00",
+        currency: "EGP",
+        description: "QA",
+        referenceType: "egp_conversion",
+        referenceId: `${id}:egp`,
+        balanceBefore: "0",
+        balanceAfter: "200.00",
       });
       expect(await locked(id)).toBe(false);
     });
 
     it("stays locked for a negative balance that never went above zero", async () => {
-      const id = await walletSeller("USD");
-      await post(id, "fee", "-0.03");
+      const id = await walletSeller("EGP");
+      await post(id, "fee", "-2.00");
       expect(await locked(id)).toBe(true);
       // Back to exactly zero isn't above zero.
-      await post(id, "adjustment", "0.03");
+      await post(id, "adjustment", "2.00");
       expect(await locked(id)).toBe(true);
-      await post(id, "fee", "-0.03");
+      await post(id, "fee", "-2.00");
       expect(await locked(id)).toBe(true);
 
-      await post(id, "adjustment", "0.04");
+      await post(id, "adjustment", "2.04");
       expect(await locked(id)).toBe(false);
       await post(id, "fee", "-0.03");
       expect(await locked(id)).toBe(false);
@@ -219,7 +234,7 @@ describe.skipIf(!TEST_DATABASE_URL)("order lock (integration)", { timeout: 90_00
       expect(await claimCampaignRecipients({ limit: 5, campaignId, excludeSellerIds: excluded })).toEqual([]);
 
       // A positive balance activates: the seller leaves the list and the recipient can be claimed.
-      await db.insert(sellerWallet).values({ sellerId: lockedSeller, balance: "2.00", currency: "USD" }).onConflictDoUpdate({ target: sellerWallet.sellerId, set: { balance: "2.00" } });
+      await db.insert(sellerWallet).values({ sellerId: lockedSeller, balance: "2.00", currency: "EGP" }).onConflictDoUpdate({ target: sellerWallet.sellerId, set: { balance: "2.00" } });
       expect(await db.select({ b: sellerWallet.balance }).from(sellerWallet).where(eq(sellerWallet.sellerId, lockedSeller))).toHaveLength(1);
       const after = await lockedEmailSellers();
       expect(after).not.toContain(lockedSeller);
@@ -229,12 +244,12 @@ describe.skipIf(!TEST_DATABASE_URL)("order lock (integration)", { timeout: 90_00
     }
   });
 
-  it("never locks before the switch, or when the check fails", async () => {
+  it("never locks while billing is off, or when the check fails", async () => {
     const { getOrderLock } = await load();
     const other = randomUUID();
-    live.usdLive = false;
+    live.billingLive = false;
     expect(await getOrderLock(other)).toMatchObject({ activated: true, ordersLocked: false });
-    live.usdLive = true;
+    live.billingLive = true;
     live.fail = true;
     expect(await getOrderLock(other)).toMatchObject({ activated: true, ordersLocked: false });
     live.fail = false;

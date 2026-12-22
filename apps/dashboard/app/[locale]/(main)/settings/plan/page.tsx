@@ -41,7 +41,7 @@ export default function PlanPage({ searchParams }: { searchParams: Promise<Searc
 
 async function PlanContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const { welcome, signup } = await searchParams;
-  if ((await loadBillingState()).usdLive) {
+  if ((await loadBillingState()).billingLive) {
     return (
       <>
         <LivePlanPage />

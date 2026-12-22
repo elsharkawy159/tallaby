@@ -60,7 +60,6 @@ import {
 import { notifyOrderWhatsApp, sendOrderConfirmationEmail, sendOrderEventEmail } from './notify'
 import { computeOrderLineFees, type PlatformFeeSnapshot } from './platform-fee.lib'
 import { detectFeeHolds } from './fee-hold.server'
-import { getBillingState } from '../billing/billing.server'
 import { storeCartDiscounts } from './line-discounts.server'
 import { isCodEligibleForShipping, parseWalletPartialPaymentMethod } from './payment.lib'
 import { isTestOrderPaymentAllowed } from './test-order.lib'
@@ -859,7 +858,6 @@ export async function placeOrderFromCart(
     orderItemsData,
     new Map(feeProfiles.map((profile) => [profile.id, profile])),
     new Date(),
-    await getBillingState(),
     isForeignCurrency,
   )
   orderItemsData.forEach((item, index) => {

@@ -54,11 +54,11 @@ describe.skipIf(!TEST_DATABASE_URL)("fee on delivery (integration)", { timeout: 
       supportEmail: "fd@example.com",
       status: "approved",
     });
-    // A USD wallet, as every wallet is since the switch (0136).
+    // An EGP wallet, as every wallet is since the conversion (0217).
     await db
       .insert(s.sellerWallet)
-      .values({ sellerId: id, balance: "0", currency: "USD" })
-      .onConflictDoUpdate({ target: s.sellerWallet.sellerId, set: { currency: "USD" } });
+      .values({ sellerId: id, balance: "0", currency: "EGP" })
+      .onConflictDoUpdate({ target: s.sellerWallet.sellerId, set: { currency: "EGP" } });
     const [product] = await db
       .insert(s.products)
       .values({ sellerId: id, categoryId, status: "active", quantity: "10", sku: `fd-${tag}-${sellerIds.length}` })
@@ -69,7 +69,8 @@ describe.skipIf(!TEST_DATABASE_URL)("fee on delivery (integration)", { timeout: 
   type Seller = Awaited<ReturnType<typeof newSeller>>;
 
   async function order(opts: {
-    lines: Array<{ seller: Seller; status?: string; cents?: number }>;
+    /** `piastres`: the fee in the EGP snapshot (default EGP 2); `legacyCents`: a USD-era snapshot instead. */
+    lines: Array<{ seller: Seller; status?: string; piastres?: number; legacyCents?: number }>;
     status?: string;
     createdAt?: string;
     metadata?: Record<string, unknown>;
@@ -91,7 +92,7 @@ describe.skipIf(!TEST_DATABASE_URL)("fee on delivery (integration)", { timeout: 
       .returning({ id: s.orders.id });
     orderIds.push(row!.id);
     await db.insert(s.orderItems).values(
-      opts.lines.map(({ seller, status, cents }) => ({
+      opts.lines.map(({ seller, status, piastres, legacyCents }) => ({
         orderId: row!.id,
         productId: seller.productId,
         sellerId: seller.id,
@@ -101,11 +102,16 @@ describe.skipIf(!TEST_DATABASE_URL)("fee on delivery (integration)", { timeout: 
         quantity: 1,
         subtotal: "100.00",
         total: "100.00",
-        commissionAmount: "1.62",
-        commissionRate: 0.0162,
-        sellerEarning: "98.38",
+        commissionAmount: legacyCents !== undefined ? "1.62" : ((piastres ?? 200) / 100).toFixed(2),
+        commissionRate: 0.02,
+        sellerEarning: "98.00",
         status: (status ?? opts.status ?? "confirmed") as "confirmed",
-        metadata: { platformFee: { feeUsdCents: cents ?? 3, feePiastres: 162 } },
+        metadata: {
+          platformFee:
+            legacyCents !== undefined
+              ? { feeUsdCents: legacyCents, feePiastres: 162 }
+              : { currency: "EGP", feePiastres: piastres ?? 200 },
+        },
       }))
     );
     return row!.id;
@@ -182,7 +188,21 @@ describe.skipIf(!TEST_DATABASE_URL)("fee on delivery (integration)", { timeout: 
       expect(await fees(tx, a.id)).toEqual([]);
       await deliver(tx, id, a.id);
       await creditSellerOnDelivery(tx, id); // a second delivery event
-      expect(await fees(tx, a.id)).toEqual([expect.objectContaining({ amount: "-0.03", metadata: { chargedAt: "delivered" } })]);
+      expect(await fees(tx, a.id)).toEqual([expect.objectContaining({ amount: "-2.00", metadata: { chargedAt: "delivered" } })]);
+    });
+  });
+
+  it("a legacy USD snapshot is charged at the conversion rate, once, and waits when there is no rate", async () => {
+    const a = await newSeller();
+    const id = await order({ lines: [{ seller: a, legacyCents: 3 }], createdAt: RECENT });
+    await withSwitch(true, async (tx) => {
+      await tx.execute(sql`UPDATE billing_settings SET egp_conversion_rate = NULL WHERE id`);
+      await deliver(tx, id, a.id);
+      expect(await fees(tx, a.id)).toEqual([]); // no rate: nothing charged, nothing thrown
+      await tx.execute(sql`UPDATE billing_settings SET egp_conversion_rate = 53.9007 WHERE id`);
+      await creditSellerOnDelivery(tx, id);
+      await creditSellerOnDelivery(tx, id);
+      expect(await fees(tx, a.id)).toEqual([expect.objectContaining({ amount: "-1.62" })]); // 3 x 53.9007 = 161.7 -> 162 piastres
     });
   });
 
@@ -211,7 +231,7 @@ describe.skipIf(!TEST_DATABASE_URL)("fee on delivery (integration)", { timeout: 
     const returned = await order({ lines: [{ seller: a, status: "returned" }], status: "out_for_delivery" });
     const held = await order({ lines: [{ seller: a }], metadata: { feeHolds: { [a.id]: ["junk_name"] } } });
     const testOrder = await order({ lines: [{ seller: a }], isTest: true });
-    const proOrder = await order({ lines: [{ seller: b, cents: 0 }] });
+    const proOrder = await order({ lines: [{ seller: b, piastres: 0 }] });
     const unpaidCard = await order({ lines: [{ seller: a }], status: "payment_processing" });
 
     await withSwitch(true, async (tx) => {

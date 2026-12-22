@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EMAIL_RULES, emailDecision, orderNotificationChargeable, type AutomaticEmailType } from "./email-policy.lib";
 
-const live = { storeId: "store", usdLive: true, subscribed: true };
+const live = { storeId: "store", billingLive: true, subscribed: true };
 const types = Object.keys(EMAIL_RULES) as AutomaticEmailType[];
 const ofRule = (rule: string) => types.filter((type) => EMAIL_RULES[type] === rule);
 
@@ -63,7 +63,7 @@ describe("email policy", () => {
       if (orderEmail) expect(decision, type).toEqual({ action: "skip", reason: "muted" });
       else expect(decision, type).toEqual(emailDecision({ ...live, type }));
     }
-    expect(emailDecision({ type: "digital_delivery", storeId: "store", usdLive: true, subscribed: false, muted: true }).action).toBe("send");
+    expect(emailDecision({ type: "digital_delivery", storeId: "store", billingLive: true, subscribed: false, muted: true }).action).toBe("send");
   });
 
   it("skips the confirmation of an order with no store after the switch", () => {
@@ -82,14 +82,14 @@ describe("email policy", () => {
 
   it("always sends the store-ready email and a seller's own campaign, uncharged", () => {
     for (const type of ["seller_store_created", "store_campaign", "store_campaign_test"] as const) {
-      expect(emailDecision({ type, storeId: null, usdLive: true, subscribed: false })).toEqual({ action: "send", charge: false });
+      expect(emailDecision({ type, storeId: null, billingLive: true, subscribed: false })).toEqual({ action: "send", charge: false });
     }
   });
 
   it("sends everything as today before the switch, uncharged", () => {
     for (const type of types) {
-      expect(emailDecision({ type, storeId: null, usdLive: false, subscribed: false })).toEqual({ action: "send", charge: false });
-      expect(emailDecision({ type, storeId: "store", usdLive: false, subscribed: true })).toEqual({ action: "send", charge: false });
+      expect(emailDecision({ type, storeId: null, billingLive: false, subscribed: false })).toEqual({ action: "send", charge: false });
+      expect(emailDecision({ type, storeId: "store", billingLive: false, subscribed: true })).toEqual({ action: "send", charge: false });
     }
   });
 

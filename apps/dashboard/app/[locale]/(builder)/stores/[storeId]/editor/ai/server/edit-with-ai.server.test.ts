@@ -176,7 +176,7 @@ describe("editWithAiTurn", () => {
     mocks.isSwitchOn.mockResolvedValue(true);
     mocks.checkDailyCap.mockResolvedValue({ allowed: true, remaining: 10 });
     mocks.checkDailySpend.mockResolvedValue({ allowed: true });
-    mocks.getBillingState.mockResolvedValue({ usdLive: true });
+    mocks.getBillingState.mockResolvedValue({ billingLive: true });
     mocks.claimAiCredits.mockResolvedValue({ ok: true, reference: "ref-1" });
     mocks.refundAiCredit.mockResolvedValue(undefined);
     mocks.logAiUsage.mockResolvedValue(undefined);
@@ -611,7 +611,7 @@ describe("editWithAiTurn", () => {
     });
 
     it("claims nothing before the USD switch", async () => {
-      mocks.getBillingState.mockResolvedValue({ usdLive: false });
+      mocks.getBillingState.mockResolvedValue({ billingLive: false });
       mocks.runStoreAgentTurn.mockResolvedValue({ text: "Proposed", proposals: [], rejected: [], reads: [], steps: 1 });
       const result = await editWithAiTurn(STORE_ID, input({ message: "add this product, price 450" }));
       expect(result).toMatchObject({ success: true, data: { creditsUsed: 0, creditsRemaining: null } });
@@ -703,7 +703,7 @@ describe("editWithAiTurn", () => {
   });
 
   it("reports no credits before the USD switch", async () => {
-    mocks.getBillingState.mockResolvedValue({ usdLive: false });
+    mocks.getBillingState.mockResolvedValue({ billingLive: false });
     const result = await editWithAiTurn(STORE_ID, input());
     expect(result).toMatchObject({ success: true, data: { creditsUsed: 0, creditsRemaining: null } });
     expect(mocks.claimAiCredits).not.toHaveBeenCalled();
@@ -870,7 +870,7 @@ describe("confirmEditWithAiAction", () => {
     mocks.smartTierAvailable.mockReturnValue(false);
     mocks.requireStore.mockImplementation(async () => ({ seller: { sellerId: crypto.randomUUID(), userId: "u1" }, store: { id: STORE_ID, name: "x" } }));
     mocks.isSwitchOn.mockResolvedValue(true);
-    mocks.getBillingState.mockResolvedValue({ usdLive: true });
+    mocks.getBillingState.mockResolvedValue({ billingLive: true });
     mocks.getAiCreditStatus.mockResolvedValue({ total: 40 });
   });
 

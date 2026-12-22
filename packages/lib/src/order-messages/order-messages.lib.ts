@@ -19,11 +19,18 @@ export function isOrderMessageApp(value: unknown): value is OrderMessageApp {
   return typeof value === "string" && (ORDER_MESSAGE_APPS as readonly string[]).includes(value);
 }
 
-/** The pack's price per order in US cents, from the app's manifest. */
+/** Deprecated: the pack's legacy price per order in US cents, from the app's manifest. The seller dashboard and Admin still show it; removed in task C of docs/plans/egp-pricing.md. */
 export function orderStatusPackCents(app: OrderMessageApp): number {
   const cents = getApp(app)?.orderStatusUsdCents;
   if (!cents) throw new Error(`App "${app}" has no order status price`);
   return cents;
+}
+
+/** The pack's price per order in EGP piastres, from the app's manifest (what a store is charged). */
+export function orderStatusPackPiastres(app: OrderMessageApp): number {
+  const piastres = getApp(app)?.orderStatusPiastres;
+  if (!piastres) throw new Error(`App "${app}" has no order status EGP price`);
+  return piastres;
 }
 
 /** The emails of the status pack, in order-life order (`EMAIL_RULES` "order_app"). */

@@ -2,12 +2,13 @@ import { and, eq, isNull, ne, notInArray, sql } from "drizzle-orm";
 
 import type { db as dbType } from "../drizzle/database";
 import { logServerError } from "../log";
-import { orderItems, orders, sellerWallet, stores, walletTransactions } from "../drizzle/schema";
+import { billingSettings, orderItems, orders, stores, walletTransactions } from "../drizzle/schema";
 import { postStoreWalletEntryOnce, STORE_WALLET_REFERENCE_TYPES } from "./store-wallet";
 import { orderPaysPlatformFee } from "./test-order.lib";
 import { AGED_FEE_CLOSED_LINE_STATUSES, orderOpenForAgedFee } from "./aged-fee.lib";
 import { readFeeOnDeliverySwitch } from "./fee-switch";
 import { orderChargeableForBacklog, type FeeBacklogWindow } from "./fee-backlog.lib";
+import { legacyFeeUsdCentsToPiastres } from "./legacy-fee.lib";
 
 type Tx = Parameters<Parameters<typeof dbType.transaction>[0]>[0];
 
@@ -19,19 +20,43 @@ type FeeLine = { sellerId: string; commissionAmount: string; metadata: unknown }
 const hasFeeSnapshot = (line: FeeLine) =>
   (line.metadata as { platformFee?: unknown } | null)?.platformFee != null;
 
-/** The USD fee in the line's snapshot; undefined on an order from before the switch (0136). */
-const feeUsdCentsOf = (line: FeeLine) =>
-  (line.metadata as { platformFee?: { feeUsdCents?: number } } | null)?.platformFee?.feeUsdCents;
+type FeeSnapshot = { feeUsdCents?: number; currency?: string };
+const snapshotOf = (line: FeeLine) => (line.metadata as { platformFee?: FeeSnapshot } | null)?.platformFee;
 
-/** The wallet's currency, or what a new wallet would start in. */
-async function walletCurrency(tx: Tx, sellerId: string): Promise<string> {
-  const [wallet] = await tx
-    .select({ currency: sql<string>`coalesce(${sellerWallet.currency}, 'EGP')` })
-    .from(sellerWallet)
-    .where(eq(sellerWallet.sellerId, sellerId));
-  if (wallet) return wallet.currency;
-  const rows = await tx.execute<{ currency: string }>(sql`SELECT billing_wallet_currency() AS currency`);
-  return rows[0]?.currency ?? "EGP";
+/**
+ * The USD fee in a legacy snapshot (an order placed while wallets were USD, 2026-11-06 to the EGP
+ * conversion); undefined on any other snapshot.
+ */
+const feeUsdCentsOf = (line: FeeLine) => snapshotOf(line)?.feeUsdCents;
+
+/** A snapshot written since the EGP wallet (0217) says so; its lines' commission amounts are the fee in EGP. */
+const isEgpSnapshot = (line: FeeLine) => snapshotOf(line)?.currency === "EGP";
+
+/** `egp_conversion_rate` (0217), or null before the conversion ran. */
+async function egpConversionRate(tx: Tx): Promise<string | null> {
+  const [row] = await tx.select({ rate: billingSettings.egpConversionRate }).from(billingSettings).limit(1);
+  return row?.rate ?? null;
+}
+
+/**
+ * The fee of one seller's part in piastres, or null when it posts nothing now.
+ * - An EGP snapshot: the lines' commission amounts, which add up to the snapshot's `feePiastres`.
+ * - A legacy USD snapshot (`feeUsdCents`, a fee not yet charged when the wallet was converted): its cents at
+ *   the conversion rate, rounded up to a whole piastre. Without a rate nothing is charged and the order is left for a
+ *   later run; it never throws, so checkout and delivery go on.
+ * - Anything else was placed before the USD wallet and was cancelled if uncharged (owner, 2026-11-03): nothing.
+ */
+async function sellerFeePiastres(tx: Tx, lines: FeeLine[], rate: { value: string | null | undefined }): Promise<number | null> {
+  if (lines.some((line) => feeUsdCentsOf(line) !== undefined)) {
+    const cents = feeUsdCentsOf(lines[0]!) ?? 0;
+    if (!(cents > 0)) return null;
+    if (rate.value === undefined) rate.value = await egpConversionRate(tx);
+    return legacyFeeUsdCentsToPiastres(cents, rate.value);
+  }
+  if (lines.every(isEgpSnapshot)) {
+    return lines.reduce((sum, line) => sum + Math.max(0, toPiastres(line.commissionAmount)), 0);
+  }
+  return null;
 }
 
 /** `orders.metadata.feeHolds[sellerId]`: why that seller's fee waits for delivery (fee-hold.lib.ts). */
@@ -123,6 +148,8 @@ async function postOrderFees(tx: Tx, orderId: string, moment: FeeMoment): Promis
   for (const line of lines) bySeller.set(line.sellerId, [...(bySeller.get(line.sellerId) ?? []), line]);
 
   let posted = 0;
+  // The conversion rate, read once and only when a legacy USD snapshot needs it.
+  const rate: { value: string | null | undefined } = { value: undefined };
   for (const [sellerId, sellerLines] of bySeller) {
     // A held order (looks fake or duplicated) pays only once it is delivered.
     if (held.has(sellerId)) continue;
@@ -145,17 +172,10 @@ async function postOrderFees(tx: Tx, orderId: string, moment: FeeMoment): Promis
       .limit(1);
     if (legacySale) continue;
 
-    // USD wallet: the snapshot's cents. A fee from before the switch that wasn't
-    // charged yet is cancelled (owner, 2026-11-03), so it posts nothing.
-    const usd = (await walletCurrency(tx, sellerId)) === "USD";
-    // The backlog charges only the USD fee (every order in its window has a USD snapshot).
-    if (moment === "backlog" && !usd) continue;
-    const fee = usd
-      ? (feeUsdCentsOf(sellerLines[0]!) ?? 0)
-      : sellerLines.every((line) => feeUsdCentsOf(line) === undefined)
-        ? sellerLines.reduce((sum, line) => sum + Math.max(0, toPiastres(line.commissionAmount)), 0)
-        : 0;
-    if (fee <= 0) continue;
+    // The backlog charges only a legacy USD snapshot (every order in its window has one; it was written while wallets were USD).
+    if (moment === "backlog" && !sellerLines.some((line) => feeUsdCentsOf(line) !== undefined)) continue;
+    const fee = await sellerFeePiastres(tx, sellerLines, rate);
+    if (fee === null || fee <= 0) continue;
 
     const entry = await postStoreWalletEntryOnce(tx, {
       sellerId,
@@ -165,7 +185,7 @@ async function postOrderFees(tx: Tx, orderId: string, moment: FeeMoment): Promis
       referenceId: orderId,
       type: "fee",
       amount: fromPiastres(-fee),
-      currency: usd ? "USD" : "EGP",
+      currency: "EGP",
       description: "Tallaby platform fee",
       metadata: { chargedAt: moment },
     });

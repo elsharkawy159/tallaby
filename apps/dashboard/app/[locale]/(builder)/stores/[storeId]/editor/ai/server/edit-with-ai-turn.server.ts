@@ -476,7 +476,7 @@ async function storeTurn(input: {
   // The agent core makes its own model calls (not through the meter), so the point is claimed and refunded here.
   const charged = await input.meter.charge(price, feature);
   if (!charged.ok) return fail(charged.error);
-  let held = input.meter.usdLive && price > 0;
+  let held = input.meter.billingLive && price > 0;
   const refund = async () => {
     if (held) await input.meter.refund();
     held = false;

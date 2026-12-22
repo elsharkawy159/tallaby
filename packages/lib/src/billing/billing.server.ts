@@ -15,8 +15,12 @@ export async function getBillingState(): Promise<BillingState> {
   ]);
   const override = settings?.rateOverride ? Number(settings.rateOverride) : null;
   const fetched = latest ? Number(latest.marketRate) : null;
+  const billingLive = settings?.billingLive === true;
+  const egpRate = settings?.egpConversionRate ? Number(settings.egpConversionRate) : null;
   return {
-    usdLive: settings?.usdLive === true,
+    billingLive,
+    usdLive: billingLive,
+    egpConversionRate: egpRate !== null && Number.isFinite(egpRate) && egpRate > 0 ? egpRate : null,
     marketRate: override ?? fetched ?? (settings?.conversionRate ? Number(settings.conversionRate) : null),
     taxEnabled: settings?.taxEnabled === true,
     taxRateBps: settings?.taxRateBps ?? 1400,

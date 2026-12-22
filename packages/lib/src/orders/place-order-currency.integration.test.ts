@@ -191,10 +191,11 @@ describe.skipIf(!TEST_DATABASE_URL)('order currency follows the store (integrati
     // Fee per order stays the plan's whatever the order's amount or currency.
     expect(item!.sellerEarning).toBe('2.00')
     expect(rows.map((r) => r.type)).toEqual(['fee'])
+    // The wallet is EGP since 0217: the fee is EGP 2 whatever the order's currency.
     expect(rows[0]!.currency).toBe(wallet!.currency)
-    expect(['EGP', 'USD']).toContain(rows[0]!.currency)
-    expect(Number(rows[0]!.amount)).toBe(wallet!.currency === 'EGP' ? -5 : -0.03)
-    if (wallet!.currency === 'EGP') expect(item!.commissionAmount).toBe('5.00')
+    expect(rows[0]!.currency).toBe('EGP')
+    expect(Number(rows[0]!.amount)).toBe(-2)
+    expect(item!.commissionAmount).toBe('2.00')
   })
 
   it('never takes the currency from the cart, whatever it says', async () => {

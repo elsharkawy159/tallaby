@@ -17,7 +17,7 @@ import type { ZodType } from "zod";
 export type AiMeterError = "generic" | "aiDailyLimit" | "aiNoCredits";
 
 export type AiMeterDeps = {
-  getBillingState: () => Promise<{ usdLive: boolean }>;
+  getBillingState: () => Promise<{ billingLive: boolean }>;
   /** An active paid plan (Basic or Pro): the higher abuse guards apply; credits stay the real limit. */
   isPaidSeller: (sellerId: string) => Promise<boolean>;
   checkDailyCap: (sellerId: string, feature: string, limit: number) => Promise<{ allowed: boolean; remaining: number }>;
@@ -46,7 +46,7 @@ export type AiMeter = {
   /** Billing, plan and daily cap. Call once, before any model call. */
   open(): Promise<{ ok: true; remaining: number } | { ok: false; error: AiMeterError }>;
   /** Valid after `open()`. */
-  readonly usdLive: boolean;
+  readonly billingLive: boolean;
   /** Claims `points` of `feature` (default: the init feature, priced by `aiCreditCost`). No-op before the USD switch or at 0 points. Logs a blocked row on refusal. */
   charge(points?: number, feature?: string): Promise<{ ok: true } | { ok: false; error: AiMeterError }>;
   /** `streamStructured` with the feature, store, seller, tier, thinking and cache filled in; counts calls and cached calls. `onPartial` gets the growing object (not called on a cache hit). */
@@ -106,7 +106,7 @@ export function createAiMeter(init: AiMeterInit, overrides: Partial<AiMeterDeps>
   const deps: AiMeterDeps = { ...defaultDeps, ...overrides };
   const { sellerId, storeId } = init;
 
-  let usdLive = false;
+  let billingLive = false;
   let calls = 0;
   let cachedCalls = 0;
   let kept = 0;
@@ -133,8 +133,8 @@ export function createAiMeter(init: AiMeterInit, overrides: Partial<AiMeterDeps>
     async open() {
       const billing = await deps.getBillingState().catch(() => null);
       if (!billing) return { ok: false, error: "generic" };
-      usdLive = billing.usdLive;
-      const isPaid = usdLive ? await deps.isPaidSeller(sellerId).catch(() => false) : false;
+      billingLive = billing.billingLive;
+      const isPaid = billingLive ? await deps.isPaidSeller(sellerId).catch(() => false) : false;
       const limit = isPaid ? dailyLimit() * (init.proMultiplier ?? 10) : dailyLimit();
       // Fails closed: without the usage table there is no cap, so no AI.
       const cap = await deps.checkDailyCap(sellerId, init.feature, limit).catch((error: unknown) => {
@@ -162,13 +162,13 @@ export function createAiMeter(init: AiMeterInit, overrides: Partial<AiMeterDeps>
       return { ok: true, remaining: cap.remaining };
     },
 
-    get usdLive() {
-      return usdLive;
+    get billingLive() {
+      return billingLive;
     },
 
     async charge(points, feature = init.feature) {
       const price = points ?? aiCreditCost(feature);
-      if (!usdLive || price <= 0) return { ok: true };
+      if (!billingLive || price <= 0) return { ok: true };
       const claim = await deps.claimAiCredits(sellerId, feature, price).catch((error: unknown) => {
         console.error("[ai] credit claim failed", errorMessage(error));
         return null;
@@ -218,7 +218,7 @@ export function createAiMeter(init: AiMeterInit, overrides: Partial<AiMeterDeps>
     },
 
     async creditsLeft() {
-      if (!usdLive) return null;
+      if (!billingLive) return null;
       return deps
         .getAiCreditStatus(sellerId)
         .then((status) => status.total)

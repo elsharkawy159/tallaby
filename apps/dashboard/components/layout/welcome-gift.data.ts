@@ -9,7 +9,7 @@ import { loadBillingState } from "@/lib/billing/billing-state.server";
  */
 export async function welcomeGiftEnded(): Promise<boolean> {
   try {
-    return (await loadBillingState()).usdLive;
+    return (await loadBillingState()).billingLive;
   } catch {
     return false;
   }

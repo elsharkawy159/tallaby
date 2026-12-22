@@ -70,7 +70,7 @@ export async function writeSeoWithAi(storeId: string, target: AiSeoTarget): Prom
 
   const billing = await getBillingState().catch(() => null);
   if (!billing) return fail("failed");
-  const planRow = billing.usdLive
+  const planRow = billing.billingLive
     ? (await db.select({ plan: sellers.plan, planExpiresAt: sellers.planExpiresAt, planGraceUntil: sellers.planGraceUntil }).from(sellers).where(eq(sellers.id, sellerId)))[0]
     : null;
   const limit = planRow && isPaidActive(planRow) ? dailyLimit() * PRO_DAILY_MULTIPLIER : dailyLimit();
@@ -108,7 +108,7 @@ export async function writeSeoWithAi(storeId: string, target: AiSeoTarget): Prom
   let creditReference: string | null = null;
   // The price comes from the credit table (F-136); a free feature takes nothing.
   const creditCost = aiCreditCost(AI_SEO_FEATURE);
-  if (billing.usdLive && creditCost > 0) {
+  if (billing.billingLive && creditCost > 0) {
     const claim = await claimAiCredits(sellerId, AI_SEO_FEATURE, creditCost).catch((error: unknown) => {
       console.error("[ai] credit claim failed", error instanceof Error ? error.message : error);
       return null;
@@ -142,7 +142,7 @@ export async function writeSeoWithAi(storeId: string, target: AiSeoTarget): Prom
     // Nothing usable means the seller got nothing for the credit.
     if (cached || (!result.title && !result.description)) await giveBack();
     if (!result.title && !result.description) return fail("failed");
-    const credits = billing.usdLive ? await getAiCreditStatus(sellerId).catch(() => null) : null;
+    const credits = billing.billingLive ? await getAiCreditStatus(sellerId).catch(() => null) : null;
     return { ok: true, ...result, ...(credits && { creditsRemaining: credits.total }) };
   } catch (error) {
     await giveBack();

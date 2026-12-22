@@ -1,6 +1,7 @@
 import { db, sql } from "@workspace/db";
 import { MANUAL_TOP_UP_METHODS } from "../store-wallet/top-up.lib";
 import { getBillingState } from "./billing.server";
+import { positiveBalanceEntrySql } from "./billing.lib";
 import {
   TOP_UP_REMINDER_AFTER_HOURS,
   TOP_UP_REMINDER_BATCH,
@@ -46,7 +47,7 @@ export async function loadTopUpReminderCandidates(
              (EXISTS (SELECT 1 FROM seller_wallet_top_ups t WHERE t.seller_id = s.id AND t.status = 'succeeded')
                OR EXISTS (SELECT 1 FROM wallet_transactions w WHERE w.seller_id = s.id AND w.type = 'top_up')) AS has_top_up,
              (EXISTS (SELECT 1 FROM seller_wallet sw WHERE sw.seller_id = s.id AND sw.balance > 0)
-               OR EXISTS (SELECT 1 FROM wallet_transactions w WHERE w.seller_id = s.id AND w.currency = 'USD' AND w.balance_after > 0)) AS has_positive,
+               OR EXISTS (SELECT 1 FROM wallet_transactions w WHERE w.seller_id = s.id AND ${sql.raw(positiveBalanceEntrySql("w"))})) AS has_positive,
              EXISTS (SELECT 1 FROM seller_wallet_top_ups t
                       WHERE t.seller_id = s.id AND t.status = 'pending' AND t.provider IN (${manual})) AS pending_manual,
              EXISTS (SELECT 1 FROM seller_notifications n
@@ -78,7 +79,7 @@ export async function loadTopUpReminderCandidates(
          AND NOT EXISTS (SELECT 1 FROM seller_wallet_top_ups t WHERE t.seller_id = s.id AND t.status = 'succeeded')
          AND NOT EXISTS (SELECT 1 FROM wallet_transactions w WHERE w.seller_id = s.id AND w.type = 'top_up')
          AND NOT EXISTS (SELECT 1 FROM seller_wallet sw WHERE sw.seller_id = s.id AND sw.balance > 0)
-         AND NOT EXISTS (SELECT 1 FROM wallet_transactions w WHERE w.seller_id = s.id AND w.currency = 'USD' AND w.balance_after > 0)
+         AND NOT EXISTS (SELECT 1 FROM wallet_transactions w WHERE w.seller_id = s.id AND ${sql.raw(positiveBalanceEntrySql("w"))})
          AND NOT EXISTS (SELECT 1 FROM seller_wallet_top_ups t
                           WHERE t.seller_id = s.id AND t.status = 'pending' AND t.provider IN (${manual}))
          AND NOT EXISTS (SELECT 1 FROM seller_notifications n
@@ -140,13 +141,13 @@ export type TopUpReminderRun =
 
 /** One cron run: load the due sellers and add their rows. Counts only, no seller data. */
 export async function runTopUpReminders(
-  deps: { now?: () => Date; usdLive?: () => Promise<boolean> } = {},
+  deps: { now?: () => Date; billingLive?: () => Promise<boolean> } = {},
   q: Queryable = db,
 ): Promise<TopUpReminderRun> {
-  const usdLive = deps.usdLive ? await deps.usdLive() : (await getBillingState()).usdLive;
-  if (!usdLive) return { status: "off" };
+  const billingLive = deps.billingLive ? await deps.billingLive() : (await getBillingState()).billingLive;
+  if (!billingLive) return { status: "off" };
   const now = (deps.now ?? (() => new Date()))();
-  const due = (await loadTopUpReminderCandidates({}, q)).filter((c) => isTopUpReminderDue(c, usdLive, now));
+  const due = (await loadTopUpReminderCandidates({}, q)).filter((c) => isTopUpReminderDue(c, billingLive, now));
   try {
     return { status: "done", candidates: due.length, inserted: await insertTopUpReminders(due, q) };
   } catch (error) {

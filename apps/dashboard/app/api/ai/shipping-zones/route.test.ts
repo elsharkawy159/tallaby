@@ -61,7 +61,7 @@ describe("POST /api/ai/shipping-zones", () => {
     mocks.resolveStaffStore.mockResolvedValue(null);
     mocks.requireStore.mockImplementation(async () => ({ seller: { sellerId: crypto.randomUUID() }, store: { id: STORE_ID } }));
     mocks.checkDailyCap.mockResolvedValue({ allowed: true, remaining: 5 });
-    mocks.getBillingState.mockResolvedValue({ usdLive: true });
+    mocks.getBillingState.mockResolvedValue({ billingLive: true });
     mocks.claimAiCredits.mockResolvedValue({ ok: true, reference: "ref-1" });
     mocks.refundAiCredit.mockResolvedValue(undefined);
     mocks.getAiCreditStatus.mockResolvedValue({ total: 99 });
@@ -130,7 +130,7 @@ describe("POST /api/ai/shipping-zones", () => {
   });
 
   it("takes no credit while the switch is off", async () => {
-    mocks.getBillingState.mockResolvedValue({ usdLive: false });
+    mocks.getBillingState.mockResolvedValue({ billingLive: false });
     expect((await post({ storeId: STORE_ID, text: "Cairo 60" })).status).toBe(200);
     expect(mocks.claimAiCredits).not.toHaveBeenCalled();
   });

@@ -96,7 +96,7 @@ describe("askMate", () => {
       return { seller: { sellerId: SELLER.sellerId }, store: { id } };
     });
     mocks.checkDailyCap.mockResolvedValue({ allowed: true, remaining: 10 });
-    mocks.getBillingState.mockResolvedValue({ usdLive: true });
+    mocks.getBillingState.mockResolvedValue({ billingLive: true });
     mocks.claimAiCredit.mockResolvedValue({ ok: true, reference: "ref-1" });
     mocks.refundAiCredit.mockResolvedValue(undefined);
     mocks.getAiCreditStatus.mockResolvedValue({ total: 41 });
@@ -196,7 +196,7 @@ describe("askMate", () => {
   });
 
   it("takes no point while USD billing isn't live", async () => {
-    mocks.getBillingState.mockResolvedValue({ usdLive: false });
+    mocks.getBillingState.mockResolvedValue({ billingLive: false });
     const result = await ask("How do I add a coupon?");
     expect(result.ok).toBe(true);
     expect(mocks.claimAiCredit).not.toHaveBeenCalled();

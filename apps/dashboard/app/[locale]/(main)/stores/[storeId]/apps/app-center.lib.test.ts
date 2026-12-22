@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { APPS } from "@workspace/apps";
 import { appCanRemove, appEntry, appPrimaryAction, appState, isAppCenterListed, type AppCenterStoreState } from "./app-center.lib";
 
-const EMPTY: AppCenterStoreState = { integrations: [], installs: [], requests: [], googleSheetsEnabled: true, usdLive: true };
+const EMPTY: AppCenterStoreState = { integrations: [], installs: [], requests: [], googleSheetsEnabled: true, billingLive: true };
 
 const entry = (id: string) => appEntry(id)!;
 const stateOf = (id: string, store: Partial<AppCenterStoreState> = {}) => appState(entry(id).app, { ...EMPTY, ...store });
@@ -47,9 +47,9 @@ describe("App Center state (F-93)", () => {
   });
 
   it("locks a paid app before the USD switch, unless it is already bought", () => {
-    expect(stateOf("remove_branding", { usdLive: false })).toMatchObject({ paidLocked: true, badge: "paid_locked" });
-    expect(actionOf("remove_branding", { usdLive: false })).toBe("none");
-    expect(stateOf("remove_branding", { usdLive: false, installs: [{ appKey: "remove_branding", cancelAtPeriodEnd: false }] }).paidLocked).toBe(false);
+    expect(stateOf("remove_branding", { billingLive: false })).toMatchObject({ paidLocked: true, badge: "paid_locked" });
+    expect(actionOf("remove_branding", { billingLive: false })).toBe("none");
+    expect(stateOf("remove_branding", { billingLive: false, installs: [{ appKey: "remove_branding", cancelAtPeriodEnd: false }] }).paidLocked).toBe(false);
   });
 
   it("keeps the order message apps free, with settings and Remove while they are on (F-127)", () => {

@@ -2,8 +2,6 @@ import { and, db, eq, inArray, sellerWalletTopUps, sql } from "@workspace/db";
 import { DuplicateStoreWalletEntryError, postStoreWalletEntry } from "@workspace/db/wallet";
 import { createKashierSession, getKashierConfig } from "../kashier";
 import { postReferralCommission } from "../referrals/referrals.server";
-import { minorToAmount, parseUsdTopUp, quoteTopUp } from "../billing/billing.lib";
-import { getBillingState } from "../billing/billing.server";
 import { buildStoreTopUpReference, parseStoreTopUpAmount, topUpCommissionBase, topUpCredit } from "./top-up.lib";
 
 /**
@@ -15,38 +13,15 @@ import { buildStoreTopUpReference, parseStoreTopUpAmount, topUpCommissionBase, t
 export type StartTopUpError = "invalid" | "too_small" | "too_large" | "not_configured" | "provider_error";
 
 /**
- * The row values for a top-up of this seller-entered amount: USD priced and paid
- * in EGP once the wallet is live (0136), else today's EGP amount.
+ * The row values for a top-up of this seller-entered EGP amount: EGP 200 to EGP 20,000, no
+ * VAT, no USD credit (the wallet is EGP since 0217). Pure after parsing; it reads nothing.
  */
 async function resolveTopUpValues(raw: unknown): Promise<
-  | {
-      success: true;
-      amount: string;
-      values: { amount: string; creditAmount?: string; creditCurrency?: string; exchangeRate?: string; taxAmount?: string };
-    }
+  | { success: true; amount: string; values: { amount: string } }
   | { success: false; error: "invalid" | "too_small" | "too_large" | "not_configured" }
 > {
-  const billing = await getBillingState();
-  if (!billing.usdLive) {
-    const parsed = parseStoreTopUpAmount(raw);
-    return parsed.success ? { success: true, amount: parsed.amount, values: { amount: parsed.amount } } : parsed;
-  }
-  const parsed = parseUsdTopUp(raw);
-  if (!parsed.success) return parsed;
-  const quote = quoteTopUp(parsed.usdCents, billing);
-  if (!quote) return { success: false, error: "not_configured" };
-  const amount = minorToAmount(quote.totalPiastres);
-  return {
-    success: true,
-    amount,
-    values: {
-      amount,
-      creditAmount: minorToAmount(quote.usdCents),
-      creditCurrency: "USD",
-      exchangeRate: quote.rate.toFixed(4),
-      taxAmount: minorToAmount(quote.taxPiastres),
-    },
-  };
+  const parsed = parseStoreTopUpAmount(raw);
+  return parsed.success ? { success: true, amount: parsed.amount, values: { amount: parsed.amount } } : parsed;
 }
 
 export { resolveTopUpValues };
@@ -193,7 +168,7 @@ export async function applyStoreTopUpWebhook(input: {
         .update(sellerWalletTopUps)
         .set({ status: "succeeded", providerTransactionId: transactionId, transactionId: entry.entryId, updatedAt: sql`now()` })
         .where(pending);
-      // The referrer's reward (F-37: EGP 100 when the $5 line is crossed), in this transaction: never missed, never doubled.
+      // The referrer's reward (F-37: EGP 100 when the EGP 200 line is crossed), in this transaction: never missed, never doubled.
       await postReferralCommission(tx, { id: topUp.id, sellerId: topUp.sellerId, amount: topUpCommissionBase(topUp), credit });
       return "credited";
     } catch (error) {

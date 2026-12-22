@@ -7,7 +7,7 @@ const ENV = "TEST_METER_DAILY_LIMIT";
 
 function fakes(over: Partial<AiMeterDeps> = {}) {
   const deps = {
-    getBillingState: vi.fn(async () => ({ usdLive: true })),
+    getBillingState: vi.fn(async () => ({ billingLive: true })),
     isPaidSeller: vi.fn(async () => false),
     checkDailyCap: vi.fn(async () => ({ allowed: true, remaining: 7 })),
     checkDailySpend: vi.fn(async () => ({ allowed: true })),
@@ -105,7 +105,7 @@ describe("open", () => {
   });
 
   it("ignores the Pro plan before the USD switch", async () => {
-    const deps = fakes({ getBillingState: vi.fn(async () => ({ usdLive: false })), isPaidSeller: vi.fn(async () => true) });
+    const deps = fakes({ getBillingState: vi.fn(async () => ({ billingLive: false })), isPaidSeller: vi.fn(async () => true) });
     await make(deps).open();
     expect(deps.isPaidSeller).not.toHaveBeenCalled();
     expect(deps.checkDailyCap).toHaveBeenLastCalledWith("s1", FEATURE, 60);
@@ -130,7 +130,7 @@ describe("open", () => {
 
 describe("charge", () => {
   it("claims nothing before the USD switch, and creditsLeft is null", async () => {
-    const deps = fakes({ getBillingState: vi.fn(async () => ({ usdLive: false })) });
+    const deps = fakes({ getBillingState: vi.fn(async () => ({ billingLive: false })) });
     const meter = make(deps);
     await meter.open();
     expect(await meter.charge()).toEqual({ ok: true });

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { orderLockState } from "@workspace/lib/billing/order-grace";
 import { isSellerTrialState, sellerTrialBadge, sellerTrialStatus } from "./seller-trial.lib";
 
-const base = { usdLive: true, activated: false, hasPendingManualTopUp: false };
+const base = { billingLive: true, activated: false, hasPendingManualTopUp: false };
 
 describe("sellerTrialStatus", () => {
   it("is activated, with no end, for an activated seller", () => {
@@ -11,31 +11,28 @@ describe("sellerTrialStatus", () => {
     ).toEqual({ state: "activated", endsAt: null });
   });
 
-  it("is activated while the USD switch is off", () => {
+  it("is activated while billing is off", () => {
     expect(
-      sellerTrialStatus({ ...base, usdLive: false, createdAt: "2026-11-01T10:00:00Z", at: new Date("2026-12-31T00:00:00Z") }),
+      sellerTrialStatus({ ...base, billingLive: false, createdAt: "2026-11-01T10:00:00Z", at: new Date("2026-12-31T00:00:00Z") }),
     ).toEqual({ state: "activated", endsAt: null });
   });
 
-  it("gives a seller from before 2026-11-16 14 days from the 2026-11-09 Cairo floor", () => {
+  it("gives a seller from before the floor 3 days from the 2026-11-09 Cairo floor", () => {
     const createdAt = "2026-10-01T10:00:00Z";
-    const endsAt = "2026-11-22T22:00:00.000Z"; // 2026-11-23 00:00 Cairo
-    expect(sellerTrialStatus({ ...base, createdAt, at: new Date("2026-11-22T21:59:59Z") })).toEqual({ state: "in_trial", endsAt });
+    const endsAt = "2026-11-11T22:00:00.000Z"; // 2026-11-12 00:00 Cairo
+    expect(sellerTrialStatus({ ...base, createdAt, at: new Date("2026-11-11T21:59:59Z") })).toEqual({ state: "in_trial", endsAt });
     expect(sellerTrialStatus({ ...base, createdAt, at: new Date(endsAt) })).toEqual({ state: "offline", endsAt });
   });
 
-  it("counts 14 days from sign-up for a seller between the floor and 2026-11-16", () => {
-    expect(sellerTrialStatus({ ...base, createdAt: "2026-11-12T08:00:00Z", at: new Date("2026-11-20T00:00:00Z") })).toEqual({
+  it("counts 3 days from sign-up for a seller after the floor, whatever the cohort", () => {
+    expect(sellerTrialStatus({ ...base, createdAt: "2026-11-12T08:00:00Z", at: new Date("2026-11-14T00:00:00Z") })).toEqual({
       state: "in_trial",
-      endsAt: "2026-11-26T08:00:00.000Z",
+      endsAt: "2026-11-15T08:00:00.000Z",
     });
-  });
-
-  it("gives a seller from 2026-11-16 Cairo on 7 days from sign-up", () => {
     const createdAt = "2026-11-17T09:00:00Z";
-    const endsAt = "2026-11-24T09:00:00.000Z";
-    expect(sellerTrialStatus({ ...base, createdAt, at: new Date("2026-11-24T08:59:59Z") })).toEqual({ state: "in_trial", endsAt });
-    expect(sellerTrialStatus({ ...base, createdAt, at: new Date("2026-11-24T09:00:00Z") })).toEqual({ state: "offline", endsAt });
+    const endsAt = "2026-11-20T09:00:00.000Z";
+    expect(sellerTrialStatus({ ...base, createdAt, at: new Date("2026-11-20T08:59:59Z") })).toEqual({ state: "in_trial", endsAt });
+    expect(sellerTrialStatus({ ...base, createdAt, at: new Date("2026-11-20T09:00:00Z") })).toEqual({ state: "offline", endsAt });
   });
 
   it("keeps the stores online while a manual top-up is in review after the trial", () => {
@@ -52,7 +49,7 @@ describe("sellerTrialStatus", () => {
     for (const createdAt of [null, "2026-10-01T10:00:00Z", "2026-11-15T21:59:59Z", "2026-11-15T22:00:00Z", "2026-11-20T12:00:00Z"]) {
       for (const hasPendingManualTopUp of [false, true]) {
         const lock = orderLockState({
-          usdLive: true,
+          billingLive: true,
           seller: { plan: "free", planExpiresAt: null, planGraceUntil: null, createdAt },
           hasTopUp: false,
           hasHadPositiveBalance: false,
