@@ -44,13 +44,10 @@ const ACCOUNT_LEVEL = "account";
 export function AdjustStoreWalletButton({
   sellerId,
   stores,
-  currency,
   size = "sm",
 }: {
   sellerId: string;
   stores: { id: string; name: string }[];
-  /** The wallet's currency: the amount is in it. */
-  currency: string;
   size?: "sm" | "default";
 }) {
   const router = useRouter();
@@ -81,7 +78,7 @@ export function AdjustStoreWalletButton({
         sellerId,
         storeId: storeId === ACCOUNT_LEVEL ? null : storeId,
         amount: signed,
-        currency: currency === "USD" ? "USD" : "EGP",
+        currency: "EGP",
         reason: reasonOrDefault(reason),
         idempotencyKey,
       });
@@ -124,7 +121,7 @@ export function AdjustStoreWalletButton({
               ))}
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="adjust-amount">Amount in {currency === "USD" ? "USD" : "EGP"}</Label>
+              <Label htmlFor="adjust-amount">Amount in EGP</Label>
               <Input
                 id="adjust-amount"
                 inputMode="decimal"
@@ -152,7 +149,7 @@ export function AdjustStoreWalletButton({
             <ReasonField value={reason} onChange={setReason} />
             {cleanAmount !== "" && (
               <p className="text-sm text-muted-foreground">
-                This will post <strong className={direction === "debit" ? "text-red-600" : "text-green-700"}>{walletMoney(signed, currency)}</strong>.
+                This will post <strong className={direction === "debit" ? "text-red-600" : "text-green-700"}>{walletMoney(signed, "EGP")}</strong>.
               </p>
             )}
           </div>
@@ -175,7 +172,7 @@ export function AdjustStoreWalletButton({
 }
 
 /** D21 overdraft for optional purchases (ads, themes). Fees ignore it. */
-export function NegativeLimitButton({ sellerId, current, currency }: { sellerId: string; current: string | null; currency: string }) {
+export function NegativeLimitButton({ sellerId, current }: { sellerId: string; current: string | null }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
@@ -219,7 +216,7 @@ export function NegativeLimitButton({ sellerId, current, currency }: { sellerId:
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="negative-limit">Limit in {currency === "USD" ? "USD" : "EGP"} (empty = none)</Label>
+              <Label htmlFor="negative-limit">Limit in EGP (empty = none)</Label>
               <Input
                 id="negative-limit"
                 inputMode="decimal"

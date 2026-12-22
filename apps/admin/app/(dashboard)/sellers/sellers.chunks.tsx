@@ -153,7 +153,7 @@ export const SellerCard = ({ seller, onAction }: SellerCardProps) => {
             </Link>
           </div>
           <div className="text-xs text-gray-500">
-            {formatWalletBalance(seller.walletBalance, seller.walletCurrency)} balance
+            {formatWalletBalance(seller.walletBalance)} balance
           </div>
         </div>
 

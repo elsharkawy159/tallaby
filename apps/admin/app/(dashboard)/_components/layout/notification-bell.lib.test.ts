@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { describeAdminNotification } from './notification-bell.lib'
 
 describe('describeAdminNotification (0173)', () => {
-  it('describes a top-up paid online with the EGP paid and the USD credit', () => {
+  it('describes an old top-up (USD period) paid online with the EGP paid and the USD credit', () => {
     const text = describeAdminNotification({
       type: 'top_up_paid',
       data: { amount: '539.01', currency: 'EGP', creditAmount: '10.00', creditCurrency: 'USD', method: 'kashier', sellerName: 'Mona' },

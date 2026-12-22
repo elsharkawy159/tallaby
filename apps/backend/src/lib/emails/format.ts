@@ -3,8 +3,6 @@ import {
   emailIntlLocale,
   type EmailLocale,
 } from "@workspace/emails";
-import { TOP_UP_MIN_USD_CENTS, formatEgpApprox } from "@workspace/lib/billing";
-import { getBillingState } from "@workspace/lib/billing/server";
 
 export const DEFAULT_CURRENCY = "EGP";
 
@@ -82,14 +80,17 @@ export function resolveImageUrl(images: unknown): string | null {
   return `https://${projectId}.supabase.co/storage/v1/object/public/products/${key}`;
 }
 
-/** The smallest top-up in EGP at today's rate, in Arabic ("≈ 270 جنيه"); null without a rate, then only dollars are shown. */
-export async function minTopUpEgpText(): Promise<string | null> {
-  try {
-    const { marketRate } = await getBillingState();
-    return marketRate ? formatEgpApprox(TOP_UP_MIN_USD_CENTS, marketRate, "ar") : null;
-  } catch {
-    return null;
-  }
+/**
+ * An EGP amount from piastres for a seller email: "200 جنيه" in Arabic, "EGP 200" in English.
+ * Whole pounds have no decimals; piastres show two ("EGP 0.50"). Prices come from the billing constants, never typed in copy.
+ */
+export function egpAmountText(piastres: number, locale: EmailLocale): string {
+  const whole = piastres % 100 === 0;
+  const number = new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(piastres / 100);
+  return locale === "ar" ? `${number} جنيه` : `EGP ${number}`;
 }
 
 export function joinUrl(base: string, path: string): string {

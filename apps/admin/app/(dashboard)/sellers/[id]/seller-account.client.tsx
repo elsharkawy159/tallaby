@@ -20,6 +20,7 @@ import { Label } from "@workspace/ui/components/label";
 import { Textarea } from "@workspace/ui/components/textarea";
 import { ADMIN_DEFAULT_REASON, ADMIN_REASON_MAX, MAX_STORES_OVERRIDE_LIMIT, type SellerOverrideInput } from "@workspace/lib/admin";
 import type { SellerAccountForAdmin } from "@workspace/lib/admin/server";
+import { FREE_ORDER_FEE_PIASTRES } from "@workspace/lib/billing";
 import { walletMoney } from "../../wallets/store-wallets.lib";
 import { formatDate, formatDateTime } from "../sellers.lib";
 import { TRIAL_STATE_LABELS } from "./seller-admin.lib";
@@ -205,7 +206,7 @@ export function SellerAccountPanel({ sellerId, account }: { sellerId: string; ac
         </Row>
 
         <Row label="Fee plan">
-          <span className="font-medium">{account.walletCurrency === "USD" ? "$0.03 per order on Free, none on Pro" : account.feePlan === "flat_5" ? "Flat EGP 5 per order" : account.feePlan}</span>
+          <span className="font-medium">{`EGP ${FREE_ORDER_FEE_PIASTRES / 100} per order on Free, none on Basic or Pro`}</span>
           {account.feePlanEffectiveAt && (
             <span className="text-muted-foreground"> · since {formatDate(account.feePlanEffectiveAt)} · the only fee plan today</span>
           )}
@@ -266,7 +267,7 @@ export function SellerAccountPanel({ sellerId, account }: { sellerId: string; ac
             </Button>
           }
         >
-          {wallet?.negativeLimit ? `${walletMoney(wallet.negativeLimit, account.walletCurrency)} below zero` : "None (no overdraft for ads or themes)"}
+          {wallet?.negativeLimit ? `${walletMoney(wallet.negativeLimit, "EGP")} below zero` : "None (no overdraft for ads or themes)"}
           <div className="text-xs text-muted-foreground">Fees always post, whatever this limit.</div>
         </Row>
       </CardContent>
@@ -319,7 +320,7 @@ export function SellerAccountPanel({ sellerId, account }: { sellerId: string; ac
             )}
             {open === "set_negative_limit" && (
               <div className="space-y-1.5">
-                <Label htmlFor="negative-limit">How far below zero optional purchases may go, in {account.walletCurrency === "USD" ? "USD" : "EGP"} (empty = none)</Label>
+                <Label htmlFor="negative-limit">How far below zero optional purchases may go, in EGP (empty = none)</Label>
                 <Input id="negative-limit" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} placeholder="e.g. 500" />
               </div>
             )}

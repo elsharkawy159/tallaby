@@ -59,9 +59,9 @@ export async function TopUpsSection ({ period }: { period: OverviewPeriod }) {
               <thead>
                 <tr className="text-left">
                   <th className={th}>Method</th>
-                  <th className={cn(th, 'text-right')}>Paid</th>
-                  <th className={cn(th, 'text-right')}>EGP</th>
-                  <th className={cn(th, 'text-right')}>USD</th>
+                  <th className={cn(th, 'text-right')}>Succeeded</th>
+                  <th className={cn(th, 'text-right')}>Paid (EGP)</th>
+                  <th className={cn(th, 'text-right')}>In wallets (EGP)</th>
                 </tr>
               </thead>
               <tbody>
@@ -77,7 +77,7 @@ export async function TopUpsSection ({ period }: { period: OverviewPeriod }) {
                     </td>
                     <td className={cn(td, 'text-right')}>{num(row.succeeded)}</td>
                     <td className={cn(td, 'text-right')}>{money(row.paid)}</td>
-                    <td className={cn(td, 'text-right')}>{storeWallet(row.credited, 'USD')}</td>
+                    <td className={cn(td, 'text-right')}>{money(row.credited)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -103,7 +103,7 @@ export async function CreditsSection ({ period }: { period: OverviewPeriod }) {
         title="Manual credits from the dashboard"
         description={
           <>
-            <b className="font-semibold text-foreground">$5 credits (all time): {num(fiveDollar.sellers)} sellers</b> ·{' '}
+            <b className="font-semibold text-foreground">Old USD 5 credits (all time): {num(fiveDollar.sellers)} sellers</b> ·{' '}
             <b className={cn('font-semibold', fiveDollar.paidSince > 0 ? 'text-success' : 'text-foreground')}>
               {num(fiveDollar.paidSince)} paid a top-up afterwards
             </b>
@@ -113,10 +113,10 @@ export async function CreditsSection ({ period }: { period: OverviewPeriod }) {
       />
       <PanelBody className="overflow-x-auto">
         <h4 className="mb-2 text-[13px] font-semibold">
-          Every $5 credit <span className="font-normal text-muted-foreground">· all time, newest first</span>
+          Every old USD 5 credit <span className="font-normal text-muted-foreground">· all time, newest first</span>
         </h4>
         {fiveDollar.credits.length === 0
-          ? <Empty>No $5 credits from the dashboard yet.</Empty>
+          ? <Empty>No USD 5 credits from the dashboard.</Empty>
           : (
             <table className="w-full border-collapse text-[13px]">
               <thead>
@@ -170,7 +170,7 @@ export async function CreditsSection ({ period }: { period: OverviewPeriod }) {
                     <td className={td}><SellerCell sellerId={row.sellerId} sellerName={row.sellerName} storeName={row.storeName} /></td>
                     <td className={cn(td, 'text-right')}>
                       <span className="inline-flex items-center gap-1.5">
-                        {row.currency === 'USD' && row.amount === 5 && <Pill tone="primary">$5</Pill>}
+                        {row.currency === 'USD' && row.amount === 5 && <Pill tone="primary">USD 5</Pill>}
                         <Signed value={row.amount} currency={row.currency} />
                       </span>
                     </td>

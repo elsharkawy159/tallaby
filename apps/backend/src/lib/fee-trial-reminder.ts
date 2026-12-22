@@ -1,6 +1,6 @@
 import { db, eq, sellers, users } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
-import { FREE_ORDER_FEE_USD_CENTS, formatEgpApprox } from "@workspace/lib/billing";
+import { FREE_ORDER_FEE_PIASTRES } from "@workspace/lib/billing";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { decideEmail, type EmailSkipReason } from "@workspace/lib/emails/policy";
 import { feeTrialReminderStage, type FeeTrialReminderStage } from "@workspace/lib/sellers";
@@ -9,6 +9,7 @@ import {
   getEmailMessages,
   resolveEmailLocale,
 } from "@workspace/emails";
+import { egpAmountText } from "./emails/format";
 import { sendEmail } from "./resend";
 import {
   claimEmailDelivery,
@@ -67,7 +68,7 @@ export async function sendFeeTrialReminder(
   try {
     const locale = resolveEmailLocale(row.preferredLanguage);
     const copy = getEmailMessages(locale).feeTrialReminder;
-    const { billingLive, marketRate } = await getBillingState();
+    const { billingLive } = await getBillingState();
     const { id } = await sendEmail({
       decision,
       to: recipient,
@@ -78,9 +79,8 @@ export async function sendFeeTrialReminder(
         endsAt: new Date(row.endsAt!).toISOString(),
         dashboardUrl: DASHBOARD_URL,
         locale,
-        usdLive: billingLive,
-        // Sellers see prices in EGP (owner, 2026-11-09); without a rate the email names no amount.
-        orderFeeEgp: marketRate ? formatEgpApprox(FREE_ORDER_FEE_USD_CENTS, marketRate, locale) : undefined,
+        billingLive,
+        orderFee: egpAmountText(FREE_ORDER_FEE_PIASTRES, locale),
       }),
       idempotencyKey: `fee-trial-reminder:${stage}:${sellerId}`,
     });

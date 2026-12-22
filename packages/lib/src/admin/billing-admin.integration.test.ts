@@ -5,7 +5,7 @@ import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import * as DB_SCHEMA from "@workspace/db/schema";
 import { getStoreWalletSummary } from "@workspace/db/wallet";
-import { getBillingDryRun, updateBillingSettingsByAdmin } from "./billing-admin.server";
+import { updateBillingSettingsByAdmin } from "./billing-admin.server";
 import { adjustStoreWalletByAdmin, applySellerOverride } from "./overrides.server";
 import { getStoreWalletBreakdownForAdmin, getStoreWalletTotals, listStoreWalletsForAdmin } from "./wallet-view.server";
 
@@ -111,69 +111,66 @@ describe.skipIf(!TEST_DATABASE_URL)("admin billing (integration)", { timeout: 60
     });
   });
 
-  it("a USD wallet's ledger check ignores its EGP rows, and currencies are not added together", async () => {
+  it("an EGP wallet's ledger check ignores old USD rows, a stale USD form is refused, and currencies are not added together", async () => {
     await rolledBack(async (tx) => {
-      await tx.insert(s.sellerWallet).values({ sellerId, balance: "0", currency: "USD" });
-      // Old EGP history that nets to zero, as the conversion leaves it.
+      await tx.insert(s.sellerWallet).values({ sellerId, balance: "0", currency: "EGP" });
+      // Old USD history that nets to zero, as the conversion leaves it.
       await tx.insert(s.walletTransactions).values([
-        { sellerId, type: "adjustment", amount: "100.00", balanceBefore: "0", balanceAfter: "100.00", currency: "EGP", referenceType: "usd_conversion", referenceId: `${sellerId}:a` },
-        { sellerId, type: "adjustment", amount: "-100.00", balanceBefore: "100.00", balanceAfter: "0", currency: "EGP", referenceType: "usd_conversion", referenceId: `${sellerId}:b` },
+        { sellerId, type: "adjustment", amount: "5.00", balanceBefore: "0", balanceAfter: "5.00", currency: "USD", referenceType: "egp_conversion", referenceId: `${sellerId}:a` },
+        { sellerId, type: "adjustment", amount: "-5.00", balanceBefore: "5.00", balanceAfter: "0", currency: "USD", referenceType: "egp_conversion", referenceId: `${sellerId}:b` },
       ]);
 
-      // A form opened while the wallet was EGP is refused, not posted as dollars.
+      // A form opened while the wallet was USD is refused, not posted.
       const stale = await adjustStoreWalletByAdmin(
         adminId,
-        { sellerId, amount: "5", currency: "EGP", reason: "Stale form", idempotencyKey: randomUUID() },
+        { sellerId, amount: "5", currency: "USD", reason: "Stale form", idempotencyKey: randomUUID() },
         tx,
       );
       expect(stale).toEqual({ success: false, error: "wallet_currency_changed" });
 
       const posted = await adjustStoreWalletByAdmin(
         adminId,
-        { sellerId, amount: "5", currency: "USD", reason: "Goodwill", idempotencyKey: randomUUID() },
+        { sellerId, amount: "5", currency: "EGP", reason: "Goodwill", idempotencyKey: randomUUID() },
         tx,
       );
       expect(posted).toMatchObject({ success: true, data: { status: "applied" } });
 
       const summary = await getStoreWalletSummary(tx, sellerId);
-      expect(summary).toMatchObject({ currency: "USD" });
+      expect(summary).toMatchObject({ currency: "EGP" });
       expect(Number(summary!.ledgerTotal)).toBe(5);
 
       const { rows } = await listStoreWalletsForAdmin({ search: name }, tx);
       expect(rows).toHaveLength(1);
-      expect(rows[0]).toMatchObject({ currency: "USD", mismatch: false });
+      expect(rows[0]).toMatchObject({ currency: "EGP", mismatch: false });
       expect(Number(rows[0]!.ledgerTotal)).toBe(5);
 
       const { byType, byStore } = await getStoreWalletBreakdownForAdmin(sellerId, tx);
       expect(byType.map((row) => [row.type, row.currency, Number(row.total)])).toEqual([
-        ["adjustment", "EGP", 0],
-        ["adjustment", "USD", 5],
+        ["adjustment", "EGP", 5],
+        ["adjustment", "USD", 0],
       ]);
       expect(byStore.map((row) => row.currency)).toEqual(["EGP", "USD"]);
 
-      // Staging isn't live: the platform totals still read EGP and the query runs.
       expect((await getStoreWalletTotals(tx)).currency).toBe("EGP");
     });
   });
 
-  it("the settings write is audited, refuses a repeat and non-admins, and the dry run only reads", async () => {
+  it("the settings write is audited, refuses a repeat and non-admins, and never touches billing on/off", async () => {
     await rolledBack(async (tx) => {
-      const input = { rateOverride: 51.25, taxEnabled: true };
+      const [before] = await tx.select().from(s.billingSettings);
+      const input = { rateOverride: 51.25 };
       expect(await updateBillingSettingsByAdmin(sellerId, input, tx)).toEqual({ success: false, error: "not_admin" });
       expect(await updateBillingSettingsByAdmin(adminId, { ...input, rateOverride: 5 }, tx)).toEqual({ success: false, error: "invalid_input" });
       expect(await updateBillingSettingsByAdmin(adminId, input, tx)).toMatchObject({ success: true });
       expect(await updateBillingSettingsByAdmin(adminId, input, tx)).toEqual({ success: false, error: "no_change" });
 
       const [settings] = await tx.select().from(s.billingSettings);
-      expect(settings).toMatchObject({ taxEnabled: true, usdLive: false });
+      expect(settings).toMatchObject({ billingLive: before!.billingLive, egpConvertedAt: before!.egpConvertedAt });
       expect(Number(settings!.rateOverride)).toBe(51.25);
 
       const audit = await tx.select().from(s.adminAuditLog).where(eq(s.adminAuditLog.actorId, adminId));
       expect(audit.filter((row) => row.action === "update_billing_settings")).toHaveLength(1);
     });
 
-    const dryRun = await getBillingDryRun(50, db);
-    expect(dryRun.rate).toBe(50);
-    expect(dryRun.wallets).toBeGreaterThanOrEqual(dryRun.positiveWallets + dryRun.negativeWallets);
   });
 });

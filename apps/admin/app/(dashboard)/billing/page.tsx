@@ -1,10 +1,19 @@
 import { Suspense } from "react";
 import { TriangleAlert } from "lucide-react";
-import { PRO_MONTHLY_USD_CENTS } from "@workspace/lib/billing";
+import {
+  BASIC_MONTHLY_PIASTRES,
+  CREDIT_PACK_PIASTRES,
+  EMAIL_PACK_PIASTRES,
+  FREE_ORDER_FEE_PIASTRES,
+  PRO_MONTHLY_PIASTRES,
+  REFERRAL_QUALIFYING_TOP_UP_PIASTRES,
+  TOP_UP_MAX_PIASTRES,
+  TOP_UP_MIN_PIASTRES,
+} from "@workspace/lib/billing";
 import { RATE_STALE_HOURS, isRateStale, rateAgeHours } from "@workspace/lib/admin";
 import { Badge } from "@workspace/ui/components/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@workspace/ui/components/card";
-import { cairoDateTime, egp, walletMoney } from "../wallets/store-wallets.lib";
+import { cairoDateTime, egp } from "../wallets/store-wallets.lib";
 import { BillingSettingsForm } from "./billing.client";
 import { getBillingPageData } from "./billing.data";
 import { OverviewSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
@@ -12,6 +21,8 @@ import { OverviewSkeleton } from "@/app/(dashboard)/_components/skeletons/page-s
 export const instant = true;
 
 const rateText = (rate: number | null) => (rate === null ? "—" : `$1 = ${rate.toFixed(4)} EGP`);
+/** Piastres as "EGP 1,499". */
+const egpPrice = (piastres: number) => egp(piastres / 100);
 
 function Fact({ label, children, hint }: { label: string; children: React.ReactNode; hint?: React.ReactNode }) {
   return (
@@ -23,13 +34,13 @@ function Fact({ label, children, hint }: { label: string; children: React.ReactN
   );
 }
 
-/** The USD switch, exchange rates, margin and tax, and Pro income (ROADMAP.md F-55f, F-56). */
+/** Billing status (read-only), the plan and fee prices, the market rate and plan income (ROADMAP.md F-55f, F-56). */
 export default function BillingPage() {
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Billing</h1>
-        <p className="text-sm text-muted-foreground">The USD store wallet: exchange rates, margin, tax and Pro income.</p>
+        <p className="text-sm text-muted-foreground">The EGP store wallet: billing status, prices, the exchange rate and plan income.</p>
       </div>
       <Suspense fallback={<OverviewSkeleton />}>
         <BillingContent />
@@ -42,11 +53,11 @@ async function BillingContent() {
   const data = await getBillingPageData();
   if (!data) return <p className="text-sm text-muted-foreground">Billing could not be loaded. Try again.</p>;
 
-  const { state, usdLiveAt, conversionRate, rateOverride, rates, pro, dryRun } = data;
+  const { state, egpConvertedAt, conversionRate, rateOverride, rates, pro } = data;
   const fetchedRate = rates[0] ? Number(rates[0].marketRate) : null;
   const age = rateAgeHours(state.rateFetchedAt);
   const stale = isRateStale(state.rateFetchedAt);
-  const proIncome = (pro.paid * PRO_MONTHLY_USD_CENTS) / 100;
+  const planIncome = pro.basicPaid * BASIC_MONTHLY_PIASTRES + pro.paid * PRO_MONTHLY_PIASTRES;
 
   return (
     <>
@@ -56,7 +67,7 @@ async function BillingContent() {
           <span>
             {age === null
               ? "No market rate has been fetched yet. Check the exchange-rate job."
-              : `The last market rate is ${age} hours old (over ${RATE_STALE_HOURS}). Check the daily exchange-rate job, or set a fixed rate below.`}
+              : `The last market rate is ${age} hours old (over ${RATE_STALE_HOURS}). Check the exchange-rate job, or set a fixed rate below.`}
           </span>
         </div>
       )}
@@ -64,25 +75,82 @@ async function BillingContent() {
       <div className="grid gap-4 lg:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">USD switch</CardTitle>
+            <CardTitle className="text-base">Billing status</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <Badge variant={state.usdLive ? "default" : "outline"}>{state.usdLive ? "USD is live" : "Not live: EGP wallets"}</Badge>
-              {usdLiveAt && <p className="mt-1 text-xs text-muted-foreground">Since {cairoDateTime(usdLiveAt)}</p>}
+              <Badge variant={state.billingLive ? "default" : "outline"}>{state.billingLive ? "Billing is on" : "Billing is off"}</Badge>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {state.billingLive
+                  ? "Orders are charged, the top-up window and plan renewals apply."
+                  : "Nothing is charged and no store goes offline for billing."}
+              </p>
             </div>
-            <Fact label="Conversion rate" hint={state.usdLive ? "What the wallets were converted at, with no margin." : "Set on switch day."}>
+            <div>
+              <Badge variant={egpConvertedAt ? "default" : "outline"}>
+                {egpConvertedAt ? "Wallets converted to EGP" : "EGP conversion has not run"}
+              </Badge>
+              {egpConvertedAt && <p className="mt-1 text-xs text-muted-foreground">Ran {cairoDateTime(egpConvertedAt)}</p>}
+            </div>
+            <Fact
+              label="Conversion rate"
+              hint={egpConvertedAt ? "What the USD wallets were converted at, with no margin." : "Set when the conversion runs."}
+            >
               {rateText(conversionRate)}
             </Fact>
             <p className="text-xs text-muted-foreground">
-              There is no switch button here. The switch runs once, by SQL, with the owner's approval, and can't be undone from this page.
+              There is no button here. The conversion runs once, by SQL, in a maintenance window with the owner&apos;s approval, and can&apos;t be undone from this page.
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">Rates now</CardTitle>
+            <CardTitle className="text-base">Prices (EGP)</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <Fact label="Free: fee per order" hint="Taken from the store wallet. Basic and Pro pay no order fee.">
+              {egpPrice(FREE_ORDER_FEE_PIASTRES)}
+            </Fact>
+            <div className="grid grid-cols-2 gap-4">
+              <Fact label="Basic, per month">{egpPrice(BASIC_MONTHLY_PIASTRES)}</Fact>
+              <Fact label="Pro, per month">{egpPrice(PRO_MONTHLY_PIASTRES)}</Fact>
+            </div>
+            <Fact label="Top-up" hint="No VAT on top-ups.">
+              {egpPrice(TOP_UP_MIN_PIASTRES)} to {egpPrice(TOP_UP_MAX_PIASTRES)}
+            </Fact>
+            <p className="text-xs text-muted-foreground">
+              AI credits pack {egpPrice(CREDIT_PACK_PIASTRES)} · 1,000 campaign emails {egpPrice(EMAIL_PACK_PIASTRES)} · affiliate bonus
+              from a top-up of {egpPrice(REFERRAL_QUALIFYING_TOP_UP_PIASTRES)}. The prices are set in code, not here.
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">Plans</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Fact label="Monthly plan income" hint={`${pro.basicPaid.toLocaleString("en-US")} Basic × ${egpPrice(BASIC_MONTHLY_PIASTRES)} + ${pro.paid.toLocaleString("en-US")} Pro × ${egpPrice(PRO_MONTHLY_PIASTRES)}. A yearly plan counts at the monthly price.`}>
+              {egpPrice(planIncome)}
+            </Fact>
+            <div className="grid grid-cols-3 gap-4">
+              <Fact label="Paid Basic">{pro.basicPaid.toLocaleString("en-US")}</Fact>
+              <Fact label="Paid Pro" hint={pro.inGrace > 0 ? `${pro.inGrace.toLocaleString("en-US")} more in grace, not counted` : undefined}>
+                {pro.paid.toLocaleString("en-US")}
+              </Fact>
+              <Fact label="From Admin" hint="Free, not income">
+                {pro.adminGranted.toLocaleString("en-US")}
+              </Fact>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Market rate</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <Fact
@@ -97,43 +165,10 @@ async function BillingContent() {
             >
               {rateText(state.marketRate)}
             </Fact>
-            <Fact label="Top-up rate (no margin)" hint={state.taxEnabled ? `Plus ${state.taxRateBps / 100}% tax on the EGP paid` : "No tax"}>
-              {rateText(state.marketRate)}
-            </Fact>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">Pro plan</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Fact label="Monthly Pro income" hint={`${pro.paid.toLocaleString("en-US")} paid × ${walletMoney(PRO_MONTHLY_USD_CENTS / 100, "USD")}`}>
-              {walletMoney(proIncome, "USD")}
-            </Fact>
-            <div className="grid grid-cols-2 gap-4">
-              <Fact label="Paid Pro" hint={pro.inGrace > 0 ? `${pro.inGrace.toLocaleString("en-US")} more in grace, not counted` : undefined}>
-                {pro.paid.toLocaleString("en-US")}
-              </Fact>
-              <Fact label="Pro from Admin" hint="Free, not income">
-                {pro.adminGranted.toLocaleString("en-US")}
-              </Fact>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Settings</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <BillingSettingsForm
-              rateOverride={rateOverride}
-              taxEnabled={state.taxEnabled}
-              taxRatePercent={state.taxRateBps / 100}
-            />
+            <p className="text-xs text-muted-foreground">
+              Used for the AI cost estimates in Admin (AI usage) and for the dollar figures on tallaby.com. It does not change any price or balance.
+            </p>
+            <BillingSettingsForm rateOverride={rateOverride} />
           </CardContent>
         </Card>
 
@@ -160,46 +195,6 @@ async function BillingContent() {
           </CardContent>
         </Card>
       </div>
-
-      {!state.usdLive && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">What the switch would do today</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {!dryRun ? (
-              <p className="text-sm text-muted-foreground">Shown once there is a market rate.</p>
-            ) : (
-              <>
-                <p className="mb-4 text-sm text-muted-foreground">
-                  Read-only, at {rateText(dryRun.rate)} with no margin. Nothing changes until the switch runs, and the rate on the day decides the real numbers.
-                </p>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  <Fact label="Wallets to convert" hint={`${dryRun.positiveWallets.toLocaleString("en-US")} above zero, ${dryRun.negativeWallets.toLocaleString("en-US")} below`}>
-                    {dryRun.wallets.toLocaleString("en-US")}
-                  </Fact>
-                  <Fact label="Held for sellers" hint={`From ${egp(dryRun.positiveEgp)}`}>
-                    {walletMoney(dryRun.positiveUsd, "USD")}
-                  </Fact>
-                  <Fact label="Owed by sellers" hint={`From ${egp(dryRun.negativeEgp)}`}>
-                    {walletMoney(dryRun.negativeUsd, "USD")}
-                  </Fact>
-                  <Fact label="Held balance from old sales" hint="For information: old order money inside positive balances">
-                    {egp(dryRun.positiveEgpFromOldSales)}
-                  </Fact>
-                  <Fact label="Pending top-ups" hint="Credited at this rate, with no margin">
-                    {dryRun.pendingTopUps.toLocaleString("en-US")}
-                  </Fact>
-                  <Fact label="Welcome gifts ending" hint="Sellers who haven't finished setup">
-                    {dryRun.giftsEnding.toLocaleString("en-US")}
-                  </Fact>
-                  <Fact label="Unstarted trials ending">{dryRun.unstartedTrialsEnding.toLocaleString("en-US")}</Fact>
-                </div>
-              </>
-            )}
-          </CardContent>
-        </Card>
-      )}
     </>
   );
 }

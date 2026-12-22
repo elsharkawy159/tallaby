@@ -499,8 +499,8 @@ export interface SellerStoreCreatedEmailProps extends SellerEmailProps {
   storeUrl: string;
   /** Hostname for display, e.g. "faster.tallaby.com". */
   storeHost: string;
-  /** The seller isn't activated: the days left of the trial and the smallest top-up, formatted ("$5", and "≈ 270 جنيه" when there is a rate). */
-  trial?: { days: number; minTopUp: string; minTopUpEgp: string | null } | null | undefined;
+  /** The seller isn't activated: the days left of the trial and the smallest top-up, formatted by the sender ("200 جنيه"). */
+  trial?: { days: number; minTopUp: string } | null | undefined;
   links: { addProduct: string; design: string; help: string };
 }
 
@@ -556,7 +556,7 @@ export const SellerStoreCreatedEmail = ({ locale = "en", storeName, settingsUrl,
           <Lead f={f}>
             {interpolate(copy.trial, {
               days: interpolate(copy.trialDays[trial.days === 1 ? "one" : trial.days === 2 ? "two" : trial.days <= 10 ? "few" : "many"], { n: trial.days }),
-              min: trial.minTopUpEgp ? `${isolateLtr(trial.minTopUp)} (${trial.minTopUpEgp})` : isolateLtr(trial.minTopUp),
+              min: trial.minTopUp,
             })}
           </Lead>
         ) : null}

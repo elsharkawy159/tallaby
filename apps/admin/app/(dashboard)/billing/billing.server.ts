@@ -10,11 +10,11 @@ type ActionResult = { success: true; message: string } | { success: false; error
 
 const ERRORS: Record<string, string> = {
   not_admin: "You don't have permission to change billing.",
-  invalid_input: "Check the margin (0 to 20%) and the fixed rate (10 to 500).",
+  invalid_input: "Check the fixed rate (10 to 500).",
   no_change: "Nothing to save: these are the current settings.",
 };
 
-/** Margin, fixed rate and tax switch. Never the USD switch itself. */
+/** The fixed exchange rate only. Never billing on/off, the EGP conversion or any price. */
 export async function updateBillingSettingsAction(input: unknown): Promise<ActionResult> {
   let actorId: string;
   try {

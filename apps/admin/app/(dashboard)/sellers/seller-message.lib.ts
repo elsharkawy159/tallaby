@@ -15,8 +15,8 @@ import { toWhatsAppNumber } from "@workspace/ui/lib/contact";
 
 /**
  * The seller activation rule (ROADMAP.md F-68/F-76): "active" once a top-up
- * succeeded or the balance was ever above zero, or on Pro, or while the USD
- * switch is off; "pending" when a manual top-up waits for review. The message
+ * succeeded or the balance was ever above zero, or on a paid plan, or while billing
+ * is off; "pending" when a manual top-up waits for review. The message
  * only uses "pending", to acknowledge a top-up the seller already sent.
  */
 export type SellerActivation = "needed" | "pending" | "active";

@@ -1,7 +1,6 @@
 import { createElement } from "react";
 import { logServerError } from "@workspace/db/log";
-import { FREE_ORDER_FEE_USD_CENTS, formatEgpApprox } from "@workspace/lib/billing";
-import { getBillingState } from "@workspace/lib/billing/server";
+import { FREE_ORDER_FEE_PIASTRES } from "@workspace/lib/billing";
 import { decideEmail } from "@workspace/lib/emails/policy";
 import {
   STORE_SETUP_REQUIRED_STEP_KEYS,
@@ -21,20 +20,11 @@ import {
 } from "@workspace/lib/sellers/setup-reminders/server";
 import { SellerSetupReminderEmail, sellerSetupReminderSubject } from "@workspace/emails";
 import { sendEmail } from "../resend";
-import { DASHBOARD_URL, joinUrl } from "./format";
+import { DASHBOARD_URL, egpAmountText, joinUrl } from "./format";
 
 /** The "stop these reminders" link, on the dashboard (GET confirms, POST opts out; one-click mail clients POST). */
 export function setupReminderOptOutUrl(token: string): string {
   return joinUrl(DASHBOARD_URL, `/api/email/setup-reminders/unsubscribe?token=${encodeURIComponent(token)}`);
-}
-
-async function orderFeeEgp(): Promise<string | null> {
-  try {
-    const { marketRate } = await getBillingState();
-    return marketRate ? formatEgpApprox(FREE_ORDER_FEE_USD_CENTS, marketRate, "ar") : null;
-  } catch {
-    return null;
-  }
 }
 
 /**
@@ -80,7 +70,7 @@ export async function sendSellerSetupReminder(sellerId: string, kind: SetupRemin
             setupUrl: joinUrl(DASHBOARD_URL, "/"),
             steps,
             optOutUrl,
-            orderFeeEgp: k === "day7" ? await orderFeeEgp() : null,
+            orderFee: k === "day7" ? egpAmountText(FREE_ORDER_FEE_PIASTRES, "ar") : null,
           }),
           headers: {
             "List-Unsubscribe": `<${optOutUrl}>`,

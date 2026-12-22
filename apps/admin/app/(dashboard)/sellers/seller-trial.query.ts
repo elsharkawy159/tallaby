@@ -53,7 +53,7 @@ export const sellersTrialColumns: SellerColumns = {
 const paidActiveSql = (s: SellerColumns) => sql`(${s.plan} IN ('basic', 'pro')
   AND (greatest(${s.planExpiresAt}, ${s.planGraceUntil}) IS NULL OR greatest(${s.planExpiresAt}, ${s.planGraceUntil}) > now()))`;
 
-/** isActivated without the USD switch: an active paid plan, a top-up, or a balance ever above zero. */
+/** isActivated without the billing switch: an active paid plan, a top-up, or a balance ever above zero. */
 export const sellerActivatedSql = (s: SellerColumns) =>
   sql`(${paidActiveSql(s)} OR ${sellerHasTopUpSql(s.id)} OR ${sellerHadPositiveBalanceSql(s.id)})`;
 

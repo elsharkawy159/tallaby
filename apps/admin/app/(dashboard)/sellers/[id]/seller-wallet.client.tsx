@@ -43,7 +43,7 @@ export function SellerWalletPanel({
           <Button asChild size="sm" variant="outline">
             <Link href={`/wallets/sellers/${sellerId}`}>Full wallet</Link>
           </Button>
-          <AdjustStoreWalletButton sellerId={sellerId} stores={stores} currency={currency} />
+          <AdjustStoreWalletButton sellerId={sellerId} stores={stores} />
         </div>
       </CardHeader>
       <CardContent className="space-y-6">

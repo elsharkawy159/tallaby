@@ -88,11 +88,10 @@ export interface FeeTrialReminderCopy {
   greeting: string;
   bodyT7: string;
   bodyT1: string;
+  /** Billing off. {fee}: the order fee in EGP ("EGP 2", "2 جنيه"). */
   feeNote: string;
-  /** {fee}: the order fee in EGP at the live rate ("≈ 1.62 EGP"); sellers never see a dollar price. */
-  feeNoteUsd: string;
-  /** The same with no amount, when the sender has no rate. */
-  feeNoteUsdNoAmount: string;
+  /** Billing on. {fee}: the Free plan's order fee in EGP. */
+  feeNoteLive: string;
   cta: string;
 }
 
@@ -187,9 +186,8 @@ const en: EmailMessages = {
     greeting: "Hi {name},",
     bodyT7: "Your 7-day free trial ends on {date}. Until then, Tallaby charges no platform fee on your orders.",
     bodyT1: "Your 7-day free trial ends on {date}. Orders placed after that pay the platform fee.",
-    feeNote: "The platform fee is a flat EGP 5 per delivered order, taken from your Tallaby wallet.",
-    feeNoteUsd: "On the Free plan, the platform fee is {fee} per order, taken from your Tallaby wallet. The Pro plan has no order fee.",
-    feeNoteUsdNoAmount: "On the Free plan, a small platform fee per order is taken from your Tallaby wallet. The Pro plan has no order fee.",
+    feeNote: "The platform fee is a flat {fee} per delivered order, taken from your Tallaby wallet.",
+    feeNoteLive: "On the Free plan, the platform fee is {fee} per order, taken from your Tallaby wallet. The paid plans have no order fee.",
     cta: "Open your dashboard",
   },
   paymentMethods: {
@@ -284,9 +282,8 @@ const ar: EmailMessages = {
     greeting: "مرحبًا {name}،",
     bodyT7: "تنتهي تجربتك المجانية لمدة 7 أيام في {date}. وحتى ذلك الوقت لا يحصل طلبي على أي رسوم منصة من طلباتك.",
     bodyT1: "تنتهي تجربتك المجانية لمدة 7 أيام في {date}. الطلبات التي تصل بعد ذلك تُحسب عليها رسوم المنصة.",
-    feeNote: "رسوم المنصة 5 جنيهات ثابتة عن كل طلب يتم توصيله، تُخصم من محفظتك على طلبي.",
-    feeNoteUsd: "رسوم المنصة في الباقة المجانية {fee} عن كل طلب، تُخصم من محفظتك على طلبي. باقة Pro بدون رسوم طلبات.",
-    feeNoteUsdNoAmount: "تُخصم من محفظتك على طلبي رسوم منصة بسيطة عن كل طلب في الباقة المجانية. باقة Pro بدون رسوم طلبات.",
+    feeNote: "رسوم المنصة {fee} ثابتة عن كل طلب يتم توصيله، تُخصم من محفظتك على طلبي.",
+    feeNoteLive: "رسوم المنصة في الباقة المجانية {fee} عن كل طلب، تُخصم من محفظتك على طلبي. الباقات المدفوعة بدون رسوم طلبات.",
     cta: "افتح لوحة التحكم",
   },
   paymentMethods: {

@@ -201,7 +201,7 @@ async function SellerTabContent({
     case "ai": {
       const range = pickTab(raw.range, AI_USAGE_RANGES);
       const usage = await getSellerAiUsage(sellerId, range);
-      // With no rate the costs show USD only, so a failed read never hides the tab.
+      // With no rate the AI costs show in USD only (Tallaby's own vendor cost), so a failed read never hides the tab.
       const marketRate = await getBillingState().then((state) => state.marketRate, () => null);
       return (
         <div className="space-y-6">

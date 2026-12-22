@@ -123,6 +123,11 @@ describe("walletAdjustmentSchema", () => {
     expect(walletAdjustmentSchema.safeParse({ ...base, amount: "5", reason: "" }).success).toBe(false);
     expect(walletAdjustmentSchema.safeParse({ ...base, amount: "5", type: "sale" }).success).toBe(false);
   });
+
+  it("takes EGP only (wallets are EGP since 0217)", () => {
+    expect(walletAdjustmentSchema.safeParse({ ...base, amount: "5", currency: "EGP" }).success).toBe(true);
+    expect(walletAdjustmentSchema.safeParse({ ...base, amount: "5", currency: "USD" }).success).toBe(false);
+  });
 });
 
 describe("store-site admin audit actions", () => {

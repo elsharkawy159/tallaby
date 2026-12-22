@@ -1,6 +1,6 @@
 /**
- * Admin › Billing (ROADMAP.md F-55f, F-56): the settings form's validation and
- * the checks the page shows. Pure.
+ * Admin › Billing (ROADMAP.md F-55f, F-56): the fixed-rate form's validation and
+ * the checks the page shows. Pure. No tax switch: EGP top-ups have no VAT (owner, 2026-12-22).
  */
 import { z } from "zod";
 import { isPlausibleRate } from "../billing/billing.lib";
@@ -11,7 +11,6 @@ export const RATE_STALE_HOURS = 12;
 export const billingSettingsSchema = z.strictObject({
   /** EGP per USD; null = use the latest fetched rate. */
   rateOverride: z.number().refine(isPlausibleRate, "Enter a rate between 10 and 500").nullable(),
-  taxEnabled: z.boolean(),
 });
 
 export type BillingSettingsInput = z.input<typeof billingSettingsSchema>;

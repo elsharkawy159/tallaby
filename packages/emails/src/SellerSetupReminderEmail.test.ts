@@ -44,9 +44,9 @@ describe("SellerSetupReminderEmail", () => {
   });
 
   it("day7 is the last reminder and names the free plan's per-order fee when known", async () => {
-    const out = await html({ kind: "day7", orderFeeEgp: "≈ 1.62 جنيه" });
+    const out = await html({ kind: "day7", orderFee: "2 جنيه" });
     expect(out).toContain("آخر تذكير");
-    expect(out).toContain("≈ 1.62 جنيه");
+    expect(out).toContain("2 جنيه");
     const noFee = await html({ kind: "day7" });
     expect(noFee).toContain("آخر تذكير");
   });

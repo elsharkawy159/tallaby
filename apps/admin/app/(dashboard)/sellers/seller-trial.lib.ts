@@ -4,7 +4,7 @@ import { daysUntilOffline, orderGraceDays, orderGraceStart } from "@workspace/li
  * Where a seller stands with the trial before a top-up (docs/seller-top-up-rules.md,
  * packages/lib/src/billing/order-lock.lib.ts), for the Admin sellers list:
  *
- * - `activated`: activated for good (§1), or the USD switch is off (nothing applies).
+ * - `activated`: activated for good (§1), or billing is off (nothing applies).
  * - `in_trial`: not activated and the trial's days aren't over (§2, §3).
  * - `in_review`: the days are over but a manual top-up waits for review, so the
  *   stores stay online (§5).

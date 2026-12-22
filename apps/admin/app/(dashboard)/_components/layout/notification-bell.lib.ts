@@ -46,7 +46,8 @@ export function describeAdminNotification(n: Pick<NotificationItem, 'type' | 'da
       }
     }
     case 'top_up_paid': {
-      // `amount` is the EGP paid; `creditAmount` what the wallet got (USD since the switch).
+      // `amount` is the EGP paid. Wallets are EGP since 0217, so a new top-up has no other credit; a bell row from
+      // the USD period (2026-11-06 to the conversion) still carries `creditAmount` in USD and shows it, as history.
       const amount = notificationText(n.data, 'amount')
       const currency = notificationText(n.data, 'currency') || 'EGP'
       const credit = notificationText(n.data, 'creditAmount')

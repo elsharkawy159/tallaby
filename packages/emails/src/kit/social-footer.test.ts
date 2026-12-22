@@ -22,8 +22,8 @@ for (const locale of ["ar", "en"] as const) {
   extra[`FeeTrialReminderEmail t1 ${locale}`] = createElement(emails.FeeTrialReminderEmail, {
     locale,
     stage: "t1",
-    usdLive: true,
-    orderFeeEgp: "≈ 1.6 جنيه",
+    billingLive: true,
+    orderFee: "2 جنيه",
   });
   extra[`WelcomeEmail ${locale}`] = createElement(emails.WelcomeEmail, { locale });
   extra[`DigitalDeliveryEmail ${locale}`] = createElement(emails.DigitalDeliveryEmail, {

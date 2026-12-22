@@ -4,7 +4,7 @@ Owner's words, 2026-11-04: "work on the Order Notification and integrate the ema
 
 Every email leaves through the backend (`apps/backend`). The states live in one list, `EMAIL_RULES` in `packages/lib/src/emails/email-policy.lib.ts`. To turn one back on, change its line to `"keep"`.
 
-**When it applies:** only once `usd_live` is true. Before the USD switch, everything sends as it did. The backend must be deployed for any of this to apply.
+**When it applies:** only once billing is on (`billing_live`). Before that, everything sends as it did. The backend must be deployed for any of this to apply.
 
 **Skipped means:** a `skipped` result, no delivery claim and no failed caller. Bell and push notifications are separate and don't change.
 
@@ -32,7 +32,7 @@ These send only for a store that turned on "order status messages" in the app `c
 | Email | Type | Why |
 | --- | --- | --- |
 | "Your store is ready on Tallaby" | `seller_store_created` | The one seller email the owner kept. Always sends. Since F-126 (2026-12-03) it also tells a seller who isn't activated how many free days are left and the smallest top-up. |
-| Store goes offline within 24 hours (Arabic) | `seller_store_offline_soon` | Owner, 2026-12-03 (ROADMAP.md F-126): once per seller, ever, in the last 24 hours of the trial, when not activated and no top-up is in review. The smallest top-up in dollars and in EGP at today's rate, the balance never expires, the fee per order. No opt-out. Always sends. |
+| Store goes offline within 24 hours (Arabic) | `seller_store_offline_soon` | Owner, 2026-12-03 (ROADMAP.md F-126): once per seller, ever, in the last 24 hours of the trial, when not activated and no top-up is in review. The smallest top-up (EGP 200) and the Free plan's fee per order (EGP 2), both in EGP from the billing constants, and that the balance never expires. No opt-out. Always sends. |
 | Store still offline (Arabic) | `seller_store_offline_reminder` | Owner, 2026-12-03 (F-126): once per seller, ever, at least 2 days after the store went offline and after the store-offline email, while it is at most 10 days offline. The last top-up reminder. No opt-out. Always sends. |
 | Store offline, top up (Arabic) | `seller_store_offline` | Owner, 2026-11-26 (ROADMAP.md F-113): once per seller, ever, when a seller who isn't activated reaches the end of the trial days and every store goes offline (`storeOffline`), sent only while that is at most 7 days ago. Says the store is offline, links to the wallet top-up, and explains the wallet in three lines. No opt-out. Always sends. |
 | Weekly store insights (Arabic) | `seller_weekly_insights` | Owner, 2026-11-26 (ROADMAP.md F-113): activated sellers, once per finished week counted from signup (week 1 replaces the first-week email). Per store: visits, real orders, sales and the 3 best sellers, with last week's numbers. One-click opt-out (`seller_email_opt_outs`, 0183). Always sends. |

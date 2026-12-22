@@ -165,7 +165,7 @@ export const SELLER_AUDIENCE_LABELS: Record<SellerAudience, { label: string; hin
   },
   not_activated: {
     label: "Not activated yet",
-    hint: "Never topped up, never had a balance above 0 and not on Pro. Empty before the USD switch.",
+    hint: "Never topped up, never had a balance above 0 and not on a paid plan. Empty before billing is on.",
   },
   tallaby_pay_not_connected: {
     label: "Tallaby Pay not connected",

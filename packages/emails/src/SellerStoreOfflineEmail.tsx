@@ -1,6 +1,6 @@
 import type { EmailLocale } from "./i18n/index.js";
 import { PLATFORM_BRAND } from "./kit/brand.js";
-import { Block, Cta, emailFrame, EmailShell, H1, isolateLtr, Lead, Pill, SectionTitle, SellerHelpLine, Text } from "./kit/components.js";
+import { Block, Cta, emailFrame, EmailShell, H1, Lead, Pill, SectionTitle, SellerHelpLine, Text } from "./kit/components.js";
 
 /*
  * The trial emails without a top-up, each once per seller (ROADMAP.md F-113 and
@@ -115,12 +115,10 @@ export interface SellerStoreOfflineEmailProps {
   storeCount: number;
   /** The dashboard wallet page (absolute). */
   walletUrl: string;
-  /** The Free plan's per-order fee, formatted (e.g. "$0.03"). */
+  /** The Free plan's per-order fee, formatted by the sender ("2 جنيه", "EGP 2"). */
   orderFee: string;
-  /** The smallest top-up, formatted (e.g. "$5"). */
+  /** The smallest top-up, formatted by the sender ("200 جنيه", "EGP 200"). */
   minTopUp: string;
-  /** The smallest top-up in EGP at today's rate, formatted ("≈ 270 جنيه"); without it only dollars are shown. */
-  minTopUpEgp?: string | null | undefined;
   /** The `fee_on_delivery` switch: the fee is taken on delivery, not when the order is placed. */
   feeOnDelivery: boolean;
 }
@@ -137,14 +135,13 @@ export function SellerStoreOfflineEmail({
   walletUrl,
   orderFee,
   minTopUp,
-  minTopUpEgp,
   feeOnDelivery,
 }: SellerStoreOfflineEmailProps) {
   const f = emailFrame(PLATFORM_BRAND, locale);
   const t = copy[locale];
   const text = t[stage];
-  const fee = isolateLtr(orderFee);
-  const min = minTopUpEgp ? `${isolateLtr(minTopUp)} (${minTopUpEgp})` : isolateLtr(minTopUp);
+  const fee = orderFee;
+  const min = minTopUp;
   const lead = storeCount > 1 ? text.leadMany : text.leadOne(storeName);
 
   return (

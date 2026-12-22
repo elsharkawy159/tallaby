@@ -138,7 +138,7 @@ export const submitSellerApplication = async (
         status: "approved",
         // Welcome gift instead of the paused 7-day trial (owner 2026-10-29, 0119).
         feeTrialEligible: false,
-        // Ends at the USD switch (F-55b): an explicit true would outlive its new default.
+        // Ends when billing goes live (F-55b): an explicit true would outlive its new default.
         welcomeGiftEligible: sql`coalesce((SELECT NOT billing_live FROM billing_settings WHERE id), true)`,
         onboardingStep: 7,
         onboardingComplete: true,

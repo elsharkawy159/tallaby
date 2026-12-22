@@ -235,7 +235,7 @@ export function getSellersColumns(
               : "font-medium whitespace-nowrap"
           }
         >
-          {formatWalletBalance(row.original.walletBalance, row.original.walletCurrency)}
+          {formatWalletBalance(row.original.walletBalance)}
         </div>
       ),
     },

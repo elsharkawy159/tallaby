@@ -54,7 +54,7 @@ export function SellerWalletOverview({ sellerId, header }: { sellerId: string; h
             </Link>
           </p>
         </div>
-        <AdjustStoreWalletButton sellerId={sellerId} stores={breakdown.stores} currency={currency} size="default" />
+        <AdjustStoreWalletButton sellerId={sellerId} stores={breakdown.stores} size="default" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -97,7 +97,7 @@ export function SellerWalletOverview({ sellerId, header }: { sellerId: string; h
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Limits and fees</CardTitle>
-            <NegativeLimitButton sellerId={sellerId} current={limit} currency={currency} />
+            <NegativeLimitButton sellerId={sellerId} current={limit} />
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             <div>

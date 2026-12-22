@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatCurrency } from "@workspace/lib";
+import { REFERRAL_QUALIFYING_TOP_UP_PIASTRES } from "@workspace/lib/billing";
 import { getReferrerDetailForAdmin } from "@workspace/lib/admin/server";
 import { Badge } from "@workspace/ui/components/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@workspace/ui/components/card";
@@ -46,7 +47,7 @@ async function ReferrerContent({ params }: { params: Promise<{ sellerId: string 
           <p className="text-sm text-muted-foreground">
             Code <span className="font-mono">{detail.code ?? "—"}</span> · phone{" "}
             <span className="font-mono">{detail.phone ?? "—"}</span> · {detail.counts.referred} referred ·{" "}
-            {detail.counts.qualified} reached $5
+            {detail.counts.qualified} reached EGP {REFERRAL_QUALIFYING_TOP_UP_PIASTRES / 100}
           </p>
         </div>
       </div>

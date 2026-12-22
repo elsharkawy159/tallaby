@@ -10,7 +10,7 @@ import {
 } from "@workspace/emails";
 import { isStoreViewsConfigured, runGa4Report } from "@workspace/lib/analytics/ga4";
 import { STORE_ID_DIMENSION } from "@workspace/lib/analytics/store-views";
-import { FREE_ORDER_FEE_USD_CENTS, TOP_UP_MIN_USD_CENTS } from "@workspace/lib/billing";
+import { FREE_ORDER_FEE_PIASTRES, TOP_UP_MIN_PIASTRES } from "@workspace/lib/billing";
 import { readOrderLockStrict } from "@workspace/lib/billing/order-lock";
 import {
   SELLER_REMINDERS_DAILY_CAP,
@@ -43,7 +43,7 @@ import {
 } from "@workspace/lib/emails/seller-insights/server";
 import { EMAIL_TYPES } from "../email-delivery";
 import { STORE_OFFLINE_WALLET_PATH } from "@workspace/lib/support/contact";
-import { DASHBOARD_URL, joinUrl, minTopUpEgpText } from "./format";
+import { DASHBOARD_URL, egpAmountText, joinUrl } from "./format";
 import { sendOnce, type SendOnceResult } from "./send-once";
 
 /**
@@ -65,8 +65,6 @@ function tally(results: PromiseSettledResult<SendOnceResult | "skipped">[]): Cou
   return { sent, failed, skipped: results.length - sent - failed };
 }
 
-const usd = (cents: number) => `$${Number.isInteger(cents / 100) ? cents / 100 : (cents / 100).toFixed(2)}`;
-
 /** One kind's emails for this run, inside its own caps and what's left of the day's shared one. */
 async function sendTrialEmails(stage: TrialEmailStage): Promise<Counts> {
   const { type: emailType, dailyCap, runCap } = TRIAL_EMAILS[stage];
@@ -74,7 +72,7 @@ async function sendTrialEmails(stage: TrialEmailStage): Promise<Counts> {
   const budget = Math.min(sendBudget(dailyCap, runCap, sentToday), sendBudget(SELLER_REMINDERS_DAILY_CAP, runCap, remindersToday));
   const candidates = await loadTrialEmailCandidates(stage, budget);
   if (candidates.length === 0) return { sent: 0, failed: 0, skipped: 0 };
-  const [feeSwitch, minTopUpEgp] = await Promise.all([readFeeOnDeliverySwitch(db), minTopUpEgpText()]);
+  const feeSwitch = await readFeeOnDeliverySwitch(db);
 
   const results = await Promise.allSettled(
     candidates.map(async (candidate): Promise<SendOnceResult | "skipped"> => {
@@ -92,9 +90,8 @@ async function sendTrialEmails(stage: TrialEmailStage): Promise<Counts> {
           storeName: candidate.storeName,
           storeCount: candidate.storeCount,
           walletUrl: joinUrl(DASHBOARD_URL, stage === "soon" ? "/wallet?topup=1" : OFFLINE_WALLET_PATH),
-          orderFee: usd(FREE_ORDER_FEE_USD_CENTS),
-          minTopUp: usd(TOP_UP_MIN_USD_CENTS),
-          minTopUpEgp,
+          orderFee: egpAmountText(FREE_ORDER_FEE_PIASTRES, "ar"),
+          minTopUp: egpAmountText(TOP_UP_MIN_PIASTRES, "ar"),
           feeOnDelivery: feeSwitch.on,
         }),
         metadata: { offlineAt: lock.grace?.offlineAt ?? null },

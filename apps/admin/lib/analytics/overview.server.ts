@@ -4,6 +4,7 @@
 import { cache } from 'react'
 import { db } from '@workspace/db'
 import { sql, type SQL } from 'drizzle-orm'
+import { ledgerAmountEgpSql, topUpCreditEgpSql } from '@workspace/lib/admin'
 import { positiveBalanceEntrySql } from '@workspace/lib/billing'
 import { customDomainPublicHostRawSql } from '@workspace/lib/storefront/server'
 import { getAdminUser } from '@/actions/auth'
@@ -58,9 +59,10 @@ export function periodBounds (period: OverviewPeriod): SQL {
   )`
 }
 
-/** USD → EGP at the switch's rate, so fees sit beside EGP GMV. */
-const FEE_EGP = sql`(t.amount * CASE WHEN t.currency = 'USD'
-  THEN coalesce((SELECT bs.conversion_rate FROM billing_settings bs WHERE bs.id), 1) ELSE 1 END)`
+/** Ledger rows of the USD period, in EGP at the conversion rate (`ledgerAmountEgpSql`), so fees and credits sit beside EGP GMV. */
+const LEDGER_EGP = sql.raw(ledgerAmountEgpSql('t.amount', 't.currency'))
+/** What a succeeded top-up put in the wallet, in EGP. */
+const TOP_UP_CREDIT_EGP = sql.raw(topUpCreditEgpSql('u'))
 
 /** The bucket number (0-based) of a timestamp column, in Cairo local time. */
 function bucketOf (column: string, period: OverviewPeriod): SQL {
@@ -98,7 +100,7 @@ const FIRST_ACTIVATION = sql`
  * "Right now" tiles: stores by status, sellers by activation, money held in
  * store wallets and manual top-ups waiting for review. One statement.
  * "Activated" mirrors loadActivationFacts (order-lock.server.ts); it applies
- * once the USD switch is live, as it is on production.
+ * once billing is live.
  */
 export const getOverviewSnapshot = cache(async function getOverviewSnapshot (): Promise<OverviewSnapshot> {
   await getAdminUser()
@@ -211,8 +213,8 @@ export const getOverviewTrend = cache(async function getOverviewTrend (
       ),
       f AS (
         SELECT
-          coalesce(-sum(${FEE_EGP}) FILTER (WHERE ${cur('t.created_at')}), 0)::numeric(14,2)::text AS fees_cur,
-          coalesce(-sum(${FEE_EGP}) FILTER (WHERE ${prv('t.created_at')}), 0)::numeric(14,2)::text AS fees_prev
+          coalesce(-sum(${LEDGER_EGP}) FILTER (WHERE ${cur('t.created_at')}), 0)::numeric(14,2)::text AS fees_cur,
+          coalesce(-sum(${LEDGER_EGP}) FILTER (WHERE ${prv('t.created_at')}), 0)::numeric(14,2)::text AS fees_prev
         FROM wallet_transactions t, b
         WHERE t.type IN ('fee', 'fee_reversal') AND ${either('t.created_at')}
       ),
@@ -238,7 +240,7 @@ export const getOverviewTrend = cache(async function getOverviewTrend (
           count(DISTINCT u.seller_id) FILTER (WHERE ${cur('u.created_at')})::int AS top_up_sellers,
           coalesce(sum(u.amount) FILTER (WHERE ${cur('u.created_at')}), 0)::numeric(14,2)::text AS top_up_paid_cur,
           coalesce(sum(u.amount) FILTER (WHERE ${prv('u.created_at')}), 0)::numeric(14,2)::text AS top_up_paid_prev,
-          coalesce(sum(u.credit_amount) FILTER (WHERE ${cur('u.created_at')} AND u.credit_currency = 'USD'), 0)::numeric(14,2)::text AS top_up_credited,
+          coalesce(sum(${TOP_UP_CREDIT_EGP}) FILTER (WHERE ${cur('u.created_at')}), 0)::numeric(14,2)::text AS top_up_credited,
           count(*) FILTER (WHERE ${cur('u.created_at')} AND u.first)::int AS first_top_ups
         FROM (
           SELECT u.*, row_number() OVER (PARTITION BY u.seller_id ORDER BY u.created_at, u.id) = 1 AS first
@@ -251,7 +253,7 @@ export const getOverviewTrend = cache(async function getOverviewTrend (
           count(*) FILTER (WHERE ${cur('t.created_at')})::int AS admin_credits_cur,
           count(*) FILTER (WHERE ${prv('t.created_at')})::int AS admin_credits_prev,
           count(DISTINCT t.seller_id) FILTER (WHERE ${cur('t.created_at')})::int AS admin_credit_sellers,
-          coalesce(sum(t.amount) FILTER (WHERE ${cur('t.created_at')} AND t.currency = 'USD'), 0)::numeric(14,2)::text AS admin_credit_net
+          coalesce(sum(${LEDGER_EGP}) FILTER (WHERE ${cur('t.created_at')}), 0)::numeric(14,2)::text AS admin_credit_net
         FROM wallet_transactions t, b
         WHERE t.type = 'adjustment' AND t.reference_type = 'admin' AND ${either('t.created_at')}
       ),
@@ -275,7 +277,7 @@ export const getOverviewTrend = cache(async function getOverviewTrend (
         FROM orders o, b WHERE NOT o.is_test AND ${cur('o.created_at')} GROUP BY 1
       ),
       f AS (
-        SELECT ${bucketOf('t.created_at', period)} AS i, -sum(${FEE_EGP}) AS fees
+        SELECT ${bucketOf('t.created_at', period)} AS i, -sum(${LEDGER_EGP}) AS fees
         FROM wallet_transactions t, b
         WHERE t.type IN ('fee', 'fee_reversal') AND ${cur('t.created_at')} GROUP BY 1
       ),

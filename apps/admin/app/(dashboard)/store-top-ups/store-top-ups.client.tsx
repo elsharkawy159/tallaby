@@ -83,7 +83,7 @@ export function StoreTopUpsList({ rows, view }: { rows: TopUpWithProof[]; view: 
                 <dd className="font-mono">{row.senderPhone ?? "—"}</dd>
                 {row.exchangeRate && (
                   <>
-                    <dt className="text-muted-foreground">Rate</dt>
+                    <dt className="text-muted-foreground">Rate (USD period)</dt>
                     <dd className="tabular-nums">$1 = {Number(row.exchangeRate).toFixed(2)} EGP</dd>
                   </>
                 )}
@@ -135,7 +135,7 @@ export function ReviewDialog({
   const [reason, setReason] = useState("");
   const [isPending, startTransition] = useTransition();
   const amount = egp(row.amount);
-  // The wallet receives the saved USD credit when there is one, else the EGP paid.
+  // The wallet receives the EGP paid (a top-up from the USD period shows its saved USD credit).
   const credit = topUpCreditLabel(row) ?? amount;
   const approve = decision === "approve";
   const method = METHOD[row.method] ?? row.method;

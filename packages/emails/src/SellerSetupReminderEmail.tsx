@@ -37,8 +37,8 @@ export interface SellerSetupReminderEmailProps {
   steps: { key: SetupReminderStepKey; href: string; done: boolean }[];
   /** One-click "stop these reminders" link (absolute). */
   optOutUrl: string;
-  /** day7: the free plan's per-order fee in EGP, already formatted; without it no amount is named. */
-  orderFeeEgp?: string | null | undefined;
+  /** day7: the free plan's per-order fee in EGP, already formatted ("2 جنيه"); without it no amount is named. */
+  orderFee?: string | null | undefined;
 }
 
 export function sellerSetupReminderSubject(kind: "day1" | "day7", locale: EmailLocale = "ar"): string {
@@ -124,7 +124,7 @@ export const SellerSetupReminderEmail = ({
   setupUrl,
   steps,
   optOutUrl,
-  orderFeeEgp,
+  orderFee,
 }: SellerSetupReminderEmailProps) => {
   const f = emailFrame(PLATFORM_BRAND, locale);
   const copy = getEmailMessages(locale).sellerSetupReminder;
@@ -195,7 +195,7 @@ export const SellerSetupReminderEmail = ({
               { title: copy.reasons.ai[0], body: copy.reasons.ai[1] },
               {
                 title: copy.reasons.free[0],
-                body: orderFeeEgp ? interpolate(copy.freeWithFee, { fee: orderFeeEgp }) : copy.reasons.free[1],
+                body: orderFee ? interpolate(copy.freeWithFee, { fee: orderFee }) : copy.reasons.free[1],
               },
             ]}
           />

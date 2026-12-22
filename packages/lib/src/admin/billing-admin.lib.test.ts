@@ -2,22 +2,21 @@ import { describe, expect, it } from "vitest";
 import { billingSettingsSchema, isRateStale, rateAgeHours } from "./billing-admin.lib";
 
 describe("billingSettingsSchema", () => {
-  it("accepts a plausible rate or none, and the tax switch", () => {
-    for (const input of [
-      { rateOverride: null, taxEnabled: false },
-      { rateOverride: 50.25, taxEnabled: true },
-    ]) {
+  it("accepts a plausible rate or none", () => {
+    for (const input of [{ rateOverride: null }, { rateOverride: 50.25 }]) {
       expect(billingSettingsSchema.safeParse(input).success).toBe(true);
     }
   });
 
-  it("refuses an implausible rate and extra fields, a margin included", () => {
+  it("refuses an implausible rate and extra fields: no margin, no tax switch (no VAT), no billing switch", () => {
     for (const input of [
-      { rateOverride: 5, taxEnabled: false },
-      { rateOverride: 501, taxEnabled: false },
-      { rateOverride: Number.NaN, taxEnabled: false },
-      { rateOverride: null, taxEnabled: false, usdLive: true },
-      { marginPercent: 2, rateOverride: null, taxEnabled: false },
+      { rateOverride: 5 },
+      { rateOverride: 501 },
+      { rateOverride: Number.NaN },
+      { rateOverride: null, usdLive: true },
+      { rateOverride: null, billingLive: true },
+      { rateOverride: null, taxEnabled: true },
+      { marginPercent: 2, rateOverride: null },
     ]) {
       expect(billingSettingsSchema.safeParse(input).success).toBe(false);
     }

@@ -5,20 +5,19 @@ const at = new Date("2026-10-21T12:00:00Z");
 
 describe("platform fee display", () => {
   it("shows the flat EGP 2 fee by default", () => {
-    expect(FLAT_FEE_LABEL).toBe("EGP 2 per delivered order");
+    expect(FLAT_FEE_LABEL).toBe("EGP 2 per order");
     expect(platformFeeState({}, at)).toEqual({ kind: "standard", label: FLAT_FEE_LABEL });
   });
 
-  it("follows a USD wallet: 3 cents on Free, nothing on an active Basic or Pro", () => {
-    const usd = { walletCurrency: "USD" };
-    expect(platformFeeState(usd, at)).toEqual({ kind: "standard", label: "$0.03 per order" });
-    expect(platformFeeState({ ...usd, plan: "pro", planExpiresAt: "2026-11-21T00:00:00Z" }, at)).toEqual({ kind: "paid", label: "Pro: no order fee" });
-    expect(platformFeeState({ ...usd, plan: "basic", planExpiresAt: "2026-11-21T00:00:00Z" }, at)).toEqual({ kind: "paid", label: "Basic: no order fee" });
-    expect(platformFeeState({ ...usd, plan: "pro", planExpiresAt: "2026-10-01T00:00:00Z" }, at)).toEqual({
+  it("is EGP 2 on Free and nothing on an active Basic or Pro", () => {
+    expect(platformFeeState({}, at)).toEqual({ kind: "standard", label: "EGP 2 per order" });
+    expect(platformFeeState({ plan: "pro", planExpiresAt: "2026-11-21T00:00:00Z" }, at)).toEqual({ kind: "paid", label: "Pro: no order fee" });
+    expect(platformFeeState({ plan: "basic", planExpiresAt: "2026-11-21T00:00:00Z" }, at)).toEqual({ kind: "paid", label: "Basic: no order fee" });
+    expect(platformFeeState({ plan: "pro", planExpiresAt: "2026-10-01T00:00:00Z" }, at)).toEqual({
       kind: "standard",
-      label: "$0.03 per order",
+      label: "EGP 2 per order",
     });
-    expect(platformFeeState({ ...usd, isCommissionExempt: true }, at).kind).toBe("exempt");
+    expect(platformFeeState({ isCommissionExempt: true }, at).kind).toBe("exempt");
   });
 
   it("shows an active trial with its end date", () => {

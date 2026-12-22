@@ -83,7 +83,7 @@ async function loadFacts(sellerIds: string[]): Promise<FactsRow[]> {
 
 /**
  * The WhatsApp message for each seller, keyed by seller id. Reads the billing
- * state once: the activation rule needs the USD switch, and the message asks for
+ * state once: the activation rule needs the billing switch, and the message asks for
  * a top-up only when the seller's stores are offline for billing (owner, 2026-12-01).
  */
 export async function getSellerWhatsAppMessages(sellerIds: string[]): Promise<Map<string, string>> {

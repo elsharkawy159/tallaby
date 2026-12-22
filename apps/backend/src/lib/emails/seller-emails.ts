@@ -29,14 +29,14 @@ import {
   type EmailLocale,
   type TopUpMethod,
 } from "@workspace/emails";
-import { TOP_UP_MIN_USD_CENTS } from "@workspace/lib/billing";
+import { TOP_UP_MIN_PIASTRES } from "@workspace/lib/billing";
 import { daysUntilOffline, getOrderLock } from "@workspace/lib/billing/order-lock";
 import { storeHostname, storeUrl } from "@workspace/lib/storefront";
 import { topUpCredit } from "@workspace/lib/store-wallet";
 import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
 import { themeRequestsPath } from "@workspace/lib/theme-requests";
 import { EMAIL_TYPES } from "../email-delivery";
-import { addDays, DASHBOARD_URL, formatDate, formatDateTime, formatMoney, joinUrl, minTopUpEgpText, SITE_URL } from "./format";
+import { addDays, DASHBOARD_URL, formatDate, formatDateTime, formatMoney, joinUrl, egpAmountText, SITE_URL } from "./format";
 import { itemsBySeller, lineItem, loadOrderEmailContext, type OrderEmailContext } from "./order-context";
 import { sendOnce, type SendOnceResult } from "./send-once";
 
@@ -293,7 +293,7 @@ export async function sendSellerWalletTopUp(topUpId: string, balanceAfter?: stri
     const [row] = await db.select({ balance: sellers.walletBalance }).from(sellers).where(eq(sellers.id, topUp.sellerId)).limit(1);
     balance = row?.balance ?? null;
   }
-  // What the wallet got, in the wallet's currency. The EGP paid is only the same before the USD switch.
+  // What the wallet got: the EGP paid (wallets are EGP since 0217; `topUpCredit` keeps the old USD credit out).
   const credit = topUpCredit(topUp);
   const money = (value: string | number | null | undefined) => formatMoney(value, seller.locale, credit.currency);
   const amount = money(credit.amount);
@@ -336,10 +336,9 @@ export async function sendSellerStoreCreated(storeId: string): Promise<SendOnceR
 
   const seller = await loadSeller(store.sellerId, store.id);
   if (!seller) return { status: "skipped", reason: "no_email" };
-  const [customDomain, lock, minTopUpEgp] = await Promise.all([
+  const [customDomain, lock] = await Promise.all([
     findActiveCustomDomainForSubdomain(store.subdomain).catch(() => null),
     getOrderLock(store.sellerId),
-    minTopUpEgpText(),
   ]);
   // Only a seller who isn't activated and still has free days is told about them.
   const daysLeft = lock.grace && !lock.storeOffline ? daysUntilOffline(lock.grace) : 0;
@@ -355,7 +354,7 @@ export async function sendSellerStoreCreated(storeId: string): Promise<SendOnceR
       settingsUrl: SETTINGS_URL,
       storeUrl: storeUrl(store.subdomain, customDomain),
       storeHost: storeHostname(store.subdomain, customDomain),
-      trial: daysLeft > 0 ? { days: daysLeft, minTopUp: `$${TOP_UP_MIN_USD_CENTS / 100}`, minTopUpEgp } : null,
+      trial: daysLeft > 0 ? { days: daysLeft, minTopUp: egpAmountText(TOP_UP_MIN_PIASTRES, STORE_CREATED_LOCALE) } : null,
       links: {
         addProduct: joinUrl(DASHBOARD_URL, `/stores/${store.id}/products/add`),
         design: joinUrl(DASHBOARD_URL, `/stores/${store.id}/website/design`),

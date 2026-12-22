@@ -9,7 +9,7 @@ import { walletMoney } from './wallets/store-wallets.lib'
 
 export const num = (value: number) => Math.round(value).toLocaleString('en-US')
 export const money = (value: number) => formatCurrency(value, 'en-EG', { maximumFractionDigits: 0 })
-/** A store wallet amount in its own currency (USD as "$1.25", anything else EGP). */
+/** A store wallet or ledger amount in its own currency. Wallets are EGP since 0217; only an old USD row shows as "$1.25". */
 export const storeWallet = (value: number, currency: string) => (currency === 'USD' ? walletMoney(value, 'USD') : money(value))
 
 export const cairoDay = (iso: string) =>

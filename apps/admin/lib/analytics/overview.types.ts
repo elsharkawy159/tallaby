@@ -50,7 +50,7 @@ export interface OverviewPoint {
   /** EGP orders only: other currencies are never added in. */
   gmv: number
   orders: number
-  /** Net platform fees, EGP (USD fees converted at the switch's rate). */
+  /** Net platform fees, EGP (fees of the USD period converted at the conversion rate). */
   fees: number
   newSellers: number
   newStores: number
@@ -88,14 +88,14 @@ export interface OverviewTrend {
   topUpSellers: number
   /** EGP paid by sellers. */
   topUpPaid: OverviewKpi
-  /** USD put in wallets by those top-ups. */
+  /** EGP put in wallets by those top-ups (an old USD credit counted at the conversion rate). */
   topUpCredited: number
   /** Sellers whose first-ever succeeded top-up is in the period. */
   firstTopUps: number
   /** Manual wallet changes from the admin dashboard (`reference_type = 'admin'`). */
   adminCredits: OverviewKpi
   adminCreditSellers: number
-  /** USD, signed net. */
+  /** EGP, signed net (old USD entries at the conversion rate). */
   adminCreditNet: number
   /** Sellers whose first activation event (orders/order-lock rule) is in the period. */
   newlyActivated: OverviewKpi
@@ -178,7 +178,7 @@ export interface OverviewTopUpProvider {
   succeeded: number
   /** EGP paid (succeeded). */
   paid: number
-  /** USD credited (succeeded). */
+  /** EGP credited (succeeded; an old USD credit at the conversion rate). */
   credited: number
   failed: number
   /** Pending or processing. */
@@ -230,7 +230,7 @@ export interface OverviewMoney {
   providers: OverviewTopUpProvider[]
   credits: OverviewAdminCredit[]
   /**
-   * Every $5.00 USD admin credit, all time (not the period): newest first, at
+   * Every USD 5.00 admin credit, all time (the USD period; history only) (not the period): newest first, at
    * most 50 rows; the counts cover all of them.
    */
   fiveDollar: { sellers: number, paidSince: number, credits: OverviewAdminCredit[] }

@@ -412,7 +412,7 @@ function UsageCells({ c }: { c: WhatsAppUsageCounts }) {
   );
 }
 
-const USAGE_HEADS = ["Messages", "Delivered", "Read", "Failed", "Meta cost", "Twilio fee", "Total cost", "Revenue", "Profit", "Confirms / cancels"];
+const USAGE_HEADS = ["Messages", "Delivered", "Read", "Failed", "Meta cost", "Twilio fee", "Total cost", "Revenue (USD)", "Profit (USD)", "Confirms / cancels"];
 
 async function UsageTab({ days: daysRaw, provider: providerRaw }: { days?: string; provider?: string }) {
   const days = parseUsageDays(daysRaw);
@@ -453,8 +453,8 @@ async function UsageTab({ days: daysRaw, provider: providerRaw }: { days?: strin
         />
         <Fact label="Twilio fee" value={formatMicrosUsd(total.providerFeeMicros)} />
         <Fact label="Total cost" value={formatMicrosUsd(totalCostMicros(total))} />
-        <Fact label="Revenue" value={formatCentsUsd(total.revenueCents)} hint="Free for sellers" />
-        <Fact label="Profit" value={formatMicrosUsd(profitMicros(total.revenueCents, totalCostMicros(total)))} />
+        <Fact label="Revenue (USD, old prices)" value={formatCentsUsd(total.revenueCents)} hint="Messages are charged in EGP now (the wallet ledger); this adds only prices saved in USD before the EGP switch" />
+        <Fact label="Profit (USD)" value={formatMicrosUsd(profitMicros(total.revenueCents, totalCostMicros(total)))} />
         <Fact label="Confirms / cancels" value={`${num(total.confirms)} / ${num(total.cancels)}`} hint="By WhatsApp button" />
       </div>
 

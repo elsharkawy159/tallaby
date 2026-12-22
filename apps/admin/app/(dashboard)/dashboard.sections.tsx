@@ -23,7 +23,7 @@ import {
   Wallet,
   type LucideIcon
 } from 'lucide-react'
-import { getBillingState } from '@workspace/lib/billing/server'
+import { FREE_ORDER_FEE_PIASTRES } from '@workspace/lib/billing'
 import { storeHostname } from '@workspace/lib/storefront'
 import { cn } from '@workspace/ui/lib/utils'
 import { RemoteImage } from '@/components/media/remote-image'
@@ -130,7 +130,7 @@ export async function SnapshotSection () {
           title="Held in store wallets"
           icon={Wallet}
           href="/wallets?balance=positive"
-          value={main ? storeWallet(main.positiveTotal, main.currency) : storeWallet(0, 'USD')}
+          value={main ? storeWallet(main.positiveTotal, main.currency) : money(0)}
         >
           {main
             ? (
@@ -202,7 +202,7 @@ function KpiTile ({ title, icon: Icon, value, unit, metric, hint, spark, href }:
 }
 
 export async function KpiSection ({ period }: { period: OverviewPeriod }) {
-  const [trend, billing] = await Promise.all([getOverviewTrend(period), getBillingState()])
+  const trend = await getOverviewTrend(period)
   const p = trend.points
   return (
     <section aria-labelledby="period-title" className="flex flex-col gap-2.5">
@@ -219,7 +219,7 @@ export async function KpiSection ({ period }: { period: OverviewPeriod }) {
           unit="EGP"
           metric={trend.fees}
           spark={sparkSeries(p, 'fees')}
-          hint={billing.usdLive ? '$0.03 per order on Free, in EGP' : 'EGP 5 per order'}
+          hint={`EGP ${FREE_ORDER_FEE_PIASTRES / 100} per order on Free`}
           href="/wallets?tab=ledger&type=fee"
         />
         <KpiTile title="Average order" icon={Receipt} value={num(trend.averageOrder.current)} unit="EGP" metric={trend.averageOrder} href="/orders" />
@@ -241,7 +241,7 @@ export async function KpiSection ({ period }: { period: OverviewPeriod }) {
           value={num(trend.topUps.current)}
           metric={trend.topUps}
           spark={sparkSeries(p, 'topUps')}
-          hint={<>{num(trend.topUpSellers)} sellers · {money(trend.topUpPaid.current)} · {storeWallet(trend.topUpCredited, 'USD')} · {num(trend.firstTopUps)} first</>}
+          hint={<>{num(trend.topUpSellers)} sellers · {money(trend.topUpPaid.current)} · {money(trend.topUpCredited)} in wallets · {num(trend.firstTopUps)} first</>}
           href="/wallets?tab=topups&status=succeeded"
         />
         <KpiTile
@@ -249,7 +249,7 @@ export async function KpiSection ({ period }: { period: OverviewPeriod }) {
           icon={HandCoins}
           value={num(trend.adminCredits.current)}
           metric={trend.adminCredits}
-          hint={<>{num(trend.adminCreditSellers)} sellers · net {storeWallet(trend.adminCreditNet, 'USD')}</>}
+          hint={<>{num(trend.adminCreditSellers)} sellers · net {money(trend.adminCreditNet)}</>}
           href="/wallets?tab=ledger&type=adjustment"
         />
         <KpiTile

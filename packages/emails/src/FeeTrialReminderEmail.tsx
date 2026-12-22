@@ -13,14 +13,10 @@ export interface FeeTrialReminderEmailProps {
   endsAt?: string;
   dashboardUrl?: string;
   locale?: EmailLocale;
-  /** After the USD switch (0136): the fee line names the new fee. */
-  usdLive?: boolean;
-  /**
-   * After the switch: the order fee in EGP at the live rate, already formatted
-   * (`formatEgpApprox(FREE_ORDER_FEE_USD_CENTS, rate, locale)` from @workspace/lib/billing).
-   * Without it the fee line names no amount, never a dollar price (owner, 2026-11-09).
-   */
-  orderFeeEgp?: string;
+  /** Billing is on (`billingLive`): the fee line is the Free plan's, and says the paid plans pay none. */
+  billingLive?: boolean;
+  /** The Free plan's order fee in EGP, already formatted by the sender ("EGP 2", "2 جنيه"). The default is only for the preview. */
+  orderFee?: string;
 }
 
 /** Seller reminder 7 days and 1 day before the fee trial ends (PLAN.md §13.5, P6-07). */
@@ -30,8 +26,8 @@ export const FeeTrialReminderEmail = ({
   endsAt = new Date().toISOString(),
   dashboardUrl = "https://dashboard.tallaby.com/",
   locale = "en",
-  usdLive = false,
-  orderFeeEgp,
+  billingLive = false,
+  orderFee = locale === "ar" ? "2 جنيه" : "EGP 2",
 }: FeeTrialReminderEmailProps) => {
   const f = emailFrame(PLATFORM_BRAND, locale);
   const copy = getEmailMessages(locale).feeTrialReminder;
@@ -43,11 +39,7 @@ export const FeeTrialReminderEmail = ({
   const preview = interpolate(t1 ? copy.previewT1 : copy.previewT7, { date });
   // Same page the other seller mail links to (`<dashboard>/settings`).
   const settingsUrl = `${dashboardUrl.replace(/\/+$/, "")}/settings`;
-  const feeNote = usdLive
-    ? orderFeeEgp
-      ? interpolate(copy.feeNoteUsd, { fee: orderFeeEgp })
-      : copy.feeNoteUsdNoAmount
-    : copy.feeNote;
+  const feeNote = interpolate(billingLive ? copy.feeNoteLive : copy.feeNote, { fee: orderFee });
 
   return (
     <EmailShell

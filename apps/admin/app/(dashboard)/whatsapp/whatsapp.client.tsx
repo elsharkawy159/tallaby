@@ -9,13 +9,12 @@ import {
   WHATSAPP_EVENTS,
   WHATSAPP_PROVIDERS,
   WHATSAPP_RATE_CATEGORIES,
-  formatCentsUsd,
   formatMicrosUsd,
   type WhatsAppAdminSettings,
   type WhatsAppProvider,
   type WhatsAppRateCategory,
 } from "@workspace/lib/whatsapp/admin";
-import { orderStatusPackCents } from "@workspace/lib/order-messages";
+import { orderStatusPackPiastres } from "@workspace/lib/order-messages";
 import type { WhatsAppFailedMessage } from "@workspace/lib/whatsapp/admin/server";
 import {
   AlertDialog,
@@ -154,7 +153,7 @@ export function WhatsAppSettingsForm({ initial }: { initial: WhatsAppAdminSettin
 
       <div className="space-y-1.5">
         <Label htmlFor="wa-price">Seller price</Label>
-        <Input id="wa-price" value={`${formatCentsUsd(orderStatusPackCents("whatsapp"))} per order`} disabled className="max-w-40" />
+        <Input id="wa-price" value={`EGP ${orderStatusPackPiastres("whatsapp") / 100} per order`} disabled className="max-w-40" />
         <p className="text-xs text-muted-foreground">
           For the order status messages, off until the seller turns them on. The order confirmation is free. The price is set in
           the app&apos;s manifest.

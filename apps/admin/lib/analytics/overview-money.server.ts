@@ -4,6 +4,7 @@
 import { cache } from 'react'
 import { db } from '@workspace/db'
 import { sql } from 'drizzle-orm'
+import { ledgerAmountEgpSql, topUpCreditEgpSql } from '@workspace/lib/admin'
 import { getAdminUser } from '@/actions/auth'
 import { runLimited, toNumber } from './analytics.lib'
 import { conversionPercent } from './overview.lib'
@@ -18,6 +19,8 @@ const FIRST_STORE = (sellerColumn: string) => sql`(SELECT s2.name FROM stores s2
   WHERE s2.seller_id = ${sql.raw(sellerColumn)} AND s2.deleted_at IS NULL ORDER BY s2.created_at LIMIT 1)`
 
 /** Manual dashboard wallet changes (adjustStoreWalletByAdmin in packages/lib/src/admin/overrides.server.ts). */
+/** What a succeeded top-up put in the wallet, in EGP (an old USD credit at the conversion rate). */
+const TOP_UP_CREDIT_EGP = sql.raw(topUpCreditEgpSql('u'))
 const ADMIN_CREDIT = sql`t.type = 'adjustment' AND t.reference_type = 'admin'`
 
 const PAID_SINCE = sql`EXISTS (SELECT 1 FROM seller_wallet_top_ups p
@@ -40,7 +43,7 @@ function toAdminCredit (row: Record<string, unknown>): OverviewAdminCredit {
   }
 }
 
-/** Top-ups by provider, admin wallet credits and recent top-ups of the period, plus every $5 credit. */
+/** Top-ups by provider, admin wallet credits and recent top-ups of the period, plus every old USD 5 credit. */
 export const getOverviewMoney = cache(async function getOverviewMoney (period: OverviewPeriod): Promise<OverviewMoney> {
   await getAdminUser()
 
@@ -51,7 +54,7 @@ export const getOverviewMoney = cache(async function getOverviewMoney (period: O
       SELECT u.provider,
         count(*) FILTER (WHERE u.status = 'succeeded')::int AS succeeded,
         coalesce(sum(u.amount) FILTER (WHERE u.status = 'succeeded'), 0)::numeric(14,2)::text AS paid,
-        coalesce(sum(u.credit_amount) FILTER (WHERE u.status = 'succeeded' AND u.credit_currency = 'USD'), 0)::numeric(14,2)::text AS credited,
+        coalesce(sum(${TOP_UP_CREDIT_EGP}) FILTER (WHERE u.status = 'succeeded'), 0)::numeric(14,2)::text AS credited,
         count(*) FILTER (WHERE u.status = 'failed')::int AS failed,
         count(*) FILTER (WHERE u.status IN ('pending', 'processing'))::int AS pending
       FROM seller_wallet_top_ups u, b
@@ -79,7 +82,7 @@ export const getOverviewMoney = cache(async function getOverviewMoney (period: O
       ORDER BY t.created_at DESC
       LIMIT 10
     `),
-    // Every $5 credit, all time (the owner wants to see who got one), with the counts over all of them.
+    // Every USD 5 credit, all time (given in the USD period, kept as history) (the owner wants to see who got one), with the counts over all of them.
     () => db.execute(sql`
       WITH five AS (
         SELECT t.id, t.seller_id, t.amount, t.currency, t.metadata, t.created_at, t.store_id, t.created_by,
@@ -169,7 +172,7 @@ export const getOverviewMoney = cache(async function getOverviewMoney (period: O
   }
 })
 
-/** The five largest positive store wallets right now (USD ranked at the switch's rate). */
+/** The five largest positive store wallets right now (a wallet still in USD is ranked at the conversion rate). */
 export async function getLargestWallets (): Promise<OverviewWalletLeader[]> {
   await getAdminUser()
 
@@ -184,8 +187,7 @@ export async function getLargestWallets (): Promise<OverviewWalletLeader[]> {
       LEFT JOIN sellers se ON se.id = sw.seller_id
       LEFT JOIN users us ON us.id = sw.seller_id
       WHERE sw.balance > 0
-      ORDER BY sw.balance * CASE WHEN sw.currency = 'USD'
-        THEN coalesce((SELECT bs.conversion_rate FROM billing_settings bs WHERE bs.id), 1) ELSE 1 END DESC
+      ORDER BY ${sql.raw(ledgerAmountEgpSql('sw.balance', 'sw.currency'))} DESC
       LIMIT 5
     `)
   ])

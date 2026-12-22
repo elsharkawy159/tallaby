@@ -466,6 +466,8 @@ export async function adjustStoreWalletByAdmin(
   input: unknown,
   q: Queryable = db,
 ): Promise<AdminResult<WalletAdjustmentResult, WalletAdjustmentError>> {
+  // A form opened before 0217 (USD wallets) still sends "USD": refuse it as a currency change, never post it.
+  if ((input as { currency?: unknown } | null)?.currency === "USD") return { success: false, error: "wallet_currency_changed" };
   const parsed = walletAdjustmentSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: "invalid_input" };
   const o = parsed.data;
@@ -490,7 +492,7 @@ export async function adjustStoreWalletByAdmin(
           storeId: o.storeId ?? null,
           type: "adjustment",
           amount: o.amount,
-          // The currency the admin was shown, so a form left open across the USD switch is refused.
+          // The currency the admin was shown, so a wallet in another currency refuses the entry.
           ...(o.currency ? { currency: o.currency } : {}),
           referenceType: STORE_WALLET_REFERENCE_TYPES.admin,
           referenceId: o.idempotencyKey,

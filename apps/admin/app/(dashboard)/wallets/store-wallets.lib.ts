@@ -59,11 +59,11 @@ export const egp = (value: string | number | null | undefined) => formatCurrency
 
 const USD = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
-/** A signed amount in its own currency: "-$0.03" or "250 EGP". Anything but USD is EGP (old rows have no currency). */
+/** A signed amount in its own currency: "250 EGP", or "-$0.03" for a ledger row from the USD period (2026-11-06 to the EGP conversion). Anything but USD is EGP (old rows have no currency). */
 export const walletMoney = (value: string | number | null | undefined, currency: string | null | undefined) =>
   currency === "USD" ? USD.format(Number(value ?? 0)) : egp(value);
 
-/** What a top-up puts in the wallet, or null for an old EGP top-up (the wallet got the EGP paid). */
+/** What a USD-period top-up put in the wallet, or null when the wallet got the EGP paid (every top-up since 0217). */
 export const topUpCreditLabel = (row: { creditAmount: string | null; creditCurrency: string | null }) =>
   row.creditAmount && row.creditCurrency ? walletMoney(row.creditAmount, row.creditCurrency) : null;
 

@@ -88,10 +88,10 @@ const COLUMNS: Array<{ header: string; width: number }> = [
   { header: "Admin page", width: 14 },
 ];
 
-function buildWorkbook(rows: Cell[][], walletCurrency: string): string {
+function buildWorkbook(rows: Cell[][]): string {
   const sheet: XLSX.WorkSheet = {};
-  // Every wallet is in the same currency: the USD switch moves them all at once (0136).
-  const headers = COLUMNS.map((column) => (column.header === "Wallet (EGP)" ? `Wallet (${walletCurrency})` : column.header));
+  // Every wallet is EGP (0217).
+  const headers = COLUMNS.map((column) => column.header);
   const all = [headers, ...rows];
   all.forEach((row, r) => {
     row.forEach((value, c) => {
@@ -266,7 +266,7 @@ export async function exportSellers(params: RawSearchParams, scopeInput: string)
     return {
       success: true as const,
       fileName: `tallaby-sellers-${scope.replace("_", "-")}-${day}.xlsx`,
-      base64: buildWorkbook(rows, "EGP"),
+      base64: buildWorkbook(rows),
       sellerCount: sellerRows.length,
       rowCount: rows.length,
     };

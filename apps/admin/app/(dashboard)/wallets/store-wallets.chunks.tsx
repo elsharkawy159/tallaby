@@ -92,9 +92,9 @@ export function StoreWalletTotalsCards({ totals }: { totals: StoreWalletTotals }
 
   return (
     <div className="space-y-2">
-      {totals.currency === "USD" && (
+      {totals.currency === "EGP" && (
         <p className="text-xs text-muted-foreground">
-          These totals count USD wallets and USD entries only. EGP entries from before the switch stay in each wallet's history.
+          These totals count EGP wallets and EGP entries only. USD entries from the dollar period stay in each wallet's history, netted to zero by the conversion.
         </p>
       )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7">

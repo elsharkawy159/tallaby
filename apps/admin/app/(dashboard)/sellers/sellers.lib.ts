@@ -1,10 +1,8 @@
 import type { Seller, SellerStatus } from "./sellers.types";
 import { formatCurrency as formatCurrencyValue, type CurrencyLabel } from "@workspace/lib";
-import { walletMoney } from "../wallets/store-wallets.lib";
 
-/** A seller's store-wallet figure: as `formatCurrency` until the wallet is in USD (0136). */
-export const formatWalletBalance = (amount: string | number, currency: string | null | undefined): string =>
-  currency === "USD" ? walletMoney(amount, "USD") : formatCurrency(amount);
+/** A seller's store-wallet figure, in EGP (wallets are EGP since 0217). */
+export const formatWalletBalance = (amount: string | number): string => formatCurrency(amount);
 
 /** An amount in its order's own currency; missing means EGP. */
 export const formatCurrency = (amount: string | number, currency?: string | null): string => {

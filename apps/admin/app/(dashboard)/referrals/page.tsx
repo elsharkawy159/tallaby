@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { logServerError } from "@workspace/db/log";
 import { formatCurrency } from "@workspace/lib";
+import { REFERRAL_QUALIFYING_TOP_UP_PIASTRES } from "@workspace/lib/billing";
 import {
   listReferralPayoutsForAdmin,
   listReferrersForAdmin,
@@ -31,7 +32,7 @@ export default function ReferralsPage({ searchParams }: { searchParams: Promise<
       <div>
         <h1 className="text-2xl font-semibold">Referrals</h1>
         <p className="text-sm text-muted-foreground">
-          Sellers earn EGP 100 once for each seller they refer whose succeeded store top-ups reach $5 (since
+          Sellers earn EGP 100 once for each seller they refer whose succeeded store top-ups reach EGP {REFERRAL_QUALIFYING_TOP_UP_PIASTRES / 100} (since
           2026-11-12; earlier 20-25% commissions stay in their balance), paid in cash. They can ask for a withdrawal
           (whole balance, at least EGP 500) at any time. Send the money, then mark the request paid with the transfer
           reference.

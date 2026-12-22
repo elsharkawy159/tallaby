@@ -259,8 +259,8 @@ export type AdminStoreSubdomainInput = z.input<typeof adminStoreSubdomainSchema>
 export const walletAdjustmentSchema = z.strictObject({
   sellerId: uuid,
   storeId: uuid.nullable().optional(),
-  /** The wallet currency the admin was shown; another currency in the wallet refuses the entry. */
-  currency: z.enum(["EGP", "USD"]).optional(),
+  /** The wallet currency the admin was shown. Wallets are EGP only since 0217; a stale form that sends USD is refused before this (`adjustStoreWalletByAdmin`). */
+  currency: z.enum(["EGP"]).optional(),
   amount: z
     .string()
     .trim()

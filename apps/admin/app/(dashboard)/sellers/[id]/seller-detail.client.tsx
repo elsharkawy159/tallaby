@@ -267,7 +267,7 @@ export function SellerDetailContent({
         />
         <Metric
           label="Wallet balance"
-          value={formatWalletBalance(seller.walletBalance, seller.walletCurrency)}
+          value={formatWalletBalance(seller.walletBalance)}
           hint={
             seller.lastPayoutDate
               ? `Last payout ${formatDate(seller.lastPayoutDate)}`

@@ -6,4 +6,5 @@ export * from "./wallet-view.lib";
 export * from "./saas.lib";
 export * from "./roadmap-admin.lib";
 export * from "./billing-admin.lib";
+export * from "./egp-ledger.lib";
 export * from "./ai-build.lib";
