@@ -3422,6 +3422,8 @@ export const storeAppInstalls = pgTable("store_app_installs", {
 	/** free | one_time | monthly | per_order | usage */
 	pricingModel: text("pricing_model").notNull(),
 	priceUsdCents: integer("price_usd_cents").default(0).notNull(),
+	/** The EGP price in piastres (0217); NULL until billing_switch_to_egp backfills it or new code sets it. Free: 0 or NULL; paid: above 0. */
+	pricePiastres: integer("price_piastres"),
 	/** Usage apps only: action | minute | hour | day */
 	usageUnit: text("usage_unit"),
 	/** Monthly apps only: the paid period. */
@@ -3445,6 +3447,7 @@ export const storeAppInstalls = pgTable("store_app_installs", {
 	check("store_app_installs_usage_unit_check", sql`usage_unit IS NULL OR usage_unit IN ('action', 'minute', 'hour', 'day')`),
 	check("store_app_installs_uninstall_reason_check", sql`uninstall_reason IS NULL OR uninstall_reason IN ('seller', 'payment_failed', 'retired')`),
 	check("store_app_installs_price_check", sql`(pricing_model = 'free' AND price_usd_cents = 0) OR (pricing_model <> 'free' AND price_usd_cents > 0)`),
+	check("store_app_installs_price_piastres_check", sql`price_piastres IS NULL OR (pricing_model = 'free' AND price_piastres = 0) OR (pricing_model <> 'free' AND price_piastres > 0)`),
 	check("store_app_installs_usage_unit_pair_check", sql`(pricing_model = 'usage') = (usage_unit IS NOT NULL)`),
 	check("store_app_installs_period_check", sql`pricing_model <> 'monthly' OR (current_period_start IS NOT NULL AND current_period_end IS NOT NULL)`),
 ]);
@@ -3605,6 +3608,12 @@ export const billingSettings = pgTable("billing_settings", {
 	rateOverride: numeric("rate_override", { precision: 12, scale: 4 }),
 	taxEnabled: boolean("tax_enabled").default(false).notNull(),
 	taxRateBps: integer("tax_rate_bps").default(1400).notNull(),
+	/** Billing is on (0217): what the code reads instead of usd_live, which stays as a legacy column. Backfilled once from usd_live. */
+	billingLive: boolean("billing_live").default(false).notNull(),
+	/** When billing_switch_to_egp ran (0217); NULL until then. One-way. */
+	egpConvertedAt: timestamp("egp_converted_at", { withTimezone: true, mode: 'string' }),
+	/** EGP per USD used by that conversion (0217). */
+	egpConversionRate: numeric("egp_conversion_rate", { precision: 12, scale: 4 }),
 	/** Tallaby Pay fee in basis points (0175, F-100; 300 = 3%, 0–2000). Snapshotted per order. */
 	tallabyPayFeeBps: integer("tallaby_pay_fee_bps").default(300).notNull(),
 	/** Days after delivery until a Tallaby Pay net becomes available (0175; owner 2026-11-18: 0). */
