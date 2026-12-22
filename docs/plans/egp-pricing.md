@@ -64,3 +64,17 @@ Plan id: rename `growth` to `basic` everywhere. Safe because migration `0216` is
 ## 5. Order of work
 
 P1, P2 and P3 can be built and reviewed with no production change. P4 follows. P5 happens only when the owner says so.
+
+## 6. Decisions recorded 2026-12-22 (owner: "all good")
+
+- Prices of the USD-only items as proposed in §3 item 1, **except** the WhatsApp order-status pack: EGP 4 per order (my recommendation; one constant). Presets 200, 500, 1000, 2000, 5000. Top-up max EGP 20,000.
+- No VAT. The 3-day top-up window applies to every seller. Welcome gift and fee trial stay off. tallaby.com shows EGP only.
+- Terms: the new wallet clause is drafted in P4 and approved by the owner before it ships.
+
+## 7. Design (so the work can be split)
+
+- **Code is EGP-only.** No runtime currency switch. `billing_wallet_currency()` returns `'EGP'`. `usd_live` stays as a legacy column nobody reads after P2; a new `billing_settings.billing_live` (backfilled from `usd_live`) is what every "billing is on" gate reads.
+- **Constants in piastres** (`FREE_ORDER_FEE_PIASTRES = 200`, `TOP_UP_MIN_PIASTRES = 20000`, `BASIC_MONTHLY_PIASTRES = 49900`, `PRO_MONTHLY_PIASTRES = 149900`, yearly = 10 x monthly, packs and app prices in piastres).
+- **Legacy USD snapshots** (`feeUsdCents` on undelivered order lines, `price_usd_cents` on app installs, USD credit columns on open top-ups) are converted at the conversion rate stored by the migration; `usdCentsToPiastres` survives only for that.
+- **Migration `0217`** adds `billing_live`, `egp_conversion_*` columns, `store_app_installs.price_piastres`, a read-only preview function, and a one-way `billing_switch_to_egp(rate)`. Dry run only until the owner approves (rule 4).
+- **Split of work:** A1 (pure libs, `basic` rename, EGP constants; USD code left in place so everything compiles) and P3 (migration) in parallel; then A2 (write paths and gates); then C (UI, marketing, Admin, emails, docs, terms). Each is reviewed and committed on its own.
