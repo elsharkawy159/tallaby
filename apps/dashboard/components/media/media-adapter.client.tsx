@@ -5,7 +5,8 @@ import { MEDIA_BUCKET } from "@workspace/lib/media";
 import { EditorAdapterProvider, type EditorAdapter } from "@workspace/store-editor";
 import { MediaLibrary as PackageMediaLibrary } from "@workspace/store-editor/media/media-library.client";
 import { MediaPicker as PackageMediaPicker } from "@workspace/store-editor/media/media-picker.client";
-import { uploadOwnFolderFile } from "@/components/inputs/use-seller-upload";
+import { uploadOwnFolderFile, uploadProductVideo } from "@/components/inputs/use-seller-upload";
+import { getPublicUrl } from "@/lib/utils";
 import { createFolder, createUploadPaths, deleteFolder, deleteMedia, listMedia, recordUpload, renameFolder, updateMedia } from "./media.server";
 
 /**
@@ -22,6 +23,8 @@ export function sellerMediaAdapter(storeId: string): EditorAdapter["media"] {
     uploadFile: async (path, file) => {
       await uploadOwnFolderFile(file, { bucket: MEDIA_BUCKET, path, cacheControl: "31536000", mediaStoreId: storeId });
     },
+    // The photo library holds photos only: a banner video goes where product videos go (MP4, 50 MB, public `products` bucket).
+    uploadVideo: async (file, onProgress) => getPublicUrl(await uploadProductVideo(file, onProgress, undefined, storeId), "products"),
     recordUpload: (input) => recordUpload(storeId, input),
     update: (assetId, input) => updateMedia(storeId, assetId, input),
     remove: (assetId) => deleteMedia(storeId, assetId),

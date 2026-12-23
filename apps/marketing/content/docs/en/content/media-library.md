@@ -2,7 +2,7 @@
 title: Media library
 description: Upload your website's images, sort them into folders, share them between your stores, write alt text, and see the file limits.
 order: 30
-updated: 2026-12-13
+updated: 2026-12-23
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/media/media-manager.client.tsx
   - packages/lib/src/media/media.lib.ts
@@ -42,6 +42,10 @@ The library shows how many places on your store use an image. If you delete one 
 > A deleted image can't be recovered. If it's shared, your other stores may use it too.
 
 Deleting a folder doesn't delete its images. They move to the top of the library.
+
+## Use a video as a banner
+
+The library holds images only. To use a video, open the image picker of a banner or section and press **Upload video**. Choose an MP4 up to 50 MB. It plays muted and loops, and it isn't listed in the library.
 
 Product photos aren't here. You add them on the product's own page.
 

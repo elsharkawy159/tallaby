@@ -316,6 +316,11 @@ export type EditorAdapter = {
     createUploadPaths(input: { shared: boolean; types: string[] }): Promise<MediaResult<string[]>>;
     /** Puts the file's bytes at a path from createUploadPaths (browser upload); throws on failure. */
     uploadFile(path: string, file: File): Promise<void>;
+    /**
+     * Uploads one MP4 video outside the photo library (which holds photos only) and
+     * resolves to its public URL; throws on failure. Hosts without it show no video button.
+     */
+    uploadVideo?(file: File, onProgress: (ratio: number) => void): Promise<string>;
     recordUpload(input: {
       storagePath: string;
       filename: string;

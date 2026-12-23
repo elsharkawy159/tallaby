@@ -2077,7 +2077,12 @@
     "uploadDescription": "ارفع صورة JPG أو PNG أو WebP أو GIF أو AVIF حتى 5 ميجابايت، وستُستخدم مباشرة.",
     "uploadDrop": "اسحب صورة إلى هنا، أو اختر ملفًا",
     "uploadChoose": "اختيار ملف",
-    "uploading": "جارٍ الرفع…"
+    "uploading": "جارٍ الرفع…",
+    "uploadVideo": "رفع فيديو",
+    "videoHint": "يمكن أن يكون البانر فيديو MP4 (حتى {max} ميجا). يعمل بدون صوت ويتكرر.",
+    "videoType": "استخدم فيديو بصيغة MP4.",
+    "videoTooLarge": "يجب ألا يتجاوز حجم الفيديو {max} ميجا.",
+    "videoFailed": "تعذّر رفع الفيديو. حاول مرة أخرى."
   },
   "websiteDesign": {
     "title": "الهوية والألوان",

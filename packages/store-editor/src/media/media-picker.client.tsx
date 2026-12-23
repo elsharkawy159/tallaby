@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useDropzone } from "react-dropzone";
 import { toast } from "sonner";
-import { ImagePlus, ImageUp, LoaderCircle } from "lucide-react";
+import { ImagePlus, ImageUp, LoaderCircle, Video } from "lucide-react";
 import { MEDIA_ACCEPT, MEDIA_MAX_BYTES } from "@workspace/lib/media";
+import { PRODUCT_VIDEO_MAX_MB, productVideoProblem } from "@workspace/lib/products/product-videos";
 import { Button } from "@workspace/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog";
 import { cn } from "@workspace/ui/lib/utils";
@@ -40,7 +41,9 @@ export function MediaPicker({
   hideTrigger?: boolean;
 }) {
   const t = useTranslations("mediaLibrary");
-  const uploadOnly = !useEditorAdapter().capabilities.mediaLibrary;
+  const adapter = useEditorAdapter();
+  const uploadOnly = !adapter.capabilities.mediaLibrary;
+  const uploadVideo = adapter.media?.uploadVideo;
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const open = controlledOpen ?? uncontrolledOpen;
   const setOpen = (value: boolean) => {
@@ -65,6 +68,7 @@ export function MediaPicker({
             <DialogTitle>{t(uploadOnly ? "uploadTitle" : "pickTitle")}</DialogTitle>
             <DialogDescription>{t(uploadOnly ? "uploadDescription" : "pickDescription")}</DialogDescription>
           </DialogHeader>
+          {open && uploadVideo && !readOnly && <VideoUpload upload={uploadVideo} onPick={pick} />}
           {open && (uploadOnly ? <UploadOnly readOnly={readOnly} onPick={pick} /> : <MediaLibrary mode="pick" readOnly={readOnly} onPick={pick} />)}
         </DialogContent>
       </Dialog>
@@ -108,6 +112,68 @@ function UploadOnly({ readOnly, onPick }: { readOnly: boolean; onPick: (asset: M
           {t(`errors.${failed.error}`)}
         </p>
       )}
+    </div>
+  );
+}
+
+/**
+ * One MP4 video as a banner: the photo library holds photos only, so the host
+ * uploads it elsewhere and the dialog picks its public URL as if it were a library
+ * item (the hero plays a video link muted and looping).
+ */
+function VideoUpload({ upload, onPick }: { upload: (file: File, onProgress: (ratio: number) => void) => Promise<string>; onPick: (asset: MediaAssetView) => void }) {
+  const t = useTranslations("mediaLibrary");
+  const input = useRef<HTMLInputElement>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const choose = async (file: File) => {
+    const problem = productVideoProblem(file);
+    if (problem) {
+      toast.error(t(problem === "type" ? "videoType" : "videoTooLarge", { max: PRODUCT_VIDEO_MAX_MB }));
+      return;
+    }
+    setProgress(0);
+    try {
+      const url = await upload(file, setProgress);
+      onPick({
+        id: `video:${url}`,
+        storeId: null,
+        folderId: null,
+        storagePath: url,
+        url,
+        filename: file.name,
+        mimeType: "video/mp4",
+        bytes: file.size,
+        width: null,
+        height: null,
+        altText: {},
+        createdAt: new Date().toISOString(),
+        usage: 0,
+      });
+    } catch (error) {
+      console.error("Banner video upload failed:", error);
+      toast.error(t("videoFailed"));
+    } finally {
+      setProgress(null);
+    }
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
+      <input
+        ref={input}
+        type="file"
+        hidden
+        accept="video/mp4,.mp4"
+        onChange={(event) => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = "";
+          if (file) void choose(file);
+        }}
+      />
+      <Button type="button" size="sm" variant="outline" disabled={progress !== null} onClick={() => input.current?.click()}>
+        {progress !== null ? <LoaderCircle className="animate-spin" aria-hidden /> : <Video aria-hidden />}
+        {progress !== null ? `${Math.round(progress * 100)}%` : t("uploadVideo")}
+      </Button>
+      <span>{t("videoHint", { max: PRODUCT_VIDEO_MAX_MB })}</span>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 {
- "version": "a18b858e1f069d516c58a37a9e475cd6f981ace054bf85ec9252c16d006b1009",
+ "version": "1040eca18c82bfb7c49f6e33f933d7e376e658d643c8e8888c22c2124147a90c",
  "pages": {
   "ar": [
    {
@@ -1546,11 +1546,15 @@
       "text": "قبل أن تحذف صورة"
      },
      {
+      "id": "use-a-video-as-a-banner",
+      "text": "استخدم فيديو كبانر"
+     },
+     {
       "id": "what-next",
       "text": "الخطوة التالية"
      }
     ],
-    "body": "مكتبة الوسائط في طلبي هي مكان صور موقعك. ارفع الصورة مرة واحدة، ثم اخترها في أي قسم أو مقال.\n\n## ارفع صورًا\n\n1. افتح **المتجر الإلكتروني › مكتبة الوسائط**.\n2. اضغط **رفع صور**، أو اسحب الصور إلى الصفحة.\n3. فعّل **مشاركة الصور المرفوعة مع كل متاجري** إذا أردت استخدامها في متاجرك الأخرى أيضًا.\n\n| القاعدة | القيمة |\n| --- | --- |\n| الأنواع | JPG وPNG وWebP وGIF وAVIF. لا تُقبل ملفات SVG |\n| حجم الصورة | حتى 5 ميجابايت، بعد تصغير الصور الكبيرة تلقائيًا |\n| عدد الصور في المرة | حتى 20 |\n\n## نظّم صورك\n\n- اضغط **مجلد جديد** لتجمع الصور المتشابهة. لا يمكن تغيير مشاركة مجلد داخل مجلد آخر، فهو يأخذ إعداده.\n- اضغط **تحديد** لتختار عدة صور، ثم **نقل** أو **نسخ الرابط** أو **حذف**.\n- استخدم **هذا المتجر** و**مشتركة** لتعرف أين تُستخدم الصور.\n- ابحث باسم الملف.\n\n## اكتب النص البديل\n\nاضغط على الصورة واكتب **النص البديل** بالعربية والإنجليزية. صف ما في الصورة بجملة قصيرة، مثل «حقيبة جلد بنية بحزام طويل». تقرؤه محركات البحث وقارئات الشاشة.\n\n## قبل أن تحذف صورة\n\nتعرض المكتبة عدد المواضع التي تُستخدم فيها الصورة في متجرك. إذا حذفت صورة مستخدمة فسيظهر مكانها فارغًا.\n\n> [!WARNING]\n> لا يمكن استعادة الصورة بعد حذفها. وإذا كانت مشتركة فقد تستخدمها متاجرك الأخرى.\n\nحذف المجلد لا يحذف صوره، بل ينقلها إلى بداية المكتبة.\n\nصور المنتجات ليست هنا. تضيفها من صفحة المنتج نفسه.\n\n## الخطوة التالية\n\n- [الهوية والألوان](/design/design-system)\n- [مقالات المدونة](/content/blog-posts)\n- [الأقسام والصفحات](/design/sections-and-pages)"
+    "body": "مكتبة الوسائط في طلبي هي مكان صور موقعك. ارفع الصورة مرة واحدة، ثم اخترها في أي قسم أو مقال.\n\n## ارفع صورًا\n\n1. افتح **المتجر الإلكتروني › مكتبة الوسائط**.\n2. اضغط **رفع صور**، أو اسحب الصور إلى الصفحة.\n3. فعّل **مشاركة الصور المرفوعة مع كل متاجري** إذا أردت استخدامها في متاجرك الأخرى أيضًا.\n\n| القاعدة | القيمة |\n| --- | --- |\n| الأنواع | JPG وPNG وWebP وGIF وAVIF. لا تُقبل ملفات SVG |\n| حجم الصورة | حتى 5 ميجابايت، بعد تصغير الصور الكبيرة تلقائيًا |\n| عدد الصور في المرة | حتى 20 |\n\n## نظّم صورك\n\n- اضغط **مجلد جديد** لتجمع الصور المتشابهة. لا يمكن تغيير مشاركة مجلد داخل مجلد آخر، فهو يأخذ إعداده.\n- اضغط **تحديد** لتختار عدة صور، ثم **نقل** أو **نسخ الرابط** أو **حذف**.\n- استخدم **هذا المتجر** و**مشتركة** لتعرف أين تُستخدم الصور.\n- ابحث باسم الملف.\n\n## اكتب النص البديل\n\nاضغط على الصورة واكتب **النص البديل** بالعربية والإنجليزية. صف ما في الصورة بجملة قصيرة، مثل «حقيبة جلد بنية بحزام طويل». تقرؤه محركات البحث وقارئات الشاشة.\n\n## قبل أن تحذف صورة\n\nتعرض المكتبة عدد المواضع التي تُستخدم فيها الصورة في متجرك. إذا حذفت صورة مستخدمة فسيظهر مكانها فارغًا.\n\n> [!WARNING]\n> لا يمكن استعادة الصورة بعد حذفها. وإذا كانت مشتركة فقد تستخدمها متاجرك الأخرى.\n\nحذف المجلد لا يحذف صوره، بل ينقلها إلى بداية المكتبة.\n\n## استخدم فيديو كبانر\n\nالمكتبة للصور فقط. لاستخدام فيديو، افتح اختيار الصورة في البانر أو القسم واضغط **رفع فيديو**. اختر ملف MP4 حتى 50 ميجابايت. يعمل بدون صوت ويتكرر، ولا يظهر في المكتبة.\n\nصور المنتجات ليست هنا. تضيفها من صفحة المنتج نفسه.\n\n## الخطوة التالية\n\n- [الهوية والألوان](/design/design-system)\n- [مقالات المدونة](/content/blog-posts)\n- [الأقسام والصفحات](/design/sections-and-pages)"
    },
    {
     "path": "/content/social-links",
@@ -5637,11 +5641,15 @@
       "text": "Before you delete an image"
      },
      {
+      "id": "use-a-video-as-a-banner",
+      "text": "Use a video as a banner"
+     },
+     {
       "id": "what-next",
       "text": "What next"
      }
     ],
-    "body": "The media library in Tallaby holds your website's images. Upload an image once, then choose it in any section or post.\n\n## Upload images\n\n1. Open **Online store › Media library**.\n2. Press **Upload images**, or drag the images onto the page.\n3. Turn on **Share the uploads with all my stores** if you want to use them in your other stores too.\n\n| Rule | Value |\n| --- | --- |\n| Types | JPG, PNG, WebP, GIF and AVIF. SVG isn't accepted |\n| Image size | Up to 5 MB, after large photos are made smaller for you |\n| Images at a time | Up to 20 |\n\n## Keep it tidy\n\n- Press **New folder** to group similar images. A folder inside another one keeps that folder's sharing setting.\n- Press **Select** to choose several images, then **Move**, **Copy link** or **Delete**.\n- Use **This store** and **Shared** to see which images belong where.\n- Search by file name.\n\n## Write alt text\n\nPress an image and write its **Alt text** in Arabic and English. Describe what's in the image in one short sentence, such as “Brown leather bag with a long strap”. Search engines and screen readers read it.\n\n## Before you delete an image\n\nThe library shows how many places on your store use an image. If you delete one that is in use, its place shows empty.\n\n> [!WARNING]\n> A deleted image can't be recovered. If it's shared, your other stores may use it too.\n\nDeleting a folder doesn't delete its images. They move to the top of the library.\n\nProduct photos aren't here. You add them on the product's own page.\n\n## What next\n\n- [Brand & style](/design/design-system)\n- [Blog posts](/content/blog-posts)\n- [Sections and pages](/design/sections-and-pages)"
+    "body": "The media library in Tallaby holds your website's images. Upload an image once, then choose it in any section or post.\n\n## Upload images\n\n1. Open **Online store › Media library**.\n2. Press **Upload images**, or drag the images onto the page.\n3. Turn on **Share the uploads with all my stores** if you want to use them in your other stores too.\n\n| Rule | Value |\n| --- | --- |\n| Types | JPG, PNG, WebP, GIF and AVIF. SVG isn't accepted |\n| Image size | Up to 5 MB, after large photos are made smaller for you |\n| Images at a time | Up to 20 |\n\n## Keep it tidy\n\n- Press **New folder** to group similar images. A folder inside another one keeps that folder's sharing setting.\n- Press **Select** to choose several images, then **Move**, **Copy link** or **Delete**.\n- Use **This store** and **Shared** to see which images belong where.\n- Search by file name.\n\n## Write alt text\n\nPress an image and write its **Alt text** in Arabic and English. Describe what's in the image in one short sentence, such as “Brown leather bag with a long strap”. Search engines and screen readers read it.\n\n## Before you delete an image\n\nThe library shows how many places on your store use an image. If you delete one that is in use, its place shows empty.\n\n> [!WARNING]\n> A deleted image can't be recovered. If it's shared, your other stores may use it too.\n\nDeleting a folder doesn't delete its images. They move to the top of the library.\n\n## Use a video as a banner\n\nThe library holds images only. To use a video, open the image picker of a banner or section and press **Upload video**. Choose an MP4 up to 50 MB. It plays muted and loops, and it isn't listed in the library.\n\nProduct photos aren't here. You add them on the product's own page.\n\n## What next\n\n- [Brand & style](/design/design-system)\n- [Blog posts](/content/blog-posts)\n- [Sections and pages](/design/sections-and-pages)"
    },
    {
     "path": "/content/social-links",

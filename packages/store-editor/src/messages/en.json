@@ -2077,7 +2077,12 @@
     "uploadDescription": "Upload a JPG, PNG, WebP, GIF or AVIF image up to 5 MB. It is used right away.",
     "uploadDrop": "Drag an image here, or choose a file",
     "uploadChoose": "Choose file",
-    "uploading": "Uploading…"
+    "uploading": "Uploading…",
+    "uploadVideo": "Upload video",
+    "videoHint": "A banner can be an MP4 video (up to {max} MB). It plays muted and loops.",
+    "videoType": "Use an MP4 video.",
+    "videoTooLarge": "A video can be up to {max} MB.",
+    "videoFailed": "The video could not be uploaded. Try again."
   },
   "websiteDesign": {
     "title": "Brand & style",
