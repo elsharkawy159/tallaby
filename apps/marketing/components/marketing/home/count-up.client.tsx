@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { formatStat } from "@/lib/marketing/platform-stats.lib";
+import { formatMoneyStat, formatStat } from "@/lib/marketing/platform-stats.lib";
 
 const DURATION_MS = 1400;
 
@@ -10,7 +10,7 @@ const DURATION_MS = 1400;
  * HTML holds the final figure (readers, search engines, no JavaScript), and
  * reduced motion keeps it as is.
  */
-export function CountUp({ value, locale }: { value: number; locale: string }) {
+export function CountUp({ value, locale, money = false }: { value: number; locale: string; money?: boolean }) {
   const ref = React.useRef<HTMLSpanElement>(null);
   const [shown, setShown] = React.useState(value);
 
@@ -48,7 +48,7 @@ export function CountUp({ value, locale }: { value: number; locale: string }) {
 
   return (
     <span ref={ref} dir="ltr" className="font-latin tabular-nums [unicode-bidi:isolate]">
-      {formatStat(shown, locale)}
+      {money ? formatMoneyStat(shown, locale) : formatStat(shown, locale)}
     </span>
   );
 }

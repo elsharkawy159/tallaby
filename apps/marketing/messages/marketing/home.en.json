@@ -145,7 +145,7 @@
     "stats": {
       "label": "Tallaby in numbers",
       "stores": "{months, plural, =1 {stores created on Tallaby in the past month} other {stores created on Tallaby in the past # months}}",
-      "products": "products added on Tallaby",
+      "gmv": "EGP in sales through seller stores",
       "orders": "orders placed with sellers",
       "templates": "ready store templates",
       "minutes": "minutes to create your store",

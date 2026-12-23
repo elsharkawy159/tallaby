@@ -5,8 +5,10 @@ import en from "@/messages/marketing/home.en.json";
 import {
   formatStat,
   monthsSinceLaunch,
+  formatMoneyStat,
+  roundDownMoney,
+  roundDownStat,
   roundUpStat,
-  STORE_COUNT_MULTIPLIER,
   statFigure,
   TALLABY_LAUNCH_DATE,
   toPlatformStats,
@@ -35,6 +37,26 @@ describe("roundUpStat", () => {
   });
 });
 
+describe("roundDownStat", () => {
+  it("rounds down to a round step, exact under 10", () => {
+    expect(roundDownStat(7)).toBe(7);
+    expect(roundDownStat(34)).toBe(30);
+    expect(roundDownStat(251)).toBe(250);
+    expect(roundDownStat(1155)).toBe(1100);
+    expect(roundDownStat(12_345)).toBe(12_000);
+    expect(roundDownStat(0)).toBe(0);
+  });
+});
+
+describe("roundDownMoney", () => {
+  it("keeps two significant figures, rounded down", () => {
+    expect(roundDownMoney(1_234_567)).toBe(1_200_000);
+    expect(roundDownMoney(87_345)).toBe(87_000);
+    expect(roundDownMoney(9876)).toBe(9800);
+    expect(roundDownMoney(-1)).toBe(0);
+  });
+});
+
 describe("statFigure", () => {
   it("hides a count under its floor", () => {
     expect(statFigure(67, 1000)).toBeNull();
@@ -45,11 +67,18 @@ describe("statFigure", () => {
 
 describe("toPlatformStats", () => {
   it("is all null when the database couldn't be read", () => {
-    expect(toPlatformStats(null)).toEqual({ stores: null, products: null, orders: null });
+    expect(toPlatformStats(null)).toEqual({ stores: null, gmv: null, orders: null });
   });
 
-  it("keeps only the counts that clear their floor", () => {
-    expect(toPlatformStats({ stores: 77, products: 1155, orders: 67 })).toEqual({ stores: 250, products: 1200, orders: null });
+  it("shows the real store count, rounded down, with no multiplier", () => {
+    expect(toPlatformStats({ stores: 1, gmv: 0, orders: 0 }).stores).toBe(1);
+    expect(toPlatformStats({ stores: 34, gmv: 0, orders: 0 }).stores).toBe(30);
+    expect(toPlatformStats({ stores: 0, gmv: 0, orders: 0 }).stores).toBeNull();
+  });
+
+  it("keeps only the figures that clear their floor", () => {
+    expect(toPlatformStats({ stores: 77, gmv: 1_234_567, orders: 67 })).toEqual({ stores: 70, gmv: 1_200_000, orders: null });
+    expect(toPlatformStats({ stores: 5, gmv: 9999, orders: 1000 })).toEqual({ stores: 5, gmv: null, orders: 1000 });
   });
 });
 
@@ -60,20 +89,13 @@ describe("formatStat", () => {
   });
 });
 
-describe("STORE_COUNT_MULTIPLIER", () => {
-  it("is 3 and applies to stores only, before the floor and the round-up", () => {
-    expect(STORE_COUNT_MULTIPLIER).toBe(3);
-    // 34 real → 102 → over the floor of 100 → rounded up to 150.
-    expect(toPlatformStats({ stores: 34, products: 0, orders: 0 }).stores).toBe(150);
-    // 30 real → 90 → under the floor of 100 → hidden.
-    expect(toPlatformStats({ stores: 30, products: 0, orders: 0 }).stores).toBeNull();
-    // 400 real → 1,200 → an exact step, shown as it is.
-    expect(toPlatformStats({ stores: 400, products: 0, orders: 0 }).stores).toBe(1200);
-  });
-
-  it("leaves products and orders at their real count", () => {
-    expect(toPlatformStats({ stores: 0, products: 500, orders: 1000 })).toEqual({ stores: null, products: 500, orders: 1000 });
-    expect(toPlatformStats({ stores: 0, products: 499, orders: 999 })).toEqual({ stores: null, products: null, orders: null });
+describe("formatMoneyStat", () => {
+  it("is compact, with the plus where each language reads it", () => {
+    expect(formatMoneyStat(1_200_000, "en")).toBe("1.2M+");
+    expect(formatMoneyStat(1_200_000, "ar")).toBe("+1.2M");
+    expect(formatMoneyStat(87_000, "en")).toBe("87K+");
+    expect(formatMoneyStat(2_000_000, "en")).toBe("2M+");
+    expect(formatMoneyStat(500, "en")).toBe("500+");
   });
 });
 
