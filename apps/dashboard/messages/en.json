@@ -5008,7 +5008,7 @@
     "ordersHeadline": "{count, plural, =0 {No orders in the last 30 days} one {# order in the last 30 days} other {# orders in the last 30 days}}",
     "freeIsRight": "On StartUp, those cost {fees} in order fees, so StartUp is the cheaper plan for you right now.",
     "plans": {
-      "free": "StartUp (Free)",
+      "free": "Starter",
       "basic": "Basic",
       "pro": "Pro"
     },
@@ -5090,7 +5090,7 @@
     "currentPlan": "Current plan",
     "currentPlanDescription": "Everyone starts on StartUp. Basic and Pro include more stores and higher limits.",
     "plans": {
-      "free": "StartUp (Free)"
+      "free": "Starter"
     },
     "stores": "Stores",
     "storesUsage": "{count} of {max} stores",

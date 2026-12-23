@@ -153,7 +153,7 @@
       "lead": "Open your store on Tallaby with no monthly fee and no setup fee, and pay only {orderFee} for each order you get.",
       "dashboard": {
         "title": "Plan and wallet",
-        "greeting": "Your plan: StartUp (Free)",
+        "greeting": "Your plan: Starter",
         "sub": "No monthly fee. You only pay per order.",
         "planName": "StartUp plan",
         "planHint": "Fees come out of your store wallet",

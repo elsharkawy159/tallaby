@@ -9,7 +9,7 @@ import { PageHero } from "@/components/marketing/site/page-hero";
 import { Reveal } from "@/components/marketing/site/reveal.client";
 import { IconTile, SiteCard } from "@/components/marketing/site/site-card";
 import { SlugClaimForm } from "@/components/marketing/signup/signup-trigger.client";
-import { FeeEstimator } from "@/components/marketing/pricing/fee-calculators.client";
+// import { FeeEstimator } from "@/components/marketing/pricing/fee-calculators.client";
 import { ComparePlans } from "@/components/marketing/pricing/compare-plans";
 import { PlanCards } from "@/components/marketing/pricing/plan-cards";
 import { getMarketingPriceVars } from "@/lib/marketing/exchange-rate.server";
@@ -87,6 +87,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
         </Container>
       </div>
 
+      {/* Estimate section hidden (owner, 2026-12-23). Restore with the FeeEstimator import.
       <Section id="estimate" className="pt-0 min-[861px]:pt-0">
         <Container>
           <Reveal>
@@ -97,6 +98,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
           </Reveal>
         </Container>
       </Section>
+      */}
 
       <Section id="compare" aria-labelledby="compare-title" className="scroll-mt-[68px] pt-0 min-[861px]:pt-0">
         <Container>

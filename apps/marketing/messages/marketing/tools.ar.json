@@ -30,7 +30,7 @@
           "ad": "تكلفة الإعلان لكل طلب",
           "adHint": "الإنفاق ÷ عدد الطلبات",
           "plan": "خطتك على طلبي",
-          "planFree": "StartUp (Free)",
+          "planFree": "Starter",
           "planPro": "Pro",
           "planFreeNote": "الخطة المجانية: {orderFee} عن كل طلب، تُخصم من محفظة متجرك.",
           "planProNote": "خطة Pro: {pro} في الشهر دون رسوم على الطلبات، لذلك لا تدخل في حساب الطلب الواحد.",

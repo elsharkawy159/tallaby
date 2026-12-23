@@ -5008,7 +5008,7 @@
     "ordersHeadline": "{count, plural, =0 {لا توجد طلبات في آخر 30 يومًا} one {طلب واحد في آخر 30 يومًا} two {طلبان في آخر 30 يومًا} few {# طلبات في آخر 30 يومًا} other {# طلبًا في آخر 30 يومًا}}",
     "freeIsRight": "كلفتك {fees} رسوم طلبات، فالباقة المجانية هي الأوفر لك الآن.",
     "plans": {
-      "free": "StartUp (Free)",
+      "free": "Starter",
       "basic": "Basic",
       "pro": "Pro"
     },
@@ -5090,7 +5090,7 @@
     "currentPlan": "الباقة الحالية",
     "currentPlanDescription": "يبدأ الجميع بباقة StartUp المجانية. تتيح باقتا Basic وPro متاجر أكثر وحدود استخدام أعلى.",
     "plans": {
-      "free": "StartUp (Free)"
+      "free": "Starter"
     },
     "stores": "المتاجر",
     "storesUsage": "{count} من {max} متاجر",

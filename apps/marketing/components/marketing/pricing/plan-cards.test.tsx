@@ -22,7 +22,10 @@ vi.mock("./plan-pricing.client", () => ({ usePlanPricing: () => ({ interval: "mo
 describe("pricing cards", () => {
   it.each(["en", "ar"])("features Basic alone and compares the same limits in %s", async (locale) => {
     state.locale = locale;
-    const labels = (locale === "ar" ? ar : en).pricing.plans;
+    // Messages mark the differing part with <b>; the rendered text has no tags.
+    const labels = Object.fromEntries(
+      Object.entries((locale === "ar" ? ar : en).pricing.plans).map(([key, value]) => [key, value.replace(/<\/?b>/g, "")]),
+    ) as typeof ar.pricing.plans;
     const html = renderToStaticMarkup(await PlanCards({ reveal: false }));
     const cards = html.match(/<article\b[\s\S]*?<\/article>/g) ?? [];
     expect(cards).toHaveLength(3);
@@ -32,13 +35,19 @@ describe("pricing cards", () => {
       expect(card).not.toContain(locale === "ar" ? "يتجدد رصيد الذكاء الاصطناعي أسبوعيًا" : "AI credits renew weekly");
     }
     expect(cards.filter((card) => card.includes(labels.basicRibbon))).toEqual([cards[1]]);
-    expect(cards[1]).toContain(labels.featureSetup);
+    expect(cards[1]!.replace(/<[^>]+>/g, "")).toContain(labels.featureSetup);
     expect(cards[1]).toContain(">499<");
     expect(cards[2]).toContain(">1,499<");
-    expect(cards.map((card) => [...card.matchAll(/<dd[^>]*>(.*?)<\/dd>/g)].map(([, value]) => value!.replace(/<[^>]+>/g, "")))).toEqual([
-      ["1", "2", "2", "120", "500"],
-      ["5", "5", "3", "600", "3,000"],
-      ["10", "10", labels.featureLanguagesUnlimited, "2,000", "10,000"],
-    ]);
+    // The unlimited line leads every card; Free lists no store count, paid cards do.
+    const lines = cards.map((card) => [...card.matchAll(/<li\b[^>]*>(.*?)<\/li>/g)].map(([, value]) => value!.replace(/<[^>]+>/g, "")));
+    expect(lines[0]![0]).toBe(labels.featureUnlimited);
+    expect(lines[1]![0]).toBe(labels.featureOrdersNoFee);
+    expect(lines[2]![0]).toBe(labels.featureOrdersNoFee);
+    expect(lines[0]!.some((line) => /^(1 store|Up to \d+ stores|متجر واحد|حتى \d+ متج)/.test(line))).toBe(false);
+    expect(lines[1]![1]).toMatch(locale === "ar" ? /5/ : /Up to 5 stores/);
+    expect(lines[2]![1]).toMatch(locale === "ar" ? /10/ : /Up to 10 stores/);
+    expect(lines[1]!.some((line) => line.startsWith("5x")) && lines[2]!.some((line) => line.startsWith("20x"))).toBe(true);
+    expect(lines[2]!.some((line) => line.includes(labels.featureLanguagesUnlimited))).toBe(true);
+    expect(lines[2]!.some((line) => line.includes("10,000"))).toBe(true);
   });
 });

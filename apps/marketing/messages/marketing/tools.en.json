@@ -33,7 +33,7 @@
           "ad": "Ad cost per order",
           "adHint": "spend ÷ orders",
           "plan": "Your Tallaby plan",
-          "planFree": "StartUp (Free)",
+          "planFree": "Starter",
           "planPro": "Pro",
           "planFreeNote": "StartUp plan: {orderFee} per order, taken from your store wallet.",
           "planProNote": "Pro plan: {pro} a month with no order fee, so it doesn't count against a single order.",

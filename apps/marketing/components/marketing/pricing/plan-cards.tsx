@@ -1,7 +1,7 @@
+import type { ReactNode } from "react";
 import { Check } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { cn } from "@workspace/ui/lib/utils";
-import { Num } from "@/components/marketing/site/layout-primitives";
 import { Reveal } from "@/components/marketing/site/reveal.client";
 import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.client";
 import { formatNumber } from "@/lib/marketing/pricing.lib";
@@ -29,15 +29,26 @@ export async function PlanCards({
   const t = await getTranslations("pricing.plans");
   const currency = t("currency");
 
-  const limitRows = (plan: PlanCardId) => {
+  type Item = { id: string; node: ReactNode };
+  /** A message with <b>…</b> around the part that differs between the cards: only that part is bold. */
+  const rich = (key: string, values: Record<string, string | number> = {}): Item => ({
+    id: key + JSON.stringify(values),
+    node: t.rich(key as never, { ...values, b: (chunks: ReactNode) => <strong className="font-bold">{chunks}</strong> } as never),
+  });
+  /** The plan's limits as plain sentences, most important first. */
+  const limitItems = (plan: PlanCardId): { stores: Item[]; languages: Item; staff: Item; credits: Item; emails: Item } => {
     const limits = planCardLimits(plan);
-    return [
-      [t("featureStores"), limits.stores],
-      [t("featureStaff"), limits.staff],
-      [t("featureLanguages"), limits.storeLanguages],
-      [t("featureCredits"), limits.aiCreditsMonthly],
-      [t("featureEmails"), limits.emailsMonthly],
-    ] as const;
+    const base = planCardLimits("free");
+    // Marketing multiple, rounded up to the nearest 5 (Basic 5x, Pro 16.7 -> 20x).
+    const multiple = Math.ceil(limits.aiCreditsMonthly / base.aiCreditsMonthly / 5 - 1e-9) * 5;
+    return {
+      // Free has one store: not worth a line.
+      stores: limits.stores > 1 ? [rich("featureStoresCount", { n: limits.stores })] : [],
+      languages: limits.storeLanguages === null ? rich("featureLanguagesUnlimited") : rich("featureLanguagesCount", { n: limits.storeLanguages }),
+      staff: rich("featureStaffCount", { n: limits.staff }),
+      credits: limits.aiCreditsMonthly > base.aiCreditsMonthly ? rich("featureCreditsMultiple", { x: multiple }) : rich("featureCreditsBase"),
+      emails: rich("featureEmailsCount", { count: formatNumber(limits.emailsMonthly) }),
+    };
   };
   const paidPrice = (plan: "basic" | "pro") => (
     <PaidPlanPrice plan={plan} inverted={plan === "basic"} label={currency} perMonth={t("perMonth")} note={t("paidNote")} yearlyNote={t("yearlyNote", { price: "{price}" })} />
@@ -54,7 +65,10 @@ export async function PlanCards({
       cta: t("freeCta"),
       tone: "outline" as const,
       featured: false,
-      features: [t("featureProducts"), t("featureOrders"), t("featureOrderWhatsapp"), t("featureSupport")],
+      items: (() => {
+        const l = limitItems("free");
+        return [rich("featureUnlimited"), ...l.stores, l.languages, l.staff, l.credits, l.emails, rich("featureOrderWhatsapp"), rich("featureSupport")];
+      })(),
     },
     {
       plan: "basic" as const,
@@ -65,7 +79,10 @@ export async function PlanCards({
       cta: t("basicCta"),
       tone: "amber" as const,
       featured: true,
-      features: [t("featureSetup"), t("featureEverything"), t("featureOrdersNoFee"), t("featureSupport")],
+      items: (() => {
+        const l = limitItems("basic");
+        return [rich("featureOrdersNoFee"), ...l.stores, l.languages, l.staff, l.credits, l.emails, rich("featureEverything"), rich("featureSetup"), rich("featureSupport")];
+      })(),
     },
     {
       plan: "pro" as const,
@@ -76,7 +93,10 @@ export async function PlanCards({
       cta: t("proCta"),
       tone: "teal" as const,
       featured: false,
-      features: [t("featureEverythingBasic"), t("featureOrdersNoFee"), t("featureSupport")],
+      items: (() => {
+        const l = limitItems("pro");
+        return [rich("featureOrdersNoFee"), ...l.stores, l.languages, l.staff, l.credits, l.emails, rich("featureEverythingBasic"), rich("featureSupport")];
+      })(),
     },
   ];
 
@@ -112,21 +132,12 @@ export async function PlanCards({
               <SignupTrigger tone={card.tone} plan={card.plan === "free" ? undefined : card.plan} className="w-full">
                 {card.cta}
               </SignupTrigger>
-              <dl className={cn("m-0 divide-y border-y text-sm", card.featured ? "divide-white/15 border-white/20 text-white/90" : "divide-line border-line text-ink-700")}>
-                {limitRows(card.plan).map(([label, value]) => (
-                  <div key={label} className="flex items-center justify-between gap-3 py-2">
-                    <dt>{label}</dt>
-                    <dd className={cn("m-0 shrink-0 font-bold leading-6", card.featured ? "text-amber-500" : "text-ink-900")}>
-                      {value === null ? t("featureLanguagesUnlimited") : <Num dir="ltr" className="text-lg leading-6">{formatNumber(value)}</Num>}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              <ul className={cn("m-0 mt-1 flex list-none flex-col gap-2.5 p-0 text-[14.5px]", card.featured ? "text-white/90" : "text-ink-700")}>
-                {card.features.map((feature) => (
-                  <li key={feature} className="flex items-start gap-2.5">
-                    <Check className={cn("mt-1 size-4 flex-none", card.featured ? "text-amber-500" : "text-[#16a34a]")} aria-hidden />
-                    <span>{feature}</span>
+              {/* One checkmark list. Bold = what differs between the cards (limits, the no-fee and setup lines). */}
+              <ul className={cn("m-0 mt-1 flex list-none flex-col gap-2 p-0 text-[13.5px]", card.featured ? "text-white/90" : "text-ink-700")}>
+                {card.items.map((item) => (
+                  <li key={item.id} className={cn("flex items-start gap-2.5", card.featured ? "[&_strong]:text-white" : "[&_strong]:text-ink-900")}>
+                    <Check className={cn("mt-0.5 size-4 flex-none", card.featured ? "text-amber-500" : "text-[#16a34a]")} aria-hidden />
+                    <span>{item.node}</span>
                   </li>
                 ))}
               </ul>
