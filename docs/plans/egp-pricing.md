@@ -1,6 +1,6 @@
 # Pricing and wallet back to EGP (plan, 2026-12-22)
 
-Status: **built 2026-12-22 (P1 to P4), not deployed, not applied.** Commits: 02d200ee7 (A1), 014361281 (P3, migration 0217), 25aa8cf2a (A2), a5a3aa568 (C2), c7f70b04a (C3), 383bc61c1 (C1), then the cleanup commit. **P5 (production) is the owner's call:** rolled-back dry run, backup, apply 0217, run `billing_switch_to_egp(rate)` and deploy in one window, verify; the terms clause (`TODO(owner)` in `terms/page.tsx`) needs approval first; the changelog entry is written the day it goes live. Owner decision 2026-12-22 (ROADMAP.md §5 intake). A production run needs the owner's approval (CLAUDE.md rules 4, 6, 7).
+Status: **P5 done on production 2026-12-23** (0217 applied, `billing_switch_to_egp(53.9007)` run: 109 wallets, USD 204.46 to EGP 11,020.53; backup in `backups.pre_0217_*`; the code had been deployed first, so the dashboard and Admin errored until 0217 landed). Built 2026-12-22 (P1 to P4). Commits: 02d200ee7 (A1), 014361281 (P3, migration 0217), 25aa8cf2a (A2), a5a3aa568 (C2), c7f70b04a (C3), 383bc61c1 (C1), then the cleanup commit. **P5 (production) is the owner's call:** rolled-back dry run, backup, apply 0217, run `billing_switch_to_egp(rate)` and deploy in one window, verify; the terms clause (`TODO(owner)` in `terms/page.tsx`) needs approval first; the changelog entry is written the day it goes live. Owner decision 2026-12-22 (ROADMAP.md §5 intake). A production run needs the owner's approval (CLAUDE.md rules 4, 6, 7).
 
 ## 1. Decided by the owner
 
