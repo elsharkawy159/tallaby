@@ -17,8 +17,8 @@ export const walletMoney = formatWalletMoney;
 export const TOP_UP_PRESETS: readonly number[] = TOP_UP_PRESETS_PIASTRES.map((piastres) => piastres / 100);
 /** The card marked as the most chosen. */
 export const POPULAR_TOP_UP = 1000;
-/** The card already chosen when the page opens. */
-export const DEFAULT_TOP_UP = 500;
+/** The card already chosen when the page opens: the smallest one, EGP 200 (owner, 2026-12-23). */
+export const DEFAULT_TOP_UP = 200;
 
 /** The +/- buttons beside the amount field move by this much (EGP). */
 export const TOP_UP_STEP_EGP = 50;
