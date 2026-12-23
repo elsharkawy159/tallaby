@@ -4,6 +4,7 @@ import { Ban, CreditCard, PackageX, Percent, ReceiptText, ShoppingBag, Trophy, T
 import { getLocale, getTranslations } from "next-intl/server";
 import { formatNumber } from "@/lib/i18n/format";
 import { isAccessError, requireOrdersStore, resolveSharedStore } from "@/lib/auth/require-seller.server";
+import { addDays, cairoToday } from "@/lib/analytics/cairo-days.lib";
 import { getHomeTraffic } from "@/lib/analytics/home-traffic.server";
 import { isStoreViewsConfigured } from "@/lib/analytics/store-views.server";
 import { LEAD_RETENTION_DAYS } from "@workspace/lib/checkout-leads";
@@ -59,7 +60,7 @@ export async function StoreReportData({ storeId, range }: { storeId: string; ran
   const period = reportPeriod(range);
   const [report, traffic] = await Promise.all([
     getStoreReport(seller.sellerId, store.id, period.start, locale, storeUnit.currency, { storeOnly: staff }),
-    getHomeTraffic(seller.sellerId, [store.id], range),
+    getHomeTraffic(seller.sellerId, [store.id], { start: addDays(cairoToday(), -(range - 1)), end: cairoToday(), days: range }),
   ]);
   if (!report) notFound();
 

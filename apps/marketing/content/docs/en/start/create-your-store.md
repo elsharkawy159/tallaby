@@ -2,7 +2,7 @@
 title: Create your store
 description: Create your Tallaby store in minutes: an account with Google or email, then one short form. No card needed.
 order: 10
-updated: 2026-12-16
+updated: 2026-12-23
 sources:
   - apps/dashboard/app/[locale]/signup/signup.client.tsx
   - apps/dashboard/app/[locale]/signup/store-setup.client.tsx
@@ -30,9 +30,9 @@ Your store is created, and the dashboard home opens with the steps to get it rea
 
 1. Add your first product.
 2. Set your [delivery prices](/orders/shipping).
-3. Check your store design. A theme is already set, and you can change it.
+3. Choose a theme. Your store starts with Tallaby Classic, and this step stays open until you pick your own.
 4. Set your brand and style: logo, colours and fonts.
-5. Top up your [wallet](/payments/wallet). The card shows how many days you have left.
+5. Top up your [wallet](/payments/wallet) to get your store ready for its first 100 orders.
 
 Connecting a domain and showing up on Google are optional.
 

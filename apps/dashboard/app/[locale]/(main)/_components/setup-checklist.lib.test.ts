@@ -5,11 +5,9 @@ import {
   nextHomeStep,
   showFirstOrderHome,
   showSetupOnlyHome,
-  walletStepDaysLeft,
   type SetupFlags,
 } from "./setup-checklist.lib";
 import { pickSetupNextStep } from "./setup-next-step.lib";
-import type { OrderLock } from "@workspace/lib/billing/order-grace";
 
 const STORE = "33333333-3333-4333-8333-333333333333";
 const none: SetupFlags = { template: false, brand: false, product: false, publish: false, shipping: false, payments: false, domain: false, seo: false, wallet: false };
@@ -176,16 +174,21 @@ describe("the delivery step (F-145a)", () => {
   });
 });
 
-describe("the preset theme (F-145a)", () => {
-  it("stays done and is flagged so the card says a theme is already set", () => {
+describe("the preset theme (owner, 2026-12-23)", () => {
+  it("is not a choice: the theme step stays open until the seller picks a theme", () => {
     const by = Object.fromEntries(buildHomeSteps({ ...none, template: true, templatePreset: true }, STORE).map((s) => [s.key, s]));
-    expect(by.theme).toMatchObject({ done: true, preset: true });
-    expect(isSetupDone({ ...required, templatePreset: true }, STORE)).toBe(true);
+    expect(by.theme).toMatchObject({ done: false });
+    expect(isSetupDone({ ...required, templatePreset: true }, STORE)).toBe(false);
   });
 
-  it("is not flagged for a theme the seller picked", () => {
+  it("is done once the seller picked a theme", () => {
     const by = Object.fromEntries(buildHomeSteps({ ...none, template: true }, STORE).map((s) => [s.key, s]));
-    expect(by.theme?.preset).toBeUndefined();
+    expect(by.theme).toMatchObject({ done: true });
+    expect(isSetupDone({ ...required, template: true }, STORE)).toBe(true);
+  });
+
+  it("can still be marked done by hand", () => {
+    expect(isSetupDone({ ...required, templatePreset: true, marked: ["theme"] }, STORE)).toBe(true);
   });
 });
 
@@ -200,30 +203,5 @@ describe("header next step and home badge agree (F-145a)", () => {
         expect(header.done ? undefined : header.key).toBe(badge?.key);
       }
     }
-  });
-});
-
-describe("walletStepDaysLeft (F-145a, D3)", () => {
-  const at = new Date("2026-12-13T10:00:00Z");
-  const lock = (over: Partial<OrderLock> = {}): OrderLock => ({
-    activated: false,
-    ordersLocked: false,
-    firstOrderId: null,
-    pendingReview: false,
-    storeOffline: false,
-    grace: { endsAt: "2026-12-15T10:00:00Z", offlineAt: "2026-12-15T10:00:00Z", firstOrderReceived: false, endedBy: null },
-    ...over,
-  });
-
-  it("counts the days until the stores go offline, like the top-up notice", () => {
-    expect(walletStepDaysLeft(lock(), at)).toBe(2);
-    expect(walletStepDaysLeft(lock({ grace: { endsAt: "x", offlineAt: "2026-12-13T20:00:00Z", firstOrderReceived: false, endedBy: null } }), at)).toBe(1);
-  });
-
-  it("is null with no countdown: activated, while billing is off, a top-up in review, or already offline", () => {
-    expect(walletStepDaysLeft(lock({ activated: true }), at)).toBeNull();
-    expect(walletStepDaysLeft(lock({ grace: null }), at)).toBeNull();
-    expect(walletStepDaysLeft(lock({ pendingReview: true }), at)).toBeNull();
-    expect(walletStepDaysLeft(lock({ storeOffline: true }), at)).toBeNull();
   });
 });

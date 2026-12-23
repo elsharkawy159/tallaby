@@ -5,9 +5,8 @@ import { getTranslations } from "next-intl/server";
 import { SellerButton, SellerCard } from "@/components/seller-ui";
 import { cn } from "@workspace/ui/lib/utils";
 import type { HomeSnapshot } from "./home.queries";
-import { currentOrderLock } from "@/lib/auth/require-seller.server";
-import { HOME_STEP_ICONS, HOME_STEP_IMAGES, homeStepCopyKeys, walletDeadlineKey } from "./setup-checklist.data";
-import { buildHomeSteps, countedHomeSteps, nextHomeStep, walletStepDaysLeft } from "./setup-checklist.lib";
+import { HOME_STEP_ICONS, HOME_STEP_IMAGES, homeStepCopyKeys } from "./setup-checklist.data";
+import { buildHomeSteps, countedHomeSteps, nextHomeStep } from "./setup-checklist.lib";
 import { SetupMarkDoneButton } from "./setup-mark-done.client";
 
 /** Length of the progress ring's circle (r = 26). */
@@ -21,16 +20,11 @@ const RING = 163.4;
  * don't count in the ring (owner, 2026-11-27).
  */
 export async function SetupHomeData({ snapshot }: { snapshot: HomeSnapshot }) {
-  const [t, tSetup, lock] = await Promise.all([
-    getTranslations("home.setupHome"),
-    getTranslations("home.setup"),
-    currentOrderLock(),
-  ]);
+  const [t, tSetup] = await Promise.all([getTranslations("home.setupHome"), getTranslations("home.setup")]);
   const steps = buildHomeSteps(snapshot.setup, snapshot.setupStoreId);
   const required = countedHomeSteps(steps);
   const doneCount = required.filter((step) => step.done).length;
   const nextKey = nextHomeStep(steps)?.key;
-  const walletDays = walletStepDaysLeft(lock);
 
   return (
     <section aria-labelledby="setup-home-title" className="sui-rise flex flex-col gap-4 [animation-delay:.05s]">
@@ -75,7 +69,6 @@ export async function SetupHomeData({ snapshot }: { snapshot: HomeSnapshot }) {
           const image = HOME_STEP_IMAGES[step.key];
           const next = step.key === nextKey;
           const copy = homeStepCopyKeys(step);
-          const deadline = walletDeadlineKey(step, walletDays);
           const card = (
               <SellerCard
                 className={cn(
@@ -124,9 +117,6 @@ export async function SetupHomeData({ snapshot }: { snapshot: HomeSnapshot }) {
                   {step.done && <span className="sr-only"> — {tSetup("done")}</span>}
                 </h3>
                 <p className="text-pretty text-[13px] leading-[1.6] text-(--s-muted)">{tSetup(copy.description)}</p>
-                {deadline && (
-                  <p className="text-pretty text-[13px] font-bold leading-[1.6] text-accent-ink">{tSetup(deadline.key, { days: deadline.days })}</p>
-                )}
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1.5">
                   {step.done ? (
                     <>

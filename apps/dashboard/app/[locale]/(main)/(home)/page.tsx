@@ -138,7 +138,8 @@ async function VendorDashboardContent({ searchParams }: { searchParams: Promise<
       rangeControl={
         <>
           <RangeSelect />
-          <ChannelSelect stores={stores.map(({ id, name }) => ({ id, name }))} />
+          {/* One store: nothing to pick between, so no stores dropdown. */}
+          {stores.length > 1 && <ChannelSelect stores={stores.map(({ id, name }) => ({ id, name }))} />}
         </>
       }
     />

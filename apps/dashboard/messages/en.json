@@ -1318,7 +1318,12 @@
     },
     "range": {
       "label": "Reporting period",
-      "days": "{count} days"
+      "days": "{count} days",
+      "customItem": "Custom",
+      "between": "{from} to {to}",
+      "pick": "Pick a first and a last day",
+      "tooLong": "Up to {max} days at a time.",
+      "apply": "Apply"
     },
     "header": {
       "morning": "Good morning, {name}",
@@ -1363,11 +1368,9 @@
           "cta": "Set prices"
         },
         "theme": {
-          "title": "Choose your theme",
+          "title": "Choose a theme",
           "description": "Pick a ready design and make it yours.",
-          "cta": "Choose",
-          "presetTitle": "Check your store design",
-          "presetDescription": "Your store already has a theme. You can change it any time."
+          "cta": "Choose"
         },
         "identity": {
           "title": "Brand & style",
@@ -1386,10 +1389,8 @@
         },
         "wallet": {
           "title": "Wallet",
-          "description": "Top up once to keep your store online.",
-          "cta": "Top up",
-          "daysLeft": "{days, plural, one {# day left to top up} other {# days left to top up}}",
-          "topUpToday": "Top up today to keep your store online."
+          "description": "Get your store ready for its first 100 orders",
+          "cta": "Top up"
         }
       },
       "publish": {
@@ -1460,6 +1461,7 @@
     "chart": {
       "title": "Sales",
       "lastDays": "Last {count} days",
+      "period": "{from} to {to}",
       "reports": "Reports",
       "revenue": "Revenue",
       "orders": "Orders",

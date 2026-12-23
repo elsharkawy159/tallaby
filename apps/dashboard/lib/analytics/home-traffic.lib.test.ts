@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { homeVisitsReportBody, parseHomeSources, parseHomeVisits, trafficPlatform } from "./home-traffic.lib";
+import { homeSourcesReportBody, homeVisitsReportBody, parseHomeSources, parseHomeVisits, trafficPlatform } from "./home-traffic.lib";
 
 const row = (dims: string[], value: string) => ({
   dimensionValues: dims.map((v) => ({ value: v })),
@@ -8,12 +8,19 @@ const row = (dims: string[], value: string) => ({
 
 describe("homeVisitsReportBody", () => {
   it("asks for the range and the period before it, filtered on the stores", () => {
-    const body = homeVisitsReportBody(["a", "b"], 7);
+    const body = homeVisitsReportBody(["a", "b"], { start: "2026-12-17", end: "2026-12-23", days: 7 });
     expect(body.dateRanges).toEqual([
-      { startDate: "6daysAgo", endDate: "today", name: "current" },
-      { startDate: "13daysAgo", endDate: "7daysAgo", name: "previous" },
+      { startDate: "2026-12-17", endDate: "2026-12-23", name: "current" },
+      { startDate: "2026-12-10", endDate: "2026-12-16", name: "previous" },
     ]);
     expect(body.dimensionFilter.filter.inListFilter.values).toEqual(["a", "b"]);
+  });
+});
+
+describe("homeSourcesReportBody", () => {
+  it("covers the same days as the visits", () => {
+    const body = homeSourcesReportBody(["a"], { start: "2026-12-01", end: "2026-12-20", days: 20 });
+    expect(body.dateRanges).toEqual([{ startDate: "2026-12-01", endDate: "2026-12-20" }]);
   });
 });
 

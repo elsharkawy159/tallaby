@@ -15,7 +15,7 @@ export type StoreSetupFlags = {
   template: boolean;
   /**
    * The only live install is the Tallaby Classic preset written at signup (`template_installs.installed_by`
-   * NULL, CLAUDE.md rule 12): the theme step is done, and its card says a theme is already set.
+   * NULL, CLAUDE.md rule 12): it doesn't complete the theme step, the seller still has to pick a theme.
    */
   templatePreset?: boolean;
   /** A logo, or the design system saved after the latest template install. */
@@ -61,7 +61,9 @@ export const STORE_SETUP_REQUIRED_STEP_KEYS: readonly StoreSetupRequiredStepKey[
 const STEP_DONE_FROM_DATA: Record<StoreSetupStepKey, (flags: StoreSetupFlags) => boolean> = {
   product: (f) => f.product,
   delivery: (f) => f.shipping,
-  theme: (f) => f.template,
+  // The Tallaby Classic preset written at signup is not a choice: a seller who hasn't picked a theme yet
+  // still has this step open (owner, 2026-12-23). Picking one (any install with an installer) or publishing completes it.
+  theme: (f) => f.template && !f.templatePreset,
   identity: (f) => f.brand,
   domain: (f) => f.domain,
   seo: (f) => f.seo,

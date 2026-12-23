@@ -2,10 +2,10 @@ import { Link } from "@/i18n/navigation";
 import { FileText } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { SellerButton, SellerCard, SellerCardHeader } from "@/components/seller-ui";
-import { formatNumber, moneyUnitMarked, moneyUnitText } from "@/lib/i18n/format";
+import { formatDate, formatNumber, moneyUnitMarked, moneyUnitText } from "@/lib/i18n/format";
 import { MoneyLines, MoneyText } from "@/components/money";
 import { getHomeSnapshot, getSalesOverview } from "./home.queries";
-import type { HomeChannel, HomeRange } from "./home.shared";
+import { homeRangeBounds, type HomeChannel, type HomeRange } from "./home.shared";
 import { SalesChart } from "./sales-chart.client";
 import { homeAccountHref } from "./home-links.server";
 
@@ -19,12 +19,21 @@ export async function SalesChartData({ range, channel = "all" }: { range: HomeRa
     homeAccountHref("/reports", channel),
   ]);
 
+  const bounds = homeRangeBounds(range);
+  const dayText = (day: string) => formatDate(new Date(`${day}T12:00:00Z`), locale, { dateStyle: "medium", timeZone: "UTC" });
+
   return (
     <SellerCard aria-labelledby="sales-title">
       <SellerCardHeader
         id="sales-title"
         title={t("title")}
-        description={t("lastDays", { count: range })}
+        description={
+          bounds.custom
+            ? bounds.start === bounds.end
+              ? dayText(bounds.start)
+              : t("period", { from: dayText(bounds.start), to: dayText(bounds.end) })
+            : t("lastDays", { count: bounds.days })
+        }
         action={
           <SellerButton asChild variant="mini" size="xs">
             <Link href={reportsHref}>

@@ -16,7 +16,6 @@
  * `nextHomeStep`, so they always agree.
  */
 
-import { daysUntilOffline, type OrderLock } from "@workspace/lib/billing/order-grace";
 import {
   STORE_SETUP_OPTIONAL_STEPS,
   STORE_SETUP_STEP_DONE,
@@ -57,8 +56,6 @@ export type HomeStep = {
   markedByHand: boolean;
   /** The card offers "Mark as done" (not done, and it has a place to keep the mark). */
   canMark: boolean;
-  /** The theme step is done only by the Tallaby Classic preset set at signup: its card says a theme is already set. */
-  preset?: boolean;
 };
 
 /** Steps that need a store; the product and the wallet show without one. */
@@ -79,7 +76,6 @@ export function buildHomeSteps(flags: SetupFlags, storeId: string | null): HomeS
         optional: STORE_SETUP_OPTIONAL_STEPS.has(key),
         markedByHand: done && !storeSetupStepDoneFromData(key, flags),
         canMark: !done && setupMarkScope(key, storeId) !== null,
-        ...(key === "theme" && done && flags.templatePreset ? { preset: true } : {}),
       };
     });
 }
@@ -117,14 +113,4 @@ export function showSetupOnlyHome(input: { flags: SetupFlags; storeId: string | 
  */
 export function showFirstOrderHome(input: { hasRealOrders: boolean }): boolean {
   return !input.hasRealOrders;
-}
-
-/**
- * The wallet card's deadline (F-145a, D3): the days left before every store goes offline, counted like
- * the home's top-up notice (daysUntilOffline). Null when no countdown applies: activated, while billing is off
- * a top-up in review, or already offline. 1 or less reads "Top up today".
- */
-export function walletStepDaysLeft(lock: OrderLock, at: Date = new Date()): number | null {
-  if (lock.activated || !lock.grace || lock.pendingReview || lock.storeOffline) return null;
-  return daysUntilOffline(lock.grace, at);
 }

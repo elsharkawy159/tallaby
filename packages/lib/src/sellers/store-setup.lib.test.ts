@@ -59,8 +59,9 @@ describe("store setup steps (one ordered path, F-145a, owner 2026-12-13)", () =>
     expect(missingStoreSetupSteps({ ...all, shipping: false })).toEqual(["delivery"]);
     expect(missingStoreSetupSteps({ ...all, shipping: false, marked: ["delivery"] })).toEqual([]);
     expect(missingStoreSetupSteps(none)).toEqual(["product", "delivery", "theme", "identity", "wallet"]);
-    // The signup preset theme (Classic) still counts as done.
-    expect(isStoreSetupDone({ ...all, templatePreset: true })).toBe(true);
+    // The signup preset theme (Classic) is not a choice: the theme step stays open until the seller picks one.
+    expect(missingStoreSetupSteps({ ...all, templatePreset: true })).toEqual(["theme"]);
+    expect(isStoreSetupDone({ ...all, templatePreset: true })).toBe(false);
   });
 
   it("link each step to the same dashboard pages as the home cards", () => {

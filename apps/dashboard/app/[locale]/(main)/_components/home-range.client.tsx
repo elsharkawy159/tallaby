@@ -1,10 +1,12 @@
 "use client";
 
-import { createContext, useContext, useOptimistic, useTransition } from "react";
+import { createContext, useContext, useOptimistic, useRef, useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
 import { usePathname, useRouter } from "@/i18n/navigation";
-import { useTranslations } from "next-intl";
-import { Calendar, Store } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { format } from "date-fns";
+import { ar as arLocale } from "date-fns/locale";
+import { Calendar as CalendarIcon, Store } from "lucide-react";
 import { cn } from "@workspace/ui/lib/utils";
 import {
   Select,
@@ -13,8 +15,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select";
+import { Calendar } from "@workspace/ui/components/calendar";
+import { Popover, PopoverAnchor, PopoverContent } from "@workspace/ui/components/popover";
 import { selectStore } from "@/components/dashboard/store-switcher.server";
-import { DEFAULT_HOME_RANGE, HOME_RANGES, type HomeChannel, type HomeRange } from "./home.shared";
+import { cairoToday } from "@/lib/analytics/cairo-days.lib";
+import { formatDate } from "@/lib/i18n/format";
+import {
+  DEFAULT_HOME_RANGE,
+  HOME_RANGES,
+  MAX_HOME_RANGE_DAYS,
+  customHomeRange,
+  homeRangeBounds,
+  type HomeChannel,
+  type HomeRange,
+} from "./home.shared";
 
 type RangeContext = {
   range: HomeRange;
@@ -63,7 +77,7 @@ export function HomeRangeProvider({
     if (next === optimisticRange) return;
     startTransition(() => {
       setOptimisticRange(next);
-      replaceParam("range", next === DEFAULT_HOME_RANGE ? null : String(next));
+      replaceParam("range", next === DEFAULT_HOME_RANGE ? null : next);
     });
   };
 
@@ -94,25 +108,102 @@ export function useRange() {
   return ctx;
 }
 
-/** 7 / 30 / 90 day period picker. */
+/** A Cairo day ("2026-12-23") as a local date at midnight, for the calendar. */
+const dayToDate = (day: string) => new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)));
+
+/** What the calendar hands back while a range is being picked (react-day-picker's `DateRange`). */
+type DraftRange = { from: Date | undefined; to?: Date | undefined };
+
+/** The dropdown's last item: it opens the date picker instead of setting a period. */
+const CUSTOM_ITEM = "custom";
+
+/**
+ * Period dropdown: the last 7 / 30 / 90 days, and "Custom" as the last item, which opens a date
+ * picker (the shadcn range calendar) for any first and last day, up to a year. The choice is the
+ * `?range=` token (home.shared.ts).
+ */
 export function RangeSelect() {
   const t = useTranslations("home.range");
+  const locale = useLocale();
   const { range, setRange } = useRange();
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<DraftRange | undefined>(undefined);
+  // Set when "Custom" was picked, so the closing select doesn't take the focus back from the picker.
+  const pickingCustom = useRef(false);
+
+  const today = cairoToday();
+  const bounds = homeRangeBounds(range);
+  const dayText = (day: string) => formatDate(new Date(`${day}T12:00:00Z`), locale, { dateStyle: "medium", timeZone: "UTC" });
+  const spanText = (start: string, end: string) => (start === end ? dayText(start) : t("between", { from: dayText(start), to: dayText(end) }));
+
+  const draftStart = draft?.from ? format(draft.from, "yyyy-MM-dd") : null;
+  const draftEnd = draftStart ? (draft?.to ? format(draft.to, "yyyy-MM-dd") : draftStart) : null;
+  const draftDays = draftStart && draftEnd ? Math.round((dayToDate(draftEnd).getTime() - dayToDate(draftStart).getTime()) / 86_400_000) + 1 : 0;
+  const tooLong = draftDays > MAX_HOME_RANGE_DAYS;
+
+  const openPicker = () => {
+    // Start from the period on screen: a custom one is drawn on the calendar, a quick one is not.
+    setDraft(bounds.custom ? { from: dayToDate(bounds.start), to: dayToDate(bounds.end) } : undefined);
+    pickingCustom.current = true;
+    setOpen(true);
+  };
 
   return (
-    <Select value={String(range)} onValueChange={(value) => setRange(Number(value) as HomeRange)}>
-      <SelectTrigger className={CONTROL_TRIGGER} aria-label={t("label")}>
-        <Calendar aria-hidden className="size-[15px] text-(--s-subtle)" />
-        <SelectValue>{t("days", { count: range })}</SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        {HOME_RANGES.map((r) => (
-          <SelectItem key={r} value={String(r)}>
-            {t("days", { count: r })}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverAnchor asChild>
+        <div className="flex max-[720px]:flex-[1_1_auto]">
+          {/* Empty value while a custom period is shown: "Custom" can then be picked again to change it. */}
+          <Select value={bounds.custom ? "" : range} onValueChange={(value) => (value === CUSTOM_ITEM ? openPicker() : setRange(value))}>
+            <SelectTrigger className={CONTROL_TRIGGER} aria-label={t("label")}>
+              <CalendarIcon aria-hidden className="size-[15px] text-(--s-subtle)" />
+              <SelectValue placeholder={spanText(bounds.start, bounds.end)}>{t("days", { count: bounds.days })}</SelectValue>
+            </SelectTrigger>
+            <SelectContent
+              onCloseAutoFocus={(event) => {
+                if (!pickingCustom.current) return;
+                pickingCustom.current = false;
+                event.preventDefault();
+              }}
+            >
+              {HOME_RANGES.map((days) => (
+                <SelectItem key={days} value={String(days)}>
+                  {t("days", { count: days })}
+                </SelectItem>
+              ))}
+              <SelectItem value={CUSTOM_ITEM}>{t("customItem")}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </PopoverAnchor>
+      <PopoverContent align="start" className="w-auto max-w-[calc(100vw-24px)] p-3">
+        <Calendar
+          mode="range"
+          selected={draft}
+          onSelect={setDraft}
+          defaultMonth={draft?.from ?? dayToDate(today)}
+          disabled={{ after: dayToDate(today) }}
+          locale={locale === "ar" ? arLocale : undefined}
+          className="px-0 pt-0 pb-1"
+        />
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+          <span className={cn("min-w-0 text-xs", tooLong ? "text-destructive" : "text-muted-foreground")} aria-live="polite">
+            {tooLong ? t("tooLong", { max: MAX_HOME_RANGE_DAYS }) : draftStart && draftEnd ? spanText(draftStart, draftEnd) : t("pick")}
+          </span>
+          <button
+            type="button"
+            disabled={!draftStart || !draftEnd || tooLong}
+            onClick={() => {
+              if (!draftStart || !draftEnd) return;
+              setRange(customHomeRange(draftStart, draftEnd));
+              setOpen(false);
+            }}
+            className="h-9 cursor-pointer rounded-full bg-primary px-4 text-[13px] font-bold text-primary-foreground transition-opacity outline-none hover:opacity-90 focus-visible:ring-[3px] focus-visible:ring-primary/30 disabled:pointer-events-none disabled:opacity-45"
+          >
+            {t("apply")}
+          </button>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 

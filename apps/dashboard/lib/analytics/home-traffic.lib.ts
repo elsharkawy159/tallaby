@@ -1,4 +1,8 @@
+import { addDays } from "./cairo-days.lib";
 import { STORE_ID_DIMENSION } from "./store-views.lib";
+
+/** The Cairo days a report covers, both included, and how many that is. */
+export type TrafficPeriod = { start: string; end: string; days: number };
 
 /**
  * Store-website traffic for the dashboard home (visits, conversion, traffic
@@ -16,12 +20,12 @@ function storeFilter(storeIds: string[]) {
   };
 }
 
-/** Daily sessions of the range, plus the period of the same length before it. */
-export function homeVisitsReportBody(storeIds: string[], days: number) {
+/** Daily sessions of the period, plus the period of the same length right before it. */
+export function homeVisitsReportBody(storeIds: string[], period: TrafficPeriod) {
   return {
     dateRanges: [
-      { startDate: `${days - 1}daysAgo`, endDate: "today", name: "current" },
-      { startDate: `${days * 2 - 1}daysAgo`, endDate: `${days}daysAgo`, name: "previous" },
+      { startDate: period.start, endDate: period.end, name: "current" },
+      { startDate: addDays(period.start, -period.days), endDate: addDays(period.start, -1), name: "previous" },
     ],
     dimensions: [{ name: "date" }],
     metrics: [{ name: "sessions" }],
@@ -30,10 +34,10 @@ export function homeVisitsReportBody(storeIds: string[], days: number) {
   };
 }
 
-/** Sessions per traffic source over the range. */
-export function homeSourcesReportBody(storeIds: string[], days: number) {
+/** Sessions per traffic source over the period. */
+export function homeSourcesReportBody(storeIds: string[], period: TrafficPeriod) {
   return {
-    dateRanges: [{ startDate: `${days - 1}daysAgo`, endDate: "today" }],
+    dateRanges: [{ startDate: period.start, endDate: period.end }],
     dimensions: [{ name: "sessionSource" }],
     metrics: [{ name: "sessions" }],
     dimensionFilter: storeFilter(storeIds),

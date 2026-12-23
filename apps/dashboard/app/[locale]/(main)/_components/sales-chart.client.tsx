@@ -5,6 +5,7 @@ import { LineChart } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { IconTile, SellerButton } from "@/components/seller-ui";
 import { useRange } from "./home-range.client";
+import { homeRangeBounds } from "./home.shared";
 
 export type SalesChartPoint = { day: string; revenue: number; orders: number };
 
@@ -39,8 +40,8 @@ export function SalesChart({
             <IconTile icon={LineChart} className="size-10 rounded-[13px]" />
             <b className="text-sm font-bold text-(--s-ink)">{t(hasOrders ? "emptyRangeTitle" : "emptyTitle")}</b>
             <span className="text-[12.5px] text-(--s-subtle)">{t(hasOrders ? "emptyRangeDescription" : "emptyDescription")}</span>
-            {hasOrders && range < 30 && (
-              <SellerButton variant="mini" size="xs" className="mt-1.5" onClick={() => setRange(30)}>
+            {hasOrders && homeRangeBounds(range).days < 30 && (
+              <SellerButton variant="mini" size="xs" className="mt-1.5" onClick={() => setRange("30")}>
                 {t("try30")}
               </SellerButton>
             )}

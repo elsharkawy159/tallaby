@@ -5,7 +5,7 @@ import { productInStore } from "@workspace/lib/stores/scope/server";
 import { storeSetupFlagColumns, toStoreSetupFlags } from "@workspace/lib/sellers/store-setup/server";
 import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { getSessionUser } from "@/lib/auth/session.server";
-import type { HomeChannel, HomeRange } from "./home.shared";
+import { homeRangeBounds, type HomeChannel, type HomeRange } from "./home.shared";
 import type { SetupFlags } from "./setup-checklist.lib";
 import type { FeeTrialFields } from "@workspace/lib/sellers";
 import { getSellerStores } from "@/lib/stores/current-store.server";
@@ -177,9 +177,11 @@ export const getPendingOrdersCount = cache(async (channel: HomeChannel): Promise
 // Sales: daily series for the range plus totals for the period before it.
 // ---------------------------------------------------------------------------
 
-/** Start of the range as a timestamptz: Cairo midnight `range - 1` days ago. */
-const rangeStartLocal = (range: HomeRange) =>
-  sql`(date_trunc('day', now() AT TIME ZONE 'Africa/Cairo') - make_interval(days => ${range - 1}::int))`;
+/** First day of the range as a Cairo-local timestamp (midnight), for `AT TIME ZONE 'Africa/Cairo'`. */
+const rangeStartLocal = (range: HomeRange) => sql`(${homeRangeBounds(range).start}::date)::timestamp`;
+
+/** Midnight after the range's last day, Cairo local: the range's exclusive end. */
+const rangeEndExclusive = (range: HomeRange) => sql`((${homeRangeBounds(range).end}::date + 1)::timestamp)`;
 
 export type SalesPoint = { day: string; revenue: number; orders: number };
 export type SalesOverview = {
@@ -231,6 +233,7 @@ export const getSalesOverview = cache(async (range: HomeRange, channel: HomeChan
       AND oi.status NOT IN ${NON_REVENUE}
       AND coalesce(oi.is_refunded, false) = false
       AND oi.created_at >= (${rangeStartLocal(range)} AT TIME ZONE 'Africa/Cairo')
+      AND oi.created_at < (${rangeEndExclusive(range)} AT TIME ZONE 'Africa/Cairo')
       ${channelFilter(channel)}
     GROUP BY 1
   `);
@@ -240,11 +243,12 @@ export const getSalesOverview = cache(async (range: HomeRange, channel: HomeChan
     fallback: channel === "marketplace" || accountUnit.currency === MIXED_CURRENCIES ? "EGP" : accountUnit.currency,
   });
   const inCurrency = sql`i.currency = ${headline.currency}`;
+  const { days } = homeRangeBounds(range);
 
   const result = await db.execute(sql`
     WITH bounds AS (SELECT ${rangeStartLocal(range)} AS start_local),
     days AS (
-      SELECT generate_series(b.start_local, b.start_local + make_interval(days => ${range - 1}::int), interval '1 day')::date AS day
+      SELECT generate_series(b.start_local, b.start_local + make_interval(days => ${days - 1}::int), interval '1 day')::date AS day
       FROM bounds b
     ),
     items AS (
@@ -254,7 +258,8 @@ export const getSalesOverview = cache(async (range: HomeRange, channel: HomeChan
       WHERE oi.seller_id = ${sellerId}
         AND oi.status NOT IN ${NON_REVENUE}
         AND coalesce(oi.is_refunded, false) = false
-        AND oi.created_at >= ((b.start_local - make_interval(days => ${range}::int)) AT TIME ZONE 'Africa/Cairo')
+        AND oi.created_at >= ((b.start_local - make_interval(days => ${days}::int)) AT TIME ZONE 'Africa/Cairo')
+        AND oi.created_at < (${rangeEndExclusive(range)} AT TIME ZONE 'Africa/Cairo')
         ${channelFilter(channel)}
     ),
     cur AS (SELECT i.* FROM items i, bounds b WHERE i.day >= b.start_local::date),
@@ -311,6 +316,7 @@ export const getOrdersCount = cache(async (range: HomeRange, channel: HomeChanne
       AND oi.status NOT IN ${NON_REVENUE}
       AND coalesce(oi.is_refunded, false) = false
       AND oi.created_at >= (${rangeStartLocal(range)} AT TIME ZONE 'Africa/Cairo')
+      AND oi.created_at < (${rangeEndExclusive(range)} AT TIME ZONE 'Africa/Cairo')
       ${channelFilter(channel)}
   `);
   return Number(rowsOf<{ orders: unknown }>(result)[0]?.orders ?? 0);
@@ -351,6 +357,7 @@ export const getTopProducts = cache(
         AND oi.status NOT IN ${NON_REVENUE}
         AND coalesce(oi.is_refunded, false) = false
         AND oi.created_at >= (${rangeStartLocal(range)} AT TIME ZONE 'Africa/Cairo')
+        AND oi.created_at < (${rangeEndExclusive(range)} AT TIME ZONE 'Africa/Cairo')
         AND EXISTS (SELECT 1 FROM orders o WHERE o.id = oi.order_id AND coalesce(o.currency, 'EGP') = ${currency})
         ${channelFilter(channel)}
       GROUP BY oi.product_id
@@ -486,7 +493,7 @@ export const getHomeChannelStores = cache(async (channel: HomeChannel) => {
 export const getHomeTrafficFor = cache(async (range: HomeRange, channel: HomeChannel) => {
   const [sellerId, { storeIds }] = await Promise.all([getHomeSellerId(), getHomeChannelStores(channel)]);
   if (!sellerId) return null;
-  return getHomeTraffic(sellerId, storeIds, range);
+  return getHomeTraffic(sellerId, storeIds, homeRangeBounds(range));
 });
 
 const idList = (ids: string[]) => sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `);
@@ -503,6 +510,7 @@ export const getStoreFunnel = cache(async (range: HomeRange, channel: HomeChanne
   const [sellerId, { storeIds }] = await Promise.all([getHomeSellerId(), getHomeChannelStores(channel)]);
   const empty = { carts: 0, orders: 0, previousOrders: 0 };
   if (!sellerId || storeIds.length === 0) return empty;
+  const { days } = homeRangeBounds(range);
 
   const result = await db.execute(sql`
     WITH bounds AS (SELECT ${rangeStartLocal(range)} AS start_local),
@@ -515,7 +523,8 @@ export const getStoreFunnel = cache(async (range: HomeRange, channel: HomeChanne
         AND NOT o.is_test
         AND oi.status NOT IN ${NON_REVENUE}
         AND coalesce(oi.is_refunded, false) = false
-        AND oi.created_at >= ((b.start_local - make_interval(days => ${range}::int)) AT TIME ZONE 'Africa/Cairo')
+        AND oi.created_at >= ((b.start_local - make_interval(days => ${days}::int)) AT TIME ZONE 'Africa/Cairo')
+        AND oi.created_at < (${rangeEndExclusive(range)} AT TIME ZONE 'Africa/Cairo')
     )
     SELECT
       (SELECT count(DISTINCT x.order_id)::int FROM items x, bounds b WHERE x.day >= b.start_local::date) AS total_orders,
@@ -523,9 +532,10 @@ export const getStoreFunnel = cache(async (range: HomeRange, channel: HomeChanne
       (SELECT count(*)::int FROM carts c, bounds b
         WHERE c.store_id IN (${idList(storeIds)})
           AND (
-            (c.status = 'completed' AND c.updated_at >= (b.start_local AT TIME ZONE 'Africa/Cairo'))
+            (c.status = 'completed' AND c.updated_at >= (b.start_local AT TIME ZONE 'Africa/Cairo') AND c.updated_at < (${rangeEndExclusive(range)} AT TIME ZONE 'Africa/Cairo'))
             OR EXISTS (SELECT 1 FROM cart_items ci
-              WHERE ci.cart_id = c.id AND ci.created_at >= (b.start_local AT TIME ZONE 'Africa/Cairo'))
+              WHERE ci.cart_id = c.id AND ci.created_at >= (b.start_local AT TIME ZONE 'Africa/Cairo')
+                AND ci.created_at < (${rangeEndExclusive(range)} AT TIME ZONE 'Africa/Cairo'))
           )) AS carts
   `);
 
@@ -553,6 +563,7 @@ export const getNewCustomers = cache(async (range: HomeRange, channel: HomeChann
       GROUP BY o.user_id
     ) f
     WHERE f.first_at >= (${rangeStartLocal(range)} AT TIME ZONE 'Africa/Cairo')
+      AND f.first_at < (${rangeEndExclusive(range)} AT TIME ZONE 'Africa/Cairo')
   `);
   return Number(rowsOf<{ n: number }>(result)[0]?.n ?? 0);
 });

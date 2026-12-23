@@ -6,7 +6,6 @@ import type { LucideIcon } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { SellerButton } from "@/components/seller-ui";
 import { cn } from "@workspace/ui/lib/utils";
-import { currentOrderLock } from "@/lib/auth/require-seller.server";
 import { getHomeSnapshot } from "./home.queries";
 import { SETUP_DISMISS_COOKIE } from "./home.shared";
 import { SetupDismissible } from "./setup-dismiss.client";
@@ -18,7 +17,6 @@ import {
   countedHomeSteps,
   isSetupDone,
   nextHomeStep,
-  walletStepDaysLeft,
   type HomeStep,
   type HomeStepKey,
 } from "./setup-checklist.lib";
@@ -36,22 +34,17 @@ export const HOME_STEP_ICONS: Record<HomeStepKey, LucideIcon> = {
 /** Decorative step pictures (docs/dashboard-photos.md §3.1); a key without one keeps its icon. */
 export const HOME_STEP_IMAGES: Partial<Record<HomeStepKey, string>> = {
   product: "/illustrations/onboarding/setup-product.png",
+  delivery: "/illustrations/onboarding/setup-shipping.png",
   theme: "/illustrations/onboarding/setup-design.png",
+  identity: "/illustrations/onboarding/setup-identity.png",
+  domain: "/illustrations/onboarding/setup-domain.png",
+  seo: "/illustrations/onboarding/setup-seo.png",
+  wallet: "/illustrations/onboarding/setup-wallet.png",
 };
 
-/** A card's title and text keys under `home.setup`: the signup preset theme says a theme is already set (F-145a). */
-export function homeStepCopyKeys(step: Pick<HomeStep, "key" | "preset">): { title: string; description: string } {
-  if (step.key === "theme" && step.preset) return { title: "tasks.theme.presetTitle", description: "tasks.theme.presetDescription" };
+/** A card's title and text keys under `home.setup`. */
+export function homeStepCopyKeys(step: Pick<HomeStep, "key">): { title: string; description: string } {
   return { title: `tasks.${step.key}.title`, description: `tasks.${step.key}.description` };
-}
-
-/**
- * The wallet card's deadline line while the trial runs (F-145a, D3): "N days left to top up", or
- * "Top up today" on the last day. Null for any other card, a done wallet step, or no countdown.
- */
-export function walletDeadlineKey(step: Pick<HomeStep, "key" | "done">, daysLeft: number | null): { key: string; days: number } | null {
-  if (step.key !== "wallet" || step.done || daysLeft === null) return null;
-  return daysLeft <= 1 ? { key: "tasks.wallet.topUpToday", days: daysLeft } : { key: "tasks.wallet.daysLeft", days: daysLeft };
 }
 
 /** Length of the progress ring's circle (r = 36). */
@@ -67,12 +60,7 @@ const RING = 226.2;
  * On a phone only the next step shows until the seller asks for the rest.
  */
 export async function SetupChecklistData() {
-  const [snapshot, cookieStore, t, lock] = await Promise.all([
-    getHomeSnapshot(),
-    cookies(),
-    getTranslations("home.setup"),
-    currentOrderLock(),
-  ]);
+  const [snapshot, cookieStore, t] = await Promise.all([getHomeSnapshot(), cookies(), getTranslations("home.setup")]);
 
   if (!snapshot || isSetupDone(snapshot.setup, snapshot.setupStoreId)) return null;
   if (cookieStore.get(SETUP_DISMISS_COOKIE)?.value === "1") return null;
@@ -87,7 +75,6 @@ export async function SetupChecklistData() {
   const doneCount = required.filter((task) => task.done).length;
   // The first open required step in the recommended order is the one to do next.
   const nextKey = nextHomeStep(TASKS)?.key;
-  const walletDays = walletStepDaysLeft(lock);
 
   return (
     <SetupDismissible>
@@ -153,7 +140,6 @@ export async function SetupChecklistData() {
               const done = task.done;
               const next = task.key === nextKey;
               const copy = homeStepCopyKeys(task);
-              const deadline = walletDeadlineKey(task, walletDays);
               // The whole card opens the step (owner, 2026-11-26); no step is locked and a done one keeps its link (owner, 2026-11-27).
               const cardClass = cn(
                 "relative flex min-h-[178px] w-full flex-col gap-2 rounded-[20px] border border-white/10 bg-white/6 p-4 text-inherit no-underline max-[720px]:min-h-0",
@@ -207,11 +193,6 @@ export async function SetupChecklistData() {
                   <small className={cn("text-pretty text-xs leading-[1.6] text-[#a9c3c9]", next && "text-(--s-muted)")}>
                     {t(copy.description)}
                   </small>
-                  {deadline && (
-                    <small className={cn("text-xs font-bold leading-[1.6] text-accent", next && "text-accent-ink")}>
-                      {t(deadline.key, { days: deadline.days })}
-                    </small>
-                  )}
                   <div className="mt-auto flex flex-wrap items-center justify-between gap-1.5 pt-1">
                     {done ? (
                       <span className="inline-flex items-center gap-[5px] text-xs font-bold text-[#86efac]">
