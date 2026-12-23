@@ -63,7 +63,7 @@ describe("PlanLive prices in EGP (paid from the EGP wallet)", () => {
     const html = render({ walletBalance: 5000 });
     expect(html).toContain("499 جنيه شهريًا");
     expect(html).toContain("1,499 جنيه شهريًا");
-    expect(html).toContain("2 جنيه رسوم على الطلب");
+    expect(html).toContain("2 جنيه لكل طلب");
     expect(html).toContain("اشترِ بـ50 جنيه");
     expect(html).not.toContain("$");
     expect(html).not.toContain("USD");

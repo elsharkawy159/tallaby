@@ -22,7 +22,7 @@ import { Note, PageContainer, PageHeader, SellerButton, SellerCard, Tag } from "
 import { formatDate, formatNumber, formatPiastres } from "@/lib/i18n/format";
 import { aiCreditsReset } from "@/lib/billing/ai-credits-reset.lib";
 import { cn } from "@/lib/utils";
-import { PAID_NAMES, buildPlanPage, planErrorView, spendablePiastres, type PlanCardAction, type PlanCardModel, type PlanSellerState, type TopUpPrompt } from "./plan.lib";
+import { PAID_NAMES, buildPlanPage, planCardItems, planErrorView, spendablePiastres, type PlanCardAction, type PlanCardModel, type PlanSellerState, type TopUpPrompt } from "./plan.lib";
 import { buyCreditPacksAction, schedulePlanAction, startPlanAction, undoPlanChangeAction, type PlanActionState } from "./plan.server";
 
 export type PlanLiveProps = {
@@ -190,7 +190,6 @@ export function PlanLive(props: PlanLiveProps) {
             card={card}
             interval={interval}
             pending={isPending}
-            creditsShown={card.id === "free" && credits.notActivated ? AI_CREDITS_WEEKLY_NOT_ACTIVATED * 4 : card.limits.credits}
             scheduledDate={model.scheduled?.dateText ?? ""}
             onConfirm={setConfirm}
             onUndo={() => act(undoPlanChangeAction, t("undone"))}
@@ -308,7 +307,6 @@ function PlanCard({
   card,
   interval,
   pending,
-  creditsShown,
   scheduledDate,
   onConfirm,
   onUndo,
@@ -316,7 +314,6 @@ function PlanCard({
   card: PlanCardModel;
   interval: PlanInterval;
   pending: boolean;
-  creditsShown: number;
   scheduledDate: string;
   onConfirm: (action: ConfirmableAction) => void;
   onUndo: () => void;
@@ -325,15 +322,11 @@ function PlanCard({
   const locale = useLocale();
   const { action, limits } = card;
   const yearly = card.id !== "free" && interval === "yearly";
-  const lines = [
-    t("feeLine", { fee: limits.orderFeePiastres > 0 ? formatPiastres(limits.orderFeePiastres, locale) : t("noFee") }),
-    t("storesLine", { count: limits.stores }),
-    t("creditsLine", { count: creditsShown }),
-    t("emailsLine", { count: limits.emails }),
-    limits.languages === null ? t("languagesUnlimited") : t("languagesLine", { count: limits.languages }),
-    t("staffLine", { count: limits.staff }),
-    t("unlimited"),
-  ];
+  // Same lines as the cards on tallaby.com; <b> marks the part that differs between the cards.
+  const lines = planCardItems(card.id, limits, aiCreditsMonthlyShown("free")).map((item) => ({
+    id: item.key,
+    node: t.rich(`items.${item.key}`, { ...item.values, b: (chunks) => <strong className="font-bold text-(--s-ink)">{chunks}</strong> }),
+  }));
   const planName = card.id === "free" ? t("plans.free") : PAID_NAMES[card.id];
 
   return (
@@ -352,11 +345,14 @@ function PlanCard({
         <bdi>{t(yearly ? "priceYearly" : "priceMonthly", { price: card.priceText })}</bdi>
       </p>
       {card.perMonthText && <p className="text-xs text-(--s-subtle)">{t("perMonth", { price: card.perMonthText })}</p>}
+      <p className="text-xs font-semibold text-(--s-muted)">
+        {limits.orderFeePiastres > 0 ? t("feePerOrder", { fee: formatPiastres(limits.orderFeePiastres, locale) }) : t("noFeePerOrder")}
+      </p>
       <ul className="mt-3.5 flex flex-1 flex-col gap-2.5 text-[13px] text-(--s-body)">
         {lines.map((line) => (
-          <li key={line} className="flex items-start gap-2">
+          <li key={line.id} className="flex items-start gap-2">
             <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
-            <span>{line}</span>
+            <span>{line.node}</span>
           </li>
         ))}
       </ul>

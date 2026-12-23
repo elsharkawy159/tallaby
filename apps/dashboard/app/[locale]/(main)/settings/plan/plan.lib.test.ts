@@ -5,6 +5,7 @@ import {
   PLAN_ACTION_ERRORS,
   PLAN_MESSAGE_KEYS,
   buildPlanPage,
+  planCardItems,
   planErrorView,
   spendablePiastres,
   type PlanCardModel,
@@ -243,5 +244,34 @@ describe("plan line while the renewal is in grace", () => {
   it("keeps the cards' actions as they were", () => {
     const inGrace = page(paid("basic", "monthly", { planExpiresAt: PAST_END, planGraceUntil: GRACE }));
     expect(inGrace.cards.find((c) => c.id === "pro")!.action.kind).toBe("upgrade");
+  });
+});
+
+describe("card items (same lines as tallaby.com)", () => {
+  const items = (id: "free" | "basic" | "pro") => {
+    const limits = card(FREE, id).limits;
+    return planCardItems(id, limits, card(FREE, "free").limits.credits);
+  };
+  const keys = (id: "free" | "basic" | "pro") => items(id).map((i) => i.key);
+
+  it("Free: unlimited line, no store line, plain AI credits, WhatsApp, support", () => {
+    expect(keys("free")).toEqual(["unlimited", "languagesCount", "staffCount", "creditsBase", "emailsCount", "whatsapp", "support"]);
+  });
+
+  it("Basic: no commission first, stores, a 5x credits multiple, then everything in Starter and the free setup", () => {
+    expect(keys("basic")).toEqual([
+      "ordersNoFee", "storesCount", "languagesCount", "staffCount", "creditsMultiple", "emailsCount", "everythingStarter", "setup", "support",
+    ]);
+    expect(items("basic").find((i) => i.key === "creditsMultiple")!.values).toEqual({ x: 5 });
+  });
+
+  it("Pro: unlimited languages, credits multiple rounded up to 20x, everything in Basic, no setup line", () => {
+    expect(keys("pro")).toEqual(["ordersNoFee", "storesCount", "languagesUnlimited", "staffCount", "creditsMultiple", "emailsCount", "everythingBasic", "support"]);
+    expect(items("pro").find((i) => i.key === "creditsMultiple")!.values).toEqual({ x: 20 });
+  });
+
+  it("passes the plan's real limits as values", () => {
+    expect(items("basic").find((i) => i.key === "storesCount")!.values).toEqual({ n: 5 });
+    expect(items("pro").find((i) => i.key === "emailsCount")!.values).toEqual({ count: 10000 });
   });
 });

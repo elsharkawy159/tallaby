@@ -131,8 +131,56 @@ export function shortfall(chargePiastres: number, spendable: number, locale: str
   return missing > 0 ? { missingPiastres: missing, missingText: formatPiastres(missing, locale) } : null;
 }
 
+/** One line of a plan card: a `planLive.items.*` message and its values (`<b>` marks what differs between the cards). */
+export type PlanCardItem = { key: string; values: Record<string, number> };
+
+/**
+ * The card's checklist, the same lines in the same order as the plan cards on
+ * tallaby.com (`apps/marketing/components/marketing/pricing/plan-cards.tsx`):
+ * the no-fee or unlimited line first, then stores (a single store is not worth
+ * a line), languages, team, AI credits (Free: no number; paid: a multiple of
+ * Free's, rounded up to 5), campaign emails, then the plan-specific lines.
+ * `baseCredits` is Free's monthly credits.
+ */
+export function planCardItems(id: PlanId, limits: PlanCardModel["limits"], baseCredits: number): PlanCardItem[] {
+  const multiple = Math.ceil(limits.credits / baseCredits / 5 - 1e-9) * 5;
+  const common: PlanCardItem[] = [
+    ...(limits.stores > 1 ? [{ key: "storesCount", values: { n: limits.stores } }] : []),
+    limits.languages === null ? { key: "languagesUnlimited", values: {} } : { key: "languagesCount", values: { n: limits.languages } },
+    { key: "staffCount", values: { n: limits.staff } },
+    limits.credits > baseCredits ? { key: "creditsMultiple", values: { x: multiple } } : { key: "creditsBase", values: {} },
+    { key: "emailsCount", values: { count: limits.emails } },
+  ];
+  if (id === "free") {
+    return [{ key: "unlimited", values: {} }, ...common, { key: "whatsapp", values: {} }, { key: "support", values: {} }];
+  }
+  return [
+    { key: "ordersNoFee", values: {} },
+    ...common,
+    { key: id === "basic" ? "everythingStarter" : "everythingBasic", values: {} },
+    ...(id === "basic" ? [{ key: "setup", values: {} }] : []),
+    { key: "support", values: {} },
+  ];
+}
+
 /** Every planLive message key this module hands out (the test checks ar and en have them). */
 export const PLAN_MESSAGE_KEYS = [
+  "items.unlimited",
+  "items.ordersNoFee",
+  "items.storesCount",
+  "items.languagesCount",
+  "items.languagesUnlimited",
+  "items.staffCount",
+  "items.creditsBase",
+  "items.creditsMultiple",
+  "items.emailsCount",
+  "items.whatsapp",
+  "items.support",
+  "items.everythingStarter",
+  "items.everythingBasic",
+  "items.setup",
+  "feePerOrder",
+  "noFeePerOrder",
   "actions.start",
   "actions.upgrade",
   "actions.schedule",
