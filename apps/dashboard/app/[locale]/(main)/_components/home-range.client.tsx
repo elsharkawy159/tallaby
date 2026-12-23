@@ -145,7 +145,8 @@ export function RangeSelect() {
     // Start from the period on screen: a custom one is drawn on the calendar, a quick one is not.
     setDraft(bounds.custom ? { from: dayToDate(bounds.start), to: dayToDate(bounds.end) } : undefined);
     pickingCustom.current = true;
-    setOpen(true);
+    // After the dropdown has closed and let go of focus; opening in the same tick makes the picker close again.
+    window.setTimeout(() => setOpen(true), 0);
   };
 
   return (
@@ -154,7 +155,8 @@ export function RangeSelect() {
         <div className="flex max-[720px]:flex-[1_1_auto]">
           {/* Empty value while a custom period is shown: "Custom" can then be picked again to change it. */}
           <Select value={bounds.custom ? "" : range} onValueChange={(value) => (value === CUSTOM_ITEM ? openPicker() : setRange(value))}>
-            <SelectTrigger className={CONTROL_TRIGGER} aria-label={t("label")}>
+            {/* A custom period is shown as the placeholder (empty value): give it the same colour as a picked value. */}
+            <SelectTrigger className={cn(CONTROL_TRIGGER, "data-[placeholder]:text-(--s-body)")} aria-label={t("label")}>
               <CalendarIcon aria-hidden className="size-[15px] text-(--s-subtle)" />
               <SelectValue placeholder={spanText(bounds.start, bounds.end)}>{t("days", { count: bounds.days })}</SelectValue>
             </SelectTrigger>
@@ -183,7 +185,10 @@ export function RangeSelect() {
           defaultMonth={draft?.from ?? dayToDate(today)}
           disabled={{ after: dayToDate(today) }}
           locale={locale === "ar" ? arLocale : undefined}
-          className="px-0 pt-0 pb-1"
+          dir={locale === "ar" ? "rtl" : "ltr"}
+          // Full Arabic weekday names don't fit a day cell: one letter each (ح ن ث ر خ ج س), as Arabic calendars do.
+          formatters={locale === "ar" ? { formatWeekdayName: (weekday) => format(weekday, "EEEEE", { locale: arLocale }) } : undefined}
+          className="p-0 pb-2"
         />
         <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
           <span className={cn("min-w-0 text-xs", tooLong ? "text-destructive" : "text-muted-foreground")} aria-live="polite">
