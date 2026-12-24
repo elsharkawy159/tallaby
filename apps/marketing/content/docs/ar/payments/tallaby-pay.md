@@ -2,19 +2,22 @@
 title: طلبي باي
 description: اقبل الدفع أونلاين في متجرك دون حساب بوابة: تشغيل طلبي باي، والرسوم، وموعد وصول المال، والسحب والاسترداد.
 order: 20
-updated: 2026-12-13
+updated: 2026-12-24
 sources:
   - packages/lib/src/tallaby-pay/release.lib.ts
   - packages/lib/src/tallaby-pay/payouts.lib.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/earnings/page.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/payments/gateways.client.tsx
+  - packages/lib/src/plans/index.ts
 ---
 
 طلبي باي يتيح لعملائك الدفع أونلاين دون أن تفتح حسابًا لدى بوابة دفع. يستلم طلبي المبلغ، وتسحب نصيبك بعد توصيل الطلب.
 
 ## شغّله
 
-يعمل في المتاجر التي تبيع بالجنيه المصري، ولا توجد فيها بوابة أخرى مربوطة.
+متاح في باقتي Basic وPro. يعمل في المتاجر التي تبيع بالجنيه المصري، ولا توجد فيها بوابة أخرى مربوطة.
+
+في المجانية ترى **عرض الخطط** بدل **تشغيل**. وإذا كان طلبي باي مفعّلًا في متجرك من قبل، فيبقى مفعّلًا، ويمكنك إيقافه وتشغيله مجددًا في أي باقة.
 
 1. افتح **إعدادات المتجر › طرق الدفع**.
 2. اضغط **تشغيل** بجانب **طلبي باي**.

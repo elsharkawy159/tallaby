@@ -2,7 +2,7 @@
 title: Free, Basic and Pro plans
 description: Compare Tallaby's three plans: the price, order fee, stores, AI credits and limits, yearly billing, and how to change or cancel a plan.
 order: 50
-updated: 2026-12-22
+updated: 2026-12-24
 sources:
   - packages/lib/src/plans/index.ts
   - packages/lib/src/billing/billing.lib.ts
@@ -24,10 +24,11 @@ Tallaby has three plans: Free, with no subscription and a small fee per order, a
 | Team members | 2 | 5 | 10 |
 | AI credits a month | 120 | 600 | 2,000 |
 | Campaign emails a month | 500 | 3,000 | 10,000 |
+| Tallaby Pay | No | Yes | Yes |
 
 On Free, the fee is taken when the order is created, whatever happens to it later. For card orders, it is taken when the payment is confirmed.
 
-Everything else is the same. No plan takes a percentage of your sales, but [Tallaby Pay](/payments/tallaby-pay) has its own fee if you turn it on.
+Everything else is the same. No plan takes a percentage of your sales, but [Tallaby Pay](/payments/tallaby-pay) has its own fee if you turn it on. A store that already had Tallaby Pay keeps it on Free.
 
 ## Prices in your currency
 

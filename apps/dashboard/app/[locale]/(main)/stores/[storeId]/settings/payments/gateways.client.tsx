@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Banknote, Check, CircleDashed, Clock, Copy, CreditCard, KeyRound, LoaderCircle, Plug, Power, ShieldCheck, Unplug } from "lucide-react";
+import { Banknote, Check, CircleDashed, Clock, Copy, CreditCard, Gem, KeyRound, LoaderCircle, Plug, Power, ShieldCheck, Unplug } from "lucide-react";
 
 import { isStoreAppLive, storeAppsInGroup, type StoreApp } from "@workspace/lib/integrations";
 import { isStoreGatewayProvider, type StoreGatewayProvider } from "@workspace/lib/payments/store-gateways";
@@ -95,6 +95,8 @@ export function StoreGatewaysCard({
     // Tallaby Pay (F-100): no keys and no seller webhook; it opens when the owner turns on its launch switch.
     const tallabyPay = provider === "tallaby_pay";
     const tallabyPayClosed = tallabyPay && !overview.tallabyPay.live;
+    // Basic and Pro only (owner, 2026-12-24); a store that already had it keeps it on any plan (the server decides).
+    const tallabyPayNeedsPlan = tallabyPay && !isConnected && !tallabyPayClosed && overview.tallabyPayAllowed === false;
     const name = tApp(`${key}.name`);
     return (
       <div
@@ -123,6 +125,11 @@ export function StoreGatewaysCard({
           {tallabyPayClosed && (
             <Note tone="info" className="mt-1.5">
               {t(isConnected ? "tallabyPay.paused" : "tallabyPay.notLiveYet")}
+            </Note>
+          )}
+          {tallabyPayNeedsPlan && (
+            <Note tone="info" className="mt-1.5">
+              {t("tallabyPay.planRequired")}
             </Note>
           )}
           {isConnected && connected && !tallabyPay && (
@@ -172,6 +179,13 @@ export function StoreGatewaysCard({
                   {t("tallabyPay.turnOff")}
                 </SellerButton>
               </>
+            ) : tallabyPayNeedsPlan ? (
+              <SellerButton asChild variant="solid" size="xs">
+                <Link href="/settings/plan">
+                  <Gem aria-hidden />
+                  {t("tallabyPay.seePlans")}
+                </Link>
+              </SellerButton>
             ) : (
               <SellerButton
                 variant="solid"
@@ -255,7 +269,7 @@ export function StoreGatewaysCard({
           feeLine={feeLine}
           onClose={() => setTurningOn(false)}
           onTurnedOn={(next) => {
-            setOverview(next);
+            setOverview((o) => ({ ...next, tallabyPayAllowed: next.tallabyPayAllowed ?? o.tallabyPayAllowed }));
             setTurningOn(false);
             toast.success(t("tallabyPay.turnedOn"));
             router.refresh();
@@ -273,7 +287,8 @@ export function StoreGatewaysCard({
           callbackUrl={editing === "easykash" ? easykashCallbackUrl : null}
           onClose={() => setEditing(null)}
           onConnected={(next) => {
-            setOverview(next);
+            // A connect answer has no plan flag: keep the one the page loaded with.
+            setOverview((o) => ({ ...next, tallabyPayAllowed: next.tallabyPayAllowed ?? o.tallabyPayAllowed }));
             setEditing(null);
             toast.success(t("connected"));
             router.refresh();

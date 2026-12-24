@@ -71,6 +71,9 @@ function fakeDb(selects: unknown[][], returning: unknown[] = [ROW]) {
 }
 
 const EGP_STORE = { status: "active", settings: { currency: "EGP" } };
+/** The sellers row read when the store never had Tallaby Pay (Basic and Pro only, owner 2026-12-24). */
+const BASIC_SELLER = { plan: "basic", planExpiresAt: null, planGraceUntil: null };
+const FREE_SELLER = { plan: "free", planExpiresAt: null, planGraceUntil: null };
 
 beforeEach(() => {
   mocks.settings = { feeBps: 300, holdDays: 0, minPayoutPiastres: 50_000, live: true };
@@ -79,7 +82,8 @@ beforeEach(() => {
 
 describe("enableTallabyPay", () => {
   it("turns it on with the terms: row with no credentials, terms version, and an audit entry", async () => {
-    const { q, writes } = fakeDb([[EGP_STORE], []]);
+    // store, other gateway, previous Tallaby Pay row, seller plan
+    const { q, writes } = fakeDb([[EGP_STORE], [], [], [BASIC_SELLER]]);
     const result = await enableTallabyPay(SELLER, USER, STORE, { termsAccepted: true }, q);
     expect(result.success).toBe(true);
     if (!result.success) return;
@@ -95,6 +99,28 @@ describe("enableTallabyPay", () => {
       config: { mode: "live", termsVersion: TALLABY_PAY_TERMS_VERSION },
     });
     expect(audit?.values).toMatchObject({ section: "payments", action: "tallaby_pay_enabled", changes: { gateway: "tallaby_pay", feeBps: 300 } });
+  });
+
+  it("refuses a Free seller whose store never had Tallaby Pay, and a lapsed paid plan", async () => {
+    const free = fakeDb([[EGP_STORE], [], [], [FREE_SELLER]]);
+    expect(await enableTallabyPay(SELLER, USER, STORE, { termsAccepted: true }, free.q)).toEqual({ success: false, error: "plan_required" });
+    expect(free.writes).toEqual([]);
+
+    const lapsed = { plan: "pro", planExpiresAt: "2026-01-01T00:00:00Z", planGraceUntil: "2026-01-04T00:00:00Z" };
+    const expired = fakeDb([[EGP_STORE], [], [], [lapsed]]);
+    expect(await enableTallabyPay(SELLER, USER, STORE, { termsAccepted: true }, expired.q)).toEqual({ success: false, error: "plan_required" });
+    expect(expired.writes).toEqual([]);
+  });
+
+  it("lets a Free seller turn it back on when the store already had Tallaby Pay (kept, never taken away)", async () => {
+    // The previous row answers, so the plan is never read.
+    const { q, writes } = fakeDb([[EGP_STORE], [], [{ id: "row", config: { feePayer: "customer" } }], [FREE_SELLER]]);
+    const result = await enableTallabyPay(SELLER, USER, STORE, { termsAccepted: true }, q);
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.data.tallabyPayAllowed).toBe(true);
+    expect(result.data.tallabyPayFeePayer).toBe("customer");
+    expect(writes[0]).toMatchObject({ kind: "insert", values: { provider: "tallaby_pay", status: "connected" } });
   });
 
   it("refuses without the terms ticked, before touching the database", async () => {

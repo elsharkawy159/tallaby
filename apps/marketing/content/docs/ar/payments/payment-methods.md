@@ -2,7 +2,7 @@
 title: طرق الدفع
 description: فعّل في متجرك على طلبي الدفع عند الاستلام وإنستاباي والمحافظ والدفع أونلاين، واعرف أين تصل الأموال في كل طريقة.
 order: 10
-updated: 2026-12-13
+updated: 2026-12-24
 sources:
   - packages/lib/src/payments/store-methods.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/payments/page.tsx
@@ -17,7 +17,7 @@ sources:
 | **الدفع عند الاستلام** | نقدًا عند التسليم | حسب مناطق التوصيل |
 | **إنستاباي** | حسابك | مصر |
 | **فودافون كاش** و**اتصالات كاش** و**أورنج كاش** و**وي باي** | محفظتك | مصر |
-| [طلبي باي](/payments/tallaby-pay) | أرباح طلبي باي، ثم تسحبها | متاجر الجنيه المصري |
+| [طلبي باي](/payments/tallaby-pay) | أرباح طلبي باي، ثم تسحبها | متاجر الجنيه المصري، في Basic وPro |
 | [Paymob أو EasyKash](/payments/card-gateways) | حسابك لدى البوابة | متاجر الجنيه المصري |
 | [Kashier](/payments/card-gateways) | حسابك لدى البوابة | بالجنيه أو بعملة متجرك |
 

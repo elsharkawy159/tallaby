@@ -2,7 +2,7 @@
 title: Payment methods
 description: Turn on cash on delivery, InstaPay, wallets and online payment in your Tallaby store, and see where the money goes.
 order: 10
-updated: 2026-12-13
+updated: 2026-12-24
 sources:
   - packages/lib/src/payments/store-methods.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/payments/page.tsx
@@ -17,7 +17,7 @@ You choose your Tallaby store's payment methods under **Store settings › Payme
 | **Cash on delivery** | Cash at delivery | Set by your delivery areas |
 | **InstaPay** | Your account | Egypt |
 | **Vodafone Cash**, **e& Cash**, **Orange Cash** and **WE Pay** | Your wallet | Egypt |
-| [Tallaby Pay](/payments/tallaby-pay) | Tallaby Pay earnings, then you withdraw | Stores in Egyptian pounds |
+| [Tallaby Pay](/payments/tallaby-pay) | Tallaby Pay earnings, then you withdraw | Stores in Egyptian pounds, on Basic and Pro |
 | [Paymob or EasyKash](/payments/card-gateways) | Your gateway account | Stores in Egyptian pounds |
 | [Kashier](/payments/card-gateways) | Your gateway account | Egyptian pounds or your store's currency |
 

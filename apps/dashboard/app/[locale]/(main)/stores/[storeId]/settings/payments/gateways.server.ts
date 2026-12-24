@@ -43,6 +43,7 @@ const ERRORS: Record<string, GatewayErrorKey> = {
   unsupported: "notAvailable",
   no_credentials: "notAvailable",
   not_live: "tallabyPayNotLive",
+  plan_required: "tallabyPayPlanRequired",
   terms_required: "termsRequired",
   currency_not_supported: "currencyNotSupported",
   store_read_only: "readOnly",

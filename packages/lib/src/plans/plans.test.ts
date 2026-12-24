@@ -18,6 +18,7 @@ describe("getPlanLimits", () => {
       advancedSettings: false,
       customDomain: true,
       removeTallabyBadge: false,
+      tallabyPay: true,
     });
   });
 
@@ -103,6 +104,13 @@ describe("hasFeature", () => {
 
   it("keeps custom domains on for Free (today's behaviour)", () => {
     expect(hasFeature("free", "customDomain")).toBe(true);
+  });
+
+  it("lets only Basic and Pro turn Tallaby Pay on (owner, 2026-12-24)", () => {
+    expect(hasFeature("free", "tallabyPay")).toBe(false);
+    expect(hasFeature("basic", "tallabyPay")).toBe(true);
+    expect(hasFeature("pro", "tallabyPay")).toBe(true);
+    expect(hasFeature("unknown", "tallabyPay")).toBe(false);
   });
 
   it("uses Free features for an unknown plan", () => {

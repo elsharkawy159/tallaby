@@ -14,6 +14,7 @@ export type GatewayErrorKey =
   | "webhooksNotConfigured"
   | "notAvailable"
   | "tallabyPayNotLive"
+  | "tallabyPayPlanRequired"
   | "termsRequired"
   | "currencyNotSupported"
   | "readOnly"

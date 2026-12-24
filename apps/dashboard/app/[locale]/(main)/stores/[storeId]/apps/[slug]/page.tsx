@@ -48,7 +48,8 @@ async function AppDetailPageContent({ params }: { params: Promise<{ storeId: str
   const app = getStoreApp(manifest.id)!;
   const current = appState(app, state);
   const vendor = localize(manifest.vendor, locale);
-  const bothPlans = manifest.plans.length >= 2;
+  // `free` means every plan (Basic and Pro include all of Free); otherwise the plan names, Latin in both languages.
+  const everyPlan = manifest.plans.includes("free");
   const name = localize(manifest.name, locale);
   const startKind = appStartKind(manifest, current);
   const startSteps = appStartSteps(startKind, Boolean(manifest.settingsRoute));
@@ -190,7 +191,7 @@ async function AppDetailPageContent({ params }: { params: Promise<{ storeId: str
                 <PackPrice piastres={manifest.orderStatusPiastres} />
               </Row>
             )}
-            <Row label={t("detail.plans")}>{bothPlans ? t("detail.allPlans") : manifest.plans.join(", ")}</Row>
+            <Row label={t("detail.plans")}>{everyPlan ? t("detail.allPlans") : manifest.plans.map((plan) => plan.charAt(0).toUpperCase() + plan.slice(1)).join(", ")}</Row>
             <Row label={t("detail.category")}>{tApps(`groups.${manifest.category}`)}</Row>
             <Row label={t("detail.developer")}>{localize(APP_DEVELOPERS[manifest.developer].name, locale)}</Row>
           </dl>

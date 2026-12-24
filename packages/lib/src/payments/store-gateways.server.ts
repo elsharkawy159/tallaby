@@ -1,4 +1,4 @@
-import { and, db, eq, inArray, not, orders, payments, sql, storeIntegrations, storeSettingsAudit, stores } from "@workspace/db";
+import { and, db, eq, inArray, not, orders, payments, sellers, sql, storeIntegrations, storeSettingsAudit, stores } from "@workspace/db";
 import { chargeOrderPlacementFee } from "@workspace/db/wallet";
 import { randomUUID } from "node:crypto";
 import { decryptCredentials, encryptCredentials } from "../integrations/crypto.server";
@@ -26,6 +26,8 @@ import { isDepositPending } from "../orders/cod-deposit.lib";
 import { notifyDeposit } from "../orders/cod-deposit.server";
 import { buildBillingData, PAYMOB_EGYPT_BASE_URL } from "../paymob/paymob.lib";
 import { buildPaymobCheckoutUrl } from "../paymob/paymob";
+import { effectivePlanId } from "../billing/billing.lib";
+import { hasFeature } from "../plans";
 import { isSwitchOn } from "../stores/platform-switches.server";
 import { getTallabyPaySettings } from "../tallaby-pay/settings.server";
 import type { TallabyPaySettings } from "../tallaby-pay/settings.lib";
@@ -92,7 +94,28 @@ export type StoreGatewayOverview = {
   tallabyPay: TallabyPaySettings;
   /** Who pays the Tallaby Pay fee on this store (F-100j); `seller` unless the seller chose `customer` (missing = `seller`). */
   tallabyPayFeePayer?: TallabyPayFeePayer;
+  /**
+   * Whether this seller may turn Tallaby Pay on for this store: a Basic or Pro
+   * plan right now, or the store already has Tallaby Pay (on or turned off),
+   * which it keeps on any plan (owner, 2026-12-24). Missing = unknown; the
+   * server checks again on Turn on.
+   */
+  tallabyPayAllowed?: boolean;
 };
+
+/**
+ * Turning Tallaby Pay on is for Basic and Pro (owner, 2026-12-24): the plan
+ * that applies now (`effectivePlanId`, so a lapsed paid plan counts as Free).
+ * Stores that already have a Tallaby Pay row are allowed by the callers.
+ */
+async function planAllowsTallabyPay(q: Queryable, sellerId: string): Promise<boolean> {
+  const [seller] = await q
+    .select({ plan: sellers.plan, planExpiresAt: sellers.planExpiresAt, planGraceUntil: sellers.planGraceUntil })
+    .from(sellers)
+    .where(eq(sellers.id, sellerId))
+    .limit(1);
+  return seller ? hasFeature(effectivePlanId(seller), "tallabyPay") : false;
+}
 
 /**
  * Turning Tallaby Pay off keeps its row as `disconnected` (design §2.1, so
@@ -109,24 +132,30 @@ export async function getStoreGatewayOverview(
 ): Promise<StoreGatewayOverview | null> {
   if (!UUID_RE.test(storeId)) return null;
   if (!(await ownStoreStatus(q, sellerId, storeId))) return null;
-  const rows = await q
-    .select(summaryColumns)
-    .from(storeIntegrations)
-    .where(
-      and(
-        eq(storeIntegrations.storeId, storeId),
-        eq(storeIntegrations.sellerId, sellerId),
-        inArray(storeIntegrations.provider, [...STORE_GATEWAY_PROVIDERS]),
-        activeGatewayRow(),
+  // Turned-off Tallaby Pay rows too: such a store may turn it back on on any plan.
+  const [allRows, tallabyPay, planAllows] = await Promise.all([
+    q
+      .select(summaryColumns)
+      .from(storeIntegrations)
+      .where(
+        and(
+          eq(storeIntegrations.storeId, storeId),
+          eq(storeIntegrations.sellerId, sellerId),
+          inArray(storeIntegrations.provider, [...STORE_GATEWAY_PROVIDERS]),
+        ),
       ),
-    );
-  const tallabyPay = await getTallabyPaySettings(q);
+    getTallabyPaySettings(q),
+    planAllowsTallabyPay(q, sellerId),
+  ]);
+  const hadTallabyPay = allRows.some((r) => r.provider === "tallaby_pay");
+  const rows = allRows.filter((r) => !(r.provider === "tallaby_pay" && r.status === "disconnected"));
   const row = rows.find((r) => isStoreGatewayProvider(r.provider));
   return {
     connected: row ? { ...toIntegrationSummary(row.provider as StoreGatewayProvider, row), provider: row.provider as StoreGatewayProvider } : null,
     webhooksReady: storeGatewayWebhookUrl("00000000-0000-0000-0000-000000000000") !== null,
     tallabyPay,
     tallabyPayFeePayer: row?.provider === "tallaby_pay" ? readTallabyPayFeePayer(row.config) : "seller",
+    tallabyPayAllowed: hadTallabyPay || planAllows,
   };
 }
 
@@ -149,6 +178,8 @@ export type TallabyPayToggleError =
   | "terms_required"
   /** v1 is EGP stores only. */
   | "currency_not_supported"
+  /** Free plan and the store never had Tallaby Pay (Basic and Pro only, owner 2026-12-24). */
+  | "plan_required"
   | "other_gateway_connected";
 
 async function readRow(q: Queryable, storeId: string, sellerId: string, provider: StoreGatewayProvider) {
@@ -344,6 +375,8 @@ export async function disconnectStoreGateway(
  * The session seller must own the active store, the store must sell in EGP,
  * the seller must have ticked the terms, the `tallaby_pay_live` switch must be
  * on, and no other gateway may be connected (one gateway per store, §2.2).
+ * The seller must be on Basic or Pro, unless the store already has a Tallaby
+ * Pay row (turned on before, on any plan): it keeps it (owner, 2026-12-24).
  * Writes the row (no credentials) and a `store_settings_audit` entry. Checks
  * run again under the store row lock.
  */
@@ -374,6 +407,8 @@ export async function enableTallabyPay(
 
     // Turning it on again keeps the seller's earlier "who pays the fee" choice (F-100j).
     const previous = await readRow(tx, storeId, sellerId, provider);
+    // A store that already had Tallaby Pay keeps it on any plan; new ones need Basic or Pro.
+    if (!previous && !(await planAllowsTallabyPay(tx, sellerId))) return { success: false, error: "plan_required" } as const;
     const feePayer = previous ? readTallabyPayFeePayer(previous.config) : "seller";
     const now = new Date().toISOString();
     const config: TallabyPayGatewayConfig = {
@@ -425,6 +460,7 @@ export async function enableTallabyPay(
         webhooksReady: true,
         tallabyPay: settings,
         tallabyPayFeePayer: feePayer,
+        tallabyPayAllowed: true,
       },
     } as const;
   });

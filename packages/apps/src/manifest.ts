@@ -208,7 +208,8 @@ export const APP_PAYMENT_METHODS = [
 ] as const;
 export type AppPaymentMethod = (typeof APP_PAYMENT_METHODS)[number];
 
-export const APP_PLANS = ["free", "pro"] as const;
+/** Seller plans an app is available on. Listing `free` means every plan (Basic and Pro include all of Free). */
+export const APP_PLANS = ["free", "basic", "pro"] as const;
 export type AppPlan = (typeof APP_PLANS)[number];
 
 /** Who builds and supports the app. Only Tallaby for now; third-party developers get their own ids later. */

@@ -35,6 +35,7 @@ const FEATURE_LABELS: Record<string, string> = {
   ai: "AI tools",
   advancedSettings: "Advanced settings",
   removeTallabyBadge: "Remove Tallaby badge",
+  tallabyPay: "Tallaby Pay",
 };
 
 /**

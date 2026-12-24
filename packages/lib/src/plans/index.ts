@@ -10,6 +10,12 @@ export type PlanFeatures = {
   advancedSettings: boolean;
   customDomain: boolean;
   removeTallabyBadge: boolean;
+  /**
+   * Turning Tallaby Pay on (ROADMAP.md F-100, owner 2026-12-24): Basic and Pro
+   * only. A store that already has Tallaby Pay keeps it on any plan; see
+   * `enableTallabyPay` in payments/store-gateways.server.ts.
+   */
+  tallabyPay: boolean;
 };
 
 export type PlanLimits = PlanFeatures & {
@@ -40,6 +46,7 @@ export const PLANS = {
     // Custom domains are already available to every seller today.
     customDomain: true,
     removeTallabyBadge: false,
+    tallabyPay: false,
   },
   // Between Free and Pro (owner, 2026-12-19): no order fee.
   basic: {
@@ -52,6 +59,7 @@ export const PLANS = {
     advancedSettings: false,
     customDomain: true,
     removeTallabyBadge: false,
+    tallabyPay: true,
   },
   // Owner: credits, campaign emails, the order fee, the store limit
   // (10 stores, owner 2026-11-18) and languages per store (unlimited,
@@ -66,6 +74,7 @@ export const PLANS = {
     advancedSettings: false,
     customDomain: true,
     removeTallabyBadge: false,
+    tallabyPay: true,
   },
 } as const satisfies Record<string, PlanLimits>;
 
