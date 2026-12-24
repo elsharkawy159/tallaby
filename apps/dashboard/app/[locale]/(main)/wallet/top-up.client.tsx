@@ -37,7 +37,7 @@ import { DropZone, IconButton, SellerButton, SellerCard } from "@/components/sel
 import { toAsciiDigits } from "@/components/form/form-ui";
 import { uploadOwnFolderFile } from "@/components/inputs/use-seller-upload";
 import { PaymentMethodLogo } from "@/components/payments/payment-method-logo";
-import { PaymentMethodLogos } from "@/components/payments/payment-method-logos";
+import { PaymentMethodLogos, topUpLogos } from "@/components/payments/payment-method-logos";
 import { cn } from "@/lib/utils";
 import { DEFAULT_TOP_UP, POPULAR_TOP_UP, TOP_UP_PRESETS, TOP_UP_STEP_EGP, orderCountValues, ordersCovered, stepTopUpAmount, TOP_UP_MAX_EGP, walletMoney, walletPoundLabel } from "./store-wallet.lib";
 import { startTopUp, submitManualTopUp } from "./top-up.server";
@@ -84,9 +84,10 @@ const groupDigits = (digits: string) => (digits ? Number(digits).toLocaleString(
 /**
  * Store wallet › Top up (Claude Design "Seller Wallet v3"): the amount is
  * chosen on the page and the summary sits beside it. Two ways to pay:
- * - Kashier (default): opens Kashier's hosted page (card, Meeza, mobile
- *   wallets, Apple Pay); the wallet is credited only by Kashier's signed
- *   webhook, and Kashier sends the seller back to /wallet/top-up.
+ * - Online (default; the `kashier` option): opens the hosted page of the
+ *   provider in `TOP_UP_PROVIDER`, Kashier or Paymob (`cardProvider`, owner
+ *   2026-12-24); the wallet is credited only by that provider's signed
+ *   webhook, and the provider sends the seller back to /wallet/top-up.
  * - InstaPay (owner, 2026-11-18): the seller transfers the same EGP total to
  *   Tallaby's InstaPay number and uploads the receipt; this records a PENDING
  *   request and the wallet is credited only when an admin approves it.
@@ -99,9 +100,12 @@ export function TopUpPanel({
   defaultOpen,
   below,
   side,
+  cardProvider = "kashier",
 }: {
   /** The receipt goes into this seller's own folder of the private proof bucket. */
   sellerId: string;
+  /** Who takes the online payment (server env `TOP_UP_PROVIDER`): only the wording and logos change. */
+  cardProvider?: "kashier" | "paymob";
   disabled?: boolean;
   /** /wallet?topup=1 from the negative-balance pop-up: puts the cursor in the amount. */
   defaultOpen?: boolean;
@@ -113,6 +117,7 @@ export function TopUpPanel({
   const t = useTranslations("storeWallet.manualTopUp");
   const tErrors = useTranslations("storeWallet.topUp.errors");
   const tInsta = useTranslations("storeWallet.manualTopUp.instapay");
+  const paymob = cardProvider === "paymob";
   const locale = useLocale();
   const router = useRouter();
   const ids = useId();
@@ -242,12 +247,12 @@ export function TopUpPanel({
   // Each method's details, shown inside its own card once chosen.
   const kashierDetails = (
     <div className="flex min-w-0 flex-col gap-2.5 p-4">
-      <PaymentMethodLogos />
-      <p className="text-pretty text-[13.5px] font-semibold text-(--s-ink)">{t("panel.payMethods")}</p>
-      <p className="text-pretty text-xs text-(--s-subtle)">{t("panel.payHint")}</p>
+      <PaymentMethodLogos only={topUpLogos(cardProvider)} />
+      <p className="text-pretty text-[13.5px] font-semibold text-(--s-ink)">{t(paymob ? "panel.payMethodsPaymob" : "panel.payMethods")}</p>
+      <p className="text-pretty text-xs text-(--s-subtle)">{t(paymob ? "panel.payHintPaymob" : "panel.payHint")}</p>
       <p className="mt-0.5 flex items-center gap-1.5 border-t border-(--s-line-soft) pt-2.5 text-xs font-semibold text-(--s-muted)">
         <LockKeyhole className="size-3.5 shrink-0 text-success" aria-hidden />
-        {t("panel.secure")}
+        {t(paymob ? "panel.securePaymob" : "panel.secure")}
       </p>
     </div>
   );
@@ -506,7 +511,7 @@ export function TopUpPanel({
                     )}
                     <span className="min-w-0 flex-1">
                       <b className="block text-sm font-bold text-(--s-ink)">{t(`panel.methods.${m}.name`)}</b>
-                      <small className="block text-pretty text-xs text-(--s-subtle)">{t(`panel.methods.${m}.hint`)}</small>
+                      <small className="block text-pretty text-xs text-(--s-subtle)">{t(m === "kashier" && paymob ? "panel.methods.kashier.hintPaymob" : `panel.methods.${m}.hint`)}</small>
                     </span>
                     <span
                       aria-hidden

@@ -1,14 +1,31 @@
 import { and, db, eq, inArray, sellerWalletTopUps, sql } from "@workspace/db";
 import { DuplicateStoreWalletEntryError, postStoreWalletEntry } from "@workspace/db/wallet";
 import { createKashierSession, getKashierConfig } from "../kashier";
+import { buildBillingData, buildPaymobCheckoutUrl, createPaymobIntention, getPaymobTopUpConfig } from "../paymob";
 import { postReferralCommission } from "../referrals/referrals.server";
-import { buildStoreTopUpReference, parseStoreTopUpAmount, topUpCommissionBase, topUpCredit } from "./top-up.lib";
+import {
+  buildStoreTopUpReference,
+  parseStoreTopUpAmount,
+  resolveTopUpProvider,
+  topUpCommissionBase,
+  topUpCredit,
+  type TopUpProvider,
+} from "./top-up.lib";
 
 /**
- * Store-wallet top-ups through Kashier (PLAN.md §13.4, P6-09/P6-10).
- * Server-only. The client can never mark a top-up paid: only the signed
- * Kashier webhook (applyStoreTopUpWebhook) credits the wallet.
+ * Store-wallet top-ups through Kashier or Paymob (PLAN.md §13.4, P6-09/P6-10;
+ * Paymob beside Kashier, owner 2026-12-24). Server-only. The client can never
+ * mark a top-up paid: only the provider's signed webhook
+ * (applyStoreTopUpWebhook) credits the wallet.
  */
+
+/** The provider new online top-ups use: `TOP_UP_PROVIDER` (`kashier` default | `paymob`). */
+export function getActiveTopUpProvider(): TopUpProvider {
+  return resolveTopUpProvider(process.env.TOP_UP_PROVIDER);
+}
+
+/** A Paymob checkout stays payable this long (a kiosk bill too). */
+const PAYMOB_TOP_UP_EXPIRATION_SECONDS = 24 * 60 * 60;
 
 export type StartTopUpError = "invalid" | "too_small" | "too_large" | "not_configured" | "provider_error";
 
@@ -30,46 +47,105 @@ export type StartTopUpResult =
   | { success: true; topUpId: string; sessionUrl: string }
   | { success: false; error: StartTopUpError };
 
-/**
- * Creates a pending top-up row and its Kashier session. `returnUrl` gets
- * `?topUp=<id>` appended; it only shows the stored status.
- */
-export async function startStoreTopUp(input: {
+type StartTopUpInput = {
   sellerId: string;
   actorId: string;
   amount: unknown;
   email?: string | null;
+  /** Paymob's checkout needs a name and phone on the bill; placeholders are used when unknown. */
+  fullName?: string | null;
+  phone?: string | null;
   returnUrl: string;
   locale?: "ar" | "en";
-}): Promise<StartTopUpResult> {
+};
+
+/**
+ * Creates a pending top-up row and its checkout with the active provider
+ * (`TOP_UP_PROVIDER`). `returnUrl` gets `?topUp=<id>` appended; it only shows
+ * the stored status.
+ */
+export async function startStoreTopUp(input: StartTopUpInput): Promise<StartTopUpResult> {
   const amount = await resolveTopUpValues(input.amount);
   if (!amount.success) return amount;
-  const config = getKashierConfig();
-  if (!config) return { success: false, error: "not_configured" };
+  return getActiveTopUpProvider() === "paymob"
+    ? startPaymobTopUp(input, amount.amount)
+    : startKashierTopUp(input, amount.amount);
+}
 
+async function insertPendingTopUp(input: StartTopUpInput, amount: string, provider: TopUpProvider) {
   const [row] = await db
     .insert(sellerWalletTopUps)
-    .values({
-      sellerId: input.sellerId,
-      ...amount.values,
-      provider: "kashier",
-      status: "pending",
-      createdBy: input.actorId,
-    })
+    .values({ sellerId: input.sellerId, amount, provider, status: "pending", createdBy: input.actorId })
     .returning({ id: sellerWalletTopUps.id });
   const topUpId = row!.id;
-  const reference = buildStoreTopUpReference(topUpId);
+  const url = new URL(input.returnUrl);
+  url.searchParams.set("topUp", topUpId);
+  return { topUpId, reference: buildStoreTopUpReference(topUpId), returnUrl: url.toString() };
+}
+
+async function markSessionFailed(topUpId: string) {
+  await db
+    .update(sellerWalletTopUps)
+    .set({ status: "failed", failureReason: "session_failed", updatedAt: sql`now()` })
+    .where(eq(sellerWalletTopUps.id, topUpId));
+}
+
+/** Paymob Unified Checkout (Intention API, redirection). The reference comes back as `merchant_order_id`. */
+async function startPaymobTopUp(input: StartTopUpInput, amount: string): Promise<StartTopUpResult> {
+  const config = getPaymobTopUpConfig();
+  if (!config) return { success: false, error: "not_configured" };
+  const { topUpId, reference, returnUrl } = await insertPendingTopUp(input, amount, "paymob");
+  try {
+    const cents = Math.round(Number(amount) * 100);
+    const intention = await createPaymobIntention({
+      secretKey: config.secretKey,
+      amount: cents,
+      currency: "EGP",
+      paymentMethods: config.integrationIds,
+      items: [{ name: "Tallaby wallet top-up", amount: cents, description: "Tallaby store wallet top-up", quantity: 1 }],
+      billingData: buildBillingData({
+        fullName: input.fullName?.trim() || "Tallaby Seller",
+        phone: input.phone?.trim() || "",
+        email: input.email?.trim() || "",
+        addressLine1: "NA",
+        city: "Cairo",
+        state: "Cairo",
+        country: "EG",
+      }),
+      specialReference: reference,
+      notificationUrl: config.webhookUrl,
+      redirectionUrl: returnUrl,
+      expirationSeconds: PAYMOB_TOP_UP_EXPIRATION_SECONDS,
+    });
+    await db
+      .update(sellerWalletTopUps)
+      .set({
+        providerReference: reference,
+        metadata: { intentionId: intention.id, paymobOrderId: intention.intention_order_id ?? null },
+        updatedAt: sql`now()`,
+      })
+      .where(eq(sellerWalletTopUps.id, topUpId));
+    return { success: true, topUpId, sessionUrl: buildPaymobCheckoutUrl(config.publicKey, intention.client_secret) };
+  } catch (error) {
+    console.error("[store-top-up] Paymob intention failed", (error as Error)?.message);
+    await markSessionFailed(topUpId);
+    return { success: false, error: "provider_error" };
+  }
+}
+
+async function startKashierTopUp(input: StartTopUpInput, amount: string): Promise<StartTopUpResult> {
+  const config = getKashierConfig();
+  if (!config) return { success: false, error: "not_configured" };
+  const { topUpId, reference, returnUrl } = await insertPendingTopUp(input, amount, "kashier");
 
   try {
-    const url = new URL(input.returnUrl);
-    url.searchParams.set("topUp", topUpId);
     const session = await createKashierSession(config, {
       orderReference: reference,
-      amount: amount.amount,
+      amount,
       currency: "EGP",
       customerEmail: input.email ?? null,
       customerReference: input.sellerId,
-      merchantRedirect: url.toString(),
+      merchantRedirect: returnUrl,
       display: input.locale ?? "ar",
       description: "Tallaby store wallet top-up",
       metaData: { kind: "store_wallet_top_up", topUpId },
@@ -81,10 +157,7 @@ export async function startStoreTopUp(input: {
     return { success: true, topUpId, sessionUrl: session.sessionUrl };
   } catch (error) {
     console.error("[store-top-up] Kashier session failed", (error as Error)?.message);
-    await db
-      .update(sellerWalletTopUps)
-      .set({ status: "failed", failureReason: "session_failed", updatedAt: sql`now()` })
-      .where(eq(sellerWalletTopUps.id, topUpId));
+    await markSessionFailed(topUpId);
     return { success: false, error: "provider_error" };
   }
 }
@@ -92,10 +165,15 @@ export async function startStoreTopUp(input: {
 export type TopUpWebhookOutcome = "credited" | "failed" | "processing" | "duplicate" | "ignored";
 
 /**
- * Applies one signed Kashier `pay` event to a top-up (P6-10). Idempotent: the
- * row is locked and only moves out of pending/processing once; the wallet
- * entry is claimed by `top_up:<id>`. A paid amount different from the
- * requested one fails the top-up and credits nothing.
+ * Applies one signed provider payment event to a top-up (P6-10): a Kashier
+ * `pay` event or a Paymob transaction callback. Idempotent: the row is locked
+ * and only moves out of pending/processing once; the wallet entry is claimed
+ * by `top_up:<id>`. A paid amount different from the requested one fails the
+ * top-up and credits nothing. A row of the other provider is never touched.
+ *
+ * Paymob's hosted page lets the seller try again after a declined card on the
+ * same checkout, so a Paymob row that failed only as `payment_failed` can still
+ * be credited by a later SUCCESS of that checkout (never after an amount mismatch).
  */
 export async function applyStoreTopUpWebhook(input: {
   topUpId: string;
@@ -103,7 +181,10 @@ export async function applyStoreTopUpWebhook(input: {
   amount: string | number;
   currency: string | null | undefined;
   transactionId: string;
+  /** Who signed the event; defaults to Kashier (the first provider). */
+  provider?: TopUpProvider;
 }): Promise<TopUpWebhookOutcome> {
+  const provider = input.provider ?? "kashier";
   return db.transaction(async (tx) => {
     const [topUp] = await tx
       .select()
@@ -111,11 +192,20 @@ export async function applyStoreTopUpWebhook(input: {
       .where(eq(sellerWalletTopUps.id, input.topUpId))
       .for("update");
     if (!topUp) return "ignored";
-    if (topUp.status !== "pending" && topUp.status !== "processing") return "duplicate";
+    if (topUp.provider !== provider) {
+      console.error("[store-top-up] webhook from another provider", { topUpId: topUp.id, row: topUp.provider, event: provider });
+      return "ignored";
+    }
+    const retriedAfterDecline =
+      provider === "paymob" &&
+      input.status === "SUCCESS" &&
+      topUp.status === "failed" &&
+      topUp.failureReason === "payment_failed";
+    if (topUp.status !== "pending" && topUp.status !== "processing" && !retriedAfterDecline) return "duplicate";
 
     const pending = and(
       eq(sellerWalletTopUps.id, topUp.id),
-      inArray(sellerWalletTopUps.status, ["pending", "processing"]),
+      inArray(sellerWalletTopUps.status, retriedAfterDecline ? ["failed"] : ["pending", "processing"]),
     );
     const transactionId = String(input.transactionId);
 
@@ -160,13 +250,20 @@ export async function applyStoreTopUpWebhook(input: {
         currency: credit.currency,
         referenceType: "top_up",
         referenceId: topUp.id,
-        description: "Wallet top-up (Kashier)",
-        metadata: { provider: "kashier", transactionId },
+        description: provider === "paymob" ? "Wallet top-up (Paymob)" : "Wallet top-up (Kashier)",
+        metadata: { provider, transactionId },
         createdBy: topUp.createdBy,
       });
       await tx
         .update(sellerWalletTopUps)
-        .set({ status: "succeeded", providerTransactionId: transactionId, transactionId: entry.entryId, updatedAt: sql`now()` })
+        .set({
+          status: "succeeded",
+          providerTransactionId: transactionId,
+          transactionId: entry.entryId,
+          // A Paymob checkout retried after a decline clears its old reason.
+          ...(retriedAfterDecline && { failureReason: null }),
+          updatedAt: sql`now()`,
+        })
         .where(pending);
       // The referrer's reward (F-37: EGP 100 when the EGP 200 line is crossed), in this transaction: never missed, never doubled.
       await postReferralCommission(tx, { id: topUp.id, sellerId: topUp.sellerId, amount: topUpCommissionBase(topUp), credit });
@@ -186,6 +283,7 @@ export async function getStoreTopUp(sellerId: string, topUpId: string) {
       id: sellerWalletTopUps.id,
       amount: sellerWalletTopUps.amount,
       status: sellerWalletTopUps.status,
+      provider: sellerWalletTopUps.provider,
       creditAmount: sellerWalletTopUps.creditAmount,
       creditCurrency: sellerWalletTopUps.creditCurrency,
       createdAt: sellerWalletTopUps.createdAt,

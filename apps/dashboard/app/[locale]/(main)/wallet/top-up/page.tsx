@@ -5,7 +5,7 @@ import { CheckCircle2, Clock, LockKeyhole, XCircle } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getStoreTopUp } from "@workspace/lib/store-wallet/server";
 import { IconTile, PageContainer, SellerButton, SellerCard } from "@/components/seller-ui";
-import { PaymentMethodLogos } from "@/components/payments/payment-method-logos";
+import { PaymentMethodLogos, topUpLogos } from "@/components/payments/payment-method-logos";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
 import { walletMoney } from "../store-wallet.lib";
 import { TOP_UP_RETURN_PARAM, safeTopUpReturnPath } from "@/lib/wallet/top-up-return.lib";
@@ -16,7 +16,7 @@ export const instant = true;
 type SearchParams = { topUp?: string | string[]; [TOP_UP_RETURN_PARAM]?: string | string[] };
 
 /**
- * Kashier sends the seller back here (PLAN.md P6-09). The status shown is the
+ * Kashier or Paymob sends the seller back here (PLAN.md P6-09). The status shown is the
  * stored one, set only by the signed webhook; the redirect's query string is
  * never trusted. A money page: the result streams in, never cached (rule 8).
  * After a top-up that went through, the main button goes back to the page the
@@ -104,10 +104,10 @@ async function TopUpReturnContent({ searchParams }: { searchParams: Promise<Sear
           </div>
         </div>
         <div className="flex flex-col items-center gap-2.5 border-t border-(--s-line-soft) px-[22px] py-4">
-          <PaymentMethodLogos size="sm" className="justify-center" />
+          <PaymentMethodLogos size="sm" only={topUpLogos(row.provider)} className="justify-center" />
           <p className="flex items-center gap-1.5 text-xs font-semibold text-(--s-muted)">
             <LockKeyhole className="size-3.5 shrink-0 text-success" aria-hidden />
-            {tPanel("secure")}
+            {tPanel(row.provider === "paymob" ? "securePaymob" : "secure")}
           </p>
         </div>
       </SellerCard>

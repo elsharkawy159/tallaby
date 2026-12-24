@@ -13,7 +13,59 @@ export const STORE_TOP_UP_MAX_PIASTRES = TOP_UP_MAX_PIASTRES;
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const REFERENCE_RE = new RegExp(`^stopup_(${UUID})$`, "i");
 
-/** Kashier merchantOrderId for a top-up row. One session per row. */
+/**
+ * Who takes a card/wallet top-up (owner, 2026-12-24): Kashier (default) or Paymob. Picked by the
+ * server-only env `TOP_UP_PROVIDER` when a top-up starts; each row keeps its own `provider`, so
+ * switching never strands a top-up already on its way, and each webhook only settles its own rows.
+ */
+export const TOP_UP_PROVIDERS = ["kashier", "paymob"] as const;
+export type TopUpProvider = (typeof TOP_UP_PROVIDERS)[number];
+
+/** `TOP_UP_PROVIDER` → the provider; anything else (unset, typo) stays on Kashier. */
+export function resolveTopUpProvider(value: string | null | undefined): TopUpProvider {
+  return value?.trim().toLowerCase() === "paymob" ? "paymob" : "kashier";
+}
+
+/**
+ * Paymob Integration IDs for top-ups, from `PAYMOB_TOP_UP_INTEGRATION_IDS` ("123,456": card,
+ * mobile wallet, kiosk…) or else the card one. Positive integers only, deduplicated, in order.
+ */
+export function parsePaymobIntegrationIds(...values: Array<string | null | undefined>): number[] {
+  for (const value of values) {
+    const ids = (value ?? "")
+      .split(",")
+      .map((part) => part.trim())
+      .filter((part) => /^\d{1,12}$/.test(part))
+      .map(Number)
+      .filter((id) => id > 0);
+    if (ids.length > 0) return [...new Set(ids)];
+  }
+  return [];
+}
+
+/** The fields of a Paymob transaction callback a top-up needs (the HMAC is checked before this). */
+export type PaymobTopUpTransaction = {
+  success: boolean;
+  pending: boolean;
+  is_refunded?: boolean;
+  is_voided?: boolean;
+  has_parent_transaction?: boolean;
+  amount_cents: number;
+};
+
+/**
+ * A verified Paymob transaction → the status `applyStoreTopUpWebhook` takes, or null for a
+ * callback that is not a payment of the top-up (a refund or void, which Paymob sends as a
+ * child transaction): those are acknowledged and change nothing. Pending (kiosk bill not
+ * paid yet, wallet waiting) → PENDING; success → SUCCESS; anything else → FAILURE.
+ */
+export function paymobTopUpStatus(obj: PaymobTopUpTransaction): "SUCCESS" | "FAILURE" | "PENDING" | null {
+  if (obj.has_parent_transaction || obj.is_refunded || obj.is_voided) return null;
+  if (obj.pending) return "PENDING";
+  return obj.success ? "SUCCESS" : "FAILURE";
+}
+
+/** Kashier merchantOrderId (and Paymob special_reference) for a top-up row. One session per row. */
 export function buildStoreTopUpReference(topUpId: string): string {
   return `stopup_${topUpId}`;
 }
@@ -89,8 +141,8 @@ export const TALLABY_VODAFONE_CASH_NUMBER = "01003272830";
 export const TALLABY_INSTAPAY_ACCOUNT = { number: "01152372358", holder: "Omar M****** A******* E****** M******" } as const;
 
 /**
- * Top-ups through Kashier (card, Meeza, mobile wallets, Apple Pay), the only way
- * sellers top up since the owner's Kashier account went live (2026-11-16).
+ * Online top-ups (card, Meeza, mobile wallets…) through Kashier, or Paymob when
+ * `TOP_UP_PROVIDER=paymob` (owner, 2026-12-24); on since 2026-11-16.
  */
 export const CARD_TOP_UPS_ENABLED = true;
 

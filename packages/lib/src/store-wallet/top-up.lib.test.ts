@@ -10,6 +10,9 @@ import {
   manualTopUpInputSchema,
   parseStoreTopUpAmount,
   parseStoreTopUpReference,
+  parsePaymobIntegrationIds,
+  paymobTopUpStatus,
+  resolveTopUpProvider,
   topUpCommissionBase,
   topUpCredit,
 } from "./top-up.lib";
@@ -89,5 +92,33 @@ describe("manual top-up receipts", () => {
     expect(manualTopUpInputSchema.safeParse({ ...base, method: "card" }).success).toBe(false);
     expect(manualTopUpInputSchema.safeParse({ ...base, senderPhone: "010 1234 5678" }).success).toBe(true);
     expect(manualTopUpInputSchema.safeParse({ ...base, senderPhone: "123" }).success).toBe(false);
+  });
+});
+
+describe("top-up provider switch (Paymob beside Kashier)", () => {
+  it("stays on Kashier unless TOP_UP_PROVIDER says paymob", () => {
+    expect(resolveTopUpProvider(undefined)).toBe("kashier");
+    expect(resolveTopUpProvider("")).toBe("kashier");
+    expect(resolveTopUpProvider("stripe")).toBe("kashier");
+    expect(resolveTopUpProvider("kashier")).toBe("kashier");
+    expect(resolveTopUpProvider(" Paymob ")).toBe("paymob");
+  });
+
+  it("reads Integration IDs from the list, else the card id", () => {
+    expect(parsePaymobIntegrationIds("123, 456,123", "9")).toEqual([123, 456]);
+    expect(parsePaymobIntegrationIds("", "4604192")).toEqual([4604192]);
+    expect(parsePaymobIntegrationIds(undefined, undefined)).toEqual([]);
+    expect(parsePaymobIntegrationIds("abc,0,-5", null)).toEqual([]);
+  });
+
+  it("maps a verified Paymob transaction to a top-up status", () => {
+    const tx = { success: true, pending: false, amount_cents: 20000 };
+    expect(paymobTopUpStatus(tx)).toBe("SUCCESS");
+    expect(paymobTopUpStatus({ ...tx, success: false })).toBe("FAILURE");
+    expect(paymobTopUpStatus({ ...tx, success: false, pending: true })).toBe("PENDING");
+    // Refunds and voids arrive as child transactions: never a payment of the top-up.
+    expect(paymobTopUpStatus({ ...tx, has_parent_transaction: true })).toBeNull();
+    expect(paymobTopUpStatus({ ...tx, is_refunded: true })).toBeNull();
+    expect(paymobTopUpStatus({ ...tx, is_voided: true })).toBeNull();
   });
 });

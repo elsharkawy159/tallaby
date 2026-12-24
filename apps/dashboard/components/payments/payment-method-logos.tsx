@@ -21,6 +21,17 @@ const LOGOS = [
 
 export type PaymentLogoKey = (typeof LOGOS)[number]["key"];
 
+/**
+ * Top-ups through Paymob (owner, 2026-12-24): cards (Meeza included) and mobile wallets. Google Pay
+ * isn't offered in Egypt, and Apple Pay needs its own Paymob setup, so neither is shown.
+ */
+export const PAYMOB_TOP_UP_LOGOS = ["visa", "mastercard", "meeza", "vodafone_cash"] as const satisfies readonly PaymentLogoKey[];
+
+/** The logos of a top-up taken by this provider; undefined = every logo (Kashier). */
+export function topUpLogos(provider: string | null | undefined): readonly PaymentLogoKey[] | undefined {
+  return provider === "paymob" ? PAYMOB_TOP_UP_LOGOS : undefined;
+}
+
 /** A row of payment-method logos, all the same height. Works in server and client components. */
 export function PaymentMethodLogos({
   size = "md",

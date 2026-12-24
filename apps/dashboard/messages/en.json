@@ -7343,7 +7343,8 @@
         "methods": {
           "kashier": {
             "name": "Online payment",
-            "hint": "Card, Meeza or mobile wallet through Kashier. Added at once."
+            "hint": "Card, Meeza or mobile wallet through Kashier. Added at once.",
+            "hintPaymob": "Card, Meeza or mobile wallet through Paymob. Added at once."
           },
           "instapay": {
             "name": "InstaPay transfer",
@@ -7357,6 +7358,9 @@
         "payMethods": "Card, Meeza, a mobile wallet such as Vodafone Cash, Apple Pay or Google Pay.",
         "payHint": "You choose how to pay on Kashier's secure page, then come back here.",
         "secure": "Secure payment by Kashier",
+        "payMethodsPaymob": "Card, Meeza or a mobile wallet such as Vodafone Cash.",
+        "payHintPaymob": "You choose how to pay on Paymob's secure page, then come back here.",
+        "securePaymob": "Secure payment by Paymob",
         "summary": {
           "title": "Top-up summary",
           "amount": "Top-up amount",

@@ -18,7 +18,7 @@ import { TOP_UP_RETURN_PARAM, safeTopUpReturnPath } from "@/lib/wallet/top-up-re
 
 /**
  * Store wallet › Top up (PLAN.md §13.4, P6-09). The amount is validated on the
- * server; the wallet is credited only by the signed Kashier webhook
+ * server; the wallet is credited only by the signed Kashier or Paymob webhook
  * (apps/backend, P6-10), never from here or the return page.
  */
 
@@ -38,7 +38,11 @@ export async function startTopUp(amount: string, returnTo?: unknown): Promise<To
     const seller = await requireSeller({ forWrite: true, verifiedSession: true });
     if (!topUpLimiter.check(`top-up:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
-    const [user] = await db.select({ email: users.email }).from(users).where(eq(users.id, seller.userId));
+    // Name and phone only fill Paymob's bill (Kashier ignores them).
+    const [user] = await db
+      .select({ email: users.email, fullName: users.fullName, phone: users.phone })
+      .from(users)
+      .where(eq(users.id, seller.userId));
     const origin = (await headers()).get("origin");
     const base = (process.env.NEXT_PUBLIC_SITE_URL || origin || "").replace(/\/$/, "");
     const locale = (await getLocale()) === "en" ? "en" : "ar";
@@ -50,6 +54,8 @@ export async function startTopUp(amount: string, returnTo?: unknown): Promise<To
       actorId: seller.userId,
       amount: String(amount),
       email: user?.email ?? null,
+      fullName: user?.fullName ?? null,
+      phone: user?.phone ?? null,
       // Arabic is the default locale (no prefix); an English seller comes back to the English page.
       returnUrl: `${base}${locale === "en" ? "/en" : ""}/wallet/top-up${back}`,
       locale,

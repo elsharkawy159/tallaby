@@ -19,7 +19,9 @@ import {
   verifyPaymobTransactionHmac,
 } from '@workspace/lib/paymob'
 import { fulfillDigitalOrderItems } from '@workspace/lib/digital'
-import { sendSellerLowStock, sendSellerNewOrders } from '../lib/emails/seller-emails'
+import { paymobTopUpStatus, parseStoreTopUpReference } from '@workspace/lib/store-wallet'
+import { applyStoreTopUpWebhook } from '@workspace/lib/store-wallet/server'
+import { sendSellerLowStock, sendSellerNewOrders, sendSellerWalletTopUp } from '../lib/emails/seller-emails'
 import { queueOrderWhatsApp } from '../lib/whatsapp-order'
 import type { PaymobWebhookBody } from '@workspace/lib/paymob'
 import {
@@ -164,6 +166,32 @@ app.post('/webhook', async (c) => {
     const reference = transaction.merchant_order_id
     if (!reference) {
       return c.json({ error: 'Missing merchant order reference' }, 400)
+    }
+
+    // Seller store-wallet top-ups through Paymob (owner, 2026-12-24): "stopup_<id>",
+    // the same reference Kashier top-ups use. Credited only here, after the HMAC.
+    // Paymob retries on anything but 200, so every outcome (duplicates too) answers 200.
+    const storeTopUpId = parseStoreTopUpReference(reference)
+    if (storeTopUpId) {
+      if (body.type && body.type !== 'TRANSACTION') {
+        return c.json({ received: true, outcome: 'ignored' })
+      }
+      const status = paymobTopUpStatus(transaction)
+      if (!status) return c.json({ received: true, outcome: 'ignored' })
+      const outcome = await applyStoreTopUpWebhook({
+        topUpId: storeTopUpId,
+        status,
+        amount: transaction.amount_cents / 100,
+        currency: transaction.currency,
+        transactionId: String(transaction.id),
+        provider: 'paymob',
+      })
+      if (outcome === 'credited') {
+        await sendSellerWalletTopUp(storeTopUpId).catch((error) =>
+          console.error('Paymob: store top-up email failed:', error)
+        )
+      }
+      return c.json({ received: true, outcome })
     }
 
     // Paymob gives us a single reference field, so wallet top-ups namespace

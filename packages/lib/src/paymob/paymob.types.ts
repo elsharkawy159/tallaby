@@ -30,6 +30,10 @@ export interface CreateIntentionInput {
   specialReference: string
   notificationUrl?: string
   redirectionUrl?: string
+  /** How long the checkout stays payable, in seconds (Paymob `expiration`). */
+  expirationSeconds?: number
+  /** Defaults to PAYMOB_SECRET_KEY. */
+  secretKey?: string
 }
 
 export interface PaymobIntentionResponse {

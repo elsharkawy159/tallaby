@@ -1,6 +1,7 @@
 import {
   PAYMOB_EGYPT_BASE_URL,
 } from './paymob.lib'
+import { parsePaymobIntegrationIds } from '../store-wallet/top-up.lib'
 import type {
   CreateIntentionInput,
   PaymobIntentionResponse,
@@ -32,6 +33,32 @@ export function getPaymobConfig(): PaymobConfig | null {
   }
 }
 
+/** Paymob for seller store-wallet top-ups (owner, 2026-12-24). Server-only: reads secrets. */
+export interface PaymobTopUpConfig {
+  secretKey: string
+  publicKey: string
+  /** Card, mobile wallet, kiosk…: the Integration IDs the hosted page offers. */
+  integrationIds: number[]
+  /** The backend `/api/paymob/webhook`; the wallet is credited only there. */
+  webhookUrl: string
+}
+
+/**
+ * Null until every value is set: the secret and public keys, the backend webhook URL and at
+ * least one Integration ID (`PAYMOB_TOP_UP_INTEGRATION_IDS`, else `PAYMOB_CARD_INTEGRATION_ID`).
+ */
+export function getPaymobTopUpConfig(): PaymobTopUpConfig | null {
+  const secretKey = process.env.PAYMOB_SECRET_KEY?.trim()
+  const publicKey = process.env.PAYMOB_PUBLIC_KEY?.trim()
+  const webhookUrl = process.env.PAYMOB_WEBHOOK_URL?.trim()
+  const integrationIds = parsePaymobIntegrationIds(
+    process.env.PAYMOB_TOP_UP_INTEGRATION_IDS,
+    process.env.PAYMOB_CARD_INTEGRATION_ID
+  )
+  if (!secretKey || !publicKey || !webhookUrl || integrationIds.length === 0) return null
+  return { secretKey, publicKey, integrationIds, webhookUrl }
+}
+
 export function isPaymobConfigured(): boolean {
   const config = getPaymobConfig()
   return Boolean(config && Number.isFinite(config.cardIntegrationId))
@@ -40,7 +67,7 @@ export function isPaymobConfigured(): boolean {
 export async function createPaymobIntention(
   input: CreateIntentionInput
 ): Promise<PaymobIntentionResponse> {
-  const secretKey = process.env.PAYMOB_SECRET_KEY
+  const secretKey = input.secretKey ?? process.env.PAYMOB_SECRET_KEY
   if (!secretKey) {
     throw new Error('PAYMOB_SECRET_KEY is not configured')
   }
@@ -60,6 +87,7 @@ export async function createPaymobIntention(
       special_reference: input.specialReference,
       notification_url: input.notificationUrl,
       redirection_url: input.redirectionUrl,
+      expiration: input.expirationSeconds,
     }),
   })
 

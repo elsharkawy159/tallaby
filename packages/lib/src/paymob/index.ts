@@ -12,10 +12,11 @@ export {
   buildPaymobPixelScriptUrl,
   createPaymobIntention,
   getPaymobConfig,
+  getPaymobTopUpConfig,
   isPaymobConfigured,
 } from './paymob'
 
-export type { PaymobConfig } from './paymob'
+export type { PaymobConfig, PaymobTopUpConfig } from './paymob'
 
 export type {
   CreateIntentionInput,

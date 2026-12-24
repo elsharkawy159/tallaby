@@ -260,8 +260,8 @@ export const SellerOrderCancelledEmail = ({
 
 /* ----------------------------------------------------------------------- */
 
-/** `kashier`: any Kashier payment (card, Meeza, wallet, Apple Pay); the others stay for past top-ups. */
-export type TopUpMethod = "kashier" | "card" | "wallet" | "instapay" | "bank_transfer" | "manual";
+/** `kashier` / `paymob`: any online payment through that provider (card, Meeza, wallet…); the others stay for past top-ups. */
+export type TopUpMethod = "kashier" | "paymob" | "card" | "wallet" | "instapay" | "bank_transfer" | "manual";
 
 export interface SellerWalletTopUpEmailProps extends SellerEmailProps {
   amount: string;

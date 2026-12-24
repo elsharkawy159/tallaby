@@ -238,7 +238,7 @@ export interface TransactionalCopy {
     notYou: string;
     contactUs: string;
     methods: Record<
-      "kashier" | "card" | "wallet" | "instapay" | "bank_transfer" | "manual",
+      "kashier" | "paymob" | "card" | "wallet" | "instapay" | "bank_transfer" | "manual",
       string
     >;
   };
@@ -605,6 +605,7 @@ export const transactionalEn: TransactionalCopy = {
     contactUs: "Contact us right away",
     methods: {
       kashier: "Online payment (Kashier)",
+      paymob: "Online payment (Paymob)",
       card: "Card",
       wallet: "Mobile wallet",
       instapay: "InstaPay",
@@ -1002,6 +1003,7 @@ export const transactionalAr: TransactionalCopy = {
     contactUs: "تواصل معنا فورًا",
     methods: {
       kashier: "دفع إلكتروني عبر Kashier",
+      paymob: "دفع إلكتروني عبر Paymob",
       card: "بطاقة",
       wallet: "محفظة إلكترونية",
       instapay: "إنستاباي",

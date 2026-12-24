@@ -67,6 +67,7 @@ app.post('/webhook', async (c) => {
         amount: data.amount,
         currency: data.currency,
         transactionId: String(data.transactionId),
+        provider: 'kashier',
       })
       if (outcome === 'duplicate') {
         return c.json({ received: true, duplicate: true }, 409)
