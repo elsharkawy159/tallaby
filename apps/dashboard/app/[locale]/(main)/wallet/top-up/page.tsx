@@ -3,13 +3,14 @@ import { Link, redirect } from "@/i18n/navigation";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { CheckCircle2, Clock, LockKeyhole, XCircle } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { getStoreTopUp } from "@workspace/lib/store-wallet/server";
+import { getStoreTopUp, reconcilePaymobTopUp } from "@workspace/lib/store-wallet/server";
 import { IconTile, PageContainer, SellerButton, SellerCard } from "@/components/seller-ui";
 import { PaymentMethodLogos, topUpLogos } from "@/components/payments/payment-method-logos";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
 import { walletMoney } from "../store-wallet.lib";
 import { TOP_UP_RETURN_PARAM, safeTopUpReturnPath } from "@/lib/wallet/top-up-return.lib";
 import { loadSetupNextStep } from "../../_components/setup-next-step.server";
+import { TopUpAutoRefresh } from "./auto-refresh.client";
 
 export const instant = true;
 
@@ -17,8 +18,8 @@ type SearchParams = { topUp?: string | string[]; [TOP_UP_RETURN_PARAM]?: string 
 
 /**
  * Kashier or Paymob sends the seller back here (PLAN.md P6-09). The status shown is the
- * stored one, set only by the signed webhook; the redirect's query string is
- * never trusted. A money page: the result streams in, never cached (rule 8).
+ * stored one, set only by the signed webhook or, for Paymob, by asking Paymob's
+ * API directly (reconcilePaymobTopUp); the redirect's query string is never trusted. A money page: the result streams in, never cached (rule 8).
  * After a top-up that went through, the main button goes back to the page the
  * seller came from (`from`, checked again here), else to the next open setup
  * step, else Home (F-145g). Navigation only.
@@ -43,8 +44,16 @@ async function TopUpReturnContent({ searchParams }: { searchParams: Promise<Sear
   if (isAccessError(seller)) redirect({ href: seller.code === "no_seller" ? "/signup" : "/login", locale: await getLocale() });
   if (seller instanceof Error) throw seller;
 
-  const row = typeof topUp === "string" ? await getStoreTopUp(seller.sellerId, topUp) : null;
+  let row = typeof topUp === "string" ? await getStoreTopUp(seller.sellerId, topUp) : null;
   if (!row) redirect({ href: "/wallet", locale: await getLocale() });
+  // Paymob's callback can arrive after the seller is back (or get lost): ask Paymob directly,
+  // server to server, and settle it the same idempotent way. Only this seller's own top-up.
+  if (row.provider === "paymob" && row.status !== "succeeded" && row.status !== "cancelled") {
+    const outcome = await reconcilePaymobTopUp(row.id);
+    if (outcome !== "not_paid" && outcome !== "skipped" && outcome !== "not_configured" && outcome !== "error") {
+      row = (await getStoreTopUp(seller.sellerId, row.id)) ?? row;
+    }
+  }
 
   const state = row.status === "succeeded" ? "succeeded" : row.status === "failed" || row.status === "cancelled" ? "failed" : "processing";
   const back = safeTopUpReturnPath(query[TOP_UP_RETURN_PARAM]);
@@ -83,6 +92,7 @@ async function TopUpReturnContent({ searchParams }: { searchParams: Promise<Sear
             {t(`result.${state}.description`, { amount: creditText })}
           </p>
           <div className="mt-1.5 flex flex-wrap justify-center gap-2">
+            {state === "processing" && <TopUpAutoRefresh />}
             {state === "processing" && (
               <SellerButton asChild variant="outline">
                 <Link href={`/wallet/top-up?${new URLSearchParams({ topUp: row.id, ...(back && { [TOP_UP_RETURN_PARAM]: back }) })}`}>{t("refresh")}</Link>

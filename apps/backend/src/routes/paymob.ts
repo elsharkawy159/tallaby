@@ -187,6 +187,7 @@ app.post('/webhook', async (c) => {
         currency: transaction.currency,
         transactionId: String(transaction.id),
         provider: 'paymob',
+        live: typeof transaction.is_live === 'boolean' ? transaction.is_live : null,
       })
       if (outcome === 'credited') {
         await sendSellerWalletTopUp(storeTopUpId).catch((error) =>

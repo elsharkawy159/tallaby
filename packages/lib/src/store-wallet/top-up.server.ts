@@ -1,11 +1,20 @@
 import { and, db, eq, inArray, sellerWalletTopUps, sql } from "@workspace/db";
 import { DuplicateStoreWalletEntryError, postStoreWalletEntry } from "@workspace/db/wallet";
 import { createKashierSession, getKashierConfig } from "../kashier";
-import { buildBillingData, buildPaymobCheckoutUrl, createPaymobIntention, getPaymobTopUpConfig } from "../paymob";
+import {
+  buildBillingData,
+  buildPaymobCheckoutUrl,
+  createPaymobIntention,
+  getPaymobTopUpConfig,
+  inquirePaymobTransaction,
+  paymobMerchantOrderId,
+} from "../paymob";
+import { sendStoreWalletTopUpEmail } from "../orders/notify";
 import { postReferralCommission } from "../referrals/referrals.server";
 import {
   buildStoreTopUpReference,
   parseStoreTopUpAmount,
+  paymobTopUpStatus,
   resolveTopUpProvider,
   topUpCommissionBase,
   topUpCredit,
@@ -121,7 +130,8 @@ async function startPaymobTopUp(input: StartTopUpInput, amount: string): Promise
       .update(sellerWalletTopUps)
       .set({
         providerReference: reference,
-        metadata: { intentionId: intention.id, paymobOrderId: intention.intention_order_id ?? null },
+        // `live`: only a transaction of the same mode may credit it (Paymob's HMAC is the same for test and live).
+        metadata: { intentionId: intention.id, paymobOrderId: intention.intention_order_id ?? null, live: config.live },
         updatedAt: sql`now()`,
       })
       .where(eq(sellerWalletTopUps.id, topUpId));
@@ -183,6 +193,8 @@ export async function applyStoreTopUpWebhook(input: {
   transactionId: string;
   /** Who signed the event; defaults to Kashier (the first provider). */
   provider?: TopUpProvider;
+  /** Paymob `is_live` of the transaction: a test payment never credits a live top-up, nor the reverse. */
+  live?: boolean | null;
 }): Promise<TopUpWebhookOutcome> {
   const provider = input.provider ?? "kashier";
   return db.transaction(async (tx) => {
@@ -194,6 +206,11 @@ export async function applyStoreTopUpWebhook(input: {
     if (!topUp) return "ignored";
     if (topUp.provider !== provider) {
       console.error("[store-top-up] webhook from another provider", { topUpId: topUp.id, row: topUp.provider, event: provider });
+      return "ignored";
+    }
+    const rowLive = (topUp.metadata as { live?: unknown } | null)?.live;
+    if (typeof rowLive === "boolean" && typeof input.live === "boolean" && rowLive !== input.live) {
+      console.error("[store-top-up] transaction mode does not match the top-up", { topUpId: topUp.id, rowLive, eventLive: input.live });
       return "ignored";
     }
     const retriedAfterDecline =
@@ -273,6 +290,103 @@ export async function applyStoreTopUpWebhook(input: {
       throw error;
     }
   });
+}
+
+export type PaymobReconcileOutcome =
+  | TopUpWebhookOutcome
+  | "not_paid"
+  | "expired"
+  | "skipped"
+  | "not_configured"
+  | "error";
+
+/** A Paymob checkout is payable for 24 h; an unpaid top-up is closed a little after that. */
+const PAYMOB_TOP_UP_EXPIRE_AFTER_MS = (PAYMOB_TOP_UP_EXPIRATION_SECONDS + 60 * 60) * 1000;
+
+/**
+ * Asks Paymob directly whether this Paymob top-up was paid, and settles it through the same
+ * idempotent `applyStoreTopUpWebhook` a callback uses (owner, 2026-12-24: a callback was lost).
+ * Paymob's authenticated inquiry API is the source, never the browser. A credit sends the
+ * top-up email (sent once per top-up by the backend). An unpaid top-up past the checkout's
+ * expiry is closed as `cancelled` / `expired`. Never throws.
+ */
+export async function reconcilePaymobTopUp(topUpId: string): Promise<PaymobReconcileOutcome> {
+  try {
+    const [row] = await db
+      .select({
+        id: sellerWalletTopUps.id,
+        provider: sellerWalletTopUps.provider,
+        status: sellerWalletTopUps.status,
+        failureReason: sellerWalletTopUps.failureReason,
+        reference: sellerWalletTopUps.providerReference,
+        createdAt: sellerWalletTopUps.createdAt,
+      })
+      .from(sellerWalletTopUps)
+      .where(eq(sellerWalletTopUps.id, topUpId));
+    if (!row || row.provider !== "paymob" || !row.reference) return "skipped";
+    const open =
+      row.status === "pending" || row.status === "processing" || (row.status === "failed" && row.failureReason === "payment_failed");
+    if (!open) return "skipped";
+
+    const apiKey = getPaymobTopUpConfig()?.apiKey;
+    if (!apiKey) return "not_configured";
+
+    const transaction = await inquirePaymobTransaction(apiKey, row.reference);
+    const status = transaction && paymobMerchantOrderId(transaction) === row.reference ? paymobTopUpStatus(transaction) : null;
+    if (!transaction || !status) {
+      if (row.status === "pending" && Date.now() - new Date(row.createdAt).getTime() > PAYMOB_TOP_UP_EXPIRE_AFTER_MS) {
+        await db
+          .update(sellerWalletTopUps)
+          .set({ status: "cancelled", failureReason: "expired", updatedAt: sql`now()` })
+          .where(and(eq(sellerWalletTopUps.id, row.id), eq(sellerWalletTopUps.status, "pending")));
+        return "expired";
+      }
+      return "not_paid";
+    }
+
+    const outcome = await applyStoreTopUpWebhook({
+      topUpId: row.id,
+      status,
+      amount: transaction.amount_cents / 100,
+      currency: transaction.currency,
+      transactionId: String(transaction.id),
+      provider: "paymob",
+      live: typeof transaction.is_live === "boolean" ? transaction.is_live : null,
+    });
+    if (outcome === "credited") {
+      await sendStoreWalletTopUpEmail({ topUpId: row.id }).catch((error) =>
+        console.error("[store-top-up] top-up email after reconcile failed", (error as Error)?.message),
+      );
+    }
+    return outcome;
+  } catch (error) {
+    console.error("[store-top-up] Paymob reconcile failed", { topUpId, error: (error as Error)?.message });
+    return "error";
+  }
+}
+
+/**
+ * The safety net for lost Paymob callbacks: every open Paymob top-up between 2 minutes and
+ * 3 days old, oldest first, at most `limit` a run (each is one Paymob request). Safe to run
+ * often and in parallel: settling is idempotent. Returns counts only.
+ */
+export async function reconcileOpenPaymobTopUps(limit = 40): Promise<Record<PaymobReconcileOutcome, number>> {
+  const rows = await db
+    .select({ id: sellerWalletTopUps.id })
+    .from(sellerWalletTopUps)
+    .where(
+      and(
+        eq(sellerWalletTopUps.provider, "paymob"),
+        inArray(sellerWalletTopUps.status, ["pending", "processing"]),
+        sql`${sellerWalletTopUps.createdAt} < now() - interval '2 minutes'`,
+        sql`${sellerWalletTopUps.createdAt} > now() - interval '3 days'`,
+      ),
+    )
+    .orderBy(sellerWalletTopUps.createdAt)
+    .limit(limit);
+  const counts = { credited: 0, failed: 0, processing: 0, duplicate: 0, ignored: 0, not_paid: 0, expired: 0, skipped: 0, not_configured: 0, error: 0 };
+  for (const { id } of rows) counts[await reconcilePaymobTopUp(id)] += 1;
+  return counts;
 }
 
 /** One top-up of this seller, for the return page. Never another seller's. */

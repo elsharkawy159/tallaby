@@ -70,6 +70,8 @@ export interface PaymobTransactionObj {
   }
   success: boolean
   merchant_order_id?: string
+  /** False for a test-mode transaction (test keys and test cards). */
+  is_live?: boolean
 }
 
 export interface PaymobWebhookBody {

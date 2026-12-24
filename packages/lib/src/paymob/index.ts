@@ -14,6 +14,7 @@ export {
   createPaymobIntention,
   getPaymobConfig,
   getPaymobTopUpConfig,
+  inquirePaymobTransaction,
   isPaymobConfigured,
 } from './paymob'
 

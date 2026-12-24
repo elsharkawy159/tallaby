@@ -3,7 +3,7 @@
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { headers } from "next/headers";
 import { getLocale } from "next-intl/server";
-import { db, eq, users } from "@workspace/db";
+import { db, eq, sellers, users } from "@workspace/db";
 import { getServiceClient } from "@workspace/db/supabase/service";
 import { CARD_TOP_UPS_ENABLED, TOP_UP_PROOF_BUCKET, isOwnTopUpProofPath } from "@workspace/lib/store-wallet";
 import {
@@ -38,10 +38,18 @@ export async function startTopUp(amount: string, returnTo?: unknown): Promise<To
     const seller = await requireSeller({ forWrite: true, verifiedSession: true });
     if (!topUpLimiter.check(`top-up:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
-    // Name and phone only fill Paymob's bill (Kashier ignores them).
+    // Name and phone only fill Paymob's bill and receipt (Kashier ignores them): the account's,
+    // else the seller's display name and support phone.
     const [user] = await db
-      .select({ email: users.email, fullName: users.fullName, phone: users.phone })
+      .select({
+        email: users.email,
+        fullName: users.fullName,
+        phone: users.phone,
+        sellerName: sellers.displayName,
+        sellerPhone: sellers.supportPhone,
+      })
       .from(users)
+      .leftJoin(sellers, eq(sellers.id, seller.sellerId))
       .where(eq(users.id, seller.userId));
     const origin = (await headers()).get("origin");
     const base = (process.env.NEXT_PUBLIC_SITE_URL || origin || "").replace(/\/$/, "");
@@ -54,8 +62,8 @@ export async function startTopUp(amount: string, returnTo?: unknown): Promise<To
       actorId: seller.userId,
       amount: String(amount),
       email: user?.email ?? null,
-      fullName: user?.fullName ?? null,
-      phone: user?.phone ?? null,
+      fullName: user?.fullName?.trim() || user?.sellerName?.trim() || null,
+      phone: user?.phone?.trim() || user?.sellerPhone?.trim() || null,
       // Arabic is the default locale (no prefix); an English seller comes back to the English page.
       returnUrl: `${base}${locale === "en" ? "/en" : ""}/wallet/top-up${back}`,
       locale,
