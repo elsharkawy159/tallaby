@@ -7,6 +7,13 @@
 
 ---
 
+## 0. Recheck 2026-12-24 (read this first)
+
+- **Wallets are EGP again** since 2026-12-23 (0217, `docs/plans/egp-pricing.md`). This plan was written for USD wallets; every "USD", "cents" and "no exchange rate" line below is out of date. name.com still bills Tallaby in USD, so the seller price is now **USD cost × a rate set in code + margin, in integer piastres**, rounded to a clean EGP number, and the exchange risk is ours (risk table §9 changes). Renewals are re-priced in EGP 30 days before, with the same rule. Owner decision needed: the rate (fixed constant updated by hand vs. a buffer over 53.9007) and the margin in EGP.
+- **Resolved from name.com's site:** reselling needs no application, fee, deposit or volume ("No fees, no application, no sales call"); the account turns on reselling at `/account/reseller`. Verify Contact and premium-list endpoints need an approved reseller account (ask support; v1 doesn't need them). 2FA can stay on: turn on "name.com API Access" under Account Settings › Security, or the API answers `403`. Tokens: Account Settings › Security › API Tokens (one dev, one production). Webhooks are at-least-once (retried, schedule undocumented), so dedupe on `eventId`. Sandbox `api.dev.name.com`, username + `-test`, own token, preloaded credit, some TLDs missing. Volume pricing only by custom rate card (reseller@name.com).
+- **Still open:** the API Reseller Agreement text (the page didn't render for a fetch; the owner reads and accepts it when enabling reselling) and `.eg`/`.com.eg` (needs `GET /tldpricing?tlds=eg` with a token).
+- **Next free migration number is `0218`**, not `0204`.
+
 ## 1. What exists today (checked in code 2026-12-06)
 
 | Area | Where | What matters for this plan |

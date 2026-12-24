@@ -1836,7 +1836,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 **What:** Website › Domain gets a "Buy a domain" card: search, price and renewal price in USD, pay from the wallet, and Tallaby registers it on its name.com account (seller as owner), writes the DNS records and connects it to the primary store. We renew it from the wallet (name.com auto-renew off). Plan: [`docs/plans/buy-domain-namecom.md`](docs/plans/buy-domain-namecom.md).
 
-**Status:** [Planned] 2026-12-06. Waiting for the owner's decisions (plan §3) and the name.com account.
+**Status:** [Planned] 2026-12-06; rechecked 2026-12-24 (plan §0: pricing must move to EGP since 0217). Waiting for the owner's decisions (plan §0, §3) and the name.com account.
 
 - **F-133a · P2 · deps: owner** Decisions (owner of record, margin, TLD list, who can buy, refunds), Reseller Agreement, name.com account, sandbox token, funded credit.
 - **F-133b · P2 · deps: F-133a** Typed name.com CORE v1 client with throttle and error mapping, tests on recorded sandbox replies.
