@@ -11,9 +11,11 @@ import {
   editWithAiRouterSchema,
   editWithAiRouterText,
   fileBytesMatch,
+  isFollowUpByCode,
   isOwnEditAiFilePath,
   OUT_OF_REACH,
   outOfReach,
+  pageByCode,
   pageFacts,
   pickTargetByCode,
   routeByCode,
@@ -120,6 +122,68 @@ describe("routeByCode: brand and pages (F-142n)", () => {
     for (const message of ["add a link to Contact in the header menu", "remove Blog from the menu", "ضيف رابط صفحة التواصل في المنيو", "change the page link of About to /about-us"]) {
       expect(route(message), message).toBe("pages");
     }
+  });
+});
+
+describe("isFollowUpByCode", () => {
+  it("takes a change that names nothing, in English and Egyptian Arabic", () => {
+    for (const message of ["make it bigger", "Make it a bit darker please", "bigger", "even more", "can you make it red?", "كبّره", "خليها أغمق", "كمان", "كمان شوية", "خليه أكبر شويه لو سمحت", "صغرها", "خليها حمرا أكتر".replace("حمرا", "")]) {
+      expect(isFollowUpByCode(message), message).toBe(true);
+    }
+  });
+
+  it("never takes a message that names a part, a product, a price, delivery, or asks for something else", () => {
+    for (const message of [
+      "make the title bigger", "make the price lower", "make it 200", "make it free shipping", "make it live", "undo it", "delete it", "add it", "make it", "ok", "thanks",
+      "خلي السعر أقل", "خلي الشحن أقل", "كمان منتج", "كمان قسم", "ضيف كمان واحد", "انشرها", "امسحها", "افتحها", "make it bigger and add an FAQ", "",
+    ]) {
+      expect(isFollowUpByCode(message), message).toBe(false);
+    }
+  });
+});
+
+describe("pageByCode", () => {
+  const pages = [
+    { id: "home", slug: "", name: { ar: "الرئيسية", en: "Home" }, isHome: true },
+    { id: "about", slug: "about", name: { ar: "من نحن" }, isHome: false },
+    { id: "contact", slug: "contact-us", name: { ar: "تواصل معنا", en: "Contact us" }, isHome: false },
+    { id: "returns", slug: "returns", name: "سياسة الاسترجاع", isHome: false },
+    { id: "product", slug: "product", name: "Product", kind: "product", isHome: false },
+  ];
+  it("finds the page a change is on", () => {
+    for (const [message, id] of [
+      ["change the title on the About page", "about"],
+      ["On the about us page, make the text shorter", "about"],
+      ["add an FAQ to the contact page", "contact"],
+      ["improve my homepage", "home"],
+      ["make the photo bigger on the home page", "home"],
+      ["change the returns page headline", "returns"],
+      ["show delivery time in the product page", "product"],
+      ["غيّر العنوان في صفحة من نحن", "about"],
+      ["حسّن صفحة من نحن", "about"],
+      ["ضيف أسئلة شائعة لصفحة تواصل معنا", "contact"],
+      ["كبر الصورة في الصفحة الرئيسية", "home"],
+      ["عدل النص بتاع صفحة سياسة الاسترجاع", "returns"],
+    ] as const) {
+      expect(pageByCode(message, pages), message).toBe(id);
+    }
+  });
+
+  it("stays on the open page for a link that leads there, a section's name, two pages or none", () => {
+    for (const message of [
+      "add a button to the About page", "link the banner to the contact page", "حط زرار يودي لصفحة من نحن", "حط لينك صفحة من نحن", "add a contact section", "tell people about us",
+      "copy the hero from the about page to the home page", "make this page better", "delete the about page", "على الصفحة دي", "add an FAQ to the pricing page",
+    ]) {
+      expect(pageByCode(message, pages), message).toBeNull();
+    }
+    // Two pages with one name: never a guess.
+    expect(pageByCode("improve the about page", [...pages, { id: "about2", slug: "about-2", name: "About", isHome: false }])).toBeNull();
+  });
+
+  it("an addition to a named page is an edit there, not the pages skill", () => {
+    expect(routeByCode({ message: "add an FAQ to the About page", hasFile: false, imageCount: 0 })).toEqual({ route: "site" });
+    expect(routeByCode({ message: "add an About page", hasFile: false, imageCount: 0 })).toEqual({ route: "pages" });
+    expect(routeByCode({ message: "create a new contact page", hasFile: false, imageCount: 0 })).toEqual({ route: "pages" });
   });
 });
 
@@ -267,6 +331,11 @@ describe("the router call", () => {
     expect(text).toContain("A section is selected on the canvas.");
     expect(text).toContain("<seller_input>\nimprove this page\n</seller_input>");
     // Without the context (older callers) the text is as before.
+    const followUp = editWithAiRouterText({ outlineText: "o", message: "same here", imageCount: 0, last: { kind: "page", sectionId: "s-faq" }, history: [{ role: "user", text: "old" }, ...Array.from({ length: 4 }, (_, i) => ({ role: "assistant" as const, text: `turn\n${i} ${"x".repeat(300)}` }))] });
+    expect(followUp).toContain("The last change was in the page section s-faq.");
+    expect(followUp).toMatch(/Recent chat:\nYou: "turn 0 x{190,200}"/);
+    expect(followUp).not.toContain("old");
+    expect(editWithAiRouterText({ outlineText: "o", message: "m", imageCount: 0, last: { kind: "header" } })).toContain("The last change was in the header.");
     expect(editWithAiRouterText({ outlineText: "o", message: "m", imageCount: 2 })).toBe("Site outline:\no\n\nThe seller attached 2 photo(s).\n\n<seller_input>\nm\n</seller_input>");
   });
 });

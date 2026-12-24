@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { getServiceClient } from "@workspace/db/supabase/service";
 import { PHOTO_EXTENSIONS } from "@workspace/lib/images";
+import { MAX_INPUT_PIXELS, withSharpSlot } from "@workspace/lib/images/sharp-limits";
+import { MAX_SITE_EDIT_PICTURES, type SiteEditPicture } from "@workspace/agent/site";
 import { shrinkStoredPhoto } from "@/lib/images/shrink-photo.server";
 import type { ProductImageUploader } from "@workspace/lib/products/agent/server";
 import { MEDIA_BUCKET, buildMediaPath, checkMediaPath, mediaPublicUrl } from "@workspace/lib/media";
@@ -115,6 +117,51 @@ export async function verifyEditWithAiAttachments(sellerId: string, storeId: str
     }
   }
   return { ok: true, images, files, recorded };
+}
+
+/** Enough to read a layout or a label; the model bills a low-resolution picture the same whatever its size (docs/ai.md). */
+const PICTURE_MAX_SIDE = 1024;
+const PICTURE_MAX_BYTES = 600 * 1024;
+const PICTURES_TIMEOUT_MS = 5_000;
+
+async function sitePicture(sellerId: string, storeId: string, photo: { path: string; src: string }): Promise<SiteEditPicture | null> {
+  if (checkMediaPath(photo.path, sellerId, storeId) !== null) return null;
+  const bytes = await readObject(MEDIA_BUCKET, photo.path, EDIT_WITH_AI_LIMITS.imageBytes);
+  const type = bytes ? imageTypeOf(bytes) : null;
+  if (!bytes || !type || !(EDIT_AI_IMAGE_TYPES as readonly string[]).includes(type)) return null;
+  const small = await withSharpSlot(async () => {
+    const { default: sharp } = await import("sharp");
+    return sharp(bytes, { limitInputPixels: MAX_INPUT_PIXELS, failOn: "error" })
+      .rotate()
+      .resize({ width: PICTURE_MAX_SIDE, height: PICTURE_MAX_SIDE, fit: "inside", withoutEnlargement: true })
+      .flatten({ background: "#ffffff" })
+      .jpeg({ quality: 75 })
+      .timeout({ seconds: PICTURES_TIMEOUT_MS / 1000 })
+      .toBuffer();
+  });
+  return small.byteLength <= PICTURE_MAX_BYTES ? { src: photo.src, data: new Uint8Array(small), mediaType: "image/jpeg" } : null;
+}
+
+/**
+ * The turn's photos for the model to look at (at most `MAX_SITE_EDIT_PICTURES`,
+ * small JPEGs without metadata): only this store's own media, read from
+ * Storage by path, never from a link. Best effort and bounded in time: a photo
+ * that can't be read is left out and the turn goes on. Never throws.
+ */
+export async function loadSitePictures(sellerId: string, storeId: string, photos: readonly { path: string; src: string }[]): Promise<SiteEditPicture[]> {
+  const chosen = photos.slice(0, MAX_SITE_EDIT_PICTURES);
+  if (!chosen.length) return [];
+  const loaded: (SiteEditPicture | null)[] = chosen.map(() => null);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const work = Promise.all(
+    chosen.map(async (photo, i) => {
+      loaded[i] = await sitePicture(sellerId, storeId, photo).catch(() => null);
+    }),
+  );
+  await Promise.race([work, new Promise<void>((resolve) => (timer = setTimeout(resolve, PICTURES_TIMEOUT_MS)))]);
+  clearTimeout(timer);
+  // A copy: a photo that arrives after the time limit must not join the list the call already uses.
+  return loaded.filter((p): p is SiteEditPicture => p !== null);
 }
 
 /** A short-lived signed link to the seller's own attached products file, for the from-file page to read in the browser. */

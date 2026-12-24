@@ -164,6 +164,7 @@ vi.mock("@workspace/lib/store-sites/server", async (importOriginal) => ({
 
 // The session: only the fake store, owned by this sample's fake seller.
 vi.mock("@/lib/auth/require-seller.server", () => ({
+  resolveStaffStore: async () => null,
   requireStore: async (storeId: string) => {
     if (storeId !== state.storeId) throw new state.EvalAccessError("not_found");
     return { seller: { sellerId: state.sellerId, userId: state.sellerId }, store: { id: state.storeId, name: "Dafa Wear" } };

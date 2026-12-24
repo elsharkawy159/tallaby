@@ -10,7 +10,7 @@ vi.mock("../../server/agent-images.server", () => ({
   mediaPathOf: (src: string) => src.split("/store-media/")[1] ?? null,
 }));
 
-const { mediaProductImageUploader, signEditWithAiUploads, verifyEditWithAiAttachments } = await import("./edit-with-ai-files.server");
+const { loadSitePictures, mediaProductImageUploader, signEditWithAiUploads, verifyEditWithAiAttachments } = await import("./edit-with-ai-files.server");
 
 const SELLER = "11111111-1111-4111-8111-111111111111";
 const STORE = "22222222-2222-4222-8222-222222222222";
@@ -27,6 +27,44 @@ beforeEach(() => {
   mocks.record.mockResolvedValue({ success: true, data: {} });
   mocks.sign.mockResolvedValue({ data: { token: "tok" }, error: null });
   mocks.upload.mockResolvedValue({ data: { path: "p" }, error: null });
+});
+
+describe("loadSitePictures", () => {
+  const photo = (path = OWN_PHOTO) => ({ path, src: `https://x.supabase.co/storage/v1/object/public/store-media/${path}` });
+  const png = async (side: number) => {
+    const { default: sharp } = await import("sharp");
+    return new Uint8Array(await sharp({ create: { width: side, height: side, channels: 3, background: "#c33" } }).png().toBuffer());
+  };
+  const stored = (bytes: Uint8Array) => ({ data: { size: bytes.length, arrayBuffer: async () => bytes.slice().buffer }, error: null });
+
+  it("gives small JPEGs of the store's own photos, at most 3", async () => {
+    mocks.download.mockResolvedValue(stored(await png(2000)));
+    const pictures = await loadSitePictures(SELLER, STORE, [photo(), photo(), photo(), photo()]);
+    expect(pictures).toHaveLength(3);
+    expect(pictures[0]).toMatchObject({ src: photo().src, mediaType: "image/jpeg" });
+    const { default: sharp } = await import("sharp");
+    expect(await sharp(pictures[0]!.data).metadata()).toMatchObject({ format: "jpeg", width: 1024, height: 1024 });
+  });
+
+  it("never reads another seller's or store's photo, and goes on without one that is broken or missing", async () => {
+    expect(await loadSitePictures(SELLER, STORE, [photo(`${OTHER}/${STORE}/${ID}.jpg`), photo(`${SELLER}/${OTHER}/${ID}.jpg`)])).toEqual([]);
+    expect(mocks.download).not.toHaveBeenCalled();
+    mocks.download.mockResolvedValueOnce(stored(JPEG)).mockResolvedValueOnce({ data: null, error: new Error("x") }).mockResolvedValueOnce(stored(await png(20)));
+    expect(await loadSitePictures(SELLER, STORE, [photo(), photo(), photo()])).toHaveLength(1);
+    expect(await loadSitePictures(SELLER, STORE, [])).toEqual([]);
+  });
+
+  it("doesn't wait for a slow read past its time limit", async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.download.mockImplementation(() => new Promise(() => {}));
+      const pending = loadSitePictures(SELLER, STORE, [photo()]);
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(await pending).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("verifyEditWithAiAttachments", () => {

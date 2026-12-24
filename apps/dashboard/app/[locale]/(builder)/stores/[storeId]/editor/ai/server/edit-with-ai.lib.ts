@@ -110,11 +110,15 @@ const STYLE_WORDS = words([
 ]);
 
 /** English "add an About page": a make-word up to 4 words before "page", and no "this/the" right before it. */
+/** "add an FAQ to the About page": the make-word is about something ON that page, so nothing before the preposition counts. */
+const PAGE_PLACE = new Set(["to", "on", "in", "into", "of", "from", "for"]);
+
 function makesPage(text: string): boolean {
   const tokens = text.split(" ");
   return tokens.some((token, i) => {
     if (!PAGE_NOUNS.has(token) || i === 0 || PAGE_ON_SCREEN.has(tokens[i - 1]!)) return false;
-    return tokens.slice(Math.max(0, i - 4), i).some((t) => PAGE_MAKE.has(t));
+    const before = tokens.slice(Math.max(0, i - 4), i);
+    return before.slice(before.findLastIndex((t) => PAGE_PLACE.has(t)) + 1).some((t) => PAGE_MAKE.has(t));
   });
 }
 
@@ -247,6 +251,106 @@ export function pickTargetByCode(input: {
   return null;
 }
 
+// ---- A follow-up about the last change ----
+
+const set = (list: string[]) => new Set(words(list));
+/** What "make it bigger" changes: a size, a look or a colour, or "again" and "more". */
+const FOLLOW_UP_CHANGES = set([
+  "bigger", "smaller", "larger", "darker", "lighter", "brighter", "bolder", "bold", "shorter", "longer", "wider", "narrower", "taller", "thinner", "simpler", "cleaner",
+  "clearer", "nicer", "better", "softer", "stronger", "centered", "center", "more", "less", "again",
+  "red", "blue", "green", "black", "white", "yellow", "orange", "purple", "pink", "grey", "gray", "brown", "gold", "beige", "navy", "teal",
+  "كبره", "كبرها", "كبرهم", "كبر", "صغره", "صغرها", "صغرهم", "صغر", "غمقه", "غمقها", "فتحها", "اغمق", "اكبر", "اصغر", "اعرض", "اطول", "اقصر", "اوضح", "ابسط", "احلى", "احسن",
+  "وسطه", "وسطها", "طولها", "قصره", "قصرها", "اكتر", "اكثر", "اقل", "كمان", "تاني",
+  "احمر", "ازرق", "اخضر", "اسود", "ابيض", "اصفر", "برتقالي", "بنفسجي", "وردي", "رمادي", "بني", "دهبي", "ذهبي", "بيج", "كحلي",
+]);
+/** The other words such a message may hold: pronouns and small words that name nothing. */
+const FOLLOW_UP_FILLERS = set([
+  "make", "turn", "it", "its", "this", "that", "them", "these", "those", "a", "an", "the", "bit", "little", "much", "even", "still", "please", "now", "and", "also", "too",
+  "try", "way", "lot", "slightly", "can", "you", "could", "i", "want", "to", "be", "just",
+  "خلي", "خليه", "خليها", "خليهم", "ده", "دي", "دا", "دول", "هو", "هي", "كده", "شويه", "حبه", "برضو", "برضه", "لو", "سمحت", "من", "فضلك", "ممكن", "عايزه", "عايزها", "عاوزه", "عاوزها", "اريده", "اريدها", "اعمله", "اعملها", "اجعله", "اجعلها", "قوي", "اوي", "جدا", "يا", "ريت", "و",
+]);
+
+/**
+ * "Make it bigger", "خليها أغمق", "كمان": a change to whatever the last turn
+ * changed. Only when EVERY word is a pronoun, a small word or a look, so a
+ * message that names anything (a part, a product, a price, delivery) is never
+ * taken here; the router then decides, with the recent chat. Pure.
+ */
+export function isFollowUpByCode(message: string): boolean {
+  const tokens = normalizeText(message).split(" ").filter(Boolean);
+  if (!tokens.length || tokens.length > 10) return false;
+  return tokens.some((t) => FOLLOW_UP_CHANGES.has(t)) && tokens.every((t) => FOLLOW_UP_CHANGES.has(t) || FOLLOW_UP_FILLERS.has(t));
+}
+
+// ---- A page named in the request ----
+
+export type NamedPage = { id: string; slug?: string | null; name?: unknown; isHome?: boolean | null; kind?: string | null };
+
+/** Words that put the request ON the page ("on the About page", "في صفحة من نحن"), or change the page itself. */
+const ON_PAGE = set([
+  "on", "in", "of", "for", "from", "inside", "at", "change", "improve", "make", "fix", "edit", "redesign", "update", "review", "check", "shorten", "translate",
+  "في", "ف", "من", "علي", "جوه", "داخل", "بتاع", "بتاعه", "بتاعت", "غير", "عدل", "حسن", "ظبط", "صلح", "راجع", "ترجم", "اختصر", "خلي",
+]);
+/** A link or button that leads to the page: the page is where it goes, not what is edited. */
+const DESTINATION_WORDS = words([
+  "link", "links", "linked", "button", "buttons", "menu", "nav", "navigation", "go", "goes", "open", "opens", "leads", "take", "takes", "url", "redirect",
+  "رابط", "لينك", "روابط", "زر", "زرار", "الزرار", "ازرار", "منيو", "قائمه", "يفتح", "تفتح", "يودي", "توديه", "يروح", "تروح",
+]);
+
+function pageAliases(page: NamedPage): { en: string[]; ar: string[] } {
+  const bag = page.name && typeof page.name === "object" ? (page.name as Record<string, unknown>) : { any: page.name };
+  const names = [...Object.values(bag), page.slug]
+    .filter((v): v is string => typeof v === "string")
+    .map((v) => normalizeText(v).replace(/^(?:the|صفحه|الصفحه) /, "").replace(/ page$/, ""));
+  if (page.isHome) names.push("home", "رئيسيه");
+  if (page.kind === "product") names.push("product", "منتج");
+  const all = new Set<string>();
+  for (const name of names) {
+    // At least two letters; "الصفحه" alone names nothing.
+    if (name.length < 2 || name === "page" || name === "الصفحه" || name === "صفحه") continue;
+    all.add(name);
+    if (name === "about" || name === "contact") all.add(`${name} us`);
+    if (/^(about|contact) us$/.test(name)) all.add(name.slice(0, -3));
+  }
+  const list = [...all];
+  return { en: list.filter((n) => !/\p{Script=Arabic}/u.test(n)), ar: list.filter((n) => /\p{Script=Arabic}/u.test(n)).map((n) => n.replace(/^ال/, "")) };
+}
+
+const escapeRe = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * The page a website request names ("change the title on the About page",
+ * "حسّن صفحة من نحن"): exactly one of the store's pages, by its name or
+ * address with the word "page" beside it, and only when the request is about
+ * something on it (not a link that leads there). Else null, and the turn stays
+ * on the page the seller sees. The caller skips it when a section is selected
+ * and for the pages skill (adding, renaming, search texts). Pure.
+ */
+export function pageByCode(message: string, pages: readonly NamedPage[]): string | null {
+  const text = ` ${normalizeText(message).replace(/\bhomepage\b/g, "home page")} `;
+  const leads = has(text.trim(), DESTINATION_WORDS);
+  const about = (before: string | undefined, prefix = ""): boolean => {
+    // "to the About page" and "لصفحة من نحن": the place, unless a link or button leads there.
+    if (prefix === "ل" || before === "to" || before === "into") return !leads;
+    if (prefix === "ب" || prefix === "ف") return true;
+    return !before || ON_PAGE.has(before);
+  };
+  const matched = pages.filter((page) => {
+    const { en, ar } = pageAliases(page);
+    for (const alias of en) {
+      for (const m of text.matchAll(new RegExp(`(?: (\\S+))?(?: (?:the|my|our|your))? ${escapeRe(alias)} page(?= )`, "g"))) {
+        const before = m[1] && /^(the|my|our|your)$/.test(m[1]) ? undefined : m[1];
+        if (about(before)) return true;
+      }
+    }
+    for (const alias of ar) {
+      for (const m of text.matchAll(new RegExp(`(?: (\\S+))? (?:و)?(ل|ب|ف)?(?:ال|ل)?صفحه (?:ال)?${escapeRe(alias)}(?= )`, "gu"))) if (about(m[1], m[2])) return true;
+    }
+    return false;
+  });
+  return matched.length === 1 ? matched[0]!.id : null;
+}
+
 /** Products the agent proposes go live only when the seller says so; "don't publish" and "draft" win. */
 export function wantsPublish(message: string): boolean {
   const text = normalizeText(message);
@@ -279,6 +383,8 @@ export const EDIT_WITH_AI_ROUTER_SYSTEM = `You route one request of a shop owner
 - A change to the whole page or to several sections ("improve this page", "translate everything", "make all the buttons black") is route "site" with target "page", sectionId null and scope "page".
 - The store's logo, tab icon or home banners from a photo ("make this our logo") is route "brand".
 - A new page, a page's name, address or search texts, or the header menu's links is route "pages"; a section on a page stays "site".
+- A follow-up that names nothing ("make it bigger", "same for this", "كمان") is about what the recent chat was about: for the website, the section of "The last change" unless a section is selected.
+- When a request has several parts, pick the route and the part of its first change.
 - A question about the website or about selling more with it ("what should I improve?", "is my page good?") is route "advice". A request to make the change is "site", not "advice".
 - Use only ids from the outline. Never invent one.
 - Never name another website platform.
@@ -298,10 +404,32 @@ function pageContextLines(page: EditWithAiPageContext | undefined, selected: boo
   ];
 }
 
-export function editWithAiRouterText(input: { outlineText: string; message: string; imageCount: number; page?: EditWithAiPageContext; selected?: boolean }): string {
+type RecentTurns = readonly { role: "user" | "assistant"; text: string }[];
+
+/** The last turns for a small prompt: at most 4, one short line each. */
+function recentChat(history: RecentTurns | undefined): string[] {
+  const recent = (history ?? []).slice(-4).map((turn) => `${turn.role === "user" ? "Seller" : "You"}: ${oneLine(turn.text, 200)}`);
+  return recent.length ? [`Recent chat:\n${recent.join("\n")}`] : [];
+}
+
+/** Where the previous turn's change went, as the outline names it. */
+const lastChangeLine = (last: CodeTarget): string =>
+  last.kind === "page" ? `The last change was in the page section ${last.sectionId}.` : `The last change was in the ${last.kind}.`;
+
+export function editWithAiRouterText(input: {
+  outlineText: string;
+  message: string;
+  imageCount: number;
+  page?: EditWithAiPageContext;
+  selected?: boolean;
+  history?: RecentTurns;
+  /** Where the previous turn's change went (checked against the drafts). */
+  last?: CodeTarget | null;
+}): string {
   return [
     `Site outline:\n${input.outlineText}`,
-    [...pageContextLines(input.page, input.selected), input.imageCount ? `The seller attached ${input.imageCount} photo(s).` : "No photos attached."].join("\n"),
+    [...pageContextLines(input.page, input.selected), input.imageCount ? `The seller attached ${input.imageCount} photo(s).` : "No photos attached.", ...(input.last ? [lastChangeLine(input.last)] : [])].join("\n"),
+    ...recentChat(input.history),
     sellerInput(input.message),
   ].join("\n\n");
 }
@@ -397,7 +525,6 @@ export function editWithAiAdviceText(input: {
   history?: readonly { role: "user" | "assistant"; text: string }[];
 }): string {
   const { facts } = input;
-  const recent = (input.history ?? []).slice(-4).map((turn) => `${turn.role === "user" ? "Seller" : "You"}: ${oneLine(turn.text, 200)}`);
   return [
     `Site outline:\n${input.outlineText}`,
     [
@@ -406,7 +533,7 @@ export function editWithAiAdviceText(input: {
       `Counted by code: ${facts.sections} sections (${facts.codeSections} custom-code), ${facts.buttons} buttons, ${facts.photos} photos; the first section ${facts.firstSectionHasPhoto ? "has a" : "has no"} photo.`,
       `Sections found by their names: products ${found(facts.has.products)}; trust points ${found(facts.has.trust)}; customer reviews ${found(facts.has.reviews)}; FAQ ${found(facts.has.faq)}; newsletter ${found(facts.has.newsletter)}; contact ${found(facts.has.contact)}.`,
     ].join("\n"),
-    ...(recent.length ? [`Recent chat:\n${recent.join("\n")}`] : []),
+    ...recentChat(input.history),
     sellerInput(input.message),
   ].join("\n\n");
 }

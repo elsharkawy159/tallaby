@@ -15,7 +15,9 @@ import {
   type SiteOutlineEntry,
 } from "@workspace/store-sections/agent-server";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import type { StaffPermission } from "@workspace/lib/staff";
+import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
@@ -43,7 +45,9 @@ import {
   editWithAiRouterSchema,
   editWithAiRouterText,
   MAX_ADVICE_REPLY_LENGTH,
+  isFollowUpByCode,
   outOfReach,
+  pageByCode,
   pageFacts,
   pickTargetByCode,
   routeByCode,
@@ -55,7 +59,7 @@ import {
   type EditWithAiPageContext,
 } from "./edit-with-ai.lib";
 import { agentErrorKey, editWithAiContext, editWithAiRuntime, runStoreAgentTurn, storeTurnSummary, toProposalView } from "./edit-with-ai-agent.server";
-import { verifyEditWithAiAttachments } from "./edit-with-ai-files.server";
+import { loadSitePictures, verifyEditWithAiAttachments } from "./edit-with-ai-files.server";
 
 /**
  * "Edit with AI" (owner request 2026-11-26): the chat of the website editor's
@@ -72,7 +76,13 @@ import { verifyEditWithAiAttachments } from "./edit-with-ai-files.server";
  * selected section come from the client as ids only and must exist in those
  * drafts.
  *
- * Order of checks: the store is the session seller's and writable, the
+ * A follow-up that names nothing ("make it bigger") edits where the last
+ * change went (`lastTarget`, ids checked like the selection); a request that
+ * names another page ("on the About page") runs on that page, which the
+ * editor then opens. The model sees up to 3 of the turn's photos.
+ *
+ * Order of checks: the store is the session seller's (or shared with them,
+ * with `website.manage`; the owner's account pays) and writable, the
  * `editor_agent` switch, AI is set up, a burst limit, the input caps and the
  * attachments (uploaded, this seller's and store's, real type), the daily
  * cap, then 1 AI credit for a site turn (claimed before the edit call, given
@@ -102,17 +112,38 @@ const turnLimiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
 
 export const fail = <T>(error: EditWithAiError): EditWithAiResult<T> => ({ success: false, error });
 
-export type Access = { sellerId: string; storeId: string; userId: string; storeName: string };
+/** `sellerId` is the store owner's account (every query, cap and credit); `userId` is who is signed in, which for staff is someone else. */
+export type Access = { sellerId: string; storeId: string; userId: string; storeName: string; permissions: readonly StaffPermission[] };
 
 export async function access(storeId: unknown): Promise<Access | EditWithAiError> {
   try {
-    const found = await requireStore(String(storeId ?? ""), { forWrite: true });
-    return { sellerId: found.seller.sellerId, storeId: found.store.id, userId: found.seller.userId, storeName: found.store.name };
+    const found = await requireStoreOrStaff(String(storeId ?? ""), "website.manage", { forWrite: true });
+    return { sellerId: found.seller.sellerId, storeId: found.store.id, userId: found.actor.userId, storeName: found.store.name, permissions: found.actor.permissions };
   } catch (error) {
     if (!isAccessError(error)) throw error;
     return error.code === "store_read_only" ? "readOnly" : "notFound";
   }
 }
+
+/**
+ * What each part of the chat needs beside `website.manage`, the same as its
+ * dashboard page (F-09d). The website's own skills (theme, brand, pages) need
+ * nothing more; a skill that isn't listed is refused to staff.
+ */
+const SKILL_PERMISSIONS: Record<string, StaffPermission> = {
+  products: "products.manage",
+  settings: "store.settings",
+  shipping: "store.settings",
+  design: "website.manage",
+  brand: "website.manage",
+  pages: "website.manage",
+};
+
+/** Whether this person's role may use a skill in this store (the owner has every permission). Deny by default. */
+export const canUseSkill = (who: Pick<Access, "permissions">, skill: string): boolean => {
+  const needed = Object.hasOwn(SKILL_PERMISSIONS, skill) ? SKILL_PERMISSIONS[skill] : undefined;
+  return needed !== undefined && who.permissions.includes(needed);
+};
 
 /**
  * The platform kill switch (F-83c): a missing row means off. Edit with AI off
@@ -132,6 +163,7 @@ const REPLIES = {
   help: { ar: "ده مش بيتعمل من المحادثة دي. هتلاقيه في الصفحة دي من لوحة التحكم:", en: "I can't do that from this chat. You'll find it on this page of your dashboard:" },
   builder: { ar: "المتجر الجديد بيتعمل من منشئ المتاجر بالذكاء الاصطناعي. افتحه من هنا:", en: "A new store is made with the AI Store Builder. Open it here:" },
   translate: { ar: "أقدر أترجم كل الكلام اللي ملوش ترجمة في موقعك. شوف التكلفة واضغط ترجم.", en: "I can translate all the text on your site that has no translation yet. Check the cost and tap Translate." },
+  noPermission: { ar: "دورك في المتجر ده مش بيسمح بالتغيير ده. اطلبه من صاحب المتجر.", en: "Your role in this store can't change this. Ask the store owner." },
   translated: { ar: "كل الكلام في موقعك مترجم خلاص.", en: "All the text on your site is already translated." },
 } as const;
 
@@ -176,6 +208,13 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
     const code = routeByCode({ message: turn.message, hasFile: verified.files.length > 0, imageCount: verified.images.length + mentioned.length });
     /** This turn's uploads, and the store's own media the seller linked. */
     const turnMedia = async (): Promise<AgentMediaImage[]> => [...verified.images, ...(mentioned.length ? await ownMediaImages(sellerId, ownStoreId, mentioned) : [])];
+
+    // Staff: refused before any model call, cap or credit (the router's own pick is checked below too).
+    const refused = (route: string) => {
+      const skill = route === "import" ? "products" : route;
+      return Object.hasOwn(SKILL_PERMISSIONS, skill) && !canUseSkill(who, skill);
+    };
+    if (code && refused(code.route)) return { success: true, data: emptyView("help", REPLIES.noPermission[turn.uiLocale]) };
 
     // A products file never runs a model: the card opens the existing import with it.
     if (code?.route === "import") {
@@ -230,8 +269,11 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
     const locales = (editor.store.supportedLocales ?? []).filter((l): l is SiteLocale => l === "ar" || l === "en");
     // The language the canvas shows, only when it is one of the store's.
     const contentLocale: SiteLocale = turn.contentLocale && (turn.contentLocale === defaultLocale || locales.includes(turn.contentLocale)) ? turn.contentLocale : defaultLocale;
-    const page = turn.pageId ? editor.pages.find((p) => p.id === turn.pageId) : (editor.pages.find((p) => p.isHome) ?? editor.pages[0]);
-    if (!page) return fail("notFound");
+    const openPage = turn.pageId ? editor.pages.find((p) => p.id === turn.pageId) : (editor.pages.find((p) => p.isHome) ?? editor.pages[0]);
+    if (!openPage) return fail("notFound");
+    // "Change the title on the About page": that page, when nothing is selected on the open one.
+    const namedPageId = !turn.target && (!code || code.route === "site" || code.route === "advice") ? pageByCode(turn.message, editor.pages) : null;
+    const page = (namedPageId && editor.pages.find((p) => p.id === namedPageId)) || openPage;
     const pageContent = validatePageContent(page.draftContent ?? { sections: [] }, { serverChecks: CODE_SERVER_CHECKS });
     if (!pageContent.success) return fail("generic");
     const header = validChrome(editor.store.sharedHeader);
@@ -241,6 +283,8 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
     const outlineText = () => serializeSiteOutline({ page: outline, header: header ? siteOutlineEntry(header, defaultLocale) : null, footer: footer ? siteOutlineEntry(footer, defaultLocale) : null });
     // The canvas selection: ids only, used only when they are in the loaded drafts.
     const selected = selectedTarget(turn.target, pageContent.data.sections, !!header, !!footer);
+    // Where the previous turn's change went, checked the same way.
+    const last = selectedTarget(turn.lastTarget, pageContent.data.sections, !!header, !!footer);
     const withCredits = async (view: EditWithAiTurnView): Promise<EditWithAiTurnView> => ({ ...view, creditsRemaining: await meter.creditsLeft() });
 
     // Route and section: code first, else one cheap router call on the outline.
@@ -252,11 +296,16 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
       meter.model({
         schema: editWithAiRouterSchema,
         system: EDIT_WITH_AI_ROUTER_SYSTEM,
-        text: editWithAiRouterText({ outlineText: outlineText(), message: turn.message, imageCount: verified.images.length, page: pageContext, selected: !!selected }),
+        text: editWithAiRouterText({ outlineText: outlineText(), message: turn.message, imageCount: verified.images.length, page: pageContext, selected: !!selected, history: turn.history, last }),
         maxOutputTokens: ROUTER_OUTPUT_TOKENS,
       });
 
-    if (route === null || route === "site") {
+    // "Make it bigger": the selected section, else where the last change went. Every word is a look or a pronoun, so no router call.
+    const followUp = route === null && isFollowUpByCode(turn.message) ? (selected ?? last) : null;
+    if (followUp) {
+      route = "site";
+      target = followUp;
+    } else if (route === null || route === "site") {
       // A selected section is the target; else code picks it when it can.
       target = route === "site" ? (selected ?? pickTargetByCode({ message: turn.message, outline, hasHeader: !!header, hasFooter: !!footer })) : null;
       // Code can tell the request is about the whole page: no router call.
@@ -325,6 +374,8 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
       };
     }
 
+    if (route !== "site" && refused(route!)) return { success: true, data: await withCredits(emptyView("help", REPLIES.noPermission[turn.uiLocale])) };
+
     if (route !== "site") {
       emit({ type: "step", key: "proposing" });
       const answered = await storeTurn({
@@ -360,6 +411,8 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
     // Photos: this turn's uploads, and the store's media the seller linked in the message.
     const media = await turnMedia();
     const images: EditorAgentImage[] = media.map(({ src, label }) => ({ src, label }));
+    // The model looks at them too (content to use, or a look to follow); one that can't be read is only listed.
+    const pictures = await loadSitePictures(sellerId, ownStoreId, media);
 
     // The price comes from the credit table (F-136); a free feature takes nothing.
     // "Try with the stronger AI" (F-142i): only with the smart tier set up and code on; else a normal turn at the normal price.
@@ -388,6 +441,7 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
       page: pageContext,
       ...(pageSections && { pageSections }),
       images,
+      ...(pictures.length && { pictures }),
       allowImage: mediaImageCheck(media),
       // The code it writes is drawn and checked for looks; problems join the one retry (F-142h).
       checkRendered: agentLookCheck(sellerId, ownStoreId, { ...row, pageKind: page.kind ?? null }, contentLocale, defaultLocale, renderCache),
@@ -416,10 +470,10 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
     const creditsUsed = pointsUsed;
     // The code elements the ops wrote, rendered for the canvas exactly as the editor's own agent does.
     const previews = result.codeNodes.length
-      ? await renderAgentCodePreviews(sellerId, ownStoreId, { ...row, pageKind: page.kind ?? null }, contentLocale, defaultLocale, result.codeNodes, renderCache).catch(() => ({}))
+      ? await withinPreviewTime(renderAgentCodePreviews(sellerId, ownStoreId, { ...row, pageKind: page.kind ?? null }, contentLocale, defaultLocale, result.codeNodes.slice(0, MAX_TURN_PREVIEWS), renderCache))
       : {};
 
-    console.info("[edit-with-ai] turn", { storeId: ownStoreId, route: "site", target: target.kind, scope: result.target.scope ?? "section", applied: result.applied.length, rejected: rejected.length, calls: meter.calls, retried: result.retried, code: allowCode, escalated, images: images.length });
+    console.info("[edit-with-ai] turn", { storeId: ownStoreId, route: "site", target: target.kind, scope: result.target.scope ?? "section", applied: result.applied.length, rejected: rejected.length, calls: meter.calls, retried: result.retried, code: allowCode, escalated, images: images.length, pictures: pictures.length, otherPage: page.id !== openPage.id });
     const creditsRemaining = await meter.creditsLeft();
     if (abortSignal?.aborted) {
       await meter.refund();
@@ -431,7 +485,7 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
         reply: result.reply,
         route: "site",
         // The target the core checked the ops against (page scope marked), so the editor applies them the same way.
-        siteChanges: { pageId: page.id, target: result.target, ops: result.ops, applied: result.summary, previews, contentLocale },
+        siteChanges: { pageId: page.id, target: result.target, changed: changedPlace(result), ops: result.ops, applied: result.summary, previews, contentLocale },
         proposals: [],
         cards: [],
         suggestions: result.suggestions,
@@ -448,6 +502,24 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
     console.error("[edit-with-ai] failed", { storeId: ownStoreId });
     return fail("generic");
   }
+}
+
+/** A page-wide turn can change many code sections: the first ones are drawn here, the canvas draws the rest itself, as after a reload. */
+const MAX_TURN_PREVIEWS = 8;
+const PREVIEWS_TIMEOUT_MS = 6_000;
+
+/** Previews are a head start for the canvas, never a reason to lose or hold a finished answer. */
+async function withinPreviewTime<T extends object>(work: Promise<T>): Promise<T | Record<string, never>> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<Record<string, never>>((resolve) => (timer = setTimeout(() => resolve({}), PREVIEWS_TIMEOUT_MS)));
+  return Promise.race([work.catch(() => ({})), late]).finally(() => clearTimeout(timer));
+}
+
+/** The one place a turn's ops changed, for the next message ("make it bigger"); null for several places or a section that is gone. */
+function changedPlace(result: { target: { kind: "page" | "header" | "footer" }; applied: readonly { sectionId: string }[]; content: { sections: readonly SectionInstance[] } }): EditWithAiTargetInput | null {
+  if (result.target.kind !== "page") return { kind: result.target.kind };
+  const [sectionId, ...others] = new Set(result.applied.map((a) => a.sectionId));
+  return sectionId && !others.length && result.content.sections.some((s) => s.id === sectionId) ? { kind: "page", sectionId } : null;
 }
 
 type StoreRoute = "products" | "settings" | "shipping" | "design" | "brand" | "pages";

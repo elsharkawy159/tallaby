@@ -1,10 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentEvent } from "@workspace/agent/site";
 
 const mocks = vi.hoisted(() => ({
   /** "Try with the stronger AI" (F-142i): off unless a test turns it on. */
   smartTierAvailable: vi.fn(() => false),
   requireStore: vi.fn(),
+  /** A store shared with the session user (staff); null for the owner. */
+  resolveStaffStore: vi.fn(async (): Promise<unknown> => null),
+  loadPictures: vi.fn(async (): Promise<unknown[]> => []),
   isSwitchOn: vi.fn(),
   generateStructured: vi.fn(),
   checkDailyCap: vi.fn(),
@@ -22,7 +25,7 @@ const mocks = vi.hoisted(() => ({
   runStoreAgentTurn: vi.fn(),
   confirmAction: vi.fn(),
   cancelAction: vi.fn(),
-  pendingPublishes: vi.fn(),
+  pendingActionOf: vi.fn(),
   revalidate: vi.fn(),
   collectUntranslated: vi.fn(),
   /** `DRAG_DROP_AI_AVAILABLE`: the editor's AI translation; the translate card shows only while it is on. */
@@ -39,6 +42,7 @@ class FakeAccessError extends Error {
 
 vi.mock("@/lib/auth/require-seller.server", () => ({
   requireStore: mocks.requireStore,
+  resolveStaffStore: mocks.resolveStaffStore,
   isAccessError: (error: unknown) => error instanceof FakeAccessError,
 }));
 vi.mock("@workspace/ai", () => ({
@@ -77,6 +81,7 @@ vi.mock("../../server/agent-images.server", () => ({
 }));
 vi.mock("./edit-with-ai-files.server", () => ({
   verifyEditWithAiAttachments: mocks.verify,
+  loadSitePictures: mocks.loadPictures,
   signEditWithAiUploads: mocks.signUploads,
   signEditWithAiFileLink: mocks.fileLink,
 }));
@@ -84,7 +89,7 @@ vi.mock("./edit-with-ai-agent.server", () => ({
   agentErrorKey: () => "actionFailed",
   editWithAiContext: (input: Record<string, unknown>) => ({ ...input, source: "in_app" }),
   editWithAiRuntime: () => ({ confirmAction: mocks.confirmAction, cancelAction: mocks.cancelAction }),
-  pendingPublishes: mocks.pendingPublishes,
+  pendingActionOf: mocks.pendingActionOf,
   runStoreAgentTurn: mocks.runStoreAgentTurn,
   storeTurnSummary: (input: { route?: string; images: { src: string; path?: string }[] }) =>
     input.route === "brand" ? `media: ${input.images.map((i) => i.path).join(" ")}` : `photos: ${input.images.map((i) => i.src).join(" ")}`,
@@ -153,7 +158,7 @@ const editorData = () => ({
   designSystem: { colors: {}, typography: {}, spacing: {}, version: 1 },
   pages: [
     { id: PAGE_ID, isHome: true, kind: "page", name: { ar: "الرئيسية", en: "Home" }, draftVersion: 7, draftContent: { sections: [heroSection(), faqSection()] } },
-    { id: ABOUT_ID, isHome: false, kind: "page", draftVersion: 2, draftContent: { sections: [aboutSection()] } },
+    { id: ABOUT_ID, isHome: false, kind: "page", slug: "about", name: { ar: "من نحن", en: "About" }, draftVersion: 2, draftContent: { sections: [aboutSection()] } },
   ],
 });
 
@@ -208,6 +213,135 @@ describe("editWithAiTurn", () => {
     // The credits left are read after the claim settled.
     expect(mocks.getAiCreditStatus.mock.invocationCallOrder[0]!).toBeGreaterThan(mocks.claimAiCredits.mock.invocationCallOrder[0]!);
     expect(mocks.revalidate).toHaveBeenCalledWith(`/stores/${STORE_ID}/website/media`);
+  });
+
+  describe("follow-ups, other pages and photos (F-153)", () => {
+    const noPhotos = () => mocks.verify.mockResolvedValue({ ok: true, images: [], files: [], recorded: false });
+    const faqText = { op: "set_text", sectionId: "s-faq", nodeId: "n-ftext", prop: "text", ar: "استرجاع", en: "Returns" };
+
+    it("says where the change went, and 'make it bigger' then edits that place with one call", async () => {
+      noPhotos();
+      mocks.generateStructured.mockResolvedValue(editAnswer([faqText]));
+      const first = await editWithAiTurn(STORE_ID, input({ message: "make the Returns section shorter", attachments: [] }));
+      if (!first.success) throw new Error(first.error);
+      expect(first.data.siteChanges!.changed).toEqual({ kind: "page", sectionId: "s-faq" });
+      mocks.generateStructured.mockClear();
+      const next = await editWithAiTurn(STORE_ID, input({ message: "make it bigger", attachments: [], lastTarget: first.data.siteChanges!.changed! }));
+      expect(next).toMatchObject({ success: true, data: { siteChanges: { target: { kind: "page", sectionId: "s-faq" } } } });
+      expect(mocks.generateStructured).toHaveBeenCalledTimes(1);
+      // A section selected now wins over the last change.
+      mocks.generateStructured.mockResolvedValue(editAnswer([IMAGE_OP]));
+      const selected = await editWithAiTurn(STORE_ID, input({ message: "make it bigger", attachments: [], lastTarget: { kind: "page", sectionId: "s-faq" }, target: { kind: "page", sectionId: "s-hero" } }));
+      expect(mocks.generateStructured.mock.calls.at(-1)![0].content[0].text).toContain("TREE SECTION s-hero");
+      expect(selected.success).toBe(true);
+    });
+
+    it("a last change that is gone is no target: the router decides, with the recent chat", async () => {
+      noPhotos();
+      mocks.generateStructured.mockResolvedValue({ object: { route: "none", reply: "Which part?", target: null, sectionId: null, scope: null }, cached: false });
+      await editWithAiTurn(STORE_ID, input({ message: "make it bigger", attachments: [], lastTarget: { kind: "page", sectionId: "s-gone" }, history: [{ role: "user", text: "remove the FAQ" }] }));
+      const text = mocks.generateStructured.mock.calls[0]![0].content[0].text as string;
+      expect(text).toContain('Seller: "remove the FAQ"');
+      expect(text).not.toContain("s-gone");
+      expect(await editWithAiTurn(STORE_ID, input({ lastTarget: { kind: "page", sectionId: "../x" } }))).toEqual({ success: false, error: "invalidInput" });
+    });
+
+    it("changed is null for several sections, and a new section's id is the one the editor gets", async () => {
+      noPhotos();
+      mocks.generateStructured.mockResolvedValue(editAnswer([faqText, { op: "set_text", sectionId: "s-hero", nodeId: "n-title", prop: "text", ar: "أهلا", en: "Hi" }]));
+      const both = await editWithAiTurn(STORE_ID, input({ message: "improve the whole page", attachments: [] }));
+      expect(both).toMatchObject({ success: true, data: { siteChanges: { changed: null } } });
+      const FILE = '<div class="x">Hi</div>\n{% schema %}\n{"name":"Hello","settings":[]}\n{% endschema %}';
+      mocks.generateStructured.mockResolvedValue(editAnswer([{ op: "add_code_section", file: FILE, name: "Hello" }]));
+      const added = await editWithAiTurn(STORE_ID, input({ message: "add a new section that says hi", attachments: [] }));
+      if (!added.success || !added.data.siteChanges) throw new Error("expected ops");
+      const { ops, target, changed } = added.data.siteChanges;
+      const applied = applySectionOps({ sections: [heroSection(), faqSection()] } as unknown as Parameters<typeof applySectionOps>[0], ops, { target, defaultLocale: "ar", allowCode: true });
+      expect(changed).toEqual({ kind: "page", sectionId: applied.applied[0]!.sectionId });
+    });
+
+    it("runs on the page the request names and returns its id; a selection keeps the open page", async () => {
+      noPhotos();
+      mocks.generateStructured.mockResolvedValue(editAnswer([{ op: "set_text", sectionId: "s-about", nodeId: "n-atext", prop: "text", ar: "منذ 2015", en: "Since 2015" }]));
+      const result = await editWithAiTurn(STORE_ID, input({ message: "change the Our story section on the About page", attachments: [], pageId: PAGE_ID }));
+      expect(result).toMatchObject({ success: true, data: { siteChanges: { pageId: ABOUT_ID, target: { kind: "page", sectionId: "s-about" }, changed: { kind: "page", sectionId: "s-about" } } } });
+      mocks.generateStructured.mockClear();
+      await editWithAiTurn(STORE_ID, input({ message: "make this section like the one on the About page", attachments: [], pageId: PAGE_ID, target: { kind: "page", sectionId: "s-hero" } }));
+      expect(mocks.generateStructured.mock.calls[0]![0].content[0].text).toContain("TREE SECTION s-hero");
+    });
+
+    it("shows the model the turn's own photos; without readable ones the turn still runs", async () => {
+      const data = new Uint8Array([1]);
+      mocks.loadPictures.mockResolvedValueOnce([{ src: PHOTO, data, mediaType: "image/jpeg" }]);
+      expect((await editWithAiTurn(STORE_ID, input())).success).toBe(true);
+      const call = mocks.generateStructured.mock.calls[0]![0];
+      expect(mocks.loadPictures).toHaveBeenCalledWith(expect.any(String), STORE_ID, [expect.objectContaining({ path: "s/t/new.jpg", src: PHOTO })]);
+      expect(call.content[1]).toEqual({ type: "image", data, mediaType: "image/jpeg" });
+      expect(call.mediaResolution).toBe("low");
+      expect(call.content[0].text).toContain(`1. ${PHOTO}`);
+      expect(await editWithAiTurn(STORE_ID, input())).toMatchObject({ success: true, data: { creditsUsed: 1 } });
+    });
+  });
+
+  describe("staff of a shared store (F-153)", () => {
+    const staff = (permissions: string[]) =>
+      mocks.resolveStaffStore.mockImplementation(async () => ({
+        actor: { userId: "staff-1", kind: "staff", role: "website", permissions },
+        seller: { sellerId: "owner-1", userId: "staff-1" },
+        store: { id: STORE_ID, name: "متجري" },
+      }));
+    beforeEach(() => mocks.verify.mockResolvedValue({ ok: true, images: [], files: [], recorded: false }));
+    afterEach(() => mocks.resolveStaffStore.mockImplementation(async () => null));
+
+    it("edits the website on the owner's account", async () => {
+      staff(["website.manage", "media.manage"]);
+      mocks.generateStructured.mockResolvedValue(editAnswer([{ op: "set_text", sectionId: "s-hero", nodeId: "n-title", prop: "text", ar: "أهلا", en: "Hi" }]));
+      expect(await editWithAiTurn(STORE_ID, input({ message: "change the hero text", attachments: [] }))).toMatchObject({ success: true, data: { creditsUsed: 1 } });
+      expect(mocks.resolveStaffStore).toHaveBeenCalledWith(STORE_ID, "website.manage", { forWrite: true });
+      expect(mocks.getStoreForEditor).toHaveBeenCalledWith("owner-1", STORE_ID);
+      expect(mocks.claimAiCredits).toHaveBeenCalledWith("owner-1", "edit_with_ai", 1);
+      expect(mocks.requireStore).not.toHaveBeenCalled();
+    });
+
+    it("can't ask for products, settings or shipping without that permission: no model call, no charge", async () => {
+      staff(["website.manage", "media.manage"]);
+      for (const message of ["add product shirt price 200", "set my whatsapp number to 01000000000", "shipping to cairo 50"]) {
+        const result = await editWithAiTurn(STORE_ID, input({ message, attachments: [] }));
+        expect(result, message).toMatchObject({ success: true, data: { route: "help", proposals: [], creditsUsed: 0, reply: expect.stringContaining("Ask the store owner") } });
+      }
+      expect(mocks.generateStructured).not.toHaveBeenCalled();
+      // The router's own pick is checked too, before the skill is charged or run.
+      mocks.generateStructured.mockResolvedValue({ object: { route: "products", reply: null, target: null, sectionId: null, scope: null }, cached: false });
+      expect(await editWithAiTurn(STORE_ID, input({ message: "a new shirt for 200", attachments: [] }))).toMatchObject({ success: true, data: { route: "help" } });
+      expect(mocks.runStoreAgentTurn).not.toHaveBeenCalled();
+      expect(mocks.claimAiCredits).not.toHaveBeenCalled();
+    });
+
+    it("confirms, cancels and uploads only what the role may change", async () => {
+      staff(["website.manage", "media.manage"]);
+      const id = "act_abcdefghijklmnopqrstuvwx";
+      for (const skill of ["products", "settings", "shipping", "unknown"]) {
+        mocks.pendingActionOf.mockResolvedValue({ skill, publishes: false });
+        expect(await confirmEditWithAiAction(STORE_ID, id), skill).toEqual({ success: false, error: "notFound" });
+        expect(await cancelEditWithAiAction(STORE_ID, id), skill).toEqual({ success: false, error: "notFound" });
+      }
+      expect(mocks.confirmAction).not.toHaveBeenCalled();
+      expect(mocks.cancelAction).not.toHaveBeenCalled();
+      expect(await editWithAiImportFile(STORE_ID, "x")).toEqual({ success: false, error: "notFound" });
+      expect(await createEditWithAiUploads(STORE_ID, { files: [{ kind: "file", type: "text/csv", size: 10, name: "p.csv" }] })).toEqual({ success: false, error: "uploadUnavailable" });
+      expect(mocks.signUploads).not.toHaveBeenCalled();
+
+      mocks.pendingActionOf.mockResolvedValue({ skill: "design", publishes: false });
+      mocks.confirmAction.mockResolvedValue({ actionId: id, tool: "set_palette", result: {}, creditsCharged: 0, replayed: false });
+      expect((await confirmEditWithAiAction(STORE_ID, id)).success).toBe(true);
+      expect(mocks.confirmAction.mock.calls[0]![0]).toMatchObject({ sellerId: "owner-1", userId: "staff-1" });
+    });
+
+    it("a manager's product permission is enough", async () => {
+      staff(["website.manage", "products.manage"]);
+      mocks.runStoreAgentTurn.mockResolvedValue({ text: "ok", proposals: [], rejected: [], steps: 1 });
+      expect(await editWithAiTurn(STORE_ID, input({ message: "add product shirt price 200", attachments: [] }))).toMatchObject({ success: true, data: { route: "products" } });
+    });
   });
 
   it("has no action that saves a draft or undoes one any more", () => {
@@ -356,7 +490,7 @@ describe("editWithAiTurn", () => {
 
     it("code tells a page-wide request: one call that reads every section and edits several", async () => {
       noFiles();
-      mocks.generateStructured.mockResolvedValue({ object: { ...editAnswer(BOTH).object, suggestions: ["Make the headline shorter", "x".repeat(61), "Make the headline shorter", "<b>Add</b> trust points", "Four", "Five"] }, cached: false });
+      mocks.generateStructured.mockResolvedValue({ object: { ...editAnswer(BOTH).object, suggestions: ["Make the headline shorter", "x".repeat(81), "Make the headline shorter", "<b>Add</b> trust points", "Four", "Five"] }, cached: false });
       const result = await editWithAiTurn(STORE_ID, input({ message: "make all buttons and texts clearer", attachments: [] }));
       if (!result.success || !result.data.siteChanges) throw new Error("expected ops");
       // No router call: code knew it was the website and the whole page.
@@ -753,7 +887,7 @@ describe("editWithAiTurn", () => {
     expect(mocks.claimAiCredits).not.toHaveBeenCalled();
     expect(mocks.generateStructured).not.toHaveBeenCalled();
     expect(mocks.runStoreAgentTurn).not.toHaveBeenCalled();
-    expect(mocks.pendingPublishes).not.toHaveBeenCalled();
+    expect(mocks.pendingActionOf).not.toHaveBeenCalled();
     expect(mocks.confirmAction).not.toHaveBeenCalled();
     expect(mocks.cancelAction).not.toHaveBeenCalled();
   });
@@ -875,7 +1009,7 @@ describe("confirmEditWithAiAction", () => {
   });
 
   it("runs the seller's own pending action through the core, free (the message paid)", async () => {
-    mocks.pendingPublishes.mockResolvedValue(true);
+    mocks.pendingActionOf.mockResolvedValue({ skill: "products", publishes: true });
     mocks.confirmAction.mockResolvedValue({ actionId: "act_x", tool: "create_product", result: { productId: "p" }, creditsCharged: 0, replayed: false });
     const result = await confirmEditWithAiAction(STORE_ID, "act_abcdefghijklmnopqrstuvwx");
     expect(result).toEqual({ success: true, data: { tool: "create_product", result: { productId: "p" }, creditsUsed: 0, creditsRemaining: 40 } });
@@ -886,7 +1020,7 @@ describe("confirmEditWithAiAction", () => {
   });
 
   it("treats another seller's or store's action as missing", async () => {
-    mocks.pendingPublishes.mockResolvedValue(null);
+    mocks.pendingActionOf.mockResolvedValue(null);
     expect(await confirmEditWithAiAction(STORE_ID, "act_abcdefghijklmnopqrstuvwx")).toEqual({ success: false, error: "notFound" });
     expect(mocks.confirmAction).not.toHaveBeenCalled();
   });

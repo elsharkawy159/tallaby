@@ -105,14 +105,22 @@ export async function runStoreAgentTurn(
 }
 
 /**
- * Whether a pending action of THIS seller and store, made by this chat,
- * would publish: read from the stored card the code built at proposal time
- * (never from the client), so Confirm does what the card said.
+ * A pending action of THIS seller and store, made by this chat: its skill (the
+ * permission it needs) and whether it would publish, read from the stored card
+ * the code built at proposal time (never from the client), so Confirm does
+ * what the card said. Null for any other action.
  */
-export async function pendingPublishes(ctx: Pick<AgentContext, "sellerId" | "storeId">, actionId: string): Promise<boolean | null> {
+export async function pendingActionOf(ctx: Pick<AgentContext, "sellerId" | "storeId">, actionId: string): Promise<{ skill: string; publishes: boolean } | null> {
   const action = await dbPendingStore.get(actionId);
   if (!action || action.sellerId !== ctx.sellerId || action.storeId !== ctx.storeId || action.source !== "in_app") return null;
-  return action.card.lines.some((line) => line.key === GOES_LIVE_LINE);
+  // The stored action keeps its tool; the registry says which skill it is. A tool that no longer exists can't run.
+  let skill: string;
+  try {
+    skill = createAgentRegistry().tool(action.tool).skill;
+  } catch {
+    return null;
+  }
+  return { skill, publishes: action.card.lines.some((line) => line.key === GOES_LIVE_LINE) };
 }
 
 export function agentErrorKey(error: unknown): EditWithAiError {

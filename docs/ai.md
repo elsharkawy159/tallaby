@@ -103,6 +103,14 @@ Every AI edit of the website runs on one engine, `@workspace/agent/site` (spec `
 
 A new AI site feature uses the meter and the runner. It never calls `generateStructured`, claims points or checks the cap by hand.
 
+### What a turn reads (F-153, 2026-12-25)
+
+- **Page-wide turns read Liquid sections by their settings.** `serializePageSections` shows a tree section by its elements and a Liquid section by its settings and blocks, never its file, in the same 32 KB budget. Only the settings ops run on those sections, and their values never start a look retry. At most 8 previews are drawn per turn (6 s limit); the canvas draws the rest.
+- **Photos are looked at.** A site turn sends up to 3 of its own photos (this store's media, small JPEGs) with `mediaResolution: "low"`, about 280 tokens each (~$0.0001). They are part of the result-cache key. One that can't be read in 5 s is left out. The price is unchanged; the live cost is not measured yet.
+- **Follow-ups cost no router call.** "Make it bigger" (`isFollowUpByCode`: every word is a pronoun or a look) edits the selected section, else where the last change went (`lastTarget`). Anything else goes to the router with at most 4 recent lines of 200 characters.
+- **Another page by name.** `pageByCode` runs the turn on the page the request names, with no model call.
+- **Staff** (`website.manage`) use the owner's points and caps. Products need `products.manage`; settings and shipping need `store.settings`; without it code answers before any call or charge, and a card can't be confirmed either.
+
 ### Streaming and the shared chat (F-142 batch B)
 
 - **Server.** `streamStructured` is `generateStructured` with partial objects: same logs, cache and price. Both take `abortSignal`. The site meter uses `streamStructured`, so a turn's reply can stream at no extra cost.

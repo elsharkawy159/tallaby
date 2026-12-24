@@ -14,9 +14,9 @@ import {
   type EditWithAiUpload,
   type EditWithAiUploadsInput,
 } from "./edit-with-ai.dto";
-import { agentErrorKey, editWithAiContext, editWithAiRuntime, pendingPublishes } from "./edit-with-ai-agent.server";
+import { agentErrorKey, editWithAiContext, editWithAiRuntime, pendingActionOf } from "./edit-with-ai-agent.server";
 import { signEditWithAiFileLink, signEditWithAiUploads } from "./edit-with-ai-files.server";
-import { access, fail, runEditWithAiSurface, switchOn } from "./edit-with-ai-turn.server";
+import { access, canUseSkill, fail, runEditWithAiSurface, switchOn } from "./edit-with-ai-turn.server";
 
 /**
  * "Edit with AI" (owner request 2026-11-26): the chat of the website editor's
@@ -55,6 +55,8 @@ export async function createEditWithAiUploads(storeId: string, input: EditWithAi
     if (!actionLimiter.check(`edit-ai-upload:${who.sellerId}`)) return fail("rateLimited");
     const parsed = editWithAiUploadsInputSchema.safeParse(input);
     if (!parsed.success) return fail("invalidInput");
+    // Products files only feed the products import.
+    if (parsed.data.files.some((file) => file.kind === "file") && !canUseSkill(who, "products")) return fail("uploadUnavailable");
     const signed = await signEditWithAiUploads(who.sellerId, who.storeId, parsed.data.files);
     if (!signed.ok) return fail(signed.error === "unavailable" ? "uploadUnavailable" : "attachmentInvalid");
     return { success: true, data: signed.uploads };
@@ -68,6 +70,7 @@ export async function createEditWithAiUploads(storeId: string, input: EditWithAi
 export async function editWithAiImportFile(storeId: string, fileRef: string): Promise<EditWithAiResult<{ url: string; name: string; type: string }>> {
   const who = await access(storeId);
   if (typeof who === "string") return fail(who);
+  if (!canUseSkill(who, "products")) return fail("notFound");
   try {
     if (!(await switchOn())) return fail("notFound");
     if (!actionLimiter.check(`edit-ai-file:${who.sellerId}`)) return fail("rateLimited");
@@ -91,9 +94,10 @@ export async function confirmEditWithAiAction(storeId: string, actionId: string)
     if (!(await switchOn())) return fail("notFound");
     if (!actionLimiter.check(`edit-ai-confirm:${who.sellerId}`)) return fail("rateLimited");
     if (!actionIdSchema.safeParse(actionId).success) return fail("invalidInput");
-    const publishes = await pendingPublishes({ sellerId: who.sellerId, storeId: who.storeId }, actionId);
-    if (publishes === null) return fail("notFound");
-    const ctx = editWithAiContext({ sellerId: who.sellerId, storeId: who.storeId, userId: who.userId, locale: "ar", publishProducts: publishes });
+    // The card's own skill decides the permission: a staff member can't confirm a change their role couldn't ask for.
+    const pending = await pendingActionOf({ sellerId: who.sellerId, storeId: who.storeId }, actionId);
+    if (!pending || !canUseSkill(who, pending.skill)) return fail("notFound");
+    const ctx = editWithAiContext({ sellerId: who.sellerId, storeId: who.storeId, userId: who.userId, locale: "ar", publishProducts: pending.publishes });
     const done = await editWithAiRuntime(who.sellerId, who.storeId).confirmAction(ctx, actionId);
     console.info("[edit-with-ai] confirmed", { storeId: who.storeId, tool: done.tool, credits: done.creditsCharged, replayed: done.replayed });
     const billing = await getBillingState().catch(() => null);
@@ -112,6 +116,8 @@ export async function cancelEditWithAiAction(storeId: string, actionId: string):
     if (!(await switchOn())) return fail("notFound");
     if (!actionLimiter.check(`edit-ai-cancel:${who.sellerId}`)) return fail("rateLimited");
     if (!actionIdSchema.safeParse(actionId).success) return fail("invalidInput");
+    const pending = await pendingActionOf({ sellerId: who.sellerId, storeId: who.storeId }, actionId);
+    if (!pending || !canUseSkill(who, pending.skill)) return fail("notFound");
     const ctx = editWithAiContext({ sellerId: who.sellerId, storeId: who.storeId, userId: who.userId, locale: "ar", publishProducts: false });
     await editWithAiRuntime(who.sellerId, who.storeId).cancelAction(ctx, actionId);
     return { success: true, data: null };

@@ -72,6 +72,8 @@ export const editWithAiInputSchema = z
     pageId: z.uuid().optional(),
     /** The section the seller selected on the canvas; a site turn then edits it. */
     target: editWithAiTargetSchema.optional(),
+    /** Where the previous turn's change went (`siteChanges.changed`), so "make it bigger" has a target; ids only, checked against the drafts. */
+    lastTarget: editWithAiTargetSchema.optional(),
     /** The language the canvas shows; the store's default language when it isn't one of the store's. */
     contentLocale: locale.optional(),
     history: z
@@ -202,8 +204,11 @@ export type EditWithAiTurnView = {
    * step (`applyAgentTurn`); nothing was written. Null when no op applied.
    */
   siteChanges: {
+    /** The page the ops belong to: the request's page, or another one it named ("on the About page"), which the editor then opens. */
     pageId: string;
     target: AgentTarget;
+    /** The one place the ops changed: the header, the footer or a page section that still exists (a new one by its new id); null for several. Sent back as the next turn's `lastTarget`. */
+    changed: EditWithAiTargetInput | null;
     /** The ops, in order, already validated and normalised against the saved drafts. */
     ops: SectionOp[];
     /** One line per op, in the seller's dashboard language. */
