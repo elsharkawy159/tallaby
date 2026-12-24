@@ -14,7 +14,7 @@
  */
 import { z } from "zod";
 import { buildKashierOrderReference, parseKashierOrderReference, verifyKashierWebhookSignature } from "../kashier/kashier.lib";
-import { verifyPaymobTransactionHmac } from "../paymob/paymob.lib";
+import { paymobMerchantOrderId, verifyPaymobTransactionHmac } from "../paymob/paymob.lib";
 import type { PaymobTransactionObj } from "../paymob/paymob.types";
 import { isTallabyPayFeePayer, type TallabyPayFeePayer } from "../tallaby-pay/fee.lib";
 
@@ -517,7 +517,7 @@ export function parsePaymobWebhook(req: GatewayWebhookRequest, secret: PaymobSec
   if (body?.type && body.type !== "TRANSACTION") return { kind: "ignored" };
   // Refunds and voids arrive as transactions too; refunds stay out of scope (D3).
   if (obj.is_refunded || obj.is_voided || obj.has_parent_transaction) return { kind: "ignored" };
-  const reference = obj.merchant_order_id;
+  const reference = paymobMerchantOrderId(obj);
   if (!reference || typeof obj.amount_cents !== "number") return { kind: "invalid_payload" };
   return {
     kind: "event",

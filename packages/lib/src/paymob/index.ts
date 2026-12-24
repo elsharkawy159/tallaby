@@ -3,6 +3,7 @@ export {
   amountToCents,
   buildBillingData,
   buildTransactionHmacPayload,
+  paymobMerchantOrderId,
   splitFullName,
   verifyPaymobTransactionHmac,
 } from './paymob.lib'

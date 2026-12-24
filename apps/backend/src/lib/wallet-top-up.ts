@@ -9,6 +9,7 @@ import type {
   PaymobTransactionObj,
   PaymobWebhookBody,
 } from '@workspace/lib/paymob'
+import { paymobMerchantOrderId } from '@workspace/lib/paymob'
 
 /**
  * Applies a verified Paymob transaction to a wallet top-up.
@@ -61,7 +62,7 @@ export async function handleWalletTopUpWebhook(
   transaction: PaymobTransactionObj,
   body: PaymobWebhookBody
 ): Promise<WalletTopUpWebhookResult> {
-  const topUpId = parseTopUpReference(transaction.merchant_order_id)
+  const topUpId = parseTopUpReference(paymobMerchantOrderId(transaction))
   if (!topUpId) return { outcome: 'not_found' }
 
   const topUp = await db.query.walletTopUps.findFirst({

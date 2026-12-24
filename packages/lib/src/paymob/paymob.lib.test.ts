@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildBillingData,
   buildTransactionHmacPayload,
+  paymobMerchantOrderId,
   verifyPaymobTransactionHmac,
 } from './paymob.lib'
 import type { PaymobTransactionObj } from './paymob.types'
@@ -58,5 +59,16 @@ describe('paymob HMAC', () => {
     expect(
       verifyPaymobTransactionHmac(sampleTransaction, 'invalid-hmac', 'test-secret')
     ).toBe(false)
+  })
+})
+
+describe('paymobMerchantOrderId', () => {
+  it('reads the reference from order.merchant_order_id, where Paymob sends it', () => {
+    expect(paymobMerchantOrderId({ order: { id: 1, merchant_order_id: 'stopup_x' } })).toBe('stopup_x')
+  })
+  it('prefers a top-level merchant_order_id and rejects empty values', () => {
+    expect(paymobMerchantOrderId({ merchant_order_id: 'top', order: { id: 1, merchant_order_id: 'nested' } })).toBe('top')
+    expect(paymobMerchantOrderId({ order: { id: 1 } })).toBeNull()
+    expect(paymobMerchantOrderId({ merchant_order_id: '', order: { id: 1, merchant_order_id: '' } })).toBeNull()
   })
 })

@@ -147,3 +147,13 @@ function normalizePhoneNumber(phone: string): string {
 
   return `+${trimmed}`
 }
+
+/**
+ * The merchant reference (our `special_reference`) of a Paymob transaction callback. Paymob sends
+ * it as `obj.order.merchant_order_id` (checked on a live transaction 2026-12-24); a top-level
+ * `merchant_order_id` is read first for any older payload shape.
+ */
+export function paymobMerchantOrderId(obj: Pick<PaymobTransactionObj, 'merchant_order_id' | 'order'>): string | null {
+  const reference = obj.merchant_order_id || obj.order?.merchant_order_id
+  return typeof reference === 'string' && reference.length > 0 ? reference : null
+}

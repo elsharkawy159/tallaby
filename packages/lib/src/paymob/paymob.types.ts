@@ -59,7 +59,8 @@ export interface PaymobTransactionObj {
   is_refunded: boolean
   is_standalone_payment: boolean
   is_voided: boolean
-  order: { id: number }
+  /** Paymob puts the merchant reference (special_reference) here, not at the top level. */
+  order: { id: number; merchant_order_id?: string | null }
   owner: number
   pending: boolean
   source_data: {

@@ -17,6 +17,7 @@ import {
   getPaymobConfig,
   isPaymobConfigured,
   verifyPaymobTransactionHmac,
+  paymobMerchantOrderId,
 } from '@workspace/lib/paymob'
 import { fulfillDigitalOrderItems } from '@workspace/lib/digital'
 import { paymobTopUpStatus, parseStoreTopUpReference } from '@workspace/lib/store-wallet'
@@ -163,8 +164,9 @@ app.post('/webhook', async (c) => {
       return c.json({ error: 'Invalid HMAC' }, 400)
     }
 
-    const reference = transaction.merchant_order_id
+    const reference = paymobMerchantOrderId(transaction)
     if (!reference) {
+      console.error('Paymob webhook without a merchant order reference', { transactionId: transaction.id })
       return c.json({ error: 'Missing merchant order reference' }, 400)
     }
 
