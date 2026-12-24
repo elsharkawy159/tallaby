@@ -40,6 +40,9 @@
  *   `padding-right`, `border-left`, `text-align: left`, `float: right`, or a
  *   `left`/`right` offset without its pair in the same rule): the store is also
  *   shown right to left, where they land on the wrong side.
+ * - `look_hover_only`: something shown only on `:hover` (opacity, visibility
+ *   or display turned on, outside `@media (hover: hover)`) while its normal
+ *   state hides it: phones have no hover, so it never appears there.
  *
  * - `look_hardcoded_text`: words written into the template's HTML instead of
  *   a setting (or the `t` filter): the seller can't change them without code,
@@ -61,6 +64,7 @@ export type LookIssue = {
     | "look_fixed_width"
     | "look_cramped_phone"
     | "look_physical_sides"
+    | "look_hover_only"
     | "look_hardcoded_text";
   message: string;
 };
@@ -284,6 +288,17 @@ function splitTracks(value: string): string[] | null {
   return out.some((t) => /^repeat\(/i.test(t)) ? null : out;
 }
 
+const HOVER = /:hover\b/i;
+const HOVER_ALL = /:hover\b/gi;
+const HOVER_QUERY = /\bhover\s*:\s*hover\b/i;
+const ZERO = /^\s*0(?:\.0+)?\s*$/;
+const hides = (prop: string, value: string) =>
+  (prop === "opacity" && ZERO.test(value)) || (prop === "visibility" && /^\s*hidden\b/i.test(value)) || (prop === "display" && /^\s*none\b/i.test(value));
+const shows = (prop: string, value: string) =>
+  (prop === "opacity" && !ZERO.test(value)) || (prop === "visibility" && /^\s*visible\b/i.test(value)) || (prop === "display" && !/^\s*none\b/i.test(value));
+/** A selector compared as text: one space between parts, no space around combinators. */
+const normSelector = (sel: string) => sel.replace(/\s*([>+~])\s*/g, "$1").replace(/\s+/g, " ").trim();
+
 function parseCss(css: string): Root | null {
   try {
     return postcss.parse(css);
@@ -304,6 +319,8 @@ function screenIssues(css: string, html: string): LookIssue[] {
   const fixed: string[] = [];
   const cramped: string[] = [];
   const physical = new Set<string>();
+  const hidden = new Set<string>();
+  const hoverShown: string[] = [];
 
   // Desktop-first: a value that a narrow-screen query sets again for the same selector is not the phone value.
   const narrowed = new Set<string>();
@@ -331,6 +348,12 @@ function screenIssues(css: string, html: string): LookIssue[] {
     if ((prop === "max-width" || prop === "max-inline-size") && !/^\s*(?:none|100%|initial|unset)\s*$/i.test(value)) capped = true;
     if (CAP_VALUE.test(value) && /(?:^|-)(?:width|inline-size|columns)$/.test(prop)) capped = true;
 
+    const rule = decl.parent?.type === "rule" ? (decl.parent as Rule) : null;
+    if (rule && hides(prop, value)) for (const sel of rule.selectors) if (!HOVER.test(sel)) hidden.add(normSelector(sel));
+    if (rule && shows(prop, value) && !atRulesOf(decl).some((a) => HOVER_QUERY.test(a.params))) {
+      for (const sel of rule.selectors) if (HOVER.test(sel)) hoverShown.push(sel);
+    }
+
     if (PHYSICAL_PROP.test(prop)) physical.add(prop);
     else if (prop === "text-align" && /^\s*(?:left|right)\b/i.test(value)) physical.add(`text-align: ${value.trim()}`);
     else if (prop === "float" && /^\s*(?:left|right)\b/i.test(value)) physical.add(`float: ${value.trim()}`);
@@ -357,6 +380,14 @@ function screenIssues(css: string, html: string): LookIssue[] {
   });
 
   const issues: LookIssue[] = [];
+  // ".card:hover .card__btn" shows ".card .card__btn": the target is the selector with its :hover taken out.
+  const hoverOnly = hoverShown.filter((sel) => hidden.has(normSelector(sel.replace(HOVER_ALL, ""))));
+  if (hoverOnly.length) {
+    issues.push({
+      code: "look_hover_only",
+      message: `Something appears only on hover (${listed([...new Set(hoverOnly.map((h) => h.trim()))])}), and phones have no hover: show it by default and keep hover-only effects inside @media (hover: hover).`,
+    });
+  }
   if (hasLayout && !hasWidthQuery && !fluid) {
     issues.push({
       code: "look_phone_only",

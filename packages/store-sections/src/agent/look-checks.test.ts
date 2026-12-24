@@ -194,6 +194,18 @@ describe("lookChecks", () => {
       });
     });
 
+    describe("look_hover_only", () => {
+      it("flags what a hover shows while its normal state hides it", () => {
+        const issues = lookChecks({ html: "<h2>a</h2>", css: ".card .card__btn { opacity: 0; } .card:hover .card__btn { opacity: 1; } .m { display: none; } .n:hover > .m, .x:hover .y { display: block; }", hasTree: false });
+        expect(issues.map((i) => i.code)).toEqual(["look_hover_only"]);
+        expect(issues[0]!.message).toContain(".card:hover .card__btn");
+      });
+      it("passes hover effects inside @media (hover: hover), and hovers that don't reveal anything hidden", () => {
+        const css = ".a .b { opacity: 0; } @media (hover: hover) { .a:hover .b { opacity: 1; } } .c { opacity: 0.8; } .c:hover { opacity: 1; } .d:hover { transform: scale(1.02); }";
+        expect(codes({ html: "<h2>a</h2>", css, hasTree: false })).toEqual([]);
+      });
+    });
+
     it("ignores CSS it can't parse", () => {
       expect(codes({ html: "<h2>a</h2>", css: ".a { display: grid; ", hasTree: false })).toEqual([]);
     });
