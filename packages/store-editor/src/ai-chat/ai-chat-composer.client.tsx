@@ -3,7 +3,6 @@
 import { useLayoutEffect, type ReactNode, type RefObject } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowUp, Square } from "lucide-react";
-import { cn } from "@workspace/ui/lib/utils";
 import { composerKeyAction } from "../lib/editor-agent.lib";
 import { useMediaQuery } from "../state/use-media-query.client";
 
@@ -13,8 +12,8 @@ const MAX_HEIGHT = 200;
  * The message box: Enter sends on a keyboard (Shift+Enter is a new line),
  * Ctrl/⌘+Enter always sends, Enter is a new line on a touch screen, and
  * Escape stops a running turn (`composerKeyAction`). While a turn runs the
- * box stays focusable (read-only, not disabled), so Escape keeps working,
- * and the send button becomes Stop.
+ * seller can write the next message: Enter then sends nothing and keeps the
+ * text, and the send button is Stop.
  */
 export function AiChatComposer({
   value,
@@ -62,8 +61,6 @@ export function AiChatComposer({
         rows={1}
         value={value}
         maxLength={maxLength}
-        readOnly={pending}
-        aria-disabled={pending || undefined}
         aria-label={t("inputLabel")}
         placeholder={placeholder ?? t("placeholder")}
         onChange={(event) => onChange(event.target.value)}
@@ -88,10 +85,7 @@ export function AiChatComposer({
             onStop();
           }
         }}
-        className={cn(
-          "block w-full resize-none bg-transparent px-2 py-1.5 text-sm leading-relaxed text-(--s-ink) outline-none placeholder:text-(--s-subtle) max-lg:text-base",
-          pending && "opacity-60",
-        )}
+        className="block w-full resize-none bg-transparent px-2 py-1.5 text-sm leading-relaxed text-(--s-ink) outline-none placeholder:text-(--s-subtle) max-lg:text-base"
         style={{ maxHeight: MAX_HEIGHT }}
       />
       <div className="flex items-center justify-between gap-2 ps-1">

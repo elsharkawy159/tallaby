@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Check, Undo2 } from "lucide-react";
+import { Check, History, RotateCcw, Undo2 } from "lucide-react";
 import { cn } from "@workspace/ui/lib/utils";
 import type { AiChatAssistantMessage, AiChatMessage, AiChatStore } from "./ai-chat.types";
 
@@ -28,16 +28,19 @@ const ENTER = "animate-in fade-in-0 slide-in-from-bottom-1 duration-300 ease-out
 
 export type AiChatMessageProps<TView> = {
   message: AiChatMessage<TView>;
-  chat: Pick<AiChatStore<TView>, "canUndo" | "undo">;
+  chat: Pick<AiChatStore<TView>, "canUndo" | "undo" | "canGoBack" | "goBack" | "canRetry">;
   renderExtra?: (view: TView) => ReactNode;
   /** Under the seller's message text, when the message kept an extra. */
   renderUserExtra?: (extra: unknown) => ReactNode;
   creditsHref: string;
   /** A page's own text for its own error keys; null falls back to the shared texts. */
   errorText?: (error: string) => ReactNode | null;
+  /** With `onRetry`: the error keys that offer "Try again". */
+  retryable?: (error: string) => boolean;
+  onRetry?: () => void;
 };
 
-export function AiChatMessageView<TView>({ message, chat, renderExtra, renderUserExtra, creditsHref, errorText }: AiChatMessageProps<TView>) {
+export function AiChatMessageView<TView>({ message, chat, renderExtra, renderUserExtra, creditsHref, errorText, retryable, onRetry }: AiChatMessageProps<TView>) {
   const t = useTranslations("storeEditor.aiChat");
 
   if (message.role === "user") {
@@ -66,6 +69,16 @@ export function AiChatMessageView<TView>({ message, chat, renderExtra, renderUse
               {t("getCredits")}
             </a>
           </>
+        )}
+        {onRetry && retryable?.(message.error) && chat.canRetry(message) && (
+          <button
+            type="button"
+            onClick={onRetry}
+            className="mt-2 flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-destructive/40 bg-(--s-surface) px-3 text-xs font-semibold text-destructive transition-colors hover:border-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destructive max-lg:min-h-10"
+          >
+            <RotateCcw className="size-3.5" aria-hidden />
+            {t("retry")}
+          </button>
         )}
       </li>
     );
@@ -116,6 +129,7 @@ function FinishedReply<TView>({
   const t = useTranslations("storeEditor.aiChat");
   const stopped = message.status === "stopped";
   const canUndo = !stopped && chat.canUndo(message);
+  const canGoBack = !stopped && !canUndo && chat.canGoBack(message);
   const credits = message.creditsUsed ?? 0;
   const extra = !stopped && message.view !== undefined && renderExtra ? renderExtra(message.view) : null;
   return (
@@ -139,6 +153,17 @@ function FinishedReply<TView>({
             >
               <Undo2 className="size-3 rtl:-scale-x-100" aria-hidden />
               {t("undo")}
+            </button>
+          )}
+          {canGoBack && (
+            <button
+              type="button"
+              onClick={() => chat.goBack(message)}
+              title={t("goBackHint")}
+              className="ms-auto inline-flex min-h-6 cursor-pointer items-center gap-1 rounded-full px-2 text-xs font-semibold text-(--s-subtle) transition-colors hover:bg-(--s-hover) hover:text-(--s-ink) focus-visible:outline-2 focus-visible:outline-(--s-primary) max-lg:min-h-8"
+            >
+              <History className="size-3" aria-hidden />
+              {t("goBack")}
             </button>
           )}
         </div>

@@ -302,10 +302,12 @@ export function EditorTopbar({
               </>
             )}
             {/* Desktop-only tools stay off phones: the column grid and keyboard shortcuts. */}
-            <DropdownMenuCheckboxItem className="max-md:hidden" checked={gridOverlay} onCheckedChange={() => state.toggleGridOverlay()}>
-              <Grid3x3 aria-hidden />
-              {t("gridOverlay")}
-            </DropdownMenuCheckboxItem>
+            {mode === "manual" && (
+              <DropdownMenuCheckboxItem className="max-md:hidden" checked={gridOverlay} onCheckedChange={() => state.toggleGridOverlay()}>
+                <Grid3x3 aria-hidden />
+                {t("gridOverlay")}
+              </DropdownMenuCheckboxItem>
+            )}
             <DropdownMenuCheckboxItem checked={previewMotion} onCheckedChange={() => state.togglePreviewMotion()}>
               <Sparkles aria-hidden />
               {t("previewMotion")}
@@ -324,10 +326,13 @@ export function EditorTopbar({
                 </a>
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem className="max-md:hidden" onSelect={onShowShortcuts}>
-              <CircleHelp aria-hidden />
-              {t("shortcuts.title")}
-            </DropdownMenuItem>
+            {/* The list is the Drag & Drop editor's: most of its keys do nothing in the AI layout. */}
+            {mode === "manual" && (
+              <DropdownMenuItem className="max-md:hidden" onSelect={onShowShortcuts}>
+                <CircleHelp aria-hidden />
+                {t("shortcuts.title")}
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
         <Divider />

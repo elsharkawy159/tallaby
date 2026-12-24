@@ -279,7 +279,7 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
     }),
     [flush],
   );
-  const onFrameKeyDown = useEditorShortcuts(store, commands, shortcutActions);
+  const onFrameKeyDown = useEditorShortcuts(store, commands, shortcutActions, Boolean(assistant));
 
   const page = pages.find((p) => p.id === activePageId) ?? pages[0]!;
   // The product page draws one product (ctx.product): the preview product, else the demo one.
@@ -431,7 +431,9 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
   const onFixIssue = (issue: PrePublishIssue) => {
     setReview(null);
     selectIssue(store, issue);
-    if (compact) setInspectorOpen(true);
+    // The AI layout has no inspector: the section is picked for the chat, and a phone shows it.
+    if (compact && assistant) setCanvasSheetOpen(true);
+    else if (compact) setInspectorOpen(true);
   };
   const reviewPageName = (pageId: string) => {
     const target = pages.find((p) => p.id === pageId);
@@ -670,6 +672,7 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
           translated={new Set(initial.locales).size > 1}
           bottomNavPages={bottomNavPages}
           readOnly={initial.readOnly}
+          pickOnly={Boolean(assistant)}
         />
       </div>
     </main>

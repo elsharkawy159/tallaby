@@ -14,12 +14,14 @@ function isTyping(target: EventTarget | null): boolean {
 /**
  * Keyboard shortcuts (P4B-11, reference `use-builder-shortcuts.ts`). The
  * returned handler is also attached to the canvas frame, whose key events
- * never reach this window.
+ * never reach this window. `pickOnly` (the AI layout, F-153): undo, redo,
+ * save, and Escape to clear the picked section; nothing that edits the page.
  */
 export function useEditorShortcuts(
   store: EditorStore,
   commands: EditorCommands,
   actions: { save: () => void; quickInsert: () => void; showShortcuts: () => void },
+  pickOnly = false,
 ) {
   const handle = useCallback(
     (event: KeyboardEvent) => {
@@ -35,6 +37,10 @@ export function useEditorShortcuts(
       if (mod && key === "z") return run(() => (event.shiftKey ? state.redo() : state.undo()));
       if (mod && key === "y") return run(() => state.redo());
       if (mod && key === "s") return run(actions.save);
+      if (pickOnly) {
+        if (!mod && key === "escape" && state.selection) run(() => state.select(null));
+        return;
+      }
       if (mod && key === "k") return run(actions.quickInsert);
       if (mod && key === "c") return run(() => commands.copy());
       if (mod && key === "x") return run(() => commands.cut());
@@ -53,7 +59,7 @@ export function useEditorShortcuts(
       if (key === (rtl ? "arrowright" : "arrowleft")) return run(() => commands.selectParent());
       if (key === (rtl ? "arrowleft" : "arrowright")) return run(() => commands.selectFirstChild());
     },
-    [store, commands, actions],
+    [store, commands, actions, pickOnly],
   );
 
   useEffect(() => {

@@ -57,11 +57,36 @@ export type EditorAssistantApi = {
   canUndo: (marker: object | null) => boolean;
   /** Undoes that step, only while it is still the newest. */
   undo: (marker: object | null) => void;
+  /** Whether a turn's step is an older one the editor still has (the newest is `canUndo`'s). */
+  canGoBack: (marker: object | null) => boolean;
+  /** Undoes every step down to and including that one; Redo brings them back one by one. */
+  goBack: (marker: object | null) => void;
+  /** Whether a place a turn changed is still in the drafts of that page. */
+  hasTarget: (pageId: string, target: AgentTarget) => boolean;
   /** Reloads the store data the canvas draws (products, categories, …). */
   refreshData: () => void;
   /** Compact: opens the canvas sheet. */
   showCanvas: () => void;
+  /** Compact: opens the canvas sheet at a change (its page and place, when they still exist). It is shown, not mentioned in the chat. */
+  showChange: (pageId: string, target: AgentTarget | null) => void;
 };
+
+/** Opens a page turn's page when another one is open; true when it switched. The header and footer are on every page. */
+function openPage(store: EditorStore, request: Pick<AgentTurnRequest, "pageId" | "target">): boolean {
+  const s = store.getState();
+  if (request.target.kind !== "page" || s.activePageId === request.pageId || !s.pages.some((p) => p.id === request.pageId)) return false;
+  s.setActivePage(request.pageId);
+  return true;
+}
+
+/** The canvas selection of a place a turn changed; null when it is gone (or is the page as a whole). */
+function targetSelection(store: EditorStore, pageId: string, target: AgentTarget): NonNullable<Selection> | null {
+  const s = store.getState();
+  if (target.kind !== "page") return s[target.kind] ? { target: target.kind } : null;
+  const { sectionId } = target;
+  const page = s.pages.find((p) => p.id === pageId);
+  return sectionId && page?.content.sections.some((x) => x.id === sectionId) ? { target: "page", sectionId } : null;
+}
 
 /** Builds the assistant's API from the editor store. Must render inside the code preview provider. */
 export function EditorAssistantHost({
@@ -114,8 +139,12 @@ export function EditorAssistantHost({
   const applyTurn = useCallback(
     (request: EditorAssistantRequest, turn: EditorAssistantTurn): EditorAssistantApplied => {
       const sink = previewRef.current;
+      // A change on another page opens that page first, so it is seen, picked and previewed there.
+      const opened = openPage(store, request);
+      // The canvas's own target still names the page it just left.
+      const previewTarget = sink && (opened ? { locale: sink.target.locale, pageId: request.pageId } : sink.target);
       const before = store.getState().selection;
-      const outcome = applyAgentTurn(store, request, turn, sink ? { runner: sink.runner, target: sink.target } : null);
+      const outcome = applyAgentTurn(store, request, turn, sink && previewTarget ? { runner: sink.runner, target: previewTarget } : null);
       const after = store.getState().selection;
       if (after !== before) setAutoSelection(after);
       return outcome;
@@ -129,13 +158,37 @@ export function EditorAssistantHost({
     },
     [store],
   );
+  const canGoBack = useCallback((marker: object | null) => {
+    const { past } = store.getState();
+    return marker !== null && past.at(-1) !== marker && (past as readonly object[]).includes(marker);
+  }, [store]);
+  const goBack = useCallback(
+    (marker: object | null) => {
+      if (marker === null) return;
+      while ((store.getState().past as readonly object[]).includes(marker)) store.getState().undo();
+    },
+    [store],
+  );
+  const hasTarget = useCallback((id: string, target: AgentTarget) => targetSelection(store, id, target) !== null, [store]);
+  const showChange = useCallback(
+    (id: string, target: AgentTarget | null) => {
+      openPage(store, { pageId: id, target: target ?? { kind: "page" } });
+      const found = target && targetSelection(store, id, target);
+      if (found) {
+        store.getState().select(found);
+        setAutoSelection(store.getState().selection);
+      }
+      showCanvas();
+    },
+    [store, showCanvas],
+  );
   const clearMention = useCallback(() => store.getState().select(null), [store]);
 
   const api = useMemo<EditorAssistantApi>(() => {
     const ref = mention?.ref;
     const target: AgentTarget = !ref ? { kind: "page" } : ref.target === "page" ? { kind: "page", sectionId: ref.sectionId } : { kind: ref.target };
-    return { readOnly, compact, pageId, contentLocale, mention, target, clearMention, flush, applyTurn, canUndo, undo, refreshData, showCanvas };
-  }, [readOnly, compact, pageId, contentLocale, mention, clearMention, flush, applyTurn, canUndo, undo, refreshData, showCanvas]);
+    return { readOnly, compact, pageId, contentLocale, mention, target, clearMention, flush, applyTurn, canUndo, undo, canGoBack, goBack, hasTarget, refreshData, showCanvas, showChange };
+  }, [readOnly, compact, pageId, contentLocale, mention, clearMention, flush, applyTurn, canUndo, undo, canGoBack, goBack, hasTarget, refreshData, showCanvas, showChange]);
 
   return <>{children(api)}</>;
 }

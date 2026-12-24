@@ -36,6 +36,10 @@ export type AiChatConfig<TView> = {
   /** Whether a reply's change can still be undone (e.g. it is still the editor's newest undo step). */
   canUndo?: (marker: unknown) => boolean;
   undo?: (marker: unknown) => void;
+  /** Whether a reply's change is an older step the page can still go back to (never the newest: that is `canUndo`). */
+  canGoBack?: (marker: unknown) => boolean;
+  /** Undoes every step down to and including that one. */
+  goBack?: (marker: unknown) => void;
   /**
    * Runs before each turn (e.g. saves the editor's pending edits). A rejection
    * ends the turn with an error: a thrown string is used as the error key,
@@ -110,6 +114,13 @@ export type AiChatStore<TView> = {
    * selection, not the original ones (the original extra isn't stored).
    */
   resend(extra?: unknown): void;
+  /**
+   * Whether the failed turn `message` (an error) can be sent again as it was: it is the newest message, and the turn
+   * is still in memory (after a reload only a message without attachments is).
+   */
+  canRetry(message: AiChatMessage<TView>): boolean;
+  /** Sends the failed turn again, with its extra; its error and seller message are replaced, never repeated. The draft stays. */
+  retry(): void;
   /** Stops the running turn: aborts the transport and ignores anything late. */
   stop(): void;
   /** Empties the chat (and its stored copy). */
@@ -117,5 +128,7 @@ export type AiChatStore<TView> = {
   setDraft(draft: string): void;
   canUndo(message: AiChatMessage<TView>): boolean;
   undo(message: AiChatMessage<TView>): void;
+  canGoBack(message: AiChatMessage<TView>): boolean;
+  goBack(message: AiChatMessage<TView>): void;
   readonly maxMessage: number;
 };

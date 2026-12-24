@@ -11,6 +11,7 @@ import {
   BOTTOM_NAV_ATTR,
   CLASSIC_TOKENS,
   PageStyles,
+  usesKitGutter,
   SITE_ROOT_CLASS,
   SectionRenderer,
   SiteBottomNav,
@@ -28,6 +29,7 @@ import { motionSnapshot, replayTargets, scrollReplays, type MotionSnapshot } fro
 import { cn } from "@workspace/ui/lib/utils";
 import { gapLines, type ResizeTarget, type SelectionHandles } from "./canvas-handles.lib";
 import { EditorOverlay, elementDragKey, type CanvasBox, type CanvasBoxes } from "./editor-overlay.client";
+import { PickOverlay } from "./pick-overlay.client";
 import { DEVICE_TONE } from "../lib/editor-devices.lib";
 import { styleKindOf } from "../lib/editor-style.lib";
 import type { EditorCommands } from "../lib/editor-commands.lib";
@@ -70,6 +72,19 @@ export function hitTest(element: Element | null): { selection: NonNullable<Selec
   if (partEl && part) return { selection: { ...base, part: part.part }, element: partEl };
   return { selection: base, element: chromeEl ?? sectionEl };
 }
+
+/** A hit in the preview-only canvas (F-153): always the whole section, header or footer, whatever was under the pointer. */
+export function pickHit(hit: ReturnType<typeof hitTest>): ReturnType<typeof hitTest> {
+  if (!hit) return null;
+  const { selection, element } = hit;
+  return {
+    selection: selection.target === "page" ? { target: "page", sectionId: selection.sectionId } : { target: selection.target },
+    element: element.closest<HTMLElement>("[data-editor-chrome]") ?? element.closest<HTMLElement>("[data-section-id]") ?? element,
+  };
+}
+
+/** How long a fresh preview keeps the picked section in view while its styles, photos and code sections arrive. */
+const SETTLE_MS = 2500;
 
 /** The frame element of a selection (for outlines, popover and inline editing). */
 export function findSelectionElement(doc: Document, selection: Selection): HTMLElement | null {
@@ -207,6 +222,7 @@ export function EditorCanvas({
   translated = false,
   bottomNavPages,
   readOnly = false,
+  pickOnly = false,
 }: {
   ctx: RenderContext;
   sections: SectionInstance[];
@@ -229,6 +245,12 @@ export function EditorCanvas({
   bottomNavPages?: readonly BottomNavPage[];
   /** Nothing is typed on the page (a Liquid section's texts, F-147h). */
   readOnly?: boolean;
+  /**
+   * A preview, not an editor (the AI layout, F-153): hover outlines a section,
+   * a click picks the whole section, and nothing on the page can be dragged,
+   * typed in, opened or edited. Fixed for the canvas's life.
+   */
+  pickOnly?: boolean;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const container = useRef<HTMLDivElement>(null);
@@ -239,7 +261,8 @@ export function EditorCanvas({
   const previewMotion = useStore(store, (s) => s.previewMotion);
   const revealOn = previewMotion && designSystem.motion?.reveal !== false;
   const revealDefault = designSystem.motion?.default;
-  const pageCtx = useMemo<RenderContext>(() => (revealOn ? { ...ctx, reveal: true, revealDefault } : ctx), [ctx, revealOn, revealDefault]);
+  const kitGutter = usesKitGutter(sections);
+  const pageCtx = useMemo<RenderContext>(() => ({ ...ctx, kitGutter, ...(revealOn && { reveal: true, revealDefault }) }), [ctx, kitGutter, revealOn, revealDefault]);
   const lastMotion = useRef<MotionSnapshot | null>(null);
   useEffect(() => {
     const next = motionSnapshot(previewMotion, designSystem, sections);
@@ -498,6 +521,7 @@ export function EditorCanvas({
     // A text or photo its code marks (`data-setting`, F-146d) also names that setting, so a click opens its input.
     const hitAt = (target: HTMLElement | null): { selection: NonNullable<Selection>; element: HTMLElement; setting?: HTMLElement } | null => {
       const hit = hitTest(target);
+      if (pickOnly) return pickHit(hit);
       if (!hit) return null;
       const { sections: list, header: h, footer: f } = latest.current;
       const source = { content: { sections: list }, header: h, footer: f };
@@ -518,6 +542,7 @@ export function EditorCanvas({
     };
     const onMouseDown = (event: MouseEvent) => {
       release?.();
+      if (pickOnly) return;
       const target = event.target as HTMLElement | null;
       if (event.button !== 0 || target?.isContentEditable) return;
       const hit = hitAt(target);
@@ -575,6 +600,14 @@ export function EditorCanvas({
         return;
       }
       const target = event.target as HTMLElement | null;
+      if (pickOnly) {
+        // Nothing on the page acts, the editor's own buttons in empty states included; FAQ <summary> still opens.
+        if (target?.closest("[data-editor-action]")) event.stopPropagation();
+        if (target?.closest("a, button, label, [data-editor-action]")) event.preventDefault();
+        const picked = hitAt(target);
+        if (picked) select(picked.selection);
+        return;
+      }
       // Editor actions inside empty states (open a management page, retry) do act, and select nothing.
       // A button action never follows a link around it (the logo's place sits in the header's logo link).
       const action = target?.closest("[data-editor-action]");
@@ -601,6 +634,7 @@ export function EditorCanvas({
       select(hit.selection);
     };
     const onDoubleClick = (event: MouseEvent) => {
+      if (pickOnly) return;
       const hit = hitAt(event.target as HTMLElement | null);
       if (!hit) return;
       event.preventDefault();
@@ -639,6 +673,7 @@ export function EditorCanvas({
       setHover(null);
     };
     const onContextMenu = (event: MouseEvent) => {
+      if (pickOnly) return event.preventDefault();
       const hit = hitAt(event.target as HTMLElement | null);
       if (!hit || !frame.current || !container.current) return;
       event.preventDefault();
@@ -647,6 +682,10 @@ export function EditorCanvas({
       setMenu({ x: o.left + event.clientX, y: o.top + event.clientY });
     };
     const onSubmit = (event: Event) => event.preventDefault();
+    // The preview: photos and links don't start the browser's own drag.
+    const onDragStart = (event: Event) => {
+      if (pickOnly) event.preventDefault();
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       // Enter on a selected Liquid text types in it (F-147h).
       const plainEnter = event.key === "Enter" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
@@ -671,6 +710,7 @@ export function EditorCanvas({
     frameDoc.addEventListener("mouseleave", onLeave);
     frameDoc.addEventListener("contextmenu", onContextMenu, true);
     frameDoc.addEventListener("submit", onSubmit, true);
+    frameDoc.addEventListener("dragstart", onDragStart);
     frameDoc.addEventListener("keydown", onKeyDown);
     setDoc(frameDoc);
     return () => {
@@ -684,9 +724,10 @@ export function EditorCanvas({
       frameDoc.removeEventListener("mouseleave", onLeave);
       frameDoc.removeEventListener("contextmenu", onContextMenu, true);
       frameDoc.removeEventListener("submit", onSubmit, true);
+      frameDoc.removeEventListener("dragstart", onDragStart);
       frameDoc.removeEventListener("keydown", onKeyDown);
     };
-  }, [store, startInline, startSettingInline, inlineTarget]);
+  }, [store, startInline, startSettingInline, inlineTarget, pickOnly]);
 
   useEffect(() => {
     if (!doc) return;
@@ -792,6 +833,28 @@ export function EditorCanvas({
     if (r.bottom < 60 || r.top > view.innerHeight - 60) element.scrollIntoView({ block: r.height > view.innerHeight ? "start" : "center" });
   }, [doc, selection]);
 
+  // The preview opened on a picked section (a phone's "See the change"): its styles, photos and code sections
+  // arrive after the first scroll and move the page, so the section is kept in view until they settle or the seller scrolls.
+  useEffect(() => {
+    const view = doc?.defaultView;
+    if (!pickOnly || !doc || !view || !store.getState().selection) return;
+    const keep = () => {
+      const element = findSelectionElement(doc, store.getState().selection);
+      if (element) element.scrollIntoView({ block: element.getBoundingClientRect().height > view.innerHeight ? "start" : "center" });
+    };
+    const observer = new ResizeObserver(keep);
+    observer.observe(doc.body);
+    const events = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    const stop = () => {
+      observer.disconnect();
+      clearTimeout(timer);
+      for (const name of events) doc.removeEventListener(name, stop, { capture: true });
+    };
+    const timer = setTimeout(stop, SETTLE_MS);
+    for (const name of events) doc.addEventListener(name, stop, { capture: true, passive: true });
+    return stop;
+  }, [doc, pickOnly, store]);
+
   // The popover reads the selection's look back from the frame.
   const selectedElement = useCallback(() => {
     const element = doc ? findSelectionElement(doc, store.getState().selection) : null;
@@ -837,6 +900,7 @@ export function EditorCanvas({
             <style>{`.${SITE_ROOT_CLASS} :where(h1,h2,h3,h4){font-family:var(--sf-font-heading,var(--sf-font-body,var(--font-storefront))),system-ui,sans-serif}`}</style>
             <PageStyles sections={[drawnHeader, ...sections, drawnFooter]} mode="edit" />
             <style>{`[data-section-id],[data-part],[data-node-id]{cursor:default}[contenteditable]{cursor:text;caret-color:var(--sf-brand)}`}</style>
+            {pickOnly && <style>{`[data-section-id],[data-section-id] *{cursor:pointer}`}</style>}
             {/* The section or element being moved stays in place, faded, until it is dropped. */}
             {canvasDrag?.kind === "move-section" && <style>{`main [data-section-id="${esc(canvasDrag.instanceId)}"]{opacity:.35}`}</style>}
             {(canvasDrag?.kind === "move-node" || canvasDrag?.kind === "move-chrome-node") && <style>{`[data-node-id="${esc(canvasDrag.nodeId)}"]{opacity:.35}`}</style>}
@@ -870,7 +934,8 @@ export function EditorCanvas({
           </div>,
           doc.body,
         )}
-      {doc && (
+      {doc && pickOnly && <PickOverlay store={store} boxes={boxes} hover={hover} sections={sections} header={header} footer={footer} uiLocale={uiLocale} />}
+      {doc && !pickOnly && (
         <EditorOverlay
           store={store}
           commands={commands}

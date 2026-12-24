@@ -167,6 +167,48 @@ describe("the assistant's API", () => {
   });
 });
 
+describe("pages, going back and showing a change (F-153)", () => {
+  const change = (store: EditorStore, api: EditorAssistantApi, text: string) => {
+    const ops = serverOps(store.getState().pages[0]!.content.sections, [{ ...SET_TITLE, ar: text }], { kind: "page" });
+    return api.applyTurn({ pageId: PAGE_ID, target: { kind: "page" }, contentLocale: "ar" }, { ops, applied: ["x"], previews: {} }).undoMarker;
+  };
+
+  it("opens the page a turn changed, with the changed section picked", () => {
+    const store = editor();
+    store.getState().setActivePage(ABOUT_ID);
+    change(store, apiOf(store), "واحد");
+    expect(store.getState().activePageId).toBe(PAGE_ID);
+    expect(store.getState().selection).toEqual({ target: "page", sectionId: "s-b" });
+  });
+
+  it("goes back to before an older turn, the newer ones included; Redo brings them back", () => {
+    const store = editor();
+    const api = apiOf(store);
+    const markers = ["واحد", "اثنان", "ثلاثة"].map((text) => change(store, api, text));
+    expect(api.canGoBack(markers[2]!)).toBe(false);
+    expect(api.canUndo(markers[2]!)).toBe(true);
+    expect(api.canGoBack(markers[1]!)).toBe(true);
+    api.goBack(markers[1]!);
+    expect(titleOf(store, 1)).toBe("واحد");
+    expect(markers.map((m) => api.canGoBack(m) || api.canUndo(m))).toEqual([true, false, false]);
+    store.getState().redo();
+    store.getState().redo();
+    expect(titleOf(store, 1)).toBe("ثلاثة");
+    api.goBack(null);
+    expect(titleOf(store, 1)).toBe("ثلاثة");
+  });
+
+  it("knows whether a changed place is still there, and shows it", () => {
+    const store = editor();
+    const api = apiOf(store);
+    expect(api.hasTarget(PAGE_ID, { kind: "page", sectionId: "s-b" })).toBe(true);
+    expect(api.hasTarget(ABOUT_ID, { kind: "page", sectionId: "s-b" })).toBe(false);
+    expect([api.hasTarget(PAGE_ID, { kind: "header" }), api.hasTarget(PAGE_ID, { kind: "footer" })]).toEqual([true, false]);
+    api.showChange(ABOUT_ID, { kind: "page", sectionId: "s-c" });
+    expect(store.getState()).toMatchObject({ activePageId: ABOUT_ID, selection: { target: "page", sectionId: "s-c" } });
+  });
+});
+
 describe("the assistant split", () => {
   it("renders nothing of the chat or the canvas before the browser knows the viewport", () => {
     const html = render(

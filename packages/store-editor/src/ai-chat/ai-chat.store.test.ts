@@ -256,7 +256,8 @@ describe("createAiChatStore", () => {
     void chat.send("  hello world  ", { pageId: "p1" });
     await tick();
     expect(calls[0]!.input).toMatchObject({ message: "hello", extra: { pageId: "p1" } });
-    expect(state().draft).toBe("");
+    // Sent text that isn't the draft (a tapped suggestion) leaves what is being typed.
+    expect(state().draft).toBe("long ");
     void chat.send("again");
     await tick();
     expect(transport).toHaveBeenCalledTimes(1);
@@ -429,5 +430,61 @@ describe("resend", () => {
     chat.resend({ escalate: true });
     await tick();
     expect(calls[0]!.input).toMatchObject({ message: "older", extra: { escalate: true } });
+  });
+});
+
+describe("try again and going back (F-153)", () => {
+  it("replaces the failed message, keeps the history before it and the typed draft", async () => {
+    const { chat, calls, state } = setup();
+    void chat.send("first");
+    await tick();
+    calls[0]!.handlers.onResult({ reply: "ok" });
+    calls[0]!.end();
+    await tick();
+    void chat.send("second", { photo: 1 });
+    await tick();
+    calls[1]!.end(); // a cut stream
+    await tick();
+    const error = state().messages.at(-1)!;
+    expect(error).toMatchObject({ role: "error", error: "generic" });
+    expect(chat.canRetry(error)).toBe(true);
+    chat.setDraft("next");
+    chat.retry();
+    await tick();
+    expect(calls[2]!.input).toEqual(calls[1]!.input);
+    expect(state().messages.map((m) => m.role)).toEqual(["user", "assistant", "user", "assistant"]);
+    expect(state().draft).toBe("next");
+    // Running: nothing to retry.
+    chat.retry();
+    expect(calls).toHaveLength(3);
+  });
+
+  it("the draft can be written while a turn runs and stays when it ends", async () => {
+    const { chat, calls, state } = setup();
+    void chat.send("x");
+    await tick();
+    chat.setDraft("next one");
+    void chat.send();
+    expect(calls).toHaveLength(1);
+    calls[0]!.handlers.onResult({ reply: "ok" });
+    calls[0]!.end();
+    await tick();
+    expect(state().draft).toBe("next one");
+  });
+
+  it("goes back only through the page's own rule", async () => {
+    const marker = {};
+    const goBack = vi.fn();
+    const { chat, calls, state } = setup({ canGoBack: (m) => m === marker, goBack });
+    void chat.send("x");
+    await tick();
+    calls[0]!.handlers.onResult({ reply: "ok", marker });
+    calls[0]!.end();
+    await tick();
+    const reply = state().messages.at(-1)!;
+    expect(chat.canGoBack(reply)).toBe(true);
+    chat.goBack(reply);
+    expect(goBack).toHaveBeenCalledWith(marker);
+    expect(setup().chat.canGoBack(reply)).toBe(false);
   });
 });

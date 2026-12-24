@@ -143,7 +143,7 @@ export function createAiChatStore<TView>(config: AiChatConfig<TView>): AiChatSto
   /** The turn whose result arrived: its view is being applied, so Stop can no longer undo it. */
   let resultSeq = 0;
   /** The last turn sent, with the extra it went with (after `beforeTurn`), for `resend`. In memory only. */
-  let lastTurn: { message: string; extra: unknown } | null = null;
+  let lastTurn: { message: string; extra: unknown; userId: string } | null = null;
 
   const push = (...messages: AiChatMessage<TView>[]) =>
     store.setState((s) => ({ messages: [...s.messages, ...messages].slice(-AI_CHAT_MAX_MESSAGES) }));
@@ -182,7 +182,11 @@ export function createAiChatStore<TView>(config: AiChatConfig<TView>): AiChatSto
     /** What the seller's message keeps of an extra (nothing without `userExtra`). */
     const kept = (value: unknown) => (config.userExtra && value !== undefined ? config.userExtra(value) : undefined);
     const firstKept = kept(extra);
-    store.setState({ draft: "", pending: true });
+    // A tapped suggestion or a repeated turn never takes the message being typed with it.
+    const ownDraft = text === undefined || message === state.draft.trim();
+    store.setState({ pending: true, ...(ownDraft && { draft: "" }) });
+    // Kept from the start, so a turn that fails before it is sent can be tried again too.
+    lastTurn = { message, extra, userId };
     push(
       { id: userId, role: "user", text: message, ...(firstKept !== undefined && { extra: firstKept }) },
       { id: bubbleId, role: "assistant", text: "", status: "streaming", step: null },
@@ -229,7 +233,7 @@ export function createAiChatStore<TView>(config: AiChatConfig<TView>): AiChatSto
       store.setState({ pending: false });
     };
 
-    lastTurn = { message, extra: turnExtra };
+    lastTurn = { message, extra: turnExtra, userId };
     try {
       await config.transport(
         { message, history, ...(turnExtra !== undefined && { extra: turnExtra }) },
@@ -278,9 +282,28 @@ export function createAiChatStore<TView>(config: AiChatConfig<TView>): AiChatSto
     if (!settled && current()) fail(bubbleId, "generic");
   }
 
+  /** The failed turn behind the newest message, or null: what "Try again" sends. */
+  const failedTurn = (): { message: string; extra: unknown; keep: AiChatMessage<TView>[] } | null => {
+    const { messages, pending } = store.getState();
+    const last = messages.at(-1);
+    const user = messages.at(-2);
+    if (pending || last?.role !== "error" || user?.role !== "user") return null;
+    const known = lastTurn?.userId === user.id ? lastTurn : null;
+    // Read back from storage: its attachments are gone, so sending it without them would be another request.
+    if (!known && user.extra !== undefined) return null;
+    return { message: user.text, extra: known?.extra, keep: messages.slice(0, -2) };
+  };
+
   return {
     store,
     send,
+    canRetry: (message) => message.role === "error" && store.getState().messages.at(-1)?.id === message.id && failedTurn() !== null,
+    retry() {
+      const turn = failedTurn();
+      if (!turn) return;
+      store.setState({ messages: turn.keep });
+      void send(turn.message, turn.extra);
+    },
     maxMessage,
     resend(extra) {
       if (store.getState().pending) return;
@@ -312,6 +335,12 @@ export function createAiChatStore<TView>(config: AiChatConfig<TView>): AiChatSto
     },
     undo(message) {
       if (message.role === "assistant" && message.undoMarker !== undefined && config.canUndo?.(message.undoMarker)) config.undo?.(message.undoMarker);
+    },
+    canGoBack(message) {
+      return message.role === "assistant" && message.undoMarker !== undefined && Boolean(config.canGoBack?.(message.undoMarker));
+    },
+    goBack(message) {
+      if (message.role === "assistant" && message.undoMarker !== undefined && config.canGoBack?.(message.undoMarker)) config.goBack?.(message.undoMarker);
     },
   };
 }

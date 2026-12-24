@@ -31,6 +31,8 @@ export type AiChatProps<TView> = {
   readOnly?: boolean;
   /** A page's own text for its own error keys; null falls back to the shared texts. */
   errorText?: (error: string) => ReactNode | null;
+  /** Opt-in: which error keys show "Try again" (the same turn, with its attachments). None by default. */
+  retryable?: (error: string) => boolean;
   placeholder?: string;
   className?: string;
 };
@@ -53,6 +55,7 @@ export function AiChat<TView>({
   creditsHref,
   readOnly = false,
   errorText,
+  retryable,
   placeholder,
   className,
 }: AiChatProps<TView>): ReactElement {
@@ -101,6 +104,13 @@ export function AiChat<TView>({
     chat.stop();
     input.current?.focus();
   };
+  const retry = () => {
+    stick.current = true;
+    setAway(false);
+    chat.retry();
+    // The button goes with its message: the keyboard goes back to the box.
+    input.current?.focus();
+  };
   const pick = (text: string) => {
     chat.setDraft(text);
     input.current?.focus();
@@ -133,6 +143,7 @@ export function AiChat<TView>({
                   renderUserExtra={renderUserExtra}
                   creditsHref={creditsHref}
                   errorText={errorText}
+                  {...(!readOnly && retryable && { retryable, onRetry: retry })}
                 />
               ))}
             </ol>
