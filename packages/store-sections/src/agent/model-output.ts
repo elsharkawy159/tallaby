@@ -50,7 +50,8 @@ export const editorAgentModelOutputSchema = z.object({
 export type EditorAgentModelOutput = z.infer<typeof editorAgentModelOutputSchema> & { suggestions?: string[] | null };
 
 export const MAX_AGENT_SUGGESTIONS = 3;
-export const MAX_AGENT_SUGGESTION_LENGTH = 60;
+/** Long enough for a whole request ("Add an FAQ about delivery and returns to the About page"), the chat's own cap. */
+export const MAX_AGENT_SUGGESTION_LENGTH = 80;
 
 /**
  * The same answer plus follow-up suggestions, for hosts that show them
@@ -62,7 +63,7 @@ export const editorAgentModelOutputWithSuggestionsSchema = editorAgentModelOutpu
   suggestions: z
     .array(z.string())
     .nullable()
-    .describe(`Up to ${MAX_AGENT_SUGGESTIONS} next edits the seller can ask for with one tap, each at most ${MAX_AGENT_SUGGESTION_LENGTH} characters, in the reply's language. Null when you ask a question.`),
+    .describe(`Up to ${MAX_AGENT_SUGGESTIONS} next edits the seller can ask for with one tap, each at most ${MAX_AGENT_SUGGESTION_LENGTH} characters, in the reply's language. When part of the request is left undone, that part comes first, as a complete request. Null when you ask a question.`),
 });
 
 /** A row that can never be a valid op (its JSON doesn't parse): `applySectionOps` refuses it as `invalid_op`. */

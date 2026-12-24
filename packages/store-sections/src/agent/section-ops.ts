@@ -336,6 +336,13 @@ export type ApplySectionOpsOptions = {
    * needs only the outline, so those stay allowed. Server only.
    */
   editableSectionIds?: ReadonlySet<string>;
+  /**
+   * A page-scope turn: the Liquid sections the model was shown by their
+   * settings only. Beside the outline-only ops they take the settings ops
+   * (`LIQUID_SETTINGS_OP_NAMES`); a file, convert, style or CSS op is refused
+   * as `outside_target` (the model never saw the code). Server only.
+   */
+  settingsOnlySectionIds?: ReadonlySet<string>;
   /** Run after each op on the whole content; issues refuse that op. The server passes `validatePageContent` with the server checks. */
   validate?: (content: { sections: SectionInstance[] }) => AgentIssue[] | null;
 };
@@ -713,7 +720,9 @@ export function applySectionOps<T extends { sections: SectionInstance[] }>(
     const index = sections.findIndex((s) => s.id === op.sectionId);
     if (index < 0) return reject("section_not_found");
     if (opts.target.sectionId && op.sectionId !== opts.target.sectionId) return reject("outside_target");
-    if (opts.editableSectionIds && !opts.editableSectionIds.has(op.sectionId) && !OUTLINE_ONLY_OPS.includes(op.op)) return reject("outside_target");
+    if (opts.editableSectionIds && !opts.editableSectionIds.has(op.sectionId) && !OUTLINE_ONLY_OPS.includes(op.op)) {
+      if (!opts.settingsOnlySectionIds?.has(op.sectionId) || !LIQUID_SETTINGS_OP_NAMES.includes(op.op)) return reject("outside_target");
+    }
     const section = sections[index]!;
     const replace = (next: SectionInstance) => sections.map((s, i) => (i === index ? next : s));
     // A Liquid section is one unit: its texts, photos, links and look are settings (F-146e).

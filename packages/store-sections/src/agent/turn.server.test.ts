@@ -7,7 +7,7 @@ import { applySectionOps, MAX_OPS_PER_TURN, MAX_PAGE_OPS_PER_TURN, maxOpsFor } f
 import { MAX_PAGE_PROMPT_BYTES } from "./serialize";
 import { libraryAddition } from "./kit-catalog";
 import { lookChecks } from "./look-checks";
-import { buildAgentContent, LOOK_CHECK_TIMEOUT_MS, runEditorAgentTurn, type EditorAgentCodeNode, type EditorAgentTurnRequest } from "./turn.server";
+import { buildAgentContent, LOOK_CHECK_TIMEOUT_MS, runEditorAgentTurn, serverCodeProps, type EditorAgentCodeNode, type EditorAgentTurnRequest } from "./turn.server";
 
 const hero: SectionInstance = {
   id: "s-hero",
@@ -516,6 +516,63 @@ describe("page scope", () => {
     expect(result.content.sections.map((s) => s.id)).toEqual(["s-hero", "s-big1", "s-big2", "s-about", "s-big3"]);
   });
 
+  describe("Liquid sections (F-153)", () => {
+    const FILE = joinSectionFile({
+      source: "<h2>{{ section.settings.title }}</h2><ul>{% for block in section.blocks %}<li>{{ block.settings.text }}</li>{% endfor %}</ul>",
+      css: "h2{color:#123456}",
+      schema: { name: "Points", settings: [{ id: "title", type: "text", label: "Title" }], blocks: [{ type: "point", name: "Point", settings: [{ id: "text", type: "text", label: "Text" }] }] } as never,
+    });
+    const liquid = (id: string): SectionInstance => {
+      const built = serverCodeProps(FILE, { name: id, settings: { title: { ar: "قديم", en: "Old" } }, blocks: [{ id: "b1", type: "point", settings: { text: { ar: "شحن", en: "Delivery" } } }] });
+      expect(built.issues).toEqual([]);
+      return { id, sectionId: "custom-section", version: 1, props: {}, componentTree: [{ id: `${id}-root`, type: "section", props: {}, children: [{ id: `${id}-code`, type: "code", props: built.props as never, children: [] }] }] };
+    };
+    const sections = [liquid("s-one"), liquid("s-two"), about];
+
+    it("a whole-page request changes several Liquid sections by their values, in one call and with no look retry", async () => {
+      const checkRendered = vi.fn(async () => [{ code: "look_no_container", message: "x" }]);
+      const callModel = vi.fn(async (_args: { text: string }) =>
+        answer([
+          row({ op: "set_section_settings", sectionId: "s-one", settingsJson: '{"title":{"ar":"جديد","en":"New"}}' }),
+          row({ op: "set_block_settings", sectionId: "s-two", blockId: "b1", settingsJson: '{"text":{"ar":"استرجاع","en":"Returns"}}' }),
+          row({ op: "set_text", sectionId: "s-about", nodeId: "n-about", prop: "text", ar: "قصتنا", en: "Our story" }),
+        ]),
+      );
+      const result = await runEditorAgentTurn(pageRequest(sections, { allowCode: true, checkRendered }), { callModel });
+      const sent = callModel.mock.calls[0]![0].text;
+      expect(sent).toContain("CODE SECTION s-one");
+      expect(sent).toContain("shown by its settings and blocks, without its file");
+      expect(sent).not.toContain("color:#123456");
+      expect(sent).not.toContain("Not shown this turn");
+      expect(result.rejected).toEqual([]);
+      expect(result.applied.map((a) => a.sectionId)).toEqual(["s-one", "s-two", "s-about"]);
+      expect(result.codeNodes.map((n) => n.nodeId)).toEqual(["s-one-code", "s-two-code"]);
+      expect(callModel).toHaveBeenCalledTimes(1);
+      expect(checkRendered).not.toHaveBeenCalled();
+      // The editor re-applies the same ops to its own draft.
+      expect(applySectionOps({ sections }, result.ops, { target: result.target, defaultLocale: "ar", allowCode: true }).rejected).toEqual([]);
+    });
+
+    it("refuses file, convert and CSS ops on them: the model never saw the code", async () => {
+      const result = await runEditorAgentTurn(pageRequest(sections, { allowCode: true, maxModelCalls: 1 }), {
+        callModel: async () =>
+          answer([
+            row({ op: "update_code_section", sectionId: "s-one", file: GOOD_FILE }),
+            row({ op: "patch_code_section", sectionId: "s-one", editsJson: '[{"find":"<ul>","replace":"<ol>"}]' }),
+            row({ op: "convert_to_code_section", sectionId: "s-one", file: GOOD_FILE }),
+            row({ op: "set_custom_css", sectionId: "s-one", nodeId: null, css: "h2{color:red}" }),
+            row({ op: "set_section_settings", sectionId: "s-about", settingsJson: '{"title":"x"}' }),
+            row({ op: "move_section", sectionId: "s-one", to: 2 }),
+          ]),
+      });
+      expect(result.rejected).toEqual([
+        ...[0, 1, 2, 3].map((index) => ({ index, code: "outside_target" })),
+        { index: 4, code: "not_code_section" },
+      ]);
+      expect(result.applied.map((a) => a.op.op)).toEqual(["move_section"]);
+    });
+  });
+
   it("allows more ops than a section turn, up to the page cap", async () => {
     const many = (count: number) => Array.from({ length: count }, (_, i) => row({ op: "set_text", sectionId: "s-hero", nodeId: "n-title", prop: "text", ar: `ع ${i}`, en: `T ${i}` }));
     const pageTurn = await runEditorAgentTurn(pageRequest(page), { callModel: async () => answer(many(MAX_PAGE_OPS_PER_TURN + 2)) });
@@ -547,7 +604,7 @@ describe("page scope", () => {
 
 describe("suggestions", () => {
   it("returns the model's follow-ups cleaned, and none when the schema has none (the dock)", async () => {
-    const withIdeas = await runEditorAgentTurn(request(), { callModel: async () => ({ ...answer([]), suggestions: ["  Make the\nbutton bigger ", "Make the button bigger", "<b>Add</b> a photo", "y".repeat(61), 7 as unknown as string, "Third", "Fourth"] }) });
+    const withIdeas = await runEditorAgentTurn(request(), { callModel: async () => ({ ...answer([]), suggestions: ["  Make the\nbutton bigger ", "Make the button bigger", "<b>Add</b> a photo", "y".repeat(81), 7 as unknown as string, "Third", "Fourth"] }) });
     expect(withIdeas.suggestions).toEqual(["Make the button bigger", "Add a photo", "Third"]);
     expect((await runEditorAgentTurn(request(), { callModel: async () => answer([]) })).suggestions).toEqual([]);
     expect(cleanAgentSuggestions(null)).toEqual([]);

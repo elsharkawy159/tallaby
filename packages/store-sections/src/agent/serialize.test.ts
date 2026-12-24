@@ -45,7 +45,34 @@ describe("serializePageSections (page scope)", () => {
   it("is deterministic and empty for an empty page", () => {
     const sections = [section("s-a", 3), section("s-b", 3)];
     expect(serializePageSections(sections, "ar")).toEqual(serializePageSections(sections, "ar"));
-    expect(serializePageSections([], "ar")).toEqual({ text: "", editableIds: [], outlineOnlyIds: [] });
+    expect(serializePageSections([], "ar")).toEqual({ text: "", editableIds: [], settingsOnlyIds: [], outlineOnlyIds: [] });
+  });
+
+  const liquid = (id: string, words = "أهلا"): SectionInstance => ({
+    id,
+    sectionId: "custom-section",
+    version: 1,
+    props: {},
+    componentTree: [{ id: `${id}-root`, type: "section", props: {}, children: [{ id: `${id}-code`, type: "code", props: { apiVersion: 1, name: "Hero", source: "<h1>SECRET_SOURCE</h1>", css: ".x{}", schema: { name: "Hero", settings: [{ id: "title", type: "text", label: "T" }], blocks: [{ type: "point", name: "Point", settings: [{ id: "text", type: "text", label: "T" }] }] }, settings: { title: { ar: words, en: "Hi" } }, blocks: [{ id: "b1", type: "point", settings: { text: { ar: "شحن", en: "Delivery" } } }] }, children: [] }] }],
+  });
+
+  it("shows a Liquid section by its settings and blocks, never its file, in page order and in its own list", () => {
+    const shown = serializePageSections([liquid("s-hero"), section("s-a", 1), liquid("s-two")], "ar");
+    expect(shown.settingsOnlyIds).toEqual(["s-hero", "s-two"]);
+    expect(shown.editableIds).toEqual(["s-a"]);
+    expect(shown.outlineOnlyIds).toEqual([]);
+    expect(shown.text).toContain('CODE SECTION s-hero (name "Hero"), settings only');
+    expect(shown.text).toMatch(/- title \| text \| ar="أهلا" en="Hi"/);
+    expect(shown.text).toContain("- b1 | point");
+    expect(shown.text).not.toContain("SECRET_SOURCE");
+    expect(shown.text.indexOf("s-hero")).toBeLessThan(shown.text.indexOf("TREE SECTION s-a"));
+  });
+
+  it("Liquid sections share the page budget", () => {
+    const shown = serializePageSections(Array.from({ length: 40 }, (_, i) => liquid(`s-${i}`, "كلمة ".repeat(40))), "ar", 4 * 1024);
+    expect(bytes(shown.text)).toBeLessThanOrEqual(4 * 1024);
+    expect(shown.settingsOnlyIds.length).toBeGreaterThan(2);
+    expect(shown.outlineOnlyIds.length).toBeGreaterThan(0);
   });
 });
 

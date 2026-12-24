@@ -252,11 +252,13 @@ export async function runEditorAgentTurn(input: EditorAgentTurnRequest, deps: { 
   const system = buildEditorAgentSystemPrompt({ allowCode: req.allowCode, ...(req.allowedOps && { allowedOps: req.allowedOps }), kits: kitCandidates.length > 0 });
   // Page scope is decided here, from what the model is shown: the host can't raise the op cap without it.
   const pageScope = isPageScopeTurn(req);
+  const shown = pageScope ? serializePageSections(req.pageSections!, req.store.defaultLocale) : null;
   const target: AgentTarget = { kind: req.target.kind, ...(req.target.sectionId && { sectionId: req.target.sectionId }), ...(pageScope && { scope: "page" as const }) };
   const options: ApplySectionOpsOptions = {
     target,
-    // Element ops only on the sections the model read in full (the same pure serialisation as the request text).
-    ...(pageScope && { editableSectionIds: new Set(serializePageSections(req.pageSections!, req.store.defaultLocale).editableIds) }),
+    // Element ops only on the sections the model read in full, settings ops only on the Liquid ones it read by their settings
+    // (the same pure serialisation as the request text).
+    ...(shown && { editableSectionIds: new Set(shown.editableIds), settingsOnlySectionIds: new Set(shown.settingsOnlyIds) }),
     defaultLocale: req.store.defaultLocale,
     allowCode: req.allowCode,
     ...(req.allowedOps && { allowedOps: req.allowedOps }),
@@ -284,7 +286,10 @@ export async function runEditorAgentTurn(input: EditorAgentTurnRequest, deps: { 
   const codeProblems = kept.result.rejected.filter((r) => RETRY_CODES.has(r.code));
   const canRetry = req.maxModelCalls >= 2;
   const before = codeNodesBefore(req.content);
-  const lookIssues = canRetry ? await lookIssuesOf(req.checkRendered, codeNodesOf(kept.result), before) : [];
+  // On a page turn the page's own Liquid sections changed only in their values: their code isn't the AI's, so drawing
+  // each of them twice could only start a retry the AI didn't cause. Only the sections it added are checked.
+  const lookNodesOf = (result: Attempt["result"]) => codeNodesOf(result).filter((node) => !pageScope || !before.has(node.nodeId));
+  const lookIssues = canRetry ? await lookIssuesOf(req.checkRendered, lookNodesOf(kept.result), before) : [];
   if ((codeProblems.length || lookIssues.length) && canRetry) {
     retried = true;
     modelCalls = 2;
@@ -294,7 +299,7 @@ export async function runEditorAgentTurn(input: EditorAgentTurnRequest, deps: { 
         if (!lookIssues.length) kept = second;
         else {
           // A retry for looks must look better; one that also fixed refused code (more ops) must at least not look worse.
-          const secondLook = await lookIssuesOf(req.checkRendered, codeNodesOf(second.result), before);
+          const secondLook = await lookIssuesOf(req.checkRendered, lookNodesOf(second.result), before);
           const better = codeProblems.length && second.result.applied.length > kept.result.applied.length ? secondLook.length <= lookIssues.length : secondLook.length < lookIssues.length;
           if (better) kept = second;
         }

@@ -197,7 +197,7 @@ export function isCodeSection(section: SectionInstance): boolean {
 }
 
 /**
- * A page-scope turn's budget for the page's tree sections together (docs/ai.md
+ * A page-scope turn's budget for the page's sections together (docs/ai.md
  * rule 3). The homepages of the 84 code templates serialise to 19–45 KB
  * (median 29 KB, measured 2026-11-27), so 32 KB shows a typical page whole;
  * at the cap it is about 10k input tokens, near $0.003 on the fast tier.
@@ -207,29 +207,43 @@ export const MAX_PAGE_PROMPT_BYTES = 32 * 1024;
 export type PageSectionsText = {
   /** The sections shown in full, in page order ("" when none fits). */
   text: string;
-  /** Sections the model saw in full: element ops are allowed on these only. */
+  /** Tree sections the model saw in full: element ops are allowed on these only. */
   editableIds: string[];
-  /** Sections left out (code sections, or over the budget): known by the outline only. */
+  /** Liquid (code) sections shown by their settings and blocks, never their file: only the settings ops are allowed on them. */
+  settingsOnlyIds: string[];
+  /** Sections left out (over the budget, or nothing to change in them): known by the outline only. */
   outlineOnlyIds: string[];
 };
 
+/** A Liquid section by its settings and blocks only (at most `MAX_VALUES_BYTES`); null when it has none to change. */
+function serializeSectionSettings(section: SectionInstance): string | null {
+  const node = codeSectionNode(section.componentTree);
+  if (!node) return null;
+  const { props } = normalizeCodeNodeProps(node.props);
+  if (!props.schema.settings.some(hasValue) && !props.schema.blocks.length) return null;
+  return `CODE SECTION ${section.id}${props.name ? ` (name ${promptText(props.name, 60)})` : ""}, settings only\n${serializeLiquidSettings(props)}`;
+}
+
 /**
- * The page's tree sections for a page-scope turn, in order, while they fit
- * the budget. A section that doesn't fit whole is left out (a later, smaller
- * one may still fit); code sections are always left out (their files are
- * large). Pure and deterministic.
+ * The page's sections for a page-scope turn, in order, while they fit the
+ * budget: a tree section by its elements, a Liquid section by its settings and
+ * blocks (its file is large, and a page-wide change needs only the values). A
+ * section that doesn't fit whole is left out (a later, smaller one may still
+ * fit). Pure and deterministic.
  */
 export function serializePageSections(sections: readonly SectionInstance[], defaultLocale: SiteLocale, budget = MAX_PAGE_PROMPT_BYTES): PageSectionsText {
   const parts: string[] = [];
   const editableIds: string[] = [];
+  const settingsOnlyIds: string[] = [];
   const outlineOnlyIds: string[] = [];
   let bytes = 0;
   for (const section of sections) {
-    if (isCodeSection(section) || !(section.componentTree ?? []).length) {
+    const code = isCodeSection(section);
+    const text = code ? serializeSectionSettings(section) : (section.componentTree ?? []).length ? serializeTreeSection(section, defaultLocale) : null;
+    if (text === null) {
       outlineOnlyIds.push(section.id);
       continue;
     }
-    const text = serializeTreeSection(section, defaultLocale);
     const size = utf8Length(text) + 2;
     if (bytes + size > budget) {
       outlineOnlyIds.push(section.id);
@@ -237,9 +251,9 @@ export function serializePageSections(sections: readonly SectionInstance[], defa
     }
     bytes += size;
     parts.push(text);
-    editableIds.push(section.id);
+    (code ? settingsOnlyIds : editableIds).push(section.id);
   }
-  return { text: parts.join("\n\n"), editableIds, outlineOnlyIds };
+  return { text: parts.join("\n\n"), editableIds, settingsOnlyIds, outlineOnlyIds };
 }
 
 export type OutlineEntry = { id: string; name: string; kind: string };
