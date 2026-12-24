@@ -2094,6 +2094,19 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-152j · P1** [x] 2026-12-20 Docs, last copy gaps, `PLAN.md` and this file. Changelog entry on go-live (rule 24).
 - **F-152k · P1 · owner** Release: apply `0216`, deploy in one go, check the plan page in a browser.
 
+### F-154 Store products page with filters — P1 · Owner request 2026-12-25
+
+**What:** every store's `/products` page gets filters (category, price, colour, size, brand, rating, on sale, in stock) with counts, as a side column or a top bar, drawn from the theme's design system. Spec `docs/superpowers/specs/2026-12-25-store-products-page-design.md`, plan `docs/superpowers/plans/2026-12-25-store-products-page.md`.
+**Status:** [Planned] 2026-12-25: design approved (one shared page styled by each theme); plan waits for the owner's review. No migration.
+
+- **F-154a · P1** Filter logic.
+- **F-154b · P1** Cached product index per store.
+- **F-154c · P1** Filtered results, links and SEO.
+- **F-154d · P1** Liquid themes keep their own product card on `/products`.
+- **F-154e · P1** Seller setting and theme default layout.
+- **F-154f · P1** The page: side column, top bar, phone sheet.
+- **F-154g · P1** Theme preview, docs, changelog on go-live.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
@@ -2398,6 +2411,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-16 | "Analyze the shipping system for storefront to be more advanced and add more options and better UX/UI and easy, give more options to make conditions shipping cost per category, products count, weight (but require adding weight for products), etc. for example more than 5 products shipping cost be higher by 20EGP or percentage, and so on. Make shipping system very advanced"; then "agreed" (rules on top of zone prices; store default weight for products with none) | F-150 (`docs/superpowers/specs/2026-12-16-shipping-rules-design.md`) | **Approved** 2026-12-16; planning |
 | 2026-12-24 | "Check our Paymob integration for our dashboard wallet top-up and work on integrating Paymob with the Dashboard wallet top-up instead of Kashier, don't remove Kashier but we need to switch between, so make paymob ready and tell me what .env variables you need" | Wallet top-ups (P6-09/P6-10): Paymob beside Kashier, switched by the dashboard env `TOP_UP_PROVIDER` | **Built** 2026-12-24 (no migration; not deployed; still on Kashier until the env is set) |
 | 2026-12-24 | "Make tallaby Pay to be available on Basic and pro plans only, unavailable for free plan but for users who activated it and on free plan, keep them on Tallaby pay no problem don't deactivate it for them" | F-100k | **Built** 2026-12-24 (no migration; not deployed) |
+| 2026-12-25 | "I need to make /products page to be more advanced, Filters side bar column, etc and to be added to each theme we have to relate to the theme design system"; then "A" (one page styled by each theme) | F-154 | **Planned** 2026-12-25 |
 
 ---
 
@@ -2682,6 +2696,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-152i Dashboard plan picker — 2026-12-19 (7f18685ed, a1b3ae991)
 - [x] F-152j Docs, last copy gaps, records — 2026-12-20; changelog on go-live
 - [ ] F-152k Release: apply 0216 on production, one deploy, browser check of the plan page
+- [ ] F-154a Filter logic
+- [ ] F-154b Cached product index per store
+- [ ] F-154c Filtered results, links and SEO
+- [ ] F-154d Liquid themes keep their own product card on `/products`
+- [ ] F-154e Seller setting and theme default layout
+- [ ] F-154f The page: side column, top bar, phone sheet
+- [ ] F-154g Theme preview, docs, changelog on go-live
 
 **P2 / P3**
 
@@ -3060,6 +3081,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-147h On-page text editing, phone editor — 2026-12-16 (e24810e8, 97fe5614, dd3eeb75), not deployed; open owner decision: Classic announcement bar stacks on phones with animations off (rule 12)
 
 ## 7. Log
+
+### 2026-12-25 — F-154 Store products page with filters: spec and plan (docs only)
+
+- Design approved by the owner; no code, no migration.
 
 ### 2026-12-24 — F-100k Tallaby Pay on Basic and Pro only (owner request; no migration; not deployed)
 
