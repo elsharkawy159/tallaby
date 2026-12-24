@@ -235,6 +235,51 @@ describe("runEditorAgentTurn", () => {
       expect(result.codeNodes.some((n) => n.file.includes("#e11d48"))).toBe(true);
     });
 
+    describe("an edited code section counts only the issues the edit brought", () => {
+      /** A turn on a page that already has a code section made from `file`. */
+      const existing = async (file: string) => {
+        const made = await runEditorAgentTurn(request(), { callModel: async () => answer([row({ op: "add_code_section", file })]) });
+        const section = made.content.sections.find((s) => s.id !== "s-hero" && s.id !== "s-2")!;
+        const outlineIds = ["s-hero", section.id, "s-2"];
+        return {
+          section,
+          req: (extra: Partial<EditorAgentTurnRequest>) =>
+            request({
+              message: "change the title",
+              target: { kind: "page", sectionId: section.id },
+              section,
+              outline: outlineIds.map((id) => ({ id, name: id, kind: id === section.id ? "code" : "tree" })) as EditorAgentTurnRequest["outline"],
+              content: buildAgentContent({ target: { kind: "page", sectionId: section.id }, section, outlineIds })!,
+              ...extra,
+            }),
+        };
+      };
+
+      it("a value change on a section that already had an issue starts no retry (checked before and after)", async () => {
+        const { section, req } = await existing(RAW_FILE);
+        const checkRendered = vi.fn(async (nodes: EditorAgentCodeNode[]) => lookOf(nodes));
+        const callModel = vi.fn(async () => answer([row({ op: "update_code_section", sectionId: section.id, settingsJson: JSON.stringify({ title: { ar: "مقاسات", en: "Sizes" } }) })], "Title changed"));
+        const result = await runEditorAgentTurn(req({ checkRendered }), { callModel });
+        expect(result.applied).toHaveLength(1);
+        expect(callModel).toHaveBeenCalledTimes(1);
+        expect(checkRendered).toHaveBeenCalledTimes(2);
+        expect(checkRendered.mock.calls.map((c) => c[0][0]!.opIndex).sort()).toEqual([-1, 0]);
+        expect(result).toMatchObject({ retried: false, reply: "Title changed" });
+      });
+
+      it("an edit that brings a new issue still retries", async () => {
+        const { section, req } = await existing(GOOD_FILE);
+        const callModel = vi
+          .fn()
+          .mockResolvedValueOnce(answer([row({ op: "update_code_section", sectionId: section.id, file: RAW_FILE })], "First"))
+          .mockResolvedValueOnce(answer([row({ op: "update_code_section", sectionId: section.id, file: GOOD_FILE })], "Fixed"));
+        const result = await runEditorAgentTurn(req({ checkRendered: async (nodes) => lookOf(nodes) }), { callModel });
+        expect(callModel).toHaveBeenCalledTimes(2);
+        expect((callModel.mock.calls[1] as unknown as [{ text: string }])[0].text).toContain("- look_raw_image: ");
+        expect(result).toMatchObject({ retried: true, reply: "Fixed" });
+      });
+    });
+
     it("keeps attempt 1 when the retry doesn't look better", async () => {
       const callModel = vi.fn().mockResolvedValueOnce(answer([row({ op: "add_code_section", file: RAW_FILE })], "First")).mockResolvedValueOnce(answer([row({ op: "add_code_section", file: RAW_FILE })], "Second"));
       const result = await runEditorAgentTurn(request({ checkRendered: async (nodes) => lookOf(nodes) }), { callModel });

@@ -40,8 +40,14 @@
  *   `padding-right`, `border-left`, `text-align: left`, `float: right`, or a
  *   `left`/`right` offset without its pair in the same rule): the store is also
  *   shown right to left, where they land on the wrong side.
+ *
+ * - `look_hardcoded_text`: words written into the template's HTML instead of
+ *   a setting (or the `t` filter): the seller can't change them without code,
+ *   and a store in two languages shows them in one. Read from the file (Liquid,
+ *   tags, comments and entities removed), so store data never counts.
  */
 
+import { splitSectionFile } from "../code/section-file";
 import postcss, { type AtRule, type Declaration, type Root, type Rule } from "postcss";
 
 export type LookIssue = {
@@ -54,7 +60,8 @@ export type LookIssue = {
     | "look_no_container"
     | "look_fixed_width"
     | "look_cramped_phone"
-    | "look_physical_sides";
+    | "look_physical_sides"
+    | "look_hardcoded_text";
   message: string;
 };
 
@@ -385,6 +392,46 @@ function screenIssues(css: string, html: string): LookIssue[] {
 }
 
 // ---------------------------------------------------------------------------
+// Words in the HTML
+// ---------------------------------------------------------------------------
+
+/** A word: two letters or more in any script (digits, signs and single letters such as "×" or "x" are layout). */
+const WORD = /\p{L}{2,}/u;
+/** `{% if shop.locale == "ar" %}…{% else %}…{% endif %}` with both branches short plain text (at most 40 characters each). */
+const LOCALE_LABEL = /\{%-?\s*if\s+shop\.locale\s*==\s*["']ar["']\s*-?%\}[^{}<>]{0,40}\{%-?\s*else\s*-?%\}[^{}<>]{0,40}\{%-?\s*endif\s*-?%\}/g;
+/** Names written the same in every language (a "WhatsApp" label next to the number). */
+const BRAND_NAMES = /\b(?:WhatsApp|Instagram|Facebook|TikTok|YouTube|Telegram|Snapchat|Messenger|LinkedIn|Pinterest)\b/g;
+
+/** The words written into a file's template, outside Liquid, tags, comments and entities (at most a few, for the message). */
+export function hardcodedTexts(file: string): string[] {
+  let source: string;
+  try {
+    source = splitSectionFile(file).source;
+  } catch {
+    return [];
+  }
+  const text = source
+    .replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, " ")
+    .replace(/\{%-?\s*raw\s*-?%\}[\s\S]*?\{%-?\s*endraw\s*-?%\}/g, " ")
+    // A short word in both languages (the kit's `tr`, e.g. "منتج" / "products" after a count) is a built-in label, not copy.
+    .replace(LOCALE_LABEL, " ")
+    // A capture with no HTML builds a value (class names, inline style variables), not page text.
+    .replace(/\{%-?\s*capture\b[^%]*-?%\}[^<]*?\{%-?\s*endcapture\s*-?%\}/g, " ")
+    .replace(/\{\{[\s\S]*?\}\}|\{%[\s\S]*?%\}/g, " ")
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<(svg|style|script)\b[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<\/?[a-z!][^>"']*(?:"[^"]*"[^>"']*|'[^']*'[^>"']*)*>/gi, "\n")
+    .replace(/&[a-z0-9#]+;/gi, " ");
+  const found: string[] = [];
+  for (const chunk of text.split("\n")) {
+    const line = chunk.replace(/\s+/g, " ").trim();
+    if (WORD.test(line.replace(BRAND_NAMES, " ")) && !found.includes(line)) found.push(line);
+    if (found.length > MAX_LISTED) break;
+  }
+  return found;
+}
+
+// ---------------------------------------------------------------------------
 // The checks
 // ---------------------------------------------------------------------------
 
@@ -425,5 +472,12 @@ export function lookChecks(input: LookCheckInput): LookIssue[] {
     issues.push({ code: "look_missing_alt", message: `${missingAlt === 1 ? "An <img> has" : `${missingAlt} <img> tags have`} no alt text; add alt (from a setting or the product title).` });
   }
   issues.push(...screenIssues(css, html));
+  const texts = input.file !== undefined ? hardcodedTexts(input.file) : [];
+  if (texts.length) {
+    issues.push({
+      code: "look_hardcoded_text",
+      message: `Text is written into the HTML (${listed(texts.map((t) => `"${t}"`))}): make each a text setting with "ar" and "en" defaults (or a block setting for repeated items) and print it with {{ section.settings.id }}, so the seller can change it.`,
+    });
+  }
   return issues;
 }

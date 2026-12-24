@@ -170,19 +170,56 @@ function retryText(rejected: readonly RejectedOp[], look: readonly AgentIssue[] 
  */
 const LOOK_CODES_IGNORED: ReadonlySet<string> = new Set(["look_hardcoded_color"]);
 
-/** The host's look issues of `nodes`, bounded: a throw or a slow answer counts as none. */
-async function lookIssuesOf(check: EditorAgentTurnRequest["checkRendered"], nodes: EditorAgentCodeNode[]): Promise<AgentIssue[]> {
+const usableIssues = (issues: unknown): AgentIssue[] =>
+  Array.isArray(issues) ? (issues as AgentIssue[]).filter((i) => i && typeof i.message === "string" && !LOOK_CODES_IGNORED.has(i.code)) : [];
+
+/**
+ * The host's look issues of `nodes`, bounded: a throw or a slow answer counts as none.
+ *
+ * `before` holds the code elements as they were before the turn (by node id). A node the answer edited is checked
+ * twice, before and after, and only the issue codes it didn't have before count: a theme section's own fixed words or
+ * layout must not start a paid retry the AI didn't cause. New nodes (no `before`) are checked together in one call.
+ */
+async function lookIssuesOf(
+  check: EditorAgentTurnRequest["checkRendered"],
+  nodes: EditorAgentCodeNode[],
+  before: ReadonlyMap<string, EditorAgentCodeNode> = new Map(),
+): Promise<AgentIssue[]> {
   if (!check || nodes.length === 0) return [];
+  const run = (list: EditorAgentCodeNode[]) => Promise.resolve().then(() => check(list)).catch(() => null);
+  const edited = nodes.filter((n) => before.has(n.nodeId));
+  const added = nodes.filter((n) => !before.has(n.nodeId));
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const timeout = new Promise<null>((resolve) => {
       timer = setTimeout(() => resolve(null), LOOK_CHECK_TIMEOUT_MS);
     });
-    const issues = await Promise.race([Promise.resolve().then(() => check(nodes)).catch(() => null), timeout]);
-    return Array.isArray(issues) ? issues.filter((i) => i && typeof i.message === "string" && !LOOK_CODES_IGNORED.has(i.code)) : [];
+    const work = Promise.all([
+      added.length ? run(added).then(usableIssues) : Promise.resolve([]),
+      ...edited.map(async (node) => {
+        const [after, was] = await Promise.all([run([node]).then(usableIssues), run([before.get(node.nodeId)!]).then(usableIssues)]);
+        const had = new Set(was.map((i) => i.code));
+        return after.filter((i) => !had.has(i.code));
+      }),
+    ]).then((lists) => lists.flat());
+    const issues = await Promise.race([work, timeout]);
+    return issues ?? [];
   } finally {
     if (timer) clearTimeout(timer);
   }
+}
+
+/** The code elements of the content as sent (before any op), by node id: the "before" of `lookIssuesOf`. */
+function codeNodesBefore(content: { sections: SectionInstance[] }): Map<string, EditorAgentCodeNode> {
+  const out = new Map<string, EditorAgentCodeNode>();
+  for (const section of content.sections) {
+    const node = codeSectionNode(section.componentTree);
+    if (!node) continue;
+    const props = node.props as unknown as CodeNodeProps;
+    if (typeof props?.source !== "string") continue;
+    out.set(node.id, { nodeId: node.id, opIndex: -1, props, file: joinSectionFile({ source: props.source, css: props.css ?? "", schema: props.schema }) });
+  }
+  return out;
 }
 
 type Attempt = {
@@ -246,7 +283,8 @@ export async function runEditorAgentTurn(input: EditorAgentTurnRequest, deps: { 
   // Code that passes but looks wrong when drawn (the host's look check, F-142h) joins the same retry.
   const codeProblems = kept.result.rejected.filter((r) => RETRY_CODES.has(r.code));
   const canRetry = req.maxModelCalls >= 2;
-  const lookIssues = canRetry ? await lookIssuesOf(req.checkRendered, codeNodesOf(kept.result)) : [];
+  const before = codeNodesBefore(req.content);
+  const lookIssues = canRetry ? await lookIssuesOf(req.checkRendered, codeNodesOf(kept.result), before) : [];
   if ((codeProblems.length || lookIssues.length) && canRetry) {
     retried = true;
     modelCalls = 2;
@@ -256,7 +294,7 @@ export async function runEditorAgentTurn(input: EditorAgentTurnRequest, deps: { 
         if (!lookIssues.length) kept = second;
         else {
           // A retry for looks must look better; one that also fixed refused code (more ops) must at least not look worse.
-          const secondLook = await lookIssuesOf(req.checkRendered, codeNodesOf(second.result));
+          const secondLook = await lookIssuesOf(req.checkRendered, codeNodesOf(second.result), before);
           const better = codeProblems.length && second.result.applied.length > kept.result.applied.length ? secondLook.length <= lookIssues.length : secondLook.length < lookIssues.length;
           if (better) kept = second;
         }

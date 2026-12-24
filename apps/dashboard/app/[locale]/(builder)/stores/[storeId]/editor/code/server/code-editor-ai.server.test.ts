@@ -171,7 +171,8 @@ describe("codeEditorAiTurn", () => {
     mocks.checkRendered.mockResolvedValueOnce([{ code: "look_hardcoded_color", message: 'Section "Size guide" (op 1): The CSS uses fixed colours (#e11d48)' }]);
     const result = await codeEditorAiTurn(STORE_ID, input());
     expect(result).toMatchObject({ success: true, data: { file: NEW_FILE, creditsUsed: 1 } });
-    expect(mocks.checkRendered).toHaveBeenCalledTimes(1);
+    // The section existed before the edit: checked after and before (only issues the edit brought count).
+    expect(mocks.checkRendered).toHaveBeenCalledTimes(2);
     expect(mocks.generateStructured).toHaveBeenCalledTimes(1);
   });
 

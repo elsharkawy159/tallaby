@@ -317,7 +317,7 @@ describe("editWithAiTurn", () => {
   });
 
   it("a section with only a hard-coded colour is not retried: one call (F-142 W3)", async () => {
-    const FILE = '<div class="x">Hi</div>\n{% stylesheet %}\n.x { color: #e11d48; }\n{% endstylesheet %}\n{% schema %}\n{"name":"Hello","settings":[]}\n{% endschema %}';
+    const FILE = '<div class="x">{{ section.settings.text }}</div>\n{% stylesheet %}\n.x { color: #e11d48; }\n{% endstylesheet %}\n{% schema %}\n{"name":"Hello","settings":[{"type":"text","id":"text","label":{"ar":"النص","en":"Text"},"default":{"ar":"أهلا","en":"Hi"}}]}\n{% endschema %}';
     mocks.verify.mockResolvedValue({ ok: true, images: [], files: [], recorded: false });
     mocks.generateStructured.mockResolvedValue(editAnswer([{ op: "add_code_section", file: FILE, name: "Hello" }]));
     mocks.renderPreviews.mockImplementation(async (_seller: string, _store: string, _row: unknown, _locale: string, _default: string, nodes: { nodeId: string }[]) =>

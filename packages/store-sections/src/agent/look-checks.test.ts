@@ -5,7 +5,7 @@ import { parseSectionSchema } from "../code/section-schema";
 import { resolveDemoCatalog } from "../templates/demo-catalog";
 import { NOURA } from "../templates/noura";
 import { KIT_CATALOG, kitFile } from "./kit-catalog";
-import { hardcodedColors, LOOK_COLOR_TOKENS, lookChecks } from "./look-checks";
+import { hardcodedColors, hardcodedTexts, LOOK_COLOR_TOKENS, lookChecks } from "./look-checks";
 import { storefrontCssVars } from "./prompt.lib";
 
 const codes = (input: Parameters<typeof lookChecks>[0]) => lookChecks(input).map((i) => i.code);
@@ -81,6 +81,34 @@ describe("lookChecks", () => {
       expect(codes({ html: '<img src="/a.jpg" alt>', css: "", hasTree: false })).toEqual([]);
     });
   });
+  describe("look_hardcoded_text", () => {
+    const fileOf = (source: string) => `${source}\n{% stylesheet %}.a{max-inline-size:var(--sf-max-width)}{% endstylesheet %}\n{% schema %}{"name":"X","settings":[]}{% endschema %}`;
+    it("flags words written into the HTML, in any script", () => {
+      const issues = lookChecks({ html: "<h2>a</h2>", css: "", hasTree: false, file: fileOf('<div class="a"><h2>Our story</h2><p>{{ section.settings.text }}</p><a href="/x">اطلب الآن</a></div>') });
+      expect(issues.map((i) => i.code)).toEqual(["look_hardcoded_text"]);
+      expect(issues[0]!.message).toContain('"Our story"');
+      expect(issues[0]!.message).toContain('"اطلب الآن"');
+      expect(hardcodedTexts(fileOf("<p>One</p><p>Two</p><p>Three</p><p>Four</p><p>Five</p>"))).toHaveLength(4);
+    });
+    it("passes Liquid output, the t filter, attributes, comments, captures, signs, short bilingual labels and brand names", () => {
+      const source = [
+        '<div class="a {% if x %}a--on{% endif %}" style="--c: {{ section.settings.c }}" title="Hello">',
+        "{%- capture cls -%} item--{{ forloop.index }} big{%- endcapture -%}",
+        "{% comment %}Write the headline here{% endcomment %}<!-- a note -->",
+        '<h2>{{ section.settings.title }}</h2><span>{{ "add_to_cart" | t }}</span><span>×</span><span>1 / 2</span>',
+        '<span>{{ c.products_count }} {% if shop.locale == "ar" %}منتج{% else %}products{% endif %}</span><b>WhatsApp</b>',
+        '<svg viewBox="0 0 10 10"><title>icon</title><path d="M0 0h10"/></svg>',
+      ].join("\n");
+      expect(hardcodedTexts(fileOf(source))).toEqual([]);
+    });
+    it("a long text in a locale branch is still copy", () => {
+      expect(hardcodedTexts(fileOf('<h2>{% if shop.locale == "ar" %}أفضل منتجات العناية بالبشرة في مصر كلها{% else %}The best skin care products in all of Egypt{% endif %}</h2>'))).toHaveLength(1);
+    });
+    it("needs the file", () => {
+      expect(codes({ html: "<h2>Hello</h2>", css: "", hasTree: false })).toEqual([]);
+    });
+  });
+
   describe("every screen size", () => {
     const wrap = ".w { max-inline-size: var(--sf-max-width); margin-inline: auto; }";
     it("passes a mobile-first section with tablet and computer rules", () => {
