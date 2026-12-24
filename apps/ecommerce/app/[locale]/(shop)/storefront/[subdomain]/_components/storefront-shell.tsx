@@ -27,6 +27,7 @@ import { loadStoreSalesFeed } from "@/lib/store-site/sales-popup.server";
 import { SalesPopup } from "./sales-popup.client";
 import { WHATSAPP_BUTTON_DEFAULTS, whatsAppButtonDigits, whatsAppButtonHref } from "@workspace/lib/stores/whatsapp-button";
 import { storeHasWhatsAppButton } from "@/lib/store-site/whatsapp-button.server";
+import { CodeSearchLinks } from "./store-search.client";
 import { WhatsAppButton } from "./whatsapp-button.client";
 import { StoreOffline } from "./store-offline";
 import { CampaignCapture } from "./campaign-capture.client";
@@ -132,6 +133,7 @@ export async function StorefrontShell({
         {site && <MotionRuntime />}
         {/* Buttons, menus and the cart count of code sections (F-119b); shared pages (checkout, orders, account) draw no code. */}
         {site && !shared && <CodeActions />}
+        {site && !shared && <CodeSearchLinks fontClassName={storefrontFont.variable} />}
         {/* Popups of code sections (F-146f): store pages only, never checkout, orders or account; once per visit or visitor, per store. */}
         {site && !shared && <PopupRuntime storeKey={store.storeId} />}
         {!shared && <StorefrontTracking store={store} />}

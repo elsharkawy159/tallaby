@@ -3,12 +3,13 @@ title: Buttons and actions
 description: Add to cart, buy now, wishlist, show and hide, the cart count and in-page links, all with attributes and no JavaScript.
 order: 16
 group: Reference
-updated: 2026-12-03
+updated: 2026-12-25
 sources:
   - packages/store-sections/src/code/code-actions.ts
   - packages/store-sections/src/render/code-actions.client.ts
   - apps/ecommerce/app/[locale]/(shop)/storefront/[subdomain]/_components/code-actions.client.tsx
   - apps/ecommerce/lib/store-site/code-product.lib.ts
+  - apps/ecommerce/lib/store-site/code-search-link.lib.ts
 ---
 
 A Tallaby code section can't run JavaScript, but its buttons can still work. Add an attribute to a button, and the store does the rest.
@@ -83,6 +84,14 @@ The button shows and hides the element with that `id`. Use it for phone menus an
 ```
 
 The number appears when the cart has items and the element is hidden when it is empty. Over 99 it shows `99+`. Keep the element empty in your code.
+
+## A search button
+
+```liquid
+<a href="{{ routes.search_url }}" aria-label="Search">🔍</a>
+```
+
+A link to the shop page with "search" in its `aria-label` or text opens the search box on the same page. A link with any other name opens the shop page.
 
 ## Links inside the page
 

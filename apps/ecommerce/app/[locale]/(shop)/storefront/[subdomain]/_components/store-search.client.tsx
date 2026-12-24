@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Loader2, PackageSearch } from "lucide-react";
+import { Loader2, PackageSearch, Search } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatPriceMarked } from "@workspace/lib";
 import { PriceText } from "@/components/storefront/price-text";
@@ -10,6 +10,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { searchStorefrontProducts, type StorefrontSearchResult } from "@/actions/storefront-search";
 import { ImageWithFallback } from "@/components/shared/image-with-fallback";
 import { Link, useRouter } from "@/i18n/navigation";
+import { isCodeSearchLink } from "@/lib/store-site/code-search-link.lib";
 import { useCurrencyLabel } from "@/lib/currency-label.client";
 import s from "../storefront.module.css";
 
@@ -173,15 +174,11 @@ export function StoreSearchBox({ placeholder, icon, iconFirst }: { placeholder: 
   );
 }
 
-/**
- * A header search button (a builder search icon link): opens a search panel
- * from the top of the page, with the same live results.
- */
-export function StoreSearchButton({ icon, fontClassName }: { icon: ReactNode; fontClassName: string }) {
+/** The search panel that opens from the top of the page, with the same live results. `trigger` is the button that opens it, if it has one. */
+function StoreSearchPanel({ open, onOpenChange: setOpen, icon, fontClassName, trigger }: { open: boolean; onOpenChange: (open: boolean) => void; icon: ReactNode; fontClassName: string; trigger?: ReactNode }) {
   const t = useTranslations("storefront");
   const router = useRouter();
   const listId = useId();
-  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const state = useStoreSearch(query);
 
@@ -194,9 +191,7 @@ export function StoreSearchButton({ icon, fontClassName }: { icon: ReactNode; fo
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger className="flex w-full cursor-pointer items-center justify-center before:absolute before:inset-0" aria-label={t("searchPlaceholder")}>
-        {icon}
-      </SheetTrigger>
+      {trigger}
       <SheetContent side="top" className={cn(fontClassName, s.tokens, "gap-0 p-0")}>
         <SheetHeader className="sr-only">
           <SheetTitle>{t("searchPlaceholder")}</SheetTitle>
@@ -229,4 +224,48 @@ export function StoreSearchButton({ icon, fontClassName }: { icon: ReactNode; fo
       </SheetContent>
     </Sheet>
   );
+}
+
+/** A header search button (a builder search icon link): opens the search panel. */
+export function StoreSearchButton({ icon, fontClassName }: { icon: ReactNode; fontClassName: string }) {
+  const t = useTranslations("storefront");
+  const [open, setOpen] = useState(false);
+  return (
+    <StoreSearchPanel
+      open={open}
+      onOpenChange={setOpen}
+      icon={icon}
+      fontClassName={fontClassName}
+      trigger={
+        <SheetTrigger className="flex w-full cursor-pointer items-center justify-center before:absolute before:inset-0" aria-label={t("searchPlaceholder")}>
+          {icon}
+        </SheetTrigger>
+      }
+    />
+  );
+}
+
+/**
+ * The search links of code sections (a header written as code has a plain link
+ * to the shop page with a search icon): a click opens the search panel instead
+ * of leaving the page. Without script the link still opens the shop page.
+ */
+export function CodeSearchLinks({ fontClassName }: { fontClassName: string }) {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>(".code-node a[href]") : null;
+      if (!link || link.target === "_blank" || !isCodeSearchLink(link.getAttribute("href") ?? "", link.getAttribute("aria-label") || link.textContent || "")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(true);
+    };
+    // Before the page's own link handling.
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
+
+  return <StoreSearchPanel open={open} onOpenChange={setOpen} icon={<Search className="size-5" aria-hidden />} fontClassName={fontClassName} />;
 }

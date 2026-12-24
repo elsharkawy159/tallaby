@@ -3082,6 +3082,11 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-12-25 — Store header search fixes (owner; not deployed)
+
+- The search, account, language, theme and app buttons sit in the middle of their box in every store's header (`elements/render.tsx`): the kit's 44px box held the search icon at its top. Fixed in the renderer, so saved headers get it too.
+- A code section's link to the shop page that is named "search" (elhamdequipment's own header) opens the search panel instead of `/products` (`CodeSearchLinks`, `code-search-link.lib.ts`). No migration, no seller data changed.
+
 ### 2026-12-25 — F-154 Store products page with filters: spec and plan (docs only)
 
 - Design approved by the owner; no code, no migration.

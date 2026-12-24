@@ -65,6 +65,13 @@ describe("header cart and search", () => {
     expect(html.match(/href="\/products"/g)).toHaveLength(1);
   });
 
+  it("centres header buttons in a box taller than them", () => {
+    const html = render(custom([node("section", {}, [bar, iconButton, node("accountLink"), node("languageSwitcher")])]), { ...tools, renderAccountButton: () => <i />, renderLanguageSwitcher: () => <i /> });
+    expect(html).toMatch(new RegExp(`data-node-id="${iconButton.id}"[^>]*class="relative min-w-0 flex items-center`));
+    expect(html).toMatch(new RegExp(`data-node-id="${bar.id}"[^>]*class="relative min-w-0 block`));
+    expect(html.match(/class="flex items-center"/g)).toHaveLength(2);
+  });
+
   it("keeps plain links in the editor", () => {
     const html = render(section, { mode: "edit" });
     expect(html).not.toContain("data-test");

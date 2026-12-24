@@ -977,8 +977,9 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
       const search = ctx.renderSearch ? searchLinkParts(node, href) : null;
       if (search && ctx.renderSearch) {
         // The link's own box (border, padding, colours) holds the working search.
+        // An icon button sits in the middle of a box taller than itself, like the header icons beside it.
         return (
-          <div {...attrs} className={cn("relative block min-w-0", attrs.className)}>
+          <div {...attrs} className={cn("relative min-w-0", search.text ? "block" : "flex items-center", attrs.className)}>
             {ctx.renderSearch({
               placeholder: search.text ? str(search.text.props.text, 120) || undefined : undefined,
               icon: renderNode(search.icon, ctx, depth + 1, scope),
@@ -1171,14 +1172,14 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
       const button = ctx.renderLanguageSwitcher?.();
       if (button) {
         return (
-          <div {...attrs} className={cn("flex", attrs.className)}>
+          <div {...attrs} className={cn("flex items-center", attrs.className)}>
             {button}
           </div>
         );
       }
       // The editor has no navigation: a still copy of the storefront switch.
       return ctx.mode === "edit" ? (
-        <div {...attrs} className={cn("flex", attrs.className)}>
+        <div {...attrs} className={cn("flex items-center", attrs.className)}>
           <span className="inline-flex h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium">
             <Globe className="size-4" aria-hidden />
             <span className="max-sm:sr-only">{ctxText(ctx, "otherLanguage")}</span>
@@ -1228,13 +1229,13 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
       const button = ctx.renderThemeToggle?.();
       if (button) {
         return (
-          <div {...attrs} className={cn("flex", attrs.className)}>
+          <div {...attrs} className={cn("flex items-center", attrs.className)}>
             {button}
           </div>
         );
       }
       return ctx.mode === "edit" ? (
-        <div {...attrs} className={cn("flex", attrs.className)}>
+        <div {...attrs} className={cn("flex items-center", attrs.className)}>
           <span className="inline-grid size-10 place-items-center rounded-full">
             <Moon className="size-4.5" aria-hidden />
             <span className="sr-only">{ctxText(ctx, "themeToggle")}</span>
@@ -1246,13 +1247,13 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
       const button = ctx.renderAppInstall?.();
       if (button) {
         return (
-          <div {...attrs} className={cn("flex", attrs.className)}>
+          <div {...attrs} className={cn("flex items-center", attrs.className)}>
             {button}
           </div>
         );
       }
       return ctx.mode === "edit" ? (
-        <div {...attrs} className={cn("flex", attrs.className)}>
+        <div {...attrs} className={cn("flex items-center", attrs.className)}>
           <span className="inline-flex h-10 items-center gap-1.5 rounded-full border border-current/20 px-3.5 text-sm font-medium">
             <Smartphone className="size-4" aria-hidden />
             {ctxText(ctx, "downloadApp")}
@@ -1264,13 +1265,13 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
       const button = ctx.renderAccountButton?.();
       if (button) {
         return (
-          <div {...attrs} className={cn("flex", attrs.className)}>
+          <div {...attrs} className={cn("flex items-center", attrs.className)}>
             {button}
           </div>
         );
       }
       return ctx.mode === "edit" ? (
-        <div {...attrs} className={cn("flex", attrs.className)}>
+        <div {...attrs} className={cn("flex items-center", attrs.className)}>
           <span className="inline-flex h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium">
             <User className="size-4.5" aria-hidden />
             <span className="max-sm:sr-only">{ctxText(ctx, "signIn")}</span>

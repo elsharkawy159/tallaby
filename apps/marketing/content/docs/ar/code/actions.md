@@ -3,12 +3,13 @@ title: الأزرار والإجراءات
 description: الإضافة إلى السلة والشراء والمفضلة والإظهار والإخفاء وعدد السلة وروابط الصفحة، بخصائص فقط ودون JavaScript.
 order: 16
 group: المرجع
-updated: 2026-12-03
+updated: 2026-12-25
 sources:
   - packages/store-sections/src/code/code-actions.ts
   - packages/store-sections/src/render/code-actions.client.ts
   - apps/ecommerce/app/[locale]/(shop)/storefront/[subdomain]/_components/code-actions.client.tsx
   - apps/ecommerce/lib/store-site/code-product.lib.ts
+  - apps/ecommerce/lib/store-site/code-search-link.lib.ts
 ---
 
 لا يشغّل قسم الكود في طلبي JavaScript، لكن أزراره تعمل. أضف خاصية إلى الزر، والمتجر يفعل الباقي.
@@ -83,6 +84,14 @@ sources:
 ```
 
 يظهر الرقم إذا كان في السلة شيء، ويختفي العنصر إذا كانت فارغة. وفوق 99 يظهر `99+`. اترك العنصر فارغًا في الكود.
+
+## زر البحث
+
+```liquid
+<a href="{{ routes.search_url }}" aria-label="بحث">🔍</a>
+```
+
+الرابط إلى صفحة المتجر الذي في `aria-label` أو نصه كلمة «بحث» يفتح خانة البحث في الصفحة نفسها. وأي رابط باسم آخر يفتح صفحة المتجر.
 
 ## روابط داخل الصفحة
 
