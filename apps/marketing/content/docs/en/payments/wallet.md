@@ -2,7 +2,7 @@
 title: Wallet
 description: Top up your Tallaby wallet, see what is taken from it, when you need a first top-up, and where every transaction is.
 order: 40
-updated: 2026-12-22
+updated: 2026-12-24
 sources:
   - apps/dashboard/app/[locale]/(main)/wallet/page.tsx
   - apps/dashboard/app/[locale]/(main)/wallet/transactions/page.tsx
@@ -18,7 +18,7 @@ Your wallet is a balance that pays for Tallaby's services: the order fee on the 
 1. Open **Wallet**.
 2. Choose an amount, from EGP 200 to EGP 20,000. There is no VAT on top-ups.
 3. Choose how you pay:
-   - **Online payment:** card, Meeza or wallet through Kashier. The balance is added right away.
+   - **Online payment:** card, Meeza or mobile wallet on a secure payment page. The balance is added right away.
    - **A manual transfer**, such as InstaPay: send the money and upload the receipt. It's added after review.
 
 After an online payment goes through, press **Back to where you were** to return to the page you came from. If there is none, the button opens your next setup step or Home.

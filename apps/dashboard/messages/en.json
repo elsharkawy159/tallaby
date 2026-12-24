@@ -4090,7 +4090,7 @@
       },
       "topUp": {
         "question": "How do I top up my wallet?",
-        "answer": "Open Wallet and choose Top up. Pick an amount from {min} to {max} and pay through Kashier by card, Meeza, mobile wallet, Apple Pay or Google Pay. Your balance is added as soon as the payment goes through."
+        "answer": "Open Wallet and choose Top up. Pick an amount from {min} to {max} and pay online by card, Meeza or mobile wallet. Your balance is added as soon as the payment goes through."
       },
       "paymentMethods": {
         "question": "Which payment methods can my store offer?",
