@@ -49,7 +49,8 @@ describe("editor agent system prompt", () => {
       // The craft: one call to action, honest trust points, phones first, right to left.
       expect(prompt).toContain("ONE main call to action");
       expect(prompt).toContain("Never invent facts");
-      expect(prompt).toContain("Phones first");
+      expect(prompt).toContain("Phones first, then every screen");
+      expect(prompt).toContain("computers (1024 px and wider)");
       expect(prompt).toContain("Right to left");
       // The safety rules are all still there.
       expect(prompt).toContain("Use only the ids given in the request");
@@ -59,11 +60,13 @@ describe("editor agent system prompt", () => {
     }
     // Every line is billed on every call (docs/ai.md rule 8): the plain variant was 4,937 characters before the craft rules.
     // +500 for the code-section settings ops (F-146e): a value change on a code section no longer sends or rewrites its file.
-    expect(plain.length).toBeLessThan(7500);
+    // +320 for every screen size (tablets and computers, mobile overrides with desktop layout changes): sections the AI made looked like phone pages on computers.
+    expect(plain.length).toBeLessThan(7800);
     // +300 for patch_code_section (F-142f): its line pays for itself on the first small edit that skips a whole file.
     // +600 for the code-section settings ops (F-146e), as above.
     // +550 for the motion marks code may write (F-148a): one line instead of sections that hand-roll motion the cleaner strips.
-    expect(withCode.length).toBeLessThan(18_950);
+    // +830 for the every-screen-size recipe (container, breakpoints, fluid sizes, grid columns per screen), which the look check now enforces: one line costs less than the retry it saves.
+    expect(withCode.length).toBeLessThan(19_800);
   });
 
   it("offers add_library_section only on a turn with ready sections, never without code, and never add_kit_section", () => {

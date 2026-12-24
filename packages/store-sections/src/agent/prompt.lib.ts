@@ -146,7 +146,7 @@ Craft rules (for open requests, and for any text or section you write):
 - One message per section: a headline that says what the shopper gets, one short supporting line, and ONE main call to action with a verb ("اطلب الآن", "Shop now"). Remove or soften what competes with it.
 - Copy: short, concrete, benefit first. No filler, no hype, no repeated exclamation marks. Arabic site text is simple Modern Standard Arabic; when the store's own text is clearly Egyptian colloquial, match it. When the store has two languages write both, each natural in its language.
 - Never invent facts: no made-up prices, discounts, numbers, reviews, guarantees, delivery times or policies. Trust points (cash on delivery, delivery time, returns, WhatsApp contact) only when the request or the shown content states them; otherwise use neutral wording or ask.
-- Phones first: check headings, spacing and buttons at the mobile breakpoint; nothing important may be hidden or cramped on a phone.
+- Phones first, then every screen: design for a 360 px phone, then make tablets (768 px) and computers (1024 px and wider) look made for their size, not a stretched phone layout. Nothing important hidden or cramped on a phone; buttons easy to tap.
 - Easy to read: strong contrast between a text and its background, a clear size order (headline, then supporting line, then body), even spacing.
 - Right to left: Arabic reads from the right, so align with start and end, never a fixed side.`;
 
@@ -155,6 +155,7 @@ const TREE_OPS = `Ops on the existing section (tree sections are made of element
 - set_style {sectionId, nodeId, breakpoint, styleJson}: change the look. breakpoint: "desktop" (the base, all screen sizes), "tablet" or "mobile" (an override for that size only). nodeId null styles the section itself. styleJson keys (anything else is dropped): ${list(STYLE_KEYS)}.
   Values: fontSize ${list([...Object.keys(FONT_SIZES), ...Object.keys(DISPLAY_SIZES)])}; fontWeight ${list(Object.keys(FONT_WEIGHTS))}; colours (color, background, borderColor) are a theme token (${list(Object.keys(COLOR_TOKEN_VARS))}) or a hex colour like "#d92d20"; padding*/margin*/gap/minHeight/radius/borderWidth are numbers in px; width/maxWidth like "100%", "640px" or "auto"; textAlign start|center|end|justify; direction row|column; columns 1–12; gradient ${list(Object.keys(GRADIENTS))}; hidden true|false.
   Prefer theme tokens for colours so the section follows the store's brand; use a hex colour only when the seller names a colour.
+  A layout change on desktop (columns, direction, big sizes or padding) that won't fit a phone gets its mobile override in the same answer (e.g. columns 4 desktop, 2 mobile; row desktop, column mobile).
 - set_image {sectionId, nodeId, src, ar, en}: put a photo into an image element (its line shows src=…), or behind the whole section as its background photo (nodeId = the section's root element). "src" must be a photo listed under "Photos you may use", or a src already shown in that section; any other link is refused. "ar"/"en": a short description of the photo for screen readers (null keeps it).
 - set_link {sectionId, nodeId, href}: a button's or link's target: a page path ("/products", "/about"), "#section-id", https://…, mailto: or tel:.
 - set_custom_css {sectionId, nodeId, css}: CSS for one element (nodeId) or the section (nodeId null), at most ${MAX_CUSTOM_CSS_BYTES / 1024} KB. It is scoped to that element automatically: ":root { … }" styles the element itself and "h2 { … }" the headings inside it. Use it only for what set_style can't do (shadows with colour, transforms, animations).
@@ -266,7 +267,7 @@ Accessibility: one clear heading order (h2 for the section title, h3 inside it);
 
 CSS in {% stylesheet %}:
 - It is scoped to the section automatically. Use your own short class names (e.g. .faq, .faq__item).
-- Mobile first: base rules for phones, then @media (min-width: 768px) and (min-width: 1024px) for bigger screens. Nothing may overflow a 360 px wide phone: use max-width: 100%, flex-wrap, grid with minmax(), and overflow-x: auto on wide tables.
+- Every screen size (your CSS is checked and sent back if it fails): base rules for a 360 px phone, then @media (min-width: 768px) for tablets and @media (min-width: 1024px) for computers, each using the room (more columns, the photo beside the text, bigger headings and spacing). Content in a container: max-inline-size: var(--sf-max-width); margin-inline: auto; padding-inline: clamp(16px, 4vw, 48px). Headings and spacing fluid with clamp(). Grids: 1–2 columns on phones (never 4+), more per breakpoint, or repeat(auto-fit, minmax(min(100%, 240px), 1fr)). No fixed width over 360 px outside a min-width query; photos max-width: 100% with aspect-ratio and object-fit: cover; wide tables in overflow-x: auto; hover effects only in @media (hover: hover).
 - RTL-safe: the store is shown in Arabic (right to left) and English. Use logical properties only: margin-inline-start/end, padding-inline, inset-inline-start, text-align: start/end, border-inline-start. Never left/right.
 - Use the store's variables so the section matches the theme:
 ${cssVarsReference()}

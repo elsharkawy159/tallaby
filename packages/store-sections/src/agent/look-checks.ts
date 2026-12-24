@@ -20,9 +20,43 @@
  *   that isn't in the file came from the store's data), or, without the file,
  *   an absolute URL on a host not in `imageHosts`.
  * - `look_missing_alt`: an `<img>` with no `alt` attribute (`alt=""` is fine).
+ *
+ * Every screen size (the canvas and the storefront draw the same CSS from a
+ * 360 px phone to a wide computer; the model, told "mobile first", often stops
+ * at the phone):
+ * - `look_phone_only`: the CSS lays things out (grid or flex) but has no width
+ *   media query and nothing fluid (`auto-fit`/`auto-fill`, `clamp()`, `min()`,
+ *   `max()`, `vw`, wrapping flex), so tablets and computers get the phone
+ *   layout stretched.
+ * - `look_no_container`: paragraphs or lists with no width cap anywhere
+ *   (`max-width`, `max-inline-size`, `--sf-max-width`, `min()`, `ch`), so lines
+ *   run the whole width of a wide screen.
+ * - `look_fixed_width`: a width over 360 px (`width`, `min-width`,
+ *   `inline-size`, `min-inline-size`, `flex-basis`, or fixed grid tracks that
+ *   add up to more) outside a `min-width` media query: it overflows a phone.
+ * - `look_cramped_phone`: 4 or more fixed grid columns outside a `min-width`
+ *   media query (`repeat(4, …)` or four tracks; `auto-fit`/`auto-fill` adapt).
+ * - `look_physical_sides`: left/right properties (`margin-left`,
+ *   `padding-right`, `border-left`, `text-align: left`, `float: right`, or a
+ *   `left`/`right` offset without its pair in the same rule): the store is also
+ *   shown right to left, where they land on the wrong side.
  */
 
-export type LookIssue = { code: "look_empty" | "look_hardcoded_color" | "look_raw_image" | "look_missing_alt"; message: string };
+import postcss, { type AtRule, type Declaration, type Root, type Rule } from "postcss";
+
+export type LookIssue = {
+  code:
+    | "look_empty"
+    | "look_hardcoded_color"
+    | "look_raw_image"
+    | "look_missing_alt"
+    | "look_phone_only"
+    | "look_no_container"
+    | "look_fixed_width"
+    | "look_cramped_phone"
+    | "look_physical_sides";
+  message: string;
+};
 
 export type LookCheckInput = {
   html: string;
@@ -167,6 +201,190 @@ export function hardcodedColors(css: string): string[] {
 }
 
 // ---------------------------------------------------------------------------
+// Every screen size
+// ---------------------------------------------------------------------------
+
+/** The narrowest phone the storefront supports. */
+export const LOOK_PHONE_WIDTH = 360;
+/** Fixed grid columns outside a `min-width` query from which a phone is cramped. */
+export const LOOK_MAX_PHONE_COLUMNS = 3;
+
+const WIDTH_QUERY = /\b(?:min|max)-(?:width|inline-size)\b|\b(?:width|inline-size)\s*[<>]/i;
+const NARROW_QUERY = /\bmax-(?:width|inline-size)\b|\b(?:width|inline-size)\s*<|>\s*=?\s*(?:width|inline-size)\b/i;
+const WIDE_QUERY = /\bmin-(?:width|inline-size)\b|\b(?:width|inline-size)\s*>|[<]\s*(?:width|inline-size)\b/i;
+const FLUID_VALUE = /\bauto-(?:fit|fill)\b|\b(?:clamp|min|max)\(|\d(?:\.\d+)?d?vw\b/i;
+const CAP_VALUE = /\bmin\(|\bclamp\(|\d(?:\.\d+)?ch\b|--sf-max-width/i;
+const FIXED_WIDTH_PROPS = new Set(["width", "min-width", "inline-size", "min-inline-size", "flex-basis"]);
+const PHYSICAL_PROP = /^(?:margin|padding|scroll-margin|scroll-padding)-(?:left|right)$|^border-(?:left|right)(?:-|$)/i;
+
+/** The at-rules a declaration sits in. */
+function atRulesOf(decl: Declaration): AtRule[] {
+  const out: AtRule[] = [];
+  for (let node = decl.parent; node; node = node.parent as typeof node) {
+    if (node.type === "atrule") out.push(node as AtRule);
+    if (node.type === "root") break;
+  }
+  return out;
+}
+
+/** Inside a media query for wider screens (where wide values are meant). */
+const inWideQuery = (decl: Declaration) => atRulesOf(decl).some((a) => a.name.toLowerCase() === "media" && WIDE_QUERY.test(a.params));
+/** Inside @keyframes (frames are not layout). */
+const inKeyframes = (decl: Declaration) => atRulesOf(decl).some((a) => /keyframes$/i.test(a.name));
+
+/** "selector|prop" of a declaration in a plain rule (for desktop-first overrides). */
+function ruleKey(decl: Declaration): string | null {
+  const rule = decl.parent;
+  return rule?.type === "rule" ? `${(rule as Rule).selector.replace(/\s+/g, " ").trim()}|${decl.prop.toLowerCase()}` : null;
+}
+
+/** The px of a plain length value (`600px`), or null for anything else (calc, %, var…). */
+function plainPx(value: string): number | null {
+  const m = /^\s*(-?\d+(?:\.\d+)?)px\s*(?:!important)?\s*$/i.exec(value);
+  return m ? parseFloat(m[1]!) : null;
+}
+
+/** The fixed tracks of a `grid-template-columns` value: their count and their px total; null when it adapts (auto-fit/fill) or can't be read. */
+function gridTracks(value: string): { count: number; px: number } | null {
+  const v = value.replace(/!important/i, "").trim();
+  if (/\bauto-(?:fit|fill)\b|\bsubgrid\b|\bmasonry\b|\[|var\(/i.test(v)) return null;
+  const repeat = /^repeat\(\s*(\d+)\s*,\s*(.+)\)$/i.exec(v);
+  const tracks = repeat ? Array.from({ length: Math.min(Number(repeat[1]), 24) }, () => repeat[2]!.trim()) : splitTracks(v);
+  if (!tracks || tracks.length === 0) return null;
+  let px = 0;
+  for (const track of tracks) {
+    // A fixed track, or the fixed minimum of minmax(240px, 1fr).
+    const min = /^minmax\(\s*(\d+(?:\.\d+)?)px\s*,/i.exec(track);
+    px += plainPx(track) ?? (min ? parseFloat(min[1]!) : 0);
+  }
+  return { count: tracks.length, px };
+}
+
+/** Top-level space-separated tracks (parentheses kept together); null when a repeat() is mixed in. */
+function splitTracks(value: string): string[] | null {
+  const out: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (const ch of value) {
+    if (ch === "(") depth++;
+    if (ch === ")") depth = Math.max(0, depth - 1);
+    if (/\s/.test(ch) && depth === 0) {
+      if (current) out.push(current);
+      current = "";
+    } else current += ch;
+  }
+  if (current) out.push(current);
+  return out.some((t) => /^repeat\(/i.test(t)) ? null : out;
+}
+
+function parseCss(css: string): Root | null {
+  try {
+    return postcss.parse(css);
+  } catch {
+    return null;
+  }
+}
+
+/** The every-screen-size issues of one section's CSS (empty when the CSS can't be parsed). */
+function screenIssues(css: string, html: string): LookIssue[] {
+  if (!css.trim()) return [];
+  const root = parseCss(css);
+  if (!root) return [];
+  let hasLayout = false;
+  let hasWidthQuery = false;
+  let fluid = false;
+  let capped = false;
+  const fixed: string[] = [];
+  const cramped: string[] = [];
+  const physical = new Set<string>();
+
+  // Desktop-first: a value that a narrow-screen query sets again for the same selector is not the phone value.
+  const narrowed = new Set<string>();
+  root.walkAtRules((a) => {
+    if (a.name.toLowerCase() !== "media" || !WIDTH_QUERY.test(a.params)) return;
+    hasWidthQuery = true;
+    if (!NARROW_QUERY.test(a.params)) return;
+    a.walkDecls((d) => {
+      const key = ruleKey(d);
+      if (key) narrowed.add(key);
+    });
+  });
+  root.walkDecls((decl) => {
+    if (inKeyframes(decl)) return;
+    const prop = decl.prop.toLowerCase();
+    const value = decl.value;
+    if (prop.startsWith("--")) {
+      if (FLUID_VALUE.test(value)) fluid = true;
+      if (CAP_VALUE.test(value)) capped = true;
+      return;
+    }
+    if (prop === "display" && /\b(?:inline-)?(?:grid|flex)\b/i.test(value)) hasLayout = true;
+    if (prop === "flex-wrap" && /\bwrap\b/i.test(value)) fluid = true;
+    if (FLUID_VALUE.test(value)) fluid = true;
+    if ((prop === "max-width" || prop === "max-inline-size") && !/^\s*(?:none|100%|initial|unset)\s*$/i.test(value)) capped = true;
+    if (CAP_VALUE.test(value) && /(?:^|-)(?:width|inline-size|columns)$/.test(prop)) capped = true;
+
+    if (PHYSICAL_PROP.test(prop)) physical.add(prop);
+    else if (prop === "text-align" && /^\s*(?:left|right)\b/i.test(value)) physical.add(`text-align: ${value.trim()}`);
+    else if (prop === "float" && /^\s*(?:left|right)\b/i.test(value)) physical.add(`float: ${value.trim()}`);
+    else if (prop === "left" || prop === "right") {
+      const pair = prop === "left" ? "right" : "left";
+      const rule = decl.parent;
+      const paired = rule?.type === "rule" && rule.some((n) => n.type === "decl" && n.prop.toLowerCase() === pair);
+      if (!paired) physical.add(prop);
+    }
+
+    if (inWideQuery(decl)) return;
+    const key = ruleKey(decl);
+    if (key && narrowed.has(key) && !atRulesOf(decl).some((a) => NARROW_QUERY.test(a.params))) return;
+    if (FIXED_WIDTH_PROPS.has(prop)) {
+      const px = plainPx(value);
+      if (px !== null && px > LOOK_PHONE_WIDTH) fixed.push(`${prop}: ${value.trim()}`);
+    }
+    if (prop === "grid-template-columns" || prop === "grid-template") {
+      const columns = prop === "grid-template" ? value.split("/")[1] : value;
+      const tracks = columns ? gridTracks(columns) : null;
+      if (tracks && tracks.count > LOOK_MAX_PHONE_COLUMNS) cramped.push(`${prop}: ${value.trim()}`);
+      if (tracks && tracks.px > LOOK_PHONE_WIDTH) fixed.push(`${prop}: ${value.trim()}`);
+    }
+  });
+
+  const issues: LookIssue[] = [];
+  if (hasLayout && !hasWidthQuery && !fluid) {
+    issues.push({
+      code: "look_phone_only",
+      message:
+        "The CSS has one layout for every screen: add @media (min-width: 768px) and @media (min-width: 1024px) rules that use the room on tablets and computers (more columns, photo beside the text, bigger headings and spacing), or fluid sizes (repeat(auto-fit, minmax(min(100%, 240px), 1fr)), clamp()).",
+    });
+  }
+  if (!capped && /<(?:p|li)\b/i.test(html)) {
+    issues.push({
+      code: "look_no_container",
+      message: "Nothing caps the content width, so lines run across a whole wide screen: wrap the content in a container with max-inline-size: var(--sf-max-width); margin-inline: auto; padding-inline: clamp(16px, 4vw, 48px).",
+    });
+  }
+  if (fixed.length) {
+    issues.push({
+      code: "look_fixed_width",
+      message: `A fixed width wider than a ${LOOK_PHONE_WIDTH} px phone (${listed([...new Set(fixed)])}) overflows phones: use max-width/max-inline-size, %, min(100%, …) or move it into @media (min-width: 768px).`,
+    });
+  }
+  if (cramped.length) {
+    issues.push({
+      code: "look_cramped_phone",
+      message: `More than ${LOOK_MAX_PHONE_COLUMNS} columns on phones (${listed([...new Set(cramped)])}) is cramped: use 1 or 2 columns in the base rules and add columns in @media (min-width: 768px) and (min-width: 1024px), or repeat(auto-fit, minmax(min(100%, 200px), 1fr)).`,
+    });
+  }
+  if (physical.size) {
+    issues.push({
+      code: "look_physical_sides",
+      message: `Left/right CSS (${listed([...physical])}) lands on the wrong side in Arabic (right to left): use margin-inline-start/end, padding-inline, border-inline-start/end, inset-inline-start/end and text-align: start/end.`,
+    });
+  }
+  return issues;
+}
+
+// ---------------------------------------------------------------------------
 // The checks
 // ---------------------------------------------------------------------------
 
@@ -206,5 +424,6 @@ export function lookChecks(input: LookCheckInput): LookIssue[] {
   if (missingAlt) {
     issues.push({ code: "look_missing_alt", message: `${missingAlt === 1 ? "An <img> has" : `${missingAlt} <img> tags have`} no alt text; add alt (from a setting or the product title).` });
   }
+  issues.push(...screenIssues(css, html));
   return issues;
 }

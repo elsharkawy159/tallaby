@@ -17,7 +17,7 @@ describe("agentLookCheck", () => {
 
   it("renders the nodes for the session's store and maps the look issues, named by section and op", async () => {
     mocks.render.mockResolvedValue({
-      a: { html: "<p>Hi</p>", css: ".x { color: #e91e63; }", props: {} },
+      a: { html: "<p>Hi</p>", css: ".x { color: #e91e63; max-inline-size: var(--sf-max-width); }", props: {} },
       b: { html: '<img src="https://xyz.supabase.co/storage/v1/object/public/sellers/p.jpg" alt="">', css: ".y { color: var(--sf-ink); }", props: {} },
     });
     const check = agentLookCheck("seller-1", "store-1", ROW, "ar", "en");

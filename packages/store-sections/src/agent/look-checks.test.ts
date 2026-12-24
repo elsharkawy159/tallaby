@@ -33,7 +33,7 @@ describe("lookChecks", () => {
 
   describe("look_hardcoded_color", () => {
     it("flags chromatic hex, rgb() and hsl() in values, and names real tokens", () => {
-      const issues = lookChecks({ html: "<p>x</p>", css: ".a { color: #e91e63; } .b { background: rgb(20, 120, 220); border-color: hsl(200 80% 40%); }", hasTree: false });
+      const issues = lookChecks({ html: "<h2>x</h2>", css: ".a { color: #e91e63; } .b { background: rgb(20, 120, 220); border-color: hsl(200 80% 40%); }", hasTree: false });
       expect(issues).toHaveLength(1);
       expect(issues[0]).toMatchObject({ code: "look_hardcoded_color" });
       expect(issues[0]!.message).toContain("#e91e63");
@@ -79,6 +79,95 @@ describe("lookChecks", () => {
       expect(issues[0]!.message).toContain("2 <img> tags");
       expect(codes({ html: '<img data-alt="x" src="/a.jpg">', css: "", hasTree: false })).toEqual(["look_missing_alt"]);
       expect(codes({ html: '<img src="/a.jpg" alt>', css: "", hasTree: false })).toEqual([]);
+    });
+  });
+  describe("every screen size", () => {
+    const wrap = ".w { max-inline-size: var(--sf-max-width); margin-inline: auto; }";
+    it("passes a mobile-first section with tablet and computer rules", () => {
+      const css = `${wrap} .g { display: grid; grid-template-columns: 1fr; gap: 16px; } @media (min-width: 768px) { .g { grid-template-columns: repeat(2, 1fr); } } @media (min-width: 1024px) { .g { grid-template-columns: repeat(4, 1fr); width: 960px; } }`;
+      expect(codes({ html: '<div class="w"><div class="g"><p>a</p></div></div>', css, hasTree: false })).toEqual([]);
+    });
+
+    describe("look_phone_only", () => {
+      it("flags a grid or flex layout with no width query and nothing fluid", () => {
+        expect(codes({ html: "<h2>a</h2>", css: `${wrap} .g { display: grid; grid-template-columns: 1fr 1fr; }`, hasTree: false })).toEqual(["look_phone_only"]);
+        expect(codes({ html: "<h2>a</h2>", css: `${wrap} .r { display: flex; gap: 8px; } @media (prefers-reduced-motion: reduce) { .r { transition: none; } }`, hasTree: false })).toEqual(["look_phone_only"]);
+      });
+      it("passes desktop-first and range queries, auto-fit grids, clamp() sizes and wrapping flex", () => {
+        const g = ".g { display: grid; }";
+        for (const extra of [
+          "@media (max-width: 699px) { .g { gap: 8px; } }",
+          "@media (width >= 900px) { .g { gap: 24px; } }",
+          ".g { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }",
+          ".g { gap: clamp(12px, 3vw, 32px); }",
+          ".g { flex-wrap: wrap; }",
+        ]) expect(codes({ html: "<h2>a</h2>", css: `${wrap} ${g} ${extra}`, hasTree: false })).toEqual([]);
+      });
+      it("passes a section with no layout at all (text and a photo)", () => {
+        expect(codes({ html: "<h2>a</h2>", css: ".t { color: var(--sf-ink); }", hasTree: false })).toEqual([]);
+      });
+    });
+
+    describe("look_no_container", () => {
+      it("flags paragraphs or lists with no width cap", () => {
+        expect(codes({ html: "<p>Long text</p>", css: ".t { color: var(--sf-ink); }", hasTree: false })).toEqual(["look_no_container"]);
+        expect(codes({ html: "<ul><li>a</li></ul>", css: ".t { color: var(--sf-ink); }", hasTree: false })).toEqual(["look_no_container"]);
+      });
+      it("passes max-width, max-inline-size, the store width token, min() and ch caps", () => {
+        for (const css of [".t { max-width: 640px; }", ".t { max-inline-size: 70ch; }", ".t { width: min(100%, 720px); }", ".t { --w: var(--sf-max-width); }", ".t { inline-size: 60ch; }"]) {
+          expect(codes({ html: "<p>a</p>", css, hasTree: false })).toEqual([]);
+        }
+        expect(codes({ html: "<p>a</p>", css: ".t { max-width: 100%; }", hasTree: false })).toEqual(["look_no_container"]);
+      });
+      it("leaves a section with no CSS to the other checks", () => {
+        expect(codes({ html: "<p>Hi</p>", css: "", hasTree: false })).toEqual([]);
+      });
+    });
+
+    describe("look_fixed_width", () => {
+      it("flags widths and fixed grid tracks over a phone outside a min-width query", () => {
+        const issues = lookChecks({ html: "<h2>a</h2>", css: `${wrap} .a { width: 600px; } .b { grid-template-columns: 240px 240px; } @media (max-width: 699px) { .c { min-width: 400px; } }`, hasTree: false });
+        expect(issues.map((i) => i.code)).toEqual(["look_fixed_width"]);
+        expect(issues[0]!.message).toContain("width: 600px");
+        expect(issues[0]!.message).toContain("240px 240px");
+      });
+      it("passes small widths, max-width, %, min() and wide values inside a min-width query or keyframes", () => {
+        const css = `${wrap} .a { width: 320px; max-width: 900px; } .b { width: 100%; } .c { width: min(100%, 800px); } @media (min-width: 1024px) { .d { width: 980px; } } @keyframes k { from { width: 900px; } }`;
+        expect(codes({ html: "<h2>a</h2>", css, hasTree: false })).toEqual([]);
+      });
+    });
+
+    describe("look_cramped_phone", () => {
+      it("flags 4+ fixed columns outside a min-width query", () => {
+        expect(codes({ html: "<h2>a</h2>", css: `${wrap} .g { display: grid; grid-template-columns: repeat(4, 1fr); } @media (min-width: 768px) { .g { gap: 1rem; } }`, hasTree: false })).toEqual(["look_cramped_phone"]);
+        expect(codes({ html: "<h2>a</h2>", css: `${wrap} .g { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; flex-wrap: wrap; }`, hasTree: false })).toEqual(["look_cramped_phone"]);
+      });
+      it("passes desktop-first: 4 columns and a wide width that a max-width query sets again for the same selector", () => {
+        const css = `${wrap} .end__grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; width: 900px; } @media (max-width: 800px) { .end__grid { grid-template-columns: 1fr 1fr; width: auto; } }`;
+        expect(codes({ html: "<h2>a</h2>", css, hasTree: false })).toEqual([]);
+        // Another selector narrowed doesn't excuse this one.
+        expect(codes({ html: "<h2>a</h2>", css: `${wrap} .a { display: grid; grid-template-columns: repeat(5, 1fr); } @media (max-width: 800px) { .b { grid-template-columns: 1fr; } }`, hasTree: false })).toEqual(["look_cramped_phone"]);
+      });
+      it("passes 3 columns, auto-fit, and 4+ columns inside a min-width query", () => {
+        const css = `${wrap} .a { display: grid; grid-template-columns: repeat(3, 1fr); } .b { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } @media (min-width: 1024px) { .a { grid-template-columns: repeat(6, 1fr); } }`;
+        expect(codes({ html: "<h2>a</h2>", css, hasTree: false })).toEqual([]);
+      });
+    });
+
+    describe("look_physical_sides", () => {
+      it("flags left/right margins, paddings, borders, text-align, float and a lone offset", () => {
+        const issues = lookChecks({ html: "<h2>a</h2>", css: ".a { margin-left: 8px; padding-right: 4px; border-left: 2px solid; text-align: left; float: right; } .b { position: absolute; left: 0; }", hasTree: false });
+        expect(issues.map((i) => i.code)).toEqual(["look_physical_sides"]);
+        expect(issues[0]!.message).toContain("margin-left");
+        expect(issues[0]!.message).toContain("margin-inline-start");
+      });
+      it("passes logical properties and a symmetric left/right pair", () => {
+        expect(codes({ html: "<h2>a</h2>", css: ".a { margin-inline-start: 8px; text-align: start; border-inline-start: 2px solid; } .b { position: absolute; left: 0; right: 0; }", hasTree: false })).toEqual([]);
+      });
+    });
+
+    it("ignores CSS it can't parse", () => {
+      expect(codes({ html: "<h2>a</h2>", css: ".a { display: grid; ", hasTree: false })).toEqual([]);
     });
   });
 });
