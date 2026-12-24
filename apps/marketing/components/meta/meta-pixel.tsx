@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
-import { trackTallabyPageView } from '@workspace/lib/integrations'
+import { trackTallabyPageView } from '@workspace/lib/integrations/meta-pixel'
 import { useTrackingConsent } from '@/lib/tracking-consent.client'
 import { runWhenIdleAfterLoad } from '@/lib/run-when-idle.client'
 

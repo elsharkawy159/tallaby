@@ -3,7 +3,7 @@
 import * as React from "react";
 import { getImageProps } from "next/image";
 import { cn } from "@workspace/ui/lib/utils";
-import { heroPhoneTourSeconds, pickHeroPhoneShot, type HeroPhoneShot } from "./hero-phone.lib";
+import { heroPhoneTourSeconds, pickHeroPhoneShot, type HeroPhoneShot } from "./hero-phone-shot.lib";
 import { useInView } from "./use-demo.client";
 
 const noSubscription = () => () => {};

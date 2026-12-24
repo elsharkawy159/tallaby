@@ -1,4 +1,8 @@
-import { trackTallabyGa4Signup, trackTallabySignup, type SignupMethod } from '@workspace/lib/integrations'
+// Values come from direct subpaths, not the `@workspace/lib/integrations` barrel: it brings zod, every
+// provider and the apps catalog into the browser (a type-only import of it is erased).
+import { trackTallabySignup } from '@workspace/lib/integrations/meta-pixel'
+import { trackTallabyGa4Signup } from '@workspace/lib/integrations/ga4-signup'
+import type { SignupMethod } from '@workspace/lib/integrations'
 import { readTrackingConsent } from '@/lib/tracking-consent.client'
 import type {
   MetaContentParams,

@@ -287,6 +287,10 @@
       "types": "./src/integrations/meta-pixel.lib.ts",
       "default": "./src/integrations/meta-pixel.lib.ts"
     },
+    "./integrations/ga4-signup": {
+      "types": "./src/integrations/ga4-signup.lib.ts",
+      "default": "./src/integrations/ga4-signup.lib.ts"
+    },
     "./store-wallet": {
       "types": "./src/store-wallet/index.ts",
       "default": "./src/store-wallet/index.ts"
