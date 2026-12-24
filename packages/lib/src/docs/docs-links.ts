@@ -83,6 +83,7 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "/stores/[storeId]/website/templates": "/design/choose-a-theme",
   "/stores/[storeId]/website/design": "/design/design-system",
   "/stores/[storeId]/editor": "/design/drag-and-drop",
+  "/stores/[storeId]/editor/ai": "/design/edit-with-ai",
 
   // Store settings, the account and help.
   "/stores/[storeId]/settings": "/settings/general",

@@ -2064,6 +2064,17 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-151e · P1** [x] 2026-12-19 (fd0fe03ec) Admin › Media buyers: review tabs, reports, bell, approval email.
 - **F-151f · P1** [x] 2026-12-19 (be1b87305) Docs pages (ar, en), docs link and bundle. Changelog entry on go-live (rule 24).
 
+### F-153 Edit with AI: its own simple page, gaps fixed — P1 · Owner request 2026-12-25
+
+**What:** the chat on one side and the store preview on the other, for editing the website with AI only. Spec with the 13 gaps: `docs/superpowers/specs/2026-12-25-edit-with-ai-page-design.md`.
+
+**Status:** [Built, not deployed] 2026-12-25; browser pass and the live eval (F-142a) left.
+
+- **F-153a · P1** Page, entry card, staff access, preview-only canvas.
+- **F-153b · P1** Engine: Liquid pages, follow-ups, photos the AI sees, pages by name, parts left are said.
+- **F-153c · P1** Chat: try again, paste, go back, kept 30 days, "See the change" on phones.
+- **F-153d · P1** Release: browser pass, eval, changelog on go-live.
+
 ### F-152 Growth plan, local prices and weekly AI credits — P1 · Owner request 2026-12-19
 
 **What:** a middle plan **Growth** between Free and Pro, plan prices shown in the visitor's currency from a hand-set table (the wallet is still debited in USD), yearly billing at 10 months, Free limited to 1 store, and AI credits that reset every week. Spec: `docs/superpowers/specs/2026-12-19-growth-plan-localized-pricing-design.md`; plan: `docs/superpowers/plans/2026-12-19-growth-plan-localized-pricing.md`.
@@ -2409,6 +2420,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-20 | Follow-ups of F-152 (Growth plan), none built: (a) the admin broadcast audience (`growth_plan` / paid) and Admin "Pro plan counts" exclude Growth; (b) migration `0159`'s `first_order_top_up` trigger still treats only `plan = 'pro'` as activated (fix with a later migration from the live definition; near-zero impact); (c) the store-cost calculator compares Free and Pro only; (d) credit packs on the dashboard ignore the admin overdraft; (e) add Growth to the dashboard "free with Pro" apps decision (owner); (f) small ledger edges: a stale-key guard at the Saturday boundary, and a refund across the weekly reset | F-152 | **Open** 2026-12-20 |
 | 2026-12-19 | "I need to make a new tab on sidebar which is Media Buyers, inside that page we show the media buyers profiles, sellers can contact any of them and make the deal. Media buyers can add their profile using public page tallaby.com/media-buyers; media buyer should just sign in then auto fill the profile with a simple form (profile picture, name, years of experience, about, how you get charged: fixed fee / % of sales / both, email, mobile phone, social links). Make the system advanced and fully handled." Then: "A. yes deal can happen outside tallaby for now" and "start and keep going, finalize the whole thing" | F-151 (`docs/superpowers/specs/2026-12-19-media-buyers-design.md`) | **Approved** 2026-12-19; built, not deployed |
 | 2026-12-16 | "Analyze the shipping system for storefront to be more advanced and add more options and better UX/UI and easy, give more options to make conditions shipping cost per category, products count, weight (but require adding weight for products), etc. for example more than 5 products shipping cost be higher by 20EGP or percentage, and so on. Make shipping system very advanced"; then "agreed" (rules on top of zone prices; store default weight for products with none) | F-150 (`docs/superpowers/specs/2026-12-16-shipping-rules-design.md`) | **Approved** 2026-12-16; planning |
+| 2026-12-25 | "make separated edit with AI page, to be simple just for editing website with AI like we have in the past, chat on side and the store preview on the other side and find the gaps of edit with AI and fix them, make it very professional and advanced" | F-153 | **Built** 2026-12-25 on `main`, not deployed; no migration |
 | 2026-12-24 | "Check our Paymob integration for our dashboard wallet top-up and work on integrating Paymob with the Dashboard wallet top-up instead of Kashier, don't remove Kashier but we need to switch between, so make paymob ready and tell me what .env variables you need" | Wallet top-ups (P6-09/P6-10): Paymob beside Kashier, switched by the dashboard env `TOP_UP_PROVIDER` | **Built** 2026-12-24 (no migration; not deployed; still on Kashier until the env is set) |
 | 2026-12-24 | "Make tallaby Pay to be available on Basic and pro plans only, unavailable for free plan but for users who activated it and on free plan, keep them on Tallaby pay no problem don't deactivate it for them" | F-100k | **Built** 2026-12-24 (no migration; not deployed) |
 | 2026-12-25 | "I need to make /products page to be more advanced, Filters side bar column, etc and to be added to each theme we have to relate to the theme design system"; then "A" (one page styled by each theme) | F-154 | **Planned** 2026-12-25 |
@@ -2695,6 +2707,8 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-152h tallaby.com pricing, FAQ, compare, legal, docs copy — 2026-12-19 (54bcf1e62, 1fa713745, 8f9f37aa8)
 - [x] F-152i Dashboard plan picker — 2026-12-19 (7f18685ed, a1b3ae991)
 - [x] F-152j Docs, last copy gaps, records — 2026-12-20; changelog on go-live
+- [x] F-153a–c Edit with AI page and its gaps — 2026-12-25, not deployed
+- [ ] F-153d Browser pass (360 and 1440, ar and en), eval, changelog on go-live
 - [ ] F-152k Release: apply 0216 on production, one deploy, browser check of the plan page
 - [ ] F-154a Filter logic
 - [ ] F-154b Cached product index per store
@@ -3090,6 +3104,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 ### 2026-12-25 — F-154 Store products page with filters: spec and plan (docs only)
 
 - Design approved by the owner; no code, no migration.
+
+### 2026-12-25 — F-153 Edit with AI page and gaps (owner request; no migration; not deployed)
+
+- **Built:** `EDIT_WITH_AI_AVAILABLE` on; the 13 gaps of the spec. Found by live runs and fixed: English requests got Arabic replies; the model put block ids in `nodeId` and those edits were refused; unnamed Liquid sections were all called "custom-section" in the outline and the editor.
+- **Live cost** (fast tier, 4 runs): whole Liquid page $0.0021–0.0042 a request, a section from a screenshot $0.0015–0.0030.
+- **Checks:** store-sections agent 234, store-editor 746, agent 158, dashboard editor 420 tests; typecheck clean. **Not checked in a browser.**
+- **Before deploying:** the `editor_agent` switch was turned on in production on 2026-11-26; if it is still on, sellers get this page with the deploy.
 
 ### 2026-12-24 — F-100k Tallaby Pay on Basic and Pro only (owner request; no migration; not deployed)
 
