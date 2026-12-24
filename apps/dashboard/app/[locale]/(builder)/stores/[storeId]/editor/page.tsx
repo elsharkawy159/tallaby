@@ -66,7 +66,7 @@ export default async function StoreEditorPage({
         codeBlocks={loaded.codeBlocks}
         editorAgent={loaded.editorAgent}
         aiEditor={aiEnabled && EDIT_WITH_AI_AVAILABLE}
-        // "Edit website with AI" (F-146g): `?ai=1` opens the chat; without the agent there is none to open.
+        // `?ai=1` opens with the AI chat open (F-146g); without the agent there is none to open.
         openAgent={loaded.editorAgent && opensAiChat(query)}
       />
     </SmallScreenNoticeFrame>

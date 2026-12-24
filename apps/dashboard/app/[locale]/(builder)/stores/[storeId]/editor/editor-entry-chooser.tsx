@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { getPathname, Link } from "@/i18n/navigation";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { loadStorePageAccessFor } from "@/lib/stores/store-page.server";
-import { aiChatEditorHref, aiEditorHref, blocksEditorHref, codeEditorHref, EDIT_WITH_AI_AVAILABLE, manualEditorHref, showAiChatCard, UI_BLOCKS_AVAILABLE } from "./editor-entry.lib";
+import { aiCardHref, blocksEditorHref, codeEditorHref, manualEditorHref, UI_BLOCKS_AVAILABLE } from "./editor-entry.lib";
 
 /** Each card rises a little after the one before it (literal classes, so Tailwind keeps them). */
 const DELAYS = ["", "[animation-delay:60ms]", "[animation-delay:120ms]", "[animation-delay:180ms]"] as const;
@@ -67,20 +67,17 @@ function Card({
 
 /**
  * The first step of /stores/[storeId]/editor: which way to edit (owner,
- * 2026-11-26). One central editor (owner, 2026-12-15; F-146g): "Edit website
- * with AI" comes first and opens Drag & Drop with its AI chat open, then Drag
- * & Drop, then the Code Editor while `codeBlocks` is on (F-119f). UI Blocks
- * has no card while it is hidden (`UI_BLOCKS_AVAILABLE`). The separate AI
- * editor gets the AI card only while it is on in code and the chat is off. It
- * reads only the checked store (its id), never the editor's data, so it
- * renders fast.
+ * 2026-11-26). "Edit website with AI" comes first and opens its own simple
+ * page (owner, 2026-12-25; F-153, `aiCardHref`), then Drag & Drop, then the
+ * Code Editor while `codeBlocks` is on (F-119f). UI Blocks has no card while
+ * it is hidden (`UI_BLOCKS_AVAILABLE`). It reads only the checked store (its
+ * id), never the editor's data, so it renders fast.
  */
 export async function EditorEntryChooser({ storeId, aiEnabled, codeBlocks }: { storeId: string; aiEnabled: boolean; codeBlocks: boolean }) {
   const [store, t, locale] = await Promise.all([loadStorePageAccessFor(storeId, "website.manage").then((page) => page.store), getTranslations("editorEntry"), getLocale()]);
   if (!storeBuilderEnabled(store.sellerId)) notFound();
 
-  const aiChat = showAiChatCard({ aiEnabled });
-  const aiEditor = !aiChat && aiEnabled && EDIT_WITH_AI_AVAILABLE;
+  const aiHref = aiCardHref(store.id, { aiEnabled });
   type Way = { key: string; href: string; image: string; title: string; body: string; meta: string; highlight?: boolean };
   const way = (key: "ai" | "dragDrop" | "blocks" | "code", href: string, image: string): Way => ({
     key,
@@ -91,10 +88,7 @@ export async function EditorEntryChooser({ storeId, aiEnabled, codeBlocks }: { s
     meta: t(`ways.${key}.meta`),
   });
   const ways: Way[] = [
-    ...(aiChat ? [{ ...way("ai", aiChatEditorHref(store.id), "/illustrations/features/add-ai.png"), highlight: true }] : []),
-    ...(aiEditor
-      ? [{ key: "aiEditor", href: aiEditorHref(store.id), image: "/illustrations/features/add-ai.png", title: t("aiTitle"), body: t("aiBody"), meta: t("aiMeta"), highlight: true }]
-      : []),
+    ...(aiHref ? [{ ...way("ai", aiHref, "/illustrations/features/add-ai.png"), highlight: true }] : []),
     way("dragDrop", manualEditorHref(store.id), "/illustrations/onboarding/setup-design.png"),
     ...(codeBlocks && UI_BLOCKS_AVAILABLE ? [way("blocks", blocksEditorHref(store.id), "/illustrations/features/add-file.png")] : []),
     ...(codeBlocks ? [way("code", codeEditorHref(store.id), "/illustrations/features/add-manual.png")] : []),

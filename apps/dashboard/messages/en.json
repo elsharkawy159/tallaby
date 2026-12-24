@@ -10539,13 +10539,10 @@
     "back": "Website",
     "label": "Ways to edit your website",
     "title": "How do you want to edit your website?",
-    "aiTitle": "Edit with AI",
-    "aiBody": "Tell the AI what to change: sections, photos, products and more. Upload photos and product files.",
-    "aiMeta": "Write what you want in your own words",
     "ways": {
       "ai": {
         "title": "Edit website with AI",
-        "body": "Write what you want to change and watch it change in Drag & Drop. Visitors see nothing until you publish.",
+        "body": "Chat on one side, your store on the other. Say what to change and see it change. Visitors see nothing until you publish.",
         "meta": "The easiest way to start"
       },
       "dragDrop": {

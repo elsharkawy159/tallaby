@@ -6,7 +6,7 @@ import { redirect } from "@/i18n/navigation";
 import { getAiCreditStatus } from "@workspace/lib/billing/credits";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
-import { loadStorePage } from "@/lib/stores/store-page.server";
+import { loadStorePageFor } from "@/lib/stores/store-page.server";
 import { editorAiEnabled } from "../server/editor-entry.data";
 import { loadEditorInitial } from "../server/editor-initial.data";
 import { EditWithAiEditor } from "./edit-with-ai-editor.client";
@@ -26,7 +26,8 @@ export async function generateMetadata(): Promise<Metadata> {
  * Edit the website with AI (owner request 2026-11-26): the website editor in
  * its AI layout, with a chat beside the canvas that changes the site's
  * drafts, products and settings. The store is checked like the editor's (404
- * for a foreign or missing store); with AI off the seller goes to the editor.
+ * for a foreign or missing store; staff of a shared store need
+ * website.manage); with AI off the seller goes to the editor.
  * Every action checks the store again.
  */
 export default async function StoreEditorAiPage({ params }: { params: Promise<{ storeId: string }> }) {
@@ -48,7 +49,7 @@ async function loadAiCredits(sellerId: string): Promise<number | null> {
 }
 
 async function EditWithAiLoader({ storeId }: { storeId: string }) {
-  const [store, aiEnabled] = await Promise.all([loadStorePage(storeId), editorAiEnabled()]);
+  const [{ store }, aiEnabled] = await Promise.all([loadStorePageFor(storeId, "website.manage"), editorAiEnabled()]);
   const gate = editWithAiGate({ builderEnabled: storeBuilderEnabled(store.sellerId), aiEnabled });
   if (gate === "notFound") notFound();
   if (gate === "editor") redirect({ href: `/stores/${encodeURIComponent(store.id)}/editor`, locale: await getLocale() });

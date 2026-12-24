@@ -1,18 +1,19 @@
 /**
- * Edit with AI (`/editor/ai`) is off in code by owner decision (2026-12-01):
- * the chooser has no card for it (2026-12-03), /editor/ai and `?mode=ai` open the
- * manual editor, and every Edit-with-AI server action refuses before any AI
- * call, upload or credit. Flip to `true` to bring it back (the `editor_agent`
- * switch and an AI provider still apply on top).
+ * Edit with AI (`/editor/ai`): a simple page of its own, the chat on one side
+ * and the store preview on the other. On again by owner decision (2026-12-25,
+ * ROADMAP F-153): the chooser's "Edit website with AI" card and the top bar's
+ * switch open it. The `editor_agent` switch and an AI provider still apply on
+ * top. Set to `false` to hide it: /editor/ai and `?mode=ai` then open the
+ * manual editor, the card opens the Drag & Drop chat instead, and every
+ * Edit-with-AI server action refuses before any AI call, upload or credit.
  */
-export const EDIT_WITH_AI_AVAILABLE: boolean = false;
+export const EDIT_WITH_AI_AVAILABLE: boolean = true;
 
 /**
  * AI inside the Drag & Drop editor (the assistant and "translate with AI").
  * Off from 2026-12-02; on again by owner decision (2026-12-15, ROADMAP
- * F-146g): Drag & Drop is the one central editor, with its AI chat, and the
- * chooser's "Edit website with AI" card opens it with the chat open
- * (`aiChatEditorHref`). The `editor_agent` switch and an AI provider still
+ * F-146g), beside the Edit with AI page (F-153). `?ai=1` opens the editor with
+ * the chat open (`aiChatEditorHref`). The `editor_agent` switch and an AI provider still
  * apply on top. Set to `false` to hide both again: both server actions then
  * refuse before any AI call or credit.
  */
@@ -43,7 +44,20 @@ type SearchParams = Record<string, string | string[] | undefined>;
 
 const first = (value: string | string[] | undefined): string | undefined => (Array.isArray(value) ? value[0] : value);
 
-/** Whether the chooser shows "Edit website with AI" (F-146g): AI is on and the Drag & Drop editor has its chat. Pure. */
+/**
+ * Where the chooser's "Edit website with AI" card goes: the Edit with AI page
+ * (F-153), else Drag & Drop with its chat open (F-146g), or null for no card. Pure.
+ */
+export function aiCardHref(
+  storeId: string,
+  { aiEnabled, aiAvailable = EDIT_WITH_AI_AVAILABLE, chatAvailable = DRAG_DROP_AI_AVAILABLE }: { aiEnabled: boolean; aiAvailable?: boolean; chatAvailable?: boolean },
+): string | null {
+  if (!aiEnabled) return null;
+  if (aiAvailable) return aiEditorHref(storeId);
+  return chatAvailable ? aiChatEditorHref(storeId) : null;
+}
+
+/** Whether AI is on and the Drag & Drop editor has its chat (F-146g). Pure. */
 export function showAiChatCard({ aiEnabled, chatAvailable = DRAG_DROP_AI_AVAILABLE }: { aiEnabled: boolean; chatAvailable?: boolean }): boolean {
   return aiEnabled && chatAvailable;
 }
@@ -84,10 +98,10 @@ export function resolveEditorEntry(
 /** The manual (Drag & Drop) editor, past the choice. */
 export const manualEditorHref = (storeId: string) => `/stores/${encodeURIComponent(storeId)}/editor?mode=manual`;
 
-/** Drag & Drop with its AI chat open (F-146g): the chooser's "Edit website with AI" card. */
+/** Drag & Drop with its AI chat open (F-146g). */
 export const aiChatEditorHref = (storeId: string) => `${manualEditorHref(storeId)}&ai=1`;
 
-/** The AI editor. */
+/** The Edit with AI page (F-153). */
 export const aiEditorHref = (storeId: string) => `/stores/${encodeURIComponent(storeId)}/editor/ai`;
 
 /** UI Blocks and the Code Editor (F-119), on the same draft. */

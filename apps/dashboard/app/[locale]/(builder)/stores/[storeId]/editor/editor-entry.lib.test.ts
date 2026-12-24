@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  aiCardHref,
   aiChatEditorHref,
   aiEditorHref,
   blocksEditorHref,
@@ -18,16 +19,30 @@ import {
 
 const on = { aiEnabled: true, aiAvailable: true };
 const off = { aiEnabled: false, aiAvailable: true };
-/** AI on, Edit with AI and the Drag & Drop chat both off in code (owner, 2026-12-01/02). */
+/** AI on, Edit with AI and the Drag & Drop chat both off in code. */
 const soon = { aiEnabled: true, aiAvailable: false, chatAvailable: false };
-/** AI on, the Drag & Drop chat on, the separate AI editor off (owner, 2026-12-15, F-146g). */
+/** AI on, the Drag & Drop chat on, the Edit with AI page off (F-146g). */
 const chat = { aiEnabled: true, aiAvailable: false, chatAvailable: true };
 
+describe("the AI card (F-153)", () => {
+  it("opens the Edit with AI page while AI is on", () => {
+    expect(aiCardHref("s1", { aiEnabled: true })).toBe("/stores/s1/editor/ai");
+    expect(aiCardHref("s1", on)).toBe("/stores/s1/editor/ai");
+  });
+  it("falls back to the Drag & Drop chat with the page off in code, and hides with both off", () => {
+    expect(aiCardHref("s1", chat)).toBe("/stores/s1/editor?mode=manual&ai=1");
+    expect(aiCardHref("s1", soon)).toBeNull();
+  });
+  it("is hidden while AI is off", () => {
+    expect(aiCardHref("s1", off)).toBeNull();
+  });
+});
+
 describe("the central editor (F-146g)", () => {
-  it("turns the Drag & Drop chat on and hides UI Blocks in code", () => {
+  it("has the AI page and the Drag & Drop chat on, and UI Blocks hidden, in code", () => {
     expect(DRAG_DROP_AI_AVAILABLE).toBe(true);
     expect(UI_BLOCKS_AVAILABLE).toBe(false);
-    expect(EDIT_WITH_AI_AVAILABLE).toBe(false);
+    expect(EDIT_WITH_AI_AVAILABLE).toBe(true);
   });
   it("shows the choice while AI is on, even with the AI editor off", () => {
     expect(resolveEditorEntry({}, chat)).toBe("choose");
