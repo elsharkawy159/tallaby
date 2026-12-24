@@ -212,6 +212,8 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
   );
   const [panelOpen, setPanelOpen] = useState(true);
   // Below lg (phones, small tablets) the panel and the inspector are bottom sheets.
+  /** The AI layout's canvas only shows the store: no upload, manage or retry buttons on it (F-153). */
+  const pickOnly = Boolean(assistant);
   const compact = useIsBelowLg();
   // Small laptops (1024–1279px): the panel floats over the canvas, so the page keeps its desktop width (owner, F-74).
   const floatingPanel = useIsBelowXl() && !compact;
@@ -279,7 +281,7 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
     }),
     [flush],
   );
-  const onFrameKeyDown = useEditorShortcuts(store, commands, shortcutActions, Boolean(assistant));
+  const onFrameKeyDown = useEditorShortcuts(store, commands, shortcutActions, pickOnly);
 
   const page = pages.find((p) => p.id === activePageId) ?? pages[0]!;
   // The product page draws one product (ctx.product): the preview product, else the demo one.
@@ -360,12 +362,12 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
       forms: Object.fromEntries(forms.map((f) => [f.id, f.form])),
       ...(slotIndustry && { industry: slotIndustry }),
       ...(product && { product }),
-      ...(brandHref && {
+      ...(brandHref && !pickOnly && {
         renderLogoUploader: (size: "md" | "lg") => <LogoUploader size={size} label={t("logo.upload")} href={brandHref} />,
       }),
       ...(codeEditing && { renderCodeNode: renderCanvasCodeNode }),
     }),
-    [locale, forms, profile, t, slotIndustry, product, brandHref, codeEditing],
+    [locale, forms, profile, t, slotIndustry, product, brandHref, codeEditing, pickOnly],
   );
 
   const ctx = useMemo<RenderContext>(() => {
@@ -380,8 +382,8 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
       editorData: {
         state: dataState,
         failed: failedNeeds(catalog.failed),
-        renderAction: (need, label) => <DataActionButton need={need} label={label} store={dataStore} onOpenPages={openPages} />,
-        renderRetry: (label) => <DataRetryButton label={label} onRetry={() => void refreshData(true)} />,
+        renderAction: (need, label) => pickOnly ? null : <DataActionButton need={need} label={label} store={dataStore} onOpenPages={openPages} />,
+        renderRetry: (label) => pickOnly ? null : <DataRetryButton label={label} onRetry={() => void refreshData(true)} />,
       },
       // As on the storefront: a placed low-stock badge (F-34d) takes the alert over from the stock line.
       ...(product && { stockBadgeOnPage: pageHasStockBadge(page.content.sections) }),
@@ -672,7 +674,7 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
           translated={new Set(initial.locales).size > 1}
           bottomNavPages={bottomNavPages}
           readOnly={initial.readOnly}
-          pickOnly={Boolean(assistant)}
+          pickOnly={pickOnly}
         />
       </div>
     </main>

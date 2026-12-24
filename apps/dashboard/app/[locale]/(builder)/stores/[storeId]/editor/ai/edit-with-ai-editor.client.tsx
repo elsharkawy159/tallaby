@@ -98,12 +98,15 @@ function useEditWithAiChat(storeId: string, accountId: string | undefined, uiLoc
 export function EditWithAiEditor({
   initial,
   codeSections,
+  codeBlocks,
   editorAgent,
   initialCredits,
   accountId,
 }: {
   initial: EditorInitial;
   codeSections: boolean;
+  /** The Code Editor is on: the top bar's switch offers it here too. */
+  codeBlocks: boolean;
   editorAgent: boolean;
   /** AI credits left when the page loaded; null when credits don't apply. */
   initialCredits: number | null;
@@ -132,5 +135,5 @@ export function EditWithAiEditor({
     ),
     [chat, storeId, credits, onCredits],
   );
-  return <SellerEditor initial={initial} codeSections={codeSections} editorAgent={editorAgent} aiEditor assistant={assistant} />;
+  return <SellerEditor initial={initial} codeSections={codeSections} codeBlocks={codeBlocks} editorAgent={editorAgent} aiEditor assistant={assistant} />;
 }

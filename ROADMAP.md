@@ -2068,7 +2068,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 **What:** the chat on one side and the store preview on the other, for editing the website with AI only. Spec with the 13 gaps: `docs/superpowers/specs/2026-12-25-edit-with-ai-page-design.md`.
 
-**Status:** [Built, not deployed] 2026-12-25; browser pass and the live eval (F-142a) left.
+**Status:** [Built, not deployed] 2026-12-25; one real message in the browser and the live eval (F-142a) left.
 
 - **F-153a · P1** Page, entry card, staff access, preview-only canvas.
 - **F-153b · P1** Engine: Liquid pages, follow-ups, photos the AI sees, pages by name, parts left are said.
@@ -2708,7 +2708,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-152i Dashboard plan picker — 2026-12-19 (7f18685ed, a1b3ae991)
 - [x] F-152j Docs, last copy gaps, records — 2026-12-20; changelog on go-live
 - [x] F-153a–c Edit with AI page and its gaps — 2026-12-25, not deployed
-- [ ] F-153d Browser pass (360 and 1440, ar and en), eval, changelog on go-live
+- [ ] F-153d Release: layout checked in a browser 2026-12-25; left: one real message end to end, the eval, changelog on go-live
 - [ ] F-152k Release: apply 0216 on production, one deploy, browser check of the plan page
 - [ ] F-154a Filter logic
 - [ ] F-154b Cached product index per store
@@ -3120,7 +3120,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 - **Built:** `EDIT_WITH_AI_AVAILABLE` on; the 13 gaps of the spec. Found by live runs and fixed: English requests got Arabic replies; the model put block ids in `nodeId` and those edits were refused; unnamed Liquid sections were all called "custom-section" in the outline and the editor.
 - **Live cost** (fast tier, 4 runs): whole Liquid page $0.0021–0.0042 a request, a section from a screenshot $0.0015–0.0030.
-- **Checks:** store-sections agent 234, store-editor 746, agent 158, dashboard editor 420 tests; typecheck clean. **Not checked in a browser.**
+- **Checks:** store-sections agent 234, store-editor 746, agent 158, dashboard editor 420 tests; typecheck clean. **Browser** (local, unpublished test store, nothing sent): English at 2560 px, Arabic at 1440 and 360 px; picking a section, phone preview. Fixed there: in Arabic the chat took more than half the screen (saved widths are now kept per direction), a dead "Upload logo" button on the preview, the Code Editor missing from the switch. **Not tried:** a real message end to end in the browser.
 - **Before deploying:** the `editor_agent` switch was turned on in production on 2026-11-26; if it is still on, sellers get this page with the deploy.
 
 ### 2026-12-24 — F-100k Tallaby Pay on Basic and Pro only (owner request; no migration; not deployed)

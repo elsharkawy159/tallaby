@@ -253,7 +253,8 @@ export function EditorAssistantSplit({
 }) {
   const t = useTranslations("storeEditor.assistant");
   const hydrated = useHydrated();
-  const layout = useResizableLayout({ id: "tallaby-editor-ai", storage: LAYOUT_STORAGE });
+  // One saved width per direction: the library applies the limits by position, and the panels swap places in Arabic.
+  const layout = useResizableLayout({ id: `tallaby-edit-with-ai-${dir}`, storage: LAYOUT_STORAGE });
 
   if (!hydrated) return <div className="min-w-0 flex-1 bg-(--s-surface)" aria-busy />;
 

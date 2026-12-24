@@ -58,5 +58,5 @@ async function EditWithAiLoader({ storeId }: { storeId: string }) {
   const [loaded, credits] = await Promise.all([loadEditorInitial(store), loadAiCredits(store.sellerId)]);
   if (!loaded) notFound();
 
-  return <EditWithAiEditor initial={loaded.initial} codeSections={loaded.codeSections} editorAgent={loaded.editorAgent} initialCredits={credits} accountId={actor.userId} />;
+  return <EditWithAiEditor initial={loaded.initial} codeSections={loaded.codeSections} codeBlocks={loaded.codeBlocks} editorAgent={loaded.editorAgent} initialCredits={credits} accountId={actor.userId} />;
 }
