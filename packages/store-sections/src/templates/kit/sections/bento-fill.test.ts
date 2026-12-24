@@ -120,6 +120,11 @@ describe("the category grid and bento fill every row", () => {
     }
   });
 
+  it("the last tile takes the height of its row: its photo never makes the row taller, and only a tile alone has a height of its own", () => {
+    expect(grid.css).toContain(".cg:not(.cg--round) .cg__item--fill img { position: absolute; inset: 0; }");
+    expect(grid.css).toContain("--own: max(0, var(--cg-f) - var(--cg-c) + 1); min-block-size: calc(var(--own) * clamp(160px, 22vw, 280px)); }");
+  });
+
   it("fillRows: false keeps the source from before, for Tallaby Classic's captured build", () => {
     const before = collectionGrid({ fillRows: false });
     expect(before.markup).not.toContain("bn_");
@@ -182,7 +187,9 @@ describe("a short product row grows instead of leaving empty slots (as F-143j fo
   }
 
   it("the CSS lays out every fit it can draw, 4 across at most below 1200px", () => {
-    for (const n of [2, 3]) expect(grid.css).toContain(`.pg--fit-${n} .pg__list { grid-template-columns: repeat(${n}, minmax(0, 1fr)); }`);
+    // Two or three grow, but never into cards far bigger than the rows around them (owner, 2026-12-24).
+    for (const n of [2, 3]) expect(grid.css).toContain(`.pg--fit-${n} .pg__list { grid-template-columns: repeat(${n}, minmax(0, 20rem)); }`);
+    expect(grid.css).toMatch(/\.pg--rail\.pg--fit-3 \.pg__item \{[^}]*max-inline-size: 20rem; \}/);
     const wide = grid.css.slice(grid.css.lastIndexOf("@media (min-width: 1200px) {"));
     for (const n of [4, 5]) expect(wide).toContain(`.pg--fit-${n} .pg__list { grid-template-columns: repeat(${n}, minmax(0, 1fr)); }`);
     expect(grid.css).toContain(".pg--rail.pg--fit-3 .pg__item");

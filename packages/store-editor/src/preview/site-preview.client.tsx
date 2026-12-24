@@ -8,6 +8,7 @@ import type { DesignSystem, SectionInstance, SiteLocale } from "@workspace/store
 import {
   CLASSIC_TOKENS,
   PageStyles,
+  usesKitGutter,
   SITE_ROOT_CLASS,
   SectionRenderer,
   SiteBottomNav,
@@ -205,11 +206,12 @@ export function SitePreview({
         renderCodeNode,
       }),
       revealDefault,
+      kitGutter: usesKitGutter(sections),
     }),
     [sections, header, footer, catalog, locale, store, t, product, pages, renderCodeNode, revealDefault],
   );
   // The header and footer never reveal on scroll.
-  const chromeCtx = useMemo(() => ({ ...ctx, reveal: false }), [ctx]);
+  const chromeCtx = useMemo(() => ({ ...ctx, reveal: false, kitGutter: false }), [ctx]);
   // The header and footer as the storefront draws them: the store's logo and the tools the seller turned on.
   const hasLogo = Boolean(store.logoUrl);
   const drawnHeader = useMemo(() => drawChrome(flushHeaderOnMobile(header), "header", { translated, hasLogo, locale }), [header, translated, hasLogo, locale]);

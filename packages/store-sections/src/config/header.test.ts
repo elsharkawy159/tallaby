@@ -444,6 +444,41 @@ describe("header and footer options (drawChrome)", () => {
     expect(legal.children.map((c) => c.id)).toEqual(["c-powered-by"]);
   });
 
+  describe("the credit after a code footer", () => {
+    const band = (css: string, source = '<footer class="ft ft--brand"><p>x</p></footer>') => {
+      const footer = { ...chrome([n("code", "code", { source, css })]), props: { [CODE_PART_PROP]: true } };
+      const out = drawChrome(footer, "footer", { translated: false, hasLogo: false, locale: "ar" })!;
+      const row = out.componentTree![0]!.children.at(-1)!;
+      expect(row.id).toBe("c-legal");
+      expect(normalizeStyle(row.style)).toEqual(row.style);
+      return row.style as Record<string, unknown>;
+    };
+
+    it("never touches the bottom of the page", () => {
+      expect(band("")).toMatchObject({ justifyContent: "center", paddingBottom: 28 });
+      expect(band("").background).toBeUndefined();
+    });
+
+    it("sits on the footer's own colours, the last rule of its classes winning", () => {
+      expect(band(".ft { background: var(--sf-ink); color: var(--sf-paper, #fff); }")).toMatchObject({ background: "foreground", color: "background" });
+      expect(band(".ft { background: var(--sf-paper, #fff); color: var(--sf-ink); }\n.ft { background: var(--sf-brand); color: var(--sf-brand-ink); border-block-start: 0; }")).toMatchObject({ background: "primary", color: "primaryInk" });
+      expect(band(".ft { background: var(--sf-shelf, color-mix(in srgb, var(--sf-ink) 6%, #fff)); color: var(--sf-ink); }")).toMatchObject({ background: "secondary", color: "foreground" });
+      expect(band("/* the band */ .ft { background-color: #101010; color: #fafafa }")).toMatchObject({ background: "#101010", color: "#fafafa" });
+    });
+
+    it("keeps the page's colours unless it can read both, and skips the rules of other parts and screens", () => {
+      for (const css of [".ft { background: url(x.png); color: #fff; }", ".ft { background: #101010; }", ".ft__in { background: #101010; color: #fff; }", "@media print { .ft { background: #101010; color: #fff; } }"]) {
+        expect(band(css).background, css).toBeUndefined();
+        expect(band(css).color, css).toBeUndefined();
+      }
+    });
+  });
+
+  it.each(CODE_TEMPLATES.filter((t) => isCodePart(t.config().footer)).map((t) => [t.key, t] as const))("%s: the credit sits on the code footer's colours", (_key, template) => {
+    const out = drawChrome(template.config().footer, "footer", { translated: false, hasLogo: false, locale: "ar" })!;
+    expect(out.componentTree![0]!.children.at(-1)!.style).toMatchObject({ paddingBottom: 28, background: expect.any(String), color: expect.any(String) });
+  });
+
   it.each(CODE_TEMPLATES.map((t) => [t.key, t] as const))("%s: the footer always credits Tallaby once", (_key, template) => {
     const footer = drawChrome(template.config().footer, "footer", { translated: false, hasLogo: false, locale: "ar" });
     const hrefs: unknown[] = [];

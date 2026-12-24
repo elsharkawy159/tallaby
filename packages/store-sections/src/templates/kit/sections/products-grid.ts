@@ -11,7 +11,8 @@
  *   always 2 on a phone; on the rail, how many fit before it scrolls. A
  *   store with fewer products than that (two at least) shows them that many
  *   across from 900px, so a short row grows instead of leaving empty slots
- *   (`pg--fit-N`, 2026-12-15, as F-143j did for the tree rails).
+ *   (`pg--fit-N`, 2026-12-15, as F-143j did for the tree rails); two or
+ *   three grow to 20rem at most (owner, 2026-12-24).
  * - `align`: the heading at the `start` or `center`; `tone`: the page colour
  *   or a `shelf` band; `eyebrow`: a small line over the heading.
  * - `all_position`: "View all" at the end of the heading (`head`) or as an
@@ -80,7 +81,7 @@ ${productCardCss()}`;
  * across, or 4 at most below 1200px like every grid here.
  */
 const FIT_CSS = `
-@media (min-width: 900px) { ${[2, 3].map((n) => `.pg--fit-${n} .pg__list { ${cols(n)} } .pg--rail.pg--fit-${n} .pg__item { ${railWidth(n)} }`).join(" ")} }
+@media (min-width: 900px) { ${[2, 3].map((n) => `.pg--fit-${n} .pg__list { grid-template-columns: repeat(${n}, minmax(0, 20rem)); } .pg--rail.pg--fit-${n} .pg__item { ${railWidth(n)} max-inline-size: 20rem; }`).join(" ")} }
 @media (min-width: 1200px) { ${[4, 5].map((n) => `.pg--fit-${n} .pg__list { ${cols(n)} } .pg--rail.pg--fit-${n} .pg__item { ${railWidth(n)} }`).join(" ")} }`;
 
 const LINK_OK = `b.type == "link" and b.settings.label != blank and b.settings.url != blank`;

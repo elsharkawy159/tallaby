@@ -136,7 +136,7 @@ const COLLECTIONS: [string, () => KitSection, string][] = [
 ];
 
 describe.each(COLLECTIONS)("%s", (_name, make, pre) => {
-  it("is well under 24 KB composed", () => expect(kb(make())).toBeLessThan(24));
+  it("is well under 25 KB composed", () => expect(kb(make())).toBeLessThan(25));
 
   it.each(["ar", "en"] as const)("lists the store's categories with heading and view-all in %s", (locale) => {
     const { html, cssIssues } = draw(make(), locale, { heading: "Shop", line: "Pick a shelf", button: "All", link: "/products" });

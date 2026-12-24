@@ -1,8 +1,8 @@
 /**
  * The carousel row (`rail`) of a product list (ROADMAP F-143j): its cards are
  * sized by the list's own `columns` (desktop and tablet), and a row with
- * fewer products than columns grows its cards to fill the row, so a category
- * with three products never shows an empty fourth slot.
+ * fewer products than columns grows its cards, never past 20rem or a card four
+ * across, so they are never far bigger than the rows around it (owner, 2026-12-24).
  */
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -68,9 +68,13 @@ describe("product rail columns", () => {
     expect(railVars(draw(8, { desktop: 4 }))).toEqual({ "--rail-cols": "4", "--rail-cols-t": "3" });
   });
 
-  it("grows a short row to fill: three products in a row of four take a third each, never an empty slot", () => {
+  it("grows a short row: three products in a row of four take a third each", () => {
     expect(railVars(draw(3, { desktop: 4, tablet: 3 }))).toEqual({ "--rail-cols": "3", "--rail-cols-t": "3" });
     expect(railVars(draw(2, { desktop: 4, tablet: 3 }))).toEqual({ "--rail-cols": "2", "--rail-cols-t": "2" });
+  });
+
+  it("caps a desktop card at 20rem, or a card four across when wider", () => {
+    for (const count of [2, 3, 8]) expect(draw(count, { desktop: 3 })).toContain("lg:*:max-w-[max(20rem,calc((100%-3*var(--rail-gap,24px))/4))]");
   });
 
   it("reads the columns through the rail's class, with the old four and three as fallbacks", () => {

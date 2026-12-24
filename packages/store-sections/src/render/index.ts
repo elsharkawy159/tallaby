@@ -17,6 +17,7 @@ export * from "../elements/presets";
 export * from "../social/platforms";
 export * from "../social/icon";
 export * from "../elements/shell";
+export { usesKitGutter } from "../elements/kit-gutter";
 export * from "../elements/motion";
 export { scrollEffectTargets, type ScrollTargets } from "../elements/scroll-plan";
 export * from "../library";

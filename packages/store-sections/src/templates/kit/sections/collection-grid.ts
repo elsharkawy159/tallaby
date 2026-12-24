@@ -201,8 +201,10 @@ const WIDE = [...new Set(STEPS.map(([, , wide]) => wide))].map((wide) => [wide, 
 /**
  * Appended after `CSS`: the spans of `FILL_VARS`, picked per width into
  * `--cg-c`, `--cg-b`, `--cg-r` and `--cg-f`. The last tile (`cg__item--fill`)
- * widens, its photo filling the row's height; round tiles keep their size and
- * centre the short row instead.
+ * widens, its photo filling the height its neighbours give the row; the photo
+ * is out of the flow, so it never makes the row taller (owner, 2026-12-25).
+ * Only a tile alone in its row, or a wide one in a bento, has a height of its
+ * own. Round tiles keep their size and centre the short row instead.
  */
 const FILL_CSS = `
 .cg { --cg-gap: clamp(10px, 1.6vw, 24px); --cg-c: var(--cg-cp); --cg-b: var(--cg-bp); --cg-r: 1; --cg-f: var(--cg-fp); }
@@ -211,7 +213,9 @@ ${WIDE.map(([wide, ns]) => `@media (min-width: ${wide}px) { ${ns.map((n) => `.cg
 .cg__item--fill { grid-column: span var(--cg-f); }
 .cg--bento .cg__item:first-child { grid-column: span var(--cg-b, 2); grid-row: span var(--cg-r, 1); }
 .cg:not(.cg--round) .cg__item--fill .cg__tile { display: flex; flex-direction: column; block-size: 100%; }
-.cg:not(.cg--round) .cg__item--fill .cg__frame { flex: 1 1 auto; aspect-ratio: auto; min-block-size: clamp(160px, 22vw, 280px); }
+.cg:not(.cg--round) .cg__item--fill .cg__frame { flex: 1 1 auto; aspect-ratio: auto; --own: max(0, var(--cg-f) - var(--cg-c) + 1); min-block-size: calc(var(--own) * clamp(160px, 22vw, 280px)); }
+.cg--bento:not(.cg--round) .cg__item--fill .cg__frame { --own: min(1, var(--cg-f) - 1); }
+.cg:not(.cg--round) .cg__item--fill img { position: absolute; inset: 0; }
 .cg--grid.cg--round .cg__list { ${ROUND_ROW} }
 .cg--grid.cg--round .cg__item { ${ROUND_ITEM} }
 @media (min-width: 700px) { .cg--grid-rail.cg--round .cg__list { ${ROUND_ROW} } .cg--grid-rail.cg--round .cg__item { ${ROUND_ITEM} inline-size: auto; } }`;

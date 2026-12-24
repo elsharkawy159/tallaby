@@ -555,17 +555,20 @@ const MOBILE_RAIL_CLASS = {
  * row that scrolls and snaps card by card, the list's own `columns` in view
  * (`--rail-cols` on desktop, `--rail-cols-t` on tablets; 4 and 3 when unset,
  * see `railColumns`) and a peeking card on phones (the widths assume the
- * list's gaps: `--rail-gap` 24px, `--rail-gap-t` 16px). Publicly, previous and
+ * list's gaps: `--rail-gap` 24px, `--rail-gap-t` 16px). On desktop a card is
+ * never wider than 20rem, or a card four across when that is wider, so a row of
+ * two or three isn't far bigger than the rows around it (owner, 2026-12-24).
+ * Publicly, previous and
  * next arrows on tablet and desktop move it a view at a time (`CarouselRuntime`).
  */
 const RAIL_CLASS =
-  "flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden *:shrink-0 *:snap-start lg:*:basis-[calc((100%-(var(--rail-cols,4)-1)*var(--rail-gap,24px))/var(--rail-cols,4))] md:max-lg:*:basis-[calc((100%-(var(--rail-cols-t,3)-1)*var(--rail-gap-t,16px))/var(--rail-cols-t,3))] max-md:-mx-4 max-md:scroll-px-4 max-md:px-4 max-md:*:basis-[min(72%,280px)]";
+  "flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden *:shrink-0 *:snap-start lg:*:basis-[calc((100%-(var(--rail-cols,4)-1)*var(--rail-gap,24px))/var(--rail-cols,4))] lg:*:max-w-[max(20rem,calc((100%-3*var(--rail-gap,24px))/4))] md:max-lg:*:basis-[calc((100%-(var(--rail-cols-t,3)-1)*var(--rail-gap-t,16px))/var(--rail-cols-t,3))] max-md:-mx-4 max-md:scroll-px-4 max-md:px-4 max-md:*:basis-[min(72%,280px)]";
 
 /**
  * How many cards a rail shows at once on desktop and on tablets (ROADMAP
  * F-143j): the list's own columns (a tablet with none keeps the grid's
  * fallback, `fallbackTabletColumns`), never more than it has products, so a
- * short row grows its cards to fill the row instead of leaving empty slots.
+ * short row grows its cards towards the row's end (`RAIL_CLASS` caps them).
  */
 function railColumns(node: ComponentNode, count: number): { desktop: number; tablet: number } {
   const desktop = normalizeStyle(node.style).columns ?? 4;
@@ -755,7 +758,7 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
       );
     case "container":
       return (
-        <div {...attrs} className="mx-auto w-full max-w-(--sf-max-width,1280px) px-[clamp(16px,4vw,48px)]">
+        <div {...attrs} className={cn("mx-auto w-full max-w-(--sf-max-width,1280px) px-[clamp(16px,4vw,48px)]", ctx.kitGutter && "md:px-[clamp(20px,4vw,64px)]")}>
           {kids()}
         </div>
       );

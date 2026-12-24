@@ -713,6 +713,62 @@ function withTallabyCredit(tree: Node[], id: string, locale: string): Node[] {
   return appendToFooter(nodes, { id: `${id}-legal`, type: "hFlex", props: {}, style: { justifyContent: "center", marginTop: 24 }, children: [credit] });
 }
 
+/** The site colours a code footer is painted with, as the style tokens that mean the same. */
+const CODE_COLOR_TOKENS: Record<string, string> = { brand: "primary", "brand-ink": "primaryInk", ink: "foreground", paper: "background", shelf: "secondary", surface: "surface", muted: "muted" };
+
+function codeColor(value: string | undefined): string | undefined {
+  const token = value && /^var\(\s*--sf-([a-z-]+)\s*[,)]/.exec(value)?.[1];
+  if (token) return Object.hasOwn(CODE_COLOR_TOKENS, token) ? CODE_COLOR_TOKENS[token] : undefined;
+  return value && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value) ? value : undefined;
+}
+
+/**
+ * The background and text colour of a code footer, read from its own CSS: the
+ * plain class rules of its <footer> element, outside any @media. Both or
+ * neither, so the text drawn on it is always the footer's own pair.
+ */
+function codeFooterColors(code: Node): { background: string; color: string } | null {
+  const { source, css } = code.props;
+  if (typeof source !== "string" || typeof css !== "string") return null;
+  const classes = new Set(/<footer\b[^>]*\bclass="([^"]*)"/.exec(source)?.[1]?.split(/\s+/).filter(Boolean));
+  let background: string | undefined;
+  let color: string | undefined;
+  let depth = 0;
+  // Every "selector {", "declarations }" or closing brace, in order.
+  for (const [, text = "", brace] of css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]*)([{}])/g)) {
+    if (brace === "{") {
+      depth = depth === 0 && classes.has(text.trim().replace(/^\./, "")) && text.trim().startsWith(".") ? -1 : depth < 0 ? depth - 1 : depth + 1;
+      continue;
+    }
+    if (depth === -1) {
+      for (const [, name, value] of text.matchAll(/(?:^|;)\s*(background(?:-color)?|color)\s*:\s*([^;]+)/g)) {
+        if (name === "color") color = codeColor(value!.trim());
+        else background = codeColor(value!.trim());
+      }
+    }
+    depth = depth < 0 ? depth + 1 : Math.max(0, depth - 1);
+  }
+  return background && color ? { background, color } : null;
+}
+
+/**
+ * The rows drawn after a code footer (its tools, the Tallaby credit): they stay
+ * outside the code, so its CSS can't reach them, but read as its last lines
+ * (owner, 2026-12-24): the footer's own colours, and room under the last one.
+ */
+function withCodeFooterRows(tree: Node[], code: Node): Node[] {
+  const [root, ...others] = tree;
+  const inside = root?.type === "section";
+  const rows = inside ? root.children : tree;
+  const at = rows.findIndex((node) => node.id === code.id);
+  if (at < 0 || at === rows.length - 1) return tree;
+  const colors = codeFooterColors(code);
+  const dressed = rows.map((node, i) =>
+    i <= at ? node : { ...node, style: { ...node.style, ...colors, justifyContent: "center", marginTop: 0, paddingTop: i === at + 1 ? 8 : 0, paddingBottom: i === rows.length - 1 ? 28 : 12 } },
+  );
+  return inside ? [{ ...root, children: dressed }, ...others] : dressed;
+}
+
 /** A link to the store's blog, in either language ("/blog", "/en/blog"); never one post. */
 const isBlogLink = (node: Node) => typeof node.props.href === "string" && /^(\/(ar|en))?\/blog\/?$/.test(node.props.href.trim());
 
@@ -805,6 +861,8 @@ export function drawChrome(
   }
   if (part === "footer") {
     nodes = opts.hideTallabyCredit ? withoutNodes(nodes, isTallabyCredit) : withTallabyCredit(nodes, instance.id, locale);
+    const code = isCodePart(instance) ? chromeCodeNode(instance) : null;
+    if (code) nodes = withCodeFooterRows(nodes, code);
   }
   if (topBars) return { ...instance, componentTree: joinTopBars(topBars.rows, nodes) };
   return nodes === tree ? instance : { ...instance, componentTree: nodes };

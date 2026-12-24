@@ -11,6 +11,7 @@ import {
   BOTTOM_NAV_ATTR,
   CLASSIC_TOKENS,
   PageStyles,
+  usesKitGutter,
   SITE_ROOT_CLASS,
   SectionRenderer,
   SiteBottomNav,
@@ -260,7 +261,8 @@ export function EditorCanvas({
   const previewMotion = useStore(store, (s) => s.previewMotion);
   const revealOn = previewMotion && designSystem.motion?.reveal !== false;
   const revealDefault = designSystem.motion?.default;
-  const pageCtx = useMemo<RenderContext>(() => (revealOn ? { ...ctx, reveal: true, revealDefault } : ctx), [ctx, revealOn, revealDefault]);
+  const kitGutter = usesKitGutter(sections);
+  const pageCtx = useMemo<RenderContext>(() => ({ ...ctx, kitGutter, ...(revealOn && { reveal: true, revealDefault }) }), [ctx, kitGutter, revealOn, revealDefault]);
   const lastMotion = useRef<MotionSnapshot | null>(null);
   useEffect(() => {
     const next = motionSnapshot(previewMotion, designSystem, sections);

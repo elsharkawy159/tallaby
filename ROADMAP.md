@@ -3096,6 +3096,17 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-12-25 — Storefront, template and editor layout fixes (owner request 2026-12-24; no migration; not deployed)
+
+- **Tallaby credit:** after a code (Liquid) footer it sat outside the footer, on the page colour, touching the bottom of the page. It now takes the footer's own colours and has 28px under it (`withCodeFooterRows`, `config/header.ts`); still outside the seller's code, so its CSS can't hide it (F-110).
+- **Product carousels on desktop:** a row of two or three stretched its cards to 372–620px. A card is now 20rem at most, or a card four across when wider (`RAIL_CLASS`; the kit grid's `pg--fit-N`). Replaces F-143j's fill-the-row rule.
+- **Side padding:** tree rows on a page with kit sections take the kit's side padding from 768px, so headings line up (`usesKitGutter`, `RenderContext.kitGutter`).
+- **Category grid:** the last tile was taller than its row (its photo's own height drove it) in about 30 templates; it now takes the row's height.
+- **Photo gallery (mosaic):** a last photo alone in its row fills it. **Steps beside a photo:** with reduced motion the steps sit side by side instead of leaving half the page empty.
+- **Where it reaches:** the credit, carousel and padding fixes are in the renderer, so live stores get them on deploy. The category grid, gallery, kit product grid and steps fixes are in the kit's CSS: new installs only, since a store keeps its own copy.
+- **Checked:** all 120 templates in Arabic at 1440 and 390 px in the gallery preview (credit gap, sideways overflow, broken photos, one h1), 12 again after the grid fixes. Not checked: a signed-in editor, English.
+- **Left:** a category row in 58 templates is saved as "3 products" (or 2), so a seller with more sees only those until they raise the number; Qahwa's guide photo is cropped to an empty wall.
+
 ### 2026-12-25 — Store header search fixes (owner; not deployed)
 
 - The search, account, language, theme and app buttons sit in the middle of their box in every store's header (`elements/render.tsx`): the kit's 44px box held the search icon at its top. Fixed in the renderer, so saved headers get it too.

@@ -430,6 +430,12 @@ export interface RenderContext {
    */
   reveal?: boolean;
   /**
+   * The page has Liquid kit sections (`usesKitGutter`): from 768px the
+   * containers of its tree sections take the kit's side padding, so both
+   * kinds line up. Page sections only, never the header and footer.
+   */
+  kitGutter?: boolean;
+  /**
    * What a section set to Inherit plays (Theme › Animations default,
    * `designSystem.motion.default`); `auto` (each element its own reveal)
    * when unset. Read by the section renderer only.

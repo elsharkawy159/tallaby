@@ -265,9 +265,8 @@ now «هيرو بعنوان كبير».
   unless the target is in `neutral`: `"<design>.text.<Arabic key>"`, `"<design>.photo.<n>"`,
   `"<design>.nodes.<label>.<prop>"` (the design by its id after the key). List only generic shop labels
   ("All products"). Links, lists, styles and toggles are layout and free. A pack's catalogue fits their category
-  rows (`fitCategoryLists`); three across is safe, since a pack category holds at least three products. Known gap (plan task 9):
-  the `products-category-carousel` row sizes its cards for 4 on a computer and 3 on a tablet whatever `style.columns`
-  says (`RAIL_CLASS`, `elements/render.tsx`), so a category of three leaves the 4th place empty on a computer.
+  rows (`fitCategoryLists`); three across is safe, since a pack category holds at least three products. A row of two or three
+  grows its cards to 20rem at most (`RAIL_CLASS`, `elements/render.tsx`), so they stay close to the rows around them.
 - **`themeLib(key, radius)`** is the default `lib`: library designs with the theme's corners, and a product page
   whose buy box makes no generic delivery or call-back promise.
 - **The journey** sets what the section placed as `products` shows: its `items` source (limit kept) and its

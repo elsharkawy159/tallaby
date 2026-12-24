@@ -8,7 +8,7 @@
  *   middle); `side` (the copy beside the photos from 900px); `bento` (the
  *   first photo large, four small and a brand tile with the copy; five
  *   photos at most); `mosaic` (the first photo wide with the copy on a soft
- *   card beside it, then the rest).
+ *   card beside it, then the rest; a last photo alone in its row fills it).
  * - `columns` (2–6, tablet at most 3) and `columns_phone` (1–3); `ratio`,
  *   `gap`, `corners`; `frame: print` (white instant-print frames) and
  *   `stagger` (every other photo set lower from 700px); `tone`, `align`.
@@ -140,6 +140,11 @@ a.gg__media:focus-visible { outline-offset: -3px; }
   .gg--mosaic .gg__list { ${cols(3)} }
   .gg--mosaic .gg__item:first-child .gg__media { aspect-ratio: auto; block-size: 100%; min-block-size: 100%; }
   .gg--mosaic .gg__item:first-child .gg__fig { block-size: 100%; }
+  .gg--mosaic .gg__item:last-child:nth-child(3n) { grid-column: 1 / -1; }
+  .gg--mosaic .gg__item:last-child:nth-child(3n) .gg__media { aspect-ratio: 21 / 9; }
+  .gg--mosaic .gg__item:last-child:nth-child(3n + 4) { grid-column: span 2; }
+  .gg--mosaic .gg__item:last-child:nth-child(3n + 4) .gg__media { flex: 1 1 auto; aspect-ratio: auto; }
+  .gg--mosaic .gg__item:last-child:nth-child(3n + 4) img { position: absolute; inset: 0; }
   .gg__card { grid-column: span 1; }
 }
 .gg--bento .gg__list { ${cols(2)} }

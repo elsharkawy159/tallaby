@@ -9,7 +9,8 @@
  *   `steps` (the words in a column beside one photo that stays in view and
  *   changes with the step being read; the renderer's steps marks,
  *   `data-sf-steps`, drive it with no script of ours. On phones, with reduced
- *   motion or Animations off, each step shows its own photo under its words).
+ *   motion or Animations off, each step shows its own photo under its words;
+ *   with reduced motion the steps then sit side by side on wide screens).
  * - `marker`: `number` (01, 02 ...), `step` ("Step 1") or `none`.
  * - `first_side`: where the first row's photo sits (`rows`); `ratio`, `tone`.
  */
@@ -90,6 +91,11 @@ const CSS = `${BASE_CSS}
   .ir__steps[data-sf-steps] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 72px); align-items: start; }
   .ir__steps[data-sf-steps] .ir__list { gap: 0; }
   .ir__steps[data-sf-steps] .ir__item { min-block-size: 360px; align-content: center; padding-block: 24px; }
+}
+@media (min-width: 768px) and (prefers-reduced-motion: reduce) {
+  .ir__steps[data-sf-steps] { grid-template-columns: minmax(0, 1fr); }
+  .ir__steps[data-sf-steps] .ir__list { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: clamp(20px, 2.4vw, 32px); }
+  .ir__steps[data-sf-steps] .ir__item { min-block-size: 0; align-content: start; padding-block: 0; }
 }`;
 
 export function imageRows(): KitSection {

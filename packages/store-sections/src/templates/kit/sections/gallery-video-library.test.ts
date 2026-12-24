@@ -149,6 +149,9 @@ describe("gallery-grid", () => {
   it("puts the copy on a card after the first photo in the mosaic, and limits the bento to five photos and its tile", () => {
     const mosaic = draw(galleryGrid(), "en", { ...GRID, layout: "mosaic" }, photos(4)).html;
     expect(mosaic).toMatch(/gg__item"><figure[\s\S]*?<\/li><li class="gg__item gg__card">/);
+    // The first photo takes two cells, so the last child k ends on cell k + 1 of rows of three: 3n is alone, 3n + 1 leaves one cell.
+    expect(galleryGrid().css).toContain(".gg--mosaic .gg__item:last-child:nth-child(3n) { grid-column: 1 / -1; }");
+    expect(galleryGrid().css).toContain(".gg--mosaic .gg__item:last-child:nth-child(3n + 4) { grid-column: span 2; }");
     const bento = draw(galleryGrid(), "en", { ...GRID, layout: "bento" }, photos(8)).html;
     expect(bento.match(/<figure class="gg__fig">/g)).toHaveLength(5);
     expect(bento).toContain("gg__tile");

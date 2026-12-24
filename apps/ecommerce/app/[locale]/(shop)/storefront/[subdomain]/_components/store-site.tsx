@@ -10,6 +10,7 @@ import type { SectionInstance, SiteConfig } from "@workspace/store-sections";
 import {
   CATALOG_LIST_ID,
   PageStyles,
+  usesKitGutter,
   SectionRenderer,
   SiteBottomNav,
   collectCatalogQueries,
@@ -430,6 +431,7 @@ export async function StoreSitePage({
   const ctx: RenderContext = {
     ...base,
     reveal: true,
+    kitGutter: usesKitGutter(sections),
     ...(product && sizeChart && { renderSizeFinder: () => <SizeFinder storeId={store.storeId} chart={sizeChart} /> }),
   };
   // The storefront layout owns <main>, so the sections render directly.

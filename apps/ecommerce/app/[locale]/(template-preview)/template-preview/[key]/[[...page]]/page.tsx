@@ -5,6 +5,7 @@ import { isProductPage, type SiteConfig } from "@workspace/store-sections";
 import {
   AddToCartLookStill,
   PageStyles,
+  usesKitGutter,
   SITE_ROOT_CLASS,
   SectionRenderer,
   SiteBottomNav,
@@ -94,6 +95,7 @@ export default async function TemplatePreviewFrame({ params, searchParams }: Pro
   const ctx = buildContext(site, catalog ? { ...meta, demo: catalog.demo } : meta, key, routeLocale, locale, all, formIds, edition, product);
   // Page sections reveal on scroll like a live store; the header and footer don't.
   const chromeCtx = { ...ctx, reveal: false };
+  const pageCtx = { ...ctx, kitGutter: usesKitGutter(sections) };
 
   return (
     <div className={cn(storefrontFont.variable, s.root, SITE_ROOT_CLASS, storeFontVariables)} dir={ctx.dir} lang={locale}>
@@ -107,7 +109,7 @@ export default async function TemplatePreviewFrame({ params, searchParams }: Pro
       <main className="flex-1">
         {catalog && <CatalogHead catalog={catalog} locale={locale} href={previewHrefFor(site, routeLocale, key, edition)} />}
         {sections.map((instance, index) => {
-          const drawn = <SectionRenderer key={instance.id} instance={instance} registry={storeSectionRegistry} ctx={ctx} defaultLocale={site.settings.defaultLocale} aboveFold={index === 0} />;
+          const drawn = <SectionRenderer key={instance.id} instance={instance} registry={storeSectionRegistry} ctx={pageCtx} defaultLocale={site.settings.defaultLocale} aboveFold={index === 0} />;
           // The catalog grid sits in the page width, as the store's /products wraps it.
           return catalog ? (
             <div key={instance.id} className={cn(s.wrap, "pb-14 md:pb-20")}>
