@@ -1,4 +1,4 @@
-import { and, db, eq, inArray, sellerWalletTopUps, sql } from "@workspace/db";
+import { and, db, eq, inArray, sellerWalletTopUps, sql, users } from "@workspace/db";
 import { DuplicateStoreWalletEntryError, postStoreWalletEntry } from "@workspace/db/wallet";
 import { createKashierSession, getKashierConfig } from "../kashier";
 import {
@@ -12,7 +12,10 @@ import {
 import { sendStoreWalletTopUpEmail } from "../orders/notify";
 import { postReferralCommission } from "../referrals/referrals.server";
 import {
+  STORE_TOP_UP_MIN_PIASTRES,
+  TOP_UP_TEST_MIN_PIASTRES,
   buildStoreTopUpReference,
+  isTopUpTestAccount,
   parseStoreTopUpAmount,
   paymobTopUpStatus,
   resolveTopUpProvider,
@@ -42,15 +45,27 @@ export type StartTopUpError = "invalid" | "too_small" | "too_large" | "not_confi
  * The row values for a top-up of this seller-entered EGP amount: EGP 200 to EGP 20,000, no
  * VAT, no USD credit (the wallet is EGP since 0217). Pure after parsing; it reads nothing.
  */
-async function resolveTopUpValues(raw: unknown): Promise<
+async function resolveTopUpValues(raw: unknown, minPiastres?: number): Promise<
   | { success: true; amount: string; values: { amount: string } }
   | { success: false; error: "invalid" | "too_small" | "too_large" | "not_configured" }
 > {
-  const parsed = parseStoreTopUpAmount(raw);
+  const parsed = parseStoreTopUpAmount(raw, minPiastres);
   return parsed.success ? { success: true, amount: parsed.amount, values: { amount: parsed.amount } } : parsed;
 }
 
 export { resolveTopUpValues };
+
+/**
+ * The smallest online top-up this seller may start, in piastres: EGP 1 for an account listed in
+ * the server-only env `TOP_UP_TEST_ACCOUNTS` (owner, 2026-12-24, live payment tests), else the
+ * normal minimum. Read from the seller's own account row (sellers.id = users.id), never the client.
+ */
+export async function getTopUpMinPiastres(sellerId: string): Promise<number> {
+  const list = process.env.TOP_UP_TEST_ACCOUNTS;
+  if (!list?.trim()) return STORE_TOP_UP_MIN_PIASTRES;
+  const [user] = await db.select({ email: users.email }).from(users).where(eq(users.id, sellerId));
+  return isTopUpTestAccount(user?.email, list) ? TOP_UP_TEST_MIN_PIASTRES : STORE_TOP_UP_MIN_PIASTRES;
+}
 
 export type StartTopUpResult =
   | { success: true; topUpId: string; sessionUrl: string }
@@ -74,7 +89,7 @@ type StartTopUpInput = {
  * the stored status.
  */
 export async function startStoreTopUp(input: StartTopUpInput): Promise<StartTopUpResult> {
-  const amount = await resolveTopUpValues(input.amount);
+  const amount = await resolveTopUpValues(input.amount, await getTopUpMinPiastres(input.sellerId));
   if (!amount.success) return amount;
   return getActiveTopUpProvider() === "paymob"
     ? startPaymobTopUp(input, amount.amount)

@@ -99,12 +99,26 @@ export type TopUpAmountResult =
   | { success: true; piastres: number; amount: string }
   | { success: false; error: "invalid" | "too_small" | "too_large" };
 
-/** Parses a seller-entered EGP amount (up to 2 decimals). */
-export function parseStoreTopUpAmount(raw: unknown): TopUpAmountResult {
+/**
+ * Test accounts (owner, 2026-12-24: a EGP 1 live payment test) may top up from this amount;
+ * everyone else keeps STORE_TOP_UP_MIN_PIASTRES. The list is the server-only env
+ * `TOP_UP_TEST_ACCOUNTS` (comma-separated emails), never code.
+ */
+export const TOP_UP_TEST_MIN_PIASTRES = 100;
+
+/** Whether this account email is in a `TOP_UP_TEST_ACCOUNTS` value (case-insensitive, exact). */
+export function isTopUpTestAccount(email: string | null | undefined, list: string | null | undefined): boolean {
+  const target = email?.trim().toLowerCase();
+  if (!target || !list) return false;
+  return list.split(",").some((entry) => entry.trim().toLowerCase() === target);
+}
+
+/** Parses a seller-entered EGP amount (up to 2 decimals). `minPiastres` is lower only for test accounts. */
+export function parseStoreTopUpAmount(raw: unknown, minPiastres: number = STORE_TOP_UP_MIN_PIASTRES): TopUpAmountResult {
   const text = typeof raw === "number" ? String(raw) : typeof raw === "string" ? raw.trim().replace(",", ".") : "";
   if (!/^\d{1,7}(\.\d{1,2})?$/.test(text)) return { success: false, error: "invalid" };
   const piastres = Math.round(Number(text) * 100);
-  if (piastres < STORE_TOP_UP_MIN_PIASTRES) return { success: false, error: "too_small" };
+  if (piastres < Math.max(1, minPiastres)) return { success: false, error: "too_small" };
   if (piastres > STORE_TOP_UP_MAX_PIASTRES) return { success: false, error: "too_large" };
   return { success: true, piastres, amount: (piastres / 100).toFixed(2) };
 }

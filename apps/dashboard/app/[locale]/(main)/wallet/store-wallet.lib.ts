@@ -33,6 +33,6 @@ export function ordersCovered(amount: number): number {
 export const orderCountValues = (count: number, locale: string) => ({ count, formatted: formatNumber(count, locale) });
 
 /** The amount after a +/- tap, kept within the top-up limits. */
-export function stepTopUpAmount(current: number, delta: number): number {
-  return Math.min(TOP_UP_MAX_EGP, Math.max(STORE_TOP_UP_MIN_EGP, (current || 0) + delta));
+export function stepTopUpAmount(current: number, delta: number, min: number = STORE_TOP_UP_MIN_EGP): number {
+  return Math.min(TOP_UP_MAX_EGP, Math.max(min, (current || 0) + delta));
 }

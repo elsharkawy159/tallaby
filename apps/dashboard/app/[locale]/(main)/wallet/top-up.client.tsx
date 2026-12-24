@@ -101,11 +101,14 @@ export function TopUpPanel({
   below,
   side,
   cardProvider = "kashier",
+  minAmount = STORE_TOP_UP_MIN_EGP,
 }: {
   /** The receipt goes into this seller's own folder of the private proof bucket. */
   sellerId: string;
   /** Who takes the online payment (server env `TOP_UP_PROVIDER`): only the wording and logos change. */
   cardProvider?: "kashier" | "paymob";
+  /** Smallest online top-up in EGP: EGP 1 only for test accounts (server env TOP_UP_TEST_ACCOUNTS); the server checks it again. */
+  minAmount?: number;
   disabled?: boolean;
   /** /wallet?topup=1 from the negative-balance pop-up: puts the cursor in the amount. */
   defaultOpen?: boolean;
@@ -139,8 +142,10 @@ export function TopUpPanel({
   const manual: ManualMethod | null = method === "kashier" ? null : method;
 
   // The wallet is EGP: what the seller types is what they pay and what the wallet gets, no tax (owner, 2026-12-22).
-  const limitValues = { min: walletMoney(STORE_TOP_UP_MIN_EGP, "EGP", locale), max: walletMoney(TOP_UP_MAX_EGP, "EGP", locale) };
-  const parsed = parseStoreTopUpAmount(amount);
+  // Manual transfers keep the normal minimum; only the online payment may go lower for a test account.
+  const min = method === "kashier" ? minAmount : STORE_TOP_UP_MIN_EGP;
+  const limitValues = { min: walletMoney(min, "EGP", locale), max: walletMoney(TOP_UP_MAX_EGP, "EGP", locale) };
+  const parsed = parseStoreTopUpAmount(amount, Math.round(min * 100));
   const value = Number(amount) || 0;
   const money = !parsed.success ? "" : walletMoney(parsed.amount, "EGP", locale);
   // Only a typed amount gets an error; an empty field just shows the limits.
@@ -453,7 +458,7 @@ export function TopUpPanel({
                   type="button"
                   disabled={disabled}
                   aria-label={t(label)}
-                  onClick={() => setAmount(String(stepTopUpAmount(value, delta)))}
+                  onClick={() => setAmount(String(stepTopUpAmount(value, delta, min)))}
                   className="grid w-11 shrink-0 cursor-pointer place-items-center border-s border-(--s-line-soft) text-(--s-primary) transition-colors duration-150 hover:bg-(--s-hover)"
                 >
                   <Icon className="size-[18px]" aria-hidden />

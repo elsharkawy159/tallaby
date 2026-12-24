@@ -9,7 +9,7 @@ import {
   Info,
   Wallet,
 } from "lucide-react";
-import { getActiveTopUpProvider, getWelcomeGiftStatus, listManualStoreTopUps } from "@workspace/lib/store-wallet/server";
+import { getActiveTopUpProvider, getTopUpMinPiastres, getWelcomeGiftStatus, listManualStoreTopUps } from "@workspace/lib/store-wallet/server";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { getFeeTrialStatus } from "@workspace/lib/sellers";
@@ -134,6 +134,7 @@ export async function StoreWalletSection({
         disabled={overview.status !== "active"}
         defaultOpen={openTopUp}
         cardProvider={getActiveTopUpProvider()}
+        minAmount={(await getTopUpMinPiastres(sellerId)) / 100}
         below={
           topUps.length > 0 && (
               <SellerCard aria-labelledby="top-up-requests-title">

@@ -11,6 +11,8 @@ import {
   parseStoreTopUpAmount,
   parseStoreTopUpReference,
   parsePaymobIntegrationIds,
+  isTopUpTestAccount,
+  TOP_UP_TEST_MIN_PIASTRES,
   paymobTopUpStatus,
   resolveTopUpProvider,
   topUpCommissionBase,
@@ -120,5 +122,20 @@ describe("top-up provider switch (Paymob beside Kashier)", () => {
     expect(paymobTopUpStatus({ ...tx, has_parent_transaction: true })).toBeNull();
     expect(paymobTopUpStatus({ ...tx, is_refunded: true })).toBeNull();
     expect(paymobTopUpStatus({ ...tx, is_voided: true })).toBeNull();
+  });
+});
+
+describe("top-up test accounts (EGP 1 live tests)", () => {
+  it("matches only listed emails, ignoring case and spaces", () => {
+    expect(isTopUpTestAccount("Seller@Tallaby.com", " seller@tallaby.com , other@x.com")).toBe(true);
+    expect(isTopUpTestAccount("someone@tallaby.com", "seller@tallaby.com")).toBe(false);
+    expect(isTopUpTestAccount("seller@tallaby.com", "")).toBe(false);
+    expect(isTopUpTestAccount(null, "seller@tallaby.com")).toBe(false);
+  });
+
+  it("allows EGP 1 only with the test minimum", () => {
+    expect(parseStoreTopUpAmount("1")).toEqual({ success: false, error: "too_small" });
+    expect(parseStoreTopUpAmount("1", TOP_UP_TEST_MIN_PIASTRES)).toEqual({ success: true, piastres: 100, amount: "1.00" });
+    expect(parseStoreTopUpAmount("0.5", TOP_UP_TEST_MIN_PIASTRES)).toEqual({ success: false, error: "too_small" });
   });
 });
