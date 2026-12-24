@@ -237,8 +237,12 @@ describe("the chat panel", () => {
     applyTurn: () => ({ applied: [], undoMarker: null, stale: false }),
     canUndo: () => false,
     undo: noop,
+    canGoBack: () => false,
+    goBack: noop,
+    hasTarget: () => false,
     refreshData: noop,
     showCanvas: noop,
+    showChange: noop,
     ...patch,
   });
   const panel = (api: EditorAssistantApi, credits: number | null = 12, stored?: string) => {
@@ -259,7 +263,7 @@ describe("the chat panel", () => {
 
   it("starts with the suggestions and the credits left, and has no top bar of its own", () => {
     const html = panel(editor());
-    for (const chip of ["Change the hero image", "Add an FAQ section", "Add a new product from a photo", "Change the announcement bar text", "Import products from a file"]) expect(html).toContain(chip);
+    for (const chip of ["Improve this page", "Change the main photo", "Add an FAQ section", "Add a customer reviews section", "Change the announcement bar"]) expect(html).toContain(chip);
     expect(html).toContain('aria-label="12 AI credits left"');
     expect(html).toContain('aria-label="Attach photos or files"');
     expect(html).not.toContain("<header");
@@ -301,6 +305,8 @@ describe("the chat panel", () => {
     expect(bubble).toContain('alt="hero.jpg"');
     expect(bubble).toContain("products.csv");
     expect(html).toContain("The AI couldn&#x27;t finish that.");
+    // Its photo is gone after a reload, so it can't be sent again as it was.
+    expect(html).not.toContain("Try again</button>");
   });
 
   it("hides the credits while billing is off", () => {
@@ -312,10 +318,28 @@ describe("the chat panel", () => {
     expect(html).toContain(">Hero<");
     expect(html).toContain("Remove the section from the message");
     expect(html).toContain("What should change in “Hero”?");
+    // The empty chat's ideas are about that section, not the page.
+    expect(html).toContain("Write better text");
+    expect(html).not.toContain("Add an FAQ section");
   });
 
   it("below lg the chat fills the screen and a Preview button opens the canvas", () => {
     expect(panel(editor({ compact: true }))).toContain("Preview</button>");
+  });
+
+  it("offers Try again only for errors that can pass", () => {
+    const failed = (error: string) => panel(editor(), 12, JSON.stringify({ messages: [{ id: "u", role: "user", text: "Bigger" }, { id: "e", role: "error", error }], draft: "" }));
+    expect(failed("aiFailed")).toContain("Try again</button>");
+    expect(failed("aiNoCredits")).not.toContain("Try again</button>");
+    expect(failed("aiDailyLimit")).not.toContain("Try again</button>");
+  });
+
+  it("See the change shows below lg only, under a reply that changed the site", () => {
+    const stored = (siteChanges: object | null) => JSON.stringify({ messages: [{ id: "a", role: "assistant", text: "Done!", status: "done", step: null, view: { siteChanges, proposals: [], cards: [], rejected: 0, links: [] } }], draft: "" });
+    const change = { lines: ["Changed a text"], pageId: "22222222-2222-4222-8222-222222222222", changed: null };
+    expect(panel(editor({ compact: true }), 12, stored(change))).toContain("See the change");
+    expect(panel(editor(), 12, stored(change))).not.toContain("See the change");
+    expect(panel(editor({ compact: true }), 12, stored(null))).not.toContain("See the change");
   });
 
   it("a read-only store can't send", () => {

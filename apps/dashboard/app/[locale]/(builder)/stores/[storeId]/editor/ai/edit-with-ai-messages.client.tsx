@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { ArrowUpRight, Check, FileSpreadsheet, Languages, Loader2, ShieldAlert } from "lucide-react";
+import { ArrowUpRight, Check, Eye, FileSpreadsheet, Languages, Loader2, ShieldAlert } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { SOCIAL_PLATFORMS } from "@workspace/store-sections/social";
 import { Link } from "@/i18n/navigation";
@@ -70,6 +70,7 @@ export function ReplyExtra({
   onConfirm,
   onCancel,
   onTranslate,
+  onSeeChange,
 }: {
   view: EditWithAiView;
   storeId: string;
@@ -77,6 +78,8 @@ export function ReplyExtra({
   onCancel: (actionId: string) => void;
   /** Runs the site translation a `translate_site` card offers; without it the card isn't shown. */
   onTranslate?: () => Promise<TranslateOutcome>;
+  /** Below `lg`, where the chat covers the preview: opens it at what this reply changed. */
+  onSeeChange?: () => void;
 }) {
   const t = useTranslations("editWithAi.chat");
   const tLinks = useTranslations("editWithAi.links");
@@ -95,6 +98,16 @@ export function ReplyExtra({
               </li>
             ))}
           </ul>
+          {onSeeChange && changes.pageId && (
+            <button
+              type="button"
+              onClick={onSeeChange}
+              className="mt-0.5 inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-(--s-solid) px-4 text-[13px] font-bold text-(--s-solid-fg) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-primary)"
+            >
+              <Eye className="size-4" aria-hidden />
+              {t("seeChange")}
+            </button>
+          )}
         </div>
       )}
       {changes?.stale && <span className="text-[12.5px] text-(--s-subtle)">{t("stale")}</span>}

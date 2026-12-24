@@ -32,6 +32,19 @@ export function creditsTone(credits: number): "ok" | "low" | "empty" {
   return credits <= LOW_CREDITS ? "low" : "ok";
 }
 
+/** The ideas an empty chat offers: for the whole page, or for the part picked on the preview. */
+export const PAGE_IDEAS = ["improve", "hero", "faq", "reviews", "announcement"] as const;
+export const SECTION_IDEAS = ["sectionImprove", "sectionCopy", "sectionPhoto", "sectionColors"] as const;
+export type Idea = (typeof PAGE_IDEAS)[number] | (typeof SECTION_IDEAS)[number];
+/** Ideas about the seller's own photo: they open the file picker too. */
+export const PHOTO_IDEAS: ReadonlySet<Idea> = new Set<Idea>(["hero", "sectionPhoto"]);
+
+/** The header and footer have no photo of their own to change (the logo is its own request). */
+export function ideasFor(editor: { mention: object | null; target: { kind: "page" | "header" | "footer" } }): readonly Idea[] {
+  if (!editor.mention) return PAGE_IDEAS;
+  return editor.target.kind === "page" ? SECTION_IDEAS : SECTION_IDEAS.filter((idea) => idea !== "sectionPhoto");
+}
+
 /**
  * What a turn sends about the editor: the active page, the canvas language,
  * and the selected section when there is one (ids only; the server checks

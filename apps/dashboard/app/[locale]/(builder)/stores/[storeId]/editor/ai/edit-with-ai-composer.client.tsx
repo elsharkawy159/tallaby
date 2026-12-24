@@ -22,7 +22,6 @@ export function ComposerExtras({
   onPickFiles,
   onRemove,
   attachments,
-  pending,
   waitingUploads,
   fileRef,
   mention,
@@ -33,7 +32,6 @@ export function ComposerExtras({
   onPickFiles: (files: File[]) => void;
   onRemove: (id: string) => void;
   attachments: readonly PendingAttachment[];
-  pending: boolean;
   waitingUploads: boolean;
   fileRef: RefObject<HTMLInputElement | null>;
   /** The section selected on the canvas: a site edit then changes it. */
@@ -80,11 +78,10 @@ export function ComposerExtras({
       <div className="flex min-w-0 items-center gap-1">
         <button
           type="button"
-          disabled={pending}
           aria-label={t("attach")}
           title={t("attach")}
           onClick={() => fileRef.current?.click()}
-          className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-(--s-subtle) transition-colors hover:bg-(--s-hover) hover:text-(--s-ink) disabled:cursor-default disabled:opacity-40 [&_svg]:size-[18px]"
+          className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-(--s-subtle) transition-colors hover:bg-(--s-hover) hover:text-(--s-ink) focus-visible:outline-2 focus-visible:outline-(--s-primary) max-lg:size-10 [&_svg]:size-[18px]"
         >
           <Paperclip aria-hidden />
         </button>

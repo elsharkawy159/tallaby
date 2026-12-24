@@ -1,32 +1,27 @@
 "use client";
 
-import Image from "next/image";
-import { Eye, Sparkles, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState, type DragEvent, type RefObject } from "react";
+import { Eye, ImageIcon, Megaphone, MessageCircleQuestion, Palette, Sparkles, Star, Trash2, Type, Wand2 } from "lucide-react";
+import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type RefObject } from "react";
 import { useTranslations } from "next-intl";
 import { useStore } from "zustand";
 import { AiChat, AiChatEscalateButton } from "@workspace/store-editor/ai-chat";
 import type { EditorAssistantApi } from "@workspace/store-editor/editor.client";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import type { EditWithAiChat } from "./edit-with-ai-chat.lib";
+import { canRetryError, pastedFiles, type EditWithAiChat } from "./edit-with-ai-chat.lib";
 import { CREDITS_HREF, ReplyExtra, SentAttachments, chatErrorKey, type TranslateOutcome } from "./edit-with-ai-messages.client";
 import { ComposerExtras } from "./edit-with-ai-composer.client";
-import { creditsTone } from "./edit-with-ai-page.lib";
+import { creditsTone, ideasFor, PHOTO_IDEAS, type Idea } from "./edit-with-ai-page.lib";
 
 /**
  * The "Edit with AI" chat (owner request 2026-11-26), the assistant panel of
  * the website editor's AI layout, on the shared streaming `<AiChat>` (ROADMAP
  * F-142x): the reply is written as it streams, with its step line, Stop (or
- * Esc) and Undo. The page adds photos and files (picked or dropped), the
+ * Esc), Undo and "Try again". The page adds photos and files (picked, dropped or pasted), the
  * section selected on the canvas, confirm cards and the AI credits left. The
  * top bar and the canvas are the editor's; every change goes through the
  * server, which checks the store again.
  */
-
-export const SUGGESTIONS = ["hero", "faq", "product", "announcement", "import"] as const;
-/** Suggestions that need a photo or a file: they open the file picker too. */
-const ATTACH_SUGGESTIONS = new Set<(typeof SUGGESTIONS)[number]>(["hero", "product", "import"]);
 
 export function EditWithAiPanel({
   api,
@@ -63,18 +58,27 @@ export function EditWithAiPanel({
 
   const focusInput = () => requestAnimationFrame(() => root.current?.querySelector("textarea")?.focus());
 
-  const pick = (kind: (typeof SUGGESTIONS)[number]) => {
-    chat.chat.setDraft(t(`suggestions.text.${kind}`));
-    if (ATTACH_SUGGESTIONS.has(kind)) fileInput.current?.click();
+  const pick = (idea: Idea) => {
+    chat.chat.setDraft(t(`suggestions.text.${idea}`));
+    if (PHOTO_IDEAS.has(idea)) fileInput.current?.click();
     focusInput();
   };
 
   const onDrop = (event: DragEvent) => {
     event.preventDefault();
     setDragging(false);
-    if (readOnly || pending) return;
+    if (readOnly) return;
     const files = Array.from(event.dataTransfer.files ?? []);
     if (files.length) chat.addFiles(files);
+  };
+
+  // A screenshot or copied photo pasted into the message box; pasted text stays text.
+  const onPaste = (event: ClipboardEvent) => {
+    if (readOnly) return;
+    const files = pastedFiles(event.clipboardData);
+    if (!files.length) return;
+    event.preventDefault();
+    chat.addFiles(files);
   };
 
   const showBar = readOnly || api.compact || (hasMessages && !pending);
@@ -92,6 +96,7 @@ export function EditWithAiPanel({
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
       }}
       onDrop={onDrop}
+      onPaste={onPaste}
     >
       {dragging && (
         <div className="pointer-events-none absolute inset-2 z-20 grid place-items-center rounded-[22px] border-2 border-dashed border-(--s-primary) bg-(--s-surface)/90 text-[14px] font-bold text-(--s-ink)">
@@ -139,12 +144,20 @@ export function EditWithAiPanel({
           creditsHref={CREDITS_HREF}
           readOnly={readOnly}
           placeholder={api.mention ? tAgent("placeholderMention", { name: api.mention.label }) : t("composer.placeholder")}
-          emptyState={<EmptyIntro onPick={pick} disabled={readOnly} />}
+          emptyState={<EmptyIntro api={api} onPick={pick} />}
+          retryable={canRetryError}
           errorText={(error) => t(`errors.${chatErrorKey(error)}`)}
           renderUserExtra={(extra) => <SentAttachments extra={extra} />}
           renderExtra={(view) => (
             <>
-              <ReplyExtra view={view} storeId={storeId} onConfirm={(id) => void chat.confirm(id)} onCancel={(id) => void chat.cancel(id)} {...(onTranslateSite && { onTranslate: onTranslateSite })} />
+              <ReplyExtra
+                view={view}
+                storeId={storeId}
+                onConfirm={(id) => void chat.confirm(id)}
+                onCancel={(id) => void chat.cancel(id)}
+                {...(onTranslateSite && { onTranslate: onTranslateSite })}
+                {...(api.compact && view.siteChanges?.pageId && { onSeeChange: () => api.showChange(view.siteChanges!.pageId!, view.siteChanges!.changed ?? null) })}
+              />
               {view.escalate && <AiChatEscalateButton chat={chat.chat} view={view} points={view.escalate.points} />}
             </>
           )}
@@ -154,7 +167,6 @@ export function EditWithAiPanel({
               onPickFiles={(files) => chat.addFiles(files)}
               onRemove={(id) => chat.removeAttachment(id)}
               attachments={attachments}
-              pending={pending}
               waitingUploads={waitingUploads}
               fileRef={fileInput}
               mention={api.mention}
@@ -195,29 +207,45 @@ export function CreditsChip({ credits }: { credits: number }) {
   );
 }
 
-function EmptyIntro({ onPick, disabled }: { onPick: (kind: (typeof SUGGESTIONS)[number]) => void; disabled: boolean }) {
+const IDEA_ICONS = {
+  improve: Wand2,
+  hero: ImageIcon,
+  faq: MessageCircleQuestion,
+  reviews: Star,
+  announcement: Megaphone,
+  sectionImprove: Wand2,
+  sectionCopy: Type,
+  sectionPhoto: ImageIcon,
+  sectionColors: Palette,
+} as const satisfies Record<Idea, unknown>;
+
+/** The empty chat: what to do in one line, and ideas for the page, or for the part picked on the preview. */
+function EmptyIntro({ api, onPick }: { api: EditorAssistantApi; onPick: (idea: Idea) => void }) {
   const t = useTranslations("editWithAi");
+  const { mention, compact, readOnly } = api;
   return (
-    <div className="flex flex-col items-center gap-4 px-2 pt-6 text-center">
-      {/* Decorative (docs/dashboard-photos.md §4): the title carries the meaning. */}
-      <Image src="/illustrations/features/add-ai.png" alt="" aria-hidden width={72} height={72} className="size-[72px] select-none" />
-      <div className="flex flex-col gap-1.5">
-        <h2 className="text-[19px] leading-snug font-bold text-(--s-ink)">{t("empty.title")}</h2>
-        <p className="text-[13.5px] leading-[1.8] text-pretty text-(--s-muted)">{t("empty.body")}</p>
+    <div className="flex flex-col gap-4 px-1 pt-4 lg:pt-6">
+      <div className="flex flex-col gap-1.5 px-2">
+        <h2 className="text-[20px] leading-snug font-bold text-balance break-words text-(--s-ink)">{mention ? t("empty.sectionTitle", { name: mention.label }) : t("empty.title")}</h2>
+        <p className="text-[13.5px] leading-[1.8] text-pretty text-(--s-muted)">{mention ? t("empty.sectionBody") : compact ? t("empty.bodyCompact") : t("empty.body")}</p>
       </div>
-      <ul aria-label={t("suggestions.label")} className="flex flex-wrap justify-center gap-2">
-        {SUGGESTIONS.map((kind) => (
-          <li key={kind}>
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() => onPick(kind)}
-              className="min-h-10 cursor-pointer rounded-full border border-(--s-line) bg-(--s-surface) px-3.5 text-[13px] text-(--s-muted) transition-colors hover:border-(--s-primary) hover:text-(--s-ink) disabled:cursor-default disabled:opacity-50"
-            >
-              {t(`suggestions.chip.${kind}`)}
-            </button>
-          </li>
-        ))}
+      <ul aria-label={t("suggestions.label")} className="flex flex-col">
+        {ideasFor(api).map((idea) => {
+          const Icon = IDEA_ICONS[idea];
+          return (
+            <li key={idea} className="border-t border-(--s-line-soft) first:border-t-0">
+              <button
+                type="button"
+                disabled={readOnly}
+                onClick={() => onPick(idea)}
+                className="group flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl px-2 text-start text-[13.5px] font-semibold text-(--s-ink) transition-colors hover:bg-(--s-hover) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--s-primary) disabled:cursor-default disabled:opacity-50"
+              >
+                <Icon className="size-[18px] shrink-0 text-(--s-subtle) transition-colors group-hover:text-(--s-primary)" aria-hidden />
+                {t(`suggestions.chip.${idea}`)}
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

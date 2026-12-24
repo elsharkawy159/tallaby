@@ -3,9 +3,15 @@ import { AI_CHAT_MAX_MESSAGES, activeAiSuggestions, type AiStreamHandlers } from
 import type { EditWithAiInput, EditWithAiProposal, EditWithAiTurnView } from "./server/edit-with-ai.dto";
 import {
   afterStoreChange,
+  accountChatKey,
+  canRetryError,
+  CHAT_KEEP_MS,
+  chatStorageKey,
   classifyFile,
   cleanLinks,
+  createChatStorage,
   createEditWithAiChat,
+  pastedFiles,
   migrateStoredChat,
   normalizeView,
   sentAttachmentsOf,
@@ -40,6 +46,7 @@ const changes = (patch: Partial<SiteTurnChanges> = {}): SiteTurnChanges => ({
   applied: ["Changed the hero"],
   previews: {},
   contentLocale: "en",
+  changed: { kind: "page", sectionId: "s-hero" },
   ...patch,
 });
 
@@ -55,7 +62,7 @@ const proposal = (actionId = ACTION): EditWithAiProposal => ({
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
-  return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), data };
+  return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k), data };
 }
 
 /** Resolves the next `n` microtask turns (uploads and turns are a few awaits deep). */
@@ -661,5 +668,145 @@ describe("afterStoreChange (F-142 W4)", () => {
       expect(reload).not.toHaveBeenCalled();
     }
     await afterStoreChange(null, "pages", vi.fn());
+  });
+});
+
+describe("the last change's place (F-153)", () => {
+  const bodies = (deps: ChatDeps) => vi.mocked(deps.stream).mock.calls.map(([body]) => body);
+  const hero = { kind: "page" as const, sectionId: "s-hero" };
+
+  it("goes with the next message on the same page, across a question in between", async () => {
+    const { ai, deps } = setup({ stream: answering(view({ siteChanges: changes() }), view({ route: "advice" }), view()), hasTarget: () => true });
+    await ai.chat.send("Change the hero");
+    await ai.chat.send("Is it good?");
+    await ai.chat.send("Make it bigger");
+    expect(bodies(deps).map((b) => b.lastTarget)).toEqual([undefined, hero, hero]);
+  });
+
+  it("isn't sent with a section selected, on another page, once it is gone, or after a change of several sections", async () => {
+    let exists = true;
+    const { ai, deps, setContext } = setup({ stream: answering(view({ siteChanges: changes() }), view(), view(), view({ siteChanges: changes({ changed: null }) }), view()), hasTarget: () => exists });
+    await ai.chat.send("one");
+    setContext({ pageId: PAGE, target: { kind: "header" } });
+    await ai.chat.send("two");
+    setContext({ pageId: "33333333-3333-4333-8333-333333333333" });
+    await ai.chat.send("three");
+    setContext({ pageId: PAGE });
+    exists = false;
+    await ai.chat.send("four");
+    exists = true;
+    await ai.chat.send("five");
+    for (const body of bodies(deps)) expect(body).not.toHaveProperty("lastTarget");
+  });
+
+  it("is read back defensively", () => {
+    const site = (patch: object) => normalizeView({ siteChanges: { lines: ["x"], ...patch } }).siteChanges;
+    expect(site({ pageId: PAGE, changed: hero })).toEqual({ lines: ["x"], pageId: PAGE, changed: hero });
+    expect(site({ pageId: PAGE, changed: { kind: "page", sectionId: "<b>" } })).toEqual({ lines: ["x"], pageId: PAGE, changed: null });
+    expect(site({ pageId: "../x", changed: hero })).toEqual({ lines: ["x"] });
+  });
+});
+
+describe("try again (F-153)", () => {
+  it("only for errors that can pass", () => {
+    expect(["aiFailed", "generic", "rateLimited", "draftChanged"].every(canRetryError)).toBe(true);
+    expect(["aiNoCredits", "aiDailyLimit", "readOnly", "notFound", "invalidInput"].some(canRetryError)).toBe(false);
+  });
+
+  it("sends the same turn with its photo, one seller message, and leaves the next message's photo alone", async () => {
+    const { ai, deps, messages } = setup({ stream: answering("aiFailed", view()) });
+    ai.addFiles([image("first.jpg")]);
+    await flush();
+    await ai.chat.send("Use this photo");
+    ai.addFiles([image("next.jpg")]);
+    ai.chat.setDraft("next message");
+    await flush();
+    ai.chat.retry();
+    await flush();
+    const calls = vi.mocked(deps.stream).mock.calls;
+    expect(calls).toHaveLength(2);
+    expect(calls[1]![0]).toEqual(calls[0]![0]);
+    expect(messages().map((m) => m.role)).toEqual(["user", "assistant"]);
+    expect(ai.composer.getState().attachments.map((a) => a.name)).toEqual(["next.jpg"]);
+    expect(ai.chat.store.getState().draft).toBe("next message");
+  });
+
+  it("after a failed save, sends the chips still in the box", async () => {
+    let saves = false;
+    const { ai, deps } = setup({ flush: vi.fn(async () => saves) });
+    ai.addFiles([image()]);
+    await flush();
+    await ai.chat.send("Use this photo");
+    saves = true;
+    ai.chat.retry();
+    await flush();
+    expect(deps.stream).toHaveBeenCalledWith(expect.objectContaining({ message: "Use this photo", attachments: [{ kind: "image", path: "seller/store/hero.jpg-0" }] }), expect.any(Object), expect.any(AbortSignal));
+  });
+});
+
+describe("photos added while a turn waits", () => {
+  it("belong to the next message", async () => {
+    const releases: (() => void)[] = [];
+    const { ai, deps } = setup({ uploadFile: vi.fn(() => new Promise<void>((resolve) => releases.push(resolve))) });
+    ai.addFiles([image("mine.jpg")]);
+    const sent = ai.chat.send("Hero");
+    await flush();
+    ai.addFiles([image("later.jpg")]);
+    await flush();
+    releases[0]!();
+    await sent;
+    expect(vi.mocked(deps.stream).mock.calls[0]![0].attachments).toHaveLength(1);
+    expect(ai.composer.getState().attachments.map((a) => a.name)).toEqual(["later.jpg"]);
+  });
+});
+
+describe("pastedFiles", () => {
+  const paste = (text: string, files: File[]) => ({ getData: () => text, files: files as unknown as FileList });
+  it("takes a screenshot, and leaves pastes that carry text (Excel, Word) to the box", () => {
+    const shot = image("image.png");
+    expect(pastedFiles(paste("", [shot]))).toEqual([shot]);
+    expect(pastedFiles(paste("A1\tB1", [shot]))).toEqual([]);
+    expect(pastedFiles(paste("hello", []))).toEqual([]);
+    expect(pastedFiles(null)).toEqual([]);
+  });
+});
+
+describe("where the chat is kept", () => {
+  const at = (now: number, stores: { local: ReturnType<typeof memoryStorage>; session: ReturnType<typeof memoryStorage> }, accountId?: string, storeId = "st") =>
+    createChatStorage({ ...stores, storeId, now: () => now, ...(accountId && { accountId }) });
+
+  it("30 days in the browser, per account and store", () => {
+    const stores = { local: memoryStorage(), session: memoryStorage() };
+    at(1000, stores, "u1").setItem("k", "chat");
+    expect(at(1000 + CHAT_KEEP_MS - 1, stores, "u1").getItem("k")).toBe("chat");
+    expect(at(1000, stores, "u2").getItem("k")).toBeNull();
+    expect(at(1000, stores, "u1", "other").getItem("k")).toBeNull();
+    expect(at(1000 + CHAT_KEEP_MS, stores, "u1").getItem("k")).toBeNull();
+    expect(stores.local.data.size).toBe(0);
+  });
+
+  it("moves the tab's older copy once; without an account it stays in the tab", () => {
+    const stores = { local: memoryStorage(), session: memoryStorage({ [chatStorageKey("st")]: "old" }) };
+    expect(at(1, stores).getItem("k")).toBe("old");
+    expect(stores.local.data.size).toBe(0);
+    expect(at(1, stores, "u1").getItem("k")).toBe("old");
+    expect(stores.session.data.size).toBe(0);
+    expect(at(2, stores, "u1").getItem("k")).toBe("old");
+  });
+
+  it("ignores a malformed copy, writes the same text once, and never throws", () => {
+    const stores = { local: memoryStorage({ [accountChatKey("u1", "st")]: "{nope" }), session: memoryStorage() };
+    const kept = at(1, stores, "u1");
+    expect(kept.getItem("k")).toBeNull();
+    const write = vi.spyOn(stores.local, "setItem");
+    kept.setItem("k", "a");
+    kept.setItem("k", "a");
+    expect(write).toHaveBeenCalledTimes(1);
+    const full = () => {
+      throw new Error("quota");
+    };
+    const blocked = createChatStorage({ local: { getItem: full, setItem: full, removeItem: full }, session: null, accountId: "u1", storeId: "st" });
+    expect(blocked.getItem("k")).toBeNull();
+    expect(() => blocked.setItem("k", "x")).not.toThrow();
   });
 });

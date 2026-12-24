@@ -10572,6 +10572,7 @@
       "changesTitle": "Changed on your website",
       "stale": "Your website changed while the AI was working, so nothing was changed. Try again.",
       "skipped": "{count, plural, one {One change couldn't be made.} other {# changes couldn't be made.}}",
+      "seeChange": "See the change",
       "clear": "Clear chat"
     },
     "card": {
@@ -10610,23 +10611,34 @@
     },
     "empty": {
       "title": "What do you want to change?",
-      "body": "Write what you want in your own words. You can attach photos and product files, and you see every change on your website right away, before you publish."
+      "body": "Write it in your own words, or click any part of your website to change just that part. Nothing is live until you publish.",
+      "bodyCompact": "Write it in your own words. To change one part, open the preview and tap it. Nothing is live until you publish.",
+      "sectionTitle": "What should change in “{name}”?",
+      "sectionBody": "The AI changes only this part. Remove its name from the message box to work on the whole page."
     },
     "suggestions": {
       "label": "Ideas to start with",
       "chip": {
-        "hero": "Change the hero image",
+        "improve": "Improve this page",
+        "hero": "Change the main photo",
         "faq": "Add an FAQ section",
-        "product": "Add a new product from a photo",
-        "announcement": "Change the announcement bar text",
-        "import": "Import products from a file"
+        "reviews": "Add a customer reviews section",
+        "announcement": "Change the announcement bar",
+        "sectionImprove": "Make it look better",
+        "sectionCopy": "Write better text",
+        "sectionPhoto": "Use my photo here",
+        "sectionColors": "Change the colors"
       },
       "text": {
-        "hero": "Use this photo as the hero image",
+        "improve": "Improve this page: make it clearer and more professional",
+        "hero": "Use this photo as the main photo at the top of the page",
         "faq": "Add an FAQ section with common questions about my store",
-        "product": "Add a new product from this photo",
+        "reviews": "Add a customer reviews section",
         "announcement": "Change the announcement bar text to: ",
-        "import": "Import the products in this file"
+        "sectionImprove": "Make this section look better and more professional",
+        "sectionCopy": "Write clearer, shorter text for this section",
+        "sectionPhoto": "Use this photo in this section",
+        "sectionColors": "Change the colors of this section to: "
       }
     },
     "links": {
@@ -10644,7 +10656,7 @@
       "placeholder": "Write what you want to change…",
       "attach": "Attach photos or files",
       "attachments": "Attachments",
-      "hint": "Enter to send, Shift+Enter for a new line. Drag & Drop photos or files here.",
+      "hint": "Enter to send. You can also paste photos, or Drag & Drop photos and files here.",
       "dropHere": "Drop photos or files here",
       "waitingUploads": "Sending when the uploads finish…",
       "uploading": "Uploading…",
@@ -10667,11 +10679,11 @@
     "errors": {
       "notFound": "We couldn't find this store. Reload the page and try again.",
       "readOnly": "This store can't be edited right now.",
-      "aiUnavailable": "The AI isn't available right now. Try again later, or use the manual editor.",
+      "aiUnavailable": "The AI isn't available right now. Try again later, or use Drag & Drop.",
       "rateLimited": "Too many messages in a short time. Wait a minute and try again.",
       "invalidInput": "We couldn't read that message. Make it shorter and try again.",
       "attachmentInvalid": "One of the attachments can't be used. Remove it and try again.",
-      "aiDailyLimit": "You've reached today's limit for AI edits. Try again tomorrow, or use the manual editor.",
+      "aiDailyLimit": "You've reached today's limit for AI edits. Try again tomorrow, or use Drag & Drop.",
       "aiNoCredits": "You don't have AI credits left.",
       "aiFailed": "The AI couldn't finish that. Try again, or say it in a different way.",
       "draftChanged": "We couldn't save your latest changes, so your message wasn't sent. Reload the page, then try again.",

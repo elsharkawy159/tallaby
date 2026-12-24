@@ -6,6 +6,7 @@ import {
   EDIT_AI_FILE_TYPES,
   EDIT_AI_IMAGE_TYPES,
   EDIT_WITH_AI_LIMITS,
+  editWithAiTargetSchema,
   type EditAiFileExt,
   type EditWithAiAttachment,
   type EditWithAiCard,
@@ -28,9 +29,10 @@ import {
  * composer's photos and files (uploaded at once to server-signed paths), the
  * turn's body, applying a site turn's ops, and the confirm cards. The server
  * actions, the stream, the browser upload and the editor are injected, so
- * every flow is unit-tested with fakes. The chat is kept per store in
- * `sessionStorage` (the last 50 messages and the draft), so a visit to the
- * from-file import and back restores it.
+ * every flow is unit-tested with fakes. The chat (the last 50 messages and
+ * the draft) is kept in this browser per account and store for 30 days
+ * (`createChatStorage`), so closing the tab or a visit to the from-file
+ * import and back restores it.
  *
  * A turn: Send waits for uploads still running, the editor's pending edits
  * are saved (the server reads the saved drafts), then the turn streams over
@@ -62,7 +64,67 @@ export async function afterStoreChange(
   if (await editor.flush().catch(() => false)) reload();
 }
 
+/** The tab's own copy (sessionStorage): the only one when the page doesn't say who is signed in. */
 export const chatStorageKey = (storeId: string) => `tallaby:edit-with-ai:${storeId}`;
+/** The browser's copy (localStorage), per signed-in account and store: two people on one browser never see each other's chat. */
+export const accountChatKey = (accountId: string, storeId: string) => `tallaby:edit-with-ai:${accountId}:${storeId}`;
+
+export const CHAT_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
+
+type RawStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+/**
+ * Where the chat is kept: the browser's localStorage for 30 days after its
+ * last change, under a key with the account and the store. The current tab's
+ * older sessionStorage copy moves there once. Nothing here throws: a full or
+ * blocked storage means the chat just isn't kept. Same text, no write (the
+ * chat store saves on every streamed word).
+ */
+export function createChatStorage({
+  local,
+  session,
+  accountId,
+  storeId,
+  now = Date.now,
+}: {
+  local: RawStorage | null;
+  session: RawStorage | null;
+  accountId?: string;
+  storeId: string;
+  now?: () => number;
+}): Pick<Storage, "getItem" | "setItem"> {
+  const tabKey = chatStorageKey(storeId);
+  const key = accountId ? accountChatKey(accountId, storeId) : null;
+  const attempt = <T>(run: () => T): T | null => {
+    try {
+      return run();
+    } catch {
+      return null;
+    }
+  };
+  let last: string | null = null;
+  const write = (value: string): boolean => {
+    if (!key || !local) return attempt(() => (session?.setItem(tabKey, value), true)) === true;
+    return attempt(() => (local.setItem(key, JSON.stringify({ savedAt: now(), chat: value })), true)) === true;
+  };
+  const read = (): string | null => {
+    if (!key || !local) return attempt(() => session?.getItem(tabKey) ?? null);
+    const raw = attempt(() => local.getItem(key));
+    const kept = raw ? attempt(() => JSON.parse(raw) as unknown) : null;
+    if (isRecord(kept) && typeof kept.chat === "string" && typeof kept.savedAt === "number" && kept.savedAt <= now() + 60_000 && now() - kept.savedAt < CHAT_KEEP_MS) return kept.chat;
+    if (raw) attempt(() => local.removeItem(key));
+    const fromTab = attempt(() => session?.getItem(tabKey) ?? null);
+    if (fromTab && write(fromTab)) attempt(() => session?.removeItem(tabKey));
+    return fromTab;
+  };
+  return {
+    getItem: () => (last = read()),
+    setItem: (_key, value) => {
+      if (value === last) return;
+      if (write(value)) last = value;
+    },
+  };
+}
 
 export type AttachmentError = "type" | "size" | "tooMany" | "upload" | "uploadUnavailable";
 
@@ -96,6 +158,9 @@ export type SiteChangesView = {
   lines: string[];
   /** The drafts changed while the AI worked, so nothing was applied. */
   stale?: boolean;
+  /** The page it changed, and the one place on it (null: several); the next turn's "it" and "See the change" (F-153). */
+  pageId?: string;
+  changed?: EditWithAiTargetInput | null;
 };
 
 /** The turn's context, read from the editor when the seller sends. */
@@ -104,6 +169,8 @@ export type TurnContext = {
   pageId?: string;
   /** The section selected on the canvas, when there is one. */
   target?: EditWithAiTargetInput;
+  /** Where the last change went, for "make it bigger"; only on its own page, while it still exists and nothing is selected. */
+  lastTarget?: EditWithAiTargetInput;
   /** The language the canvas shows. */
   contentLocale?: "ar" | "en";
 };
@@ -161,6 +228,8 @@ export type ChatDeps = {
   storageKey?: string;
   /** The page and section the editor shows, read when the seller sends. */
   context: () => TurnContext;
+  /** Whether a place an earlier turn changed is still in that page's drafts; without it no `lastTarget` is sent. */
+  hasTarget?: (pageId: string, target: EditWithAiTargetInput) => boolean;
   /** Saves the editor's pending edits before a turn; false stops the turn (`draftChanged`). */
   flush: () => Promise<boolean>;
   /** Applies a site turn's ops to the editor's drafts as one undo step. */
@@ -168,6 +237,9 @@ export type ChatDeps = {
   /** Whether a turn's undo step is still the editor's newest. */
   canUndo: (marker: object) => boolean;
   undo: (marker: object) => void;
+  /** An older turn's step the editor still has: undo everything down to it. */
+  canGoBack?: (marker: object) => boolean;
+  goBack?: (marker: object) => void;
   /** A confirmed store change ran; `skill` says what kind (products, settings, shipping, design). */
   onStoreChanged?: (tool: string, skill: string) => void;
   /** The seller's AI credits after a turn or a confirmed card. */
@@ -193,6 +265,31 @@ export function classifyFile(file: { name: string; type: string; size: number })
   const ext = fileExtOf(file.name);
   if (!ext || !(EDIT_AI_FILE_TYPES[ext] as readonly string[]).includes(file.type)) return { error: "type", kind: "file" };
   return file.size > EDIT_WITH_AI_LIMITS.fileBytes ? { error: "size", kind: "file" } : { kind: "file" };
+}
+
+/**
+ * The files of a paste into the message box, or none when it carries text:
+ * Excel and Word put a picture of the cells or paragraph beside the text, and
+ * there the text is what the seller pasted.
+ */
+export function pastedFiles(data: Pick<DataTransfer, "getData" | "files"> | null): File[] {
+  if (!data || data.getData("text/plain").trim()) return [];
+  return Array.from(data.files ?? []);
+}
+
+/** Errors that can pass: the chat offers "Try again" for these only (never for credits, limits or a read-only store). */
+const RETRY_ERRORS = new Set<string>(["aiFailed", "generic", "rateLimited", "draftChanged"] satisfies EditWithAiError[]);
+export const canRetryError = (error: string) => RETRY_ERRORS.has(error);
+
+/** The newest applied site change of the chat, when it went to one place. */
+export function lastChangeOf(messages: readonly AiChatMessage<EditWithAiView>[]): { pageId: string; target: EditWithAiTargetInput } | null {
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const m = messages[i]!;
+    const site = m.role === "assistant" && m.status === "done" ? m.view?.siteChanges : null;
+    if (!site?.lines.length) continue;
+    return site.changed && site.pageId ? { pageId: site.pageId, target: site.changed } : null;
+  }
+  return null;
 }
 
 const PRODUCT_TOOLS = new Set(["create_product"]);
@@ -243,6 +340,8 @@ export function cleanCard(value: unknown): EditWithAiCard | null {
     : null;
 }
 
+const PAGE_ID_RE = /^[0-9a-f-]{36}$/i;
+
 const PROPOSAL_STATUSES = new Set<ProposalView["status"]>(["pending", "confirming", "cancelling", "done", "cancelled", "failed"]);
 
 /**
@@ -259,8 +358,13 @@ export function normalizeView(value: unknown): EditWithAiView {
     return card ? [card] : [];
   });
   const site = view.siteChanges;
+  const changed = isRecord(site) ? editWithAiTargetSchema.safeParse(site.changed) : null;
+  const pageId = isRecord(site) && typeof site.pageId === "string" && PAGE_ID_RE.test(site.pageId) ? site.pageId : null;
   return {
-    siteChanges: isRecord(site) && Array.isArray(site.lines) ? { lines: strings(site.lines), ...(site.stale === true && { stale: true }) } : null,
+    siteChanges:
+      isRecord(site) && Array.isArray(site.lines)
+        ? { lines: strings(site.lines), ...(site.stale === true && { stale: true }), ...(pageId && { pageId, changed: changed?.success ? changed.data : null }) }
+        : null,
     proposals,
     cards,
     rejected: typeof view.rejected === "number" && view.rejected > 0 ? Math.floor(view.rejected) : 0,
@@ -327,12 +431,13 @@ export function createEditWithAiChat(deps: ChatDeps) {
   /** The answer behind each reply's view while it is applied (the view keeps only what it shows). */
   const turns = new WeakMap<EditWithAiView, EditWithAiTurnView>();
 
-  const uploading = () => composer.getState().attachments.some((a) => a.status === "uploading");
+  /** Whether one of the turn's own chips still uploads (photos added for the next message don't hold it). */
+  const uploading = (ids: ReadonlySet<string>) => composer.getState().attachments.some((a) => a.status === "uploading" && ids.has(a.id));
   const updateAttachment = (id: string, patch: Partial<PendingAttachment>) =>
     composer.setState((s) => ({ attachments: s.attachments.map((a) => (a.id === id ? { ...a, ...patch } : a)) }));
   const hasAttachment = (id: string) => composer.getState().attachments.some((a) => a.id === id);
-  const revokeAll = () => {
-    for (const a of composer.getState().attachments) if (a.previewUrl) deps.objectUrl?.revoke(a.previewUrl);
+  const revoke = (ids?: ReadonlySet<string>) => {
+    for (const a of composer.getState().attachments) if (a.previewUrl && (!ids || ids.has(a.id))) deps.objectUrl?.revoke(a.previewUrl);
   };
 
   const storage = deps.storage
@@ -343,9 +448,9 @@ export function createEditWithAiChat(deps: ChatDeps) {
     : null;
 
   /** Resolves when no upload runs any more, or when the turn was stopped meanwhile. */
-  const uploadsDone = () =>
+  const uploadsDone = (ids: ReadonlySet<string>) =>
     new Promise<void>((resolve) => {
-      if (!uploading()) return resolve();
+      if (!uploading(ids)) return resolve();
       composer.setState({ waitingUploads: true });
       let finished = false;
       const done = () => {
@@ -357,12 +462,18 @@ export function createEditWithAiChat(deps: ChatDeps) {
         resolve();
       };
       const offComposer = composer.subscribe(() => {
-        if (!uploading()) done();
+        if (!uploading(ids)) done();
       });
       const offChat = chat.store.subscribe((s) => {
         if (!s.pending) done();
       });
     });
+
+  /** "Make it bigger" after a change: with nothing selected, the turn says where the last change on this page went. */
+  const withLastTarget = (context: TurnContext): TurnContext => {
+    const last = context.target || !context.pageId ? null : lastChangeOf(chat.store.getState().messages);
+    return last && last.pageId === context.pageId && deps.hasTarget?.(last.pageId, last.target) ? { ...context, lastTarget: last.target } : context;
+  };
 
   const config: AiChatConfig<EditWithAiView> = {
     historyTurns: EDIT_WITH_AI_LIMITS.history,
@@ -386,13 +497,15 @@ export function createEditWithAiChat(deps: ChatDeps) {
         const again: TurnExtra = { context: given.context, attachments: given.attachments ?? [], sent: given.sent ?? [], ...(escalate && { escalate: true as const }) };
         return { extra: again };
       }
-      const context = deps.context();
-      await uploadsDone();
+      const context = withLastTarget(deps.context());
+      // The chips on the message now are this turn's; one added while it runs is the next message's.
+      const own = new Set(composer.getState().attachments.map((a) => a.id));
+      await uploadsDone(own);
       if (!chat.store.getState().pending) return;
       const saved = await deps.flush().catch(() => false);
       if (!saved) throw "draftChanged";
       if (!chat.store.getState().pending) return;
-      const ready = composer.getState().attachments.filter((a): a is PendingAttachment & { path: string } => a.status === "ready" && !!a.path);
+      const ready = composer.getState().attachments.filter((a): a is PendingAttachment & { path: string } => own.has(a.id) && a.status === "ready" && !!a.path);
       const extra: TurnExtra = {
         context,
         attachments: ready.map((a) =>
@@ -401,8 +514,8 @@ export function createEditWithAiChat(deps: ChatDeps) {
         sent: ready.map((a) => ({ kind: a.kind, name: a.name, ...(a.url && { url: a.url }) })),
         ...(escalate && { escalate: true as const }),
       };
-      revokeAll();
-      composer.setState({ attachments: [] });
+      revoke(own);
+      composer.setState((s) => ({ attachments: s.attachments.filter((a) => !own.has(a.id)) }));
       return { extra };
     },
     // The seller's message keeps the names and photo URLs only (stored with the chat), never the paths.
@@ -419,6 +532,7 @@ export function createEditWithAiChat(deps: ChatDeps) {
         attachments,
         ...(context.pageId && { pageId: context.pageId }),
         ...(context.target && { target: context.target }),
+        ...(context.lastTarget && { lastTarget: context.lastTarget }),
         ...(context.contentLocale && { contentLocale: context.contentLocale }),
         ...(escalate === true && { escalate: true }),
       };
@@ -459,7 +573,8 @@ export function createEditWithAiChat(deps: ChatDeps) {
         } catch {
           outcome = { applied: [], undoMarker: null, stale: true };
         }
-        view.siteChanges = { lines: outcome.applied, ...(outcome.stale && { stale: true }) };
+        const { pageId, changed } = turn.siteChanges;
+        view.siteChanges = { lines: outcome.applied, ...(outcome.stale ? { stale: true } : { pageId, changed }) };
         undoMarker = outcome.undoMarker;
       }
       if (typeof turn.creditsRemaining === "number") deps.onCredits?.(turn.creditsRemaining);
@@ -468,6 +583,10 @@ export function createEditWithAiChat(deps: ChatDeps) {
     canUndo: (marker) => typeof marker === "object" && marker !== null && deps.canUndo(marker),
     undo: (marker) => {
       if (typeof marker === "object" && marker !== null) deps.undo(marker);
+    },
+    canGoBack: (marker) => typeof marker === "object" && marker !== null && deps.canGoBack?.(marker) === true,
+    goBack: (marker) => {
+      if (typeof marker === "object" && marker !== null) deps.goBack?.(marker);
     },
   };
   // The closures above read `chat` only once a turn runs, after this line.
@@ -595,7 +714,7 @@ export function createEditWithAiChat(deps: ChatDeps) {
 
     /** Empties the chat (and its stored copy) and the composer's attachments. */
     clear() {
-      revokeAll();
+      revoke();
       files.clear();
       composer.setState({ attachments: [], waitingUploads: false });
       chat.clear();
