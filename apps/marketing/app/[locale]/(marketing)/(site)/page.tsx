@@ -8,7 +8,9 @@ import {
   TopStoresSection,
 } from "@/components/marketing/home/home-sections";
 import { HomeBento } from "@/components/marketing/home/home-bento";
-import { HomeApps, HomeBuilder, HomeCustomers, HomeTallabyAi, HomeTallabyPay } from "@/components/marketing/home/home-product-sections";
+// HomeTallabyPay and HomeApps are hidden for now (owner, 2026-12-24); add them back here and in the page.
+import { HomeBuilder, HomeCustomers, HomeTallabyAi } from "@/components/marketing/home/home-product-sections";
+import { HomePartners } from "@/components/marketing/home/home-partners";
 import { HomeStats } from "@/components/marketing/home/home-stats";
 import { HomeSteps } from "@/components/marketing/home/home-steps";
 import { StickyCta } from "@/components/marketing/home/sticky-cta.client";
@@ -36,16 +38,17 @@ export default function HomePage() {
       <FaqJsonLd namespace="home.faq" />
       <HomeHero />
       <HomeStats />
+      <HomePartners />
       {/* The store logos (TrustedStoresSection) are hidden for now (owner, 2026-11-25); add it back here and to the import. */}
       <HomeBento />
       <HomeSteps />
-      <HomeTallabyPay />
+      {/* <HomeTallabyPay /> hidden (owner, 2026-12-24) */}
       <HomeBuilder />
       <HomeCustomers />
       <HomeTallabyAi />
       <TemplatesSection />
       <TopStoresSection />
-      <HomeApps />
+      {/* <HomeApps /> hidden (owner, 2026-12-24) */}
       <PricingTeaser />
       <HomeFaq />
       <FinalCta />

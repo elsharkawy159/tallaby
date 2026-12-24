@@ -133,6 +133,10 @@
       "title": "Stores selling on Tallaby",
       "listLabel": "Logos of stores on Tallaby"
     },
+    "partners": {
+      "title": "Your store works with names you trust",
+      "listLabel": "Services your Tallaby store connects to"
+    },
     "topStores": {
       "kicker": "Made with Tallaby",
       "title": "Real stores, selling now",
