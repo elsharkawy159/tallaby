@@ -1,7 +1,7 @@
 export { createAiMeter } from "./meter.server";
-export type { AiMeter, AiMeterDeps, AiMeterError, AiMeterInit } from "./meter.server";
-export { runSiteEdit, SITE_EDIT_MAX_OUTPUT_TOKENS } from "./site-edit.server";
-export type { SiteEditInput, SiteEditOutcome } from "./site-edit.server";
+export type { AiMeter, AiMeterDeps, AiMeterError, AiMeterImage, AiMeterInit } from "./meter.server";
+export { MAX_SITE_EDIT_PICTURES, runSiteEdit, SITE_EDIT_MAX_OUTPUT_TOKENS } from "./site-edit.server";
+export type { SiteEditInput, SiteEditOutcome, SiteEditPicture } from "./site-edit.server";
 export { chargeSiteTurn, escalatedRunOptions, escalationOffer, shouldEscalate, SITE_EDIT_SMART_FEATURE, SITE_EDIT_SMART_MAX_OUTPUT_TOKENS } from "./escalation";
 export type { EscalationOffer } from "./escalation";
 export { createReplyDeltas, noEmit } from "./events";

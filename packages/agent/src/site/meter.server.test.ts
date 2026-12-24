@@ -252,6 +252,19 @@ describe("refund and settle", () => {
 });
 
 describe("model", () => {
+  it("sends photos after the text at the low resolution; a call without photos is unchanged", async () => {
+    const deps = fakes();
+    const meter = make(deps);
+    const args = { schema: z.object({ a: z.number() }), system: "s", text: "t", maxOutputTokens: 10 };
+    const data = new Uint8Array([1, 2]);
+    await meter.model({ ...args, images: [{ data, mediaType: "image/jpeg" }] });
+    await meter.model(args);
+    const calls = vi.mocked(deps.streamStructured).mock.calls.map(([options]) => options);
+    expect(calls[0]).toMatchObject({ mediaResolution: "low", content: [{ type: "text", text: "t" }, { type: "image", data, mediaType: "image/jpeg" }] });
+    expect(calls[1]!.content).toEqual([{ type: "text", text: "t" }]);
+    expect(calls[1]).not.toHaveProperty("mediaResolution");
+  });
+
   it("fills the fixed streamStructured options", async () => {
     const deps = fakes();
     const meter = make(deps);

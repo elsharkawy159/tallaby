@@ -9,7 +9,7 @@ import {
 } from "@workspace/store-sections/agent-server";
 import { SITE_EDIT_SMART_FEATURE } from "./escalation";
 import { createReplyDeltas, noEmit, type Emit } from "./events";
-import type { AiMeter } from "./meter.server";
+import type { AiMeter, AiMeterImage } from "./meter.server";
 
 /**
  * The shared site-edit runner (ROADMAP F-142c): the section engine on the
@@ -20,7 +20,15 @@ import type { AiMeter } from "./meter.server";
 
 export const SITE_EDIT_MAX_OUTPUT_TOKENS = 12_000;
 
-export type SiteEditInput = Omit<EditorAgentTurnRequest, "maxModelCalls"> & {
+/** The most photos one turn shows the model. */
+export const MAX_SITE_EDIT_PICTURES = 3;
+
+/** A photo of the turn's `images` with its bytes, for the model to look at. */
+export type SiteEditPicture = AiMeterImage & { src: string };
+
+export type SiteEditInput = Omit<EditorAgentTurnRequest, "maxModelCalls" | "seenImages"> & {
+  /** Photos the model looks at (at most `MAX_SITE_EDIT_PICTURES`), each one of `images` by its src; both attempts get them. */
+  pictures?: readonly SiteEditPicture[];
   suggestions?: boolean;
   /** An answer-only turn (e.g. explain, `allowedOps: []`) keeps its point when the reply is not empty. */
   keepPointWithoutChange?: boolean;
@@ -42,12 +50,13 @@ export async function runSiteEdit(
   deps: { runEditorAgentTurn: typeof runEditorAgentTurn } = { runEditorAgentTurn },
   emit: Emit = noEmit,
 ): Promise<SiteEditOutcome> {
-  const { suggestions, keepPointWithoutChange, tier = "fast", maxOutputTokens = SITE_EDIT_MAX_OUTPUT_TOKENS, ...request } = input;
+  const { suggestions, keepPointWithoutChange, pictures: given = [], tier = "fast", maxOutputTokens = SITE_EDIT_MAX_OUTPUT_TOKENS, ...request } = input;
+  const pictures = given.filter((p) => request.images?.some((i) => i.src === p.src)).slice(0, MAX_SITE_EDIT_PICTURES);
   const schema = suggestions ? editorAgentModelOutputWithSuggestionsSchema : editorAgentModelOutputSchema;
   try {
     emit({ type: "step", key: "writing" });
     const result = await deps.runEditorAgentTurn(
-      { ...request, maxModelCalls: tier === "smart" ? 1 : Math.max(1, remaining - meter.calls) },
+      { ...request, ...(pictures.length ? { seenImages: pictures.map((p) => p.src) } : {}), maxModelCalls: tier === "smart" ? 1 : Math.max(1, remaining - meter.calls) },
       {
         callModel: async ({ system, text, attempt }) => {
           if (attempt === 2) emit({ type: "step", key: "fixing" });
@@ -56,6 +65,7 @@ export async function runSiteEdit(
             schema: schema as never,
             system,
             text,
+            ...(pictures.length ? { images: pictures.map(({ data, mediaType }) => ({ data, mediaType })) } : {}),
             maxOutputTokens,
             ...(tier === "smart" ? { tier, feature: SITE_EDIT_SMART_FEATURE } : {}),
             onPartial: (partial) => {

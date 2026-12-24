@@ -30,6 +30,22 @@ describe("runSiteEdit", () => {
     expect(meter.refund).not.toHaveBeenCalled();
   });
 
+  it("shows the turn's own photos to the model, at most 3, on both attempts", async () => {
+    const meter = meterFake();
+    const picture = (n: number) => ({ src: `https://x/${n}.jpg`, data: new Uint8Array([n]), mediaType: "image/jpeg" });
+    const engine = vi.fn(async (_request: { seenImages?: readonly string[] }, deps: { callModel: (args: { system: string; text: string; attempt: 1 | 2 }) => Promise<unknown> }) => {
+      await deps.callModel({ system: "s", text: "t", attempt: 1 });
+      await deps.callModel({ system: "s", text: "t", attempt: 2 });
+      return resultWith([{}]);
+    });
+    const images = [1, 2, 3, 4].map((n) => ({ src: `https://x/${n}.jpg`, label: `photo ${n}` }));
+    await runSiteEdit(meter, 5, { ...input, images, pictures: [picture(9), ...[1, 2, 3, 4].map(picture)] }, { runEditorAgentTurn: engine as never });
+    // A picture that isn't one of the turn's photos is never sent.
+    expect(engine.mock.calls[0]![0].seenImages).toEqual(["https://x/1.jpg", "https://x/2.jpg", "https://x/3.jpg"]);
+    for (const [args] of vi.mocked(meter.model).mock.calls) expect(args.images).toEqual([1, 2, 3].map((n) => ({ data: new Uint8Array([n]), mediaType: "image/jpeg" })));
+    expect(meter.model).toHaveBeenCalledTimes(2);
+  });
+
   it("settles with changed=false when nothing applied", async () => {
     const meter = meterFake();
     await runSiteEdit(meter, 5, input, { runEditorAgentTurn: vi.fn(async () => resultWith([])) });

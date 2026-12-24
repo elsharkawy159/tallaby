@@ -16,6 +16,9 @@ import type { ZodType } from "zod";
 
 export type AiMeterError = "generic" | "aiDailyLimit" | "aiNoCredits";
 
+/** A photo the model looks at: bytes the server read itself (the store's own media), already made small. */
+export type AiMeterImage = { data: Uint8Array; mediaType: string };
+
 export type AiMeterDeps = {
   getBillingState: () => Promise<{ billingLive: boolean }>;
   /** An active paid plan (Basic or Pro): the higher abuse guards apply; credits stay the real limit. */
@@ -54,6 +57,8 @@ export type AiMeter = {
     schema: ZodType<T>;
     system: string;
     text: string;
+    /** Photos to look at, after the text, at the low media resolution (docs/ai.md). They are part of the result-cache key. */
+    images?: readonly AiMeterImage[];
     maxOutputTokens: number;
     feature?: string;
     /** Default `fast`; `smart` only for the priced "Try with the stronger AI" turn (F-142i). */
@@ -183,7 +188,7 @@ export function createAiMeter(init: AiMeterInit, overrides: Partial<AiMeterDeps>
       return { ok: true };
     },
 
-    async model({ schema, system, text, maxOutputTokens, feature, tier = "fast", onPartial }) {
+    async model({ schema, system, text, images = [], maxOutputTokens, feature, tier = "fast", onPartial }) {
       calls += 1;
       const { object, cached } = await deps.streamStructured({
         feature: feature ?? init.feature,
@@ -192,7 +197,8 @@ export function createAiMeter(init: AiMeterInit, overrides: Partial<AiMeterDeps>
         tier,
         schema,
         system,
-        content: [{ type: "text", text }],
+        content: [{ type: "text", text }, ...images.map(({ data, mediaType }) => ({ type: "image" as const, data, mediaType }))],
+        ...(images.length ? { mediaResolution: "low" as const } : {}),
         thinkingLevel: "minimal",
         maxOutputTokens,
         cacheMs: RESULT_CACHE_MS,
