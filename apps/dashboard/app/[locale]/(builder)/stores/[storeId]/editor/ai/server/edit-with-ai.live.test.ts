@@ -220,4 +220,65 @@ describe.skipIf(!enabled)("edit with AI live cost", () => {
     console.log(`\n[edit-with-ai live]\n${rows.join("\n")}\naverage $${(total / SAMPLES.length / 1e6).toFixed(5)} a request`);
     expect(rows).toHaveLength(SAMPLES.length);
   });
+
+  /** F-153: a whole-page request and follow-ups on a page of Liquid sections, and a screenshot to follow. */
+  it("edits a Liquid page by its settings and follows a screenshot", { timeout: 300_000 }, async () => {
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY = liveKey();
+    const { default: sharp } = await import("sharp");
+    const { generateStructured, costMicroUsd } = await import("@workspace/ai");
+    const { siteOutline } = await import("@workspace/store-sections/agent-server");
+    const { runSiteEdit } = await import("@workspace/agent/site");
+    const liquid = await import("../../../../../../../../../../packages/store-sections/src/templates/classic/liquid");
+    const sections = [liquid.classicHeroSection(), liquid.classicCategoriesSection(), liquid.classicNewArrivalsSection(), liquid.classicNewsletterSection()];
+    const shot = await sharp(path.resolve(__dirname, "../../../../../../../../../../apps/ecommerce/public/template-previews/alwan.en.lg.webp")).extract({ left: 0, top: 2090, width: 1200, height: 740 }).resize({ width: 1024, height: 1024, fit: "inside" }).jpeg({ quality: 75 }).toBuffer();
+    const rows: string[] = [];
+    const outline = siteOutline(sections, "ar").map(({ id, name, kind }) => ({ id, name, kind }));
+    const cases = [
+      { name: "liquid page: improve", message: "improve my homepage texts so it sells more, we sell handmade leather bags", page: true, picture: false },
+      { name: "liquid page: arabic, two parts", message: "خلي كل العناوين في الصفحة أقصر، وغيّر شريط الإعلان لـ شحن مجاني", page: true, picture: false },
+      { name: "screenshot look", message: "add a section like this screenshot about our workshop", page: false, picture: true },
+    ];
+    for (const sample of cases) {
+      let calls = 0;
+      let cost = 0;
+      let lastOps: Record<string, unknown>[] = [];
+      const tokens: string[] = [];
+      const meter = {
+        open: async () => ({ ok: true as const, remaining: 10 }),
+        billingLive: false,
+        charge: async () => ({ ok: true as const }),
+        model: async <T,>(args: { schema: never; system: string; text: string; images?: readonly { data: Uint8Array; mediaType: string }[]; maxOutputTokens: number }) => {
+          calls += 1;
+          const { object, usage, modelId } = await generateStructured({
+            feature: "edit_with_ai", sellerId: "00000000-0000-4000-8000-000000000000", tier: "fast", schema: args.schema, system: args.system,
+            content: [{ type: "text", text: args.text }, ...(args.images ?? []).map((i) => ({ type: "image" as const, ...i }))],
+            ...(args.images?.length && { mediaResolution: "low" as const }), thinkingLevel: "minimal", maxOutputTokens: args.maxOutputTokens,
+          });
+          cost += costMicroUsd(modelId, usage);
+          tokens.push(`${usage.inputTokens}/${usage.outputTokens}`);
+          lastOps = (object as { ops?: Record<string, unknown>[] }).ops ?? [];
+          return object as T;
+        },
+        get calls() { return calls; },
+        cachedCalls: 0,
+        refund: async () => {},
+        settle: async () => 0,
+        creditsLeft: async () => null,
+      };
+      const outcome = await runSiteEdit(meter as never, 10, {
+        message: sample.message, uiLocale: "en", contentLocale: "ar", target: { kind: "page" }, section: null, outline, history: [],
+        store: { name: "Dafa Wear", defaultLocale: "ar", locales: ["ar", "en"], colors: { primary: "#145163" }, typography: {} },
+        allowCode: true, content: { sections }, page: { name: "الرئيسية", kind: "home" }, suggestions: true,
+        ...(sample.page && { pageSections: sections }),
+        ...(sample.picture && { images: [{ src: PHOTO, label: "photo 1 (uploaded now)" }], pictures: [{ src: PHOTO, data: new Uint8Array(shot), mediaType: "image/jpeg" }] }),
+      });
+      if (!outcome.ok) throw new Error(outcome.kind);
+      const { result } = outcome;
+      const refused = result.rejected.map((r) => JSON.stringify(Object.fromEntries(Object.entries(lastOps[r.index] ?? {}).filter(([, v]) => v !== null))).slice(0, 300));
+      rows.push(`${sample.name}: ${tokens.join(" + ")} = $${(cost / 1e6).toFixed(5)}; applied ${result.applied.map((a) => a.op.op).join(",") || "none"}; rejected ${result.rejected.map((r) => r.code).join(",") || "none"} ${refused.join(" ")}; reply ${JSON.stringify(result.reply)}; next ${JSON.stringify(result.suggestions)}; ${JSON.stringify(result.summary)}`);
+      if (sample.picture) rows.push((result.codeNodes[0]?.file ?? "").slice(0, 2500));
+      expect(result.applied.length).toBeGreaterThan(0);
+    }
+    console.log(`\n[edit-with-ai live, Liquid]\n${rows.join("\n")}`);
+  });
 });

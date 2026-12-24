@@ -39,4 +39,18 @@ describe("site outline", () => {
     };
     expect(siteOutlineEntry(code, "ar")).toMatchObject({ name: "FAQ", kind: "code", summary: "أسئلة", hasImage: false });
   });
+
+  it("names a code section the seller never named by its file's schema, in the store's language", () => {
+    const code = (name: unknown): SectionInstance => ({
+      id: "s-c",
+      sectionId: "custom-section",
+      version: 1,
+      props: {},
+      componentTree: [{ id: "r", type: "section", props: {}, children: [{ id: "c", type: "code", props: { source: "", schema: { name, settings: [], blocks: [] } }, children: [] }] }],
+    });
+    expect(siteOutlineEntry(code({ ar: "التصنيفات", en: "Categories" }), "ar").name).toBe("التصنيفات");
+    expect(siteOutlineEntry(code({ ar: "التصنيفات", en: "Categories" }), "en").name).toBe("Categories");
+    expect(siteOutlineEntry(code("Categories"), "ar").name).toBe("Categories");
+    expect(siteOutlineEntry(code("Custom section"), "ar").name).toBe("custom-section");
+  });
 });

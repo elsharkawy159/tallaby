@@ -49,7 +49,7 @@ async function loadAiCredits(sellerId: string): Promise<number | null> {
 }
 
 async function EditWithAiLoader({ storeId }: { storeId: string }) {
-  const [{ store }, aiEnabled] = await Promise.all([loadStorePageFor(storeId, "website.manage"), editorAiEnabled()]);
+  const [{ store, actor }, aiEnabled] = await Promise.all([loadStorePageFor(storeId, "website.manage"), editorAiEnabled()]);
   const gate = editWithAiGate({ builderEnabled: storeBuilderEnabled(store.sellerId), aiEnabled });
   if (gate === "notFound") notFound();
   if (gate === "editor") redirect({ href: `/stores/${encodeURIComponent(store.id)}/editor`, locale: await getLocale() });
@@ -58,5 +58,5 @@ async function EditWithAiLoader({ storeId }: { storeId: string }) {
   const [loaded, credits] = await Promise.all([loadEditorInitial(store), loadAiCredits(store.sellerId)]);
   if (!loaded) notFound();
 
-  return <EditWithAiEditor initial={loaded.initial} codeSections={loaded.codeSections} editorAgent={loaded.editorAgent} initialCredits={credits} />;
+  return <EditWithAiEditor initial={loaded.initial} codeSections={loaded.codeSections} editorAgent={loaded.editorAgent} initialCredits={credits} accountId={actor.userId} />;
 }

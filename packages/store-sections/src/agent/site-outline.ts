@@ -7,7 +7,7 @@
  */
 import type { ComponentNode, SectionInstance, SiteLocale } from "../config/schema";
 import { getElementDefinition } from "../elements/registry";
-import { codeSectionNode, sectionImageSrcs, textPropsOf } from "./section-ops";
+import { codeNodeName, codeSectionNode, sectionImageSrcs, textPropsOf } from "./section-ops";
 import { promptText } from "./serialize";
 
 export const MAX_SITE_OUTLINE_SECTIONS = 40;
@@ -25,7 +25,7 @@ function overlay(props: Bag, locale: SiteLocale, key: string): unknown {
   return isBag(forLocale) ? forLocale[key] : undefined;
 }
 
-/** The section's name: its tree root's name, else its code element's name, else its type. */
+/** The section's name: its tree root's name, else its code element's name (the seller's, else its file's), else its type. */
 export function sectionDisplayName(section: SectionInstance, locale: SiteLocale): string {
   const root = section.componentTree?.[0];
   if (root && root.type !== "code") {
@@ -33,7 +33,8 @@ export function sectionDisplayName(section: SectionInstance, locale: SiteLocale)
     if (typeof label === "string" && label.trim()) return label.trim().slice(0, MAX_NAME);
   }
   const code = codeSectionNode(section.componentTree);
-  if (code && typeof code.props?.name === "string" && code.props.name.trim()) return code.props.name.trim().slice(0, MAX_NAME);
+  const codeName = code ? codeNodeName(code, locale) : "";
+  if (codeName) return codeName.slice(0, MAX_NAME);
   return section.sectionId.slice(0, MAX_NAME);
 }
 

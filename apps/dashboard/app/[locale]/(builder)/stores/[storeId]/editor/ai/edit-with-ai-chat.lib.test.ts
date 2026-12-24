@@ -699,6 +699,16 @@ describe("the last change's place (F-153)", () => {
     for (const body of bodies(deps)) expect(body).not.toHaveProperty("lastTarget");
   });
 
+  it("isn't sent right after a products or settings card: 'it' is then that", async () => {
+    const card = { proposals: [{ actionId: "act_1", tool: "create_product", skill: "products", card: { title: "t", lines: [], risk: "normal" }, credits: 0, expiresAt: "" }] } as never;
+    const { ai, deps } = setup({ stream: answering(view({ siteChanges: changes() }), view(card), view()), hasTarget: () => true });
+    await ai.chat.send("one");
+    await ai.chat.send("add a product");
+    await ai.chat.send("make it cheaper");
+    expect(bodies(deps)[1]).toHaveProperty("lastTarget");
+    expect(bodies(deps)[2]).not.toHaveProperty("lastTarget");
+  });
+
   it("is read back defensively", () => {
     const site = (patch: object) => normalizeView({ siteChanges: { lines: ["x"], ...patch } }).siteChanges;
     expect(site({ pageId: PAGE, changed: hero })).toEqual({ lines: ["x"], pageId: PAGE, changed: hero });

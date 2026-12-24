@@ -18,6 +18,7 @@ import { kitEntry, kitFile, libraryAddition, pickKitCandidates } from "./kit-cat
 import { cleanAgentReply, cleanAgentSuggestions, toSectionOpCandidate, type EditorAgentModelOutput } from "./model-output";
 import { buildEditorAgentSystemPrompt, buildEditorAgentTurnText, isPageScopeTurn, type EditorAgentTurnText } from "./prompt.lib";
 import { serializePageSections } from "./serialize";
+import { sectionDisplayName } from "./site-outline";
 import {
   applySectionOps,
   describeAppliedOp,
@@ -310,6 +311,7 @@ export async function runEditorAgentTurn(input: EditorAgentTurnRequest, deps: { 
   }
 
   const { result } = kept;
+  const sectionNames = new Map([...req.content.sections, ...result.content.sections].map((s) => [s.id, sectionDisplayName(s, req.uiLocale)]));
   const codeNodes = codeNodesOf(result);
 
   return {
@@ -318,7 +320,12 @@ export async function runEditorAgentTurn(input: EditorAgentTurnRequest, deps: { 
     target,
     ops: result.applied.map((a) => a.op),
     applied: result.applied,
-    summary: result.applied.map((a) => describeAppliedOp(a, req.uiLocale)),
+    summary: result.applied.map((a) => {
+      const line = describeAppliedOp(a, req.uiLocale);
+      // A page-wide turn changes several sections, and a new one is easy to miss: say which, unless the line already names it.
+      const name = (pageScope || a.op.op === "add_library_section" || a.op.op === "add_kit_section") && !("name" in a.op && a.op.name) ? sectionNames.get(a.sectionId) : undefined;
+      return name ? `${line} «${name}»` : line;
+    }),
     rejected: result.rejected.map(({ index, code, issues }) => ({ index, code, ...(issues && { issues }) })),
     content: result.content,
     codeNodes,

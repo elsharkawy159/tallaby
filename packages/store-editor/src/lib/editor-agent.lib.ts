@@ -6,7 +6,7 @@
  * before anything changes. Pure.
  */
 import type { PageContent, SectionInstance } from "@workspace/store-sections";
-import { codeSectionNode } from "@workspace/store-sections/agent";
+import { codeNodeName, codeSectionNode } from "@workspace/store-sections/agent";
 import { findPath, storeSectionRegistry } from "@workspace/store-sections/render";
 import type { SectionRef, Selection } from "../state/editor.store";
 import { nodeLabel, refOf } from "./editor-selection.lib";
@@ -46,13 +46,13 @@ export function sectionKindOf(instance: SectionInstance): AgentSectionKind {
   return codeSectionNode(instance.componentTree) ? "code" : "tree";
 }
 
-/** The section's name: its tree root's name, else its code element's name, else the section type's name. */
+/** The section's name: its tree root's name, else its code element's name (the seller's, else its file's), else the section type's name. */
 export function sectionNameOf(instance: SectionInstance, uiLocale: string): string {
   const root = instance.componentTree?.[0];
   const rootName = root ? nodeLabel(root, uiLocale).trim() : "";
   if (rootName) return rootName;
   const code = codeSectionNode(instance.componentTree);
-  const codeName = code ? nodeLabel(code, uiLocale).trim() : "";
+  const codeName = code ? codeNodeName(code, uiLocale === "en" ? "en" : "ar") : "";
   if (codeName) return codeName;
   const definition = storeSectionRegistry.get(instance.sectionId);
   return definition ? pick(definition.displayName, uiLocale) : instance.sectionId;

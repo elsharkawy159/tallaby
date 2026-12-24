@@ -400,6 +400,18 @@ export function codeSectionNode(nodes: readonly ComponentNode[] | undefined): Co
   return only.length === 1 && only[0]!.type === "code" ? only[0]! : null;
 }
 
+/**
+ * A code element's name in one language: the seller's own name, else the name
+ * its file's schema gives ("Categories"), else "" (also for the schema's
+ * stand-in name, which says nothing).
+ */
+export function codeNodeName(node: ComponentNode, locale: SiteLocale): string {
+  if (typeof node.props?.name === "string" && node.props.name.trim()) return node.props.name.trim();
+  const schema = isBag(node.props?.schema) ? node.props.schema : {};
+  const name = isBag(schema.name) ? schema.name[locale] || schema.name.ar || schema.name.en : schema.name;
+  return typeof name === "string" && name.trim() !== "Custom section" ? name.trim() : "";
+}
+
 /** One text setting of a Liquid section, addressed as the settings ops address it (a block's has its `blockId`). */
 export type LiquidTextSetting = { key: string; type: string; value: { ar: string; en: string }; blockId?: string; blockType?: string };
 

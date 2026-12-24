@@ -20,6 +20,7 @@ import {
   LIQUID_OBJECT_FIELDS,
   MAX_AGENT_HISTORY_BYTES,
   pageLine,
+  replyLanguage,
   REMOVED_HTML_TAGS_FOR_PROMPT,
   SAFE_HTML_TAGS_FOR_PROMPT,
   STANDARD_FILTERS_FOR_PROMPT,
@@ -277,7 +278,7 @@ describe("turn text", () => {
     expect(pageText).toContain("The request is about the whole page.");
     expect(pageText).toContain("TREE SECTION s-1");
     expect(pageText).toContain("TREE SECTION s-2");
-    expect(pageText).toContain("The header and footer are not part of this turn.");
+    expect(pageText).toContain("the footer are not part of this turn: never add a page section in their place");
     expect(pageText).not.toMatch(OTHER_PLATFORMS);
     const sectionText = buildEditorAgentTurnText({ ...base, target: { kind: "page", sectionId: "s-1" }, section });
     expect(sectionText).not.toContain("whole page");
@@ -426,5 +427,14 @@ describe("the prompt for a Liquid section (F-146e)", () => {
     const values = buildEditorAgentTurnText({ ...base, section: many }).split("--- current values")[1]!;
     expect(new TextEncoder().encode(values).length).toBeLessThanOrEqual(4 * 1024 + 200);
     expect(values).toMatch(/more lines not shown/);
+  });
+});
+
+describe("replyLanguage", () => {
+  it("follows the request's own language, else the dashboard's", () => {
+    expect(replyLanguage("make it bigger", "ar")).toBe("en");
+    expect(replyLanguage("كبّر الـ hero", "en")).toBe("ar");
+    expect(replyLanguage("؟ 123", "en")).toBe("en");
+    expect(replyLanguage("👍", "ar")).toBe("ar");
   });
 });

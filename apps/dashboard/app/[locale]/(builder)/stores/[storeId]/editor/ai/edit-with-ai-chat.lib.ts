@@ -281,11 +281,13 @@ export function pastedFiles(data: Pick<DataTransfer, "getData" | "files"> | null
 const RETRY_ERRORS = new Set<string>(["aiFailed", "generic", "rateLimited", "draftChanged"] satisfies EditWithAiError[]);
 export const canRetryError = (error: string) => RETRY_ERRORS.has(error);
 
-/** The newest applied site change of the chat, when it went to one place. */
+/** The newest applied site change of the chat, when it went to one place; none after a products or settings card ("it" is then that). */
 export function lastChangeOf(messages: readonly AiChatMessage<EditWithAiView>[]): { pageId: string; target: EditWithAiTargetInput } | null {
   for (let i = messages.length - 1; i >= 0; i -= 1) {
     const m = messages[i]!;
-    const site = m.role === "assistant" && m.status === "done" ? m.view?.siteChanges : null;
+    if (m.role !== "assistant" || m.status !== "done") continue;
+    if (m.view?.proposals.length || m.view?.cards.length) return null;
+    const site = m.view?.siteChanges;
     if (!site?.lines.length) continue;
     return site.changed && site.pageId ? { pageId: site.pageId, target: site.changed } : null;
   }
@@ -574,7 +576,8 @@ export function createEditWithAiChat(deps: ChatDeps) {
           outcome = { applied: [], undoMarker: null, stale: true };
         }
         const { pageId, changed } = turn.siteChanges;
-        view.siteChanges = { lines: outcome.applied, ...(outcome.stale ? { stale: true } : { pageId, changed }) };
+        // Several edits of one kind in one section read as one line.
+        view.siteChanges = { lines: [...new Set(outcome.applied)], ...(outcome.stale ? { stale: true } : { pageId, changed }) };
         undoMarker = outcome.undoMarker;
       }
       if (typeof turn.creditsRemaining === "number") deps.onCredits?.(turn.creditsRemaining);

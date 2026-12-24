@@ -86,7 +86,9 @@ export function toSectionOpCandidate(row: EditorAgentModelOp): unknown {
   // Older rows (and hosts' tests) may leave the field out entirely.
   const edits = parseJson(row.editsJson);
   if (!style.ok || !settings.ok || !blocks.ok || !edits.ok) return INVALID;
-  const json: Record<string, unknown> = { style: style.value, settings: settings.value, blocks: blocks.value, edits: edits.value };
+  // The small model often names a block in "nodeId" (measured 2026-12-25); the block must still exist, or the op is refused.
+  const blockId = row.blockId ?? row.nodeId;
+  const json: Record<string, unknown> = { style: style.value, settings: settings.value, blocks: blocks.value, edits: edits.value, blockId };
   const pick = <K extends string>(...keys: K[]) => {
     const out: Record<string, unknown> = { op: row.op };
     for (const key of keys) {
