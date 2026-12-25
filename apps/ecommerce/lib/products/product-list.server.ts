@@ -337,9 +337,6 @@ async function readProducts(filters: ProductFilters, catalogSplit: boolean) {
         case "rating":
           orderBy.push(desc(products.averageRating));
           break;
-        case "newest":
-          orderBy.push(desc(products.createdAt));
-          break;
         case "popular":
           orderBy.push(desc(products.reviewCount));
           break;
@@ -352,12 +349,13 @@ async function readProducts(filters: ProductFilters, catalogSplit: boolean) {
               sql`(SELECT scp.position FROM ${sellerCategoryProductPositions} scp WHERE scp.seller_category_id = ${sellerCategoryId} AND scp.product_id = ${products.id} AND scp.seller_id = ${products.sellerId}) ASC NULLS LAST`,
             );
           }
-          orderBy.push(desc(products.createdAt), asc(products.id));
           break;
         }
-        default:
-          orderBy.push(desc(products.createdAt));
+        // "newest" and the default: the order below alone.
       }
+      // Newest first among equals, then by id: without a full order, products with the same
+      // review count, rating or price could repeat or go missing between pages.
+      orderBy.push(desc(products.createdAt), asc(products.id));
 
       const productsListRaw = await db.query.products.findMany({
         where: and(...conditions),

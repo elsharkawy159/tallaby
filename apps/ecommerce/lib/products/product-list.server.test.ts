@@ -19,7 +19,7 @@ vi.mock("@workspace/db", () => {
   const op = () => ({});
   return {
     db: { query: { products: { findMany } }, select: () => ({ from: () => ({ where: () => ({ limit: selectRows }) }) }) },
-    products: { id: "p.id", status: "p.status", hideFromListings: "p.hidden", sellerId: "p.seller" },
+    products: { id: "p.id", status: "p.status", hideFromListings: "p.hidden", sellerId: "p.seller", createdAt: "p.created", reviewCount: "p.reviews", averageRating: "p.rating" },
     productVariants: {},
     categories: {},
     brands: {},
@@ -29,8 +29,8 @@ vi.mock("@workspace/db", () => {
     or: op,
     gte: op,
     sql,
-    desc: op,
-    asc: op,
+    desc: (column: unknown) => ["desc", column],
+    asc: (column: unknown) => ["asc", column],
     isNull: op,
     inArray: op,
   };
@@ -71,6 +71,14 @@ describe("getProducts", () => {
     expect(cachedCalls).toHaveLength(2);
     expect(cachedCalls[0]).toEqual([{ sellerId: "seller", storeId: "store", sortBy: "newest" }, true]);
     expect(cachedCalls[1]).toEqual([{ searchQuery: "red shoes" }, false]);
+  });
+
+  it("breaks ties the same way in every sort, so no product repeats or goes missing between pages", async () => {
+    for (const sortBy of ["popular", "rating", "price_asc", "price_desc", "newest", "featured", undefined] as const) {
+      await getProducts({ sellerId: "seller", storeId: "store", sortBy });
+      const [{ orderBy }] = findMany.mock.lastCall as unknown as [{ orderBy: unknown[] }];
+      expect(orderBy.slice(-2)).toEqual([["desc", "p.created"], ["asc", "p.id"]]);
+    }
   });
 
   it("reads an uncached list straight from the database", async () => {
