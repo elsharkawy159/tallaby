@@ -3112,7 +3112,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Category grid:** the last tile was taller than its row (its photo's own height drove it) in about 30 templates; it now takes the row's height.
 - **Photo gallery (mosaic):** a last photo alone in its row fills it. **Steps beside a photo:** with reduced motion the steps sit side by side instead of leaving half the page empty.
 - **Where it reaches:** the credit, carousel and padding fixes are in the renderer, so live stores get them on deploy. The category grid, gallery, kit product grid and steps fixes are in the kit's CSS: new installs only, since a store keeps its own copy.
-- **Checked:** all 120 templates in Arabic at 1440 and 390 px in the gallery preview (credit gap, sideways overflow, broken photos, one h1), 12 again after the grid fixes. Not checked: a signed-in editor, English.
+- **Checked:** all 120 templates in Arabic at 1440 and 390 px in the gallery preview (credit gap, sideways overflow, broken photos, one h1), 12 again after the grid fixes; all 120 card shots re-taken in Arabic and English (720 files, no missing photo). Not checked: a signed-in editor.
 - **Left:** a category row in 58 templates is saved as "3 products" (or 2), so a seller with more sees only those until they raise the number; Qahwa's guide photo is cropped to an empty wall.
 
 ### 2026-12-25 — Store header search fixes (owner; not deployed)
