@@ -8,7 +8,8 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
  * Storage can be blocked (private windows), so every access is guarded and
  * the sidebar still works with nothing saved.
  */
-const STORAGE_KEY = "tallaby-admin.sidebar-groups";
+// ".v2": the groups changed on 2026-12-25, so choices saved for the old ones ("system", "services") don't apply.
+const STORAGE_KEY = "tallaby-admin.sidebar-groups.v2";
 const listeners = new Set<() => void>();
 /** Used when localStorage throws, so toggling still works for this visit. */
 let memory: string | null = null;

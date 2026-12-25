@@ -5,7 +5,9 @@ import { getBillingState } from "@workspace/lib/billing/server";
 import { AiCostEstimateNote, AiFeaturesCard, AiMarginsCard, AiSellersCard, AiUsageKpis } from "./ai-usage.chunks";
 import { AI_USAGE_RANGES, AI_USAGE_RANGE_LABELS, type AiUsageRange } from "./ai-usage.lib";
 import { getAiMargins, getAiUsageOverview } from "./ai-usage.server";
+import { pageMetadata } from "../_components/layout/sidebar.config";
 
+export const metadata = pageMetadata("/ai-usage");
 export const instant = true;
 
 interface AiUsagePageProps {

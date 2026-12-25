@@ -7,6 +7,7 @@ import { ProductForm } from "../../_components/form";
 import { getStorefrontBaseUrl, transformProductForForm } from "../../products.lib";
 import { FormSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
 
+export const metadata = { title: "Edit product" };
 export const instant = true;
 
 interface EditProductPageProps {

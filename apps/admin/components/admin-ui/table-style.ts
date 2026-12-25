@@ -34,6 +34,8 @@ export const cellClass = (role: CellRole, className?: string) =>
     role === "title" && "max-sm:w-auto max-sm:min-w-0 max-sm:flex-1 max-sm:text-left",
     role === "line" && [
       "max-sm:flex max-sm:w-full max-sm:items-start max-sm:justify-between max-sm:gap-4 max-sm:text-right",
+      // The row's buttons have no label; they stay on the right too.
+      "[&:not([data-label])]:max-sm:justify-end",
       "data-[label]:max-sm:before:shrink-0 data-[label]:max-sm:before:text-xs data-[label]:max-sm:before:leading-5 data-[label]:max-sm:before:text-muted-foreground data-[label]:max-sm:before:content-[attr(data-label)]",
     ],
   );

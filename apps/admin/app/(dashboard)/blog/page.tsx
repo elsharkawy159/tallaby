@@ -14,7 +14,9 @@ import { ConfirmAction } from "@/components/admin-ui";
 import { deleteBlogPostAction } from "./blog.server";
 import { RemoteImage } from "@/components/media/remote-image";
 import { TableSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
+import { pageMetadata } from "../_components/layout/sidebar.config";
 
+export const metadata = pageMetadata("/blog");
 export const instant = true;
 
 const STATE_BADGE = {

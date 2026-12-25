@@ -58,6 +58,13 @@ const DATE_TIME = new Intl.DateTimeFormat("en-US", {
   hourCycle: "h23",
 });
 
+const TIME = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Africa/Cairo",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
 function toDate(value: Moment): Date | null {
   if (!value) return null;
   const parsed = new Date(value);
@@ -74,6 +81,12 @@ export function date(value: Moment): string {
 export function dateTime(value: Moment): string {
   const parsed = toDate(value);
   return parsed ? DATE_TIME.format(parsed) : EMPTY;
+}
+
+/** "14:05", for a second line under `date()`. */
+export function time(value: Moment): string {
+  const parsed = toDate(value);
+  return parsed ? TIME.format(parsed) : EMPTY;
 }
 
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [

@@ -7,7 +7,9 @@ import { listThemeRequestsForAdmin } from "@workspace/lib/admin/server";
 import { validateAdminAccess } from "@/lib/auth/admin-auth";
 import { FILTER_LABELS, FILTERS, formatWhen, parseFilter, STATUS_LABELS } from "./theme-requests.lib";
 import { TableSkeleton } from "../_components/skeletons/page-skeletons";
+import { pageMetadata } from "../_components/layout/sidebar.config";
 
+export const metadata = pageMetadata("/theme-requests");
 export const instant = true;
 
 /**

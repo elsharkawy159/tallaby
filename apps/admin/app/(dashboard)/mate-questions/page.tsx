@@ -24,7 +24,9 @@ import {
   type MateQuestionListParams,
 } from "./mate-questions.lib";
 import { getMateQuestions, type MateQuestionRow, type MateQuestionStats } from "./mate-questions.server";
+import { pageMetadata } from "../_components/layout/sidebar.config";
 
+export const metadata = pageMetadata("/mate-questions");
 export const instant = true;
 
 interface PageProps {

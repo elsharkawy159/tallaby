@@ -58,6 +58,28 @@ export function sellerSearchTerms(input: unknown): SellerSearchTerms | null {
   return { text, host: host || text.toLowerCase(), subdomain };
 }
 
+/** Arabic-Indic and Eastern Arabic digits as 0-9. */
+const latinDigits = (text: string) => text.replace(/[٠-٩۰-۹]/g, (d) => String(d.charCodeAt(0) & 0xf));
+
+/**
+ * The digits to look for when the admin typed a phone number, else null: the
+ * number without its country code or leading zero, so "+20 100 123 4567",
+ * "0100 123 4567" and "1001234567" all find each other.
+ */
+export function phoneSearchDigits(text: string): string | null {
+  const typed = latinDigits(text);
+  if (!/^[\d\s+().-]+$/.test(typed)) return null;
+  const digits = typed.replace(/\D/g, "").replace(/^0020|^20(?=1\d{9}$)|^0+/, "");
+  return digits.length >= 4 ? digits : null;
+}
+
+/** An order number as typed ("#ORD4F7", "4F7X"), else null: a word with no digit isn't one, unless it starts with ORD. */
+export function orderNumberTerm(input: unknown): string | null {
+  if (typeof input !== "string") return null;
+  const term = latinDigits(input.trim().replace(/^#\s*/, "")).slice(0, SELLER_SEARCH_MAX);
+  return term.length >= SELLER_SEARCH_MIN && /\d|^ord/i.test(term) ? term : null;
+}
+
 /** `%term%` for ILIKE, with the LIKE wildcards escaped (backslash is Postgres's default escape). */
 export function containsPattern(term: string): string {
   return `%${term.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;

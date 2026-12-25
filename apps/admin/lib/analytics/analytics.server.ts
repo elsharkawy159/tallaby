@@ -15,7 +15,7 @@ import { bucketOf, cur, either, periodBounds, prv, rows } from './overview.serve
 import type { BuyerAnalytics, CategorySales, TopProduct, TopStore } from './analytics.types'
 import type { OverviewKpi, OverviewPeriod } from './overview.types'
 
-/** Registered shoppers who joined: guests and sellers are left out (same rule as the sidebar badge). */
+/** Registered shoppers who joined: guests and sellers are left out. */
 export async function getNewCustomers (period: OverviewPeriod): Promise<OverviewKpi> {
   await getAdminUser()
   const [result] = await runLimited([

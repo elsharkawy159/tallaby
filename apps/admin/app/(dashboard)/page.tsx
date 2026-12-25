@@ -12,7 +12,9 @@ import {
   TrendSection
 } from './dashboard.sections'
 import { OverviewKpisSkeleton, OverviewPanelSkeleton, OverviewSnapshotSkeleton } from './dashboard.skeleton'
+import { pageMetadata } from './_components/layout/sidebar.config'
 
+export const metadata = pageMetadata('/')
 export const instant = true
 
 interface PageProps {

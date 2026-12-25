@@ -16,6 +16,7 @@ import { EmptyState, FilterForm, LoadError, Pager, Tone, ViewLinks } from "../ta
 import { AdjustAction, FreezeAction } from "./wallets.client";
 import { TableSkeleton } from "../../_components/skeletons/page-skeletons";
 
+export const metadata = { title: "Tallaby Pay earnings" };
 export const instant = true;
 
 const FILTER_LABEL: Record<TallabyPayWalletFilter, string> = {

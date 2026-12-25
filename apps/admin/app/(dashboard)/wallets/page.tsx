@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { LoadError } from "@/components/admin-ui";
+import { AdminPage, LoadError } from "@/components/admin-ui";
 import {
   getPayoutRequests,
   getTopUpRequests,
@@ -36,7 +36,9 @@ import type {
   WalletFilters,
   WalletsPageProps,
 } from "./wallets.types";
+import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
 
+export const metadata = pageMetadata("/wallets");
 export const instant = true;
 
 const EMPTY_STATS = {
@@ -153,8 +155,10 @@ async function WalletsPageData({ searchParams }: WalletsPageProps) {
 
 export default function WalletsPage({ searchParams }: WalletsPageProps) {
   return (
-    <Suspense fallback={<WalletsTableSkeleton />}>
-      <WalletsPageData searchParams={searchParams} />
-    </Suspense>
+    <AdminPage title={menuPage("/wallets").title} description="Store wallets: balances, top-ups, fees and credits. Customer wallets are a separate view.">
+      <Suspense fallback={<WalletsTableSkeleton />}>
+        <WalletsPageData searchParams={searchParams} />
+      </Suspense>
+    </AdminPage>
   );
 }

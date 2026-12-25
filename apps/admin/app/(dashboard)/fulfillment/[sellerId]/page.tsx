@@ -22,6 +22,7 @@ import { ReviewControl } from "./fulfillment-dialogs.client";
 import { FulfillmentServiceTab } from "./fulfillment-service-tab.client";
 import { DetailSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
 
+export const metadata = { title: "Seller fulfillment" };
 export const instant = true;
 
 interface PageProps {

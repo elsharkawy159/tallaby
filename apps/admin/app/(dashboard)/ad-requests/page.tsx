@@ -16,7 +16,9 @@ import { listAdRequestsForAdmin, type AdminAdListInput } from "@workspace/lib/ad
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { AdminPager, buildHref } from "../_components/admin-pager";
 import { AD_STATUS_LABELS, AdRequestsTable } from "./ad-requests-table";
+import { pageMetadata } from "../_components/layout/sidebar.config";
 
+export const metadata = pageMetadata("/ad-requests");
 export const instant = true;
 
 interface PageProps {

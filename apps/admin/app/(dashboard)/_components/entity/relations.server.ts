@@ -5,6 +5,7 @@ import { cache } from "react";
 import { db, eq, sellers, sellerWallet, stores, users } from "@workspace/db";
 import { and, asc, desc, inArray, isNull, sql } from "drizzle-orm";
 import { isUuid } from "@workspace/lib/admin";
+import { realEmail, realName } from "@workspace/lib/customers";
 
 /**
  * Everything one account is connected to: the person, their seller account
@@ -111,11 +112,11 @@ export async function getRelationFilterLabels(filter: { sellerId?: string; store
       : null,
     filter.customerId && isUuid(filter.customerId)
       ? db
-          .select({ id: users.id, fullName: users.fullName, email: users.email, avatarUrl: users.avatarUrl })
+          .select({ id: users.id, fullName: users.fullName, email: users.email, avatarUrl: users.avatarUrl, isGuest: users.isGuest })
           .from(users)
           .where(eq(users.id, filter.customerId))
           .limit(1)
-          .then(([r]) => (r ? { id: r.id, name: r.fullName || r.email || "Customer", avatarUrl: r.avatarUrl } : null))
+          .then(([r]) => (r ? { id: r.id, name: realName(r.fullName) ?? realEmail(r.email) ?? (r.isGuest ? "Guest" : "Customer"), avatarUrl: r.avatarUrl } : null))
       : null,
   ]);
   return { seller, store, customer };

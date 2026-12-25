@@ -2,7 +2,9 @@ import { Suspense } from "react";
 import { validateAdminAccess } from "@/lib/auth/admin-auth";
 import { FormSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
 import { SellerNotificationsForm } from "./seller-notifications.client";
+import { pageMetadata } from "../_components/layout/sidebar.config";
 
+export const metadata = pageMetadata("/seller-notifications");
 export const instant = true;
 
 /**
@@ -14,7 +16,7 @@ export default function SellerNotificationsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold">Seller notifications</h1>
+        <h1 className="text-2xl font-semibold">Messages</h1>
         <p className="text-sm text-muted-foreground">
           Send one message to a group of sellers, or to one seller you find by name or domain. It appears in their dashboard bell and as a phone or browser alert,
           exactly as written, so pick the language your sellers read (usually Arabic). Every send is logged in each

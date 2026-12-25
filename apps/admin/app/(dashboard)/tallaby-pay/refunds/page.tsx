@@ -8,6 +8,7 @@ import { EmptyState, LoadError, Tone } from "../tallaby-pay.ui";
 import { DeclineRefundAction, RefundDuplicateAction, RefundSaleAction } from "./refunds.client";
 import { TableSkeleton } from "../../_components/skeletons/page-skeletons";
 
+export const metadata = { title: "Refunds" };
 export const instant = true;
 
 /**

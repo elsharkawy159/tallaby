@@ -15,6 +15,7 @@ import { bpsPercent, cairoTime, egpAmount, filterHref, saleStatusLabel } from ".
 import { EmptyState, FilterForm, LoadError, Pager, Tone } from "../tallaby-pay.ui";
 import { TableSkeleton } from "../../_components/skeletons/page-skeletons";
 
+export const metadata = { title: "Tallaby Pay sales" };
 export const instant = true;
 
 const FILTER_LABEL: Record<TallabyPaySaleFilter, string> = {

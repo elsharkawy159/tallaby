@@ -4,12 +4,7 @@ import { Skeleton } from "@workspace/ui/components/skeleton";
 export function BrandsSkeleton() {
   return (
     <div className="space-y-6">
-      {/* Header skeleton */}
-      <div className="flex items-center justify-between">
-        <div>
-          <Skeleton className="h-9 w-32 mb-2" />
-          <Skeleton className="h-4 w-64" />
-        </div>
+      <div className="flex justify-end">
         <Skeleton className="h-9 w-32" />
       </div>
 

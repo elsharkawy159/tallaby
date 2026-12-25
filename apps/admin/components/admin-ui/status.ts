@@ -7,12 +7,14 @@ export type StatusKind =
   | "payment"
   | "site"
   | "store"
+  | "seller"
   | "wallet"
   | "topUp"
   | "payout"
   | "domain"
   | "integration"
   | "request"
+  | "coupon"
   | "product";
 
 export interface StatusMeta {
@@ -63,6 +65,13 @@ export const STATUS_MAP: Record<StatusKind, Record<string, StatusMeta>> = {
     active: meta("Active", "success"),
     archived: meta("Archived", "neutral"),
     suspended: meta("Suspended", "danger"),
+  },
+  // seller_status
+  seller: {
+    pending: meta("Pending", "warning"),
+    approved: meta("Approved", "success"),
+    suspended: meta("Suspended", "danger"),
+    restricted: meta("Restricted", "warning"),
   },
   // wallet_status (Tallaby Pay wallets use the first two)
   wallet: {
@@ -132,6 +141,13 @@ export const STATUS_MAP: Record<StatusKind, Record<string, StatusMeta>> = {
     purged: meta("Deleted", "neutral"),
     rejected: meta("Rejected", "danger"),
     declined: meta("Declined", "danger"),
+  },
+  // Worked out from the switch and the dates (coupons.lib.ts)
+  coupon: {
+    active: meta("Active", "success"),
+    scheduled: meta("Scheduled", "primary"),
+    expired: meta("Expired", "neutral"),
+    inactive: meta("Inactive", "neutral"),
   },
   // product_status
   product: {

@@ -5,11 +5,7 @@ export function CategoriesSkeleton() {
   return (
     <div className="space-y-6">
       {/* Header Skeleton */}
-      <div className="flex items-center justify-between">
-        <div className="space-y-2">
-          <Skeleton className="h-9 w-48" />
-          <Skeleton className="h-5 w-64" />
-        </div>
+      <div className="flex justify-end">
         <div className="flex gap-2">
           <Skeleton className="h-9 w-24" />
           <Skeleton className="h-9 w-32" />

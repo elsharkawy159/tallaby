@@ -226,9 +226,9 @@ export function ProductForm({
               </Link>
             </Button>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-base font-semibold sm:text-lg">
+              <h1 className="truncate text-base font-semibold sm:text-lg">
                 {title || "Untitled product"}
-              </p>
+              </h1>
               <p className="flex items-center gap-2 text-xs text-muted-foreground">
                 {isDirty ? (
                   <span className="flex items-center gap-1.5 font-medium text-amber-700 dark:text-amber-400">

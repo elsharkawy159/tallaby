@@ -20,7 +20,9 @@ import {
   TAB_LABELS,
   TABS,
 } from "./media-buyers.lib";
+import { pageMetadata } from "../_components/layout/sidebar.config";
 
+export const metadata = pageMetadata("/media-buyers");
 export const instant = true;
 
 /**

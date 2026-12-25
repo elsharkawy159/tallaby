@@ -15,6 +15,7 @@ import { UrlTabs, pickTab } from "@/components/admin-ui";
 import { PROVIDER_LABELS, formatAdminDate } from "../stores/stores.lib";
 import { IntegrationsTable } from "./integrations-table";
 import { getCachedIntegrationSummary } from "./integrations.data";
+import { pageMetadata } from "../_components/layout/sidebar.config";
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -22,6 +23,7 @@ interface PageProps {
 
 const TABS = ["overview", "connections", "errors"] as const;
 
+export const metadata = pageMetadata("/integrations");
 export const instant = true;
 
 /** Store apps across all sellers (docs/admin-saas.md §3.5). */

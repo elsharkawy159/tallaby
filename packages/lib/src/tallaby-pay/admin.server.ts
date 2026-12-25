@@ -170,15 +170,26 @@ export interface TallabyPayQueueCounts {
   kyc: number;
 }
 
-/** The open work of the section (tabs and the sidebar badge). */
+/** What waits on the team, by table. Shared by the counts here and Admin › To do. */
+export const TALLABY_PAY_WAITING = {
+  /** tallaby_pay_payouts */
+  payout: sql`status = 'requested'`,
+  /** tallaby_pay_sales */
+  saleRefund: sql`status = 'pending' AND refund_state = 'requested'`,
+  /** payments: an order paid twice */
+  duplicateRefund: sql`status = 'pending' AND transaction_id LIKE 'tallaby_pay:%' AND payment_data->>'review' = 'paid_twice'`,
+  /** tallaby_pay_kyc */
+  kyc: sql`status = 'submitted'`,
+};
+
+/** The open work of the section (its tabs). */
 export async function getTallabyPayQueueCounts(q: Queryable = db): Promise<TallabyPayQueueCounts> {
   const [row] = await q.execute<{ open_payouts: number; refunds: number; kyc: number }>(sql`
     SELECT
-      (SELECT count(*)::int FROM tallaby_pay_payouts WHERE status = 'requested') AS open_payouts,
-      ((SELECT count(*) FROM tallaby_pay_sales WHERE status = 'pending' AND refund_state = 'requested')
-        + (SELECT count(*) FROM payments
-            WHERE status = 'pending' AND transaction_id LIKE 'tallaby_pay:%' AND payment_data->>'review' = 'paid_twice'))::int AS refunds,
-      (SELECT count(*)::int FROM tallaby_pay_kyc WHERE status = 'submitted') AS kyc
+      (SELECT count(*)::int FROM tallaby_pay_payouts WHERE ${TALLABY_PAY_WAITING.payout}) AS open_payouts,
+      ((SELECT count(*) FROM tallaby_pay_sales WHERE ${TALLABY_PAY_WAITING.saleRefund})
+        + (SELECT count(*) FROM payments WHERE ${TALLABY_PAY_WAITING.duplicateRefund}))::int AS refunds,
+      (SELECT count(*)::int FROM tallaby_pay_kyc WHERE ${TALLABY_PAY_WAITING.kyc}) AS kyc
   `);
   return { openPayouts: Number(row?.open_payouts ?? 0), refunds: Number(row?.refunds ?? 0), kyc: Number(row?.kyc ?? 0) };
 }

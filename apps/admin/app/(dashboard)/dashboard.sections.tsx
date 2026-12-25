@@ -7,7 +7,9 @@ import {
   Globe,
   HandCoins,
   Landmark,
+  LayoutTemplate,
   Megaphone,
+  MessageSquarePlus,
   Package,
   PackageCheck,
   PlugZap,
@@ -17,12 +19,14 @@ import {
   Sparkles,
   Store,
   UserCheck,
+  UserMinus,
   UserPlus,
   Users,
   Wallet,
   type LucideIcon
 } from 'lucide-react'
 import { FREE_ORDER_FEE_PIASTRES } from '@workspace/lib/billing'
+import { todoTotal } from '@workspace/lib/admin'
 import { storeHostname } from '@workspace/lib/storefront'
 import { cn } from '@workspace/ui/lib/utils'
 import {
@@ -47,8 +51,9 @@ import { cardConversion, sparkSeries } from '@/lib/analytics/overview.lib'
 import { getOverviewSnapshot, getOverviewStores, getOverviewTrend } from '@/lib/analytics/overview.server'
 import type { OverviewPeriod } from '@/lib/analytics/overview.types'
 import { EntityAvatar } from './_components/entity/entity-avatar'
-import { getSidebarCounts } from './_components/layout/sidebar.server'
 import { GmvFeesChart } from './dashboard-chart.client'
+import { TODO_TABS, type TodoTabKey } from './todo/todo.lib'
+import { getTodoCounts } from './todo/todo.server'
 import { topUpProviderLabel } from './wallets/store-wallets.lib'
 
 /**
@@ -262,36 +267,52 @@ const ICON_TONE: Record<Tone, string> = {
   danger: 'bg-destructive-soft text-destructive-foreground'
 }
 
+const ATTENTION: Record<Exclude<TodoTabKey, 'all'>, { icon: LucideIcon, tone: Tone }> = {
+  'top-ups': { icon: Wallet, tone: 'accent' },
+  'tallaby-pay': { icon: Landmark, tone: 'accent' },
+  referrals: { icon: HandCoins, tone: 'accent' },
+  'account-deletions': { icon: UserMinus, tone: 'danger' },
+  domains: { icon: ShieldAlert, tone: 'danger' },
+  integrations: { icon: PlugZap, tone: 'danger' },
+  fulfillment: { icon: Package, tone: 'primary' },
+  ads: { icon: Megaphone, tone: 'primary' },
+  'media-buyers': { icon: Users, tone: 'primary' },
+  themes: { icon: LayoutTemplate, tone: 'primary' },
+  apps: { icon: MessageSquarePlus, tone: 'primary' },
+  products: { icon: Package, tone: 'primary' },
+  sellers: { icon: UserCheck, tone: 'accent' }
+}
+
+/** What is waiting, by type: the same counts as the menu badges and To do. */
 export async function AttentionSection () {
-  const counts = await getSidebarCounts()
-  const items: Array<{ label: string, hint: string, value: number, href: string, icon: LucideIcon, tone: Tone }> = [
-    { label: 'Seller applications', hint: 'Waiting for approval', value: counts.pendingSellers, href: '/sellers?status=pending', icon: UserCheck, tone: 'accent' },
-    { label: 'Store top-ups to review', hint: 'Vodafone Cash and InstaPay proofs', value: counts.pendingStoreTopUps, href: '/store-top-ups', icon: Wallet, tone: 'accent' },
-    { label: 'Failing domains', hint: 'Custom domains not serving the store', value: counts.failingDomains, href: '/domains?status=failed', icon: ShieldAlert, tone: 'danger' },
-    { label: 'Integrations in error', hint: 'Store integrations that stopped', value: counts.integrationErrors, href: '/integrations?tab=errors', icon: PlugZap, tone: 'danger' },
-    { label: 'Fulfillment requests', hint: 'Sellers waiting on the service', value: counts.fulfillmentOpenSellers, href: '/fulfillment', icon: Package, tone: 'primary' },
-    { label: 'Ad requests', hint: 'Campaigns to review', value: counts.pendingAdRequests, href: '/ad-requests?status=pending', icon: Megaphone, tone: 'primary' }
-  ]
+  const counts = await getTodoCounts()
+  const total = todoTotal(counts)
+  const items = TODO_TABS.map((tab) => ({
+    ...tab,
+    ...ATTENTION[tab.key],
+    value: todoTotal(counts, tab.types),
+    failed: tab.types.some((type) => counts[type] === null)
+  })).filter((item) => item.value > 0 || item.failed)
   return (
     <Panel>
-      <PanelHeader title="Needs attention" description="Work waiting on us" />
+      <PanelHeader
+        title="Needs attention"
+        description="Work waiting on us"
+        action={<Link href="/todo" className={panelLink}>{total > 0 ? `All ${number(total)}` : 'To do'}</Link>}
+      />
       <PanelBody className="pt-2">
+        {items.length === 0 && <EmptyState title="Nothing is waiting." />}
         {items.map((item) => (
           <Link
-            key={item.href}
-            href={item.href}
+            key={item.key}
+            href={`/todo?type=${item.key}`}
             className="group flex items-center gap-3 border-t py-[11px] first:border-t-0"
           >
             <span className={cn('grid size-[34px] shrink-0 place-items-center rounded-[10px]', ICON_TONE[item.tone])}>
               <item.icon className="size-4" strokeWidth={1.75} />
             </span>
-            <span className="min-w-0">
-              <span className="block text-[13px] font-semibold group-hover:text-primary-ink">{item.label}</span>
-              <small className="block truncate text-xs text-muted-foreground">{item.hint}</small>
-            </span>
-            <span className={cn('ml-auto text-[15px] font-bold tabular-nums', item.value === 0 && 'text-muted-foreground')}>
-              {number(item.value)}
-            </span>
+            <span className="min-w-0 flex-1 truncate text-[13px] font-semibold group-hover:text-primary-ink">{item.label}</span>
+            <span className="text-[15px] font-bold tabular-nums">{item.failed && item.value === 0 ? 'Not loaded' : number(item.value)}</span>
             <ChevronRight className="size-[15px] shrink-0 text-faint" />
           </Link>
         ))}

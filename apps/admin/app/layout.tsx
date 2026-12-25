@@ -26,8 +26,8 @@ const defaultUrl = process.env.VERCEL_URL
 
 export const metadata = {
   metadataBase: new URL(defaultUrl),
-  title: "Admin Dashboard",
-  description: "Admin Dashboard",
+  title: { default: "Tallaby Admin", template: "%s · Tallaby Admin" },
+  description: "Tallaby Admin",
   icons: {
     apple: [{ url: "/logo/logo.png", sizes: "180x180" }],
   },

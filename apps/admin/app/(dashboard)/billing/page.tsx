@@ -17,7 +17,9 @@ import { cairoDateTime, egp } from "../wallets/store-wallets.lib";
 import { BillingSettingsForm } from "./billing.client";
 import { getBillingPageData } from "./billing.data";
 import { OverviewSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
+import { pageMetadata } from "../_components/layout/sidebar.config";
 
+export const metadata = pageMetadata("/billing");
 export const instant = true;
 
 const rateText = (rate: number | null) => (rate === null ? "—" : `$1 = ${rate.toFixed(4)} EGP`);

@@ -31,6 +31,7 @@ export function ChoiceFilter({
   onChange,
   single = false,
   allLabel,
+  defaultValue,
   facets,
 }: {
   title: string;
@@ -40,17 +41,20 @@ export function ChoiceFilter({
   single?: boolean;
   /** Text of the entry that turns the filter off. */
   allLabel?: string;
+  /** `single` only: the choice in force while nothing is picked, so there is no "off" entry. */
+  defaultValue?: string;
   /** Row counts per option value (client tables only). */
   facets?: Map<unknown, number>;
 }) {
   const [open, setOpen] = useState(false);
-  const chosen = new Set(selected);
+  const shown = selected.length === 0 && defaultValue ? [defaultValue] : selected;
+  const chosen = new Set(shown);
   const labelOf = (value: string) => options.find((option) => option.value === value)?.label ?? value;
-  const summary = selected.length > 2 ? `${selected.length} selected` : selected.map(labelOf).join(", ");
+  const summary = shown.length > 2 ? `${shown.length} selected` : shown.map(labelOf).join(", ");
 
   const pick = (value: string) => {
     if (single) {
-      onChange(chosen.has(value) ? [] : [value]);
+      onChange(chosen.has(value) || value === defaultValue ? [] : [value]);
       setOpen(false);
       return;
     }
@@ -102,7 +106,7 @@ export function ChoiceFilter({
               })}
             </CommandGroup>
           </CommandList>
-          {selected.length > 0 && (
+          {selected.length > 0 && !defaultValue && (
             <>
               <CommandSeparator />
               <button

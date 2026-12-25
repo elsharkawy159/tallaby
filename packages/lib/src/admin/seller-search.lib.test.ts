@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SELLER_SEARCH_MAX, containsPattern, sellerSearchTerms } from "./seller-search.lib";
+import { SELLER_SEARCH_MAX, containsPattern, orderNumberTerm, phoneSearchDigits, sellerSearchTerms } from "./seller-search.lib";
 
 describe("sellerSearchTerms", () => {
   it("ignores empty, short and non-string input", () => {
@@ -42,6 +42,30 @@ describe("sellerSearchTerms", () => {
 
   it("cuts very long input", () => {
     expect(sellerSearchTerms("x".repeat(500))?.text).toHaveLength(SELLER_SEARCH_MAX);
+  });
+});
+
+describe("phoneSearchDigits", () => {
+  it("drops the country code or leading zero, so every way of writing it matches", () => {
+    for (const typed of ["01001234567", "+20 100 123 4567", "0020-100-123-4567", "201001234567", "1001234567", "٠١٠٠١٢٣٤٥٦٧"]) {
+      expect(phoneSearchDigits(typed)).toBe("1001234567");
+    }
+  });
+
+  it("ignores text that is not a phone number", () => {
+    for (const typed of ["nour", "ORD123456", "012", "", "+"]) expect(phoneSearchDigits(typed)).toBeNull();
+  });
+});
+
+describe("orderNumberTerm", () => {
+  it("takes a number with or without #", () => {
+    expect(orderNumberTerm(" #ORD4F7 ")).toBe("ORD4F7");
+    expect(orderNumberTerm("4f7x")).toBe("4f7x");
+    expect(orderNumberTerm("ORDABCDEFGH")).toBe("ORDABCDEFGH");
+  });
+
+  it("ignores names, short text and other types", () => {
+    for (const input of ["nour", "7", "#", 42, undefined]) expect(orderNumberTerm(input)).toBeNull();
   });
 });
 

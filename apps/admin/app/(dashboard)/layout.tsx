@@ -4,6 +4,7 @@ import HeaderData from "./_components/layout/header.data";
 import { HeaderSkeleton } from "./_components/layout/header-skeleton";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { MobileNavProvider } from "./_components/layout/mobile-nav";
+import { SectionTabsBar } from "./_components/section-tabs";
 
 interface DashboardShellProps {
   children: ReactNode;
@@ -45,6 +46,7 @@ export default function DashboardLayout({ children }: DashboardShellProps) {
           <Suspense fallback={<HeaderSkeleton />}>
             <HeaderData />
           </Suspense>
+          <SectionTabsBar />
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <main className="bg-muted/40 min-h-full min-w-0 p-3 sm:p-4 md:p-6">
               {children}

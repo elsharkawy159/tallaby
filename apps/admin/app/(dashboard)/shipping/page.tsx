@@ -11,7 +11,9 @@ import { MetricCard } from "../_components/cards/metric-card";
 import { getStatusLabel } from "../orders/orders.lib";
 import { formatAdminDate } from "../stores/stores.lib";
 import { OverviewSkeleton } from "../_components/skeletons/page-skeletons";
+import { pageMetadata } from "../_components/layout/sidebar.config";
 
+export const metadata = pageMetadata("/shipping");
 export const instant = true;
 
 const STATUS_CARDS: { title: string; statuses: string[] }[] = [

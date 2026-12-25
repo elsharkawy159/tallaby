@@ -23,7 +23,9 @@ import {
   StoresTab
 } from './analytics.sections'
 import { GrowthTab } from './growth.sections'
+import { pageMetadata } from '../_components/layout/sidebar.config'
 
+export const metadata = pageMetadata('/analytics')
 export const instant = true
 
 interface PageProps {

@@ -19,6 +19,7 @@ import { EmptyState, LoadError, Pager, Tone } from "../tallaby-pay.ui";
 import { PayoutQueueActions, ReversePayoutAction } from "./payouts.client";
 import { TableSkeleton } from "../../_components/skeletons/page-skeletons";
 
+export const metadata = { title: "Withdrawals" };
 export const instant = true;
 
 /** Why Mark paid would be refused for this request, or null. The server checks both again under its lock. */

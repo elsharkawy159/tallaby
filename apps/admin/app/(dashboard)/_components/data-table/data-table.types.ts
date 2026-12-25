@@ -26,6 +26,8 @@ export type DataTableFilter =
       type: "select";
       options: DataTableFilterOption[];
       allLabel?: string;
+      /** What the page uses when the param is absent. Shown on the button; picking it drops the param. */
+      defaultValue?: string;
     })
   | (DataTableFilterBase & {
       type: "dateRange";

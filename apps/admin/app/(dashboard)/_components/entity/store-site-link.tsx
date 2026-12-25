@@ -70,9 +70,9 @@ export function StoreSiteLink({ store, domain, showHost = true, industry, aiBuil
           rel="noopener noreferrer"
           dir="ltr"
           title="Open the storefront in a new tab"
-          className="ms-4 inline-flex max-w-52 items-center gap-1 truncate text-xs text-muted-foreground hover:text-primary hover:underline"
+          className="ms-4 inline-flex max-w-52 items-center gap-1 text-xs text-muted-foreground hover:text-primary hover:underline"
         >
-          {storeHostname(store.subdomain, domain)}
+          <span className="truncate">{storeHostname(store.subdomain, domain)}</span>
           <ExternalLink className="size-3 shrink-0" aria-hidden />
         </a>
       )}

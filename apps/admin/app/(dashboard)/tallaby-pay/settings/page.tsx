@@ -6,6 +6,7 @@ import { LoadError } from "../tallaby-pay.ui";
 import { TallabyPaySettingsEditor } from "./settings.client";
 import { FormSkeleton } from "../../_components/skeletons/page-skeletons";
 
+export const metadata = { title: "Tallaby Pay settings" };
 export const instant = true;
 
 /** Fee, hold days, minimum withdrawal (billing_settings, 0175) and the launch switch. Same permission as Billing. */

@@ -119,9 +119,9 @@ export async function CustomersTab ({ period }: TabProps) {
   return (
     <div className="flex flex-col gap-5">
       <StatGrid>
-        <StatCard label="Buyers" icon={Users} value={data.buyers.current} delta={data.buyers} hint="Placed at least one order" href="/customers" />
-        <StatCard label="New buyers" icon={UserPlus} value={data.newBuyers.current} delta={data.newBuyers} hint="First order ever" href="/customers" />
-        <StatCard label="Returning buyers" icon={Repeat} value={data.returningBuyers.current} delta={data.returningBuyers} hint="Ordered before this period" href="/customers" />
+        <StatCard label="Buyers" icon={Users} value={data.buyers.current} delta={data.buyers} hint="Placed at least one order" href="/customers?account=all" />
+        <StatCard label="New buyers" icon={UserPlus} value={data.newBuyers.current} delta={data.newBuyers} hint="First order ever" href="/customers?account=all" />
+        <StatCard label="Returning buyers" icon={Repeat} value={data.returningBuyers.current} delta={data.returningBuyers} hint="Ordered before this period" href="/customers?account=all" />
         <StatCard label="GMV per buyer" icon={Banknote} value={data.revenuePerBuyer.current} unit="EGP" delta={data.revenuePerBuyer} href="/orders" />
       </StatGrid>
       <Panel>

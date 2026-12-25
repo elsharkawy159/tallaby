@@ -12,7 +12,9 @@ import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { AdminTable, type AdminTableColumn } from "../_components/admin-table/admin-table";
 import { formatAdminDate, localizedText } from "../stores/stores.lib";
 import { OverviewSkeleton } from "../_components/skeletons/page-skeletons";
+import { pageMetadata } from "../_components/layout/sidebar.config";
 
+export const metadata = pageMetadata("/settings");
 export const instant = true;
 
 const TEAM_COLUMNS: AdminTableColumn[] = [

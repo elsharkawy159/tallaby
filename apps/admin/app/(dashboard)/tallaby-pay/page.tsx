@@ -8,7 +8,9 @@ import { loadTallabyPayOverview } from "./tallaby-pay.data";
 import { egpAmount, isNegativeAmount } from "./tallaby-pay.lib";
 import { FilterForm, LoadError } from "./tallaby-pay.ui";
 import { OverviewSkeleton } from "../_components/skeletons/page-skeletons";
+import { pageMetadata } from "../_components/layout/sidebar.config";
 
+export const metadata = pageMetadata("/tallaby-pay");
 export const instant = true;
 
 function Figure({ label, value, note, negative }: { label: string; value: string; note?: ReactNode; negative?: boolean }) {

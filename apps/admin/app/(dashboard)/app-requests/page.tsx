@@ -5,7 +5,9 @@ import { cn } from "@workspace/ui/lib/utils";
 import { listAppRequestsForAdmin } from "@workspace/lib/admin/server";
 import { validateAdminAccess } from "@/lib/auth/admin-auth";
 import { AppRequestsList } from "./app-requests.client";
+import { pageMetadata } from "../_components/layout/sidebar.config";
 
+export const metadata = pageMetadata("/app-requests");
 export const instant = true;
 
 type AppRequestsPageProps = { searchParams: Promise<{ view?: string }> };

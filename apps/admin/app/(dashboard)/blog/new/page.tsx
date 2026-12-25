@@ -3,6 +3,7 @@ import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { FormSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
 import { PostEditor } from "../post-editor.client";
 
+export const metadata = { title: "New post" };
 export const instant = true;
 
 /** A new tallaby.com blog post. */

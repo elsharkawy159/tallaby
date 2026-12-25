@@ -26,7 +26,9 @@ import {
   STATUS_LABELS,
   formatDateTime,
 } from "./fulfillment.lib";
+import { pageMetadata } from "../_components/layout/sidebar.config";
 
+export const metadata = pageMetadata("/fulfillment");
 export const instant = true;
 
 interface PageProps {
@@ -51,7 +53,7 @@ export default function FulfillmentQueuePage({ searchParams }: PageProps) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Fulfillment requests</h1>
+          <h1 className="text-2xl font-semibold">Fulfillment</h1>
           <p className="text-sm text-muted-foreground">
             One row per seller. Open a seller to review storage, packaging, delivery, customer
             service and returns together. Nothing changes for their orders until a service is

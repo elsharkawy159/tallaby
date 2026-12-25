@@ -44,6 +44,7 @@ import {
 } from "./store-sections";
 import { DetailSkeleton } from "../../_components/skeletons/page-skeletons";
 
+export const metadata = { title: "Store" };
 export const instant = true;
 
 interface PageProps {

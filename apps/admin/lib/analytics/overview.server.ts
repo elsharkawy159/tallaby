@@ -7,6 +7,7 @@ import { sql, type SQL } from 'drizzle-orm'
 import { ledgerAmountEgpSql, topUpCreditEgpSql } from '@workspace/lib/admin'
 import { positiveBalanceEntrySql } from '@workspace/lib/billing'
 import { customDomainPublicHostRawSql } from '@workspace/lib/storefront/server'
+import { MANUAL_TOP_UP_METHODS } from '@workspace/lib/store-wallet'
 import { SUPPORT_ACCOUNT_EMAILS } from '@workspace/lib/support/accounts'
 import { getAdminUser } from '@/actions/auth'
 import { runLimited, toNumber } from './analytics.lib'
@@ -28,9 +29,6 @@ import type {
   OverviewStoreRow,
   OverviewTrend
 } from './overview.types'
-
-/** Top-up methods an admin reviews from a proof (same list as the sidebar count). */
-const REVIEWED_TOP_UP_PROVIDERS = ['instapay', 'vodafone_cash', 'e_cash', 'orange_cash', 'we_pay'] as const
 
 export function rows (result: unknown): Array<Record<string, unknown>> {
   return Array.isArray(result)
@@ -113,7 +111,7 @@ const FIRST_ACTIVATION = sql`
 export const getOverviewSnapshot = cache(async function getOverviewSnapshot (): Promise<OverviewSnapshot> {
   await getAdminUser()
 
-  const providers = sql.join(REVIEWED_TOP_UP_PROVIDERS.map((p) => sql`${p}`), sql`, `)
+  const providers = sql.join(MANUAL_TOP_UP_METHODS.map((p) => sql`${p}`), sql`, `)
   const [result] = await runLimited([
     () => db.execute(sql`
       WITH act AS (

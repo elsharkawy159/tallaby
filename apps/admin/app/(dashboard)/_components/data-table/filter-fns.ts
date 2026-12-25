@@ -5,6 +5,10 @@ declare module "@tanstack/react-table" {
   interface ColumnMeta<TData extends RowData, TValue> {
     /** Human label for the "View" column toggle (defaults to the column id). */
     label?: string;
+    /** Numbers and money line up on the right. */
+    align?: "end";
+    /** Stays in view at the right edge while a wide table scrolls (the row menu). */
+    sticky?: boolean;
     /** Other tables (e.g. TableSection) keep their own flags on meta. */
     [key: string]: unknown;
   }

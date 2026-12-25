@@ -9,7 +9,9 @@ import { cairoTime, num } from "../whatsapp/whatsapp.lib";
 import { OutboxSwitchButton, RetryJobButton } from "./system.client";
 import { loadJobs } from "./system.data";
 import { JOB_LABELS, jobsState, type JobsState } from "./system.lib";
+import { pageMetadata } from "../_components/layout/sidebar.config";
 
+export const metadata = pageMetadata("/system");
 export const instant = true;
 
 const TONE_CLASS: Record<JobsState["tone"], string> = {
@@ -24,7 +26,7 @@ export default function SystemPage() {
   return (
     <div className="space-y-5">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold">System</h1>
+        <h1 className="text-2xl font-semibold">Health</h1>
         <p className="max-w-3xl text-sm text-muted-foreground">
           The work that follows an order: emails, WhatsApp messages, download links and Bosta shipments. Every change here is logged.
         </p>

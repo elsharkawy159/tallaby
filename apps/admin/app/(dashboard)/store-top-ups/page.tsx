@@ -1,18 +1,23 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { cn } from "@workspace/ui/lib/utils";
+import { AdminPage } from "@/components/admin-ui";
 import { getStoreTopUps } from "./store-top-ups.data";
 import { StoreTopUpsList } from "./store-top-ups.client";
 import { TableSkeleton } from "../_components/skeletons/page-skeletons";
+import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
 
+export const metadata = pageMetadata("/store-top-ups");
 export const instant = true;
 
 /** Manual store-wallet top-ups: review the receipt, then approve (credits the wallet) or reject. */
 export default function StoreTopUpsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   return (
-    <Suspense fallback={<TableSkeleton />}>
-      <StoreTopUpsContent searchParams={searchParams} />
-    </Suspense>
+    <AdminPage title={menuPage("/store-top-ups").title} description="InstaPay and Vodafone Cash transfers. Check the receipt, then approve to credit the wallet, or reject.">
+      <Suspense fallback={<TableSkeleton />}>
+        <StoreTopUpsContent searchParams={searchParams} />
+      </Suspense>
+    </AdminPage>
   );
 }
 

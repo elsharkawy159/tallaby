@@ -48,7 +48,9 @@ import {
   type WhatsAppTab,
 } from "./whatsapp.lib";
 import { TableSkeleton } from "../_components/skeletons/page-skeletons";
+import { pageMetadata } from "../_components/layout/sidebar.config";
 
+export const metadata = pageMetadata("/whatsapp");
 export const instant = true;
 
 type Search = { tab?: string; days?: string; page?: string; code?: string; provider?: string; status?: string };

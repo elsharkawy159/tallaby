@@ -16,7 +16,9 @@ import { cn } from "@workspace/ui/lib/utils";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { TableSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
 import { PayoutList } from "./referrals-admin.client";
+import { pageMetadata } from "../_components/layout/sidebar.config";
 
+export const metadata = pageMetadata("/referrals");
 export const instant = true;
 
 const VIEWS = { requests: "Withdrawal requests", done: "Paid & rejected", referrers: "Referrers" } as const;

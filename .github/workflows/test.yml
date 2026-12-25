@@ -83,5 +83,11 @@ jobs:
       - name: Admin changes and their audit log
         run: pnpm --filter admin exec vitest run lib/auth/audited-actions
 
+      - name: Admin lists
+        run: pnpm --filter admin exec vitest run lib/orders/admin-lists
+
+      - name: Admin numbers, To do and search
+        run: pnpm --filter admin exec vitest run lib/analytics/admin-loaders
+
       - name: Bundles
         run: pnpm --filter backend build:node

@@ -1,111 +1,194 @@
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { TODO_TYPES } from "@workspace/lib/admin";
+import { ADMIN_NOTIFICATION_TYPES, adminNotificationHref } from "@workspace/lib/notifications";
 import {
   PINNED_SECTION_KEY,
-  activeHref,
-  activeSectionKey,
+  activePage,
   isActiveHref,
+  linkCount,
+  menuPage,
+  menuPages,
+  pageMetadata,
   sectionCount,
+  sectionTabs,
   sidebarSections,
-  visibleSections,
-  type SidebarSection,
 } from "./sidebar.config";
-import { EMPTY_SIDEBAR_COUNTS } from "./sidebar.types";
 
-const allLinks = sidebarSections.flatMap((section) => section.links);
+const links = sidebarSections.flatMap((section) => section.links);
+const link = (key: string) => links.find((entry) => entry.key === key)!;
 
-const WITH_HIDDEN: SidebarSection[] = [
-  {
-    key: "mixed",
-    title: "Mixed",
-    links: [
-      { key: "shown", title: "Shown", href: "/shown", icon: () => null },
-      { key: "hidden", title: "Hidden", href: "/hidden", icon: () => null, hidden: true },
-    ],
-  },
+const APP = path.resolve(__dirname, "../../..");
+/** Every route of the admin: its address pattern and its page file. */
+const routes = ["(dashboard)", "(builder)"].flatMap((group) =>
+  readdirSync(path.join(APP, group), { recursive: true, encoding: "utf8" })
+    .map((file) => file.replaceAll("\\", "/"))
+    .filter((file) => file === "page.tsx" || file.endsWith("/page.tsx"))
+    .map((file) => ({ group, file: path.join(APP, group, file), route: `/${file.replace(/\/?page\.tsx$/, "")}` })),
+);
+const pattern = (route: string) => new RegExp(`^${route.replace(/\[[^\]]+\]/g, "[^/]+")}$`);
+const resolves = (href: string) => routes.some(({ route }) => pattern(route).test(href.split("?")[0]!));
+
+/** The menu before F-156d. Bookmarks and old messages still use these. */
+const OLD_ADDRESSES = [
+  "/", "/analytics", "/sellers", "/customers", "/seller-notifications", "/stores", "/domains", "/integrations", "/app-requests",
+  "/theme-requests", "/media-buyers", "/products", "/categories", "/brands", "/orders", "/pending-carts", "/coupons", "/wallets",
+  "/store-top-ups", "/tallaby-pay", "/referrals", "/payments", "/billing", "/whatsapp", "/fulfillment", "/shipping", "/ad-requests",
+  "/ai-usage", "/mate-questions", "/blog", "/roadmap", "/audit", "/system", "/settings", "/affiliate", "/integration-errors",
 ];
 
-describe("admin sidebar config", () => {
-  it("has unique keys and hrefs", () => {
-    expect(new Set(allLinks.map((link) => link.key)).size).toBe(allLinks.length);
-    expect(new Set(allLinks.map((link) => link.href)).size).toBe(allLinks.length);
+describe("the menu", () => {
+  it("is the 28 links of the design, in their groups", () => {
+    expect(sidebarSections.map((section) => [section.title, section.links.map((entry) => entry.title)])).toEqual([
+      ["Overview", ["Home", "To do", "Analytics"]],
+      ["Sellers", ["Sellers", "Stores", "Domains", "Messages"]],
+      ["Sales", ["Orders", "Carts", "Customers", "Products", "Categories", "Coupons"]],
+      ["Money", ["Wallets", "Tallaby Pay", "Payments", "Billing", "Referrals"]],
+      ["Services", ["Shipping", "Apps", "WhatsApp", "Marketing"]],
+      ["Tallaby", ["AI", "Blog", "Roadmap"]],
+      ["System", ["Audit log", "Health", "Settings"]],
+    ]);
+    expect(links).toHaveLength(28);
+    expect(sidebarSections[0]!.key).toBe(PINNED_SECTION_KEY);
   });
 
-  it("only uses count keys that the counts query returns", () => {
-    for (const link of allLinks) {
-      if (link.countKey) expect(EMPTY_SIDEBAR_COUNTS).toHaveProperty(link.countKey);
-    }
+  it("has unique keys and addresses", () => {
+    const unique = (values: string[]) => expect(new Set(values).size).toBe(values.length);
+    unique(sidebarSections.map((section) => section.key));
+    unique(links.map((entry) => entry.key));
+    unique(menuPages.map((page) => page.href));
+  });
+});
+
+describe("addresses", () => {
+  it("every old address still opens a page", () => {
+    expect(OLD_ADDRESSES.filter((href) => !resolves(href))).toEqual([]);
   });
 
-  it("lists Sellers directly above Customers", () => {
-    const people = sidebarSections.find((section) => section.key === "people")!;
-    const keys = people.links.map((link) => link.key);
-    expect(keys.indexOf("customers")).toBe(keys.indexOf("sellers") + 1);
+  it("every menu page exists", () => {
+    expect(menuPages.map((page) => page.href).filter((href) => !resolves(href))).toEqual([]);
   });
 
-  it("gives every group at least one visible link", () => {
-    for (const section of sidebarSections) {
-      expect(section.links.some((link) => !link.hidden)).toBe(true);
-    }
+  it("every bell link opens a page, with and without its ids", () => {
+    const id = "3f0f6a0e-6a39-4a1b-9f3c-0d2a6c1b7e55";
+    const data = { productId: id, orderId: id, referrerId: id, requestId: id, count: 1 };
+    const hrefs = ADMIN_NOTIFICATION_TYPES.flatMap((type) => [
+      adminNotificationHref({ type, sellerId: id, storeId: id, data }),
+      adminNotificationHref({ type, sellerId: null, storeId: null, data: {} }),
+    ]);
+    expect(hrefs.filter((href) => href === null || !resolves(href))).toEqual([]);
   });
 
-  it("has unique section keys and a pinned Overview", () => {
-    expect(new Set(sidebarSections.map((section) => section.key)).size).toBe(sidebarSections.length);
-    expect(sidebarSections[0]?.key).toBe(PINNED_SECTION_KEY);
-  });
-
-  it("has no link to a removed page", () => {
-    const hrefs = allLinks.map((link) => link.href);
-    for (const removed of ["/templates", "/sections", "/external-orders", "/pricing-calculator"]) {
-      expect(hrefs).not.toContain(removed);
-    }
-  });
-
-  it("does not render a hidden link", () => {
-    expect(visibleSections(WITH_HIDDEN).flatMap((section) => section.links.map((link) => link.href))).toEqual(["/shown"]);
+  it("does not take a made-up address for a page", () => {
+    expect(resolves("/nothing-here")).toBe(false);
+    expect(resolves("/sellers/1/2")).toBe(false);
   });
 });
 
 describe("active link", () => {
-  it("matches home only exactly", () => {
-    expect(isActiveHref("/", "/")).toBe(true);
-    expect(isActiveHref("/orders", "/")).toBe(false);
+  it("every page lights exactly one link", () => {
+    const dashboard = routes.filter(({ group, route }) => group === "(dashboard)" && route !== "/integration-errors");
+    for (const { route } of dashboard) {
+      const pathname = route.replace(/\[[^\]]+\]/g, "abc");
+      const active = activePage(pathname);
+      expect(active, pathname).not.toBeNull();
+      expect(links.filter((entry) => entry === active!.link), pathname).toHaveLength(1);
+    }
   });
 
-  it("matches child routes", () => {
-    expect(activeHref("/fulfillment/abc")).toBe("/fulfillment");
-    expect(activeHref("/sellers/123")).toBe("/sellers");
+  it("a link covers all its pages and what is under them", () => {
+    const expected: Record<string, string> = {
+      "/": "home",
+      "/account-deletions": "todo",
+      "/store-top-ups": "wallets",
+      "/wallets/sellers/1": "wallets",
+      "/fulfillment/abc": "shipping",
+      "/fulfillment/plans": "shipping",
+      "/integrations": "apps",
+      "/app-requests": "apps",
+      "/media-buyers": "marketing",
+      "/mate-questions": "ai",
+      "/theme-requests/1": "roadmap",
+      "/brands": "categories",
+      "/affiliate/1": "referrals",
+      "/tallaby-pay/payouts": "tallabyPay",
+      "/system": "health",
+    };
+    for (const [pathname, key] of Object.entries(expected)) expect(activePage(pathname)?.link.key, pathname).toBe(key);
   });
 
-  it("never matches a hidden link", () => {
-    expect(activeHref("/hidden", WITH_HIDDEN)).toBeNull();
-  });
-
-  it("does not match a sibling that only shares a prefix", () => {
+  it("does not match a sibling that only shares a prefix, or an unknown page", () => {
     expect(isActiveHref("/stores-archive", "/stores")).toBe(false);
+    expect(isActiveHref("/orders", "/")).toBe(false);
+    expect(activePage("/nothing-here")).toBeNull();
   });
 });
 
-describe("groups", () => {
-  it("finds the group of the active page", () => {
-    expect(activeSectionKey("/stores/abc")).toBe("stores");
-    expect(activeSectionKey("/wallets/sellers/1")).toBe("money");
-    expect(activeSectionKey("/")).toBe("overview");
-    expect(activeSectionKey("/hidden", WITH_HIDDEN)).toBeNull();
+describe("shared tab bars", () => {
+  const PAIRS = [
+    ["/categories", "/brands"],
+    ["/wallets", "/store-top-ups"],
+    ["/referrals", "/affiliate"],
+    ["/shipping", "/fulfillment"],
+    ["/integrations", "/app-requests"],
+    ["/ad-requests", "/media-buyers"],
+    ["/ai-usage", "/mate-questions"],
+    ["/roadmap", "/theme-requests"],
+  ];
+
+  it("joins exactly the pages that share a link, and shows on each of them", () => {
+    expect(links.filter((entry) => entry.pages.length > 1).map((entry) => entry.pages.map((page) => page.href))).toEqual(PAIRS);
+    for (const pair of PAIRS) for (const href of pair) expect(sectionTabs(href)?.pages.map((page) => page.href)).toEqual(pair);
   });
 
-  it("sums only visible badge counts", () => {
-    const sales = sidebarSections.find((section) => section.key === "sales")!;
-    const counts = { ...EMPTY_SIDEBAR_COUNTS, pendingOrders: 3, unremindedCarts: 2, pendingSellers: 9 };
-    expect(sectionCount(sales, counts)).toBe(5);
+  it("is not on detail pages or pages of their own", () => {
+    for (const href of ["/", "/orders", "/todo", "/account-deletions", "/fulfillment/abc", "/fulfillment/plans", "/affiliate/1", "/wallets/sellers/1", "/theme-requests/1", "/referrals/1"]) {
+      expect(sectionTabs(href), href).toBeNull();
+    }
   });
 });
 
-describe("Tallaby Pay link (F-100g)", () => {
-  it("sits under Money with the queue badge", () => {
-    const money = sidebarSections.find((section) => section.key === "money")!;
-    const link = money.links.find((l) => l.key === "tallabyPay");
-    expect(link).toMatchObject({ href: "/tallaby-pay", countKey: "tallabyPayQueue" });
-    expect(link?.hidden).toBeFalsy();
-    expect(activeHref("/tallaby-pay/payouts")).toBe("/tallaby-pay");
+describe("badges", () => {
+  it("count only work someone must do, and To do counts all of it", () => {
+    const counts = { top_up: 3, theme_request: 2, app_request: 1, integration: 4, account_deletion: 5, domain: null };
+    expect(linkCount(link("wallets"), counts)).toBe(3);
+    expect(linkCount(link("apps"), counts)).toBe(5);
+    expect(linkCount(link("domains"), counts)).toBe(0);
+    expect(linkCount(link("todo"), counts)).toBe(15);
+    for (const key of ["customers", "carts", "orders", "stores"]) expect(link(key).pages.every((page) => !page.todo), key).toBe(true);
+  });
+
+  it("each type is counted on one page besides To do, or handled from To do", () => {
+    const owners = (type: string) =>
+      menuPages.filter((page) => page.href !== "/todo" && (page.todo as readonly string[] | undefined)?.includes(type)).length;
+    for (const type of TODO_TYPES) expect(owners(type), type).toBe(type === "account_deletion" ? 0 : 1);
+  });
+
+  it("a closed group shows the sum of its links", () => {
+    const section = sidebarSections.find((entry) => entry.key === "services")!;
+    expect(sectionCount(section, { integration: 2, ad_request: 1, fulfillment: null, seller: 9 })).toBe(3);
+  });
+});
+
+describe("titles", () => {
+  it("each page sets its browser tab title and shows the menu's title", () => {
+    for (const page of menuPages) {
+      const dir = path.join(APP, "(dashboard)", page.href.slice(1));
+      const source = ["page.tsx", "layout.tsx"]
+        .map((file) => path.join(dir, file))
+        // The root layout is every page's.
+        .filter((file) => existsSync(file) && !(page.href === "/" && file.endsWith("layout.tsx")))
+        .map((file) => readFileSync(file, "utf8"))
+        .join("\n");
+      expect(source, page.href).toMatch(new RegExp(`pageMetadata\\(['"]${page.href}['"]\\)`));
+      const shown = source.includes(`menuPage("${page.href}").title`) || source.includes(`title="${page.title}"`) || source.includes(`>${page.title}</h1>`);
+      expect(shown, page.href).toBe(true);
+    }
+  });
+
+  it("the browser tab title is the page's, the layout adds the rest", () => {
+    expect(pageMetadata("/store-top-ups")).toEqual({ title: "Top-ups to review" });
+    expect(() => menuPage("/nothing-here")).toThrow();
   });
 });

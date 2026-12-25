@@ -4,7 +4,9 @@ import { listRoadmapCardsForAdmin, type AdminRoadmapCard } from "@workspace/lib/
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { TableSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
 import { RoadmapAdmin } from "./roadmap-admin.client";
+import { pageMetadata } from "../_components/layout/sidebar.config";
 
+export const metadata = pageMetadata("/roadmap");
 export const instant = true;
 
 /**

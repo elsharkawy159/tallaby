@@ -14,6 +14,7 @@ import { STORE_PRODUCTS_PAGE_SIZE, STORE_PRODUCT_STATUS_FILTERS, parseStoreProdu
 import { AddStoreProductButton, StoreProductRowActions } from "./store-products.client";
 import { TableSkeleton } from "../../../_components/skeletons/page-skeletons";
 
+export const metadata = { title: "Store products" };
 export const instant = true;
 
 interface PageProps {

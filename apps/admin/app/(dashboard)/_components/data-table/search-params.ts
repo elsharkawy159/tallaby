@@ -43,6 +43,15 @@ function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
+/** Every param but `param` and the page, for a tab link that sets `param` (`UrlTabs` `keep`). */
+export function paramsWithout(searchParams: RawSearchParams, param: string): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(searchParams)
+      .filter(([key]) => key !== param && key !== PAGE_PARAM)
+      .map(([key, value]) => [key, Array.isArray(value) ? value.join(LIST_SEPARATOR) : (value ?? "")])
+  );
+}
+
 export function parseList(value: string | string[] | undefined): string[] {
   const raw = Array.isArray(value) ? value.join(LIST_SEPARATOR) : value;
   if (!raw) return [];

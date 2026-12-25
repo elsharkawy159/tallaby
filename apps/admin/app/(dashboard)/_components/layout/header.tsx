@@ -1,26 +1,21 @@
 'use client'
 
-import { usePathname } from 'next/navigation'
 import { ThemeSwitcher } from '@/components/theme-switcher'
 import { InstallAppButton } from '@/components/install-app-button'
 import { UserNav } from './user-nav'
 import { NotificationBell } from './notification-bell'
-import { getPageTitleFromPathname } from './header.lib'
+import { CommandSearch } from './command-search.client'
 import { MobileNavTrigger } from './mobile-nav'
 import type { AdminUser } from '@/lib/auth/middleware-types'
 
+/** The top bar: menu button, search, alerts and account. Each page shows its own title. */
 export default function Header({ user }: { user: AdminUser }) {
-  const pathname = usePathname()
-  const pageTitle = getPageTitleFromPathname(pathname)
-
   return (
     <header className="border-b border-border bg-background">
       <div className="flex h-16 items-center justify-between gap-2 px-3 sm:gap-4 sm:px-4">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <MobileNavTrigger />
-          <h1 className="truncate text-lg font-semibold tracking-tight sm:text-xl">
-            {pageTitle}
-          </h1>
+          <CommandSearch />
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <InstallAppButton />

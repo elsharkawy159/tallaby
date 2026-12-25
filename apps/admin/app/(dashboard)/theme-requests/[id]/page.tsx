@@ -11,6 +11,7 @@ import { formatWhen, STATUS_LABELS } from "../theme-requests.lib";
 import { ThemeRequestForm } from "./theme-request-form.client";
 import { DetailSkeleton } from "../../_components/skeletons/page-skeletons";
 
+export const metadata = { title: "Theme request" };
 export const instant = true;
 
 /** One theme request (ROADMAP.md F-77): what the seller sent, and the status and reply form. */

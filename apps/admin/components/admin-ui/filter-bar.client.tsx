@@ -111,6 +111,7 @@ export function FilterControls({
               selected={values}
               single={filter.type === "select"}
               allLabel={filter.type === "select" ? filter.allLabel : undefined}
+              defaultValue={filter.type === "select" ? filter.defaultValue : undefined}
               facets={getFacets?.(filter)}
               onChange={(next) => setValue(filter, next)}
             />

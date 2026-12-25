@@ -11,6 +11,7 @@ import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { DetailSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
 import { ReverseButton } from "../referrals-admin.client";
 
+export const metadata = { title: "Referrer" };
 export const instant = true;
 
 const day = (iso: string | null) =>

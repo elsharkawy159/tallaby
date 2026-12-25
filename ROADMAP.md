@@ -2134,7 +2134,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-154 Store products page with filters — P1 · Owner request 2026-12-25
 
 **What:** every store's `/products` page gets filters (category, price, colour, size, brand, rating, on sale, in stock) with counts, as a side column or a top bar, drawn from the theme's design system. Spec `docs/superpowers/specs/2026-12-25-store-products-page-design.md`, plan `docs/superpowers/plans/2026-12-25-store-products-page.md`.
-**Status:** [Planned] 2026-12-25: design approved (one shared page styled by each theme); plan waits for the owner's review. No migration.
+**Status:** [Built, not deployed] 2026-12-25 (§7). No migration.
 
 - **F-154a · P1** Filter logic.
 - **F-154b · P1** Cached product index per store.
@@ -2449,7 +2449,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-25 | "make separated edit with AI page, to be simple just for editing website with AI like we have in the past, chat on side and the store preview on the other side and find the gaps of edit with AI and fix them, make it very professional and advanced" | F-153 | **Built** 2026-12-25 on `main`, not deployed; no migration |
 | 2026-12-24 | "Check our Paymob integration for our dashboard wallet top-up and work on integrating Paymob with the Dashboard wallet top-up instead of Kashier, don't remove Kashier but we need to switch between, so make paymob ready and tell me what .env variables you need" | Wallet top-ups (P6-09/P6-10): Paymob beside Kashier, switched by the dashboard env `TOP_UP_PROVIDER` | **Built** 2026-12-24 (no migration; not deployed; still on Kashier until the env is set) |
 | 2026-12-24 | "Make tallaby Pay to be available on Basic and pro plans only, unavailable for free plan but for users who activated it and on free plan, keep them on Tallaby pay no problem don't deactivate it for them" | F-100k | **Built** 2026-12-24 (no migration; not deployed) |
-| 2026-12-25 | "I need to make /products page to be more advanced, Filters side bar column, etc and to be added to each theme we have to relate to the theme design system"; then "A" (one page styled by each theme) | F-154 | **Planned** 2026-12-25 |
+| 2026-12-25 | "I need to make /products page to be more advanced, Filters side bar column, etc and to be added to each theme we have to relate to the theme design system"; then "A" (one page styled by each theme) | F-154 | **Built** 2026-12-25 (no migration; not deployed) |
 | 2026-12-25 | "Redis & BullMQ Integration Plan"; then "Yes you can start phases 0 and continue. Yes BullMQ will run on Redis. No need for daily google sheets export … do the recommendations … don't push to live, just keep things committed" | F-155 | **Built** 2026-12-25 on `main`, not deployed; migration 0219 not applied |
 | 2026-12-25 | "investigate and check our admin project mapping, pages, functionalities, sidebar, design … Fix the analytics page … Fix the admin project top-ups … should disregard my test top-ups from seller@tallaby.com … make a plan to refact our admin project to improve its design, design system, components design, system design … use our reusable components where possible" | F-156 | **In progress** 2026-12-25: fixes F-156a built, not deployed; plan approved ("approved … do what you recommend") |
 | 2026-12-25 | "Website Editor AI Feedback: Make response to be concised, and don't repeat أهلاً بك! ... each time … he should take the action directly and suggest some images from Pexels in the chat (image preview directly) or ask user to upload the image in the chat … not just inform user how to do it but Take the action directly" | F-142 (F-142y) | **Built** 2026-12-25 on `main`, not deployed; no migration |
@@ -2750,17 +2750,17 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-156a Analytics page, test top-ups, Orders total — 2026-12-25, not deployed; not viewed signed in
 - [x] F-156b Audit and permission checks on every catalog and order change; order delete rule; switched-off pages removed — 2026-12-25, not deployed (6b6827d8f, 973c23c9d)
 - [x] F-156c Admin kit and guide; Home, Analytics and Stores on it; online orders count once paid — 2026-12-25, not deployed
-- [ ] F-156d Menu, tab bars, To do, search
-- [ ] F-156e List pages
+- [x] F-156d Menu (28 links), shared tab bars, To do, account deletions, search — 2026-12-25, not deployed
+- [ ] F-156e List pages: Sellers, Customers, Domains, Audit, Orders, Carts, Coupons and Payments done 2026-12-25; Products, Categories, Brands and Wallets left
 - [ ] F-156f Detail pages
 - [ ] F-156g Review queues and settings pages
-- [ ] F-154a Filter logic
-- [ ] F-154b Cached product index per store
-- [ ] F-154c Filtered results, links and SEO
-- [ ] F-154d Liquid themes keep their own product card on `/products`
-- [ ] F-154e Seller setting and theme default layout
-- [ ] F-154f The page: side column, top bar, phone sheet
-- [ ] F-154g Theme preview, docs, changelog on go-live
+- [x] F-154a Filter logic — 2026-12-25, not deployed (5faa8f19e)
+- [x] F-154b Cached product index per store — 2026-12-25, not deployed (d267b11bf)
+- [x] F-154c Filtered results, links and SEO — 2026-12-25, not deployed (13e672d65, 23ac04384)
+- [x] F-154d Liquid themes keep their own product card on `/products` — 2026-12-25, not deployed (a410a4f6c)
+- [x] F-154e Seller setting and theme default layout — 2026-12-25, not deployed (5faa8f19e, 68ff60fdb)
+- [x] F-154f The page: side column, top bar, phone sheet — 2026-12-25, not deployed (b3ecdd04b)
+- [x] F-154g Theme preview, docs, changelog entry — 2026-12-25, not deployed
 
 **P2 / P3**
 
@@ -3149,6 +3149,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Cost:** one live turn of «غير صور الأقسام» on a code section: $0.00428 (16,162 in, 161 out).
 - **Left:** try both chats signed in; changelog entry on the day it goes live.
 
+### 2026-12-25 — F-156d/e Admin: menu, To do, search, first list pages (no migration; not deployed)
+
+- **Menu:** 34 links became 28 with no address changed; related pages share a tab bar; one title per page. Badges only for work someone must do.
+- **To do** (`/todo`): 16 kinds of waiting work, oldest first; a failing source hides only its own rows. **Account deletions** (`/account-deletions`) lists the requests of F-140c, read-only. **Search** (Ctrl K): pages, sellers, stores, orders.
+- **Lists:** Sellers, Customers (registered by default, guests one filter away), Domains, Audit, Orders (guest phone search, no made-up emails, revenue by the counted-order rule, a question before Cancel and Mark as paid), Carts, Coupons, Payments (without Tallaby's test account).
+- **Removed, never worked:** Add seller; Verify and Suspend in the customer menu.
+- **Checked:** 324 admin tests, 248 library tests, 51 database tests on a local Postgres (in CI). Not viewed signed in.
+
 ### 2026-12-25 — F-156b/c Admin: safe changes, cleanup, component kit (no migration; not deployed)
 
 - **Safety:** every order, product, category, brand, coupon, review and affiliate change checks its permission and writes an audit row in the same transaction. An order with payment, refund, payout, wallet or Tallaby Pay records can't be deleted. "Delete selected" and "Approve all pending" had never worked (`= ANY(array)`); they do now. 12 integration tests on a real Postgres, added to CI.
@@ -3206,6 +3214,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 - The search, account, language, theme and app buttons sit in the middle of their box in every store's header (`elements/render.tsx`): the kit's 44px box held the search icon at its top. Fixed in the renderer, so saved headers get it too.
 - A code section's link to the shop page that is named "search" (elhamdequipment's own header) opens the search panel instead of `/products` (`CodeSearchLinks`, `code-search-link.lib.ts`). No migration, no seller data changed.
+
+### 2026-12-25 — F-154 Store products page with filters, built (no migration; not deployed)
+
+- **Built:** `/products` of every store with a builder site gets filters with counts (category, price, colour, size, brand, rating, on sale, in stock) as a side column or a top bar, and a sheet on phones, in the theme's own colours, fonts and product card. Setting: Store settings › General › **Products page filters** (`stores.settings.shopFilters`, default: the theme's).
+- **Theme gallery preview:** its `/products` uses the same page parts (`ShopCatalogView`) on the demo store's products; no database reads. Filter addresses keep the preview's `?edition=` (`withQuery`).
+- **Docs and changelog:** products/products-page (new) and settings/general, ar + en; changelog entry `products-page-filters`. **On the deploy day:** set its `date` in both languages to that day and this feature's Status to Live.
+- **Known limits:** a store with more than 5,000 products gets no filters; a colour spelled two ways ("ذهبي", "دهبي") is listed twice; with JavaScript switched off the products and filters stay on their placeholders.
 
 ### 2026-12-25 — F-154 Store products page with filters: spec and plan (docs only)
 

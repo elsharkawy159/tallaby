@@ -150,8 +150,9 @@ export function adminNotificationHref(
   switch (n.type) {
     case "seller_created":
     case "store_deleted":
-    case "account_deletion_requested":
       return n.sellerId ? `/sellers/${encodeURIComponent(n.sellerId)}` : "/sellers";
+    case "account_deletion_requested":
+      return "/account-deletions";
     case "store_created":
     case "store_published":
     case "store_unpublished":

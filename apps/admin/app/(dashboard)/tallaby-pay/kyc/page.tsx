@@ -8,6 +8,7 @@ import { EmptyState, LoadError, Tone, ViewLinks } from "../tallaby-pay.ui";
 import { KycActions } from "./kyc.client";
 import { TableSkeleton } from "../../_components/skeletons/page-skeletons";
 
+export const metadata = { title: "Identity checks" };
 export const instant = true;
 
 const VIEWS = { submitted: "To review", reviewed: "Reviewed (latest 100)" } as const;

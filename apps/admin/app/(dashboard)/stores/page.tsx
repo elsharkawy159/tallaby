@@ -46,7 +46,9 @@ import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { AdminPager, buildHref } from "../_components/admin-pager";
 import { SORT_PARAM, parseSortParam } from "../_components/admin-table/admin-table.lib";
 import { AiStoreBadge } from "../_components/entity/ai-store-badge";
+import { pageMetadata } from "../_components/layout/sidebar.config";
 
+export const metadata = pageMetadata("/stores");
 export const instant = true;
 
 interface PageProps {

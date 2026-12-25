@@ -376,6 +376,8 @@ function ServerDataTable<TData, TValue>({
 /** Id of the checkbox column (data-table-select-column.tsx). */
 const SELECT_COLUMN = "select";
 
+const STICKY_CLASS = "sm:sticky sm:right-0 sm:bg-card sm:shadow-[-1px_0_0_var(--border)]";
+
 /** The column's name for the phone layout; none for the row menu. */
 function columnLabel<TData>(column: Column<TData>): string | undefined {
   if (column.id === "actions") return undefined;
@@ -435,7 +437,14 @@ function DataTableShell<TData>({
                 {headerGroup.headers.map((header) => (
                   <TableHead
                     key={header.id}
-                    className={headClass(header.column.getCanSort() || header.column.id === SELECT_COLUMN)}
+                    className={headClass(
+                      header.column.getCanSort() || header.column.id === SELECT_COLUMN,
+                      cn(
+                        header.column.columnDef.meta?.align === "end" &&
+                          "text-right [&>div]:justify-end [&_button]:-mr-3 [&_button]:ml-0",
+                        header.column.columnDef.meta?.sticky && STICKY_CLASS
+                      )
+                    )}
                   >
                     {header.isPlaceholder
                       ? null
@@ -463,7 +472,13 @@ function DataTableShell<TData>({
                       <TableCell
                         key={cell.id}
                         data-label={isCheck || isTitle ? undefined : columnLabel(cell.column)}
-                        className={cellClass(isCheck ? "check" : isTitle ? "title" : "line")}
+                        className={cellClass(
+                          isCheck ? "check" : isTitle ? "title" : "line",
+                          cn(
+                            cell.column.columnDef.meta?.align === "end" && "text-right tabular-nums",
+                            cell.column.columnDef.meta?.sticky && STICKY_CLASS
+                          )
+                        )}
                       >
                         <div className={cn("min-w-0", isCheck && "flex")}>
                           {flexRender(

@@ -6,6 +6,7 @@ import {
   orderStatus,
   paymentStatus,
   productStatus,
+  sellerStatus,
   walletPayoutStatus,
   walletStatus,
   walletTopUpStatus,
@@ -19,6 +20,7 @@ const ENUMS: [StatusKind, readonly string[]][] = [
   ["topUp", walletTopUpStatus.enumValues],
   ["payout", walletPayoutStatus.enumValues],
   ["product", productStatus.enumValues],
+  ["seller", sellerStatus.enumValues],
   ["request", [...adRequestStatus.enumValues, ...fulfillmentServiceStatus.enumValues, ...fulfillmentReviewStatus.enumValues]],
   // CHECK constraints in the schema, which carry no enum object.
   ["site", ["draft", "published", "unpublished"]],

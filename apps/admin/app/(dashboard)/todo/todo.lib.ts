@@ -1,0 +1,142 @@
+import type { TodoItem, TodoType } from "@workspace/lib/admin";
+import { date, money } from "@/components/admin-ui/format";
+import { buildHref } from "../_components/admin-pager";
+import { PROVIDER_LABELS } from "../stores/stores.lib";
+import { topUpProviderLabel } from "../wallets/store-wallets.lib";
+
+/** Admin › To do: its tabs, and what each row says and opens. Pure. */
+
+export const TODO_PAGE_SIZE = 25;
+
+/** Types whose page only opens for `canManageUsers`; the others open for every admin. */
+export const MANAGER_TYPES: ReadonlySet<TodoType> = new Set<TodoType>([
+  "top_up",
+  "pay_payout",
+  "pay_refund",
+  "pay_kyc",
+  "theme_request",
+  "app_request",
+  "media_buyer",
+  "media_buyer_report",
+]);
+
+/** `?type=`, and the rows of Home's "Needs attention". Every type is in exactly one tab. */
+export const TODO_TABS = [
+  { key: "top-ups", label: "Top-ups", types: ["top_up"] },
+  { key: "tallaby-pay", label: "Tallaby Pay", types: ["pay_payout", "pay_refund", "pay_kyc"] },
+  { key: "referrals", label: "Referral withdrawals", types: ["referral_payout"] },
+  { key: "account-deletions", label: "Account deletions", types: ["account_deletion"] },
+  { key: "domains", label: "Domains", types: ["domain"] },
+  { key: "integrations", label: "Integrations", types: ["integration"] },
+  { key: "fulfillment", label: "Fulfillment", types: ["fulfillment"] },
+  { key: "ads", label: "Ad campaigns", types: ["ad_request"] },
+  { key: "media-buyers", label: "Media buyers", types: ["media_buyer", "media_buyer_report"] },
+  { key: "themes", label: "Theme requests", types: ["theme_request"] },
+  { key: "apps", label: "App requests", types: ["app_request"] },
+  { key: "products", label: "Products", types: ["product"] },
+  { key: "sellers", label: "Sellers", types: ["seller"] },
+] as const satisfies readonly { key: string; label: string; types: readonly TodoType[] }[];
+
+export type TodoTabKey = "all" | (typeof TODO_TABS)[number]["key"];
+
+/** What a type is called on its row. */
+export const TODO_LABELS: Record<TodoType, string> = {
+  top_up: "Top-up",
+  pay_payout: "Withdrawal",
+  pay_refund: "Refund",
+  pay_kyc: "Identity check",
+  referral_payout: "Referral withdrawal",
+  account_deletion: "Account deletion",
+  theme_request: "Theme request",
+  app_request: "App request",
+  media_buyer: "Media buyer",
+  media_buyer_report: "Media buyer report",
+  ad_request: "Ad campaign",
+  fulfillment: "Fulfillment",
+  domain: "Domain",
+  integration: "Integration",
+  product: "Product",
+  seller: "Seller",
+};
+
+/** What its time means when it isn't how long the row has waited. */
+export const SINCE_LABELS: Partial<Record<TodoType, string>> = { domain: "Last checked", integration: "Last changed" };
+
+const text = (value: unknown): string => (typeof value === "string" ? value : typeof value === "number" ? String(value) : "");
+
+/** One plain line: what is waiting. */
+export function describeTodo({ type, data }: Pick<TodoItem, "type" | "data">): string {
+  const amount = data.amount == null ? "" : money(text(data.amount));
+  const order = text(data.orderNumber) && `order ${text(data.orderNumber)}`;
+  switch (type) {
+    case "top_up":
+      return [amount, text(data.method) && `by ${topUpProviderLabel(text(data.method))}`].filter(Boolean).join(" ") || "Transfer to check";
+    case "pay_payout":
+    case "referral_payout":
+      return `${amount} to pay out`;
+    case "pay_refund":
+      return [amount, "to refund", order && `for ${order}`, data.paidTwice === true && "(paid twice)"].filter(Boolean).join(" ");
+    case "pay_kyc":
+      return "Legal name and ID to check";
+    case "account_deletion":
+      return `Delete the account after ${date(text(data.purgeAfter))}`;
+    case "theme_request":
+      return text(data.description) || "Photos only";
+    case "app_request":
+      return `Asked for ${text(data.app).replaceAll("_", " ") || "an app"}`;
+    case "media_buyer":
+      return "Profile to review";
+    case "media_buyer_report":
+      return `Reported ${text(data.buyer) || "a media buyer"}`;
+    case "ad_request":
+      return `${amount} campaign to review`;
+    case "fulfillment":
+      return data.services === 1 ? "1 service asked for" : `${text(data.services)} services asked for`;
+    case "domain":
+      return `${text(data.domain)} isn't working`;
+    case "integration":
+      return `${PROVIDER_LABELS[text(data.provider)] ?? text(data.provider)} stopped with an error`;
+    case "product":
+      return text(data.title) || "Product with no name";
+    case "seller":
+      return "Account waiting for approval";
+  }
+}
+
+/** The page that handles it, showing only this item where that page can. */
+export function todoHref({ type, id, sellerId, subdomain, data }: Pick<TodoItem, "type" | "id" | "sellerId" | "subdomain" | "data">): string {
+  switch (type) {
+    case "top_up":
+      return "/store-top-ups";
+    case "pay_payout":
+      return "/tallaby-pay/payouts";
+    case "pay_refund":
+      return "/tallaby-pay/refunds";
+    case "pay_kyc":
+      return "/tallaby-pay/kyc";
+    case "referral_payout":
+      return "/referrals";
+    case "account_deletion":
+      return "/account-deletions";
+    case "theme_request":
+      return `/theme-requests/${id}`;
+    case "app_request":
+      return "/app-requests";
+    case "media_buyer":
+      return "/media-buyers";
+    case "media_buyer_report":
+      return "/media-buyers?tab=reports";
+    case "ad_request":
+      return buildHref("/ad-requests", { status: "pending", seller: sellerId });
+    case "fulfillment":
+      return `/fulfillment/${id}`;
+    case "domain":
+      return buildHref("/domains", { status: "failed", q: text(data.domain) });
+    case "integration":
+      return buildHref("/integrations", { tab: "errors", provider: text(data.provider), q: subdomain });
+    case "product":
+      return `/products/${id}`;
+    case "seller":
+      return `/sellers/${id}`;
+  }
+}

@@ -20,20 +20,20 @@ import {
 } from "@workspace/ui/components/collapsible";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { EntityAvatar } from "../entity/entity-avatar";
-import type { SidebarCounts, SidebarProps, SidebarUser } from "./sidebar.types";
+import type { TodoCounts } from "@workspace/lib/admin";
+import type { SidebarProps, SidebarUser } from "./sidebar.types";
 import { SIDEBAR_COUNT_BADGE_CLASS } from "./sidebar.types";
 import { useMobileNav } from "./mobile-nav";
 import {
   PINNED_SECTION_KEY,
-  activeHref,
-  activeSectionKey,
+  activePage,
+  linkCount,
+  linkHref,
   sectionCount,
-  visibleSections,
+  sidebarSections,
   type SidebarLink,
 } from "./sidebar.config";
 import { useSidebarGroups } from "./sidebar-groups.client";
-
-const sections = visibleSections();
 
 export default function Sidebar({ counts, user }: SidebarProps) {
   const [expanded, setExpanded] = useState(true);
@@ -50,14 +50,15 @@ export default function Sidebar({ counts, user }: SidebarProps) {
       >
         <div className="flex items-center justify-between border-b border-sidebar-border p-4 py-3.5">
           {expanded ? (
-            <h1 className="text-xl font-bold text-primary">Admin</h1>
+            <p className="truncate text-lg font-bold text-primary">Tallaby Admin</p>
           ) : (
-            <h1 className="mx-auto text-xl font-bold text-primary">A</h1>
+            <p className="mx-auto text-xl font-bold text-primary">T</p>
           )}
           <Button
             variant="ghost"
             size="icon"
             className="ml-auto"
+            aria-label={expanded ? "Collapse the menu" : "Expand the menu"}
             onClick={() => setExpanded(!expanded)}
           >
             {expanded ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
@@ -76,8 +77,8 @@ export default function Sidebar({ counts, user }: SidebarProps) {
           className="w-72 max-w-[85vw] gap-0 bg-sidebar p-0 text-sidebar-foreground lg:hidden"
         >
           <SheetHeader className="border-b border-sidebar-border p-4">
-            <SheetTitle className="text-xl font-bold text-primary">
-              Admin
+            <SheetTitle className="text-lg font-bold text-primary">
+              Tallaby Admin
             </SheetTitle>
           </SheetHeader>
           <ScrollArea className="min-h-0 flex-1">
@@ -94,19 +95,20 @@ function SidebarNav({
   counts,
   expanded,
 }: {
-  counts: SidebarCounts;
+  counts: TodoCounts;
   expanded: boolean;
 }) {
   const pathname = usePathname();
-  const current = activeHref(pathname, sections);
-  const activeKey = activeSectionKey(pathname, sections);
+  const active = activePage(pathname);
+  const current = active?.link.key ?? null;
+  const activeKey = active?.section.key ?? null;
   const groups = useSidebarGroups(activeKey);
 
   // The collapsed icon rail stays flat: every icon, groups split by a rule.
   if (!expanded) {
     return (
       <nav className="p-2" aria-label="Admin">
-        {sections.map((section, index) => (
+        {sidebarSections.map((section, index) => (
           <div key={section.key}>
             {index > 0 && <div className="mx-2 my-2 h-px bg-sidebar-border" />}
             <LinkList links={section.links} counts={counts} current={current} expanded={false} />
@@ -118,7 +120,7 @@ function SidebarNav({
 
   return (
     <nav className="space-y-1 p-2" aria-label="Admin">
-      {sections.map((section) => {
+      {sidebarSections.map((section) => {
         if (section.key === PINNED_SECTION_KEY) {
           return (
             <div key={section.key} className="pb-1">
@@ -176,19 +178,19 @@ function LinkList({
   expanded,
 }: {
   links: SidebarLink[];
-  counts: SidebarCounts;
+  counts: TodoCounts;
   current: string | null;
   expanded: boolean;
 }) {
   return (
     <ul className="flex flex-col gap-0.5">
       {links.map((link) => {
-        const active = current === link.href;
-        const count = link.countKey ? counts[link.countKey] : 0;
+        const active = current === link.key;
+        const count = linkCount(link, counts);
         return (
           <li key={link.key}>
             <Link
-              href={link.href}
+              href={linkHref(link)}
               title={expanded ? undefined : link.title}
               aria-current={active ? "page" : undefined}
               className={cn(
@@ -214,14 +216,14 @@ function LinkList({
                   <Badge
                     variant="secondary"
                     className={SIDEBAR_COUNT_BADGE_CLASS}
-                    title={link.countLabel}
+                    title="Waiting on the team"
                   >
                     {count.toLocaleString()}
                   </Badge>
                 ) : (
                   <span
                     className="absolute top-1 right-1 size-2 rounded-full bg-destructive"
-                    aria-label={link.countLabel}
+                    aria-label={`${count} waiting on the team`}
                   />
                 ))}
             </Link>

@@ -54,6 +54,14 @@ export default function CouponsPage({ searchParams }: PageProps) {
 }
 ```
 
+## Menu, titles and To do
+
+`app/(dashboard)/_components/layout/sidebar.config.ts` is the one list of pages. The sidebar, the shared tab bars, titles, browser tabs and the search (Ctrl K) read it.
+
+- **A new page** gets an entry there and `export const metadata = pageMetadata("/its-address")`; its heading is `menuPage("/its-address").title`. A detail page sets `metadata = { title: "Order" }`. Tests check that every page lights one link and every bell link opens a page.
+- **Pages that belong together** share one link: list them in its `pages`. The layout then shows their tab bar under the top bar, on those addresses only. A page's own `UrlTabs` stay on the page.
+- **A badge counts work someone must do**, nothing else. Give the page its `todo` types. A new kind of work is a type in `packages/lib/src/admin/todo.lib.ts` with its one query in `todo.server.ts` (its count and rows both come from it), and a line in `app/(dashboard)/todo/todo.lib.ts`.
+
 ## Parts
 
 **`AdminPage`**: title, description, actions, page tabs, width.
@@ -92,7 +100,7 @@ export default function CouponsPage({ searchParams }: PageProps) {
 <Pill tone="success">First top-up</Pill>
 ```
 
-**`FilterBar`**: search and filters in the URL, plus Clear. A filter's `id` is its param. `select` writes one value, `multi` (default) a comma list, `dateRange` writes `<id>From` and `<id>To`. More than 7 options get a search box.
+**`FilterBar`**: search and filters in the URL, plus Clear. A filter's `id` is its param. `select` writes one value, `multi` (default) a comma list, `dateRange` writes `<id>From` and `<id>To`. More than 7 options get a search box. A `select` with a `defaultValue` shows what applies while the param is absent (Customers: `Account: Registered`).
 
 ```tsx
 <FilterBar
@@ -101,7 +109,7 @@ export default function CouponsPage({ searchParams }: PageProps) {
 />
 ```
 
-**`DataTable`**: lists with selection, column choice or client sorting; it brings its own filter bar.
+**`DataTable`**: lists with selection, column choice or client sorting; it brings its own filter bar. In a column's `meta`, `align: "end"` puts numbers on the right and `sticky: true` keeps the row menu in view while a wide table scrolls.
 
 ```tsx
 <DataTable columns={columns} data={rows} filterableColumns={filters} serverSide={{ rowCount: total, searchPlaceholder: "Search orders" }} />
@@ -128,7 +136,7 @@ const { key, period } = await readPeriod(searchParams);
 <PeriodNav active={key} baseHref="/analytics" keep={{ tab }} />
 ```
 
-**`EmptyState`, `LoadError`, `PageSkeleton`**: nothing to show, failed to load (with Try again), still loading (`list`, `overview`, `detail`, `form`). Log the error on the server and give `LoadError` a plain sentence.
+**`EmptyState`, `LoadError`, `PageSkeleton`, `StatGridSkeleton`**: nothing to show, failed to load (with Try again), still loading (`list`, `overview`, `detail`, `form`, or a row of numbers). Log the error on the server and give `LoadError` a plain sentence.
 
 ```tsx
 <EmptyState title="No coupons yet." hint="Codes made here work in every store." />
@@ -141,7 +149,14 @@ const { key, period } = await readPeriod(searchParams);
 <ConfirmAction label="Remove" title="Remove this domain?" description="The store goes back to its subdomain." destructive payload={{ domainId }} action={removeDomainAction} />
 ```
 
-**`money`, `number`, `percent`, `date`, `dateTime`, `ago`**:
+**`CopyButton`**, **`RefreshButton`**: copy an order number or a code; load the page's data again, on click and every `everyMinutes`.
+
+```tsx
+<CopyButton value={order.orderNumber} />
+<RefreshButton everyMinutes={10} />
+```
+
+**`money`, `number`, `percent`, `date`, `dateTime`, `time`, `ago`** (`time` goes on a second line under `date` in a narrow table):
 
 ```tsx
 money("1234.50"); // 1,234.50 EGP
