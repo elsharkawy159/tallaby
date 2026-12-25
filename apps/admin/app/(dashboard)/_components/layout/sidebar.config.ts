@@ -1,4 +1,5 @@
 import {
+  Activity,
   Banknote,
   BellRing,
   Globe,
@@ -260,6 +261,8 @@ export const sidebarSections: SidebarSection[] = [
       { key: "blog", title: "Blog", href: "/blog", icon: Newspaper },
       { key: "roadmap", title: "Seller roadmap", href: "/roadmap", icon: MapIcon },
       { key: "audit", title: "Audit log", href: "/audit", icon: History },
+      // After-order work: health, failed work and its on/off switch (F-155, docs/ops/jobs-runbook.md).
+      { key: "system", title: "System", href: "/system", icon: Activity },
       { key: "settings", title: "Settings", href: "/settings", icon: Settings },
     ],
   },

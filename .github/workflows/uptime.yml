@@ -33,6 +33,9 @@ jobs:
             "https://www.tallaby.com/|^[23][0-9][0-9]$"
             "https://dashboard.tallaby.com/|^[23][0-9][0-9]$"
             "https://api.tallaby.com/|^[23][0-9][0-9]$"
+            # After-order work (emails, WhatsApp, download links): 503 when it is
+            # stuck or failing (docs/ops/jobs-runbook.md).
+            "https://api.tallaby.com/api/status|^200$"
             "https://mcp.tallaby.com/.well-known/oauth-protected-resource|^200$"
             # A real store page (the owner's store): on 2026-12-09 every store
             # hung while the hosts above stayed green.

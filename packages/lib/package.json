@@ -280,6 +280,7 @@
       "types": "./src/admin/server.ts",
       "default": "./src/admin/server.ts"
     },
+    "./admin/jobs/server": "./src/admin/jobs-admin.server.ts",
     "./integrations": {
       "types": "./src/integrations/index.ts",
       "default": "./src/integrations/index.ts"

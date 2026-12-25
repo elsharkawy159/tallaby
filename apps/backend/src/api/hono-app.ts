@@ -10,6 +10,7 @@ import tallabyPayWebhookRoutes from "../routes/tallaby-pay";
 import { internal as whatsAppRoutes, webhook as whatsAppWebhookRoutes } from "../routes/whatsapp";
 import { twilioWhatsAppWebhook } from "../routes/twilio-whatsapp";
 import { internalApiAuth } from "../lib/middleware";
+import statusRoutes from "../routes/status";
 
 export const app = new Hono().basePath("/api");
 app.use("/*", cors());
@@ -24,9 +25,10 @@ app.get("/", (c) => {
 /**
  * Provider webhooks authenticate with their own signatures (Paymob HMAC,
  * Resend/Svix), so they must bypass the shared-secret middleware. `c.req.path`
- * includes the `/api` base path, hence matching on the full route.
+ * includes the `/api` base path, hence matching on the full route. `/api/status`
+ * only says whether the after-order work is moving, for the uptime check.
  */
-const PUBLIC_PATHS = ["/api", "/api/"];
+const PUBLIC_PATHS = ["/api", "/api/", "/api/status"];
 const PUBLIC_PATH_PREFIXES = [
   "/api/paymob/webhook",
   "/api/kashier/webhook",
@@ -48,6 +50,7 @@ app.use("*", async (c, next) => {
 
 // Routes
 
+app.route("/status", statusRoutes);
 app.route("/emails", emails);
 app.route("/paymob", paymobRoutes);
 app.route("/kashier", kashierRoutes);

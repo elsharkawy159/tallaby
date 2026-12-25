@@ -121,6 +121,8 @@ export const ADMIN_AUDIT_ACTIONS = [
   // Admin › WhatsApp (0180, F-109; the action check is a pattern, no migration)
   "update_whatsapp_settings",
   "retry_whatsapp_messages",
+  "retry_job",
+  "set_job_outbox",
   "submit_whatsapp_templates",
   // Admin › Tallaby Souq (0195, F-118h; the action check is a pattern, no migration)
   "souq_hide_product",
