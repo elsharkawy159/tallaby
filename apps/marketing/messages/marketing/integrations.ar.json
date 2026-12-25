@@ -60,7 +60,7 @@
       "meta-catalog": { "name": "كتالوج Meta", "description": "رابط ملف منتجات متجرك، تضيفه ملفًا مجدولًا في Commerce Manager." },
       "gmc": { "name": "Google Merchant Center", "description": "رابط ملف منتجات متجرك، تضيفه ملفًا مجدولًا في حسابك على Merchant Center." },
       "tiktok-catalog": { "name": "كتالوج TikTok", "description": "رابط ملف منتجات متجرك، تضيفه ملفًا مجدولًا في كتالوج TikTok." },
-      "sheets": { "name": "Google Sheets", "description": "تصدير يومي لطلباتك إلى جدول على حسابك." },
+      "sheets": { "name": "Google Sheets", "description": "صدّر طلباتك بضغطة إلى جدول على حسابك." },
       "shopify": { "name": "الاستيراد من Shopify", "description": "انقل منتجاتك من متجرك على Shopify، وتصل مسودات تراجعها قبل النشر." },
       "whatsapp": { "name": "رسائل الطلبات على واتساب", "description": "تصل إلى عميلك رسالة مع كل طلب جديد، فيؤكده أو يلغيه بزر. ويمكنك إضافة رسائل حالة الطلب." }
     },

@@ -63,7 +63,7 @@
       "meta-catalog": { "name": "Meta catalog", "description": "A link to your store's product feed, to add as a scheduled feed in Commerce Manager." },
       "gmc": { "name": "Google Merchant Center", "description": "A link to your store's product feed, to add as a scheduled feed in your Merchant Center account." },
       "tiktok-catalog": { "name": "TikTok catalog", "description": "A link to your store's product feed, to add as a scheduled feed in your TikTok catalog." },
-      "sheets": { "name": "Google Sheets", "description": "A daily export of your orders to a sheet on your account." },
+      "sheets": { "name": "Google Sheets", "description": "Export your orders in one click to a sheet on your account." },
       "shopify": { "name": "Shopify import", "description": "Bring your products over from your Shopify store. They arrive as drafts for you to review." },
       "whatsapp": { "name": "WhatsApp order messages", "description": "Your customer gets a message with each new order and confirms or cancels with a button. You can add order status messages." }
     },

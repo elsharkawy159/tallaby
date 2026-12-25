@@ -6765,7 +6765,7 @@
       "exported": "{appended} new orders added, {updated} updated",
       "lastSync": "Last export: {date}",
       "rows": "{count} orders in the sheet",
-      "dailyNote": "New orders are also added once a day. Each order has one row, found by its order ID, so exporting again never duplicates it.",
+      "dailyNote": "Press Export orders to add new orders and update old ones. Each order has one row and is never added twice.",
       "result": {
         "cancelled": "Google connection cancelled.",
         "failed": "Couldn't connect Google Sheets. Try again.",

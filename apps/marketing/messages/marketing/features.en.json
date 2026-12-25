@@ -1068,7 +1068,7 @@
           "points": [
             "Invoices in Arabic or English",
             "Export orders to an Excel file",
-            "Copy orders to Google Sheets automatically"
+            "Export orders to Google Sheets in one click"
           ],
           "mock": {
             "title": "Print",
@@ -1789,7 +1789,7 @@
         },
         {
           "title": "Google Sheets",
-          "body": "Every new order in a sheet, automatically."
+          "body": "Your orders in a sheet, in one click."
         },
         {
           "title": "Customer audiences",

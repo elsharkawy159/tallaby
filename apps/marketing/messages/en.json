@@ -2467,7 +2467,7 @@
             "kind": "Storefront script"
           },
           "sheets": {
-            "desc": "Send your orders to a spreadsheet automatically.",
+            "desc": "Export your orders to a spreadsheet in one click.",
             "kind": "Sync"
           }
         }

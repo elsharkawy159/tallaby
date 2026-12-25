@@ -6,7 +6,8 @@ import { exportStoreOrdersToSheet, listStoresForDailySheetExport } from "@worksp
 export const maxDuration = 300;
 
 /**
- * Daily (vercel.json): appends each connected store's new orders to its
+ * Not scheduled: sellers export from the app's page (owner, 2026-12-25). Run by
+ * hand, it appends each connected store's new orders to its
  * Google Sheet and refreshes existing rows (PLAN.md §9.2, P7-06). Same secret
  * header as the ecommerce crons. The export is idempotent by order id, so a
  * retried or doubled run is harmless. 404 when Google OAuth is not configured.

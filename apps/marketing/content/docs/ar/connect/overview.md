@@ -3,7 +3,7 @@ title: اربط متجرك بأدوات أخرى
 description: ما يمكنك ربطه بمتجرك في طلبي، من مساعدي الذكاء الاصطناعي والإعلانات إلى الكود الخاص بك، وأي طريقة تناسبك.
 order: 1
 group: ابدأ هنا
-updated: 2026-12-03
+updated: 2026-12-25
 sources:
   - packages/lib/src/integrations/registry.ts
   - packages/lib/src/agents/oauth.lib.ts
@@ -20,7 +20,7 @@ sources:
 | --- | --- |
 | تدير طلباتك ومنتجاتك ومخزونك بالمحادثة مع Claude أو ChatGPT | [مساعدو الذكاء الاصطناعي](/connect/ai-assistants) |
 | تعرض منتجاتك في كتالوجات فيسبوك وإنستجرام وجوجل وتيك توك | [كتالوج المنتجات](/connect/product-feeds) |
-| ترى طلباتك في جدول يتحدّث كل يوم | [Google Sheets](/connect/google-sheets) |
+| ترى طلباتك في جدول بيانات | [Google Sheets](/connect/google-sheets) |
 | تقيس الإعلانات والزيارات | [التتبع](/connect/tracking) |
 | تبني لوحة تحكم أو تطبيقًا خاصًا بك | [API طلبي](/developers/overview) |
 | تنقل منتجات كثيرة إلى المتجر أو منه | [الاستيراد والتصدير](/connect/import-and-export) |
@@ -34,7 +34,7 @@ sources:
 | تحتاج إلى | استخدم | من المفيد أن تعرف |
 | --- | --- | --- |
 | الطلبات في لوحة تحكم خاصة بك | [API وWebhooks](/developers/build-a-dashboard) | يحتاج إلى خادم وبعض الكود |
-| الطلبات في جدول بيانات | [Google Sheets](/connect/google-sheets) | يتحدّث مرة في اليوم، أو عندما تضغط **تصدير الطلبات** |
+| الطلبات في جدول بيانات | [Google Sheets](/connect/google-sheets) | يتحدّث عندما تضغط **تصدير الطلبات** |
 | المنتجات في موقع أو تطبيق آخر | [كتالوج المنتجات](/connect/product-feeds) بصيغة XML أو CSV دون مفتاح | قد يتأخر 15 دقيقة، وهو للقراءة فقط |
 | أحداث البيع في أدوات التحليل لديك | Google Tag Manager. راجع [التتبع](/connect/tracking) | يعد الزيارات من المتصفح، فهو ليس قائمة طلبات |
 | ملف من وقت إلى آخر | [صدّر](/connect/import-and-export) المنتجات أو الطلبات أو جمهور إعلانات | تنزّله بيدك |

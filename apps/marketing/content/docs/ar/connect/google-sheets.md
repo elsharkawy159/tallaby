@@ -1,17 +1,16 @@
 ---
 title: Google Sheets
-description: أرسل طلبات متجرك إلى جدول Google يتحدّث كل يوم، واعرف ما في كل عمود، وكيف تبني عليه تقاريرك.
+description: صدّر طلبات متجرك إلى جدول Google بضغطة، واعرف ما في كل عمود، وكيف تبني عليه تقاريرك.
 order: 6
 group: بياناتك
-updated: 2026-12-03
+updated: 2026-12-25
 sources:
   - packages/lib/src/integrations/google-sheets.lib.ts
   - packages/lib/src/integrations/google-sheets.server.ts
-  - apps/dashboard/app/api/cron/google-sheets/route.ts
   - apps/dashboard/messages/en.json
 ---
 
-اربط Google Sheets بطلبي لتذهب طلبات متجرك إلى جدول بيانات، لكل طلب صف. يتحدّث الجدول مرة في اليوم، وعندما تضغط الزر.
+اربط Google Sheets بطلبي لتذهب طلبات متجرك إلى جدول بيانات، لكل طلب صف. يتحدّث الجدول عندما تضغط **تصدير الطلبات**.
 
 ## الربط
 
@@ -35,6 +34,7 @@ sources:
 
 ## كيف يتحدّث
 
+- اضغط **تصدير الطلبات** لإضافة الطلبات الجديدة وتحديث القديمة. لا يُرسل شيء من تلقاء نفسه.
 - لكل طلب صف واحد. التصدير مرة أخرى يحدّث الصف ولا يكرره أبدًا.
 - يرسل كل تصدير أحدث 5,000 طلب.
 
