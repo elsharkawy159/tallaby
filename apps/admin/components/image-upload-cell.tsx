@@ -1,11 +1,11 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
-import Image from "next/image";
 import { useDropzone } from "react-dropzone";
 import { Upload, LoaderCircle, X } from "lucide-react";
 import { shrinkAdminImage, uploadAdminImage } from "@/lib/admin-image-upload.client";
 import { getPublicUrl } from "@/lib/utils";
+import { RemoteImage } from "@/components/media/remote-image";
 import { toast } from "sonner";
 import { cn } from "@workspace/ui/lib/utils";
 
@@ -156,7 +156,7 @@ export function ImageUploadCell({
         </div>
       ) : imageUrl ? (
         <>
-          <Image
+          <RemoteImage
             src={imageUrl}
             alt={alt}
             fill

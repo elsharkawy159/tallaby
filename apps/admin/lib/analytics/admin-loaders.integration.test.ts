@@ -362,6 +362,14 @@ describe.skipIf(!TEST_DATABASE_URL)("admin loaders (integration)", { timeout: 60
     });
   });
 
+  it("the product page counts the same sales: paid and cash orders, no unpaid, test or cancelled one", async () => {
+    const { getProductSalesSummary } = await import("@/actions/products");
+    expect(await getProductSalesSummary(productId)).toEqual({
+      success: true,
+      data: { totalSales: 2, revenue: 150, lastMonthSales: 2, lastMonthRevenue: 150 },
+    });
+  });
+
   it("right-now numbers and the Stores page follow the same rules", () => {
     const [was, is] = [before.now, after.now];
     expect(is.snapshot.sellers.paidTopUp - was.snapshot.sellers.paidTopUp).toBe(1);

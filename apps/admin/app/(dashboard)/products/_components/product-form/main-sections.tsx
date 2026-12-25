@@ -283,12 +283,12 @@ export function PricingSection() {
         />
       </div>
       {discount > 0 && (
-        <p className="text-sm text-emerald-700 dark:text-emerald-400">
+        <p className="text-sm text-success">
           Shoppers see {discount}% off.
         </p>
       )}
       {finalAboveList && (
-        <p className="text-sm text-amber-700 dark:text-amber-400">
+        <p className="text-sm text-accent-ink">
           The selling price is higher than the compare-at price, so no discount is shown.
         </p>
       )}
@@ -368,7 +368,7 @@ export function InventorySection() {
                       type="button"
                       variant="ghost"
                       size="icon"
-                      className="text-muted-foreground hover:text-destructive"
+                      className="text-muted-foreground hover:text-destructive-foreground"
                       onClick={() => remove(index)}
                       aria-label={`Remove variant ${index + 1}`}
                     >
@@ -478,7 +478,7 @@ export function SeoSection({ storefrontBaseUrl }: { storefrontBaseUrl: string })
         <p className="truncate text-xs text-muted-foreground">
           {storefrontBaseUrl.replace(/^https?:\/\//, "")} › products › {slug || "…"}
         </p>
-        <p className="mt-1 line-clamp-1 text-lg leading-snug text-[#1a0dab] dark:text-[#8ab4f8]">
+        <p className="mt-1 line-clamp-1 text-lg leading-snug text-primary-ink">
           {previewTitle}
         </p>
         <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{previewDescription}</p>

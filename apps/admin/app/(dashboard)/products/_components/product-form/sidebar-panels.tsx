@@ -26,8 +26,8 @@ import {
 
 const STATUS_DOT: Record<ProductFormValues["status"], string> = {
   draft: "bg-muted-foreground",
-  pending: "bg-amber-500",
-  active: "bg-emerald-500",
+  pending: "bg-accent",
+  active: "bg-success",
   rejected: "bg-destructive",
 };
 
@@ -75,7 +75,7 @@ export function StatusPanel() {
                 <p className="text-xs text-muted-foreground">{current.hint}</p>
               )}
               {field.value === "active" && images.length === 0 && (
-                <p className="text-xs font-medium text-destructive">
+                <p className="text-xs font-medium text-destructive-foreground">
                   Add at least one image before making the product active.
                 </p>
               )}
@@ -103,7 +103,7 @@ export function OrganizationPanel({
         control={control}
         name="categoryId"
         render={({ field, fieldState }) => (
-          <FormItem>
+          <FormItem className="grid-cols-[minmax(0,1fr)]">
             <FormLabel>Category</FormLabel>
             <FormControl>
               <CategoryCombobox
@@ -121,7 +121,7 @@ export function OrganizationPanel({
         control={control}
         name="brandId"
         render={({ field, fieldState }) => (
-          <FormItem>
+          <FormItem className="grid-cols-[minmax(0,1fr)]">
             <FormLabel>Brand</FormLabel>
             <FormControl>
               <BrandCombobox

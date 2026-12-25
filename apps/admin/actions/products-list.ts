@@ -7,6 +7,7 @@ import {
   products,
   sellers,
 } from "@workspace/db";
+import { searchSellersForAdmin } from "@workspace/lib/admin/server";
 import {
   and,
   asc,
@@ -22,9 +23,13 @@ import {
 } from "drizzle-orm";
 import { getAdminUser } from "./auth";
 import { addedViaCondition, productAddedVia } from "@/lib/products/added-via.query";
-import { LOW_STOCK_THRESHOLD } from "@/app/(dashboard)/products/products.lib";
+import { loadStoreOrigins } from "@/lib/products/store-origins.server";
+import {
+  LOW_STOCK_THRESHOLD,
+  PRODUCT_STATUSES,
+  storefrontProductUrl,
+} from "@/app/(dashboard)/products/products.lib";
 
-const PRODUCT_STATUSES = ["draft", "pending", "active", "rejected"] as const;
 type ProductStatus = (typeof PRODUCT_STATUSES)[number];
 
 export type ProductStockLevel = "in-stock" | "low-stock" | "out-of-stock";
@@ -79,12 +84,18 @@ const FLAG_COLUMNS: Record<ProductFlag, SQL> = {
   "free-delivery": sql`${products.freeDelivery} = true`,
 };
 
-const quantityNumber = sql`coalesce(${products.quantity}, 0)::numeric`;
 const finalPrice = sql`coalesce((${products.price}->>'final')::numeric, 0)`;
 // Subqueries spell out other tables' columns literally: the relational
 // `findMany` rewrites every drizzle column in raw `where`/`orderBy` SQL to the
 // root `products` alias, so `${productTranslations.title}` would render as
 // `"products"."title"` and fail. Only `${products.*}` columns are safe here.
+/** The stock the list shows: the sum of the variants when there are any, else the product's own. */
+const stockNumber = sql<string>`coalesce(
+  (select sum(coalesce(pv.stock, 0)) from product_variants pv where pv.product_id = ${products.id}),
+  ${products.quantity}, 0
+)::numeric`;
+/** Sorting puts products whose stock isn't counted last, whatever is stored on them. */
+const sortedStock = sql`case when ${products.trackStock} then ${stockNumber} end`;
 const enTitle = sql<string>`(
   select pt.title from product_translations pt
   where pt.product_id = ${products.id}
@@ -134,13 +145,13 @@ async function buildWhere(query: AdminProductsQuery): Promise<SQL | undefined> {
   const stockConditions = (query.stock ?? []).flatMap((level): SQL[] => {
     switch (level as ProductStockLevel) {
       case "out-of-stock":
-        return [sql`${products.trackStock} and ${quantityNumber} <= 0`];
+        return [sql`${products.trackStock} and ${stockNumber} <= 0`];
       case "low-stock":
         return [
-          sql`${products.trackStock} and ${quantityNumber} > 0 and ${quantityNumber} < ${LOW_STOCK_THRESHOLD}`,
+          sql`${products.trackStock} and ${stockNumber} > 0 and ${stockNumber} < ${LOW_STOCK_THRESHOLD}`,
         ];
       case "in-stock":
-        return [sql`(${products.trackStock} = false or ${quantityNumber} >= ${LOW_STOCK_THRESHOLD})`];
+        return [sql`(${products.trackStock} = false or ${stockNumber} >= ${LOW_STOCK_THRESHOLD})`];
       default:
         return [];
     }
@@ -227,7 +238,7 @@ export async function getAdminProducts(query: AdminProductsQuery = {}) {
       updatedAt: products.updatedAt,
       title: enTitle,
       price: finalPrice,
-      quantity: quantityNumber,
+      quantity: sortedStock,
       averageRating: products.averageRating,
     }[query.sort?.id ?? "createdAt"];
     const direction = query.sort?.desc === false ? asc : desc;
@@ -241,7 +252,8 @@ export async function getAdminProducts(query: AdminProductsQuery = {}) {
         status: true,
         averageRating: true,
         reviewCount: true,
-        quantity: true,
+        storeId: true,
+        trackStock: true,
         price: true,
         images: true,
         isFeatured: true,
@@ -254,7 +266,10 @@ export async function getAdminProducts(query: AdminProductsQuery = {}) {
         createdAt: true,
         updatedAt: true,
       },
-      extras: { addedVia: productAddedVia.as("added_via_shown") },
+      extras: {
+        addedVia: productAddedVia.as("added_via_shown"),
+        stock: stockNumber.as("stock_shown"),
+      },
       with: {
         brand: { columns: { id: true, name: true } },
         category: { columns: { id: true, name: true } },
@@ -286,12 +301,13 @@ export async function getAdminProducts(query: AdminProductsQuery = {}) {
       .from(products)
       .where(where);
 
-    const [pendingRow] = await db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(products)
-      .where(eq(products.status, "pending"));
+    // A link that can't be worked out must not take the list down with it.
+    const origins = await loadStoreOrigins(rows.map((row) => row.storeId)).catch((error) => {
+      console.error("Error fetching the stores' addresses:", error);
+      return new Map<string, string>();
+    });
 
-    const data = rows.map(({ productTranslations: translations, images: rawImages, ...product }) => {
+    const data = rows.map(({ productTranslations: translations, images: rawImages, storeId, stock, ...product }) => {
       const translation =
         translations.find((t) => t.locale === "en") ?? translations[0];
       const images = Array.isArray(rawImages)
@@ -303,8 +319,8 @@ export async function getAdminProducts(query: AdminProductsQuery = {}) {
         ...product,
         image: images[0] ?? null,
         title: translation?.title ?? "Untitled product",
-        slug: translation?.slug ?? "",
-        quantity: Number(product.quantity ?? 0),
+        storefrontUrl: storefrontProductUrl(storeId ? origins.get(storeId) : null, translation?.slug),
+        stock: Number(stock ?? 0),
       };
     });
 
@@ -312,7 +328,6 @@ export async function getAdminProducts(query: AdminProductsQuery = {}) {
       success: true as const,
       data,
       totalCount: Number(countRow?.count ?? 0),
-      pendingCount: Number(pendingRow?.count ?? 0),
     };
   } catch (error) {
     console.error("Error fetching admin products:", error);
@@ -323,7 +338,27 @@ export async function getAdminProducts(query: AdminProductsQuery = {}) {
   }
 }
 
-/** Options for the category / brand / seller filters (all of them, not just the current page). */
+/** How many products have each status, in every store and whatever the filters. */
+export async function getProductStatusCounts() {
+  try {
+    await getAdminUser();
+    const rows = await db
+      .select({ status: products.status, count: sql<number>`count(*)::int` })
+      .from(products)
+      .groupBy(products.status);
+    const counts: Record<ProductStatus, number> = { draft: 0, pending: 0, active: 0, rejected: 0 };
+    for (const row of rows) counts[row.status] = Number(row.count);
+    return { success: true as const, data: counts };
+  } catch (error) {
+    console.error("Error counting products:", error);
+    return {
+      success: false as const,
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
+}
+
+/** Options for the category and brand filters (all of them, not just the current page). */
 export async function getProductFilterOptions() {
   try {
     await getAdminUser();
@@ -336,15 +371,6 @@ export async function getProductFilterOptions() {
       .select({ id: brands.id, name: brands.name })
       .from(brands)
       .orderBy(asc(brands.name));
-    const sellerRows = await db
-      .select({
-        id: sellers.id,
-        slug: sellers.slug,
-        logoUrl: sellers.logoUrl,
-        name: sql<string>`coalesce(nullif(${sellers.businessName}, ''), ${sellers.displayName})`,
-      })
-      .from(sellers)
-      .orderBy(asc(sellers.businessName));
 
     return {
       success: true as const,
@@ -353,12 +379,6 @@ export async function getProductFilterOptions() {
           .filter((row) => row.name)
           .map((row) => ({ value: row.id, label: row.name as string })),
         brands: brandRows.map((row) => ({ value: row.id, label: row.name })),
-        sellers: sellerRows.map((row) => ({
-          value: row.id,
-          label: row.name,
-          slug: row.slug,
-          logoUrl: row.logoUrl,
-        })),
       },
     };
   } catch (error) {
@@ -367,6 +387,61 @@ export async function getProductFilterOptions() {
       success: false as const,
       error: error instanceof Error ? error.message : "Unknown error",
     };
+  }
+}
+
+/** The names behind `?seller=`, keyed by what the URL holds: an id or a slug. Unknown ones are left out. */
+export async function getProductSellerLabels(values: string[]) {
+  try {
+    await getAdminUser();
+    const wanted = [...new Set(values)].slice(0, 50);
+    if (!wanted.length) return { success: true as const, data: [] };
+    const ids = wanted.filter((value) => UUID_RE.test(value)).map((value) => value.toLowerCase());
+    const rows = await db
+      .select({
+        id: sellers.id,
+        slug: sellers.slug,
+        name: sql<string>`coalesce(nullif(${sellers.businessName}, ''), ${sellers.displayName})`,
+      })
+      .from(sellers)
+      .where(or(ids.length ? inArray(sellers.id, ids) : undefined, inArray(sellers.slug, wanted)));
+    return {
+      success: true as const,
+      data: wanted.flatMap((value) => {
+        const row = rows.find(({ id, slug }) => id === value.toLowerCase() || slug === value);
+        return row ? [{ value, label: row.name }] : [];
+      }),
+    };
+  } catch (error) {
+    console.error("Error fetching seller names:", error);
+    return {
+      success: false as const,
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
+}
+
+/** The Seller filter's search: at most 8, by name, owner, phone, store or domain. */
+export async function searchProductSellers(term: string) {
+  try {
+    await getAdminUser();
+    const rows = await searchSellersForAdmin(term);
+    return {
+      success: true as const,
+      data: rows.map((row) => {
+        const storeNames = row.stores.map((store) => store.name);
+        const label = row.businessName || row.ownerName || storeNames[0] || "Unnamed seller";
+        const otherNames = [...new Set(storeNames)].filter((name) => name !== label);
+        return {
+          value: row.id,
+          label,
+          hint: [...otherNames, row.ownerEmail].filter(Boolean).join(" · ") || undefined,
+        };
+      }),
+    };
+  } catch (error) {
+    console.error("Error searching sellers:", error);
+    return { success: false as const, error: "Couldn't search sellers. Try again." };
   }
 }
 

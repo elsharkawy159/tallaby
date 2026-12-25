@@ -6,11 +6,10 @@ import {
   productTranslations,
   productVariants,
   reviews,
-  orderItems,
 } from "@workspace/db";
-import { eq, and, desc, sql, gte, inArray } from "drizzle-orm";
+import { eq, and, desc, sql, inArray } from "drizzle-orm";
 import { ADMIN_DEFAULT_REASON, changedFields } from "@workspace/lib/admin";
-import { writeAdminAudit, type Queryable } from "@workspace/lib/admin/server";
+import { COUNTED_EGP_ORDER, COUNTED_ORDER, writeAdminAudit, type Queryable } from "@workspace/lib/admin/server";
 import { getAdminUser } from "./auth";
 import { validateAdminAccess } from "@/lib/auth/admin-auth";
 import {
@@ -140,38 +139,24 @@ export async function getProductSalesSummary(productId: string) {
   try {
     await getAdminUser();
 
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    const thirtyDaysAgoIso = thirtyDaysAgo.toISOString();
-
-    const [totals] = await db
-      .select({
-        totalSales: sql<number>`coalesce(sum(${orderItems.quantity}), 0)`,
-        revenue: sql<number>`coalesce(sum(${orderItems.total}), 0)`,
-      })
-      .from(orderItems)
-      .where(eq(orderItems.productId, productId));
-
-    const [lastMonth] = await db
-      .select({
-        totalSales: sql<number>`coalesce(sum(${orderItems.quantity}), 0)`,
-        revenue: sql<number>`coalesce(sum(${orderItems.total}), 0)`,
-      })
-      .from(orderItems)
-      .where(
-        and(
-          eq(orderItems.productId, productId),
-          gte(orderItems.createdAt, thirtyDaysAgoIso)
-        )
-      );
+    // Units of every order that counts as a sale; money of the EGP ones only (counted-order.server.ts).
+    const recent = sql`o.created_at >= now() - interval '30 days'`;
+    const [row] = await db.execute<Record<"units" | "revenue" | "month_units" | "month_revenue", string>>(sql`
+      SELECT coalesce(sum(oi.quantity), 0)::text AS units,
+        coalesce(sum(oi.total) FILTER (WHERE ${COUNTED_EGP_ORDER}), 0)::text AS revenue,
+        coalesce(sum(oi.quantity) FILTER (WHERE ${recent}), 0)::text AS month_units,
+        coalesce(sum(oi.total) FILTER (WHERE ${COUNTED_EGP_ORDER} AND ${recent}), 0)::text AS month_revenue
+      FROM order_items oi JOIN orders o ON o.id = oi.order_id
+      WHERE oi.product_id = ${productId} AND ${COUNTED_ORDER}
+    `);
 
     return {
       success: true,
       data: {
-        totalSales: Number(totals?.totalSales ?? 0),
-        revenue: Number(totals?.revenue ?? 0),
-        lastMonthSales: Number(lastMonth?.totalSales ?? 0),
-        lastMonthRevenue: Number(lastMonth?.revenue ?? 0),
+        totalSales: Number(row?.units ?? 0),
+        revenue: Number(row?.revenue ?? 0),
+        lastMonthSales: Number(row?.month_units ?? 0),
+        lastMonthRevenue: Number(row?.month_revenue ?? 0),
       },
     };
   } catch (error) {

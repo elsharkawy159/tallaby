@@ -1,7 +1,11 @@
+import type { ProductAddedVia } from "@workspace/lib/products/added-via";
 import type { getProductById } from "@/actions/products";
 import type { getAdminProducts } from "@/actions/products-list";
 
 export type ProductStatus = "draft" | "pending" | "active" | "rejected";
+
+/** The numbers are only counted while the product tracks its stock. */
+export type StockLevel = "in_stock" | "low_stock" | "out_of_stock" | "not_tracked";
 
 export type ReviewStatus = "pending" | "approved" | "rejected" | "flagged";
 
@@ -40,8 +44,10 @@ export interface ProductVariantRow {
 
 export interface ProductReviewRow {
   id: string;
-  userId: string;
+  userId: string | null;
   userName: string;
+  /** Typed in by the seller in the product form (0111), not sent by a customer. */
+  addedBySeller: boolean;
   userEmail: string;
   orderId: string | null;
   orderItemId: string | null;
@@ -55,18 +61,23 @@ export interface ProductReviewRow {
   helpfulCount: number;
   unhelpfulCount: number;
   reportCount: number;
-  createdAt: string;
+  createdAt: string | null;
 }
 
 export interface ProductInventoryRow {
   id: string;
   sku: string;
   variantName: string;
+  options: string[];
+  /** Null on the one row of a product without variants. */
+  price: number | null;
+  position: number | null;
   quantity: number;
-  status: "in_stock" | "low_stock" | "out_of_stock";
+  status: StockLevel;
 }
 
 export interface InventorySummary {
+  trackStock: boolean;
   totalVariants: number;
   totalQuantity: number;
   lowStock: number;
@@ -105,21 +116,20 @@ export interface ProductDetailView {
   brand: {
     id: string;
     name: string;
-    slug: string;
   } | null;
   seller: {
     id: string;
     businessName: string | null;
     displayName: string | null;
   } | null;
+  storeId: string | null;
   mainCategory: {
     id: string;
     name: string;
-    slug: string;
-  };
+  } | null;
   status: ProductStatus;
   isPlatformChoice: boolean;
-  isBestSeller: boolean;
+  isMostSelling: boolean;
   isFeatured: boolean;
   isTrending: boolean;
   isSeasonal: boolean;
@@ -129,17 +139,16 @@ export interface ProductDetailView {
   /** 0112: "autofill_add" | "autofill_edit"; null = not made with AI. */
   aiSource: string | null;
   aiAssistedAt: string | null;
+  /** 0199; null = added before it was recorded. */
+  addedVia: ProductAddedVia | null;
   metaTitle: string | null;
   metaDescription: string | null;
   images: string[];
-  variants: ProductVariantRow[];
   reviews: ProductReviewRow[];
   inventoryRows: ProductInventoryRow[];
   inventorySummary: InventorySummary;
-  salesSummary: SalesSummary;
-  createdAt: string;
-  updatedAt: string;
-  storefrontUrl: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
 }
 
 export type AdminProductListItem = Extract<
@@ -150,5 +159,6 @@ export type AdminProductListItem = Extract<
 export interface ProductFilterOptions {
   categories: { value: string; label: string }[];
   brands: { value: string; label: string }[];
-  sellers: { value: string; label: string; slug: string; logoUrl: string | null }[];
+  /** Only the sellers in the URL; the filter searches the rest on the server. */
+  sellers: { value: string; label: string }[];
 }

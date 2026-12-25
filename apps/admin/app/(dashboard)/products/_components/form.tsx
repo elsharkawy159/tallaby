@@ -74,6 +74,9 @@ const DEFAULT_VALUES: ProductFormValues = {
   locale: "en",
 };
 
+/** Every size the form has an input for; without them it counts as changed as soon as it opens. */
+const NO_DIMENSIONS = { length: undefined, width: undefined, height: undefined, weight: undefined };
+
 /** Count leaf errors, so "Fix 3 fields" matches what the admin sees. */
 function countErrors(errors: FieldErrors): number {
   return Object.values(errors).reduce<number>((total, error) => {
@@ -95,7 +98,11 @@ export function ProductForm({
 
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema) as unknown as Resolver<ProductFormValues>,
-    defaultValues: { ...DEFAULT_VALUES, ...initialData },
+    defaultValues: {
+      ...DEFAULT_VALUES,
+      ...initialData,
+      dimensions: { ...NO_DIMENSIONS, ...initialData.dimensions },
+    },
   });
   const { isDirty, isSubmitting } = form.formState;
 
@@ -215,24 +222,24 @@ export function ProductForm({
       >
         <header
           className={cn(
-            "sticky top-0 z-20 -mx-3 -mt-3 mb-4 border-b bg-background/95 px-3 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:-mx-4 sm:-mt-4 sm:px-4 md:-mx-6 md:-mt-6 md:mb-6 md:px-6",
-            isDirty && "border-b-amber-500/60"
+            "sticky top-0 z-20 -mx-3 -mt-3 mb-4 border-b bg-card px-3 py-3 sm:-mx-4 sm:-mt-4 sm:px-4 md:-mx-6 md:-mt-6 md:mb-6 md:px-6",
+            isDirty && "border-b-accent"
           )}
         >
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2">
             <Button asChild variant="ghost" size="icon" className="shrink-0">
               <Link href={`/products/${productId}`} aria-label="Back to product">
                 <ArrowLeft className="h-4 w-4" />
               </Link>
             </Button>
             <div className="min-w-0 flex-1">
-              <h1 className="truncate text-base font-semibold sm:text-lg">
+              <h1 dir="auto" className="truncate text-left text-base font-bold sm:text-[22px] sm:leading-tight">
                 {title || "Untitled product"}
               </h1>
               <p className="flex items-center gap-2 text-xs text-muted-foreground">
                 {isDirty ? (
-                  <span className="flex items-center gap-1.5 font-medium text-amber-700 dark:text-amber-400">
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                  <span className="flex items-center gap-1.5 font-medium text-accent-ink">
+                    <span className="h-1.5 w-1.5 rounded-full bg-accent" />
                     Unsaved changes
                   </span>
                 ) : (
@@ -251,10 +258,12 @@ export function ProductForm({
                 )}
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex w-full items-center gap-2 sm:w-auto">
               <Button
                 type="button"
                 variant="outline"
+                size="sm"
+                className="flex-1"
                 disabled={!isDirty || isSubmitting}
                 onClick={() => form.reset()}
               >
@@ -262,6 +271,8 @@ export function ProductForm({
               </Button>
               <Button
                 type="submit"
+                size="sm"
+                className="flex-1"
                 disabled={!isDirty || isSubmitting}
                 title="Save (Ctrl+S)"
               >
@@ -272,7 +283,7 @@ export function ProductForm({
           </div>
         </header>
 
-        <div className="mx-auto grid max-w-6xl gap-4 md:gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-4 md:gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="min-w-0 space-y-4 md:space-y-6">
             <BasicsSection storefrontBaseUrl={storefrontBaseUrl} />
             <MediaSection />
@@ -283,7 +294,7 @@ export function ProductForm({
           </div>
           {/* Status and category are the most-edited fields, so on narrow
               screens the sidebar moves above the long main column. */}
-          <aside className="order-first space-y-4 md:space-y-6 lg:order-none">
+          <aside className="order-first min-w-0 space-y-4 md:space-y-6 lg:order-none">
             <StatusPanel />
             <OrganizationPanel categories={categories} brands={brands} />
             <MerchandisingPanel />

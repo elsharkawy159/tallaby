@@ -84,7 +84,7 @@ jobs:
         run: pnpm --filter admin exec vitest run lib/auth/audited-actions
 
       - name: Admin lists
-        run: pnpm --filter admin exec vitest run lib/orders/admin-lists
+        run: pnpm --filter admin exec vitest run lib/orders/admin-lists lib/products/products-list
 
       - name: Admin numbers, To do and search
         run: pnpm --filter admin exec vitest run lib/analytics/admin-loaders

@@ -23,9 +23,9 @@ export function ProductDirectCheckoutToggle({
   const handleChange = (next: boolean) => {
     setChecked(next);
     startTransition(async () => {
-      const result = await updateProductDirectCheckout(productId, next);
+      const result = await updateProductDirectCheckout(productId, next).catch(() => null);
 
-      if (result.success) {
+      if (result?.success) {
         toast.success(
           next ? "Direct checkout enabled" : "Direct checkout disabled"
         );
@@ -34,21 +34,19 @@ export function ProductDirectCheckoutToggle({
       }
 
       setChecked(!next);
-      toast.error(result.error || "Failed to update direct checkout");
+      toast.error(result?.error || "Failed to update direct checkout");
     });
   };
 
   return (
-    <div className="flex items-center gap-2 rounded-md border px-3 h-9">
-      <Switch
-        id="direct-checkout"
-        checked={checked}
-        onCheckedChange={handleChange}
-        disabled={isPending}
-      />
-      <Label htmlFor="direct-checkout" className="cursor-pointer text-sm">
-        Direct Checkout
-      </Label>
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <Label htmlFor="direct-checkout" className="cursor-pointer">
+          Direct checkout
+        </Label>
+        <p className="mt-1 text-xs text-muted-foreground">Its page shows Buy now and goes straight to checkout.</p>
+      </div>
+      <Switch id="direct-checkout" checked={checked} onCheckedChange={handleChange} disabled={isPending} />
     </div>
   );
 }

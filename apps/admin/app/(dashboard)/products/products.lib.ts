@@ -1,6 +1,7 @@
-import { formatCurrency, getPriceFinal, parsePriceJson } from "@workspace/lib";
-import type { ProductAddedVia } from "@workspace/lib/products/added-via";
+import { getPriceFinal, parsePriceJson } from "@workspace/lib";
+import { PRODUCT_ADDED_VIA, type ProductAddedVia } from "@workspace/lib/products/added-via";
 import type { z } from "zod";
+import type { PillTone } from "@/components/admin-ui/status";
 import { ecommerceBaseUrl } from "@/lib/site-urls";
 
 import type { productSchema } from "../_lib/validations/product-schema";
@@ -14,15 +15,30 @@ import type {
   ProductReviewRow,
   ProductTranslationRow,
   ProductVariantRow,
+  StockLevel,
   ProductStatus,
   ReviewStatus,
-  SalesSummary,
 } from "./products.types";
 
 type ProductFormData = z.infer<typeof productSchema>;
 
 const DEFAULT_LOCALE = "en";
 export const LOW_STOCK_THRESHOLD = 10;
+export const PRODUCT_STATUSES = ["draft", "pending", "active", "rejected"] as const;
+
+/** Where a stock number stands. A product that doesn't count its stock is never low or out. */
+export function stockLevel(stock: number, trackStock: boolean): StockLevel {
+  if (!trackStock) return "not_tracked";
+  if (stock <= 0) return "out_of_stock";
+  return stock < LOW_STOCK_THRESHOLD ? "low_stock" : "in_stock";
+}
+
+export const STOCK_LEVELS: Record<StockLevel, { label: string; tone: PillTone; text: string }> = {
+  in_stock: { label: "In stock", tone: "success", text: "text-success" },
+  low_stock: { label: "Low stock", tone: "warning", text: "text-accent-ink" },
+  out_of_stock: { label: "Out of stock", tone: "danger", text: "text-destructive-foreground" },
+  not_tracked: { label: "Not tracked", tone: "neutral", text: "text-muted-foreground" },
+};
 
 export function getEnTranslation(
   product: ProductRaw
@@ -52,8 +68,31 @@ export function getStorefrontProductUrl(slug: string | null | undefined): string
   return `${getStorefrontBaseUrl()}/products/${slug}`;
 }
 
-export function formatProductPrice(amount: number): string {
-  return formatCurrency(amount, "EGP");
+/** A product's page on its own store; null when the store or the slug is missing. */
+export function storefrontProductUrl(
+  origin: string | null | undefined,
+  slug: string | null | undefined
+): string | null {
+  return origin && slug ? `${origin}/products/${encodeURIComponent(slug)}` : null;
+}
+
+export const PRODUCT_FLAGS = [
+  ["isFeatured", "Featured"],
+  ["isTrending", "Trending"],
+  ["isSeasonal", "Seasonal"],
+  ["sponsored", "Sponsored"],
+  ["isPlatformChoice", "Platform choice"],
+  ["isMostSelling", "Best seller"],
+  ["freeDelivery", "Free delivery"],
+] as const;
+
+/** The question before every waiting product is approved at once. */
+export function approveAllQuestion(pending: number): { title: string; description: string } {
+  return {
+    title: pending === 1 ? "Publish 1 product?" : `Publish ${pending.toLocaleString("en-US")} products?`,
+    description:
+      "Every product waiting for approval becomes active and shows in its store at once. This covers all sellers, whatever the filters on this page.",
+  };
 }
 
 export function mapVariants(raw: ProductRaw): ProductVariantRow[] {
@@ -76,7 +115,9 @@ export function mapVariants(raw: ProductRaw): ProductVariantRow[] {
 export function mapReviews(raw: ProductRaw): ProductReviewRow[] {
   type RawReview = {
     id: string;
-    userId: string;
+    userId: string | null;
+    source: string | null;
+    reviewerName: string | null;
     orderId: string | null;
     orderItemId: string | null;
     rating: number;
@@ -109,8 +150,9 @@ export function mapReviews(raw: ProductRaw): ProductReviewRow[] {
       id: review.id,
       userId: review.userId,
       userName: review.isAnonymous
-        ? "Anonymous User"
-        : review.user?.fullName ?? "Unknown User",
+        ? "Anonymous"
+        : (review.reviewerName ?? review.user?.fullName ?? "Unknown"),
+      addedBySeller: review.source === "seller",
       userEmail: review.user?.email ?? "",
       orderId: review.orderId,
       orderItemId: review.orderItemId,
@@ -124,7 +166,7 @@ export function mapReviews(raw: ProductRaw): ProductReviewRow[] {
       helpfulCount: review.helpfulCount ?? 0,
       unhelpfulCount: review.unhelpfulCount ?? 0,
       reportCount: review.reportCount ?? 0,
-      createdAt: review.createdAt ?? new Date().toISOString(),
+      createdAt: review.createdAt,
     };
   });
 }
@@ -168,91 +210,71 @@ export function computeProductRatingSummary(
   };
 }
 
-export function computeInventorySummary(
-  productQuantity: number,
-  variants: ProductVariantRow[]
-): InventorySummary {
-  if (variants.length === 0) {
-    const qty = productQuantity;
-    return {
-      totalVariants: 0,
-      totalQuantity: qty,
-      lowStock: qty > 0 && qty < LOW_STOCK_THRESHOLD ? 1 : 0,
-      outOfStock: qty === 0 ? 1 : 0,
-    };
-  }
-
-  const totalQuantity = variants.reduce((sum, variant) => sum + variant.stock, 0);
-  const lowStock = variants.filter(
-    (variant) => variant.stock > 0 && variant.stock < LOW_STOCK_THRESHOLD
-  ).length;
-  const outOfStock = variants.filter((variant) => variant.stock === 0).length;
-
-  return {
-    totalVariants: variants.length,
-    totalQuantity,
-    lowStock,
-    outOfStock,
-  };
-}
-
 export function buildInventoryRows(
-  product: ProductRaw,
+  product: Pick<ProductRaw, "id" | "sku" | "quantity" | "trackStock">,
   variants: ProductVariantRow[]
 ): ProductInventoryRow[] {
   if (variants.length > 0) {
-    return variants.map((variant) => {
-      const stock = variant.stock;
-      let status: ProductInventoryRow["status"] = "in_stock";
-      if (stock === 0) status = "out_of_stock";
-      else if (stock < LOW_STOCK_THRESHOLD) status = "low_stock";
-
-      return {
-        id: variant.id,
-        sku: variant.sku ?? "—",
-        variantName: variant.title ?? "Default variant",
-        quantity: stock,
-        status,
-      };
-    });
+    return variants.map((variant) => ({
+      id: variant.id,
+      sku: variant.sku ?? "—",
+      variantName: variant.title ?? "Untitled variant",
+      options: [variant.option1, variant.option2, variant.option3].filter((option): option is string => Boolean(option)),
+      price: variant.price,
+      position: variant.position,
+      quantity: variant.stock,
+      status: stockLevel(variant.stock, product.trackStock),
+    }));
   }
 
-  const quantity = product.quantity ? parseInt(String(product.quantity), 10) : 0;
-  let status: ProductInventoryRow["status"] = "in_stock";
-  if (quantity === 0) status = "out_of_stock";
-  else if (quantity < LOW_STOCK_THRESHOLD) status = "low_stock";
-
+  const quantity = Number(product.quantity ?? 0);
   return [
     {
       id: product.id,
       sku: product.sku ?? "—",
-      variantName: "Product-level stock",
+      variantName: "Whole product",
+      options: [],
+      price: null,
+      position: null,
       quantity,
-      status,
+      status: stockLevel(quantity, product.trackStock),
     },
   ];
 }
 
-export function transformProductForDetail(
-  product: ProductRaw,
-  salesSummary: SalesSummary
-): ProductDetailView {
-  const enTranslation = getEnTranslation(product);
+export function computeInventorySummary(
+  trackStock: boolean,
+  variantCount: number,
+  rows: ProductInventoryRow[]
+): InventorySummary {
+  return {
+    trackStock,
+    totalVariants: variantCount,
+    totalQuantity: rows.reduce((sum, row) => sum + row.quantity, 0),
+    lowStock: rows.filter((row) => row.status === "low_stock").length,
+    outOfStock: rows.filter((row) => row.status === "out_of_stock").length,
+  };
+}
+
+/** `getProductById` answers a missing product and a failed read the same way; only the first is a 404. */
+export function productNotFound(result: { success: boolean; error?: string }): boolean {
+  return !result.success && result.error === "Product not found";
+}
+
+export function transformProductForDetail(product: ProductRaw): ProductDetailView {
+  // A product with only an Arabic text shows that one, as the list does.
+  const enTranslation = getEnTranslation(product) ?? product.productTranslations[0];
   const { base, list, final } = parseProductPrice(product.price);
   const bulletPoints = Array.isArray(enTranslation?.bulletPoints)
     ? (enTranslation.bulletPoints as string[])
     : [];
   const variants = mapVariants(product);
-  const productQuantity = product.quantity
-    ? parseInt(String(product.quantity), 10)
-    : 0;
   const slug = enTranslation?.slug ?? null;
 
   const brand = product.brand
     ? {
         id: product.brand.id,
         name: product.brand.name || "Unknown",
-        slug: product.brand.slug || "",
       }
     : null;
 
@@ -260,13 +282,8 @@ export function transformProductForDetail(
     ? {
         id: product.category.id,
         name: product.category.name || "Unknown",
-        slug: product.category.slug || "",
       }
-    : {
-        id: "",
-        name: "Uncategorized",
-        slug: "",
-      };
+    : null;
 
   const seller = product.seller
     ? {
@@ -282,12 +299,12 @@ export function transformProductForDetail(
     product.averageRating,
     product.reviewCount
   );
-  const inventorySummary = computeInventorySummary(productQuantity, variants);
   const inventoryRows = buildInventoryRows(product, variants);
+  const inventorySummary = computeInventorySummary(product.trackStock, variants.length, inventoryRows);
 
   return {
     id: product.id,
-    title: enTranslation?.title ?? "Untitled Product",
+    title: enTranslation?.title || "Untitled product",
     slug,
     description: enTranslation?.description ?? null,
     bulletPoints,
@@ -300,10 +317,11 @@ export function transformProductForDetail(
     totalReviewCount: ratingSummary.totalReviewCount,
     brand,
     seller,
+    storeId: product.storeId,
     mainCategory,
     status: product.status ?? "pending",
     isPlatformChoice: product.isPlatformChoice ?? false,
-    isBestSeller: product.isMostSelling ?? false,
+    isMostSelling: product.isMostSelling ?? false,
     isFeatured: product.isFeatured ?? false,
     isTrending: product.isTrending ?? false,
     isSeasonal: product.isSeasonal ?? false,
@@ -312,17 +330,15 @@ export function transformProductForDetail(
     directCheckout: product.directCheckout,
     aiSource: product.aiSource ?? null,
     aiAssistedAt: product.aiAssistedAt ?? null,
+    addedVia: PRODUCT_ADDED_VIA.find((via) => via === product.addedVia) ?? null,
     metaTitle: enTranslation?.metaTitle ?? null,
     metaDescription: enTranslation?.metaDescription ?? null,
     images: parseProductImages(product.images),
-    variants,
     reviews,
     inventoryRows,
     inventorySummary,
-    salesSummary,
-    createdAt: product.createdAt ?? new Date().toISOString(),
-    updatedAt: product.updatedAt ?? new Date().toISOString(),
-    storefrontUrl: getStorefrontProductUrl(slug),
+    createdAt: product.createdAt,
+    updatedAt: product.updatedAt,
   };
 }
 
@@ -413,4 +429,9 @@ export function canApproveProduct(status: ProductStatus): boolean {
 
 export function canRejectProduct(status: ProductStatus): boolean {
   return status === "pending";
+}
+
+export function statusChangeMessage(status: ProductStatus): string {
+  if (status === "active") return "Product approved";
+  return status === "rejected" ? "Product rejected" : "Product status updated";
 }

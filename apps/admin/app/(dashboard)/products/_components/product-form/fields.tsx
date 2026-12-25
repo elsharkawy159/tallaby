@@ -45,15 +45,15 @@ export function Section({
     <section
       id={id}
       aria-labelledby={id ? `${id}-title` : undefined}
-      className={cn("scroll-mt-24 rounded-xl border bg-card p-4 sm:p-5", className)}
+      className={cn("min-w-0 scroll-mt-28 rounded-[14px] border bg-card p-4 shadow-xs sm:p-5", className)}
     >
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id={id ? `${id}-title` : undefined} className="text-base font-semibold">
+          <h2 id={id ? `${id}-title` : undefined} className="text-[15px] font-bold">
             {title}
           </h2>
           {description && (
-            <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
+            <p className="mt-0.5 text-[12.5px] text-muted-foreground">{description}</p>
           )}
         </div>
         {action}
@@ -310,7 +310,7 @@ export function CharCount({ length, max }: { length: number; max: number }) {
     <span
       className={cn(
         "text-xs tabular-nums text-muted-foreground",
-        length > max && "font-medium text-destructive"
+        length > max && "font-medium text-destructive-foreground"
       )}
     >
       {length}/{max}
