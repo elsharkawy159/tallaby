@@ -56,6 +56,8 @@ import { cn } from "@/lib/utils";
 import { StoreCatalogSections, useStoreCatalog, type StoreCatalogProps } from "./catalog.client";
 import { saveStoreGeneral } from "./store-settings.server";
 import { StoreSocialLinksField, useStoreSocialLinks } from "./social-links.client";
+import { StoreShopFiltersCard, useStoreShopFilters } from "./shop-filters.client";
+import type { ShopFiltersSetting } from "@workspace/lib/stores/shop-filters";
 import type { SocialRow } from "../website/social/social.dto";
 import { toGeneralPatch, type StoreGeneralFormValues } from "./store-settings.dto";
 
@@ -72,11 +74,14 @@ export function StoreGeneralForm({
   catalog: catalogProps,
   social: socialInitial,
   languageStatus,
+  shopFilters: shopFiltersInitial,
 }: {
   /** Every social platform's row (Website › Social media's list), saved with the same button. */
   social: SocialRow[];
   /** Whether each extra language's shared storefront words are ready (F-144a); missing = getting ready. */
   languageStatus: Partial<Record<StoreLanguage, "preparing" | "ready">>;
+  /** Products page filters layout (F-154e), saved with the same button. */
+  shopFilters: ShopFiltersSetting;
   storeId: string;
   initial: StoreGeneralFormValues;
   /** Each industry's niche chips, in the page's language (owner, 2026-11-15). */
@@ -129,8 +134,9 @@ export function StoreGeneralForm({
   const currency = useWatch({ control: form.control, name: "currency" });
   const catalog = useStoreCatalog(storeId, catalogProps);
   const social = useStoreSocialLinks(storeId, socialInitial);
+  const shopFilters = useStoreShopFilters(storeId, shopFiltersInitial);
   const disabled = readOnly || isPending;
-  const dirty = form.formState.isDirty || catalog.dirty || social.dirty;
+  const dirty = form.formState.isDirty || catalog.dirty || social.dirty || shopFilters.dirty;
   useUnsavedChangesGuard(dirty && !readOnly, tCommon("unsavedChanges"));
 
   // "Same as the phone": the WhatsApp number follows the phone while it is on.
@@ -164,7 +170,7 @@ export function StoreGeneralForm({
         }
         form.reset(values);
       }
-      const catalogError = await catalog.save();
+      const catalogError = (await catalog.save()) ?? (await shopFilters.save());
       if (catalogError) toast.error(catalogError);
       else if (localeChanged) toast.success(t("savedLocaleChanged"), { duration: 12_000 });
       else toast.success(t("saved"));
@@ -175,6 +181,7 @@ export function StoreGeneralForm({
     form.reset();
     catalog.reset();
     social.reset();
+    shopFilters.reset();
     setWhatsappSame(Boolean(initial.phone) && initial.phone === initial.whatsapp);
   };
 
@@ -439,6 +446,8 @@ export function StoreGeneralForm({
       </TwoColumns>
 
       <StoreCatalogSections money={{ currency: initial.currency }} catalog={catalog} products={catalogProps.products} maxProducts={catalogProps.maxProducts} disabled={disabled} />
+
+      <StoreShopFiltersCard filters={shopFilters} disabled={disabled} />
 
       {!readOnly && <SaveBar dirty={dirty} saving={isPending} onDiscard={discard} />}
     </form>

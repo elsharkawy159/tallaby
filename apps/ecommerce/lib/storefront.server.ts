@@ -20,6 +20,7 @@ import {
   sellerSubdomainRedirects,
   sellerCustomDomains,
   stores,
+  templateInstalls,
   eq,
   and,
   isNull,
@@ -54,6 +55,7 @@ import { loadingScreenView } from "@workspace/lib/stores/loading-screen";
 import { parseStoreHeroBanners } from "@workspace/lib/stores/hero-banners";
 import { parseAutoOpenCart } from "@workspace/lib/stores/checkout-form";
 import { parseStoreMinOrder } from "@workspace/lib/stores/min-order";
+import { parseShopFiltersSetting } from "@workspace/lib/stores/shop-filters";
 import { parseCodDeposit } from "@workspace/lib/orders/cod-deposit";
 import {
   parseStorePayments,
@@ -239,6 +241,9 @@ export function getStorefrontBySubdomain(subdomain: string) {
           isVerified: sellers.isVerified,
           joinDate: sellers.joinDate,
           freeDelivery: sellers.freeDelivery,
+          // The newest template install not undone. The subquery names its tables: in a Drizzle select
+          // the columns may render without their table (see storeTemplateChosen).
+          templateKey: sql<string | null>`(SELECT ti.template_key FROM ${templateInstalls} ti WHERE ti.store_id = "stores"."id" AND ti.undone_at IS NULL ORDER BY ti.installed_at DESC LIMIT 1)`,
         })
         .from(stores)
         .innerJoin(sellers, eq(sellers.id, stores.sellerId))
@@ -319,6 +324,10 @@ export function getStorefrontBySubdomain(subdomain: string) {
         /** Store settings › Checkout › Minimum order (ROADMAP.md F-13b), for the cart's "add X more". Checkout reads it fresh. */
         autoOpenCart: parseAutoOpenCart(row.settings),
         minOrder: parseStoreMinOrder(row.settings),
+        /** Store settings › General › Products page filters (F-154e): the seller's pick; "auto" follows the theme. */
+        shopFilters: parseShopFiltersSetting(row.settings),
+        /** The template the store last installed (not undone), or null; read for the filters' "auto" layout. */
+        templateKey: row.templateKey ?? null,
         // + the connected card gateway's logos (Visa, Mastercard, Meeza…; ROADMAP.md F-39).
         paymentMethods: storeProfilePaymentMethods(row.settings, await getStorefrontGateway(row.storeId, row.sellerId)).map((m) => m.key),
         /**
@@ -333,8 +342,8 @@ export function getStorefrontBySubdomain(subdomain: string) {
         defaultLocale: storeBaseLocale(row.defaultLocale),
       };
     },
-    // v23: + autoOpenCart. v22: + heroBanners (Design page banners). v21: + whatsappButton (WhatsApp button app). v20: + topLoader (Top loader app). v19: + loadingScreen (F-96). v18: + sellerCreatedAt (billing offline fast path). v17: + defaultLocale (unprefixed address language). v16: paymentMethods include the card gateway's logos. v15: + currency. v14: + minOrder (F-13b). v13: + salesPopup (F-22). v12: + app (store app download button). v11: + paymentMethods (footer payment rows). v10: + supportedLocales (header language switcher). v9: + siteStatus (offline stores). v6: + seo (P4-14) and social links (P4-15). v4: resolves through stores (P5-00).
-    [`storefront-v23-${subdomain}`],
+    // v24: + shopFilters and templateKey (F-154e). v23: + autoOpenCart. v22: + heroBanners (Design page banners). v21: + whatsappButton (WhatsApp button app). v20: + topLoader (Top loader app). v19: + loadingScreen (F-96). v18: + sellerCreatedAt (billing offline fast path). v17: + defaultLocale (unprefixed address language). v16: paymentMethods include the card gateway's logos. v15: + currency. v14: + minOrder (F-13b). v13: + salesPopup (F-22). v12: + app (store app download button). v11: + paymentMethods (footer payment rows). v10: + supportedLocales (header language switcher). v9: + siteStatus (offline stores). v6: + seo (P4-14) and social links (P4-15). v4: resolves through stores (P5-00).
+    [`storefront-v24-${subdomain}`],
     { tags: ["sellers", sellerTags.subdomain(subdomain)], revalidate: 3600 },
   )();
 }

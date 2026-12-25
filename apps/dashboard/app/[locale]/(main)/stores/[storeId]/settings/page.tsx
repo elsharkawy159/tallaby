@@ -15,6 +15,7 @@ import { loadCatalogProducts } from "./catalog.data";
 import { formLanguages, type StoreGeneralFormValues } from "./store-settings.dto";
 import { getStorefrontUiStatus } from "@workspace/lib/i18n/storefront-ui/server";
 import { toSocialRows } from "../website/social/social.dto";
+import { parseShopFiltersSetting } from "@workspace/lib/stores/shop-filters";
 
 export const instant = true;
 
@@ -64,6 +65,7 @@ async function StoreGeneralSettingsPageContent({ params }: { params: Promise<{ s
     <StoreGeneralForm
       languageStatus={languageStatus}
       social={toSocialRows(readStoreSocialLinks(store.contact))}
+      shopFilters={parseShopFiltersSetting(store.settings)}
       storeId={store.id}
       initial={initial}
       nicheOptions={nicheChoices(

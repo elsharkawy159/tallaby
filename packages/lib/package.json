@@ -727,6 +727,10 @@
       "types": "./src/campaigns/utm.lib.ts",
       "default": "./src/campaigns/utm.lib.ts"
     },
+    "./stores/shop-filters": {
+      "types": "./src/stores/shop-filters.ts",
+      "default": "./src/stores/shop-filters.ts"
+    },
     "./stores/min-order": {
       "types": "./src/stores/min-order.lib.ts",
       "default": "./src/stores/min-order.lib.ts"

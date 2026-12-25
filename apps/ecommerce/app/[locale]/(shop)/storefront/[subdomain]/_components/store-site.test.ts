@@ -2,19 +2,27 @@ import { createElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SectionInstance, SiteConfig } from "@workspace/store-sections";
+import { catalogSection } from "@workspace/store-sections/catalog-section";
+import { getCodeTemplate } from "@workspace/store-sections/templates";
 import type { Storefront } from "@/lib/storefront.server";
 
 /**
  * A header or footer that is all the seller's code, on the pages that draw no
  * code (checkout, orders, account) and while `code_sections` is off (F-119).
  */
-const state = vi.hoisted(() => ({ codeOn: true, hideCredit: false }));
+const state = vi.hoisted(() => ({ codeOn: true, hideCredit: false, queried: [] as string[] }));
 const nothing = vi.hoisted(() => (names: string[]) => Object.fromEntries(names.map((name) => [name, () => null])));
 
 vi.mock("@/lib/platform-switches.server", () => ({ readRenderSwitch: async () => state.codeOn }));
 vi.mock("@/lib/store-site/remove-branding.server", () => ({ storeHidesTallabyCredit: async () => state.hideCredit }));
 vi.mock("@/lib/store-site/preview.server", () => ({ getStorefrontSite: async () => ({ site: null, preview: null }) }));
-vi.mock("@/lib/store-site/catalog.server", () => ({ resolveStoreCatalog: async () => ({ products: {}, categories: [], withVariants: new Set() }), toProductSummaries: () => ({ products: [], withVariants: new Set() }) }));
+vi.mock("@/lib/store-site/catalog.server", () => ({
+  resolveStoreCatalog: async (_seller: string, _store: string, queries: Record<string, unknown>) => {
+    state.queried.push(...Object.keys(queries));
+    return { products: {}, categories: [], withVariants: new Set() };
+  },
+  toProductSummaries: (rows: unknown[]) => ({ products: rows, withVariants: new Set() }),
+}));
 vi.mock("@/lib/store-cms/cms.server", () => ({ getCachedSectionContent: async () => null, storeBlogIsEmpty: async () => false }));
 vi.mock("@/lib/store-forms/public-forms.server", () => ({ getCachedPublicStoreForms: async () => ({}) }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children }: { href: string; children?: ReactNode }) => createElement("a", { href }, children) }));
@@ -41,7 +49,7 @@ vi.mock("@/components/storefront/cross-sell-offers.client", () => nothing(["Cros
 vi.mock("@/components/storefront/size-finder.client", () => nothing(["SizeFinder"]));
 vi.mock("@/components/storefront/store-offer.client", () => nothing(["OfferCountdown"]));
 
-const { StoreSiteChrome } = await import("./store-site");
+const { StoreSiteChrome, StoreSiteProductGrid } = await import("./store-site");
 
 const store = {
   id: "s",
@@ -81,6 +89,7 @@ async function draw(part: "header" | "footer", instance: SectionInstance | null,
 beforeEach(() => {
   state.codeOn = true;
   state.hideCredit = false;
+  state.queried = [];
 });
 
 describe("the seller's own code header or footer", () => {
@@ -138,5 +147,17 @@ describe("every other store", () => {
     const html = await draw("footer", null, true);
     expect(html).toContain("[app]");
     expect(html).not.toContain("[credit]");
+  });
+});
+
+describe("the /products grid of a Liquid theme (F-154d)", () => {
+  it("draws the page's 24 rows in the theme's card, in order, and loads no product again", async () => {
+    const config = getCodeTemplate("pure")!.config();
+    const rows = Array.from({ length: 24 }, (_, i) => ({ id: `r${i}`, title: `Row ${i}`, href: `/products/r${i}`, image: null, price: 10, inStock: true }));
+    const instance = catalogSection(config.pages, { columns: 3, code: true })!;
+    const html = renderToStaticMarkup(await StoreSiteProductGrid({ store, site: config, locale: "en", instance, rows }));
+    expect([...html.matchAll(/class="pc__title">Row (d+)</g)].map((m) => Number(m[1]))).toEqual(rows.map((_, i) => i));
+    expect(html).toContain("pc--shelf");
+    expect(state.queried).toEqual([]);
   });
 });

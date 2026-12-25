@@ -36,7 +36,7 @@ const COLOR_TYPE_NAMES = ["color", "colour", "اللون", "لون"];
 
 // Best-effort hex fallback for variants authored before the color-picker
 // existed (no optionMeta.swatch persisted yet).
-const NAMED_COLOR_HEX: Record<string, string> = {
+export const NAMED_COLOR_HEX: Record<string, string> = {
   red: "#ef4444",
   أحمر: "#ef4444",
   blue: "#3b82f6",
@@ -70,7 +70,7 @@ const NAMED_COLOR_HEX: Record<string, string> = {
   كحلي: "#1e3a8a",
 };
 
-function resolveHexFromName(name: string): string | null {
+export function resolveHexFromName(name: string): string | null {
   const trimmed = name.trim();
   return NAMED_COLOR_HEX[trimmed] ?? NAMED_COLOR_HEX[trimmed.toLowerCase()] ?? null;
 }

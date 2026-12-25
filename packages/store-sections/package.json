@@ -119,6 +119,10 @@
       "types": "./src/templates/kit/library/index.ts",
       "default": "./src/templates/kit/library/index.ts"
     },
+    "./catalog-section": {
+      "types": "./src/templates/kit/catalog-section.ts",
+      "default": "./src/templates/kit/catalog-section.ts"
+    },
     "./liquid-source": {
       "types": "./src/templates/kit/library/source.ts",
       "default": "./src/templates/kit/library/source.ts"

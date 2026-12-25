@@ -45,6 +45,7 @@ import {
   type CodDepositSetting,
 } from "../orders/cod-deposit.lib";
 import { priceRoundingSchema, type PriceRoundingRule } from "../products/price-rounding.lib";
+import { isShopFiltersSetting, type ShopFiltersSetting } from "./shop-filters";
 import { DEFAULT_CURRENCY, parseStoreCurrency } from "../utils/formatPrice";
 import { emptyHomeContent } from "@workspace/store-sections/templates";
 import { seedStarterSite } from "./starter-site.server";
@@ -954,6 +955,44 @@ export async function setStorePriceRounding(
       return next;
     });
     return { success: true, data };
+  } catch (error) {
+    if (error instanceof StoreActionError) return { success: false, error: error.code as StoreWriteError };
+    throw error;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Products page filters layout (F-154e). Saved in `stores.settings.shopFilters`
+// (no migration); "auto" removes the key. The caller purges the cached profile.
+
+/** Saves the layout under a row lock; other `settings` keys are kept. */
+export async function setStoreShopFilters(
+  sellerId: string,
+  _actorId: string,
+  storeId: string,
+  value: ShopFiltersSetting,
+  q: Queryable = db,
+): Promise<StoreResult<ShopFiltersSetting, StoreWriteError>> {
+  if (!UUID_RE.test(storeId)) return { success: false, error: "not_found" };
+  if (!isShopFiltersSetting(value)) return { success: false, error: "invalid_input" };
+  try {
+    await q.transaction(async (tx) => {
+      const [store] = await tx
+        .select({ settings: stores.settings, status: stores.status })
+        .from(stores)
+        .where(ownStore(sellerId, storeId))
+        .for("update");
+      if (!store) throw new StoreActionError("not_found");
+      if (store.status !== "active") throw new StoreActionError("store_read_only");
+
+      const settings = (store.settings ?? {}) as Record<string, unknown>;
+      const { shopFilters: _previous, ...rest } = settings;
+      await tx
+        .update(stores)
+        .set({ settings: value === "auto" ? rest : { ...rest, shopFilters: value }, updatedAt: sql`now()` })
+        .where(ownStore(sellerId, storeId));
+    });
+    return { success: true, data: value };
   } catch (error) {
     if (error instanceof StoreActionError) return { success: false, error: error.code as StoreWriteError };
     throw error;

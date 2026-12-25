@@ -4994,6 +4994,14 @@
         "EUR": "Euro",
         "GBP": "British pound"
       }
+    },
+    "shopFilters": {
+      "title": "Products page filters",
+      "description": "Let shoppers narrow your products by price, color and size.",
+      "auto": { "title": "Theme default", "description": "Fits your theme." },
+      "side": { "title": "Side column", "description": "Filters beside the products." },
+      "top": { "title": "Top bar", "description": "Filters above the products." },
+      "off": { "title": "Off", "description": "No filters." }
     }
   },
   "planLive": {

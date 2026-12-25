@@ -8,7 +8,7 @@ import { PriceText } from "@/components/storefront/price-text";
 import { storeUrl } from "@workspace/lib/storefront";
 import type { SectionInstance, SiteConfig } from "@workspace/store-sections";
 import {
-  CATALOG_LIST_ID,
+  catalogRows,
   PageStyles,
   usesKitGutter,
   SectionRenderer,
@@ -355,7 +355,8 @@ export async function StoreSiteBottomNav({ site, locale }: { site: SiteConfig; l
 
 /**
  * A page of catalog products (`getProducts` rows) in the site's own product
- * card (`productCatalogSection`), for the /products page.
+ * card (`catalogSection`: a tree grid or the theme's Liquid one), for the
+ * /products page.
  */
 export async function StoreSiteProductGrid({
   store,
@@ -376,7 +377,7 @@ export async function StoreSiteProductGrid({
   const ctx: RenderContext = {
     ...base,
     reveal: true,
-    catalog: { ...base.catalog, products: { ...base.catalog.products, [CATALOG_LIST_ID]: products } },
+    catalog: { ...base.catalog, products: { ...base.catalog.products, ...catalogRows(products) } },
     renderAddToCart: (product, options) => (
       <StoreCardAddToCart productId={product.id} href={product.href} inStock={!!product.inStock} hasVariants={withVariants.has(product.id)} look={options?.look} />
     ),

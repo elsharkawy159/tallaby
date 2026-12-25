@@ -240,19 +240,28 @@ export function walkNodes(nodes: readonly ComponentNode[] | undefined, visit: (n
 /** The id of the product list in `productCatalogSection`; its records go in `ctx.catalog.products[CATALOG_LIST_ID]`. */
 export const CATALOG_LIST_ID = "catalog-products";
 
+/** The list setting of the code node that draws the catalog (`liquidCatalogSection`, the node's id is `CATALOG_LIST_ID`); never queried. */
+export const CATALOG_ROWS_SOURCE: ProductListSource = { source: "newest", limit: MAX_LIST_LIMIT };
+
+/** A page of products already loaded, under the keys a tree or a Liquid catalog section reads. */
+export const catalogRows = (rows: ProductSummary[]): Record<string, ProductSummary[]> => ({
+  [CATALOG_LIST_ID]: rows,
+  [productSourceKey(CATALOG_LIST_ID, CATALOG_ROWS_SOURCE)]: rows,
+});
+
 /** A one-column product list: its card is a wide row (photo beside the name and cart button), not a grid card. */
-const isRowList = (node: ComponentNode) => node.style?.columns === 1;
+export const isRowList = (node: ComponentNode) => node.style?.columns === 1;
 
 /**
  * The site's own product card on pages the builder does not lay out (the
  * /products catalog): the item template of the first grid product list on
  * the home page, else on any page, repeated in a plain catalog grid (4/3/2
- * columns, the list's own gaps). A site whose lists are all one-column rows
+ * columns, or `opts.columns` on desktop, and the list's own gaps). A site whose lists are all one-column rows
  * (e.g. "Campaign with products") keeps its row card in 2/2/1 columns, so a
  * row is never squeezed into a quarter of the page. Null when the site has
  * no product list.
  */
-export function productCatalogSection(pages: readonly SitePage[]): SectionInstance | null {
+export function productCatalogSection(pages: readonly SitePage[], opts?: { columns?: 3 | 4 }): SectionInstance | null {
   const ordered = [...pages.filter((p) => p.isHome), ...pages.filter((p) => !p.isHome)];
   let grid: ComponentNode | undefined;
   let rows: ComponentNode | undefined;
@@ -269,7 +278,7 @@ export function productCatalogSection(pages: readonly SitePage[]): SectionInstan
   }
   const list = grid ?? rows;
   if (!list) return null;
-  const columns = grid ? { desktop: 4, tablet: 3, mobile: 2 } : { desktop: 2, tablet: 2, mobile: 1 };
+  const columns = grid ? { desktop: opts?.columns ?? 4, tablet: 3, mobile: 2 } : { desktop: 2, tablet: 2, mobile: 1 };
   const gap = list.style?.gap ?? 16;
   const tablet = list.breakpointStyles?.tablet?.gap;
   const mobile = list.breakpointStyles?.mobile?.gap;
@@ -305,12 +314,14 @@ export function productCatalogSection(pages: readonly SitePage[]): SectionInstan
  * Only the code nodes of a section, as a section of its own: what
  * `collectCatalogQueries` needs to load the products and categories a code
  * card picked (F-119b) when the section's own list is already loaded (the
- * /products catalog). Empty when it has none.
+ * /products catalog). Empty when it has none. The catalog's own Liquid grid
+ * keeps its other picks but not its list: the page's rows are in `catalogRows`.
  */
 export function codeNodesSection(instance: SectionInstance): SectionInstance[] {
   const nodes: ComponentNode[] = [];
   walkNodes(instance.componentTree, (node) => {
-    if (node.type === "code") nodes.push(node);
+    if (node.type !== "code") return;
+    nodes.push(node.id === CATALOG_LIST_ID ? { ...node, props: { ...node.props, settings: { ...(node.props.settings as Record<string, unknown>), items: [] } } } : node);
   });
   return nodes.length ? [{ id: `${instance.id}-code`, sectionId: "custom-section", version: 1, props: {}, componentTree: nodes }] : [];
 }

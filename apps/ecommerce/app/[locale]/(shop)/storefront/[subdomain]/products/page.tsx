@@ -4,10 +4,11 @@ import { knownStorefrontSort } from "@/lib/store-site/featured-sort.lib";
 import { redirect } from "next/navigation";
 import { storeLocalePath } from "@workspace/lib/storefront";
 import { getTranslations } from "next-intl/server";
-import { productCatalogSection } from "@workspace/store-sections/render";
+import { catalogSection } from "@workspace/store-sections/catalog-section";
 import { cn, getPublicUrl } from "@workspace/ui/lib/utils";
 import { storeQueryHref, type StoreQuery } from "@/components/store-page/store-products";
 import { getStorefrontCategories, resolveStorefront } from "@/lib/storefront.server";
+import { readRenderSwitch } from "@/lib/platform-switches.server";
 import { getStorefrontSite } from "@/lib/store-site/preview.server";
 import { getStorefrontBrands } from "@/lib/store-site/store-data.server";
 import { landingSubCategories, listsAllOfMainCategory } from "@/lib/store-site/category-landing.lib";
@@ -108,8 +109,8 @@ export default async function StoreProductsPage({ params, searchParams }: StoreP
     );
   }
 
-  // Products in the template's own card: the item template of the site's first product list.
-  const grid = productCatalogSection(site.pages);
+  // Products in the template's own card: that of the home page's first product list, tree or Liquid.
+  const grid = catalogSection(site.pages, { columns: 4, code: await readRenderSwitch("code_sections") });
 
   return (
     <div className={cn(s.wrap, "space-y-10 py-10 md:space-y-12 md:py-14")}>
