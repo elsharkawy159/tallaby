@@ -50,6 +50,7 @@ vi.mock("@workspace/lib/stores/server", () =>
   recorder([
     "setStoreCatalog",
     "setStorePriceRounding",
+    "setStoreShopFilters",
     "updateStoreSeo",
     "updateStoreSocialLinks",
     "updateStoreShippingSettings",
@@ -91,6 +92,8 @@ const { saveOrderConfirmTemplate } = await import("./protection/protection.serve
 const { saveStoreSalesPopup } = await import("./sales-popup/sales-popup.server");
 const { setSouqListingAction } = await import("./souq/souq.server");
 const { saveStorePriceRounding } = await import("./price-rounding.server");
+const { saveStoreShopFilters } = await import("./shop-filters.server");
+const libStores = await import("@workspace/lib/stores/server");
 const { saveShippingSettings, saveShippingMode, deleteShippingZone } = await import("../shipping/shipping.server");
 const { saveStoreSeo } = await import("../website/seo/seo.server");
 const { saveStoreSocial } = await import("../website/social/social.server");
@@ -115,6 +118,7 @@ const SETTINGS_ACTIONS: [string, (storeId: string) => Promise<Result>][] = [
   ["saveStoreSalesPopup", (s) => saveStoreSalesPopup(s, {})],
   ["setSouqListingAction", (s) => setSouqListingAction(s, { listed: true, target: { all: true } })],
   ["saveStorePriceRounding", (s) => saveStorePriceRounding(s, { mode: "none" })],
+  ["saveStoreShopFilters", (s) => saveStoreShopFilters(s, "top")],
   ["saveShippingSettings", (s) => saveShippingSettings(s, {})],
   ["saveShippingMode", (s) => saveShippingMode(s, "self")],
   ["deleteShippingZone", (s) => deleteShippingZone(s, "77777777-7777-4777-8777-777777777777")],
@@ -176,6 +180,33 @@ describe("store.settings actions (F-09d part 4)", () => {
     await saveShippingSettings(STORE, {});
     const call = lib.calls.find((c) => c.fn === "updateStoreShippingSettings")!;
     expect(call.args.slice(0, 3)).toEqual([OWNER, world.session, STORE]);
+  });
+});
+
+describe("products page filters (F-154e)", () => {
+  const saves = () => lib.calls.filter((c) => c.fn === "setStoreShopFilters");
+
+  it("saves in the owner's account with the member as the actor", async () => {
+    asStaff(world, "manager");
+    expect(await saveStoreShopFilters(STORE, "side")).toMatchObject({ success: true });
+    expect(saves()[0]!.args.slice(0, 4)).toEqual([OWNER, world.session, STORE, "side"]);
+  });
+
+  it("another seller's store is notFound and saves nothing", async () => {
+    expect(await saveStoreShopFilters(OTHER_STORE, "top")).toEqual({ success: false, error: "notFound" });
+    expect(saves()).toEqual([]);
+  });
+
+  it("a read-only store is readOnly", async () => {
+    vi.mocked(libStores.setStoreShopFilters).mockResolvedValueOnce({ success: false, error: "store_read_only" });
+    expect(await saveStoreShopFilters(STORE, "top")).toEqual({ success: false, error: "readOnly" });
+  });
+
+  it("an invalid value is invalidInput and nothing is saved", async () => {
+    for (const bad of ["x", "", null, undefined, 1, { a: 1 }]) {
+      expect(await saveStoreShopFilters(STORE, bad)).toEqual({ success: false, error: "invalidInput" });
+    }
+    expect(saves()).toEqual([]);
   });
 });
 
