@@ -1,9 +1,10 @@
 import { APICallError, generateText, Output, RetryError, streamText, type LanguageModel } from "ai"
-import type { z } from "zod"
+import { cacheRedisConfigured } from "@workspace/redis"
+import { z } from "zod"
 import { modelChainForTier, type ModelTier } from "./models"
 import { costMicroUsd } from "./pricing"
 import { google } from "./providers.server"
-import { readCachedResult, resultCacheKey, writeCachedResult } from "./result-cache.server"
+import { readSharedResult, resultCacheKey, writeSharedResult, type SharedResultRef } from "./result-cache.server"
 import { logAiUsage } from "./usage.server"
 
 /**
@@ -267,6 +268,23 @@ const cacheKeyFor = (options: GenerateStructuredOptions<z.ZodType>) =>
     ...options.content.flatMap((part) => (part.type === "text" ? [part.type, part.text] : [part.type, part.mediaType, part.data])),
   ])
 
+/** The schema as text, only needed for Redis: null when Redis is off or the schema can't be described. */
+function schemaShape(schema: z.ZodType): string | null {
+  if (!cacheRedisConfigured()) return null
+  try {
+    return JSON.stringify(z.toJSONSchema(schema, { io: "input", unrepresentable: "any" }))
+  } catch {
+    return null
+  }
+}
+
+const cacheRefFor = (options: GenerateStructuredOptions<z.ZodType>): SharedResultRef => ({
+  key: cacheKeyFor(options),
+  sellerId: options.sellerId,
+  feature: options.feature,
+  shape: schemaShape(options.schema),
+})
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 type StructuredResult<TSchema extends z.ZodType> = {
@@ -297,9 +315,9 @@ async function run<TSchema extends z.ZodType>(
   options: StreamStructuredOptions<TSchema>,
   stream: boolean,
 ): Promise<StructuredResult<TSchema>> {
-  const cacheKey = options.cacheMs ? cacheKeyFor(options) : null
-  if (cacheKey) {
-    const hit = readCachedResult<{ object: z.infer<TSchema>; modelId: string }>(cacheKey)
+  const cacheRef = options.cacheMs ? cacheRefFor(options) : null
+  if (cacheRef) {
+    const hit = await readSharedResult<{ object: z.infer<TSchema>; modelId: string }>(cacheRef)
     if (hit) return { ...hit, usage: {}, cached: true }
   }
 
@@ -320,7 +338,7 @@ async function run<TSchema extends z.ZodType>(
     if (index > 0 && left < MIN_CALL_MS) break
     try {
       const result = { ...(await callOnce(modelId, options, Math.min(MAX_CALL_MS, left), stream)), modelId }
-      if (cacheKey) writeCachedResult(cacheKey, { object: result.object, modelId }, options.cacheMs ?? 0)
+      if (cacheRef) await writeSharedResult(cacheRef, { object: result.object, modelId }, options.cacheMs ?? 0)
       return result
     } catch (error) {
       // Stopped on purpose: no next model, no busy retry.

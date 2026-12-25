@@ -11,7 +11,7 @@ import { redirect } from "@/i18n/navigation";
 import { withQuery } from "@/lib/auth/after-signup.lib";
 import { addIndustryBanners } from "@/lib/stores/industry-banners.server";
 import { createClient } from "@/supabase/server";
-import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { createSharedRateLimiter } from "@workspace/redis";
 import { completeSignup } from "./signup-complete.server";
 import { signupIndustry } from "./signup-industry.lib";
 import { clearSignupIntentCookie, cleanSubdomainPrefill, setSignupPrefillCookie } from "./signup-intent.server";
@@ -34,9 +34,9 @@ import { getClientIp } from "@workspace/lib/http/client-ip";
  * from the Supabase session; the client only sends its choices.
  */
 
-// Per instance (no shared Redis yet, PLAN.md A4).
-const checkLimiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
-const signupLimiter = createRateLimiter({ limit: 8, windowMs: 10 * 60_000 });
+// Shared through Redis when it is on, else per instance (@workspace/redis).
+const checkLimiter = createSharedRateLimiter({ name: "signup-subdomain", limit: 60, windowMs: 60_000 });
+const signupLimiter = createSharedRateLimiter({ name: "dashboard-signup", limit: 8, windowMs: 10 * 60_000 });
 
 // Placeholder owner for availability checks before an account exists.
 const NO_SELLER = "00000000-0000-0000-0000-000000000000";
@@ -79,7 +79,7 @@ async function checkChoice(input: StoreChoiceInput, ownerId: string) {
 
 /** Live "is this address free?" check for the signup and create-store forms. */
 export async function checkSignupSubdomain(input: string): Promise<SubdomainCheckResult> {
-  if (!checkLimiter.check(await clientKey())) return { status: "rateLimited", subdomain: input, suggestions: [] };
+  if (!(await checkLimiter.consume(await clientKey())).ok) return { status: "rateLimited", subdomain: input, suggestions: [] };
   const { user } = await sessionUser();
   return checkStoreSubdomain(user?.id ?? NO_SELLER, String(input ?? "").slice(0, 64));
 }
@@ -91,7 +91,7 @@ export async function checkSignupSubdomain(input: string): Promise<SubdomainChec
  * no intent and sends the user there).
  */
 export async function signUpWithEmail(input: EmailSignupInput, next?: string | null): Promise<SignupResult> {
-  if (!signupLimiter.check(await clientKey())) return fail("rateLimited");
+  if (!(await signupLimiter.consume(await clientKey())).ok) return fail("rateLimited");
   const parsed = emailSignupSchema.safeParse(input);
   if (!parsed.success) return fail("invalidInput");
   const prefill = cleanSubdomainPrefill(parsed.data.subdomain);
@@ -125,7 +125,7 @@ export async function signUpWithEmail(input: EmailSignupInput, next?: string | n
 
 /** Step 1, Google: one click, no fields. The store is set up in step 2 after the callback. */
 export async function startGoogleSignup(subdomain?: string): Promise<SignupResult> {
-  if (!signupLimiter.check(await clientKey())) return fail("rateLimited");
+  if (!(await signupLimiter.consume(await clientKey())).ok) return fail("rateLimited");
   await startStoreStep(cleanSubdomainPrefill(subdomain));
   return { status: "ok" };
 }
@@ -149,7 +149,7 @@ async function startStoreStep(prefill: string | null) {
  * seller to the home without `signup`.
  */
 export async function createStoreForCurrentUser(input: StoreSetupInput, next?: string | null): Promise<SignupResult> {
-  if (!signupLimiter.check(await clientKey())) return fail("rateLimited");
+  if (!(await signupLimiter.consume(await clientKey())).ok) return fail("rateLimited");
   const { user } = await sessionUser();
   if (!user) return fail("notSignedIn");
   if (await isSeller(user.id)) return fail("alreadySeller");

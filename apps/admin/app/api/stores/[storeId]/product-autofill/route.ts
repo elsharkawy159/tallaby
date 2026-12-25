@@ -9,7 +9,7 @@ import {
   type ProductAutofillOutput,
 } from "@workspace/lib/products/autofill";
 import { recordAutofillPrompt } from "@workspace/lib/products/ai-prompts/server";
-import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { createSharedRateLimiter } from "@workspace/redis";
 import {
   StoreProductsAccessError,
   requireStoreProductsAccess,
@@ -55,7 +55,7 @@ const STATUS: Record<AutofillErrorCode, number> = {
 
 const fail = (error: AutofillErrorCode) => NextResponse.json<AdminAutofillResponse>({ ok: false, error }, { status: STATUS[error] });
 
-const burstLimiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
+const burstLimiter = createSharedRateLimiter({ name: "admin-ai-product-autofill", limit: 10, windowMs: 60_000 });
 
 async function readFile(value: FormDataEntryValue): Promise<AutofillFile | null> {
   if (typeof value === "string") return null;
@@ -88,7 +88,7 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ storeI
   const invalid = validateAutofillInput(input);
   if (invalid) return fail(invalid);
 
-  if (!burstLimiter.check(access.adminId)) return fail("rateLimited");
+  if (!(await burstLimiter.consume(access.adminId)).ok) return fail("rateLimited");
   const limit = adminDailyLimit();
   const used = await adminAutofillUsedToday(access.adminId).catch(() => null);
   // Fails closed, like the seller route: no cap reading, no AI.

@@ -8,7 +8,7 @@ import { getBillingState } from "@workspace/lib/billing/server"
 import { recordAutofillPrompt } from "@workspace/lib/products/ai-prompts/server"
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server"
 import { requireProductStore, taxonomyScopeOf } from "@/lib/products/product-store.server"
-import { createRateLimiter } from "@/lib/rate-limit.lib"
+import { createSharedRateLimiter } from "@workspace/redis"
 import { autofillProduct } from "@/app/[locale]/(main)/stores/[storeId]/products/add/ai/ai-autofill.server"
 import {
   AUTOFILL_FEATURE,
@@ -27,10 +27,10 @@ import {
 
 export const maxDuration = 60
 
-// Bursts per instance; the daily cap below is the real, cross-instance limit.
+// Bursts only; the daily cap below is the real, cross-instance limit.
 const PRO_DAILY_MULTIPLIER = 10
 
-const burstLimiter = createRateLimiter({ limit: 5, windowMs: 60_000 })
+const burstLimiter = createSharedRateLimiter({ name: "ai-product-autofill", limit: 5, windowMs: 60_000 })
 
 const dailyLimit = () => {
   const value = Number(process.env.AI_PRODUCT_AUTOFILL_DAILY_LIMIT)
@@ -120,7 +120,7 @@ export async function POST(request: NextRequest) {
 
   if (!sellerId) return fail("unauthorized")
   const accountId: string = sellerId
-  if (!burstLimiter.check(accountId)) return fail("rateLimited")
+  if (!(await burstLimiter.consume(accountId)).ok) return fail("rateLimited")
   // Once credits are on (0136, F-57), Pro's 2,000 a month needs a higher abuse guard.
   const billing = await getBillingState().catch(() => null)
   if (!billing) return fail("failed")

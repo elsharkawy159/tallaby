@@ -2,12 +2,12 @@
 
 import { headers } from "next/headers";
 import { contacts, db } from "@workspace/db";
-import { createRateLimiter } from "@workspace/lib/http/rate-limit";
+import { createSharedRateLimiter } from "@workspace/redis";
 import { contactSchema, type ContactInput, type ContactResult } from "./contact.dto";
 import { getClientIp } from "@workspace/lib/http/client-ip";
 import { STORE_ROOT_DOMAIN } from "@/lib/marketing/site.lib";
 
-const limiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
+const limiter = createSharedRateLimiter({ name: "contact", limit: 5, windowMs: 10 * 60_000 });
 
 /**
  * Stores a contact-page message in `contacts`, the same table the
@@ -19,7 +19,7 @@ export async function submitContactMessage(input: ContactInput): Promise<Contact
 
   const h = await headers();
   const ip = getClientIp(h) ?? "unknown";
-  if (!limiter.check(ip)) return { ok: false, error: "rateLimited" };
+  if (!(await limiter.consume(ip)).ok) return { ok: false, error: "rateLimited" };
 
   const { role, topic, fullName, email, storeLink, message } = parsed.data;
   const store = role === "seller" && storeLink ? `\n\nStore: ${storeLink}.${STORE_ROOT_DOMAIN}` : "";

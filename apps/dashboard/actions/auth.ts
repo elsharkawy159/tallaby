@@ -6,7 +6,7 @@ import { redirect } from "@/i18n/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getAuthResult } from "@/lib/auth/session.server";
 import { afterSignupPath } from "@/lib/auth/after-signup.lib";
-import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { createSharedRateLimiter } from "@workspace/redis";
 import { getClientIp } from "@workspace/lib/http/client-ip";
 
 /**
@@ -20,8 +20,8 @@ export type AuthActionResult = {
   code?: "emailNotConfirmed";
 };
 
-// Per instance (no shared Redis yet, PLAN.md A4).
-const resendLimiter = createRateLimiter({ limit: 3, windowMs: 10 * 60_000 });
+// Shared through Redis when it is on, else per instance (@workspace/redis).
+const resendLimiter = createSharedRateLimiter({ name: "signup-resend", limit: 3, windowMs: 10 * 60_000 });
 
 async function clientKey(): Promise<string> {
   const h = await headers();
@@ -111,7 +111,7 @@ export const updatePassword = async (password: string): Promise<AuthActionResult
 /** Sends the signup confirmation email again (signup "check your email" screen, and login when unconfirmed). */
 export const resendConfirmation = async (email: string, next?: string | null): Promise<AuthActionResult> => {
   const t = await getTranslations("auth.errors");
-  if (!resendLimiter.check(await clientKey())) return { error: t("rateLimited") };
+  if (!(await resendLimiter.consume(await clientKey())).ok) return { error: t("rateLimited") };
 
   const address = String(email ?? "").trim().slice(0, 254);
   if (!address.includes("@")) return { error: t("invalidEmail") };

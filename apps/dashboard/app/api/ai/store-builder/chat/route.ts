@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
 import { getVerifiedSessionUser } from "@/lib/auth/session.server";
-import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { createSharedRateLimiter } from "@workspace/redis";
 import { builderEnabled } from "@/app/[locale]/(main)/ai-builder/builder-access.server";
 import { answerQuestion, refreshBrief, toView, type ChatResult } from "@/app/[locale]/(main)/ai-builder/builder-chat.server";
 import { BUILDER_LIMITS, builderChatBodySchema, type BuilderChatResponse, type BuilderErrorCode } from "@/app/[locale]/(main)/ai-builder/builder.dto";
@@ -27,8 +27,8 @@ import { getClientIp } from "@workspace/lib/http/client-ip";
 
 export const maxDuration = 60;
 
-// Bursts per instance; each model call has its own cross-instance limits (builder.store.server.ts).
-const burstLimiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
+// Bursts only; each model call has its own cross-instance limits (builder.store.server.ts).
+const burstLimiter = createSharedRateLimiter({ name: "ai-store-builder-chat", limit: 60, windowMs: 60_000 });
 
 const STATUS: Partial<Record<BuilderErrorCode, number>> = {
   unauthorized: 401,
@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
     if (isAccessError(error)) return fail("unauthorized");
     throw error;
   }
-  if (!burstLimiter.check(sellerId)) return fail("rateLimited");
+  if (!(await burstLimiter.consume(sellerId)).ok) return fail("rateLimited");
 
   const parsed = builderChatBodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return fail("badInput");

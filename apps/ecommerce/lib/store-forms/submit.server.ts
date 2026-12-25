@@ -5,14 +5,14 @@ import { headers } from "next/headers";
 import { submitStoreForm } from "@workspace/lib/store-forms/server";
 import { hostnameOf } from "@workspace/lib/storefront";
 import { getAuthClaimsUser } from "@/lib/auth/current-user";
-import { createRateLimiter } from "@workspace/lib/http/rate-limit";
+import { createSharedRateLimiter } from "@workspace/redis";
 import { getCartScope } from "@/lib/storefront.server";
 import { storeFormSubmitSchema, type StoreFormSubmitResult } from "./submit.dto";
 import { getClientIp } from "@workspace/lib/http/client-ip";
 
 // Per visitor and store, and a ceiling per store against floods from many IPs.
-const visitorLimiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
-const storeLimiter = createRateLimiter({ limit: 200, windowMs: 10 * 60_000 });
+const visitorLimiter = createSharedRateLimiter({ name: "store-form-visitor", limit: 5, windowMs: 10 * 60_000 });
+const storeLimiter = createSharedRateLimiter({ name: "store-form-store", limit: 200, windowMs: 10 * 60_000 });
 
 /**
  * Salted hash of the visitor IP, per store (never the raw IP): the same
@@ -57,7 +57,7 @@ export async function submitStorefrontForm(input: unknown): Promise<StoreFormSub
 
   const h = await headers();
   const ip = getClientIp(h) ?? "unknown";
-  if (!visitorLimiter.check(`${scope.storeId}:${ip}`) || !storeLimiter.check(scope.storeId)) {
+  if (!(await visitorLimiter.consume(`${scope.storeId}:${ip}`)).ok || !(await storeLimiter.consume(scope.storeId)).ok) {
     return { ok: false, error: "rateLimited" };
   }
 

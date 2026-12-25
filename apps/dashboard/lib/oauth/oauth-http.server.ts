@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { normalizeIssuer, OAuthError } from "@workspace/lib/agents";
 import { logServerError } from "@workspace/db/log";
-import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { createSharedRateLimiter } from "@workspace/redis";
 import { getClientIp } from "@workspace/lib/http/client-ip";
 
 /**
@@ -58,18 +58,18 @@ export async function readOAuthBody(request: Request): Promise<Record<string, st
   return Object.fromEntries(new URLSearchParams(text));
 }
 
-/** Best-effort per-instance limits (no shared store yet, PLAN.md A4). */
+/** Shared through Redis when it is on, else per instance (@workspace/redis). */
 const limiters = {
-  register: createRateLimiter({ limit: 20, windowMs: 60 * 60 * 1000 }),
-  token: createRateLimiter({ limit: 120, windowMs: 60 * 1000 }),
-  revoke: createRateLimiter({ limit: 60, windowMs: 60 * 1000 }),
+  register: createSharedRateLimiter({ name: "oauth-register", limit: 20, windowMs: 60 * 60 * 1000 }),
+  token: createSharedRateLimiter({ name: "oauth-token", limit: 120, windowMs: 60 * 1000 }),
+  revoke: createSharedRateLimiter({ name: "oauth-revoke", limit: 60, windowMs: 60 * 1000 }),
 };
 
 export function clientIp(request: Request): string {
   return getClientIp(request.headers) ?? "unknown";
 }
 
-export function rateLimited(kind: keyof typeof limiters, request: Request): NextResponse | null {
-  if (limiters[kind].check(clientIp(request))) return null;
+export async function rateLimited(kind: keyof typeof limiters, request: Request): Promise<NextResponse | null> {
+  if ((await limiters[kind].consume(clientIp(request))).ok) return null;
   return oauthJson({ error: "slow_down", error_description: "Too many requests." }, 429, { "Retry-After": "60" });
 }

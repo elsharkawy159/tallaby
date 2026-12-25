@@ -24,6 +24,7 @@
     "@workspace/db": "workspace:*",
     "@workspace/lib": "workspace:*",
     "@workspace/motion": "workspace:*",
+    "@workspace/redis": "workspace:*",
     "@workspace/store-sections": "workspace:*",
     "@workspace/tiptap": "workspace:*",
     "@workspace/ui": "workspace:*",

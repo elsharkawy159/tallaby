@@ -25,6 +25,7 @@
     "@workspace/cache": "workspace:*",
     "@workspace/db": "workspace:*",
     "@workspace/lib": "workspace:*",
+    "@workspace/redis": "workspace:*",
     "@workspace/store-editor": "workspace:*",
     "@workspace/store-sections": "workspace:*",
     "@workspace/tiptap": "workspace:*",

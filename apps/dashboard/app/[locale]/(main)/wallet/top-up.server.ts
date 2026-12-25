@@ -13,7 +13,7 @@ import {
   type SubmitManualTopUpError,
 } from "@workspace/lib/store-wallet/server";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
-import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { createSharedRateLimiter } from "@workspace/redis";
 import { TOP_UP_RETURN_PARAM, safeTopUpReturnPath } from "@/lib/wallet/top-up-return.lib";
 
 /**
@@ -22,7 +22,7 @@ import { TOP_UP_RETURN_PARAM, safeTopUpReturnPath } from "@/lib/wallet/top-up-re
  * (apps/backend, P6-10), never from here or the return page.
  */
 
-const topUpLimiter = createRateLimiter({ limit: 10, windowMs: 10 * 60_000 });
+const topUpLimiter = createSharedRateLimiter({ name: "wallet-top-up", limit: 10, windowMs: 10 * 60_000 });
 
 export type TopUpActionError = StartTopUpError | "rateLimited" | "notAllowed";
 export type TopUpActionResult = { success: true; sessionUrl: string } | { success: false; error: TopUpActionError };
@@ -36,7 +36,7 @@ export async function startTopUp(amount: string, returnTo?: unknown): Promise<To
   try {
     if (!CARD_TOP_UPS_ENABLED) return { success: false, error: "notAllowed" };
     const seller = await requireSeller({ forWrite: true, verifiedSession: true });
-    if (!topUpLimiter.check(`top-up:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
+    if (!(await topUpLimiter.consume(`top-up:${seller.sellerId}`)).ok) return { success: false, error: "rateLimited" };
 
     // Name and phone only fill Paymob's bill and receipt (Kashier ignores them): the account's,
     // else the seller's display name and support phone.
@@ -76,7 +76,7 @@ export async function startTopUp(amount: string, returnTo?: unknown): Promise<To
   }
 }
 
-const manualLimiter = createRateLimiter({ limit: 6, windowMs: 10 * 60_000 });
+const manualLimiter = createSharedRateLimiter({ name: "wallet-manual-top-up", limit: 6, windowMs: 10 * 60_000 });
 
 export type ManualTopUpActionError = SubmitManualTopUpError | "rateLimited" | "notAllowed" | "generic";
 export type ManualTopUpActionResult = { success: true; amount: string } | { success: false; error: ManualTopUpActionError };
@@ -98,7 +98,7 @@ export async function submitManualTopUp(input: {
 }): Promise<ManualTopUpActionResult> {
   try {
     const seller = await requireSeller({ forWrite: true, verifiedSession: true });
-    if (!manualLimiter.check(`manual-top-up:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
+    if (!(await manualLimiter.consume(`manual-top-up:${seller.sellerId}`)).ok) return { success: false, error: "rateLimited" };
     if (!isOwnTopUpProofPath(seller.sellerId, input?.proofPath)) return { success: false, error: "invalid_proof" };
 
     // The file must really be there (the upload could have failed or been skipped).

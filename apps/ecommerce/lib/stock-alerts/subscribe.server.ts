@@ -3,13 +3,13 @@
 import { headers } from "next/headers";
 import { getAppLocale } from "@/lib/request-locale.server";
 import { subscribeToStockAlert } from "@workspace/lib/stock-alerts/server";
-import { createRateLimiter } from "@workspace/lib/http/rate-limit";
+import { createSharedRateLimiter } from "@workspace/redis";
 import { getCartScope, isRequestStoreOffline } from "@/lib/storefront.server";
 import { getClientIp } from "@workspace/lib/http/client-ip";
 
 // Per visitor and store, and a ceiling per store against floods from many IPs.
-const visitorLimiter = createRateLimiter({ limit: 6, windowMs: 10 * 60_000 });
-const storeLimiter = createRateLimiter({ limit: 300, windowMs: 10 * 60_000 });
+const visitorLimiter = createSharedRateLimiter({ name: "stock-alert-visitor", limit: 6, windowMs: 10 * 60_000 });
+const storeLimiter = createSharedRateLimiter({ name: "stock-alert-store", limit: 300, windowMs: 10 * 60_000 });
 
 export type StockAlertSubscribeResult =
   | { ok: true }
@@ -35,7 +35,7 @@ export async function subscribeStockAlert(input: {
 
   const h = await headers();
   const ip = getClientIp(h) ?? "unknown";
-  if (!visitorLimiter.check(`${scope.storeId}:${ip}`) || !storeLimiter.check(scope.storeId)) {
+  if (!(await visitorLimiter.consume(`${scope.storeId}:${ip}`)).ok || !(await storeLimiter.consume(scope.storeId)).ok) {
     return { ok: false, error: "rateLimited" };
   }
 

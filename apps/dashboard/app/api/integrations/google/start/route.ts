@@ -3,7 +3,7 @@ import { requestOrigin } from "@workspace/lib/http/request-origin";
 import { buildGoogleAuthUrl } from "@workspace/lib/integrations";
 import { newOAuthNonce, OAUTH_STATE_TTL_MS, signOAuthState } from "@workspace/lib/integrations/server";
 import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
-import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { createSharedRateLimiter } from "@workspace/redis";
 import {
   GOOGLE_OAUTH_COOKIE_PATH,
   GOOGLE_OAUTH_NONCE_COOKIE,
@@ -12,7 +12,7 @@ import {
 import { LOCALE_COOKIE } from "@/i18n/config";
 import { savedLocaleHref } from "@/lib/i18n/saved-locale-href.lib";
 
-const limiter = createRateLimiter({ limit: 20, windowMs: 10 * 60_000 });
+const limiter = createSharedRateLimiter({ name: "google-oauth-start", limit: 20, windowMs: 10 * 60_000 });
 
 /**
  * Starts "Connect Google Sheets" for one store (PLAN.md P7-06). The store is
@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
   try {
     // The owner only (requireStore: the session seller's own store); the state binds who started it.
     const { seller, store } = await requireStore(storeId, { forWrite: true });
-    if (!limiter.check(`google-start:${seller.sellerId}`)) {
+    if (!(await limiter.consume(`google-start:${seller.sellerId}`)).ok) {
       const settings = `/stores/${store.id}/apps/google-sheets/settings?google=rateLimited`;
       return NextResponse.redirect(new URL(savedLocaleHref(settings, request.cookies.get(LOCALE_COOKIE)?.value), requestOrigin(request)));
     }

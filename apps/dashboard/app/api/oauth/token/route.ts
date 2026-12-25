@@ -9,7 +9,7 @@ import { oauthErrorResponse, oauthJson, oauthPreflight, rateLimited, readOAuthBo
  * client is identified by `client_id` in the body (no secret).
  */
 export async function POST(request: NextRequest) {
-  const limited = rateLimited("token", request);
+  const limited = await rateLimited("token", request);
   if (limited) return limited;
   try {
     const body = await readOAuthBody(request);

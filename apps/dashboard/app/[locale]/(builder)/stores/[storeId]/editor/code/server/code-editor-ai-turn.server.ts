@@ -8,7 +8,7 @@ import { siteOutline } from "@workspace/store-sections/agent-server";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
 import { isAccessError } from "@/lib/auth/require-seller.server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
-import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { createSharedRateLimiter } from "@workspace/redis";
 import { agentLookCheck } from "../../server/agent-look.server";
 import { loadCodePreviewStore } from "../../server/code-preview.data";
 import { codeEditorAiSwitchedOn } from "./code-editor-ai-gate.server";
@@ -41,8 +41,8 @@ import { fixMessage } from "./code-editor-ai.lib";
 
 const SURFACE = SITE_SURFACES.code_editor;
 
-// Bursts per instance; the daily cap is the real, cross-instance limit.
-const burstLimiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
+// Bursts only; the daily cap is the real, cross-instance limit.
+const burstLimiter = createSharedRateLimiter({ name: "ai-code-editor", limit: 10, windowMs: 60_000 });
 
 const CHANGE_OPS: readonly SectionOpName[] = SURFACE.allowedOps ?? [];
 
@@ -65,7 +65,7 @@ export async function runCodeEditorAiSurface(storeId: string, input: unknown, em
   try {
     if (!(await codeEditorAiSwitchedOn(sellerId))) return fail("notFound");
     if (!aiConfigured()) return fail("aiUnavailable");
-    if (!burstLimiter.check(`code-editor-ai:${sellerId}`)) return fail("rateLimited");
+    if (!(await burstLimiter.consume(`code-editor-ai:${sellerId}`)).ok) return fail("rateLimited");
     const parsed = codeEditorAiInputSchema.safeParse(input);
     if (!parsed.success) return fail("invalidInput");
     const turn = parsed.data;

@@ -29,7 +29,7 @@ import { isAccessError } from "@/lib/auth/require-seller.server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { DRAG_DROP_AI_AVAILABLE } from "../editor-entry.lib";
-import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { createSharedRateLimiter } from "@workspace/redis";
 
 /**
  * Builder › More › Fill missing translations, the AI step (after the free
@@ -63,8 +63,8 @@ const dailyLimit = () => {
   return Number.isInteger(value) && value >= 0 ? value : 20;
 };
 
-// Bursts per instance; the daily cap is the real, cross-instance limit.
-const burstLimiter = createRateLimiter({ limit: 4, windowMs: 60_000 });
+// Bursts only; the daily cap is the real, cross-instance limit.
+const burstLimiter = createSharedRateLimiter({ name: "ai-site-translate", limit: 4, windowMs: 60_000 });
 
 const fail = (error: EditorErrorKey): EditorResult<AiTranslateSummary> => ({ success: false, error });
 
@@ -83,7 +83,7 @@ export async function translateSiteWithAi(storeId: string): Promise<EditorResult
 
   // The editor_agent switch gates every AI action of the editor (F-146g, 2026-12-15).
   if (!DRAG_DROP_AI_AVAILABLE || !aiConfigured() || !(await isSwitchOn("editor_agent").catch(() => false))) return fail("aiUnavailable");
-  if (!burstLimiter.check(sellerId)) return fail("rateLimited");
+  if (!(await burstLimiter.consume(sellerId)).ok) return fail("rateLimited");
 
   const collected = await collectStoreSiteUntranslated(sellerId, ownStoreId);
   if (!collected.success) return fail(collected.error === "store_read_only" ? "readOnly" : "notFound");

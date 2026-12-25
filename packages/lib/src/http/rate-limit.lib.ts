@@ -1,8 +1,7 @@
 /**
- * Fixed-window, in-memory rate limiter. Per server instance only: there is no
- * shared store (no Upstash/Redis configured, PLAN.md A4), so it slows abuse
- * down rather than guaranteeing a global limit. Swap the Map for Redis when
- * one is added; callers keep the same `check(key)` API.
+ * Fixed-window, in-memory rate limiter. Per server instance only, so it slows
+ * abuse down rather than guaranteeing a global limit. Limits that must hold
+ * across instances and deploys use `createSharedRateLimiter` (@workspace/redis).
  */
 
 export type RateLimiter = {

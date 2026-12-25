@@ -2,12 +2,12 @@
 
 import { headers } from "next/headers";
 import { checkStoreSubdomain } from "@workspace/lib/stores/server";
-import { createRateLimiter } from "@workspace/lib/http/rate-limit";
+import { createSharedRateLimiter } from "@workspace/redis";
 import type { SubdomainAvailability } from "./subdomain.dto";
 import { getClientIp } from "@workspace/lib/http/client-ip";
 
-// Per instance, like the dashboard signup check (no shared Redis yet, PLAN.md A4).
-const limiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
+// The same limit as the dashboard's signup check, shared with it through Redis when it is on.
+const limiter = createSharedRateLimiter({ name: "signup-subdomain", limit: 60, windowMs: 60_000 });
 
 // No account exists yet on the marketing site; nothing is "owned" by this id.
 const NO_SELLER = "00000000-0000-0000-0000-000000000000";
@@ -20,7 +20,7 @@ export async function checkSubdomainAvailability(input: string): Promise<Subdoma
   const h = await headers();
   const ip = getClientIp(h) ?? "unknown";
   const value = String(input ?? "").slice(0, 64);
-  if (!limiter.check(ip)) return { status: "rateLimited", subdomain: value, suggestions: [] };
+  if (!(await limiter.consume(ip)).ok) return { status: "rateLimited", subdomain: value, suggestions: [] };
 
   try {
     return await checkStoreSubdomain(NO_SELLER, value);

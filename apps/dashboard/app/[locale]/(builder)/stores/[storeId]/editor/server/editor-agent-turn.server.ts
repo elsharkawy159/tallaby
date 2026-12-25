@@ -8,7 +8,7 @@ import { buildAgentContent } from "@workspace/store-sections/agent-server";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
 import { isAccessError } from "@/lib/auth/require-seller.server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
-import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { createSharedRateLimiter } from "@workspace/redis";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { DRAG_DROP_AI_AVAILABLE } from "../editor-entry.lib";
 import { loadCodePreviewStore } from "./code-preview.data";
@@ -38,8 +38,8 @@ const SURFACE = SITE_SURFACES.sidebar;
  * one retry only when a code op fails its checks. Logs ids and counts only.
  */
 
-// Bursts per instance; the daily cap is the real, cross-instance limit.
-const burstLimiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
+// Bursts only; the daily cap is the real, cross-instance limit.
+const burstLimiter = createSharedRateLimiter({ name: "ai-editor-agent", limit: 10, windowMs: 60_000 });
 
 const fail = (error: EditorErrorKey): EditorResult<EditorAgentTurnView> => ({ success: false, error });
 
@@ -74,7 +74,7 @@ export async function runEditorAgentSurface(storeId: string, input: unknown, emi
     // The platform kill switch (F-83c): a missing row means off.
     if (!DRAG_DROP_AI_AVAILABLE || !(await isSwitchOn("editor_agent").catch(() => false))) return fail("notFound");
     if (!aiConfigured()) return fail("aiUnavailable");
-    if (!burstLimiter.check(`agent:${sellerId}`)) return fail("rateLimited");
+    if (!(await burstLimiter.consume(`agent:${sellerId}`)).ok) return fail("rateLimited");
     const parsed = editorAgentInputSchema.safeParse(input);
     if (!parsed.success) return fail("invalidInput");
     const turn = parsed.data;

@@ -20,22 +20,48 @@ type Entry<T> = { value: T | null; expires: number };
 
 function memo<T>(lookup: (key: string) => Promise<T | null>) {
   const cache = new Map<string, Entry<T>>();
-  return async (key: string): Promise<T | null> => {
-    const now = Date.now();
-    const hit = cache.get(key);
-    if (hit && hit.expires > now) return hit.value;
+  const pending = new Map<string, Promise<T | null>>();
 
+  /**
+   * Frees a place when full: the oldest miss, so a flood of made-up hosts only
+   * pushes out itself. With no miss left, the oldest store goes once it has
+   * expired, or for another store. An expired store is kept while it can be:
+   * it still answers when the database fails.
+   */
+  const makeRoom = (forStore: boolean): boolean => {
+    if (cache.size < MAX_ENTRIES) return true;
+    for (const [key, entry] of cache) if (!entry.value) return cache.delete(key);
+    for (const [key, entry] of cache) return (forStore || entry.expires <= Date.now()) && cache.delete(key);
+    return true;
+  };
+
+  const load = async (key: string, now: number, known: T | null): Promise<T | null> => {
     let value: T | null;
     try {
       value = await lookup(key);
     } catch (error) {
       console.error("Store host lookup failed:", error);
       // Keep serving what we knew rather than taking the store down.
-      return hit?.value ?? null;
+      return known;
     }
-    if (cache.size >= MAX_ENTRIES) cache.clear();
-    cache.set(key, { value, expires: now + (value ? HIT_TTL_MS : MISS_TTL_MS) });
+    // Deleted first, so the Map's order stays oldest to newest.
+    cache.delete(key);
+    if (makeRoom(value !== null)) cache.set(key, { value, expires: now + (value ? HIT_TTL_MS : MISS_TTL_MS) });
     return value;
+  };
+
+  return async (key: string): Promise<T | null> => {
+    const now = Date.now();
+    const hit = cache.get(key);
+    if (hit && hit.expires > now) return hit.value;
+
+    // Requests for the same host at the same time share one query.
+    let request = pending.get(key);
+    if (!request) {
+      request = load(key, now, hit?.value ?? null).finally(() => pending.delete(key));
+      pending.set(key, request);
+    }
+    return request;
   };
 }
 

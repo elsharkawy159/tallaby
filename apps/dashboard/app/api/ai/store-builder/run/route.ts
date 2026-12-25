@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
-import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { createSharedRateLimiter } from "@workspace/redis";
 import { builderEnabled } from "@/app/[locale]/(main)/ai-builder/builder-access.server";
 import { toView } from "@/app/[locale]/(main)/ai-builder/builder-chat.server";
 import { activateProducts, loadReview, regenerateSiteCopy, runBuildStep, type RunContext } from "@/app/[locale]/(main)/ai-builder/builder-run.server";
@@ -16,7 +16,7 @@ import { acquireLease, loadBuild, loadItems, releaseLease } from "@/app/[locale]
 
 export const maxDuration = 60;
 
-const burstLimiter = createRateLimiter({ limit: 120, windowMs: 60_000 });
+const burstLimiter = createSharedRateLimiter({ name: "ai-store-builder-run", limit: 120, windowMs: 60_000 });
 
 const STATUS: Partial<Record<BuilderErrorCode, number>> = {
   unauthorized: 401,
@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
     if (isAccessError(error)) return fail("unauthorized");
     throw error;
   }
-  if (!burstLimiter.check(ctx.sellerId)) return fail("rateLimited");
+  if (!(await burstLimiter.consume(ctx.sellerId)).ok) return fail("rateLimited");
 
   const parsed = builderBuildBodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return fail("badInput");

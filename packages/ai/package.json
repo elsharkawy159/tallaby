@@ -20,6 +20,7 @@
   "dependencies": {
     "@ai-sdk/google": "4.0.94",
     "@workspace/db": "workspace:*",
+    "@workspace/redis": "workspace:*",
     "ai": "7.0.138",
     "drizzle-orm": "0.45.1",
     "zod": "^4.2.1"

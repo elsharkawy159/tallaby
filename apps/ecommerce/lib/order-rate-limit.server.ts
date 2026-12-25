@@ -36,10 +36,10 @@ export async function storeOrderRateKeys(input: {
 }
 
 /** False only when one of the keys is at its limit. */
-export function isStoreOrderAllowed(keys: OrderRateKeys | null): boolean {
+export async function isStoreOrderAllowed(keys: OrderRateKeys | null): Promise<boolean> {
   if (!keys) return true;
   try {
-    return orderRateLimit.allows(keys);
+    return await orderRateLimit.allows(keys);
   } catch (error) {
     console.error("[order-rate-limit] check failed, allowing:", error);
     return true;
@@ -47,10 +47,10 @@ export function isStoreOrderAllowed(keys: OrderRateKeys | null): boolean {
 }
 
 /** Counts a placed order. */
-export function recordStoreOrder(keys: OrderRateKeys | null): void {
+export async function recordStoreOrder(keys: OrderRateKeys | null): Promise<void> {
   if (!keys) return;
   try {
-    orderRateLimit.record(keys);
+    await orderRateLimit.record(keys);
   } catch (error) {
     console.error("[order-rate-limit] record failed:", error);
   }

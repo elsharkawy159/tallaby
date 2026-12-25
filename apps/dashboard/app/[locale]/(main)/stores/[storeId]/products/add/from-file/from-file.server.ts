@@ -3,7 +3,7 @@
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { isAccessError } from "@/lib/auth/require-seller.server";
 import { requireProductSeller, requireProductStore } from "@/lib/products/product-store.server";
-import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { createSharedRateLimiter } from "@workspace/redis";
 import {
   addBatchInputSchema,
   findExistingInputSchema,
@@ -27,9 +27,9 @@ import { STORE_PRODUCTS_PATTERN } from "@/lib/products/product-routes.lib";
  * refreshes caches with updateTag, which Next allows only in server actions.
  */
 
-/** Bursts per instance; the daily cap and credits are the real limits. */
-const mapLimiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
-const batchLimiter = createRateLimiter({ limit: 40, windowMs: 60_000 });
+/** Bursts only; the daily cap and credits are the real limits. */
+const mapLimiter = createSharedRateLimiter({ name: "ai-from-file-map", limit: 10, windowMs: 60_000 });
+const batchLimiter = createSharedRateLimiter({ name: "ai-from-file-batch", limit: 40, windowMs: 60_000 });
 
 const accessFailure = (error: unknown): { ok: false; error: BulkErrorCode } => {
   if (isAccessError(error)) return { ok: false, error: "unauthorized" };
@@ -52,7 +52,7 @@ export async function mapColumnsAction(input: unknown, storeId?: unknown): Promi
     const seller = await requireProductSeller(storeId, "products.manage", { forWrite: true });
     const parsed = mapColumnsInputSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: "invalid" };
-    if (!mapLimiter.check(seller.sellerId)) return { ok: false, error: "rateLimited" };
+    if (!(await mapLimiter.consume(seller.sellerId)).ok) return { ok: false, error: "rateLimited" };
     return await mapColumns(seller.sellerId, parsed.data);
   } catch (error) {
     return accessFailure(error);
@@ -82,7 +82,7 @@ export async function addBatchAction(storeId: unknown, input: unknown): Promise<
     const { store } = await requireProductStore(storeId, { staff: "products.manage" });
     const parsed = addBatchInputSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: "invalid" };
-    if (!batchLimiter.check(seller.sellerId)) return { ok: false, error: "rateLimited" };
+    if (!(await batchLimiter.consume(seller.sellerId)).ok) return { ok: false, error: "rateLimited" };
     const result = await runBulkBatch(seller.sellerId, parsed.data, { storeId: store.id });
     // Each createProduct refreshes its own product's caches; this is the seller's list.
     revalidateDashboardPath(STORE_PRODUCTS_PATTERN, "page");

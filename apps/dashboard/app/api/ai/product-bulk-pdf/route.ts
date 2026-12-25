@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
 import { requireProductSeller } from "@/lib/products/product-store.server";
-import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { createSharedRateLimiter } from "@workspace/redis";
 import { AUTOFILL_PDF_TYPE, countPdfPages } from "@/app/[locale]/(main)/stores/[storeId]/products/add/ai/ai-autofill.dto";
 import { BULK_LIMITS, type BulkErrorCode, type PdfChunkResponse } from "@/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file.dto";
 import { extractPdfRows } from "@/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file-run.server";
@@ -18,7 +18,7 @@ import { extractPdfRows } from "@/app/[locale]/(main)/stores/[storeId]/products/
 
 export const maxDuration = 60;
 
-const burstLimiter = createRateLimiter({ limit: 15, windowMs: 60_000 });
+const burstLimiter = createSharedRateLimiter({ name: "ai-product-bulk-pdf", limit: 15, windowMs: 60_000 });
 
 const STATUS: Record<BulkErrorCode, number> = {
   unauthorized: 401,
@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
   }
   if (!sellerId) return fail("unauthorized");
 
-  if (!burstLimiter.check(sellerId)) return fail("rateLimited");
+  if (!(await burstLimiter.consume(sellerId)).ok) return fail("rateLimited");
 
   const result = await extractPdfRows(sellerId, { data, from, to });
   if (!result.ok) return fail(result.error);

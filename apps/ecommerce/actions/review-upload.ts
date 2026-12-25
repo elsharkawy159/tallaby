@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { getServiceClient } from "@workspace/db/supabase/service";
 import { getCurrentUserId } from "@/lib/get-current-user-id";
-import { createRateLimiter } from "@workspace/lib/http/rate-limit";
+import { createSharedRateLimiter } from "@workspace/redis";
 
 /**
  * Signs one review photo or video upload into the customer's own folder of the
@@ -14,7 +14,7 @@ import { createRateLimiter } from "@workspace/lib/http/rate-limit";
  */
 
 const EXT_RE = /^[a-z0-9]{1,8}$/;
-const limiter = createRateLimiter({ limit: 60, windowMs: 10 * 60_000 });
+const limiter = createSharedRateLimiter({ name: "review-upload", limit: 60, windowMs: 10 * 60_000 });
 
 export type ReviewUploadResult =
   | { success: true; token: string; path: string }
@@ -26,7 +26,7 @@ export async function createReviewUploadUrl(extension: string): Promise<ReviewUp
     if (!userId) return { success: false, error: "notAllowed" };
     const ext = String(extension ?? "").toLowerCase();
     if (!EXT_RE.test(ext)) return { success: false, error: "invalidPath" };
-    if (!limiter.check(`review-upload:${userId}`)) return { success: false, error: "notAllowed" };
+    if (!(await limiter.consume(`review-upload:${userId}`)).ok) return { success: false, error: "notAllowed" };
 
     const path = `reviews/${userId.toLowerCase()}/${Date.now()}-${randomUUID()}.${ext}`;
     const { data, error } = await getServiceClient().storage.from("products").createSignedUploadUrl(path);

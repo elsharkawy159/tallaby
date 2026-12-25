@@ -23,7 +23,7 @@ import {
 export async function POST(request: Request) {
   if (!storeBuilderEnabled()) return intakeError("unavailable");
   const ip = clientIp(request.headers);
-  if (!intakeBurstLimiter.check(ip)) return intakeError("rate_limited");
+  if (!(await intakeBurstLimiter.consume(ip)).ok) return intakeError("rate_limited");
 
   const body = await readJsonBody(request);
   if (body === undefined) return intakeError("invalid_input");

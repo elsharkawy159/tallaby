@@ -6,7 +6,7 @@ import { REFERRAL_COOKIE, normalizeReferralCode } from "@workspace/lib/referrals
 import { signupInputSchema } from "@workspace/lib/sellers";
 import { checkStoreSubdomain } from "@workspace/lib/stores/server";
 import { isStoreBuildIntakeOpen } from "@workspace/lib/store-builds/server";
-import { createRateLimiter } from "@workspace/lib/http/rate-limit";
+import { createSharedRateLimiter } from "@workspace/redis";
 import { SITE_URL } from "@/lib/marketing/site.lib";
 import { createClient } from "@/supabase/server";
 import { builderUrlFor, completeSignup } from "./signup-complete.server";
@@ -29,8 +29,8 @@ import { getClientIp } from "@workspace/lib/http/client-ip";
  * the Supabase session, the client only sends its choices.
  */
 
-// Per instance (no shared Redis yet, PLAN.md A4).
-const signupLimiter = createRateLimiter({ limit: 8, windowMs: 10 * 60_000 });
+// Shared through Redis when it is on, else per instance (@workspace/redis).
+const signupLimiter = createSharedRateLimiter({ name: "marketing-signup", limit: 8, windowMs: 10 * 60_000 });
 
 const NO_SELLER = "00000000-0000-0000-0000-000000000000";
 const fail = (error: SignupErrorKey): SignupResult => ({ status: "error", error });
@@ -72,7 +72,7 @@ export async function signUpWithEmail(
   intake?: SignupIntakeRef | null,
   plan?: unknown,
 ): Promise<SignupResult> {
-  if (!signupLimiter.check(await clientKey())) return fail("rateLimited");
+  if (!(await signupLimiter.consume(await clientKey())).ok) return fail("rateLimited");
   const parsed = emailSignupSchema.safeParse(input);
   if (!parsed.success) return fail("invalidInput");
 
@@ -130,14 +130,14 @@ export async function signUpWithEmail(
 }
 
 // Resends are cheap to abuse (each one is an email): 3 per 10 minutes per IP.
-const resendLimiter = createRateLimiter({ limit: 3, windowMs: 10 * 60_000 });
+const resendLimiter = createSharedRateLimiter({ name: "signup-resend", limit: 3, windowMs: 10 * 60_000 });
 
 /**
  * "Check your email" › Resend. Same redirect as `signUpWithEmail`, so the link
  * still lands on this site's callback, which holds the intent cookie.
  */
 export async function resendSignupConfirmation(email: string): Promise<{ error: SignupErrorKey | null }> {
-  if (!resendLimiter.check(await clientKey())) return { error: "rateLimited" };
+  if (!(await resendLimiter.consume(await clientKey())).ok) return { error: "rateLimited" };
   const parsed = emailSignupSchema.shape.email.safeParse(String(email ?? "").trim());
   if (!parsed.success) return { error: "invalidInput" };
 
@@ -168,7 +168,7 @@ export async function startGoogleSignup(
   intake?: SignupIntakeRef | null,
   plan?: unknown,
 ): Promise<SignupResult> {
-  if (!signupLimiter.check(await clientKey())) return fail("rateLimited");
+  if (!(await signupLimiter.consume(await clientKey())).ok) return fail("rateLimited");
   const planHint = cleanPlanHint(plan);
   const typed = Boolean(choice?.subdomain || choice?.phone || intake);
   const checked = typed

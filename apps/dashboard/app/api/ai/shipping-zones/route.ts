@@ -7,7 +7,7 @@ import { aiCreditCost } from "@workspace/lib/billing/credit-costs";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { isAccessError } from "@/lib/auth/require-seller.server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
-import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { createSharedRateLimiter } from "@workspace/redis";
 import { proposeZones } from "@/app/[locale]/(main)/stores/[storeId]/shipping/ai/ai-zones.server";
 import {
   AI_ZONES_FEATURE,
@@ -24,8 +24,8 @@ export const maxDuration = 60;
 // Same abuse guard as the product autofill: Pro's 2,000 credits a month need a higher cap.
 const PRO_DAILY_MULTIPLIER = 10;
 
-// Bursts per instance; the daily cap below is the real, cross-instance limit.
-const burstLimiter = createRateLimiter({ limit: 5, windowMs: 60_000 });
+// Bursts only; the daily cap below is the real, cross-instance limit.
+const burstLimiter = createSharedRateLimiter({ name: "ai-shipping-zones", limit: 5, windowMs: 60_000 });
 
 const dailyLimit = () => {
   const value = Number(process.env.AI_SHIPPING_ZONES_DAILY_LIMIT);
@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
   const invalid = validateAiZonesText(text);
   if (invalid) return fail(invalid);
 
-  if (!burstLimiter.check(sellerId)) return fail("rateLimited");
+  if (!(await burstLimiter.consume(sellerId)).ok) return fail("rateLimited");
   const billing = await getBillingState().catch(() => null);
   if (!billing) return fail("failed");
   const planRow = billing.billingLive

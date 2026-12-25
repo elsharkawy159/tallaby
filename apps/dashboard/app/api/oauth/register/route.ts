@@ -9,7 +9,7 @@ import { oauthErrorResponse, oauthJson, oauthPreflight, rateLimited } from "@/li
  * alone grants nothing until a seller approves it on the consent page.
  */
 export async function POST(request: NextRequest) {
-  const limited = rateLimited("register", request);
+  const limited = await rateLimited("register", request);
   if (limited) return limited;
   try {
     const text = await request.text();

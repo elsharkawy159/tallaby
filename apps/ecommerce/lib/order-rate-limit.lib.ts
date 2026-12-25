@@ -1,13 +1,13 @@
 import { normalizeBlockedPhone } from "@workspace/lib/stores/blocked-phones";
-import { createRateLimiter } from "@workspace/lib/http/rate-limit";
+import { createSharedRateLimiter } from "@workspace/redis";
 
 /**
  * Store-website checkout rate limit (ROADMAP.md F-02e). Counts placed orders
  * per store: per visitor IP, per shipping phone and per signed-in (or guest)
  * user. A request is refused when any of its keys is at the limit; only a
  * successful order is counted, so a customer fixing a refused checkout
- * (address, minimum order, stock) never uses up the allowance. In-memory per
- * server instance, like the other limiters (rate-limit.lib.ts).
+ * (address, minimum order, stock) never uses up the allowance. Shared through
+ * Redis when it is on, else per server instance (@workspace/redis).
  */
 export const ORDER_RATE_LIMITS = {
   /** Many shoppers can share one mobile-carrier IP, so this one is the loosest. */
@@ -46,24 +46,24 @@ export function orderRateLimitKeys(input: {
 
 export type OrderRateLimit = {
   /** True when no key is at its limit (counts nothing). */
-  allows: (keys: OrderRateKeys, now?: number) => boolean;
+  allows: (keys: OrderRateKeys) => Promise<boolean>;
   /** Counts one placed order against every key. */
-  record: (keys: OrderRateKeys, now?: number) => void;
+  record: (keys: OrderRateKeys) => Promise<void>;
 };
 
 export function createOrderRateLimit(limits: Record<OrderRateKind, { limit: number; windowMs: number }> = ORDER_RATE_LIMITS): OrderRateLimit {
   const limiters = {
-    ip: createRateLimiter(limits.ip),
-    phone: createRateLimiter(limits.phone),
-    user: createRateLimiter(limits.user),
+    ip: createSharedRateLimiter({ name: "order-ip", ...limits.ip }),
+    phone: createSharedRateLimiter({ name: "order-phone", ...limits.phone }),
+    user: createSharedRateLimiter({ name: "order-user", ...limits.user }),
   };
   const entries = (keys: OrderRateKeys) =>
     (Object.keys(limiters) as OrderRateKind[]).flatMap((kind) => (keys[kind] ? [[kind, keys[kind]!] as const] : []));
 
   return {
-    allows: (keys, now = Date.now()) => entries(keys).every(([kind, key]) => limiters[kind].peek(key, now)),
-    record: (keys, now = Date.now()) => {
-      for (const [kind, key] of entries(keys)) limiters[kind].check(key, now);
+    allows: async (keys) => (await Promise.all(entries(keys).map(([kind, key]) => limiters[kind].peek(key)))).every((result) => result.ok),
+    record: async (keys) => {
+      await Promise.all(entries(keys).map(([kind, key]) => limiters[kind].consume(key)));
     },
   };
 }

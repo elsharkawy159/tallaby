@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
-import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { createSharedRateLimiter } from "@workspace/redis";
 import { MATE_LIMITS, mateRequestSchema, type MateErrorCode, type MateResponse } from "@/lib/mate/mate.dto";
 import { askMate } from "@/lib/mate/mate.server";
 import { MATE_STATUS } from "@/lib/mate/mate-status.lib";
@@ -13,8 +13,8 @@ import { MATE_STATUS } from "@/lib/mate/mate-status.lib";
 
 export const maxDuration = 60;
 
-// Bursts per instance; the daily cap in askMate is the real, cross-instance limit.
-const burstLimiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
+// Bursts only; the daily cap in askMate is the real, cross-instance limit.
+const burstLimiter = createSharedRateLimiter({ name: "ai-mate", limit: 10, windowMs: 60_000 });
 
 /** Room for the longest allowed message, history and path in any encoding. */
 const MAX_BODY_BYTES = (MATE_LIMITS.maxMessageLength + MATE_LIMITS.maxHistoryTotalLength + MATE_LIMITS.maxPagePathLength) * 4 + 4096;
@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
     return fail(tooLong ? "tooLong" : "invalid");
   }
 
-  if (!burstLimiter.check(seller.sellerId)) return fail("rateLimited");
+  if (!(await burstLimiter.consume(seller.sellerId)).ok) return fail("rateLimited");
 
   try {
     const result = await askMate(seller, parsed.data);

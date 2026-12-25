@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
-import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { createSharedRateLimiter } from "@workspace/redis";
 import { PHOTO_EXTENSIONS } from "@workspace/lib/images";
 import { getServiceClient } from "@workspace/db/supabase/service";
 import { shrinkStoredPhoto } from "@/lib/images/shrink-photo.server";
@@ -20,7 +20,7 @@ import { loadOpenBuild, saveBuild } from "@/app/[locale]/(main)/ai-builder/build
  * no path from the client is ever trusted.
  */
 
-const burstLimiter = createRateLimiter({ limit: 30, windowMs: 60_000 });
+const burstLimiter = createSharedRateLimiter({ name: "ai-store-builder-upload", limit: 30, windowMs: 60_000 });
 
 const STATUS: Partial<Record<BuilderErrorCode, number>> = {
   unauthorized: 401,
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
     if (isAccessError(error)) return fail("unauthorized");
     throw error;
   }
-  if (!burstLimiter.check(sellerId)) return fail("rateLimited");
+  if (!(await burstLimiter.consume(sellerId)).ok) return fail("rateLimited");
 
   const build = await loadOpenBuild(sellerId);
   if (!build || build.status !== "collecting") return fail("notBuilding");

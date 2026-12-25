@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { getClientIp } from "@workspace/lib/http/client-ip";
 import { createRateLimiter } from "@workspace/lib/http/rate-limit";
+import { createSharedRateLimiter } from "@workspace/redis";
 import { MEDIA_BUYER_PHOTO_TYPES, mediaBuyerPhotoProblem } from "@workspace/lib/media-buyers";
 import {
   createMediaBuyerPhotoUploadUrl,
@@ -20,13 +21,13 @@ import type { MediaBuyerActionResult, MediaBuyerErrorKey, MediaBuyerLoadResult, 
  * Actions of tallaby.com/media-buyers (ROADMAP.md F-151). A media buyer is a
  * plain Supabase user: nothing here creates a seller, store or wallet. The
  * user id always comes from the session, never from the client. Rate limits
- * are per instance, like the signup ones.
+ * are shared through Redis when it is on, like the signup ones.
  */
 
-const linkLimiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
-const linkEmailLimiter = createRateLimiter({ limit: 3, windowMs: 10 * 60_000 });
-const saveLimiter = createRateLimiter({ limit: 12, windowMs: 10 * 60_000 });
-const photoLimiter = createRateLimiter({ limit: 20, windowMs: 10 * 60_000 });
+const linkLimiter = createSharedRateLimiter({ name: "media-buyer-link-ip", limit: 5, windowMs: 10 * 60_000 });
+const linkEmailLimiter = createSharedRateLimiter({ name: "media-buyer-link-email", limit: 3, windowMs: 10 * 60_000 });
+const saveLimiter = createSharedRateLimiter({ name: "media-buyer-save", limit: 12, windowMs: 10 * 60_000 });
+const photoLimiter = createSharedRateLimiter({ name: "media-buyer-photo", limit: 20, windowMs: 10 * 60_000 });
 const stateLimiter = createRateLimiter({ limit: 20, windowMs: 10 * 60_000 });
 
 const fail = (error: MediaBuyerErrorKey): { ok: false; error: MediaBuyerErrorKey } => ({ ok: false, error });
@@ -58,7 +59,7 @@ export async function sendMediaBuyerSignInLink(email: string, locale: string): P
   const parsed = emailSchema.safeParse(email);
   if (!parsed.success) return fail("invalidInput");
   const h = await headers();
-  if (!linkLimiter.check(getClientIp(h) ?? "unknown") || !linkEmailLimiter.check(parsed.data)) return fail("rateLimited");
+  if (!(await linkLimiter.consume(getClientIp(h) ?? "unknown")).ok || !(await linkEmailLimiter.consume(parsed.data)).ok) return fail("rateLimited");
   const next = locale === "en" ? "en" : "ar";
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({
@@ -82,7 +83,7 @@ export async function createMediaBuyerPhotoTicket(input: { type: string; size: n
   if (!parsed.success || mediaBuyerPhotoProblem(parsed.data) || !(MEDIA_BUYER_PHOTO_TYPES as readonly string[]).includes(parsed.data.type)) {
     return fail("invalidPhoto");
   }
-  if (!photoLimiter.check(user.id)) return fail("rateLimited");
+  if (!(await photoLimiter.consume(user.id)).ok) return fail("rateLimited");
   const result = await createMediaBuyerPhotoUploadUrl(user.id, parsed.data.type);
   if (!result.success) return fail(result.error === "invalid_type" ? "invalidPhoto" : "generic");
   return { ok: true, path: result.path, token: result.token };
@@ -92,7 +93,7 @@ export async function createMediaBuyerPhotoTicket(input: { type: string; size: n
 export async function saveMediaBuyerProfile(input: unknown): Promise<MediaBuyerActionResult<{ status: string }>> {
   const user = await sessionUser();
   if (!user) return fail("unauthenticated");
-  if (!saveLimiter.check(user.id)) return fail("rateLimited");
+  if (!(await saveLimiter.consume(user.id)).ok) return fail("rateLimited");
   try {
     const result = await saveOwnMediaBuyerProfile(user.id, Boolean(user.email_confirmed_at), input);
     if (result.success) return { ok: true, status: result.status };

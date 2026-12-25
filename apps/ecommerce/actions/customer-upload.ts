@@ -6,7 +6,7 @@ import { parseCustomerFields } from "@workspace/lib/products/customer-fields";
 import { signCustomerUpload } from "@workspace/lib/products/customer-fields/server";
 import { getOrCreateCurrentUserId } from "@/lib/get-current-user-id";
 import { getCartScope } from "@/lib/storefront.server";
-import { createRateLimiter } from "@workspace/lib/http/rate-limit";
+import { createSharedRateLimiter } from "@workspace/redis";
 import { getClientIp } from "@workspace/lib/http/client-ip";
 
 /**
@@ -19,8 +19,8 @@ import { getClientIp } from "@workspace/lib/http/client-ip";
  * limited. Add-to-cart checks the path, type and size again before keeping it.
  */
 
-const perVisitor = createRateLimiter({ limit: 30, windowMs: 10 * 60_000 });
-const perIp = createRateLimiter({ limit: 80, windowMs: 10 * 60_000 });
+const perVisitor = createSharedRateLimiter({ name: "customer-upload-visitor", limit: 30, windowMs: 10 * 60_000 });
+const perIp = createSharedRateLimiter({ name: "customer-upload-ip", limit: 80, windowMs: 10 * 60_000 });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type CustomerUploadUrlResult =
@@ -34,7 +34,7 @@ export async function createCustomerUploadUrl(input: { productId: string; mime: 
 
     const h = await headers();
     const ip = getClientIp(h) ?? "unknown";
-    if (!perIp.check(`customer-upload-ip:${ip}`)) return { success: false, error: "rateLimited" };
+    if (!(await perIp.consume(`customer-upload-ip:${ip}`)).ok) return { success: false, error: "rateLimited" };
 
     const [product, scope] = await Promise.all([
       db.query.products.findFirst({
@@ -51,7 +51,7 @@ export async function createCustomerUploadUrl(input: { productId: string; mime: 
 
     const userId = await getOrCreateCurrentUserId();
     if (!userId) return { success: false, error: "notAllowed" };
-    if (!perVisitor.check(`customer-upload:${userId}`)) return { success: false, error: "rateLimited" };
+    if (!(await perVisitor.consume(`customer-upload:${userId}`)).ok) return { success: false, error: "rateLimited" };
 
     const signed = await signCustomerUpload({ storeId: scope?.storeId ?? null, userId, mime: input?.mime, size: input?.size });
     if (!signed) return { success: false, error: "invalidFile" };

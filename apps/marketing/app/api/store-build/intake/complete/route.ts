@@ -26,7 +26,7 @@ import { createClient } from "@/supabase/server";
  */
 export async function POST(request: Request) {
   if (!storeBuilderEnabled()) return intakeError("unavailable");
-  if (!completeBurstLimiter.check(clientIp(request.headers))) return intakeError("rate_limited");
+  if (!(await completeBurstLimiter.consume(clientIp(request.headers))).ok) return intakeError("rate_limited");
 
   const body = await readJsonBody(request);
   if (body === undefined) return intakeError("invalid_input");

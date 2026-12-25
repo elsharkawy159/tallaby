@@ -19,7 +19,7 @@ import type { StaffPermission } from "@workspace/lib/staff";
 import { isAccessError } from "@/lib/auth/require-seller.server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
-import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { createSharedRateLimiter } from "@workspace/redis";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { builderEnabled } from "@/app/[locale]/(main)/ai-builder/builder-access.server";
 import { DRAG_DROP_AI_AVAILABLE, EDIT_WITH_AI_AVAILABLE } from "../../editor-entry.lib";
@@ -107,8 +107,8 @@ const ROUTER_OUTPUT_TOKENS = 300;
 /** An advice answer is at most 900 characters and 3 short suggestions. */
 const ADVICE_OUTPUT_TOKENS = 1000;
 
-// Bursts per instance; the daily cap is the real, cross-instance limit.
-const turnLimiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
+// Bursts only; the daily cap is the real, cross-instance limit.
+const turnLimiter = createSharedRateLimiter({ name: "ai-edit-with-ai", limit: 10, windowMs: 60_000 });
 
 export const fail = <T>(error: EditWithAiError): EditWithAiResult<T> => ({ success: false, error });
 
@@ -193,7 +193,7 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
   try {
     if (!(await switchOn())) return fail("notFound");
     if (!aiConfigured()) return fail("aiUnavailable");
-    if (!turnLimiter.check(`edit-ai:${sellerId}`)) return fail("rateLimited");
+    if (!(await turnLimiter.consume(`edit-ai:${sellerId}`)).ok) return fail("rateLimited");
     const parsed = editWithAiInputSchema.safeParse(input);
     if (!parsed.success) return fail("invalidInput");
     const turn = parsed.data;

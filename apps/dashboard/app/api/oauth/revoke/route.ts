@@ -4,7 +4,7 @@ import { oauthErrorResponse, oauthPreflight, rateLimited, readOAuthBody } from "
 
 /** RFC 7009 token revocation for MCP assistants (ROADMAP.md F-29b). Always 200 for unknown tokens. */
 export async function POST(request: NextRequest) {
-  const limited = rateLimited("revoke", request);
+  const limited = await rateLimited("revoke", request);
   if (limited) return limited;
   try {
     const body = await readOAuthBody(request);

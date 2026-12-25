@@ -12,7 +12,7 @@ import { storeCategoryGroups } from "@workspace/lib/store-sites/catalog-data";
 import { isAccessError } from "@/lib/auth/require-seller.server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
-import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { createSharedRateLimiter } from "@workspace/redis";
 import { AI_SEO_FEATURE, AI_SEO_LIMITS, aiSeoOutputSchema, type AiSeoErrorCode, type AiSeoResult, type AiSeoTarget } from "./ai-seo.dto";
 import { AI_SEO_SYSTEM_RULES, aiSeoRequestText, capAiSeoInput, cleanAiSeoOutput, pageTextExcerpt } from "./ai-seo.lib";
 
@@ -28,8 +28,8 @@ const RESULT_CACHE_MS = 10 * 60_000;
 const PRO_DAILY_MULTIPLIER = 10;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// Bursts per instance; the daily cap below is the real, cross-instance limit.
-const burstLimiter = createRateLimiter({ limit: 6, windowMs: 60_000 });
+// Bursts only; the daily cap below is the real, cross-instance limit.
+const burstLimiter = createSharedRateLimiter({ name: "ai-seo", limit: 6, windowMs: 60_000 });
 
 const dailyLimit = () => {
   const value = Number(process.env.AI_SEO_DAILY_LIMIT);
@@ -66,7 +66,7 @@ export async function writeSeoWithAi(storeId: string, target: AiSeoTarget): Prom
   }
 
   if (!aiConfigured()) return fail("disabled");
-  if (!burstLimiter.check(sellerId)) return fail("rateLimited");
+  if (!(await burstLimiter.consume(sellerId)).ok) return fail("rateLimited");
 
   const billing = await getBillingState().catch(() => null);
   if (!billing) return fail("failed");

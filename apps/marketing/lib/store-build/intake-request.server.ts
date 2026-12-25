@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createRateLimiter } from "@workspace/lib/http/rate-limit";
+import { createSharedRateLimiter } from "@workspace/redis";
 import { getClientIp } from "@workspace/lib/http/client-ip";
 
 /**
@@ -14,9 +14,9 @@ export function clientIp(headers: Headers): string {
   return getClientIp(headers) ?? "unknown";
 }
 
-// Per instance (no shared Redis yet, PLAN.md A4): bursts only; the daily cap is in the DB.
-export const intakeBurstLimiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
-export const completeBurstLimiter = createRateLimiter({ limit: 15, windowMs: 10 * 60_000 });
+// Bursts only; the daily cap is in the DB.
+export const intakeBurstLimiter = createSharedRateLimiter({ name: "store-build-intake", limit: 5, windowMs: 10 * 60_000 });
+export const completeBurstLimiter = createSharedRateLimiter({ name: "store-build-intake-complete", limit: 15, windowMs: 10 * 60_000 });
 
 /** The bodies are small JSON objects; anything bigger is refused unread. */
 export const MAX_INTAKE_BODY_BYTES = 16 * 1024;

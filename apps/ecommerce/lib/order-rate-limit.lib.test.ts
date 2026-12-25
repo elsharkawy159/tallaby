@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRateLimiter } from "@workspace/lib/http/rate-limit";
 import { createOrderRateLimit, ORDER_RATE_LIMITS, orderRateLimitKeys, orderRatePhone } from "./order-rate-limit.lib";
 
@@ -36,43 +36,55 @@ describe("orderRateLimitKeys", () => {
 });
 
 describe("createOrderRateLimit", () => {
-  it("allows 5 orders per IP in 10 minutes, then refuses until the window ends", () => {
+  beforeEach(() => {
+    vi.stubEnv("REDIS_CACHE_URL", "");
+    vi.useFakeTimers({ now: 1_000_000 });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
+
+  it("allows 5 orders per IP in 10 minutes, then refuses until the window ends", async () => {
     const rl = createOrderRateLimit();
-    const t0 = 1_000_000;
     for (let i = 0; i < ORDER_RATE_LIMITS.ip.limit; i++) {
       const keys = orderRateLimitKeys({ storeId: STORE, ip: "1.1.1.1", userId: `u${i}`, phone: `0101234567${i}` });
-      expect(rl.allows(keys, t0)).toBe(true);
-      rl.record(keys, t0);
+      expect(await rl.allows(keys)).toBe(true);
+      await rl.record(keys);
     }
     const next = orderRateLimitKeys({ storeId: STORE, ip: "1.1.1.1", userId: "u9", phone: "01099999999" });
-    expect(rl.allows(next, t0 + MIN)).toBe(false);
-    expect(rl.allows(next, t0 + 10 * MIN)).toBe(true);
+    vi.advanceTimersByTime(MIN);
+    expect(await rl.allows(next)).toBe(false);
+    vi.advanceTimersByTime(9 * MIN);
+    expect(await rl.allows(next)).toBe(true);
   });
 
-  it("allows 3 orders per phone per hour, from any IP", () => {
+  it("allows 3 orders per phone per hour, from any IP", async () => {
     const rl = createOrderRateLimit();
     for (let i = 0; i < 3; i++) {
-      rl.record(orderRateLimitKeys({ storeId: STORE, ip: `10.0.0.${i}`, userId: `u${i}`, phone: "01012345678" }), 0);
+      await rl.record(orderRateLimitKeys({ storeId: STORE, ip: `10.0.0.${i}`, userId: `u${i}`, phone: "01012345678" }));
     }
     const keys = orderRateLimitKeys({ storeId: STORE, ip: "10.0.0.9", userId: "u9", phone: "+20 10 1234 5678" });
-    expect(rl.allows(keys, 30 * MIN)).toBe(false);
-    expect(rl.allows(keys, 60 * MIN)).toBe(true);
+    vi.advanceTimersByTime(30 * MIN);
+    expect(await rl.allows(keys)).toBe(false);
+    vi.advanceTimersByTime(30 * MIN);
+    expect(await rl.allows(keys)).toBe(true);
   });
 
-  it("counts per store", () => {
+  it("counts per store", async () => {
     const rl = createOrderRateLimit();
-    for (let i = 0; i < 3; i++) rl.record(orderRateLimitKeys({ storeId: STORE, phone: "01012345678" }), 0);
-    expect(rl.allows(orderRateLimitKeys({ storeId: "store-2", phone: "01012345678" }), 0)).toBe(true);
+    for (let i = 0; i < 3; i++) await rl.record(orderRateLimitKeys({ storeId: STORE, phone: "01012345678" }));
+    expect(await rl.allows(orderRateLimitKeys({ storeId: "store-2", phone: "01012345678" }))).toBe(true);
   });
 
-  it("checking counts nothing: only recorded orders use the allowance", () => {
+  it("checking counts nothing: only recorded orders use the allowance", async () => {
     const rl = createOrderRateLimit();
     const keys = orderRateLimitKeys({ storeId: STORE, userId: "u1" });
-    for (let i = 0; i < 50; i++) expect(rl.allows(keys, 0)).toBe(true);
+    for (let i = 0; i < 50; i++) expect(await rl.allows(keys)).toBe(true);
   });
 
-  it("allows a checkout with no keys", () => {
-    expect(createOrderRateLimit().allows({}, 0)).toBe(true);
+  it("allows a checkout with no keys", async () => {
+    expect(await createOrderRateLimit().allows({})).toBe(true);
   });
 });
 
