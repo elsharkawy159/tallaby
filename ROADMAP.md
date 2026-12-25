@@ -2105,6 +2105,19 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-152j · P1** [x] 2026-12-20 Docs, last copy gaps, `PLAN.md` and this file. Changelog entry on go-live (rule 24).
 - **F-152k · P1 · owner** Release: apply `0216`, deploy in one go, check the plan page in a browser.
 
+### F-156 Admin refactor: map, design system and pages — P1 · Owner request 2026-12-25
+
+**What:** a shorter admin menu, one To do page for waiting work, one admin component kit, four page patterns, and an audit entry for every admin change. Spec `docs/superpowers/specs/2026-12-25-admin-refactor-design.md`.
+**Status:** [In progress] F-156a (fixes asked for directly) built 2026-12-25, not deployed; F-156b–g planned, waiting for the owner's approval. No changelog: sellers don't see the admin. No migration.
+
+- **F-156a · P1** Fixes: Tallaby's test account left out of the overview's top-ups; the analytics page; the Orders total.
+- **F-156b · P0** Safety: audit entries and permission checks on order, product and customer changes and deletes.
+- **F-156c · P1** Admin kit, its guide `docs/admin-design.md`, unused code removed.
+- **F-156d · P1** New menu, shared tab bars, To do, search.
+- **F-156e · P1** List pages.
+- **F-156f · P1** Detail pages.
+- **F-156g · P2** Review queues and settings pages.
+
 ### F-155 Redis and BullMQ: reliable after-order work — P0 · Owner request 2026-12-25
 
 **What:** an order's emails, WhatsApp message, download links and Bosta shipment are saved with the order and retried, clock jobs live in code, and the important rate limits survive a deploy. Plan `docs/plans/redis-bullmq.md`, runbook `docs/ops/jobs-runbook.md`.
@@ -2438,6 +2451,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-24 | "Make tallaby Pay to be available on Basic and pro plans only, unavailable for free plan but for users who activated it and on free plan, keep them on Tallaby pay no problem don't deactivate it for them" | F-100k | **Built** 2026-12-24 (no migration; not deployed) |
 | 2026-12-25 | "I need to make /products page to be more advanced, Filters side bar column, etc and to be added to each theme we have to relate to the theme design system"; then "A" (one page styled by each theme) | F-154 | **Planned** 2026-12-25 |
 | 2026-12-25 | "Redis & BullMQ Integration Plan"; then "Yes you can start phases 0 and continue. Yes BullMQ will run on Redis. No need for daily google sheets export … do the recommendations … don't push to live, just keep things committed" | F-155 | **Built** 2026-12-25 on `main`, not deployed; migration 0219 not applied |
+| 2026-12-25 | "investigate and check our admin project mapping, pages, functionalities, sidebar, design … Fix the analytics page … Fix the admin project top-ups … should disregard my test top-ups from seller@tallaby.com … make a plan to refact our admin project to improve its design, design system, components design, system design … use our reusable components where possible" | F-156 | **In progress** 2026-12-25: fixes F-156a built, not deployed; the plan waits for approval |
 
 ---
 
@@ -2731,6 +2745,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-155e Test database, CI, Compose — 2026-12-25 (4747a43d3)
 - [ ] F-155f Turn it on, step by step (`docs/ops/jobs-runbook.md` §2)
 - [ ] F-155g Shared Next.js cache, second storefront copy
+- [x] F-156a Analytics page, test top-ups, Orders total — 2026-12-25, not deployed; not viewed signed in
+- [ ] F-156b Audit and permission checks on order, product and customer changes
+- [ ] F-156c Admin kit and guide
+- [ ] F-156d Menu, tab bars, To do, search
+- [ ] F-156e List pages
+- [ ] F-156f Detail pages
+- [ ] F-156g Review queues and settings pages
 - [ ] F-154a Filter logic
 - [ ] F-154b Cached product index per store
 - [ ] F-154c Filtered results, links and SEO
@@ -3116,6 +3137,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-147h On-page text editing, phone editor — 2026-12-16 (e24810e8, 97fe5614, dd3eeb75), not deployed; open owner decision: Classic announcement bar stacks on phones with animations off (rule 12)
 
 ## 7. Log
+
+### 2026-12-25 — F-156a Admin: analytics page, test top-ups, Orders total (owner request; no migration; not deployed)
+
+- **Top-ups:** the overview leaves out Tallaby's own account (`SUPPORT_ACCOUNT_EMAILS`, now in `@workspace/lib/support/accounts`) in every top-up number and list. Last 30 days on production: 27 → 23 top-ups, EGP 6,565 → 6,163. Paymob has a label, EGP top-ups show what was credited, and card conversion covers Kashier and Paymob.
+- **Analytics:** same periods and order rules as the overview, tabs in the URL (only the open tab loads), a new Stores tab, right units, readable product rows. New customers no longer count guests and sellers (1,751 → 183).
+- **Orders:** "Total Orders" joined counts as text; they are numbers now.
+- **Checked:** admin typecheck and tests (231 passed, 12 skipped), dashboard and lib typecheck, totals compared with production by read-only SQL. Admin lint still has 12 older errors in untouched files.
+- **Left:** look at both pages signed in after the deploy; the owner's decision on unpaid online orders (plan §9 D2); `recharts` is unused in the admin app.
 
 ### 2026-12-25 — F-155 Redis and BullMQ: after-order work, worker, shared limits (owner request; migration 0219 not applied; not deployed)
 
