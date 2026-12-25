@@ -58,7 +58,7 @@ Samples: customer Mona / منى, store Rose Shop / متجر الورد, order TB
 | [Ask a person (Tallaby Mate)](#seller-mate-escalation) | Manual (wa.me) | Tallaby support | Seller: Dashboard › Tallaby Mate: “Ask on WhatsApp” under an answer (the question, max 500 characters). | Free (sent from the sender's own WhatsApp) |
 | [Admin follow-up to a seller](#admin-seller-message) | Manual (wa.me) | Seller | Admin (Tallaby team): Admin › Sellers: the WhatsApp button on the list and the seller page, and the sellers export link. | Free (sent from the sender's own WhatsApp) |
 | [Admin welcome to a seller (fallback)](#admin-seller-welcome) | Manual (wa.me) | Seller | Admin (Tallaby team): Admin › Sellers: used when the follow-up message above could not be built. | Free (sent from the sender's own WhatsApp) |
-| [Admin order confirmation (external orders)](#admin-external-order) | Manual (wa.me) | Shopper | Admin (Tallaby team): Admin › External orders: the invoice's “Send on WhatsApp” (the admin can edit the text first). | Free (sent from the sender's own WhatsApp) |
+| [Admin order confirmation (order invoice)](#admin-order-invoice) | Manual (wa.me) | Shopper | Admin (Tallaby team): Admin › Orders › Invoice: “Send on WhatsApp” under the invoice (the admin can edit the text first). | Free (sent from the sender's own WhatsApp) |
 | [Admin pending cart reminder](#admin-cart-reminder) | Manual (wa.me) | Shopper | Admin (Tallaby team): Admin › Pending carts: the cart's WhatsApp reminder button. | Free (sent from the sender's own WhatsApp) |
 
 ## 1. Automated: templates
@@ -1313,12 +1313,12 @@ Arabic:
 
 No English version.
 
-### Admin order confirmation (external orders)
-<a id="admin-external-order"></a>
+### Admin order confirmation (order invoice)
+<a id="admin-order-invoice"></a>
 
 - **From → to:** Admin (Tallaby team) → Shopper
-- **Where:** Admin › External orders: the invoice's “Send on WhatsApp” (the admin can edit the text first).
-- **Source:** `apps/admin/app/(dashboard)/external-orders/_components/arabic-invoice.lib.ts:70`
+- **Where:** Admin › Orders › Invoice: “Send on WhatsApp” under the invoice (the admin can edit the text first).
+- **Source:** `apps/admin/app/(dashboard)/orders/[id]/invoice/arabic-invoice.lib.ts:115`
 
 Arabic:
 

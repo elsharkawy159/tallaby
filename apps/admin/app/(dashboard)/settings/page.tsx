@@ -174,11 +174,7 @@ async function SettingsContent() {
               <dt className="text-muted-foreground">Templates shown</dt>
               <dd className="tabular-nums">{data.counts.templates.toLocaleString()}</dd>
               <dt className="text-muted-foreground">Default template</dt>
-              <dd>
-                <Link href="/templates" className="hover:underline">
-                  {data.defaultTemplate ? localizedText(data.defaultTemplate.name) : "None set"}
-                </Link>
-              </dd>
+              <dd>{data.defaultTemplate ? localizedText(data.defaultTemplate.name) : "None set"}</dd>
             </dl>
           </CardContent>
         </Card>

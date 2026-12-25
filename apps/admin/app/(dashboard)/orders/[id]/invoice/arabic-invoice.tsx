@@ -8,7 +8,7 @@ import { Textarea } from "@workspace/ui/components/textarea";
 import { formatPricePlain } from "@workspace/lib";
 import { getGovernorateLabel } from "@workspace/lib/address";
 import { toast } from "sonner";
-import type { PlacedExternalOrderResult } from "../external-orders.types";
+import type { InvoiceData } from "./invoice.types";
 import {
   buildWhatsAppOrderMessage,
   captureInvoiceImage,
@@ -19,10 +19,10 @@ import {
 } from "./arabic-invoice.lib";
 
 interface ArabicInvoiceProps {
-  data: PlacedExternalOrderResult;
+  data: InvoiceData;
 }
 
-function formatAddress(data: PlacedExternalOrderResult): string {
+function formatAddress(data: InvoiceData): string {
   const addr = data.address;
   if (!addr) return "—";
 

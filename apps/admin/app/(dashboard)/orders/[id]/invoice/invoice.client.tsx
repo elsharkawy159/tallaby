@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { ArrowLeft, Pencil } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
-import { ArabicInvoice } from "../../../external-orders/_components/arabic-invoice";
-import type { PlacedExternalOrderResult } from "../../../external-orders/external-orders.types";
+import { ArabicInvoice } from "./arabic-invoice";
+import type { InvoiceData } from "./invoice.types";
 
 interface OrderInvoiceContentProps {
   orderId: string;
-  invoice: PlacedExternalOrderResult;
+  invoice: InvoiceData;
 }
 
 export function OrderInvoiceContent({

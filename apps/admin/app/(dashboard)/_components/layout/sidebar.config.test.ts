@@ -7,10 +7,22 @@ import {
   sectionCount,
   sidebarSections,
   visibleSections,
+  type SidebarSection,
 } from "./sidebar.config";
 import { EMPTY_SIDEBAR_COUNTS } from "./sidebar.types";
 
 const allLinks = sidebarSections.flatMap((section) => section.links);
+
+const WITH_HIDDEN: SidebarSection[] = [
+  {
+    key: "mixed",
+    title: "Mixed",
+    links: [
+      { key: "shown", title: "Shown", href: "/shown", icon: () => null },
+      { key: "hidden", title: "Hidden", href: "/hidden", icon: () => null, hidden: true },
+    ],
+  },
+];
 
 describe("admin sidebar config", () => {
   it("has unique keys and hrefs", () => {
@@ -41,10 +53,15 @@ describe("admin sidebar config", () => {
     expect(sidebarSections[0]?.key).toBe(PINNED_SECTION_KEY);
   });
 
-  it("does not render the pages hidden for the SaaS pivot", () => {
-    const visible = visibleSections().flatMap((section) => section.links.map((link) => link.href));
-    expect(visible).not.toContain("/external-orders");
-    expect(visible).not.toContain("/pricing-calculator");
+  it("has no link to a removed page", () => {
+    const hrefs = allLinks.map((link) => link.href);
+    for (const removed of ["/templates", "/sections", "/external-orders", "/pricing-calculator"]) {
+      expect(hrefs).not.toContain(removed);
+    }
+  });
+
+  it("does not render a hidden link", () => {
+    expect(visibleSections(WITH_HIDDEN).flatMap((section) => section.links.map((link) => link.href))).toEqual(["/shown"]);
   });
 });
 
@@ -60,7 +77,7 @@ describe("active link", () => {
   });
 
   it("never matches a hidden link", () => {
-    expect(activeHref("/external-orders")).toBeNull();
+    expect(activeHref("/hidden", WITH_HIDDEN)).toBeNull();
   });
 
   it("does not match a sibling that only shares a prefix", () => {
@@ -73,7 +90,7 @@ describe("groups", () => {
     expect(activeSectionKey("/stores/abc")).toBe("stores");
     expect(activeSectionKey("/wallets/sellers/1")).toBe("money");
     expect(activeSectionKey("/")).toBe("overview");
-    expect(activeSectionKey("/external-orders")).toBeNull();
+    expect(activeSectionKey("/hidden", WITH_HIDDEN)).toBeNull();
   });
 
   it("sums only visible badge counts", () => {

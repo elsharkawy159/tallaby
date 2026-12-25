@@ -1,7 +1,37 @@
 import { formatPricePlain } from '@workspace/lib'
 import { resolveGovernorateSelectValue } from '@workspace/lib/address'
-import type { PlacedExternalOrderResult } from '../external-orders.types'
-import { GOVERNORATE_AR, normalizeMobile } from './customer-paste.lib'
+import type { InvoiceData } from './invoice.types'
+
+/** Arabic display names keyed by the canonical governorate value. */
+const GOVERNORATE_AR: Record<string, string> = {
+  CAIRO: 'القاهرة',
+  GIZA: 'الجيزة',
+  QALIUBIA: 'القليوبية',
+  'KAFR EL SHEIKH': 'كفر الشيخ',
+  SHARKIA: 'الشرقية',
+  ALEXANDRIA: 'الإسكندرية',
+  BEHEIRA: 'البحيرة',
+  GHARBIA: 'الغربية',
+  MONUFIA: 'المنوفية',
+  DAMIETTA: 'دمياط',
+  DAKAHLIA: 'الدقهلية',
+  ISMAILIA: 'الإسماعيلية',
+  SUEZ: 'السويس',
+  'PORT SAID': 'بورسعيد',
+  FAYOUM: 'الفيوم',
+  'BENI SUEF': 'بني سويف',
+  MINYA: 'المنيا',
+  ASSIUT: 'أسيوط',
+  SOHAG: 'سوهاج',
+  QENA: 'قنا',
+  ASWAN: 'أسوان',
+  LUXOR: 'الأقصر',
+  'RED SEA': 'البحر الأحمر',
+  'MARSA MATROUH': 'مطروح',
+  'NEW VALLEY': 'الوادي الجديد',
+  'NORTH SINAI': 'شمال سيناء',
+  'SOUTH SINAI': 'جنوب سيناء',
+}
 
 const ORDER_STATUS_AR: Record<string, string> = {
   pending: 'قيد الانتظار',
@@ -60,14 +90,29 @@ export function getOrderStatusTone(status: string): string {
   }
 }
 
+function toLatinDigits(value: string): string {
+  return value
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+}
+
+/** Normalizes any Egyptian mobile spelling to `01XXXXXXXXX`, or null. */
+function normalizeMobile(raw: string): string | null {
+  let digits = toLatinDigits(raw).replace(/\D/g, '')
+  if (digits.startsWith('0020')) digits = digits.slice(4)
+  else if (digits.startsWith('20') && digits.length === 12) digits = digits.slice(2)
+  if (digits.length === 10 && digits.startsWith('1')) digits = `0${digits}`
+  return /^01[0125]\d{8}$/.test(digits) ? digits : null
+}
+
 /** `01024715570` → `201024715570`, the form wa.me expects; null if invalid. */
 export function toWhatsAppNumber(phone: string | null | undefined): string | null {
   const mobile = phone ? normalizeMobile(phone) : null
   return mobile ? `2${mobile}` : null
 }
 
-/** Order confirmation in the desk's usual Egyptian-Arabic wording. */
-export function buildWhatsAppOrderMessage(data: PlacedExternalOrderResult): string {
+/** Order confirmation in the team's usual Egyptian-Arabic wording. */
+export function buildWhatsAppOrderMessage(data: InvoiceData): string {
   const { order, orderItems, address } = data
   const price = (value: string | number | null) =>
     formatPricePlain(Number(value ?? 0), 'ar')

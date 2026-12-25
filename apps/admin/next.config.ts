@@ -8,7 +8,11 @@ import { OPTIMIZED_IMAGE_HOSTS } from "./lib/image-hosts";
 // included. Without the flag (Vercel) the config is exactly as before.
 const standalone = process.env.NEXT_OUTPUT === "standalone";
 
+// Pages removed on 2026-12-25 (ROADMAP.md F-156): old links and bookmarks open Home.
+const REMOVED_PAGES = ["/templates", "/sections", "/external-orders", "/pricing-calculator"];
+
 const nextConfig: NextConfig = {
+  redirects: async () => REMOVED_PAGES.map((page) => ({ source: `${page}/:path*`, destination: "/", permanent: false })),
   ...(standalone ? { output: "standalone" as const, outputFileTracingRoot: path.join(__dirname, "../..") } : {}),
   // `eslint` was removed in Next.js 16 — builds no longer run ESLint, so the
   // key only produced an "Unrecognized key(s)" warning on every dev start.

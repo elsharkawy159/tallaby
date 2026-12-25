@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest";
 import { canUseBuilder, isBuilderPath } from "./builder-paths.lib";
 
 describe("builder paths", () => {
-  it("matches the store and template editors and the sections pages", () => {
-    for (const path of ["/stores/abc/editor", "/stores/abc/editor/", "/templates/classic/editor", "/sections", "/sections/hero-1"]) {
+  it("matches the store editor", () => {
+    for (const path of ["/stores/abc/editor", "/stores/abc/editor/"]) {
       expect(isBuilderPath(path)).toBe(true);
     }
   });
 
   it("leaves other admin pages alone", () => {
-    for (const path of ["/stores", "/stores/abc", "/stores/abc/editorial", "/templates", "/templates/classic", "/sectionsx", "/"]) {
+    for (const path of ["/stores", "/stores/abc", "/stores/abc/editorial", "/"]) {
       expect(isBuilderPath(path)).toBe(false);
     }
   });

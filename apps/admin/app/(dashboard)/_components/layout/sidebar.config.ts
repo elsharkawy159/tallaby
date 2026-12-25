@@ -40,7 +40,7 @@ import type { SidebarCounts } from "./sidebar.types";
 /**
  * Admin sidebar map (docs/admin-saas.md §2.1). The order reads overview →
  * people → their stores → what they sell → sales → money → Tallaby services →
- * system (the design library is code-only since 2026-10-27). Every section but Overview renders as a
+ * system. Every section but Overview renders as a
  * collapsible group. `sidebar.tsx` and the mobile drawer only render this.
  */
 export interface SidebarLink {
@@ -182,8 +182,6 @@ export const sidebarSections: SidebarSection[] = [
         countLabel: "Carts not reminded yet",
       },
       { key: "coupons", title: "Coupons", href: "/coupons", icon: TicketPercent },
-      // Hidden 2026-10-18 (SaaS pivot), see docs/admin-saas.md §2.2.
-      { key: "externalOrders", title: "External orders", href: "/external-orders", icon: ShoppingCart, hidden: true },
     ],
   },
   {
@@ -215,8 +213,6 @@ export const sidebarSections: SidebarSection[] = [
       { key: "billing", title: "Billing", href: "/billing", icon: Coins },
       // WhatsApp order notifications: settings, templates, usage and failed messages (F-109).
       { key: "whatsapp", title: "WhatsApp", href: "/whatsapp", icon: MessageCircle },
-      // Hidden 2026-10-18 (SaaS pivot), see docs/admin-saas.md §2.2.
-      { key: "pricingCalculator", title: "Pricing calculator", href: "/pricing-calculator", icon: Banknote, hidden: true },
     ],
   },
   {
@@ -245,15 +241,6 @@ export const sidebarSections: SidebarSection[] = [
       { key: "mateQuestions", title: "Mate questions", href: "/mate-questions", icon: MessageCircleQuestionMark },
     ],
   },
-  // Design library (Templates, Sections): code-only since 2026-10-27 (0109); its admin screens are disabled.
-  // {
-  //   key: "library",
-  //   title: "Design library",
-  //   links: [
-  //     { key: "templates", title: "Templates", href: "/templates", icon: LayoutTemplate },
-  //     { key: "sections", title: "Sections", href: "/sections", icon: Blocks },
-  //   ],
-  // },
   {
     key: "system",
     title: "Tallaby site & system",

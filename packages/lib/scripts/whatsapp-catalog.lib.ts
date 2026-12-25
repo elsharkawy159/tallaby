@@ -13,7 +13,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { PlacedExternalOrderResult } from "../../../apps/admin/app/(dashboard)/external-orders/external-orders.types";
+import type { InvoiceData } from "../../../apps/admin/app/(dashboard)/orders/[id]/invoice/invoice.types";
 import type { MessageDialect } from "../../../apps/admin/app/(dashboard)/sellers/seller-message.lib";
 import type { OrderConfirmSource } from "../../../apps/dashboard/app/[locale]/(main)/orders/order-confirm.lib";
 import { catalogWhatsAppHref } from "../src/catalog-share/catalog-share.lib";
@@ -49,7 +49,7 @@ import type {
  */
 export async function loadAppMessageBuilders() {
   const [invoice, sellerMessage, sellers, digital, orderConfirm] = await Promise.all([
-    import("../../../apps/admin/app/(dashboard)/external-orders/_components/arabic-invoice.lib"),
+    import("../../../apps/admin/app/(dashboard)/orders/[id]/invoice/arabic-invoice.lib"),
     import("../../../apps/admin/app/(dashboard)/sellers/seller-message.lib"),
     import("../../../apps/admin/app/(dashboard)/sellers/sellers.lib"),
     import("../../../apps/dashboard/app/[locale]/(main)/orders/digital/digital-delivery.lib"),
@@ -229,7 +229,7 @@ const ORDER_SAMPLE: Record<Locale, OrderConfirmSource> = {
   },
 };
 
-const EXTERNAL_ORDER_SAMPLE = {
+const INVOICE_SAMPLE = {
   order: {
     id: "00000000-0000-0000-0000-000000000000",
     orderNumber: ORDER_NUMBER,
@@ -249,7 +249,7 @@ const EXTERNAL_ORDER_SAMPLE = {
   ],
   customer: { fullName: CUSTOMER.ar, phone: SAMPLE_PHONE },
   address: { addressLine1: "شارع إحسان عبد القدوس", addressLine2: null, city: "مصر الجديدة", state: "Cairo" },
-} as unknown as PlacedExternalOrderResult;
+} as unknown as InvoiceData;
 
 /** A fixed moment (15:00 Cairo) so the admin greeting doesn't change between runs. */
 const FIXED_NOW = new Date("2026-12-08T13:00:00Z");
@@ -566,13 +566,13 @@ const MANUAL_MESSAGES: readonly ManualMessage[] = [
     texts: (app) => ({ ar: app.buildSellerWelcomeMessage({ businessName: STORE.ar }, CUSTOMER.ar) }),
   },
   {
-    id: "admin-external-order",
-    title: "Admin order confirmation (external orders)",
+    id: "admin-order-invoice",
+    title: "Admin order confirmation (order invoice)",
     from: "Admin (Tallaby team)",
     to: "Shopper",
-    where: "Admin › External orders: the invoice's “Send on WhatsApp” (the admin can edit the text first).",
-    source: { file: `${ADMIN}/external-orders/_components/arabic-invoice.lib.ts`, anchor: "export function buildWhatsAppOrderMessage" },
-    texts: (app) => ({ ar: app.buildWhatsAppOrderMessage(EXTERNAL_ORDER_SAMPLE) }),
+    where: "Admin › Orders › Invoice: “Send on WhatsApp” under the invoice (the admin can edit the text first).",
+    source: { file: `${ADMIN}/orders/[id]/invoice/arabic-invoice.lib.ts`, anchor: "export function buildWhatsAppOrderMessage" },
+    texts: (app) => ({ ar: app.buildWhatsAppOrderMessage(INVOICE_SAMPLE) }),
   },
   {
     id: "admin-cart-reminder",

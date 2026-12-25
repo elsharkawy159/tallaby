@@ -968,15 +968,15 @@
       ]
     },
     {
-      "id": "admin-external-order",
-      "title": "Admin order confirmation (external orders)",
+      "id": "admin-order-invoice",
+      "title": "Admin order confirmation (order invoice)",
       "group": "manual",
       "from": "Admin (Tallaby team)",
       "recipient": "Shopper",
       "sender": "Admin (Tallaby team) → Shopper",
-      "trigger": "Admin › External orders: the invoice's “Send on WhatsApp” (the admin can edit the text first).",
+      "trigger": "Admin › Orders › Invoice: “Send on WhatsApp” under the invoice (the admin can edit the text first).",
       "cost": "Free (sent from the sender's own WhatsApp)",
-      "source": "apps/admin/app/(dashboard)/external-orders/_components/arabic-invoice.lib.ts",
+      "source": "apps/admin/app/(dashboard)/orders/[id]/invoice/arabic-invoice.lib.ts",
       "variants": [
         {
           "label": null,

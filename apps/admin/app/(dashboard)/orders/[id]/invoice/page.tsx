@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getOrderById } from "@/actions/orders";
 import type { AddressData } from "@workspace/lib/address";
-import type { PlacedExternalOrderResult } from "../../../external-orders/external-orders.types";
+import type { InvoiceData } from "./invoice.types";
 import type { OrderDetailWithRelations } from "../order-detail.types";
 import { OrderInvoiceContent } from "./invoice.client";
 import { DetailSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
@@ -15,13 +15,11 @@ interface OrderInvoicePageProps {
 
 /**
  * Reprints the customer-facing Arabic invoice for any order, so a price edit
- * can be handed to the customer without re-placing the order. The external
- * order desk rendered the same component inline right after checkout; this is
- * the route that reaches it again later.
+ * can be handed to the customer without re-placing the order.
  */
 function toInvoiceData(
   order: OrderDetailWithRelations
-): PlacedExternalOrderResult {
+): InvoiceData {
   const address = order.userAddress_shippingAddressId;
 
   return {

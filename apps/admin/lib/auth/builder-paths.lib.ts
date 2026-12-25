@@ -3,7 +3,7 @@
  * write roles may open them; the proxy sends a moderator to "/". Pure, so the
  * proxy (no Drizzle) and tests can use it. Actions re-check on the server.
  */
-const BUILDER_PATHS = [/^\/stores\/[^/]+\/editor(?:\/|$)/, /^\/templates\/[^/]+\/editor(?:\/|$)/, /^\/sections(?:\/|$)/];
+const BUILDER_PATHS = [/^\/stores\/[^/]+\/editor(?:\/|$)/];
 
 export function isBuilderPath(pathname: string): boolean {
   return BUILDER_PATHS.some((re) => re.test(pathname));

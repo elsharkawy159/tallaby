@@ -3,8 +3,7 @@ import type { RegionRow } from '../places.types'
 /**
  * Egypt's 27 governorates and their cities, markaz towns and (for Cairo, Giza and
  * Alexandria) main districts. Region codes are exactly the `CAIRO_ORIGIN_RATES` keys.
- * Governorate Arabic names and aliases mirror `shipping/governorate.lib.ts`; area
- * spellings fold in the external-orders paste parser's `AREA_GOVERNORATE` list.
+ * Governorate Arabic names and aliases mirror `shipping/governorate.lib.ts`.
  *
  * City rows: `[slug, nameAr, nameEn, ...aliases]`.
  */
