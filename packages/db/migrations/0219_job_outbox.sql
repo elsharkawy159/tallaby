@@ -17,7 +17,8 @@
 -- table's parents, and rows are deleted 30 days after they finish.
 --
 -- Additive and idempotent. Server-only (RLS on, no policies). No row changes
--- in existing tables. Not applied anywhere yet.
+-- in existing tables. Applied on production 2026-12-25 11:27Z (owner-approved,
+-- after a rolled-back dry run).
 
 BEGIN;
 
