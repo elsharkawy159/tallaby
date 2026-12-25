@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { OrderDetailSkeleton } from "../order-detail.skeleton";
 import { OrderEditData } from "./order-edit.data";
 
+export const metadata = { title: "Edit order" };
 export const instant = true;
 
 interface OrderEditPageProps {

@@ -3,6 +3,7 @@ import { CustomerProfileData } from "./customer-profile.data";
 import { CustomerProfileSkeleton } from "./customer-profile.skeleton";
 import type { CustomerProfilePageProps } from "./customer-profile.types";
 
+export const metadata = { title: "Customer" };
 export const instant = true;
 
 export default function CustomerProfilePage({

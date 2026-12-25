@@ -20,18 +20,17 @@ import {
 } from "@workspace/ui/components/dropdown-menu";
 import { DataTableColumnHeader } from "../../_components/data-table/data-table-column-header";
 import type { DataTableFilter } from "../../_components/data-table/data-table.types";
-import { SellerTrialBadge, StatusBadge } from "../sellers.chunks";
+import { StatusBadge, date, money, number } from "@/components/admin-ui";
+import { SellerTrialBadge } from "../sellers.chunks";
 import { SELLER_TRIAL_LABELS, SELLER_TRIAL_STATES } from "../seller-trial.lib";
 import {
   canApproveSeller,
   canReactivateSeller,
   canSuspendSeller,
-  formatWalletBalance,
-  formatDate,
   getInitials,
   getStatusOptions,
 } from "../sellers.lib";
-import type { Seller } from "../sellers.types";
+import type { Seller, SellerRowAction } from "../sellers.types";
 import { customerHref, ordersHref, sellerHref, sellerWalletHref } from "../../_components/entity/entity-href.lib";
 import { PlatformFeeSummary } from "../../_components/entity/platform-fee.chunks";
 import { StoreSiteLink } from "../../_components/entity/store-site-link";
@@ -81,7 +80,7 @@ export const sellersFilters: DataTableFilter[] = [
 ];
 
 export function getSellersColumns(
-  onAction: (sellerId: string, action: string) => void
+  onAction: (seller: Seller, action: SellerRowAction) => void
 ): ColumnDef<Seller>[] {
   return [
     {
@@ -112,7 +111,7 @@ export function getSellersColumns(
                   {name}
                 </Link>
                 {seller.isVerified && (
-                  <CheckCircle className="h-3 w-3 shrink-0 text-blue-500" aria-label="Verified" />
+                  <CheckCircle className="h-3 w-3 shrink-0 text-primary" aria-label="Verified" />
                 )}
               </div>
               <div className="max-w-52 truncate text-xs text-muted-foreground" dir="ltr" title={contact}>
@@ -155,6 +154,69 @@ export function getSellersColumns(
       },
     },
     {
+      accessorKey: "status",
+      header: "Status",
+      enableSorting: false,
+      meta: { label: "Status" },
+      cell: ({ row }) => (
+        <div className="flex flex-col items-start gap-1 max-sm:items-end">
+          <StatusBadge kind="seller" status={row.original.status || "pending"} />
+          <SellerTrialBadge trial={row.original.trial} />
+        </div>
+      ),
+    },
+    {
+      accessorKey: "walletBalance",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Balance" />
+      ),
+      meta: { label: "Balance", align: "end" },
+      cell: ({ row }) => (
+        <div
+          className={
+            Number(row.original.walletBalance) < 0
+              ? "font-medium whitespace-nowrap text-destructive-foreground"
+              : "font-medium whitespace-nowrap"
+          }
+        >
+          {money(row.original.walletBalance)}
+        </div>
+      ),
+    },
+    {
+      id: "lastOrder",
+      header: "Last order",
+      enableSorting: false,
+      meta: { label: "Last order" },
+      cell: ({ row }) => (
+        <div className="whitespace-nowrap text-sm text-muted-foreground">
+          {date(row.original.lastOrderAt)}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "productCount",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Products" />
+      ),
+      meta: { label: "Products", align: "end" },
+      cell: ({ row }) => (
+        <Link
+          href={`/products?seller=${encodeURIComponent(row.original.slug)}`}
+          className="hover:underline"
+        >
+          {number(row.original.productCount)}
+        </Link>
+      ),
+    },
+    {
+      id: "platformFee",
+      header: "Platform fee",
+      enableSorting: false,
+      meta: { label: "Platform fee" },
+      cell: ({ row }) => <PlatformFeeSummary seller={row.original} compact />,
+    },
+    {
       id: "heardAboutUs",
       header: "Heard from",
       enableSorting: false,
@@ -177,69 +239,6 @@ export function getSellersColumns(
       },
     },
     {
-      accessorKey: "status",
-      header: "Status",
-      enableSorting: false,
-      meta: { label: "Status" },
-      cell: ({ row }) => (
-        <div className="flex flex-col items-start gap-1">
-          <StatusBadge status={row.original.status || "pending"} />
-          <SellerTrialBadge trial={row.original.trial} />
-        </div>
-      ),
-    },
-    {
-      accessorKey: "productCount",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Products" />
-      ),
-      meta: { label: "Products" },
-      cell: ({ row }) => (
-        <Link
-          href={`/products?seller=${encodeURIComponent(row.original.slug)}`}
-          className="hover:underline"
-        >
-          {row.original.productCount}
-        </Link>
-      ),
-    },
-    {
-      id: "platformFee",
-      header: "Platform fee",
-      enableSorting: false,
-      meta: { label: "Platform fee" },
-      cell: ({ row }) => <PlatformFeeSummary seller={row.original} compact />,
-    },
-    {
-      id: "lastOrder",
-      header: "Last order",
-      enableSorting: false,
-      meta: { label: "Last order" },
-      cell: ({ row }) => (
-        <div className="whitespace-nowrap text-sm text-muted-foreground">
-          {row.original.lastOrderAt ? formatDate(row.original.lastOrderAt) : "—"}
-        </div>
-      ),
-    },
-    {
-      accessorKey: "walletBalance",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Balance" />
-      ),
-      meta: { label: "Balance" },
-      cell: ({ row }) => (
-        <div
-          className={
-            Number(row.original.walletBalance) < 0
-              ? "font-medium whitespace-nowrap text-destructive"
-              : "font-medium whitespace-nowrap"
-          }
-        >
-          {formatWalletBalance(row.original.walletBalance)}
-        </div>
-      ),
-    },
-    {
       accessorKey: "joinDate",
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Joined" />
@@ -247,24 +246,21 @@ export function getSellersColumns(
       meta: { label: "Joined" },
       cell: ({ row }) => (
         <div className="whitespace-nowrap text-sm">
-          {formatDate(row.original.joinDate)}
+          {date(row.original.joinDate)}
         </div>
       ),
     },
     {
       id: "actions",
       enableHiding: false,
+      meta: { sticky: true },
       cell: ({ row }) => {
         const seller = row.original;
         return (
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex items-center justify-end gap-1">
             <SellerWhatsAppButton seller={seller} />
             {canApproveSeller(seller) && (
-              <Button
-                size="sm"
-                onClick={() => onAction(seller.id, "approve")}
-                className="bg-green-600 hover:bg-green-700"
-              >
+              <Button size="sm" variant="outline" onClick={() => onAction(seller, "approve")}>
                 Approve
               </Button>
             )}
@@ -311,17 +307,15 @@ export function getSellersColumns(
                 )}
                 {canSuspendSeller(seller) && (
                   <DropdownMenuItem
-                    onClick={() => onAction(seller.id, "suspend")}
-                    className="text-red-600"
+                    variant="destructive"
+                    className="dark:data-[variant=destructive]:text-destructive-foreground"
+                    onClick={() => onAction(seller, "suspend")}
                   >
                     Suspend seller
                   </DropdownMenuItem>
                 )}
                 {canReactivateSeller(seller) && (
-                  <DropdownMenuItem
-                    onClick={() => onAction(seller.id, "reactivate")}
-                    className="text-green-600"
-                  >
+                  <DropdownMenuItem onClick={() => onAction(seller, "reactivate")}>
                     Reactivate seller
                   </DropdownMenuItem>
                 )}

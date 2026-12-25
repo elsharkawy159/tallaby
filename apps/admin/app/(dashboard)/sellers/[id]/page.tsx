@@ -57,6 +57,7 @@ const TAB_LABELS: Record<SellerTab, string> = {
   audit: "Audit",
 };
 
+export const metadata = { title: "Seller" };
 export const instant = true;
 
 /**

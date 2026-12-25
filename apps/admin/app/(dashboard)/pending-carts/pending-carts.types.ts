@@ -74,5 +74,3 @@ export interface PendingCartStats {
   reminded: number;
   abandonedDays: number;
 }
-
-export type { PendingCartsView as PendingCartsTab } from "@/actions/pending-carts";

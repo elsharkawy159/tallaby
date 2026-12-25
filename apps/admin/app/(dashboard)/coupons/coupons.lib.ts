@@ -1,4 +1,4 @@
-import { formatCurrency } from "@workspace/lib";
+import { money } from "@/components/admin-ui/format";
 import type { CouponDiscountType } from "../_lib/validations/coupon-schema";
 import type { AdminCoupon, CouponState } from "./coupons.types";
 
@@ -8,14 +8,7 @@ export const DISCOUNT_TYPE_LABELS: Record<CouponDiscountType, string> = {
   free_shipping: "Free shipping",
 };
 
-export const COUPON_STATE_LABELS: Record<CouponState, string> = {
-  active: "Active",
-  scheduled: "Scheduled",
-  expired: "Expired",
-  inactive: "Inactive",
-};
-
-/** Mirrors the SQL state filters in actions/coupons.ts. */
+/** Mirrors the SQL state filters in actions/coupons.ts; its label and tone are the "coupon" kind in admin-ui/status.ts. */
 export function getCouponState(
   coupon: Pick<AdminCoupon, "isActive" | "startsAt" | "expiresAt">,
   now: Date = new Date()
@@ -26,34 +19,21 @@ export function getCouponState(
   return "active";
 }
 
-export function formatEgp(amount: string | number | null): string | null {
-  if (amount === null || amount === "") return null;
-  return formatCurrency(Number(amount));
-}
-
 export function formatCouponDiscount(
   coupon: Pick<AdminCoupon, "discountType" | "discountValue" | "maximumDiscount">
 ): string {
   switch (coupon.discountType) {
     case "percentage": {
-      const cap = formatEgp(coupon.maximumDiscount);
-      return `${Number(coupon.discountValue)}% off${cap ? ` (max ${cap})` : ""}`;
+      const cap = coupon.maximumDiscount ? ` (max ${money(coupon.maximumDiscount)})` : "";
+      return `${Number(coupon.discountValue)}% off${cap}`;
     }
     case "fixed_amount":
-      return `${formatEgp(coupon.discountValue)} off`;
+      return `${money(coupon.discountValue)} off`;
     case "free_shipping":
       return "Free shipping";
     default:
       return "Buy X get Y";
   }
-}
-
-export function formatCouponDate(value: string): string {
-  return new Date(value).toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
 }
 
 /** ISO timestamp -> `datetime-local` input value in the browser's time zone. */

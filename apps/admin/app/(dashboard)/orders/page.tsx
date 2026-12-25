@@ -1,8 +1,11 @@
 import { Suspense } from "react";
+import { AdminPage, PageSkeleton, RefreshButton, StatGridSkeleton } from "@/components/admin-ui";
 import type { RawSearchParams } from "../_components/data-table/search-params";
-import { OrdersPageData } from "./orders.data";
-import { OrdersSkeleton } from "./orders.skeleton";
+import { OrdersList, OrdersStats } from "./orders.data";
+import { ExportOrdersButton } from "./orders.client";
+import { pageMetadata } from "../_components/layout/sidebar.config";
 
+export const metadata = pageMetadata("/orders");
 export const instant = true;
 
 interface OrdersPageProps {
@@ -11,10 +14,22 @@ interface OrdersPageProps {
 
 export default function OrdersPage({ searchParams }: OrdersPageProps) {
   return (
-    <div className="space-y-6">
-      <Suspense fallback={<OrdersSkeleton />}>
-        <OrdersPageData searchParams={searchParams} />
+    <AdminPage
+      title="Orders"
+      description="Every order from all stores and the marketplace. Open one to see its items, payment and delivery."
+      actions={
+        <>
+          <ExportOrdersButton />
+          <RefreshButton everyMinutes={10} />
+        </>
+      }
+    >
+      <Suspense fallback={<StatGridSkeleton />}>
+        <OrdersStats />
       </Suspense>
-    </div>
+      <Suspense fallback={<PageSkeleton />}>
+        <OrdersList searchParams={searchParams} />
+      </Suspense>
+    </AdminPage>
   );
 }

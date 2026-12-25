@@ -7,7 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@workspace/ui/components/dialog";
-import { Badge } from "@workspace/ui/components/badge";
+import { Pill, date, money, number } from "@/components/admin-ui";
 import { Button } from "@workspace/ui/components/button";
 import { MapsLinkButton } from "@workspace/ui/components/maps-link-button";
 import {
@@ -21,22 +21,19 @@ import {
   Phone,
   Calendar,
   ShoppingCart,
-  DollarSign,
+  Wallet,
   AlertTriangle,
   CheckCircle2,
-  User,
+  Receipt,
   Globe,
   Clock,
 } from "lucide-react";
 import type { Customer } from "../customers.types";
 import {
-  formatCurrency,
-  formatDateShort,
   getCustomerInitials,
   getCustomerFullName,
   getCustomerDisplayName,
   getCustomerDisplayPhone,
-  getRoleBadgeVariant,
 } from "../customers.lib";
 import Link from "next/link";
 
@@ -57,7 +54,7 @@ export function CustomerQuickViewDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Customer Details</DialogTitle>
+          <DialogTitle>Customer details</DialogTitle>
           <DialogDescription>
             View customer profile and order history
           </DialogDescription>
@@ -74,38 +71,30 @@ export function CustomerQuickViewDialog({
                     alt={getCustomerFullName(customer)}
                   />
                 )}
-                <AvatarFallback className="bg-primary text-primary-foreground text-lg">
+                <AvatarFallback className="bg-primary-soft text-lg text-primary-ink">
                   {getCustomerInitials(customer)}
                 </AvatarFallback>
               </Avatar>
-              <div className="flex-1 space-y-2">
+              <div className="min-w-0 flex-1 space-y-2">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-2xl font-semibold">
+                  <h3 dir="auto" className="min-w-0 text-left text-lg font-semibold [overflow-wrap:anywhere]">
                     {getCustomerDisplayName(customer)}
                   </h3>
                   {customer.isSuspended && (
-                    <AlertTriangle className="h-5 w-5 text-red-500" />
+                    <AlertTriangle className="size-5 shrink-0 text-destructive-foreground" aria-label="Suspended" />
                   )}
                   {!customer.isVerified && !customer.isSuspended && (
-                    <AlertTriangle className="h-5 w-5 text-amber-500" />
+                    <AlertTriangle className="size-5 shrink-0 text-accent-ink" aria-label="Not verified" />
                   )}
                   {customer.isVerified && !customer.isSuspended && (
-                    <CheckCircle2 className="h-5 w-5 text-green-500" />
+                    <CheckCircle2 className="size-5 shrink-0 text-success" aria-label="Verified" />
                   )}
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Badge variant={getRoleBadgeVariant(customer.role || "customer")}>
-                    {customer.role || "customer"}
-                  </Badge>
-                  {customer.isVerified && (
-                    <Badge variant="outline" className="text-green-600">
-                      Verified
-                    </Badge>
-                  )}
-                  {customer.isSuspended && (
-                    <Badge variant="destructive">Suspended</Badge>
-                  )}
-                  {customer.isGuest && <Badge variant="outline">Guest</Badge>}
+                  <Pill className="capitalize">{customer.role || "customer"}</Pill>
+                  {customer.isVerified && <Pill tone="success">Verified</Pill>}
+                  {customer.isSuspended && <Pill tone="danger">Suspended</Pill>}
+                  {customer.isGuest && <Pill>Guest</Pill>}
                 </div>
               </div>
             </div>
@@ -114,14 +103,14 @@ export function CustomerQuickViewDialog({
 
             {/* Contact Information */}
             <div className="space-y-3">
-              <h4 className="font-semibold text-sm">Contact Information</h4>
+              <h4 className="font-semibold text-sm">Contact</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="flex items-center gap-2 text-sm">
-                  <Mail className="h-4 w-4 text-muted-foreground" />
+                  <Mail className="size-4 shrink-0 text-muted-foreground" />
                   <span className="text-muted-foreground">Email:</span>
                   <a
                     href={`mailto:${customer.email}`}
-                    className="hover:underline"
+                    className="min-w-0 truncate hover:underline"
                   >
                     {customer.email}
                   </a>
@@ -130,7 +119,7 @@ export function CustomerQuickViewDialog({
                   const displayPhone = getCustomerDisplayPhone(customer);
                   return displayPhone ? (
                     <div className="flex items-center gap-2 text-sm">
-                      <Phone className="h-4 w-4 text-muted-foreground" />
+                      <Phone className="size-4 shrink-0 text-muted-foreground" />
                       <span className="text-muted-foreground">Phone:</span>
                       <a
                         href={`tel:${displayPhone}`}
@@ -142,20 +131,20 @@ export function CustomerQuickViewDialog({
                   ) : null;
                 })()}
                 <div className="flex items-center gap-2 text-sm">
-                  <Calendar className="h-4 w-4 text-muted-foreground" />
+                  <Calendar className="size-4 shrink-0 text-muted-foreground" />
                   <span className="text-muted-foreground">Joined:</span>
-                  <span>{formatDateShort(customer.createdAt)}</span>
+                  <span>{date(customer.createdAt)}</span>
                 </div>
                 {customer.lastLoginAt && (
                   <div className="flex items-center gap-2 text-sm">
-                    <Clock className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-muted-foreground">Last Login:</span>
-                    <span>{formatDateShort(customer.lastLoginAt)}</span>
+                    <Clock className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="text-muted-foreground">Last login:</span>
+                    <span>{date(customer.lastLoginAt)}</span>
                   </div>
                 )}
                 {customer.timezone && (
                   <div className="flex items-center gap-2 text-sm">
-                    <Globe className="h-4 w-4 text-muted-foreground" />
+                    <Globe className="size-4 shrink-0 text-muted-foreground" />
                     <span className="text-muted-foreground">Timezone:</span>
                     <span>{customer.timezone}</span>
                   </div>
@@ -167,50 +156,45 @@ export function CustomerQuickViewDialog({
 
             {/* Order Statistics */}
             <div className="space-y-3">
-              <h4 className="font-semibold text-sm">Order Statistics</h4>
+              <h4 className="font-semibold text-sm">Orders</h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                 <div className="p-4 border rounded-lg">
                   <div className="flex items-center gap-2 mb-2">
-                    <ShoppingCart className="h-4 w-4 text-muted-foreground" />
+                    <ShoppingCart className="size-4 shrink-0 text-muted-foreground" />
                     <span className="text-sm text-muted-foreground">
-                      Total Orders
+                      Orders
                     </span>
                   </div>
-                  <p className="text-2xl font-bold">
-                    {customer.totalOrders || 0}
+                  <p className="text-lg font-bold tabular-nums">
+                    {number(customer.totalOrders ?? 0)}
                   </p>
                 </div>
                 <div className="p-4 border rounded-lg">
                   <div className="flex items-center gap-2 mb-2">
-                    <DollarSign className="h-4 w-4 text-muted-foreground" />
+                    <Wallet className="size-4 shrink-0 text-muted-foreground" />
                     <span className="text-sm text-muted-foreground">
-                      Total Spent (EGP orders)
+                      Total spent (EGP orders)
                     </span>
                   </div>
-                  <p className="text-2xl font-bold">
-                    {formatCurrency(Number(customer.totalSpent) || 0)}
+                  <p className="text-lg font-bold tabular-nums">
+                    {money(customer.totalSpent ?? 0)}
                   </p>
                 </div>
                 <div className="p-4 border rounded-lg">
                   <div className="flex items-center gap-2 mb-2">
-                    <User className="h-4 w-4 text-muted-foreground" />
+                    <Receipt className="size-4 shrink-0 text-muted-foreground" />
                     <span className="text-sm text-muted-foreground">
-                      Avg. Order Value
+                      Average order value
                     </span>
                   </div>
-                  <p className="text-2xl font-bold">
-                    {(customer.totalOrders ?? 0) > 0
-                      ? formatCurrency(
-                          Number(customer.totalSpent || 0) /
-                            Number(customer.totalOrders || 1)
-                        )
-                      : formatCurrency(0)}
+                  <p className="text-lg font-bold tabular-nums">
+                    {money((customer.totalSpent ?? 0) / (customer.totalOrders || 1))}
                   </p>
                 </div>
               </div>
               {customer.lastOrderDate && (
                 <div className="text-sm text-muted-foreground">
-                  Last order: {formatDateShort(customer.lastOrderDate)}
+                  Last order: {date(customer.lastOrderDate)}
                 </div>
               )}
             </div>
@@ -234,16 +218,11 @@ export function CustomerQuickViewDialog({
                                 {address.fullName}
                               </span>
                               {address.isDefault && (
-                                <Badge variant="outline" className="text-xs">
-                                  Default
-                                </Badge>
+                                <Pill>Default</Pill>
                               )}
-                              <Badge
-                                variant="secondary"
-                                className="text-xs capitalize"
-                              >
-                                {address.addressType}
-                              </Badge>
+                              {address.addressType && (
+                                <Pill className="capitalize">{address.addressType}</Pill>
+                              )}
                             </div>
                             <div className="text-sm text-muted-foreground">
                               <div>{address.phone}</div>
@@ -275,9 +254,9 @@ export function CustomerQuickViewDialog({
             {/* Actions */}
             <Separator />
             <div className="flex gap-2">
-              <Link href={`/customers/${customer.id}`}>
-                <Button variant="outline">View Full Profile</Button>
-              </Link>
+              <Button asChild variant="outline">
+                <Link href={`/customers/${customer.id}`}>View full profile</Link>
+              </Button>
             </div>
           </div>
         ) : (

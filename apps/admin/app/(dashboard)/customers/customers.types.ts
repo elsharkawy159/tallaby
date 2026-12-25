@@ -81,23 +81,26 @@ export interface CustomerWithDetails extends Customer {
   addresses?: CustomerAddress[];
 }
 
+/** How many customers are in each view of the list, for one kind of account. */
+export interface CustomerCounts {
+  total: number;
+  newToday: number;
+  newThisMonth: number;
+  newRecent: number;
+  unverified: number;
+  suspended: number;
+  highValue: number;
+}
+
 export interface CustomerStats {
-  totalCustomers: number;
-  guestCustomers: number;
-  newCustomersToday: number;
+  counts: Record<"registered" | "guest" | "all", CustomerCounts>;
+  /** Everything below counts buyers, and guests who ordered are buyers too. */
   /** Customers whose first order was on a seller's storefront. */
   customersFromStores: number;
   /** Distinct stores those customers came from. */
   originStoreCount: number;
   /** Customers with at least one order. */
   buyers: number;
-  verifiedCustomers: number;
-  unverifiedCustomers: number;
-  suspendedCustomers: number;
-  newCustomersThisMonth: number;
-  newCustomersRecent: number;
-  highValueCustomers: number;
-  totalRevenue: number;
   averageSpendPerCustomer: number;
   averageOrderValue: number;
 }

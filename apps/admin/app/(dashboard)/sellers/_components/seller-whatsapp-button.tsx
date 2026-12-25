@@ -6,7 +6,8 @@ import { buildWhatsAppUrl, toWhatsAppNumber } from "@workspace/ui/lib/contact";
 import { cn } from "@workspace/ui/lib/utils";
 import { toast } from "sonner";
 import { markSellerContacted } from "../sellers.server";
-import { buildSellerWelcomeMessage, formatDateTime } from "../sellers.lib";
+import { dateTime } from "@/components/admin-ui";
+import { buildSellerWelcomeMessage } from "../sellers.lib";
 import type { Seller } from "../sellers.types";
 
 const WhatsAppIcon = ({ className }: { className?: string }) => (
@@ -62,7 +63,7 @@ export function SellerWhatsAppButton({ seller }: { seller: Seller }) {
   };
 
   const label = contactedAt
-    ? `Contacted ${formatDateTime(contactedAt)}. Click to message again`
+    ? `Contacted ${dateTime(contactedAt)}. Click to message again`
     : "Message on WhatsApp";
 
   return (
@@ -76,7 +77,7 @@ export function SellerWhatsAppButton({ seller }: { seller: Seller }) {
         "h-8 w-8",
         contactedAt
           ? "text-muted-foreground hover:text-foreground"
-          : "bg-[#25D366]/10 text-[#25D366] hover:bg-[#25D366]/20 hover:text-[#1ebe5b]"
+          : "bg-success-soft text-success hover:bg-success-soft hover:text-success"
       )}
     >
       <WhatsAppIcon className="h-4 w-4" />

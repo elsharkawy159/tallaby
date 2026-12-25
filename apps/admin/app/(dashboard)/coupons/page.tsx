@@ -1,11 +1,13 @@
 import { Suspense } from "react";
 import { COUPON_STATES, firstParam, parseAdminListParams, pickEnum } from "@workspace/lib/admin";
-import { UrlTabs, pickTab } from "@/components/admin-ui";
-import { CouponsData } from "./coupons.data";
-import { CouponsSkeleton } from "./coupons.skeleton";
-import { SELLER_COUPON_VIEWS, ScopedCouponsData } from "./seller-coupons.data";
+import { AdminPage, PageSkeleton, StatGridSkeleton, UrlTabs, pickTab } from "@/components/admin-ui";
+import { CreateCouponButton } from "./coupons.client";
+import { PlatformCoupons } from "./coupons.data";
 import type { CouponsPageProps } from "./coupons.types";
+import { SELLER_COUPON_VIEWS, ScopedCouponsData } from "./seller-coupons.data";
+import { pageMetadata } from "../_components/layout/sidebar.config";
 
+export const metadata = pageMetadata("/coupons");
 export const instant = true;
 
 const TABS = ["platform", "sellers", "affiliates"] as const;
@@ -13,29 +15,39 @@ const TABS = ["platform", "sellers", "affiliates"] as const;
 /** Platform coupons (CRUD), every seller's coupons and affiliate coupons (docs/admin-saas.md §3.2). */
 export default function CouponsPage({ searchParams }: CouponsPageProps) {
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Coupons</h1>
-        <p className="text-sm text-muted-foreground">
-          Platform coupons are managed here. Seller coupons are grouped by seller and can be switched off or back on with a logged
-          reason; sellers edit them in their dashboard.
-        </p>
-      </div>
-      <Suspense fallback={<CouponsSkeleton />}>
+    <AdminPage
+      title="Coupons"
+      description="Platform coupons are made here. Sellers edit their own; you can switch those off or on."
+      actions={
+        <Suspense fallback={null}>
+          <CouponsActions searchParams={searchParams} />
+        </Suspense>
+      }
+    >
+      <Suspense fallback={<ListFallback />}>
         <CouponsContent searchParams={searchParams} />
       </Suspense>
-    </div>
+    </AdminPage>
   );
+}
+
+function ListFallback() {
+  return (
+    <>
+      <StatGridSkeleton />
+      <PageSkeleton />
+    </>
+  );
+}
+
+async function CouponsActions({ searchParams }: CouponsPageProps) {
+  return pickTab((await searchParams).tab, TABS) === "platform" ? <CreateCouponButton /> : null;
 }
 
 /** The tabs and the active tab's list: both read the query string. */
 async function CouponsContent({ searchParams }: CouponsPageProps) {
   const params = await searchParams;
   const tab = pickTab(params.tab, TABS);
-  const { q, page } = parseAdminListParams(params);
-  const state = pickEnum(params.state, COUPON_STATES);
-  const seller = firstParam(params.seller);
-  const view = pickEnum(params.view, SELLER_COUPON_VIEWS);
 
   return (
     <>
@@ -49,18 +61,19 @@ async function CouponsContent({ searchParams }: CouponsPageProps) {
         ]}
       />
       {tab === "platform" ? (
-        <CouponsData searchParams={Promise.resolve(params)} />
-      ) : (
-        <Suspense key={JSON.stringify({ tab, view, q, page, state, seller })} fallback={<CouponsSkeleton />}>
-          <ScopedCouponsData
-            scope={tab === "sellers" ? "seller" : "affiliate"}
-            q={q}
-            state={state}
-            sellerId={seller}
-            page={page}
-            view={view}
-          />
+        <Suspense fallback={<ListFallback />}>
+          <PlatformCoupons params={params} />
         </Suspense>
+      ) : (
+        <ScopedCouponsData
+          key={tab}
+          scope={tab === "sellers" ? "seller" : "affiliate"}
+          {...parseAdminListParams(params)}
+          state={pickEnum(params.state, COUPON_STATES)}
+          sellerId={firstParam(params.seller)}
+          view={pickEnum(params.view, SELLER_COUPON_VIEWS)}
+          filterBar
+        />
       )}
     </>
   );

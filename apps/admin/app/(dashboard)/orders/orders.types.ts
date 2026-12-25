@@ -6,7 +6,12 @@ export interface Order {
     fullName?: string | null;
     email?: string | null;
     phone?: string | null;
+    isGuest?: boolean;
   };
+  /** The delivery address; a guest's name and phone are only here. */
+  address?: { fullName: string; phone: string };
+  /** Placed by a seller who isn't activated yet, on their own store. */
+  isTest?: boolean;
   /** The store it was placed in (orders.store_id). */
   store?: { id: string; name: string };
   totalAmount: number;
@@ -28,53 +33,14 @@ export interface Order {
     | "pending"
     | "authorized"
     | "paid"
+    | "collected"
     | "failed"
     | "refunded"
     | "partially_refunded";
   paymentMethod: string;
   orderSource?: "website" | "external" | "storefront" | "manual";
   /** Sum of item quantities (list query computes it server-side). */
-  itemsCount?: number;
-  orderItems?: Array<{
-    id: string;
-    productName: string;
-    quantity: number;
-    price: number;
-    product?: {
-      title?: string;
-      sku?: string;
-      images?: string[];
-    };
-    seller?: {
-      businessName?: string;
-      displayName?: string;
-    };
-  }>;
+  itemsCount: number;
   createdAt: string;
   updatedAt: string;
-}
-
-/** Revenue fields count EGP orders only. */
-export interface OrderStats {
-  byStatus: Array<{
-    status: string | null;
-    count: number;
-    totalRevenue: number;
-  }>;
-  today: {
-    revenue: number | null;
-    orders: number | null;
-  };
-  monthly: {
-    revenue: number | null;
-    orders: number | null;
-  };
-}
-
-export interface OrderFilters {
-  status?: string;
-  paymentStatus?: string;
-  dateFrom?: Date;
-  dateTo?: Date;
-  search?: string;
 }

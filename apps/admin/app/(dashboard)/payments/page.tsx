@@ -1,26 +1,40 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Badge } from "@workspace/ui/components/badge";
+import { CircleCheck, CircleX, Clock, Undo2, type LucideIcon } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card";
 import { logServerError } from "@workspace/db/log";
-import { formatCurrency, type CurrencyLabel } from "@workspace/lib";
 import { getPaymentsOverviewForAdmin, type AdminPaymentsOverview } from "@workspace/lib/admin/server";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
-import { AdminTable, type AdminTableColumn } from "../_components/admin-table/admin-table";
-import { MetricCard } from "../_components/cards/metric-card";
-import { formatPaymentMethodLabel, getStatusLabel } from "../orders/orders.lib";
-import { formatAdminDate } from "../stores/stores.lib";
-import { OverviewSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
+import {
+  AdminPage,
+  AdminTable,
+  LoadError,
+  PageSkeleton,
+  Panel,
+  PanelBody,
+  PanelHeader,
+  StatCard,
+  StatGrid,
+  StatusBadge,
+  dateTime,
+  money,
+  number,
+  statusMeta,
+  type AdminTableColumn,
+} from "@/components/admin-ui";
+import { formatPaymentMethodLabel } from "../orders/orders.lib";
+import { topUpProviderLabel } from "../wallets/store-wallets.lib";
 import { summarizePayments, type PaymentGroup } from "./payments.lib";
+import { pageMetadata } from "../_components/layout/sidebar.config";
 
+export const metadata = pageMetadata("/payments");
 export const instant = true;
 
-const GROUP_CARDS: { group: PaymentGroup; title: string; help: string }[] = [
-  { group: "received", title: "Received", help: "Paid online or collected on delivery, EGP orders" },
-  { group: "pending", title: "Awaiting payment", help: "Pending or authorized, EGP orders" },
-  { group: "failed", title: "Failed", help: "Payment attempts that failed, EGP orders" },
-  { group: "refunded", title: "Refunded", help: "Fully or partly refunded, EGP orders" },
+const GROUP_CARDS: { group: PaymentGroup; title: string; help: string; icon: LucideIcon }[] = [
+  { group: "received", title: "Received", help: "Paid online or collected on delivery", icon: CircleCheck },
+  { group: "pending", title: "Awaiting payment", help: "Unpaid or authorized", icon: Clock },
+  { group: "failed", title: "Failed", help: "The payment attempt failed", icon: CircleX },
+  { group: "refunded", title: "Refunded", help: "Fully or partly refunded, at the full order value", icon: Undo2 },
 ];
 
 const METHOD_COLUMNS: AdminTableColumn[] = [
@@ -33,8 +47,8 @@ const METHOD_COLUMNS: AdminTableColumn[] = [
 ];
 
 const TRANSACTION_COLUMNS: AdminTableColumn[] = [
-  { id: "createdAt", header: "Date", sortable: true, descFirst: true },
   { id: "order", header: "Order", sortable: true },
+  { id: "createdAt", header: "Date", sortable: true, descFirst: true },
   { id: "method", header: "Method", sortable: true },
   { id: "status", header: "Status", sortable: true },
   { id: "transactionId", header: "Transaction" },
@@ -48,29 +62,6 @@ const TOP_UP_COLUMNS: AdminTableColumn[] = [
   { id: "amount", header: "Amount", sortable: true, descFirst: true, align: "end" },
 ];
 
-const STATUS_CLASSES: Record<string, string> = {
-  paid: "bg-green-100 text-green-900 border-green-200",
-  collected: "bg-green-100 text-green-900 border-green-200",
-  approved: "bg-green-100 text-green-900 border-green-200",
-  pending: "bg-amber-100 text-amber-900 border-amber-200",
-  authorized: "bg-blue-100 text-blue-900 border-blue-200",
-  failed: "bg-red-100 text-red-900 border-red-200",
-  rejected: "bg-red-100 text-red-900 border-red-200",
-  refunded: "bg-gray-100 text-gray-800 border-gray-200",
-  partially_refunded: "bg-gray-100 text-gray-800 border-gray-200",
-};
-
-function StatusBadge({ status }: { status: string }) {
-  return (
-    <Badge variant="outline" className={`font-normal ${STATUS_CLASSES[status] ?? ""}`}>
-      {getStatusLabel(status)}
-    </Badge>
-  );
-}
-
-const money = (amount: number, currency?: string | null) =>
-  formatCurrency(amount, undefined, undefined, (currency || "EGP") as CurrencyLabel);
-
 /**
  * Money coming in, from the database: customer payments as recorded on
  * orders, online gateway transactions (`payments`) and seller store top-ups.
@@ -78,18 +69,14 @@ const money = (amount: number, currency?: string | null) =>
  */
 export default function PaymentsPage() {
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Payments</h1>
-        <p className="text-sm text-muted-foreground">
-          Customer payments recorded on orders, online gateway transactions and seller store top-ups. To mark an
-          order paid, open the order; top-ups are reviewed in Store top-ups.
-        </p>
-      </div>
-      <Suspense fallback={<OverviewSkeleton />}>
+    <AdminPage
+      title="Payments"
+      description="Customer payments and seller top-ups. To mark an order paid, open the order."
+    >
+      <Suspense fallback={<PageSkeleton kind="overview" />}>
         <PaymentsContent />
       </Suspense>
-    </div>
+    </AdminPage>
   );
 }
 
@@ -100,29 +87,35 @@ async function PaymentsContent() {
     data = await getPaymentsOverviewForAdmin();
   } catch (error) {
     logServerError("admin", "payments overview failed", {}, error);
-    return <p className="text-sm text-destructive">Payments could not be loaded. Try again.</p>;
+    return <LoadError message="The payments could not be loaded." />;
   }
   const { totals, methods } = summarizePayments(data.byMethod);
 
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {GROUP_CARDS.map(({ group, title, help }) => (
-          <MetricCard
-            key={group}
-            title={title}
-            value={money(totals[group].amount)}
-            helpText={`${totals[group].orders.toLocaleString()} ${totals[group].orders === 1 ? "order" : "orders"} · ${help}`}
-          />
-        ))}
+      <div className="flex flex-col gap-2">
+        <StatGrid>
+          {GROUP_CARDS.map(({ group, title, help, icon }) => (
+            <StatCard
+              key={group}
+              label={title}
+              value={money(totals[group].amount)}
+              icon={icon}
+              hint={`${ordersText(totals[group].orders)}. ${help}`}
+            />
+          ))}
+        </StatGrid>
+        <p className="text-xs text-muted-foreground">
+          All time, without test orders. Amounts add up EGP orders only; the order counts include every currency.
+        </p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">By payment method</CardTitle>
-          <CardDescription>Every order, grouped by how the customer chose to pay. Open a method to see its orders.</CardDescription>
-        </CardHeader>
-        <CardContent>
+      <Panel>
+        <PanelHeader
+          title="By payment method"
+          description="Orders grouped by how the customer chose to pay. Open a method to see its orders."
+        />
+        <PanelBody className="px-0 pt-2 pb-3 sm:px-2">
           <AdminTable
             columns={METHOD_COLUMNS}
             defaultSort={{ id: "orders", desc: true }}
@@ -143,78 +136,74 @@ async function PaymentsContent() {
                     {formatPaymentMethodLabel(m.method)}
                   </Link>
                 ),
-                orders: <span className="tabular-nums">{m.orders.toLocaleString()}</span>,
+                orders: number(m.orders),
                 received: <Amount value={m.groups.received.amount} count={m.groups.received.orders} />,
                 pending: <Amount value={m.groups.pending.amount} count={m.groups.pending.orders} />,
-                failed: (
-                  <span className="tabular-nums">
-                    {m.groups.failed.orders} / {m.groups.refunded.orders}
-                  </span>
-                ),
-                amount: <span className="tabular-nums font-medium">{money(m.amount)}</span>,
+                failed: `${number(m.groups.failed.orders)} / ${number(m.groups.refunded.orders)}`,
+                amount: <span className="font-medium">{money(m.amount)}</span>,
               },
             }))}
           />
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Online transactions</CardTitle>
-          <CardDescription>The latest 100 gateway payments (card and wallet checkouts).</CardDescription>
-        </CardHeader>
-        <CardContent>
+      <Panel>
+        <PanelHeader title="Online transactions" description="The latest 100 gateway payments (card and wallet checkouts)." />
+        <PanelBody className="px-0 pt-2 pb-3 sm:px-2">
           <AdminTable
             columns={TRANSACTION_COLUMNS}
             defaultSort={{ id: "createdAt", desc: true }}
             emptyMessage="No online payments recorded yet."
             rows={data.transactions.map((tx) => ({
               id: tx.id,
-              className: "align-top",
               sortValues: {
                 createdAt: tx.createdAt,
                 order: tx.orderNumber,
                 method: formatPaymentMethodLabel(tx.method),
-                status: tx.status,
+                status: statusMeta("payment", tx.status).label,
                 amount: tx.amount,
               },
               cells: {
-                createdAt: <span className="whitespace-nowrap text-xs text-muted-foreground">{formatAdminDate(tx.createdAt)}</span>,
                 order: (
-                  <Link href={`/orders/${tx.orderId}`} className="font-medium hover:underline">
-                    #{tx.orderNumber}
+                  <Link href={`/orders/${tx.orderId}`} className="font-semibold whitespace-nowrap tabular-nums hover:underline">
+                    {tx.orderNumber}
                   </Link>
                 ),
-                method: <span className="text-sm">{formatPaymentMethodLabel(tx.method)}</span>,
+                createdAt: <span className="whitespace-nowrap text-muted-foreground">{dateTime(tx.createdAt)}</span>,
+                method: formatPaymentMethodLabel(tx.method),
                 status: (
                   <>
-                    <StatusBadge status={tx.status} />
-                    {tx.errorMessage && <p className="mt-1 max-w-64 text-xs text-destructive">{tx.errorMessage}</p>}
+                    <StatusBadge kind="payment" status={tx.status} />
+                    {tx.errorMessage && (
+                      <p className="mt-1 max-w-64 text-xs whitespace-normal text-destructive-foreground [overflow-wrap:anywhere]">
+                        {tx.errorMessage}
+                      </p>
+                    )}
                   </>
                 ),
                 transactionId: (
-                  <span className="font-mono text-xs text-muted-foreground" dir="ltr">
+                  <span className="font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]" dir="ltr">
                     {tx.transactionId ?? "—"}
                   </span>
                 ),
-                amount: <span className="tabular-nums">{money(tx.amount, tx.currency)}</span>,
+                amount: <span className="whitespace-nowrap">{money(tx.amount, tx.currency)}</span>,
               },
             }))}
           />
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
 
-      <Card>
-        <CardHeader className="flex flex-row items-start justify-between gap-4">
-          <div className="space-y-1.5">
-            <CardTitle className="text-base">Store wallet top-ups</CardTitle>
-            <CardDescription>What sellers paid into their store wallets, by provider and status.</CardDescription>
-          </div>
-          <Button asChild size="sm" variant="outline">
-            <Link href="/store-top-ups">Review top-ups</Link>
-          </Button>
-        </CardHeader>
-        <CardContent>
+      <Panel>
+        <PanelHeader
+          title="Store wallet top-ups"
+          description="What sellers paid into their store wallets, by provider and status. Tallaby's test account is left out."
+          action={
+            <Button asChild size="sm" variant="outline">
+              <Link href="/store-top-ups">Review top-ups</Link>
+            </Button>
+          }
+        />
+        <PanelBody className="px-0 pt-2 pb-3 sm:px-2">
           <AdminTable
             columns={TOP_UP_COLUMNS}
             defaultSort={{ id: "count", desc: true }}
@@ -222,33 +211,33 @@ async function PaymentsContent() {
             rows={data.topUps.map((row) => ({
               id: `${row.provider}:${row.status}`,
               sortValues: {
-                provider: formatPaymentMethodLabel(row.provider),
-                status: row.status,
+                provider: topUpProviderLabel(row.provider),
+                status: statusMeta("topUp", row.status).label,
                 count: row.count,
                 amount: row.amount,
               },
               cells: {
-                provider: <span className="text-sm">{formatPaymentMethodLabel(row.provider)}</span>,
-                status: <StatusBadge status={row.status} />,
-                count: <span className="tabular-nums">{row.count.toLocaleString()}</span>,
-                amount: <span className="tabular-nums">{money(row.amount)}</span>,
+                provider: topUpProviderLabel(row.provider),
+                status: <StatusBadge kind="topUp" status={row.status} />,
+                count: number(row.count),
+                amount: money(row.amount),
               },
             }))}
           />
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
     </>
   );
 }
 
+const ordersText = (count: number) => `${number(count)} ${count === 1 ? "order" : "orders"}`;
+
 function Amount({ value, count }: { value: number; count: number }) {
   if (!count) return <span className="text-muted-foreground">—</span>;
   return (
-    <span className="tabular-nums">
+    <span className="whitespace-nowrap">
       {money(value)}
-      <span className="block text-xs text-muted-foreground">
-        {count.toLocaleString()} {count === 1 ? "order" : "orders"}
-      </span>
+      <span className="block text-xs text-muted-foreground">{ordersText(count)}</span>
     </span>
   );
 }

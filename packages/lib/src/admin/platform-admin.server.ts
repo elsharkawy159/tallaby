@@ -4,6 +4,7 @@
  */
 import { db, sql } from "@workspace/db";
 import { CODE_TEMPLATES, DEFAULT_TEMPLATE } from "@workspace/store-sections/templates";
+import { SUPPORT_ACCOUNT_EMAILS } from "../support/support-accounts.lib";
 import type { Queryable } from "./guard.server";
 
 type Row = Record<string, unknown>;
@@ -17,9 +18,11 @@ function iso(value: unknown): string | null {
 
 /**
  * Customer payments as recorded on orders (method × payment status), the
- * gateway transactions in `payments`, and seller store top-ups by status.
+ * gateway transactions in `payments`, and seller store top-ups by status,
+ * without those of Tallaby's own accounts, which are tests.
  */
 export async function getPaymentsOverviewForAdmin(q: Queryable = db) {
+  const ownAccounts = sql.join(SUPPORT_ACCOUNT_EMAILS.map((email) => sql`${email}`), sql`, `);
   const [byMethod, transactions, topUps] = await Promise.all([
     q.execute(sql`
       SELECT payment_method, payment_status::text AS payment_status,
@@ -40,7 +43,10 @@ export async function getPaymentsOverviewForAdmin(q: Queryable = db) {
     `),
     q.execute(sql`
       SELECT provider, status::text AS status, count(*)::int AS count, coalesce(sum(amount), 0)::text AS amount
-      FROM seller_wallet_top_ups
+      FROM seller_wallet_top_ups u
+      WHERE NOT EXISTS (
+        SELECT 1 FROM users iu WHERE iu.id = u.seller_id AND lower(trim(iu.email)) IN (${ownAccounts})
+      )
       GROUP BY 1, 2
     `),
   ]);

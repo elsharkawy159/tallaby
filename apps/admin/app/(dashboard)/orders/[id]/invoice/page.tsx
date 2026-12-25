@@ -7,6 +7,7 @@ import type { OrderDetailWithRelations } from "../order-detail.types";
 import { OrderInvoiceContent } from "./invoice.client";
 import { DetailSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
 
+export const metadata = { title: "Order invoice" };
 export const instant = true;
 
 interface OrderInvoicePageProps {

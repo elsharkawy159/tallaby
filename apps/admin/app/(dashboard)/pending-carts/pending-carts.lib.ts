@@ -1,34 +1,14 @@
 import type { PendingCart } from "./pending-carts.types";
-import { formatCurrency as formatCurrencyValue, type CurrencyLabel } from "@workspace/lib";
+import { realEmail } from "@workspace/lib/customers";
 import { getStorefrontBaseUrl } from "../products/products.lib";
-
-/** An amount in its cart's own currency; missing means EGP. */
-export const formatCurrency = (amount: number, currency?: string | null): string => {
-  return formatCurrencyValue(amount, undefined, undefined, (currency || "EGP") as CurrencyLabel);
-};
-
-export const formatDate = (dateString: string | null | undefined): string => {
-  if (!dateString) return "—";
-  return new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(dateString));
-};
 
 export const getCustomerName = (cart: PendingCart): string => {
   if (!cart.user) return "Unknown customer";
   return cart.user.fullName?.trim() || "Unknown customer";
 };
 
-/** Null for guests, whose synthetic `guest_<uid>@temp.local` address can't receive mail. */
-export const getContactEmail = (cart: PendingCart): string | null => {
-  const email = cart.user?.email?.trim();
-  return email && !email.endsWith("@temp.local") ? email : null;
-};
-
-export const getCustomerEmail = (cart: PendingCart): string => {
-  return getContactEmail(cart) ?? "No email";
-};
+/** Null for guests, whose made-up `guest_<uid>@temp.local` address can't receive mail. */
+export const getContactEmail = (cart: PendingCart): string | null => realEmail(cart.user?.email);
 
 export const getCustomerInitials = (cart: PendingCart): string => {
   const name = getCustomerName(cart);

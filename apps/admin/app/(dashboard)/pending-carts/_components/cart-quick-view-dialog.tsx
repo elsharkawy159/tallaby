@@ -10,7 +10,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@workspace/ui/components/dialog";
-import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import {
   Avatar,
@@ -41,6 +40,7 @@ import {
   User,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Pill, dateTime, money, number } from "@/components/admin-ui";
 import { markCartReminded } from "@/actions/pending-carts";
 import { getPublicUrl } from "@/lib/utils";
 import { getStorefrontProductUrl } from "../../products/products.lib";
@@ -48,11 +48,8 @@ import { StoreSiteLink } from "../../_components/entity/store-site-link";
 import type { PendingCart, PendingCartItem } from "../pending-carts.types";
 import {
   buildCartReminderMessage,
-  formatCurrency,
-  formatDate,
   getCartContactPhone,
   getContactEmail,
-  getCustomerEmail,
   getCustomerInitials,
   getCustomerName,
   parseVariantOption,
@@ -84,7 +81,6 @@ export function CartQuickViewDialog({
   if (!open || !cart) return null;
 
   const customerName = getCustomerName(cart);
-  const customerEmail = getCustomerEmail(cart);
   const contactEmail = getContactEmail(cart);
   const contactPhone = getCartContactPhone(cart);
 
@@ -92,25 +88,20 @@ export function CartQuickViewDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Cart Details</DialogTitle>
+          <DialogTitle>Cart details</DialogTitle>
           <DialogDescription>
-            Full cart contents and customer info for analytics and outreach
+            What is in the cart, and how to reach the customer
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="secondary">{cart.status}</Badge>
+            <Pill className="capitalize">{cart.status}</Pill>
             {cart.isAbandoned && (
-              <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">
-                Abandoned
-              </Badge>
+              <Pill>Abandoned</Pill>
             )}
             {cart.reminderSentAt && (
-              <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100">
-                <CheckCheck className="mr-1 h-3 w-3" />
-                Reminded {formatDate(cart.reminderSentAt)}
-              </Badge>
+              <Pill tone="success">Reminded {dateTime(cart.reminderSentAt)}</Pill>
             )}
             <span className="text-xs text-muted-foreground font-mono">
               {cart.id}
@@ -128,11 +119,11 @@ export function CartQuickViewDialog({
             </div>
             <div>
               <p className="text-muted-foreground">Items</p>
-              <p className="font-medium">{cart.itemCount}</p>
+              <p className="font-medium">{number(cart.itemCount)}</p>
             </div>
             <div>
               <p className="text-muted-foreground">Value</p>
-              <p className="font-medium">{formatCurrency(cart.totalValue, cart.currency)}</p>
+              <p className="font-medium">{money(cart.totalValue, cart.currency)}</p>
             </div>
             <div>
               <p className="text-muted-foreground">Currency</p>
@@ -146,15 +137,15 @@ export function CartQuickViewDialog({
             </div>
             <div>
               <p className="text-muted-foreground">Created</p>
-              <p className="font-medium">{formatDate(cart.createdAt)}</p>
+              <p className="font-medium">{dateTime(cart.createdAt)}</p>
             </div>
             <div>
               <p className="text-muted-foreground">Updated</p>
-              <p className="font-medium">{formatDate(cart.updatedAt)}</p>
+              <p className="font-medium">{dateTime(cart.updatedAt)}</p>
             </div>
             <div>
               <p className="text-muted-foreground">Last activity</p>
-              <p className="font-medium">{formatDate(cart.lastActivity)}</p>
+              <p className="font-medium">{dateTime(cart.lastActivity)}</p>
             </div>
           </div>
 
@@ -170,30 +161,28 @@ export function CartQuickViewDialog({
                     alt={customerName}
                   />
                 )}
-                <AvatarFallback className="bg-primary text-primary-foreground">
+                <AvatarFallback className="bg-primary-soft text-primary-ink">
                   {getCustomerInitials(cart)}
                 </AvatarFallback>
               </Avatar>
               <div className="flex-1 min-w-0 space-y-3">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-lg font-semibold">{customerName}</h3>
+                  <h3 dir="auto" className="min-w-0 text-left text-lg font-semibold [overflow-wrap:anywhere]">{customerName}</h3>
                   {cart.user?.isGuest ? (
-                    <Badge variant="outline">Guest</Badge>
+                    <Pill>Guest</Pill>
                   ) : (
-                    <Badge variant="secondary">Registered</Badge>
+                    <Pill tone="primary">Registered</Pill>
                   )}
                   {cart.user?.receiveMarketingEmails ? (
-                    <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
-                      Marketing opted in
-                    </Badge>
+                    <Pill tone="success">Marketing opted in</Pill>
                   ) : (
-                    <Badge variant="outline">Marketing opted out</Badge>
+                    <Pill>Marketing opted out</Pill>
                   )}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
                   <div className="flex items-center gap-2 min-w-0">
                     <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    <span className="truncate">{customerEmail}</span>
+                    <span className="truncate">{contactEmail ?? "No email"}</span>
                   </div>
                   {contactPhone && (
                     <div className="flex items-center gap-2">
@@ -289,7 +278,7 @@ function ReminderButton({
   const whatsAppUrl = buildWhatsAppUrl(phone);
 
   const disabledReason = cart.reminderSentAt
-    ? `Reminder already sent on ${formatDate(cart.reminderSentAt)}`
+    ? `Reminder already sent on ${dateTime(cart.reminderSentAt)}`
     : !whatsAppUrl
       ? "No valid WhatsApp number for this customer"
       : isLoadingItems
@@ -329,7 +318,6 @@ function ReminderButton({
       size="sm"
       onClick={handleSend}
       disabled={Boolean(disabledReason) || isSaving}
-      className="bg-[#25D366] text-white hover:bg-[#1ebe5b] disabled:bg-muted disabled:text-muted-foreground"
     >
       {cart.reminderSentAt ? (
         <>
@@ -360,7 +348,7 @@ function ReminderButton({
   );
 }
 
-function CartItemRow({ item, currency }: { item: PendingCartItem; currency: string | null | undefined }) {
+function CartItemRow({ item, currency }: { item: PendingCartItem; currency: string }) {
   const imageSrc = resolveProductImageUrl(item.productImage);
   const storefrontUrl = getStorefrontProductUrl(item.productSlug);
   const sku = item.variantSku ?? item.productSku;
@@ -407,19 +395,21 @@ function CartItemRow({ item, currency }: { item: PendingCartItem; currency: stri
                 href={storefrontUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block truncate font-medium hover:underline"
+                dir="auto"
+                className="block truncate text-left font-medium hover:underline"
                 title={item.productTitle}
               >
                 {item.productTitle}
               </Link>
             ) : (
-              <p className="truncate font-medium" title={item.productTitle}>
+              <p dir="auto" className="truncate text-left font-medium" title={item.productTitle}>
                 {item.productTitle}
               </p>
             )}
             {showVariantTitle && (
               <p
-                className="truncate text-sm text-muted-foreground"
+                dir="auto"
+                className="truncate text-left text-sm text-muted-foreground"
                 title={item.variantTitle ?? undefined}
               >
                 {item.variantTitle}
@@ -427,9 +417,9 @@ function CartItemRow({ item, currency }: { item: PendingCartItem; currency: stri
             )}
           </div>
           <div className="shrink-0 text-right">
-            <p className="font-semibold">{formatCurrency(item.lineTotal, currency)}</p>
+            <p className="font-semibold">{money(item.lineTotal, currency)}</p>
             <p className="text-xs text-muted-foreground whitespace-nowrap">
-              {item.quantity} × {formatCurrency(item.price, currency)}
+              {item.quantity} × {money(item.price, currency)}
             </p>
           </div>
         </div>
@@ -439,21 +429,20 @@ function CartItemRow({ item, currency }: { item: PendingCartItem; currency: stri
             {item.variantOptions.map((option) => {
               const { name, value } = parseVariantOption(option);
               return (
-                <Badge
+                <span
                   key={option}
-                  variant="outline"
-                  className="max-w-full font-normal"
+                  className="inline-flex max-w-full rounded-full border px-2 py-0.5 text-xs"
                   title={option}
                 >
                   {name && (
                     <span className="text-muted-foreground">{name}:&nbsp;</span>
                   )}
-                  <span className="truncate">{value}</span>
-                </Badge>
+                  <bdi className="truncate">{value}</bdi>
+                </span>
               );
             })}
             {item.savedForLater && (
-              <Badge variant="secondary">Saved for later</Badge>
+              <Pill>Saved for later</Pill>
             )}
           </div>
         )}
@@ -467,11 +456,11 @@ function CartItemRow({ item, currency }: { item: PendingCartItem; currency: stri
           )}
           <span className="inline-flex items-center gap-1">
             <Calendar className="h-3 w-3" />
-            Added {formatDate(item.createdAt)}
+            Added {dateTime(item.createdAt)}
           </span>
           <span className="inline-flex items-center gap-1">
             <Clock className="h-3 w-3" />
-            Updated {formatDate(item.updatedAt)}
+            Updated {dateTime(item.updatedAt)}
           </span>
         </div>
       </div>

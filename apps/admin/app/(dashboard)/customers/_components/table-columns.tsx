@@ -1,22 +1,13 @@
 "use client";
 
 import { ColumnDef } from "@tanstack/react-table";
-import {
-  MoreHorizontal,
-  ShoppingCart,
-  Check,
-  X,
-  AlertTriangle,
-  CheckCircle2,
-} from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Eye, MoreHorizontal, X } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
-import { Badge } from "@workspace/ui/components/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
 import Link from "next/link";
@@ -29,8 +20,8 @@ import {
 import { cn } from "@workspace/ui/lib/utils";
 import { DataTableColumnHeader } from "@/app/(dashboard)/_components/data-table/data-table-column-header";
 import { getSelectColumn } from "@/app/(dashboard)/_components/data-table/data-table-select-column";
+import { Pill, date, dateTime, money, number } from "@/components/admin-ui";
 import type { DataTableFilter } from "@/app/(dashboard)/_components/data-table/data-table.types";
-import { Eye } from "lucide-react";
 import type { Customer } from "../customers.types";
 import {
   getCustomerInitials,
@@ -68,9 +59,12 @@ export const customersFilters: DataTableFilter[] = [
   {
     id: "account",
     title: "Account",
+    type: "select",
+    defaultValue: "registered",
     options: [
       { label: "Registered", value: "registered" },
       { label: "Guest", value: "guest" },
+      { label: "All", value: "all" },
     ],
   },
   { id: "created", title: "Joined", type: "dateRange" },
@@ -98,34 +92,37 @@ export function getCustomersColumns({
         const initials = getCustomerInitials(customer);
 
         return (
-          <div
-            className="flex items-center gap-3 cursor-pointer group"
+          <button
+            type="button"
+            title="Quick view"
+            className="group flex max-w-full cursor-pointer items-center gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => onQuickView?.(customer)}
           >
             <Avatar className="h-9 w-9">
               {customer.avatarUrl && (
                 <AvatarImage src={customer.avatarUrl} alt={displayName} />
               )}
-              <AvatarFallback className="bg-primary text-primary-foreground">
+              <AvatarFallback className="bg-primary-soft text-primary-ink">
                 {initials}
               </AvatarFallback>
             </Avatar>
-            <div className="flex flex-col">
-              <div className="flex items-center gap-2">
-                <div className="font-medium group-hover:underline text-left flex items-center gap-2">
+            <span className="min-w-0">
+              <span className="flex items-center gap-1.5">
+                <span className="block max-w-52 truncate font-medium group-hover:underline" title={displayName}>
                   {displayName}
-
-                  {customer.isSuspended && (
-                    <AlertTriangle className="h-5 w-5 text-red-500" />
-                  )}
-                  {customer.isVerified && !customer.isSuspended && (
-                    <CheckCircle2 className="h-5 w-5 text-green-500" />
-                  )}
-                </div>
-              </div>
-              <div className="text-xs text-gray-500">{customer.email}</div>
-            </div>
-          </div>
+                </span>
+                {customer.isSuspended && (
+                  <AlertTriangle className="size-4 shrink-0 text-destructive-foreground" aria-label="Suspended" />
+                )}
+                {customer.isVerified && !customer.isSuspended && (
+                  <CheckCircle2 className="size-4 shrink-0 text-success" aria-label="Verified" />
+                )}
+              </span>
+              <span className="block max-w-56 truncate text-xs text-muted-foreground" title={customer.email ?? undefined}>
+                {customer.email}
+              </span>
+            </span>
+          </button>
         );
       },
     },
@@ -137,7 +134,11 @@ export function getCustomersColumns({
       cell: ({ row }) => {
         const customer = row.original;
         const phone = getCustomerDisplayPhone(customer);
-        return <div>{phone || "—"}</div>;
+        return (
+          <span className="whitespace-nowrap tabular-nums" dir="ltr">
+            {phone || "—"}
+          </span>
+        );
       },
     },
     {
@@ -167,15 +168,59 @@ export function getCustomersColumns({
       },
     },
     {
+      accessorKey: "totalOrders",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Orders" />
+      ),
+      meta: { label: "Orders", align: "end" },
+      cell: ({ row }) => number(row.original.totalOrders ?? 0),
+    },
+    {
+      accessorKey: "totalSpent",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Total spent (EGP)" />
+      ),
+      meta: { label: "Total spent (EGP)", align: "end" },
+      cell: ({ row }) => {
+        const amount = Number(row.getValue("totalSpent")) || 0;
+        return (
+          <span
+            className={cn(
+              "font-medium whitespace-nowrap",
+              amount > 1000 && "text-success",
+              amount === 0 && "text-muted-foreground"
+            )}
+          >
+            {money(amount)}
+          </span>
+        );
+      },
+    },
+    {
+      accessorKey: "lastOrderDate",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Last order" />
+      ),
+      meta: { label: "Last order" },
+      cell: ({ row }) => {
+        const { lastOrderDate } = row.original;
+        return (
+          <span className="whitespace-nowrap text-muted-foreground">
+            {lastOrderDate ? date(lastOrderDate) : "No orders"}
+          </span>
+        );
+      },
+    },
+    {
       accessorKey: "isGuest",
       header: "Account",
       enableSorting: false,
       meta: { label: "Account" },
       cell: ({ row }) =>
         row.original.isGuest ? (
-          <Badge variant="outline" className="font-normal">Guest</Badge>
+          <Pill>Guest</Pill>
         ) : (
-          <Badge variant="secondary" className="font-normal">Registered</Badge>
+          <Pill tone="primary">Registered</Pill>
         ),
     },
     {
@@ -187,90 +232,25 @@ export function getCustomersColumns({
         const isVerified = row.getValue("isVerified") as boolean;
 
         return isVerified ? (
-          <Check className="h-5 w-5 text-green-500 mx-auto" />
+          <Check className="size-4 text-success" aria-label="Verified" />
         ) : (
-          <X className="h-5 w-5 text-red-500 mx-auto" />
+          <X className="size-4 text-destructive-foreground" aria-label="Not verified" />
         );
-      },
-    },
-    {
-      accessorKey: "totalOrders",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Orders" />
-      ),
-      meta: { label: "Orders" },
-      cell: ({ row }) => {
-        const orders = Number(row.getValue("totalOrders")) || 0;
-        return (
-          <div className="flex items-center justify-center">
-            <ShoppingCart className="h-4 w-4 mr-1 text-gray-500" />
-            <span>{orders}</span>
-          </div>
-        );
-      },
-    },
-    {
-      accessorKey: "totalSpent",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Total Spent (EGP)" />
-      ),
-      meta: { label: "Total spent (EGP)" },
-      cell: ({ row }) => {
-        const amount = Number(row.getValue("totalSpent")) || 0;
-        const formatted = new Intl.NumberFormat("en-EG", {
-          style: "currency",
-          currency: "EGP",
-        }).format(amount);
-
-        const valueClass = cn(
-          "font-medium",
-          amount > 1000 ? "text-green-600" : "",
-          amount === 0 ? "text-gray-400" : ""
-        );
-
-        return <div className={valueClass}>{formatted}</div>;
-      },
-    },
-    {
-      accessorKey: "lastOrderDate",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Last Order" />
-      ),
-      meta: { label: "Last order" },
-      cell: ({ row }) => {
-        const date = row.getValue("lastOrderDate");
-
-        if (!date) {
-          return <div className="text-gray-400">No orders</div>;
-        }
-
-        const formatted = new Intl.DateTimeFormat("en-US", {
-          dateStyle: "medium",
-        }).format(new Date(date as string));
-
-        return <div>{formatted}</div>;
       },
     },
     {
       accessorKey: "lastLoginAt",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Last Login" />
+        <DataTableColumnHeader column={column} title="Last login" />
       ),
       meta: { label: "Last login" },
       cell: ({ row }) => {
-        const customer = row.original;
-        const date = customer.lastLoginAt;
-
-        if (!date) {
-          return <div className="text-gray-400">Never</div>;
-        }
-
-        const formatted = new Intl.DateTimeFormat("en-US", {
-          dateStyle: "medium",
-          timeStyle: "short",
-        }).format(new Date(date));
-
-        return <div>{formatted}</div>;
+        const { lastLoginAt } = row.original;
+        return (
+          <span className="whitespace-nowrap text-muted-foreground">
+            {lastLoginAt ? dateTime(lastLoginAt) : "Never"}
+          </span>
+        );
       },
     },
     {
@@ -279,21 +259,12 @@ export function getCustomersColumns({
         <DataTableColumnHeader column={column} title="Joined" />
       ),
       meta: { label: "Joined" },
-      cell: ({ row }) => {
-        const date = row.original.createdAt;
-        if (!date) return <div className="text-gray-400">—</div>;
-        return (
-          <div className="whitespace-nowrap">
-            {new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(
-              new Date(date)
-            )}
-          </div>
-        );
-      },
+      cell: ({ row }) => <span className="whitespace-nowrap">{date(row.original.createdAt)}</span>,
     },
     {
       id: "actions",
       enableHiding: false,
+      meta: { sticky: true },
       cell: ({ row }) => {
         const customer = row.original;
 
@@ -323,25 +294,6 @@ export function getCustomersColumns({
                   <a href={`mailto:${customer.email}`} className="w-full">
                     Send email
                   </a>
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuSeparator />
-              {customer.isVerified ? (
-                <DropdownMenuItem className="text-amber-600">
-                  Unverify account
-                </DropdownMenuItem>
-              ) : (
-                <DropdownMenuItem className="text-green-600">
-                  Verify account
-                </DropdownMenuItem>
-              )}
-              {customer.isSuspended ? (
-                <DropdownMenuItem className="text-green-600">
-                  Reactivate account
-                </DropdownMenuItem>
-              ) : (
-                <DropdownMenuItem className="text-red-600">
-                  Suspend account
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>

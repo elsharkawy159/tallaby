@@ -72,6 +72,15 @@ export async function listDomainsForAdmin(input: AdminDomainListInput, q: Querya
   return { rows: rows.map(({ totalCount: _total, ...row }) => row), total: Number(rows[0]?.totalCount ?? 0) };
 }
 
+/** Domains per status, for the numbers above the list. */
+export async function getDomainStatusCounts(q: Queryable = db): Promise<Record<string, number>> {
+  const rows = await q
+    .select({ status: sellerCustomDomains.status, count: sql<number>`count(*)::int` })
+    .from(sellerCustomDomains)
+    .groupBy(sellerCustomDomains.status);
+  return Object.fromEntries(rows.map((row) => [row.status, Number(row.count)]));
+}
+
 export type AdminDomainRow = Awaited<ReturnType<typeof listDomainsForAdmin>>["rows"][number];
 
 export type DomainAdminResult = {

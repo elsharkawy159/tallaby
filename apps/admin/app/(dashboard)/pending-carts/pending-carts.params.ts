@@ -1,4 +1,6 @@
 import {
+  LIST_SEPARATOR,
+  PAGE_PARAM,
   parseTableSearchParams,
   pickAllowed,
   type RawSearchParams,
@@ -49,4 +51,13 @@ export function parsePendingCartsParams(
     customer: query.filters.customer,
     marketing: query.filters.marketing,
   };
+}
+
+/** The params a view tab carries over: everything but the view itself and the page. */
+export function keepForView(searchParams: RawSearchParams): Record<string, string | undefined> {
+  return Object.fromEntries(
+    Object.entries(searchParams)
+      .filter(([key]) => key !== PENDING_CARTS_VIEW_PARAM && key !== PAGE_PARAM)
+      .map(([key, value]) => [key, Array.isArray(value) ? value.join(LIST_SEPARATOR) : value])
+  );
 }

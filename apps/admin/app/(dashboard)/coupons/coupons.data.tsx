@@ -1,31 +1,25 @@
-import { Suspense } from "react";
+import { CalendarClock, CalendarX, Receipt, TicketPercent } from "lucide-react";
 import { getAdminCoupons } from "@/actions/coupons";
-import { CouponsContent } from "./coupons.client";
+import { LoadError, StatCard, StatGrid } from "@/components/admin-ui";
+import type { RawSearchParams } from "../_components/data-table/search-params";
+import { CouponsTable } from "./coupons.client";
 import { parseCouponsParams } from "./coupons.params";
-import { CouponsSkeleton } from "./coupons.skeleton";
-import type { CouponsPageProps } from "./coupons.types";
 
-async function CouponsDataContent({ searchParams }: CouponsPageProps) {
-  // Awaited inside the Suspense boundary so the skeleton shows immediately.
-  const result = await getAdminCoupons(parseCouponsParams(await searchParams));
-
-  if (!result.success) {
-    throw new Error(result.error || "Failed to fetch coupons");
-  }
+/** Platform coupons: the numbers count all of them, the table follows the filters. */
+export async function PlatformCoupons({ params }: { params: RawSearchParams }) {
+  const result = await getAdminCoupons(parseCouponsParams(params));
+  if (!result.success) return <LoadError message="The coupons could not be loaded." />;
+  const { data, totalCount, stats } = result;
 
   return (
-    <CouponsContent
-      coupons={result.data}
-      totalCount={result.totalCount}
-      stats={result.stats}
-    />
-  );
-}
-
-export function CouponsData({ searchParams }: CouponsPageProps) {
-  return (
-    <Suspense fallback={<CouponsSkeleton />}>
-      <CouponsDataContent searchParams={searchParams} />
-    </Suspense>
+    <>
+      <StatGrid>
+        <StatCard label="Active" value={stats.active} icon={TicketPercent} hint="Can be used right now" />
+        <StatCard label="Scheduled" value={stats.scheduled} icon={CalendarClock} hint="Start later" />
+        <StatCard label="Expired" value={stats.expired} icon={CalendarX} hint="Past their end date" />
+        <StatCard label="Redemptions" value={stats.redemptions} icon={Receipt} hint="Times used, all time" />
+      </StatGrid>
+      <CouponsTable coupons={data} totalCount={totalCount} />
+    </>
   );
 }

@@ -4,6 +4,14 @@ import { useCallback, useMemo, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@workspace/ui/components/button";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@workspace/ui/components/dialog";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -11,22 +19,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
-import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
-import { Download, Loader2, Plus } from "lucide-react";
+import { Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { updateSellerStatus } from "./sellers.server";
 import { exportSellers } from "./sellers-export.server";
 import { SELLER_EXPORT_SCOPE_OPTIONS, type SellerExportScope } from "./sellers-export.lib";
-import { SellerStatsCards } from "./sellers.chunks";
-import type { Seller, SellerStats, SellerStatus } from "./sellers.types";
-import { DataTable } from "../_components/data-table/data-table";
-import { useTableUrlState } from "../_components/data-table/use-table-url-state";
+import type { Seller, SellerRowAction, SellerStatus } from "./sellers.types";
+import { DataTable, number } from "@/components/admin-ui";
 import { getSellersColumns, sellersFilters } from "./_components/table-columns";
 import { SELLERS_DEFAULT_SORT } from "./sellers.params";
 
-const TAB_STATUSES = ["approved", "pending", "suspended"] as const;
-
-const ACTION_STATUS: Record<string, SellerStatus> = {
+const ACTION_STATUS: Record<SellerRowAction, SellerStatus> = {
   approve: "approved",
   suspend: "suspended",
   reactivate: "approved",
@@ -70,7 +73,7 @@ const SellersExportMenu = () => {
       }
       downloadWorkbook(result.base64, result.fileName);
       toast.success(
-        `Exported ${result.sellerCount} sellers (${result.rowCount} rows). Open it in Google Sheets with File › Import.`
+        `Exported ${number(result.sellerCount)} sellers (${number(result.rowCount)} rows). Open it in Google Sheets with File › Import.`
       );
     } catch (error) {
       console.error("Error exporting sellers:", error);
@@ -85,9 +88,9 @@ const SellersExportMenu = () => {
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm" disabled={exporting}>
           {exporting ? (
-            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            <Loader2 className="animate-spin" aria-hidden />
           ) : (
-            <Download className="h-4 w-4 mr-2" />
+            <Download aria-hidden />
           )}
           Export
         </Button>
@@ -114,57 +117,23 @@ const SellersExportMenu = () => {
   );
 };
 
-export const SellersHeader = () => {
-  return (
-    <div className="flex items-center justify-end mb-6">
-      <div className="flex gap-2">
-        <SellersExportMenu />
-        <Button size="sm">
-          <Plus className="h-4 w-4 mr-2" />
-          Add Seller
-        </Button>
-      </div>
-    </div>
-  );
-};
-
-interface SellersClientWrapperProps {
-  sellers: Seller[];
-  totalCount: number;
-  stats: SellerStats;
+export function SellersActions() {
+  return <SellersExportMenu />;
 }
 
-export const SellersClientWrapper = ({
-  sellers,
-  totalCount,
-  stats,
-}: SellersClientWrapperProps) => {
+export function SellersTable({ sellers, totalCount }: { sellers: Seller[]; totalCount: number }) {
   const router = useRouter();
-  const url = useTableUrlState();
   const [isUpdating, startTransition] = useTransition();
+  const [toSuspend, setToSuspend] = useState<Seller | null>(null);
 
-  // Tabs are presets over the `status` filter; a custom mix highlights none.
-  const statusParam = url.getList("status");
-  const activeTab =
-    statusParam.length === 0
-      ? "all"
-      : statusParam.length === 1 &&
-          (TAB_STATUSES as readonly string[]).includes(statusParam[0]!)
-        ? statusParam[0]!
-        : "";
-
-  const handleAction = useCallback(
-    (sellerId: string, action: string) => {
-      const status = ACTION_STATUS[action];
-      if (!status) {
-        toast.error("Invalid action");
-        return;
-      }
+  const setStatus = useCallback(
+    (seller: Seller, action: SellerRowAction) =>
       startTransition(async () => {
         try {
-          const result = await updateSellerStatus(sellerId, status);
+          const result = await updateSellerStatus(seller.id, ACTION_STATUS[action]);
           if (result.success) {
             toast.success(result.message);
+            setToSuspend(null);
             router.refresh();
           } else {
             toast.error(result.error || "Failed to update seller status");
@@ -173,37 +142,17 @@ export const SellersClientWrapper = ({
           console.error("Error updating seller status:", error);
           toast.error("Something went wrong");
         }
-      });
-    },
-    [router]
+      }),
+    [router],
   );
 
-  const columns = useMemo(() => getSellersColumns(handleAction), [handleAction]);
+  const columns = useMemo(
+    () => getSellersColumns((seller, action) => (action === "suspend" ? setToSuspend(seller) : setStatus(seller, action))),
+    [setStatus],
+  );
 
   return (
-    <div className="space-y-6">
-      <SellersHeader />
-
-      <SellerStatsCards stats={stats} />
-
-      <Tabs
-        value={activeTab}
-        onValueChange={(value) =>
-          url.setParams({ status: value === "all" ? null : [value] })
-        }
-      >
-        <TabsList>
-          <TabsTrigger value="all">All Sellers ({stats.totalSellers})</TabsTrigger>
-          <TabsTrigger value="approved">
-            Approved ({stats.activeSellers})
-          </TabsTrigger>
-          <TabsTrigger value="pending">Pending ({stats.pendingSellers})</TabsTrigger>
-          <TabsTrigger value="suspended">
-            Suspended ({stats.suspendedSellers})
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
-
+    <>
       <DataTable
         columns={columns}
         data={sellers}
@@ -215,9 +164,29 @@ export const SellersClientWrapper = ({
         serverSide={{
           rowCount: totalCount,
           defaultSort: SELLERS_DEFAULT_SORT,
-          searchPlaceholder: "Search seller, store, email or phone…",
+          searchPlaceholder: "Search seller, store, email or phone",
         }}
       />
-    </div>
+      <Dialog open={toSuspend !== null} onOpenChange={(open) => !open && setToSuspend(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              Suspend <bdi>{toSuspend?.businessName}</bdi>?
+            </DialogTitle>
+            <DialogDescription>
+              Their stores stop showing to shoppers until you reactivate the seller.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setToSuspend(null)} disabled={isUpdating}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={() => toSuspend && setStatus(toSuspend, "suspend")} disabled={isUpdating}>
+              Suspend seller
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
-};
+}

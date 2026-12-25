@@ -63,6 +63,8 @@ export const TRIAL_SOON_DAYS = 2;
 export type SellerTrialBadge = {
   tone: "offline" | "in_review" | "soon" | "in_trial";
   label: string;
+  /** The day it is about, on its own line. */
+  detail: string;
   title: string;
 };
 
@@ -78,20 +80,23 @@ export function sellerTrialBadge(trial: SellerTrialStatus | undefined, at: Date 
   if (trial.state === "offline")
     return {
       tone: "offline",
-      label: `Trial ended · stores offline since ${day}`,
+      label: "Stores offline",
+      detail: `trial ended ${day}`,
       title: `Trial ended ${day} with no top-up: every store is offline`,
     };
   if (trial.state === "in_review")
     return {
       tone: "in_review",
-      label: `Top-up in review · ${day}`,
+      label: "Top-up in review",
+      detail: `trial ended ${day}`,
       title: `Trial ended ${day}; a manual top-up in review keeps the stores online`,
     };
   // The state was read on the server; never show "0 days" if the clock here is a moment later.
   const days = Math.max(1, daysUntilOffline({ offlineAt: trial.endsAt }, at));
   return {
     tone: days <= TRIAL_SOON_DAYS ? "soon" : "in_trial",
-    label: `${days} ${days === 1 ? "day" : "days"} left · offline ${day}`,
+    label: `${days} ${days === 1 ? "day" : "days"} left`,
+    detail: `offline ${day}`,
     title: `Trial ends ${day}; every store goes offline unless the seller tops up`,
   };
 }

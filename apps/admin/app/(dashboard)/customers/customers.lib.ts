@@ -1,5 +1,27 @@
-import type { Customer } from "./customers.types";
+import type { Customer, CustomerCounts } from "./customers.types";
 import { formatCurrency as formatCurrencyValue, type CurrencyLabel } from "@workspace/lib";
+
+/** Whose accounts the list shows; `registered` is the default. */
+export const CUSTOMER_ACCOUNTS = ["registered", "guest", "all"] as const;
+export type CustomerAccount = (typeof CUSTOMER_ACCOUNTS)[number];
+
+export const CUSTOMERS_VIEWS = ["all", "high-value", "new", "unverified", "suspended"] as const;
+export type CustomersView = (typeof CUSTOMERS_VIEWS)[number];
+
+const COUNT_KEYS = ["total", "newToday", "newThisMonth", "newRecent", "unverified", "suspended", "highValue"] as const;
+
+/** The rows of `customerCountsSql` (customers.query.ts), plus their sum under `all`. */
+export function customerCountsByAccount(rows: unknown): Record<CustomerAccount, CustomerCounts> {
+  const list = (Array.isArray(rows) ? rows : []) as Record<string, unknown>[];
+  const pick = (guest: boolean) => {
+    const row = list.find((item) => item.is_guest === guest);
+    return Object.fromEntries(COUNT_KEYS.map((key) => [key, Number(row?.[key] ?? 0)])) as unknown as CustomerCounts;
+  };
+  const registered = pick(false);
+  const guest = pick(true);
+  const all = Object.fromEntries(COUNT_KEYS.map((key) => [key, registered[key] + guest[key]])) as unknown as CustomerCounts;
+  return { registered, guest, all };
+}
 
 /** An amount in its order's own currency; missing means EGP. */
 export function formatCurrency(amount: number, currency?: string | null): string {

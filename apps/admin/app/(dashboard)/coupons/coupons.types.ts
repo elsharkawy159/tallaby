@@ -8,11 +8,6 @@ export type AdminCoupon = Extract<
   { success: true }
 >["data"][number];
 
-export type CouponStats = Extract<
-  Awaited<ReturnType<typeof getAdminCoupons>>,
-  { success: true }
->["stats"];
-
 export interface CouponsPageProps {
   searchParams: Promise<RawSearchParams>;
 }

@@ -13,10 +13,10 @@ import {
   tallabyPaySales,
   walletTransactions,
 } from "@workspace/db";
-import { eq, and, desc, sql, gte, inArray, notInArray } from "drizzle-orm";
+import { eq, and, desc, sql, inArray, notInArray } from "drizzle-orm";
 import { z } from "zod";
 import { enqueueOutbox } from "@workspace/db/outbox";
-import { toPeriodStats, toStatNumber } from "@/app/(dashboard)/orders/order-stats.lib";
+import { toStatNumber } from "@/app/(dashboard)/orders/order-stats.lib";
 import { creditSellerOnDelivery } from "@workspace/db/wallet";
 import { fulfillDigitalOrderItems } from "@workspace/lib/digital";
 import { notifyOrderWhatsApp, sendOrderEventEmail } from "@workspace/lib/orders";
@@ -35,7 +35,7 @@ import {
 } from "@workspace/lib/orders";
 import { revalidatePath } from "next/cache";
 import { ADMIN_DEFAULT_REASON, changedFields } from "@workspace/lib/admin";
-import { assertAdminActor, writeAdminAudit, type Queryable } from "@workspace/lib/admin/server";
+import { COUNTED_EGP_ORDER, assertAdminActor, writeAdminAudit, type Queryable } from "@workspace/lib/admin/server";
 import { getAdminUser } from "./auth";
 import { validateAdminAccess } from "@/lib/auth/admin-auth";
 import {
@@ -598,60 +598,37 @@ function rebuildDiscountLines(
   };
 }
 
+/**
+ * How many orders are in each status (every order, tests too) and what the sales are worth, all
+ * time: only EGP orders that count as sales, as on Home and Analytics (counted-order.server.ts).
+ */
 export async function getOrderStats() {
   try {
     await getAdminUser(); // Verify admin access
 
-    const stats = await db
-      .select({
-        status: orders.status,
-        count: sql<string>`count(*)`,
-        totalRevenue: sql<string | null>`sum(${orders.totalAmount}) filter (where coalesce(${orders.currency}, 'EGP') = 'EGP')`,
-      })
-      .from(orders)
-      .groupBy(orders.status);
-
-    const todayStats = await db
-      .select({
-        revenue: sql<string | null>`sum(${orders.totalAmount}) filter (where coalesce(${orders.currency}, 'EGP') = 'EGP')`,
-        orders: sql<string>`count(*)`,
-      })
-      .from(orders)
-      .where(gte(orders.createdAt, new Date().toDateString()));
-
-    const monthlyStats = await db
-      .select({
-        revenue: sql<string | null>`sum(${orders.totalAmount}) filter (where coalesce(${orders.currency}, 'EGP') = 'EGP')`,
-        orders: sql<string>`count(*)`,
-      })
-      .from(orders)
-      .where(
-        gte(
-          orders.createdAt,
-          new Date(
-            new Date().getFullYear(),
-            new Date().getMonth(),
-            1
-          ).toISOString()
-        )
-      );
+    const rows = (await db.execute(sql`
+      SELECT o.status::text AS status, count(*) AS count,
+             sum(o.total_amount) FILTER (WHERE ${COUNTED_EGP_ORDER}) AS revenue
+      FROM orders o
+      GROUP BY o.status
+    `)) as unknown as Iterable<Record<string, unknown>>;
+    const groups = [...rows].map((row) => ({
+      status: (row.status as string | null) ?? null,
+      count: toStatNumber(row.count),
+      revenue: toStatNumber(row.revenue),
+    }));
 
     return {
-      success: true,
+      success: true as const,
       data: {
-        byStatus: stats.map((row) => ({
-          status: row.status,
-          count: toStatNumber(row.count),
-          totalRevenue: toStatNumber(row.totalRevenue),
-        })),
-        today: toPeriodStats(todayStats[0]),
-        monthly: toPeriodStats(monthlyStats[0]),
+        byStatus: groups.map(({ status, count }) => ({ status, count })),
+        revenue: groups.reduce((sum, group) => sum + group.revenue, 0),
       },
     };
   } catch (error) {
     console.error("Error fetching order stats:", error);
     return {
-      success: false,
+      success: false as const,
       error: error instanceof Error ? error.message : "Unknown error",
     };
   }

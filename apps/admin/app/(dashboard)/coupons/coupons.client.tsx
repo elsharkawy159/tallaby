@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, CalendarClock, Plus, Receipt, TicketPercent } from "lucide-react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@workspace/ui/components/button";
 import {
@@ -15,24 +15,39 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@workspace/ui/components/alert-dialog";
-import { StatsCard } from "@/components/cards/stats-card";
 import { deleteCoupon, setCouponActive } from "@/actions/coupons";
-import { DataTable } from "../_components/data-table/data-table";
+import { DataTable } from "@/components/admin-ui";
 import { COUPONS_DEFAULT_SORT } from "./coupons.params";
 import { COUPON_FILTERS, getCouponsColumns } from "./_components/table-columns";
 import { CouponFormDialog } from "./_components/coupon-form-dialog";
-import type { AdminCoupon, CouponStats } from "./coupons.types";
+import type { AdminCoupon } from "./coupons.types";
 
-interface CouponsContentProps {
-  coupons: AdminCoupon[];
-  totalCount: number;
-  stats: CouponStats;
+/** The page's main action, on the Platform tab only. */
+export function CreateCouponButton() {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button size="sm" onClick={() => setOpen(true)}>
+        <Plus className="size-4" aria-hidden />
+        Create coupon
+      </Button>
+      <CouponFormDialog
+        coupon={null}
+        open={open}
+        onOpenChange={setOpen}
+        onSaved={() => {
+          setOpen(false);
+          router.refresh();
+        }}
+      />
+    </>
+  );
 }
 
-export function CouponsContent({ coupons, totalCount, stats }: CouponsContentProps) {
+export function CouponsTable({ coupons, totalCount }: { coupons: AdminCoupon[]; totalCount: number }) {
   const router = useRouter();
   const [isRefreshing, startRefresh] = useTransition();
-  const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<AdminCoupon | null>(null);
   const [deleting, setDeleting] = useState<AdminCoupon | null>(null);
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
@@ -56,11 +71,6 @@ export function CouponsContent({ coupons, totalCount, stats }: CouponsContentPro
     },
     []
   );
-
-  const openCreate = () => {
-    setEditing(null);
-    setFormOpen(true);
-  };
 
   const handleToggleActive = useCallback(
     (coupon: AdminCoupon) =>
@@ -94,10 +104,7 @@ export function CouponsContent({ coupons, totalCount, stats }: CouponsContentPro
   const columns = useMemo(
     () =>
       getCouponsColumns({
-        onEdit: (coupon) => {
-          setEditing(coupon);
-          setFormOpen(true);
-        },
+        onEdit: setEditing,
         onToggleActive: handleToggleActive,
         onDelete: setDeleting,
         isBusy: (couponId) => busyIds.has(couponId),
@@ -106,64 +113,27 @@ export function CouponsContent({ coupons, totalCount, stats }: CouponsContentPro
   );
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
-          Platform-wide coupons apply to every product on Tallaby.
-        </p>
-        <Button size="sm" onClick={openCreate}>
-          <Plus className="size-4" />
-          Create coupon
-        </Button>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatsCard
-          title="Active"
-          value={stats.active.toLocaleString()}
-          subtitle="Redeemable right now"
-          icon={<TicketPercent className="size-4 text-muted-foreground" />}
-        />
-        <StatsCard
-          title="Scheduled"
-          value={stats.scheduled.toLocaleString()}
-          subtitle="Start in the future"
-          icon={<CalendarClock className="size-4 text-muted-foreground" />}
-        />
-        <StatsCard
-          title="Expired"
-          value={stats.expired.toLocaleString()}
-          subtitle="Past their end date"
-          icon={<AlertCircle className="size-4 text-muted-foreground" />}
-        />
-        <StatsCard
-          title="Redemptions"
-          value={stats.redemptions.toLocaleString()}
-          subtitle="Total uses"
-          icon={<Receipt className="size-4 text-muted-foreground" />}
-        />
-      </div>
-
+    <>
       <DataTable
         columns={columns}
         data={coupons}
         getRowId={(coupon) => coupon.id}
         filterableColumns={COUPON_FILTERS}
-        emptyMessage="No coupons yet. Create one to offer a discount on every product."
+        emptyMessage="No coupons match. Create one to offer a discount on every product."
         isLoading={isRefreshing}
         serverSide={{
           rowCount: totalCount,
           defaultSort: COUPONS_DEFAULT_SORT,
-          searchPlaceholder: "Search code or name…",
+          searchPlaceholder: "Code or name",
         }}
       />
 
       <CouponFormDialog
         coupon={editing}
-        open={formOpen}
-        onOpenChange={setFormOpen}
+        open={Boolean(editing)}
+        onOpenChange={(open) => !open && setEditing(null)}
         onSaved={() => {
-          setFormOpen(false);
+          setEditing(null);
           refresh();
         }}
       />
@@ -191,6 +161,6 @@ export function CouponsContent({ coupons, totalCount, stats }: CouponsContentPro
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 }

@@ -9,9 +9,6 @@ import {
   Trash2,
   XCircle,
 } from "lucide-react";
-import { toast } from "sonner";
-import { cn } from "@workspace/ui/lib/utils";
-import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import {
   DropdownMenu,
@@ -21,33 +18,26 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
-import { DataTableColumnHeader } from "../../_components/data-table/data-table-column-header";
-import type { DataTableFilter } from "../../_components/data-table/data-table.types";
 import {
-  COUPON_STATE_LABELS,
-  DISCOUNT_TYPE_LABELS,
-  formatCouponDate,
-  formatCouponDiscount,
-  formatEgp,
-  getCouponState,
-} from "../coupons.lib";
-import type { AdminCoupon, CouponState } from "../coupons.types";
-
-const STATE_BADGE_CLASS: Record<CouponState, string> = {
-  active: "border-transparent bg-primary/10 text-primary",
-  scheduled: "border-transparent bg-secondary text-secondary-foreground",
-  expired: "border-transparent bg-destructive/10 text-destructive",
-  inactive: "text-muted-foreground",
-};
+  CopyButton,
+  StatusBadge,
+  copyText,
+  date,
+  money,
+  number,
+  statusMeta,
+  type DataTableFilter,
+} from "@/components/admin-ui";
+import { COUPON_STATES } from "@workspace/lib/admin";
+import { DataTableColumnHeader } from "../../_components/data-table/data-table-column-header";
+import { DISCOUNT_TYPE_LABELS, formatCouponDiscount, getCouponState } from "../coupons.lib";
+import type { AdminCoupon } from "../coupons.types";
 
 export const COUPON_FILTERS: DataTableFilter[] = [
   {
     id: "state",
     title: "Status",
-    options: (Object.keys(COUPON_STATE_LABELS) as CouponState[]).map((state) => ({
-      value: state,
-      label: COUPON_STATE_LABELS[state],
-    })),
+    options: COUPON_STATES.map((state) => ({ value: state, label: statusMeta("coupon", state).label })),
   },
   {
     id: "type",
@@ -58,15 +48,6 @@ export const COUPON_FILTERS: DataTableFilter[] = [
     })),
   },
 ];
-
-async function copyCode(code: string) {
-  try {
-    await navigator.clipboard.writeText(code);
-    toast.success(`Copied ${code}`);
-  } catch {
-    toast.error("Couldn't copy to clipboard");
-  }
-}
 
 interface CouponColumnsOptions {
   onEdit: (coupon: AdminCoupon) => void;
@@ -88,22 +69,12 @@ export function getCouponsColumns({
       meta: { label: "Code" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Code" />,
       cell: ({ row }) => (
-        <div className="min-w-40">
+        <div className="max-w-[240px]">
           <div className="flex items-center gap-1">
-            <span className="rounded border border-border bg-muted px-2 py-0.5 font-mono text-sm font-medium">
-              {row.original.code}
-            </span>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-7"
-              onClick={() => copyCode(row.original.code)}
-              aria-label={`Copy ${row.original.code}`}
-            >
-              <Copy className="size-3.5 text-muted-foreground" />
-            </Button>
+            <span className="rounded border bg-muted px-2 py-0.5 font-mono text-[13px] font-medium">{row.original.code}</span>
+            <CopyButton value={row.original.code} />
           </div>
-          <p className="mt-1 truncate text-sm text-muted-foreground">
+          <p className="mt-1 truncate text-xs text-muted-foreground" title={row.original.name}>
             {row.original.name}
           </p>
         </div>
@@ -121,7 +92,7 @@ export function getCouponsColumns({
           <p className="font-medium">{formatCouponDiscount(row.original)}</p>
           {row.original.minimumPurchase && (
             <p className="text-xs text-muted-foreground">
-              Min. order {formatEgp(row.original.minimumPurchase)}
+              Min. order {money(row.original.minimumPurchase)}
             </p>
           )}
         </div>
@@ -130,7 +101,7 @@ export function getCouponsColumns({
     {
       id: "usageCount",
       accessorKey: "usageCount",
-      meta: { label: "Usage" },
+      meta: { label: "Usage", align: "end" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Usage" />,
       cell: ({ row }) => {
         const used = row.original.usageCount ?? 0;
@@ -138,11 +109,11 @@ export function getCouponsColumns({
         return (
           <div className="whitespace-nowrap tabular-nums">
             <p className="font-medium">
-              {used.toLocaleString()}
+              {number(used)}
               {limit ? (
                 <span className="font-normal text-muted-foreground">
                   {" "}
-                  / {limit.toLocaleString()}
+                  / {number(limit)}
                 </span>
               ) : null}
             </p>
@@ -166,9 +137,9 @@ export function getCouponsColumns({
       ),
       cell: ({ row }) => (
         <div className="whitespace-nowrap text-sm">
-          <p>{formatCouponDate(row.original.startsAt)}</p>
+          <p>{date(row.original.startsAt)}</p>
           <p className="text-muted-foreground">
-            → {formatCouponDate(row.original.expiresAt)}
+            → {date(row.original.expiresAt)}
           </p>
         </div>
       ),
@@ -179,12 +150,7 @@ export function getCouponsColumns({
       header: "Status",
       enableSorting: false,
       cell: ({ row }) => {
-        const state = getCouponState(row.original);
-        return (
-          <Badge variant="outline" className={cn(STATE_BADGE_CLASS[state])}>
-            {COUPON_STATE_LABELS[state]}
-          </Badge>
-        );
+        return <StatusBadge kind="coupon" status={getCouponState(row.original)} />;
       },
     },
     {
@@ -198,7 +164,7 @@ export function getCouponsColumns({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
-                  variant="ghost"
+                  variant="soft"
                   size="icon"
                   className="size-8"
                   disabled={isBusy(coupon.id)}
@@ -213,7 +179,7 @@ export function getCouponsColumns({
                   <Pencil className="size-4" />
                   Edit
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => copyCode(coupon.code)}>
+                <DropdownMenuItem onClick={() => copyText(coupon.code)}>
                   <Copy className="size-4" />
                   Copy code
                 </DropdownMenuItem>

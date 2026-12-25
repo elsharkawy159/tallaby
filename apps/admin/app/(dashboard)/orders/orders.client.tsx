@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Download, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -12,94 +14,67 @@ import {
   AlertDialogTitle,
 } from "@workspace/ui/components/alert-dialog";
 import { Button } from "@workspace/ui/components/button";
-import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
-import { Trash2 } from "lucide-react";
-import {
-  deleteOrders,
-  updateOrderStatus,
-  updateOrderPaymentStatus,
-  exportOrders,
-} from "@/actions/orders";
-import { DataTable } from "../_components/data-table/data-table";
-import { useTableUrlState } from "../_components/data-table/use-table-url-state";
-import { Order } from "./orders.types";
-import { OrdersHeader } from "./orders.chunks";
+import { deleteOrders, exportOrders, updateOrderPaymentStatus, updateOrderStatus } from "@/actions/orders";
+import { DataTable, statusMeta } from "@/components/admin-ui";
 import { getOrdersColumns, getOrdersFilters } from "./_components/table-columns";
-import { ORDERS_DEFAULT_SORT, ORDER_TABS } from "./orders.params";
-import { toast } from "sonner";
+import { ordersCsv } from "./orders.lib";
+import { ORDERS_DEFAULT_SORT } from "./orders.params";
+import type { Order } from "./orders.types";
 
-const AUTO_REFRESH_MS = 10 * 60 * 1000;
+/** Downloads every order (not only the filtered ones) as CSV. */
+export function ExportOrdersButton() {
+  const [pending, startTransition] = useTransition();
 
-interface OrdersClientWrapperProps {
+  const download = () =>
+    startTransition(async () => {
+      try {
+        const result = await exportOrders("csv");
+        if (!result.success) {
+          toast.error(result.error || "Failed to export orders");
+          return;
+        }
+        const href = URL.createObjectURL(new Blob([ordersCsv(result.data ?? [])], { type: "text/csv" }));
+        const link = document.createElement("a");
+        link.href = href;
+        link.download = `orders-${new Date().toISOString().split("T")[0]}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(href);
+        toast.success("Orders exported");
+      } catch {
+        toast.error("Failed to export orders");
+      }
+    });
+
+  return (
+    <Button variant="outline" size="sm" onClick={download} disabled={pending} title="Every order, not only the filtered ones">
+      <Download className="size-4" aria-hidden />
+      {pending ? "Exporting…" : "Export all"}
+    </Button>
+  );
+}
+
+interface OrdersTableProps {
   orders: Order[];
   totalCount: number;
   paymentMethods: string[];
 }
 
-function sameSet(a: readonly string[], b: readonly string[]) {
-  return a.length === b.length && a.every((value) => b.includes(value));
-}
-
-export const OrdersClientWrapper = ({
-  orders,
-  totalCount,
-  paymentMethods,
-}: OrdersClientWrapperProps) => {
+export function OrdersTable({ orders, totalCount, paymentMethods }: OrdersTableProps) {
   const router = useRouter();
-  const url = useTableUrlState();
   const [isRefreshing, startRefresh] = useTransition();
   const [deleting, setDeleting] = useState<{ orders: Order[]; clearSelection: () => void } | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  /** Both can send the customer a message, so they ask first. */
+  const [confirming, setConfirming] = useState<{ order: Order; action: "cancel" | "paid" } | null>(null);
+  const [isConfirming, setIsConfirming] = useState(false);
+
   const refresh = useCallback(() => {
     startRefresh(() => router.refresh());
   }, [router]);
-
-  useEffect(() => {
-    // A refresh re-runs every query on the page, so a hidden tab skips it and
-    // refreshes on the next tick once it is visible again.
-    const interval = setInterval(() => {
-      if (document.visibilityState === "visible") refresh();
-    }, AUTO_REFRESH_MS);
-    return () => clearInterval(interval);
-  }, [refresh]);
-
-  // A custom status mix (from the Status filter) highlights no tab.
-  const statusParam = url.getList("status");
-  const activeTab =
-    ORDER_TABS.find((tab) => sameSet(tab.statuses, statusParam))?.value ?? "";
-
-  const handleExport = async () => {
-    try {
-      const result = await exportOrders("csv");
-      if (result.success) {
-        const csvContent = [
-          "Order Number,Customer Name,Customer Email,Total Amount,Status,Payment Status,Items Count,Created At",
-          ...(result.data || []).map(
-            (order) =>
-              `"${order["Order Number"]}","${order["Customer Name"]}","${order["Customer Email"]}","${order["Total Amount"]}","${order["Status"]}","${order["Payment Status"]}","${order["Items Count"]}","${order["Created At"]}"`
-          ),
-        ].join("\n");
-
-        const blob = new Blob([csvContent], { type: "text/csv" });
-        const href = window.URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = href;
-        a.download = `orders-${new Date().toISOString().split("T")[0]}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        window.URL.revokeObjectURL(href);
-
-        toast.success("Orders exported to CSV successfully");
-      } else {
-        toast.error(result.error || "Failed to export orders");
-      }
-    } catch {
-      toast.error("Failed to export orders");
-    }
-  };
 
   const handleDelete = async () => {
     if (!deleting) return;
@@ -126,91 +101,62 @@ export const OrdersClientWrapper = ({
       ? `order ${deleting.orders[0]!.orderNumber}`
       : `${deleting?.orders.length ?? 0} orders`;
 
-  const handleOrderAction = useCallback(
-    async (orderId: string, action: string) => {
+  const changeStatus = useCallback(
+    async (orderId: string, status: Order["status"]) => {
       try {
-        const statusMap: Record<string, string> = {
-          confirm: "confirmed",
-          ship: "shipped",
-          deliver: "delivered",
-          cancel: "cancelled",
-        };
-        const status = statusMap[action] || action;
-
-        const result = await updateOrderStatus(
-          orderId,
-          status as Parameters<typeof updateOrderStatus>[1]
-        );
-
+        const result = await updateOrderStatus(orderId, status);
         if (result.success) {
-          toast.success(`Order status updated to ${status.replace(/_/g, " ")}`);
+          toast.success(`Order status changed to ${statusMeta("order", status).label}`);
           refresh();
         } else {
-          toast.error(result.error || `Failed to update order status`);
+          toast.error(result.error || "Failed to update order status");
         }
       } catch {
-        toast.error(`Failed to update order status`);
+        toast.error("Failed to update order status");
       }
     },
     [refresh]
   );
 
-  const handlePaymentStatusChange = useCallback(
-    async (orderId: string, paymentStatus: string) => {
+  const markPaid = useCallback(
+    async (orderId: string) => {
       try {
-        const result = await updateOrderPaymentStatus(
-          orderId,
-          paymentStatus as Parameters<typeof updateOrderPaymentStatus>[1]
-        );
-
+        const result = await updateOrderPaymentStatus(orderId, "paid");
         if (result.success) {
-          toast.success(
-            `Payment status updated to ${paymentStatus.replace(/_/g, " ")}`
-          );
+          toast.success("Payment marked as paid");
           refresh();
         } else {
-          toast.error(result.error || `Failed to update payment status`);
+          toast.error(result.error || "Failed to update payment status");
         }
       } catch {
-        toast.error(`Failed to update payment status`);
+        toast.error("Failed to update payment status");
       }
     },
     [refresh]
   );
+
+  const handleConfirm = async () => {
+    if (!confirming) return;
+    setIsConfirming(true);
+    if (confirming.action === "cancel") await changeStatus(confirming.order.id, "cancelled");
+    else await markPaid(confirming.order.id);
+    setIsConfirming(false);
+    setConfirming(null);
+  };
 
   const columns = useMemo(
-    () => getOrdersColumns(handleOrderAction, handlePaymentStatusChange),
-    [handleOrderAction, handlePaymentStatusChange]
+    () =>
+      getOrdersColumns({
+        onStatusChange: (order, status) =>
+          status === "cancelled" ? setConfirming({ order, action: "cancel" }) : changeStatus(order.id, status),
+        onMarkPaid: (order) => setConfirming({ order, action: "paid" }),
+      }),
+    [changeStatus]
   );
-  const filters = useMemo(
-    () => getOrdersFilters(paymentMethods),
-    [paymentMethods]
-  );
+  const filters = useMemo(() => getOrdersFilters(paymentMethods), [paymentMethods]);
 
   return (
-    <div className="space-y-6">
-      <OrdersHeader
-        onRefresh={refresh}
-        onExport={handleExport}
-        isRefreshing={isRefreshing}
-      />
-
-      <Tabs
-        value={activeTab}
-        onValueChange={(value) => {
-          const tab = ORDER_TABS.find((item) => item.value === value);
-          url.setParams({ status: tab ? tab.statuses : null });
-        }}
-      >
-        <TabsList className="h-auto flex-wrap">
-          {ORDER_TABS.map((tab) => (
-            <TabsTrigger key={tab.value} value={tab.value}>
-              {tab.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-
+    <>
       <DataTable
         columns={columns}
         data={orders}
@@ -221,7 +167,7 @@ export const OrdersClientWrapper = ({
         serverSide={{
           rowCount: totalCount,
           defaultSort: ORDERS_DEFAULT_SORT,
-          searchPlaceholder: "Search order #, customer name, email or phone…",
+          searchPlaceholder: "Order number, name or phone",
         }}
         bulkActions={(selected, clearSelection) => (
           <Button
@@ -232,7 +178,7 @@ export const OrdersClientWrapper = ({
               setDeleting({ orders: selected, clearSelection });
             }}
           >
-            <Trash2 className="mr-2 h-4 w-4" />
+            <Trash2 className="size-4" aria-hidden />
             Delete selected
           </Button>
         )}
@@ -257,6 +203,32 @@ export const OrdersClientWrapper = ({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+
+      <AlertDialog open={Boolean(confirming)} onOpenChange={(open) => !open && !isConfirming && setConfirming(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {confirming?.action === "cancel" ? "Cancel" : "Mark"} order {confirming?.order.orderNumber}
+              {confirming?.action === "cancel" ? "?" : " as paid?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirming?.action === "cancel"
+                ? "The customer and the seller may get a message about it."
+                : "If it has digital products, the customer gets their download links by email now."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isConfirming}>Back</AlertDialogCancel>
+            <Button
+              variant={confirming?.action === "cancel" ? "destructive" : "default"}
+              onClick={handleConfirm}
+              disabled={isConfirming}
+            >
+              {confirming?.action === "cancel" ? "Cancel order" : "Mark as paid"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
-};
+}

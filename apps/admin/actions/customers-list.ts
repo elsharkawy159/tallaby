@@ -24,6 +24,13 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { customDomainPublicHostSql } from "@workspace/lib/storefront/server";
+import {
+  customerCountsByAccount,
+  type CustomerAccount,
+  type CustomersView,
+} from "@/app/(dashboard)/customers/customers.lib";
+import { customerAccountCondition, customerCountsSql } from "@/app/(dashboard)/customers/customers.query";
+import type { CustomerStats } from "@/app/(dashboard)/customers/customers.types";
 import { getAdminUser } from "./auth";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -32,12 +39,6 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const HIGH_VALUE_THRESHOLD = 1000;
 const NEW_CUSTOMER_DAYS = 30;
 
-export type CustomersView =
-  | "all"
-  | "high-value"
-  | "new"
-  | "unverified"
-  | "suspended";
 export type AdminCustomersSortId =
   | "createdAt"
   | "fullName"
@@ -59,8 +60,8 @@ export interface AdminCustomersQuery {
   verification?: string[];
   /** "active" | "suspended" */
   accountStatus?: string[];
-  /** "registered" | "guest" */
-  account?: string[];
+  /** Registered customers when missing. */
+  account?: CustomerAccount;
   createdFrom?: string;
   createdTo?: string;
   sort?: { id: AdminCustomersSortId; desc: boolean } | null;
@@ -184,10 +185,8 @@ export async function getAdminCustomers(query: AdminCustomersQuery = {}) {
       );
     }
 
-    const account = new Set(query.account ?? []);
-    if (account.size === 1) {
-      conditions.push(eq(users.isGuest, account.has("guest")));
-    }
+    const account = customerAccountCondition(query.account);
+    if (account) conditions.push(account);
 
     if (query.createdFrom) {
       conditions.push(gte(users.createdAt, query.createdFrom));
@@ -296,14 +295,10 @@ export async function getAdminCustomers(query: AdminCustomersQuery = {}) {
   }
 }
 
-/** Page-independent KPIs for the customers header cards and tab counts. */
+/** Numbers for the header cards and, per kind of account, the tab counts. */
 export async function getCustomerListStats() {
   try {
     await getAdminUser();
-
-    const monthStart = new Date();
-    monthStart.setDate(1);
-    monthStart.setHours(0, 0, 0, 0);
 
     const result = await db.execute(sql`
       with customers as (
@@ -323,20 +318,14 @@ export async function getCustomerListStats() {
         group by ${orders.userId}
       )
       select
-        (select count(*)::int from customers) as total,
-        (select count(*)::int from customers where is_guest) as guests,
-        (select count(*)::int from customers where is_verified = true) as verified,
-        (select count(*)::int from customers where coalesce(is_verified, false) = false) as unverified,
-        (select count(*)::int from customers where is_suspended = true) as suspended,
-        (select count(*)::int from customers where created_at >= ${monthStart.toISOString()}) as new_this_month,
-        (select count(*)::int from customers
-          where created_at >= (date_trunc('day', now() AT TIME ZONE 'Africa/Cairo') AT TIME ZONE 'Africa/Cairo')) as new_today,
-        (select count(*)::int from customers where created_at >= ${daysAgoIso(NEW_CUSTOMER_DAYS)}) as new_recent,
+        (select json_agg(n) from (${customerCountsSql({
+          highValue: HIGH_VALUE_THRESHOLD,
+          newSince: daysAgoIso(NEW_CUSTOMER_DAYS),
+        })}) n) as counts,
         (select count(*)::int from customers c join spend s on s.user_id = c.id
           where c.origin_store_id is not null) as from_stores,
         (select count(distinct c.origin_store_id)::int from customers c
           join spend s on s.user_id = c.id) as origin_store_count,
-        (select count(*)::int from spend where spent > ${HIGH_VALUE_THRESHOLD}) as high_value,
         (select coalesce(sum(spent), 0)::float from spend) as revenue,
         (select coalesce(sum(egp_orders), 0)::int from spend) as order_count,
         (select count(*)::int from spend) as buyers
@@ -350,26 +339,15 @@ export async function getCustomerListStats() {
     const orderCount = Number(row.order_count ?? 0);
     const buyers = Number(row.buyers ?? 0);
 
-    return {
-      success: true as const,
-      data: {
-        totalCustomers: Number(row.total ?? 0),
-        guestCustomers: Number(row.guests ?? 0),
-        newCustomersToday: Number(row.new_today ?? 0),
-        customersFromStores: Number(row.from_stores ?? 0),
-        originStoreCount: Number(row.origin_store_count ?? 0),
-        buyers,
-        verifiedCustomers: Number(row.verified ?? 0),
-        unverifiedCustomers: Number(row.unverified ?? 0),
-        suspendedCustomers: Number(row.suspended ?? 0),
-        newCustomersThisMonth: Number(row.new_this_month ?? 0),
-        newCustomersRecent: Number(row.new_recent ?? 0),
-        highValueCustomers: Number(row.high_value ?? 0),
-        totalRevenue: revenue,
-        averageSpendPerCustomer: buyers > 0 ? revenue / buyers : 0,
-        averageOrderValue: orderCount > 0 ? revenue / orderCount : 0,
-      },
+    const data: CustomerStats = {
+      counts: customerCountsByAccount(typeof row.counts === "string" ? JSON.parse(row.counts) : row.counts),
+      customersFromStores: Number(row.from_stores ?? 0),
+      originStoreCount: Number(row.origin_store_count ?? 0),
+      buyers,
+      averageSpendPerCustomer: buyers > 0 ? revenue / buyers : 0,
+      averageOrderValue: orderCount > 0 ? revenue / orderCount : 0,
     };
+    return { success: true as const, data };
   } catch (error) {
     console.error("Error fetching customer stats:", error);
     return {

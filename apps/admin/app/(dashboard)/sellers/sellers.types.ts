@@ -4,6 +4,9 @@ import type { SellerTrialStatus } from "./seller-trial.lib";
 
 export type SellerStatus = "pending" | "approved" | "suspended" | "restricted";
 
+/** A status change from the list's row. */
+export type SellerRowAction = "approve" | "suspend" | "reactivate";
+
 /** One live store of a seller, as listed on the sellers directory. */
 export interface SellerStoreSummary {
   id: string;

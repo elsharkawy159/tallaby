@@ -1,4 +1,6 @@
-import { Order } from "./orders.types";
+import { realEmail, realName } from "@workspace/lib/customers";
+import { TOP_UP_PROVIDER_LABELS } from "../wallets/store-wallets.lib";
+import type { Order } from "./orders.types";
 import { formatCurrency as formatCurrencyValue, type CurrencyLabel } from "@workspace/lib";
 
 /** An amount in its order's own currency; missing means EGP. Admin is English text, so the code is the label. */
@@ -77,15 +79,14 @@ export const isAdminEditablePaymentMethod = (method: string): boolean => {
   return (ADMIN_EDITABLE_PAYMENT_METHODS as readonly string[]).includes(method);
 };
 
+/** Wallets, InstaPay and the card gateways share their names with the wallet pages. */
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
-  instapay: "InstaPay",
-  vodafone_cash: "Vodafone Cash",
-  e_cash: "E& Cash",
-  we_pay: "WE Pay",
-  orange_cash: "Orange Cash",
+  ...TOP_UP_PROVIDER_LABELS,
   online_payment: "Online Payment",
   online: "Online Payment",
+  cod: "Cash on Delivery",
   cash_on_delivery: "Cash on Delivery",
+  cod_deposit: "Cash on Delivery deposit",
   seller_collected: "Paid to the seller",
   wallet: "Wallet",
   cash: "Cash",
@@ -98,73 +99,44 @@ export const formatPaymentMethodLabel = (method: string): string => {
   return method.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
 };
 
-export const getCustomerName = (order: Order): string => {
-  if (!order.user) return "Unknown Customer";
-  return order.user.fullName || "Unknown Customer";
-};
+/**
+ * Who placed an order. A guest has no name or phone on the account, only on the
+ * delivery address, and a made-up `…@temp.local` email that is never shown.
+ */
+export const orderCustomer = (order: Pick<Order, "user" | "address">) => ({
+  name:
+    realName(order.user?.fullName) ??
+    realName(order.address?.fullName) ??
+    (order.user?.isGuest ? "Guest" : "No name"),
+  phone: order.address?.phone?.trim() || order.user?.phone?.trim() || null,
+  email: realEmail(order.user?.email),
+});
 
-export const getCustomerEmail = (order: Order): string => {
-  return order.user?.email || "No email";
-};
+export type OrdersExportRow = Record<
+  "Order Number" | "Customer Name" | "Customer Email" | "Total Amount" | "Status" | "Payment Status" | "Items Count" | "Created At",
+  string | number | null
+>;
 
-export const getItemsCount = (order: Order): number => {
-  if (typeof order.itemsCount === "number") return order.itemsCount;
-  return (order.orderItems ?? []).reduce(
-    (total, item) => total + item.quantity,
-    0
-  );
-};
+const EXPORT_COLUMNS = [
+  "Order Number",
+  "Customer Name",
+  "Customer Email",
+  "Total Amount",
+  "Status",
+  "Payment Status",
+  "Items Count",
+  "Created At",
+] as const;
 
-export const getOrderActions = (order: Order) => {
-  const actions: Array<{
-    label: string;
-    href?: string;
-    action?: string;
-    variant: "default" | "outline" | "destructive";
-  }> = [
-    {
-      label: "View Details",
-      href: `/orders/${order.id}`,
-      variant: "default",
-    },
-    {
-      label: "Edit Order",
-      href: `/orders/${order.id}/edit`,
-      variant: "outline",
-    },
-  ];
-
-  if (order.status === "pending") {
-    actions.push({
-      label: "Confirm Order",
-      action: "confirm",
-      variant: "default",
-    });
-  }
-
-  if (order.status === "confirmed" || order.status === "shipping_soon") {
-    actions.push({
-      label: "Mark as Shipped",
-      action: "ship",
-      variant: "default",
-    });
-  }
-
-  if (order.status === "shipped") {
-    actions.push({
-      label: "Mark as Delivered",
-      action: "deliver",
-      variant: "default",
-    });
-  }
-
-  if (order.status !== "cancelled" && order.status !== "delivered") {
-    actions.push({
-      label: "Cancel Order",
-      action: "cancel",
-      variant: "destructive",
-    });
-  }
-
-  return actions;
-};
+/** The orders export as CSV text; guests' made-up emails are left empty. */
+export function ordersCsv(rows: OrdersExportRow[]): string {
+  const cell = (value: string | number | null) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+  return [
+    EXPORT_COLUMNS.join(","),
+    ...rows.map((row) =>
+      EXPORT_COLUMNS.map((column) =>
+        cell(column === "Customer Email" ? realEmail(row[column] as string | null) : row[column]),
+      ).join(","),
+    ),
+  ].join("\n");
+}
