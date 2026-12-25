@@ -65,6 +65,8 @@ The **+** at the bottom opens the same list. In **Layers**, tap a section to ope
 2. Select a section to change it, or select nothing to work on the whole page.
 3. Write what you want, for example “add an FAQ section”, and send it.
 
+To change a photo, select its section and write “change the photo”. Tap one of the photos the AI shows, or upload your own.
+
 You see the change on the page right away. Don’t like it? Press **Undo**. It uses your AI credits.
 
 ## Publish

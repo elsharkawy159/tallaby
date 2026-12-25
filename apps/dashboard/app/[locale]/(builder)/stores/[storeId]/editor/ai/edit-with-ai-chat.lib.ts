@@ -1,4 +1,5 @@
 import { createStore } from "zustand/vanilla";
+import { cleanPhotoCard } from "@workspace/store-editor/lib/ai-photos.lib";
 import { createAiChatStore, type AiChatConfig, type AiChatMessage, type AiChatStore, type AiStreamHandlers } from "@workspace/store-editor/ai-chat";
 import {
   AI_BUILDER_HREF,
@@ -286,7 +287,7 @@ export function lastChangeOf(messages: readonly AiChatMessage<EditWithAiView>[])
   for (let i = messages.length - 1; i >= 0; i -= 1) {
     const m = messages[i]!;
     if (m.role !== "assistant" || m.status !== "done") continue;
-    if (m.view?.proposals.length || m.view?.cards.length) return null;
+    if (m.view?.proposals.length || m.view?.cards.some((c) => c.kind !== "pick_photos")) return null;
     const site = m.view?.siteChanges;
     if (!site?.lines.length) continue;
     return site.changed && site.pageId ? { pageId: site.pageId, target: site.changed } : null;
@@ -335,6 +336,10 @@ export function cleanCard(value: unknown): EditWithAiCard | null {
     return isCount(value.batches) && value.batches > 0 && isCount(value.credits) ? { kind: "translate_site", batches: value.batches, credits: value.credits } : null;
   }
   if (value.kind === "open_builder") return value.href === AI_BUILDER_HREF ? { kind: "open_builder", href: AI_BUILDER_HREF } : null;
+  if (value.kind === "pick_photos") {
+    const photos = cleanPhotoCard(value.photos);
+    return photos ? { kind: "pick_photos", photos } : null;
+  }
   // Import cards stored before cards had kinds have none.
   if (value.kind !== undefined && value.kind !== "import_products") return null;
   return isDashboardPath(value.href, true) && typeof value.fileName === "string" && typeof value.fileRef === "string"

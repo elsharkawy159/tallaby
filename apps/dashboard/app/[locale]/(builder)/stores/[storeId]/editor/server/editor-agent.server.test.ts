@@ -16,6 +16,8 @@ const mocks = vi.hoisted(() => ({
   isSwitchOn: vi.fn(),
   loadCodePreviewCatalog: vi.fn(),
   ownMediaImages: vi.fn(),
+  categories: vi.fn(async (): Promise<unknown[]> => []),
+  searchPexels: vi.fn(async (): Promise<unknown> => ({ photos: [], hasMore: false })),
 }));
 
 class FakeAccessError extends Error {
@@ -65,6 +67,9 @@ vi.mock("./code-preview.data", () => ({
 }));
 
 vi.mock("./agent-images.server", async (original) => ({ ...(await original<typeof import("./agent-images.server")>()), ownMediaImages: mocks.ownMediaImages }));
+
+vi.mock("@/app/[locale]/(main)/stores/[storeId]/products/categories-brands/taxonomy-shared.server", () => ({ loadCategoryNodes: mocks.categories }));
+vi.mock("@/lib/stock-photos/pexels.server", () => ({ pexelsConfigured: () => true, searchPexels: mocks.searchPexels }));
 
 // Off in code (owner, 2026-12-02): on for these tests, so the action paths run.
 const inCode = vi.hoisted(() => ({ available: true }));
@@ -126,6 +131,18 @@ describe("editorAgentTurn", () => {
     mocks.isSwitchOn.mockResolvedValue(true);
     mocks.loadCodePreviewCatalog.mockResolvedValue({ products: {}, categories: [] });
     mocks.generateStructured.mockResolvedValue({ object: { reply: "تم", ops: [TEXT_OP] }, cached: false });
+  });
+
+  it("a section that lists categories: the sidebar's reply carries photos for each, and keeps its point", async () => {
+    const list = { id: "s-hero", sectionId: "custom-section", version: 1, props: {}, componentTree: [{ id: "n-root", type: "section", props: {}, children: [{ id: "n-cats", type: "categoryList", props: {}, children: [] }] }] };
+    mocks.categories.mockResolvedValue([{ id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", parentId: null, position: 0, name: "Bags", nameAr: "شنط" }]);
+    mocks.searchPexels.mockRejectedValue(new Error("down"));
+    mocks.generateStructured.mockResolvedValue({ object: { reply: "أهلاً بك! روح لإعدادات القسم.", ops: [] }, cached: false });
+    const result = await editorAgentTurn(STORE_ID, input({ message: "غير صور الأقسام", section: list }));
+    expect(result).toMatchObject({
+      success: true,
+      data: { reply: "ارفع صورتك من هنا.", creditsUsed: 1, ops: [], photos: { part: "page", places: [{ slot: { kind: "category" }, label: "شنط", photos: [] }] } },
+    });
   });
 
   it("returns the applied ops, charges one credit and calls the model the cheap way", async () => {

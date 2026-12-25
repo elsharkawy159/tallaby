@@ -59,6 +59,22 @@ describe("canvas previews", () => {
     expect(store.getState().entries.n1).toMatchObject({ status: "ready", html: "<p>new</p>" });
   });
 
+  it("draws a node again when the store's own records changed, and keeps the drawing until the answer", async () => {
+    const host = fakeHost();
+    const store = createCodePreviewStore();
+    const runner = createCodePreviewRunner({ preview: host.preview, store });
+    runner.request(codePreviewInput(node(), target));
+    host.calls[0]!.resolve(ok({}, "<p>old</p>"));
+    await flush();
+    runner.redraw(() => false);
+    expect(host.preview).toHaveBeenCalledTimes(1);
+    runner.redraw(() => true);
+    expect(store.getState().entries.n1).toMatchObject({ status: "ready", html: "<p>old</p>" });
+    host.calls[1]!.resolve(ok({}, "<p>new</p>"));
+    await flush();
+    expect(store.getState().entries.n1).toMatchObject({ status: "ready", html: "<p>new</p>" });
+  });
+
   it("asks again on a locale switch", () => {
     const host = fakeHost();
     const runner = createCodePreviewRunner({ preview: host.preview, store: createCodePreviewStore() });

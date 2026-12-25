@@ -80,7 +80,8 @@ export async function runSiteEdit(
       },
     );
     const pointsUsed = await meter.settle({
-      changed: result.applied.length > 0 || (keepPointWithoutChange === true && result.reply.trim().length > 0),
+      // Photos to pick are an answer the seller uses, like a change.
+      changed: result.applied.length > 0 || result.photoAsks.length > 0 || (keepPointWithoutChange === true && result.reply.trim().length > 0),
     });
     return { ok: true, result, pointsUsed };
   } catch (error) {

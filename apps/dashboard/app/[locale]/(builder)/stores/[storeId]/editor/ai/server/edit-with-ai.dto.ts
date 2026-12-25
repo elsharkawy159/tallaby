@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ConfirmCard } from "@workspace/agent";
 import type { EditorAgentTurnView } from "@workspace/store-editor";
+import type { AiPhotoCard } from "@workspace/store-editor/lib/ai-photos.lib";
 import type { AgentTarget, SectionOp } from "@workspace/store-sections/agent";
 import { BULK_LIMITS } from "@/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file.dto";
 
@@ -194,7 +195,9 @@ export type EditWithAiCard =
       kind: "open_builder";
       /** Dashboard path (no locale) of the builder. */
       href: string;
-    };
+    }
+  /** Places the seller wants a photo in, with photos to tap (F-142); a tap runs `placeAiPhoto`. */
+  | { kind: "pick_photos"; photos: AiPhotoCard };
 
 export type EditWithAiTurnView = {
   reply: string;

@@ -10,6 +10,8 @@
  * the rows have no field for them, so the code makes every new id.
  */
 import { z } from "zod";
+import { MAX_PHOTO_SLOTS } from "./photo-slots";
+import { stripReplyGreeting } from "./reply-text";
 import { AGENT_DEVICES, MAX_OPS_PER_TURN, SECTION_OP_NAMES, type SectionOpName } from "./section-ops";
 
 export const MAX_AGENT_REPLY_LENGTH = 600;
@@ -43,9 +45,21 @@ export const editorAgentModelOpSchema = z.object({
 });
 export type EditorAgentModelOp = z.infer<typeof editorAgentModelOpSchema>;
 
+/** A place that needs a photo the seller hasn't sent: the host shows real photos for it (`photo-slots.ts` checks the place). */
+export const editorAgentPhotoSchema = z.object({
+  sectionId: text("The section that holds the photo. Null for a category."),
+  nodeId: text("The image element, or the section's root element for its background photo. Else null."),
+  settingId: text("The image_picker setting of a code section, or of its block. Else null."),
+  blockId: text("The block that holds that setting. Else null."),
+  categoryId: text("A category exactly as listed (c1, c2, …). Else null."),
+  query: z.string().describe("2 to 5 English words to search stock photos: what the photo shows, fitting this store."),
+});
+
 export const editorAgentModelOutputSchema = z.object({
-  reply: z.string().describe(`What you did or what you need, in the seller's language, at most ${MAX_AGENT_REPLY_LENGTH} characters.`),
+  reply: z.string().describe(`One or two short sentences in the seller's language: what you did or what you need. No greeting. Never over ${MAX_AGENT_REPLY_LENGTH} characters.`),
   ops: z.array(editorAgentModelOpSchema).describe(`The edits, in order. At most ${MAX_OPS_PER_TURN}. Empty when you only answer.`),
+  // Optional so older rows and hosts that show no photos stay valid.
+  photos: z.array(editorAgentPhotoSchema).nullable().optional().describe(`Places to show the seller photos for, at most ${MAX_PHOTO_SLOTS}, only when the rules offer it. Else null.`),
 });
 export type EditorAgentModelOutput = z.infer<typeof editorAgentModelOutputSchema> & { suggestions?: string[] | null };
 
@@ -153,11 +167,11 @@ export function toSectionOpCandidate(row: EditorAgentModelOp): unknown {
   }
 }
 
-/** The reply, plain and capped (`max` for hosts with a longer answer, such as advice). */
+/** The reply, plain, with no greeting, and capped (`max` for hosts with a longer answer, such as advice). */
 export function cleanAgentReply(reply: unknown, max = MAX_AGENT_REPLY_LENGTH): string {
   if (typeof reply !== "string") return "";
   // eslint-disable-next-line no-control-regex
-  return reply.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim().slice(0, max);
+  return stripReplyGreeting(reply.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim()).slice(0, max);
 }
 
 /**

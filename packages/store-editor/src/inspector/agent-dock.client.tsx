@@ -10,9 +10,10 @@ import { cn } from "@workspace/ui/lib/utils";
 import { useEditorAdapter, useEditorLinks } from "../adapter.client";
 import { AiChat } from "../ai-chat/ai-chat.client";
 import { AiChatEscalateButton } from "../ai-chat/ai-chat-escalate.client";
+import { AiPhotoCard } from "../ai-chat/ai-photo-card.client";
 import { useCodePreview } from "../code/code-preview.client";
 import { mentionOf, type AgentMention } from "../lib/editor-agent.lib";
-import { agentChatOf, type AgentHost, type AgentSidebarView } from "../lib/editor-agent-chat.lib";
+import { agentChatOf, placeAgentPhoto, type AgentHost, type AgentSidebarView } from "../lib/editor-agent-chat.lib";
 import { getInstance, refOf } from "../lib/editor-selection.lib";
 import { nameOf } from "../panels/pages-panel.client";
 import type { EditorStore } from "../state/editor.store";
@@ -133,6 +134,12 @@ function AgentDockBody({ store, uiLocale, storeId, agent }: { store: EditorStore
             renderExtra={(view) => (
               <>
                 <AgentReplyExtra view={view} />
+                {view.turn.photos && agent.photos && (
+                  <AiPhotoCard
+                    card={view.turn.photos}
+                    onPlace={(slot, choice) => placeAgentPhoto(store, agent.photos!, view.turn.photos!, slot, choice, runner && previewTarget ? { runner, target: previewTarget } : null)}
+                  />
+                )}
                 {view.turn.escalate && <AiChatEscalateButton chat={dock.chat} view={view} points={view.turn.escalate.points} />}
               </>
             )}

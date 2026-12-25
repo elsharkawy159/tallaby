@@ -105,6 +105,8 @@ export function createCodePreviewRunner({
   const canvasTimers = new Map<string, unknown>();
   const fileTimers = new Map<string, unknown>();
   const fileSeq = new Map<string, number>();
+  /** The canvas input behind each entry, to draw it again. */
+  const inputs = new Map<string, CodePreviewInput>();
 
   const setEntry = (nodeId: string, entry: CodePreviewEntry) => store.setState((s) => ({ entries: { ...s.entries, [nodeId]: entry } }));
   const setFile = (nodeId: string, check: CodeFileCheck) => store.setState((s) => ({ files: { ...s.files, [nodeId]: check } }));
@@ -132,6 +134,7 @@ export function createCodePreviewRunner({
     request(input: CodePreviewInput) {
       const key = previewKey(input);
       const current = store.getState().entries[input.nodeId];
+      inputs.set(input.nodeId, input);
       if (current?.key === key) return;
       const pending = canvasTimers.get(input.nodeId);
       if (pending !== undefined) timers.clear(pending);
@@ -203,7 +206,19 @@ export function createCodePreviewRunner({
       const pending = canvasTimers.get(input.nodeId);
       if (pending !== undefined) timers.clear(pending);
       canvasTimers.delete(input.nodeId);
+      inputs.set(input.nodeId, input);
       setEntry(input.nodeId, { key: previewKey(input), status: "ready", ...drawingOf(view), css: view.css, issues: [] });
+    },
+
+    /**
+     * Draws these nodes again though their values are the same: the store's own
+     * records they show changed (a category's photo). What is drawn stays until the answer.
+     */
+    redraw(which: (input: CodePreviewInput) => boolean) {
+      for (const [nodeId, input] of inputs) {
+        const key = previewKey(input);
+        if (store.getState().entries[nodeId]?.key === key && which(input)) void runCanvas(input, key);
+      }
     },
 
     /** Forgets a node's Code tab check (the file was put back to the stored one). */
@@ -225,6 +240,7 @@ export function createCodePreviewRunner({
       canvasTimers.clear();
       fileTimers.clear();
       fileSeq.clear();
+      inputs.clear();
     },
   };
 }

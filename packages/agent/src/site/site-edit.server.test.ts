@@ -18,7 +18,7 @@ const meterFake = (calls = 0) =>
   }) as unknown as AiMeter & Record<string, ReturnType<typeof vi.fn>>;
 
 const input = { allowCode: false, content: { sections: [] } } as unknown as SiteEditInput;
-const resultWith = (applied: unknown[]) => ({ applied, reply: "r" }) as never;
+const resultWith = (applied: unknown[]) => ({ applied, photoAsks: [], reply: "r" }) as never;
 
 describe("runSiteEdit", () => {
   it("settles with changed=true when something applied", async () => {
@@ -52,6 +52,12 @@ describe("runSiteEdit", () => {
     expect(meter.settle).toHaveBeenCalledWith({ changed: false });
   });
 
+  it("photos to pick count as a change: the point is kept", async () => {
+    const meter = meterFake();
+    await runSiteEdit(meter, 5, input, { runEditorAgentTurn: vi.fn(async () => ({ ...(resultWith([]) as object), photoAsks: [{}] }) as never) });
+    expect(meter.settle).toHaveBeenCalledWith({ changed: true });
+  });
+
   it("keeps the point of an answer-only turn with a reply", async () => {
     const meter = meterFake();
     await runSiteEdit(meter, 5, { ...input, keepPointWithoutChange: true }, { runEditorAgentTurn: vi.fn(async () => resultWith([])) });
@@ -60,7 +66,7 @@ describe("runSiteEdit", () => {
 
   it("refunds an answer-only turn with an empty reply", async () => {
     const meter = meterFake();
-    const empty = vi.fn(async () => ({ applied: [], reply: "  " }) as never);
+    const empty = vi.fn(async () => ({ applied: [], photoAsks: [], reply: "  " }) as never);
     await runSiteEdit(meter, 5, { ...input, keepPointWithoutChange: true }, { runEditorAgentTurn: empty });
     expect(meter.settle).toHaveBeenCalledWith({ changed: false });
   });
@@ -138,10 +144,10 @@ describe("runSiteEdit", () => {
   it("emits steps in order and reply deltas that join to the final reply", async () => {
     const meter = meterFake();
     (meter.model as unknown as ReturnType<typeof vi.fn>).mockImplementation((async (args: { onPartial: (p: unknown) => void }) => {
-      args.onPartial({ reply: "He" });
-      args.onPartial({ reply: "Hello" });
-      args.onPartial({ reply: "Hi" });
-      return { reply: "Hello", ops: [] };
+      args.onPartial({ reply: "The t" });
+      args.onPartial({ reply: "The title" });
+      args.onPartial({ reply: "Now" });
+      return { reply: "The title", ops: [] };
     }) as never);
     const engine = vi.fn(async (_req: unknown, deps: { callModel: (a: { system: string; text: string; attempt: 1 | 2 }) => Promise<unknown> }) => {
       await deps.callModel({ system: "s", text: "t", attempt: 1 });
@@ -151,6 +157,6 @@ describe("runSiteEdit", () => {
     const events: Array<{ type: string; key?: string; text?: string }> = [];
     await runSiteEdit(meter, 5, input, { runEditorAgentTurn: engine as never }, (e) => events.push(e));
     expect(events.filter((e) => e.type === "step").map((e) => e.key)).toEqual(["writing", "checking", "fixing", "checking"]);
-    expect(events.slice(1, 3).map((e) => e.text).join("")).toBe("Hello");
+    expect(events.slice(1, 3).map((e) => e.text).join("")).toBe("The title");
   });
 });

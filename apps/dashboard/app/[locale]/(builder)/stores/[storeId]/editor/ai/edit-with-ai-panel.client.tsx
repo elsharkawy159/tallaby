@@ -1,13 +1,14 @@
 "use client";
 
 import { Eye, ImageIcon, Megaphone, MessageCircleQuestion, Palette, Sparkles, Star, Trash2, Type, Wand2 } from "lucide-react";
-import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent, type RefObject } from "react";
 import { useTranslations } from "next-intl";
 import { useStore } from "zustand";
 import { AiChat, AiChatEscalateButton } from "@workspace/store-editor/ai-chat";
 import type { EditorAssistantApi } from "@workspace/store-editor/editor.client";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { sellerPhotoHost } from "../ai-photos.client";
 import { canRetryError, pastedFiles, type EditWithAiChat } from "./edit-with-ai-chat.lib";
 import { CREDITS_HREF, ReplyExtra, SentAttachments, chatErrorKey, type TranslateOutcome } from "./edit-with-ai-messages.client";
 import { ComposerExtras } from "./edit-with-ai-composer.client";
@@ -51,6 +52,7 @@ export function EditWithAiPanel({
   const root = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const { readOnly } = api;
+  const photoHost = useMemo(() => sellerPhotoHost(storeId), [storeId]);
 
   useEffect(() => {
     apiRef.current = api;
@@ -156,6 +158,7 @@ export function EditWithAiPanel({
                 onConfirm={(id) => void chat.confirm(id)}
                 onCancel={(id) => void chat.cancel(id)}
                 {...(onTranslateSite && { onTranslate: onTranslateSite })}
+                {...(!readOnly && { onPlacePhoto: (card, slot, choice) => api.placePhoto(photoHost, card, slot, choice) })}
                 {...(api.compact && view.siteChanges?.pageId && { onSeeChange: () => api.showChange(view.siteChanges!.pageId!, view.siteChanges!.changed ?? null) })}
               />
               {view.escalate && <AiChatEscalateButton chat={chat.chat} view={view} points={view.escalate.points} />}

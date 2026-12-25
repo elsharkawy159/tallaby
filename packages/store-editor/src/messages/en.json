@@ -1027,6 +1027,30 @@
       "emptyTitle": "What do you want to change?",
       "suggestionsLabel": "Suggestions",
       "jumpToLatest": "Go to the newest message",
+      "photos": {
+        "title": "Photos to choose from",
+        "categoryLive": "A category photo shows to your visitors as soon as you choose it.",
+        "photo": "Photo",
+        "use": "Use: {name}",
+        "photoBy": "Photo by {name} on Pexels",
+        "yourPhoto": "Your photo {number}",
+        "upload": "Upload your photo",
+        "uploading": "Uploading your photo…",
+        "placing": "Adding the photo…",
+        "done": "Photo added. Tap another one to change it.",
+        "attribution": "Photos provided by Pexels",
+        "errors": {
+          "gone": "This place is no longer on your site.",
+          "notFound": "We couldn't find this photo or category. Try another photo.",
+          "readOnly": "This store can't be edited right now.",
+          "rateLimited": "Too many photos in a short time. Wait a minute and try again.",
+          "tooLarge": "The photo is over 5 MB. Try a smaller one.",
+          "type": "Use a JPG, PNG or WebP photo.",
+          "tooMany": "Your photo library is full. Delete some photos first.",
+          "unavailable": "Ready photos aren't available right now. Upload your own.",
+          "generic": "We couldn't add the photo. Try again."
+        }
+      },
       "escalate": "Try with the stronger AI ({points, plural, one {# point} other {# points}})",
       "errors": {
         "aiNoCredits": "You've used all your AI credits.",

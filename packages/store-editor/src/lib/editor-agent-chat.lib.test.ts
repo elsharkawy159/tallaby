@@ -8,7 +8,7 @@ import type { AiChatTransport } from "../ai-chat/ai-chat.types";
 import type { EditorResult } from "../editor.dto";
 import { codePreviewInput, createCodePreviewRunner, createCodePreviewStore, previewKey } from "../code/code-preview.lib";
 import { createEditorStore } from "../state/editor.store";
-import { createAgentChat, type AgentHost, type AgentPreviewSink, type AgentSidebarView } from "./editor-agent-chat.lib";
+import { buildAgentTurnInput, createAgentChat, placeAgentPhoto, type AgentHost, type AgentPreviewSink, type AgentSidebarView } from "./editor-agent-chat.lib";
 import { mentionOf, type AgentMention } from "./editor-agent.lib";
 import { getInstance, refOf } from "./editor-selection.lib";
 
@@ -344,5 +344,36 @@ describe("opening the chat when the editor opens (F-146g)", () => {
     // The dock re-mounts as the selection changes: the start request is spent.
     expect(dock.openOnStart()).toBe(false);
     expect(dock.ui.getState().open).toBe(false);
+  });
+});
+
+describe("photos to tap (F-142)", () => {
+  const card = { part: "page" as const, pageId: PAGE_ID, places: [] };
+  const slot = { kind: "node" as const, sectionId: "s-a", nodeId: "s-a-root" };
+  const host = { upload: async () => "x", place: async () => ({ success: true as const, data: { src: "https://x.co/new.jpg", alt: "" } }) };
+
+  it("puts the photo in the draft as one undo step", async () => {
+    const { store, sections } = setup();
+    const before = structuredClone(sections());
+    expect(await placeAgentPhoto(store, host, card, slot, { kind: "stock", id: "1" }, null)).toEqual({ ok: true });
+    expect(JSON.stringify(sections()[0])).toContain("https://x.co/new.jpg");
+    store.getState().undo();
+    expect(sections()).toEqual(before);
+  });
+
+  it("a section deleted since says so, and nothing changes", async () => {
+    const { store, sections } = setup();
+    const before = structuredClone(sections());
+    expect(await placeAgentPhoto(store, host, card, { ...slot, sectionId: "s-gone" }, { kind: "stock", id: "1" }, null)).toEqual({ ok: false, error: "gone" });
+    expect(await placeAgentPhoto(store, host, { ...card, pageId: null }, slot, { kind: "stock", id: "1" }, null)).toEqual({ ok: false, error: "gone" });
+    expect(sections()).toEqual(before);
+  });
+
+  it("a photo request with nothing selected goes to the section it names", () => {
+    const { store } = setup();
+    const target = (message: string) => buildAgentTurnInput(store, { message, history: [], uiLocale: "ar", mention: null })!.input.target;
+    expect(target("change the Hero s-b photo")).toEqual({ kind: "page", sectionId: "s-b" });
+    expect(target("change the photo")).toEqual({ kind: "page" });
+    expect(target("move Hero s-b up")).toEqual({ kind: "page" });
   });
 });

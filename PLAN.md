@@ -5024,3 +5024,8 @@ Search Console (domain property `tallaby.com`, read in the owner's browser): 16 
 - **Checks:** `@workspace/db` outbox, `@workspace/redis`, `@workspace/ai`, `@workspace/cache` and all backend suites pass on a local Postgres 17 and Redis; admin, dashboard orders and marketing as before.
 - **Still to check by hand:** a COD order, a card order, a digital order, a cancel and a shipped order, each with its messages.
 - **Details:** ROADMAP.md §7, 2026-12-25.
+
+### 2026-12-25 — Editor AI: photos to tap, live cost (ROADMAP F-142y)
+
+- One live turn of «غير صور الأقسام» on a code section with 2 categories (`gemini-3.1-flash-lite`, minimal thinking, database mocked): 16,162 in, 161 out, $0.00428. It named both categories, with no greeting.
+- Not tried in a browser. Details: ROADMAP.md §7, 2026-12-25.

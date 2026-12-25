@@ -10,6 +10,7 @@ import {
   type ProposedAction,
   type SkillId,
 } from "@workspace/agent";
+import { stripReplyGreeting } from "@workspace/store-sections/agent-reply";
 import type { EditWithAiError, EditWithAiProposal } from "./edit-with-ai.dto";
 import { mediaProductImageUploader } from "./edit-with-ai-files.server";
 
@@ -80,7 +81,7 @@ export function storeTurnSummary(input: {
     );
     if (input.images.length) lines.push(`Photos the seller attached (use these exact links in "images"): ${input.images.map((i) => i.src).join(" ")}`);
   }
-  const recent = input.history.slice(-4).map((turn) => `${turn.role === "user" ? "Seller" : "You"}: ${turn.text.replace(/\s+/g, " ").slice(0, 200)}`);
+  const recent = input.history.slice(-4).map((turn) => `${turn.role === "user" ? "Seller" : "You"}: ${(turn.role === "user" ? turn.text : stripReplyGreeting(turn.text)).replace(/\s+/g, " ").slice(0, 200)}`);
   if (recent.length) lines.push(`Recent chat:\n${recent.join("\n")}`);
   return lines.join("\n");
 }

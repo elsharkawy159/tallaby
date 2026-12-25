@@ -71,6 +71,14 @@
       "types": "./src/agent/section-ops.ts",
       "default": "./src/agent/section-ops.ts"
     },
+    "./agent-photos": {
+      "types": "./src/agent/photo-slots.ts",
+      "default": "./src/agent/photo-slots.ts"
+    },
+    "./agent-reply": {
+      "types": "./src/agent/reply-text.ts",
+      "default": "./src/agent/reply-text.ts"
+    },
     "./kit-text": {
       "types": "./src/agent/kit-text.ts",
       "default": "./src/agent/kit-text.ts"

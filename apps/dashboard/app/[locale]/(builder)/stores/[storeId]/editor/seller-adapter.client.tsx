@@ -36,6 +36,7 @@ import { previewCodeNode } from "./server/code-preview.server";
 import { importHtml, listBlocks, removeBlock, renameBlock, saveBlock } from "./server/code-blocks.server";
 import { buildLibrarySection } from "./server/liquid-library.server";
 import { editorAgentTurn } from "./server/editor-agent.server";
+import { sellerPhotoHost } from "./ai-photos.client";
 import { translateSiteWithAi } from "./server/ai-translate.server";
 import { requestWelcomeGiftCheck } from "@/components/layout/welcome-gift.lib";
 import { usePublishNeedsProductToast } from "@/lib/stores/publish-needs-product.client";
@@ -181,6 +182,8 @@ export function useSellerEditorAdapter(
               },
               signal,
             ),
+          // Photos to tap under a reply (F-142).
+          photos: sellerPhotoHost(storeId),
           // "Edit website with AI" (F-146g): open the chat when the editor opens.
           ...(openAgent && { openOnStart: true }),
         },

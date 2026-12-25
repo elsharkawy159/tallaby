@@ -9,6 +9,7 @@ import {
   cleanAgentReply,
   cleanAgentSuggestions,
   serializeSiteOutline,
+  stripReplyGreeting,
   siteOutline,
   siteOutlineEntry,
   type EditorAgentImage,
@@ -25,6 +26,8 @@ import { builderEnabled } from "@/app/[locale]/(main)/ai-builder/builder-access.
 import { DRAG_DROP_AI_AVAILABLE, EDIT_WITH_AI_AVAILABLE } from "../../editor-entry.lib";
 import { mediaImageCheck, mediaPathsIn, ownMediaImages, type AgentMediaImage } from "../../server/agent-images.server";
 import { agentLookCheck } from "../../server/agent-look.server";
+import { photoReply } from "../../server/agent-photos.lib";
+import { isPhotoRequest, photoCard, photoCategories, photoSectionOf } from "../../server/agent-photos.server";
 import { createAgentRenderCache, renderAgentCodePreviews } from "../../server/agent-previews.server";
 import { loadCodePreviewStore } from "../../server/code-preview.data";
 import {
@@ -301,13 +304,23 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
       });
 
     // "Make it bigger": the selected section, else where the last change went. Every word is a look or a pronoun, so no router call.
-    const followUp = route === null && isFollowUpByCode(turn.message) ? (selected ?? last) : null;
+    // "Change the photo" with a section selected is about that section too (a product's own photo is the products skill's).
+    const wantsPhoto = isPhotoRequest(turn.message) && !/منتج|\bproducts?\b/i.test(turn.message);
+    const followUp = route !== null ? null : isFollowUpByCode(turn.message) ? (selected ?? last) : wantsPhoto ? selected : null;
     if (followUp) {
       route = "site";
       target = followUp;
     } else if (route === null || route === "site") {
       // A selected section is the target; else code picks it when it can.
       target = route === "site" ? (selected ?? pickTargetByCode({ message: turn.message, outline, hasHeader: !!header, hasFooter: !!footer })) : null;
+      // "A new photo for this section" adds no section.
+      if (wantsPhoto && target?.kind === "page" && target.add) target = null;
+      // "غير صور الأقسام": the one section that lists the store's categories, or the one the request names.
+      const photoSection = wantsPhoto && !target && !selected ? photoSectionOf(turn.message, pageContent.data.sections) : null;
+      if (photoSection) {
+        route = "site";
+        target = { kind: "page", sectionId: photoSection };
+      }
       // Code can tell the request is about the whole page: no router call.
       if (route === "site" && !target && scopeByCode(turn.message) === "page") {
         target = { kind: "page" };
@@ -325,12 +338,12 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
         if (route === null) route = routed.route;
         if (route === "none") {
           console.info("[edit-with-ai] turn", { storeId: ownStoreId, route: "none", calls: meter.calls });
-          return { success: true, data: await withCredits({ ...emptyView("none", (routed.reply ?? "").trim().slice(0, 300) || REPLIES.none[turn.uiLocale]), links: outOfReach(turn.message, ownStoreId) }) };
+          return { success: true, data: await withCredits({ ...emptyView("none", stripReplyGreeting((routed.reply ?? "").trim()).slice(0, 300) || REPLIES.none[turn.uiLocale]), links: outOfReach(turn.message, ownStoreId) }) };
         }
         if (route === "site") {
           target = selected ?? targetFromRouter(routed, outline, !!header, !!footer);
           // The whole page, when the router (or code, when the router left the scope out) says so and nothing is selected.
-          if (!selected && target?.kind === "page" && !target.sectionId && (routed.scope === "page" || (routed.scope == null && scopeByCode(turn.message) === "page"))) {
+          if (!selected && target?.kind === "page" && !target.sectionId && (routed.scope === "page" || (routed.scope == null && scopeByCode(turn.message) === "page") || isPhotoRequest(turn.message))) {
             target = { kind: "page" };
             pageScope = true;
           }
@@ -414,6 +427,11 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
     // The model looks at them too (content to use, or a look to follow); one that can't be read is only listed.
     const pictures = await loadSitePictures(sellerId, ownStoreId, media);
 
+    // Page scope only with nothing targeted: the core checks it again and marks the target it returns.
+    const pageSections = pageScope && target.kind === "page" && !sectionId ? pageContent.data.sections : undefined;
+    // A section that lists the store's categories: their photos can be changed from here. On a page turn only for a photo request.
+    const listed = section ? [section] : pageSections && isPhotoRequest(turn.message) ? pageSections : [];
+    const categories = listed.length ? await photoCategories(sellerId, ownStoreId, listed) : [];
     // The price comes from the credit table (F-136); a free feature takes nothing.
     // "Try with the stronger AI" (F-142i): only with the smart tier set up and code on; else a normal turn at the normal price.
     const escalated = shouldEscalate(turn.escalate, allowCode);
@@ -421,8 +439,6 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
     if (!charged.ok) return fail(charged.error);
 
     const agentTarget = target.kind === "page" ? { kind: "page" as const, ...(sectionId && { sectionId }) } : { kind: target.kind };
-    // Page scope only with nothing targeted: the core checks it again and marks the target it returns.
-    const pageSections = pageScope && target.kind === "page" && !sectionId ? pageContent.data.sections : undefined;
     // Settled by the runner: a turn that changed nothing, or came back from the cache, is free.
     // One cache per turn: the look check's render is reused for the final previews.
     const renderCache = createAgentRenderCache();
@@ -443,6 +459,8 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
       images,
       ...(pictures.length && { pictures }),
       allowImage: mediaImageCheck(media),
+      photos: true,
+      categories,
       // The code it writes is drawn and checked for looks; problems join the one retry (F-142h).
       checkRendered: agentLookCheck(sellerId, ownStoreId, { ...row, pageKind: page.kind ?? null }, contentLocale, defaultLocale, renderCache),
       suggestions: true,
@@ -459,10 +477,27 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
       return fail("stopped");
     }
 
+    // Places the seller wants a photo in: real photos to tap, under the reply.
+    const photos = result.photoAsks.length
+      ? await photoCard({ sellerId, storeId: ownStoreId, asks: result.photoAsks, part: target.kind, pageId: page.id, attached: media, permissions: who.permissions })
+      : null;
+    const photoCards: EditWithAiCard[] = photos ? [{ kind: "pick_photos", photos }] : [];
+    const reply = photoReply(result, photos, turn.message, turn.uiLocale);
+    if (abortSignal?.aborted) {
+      await meter.refund();
+      return fail("stopped");
+    }
+
     const rejected = result.rejected.map(({ index, code: reason }) => ({ index, code: reason }));
     if (result.applied.length === 0) {
       const escalate = escalationOffer(result, { allowCode, escalated });
-      return { success: true, data: await withCredits({ ...emptyView("site", result.reply), suggestions: result.suggestions, links: outOfReach(turn.message, ownStoreId), rejected, ...(escalate && { escalate }) }) };
+      if (photos) {
+        console.info("[edit-with-ai] turn", { storeId: ownStoreId, route: "site", target: target.kind, photos: photos.places.length, calls: meter.calls });
+        return { success: true, data: await withCredits({ ...emptyView("site", reply), cards: photoCards, rejected, creditsUsed: pointsUsed }) };
+      }
+      // Places this role may not change: nothing to tap, so the message is free.
+      if (result.photoAsks.length) await meter.refund();
+      return { success: true, data: await withCredits({ ...emptyView("site", reply), suggestions: result.suggestions, links: outOfReach(turn.message, ownStoreId), rejected, ...(escalate && { escalate }) }) };
     }
 
     // Nothing is written here: the editor applies the ops to its drafts (one undo step) and autosave saves them.
@@ -482,12 +517,12 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
     return {
       success: true,
       data: {
-        reply: result.reply,
+        reply,
         route: "site",
         // The target the core checked the ops against (page scope marked), so the editor applies them the same way.
         siteChanges: { pageId: page.id, target: result.target, changed: changedPlace(result), ops: result.ops, applied: result.summary, previews, contentLocale },
         proposals: [],
-        cards: [],
+        cards: photoCards,
         suggestions: result.suggestions,
         links: [],
         rejected,
@@ -574,7 +609,7 @@ async function storeTurn(input: {
     return {
       success: true,
       data: {
-        ...emptyView(input.route, result.text),
+        ...emptyView(input.route, stripReplyGreeting(result.text)),
         proposals: result.proposals.map(toProposalView),
         // Nothing proposed: when the request names something done elsewhere, say where.
         links: result.proposals.length ? [] : outOfReach(input.message, storeId),

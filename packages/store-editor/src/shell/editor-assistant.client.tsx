@@ -5,12 +5,14 @@ import { useTranslations } from "next-intl";
 import { useStore } from "zustand";
 import type { SiteLocale } from "@workspace/store-sections";
 import type { AgentTarget } from "@workspace/store-sections/agent";
+import type { AgentPhotoSlot } from "@workspace/store-sections/agent-photos";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup, useResizableLayout } from "@workspace/ui/components/resizable";
 import { Sheet, SheetContent, SheetTitle } from "@workspace/ui/components/sheet";
 import { cn } from "@workspace/ui/lib/utils";
 import { useCodePreview } from "../code/code-preview.client";
 import { mentionOf, type AgentMention } from "../lib/editor-agent.lib";
 import { applyAgentTurn, type AgentTurnOps, type AgentTurnRequest } from "../lib/editor-agent-chat.lib";
+import { draftHasPhotoSlot, drawsCategories, photoTarget, placeAiPhotoChoice, type AiPhotoCard, type AiPhotoChoice, type AiPhotoError, type AiPhotoHost } from "../lib/ai-photos.lib";
 import { getInstance, refOf } from "../lib/editor-selection.lib";
 import { nameOf } from "../panels/pages-panel.client";
 import type { EditorStore, Selection } from "../state/editor.store";
@@ -65,6 +67,8 @@ export type EditorAssistantApi = {
   hasTarget: (pageId: string, target: AgentTarget) => boolean;
   /** Reloads the store data the canvas draws (products, categories, …). */
   refreshData: () => void;
+  /** Puts a photo chosen on a reply's photo card in its place (F-142): one undo step, or the category's own photo. */
+  placePhoto: (host: AiPhotoHost, card: AiPhotoCard, slot: AgentPhotoSlot, choice: AiPhotoChoice) => Promise<{ ok: true } | { ok: false; error: AiPhotoError }>;
   /** Compact: opens the canvas sheet. */
   showCanvas: () => void;
   /** Compact: opens the canvas sheet at a change (its page and place, when they still exist). It is shown, not mentioned in the chat. */
@@ -182,13 +186,29 @@ export function EditorAssistantHost({
     },
     [store, showCanvas],
   );
+  const placePhoto = useCallback(
+    (host: AiPhotoHost, card: AiPhotoCard, slot: AgentPhotoSlot, choice: AiPhotoChoice) =>
+      placeAiPhotoChoice(slot, choice, {
+        host,
+        exists: (s) => draftHasPhotoSlot(store, card, s),
+        apply: (op) => {
+          const s = store.getState();
+          return !applyTurn({ pageId: card.pageId ?? s.activePageId, target: photoTarget(card, slot), contentLocale: s.locale }, { ops: [op], applied: [], previews: {} }).stale;
+        },
+        refreshCategories: () => {
+          previewRef.current?.runner.redraw(drawsCategories);
+          refreshData();
+        },
+      }),
+    [store, applyTurn, refreshData],
+  );
   const clearMention = useCallback(() => store.getState().select(null), [store]);
 
   const api = useMemo<EditorAssistantApi>(() => {
     const ref = mention?.ref;
     const target: AgentTarget = !ref ? { kind: "page" } : ref.target === "page" ? { kind: "page", sectionId: ref.sectionId } : { kind: ref.target };
-    return { readOnly, compact, pageId, contentLocale, mention, target, clearMention, flush, applyTurn, canUndo, undo, canGoBack, goBack, hasTarget, refreshData, showCanvas, showChange };
-  }, [readOnly, compact, pageId, contentLocale, mention, clearMention, flush, applyTurn, canUndo, undo, canGoBack, goBack, hasTarget, refreshData, showCanvas, showChange]);
+    return { readOnly, compact, pageId, contentLocale, mention, target, clearMention, flush, applyTurn, canUndo, undo, canGoBack, goBack, hasTarget, refreshData, placePhoto, showCanvas, showChange };
+  }, [readOnly, compact, pageId, contentLocale, mention, clearMention, flush, applyTurn, canUndo, undo, canGoBack, goBack, hasTarget, refreshData, placePhoto, showCanvas, showChange]);
 
   return <>{children(api)}</>;
 }

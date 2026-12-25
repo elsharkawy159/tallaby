@@ -6,13 +6,18 @@ import { defineSurface, SITE_SURFACES } from "./surfaces";
 describe("createReplyDeltas", () => {
   it("returns only the growth, and nothing for a non-extension", () => {
     const next = createReplyDeltas();
-    expect(next("He")).toBe("He");
-    expect(next("Hello")).toBe("llo");
-    expect(next("Hi")).toBe("");
+    expect(next("Ti")).toBe("Ti");
+    expect(next("Title")).toBe("tle");
+    expect(next("To")).toBe("");
     expect(next(undefined)).toBe("");
-    expect(next("Hello")).toBe("");
-    expect(next("Hello!")).toBe("!");
+    expect(next("Title")).toBe("");
+    expect(next("Title!")).toBe("!");
   });
+});
+
+it("a streamed reply never shows the greeting it opens with", () => {
+  const next = createReplyDeltas();
+  expect(["أهلاً", "أهلاً بك!", "أهلاً بك! تم", "أهلاً بك! تم التغيير."].map(next).join("")).toBe("تم التغيير.");
 });
 
 describe("SITE_SURFACES", () => {

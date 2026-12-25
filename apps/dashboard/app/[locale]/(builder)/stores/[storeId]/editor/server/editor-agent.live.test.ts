@@ -115,3 +115,56 @@ describe.skipIf(!enabled)("editor agent live cost", () => {
     expect(rows).toHaveLength(SAMPLES.length);
   });
 });
+
+describe.skipIf(!enabled)("photos to tap, live (F-142, owner 2026-12-25)", () => {
+  it("the owner's request: rows for the categories, short, no greeting", { timeout: 60_000 }, async () => {
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY = liveKey();
+    const { generateStructured, costMicroUsd } = await import("@workspace/ai");
+    const { editorAgentModelOutputSchema, runEditorAgentTurn, sectionCategoryPick, EDITOR_AGENT_FEATURE } = await import("@workspace/store-sections/agent-server");
+    const { LIQUID_LIBRARY, libraryEntryInstance } = await import("@workspace/store-sections/liquid-library");
+    const section = LIQUID_LIBRARY.map((entry) => libraryEntryInstance(entry, { id: "s-cats", defaultLocale: "ar" })).find((s) => sectionCategoryPick(s) !== null)!;
+    let raw: unknown;
+    const result = await runEditorAgentTurn(
+      {
+        message: "غير صور الأقسام",
+        uiLocale: "ar",
+        contentLocale: "ar",
+        target: { kind: "page", sectionId: "s-cats" },
+        section,
+        outline: [{ id: "s-cats", name: "الأقسام", kind: "code" }],
+        history: [{ role: "assistant", text: "أهلاً بك! غيّرت العنوان." }],
+        store: { name: "Dafa Wear", defaultLocale: "ar", locales: ["ar", "en"] },
+        allowCode: true,
+        content: { sections: [section] },
+        maxModelCalls: 1,
+        photos: true,
+        categories: [
+          { id: "11111111-1111-4111-8111-111111111111", name: "Dresses", nameAr: "فساتين" },
+          { id: "22222222-2222-4222-8222-222222222222", name: "Bags", nameAr: "شنط" },
+        ],
+      },
+      {
+        callModel: async ({ system, text }) => {
+          const { object, usage, modelId } = await generateStructured({
+            feature: EDITOR_AGENT_FEATURE,
+            sellerId: "00000000-0000-4000-8000-000000000000",
+            tier: "fast",
+            schema: editorAgentModelOutputSchema,
+            system,
+            content: [{ type: "text", text }],
+            thinkingLevel: "minimal",
+            maxOutputTokens: 12_000,
+          });
+          raw = object;
+          console.log(`photos: ${modelId} ${usage.inputTokens}/${usage.outputTokens} = $${(costMicroUsd(modelId, usage) / 1e6).toFixed(5)}
+${JSON.stringify(object)}`);
+          return object;
+        },
+      },
+    );
+    expect((raw as { photos?: unknown[] }).photos).toHaveLength(2);
+    expect(result.photoAsks.every((ask) => ask.slot.kind === "category" && ask.query)).toBe(true);
+    expect(result.reply).not.toMatch(/أهلا|أهلاً|إعدادات|القائمة الجانبية/);
+    expect(result.reply.length).toBeLessThan(250);
+  });
+});

@@ -96,8 +96,8 @@ Every AI edit of the website runs on one engine, `@workspace/agent/site` (spec `
 
 | Surface | Feature | Points | Daily limit env |
 |---|---|---:|---|
-| Drag & Drop sidebar | `editor_agent` | 1 per changing turn | `AI_EDITOR_AGENT_DAILY_LIMIT` |
-| Edit with AI (site turn) | `edit_with_ai` | 1 per changing turn; advice and help free | `AI_EDIT_WITH_AI_DAILY_LIMIT` |
+| Drag & Drop sidebar | `editor_agent` | 1 per changing turn or photos to pick (a tap is free) | `AI_EDITOR_AGENT_DAILY_LIMIT` |
+| Edit with AI (site turn) | `edit_with_ai` | 1 per changing turn or photos to pick (a tap is free); advice and help free | `AI_EDIT_WITH_AI_DAILY_LIMIT` |
 | Edit with AI (store turn) | `agent_<skill>` | its price per message (products 3, others 1) | (same) |
 | Code Editor | `code_editor_ai` | 1 (explain keeps it; a no-op is refunded) | `AI_CODE_EDITOR_DAILY_LIMIT` |
 

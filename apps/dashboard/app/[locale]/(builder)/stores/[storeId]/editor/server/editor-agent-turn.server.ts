@@ -12,10 +12,12 @@ import { createSharedRateLimiter } from "@workspace/redis";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { DRAG_DROP_AI_AVAILABLE } from "../editor-entry.lib";
 import { loadCodePreviewStore } from "./code-preview.data";
+import { photoReply } from "./agent-photos.lib";
 import { agentLookCheck } from "./agent-look.server";
 import { createAgentRenderCache, renderAgentCodePreviews } from "./agent-previews.server";
 import { editorAgentInputSchema } from "./editor-agent.dto";
 import { mediaImageCheck, mediaPathsIn, ownMediaImages } from "./agent-images.server";
+import { photoCard, photoCategories } from "./agent-photos.server";
 
 const SURFACE = SITE_SURFACES.sidebar;
 
@@ -59,10 +61,12 @@ async function loadStoreLocales(sellerId: string, storeId: string): Promise<{ de
 export async function runEditorAgentSurface(storeId: string, input: unknown, emit: Emit, abortSignal?: AbortSignal): Promise<EditorResult<EditorAgentTurnView>> {
   let sellerId: string;
   let ownStoreId: string;
+  let permissions: Parameters<typeof photoCard>[0]["permissions"];
   try {
     const access = await requireStoreOrStaff(String(storeId ?? ""), "website.manage", { forWrite: true });
     sellerId = access.seller.sellerId;
     ownStoreId = access.store.id;
+    permissions = access.actor.permissions;
   } catch (error) {
     if (!isAccessError(error)) throw error;
     return fail(error.code === "store_read_only" ? "readOnly" : "notFound");
@@ -99,6 +103,8 @@ export async function runEditorAgentSurface(storeId: string, input: unknown, emi
     // set_image: besides the section's own photos, only the store's media the seller linked in the message.
     const mediaPaths = mediaPathsIn(turn.message);
     const media = mediaPaths.length ? await ownMediaImages(sellerId, ownStoreId, mediaPaths) : [];
+    // A section that lists the store's categories: their photos can be changed from the chat (F-142).
+    const categories = section ? await photoCategories(sellerId, ownStoreId, [section]) : [];
 
     const opened = await meter.open();
     if (!opened.ok) return fail(opened.error);
@@ -123,6 +129,8 @@ export async function runEditorAgentSurface(storeId: string, input: unknown, emi
       content,
       images: media.map(({ src, label }) => ({ src, label })),
       allowImage: mediaImageCheck(media),
+      photos: true,
+      categories,
       // The code it writes is drawn and checked for looks; problems join the one retry (F-142h).
       checkRendered: agentLookCheck(sellerId, ownStoreId, row, turn.contentLocale, locales.defaultLocale, renderCache),
       ...escalatedRunOptions(escalated),
@@ -132,13 +140,20 @@ export async function runEditorAgentSurface(storeId: string, input: unknown, emi
       console.error("[editor-agent] model call failed", { storeId: ownStoreId, kind: outcome.kind });
       return fail("aiFailed");
     }
-    const { result, pointsUsed: creditsUsed } = outcome;
+    const { result, pointsUsed } = outcome;
     // Stopped after the model answered: the editor applies nothing, so the point goes back.
     if (abortSignal?.aborted) {
       await meter.refund();
       return fail("stopped");
     }
 
+    // Places the seller wants a photo in: real photos to tap, under the reply.
+    const photos = result.photoAsks.length
+      ? await photoCard({ sellerId, storeId: ownStoreId, asks: result.photoAsks, part: turn.target.kind, pageId: turn.pageId ?? null, attached: media, permissions })
+      : null;
+    // Nothing to tap (this role may not change them) and nothing changed: the message is free.
+    const creditsUsed = photos || !result.photoAsks.length || result.applied.length ? pointsUsed : 0;
+    if (creditsUsed !== pointsUsed) await meter.refund();
     const previews = result.codeNodes.length
       ? await renderAgentCodePreviews(sellerId, ownStoreId, row, turn.contentLocale, locales.defaultLocale, result.codeNodes, renderCache).catch(() => ({}))
       : {};
@@ -155,18 +170,20 @@ export async function runEditorAgentSurface(storeId: string, input: unknown, emi
       retried: result.retried,
       code: allowCode,
       escalated,
+      photos: photos?.places.length ?? 0,
     });
     const escalate = escalationOffer(result, { allowCode, escalated });
     return {
       success: true,
       data: {
-        reply: result.reply,
+        reply: photoReply(result, photos, turn.message, turn.uiLocale),
         ops: result.ops,
         applied: result.summary,
         rejected: result.rejected.map(({ index, code }) => ({ index, code })),
         previews,
         creditsUsed,
-        ...(escalate && { escalate }),
+        ...(escalate && !photos && { escalate }),
+        ...(photos && { photos }),
       },
     };
   } catch (error) {

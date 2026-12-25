@@ -28,6 +28,9 @@ const mocks = vi.hoisted(() => ({
   pendingActionOf: vi.fn(),
   revalidate: vi.fn(),
   collectUntranslated: vi.fn(),
+  /** The store's categories, read by seller and store. */
+  categories: vi.fn(async (): Promise<unknown[]> => []),
+  searchPexels: vi.fn(async (): Promise<unknown> => ({ photos: [], hasMore: false })),
   /** `DRAG_DROP_AI_AVAILABLE`: the editor's AI translation; the translate card shows only while it is on. */
   dragDropAi: true,
   /** `EDIT_WITH_AI_AVAILABLE`: on for these tests, so the action paths run; the "off in code" test turns it off. */
@@ -95,6 +98,8 @@ vi.mock("./edit-with-ai-agent.server", () => ({
     input.route === "brand" ? `media: ${input.images.map((i) => i.path).join(" ")}` : `photos: ${input.images.map((i) => i.src).join(" ")}`,
   toProposalView: (p: unknown) => p,
 }));
+vi.mock("@/app/[locale]/(main)/stores/[storeId]/products/categories-brands/taxonomy-shared.server", () => ({ loadCategoryNodes: mocks.categories }));
+vi.mock("@/lib/stock-photos/pexels.server", () => ({ pexelsConfigured: () => true, searchPexels: mocks.searchPexels }));
 vi.mock("../../editor-entry.lib", () => ({
   get EDIT_WITH_AI_AVAILABLE() {
     return mocks.available;
@@ -280,6 +285,77 @@ describe("editWithAiTurn", () => {
       expect(call.mediaResolution).toBe("low");
       expect(call.content[0].text).toContain(`1. ${PHOTO}`);
       expect(await editWithAiTurn(STORE_ID, input())).toMatchObject({ success: true, data: { creditsUsed: 1 } });
+    });
+  });
+
+  describe("photos to tap (F-142, owner 2026-12-25)", () => {
+    const CATS = [
+      { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", parentId: null, position: 0, name: "Dresses", nameAr: "فساتين" },
+      { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", parentId: null, position: 1, name: "Bags", nameAr: "شنط" },
+    ];
+    const HOW_TO = "أهلاً بك! عشان تغير صور الأقسام، تقدر تروح لإعدادات قسم \"الأقسام\" في القائمة الجانبية";
+    const stock = (id: number) => ({ id: String(id), thumbUrl: `https://images.pexels.com/photos/${id}/a.jpg`, previewUrl: "", width: 1, height: 1, alt: "", avgColor: null, photographer: "Sam", pageUrl: "https://www.pexels.com/photo/1/" });
+    const list = { id: "s-list", sectionId: "custom-section", version: 1, props: {}, componentTree: [{ id: "n-lroot", type: "section", props: { label: "تسوق حسب النوع" }, children: [{ id: "n-cats", type: "categoryList", props: { level: "all" }, children: [] }] }] };
+    const ask = (extra: Record<string, unknown> = {}) => editWithAiTurn(STORE_ID, input({ message: "غير صور الأقسام", uiLocale: "ar", attachments: [], ...extra }));
+    beforeEach(() => {
+      mocks.verify.mockResolvedValue({ ok: true, images: [], files: [], recorded: false });
+      mocks.categories.mockResolvedValue(CATS);
+      let id = 1;
+      mocks.searchPexels.mockImplementation(async () => ({ photos: Array.from({ length: 8 }, () => stock(id++)), hasMore: false }));
+      mocks.getStoreForEditor.mockImplementation(async () => {
+        const data = editorData();
+        data.pages[0]!.draftContent.sections.push(list as never);
+        return data;
+      });
+      mocks.generateStructured.mockResolvedValue({ object: { reply: HOW_TO, ops: [] }, cached: false });
+    });
+
+    it("the owner's request gets photos for each category, one model call, no greeting and no instructions", async () => {
+      const result = await ask();
+      if (!result.success) throw new Error(result.error);
+      expect(mocks.generateStructured).toHaveBeenCalledTimes(1);
+      expect(result.data).toMatchObject({ route: "site", siteChanges: null, creditsUsed: 1, reply: "اختار صورة من دول، أو ارفع صورتك." });
+      const [card] = result.data.cards;
+      if (card?.kind !== "pick_photos") throw new Error("no card");
+      expect(card.photos.pageId).toBe(PAGE_ID);
+      expect(card.photos.places.map((p) => [p.slot, p.label, p.photos.length])).toEqual(CATS.map((c) => [{ kind: "category", categoryId: c.id }, c.nameAr, 6]));
+      expect(mocks.searchPexels).toHaveBeenCalledWith("dresses", 1);
+      expect(mocks.refundAiCredit).not.toHaveBeenCalled();
+      // The categories are read for this seller and this store.
+      expect(mocks.categories).toHaveBeenCalledWith(expect.objectContaining({ storeId: STORE_ID, sellerId: expect.any(String) }));
+    });
+
+    it("with no photos to show, the reply asks for an upload only", async () => {
+      mocks.searchPexels.mockRejectedValue(new Error("down"));
+      expect(await ask()).toMatchObject({ success: true, data: { reply: "ارفع صورتك من هنا.", cards: [{ kind: "pick_photos" }], creditsUsed: 1 } });
+    });
+
+    it("a photo the seller attached is the first one to tap", async () => {
+      mocks.verify.mockResolvedValue({ ok: true, images: [{ path: "s/t/new.jpg", src: PHOTO, label: "photo 1" }], files: [], recorded: true });
+      const result = await ask({ attachments: [{ kind: "image", path: "s/t/new.jpg" }] });
+      const card = result.success ? result.data.cards[0] : null;
+      if (card?.kind !== "pick_photos") throw new Error("no card");
+      expect(card.photos.places[0]!.photos[0]).toEqual({ kind: "media", path: "s/t/new.jpg", thumbUrl: PHOTO });
+    });
+
+    it("a selected section's photo: straight to that section, with the model's own search", async () => {
+      mocks.generateStructured.mockResolvedValue({ object: { reply: "اختار صورة.", ops: [], photos: [{ sectionId: "s-hero", nodeId: "n-img", settingId: null, blockId: null, categoryId: null, query: "winter coat" }] }, cached: false });
+      const result = await ask({ message: "غيّر الصورة", target: { kind: "page", sectionId: "s-hero" } });
+      expect(mocks.generateStructured).toHaveBeenCalledTimes(1);
+      expect(result).toMatchObject({ success: true, data: { cards: [{ kind: "pick_photos", photos: { part: "page", places: [{ slot: { kind: "node", sectionId: "s-hero", nodeId: "n-img" } }] } }] } });
+      expect(mocks.searchPexels).toHaveBeenCalledWith("winter coat", 1);
+    });
+
+    it("staff who can't change categories get no card and pay nothing", async () => {
+      mocks.resolveStaffStore.mockImplementation(async () => ({ actor: { userId: "staff-1", kind: "staff", role: "website", permissions: ["website.manage", "media.manage"] }, seller: { sellerId: "owner-1", userId: "staff-1" }, store: { id: STORE_ID, name: "x" } }));
+      expect(await ask()).toMatchObject({ success: true, data: { cards: [], creditsUsed: 0, reply: expect.stringContaining("صاحب المتجر") } });
+      expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
+      mocks.resolveStaffStore.mockImplementation(async () => null);
+    });
+
+    it("takes the greeting off the router's answer too", async () => {
+      mocks.generateStructured.mockResolvedValue({ object: { route: "none", reply: "Hi there! What should I change?", target: null, sectionId: null, scope: null }, cached: false });
+      expect(await ask({ message: "hmm" })).toMatchObject({ success: true, data: { reply: "What should I change?" } });
     });
   });
 
@@ -918,16 +994,16 @@ describe("editWithAiTurn", () => {
     it("a question emits reading and streams the reply as growth only", async () => {
       mocks.verify.mockResolvedValue({ ok: true, images: [], files: [], recorded: false });
       mocks.generateStructured.mockImplementation(async (args: { onPartial?: (p: unknown) => void }) => {
-        args.onPartial?.({ reply: "Hel" });
-        args.onPartial?.({ reply: "Hello th" });
+        args.onPartial?.({ reply: "The" });
+        args.onPartial?.({ reply: "The title" });
         args.onPartial?.({ reply: "Other" });
-        return { object: { reply: "Hello there", suggestions: [] }, cached: false };
+        return { object: { reply: "The title there", suggestions: [] }, cached: false };
       });
       const events: AgentEvent[] = [];
       const result = await runEditWithAiSurface(STORE_ID, input({ message: "review my page, what should I improve?", attachments: [] }), (e) => events.push(e));
-      expect(result).toMatchObject({ success: true, data: { route: "advice", reply: "Hello there" } });
+      expect(result).toMatchObject({ success: true, data: { route: "advice", reply: "The title there" } });
       expect(stepsOf(events)).toEqual(["reading"]);
-      expect(events.filter((e) => e.type === "reply_delta").map((e) => (e as { text: string }).text)).toEqual(["Hel", "lo th"]);
+      expect(events.filter((e) => e.type === "reply_delta").map((e) => (e as { text: string }).text)).toEqual(["The", " title"]);
     });
 
     it("a store-data turn emits reading, then proposing before the agent runs", async () => {

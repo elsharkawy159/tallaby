@@ -7,6 +7,7 @@ sources:
   - apps/dashboard/app/[locale]/(builder)/stores/[storeId]/editor/ai/edit-with-ai-panel.client.tsx
   - apps/dashboard/app/[locale]/(builder)/stores/[storeId]/editor/ai/server/edit-with-ai-turn.server.ts
   - packages/store-editor/src/shell/editor-assistant.client.tsx
+  - packages/store-editor/src/ai-chat/ai-photo-card.client.tsx
 ---
 
 الصفحة من جانبين: محادثة، ومتجرك. تكتب ما تريد فيتغيّر أمامك. لا يرى الزوار شيئًا قبل النشر.
@@ -33,6 +34,13 @@ sources:
 - «استخدم هذه الصورة أعلى الصفحة.»
 - «أضف قسمًا مثل هذه الصورة.»
 - «اجعل هذه الصورة شعار المتجر.»
+
+ليس لديك صورة؟ اكتب «غيّر صورة هذا القسم» أو «غيّر صور الأقسام». يعرض عليك الذكاء الاصطناعي صورًا مجانية في المحادثة:
+
+1. اضغط صورة لتظهر في موقعك. اضغط صورة أخرى لتغييرها.
+2. أو اضغط **ارفع صورتك** لاستخدام صورة من عندك.
+
+صورة قسم المنتجات تظهر لزوارك فور اختيارها. باقي الصور تنتظر حتى تنشر.
 
 يمكنك إضافة 6 صور أو ملفات إلى الرسالة. ينظر الذكاء الاصطناعي إلى أول 3 صور.
 

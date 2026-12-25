@@ -243,6 +243,7 @@ describe("the chat panel", () => {
     refreshData: noop,
     showCanvas: noop,
     showChange: noop,
+    placePhoto: async () => ({ ok: true as const }),
     ...patch,
   });
   const panel = (api: EditorAssistantApi, credits: number | null = 12, stored?: string) => {

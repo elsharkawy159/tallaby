@@ -63,12 +63,23 @@ describe("editor agent system prompt", () => {
     // +500 for the code-section settings ops (F-146e): a value change on a code section no longer sends or rewrites its file.
     // +320 for every screen size (tablets and computers, mobile overrides with desktop layout changes): sections the AI made looked like phone pages on computers.
     // +270 for requests with several parts (F-153): the reply says what is left instead of dropping it.
-    expect(plain.length).toBeLessThan(8070);
+    // +250 for short replies with no greeting that act instead of explaining (owner, 2026-12-25).
+    expect(plain.length).toBeLessThan(8320);
     // +300 for patch_code_section (F-142f): its line pays for itself on the first small edit that skips a whole file.
     // +600 for the code-section settings ops (F-146e), as above.
     // +550 for the motion marks code may write (F-148a): one line instead of sections that hand-roll motion the cleaner strips.
     // +830 for the every-screen-size recipe (container, breakpoints, fluid sizes, grid columns per screen), which the look check now enforces: one line costs less than the retry it saves.
-    expect(withCode.length).toBeLessThan(20_070);
+    expect(withCode.length).toBeLessThan(20_320);
+    for (const prompt of [withCode, plain]) {
+      expect(prompt).toContain("no greeting");
+      expect(prompt).toContain("Do it, don't explain it");
+      expect(prompt).not.toContain("photos\": one row");
+    }
+    // The photo rules are added only on a host that shows photos to tap.
+    const photos = buildEditorAgentSystemPrompt({ allowCode: true, photos: true });
+    expect(photos.startsWith(withCode)).toBe(true);
+    expect(photos).toContain("Never answer with how to change a photo");
+    expect(photos.length - withCode.length).toBeLessThan(1700);
   });
 
   it("offers add_library_section only on a turn with ready sections, never without code, and never add_kit_section", () => {

@@ -16,6 +16,7 @@ import { joinSectionFile } from "../code/section-file";
 import type { CodeNodeProps } from "../code/code-node";
 import { kitEntry, kitFile, libraryAddition, pickKitCandidates } from "./kit-catalog";
 import { cleanAgentReply, cleanAgentSuggestions, toSectionOpCandidate, type EditorAgentModelOutput } from "./model-output";
+import { fallbackPhotoAsks, photoAsksOf, type AgentPhotoAsk } from "./photo-slots";
 import { buildEditorAgentSystemPrompt, buildEditorAgentTurnText, isPageScopeTurn, type EditorAgentTurnText } from "./prompt.lib";
 import { serializePageSections } from "./serialize";
 import { sectionDisplayName } from "./site-outline";
@@ -54,6 +55,8 @@ export type EditorAgentTurnRequest = Omit<EditorAgentTurnText, "previousIssues" 
    * for that colour). A throw, or no answer within `LOOK_CHECK_TIMEOUT_MS`, counts as no issues.
    */
   checkRendered?: (nodes: EditorAgentCodeNode[]) => Promise<AgentIssue[]>;
+  /** The host shows photos to tap (`photoAsks`): the model may ask for them. Default false (the Code Editor). */
+  photos?: boolean;
   /** The store's industry, for the photo slots of a library entry `add_library_section` inserts (optional). */
   industry?: string;
 };
@@ -76,6 +79,8 @@ export type EditorAgentTurnResult = {
   content: { sections: SectionInstance[] };
   /** The code elements the applied ops wrote, for the canvas previews. */
   codeNodes: EditorAgentCodeNode[];
+  /** Places the seller wants a photo in, checked against what the model was shown; the host shows photos for them. */
+  photoAsks: AgentPhotoAsk[];
   modelCalls: number;
   retried: boolean;
 };
@@ -85,6 +90,8 @@ const MAX_RETRY_ISSUES_BYTES = 3 * 1024;
 export { buildEditorAgentSystemPrompt, buildEditorAgentTurnText, EDITOR_AGENT_FEATURE, MAX_AGENT_IMAGES, type EditorAgentImage } from "./prompt.lib";
 export { cleanAgentReply, cleanAgentSuggestions, editorAgentModelOutputSchema, editorAgentModelOutputWithSuggestionsSchema, MAX_AGENT_SUGGESTION_LENGTH, MAX_AGENT_SUGGESTIONS, type EditorAgentModelOutput } from "./model-output";
 export { pageLine, type EditorAgentPage } from "./prompt.lib";
+export { cleanPhotoQuery, isPhotoRequest, photoSectionOf, pickedCategories, sectionCategoryPick, type AgentCategory, type AgentPhotoAsk, type AgentPhotoSlot } from "./photo-slots";
+export { stripReplyGreeting } from "./reply-text";
 export { MAX_PAGE_PROMPT_BYTES, serializePageSections } from "./serialize";
 export { lookChecks, type LookCheckInput, type LookIssue } from "./look-checks";
 export { MAX_SITE_OUTLINE_SECTIONS, sectionDisplayName, serializeSiteOutline, siteOutline, siteOutlineEntry, type SiteOutlineEntry } from "./site-outline";
@@ -250,7 +257,7 @@ export async function runEditorAgentTurn(input: EditorAgentTurnRequest, deps: { 
     input.allowCode && input.target.kind === "page" && (!input.allowedOps || input.allowedOps.includes("add_library_section") || input.allowedOps.includes("add_kit_section"));
   const kitCandidates = kitsAllowed ? pickKitCandidates(input.message).map((entry) => entry.id) : [];
   const req: EditorAgentTurnRequest = { ...input, kitCandidates };
-  const system = buildEditorAgentSystemPrompt({ allowCode: req.allowCode, ...(req.allowedOps && { allowedOps: req.allowedOps }), kits: kitCandidates.length > 0 });
+  const system = buildEditorAgentSystemPrompt({ allowCode: req.allowCode, ...(req.allowedOps && { allowedOps: req.allowedOps }), kits: kitCandidates.length > 0, ...(req.photos && { photos: true }) });
   // Page scope is decided here, from what the model is shown: the host can't raise the op cap without it.
   const pageScope = isPageScopeTurn(req);
   const shown = pageScope ? serializePageSections(req.pageSections!, req.store.defaultLocale) : null;
@@ -314,6 +321,8 @@ export async function runEditorAgentTurn(input: EditorAgentTurnRequest, deps: { 
   const sectionNames = new Map([...req.content.sections, ...result.content.sections].map((s) => [s.id, sectionDisplayName(s, req.uiLocale)]));
   const codeNodes = codeNodesOf(result);
 
+  const photoAsks = req.photos ? photoAsksFor(kept.output) : [];
+
   return {
     reply: cleanAgentReply(kept.output.reply),
     suggestions: cleanAgentSuggestions(kept.output.suggestions),
@@ -329,7 +338,20 @@ export async function runEditorAgentTurn(input: EditorAgentTurnRequest, deps: { 
     rejected: result.rejected.map(({ index, code, issues }) => ({ index, code, ...(issues && { issues }) })),
     content: result.content,
     codeNodes,
+    photoAsks,
     modelCalls,
     retried,
   };
+
+  /** Only sections the model read, as they are after the ops: the targeted one, or on a page turn the ones shown. */
+  function photoAsksFor(output: EditorAgentModelOutput): AgentPhotoAsk[] {
+    const readIds = new Set(shown ? [...shown.editableIds, ...shown.settingsOnlyIds] : req.section ? [req.section.id] : []);
+    const read = result.content.sections.filter((s) => readIds.has(s.id));
+    const categories = req.categories ?? [];
+    const asked = photoAsksOf(output.photos, { sections: read, categories, uiLocale: req.uiLocale });
+    if (asked.length || result.applied.length || (req.images?.length && !categories.length)) return asked;
+    // The model only talked about it: code still shows the places, when the request is clearly for photos of one section.
+    const section = read.find((s) => s.id === req.section?.id);
+    return section ? fallbackPhotoAsks(req.message, { section, categories, uiLocale: req.uiLocale }) : [];
+  }
 }

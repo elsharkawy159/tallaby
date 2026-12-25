@@ -612,8 +612,8 @@ describe("suggestions", () => {
   });
 
   it("the dock's schema has no suggestions; the Edit with AI one adds a flat nullable list", () => {
-    expect(Object.keys(editorAgentModelOutputSchema.shape)).toEqual(["reply", "ops"]);
-    expect(Object.keys(editorAgentModelOutputWithSuggestionsSchema.shape)).toEqual(["reply", "ops", "suggestions"]);
+    expect(Object.keys(editorAgentModelOutputSchema.shape)).toEqual(["reply", "ops", "photos"]);
+    expect(Object.keys(editorAgentModelOutputWithSuggestionsSchema.shape)).toEqual(["reply", "ops", "photos", "suggestions"]);
     expect(editorAgentModelOutputWithSuggestionsSchema.safeParse({ reply: "x", ops: [], suggestions: null }).success).toBe(true);
     expect(editorAgentModelOutputWithSuggestionsSchema.safeParse({ reply: "x", ops: [], suggestions: ["a"] }).success).toBe(true);
   });
@@ -805,5 +805,55 @@ describe("runEditorAgentTurn: a targeted Liquid section (F-146e)", () => {
     // The library tag survives a settings change (the code is the same).
     expect(result.content.sections[0]!.source).toBe(section.source);
     expect(callModel).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("photos to tap (F-142, owner 2026-12-25)", () => {
+  const list: SectionInstance = {
+    id: "s-list",
+    sectionId: "custom-section",
+    version: 1,
+    props: {},
+    componentTree: [{ id: "l-root", type: "section", props: { label: "الأقسام" }, children: [{ id: "l-cats", type: "categoryList", props: { level: "all" }, children: [] }] }],
+  };
+  const categories = [{ id: "11111111-1111-4111-8111-111111111111", name: "Dresses", nameAr: "فساتين" }, { id: "22222222-2222-4222-8222-222222222222", name: "Bags", nameAr: "شنط" }];
+  const req = (extra: Partial<EditorAgentTurnRequest> = {}): EditorAgentTurnRequest => ({
+    message: "غير صور الأقسام",
+    uiLocale: "ar",
+    contentLocale: "ar",
+    target: { kind: "page", sectionId: "s-list" },
+    section: list,
+    outline: [{ id: "s-list", name: "الأقسام", kind: "tree" }],
+    history: [],
+    store: { name: "متجري", defaultLocale: "ar", locales: ["ar", "en"] },
+    allowCode: false,
+    content: { sections: [list] },
+    maxModelCalls: 2,
+    photos: true,
+    categories,
+    ...extra,
+  });
+  const HOW_TO = "أهلاً بك! عشان تغير صور الأقسام، تقدر تروح لإعدادات القسم.";
+
+  it("shows the model the categories and returns the places it asks for", async () => {
+    const callModel = vi.fn(async (_: { system: string; text: string }) => ({ reply: "اختار صورة لكل قسم، أو ارفع صورتك.", ops: [], photos: [{ sectionId: null, nodeId: null, settingId: null, blockId: null, categoryId: "c2", query: "leather bags" }] }));
+    const result = await runEditorAgentTurn(req(), { callModel });
+    expect(callModel.mock.calls[0]![0].text).toContain('- c1 | "فساتين / Dresses"');
+    expect(callModel.mock.calls[0]![0].system).toContain("one tap puts one on the site");
+    expect(result.photoAsks).toEqual([{ slot: { kind: "category", categoryId: categories[1]!.id }, label: "شنط", query: "leather bags" }]);
+    expect(result.ops).toEqual([]);
+  });
+
+  it("the model only explains (the owner's case): code still returns every category, and no greeting", async () => {
+    const result = await runEditorAgentTurn(req(), { callModel: async () => ({ reply: HOW_TO, ops: [] }) });
+    expect(result.photoAsks.map((a) => a.label)).toEqual(["فساتين", "شنط"]);
+    expect(result.reply).not.toContain("أهلاً");
+  });
+
+  it("nothing on a host without photos, for another request, or for a section the model wasn't shown", async () => {
+    const photo = { sectionId: "s-hidden", nodeId: "x", settingId: null, blockId: null, categoryId: null, query: "x y" };
+    const answer = { callModel: async () => ({ reply: HOW_TO, ops: [], photos: [photo] }) };
+    expect((await runEditorAgentTurn(req({ photos: false }), answer)).photoAsks).toEqual([]);
+    expect((await runEditorAgentTurn(req({ message: "make it blue" }), answer)).photoAsks).toEqual([]);
   });
 });

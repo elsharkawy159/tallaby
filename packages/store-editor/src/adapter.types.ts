@@ -24,6 +24,7 @@ import type { ProductDetail } from "@workspace/store-sections/render";
 import type { TemplateActionResult, TemplatePreviewView } from "./templates.dto";
 import type { EditorLinkOverrides } from "./lib/editor-links.lib";
 import type { AiChatTransport } from "./ai-chat/ai-chat.types";
+import type { AiPhotoCard, AiPhotoHost } from "./lib/ai-photos.lib";
 import type { ReactNode } from "react";
 
 export type { EditorLinkOverrides, EditorLinks } from "./lib/editor-links.lib";
@@ -188,6 +189,8 @@ export type EditorAgentTurnView = {
   creditsUsed: number;
   /** Set when the code was refused and a retry with the stronger AI is offered, at this price in points (F-142i). */
   escalate?: { points: number };
+  /** Places the seller wants a photo in, with photos to tap (F-142). */
+  photos?: AiPhotoCard;
 };
 
 /**
@@ -274,6 +277,8 @@ export type EditorAdapter = {
     transport?: AiChatTransport<EditorAgentTurnView>;
     /** Open the chat, its message box focused, when the editor opens (F-146g: the dashboard's "Edit website with AI"). Once per editor. */
     openOnStart?: boolean;
+    /** Stores the photo tapped on a reply's photo card (`EditorAgentTurnView.photos`). Absent = the card isn't shown. */
+    photos?: AiPhotoHost;
   };
 
   // Optional groups; present iff the matching capability is true.

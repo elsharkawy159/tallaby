@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ArrowUpRight, Check, Eye, FileSpreadsheet, Languages, Loader2, ShieldAlert } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { SOCIAL_PLATFORMS } from "@workspace/store-sections/social";
+import { AiPhotoCard, type AiPhotoCardProps } from "@workspace/store-editor/ai-chat";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { SellerButton } from "@/components/seller-ui";
@@ -70,6 +71,7 @@ export function ReplyExtra({
   onConfirm,
   onCancel,
   onTranslate,
+  onPlacePhoto,
   onSeeChange,
 }: {
   view: EditWithAiView;
@@ -78,6 +80,8 @@ export function ReplyExtra({
   onCancel: (actionId: string) => void;
   /** Runs the site translation a `translate_site` card offers; without it the card isn't shown. */
   onTranslate?: () => Promise<TranslateOutcome>;
+  /** Puts a photo of a `pick_photos` card on the site; without it the card isn't shown. */
+  onPlacePhoto?: (card: AiPhotoCardProps["card"], ...args: Parameters<AiPhotoCardProps["onPlace"]>) => ReturnType<AiPhotoCardProps["onPlace"]>;
   /** Below `lg`, where the chat covers the preview: opens it at what this reply changed. */
   onSeeChange?: () => void;
 }) {
@@ -117,6 +121,8 @@ export function ReplyExtra({
       {view.cards.map((card, i) =>
         card.kind === "translate_site" ? (
           onTranslate ? <TranslateCard key={`translate-${i}`} card={card} onTranslate={onTranslate} /> : null
+        ) : card.kind === "pick_photos" ? (
+          onPlacePhoto ? <AiPhotoCard key={`photos-${i}`} card={card.photos} onPlace={(slot, choice) => onPlacePhoto(card.photos, slot, choice)} /> : null
         ) : card.kind === "open_builder" ? (
           <BuilderCard key={`builder-${i}`} card={card} />
         ) : (

@@ -7,6 +7,7 @@ sources:
   - apps/dashboard/app/[locale]/(builder)/stores/[storeId]/editor/ai/edit-with-ai-panel.client.tsx
   - apps/dashboard/app/[locale]/(builder)/stores/[storeId]/editor/ai/server/edit-with-ai-turn.server.ts
   - packages/store-editor/src/shell/editor-assistant.client.tsx
+  - packages/store-editor/src/ai-chat/ai-photo-card.client.tsx
 ---
 
 The page has two sides: a chat, and your store. You write what you want, and it changes in front of you. Visitors see nothing until you publish.
@@ -33,6 +34,13 @@ Attach a photo, paste it, or Drag & Drop it into the chat. Then say what it is f
 - “Use this photo at the top of the page.”
 - “Add a section like this screenshot.”
 - “Make this our logo.”
+
+No photo of your own? Write “change this section’s photo” or “change the category photos”. The AI shows you free photos in the chat:
+
+1. Tap a photo to put it on your site. Tap another one to change it.
+2. Or press **Upload your photo** to use your own.
+
+A category photo shows to your visitors as soon as you choose it. Other photos wait until you publish.
 
 You can add up to 6 photos or files to a message. The AI looks at the first 3 photos.
 

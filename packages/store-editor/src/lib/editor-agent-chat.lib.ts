@@ -19,7 +19,9 @@ import { createAiChatStore } from "../ai-chat/ai-chat.store";
 import type { AiChatConfig, AiChatHistoryEntry, AiChatStore, AiChatTransport } from "../ai-chat/ai-chat.types";
 import type { EditorStore } from "../state/editor.store";
 import { codePreviewInput, type CodePreviewRunner, type CodePreviewTarget } from "../code/code-preview.lib";
+import { photoSectionOf, type AgentPhotoSlot } from "@workspace/store-sections/agent-photos";
 import { agentOutline, type AgentMention } from "./editor-agent.lib";
+import { announceStoreData, draftHasPhotoSlot, drawsCategories, photoTarget, placeAiPhotoChoice, type AiPhotoCard, type AiPhotoChoice, type AiPhotoError, type AiPhotoHost } from "./ai-photos.lib";
 import { getInstance } from "./editor-selection.lib";
 
 /** The canvas's code preview engine (from `useCodePreview`), when the host previews code. */
@@ -68,7 +70,9 @@ export function buildAgentTurnInput(
   const s = editor.getState();
   const page = s.pages.find((p) => p.id === s.activePageId) ?? s.pages[0];
   if (!page) return null;
-  const ref = turn.mention?.ref ?? null;
+  // "Change the categories' photos" with nothing selected: the section it names, since a page turn sends no section to change.
+  const named = turn.mention ? null : photoSectionOf(turn.message, page.content.sections);
+  const ref = turn.mention?.ref ?? (named ? { target: "page" as const, sectionId: named } : null);
   const instance = ref ? getInstance({ content: page.content, header: s.header, footer: s.footer }, ref) : null;
   const target: AgentTarget =
     ref && instance ? (ref.target === "page" ? { kind: "page", sectionId: ref.sectionId } : { kind: ref.target }) : { kind: "page" };
@@ -86,6 +90,29 @@ export function buildAgentTurnInput(
       history: turn.history,
     },
   };
+}
+
+/** Puts a photo chosen on a reply's photo card in its place: one undo step, or the category's own photo. */
+export function placeAgentPhoto(
+  editor: EditorStore,
+  host: AiPhotoHost,
+  card: AiPhotoCard,
+  slot: AgentPhotoSlot,
+  choice: AiPhotoChoice,
+  preview: AgentPreviewSink,
+): Promise<{ ok: true } | { ok: false; error: AiPhotoError }> {
+  return placeAiPhotoChoice(slot, choice, {
+    host,
+    exists: (s) => draftHasPhotoSlot(editor, card, s),
+    apply: (op) => {
+      const s = editor.getState();
+      return !applyAgentTurn(editor, { pageId: card.pageId ?? s.activePageId, target: photoTarget(card, slot), contentLocale: s.locale }, { ops: [op], applied: [], previews: {} }, preview).stale;
+    },
+    refreshCategories: () => {
+      preview?.runner.redraw(drawsCategories);
+      announceStoreData();
+    },
+  });
 }
 
 /** The host's server action as a (non-streaming) transport: one result or one error. */

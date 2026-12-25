@@ -820,3 +820,12 @@ describe("where the chat is kept", () => {
     expect(() => blocked.setItem("k", "x")).not.toThrow();
   });
 });
+
+it("a stored photo card comes back with known places and photos only", () => {
+  const slot = { kind: "node", sectionId: "s-hero", nodeId: "n-img" };
+  const photo = { kind: "stock", id: "1", thumbUrl: "https://images.pexels.com/1.jpg", alt: "", photographer: "Sam", pageUrl: "https://www.pexels.com/photo/1/" };
+  const card = { kind: "pick_photos", photos: { part: "page", pageId: null, places: [{ slot, label: "Hero", photos: [photo, { ...photo, thumbUrl: "https://evil.example/1.jpg" }] }] } };
+  expect(normalizeView({ cards: [card, { kind: "pick_photos", photos: { places: [{ slot: { kind: "x" } }] } }, { kind: "pick_photos" }] }).cards).toEqual([
+    { kind: "pick_photos", photos: { part: "page", pageId: null, places: [{ slot, label: "Hero", photos: [photo] }] } },
+  ]);
+});
