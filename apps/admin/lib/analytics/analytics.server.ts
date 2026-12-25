@@ -1,22 +1,19 @@
 // Deliberately NOT "use server": read only by Server Components on /analytics.
+//
+// One loader per tab, so only the open tab's queries run. GMV, orders and the
+// average order come from the overview's getOverviewTrend, and everything else
+// counts the same EGP orders (counted-order.lib.ts).
 
 import { db } from '@workspace/db'
 import { sql } from 'drizzle-orm'
 import { getAdminUser } from '@/actions/auth'
 import { runLimited, toNumber } from './analytics.lib'
 import { buildBuyerKpis, fillBuyerPoints } from './buyers.lib'
+import { COUNTED_EGP_ORDER as COUNTED } from './counted-order.lib'
 import { kpi, sharePercent } from './overview.lib'
-import { bucketOf, cur, either, EXCLUDED, periodBounds, prv, rows } from './overview.server'
+import { bucketOf, cur, either, periodBounds, prv, rows } from './overview.server'
 import type { BuyerAnalytics, CategorySales, TopProduct, TopStore } from './analytics.types'
 import type { OverviewKpi, OverviewPeriod } from './overview.types'
-
-/**
- * Loaders of /analytics, one per tab, so only the open tab's queries run. GMV,
- * orders and the average order come from the overview's getOverviewTrend, and
- * everything else counts the same orders: not a test, EGP, not cancelled,
- * refunded or returned.
- */
-const COUNTED = sql`NOT o.is_test AND coalesce(o.currency, 'EGP') = 'EGP' AND o.status NOT IN ${EXCLUDED}`
 
 /** Registered shoppers who joined: guests and sellers are left out (same rule as the sidebar badge). */
 export async function getNewCustomers (period: OverviewPeriod): Promise<OverviewKpi> {

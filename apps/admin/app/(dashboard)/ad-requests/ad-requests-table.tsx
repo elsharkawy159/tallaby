@@ -5,7 +5,7 @@ import { formatCurrency } from "@workspace/lib";
 import { AD_STATUS_TRANSITIONS, type AdRequestStatus } from "@workspace/lib/admin";
 import type { AdminAdRequestRow } from "@workspace/lib/admin/server";
 import { AdminTable, type AdminTableColumn } from "../_components/admin-table/admin-table";
-import { ReasonActionButton } from "../_components/dialogs/reason-action.client";
+import { ConfirmAction } from "@/components/admin-ui";
 import { formatAdminDate } from "../stores/stores.lib";
 import { adStatusAction, retryAdRefundAction } from "./ad-requests.server";
 
@@ -104,7 +104,7 @@ export function AdRequestsTable({ rows, showSeller = true }: { rows: AdminAdRequ
             actions: (
               <div className="flex flex-wrap justify-end gap-2">
                 {AD_STATUS_TRANSITIONS[row.status].map((next) => (
-                  <ReasonActionButton
+                  <ConfirmAction
                     key={next}
                     label={ACTION_LABELS[next]}
                     title={`${ACTION_LABELS[next]} this request?`}
@@ -121,7 +121,7 @@ export function AdRequestsTable({ rows, showSeller = true }: { rows: AdminAdRequ
                   />
                 ))}
                 {wallet && row.status === "rejected" && !row.refunded && (
-                  <ReasonActionButton
+                  <ConfirmAction
                     label="Retry refund"
                     title="Retry refund"
                     reasonRequired={false}

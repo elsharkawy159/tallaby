@@ -23,7 +23,8 @@ import {
 } from '@/actions/notifications'
 import { createClient } from '@/supabase/client'
 import { AdminPushToggle } from './admin-push-toggle'
-import { describeAdminNotification, relativeTime } from './notification-bell.lib'
+import { ago } from '@/components/admin-ui/format'
+import { describeAdminNotification } from './notification-bell.lib'
 
 type Feed = NotificationFeed<AdminNotificationType>
 
@@ -218,7 +219,7 @@ function NotificationRow({
         <span className={cn('block text-sm', isNew && 'font-semibold')}>{title}</span>
         {body && <span className="block truncate text-xs text-muted-foreground">{body}</span>}
         <time dateTime={item.createdAt} className="mt-0.5 block text-[11px] text-muted-foreground">
-          {relativeTime(item.createdAt)}
+          {ago(item.createdAt)}
         </time>
       </span>
     </>

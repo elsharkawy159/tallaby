@@ -1,46 +1,22 @@
-import { Badge } from "@workspace/ui/components/badge";
-import { cn } from "@workspace/ui/lib/utils";
 import type { IntegrationProvider } from "@workspace/lib/integrations";
+import { dateTime } from "@/components/admin-ui/format";
+import { StatusBadge } from "@/components/admin-ui/pill";
 
-const SITE_CLASSES: Record<string, string> = {
-  published: "bg-green-100 text-green-900 border-green-200",
-  draft: "bg-gray-100 text-gray-800 border-gray-200",
-  unpublished: "bg-amber-100 text-amber-900 border-amber-200",
-};
-
-const STORE_CLASSES: Record<string, string> = {
-  active: "bg-green-100 text-green-900 border-green-200",
-  archived: "bg-gray-100 text-gray-800 border-gray-200",
-  suspended: "bg-red-100 text-red-900 border-red-200",
-};
-
+/** The kit's badge under this module's older names (store and integration pages). */
 export function SiteStatusBadge({ status }: { status: string }) {
-  return (
-    <Badge variant="outline" className={cn("font-normal capitalize", SITE_CLASSES[status])}>
-      {status}
-    </Badge>
-  );
+  return <StatusBadge kind="site" status={status} />;
 }
 
+/** Nothing for an active store: only the exception is worth a badge. */
 export function StoreStatusBadge({ status }: { status: string }) {
-  if (status === "active") return null;
-  return (
-    <Badge variant="outline" className={cn("font-normal capitalize", STORE_CLASSES[status])}>
-      {status}
-    </Badge>
-  );
+  return status === "active" ? null : <StatusBadge kind="store" status={status} />;
 }
 
-export function formatAdminDate(value: string | null | undefined): string {
-  if (!value) return "—";
-  return new Date(value).toLocaleString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+export function IntegrationStatusBadge({ status }: { status: string }) {
+  return <StatusBadge kind="integration" status={status} />;
 }
+
+export const formatAdminDate = dateTime;
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -75,20 +51,6 @@ export const PROVIDER_LABELS: Record<IntegrationProvider, string> & Record<strin
   tallaby_pay: "Tallaby Pay",
   wassalha: "Wassalha (Egypt Post)",
 };
-
-const INTEGRATION_CLASSES: Record<string, string> = {
-  connected: "bg-green-100 text-green-900 border-green-200",
-  error: "bg-red-100 text-red-900 border-red-200",
-  disconnected: "bg-gray-100 text-gray-800 border-gray-200",
-};
-
-export function IntegrationStatusBadge({ status }: { status: string }) {
-  return (
-    <Badge variant="outline" className={cn("font-normal capitalize", INTEGRATION_CLASSES[status])}>
-      {status}
-    </Badge>
-  );
-}
 
 /** A localized jsonb value ({ en, ar }) or plain string → one display string. */
 export function localizedText(value: unknown): string {

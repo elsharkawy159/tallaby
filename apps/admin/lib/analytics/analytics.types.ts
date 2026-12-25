@@ -1,7 +1,7 @@
 import type { OverviewKpi } from './overview.types'
 
 /** `/analytics`. Periods and order rules are the overview's. */
-export const ANALYTICS_TABS = ['sales', 'customers', 'products', 'stores', 'categories'] as const
+export const ANALYTICS_TABS = ['sales', 'customers', 'products', 'stores', 'categories', 'growth'] as const
 export type AnalyticsTab = (typeof ANALYTICS_TABS)[number]
 
 /** One chart bucket: distinct buyers with a counted order in it. */

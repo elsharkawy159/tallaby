@@ -13,6 +13,17 @@ import {
   TableHeader,
   TableRow,
 } from "@workspace/ui/components/table";
+import { EmptyState } from "@/components/admin-ui/empty-state";
+import {
+  BODY_CLASS,
+  EMPTY_CELL_CLASS,
+  HEADER_CLASS,
+  HEADER_ROW_CLASS,
+  ROW_CLASS,
+  TABLE_CLASS,
+  cellClass,
+  headClass,
+} from "@/components/admin-ui/table-style";
 import {
   SORT_PARAM,
   nextSort,
@@ -58,7 +69,10 @@ interface AdminTableProps {
   className?: string;
 }
 
-/** The admin's plain list table: one column config, sortable headers, an empty state. */
+/**
+ * The admin's plain list table: one column config, sortable headers, an empty
+ * state. On a phone each row is a block titled by the first column.
+ */
 export function AdminTable(props: AdminTableProps) {
   return props.sortMode === "url" ? <UrlSortedTable {...props} /> : <ClientSortedTable {...props} />;
 }
@@ -136,9 +150,9 @@ function TableView({
   className?: string;
 }) {
   return (
-    <Table className={className}>
-      <TableHeader>
-        <TableRow>
+    <Table className={cn(TABLE_CLASS, className)}>
+      <TableHeader className={HEADER_CLASS}>
+        <TableRow className={HEADER_ROW_CLASS}>
           {columns.map((column) => {
             const active = sort?.id === column.id ? sort : null;
             const Icon = active ? (active.desc ? ArrowDown : ArrowUp) : ChevronsUpDown;
@@ -146,7 +160,7 @@ function TableView({
               <TableHead
                 key={column.id}
                 aria-sort={active ? (active.desc ? "descending" : "ascending") : undefined}
-                className={cn("whitespace-nowrap", column.align === "end" && "text-right", column.className)}
+                className={headClass(Boolean(column.sortable), cn(column.align === "end" && "text-right", column.className))}
               >
                 {column.sortable
                   ? renderToggle(
@@ -162,21 +176,25 @@ function TableView({
           })}
         </TableRow>
       </TableHeader>
-      <TableBody>
+      <TableBody className={BODY_CLASS}>
         {rows.length ? (
           rows.map((row) => (
-            <TableRow key={row.id} className={row.className}>
-              {columns.map((column) => (
-                <TableCell key={column.id} className={cn(column.align === "end" && "text-right", column.className)}>
-                  {row.cells[column.id]}
+            <TableRow key={row.id} className={cn(ROW_CLASS, row.className)}>
+              {columns.map((column, i) => (
+                <TableCell
+                  key={column.id}
+                  data-label={i > 0 && typeof column.header === "string" && column.header ? column.header : undefined}
+                  className={cellClass(i === 0 ? "title" : "line", cn(column.align === "end" && "text-right tabular-nums", column.className))}
+                >
+                  <div className="min-w-0">{row.cells[column.id]}</div>
                 </TableCell>
               ))}
             </TableRow>
           ))
         ) : (
-          <TableRow>
-            <TableCell colSpan={columns.length} className="h-24 text-center text-muted-foreground">
-              {emptyMessage}
+          <TableRow className="hover:bg-transparent max-sm:block">
+            <TableCell colSpan={columns.length} className={EMPTY_CELL_CLASS}>
+              <EmptyState title={emptyMessage} />
             </TableCell>
           </TableRow>
         )}

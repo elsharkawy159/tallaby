@@ -4,6 +4,23 @@ import { Banknote, Receipt, Repeat, ShoppingCart, UserPlus, Users } from 'lucide
 import { Skeleton } from '@workspace/ui/components/skeleton'
 import { cn } from '@workspace/ui/lib/utils'
 import {
+  AdminTable,
+  Delta,
+  EmptyState,
+  money,
+  Note,
+  number,
+  Panel,
+  PanelBody,
+  PanelHeader,
+  percent,
+  Pill,
+  StatCard,
+  StatGrid,
+  type PillTone
+} from '@/components/admin-ui'
+import { COUNTED_ORDER_NOTE } from '@/lib/analytics/counted-order.lib'
+import {
   getBuyerAnalytics,
   getCategorySales,
   getNewCustomers,
@@ -15,21 +32,8 @@ import { stockState } from '@/lib/analytics/buyers.lib'
 import { sparkSeries } from '@/lib/analytics/overview.lib'
 import { getOverviewTrend } from '@/lib/analytics/overview.server'
 import type { OverviewPeriod } from '@/lib/analytics/overview.types'
-import { AdminTable } from '../_components/admin-table/admin-table'
 import { productHref, storeHref } from '../_components/entity/entity-href.lib'
-import {
-  Delta,
-  Empty,
-  KpiTile,
-  money,
-  Note,
-  num,
-  Panel,
-  PanelBody,
-  PanelHeader,
-  Pill,
-  type PillTone
-} from '../dashboard.ui'
+import { OutcomesPanel } from './growth.sections'
 import { PeriodBars } from './period-bars.client'
 
 /** Sections of /analytics: async Server Components, each streamed by page.tsx behind its own Suspense. */
@@ -38,27 +42,26 @@ interface TabProps {
   period: OverviewPeriod
 }
 
-const grid = 'grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4'
 const cellLink = 'font-semibold hover:text-primary-ink'
 /** One line, cut with an ellipsis, left-aligned in both directions. */
 const cutName = 'block min-w-0 truncate text-left'
-const count = (value: number, one: string) => `${num(value)} ${value === 1 ? one : `${one}s`}`
+const count = (value: number, one: string) => `${number(value)} ${value === 1 ? one : `${one}s`}`
 
 export async function AnalyticsKpis ({ period }: TabProps) {
   const [trend, customers] = await Promise.all([getOverviewTrend(period), getNewCustomers(period)])
   return (
-    <div className={grid}>
-      <KpiTile title="GMV (EGP orders)" icon={Banknote} value={num(trend.gmv.current)} unit="EGP" metric={trend.gmv} spark={sparkSeries(trend.points, 'gmv')} href="/orders" />
-      <KpiTile title="Orders" icon={ShoppingCart} value={num(trend.orders.current)} metric={trend.orders} spark={sparkSeries(trend.points, 'orders')} href="/orders" />
-      <KpiTile title="Average order" icon={Receipt} value={num(trend.averageOrder.current)} unit="EGP" metric={trend.averageOrder} href="/orders" />
-      <KpiTile title="New customers" icon={UserPlus} value={num(customers.current)} metric={customers} hint="Registered; no guests or sellers" href="/customers" />
-    </div>
+    <StatGrid>
+      <StatCard label="GMV (EGP orders)" icon={Banknote} value={trend.gmv.current} unit="EGP" delta={trend.gmv} spark={sparkSeries(trend.points, 'gmv')} hint="Online orders count once paid" href="/orders" />
+      <StatCard label="Orders" icon={ShoppingCart} value={trend.orders.current} delta={trend.orders} spark={sparkSeries(trend.points, 'orders')} href="/orders" />
+      <StatCard label="Average order" icon={Receipt} value={trend.averageOrder.current} unit="EGP" delta={trend.averageOrder} href="/orders" />
+      <StatCard label="New customers" icon={UserPlus} value={customers.current} delta={customers} hint="Registered; no guests or sellers" href="/customers" />
+    </StatGrid>
   )
 }
 
 export function AnalyticsKpisSkeleton () {
   return (
-    <div className={grid}>
+    <StatGrid>
       {Array.from({ length: 4 }, (_, i) => (
         <Panel key={i} className="gap-2 px-4 py-3.5">
           <Skeleton className="h-4 w-24" />
@@ -66,7 +69,7 @@ export function AnalyticsKpisSkeleton () {
           <Skeleton className="h-3.5 w-full" />
         </Panel>
       ))}
-    </div>
+    </StatGrid>
   )
 }
 
@@ -80,7 +83,7 @@ export async function SalesTab ({ period }: TabProps) {
   return (
     <div className="flex flex-col gap-5">
       <Panel>
-        <PanelHeader title="GMV" description={`${per}. Cancelled, refunded and returned orders are left out.`} />
+        <PanelHeader title="GMV" description={`${per}. ${COUNTED_ORDER_NOTE}`} />
         <PanelBody>
           <PeriodBars labels={labels} unit="egp" empty={empty} series={[{ name: 'GMV', values: points.map((p) => p.gmv), tone: 'primary' }]} />
         </PanelBody>
@@ -104,6 +107,7 @@ export async function SalesTab ({ period }: TabProps) {
           </PanelBody>
         </Panel>
       </div>
+      <OutcomesPanel period={period} />
     </div>
   )
 }
@@ -114,12 +118,12 @@ export async function CustomersTab ({ period }: TabProps) {
   const data = await getBuyerAnalytics(period)
   return (
     <div className="flex flex-col gap-5">
-      <div className={grid}>
-        <KpiTile title="Buyers" icon={Users} value={num(data.buyers.current)} metric={data.buyers} hint="Placed at least one order" href="/customers" />
-        <KpiTile title="New buyers" icon={UserPlus} value={num(data.newBuyers.current)} metric={data.newBuyers} hint="First order ever" href="/customers" />
-        <KpiTile title="Returning buyers" icon={Repeat} value={num(data.returningBuyers.current)} metric={data.returningBuyers} hint="Ordered before this period" href="/customers" />
-        <KpiTile title="GMV per buyer" icon={Banknote} value={num(data.revenuePerBuyer.current)} unit="EGP" metric={data.revenuePerBuyer} href="/orders" />
-      </div>
+      <StatGrid>
+        <StatCard label="Buyers" icon={Users} value={data.buyers.current} delta={data.buyers} hint="Placed at least one order" href="/customers" />
+        <StatCard label="New buyers" icon={UserPlus} value={data.newBuyers.current} delta={data.newBuyers} hint="First order ever" href="/customers" />
+        <StatCard label="Returning buyers" icon={Repeat} value={data.returningBuyers.current} delta={data.returningBuyers} hint="Ordered before this period" href="/customers" />
+        <StatCard label="GMV per buyer" icon={Banknote} value={data.revenuePerBuyer.current} unit="EGP" delta={data.revenuePerBuyer} href="/orders" />
+      </StatGrid>
       <Panel>
         <PanelHeader title="New and returning buyers" description={`Per ${period.bucket}, Cairo time`} />
         <PanelBody>
@@ -163,13 +167,13 @@ function RankedBars ({ rows }: { rows: RankedRow[] }) {
             {row.href
               ? <Link href={row.href} dir="auto" title={row.name} className={cn(cellLink, cutName)}>{row.name}</Link>
               : <b dir="auto" className={cn('font-semibold', cutName)}>{row.name}</b>}
-            <b className="shrink-0 font-semibold tabular-nums">{money(row.value)}</b>
+            <b className="shrink-0 font-semibold tabular-nums">{money(Math.round(row.value))}</b>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
             <i className="block h-full rounded-full bg-primary" style={{ width: `${(row.value / max) * 100}%` }} />
           </div>
           <div className="flex justify-between gap-3 text-xs text-muted-foreground tabular-nums">
-            <span className="min-w-0 truncate">{row.sub}</span>
+            <span dir="auto" className={cutName}>{row.sub}</span>
             <span className="shrink-0">{row.extra}</span>
           </div>
         </li>
@@ -183,7 +187,7 @@ function RankedBars ({ rows }: { rows: RankedRow[] }) {
 const STOCK: Record<StockState, { label: string, tone: PillTone }> = {
   untracked: { label: 'Not tracked', tone: 'neutral' },
   out: { label: 'Out of stock', tone: 'danger' },
-  low: { label: 'Low', tone: 'accent' },
+  low: { label: 'Low', tone: 'warning' },
   in: { label: 'In stock', tone: 'success' }
 }
 
@@ -193,7 +197,7 @@ export async function ProductsTab ({ period }: TabProps) {
     return (
       <Panel>
         <PanelHeader title="Top products" description="By item sales in this period" />
-        <PanelBody><Empty>No products sold in this period.</Empty></PanelBody>
+        <PanelBody><EmptyState title="No products sold in this period." /></PanelBody>
       </Panel>
     )
   }
@@ -211,7 +215,7 @@ export async function ProductsTab ({ period }: TabProps) {
                 ? <Link href={storeHref(product.storeId)} className="hover:text-foreground hover:underline"><bdi>{product.storeName}</bdi></Link>
                 : 'No store',
               value: product.revenue,
-              extra: `${count(product.orders, 'order')} · ${count(product.units, 'unit')}`
+              extra: `${count(product.orders, 'order')}, ${count(product.units, 'unit')}`
             }))}
           />
         </PanelBody>
@@ -232,8 +236,8 @@ export async function ProductsTab ({ period }: TabProps) {
                 id: product.id,
                 cells: {
                   product: <Link href={productHref(product.id)} dir="auto" className={cn(cellLink, cutName)} title={product.name}>{product.name}</Link>,
-                  units: num(product.units),
-                  stock: product.stock == null ? '—' : num(product.stock),
+                  units: number(product.units),
+                  stock: number(product.stock),
                   status: <Pill tone={status.tone}>{status.label}</Pill>
                 },
                 sortValues: { product: product.name, units: product.units, stock: product.stock }
@@ -276,11 +280,11 @@ export async function StoresTab ({ period }: TabProps) {
                   )}
                 </Link>
               ),
-              gmv: <b className="font-semibold tabular-nums">{money(store.gmv.current)}</b>,
+              gmv: <b className="font-semibold tabular-nums">{money(Math.round(store.gmv.current))}</b>,
               growth: <Delta metric={store.gmv} />,
-              orders: num(store.orders),
-              average: money(store.averageOrder),
-              delivery: store.deliveryRate == null ? '—' : `${store.deliveryRate}%`
+              orders: number(store.orders),
+              average: money(Math.round(store.averageOrder)),
+              delivery: percent(store.deliveryRate)
             },
             sortValues: {
               store: store.name,
@@ -305,13 +309,13 @@ export async function CategoriesTab ({ period }: TabProps) {
       <PanelHeader title="Top categories" description="By item sales in this period, up to 12. Growth is against the period before." />
       <PanelBody>
         {categories.length === 0
-          ? <Empty>No products sold in this period.</Empty>
+          ? <EmptyState title="No products sold in this period." />
           : (
             <RankedBars
               rows={categories.map((category) => ({
                 key: category.id ?? 'none',
                 name: category.name,
-                sub: `${category.share}% of item sales${category.id ? ` · ${count(category.products, 'active product')}` : ''}`,
+                sub: `${category.share}% of item sales${category.id ? `, ${count(category.products, 'active product')}` : ''}`,
                 value: category.revenue.current,
                 extra: <Delta metric={category.revenue} />
               }))}

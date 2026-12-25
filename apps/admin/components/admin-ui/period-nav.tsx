@@ -16,11 +16,11 @@ export async function readPeriod (searchParams: PeriodSearchParams): Promise<{ k
   return { key, period: resolveOverviewPeriod(key, new Date()) }
 }
 
-/** "Nov 26 – Dec 25, 2026 · compared with Oct 27 – Nov 25". */
+/** "Nov 26 – Dec 25, 2026 , compared with Oct 27 – Nov 25". */
 export function PeriodRangeLabel ({ period }: { period: OverviewPeriod }) {
   return (
-    <p className="mt-0.5 text-[13px] text-muted-foreground tabular-nums">
-      <b className="font-semibold text-foreground">{period.rangeLabel}</b> · compared with {period.prevLabel}
+    <p className="text-[13px] text-muted-foreground tabular-nums">
+      <b className="font-semibold text-foreground">{period.rangeLabel}</b>, compared with {period.prevLabel}
     </p>
   )
 }

@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import type { ReactNode } from 'react'
 import {
   Activity,
   Banknote,
@@ -26,228 +25,211 @@ import {
 import { FREE_ORDER_FEE_PIASTRES } from '@workspace/lib/billing'
 import { storeHostname } from '@workspace/lib/storefront'
 import { cn } from '@workspace/ui/lib/utils'
-import { RemoteImage } from '@/components/media/remote-image'
 import {
-  getOverviewMix,
-  getOverviewSnapshot,
-  getOverviewStores,
-  getOverviewTrend
-} from '@/lib/analytics/overview.server'
-import {
-  biggestFunnelDrop,
-  initials,
-  sharePercent,
-  sparkSeries
-} from '@/lib/analytics/overview.lib'
-import type { OverviewPeriod } from '@/lib/analytics/overview.types'
-import { getSidebarCounts } from './_components/layout/sidebar.server'
-import { relativeTime } from './_components/layout/notification-bell.lib'
-import { GmvFeesChart, GrowthChart } from './dashboard-chart.client'
-import {
-  Empty,
-  KpiTile,
+  AdminTable,
+  ago,
+  EmptyState,
   money,
   Note,
-  num,
+  number,
   Panel,
   PanelBody,
   PanelHeader,
+  percent,
   Pill,
-  SITE_TONE,
-  storeWallet,
-  td,
-  th
-} from './dashboard.ui'
+  StatCard,
+  StatGrid,
+  StatusBadge
+} from '@/components/admin-ui'
+import { COUNTED_ORDER_NOTE } from '@/lib/analytics/counted-order.lib'
+import { getTopUpProviders } from '@/lib/analytics/overview-money.server'
+import { cardConversion, sparkSeries } from '@/lib/analytics/overview.lib'
+import { getOverviewSnapshot, getOverviewStores, getOverviewTrend } from '@/lib/analytics/overview.server'
+import type { OverviewPeriod } from '@/lib/analytics/overview.types'
+import { EntityAvatar } from './_components/entity/entity-avatar'
+import { getSidebarCounts } from './_components/layout/sidebar.server'
+import { GmvFeesChart } from './dashboard-chart.client'
+import { topUpProviderLabel } from './wallets/store-wallets.lib'
 
 /**
- * The admin home ("Platform overview"). Each export is an async Server
- * Component owning one query; page.tsx wraps each in its own Suspense boundary
- * so a slow aggregate delays only its cards. Money panels: dashboard.money.tsx.
+ * The admin home. Each export is an async Server Component owning one query;
+ * page.tsx wraps each in its own Suspense boundary so a slow aggregate delays
+ * only its cards.
  */
+
+/** Totals and averages read better without piastres. */
+const whole = (value: number, currency?: string) => money(Math.round(value), currency)
+const panelLink = 'text-[13px] font-semibold whitespace-nowrap text-primary-ink hover:underline'
+const groupTitle = 'text-[13px] font-semibold text-muted-foreground'
+/** The stat cards' lines of facts. */
+const facts = 'flex flex-col gap-1'
 
 /* ── Right now ─────────────────────────────────────────────────────────── */
 
-function SnapshotTile ({ title, icon: Icon, href, value, unit, children }: {
-  title: string
-  icon: LucideIcon
-  href: string
-  value: string
-  unit?: string
-  children: ReactNode
-}) {
-  return (
-    <Panel className="gap-1.5 px-[18px] py-4">
-      <Link href={href} className="group flex items-center justify-between text-[12.5px] font-medium text-muted-foreground hover:text-foreground">
-        {title}
-        <Icon className="size-4 text-faint group-hover:text-primary-ink" strokeWidth={1.75} />
-      </Link>
-      <Link href={href} className="w-fit text-2xl font-bold tracking-tight tabular-nums hover:text-primary-ink">
-        {value}
-        {unit && <small className="ml-1 text-[13px] font-semibold text-muted-foreground">{unit}</small>}
-      </Link>
-      <div className="flex flex-col gap-1 text-xs text-muted-foreground tabular-nums [&_a:hover]:text-foreground [&_a:hover]:underline [&_b]:font-semibold [&_b]:text-foreground">
-        {children}
-      </div>
-    </Panel>
-  )
-}
-
-const pct = (value: number, total: number) => `${Math.round(sharePercent(value, total))}%`
-
 export async function SnapshotSection () {
-  const snap = await getOverviewSnapshot()
-  const { stores, sellers, pendingTopUps } = snap
-  const [main, ...others] = snap.wallets
+  const { stores, sellers, pendingTopUps, wallets } = await getOverviewSnapshot()
+  const [main, ...others] = wallets
   return (
     <section aria-labelledby="snapshot-title" className="flex flex-col gap-2.5">
-      <h3 id="snapshot-title" className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Right now</h3>
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <SnapshotTile title="Live stores" icon={Store} href="/stores" value={num(stores.total)}>
-          <span>
-            <Link href="/stores?site=published"><b>{num(stores.published)}</b> published</Link>{' '}
-            <span className="text-faint">({pct(stores.published, stores.total)})</span>
-          </span>
-          <span>
-            <Link href="/stores?site=draft"><b>{num(stores.neverPublished)}</b> never published</Link> ·{' '}
-            <Link href="/stores?site=unpublished"><b>{num(stores.offline)}</b> offline</Link> ·{' '}
-            <Link href="/stores?status=suspended">
-              <b className={cn(stores.suspended > 0 && 'text-destructive!')}>{num(stores.suspended)}</b> suspended
-            </Link>
-          </span>
-        </SnapshotTile>
-
-        <SnapshotTile title="Sellers" icon={Users} href="/sellers" value={num(sellers.total)}>
-          <span>
-            <b>{num(sellers.activated)}</b> activated <span className="text-faint">({pct(sellers.activated, sellers.total)})</span>
-          </span>
-          <span>
-            <b className="text-success!">{num(sellers.paidTopUp)}</b> paid a top-up · <b>{num(sellers.creditOnly)}</b> by admin credit only
-          </span>
-        </SnapshotTile>
-
-        <SnapshotTile
-          title="Held in store wallets"
+      <h2 id="snapshot-title" className={groupTitle}>Right now</h2>
+      <StatGrid className="grid-cols-1 sm:grid-cols-2">
+        <StatCard
+          label="Live stores"
+          icon={Store}
+          href="/stores"
+          value={stores.total}
+          hint={
+            <div className={facts}>
+              <span><Link href="/stores?site=published"><b>{number(stores.published)}</b> published</Link> ({percent(stores.published, stores.total)})</span>
+              <span>
+                <Link href="/stores?site=draft"><b>{number(stores.neverPublished)}</b> never published</Link>,{' '}
+                <Link href="/stores?site=unpublished"><b>{number(stores.offline)}</b> switched off</Link>,{' '}
+                <Link href="/stores?status=suspended">
+                  <b className={cn(stores.suspended > 0 && 'text-destructive-foreground!')}>{number(stores.suspended)}</b> suspended
+                </Link>
+              </span>
+            </div>
+          }
+        />
+        <StatCard
+          label="Sellers"
+          icon={Users}
+          href="/sellers"
+          value={sellers.total}
+          hint={
+            <div className={facts}>
+              <span><b>{number(sellers.activated)}</b> activated ({percent(sellers.activated, sellers.total)})</span>
+              <span><b className="text-success!">{number(sellers.paidTopUp)}</b> paid a top-up, <b>{number(sellers.creditOnly)}</b> by admin credit only</span>
+            </div>
+          }
+        />
+        <StatCard
+          label="Held in store wallets"
           icon={Wallet}
           href="/wallets?balance=positive"
-          value={main ? storeWallet(main.positiveTotal, main.currency) : money(0)}
-        >
-          {main
-            ? (
-              <>
-                <span>
-                  <Link href="/wallets?balance=positive"><b>{num(main.positiveCount)}</b> wallets above zero</Link> · net{' '}
-                  <b>{storeWallet(main.positiveTotal + main.negativeTotal, main.currency)}</b>
-                </span>
-                <span>
-                  <Link href="/wallets?balance=negative" className={cn(main.negativeCount > 0 && 'text-destructive')}>
-                    <b className={cn(main.negativeCount > 0 && 'text-destructive!')}>{num(main.negativeCount)}</b> below zero
-                    {main.negativeCount > 0 && <> ({storeWallet(main.negativeTotal, main.currency)})</>}
-                  </Link>
-                </span>
-                {others.map((w) => (
-                  <span key={w.currency}>
-                    {w.currency}: <b>{storeWallet(w.positiveTotal, w.currency)}</b> held · {num(w.wallets)} wallets
-                  </span>
-                ))}
-              </>
-              )
-            : <span>No store wallets yet.</span>}
-        </SnapshotTile>
-
-        <SnapshotTile title="Top-ups awaiting review" icon={Receipt} href="/store-top-ups" value={num(pendingTopUps.count)}>
-          <span><b>{money(pendingTopUps.amount)}</b> paid by sellers, waiting for a proof check</span>
-          <span>
-            <Link href="/store-top-ups">Review InstaPay and wallet proofs</Link>
-          </span>
-        </SnapshotTile>
-      </div>
+          value={main ? whole(main.positiveTotal, main.currency) : money(0)}
+          hint={
+            <div className={facts}>
+              {main
+                ? (
+                  <>
+                    <span>
+                      <Link href="/wallets?balance=positive"><b>{number(main.positiveCount)}</b> wallets above zero</Link>, net{' '}
+                      <b>{whole(main.positiveTotal + main.negativeTotal, main.currency)}</b>
+                    </span>
+                    <span>
+                      <Link href="/wallets?balance=negative" className={cn(main.negativeCount > 0 && 'text-destructive-foreground')}>
+                        <b className={cn(main.negativeCount > 0 && 'text-destructive-foreground!')}>{number(main.negativeCount)}</b> below zero
+                        {main.negativeCount > 0 && <> ({whole(main.negativeTotal, main.currency)})</>}
+                      </Link>
+                    </span>
+                    {others.map((w) => (
+                      <span key={w.currency}>
+                        {w.currency}: <b>{money(w.positiveTotal, w.currency)}</b> held in {number(w.wallets)} wallets
+                      </span>
+                    ))}
+                  </>
+                  )
+                : <span>No store wallets yet.</span>}
+            </div>
+          }
+        />
+        <StatCard
+          label="Top-ups awaiting review"
+          icon={Receipt}
+          href="/store-top-ups"
+          value={pendingTopUps.count}
+          hint={
+            <div className={facts}>
+              <span><b>{money(pendingTopUps.amount)}</b> paid by sellers, waiting for a proof check</span>
+              <span><Link href="/store-top-ups">Review InstaPay and wallet proofs</Link></span>
+            </div>
+          }
+        />
+      </StatGrid>
     </section>
   )
 }
 
-/* ── Period KPIs ───────────────────────────────────────────────────────── */
+/* ── Period numbers ────────────────────────────────────────────────────── */
 
 export async function KpiSection ({ period }: { period: OverviewPeriod }) {
   const trend = await getOverviewTrend(period)
   const p = trend.points
   return (
     <section aria-labelledby="period-title" className="flex flex-col gap-2.5">
-      <h3 id="period-title" className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-        {period.label} · {period.rangeLabel}
-      </h3>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-        <KpiTile title="GMV (EGP orders)" icon={Banknote} value={num(trend.gmv.current)} unit="EGP" metric={trend.gmv} spark={sparkSeries(p, 'gmv')} href="/orders" />
-        <KpiTile title="Orders" icon={ShoppingCart} value={num(trend.orders.current)} metric={trend.orders} spark={sparkSeries(p, 'orders')} href="/orders" />
-        <KpiTile
-          title="Platform fees"
+      <h2 id="period-title" className={groupTitle}>{period.label}, {period.rangeLabel}</h2>
+      <StatGrid className="md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+        <StatCard label="GMV (EGP orders)" icon={Banknote} value={trend.gmv.current} unit="EGP" delta={trend.gmv} spark={sparkSeries(p, 'gmv')} hint="Online orders count once paid" href="/orders" />
+        <StatCard label="Orders" icon={ShoppingCart} value={trend.orders.current} delta={trend.orders} spark={sparkSeries(p, 'orders')} href="/orders" />
+        <StatCard
+          label="Platform fees"
           icon={Landmark}
-          value={num(trend.fees.current)}
+          value={trend.fees.current}
           unit="EGP"
-          metric={trend.fees}
+          delta={trend.fees}
           spark={sparkSeries(p, 'fees')}
-          hint={`EGP ${FREE_ORDER_FEE_PIASTRES / 100} per order on Free`}
+          hint={`${money(FREE_ORDER_FEE_PIASTRES / 100)} per order on Free`}
           href="/wallets?tab=ledger&type=fee"
         />
-        <KpiTile title="Average order" icon={Receipt} value={num(trend.averageOrder.current)} unit="EGP" metric={trend.averageOrder} href="/orders" />
-        <KpiTile title="Active stores" icon={Activity} value={num(trend.activeStores.current)} metric={trend.activeStores} hint="≥1 counted order" href="/stores" />
-        <KpiTile title="Delivered orders" icon={PackageCheck} value={num(trend.deliveredOrders.current)} metric={trend.deliveredOrders} href="/orders" />
-        <KpiTile title="New sellers" icon={UserPlus} value={num(trend.newSellers.current)} metric={trend.newSellers} spark={sparkSeries(p, 'newSellers')} href="/sellers" />
-        <KpiTile title="New stores" icon={Sparkles} value={num(trend.newStores.current)} metric={trend.newStores} spark={sparkSeries(p, 'newStores')} href="/stores" />
-        <KpiTile
-          title="Published first time"
+        <StatCard label="Average order" icon={Receipt} value={trend.averageOrder.current} unit="EGP" delta={trend.averageOrder} href="/orders" />
+        <StatCard label="Active stores" icon={Activity} value={trend.activeStores.current} delta={trend.activeStores} hint="At least one counted order" href="/stores" />
+        <StatCard label="Delivered orders" icon={PackageCheck} value={trend.deliveredOrders.current} delta={trend.deliveredOrders} href="/orders" />
+        <StatCard label="New sellers" icon={UserPlus} value={trend.newSellers.current} delta={trend.newSellers} spark={sparkSeries(p, 'newSellers')} href="/sellers" />
+        <StatCard label="New stores" icon={Sparkles} value={trend.newStores.current} delta={trend.newStores} spark={sparkSeries(p, 'newStores')} href="/stores" />
+        <StatCard
+          label="Published first time"
           icon={Globe}
-          value={num(trend.firstPublished.current)}
-          metric={trend.firstPublished}
+          value={trend.firstPublished.current}
+          delta={trend.firstPublished}
           spark={sparkSeries(p, 'firstPublished')}
           href="/stores?site=published"
         />
-        <KpiTile
-          title="Top-ups"
+        <StatCard
+          label="Top-ups"
           icon={CircleDollarSign}
-          value={num(trend.topUps.current)}
-          metric={trend.topUps}
+          value={trend.topUps.current}
+          delta={trend.topUps}
           spark={sparkSeries(p, 'topUps')}
-          hint={<>{num(trend.topUpSellers)} sellers · {money(trend.topUpPaid.current)} · {money(trend.topUpCredited)} in wallets · {num(trend.firstTopUps)} first</>}
+          hint={`${whole(trend.topUpPaid.current)} from ${number(trend.topUpSellers)} sellers, ${number(trend.firstTopUps)} for the first time. ${whole(trend.topUpCredited)} in wallets`}
           href="/wallets?tab=topups&status=succeeded"
         />
-        <KpiTile
-          title="Admin credits"
+        <StatCard
+          label="Admin credits"
           icon={HandCoins}
-          value={num(trend.adminCredits.current)}
-          metric={trend.adminCredits}
-          hint={<>{num(trend.adminCreditSellers)} sellers · net {money(trend.adminCreditNet)}</>}
+          value={trend.adminCredits.current}
+          delta={trend.adminCredits}
+          hint={`${number(trend.adminCreditSellers)} sellers, net ${whole(trend.adminCreditNet)}`}
           href="/wallets?tab=ledger&type=adjustment"
         />
-        <KpiTile
-          title="Newly activated"
+        <StatCard
+          label="Newly activated"
           icon={UserCheck}
-          value={num(trend.newlyActivated.current)}
-          metric={trend.newlyActivated}
+          value={trend.newlyActivated.current}
+          delta={trend.newlyActivated}
           hint="First top-up or credit"
           href="/sellers"
         />
-      </div>
+      </StatGrid>
     </section>
   )
 }
 
-/* ── Charts ────────────────────────────────────────────────────────────── */
-
-const BUCKET_WORD: Record<OverviewPeriod['bucket'], string> = { hour: 'hour', day: 'day', week: 'week' }
+/* ── Sales chart ───────────────────────────────────────────────────────── */
 
 export async function TrendSection ({ period }: { period: OverviewPeriod }) {
   const trend = await getOverviewTrend(period)
   const summary: Array<[string, string]> = [
-    ['Platform fees', money(trend.fees.current)],
-    ['Delivered orders', num(trend.deliveredOrders.current)],
-    ['Average order', money(trend.averageOrder.current)],
-    ['Top-ups paid', money(trend.topUpPaid.current)]
+    ['Platform fees', whole(trend.fees.current)],
+    ['Delivered orders', number(trend.deliveredOrders.current)],
+    ['Average order', whole(trend.averageOrder.current)],
+    ['Top-ups paid', whole(trend.topUpPaid.current)]
   ]
   return (
     <Panel>
       <PanelHeader
         title="GMV (EGP orders) and platform fees"
-        description={`Per ${BUCKET_WORD[period.bucket]}, Cairo time: merchant sales vs what Tallaby earned`}
+        description={`Per ${period.bucket}, Cairo time. ${COUNTED_ORDER_NOTE}`}
         action={
           <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
             <span><i className="mr-1.5 inline-block size-2.5 rounded-[3px] bg-primary align-[-1px]" />GMV</span>
@@ -270,21 +252,6 @@ export async function TrendSection ({ period }: { period: OverviewPeriod }) {
   )
 }
 
-export async function GrowthSection ({ period }: { period: OverviewPeriod }) {
-  const trend = await getOverviewTrend(period)
-  return (
-    <Panel>
-      <PanelHeader
-        title="Growth"
-        description={`Per ${BUCKET_WORD[period.bucket]}: sign-ups, new stores, first publishes and succeeded top-ups`}
-      />
-      <PanelBody className="pt-2">
-        <GrowthChart points={trend.points} />
-      </PanelBody>
-    </Panel>
-  )
-}
-
 /* ── Needs attention ───────────────────────────────────────────────────── */
 
 type Tone = 'primary' | 'accent' | 'danger'
@@ -292,7 +259,7 @@ type Tone = 'primary' | 'accent' | 'danger'
 const ICON_TONE: Record<Tone, string> = {
   primary: 'bg-primary-soft text-primary-ink',
   accent: 'bg-accent-soft text-accent-ink',
-  danger: 'bg-destructive-soft text-destructive'
+  danger: 'bg-destructive-soft text-destructive-foreground'
 }
 
 export async function AttentionSection () {
@@ -307,7 +274,7 @@ export async function AttentionSection () {
   ]
   return (
     <Panel>
-      <PanelHeader title="Needs attention" description="Items waiting on the admin team" />
+      <PanelHeader title="Needs attention" description="Work waiting on us" />
       <PanelBody className="pt-2">
         {items.map((item) => (
           <Link
@@ -322,8 +289,8 @@ export async function AttentionSection () {
               <span className="block text-[13px] font-semibold group-hover:text-primary-ink">{item.label}</span>
               <small className="block truncate text-xs text-muted-foreground">{item.hint}</small>
             </span>
-            <span className={cn('ml-auto text-[15px] font-bold tabular-nums', item.value === 0 && 'text-faint')}>
-              {num(item.value)}
+            <span className={cn('ml-auto text-[15px] font-bold tabular-nums', item.value === 0 && 'text-muted-foreground')}>
+              {number(item.value)}
             </span>
             <ChevronRight className="size-[15px] shrink-0 text-faint" />
           </Link>
@@ -333,228 +300,144 @@ export async function AttentionSection () {
   )
 }
 
-/* ── Funnel and order outcomes ─────────────────────────────────────────── */
+/* ── Top-ups ───────────────────────────────────────────────────────────── */
 
-function Bar ({ label, value, count, color }: { label: string, value: number, count: number, color: string }) {
+/** The methods in one short list; the rows and credits are in Wallets. */
+export async function TopUpsSection ({ period }: { period: OverviewPeriod }) {
+  const providers = await getTopUpProviders(period)
+  const card = cardConversion(providers)
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex justify-between text-[12.5px]">
-        <span className="text-muted-foreground">{label}</span>
-        <span className="tabular-nums"><span className="text-faint">{num(count)} · </span><b className="font-semibold">{value}%</b></span>
-      </div>
-      <div className="h-2 overflow-hidden rounded-full bg-muted">
-        <i className={cn('block h-full rounded-full', color)} style={{ width: `${value}%` }} />
-      </div>
-    </div>
-  )
-}
-
-export async function MixSection ({ period }: { period: OverviewPeriod }) {
-  const mix = await getOverviewMix(period)
-  const signedUp = mix.funnel[0]?.value ?? 0
-  const drop = biggestFunnelDrop(mix.funnel)
-  const outcomeTotal = mix.outcomes.reduce((total, row) => total + row.value, 0)
-  const paymentTotal = mix.payments.reduce((total, row) => total + row.value, 0)
-  const outcomeColor: Record<string, string> = {
-    delivered: 'bg-success',
-    open: 'bg-primary',
-    returned: 'bg-accent',
-    cancelled: 'bg-destructive'
-  }
-
-  return (
-    <section className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-      <Panel>
-        <PanelHeader title="Seller activation" description="Sellers who signed up this period, by step reached so far" />
-        <PanelBody>
-          <div className="flex flex-col gap-2.5">
-            {mix.funnel.map((step) => {
-              const share = sharePercent(step.value, signedUp)
-              return (
-                <div key={step.key} className="grid grid-cols-[104px_minmax(0,1fr)_44px] items-center gap-3 text-[12.5px]">
-                  <span className="text-muted-foreground">{step.label}</span>
-                  <div>
-                    <div
-                      className="flex h-[26px] min-w-11 items-center rounded-[7px] bg-primary px-2.5 text-xs font-semibold text-primary-foreground tabular-nums"
-                      style={{ width: `${signedUp > 0 ? share : 0}%` }}
-                    >
-                      {num(step.value)}
-                    </div>
-                  </div>
-                  <em className="text-right text-xs text-muted-foreground not-italic tabular-nums">{Math.round(share)}%</em>
-                </div>
-              )
-            })}
-          </div>
-          <Note className="mt-4">
-            {drop
-              ? <>Biggest drop: <b>{drop.from.toLowerCase()} → {drop.to.toLowerCase()}</b> ({Math.round(drop.lost * 100)}% lost). “Activated” means a top-up or a wallet credit, by the order-lock rule.</>
-              : 'No seller sign-ups in this period.'}
-          </Note>
-        </PanelBody>
-      </Panel>
-
-      <Panel>
-        <PanelHeader title="Order outcomes" description="Orders placed this period, by current status" />
-        <PanelBody>
-          {outcomeTotal === 0
-            ? <Empty>No orders in this period.</Empty>
-            : (
-              <div className="flex flex-col gap-3.5">
-                {mix.outcomes.map((row) => (
-                  <Bar
-                    key={row.key}
-                    label={row.label}
-                    count={row.value}
-                    value={sharePercent(row.value, outcomeTotal)}
-                    color={outcomeColor[row.key] ?? 'bg-primary'}
-                  />
-                ))}
-              </div>
-              )}
-          <Note className="mt-4">
-            {paymentTotal > 0
-              ? <>Payment mix: {mix.payments.slice(0, 4).map((row, i) => {
-                  const text = `${row.label} ${Math.round(sharePercent(row.value, paymentTotal))}%`
-                  return (
-                    <span key={row.label}>
-                      {i > 0 && ' · '}
-                      {i === 0 ? <b>{text}</b> : text}
-                    </span>
-                  )
-                })}</>
-              : 'No counted orders in this period.'}
-          </Note>
-        </PanelBody>
-      </Panel>
-    </section>
+    <Panel>
+      <PanelHeader
+        title="Wallet top-ups"
+        description="Started this period, by method. Tallaby's test account is left out."
+        action={<Link href="/wallets?tab=topups" className={panelLink}>All top-ups</Link>}
+      />
+      <PanelBody className="pt-2">
+        {providers.length === 0 && <EmptyState title="No top-ups started in this period." />}
+        <div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2 xl:grid-cols-3">
+          {providers.map((row) => (
+            <div key={row.provider} className="flex items-baseline justify-between gap-3 border-t py-2.5 text-[13px] first:border-t-0 sm:border-t-0">
+              <span className="min-w-0">
+                <span className="block font-semibold">{topUpProviderLabel(row.provider)}</span>
+                <small className="block text-xs text-muted-foreground tabular-nums">
+                  {[
+                    `${number(row.succeeded)} credited`,
+                    row.pending > 0 && `${number(row.pending)} pending`,
+                    row.failed > 0 && `${number(row.failed)} failed`
+                  ].filter(Boolean).join(', ')}
+                </small>
+              </span>
+              <span className="shrink-0 text-right tabular-nums">
+                <b className="font-semibold">{money(row.paid)}</b>
+                {row.credited !== row.paid && <small className="block text-xs text-muted-foreground">{money(row.credited)} in wallets</small>}
+              </span>
+            </div>
+          ))}
+        </div>
+        <Note className="mt-2 flex flex-wrap justify-between gap-2">
+          <span>
+            Card conversion <b>{card ? percent(card.percent) : '—'}</b>
+            {card && <> ({number(card.succeeded)} of {number(card.started)} started)</>}
+          </span>
+          <Link href="/wallets?tab=credits" className="font-semibold text-primary-ink hover:underline">Recent top-ups and credits</Link>
+        </Note>
+      </PanelBody>
+    </Panel>
   )
 }
 
 /* ── Stores ────────────────────────────────────────────────────────────── */
 
-const LOGO_COLORS = ['#145163', '#b7791f', '#2f6f62', '#8a4f5a', '#3d5a80', '#6b5b3e']
-
-function StoreLogo ({ name, logoUrl, index }: { name: string, logoUrl: string | null, index: number }) {
-  if (logoUrl) {
-    return (
-      <RemoteImage
-        src={logoUrl}
-        alt=""
-        width={32}
-        height={32}
-        className="size-8 shrink-0 rounded-[9px] border object-cover"
-      />
-    )
-  }
+export async function TopStoresSection ({ period }: { period: OverviewPeriod }) {
+  const { top } = await getOverviewStores(period)
   return (
-    <span
-      className="grid size-8 shrink-0 place-items-center rounded-[9px] text-xs font-bold text-white"
-      style={{ background: LOGO_COLORS[index % LOGO_COLORS.length] }}
-    >
-      {initials(name) || '?'}
-    </span>
+    <Panel>
+      <PanelHeader
+        title="Top stores"
+        description="By GMV in this period. Growth is against the period before."
+        action={<Link href="/stores" className={panelLink}>View all stores</Link>}
+      />
+      <PanelBody className="px-2 sm:px-2">
+        <AdminTable
+          emptyMessage="No store orders in this period."
+          columns={[
+            { id: 'store', header: 'Store' },
+            { id: 'site', header: 'Website' },
+            { id: 'orders', header: 'Orders', align: 'end' },
+            { id: 'gmv', header: 'GMV', align: 'end' },
+            { id: 'growth', header: 'Growth', align: 'end' },
+            { id: 'delivery', header: 'Delivery rate', align: 'end' },
+            { id: 'wallet', header: 'Wallet', align: 'end' }
+          ]}
+          rows={top.map((store) => ({
+            id: store.id,
+            cells: {
+              store: (
+                <Link href={`/stores/${store.id}`} className="group flex max-w-[240px] items-center gap-2.5">
+                  <EntityAvatar kind="store" name={store.name} src={store.logoUrl} seed={store.id} />
+                  <span className="min-w-0">
+                    <b className="block truncate font-semibold group-hover:text-primary-ink" title={store.name}>{store.name}</b>
+                    <small className="block truncate text-xs text-muted-foreground">{storeHostname(store.subdomain, store.customDomain)}</small>
+                  </span>
+                </Link>
+              ),
+              site: <StatusBadge kind="site" status={store.siteStatus} />,
+              orders: number(store.orders),
+              gmv: <b className="font-semibold">{whole(store.gmv)}</b>,
+              growth: store.growthPercent == null
+                ? <span className="text-muted-foreground">New</span>
+                : (
+                  <span className={cn('font-semibold', store.growthPercent >= 0 ? 'text-success' : 'text-destructive-foreground')}>
+                    {store.growthPercent > 0 && '+'}{percent(store.growthPercent)}
+                  </span>
+                  ),
+              delivery: percent(store.deliveryRate),
+              wallet: store.walletBalance != null && store.walletBalance < 0
+                ? <Pill tone="danger">{money(store.walletBalance, store.walletCurrency)}</Pill>
+                : money(store.walletBalance, store.walletCurrency)
+            }
+          }))}
+        />
+      </PanelBody>
+    </Panel>
   )
 }
 
-export async function StoresSection ({ period }: { period: OverviewPeriod }) {
-  const { top, latest } = await getOverviewStores(period)
-
+export async function NewStoresSection ({ period }: { period: OverviewPeriod }) {
+  const { latest } = await getOverviewStores(period)
   return (
-    <section className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-      <Panel>
-        <PanelHeader
-          title="Top stores"
-          description="Ranked by GMV in this period, growth vs the previous one"
-          action={<Link href="/stores" className="text-[13px] font-semibold text-primary-ink hover:underline">View all stores</Link>}
-        />
-        <PanelBody className="overflow-x-auto">
-          {top.length === 0
-            ? <Empty>No store orders in this period.</Empty>
-            : (
-              <table className="w-full border-collapse text-[13px]">
-                <thead>
-                  <tr className="text-left">
-                    <th className={th}>Store</th>
-                    <th className={th}>Website</th>
-                    <th className={cn(th, 'text-right')}>Orders</th>
-                    <th className={cn(th, 'text-right')}>GMV (EGP)</th>
-                    <th className={cn(th, 'text-right')}>Growth</th>
-                    <th className={cn(th, 'text-right')}>Delivery rate</th>
-                    <th className={cn(th, 'text-right')}>Wallet</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {top.map((store, i) => (
-                    <tr key={store.id}>
-                      <td className={td}>
-                        <Link href={`/stores/${store.id}`} className="group flex items-center gap-2.5">
-                          <StoreLogo name={store.name} logoUrl={store.logoUrl} index={i} />
-                          <span>
-                            <b className="block text-[13px] font-semibold group-hover:text-primary-ink">{store.name}</b>
-                            <small className="text-[11.5px] text-muted-foreground" dir="ltr">
-                              {storeHostname(store.subdomain, store.customDomain)}
-                            </small>
-                          </span>
-                        </Link>
-                      </td>
-                      <td className={td}><Pill tone={SITE_TONE[store.siteStatus] ?? 'neutral'} className="capitalize">{store.siteStatus}</Pill></td>
-                      <td className={cn(td, 'text-right')}>{num(store.orders)}</td>
-                      <td className={cn(td, 'text-right')}><b>{num(store.gmv)}</b> EGP</td>
-                      <td className={cn(td, 'text-right')}>
-                        {store.growthPercent == null
-                          ? <span className="text-faint">New</span>
-                          : (
-                            <span className={cn('font-semibold', store.growthPercent >= 0 ? 'text-success' : 'text-destructive')}>
-                              {store.growthPercent >= 0 ? '+' : ''}{store.growthPercent}%
-                            </span>
-                            )}
-                      </td>
-                      <td className={cn(td, 'text-right')}>{store.deliveryRate == null ? <span className="text-faint">—</span> : `${store.deliveryRate}%`}</td>
-                      <td className={cn(td, 'text-right')}>
-                        {store.walletBalance == null
-                          ? <span className="text-faint">—</span>
-                          : store.walletBalance < 0
-                            ? <Pill tone="danger">{storeWallet(store.walletBalance, store.walletCurrency)}</Pill>
-                            : storeWallet(store.walletBalance, store.walletCurrency)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              )}
-        </PanelBody>
-      </Panel>
-
-      <Panel>
-        <PanelHeader
-          title="New stores"
-          description="Latest stores created"
-          action={<Link href="/stores" className="text-[13px] font-semibold text-primary-ink hover:underline">All</Link>}
-        />
-        <PanelBody>
-          {latest.length === 0 && <Empty>No stores yet.</Empty>}
-          {latest.map((store, i) => (
-            <Link
-              key={store.id}
-              href={`/stores/${store.id}`}
-              className="group flex items-center gap-3 border-t py-2.5 first:border-t-0 first:pt-0"
-            >
-              <StoreLogo name={store.name} logoUrl={store.logoUrl} index={i + 2} />
-              <span className="min-w-0">
-                <b className="block truncate text-[13px] font-semibold group-hover:text-primary-ink">{store.name}</b>
-                <small className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <span className="truncate">{[store.category, store.sellerName].filter(Boolean).join(' · ') || 'No category'}</span>
-                  <Pill tone={SITE_TONE[store.siteStatus] ?? 'neutral'} className="capitalize">{store.siteStatus}</Pill>
-                </small>
-              </span>
-              <time className="ml-auto text-[11.5px] whitespace-nowrap text-faint" dateTime={store.createdAt}>
-                {relativeTime(store.createdAt)}
-              </time>
-            </Link>
-          ))}
-        </PanelBody>
-      </Panel>
-    </section>
+    <Panel>
+      <PanelHeader
+        title="New stores"
+        description="Latest stores created"
+        action={<Link href="/stores" className={panelLink}>All</Link>}
+      />
+      <PanelBody>
+        {latest.length === 0 && <EmptyState title="No stores yet." />}
+        {latest.map((store) => (
+          <Link
+            key={store.id}
+            href={`/stores/${store.id}`}
+            className="group flex items-center gap-3 border-t py-2.5 first:border-t-0 first:pt-0"
+          >
+            <EntityAvatar kind="store" name={store.name} src={store.logoUrl} seed={store.id} />
+            <span className="min-w-0 flex-1">
+              <b dir="auto" className="block truncate text-left text-[13px] font-semibold group-hover:text-primary-ink">{store.name}</b>
+              <small className="block truncate text-xs text-muted-foreground">
+                {store.category && <bdi>{store.category}</bdi>}
+                {store.category && store.sellerName && ', '}
+                {store.sellerName && <bdi>{store.sellerName}</bdi>}
+                {!store.category && !store.sellerName && 'No category'}
+              </small>
+            </span>
+            <span className="flex shrink-0 flex-col items-end gap-1">
+              <StatusBadge kind="site" status={store.siteStatus} />
+              <time className="text-[11.5px] whitespace-nowrap text-muted-foreground" dateTime={store.createdAt}>{ago(store.createdAt)}</time>
+            </span>
+          </Link>
+        ))}
+      </PanelBody>
+    </Panel>
   )
 }

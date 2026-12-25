@@ -11,7 +11,7 @@ import { listIntegrationsForAdmin, type AdminIntegrationListInput } from "@works
 import { INTEGRATION_PROVIDERS } from "@workspace/lib/integrations";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { AdminPager, buildHref } from "../_components/admin-pager";
-import { UrlTabs, pickTab } from "../_components/url-tabs";
+import { UrlTabs, pickTab } from "@/components/admin-ui";
 import { PROVIDER_LABELS, formatAdminDate } from "../stores/stores.lib";
 import { IntegrationsTable } from "./integrations-table";
 import { getCachedIntegrationSummary } from "./integrations.data";

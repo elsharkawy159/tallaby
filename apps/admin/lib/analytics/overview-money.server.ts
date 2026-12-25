@@ -1,7 +1,6 @@
 // Deliberately NOT "use server": read only by Server Components on the admin
-// home. Wallet and top-up money, so nothing here is Data-Cached (CLAUDE.md rule 8).
+// home and Wallets › Credits. Wallet and top-up money, so nothing here is Data-Cached (CLAUDE.md rule 8).
 
-import { cache } from 'react'
 import { db } from '@workspace/db'
 import { sql } from 'drizzle-orm'
 import { ledgerAmountEgpSql, topUpCreditEgpSql } from '@workspace/lib/admin'
@@ -9,7 +8,14 @@ import { getAdminUser } from '@/actions/auth'
 import { runLimited, toNumber } from './analytics.lib'
 import { topUpCredit } from './overview.lib'
 import { notInternalSeller, periodBounds, rows } from './overview.server'
-import type { OverviewAdminCredit, OverviewMoney, OverviewPeriod, OverviewWalletLeader } from './overview.types'
+import type {
+  OverviewAdminCredit,
+  OverviewCredits,
+  OverviewPeriod,
+  OverviewRecentTopUp,
+  OverviewTopUpProvider,
+  OverviewWalletLeader
+} from './overview.types'
 
 /** A seller's name: the seller row, then the user (`sellers.id = users.id`). */
 const SELLER_NAME = sql`coalesce(nullif(se.display_name, ''), nullif(se.business_name, ''), nullif(us.full_name, ''), us.email, 'Seller')`
@@ -18,9 +24,9 @@ const SELLER_NAME = sql`coalesce(nullif(se.display_name, ''), nullif(se.business
 const FIRST_STORE = (sellerColumn: string) => sql`(SELECT s2.name FROM stores s2
   WHERE s2.seller_id = ${sql.raw(sellerColumn)} AND s2.deleted_at IS NULL ORDER BY s2.created_at LIMIT 1)`
 
-/** Manual dashboard wallet changes (adjustStoreWalletByAdmin in packages/lib/src/admin/overrides.server.ts). */
 /** What a succeeded top-up put in the wallet, in EGP (an old USD credit at the conversion rate). */
 const TOP_UP_CREDIT_EGP = sql.raw(topUpCreditEgpSql('u'))
+/** Manual dashboard wallet changes (adjustStoreWalletByAdmin in packages/lib/src/admin/overrides.server.ts). */
 const ADMIN_CREDIT = sql`t.type = 'adjustment' AND t.reference_type = 'admin'`
 
 const PAID_SINCE = sql`EXISTS (SELECT 1 FROM seller_wallet_top_ups p
@@ -43,12 +49,12 @@ function toAdminCredit (row: Record<string, unknown>): OverviewAdminCredit {
   }
 }
 
-/** Top-ups by provider, admin wallet credits and recent top-ups of the period, plus every old USD 5 credit. */
-export const getOverviewMoney = cache(async function getOverviewMoney (period: OverviewPeriod): Promise<OverviewMoney> {
+/** Top-ups started in the period, by method. */
+export async function getTopUpProviders (period: OverviewPeriod): Promise<OverviewTopUpProvider[]> {
   await getAdminUser()
 
   const bounds = periodBounds(period)
-  const [providerResult, creditResult, fiveResult, recentResult] = await runLimited([
+  const [result] = await runLimited([
     () => db.execute(sql`
       WITH ${bounds}
       SELECT u.provider,
@@ -61,7 +67,25 @@ export const getOverviewMoney = cache(async function getOverviewMoney (period: O
       WHERE u.created_at >= b.s AND u.created_at < b.e AND ${notInternalSeller('u.seller_id')}
       GROUP BY u.provider
       ORDER BY 2 DESC, count(*) DESC
-    `),
+    `)
+  ])
+
+  return rows(result).map((row) => ({
+    provider: String(row.provider),
+    succeeded: toNumber(row.succeeded),
+    paid: toNumber(row.paid),
+    credited: toNumber(row.credited),
+    failed: toNumber(row.failed),
+    pending: toNumber(row.pending)
+  }))
+}
+
+/** Admin wallet changes of the period, plus every old USD 5 credit. */
+export async function getAdminCredits (period: OverviewPeriod): Promise<OverviewCredits> {
+  await getAdminUser()
+
+  const bounds = periodBounds(period)
+  const [creditResult, fiveResult] = await runLimited([
     () => db.execute(sql`
       WITH ${bounds}
       SELECT t.id, t.seller_id, t.amount::text AS amount, coalesce(t.currency, 'EGP') AS currency,
@@ -82,7 +106,7 @@ export const getOverviewMoney = cache(async function getOverviewMoney (period: O
       ORDER BY t.created_at DESC
       LIMIT 10
     `),
-    // Every USD 5 credit, all time (given in the USD period, kept as history) (the owner wants to see who got one), with the counts over all of them.
+    // Every USD 5 credit, all time (given in the USD period, kept as history), with the counts over all of them.
     () => db.execute(sql`
       WITH five AS (
         SELECT t.id, t.seller_id, t.amount, t.currency, t.metadata, t.created_at, t.store_id, t.created_by,
@@ -112,7 +136,28 @@ export const getOverviewMoney = cache(async function getOverviewMoney (period: O
       LEFT JOIN seller_wallet sw ON sw.seller_id = f.seller_id
       ORDER BY f.created_at DESC
       LIMIT 50
-    `),
+    `)
+  ])
+
+  const fiveRows = rows(fiveResult)
+  const five = fiveRows[0] ?? {}
+  return {
+    credits: rows(creditResult).map(toAdminCredit),
+    fiveDollar: {
+      sellers: toNumber(five.sellers),
+      paidSince: toNumber(five.paid_sellers),
+      // With no $5 credit at all, the one totals row carries no credit.
+      credits: fiveRows.filter((row) => row.id != null).map(toAdminCredit)
+    }
+  }
+}
+
+/** The latest succeeded top-ups of the period. */
+export async function getRecentTopUps (period: OverviewPeriod): Promise<OverviewRecentTopUp[]> {
+  await getAdminUser()
+
+  const bounds = periodBounds(period)
+  const [result] = await runLimited([
     () => db.execute(sql`
       WITH ${bounds}
       SELECT u.id, u.seller_id, u.provider, u.amount::text AS paid, u.credit_amount::text AS credited,
@@ -134,37 +179,18 @@ export const getOverviewMoney = cache(async function getOverviewMoney (period: O
     `)
   ])
 
-  const fiveRows = rows(fiveResult)
-  const five = fiveRows[0] ?? {}
-  return {
-    providers: rows(providerResult).map((row) => ({
-      provider: String(row.provider),
-      succeeded: toNumber(row.succeeded),
-      paid: toNumber(row.paid),
-      credited: toNumber(row.credited),
-      failed: toNumber(row.failed),
-      pending: toNumber(row.pending)
-    })),
-    credits: rows(creditResult).map(toAdminCredit),
-    fiveDollar: {
-      sellers: toNumber(five.sellers),
-      paidSince: toNumber(five.paid_sellers),
-      // With no $5 credit at all, the one totals row carries no credit.
-      credits: fiveRows.filter((row) => row.id != null).map(toAdminCredit)
-    },
-    recentTopUps: rows(recentResult).map((row) => ({
-      id: String(row.id),
-      sellerId: String(row.seller_id),
-      sellerName: String(row.seller_name),
-      storeName: row.store_name ? String(row.store_name) : null,
-      provider: String(row.provider),
-      paid: toNumber(row.paid),
-      ...topUpCredit(toNumber(row.paid), row.credited, row.credit_currency),
-      createdAt: new Date(String(row.created_at)).toISOString(),
-      first: row.first === true
-    }))
-  }
-})
+  return rows(result).map((row) => ({
+    id: String(row.id),
+    sellerId: String(row.seller_id),
+    sellerName: String(row.seller_name),
+    storeName: row.store_name ? String(row.store_name) : null,
+    provider: String(row.provider),
+    paid: toNumber(row.paid),
+    ...topUpCredit(toNumber(row.paid), row.credited, row.credit_currency),
+    createdAt: new Date(String(row.created_at)).toISOString(),
+    first: row.first === true
+  }))
+}
 
 /** The five largest positive store wallets right now (a wallet still in USD is ranked at the conversion rate). */
 export async function getLargestWallets (): Promise<OverviewWalletLeader[]> {

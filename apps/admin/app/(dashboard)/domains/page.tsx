@@ -13,7 +13,7 @@ import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { AdminPager, buildHref } from "../_components/admin-pager";
 import { AdminTable, type AdminTableColumn } from "../_components/admin-table/admin-table";
 import { SORT_PARAM, parseSortParam } from "../_components/admin-table/admin-table.lib";
-import { ReasonActionButton } from "../_components/dialogs/reason-action.client";
+import { ConfirmAction } from "@/components/admin-ui";
 import { formatAdminDate } from "../stores/stores.lib";
 import { domainAdminAction } from "./domains.server";
 
@@ -166,14 +166,14 @@ async function DomainsTable({
               ),
               actions: (
                 <div className="flex justify-end gap-2">
-                  <ReasonActionButton
+                  <ConfirmAction
                     label="Re-check"
                     title="Re-check"
                     reasonRequired={false}
                     payload={{ action: "recheck", domainId: row.id }}
                     action={domainAdminAction}
                   />
-                  <ReasonActionButton
+                  <ConfirmAction
                     label="Remove"
                     title={`Remove ${row.domain}?`}
                     description="Detaches the domain from Tallaby. The store goes back to its tallaby.com subdomain. The seller can connect it again."

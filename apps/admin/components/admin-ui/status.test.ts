@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import {
+  adRequestStatus,
+  fulfillmentReviewStatus,
+  fulfillmentServiceStatus,
+  orderStatus,
+  paymentStatus,
+  productStatus,
+  walletPayoutStatus,
+  walletStatus,
+  walletTopUpStatus,
+} from "@workspace/db/schema";
+import { STATUS_MAP, statusMeta, type StatusKind } from "./status";
+
+const ENUMS: [StatusKind, readonly string[]][] = [
+  ["order", orderStatus.enumValues],
+  ["payment", paymentStatus.enumValues],
+  ["wallet", walletStatus.enumValues],
+  ["topUp", walletTopUpStatus.enumValues],
+  ["payout", walletPayoutStatus.enumValues],
+  ["product", productStatus.enumValues],
+  ["request", [...adRequestStatus.enumValues, ...fulfillmentServiceStatus.enumValues, ...fulfillmentReviewStatus.enumValues]],
+  // CHECK constraints in the schema, which carry no enum object.
+  ["site", ["draft", "published", "unpublished"]],
+  ["store", ["active", "archived", "suspended"]],
+  ["domain", ["pending", "active", "failed"]],
+  ["integration", ["connected", "error", "disconnected"]],
+  ["payout", ["requested", "paid", "rejected", "cancelled", "reversed"]],
+  ["request", ["requested", "enabled", "declined", "new", "in_progress", "ready", "submitted", "verified", "rejected"]],
+];
+
+describe("statusMeta", () => {
+  it.each(ENUMS)("covers every %s status in the database", (kind, values) => {
+    for (const value of values) expect(Object.keys(STATUS_MAP[kind]), value).toContain(value);
+  });
+
+  it("gives the label and tone", () => {
+    expect(statusMeta("order", "payment_processing")).toEqual({ label: "Awaiting payment", tone: "warning" });
+    expect(statusMeta("site", "published")).toEqual({ label: "Published", tone: "success" });
+  });
+
+  it("shows an unknown status as its own text, neutral", () => {
+    expect(statusMeta("order", "lost_in_transit")).toEqual({ label: "Lost in transit", tone: "neutral" });
+    expect(statusMeta("order", "constructor")).toEqual({ label: "Constructor", tone: "neutral" });
+    expect(statusMeta("order", null)).toEqual({ label: "—", tone: "neutral" });
+  });
+});

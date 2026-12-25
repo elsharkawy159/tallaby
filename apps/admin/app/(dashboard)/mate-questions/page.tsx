@@ -10,7 +10,7 @@ import { cn } from "@workspace/ui/lib/utils";
 import { pageCount } from "@workspace/lib/admin";
 import { docsUrl } from "@workspace/lib/docs/docs-links";
 import { AdminPager, buildHref } from "../_components/admin-pager";
-import { UrlTabs } from "../_components/url-tabs";
+import { UrlTabs } from "@/components/admin-ui";
 import {
   MATE_INTENT_LABELS,
   MATE_QUESTION_FILTER_LABELS,

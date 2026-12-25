@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AdminTable, type AdminTableColumn } from "../_components/admin-table/admin-table";
-import { ReasonActionButton } from "../_components/dialogs/reason-action.client";
+import { ConfirmAction } from "@/components/admin-ui";
 import { IntegrationStatusBadge, PROVIDER_LABELS, formatAdminDate } from "../stores/stores.lib";
 import { integrationAdminAction } from "./integrations.server";
 
@@ -116,7 +116,7 @@ export function IntegrationsTable({ rows, showStore = false }: { rows: Integrati
           actions: (
             <div className="flex justify-end gap-2">
               {row.status === "error" && (
-                <ReasonActionButton
+                <ConfirmAction
                   label="Clear error"
                   title="Clear this error?"
                   description="The integration goes back to connected (when it still has credentials or an id), so the next sync retries."
@@ -126,7 +126,7 @@ export function IntegrationsTable({ rows, showStore = false }: { rows: Integrati
                 />
               )}
               {(row.status !== "disconnected" || row.hasCredentials) && (
-                <ReasonActionButton
+                <ConfirmAction
                   label="Disconnect"
                   title={`Disconnect ${PROVIDER_LABELS[row.provider] ?? row.provider}?`}
                   description="Removes the stored credentials and stops its storefront script and syncs. The seller must connect it again."

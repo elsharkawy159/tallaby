@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { formatCurrency } from '@workspace/lib'
+import { money, number } from '@/components/admin-ui/format'
 import { compactNumber, niceTicks, tickIndexes, type ChartUnit } from '@/lib/analytics/chart.lib'
 import { useContainerSize } from '../_components/charts/use-container-size'
 
@@ -39,7 +39,7 @@ export function PeriodBars ({ labels, series, unit, empty }: {
   const barW = Math.max(1.5, Math.min(slot * 0.68, 28))
   const Y = (value: number) => PAD.top + (1 - value / max) * (HEIGHT - PAD.top - PAD.bottom)
   const centre = (i: number) => PAD.left + slot * (i + 0.5)
-  const format = (value: number) => (unit === 'egp' ? formatCurrency(value) : value.toLocaleString('en-US'))
+  const format = (value: number) => (unit === 'egp' ? money(value) : number(value))
   const hasData = totals.some((total) => total > 0)
 
   const track = (event: React.PointerEvent<SVGRectElement>) => {

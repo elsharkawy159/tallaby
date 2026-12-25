@@ -13,7 +13,7 @@ import {
 } from "@workspace/lib/fulfillment";
 import { getGovernorateLabel } from "@workspace/lib/shipping";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
-import { UrlTabs, pickTab } from "../../_components/url-tabs";
+import { UrlTabs, pickTab } from "@/components/admin-ui";
 import { getSellerFulfillment } from "../fulfillment.server";
 import { getFulfillmentQueueIds } from "../fulfillment.data";
 import { MODEL_LABELS, SERVICE_LABELS, formatDateTime } from "../fulfillment.lib";

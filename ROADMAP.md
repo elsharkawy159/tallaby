@@ -2748,8 +2748,8 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-155f Turned on — 2026-12-25 (owner: "handle everything … make the redis and bullmq works")
 - [ ] F-155g Shared Next.js cache, second storefront copy
 - [x] F-156a Analytics page, test top-ups, Orders total — 2026-12-25, not deployed; not viewed signed in
-- [ ] F-156b Audit and permission checks on order, product and customer changes
-- [ ] F-156c Admin kit and guide
+- [x] F-156b Audit and permission checks on every catalog and order change; order delete rule; switched-off pages removed — 2026-12-25, not deployed (6b6827d8f, 973c23c9d)
+- [x] F-156c Admin kit and guide; Home, Analytics and Stores on it; online orders count once paid — 2026-12-25, not deployed
 - [ ] F-156d Menu, tab bars, To do, search
 - [ ] F-156e List pages
 - [ ] F-156f Detail pages
@@ -3148,6 +3148,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Safety:** `placeAiPhoto` takes a Pexels id or a path in the store's own media, never a link. Category photos need `products.manage`, stock photos `media.manage`. A tap is free.
 - **Cost:** one live turn of «غير صور الأقسام» on a code section: $0.00428 (16,162 in, 161 out).
 - **Left:** try both chats signed in; changelog entry on the day it goes live.
+
+### 2026-12-25 — F-156b/c Admin: safe changes, cleanup, component kit (no migration; not deployed)
+
+- **Safety:** every order, product, category, brand, coupon, review and affiliate change checks its permission and writes an audit row in the same transaction. An order with payment, refund, payout, wallet or Tallaby Pay records can't be deleted. "Delete selected" and "Approve all pending" had never worked (`= ANY(array)`); they do now. 12 integration tests on a real Postgres, added to CI.
+- **Cleanup:** Templates, Sections, External orders and Pricing calculator are gone (about 12,500 lines); their addresses open Home. The order invoice moved to `orders/[id]/invoice`.
+- **Counted orders (owner, 2026-12-25):** an online order counts as a sale once paid, on Home, Analytics and Stores (`packages/lib/src/admin/counted-order.server.ts`). Last 30 days: EGP 168,677 → 144,541.
+- **Kit:** `apps/admin/components/admin-ui`, guide `docs/admin-design.md`. Admin credits, recent top-ups and largest wallets moved from Home to Wallets › Credits; growth and activation to Analytics › Growth. A test stops new fixed colours (79 older files left).
+- **Left:** seven unused admin packages stay until a lockfile change of their own; not viewed signed in.
 
 ### 2026-12-25 — F-156a Admin: analytics page, test top-ups, Orders total (owner request; no migration; not deployed)
 

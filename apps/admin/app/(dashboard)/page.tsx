@@ -1,24 +1,17 @@
 import { Suspense } from 'react'
+import { AdminPage, PeriodNav, PeriodRangeLabel, readPeriod, type PeriodSearchParams } from '@/components/admin-ui'
 import { Skeleton } from '@workspace/ui/components/skeleton'
 import { AnalyticsRefreshButton } from './_components/analytics-refresh-button'
-import { PeriodNav, PeriodRangeLabel, readPeriod, type PeriodSearchParams } from './_components/period-nav'
 import {
   AttentionSection,
-  GrowthSection,
   KpiSection,
-  MixSection,
+  NewStoresSection,
   SnapshotSection,
-  StoresSection,
+  TopStoresSection,
+  TopUpsSection,
   TrendSection
 } from './dashboard.sections'
-import { CreditsSection, LeadersSection, RecentTopUpsSection, TopUpsSection } from './dashboard.money'
-import {
-  OverviewKpisSkeleton,
-  OverviewMixSkeleton,
-  OverviewPanelSkeleton,
-  OverviewSnapshotSkeleton,
-  OverviewStoresSkeleton
-} from './dashboard.skeleton'
+import { OverviewKpisSkeleton, OverviewPanelSkeleton, OverviewSnapshotSkeleton } from './dashboard.skeleton'
 
 export const instant = true
 
@@ -26,37 +19,44 @@ interface PageProps {
   searchParams: PeriodSearchParams
 }
 
+/** Wide main column, narrow side column. */
+const SPLIT = 'grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'
+
 /**
- * Admin home, "Platform overview" (docs/admin-saas.md §3.9). The title, the
- * period links and the refresh button are the static shell; the chosen period
- * (`?range=`) and every section stream in. Each section streams behind its own
- * Suspense boundary, and the analytics queries share one process-wide
- * concurrency limit (analytics.lib.ts `runLimited`). `?range=` picks the period
- * (Cairo days, see resolveOverviewPeriod), compared with the one before; old
- * `7|30|90` links still work.
+ * Admin home (docs/admin-saas.md §3.9): the numbers right now, the period's
+ * numbers, one sales chart, the work waiting on us, top stores and top-ups.
+ * Growth, seller activation and order outcomes are in Analytics; wallet credits
+ * are in Wallets › Credits.
+ *
+ * The title, the period links and the refresh button are the static shell; the
+ * chosen period (`?range=`) and every section stream in behind their own
+ * Suspense boundary. The analytics queries share one process-wide concurrency
+ * limit (analytics.lib.ts `runLimited`). `?range=` picks the period (Cairo days,
+ * see resolveOverviewPeriod), compared with the one before; old `7|30|90` links
+ * still work.
  */
 export default function DashboardPage ({ searchParams }: PageProps) {
   return (
-    <div className="mx-auto flex max-w-[1480px] flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h2 className="text-[22px] font-bold">Platform overview</h2>
-          <Suspense fallback={<Skeleton className="mt-1 h-4 w-72 max-w-full" />}>
-            <PeriodRange searchParams={searchParams} />
-          </Suspense>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+    <AdminPage
+      title="Home"
+      description={
+        <Suspense fallback={<Skeleton className="h-4 w-72 max-w-full" />}>
+          <PeriodRange searchParams={searchParams} />
+        </Suspense>
+      }
+      actions={
+        <>
           <Suspense fallback={<PeriodNav active={null} baseHref="/" />}>
             <PeriodNavData searchParams={searchParams} />
           </Suspense>
           <AnalyticsRefreshButton />
-        </div>
-      </div>
-
-      <Suspense fallback={<OverviewSectionsSkeleton />}>
-        <OverviewSections searchParams={searchParams} />
+        </>
+      }
+    >
+      <Suspense fallback={<HomeSkeleton />}>
+        <HomeSections searchParams={searchParams} />
       </Suspense>
-    </div>
+    </AdminPage>
   )
 }
 
@@ -70,12 +70,12 @@ async function PeriodNavData ({ searchParams }: PageProps) {
   return <PeriodNav active={key} baseHref="/" />
 }
 
-function OverviewSectionsSkeleton () {
+function HomeSkeleton () {
   return (
     <>
       <OverviewSnapshotSkeleton />
       <OverviewKpisSkeleton />
-      <section className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <section className={SPLIT}>
         <OverviewPanelSkeleton />
         <OverviewPanelSkeleton />
       </section>
@@ -83,7 +83,7 @@ function OverviewSectionsSkeleton () {
   )
 }
 
-async function OverviewSections ({ searchParams }: PageProps) {
+async function HomeSections ({ searchParams }: PageProps) {
   const { key, period } = await readPeriod(searchParams)
 
   return (
@@ -96,7 +96,7 @@ async function OverviewSections ({ searchParams }: PageProps) {
         <KpiSection period={period} />
       </Suspense>
 
-      <section className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <section className={SPLIT}>
         <Suspense key={`trend-${key}`} fallback={<OverviewPanelSkeleton />}>
           <TrendSection period={period} />
         </Suspense>
@@ -105,34 +105,17 @@ async function OverviewSections ({ searchParams }: PageProps) {
         </Suspense>
       </section>
 
-      <section className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Suspense key={`growth-${key}`} fallback={<OverviewPanelSkeleton height="h-[240px]" />}>
-          <GrowthSection period={period} />
+      <section className={SPLIT}>
+        <Suspense key={`stores-${key}`} fallback={<OverviewPanelSkeleton height="h-72" />}>
+          <TopStoresSection period={period} />
         </Suspense>
-        <Suspense key={`topups-${key}`} fallback={<OverviewPanelSkeleton height="h-[240px]" />}>
-          <TopUpsSection period={period} />
-        </Suspense>
-      </section>
-
-      <Suspense key={`credits-${key}`} fallback={<OverviewPanelSkeleton height="h-72" />}>
-        <CreditsSection period={period} />
-      </Suspense>
-
-      <section className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Suspense key={`recent-${key}`} fallback={<OverviewPanelSkeleton height="h-64" />}>
-          <RecentTopUpsSection period={period} />
-        </Suspense>
-        <Suspense fallback={<OverviewPanelSkeleton height="h-64" />}>
-          <LeadersSection />
+        <Suspense key={`new-${key}`} fallback={<OverviewPanelSkeleton height="h-72" />}>
+          <NewStoresSection period={period} />
         </Suspense>
       </section>
 
-      <Suspense key={`mix-${key}`} fallback={<OverviewMixSkeleton />}>
-        <MixSection period={period} />
-      </Suspense>
-
-      <Suspense key={`stores-${key}`} fallback={<OverviewStoresSkeleton />}>
-        <StoresSection period={period} />
+      <Suspense key={`topups-${key}`} fallback={<OverviewPanelSkeleton height="h-24" />}>
+        <TopUpsSection period={period} />
       </Suspense>
     </>
   )

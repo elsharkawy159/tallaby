@@ -36,7 +36,7 @@ export function UrlTabs({
   };
 
   return (
-    <nav className="-mx-1 overflow-x-auto" aria-label="Sections">
+    <nav className="-mx-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Sections">
       <ul className="flex min-w-max gap-1 border-b px-1">
         {tabs.map((tab) => {
           const isActive = tab.key === active;
@@ -47,9 +47,9 @@ export function UrlTabs({
                 scroll={false}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm transition-colors",
+                  "-mb-px inline-flex items-center gap-1.5 rounded-t-md border-b-2 px-3 py-2 text-sm transition-colors",
                   isActive
-                    ? "border-primary font-medium text-foreground"
+                    ? "border-primary bg-primary-soft font-semibold text-primary-ink"
                     : "border-transparent text-muted-foreground hover:text-foreground",
                 )}
               >

@@ -27,6 +27,8 @@ export type StoreWalletTabData =
   | { tab: "wallets"; rows: AdminStoreWalletRow[] }
   | { tab: "topups"; rows: StoreTopUpWithProof[] }
   | { tab: "ledger"; rows: AdminStoreWalletEntryRow[] }
+  /** Tabs only: the page renders WalletCredits under them. */
+  | { tab: "credits"; rows: never[] }
   | { tab: "audit"; rows: StoreWalletAuditRow[] };
 
 /** Every table param any tab uses; switching tabs clears them so each tab starts fresh. */
@@ -39,6 +41,7 @@ const TABLE_PARAMS = [
   "provider",
   "createdFrom",
   "createdTo",
+  "range",
   SEARCH_PARAM,
   SORT_PARAM,
   PAGE_PARAM,
@@ -48,6 +51,7 @@ const SEARCH: Record<StoreWalletsTab, string | undefined> = {
   wallets: "Search seller name or email…",
   topups: "Search seller, reference or phone…",
   ledger: "Search seller, description, reference or order id…",
+  credits: undefined,
   audit: undefined,
 };
 

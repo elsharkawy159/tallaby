@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { COUPON_STATES, firstParam, parseAdminListParams, pickEnum } from "@workspace/lib/admin";
-import { UrlTabs, pickTab } from "../_components/url-tabs";
+import { UrlTabs, pickTab } from "@/components/admin-ui";
 import { CouponsData } from "./coupons.data";
 import { CouponsSkeleton } from "./coupons.skeleton";
 import { SELLER_COUPON_VIEWS, ScopedCouponsData } from "./seller-coupons.data";

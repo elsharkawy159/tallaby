@@ -47,7 +47,7 @@ export interface OverviewPeriod {
 export interface OverviewPoint {
   /** Axis / tooltip label: "14:00", "Nov 03", "Week of Nov 03". */
   label: string
-  /** EGP orders only: other currencies are never added in. */
+  /** Counted EGP orders only (counted-order.lib.ts). */
   gmv: number
   orders: number
   /** EGP orders, for the average order. */
@@ -227,13 +227,12 @@ export interface OverviewWalletLeader {
   paidTopUp: boolean
 }
 
-export interface OverviewMoney {
-  providers: OverviewTopUpProvider[]
+export interface OverviewCredits {
+  /** This period, latest 10. */
   credits: OverviewAdminCredit[]
   /**
-   * Every USD 5.00 admin credit, all time (the USD period; history only) (not the period): newest first, at
-   * most 50 rows; the counts cover all of them.
+   * Every USD 5.00 admin credit of the USD period (history only, not the
+   * period): newest first, at most 50 rows; the counts cover all of them.
    */
   fiveDollar: { sellers: number, paidSince: number, credits: OverviewAdminCredit[] }
-  recentTopUps: OverviewRecentTopUp[]
 }

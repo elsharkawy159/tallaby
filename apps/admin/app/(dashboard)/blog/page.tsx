@@ -10,7 +10,7 @@ import { listPlatformBlogPostsForAdmin, type AdminPlatformBlogRow } from "@works
 import { PLATFORM_BLOG_BUCKET, platformPostLocales, platformPostState } from "@workspace/lib/platform-blog";
 import { getPublicUrl } from "@workspace/ui/lib/utils";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
-import { ReasonActionButton } from "../_components/dialogs/reason-action.client";
+import { ConfirmAction } from "@/components/admin-ui";
 import { deleteBlogPostAction } from "./blog.server";
 import { RemoteImage } from "@/components/media/remote-image";
 import { TableSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
@@ -134,7 +134,7 @@ async function BlogPostsList() {
                         <Button asChild variant="outline" size="sm">
                           <Link href={`/blog/${row.id}`}>Edit</Link>
                         </Button>
-                        <ReasonActionButton
+                        <ConfirmAction
                           label="Delete"
                           title="Delete this post?"
                           description="The post is removed from tallaby.com for good."

@@ -10,6 +10,7 @@ import { customDomainPublicHostRawSql } from '@workspace/lib/storefront/server'
 import { SUPPORT_ACCOUNT_EMAILS } from '@workspace/lib/support/accounts'
 import { getAdminUser } from '@/actions/auth'
 import { runLimited, toNumber } from './analytics.lib'
+import { COUNTED_EGP_ORDER, COUNTED_ORDER } from './counted-order.lib'
 import {
   bucketCount,
   buildFunnel,
@@ -27,9 +28,6 @@ import type {
   OverviewStoreRow,
   OverviewTrend
 } from './overview.types'
-
-/** Statuses that never count toward GMV. */
-export const EXCLUDED = sql.raw(`('cancelled', 'refunded', 'returned')`)
 
 /** Top-up methods an admin reviews from a proof (same list as the sidebar count). */
 const REVIEWED_TOP_UP_PROVIDERS = ['instapay', 'vodafone_cash', 'e_cash', 'orange_cash', 'we_pay'] as const
@@ -206,19 +204,17 @@ export const getOverviewTrend = cache(async function getOverviewTrend (
         SELECT
           count(*) FILTER (WHERE x.cur AND x.counted)::int AS orders_cur,
           count(*) FILTER (WHERE x.prv AND x.counted)::int AS orders_prev,
-          -- EGP only, so the figure never adds two currencies (F-61).
-          coalesce(sum(x.total_amount) FILTER (WHERE x.cur AND x.counted AND x.egp), 0)::numeric(14,2)::text AS gmv_cur,
-          coalesce(sum(x.total_amount) FILTER (WHERE x.prv AND x.counted AND x.egp), 0)::numeric(14,2)::text AS gmv_prev,
-          count(*) FILTER (WHERE x.cur AND x.counted AND x.egp)::int AS gmv_orders_cur,
-          count(*) FILTER (WHERE x.prv AND x.counted AND x.egp)::int AS gmv_orders_prev,
+          coalesce(sum(x.total_amount) FILTER (WHERE x.cur AND x.counted_egp), 0)::numeric(14,2)::text AS gmv_cur,
+          coalesce(sum(x.total_amount) FILTER (WHERE x.prv AND x.counted_egp), 0)::numeric(14,2)::text AS gmv_prev,
+          count(*) FILTER (WHERE x.cur AND x.counted_egp)::int AS gmv_orders_cur,
+          count(*) FILTER (WHERE x.prv AND x.counted_egp)::int AS gmv_orders_prev,
           count(*) FILTER (WHERE x.cur AND x.status = 'delivered')::int AS delivered_cur,
           count(*) FILTER (WHERE x.prv AND x.status = 'delivered')::int AS delivered_prev,
           count(DISTINCT x.store_id) FILTER (WHERE x.cur AND x.counted)::int AS active_stores_cur,
           count(DISTINCT x.store_id) FILTER (WHERE x.prv AND x.counted)::int AS active_stores_prev
         FROM (
           SELECT ${cur('o.created_at')} AS cur, ${prv('o.created_at')} AS prv,
-            o.status NOT IN ${EXCLUDED} AS counted,
-            coalesce(o.currency, 'EGP') = 'EGP' AS egp,
+            ${COUNTED_ORDER} AS counted, ${COUNTED_EGP_ORDER} AS counted_egp,
             o.status, o.total_amount, o.store_id
           FROM orders o, b WHERE NOT o.is_test AND ${either('o.created_at')}
         ) x
@@ -283,11 +279,10 @@ export const getOverviewTrend = cache(async function getOverviewTrend (
       idx AS (SELECT generate_series(0, ${lastBucket}::int) AS i),
       o AS (
         SELECT ${bucketOf('o.created_at', period)} AS i,
-          count(*) FILTER (WHERE o.status NOT IN ${EXCLUDED}) AS orders,
-          coalesce(sum(o.total_amount) FILTER (
-            WHERE o.status NOT IN ${EXCLUDED} AND coalesce(o.currency, 'EGP') = 'EGP'), 0) AS gmv,
-          count(*) FILTER (WHERE o.status NOT IN ${EXCLUDED} AND coalesce(o.currency, 'EGP') = 'EGP') AS gmv_orders
-        FROM orders o, b WHERE NOT o.is_test AND ${cur('o.created_at')} GROUP BY 1
+          count(*) AS orders,
+          coalesce(sum(o.total_amount) FILTER (WHERE ${COUNTED_EGP_ORDER}), 0) AS gmv,
+          count(*) FILTER (WHERE ${COUNTED_EGP_ORDER}) AS gmv_orders
+        FROM orders o, b WHERE ${COUNTED_ORDER} AND ${cur('o.created_at')} GROUP BY 1
       ),
       f AS (
         SELECT ${bucketOf('t.created_at', period)} AS i, -sum(${LEDGER_EGP}) AS fees
@@ -363,7 +358,7 @@ export async function getOverviewMix (period: OverviewPeriod): Promise<OverviewM
         ) x) AS outcomes,
         (SELECT json_object_agg(payment_method, n) FROM (
           SELECT o.payment_method, count(*)::int AS n FROM orders o, b
-          WHERE NOT o.is_test AND ${cur('o.created_at')} AND o.status NOT IN ${EXCLUDED} GROUP BY o.payment_method
+          WHERE ${COUNTED_ORDER} AND ${cur('o.created_at')} GROUP BY o.payment_method
         ) x) AS payments
     `)
   ])
@@ -384,7 +379,7 @@ export async function getOverviewMix (period: OverviewPeriod): Promise<OverviewM
 }
 
 /** Top stores by GMV in the period (growth vs the previous one), plus the latest stores. */
-export async function getOverviewStores (period: OverviewPeriod): Promise<{
+export const getOverviewStores = cache(async function getOverviewStores (period: OverviewPeriod): Promise<{
   top: OverviewStoreRow[]
   latest: OverviewNewStore[]
 }> {
@@ -395,8 +390,8 @@ export async function getOverviewStores (period: OverviewPeriod): Promise<{
       WITH ${periodBounds(period)},
       cur AS (
         SELECT o.store_id,
-          count(*) FILTER (WHERE o.status NOT IN ${EXCLUDED})::int AS orders,
-          coalesce(sum(o.total_amount) FILTER (WHERE o.status NOT IN ${EXCLUDED} AND coalesce(o.currency, 'EGP') = 'EGP'), 0) AS gmv,
+          count(*) FILTER (WHERE ${COUNTED_ORDER})::int AS orders,
+          coalesce(sum(o.total_amount) FILTER (WHERE ${COUNTED_EGP_ORDER}), 0) AS gmv,
           count(*) FILTER (WHERE o.status = 'delivered')::int AS delivered,
           count(*) FILTER (WHERE o.status = 'returned')::int AS returned
         FROM orders o, b WHERE NOT o.is_test AND o.store_id IS NOT NULL AND ${cur('o.created_at')} GROUP BY o.store_id
@@ -404,8 +399,7 @@ export async function getOverviewStores (period: OverviewPeriod): Promise<{
       prev AS (
         SELECT o.store_id, coalesce(sum(o.total_amount), 0) AS gmv
         FROM orders o, b
-        WHERE NOT o.is_test AND o.store_id IS NOT NULL AND ${prv('o.created_at')}
-          AND o.status NOT IN ${EXCLUDED} AND coalesce(o.currency, 'EGP') = 'EGP'
+        WHERE ${COUNTED_EGP_ORDER} AND o.store_id IS NOT NULL AND ${prv('o.created_at')}
         GROUP BY o.store_id
       )
       SELECT st.id, st.name, st.subdomain, st.logo_url, st.site_status,
@@ -465,4 +459,4 @@ export async function getOverviewStores (period: OverviewPeriod): Promise<{
       createdAt: new Date(String(row.created_at)).toISOString()
     }))
   }
-}
+})

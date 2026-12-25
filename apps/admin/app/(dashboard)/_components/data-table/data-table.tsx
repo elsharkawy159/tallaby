@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import {
+  type Column,
   type ColumnDef,
   type ColumnFiltersState,
   type PaginationState,
@@ -29,6 +30,18 @@ import {
   TableHeader,
   TableRow,
 } from "@workspace/ui/components/table";
+
+import { EmptyState } from "@/components/admin-ui/empty-state";
+import {
+  BODY_CLASS,
+  EMPTY_CELL_CLASS,
+  HEADER_CLASS,
+  HEADER_ROW_CLASS,
+  ROW_CLASS,
+  TABLE_CLASS,
+  cellClass,
+  headClass,
+} from "@/components/admin-ui/table-style";
 
 import { DataTablePagination } from "./data-table-pagination";
 import { DataTableToolbar } from "./data-table-toolbar";
@@ -360,6 +373,19 @@ function ServerDataTable<TData, TValue>({
   );
 }
 
+/** Id of the checkbox column (data-table-select-column.tsx). */
+const SELECT_COLUMN = "select";
+
+/** The column's name for the phone layout; none for the row menu. */
+function columnLabel<TData>(column: Column<TData>): string | undefined {
+  if (column.id === "actions") return undefined;
+  const { header, meta } = column.columnDef;
+  if (meta?.label) return meta.label;
+  if (typeof header === "string") return header || undefined;
+  const words = column.id.replace(/[_.]/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 function DataTableShell<TData>({
   table,
   toolbar,
@@ -377,13 +403,15 @@ function DataTableShell<TData>({
 }) {
   const rows = table.getRowModel().rows;
   const selectedRows = table.getSelectedRowModel().rows;
-  const visibleColumnCount = table.getVisibleLeafColumns().length || 1;
+  const visibleColumns = table.getVisibleLeafColumns();
+  const visibleColumnCount = visibleColumns.length || 1;
+  const titleColumn = visibleColumns.find((column) => column.id !== SELECT_COLUMN)?.id;
 
   return (
     <div className="min-w-0 space-y-4">
       {toolbar}
       {bulkActions && selectedRows.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/50 px-3 py-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2 rounded-[14px] bg-primary-soft px-3 py-2 text-sm text-primary-ink">
           <span className="font-medium">{selectedRows.length} selected</span>
           <div className="ml-auto flex flex-wrap gap-2">
             {bulkActions(
@@ -395,17 +423,20 @@ function DataTableShell<TData>({
       )}
       <div
         className={cn(
-          "min-w-0 overflow-hidden rounded-md border border-border bg-card shadow-sm transition-opacity",
+          "min-w-0 overflow-hidden rounded-[14px] border bg-card shadow-xs transition-opacity",
           isLoading && "pointer-events-none opacity-60"
         )}
         aria-busy={isLoading || undefined}
       >
-        <Table>
-          <TableHeader>
+        <Table className={TABLE_CLASS}>
+          <TableHeader className={HEADER_CLASS}>
             {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
+              <TableRow key={headerGroup.id} className={HEADER_ROW_CLASS}>
                 {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id} className="whitespace-nowrap">
+                  <TableHead
+                    key={header.id}
+                    className={headClass(header.column.getCanSort() || header.column.id === SELECT_COLUMN)}
+                  >
                     {header.isPlaceholder
                       ? null
                       : flexRender(
@@ -417,30 +448,38 @@ function DataTableShell<TData>({
               </TableRow>
             ))}
           </TableHeader>
-          <TableBody>
+          <TableBody className={BODY_CLASS}>
             {rows.length ? (
               rows.map((row) => (
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
+                  className={ROW_CLASS}
                 >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext()
-                      )}
-                    </TableCell>
-                  ))}
+                  {row.getVisibleCells().map((cell) => {
+                    const isCheck = cell.column.id === SELECT_COLUMN;
+                    const isTitle = cell.column.id === titleColumn;
+                    return (
+                      <TableCell
+                        key={cell.id}
+                        data-label={isCheck || isTitle ? undefined : columnLabel(cell.column)}
+                        className={cellClass(isCheck ? "check" : isTitle ? "title" : "line")}
+                      >
+                        <div className={cn("min-w-0", isCheck && "flex")}>
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext()
+                          )}
+                        </div>
+                      </TableCell>
+                    );
+                  })}
                 </TableRow>
               ))
             ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={visibleColumnCount}
-                  className="h-24 text-center text-muted-foreground"
-                >
-                  {emptyMessage}
+              <TableRow className="hover:bg-transparent max-sm:block">
+                <TableCell colSpan={visibleColumnCount} className={EMPTY_CELL_CLASS}>
+                  <EmptyState title={emptyMessage} />
                 </TableCell>
               </TableRow>
             )}

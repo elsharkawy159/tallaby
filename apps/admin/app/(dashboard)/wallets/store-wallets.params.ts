@@ -27,7 +27,7 @@ export function resolveWalletsScope(value: string | string[] | undefined): Walle
 }
 
 export const STORE_WALLETS_TAB_PARAM = "tab";
-export type StoreWalletsTab = "wallets" | "topups" | "ledger" | "audit";
+export type StoreWalletsTab = "wallets" | "topups" | "ledger" | "credits" | "audit";
 /** Tabs of the one-seller wallet page. */
 export type SellerWalletTab = "ledger" | "topups" | "audit";
 
@@ -35,11 +35,12 @@ export const STORE_WALLETS_DEFAULT_SORT: Record<StoreWalletsTab, TableSort | nul
   wallets: { id: "balance", desc: false },
   topups: { id: "createdAt", desc: true },
   ledger: { id: "createdAt", desc: true },
+  credits: null,
   audit: null,
 };
 
 export function resolveStoreWalletsTab(value: string | string[] | undefined): StoreWalletsTab {
-  return value === "topups" || value === "ledger" || value === "audit" ? value : "wallets";
+  return value === "topups" || value === "ledger" || value === "credits" || value === "audit" ? value : "wallets";
 }
 
 export function resolveSellerWalletTab(value: string | string[] | undefined): SellerWalletTab {

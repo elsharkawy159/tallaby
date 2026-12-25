@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { RefreshCw } from "lucide-react";
-import { UrlTabs, pickTab } from "../_components/url-tabs";
+import { UrlTabs, pickTab } from "@/components/admin-ui";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { AiCostEstimateNote, AiFeaturesCard, AiMarginsCard, AiSellersCard, AiUsageKpis } from "./ai-usage.chunks";
 import { AI_USAGE_RANGES, AI_USAGE_RANGE_LABELS, type AiUsageRange } from "./ai-usage.lib";

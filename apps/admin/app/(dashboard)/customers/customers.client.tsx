@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
 import { ShoppingBag, Store, Users, Wallet } from "lucide-react";
-import { KpiCard, KpiGrid, percentOf } from "../_components/cards/kpi-card";
+import { StatCard, StatGrid, number, percent } from "@/components/admin-ui";
 import {
   customersFilters,
   getCustomersColumns,
@@ -42,33 +42,32 @@ export function CustomersContent({
 
   return (
     <>
-      <KpiGrid className="mb-6">
-        <KpiCard
+      <StatGrid className="mb-6">
+        <StatCard
           label="Customers"
           value={stats.totalCustomers}
-          icon={<Users />}
-          today={stats.newCustomersToday}
-          hint={`${stats.newCustomersThisMonth.toLocaleString("en-EG")} new this month, ${stats.guestCustomers.toLocaleString("en-EG")} guests`}
+          icon={Users}
+          hint={`+${number(stats.newCustomersToday)} today, ${number(stats.newCustomersThisMonth)} new this month, ${number(stats.guestCustomers)} guests`}
         />
-        <KpiCard
+        <StatCard
           label="Came from a seller's store"
           value={stats.customersFromStores}
-          icon={<Store />}
-          hint={`${percentOf(stats.customersFromStores, stats.buyers)} of buyers, from ${stats.originStoreCount.toLocaleString("en-EG")} ${stats.originStoreCount === 1 ? "store" : "stores"}`}
+          icon={Store}
+          hint={`${percent(stats.customersFromStores, stats.buyers)} of buyers, from ${number(stats.originStoreCount)} ${stats.originStoreCount === 1 ? "store" : "stores"}`}
         />
-        <KpiCard
+        <StatCard
           label="Avg. spend per customer (EGP orders)"
           value={formatCurrency(stats.averageSpendPerCustomer)}
-          icon={<Wallet />}
-          hint={`Across ${stats.buyers.toLocaleString("en-EG")} customers who ordered`}
+          icon={Wallet}
+          hint={`Across ${number(stats.buyers)} customers who ordered`}
         />
-        <KpiCard
+        <StatCard
           label="Avg. order value (EGP orders)"
           value={formatCurrency(stats.averageOrderValue)}
-          icon={<ShoppingBag />}
-          hint={`${stats.highValueCustomers.toLocaleString("en-EG")} customers spent over EGP 1,000`}
+          icon={ShoppingBag}
+          hint={`${number(stats.highValueCustomers)} customers spent over 1,000 EGP`}
         />
-      </KpiGrid>
+      </StatGrid>
 
       <Tabs
         value={activeView}

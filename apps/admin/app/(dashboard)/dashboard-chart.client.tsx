@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { formatCurrency } from '@workspace/lib'
+import { money } from '@/components/admin-ui/format'
 import { tickIndexes } from '@/lib/analytics/chart.lib'
 import type { OverviewPoint } from '@/lib/analytics/overview.types'
 import { useContainerSize } from './_components/charts/use-container-size'
@@ -127,9 +127,9 @@ export function GmvFeesChart ({ points }: { points: OverviewPoint[] }) {
       {active && hover != null && (
         <Tooltip left={X(hover)} top={Y(active.gmv, gmvMax) - 70} width={W}>
           <b className="mb-0.5 block">{active.label}</b>
-          GMV {formatCurrency(active.gmv)}
+          GMV {money(active.gmv)}
           <br />
-          Fees {formatCurrency(active.fees)} · {active.orders.toLocaleString('en-US')} orders
+          Fees {money(active.fees)} · {active.orders.toLocaleString('en-US')} orders
         </Tooltip>
       )}
     </div>

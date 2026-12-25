@@ -9,7 +9,7 @@ import { IdentityHeader } from "../../_components/entity/identity-header";
 import { accountChips } from "../../_components/entity/relation-chips.lib";
 import { getAccountRelations, type AccountRelations } from "../../_components/entity/relations.server";
 import { RoleBadges } from "../../_components/entity/role-badges";
-import { UrlTabs, pickTab } from "../../_components/url-tabs";
+import { UrlTabs, pickTab } from "@/components/admin-ui";
 import { AdRequestsTable } from "../../ad-requests/ad-requests-table";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { AiCostEstimateNote, AiFeaturesCard, AiRecentCallsCard, AiUsageKpis } from "../../ai-usage/ai-usage.chunks";

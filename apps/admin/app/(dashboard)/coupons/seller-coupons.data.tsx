@@ -15,7 +15,7 @@ import {
 } from "@workspace/lib/admin/server";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { AdminTable, type AdminTableColumn, type AdminTableRow } from "../_components/admin-table/admin-table";
-import { ReasonActionButton } from "../_components/dialogs/reason-action.client";
+import { ConfirmAction } from "@/components/admin-ui";
 import { AdminPager, buildHref } from "../_components/admin-pager";
 import {
   COUPON_STATE_LABELS,
@@ -314,7 +314,7 @@ function couponRow(row: CouponFields, scope: AdminCouponScope): AdminTableRow {
       ),
       actions:
         scope !== "seller" ? null : row.isActive ? (
-          <ReasonActionButton
+          <ConfirmAction
             label="Deactivate"
             title={`Deactivate ${row.code}?`}
             description="Customers can no longer use this coupon in any of this seller's stores. The seller is not notified automatically."
@@ -324,7 +324,7 @@ function couponRow(row: CouponFields, scope: AdminCouponScope): AdminTableRow {
             action={toggleSellerCouponAction}
           />
         ) : (
-          <ReasonActionButton
+          <ConfirmAction
             label="Reactivate"
             title={`Reactivate ${row.code}?`}
             confirmLabel="Reactivate"

@@ -3,7 +3,7 @@ import { Activity, CircleDollarSign, Coins, Divide, Package, Sparkles, TriangleA
 import { Badge } from "@workspace/ui/components/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@workspace/ui/components/card";
 import { AdminTable, type AdminTableColumn, type AdminTableRow } from "../_components/admin-table/admin-table";
-import { KpiCard } from "../_components/cards/kpi-card";
+import { StatCard, StatGrid, number } from "@/components/admin-ui";
 import { aiFeatureLabel, averageCostMicro, errorRate, formatAiCost, formatMargin, formatMicroUsd, formatTokens } from "./ai-usage.lib";
 import type {
   AiMarginRow,
@@ -45,49 +45,47 @@ export function AiUsageKpis({
 }) {
   const average = averageCostMicro(totals.costMicroUsd, totals.ok);
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <KpiCard
+    <StatGrid>
+      <StatCard
         label="AI calls"
         value={totals.ok}
-        icon={<Activity />}
-        today={today}
-        hint={`${totals.blocked.toLocaleString("en-US")} blocked by the daily cap`}
+        icon={Activity}
+        hint={`${today === undefined ? "" : `+${number(today)} today, `}${number(totals.blocked)} blocked by the daily cap`}
       />
-      <KpiCard
+      <StatCard
         label="Cost"
         value={formatAiCost(totals.costMicroUsd, marketRate)}
-        icon={<CircleDollarSign />}
+        icon={CircleDollarSign}
         hint={`For ${totals.ok.toLocaleString("en-US")} calls in this range`}
       />
-      <KpiCard
+      <StatCard
         label="Average cost per call"
         value={average === null ? "—" : formatAiCost(average, marketRate)}
-        icon={<Divide />}
+        icon={Divide}
         hint={today === undefined ? "Across all stores" : "This seller's calls"}
       />
-      <KpiCard
+      <StatCard
         label="Tokens"
         value={formatTokens(totals.inputTokens + totals.outputTokens)}
-        icon={<Coins />}
+        icon={Coins}
         hint={`${formatTokens(totals.inputTokens)} in (${formatTokens(totals.cachedInputTokens)} cached) · ${formatTokens(totals.outputTokens)} out`}
       />
-      <KpiCard
+      <StatCard
         label="Errors"
         value={totals.errors}
-        icon={<TriangleAlert />}
+        icon={TriangleAlert}
         hint={`${errorRate(totals.ok, totals.errors)} of calls${totals.avgLatencyMs != null ? ` · ${(totals.avgLatencyMs / 1000).toFixed(1)} s average` : ""}`}
       />
-      <KpiCard
+      <StatCard
         label="Products made with AI"
         value={products.added + products.edited}
-        icon={<Package />}
+        icon={Package}
         hint={`${products.added.toLocaleString("en-US")} added · ${products.edited.toLocaleString("en-US")} edited (all time)`}
-        className="sm:col-span-2 xl:col-span-1"
       />
       {totals.sellers > 0 && (
-        <KpiCard label="Sellers using AI" value={totals.sellers} icon={<Sparkles />} hint="With at least one call in this range" />
+        <StatCard label="Sellers using AI" value={totals.sellers} icon={Sparkles} hint="With at least one call in this range" />
       )}
-    </div>
+    </StatGrid>
   );
 }
 

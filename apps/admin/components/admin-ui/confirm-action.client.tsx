@@ -22,7 +22,7 @@ type ActionResult = { success: true; message: string } | { success: false; error
  * log gets ADMIN_DEFAULT_REASON. A destructive action still asks for a plain
  * confirmation first.
  */
-export function ReasonActionButton({
+export function ConfirmAction({
   label,
   title,
   description,

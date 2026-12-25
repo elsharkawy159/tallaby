@@ -33,6 +33,7 @@ import {
 import type { SQL } from "drizzle-orm";
 import { parseStorePayments } from "../payments/store-methods";
 import { assertAdminActor, AdminActorError, writeAdminAudit, type Queryable } from "./guard.server";
+import { COUNTED_EGP_ORDER, COUNTED_ORDER } from "./counted-order.server";
 import { adminOrderBy, type AdminListSort } from "./list-sort.server";
 import {
   ADMIN_LIST_PAGE_SIZE,
@@ -164,10 +165,10 @@ export interface AdminStoreDirectoryStats {
   suspended: number;
   activeDomains: number;
   failingDomains: number;
-  /** Storefront orders (orders.store_id set) in the last 30 days. */
+  /** Storefront orders (orders.store_id set) in the last 30 days that count as sales (counted-order.server.ts). */
   orders30d: number;
   revenue30d: number;
-  /** Stores with at least one storefront order in the last 30 days. */
+  /** Stores with at least one such order. */
   storesWithOrders30d: number;
 }
 
@@ -185,13 +186,14 @@ export async function getStoreDirectoryStats(q: Queryable = db): Promise<AdminSt
       (SELECT count(*)::int FROM seller_custom_domains cd WHERE cd.status = 'active') AS active_domains,
       (SELECT count(*)::int FROM seller_custom_domains cd WHERE cd.status = 'failed') AS failing_domains,
       (SELECT count(*)::int FROM orders o
-        WHERE o.store_id IS NOT NULL AND o.created_at >= now() - interval '30 days') AS orders_30d,
+        WHERE o.store_id IS NOT NULL AND o.created_at >= now() - interval '30 days'
+          AND ${COUNTED_ORDER}) AS orders_30d,
       (SELECT coalesce(sum(o.total_amount), 0)::float FROM orders o
         WHERE o.store_id IS NOT NULL AND o.created_at >= now() - interval '30 days'
-          AND coalesce(o.status::text, '') NOT IN ('cancelled', 'refunded', 'returned')
-          AND coalesce(o.currency, 'EGP') = 'EGP') AS revenue_30d,
+          AND ${COUNTED_EGP_ORDER}) AS revenue_30d,
       (SELECT count(DISTINCT o.store_id)::int FROM orders o
-        WHERE o.store_id IS NOT NULL AND o.created_at >= now() - interval '30 days') AS stores_with_orders
+        WHERE o.store_id IS NOT NULL AND o.created_at >= now() - interval '30 days'
+          AND ${COUNTED_ORDER}) AS stores_with_orders
     FROM stores st
     WHERE st.deleted_at IS NULL
   `);

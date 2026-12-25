@@ -8,7 +8,7 @@ import {
   HEARD_ABOUT_US_LABELS,
   type HeardAboutUsSource,
 } from "@workspace/lib/sellers";
-import { KpiCard, KpiGrid, percentOf } from "../_components/cards/kpi-card";
+import { StatCard, StatGrid, number, percent } from "@/components/admin-ui";
 import {
   Avatar,
   AvatarFallback,
@@ -230,37 +230,36 @@ export const SellerCard = ({ seller, onAction }: SellerCardProps) => {
 /** Header KPIs of the sellers directory, plus where sellers heard about us. */
 export const SellerStatsCards = ({ stats }: { stats: SellerStats }) => (
   <div className="space-y-4">
-    <KpiGrid>
-      <KpiCard
+    <StatGrid>
+      <StatCard
         label="Sellers"
         value={stats.totalSellers}
-        icon={<Users />}
-        today={stats.newSellersToday}
-        hint={`${stats.newSellersThisMonth.toLocaleString("en-EG")} new this month`}
+        icon={Users}
+        hint={`+${number(stats.newSellersToday)} today, ${number(stats.newSellersThisMonth)} new this month`}
       />
-      <KpiCard
+      <StatCard
         label="Website published"
         value={stats.sellersWithPublishedSite}
-        icon={<Globe />}
-        hint={`${percentOf(stats.sellersWithPublishedSite, stats.totalSellers)} of sellers, ${stats.totalStores.toLocaleString("en-EG")} stores in total`}
+        icon={Globe}
+        hint={`${percent(stats.sellersWithPublishedSite, stats.totalSellers)} of sellers, ${number(stats.totalStores)} stores in total`}
       />
-      <KpiCard
+      <StatCard
         label="Selling (last 30 days)"
         value={stats.sellersSellingLast30Days}
-        icon={<ShoppingCart />}
-        hint={`${percentOf(stats.sellersSellingLast30Days, stats.totalSellers)} of sellers got an order`}
+        icon={ShoppingCart}
+        hint={`${percent(stats.sellersSellingLast30Days, stats.totalSellers)} of sellers got an order`}
       />
-      <KpiCard
+      <StatCard
         label="In free trial"
         value={stats.sellersInTrial}
-        icon={<Gift />}
+        icon={Gift}
         hint={
           stats.negativeWallets > 0
-            ? `${stats.negativeWallets.toLocaleString("en-EG")} with a negative wallet`
+            ? `${number(stats.negativeWallets)} with a negative wallet`
             : "No negative wallets"
         }
       />
-    </KpiGrid>
+    </StatGrid>
     <HeardAboutUsBreakdown counts={stats.heardAboutUs} />
   </div>
 );

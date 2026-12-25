@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { LoadError } from "@/components/admin-ui";
 import {
   getPayoutRequests,
   getTopUpRequests,
@@ -7,6 +8,7 @@ import {
 } from "./wallets.server";
 import { WalletsClientWrapper } from "./wallets.client";
 import { parseWalletsParams } from "./wallets.params";
+import { WalletCredits } from "./wallet-credits.chunks";
 import { WalletsTableSkeleton } from "./wallets.skeleton";
 import { StoreWalletTables, type StoreWalletTabData } from "./store-wallets.client";
 import { StoreWalletTotalsCards, WalletsScopeNav } from "./store-wallets.chunks";
@@ -57,7 +59,8 @@ async function StoreWalletsPageData({ searchParams }: { searchParams: Record<str
   const totals = await loadStoreWalletTotals();
 
   let result: LoadResult<{ rows: StoreWalletTabData["rows"]; totalCount: number }>;
-  if (tab === "topups") result = await loadStoreTopUps(parseStoreTopUpParams(searchParams));
+  if (tab === "credits") result = { ok: true, data: { rows: [], totalCount: 0 } };
+  else if (tab === "topups") result = await loadStoreTopUps(parseStoreTopUpParams(searchParams));
   else if (tab === "ledger") result = await loadStoreWalletEntries(parseStoreWalletEntryParams(searchParams));
   else if (tab === "audit") result = await loadStoreWalletAudit(parseAuditParams(searchParams));
   else result = await loadStoreWallets(parseStoreWalletListParams(searchParams));
@@ -67,6 +70,7 @@ async function StoreWalletsPageData({ searchParams }: { searchParams: Record<str
     { value: "wallets" as const, label: "Wallets" },
     { value: "topups" as const, label: pendingReview > 0 ? `Top-ups (${pendingReview} to review)` : "Top-ups" },
     { value: "ledger" as const, label: "Transactions" },
+    { value: "credits" as const, label: "Credits" },
     { value: "audit" as const, label: "Admin log" },
   ];
 
@@ -80,6 +84,7 @@ async function StoreWalletsPageData({ searchParams }: { searchParams: Record<str
         totalCount={result.ok ? result.data.totalCount : 0}
         showSeller
       />
+      {tab === "credits" && <WalletCredits range={searchParams.range} />}
     </div>
   );
 }
@@ -144,10 +149,6 @@ async function WalletsPageData({ searchParams }: WalletsPageProps) {
       )}
     </div>
   );
-}
-
-function LoadError({ message }: { message: string }) {
-  return <p className="text-center text-red-600">{message}</p>;
 }
 
 export default function WalletsPage({ searchParams }: WalletsPageProps) {

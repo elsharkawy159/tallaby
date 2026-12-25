@@ -16,7 +16,7 @@ import { getGovernorateLabel } from "@workspace/lib/shipping";
 import { formatCurrency } from "@workspace/lib";
 import { walletMoney } from "../../wallets/store-wallets.lib";
 import { AdminTable, type AdminTableColumn } from "../../_components/admin-table/admin-table";
-import { ReasonActionButton } from "../../_components/dialogs/reason-action.client";
+import { ConfirmAction } from "@/components/admin-ui";
 import { IntegrationsTable } from "../../integrations/integrations-table";
 import { sellerWalletHref } from "../../_components/entity/entity-href.lib";
 import { PersonCard } from "../../_components/entity/person-card";
@@ -188,14 +188,14 @@ export async function StoreOverviewSection({ store, canWrite }: SectionProps & {
                       </Link>
                       {canWrite && (
                         <>
-                          <ReasonActionButton
+                          <ConfirmAction
                             label="Re-check"
                             title="Re-check"
                             reasonRequired={false}
                             payload={{ action: "recheck", domainId: domain.id }}
                             action={domainAdminAction}
                           />
-                          <ReasonActionButton
+                          <ConfirmAction
                             label="Remove"
                             title={`Remove ${domain.domain}?`}
                             description="Detaches the domain from Tallaby. The store goes back to its tallaby.com subdomain."
@@ -223,7 +223,7 @@ export async function StoreOverviewSection({ store, canWrite }: SectionProps & {
           </CardHeader>
           <CardContent className="flex flex-col items-start gap-3">
             {store.status === "suspended" ? (
-              <ReasonActionButton
+              <ConfirmAction
                 label="Lift suspension"
                 title="Lift the suspension?"
                 confirmLabel="Unsuspend"
@@ -231,7 +231,7 @@ export async function StoreOverviewSection({ store, canWrite }: SectionProps & {
                 action={storeAdminAction}
               />
             ) : (
-              <ReasonActionButton
+              <ConfirmAction
                 label="Suspend store"
                 title="Suspend this store?"
                 description="The storefront and its custom domain stop resolving. The seller keeps dashboard access."
@@ -351,7 +351,7 @@ export async function StoreWebsiteSection({ store, canWrite }: SectionProps & { 
             {canWrite && (
               <div className="flex flex-wrap items-center gap-2">
                 {install?.canUndo && (
-                  <ReasonActionButton
+                  <ConfirmAction
                     label="Undo theme change"
                     title="Undo the last theme change?"
                     description="The drafts go back to how they were before the theme was applied, and pages it added are removed. Edits made since then are lost. The live site does not change."
@@ -451,7 +451,7 @@ export async function StoreWebsiteSection({ store, canWrite }: SectionProps & { 
                     {formatAdminDate(revision.createdAt)}
                     {revision.publishedBy ? ` · ${revision.publishedBy}` : ""}
                     {canWrite && (
-                      <ReasonActionButton
+                      <ConfirmAction
                         label="Restore"
                         title={`Restore revision #${revision.revisionNumber} to the drafts?`}
                         description="The store's drafts are replaced by this revision. The live site does not change until someone publishes."
@@ -468,7 +468,7 @@ export async function StoreWebsiteSection({ store, canWrite }: SectionProps & { 
           {canWrite && (site.publishedRevisionId || store.siteStatus === "published") && (
             <div className="flex flex-wrap items-center gap-2 border-t pt-4">
               {site.publishedRevisionId && (
-                <ReasonActionButton
+                <ConfirmAction
                   label="Discard draft"
                   title="Discard the unpublished changes?"
                   description="Every page, the design and the header/footer go back to the live revision. The seller's unpublished edits are lost."
@@ -479,7 +479,7 @@ export async function StoreWebsiteSection({ store, canWrite }: SectionProps & { 
                 />
               )}
               {store.siteStatus === "published" && (
-                <ReasonActionButton
+                <ConfirmAction
                   label="Unpublish website"
                   title="Unpublish this store's website?"
                   description="Visitors see the store's offline page until it is published again. The drafts are kept."
@@ -710,7 +710,7 @@ export async function StoreContentSection({ store }: SectionProps) {
                 updatedAt: <span className="text-sm text-muted-foreground">{formatAdminDate(item.updatedAt)}</span>,
                 actions:
                   item.status === "published" ? (
-                    <ReasonActionButton
+                    <ConfirmAction
                       label="Unpublish"
                       title="Unpublish this item?"
                       description="It goes back to a draft. The seller can edit and publish it again."
