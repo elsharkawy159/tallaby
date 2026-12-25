@@ -168,6 +168,17 @@ export async function StorefrontCatalog({
   );
 }
 
+/** A page of products (`getProducts` rows) in the platform's own card, for a site without one. */
+export function DefaultProductGrid({ rows }: { rows: readonly unknown[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
+      {(rows as ProductCardProps[]).map((product) => (
+        <ProductCard key={product.id} {...product} />
+      ))}
+    </div>
+  );
+}
+
 async function CatalogGrid({
   sellerId,
   storeId,
@@ -242,11 +253,7 @@ async function CatalogGrid({
       {renderProducts ? (
         renderProducts(products)
       ) : (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
-          {products.map((product) => (
-            <ProductCard key={product.id as string} {...(product as unknown as ProductCardProps)} />
-          ))}
-        </div>
+        <DefaultProductGrid rows={products} />
       )}
       {totalPages > 1 && <StorePagination basePath={basePath} query={query} totalPages={totalPages} />}
     </>

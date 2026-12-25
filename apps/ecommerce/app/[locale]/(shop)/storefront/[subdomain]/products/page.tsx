@@ -19,7 +19,7 @@ import { withSeoLanguages } from "@/lib/storefront-languages.server";
 import { CategoryCircles } from "../_components/category-circles";
 import { SubCategoryGrid } from "../_components/sub-category-grid";
 import { StoreSiteProductGrid } from "../_components/store-site";
-import { StorefrontCatalog } from "../_components/storefront-catalog";
+import { DefaultProductGrid, StorefrontCatalog } from "../_components/storefront-catalog";
 import s from "../storefront.module.css";
 
 type StoreProductsPageProps = {
@@ -125,7 +125,7 @@ export default async function StoreProductsPage({ params, searchParams }: StoreP
         brand={brand}
         storeDefault={store.defaultLocale}
         renderProducts={
-          grid ? (rows) => <StoreSiteProductGrid store={store} site={site} locale={locale} instance={grid} rows={rows} /> : undefined
+          grid ? (rows) => <StoreSiteProductGrid store={store} site={site} locale={locale} instance={grid} rows={rows} fallback={<DefaultProductGrid rows={rows} />} /> : undefined
         }
       />
     </div>

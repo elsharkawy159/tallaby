@@ -143,15 +143,26 @@ describe("catalogSection", () => {
   it("lets the first product list of the home page win, tree or Liquid", () => {
     expect(pick(home(grid(), treeList()))).toBe("code");
     expect(pick(home(treeList(), grid()))).toBe("productList");
-    expect(pick(home(kit("show", productsShowcase()), treeList()))).toBe("code");
-    // A row list is no grid card, a single product no list.
+    // A row list is no grid card; a Liquid list that is no kit grid is skipped.
     expect(pick(home(treeList(1), grid()))).toBe("code");
-    expect(pick(home(kit("one", productsShowcase(), { items: { source: "featured", limit: 1 } }), treeList()))).toBe("productList");
+    expect(pick(home(kit("show", productsShowcase()), treeList()))).toBe("productList");
+    expect(pick(home(kit("show", productsShowcase()), grid(), treeList()))).toBe("code");
     expect(pick(home(treeList(1), kit("s", story())))).toBe("productList");
   });
 
-  it("gives a Liquid home with no product list the kit's card", () => {
+  it("gives a Liquid home with no kit grid and no tree list the kit's card", () => {
     expect(pick(home(kit("s", story())))).toBe("code");
+    expect(pick(home(kit("show", productsShowcase())))).toBe("code");
+  });
+
+  it("keeps the tree card of themes whose Liquid list is hand written, and pure's own grid", () => {
+    for (const key of ["yasmin", "noura", "dafa", "mihna", "jouri"]) {
+      const pages = pagesOf(key);
+      expect(catalogSection(pages, { columns: 4, code: true }), key).toEqual(productCatalogSection(pages));
+    }
+    const pure = catalogSection(pagesOf("pure"), { columns: 4, code: true });
+    expect(pure).toEqual(liquidCatalogSection(pagesOf("pure"), { columns: 4 }));
+    expect(settingsOf(pure).card_style).toBe("shelf");
   });
 
   it("uses the tree card while code sections are off, or nothing without one", () => {

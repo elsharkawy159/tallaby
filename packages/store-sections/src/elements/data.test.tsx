@@ -224,6 +224,14 @@ describe("productCatalogSection", () => {
     expect(html).toContain("Earbuds");
   });
 
+  it("shows the asked columns on desktop, four by default", () => {
+    const pages = [page(true, [node("section", {}, [node("productList", {}, [node("text", { bind: "title" }, [], "t")], "home-list")])])];
+    const listOf = (opts?: { columns?: 3 | 4 }) => productCatalogSection(pages, opts)?.componentTree?.[0]?.children[0];
+    expect(listOf({ columns: 3 })?.style?.columns).toBe(3);
+    expect(listOf({ columns: 3 })?.breakpointStyles).toEqual(listOf()?.breakpointStyles);
+    expect(productCatalogSection(pages, { columns: 4 })).toEqual(productCatalogSection(pages));
+  });
+
   it("skips a one-column row list for a later grid list", () => {
     const rowCard = node("text", { bind: "title" }, [], "row-title");
     const gridCard = node("text", { bind: "title" }, [], "grid-title");

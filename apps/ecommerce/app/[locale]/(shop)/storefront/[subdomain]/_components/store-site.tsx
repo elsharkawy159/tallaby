@@ -1,13 +1,14 @@
 import { CrossSellOffers } from "@/components/storefront/cross-sell-offers.client";
 import type { CSSProperties, ReactNode } from "react";
 import { currencyLabelText, formatPriceMarked, formatPricePlain, SAUDI_RIYAL_LABEL, saudiRiyalSvg } from "@workspace/lib";
-import { codePageCss, codeSectionsAllowed, renderCodeNode } from "@workspace/store-sections/code-render";
+import { codePageCss, codeSectionsAllowed, renderCodeNode, renderVisibleCodeNode } from "@workspace/store-sections/code-render";
 import { readRenderSwitch as isSwitchOn } from "@/lib/platform-switches.server";
 import { getStorefrontSite } from "@/lib/store-site/preview.server";
 import { PriceText } from "@/components/storefront/price-text";
 import { storeUrl } from "@workspace/lib/storefront";
 import type { SectionInstance, SiteConfig } from "@workspace/store-sections";
 import {
+  CATALOG_LIST_ID,
   catalogRows,
   PageStyles,
   usesKitGutter,
@@ -20,6 +21,7 @@ import {
   drawChrome,
   flushHeaderOnMobile,
   headerTopBars,
+  productCatalogSection,
   isCodePart,
   readHeaderDesign,
   storeSectionRegistry,
@@ -356,7 +358,9 @@ export async function StoreSiteBottomNav({ site, locale }: { site: SiteConfig; l
 /**
  * A page of catalog products (`getProducts` rows) in the site's own product
  * card (`catalogSection`: a tree grid or the theme's Liquid one), for the
- * /products page.
+ * /products page. A Liquid grid that draws nothing (over the time limit, a
+ * seller's broken copy) gives way to the site's tree card, else `fallback`:
+ * the page never shows a count with no products.
  */
 export async function StoreSiteProductGrid({
   store,
@@ -364,13 +368,16 @@ export async function StoreSiteProductGrid({
   locale,
   instance,
   rows,
+  fallback,
 }: {
   store: Storefront;
   site: SiteConfig;
   locale: string;
   instance: SectionInstance;
   rows: readonly unknown[];
-}) {
+  /** The same rows in the platform's own card. */
+  fallback: ReactNode;
+}): Promise<ReactNode> {
   const { products, withVariants } = toProductSummaries(rows);
   // The rows are already loaded, so the context reads no list: only what a code card picked (F-119b), if the card is code.
   const base = await buildContext(store, site, locale, codeNodesSection(instance), undefined, undefined, { pageType: "catalog", passThrough: false });
@@ -382,6 +389,17 @@ export async function StoreSiteProductGrid({
       <StoreCardAddToCart productId={product.id} href={product.href} inStock={!!product.inStock} hasVariants={withVariants.has(product.id)} look={options?.look} />
     ),
   };
+  const liquid = instance.componentTree?.[0]?.children[0];
+  if (liquid?.type === "code" && liquid.id === CATALOG_LIST_ID && products.length > 0) {
+    const drawn = renderVisibleCodeNode(liquid, ctx);
+    if (!drawn) {
+      console.warn(`[products-page] the Liquid grid drew nothing, using another card store=${store.storeId}`);
+      const tree = productCatalogSection(site.pages, { columns: (liquid.props.settings as { columns?: unknown }).columns === 3 ? 3 : 4 });
+      return tree ? StoreSiteProductGrid({ store, site, locale, instance: tree, rows, fallback }) : fallback;
+    }
+    // Already drawn: the section reuses it, so the grid is rendered once.
+    ctx.renderCodeNode = () => drawn;
+  }
   return (
     <>
       <PageStyles sections={[instance]} extraCss={codePageCss([instance], ctx.codeSections)} />

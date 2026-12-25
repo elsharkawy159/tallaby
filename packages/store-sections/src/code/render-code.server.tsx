@@ -475,6 +475,17 @@ export function renderCodeNode(node: ComponentNode, ctx: RenderContext, scope: D
 }
 
 /**
+ * `renderCodeNode` for a node that must show something (the /products grid):
+ * null too when its output has no words and no picture, so the caller can
+ * draw something else. One render: the caller reuses what this returns.
+ */
+export function renderVisibleCodeNode(node: ComponentNode, ctx: RenderContext, scope?: DataRecord): ReactNode {
+  const output = renderCodeOutput(node, ctx, scope);
+  const visible = /<img\b/.test(output.html) || output.html.replace(/<[^>]*>/g, "").trim() !== "";
+  return visible ? drawCodeOutput(output, node, ctx, scope) : null;
+}
+
+/**
  * A `ctx.renderCodeNode` like `renderCodeNode`, store elements included, whose
  * site-relative links (`href="/…"`) go through `href` first: the template
  * gallery's preview keeps its visitors inside the preview. Store elements link

@@ -11,7 +11,6 @@
 import { readCodeProps, type RenderableCodeProps } from "../../code/code-props";
 import { MAX_CODE_CSS_BYTES, utf8Length } from "../../code/code-node";
 import { LIQUID_API_VERSION } from "../../code/liquid-objects";
-import { isListSource } from "../../code/list-source";
 import { normalizeSettings } from "../../code/section-schema";
 import type { ComponentNode, SectionInstance, SitePage } from "../../config/schema";
 import { CATALOG_LIST_ID, CATALOG_ROWS_SOURCE, MAX_LIST_LIMIT, isRowList, productCatalogSection, walkNodes } from "../../elements/data";
@@ -65,18 +64,6 @@ function kitGrid(node: ComponentNode): RenderableCodeProps | null {
   const layout = def("layout");
   const isGrid = def("items")?.type === "product_list" && def("card_style")?.type === "select" && layout?.type === "select" && layout.options.some(({ value }) => value === "grid");
   return isGrid ? code : null;
-}
-
-/** A code node that lists products: more than one (a hero's featured product is no list). */
-function listsProducts(node: ComponentNode): boolean {
-  const code = node.type === "code" ? readCodeProps(node.props) : null;
-  return Boolean(
-    code?.schema.settings.some((def) => {
-      if (def.type !== "product_list") return false;
-      const value = code.settings[def.id];
-      return Array.isArray(value) ? value.length > 1 : isListSource(value) && value.limit > 1;
-    }),
-  );
 }
 
 let plainGrid: RenderableCodeProps | null = null;
@@ -133,13 +120,15 @@ export function liquidCatalogSection(pages: readonly SitePage[], opts: { columns
 
 /**
  * The site's own product card for the /products page: the first product list
- * of the home page wins, tree or Liquid. `code`: whether code sections are on;
- * off, only a tree card can draw. Null: the site has no card of its own.
+ * of the home page wins, a tree list or a kit grid. Other Liquid lists (hand
+ * written, a panel) are skipped: their card can't be reused. With neither, a
+ * Liquid site gets the kit's plain grid. `code`: whether code sections are
+ * on; off, only a tree card can draw. Null: the site has no card of its own.
  */
 export function catalogSection(pages: readonly SitePage[], opts: { columns: CatalogColumns; code: boolean }): SectionInstance | null {
   const tree = () => productCatalogSection(pages, opts);
   if (!opts.code) return tree();
-  const lists = homeNodes(pages).filter((node) => (node.type === "productList" ? node.children.length > 0 : listsProducts(node)));
+  const lists = homeNodes(pages).filter((node) => (node.type === "productList" ? node.children.length > 0 : kitGrid(node) !== null));
   // A one-column row list is a last resort, as for tree sites.
   const first = lists.find((node) => !isRowList(node)) ?? lists[0];
   return first?.type === "productList" ? tree() : (liquidCatalogSection(pages, opts) ?? tree());

@@ -10,12 +10,12 @@ import type { Storefront } from "@/lib/storefront.server";
  * A header or footer that is all the seller's code, on the pages that draw no
  * code (checkout, orders, account) and while `code_sections` is off (F-119).
  */
-const state = vi.hoisted(() => ({ codeOn: true, hideCredit: false, queried: [] as string[] }));
+const state = vi.hoisted(() => ({ codeOn: true, hideCredit: false, queried: [] as string[], preview: null as string | null, photos: 0 }));
 const nothing = vi.hoisted(() => (names: string[]) => Object.fromEntries(names.map((name) => [name, () => null])));
 
 vi.mock("@/lib/platform-switches.server", () => ({ readRenderSwitch: async () => state.codeOn }));
 vi.mock("@/lib/store-site/remove-branding.server", () => ({ storeHidesTallabyCredit: async () => state.hideCredit }));
-vi.mock("@/lib/store-site/preview.server", () => ({ getStorefrontSite: async () => ({ site: null, preview: null }) }));
+vi.mock("@/lib/store-site/preview.server", () => ({ getStorefrontSite: async () => ({ site: null, preview: state.preview }) }));
 vi.mock("@/lib/store-site/catalog.server", () => ({
   resolveStoreCatalog: async (_seller: string, _store: string, queries: Record<string, unknown>) => {
     state.queried.push(...Object.keys(queries));
@@ -23,6 +23,7 @@ vi.mock("@/lib/store-site/catalog.server", () => ({
   },
   toProductSummaries: (rows: unknown[]) => ({ products: rows, withVariants: new Set() }),
 }));
+vi.mock("@/lib/store-site/optimize-image.lib", () => ({ optimizeStoreImage: (src: string) => (state.photos++, { src }) }));
 vi.mock("@/lib/store-cms/cms.server", () => ({ getCachedSectionContent: async () => null, storeBlogIsEmpty: async () => false }));
 vi.mock("@/lib/store-forms/public-forms.server", () => ({ getCachedPublicStoreForms: async () => ({}) }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children }: { href: string; children?: ReactNode }) => createElement("a", { href }, children) }));
@@ -90,6 +91,8 @@ beforeEach(() => {
   state.codeOn = true;
   state.hideCredit = false;
   state.queried = [];
+  state.preview = null;
+  state.photos = 0;
 });
 
 describe("the seller's own code header or footer", () => {
@@ -151,13 +154,46 @@ describe("every other store", () => {
 });
 
 describe("the /products grid of a Liquid theme (F-154d)", () => {
-  it("draws the page's 24 rows in the theme's card, in order, and loads no product again", async () => {
+  const rows = Array.from({ length: 24 }, (_, i) => ({ id: `r${i}`, title: `Row ${i}`, href: `/products/r${i}`, image: `https://x.test/r${i}.webp`, price: 10, inStock: true }));
+  const rowsIn = (html: string) => rows.filter((row) => html.includes(`>${row.title}<`)).length;
+  /** pure's products page; `source` replaces its grid's Liquid, `trees: false` leaves the site no tree list. */
+  async function grid({ source, trees = true }: { source?: string; trees?: boolean } = {}) {
     const config = getCodeTemplate("pure")!.config();
-    const rows = Array.from({ length: 24 }, (_, i) => ({ id: `r${i}`, title: `Row ${i}`, href: `/products/r${i}`, image: null, price: 10, inStock: true }));
     const instance = catalogSection(config.pages, { columns: 3, code: true })!;
-    const html = renderToStaticMarkup(await StoreSiteProductGrid({ store, site: config, locale: "en", instance, rows }));
-    expect([...html.matchAll(/class="pc__title">Row (d+)</g)].map((m) => Number(m[1]))).toEqual(rows.map((_, i) => i));
+    if (source) instance.componentTree![0]!.children[0]!.props.source = source;
+    const site = trees ? config : { ...config, pages: [] };
+    return renderToStaticMarkup(await StoreSiteProductGrid({ store, site, locale: "en", instance, rows, fallback: "[default cards]" }));
+  }
+
+  it("draws the page's 24 rows in the theme's card, in order, and loads no product again", async () => {
+    const html = await grid();
+    expect([...html.matchAll(/class="pc__title">Row (\d+)</g)].map((m) => Number(m[1]))).toEqual(rows.map((_, i) => i));
     expect(html).toContain("pc--shelf");
+    expect(html).not.toContain("[default cards]");
     expect(state.queried).toEqual([]);
+  });
+
+  it("renders the grid once, in a preview (never cached) too", async () => {
+    state.preview = "active";
+    await grid();
+    expect(state.photos).toBe(24);
+  });
+
+  it.each([
+    ["throws", "{% render 'missing' %}"],
+    ["draws nothing", "{% if false %}x{% endif %}"],
+    ["draws empty boxes", '<section class="pg"><ul> </ul></section>'],
+  ])("never leaves the page empty when the seller's copy %s", async (_name, source) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    // The site's tree card first: pure's home has tree lists too.
+    const tree = await grid({ source });
+    expect(rowsIn(tree)).toBe(24);
+    expect(tree).toMatch(/data-node-id="catalog-products"/);
+    expect(tree).not.toMatch(/pc--shelf|\[default cards\]/);
+    expect(warn.mock.calls.filter(([line]) => String(line).startsWith("[products-page]"))).toEqual([["[products-page] the Liquid grid drew nothing, using another card store=st"]]);
+    // No tree list anywhere: the platform's card.
+    expect(await grid({ source, trees: false })).toBe("[default cards]");
+    expect(state.queried).toEqual([]);
+    warn.mockRestore();
   });
 });
