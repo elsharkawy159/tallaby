@@ -34,7 +34,7 @@ How every page of `apps/admin` looks and works. Import the parts from `@/compone
 ## Four page patterns
 
 1. **List** (Stores, Sellers, Orders…): `AdminPage` → `StatGrid` with up to 4 numbers → `FilterBar` → table → pages.
-2. **Detail** (seller, store, order…): name and status, links to related records, `UrlTabs`, then a main column and a side column with facts and actions.
+2. **Detail** (seller, store, order…): `AdminPage header={<IdentityHeader …/>}` with name and status, contact, links to related records and `UrlTabs`, then a main column and a side column with facts and actions. Reference: `sellers/[id]`, `stores/[storeId]`.
 3. **Review** (top-ups, requests…): waiting items first with the actions on the row; finished items in a second tab.
 4. **Settings** (WhatsApp, Billing…): `AdminPage width="narrow"`; each `Panel` has a title, what it does, the control, and who changed it last.
 
@@ -100,7 +100,7 @@ export default function CouponsPage({ searchParams }: PageProps) {
 <Pill tone="success">First top-up</Pill>
 ```
 
-**`FilterBar`**: search and filters in the URL, plus Clear. A filter's `id` is its param. `select` writes one value, `multi` (default) a comma list, `dateRange` writes `<id>From` and `<id>To`. More than 7 options get a search box. A `select` with a `defaultValue` shows what applies while the param is absent (Customers: `Account: Registered`).
+**`FilterBar`**: search and filters in the URL, plus Clear. A filter's `id` is its param. `select` writes one value, `multi` (default) a comma list, `dateRange` writes `<id>From` and `<id>To`. More than 7 options get a search box. `search` is for a list too long to send (sellers): `search` asks a server action, `options` only names what the URL holds now (Products). A `select` with a `defaultValue` shows what applies while the param is absent (Customers: `Account: Registered`).
 
 ```tsx
 <FilterBar
@@ -123,7 +123,7 @@ export default function CouponsPage({ searchParams }: PageProps) {
 
 Both share one header, row height, empty state and phone layout (`table-style.ts`). Under 640 px a row becomes a block: the first column is its title and the others are "label, value" lines, so give each column a text `header` (`meta.label` in a `DataTable`).
 
-**`UrlTabs`, `pickTab`**: tabs as links; only the open tab's data loads.
+**`UrlTabs`, `pickTab`**: tabs as links; only the open tab's data loads. `alert` on a tab shows its count in red.
 
 ```tsx
 <UrlTabs baseHref="/coupons" active={pickTab(params.tab, ["admin", "sellers"])} tabs={[{ key: "admin", label: "Ours" }, { key: "sellers", label: "Sellers'" }]} />
@@ -143,7 +143,7 @@ const { key, period } = await readPeriod(searchParams);
 <LoadError message="The coupons could not be loaded." />
 ```
 
-**`ConfirmAction`**: a button that calls an audited action. With `destructive` it says what will happen and asks first.
+**`ConfirmAction`**: a button that calls an audited action. With `destructive` it says what will happen and asks first. With `confirm` it asks first too, but the button keeps its `variant`; add `destructive` to make only the dialog's button red.
 
 ```tsx
 <ConfirmAction label="Remove" title="Remove this domain?" description="The store goes back to its subdomain." destructive payload={{ domainId }} action={removeDomainAction} />

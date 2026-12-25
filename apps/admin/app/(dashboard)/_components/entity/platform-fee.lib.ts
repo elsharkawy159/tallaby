@@ -19,7 +19,7 @@ export type PlatformFeeState =
   | { kind: "standard"; label: string };
 
 /** The Free plan's fee (EGP since 0217). */
-export const FLAT_FEE_LABEL = `EGP ${STANDARD_FEE_MIN_PIASTRES / 100} per order`;
+export const FLAT_FEE_LABEL = `${STANDARD_FEE_MIN_PIASTRES / 100} EGP per order`;
 
 export type PlatformFeeSeller = SellerFeeProfile;
 

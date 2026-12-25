@@ -1,8 +1,9 @@
 import { ShoppingCart, Wallet } from "lucide-react";
-import { walletMoney } from "../../wallets/store-wallets.lib";
-import { storeTone, type EntityChipProps } from "./entity-chip";
+import { money } from "@/components/admin-ui/format";
+import { liveDot, storeTone, type EntityChipProps } from "./entity-chip";
 import { customerHref, ordersHref, sellerHref, sellerWalletHref, storeHref } from "./entity-href.lib";
 import type { AccountRelations } from "./relations.server";
+import type { StoreLive } from "./store-live.lib";
 
 type Part = "person" | "seller" | "stores" | "wallet" | "orders";
 
@@ -13,7 +14,14 @@ type Part = "person" | "seller" | "stores" | "wallet" | "orders";
  */
 export function accountChips(
   account: AccountRelations,
-  options: { omit?: Part[]; excludeStoreId?: string; personRole?: string; ordersFilter?: "seller" | "customer" } = {},
+  options: {
+    omit?: Part[];
+    excludeStoreId?: string;
+    personRole?: string;
+    ordersFilter?: "seller" | "customer";
+    /** Whether each store is live (`getSellerStanding`); without it the dot follows the store's own status. */
+    live?: Map<string, StoreLive>;
+  } = {},
 ): EntityChipProps[] {
   const omit = new Set(options.omit ?? []);
   const { user, seller, stores } = account;
@@ -42,6 +50,7 @@ export function accountChips(
   }
   if (seller && !omit.has("stores")) {
     for (const store of stores.filter((s) => s.id !== options.excludeStoreId)) {
+      const live = options.live?.get(store.id);
       chips.push({
         href: storeHref(store.id),
         role: "Store",
@@ -49,7 +58,7 @@ export function accountChips(
         kind: "store",
         src: store.logoUrl,
         seed: store.id,
-        tone: storeTone(store.siteStatus, store.status),
+        tone: live ? liveDot(live) : storeTone(store.siteStatus, store.status),
       });
     }
   }
@@ -58,7 +67,7 @@ export function accountChips(
     chips.push({
       href: sellerWalletHref(seller.id),
       role: "Wallet",
-      name: balance != null ? walletMoney(balance, seller.walletCurrency) : "No wallet yet",
+      name: balance != null ? money(balance, seller.walletCurrency || "EGP") : "No wallet yet",
       icon: Wallet,
       tone: balance != null && balance < 0 ? "warn" : undefined,
     });

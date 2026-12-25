@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { EntityAvatar, type EntityKind } from "./entity-avatar";
+import type { StoreLive } from "./store-live.lib";
 
 /**
  * A linked pill naming one related entity: the shared "this connects to that"
@@ -18,12 +19,12 @@ export interface EntityChipProps {
   seed?: string;
   icon?: LucideIcon;
   meta?: string;
-  /** A small status dot: green for live, amber for attention, grey for off. */
-  tone?: "good" | "warn" | "off";
+  /** A small status dot: green for live, amber for attention, red for stopped, grey for off. */
+  tone?: "good" | "warn" | "bad" | "off";
   className?: string;
 }
 
-const TONE = { good: "bg-emerald-500", warn: "bg-amber-500", off: "bg-muted-foreground/50" } as const;
+const TONE = { good: "bg-success", warn: "bg-accent", bad: "bg-destructive", off: "bg-muted-foreground/50" } as const;
 
 export function EntityChip({ href, name, role, kind, src, seed, icon: Icon, meta, tone, className }: EntityChipProps) {
   return (
@@ -43,7 +44,9 @@ export function EntityChip({ href, name, role, kind, src, seed, icon: Icon, meta
         <Icon className="size-4 shrink-0 text-muted-foreground group-hover:text-primary-ink" aria-hidden />
       ) : null}
       {role ? <span className="shrink-0 text-muted-foreground">{role}</span> : null}
-      <span className="truncate font-medium">{name}</span>
+      <span dir="auto" title={name} className="max-w-[240px] truncate text-left font-medium">
+        {name}
+      </span>
       {meta ? <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{meta}</span> : null}
       {tone ? <span className={cn("size-1.5 shrink-0 rounded-full", TONE[tone])} aria-hidden /> : null}
     </Link>
@@ -81,9 +84,15 @@ export function EntityChipList({
   );
 }
 
-/** Status dot for a store: live when published, amber when switched off. */
+/** Status dot for a store by its own status alone; `liveDot` also knows the seller's account and trial. */
 export function storeTone(siteStatus: string, status = "active"): EntityChipProps["tone"] {
   if (status !== "active") return "off";
   if (siteStatus === "published") return "good";
   return siteStatus === "unpublished" ? "warn" : "off";
+}
+
+/** Status dot from `storeLive`: every reason a store can be offline counts. */
+export function liveDot(state: StoreLive): EntityChipProps["tone"] {
+  if (state.live) return "good";
+  return state.tone === "danger" ? "bad" : state.tone === "warning" ? "warn" : "off";
 }

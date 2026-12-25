@@ -56,15 +56,15 @@ export function EditSubdomainButton({ storeId, current, customDomain }: { storeI
   return (
     <>
       <Button
-        variant="ghost"
+        variant="soft"
         size="sm"
-        className="ms-1 h-7 px-2 text-xs"
+        className="h-7 px-2 text-xs"
         onClick={() => {
           reset();
           setOpen(true);
         }}
       >
-        <Pencil className="me-1 size-3" aria-hidden />
+        <Pencil className="size-3" aria-hidden />
         Edit subdomain
       </Button>
       <Dialog
@@ -116,7 +116,7 @@ export function EditSubdomainButton({ storeId, current, customDomain }: { storeI
               <p
                 id="admin-subdomain-hint"
                 aria-live="polite"
-                className={cn("text-xs", hint.problem && hint.problem !== "same" ? "text-destructive" : "text-muted-foreground")}
+                className={cn("text-xs", hint.problem && hint.problem !== "same" ? "text-destructive-foreground" : "text-muted-foreground")}
               >
                 {hint.problem === null
                   ? `New address: ${storeHostname(hint.subdomain)}`

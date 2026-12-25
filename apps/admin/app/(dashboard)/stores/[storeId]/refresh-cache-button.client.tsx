@@ -19,7 +19,7 @@ export function RefreshStoreCacheButton({ storeId }: { storeId: string }) {
 
   return (
     <Button variant="outline" size="sm" onClick={run} disabled={pending}>
-      <RefreshCw className={`mr-1 h-3.5 w-3.5${pending ? " animate-spin" : ""}`} aria-hidden />
+      <RefreshCw className={pending ? "animate-spin" : undefined} aria-hidden />
       {pending ? "Refreshing…" : "Refresh cache"}
     </Button>
   );

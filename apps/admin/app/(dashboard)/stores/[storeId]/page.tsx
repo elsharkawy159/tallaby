@@ -1,321 +1,162 @@
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  CreditCard,
-  ExternalLink,
-  FileText,
-  Globe,
-  History,
-  Package,
-  PencilRuler,
-  Plug,
-  ShoppingCart,
-  Store,
-  type LucideIcon,
-} from "lucide-react";
+import { PencilRuler, ShoppingCart } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
-import { Card, CardContent } from "@workspace/ui/components/card";
-import { Skeleton } from "@workspace/ui/components/skeleton";
 import { isAdminWriteRole } from "@workspace/lib/admin";
-import {
-  getStoreForAdmin,
-  getStoreTabCounts,
-} from "@workspace/lib/admin/server";
-import { storeUrl } from "@workspace/lib/storefront";
+import { getStoreForAdmin, getStoreTabCounts } from "@workspace/lib/admin/server";
+import { isSupportAccount } from "@workspace/lib/support/accounts";
+import { AdminPage, PageSkeleton, Pill, StatusBadge, UrlTabs } from "@/components/admin-ui";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { ordersHref } from "../../_components/entity/entity-href.lib";
 import { IdentityHeader } from "../../_components/entity/identity-header";
 import { accountChips } from "../../_components/entity/relation-chips.lib";
 import { getAccountRelations } from "../../_components/entity/relations.server";
-import { SiteStatusBadge, StoreStatusBadge } from "../stores.lib";
+import { OwnAccountPill } from "../../_components/entity/role-badges";
+import { getSellerStanding } from "../../_components/entity/seller-standing.server";
+import { StoreAddress } from "../../_components/entity/store-address";
+import { StoreLivePill } from "../../_components/entity/store-live";
+import { storeLive } from "../../_components/entity/store-live.lib";
 import { RefreshStoreCacheButton } from "./refresh-cache-button.client";
-import { StoreSectionNav, type StoreNavItem } from "./store-section-nav.client";
-import {
-  StoreAuditSection,
-  StoreCatalogSection,
-  StoreCommerceSection,
-  StoreContentSection,
-  StoreFormsSection,
-  StoreIntegrationsSection,
-  StoreMediaSection,
-  StoreOverviewSection,
-  StoreWebsiteSection,
-} from "./store-sections";
-import { DetailSkeleton } from "../../_components/skeletons/page-skeletons";
+import { StoreAuditTab } from "./store-audit";
+import { StoreCatalogTab } from "./store-catalog";
+import { StoreCommerceTab } from "./store-commerce";
+import { StoreContentTab } from "./store-content";
+import { StoreIntegrationsTab } from "./store-integrations";
+import { StoreOverviewTab, type StoreTabProps } from "./store-overview";
+import { StoreHashRedirect } from "./store-tab-links.client";
+import { STORE_TABS, STORE_TAB_LABELS, storeTab, type StorePageTab } from "./store-tabs.lib";
+import { StoreSettingsTab, StoreWebsiteTab } from "./store-website";
 
 export const metadata = { title: "Store" };
 export const instant = true;
 
 interface PageProps {
   params: Promise<{ storeId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 /**
- * One store on one page (docs/admin-saas.md §3.3), grouped by what an admin
- * looks after: the store, its website, products, payments and shipping,
- * integrations, content and activity. Each group streams in on its own, so a
- * slow query never holds up the rest. Section ids are the old `?tab=` keys.
+ * One store (docs/admin-saas.md §3.3). The header says whether shoppers can
+ * open it and, when they can't, why. The rest is in tabs, and only the open
+ * one loads.
  */
-export default function StoreDetailPage({ params }: PageProps) {
+export default function StoreDetailPage({ params, searchParams }: PageProps) {
   return (
-    <Suspense fallback={<DetailSkeleton />}>
-      <StoreDetailContent params={params} />
+    <Suspense fallback={<PageSkeleton kind="detail" />}>
+      <StoreDetailContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function StoreDetailContent({ params }: PageProps) {
-  const { storeId } = await params;
+async function StoreDetailContent({ params, searchParams }: PageProps) {
+  const [{ storeId }, raw] = await Promise.all([params, searchParams]);
   const admin = await getCurrentAdminUser();
-  const [store, counts] = await Promise.all([
-    getStoreForAdmin(storeId),
-    getStoreTabCounts(storeId).catch(() => null),
-  ]);
+  const [store, counts] = await Promise.all([getStoreForAdmin(storeId), getStoreTabCounts(storeId).catch(() => null)]);
   if (!store) notFound();
   const owner = await getAccountRelations(store.sellerId).catch(() => null);
+  const standing = owner ? await getSellerStanding(owner) : null;
+  const state = standing?.live.get(store.id) ?? storeLive({ status: store.status, siteStatus: store.siteStatus, trial: null });
   const canWrite = isAdminWriteRole(admin.role);
-  const activeDomain =
-    store.domains.find((domain) => domain.status === "active")?.domain ?? null;
-
-  const nav: StoreNavItem[] = [
-    { id: "overview", label: "Store" },
-    { id: "website", label: "Website", count: counts?.pages },
-    { id: "catalog", label: "Products" },
-    { id: "commerce", label: "Payments & shipping" },
-    {
-      id: "integrations",
-      label: "Integrations",
-      count: counts?.integrationErrors,
-      alert: true,
-    },
-    {
-      id: "content",
-      label: "Forms & content",
-      count: counts ? counts.forms + counts.content : undefined,
-    },
-    { id: "audit", label: "Activity" },
-  ];
+  const activeDomain = store.domains.find((domain) => domain.status === "active")?.domain ?? null;
+  const { tab, anchor } = storeTab(raw.tab);
+  const tabCounts: Partial<Record<StorePageTab, number>> = counts
+    ? { website: counts.pages, integrations: counts.integrationErrors, content: counts.forms + counts.content }
+    : {};
 
   return (
-    <div className="space-y-6">
-      <IdentityHeader
-        back={{ href: "/stores", label: "Stores" }}
-        title={store.name}
-        avatar={{
-          kind: "store",
-          name: store.name,
-          src: store.logoUrl,
-          seed: store.id,
-        }}
-        badges={
-          <>
-            <SiteStatusBadge status={store.siteStatus} />
-            <StoreStatusBadge status={store.status} />
-          </>
-        }
-        subtitle={
-          <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="inline-flex items-center gap-1" dir="ltr">
-              <Globe className="size-3.5" aria-hidden />
-              {activeDomain ?? store.subdomain}
+    <AdminPage
+      header={
+        <IdentityHeader
+          back={{ href: "/stores", label: "Stores" }}
+          title={store.name}
+          avatar={{ kind: "store", name: store.name, src: store.logoUrl, seed: store.id }}
+          badges={
+            <span className="inline-flex flex-wrap items-center gap-1.5">
+              <StoreLivePill state={state} />
+              {store.isPrimary && <Pill>Primary</Pill>}
+              <Pill className="capitalize">{store.plan} plan</Pill>
+              {isSupportAccount(store.sellerEmail) && <OwnAccountPill />}
             </span>
-            <span className="capitalize">{store.plan} plan</span>
-            {store.isPrimary ? <span>Primary store</span> : null}
-          </span>
-        }
-        relations={
-          owner
-            ? accountChips(owner, {
-                personRole: "Owner",
-                excludeStoreId: store.id,
-                omit: ["orders"],
-              }).concat({
-                href: ordersHref({ store: store.id }),
-                role: "Orders",
-                name: "Placed in this store",
-                icon: ShoppingCart,
-              })
-            : []
-        }
-        actions={
-          <>
-            {canWrite && <RefreshStoreCacheButton storeId={store.id} />}
-            {canWrite && (
-              <Button asChild size="sm">
-                <Link href={`/stores/${storeId}/editor`}>
-                  <PencilRuler className="mr-1 h-3.5 w-3.5" />
-                  Edit website
-                </Link>
-              </Button>
-            )}
-            <Button asChild variant="outline" size="sm">
-              <a
-                href={storeUrl(store.subdomain, activeDomain)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open storefront
-                <ExternalLink className="ml-1 h-3.5 w-3.5" />
-              </a>
-            </Button>
-          </>
-        }
-      />
-
-      <div className="grid gap-6 lg:grid-cols-[11rem_minmax(0,1fr)] xl:gap-10">
-        <aside>
-          <StoreSectionNav items={nav} />
-        </aside>
-
-        <div className="min-w-0 space-y-12">
-          <PageSection
-            id="overview"
-            icon={Store}
-            title="Store"
-            description="Domain, wallet, owner and store-level actions."
-          >
-            <Streamed>
-              <StoreOverviewSection store={store} canWrite={canWrite} />
-            </Streamed>
-          </PageSection>
-
-          <PageSection
-            id="website"
-            icon={Globe}
-            title="Website"
-            description="Theme, store details, brand, social links, SEO, pages and published revisions."
-          >
-            <Streamed>
-              <StoreWebsiteSection store={store} canWrite={canWrite} />
-            </Streamed>
-          </PageSection>
-
-          <PageSection
-            id="catalog"
-            icon={Package}
-            title="Products"
-            description="This store's products. Manage them, or add new ones by hand or with AI."
-          >
-            <Streamed>
-              <StoreCatalogSection store={store} />
-            </Streamed>
-          </PageSection>
-
-          <PageSection
-            id="commerce"
-            icon={CreditCard}
-            title="Payments & shipping"
-            description="Payment methods offered at checkout and the store's delivery zones."
-          >
-            <Streamed>
-              <StoreCommerceSection store={store} />
-            </Streamed>
-          </PageSection>
-
-          <PageSection
-            id="integrations"
-            icon={Plug}
-            title="Integrations"
-            description="Pixels, analytics and other connected services."
-          >
-            <Streamed>
-              <StoreIntegrationsSection store={store} />
-            </Streamed>
-          </PageSection>
-
-          <PageSection
-            id="content"
-            icon={FileText}
-            title="Forms & content"
-            description="Forms, blog and CMS items, and uploaded media."
-          >
-            <div className="space-y-6">
-              <div id="forms" className="scroll-mt-4">
-                <Streamed>
-                  <StoreFormsSection store={store} />
-                </Streamed>
-              </div>
-              <div id="blog" className="scroll-mt-4">
-                <Streamed>
-                  <StoreContentSection store={store} />
-                </Streamed>
-              </div>
-              <div id="media" className="scroll-mt-4">
-                <Streamed>
-                  <StoreMediaSection store={store} />
-                </Streamed>
-              </div>
+          }
+          subtitle={state.live ? state.detail : <b className="font-semibold text-foreground">{state.detail}</b>}
+          contact={
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+              <StoreAddress subdomain={store.subdomain} domain={activeDomain} />
+              {activeDomain && (
+                <span className="inline-flex max-w-full min-w-0 items-center gap-1">
+                  <span className="shrink-0 text-xs text-muted-foreground">Subdomain</span>
+                  <StoreAddress subdomain={store.subdomain} />
+                </span>
+              )}
+              {store.domains
+                .filter((domain) => domain.status !== "active")
+                .map((domain) => (
+                  <span key={domain.id} className="inline-flex max-w-full min-w-0 items-center gap-1.5 text-muted-foreground">
+                    <span className="truncate">{domain.domain}</span>
+                    <StatusBadge kind="domain" status={domain.status} />
+                  </span>
+                ))}
             </div>
-          </PageSection>
-
-          <PageSection
-            id="audit"
-            icon={History}
-            title="Activity"
-            description="Admin actions on this store and the seller's settings changes."
-          >
-            <Streamed>
-              <StoreAuditSection store={store} />
-            </Streamed>
-          </PageSection>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** One group on the page. The heading renders at once; the body streams in (`Streamed`). */
-function PageSection({
-  id,
-  icon: Icon,
-  title,
-  description,
-  children,
-}: {
-  id: string;
-  icon: LucideIcon;
-  title: string;
-  description: string;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      id={id}
-      aria-labelledby={`${id}-title`}
-      className="scroll-mt-4 space-y-4"
+          }
+          relations={
+            owner
+              ? accountChips(owner, { personRole: "Owner", excludeStoreId: store.id, omit: ["orders"], live: standing?.live }).concat({
+                  href: ordersHref({ store: store.id }),
+                  role: "Orders",
+                  name: "Placed in this store",
+                  icon: ShoppingCart,
+                })
+              : []
+          }
+          actions={
+            canWrite && (
+              <>
+                <RefreshStoreCacheButton storeId={store.id} />
+                <Button asChild size="sm">
+                  <Link href={`/stores/${store.id}/editor`}>
+                    <PencilRuler aria-hidden />
+                    Open editor
+                  </Link>
+                </Button>
+              </>
+            )
+          }
+        />
+      }
+      tabs={
+        <UrlTabs
+          baseHref={`/stores/${store.id}`}
+          active={tab}
+          tabs={STORE_TABS.map((key) => ({ key, label: STORE_TAB_LABELS[key], count: tabCounts[key], alert: key === "integrations" }))}
+        />
+      }
     >
-      <header className="flex items-start gap-3">
-        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-md border bg-background text-muted-foreground">
-          <Icon className="size-4" aria-hidden />
-        </span>
-        <div className="min-w-0">
-          <h2
-            id={`${id}-title`}
-            className="text-lg font-semibold leading-tight tracking-tight"
-          >
-            {title}
-          </h2>
-          <p className="text-sm text-muted-foreground">{description}</p>
-        </div>
-      </header>
-      {children}
-    </section>
+      <StoreHashRedirect storeId={store.id} open={tab} />
+      <Suspense key={`${tab}-${anchor ?? ""}`} fallback={<PageSkeleton kind="overview" />}>
+        <StoreTabContent tab={tab} anchor={anchor} store={store} canWrite={canWrite} owner={owner} live={standing?.live} />
+      </Suspense>
+    </AdminPage>
   );
 }
 
-function Streamed({ children }: { children: ReactNode }) {
-  return <Suspense fallback={<SectionSkeleton />}>{children}</Suspense>;
-}
-
-function SectionSkeleton() {
-  return (
-    <Card>
-      <CardContent className="space-y-3 py-6">
-        {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-10 w-full" />
-        ))}
-      </CardContent>
-    </Card>
-  );
+function StoreTabContent({ tab, anchor, ...props }: StoreTabProps & { tab: StorePageTab; anchor: string | null }) {
+  switch (tab) {
+    case "overview":
+      return <StoreOverviewTab {...props} />;
+    case "website":
+      return <StoreWebsiteTab {...props} />;
+    case "settings":
+      return <StoreSettingsTab {...props} />;
+    case "catalog":
+      return <StoreCatalogTab {...props} />;
+    case "commerce":
+      return <StoreCommerceTab {...props} />;
+    case "integrations":
+      return <StoreIntegrationsTab {...props} />;
+    case "content":
+      return <StoreContentTab {...props} anchor={anchor} />;
+    case "audit":
+      return <StoreAuditTab {...props} />;
+  }
 }

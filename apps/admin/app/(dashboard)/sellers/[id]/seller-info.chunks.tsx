@@ -1,14 +1,7 @@
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@workspace/ui/components/card";
-import { formatCurrency, formatDate } from "../sellers.lib";
+import { Panel, PanelBody, PanelHeader, date, money } from "@/components/admin-ui";
+import { Fact, FactList } from "../../_components/entity/facts";
 import type { Seller } from "../sellers.types";
 import { PlatformFeeSummary } from "../../_components/entity/platform-fee.chunks";
-
-type Value = React.ReactNode;
 
 const humanize = (key: string) =>
   key
@@ -29,27 +22,14 @@ function formatValue(value: unknown): string | null {
   return String(value);
 }
 
-function Row({ label, value, dir }: { label: string; value: Value; dir?: "ltr" | "rtl" }) {
-  return (
-    <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 py-2 text-sm">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="break-words font-medium" dir={dir}>
-        {value ?? <span className="text-muted-foreground">—</span>}
-      </dd>
-    </div>
-  );
-}
-
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <dl className="divide-y">{children}</dl>
-      </CardContent>
-    </Card>
+    <Panel>
+      <PanelHeader title={title} />
+      <PanelBody className="pt-2 pb-3">
+        <FactList>{children}</FactList>
+      </PanelBody>
+    </Panel>
   );
 }
 
@@ -66,7 +46,7 @@ function JsonSection({ title, data }: { title: string; data: unknown }) {
   return (
     <Section title={title}>
       {entries.map(([key, value]) => (
-        <Row key={key} label={humanize(key)} value={value} />
+        <Fact key={key} label={humanize(key)}>{value}</Fact>
       ))}
     </Section>
   );
@@ -80,80 +60,64 @@ export function SellerInfoSections({
   ownerPhone: string | null;
 }) {
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid items-start gap-4 lg:grid-cols-2">
       <Section title="Business information">
-        <Row label="Business name" value={seller.businessName} />
-        <Row label="Display name" value={seller.displayName} />
-        <Row label="Description" value={seller.description || seller.storeDescription} />
-        <Row label="Tax ID" value={seller.taxId} />
-        <Row label="Registration number" value={seller.registrationNumber} />
-        <Row label="Support email" value={seller.supportEmail} dir="ltr" />
-        <Row label="Support phone" value={seller.supportPhone} dir="ltr" />
-        <Row label="Owner phone" value={ownerPhone} dir="ltr" />
+        <Fact label="Business name">{seller.businessName}</Fact>
+        <Fact label="Display name">{seller.displayName}</Fact>
+        <Fact label="Description">{seller.description || seller.storeDescription}</Fact>
+        <Fact label="Tax ID">{seller.taxId}</Fact>
+        <Fact label="Registration number">{seller.registrationNumber}</Fact>
+        <Fact label="Support email">{seller.supportEmail}</Fact>
+        <Fact label="Support phone">{seller.supportPhone}</Fact>
+        <Fact label="Owner phone">{ownerPhone}</Fact>
       </Section>
 
       <Section title="Account & verification">
-        <Row label="Verified store" value={yesNo(seller.isVerified)} />
-        <Row label="Identity verified" value={yesNo(seller.identityVerified)} />
-        <Row
-          label="Identity documents"
-          value={
-            seller.identityDocsUrl ? (
-              <a
-                href={seller.identityDocsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary hover:underline"
-              >
-                Open documents
-              </a>
-            ) : null
-          }
-        />
-        <Row
-          label="Onboarding"
-          value={
-            seller.onboardingComplete
-              ? "Complete"
-              : seller.onboardingStep != null
-                ? `In progress (step ${seller.onboardingStep})`
-                : null
-          }
-        />
-        <Row label="Seller level" value={humanize(seller.sellerLevel)} />
-        <Row label="Joined" value={seller.joinDate ? formatDate(seller.joinDate) : null} />
-        <Row label="Last updated" value={seller.updatedAt ? formatDate(seller.updatedAt) : null} />
-        <Row label="Approved categories" value={formatValue(seller.approvedCategories)} />
-        <Row label="Fulfillment options" value={formatValue(seller.fulfillmentOptions)} />
+        <Fact label="Verified store">{yesNo(seller.isVerified)}</Fact>
+        <Fact label="Identity verified">{yesNo(seller.identityVerified)}</Fact>
+        <Fact label="Identity documents">
+          {seller.identityDocsUrl ? (
+            <a href={seller.identityDocsUrl} target="_blank" rel="noopener noreferrer" className="text-primary-ink hover:underline">
+              Open documents
+            </a>
+          ) : null}
+        </Fact>
+        <Fact label="Onboarding">
+          {seller.onboardingComplete
+            ? "Complete"
+            : seller.onboardingStep != null
+              ? `In progress (step ${seller.onboardingStep})`
+              : null}
+        </Fact>
+        <Fact label="Seller level">{humanize(seller.sellerLevel)}</Fact>
+        <Fact label="Joined">{date(seller.joinDate)}</Fact>
+        <Fact label="Last updated">{date(seller.updatedAt)}</Fact>
+        <Fact label="Approved categories">{formatValue(seller.approvedCategories)}</Fact>
+        <Fact label="Fulfillment options">{formatValue(seller.fulfillmentOptions)}</Fact>
       </Section>
 
       <Section title="Payouts & platform fee">
-        <Row label="Platform fee" value={<PlatformFeeSummary seller={seller} compact />} />
-        <Row label="Free delivery" value={yesNo(seller.freeDelivery)} />
-        <Row label="Payouts enabled" value={yesNo(seller.payoutEnabled)} />
-        <Row label="Payout schedule" value={humanize(seller.payoutSchedule)} />
-        <Row
-          label="Last payout"
-          value={
-            seller.lastPayoutDate
-              ? `${formatCurrency(seller.lastPayoutAmount ?? 0)} on ${formatDate(seller.lastPayoutDate)}`
-              : null
-          }
-        />
-        <Row label="Stripe account" value={seller.stripeAccountId} dir="ltr" />
-        <Row label="Stripe onboarding" value={yesNo(seller.stripeOnboardingComplete)} />
+        <Fact label="Platform fee">
+          <PlatformFeeSummary seller={seller} compact />
+        </Fact>
+        <Fact label="Free delivery">{yesNo(seller.freeDelivery)}</Fact>
+        <Fact label="Payouts enabled">{yesNo(seller.payoutEnabled)}</Fact>
+        <Fact label="Payout schedule">{humanize(seller.payoutSchedule)}</Fact>
+        <Fact label="Last payout">
+          {seller.lastPayoutDate ? `${money(seller.lastPayoutAmount ?? 0)} on ${date(seller.lastPayoutDate)}` : null}
+        </Fact>
+        <Fact label="Stripe account">{seller.stripeAccountId}</Fact>
+        <Fact label="Stripe onboarding">{yesNo(seller.stripeOnboardingComplete)}</Fact>
       </Section>
 
       {(seller.returnPolicy || seller.shippingPolicy) && (
         <Section title="Policies">
-          <Row
-            label="Return policy"
-            value={seller.returnPolicy && <span className="whitespace-pre-line">{seller.returnPolicy}</span>}
-          />
-          <Row
-            label="Shipping policy"
-            value={seller.shippingPolicy && <span className="whitespace-pre-line">{seller.shippingPolicy}</span>}
-          />
+          <Fact label="Return policy">
+            {seller.returnPolicy && <span className="whitespace-pre-line">{seller.returnPolicy}</span>}
+          </Fact>
+          <Fact label="Shipping policy">
+            {seller.shippingPolicy && <span className="whitespace-pre-line">{seller.shippingPolicy}</span>}
+          </Fact>
         </Section>
       )}
 

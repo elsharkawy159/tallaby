@@ -1,17 +1,16 @@
 import Link from "next/link";
-import { Badge } from "@workspace/ui/components/badge";
 import { cn } from "@workspace/ui/lib/utils";
+import { Pill } from "@/components/admin-ui/pill";
+import { statusMeta } from "@/components/admin-ui/status";
 import { sellerHref } from "./entity-href.lib";
-
-const SELLER_STATUS: Record<string, string> = {
-  approved: "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200",
-  pending: "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200",
-  suspended: "border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-200",
-  restricted: "border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-200",
-};
 
 /** Roles worth calling out; `customer` and `seller` are shown by the badges above. */
 const STAFF_ROLES = new Set(["admin", "support", "driver", "marketing"]);
+
+/** A Tallaby team role, or nothing for customers and sellers. */
+export function StaffRolePill({ role }: { role?: string | null }) {
+  return role && STAFF_ROLES.has(role) ? <Pill tone="primary" className="capitalize">{role}</Pill> : null;
+}
 
 /**
  * What one account is on Tallaby. Everyone who signs up is a customer; a
@@ -29,24 +28,24 @@ export function RoleBadges({
   seller?: { id: string; status?: string | null } | null;
   className?: string;
 }) {
+  const status = statusMeta("seller", seller?.status ?? "pending");
   return (
     <span className={cn("inline-flex flex-wrap items-center gap-1.5", className)}>
-      <Badge variant="outline" className="font-normal">
-        {isGuest ? "Guest" : "Customer"}
-      </Badge>
+      <Pill>{isGuest ? "Guest" : "Customer"}</Pill>
       {seller ? (
-        <Badge asChild variant="outline" className={cn("font-normal", SELLER_STATUS[seller.status ?? "pending"])}>
-          <Link href={sellerHref(seller.id)}>
+        <Link href={sellerHref(seller.id)} className="rounded-full outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+          <Pill tone={status.tone}>
             Seller
-            {seller.status && seller.status !== "approved" ? ` · ${seller.status}` : ""}
-          </Link>
-        </Badge>
+            {seller.status && seller.status !== "approved" ? `: ${status.label.toLowerCase()}` : ""}
+          </Pill>
+        </Link>
       ) : null}
-      {role && STAFF_ROLES.has(role) ? (
-        <Badge variant="secondary" className="font-normal capitalize">
-          {role}
-        </Badge>
-      ) : null}
+      <StaffRolePill role={role} />
     </span>
   );
+}
+
+/** Marks seller@tallaby.com and our other own accounts: their numbers are tests. */
+export function OwnAccountPill() {
+  return <Pill tone="primary">Tallaby&apos;s own account</Pill>;
 }

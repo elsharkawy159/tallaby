@@ -10,12 +10,14 @@ export function customerHref(userId: string): string {
 
 export type SellerTab =
   | "overview"
+  | "plan"
   | "stores"
   | "integrations"
   | "coupons"
   | "wallet"
   | "fulfillment"
   | "ads"
+  | "ai"
   | "audit";
 
 export function sellerHref(sellerId: string, tab?: SellerTab): string {
@@ -25,6 +27,7 @@ export function sellerHref(sellerId: string, tab?: SellerTab): string {
 export type StoreTab =
   | "overview"
   | "website"
+  | "settings"
   | "catalog"
   | "commerce"
   | "integrations"
@@ -33,9 +36,9 @@ export type StoreTab =
   | "media"
   | "audit";
 
-/** The store page is one page; `tab` jumps to that section. */
+/** `forms` and `media` open their part of the content tab (`store-tabs.lib.ts`). */
 export function storeHref(storeId: string, tab?: StoreTab): string {
-  return tab && tab !== "overview" ? `/stores/${storeId}#${tab}` : `/stores/${storeId}`;
+  return withTab(`/stores/${storeId}`, tab);
 }
 
 export function orderHref(orderId: string): string {

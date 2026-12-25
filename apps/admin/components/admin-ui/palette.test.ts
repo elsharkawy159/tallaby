@@ -10,14 +10,10 @@ import { describe, expect, it } from "vitest";
  */
 const STILL_TO_CLEAN = [
   "app/(dashboard)/_components/cards/metric-card.tsx",
-  "app/(dashboard)/ad-requests/ad-requests-table.tsx",
-  "app/(dashboard)/affiliate/[id]/_components/commission-ledger.tsx",
-  "app/(dashboard)/affiliate/_components/table-columns.tsx",
   "app/(dashboard)/ai-usage/ai-usage.chunks.tsx",
   "app/(dashboard)/billing/page.tsx",
   "app/(dashboard)/customers/[id]/customer-profile.client.tsx",
   "app/(dashboard)/customers/[id]/customer-profile.data.tsx",
-  "app/(dashboard)/fulfillment/fulfillment.lib.ts",
   "app/(dashboard)/mate-questions/page.tsx",
   "app/(dashboard)/orders/[id]/edit/order-edit.client.tsx",
   "app/(dashboard)/orders/[id]/invoice/arabic-invoice.lib.ts",
@@ -28,7 +24,6 @@ const STILL_TO_CLEAN = [
   "app/(dashboard)/settings/page.tsx",
   "app/(dashboard)/shipping/page.tsx",
   "app/(dashboard)/system/page.tsx",
-  "app/(dashboard)/tallaby-pay/tallaby-pay.ui.tsx",
   "app/(dashboard)/whatsapp/page.tsx",
   "app/login/login.client.tsx",
   "components/forms/form-field.tsx",

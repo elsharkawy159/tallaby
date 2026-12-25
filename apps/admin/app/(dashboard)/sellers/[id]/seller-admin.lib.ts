@@ -133,12 +133,6 @@ export const ADMIN_ERROR_MESSAGES: Record<string, string> = {
 
 export const adminErrorMessage = (code: string) => ADMIN_ERROR_MESSAGES[code] ?? ADMIN_ERROR_MESSAGES.generic!;
 
-export const STORE_STATUS_CLASSES: Record<string, string> = {
-  active: "bg-green-100 text-green-800 hover:bg-green-100",
-  archived: "bg-gray-100 text-gray-800 hover:bg-gray-100",
-  suspended: "bg-red-100 text-red-800 hover:bg-red-100",
-};
-
 export const SITE_STATUS_LABELS: Record<string, string> = {
   draft: "Never published",
   published: "Published",
@@ -150,17 +144,6 @@ export const TRIAL_STATE_LABELS: Record<string, string> = {
   not_started: "Eligible, not started",
   active: "Active",
   ended: "Ended",
-};
-
-export const WALLET_ENTRY_LABELS: Record<string, string> = {
-  sale: "Sale",
-  fee: "Platform fee",
-  top_up: "Top-up",
-  service_charge: "Service charge",
-  withdrawal: "Payout",
-  adjustment: "Adjustment",
-  refund: "Refund",
-  fee_reversal: "Fee reversal",
 };
 
 const CHANGE_VALUE_MAX = 32;

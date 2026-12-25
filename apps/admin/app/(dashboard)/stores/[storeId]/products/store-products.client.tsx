@@ -93,7 +93,7 @@ export function StoreProductRowActions({
           </DropdownMenuItem>
         ) : null}
         {canWrite && !inTrash ? (
-          <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => run(() => trashStoreProductsAction(storeId, [productId]))}>
+          <DropdownMenuItem className="text-destructive-foreground focus:text-destructive-foreground" onSelect={() => run(() => trashStoreProductsAction(storeId, [productId]))}>
             <Trash2 className="size-4" /> Move to Trash
           </DropdownMenuItem>
         ) : null}
@@ -377,7 +377,7 @@ function AddProductSheetBody({
             </Button>
           </div>
           {aiState.warnings.length ? (
-            <ul className="list-disc space-y-1 ps-5 text-sm text-amber-700 dark:text-amber-400" dir="auto">
+            <ul className="list-disc space-y-1 ps-5 text-sm text-accent-ink" dir="auto">
               {aiState.warnings.map((warning) => (
                 <li key={warning}>{warning}</li>
               ))}
@@ -542,12 +542,18 @@ function CategoryPicker({
   const [results, setResults] = useState<Array<{ id: string; label: string; parent: string }>>([]);
   const [searching, setSearching] = useState(false);
 
+  /** Too short to search: the last matches go at once, so they can't show under the next word. */
+  const search = (text: string) => {
+    setQuery(text);
+    if (text.trim().length < 2) {
+      setResults([]);
+      setSearching(false);
+    }
+  };
+
   useEffect(() => {
     const term = query.trim();
-    if (term.length < 2) {
-      setResults([]);
-      return;
-    }
+    if (term.length < 2) return;
     let live = true;
     const timer = setTimeout(async () => {
       setSearching(true);
@@ -582,7 +588,7 @@ function CategoryPicker({
       ) : (
         <div className="space-y-1">
           <div className="relative">
-            <Input id="tallaby-category" dir="auto" placeholder="Search, e.g. mugs or أكواب" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" />
+            <Input id="tallaby-category" dir="auto" placeholder="Search, e.g. mugs or أكواب" value={query} onChange={(e) => search(e.target.value)} autoComplete="off" />
             {searching ? <Loader2 className="absolute end-2.5 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" /> : null}
           </div>
           {results.length ? (
@@ -595,7 +601,7 @@ function CategoryPicker({
                     aria-selected={false}
                     onClick={() => {
                       onChange({ id: c.id, label: c.label });
-                      setQuery("");
+                      search("");
                     }}
                     className="w-full px-3 py-2 text-start text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
                   >

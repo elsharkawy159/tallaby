@@ -154,7 +154,7 @@ export function SendSellerNotification({ sellerId, sellerName }: { sellerId: str
                     onClick={() => setLink(option.path)}
                     className={cn(
                       "rounded-full border px-2.5 py-0.5 text-xs transition-colors hover:bg-muted",
-                      link === option.path && "border-primary bg-primary/10 text-primary",
+                      link === option.path && "border-transparent bg-primary-soft text-primary-ink",
                     )}
                   >
                     {option.label}
@@ -170,7 +170,7 @@ export function SendSellerNotification({ sellerId, sellerName }: { sellerId: str
                 placeholder="/wallet"
                 aria-invalid={!linkOk}
               />
-              <p className={cn("text-xs", linkOk ? "text-muted-foreground" : "text-destructive")}>
+              <p className={cn("text-xs", linkOk ? "text-muted-foreground" : "text-destructive-foreground")}>
                 A page in the seller dashboard, starting with /. Leave empty to just show the message.
               </p>
             </div>

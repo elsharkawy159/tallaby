@@ -71,7 +71,7 @@ export function IntegrationsTable({ rows, showStore = false }: { rows: Integrati
             <>
               <IntegrationStatusBadge status={row.status} />
               {row.lastError && (
-                <p className="mt-1 max-w-72 break-words text-xs text-destructive" title={row.lastError}>
+                <p className="mt-1 max-w-56 text-xs break-words whitespace-normal text-destructive-foreground" title={row.lastError}>
                   {row.lastError.length > 160 ? `${row.lastError.slice(0, 160)}…` : row.lastError}
                 </p>
               )}

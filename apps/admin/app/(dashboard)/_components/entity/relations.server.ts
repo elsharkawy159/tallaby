@@ -34,6 +34,8 @@ export const getAccountRelations = cache(async (userId: string) => {
         status: sellers.status,
         plan: sellers.plan,
         logoUrl: sellers.logoUrl,
+        supportPhone: sellers.supportPhone,
+        supportEmail: sellers.supportEmail,
         feePlan: sellers.feePlan,
         feeTrialStartedAt: sellers.feeTrialStartedAt,
         feeTrialEndsAt: sellers.feeTrialEndsAt,

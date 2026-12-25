@@ -4,6 +4,8 @@ export interface DataTableFilterOption {
   value: string;
   label: string;
   icon?: ComponentType<{ className?: string }>;
+  /** A second line that tells two choices with the same name apart (`search` filters). */
+  hint?: string;
 }
 
 interface DataTableFilterBase {
@@ -30,7 +32,20 @@ export type DataTableFilter =
       defaultValue?: string;
     })
   | (DataTableFilterBase & {
+      /** One choice out of a list too long to send: `search` asks the server as the admin types. */
+      type: "search";
+      /** Only the choices in the URL now, for their names. */
+      options: DataTableFilterOption[];
+      search: (term: string) => Promise<
+        { success: true; data: DataTableFilterOption[] } | { success: false; error: string }
+      >;
+      placeholder?: string;
+      allLabel?: string;
+    })
+  | (DataTableFilterBase & {
       type: "dateRange";
+      /** `FilterBar` only: the page's own param names (`from`, `to`) instead of `${id}From` / `${id}To`. */
+      params?: readonly [string, string];
     });
 
 export interface DataTableSearchableColumn {

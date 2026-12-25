@@ -1,17 +1,9 @@
 import Link from "next/link";
-import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@workspace/ui/components/card";
-import { cn } from "@workspace/ui/lib/utils";
+import { Panel, PanelBody, PanelHeader, Pill, statusMeta } from "@/components/admin-ui";
 import { serviceChips } from "@workspace/lib/fulfillment";
 import type { SellerFulfillmentOverview } from "@workspace/lib/fulfillment/server";
-import {
-  MODEL_LABELS,
-  REVIEW_LABELS,
-  SERVICE_LABELS,
-  STATUS_CLASSES,
-  STATUS_LABELS,
-} from "../../fulfillment/fulfillment.lib";
+import { MODEL_LABELS, REVIEW_LABELS, SERVICE_LABELS, STATUS_LABELS } from "../../fulfillment/fulfillment.lib";
 
 /**
  * Summary of the seller's fulfillment services. Reviewing, activating and
@@ -36,36 +28,35 @@ export function SellerFulfillmentSummary({
   );
 
   return (
-    <Card id="fulfillment" className="scroll-mt-4">
-      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-        <div>
-          <CardTitle>Fulfillment</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            {profile
-              ? `${MODEL_LABELS[profile.model]} · ${REVIEW_LABELS[profile.reviewStatus]}`
-              : services.length
-                ? "Requested from the dashboard"
-                : "No services requested"}
-          </p>
-        </div>
-        <Button asChild variant="outline" size="sm">
-          <Link href={`/fulfillment/${sellerId}`}>Open fulfillment</Link>
-        </Button>
-      </CardHeader>
-      <CardContent className="flex flex-wrap gap-2">
+    <Panel>
+      <PanelHeader
+        title="Fulfillment"
+        description={
+          profile
+            ? `${MODEL_LABELS[profile.model]} · ${REVIEW_LABELS[profile.reviewStatus]}`
+            : services.length
+              ? "Requested from the dashboard"
+              : "No services requested"
+        }
+        action={
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/fulfillment/${sellerId}`}>Open fulfillment</Link>
+          </Button>
+        }
+      />
+      <PanelBody className="flex-row flex-wrap gap-2">
         {chips.map(({ serviceType, service }) => (
-          <Badge
+          <Link
             key={serviceType}
-            asChild
-            variant="outline"
-            className={cn("font-normal", service ? STATUS_CLASSES[service.status] : "border-dashed text-muted-foreground")}
+            href={`/fulfillment/${sellerId}?tab=${serviceType}`}
+            className="rounded-full outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Link href={`/fulfillment/${sellerId}?tab=${serviceType}`}>
-              {SERVICE_LABELS[serviceType]}: {service ? STATUS_LABELS[service.status] : "not requested"}
-            </Link>
-          </Badge>
+            <Pill tone={service ? statusMeta("request", service.status).tone : "neutral"} className={service ? undefined : "border-dashed"}>
+              {SERVICE_LABELS[serviceType]}: {service ? STATUS_LABELS[service.status].toLowerCase() : "not requested"}
+            </Pill>
+          </Link>
         ))}
-      </CardContent>
-    </Card>
+      </PanelBody>
+    </Panel>
   );
 }

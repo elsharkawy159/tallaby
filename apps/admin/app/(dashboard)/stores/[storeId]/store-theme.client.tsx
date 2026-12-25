@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ExternalLink, Paintbrush, Search } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog";
@@ -17,6 +16,7 @@ import { TemplateLiveThumbnail } from "@workspace/store-editor/preview/template-
 import type { TemplatePreviewView } from "@workspace/store-editor/templates.dto";
 import { TemplateShot } from "@workspace/ui/components/template-shot";
 import { TEMPLATE_PREVIEW_MOBILE_MEDIA, previewShot, templatePreviewUrl } from "@workspace/store-sections/template-preview";
+import { Pill } from "@/components/admin-ui";
 import { RemoteImage } from "@/components/media/remote-image";
 import { BuilderIntl } from "@/app/(builder)/builder-intl.client";
 import { templatePreview } from "@/app/(builder)/stores/[storeId]/editor/admin-store-editor.server";
@@ -62,6 +62,21 @@ function loadThemePreview(storeId: string, key: string, edition: string | null):
   return pending;
 }
 
+type ThemeLoader = (key: string) => Promise<TemplatePreviewView | null>;
+
+/** One stable loader per store and edition, so a card's live thumbnail shows the niche's look and never reloads on a re-render. */
+const LOADERS = new Map<string, ThemeLoader>();
+
+function themeLoader(storeId: string, edition: string | null): ThemeLoader {
+  const id = `${storeId}:${edition ?? ""}`;
+  let load = LOADERS.get(id);
+  if (!load) {
+    load = (key) => loadThemePreview(storeId, key, edition);
+    LOADERS.set(id, load);
+  }
+  return load;
+}
+
 const categoryLabel = themeCategoryLabel;
 
 type Choice = { key: string; edition: string | null };
@@ -103,20 +118,6 @@ export function ChangeThemeButton({
   const choice = selected ? (themes.find((theme) => theme.key === selected.key) ?? null) : null;
   const choiceNiche = choice ? themeNicheName(choice, selected!.edition) : null;
 
-  // One loader per edition, so a card's live thumbnail shows the niche's look.
-  const loaders = useMemo(() => new Map<string, (key: string) => Promise<TemplatePreviewView | null>>(), []);
-  const loaderFor = useCallback(
-    (edition: string | null) => {
-      const id = edition ?? "";
-      let load = loaders.get(id);
-      if (!load) {
-        load = (key: string) => loadThemePreview(storeId, key, edition);
-        loaders.set(id, load);
-      }
-      return load;
-    },
-    [loaders, storeId],
-  );
   const previewHref = (key: string, edition: string | null) => templatePreviewPageUrl(PREVIEW_ORIGIN, previewLocale, key, edition);
 
   const reset = () => {
@@ -153,8 +154,8 @@ export function ChangeThemeButton({
   return (
     // The live theme cards (SitePreview) read the builder strings.
     <BuilderIntl>
-      <Button size="sm" onClick={() => setOpen(true)}>
-        <Paintbrush className="mr-1 h-3.5 w-3.5" />
+      <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+        <Paintbrush aria-hidden />
         Change theme
       </Button>
       <Dialog
@@ -188,9 +189,9 @@ export function ChangeThemeButton({
                     key={value ?? "all"}
                     type="button"
                     size="sm"
-                    variant={category === value ? "secondary" : "ghost"}
+                    variant="soft"
                     aria-pressed={category === value}
-                    className="h-7 shrink-0 rounded-full px-3 text-xs"
+                    className={cn("h-7 shrink-0 px-3 text-xs", category === value && "bg-primary-soft text-primary-ink hover:bg-primary-soft hover:text-primary-ink")}
                     onClick={() => pickCategory(value)}
                   >
                     {value === null ? `All (${themes.length})` : categoryLabel(value)}
@@ -217,13 +218,13 @@ export function ChangeThemeButton({
                         className={cn(
                           "h-7 shrink-0 rounded-md border px-2.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                           niche === option.id
-                            ? "border-primary bg-primary text-primary-foreground"
+                            ? "border-transparent bg-primary-soft font-semibold text-primary-ink"
                             : "border-transparent text-muted-foreground hover:border-border hover:bg-background hover:text-foreground",
                         )}
                       >
                         {option.label}
                         {option.id !== null && option.id === initial.niche && category === initial.category && (
-                          <span className={cn("ms-1.5", niche === option.id ? "opacity-80" : "text-primary")}>(this store)</span>
+                          <span className="ms-1.5 text-primary-ink">(this store)</span>
                         )}
                       </button>
                     ),
@@ -279,7 +280,7 @@ export function ChangeThemeButton({
                             // The theme's home page, live with its demo store (the niche's, on a niche card).
                             <TemplateLiveThumbnail
                               templateKey={theme.key}
-                              load={loaderFor(edition)}
+                              load={themeLoader(storeId, edition)}
                               fontClassName={storeFontVariables}
                               fallback={<PaletteBand palette={theme.palette} className="absolute inset-0" />}
                               tall
@@ -301,13 +302,9 @@ export function ChangeThemeButton({
                           <div className="flex items-center justify-between gap-2">
                             <span className="truncate text-sm font-medium">{theme.name}</span>
                             {isCurrent ? (
-                              <Badge variant="outline" className="shrink-0 font-normal">
-                                Current
-                              </Badge>
+                              <Pill tone="primary" className="shrink-0">Current</Pill>
                             ) : theme.isPremium ? (
-                              <Badge variant="secondary" className="shrink-0 font-normal">
-                                Premium
-                              </Badge>
+                              <Pill className="shrink-0">Premium</Pill>
                             ) : null}
                           </div>
                         </div>
@@ -352,7 +349,7 @@ export function ChangeThemeButton({
                       href={previewHref(choice.key, selected.edition)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline"
+                      className="inline-flex items-center gap-1 text-primary-ink underline-offset-2 hover:underline"
                     >
                       Open the preview
                       <ExternalLink className="size-3" aria-hidden />

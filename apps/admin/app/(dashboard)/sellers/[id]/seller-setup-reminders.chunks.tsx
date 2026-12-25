@@ -1,6 +1,5 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@workspace/ui/components/card";
 import type { SetupReminderHistoryRow } from "@workspace/lib/sellers/setup-reminders/server";
-import { formatDateTime } from "../sellers.lib";
+import { Panel, PanelBody, PanelHeader, dateTime } from "@/components/admin-ui";
 
 const KIND_LABELS: Record<SetupReminderHistoryRow["kind"], string> = {
   day1: "Day 1",
@@ -11,11 +10,9 @@ const KIND_LABELS: Record<SetupReminderHistoryRow["kind"], string> = {
 /** Store setup reminder emails (F-94, 0170): what went out and when. Read-only. */
 export function SellerSetupRemindersCard({ rows }: { rows: SetupReminderHistoryRow[] | null }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Setup reminder emails</CardTitle>
-      </CardHeader>
-      <CardContent className="text-sm">
+    <Panel>
+      <PanelHeader title="Setup reminder emails" />
+      <PanelBody className="text-sm">
         {rows === null ? (
           <p className="text-muted-foreground">Setup reminders could not be loaded.</p>
         ) : rows.length === 0 ? (
@@ -27,15 +24,15 @@ export function SellerSetupRemindersCard({ rows }: { rows: SetupReminderHistoryR
                 <span className="font-medium">{KIND_LABELS[row.kind]}</span>
                 {" · "}
                 {row.kind === "opt_out"
-                  ? formatDateTime(row.sentAt ?? row.claimedAt)
+                  ? dateTime(row.sentAt ?? row.claimedAt)
                   : row.status === "sent"
-                    ? `sent ${formatDateTime(row.sentAt ?? row.claimedAt)}`
-                    : `${row.status} (${row.attempts} ${row.attempts === 1 ? "try" : "tries"}, ${formatDateTime(row.claimedAt)})`}
+                    ? `sent ${dateTime(row.sentAt ?? row.claimedAt)}`
+                    : `${row.status} (${row.attempts} ${row.attempts === 1 ? "try" : "tries"}, ${dateTime(row.claimedAt)})`}
               </li>
             ))}
           </ul>
         )}
-      </CardContent>
-    </Card>
+      </PanelBody>
+    </Panel>
   );
 }

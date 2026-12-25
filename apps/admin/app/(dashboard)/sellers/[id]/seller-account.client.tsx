@@ -4,9 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
-import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@workspace/ui/components/card";
 import {
   Dialog,
   DialogContent,
@@ -21,8 +19,7 @@ import { Textarea } from "@workspace/ui/components/textarea";
 import { ADMIN_DEFAULT_REASON, ADMIN_REASON_MAX, MAX_STORES_OVERRIDE_LIMIT, type SellerOverrideInput } from "@workspace/lib/admin";
 import type { SellerAccountForAdmin } from "@workspace/lib/admin/server";
 import { FREE_ORDER_FEE_PIASTRES } from "@workspace/lib/billing";
-import { walletMoney } from "../../wallets/store-wallets.lib";
-import { formatDate, formatDateTime } from "../sellers.lib";
+import { Panel, PanelBody, PanelHeader, Pill, date, dateTime, money, type PillTone } from "@/components/admin-ui";
 import { TRIAL_STATE_LABELS } from "./seller-admin.lib";
 import { sellerOverrideAction } from "./seller-admin.server";
 
@@ -64,12 +61,11 @@ export function ReasonField({ value, onChange }: { value: string; onChange: (val
   );
 }
 
-
 function Row({ label, children, action }: { label: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-2 border-b py-3 last:border-0">
+    <div className="flex flex-wrap items-start justify-between gap-2 border-b py-3 first:pt-0 last:border-0 last:pb-0">
       <div className="min-w-0 space-y-0.5">
-        <div className="text-sm text-muted-foreground">{label}</div>
+        <div className="text-[12.5px] text-muted-foreground">{label}</div>
         <div className="text-sm">{children}</div>
       </div>
       {action && <div className="flex flex-wrap gap-2">{action}</div>}
@@ -77,8 +73,17 @@ function Row({ label, children, action }: { label: string; children: React.React
   );
 }
 
-/** Plan, store limit, fee plan, fee trial, exemption and wallet limit, with audited overrides (P9-01, P9-02). */
-export function SellerAccountPanel({ sellerId, account }: { sellerId: string; account: SellerAccountForAdmin }) {
+/** Plan, store limit, fee plan, trials, exemption and wallet limit, with audited overrides (P9-01, P9-02). */
+export function SellerAccountPanel({
+  sellerId,
+  account,
+  topUpTrial,
+}: {
+  sellerId: string;
+  account: SellerAccountForAdmin;
+  /** The days before the stores go offline without a top-up (`trialFact`); nothing here changes it. */
+  topUpTrial: { value: string; hint: string; tone: PillTone };
+}) {
   const router = useRouter();
   // The raw column, as before: Basic shows its badge, dates and "Move to Free" like Pro (set_plan free works for both).
   const onPaidPlan = account.plan === "pro" || account.plan === "basic";
@@ -146,11 +151,9 @@ export function SellerAccountPanel({ sellerId, account }: { sellerId: string; ac
   const overLimit = account.storeCount > account.maxStores;
 
   return (
-    <Card id="account">
-      <CardHeader>
-        <CardTitle>Account, plan and fees</CardTitle>
-      </CardHeader>
-      <CardContent>
+    <Panel className="max-w-3xl">
+      <PanelHeader title="Plan and fees" description="Every change here is saved with your name in the audit log." />
+      <PanelBody>
         <Row
           label="Subscription plan"
           action={
@@ -172,17 +175,17 @@ export function SellerAccountPanel({ sellerId, account }: { sellerId: string; ac
         >
           <span className="font-medium capitalize">{account.plan}</span>
           {onPaidPlan && (
-            <Badge variant="outline" className="ms-2">
+            <Pill tone={account.planAdminGranted ? "neutral" : "success"} className="ms-2">
               {account.planAdminGranted ? "Free from Admin" : "Paid"}
-            </Badge>
+            </Pill>
           )}
-          <span className="text-muted-foreground"> · since {formatDate(account.planStartedAt)}</span>
+          <span className="text-muted-foreground"> · since {date(account.planStartedAt)}</span>
           {onPaidPlan && (
             <div className="text-xs text-muted-foreground">
               {account.planExpiresAt
-                ? `${account.planCancelAtPeriodEnd ? "Ends" : account.planAdminGranted ? "Free until" : "Renews"} ${formatDateTime(account.planExpiresAt)}`
+                ? `${account.planCancelAtPeriodEnd ? "Ends" : account.planAdminGranted ? "Free until" : "Renews"} ${dateTime(account.planExpiresAt)}`
                 : "No end date"}
-              {account.planGraceUntil && ` · renewal failed, grace until ${formatDateTime(account.planGraceUntil)}`}
+              {account.planGraceUntil && ` · renewal failed, grace until ${dateTime(account.planGraceUntil)}`}
             </div>
           )}
         </Row>
@@ -195,7 +198,7 @@ export function SellerAccountPanel({ sellerId, account }: { sellerId: string; ac
             </Button>
           }
         >
-          <span className={overLimit ? "font-medium text-red-600" : "font-medium"}>
+          <span className={overLimit ? "font-medium text-destructive-foreground" : "font-medium"}>
             {account.storeCount} of {account.maxStores}
           </span>
           <span className="text-muted-foreground">
@@ -206,14 +209,19 @@ export function SellerAccountPanel({ sellerId, account }: { sellerId: string; ac
         </Row>
 
         <Row label="Fee plan">
-          <span className="font-medium">{`EGP ${FREE_ORDER_FEE_PIASTRES / 100} per order on Free, none on Basic or Pro`}</span>
+          <span className="font-medium">{`${money(FREE_ORDER_FEE_PIASTRES / 100)} per order on Free, none on Basic or Pro`}</span>
           {account.feePlanEffectiveAt && (
-            <span className="text-muted-foreground"> · since {formatDate(account.feePlanEffectiveAt)} · the only fee plan today</span>
+            <span className="text-muted-foreground"> · since {date(account.feePlanEffectiveAt)} · the only fee plan today</span>
           )}
         </Row>
 
+        <Row label="Days before the stores go offline without a top-up">
+          <Pill tone={topUpTrial.tone}>{topUpTrial.value}</Pill>
+          <div className="mt-0.5 text-xs text-muted-foreground">{topUpTrial.hint}</div>
+        </Row>
+
         <Row
-          label="Fee trial"
+          label="Fee trial (no order fee)"
           action={
             trialStarted ? (
               <Button
@@ -234,13 +242,13 @@ export function SellerAccountPanel({ sellerId, account }: { sellerId: string; ac
             )
           }
         >
-          <Badge variant="outline">{TRIAL_STATE_LABELS[trial.state] ?? trial.state}</Badge>
+          <Pill tone={trial.state === "active" ? "primary" : "neutral"}>{TRIAL_STATE_LABELS[trial.state] ?? trial.state}</Pill>
           {trial.state === "active" && <span className="text-muted-foreground"> · {trial.daysLeft} days left</span>}
           <div className="text-xs text-muted-foreground">
             Eligible: {account.feeTrialEligible ? "yes" : "no"}
-            {account.feeTrialStartedAt && ` · started ${formatDateTime(account.feeTrialStartedAt)}`}
+            {account.feeTrialStartedAt && ` · started ${dateTime(account.feeTrialStartedAt)}`}
             {account.feeTrialStartTrigger && ` (${account.feeTrialStartTrigger.replace("_", " ")})`}
-            {account.feeTrialEndsAt && ` · ends ${formatDateTime(account.feeTrialEndsAt)}`}
+            {account.feeTrialEndsAt && ` · ends ${dateTime(account.feeTrialEndsAt)}`}
           </div>
         </Row>
 
@@ -253,7 +261,7 @@ export function SellerAccountPanel({ sellerId, account }: { sellerId: string; ac
           }
         >
           {account.isCommissionExempt ? (
-            <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">Exempt: no platform fee</Badge>
+            <Pill tone="warning">Exempt: no platform fee</Pill>
           ) : (
             "Charged"
           )}
@@ -267,10 +275,10 @@ export function SellerAccountPanel({ sellerId, account }: { sellerId: string; ac
             </Button>
           }
         >
-          {wallet?.negativeLimit ? `${walletMoney(wallet.negativeLimit, "EGP")} below zero` : "None (no overdraft for ads or themes)"}
+          {wallet?.negativeLimit ? `${money(wallet.negativeLimit)} below zero` : "None (no overdraft for ads or themes)"}
           <div className="text-xs text-muted-foreground">Fees always post, whatever this limit.</div>
         </Row>
-      </CardContent>
+      </PanelBody>
 
       <Dialog open={open !== null} onOpenChange={(next) => !next && setOpen(null)}>
         <DialogContent>
@@ -336,6 +344,6 @@ export function SellerAccountPanel({ sellerId, account }: { sellerId: string; ac
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </Panel>
   );
 }

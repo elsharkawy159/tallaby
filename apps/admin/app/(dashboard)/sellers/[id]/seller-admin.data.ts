@@ -3,7 +3,6 @@ import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import {
   getSellerAccountForAdmin,
   listAdminAuditLog,
-  listSellerIntegrationsForAdmin,
   listSellerStoresForAdmin,
   listStoreTopUpsForAdmin,
   listStoreWalletEntriesForAdmin,
@@ -27,7 +26,7 @@ async function safe<T>(label: string, sellerId: string, load: () => Promise<T>):
   }
 }
 
-/** Plan, trial, fee and wallet summary of the account (Overview tab). */
+/** Plan, trial, fee and wallet summary of the account (Plan tab). */
 export function getSellerAccountTab(sellerId: string) {
   return safe("account", sellerId, () => getSellerAccountForAdmin(sellerId));
 }
@@ -60,12 +59,4 @@ export function getSellerAuditTab(sellerId: string) {
 
 export type SellerAuditRows = NonNullable<Awaited<ReturnType<typeof getSellerAuditTab>>>;
 
-/** Shape the existing panels (wallet, audit, integrations card) were written against. */
-export type SellerAdminPanel = {
-  account: NonNullable<Awaited<ReturnType<typeof getSellerAccountForAdmin>>>;
-  stores: Awaited<ReturnType<typeof listSellerStoresForAdmin>>;
-  integrations: Awaited<ReturnType<typeof listSellerIntegrationsForAdmin>>;
-  walletEntries: Awaited<ReturnType<typeof listStoreWalletEntriesForAdmin>>;
-  topUps: Awaited<ReturnType<typeof listStoreTopUpsForAdmin>>;
-  audit: Awaited<ReturnType<typeof listAdminAuditLog>>;
-};
+export type SellerWalletTab = NonNullable<Awaited<ReturnType<typeof getSellerWalletTab>>>;

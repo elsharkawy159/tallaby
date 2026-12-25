@@ -23,7 +23,7 @@ export function SiteStatusDot({ status, className }: { status: string; className
       className={cn(
         "inline-block size-2 shrink-0 rounded-full",
         status === "published"
-          ? "bg-green-500 ring-2 ring-green-500/20"
+          ? "bg-success ring-2 ring-success/20"
           : "bg-muted-foreground/40",
         className,
       )}

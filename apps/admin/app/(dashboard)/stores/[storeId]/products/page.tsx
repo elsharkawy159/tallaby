@@ -1,18 +1,33 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ImageOff, Search } from "lucide-react";
-import { Badge } from "@workspace/ui/components/badge";
-import { Button } from "@workspace/ui/components/button";
-import { Card, CardContent } from "@workspace/ui/components/card";
-import { Input } from "@workspace/ui/components/input";
-import { cn } from "@workspace/ui/lib/utils";
+import { ChevronLeft, ImageOff } from "lucide-react";
+import { logServerError } from "@workspace/db/log";
+import {
+  AdminPage,
+  AdminTable,
+  EmptyState,
+  FilterBar,
+  LoadError,
+  PageSkeleton,
+  Panel,
+  PanelBody,
+  PanelHeader,
+  Pill,
+  StatusBadge,
+  money,
+  number,
+  type AdminTableColumn,
+  type AdminTableRow,
+  type DataTableFilter,
+} from "@/components/admin-ui";
 import { RemoteImage } from "@/components/media/remote-image";
+import { AdminPager, buildHref } from "../../../_components/admin-pager";
+import { productHref, storeHref } from "../../../_components/entity/entity-href.lib";
 import { StoreProductsAccessError } from "./store-products-access.server";
-import { loadStoreProducts } from "./store-products.data";
-import { STORE_PRODUCTS_PAGE_SIZE, STORE_PRODUCT_STATUS_FILTERS, parseStoreProductsParams, type StoreProductStatusFilter } from "./store-products.lib";
 import { AddStoreProductButton, StoreProductRowActions } from "./store-products.client";
-import { TableSkeleton } from "../../../_components/skeletons/page-skeletons";
+import { loadStoreProducts, type StoreProductsPage } from "./store-products.data";
+import { STORE_PRODUCTS_PAGE_SIZE, parseStoreProductsParams } from "./store-products.lib";
 
 export const metadata = { title: "Store products" };
 export const instant = true;
@@ -22,7 +37,19 @@ interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-const FILTER_LABELS: Record<StoreProductStatusFilter, string> = { all: "All", active: "Live", draft: "Drafts", trash: "Trash" };
+const FILTERS: DataTableFilter[] = [
+  {
+    id: "status",
+    title: "Status",
+    type: "select",
+    allLabel: "All except Trash",
+    options: [
+      { value: "active", label: "Active" },
+      { value: "draft", label: "Drafts" },
+      { value: "trash", label: "Trash" },
+    ],
+  },
+];
 
 /**
  * Admin › Store › Products: the store's own products, and adding new ones by
@@ -32,189 +59,180 @@ const FILTER_LABELS: Record<StoreProductStatusFilter, string> = { all: "All", ac
  */
 export default function StoreProductsPage({ params, searchParams }: PageProps) {
   return (
-    <Suspense fallback={<TableSkeleton />}>
+    <Suspense
+      fallback={
+        <AdminPage title="Store products">
+          <PageSkeleton />
+        </AdminPage>
+      }
+    >
       <StoreProductsContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
+/** URL params: `q`, `status` (all | active | draft | trash), `page`. */
 async function StoreProductsContent({ params, searchParams }: PageProps) {
   const { storeId } = await params;
   const filters = parseStoreProductsParams(await searchParams);
-  let data;
+  let data: StoreProductsPage;
   try {
     data = await loadStoreProducts(storeId, filters);
   } catch (error) {
     if (error instanceof StoreProductsAccessError) notFound();
-    throw error;
+    logServerError("admin", "store products load failed", { storeId }, error);
+    return (
+      <AdminPage title="Store products">
+        <LoadError message="The store's products could not be loaded." />
+      </AdminPage>
+    );
   }
   const { store, items, total } = data;
-  const pages = Math.max(1, Math.ceil(total / STORE_PRODUCTS_PAGE_SIZE));
-  const href = (next: Partial<typeof filters>) => {
-    const merged = { ...filters, ...next };
-    const query = new URLSearchParams();
-    if (merged.query) query.set("q", merged.query);
-    if (merged.status !== "all") query.set("status", merged.status);
-    if (merged.page > 1) query.set("page", String(merged.page));
-    const qs = query.toString();
-    return `/stores/${store.id}/products${qs ? `?${qs}` : ""}`;
-  };
   const writable = data.canWrite && store.status === "active";
+  const filtered = Boolean(filters.query) || filters.status !== "all";
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-3">
-        <Link href={`/stores/${store.id}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="size-3.5" aria-hidden />
-          {store.name}
-        </Link>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight">Products</h1>
-            <p className="text-sm text-muted-foreground">
-              Added here, a product belongs to this store as if the seller made it. Prices are in {store.currencyLabel}.
-            </p>
-          </div>
-          {writable ? (
-            <AddStoreProductButton
-              storeId={store.id}
-              currencyLabel={store.currencyLabel}
-              sellerCanPublish={data.sellerCanPublish}
-              storeCategories={data.storeCategories}
-            />
-          ) : null}
-        </div>
-        {!writable ? (
-          <p className="rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground">
-            {data.canWrite ? "This store is archived or suspended, so its products can't be changed." : "Only admins can change products. You can look but not edit."}
-          </p>
-        ) : !data.sellerCanPublish ? (
-          <p className="rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground">
-            The seller&apos;s account is not approved yet, so new products are saved as drafts.
-          </p>
-        ) : null}
-      </div>
+    <AdminPage
+      title="Store products"
+      description={
+        <>
+          <Link href={storeHref(store.id, "catalog")} className="inline-flex items-center gap-0.5 font-medium text-primary-ink hover:underline">
+            <ChevronLeft className="size-3.5" aria-hidden />
+            <bdi>{store.name}</bdi>
+          </Link>
+          <p className="mt-0.5">A product added here belongs to this store, as if the seller made it. Prices are in {store.currencyLabel}.</p>
+        </>
+      }
+      actions={
+        writable ? (
+          <AddStoreProductButton
+            storeId={store.id}
+            currencyLabel={store.currencyLabel}
+            sellerCanPublish={data.sellerCanPublish}
+            storeCategories={data.storeCategories}
+          />
+        ) : null
+      }
+    >
+      {!writable ? (
+        <Notice>
+          {data.canWrite
+            ? "This store is archived or suspended, so its products can't be changed."
+            : "Only admins can change products. You can look but not edit."}
+        </Notice>
+      ) : !data.sellerCanPublish ? (
+        <Notice>The seller&apos;s account is not approved yet, so new products are saved as drafts.</Notice>
+      ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Filter by status" className="flex gap-1 rounded-md bg-muted p-1">
-          {STORE_PRODUCT_STATUS_FILTERS.map((status) => (
-            <Link
-              key={status}
-              href={href({ status, page: 1 })}
-              aria-current={filters.status === status ? "page" : undefined}
-              className={cn(
-                "rounded px-3 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                filters.status === status && "bg-background font-medium text-foreground shadow-sm",
-              )}
-            >
-              {FILTER_LABELS[status]}
-            </Link>
-          ))}
-        </nav>
-        <form action={`/stores/${store.id}/products`} className="relative w-full sm:w-72">
-          {filters.status !== "all" ? <input type="hidden" name="status" value={filters.status} /> : null}
-          <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input name="q" defaultValue={filters.query} placeholder="Search by name or SKU" className="ps-8" aria-label="Search products" />
-        </form>
-      </div>
+      <FilterBar search={{ param: "q", placeholder: "Name or SKU" }} filters={FILTERS} />
 
-      <Card>
-        <CardContent className="p-0">
+      <Panel>
+        <PanelHeader title={`${number(total)} ${total === 1 ? "product" : "products"}`} />
+        <PanelBody className="px-0 pt-2 pb-3 sm:px-2">
           {items.length === 0 ? (
-            <div className="px-6 py-14 text-center">
-              <p className="font-medium">{filters.query || filters.status !== "all" ? "No products match." : "This store has no products yet."}</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {filters.query || filters.status !== "all"
+            <EmptyState
+              title={filtered ? "No products match these filters." : "This store has no products yet."}
+              hint={
+                filtered
                   ? "Clear the search or pick another status."
                   : writable
                     ? "Add the first one with AI from a few photos, or by hand."
-                    : "Products the seller adds show here."}
-              </p>
-            </div>
+                    : "Products the seller adds show here."
+              }
+            />
           ) : (
-            <ul className="divide-y">
-              {items.map((item) => (
-                <li key={item.id} className="flex items-center gap-4 px-4 py-3">
-                  <div className="relative size-14 shrink-0 overflow-hidden rounded-md border bg-muted">
-                    {item.image ? (
-                      <RemoteImage src={item.image} alt="" fill sizes="56px" className="object-cover" />
-                    ) : (
-                      <ImageOff className="absolute inset-0 m-auto size-5 text-muted-foreground" aria-hidden />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <Link href={`/products/${item.id}`} className="block truncate font-medium hover:underline">
-                      {item.title.en || item.title.ar || "Untitled"}
-                    </Link>
-                    {item.title.ar && item.title.en ? (
-                      <p className="truncate text-sm text-muted-foreground" dir="rtl">
-                        {item.title.ar}
-                      </p>
-                    ) : null}
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {item.sku ? <span dir="ltr">{item.sku}</span> : null}
-                      {item.variants ? <span className="ms-2">{item.variants} variants</span> : null}
-                    </p>
-                  </div>
-                  <div className="hidden w-28 text-end text-sm tabular-nums sm:block">
-                    <div className="font-medium">
-                      {item.price.toLocaleString("en", { maximumFractionDigits: 2 })} {store.currencyLabel}
-                    </div>
-                    {item.compareAtPrice ? (
-                      <div className="text-xs text-muted-foreground line-through">{item.compareAtPrice.toLocaleString("en", { maximumFractionDigits: 2 })}</div>
-                    ) : null}
-                  </div>
-                  <div className="hidden w-20 text-end text-sm tabular-nums md:block">
-                    {item.trackStock ? (
-                      <span className={item.stock === 0 ? "text-destructive" : undefined}>{item.stock.toLocaleString("en")} in stock</span>
-                    ) : (
-                      <span className="text-muted-foreground">Unlimited</span>
-                    )}
-                  </div>
-                  <div className="w-16 shrink-0">
-                    <StatusBadge status={item.status} inTrash={item.inTrash} />
-                  </div>
-                  <StoreProductRowActions
-                    storeId={store.id}
-                    productId={item.id}
-                    status={item.status}
-                    inTrash={item.inTrash}
-                    hasImage={Boolean(item.image)}
-                    canWrite={writable}
-                  />
-                </li>
-              ))}
-            </ul>
+            <AdminTable columns={COLUMNS} rows={items.map((item) => productRow(item, store, writable))} />
           )}
-        </CardContent>
-      </Card>
-
-      {pages > 1 ? (
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>
-            {total.toLocaleString("en")} products, page {filters.page} of {pages}
-          </span>
-          <div className="flex gap-2">
-            <Button asChild variant="outline" size="sm" className={cn(filters.page <= 1 && "pointer-events-none opacity-50")}>
-              <Link href={href({ page: filters.page - 1 })} aria-disabled={filters.page <= 1}>
-                Previous
-              </Link>
-            </Button>
-            <Button asChild variant="outline" size="sm" className={cn(filters.page >= pages && "pointer-events-none opacity-50")}>
-              <Link href={href({ page: filters.page + 1 })} aria-disabled={filters.page >= pages}>
-                Next
-              </Link>
-            </Button>
+          <div className="px-3">
+            <AdminPager
+              page={filters.page}
+              pages={Math.max(1, Math.ceil(total / STORE_PRODUCTS_PAGE_SIZE))}
+              href={(page) =>
+                buildHref(`/stores/${store.id}/products`, {
+                  q: filters.query,
+                  status: filters.status === "all" ? null : filters.status,
+                  page: page > 1 ? page : null,
+                })
+              }
+            />
           </div>
-        </div>
-      ) : null}
-    </div>
+        </PanelBody>
+      </Panel>
+    </AdminPage>
   );
 }
 
-function StatusBadge({ status, inTrash }: { status: string; inTrash: boolean }) {
-  if (inTrash) return <Badge variant="outline">Trash</Badge>;
-  if (status === "active") return <Badge>Live</Badge>;
-  if (status === "rejected") return <Badge variant="destructive">Removed</Badge>;
-  return <Badge variant="secondary">Draft</Badge>;
+const Notice = ({ children }: { children: React.ReactNode }) => (
+  <p className="rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent-ink">{children}</p>
+);
+
+const COLUMNS: AdminTableColumn[] = [
+  { id: "product", header: "Product" },
+  { id: "sku", header: "SKU" },
+  { id: "status", header: "Status" },
+  { id: "stock", header: "Stock", align: "end" },
+  { id: "price", header: "Price", align: "end" },
+  { id: "actions", header: "", align: "end" },
+];
+
+function productRow(item: StoreProductsPage["items"][number], store: StoreProductsPage["store"], writable: boolean): AdminTableRow {
+  const title = item.title.en || item.title.ar || "Untitled";
+  return {
+    id: item.id,
+    cells: {
+      product: (
+        <div className="flex max-w-[420px] items-center gap-3">
+          <div className="relative size-11 shrink-0 overflow-hidden rounded-md border bg-muted">
+            {item.image ? (
+              <RemoteImage src={item.image} alt="" fill sizes="44px" className="object-cover" />
+            ) : (
+              <ImageOff className="absolute inset-0 m-auto size-4 text-faint" aria-hidden />
+            )}
+          </div>
+          <div className="min-w-0">
+            <Link href={productHref(item.id)} title={title} className="block truncate font-medium hover:underline">
+              {title}
+            </Link>
+            {item.title.ar && item.title.en ? (
+              <span className="block truncate text-xs text-muted-foreground" title={item.title.ar}>
+                {item.title.ar}
+              </span>
+            ) : null}
+          </div>
+        </div>
+      ),
+      sku: (
+        <div className="max-w-[160px] text-xs">
+          <span className="block truncate" title={item.sku ?? undefined}>
+            {item.sku || "—"}
+          </span>
+          {item.variants ? <span className="text-muted-foreground">{number(item.variants)} variants</span> : null}
+        </div>
+      ),
+      status: item.inTrash ? <Pill>Trash</Pill> : <StatusBadge kind="product" status={item.status} />,
+      stock: item.trackStock ? (
+        <span className={item.stock === 0 ? "text-destructive-foreground" : undefined}>{number(item.stock)}</span>
+      ) : (
+        <span className="text-muted-foreground">Unlimited</span>
+      ),
+      price: (
+        <>
+          <span className="font-medium">{money(item.price, store.currencyLabel)}</span>
+          {item.compareAtPrice ? (
+            <span className="block text-xs text-muted-foreground line-through">{money(item.compareAtPrice, store.currencyLabel)}</span>
+          ) : null}
+        </>
+      ),
+      actions: (
+        <StoreProductRowActions
+          storeId={store.id}
+          productId={item.id}
+          status={item.status}
+          inTrash={item.inTrash}
+          hasImage={Boolean(item.image)}
+          canWrite={writable}
+        />
+      ),
+    },
+  };
 }

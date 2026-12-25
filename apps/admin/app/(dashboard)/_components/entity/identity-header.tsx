@@ -16,6 +16,7 @@ export function IdentityHeader({
   avatar,
   icon: Icon,
   badges,
+  contact,
   relations = [],
   actions,
   className,
@@ -27,21 +28,20 @@ export function IdentityHeader({
   avatar?: { kind: EntityKind; name: string; src?: string | null; seed?: string };
   icon?: LucideIcon;
   badges?: React.ReactNode;
+  /** How to reach them, or where to open it: a full row under the name. */
+  contact?: React.ReactNode;
   relations?: EntityChipProps[];
   actions?: React.ReactNode;
   className?: string;
 }) {
   return (
-    <header className={cn("space-y-4", className)}>
-      <Link
-        href={back.href}
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-      >
+    <header className={cn("flex min-w-0 flex-col gap-3", className)}>
+      <Link href={back.href} className="inline-flex w-fit items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">
         <ChevronLeft className="size-4 rtl:rotate-180" aria-hidden />
         {back.label}
       </Link>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+        <div className="flex min-w-0 items-center gap-3">
           {avatar ? (
             <EntityAvatar kind={avatar.kind} name={avatar.name} src={avatar.src} seed={avatar.seed} size="lg" />
           ) : Icon ? (
@@ -49,20 +49,27 @@ export function IdentityHeader({
               <Icon className="size-6" aria-hidden />
             </span>
           ) : null}
-          <div className="min-w-0 space-y-1">
-            <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
-              <span className="min-w-0 break-words">{title}</span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h1 dir="auto" className="min-w-0 text-left text-[22px] leading-tight font-bold break-words">
+                {title}
+              </h1>
               {badges}
-            </h1>
-            {subtitle ? <div className="text-sm text-muted-foreground">{subtitle}</div> : null}
+            </div>
+            {subtitle ? <div className="mt-1 text-[13px] text-muted-foreground">{subtitle}</div> : null}
           </div>
         </div>
         {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
       </div>
+      {contact}
       {relations.length > 0 ? (
-        <nav aria-label="Related" className="flex flex-wrap items-center gap-2 border-t border-dashed pt-4">
+        // One sliding row on a phone, so what the page is about stays near the top.
+        <nav
+          aria-label="Related"
+          className="flex items-center gap-2 border-t border-dashed pt-3 [scrollbar-width:none] max-sm:overflow-x-auto max-sm:pb-1 sm:flex-wrap [&::-webkit-scrollbar]:hidden"
+        >
           {relations.map((chip) => (
-            <EntityChip key={`${chip.role ?? ""}${chip.href}`} {...chip} />
+            <EntityChip key={`${chip.role ?? ""}${chip.href}`} {...chip} className="max-sm:shrink-0" />
           ))}
         </nav>
       ) : null}
