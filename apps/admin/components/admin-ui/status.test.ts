@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   adRequestStatus,
+  affiliateCommissionStatus,
+  fulfillmentAgreementStatus,
   fulfillmentReviewStatus,
   fulfillmentServiceStatus,
   orderStatus,
@@ -21,11 +23,14 @@ const ENUMS: [StatusKind, readonly string[]][] = [
   ["payout", walletPayoutStatus.enumValues],
   ["product", productStatus.enumValues],
   ["seller", sellerStatus.enumValues],
-  ["request", [...adRequestStatus.enumValues, ...fulfillmentServiceStatus.enumValues, ...fulfillmentReviewStatus.enumValues]],
+  ["request", [...adRequestStatus.enumValues, ...fulfillmentServiceStatus.enumValues, ...fulfillmentReviewStatus.enumValues, ...fulfillmentAgreementStatus.enumValues]],
+  ["ad", adRequestStatus.enumValues],
+  ["commission", affiliateCommissionStatus.enumValues],
   // CHECK constraints in the schema, which carry no enum object.
   ["site", ["draft", "published", "unpublished"]],
   ["store", ["active", "archived", "suspended"]],
   ["domain", ["pending", "active", "failed"]],
+  ["review", ["pending", "approved", "rejected", "flagged"]],
   ["integration", ["connected", "error", "disconnected"]],
   ["payout", ["requested", "paid", "rejected", "cancelled", "reversed"]],
   ["request", ["requested", "enabled", "declined", "new", "in_progress", "ready", "submitted", "verified", "rejected"]],

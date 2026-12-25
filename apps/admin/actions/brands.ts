@@ -137,7 +137,7 @@ export async function updateBrand(
     }
 
     // Filter out fields that don't exist in schema yet
-    const { locale, nameAr, slugAr, descriptionAr, ...updateData } = data;
+    const { locale, nameAr, slugAr, descriptionAr, logoUrl, ...updateData } = data;
 
     const updatedBrand = await db.transaction(async (tx) => {
       const [previous] = await tx.select().from(brands).where(eq(brands.id, brandId)).for("update");
@@ -145,6 +145,7 @@ export async function updateBrand(
         .update(brands)
         .set({
           ...updateData,
+          ...(logoUrl !== undefined && { logoUrl: logoUrl || null }),
           updatedAt: new Date().toISOString(),
         })
         .where(eq(brands.id, brandId))

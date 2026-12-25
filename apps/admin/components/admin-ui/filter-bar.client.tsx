@@ -10,6 +10,7 @@ import { SEARCH_PARAM } from "@/app/(dashboard)/_components/data-table/search-pa
 import { useTableUrlState } from "@/app/(dashboard)/_components/data-table/use-table-url-state";
 import { ChoiceFilter } from "./choice-filter.client";
 import { DateRangeFilter } from "./date-range-filter.client";
+import { SearchFilter } from "./search-filter.client";
 
 export interface FilterSearchControl {
   value: string;
@@ -103,6 +104,20 @@ export function FilterControls({
               />
             );
           }
+          if (filter.type === "search") {
+            return (
+              <SearchFilter
+                key={filter.id}
+                title={filter.title}
+                options={filter.options}
+                selected={values}
+                search={filter.search}
+                placeholder={filter.placeholder}
+                allLabel={filter.allLabel}
+                onChange={(next) => setValue(filter, next)}
+              />
+            );
+          }
           return (
             <ChoiceFilter
               key={filter.id}
@@ -129,13 +144,14 @@ export function FilterControls({
   );
 }
 
-const dateKeys = (id: string) => [`${id}From`, `${id}To`] as const;
+const dateKeys = (filter: Extract<DataTableFilter, { type: "dateRange" }>) =>
+  filter.params ?? ([`${filter.id}From`, `${filter.id}To`] as const);
 const paramsOf = (filter: DataTableFilter): readonly string[] =>
-  filter.type === "dateRange" ? dateKeys(filter.id) : [filter.id];
+  filter.type === "dateRange" ? dateKeys(filter) : [filter.id];
 
 /**
  * Search and filters of a list, kept in the URL. Each filter's `id` is its
- * param name (`${id}From` / `${id}To` for a date range); a change goes back to
+ * param name (`${id}From` / `${id}To`, or `params`, for a date range); a change goes back to
  * page 1 and leaves every other param alone. Use `type: "select"` when the page
  * reads one value.
  */
@@ -168,14 +184,14 @@ export function FilterBar({
       filters={filters}
       getValue={(filter) =>
         filter.type === "dateRange"
-          ? dateKeys(filter.id).map((key) => url.get(key))
+          ? dateKeys(filter).map((key) => url.get(key))
           : filter.type === "select"
             ? [url.get(filter.id)].filter(Boolean)
             : url.getList(filter.id)
       }
       setValue={(filter, values) =>
         filter.type === "dateRange"
-          ? url.setParams(Object.fromEntries(dateKeys(filter.id).map((key, i) => [key, values[i]])))
+          ? url.setParams(Object.fromEntries(dateKeys(filter).map((key, i) => [key, values[i]])))
           : url.setParams({ [filter.id]: values })
       }
       isFiltered={keys.some((key) => Boolean(url.get(key)))}

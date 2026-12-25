@@ -1,5 +1,7 @@
 /** Labels and formatting for the seller (store) wallet screens. Pure. */
-import { formatCurrency } from "@workspace/lib";
+import { dateTime, money } from "@/components/admin-ui/format";
+import { statusMeta } from "@/components/admin-ui/status";
+import { STORE_TOP_UP_PROVIDERS, STORE_TOP_UP_STATUSES, STORE_WALLET_STATUSES } from "@workspace/lib/admin";
 
 export const ENTRY_TYPE_LABELS: Record<string, string> = {
   sale: "Sale",
@@ -26,24 +28,11 @@ export const TOP_UP_PROVIDER_LABELS: Record<string, string> = {
 
 export const topUpProviderLabel = (provider: string) => TOP_UP_PROVIDER_LABELS[provider] ?? provider;
 
-export const TOP_UP_STATUS_LABELS: Record<string, string> = {
-  pending: "Pending",
-  processing: "Processing",
-  succeeded: "Credited",
-  failed: "Failed / rejected",
-  cancelled: "Cancelled",
-};
-
-export const WALLET_STATUS_LABELS: Record<string, string> = {
-  active: "Active",
-  frozen: "Frozen",
-  closed: "Closed",
-};
-
 export const ENTRY_TYPE_OPTIONS = Object.entries(ENTRY_TYPE_LABELS).map(([value, label]) => ({ value, label }));
-export const TOP_UP_STATUS_OPTIONS = Object.entries(TOP_UP_STATUS_LABELS).map(([value, label]) => ({ value, label }));
-export const TOP_UP_PROVIDER_OPTIONS = Object.entries(TOP_UP_PROVIDER_LABELS).map(([value, label]) => ({ value, label }));
-export const WALLET_STATUS_OPTIONS = Object.entries(WALLET_STATUS_LABELS).map(([value, label]) => ({ value, label }));
+// Built from the values the reads accept, so a filter can never offer one they drop.
+export const TOP_UP_STATUS_OPTIONS = STORE_TOP_UP_STATUSES.map((value) => ({ value, label: statusMeta("topUp", value).label }));
+export const TOP_UP_PROVIDER_OPTIONS = STORE_TOP_UP_PROVIDERS.map((value) => ({ value, label: topUpProviderLabel(value) }));
+export const WALLET_STATUS_OPTIONS = STORE_WALLET_STATUSES.map((value) => ({ value, label: statusMeta("wallet", value).label }));
 export const BALANCE_OPTIONS = [
   { value: "negative", label: "Below zero" },
   { value: "zero", label: "Zero" },
@@ -55,27 +44,24 @@ export const DIRECTION_OPTIONS = [
 ];
 export const CHECK_OPTIONS = [{ value: "mismatch", label: "Doesn't match the ledger" }];
 
-/** Signed EGP; numeric text from Postgres. */
-export const egp = (value: string | number | null | undefined) => formatCurrency(Number(value ?? 0));
+/** Signed EGP; numeric text from Postgres. No value counts as 0. */
+export const egp = (value: string | number | null | undefined) => money(value ?? 0);
 
-const USD = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-
-/** A signed amount in its own currency: "250 EGP", or "-$0.03" for a ledger row from the USD period (2026-11-06 to the EGP conversion). Anything but USD is EGP (old rows have no currency). */
+/** A signed amount in its own currency: "250 EGP", or "-0.03 USD" for a ledger row from the USD period (2026-11-06 to the EGP conversion). Anything but USD is EGP (old rows have no currency). */
 export const walletMoney = (value: string | number | null | undefined, currency: string | null | undefined) =>
-  currency === "USD" ? USD.format(Number(value ?? 0)) : egp(value);
+  money(value ?? 0, currency === "USD" ? "USD" : "EGP");
 
 /** What a USD-period top-up put in the wallet, or null when the wallet got the EGP paid (every top-up since 0217). */
 export const topUpCreditLabel = (row: { creditAmount: string | null; creditCurrency: string | null }) =>
   row.creditAmount && row.creditCurrency ? walletMoney(row.creditAmount, row.creditCurrency) : null;
 
+/** Red below zero, green above. */
 export const signClass = (value: string | number | null | undefined) => {
   const n = Number(value ?? 0);
-  return n < 0 ? "text-red-600" : n > 0 ? "text-green-700" : "text-muted-foreground";
+  return n < 0 ? "text-destructive-foreground" : n > 0 ? "text-success" : "text-muted-foreground";
 };
 
-export const cairoDateTime = (iso: string | null | undefined) =>
-  iso
-    ? new Intl.DateTimeFormat("en-EG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Cairo" }).format(new Date(iso))
-    : "—";
+/** The kit's `dateTime`, under the name other pages already import. */
+export const cairoDateTime = dateTime;
 
 export const shortId = (id: string | null | undefined) => (id ? id.slice(0, 8) : "—");

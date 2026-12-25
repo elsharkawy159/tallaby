@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Check, Receipt, SlidersHorizontal, X } from "lucide-react";
 
+import { cn } from "@workspace/ui/lib/utils";
 import { Button } from "@workspace/ui/components/button";
 import {
   Dialog,
@@ -29,7 +30,7 @@ import { ReasonField } from "../sellers/[id]/seller-account.client";
 import { sellerOverrideAction, walletAdjustmentAction } from "../sellers/[id]/seller-admin.server";
 import { ReviewDialog } from "../store-top-ups/store-top-ups.client";
 import type { StoreTopUpWithProof } from "./store-wallets.data";
-import { walletMoney } from "./store-wallets.lib";
+import { signClass, walletMoney } from "./store-wallets.lib";
 
 /**
  * Store-wallet writes for admins. All go through the existing audited
@@ -41,12 +42,20 @@ import { walletMoney } from "./store-wallets.lib";
 
 const ACCOUNT_LEVEL = "account";
 
+const SELECTED = {
+  credit: "border-transparent bg-success-soft text-success hover:bg-success-soft",
+  debit: "border-transparent bg-destructive-soft text-destructive-foreground hover:bg-destructive-soft",
+};
+
 export function AdjustStoreWalletButton({
   sellerId,
+  sellerName,
   stores,
   size = "sm",
 }: {
   sellerId: string;
+  /** Named in the dialog, so the amount goes to the right wallet. */
+  sellerName?: string | null;
   stores: { id: string; name: string }[];
   size?: "sm" | "default";
 }) {
@@ -99,7 +108,7 @@ export function AdjustStoreWalletButton({
       <Dialog open={open} onOpenChange={(next) => !next && !pending && setOpen(false)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Adjust the store wallet</DialogTitle>
+            <DialogTitle>Adjust {sellerName ? <>the wallet of <bdi>{sellerName}</bdi></> : "the store wallet"}</DialogTitle>
             <DialogDescription>
               Posts one ledger <code>adjustment</code> entry. The balance may go negative. The amount, the reason and your
               name are saved in the audit log. Entries are never edited; to undo, post the opposite adjustment.
@@ -113,7 +122,8 @@ export function AdjustStoreWalletButton({
                   type="button"
                   role="radio"
                   aria-checked={direction === value}
-                  variant={direction === value ? (value === "credit" ? "default" : "destructive") : "outline"}
+                  variant="neutral"
+                  className={cn("px-3", direction === value && SELECTED[value])}
                   onClick={() => setDirection(value)}
                 >
                   {value === "credit" ? "Add money (credit)" : "Take money (debit)"}
@@ -149,7 +159,8 @@ export function AdjustStoreWalletButton({
             <ReasonField value={reason} onChange={setReason} />
             {cleanAmount !== "" && (
               <p className="text-sm text-muted-foreground">
-                This will post <strong className={direction === "debit" ? "text-red-600" : "text-green-700"}>{walletMoney(signed, "EGP")}</strong>.
+                This will post <strong className={signClass(signed)}>{walletMoney(signed, "EGP")}</strong>
+                {sellerName && <> to the wallet of <bdi className="font-medium text-foreground">{sellerName}</bdi></>}.
               </p>
             )}
           </div>
@@ -245,9 +256,9 @@ export function TopUpReviewActions({ row }: { row: StoreTopUpWithProof }) {
   const [decision, setDecision] = useState<"approve" | "reject" | null>(null);
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-1">
+    <div className="flex flex-wrap items-center justify-end gap-1 sm:flex-nowrap">
       {row.proofUrl && (
-        <Button asChild size="sm" variant="ghost">
+        <Button asChild size="sm" variant="soft">
           <a href={row.proofUrl} target="_blank" rel="noopener noreferrer">
             <Receipt aria-hidden /> Receipt
           </a>
@@ -255,7 +266,7 @@ export function TopUpReviewActions({ row }: { row: StoreTopUpWithProof }) {
       )}
       {row.reviewable && (
         <>
-          <Button size="sm" onClick={() => setDecision("approve")}>
+          <Button size="sm" variant="outline" onClick={() => setDecision("approve")}>
             <Check aria-hidden /> Approve
           </Button>
           <Button size="sm" variant="outline" onClick={() => setDecision("reject")}>

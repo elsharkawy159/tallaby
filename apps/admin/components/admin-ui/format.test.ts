@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ago, date, dateTime, money, number, percent } from "./format";
+import { ago, date, dateTime, isolate, money, number, percent } from "./format";
+
+it("isolate keeps a name apart from the sentence around it", () => {
+  expect(isolate("متجر نور")).toBe("\u2068متجر نور\u2069");
+});
 
 describe("money", () => {
   it("writes EGP after the amount, with piastres only when they are not zero", () => {

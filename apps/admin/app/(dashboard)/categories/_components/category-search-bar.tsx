@@ -1,141 +1,124 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { FolderTree, LoaderCircle, Search } from "lucide-react";
+import { searchCategories, type CategorySearchResult } from "@/actions/categories";
+import { number } from "@/components/admin-ui";
 import { Input } from "@workspace/ui/components/input";
 import { useDebounce } from "@workspace/ui/hooks/use-debounce";
-import { useQuery } from "@tanstack/react-query";
-import { Search, FolderTree } from "lucide-react";
-import { searchCategories } from "@/actions/categories";
-import type { CategorySearchResult } from "@/actions/categories";
+import { cn } from "@workspace/ui/lib/utils";
+import type { Locale } from "../categories.types";
 
 const DEBOUNCE_MS = 200;
 
-interface CategorySearchBarProps {
-  locale: "en" | "ar";
-  onSelect: (result: CategorySearchResult) => void;
-  className?: string;
-}
-
+/** Finds a category at any depth; picking one opens the tree at it. */
 export function CategorySearchBar({
   locale,
   onSelect,
   className,
-}: CategorySearchBarProps) {
+}: {
+  locale: Locale;
+  onSelect: (result: CategorySearchResult) => void;
+  className?: string;
+}) {
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const debouncedQuery = useDebounce(query.trim(), DEBOUNCE_MS);
-
-  const { data: searchResponse, isLoading: isSearching } = useQuery({
+  const { data, isFetching, isError } = useQuery({
     queryKey: ["category-search", debouncedQuery, locale],
-    queryFn: () =>
-      searchCategories({
-        locale,
-        search: debouncedQuery,
-        limit: 50,
-      }),
-    enabled: debouncedQuery.length >= 1,
+    queryFn: () => searchCategories({ locale, search: debouncedQuery, limit: 50 }),
+    enabled: debouncedQuery.length > 0,
     staleTime: 60 * 1000,
   });
-
-  const results: CategorySearchResult[] =
-    searchResponse?.success && searchResponse?.data ? searchResponse.data : [];
-
-  useEffect(() => {
-    setIsOpen(debouncedQuery.length > 0);
-  }, [debouncedQuery]);
+  const results = data?.success ? data.data : [];
+  const failed = isError || data?.success === false;
 
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
-      ) {
-        setIsOpen(false);
-      }
-    }
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    const closeOutside = (event: MouseEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) setIsOpen(false);
+    };
+    document.addEventListener("mousedown", closeOutside);
+    return () => document.removeEventListener("mousedown", closeOutside);
   }, []);
 
-  const handleSelect = useCallback(
-    (result: CategorySearchResult) => {
-      onSelect(result);
-      setQuery("");
-      setIsOpen(false);
-    },
-    [onSelect],
-  );
+  const select = (result: CategorySearchResult) => {
+    onSelect(result);
+    setQuery("");
+    setIsOpen(false);
+  };
 
-  const showResults = isOpen && (results.length > 0 || isSearching);
+  const showResults = isOpen && query.trim() !== "" && debouncedQuery !== "";
 
   return (
-    <div ref={containerRef} className={`relative w-full ${className ?? ""}`}>
-      <div className="relative">
-        <Search
-          className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden
-        />
-        <Input
-          type="search"
-          placeholder="Search categories (e.g. Services, Professional...)"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onFocus={() => debouncedQuery && setIsOpen(true)}
-          className="w-full pl-9 pr-4"
-          autoComplete="off"
-          role="combobox"
-          aria-expanded={showResults}
-          aria-controls="category-search-results"
-          aria-autocomplete="list"
-        />
-      </div>
+    <div
+      ref={containerRef}
+      className={cn("relative", className)}
+      onKeyDown={(event) => event.key === "Escape" && setIsOpen(false)}
+    >
+      <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+      <Input
+        type="search"
+        placeholder="Find a category by name or slug"
+        aria-label="Find a category by name or slug"
+        value={query}
+        onChange={(event) => {
+          setQuery(event.target.value);
+          setIsOpen(true);
+        }}
+        onFocus={() => setIsOpen(true)}
+        className="h-8 w-full bg-card pl-8"
+        autoComplete="off"
+        role="combobox"
+        aria-expanded={showResults}
+        aria-controls="category-search-results"
+        aria-autocomplete="list"
+      />
 
       {showResults && (
         <div
           id="category-search-results"
           role="listbox"
-          className="absolute top-full left-0 right-0 z-50 mt-1 max-h-96 overflow-auto rounded-lg border bg-popover shadow-lg"
+          aria-label="Categories found"
+          className="absolute top-full right-0 left-0 z-50 mt-1 max-h-96 overflow-auto rounded-lg border bg-popover py-1 shadow-lg"
         >
-          {isSearching ? (
-            <div className="flex items-center gap-2 px-4 py-3 text-sm text-muted-foreground">
-              <span className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-              Searching...
-            </div>
+          {isFetching && results.length === 0 ? (
+            <p className="flex items-center gap-2 px-4 py-3 text-sm text-muted-foreground">
+              <LoaderCircle className="size-4 animate-spin" aria-hidden />
+              Searching…
+            </p>
           ) : results.length === 0 ? (
-            <div className="px-4 py-3 text-sm text-muted-foreground">
-              No categories found
-            </div>
+            <p className="px-4 py-3 text-sm text-muted-foreground">
+              {failed ? "The search failed. Try again." : "No categories found."}
+            </p>
           ) : (
-            <ul className="py-1">
-              {results.map((result) => (
-                <li key={result.id} role="option" aria-selected="false">
-                  <button
-                    type="button"
-                    onClick={() => handleSelect(result)}
-                    className="flex w-full items-start gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-accent focus:bg-accent focus:outline-none"
-                  >
-                    <FolderTree className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate font-medium">
-                        {result.name || "Unnamed"}
-                      </div>
-                      <div className="truncate text-xs text-muted-foreground">
-                        {result.breadcrumbPath}
-                      </div>
-                      <div className="mt-0.5 flex gap-2 text-xs text-muted-foreground">
-                        <span>{result.productCount} products</span>
-                        {result.childrenCount > 0 && (
-                          <span>{result.childrenCount} subcategories</span>
-                        )}
-                      </div>
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            results.map((result) => (
+              <button
+                key={result.id}
+                type="button"
+                role="option"
+                aria-selected="false"
+                onClick={() => select(result)}
+                className="flex w-full items-start gap-3 px-4 py-2.5 text-left text-sm transition-colors outline-none hover:bg-muted focus-visible:bg-muted"
+              >
+                <FolderTree className="mt-0.5 size-4 shrink-0 text-faint" aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <span dir="auto" className="block truncate text-left font-medium" title={result.name ?? undefined}>
+                    {result.name || "Unnamed"}
+                  </span>
+                  <span dir="auto" className="block truncate text-left text-xs text-muted-foreground" title={result.breadcrumbPath}>
+                    {result.breadcrumbPath}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground tabular-nums">
+                    {number(result.productCount)} {result.productCount === 1 ? "product" : "products"}
+                    {result.childrenCount > 0 &&
+                      `, ${number(result.childrenCount)} ${result.childrenCount === 1 ? "sub-category" : "sub-categories"}`}
+                  </span>
+                </span>
+              </button>
+            ))
           )}
         </div>
       )}

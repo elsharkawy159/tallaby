@@ -2,6 +2,7 @@ import {
   parseTableSearchParams,
   type RawSearchParams,
 } from "../_components/data-table/search-params";
+import type { Locale } from "./brands.types";
 import type {
   AdminBrandsQuery,
   AdminBrandsSortId,
@@ -15,6 +16,9 @@ const SORTABLE: readonly AdminBrandsSortId[] = [
 ];
 
 export const BRANDS_DEFAULT_SORT = { id: "name" as const, desc: false };
+
+/** `?locale=ar`: the language brand names show in. */
+export const resolveBrandsLocale = (value: string | null | undefined): Locale => (value === "ar" ? "ar" : "en");
 
 /** URL search params → `getAdminBrands` query. */
 export function parseBrandsParams(searchParams: RawSearchParams): AdminBrandsQuery {

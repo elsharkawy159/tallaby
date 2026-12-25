@@ -20,27 +20,6 @@ export interface Brand {
   updatedAt: string | null;
 }
 
-export interface BrandStats {
-  total: number;
-  verified: number;
-  official: number;
-  avgRating: number;
-}
-
-export interface BrandFormData {
-  name: string;
-  nameAr?: string;
-  slug: string;
-  slugAr?: string;
-  logoUrl?: string;
-  description?: string;
-  descriptionAr?: string;
-  website?: string;
-  isVerified: boolean;
-  isOfficial: boolean;
-  locale?: Locale;
-}
-
 export interface BrandsPageProps {
   /** Next.js 16 passes searchParams as a Promise; it must be awaited. */
   searchParams: Promise<Record<string, string | string[] | undefined>>;

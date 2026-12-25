@@ -1,48 +1,68 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { cn } from "@workspace/ui/lib/utils";
-import { AdminPage } from "@/components/admin-ui";
+import { logServerError } from "@workspace/db/log";
+import { AdminPage, LoadError, PageSkeleton, UrlTabs, pickTab } from "@/components/admin-ui";
+import type { RawSearchParams } from "../_components/data-table/search-params";
+import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
 import { getStoreTopUps } from "./store-top-ups.data";
 import { StoreTopUpsList } from "./store-top-ups.client";
-import { TableSkeleton } from "../_components/skeletons/page-skeletons";
-import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
 
 export const metadata = pageMetadata("/store-top-ups");
 export const instant = true;
 
+const VIEWS = ["pending", "reviewed"] as const;
+type View = (typeof VIEWS)[number];
+
+interface PageProps {
+  searchParams: Promise<RawSearchParams>;
+}
+
 /** Manual store-wallet top-ups: review the receipt, then approve (credits the wallet) or reject. */
-export default function StoreTopUpsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+export default function StoreTopUpsPage({ searchParams }: PageProps) {
   return (
-    <AdminPage title={menuPage("/store-top-ups").title} description="InstaPay and Vodafone Cash transfers. Check the receipt, then approve to credit the wallet, or reject.">
-      <Suspense fallback={<TableSkeleton />}>
+    <AdminPage
+      title={menuPage("/store-top-ups").title}
+      description={
+        <>
+          InstaPay and Vodafone Cash transfers. Check the receipt, then approve to credit the wallet, or reject. Card payments are in{" "}
+          <Link href="/wallets?tab=topups" className="font-medium text-primary-ink hover:underline">
+            all top-ups
+          </Link>
+          .
+        </>
+      }
+    >
+      <Suspense fallback={<PageSkeleton />}>
         <StoreTopUpsContent searchParams={searchParams} />
       </Suspense>
     </AdminPage>
   );
 }
 
-async function StoreTopUpsContent({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
-  const view = (await searchParams).view === "reviewed" ? "reviewed" : "pending";
-  const rows = await getStoreTopUps(view);
-
+async function StoreTopUpsContent({ searchParams }: PageProps) {
+  const view = pickTab((await searchParams).view, VIEWS);
   return (
-    <div className="space-y-5">
-      <nav className="flex gap-1.5" aria-label="Top-up views">
-        {(["pending", "reviewed"] as const).map((v) => (
-          <Link
-            key={v}
-            href={v === "pending" ? "/store-top-ups" : "/store-top-ups?view=reviewed"}
-            aria-current={view === v ? "page" : undefined}
-            className={cn(
-              "rounded-full border px-3.5 py-1.5 text-sm",
-              view === v ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {v === "pending" ? "Waiting for review" : "Reviewed (latest 100)"}
-          </Link>
-        ))}
-      </nav>
-      <StoreTopUpsList rows={rows} view={view} />
-    </div>
+    <>
+      <UrlTabs
+        baseHref="/store-top-ups"
+        param="view"
+        active={view}
+        tabs={[
+          { key: "pending", label: "Waiting for review" },
+          { key: "reviewed", label: "Reviewed (latest 100)" },
+        ]}
+      />
+      <Suspense key={view} fallback={<PageSkeleton />}>
+        <StoreTopUpsData view={view} />
+      </Suspense>
+    </>
   );
+}
+
+async function StoreTopUpsData({ view }: { view: View }) {
+  const rows = await getStoreTopUps(view).catch((error: unknown) => {
+    logServerError("wallet", "admin top-up queue load failed", { view }, error);
+    return null;
+  });
+  return rows ? <StoreTopUpsList rows={rows} view={view} /> : <LoadError message="The top-ups could not be loaded." />;
 }

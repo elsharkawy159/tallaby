@@ -25,6 +25,11 @@ export function money(amount: Amount, currency = "EGP"): string {
   return `${text} ${currency}`;
 }
 
+/** A name inside an English sentence that is plain text (a dialog title): Arabic keeps its own direction. In JSX use `<bdi>`. */
+export function isolate(name: string): string {
+  return `\u2068${name}\u2069`;
+}
+
 /** A whole number with separators: "1,234". */
 export function number(value: Amount): string {
   const parsed = toNumber(value);

@@ -1,13 +1,12 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@workspace/ui/components/accordion";
+import { Edit, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { updateCategory } from "@/actions/categories";
+import { Pill, number } from "@/components/admin-ui";
+import { ImageUploadCell } from "@/components/image-upload-cell";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@workspace/ui/components/accordion";
 import { Button } from "@workspace/ui/components/button";
 import {
   DropdownMenu,
@@ -17,425 +16,180 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
-import { Badge } from "@workspace/ui/components/badge";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { Edit, Plus, Trash2, MoreVertical, FolderTree } from "lucide-react";
-import type { Category } from "../categories.types";
-import { ImageUploadCell } from "@/components/image-upload-cell";
-import { updateCategory } from "@/actions/categories";
-import { CategoryEditDialog } from "./category-edit-dialog";
-import { CategoryDeleteDialog } from "./category-delete-dialog";
-import { CategoryAddDialog } from "./category-add-dialog";
-import {
-  useCategoryChildren,
-  invalidateCategoryCache,
-} from "./use-category-children";
 import { cn } from "@workspace/ui/lib/utils";
+import { categoryName } from "../categories.lib";
+import type { Category, Locale } from "../categories.types";
+import { CategoryAddDialog } from "./category-add-dialog";
+import { CategoryDeleteDialog } from "./category-delete-dialog";
+import { CategoryEditDialog } from "./category-edit-dialog";
+import { useCategoryChildren } from "./use-category-children";
 
-interface CategoryItemProps {
-  category: Category;
-  locale: "en" | "ar";
+interface TreeProps {
+  locale: Locale;
+  /** Reads the tree again after a change. */
   onRefresh: () => void;
-  level?: number;
-  expandedIds?: string[];
-  scrollToCategoryId?: string | null;
+  expandedIds: string[];
+  scrollToCategoryId: string | null;
 }
 
-/**
- * Category item component - renders a single category
- * Uses accordion only if category has children, otherwise renders as regular item
- */
-export function CategoryItem({
-  category,
-  locale,
-  onRefresh,
-  level = 0,
-  expandedIds = [],
-  scrollToCategoryId,
-}: CategoryItemProps) {
-  const [isEditOpen, setIsEditOpen] = useState(false);
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  const [isAddOpen, setIsAddOpen] = useState(false);
-  const rowRef = useRef<HTMLDivElement>(null);
+const count = (value: number, one: string, many: string) => `${number(value)} ${value === 1 ? one : many}`;
 
+/** One category: its photo, name and counts, its actions, and its branch when it has one. */
+function CategoryItem({ category, parent, ...tree }: TreeProps & { category: Category; parent?: Category }) {
+  const { locale, onRefresh, expandedIds, scrollToCategoryId } = tree;
+  const [dialog, setDialog] = useState<"add" | "edit" | "delete" | null>(null);
   const hasChildren = category.childrenCount > 0;
-  const isScrollTarget = scrollToCategoryId === category.id;
+  const name = categoryName(category, locale);
 
-  const isExpanded = expandedIds.includes(category.id);
-
-  // Use the custom hook for fetching children with caching
-  const { data: children, isLoading: isLoadingChildren } = useCategoryChildren({
-    categoryId: category.id,
-    locale,
-    enabled: isExpanded && hasChildren,
-  });
-
-  const handleRefresh = useCallback(() => {
-    // Invalidate cache for this category and parent
-    invalidateCategoryCache(category.id, locale);
-    if (category.parentId) {
-      invalidateCategoryCache(category.parentId, locale);
-    }
-    onRefresh();
-  }, [category.id, category.parentId, locale, onRefresh]);
-
-  const CategoryInfo = (
-    <div className="flex-1 text-left min-w-0">
-      <div className="flex items-center gap-2 flex-wrap">
-        <span className="font-medium truncate">
-          {category.name || "Unnamed"}
+  const info = (
+    <div className="min-w-0 flex-1 text-left text-sm">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span dir="auto" className="max-w-full truncate text-left font-medium" title={name}>
+          {name}
         </span>
-        {category.level === 1 && (
-          <Badge variant="outline" className="text-xs shrink-0">
-            Main
-          </Badge>
-        )}
-        <Badge variant="secondary" className="text-xs shrink-0">
-          {category.productCount} products
-        </Badge>
-        {hasChildren && (
-          <Badge
-            variant="outline"
-            className="shrink-0 border-primary/20 bg-primary/10 text-xs text-primary"
-          >
-            {category.childrenCount}{" "}
-            {category.childrenCount === 1 ? "child" : "children"}
-          </Badge>
-        )}
+        {category.level === 1 && <Pill>Main</Pill>}
+        {category.productKind === "digital" && <Pill>Digital</Pill>}
+        <Pill>{count(category.productCount, "product", "products")}</Pill>
+        {hasChildren && <Pill tone="primary">{count(category.childrenCount, "sub-category", "sub-categories")}</Pill>}
       </div>
-      <div className="text-xs text-muted-foreground truncate">
+      <div className="truncate text-xs font-normal text-muted-foreground" title={category.slug ?? undefined}>
         {category.slug || "—"}
       </div>
     </div>
   );
 
-  const CategoryImage = (
-    <ImageUploadCell
-      value={category.imageUrl}
-      bucket="categories"
-      onSave={(path) => updateCategory(category.id, { imageUrl: path })}
-      onSuccess={handleRefresh}
-      alt={category.name || "Category"}
-      size="sm"
-    />
-  );
-
-  const CategoryActions = (
-    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-8 w-8"
-        onClick={(e) => {
-          e.stopPropagation();
-          setIsAddOpen(true);
-        }}
-        title="Add subcategory"
-      >
-        <Plus className="h-4 w-4" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-8 w-8"
-        onClick={(e) => {
-          e.stopPropagation();
-          setIsEditOpen(true);
-        }}
-        title="Edit category"
-      >
-        <Edit className="h-4 w-4" />
-      </Button>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <MoreVertical className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem asChild>
-            <Link
-              href={`/withAuth/categories/${category.id}`}
-              className="cursor-pointer"
-            >
-              View details
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => setIsAddOpen(true)}
-            className="cursor-pointer"
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Add subcategory
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onClick={() => setIsEditOpen(true)}
-            className="cursor-pointer"
-          >
-            <Edit className="mr-2 h-4 w-4" />
-            Edit category
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => setIsDeleteOpen(true)}
-            className="cursor-pointer text-destructive"
-          >
-            <Trash2 className="mr-2 h-4 w-4" />
-            Delete category
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+  const row = (
+    <div
+      data-category-id={category.id}
+      className={cn(
+        "flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-muted",
+        scrollToCategoryId === category.id && "bg-primary-soft hover:bg-primary-soft",
+      )}
+    >
+      <ImageUploadCell
+        value={category.imageUrl}
+        bucket="categories"
+        onSave={(path) => updateCategory(category.id, { imageUrl: path })}
+        onSuccess={onRefresh}
+        alt={name}
+        size="sm"
+        className="shrink-0"
+      />
+      <div className="min-w-0 flex-1">
+        {hasChildren ? (
+          <AccordionTrigger className="min-w-0 items-center gap-2 bg-transparent px-1 py-1! hover:no-underline">{info}</AccordionTrigger>
+        ) : (
+          <div className="px-1 py-1">{info}</div>
+        )}
+      </div>
+      <div className="flex shrink-0 items-center gap-1">
+        <Button variant="soft" size="icon" className="hidden size-8 sm:inline-flex" onClick={() => setDialog("add")} title="Add sub-category">
+          <Plus className="size-4" aria-hidden />
+          <span className="sr-only">Add sub-category to {name}</span>
+        </Button>
+        <Button variant="soft" size="icon" className="hidden size-8 sm:inline-flex" onClick={() => setDialog("edit")} title="Edit category">
+          <Edit className="size-4" aria-hidden />
+          <span className="sr-only">Edit {name}</span>
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="soft" size="icon" className="size-8">
+              <MoreHorizontal className="size-4" aria-hidden />
+              <span className="sr-only">Open menu</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuLabel dir="auto" className="max-w-56 truncate text-left">{name}</DropdownMenuLabel>
+            <DropdownMenuItem asChild>
+              <Link href={`/products?categoryId=${category.id}`} title="Products filed right under this category">
+                View products
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setDialog("add")}>
+              <Plus aria-hidden />
+              Add sub-category
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setDialog("edit")}>
+              <Edit aria-hidden />
+              Edit category
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onClick={() => setDialog("delete")}>
+              <Trash2 aria-hidden />
+              Delete category
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
     </div>
   );
 
-  // If category has children, use accordion
-  if (hasChildren) {
-    return (
-      <>
-        <AccordionItem value={category.id} className="border-none">
-          <div
-            ref={rowRef}
-            data-category-id={category.id}
-            className={cn(
-              "group flex items-center gap-2 transition-colors",
-              isScrollTarget &&
-                "rounded-lg bg-primary/5 ring-1 ring-primary/20",
-            )}
-          >
-            <div className="pl-3 shrink-0">{CategoryImage}</div>
-            <AccordionTrigger className="flex-1 rounded-lg bg-transparent px-3 py-2 hover:bg-muted hover:no-underline">
-              {CategoryInfo}
-            </AccordionTrigger>
-            {CategoryActions}
-          </div>
+  const dialogProps = {
+    onOpenChange: (open: boolean) => !open && setDialog(null),
+    onSuccess: onRefresh,
+  };
 
-          <AccordionContent className="pl-8 pt-2">
-            {isLoadingChildren ? (
-              <div className="space-y-2">
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <Skeleton key={i} className="h-12 w-full" />
-                ))}
-              </div>
-            ) : children && children.length > 0 ? (
-              <div className="space-y-1">
-                {children.map((child) => (
-                  <CategoryItem
-                    key={child.id}
-                    category={child}
-                    locale={locale}
-                    onRefresh={handleRefresh}
-                    level={level + 1}
-                    expandedIds={expandedIds}
-                    scrollToCategoryId={scrollToCategoryId}
-                  />
-                ))}
-              </div>
-            ) : children && children.length === 0 ? (
-              <div className="text-sm text-muted-foreground py-2">
-                No subcategories
-              </div>
-            ) : null}
+  return (
+    <>
+      {hasChildren ? (
+        <AccordionItem value={category.id} className="border-none">
+          {row}
+          <AccordionContent className="border-l pb-2 pl-1 sm:ml-4 sm:pl-2">
+            {expandedIds.includes(category.id) && <CategoryBranch category={category} {...tree} />}
           </AccordionContent>
         </AccordionItem>
-
-        {/* Dialogs */}
-        <CategoryEditDialog
-          category={category}
-          locale={locale}
-          open={isEditOpen}
-          onOpenChange={setIsEditOpen}
-          onSuccess={handleRefresh}
-          allCategories={[]}
-        />
-
-        <CategoryAddDialog
-          parentId={category.id}
-          locale={locale}
-          open={isAddOpen}
-          onOpenChange={setIsAddOpen}
-          onSuccess={handleRefresh}
-          allCategories={[]}
-        />
-
-        <CategoryDeleteDialog
-          category={category}
-          open={isDeleteOpen}
-          onOpenChange={setIsDeleteOpen}
-          onSuccess={handleRefresh}
-        />
-      </>
-    );
-  }
-
-  // If category has no children, render as regular item (no accordion)
-  return (
-    <>
-      <div
-        ref={rowRef}
-        data-category-id={category.id}
-        className={cn(
-          "flex items-center gap-2 rounded-lg px-3 py-2 transition-colors hover:bg-muted group",
-          isScrollTarget && "bg-primary/5 ring-1 ring-primary/20",
-        )}
-      >        {CategoryImage}
-        {CategoryInfo}
-        {CategoryActions}
-      </div>
-
-      {/* Dialogs */}
-      <CategoryEditDialog
-        category={category}
-        locale={locale}
-        open={isEditOpen}
-        onOpenChange={setIsEditOpen}
-        onSuccess={handleRefresh}
-        allCategories={[]}
-      />
-
-      <CategoryAddDialog
-        parentId={category.id}
-        locale={locale}
-        open={isAddOpen}
-        onOpenChange={setIsAddOpen}
-        onSuccess={handleRefresh}
-        allCategories={[]}
-      />
-
-      <CategoryDeleteDialog
-        category={category}
-        open={isDeleteOpen}
-        onOpenChange={setIsDeleteOpen}
-        onSuccess={handleRefresh}
-      />
+      ) : (
+        row
+      )}
+      <CategoryEditDialog category={category} parent={parent} open={dialog === "edit"} locale={locale} {...dialogProps} />
+      <CategoryAddDialog parentId={category.id} open={dialog === "add"} locale={locale} {...dialogProps} />
+      <CategoryDeleteDialog category={category} open={dialog === "delete"} {...dialogProps} />
     </>
   );
 }
 
-interface CategoryTreeProps {
-  rootCategories: Category[];
-  locale: "en" | "ar";
-  onRefresh: () => void;
-  expandedIds?: string[];
-  onExpandedIdsChange?: (ids: string[]) => void;
-  scrollToCategoryId?: string | null;
+/** What is under an open category; it loads the first time the category opens. */
+function CategoryBranch({ category, ...tree }: TreeProps & { category: Category }) {
+  const { data: children, isError, refetch } = useCategoryChildren(category.id);
+  if (children) {
+    if (children.length === 0) return <p className="p-2 text-sm text-muted-foreground">No sub-categories.</p>;
+    return children.map((child) => <CategoryItem key={child.id} category={child} parent={category} {...tree} />);
+  }
+  if (isError) {
+    return (
+      <p role="alert" className="flex flex-wrap items-center gap-3 p-2 text-sm">
+        The sub-categories could not be loaded.
+        <Button size="sm" variant="neutral" onClick={() => void refetch()}>
+          Try again
+        </Button>
+      </p>
+    );
+  }
+  return (
+    <div className="space-y-2">
+      {Array.from({ length: 3 }, (_, i) => (
+        <Skeleton key={i} className="h-12 w-full" />
+      ))}
+    </div>
+  );
 }
 
-/**
- * Main category tree component
- * Renders root categories and handles lazy loading of children
- */
+/** The main categories, those with a branch first. */
 export function CategoryTree({
   rootCategories,
-  locale,
-  onRefresh,
-  expandedIds: controlledExpandedIds,
-  onExpandedIdsChange: controlledOnExpandedIdsChange,
-  scrollToCategoryId,
-}: CategoryTreeProps) {
-  const [isAddOpen, setIsAddOpen] = useState(false);
-  const [internalExpandedIds, setInternalExpandedIds] = useState<string[]>([]);
-
-  const expandedIds = controlledExpandedIds ?? internalExpandedIds;
-  const setExpandedIds =
-    controlledOnExpandedIdsChange ?? setInternalExpandedIds;
-
-  if (rootCategories.length === 0) {
-    return (
-      <>
-        <div className="text-center py-12 text-muted-foreground">
-          <FolderTree className="h-12 w-12 mx-auto mb-4 opacity-50" />
-          <p className="text-lg font-medium">No categories found</p>
-          <p className="text-sm mb-4">
-            Create your first category to get started
-          </p>
-          <Button onClick={() => setIsAddOpen(true)}>
-            <Plus className="h-4 w-4 mr-2" />
-            Add Root Category
-          </Button>
-        </div>
-        <CategoryAddDialog
-          parentId={null}
-          locale={locale}
-          open={isAddOpen}
-          onOpenChange={setIsAddOpen}
-          onSuccess={onRefresh}
-          allCategories={[]}
-        />
-      </>
-    );
-  }
-
-  // Separate categories with and without children
-  const categoriesWithChildren = rootCategories.filter(
-    (cat) => cat.childrenCount > 0,
-  );
-  const categoriesWithoutChildren = rootCategories.filter(
-    (cat) => cat.childrenCount === 0,
-  );
-
+  onExpandedIdsChange,
+  ...tree
+}: TreeProps & { rootCategories: Category[]; onExpandedIdsChange: (ids: string[]) => void }) {
+  const ordered = [
+    ...rootCategories.filter((category) => category.childrenCount > 0),
+    ...rootCategories.filter((category) => category.childrenCount === 0),
+  ];
   return (
-    <>
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex-1" />
-        <Button variant="outline" size="sm" onClick={() => setIsAddOpen(true)}>
-          <Plus className="h-4 w-4 mr-2" />
-          Add Root Category
-        </Button>
-      </div>
-
-      <div className="space-y-1">
-        {/* Categories with children - use accordion */}
-        {categoriesWithChildren.length > 0 && (
-          <Accordion
-            type="multiple"
-            value={expandedIds}
-            onValueChange={setExpandedIds}
-            className="space-y-1"
-          >
-            {categoriesWithChildren.map((category) => (
-              <CategoryItem
-                key={category.id}
-                category={category}
-                locale={locale}
-                onRefresh={onRefresh}
-                expandedIds={expandedIds}
-                scrollToCategoryId={scrollToCategoryId}
-              />
-            ))}
-          </Accordion>
-        )}
-
-        {/* Categories without children - render as regular items */}
-        {categoriesWithoutChildren.length > 0 && (
-          <div className="space-y-1">
-            {categoriesWithoutChildren.map((category) => (
-              <CategoryItem
-                key={category.id}
-                category={category}
-                locale={locale}
-                onRefresh={onRefresh}
-                scrollToCategoryId={scrollToCategoryId}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-
-      <CategoryAddDialog
-        parentId={null}
-        locale={locale}
-        open={isAddOpen}
-        onOpenChange={setIsAddOpen}
-        onSuccess={onRefresh}
-        allCategories={[]}
-      />
-    </>
+    <Accordion type="multiple" value={tree.expandedIds} onValueChange={onExpandedIdsChange}>
+      {ordered.map((category) => (
+        <CategoryItem key={category.id} category={category} {...tree} />
+      ))}
+    </Accordion>
   );
 }

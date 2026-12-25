@@ -55,7 +55,7 @@ const panelLink = 'text-[13px] font-semibold whitespace-nowrap text-primary-ink 
 
 function Seller ({ sellerId, sellerName, storeName }: { sellerId: string, sellerName: string, storeName: string | null }) {
   return (
-    <Link href={`/sellers/${sellerId}`} className="group block max-w-[220px]">
+    <Link href={`/sellers/${sellerId}`} className="group block max-w-[150px]">
       <b dir="auto" className="block truncate text-left font-semibold group-hover:text-primary-ink" title={sellerName}>{sellerName}</b>
       {storeName && storeName !== sellerName && (
         <small dir="auto" className="block truncate text-left text-xs text-muted-foreground">{storeName}</small>

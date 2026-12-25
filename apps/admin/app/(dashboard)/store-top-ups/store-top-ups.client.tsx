@@ -1,12 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Check, ExternalLink, ImageOff, LoaderCircle, X } from "lucide-react";
-import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
-import { Card, CardContent } from "@workspace/ui/components/card";
 import {
   Dialog,
   DialogContent,
@@ -17,31 +16,21 @@ import {
 } from "@workspace/ui/components/dialog";
 import { Label } from "@workspace/ui/components/label";
 import { Textarea } from "@workspace/ui/components/textarea";
-import { egp, topUpCreditLabel } from "../wallets/store-wallets.lib";
+import { EmptyState, Panel, StatusBadge, dateTime, money } from "@/components/admin-ui";
+import { topUpCreditLabel, topUpProviderLabel } from "../wallets/store-wallets.lib";
 import type { TopUpWithProof } from "./store-top-ups.data";
 import { reviewStoreTopUpAction } from "./store-top-ups.server";
 
-const METHOD: Record<string, string> = {
-  instapay: "InstaPay",
-  vodafone_cash: "Vodafone Cash",
-  e_cash: "e& Cash",
-  orange_cash: "Orange Cash",
-  we_pay: "WE Cash",
-};
-
-const when = (iso: string) =>
-  new Intl.DateTimeFormat("en-EG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Cairo" }).format(new Date(iso));
+const RESULT: Record<string, string> = { succeeded: "approved", failed: "rejected" };
 
 export function StoreTopUpsList({ rows, view }: { rows: TopUpWithProof[]; view: "pending" | "reviewed" }) {
   const [active, setActive] = useState<{ row: TopUpWithProof; decision: "approve" | "reject" } | null>(null);
 
   if (rows.length === 0) {
     return (
-      <Card>
-        <CardContent className="py-12 text-center text-sm text-muted-foreground">
-          {view === "pending" ? "No top-ups are waiting for review." : "No reviewed top-ups yet."}
-        </CardContent>
-      </Card>
+      <Panel>
+        <EmptyState title={view === "pending" ? "No top-ups are waiting for review." : "No reviewed top-ups yet."} />
+      </Panel>
     );
   }
 
@@ -49,7 +38,7 @@ export function StoreTopUpsList({ rows, view }: { rows: TopUpWithProof[]; view: 
     <>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {rows.map((row) => (
-          <Card key={row.id} className="gap-0 overflow-hidden py-0">
+          <Panel key={row.id} className="overflow-hidden">
             {row.proofUrl ? (
               <a href={row.proofUrl} target="_blank" rel="noopener noreferrer" className="group relative block bg-muted">
                 {/* eslint-disable-next-line @next/next/no-img-element -- signed URL to a private receipt */}
@@ -63,47 +52,47 @@ export function StoreTopUpsList({ rows, view }: { rows: TopUpWithProof[]; view: 
                 <ImageOff className="size-4" aria-hidden /> Receipt not found
               </div>
             )}
-            <CardContent className="space-y-3 py-4">
+            <div className="flex flex-1 flex-col gap-3 p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <a href={`/sellers/${row.sellerId}`} className="block truncate font-semibold hover:underline">
+                  <Link
+                    href={`/sellers/${row.sellerId}`}
+                    dir="auto"
+                    title={row.sellerName ?? undefined}
+                    className="block truncate text-left font-semibold hover:underline"
+                  >
                     {row.sellerName ?? row.sellerId}
-                  </a>
-                  <p className="text-xs text-muted-foreground">{when(row.createdAt)}</p>
+                  </Link>
+                  <p className="text-xs text-muted-foreground">{dateTime(row.createdAt)}</p>
                 </div>
-                <div className="text-end">
-                  <p className="text-xl font-bold tabular-nums">{egp(row.amount)}</p>
+                <div className="shrink-0 text-end">
+                  <p className="text-xl font-bold tabular-nums">{money(row.amount)}</p>
                   {topUpCreditLabel(row) && <p className="text-xs tabular-nums text-muted-foreground">paid, credits {topUpCreditLabel(row)}</p>}
                 </div>
               </div>
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
                 <dt className="text-muted-foreground">Method</dt>
-                <dd>{METHOD[row.method] ?? row.method}</dd>
+                <dd>{topUpProviderLabel(row.method)}</dd>
                 <dt className="text-muted-foreground">Sent from</dt>
                 <dd className="font-mono">{row.senderPhone ?? "—"}</dd>
                 {row.exchangeRate && (
                   <>
                     <dt className="text-muted-foreground">Rate (USD period)</dt>
-                    <dd className="tabular-nums">$1 = {Number(row.exchangeRate).toFixed(2)} EGP</dd>
+                    <dd className="tabular-nums">1 USD = {money(row.exchangeRate)}</dd>
                   </>
                 )}
                 {view === "reviewed" && (
                   <>
                     <dt className="text-muted-foreground">Result</dt>
                     <dd>
-                      {row.status === "succeeded" ? (
-                        <Badge className="bg-success-soft text-success">Approved</Badge>
-                      ) : (
-                        <span>
-                          <Badge variant="destructive">Rejected</Badge> {row.failureReason}
-                        </span>
-                      )}
+                      <StatusBadge kind="request" status={RESULT[row.status] ?? row.status} />
+                      {row.failureReason && <span className="ml-1.5 [overflow-wrap:anywhere]">{row.failureReason}</span>}
                     </dd>
                   </>
                 )}
               </dl>
               {view === "pending" && (
-                <div className="flex gap-2 pt-1">
+                <div className="mt-auto flex gap-2 pt-1">
                   <Button className="flex-1" onClick={() => setActive({ row, decision: "approve" })}>
                     <Check aria-hidden /> Approve
                   </Button>
@@ -112,8 +101,8 @@ export function StoreTopUpsList({ rows, view }: { rows: TopUpWithProof[]; view: 
                   </Button>
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </Panel>
         ))}
       </div>
       {active && <ReviewDialog key={active.row.id + active.decision} {...active} onClose={() => setActive(null)} />}
@@ -134,11 +123,12 @@ export function ReviewDialog({
   const router = useRouter();
   const [reason, setReason] = useState("");
   const [isPending, startTransition] = useTransition();
-  const amount = egp(row.amount);
+  const amount = money(row.amount);
+  const seller = <bdi className="font-medium text-foreground">{row.sellerName ?? "this seller"}</bdi>;
   // The wallet receives the EGP paid (a top-up from the USD period shows its saved USD credit).
   const credit = topUpCreditLabel(row) ?? amount;
   const approve = decision === "approve";
-  const method = METHOD[row.method] ?? row.method;
+  const method = topUpProviderLabel(row.method);
 
   const confirm = () =>
     startTransition(async () => {
@@ -158,9 +148,14 @@ export function ReviewDialog({
         <DialogHeader>
           <DialogTitle>{approve ? `Add ${credit} to this wallet?` : `Reject this ${amount} top-up?`}</DialogTitle>
           <DialogDescription>
-            {approve
-              ? `Approve only after ${amount} has arrived in the ${method} account. This credits ${credit} to the seller's store wallet and is logged.`
-              : "Nothing is credited. The seller sees your reason on their wallet page."}
+            {approve ? (
+              <>
+                Approve only after {amount} has arrived in the {method} account. This credits {credit} to the store wallet of {seller} and
+                is logged.
+              </>
+            ) : (
+              <>From {seller}. Nothing is credited. The seller sees your reason on their wallet page.</>
+            )}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-1.5">

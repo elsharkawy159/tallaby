@@ -9,6 +9,7 @@ import {
   type StoreWalletListInput,
 } from "@workspace/lib/admin";
 import {
+  PAGE_SIZE_PARAM,
   parseTableSearchParams,
   pickAllowed,
   type RawSearchParams,
@@ -25,6 +26,12 @@ export type WalletsScope = "sellers" | "customers";
 export function resolveWalletsScope(value: string | string[] | undefined): WalletsScope {
   return value === "customers" ? "customers" : "sellers";
 }
+
+/** What a tab link carries over: whose wallets, and the page size. Search, filters, sort and page start afresh. */
+export const tabKeep = (searchParams: RawSearchParams) => ({
+  [WALLETS_SCOPE_PARAM]: resolveWalletsScope(searchParams[WALLETS_SCOPE_PARAM]) === "customers" ? "customers" : null,
+  [PAGE_SIZE_PARAM]: one(searchParams[PAGE_SIZE_PARAM]),
+});
 
 export const STORE_WALLETS_TAB_PARAM = "tab";
 export type StoreWalletsTab = "wallets" | "topups" | "ledger" | "credits" | "audit";

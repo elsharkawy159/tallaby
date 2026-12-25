@@ -8,13 +8,16 @@ import { cn } from "@workspace/ui/lib/utils";
  */
 export function AdminPage({
   title,
+  header,
   description,
   actions,
   tabs,
   width = "default",
   children,
 }: {
-  title: ReactNode;
+  title?: ReactNode;
+  /** A record's own header (`IdentityHeader`), in place of title, description and actions. */
+  header?: ReactNode;
   description?: ReactNode;
   /** At most one orange button (`Button` default); the rest are `outline`. */
   actions?: ReactNode;
@@ -26,14 +29,16 @@ export function AdminPage({
 }) {
   return (
     <div className={cn("mx-auto flex w-full min-w-0 flex-col gap-5", width === "narrow" ? "max-w-3xl" : "max-w-[1480px]")}>
-      <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-        <div className="min-w-0">
-          <h1 className="text-[22px] leading-tight font-bold">{title}</h1>
-          {/* A div: the description may stream in, with its own skeleton. */}
-          {description && <div className="mt-1 max-w-[80ch] text-[13px] text-muted-foreground">{description}</div>}
-        </div>
-        {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
-      </header>
+      {header ?? (
+        <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+          <div className="min-w-0">
+            <h1 className="text-[22px] leading-tight font-bold">{title}</h1>
+            {/* A div: the description may stream in, with its own skeleton. */}
+            {description && <div className="mt-1 max-w-[80ch] text-[13px] text-muted-foreground">{description}</div>}
+          </div>
+          {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
+        </header>
+      )}
       {tabs}
       {children}
     </div>

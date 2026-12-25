@@ -235,7 +235,7 @@ export async function listStoreWalletsForAdmin(input: unknown = {}, q: Queryable
       entryCount: sql<number>`(SELECT count(*)::int FROM wallet_transactions t WHERE t.seller_id = ${sellers.id})`,
       lastEntryAt: sql<string | null>`${lastEntryAt}::text`,
       // Manual top-ups waiting for review (MANUAL_TOP_UP_METHODS).
-      pendingTopUps: sql<number>`(SELECT count(*)::int FROM seller_wallet_top_ups u WHERE u.seller_id = ${sellers.id} AND u.status = 'pending' AND u.provider IN ('vodafone_cash', 'instapay'))`,
+      pendingTopUps: sql<number>`(SELECT count(*)::int FROM seller_wallet_top_ups u WHERE u.seller_id = ${sellers.id} AND u.status = 'pending' AND u.provider IN (${sql.join(MANUAL.map((method) => sql`${method}`), sql`, `)}))`,
     })
     .from(sellers)
     .leftJoin(sellerWallet, eq(sellerWallet.sellerId, sellers.id))

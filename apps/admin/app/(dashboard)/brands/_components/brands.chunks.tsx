@@ -36,7 +36,7 @@ import {
 import { brandSchema, brandDefaults, type BrandFormData } from "../brands.dto";
 import { createBrand, updateBrand } from "@/actions/brands";
 import { ImageUpload } from "@/components/forms/image-upload";
-import { generateSlug, generateSlugAr } from "../brands.lib";
+import { brandLogoPath, brandLogoSrc, generateSlug, generateSlugAr } from "../brands.lib";
 import type { Locale, Brand } from "../brands.types";
 
 // Brand Form Component
@@ -78,7 +78,8 @@ export const BrandForm = ({
     form.setValue("locale", newLocale);
   };
 
-  const handleSubmit = (data: BrandFormData) => {
+  const handleSubmit = ({ logoPath, ...fields }: BrandFormData) => {
+    const data = { ...fields, logoUrl: brandLogoSrc(logoPath ?? null) ?? "" };
     startTransition(async () => {
       try {
         let result;
@@ -98,7 +99,7 @@ export const BrandForm = ({
                   description: data.description,
                 }
               : {}),
-          } as BrandFormData;
+          };
           result = await createBrand(brandData);
         }
         if (result.success) {
@@ -264,8 +265,8 @@ export const BrandForm = ({
           <div className="space-y-2">
             <label className="text-sm font-medium">Brand Logo</label>
             <ImageUpload
-              onChange={(urls) => form.setValue("logo_url", urls[0] || "")}
-              value={form.watch("logo_url") ? [form.watch("logo_url")!] : []}
+              onChange={(urls) => form.setValue("logoPath", urls[0] || "")}
+              value={form.watch("logoPath") ? [form.watch("logoPath")!] : []}
               form={form as any}
               bucket="brands"
               maxImages={1}
@@ -371,7 +372,7 @@ export const BrandDialog = ({
         nameAr: sourceBrand.name,
         slugAr: sourceBrand.slug,
         descriptionAr: sourceBrand.description || "",
-        logoUrl: sourceBrand.logoUrl || "",
+        logoPath: brandLogoPath(sourceBrand.logoUrl),
         website: sourceBrand.website || "",
         isVerified: sourceBrand.isVerified || false,
         isOfficial: sourceBrand.isOfficial || false,
@@ -384,17 +385,17 @@ export const BrandDialog = ({
   const defaultTrigger =
     mode === "create" ? (
       <Button size="sm">
-        <Plus className="h-4 w-4 mr-2" />
-        Add Brand
+        <Plus aria-hidden />
+        Add brand
       </Button>
     ) : mode === "create-arabic" ? (
       <Button size="sm" variant="outline">
-        <Languages className="h-4 w-4 mr-2" />
-        Create Arabic Version
+        <Languages aria-hidden />
+        Create Arabic version
       </Button>
     ) : (
-      <Button variant="ghost" size="sm">
-        <Edit className="h-4 w-4 mr-2" />
+      <Button variant="soft" size="sm">
+        <Edit aria-hidden />
         Edit
       </Button>
     );

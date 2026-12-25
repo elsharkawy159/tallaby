@@ -1,17 +1,11 @@
 import { Suspense } from "react";
-import { AdminPage, LoadError } from "@/components/admin-ui";
-import {
-  getPayoutRequests,
-  getTopUpRequests,
-  getWalletStats,
-  getWallets,
-} from "./wallets.server";
-import { WalletsClientWrapper } from "./wallets.client";
-import { parseWalletsParams } from "./wallets.params";
-import { WalletCredits } from "./wallet-credits.chunks";
-import { WalletsTableSkeleton } from "./wallets.skeleton";
-import { StoreWalletTables, type StoreWalletTabData } from "./store-wallets.client";
-import { StoreWalletTotalsCards, WalletsScopeNav } from "./store-wallets.chunks";
+import { Skeleton } from "@workspace/ui/components/skeleton";
+import { AdminPage, LoadError, PageSkeleton, StatGridSkeleton, UrlTabs, type UrlTab } from "@/components/admin-ui";
+import type { RawSearchParams } from "../_components/data-table/search-params";
+import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
+import { CustomerWalletStatsCards, CustomerWalletTabs, CustomerWalletTable } from "./customer-wallets.data";
+import { StoreWalletTotalsCards } from "./store-wallets.chunks";
+import { StoreWalletTable, type StoreWalletTableData } from "./store-wallets.client";
 import {
   loadStoreTopUps,
   loadStoreWalletAudit,
@@ -28,137 +22,113 @@ import {
   resolveStoreWalletsTab,
   resolveWalletsScope,
   STORE_WALLETS_TAB_PARAM,
+  tabKeep,
   WALLETS_SCOPE_PARAM,
+  type StoreWalletsTab,
 } from "./store-wallets.params";
-import type {
-  PayoutRequestFilters,
-  TopUpRequestFilters,
-  WalletFilters,
-  WalletsPageProps,
-} from "./wallets.types";
-import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
+import { WalletCredits } from "./wallet-credits.chunks";
+import { WalletScopeFilter } from "./wallet-scope-filter.client";
+import { resolveWalletsTab, WALLETS_TAB_PARAM } from "./wallets.params";
 
 export const metadata = pageMetadata("/wallets");
 export const instant = true;
 
-const EMPTY_STATS = {
-  totalWallets: 0,
-  totalBalance: "0",
-  totalReserved: "0",
-  pendingPayouts: 0,
-  pendingPayoutAmount: "0",
-  pendingTopUps: 0,
-  pendingTopUpAmount: "0",
-};
+interface WalletsPageProps {
+  searchParams: Promise<RawSearchParams>;
+}
 
 /**
- * Seller (store) wallets: the seller ledger every order fee, sale, top-up and
- * adjustment goes through. Loaded one tab at a time, sequentially for the DB
- * pool. Writes happen in the row and seller-page actions, never here.
+ * Store wallets (the seller ledger every order fee, sale, top-up and adjustment
+ * goes through) by default, customer wallets with `?scope=customers`. Writes
+ * happen in the row and seller-page actions, never here.
  */
-async function StoreWalletsPageData({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
-  const tab = resolveStoreWalletsTab(searchParams[STORE_WALLETS_TAB_PARAM]);
-  const totals = await loadStoreWalletTotals();
-
-  let result: LoadResult<{ rows: StoreWalletTabData["rows"]; totalCount: number }>;
-  if (tab === "credits") result = { ok: true, data: { rows: [], totalCount: 0 } };
-  else if (tab === "topups") result = await loadStoreTopUps(parseStoreTopUpParams(searchParams));
-  else if (tab === "ledger") result = await loadStoreWalletEntries(parseStoreWalletEntryParams(searchParams));
-  else if (tab === "audit") result = await loadStoreWalletAudit(parseAuditParams(searchParams));
-  else result = await loadStoreWallets(parseStoreWalletListParams(searchParams));
-
-  const pendingReview = totals.ok ? totals.data.pendingReviewCount : 0;
-  const tabs = [
-    { value: "wallets" as const, label: "Wallets" },
-    { value: "topups" as const, label: pendingReview > 0 ? `Top-ups (${pendingReview} to review)` : "Top-ups" },
-    { value: "ledger" as const, label: "Transactions" },
-    { value: "credits" as const, label: "Credits" },
-    { value: "audit" as const, label: "Admin log" },
-  ];
-
+export default function WalletsPage({ searchParams }: WalletsPageProps) {
   return (
-    <div className="space-y-6">
-      {totals.ok ? <StoreWalletTotalsCards totals={totals.data} /> : <LoadError message={totals.error} />}
-      {!result.ok && <LoadError message={result.error} />}
-      <StoreWalletTables
-        tabs={tabs}
-        data={{ tab, rows: result.ok ? result.data.rows : [] } as StoreWalletTabData}
-        totalCount={result.ok ? result.data.totalCount : 0}
-        showSeller
-      />
-      {tab === "credits" && <WalletCredits range={searchParams.range} />}
-    </div>
+    <AdminPage
+      title={menuPage("/wallets").title}
+      description="Balances, top-ups, fees and credits of store wallets. Customers' own wallets are a separate view."
+      actions={
+        <Suspense fallback={<Skeleton className="h-8 w-44 rounded-full" />}>
+          <WalletScopeFilter />
+        </Suspense>
+      }
+    >
+      <Suspense
+        fallback={
+          <>
+            <StatGridSkeleton />
+            <PageSkeleton />
+          </>
+        }
+      >
+        <WalletsContent searchParams={searchParams} />
+      </Suspense>
+    </AdminPage>
   );
 }
 
-async function CustomerWalletsPageData({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
-  const { tab, query } = parseWalletsParams(searchParams);
-  // Only the visible tab's table is loaded; sequential for the DB pool.
-  const statsResult = await getWalletStats();
-  const stats = statsResult.success ? statsResult.data : EMPTY_STATS;
-
-  if (tab === "wallets") {
-    const result = await getWallets(query as WalletFilters);
+async function WalletsContent({ searchParams }: WalletsPageProps) {
+  const params = await searchParams;
+  if (resolveWalletsScope(params[WALLETS_SCOPE_PARAM]) === "customers") {
+    const tab = resolveWalletsTab(params[WALLETS_TAB_PARAM]);
     return (
       <>
-        {!result.success && <LoadError message={result.error} />}
-        <WalletsClientWrapper
-          stats={stats}
-          data={{ tab, rows: result.success ? result.data.rows : [] }}
-          totalCount={result.success ? result.data.totalCount : 0}
-        />
+        <Suspense fallback={<StatGridSkeleton />}>
+          <CustomerWalletStatsCards />
+        </Suspense>
+        <CustomerWalletTabs active={tab} params={params} />
+        <Suspense key={tab} fallback={<PageSkeleton />}>
+          <CustomerWalletTable params={params} />
+        </Suspense>
       </>
     );
   }
 
-  if (tab === "topups") {
-    const result = await getTopUpRequests(query as TopUpRequestFilters);
-    return (
-      <>
-        {!result.success && <LoadError message={result.error} />}
-        <WalletsClientWrapper
-          stats={stats}
-          data={{ tab, rows: result.success ? result.data.rows : [] }}
-          totalCount={result.success ? result.data.totalCount : 0}
-        />
-      </>
-    );
-  }
-
-  const result = await getPayoutRequests(query as PayoutRequestFilters);
+  const tab = resolveStoreWalletsTab(params[STORE_WALLETS_TAB_PARAM]);
   return (
     <>
-      {!result.success && <LoadError message={result.error} />}
-      <WalletsClientWrapper
-        stats={stats}
-        data={{ tab, rows: result.success ? result.data.rows : [] }}
-        totalCount={result.success ? result.data.totalCount : 0}
-      />
+      <Suspense fallback={<StatGridSkeleton />}>
+        <StoreWalletTotalsData />
+      </Suspense>
+      <UrlTabs baseHref="/wallets" active={tab} tabs={STORE_TABS} keep={tabKeep(params)} />
+      {tab === "credits" ? (
+        <WalletCredits range={params.range} />
+      ) : (
+        <Suspense key={tab} fallback={<PageSkeleton />}>
+          <StoreWalletTableData tab={tab} params={params} />
+        </Suspense>
+      )}
     </>
   );
 }
 
-async function WalletsPageData({ searchParams }: WalletsPageProps) {
-  const params = await searchParams;
-  const scope = resolveWalletsScope(params[WALLETS_SCOPE_PARAM]);
-  return (
-    <div className="space-y-6">
-      <WalletsScopeNav scope={scope} />
-      {scope === "customers" ? (
-        <CustomerWalletsPageData searchParams={params} />
-      ) : (
-        <StoreWalletsPageData searchParams={params} />
-      )}
-    </div>
-  );
+const STORE_TABS: (UrlTab & { key: StoreWalletsTab })[] = [
+  { key: "wallets", label: "Balances" },
+  { key: "topups", label: "Top-ups" },
+  { key: "ledger", label: "Transactions" },
+  { key: "credits", label: "Credits" },
+  { key: "audit", label: "Admin log" },
+];
+
+async function StoreWalletTotalsData() {
+  const totals = await loadStoreWalletTotals();
+  return totals.ok ? <StoreWalletTotalsCards totals={totals.data} /> : <LoadError message={totals.error} />;
 }
 
-export default function WalletsPage({ searchParams }: WalletsPageProps) {
+/** Only the open tab's rows are read. */
+async function StoreWalletTableData({ tab, params }: { tab: Exclude<StoreWalletsTab, "credits">; params: RawSearchParams }) {
+  let result: LoadResult<{ rows: StoreWalletTableData["rows"]; totalCount: number }>;
+  if (tab === "topups") result = await loadStoreTopUps(parseStoreTopUpParams(params));
+  else if (tab === "ledger") result = await loadStoreWalletEntries(parseStoreWalletEntryParams(params));
+  else if (tab === "audit") result = await loadStoreWalletAudit(parseAuditParams(params));
+  else result = await loadStoreWallets(parseStoreWalletListParams(params));
+
+  if (!result.ok) return <LoadError message={result.error} />;
   return (
-    <AdminPage title={menuPage("/wallets").title} description="Store wallets: balances, top-ups, fees and credits. Customer wallets are a separate view.">
-      <Suspense fallback={<WalletsTableSkeleton />}>
-        <WalletsPageData searchParams={searchParams} />
-      </Suspense>
-    </AdminPage>
+    <StoreWalletTable
+      data={{ tab, rows: result.data.rows } as StoreWalletTableData}
+      totalCount={result.data.totalCount}
+      showSeller
+    />
   );
 }

@@ -32,23 +32,21 @@ import {
 import { createCategory } from "@/actions/categories";
 import { toast } from "sonner";
 import { generateCategorySlug } from "../categories.lib";
-import type { Category } from "../categories.types";
+import type { Locale } from "../categories.types";
 
 const categorySchema = z.object({
   name: z.string().min(1, "Name is required"),
   slug: z.string().min(1, "Slug is required"),
-  parentId: z.string().nullable(),
   // F-108e (0191): picked for a main category only; a sub-category always takes its parent's kind.
   productKind: z.enum(["physical", "digital"]),
 });
 
 interface CategoryAddDialogProps {
   parentId: string | null;
-  locale: "en" | "ar";
+  locale: Locale;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
-  allCategories: Category[];
 }
 
 export function CategoryAddDialog({
@@ -57,7 +55,6 @@ export function CategoryAddDialog({
   open,
   onOpenChange,
   onSuccess,
-  allCategories,
 }: CategoryAddDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -66,11 +63,9 @@ export function CategoryAddDialog({
     defaultValues: {
       name: "",
       slug: "",
-      parentId: parentId,
       productKind: "physical",
     },
   });
-  const chosenParentId = form.watch("parentId");
 
   const onSubmit = async (values: z.infer<typeof categorySchema>) => {
     setIsSubmitting(true);
@@ -78,22 +73,22 @@ export function CategoryAddDialog({
       const result = await createCategory({
         name: values.name,
         slug: values.slug,
-        parentId: values.parentId,
+        parentId,
         productKind: values.productKind,
         locale,
         imageUrl: null,
       });
 
       if (result.success) {
-        toast.success("Category created successfully");
+        toast.success("Category created");
         form.reset();
         onSuccess();
         onOpenChange(false);
       } else {
-        toast.error(result.error || "Failed to create category");
+        toast.error(result.error || "The category could not be created.");
       }
-    } catch (error) {
-      toast.error("Failed to create category");
+    } catch {
+      toast.error("The category could not be created.");
     } finally {
       setIsSubmitting(false);
     }
@@ -107,23 +102,13 @@ export function CategoryAddDialog({
     }
   };
 
-  // Get available parent categories (exclude current category and its children)
-  // When parentId is provided, we're adding a subcategory, so don't show parent selector
-  // When parentId is null, we're adding a root category, so show all as potential parents
-  const availableParents = parentId
-    ? []
-    : allCategories.filter((cat) => {
-        // Filter out categories that would create circular references
-        return true;
-      });
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Add Category</DialogTitle>
+          <DialogTitle>{parentId ? "Add sub-category" : "Add category"}</DialogTitle>
           <DialogDescription>
-            Create a new category{parentId ? " as a subcategory" : ""}.
+            {parentId ? "It goes under the category you picked." : "A main category, at the top of the tree."}
           </DialogDescription>
         </DialogHeader>
 
@@ -134,7 +119,7 @@ export function CategoryAddDialog({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Category Name</FormLabel>
+                  <FormLabel>Category name</FormLabel>
                   <FormControl>
                     <Input
                       {...field}
@@ -174,42 +159,7 @@ export function CategoryAddDialog({
               )}
             />
 
-            {!parentId && (
-              <FormField
-                control={form.control}
-                name="parentId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Parent Category (Optional)</FormLabel>
-                    <Select
-                      onValueChange={(value) =>
-                        field.onChange(value === "none" ? null : value)
-                      }
-                      value={field.value || "none"}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select parent category" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="none">
-                          None (Root Category)
-                        </SelectItem>
-                        {availableParents.map((cat) => (
-                          <SelectItem key={cat.id} value={cat.id}>
-                            {cat.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            )}
-
-            {!parentId && !chosenParentId ? (
+            {!parentId ? (
               <FormField
                 control={form.control}
                 name="productKind"
@@ -245,7 +195,7 @@ export function CategoryAddDialog({
                 Cancel
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "Creating..." : "Create Category"}
+                {isSubmitting ? "Creating…" : "Create category"}
               </Button>
             </DialogFooter>
           </form>

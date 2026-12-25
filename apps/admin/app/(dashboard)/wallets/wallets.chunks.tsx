@@ -2,16 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import {
-  ArrowDownToLine,
-  Banknote,
-  Lock,
-  Wallet as WalletIcon,
-} from "lucide-react";
 
-import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
-import { Card, CardContent } from "@workspace/ui/components/card";
 import {
   Dialog,
   DialogContent,
@@ -33,66 +25,15 @@ import {
   rejectPayoutRequest,
   rejectTopUpRequest,
 } from "./wallets.server";
-import {
-  describeDestination,
-  formatDateTime,
-  formatTopUpProvider,
-  money,
-  payoutStatusVariant,
-  topUpStatusVariant,
-  walletStatusVariant,
-} from "./wallets.lib";
+import { EmptyState, dateTime, money } from "@/components/admin-ui";
+import { entryTypeLabel, signClass } from "./store-wallets.lib";
+import { walletOwner } from "./wallets.lib";
 import type {
   PayoutRequestRow,
   TopUpRequestRow,
   WalletRow,
-  WalletStats,
   WalletTransactionRow,
 } from "./wallets.types";
-
-export function WalletStatsCards({ stats }: { stats: WalletStats }) {
-  const tiles = [
-    {
-      label: "Wallets",
-      value: stats.totalWallets.toLocaleString(),
-      icon: WalletIcon,
-    },
-    {
-      label: "Total balance",
-      value: money(stats.totalBalance),
-      icon: Banknote,
-    },
-    { label: "Reserved", value: money(stats.totalReserved), icon: Lock },
-    {
-      label: "Open payouts",
-      value: `${stats.pendingPayouts} · ${money(stats.pendingPayoutAmount)}`,
-      icon: Banknote,
-    },
-    {
-      label: "Open top-ups",
-      value: `${stats.pendingTopUps} · ${money(stats.pendingTopUpAmount)}`,
-      icon: ArrowDownToLine,
-    },
-  ];
-
-  return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-      {tiles.map((tile) => (
-        <Card key={tile.label}>
-          <CardContent className="flex items-center gap-3 p-4">
-            <div className="rounded-full bg-primary/10 p-2">
-              <tile.icon className="h-4 w-4 text-primary" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">{tile.label}</p>
-              <p className="text-lg font-semibold">{tile.value}</p>
-            </div>
-          </CardContent>
-        </Card>
-      ))}
-    </div>
-  );
-}
 
 /* -------------------------------------------------------------------------- */
 /* Payout requests                                                            */
@@ -165,6 +106,7 @@ export function PayoutRequestActions({
         {canComplete && (
           <Button
             size="sm"
+            variant="outline"
             disabled={isPending}
             onClick={() => setDialog("complete")}
           >
@@ -174,7 +116,8 @@ export function PayoutRequestActions({
         {canReject && (
           <Button
             size="sm"
-            variant="destructive"
+            variant="outline"
+            className="text-destructive-foreground"
             disabled={isPending}
             onClick={() => setDialog("reject")}
           >
@@ -189,10 +132,10 @@ export function PayoutRequestActions({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Approve payout</DialogTitle>
+            <DialogTitle>Approve this {money(request.amount)} payout?</DialogTitle>
             <DialogDescription>
-              Approving reserves nothing new — the amount is already held. The
-              balance is only debited when you mark the payout completed.
+              For {walletOwner(request)}. The amount is already held; it leaves
+              the wallet only when you mark the payout completed.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
@@ -204,7 +147,7 @@ export function PayoutRequestActions({
             />
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setDialog(null)}>
+            <Button variant="outline" onClick={() => setDialog(null)}>
               Cancel
             </Button>
             <Button
@@ -230,11 +173,11 @@ export function PayoutRequestActions({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Complete payout</DialogTitle>
+            <DialogTitle>Complete this {money(request.amount)} payout?</DialogTitle>
             <DialogDescription>
               Only do this after the transfer has actually been sent. This
-              debits {money(request.amount)} from the wallet and writes a
-              permanent ledger entry.
+              takes {money(request.amount)} from the wallet of{" "}
+              {walletOwner(request)} and writes a permanent ledger entry.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
@@ -257,7 +200,7 @@ export function PayoutRequestActions({
             </div>
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setDialog(null)}>
+            <Button variant="outline" onClick={() => setDialog(null)}>
               Cancel
             </Button>
             <Button
@@ -284,10 +227,10 @@ export function PayoutRequestActions({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Reject payout</DialogTitle>
+            <DialogTitle>Reject this {money(request.amount)} payout?</DialogTitle>
             <DialogDescription>
-              The held amount goes straight back to the user&apos;s available
-              balance. The reason is shown to them.
+              The held amount goes straight back to the available balance of{" "}
+              {walletOwner(request)}. The reason is shown to them.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
@@ -299,7 +242,7 @@ export function PayoutRequestActions({
             />
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setDialog(null)}>
+            <Button variant="outline" onClick={() => setDialog(null)}>
               Cancel
             </Button>
             <Button
@@ -365,6 +308,7 @@ export function TopUpRequestActions({
         <div className="flex flex-wrap justify-end gap-1">
           <Button
             size="sm"
+            variant="outline"
             disabled={isPending}
             onClick={() => setDialog("confirm")}
           >
@@ -372,7 +316,8 @@ export function TopUpRequestActions({
           </Button>
           <Button
             size="sm"
-            variant="destructive"
+            variant="outline"
+            className="text-destructive-foreground"
             disabled={isPending}
             onClick={() => setDialog("reject")}
           >
@@ -389,11 +334,11 @@ export function TopUpRequestActions({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Confirm top-up</DialogTitle>
+            <DialogTitle>Add {money(request.amount)} to this wallet?</DialogTitle>
             <DialogDescription>
               Only confirm after you verify the {money(request.amount)} transfer
-              arrived. This credits the customer wallet and writes a permanent
-              ledger entry.
+              arrived. This credits the wallet of {walletOwner(request)} and
+              writes a permanent ledger entry.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
@@ -408,7 +353,7 @@ export function TopUpRequestActions({
             />
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setDialog(null)}>
+            <Button variant="outline" onClick={() => setDialog(null)}>
               Cancel
             </Button>
             <Button
@@ -434,10 +379,10 @@ export function TopUpRequestActions({
       >
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Reject top-up</DialogTitle>
+            <DialogTitle>Reject this {money(request.amount)} top-up?</DialogTitle>
             <DialogDescription>
-              Use this when the transfer was not received or could not be
-              verified. No balance change occurs.
+              From {walletOwner(request)}. Use this when the transfer was not
+              received or could not be verified. No balance changes.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
@@ -449,7 +394,7 @@ export function TopUpRequestActions({
             />
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setDialog(null)}>
+            <Button variant="outline" onClick={() => setDialog(null)}>
               Cancel
             </Button>
             <Button
@@ -504,11 +449,11 @@ export function WalletLedgerButton({ wallet }: { wallet: WalletRow }) {
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>
-              Ledger — {wallet.userName ?? wallet.userEmail ?? wallet.id}
+              Ledger: {wallet.userName ?? wallet.userEmail ?? wallet.id}
             </DialogTitle>
             <DialogDescription>
-              Append-only. Corrections are made by posting a compensating
-              transaction, never by editing a row.
+              The latest 100 entries. Rows are never edited; a mistake is
+              corrected with an opposite entry.
             </DialogDescription>
           </DialogHeader>
 
@@ -519,32 +464,24 @@ export function WalletLedgerButton({ wallet }: { wallet: WalletRow }) {
               </p>
             )}
             {!isPending && transactions.length === 0 && (
-              <p className="py-6 text-center text-sm text-muted-foreground">
-                No transactions yet.
-              </p>
+              <EmptyState title="No transactions yet." />
             )}
             {transactions.map((transaction) => (
               <div
                 key={transaction.id}
-                className="flex items-center justify-between border-b py-2 text-sm last:border-b-0"
+                className="flex items-center justify-between gap-3 border-b py-2 text-sm last:border-b-0"
               >
-                <div>
-                  <p className="font-medium">{transaction.type}</p>
+                <div className="min-w-0">
+                  <p className="font-medium first-letter:uppercase">{entryTypeLabel(transaction.type)}</p>
                   <p className="text-xs text-muted-foreground">
-                    {formatDateTime(transaction.createdAt)}
+                    {dateTime(transaction.createdAt)}
                     {transaction.referenceType
                       ? ` · ${transaction.referenceType}`
                       : ""}
                   </p>
                 </div>
-                <div className="text-right">
-                  <p
-                    className={
-                      Number(transaction.amount) < 0
-                        ? "font-semibold text-destructive"
-                        : "font-semibold text-emerald-600"
-                    }
-                  >
+                <div className="shrink-0 text-right tabular-nums">
+                  <p className={`font-semibold ${signClass(transaction.amount)}`}>
                     {money(transaction.amount)}
                   </p>
                   <p className="text-xs text-muted-foreground">

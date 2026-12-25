@@ -1,17 +1,25 @@
+import { getPublicUrl } from "@/lib/utils";
 import type { Brand, Locale } from "./brands.types";
 
-export function formatDate(date: string | null | undefined): string {
-  if (!date) return "N/A";
-  return new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium",
-  }).format(new Date(date));
+/** A saved logo is a full address or a path in the `brands` bucket. */
+export function brandLogoSrc(logoUrl: string | null): string | undefined {
+  if (!logoUrl) return undefined;
+  return logoUrl.startsWith("http") ? logoUrl : getPublicUrl(logoUrl, "brands");
 }
 
-export function formatDateShort(date: string | null | undefined): string {
-  if (!date) return "N/A";
-  return new Intl.DateTimeFormat("en-US", {
-    dateStyle: "short",
-  }).format(new Date(date));
+const PUBLIC_BRANDS = "/object/public/brands/";
+
+/** The reverse, for the uploader, which works with paths. Brands store the full address: the marketplace uses it as it is. */
+export function brandLogoPath(logoUrl: string | null): string {
+  if (!logoUrl) return "";
+  const at = logoUrl.indexOf(PUBLIC_BRANDS);
+  return at === -1 ? logoUrl : decodeURIComponent(logoUrl.slice(at + PUBLIC_BRANDS.length).split("?")[0]!);
+}
+
+/** A brand's website as a link. Only http(s) opens; anything else is not a link. */
+export function webAddress(website: string | null): { href: string; label: string } | null {
+  if (!website || !/^https?:\/\//i.test(website)) return null;
+  return { href: website, label: website.replace(/^https?:\/\//i, "").replace(/\/$/, "") };
 }
 
 export function getBrandDisplayName(

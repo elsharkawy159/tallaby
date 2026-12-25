@@ -26,7 +26,7 @@ describe("store-wallet admin filters", () => {
         sort: { id: "amount", desc: true },
       }).success,
     ).toBe(true);
-    expect(storeTopUpListSchema.safeParse({ status: ["pending"], provider: ["instapay", "kashier"] }).success).toBe(true);
+    expect(storeTopUpListSchema.safeParse({ status: ["pending"], provider: ["instapay", "kashier", "paymob"] }).success).toBe(true);
     expect(storeWalletListSchema.safeParse({}).success).toBe(true);
   });
 
@@ -38,6 +38,6 @@ describe("store-wallet admin filters", () => {
     expect(storeWalletEntryListSchema.safeParse({ sellerId: "not-a-uuid" }).success).toBe(false);
     expect(storeWalletEntryListSchema.safeParse({ type: ["bonus"] }).success).toBe(false);
     expect(storeWalletEntryListSchema.safeParse({ from: "18/10/2026" }).success).toBe(false);
-    expect(storeTopUpListSchema.safeParse({ provider: ["paymob"] }).success).toBe(false);
+    expect(storeTopUpListSchema.safeParse({ provider: ["cheque"] }).success).toBe(false);
   });
 });

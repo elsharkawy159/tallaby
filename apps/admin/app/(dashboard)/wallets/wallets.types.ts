@@ -142,7 +142,3 @@ export interface PagedRows<T> {
 export type AdminWalletResult<T = undefined> =
   | { success: true; data: T }
   | { success: false; error: string };
-
-export interface WalletsPageProps {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}

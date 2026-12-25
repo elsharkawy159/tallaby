@@ -31,6 +31,7 @@ export function ConfirmAction({
   action,
   variant = "outline",
   destructive = false,
+  confirm = false,
   reasonRequired = true,
   size = "sm",
 }: {
@@ -42,6 +43,8 @@ export function ConfirmAction({
   action: (input: unknown) => Promise<ActionResult>;
   variant?: "outline" | "default" | "ghost" | "secondary";
   destructive?: boolean;
+  /** Asks first too, but the button keeps its `variant`; only the dialog's button is red when `destructive`. */
+  confirm?: boolean;
   /** A re-check or similar read-only action sends no reason. */
   reasonRequired?: boolean;
   size?: "sm" | "default";
@@ -62,7 +65,7 @@ export function ConfirmAction({
       }
     });
 
-  if (!destructive) {
+  if (!destructive && !confirm) {
     return (
       <Button variant={variant} size={size} disabled={pending} onClick={run}>
         {label}
@@ -72,7 +75,7 @@ export function ConfirmAction({
 
   return (
     <>
-      <Button variant="destructive" size={size} onClick={() => setOpen(true)}>
+      <Button variant={confirm ? variant : "destructive"} size={size} onClick={() => setOpen(true)}>
         {label}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
@@ -85,7 +88,7 @@ export function ConfirmAction({
             <Button variant="outline" onClick={() => setOpen(false)} disabled={pending}>
               Cancel
             </Button>
-            <Button variant="destructive" onClick={run} disabled={pending}>
+            <Button variant={destructive ? "destructive" : "default"} onClick={run} disabled={pending}>
               {confirmLabel}
             </Button>
           </DialogFooter>

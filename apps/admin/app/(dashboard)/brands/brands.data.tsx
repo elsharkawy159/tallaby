@@ -1,32 +1,36 @@
-import { Suspense } from "react";
+import { BadgeCheck, ShoppingBag, Star, Store } from "lucide-react";
 import { getAdminBrands } from "@/actions/brands-list";
-import type { Brand, BrandsPageProps } from "./brands.types";
-import { BrandsContent } from "./brands.client";
+import { LoadError, StatCard, StatGrid, percent } from "@/components/admin-ui";
+import { BrandsTable } from "./brands.client";
 import { parseBrandsParams } from "./brands.params";
-import { BrandsSkeleton } from "./brands.skeleton";
+import type { Brand, BrandsPageProps } from "./brands.types";
 
-async function BrandsDataContent({ searchParams }: BrandsPageProps) {
-  // Awaited here, inside the Suspense boundary, rather than in the page — so
-  // the skeleton still shows immediately instead of the route blocking on it.
+/** The numbers count every brand, whatever the filters. */
+export async function BrandsData({ searchParams }: BrandsPageProps) {
   const result = await getAdminBrands(parseBrandsParams(await searchParams));
-
-  if (!result.success) {
-    throw new Error(result.error || "Failed to fetch brands");
-  }
+  if (!result.success) return <LoadError message="The brands could not be loaded." />;
+  const { stats } = result;
 
   return (
-    <BrandsContent
-      brands={result.data as Brand[]}
-      totalCount={result.totalCount}
-      stats={result.stats}
-    />
-  );
-}
-
-export function BrandsData({ searchParams }: BrandsPageProps) {
-  return (
-    <Suspense fallback={<BrandsSkeleton />}>
-      <BrandsDataContent searchParams={searchParams} />
-    </Suspense>
+    <>
+      <StatGrid>
+        <StatCard label="Brands" value={stats.total} icon={ShoppingBag} hint="All brands" />
+        <StatCard
+          label="Verified"
+          value={stats.verified}
+          icon={BadgeCheck}
+          href="/brands?verification=verified"
+          hint={`${percent(stats.verified, stats.total)} of all brands`}
+        />
+        <StatCard label="Official" value={stats.official} icon={Store} href="/brands?official=official" hint="Official partners" />
+        <StatCard
+          label="Average rating"
+          value={stats.avgRating > 0 ? stats.avgRating.toFixed(1) : "—"}
+          icon={Star}
+          hint="Across brands with a rating"
+        />
+      </StatGrid>
+      <BrandsTable brands={result.data as Brand[]} totalCount={result.totalCount} />
+    </>
   );
 }

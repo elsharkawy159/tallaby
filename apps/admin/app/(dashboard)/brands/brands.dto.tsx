@@ -19,11 +19,8 @@ export const brandSchema = z.object({
     )
     .trim(),
 
-  logo_url: z
-    .string()
-    .url("Please enter a valid URL")
-    .optional()
-    .or(z.literal("")),
+  /** The uploaded file's path in the `brands` bucket. */
+  logoPath: z.string().max(500).optional(),
 
   description: z
     .string()
@@ -49,7 +46,7 @@ export type BrandFormData = z.infer<typeof brandSchema>;
 export const brandDefaults: Partial<BrandFormData> = {
   name: "",
   slug: "",
-  logo_url: "",
+  logoPath: "",
   description: "",
   website: "",
   isVerified: false,

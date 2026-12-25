@@ -31,8 +31,8 @@ import {
 } from "@workspace/ui/components/select";
 import { updateCategory } from "@/actions/categories";
 import { toast } from "sonner";
-import { generateCategorySlug } from "../categories.lib";
-import type { Category } from "../categories.types";
+import { categoryName, generateCategorySlug } from "../categories.lib";
+import type { Category, Locale } from "../categories.types";
 
 const categorySchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -42,20 +42,21 @@ const categorySchema = z.object({
 
 interface CategoryEditDialogProps {
   category: Category;
-  locale: "en" | "ar";
+  /** The category it sits under, when it isn't a main one. */
+  parent?: Category;
+  locale: Locale;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
-  allCategories: Category[];
 }
 
 export function CategoryEditDialog({
   category,
+  parent,
   locale,
   open,
   onOpenChange,
   onSuccess,
-  allCategories,
 }: CategoryEditDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -90,14 +91,14 @@ export function CategoryEditDialog({
       });
 
       if (result.success) {
-        toast.success("Category updated successfully");
+        toast.success("Category updated");
         onSuccess();
         onOpenChange(false);
       } else {
-        toast.error(result.error || "Failed to update category");
+        toast.error(result.error || "The category could not be updated.");
       }
-    } catch (error) {
-      toast.error("Failed to update category");
+    } catch {
+      toast.error("The category could not be updated.");
     } finally {
       setIsSubmitting(false);
     }
@@ -111,21 +112,18 @@ export function CategoryEditDialog({
     }
   };
 
-  // Get available parent categories (exclude current category)
-  const availableParents = allCategories.filter((cat) => {
-    // Don't allow selecting the current category as parent
-    if (cat.id === category.id) return false;
-    // For now, we'll allow all other categories as potential parents
-    // In a production app, you'd want to check for circular references
-    return true;
-  });
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Edit Category</DialogTitle>
-          <DialogDescription>Update category information.</DialogDescription>
+          <DialogTitle>Edit category</DialogTitle>
+          <DialogDescription>
+            {category.nameAr ? (
+              <>Its Arabic name, <bdi>{category.nameAr}</bdi>, stays as it is.</>
+            ) : (
+              "Its name, slug and place in the tree."
+            )}
+          </DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
@@ -135,7 +133,7 @@ export function CategoryEditDialog({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Category Name</FormLabel>
+                  <FormLabel>Category name</FormLabel>
                   <FormControl>
                     <Input
                       {...field}
@@ -180,7 +178,7 @@ export function CategoryEditDialog({
               name="parentId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Parent Category (Optional)</FormLabel>
+                  <FormLabel>Under</FormLabel>
                   <Select
                     onValueChange={(value) =>
                       field.onChange(value === "none" ? null : value)
@@ -193,12 +191,8 @@ export function CategoryEditDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="none">None (Root Category)</SelectItem>
-                      {availableParents.map((cat) => (
-                        <SelectItem key={cat.id} value={cat.id}>
-                          {cat.name}
-                        </SelectItem>
-                      ))}
+                      <SelectItem value="none">None (a main category)</SelectItem>
+                      {parent && <SelectItem value={parent.id}>{categoryName(parent, locale)}</SelectItem>}
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -216,7 +210,7 @@ export function CategoryEditDialog({
                 Cancel
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "Updating..." : "Update Category"}
+                {isSubmitting ? "Saving…" : "Save category"}
               </Button>
             </DialogFooter>
           </form>

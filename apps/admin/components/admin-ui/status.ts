@@ -11,11 +11,14 @@ export type StatusKind =
   | "wallet"
   | "topUp"
   | "payout"
+  | "commission"
   | "domain"
   | "integration"
   | "request"
+  | "ad"
   | "coupon"
-  | "product";
+  | "product"
+  | "review";
 
 export interface StatusMeta {
   label: string;
@@ -100,6 +103,13 @@ export const STATUS_MAP: Record<StatusKind, Record<string, StatusMeta>> = {
     reversed: meta("Reversed", "danger"),
     cancelled: meta("Cancelled", "neutral"),
   },
+  // affiliate_commission_status
+  commission: {
+    pending: meta("Pending", "warning"),
+    earned: meta("Earned", "success"),
+    reversed: meta("Reversed", "danger"),
+    cancelled: meta("Cancelled", "neutral"),
+  },
   // seller_custom_domains.status
   domain: {
     pending: meta("Waiting for DNS", "warning"),
@@ -141,6 +151,20 @@ export const STATUS_MAP: Record<StatusKind, Record<string, StatusMeta>> = {
     purged: meta("Deleted", "neutral"),
     rejected: meta("Rejected", "danger"),
     declined: meta("Declined", "danger"),
+    // Fulfillment agreements
+    draft: meta("Draft", "neutral"),
+    proposed: meta("Proposed", "warning"),
+    accepted: meta("Accepted", "primary"),
+    superseded: meta("Superseded", "neutral"),
+    terminated: meta("Terminated", "neutral"),
+  },
+  // ad_request_status, where a running campaign is "live"
+  ad: {
+    pending: meta("Pending", "warning"),
+    approved: meta("Approved", "primary"),
+    active: meta("Live", "success"),
+    completed: meta("Completed", "neutral"),
+    rejected: meta("Rejected", "danger"),
   },
   // Worked out from the switch and the dates (coupons.lib.ts)
   coupon: {
@@ -155,6 +179,13 @@ export const STATUS_MAP: Record<StatusKind, Record<string, StatusMeta>> = {
     pending: meta("Pending", "warning"),
     active: meta("Active", "success"),
     rejected: meta("Rejected", "danger"),
+  },
+  // review_status
+  review: {
+    pending: meta("Pending", "warning"),
+    approved: meta("Approved", "success"),
+    rejected: meta("Rejected", "danger"),
+    flagged: meta("Flagged", "warning"),
   },
 };
 

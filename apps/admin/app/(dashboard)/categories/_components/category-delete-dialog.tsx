@@ -1,6 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useTransition } from "react";
+import { toast } from "sonner";
+import { deleteCategory } from "@/actions/categories";
+import { number } from "@/components/admin-ui";
+import { Button } from "@workspace/ui/components/button";
 import {
   Dialog,
   DialogContent,
@@ -9,10 +13,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@workspace/ui/components/dialog";
-import { Button } from "@workspace/ui/components/button";
-import { AlertTriangle } from "lucide-react";
-import { deleteCategory } from "@/actions/categories";
-import { toast } from "sonner";
 import type { Category } from "../categories.types";
 
 interface CategoryDeleteDialogProps {
@@ -22,93 +22,64 @@ interface CategoryDeleteDialogProps {
   onSuccess: () => void;
 }
 
-export function CategoryDeleteDialog({
-  category,
-  open,
-  onOpenChange,
-  onSuccess,
-}: CategoryDeleteDialogProps) {
-  const [isDeleting, setIsDeleting] = useState(false);
+/** What stands in the way of deleting it; the server checks again. */
+function blockers({ childrenCount, productCount }: Category): string[] {
+  const out: string[] = [];
+  if (childrenCount > 0) {
+    out.push(`It has ${number(childrenCount)} ${childrenCount === 1 ? "sub-category" : "sub-categories"}. Delete or move them first.`);
+  }
+  if (productCount > 0) {
+    out.push(`It has ${number(productCount)} ${productCount === 1 ? "product" : "products"}. Move them to another category first.`);
+  }
+  return out;
+}
 
-  const handleDelete = async () => {
-    setIsDeleting(true);
-    try {
-      const result = await deleteCategory(category.id);
+export function CategoryDeleteDialog({ category, open, onOpenChange, onSuccess }: CategoryDeleteDialogProps) {
+  const [pending, startTransition] = useTransition();
+  const blocked = blockers(category);
 
-      if (result.success) {
-        toast.success("Category deleted successfully");
+  const handleDelete = () =>
+    startTransition(async () => {
+      const result = await deleteCategory(category.id).catch(() => null);
+      if (result?.success) {
+        toast.success("Category deleted");
         onSuccess();
         onOpenChange(false);
       } else {
-        toast.error(result.error || "Failed to delete category");
+        toast.error(result?.error || "The category could not be deleted.");
       }
-    } catch (error) {
-      toast.error("Failed to delete category");
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
-  const hasChildren = category.childrenCount > 0;
-  const hasProducts = category.productCount > 0;
+    });
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-red-600">
-            <AlertTriangle className="h-5 w-5" />
-            Delete Category
+          <DialogTitle>
+            {blocked.length > 0 ? "You can't delete " : "Delete "}
+            <bdi>{category.name}</bdi>
+            {blocked.length > 0 ? " yet" : "?"}
           </DialogTitle>
           <DialogDescription>
-            Are you sure you want to delete this category? This action cannot be
-            undone.
+            {blocked.length > 0
+              ? "A category must be empty before it can be deleted."
+              : "The category is deleted for good. This can't be undone."}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-            <p className="font-medium text-red-900 mb-2">
-              Category: {category.name}
-            </p>
-            {hasChildren && (
-              <p className="text-sm text-red-700">
-                ⚠️ This category has {category.childrenCount} subcategory(ies).
-                You must delete or move them first.
-              </p>
-            )}
-            {hasProducts && (
-              <p className="text-sm text-red-700">
-                ⚠️ This category has {category.productCount} product(s). You
-                must reassign or remove them first.
-              </p>
-            )}
-          </div>
-
-          {!hasChildren && !hasProducts && (
-            <p className="text-sm text-muted-foreground">
-              This will permanently delete the category. All associated data
-              will be removed.
-            </p>
-          )}
-        </div>
+        {blocked.length > 0 && (
+          <ul className="space-y-1 rounded-lg bg-destructive-soft px-4 py-3 text-sm">
+            {blocked.map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        )}
 
         <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={isDeleting}
-          >
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
             Cancel
           </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            onClick={handleDelete}
-            disabled={isDeleting || hasChildren || hasProducts}
-          >
-            {isDeleting ? "Deleting..." : "Delete Category"}
+          <Button variant="destructive" onClick={handleDelete} disabled={pending || blocked.length > 0}>
+            {pending ? "Deleting…" : "Delete category"}
           </Button>
         </DialogFooter>
       </DialogContent>

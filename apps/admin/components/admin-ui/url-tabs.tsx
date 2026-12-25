@@ -1,11 +1,16 @@
 import Link from "next/link";
 import { cn } from "@workspace/ui/lib/utils";
+import { TabStrip } from "./tab-strip.client";
 
 export interface UrlTab {
   key: string;
   label: string;
   /** Small number shown after the label (open items, errors). Hidden when 0 or absent. */
   count?: number;
+  /** The count is a problem (errors): shown in red. */
+  alert?: boolean;
+  /** Its own address, for tabs that are pages (Tallaby Pay); otherwise `?param=key` on `baseHref`. */
+  href?: string;
 }
 
 /**
@@ -36,14 +41,14 @@ export function UrlTabs({
   };
 
   return (
-    <nav className="-mx-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Sections">
+    <TabStrip active={active}>
       <ul className="flex min-w-max gap-1 border-b px-1">
         {tabs.map((tab) => {
           const isActive = tab.key === active;
           return (
             <li key={tab.key}>
               <Link
-                href={href(tab.key)}
+                href={tab.href ?? href(tab.key)}
                 scroll={false}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
@@ -55,7 +60,12 @@ export function UrlTabs({
               >
                 {tab.label}
                 {tab.count ? (
-                  <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground">
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 text-xs tabular-nums",
+                      tab.alert ? "bg-destructive-soft text-destructive-foreground" : "bg-muted text-muted-foreground",
+                    )}
+                  >
                     {tab.count.toLocaleString()}
                   </span>
                 ) : null}
@@ -64,7 +74,7 @@ export function UrlTabs({
           );
         })}
       </ul>
-    </nav>
+    </TabStrip>
   );
 }
 
