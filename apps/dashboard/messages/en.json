@@ -10274,14 +10274,14 @@
       "schedule": "Schedule for later",
       "nowHint": "Sending starts as soon as you confirm, and can take a few minutes.",
       "scheduleAt": "Send on",
-      "scheduleHint": "Scheduled campaigns go out in the first daily send after this time (every day around 10:00 Cairo time), up to 30 days ahead."
+      "scheduleHint": "Your campaign goes out within about 10 minutes of this time. Pick any time in the next 30 days."
     },
     "sendDialog": {
       "title": "Send to {count, plural, one {# recipient} other {# recipients}}?",
       "body": "After sending you can stop the emails that did not go out yet, but you can't take back the ones already sent. Each customer gets the email once.",
       "scheduleTitle": "Schedule for {count, plural, one {# recipient} other {# recipients}}?",
       "audience": "Audience: {audience}.",
-      "scheduleBody": "It goes out in the first daily send after {date} (every day around 10:00 Cairo time). You can stop it before then from your campaigns list."
+      "scheduleBody": "It goes out within about 10 minutes of {date}. You can stop it before then from your campaigns list."
     },
     "winback": {
       "title": "Automatic email for customers who stopped ordering",

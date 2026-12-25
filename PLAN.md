@@ -5020,7 +5020,7 @@ Search Console (domain property `tallaby.com`, read in the owner's browser): 16 
 
 ### 2026-12-25: F-155 Redis and BullMQ, built
 
-- **State:** built on `main`, not deployed; migration `0219` not applied anywhere; everything is off until `docs/ops/jobs-runbook.md` §2 is followed.
+- **State:** live since 2026-12-25 (0219, both Redis, the worker, all schedules). What is set up: `docs/ops/jobs-runbook.md` §1.
 - **Checks:** `@workspace/db` outbox, `@workspace/redis`, `@workspace/ai`, `@workspace/cache` and all backend suites pass on a local Postgres 17 and Redis; admin, dashboard orders and marketing as before.
-- **To do by hand after turning it on:** a COD order, a card order, a digital order, a cancel and a shipped order, each with its messages.
+- **Still to check by hand:** a COD order, a card order, a digital order, a cancel and a shipped order, each with its messages.
 - **Details:** ROADMAP.md §7, 2026-12-25.

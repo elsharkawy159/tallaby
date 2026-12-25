@@ -6,13 +6,17 @@ How the work outside requests runs, how to turn it on, and what to do when it br
 
 | Part | What it does | On today? |
 |---|---|---|
-| `job_outbox` table (0219) | An order's emails, WhatsApp message, download links and Bosta shipment, saved **with** the order | No: needs 0219 and the switch |
-| Runner in the backend | Does those rows and retries them | Runs, with nothing to do |
-| `tallaby-worker` container | The same through BullMQ, plus every clock job and send loop | No: needs Redis and the app |
-| `redis-queue` | BullMQ's jobs. May be wiped: Postgres knows what is unfinished | No |
-| `redis-cache` | Shared rate limits and AI answers. May be wiped | No |
+| `job_outbox` table (0219) | An order's emails, WhatsApp message, download links and Bosta shipment, saved **with** the order | Yes, since 2026-12-25 |
+| Runner in the backend | Does those rows and retries them | Off (`BACKGROUND_WORK=off`): the worker does it |
+| `tallaby-worker` container | The same through BullMQ, plus every clock job and send loop | Yes, since 2026-12-25, all three schedule groups |
+| `redis-queue` | BullMQ's jobs. May be wiped: Postgres knows what is unfinished | Yes |
+| `redis-cache` | Shared rate limits and AI answers. May be wiped | Yes, on all five apps |
 
 With all of it off, everything works as it did before.
+
+**How it is set up in Coolify:** `REDIS_QUEUE_URL`, `REDIS_CACHE_URL` and `CRON_SECRET` are shared variables of the Tallaby project; each app points to them, for example `{{project.REDIS_CACHE_URL}}`. The two Redis have no public port, 128 MB of data and a 256 MB limit each. The worker calls the apps at `http://tallaby-storefront:3000`, `http://tallaby-dashboard:3000` and `http://tallaby-admin:3000`. The 24 old Scheduled Tasks are switched off, not deleted.
+
+**Not set up yet:** the job screen (`QUEUES_USER`, `QUEUES_PASSWORD`) and the worker's own deploy on push (step 2.8). Until then, run the **worker-image** workflow by hand and redeploy `tallaby-worker` after a change to the worker.
 
 ## 2. Turn it on
 
@@ -61,9 +65,9 @@ The list is `apps/backend/src/worker/schedules.ts`. Move one group at a time: `c
 3. Turn off the same jobs in Coolify's Scheduled Tasks. Don't delete them for a month.
 4. After 3 good days: `SCHEDULES=cleanup,regular`. After 3 more: `SCHEDULES=cleanup,regular,money`.
 
-With `regular` on, campaigns are sent every 10 minutes instead of once a day. Then change `scheduleHint` in the dashboard's `messages/ar.json` and `en.json` and the campaigns docs page, which still say "once a day".
+With `regular` on, campaigns are sent every 10 minutes instead of once a day. 
 
-**Until this step**, two jobs are still missing in Coolify: `storefront-ui-languages` (`*/10 * * * *`) and `mate-questions-cleanup` (`55 1 * * *`), both on the dashboard app.
+**Undo:** empty `SCHEDULES`, restart the worker, and switch the Scheduled Tasks back on in Coolify (all but `google-sheets`).
 
 ### Step 4: shared rate limits
 
@@ -82,6 +86,7 @@ With `regular` on, campaigns are sent every 10 minutes instead of once a day. Th
 | The worker's `/status` says `redis: down` | Start `redis-queue`. Emails still go out: the worker sends them itself after 15 seconds |
 | A schedule in `failed` or `late` | Look it up in the job screen, under `schedules` |
 | `redis-queue` is full | Nothing is lost. Look for a growing queue in the job screen |
+| All stores answer 503 for about a minute after a storefront deploy | Coolify removes the old container before the new one passes its health check (seen 2026-12-25, 54 seconds). It comes back by itself. Deploy at a quiet hour until this is fixed |
 | Redis was wiped | Nothing to do. Unfinished work returns within 5 minutes and schedules are made again |
 
 Good to know:

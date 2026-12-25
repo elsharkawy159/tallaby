@@ -2121,7 +2121,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-155 Redis and BullMQ: reliable after-order work — P0 · Owner request 2026-12-25
 
 **What:** an order's emails, WhatsApp message, download links and Bosta shipment are saved with the order and retried, clock jobs live in code, and the important rate limits survive a deploy. Plan `docs/plans/redis-bullmq.md`, runbook `docs/ops/jobs-runbook.md`.
-**Status:** [Built, not deployed] 2026-12-25; off until turned on step by step (runbook §2). No changelog: nothing a seller sees changes.
+**Status:** [Live] 2026-12-25: the outbox, the BullMQ worker with all 23 schedules, and shared limits (runbook §1). Left: the job screen and the worker's deploy on push.
 
 - **F-155a · P0** Outbox: migration `0219`, `@workspace/db/outbox`, every order and payment path, the backend runner.
 - **F-155b · P1** Worker container: BullMQ relay, schedules in code, job screen.
@@ -2740,12 +2740,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-153a–c Edit with AI page and its gaps — 2026-12-25, not deployed
 - [ ] F-153d Release: layout checked in a browser 2026-12-25; left: one real message end to end, the eval, changelog on go-live
 - [ ] F-152k Release: apply 0216 on production, one deploy, browser check of the plan page
-- [x] F-155a Outbox and producers — 2026-12-25, not deployed, 0219 not applied (9215a3dba)
-- [x] F-155b Worker container — 2026-12-25, not deployed (4747a43d3); its Docker image is not built yet
-- [x] F-155c Shared rate limits and AI answers — 2026-12-25, not deployed (e9c6f7843)
-- [x] F-155d Admin › System, status, runbook — 2026-12-25, not deployed (9ce6a7c28)
+- [x] F-155a Outbox and producers — 2026-12-25, live; 0219 applied 11:27Z (9215a3dba)
+- [x] F-155b Worker container — 2026-12-25, live (4747a43d3)
+- [x] F-155c Shared rate limits and AI answers — 2026-12-25, live (e9c6f7843)
+- [x] F-155d Admin › System, status, runbook — 2026-12-25, live (9ce6a7c28)
 - [x] F-155e Test database, CI, Compose — 2026-12-25 (4747a43d3)
-- [ ] F-155f Turn it on, step by step (`docs/ops/jobs-runbook.md` §2)
+- [x] F-155f Turned on — 2026-12-25 (owner: "handle everything … make the redis and bullmq works")
 - [ ] F-155g Shared Next.js cache, second storefront copy
 - [x] F-156a Analytics page, test top-ups, Orders total — 2026-12-25, not deployed; not viewed signed in
 - [ ] F-156b Audit and permission checks on order, product and customer changes
@@ -3157,7 +3157,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Checked:** admin typecheck and tests (231 passed, 12 skipped), dashboard and lib typecheck, totals compared with production by read-only SQL. Admin lint still has 12 older errors in untouched files.
 - **Left:** look at both pages signed in after the deploy; the owner's decision on unpaid online orders (plan §9 D2); `recharts` is unused in the admin app.
 
-### 2026-12-25 — F-155 Redis and BullMQ: after-order work, worker, shared limits (owner request; migration 0219 not applied; not deployed)
+### 2026-12-25 — F-155 turned on in production
+
+- **Live:** 0219 (11:27Z), the after-order switch (11:48Z), `redis-queue`, `redis-cache` on all five apps, and `tallaby-worker` with every schedule (11:58Z). The backend's own runner and the 24 Coolify Scheduled Tasks are off.
+- **Checked:** the first 21 scheduled jobs finished and none failed; the worker reaches the storefront, dashboard and admin; `/api/status` is 200. The first real order (12:19Z) had its customer email, WhatsApp job and seller email done on the first try.
+- **Sellers see:** scheduled email campaigns leave within about 10 minutes of the chosen time instead of once a day (dashboard text, docs page and changelog entry updated).
+- **Found:** a storefront deploy takes every store offline for about a minute (54 seconds this time): Coolify removes the old container before the new one is healthy. Not caused by F-155, not fixed yet.
+
+### 2026-12-25 — F-155 Redis and BullMQ: after-order work, worker, shared limits (owner request; built)
 
 - **Why:** an order's messages were sent once, right after it, by a call that checkout waited for. A backend restart at that moment lost them, and a paid digital order could miss its download link for good.
 - **Built:** the work is saved in `job_outbox` in the order's or payment's own transaction and done with retries by the backend, or by a new BullMQ worker container. Clock jobs are listed in code (4 of 26 were missing in Coolify). Signup, orders, top-ups, AI, forms and uploads use shared limits once `REDIS_CACHE_URL` is set.
