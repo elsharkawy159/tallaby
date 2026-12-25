@@ -184,7 +184,7 @@ export function feedProductUrl(baseUrl: string, locale: FeedLocale, slug: string
 }
 
 const COLOR_TYPES = new Set(["color", "colour", "اللون", "لون"]);
-const SIZE_TYPES = new Set(["size", "المقاس", "مقاس", "الحجم", "حجم", "المقاسات"]);
+export const SIZE_TYPES = new Set(["size", "المقاس", "مقاس", "الحجم", "حجم", "المقاسات"]);
 
 /** A variant's label ("Red / XL") and its color and size, in the feed's language. */
 export function variantAttributes(variant: FeedVariantRow, locale: FeedLocale): { label: string; color: string | null; size: string | null } {

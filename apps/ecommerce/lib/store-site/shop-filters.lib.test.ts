@@ -58,6 +58,19 @@ describe("keys", () => {
     expect(sizeKey(" XL ")).toBe("xl");
     expect(sizeKey("One   Size")).toBe("one size");
   });
+  it("reads XXL as 2XL and XXXL as 3XL", () => {
+    expect(sizeKey("XXL")).toBe("2xl");
+    expect(sizeKey("2XL")).toBe("2xl");
+    expect(sizeKey(" xxxl ")).toBe("3xl");
+    expect(sizeKey("3xl")).toBe("3xl");
+    expect(parseShopFilters({ size: ["XXL", "2xl"] }).sizes).toEqual(["2xl"]);
+  });
+  it("treats object property names as plain text", () => {
+    for (const name of ["constructor", "__proto__", "toString"]) {
+      expect(colorKey(name)).toBe(name.toLowerCase());
+      expect(sizeKey(name)).toBe(name.toLowerCase());
+    }
+  });
 });
 
 describe("parseShopFilters", () => {

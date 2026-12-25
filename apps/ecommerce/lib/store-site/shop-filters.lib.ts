@@ -10,7 +10,8 @@ export const SHOP_FILTERS_MIN_PRODUCTS = 8;
 /** A store with more shown products than this gets no filters (and no index). */
 export const SHOP_INDEX_MAX_PRODUCTS = 5000;
 
-const MAX_VALUE_LENGTH = 60;
+/** Longest colour or size key the address takes; the index leaves longer ones out. */
+export const MAX_VALUE_LENGTH = 60;
 const MAX_VALUES_PER_GROUP = 20;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -91,8 +92,15 @@ export function colorKey(name: string): string {
   return (hex && ENGLISH_NAME_BY_HEX.get(hex)) || key;
 }
 
+const SIZE_ALIASES = new Map([
+  ["xxl", "2xl"],
+  ["xxxl", "3xl"],
+]);
+
+/** A stable key for a size: ignores case and extra spaces; XXL is 2XL and XXXL is 3XL. */
 export function sizeKey(name: string): string {
-  return normalise(name);
+  const key = normalise(name);
+  return SIZE_ALIASES.get(key) ?? key;
 }
 
 // ------------------------------------------------------------- the query
@@ -212,10 +220,9 @@ export function matchShopRows(rows: ShopIndexRow[], filters: ShopFilters): ShopI
 // ---------------------------------------------------------------- facets
 
 const LETTER_SIZES = ["xxs", "xs", "s", "m", "l", "xl", "2xl", "3xl", "4xl", "5xl"];
-const LETTER_ALIASES: Record<string, string> = { xxl: "2xl", xxxl: "3xl" };
 
 function sizeRank(key: string): [number, number] {
-  const letter = LETTER_SIZES.indexOf(LETTER_ALIASES[key] ?? key);
+  const letter = LETTER_SIZES.indexOf(key);
   if (letter >= 0) return [0, letter];
   if (/^\d+(\.\d+)?$/.test(key)) return [1, Number(key)];
   return [2, 0];

@@ -32,7 +32,7 @@ interface VariantLike {
   imageUrl?: string | null;
 }
 
-const COLOR_TYPE_NAMES = ["color", "colour", "اللون", "لون"];
+export const COLOR_TYPE_NAMES = ["color", "colour", "اللون", "لون"];
 
 // Best-effort hex fallback for variants authored before the color-picker
 // existed (no optionMeta.swatch persisted yet).
@@ -71,8 +71,9 @@ export const NAMED_COLOR_HEX: Record<string, string> = {
 };
 
 export function resolveHexFromName(name: string): string | null {
-  const trimmed = name.trim();
-  return NAMED_COLOR_HEX[trimmed] ?? NAMED_COLOR_HEX[trimmed.toLowerCase()] ?? null;
+  // Sellers type these names: only the list's own entries count ("constructor" is not a colour).
+  const key = [name.trim(), name.trim().toLowerCase()].find((k) => Object.hasOwn(NAMED_COLOR_HEX, k));
+  return key === undefined ? null : NAMED_COLOR_HEX[key]!;
 }
 
 const MAX_VISIBLE_SWATCHES = 5;
@@ -128,7 +129,7 @@ export function slugifyColorValue(value: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-function getOptionMeta(localized: unknown): VariantOptionMetaEntry[] | null {
+export function getOptionMeta(localized: unknown): VariantOptionMetaEntry[] | null {
   if (
     localized &&
     typeof localized === "object" &&
