@@ -33,6 +33,7 @@ import {
 } from "@workspace/db";
 import { cancelPendingAffiliateCommission } from "@workspace/db/affiliates";
 import { orderStockLinesOf, restoreStock, stockResultSource, type StockLine, type StockResult } from "@workspace/db/inventory";
+import { enqueueOutbox } from "@workspace/db/outbox";
 import { orderMovesStock, WALLET_REFERENCE_TYPES } from "@workspace/db/wallet";
 import { autoShipOrderWithBosta } from "../shipping/bosta-ship.server";
 import {
@@ -42,6 +43,7 @@ import {
   customerGetsConfirmButtons,
   type CustomerOrderActionResult,
 } from "./customer-order-actions.lib";
+import { orderStatusJobs } from "./follow-ups.lib";
 import { sendOrderEventEmail } from "./notify";
 
 export interface CustomerOrderRef {
@@ -98,6 +100,7 @@ export async function confirmOrderByCustomer(ref: CustomerOrderRef): Promise<Cus
   if (!customerCanConfirm(input)) return customerGetsConfirmButtons(input) ? "deposit_due" : "refused";
 
   const now = new Date().toISOString();
+  let shipSaved = false;
   try {
     await db.transaction(async (tx) => {
       const updated = await tx
@@ -110,6 +113,7 @@ export async function confirmOrderByCustomer(ref: CustomerOrderRef): Promise<Cus
         .update(orderItems)
         .set({ status: "confirmed", updatedAt: now })
         .where(and(eq(orderItems.orderId, order.id), eq(orderItems.sellerId, ref.sellerId), eq(orderItems.status, "pending")));
+      shipSaved = await enqueueOutbox(tx, [{ kind: "bosta-auto-ship", refId: order.id, storeId: ref.storeId, sellerId: ref.sellerId }]);
     });
   } catch (error) {
     if (!(error instanceof AlreadyMoved)) throw error;
@@ -118,7 +122,7 @@ export async function confirmOrderByCustomer(ref: CustomerOrderRef): Promise<Cus
   }
 
   // Stores set to "ship with Bosta when I confirm" (BS-09); never throws.
-  await autoShipOrderWithBosta(ref.storeId, order.id, ref.sellerId);
+  if (!shipSaved) await autoShipOrderWithBosta(ref.storeId, order.id, ref.sellerId);
   return "confirmed";
 }
 
@@ -171,6 +175,7 @@ export async function cancelOrderByCustomer(
 
   const now = new Date().toISOString();
   let stockResults: StockResult[] = [];
+  let emailSaved = false;
   try {
     await db.transaction(async (tx) => {
       const updated = await tx
@@ -199,6 +204,10 @@ export async function cancelOrderByCustomer(
         stockResults = await restoreStock(tx, stockLines, { reason: "cancel", orderId: order.id, actorId: order.userId });
       }
       await cancelPendingAffiliateCommission(tx, order.id);
+      emailSaved = await enqueueOutbox(
+        tx,
+        orderStatusJobs({ orderId: order.id, storeId: ref.storeId, sellerId: ref.sellerId }, { email: "cancelled", cancelledBy: "customer" }),
+      );
     });
   } catch (error) {
     if (!(error instanceof AlreadyMoved)) throw error;
@@ -231,6 +240,6 @@ export async function cancelOrderByCustomer(
   }
 
   // The customer's and the seller's cancellation mail (the backend sends each once).
-  await sendCancelledEmail(order.id).catch((error) => console.error("[orders] cancel email failed", order.id, (error as Error)?.name));
+  if (!emailSaved) await sendCancelledEmail(order.id).catch((error) => console.error("[orders] cancel email failed", order.id, (error as Error)?.name));
   return "cancelled";
 }

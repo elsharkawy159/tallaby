@@ -36,6 +36,10 @@ export const PLATFORM_SWITCHES = [
   // The Liquid section library (F-146b): Edit website › Add › Sections lists only Liquid kit sections. Needs
   // `code_sections` and `code_blocks` too. Off until the owner turns it on. A missing row reads as off, so it needs no migration.
   "liquid_library",
+  // An order's follow-up work (emails, WhatsApp, download links) is written to `job_outbox` (0219) with the order and
+  // done by the backend, instead of sent once after it. Needs 0219. Off until the owner turns it on. A missing row reads as
+  // off. Also read in packages/db (JOB_OUTBOX_SWITCH in outbox/outbox.server.ts), which cannot import this list.
+  "job_outbox",
 ] as const;
 
 export type PlatformSwitchKey = (typeof PLATFORM_SWITCHES)[number];

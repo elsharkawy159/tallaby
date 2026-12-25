@@ -1,4 +1,4 @@
-import { db, emailDeliveries, and, eq } from "@workspace/db";
+import { db, emailDeliveries, and, eq, sql } from "@workspace/db";
 import type { AutomaticEmailType } from "@workspace/lib/emails/policy";
 
 export const EMAIL_TYPES = {
@@ -83,6 +83,9 @@ const STATUS_RANK: Record<string, number> = {
   failed: 6,
 };
 
+/** A send takes seconds; a claim still open after this lost its process. */
+const CLAIM_STALE_MINUTES = 10;
+
 export type EmailDeliveryRow = typeof emailDeliveries.$inferSelect;
 
 export type ClaimResult =
@@ -119,6 +122,27 @@ export async function claimEmailDelivery(params: {
 
   if (row) {
     return { claimed: true, delivery: row };
+  }
+
+  // A claim whose process died before the send was recorded: the work may be
+  // taken over, still under the same Resend idempotency key. Resend keeps keys
+  // for 24 hours, so an older one is left alone rather than risk a second copy.
+  const [takenOver] = await db
+    .update(emailDeliveries)
+    .set({ recipient: params.recipient, updatedAt: new Date().toISOString() })
+    .where(
+      and(
+        eq(emailDeliveries.emailType, params.emailType),
+        eq(emailDeliveries.referenceId, params.referenceId),
+        eq(emailDeliveries.status, "claimed"),
+        sql`${emailDeliveries.updatedAt} < now() - make_interval(mins => ${CLAIM_STALE_MINUTES})`,
+        sql`${emailDeliveries.createdAt} > now() - interval '23 hours'`
+      )
+    )
+    .returning();
+
+  if (takenOver) {
+    return { claimed: true, delivery: takenOver };
   }
 
   const existing = await db.query.emailDeliveries.findFirst({

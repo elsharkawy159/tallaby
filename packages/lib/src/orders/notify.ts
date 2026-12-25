@@ -12,9 +12,15 @@
 
 type EmailResult = { success: boolean; error?: string }
 
+/** Checkout waits for these calls. The backend finishes a send the caller stopped waiting for. */
+const EMAIL_POST_TIMEOUT_MS = 5_000
+/** For a caller that shows whether the email went out. */
+const CONFIRMED_EMAIL_TIMEOUT_MS = 20_000
+
 async function postEmail(
   path: string,
   body: Record<string, unknown>,
+  timeoutMs = EMAIL_POST_TIMEOUT_MS,
 ): Promise<EmailResult> {
   const backendUrl = process.env.BACKEND_API_URL
   const apiSecret = process.env.INTERNAL_API_SECRET
@@ -34,6 +40,7 @@ async function postEmail(
         Authorization: `Bearer ${apiSecret}`,
       },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs),
     })
 
     if (!res.ok) {
@@ -103,7 +110,7 @@ export async function sendAccountDeletionCodeEmail(params: {
   code: string
   locale: string
 }): Promise<EmailResult> {
-  return postEmail('seller-account-deletion-code', params)
+  return postEmail('seller-account-deletion-code', params, CONFIRMED_EMAIL_TIMEOUT_MS)
 }
 
 /**

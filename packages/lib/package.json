@@ -219,6 +219,7 @@
       "types": "./src/payments/store-gateways.server.ts",
       "default": "./src/payments/store-gateways.server.ts"
     },
+    "./orders/follow-ups": "./src/orders/follow-ups.lib.ts",
     "./orders/notification-email": {
       "types": "./src/orders/order-notification-email.lib.ts",
       "default": "./src/orders/order-notification-email.lib.ts"

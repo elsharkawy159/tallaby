@@ -26,6 +26,7 @@ import {
   type StockLine,
 } from "@workspace/db/inventory";
 import { cancelPendingAffiliateCommission } from "@workspace/db/affiliates";
+import { enqueueOutbox } from "@workspace/db/outbox";
 import { orderMovesStock } from "@workspace/db/wallet";
 import { richTextToPlainText } from "@workspace/tiptap/plain-text";
 import {
@@ -57,6 +58,7 @@ import { buildOrderPagePath, verifyOrderAccess } from "@/lib/order-access-token"
 import { getUser } from "./auth";
 import { getServiceClient } from "@workspace/db/supabase/service";
 import { DIGITAL_NO_COD_ERROR, STOREFRONT_ONLY_METHODS } from "@workspace/lib/payments/store-methods";
+import { orderStatusJobs } from "@workspace/lib/orders/follow-ups";
 import { parseWalletPartialPaymentMethod } from "@workspace/lib/orders/payment";
 import {
   PAYMENT_PROOF_BUCKET,
@@ -176,7 +178,7 @@ export async function createOrder(data: {
       const rateScope = await getCartScope();
       if (rateScope) {
         orderRateKeys = await storeOrderRateKeys({ storeId: rateScope.storeId, userId, shippingAddressId: data.shippingAddressId });
-        if (!isStoreOrderAllowed(orderRateKeys)) {
+        if (!(await isStoreOrderAllowed(orderRateKeys))) {
           const t = await getTranslations("checkout");
           return { success: false, error: t("tooManyOrders") };
         }
@@ -316,7 +318,7 @@ export async function createOrder(data: {
     }
 
     const { order, orderItems: createdOrderItems, inventoryItems } = result.data;
-    recordStoreOrder(orderRateKeys);
+    await recordStoreOrder(orderRateKeys);
 
     await applyInvalidation(invalidateProductInventory(inventoryItems), {
       from: "ecommerce",
@@ -774,6 +776,7 @@ export async function cancelOrder(orderId: string, reason?: string, accessToken?
     let updatedOrder: typeof orders.$inferSelect | undefined;
     let stockResults: Awaited<ReturnType<typeof restoreStock>> = [];
     let walletRefundAmount = 0;
+    let messagesSaved = false;
 
     try {
       await db.transaction(async (tx) => {
@@ -870,6 +873,14 @@ export async function cancelOrder(orderId: string, reason?: string, accessToken?
               );
           }
         }
+
+        const ref = { orderId, storeId: order.storeId ?? null };
+        messagesSaved = await enqueueOutbox(tx, [
+          ...orderStatusJobs(ref, { email: "cancelled", cancelledBy: "customer" }),
+          ...(walletRefundAmount > 0
+            ? [{ kind: "refund-email" as const, refId: orderId, storeId: ref.storeId, payload: { method: "wallet" as const, amount: walletRefundAmount } }]
+            : []),
+        ]);
       });
     } catch (err) {
       if (err instanceof OrderAlreadyTransitionedError) {
@@ -906,8 +917,9 @@ export async function cancelOrder(orderId: string, reason?: string, accessToken?
     });
 
     // Cancellation mail to the customer and sellers, plus the wallet refund
-    // receipt, after the response (best-effort; the backend sends each once).
-    after(async () => {
+    // receipt, after the response (best-effort; the backend sends each once),
+    // unless they were saved with the change (0219).
+    if (!messagesSaved) after(async () => {
       await sendOrderEventEmail(orderId, "cancelled", "customer");
       if (walletRefundAmount > 0) {
         await sendRefundIssuedEmail({ orderId, method: "wallet", amount: walletRefundAmount });

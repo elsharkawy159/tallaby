@@ -2,6 +2,7 @@ import { serve } from "@hono/node-server";
 import { fetch as handle } from "./vercel-entry";
 import { runHousekeeping } from "./lib/housekeeping";
 import { runSouqListingRefresh } from "./lib/souq-listing";
+import { startDirectOutboxRunner } from "./worker/run-outbox";
 import { dispatchWebhookEvents, purgeOldWebhookEvents } from "@workspace/lib/webhooks/worker";
 import { anyWhatsAppProviderConfigured, dispatchWhatsAppMessages } from "@workspace/lib/whatsapp/server";
 
@@ -112,6 +113,14 @@ const souqListingTimer = setInterval(() => void runSouqListingRefresh(), SOUQ_LI
 firstSouqListing.unref();
 souqListingTimer.unref();
 
+/**
+ * Follow-up work saved with orders and payments (0219, docs/plans/redis-bullmq.md
+ * §8.1): emails, WhatsApp messages, download links. On unless OUTBOX_RUNNER=off,
+ * which is for when the worker container does it. Nothing to do before 0219 or
+ * while the `job_outbox` switch is off. Two servers can run it.
+ */
+const outboxRunner = process.env.OUTBOX_RUNNER === "off" ? null : startDirectOutboxRunner();
+
 function shutdown(signal: NodeJS.Signals): void {
   stopping = true;
   clearTimeout(firstHousekeeping);
@@ -121,7 +130,9 @@ function shutdown(signal: NodeJS.Signals): void {
   console.log(`Backend received ${signal}, closing`);
   if (whatsAppTimer) clearInterval(whatsAppTimer);
   if (webhooksTimer) clearInterval(webhooksTimer);
-  server.close((error) => {
+  const outboxStopped = outboxRunner?.stop().catch(() => undefined);
+  server.close(async (error) => {
+    await outboxStopped;
     if (error) {
       console.error("Backend close failed", error);
       process.exit(1);

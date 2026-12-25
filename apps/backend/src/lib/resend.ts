@@ -88,6 +88,8 @@ export async function sendEmail({
     idempotencyKey ? { idempotencyKey } : undefined
   );
 
+  // This key already sent, with other content (e.g. a price formatted anew): the first copy is the one that counts.
+  if (error?.name === "invalid_idempotent_request") return { id: null };
   if (error) {
     throw new Error(`Resend send failed: ${error.name}: ${error.message}`);
   }

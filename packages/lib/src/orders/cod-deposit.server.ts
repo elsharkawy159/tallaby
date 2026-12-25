@@ -29,7 +29,9 @@ import {
 } from "@workspace/db";
 import { cancelPendingAffiliateCommission } from "@workspace/db/affiliates";
 import { orderStockLinesOf, restoreStock, type StockLine } from "@workspace/db/inventory";
+import { enqueueOutbox } from "@workspace/db/outbox";
 import { depositCutoff } from "./cod-deposit.lib";
+import { orderStatusJobs } from "./follow-ups.lib";
 import { notifyOrderWhatsApp, sendOrderEventEmail } from "./notify";
 
 export type DepositActionError = "not_found" | "not_pending" | "already_paid";
@@ -189,6 +191,7 @@ export async function expireUnpaidDeposits(now: Date = new Date()): Promise<{ ex
   for (const order of due) {
     try {
       const stamp = now.toISOString();
+      let messagesSaved = false;
       const done = await db.transaction(async (tx) => {
         const updated = await tx
           .update(orders)
@@ -229,10 +232,18 @@ export async function expireUnpaidDeposits(now: Date = new Date()): Promise<{ ex
           await restoreStock(tx, stockLines, { reason: "cancel", orderId: order.id, storeId: order.storeId });
         }
         await cancelPendingAffiliateCommission(tx, order.id);
+        messagesSaved = await enqueueOutbox(
+          tx,
+          orderStatusJobs(
+            { orderId: order.id, storeId: order.storeId },
+            { email: "cancelled", cancelledBy: "system", whatsApp: "order_cancelled" },
+          ),
+        );
         return true;
       });
       if (done) {
         counts.expired += 1;
+        if (messagesSaved) continue;
         await sendOrderEventEmail(order.id, "cancelled", "system").catch(() => undefined);
         await notifyOrderWhatsApp(order.id, "order_cancelled");
       }

@@ -1,28 +1,12 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
-import { ORDERS_FROM_ADDRESS, sendEmail } from "../lib/resend";
-import {
-  WelcomeEmail,
-  OrderConfirmationEmail,
-  getEmailMessages,
-  interpolate,
-  resolveEmailLocale,
-} from "@workspace/emails";
+import { sendEmail } from "../lib/resend";
+import { WelcomeEmail, getEmailMessages, resolveEmailLocale } from "@workspace/emails";
 import { decideEmail } from "@workspace/lib/emails/policy";
 import { isTestOrder } from "@workspace/lib/orders/test-order";
+import { sendDigitalDelivery, sendAbandonedCart, sendRefundIssued } from "../lib/emails/customer-emails";
+import { sendOrderConfirmation, sendOrderStatusEmails, sendSellerOrderPlaced } from "../lib/emails/order-event-emails";
 import {
-  buildOrderConfirmation,
-  sendDigitalDelivery,
-  sendAbandonedCart,
-  sendOrderCancelled,
-  sendOrderDelivered,
-  sendOrderShipped,
-  sendRefundIssued,
-} from "../lib/emails/customer-emails";
-import {
-  sendSellerLowStock,
-  sendSellerNewOrders,
-  sendSellerOrderCancelled,
   sendSellerStoreCreated,
   sendSellerTallabyPayKycRejected,
   sendSellerTallabyPayPayout,
@@ -42,12 +26,6 @@ import {
   sendStoreCampaignTest,
   sendStoreWinback,
 } from "../lib/emails/store-campaign-email";
-import {
-  claimEmailDelivery,
-  EMAIL_TYPES,
-  markEmailSent,
-  releaseFailedEmailDelivery,
-} from "../lib/email-delivery";
 
 const app = new Hono();
 
@@ -133,79 +111,19 @@ app.post("/digital-delivery", async (c) => {
  * `email_deliveries` claim so retried or duplicated calls are no-ops.
  */
 app.post("/order-confirmation", async (c) => {
-  let claimedDeliveryId: string | null = null;
-
+  const parsed = orderConfirmationSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ error: "Invalid request", details: parsed.error.flatten() }, 400);
+  }
   try {
-    const parsed = orderConfirmationSchema.safeParse(await c.req.json());
-    if (!parsed.success) {
-      return c.json(
-        { error: "Invalid request", details: parsed.error.flatten() },
-        400
-      );
+    const result = await sendOrderConfirmation(parsed.data.orderId);
+    if (result.status === "skipped") {
+      if (result.reason === "not_found") return c.json({ success: false, skipped: true, reason: "Order not found" }, 404);
+      return c.json({ success: result.reason !== "no_email", skipped: true, reason: result.reason });
     }
-
-    const { orderId } = parsed.data;
-    // A test order (F-76): the buyer is the seller trying their store, so no customer mail.
-    if (await isTestOrder(orderId)) return c.json({ success: true, skipped: true, reason: "test_order" });
-    const built = await buildOrderConfirmation(orderId);
-
-    if (!built.ok) {
-      // A customer with no email on file is not an error worth retrying.
-      const status = built.status === 422 ? 200 : built.status;
-      return c.json({ success: false, skipped: true, reason: built.error }, status);
-    }
-
-    // Free for every store order unless the seller turned it off or stopped messages to this customer (F-127); an order with no store doesn't send.
-    const storeId = built.ctx.order.storeId ?? null;
-    const decision = await decideEmail(EMAIL_TYPES.orderConfirmation, storeId, orderId);
-    if (decision.action === "skip") {
-      return c.json({ success: true, skipped: true, reason: decision.reason });
-    }
-
-    const claim = await claimEmailDelivery({
-      emailType: EMAIL_TYPES.orderConfirmation,
-      referenceId: orderId,
-      recipient: built.recipient,
-      metadata: { orderNumber: built.ctx.order.orderNumber },
-    });
-
-    if (!claim.claimed) {
-      return c.json({
-        success: true,
-        duplicate: true,
-        emailId: claim.existing?.resendEmailId ?? null,
-      });
-    }
-
-    claimedDeliveryId = claim.delivery.id;
-
-    const { id } = await sendEmail({
-      decision,
-      to: built.recipient,
-      subject: built.subject,
-      content: built.content,
-      // A storefront order is sent under the store's name (replies go to its support address).
-      ...built.sender,
-      // Second layer of protection: even if the claim row were lost, Resend
-      // collapses repeated sends carrying the same key.
-      idempotencyKey: `order-confirmation:${orderId}`,
-    });
-
-    await markEmailSent(claim.delivery.id, id);
-
-    return c.json({ success: true, emailId: id });
+    if (result.status === "duplicate") return c.json({ success: true, duplicate: true });
+    return c.json({ success: true, emailId: result.emailId });
   } catch (error) {
-    if (claimedDeliveryId) {
-      await releaseFailedEmailDelivery(
-        claimedDeliveryId,
-        error instanceof Error ? error.message : String(error)
-      ).catch((releaseError) => {
-        console.error(
-          "Failed to release order confirmation email claim:",
-          releaseError
-        );
-      });
-    }
     console.error("Error sending order confirmation email:", error);
     return c.json({ error: "Failed to send order confirmation email" }, 500);
   }
@@ -361,24 +279,8 @@ app.post("/order-event", async (c) => {
   }
   const { orderId, event, cancelledBy = "system" } = parsed.data;
   try {
-    // A test order (F-76) sends the buyer nothing; the seller's own mail still goes out.
-    const testOrder = event === "placed" ? false : await isTestOrder(orderId);
-    switch (event) {
-      case "placed": {
-        const sellers = await sendSellerNewOrders(orderId);
-        const lowStock = await sendSellerLowStock(orderId);
-        return c.json({ success: true, sellers, lowStock });
-      }
-      case "shipped":
-        return c.json({ success: true, customer: testOrder ? null : await sendOrderShipped(orderId) });
-      case "delivered":
-        return c.json({ success: true, customer: testOrder ? null : await sendOrderDelivered(orderId) });
-      case "cancelled": {
-        const customer = testOrder ? null : await sendOrderCancelled(orderId, cancelledBy);
-        const sellers = await sendSellerOrderCancelled(orderId, cancelledBy);
-        return c.json({ success: true, customer, sellers });
-      }
-    }
+    if (event === "placed") return c.json({ success: true, ...(await sendSellerOrderPlaced(orderId)) });
+    return c.json({ success: true, ...(await sendOrderStatusEmails(orderId, event, cancelledBy)) });
   } catch (error) {
     console.error(`Error sending order ${event} email:`, error);
     return c.json({ error: `Failed to send order ${event} email` }, 500);

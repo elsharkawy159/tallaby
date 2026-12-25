@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { db, orders, payments, eq, and, inArray, sql } from '@workspace/db'
+import { enqueueOutbox } from '@workspace/db/outbox'
 import { chargeOrderPlacementFee } from '@workspace/db/wallet'
 import {
   parseKashierOrderReference,
@@ -7,6 +8,7 @@ import {
 } from '@workspace/lib/kashier'
 import type { KashierWebhookBody } from '@workspace/lib/kashier'
 import { fulfillDigitalOrderItems } from '@workspace/lib/digital'
+import { orderPaidJobs } from '@workspace/lib/orders/follow-ups'
 import { parseStoreTopUpReference } from '@workspace/lib/store-wallet'
 import { applyStoreTopUpWebhook } from '@workspace/lib/store-wallet/server'
 import { sendRefundIssued } from '../lib/emails/customer-emails'
@@ -127,6 +129,7 @@ async function processKashierEvent(
 
   let outcome: Outcome = 'processed'
   let paid = false
+  let followUpsSaved = false
 
   await db.transaction(async (tx) => {
     // Kashier retries and can deliver the same event concurrently, and the
@@ -222,6 +225,8 @@ async function processKashierEvent(
       await writePayment({ status: 'paid', capturedAt: now })
       // The order is real now: the EGP 5 fee (PLAN.md §13.3; held sellers wait for delivery).
       await chargeOrderPlacementFee(tx, orderId)
+      // Saved with the payment (0219), so a crash right after it can't lose the download links or messages.
+      followUpsSaved = await enqueueOutbox(tx, orderPaidJobs({ orderId, storeId: order.storeId ?? null }))
       paid = true
       return
     }
@@ -245,7 +250,7 @@ async function processKashierEvent(
     await writePayment({ status: 'pending' })
   })
 
-  if (paid) {
+  if (paid && !followUpsSaved) {
     await fulfillDigitalOrderItems(orderId).catch((error) => {
       console.error('Digital fulfillment after Kashier payment failed:', error)
     })
@@ -272,24 +277,32 @@ async function processRefund(
   const next = body.event === 'refund' ? 'refunded' : 'partially_refunded'
   const from = next === 'refunded' ? ['paid', 'partially_refunded'] : ['paid']
 
-  const updated = await db
-    .update(orders)
-    .set({
-      paymentStatus: next,
-      updatedAt: new Date().toISOString(),
-    })
-    .where(
-      and(
-        eq(orders.id, orderId),
-        inArray(orders.paymentStatus, from as ('paid' | 'partially_refunded')[])
+  const amount = body.data.amount ?? null
+  const { moved, emailSaved } = await db.transaction(async (tx) => {
+    const [order] = await tx
+      .update(orders)
+      .set({
+        paymentStatus: next,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(
+        and(
+          eq(orders.id, orderId),
+          inArray(orders.paymentStatus, from as ('paid' | 'partially_refunded')[])
+        )
       )
-    )
-    .returning({ id: orders.id })
+      .returning({ storeId: orders.storeId })
+    if (!order) return { moved: false, emailSaved: false }
+    const emailSaved = await enqueueOutbox(tx, [
+      { kind: 'refund-email', refId: orderId, storeId: order.storeId, payload: { method: 'original', amount } },
+    ])
+    return { moved: true, emailSaved }
+  })
 
-  if (updated.length === 0) return 'duplicate'
+  if (!moved) return 'duplicate'
 
-  await emailAfterCommit('refund', () =>
-    sendRefundIssued(orderId, { method: 'original', amount: body.data.amount ?? null })
+  if (!emailSaved) await emailAfterCommit('refund', () =>
+    sendRefundIssued(orderId, { method: 'original', amount })
   )
   return 'processed'
 }

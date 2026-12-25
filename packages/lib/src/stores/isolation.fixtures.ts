@@ -62,7 +62,10 @@ export async function createIsolationWorld(db: TestDb): Promise<IsolationWorld> 
 
   const a1 = await insertSeller(db, aId, a1Sub);
   const b1 = await insertSeller(db, bId, b1Sub);
+  // Free has one store: seller A is on Pro only while the second one is made, so every suite starts on Free.
+  await db.update(s.sellers).set({ plan: "pro", planExpiresAt: new Date(Date.now() + 86_400_000).toISOString() }).where(eq(s.sellers.id, aId));
   const created = await createStore(aId, { name: "A2", subdomain: a2Sub }, db);
+  await db.update(s.sellers).set({ plan: "free", planExpiresAt: null }).where(eq(s.sellers.id, aId));
   if (!created.success) throw new Error(`fixture createStore failed: ${created.error}`);
   const a2 = created.data.id;
 

@@ -10,7 +10,8 @@ import {
 
 export type SendOnceResult =
   | { status: "sent"; emailId: string | null }
-  | { status: "duplicate" }
+  /** `inProgress`: another call holds the claim and hasn't sent yet; it may still fail and give the claim back. */
+  | { status: "duplicate"; inProgress?: boolean }
   | { status: "skipped"; reason: string };
 
 /**
@@ -46,7 +47,7 @@ export async function sendOnce(params: {
     recipient: params.recipient,
     ...(params.metadata ? { metadata: params.metadata } : {}),
   });
-  if (!claim.claimed) return { status: "duplicate" };
+  if (!claim.claimed) return { status: "duplicate", ...(claim.existing?.status === "claimed" && { inProgress: true }) };
 
   try {
     const { id } = await sendEmail({

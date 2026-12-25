@@ -8,6 +8,7 @@ import {
   and,
   inArray,
 } from '@workspace/db'
+import { enqueueOutbox } from '@workspace/db/outbox'
 import { chargeOrderPlacementFee } from '@workspace/db/wallet'
 import {
   amountToCents,
@@ -20,9 +21,11 @@ import {
   paymobMerchantOrderId,
 } from '@workspace/lib/paymob'
 import { fulfillDigitalOrderItems } from '@workspace/lib/digital'
+import { orderPaidJobs } from '@workspace/lib/orders/follow-ups'
 import { paymobTopUpStatus, parseStoreTopUpReference } from '@workspace/lib/store-wallet'
 import { applyStoreTopUpWebhook } from '@workspace/lib/store-wallet/server'
 import { sendSellerLowStock, sendSellerNewOrders, sendSellerWalletTopUp } from '../lib/emails/seller-emails'
+import { paidOrderWorkIsSaved } from '../lib/after-gateway-payment'
 import { queueOrderWhatsApp } from '../lib/whatsapp-order'
 import type { PaymobWebhookBody } from '@workspace/lib/paymob'
 import {
@@ -282,7 +285,11 @@ app.post('/webhook', async (c) => {
 
         // The order is real now: the EGP 5 fee (PLAN.md §13.3; held sellers wait for delivery).
         await chargeOrderPlacementFee(tx, orderId)
+        // Saved with the payment (0219), so a crash right after it can't lose the download links or messages.
+        await enqueueOutbox(tx, orderPaidJobs({ orderId, storeId: currentOrder.storeId ?? null }))
       })
+
+      if (await paidOrderWorkIsSaved(orderId)) return c.json({ received: true })
 
       await fulfillDigitalOrderItems(orderId).catch((error) => {
         console.error('Digital fulfillment after Paymob payment failed:', error)

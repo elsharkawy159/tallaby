@@ -23,6 +23,7 @@ import {
 } from '@workspace/db/inventory'
 import type { StockContext } from '@workspace/db/inventory'
 import { claimCouponUsage } from '@workspace/db/coupons'
+import { enqueueOutbox } from '@workspace/db/outbox'
 import {
   chargeOrderPlacementFee,
   getOrCreateUserWallet,
@@ -57,6 +58,7 @@ import {
   buildOrderDiscountLines,
   type OrderDiscountLine,
 } from './order-discounts'
+import { orderPlacedJobs } from './follow-ups.lib'
 import { notifyOrderWhatsApp, sendOrderConfirmationEmail, sendOrderEventEmail } from './notify'
 import { computeOrderLineFees, type PlatformFeeSnapshot } from './platform-fee.lib'
 import { detectFeeHolds } from './fee-hold.server'
@@ -1137,6 +1139,8 @@ export async function placeOrderFromCart(
 
   let newOrder: typeof orders.$inferSelect | undefined
   let createdOrderItems: (typeof orderItems.$inferSelect)[] = []
+  // True when the order's messages were saved with it (0219), so nothing is sent from here.
+  let followUpsSaved = false
   let stockResults: Awaited<ReturnType<typeof decrementStock>> = []
 
   try {
@@ -1376,6 +1380,16 @@ export async function placeOrderFromCart(
           updatedAt: new Date().toISOString(),
         })
         .where(eq(carts.id, cartId))
+
+      if (sendConfirmationEmail) {
+        followUpsSaved = await enqueueOutbox(
+          tx,
+          orderPlacedJobs(
+            { orderId: newOrder!.id, storeId: newOrder!.storeId ?? null },
+            { isTest: testOrder, awaitingPayment: newOrder!.status === 'payment_processing' },
+          ),
+        )
+      }
     })
   } catch (err) {
     if (err instanceof InsufficientStockError) {
@@ -1399,10 +1413,11 @@ export async function placeOrderFromCart(
     throw err
   }
 
-  // Past this point the order is committed. The confirmation email is
-  // best-effort: it is never allowed to fail the order, and the backend
-  // de-duplicates so a retried checkout cannot send a second email.
-  if (sendConfirmationEmail) {
+  // Past this point the order is committed. Its messages were saved with it
+  // (the backend sends them), or are sent from here: best-effort, never
+  // allowed to fail the order, and the backend de-duplicates so a retried
+  // checkout cannot send a second email.
+  if (sendConfirmationEmail && !followUpsSaved) {
     // A test order's buyer is the seller trying their store: no customer mail
     // (F-76). The seller's own "new order" mail below still goes out.
     if (!testOrder) {

@@ -1,3 +1,6 @@
+/** The backend finishes a send the caller stopped waiting for. */
+const EMAIL_POST_TIMEOUT_MS = 5_000;
+
 /**
  * Asks the Hono backend to email the buyer their download links
  * (`/api/emails/digital-delivery`). Only ids travel: the backend reads the
@@ -29,6 +32,7 @@ export async function sendDigitalDeliveryEmail(params: {
         Authorization: `Bearer ${apiSecret}`,
       },
       body: JSON.stringify(params),
+      signal: AbortSignal.timeout(EMAIL_POST_TIMEOUT_MS),
     });
 
     if (!res.ok) {

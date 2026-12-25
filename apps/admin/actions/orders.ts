@@ -3,9 +3,11 @@
 import { db } from "@workspace/db";
 import { orders, orderItems, sellers } from "@workspace/db";
 import { eq, and, desc, sql, gte, lte, like, or, inArray, notInArray } from "drizzle-orm";
+import { enqueueOutbox } from "@workspace/db/outbox";
 import { creditSellerOnDelivery } from "@workspace/db/wallet";
 import { fulfillDigitalOrderItems } from "@workspace/lib/digital";
 import { notifyOrderWhatsApp, sendOrderEventEmail } from "@workspace/lib/orders";
+import { orderStatusJobs } from "@workspace/lib/orders/follow-ups";
 import { sendDeliveredMetaPurchase } from "@workspace/lib/integrations/server";
 import {
   scheduleAffiliateCommissionRelease,
@@ -189,6 +191,17 @@ export async function updateOrderStatus(
     // is the same status field the shipping app's applyShipmentStatus writes,
     // so it gets the same affiliate hooks, keeping "admin changes" from being
     // a path that can silently skip or duplicate a commission.
+    const emailEvent =
+      status === "shipped" || status === "out_for_delivery"
+        ? "shipped"
+        : status === "delivered" || status === "cancelled"
+          ? status
+          : null;
+    const whatsAppEvent =
+      status === "confirmed" || status === "shipped" || status === "out_for_delivery" || status === "delivered" || status === "cancelled"
+        ? (`order_${status}` as const)
+        : null;
+    let messagesSaved = false;
     const updatedOrder = await db.transaction(async (tx) => {
       const [row] = await tx
         .update(orders)
@@ -235,23 +248,17 @@ export async function updateOrderStatus(
         await cancelPendingAffiliateCommission(tx, orderId);
       }
 
+      messagesSaved = await enqueueOutbox(
+        tx,
+        orderStatusJobs({ orderId, storeId: row.storeId ?? null }, { email: emailEvent, cancelledBy: "system", whatsApp: whatsAppEvent }),
+      );
       return row;
     });
 
-    // Customer (and, on cancel, seller) mail after commit; best-effort, once per order.
-    const emailEvent =
-      status === "shipped" || status === "out_for_delivery"
-        ? "shipped"
-        : status === "delivered" || status === "cancelled"
-          ? status
-          : null;
-    if (emailEvent) await sendOrderEventEmail(orderId, emailEvent, "system");
+    // Messages not saved with the status (0219): the customer's (and, on cancel, the seller's) mail after commit; best-effort, once per order.
+    if (emailEvent && !messagesSaved) await sendOrderEventEmail(orderId, emailEvent, "system");
     // The shopper's WhatsApp update (F-109); a no-op while WhatsApp is off, never throws.
-    const whatsAppEvent =
-      status === "confirmed" || status === "shipped" || status === "out_for_delivery" || status === "delivered" || status === "cancelled"
-        ? (`order_${status}` as const)
-        : null;
-    if (whatsAppEvent) await notifyOrderWhatsApp(orderId, whatsAppEvent);
+    if (whatsAppEvent && !messagesSaved) await notifyOrderWhatsApp(orderId, whatsAppEvent);
     // The store's Meta Purchase on delivery (F-30a); a no-op unless deferred, never throws.
     if (status === "delivered") await sendDeliveredMetaPurchase(orderId);
 

@@ -31,6 +31,11 @@
       "import": "./src/inventory/index.ts",
       "require": "./src/inventory/index.ts"
     },
+    "./outbox": {
+      "types": "./src/outbox/index.ts",
+      "import": "./src/outbox/index.ts",
+      "require": "./src/outbox/index.ts"
+    },
     "./coupons": {
       "types": "./src/coupons/index.ts",
       "import": "./src/coupons/index.ts",

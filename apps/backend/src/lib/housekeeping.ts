@@ -1,4 +1,6 @@
+import { db } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
+import { purgeFinishedOutbox } from "@workspace/db/outbox";
 import { purgeExpiredAgentSecrets, purgeOldAgentActivity } from "@workspace/lib/agents/server";
 import { purgeImageImportCounters } from "@workspace/lib/products/image-imports/server";
 
@@ -17,6 +19,7 @@ export async function runHousekeeping(): Promise<void> {
       ["agent activity", purgeOldAgentActivity],
       ["agent secrets", purgeExpiredAgentSecrets],
       ["image import counters", purgeImageImportCounters],
+      ["finished follow-up work", () => purgeFinishedOutbox(db)],
     ] as const) {
       try {
         await job();

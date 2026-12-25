@@ -26,8 +26,10 @@ import {
   type StockLine,
   type StockResult,
 } from "@workspace/db/inventory";
+import { enqueueOutbox } from "@workspace/db/outbox";
 import { WALLET_REFERENCE_TYPES } from "@workspace/db/wallet";
 import { notifyOrderWhatsApp, sendOrderEventEmail } from "../../orders";
+import { orderStatusJobs, orderWhatsAppJob } from "../../orders/follow-ups.lib";
 import { parseBundleSnapshot } from "../../products/bundles.lib";
 import { applySellerShipmentStatus } from "../../shipping/apply-seller-shipment.server";
 import { autoShipOrderWithBosta } from "../../shipping/bosta-ship.server";
@@ -145,9 +147,10 @@ export async function loadSellerOrder(orderId: string, sellerId: string, storeId
 
 export type LoadedOrder = Awaited<ReturnType<typeof loadSellerOrder>>;
 
-async function confirmOrder({ order }: LoadedOrder, sellerId: string) {
+/** Answers whether what follows (Bosta, the shopper's WhatsApp) was saved with the change (0219). */
+async function confirmOrder({ order }: LoadedOrder, sellerId: string): Promise<boolean> {
   const now = new Date().toISOString();
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     const updated = await tx
       .update(orders)
       .set({ status: "confirmed", processedAt: now, updatedAt: now })
@@ -165,6 +168,13 @@ async function confirmOrder({ order }: LoadedOrder, sellerId: string) {
           eq(orderItems.status, "pending"),
         ),
       );
+
+    const ref = { orderId: order.id, storeId: order.storeId, sellerId };
+    return enqueueOutbox(tx, [
+      // Stores set to "ship with Bosta when I confirm" (BS-09).
+      ...(order.storeId ? [{ kind: "bosta-auto-ship" as const, refId: order.id, storeId: order.storeId, sellerId }] : []),
+      orderWhatsAppJob(ref, "order_confirmed"),
+    ]);
   });
 }
 
@@ -193,7 +203,7 @@ async function cancelOrder(
   const now = new Date().toISOString();
   const stockLines = orderStockLines(order);
 
-  const stockResults = await db.transaction(async (tx) => {
+  const { stockResults, messagesSaved } = await db.transaction(async (tx) => {
     const updated = await tx
       .update(orders)
       .set({ status: "cancelled", cancelledAt: now, updatedAt: now })
@@ -243,10 +253,18 @@ async function cancelOrder(
 
     const results = await restoreStock(tx, stockLines, { reason: "cancel", orderId: order.id, actorId });
     await cancelPendingAffiliateCommission(tx, order.id);
-    return results;
+    const saved = await enqueueOutbox(
+      tx,
+      orderStatusJobs(
+        { orderId: order.id, storeId: order.storeId, sellerId },
+        { email: "cancelled", cancelledBy: "seller", whatsApp: "order_cancelled" },
+      ),
+    );
+    return { stockResults: results, messagesSaved: saved };
   });
 
   await invalidateOrderStock(order, stockResults, effects);
+  if (messagesSaved) return;
   await sendOrderEventEmail(order.id, "cancelled", "seller");
   // The shopper's WhatsApp update (F-109); a no-op while WhatsApp is off, never throws.
   await notifyOrderWhatsApp(order.id, "order_cancelled");
@@ -536,7 +554,7 @@ export async function runSellerOrderAction(
   }
 
   if (action === "confirm") {
-    await confirmOrder(loaded, sellerId);
+    if (await confirmOrder(loaded, sellerId)) return;
     // Stores set to "ship with Bosta when I confirm" (BS-09): after the response, so the seller never waits on Bosta.
     const storeId = loaded.order.storeId;
     if (storeId) {

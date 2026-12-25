@@ -1,4 +1,5 @@
 import { and, db, eq, inArray, not, orders, payments, sellers, sql, storeIntegrations, storeSettingsAudit, stores } from "@workspace/db";
+import { enqueueOutbox } from "@workspace/db/outbox";
 import { chargeOrderPlacementFee } from "@workspace/db/wallet";
 import { randomUUID } from "node:crypto";
 import { decryptCredentials, encryptCredentials } from "../integrations/crypto.server";
@@ -24,6 +25,7 @@ import { EasykashApiError, createEasykashPayLink, inquireEasykashPayment } from 
 import { createKashierSession } from "../kashier/kashier";
 import { isDepositPending } from "../orders/cod-deposit.lib";
 import { notifyDeposit } from "../orders/cod-deposit.server";
+import { orderPaidJobs } from "../orders/follow-ups.lib";
 import { buildBillingData, PAYMOB_EGYPT_BASE_URL } from "../paymob/paymob.lib";
 import { buildPaymobCheckoutUrl } from "../paymob/paymob";
 import { effectivePlanId } from "../billing/billing.lib";
@@ -1371,6 +1373,8 @@ export async function claimGatewayPayment(tx: Tx, claim: GatewayPaymentClaim): P
     if (isDeposit) return "deposit_paid";
     // The order is real now: the EGP 5 fee (PLAN.md §13.3; held sellers wait for delivery).
     await chargeOrderPlacementFee(tx, order.id);
+    // Saved with the payment (0219), so a crash right after it can't lose the download links or messages.
+    await enqueueOutbox(tx, orderPaidJobs({ orderId: order.id, storeId: order.storeId ?? null }));
     return "paid";
   }
 

@@ -5768,3 +5768,44 @@ export const sellerAuditLog = pgTable("seller_audit_log", {
 	check("seller_audit_log_target_length", sql`(target_type IS NULL OR char_length(target_type) <= 40) AND (target_id IS NULL OR char_length(target_id) <= 80)`),
 	check("seller_audit_log_metadata_check", sql`jsonb_typeof(metadata) = 'object' AND pg_column_size(metadata) <= 4096`),
 ]);
+
+/**
+ * Follow-up work written in the same transaction as the change it follows
+ * (0219, docs/plans/redis-bullmq.md §8.1): an order's emails, WhatsApp message
+ * and download links. Written and claimed only through `@workspace/db/outbox`.
+ * Payloads hold ids and small options, never personal data. Server-only: RLS
+ * on, no policies.
+ */
+export const jobOutbox = pgTable("job_outbox", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	/** An `OutboxKind`. */
+	kind: text().notNull(),
+	/** What the work is about, e.g. the order; no foreign key. */
+	refId: uuid("ref_id").notNull(),
+	sellerId: uuid("seller_id"),
+	storeId: uuid("store_id"),
+	payload: jsonb().$type<Record<string, unknown>>().default({}).notNull(),
+	dedupeKey: text("dedupe_key").notNull(),
+	/** 'pending' | 'queued' (handed to BullMQ) | 'running' | 'done' | 'failed' */
+	status: text().default('pending').notNull(),
+	attempts: smallint().default(0).notNull(),
+	/** The token of the current claim. */
+	claims: integer().default(0).notNull(),
+	runAt: timestamp("run_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	lockedUntil: timestamp("locked_until", { withTimezone: true, mode: 'string' }),
+	/** Why finished work did nothing, e.g. 'no_email'. */
+	result: text(),
+	lastError: text("last_error"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	finishedAt: timestamp("finished_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	uniqueIndex("job_outbox_dedupe_key").using("btree", table.dedupeKey),
+	index("job_outbox_due_idx").using("btree", table.runAt).where(sql`status = 'pending'`),
+	index("job_outbox_locked_idx").using("btree", table.lockedUntil).where(sql`status IN ('queued', 'running')`),
+	index("job_outbox_failed_idx").using("btree", table.finishedAt.desc()).where(sql`status = 'failed'`),
+	index("job_outbox_finished_idx").using("btree", table.finishedAt).where(sql`finished_at IS NOT NULL`),
+	check("job_outbox_status_check", sql`status IN ('pending', 'queued', 'running', 'done', 'failed')`),
+	check("job_outbox_counts_check", sql`attempts >= 0 AND claims >= 0`),
+	check("job_outbox_payload_check", sql`jsonb_typeof(payload) = 'object' AND pg_column_size(payload) <= 4096`),
+	check("job_outbox_text_length", sql`char_length(kind) BETWEEN 1 AND 60 AND char_length(dedupe_key) BETWEEN 1 AND 200 AND (result IS NULL OR char_length(result) <= 200) AND (last_error IS NULL OR char_length(last_error) <= 300)`),
+]);

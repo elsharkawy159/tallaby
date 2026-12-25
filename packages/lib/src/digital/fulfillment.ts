@@ -8,6 +8,7 @@ import {
   eq,
   sql,
 } from "@workspace/db";
+import { enqueueOutbox } from "@workspace/db/outbox";
 import { DIGITAL_LINK_MAX_DOWNLOADS, digitalLinkExpiresAt } from "./access.lib";
 import { generateDownloadToken } from "./token.lib";
 import { sendDigitalDeliveryEmail } from "./notify";
@@ -50,7 +51,7 @@ export async function fulfillDigitalOrderItems(
 
     const order = await tx.query.orders.findFirst({
       where: eq(orders.id, orderId),
-      columns: { id: true, userId: true },
+      columns: { id: true, userId: true, storeId: true },
     });
     if (!order) return null;
 
@@ -142,19 +143,24 @@ export async function fulfillDigitalOrderItems(
         created.map((row) => ({ digitalOrderId: row.digitalOrderId, action: "grant" as const, actorUserId: actorUserId ?? null }))
       );
     }
-    return created;
+
+    // Only links made now and ready to use. Their email is saved with them (0219) or sent after the commit.
+    const ready = created.filter((row) => row.fulfillmentStatus === "delivered").map((row) => row.digitalOrderId);
+    const emailSaved =
+      notify && ready.length > 0
+        ? await enqueueOutbox(tx, [
+            { kind: "digital-delivery-email", refId: orderId, storeId: order.storeId, payload: { digitalOrderIds: ready } },
+          ])
+        : true;
+    return { created, unsent: emailSaved ? [] : ready };
   });
 
   if (result === null) return { success: false as const, error: "Order not found" };
 
-  // Only links made now and ready to use. The backend finds the address
-  // (a guest's order email or the account's), the language and the store.
-  const delivered = result.filter((row) => row.fulfillmentStatus === "delivered");
-  if (notify && delivered.length > 0) {
-    await sendDigitalDeliveryEmail({ orderId, digitalOrderIds: delivered.map((row) => row.digitalOrderId) });
-  }
+  // The backend finds the address (a guest's order email or the account's), the language and the store.
+  if (result.unsent.length > 0) await sendDigitalDeliveryEmail({ orderId, digitalOrderIds: result.unsent });
 
-  return { success: true as const, data: result };
+  return { success: true as const, data: result.created };
 }
 
 /** Marks a digitalOrders row (and its stored license key, if any) revoked. */

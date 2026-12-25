@@ -1,6 +1,8 @@
 import { and, db, eq, orderItems, orders, shipments } from "@workspace/db";
+import { enqueueOutbox } from "@workspace/db/outbox";
 import { creditSellerOnDelivery } from "@workspace/db/wallet";
 import { notifyOrderWhatsApp, sendOrderEventEmail, type OrderEmailEvent, type OrderWhatsAppEvent } from "../orders";
+import { orderStatusJobs } from "../orders/follow-ups.lib";
 import { sendDeliveredMetaPurchase } from "../integrations/meta-tracking.server";
 import { releaseTallabyPayOrderOnDelivery } from "../tallaby-pay/release.server";
 import {
@@ -67,6 +69,10 @@ export async function applySellerShipmentStatus({
   inTransaction,
 }: Input): Promise<void> {
   const now = new Date().toISOString();
+  // A seller cancel tells the customer; the seller themself gets no email.
+  const emailEvent = SHIPMENT_EMAIL_EVENTS[status];
+  const whatsAppEvent = SHIPMENT_WHATSAPP_EVENTS[status];
+  let messagesSaved = false;
 
   await db.transaction(async (tx) => {
     if (expectedOrderStatus !== undefined) {
@@ -162,25 +168,30 @@ export async function applySellerShipmentStatus({
     }
 
     if (inTransaction) await inTransaction(tx);
+
+    if (emailEvent || whatsAppEvent) {
+      const [order] = await tx.select({ storeId: orders.storeId }).from(orders).where(eq(orders.id, orderId));
+      messagesSaved = await enqueueOutbox(
+        tx,
+        orderStatusJobs({ orderId, storeId: order?.storeId ?? null, sellerId }, { email: emailEvent, cancelledBy: "seller", whatsApp: whatsAppEvent }),
+      );
+    }
   });
 
   // Tallaby Pay (F-100d, hold 0 days): the sale's net becomes available on
   // delivery. After the commit, never throws; the hourly cron retries.
   if (status === "delivered") await releaseTallabyPayOrderOnDelivery(orderId);
 
-  // Customer mail once the status is committed (best-effort, once per order).
-  // A seller cancel tells the customer; the seller themself gets no email.
-  const emailEvent = SHIPMENT_EMAIL_EVENTS[status];
-  if (emailEvent) await sendOrderEventEmail(orderId, emailEvent, "seller");
+  // Messages not saved with the status (0219): sent once it is committed (best-effort, once per order).
+  if (emailEvent && !messagesSaved) await sendOrderEventEmail(orderId, emailEvent, "seller");
   // The shopper's WhatsApp update (F-109); a no-op while WhatsApp is off, never throws.
-  const whatsAppEvent = SHIPMENT_WHATSAPP_EVENTS[status];
-  if (whatsAppEvent) await notifyOrderWhatsApp(orderId, whatsAppEvent);
+  if (whatsAppEvent && !messagesSaved) await notifyOrderWhatsApp(orderId, whatsAppEvent);
   // The store's Meta Purchase on delivery (F-30a); a no-op unless deferred, never throws.
   if (status === "delivered") await sendDeliveredMetaPurchase(orderId);
 }
 
 /** "Out for delivery" is when the parcel actually leaves with the courier. */
-const SHIPMENT_EMAIL_EVENTS: Partial<Record<ShippingStatus, OrderEmailEvent>> = {
+const SHIPMENT_EMAIL_EVENTS: Partial<Record<ShippingStatus, Exclude<OrderEmailEvent, "placed">>> = {
   out_for_delivery: "shipped",
   delivered: "delivered",
   cancelled: "cancelled",
