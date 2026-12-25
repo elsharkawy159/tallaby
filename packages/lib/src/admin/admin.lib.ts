@@ -129,6 +129,26 @@ export const ADMIN_AUDIT_ACTIONS = [
   "souq_unhide_product",
   "souq_hide_store",
   "souq_unhide_store",
+  // Admin › Orders, Carts, Products, Categories, Brands, Coupons and Affiliates (F-156; the action check is a pattern, no migration)
+  "set_order_status",
+  "set_order_payment_status",
+  "update_order_pricing",
+  "delete_order",
+  "mark_cart_reminded",
+  "update_product",
+  "approve_products",
+  "set_product_direct_checkout",
+  "set_review_status",
+  "create_category",
+  "update_category",
+  "delete_category",
+  "create_brand",
+  "update_brand",
+  "set_brand_status",
+  "create_coupon",
+  "update_coupon",
+  "delete_coupon",
+  "set_affiliate_status",
 ] as const;
 
 export type AdminAuditAction = (typeof ADMIN_AUDIT_ACTIONS)[number];
@@ -143,6 +163,38 @@ export function reasonOrDefault(reason?: string | null): string {
   const trimmed = (reason ?? "").trim();
   return trimmed.length >= ADMIN_REASON_MIN ? trimmed.slice(0, ADMIN_REASON_MAX) : ADMIN_DEFAULT_REASON;
 }
+
+const AUDIT_TEXT_MAX = 500;
+const AUDIT_JSON_MAX = 2000;
+
+const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}…` : text);
+
+function auditValue(value: unknown): unknown {
+  if (typeof value === "string") return clip(value, AUDIT_TEXT_MAX);
+  if (value && typeof value === "object") {
+    const json = JSON.stringify(value);
+    return json.length > AUDIT_JSON_MAX ? clip(json, AUDIT_JSON_MAX) : value;
+  }
+  return value ?? null;
+}
+
+/**
+ * The audit `before` and `after` of a change: only the listed fields whose value differs, long ones cut.
+ * Null when nothing changed, so the caller writes no audit row. Compare two reads of the same row.
+ */
+export function changedFields<T extends object>(
+  before: T,
+  after: { [K in keyof T]?: unknown },
+  keys: readonly (keyof T & string)[],
+): { before: Record<string, unknown>; after: Record<string, unknown> } | null {
+  const changed = keys.filter((key) => JSON.stringify(before[key] ?? null) !== JSON.stringify(after[key] ?? null));
+  if (changed.length === 0) return null;
+  return {
+    before: Object.fromEntries(changed.map((key) => [key, auditValue(before[key])])),
+    after: Object.fromEntries(changed.map((key) => [key, auditValue(after[key])])),
+  };
+}
+
 /** Highest per-seller store-limit exception (D27). */
 export const MAX_STORES_OVERRIDE_LIMIT = 100;
 /** A trial can be extended to at most this many days from now. */

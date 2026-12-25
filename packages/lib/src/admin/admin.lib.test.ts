@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ADMIN_AUDIT_ACTIONS,
   adminStoreActionSchema,
+  changedFields,
   decimalToPiastres,
   isAdminWriteRole,
   piastresToDecimal,
@@ -145,6 +146,30 @@ describe("store-site admin audit actions", () => {
       expect(action).toMatch(/^[a-z][a-z_]{2,63}$/);
     }
     expect(new Set(ADMIN_AUDIT_ACTIONS).size).toBe(ADMIN_AUDIT_ACTIONS.length);
+  });
+});
+
+describe("changedFields (F-156)", () => {
+  it("keeps only the fields that changed", () => {
+    expect(changedFields({ a: 1, b: "x", c: { d: 1 } }, { a: 2, b: "x", c: { d: 1 } }, ["a", "b", "c"])).toEqual({
+      before: { a: 1 },
+      after: { a: 2 },
+    });
+  });
+
+  it("is null when nothing changed, and only looks at the listed fields", () => {
+    expect(changedFields({ a: null, b: 1 }, { a: undefined, b: 2 }, ["a"])).toBeNull();
+  });
+
+  it("notes a removed value as null and cuts long ones", () => {
+    const change = changedFields<Record<string, unknown>>(
+      { text: "x".repeat(600), list: ["y".repeat(3000)], gone: "z" },
+      { text: "short", list: [] },
+      ["text", "list", "gone"],
+    )!;
+    expect(change.before.text).toBe(`${"x".repeat(500)}…`);
+    expect((change.before.list as string).length).toBe(2001);
+    expect(change.after).toEqual({ text: "short", list: [], gone: null });
   });
 });
 

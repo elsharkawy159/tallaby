@@ -13,13 +13,19 @@ import {
   isNull,
   inArray,
 } from "drizzle-orm";
+import { ADMIN_DEFAULT_REASON, changedFields } from "@workspace/lib/admin";
+import { writeAdminAudit } from "@workspace/lib/admin/server";
 import { getAdminUser } from "./auth";
+import { validateAdminAccess } from "@/lib/auth/admin-auth";
 import { toProductKind } from "@workspace/lib/products/category-kind";
 import {
   applyInvalidation,
   invalidateAllCategories,
   invalidateCategory,
 } from "@workspace/cache";
+
+/** Categories belong to Tallaby, not a seller: the audit row names the category instead. */
+const categoryAuditTarget = (categoryId: string) => ({ sellerId: null, targetType: "category", targetId: categoryId });
 
 export async function getAllCategories(params?: {
   locale?: "en" | "ar";
@@ -127,48 +133,6 @@ export async function getAllCategories(params?: {
   }
 }
 
-export async function getCategoryById(categoryId: string) {
-  try {
-    await getAdminUser(); // Verify admin access
-
-    const category = await db.query.categories.findFirst({
-      where: eq(categories.id, categoryId),
-      with: {
-        categories: true, // Get children
-        category: true, // Get parent
-      },
-    });
-
-    if (!category) {
-      throw new Error("Category not found");
-    }
-
-    // Get product count
-    const productCountResult = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(products)
-      .where(eq(products.categoryId, categoryId));
-
-    const productCount = Number(productCountResult[0]?.count || 0);
-
-    return {
-      success: true,
-      data: {
-        ...category,
-        productCount,
-        imageUrl: (category as { imageUrl?: string | null }).imageUrl ?? null,
-        locale: (category as { locale?: string }).locale || "en",
-      },
-    };
-  } catch (error) {
-    console.error("Error fetching category:", error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
-    };
-  }
-}
-
 export async function createCategory(data: {
   name: string;
   slug: string;
@@ -180,7 +144,7 @@ export async function createCategory(data: {
   productKind?: string;
 }) {
   try {
-    await getAdminUser(); // Verify admin access
+    const admin = await validateAdminAccess("canManageProducts");
 
     // Calculate level based on parent
     let level = 1;
@@ -195,17 +159,29 @@ export async function createCategory(data: {
       }
     }
 
-    const newCategory = await db
-      .insert(categories)
-      .values({
-        name: data.name,
-        slug: data.slug,
-        parentId: data.parentId || null,
-        level,
-        productKind,
-        ...(data.imageUrl !== undefined && { imageUrl: data.imageUrl }),
-      })
-      .returning();
+    const newCategory = await db.transaction(async (tx) => {
+      const rows = await tx
+        .insert(categories)
+        .values({
+          name: data.name,
+          slug: data.slug,
+          parentId: data.parentId || null,
+          level,
+          productKind,
+          ...(data.imageUrl !== undefined && { imageUrl: data.imageUrl }),
+        })
+        .returning();
+      const row = rows[0]!;
+      await writeAdminAudit(tx, {
+        actorId: admin.id,
+        ...categoryAuditTarget(row.id),
+        action: "create_category",
+        before: {},
+        after: { name: row.name, slug: row.slug, parentId: row.parentId, productKind: row.productKind },
+        reason: ADMIN_DEFAULT_REASON,
+      });
+      return rows;
+    });
 
     if (newCategory[0]) {
       await applyInvalidation(
@@ -239,7 +215,7 @@ export async function updateCategory(
   },
 ) {
   try {
-    await getAdminUser(); // Verify admin access
+    const admin = await validateAdminAccess("canManageProducts");
 
     const existingCategory = await db.query.categories.findFirst({
       where: eq(categories.id, categoryId),
@@ -267,18 +243,33 @@ export async function updateCategory(
       levelUpdate = { level };
     }
 
-    const updatedCategory = await db
-      .update(categories)
-      .set({
-        ...(data.name && { name: data.name }),
-        ...(data.slug && { slug: data.slug }),
-        ...(data.parentId !== undefined && { parentId: data.parentId || null }),
-        ...levelUpdate,
-        ...(data.imageUrl !== undefined && { imageUrl: data.imageUrl }),
-        updatedAt: new Date().toISOString(),
-      })
-      .where(eq(categories.id, categoryId))
-      .returning();
+    const updatedCategory = await db.transaction(async (tx) => {
+      const [previous] = await tx.select().from(categories).where(eq(categories.id, categoryId)).for("update");
+      const rows = await tx
+        .update(categories)
+        .set({
+          ...(data.name && { name: data.name }),
+          ...(data.slug && { slug: data.slug }),
+          ...(data.parentId !== undefined && { parentId: data.parentId || null }),
+          ...levelUpdate,
+          ...(data.imageUrl !== undefined && { imageUrl: data.imageUrl }),
+          updatedAt: new Date().toISOString(),
+        })
+        .where(eq(categories.id, categoryId))
+        .returning();
+      const change =
+        previous && rows[0] && changedFields(previous, rows[0], ["name", "slug", "parentId", "level", "imageUrl"]);
+      if (change) {
+        await writeAdminAudit(tx, {
+          actorId: admin.id,
+          ...categoryAuditTarget(categoryId),
+          action: "update_category",
+          ...change,
+          reason: ADMIN_DEFAULT_REASON,
+        });
+      }
+      return rows;
+    });
 
     if (!updatedCategory.length || !updatedCategory[0]) {
       throw new Error("Category not found");
@@ -312,7 +303,7 @@ export async function updateCategory(
 
 export async function deleteCategory(categoryId: string) {
   try {
-    await getAdminUser(); // Verify admin access
+    const admin = await validateAdminAccess("canManageProducts");
 
     // Check if category has children
     const children = await db.query.categories.findMany({
@@ -341,10 +332,24 @@ export async function deleteCategory(categoryId: string) {
       };
     }
 
-    const deletedCategory = await db
-      .delete(categories)
-      .where(eq(categories.id, categoryId))
-      .returning();
+    const deletedCategory = await db.transaction(async (tx) => {
+      const rows = await tx
+        .delete(categories)
+        .where(eq(categories.id, categoryId))
+        .returning();
+      const row = rows[0];
+      if (row) {
+        await writeAdminAudit(tx, {
+          actorId: admin.id,
+          ...categoryAuditTarget(row.id),
+          action: "delete_category",
+          before: { name: row.name, slug: row.slug, parentId: row.parentId, productKind: row.productKind },
+          after: {},
+          reason: ADMIN_DEFAULT_REASON,
+        });
+      }
+      return rows;
+    });
 
     if (!deletedCategory.length || !deletedCategory[0]) {
       throw new Error("Category not found");
@@ -374,7 +379,7 @@ export async function deleteCategory(categoryId: string) {
  */
 export async function revalidateCategoriesCache() {
   try {
-    await getAdminUser();
+    await validateAdminAccess("canManageProducts");
 
     await applyInvalidation(invalidateAllCategories(), {
       from: "admin",
@@ -390,29 +395,6 @@ export async function revalidateCategoriesCache() {
         error instanceof Error
           ? error.message
           : "Failed to revalidate categories cache",
-    };
-  }
-}
-
-export async function getCategoryChildrenCount(categoryId: string) {
-  try {
-    await getAdminUser(); // Verify admin access
-
-    const countResult = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(categories)
-      .where(eq(categories.parentId, categoryId));
-
-    return {
-      success: true,
-      data: Number(countResult[0]?.count || 0),
-    };
-  } catch (error) {
-    console.error("Error fetching category children count:", error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
-      data: 0,
     };
   }
 }
@@ -595,31 +577,6 @@ export async function searchCategories(params?: {
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",
       data: [] as CategorySearchResult[],
-    };
-  }
-}
-
-export async function getCategoryStats() {
-  try {
-    await getAdminUser(); // Verify admin access
-
-    const stats = await db
-      .select({
-        totalCategories: sql<number>`count(*)`,
-        rootCategories: sql<number>`count(*) filter (where ${categories.parentId} is null)`,
-        subCategories: sql<number>`count(*) filter (where ${categories.parentId} is not null)`,
-      })
-      .from(categories);
-
-    return {
-      success: true,
-      data: stats[0],
-    };
-  } catch (error) {
-    console.error("Error fetching category stats:", error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
     };
   }
 }

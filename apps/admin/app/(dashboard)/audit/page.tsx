@@ -9,9 +9,10 @@ import { ADMIN_AUDIT_ACTIONS, firstParam, pageCount, parseAdminListParams, pickE
 import { AUDIT_SORT_IDS, listAdminAuditForAdmin, type AdminAuditListInput } from "@workspace/lib/admin/server";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { AdminPager, buildHref } from "../_components/admin-pager";
+import { AuditChange } from "../_components/audit-change";
 import { AdminTable, type AdminTableColumn } from "../_components/admin-table/admin-table";
 import { SORT_PARAM, parseSortParam } from "../_components/admin-table/admin-table.lib";
-import { auditActionLabel, describeChange } from "../sellers/[id]/seller-admin.lib";
+import { auditActionLabel } from "../sellers/[id]/seller-admin.lib";
 import { formatAdminDate } from "../stores/stores.lib";
 
 export const instant = true;
@@ -167,12 +168,8 @@ async function AuditTable({
                   )}
                 </div>
               ),
-              change: (
-                <div className="max-w-72 text-xs text-muted-foreground">
-                  {describeChange(row.before)} → {describeChange(row.after)}
-                </div>
-              ),
-              reason: <div className="max-w-72 text-sm">{row.reason}</div>,
+              change: <AuditChange before={row.before} after={row.after} className="w-64 lg:w-80" />,
+              reason: <div className="w-48 whitespace-normal text-sm [overflow-wrap:anywhere]">{row.reason}</div>,
               actor: <span className="text-xs text-muted-foreground">{row.actorName ?? "—"}</span>,
             },
           }))}

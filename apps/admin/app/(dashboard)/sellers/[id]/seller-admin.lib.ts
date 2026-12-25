@@ -89,6 +89,25 @@ export const AUDIT_ACTION_LABELS: Record<AdminAuditAction, string> = {
   souq_unhide_product: "Product shown on Tallaby Souq again",
   souq_hide_store: "Store hidden from Tallaby Souq",
   souq_unhide_store: "Store shown on Tallaby Souq again",
+  set_order_status: "Order status changed",
+  set_order_payment_status: "Order payment status changed",
+  update_order_pricing: "Order prices edited",
+  delete_order: "Order deleted",
+  mark_cart_reminded: "Cart reminder marked as sent",
+  update_product: "Product edited",
+  approve_products: "Pending products approved",
+  set_product_direct_checkout: "Product direct checkout changed",
+  set_review_status: "Review status changed",
+  create_category: "Category created",
+  update_category: "Category edited",
+  delete_category: "Category deleted",
+  create_brand: "Brand created",
+  update_brand: "Brand edited",
+  set_brand_status: "Brand badges changed",
+  create_coupon: "Coupon created",
+  update_coupon: "Coupon edited",
+  delete_coupon: "Coupon deleted",
+  set_affiliate_status: "Affiliate turned on or off",
 };
 
 export function auditActionLabel(action: string): string {
@@ -143,6 +162,34 @@ export const WALLET_ENTRY_LABELS: Record<string, string> = {
   refund: "Refund",
   fee_reversal: "Fee reversal",
 };
+
+const CHANGE_VALUE_MAX = 32;
+const CHANGE_FIELDS_MAX = 3;
+
+const changeText = (value: unknown): string => {
+  if (value === null || value === undefined || value === "") return "none";
+  return typeof value === "object" ? JSON.stringify(value) : String(value);
+};
+
+const shorten = (text: string) => (text.length > CHANGE_VALUE_MAX ? `${text.slice(0, CHANGE_VALUE_MAX - 1)}…` : text);
+
+/** The fields an audit row changed, one `field: before → after` per line: a short version for the table and the full text. */
+export function changeSummary(before: unknown, after: unknown): { short: string; full: string } {
+  const from = (before && typeof before === "object" ? before : {}) as Record<string, unknown>;
+  const to = (after && typeof after === "object" ? after : {}) as Record<string, unknown>;
+  const changes = [...new Set([...Object.keys(from), ...Object.keys(to)])]
+    .map((field) => ({ field, before: changeText(from[field]), after: changeText(to[field]) }))
+    .filter((change) => change.before !== change.after);
+  if (changes.length === 0) return { short: "—", full: "—" };
+  const short = changes
+    .slice(0, CHANGE_FIELDS_MAX)
+    .map((change) => `${change.field}: ${shorten(change.before)} → ${shorten(change.after)}`);
+  if (changes.length > CHANGE_FIELDS_MAX) short.push(`+${changes.length - CHANGE_FIELDS_MAX} more`);
+  return {
+    short: short.join("\n"),
+    full: changes.map((change) => `${change.field}: ${change.before} → ${change.after}`).join("\n"),
+  };
+}
 
 /** Compact "key: value" text for audit before/after JSON. */
 export function describeChange(value: unknown): string {

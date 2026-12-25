@@ -14,6 +14,9 @@ const isStaging = Boolean(TEST_DATABASE_URL?.includes(STAGING_REF));
 if (isStaging) process.env.DATABASE_URL = TEST_DATABASE_URL;
 
 vi.mock("@/actions/auth", () => ({ getAdminUser: async () => ({ id: "admin" }) }));
+// The audit row's actor must be a real user: the first seller stands in for the admin.
+const actor = vi.hoisted(() => ({ id: "" }));
+vi.mock("@/lib/auth/admin-auth", () => ({ validateAdminAccess: async () => actor }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {}, revalidateTag: () => {}, unstable_cache: (fn: unknown) => fn }));
 vi.mock("@workspace/cache", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@workspace/cache")>()),
@@ -49,6 +52,7 @@ describe.skipIf(!isStaging)("admin product slug (integration)", { timeout: 120_0
 
   beforeAll(async () => {
     const { db, users, sellers, products, productTranslations, categories } = await load();
+    actor.id = sellerA;
     await createAuthUsers(sellerA, sellerB);
     await db.insert(users).values([sellerA, sellerB].map((id) => ({ id, isGuest: false, role: "seller" as const })));
     await db.insert(sellers).values(

@@ -7,10 +7,12 @@ import {
   productVariants,
   reviews,
   orderItems,
-  sellers,
 } from "@workspace/db";
-import { eq, and, desc, sql, gte, like, or } from "drizzle-orm";
+import { eq, and, desc, sql, gte, inArray } from "drizzle-orm";
+import { ADMIN_DEFAULT_REASON, changedFields } from "@workspace/lib/admin";
+import { writeAdminAudit, type Queryable } from "@workspace/lib/admin/server";
 import { getAdminUser } from "./auth";
+import { validateAdminAccess } from "@/lib/auth/admin-auth";
 import {
   applyInvalidation,
   invalidateProduct,
@@ -22,7 +24,6 @@ import {
   adjustCategoryProductCount,
   syncCategoryProductCountForProductChange,
   syncCategoryProductCountForProductMutation,
-  syncCategoryProductCountOnDelete,
 } from "@workspace/db/categories";
 import { syncProductVariants } from "@workspace/db/products";
 import { resolveProductSlug } from "@workspace/lib/products/slug/server";
@@ -32,6 +33,35 @@ import {
   normalizeNullablePrice,
   normalizePrice,
 } from "@workspace/lib";
+
+/** Where a product's audit row belongs: its seller and store. */
+const productAuditScope = (product: { id: string; sellerId: string; storeId?: string | null }) => ({
+  sellerId: product.sellerId,
+  storeId: product.storeId ?? null,
+  targetType: "product",
+  targetId: product.id,
+});
+
+/** The variant fields the admin form edits, one key per variant, for the audit row. */
+async function variantsForAudit(q: Queryable, productId: string): Promise<Record<string, unknown>> {
+  const rows = await q
+    .select({
+      id: productVariants.id,
+      title: productVariants.title,
+      sku: productVariants.sku,
+      price: productVariants.price,
+      stock: productVariants.stock,
+      imageUrl: productVariants.imageUrl,
+      option1: productVariants.option1,
+      option2: productVariants.option2,
+      option3: productVariants.option3,
+      barCode: productVariants.barCode,
+      position: productVariants.position,
+    })
+    .from(productVariants)
+    .where(eq(productVariants.productId, productId));
+  return Object.fromEntries(rows.map(({ id, ...variant }) => [`variant ${id}`, variant]));
+}
 
 /** Builds the cache-invalidation snapshot for a product from its current DB state. */
 async function toSnapshot(productId: string): Promise<ProductCacheSnapshot | null> {
@@ -59,115 +89,6 @@ async function toSnapshot(productId: string): Promise<ProductCacheSnapshot | nul
     sponsored: product.sponsored ?? false,
     priceKey: JSON.stringify(product.price ?? null),
   };
-}
-
-export async function getAllProducts(params?: {
-  status?: "draft" | "pending" | "active" | "rejected";
-  categoryId?: string;
-  brandId?: string;
-  sellerId?: string;
-  sellerSlug?: string;
-  search?: string;
-  limit?: number;
-  offset?: number;
-}) {
-  try {
-    await getAdminUser();
-
-    const conditions = [];
-
-    if (params?.status) {
-      conditions.push(eq(products.status, params.status));
-    }
-
-    if (params?.categoryId) {
-      conditions.push(eq(products.categoryId, params.categoryId));
-    }
-
-    if (params?.brandId) {
-      conditions.push(eq(products.brandId, params.brandId));
-    }
-
-    if (params?.sellerId) {
-      conditions.push(eq(products.sellerId, params.sellerId));
-    }
-
-    if (params?.sellerSlug) {
-      const [seller] = await db
-        .select({ id: sellers.id })
-        .from(sellers)
-        .where(eq(sellers.slug, params.sellerSlug))
-        .limit(1);
-      // Unknown slug -> empty result rather than an unfiltered list.
-      conditions.push(seller ? eq(products.sellerId, seller.id) : sql`false`);
-    }
-
-    if (params?.search) {
-      const pattern = `%${params.search}%`;
-      conditions.push(
-        or(
-          like(products.sku, pattern),
-          sql`EXISTS (
-            SELECT 1 FROM product_translations pt
-            WHERE pt.product_id = ${products.id}
-            AND pt.locale = 'en'
-            AND (pt.title ILIKE ${pattern} OR pt.description ILIKE ${pattern})
-          )`
-        )
-      );
-    }
-
-    const productsListRaw = await db.query.products.findMany({
-      where: conditions.length > 0 ? and(...conditions) : undefined,
-      with: {
-        brand: true,
-        category: true,
-        productTranslations: true,
-        seller: {
-          columns: {
-            id: true,
-            slug: true,
-            businessName: true,
-            displayName: true,
-          },
-        },
-        productVariants: true,
-        reviews: {
-          limit: 5,
-        },
-      },
-      orderBy: [desc(products.createdAt)],
-      limit: params?.limit || 50,
-      offset: params?.offset || 0,
-    });
-
-    const productsList = productsListRaw.map((p) => {
-      const enT = p.productTranslations?.find((t) => t.locale === "en");
-      return {
-        ...p,
-        title: enT?.title ?? "",
-        slug: enT?.slug ?? "",
-        description: enT?.description ?? null,
-      };
-    });
-
-    const totalCount = await db
-      .select({ count: sql`count(*)` })
-      .from(products)
-      .where(conditions.length > 0 ? and(...conditions) : undefined);
-
-    return {
-      success: true,
-      data: productsList,
-      totalCount: Number(totalCount[0].count),
-    };
-  } catch (error) {
-    console.error("Error fetching products:", error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
-    };
-  }
 }
 
 export async function getProductById(productId: string) {
@@ -268,10 +189,13 @@ export async function getProductSalesSummary(productId: string) {
   }
 }
 
-/** Clears stale denormalized ratings when products.average_rating exists but there are no reviews. */
+/**
+ * Clears stale denormalized ratings when products.average_rating exists but there are no reviews.
+ * Runs when the product page loads and only recounts existing reviews, so it writes no audit row.
+ */
 export async function repairProductRatingIfStale(productId: string) {
   try {
-    await getAdminUser();
+    await validateAdminAccess("canManageProducts");
 
     const product = await db.query.products.findFirst({
       where: eq(products.id, productId),
@@ -305,16 +229,45 @@ export async function updateReviewStatus(
   status: "pending" | "approved" | "rejected" | "flagged"
 ) {
   try {
-    await getAdminUser();
+    const admin = await validateAdminAccess("canManageProducts");
 
-    const [updatedReview] = await db
-      .update(reviews)
-      .set({
-        status,
-        updatedAt: new Date().toISOString(),
-      })
-      .where(eq(reviews.id, reviewId))
-      .returning();
+    const updatedReview = await db.transaction(async (tx) => {
+      const [previous] = await tx
+        .select({ status: reviews.status })
+        .from(reviews)
+        .where(eq(reviews.id, reviewId))
+        .for("update");
+
+      const [row] = await tx
+        .update(reviews)
+        .set({
+          status,
+          updatedAt: new Date().toISOString(),
+        })
+        .where(eq(reviews.id, reviewId))
+        .returning();
+
+      const change = previous && row && changedFields(previous, row, ["status"]);
+      if (change) {
+        const [product] = row.productId
+          ? await tx
+              .select({ sellerId: products.sellerId, storeId: products.storeId })
+              .from(products)
+              .where(eq(products.id, row.productId))
+          : [];
+        await writeAdminAudit(tx, {
+          actorId: admin.id,
+          sellerId: product?.sellerId ?? row.sellerId,
+          storeId: product?.storeId ?? null,
+          targetType: "review",
+          targetId: row.id,
+          action: "set_review_status",
+          ...change,
+          reason: ADMIN_DEFAULT_REASON,
+        });
+      }
+      return row;
+    });
 
     if (!updatedReview) {
       return { success: false, error: "Review not found" };
@@ -424,7 +377,7 @@ function mergeVariantPrice(existing: unknown, finalPrice: number) {
 
 export async function updateProduct(productId: string, data: UpdateProductInput) {
   try {
-    await getAdminUser();
+    const admin = await validateAdminAccess("canManageProducts");
 
     const before = await toSnapshot(productId);
     if (!before) {
@@ -523,13 +476,24 @@ export async function updateProduct(productId: string, data: UpdateProductInput)
     const hasTranslationChanges = Object.keys(translationUpdate).length > 0;
 
     const existed = await db.transaction(async (tx) => {
+      // The changed fields of the product, its English text and its variants, for one audit row.
+      const auditBefore: Record<string, unknown> = {};
+      const auditAfter: Record<string, unknown> = {};
+      const track = (change: ReturnType<typeof changedFields>) => {
+        Object.assign(auditBefore, change?.before);
+        Object.assign(auditAfter, change?.after);
+      };
+
       if (Object.keys(productUpdate).length > 1) {
-        const updated = await tx
+        const [previous] = await tx.select().from(products).where(eq(products.id, productId)).for("update");
+        const [updated] = await tx
           .update(products)
           .set(productUpdate)
           .where(eq(products.id, productId))
-          .returning({ id: products.id });
-        if (!updated.length) return false;
+          .returning();
+        if (!previous || !updated) return false;
+        const edited = Object.keys(productUpdate).filter((key) => key !== "updatedAt");
+        track(changedFields(previous, updated, edited as (keyof typeof previous)[]));
       }
 
       if (hasTranslationChanges) {
@@ -547,6 +511,14 @@ export async function updateProduct(productId: string, data: UpdateProductInput)
             eq(productTranslations.locale, "en")
           ),
         });
+
+        track(
+          changedFields<Record<string, unknown>>(
+            existingTranslation ?? {},
+            translationUpdate,
+            Object.keys(translationUpdate)
+          )
+        );
 
         if (existingTranslation) {
           await tx
@@ -572,6 +544,7 @@ export async function updateProduct(productId: string, data: UpdateProductInput)
         // variants are updated in place (stable ids) and the columns this form
         // doesn't manage — images, localized, isDefault, discount expiry — are
         // left as the seller set them.
+        const variantsBefore = await variantsForAudit(tx, productId);
         const existingPrices = new Map(
           (
             await tx
@@ -606,6 +579,21 @@ export async function updateProduct(productId: string, data: UpdateProductInput)
             };
           })
         );
+
+        const variantsAfter = await variantsForAudit(tx, productId);
+        const variantKeys = Object.keys({ ...variantsBefore, ...variantsAfter });
+        track(changedFields(variantsBefore, variantsAfter, variantKeys));
+      }
+
+      if (Object.keys(auditAfter).length > 0) {
+        await writeAdminAudit(tx, {
+          actorId: admin.id,
+          ...productAuditScope(before),
+          action: "update_product",
+          before: auditBefore,
+          after: auditAfter,
+          reason: ADMIN_DEFAULT_REASON,
+        });
       }
 
       return true;
@@ -652,21 +640,41 @@ export async function updateProductStatus(
   status: "draft" | "pending" | "active" | "rejected"
 ) {
   try {
-    await getAdminUser();
+    const admin = await validateAdminAccess("canManageProducts");
 
     const before = await toSnapshot(productId);
     if (!before) {
       return { success: false, error: "Product not found" };
     }
 
-    const [updatedProduct] = await db
-      .update(products)
-      .set({
-        status,
-        updatedAt: new Date().toISOString(),
-      })
-      .where(eq(products.id, productId))
-      .returning();
+    const updatedProduct = await db.transaction(async (tx) => {
+      const [previous] = await tx
+        .select({ status: products.status })
+        .from(products)
+        .where(eq(products.id, productId))
+        .for("update");
+
+      const [row] = await tx
+        .update(products)
+        .set({
+          status,
+          updatedAt: new Date().toISOString(),
+        })
+        .where(eq(products.id, productId))
+        .returning();
+
+      const change = previous && row && changedFields(previous, row, ["status"]);
+      if (change) {
+        await writeAdminAudit(tx, {
+          actorId: admin.id,
+          ...productAuditScope(row),
+          action: "set_store_product_status",
+          ...change,
+          reason: ADMIN_DEFAULT_REASON,
+        });
+      }
+      return row;
+    });
 
     if (!updatedProduct) {
       throw new Error("Product not found");
@@ -701,17 +709,42 @@ export async function updateProductDirectCheckout(
   directCheckout: boolean
 ) {
   try {
-    await getAdminUser();
+    const admin = await validateAdminAccess("canManageProducts");
 
     const before = await toSnapshot(productId);
     if (!before) {
       return { success: false, error: "Product not found" };
     }
 
-    await db
-      .update(products)
-      .set({ directCheckout, updatedAt: new Date().toISOString() })
-      .where(eq(products.id, productId));
+    await db.transaction(async (tx) => {
+      const [previous] = await tx
+        .select({ directCheckout: products.directCheckout })
+        .from(products)
+        .where(eq(products.id, productId))
+        .for("update");
+
+      const [row] = await tx
+        .update(products)
+        .set({ directCheckout, updatedAt: new Date().toISOString() })
+        .where(eq(products.id, productId))
+        .returning({
+          id: products.id,
+          sellerId: products.sellerId,
+          storeId: products.storeId,
+          directCheckout: products.directCheckout,
+        });
+
+      const change = previous && row && changedFields(previous, row, ["directCheckout"]);
+      if (change) {
+        await writeAdminAudit(tx, {
+          actorId: admin.id,
+          ...productAuditScope(row),
+          action: "set_product_direct_checkout",
+          ...change,
+          reason: ADMIN_DEFAULT_REASON,
+        });
+      }
+    });
 
     // Purges the storefront product page cache so the button flips immediately.
     const after = await toSnapshot(productId);
@@ -732,7 +765,7 @@ export async function updateProductDirectCheckout(
 
 export async function approveAllPendingProducts() {
   try {
-    await getAdminUser();
+    const admin = await validateAdminAccess("canManageProducts");
 
     const pendingProducts = await db.query.products.findMany({
       where: eq(products.status, "pending"),
@@ -769,13 +802,33 @@ export async function approveAllPendingProducts() {
 
     const productIds = pendingProducts.map((product) => product.id);
 
-    await db
-      .update(products)
-      .set({
-        status: "active",
-        updatedAt: new Date().toISOString(),
-      })
-      .where(sql`${products.id} = ANY(${productIds})`);
+    await db.transaction(async (tx) => {
+      await tx
+        .update(products)
+        .set({
+          status: "active",
+          updatedAt: new Date().toISOString(),
+        })
+        .where(inArray(products.id, productIds));
+
+      // One row per store, so each seller's Audit tab shows their own products.
+      const byStore = new Map<string, typeof pendingProducts>();
+      for (const product of pendingProducts) {
+        const key = `${product.sellerId}:${product.storeId}`;
+        byStore.set(key, [...(byStore.get(key) ?? []), product]);
+      }
+      for (const group of byStore.values()) {
+        await writeAdminAudit(tx, {
+          actorId: admin.id,
+          sellerId: group[0]!.sellerId,
+          storeId: group[0]!.storeId,
+          action: "approve_products",
+          before: { status: "pending" },
+          after: { status: "active", products: group.length, productIds: group.map((product) => product.id) },
+          reason: ADMIN_DEFAULT_REASON,
+        });
+      }
+    });
 
     const categoryDeltas = new Map<string, number>();
     for (const snapshot of beforeSnapshots) {
@@ -807,87 +860,6 @@ export async function approveAllPendingProducts() {
     return { success: true, data: { count: pendingProducts.length } };
   } catch (error) {
     console.error("Error approving all pending products:", error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
-    };
-  }
-}
-
-export async function deleteProducts(productIds: string[]) {
-  try {
-    await getAdminUser();
-
-    const beforeSnapshots = await Promise.all(productIds.map(toSnapshot));
-
-    const deletedProducts = await db
-      .delete(products)
-      .where(sql`${products.id} = ANY(${productIds})`)
-      .returning();
-
-    await Promise.all(
-      beforeSnapshots
-        .filter(
-          (s): s is ProductCacheSnapshot & { categoryId: string } =>
-            s !== null && typeof s.categoryId === "string"
-        )
-        .map((snapshot) =>
-          syncCategoryProductCountOnDelete({
-            categoryId: snapshot.categoryId,
-            status: snapshot.status,
-          })
-        )
-    );
-
-    const invalidation = mergeInvalidations(
-      ...beforeSnapshots
-        .filter((s): s is ProductCacheSnapshot => s !== null)
-        .map((snapshot) => invalidateProduct(snapshot, null))
-    );
-    await applyInvalidation(invalidation, { from: "admin", mode: "action" });
-
-    return { success: true, data: deletedProducts };
-  } catch (error) {
-    console.error("Error deleting products:", error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
-    };
-  }
-}
-
-export async function getProductStats() {
-  try {
-    await getAdminUser();
-
-    const stats = await db
-      .select({
-        status: products.status,
-        count: sql<number>`count(*)`,
-      })
-      .from(products)
-      .groupBy(products.status);
-
-    const totalStats = await db
-      .select({
-        totalProducts: sql<number>`count(*)`,
-        activeProducts: sql<number>`count(*) filter (where ${products.status} = 'active')`,
-        pendingProducts: sql<number>`count(*) filter (where ${products.status} = 'pending')`,
-        draftProducts: sql<number>`count(*) filter (where ${products.status} = 'draft')`,
-        rejectedProducts: sql<number>`count(*) filter (where ${products.status} = 'rejected')`,
-        totalRevenue: sql<number>`sum(${products.price})`,
-      })
-      .from(products);
-
-    return {
-      success: true,
-      data: {
-        byStatus: stats,
-        total: totalStats[0],
-      },
-    };
-  } catch (error) {
-    console.error("Error fetching product stats:", error);
     return {
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",

@@ -5,7 +5,10 @@ import { db } from "@workspace/db";
 import { affiliates, coupons, couponUsage } from "@workspace/db";
 import { and, asc, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { applyInvalidation, invalidatePlatformCoupons } from "@workspace/cache";
+import { ADMIN_DEFAULT_REASON, changedFields } from "@workspace/lib/admin";
+import { assertAdminActor, writeAdminAudit } from "@workspace/lib/admin/server";
 import { getAdminUser } from "./auth";
+import { validateAdminAccess } from "@/lib/auth/admin-auth";
 import {
   COUPON_DISCOUNT_TYPES,
   couponInputSchema,
@@ -74,6 +77,29 @@ function failure(error: unknown, fallback: string) {
     error: error instanceof Error ? error.message : fallback,
   };
 }
+
+/** The coupon fields this page edits, for its audit rows. */
+const COUPON_AUDIT_FIELDS = [
+  "code",
+  "name",
+  "description",
+  "discountType",
+  "discountValue",
+  "minimumPurchase",
+  "maximumDiscount",
+  "usageLimit",
+  "perUserLimit",
+  "isOneTimeUse",
+  "isActive",
+  "startsAt",
+  "expiresAt",
+] as const;
+
+const couponAuditValues = (coupon: typeof coupons.$inferSelect) =>
+  Object.fromEntries(COUPON_AUDIT_FIELDS.map((field) => [field, coupon[field]]));
+
+/** Platform coupons have no seller: the audit row names the coupon instead. */
+const couponAuditTarget = (couponId: string) => ({ sellerId: null, targetType: "coupon", targetId: couponId });
 
 async function invalidate() {
   await applyInvalidation(invalidatePlatformCoupons(), {
@@ -183,11 +209,21 @@ function toRow(input: CouponInput) {
 
 export async function createCoupon(input: CouponInput) {
   try {
-    await getAdminUser();
-    const [row] = await db
-      .insert(coupons)
-      .values(toRow(input))
-      .returning({ id: coupons.id });
+    const admin = await validateAdminAccess("canManageSettings");
+    const values = toRow(input);
+    const row = await db.transaction(async (tx) => {
+      await assertAdminActor(tx, admin.id);
+      const [created] = await tx.insert(coupons).values(values).returning();
+      await writeAdminAudit(tx, {
+        actorId: admin.id,
+        ...couponAuditTarget(created!.id),
+        action: "create_coupon",
+        before: {},
+        after: couponAuditValues(created!),
+        reason: ADMIN_DEFAULT_REASON,
+      });
+      return { id: created!.id };
+    });
     await invalidate();
     return { success: true as const, data: row };
   } catch (error) {
@@ -201,12 +237,30 @@ export async function createCoupon(input: CouponInput) {
 
 export async function updateCoupon(couponId: string, input: CouponInput) {
   try {
-    await getAdminUser();
-    const [row] = await db
-      .update(coupons)
-      .set({ ...toRow(input), updatedAt: new Date().toISOString() })
-      .where(and(eq(coupons.id, couponId), isPlatformCoupon))
-      .returning({ id: coupons.id });
+    const admin = await validateAdminAccess("canManageSettings");
+    const values = toRow(input);
+    const row = await db.transaction(async (tx) => {
+      await assertAdminActor(tx, admin.id);
+      const where = and(eq(coupons.id, couponId), isPlatformCoupon);
+      const [previous] = await tx.select().from(coupons).where(where).for("update");
+      const [updated] = await tx
+        .update(coupons)
+        .set({ ...values, updatedAt: new Date().toISOString() })
+        .where(where)
+        .returning();
+      if (!previous || !updated) return null;
+      const change = changedFields(previous, updated, COUPON_AUDIT_FIELDS);
+      if (change) {
+        await writeAdminAudit(tx, {
+          actorId: admin.id,
+          ...couponAuditTarget(updated.id),
+          action: "update_coupon",
+          ...change,
+          reason: ADMIN_DEFAULT_REASON,
+        });
+      }
+      return { id: updated.id };
+    });
     if (!row) return { success: false as const, error: "Coupon not found" };
     await invalidate();
     return { success: true as const, data: row };
@@ -221,12 +275,29 @@ export async function updateCoupon(couponId: string, input: CouponInput) {
 
 export async function setCouponActive(couponId: string, isActive: boolean) {
   try {
-    await getAdminUser();
-    const [row] = await db
-      .update(coupons)
-      .set({ isActive, updatedAt: new Date().toISOString() })
-      .where(and(eq(coupons.id, couponId), isPlatformCoupon))
-      .returning({ id: coupons.id });
+    const admin = await validateAdminAccess("canManageSettings");
+    const row = await db.transaction(async (tx) => {
+      await assertAdminActor(tx, admin.id);
+      const where = and(eq(coupons.id, couponId), isPlatformCoupon);
+      const [previous] = await tx.select().from(coupons).where(where).for("update");
+      const [updated] = await tx
+        .update(coupons)
+        .set({ isActive, updatedAt: new Date().toISOString() })
+        .where(where)
+        .returning();
+      if (!previous || !updated) return null;
+      const change = changedFields(previous, updated, ["isActive"]);
+      if (change) {
+        await writeAdminAudit(tx, {
+          actorId: admin.id,
+          ...couponAuditTarget(updated.id),
+          action: isActive ? "reactivate_coupon" : "deactivate_coupon",
+          ...change,
+          reason: ADMIN_DEFAULT_REASON,
+        });
+      }
+      return { id: updated.id };
+    });
     if (!row) return { success: false as const, error: "Coupon not found" };
     await invalidate();
     return { success: true as const, data: row };
@@ -238,7 +309,7 @@ export async function setCouponActive(couponId: string, isActive: boolean) {
 
 export async function deleteCoupon(couponId: string) {
   try {
-    await getAdminUser();
+    const admin = await validateAdminAccess("canManageSettings");
 
     // Redeemed coupons are referenced by order history; keep them.
     const [usage] = await db
@@ -252,10 +323,23 @@ export async function deleteCoupon(couponId: string) {
       };
     }
 
-    const [row] = await db
-      .delete(coupons)
-      .where(and(eq(coupons.id, couponId), isPlatformCoupon))
-      .returning({ id: coupons.id });
+    const row = await db.transaction(async (tx) => {
+      await assertAdminActor(tx, admin.id);
+      const [deleted] = await tx
+        .delete(coupons)
+        .where(and(eq(coupons.id, couponId), isPlatformCoupon))
+        .returning();
+      if (!deleted) return null;
+      await writeAdminAudit(tx, {
+        actorId: admin.id,
+        ...couponAuditTarget(deleted.id),
+        action: "delete_coupon",
+        before: couponAuditValues(deleted),
+        after: {},
+        reason: ADMIN_DEFAULT_REASON,
+      });
+      return { id: deleted.id };
+    });
     if (!row) return { success: false as const, error: "Coupon not found" };
     await invalidate();
     return { success: true as const, data: row };

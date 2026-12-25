@@ -1,8 +1,9 @@
 import { Badge } from "@workspace/ui/components/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@workspace/ui/components/card";
 import type { SellerAdminPanel } from "./seller-admin.data";
+import { AuditChange } from "../../_components/audit-change";
 import { formatDateTime } from "../sellers.lib";
-import { auditActionLabel, describeChange } from "./seller-admin.lib";
+import { auditActionLabel } from "./seller-admin.lib";
 
 const INTEGRATION_STATUS_CLASSES: Record<string, string> = {
   connected: "bg-green-100 text-green-800 hover:bg-green-100",
@@ -91,9 +92,7 @@ export function SellerAuditCard({ audit }: { audit: SellerAdminPanel["audit"] })
                     {formatDateTime(row.createdAt)} · {row.actorName ?? "deleted admin"}
                   </span>
                 </div>
-                <div className="text-xs text-muted-foreground">
-                  {describeChange(row.before)} → {describeChange(row.after)}
-                </div>
+                <AuditChange before={row.before} after={row.after} />
                 <div className="text-xs">Reason: {row.reason}</div>
               </li>
             ))}

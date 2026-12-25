@@ -23,7 +23,10 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { customDomainPublicHostSql } from "@workspace/lib/storefront/server";
+import { ADMIN_DEFAULT_REASON } from "@workspace/lib/admin";
+import { writeAdminAudit } from "@workspace/lib/admin/server";
 import { getAdminUser } from "./auth";
+import { validateAdminAccess } from "@/lib/auth/admin-auth";
 
 const ABANDONED_DAYS = 7;
 
@@ -529,17 +532,32 @@ export async function getPendingCartById(cartId: string) {
  */
 export async function markCartReminded(cartId: string) {
   try {
-    const { user } = await getAdminUser();
+    const admin = await validateAdminAccess("canManageOrders");
 
-    const [updated] = await db
-      .update(carts)
-      .set({
-        reminderSentAt: sql`now()`,
-        // The auth id may not have a public.users row; keep the FK valid.
-        reminderSentBy: sql`(select ${users.id} from ${users} where ${users.id} = ${user.id})`,
-      })
-      .where(and(eq(carts.id, cartId), isNull(carts.reminderSentAt)))
-      .returning({ reminderSentAt: carts.reminderSentAt });
+    const updated = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(carts)
+        .set({ reminderSentAt: sql`now()`, reminderSentBy: admin.id })
+        .where(and(eq(carts.id, cartId), isNull(carts.reminderSentAt)))
+        .returning({ reminderSentAt: carts.reminderSentAt, storeId: carts.storeId });
+      if (!row) return null;
+
+      const [store] = row.storeId
+        ? await tx.select({ sellerId: stores.sellerId }).from(stores).where(eq(stores.id, row.storeId))
+        : [];
+      await writeAdminAudit(tx, {
+        actorId: admin.id,
+        sellerId: store?.sellerId ?? null,
+        storeId: store ? row.storeId : null,
+        targetType: "cart",
+        targetId: cartId,
+        action: "mark_cart_reminded",
+        before: { reminderSentAt: null },
+        after: { reminderSentAt: row.reminderSentAt },
+        reason: ADMIN_DEFAULT_REASON,
+      });
+      return row;
+    });
 
     if (!updated) {
       const [existing] = await db

@@ -9,6 +9,7 @@ on:
   push:
     branches: [main]
     paths:
+      - "apps/admin/**"
       - "apps/backend/**"
       - "apps/*/app/api/cron/**"
       - "packages/ai/**"
@@ -78,6 +79,9 @@ jobs:
 
       - name: Backend and worker
         run: pnpm --filter backend test
+
+      - name: Admin changes and their audit log
+        run: pnpm --filter admin exec vitest run lib/auth/audited-actions
 
       - name: Bundles
         run: pnpm --filter backend build:node

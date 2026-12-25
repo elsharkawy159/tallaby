@@ -1,8 +1,20 @@
 "use server";
 
 import { db } from "@workspace/db";
-import { orders, orderItems, sellers } from "@workspace/db";
-import { eq, and, desc, sql, gte, lte, like, or, inArray, notInArray } from "drizzle-orm";
+import {
+  affiliateCommissions,
+  orders,
+  orderItems,
+  payments,
+  refunds,
+  sellerPayoutItems,
+  sellers,
+  stores,
+  tallabyPaySales,
+  walletTransactions,
+} from "@workspace/db";
+import { eq, and, desc, sql, gte, inArray, notInArray } from "drizzle-orm";
+import { z } from "zod";
 import { enqueueOutbox } from "@workspace/db/outbox";
 import { toPeriodStats, toStatNumber } from "@/app/(dashboard)/orders/order-stats.lib";
 import { creditSellerOnDelivery } from "@workspace/db/wallet";
@@ -22,108 +34,31 @@ import {
   type OrderDiscountLine,
 } from "@workspace/lib/orders";
 import { revalidatePath } from "next/cache";
+import { ADMIN_DEFAULT_REASON, changedFields } from "@workspace/lib/admin";
+import { assertAdminActor, writeAdminAudit, type Queryable } from "@workspace/lib/admin/server";
 import { getAdminUser } from "./auth";
+import { validateAdminAccess } from "@/lib/auth/admin-auth";
+import {
+  ORDER_DELETE_MAX,
+  orderDeleteBlocker,
+  orderDeleteMessage,
+  type BlockedOrder,
+} from "@/lib/orders/order-delete.lib";
 import { isAdminEditablePaymentMethod } from "@/app/(dashboard)/orders/orders.lib";
 import { orderPricingSchema } from "@/app/(dashboard)/orders/[id]/edit/order-edit.schema";
 
-export async function getAllOrders(params?: {
-  status?: string;
-  paymentStatus?: string;
-  dateFrom?: Date;
-  dateTo?: Date;
-  search?: string;
-  limit?: number;
-  offset?: number;
-}) {
-  try {
-    await getAdminUser(); // Verify admin access
-
-    const conditions = [];
-
-    if (params?.status) {
-      conditions.push(eq(orders.status, params.status as any));
-    }
-
-    if (params?.paymentStatus) {
-      conditions.push(eq(orders.paymentStatus, params.paymentStatus as any));
-    }
-
-    if (params?.dateFrom) {
-      conditions.push(gte(orders.createdAt, params.dateFrom.toISOString()));
-    }
-
-    if (params?.dateTo) {
-      conditions.push(lte(orders.createdAt, params.dateTo.toISOString()));
-    }
-
-    if (params?.search) {
-      conditions.push(
-        or(
-          like(orders.orderNumber, `%${params.search}%`),
-          like(orders.id, `%${params.search}%`)
-        )
-      );
-    }
-
-    const ordersList = await db.query.orders.findMany({
-      where: conditions.length > 0 ? and(...conditions) : undefined,
-      with: {
-        user: {
-          columns: {
-            fullName: true,
-            email: true,
-            phone: true,
-          },
-        },
-        orderItems: {
-          with: {
-            product: {
-              columns: {
-                sku: true,
-                images: true,
-              },
-              with: {
-                productTranslations: {
-                  columns: {
-                    title: true,
-                    locale: true,
-                  },
-                },
-              },
-            },
-            seller: {
-              columns: {
-                businessName: true,
-                displayName: true,
-              },
-            },
-          },
-        },
-        payments: true,
-        shipments: true,
-      },
-      orderBy: [desc(orders.createdAt)],
-      limit: params?.limit || 50,
-      offset: params?.offset || 0,
-    });
-
-    const totalCount = await db
-      .select({ count: sql`count(*)` })
-      .from(orders)
-      .where(conditions.length > 0 ? and(...conditions) : undefined);
-
-    return {
-      success: true,
-      data: ordersList,
-      totalCount: Number(totalCount[0].count),
-    };
-  } catch (error) {
-    console.error("Error fetching orders:", error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
-    };
+/** Where an order's audit row belongs: its store's seller, or a marketplace order's only seller (none when several sold in it). */
+async function orderAuditScope(q: Queryable, order: { id: string; storeId: string | null }) {
+  const target = { targetType: "order", targetId: order.id };
+  if (order.storeId) {
+    const [store] = await q.select({ sellerId: stores.sellerId }).from(stores).where(eq(stores.id, order.storeId));
+    if (store) return { ...target, sellerId: store.sellerId, storeId: order.storeId };
   }
+  const itemSellers = await q
+    .selectDistinct({ sellerId: orderItems.sellerId })
+    .from(orderItems)
+    .where(eq(orderItems.orderId, order.id));
+  return { ...target, sellerId: itemSellers.length === 1 ? itemSellers[0]!.sellerId : null, storeId: null };
 }
 
 export async function getOrderById(orderId: string) {
@@ -185,7 +120,7 @@ export async function updateOrderStatus(
     | "returned"
 ) {
   try {
-    await getAdminUser(); // Verify admin access
+    const admin = await validateAdminAccess("canManageOrders");
 
     // Wrapped in a transaction so the order row and the affiliate-commission
     // side effect (earn/reverse/cancel) commit or roll back together — this
@@ -204,6 +139,12 @@ export async function updateOrderStatus(
         : null;
     let messagesSaved = false;
     const updatedOrder = await db.transaction(async (tx) => {
+      const [previous] = await tx
+        .select({ status: orders.status })
+        .from(orders)
+        .where(eq(orders.id, orderId))
+        .for("update");
+
       const [row] = await tx
         .update(orders)
         .set({
@@ -249,6 +190,17 @@ export async function updateOrderStatus(
         await cancelPendingAffiliateCommission(tx, orderId);
       }
 
+      const change = previous && changedFields(previous, row, ["status"]);
+      if (change) {
+        await writeAdminAudit(tx, {
+          actorId: admin.id,
+          ...(await orderAuditScope(tx, row)),
+          action: "set_order_status",
+          ...change,
+          reason: ADMIN_DEFAULT_REASON,
+        });
+      }
+
       messagesSaved = await enqueueOutbox(
         tx,
         orderStatusJobs({ orderId, storeId: row.storeId ?? null }, { email: emailEvent, cancelledBy: "system", whatsApp: whatsAppEvent }),
@@ -284,7 +236,7 @@ export async function updateOrderPaymentStatus(
     | "partially_refunded"
 ) {
   try {
-    const adminUser = await getAdminUser(); // Verify admin access
+    const admin = await validateAdminAccess("canManageOrders");
 
     const previousOrder = await db.query.orders.findFirst({
       where: eq(orders.id, orderId),
@@ -303,17 +255,37 @@ export async function updateOrderPaymentStatus(
       };
     }
 
-    const updatedOrder = await db
-      .update(orders)
-      .set({
-        paymentStatus,
-        updatedAt: new Date().toISOString(),
-        ...(paymentStatus === "paid"
-          ? { paidAt: new Date().toISOString() }
-          : {}),
-      })
-      .where(eq(orders.id, orderId))
-      .returning();
+    const updatedOrder = await db.transaction(async (tx) => {
+      const [previous] = await tx
+        .select({ paymentStatus: orders.paymentStatus })
+        .from(orders)
+        .where(eq(orders.id, orderId))
+        .for("update");
+
+      const rows = await tx
+        .update(orders)
+        .set({
+          paymentStatus,
+          updatedAt: new Date().toISOString(),
+          ...(paymentStatus === "paid"
+            ? { paidAt: new Date().toISOString() }
+            : {}),
+        })
+        .where(eq(orders.id, orderId))
+        .returning();
+
+      const change = previous && rows[0] && changedFields(previous, rows[0], ["paymentStatus"]);
+      if (change) {
+        await writeAdminAudit(tx, {
+          actorId: admin.id,
+          ...(await orderAuditScope(tx, rows[0]!)),
+          action: "set_order_payment_status",
+          ...change,
+          reason: ADMIN_DEFAULT_REASON,
+        });
+      }
+      return rows;
+    });
 
     if (!updatedOrder.length) {
       throw new Error("Order not found");
@@ -323,7 +295,7 @@ export async function updateOrderPaymentStatus(
     // re-save of an already-paid order never double-fulfills.
     if (paymentStatus === "paid" && previousOrder.paymentStatus !== "paid") {
       const fulfillment = await fulfillDigitalOrderItems(orderId, {
-        actorUserId: adminUser.user?.id,
+        actorUserId: admin.id,
       });
       if (!fulfillment.success) {
         console.error(
@@ -356,7 +328,7 @@ export async function updateOrderPaymentStatus(
  */
 export async function updateOrderPricing(orderId: string, input: unknown) {
   try {
-    const adminUser = await getAdminUser(); // Verify admin access
+    const admin = await validateAdminAccess("canManageOrders");
 
     const parsed = orderPricingSchema.safeParse(input);
     if (!parsed.success) {
@@ -485,6 +457,19 @@ export async function updateOrderPricing(orderId: string, input: unknown) {
       : [];
 
     const updated = await db.transaction(async (tx) => {
+      const [previous] = await tx
+        .select({
+          subtotal: orders.subtotal,
+          shippingCost: orders.shippingCost,
+          tax: orders.tax,
+          discountAmount: orders.discountAmount,
+          totalAmount: orders.totalAmount,
+          notes: orders.notes,
+        })
+        .from(orders)
+        .where(eq(orders.id, orderId))
+        .for("update");
+
       for (const item of itemUpdates) {
         await tx
           .update(orderItems)
@@ -519,7 +504,7 @@ export async function updateOrderPricing(orderId: string, input: unknown) {
               ...previousEdits,
               {
                 at: now,
-                by: adminUser.user?.id ?? null,
+                by: admin.id,
                 previousTotal: existing.totalAmount,
                 newTotal: formatDecimal(totalAmount),
                 manualTotal: parsed.data.totalAmount != null,
@@ -530,6 +515,31 @@ export async function updateOrderPricing(orderId: string, input: unknown) {
         })
         .where(eq(orders.id, orderId))
         .returning();
+
+      const change =
+        previous &&
+        row &&
+        changedFields(previous, row, ["subtotal", "shippingCost", "tax", "discountAmount", "totalAmount"]);
+      const itemPrices = itemUpdates.flatMap((item, index) => {
+        const before = existing.orderItems[index]!.price;
+        return Number(before) === Number(item.price) ? [] : [{ id: item.id, before, after: item.price }];
+      });
+      // The notes can hold a customer's phone or address, so only the fact that they changed is kept.
+      const notesChanged = previous && row && (previous.notes ?? "") !== (row.notes ?? "");
+      if (row && (change || itemPrices.length > 0 || notesChanged)) {
+        const prices = (side: "before" | "after") =>
+          itemPrices.length > 0
+            ? { itemPrices: Object.fromEntries(itemPrices.map((item) => [item.id, item[side]])) }
+            : {};
+        await writeAdminAudit(tx, {
+          actorId: admin.id,
+          ...(await orderAuditScope(tx, row)),
+          action: "update_order_pricing",
+          before: { ...change?.before, ...prices("before") },
+          after: { ...change?.after, ...prices("after"), ...(notesChanged ? { notes: "changed" } : {}) },
+          reason: ADMIN_DEFAULT_REASON,
+        });
+      }
 
       return row;
     });
@@ -647,16 +657,85 @@ export async function getOrderStats() {
   }
 }
 
-export async function deleteOrders(orderIds: string[]) {
+/**
+ * Deletes cancelled or test orders that no money row points at (order-delete.lib.ts).
+ * All or nothing: one blocked order and none are deleted. The row lock also stops a
+ * payment, refund or wallet entry from being added to an order while it is checked.
+ */
+export async function deleteOrders(
+  orderIds: string[],
+): Promise<{ success: true; data: { count: number } } | { success: false; error: string; blocked?: BlockedOrder[] }> {
   try {
-    await getAdminUser(); // Verify admin access
+    const admin = await validateAdminAccess("canManageUsers");
 
-    const deletedOrders = await db
-      .delete(orders)
-      .where(sql`${orders.id} = ANY(${orderIds})`)
-      .returning();
+    const parsed = z.array(z.string().uuid()).min(1).max(ORDER_DELETE_MAX).safeParse(orderIds);
+    if (!parsed.success) {
+      return { success: false, error: `Select between 1 and ${ORDER_DELETE_MAX} orders to delete.` };
+    }
+    const ids = [...new Set(parsed.data)];
 
-    return { success: true, data: deletedOrders };
+    return await db.transaction(async (tx) => {
+      await assertAdminActor(tx, admin.id);
+
+      const rows = await tx
+        .select({
+          id: orders.id,
+          orderNumber: orders.orderNumber,
+          status: orders.status,
+          paymentStatus: orders.paymentStatus,
+          depositStatus: orders.depositStatus,
+          totalAmount: orders.totalAmount,
+          currency: orders.currency,
+          isTest: orders.isTest,
+          storeId: orders.storeId,
+        })
+        .from(orders)
+        .where(inArray(orders.id, ids))
+        .orderBy(orders.id)
+        .for("update");
+      if (rows.length !== ids.length) {
+        return { success: false as const, error: "Some of these orders no longer exist. Refresh the page and try again." };
+      }
+
+      // Read after the lock, so nothing that landed just before it is missed.
+      const withMoney = new Set<string | null>();
+      for (const table of [walletTransactions, payments, refunds, sellerPayoutItems, tallabyPaySales]) {
+        const found = await tx.selectDistinct({ orderId: table.orderId }).from(table).where(inArray(table.orderId, ids));
+        for (const row of found) withMoney.add(row.orderId);
+      }
+      // Commissions that reached an affiliate's wallet; pending and cancelled ones never moved money.
+      const commissions = await tx
+        .selectDistinct({ orderId: affiliateCommissions.orderId })
+        .from(affiliateCommissions)
+        .where(and(inArray(affiliateCommissions.orderId, ids), inArray(affiliateCommissions.status, ["earned", "reversed"])));
+      for (const row of commissions) withMoney.add(row.orderId);
+
+      const blocked = rows.flatMap((row): BlockedOrder[] => {
+        const blocker = orderDeleteBlocker({ ...row, hasMoneyRows: withMoney.has(row.id) });
+        return blocker ? [{ orderNumber: row.orderNumber, blocker }] : [];
+      });
+      if (blocked.length > 0) return { success: false as const, error: orderDeleteMessage(blocked), blocked };
+
+      for (const row of rows) {
+        await writeAdminAudit(tx, {
+          actorId: admin.id,
+          ...(await orderAuditScope(tx, row)),
+          action: "delete_order",
+          before: {
+            orderNumber: row.orderNumber,
+            status: row.status,
+            totalAmount: row.totalAmount,
+            currency: row.currency,
+            storeId: row.storeId,
+          },
+          after: {},
+          reason: ADMIN_DEFAULT_REASON,
+        });
+      }
+      await tx.delete(orders).where(inArray(orders.id, ids));
+
+      return { success: true as const, data: { count: rows.length } };
+    });
   } catch (error) {
     console.error("Error deleting orders:", error);
     return {

@@ -1,7 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@workspace/ui/components/alert-dialog";
 import { Button } from "@workspace/ui/components/button";
 import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
 import { Trash2 } from "lucide-react";
@@ -39,6 +48,9 @@ export const OrdersClientWrapper = ({
   const router = useRouter();
   const url = useTableUrlState();
   const [isRefreshing, startRefresh] = useTransition();
+  const [deleting, setDeleting] = useState<{ orders: Order[]; clearSelection: () => void } | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const refresh = useCallback(() => {
     startRefresh(() => router.refresh());
@@ -89,28 +101,30 @@ export const OrdersClientWrapper = ({
     }
   };
 
-  const handleDeleteSelected = async (
-    selected: Order[],
-    clearSelection: () => void
-  ) => {
-    const confirmed = window.confirm(
-      `Delete ${selected.length} order${selected.length === 1 ? "" : "s"}? This cannot be undone.`
-    );
-    if (!confirmed) return;
-
+  const handleDelete = async () => {
+    if (!deleting) return;
+    setIsDeleting(true);
     try {
-      const result = await deleteOrders(selected.map((order) => order.id));
+      const result = await deleteOrders(deleting.orders.map((order) => order.id));
       if (result.success) {
-        toast.success(`${selected.length} orders deleted successfully`);
-        clearSelection();
+        toast.success(`${result.data.count} ${result.data.count === 1 ? "order" : "orders"} deleted`);
+        deleting.clearSelection();
+        setDeleting(null);
         refresh();
       } else {
-        toast.error(result.error || "Failed to delete orders");
+        setDeleteError(result.error);
       }
     } catch {
-      toast.error("Failed to delete orders");
+      setDeleteError("The orders could not be deleted. Try again.");
+    } finally {
+      setIsDeleting(false);
     }
   };
+
+  const deletingLabel =
+    deleting?.orders.length === 1
+      ? `order ${deleting.orders[0]!.orderNumber}`
+      : `${deleting?.orders.length ?? 0} orders`;
 
   const handleOrderAction = useCallback(
     async (orderId: string, action: string) => {
@@ -213,13 +227,36 @@ export const OrdersClientWrapper = ({
           <Button
             variant="destructive"
             size="sm"
-            onClick={() => handleDeleteSelected(selected, clearSelection)}
+            onClick={() => {
+              setDeleteError(null);
+              setDeleting({ orders: selected, clearSelection });
+            }}
           >
             <Trash2 className="mr-2 h-4 w-4" />
             Delete selected
           </Button>
         )}
       />
+
+      <AlertDialog open={Boolean(deleting)} onOpenChange={(open) => !open && !isDeleting && setDeleting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{deleteError ? "No orders were deleted" : `Delete ${deletingLabel}?`}</AlertDialogTitle>
+            <AlertDialogDescription className="max-h-60 overflow-y-auto whitespace-pre-line [overflow-wrap:anywhere]">
+              {deleteError ??
+                "This can't be undone. Only cancelled or test orders with no payment, refund or wallet record can be deleted. If one of them can't be, none are."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>{deleteError ? "Close" : "Keep"}</AlertDialogCancel>
+            {!deleteError && (
+              <Button variant="destructive" onClick={handleDelete} disabled={isDeleting}>
+                {isDeleting ? "Deleting…" : "Delete"}
+              </Button>
+            )}
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

@@ -24,8 +24,11 @@ import {
   users,
 } from "@workspace/db";
 import { AFFILIATE_COMMISSION_RATE } from "@workspace/db/affiliates";
+import { ADMIN_DEFAULT_REASON, changedFields } from "@workspace/lib/admin";
+import { assertAdminActor, writeAdminAudit } from "@workspace/lib/admin/server";
 
 import { getAdminUser } from "./auth";
+import { validateAdminAccess } from "@/lib/auth/admin-auth";
 
 /**
  * Admin affiliate program administration.
@@ -61,7 +64,7 @@ function handleError(scope: string, error: unknown): AdminAffiliateResult<never>
 
   if (
     message === "User not authenticated" ||
-    message === "Insufficient permissions" ||
+    message.startsWith("Insufficient permissions") ||
     message === "Account not verified" ||
     message === "User profile not found"
   ) {
@@ -614,20 +617,33 @@ export async function setAffiliateStatus(input: {
   status: "active" | "inactive";
 }): Promise<AdminAffiliateResult<undefined>> {
   try {
-    await getAdminUser();
+    const admin = await validateAdminAccess("canManageSettings");
 
     const parsed = setStatusSchema.safeParse(input);
     if (!parsed.success) return failure("Invalid request");
 
     const updated = await db.transaction(async (tx) => {
+      await assertAdminActor(tx, admin.id);
+
+      const [previous] = await tx
+        .select({ status: affiliates.status })
+        .from(affiliates)
+        .where(eq(affiliates.id, parsed.data.affiliateId))
+        .for("update");
+
       const [affiliate] = await tx
         .update(affiliates)
         .set({ status: parsed.data.status, updatedAt: new Date().toISOString() })
         .where(eq(affiliates.id, parsed.data.affiliateId))
         .returning({ couponId: affiliates.couponId });
 
-      if (!affiliate) return false;
+      if (!previous || !affiliate) return false;
 
+      const [coupon] = await tx
+        .select({ isActive: coupons.isActive })
+        .from(coupons)
+        .where(eq(coupons.id, affiliate.couponId))
+        .for("update");
       await tx
         .update(coupons)
         .set({
@@ -635,6 +651,23 @@ export async function setAffiliateStatus(input: {
           updatedAt: new Date().toISOString(),
         })
         .where(eq(coupons.id, affiliate.couponId));
+
+      const change = changedFields(
+        { status: previous.status, couponActive: Boolean(coupon?.isActive) },
+        { status: parsed.data.status, couponActive: parsed.data.status === "active" },
+        ["status", "couponActive"]
+      );
+      if (change) {
+        await writeAdminAudit(tx, {
+          actorId: admin.id,
+          sellerId: null,
+          targetType: "affiliate",
+          targetId: parsed.data.affiliateId,
+          action: "set_affiliate_status",
+          ...change,
+          reason: ADMIN_DEFAULT_REASON,
+        });
+      }
 
       return true;
     });
