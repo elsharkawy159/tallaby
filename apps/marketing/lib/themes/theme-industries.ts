@@ -12,6 +12,7 @@ export const INDUSTRY_COLLECTIONS: Record<IndustryCode, string> = {
   sp: "sports",
   au: "cars",
   ac: "phone-accessories",
+  di: "digital-products",
   ge: "more",
   la: "landing-pages",
 };

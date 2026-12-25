@@ -106,7 +106,8 @@
           "health": "health",
           "pets": "pet supplies",
           "auto": "car accessories",
-          "handmade": "handmade and gifts"
+          "handmade": "handmade and gifts",
+          "digital-products": "digital products"
         }
       },
       "marquee": [

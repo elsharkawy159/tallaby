@@ -37,6 +37,7 @@ Rules enforced by `editions/niche-templates.test.ts`: a template is in at most o
 | sweets | 4 | oriental-sweets → `halawa`; chocolate-cakes → `roast`; coffee-beans → `bunn`; dates-nuts → `grocery-luxe` (all own) |
 | kids | 4 | toys → `farha`; baby-essentials → `bambino`; kids-gifts → `hadaya`; school-supplies → `kids-bold` (all own) |
 | sports | 6 | gym-fitness → `core`; football → `koora`; running → `stride`; cycling → `darraga`; outdoor-camping → `basecamp`; yoga → `yoga` (all own) |
+| digital-products | 1 | digital-games → `kotshena` native (2026-12-25, F-157; drawn covers, not photos) |
 | health | 3 | vitamins-supplements → `nada`; pharmacy-care → `ward`; medical-devices → `beauty-luxe` (all own) |
 | pets | 3 | pet-food → `grocery-warm`; pet-accessories → `kids-warm`; fish-birds → `sabaha` (all own) |
 | auto | 6 | car-accessories → `garage`; car-care → `garagy`; tyres-batteries → `tyre`; motorcycle → `moto`; car-interior → `zeina`; ev-charging → `kahraba` (all own) |

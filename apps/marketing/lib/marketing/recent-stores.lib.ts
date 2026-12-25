@@ -30,6 +30,7 @@ export const STORE_INDUSTRY_NAMES = {
   pets: { en: "Pets", ar: "حيوانات أليفة" },
   auto: { en: "Car Accessories", ar: "إكسسوارات سيارات" },
   handmade: { en: "Handmade & Gifts", ar: "هاند ميد وهدايا" },
+  "digital-products": { en: "Digital products", ar: "منتجات رقمية" },
 } as const;
 
 export type StoreIndustryId = keyof typeof STORE_INDUSTRY_NAMES;

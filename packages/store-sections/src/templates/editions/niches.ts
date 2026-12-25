@@ -649,6 +649,13 @@ const ROWS: readonly Row[] = [
     "art supplies, art supply, art store, artist supplies, painting supplies, drawing supplies, acrylic paint, acrylics, watercolor, watercolour, oil paint, gouache, paint brushes, artist brushes, canvas, canvases, sketchbook, easel, charcoal, palette knife",
     "alwan",
   ],
+  // ── digital products (F-157) ──
+  [
+    "digital-games", "digital-products", "ألعاب وملفات رقمية", "Digital games & files",
+    "ألعاب رقمية, العاب ديجيتال, ألعاب كابلز, ألعاب أزواج, العاب للمتزوجين, ألعاب أسئلة, بطاقات أسئلة, كروت أسئلة, ألعاب للطباعة, ملفات رقمية, ملفات pdf, ملفات للطباعة, منتجات ديجيتال, كتب إلكترونية, كتاب إلكتروني, بلانر رقمي, قوالب جاهزة",
+    "digital games, digital game, digital product, digital downloads, digital files, pdf, pdf games, couple games, couples games, question cards, printable, printables, printable games, ebook, ebooks, e-book, e-books, digital planner, templates",
+    "kotshena",
+  ],
 ];
 
 export const NICHES: readonly Niche[] = ROWS.map(([id, industry, ar, en, keywordsAr, keywordsEn]) => ({
@@ -693,4 +700,5 @@ export const NICHE_INDUSTRY_NAMES: Readonly<Record<string, readonly string[]>> =
   pets: ["Pets", "حيوانات أليفة"],
   auto: ["Car Accessories", "إكسسوارات سيارات"],
   handmade: ["Handmade & Gifts", "هاند ميد وهدايا"],
+  "digital-products": ["Digital products", "منتجات رقمية"],
 };

@@ -160,6 +160,8 @@ export const NICHE_TEMPLATES: readonly NicheTemplate[] = [
   { niche: "stationery", template: "doodle", status: "own" }, // a kids template
   { niche: "kids-books", template: "kids-luxe", status: "own" }, // a kids template
   { niche: "art-supplies", template: "alwan", status: "ready" }, // native, Liquid (F-148i)
+  // ── digital products ──
+  { niche: "digital-games", template: "kotshena", status: "ready" }, // native, Liquid (F-157)
 ];
 
 /**
@@ -243,6 +245,7 @@ export const SWITCHED_INDUSTRIES: ReadonlySet<string> = new Set<string>([
   "auto",
   "handmade",
   "books",
+  "digital-products",
 ]);
 
 /** A row a gallery shows: its pack drawn (or native), or the template's own content until the pack is built. */

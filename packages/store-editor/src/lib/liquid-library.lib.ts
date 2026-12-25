@@ -107,6 +107,7 @@ export const INDUSTRY_ENTRIES: Readonly<Record<string, readonly string[]>> = {
   health: ["hero-split", "categories-circles", "products-grid", "features-trust-band", "faq-classic", "contact-whatsapp", "testimonials-classic", "newsletter-classic"],
   pets: ["hero-split", "categories-circles", "products-grid", "testimonials-photos", "features-trust-band", "faq-classic", "newsletter-classic", "contact-whatsapp"],
   auto: ["hero-carousel", "categories-tiles", "products-grid", "finder-use", "brands-row", "features-trust-band", "faq-classic", "contact-whatsapp"],
+  "digital-products": ["hero-split", "categories-tiles", "products-grid", "steps", "features-trust-band", "testimonials-classic", "faq-classic", "newsletter-classic"],
   handmade: ["hero-split", "categories-tiles", "products-grid", "about-classic", "gallery-polaroids", "testimonials-photos", "newsletter-classic", "contact-whatsapp"],
 };
 

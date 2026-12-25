@@ -6,6 +6,7 @@ import {
   Check,
   Coffee,
   CookingPot,
+  Download,
   Dumbbell,
   Footprints,
   Gem,
@@ -44,6 +45,7 @@ const INDUSTRY_ICONS: Record<string, LucideIcon> = {
   pets: PawPrint,
   auto: Car,
   handmade: Gift,
+  "digital-products": Download,
 };
 
 /**

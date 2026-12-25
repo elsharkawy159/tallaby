@@ -37,6 +37,8 @@ export const STORE_INDUSTRIES: readonly StoreIndustry[] = [
   { id: "pets", en: "Pets", ar: "حيوانات أليفة", queries: ["pets", "dog", "cat", "pet supplies"] },
   { id: "auto", en: "Car Accessories", ar: "إكسسوارات سيارات", queries: ["car accessories", "car interior", "automotive"] },
   { id: "handmade", en: "Handmade & Gifts", ar: "هاند ميد وهدايا", queries: ["handmade crafts", "gifts", "gift box", "pottery"] },
+  // The names of the signup catalogue's entry, so a store that picked it there before 2026-12-25 already belongs here (F-157).
+  { id: "digital-products", en: "Digital products", ar: "منتجات رقمية", queries: ["playing cards", "tablet screen", "notebook planner", "board game"] },
 ];
 
 /** Searches when the store has no category we can use. */
@@ -88,6 +90,7 @@ export const RELATED_INDUSTRIES: Readonly<Record<string, readonly string[]>> = {
   auto: ["electronics", "mobile-accessories", "sports"],
   pets: ["home", "food", "kids"],
   handmade: ["home", "jewelry", "fashion", "sweets"],
+  "digital-products": ["books", "kids"],
 };
 
 /**

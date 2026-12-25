@@ -89,6 +89,7 @@
       "sp": "Sports",
       "au": "Cars",
       "ac": "Phone accessories",
+      "di": "Digital products",
       "ge": "Other industries",
       "la": "Landing pages"
     },
@@ -275,6 +276,11 @@
         "title": "Themes for other industries",
         "metaTitle": "Free themes for gifts, books and more",
         "text": "For books, gifts, candles and handmade work, plus a theme that suits any shop."
+      },
+      "digital-products": {
+        "title": "Themes for digital products",
+        "metaTitle": "Free themes for digital products and PDFs",
+        "text": "For digital games, PDFs, e-books and printables."
       },
       "landing-pages": {
         "title": "Landing pages for one product",

@@ -326,7 +326,7 @@ export const INDUSTRY_CATALOG: readonly CatalogIndustry[] = [
   e("3d-printing", "طباعة ثلاثية الأبعاد", "3D printing", "printer", null, "طباعة ثلاثية|ثري دي|3d|3d printing"),
 
   // ── Digital, education and services ──
-  e("digital-products", "منتجات رقمية", "Digital products", "download", null, "ديجيتال|رقمي|ملفات|digital|downloads|digital products"),
+  s("digital-products", "download", "ديجيتال|رقمي|ملفات|digital|downloads|digital products"),
   e("online-courses", "كورسات أونلاين", "Online courses", "graduation", null, "كورس|كورسات|دورات|دورة|تعليم|courses|education|training|e-learning"),
   e("tutoring", "دروس خصوصية", "Tutoring", "graduation", null, "مدرس|دروس|مدرس خصوصي|tutor|tutoring|lessons"),
   e("language-courses", "تعليم لغات", "Language courses", "graduation", null, "لغات|انجليزي|انجليزية|english|languages|ielts"),

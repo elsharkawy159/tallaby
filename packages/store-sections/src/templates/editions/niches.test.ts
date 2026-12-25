@@ -16,17 +16,18 @@ const SHARED_KEYWORDS: Record<string, string[]> = {
 };
 
 describe("niche list", () => {
-  it("has the 83 niches of the plan the four of 2026-12-05, womens-boutique (2026-12-08) and the eight of F-148i (2026-12-16), each id once", () => {
-    expect(NICHES).toHaveLength(96);
-    expect(new Set(NICHES.map((niche) => niche.id)).size).toBe(96);
+  it("has the 83 niches of the plan the four of 2026-12-05, womens-boutique (2026-12-08) the eight of F-148i (2026-12-16) and digital-games (2026-12-25), each id once", () => {
+    expect(NICHES).toHaveLength(97);
+    expect(new Set(NICHES.map((niche) => niche.id)).size).toBe(97);
     for (const niche of NICHES) expect(niche.id).toMatch(/^[a-z]+(-[a-z]+)*$/);
   });
 
   it("puts every niche in a known industry, and every industry has niches", () => {
     const industries = Object.keys(NICHE_INDUSTRY_NAMES);
-    expect(industries).toHaveLength(17);
+    expect(industries).toHaveLength(18);
     for (const niche of NICHES) expect(industries, niche.id).toContain(niche.industry);
-    for (const industry of industries) expect(nichesOfIndustry(industry).length, industry).toBeGreaterThanOrEqual(3);
+    // Digital products started with one niche (2026-12-25).
+    for (const industry of industries) expect(nichesOfIndustry(industry).length, industry).toBeGreaterThanOrEqual(industry === "digital-products" ? 1 : 3);
     expect(nichesOfIndustry("jewelry").map((niche) => niche.id)).toEqual(["glasses", "watches", "gold-jewelry", "silver-jewelry", "fashion-jewelry", "hair-accessories", "belts-wallets"]);
     expect(nichesOfIndustry("nothing")).toEqual([]);
   });
@@ -87,6 +88,6 @@ describe("niche list", () => {
     expect(NICHE_LOOKS.dresses).toEqual(["fashion-luxe", "vella", "kasr"]);
     // 197 editions in the plan (§2.2 totals); mahr and jewelry-bold left with the accessories switch, and 32 more
     // templates with the switch of every other industry (2026-11-12): 172 looks left; yasmin, noura, dafa and mihna added (2026-12-05), jouri (2026-12-08).
-    expect(Object.values(NICHE_LOOKS).reduce((sum, looks) => sum + looks.length, 0)).toBe(185);
+    expect(Object.values(NICHE_LOOKS).reduce((sum, looks) => sum + looks.length, 0)).toBe(186);
   });
 });

@@ -38,6 +38,7 @@ export const INDUSTRY_COVERS: Record<IndustryCode, string> = {
   sp: "stride",
   au: "garagy",
   ac: "volt",
+  di: "kotshena",
   ge: "gifts-luxe",
   la: "khodra",
 };

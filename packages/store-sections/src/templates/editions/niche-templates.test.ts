@@ -58,8 +58,8 @@ function switchProblems(industry: string, rows: readonly NicheTemplate[] = NICHE
 }
 
 describe("NICHE_TEMPLATES", () => {
-  it("has one row per niche: the 30 of wave 1, the 53 of waves 2–13 the four of 2026-12-05, womens-boutique (2026-12-08) and the eight of F-148i (2026-12-16)", () => {
-    expect(NICHE_TEMPLATES).toHaveLength(96);
+  it("has one row per niche: the 30 of wave 1, the 53 of waves 2–13 the four of 2026-12-05, womens-boutique (2026-12-08) the eight of F-148i (2026-12-16) and digital-games (2026-12-25)", () => {
+    expect(NICHE_TEMPLATES).toHaveLength(97);
     expect(NICHE_TEMPLATES.map((row) => row.niche).sort()).toEqual(NICHES.map((niche) => niche.id).sort());
     // Every row can be shown: no niche waits for a template.
     expect(NICHE_TEMPLATES.filter((row) => row.status === "pending").map((row) => row.niche)).toEqual([]);
@@ -69,7 +69,7 @@ describe("NICHE_TEMPLATES", () => {
     const served = [...NICHE_TEMPLATES.map((row) => row.template), ...Object.values(NICHE_ALTERNATES).flat()];
     // Landing themes are a separate kind with their own list (`LANDING_TEMPLATES`, landing-templates.test.ts).
     expect(CODE_TEMPLATES.filter((t) => t.key !== CLASSIC_KEY && t.category !== LANDING_CATEGORY && !served.includes(t.key)).map((t) => t.key)).toEqual([]);
-    expect(CODE_TEMPLATES).toHaveLength(120);
+    expect(CODE_TEMPLATES).toHaveLength(121);
     // A template borrowed from another industry moved to its niche's, so the niche's tab lists it.
     // kasr moved from fashion to shoes & bags with its Liquid theme (2026-12-15): no exception left.
     for (const row of NICHE_TEMPLATES) {
@@ -113,7 +113,7 @@ describe("NICHE_TEMPLATES", () => {
 
   it("marks a row with no pack ready only when it is native; the others show the template's own content", () => {
     // Native rows (plan §2): the template's own content is already the niche.
-    const native = ["modest-wear", "silver-jewelry", "wearables", "flowers-bouquets", "womens-tops", "winter-wear", "uniforms-scrubs", "womens-boutique", "homemade-food", "prayer-essentials", "tools-hardware", "home-cleaning", "swimwear", "fabrics-sewing", "art-supplies", "water-filters"];
+    const native = ["modest-wear", "silver-jewelry", "wearables", "flowers-bouquets", "womens-tops", "winter-wear", "uniforms-scrubs", "womens-boutique", "homemade-food", "prayer-essentials", "tools-hardware", "home-cleaning", "swimwear", "fabrics-sewing", "art-supplies", "water-filters", "digital-games"];
     for (const row of NICHE_TEMPLATES.filter((r) => !r.edition && r.status === "ready")) expect(native).toContain(row.niche);
     // "own": no pack yet, so never an edition.
     for (const row of NICHE_TEMPLATES.filter((r) => r.status === "own")) expect(row.edition, row.niche).toBeUndefined();

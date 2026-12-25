@@ -130,6 +130,7 @@ import { KHUZAMA } from "./khuzama";
 import { MAHD } from "./mahd";
 import { RAZAZ } from "./razaz";
 import { LIWAN } from "./liwan";
+import { KOTSHENA } from "./kotshena";
 import { KHODRA } from "./khodra";
 import { isLiquidConfig } from "./_liquid";
 import { templateRefConfig } from "./ref-config";
@@ -169,6 +170,8 @@ export const LIBRARY_TEMPLATES: readonly TemplateDefinition[] = [STREETWEAR, KAS
   TABKHA, SAKINA, IDDA, NAZAFA, MAWJA, KHAYT, ALWAN, SAFI,
   // Alternates of high-demand niches (NICHE_ALTERNATES; docs/superpowers/specs/2026-12-16-demand-led-themes.md).
   TIRAZ, SIBGHA, BURUM, DUHA, SIYYAN, HAFFA, KHUSLA, RIWAQ, HINDAM, ANBAR, GHASOOL, MIRAH, ISHARA, WAMDA, GHILAF, HIBR, BUQJA, SINNARA, KHUZAMA, MAHD, RAZAZ, LIWAN,
+  // Digital products (ROADMAP F-157, 2026-12-25): games and files sold as downloads.
+  KOTSHENA,
   // Landing themes: one-product home pages in Liquid, a separate kind with their own gallery tab (ROADMAP F-132, `LANDING_TEMPLATES`).
   KHODRA,
 ];

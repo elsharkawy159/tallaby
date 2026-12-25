@@ -4500,6 +4500,12 @@ Ingredients (top-down, each alone on a soft cream background, centred, the same 
 
 ---
 
+## Wave 16: digital products (2026-12-25)
+
+### digital-games, template `kotshena` — done 2026-12-25 (drawn as vector art, checked by eye, uploaded)
+
+A file has nothing to photograph, so its 18 covers, `scene-tile-1..6` and `scene-about` are drawn by `.editions-inbox/17-digital/draw.mjs`: cards, sheets, books and phones with a thick ink outline on flat burgundy, mustard, rose, sky, mint and red. No lettering, people or logos. No image is missing.
+
 ## Later (optional)
 
 Make these only after a niche's essential photos are in, and only when a template will use them. Each niche's own "Later (optional)" line lists its extra products, live templates' undrawn scenes and their second angles; the two lists below apply to every niche.

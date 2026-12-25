@@ -246,9 +246,9 @@ describe("whole gallery, one template per niche (ROADMAP F-90, 2026-11-12)", () 
   });
   const tabs = buildNicheTabs(niches, gallery.map((e) => e.id), "en");
 
-  it("has one tab per niche (96) and 98 templates: one per niche, Tallaby Classic and the landing theme", () => {
-    expect(tabs).toHaveLength(96);
-    expect(gallery).toHaveLength(120);
+  it("has one tab per niche (97) and 98 templates: one per niche, Tallaby Classic and the landing theme", () => {
+    expect(tabs).toHaveLength(97);
+    expect(gallery).toHaveLength(121);
     // Landing themes (ROADMAP F-132) get their own code, listed last, never "ge".
     expect(gallery.filter((e) => e.category === "la").map((e) => e.id)).toEqual(["khodra"]);
     for (const key of ["kettan", "nour", "mobilia", "kohl", "pace", "drive", "gifts-bold"]) expect(gallery.some((e) => e.id === key), key).toBe(false);

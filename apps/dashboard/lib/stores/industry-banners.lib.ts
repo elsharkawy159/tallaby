@@ -37,6 +37,7 @@ const CHECKED: Readonly<Record<string, readonly number[]>> = {
   pets: [8434633, 26612978, 5482637],
   auto: [15763805, 29132800, 39813049],
   handmade: [7984849, 13975271, 5485119],
+  "digital-products": [8533362, 8533363, 8533396],
 };
 
 export const MAX_INDUSTRY_BANNERS = 3;

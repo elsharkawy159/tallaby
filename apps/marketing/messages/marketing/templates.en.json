@@ -1,6 +1,7 @@
 {
   "templates": {
     "categories": {
+      "di": "Digital products",
       "ge": "General",
       "el": "Electronics",
       "fa": "Fashion",

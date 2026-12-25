@@ -2105,6 +2105,16 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-152j · P1** [x] 2026-12-20 Docs, last copy gaps, `PLAN.md` and this file. Changelog entry on go-live (rule 24).
 - **F-152k · P1 · owner** Release: apply `0216`, deploy in one go, check the plan page in a browser.
 
+### F-157 Kotshena theme and the "Digital products" industry — P1 · Owner request 2026-12-25
+
+**What:** a theme for stores that sell files (couples and friends games, PDFs, printables, planners, e-books), first made for the store `aw-store`, and a "Digital products" category for it in the theme library. The page is drawn like a pack of cards: a question card in the hero, and a deck the shopper turns over.
+**Status:** built, waiting for the next deploy; `aw-store` is already live with it (stores keep their own copy).
+
+- **F-157a · P1** Theme `kotshena` (`packages/store-sections/src/templates/kotshena`), niche `digital-games`, drawn covers in `library-media/editions/digital-games/`.
+- **F-157b · P1** Industry `digital-products`: store settings, signup, dashboard gallery, themes.tallaby.com/collections/digital-products.
+- **F-157c · P1** `aw-store` published with the theme and the seller's own words.
+- **F-157d · P1** Card screenshots and the theme's share image, before the deploy.
+
 ### F-156 Admin refactor: map, design system and pages — P1 · Owner request 2026-12-25
 
 **What:** a shorter admin menu, one To do page for waiting work, one admin component kit, four page patterns, and an audit entry for every admin change. Spec `docs/superpowers/specs/2026-12-25-admin-refactor-design.md`.
@@ -2747,6 +2757,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-155e Test database, CI, Compose — 2026-12-25 (4747a43d3)
 - [x] F-155f Turned on — 2026-12-25 (owner: "handle everything … make the redis and bullmq works")
 - [ ] F-155g Shared Next.js cache, second storefront copy
+- [x] F-157a Theme Kotshena — 2026-12-26, not deployed
+- [x] F-157b Industry "Digital products" — 2026-12-26, not deployed
+- [x] F-157c `aw-store` live — 2026-12-26
+- [ ] F-157d Card screenshots and share image (`template-shots.mjs --keys kotshena`); changelog entry on the deploy day
 - [x] F-156a Analytics page, test top-ups, Orders total — 2026-12-25, not deployed; not viewed signed in
 - [x] F-156b Audit and permission checks on every catalog and order change; order delete rule; switched-off pages removed — 2026-12-25, not deployed (6b6827d8f, 973c23c9d)
 - [x] F-156c Admin kit and guide; Home, Analytics and Stores on it; online orders count once paid — 2026-12-25, not deployed
@@ -3148,6 +3162,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Safety:** `placeAiPhoto` takes a Pexels id or a path in the store's own media, never a link. Category photos need `products.manage`, stock photos `media.manage`. A tap is free.
 - **Cost:** one live turn of «غير صور الأقسام» on a code section: $0.00428 (16,162 in, 161 out).
 - **Left:** try both chats signed in; changelog entry on the day it goes live.
+
+### 2026-12-26 — F-157 Kotshena, a theme for digital products (owner request; no migration; not deployed)
+
+- **Theme:** Liquid kit theme, two bespoke sections: the card hero (real text, no photo needed) and the deck (native `<details>`, no script). Product covers sit whole on a burgundy square, so a landscape cover shows complete.
+- **Covers are drawn, not photographed:** 25 vector pictures, since a file has nothing to photograph (source: `.editions-inbox/17-digital/draw.mjs`).
+- **Industry:** `digital-products` takes the names of the signup catalogue's old entry, so a store that picked it there already belongs to it.
+- **`aw-store` (production):** theme applied, his copy written, published (revision 1) with `packages/lib/scripts/aw-store-kotshena-2026-12-25.ts`; the change can be undone from the store's theme history.
+- **Found:** `aw-store` has no online payment method, and digital products take no cash on delivery, so nobody can pay there until the seller adds one.
+- **Left:** the card screenshots (two tests wait for them: `preview.test.ts`, `themes.server.test.ts`). `themes-seo.test.ts` also misses share images, from `hibr` on, since before this work.
 
 ### 2026-12-25 — F-156d/e Admin: menu, To do, search, first list pages (no migration; not deployed)
 

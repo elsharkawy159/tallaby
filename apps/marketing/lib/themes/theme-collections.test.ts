@@ -19,7 +19,7 @@ describe("collections", { timeout: 120_000 }, () => {
     const ids = collections.map((collection) => collection.id);
     expect(ids[0]).toBe("new");
     // Industries (11) and the landing themes (ROADMAP F-132), then the styles.
-    expect(ids).toHaveLength(1 + 12 + 6);
+    expect(ids).toHaveLength(1 + 13 + 6);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(id).toMatch(/^[a-z0-9-]+$/);
     for (const messages of [ar, en]) {
@@ -34,7 +34,7 @@ describe("collections", { timeout: 120_000 }, () => {
     for (const collection of themeCollections(themes)) {
       const own = collectionThemes(themes, collection);
       // The landing themes' collection starts with its first theme (ROADMAP F-132c; more are planned).
-      expect(own.length, collection.id).toBeGreaterThanOrEqual(collection.id === "landing-pages" ? 1 : 2);
+      expect(own.length, collection.id).toBeGreaterThanOrEqual(["landing-pages", "digital-products"].includes(collection.id) ? 1 : 2);
       const filters = parseThemeFilters(collectionListPath(collection).split("?")[1]!, themes);
       const listed = filterThemes(themes, filters, "en");
       // "new" is the default list itself: every list is the most updated first (owner, 2026-12-08).
@@ -90,7 +90,7 @@ describe("the home page", { timeout: 120_000 }, () => {
   it("fills every section, and shows a theme again only when there is nothing new to show", async () => {
     const home = homeShowcase(await getThemes("ar"));
     expect(home.hero).toHaveLength(5);
-    expect(home.industries).toHaveLength(12);
+    expect(home.industries).toHaveLength(13);
     expect(home.top.length).toBe(6);
     expect(home.latest.length).toBe(5);
     expect(home.styles).toHaveLength(6);
