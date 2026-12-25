@@ -1,0 +1,24 @@
+# Local Postgres and Redis for the integration tests and the worker
+# (docs/ops/test-database.md). Development only: production runs on Coolify.
+# Every port is on this computer only.
+#
+#   docker compose -f docker-compose.dev.yml up -d
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: tallaby_test
+    ports: ["127.0.0.1:54329:5432"]
+
+  # Same settings as production (docs/ops/jobs-runbook.md), without passwords.
+  redis-queue:
+    image: redis:7-alpine
+    command: redis-server --maxmemory 256mb --maxmemory-policy noeviction --appendonly yes --appendfsync everysec
+    ports: ["127.0.0.1:63799:6379"]
+
+  redis-cache:
+    image: redis:7-alpine
+    command: redis-server --maxmemory 256mb --maxmemory-policy volatile-lru --save "" --appendonly no
+    ports: ["127.0.0.1:63798:6379"]

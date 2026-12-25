@@ -33,8 +33,9 @@ describe("souq listing refresh", () => {
     expect(mocks.refresh).toHaveBeenCalledTimes(2);
   });
 
-  it("is started by the server whatever workers are on", () => {
-    const server = readFileSync(path.resolve(__dirname, "../server.ts"), "utf8");
-    expect(server.split(/\r?\n/).find((line) => line.includes("setInterval(() => void runSouqListingRefresh()"))).toMatch(/^const /);
+  it("runs whatever workers are on", () => {
+    const loops = readFileSync(path.resolve(__dirname, "../worker/loops.ts"), "utf8").split("\n");
+    // At the function's top level, not inside an `if (process.env.…)`.
+    expect(loops.find((line) => line.includes(", runSouqListingRefresh,"))).toMatch(/^ {2}every\(/);
   });
 });

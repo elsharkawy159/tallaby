@@ -61,10 +61,11 @@ async function outboxIsOn(q: Queryable): Promise<boolean> {
 export async function enqueueOutbox(tx: Tx, jobs: readonly OutboxJob[]): Promise<boolean> {
   if (jobs.length === 0) return true;
   if (Date.now() < missingUntil) return false;
+  // Read as every switch is inside a transaction (0160 is older than any caller); off costs this one read.
+  if (!(await outboxIsOn(tx))) return false;
   try {
-    // A savepoint: a failed statement here must not abort the order around it.
-    return await tx.transaction(async (savepoint) => {
-      if (!(await outboxIsOn(savepoint))) return false;
+    // A savepoint: a failed insert must not abort the order around it.
+    await tx.transaction(async (savepoint) => {
       const values = jobs.map(
         (job) =>
           sql`(${job.kind}, ${job.refId}::uuid, ${job.sellerId ?? null}::uuid, ${job.storeId ?? null}::uuid, ${JSON.stringify(job.payload ?? {})}::jsonb, ${outboxDedupeKey(job)})`,
@@ -77,8 +78,8 @@ export async function enqueueOutbox(tx: Tx, jobs: readonly OutboxJob[]): Promise
                result = NULL, last_error = NULL, finished_at = NULL
          WHERE o.status IN ('done', 'failed')
       `);
-      return true;
     });
+    return true;
   } catch (error) {
     if (isMissingTable(error)) missingUntil = Date.now() + MISSING_TABLE_BACKOFF_MS;
     logServerError("integration", "outbox write failed, sending directly", { kinds: jobs.map((job) => job.kind).join(",") }, error);
@@ -147,6 +148,16 @@ export async function claimOutbox(
     `),
   );
   return rows.map(toRow);
+}
+
+/** Rows a queue wouldn't take wait again at once. */
+export async function releaseOutbox(q: Queryable, claims: readonly Pick<ClaimedOutboxRow, "id" | "claims">[]): Promise<void> {
+  for (const claim of claims) {
+    await q.execute(sql`
+      UPDATE job_outbox SET status = 'pending', locked_until = NULL
+       WHERE id = ${claim.id}::uuid AND status = 'queued' AND claims = ${claim.claims}
+    `);
+  }
 }
 
 /** A queue's worker starts a `queued` row. Null: another worker has it, or it was taken back meanwhile. */

@@ -1,0 +1,83 @@
+# Tests of the jobs, Redis and backend code against a real Postgres and Redis
+# (docs/plans/redis-bullmq.md §13). Only suites that pass on a fresh database are
+# listed: add one here once it does.
+name: test
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - "apps/backend/**"
+      - "apps/*/app/api/cron/**"
+      - "packages/ai/**"
+      - "packages/cache/**"
+      - "packages/db/**"
+      - "packages/lib/**"
+      - "packages/redis/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/test.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  jobs-and-redis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: tallaby_test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # A throwaway database on the runner; the tests refuse any other but staging.
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/tallaby_test
+      DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/tallaby_test
+      TEST_REDIS_URL: redis://127.0.0.1:6379
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install
+        run: corepack enable && pnpm install --frozen-lockfile
+
+      - name: Create the test database
+        run: node packages/db/scripts/create-test-database.mjs "$TEST_DATABASE_URL"
+
+      - name: Types
+        run: pnpm --filter @workspace/db --filter @workspace/redis --filter @workspace/ai --filter @workspace/lib --filter backend typecheck
+
+      - name: Redis, cache and AI packages
+        run: pnpm --filter @workspace/redis --filter @workspace/cache --filter @workspace/ai test
+
+      - name: Outbox
+        run: pnpm --filter @workspace/db exec vitest run src/outbox src/drizzle
+
+      - name: Order follow-up work
+        run: pnpm --filter @workspace/lib exec vitest run src/orders/follow-ups
+
+      - name: Backend and worker
+        run: pnpm --filter backend test
+
+      - name: Bundles
+        run: pnpm --filter backend build:node

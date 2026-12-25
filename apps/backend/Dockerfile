@@ -13,7 +13,8 @@
 # INTERNAL_API_SECRET, ...) is runtime env set in Coolify (CLAUDE.md rule 10).
 #
 # Vercel keeps building the same app with `pnpm build` (scripts/build.mjs);
-# this image uses `build:node` (scripts/build-node.mjs → dist/server.mjs).
+# this image uses `build:node` (scripts/build-node.mjs → dist/server.mjs and
+# dist/worker.mjs).
 
 ARG NODE_IMAGE=node:24-slim
 
@@ -38,12 +39,12 @@ COPY --from=pruner /repo/out/json/ ./
 COPY --from=pruner /repo/out/pnpm-lock.yaml ./pnpm-lock.yaml
 RUN pnpm install --frozen-lockfile
 
-# ---- 3. Bundle backend into one file ----
+# ---- 3. Bundle the API and the worker, one file each ----
 COPY --from=pruner /repo/out/full/ ./
 RUN pnpm --filter backend build:node
 
-# ---- 4. Runtime: only the bundle (it inlines every dependency, no node_modules) ----
-FROM ${NODE_IMAGE} AS runner
+# ---- 4. Runtime: only the bundles (they inline every dependency, no node_modules) ----
+FROM ${NODE_IMAGE} AS runtime
 WORKDIR /app
 # Commit SHA from CI, like the admin image: the deploy id of `perDeploy` cache
 # keys (packages/cache DEPLOY_ID). The bundle does not read it today; it is set
@@ -58,12 +59,23 @@ ENV DB_POOL_WATCHDOG=1
 # Store addresses (storeUrl in @workspace/lib/storefront, e.g. the MCP
 # list_stores links) live under the store root, not tallaby.com.
 ENV NEXT_PUBLIC_STORE_ROOT_DOMAIN=mytallaby.com
-
 # The official image ships an unprivileged `node` user (uid 1000).
-COPY --from=builder --chown=node:node /repo/apps/backend/dist/server.mjs ./dist/server.mjs
-
 USER node
 EXPOSE 3000
+
+# ---- 5. The worker (`--target worker`, .github/workflows/worker-image.yml) ----
+# Orders' follow-up work, clock jobs and send loops (docs/ops/jobs-runbook.md).
+# Give the container 30 s to stop: it finishes the jobs it is running.
+FROM runtime AS worker
+COPY --from=builder --chown=node:node /repo/apps/backend/dist/worker.mjs ./dist/worker.mjs
+COPY --from=builder --chown=node:node /repo/apps/backend/dist/bull-board ./dist/bull-board
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+CMD ["node", "dist/worker.mjs"]
+
+# ---- 6. The API and MCP server (the default target, so it stays last) ----
+FROM runtime AS runner
+COPY --from=builder --chown=node:node /repo/apps/backend/dist/server.mjs ./dist/server.mjs
 
 # GET /api is the public welcome route: no auth, no database, so it only checks the server is up.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \

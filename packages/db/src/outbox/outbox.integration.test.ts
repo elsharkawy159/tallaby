@@ -14,6 +14,7 @@ import {
   purgeFinishedOutbox,
   readOutboxHealth,
   reclaimStaleOutbox,
+  releaseOutbox,
   retryFailedOutbox,
   startOutbox,
 } from "./outbox.server";
@@ -148,6 +149,17 @@ describe.skipIf(!TEST_DATABASE_URL)("job outbox (integration)", () => {
     const started = await Promise.all([1, 2, 3].map(() => startOutbox(db, { id: row.id, claims: row.claims, leaseSeconds: 60 })));
     expect(started.filter(Boolean)).toHaveLength(1);
     expect(started.find(Boolean)).toMatchObject({ attempts: 1 });
+  });
+
+  it("puts back what a queue wouldn't take, unless a worker already has it", async () => {
+    const [refused, started] = [confirmation(), confirmation()];
+    await db.transaction((tx) => enqueueOutbox(tx, [refused, started]));
+    const rows = await claimOutbox(db, { as: "queued", leaseSeconds: 60 });
+    const running = rows.find((row) => row.refId === started.refId)!;
+    await startOutbox(db, { id: running.id, claims: running.claims, leaseSeconds: 60 });
+    await releaseOutbox(db, rows);
+    expect(await rowOf(refused.refId)).toMatchObject({ status: "pending", attempts: 0 });
+    expect(await rowOf(started.refId)).toMatchObject({ status: "running" });
   });
 
   it("deletes only what finished over 30 days ago", async () => {

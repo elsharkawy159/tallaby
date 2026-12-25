@@ -123,14 +123,15 @@ export function startOutboxLoop(pass: () => Promise<boolean>): Loop {
 /**
  * The runner without a queue: claims only as many rows as it has free places
  * and starts them at once, so a slow call holds one place, never the others.
- * `stop` also waits for the rows it started.
+ * `stop` also waits for the rows it started. The worker container passes
+ * `when`: it runs rows itself only while its Redis is down.
  */
-export function startDirectOutboxRunner(handle?: Handle): Loop {
+export function startDirectOutboxRunner(handle?: Handle, when: () => boolean = () => true): Loop {
   const running = new Set<Promise<void>>();
 
   const loop = startOutboxLoop(async () => {
     const free = OUTBOX_CONCURRENCY - running.size;
-    if (free <= 0) return false;
+    if (free <= 0 || !when()) return false;
     const rows = await claimOutbox(db, { as: "running", limit: free, leaseSeconds: RUN_LEASE_SECONDS });
     for (const row of rows) {
       const work: Promise<void> = runOutboxRow(row, handle)

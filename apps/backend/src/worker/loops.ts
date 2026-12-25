@@ -1,0 +1,84 @@
+import { dispatchWebhookEvents, purgeOldWebhookEvents } from "@workspace/lib/webhooks/worker";
+import { anyWhatsAppProviderConfigured, dispatchWhatsAppMessages } from "@workspace/lib/whatsapp/server";
+import { runHousekeeping } from "../lib/housekeeping";
+import { runSouqListingRefresh } from "../lib/souq-listing";
+
+/**
+ * The work that repeats on its own, run by the backend, or by the worker
+ * container once it exists. Two processes can run it at once: rows are claimed
+ * with SKIP LOCKED and the rest is idempotent.
+ */
+
+/** WhatsApp dispatch (ROADMAP.md F-109, docs/whatsapp.md §4). A pass with Admin's switch off reads one row and sends nothing. */
+const WHATSAPP_TICK_MS = 15_000;
+/** Store webhooks (F-17c); a pass before 0198 does nothing. */
+const WEBHOOKS_TICK_MS = 5_000;
+/** Deliveries older than 30 days. */
+const WEBHOOKS_PURGE_MS = 60 * 60 * 1000;
+/** Old activity rows, spent rate windows, codes and tokens, finished follow-up work. */
+const HOUSEKEEPING_MS = 60 * 60 * 1000;
+/** A server that restarts often still cleans. */
+const HOUSEKEEPING_FIRST_MS = 60_000;
+/** What Tallaby Souq lists (0218). While it is stopped, Souq falls back to a query of about a second per page. */
+const SOUQ_LISTING_MS = 5 * 60_000;
+const SOUQ_LISTING_FIRST_MS = 10_000;
+
+export function startBackgroundLoops(): { stop: () => Promise<void> } {
+  let stopping = false;
+  const timers: NodeJS.Timeout[] = [];
+  const running = new Set<Promise<void>>();
+
+  /** Runs `work` every `ms`, one at a time; errors are the work's own to log. */
+  const every = (ms: number, work: () => Promise<unknown>, firstMs?: number) => {
+    let current: Promise<void> | null = null;
+    const run = () => {
+      if (stopping || current) return;
+      const pass: Promise<void> = work()
+        .then(
+          () => undefined,
+          () => undefined,
+        )
+        .finally(() => {
+          current = null;
+          running.delete(pass);
+        });
+      current = pass;
+      running.add(pass);
+    };
+    timers.push(setInterval(run, ms));
+    if (firstMs !== undefined) timers.push(setTimeout(run, firstMs));
+  };
+
+  if (process.env.WHATSAPP_WORKER === "1" && anyWhatsAppProviderConfigured()) {
+    every(WHATSAPP_TICK_MS, () => dispatchWhatsAppMessages());
+    console.log("WhatsApp worker started");
+  }
+
+  if (process.env.WEBHOOKS_WORKER === "1") {
+    let purgedAt = 0;
+    every(WEBHOOKS_TICK_MS, async () => {
+      let more = true;
+      // At once again while anyone has more waiting.
+      while (more && !stopping) {
+        ({ more } = await dispatchWebhookEvents());
+        if (Date.now() - purgedAt >= WEBHOOKS_PURGE_MS) {
+          purgedAt = Date.now();
+          await purgeOldWebhookEvents();
+        }
+      }
+    });
+    console.log("Webhooks worker started");
+  }
+
+  every(HOUSEKEEPING_MS, runHousekeeping, HOUSEKEEPING_FIRST_MS);
+  every(SOUQ_LISTING_MS, runSouqListingRefresh, SOUQ_LISTING_FIRST_MS);
+  for (const timer of timers) timer.unref();
+
+  return {
+    stop: async () => {
+      stopping = true;
+      for (const timer of timers) clearInterval(timer);
+      await Promise.all(running);
+    },
+  };
+}

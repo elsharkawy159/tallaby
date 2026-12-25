@@ -15,6 +15,19 @@ describe("database connection under tests", () => {
     expect(connectionStringForEnv({ DATABASE_URL: STAGING, VITEST: "true" })).toBe(STAGING);
   });
 
+  it("allows only the local test database by name, never by text elsewhere in the address", () => {
+    const local = "postgres://postgres:postgres@127.0.0.1:54329/tallaby_test";
+    expect(connectionStringForEnv({ DATABASE_URL: local, VITEST: "true" })).toBe(local);
+    for (const url of [
+      "postgres://127.0.0.1/postgres",
+      "postgres://u:p@db.sakwqwocbccpyrmwjowq.supabase.co:5432/tallaby_test",
+      "postgres://u:127.0.0.1@db.example.com/tallaby_test",
+      "not an address",
+    ]) {
+      expect(connectionStringForEnv({ DATABASE_URL: url, VITEST: "true" }), url).toBe(BLOCKED_TEST_DATABASE_URL);
+    }
+  });
+
   it("changes nothing outside tests", () => {
     expect(connectionStringForEnv({ DATABASE_URL: PRODUCTION })).toBe(PRODUCTION);
   });

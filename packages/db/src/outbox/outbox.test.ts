@@ -51,9 +51,10 @@ describe("enqueueOutbox", () => {
 
   it("writes nothing while the switch is off or has no row", async () => {
     for (const rows of [[], [{ enabled: false }], [{ enabled: null }]]) {
-      const { tx, execute } = fakeTx(rows);
+      const { tx, execute, transaction } = fakeTx(rows);
       expect(await enqueueOutbox(tx, [job])).toBe(false);
       expect(execute).toHaveBeenCalledOnce();
+      expect(transaction).not.toHaveBeenCalled();
     }
     expect(log).not.toHaveBeenCalled();
   });
@@ -76,7 +77,7 @@ describe("enqueueOutbox", () => {
     expect(await enqueueOutbox(fakeTx([{ enabled: true }], missingTable()).tx, [job])).toBe(false);
     const quiet = fakeTx([{ enabled: true }], []);
     expect(await enqueueOutbox(quiet.tx, [job])).toBe(false);
-    expect(quiet.transaction).not.toHaveBeenCalled();
+    expect(quiet.execute).not.toHaveBeenCalled();
     expect(await isInOutbox(quiet.tx, job)).toBe(false);
     vi.advanceTimersByTime(61_000);
     expect(await enqueueOutbox(fakeTx([{ enabled: true }], []).tx, [job])).toBe(true);

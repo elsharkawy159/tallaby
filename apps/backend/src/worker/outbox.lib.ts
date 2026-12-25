@@ -2,7 +2,7 @@ import type { OutboxKind } from "@workspace/db/outbox";
 
 /** How often and how long each kind of follow-up work is tried (docs/plans/redis-bullmq.md §7.4). */
 export type JobPolicy = {
-  /** The BullMQ queue it goes through. */
+  /** The BullMQ queue it goes through: `messages` sends through Resend and keeps to its rate; `fulfillment` is the rest. */
   queue: "messages" | "fulfillment";
   maxAttempts: number;
   /** First wait after a failure; it doubles every time, up to an hour. */
@@ -15,7 +15,7 @@ export const JOB_POLICIES: Record<OutboxKind, JobPolicy> = {
   "seller-order-email": { queue: "messages", maxAttempts: 5, firstDelaySeconds: 30, timeoutSeconds: 30 },
   "order-status-email": { queue: "messages", maxAttempts: 6, firstDelaySeconds: 30, timeoutSeconds: 30 },
   "refund-email": { queue: "messages", maxAttempts: 6, firstDelaySeconds: 30, timeoutSeconds: 20 },
-  "order-whatsapp": { queue: "messages", maxAttempts: 5, firstDelaySeconds: 15, timeoutSeconds: 10 },
+  "order-whatsapp": { queue: "fulfillment", maxAttempts: 5, firstDelaySeconds: 15, timeoutSeconds: 10 },
   "digital-delivery": { queue: "fulfillment", maxAttempts: 8, firstDelaySeconds: 10, timeoutSeconds: 30 },
   "digital-delivery-email": { queue: "messages", maxAttempts: 8, firstDelaySeconds: 30, timeoutSeconds: 20 },
   // Trying again is Bosta's own sweep (runBostaRetrySweep), which knows what is safe; this only survives a crash.
