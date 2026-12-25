@@ -5017,3 +5017,10 @@ Search Console (domain property `tallaby.com`, read in the owner's browser): 16 
 - **State:** built on `main`, not pushed; migration `0216` not applied anywhere (production only with owner approval, a rolled-back dry run and a lock timeout, before the deploy). Docs, marketing and the dashboard plan page must ship in the same deploy. Owner approval 2026-12-19: Growth at EGP 499 / $10 / SAR 35 / EUR 9 / AED 37 a month (yearly = 10 months), Free limited to 1 store, weekly AI credits 30 / 150 / 500 (shown monthly 120 / 600 / 2,000), local-currency display prices with the wallet still debited in USD.
 - **Where the code differed from the plan:** week key `w<Saturday date>`; `/pricing` stayed static with the currency picked in the browser (the marketing layout is `ensureStatic`); the dashboard currency is the shared `tl_currency` cookie, no new column; `isProActive` was removed in favour of `effectivePlanId` and `isPaidActive`; price table values are whole units.
 - **Details and open owner decisions:** ROADMAP.md §7, 2026-12-20.
+
+### 2026-12-25: F-155 Redis and BullMQ, built
+
+- **State:** built on `main`, not deployed; migration `0219` not applied anywhere; everything is off until `docs/ops/jobs-runbook.md` §2 is followed.
+- **Checks:** `@workspace/db` outbox, `@workspace/redis`, `@workspace/ai`, `@workspace/cache` and all backend suites pass on a local Postgres 17 and Redis; admin, dashboard orders and marketing as before.
+- **To do by hand after turning it on:** a COD order, a card order, a digital order, a cancel and a shipped order, each with its messages.
+- **Details:** ROADMAP.md §7, 2026-12-25.

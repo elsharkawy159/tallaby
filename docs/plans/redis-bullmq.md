@@ -1,6 +1,6 @@
 # Redis and BullMQ: audit and implementation plan
 
-Status: **waiting for the owner's approval** (2026-12-25). Nothing here is built. It extends [`redis.md`](redis.md) (same day): that plan covers caching; this one adds jobs, reliability and rollout, and changes one of its conclusions (§7.1).
+Status: **Phases 0–5 built 2026-12-25, not deployed, all off** (owner: "you can start phases 0 and continue", "BullMQ will run on Redis", "no need for daily google sheets export"). What is left is turning it on: [`docs/ops/jobs-runbook.md`](../ops/jobs-runbook.md) §2. Where the code differs from this plan: §21. It extends [`redis.md`](redis.md) (same day): that plan covers caching; this one adds jobs, reliability and rollout, and changes one of its conclusions (§7.1).
 
 Labels: **Measured** = read from production or the repo on 2026-12-25. **Estimate** = my judgement. **Not verified** = listed in §17.2.
 
@@ -725,7 +725,25 @@ I don't expect lower bills. The gain is reliability and a faster checkout.
 | **P2** | AI answers in Redis · host-lookup fix · constant-time secret check · move the remaining limiters |
 | **P3** | Shared Next.js cache and a second storefront · API counters in Redis · background imports |
 
-**No changes start until you approve.**
+---
+
+## 21. What was built differently (2026-12-25)
+
+| Plan | Built | Why |
+|---|---|---|
+| `OUTBOX_MODE` variable (§8.1) | A `job_outbox` switch in Admin › System | One place for every app, no redeploy; the variable could be set in one app and forgotten in another |
+| BullMQ retries jobs (§7.2) | Postgres decides about every retry; a job runs one claim | One source of truth, so a wiped Redis can't lose or repeat a retry |
+| Rows wait while Redis is down (§8.2) | After 15 seconds the worker does them itself | No delay for customers |
+| `packages/queues` (§9) | Kinds in `packages/db/src/outbox`, the rest in `apps/backend/src/worker` | Only the worker uses BullMQ |
+| Email limit 2 a second (§7.3) | 5 a second | Resend allows 10 a second per team |
+| `campaign-send` job (§7.4) | The campaigns schedule runs every 10 minutes | It already claims and resumes, so it covers a deploy and the chosen time |
+| Email timeout 3 s (§16) | 5 s | The slowest hand-over measured was 3.7 s |
+| A row stays `queued` 15 minutes | 5 minutes | Faster recovery |
+| API counters in Redis (Phase 4) | Not built | Almost no API traffic |
+
+Answers to §17.2: Resend keeps idempotency keys for 24 hours; BullMQ bundles cleanly into one file. **Still open:** free memory on the server, the pooler mode, and a first Docker build (no Docker on this computer).
+
+Measured on this computer (200 orders, 10 at once, email call simulated at 600 ms): checkout p50 1,245 → 112 ms, p95 1,278 → 157 ms.
 
 ---
 

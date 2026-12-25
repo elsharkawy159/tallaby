@@ -2105,6 +2105,19 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-152j · P1** [x] 2026-12-20 Docs, last copy gaps, `PLAN.md` and this file. Changelog entry on go-live (rule 24).
 - **F-152k · P1 · owner** Release: apply `0216`, deploy in one go, check the plan page in a browser.
 
+### F-155 Redis and BullMQ: reliable after-order work — P0 · Owner request 2026-12-25
+
+**What:** an order's emails, WhatsApp message, download links and Bosta shipment are saved with the order and retried, clock jobs live in code, and the important rate limits survive a deploy. Plan `docs/plans/redis-bullmq.md`, runbook `docs/ops/jobs-runbook.md`.
+**Status:** [Built, not deployed] 2026-12-25; off until turned on step by step (runbook §2). No changelog: nothing a seller sees changes.
+
+- **F-155a · P0** Outbox: migration `0219`, `@workspace/db/outbox`, every order and payment path, the backend runner.
+- **F-155b · P1** Worker container: BullMQ relay, schedules in code, job screen.
+- **F-155c · P1** `@workspace/redis`: shared rate limits, AI answers; the store host lookup under a flood.
+- **F-155d · P1** Admin › System, `/api/status`, uptime check, runbook.
+- **F-155e · P1** Test database script, CI, local Compose.
+- **F-155f · P0 · owner** Turn it on: 0219 and the switch; Redis and the worker; schedules; shared limits.
+- **F-155g · P3** Shared Next.js cache and a second storefront copy (separate decision).
+
 ### F-154 Store products page with filters — P1 · Owner request 2026-12-25
 
 **What:** every store's `/products` page gets filters (category, price, colour, size, brand, rating, on sale, in stock) with counts, as a side column or a top bar, drawn from the theme's design system. Spec `docs/superpowers/specs/2026-12-25-store-products-page-design.md`, plan `docs/superpowers/plans/2026-12-25-store-products-page.md`.
@@ -2424,6 +2437,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-24 | "Check our Paymob integration for our dashboard wallet top-up and work on integrating Paymob with the Dashboard wallet top-up instead of Kashier, don't remove Kashier but we need to switch between, so make paymob ready and tell me what .env variables you need" | Wallet top-ups (P6-09/P6-10): Paymob beside Kashier, switched by the dashboard env `TOP_UP_PROVIDER` | **Built** 2026-12-24 (no migration; not deployed; still on Kashier until the env is set) |
 | 2026-12-24 | "Make tallaby Pay to be available on Basic and pro plans only, unavailable for free plan but for users who activated it and on free plan, keep them on Tallaby pay no problem don't deactivate it for them" | F-100k | **Built** 2026-12-24 (no migration; not deployed) |
 | 2026-12-25 | "I need to make /products page to be more advanced, Filters side bar column, etc and to be added to each theme we have to relate to the theme design system"; then "A" (one page styled by each theme) | F-154 | **Planned** 2026-12-25 |
+| 2026-12-25 | "Redis & BullMQ Integration Plan"; then "Yes you can start phases 0 and continue. Yes BullMQ will run on Redis. No need for daily google sheets export … do the recommendations … don't push to live, just keep things committed" | F-155 | **Built** 2026-12-25 on `main`, not deployed; migration 0219 not applied |
 
 ---
 
@@ -2710,6 +2724,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-153a–c Edit with AI page and its gaps — 2026-12-25, not deployed
 - [ ] F-153d Release: layout checked in a browser 2026-12-25; left: one real message end to end, the eval, changelog on go-live
 - [ ] F-152k Release: apply 0216 on production, one deploy, browser check of the plan page
+- [x] F-155a Outbox and producers — 2026-12-25, not deployed, 0219 not applied (9215a3dba)
+- [x] F-155b Worker container — 2026-12-25, not deployed (4747a43d3); its Docker image is not built yet
+- [x] F-155c Shared rate limits and AI answers — 2026-12-25, not deployed (e9c6f7843)
+- [x] F-155d Admin › System, status, runbook — 2026-12-25, not deployed (9ce6a7c28)
+- [x] F-155e Test database, CI, Compose — 2026-12-25 (4747a43d3)
+- [ ] F-155f Turn it on, step by step (`docs/ops/jobs-runbook.md` §2)
+- [ ] F-155g Shared Next.js cache, second storefront copy
 - [ ] F-154a Filter logic
 - [ ] F-154b Cached product index per store
 - [ ] F-154c Filtered results, links and SEO
@@ -3095,6 +3116,16 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-147h On-page text editing, phone editor — 2026-12-16 (e24810e8, 97fe5614, dd3eeb75), not deployed; open owner decision: Classic announcement bar stacks on phones with animations off (rule 12)
 
 ## 7. Log
+
+### 2026-12-25 — F-155 Redis and BullMQ: after-order work, worker, shared limits (owner request; migration 0219 not applied; not deployed)
+
+- **Why:** an order's messages were sent once, right after it, by a call that checkout waited for. A backend restart at that moment lost them, and a paid digital order could miss its download link for good.
+- **Built:** the work is saved in `job_outbox` in the order's or payment's own transaction and done with retries by the backend, or by a new BullMQ worker container. Clock jobs are listed in code (4 of 26 were missing in Coolify). Signup, orders, top-ups, AI, forms and uploads use shared limits once `REDIS_CACHE_URL` is set.
+- **Off by default:** with no 0219, no switch and no Redis, every path works as before.
+- **Checked on a real local Postgres and Redis:** six claimers never share a row; a crash after a payment still delivers the link; two workers do 40 rows once each; Redis killed under the running bundle lost nothing (the worker did the rows itself after 15 s).
+- **Load (this computer, 200 orders, 10 at once, email call simulated at 600 ms):** checkout p50 1,245 → 112 ms, p95 1,278 → 157 ms; the same with the email backend hanging.
+- **Google Sheets:** no daily export (owner, 2026-12-25). The app, docs and tallaby.com no longer promise one.
+- **Left:** the runbook's steps, and a first build of the worker image in CI.
 
 ### 2026-12-25 — F-118 Souq: the list of products is saved, not worked out on every page (owner request; migration 0218 applied and deployed 2026-12-25)
 

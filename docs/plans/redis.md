@@ -99,7 +99,7 @@ Move **display-only** readers across. Orders, fees, top-ups, plan charges, trans
 
 **Not worth it now:**
 
-- **A job queue in Redis.** WhatsApp, webhooks and emails already use safe Postgres queues that can't lose a row. The WhatsApp loop's 240,000 checks took about 4 seconds of database time in 25 days.
+- **A job queue in Redis.** (Changed 2026-12-25: approved for reliability, not load; see [`redis-bullmq.md`](redis-bullmq.md).) WhatsApp, webhooks and emails already use safe Postgres queues that can't lose a row. The WhatsApp loop's 240,000 checks took about 4 seconds of database time in 25 days.
 - **Sessions in Redis.** See 0c.
 - **Images in Redis.** They stay on disk and on Cloudflare. They would fill Redis quickly.
 
