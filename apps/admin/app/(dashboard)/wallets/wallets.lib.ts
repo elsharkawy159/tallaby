@@ -90,7 +90,7 @@ const PROVIDER_LABELS: Record<string, string> = {
   instapay: "InstaPay",
   vodafone_cash: "Vodafone Cash",
   e_cash: "e& Cash",
-  paymob: "Paymob",
+  paymob: "Paymob (card)",
 };
 
 export function formatTopUpProvider(provider: string): string {

@@ -39,13 +39,13 @@ import {
   sharePercent,
   sparkSeries
 } from '@/lib/analytics/overview.lib'
-import type { OverviewKpi, OverviewPeriod } from '@/lib/analytics/overview.types'
+import type { OverviewPeriod } from '@/lib/analytics/overview.types'
 import { getSidebarCounts } from './_components/layout/sidebar.server'
 import { relativeTime } from './_components/layout/notification-bell.lib'
 import { GmvFeesChart, GrowthChart } from './dashboard-chart.client'
 import {
-  Delta,
   Empty,
+  KpiTile,
   money,
   Note,
   num,
@@ -54,7 +54,6 @@ import {
   PanelHeader,
   Pill,
   SITE_TONE,
-  Sparkline,
   storeWallet,
   td,
   th
@@ -167,39 +166,6 @@ export async function SnapshotSection () {
 }
 
 /* ── Period KPIs ───────────────────────────────────────────────────────── */
-
-function KpiTile ({ title, icon: Icon, value, unit, metric, hint, spark, href }: {
-  title: string
-  icon: LucideIcon
-  value: string
-  unit?: string
-  metric: OverviewKpi
-  hint?: ReactNode
-  spark?: number[]
-  href: string
-}) {
-  return (
-    <Link href={href} className="group">
-      <Panel className="h-full gap-1 px-4 py-3.5 transition-colors group-hover:border-primary/40">
-        <div className="flex items-center justify-between gap-2 text-[12.5px] font-medium text-muted-foreground">
-          <span className="truncate">{title}</span>
-          <Icon className="size-4 shrink-0 text-faint" strokeWidth={1.75} />
-        </div>
-        <div className="flex items-end justify-between gap-2">
-          <div className="text-[22px] font-bold tracking-tight tabular-nums">
-            {value}
-            {unit && <small className="ml-1 text-[12px] font-semibold text-muted-foreground">{unit}</small>}
-          </div>
-          {spark && <Sparkline values={spark} up={metric.changePercent >= 0} />}
-        </div>
-        <div className="text-xs text-muted-foreground tabular-nums" title={`Previous period: ${metric.previous.toLocaleString('en-US')}`}>
-          <Delta metric={metric} /> <span className="text-faint">vs {num(metric.previous)}</span>
-        </div>
-        {hint && <div className="truncate text-[11.5px] text-muted-foreground">{hint}</div>}
-      </Panel>
-    </Link>
-  )
-}
 
 export async function KpiSection ({ period }: { period: OverviewPeriod }) {
   const trend = await getOverviewTrend(period)

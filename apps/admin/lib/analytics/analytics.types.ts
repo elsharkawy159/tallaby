@@ -1,102 +1,59 @@
-export interface PeriodMetric {
-  current: number
-  previous: number
-  changePercent: number
-}
+import type { OverviewKpi } from './overview.types'
 
-export interface ChartPoint {
-  date: string
-  value: number
-  [key: string]: string | number | undefined
-}
+/** `/analytics`. Periods and order rules are the overview's. */
+export const ANALYTICS_TABS = ['sales', 'customers', 'products', 'stores', 'categories'] as const
+export type AnalyticsTab = (typeof ANALYTICS_TABS)[number]
 
-export interface NamedValue {
-  name: string
-  value: number
-  color?: string
-  [key: string]: string | number | undefined
-}
-
-export interface MultiSeriesPoint {
-  date: string
+/** One chart bucket: distinct buyers with a counted order in it. */
+export interface BuyerPoint {
+  label: string
+  /** Their first counted order ever is in this bucket. */
   new: number
   returning: number
-  [key: string]: string | number
 }
 
-export interface ProductPerformanceRow {
-  productId: string
+export interface BuyerAnalytics {
+  /** Distinct buyers with a counted order in the period. */
+  buyers: OverviewKpi
+  /** Buyers whose first counted order ever is in the period. */
+  newBuyers: OverviewKpi
+  returningBuyers: OverviewKpi
+  /** EGP per distinct buyer. */
+  revenuePerBuyer: OverviewKpi
+  points: BuyerPoint[]
+}
+
+export type StockState = 'untracked' | 'out' | 'low' | 'in'
+
+export interface TopProduct {
+  id: string
   name: string
+  storeId: string | null
+  storeName: string | null
   revenue: number
   orders: number
   units: number
-  quantity: number
+  /** Null when the product doesn't track stock. */
+  stock: number | null
 }
 
-export interface CategoryPerformanceRow {
-  categoryId: string
-  name: string
-  revenue: number
-  products: number
-  growthPercent: number
-}
-
-export interface RecentOrderRow {
+export interface TopStore {
   id: string
-  orderNumber: string
-  customer: string
-  total: number
-  status: string
-  createdAt: string
-}
-
-export interface SellerPerformanceRow {
-  sellerId: string
   name: string
-  revenue: number
+  sellerName: string | null
+  gmv: OverviewKpi
   orders: number
+  averageOrder: number
+  /** Delivered ÷ (delivered + returned); null when nothing finished shipping. */
+  deliveryRate: number | null
 }
 
-/**
- * The dashboard is assembled from these four independent slices rather than
- * one blocking payload, so each can sit behind its own <Suspense> boundary and
- * stream in as soon as its own queries finish.
- */
-export interface DashboardMetrics {
-  revenue: PeriodMetric
-  orders: PeriodMetric
-  customers: PeriodMetric
-  aov: PeriodMetric
-  activeProducts: PeriodMetric
+export interface CategorySales {
+  id: string | null
+  name: string
+  revenue: OverviewKpi
+  /** Active products now. */
+  products: number
+  /** Share of all item sales in the period, percent. */
+  share: number
 }
-
-export interface RevenueAndStatus {
-  dailyRevenue: ChartPoint[]
-  orderStatus: NamedValue[]
-}
-
-export interface DashboardTables {
-  recentOrders: RecentOrderRow[]
-  topProducts: ProductPerformanceRow[]
-  topSellers: SellerPerformanceRow[]
-}
-
-export interface CategoryAndActivity {
-  salesByCategory: NamedValue[]
-  categories: CategoryPerformanceRow[]
-  customerActivity: MultiSeriesPoint[]
-}
-
-export interface MonthlySeries {
-  monthlyRevenue: ChartPoint[]
-  monthlyOrders: ChartPoint[]
-  monthlyAov: ChartPoint[]
-  monthlyClv: ChartPoint[]
-}
-
-export interface CommerceAnalytics
-  extends DashboardMetrics,
-    RevenueAndStatus,
-    DashboardTables,
-    CategoryAndActivity,
-    MonthlySeries {}

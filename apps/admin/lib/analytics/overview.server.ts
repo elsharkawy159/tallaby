@@ -7,6 +7,7 @@ import { sql, type SQL } from 'drizzle-orm'
 import { ledgerAmountEgpSql, topUpCreditEgpSql } from '@workspace/lib/admin'
 import { positiveBalanceEntrySql } from '@workspace/lib/billing'
 import { customDomainPublicHostRawSql } from '@workspace/lib/storefront/server'
+import { SUPPORT_ACCOUNT_EMAILS } from '@workspace/lib/support/accounts'
 import { getAdminUser } from '@/actions/auth'
 import { runLimited, toNumber } from './analytics.lib'
 import {
@@ -27,7 +28,7 @@ import type {
   OverviewTrend
 } from './overview.types'
 
-/** Statuses that never count toward GMV (same rule as commerce.server.ts). */
+/** Statuses that never count toward GMV. */
 export const EXCLUDED = sql.raw(`('cancelled', 'refunded', 'returned')`)
 
 /** Top-up methods an admin reviews from a proof (same list as the sidebar count). */
@@ -38,6 +39,15 @@ export function rows (result: unknown): Array<Record<string, unknown>> {
     ? (result as Array<Record<string, unknown>>)
     : [...(result as Iterable<Record<string, unknown>>)]
 }
+
+/**
+ * True unless the seller is one of Tallaby's own accounts, whose top-ups are
+ * tests. NOT EXISTS keeps a seller with no user row or no email.
+ * `sellerColumn` is a fixed column name, never user input.
+ */
+export const notInternalSeller = (sellerColumn: string): SQL => sql`NOT EXISTS (
+  SELECT 1 FROM users iu WHERE iu.id = ${sql.raw(sellerColumn)}
+    AND lower(trim(iu.email)) IN (${sql.join(SUPPORT_ACCOUNT_EMAILS.map((email) => sql`${email}`), sql`, `)}))`
 
 /**
  * The period bounds as a one-row CTE `b`: `s`/`e` the current window, `ps`/`pe`
@@ -65,7 +75,7 @@ const LEDGER_EGP = sql.raw(ledgerAmountEgpSql('t.amount', 't.currency'))
 const TOP_UP_CREDIT_EGP = sql.raw(topUpCreditEgpSql('u'))
 
 /** The bucket number (0-based) of a timestamp column, in Cairo local time. */
-function bucketOf (column: string, period: OverviewPeriod): SQL {
+export function bucketOf (column: string, period: OverviewPeriod): SQL {
   // `column` is one of the fixed column names below, never user input.
   const local = sql`(${sql.raw(column)} AT TIME ZONE 'Africa/Cairo')`
   if (period.bucket === 'hour') return sql`((${local}::date - b.sd) * 24 + extract(hour FROM ${local})::int)`
@@ -74,11 +84,11 @@ function bucketOf (column: string, period: OverviewPeriod): SQL {
 }
 
 /** `column` in the current window. */
-const cur = (column: string) => sql`(${sql.raw(column)} >= b.s AND ${sql.raw(column)} < b.e)`
+export const cur = (column: string) => sql`(${sql.raw(column)} >= b.s AND ${sql.raw(column)} < b.e)`
 /** `column` in the previous window. */
-const prv = (column: string) => sql`(${sql.raw(column)} >= b.ps AND ${sql.raw(column)} < b.pe)`
+export const prv = (column: string) => sql`(${sql.raw(column)} >= b.ps AND ${sql.raw(column)} < b.pe)`
 /** Either window (the previous one always starts first). */
-const either = (column: string) => sql`(${sql.raw(column)} >= b.ps AND ${sql.raw(column)} < b.e)`
+export const either = (column: string) => sql`(${sql.raw(column)} >= b.ps AND ${sql.raw(column)} < b.e)`
 
 /**
  * Each seller's first activation event, mirroring loadActivationFacts in
@@ -111,6 +121,7 @@ export const getOverviewSnapshot = cache(async function getOverviewSnapshot (): 
       WITH act AS (
         SELECT se.id,
           EXISTS (SELECT 1 FROM seller_wallet_top_ups u WHERE u.seller_id = se.id AND u.status = 'succeeded') AS paid,
+          ${notInternalSeller('se.id')} AS counted,
           EXISTS (SELECT 1 FROM wallet_transactions t WHERE t.seller_id = se.id AND t.type = 'top_up') AS top_up_entry,
           coalesce((SELECT w.balance FROM seller_wallet w WHERE w.seller_id = se.id LIMIT 1), 0) > 0 AS positive_now,
           EXISTS (SELECT 1 FROM wallet_transactions t
@@ -128,7 +139,7 @@ export const getOverviewSnapshot = cache(async function getOverviewSnapshot (): 
         (SELECT json_build_object(
           'total', count(*),
           'activated', count(*) FILTER (WHERE paid OR top_up_entry OR positive_now OR positive_entry),
-          'paid', count(*) FILTER (WHERE paid),
+          'paid', count(*) FILTER (WHERE paid AND counted),
           'credit_only', count(*) FILTER (WHERE NOT paid AND NOT top_up_entry AND (positive_now OR positive_entry))
         ) FROM act) AS sellers,
         (SELECT json_agg(x ORDER BY x.wallets DESC) FROM (
@@ -141,7 +152,8 @@ export const getOverviewSnapshot = cache(async function getOverviewSnapshot (): 
           FROM seller_wallet GROUP BY 1
         ) x) AS wallets,
         (SELECT json_build_object('count', count(*), 'amount', coalesce(sum(amount), 0)::numeric(14,2)::text)
-          FROM seller_wallet_top_ups WHERE status = 'pending' AND provider IN (${providers})) AS pending
+          FROM seller_wallet_top_ups tp
+          WHERE tp.status = 'pending' AND tp.provider IN (${providers}) AND ${notInternalSeller('tp.seller_id')}) AS pending
     `)
   ])
 
@@ -244,7 +256,7 @@ export const getOverviewTrend = cache(async function getOverviewTrend (
           count(*) FILTER (WHERE ${cur('u.created_at')} AND u.first)::int AS first_top_ups
         FROM (
           SELECT u.*, row_number() OVER (PARTITION BY u.seller_id ORDER BY u.created_at, u.id) = 1 AS first
-          FROM seller_wallet_top_ups u WHERE u.status = 'succeeded'
+          FROM seller_wallet_top_ups u WHERE u.status = 'succeeded' AND ${notInternalSeller('u.seller_id')}
         ) u, b
         WHERE ${either('u.created_at')}
       ),
@@ -273,7 +285,8 @@ export const getOverviewTrend = cache(async function getOverviewTrend (
         SELECT ${bucketOf('o.created_at', period)} AS i,
           count(*) FILTER (WHERE o.status NOT IN ${EXCLUDED}) AS orders,
           coalesce(sum(o.total_amount) FILTER (
-            WHERE o.status NOT IN ${EXCLUDED} AND coalesce(o.currency, 'EGP') = 'EGP'), 0) AS gmv
+            WHERE o.status NOT IN ${EXCLUDED} AND coalesce(o.currency, 'EGP') = 'EGP'), 0) AS gmv,
+          count(*) FILTER (WHERE o.status NOT IN ${EXCLUDED} AND coalesce(o.currency, 'EGP') = 'EGP') AS gmv_orders
         FROM orders o, b WHERE NOT o.is_test AND ${cur('o.created_at')} GROUP BY 1
       ),
       f AS (
@@ -295,11 +308,13 @@ export const getOverviewTrend = cache(async function getOverviewTrend (
       ),
       tu AS (
         SELECT ${bucketOf('u.created_at', period)} AS i, count(*) AS top_ups
-        FROM seller_wallet_top_ups u, b WHERE u.status = 'succeeded' AND ${cur('u.created_at')} GROUP BY 1
+        FROM seller_wallet_top_ups u, b
+        WHERE u.status = 'succeeded' AND ${notInternalSeller('u.seller_id')} AND ${cur('u.created_at')} GROUP BY 1
       )
       SELECT idx.i,
         coalesce(o.gmv, 0)::numeric(14,2)::text AS gmv,
         coalesce(o.orders, 0)::int AS orders,
+        coalesce(o.gmv_orders, 0)::int AS gmv_orders,
         coalesce(f.fees, 0)::numeric(14,2)::text AS fees,
         coalesce(se.new_sellers, 0)::int AS new_sellers,
         coalesce(st.new_stores, 0)::int AS new_stores,

@@ -7,8 +7,8 @@ import { sql } from 'drizzle-orm'
 import { ledgerAmountEgpSql, topUpCreditEgpSql } from '@workspace/lib/admin'
 import { getAdminUser } from '@/actions/auth'
 import { runLimited, toNumber } from './analytics.lib'
-import { conversionPercent } from './overview.lib'
-import { periodBounds, rows } from './overview.server'
+import { topUpCredit } from './overview.lib'
+import { notInternalSeller, periodBounds, rows } from './overview.server'
 import type { OverviewAdminCredit, OverviewMoney, OverviewPeriod, OverviewWalletLeader } from './overview.types'
 
 /** A seller's name: the seller row, then the user (`sellers.id = users.id`). */
@@ -58,7 +58,7 @@ export const getOverviewMoney = cache(async function getOverviewMoney (period: O
         count(*) FILTER (WHERE u.status = 'failed')::int AS failed,
         count(*) FILTER (WHERE u.status IN ('pending', 'processing'))::int AS pending
       FROM seller_wallet_top_ups u, b
-      WHERE u.created_at >= b.s AND u.created_at < b.e
+      WHERE u.created_at >= b.s AND u.created_at < b.e AND ${notInternalSeller('u.seller_id')}
       GROUP BY u.provider
       ORDER BY 2 DESC, count(*) DESC
     `),
@@ -128,6 +128,7 @@ export const getOverviewMoney = cache(async function getOverviewMoney (period: O
       LEFT JOIN users us ON us.id = u.seller_id
       LEFT JOIN stores st ON st.id = u.store_id
       WHERE u.status = 'succeeded' AND u.created_at >= b.s AND u.created_at < b.e
+        AND ${notInternalSeller('u.seller_id')}
       ORDER BY u.created_at DESC
       LIMIT 8
     `)
@@ -136,20 +137,14 @@ export const getOverviewMoney = cache(async function getOverviewMoney (period: O
   const fiveRows = rows(fiveResult)
   const five = fiveRows[0] ?? {}
   return {
-    providers: rows(providerResult).map((row) => {
-      const succeeded = toNumber(row.succeeded)
-      const failed = toNumber(row.failed)
-      const pending = toNumber(row.pending)
-      return {
-        provider: String(row.provider),
-        succeeded,
-        paid: toNumber(row.paid),
-        credited: toNumber(row.credited),
-        failed,
-        pending,
-        conversion: conversionPercent(succeeded, failed, pending)
-      }
-    }),
+    providers: rows(providerResult).map((row) => ({
+      provider: String(row.provider),
+      succeeded: toNumber(row.succeeded),
+      paid: toNumber(row.paid),
+      credited: toNumber(row.credited),
+      failed: toNumber(row.failed),
+      pending: toNumber(row.pending)
+    })),
     credits: rows(creditResult).map(toAdminCredit),
     fiveDollar: {
       sellers: toNumber(five.sellers),
@@ -164,8 +159,7 @@ export const getOverviewMoney = cache(async function getOverviewMoney (period: O
       storeName: row.store_name ? String(row.store_name) : null,
       provider: String(row.provider),
       paid: toNumber(row.paid),
-      credited: row.credited == null ? null : toNumber(row.credited),
-      creditCurrency: row.credit_currency ? String(row.credit_currency) : null,
+      ...topUpCredit(toNumber(row.paid), row.credited, row.credit_currency),
       createdAt: new Date(String(row.created_at)).toISOString(),
       first: row.first === true
     }))

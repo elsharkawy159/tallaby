@@ -1,10 +1,7 @@
-import Link from 'next/link'
 import { Suspense } from 'react'
 import { Skeleton } from '@workspace/ui/components/skeleton'
-import { cn } from '@workspace/ui/lib/utils'
-import { parseOverviewPeriodKey, periodLabel, resolveOverviewPeriod } from '@/lib/analytics/overview.lib'
-import { DEFAULT_OVERVIEW_PERIOD, OVERVIEW_PERIOD_GROUPS, type OverviewPeriodKey } from '@/lib/analytics/overview.types'
 import { AnalyticsRefreshButton } from './_components/analytics-refresh-button'
+import { PeriodNav, PeriodRangeLabel, readPeriod, type PeriodSearchParams } from './_components/period-nav'
 import {
   AttentionSection,
   GrowthSection,
@@ -26,7 +23,7 @@ import {
 export const instant = true
 
 interface PageProps {
-  searchParams: Promise<Record<string, string | string[] | undefined>>
+  searchParams: PeriodSearchParams
 }
 
 /**
@@ -49,7 +46,7 @@ export default function DashboardPage ({ searchParams }: PageProps) {
           </Suspense>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <Suspense fallback={<PeriodNav active={null} />}>
+          <Suspense fallback={<PeriodNav active={null} baseHref="/" />}>
             <PeriodNavData searchParams={searchParams} />
           </Suspense>
           <AnalyticsRefreshButton />
@@ -63,48 +60,14 @@ export default function DashboardPage ({ searchParams }: PageProps) {
   )
 }
 
-async function readPeriod (searchParams: PageProps['searchParams']) {
-  const key = parseOverviewPeriodKey((await searchParams).range)
-  return { key, period: resolveOverviewPeriod(key, new Date()) }
-}
-
 async function PeriodRange ({ searchParams }: PageProps) {
   const { period } = await readPeriod(searchParams)
-  return (
-    <p className="mt-0.5 text-[13px] text-muted-foreground tabular-nums">
-      <b className="font-semibold text-foreground">{period.rangeLabel}</b> · compared with {period.prevLabel}
-    </p>
-  )
+  return <PeriodRangeLabel period={period} />
 }
 
 async function PeriodNavData ({ searchParams }: PageProps) {
-  const key = parseOverviewPeriodKey((await searchParams).range)
-  return <PeriodNav active={key} />
-}
-
-/** The period links; `active` is null in the static shell (no link marked yet). */
-function PeriodNav ({ active }: { active: OverviewPeriodKey | null }) {
-  return (
-    <nav className="flex flex-wrap gap-2" aria-label="Period">
-      {OVERVIEW_PERIOD_GROUPS.map((group, g) => (
-        <div key={g} className="inline-flex flex-wrap gap-0.5 rounded-[11px] border bg-card p-[3px]">
-          {group.map((option) => (
-            <Link
-              key={option}
-              href={option === DEFAULT_OVERVIEW_PERIOD ? '/' : `/?range=${option}`}
-              aria-current={option === active ? 'page' : undefined}
-              className={cn(
-                'flex h-8 items-center rounded-lg px-2.5 text-[13px] whitespace-nowrap text-muted-foreground hover:text-foreground sm:px-3',
-                option === active && 'bg-primary-soft font-semibold text-primary-ink hover:text-primary-ink'
-              )}
-            >
-              {periodLabel(option)}
-            </Link>
-          ))}
-        </div>
-      ))}
-    </nav>
-  )
+  const { key } = await readPeriod(searchParams)
+  return <PeriodNav active={key} baseHref="/" />
 }
 
 function OverviewSectionsSkeleton () {

@@ -8,6 +8,7 @@ import {
   type OverviewPeriod,
   type OverviewPeriodKey,
   type OverviewPoint,
+  type OverviewTopUpProvider,
   type OverviewTrend
 } from './overview.types'
 
@@ -229,6 +230,7 @@ export interface RawOverviewPoint {
   i: unknown
   gmv?: unknown
   orders?: unknown
+  gmv_orders?: unknown
   fees?: unknown
   new_sellers?: unknown
   new_stores?: unknown
@@ -245,6 +247,7 @@ export function fillPoints (period: OverviewPeriod, rows: RawOverviewPoint[]): O
       label,
       gmv: toNumber(row?.gmv),
       orders: toNumber(row?.orders),
+      gmvOrders: toNumber(row?.gmv_orders),
       fees: toNumber(row?.fees),
       newSellers: toNumber(row?.new_sellers),
       newStores: toNumber(row?.new_stores),
@@ -307,6 +310,27 @@ export function sparkSeries (
 export function conversionPercent (succeeded: number, failed: number, pending: number): number | null {
   const started = succeeded + failed + pending
   return started > 0 ? Math.round((succeeded / started) * 1000) / 10 : null
+}
+
+/** Top-up methods paid online by card; the rest are transfers with a proof. */
+const CARD_TOP_UP_PROVIDERS = ['kashier', 'paymob']
+
+/** Card top-ups that succeeded, of all card top-ups started; null when none started. */
+export function cardConversion (
+  providers: Array<Pick<OverviewTopUpProvider, 'provider' | 'succeeded' | 'failed' | 'pending'>>
+): { succeeded: number, started: number, percent: number } | null {
+  const sum = (key: 'succeeded' | 'failed' | 'pending') => providers
+    .filter((row) => CARD_TOP_UP_PROVIDERS.includes(row.provider))
+    .reduce((total, row) => total + row[key], 0)
+  const [succeeded, failed, pending] = [sum('succeeded'), sum('failed'), sum('pending')]
+  const percent = conversionPercent(succeeded, failed, pending)
+  return percent == null ? null : { succeeded, started: succeeded + failed + pending, percent }
+}
+
+/** What a top-up put in the wallet: its recorded credit, or the EGP paid (EGP top-ups record none). */
+export function topUpCredit (paid: number, amount: unknown, currency: unknown): { credited: number, creditCurrency: string } {
+  if (amount == null || !currency) return { credited: paid, creditCurrency: 'EGP' }
+  return { credited: toNumber(amount), creditCurrency: String(currency) }
 }
 
 /* ── Mix ─────────────────────────────────────────────────────────────── */

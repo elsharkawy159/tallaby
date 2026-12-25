@@ -21,6 +21,7 @@ export const TOP_UP_PROVIDER_LABELS: Record<string, string> = {
   orange_cash: "Orange Cash",
   we_pay: "WE Cash",
   kashier: "Kashier (card)",
+  paymob: "Paymob (card)",
 };
 
 export const topUpProviderLabel = (provider: string) => TOP_UP_PROVIDER_LABELS[provider] ?? provider;

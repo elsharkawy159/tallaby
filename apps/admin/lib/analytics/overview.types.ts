@@ -50,6 +50,8 @@ export interface OverviewPoint {
   /** EGP orders only: other currencies are never added in. */
   gmv: number
   orders: number
+  /** EGP orders, for the average order. */
+  gmvOrders: number
   /** Net platform fees, EGP (fees of the USD period converted at the conversion rate). */
   fees: number
   newSellers: number
@@ -127,7 +129,7 @@ export interface OverviewSnapshot {
     total: number
     /** By money, mirroring loadActivationFacts in packages/lib/src/billing/order-lock.server.ts. */
     activated: number
-    /** Has a succeeded top-up row (real money). */
+    /** Has a succeeded top-up row (real money; Tallaby's own test account left out). */
     paidTopUp: number
     /** Activated with no succeeded top-up and no `top_up` entry (admin credit, gift, switch conversion). */
     creditOnly: number
@@ -183,8 +185,6 @@ export interface OverviewTopUpProvider {
   failed: number
   /** Pending or processing. */
   pending: number
-  /** succeeded ÷ (succeeded + failed + pending); null when none started. */
-  conversion: number | null
 }
 
 export interface OverviewAdminCredit {
@@ -210,8 +210,9 @@ export interface OverviewRecentTopUp {
   storeName: string | null
   provider: string
   paid: number
-  credited: number | null
-  creditCurrency: string | null
+  /** What went in the wallet, in `creditCurrency` (EGP since 0217). */
+  credited: number
+  creditCurrency: string
   createdAt: string
   /** The seller's first-ever succeeded top-up. */
   first: boolean

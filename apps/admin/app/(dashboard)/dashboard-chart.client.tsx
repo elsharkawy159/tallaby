@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { formatCurrency } from '@workspace/lib'
+import { tickIndexes } from '@/lib/analytics/chart.lib'
 import type { OverviewPoint } from '@/lib/analytics/overview.types'
 import { useContainerSize } from './_components/charts/use-container-size'
 
@@ -11,13 +12,6 @@ function compact (value: number): string {
   if (value >= 1e6) return `${(value / 1e6).toFixed(value >= 1e7 ? 0 : 1)}M`
   if (value >= 1e3) return `${Math.round(value / 1e3)}k`
   return String(Math.round(value))
-}
-
-/** Up to `max` evenly spaced bucket indexes for the x-axis labels. */
-function tickIndexes (n: number, max: number): number[] {
-  if (n <= 0) return []
-  if (n <= max) return Array.from({ length: n }, (_, i) => i)
-  return Array.from({ length: max }, (_, t) => Math.round((t / (max - 1)) * (n - 1)))
 }
 
 /** Short axis text: "Week of Nov 03" → "Nov 03". */

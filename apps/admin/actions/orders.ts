@@ -4,6 +4,7 @@ import { db } from "@workspace/db";
 import { orders, orderItems, sellers } from "@workspace/db";
 import { eq, and, desc, sql, gte, lte, like, or, inArray, notInArray } from "drizzle-orm";
 import { enqueueOutbox } from "@workspace/db/outbox";
+import { toPeriodStats, toStatNumber } from "@/app/(dashboard)/orders/order-stats.lib";
 import { creditSellerOnDelivery } from "@workspace/db/wallet";
 import { fulfillDigitalOrderItems } from "@workspace/lib/digital";
 import { notifyOrderWhatsApp, sendOrderEventEmail } from "@workspace/lib/orders";
@@ -594,24 +595,24 @@ export async function getOrderStats() {
     const stats = await db
       .select({
         status: orders.status,
-        count: sql<number>`count(*)`,
-        totalRevenue: sql<number>`sum(${orders.totalAmount}) filter (where coalesce(${orders.currency}, 'EGP') = 'EGP')`,
+        count: sql<string>`count(*)`,
+        totalRevenue: sql<string | null>`sum(${orders.totalAmount}) filter (where coalesce(${orders.currency}, 'EGP') = 'EGP')`,
       })
       .from(orders)
       .groupBy(orders.status);
 
     const todayStats = await db
       .select({
-        revenue: sql<number>`sum(${orders.totalAmount}) filter (where coalesce(${orders.currency}, 'EGP') = 'EGP')`,
-        orders: sql<number>`count(*)`,
+        revenue: sql<string | null>`sum(${orders.totalAmount}) filter (where coalesce(${orders.currency}, 'EGP') = 'EGP')`,
+        orders: sql<string>`count(*)`,
       })
       .from(orders)
       .where(gte(orders.createdAt, new Date().toDateString()));
 
     const monthlyStats = await db
       .select({
-        revenue: sql<number>`sum(${orders.totalAmount}) filter (where coalesce(${orders.currency}, 'EGP') = 'EGP')`,
-        orders: sql<number>`count(*)`,
+        revenue: sql<string | null>`sum(${orders.totalAmount}) filter (where coalesce(${orders.currency}, 'EGP') = 'EGP')`,
+        orders: sql<string>`count(*)`,
       })
       .from(orders)
       .where(
@@ -628,9 +629,13 @@ export async function getOrderStats() {
     return {
       success: true,
       data: {
-        byStatus: stats,
-        today: todayStats[0],
-        monthly: monthlyStats[0],
+        byStatus: stats.map((row) => ({
+          status: row.status,
+          count: toStatNumber(row.count),
+          totalRevenue: toStatNumber(row.totalRevenue),
+        })),
+        today: toPeriodStats(todayStats[0]),
+        monthly: toPeriodStats(monthlyStats[0]),
       },
     };
   } catch (error) {

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { cn } from '@workspace/ui/lib/utils'
+import { cardConversion } from '@/lib/analytics/overview.lib'
 import { getLargestWallets, getOverviewMoney } from '@/lib/analytics/overview-money.server'
 import type { OverviewPeriod } from '@/lib/analytics/overview.types'
 import { topUpProviderLabel } from './wallets/store-wallets.lib'
@@ -40,7 +41,7 @@ const viewLink = 'text-[13px] font-semibold whitespace-nowrap text-primary-ink h
 
 export async function TopUpsSection ({ period }: { period: OverviewPeriod }) {
   const { providers } = await getOverviewMoney(period)
-  const kashier = providers.find((row) => row.provider === 'kashier')
+  const card = cardConversion(providers)
   const pending = providers.reduce((total, row) => total + row.pending, 0)
   const failed = providers.reduce((total, row) => total + row.failed, 0)
 
@@ -48,7 +49,7 @@ export async function TopUpsSection ({ period }: { period: OverviewPeriod }) {
     <Panel>
       <PanelHeader
         title="Wallet top-ups"
-        description="Started this period, by method"
+        description="Started this period, by method. Tallaby's test account is left out."
         action={<Link href="/wallets?tab=topups" className={viewLink}>All top-ups</Link>}
       />
       <PanelBody className="overflow-x-auto">
@@ -84,9 +85,9 @@ export async function TopUpsSection ({ period }: { period: OverviewPeriod }) {
             </table>
             )}
         <Note className="mt-4">
-          Kashier conversion{' '}
-          <b>{kashier?.conversion == null ? '—' : `${kashier.conversion}%`}</b>
-          {kashier && <> ({num(kashier.succeeded)} of {num(kashier.succeeded + kashier.failed + kashier.pending)} started)</>}
+          Card conversion{' '}
+          <b>{card ? `${card.percent}%` : '—'}</b>
+          {card && <> ({num(card.succeeded)} of {num(card.started)} started)</>}
           {' '}· Failed <b className={cn(failed > 0 && 'text-destructive!')}>{num(failed)}</b> · Pending <b>{num(pending)}</b>
         </Note>
       </PanelBody>
@@ -231,9 +232,7 @@ export async function RecentTopUpsSection ({ period }: { period: OverviewPeriod 
                     <td className={cn(td, 'text-muted-foreground')}>{topUpProviderLabel(row.provider)}</td>
                     <td className={cn(td, 'text-right')}>{money(row.paid)}</td>
                     <td className={cn(td, 'text-right')}>
-                      {row.credited == null || !row.creditCurrency
-                        ? <span className="text-faint">—</span>
-                        : <b className="font-semibold text-success">{storeWallet(row.credited, row.creditCurrency)}</b>}
+                      <b className="font-semibold text-success">{storeWallet(row.credited, row.creditCurrency)}</b>
                     </td>
                     <td className={td}><time dateTime={row.createdAt}>{cairoDay(row.createdAt)}</time></td>
                     <td className={td}>{row.first && <Pill tone="success">First top-up</Pill>}</td>
