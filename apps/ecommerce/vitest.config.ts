@@ -8,7 +8,7 @@ export default defineConfig({
     environment: "node",
     // next-intl imports "next/navigation" without an extension, which Node ESM can't resolve: let Vite load it.
     server: { deps: { inline: ["next-intl"] } },
-    include: ["app/**/*.test.ts", "i18n/**/*.test.ts", "lib/**/*.test.ts", "components/**/*.test.ts", "components/**/*.test.tsx"],
+    include: ["app/**/*.test.ts", "app/**/*.test.tsx", "i18n/**/*.test.ts", "lib/**/*.test.ts", "components/**/*.test.ts", "components/**/*.test.tsx"],
   },
   resolve: {
     alias: {

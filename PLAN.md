@@ -5029,3 +5029,9 @@ Search Console (domain property `tallaby.com`, read in the owner's browser): 16 
 
 - One live turn of «غير صور الأقسام» on a code section with 2 categories (`gemini-3.1-flash-lite`, minimal thinking, database mocked): 16,162 in, 161 out, $0.00428. It named both categories, with no greeting.
 - Not tried in a browser. Details: ROADMAP.md §7, 2026-12-25.
+
+### 2026-12-25 — Store products page with filters, browser check (ROADMAP F-154f)
+
+- Local storefront on real stores (GET requests only), Chrome at 390, 768, 1280 and 1440 px, Arabic and English: `jouri` (top bar), a Liquid theme and two tree themes (column). `pure` and a dark palette were checked by overriding a store's colours and radius in the browser.
+- Checked: pick and unpick by mouse and keyboard, quick clicks, price on Enter and blur, Back, chips, the phone sheet, card size over a reload, scripts blocked, sideways scroll (none) and layout shift (0.003 at most).
+- Not working: with JavaScript switched off in the browser, the products and filters stay on their skeletons, because the page streams them.

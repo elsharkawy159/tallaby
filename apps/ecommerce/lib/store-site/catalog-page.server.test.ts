@@ -80,4 +80,14 @@ describe("readCatalogPage", () => {
     const page = await readCatalogPage({ ...base, query: { page: 1, filters: { ...sale, colors: ["zzz"] } } });
     expect(page.query.filters).toEqual(sale);
   });
+
+  it("shares the listing the page already loads, and never waits for it without a filter", async () => {
+    const listing = Promise.resolve({ ids: ids(3), facets: null, total: 3, applied: sale });
+    const page = await readCatalogPage({ ...base, query: { page: 1, filters: sale }, listing });
+    expect(loadShopListing).not.toHaveBeenCalled();
+    expect(getProducts.mock.calls[0]![0]).toMatchObject({ productIds: ids(3) });
+    expect(page.total).toBe(30);
+    await readCatalogPage({ ...base, query: { page: 1 }, listing: new Promise(() => {}) });
+    expect(getProducts).toHaveBeenCalledTimes(2);
+  });
 });

@@ -8,7 +8,7 @@ vi.mock("@/i18n/navigation", () => ({ Link: () => null }));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
 
 const { storeHref, storeQueryHref } = await import("./store-products");
-const { NO_SHOP_FILTERS, parseShopFilters } = await import("@/lib/store-site/shop-filters.lib");
+const { NO_SHOP_FILTERS, parseShopFilters, shopFormHref } = await import("@/lib/store-site/shop-filters.lib");
 
 const B1 = "11111111-1111-4111-8111-111111111111";
 const B2 = "22222222-2222-4222-8222-222222222222";
@@ -44,5 +44,22 @@ describe("storeQueryHref", () => {
     expect(parseShopFilters(searchParams(one))).toEqual({ ...filters, brands: [B1] });
     const two = storeQueryHref("/products", { filters: { ...filters, brands: [B1, B2] } });
     expect(parseShopFilters(searchParams(two))).toEqual({ ...filters, brands: [B1, B2] });
+  });
+});
+
+describe("shopFormHref", () => {
+  it("writes the address the links write, from a filter form's fields", () => {
+    const filters = { ...NO_SHOP_FILTERS, min: 100, colors: ["red", "navy blue"], sizes: ["xl"], stock: true };
+    const rest: [string, string][] = [["category", "k"], ["view", "all"], ["search", "red mug"], ["sort", "newest"]];
+    const fields: [string, string][] = [...rest, ["min", "100"], ["max", ""], ["color", "red"], ["color", "navy blue"], ["size", "xl"], ["rating", ""], ["stock", "1"]];
+    const query = { category: "k", all: true, search: "red mug", sort: "newest" };
+    expect(shopFormHref("/products", fields)).toBe(storeQueryHref("/products", { ...query, filters }));
+    expect(shopFormHref("/products", [...fields, ["brand", B1]])).toBe(storeQueryHref("/products", { ...query, brand: B1, filters }));
+    expect(shopFormHref("/products", [...fields, ["brand", B1], ["brand", B2]])).toBe(storeQueryHref("/products", { ...query, filters: { ...filters, brands: [B1, B2] } }));
+    expect(shopFormHref("/products", [["min", " "], ["rating", ""]])).toBe("/products");
+  });
+
+  it("reads Arabic digits, and swaps a price range typed the wrong way round", () => {
+    expect(shopFormHref("/products", [["min", "٥٠٠"], ["max", "100"]])).toBe("/products?min=100&max=500");
   });
 });

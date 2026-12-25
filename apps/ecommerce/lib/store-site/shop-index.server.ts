@@ -351,6 +351,8 @@ export type ShopListing = {
    * not the address's.
    */
   applied: ShopFilters;
+  /** The picked colours' and sizes' names (`color:<key>`, `size:<key>`): a pick the list offers no choice for still has one. */
+  labels?: Record<string, string>;
 };
 
 /** The store's index and the products a search leaves of it, or null when either can't be read. */
@@ -386,10 +388,15 @@ export async function loadShopListing(input: ShopListingInput): Promise<ShopList
   // The page's one brand counts as a brand pick.
   const picks = input.brandId ? { ...applied, brands: [input.brandId] } : applied;
   const matched = matchShopRows(rows, picks);
+  const labels = Object.fromEntries([
+    ...applied.colors.map((key) => [`color:${key}`, index.colors[key]!.label]),
+    ...applied.sizes.map((key) => [`size:${key}`, index.sizes[key]!.label]),
+  ]);
   return {
     ids: shopFilterCount(applied) ? matched.map((row) => row.id) : null,
     facets: index.rows.length < SHOP_FILTERS_MIN_PRODUCTS ? null : shopFacets(index, rows, picks),
     total: matched.length,
     applied,
+    labels,
   };
 }

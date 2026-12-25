@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { storeLocalePath } from "@workspace/lib/storefront";
 import { getTranslations } from "next-intl/server";
 import { catalogSection } from "@workspace/store-sections/catalog-section";
+import { SITE_ROOT_CLASS } from "@workspace/store-sections/render";
+import { shopFiltersLayout } from "@workspace/lib/stores/shop-filters";
 import { cn, getPublicUrl } from "@workspace/ui/lib/utils";
 import { storeQueryHref, type StoreQuery } from "@/components/store-page/store-products";
 import { getStorefrontCategories, resolveStorefront } from "@/lib/storefront.server";
@@ -17,10 +19,11 @@ import { parseShopFilters } from "@/lib/store-site/shop-filters.lib";
 import { isStoreOfflineForRequest, isSubdomainOfflineForRequest, STORE_OFFLINE_METADATA } from "@/lib/store-site/offline.server";
 import { storeCatalogSeo, storePageMetadata } from "@/lib/store-seo/store-seo.lib";
 import { withSeoLanguages } from "@/lib/storefront-languages.server";
-import { CategoryCircles } from "../_components/category-circles";
+import { ShopCatalog, type CatalogColumnCount } from "../_components/shop-catalog";
 import { SubCategoryGrid } from "../_components/sub-category-grid";
 import { StoreSiteProductGrid } from "../_components/store-site";
-import { DefaultProductGrid, StorefrontCatalog } from "../_components/storefront-catalog";
+import { DefaultProductGrid } from "../_components/storefront-catalog";
+import { storeFontVariables, storefrontFont } from "../_components/storefront-font";
 import s from "../storefront.module.css";
 
 type StoreProductsPageProps = {
@@ -73,7 +76,7 @@ export async function generateMetadata({ params, searchParams }: StoreProductsPa
 
 /**
  * The store's full catalog at /products (storefront templates, 2026-10-19):
- * search, category filter, sort and pages, inside the published site's
+ * search, filters (F-154), sort and pages, inside the published site's
  * header and footer, so builder sites have a shop page their menus, category
  * cards and "View all" links can open. A store without a builder site keeps
  * its catalog on the home page, so /products goes there with the same filters.
@@ -115,12 +118,13 @@ export default async function StoreProductsPage({ params, searchParams }: StoreP
   }
 
   // Products in the template's own card: that of the home page's first product list, tree or Liquid.
-  const grid = catalogSection(site.pages, { columns: 4, code: await readRenderSwitch("code_sections") });
+  const code = await readRenderSwitch("code_sections");
+  const card = (columns: CatalogColumnCount) => catalogSection(site.pages, { columns, code });
+  const list = card(4)?.componentTree?.[0]?.children[0];
 
   return (
     <div className={cn(s.wrap, "space-y-10 py-10 md:space-y-12 md:py-14")}>
-      <CategoryCircles categories={categories} query={query} basePath="/products" storeDefault={store.defaultLocale} />
-      <StorefrontCatalog
+      <ShopCatalog
         sellerId={store.id}
         storeId={store.storeId}
         locale={locale}
@@ -129,9 +133,15 @@ export default async function StoreProductsPage({ params, searchParams }: StoreP
         basePath="/products"
         brand={brand}
         storeDefault={store.defaultLocale}
-        renderProducts={
-          grid ? (rows) => <StoreSiteProductGrid store={store} site={site} locale={locale} instance={grid} rows={rows} fallback={<DefaultProductGrid rows={rows} />} /> : undefined
-        }
+        layout={shopFiltersLayout(store.shopFilters, store.templateKey)}
+        currencyLabel={store.currencyLabel}
+        fontClassName={cn(storefrontFont.variable, SITE_ROOT_CLASS, storeFontVariables)}
+        resizableCards={list?.breakpointStyles?.mobile?.columns !== 1}
+        renderProducts={(rows, columns) => {
+          const grid = card(columns);
+          const fallback = <DefaultProductGrid rows={rows} columns={columns} />;
+          return grid ? <StoreSiteProductGrid store={store} site={site} locale={locale} instance={grid} rows={rows} fallback={fallback} /> : fallback;
+        }}
       />
     </div>
   );

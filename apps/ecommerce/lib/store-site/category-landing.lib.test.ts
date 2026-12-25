@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categoryChips, categoryTrail, landingSubCategories, listsAllOfMainCategory, subCategoriesOf } from "./category-landing.lib";
+import { categoryChips, categoryRows, categoryTrail, landingSubCategories, listsAllOfMainCategory, subCategoriesOf } from "./category-landing.lib";
 import { NO_SHOP_FILTERS } from "./shop-filters.lib";
 
 const categories = [
@@ -77,5 +77,33 @@ describe("category trail, chips and tiles at any level (F-125)", () => {
     expect(keys(landingSubCategories(tree, { category: "cases" }))).toEqual(["leather"]);
     expect(landingSubCategories(tree, { category: "leather" })).toEqual([]);
     expect(listsAllOfMainCategory(tree, { category: "cases", page: 1 }, "all")).toBe(true);
+  });
+});
+
+describe("the filter column's categories", () => {
+  const tree = [
+    { key: "women", parentKey: null, childKeys: ["dresses", "shoes"] },
+    { key: "dresses", parentKey: "women", childKeys: ["long", "short"] },
+    { key: "shoes", parentKey: "women", childKeys: [] },
+    { key: "long", parentKey: "dresses", childKeys: [] },
+    { key: "short", parentKey: "dresses", childKeys: [] },
+    { key: "men", parentKey: null, childKeys: [] },
+  ];
+  const drawn = (key?: string) => categoryRows(key, tree).map((r) => `${"-".repeat(r.depth)}${r.category.key}${r.all ? " all" : ""}${r.current ? " *" : ""}`);
+
+  it("lists the main categories until one with others inside is open", () => {
+    expect(drawn()).toEqual(["women", "men"]);
+    expect(drawn("men")).toEqual(["women", "men *"]);
+  });
+
+  it("lists the way down, then the open category's own, else its siblings", () => {
+    expect(drawn("women")).toEqual(["women all *", "-dresses", "-shoes"]);
+    expect(drawn("dresses")).toEqual(["women", "-dresses all *", "--long", "--short"]);
+    expect(drawn("short")).toEqual(["women", "-dresses all", "--long", "--short *"]);
+  });
+
+  it("is empty when there is one category or none", () => {
+    expect(categoryRows(undefined, [tree[5]!])).toEqual([]);
+    expect(categoryRows(undefined, [])).toEqual([]);
   });
 });

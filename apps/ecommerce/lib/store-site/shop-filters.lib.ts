@@ -125,7 +125,8 @@ function cleanValues(value: string | string[] | undefined, toKey: (v: string) =>
 function parsePrice(value: string | string[] | undefined): number | null {
   const raw = list(value)[0];
   if (typeof raw !== "string" || raw.trim() === "") return null;
-  const n = Number(raw);
+  // An Arabic keyboard types ٥٠٠.
+  const n = Number(raw.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)));
   return Number.isFinite(n) && n >= 0 && n <= 1e9 ? n : null;
 }
 
@@ -159,6 +160,29 @@ export function shopFilterParams(filters: ShopFilters): [string, string][] {
   if (filters.sale) out.push(["sale", "1"]);
   if (filters.stock) out.push(["stock", "1"]);
   return out;
+}
+
+/**
+ * The address a filter form's fields ask for, as `storeQueryHref` writes it and
+ * from page 1. `fields` are the form's name and value pairs (FormData entries).
+ */
+export function shopFormHref(basePath: string, fields: Iterable<readonly [string, unknown]>): string {
+  const values: Record<string, string[]> = {};
+  for (const [name, value] of fields) if (typeof value === "string" && value.trim()) (values[name] ??= []).push(value);
+  const filters = parseShopFilters(values);
+  const qs = new URLSearchParams();
+  const copy = (name: string) => {
+    if (values[name]) qs.set(name, values[name][0]!);
+  };
+  copy("category");
+  copy("view");
+  const oneBrand = filters.brands.length === 1;
+  if (oneBrand) qs.set("brand", filters.brands[0]!);
+  for (const [name, value] of shopFilterParams(oneBrand ? { ...filters, brands: [] } : filters)) qs.append(name, value);
+  copy("search");
+  copy("sort");
+  const query = qs.toString();
+  return `${basePath}${query ? `?${query}` : ""}`;
 }
 
 /** How many picks are on (for "Filters (2)" and the chips): the price range counts once. */

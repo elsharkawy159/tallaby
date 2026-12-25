@@ -50,6 +50,27 @@ export function categoryChips<T extends CategoryNode & LinkedNode>(key: string |
   return null;
 }
 
+/** A row of the filter column's category list. `all`: the link lists every product of the category. */
+export type CategoryRow<T> = { category: T; depth: number; all: boolean; current: boolean };
+
+/**
+ * The filter column's category list (F-154f): the main categories, or the way
+ * down to the open one and then what `categoryChips` shows (its own
+ * categories, else its siblings). Empty when there is nothing to move between.
+ */
+export function categoryRows<T extends CategoryNode & LinkedNode>(key: string | undefined, categories: readonly T[]): CategoryRow<T>[] {
+  const chips = categoryChips(key, categories);
+  if (!chips) {
+    const mains = categories.filter((c) => !c.parentKey);
+    return mains.length > 1 ? mains.map((category) => ({ category, depth: 0, all: false, current: category.key === key })) : [];
+  }
+  const above = categoryTrail(chips.all.key, categories);
+  return [
+    ...above.map((category, depth) => ({ category, depth, all: category.key === chips.all.key, current: category.key === key })),
+    ...chips.categories.map((category) => ({ category, depth: above.length, all: false, current: category.key === key })),
+  ];
+}
+
 /**
  * Whether the request lists products of a category that holds others: asked
  * for with `view=all`, or narrowed in a way only products answer (a search, a

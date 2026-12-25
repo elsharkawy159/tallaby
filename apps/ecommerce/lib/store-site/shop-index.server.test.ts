@@ -333,7 +333,7 @@ describe("loadShopListing", () => {
   });
 
   it("narrows by filters, category, one brand and search together, and counts what it lists", async () => {
-    expect(await loadShopListing({ ...base, filters: onlyRed })).toMatchObject({ ids: ["r1", "r2", "r3", "r4"], total: 4, applied: onlyRed });
+    expect(await loadShopListing({ ...base, filters: onlyRed })).toMatchObject({ ids: ["r1", "r2", "r3", "r4"], total: 4, applied: onlyRed, labels: { "color:red": "Red" } });
     expect(await loadShopListing({ ...base, category, brandId: "b1", filters: onlyRed })).toMatchObject({ ids: ["r3"], total: 1 });
     searchIds.mockResolvedValue(["r2", "r4", "u1", "gone"]);
     const listing = await loadShopListing({ ...base, search: "mug", filters: onlyRed });

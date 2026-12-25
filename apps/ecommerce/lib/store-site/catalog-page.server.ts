@@ -8,7 +8,7 @@ import type { StoreQuery } from "@/components/store-page/store-products";
 import { getProducts } from "@/lib/products/product-list.server";
 import { storefrontSortBy } from "./featured-sort.lib";
 import { shopFilterCount } from "./shop-filters.lib";
-import { loadShopListing } from "./shop-index.server";
+import { loadShopListing, type ShopListing } from "./shop-index.server";
 
 export type CatalogPageInput = {
   sellerId: string;
@@ -21,6 +21,8 @@ export type CatalogPageInput = {
   /** `query.brand` is a brand of this store, already checked by the caller. */
   query: StoreQuery;
   pageSize: number;
+  /** The query's listing when the page loads it for its filters; awaited only when a filter is on. */
+  listing?: Promise<ShopListing>;
 };
 
 export type CatalogPage = {
@@ -31,7 +33,7 @@ export type CatalogPage = {
   query: StoreQuery;
 };
 
-export async function readCatalogPage({ sellerId, storeId, locale, storeDefault, storeCategory, query, pageSize }: CatalogPageInput): Promise<CatalogPage> {
+export async function readCatalogPage({ sellerId, storeId, locale, storeDefault, storeCategory, query, pageSize, listing }: CatalogPageInput): Promise<CatalogPage> {
   const offset = (query.page - 1) * pageSize;
   const base = {
     sellerId,
@@ -46,7 +48,7 @@ export async function readCatalogPage({ sellerId, storeId, locale, storeDefault,
   };
 
   if (query.filters) {
-    const { ids, applied } = await loadShopListing({
+    const { ids, applied } = await (listing ?? loadShopListing({
       sellerId,
       storeId,
       locale,
@@ -54,7 +56,7 @@ export async function readCatalogPage({ sellerId, storeId, locale, storeDefault,
       brandId: query.brand,
       search: query.search,
       filters: query.filters,
-    });
+    }));
     query = { ...query, filters: shopFilterCount(applied) ? applied : undefined };
     if (ids) {
       // The ids already carry the brand and the search. A page past the last one lists nothing.

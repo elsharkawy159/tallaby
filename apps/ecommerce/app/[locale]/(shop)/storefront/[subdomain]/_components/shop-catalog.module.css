@@ -1,0 +1,50 @@
+/* The form's button for a page whose scripts are late or never come: it waits a moment, so a normal load never shows it. */
+.late {
+  animation: late 0s 2.5s both;
+}
+
+@keyframes late {
+  from {
+    visibility: hidden;
+  }
+}
+
+/*
+ * The /products grid (F-154f). The box sets how many cards are in a row for
+ * whichever card the theme draws: the kit's Liquid grid (.pg__list), an element
+ * tree's product list, or the platform's own grid. `!important`: a theme's
+ * column rules come from its own stylesheet, printed after this one.
+ */
+.cards {
+  --shop-cols: 2;
+}
+
+.cards[data-cards="big"] {
+  --shop-cols: 1;
+}
+
+@media (min-width: 640px) {
+  .cards {
+    --shop-cols: 3;
+  }
+
+  .cards[data-cards="big"] {
+    --shop-cols: 2;
+  }
+}
+
+@media (min-width: 1024px) {
+  .cards:not([data-column]) {
+    --shop-cols: 4;
+  }
+
+  .cards:not([data-column])[data-cards="big"] {
+    --shop-cols: 3;
+  }
+}
+
+.cards :global(.pg__list),
+.cards :global([data-node-id="catalog-products"][data-node-type="productList"]),
+.cards :global([data-product-grid]) {
+  grid-template-columns: repeat(var(--shop-cols), minmax(0, 1fr)) !important;
+}
