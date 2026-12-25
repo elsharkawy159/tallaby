@@ -2108,7 +2108,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-156 Admin refactor: map, design system and pages — P1 · Owner request 2026-12-25
 
 **What:** a shorter admin menu, one To do page for waiting work, one admin component kit, four page patterns, and an audit entry for every admin change. Spec `docs/superpowers/specs/2026-12-25-admin-refactor-design.md`.
-**Status:** [In progress] F-156a (fixes asked for directly) built 2026-12-25, not deployed; F-156b–g planned, waiting for the owner's approval. No changelog: sellers don't see the admin. No migration.
+**Status:** [In progress] F-156a (fixes asked for directly) built 2026-12-25, not deployed; plan approved by the owner 2026-12-25, F-156b–g in progress; task plan `docs/superpowers/plans/2026-12-25-admin-refactor.md`. No changelog: sellers don't see the admin. No migration.
 
 - **F-156a · P1** Fixes: Tallaby's test account left out of the overview's top-ups; the analytics page; the Orders total.
 - **F-156b · P0** Safety: audit entries and permission checks on order, product and customer changes and deletes.
@@ -2451,7 +2451,8 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-24 | "Make tallaby Pay to be available on Basic and pro plans only, unavailable for free plan but for users who activated it and on free plan, keep them on Tallaby pay no problem don't deactivate it for them" | F-100k | **Built** 2026-12-24 (no migration; not deployed) |
 | 2026-12-25 | "I need to make /products page to be more advanced, Filters side bar column, etc and to be added to each theme we have to relate to the theme design system"; then "A" (one page styled by each theme) | F-154 | **Planned** 2026-12-25 |
 | 2026-12-25 | "Redis & BullMQ Integration Plan"; then "Yes you can start phases 0 and continue. Yes BullMQ will run on Redis. No need for daily google sheets export … do the recommendations … don't push to live, just keep things committed" | F-155 | **Built** 2026-12-25 on `main`, not deployed; migration 0219 not applied |
-| 2026-12-25 | "investigate and check our admin project mapping, pages, functionalities, sidebar, design … Fix the analytics page … Fix the admin project top-ups … should disregard my test top-ups from seller@tallaby.com … make a plan to refact our admin project to improve its design, design system, components design, system design … use our reusable components where possible" | F-156 | **In progress** 2026-12-25: fixes F-156a built, not deployed; the plan waits for approval |
+| 2026-12-25 | "investigate and check our admin project mapping, pages, functionalities, sidebar, design … Fix the analytics page … Fix the admin project top-ups … should disregard my test top-ups from seller@tallaby.com … make a plan to refact our admin project to improve its design, design system, components design, system design … use our reusable components where possible" | F-156 | **In progress** 2026-12-25: fixes F-156a built, not deployed; plan approved ("approved … do what you recommend") |
+| 2026-12-25 | "Website Editor AI Feedback: Make response to be concised, and don't repeat أهلاً بك! ... each time … he should take the action directly and suggest some images from Pexels in the chat (image preview directly) or ask user to upload the image in the chat … not just inform user how to do it but Take the action directly" | F-142 (F-142y) | **Built** 2026-12-25 on `main`, not deployed; no migration |
 
 ---
 
@@ -2618,6 +2619,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-142s Admin › AI usage: points and margin per feature — 2026-12-13 (658797ef)
 - [~] F-142a Live eval harness built (77754ec9), not run; owner runs `EDITOR_AGENT_LIVE=1 pnpm --filter dashboard exec vitest run site-agent.eval.live`, then reviews; this is the pass bar before F-142u
 - [ ] F-142u Turn on (flags `EDIT_WITH_AI_AVAILABLE`, `DRAG_DROP_AI_AVAILABLE`, `CODE_EDITOR_AI_AVAILABLE`), after the eval and a browser pass; docs.tallaby.com pages and changelog the same day
+- [x] F-142y Short replies with no greeting, and photos to tap in both editor chats (stock photos, the seller's upload, category photos) — 2026-12-25 (not deployed; not tried in a browser; changelog due on deploy)
 - [x] F-142j–o Theme, brand and pages skills on the chat — 2026-12-13 (d0ceb980..d305116a; not deployed):
   - the whole design system, with a contrast warning
   - image edits by code (crop, resize, trim, favicon set)
@@ -3137,6 +3139,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-147h On-page text editing, phone editor — 2026-12-16 (e24810e8, 97fe5614, dd3eeb75), not deployed; open owner decision: Classic announcement bar stacks on phones with animations off (rule 12)
 
 ## 7. Log
+
+### 2026-12-25 — F-142y Editor AI: short replies, and photos to tap instead of instructions (owner request; no migration; not deployed)
+
+- **Cause:** the model had no way to offer a photo, and a categories section shows the categories' own photos, which no op can change. So it explained the settings. The greeting came back because each reply went into the next message's history.
+- **Replies:** one or two short sentences. Code takes an opening greeting off every reply, while it streams too, and off the history the model reads.
+- **Photos:** the model names the places (`photos` rows), code checks each one (`agent/photo-slots.ts`), and the reply shows up to 6 Pexels photos per place plus "Upload your photo". If the model only explains, code still shows the places. One tap puts a photo on the site as one undo step. A category's photo is saved on the category, so it shows on the store at once.
+- **Safety:** `placeAiPhoto` takes a Pexels id or a path in the store's own media, never a link. Category photos need `products.manage`, stock photos `media.manage`. A tap is free.
+- **Cost:** one live turn of «غير صور الأقسام» on a code section: $0.00428 (16,162 in, 161 out).
+- **Left:** try both chats signed in; changelog entry on the day it goes live.
 
 ### 2026-12-25 — F-156a Admin: analytics page, test top-ups, Orders total (owner request; no migration; not deployed)
 

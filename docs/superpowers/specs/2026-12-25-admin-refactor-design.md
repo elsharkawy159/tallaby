@@ -1,6 +1,6 @@
 # Admin refactor: map, design system and pages (F-156)
 
-> **Status:** Proposal, waiting for the owner's approval (2026-12-25). Nothing in §4–§7 is built.
+> **Status:** Approved by the owner 2026-12-25 (decisions in §9: all as recommended). Task plan: [`2026-12-25-admin-refactor.md`](../plans/2026-12-25-admin-refactor.md).
 > **Built alongside this plan:** the analytics page, the test top-ups on the overview and the Orders total (§8, F-156a).
 > **Older admin spec:** [`docs/admin-saas.md`](../../admin-saas.md). This plan replaces its §2.1 sidebar once approved.
 > **Evidence:** `apps/admin` read on `main` at `69d0e85e6`; 24 pages opened on admin.tallaby.com; read-only production queries. All on 2026-12-25.
@@ -23,7 +23,7 @@ The admin should answer three questions fast: **what needs me now, how is Tallab
 
 | # | Finding | Evidence | Fix |
 |---|---|---|---|
-| 1 | Admin can delete orders, products and customers for good, with no audit entry and no specific permission check | `deleteOrders`, `deleteProducts` and `deleteCustomers` in `actions/`; no file in `actions/` writes the audit log | P1 |
+| 1 | Admin can delete orders for good, with no audit entry and no specific permission check. Delete functions for products and customers exist too, but no screen calls them | `deleteOrders`, `deleteProducts` and `deleteCustomers` in `actions/`; no file in `actions/` writes the audit log | P1 |
 | 2 | Order status, payment status and price edits are not audited either | `actions/orders.ts` | P1 |
 | 3 | 5 seller account deletion requests exist, and admin only shows a bell message for them; no page lists them | table `seller_account_deletions`; only `notification-bell.lib.ts` mentions it | P3 |
 | 4 | Unpaid online orders count as sales. In the last 30 days: 4 orders, EGP 24,136 of about EGP 166,000 (15%). The top product by revenue is one unpaid flight ticket | orders with status `payment_processing` and payment `pending` | Decision D2 |
@@ -127,7 +127,7 @@ New folder `apps/admin/components/admin-ui`, with one guide: `docs/admin-design.
 | `UrlTabs` | kept | the two other tab looks |
 | `PeriodNav` and charts (line, bar, ranked list) | the overview's period control and the new analytics charts (F-156a) | one-off date pickers and chart wrappers |
 | `EmptyState`, `LoadError`, `PageSkeleton` | new, small | plain "Nothing here" text and one shared error page |
-| `ConfirmAction` (says what will happen; asks for a reason when the change is audited) | `reason-action.client.tsx` | separate dialogs |
+| `ConfirmAction` (says what will happen; no typed reason) | `reason-action.client.tsx` | separate dialogs |
 | `format` (`money`, `number`, `percent`, `date`, `dateTime`, `ago`; always Cairo time) | the overview's helpers | the 30+ formatters |
 
 **Rules:**
@@ -167,7 +167,7 @@ Each phase ships alone and leaves the admin working.
 
 | Phase | Work | Done when |
 |---|---|---|
-| **P1 Safety** (F-156b) | Audit and a permission check on order, product and customer changes; deletes ask for a reason; orders linked to money can't be deleted, only cancelled; the same check on the other actions that call plain `getAdminUser()` | Every change made from admin appears in the Audit log; a moderator can't delete |
+| **P1 Safety** (F-156b) | Audit and a permission check on order, product and customer changes; deletes ask for a plain confirmation (no typed reason, owner 2026-10-24); orders linked to money can't be deleted, only cancelled; the same check on the other actions that call plain `getAdminUser()` | Every change made from admin appears in the Audit log; a moderator can't delete |
 | **P2 Kit** (F-156c) | §5 and its guide; `format` and the status map with tests; the audit log layout; remove the unused files of §2.4 | The kit is used by Home, Analytics, Stores and Audit |
 | **P3 Map** (F-156d) | New menu, shared tab bars, page titles, To do, badges, search | Every old link opens the same page; menu tests updated |
 | **P4 Lists** (F-156e) | Sellers, Orders, Customers, Products, Carts, Domains, Coupons, Categories and Brands, Payments, Wallets | No hand-written table or orange filter button left on a list |
