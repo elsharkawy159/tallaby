@@ -433,6 +433,29 @@ describe.skipIf(!TEST_DATABASE_URL)("souq catalog (integration)", { timeout: 60_
     }
   });
 
+  it("lists the same from the 0218 snapshot, and drops a store or product that goes off at once", async () => {
+    await client.unsafe("SAVEPOINT souq_snapshot");
+    try {
+      const { readFileSync } = await import("node:fs");
+      const { souqRefreshListingSql } = await import("./souq-sql.server");
+      const full = await listedIds(q());
+      await client.unsafe(readFileSync(new URL("../../../db/migrations/0218_souq_listed_products.sql", import.meta.url), "utf8"));
+      const refresh = async () => Number((await db.execute<{ changed: string }>(souqRefreshListingSql({ products: true, stores: true })))[0]!.changed);
+      expect(await refresh()).toBeGreaterThan(0);
+      expect(await refresh()).toBe(0);
+      expect(await listedIds(q())).toEqual(full);
+
+      await db.update(s.products).set({ status: "draft" }).where(eq(s.products.id, product.PA!));
+      await db.update(s.stores).set({ siteStatus: "unpublished" }).where(eq(s.stores.id, store.SE!));
+      const listed = await listedIds(q());
+      expect(listed).not.toContain(product.PA);
+      expect(listed).not.toContain(product.PE);
+      expect(await refresh()).toBeGreaterThan(0);
+    } finally {
+      await client.unsafe("ROLLBACK TO SAVEPOINT souq_snapshot");
+    }
+  });
+
   it("lets only an admin hide a product (over the seller's row) or a store, with one audit row each (F-118h)", async () => {
     await client.unsafe("SAVEPOINT souq_admin");
     // The writes run in db.transaction; here that is a savepoint inside the suite's one transaction.

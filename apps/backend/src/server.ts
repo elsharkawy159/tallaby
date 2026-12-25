@@ -1,6 +1,7 @@
 import { serve } from "@hono/node-server";
 import { fetch as handle } from "./vercel-entry";
 import { runHousekeeping } from "./lib/housekeeping";
+import { runSouqListingRefresh } from "./lib/souq-listing";
 import { dispatchWebhookEvents, purgeOldWebhookEvents } from "@workspace/lib/webhooks/worker";
 import { anyWhatsAppProviderConfigured, dispatchWhatsAppMessages } from "@workspace/lib/whatsapp/server";
 
@@ -100,10 +101,23 @@ const housekeepingTimer = setInterval(() => void runHousekeeping(), HOUSEKEEPING
 firstHousekeeping.unref();
 housekeepingTimer.unref();
 
+/**
+ * What Tallaby Souq lists (0218), rewritten every 5 minutes, first 10 seconds
+ * after the start. Always on: while it is stopped, Souq falls back to a query
+ * that takes about a second per page. Two servers can run it.
+ */
+const SOUQ_LISTING_MS = 5 * 60_000;
+const firstSouqListing = setTimeout(() => void runSouqListingRefresh(), 10_000);
+const souqListingTimer = setInterval(() => void runSouqListingRefresh(), SOUQ_LISTING_MS);
+firstSouqListing.unref();
+souqListingTimer.unref();
+
 function shutdown(signal: NodeJS.Signals): void {
   stopping = true;
   clearTimeout(firstHousekeeping);
   clearInterval(housekeepingTimer);
+  clearTimeout(firstSouqListing);
+  clearInterval(souqListingTimer);
   console.log(`Backend received ${signal}, closing`);
   if (whatsAppTimer) clearInterval(whatsAppTimer);
   if (webhooksTimer) clearInterval(webhooksTimer);

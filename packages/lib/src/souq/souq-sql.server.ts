@@ -20,9 +20,10 @@ import type { SouqQuery, SouqSort } from "./souq.types";
 /**
  * Which of migration 0195's tables the catalog reads: `{ products, stores }`
  * as `souqExclusionsReady` found them, or `true` / `false` for both / neither.
- * A missing table hides nothing.
+ * A missing table hides nothing. With `snapshot` (0218's tables exist and are
+ * fresh), the listed set comes from the saved ids instead of the full query.
  */
-export type SouqExclusions = boolean | { products: boolean; stores: boolean };
+export type SouqExclusions = boolean | { products: boolean; stores: boolean; snapshot?: boolean };
 
 export function souqExclusionTables(exclusions: SouqExclusions): { products: boolean; stores: boolean } {
   return typeof exclusions === "boolean" ? { products: exclusions, stores: exclusions } : exclusions;
@@ -178,6 +179,7 @@ export function souqListedProductsCte(opts: { exclusions: SouqExclusions }): SQL
   const storeHidden = ready.stores
     ? sql`AND NOT EXISTS (SELECT 1 FROM souq_store_exclusions sx WHERE sx.store_id = stores.id)`
     : sql``;
+  if (typeof opts.exclusions !== "boolean" && opts.exclusions.snapshot) return souqSnapshotCte({ excluded, storeHidden });
   return sql`souq_eligible AS (
     SELECT stores.id, stores.name, stores.subdomain, stores.created_at, stores.logo_url, stores.banner_url, stores.description,
       stores.default_locale
@@ -229,6 +231,76 @@ export function souqListedProductsCte(opts: { exclusions: SouqExclusions }): SQL
       ${excluded}
     ORDER BY COALESCE(split.old_id, p.id), ss.created_at ASC, p.id ASC
   )`;
+}
+
+/**
+ * `souq_stores` and `souq_ranked` from the saved ids (0218), with the same
+ * columns as the full query. Only what is slow to work out is trusted from the
+ * snapshot: the seller's activation, the content filter and the dedupe.
+ * Everything cheap is checked again on the live rows, so an unpublished store
+ * or a trashed, hidden or excluded product leaves Souq at once.
+ */
+function souqSnapshotCte(live: { excluded: SQL; storeHidden: SQL }): SQL {
+  return sql`souq_stores AS (
+    SELECT stores.id, stores.name, stores.subdomain, stores.created_at, stores.logo_url, stores.banner_url, stores.description,
+      stores.default_locale
+    FROM souq_listed_stores ls
+    JOIN stores ON stores.id = ls.store_id
+    JOIN sellers se ON se.id = stores.seller_id
+    WHERE stores.deleted_at IS NULL
+      AND stores.status = 'active'
+      AND stores.site_status = 'published'
+      AND COALESCE(stores.settings->>'currency', 'EGP') = 'EGP'
+      AND se.status = 'approved'
+      ${live.storeHidden}
+  ),
+  souq_ranked AS (
+    SELECT p.id, p.store_id, p.category_id, p.created_at, p.average_rating, p.review_count,
+      p.images, p.price, p.track_stock, p.quantity, p.customer_fields,
+      ss.name AS store_name, ss.subdomain AS store_subdomain
+    FROM souq_listed_products lp
+    JOIN products p ON p.id = lp.product_id AND p.store_id = lp.store_id
+    JOIN souq_stores ss ON ss.id = lp.store_id
+    WHERE p.status = 'active'
+      AND p.deleted_at IS NULL
+      AND NOT p.hide_from_listings
+      AND jsonb_typeof(p.images) = 'array'
+      AND jsonb_array_length(p.images) > 0
+      AND p.category_id IS NOT NULL
+      ${live.excluded}
+  )`;
+}
+
+/**
+ * Makes 0218's tables match the full query, in one statement, so a reader sees
+ * the old list or the new one. Only rows that differ are written. `changed`
+ * is how many did.
+ */
+export function souqRefreshListingSql(tables: { products: boolean; stores: boolean }): SQL {
+  return sql`WITH ${souqListedProductsCte({ exclusions: { products: tables.products, stores: tables.stores } })},
+    gone_products AS (
+      DELETE FROM souq_listed_products l WHERE NOT EXISTS (SELECT 1 FROM souq_ranked r WHERE r.id = l.product_id) RETURNING 1
+    ),
+    gone_stores AS (
+      DELETE FROM souq_listed_stores l WHERE NOT EXISTS (SELECT 1 FROM souq_stores ss WHERE ss.id = l.store_id) RETURNING 1
+    ),
+    new_products AS (
+      INSERT INTO souq_listed_products (product_id, store_id) SELECT r.id, r.store_id FROM souq_ranked r
+      ON CONFLICT (product_id) DO UPDATE SET store_id = EXCLUDED.store_id
+        WHERE souq_listed_products.store_id <> EXCLUDED.store_id
+      RETURNING 1
+    ),
+    new_stores AS (
+      INSERT INTO souq_listed_stores (store_id) SELECT ss.id FROM souq_stores ss
+      ON CONFLICT (store_id) DO NOTHING
+      RETURNING 1
+    ),
+    stamp AS (
+      INSERT INTO souq_listing_refresh (id, refreshed_at) VALUES (1, now())
+      ON CONFLICT (id) DO UPDATE SET refreshed_at = EXCLUDED.refreshed_at
+    )
+    SELECT (SELECT count(*) FROM gone_products) + (SELECT count(*) FROM gone_stores)
+      + (SELECT count(*) FROM new_products) + (SELECT count(*) FROM new_stores) AS changed`;
 }
 
 const inList = (values: readonly (string | number)[]) =>

@@ -12,6 +12,7 @@
 import type { SQL } from "drizzle-orm";
 import { db, sql } from "@workspace/db";
 import { escapeLikePattern } from "./souq-search.lib";
+import { refreshSouqListingAfterShow } from "./souq-snapshot.server";
 import { souqActivatedSellerSql, souqAdultHeavyStoreSql, souqContentFlagSql } from "./souq-sql.server";
 import { souqProductGap, souqStoreEligibility, type SouqProductGap, type SouqStoreEligibility } from "./souq-seller.lib";
 
@@ -238,5 +239,8 @@ export async function setSouqProductsListed(input: {
 }): Promise<number> {
   if ("ids" in input.target && input.target.ids.length === 0) return 0;
   const query = input.listed ? souqSellerShowSql(input) : souqSellerHideSql(input);
-  return (await rows(query)).length;
+  const changed = (await rows(query)).length;
+  // Hiding works at once (the catalog checks hides live); showing again needs the product back in the list.
+  if (input.listed && changed > 0) await refreshSouqListingAfterShow();
+  return changed;
 }

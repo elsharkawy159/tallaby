@@ -5430,6 +5430,34 @@ export const souqStoreExclusions = pgTable("souq_store_exclusions", {
 ]);
 
 /**
+ * What Tallaby Souq lists, as ids (0218; docs/plans/redis.md §3). The backend
+ * rewrites both tables every 5 minutes; the catalog reads everything else about
+ * a store or product live. Server-only: RLS on, no policies.
+ */
+export const souqListedStores = pgTable("souq_listed_stores", {
+	storeId: uuid("store_id").primaryKey().notNull(),
+}, (table) => [
+	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "souq_listed_stores_store_id_fkey" }).onDelete("cascade"),
+]);
+
+export const souqListedProducts = pgTable("souq_listed_products", {
+	productId: uuid("product_id").primaryKey().notNull(),
+	storeId: uuid("store_id").notNull(),
+}, (table) => [
+	index("souq_listed_products_store_idx").using("btree", table.storeId),
+	foreignKey({ columns: [table.productId], foreignColumns: [products.id], name: "souq_listed_products_product_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "souq_listed_products_store_id_fkey" }).onDelete("cascade"),
+]);
+
+/** One row (id 1): when the two tables above were last written (0218). */
+export const souqListingRefresh = pgTable("souq_listing_refresh", {
+	id: smallint().default(1).primaryKey().notNull(),
+	refreshedAt: timestamp("refreshed_at", { withTimezone: true, mode: 'string' }).notNull(),
+}, () => [
+	check("souq_listing_refresh_one_row", sql`id = 1`),
+]);
+
+/**
  * A store's webhooks (0198, ROADMAP.md F-17c): addresses Tallaby posts order
  * and product events to, up to 5 per store (in code). `secretEncrypted` is the
  * signing secret under INTEGRATIONS_ENCRYPTION_KEY. Server-only: RLS on, no policies.

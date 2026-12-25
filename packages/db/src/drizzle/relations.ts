@@ -14,7 +14,7 @@ import { storeShippingRules } from "./schema";
 import { tallabyPayWallets, tallabyPaySales, tallabyPayPayouts, tallabyPayEntries, tallabyPayKyc } from "./schema";
 import { sellerSetupReminders, sellerEmailOptOuts } from "./schema";
 import { storeMessageMutes, storeOrderEmailSettings, storeWhatsappSettings, whatsappSettings, whatsappContacts, whatsappMessages, whatsappInbound } from "./schema";
-import { souqProductExclusions, souqStoreExclusions } from "./schema";
+import { souqListedProducts, souqListedStores, souqProductExclusions, souqStoreExclusions } from "./schema";
 import { stores, storeBlockedPhones, storeProducts, storeDesignSystems, storePages, storeSiteRevisions, templateInstalls, mediaFolders, mediaAssets, savedBlocks, storeForms, storeFormSubmissions, cmsCollections, cmsItems, cmsItemRevisions, storeIntegrations, storeShippingZones, storeSettingsAudit, sellerWalletTopUps, adminAuditLog, platformBlogPosts, sellerProductCategories, sellerProductBrands, adminNotifications, sellerNotifications, shipmentCarrierEvents, aiUsageLogs, featureRequests, featureRequestVotes, referralCommissions, referralPayouts, sellerWelcomeGifts, storeCheckoutLeads, storeCustomerNotes, sellerPushSubscriptions, sellerPushSettings, adminPushSubscriptions, stockMovements, storeStockSubscriptions, storeEmailCampaigns, storeEmailCampaignRecipients, storeEmailUnsubscribes, storeWinbackSends, storeAppRequests, storeAppInstalls, themeRequests, mediaBuyers, mediaBuyerReports } from "./schema";
 import { users, deliveries, shipments, orders, payments, paymentMethods, carts, categories, sellers, coupons, notifications, contacts, userAddresses, products, productVariants, refunds, returns, orderItems, shipmentItems, productQuestions, shippingAddresses, couponUsage, cartItems, reviews, returnItems, reviewVotes, searchLogs, sellerPayoutItems, sellerPayouts, reviewComments, userDevices, wishlistItems, wishlists, brands, productAnswers, userRewards, productTranslations, digitalProducts, digitalOrders, sellerCategories, sellerWallet, walletTransactions, digitalFiles, licenseKeys, digitalBundleItems, digitalAccessLogs, shippingProviders, shipmentBatches, shipmentBatchItems, userWallets, userWalletTransactions, walletTopUps, walletPayoutRequests, affiliates, affiliateCommissions } from "./schema";
 
@@ -1675,6 +1675,15 @@ export const souqProductExclusionsRelations = relations(souqProductExclusions, (
 export const souqStoreExclusionsRelations = relations(souqStoreExclusions, ({one}) => ({
 	store: one(stores, { fields: [souqStoreExclusions.storeId], references: [stores.id] }),
 	createdBy: one(users, { fields: [souqStoreExclusions.createdBy], references: [users.id] }),
+}));
+
+export const souqListedStoresRelations = relations(souqListedStores, ({one}) => ({
+	store: one(stores, { fields: [souqListedStores.storeId], references: [stores.id] }),
+}));
+
+export const souqListedProductsRelations = relations(souqListedProducts, ({one}) => ({
+	product: one(products, { fields: [souqListedProducts.productId], references: [products.id] }),
+	store: one(stores, { fields: [souqListedProducts.storeId], references: [stores.id] }),
 }));
 
 export const storeWebhooksRelations = relations(storeWebhooks, ({one, many}) => ({

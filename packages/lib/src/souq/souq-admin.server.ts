@@ -21,6 +21,7 @@ import { reasonOrDefault } from "../admin/admin.lib";
 import { AdminActorError, assertAdminActor, writeAdminAudit, type Queryable } from "../admin/guard.server";
 import { getSouqExclusionTables, souqStoreFactsSql, type SouqExclusionTables } from "./souq-seller.server";
 import { souqProductGap, souqStoreEligibility, type SouqStoreEligibility } from "./souq-seller.lib";
+import { refreshSouqListingAfterShow } from "./souq-snapshot.server";
 import { souqContentFlagSql } from "./souq-sql.server";
 
 type Row = Record<string, unknown>;
@@ -200,9 +201,12 @@ export function souqAdminUnhideProductSql(input: { storeId: string; productId: s
     RETURNING product_id`;
 }
 
-async function run(work: (tx: Queryable) => Promise<SouqAdminWriteResult>): Promise<SouqAdminWriteResult> {
+async function run(hidden: boolean, work: (tx: Queryable) => Promise<SouqAdminWriteResult>): Promise<SouqAdminWriteResult> {
   try {
-    return await db.transaction((tx) => work(tx));
+    const result = await db.transaction((tx) => work(tx));
+    // Hiding works at once (the catalog checks hides live); showing again needs the list written.
+    if (!hidden && result.ok && result.changed) await refreshSouqListingAfterShow();
+    return result;
   } catch (error) {
     if (error instanceof Refuse) return { ok: false, error: error.code };
     if (error instanceof AdminActorError) return { ok: false, error: "not_admin" };
@@ -220,7 +224,7 @@ export async function setSouqProductHiddenByAdmin(input: {
   if (typeof input.productId !== "string" || !UUID_RE.test(input.productId) || typeof input.hidden !== "boolean") {
     return { ok: false, error: "invalid" };
   }
-  return run(async (tx) => {
+  return run(input.hidden, async (tx) => {
     await assertAdminActor(tx, input.actorId);
     const tables = await exclusionTables(tx);
     if (!tables.products) throw new Refuse("unavailable");
@@ -269,7 +273,7 @@ export async function setSouqStoreHiddenByAdmin(input: {
   if (typeof input.storeId !== "string" || !UUID_RE.test(input.storeId) || typeof input.hidden !== "boolean" || reason === undefined) {
     return { ok: false, error: "invalid" };
   }
-  return run(async (tx) => {
+  return run(input.hidden, async (tx) => {
     await assertAdminActor(tx, input.actorId);
     const tables = await exclusionTables(tx);
     if (!tables.stores) throw new Refuse("unavailable");

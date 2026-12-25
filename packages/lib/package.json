@@ -55,6 +55,10 @@
       "types": "./src/souq/souq-admin.server.ts",
       "default": "./src/souq/souq-admin.server.ts"
     },
+    "./souq/snapshot/server": {
+      "types": "./src/souq/souq-snapshot.server.ts",
+      "default": "./src/souq/souq-snapshot.server.ts"
+    },
     "./souq/sql": {
       "types": "./src/souq/souq-sql.server.ts",
       "default": "./src/souq/souq-sql.server.ts"

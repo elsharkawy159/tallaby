@@ -111,17 +111,25 @@ const iso = (value: unknown): string =>
 
 /**
  * Which of migration 0195's tables exist yet (`souq_product_exclusions`,
- * `souq_store_exclusions`). A missing table hides nothing. Cached 10 minutes.
+ * `souq_store_exclusions`; a missing table hides nothing), and whether 0218's
+ * listing snapshot can be used: written in the last 30 minutes. Without it the
+ * catalog works the list out itself, slower but right. Cached a minute.
  */
 const souqExclusionsReady = createCachedQuery({
-  name: "souq:exclusions-ready:v2",
-  ttl: 600,
+  // v3: with `snapshot` (0218).
+  name: "souq:exclusions-ready:v3",
+  ttl: 60,
   tags: () => [souqTags.catalog()],
-  query: async (): Promise<{ products: boolean; stores: boolean }> => {
+  query: async (): Promise<{ products: boolean; stores: boolean; snapshot: boolean }> => {
     const [row] = await rows(sql`SELECT
+      to_regclass('public.souq_listing_refresh') IS NOT NULL AS snapshot,
       to_regclass('public.souq_product_exclusions') IS NOT NULL AS products,
       to_regclass('public.souq_store_exclusions') IS NOT NULL AS stores`);
-    return { products: row?.products === true, stores: row?.stores === true };
+    const [fresh] =
+      row?.snapshot === true
+        ? await rows(sql`SELECT 1 AS ok FROM souq_listing_refresh WHERE refreshed_at > now() - interval '30 minutes'`)
+        : [];
+    return { products: row?.products === true, stores: row?.stores === true, snapshot: fresh !== undefined };
   },
 });
 

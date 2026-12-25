@@ -3096,6 +3096,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-12-25 — F-118 Souq: the list of products is saved, not worked out on every page (owner request; migration 0218 not applied; not deployed)
+
+- **Why:** Souq queries were 98.8% of the production database's query time (about 18,000 a day at about 1 s each; `docs/plans/redis.md` §2).
+- **Built:** 0218 keeps the ids of the listed stores and products. The backend rewrites them every 5 minutes with the same SQL (`souqRefreshListingSql`, `apps/backend/src/lib/souq-listing.ts`) and clears the cached Souq pages when the list changed. Prices, stock, titles, Trash, "website live" and hides are still read live, so anything taken off leaves at once; showing a product or store again rewrites the list at once.
+- **Safe without it:** before 0218, or if the list is older than 30 minutes, the catalog uses the full query as before.
+- **Checked on production data (temporary tables, read-only transaction, rolled back):** 13 Souq queries return the same rows both ways (2,100 products, 65 stores; only ties in unordered lists differ). Database time: product page 323 → 26 ms, store 319 → 11 ms, category 326 → 7 ms, store listing 342 → 27 ms, whole catalog 487 → 189 ms. A rewrite takes about 0.4 s and writes nothing when nothing changed.
+- **Tests:** lib Souq 150 pass, backend 333 pass. The integration suite is skipped (no staging database). No changelog: the pages look the same.
+
 ### 2026-12-25 — Storefront, template and editor layout fixes (owner request 2026-12-24; no migration; not deployed)
 
 - **Tallaby credit:** after a code (Liquid) footer it sat outside the footer, on the page colour, touching the bottom of the page. It now takes the footer's own colours and has 28px under it (`withCodeFooterRows`, `config/header.ts`); still outside the seller's code, so its CSS can't hide it (F-110).
