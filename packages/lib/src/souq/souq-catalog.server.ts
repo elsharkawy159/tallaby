@@ -7,6 +7,7 @@
 import { categoryTags, createCachedQuery, souqTags } from "@workspace/cache";
 import type { SQL } from "drizzle-orm";
 import { asc, categories, db, sql } from "@workspace/db";
+import { createTtlMemo, SETTINGS_MEMO_TTL_MS } from "../utils/ttl-memo.server";
 import { buildSouqCategoryTree } from "./souq-categories.lib";
 import { SOUQ_MAX_PAGE } from "./souq-query.lib";
 import {
@@ -18,7 +19,6 @@ import {
   souqStoreCategoryPhotosSql,
   souqStoreShowcaseSql,
   souqStoresSql,
-  type SouqExclusions,
   type SouqScope,
 } from "./souq-sql.server";
 import type { SouqCategoryFirstPhoto, SouqCategoryNode, SouqQuery, SouqTaxonomyRow } from "./souq.types";
@@ -109,18 +109,21 @@ const str = (value: unknown): string | null => (typeof value === "string" && val
 const iso = (value: unknown): string =>
   value instanceof Date ? value.toISOString() : typeof value === "string" ? value : "";
 
+const sourcesMemo = createTtlMemo<"souq", { products: boolean; stores: boolean; snapshot: boolean }>(SETTINGS_MEMO_TTL_MS);
+
 /**
- * Which of migration 0195's tables exist yet (`souq_product_exclusions`,
- * `souq_store_exclusions`; a missing table hides nothing), and whether 0218's
- * listing snapshot can be used: written in the last 30 minutes. Without it the
- * catalog works the list out itself, slower but right. Cached a minute.
+ * What the catalog can read: which of migration 0195's tables exist
+ * (`souq_product_exclusions`, `souq_store_exclusions`; a missing table hides
+ * nothing), and whether 0218's listing snapshot was written in the last 30
+ * minutes. Without it the catalog works the list out itself, slower but right.
+ *
+ * Kept in this process's memory for a minute and asked only inside the cached
+ * queries, never as a cached query of its own: a build bakes that answer into
+ * its prerendered pages, and one that ran before the first snapshot kept half
+ * of the live queries on the slow path (2026-12-25).
  */
-const souqExclusionsReady = createCachedQuery({
-  // v3: with `snapshot` (0218).
-  name: "souq:exclusions-ready:v3",
-  ttl: 60,
-  tags: () => [souqTags.catalog()],
-  query: async (): Promise<{ products: boolean; stores: boolean; snapshot: boolean }> => {
+function souqSources(): Promise<{ products: boolean; stores: boolean; snapshot: boolean }> {
+  return sourcesMemo.get("souq", async () => {
     const [row] = await rows(sql`SELECT
       to_regclass('public.souq_listing_refresh') IS NOT NULL AS snapshot,
       to_regclass('public.souq_product_exclusions') IS NOT NULL AS products,
@@ -130,8 +133,13 @@ const souqExclusionsReady = createCachedQuery({
         ? await rows(sql`SELECT 1 AS ok FROM souq_listing_refresh WHERE refreshed_at > now() - interval '30 minutes'`)
         : [];
     return { products: row?.products === true, stores: row?.stores === true, snapshot: fresh !== undefined };
-  },
-});
+  });
+}
+
+/** Forgets the answer above (tests). */
+export function clearSouqSources(): void {
+  sourcesMemo.clear();
+}
 
 /** Drops absent scope keys so equal scopes share one cache key. */
 function cleanScope(scope: SouqScope): SouqScope {
@@ -166,13 +174,14 @@ function toCard(row: Row, locale: "ar" | "en"): SouqProductCard {
   };
 }
 
-const cachedListing = createCachedQuery<[SouqQuery, SouqScope, "ar" | "en", SouqExclusions], SouqListing>({
+const cachedListing = createCachedQuery<[SouqQuery, SouqScope, "ar" | "en"], SouqListing>({
   // v2: cards carry orderCount30d (C1, 2026-12-02); v1 entries lack it.
   // v3: cards carry quickAdd (F-118e, 2026-12-02).
   name: "souq:listing:v3",
   ttl: TTL,
   tags: () => [souqTags.catalog()],
-  query: async (query: SouqQuery, scope: SouqScope, locale: "ar" | "en", exclusions: SouqExclusions): Promise<SouqListing> => {
+  query: async (query: SouqQuery, scope: SouqScope, locale: "ar" | "en"): Promise<SouqListing> => {
+    const exclusions = await souqSources();
     const page = Math.min(Math.max(1, Math.trunc(query.page) || 1), SOUQ_MAX_PAGE);
     const offset = (page - 1) * SOUQ_PAGE_SIZE;
     const found = await rows(souqListingSql({ query, scope, locale, exclusions, limit: SOUQ_PAGE_SIZE, offset }));
@@ -193,7 +202,7 @@ const cachedListing = createCachedQuery<[SouqQuery, SouqScope, "ar" | "en", Souq
 /** One page of product cards for a query in a scope (home, category, deals, store, search). */
 export async function getSouqListing(query: SouqQuery, scope: SouqScope, locale: "ar" | "en"): Promise<SouqListing> {
   // `dept` only picks the scope (search page), which is already in the key.
-  return cachedListing({ ...query, dept: null }, cleanScope(scope), locale, await souqExclusionsReady());
+  return cachedListing({ ...query, dept: null }, cleanScope(scope), locale);
 }
 
 /** Facets depend on scope + `q` only, so the other filters stay out of the key too. */
@@ -210,11 +219,12 @@ const FACETS_BASE_QUERY: SouqQuery = {
   page: 1,
 };
 
-const cachedFacets = createCachedQuery<[string | null, SouqScope, SouqExclusions], SouqFacets>({
+const cachedFacets = createCachedQuery<[string | null, SouqScope], SouqFacets>({
   name: "souq:facets:v1",
   ttl: TTL,
   tags: () => [souqTags.catalog()],
-  query: async (q: string | null, scope: SouqScope, exclusions: SouqExclusions): Promise<SouqFacets> => {
+  query: async (q: string | null, scope: SouqScope): Promise<SouqFacets> => {
+    const exclusions = await souqSources();
     const [row] = await rows(
       souqFacetsSql({ query: { ...FACETS_BASE_QUERY, q }, scope, exclusions }),
     );
@@ -238,7 +248,7 @@ const cachedFacets = createCachedQuery<[string | null, SouqScope, SouqExclusions
 
 /** Filter counts for a scope and search, ignoring the shopper's other filters. */
 export async function getSouqFacets(query: SouqQuery, scope: SouqScope): Promise<SouqFacets> {
-  return cachedFacets(query.q, cleanScope(scope), await souqExclusionsReady());
+  return cachedFacets(query.q, cleanScope(scope));
 }
 
 /** The platform category rows (names, slugs, tree); purged by Admin category edits. */
@@ -264,13 +274,13 @@ const cachedTaxonomy = createCachedQuery({
 
 type CategoryStat = { id: string; count: number; firstPhoto: SouqCategoryFirstPhoto | null };
 
-const cachedCategoryStats = createCachedQuery<[SouqExclusions], CategoryStat[]>({
+const cachedCategoryStats = createCachedQuery<[], CategoryStat[]>({
   // Was souq:category-counts:v1 ([id, count] pairs); now with each category's first photo (C3, 2026-12-02).
   name: "souq:category-stats:v1",
   ttl: TTL,
   tags: () => [souqTags.catalog()],
-  query: async (exclusions: SouqExclusions): Promise<CategoryStat[]> =>
-    (await rows(souqCategoryStatsSql({ exclusions }))).map((row) => {
+  query: async (): Promise<CategoryStat[]> =>
+    (await rows(souqCategoryStatsSql({ exclusions: await souqSources() }))).map((row) => {
       const imageKey = str(row.first_image_key);
       const createdAt = row.first_created_ms == null ? NaN : Number(row.first_created_ms);
       return {
@@ -294,18 +304,18 @@ const cachedCategoryStats = createCachedQuery<[SouqExclusions], CategoryStat[]>(
  * with its photo (`image`: own image, else its subtree's first-added product).
  */
 export async function getSouqCategoryTree(): Promise<SouqCategoryNode[]> {
-  const [taxonomy, stats] = await Promise.all([cachedTaxonomy(), cachedCategoryStats(await souqExclusionsReady())]);
+  const [taxonomy, stats] = await Promise.all([cachedTaxonomy(), cachedCategoryStats()]);
   const counts = new Map(stats.map((s) => [s.id, s.count]));
   const photos = new Map(stats.flatMap((s) => (s.firstPhoto ? [[s.id, s.firstPhoto] as const] : [])));
   return buildSouqCategoryTree(taxonomy, counts, photos);
 }
 
-const cachedStoreCategoryPhotos = createCachedQuery<[string, SouqExclusions], ({ id: string } & SouqCategoryFirstPhoto)[]>({
+const cachedStoreCategoryPhotos = createCachedQuery<[string], ({ id: string } & SouqCategoryFirstPhoto)[]>({
   name: "souq:store-category-photos:v1",
   ttl: TTL,
   tags: () => [souqTags.catalog()],
-  query: async (storeId: string, exclusions: SouqExclusions) =>
-    (await rows(souqStoreCategoryPhotosSql({ exclusions, storeId }))).flatMap((row) => {
+  query: async (storeId: string) =>
+    (await rows(souqStoreCategoryPhotosSql({ exclusions: await souqSources(), storeId }))).flatMap((row) => {
       const imageKey = str(row.first_image_key);
       if (!imageKey || row.first_product_id == null) return [];
       const createdAt = row.first_created_ms == null ? NaN : Number(row.first_created_ms);
@@ -327,7 +337,7 @@ const cachedStoreCategoryPhotos = createCachedQuery<[string, SouqExclusions], ({
  */
 export async function getSouqStoreCategoryPhotos(storeId: string): Promise<Map<string, SouqCategoryFirstPhoto>> {
   if (!/^[0-9a-f-]{36}$/i.test(storeId)) return new Map();
-  const found = await cachedStoreCategoryPhotos(storeId, await souqExclusionsReady());
+  const found = await cachedStoreCategoryPhotos(storeId);
   return new Map(found.map(({ id, ...photo }) => [id, photo]));
 }
 
@@ -346,27 +356,27 @@ function toStore(row: Row): SouqStore {
   };
 }
 
-const cachedStores = createCachedQuery<[SouqExclusions], SouqStore[]>({
+const cachedStores = createCachedQuery<[], SouqStore[]>({
   // v3: stores carry createdAt (C6, 2026-12-02).
   name: "souq:stores:v3",
   ttl: TTL,
   tags: () => [souqTags.catalog()],
-  query: async (exclusions: SouqExclusions): Promise<SouqStore[]> =>
-    (await rows(souqStoresSql({ exclusions }))).map(toStore).filter((store) => store.productCount > 0),
+  query: async (): Promise<SouqStore[]> =>
+    (await rows(souqStoresSql({ exclusions: await souqSources() }))).map(toStore).filter((store) => store.productCount > 0),
 });
 
 /** Eligible stores that have at least one listed product, most products first. */
 export async function getSouqStores(): Promise<SouqStore[]> {
-  return cachedStores(await souqExclusionsReady());
+  return cachedStores();
 }
 
-const cachedStoreBySubdomain = createCachedQuery<[string, SouqExclusions], SouqStore | null>({
+const cachedStoreBySubdomain = createCachedQuery<[string], SouqStore | null>({
   // v3: with createdAt (C6, 2026-12-02).
   name: "souq:store:v3",
   ttl: TTL,
   tags: () => [souqTags.catalog()],
-  query: async (subdomain: string, exclusions: SouqExclusions): Promise<SouqStore | null> => {
-    const [row] = await rows(souqStoresSql({ exclusions, subdomain }));
+  query: async (subdomain: string): Promise<SouqStore | null> => {
+    const [row] = await rows(souqStoresSql({ exclusions: await souqSources(), subdomain }));
     return row ? toStore(row) : null;
   },
 });
@@ -375,7 +385,7 @@ const cachedStoreBySubdomain = createCachedQuery<[string, SouqExclusions], SouqS
 export async function getSouqStoreBySubdomain(subdomain: string): Promise<SouqStore | null> {
   const clean = subdomain.trim().toLowerCase();
   if (!/^[a-z0-9-]{1,63}$/.test(clean)) return null;
-  return cachedStoreBySubdomain(clean, await souqExclusionsReady());
+  return cachedStoreBySubdomain(clean);
 }
 
 const parseJsonArray = <T,>(value: unknown): T[] => {
@@ -389,12 +399,12 @@ const parseJsonArray = <T,>(value: unknown): T[] => {
   }
 };
 
-const cachedStoreShowcase = createCachedQuery<[SouqExclusions], SouqStoreShowcase[]>({
+const cachedStoreShowcase = createCachedQuery<[], SouqStoreShowcase[]>({
   name: "souq:store-showcase:v1",
   ttl: TTL,
   tags: () => [souqTags.catalog()],
-  query: async (exclusions: SouqExclusions): Promise<SouqStoreShowcase[]> =>
-    (await rows(souqStoreShowcaseSql({ exclusions }))).map((row) => ({
+  query: async (): Promise<SouqStoreShowcase[]> =>
+    (await rows(souqStoreShowcaseSql({ exclusions: await souqSources() }))).map((row) => ({
       storeId: String(row.store_id),
       thumbs: parseJsonArray<{ id?: unknown; key?: unknown } | null>(row.thumbs).flatMap((thumb) => {
         const imageKey = str(thumb?.key);
@@ -409,7 +419,7 @@ const cachedStoreShowcase = createCachedQuery<[SouqExclusions], SouqStoreShowcas
  * all stores (the stores index, `/stores`): never a query per store.
  */
 export async function getSouqStoreShowcase(): Promise<SouqStoreShowcase[]> {
-  return cachedStoreShowcase(await souqExclusionsReady());
+  return cachedStoreShowcase();
 }
 
 /**
@@ -426,12 +436,12 @@ export type SouqProductRef = {
 
 type ProductRefRow = { productId: string; storeId: string; sellerId: string; categoryId: string };
 
-const cachedProductRef = createCachedQuery<[string, string, "ar" | "en", SouqExclusions], ProductRefRow | null>({
+const cachedProductRef = createCachedQuery<[string, string, "ar" | "en"], ProductRefRow | null>({
   name: "souq:product-ref:v1",
   ttl: TTL,
   tags: () => [souqTags.catalog()],
-  query: async (subdomain: string, slug: string, locale: "ar" | "en", exclusions: SouqExclusions): Promise<ProductRefRow | null> => {
-    const [row] = await rows(souqProductRefSql({ exclusions, subdomain, slug, locale }));
+  query: async (subdomain: string, slug: string, locale: "ar" | "en"): Promise<ProductRefRow | null> => {
+    const [row] = await rows(souqProductRefSql({ exclusions: await souqSources(), subdomain, slug, locale }));
     if (!row) return null;
     return {
       productId: String(row.id),
@@ -452,7 +462,7 @@ export async function getSouqProductRef(subdomain: string, slug: string, locale:
   if (cleanSlug === "" || cleanSlug.length > 300) return null;
   const store = await getSouqStoreBySubdomain(subdomain);
   if (!store) return null;
-  const ref = await cachedProductRef(store.subdomain, cleanSlug, locale, await souqExclusionsReady());
+  const ref = await cachedProductRef(store.subdomain, cleanSlug, locale);
   if (!ref || ref.storeId !== store.id) return null;
   return { ...ref, store };
 }

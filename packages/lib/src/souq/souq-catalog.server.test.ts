@@ -34,7 +34,7 @@ vi.mock("@workspace/cache", async (importOriginal) => {
   };
 });
 
-const { getSouqStoreBySubdomain, getSouqStores, getSouqStoreShowcase } = await import("./souq-catalog.server");
+const { clearSouqSources, getSouqStoreBySubdomain, getSouqStores, getSouqStoreShowcase } = await import("./souq-catalog.server");
 
 const storeRow = (overrides: Record<string, unknown> = {}) => ({
   id: "s1",
@@ -51,6 +51,7 @@ const storeRow = (overrides: Record<string, unknown> = {}) => ({
 });
 
 beforeEach(() => {
+  clearSouqSources();
   fake.stores = [];
   fake.showcase = [];
   fake.calls = 0;

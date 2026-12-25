@@ -1,6 +1,6 @@
 # Redis plan: less load on the server and the database
 
-Status: **Phase 0a (Souq) built 2026-12-25**, migration 0218 not applied, not deployed. The rest is planned and waits for the decisions in §9 (owner request, 2026-12-25; "fix souq issue first").
+Status: **Phase 0a (Souq) live 2026-12-25** (migration 0218). The rest is planned and waits for the decisions in §9 (owner request, 2026-12-25; "fix souq issue first").
 
 "Backend" here means every server app: storefront, dashboard, admin, marketing and `apps/backend` (the API and MCP server). §6 covers `apps/backend` on its own.
 

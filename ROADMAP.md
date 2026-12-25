@@ -3096,8 +3096,9 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
-### 2026-12-25 — F-118 Souq: the list of products is saved, not worked out on every page (owner request; migration 0218 not applied; not deployed)
+### 2026-12-25 — F-118 Souq: the list of products is saved, not worked out on every page (owner request; migration 0218 applied and deployed 2026-12-25)
 
+- **Fixed right after the first deploy:** the "is the saved list fresh?" answer was itself a cached query, so the image build, which ran before the first list was written, froze "no" into the prerendered pages and half the live queries stayed slow. The check now runs inside each query (`souqSources`), never cached or part of a key.
 - **Why:** Souq queries were 98.8% of the production database's query time (about 18,000 a day at about 1 s each; `docs/plans/redis.md` §2).
 - **Built:** 0218 keeps the ids of the listed stores and products. The backend rewrites them every 5 minutes with the same SQL (`souqRefreshListingSql`, `apps/backend/src/lib/souq-listing.ts`) and clears the cached Souq pages when the list changed. Prices, stock, titles, Trash, "website live" and hides are still read live, so anything taken off leaves at once; showing a product or store again rewrites the list at once.
 - **Safe without it:** before 0218, or if the list is older than 30 minutes, the catalog uses the full query as before.

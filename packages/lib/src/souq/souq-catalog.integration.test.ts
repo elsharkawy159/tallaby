@@ -443,6 +443,7 @@ describe.skipIf(!TEST_DATABASE_URL)("souq catalog (integration)", { timeout: 60_
       const refresh = async () => Number((await db.execute<{ changed: string }>(souqRefreshListingSql({ products: true, stores: true })))[0]!.changed);
       expect(await refresh()).toBeGreaterThan(0);
       expect(await refresh()).toBe(0);
+      catalog.clearSouqSources();
       expect(await listedIds(q())).toEqual(full);
 
       await db.update(s.products).set({ status: "draft" }).where(eq(s.products.id, product.PA!));
@@ -453,6 +454,7 @@ describe.skipIf(!TEST_DATABASE_URL)("souq catalog (integration)", { timeout: 60_
       expect(await refresh()).toBeGreaterThan(0);
     } finally {
       await client.unsafe("ROLLBACK TO SAVEPOINT souq_snapshot");
+      catalog.clearSouqSources();
     }
   });
 

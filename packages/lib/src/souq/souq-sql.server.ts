@@ -19,7 +19,7 @@ import type { SouqQuery, SouqSort } from "./souq.types";
 
 /**
  * Which of migration 0195's tables the catalog reads: `{ products, stores }`
- * as `souqExclusionsReady` found them, or `true` / `false` for both / neither.
+ * as `souqSources` (souq-catalog.server.ts) found them, or `true` / `false` for both / neither.
  * A missing table hides nothing. With `snapshot` (0218's tables exist and are
  * fresh), the listed set comes from the saved ids instead of the full query.
  */

@@ -15,7 +15,8 @@
 -- minutes, so the code and this migration can go live in either order.
 --
 -- Additive and idempotent. Server-only (RLS on, no policies). No row changes
--- in existing tables. Not applied anywhere yet; production with owner approval.
+-- in existing tables. Applied on production
+-- 2026-12-25 (owner-approved, after a rolled-back dry run).
 
 CREATE TABLE IF NOT EXISTS public.souq_listed_stores (
   store_id  uuid PRIMARY KEY REFERENCES public.stores(id) ON DELETE CASCADE

@@ -29,23 +29,27 @@ vi.mock("@workspace/db", async (importOriginal) => {
   };
   return { ...actual, db: { execute, transaction: (work: (tx: unknown) => unknown) => work({ execute }) } };
 });
+const cachedNames = vi.hoisted(() => [] as string[]);
 vi.mock("@workspace/cache", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@workspace/cache")>()),
   createCachedQuery:
-    <A extends readonly unknown[], R>(cfg: { query: (...args: A) => Promise<R> }) =>
-    (...args: A) =>
-      cfg.query(...args),
+    <A extends readonly unknown[], R>(cfg: { name: string; query: (...args: A) => Promise<R> }) =>
+    (...args: A) => {
+      cachedNames.push(`${cfg.name} ${JSON.stringify(args)}`);
+      return cfg.query(...args);
+    },
 }));
 
 const { refreshSouqListing } = await import("./souq-snapshot.server");
 const { souqListingSql, souqRefreshListingSql, souqStoresSql } = await import("./souq-sql.server");
-const { getSouqStores } = await import("./souq-catalog.server");
+const { clearSouqSources, getSouqStores } = await import("./souq-catalog.server");
 const { setSouqProductsListed } = await import("./souq-seller.server");
 const { parseSouqQuery } = await import("./souq-query.lib");
 
 const text = (query: SQL) => new PgDialect().sqlToQuery(query).sql.replace(/\s+/g, " ");
 
 beforeEach(() => {
+  clearSouqSources();
   Object.assign(fake, { ran: [], tables: { snapshot: true, products: true, stores: false }, changed: "3", fresh: true, fail: false });
   fake.log.mockClear();
 });
@@ -96,14 +100,22 @@ describe("the catalog over the snapshot", () => {
     }
   });
 
+  it("never caches the freshness answer or puts it in a key: a build would freeze it", async () => {
+    cachedNames.length = 0;
+    await getSouqStores();
+    expect(cachedNames).toEqual(["souq:stores:v3 []"]);
+  });
+
   it("uses it only while it is fresh", async () => {
     await getSouqStores();
     expect(fake.ran.at(-1)).toContain("souq_listed_stores");
     fake.fresh = false;
+    clearSouqSources();
     await getSouqStores();
     expect(fake.ran.at(-1)).toContain("souq_flagged AS");
     fake.tables.snapshot = false;
     fake.ran = [];
+    clearSouqSources();
     await getSouqStores();
     // Never reads a table that isn't there.
     expect(fake.ran.some((ran) => ran.includes("FROM souq_listing_refresh"))).toBe(false);
