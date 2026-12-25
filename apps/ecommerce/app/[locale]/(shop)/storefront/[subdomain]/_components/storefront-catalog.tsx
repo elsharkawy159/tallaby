@@ -5,7 +5,6 @@ import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { cn } from "@workspace/ui/lib/utils";
 import { Link } from "@/i18n/navigation";
-import { getProducts } from "@/lib/products/product-list.server";
 import { taxonomyName } from "@workspace/lib/i18n/taxonomy-name";
 import ProductCard from "@/components/product-page/ProductCard";
 import ProductsSorting from "@/components/products-list/ProductsSorting";
@@ -17,11 +16,11 @@ import {
 } from "@/components/store-page/store-products";
 import { ProductsGridSkeleton } from "@/components/home/products-grid.skeleton";
 import type { ProductCardProps } from "@/components/product";
-import type { ProductLocale } from "@/lib/product-translations";
 import { storeCategoryFilter, type StorefrontCategory } from "@/lib/storefront.server";
 import type { StoreCategoryFilter } from "@workspace/lib/store-sites/catalog-data";
-import { storefrontSortBy } from "@/lib/store-site/featured-sort.lib";
+import { readCatalogPage } from "@/lib/store-site/catalog-page.server";
 import { CATEGORY_VIEW_ALL, categoryChips } from "@/lib/store-site/category-landing.lib";
+import { categoryMoveFilters, shopFilterParams } from "@/lib/store-site/shop-filters.lib";
 import { storeBrandName } from "@/lib/store-site/store-brands.lib";
 import type { StorefrontBrand } from "@/lib/store-site/store-data.server";
 import { CategoryBreadcrumb } from "./category-breadcrumb";
@@ -76,6 +75,7 @@ export async function StorefrontCatalog({
             {query.category && <input type="hidden" name="category" value={query.category} />}
             {query.all && <input type="hidden" name="view" value={CATEGORY_VIEW_ALL} />}
             {brand && <input type="hidden" name="brand" value={brand.id} />}
+            {query.filters && shopFilterParams(query.filters).map(([name, value]) => <input key={`${name}=${value}`} type="hidden" name={name} value={value} />)}
             {query.sort && <input type="hidden" name="sort" value={query.sort} />}
             <label htmlFor="storefront-search" className="sr-only">
               {t("searchPlaceholder")}
@@ -126,12 +126,14 @@ export async function StorefrontCatalog({
             {[chips.all, ...chips.categories].map((category) => {
               const current = category.key === active?.key;
               const all = category.key === chips.all.key;
-              // One that holds others opens on them: a kept sort would list its products instead.
-              const sort = all || !category.childKeys.length ? query.sort : undefined;
+              // One that holds others opens on them: a kept sort or filter would list its products instead.
+              const listsProducts = all || !category.childKeys.length;
+              const sort = listsProducts ? query.sort : undefined;
+              const filters = listsProducts ? categoryMoveFilters(query.filters) : undefined;
               return (
                 <li key={category.key}>
                   <Link
-                    href={storeQueryHref(basePath, { sort, brand: brand?.id, category: category.key, all })}
+                    href={storeQueryHref(basePath, { sort, brand: brand?.id, filters, category: category.key, all })}
                     scroll={false}
                     aria-current={current ? "true" : undefined}
                     className={cn(
@@ -158,7 +160,6 @@ export async function StorefrontCatalog({
           locale={locale}
           storeDefault={storeDefault}
           storeCategory={active ? storeCategoryFilter(active, categories) : undefined}
-          sellerBrandId={brand?.id}
           query={query}
           basePath={basePath}
           renderProducts={renderProducts}
@@ -184,8 +185,7 @@ async function CatalogGrid({
   storeId,
   locale,
   storeCategory,
-  sellerBrandId,
-  query,
+  query: asked,
   basePath,
   renderProducts,
   storeDefault,
@@ -195,38 +195,14 @@ async function CatalogGrid({
   locale: string;
   storeDefault?: string;
   storeCategory?: StoreCategoryFilter;
-  /** A brand of this store, already checked by the caller. */
-  sellerBrandId?: string;
   query: StoreQuery;
   basePath: string;
   renderProducts?: (rows: unknown[]) => ReactNode;
 }) {
   const tStores = await getTranslations("pages.stores");
-  const filters = {
-    sellerId,
-    storeId,
-    storeCategory,
-    sellerBrandId,
-    searchQuery: query.search,
-    // A seller category opens on its manual order (F-24d, 0128).
-    sortBy: storefrontSortBy(query.sort, storeCategory?.sellerCategoryId),
-    limit: STORE_PAGE_SIZE,
-    locale: locale as ProductLocale,
-    // Only another store language reads it (F-144a): Arabic and English keep their cache keys.
-    ...(locale !== "ar" && locale !== "en" && storeDefault && { defaultLocale: storeDefault }),
-  };
-  // A page past the last one lists nothing (the "no matches" state, as before), and is
-  // never read on its own: any ?page= would otherwise be a new cache entry. The first
-  // page's cached read gives the count; a search isn't cached, so it skips this.
-  const first = query.page > 1 && !query.search ? await getProducts({ ...filters, offset: 0 }) : null;
-  const pastLast = first !== null && query.page > Math.ceil((first.success ? first.totalCount : 0) / STORE_PAGE_SIZE);
-  const result = pastLast
-    ? { success: true, data: [], totalCount: 0 }
-    : await getProducts({ ...filters, offset: (query.page - 1) * STORE_PAGE_SIZE });
-  const products = result.success ? (result.data ?? []) : [];
-  const total = result.success ? result.totalCount : 0;
+  const { products, total, query } = await readCatalogPage({ sellerId, storeId, locale, storeDefault, storeCategory, query: asked, pageSize: STORE_PAGE_SIZE });
   const totalPages = Math.ceil(total / STORE_PAGE_SIZE);
-  const filtered = Boolean(query.category || sellerBrandId || query.search || query.page > 1);
+  const filtered = Boolean(query.category || query.brand || query.filters || query.search || query.page > 1);
 
   if (products.length === 0) {
     return (

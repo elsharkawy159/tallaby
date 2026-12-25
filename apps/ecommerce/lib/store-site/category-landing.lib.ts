@@ -7,11 +7,12 @@
  * the routes, the catalog links and the SEO text agree on which page is drawn.
  */
 import { categoryParentChain } from "@workspace/lib/store-sites/category-tree";
+import { shopFilterCount, type ShopFilters } from "./shop-filters.lib";
 
 type CategoryNode = { key: string; childKeys: readonly string[] };
 type LinkedNode = { key: string; parentKey?: string | null };
 
-type CatalogState = { category?: string; brand?: string; search?: string; sort?: string; page: number };
+type CatalogState = { category?: string; brand?: string; search?: string; sort?: string; page: number; filters?: ShopFilters };
 
 /** The `view` value that lists a category's products instead of the categories in it. */
 export const CATEGORY_VIEW_ALL = "all";
@@ -52,13 +53,13 @@ export function categoryChips<T extends CategoryNode & LinkedNode>(key: string |
 /**
  * Whether the request lists products of a category that holds others: asked
  * for with `view=all`, or narrowed in a way only products answer (a search, a
- * brand, a sort or a later page, so links made before this page keep working).
+ * brand, a filter, a sort or a later page, so links made before this page keep working).
  * False for every other category.
  */
 export function listsAllOfMainCategory(categories: readonly CategoryNode[], state: CatalogState, view: string | undefined): boolean {
   const active = categories.find((c) => c.key === state.category);
   if (!subCategoriesOf(active, categories).length) return false;
-  return view === CATEGORY_VIEW_ALL || Boolean(state.search || state.brand || state.sort) || state.page > 1;
+  return view === CATEGORY_VIEW_ALL || Boolean(state.search || state.brand || state.sort) || state.page > 1 || Boolean(state.filters && shopFilterCount(state.filters));
 }
 
 /** The categories the page shows instead of products; empty when it lists products. */

@@ -28,6 +28,7 @@ import { readRenderSwitch as isSwitchOn } from "@/lib/platform-switches.server"
 import { mergeProductWithTranslation, pickTranslationFromArray, type ProductLocale } from "@/lib/product-translations"
 import { cacheProfiles, createCachedQuery, productTags, storeTags } from "@workspace/cache"
 import { applyBundleAvailability } from "@workspace/lib/products/bundles/server"
+import { SHOP_INDEX_MAX_PRODUCTS } from "@/lib/store-site/shop-filters.lib"
 
 export interface ProductFilters {
   categoryId?: string;
@@ -82,6 +83,12 @@ export interface ProductFilters {
   locale?: ProductLocale | (string & {});
   /** The store's default language: where a store language's missing product text is looked for next (F-144a). */
   defaultLocale?: string;
+  /**
+   * Reads straight from the database, as a store search does: the /products
+   * filters (F-154c) make too many different id lists to cache. Never part of a
+   * cache key.
+   */
+  uncached?: boolean;
 }
 
 /**
@@ -89,12 +96,16 @@ export interface ProductFilters {
  * first, outside the cached function, and the value is the second key part:
  * an entry never mixes the catalog modes (F-87c).
  */
-export async function getProducts(filters: ProductFilters = {}) {
+export async function getProducts({ uncached, ...filters }: ProductFilters = {}) {
+  // No product was picked or matched: nothing to read.
+  if (filters.productIds?.length === 0) {
+    return { success: true, data: [] as Awaited<ReturnType<typeof readProducts>>["data"], totalCount: 0, hasMore: false }
+  }
   const catalogSplit = filters.storeId ? await isSwitchOn("stores_catalog_split") : false
   // A shopper's free-text store search is read straight from the database: every
   // different text would otherwise be its own cache entry (a write each), read
   // again by almost no one. Same query, same store scoping, same result.
-  const result = filters.storeId && filters.searchQuery ? await readProducts(filters, catalogSplit) : await listProducts(filters, catalogSplit)
+  const result = uncached || (filters.storeId && filters.searchQuery) ? await readProducts(filters, catalogSplit) : await listProducts(filters, catalogSplit)
   // A bundle's stock is its items' (0188, F-07f): read live after the cached list, one query set per list.
   if (!filters.storeId || !result.data.some((row) => (row as { isBundle?: unknown }).isBundle === true)) return result
   const data = await applyBundleAvailability(filters.storeId, result.data as unknown as Array<{ id: string; isBundle?: boolean | null }>)
@@ -110,6 +121,42 @@ export async function getProducts(filters: ProductFilters = {}) {
  */
 export function notAStoreCopy() {
   return sql`NOT EXISTS (SELECT 1 FROM product_store_split pss WHERE pss.entity = 'product' AND pss.kind = 'copy' AND pss.new_id = ${products.id})`
+}
+
+/** A product whose title or description has the text, in Arabic, English or the page's language. */
+function matchesSearch(text: string, locale: string) {
+  const pattern = `%${text}%`;
+  return sql`EXISTS (
+            SELECT 1 FROM product_translations pt
+            WHERE pt.product_id = ${products.id}
+            AND pt.locale IN ('en', 'ar'${locale === "en" || locale === "ar" ? sql`` : sql`, ${locale}`})
+            AND (pt.title ILIKE ${pattern} OR pt.description ILIKE ${pattern})
+          )`;
+}
+
+/**
+ * The ids of a store's shown products that match a shopper's search, as
+ * `getProducts` with `searchQuery` finds them (F-154c): filters and their
+ * counts then cover the search's products only. Never cached, like that read.
+ * `storeId` is the request host's store, never a client value.
+ */
+export async function searchStoreProductIds(sellerId: string, storeId: string, search: string, locale: string): Promise<string[]> {
+  const catalogSplit = await isSwitchOn("stores_catalog_split")
+  const rows = await db
+    .select({ id: products.id })
+    .from(products)
+    .where(
+      and(
+        eq(products.status, "active"),
+        eq(products.hideFromListings, false),
+        productShownInStore({ storeId, catalogSplit }),
+        eq(products.sellerId, sellerId),
+        matchesSearch(search.slice(0, 100), locale),
+      ),
+    )
+    // A store past this many shown products has no index, so no filters.
+    .limit(SHOP_INDEX_MAX_PRODUCTS)
+  return rows.map((row) => row.id)
 }
 
 const listProducts = createCachedQuery({
@@ -275,15 +322,7 @@ async function readProducts(filters: ProductFilters, catalogSplit: boolean) {
       }
 
       if (filters.searchQuery) {
-        const pattern = `%${filters.searchQuery}%`;
-        conditions.push(
-          sql`EXISTS (
-            SELECT 1 FROM product_translations pt
-            WHERE pt.product_id = ${products.id}
-            AND pt.locale IN ('en', 'ar'${locale === "en" || locale === "ar" ? sql`` : sql`, ${locale}`})
-            AND (pt.title ILIKE ${pattern} OR pt.description ILIKE ${pattern})
-          )`
-        );
+        conditions.push(matchesSearch(filters.searchQuery, locale));
       }
 
       // Determine ordering

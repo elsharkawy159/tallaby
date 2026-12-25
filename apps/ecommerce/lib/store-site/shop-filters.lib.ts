@@ -174,6 +174,16 @@ export function shopFilterCount(filters: ShopFilters): number {
   );
 }
 
+/**
+ * The filters a link to another category keeps: colours, sizes, price and
+ * brands belong to the products left behind. Undefined when none is left.
+ */
+export function categoryMoveFilters(filters: ShopFilters | undefined): ShopFilters | undefined {
+  if (!filters) return undefined;
+  const kept = { ...NO_SHOP_FILTERS, rating: filters.rating, sale: filters.sale, stock: filters.stock };
+  return shopFilterCount(kept) ? kept : undefined;
+}
+
 // -------------------------------------------------------------- matching
 
 /** Mirrors the `filters.storeCategory` condition of `getProducts` (product-list.server.ts). */

@@ -6,6 +6,7 @@
  */
 
 import { taxonomyName } from "@workspace/lib/i18n/taxonomy-name";
+import { shopFilterCount, type ShopFilters } from "./shop-filters.lib";
 
 export type StoreBrandRef = { id: string; name: string; nameAr: string | null; translations?: Record<string, string> | null };
 
@@ -27,6 +28,17 @@ export function storeBrandName(brand: Pick<StoreBrandRef, "name" | "nameAr" | "t
 export function pickStoreBrand<T extends Pick<StoreBrandRef, "id">>(brands: readonly T[], key: string | undefined): T | undefined {
   if (!key) return undefined;
   return brands.find((brand) => brand.id === key);
+}
+
+/**
+ * The address's filters (`parseShopFilters`) with its brands checked against
+ * this store's: exactly one is the page's own brand (its title, heading and
+ * indexing), two or more stay a filter. `filters` is undefined when none is on.
+ */
+export function splitBrandPicks<T extends Pick<StoreBrandRef, "id">>(brands: readonly T[], filters: ShopFilters): { brand: T | undefined; filters: ShopFilters | undefined } {
+  const picked = filters.brands.flatMap((id) => pickStoreBrand(brands, id) ?? []);
+  const rest = { ...filters, brands: picked.length > 1 ? picked.map((brand) => brand.id) : [] };
+  return { brand: picked.length === 1 ? picked[0] : undefined, filters: shopFilterCount(rest) ? rest : undefined };
 }
 
 /** The catalog filtered to one brand, as the category lists link theirs. */

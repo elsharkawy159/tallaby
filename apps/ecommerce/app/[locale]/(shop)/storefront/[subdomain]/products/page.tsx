@@ -12,7 +12,8 @@ import { readRenderSwitch } from "@/lib/platform-switches.server";
 import { getStorefrontSite } from "@/lib/store-site/preview.server";
 import { getStorefrontBrands } from "@/lib/store-site/store-data.server";
 import { landingSubCategories, listsAllOfMainCategory } from "@/lib/store-site/category-landing.lib";
-import { pickStoreBrand, storeBrandName } from "@/lib/store-site/store-brands.lib";
+import { splitBrandPicks, storeBrandName } from "@/lib/store-site/store-brands.lib";
+import { parseShopFilters } from "@/lib/store-site/shop-filters.lib";
 import { isStoreOfflineForRequest, isSubdomainOfflineForRequest, STORE_OFFLINE_METADATA } from "@/lib/store-site/offline.server";
 import { storeCatalogSeo, storePageMetadata } from "@/lib/store-seo/store-seo.lib";
 import { withSeoLanguages } from "@/lib/storefront-languages.server";
@@ -29,22 +30,28 @@ type StoreProductsPageProps = {
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)?.trim() || undefined;
 
+/**
+ * The address's brand and filters. Brands are read only when the address has
+ * one; an unknown id (another store's too) is ignored.
+ */
+async function readPicks(store: { id: string; storeId: string }, sp: Awaited<StoreProductsPageProps["searchParams"]>) {
+  const filters = parseShopFilters(sp);
+  return splitBrandPicks(filters.brands.length ? await getStorefrontBrands(store.id, store.storeId) : [], filters);
+}
+
 export async function generateMetadata({ params, searchParams }: StoreProductsPageProps): Promise<Metadata> {
   const { locale, subdomain } = await params;
   if (await isSubdomainOfflineForRequest(subdomain)) return STORE_OFFLINE_METADATA;
   const sp = await searchParams;
   const [store, t] = await Promise.all([resolveStorefront(subdomain), getTranslations({ locale, namespace: "storefront" })]);
-  const [categories, brands] = await Promise.all([
-    getStorefrontCategories(store.id, store.storeId),
-    one(sp.brand) ? getStorefrontBrands(store.id, store.storeId) : [],
-  ]);
+  const [categories, { brand, filters }] = await Promise.all([getStorefrontCategories(store.id, store.storeId), readPicks(store, sp)]);
   const active = categories.find((c) => c.key === one(sp.category));
-  const brand = pickStoreBrand(brands, one(sp.brand));
   const categoryName = active ? taxonomyName(active, locale, store.defaultLocale) : null;
   const brandName = brand ? storeBrandName(brand, locale, store.defaultLocale) : null;
   const state = {
     category: active?.key,
     brand: brand?.id,
+    filters,
     search: one(sp.search) ?? one(sp.q),
     sort: knownStorefrontSort(one(sp.sort)),
     page: Math.max(1, Math.floor(Number(one(sp.page)) || 1)),
@@ -77,16 +84,12 @@ export default async function StoreProductsPage({ params, searchParams }: StoreP
   const store = await resolveStorefront(subdomain);
   // Website offline: the layout shows the offline page instead.
   if (await isStoreOfflineForRequest(store)) return null;
-  // Brands are read only for a ?brand= link; an unknown key (another store's too) is ignored.
-  const [categories, brands] = await Promise.all([
-    getStorefrontCategories(store.id, store.storeId),
-    one(sp.brand) ? getStorefrontBrands(store.id, store.storeId) : [],
-  ]);
-  const brand = pickStoreBrand(brands, one(sp.brand));
+  const [categories, { brand, filters }] = await Promise.all([getStorefrontCategories(store.id, store.storeId), readPicks(store, sp)]);
 
   const query: StoreQuery = {
     category: categories.some((c) => c.key === one(sp.category)) ? one(sp.category) : undefined,
     brand: brand?.id,
+    filters,
     search: (one(sp.search) ?? one(sp.q))?.slice(0, 100),
     sort: knownStorefrontSort(one(sp.sort)),
     page: Math.max(1, Math.floor(Number(one(sp.page)) || 1)),
@@ -95,8 +98,10 @@ export default async function StoreProductsPage({ params, searchParams }: StoreP
 
   const { site } = await getStorefrontSite(store.id, store.storeId, store.subdomain);
   if (!site) {
-    // The classic storefront's home is its catalog.
-    redirect(`${storeQueryHref(storeLocalePath(locale, "/", store.defaultLocale), query)}#products`);
+    // The classic storefront's home is its catalog. It has no filters, only one brand.
+    const classic: StoreQuery = { ...query, brand: query.brand ?? filters?.brands[0], filters: undefined };
+    classic.all = listsAllOfMainCategory(categories, classic, one(sp.view));
+    redirect(`${storeQueryHref(storeLocalePath(locale, "/", store.defaultLocale), classic)}#products`);
   }
   // A category that holds others shows those; any other, its products (F-95e, F-125).
   const openCategory = categories.find((c) => c.key === query.category);

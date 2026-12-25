@@ -38,6 +38,8 @@ vi.mock("@/lib/storefront.server", () => ({
   storefrontCatalog: async ({ storeId }: { storeId: string }) => ({ storeId, catalogSplit: true }),
   storefrontCatalogTags: (sellerId: string, storeId: string) => [`${sellerId}:${storeId}`],
 }));
+const searchIds = vi.hoisted(() => vi.fn(async (..._args: unknown[]): Promise<string[]> => []));
+vi.mock("@/lib/products/product-list.server", () => ({ searchStoreProductIds: searchIds }));
 vi.mock("@workspace/cache", () => ({
   cacheProfiles: { listing: 900 },
   createCachedQuery: (cfg: CacheConfig) => {
@@ -52,7 +54,8 @@ vi.mock("@workspace/cache", () => ({
   },
 }));
 
-const { buildShopIndex, getShopIndex } = await import("./shop-index.server");
+const { buildShopIndex, getShopIndex, loadShopListing } = await import("./shop-index.server");
+const { NO_SHOP_FILTERS } = await import("./shop-filters.lib");
 type Source = Parameters<typeof buildShopIndex>[0][number];
 type Variant = Source["variants"][number];
 
@@ -290,4 +293,85 @@ describe("getShopIndex", () => {
     const size = JSON.stringify({ body: JSON.stringify(cached.results[0]) }).length;
     expect(size).toBeLessThan(1_000_000);
   }, 30_000);
+});
+
+describe("loadShopListing", () => {
+  const red = (id: string, patch: Partial<Source> = {}) => source({ id, variants: [variant({ option1: "Color: Red" })], ...patch });
+  const blue = (id: string, patch: Partial<Source> = {}) => source({ id, variants: [variant({ option1: "Color: Blue" })], ...patch });
+  const rows = [
+    red("r1", { sellerBrandId: "b1" }),
+    red("r2", { sellerBrandId: "b2", sellerCategoryId: "s1" }),
+    red("r3", { sellerBrandId: "b1", sellerCategoryId: "s1" }),
+    red("r4", { sellerBrandId: "b2" }),
+    blue("u1", { sellerBrandId: "b1" }),
+    blue("u2", { sellerBrandId: "b1", sellerCategoryId: "s1" }),
+    blue("u3", { sellerBrandId: "b2" }),
+    blue("u4", { sellerBrandId: "b2" }),
+  ];
+  const base = { sellerId: "seller", storeId: "store", locale: "en" };
+  const onlyRed = { ...NO_SHOP_FILTERS, colors: ["red"] };
+  const category = { sellerCategoryId: "s1", sourceCategoryId: null, categoryIds: [], children: [] };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    database(rows);
+    searchIds.mockResolvedValue([]);
+  });
+
+  it("lists as today when no new filter is on, with the choices to show", async () => {
+    const listing = await loadShopListing({ ...base, filters: NO_SHOP_FILTERS });
+    expect(listing).toMatchObject({ ids: null, total: 8, applied: NO_SHOP_FILTERS });
+    expect(listing.facets!.colors.map((c) => [c.key, c.count])).toEqual([["blue", 4], ["red", 4]]);
+    expect(searchIds).not.toHaveBeenCalled();
+  });
+
+  it("keeps a category, one brand or a search alone on today's read", async () => {
+    searchIds.mockResolvedValue(["r1", "r2", "gone"]);
+    expect(await loadShopListing({ ...base, category, filters: NO_SHOP_FILTERS })).toMatchObject({ ids: null, total: 3 });
+    expect(await loadShopListing({ ...base, brandId: "b1", filters: NO_SHOP_FILTERS })).toMatchObject({ ids: null, total: 4 });
+    expect(await loadShopListing({ ...base, search: "mug", filters: NO_SHOP_FILTERS })).toMatchObject({ ids: null, total: 2 });
+  });
+
+  it("narrows by filters, category, one brand and search together, and counts what it lists", async () => {
+    expect(await loadShopListing({ ...base, filters: onlyRed })).toMatchObject({ ids: ["r1", "r2", "r3", "r4"], total: 4, applied: onlyRed });
+    expect(await loadShopListing({ ...base, category, brandId: "b1", filters: onlyRed })).toMatchObject({ ids: ["r3"], total: 1 });
+    searchIds.mockResolvedValue(["r2", "r4", "u1", "gone"]);
+    const listing = await loadShopListing({ ...base, search: "mug", filters: onlyRed });
+    expect(searchIds).toHaveBeenCalledWith("seller", "store", "mug", "en");
+    expect(listing).toMatchObject({ ids: ["r2", "r4"], total: 2 });
+    // Counts cover the search's products only.
+    expect(listing.facets!.colors.map((c) => [c.key, c.count])).toEqual([["red", 2], ["blue", 1]]);
+  });
+
+  it("counts one brand as a brand pick", async () => {
+    const { facets } = await loadShopListing({ ...base, brandId: "b1", filters: onlyRed });
+    expect(facets!.colors.map((c) => [c.key, c.count])).toEqual([["blue", 2], ["red", 2]]);
+    expect(facets!.brands.map((b) => [b.key, b.count])).toEqual([["b1", 2], ["b2", 2]]);
+  });
+
+  it("matches nothing as an empty list, not as no filter", async () => {
+    expect(await loadShopListing({ ...base, filters: { ...onlyRed, min: 500 } })).toMatchObject({ ids: [], total: 0 });
+  });
+
+  it("ignores colours and sizes the store doesn't have", async () => {
+    const unknown = { ...NO_SHOP_FILTERS, colors: ["zzz", "constructor"], sizes: ["zzz"] };
+    expect(await loadShopListing({ ...base, filters: unknown })).toMatchObject({ ids: null, total: 8, applied: NO_SHOP_FILTERS });
+    expect(await loadShopListing({ ...base, filters: { ...unknown, colors: ["zzz", "red"] } })).toMatchObject({ total: 4, applied: onlyRed });
+  });
+
+  it("shows no choices under 8 products in the whole store, and still applies the address", async () => {
+    database(rows.slice(0, 7));
+    expect(await loadShopListing({ ...base, filters: onlyRed })).toMatchObject({ ids: ["r1", "r2", "r3", "r4"], facets: null, total: 4 });
+  });
+
+  it("lists as unfiltered, with nothing applied, when the index or the search can't be read", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const unfiltered = { ids: null, facets: null, total: null, applied: NO_SHOP_FILTERS };
+    searchIds.mockRejectedValue(new Error("down"));
+    expect(await loadShopListing({ ...base, search: "mug", filters: onlyRed })).toEqual(unfiltered);
+    productRows.mockRejectedValue(new Error("down"));
+    expect(await loadShopListing({ ...base, search: "mug", filters: onlyRed })).toEqual(unfiltered);
+    expect(searchIds).toHaveBeenCalledTimes(1);
+    log.mockRestore();
+  });
 });

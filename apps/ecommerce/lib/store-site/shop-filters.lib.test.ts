@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  categoryMoveFilters,
   NO_SHOP_FILTERS,
   SHOP_FILTERS_MIN_PRODUCTS,
   SHOP_INDEX_MAX_PRODUCTS,
@@ -295,5 +296,17 @@ describe("inStoreCategory", () => {
   });
   it("an unlinked product with no category matches nothing", () => {
     expect(inStoreCategory(row("15"), category)).toBe(false);
+  });
+});
+
+describe("categoryMoveFilters", () => {
+  it("drops the picks that belong to the category left, and keeps rating, sale and stock", () => {
+    const all: ShopFilters = { min: 1, max: 2, colors: ["red"], sizes: ["m"], brands: ["b"], rating: 4, sale: true, stock: true };
+    expect(categoryMoveFilters(all)).toEqual({ ...NO_SHOP_FILTERS, rating: 4, sale: true, stock: true });
+  });
+
+  it("is undefined when nothing is left", () => {
+    expect(categoryMoveFilters(undefined)).toBeUndefined();
+    expect(categoryMoveFilters({ ...NO_SHOP_FILTERS, colors: ["red"] })).toBeUndefined();
   });
 });

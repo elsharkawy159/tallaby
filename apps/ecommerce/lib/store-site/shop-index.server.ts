@@ -13,15 +13,33 @@ import { cacheProfiles, createCachedQuery } from "@workspace/cache";
 import { parsePriceJson } from "@workspace/lib";
 import { normalizeMinOrderQuantity } from "@workspace/lib/orders/min-order-quantity";
 import { applyBundleAvailability } from "@workspace/lib/products/bundles/server";
+import type { StoreCategoryFilter } from "@workspace/lib/store-sites/catalog-data";
 import { productShownInStore } from "@workspace/lib/stores/scope/server";
 import { variantHasStock } from "@/components/product-page/product-page.lib";
 import { SIZE_TYPES } from "@/lib/product-feed/product-feed.lib";
+import { searchStoreProductIds } from "@/lib/products/product-list.server";
 import type { ProductLocale } from "@/lib/product-translations";
 import { storefrontCatalog, storefrontCatalogTags } from "@/lib/storefront.server";
 import { COLOR_TYPE_NAMES, getOptionMeta, resolveHexFromName } from "@/lib/variant-colors";
 import { getVariantDisplayFields } from "@/lib/variant-localized";
 import { parseVariantOption } from "@/lib/variant-utils";
-import { MAX_VALUE_LENGTH, SHOP_INDEX_MAX_PRODUCTS, colorKey, sizeKey, type ShopIndex, type ShopIndexRow, type ShopIndexVariant } from "./shop-filters.lib";
+import {
+  MAX_VALUE_LENGTH,
+  NO_SHOP_FILTERS,
+  SHOP_FILTERS_MIN_PRODUCTS,
+  SHOP_INDEX_MAX_PRODUCTS,
+  colorKey,
+  inStoreCategory,
+  matchShopRows,
+  shopFacets,
+  shopFilterCount,
+  sizeKey,
+  type ShopFacets,
+  type ShopFilters,
+  type ShopIndex,
+  type ShopIndexRow,
+  type ShopIndexVariant,
+} from "./shop-filters.lib";
 
 export type ShopIndexSourceVariant = {
   option1: string | null;
@@ -303,4 +321,75 @@ export async function getShopIndex(sellerId: string, storeId: string, locale: st
     console.error("[shop-index] read failed", error instanceof Error ? error.message : error);
     return null;
   }
+}
+
+// --------------------------------------------------------------- the listing
+
+export type ShopListingInput = {
+  sellerId: string;
+  /** The request host's store, never a client value. */
+  storeId: string;
+  locale: string;
+  category?: StoreCategoryFilter;
+  /** The page's one brand (`query.brand`), checked against the store's brands. */
+  brandId?: string;
+  search?: string;
+  /** The new filters (`query.filters`); two or more brands are in here. */
+  filters: ShopFilters;
+};
+
+export type ShopListing = {
+  /** The matched products' ids, in no order. Null: no new filter is in force, list as today. */
+  ids: string[] | null;
+  /** The choices to offer. Null: show no filters. */
+  facets: ShopFacets | null;
+  /** Products in the category, brand, search and filters. Null when the index can't be read. */
+  total: number | null;
+  /**
+   * The filters in force: `filters` without the colours and sizes the store
+   * doesn't have, or none when they can't be applied. Show these as picked,
+   * not the address's.
+   */
+  applied: ShopFilters;
+};
+
+/** The store's index and the products a search leaves of it, or null when either can't be read. */
+async function readScope({ sellerId, storeId, locale, category, search }: ShopListingInput): Promise<{ index: ShopIndex; rows: ShopIndexRow[] } | null> {
+  const index = await getShopIndex(sellerId, storeId, locale);
+  if (!index) return null;
+  let rows = category ? index.rows.filter((row) => inStoreCategory(row, category)) : index.rows;
+  if (search) {
+    try {
+      const found = new Set(await searchStoreProductIds(sellerId, storeId, search, locale));
+      rows = rows.filter((row) => found.has(row.id));
+    } catch (error) {
+      console.error("[shop-index] search failed", error instanceof Error ? error.message : error);
+      return null;
+    }
+  }
+  return { index, rows };
+}
+
+/**
+ * What the /products filters list and offer (F-154c). Without an index the page
+ * lists as if it had no filters, never an error.
+ */
+export async function loadShopListing(input: ShopListingInput): Promise<ShopListing> {
+  const scope = await readScope(input);
+  if (!scope) return { ids: null, facets: null, total: null, applied: NO_SHOP_FILTERS };
+  const { index, rows } = scope;
+  const applied: ShopFilters = {
+    ...input.filters,
+    colors: input.filters.colors.filter((key) => Object.hasOwn(index.colors, key)),
+    sizes: input.filters.sizes.filter((key) => Object.hasOwn(index.sizes, key)),
+  };
+  // The page's one brand counts as a brand pick.
+  const picks = input.brandId ? { ...applied, brands: [input.brandId] } : applied;
+  const matched = matchShopRows(rows, picks);
+  return {
+    ids: shopFilterCount(applied) ? matched.map((row) => row.id) : null,
+    facets: index.rows.length < SHOP_FILTERS_MIN_PRODUCTS ? null : shopFacets(index, rows, picks),
+    total: matched.length,
+    applied,
+  };
 }

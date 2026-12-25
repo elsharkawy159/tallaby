@@ -9,6 +9,7 @@ import {
   type StoreQuery,
 } from "@/components/store-page/store-products";
 import { categoryTrail } from "@/lib/store-site/category-landing.lib";
+import { categoryMoveFilters } from "@/lib/store-site/shop-filters.lib";
 import type { StorefrontCategory } from "@/lib/storefront.server";
 import { CategoryCarousel } from "./category-carousel.client";
 import s from "../storefront.module.css";
@@ -44,11 +45,12 @@ export async function CategoryCircles({
   const label = (c: StorefrontCategory) => taxonomyName(c, locale, storeDefault) ?? "";
   // Main categories already count their sub-categories' products.
   const total = mains.reduce((sum, c) => sum + c.productCount, 0);
-  // A main category opens on its sub-categories (F-95e): a kept sort would list its products instead.
+  // A main category opens on its sub-categories (F-95e): a kept sort or filter would list its products instead.
   const href = (category?: StorefrontCategory) =>
     storeQueryHref(basePath, {
       sort: category?.childKeys.length ? undefined : query.sort,
       brand: query.brand,
+      filters: category?.childKeys.length ? undefined : categoryMoveFilters(query.filters),
       category: category?.key,
     });
 

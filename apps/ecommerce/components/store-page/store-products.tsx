@@ -12,6 +12,7 @@ import ProductsSorting from "@/components/products-list/ProductsSorting";
 import { ProductsGridSkeleton } from "@/components/home/products-grid.skeleton";
 import type { ProductCardProps } from "@/components/product";
 import { CATEGORY_VIEW_ALL } from "@/lib/store-site/category-landing.lib";
+import { shopFilterParams, type ShopFilters } from "@/lib/store-site/shop-filters.lib";
 import type { ProductLocale } from "@/lib/product-translations";
 
 export const STORE_PAGE_SIZE = 24;
@@ -20,6 +21,11 @@ export type StoreQuery = {
   category?: string;
   /** One of the store's own brands (`seller_product_brands.id`), storefront only (owner, 2026-12-02). */
   brand?: string;
+  /**
+   * The /products filters of the address (F-154), storefront only; undefined when
+   * none is on. One brand alone is `brand` above; two or more are here.
+   */
+  filters?: ShopFilters;
   /** Every product of a main category instead of its sub-categories (`view=all`, storefront only, F-95e). */
   all?: boolean;
   search?: string;
@@ -45,6 +51,7 @@ export function storeQueryHref(
   if (params.category) qs.set("category", params.category);
   if (params.category && params.all) qs.set("view", CATEGORY_VIEW_ALL);
   if (params.brand) qs.set("brand", params.brand);
+  if (params.filters) for (const [key, value] of shopFilterParams(params.filters)) qs.append(key, value);
   if (params.search) qs.set("search", params.search);
   if (params.sort) qs.set("sort", params.sort);
   if (params.page && params.page > 1) qs.set("page", String(params.page));

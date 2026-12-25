@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_STORE_SEO } from "@workspace/lib/stores";
+import { NO_SHOP_FILTERS } from "@/lib/store-site/shop-filters.lib";
 import {
   buildStoreMetadata,
   SHARE_DESCRIPTION_MAX,
@@ -326,6 +327,17 @@ describe("storeCatalogSeo", () => {
   it("makes a brand a landing page, and a brand's category a page of its own that is not indexed", () => {
     expect(storeCatalogSeo({ brand: "b-1", page: 2 })).toEqual({ path: "/products?brand=b-1&page=2", noindex: false });
     expect(storeCatalogSeo({ category: "mugs", brand: "b-1" })).toEqual({ path: "/products?category=mugs&brand=b-1", noindex: true });
+  });
+
+  it("keeps a filtered page out of the index, under the unfiltered page's address (F-154c)", () => {
+    expect(storeCatalogSeo({ category: "k", filters: { ...NO_SHOP_FILTERS, sale: true } })).toEqual({ path: "/products?category=k", noindex: true });
+    expect(storeCatalogSeo({ filters: { ...NO_SHOP_FILTERS, brands: ["b1", "b2"] }, page: 3 })).toEqual({ path: "/products", noindex: true });
+    expect(storeCatalogSeo({ brand: "b1", filters: { ...NO_SHOP_FILTERS, colors: ["red"] } })).toEqual({ path: "/products?brand=b1", noindex: true });
+  });
+
+  it("is unchanged when no filter is on", () => {
+    expect(storeCatalogSeo({ brand: "b1" })).toEqual({ path: "/products?brand=b1", noindex: false });
+    expect(storeCatalogSeo({ brand: "b1", page: 2, filters: NO_SHOP_FILTERS })).toEqual({ path: "/products?brand=b1&page=2", noindex: false });
   });
 });
 

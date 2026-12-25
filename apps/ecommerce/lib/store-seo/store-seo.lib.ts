@@ -15,6 +15,7 @@ import {
   type StoreSeo,
 } from "@workspace/lib/stores";
 import { CATEGORY_VIEW_ALL } from "@/lib/store-site/category-landing.lib";
+import { shopFilterCount, type ShopFilters } from "@/lib/store-site/shop-filters.lib";
 import { getPublicUrl } from "@workspace/ui/lib/utils";
 import { buildAlternates, buildLocalizedUrl } from "@/lib/sitemap/sitemap.lib";
 import { isStoreLanguage, type StoreLanguage } from "@workspace/lib/i18n/store-languages";
@@ -285,16 +286,18 @@ function pageKeywords(raw: unknown): string[] | undefined {
  * A brand is a landing page too, like a category (owner, 2026-12-02); a
  * category of one brand names itself but is not indexed, so the pairs never
  * multiply the store's indexed pages. A main category's product list (`all`,
- * F-95e) names itself: its plain address shows its sub-categories.
+ * F-95e) names itself: its plain address shows its sub-categories. A filtered
+ * page (F-154c) is not indexed and names the unfiltered list, from its first page.
  */
-export function storeCatalogSeo(query: { category?: string; all?: boolean; brand?: string; search?: string; page?: number }): { path: string; noindex: boolean } {
+export function storeCatalogSeo(query: { category?: string; all?: boolean; brand?: string; search?: string; page?: number; filters?: ShopFilters }): { path: string; noindex: boolean } {
+  const filtered = Boolean(query.filters && shopFilterCount(query.filters));
   const params = new URLSearchParams();
   if (query.category) params.set("category", query.category);
   if (query.category && query.all) params.set("view", CATEGORY_VIEW_ALL);
   if (query.brand) params.set("brand", query.brand);
-  if (query.page && query.page > 1) params.set("page", String(query.page));
+  if (query.page && query.page > 1 && !filtered) params.set("page", String(query.page));
   const qs = params.toString();
-  return { path: `/products${qs ? `?${qs}` : ""}`, noindex: Boolean(query.search) || Boolean(query.category && query.brand) };
+  return { path: `/products${qs ? `?${qs}` : ""}`, noindex: filtered || Boolean(query.search) || Boolean(query.category && query.brand) };
 }
 
 /** The store's own identity for search engines, on its home page. */

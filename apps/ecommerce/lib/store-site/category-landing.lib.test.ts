@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { categoryChips, categoryTrail, landingSubCategories, listsAllOfMainCategory, subCategoriesOf } from "./category-landing.lib";
+import { NO_SHOP_FILTERS } from "./shop-filters.lib";
 
 const categories = [
   { key: "rough", childKeys: ["wires", "pipes", "gone"] },
@@ -31,6 +32,8 @@ describe("main category page", () => {
     expect(listsAllOfMainCategory(categories, { ...main, brand: "b1" }, undefined)).toBe(true);
     expect(listsAllOfMainCategory(categories, { ...main, sort: "newest" }, undefined)).toBe(true);
     expect(listsAllOfMainCategory(categories, { ...main, page: 2 }, undefined)).toBe(true);
+    expect(listsAllOfMainCategory(categories, { ...main, filters: { ...NO_SHOP_FILTERS, stock: true } }, undefined)).toBe(true);
+    expect(listsAllOfMainCategory(categories, { ...main, filters: NO_SHOP_FILTERS }, undefined)).toBe(false);
     expect(landingSubCategories(categories, { category: "rough", all: true })).toEqual([]);
   });
 });
