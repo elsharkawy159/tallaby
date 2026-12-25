@@ -117,7 +117,12 @@ EXPOSE 3000
 # /favicon.ico (app/favicon.ico, a static file) is outside the proxy.ts
 # matcher (no Supabase session call, no locale rewrite), so it only checks the
 # server is up.
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-  CMD ["node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/favicon.ico').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+# Coolify runs the same file (Healthcheck > Container command: node /app/healthcheck.mjs),
+# so a deploy keeps the old container until this one answers (docs/ops/jobs-runbook.md).
+COPY --chown=node:node <<'EOF' /app/healthcheck.mjs
+const response = await fetch(`http://127.0.0.1:${process.env.PORT || 3000}/favicon.ico`).catch(() => null);
+process.exit(response?.ok ? 0 : 1);
+EOF
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 CMD ["node", "/app/healthcheck.mjs"]
 
 CMD ["node", "apps/marketing/server.js"]

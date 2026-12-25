@@ -134,8 +134,13 @@ EXPOSE 3000
 # matcher, so it does no Supabase session call, no host/store lookup and no
 # database work, and answers 200 on any Host. (/manifest.webmanifest does not
 # qualify here: it reads the request host and looks up the store.)
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-  CMD ["node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/store-sw.js').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+# Coolify runs the same file (Healthcheck > Container command: node /app/healthcheck.mjs),
+# so a deploy keeps the old container until this one answers (docs/ops/jobs-runbook.md).
+COPY --chown=node:node <<'EOF' /app/healthcheck.mjs
+const response = await fetch(`http://127.0.0.1:${process.env.PORT || 3000}/store-sw.js`).catch(() => null);
+process.exit(response?.ok ? 0 : 1);
+EOF
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 CMD ["node", "/app/healthcheck.mjs"]
 
 # Drop empty image cache entries first: one of them breaks Next's image disk
 # cache for the whole process (scripts/prune-image-cache.mjs, incident 2026-12-09).
