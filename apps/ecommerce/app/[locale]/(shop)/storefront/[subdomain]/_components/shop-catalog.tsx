@@ -7,8 +7,8 @@ import { STORE_PAGE_SIZE, StorePagination, storeQueryHref, type StoreQuery } fro
 import { readCatalogPage, type CatalogPage } from "@/lib/store-site/catalog-page.server";
 import { categoryRows } from "@/lib/store-site/category-landing.lib";
 import { pickedFilters } from "@/lib/store-site/shop-filter-view.lib";
-import { NO_SHOP_FILTERS, SHOP_FILTERS_MIN_PRODUCTS, SHOP_INDEX_MAX_PRODUCTS, shopFilterCount } from "@/lib/store-site/shop-filters.lib";
-import { loadShopListing, type ShopListing } from "@/lib/store-site/shop-index.server";
+import { NO_SHOP_FILTERS, SHOP_FILTERS_MIN_PRODUCTS, SHOP_INDEX_MAX_PRODUCTS, shopFilterCount, type ShopListing } from "@/lib/store-site/shop-filters.lib";
+import { loadShopListing } from "@/lib/store-site/shop-index.server";
 import { storeBrandName, type StoreBrandRef } from "@/lib/store-site/store-brands.lib";
 import { getStorefrontBrands, type StorefrontBrand } from "@/lib/store-site/store-data.server";
 import { storeCategoryFilter, type StorefrontCategory } from "@/lib/storefront.server";
@@ -22,16 +22,11 @@ import { CatalogEmpty, CatalogHeader, SubCategoryChips } from "./storefront-cata
 
 export type CatalogColumnCount = 3 | 4;
 
-type ShopCatalogProps = {
-  sellerId: string;
-  /** The request host's store. */
-  storeId: string;
+type ShopCatalogViewProps = {
   locale: string;
   categories: StorefrontCategory[];
   query: StoreQuery;
   basePath: string;
-  /** The page's one brand; `query.brand` is its id. */
-  brand?: StorefrontBrand;
   /** The store's default language, read by a store language other than Arabic and English (F-144a). */
   storeDefault?: string;
   layout: ShopFiltersLayout;
@@ -42,15 +37,29 @@ type ShopCatalogProps = {
   resizableCards: boolean;
   /** Draws a page of products in the site's own card. */
   renderProducts: (rows: unknown[], columns: CatalogColumnCount) => ReactNode;
+  /** The page's title, and its search and sort when it has them. */
+  header: ReactNode;
+  page: Promise<CatalogPage>;
+  /** Null when the page needs no index: filters are off and none is picked. */
+  listing: Promise<ShopListing> | null;
+  brands: Promise<StoreBrandRef[]>;
+};
+
+type ShopCatalogProps = Omit<ShopCatalogViewProps, "header" | "page" | "listing" | "brands"> & {
+  sellerId: string;
+  /** The request host's store. */
+  storeId: string;
+  /** The page's one brand; `query.brand` is its id. */
+  brand?: StorefrontBrand;
 };
 
 /**
  * The products of a builder site's /products page with its filters (F-154f).
  * One product read and one listing (the index) are started together and shared
- * by the panel, the chips, the count and the grid; each part streams on its own.
+ * by the panel, the chips, the count and the grid.
  */
-export async function ShopCatalog(props: ShopCatalogProps) {
-  const { sellerId, storeId, locale, categories, query, basePath, brand, storeDefault, layout, currencyLabel, fontClassName, resizableCards, renderProducts } = props;
+export function ShopCatalog({ sellerId, storeId, brand, ...props }: ShopCatalogProps) {
+  const { locale, categories, query, basePath, storeDefault, layout } = props;
   const active = categories.find((c) => c.key === query.category);
   const storeCategory = active ? storeCategoryFilter(active, categories) : undefined;
 
@@ -63,6 +72,20 @@ export async function ShopCatalog(props: ShopCatalogProps) {
   // The parts below await it and show the error; a failed read must not also crash the process before they do.
   page.catch(() => {});
 
+  return (
+    <ShopCatalogView
+      {...props}
+      header={<CatalogHeader locale={locale} categories={categories} query={query} basePath={basePath} brand={brand} storeDefault={storeDefault} />}
+      page={page}
+      listing={listing}
+      brands={brands}
+    />
+  );
+}
+
+/** The page's layout: a store's, and the theme preview's with its demo store. Each part streams on its own. */
+export async function ShopCatalogView(props: ShopCatalogViewProps) {
+  const { locale, categories, query, basePath, storeDefault, layout, currencyLabel, fontClassName, resizableCards, renderProducts, header, page, listing, brands } = props;
   const panel: PanelInput = { query, categories, basePath, locale, layout, storeDefault, currencyLabel, listing, brands };
   const rows = layout === "side" ? categoryRows(query.category, categories) : [];
   const column = layout === "side" && (await hasColumn(panel, rows.length > 0));
@@ -88,8 +111,8 @@ export async function ShopCatalog(props: ShopCatalogProps) {
         </div>
       )}
       <section id="products" className="scroll-mt-20">
-        <CatalogHeader locale={locale} categories={categories} query={query} basePath={basePath} brand={brand} storeDefault={storeDefault} />
-        <SubCategoryChips locale={locale} categories={categories} query={query} basePath={basePath} brandId={brand?.id} storeDefault={storeDefault} className={cn("[&_a]:h-11 md:[&_a]:h-9", upToColumn)} />
+        {header}
+        <SubCategoryChips locale={locale} categories={categories} query={query} basePath={basePath} brandId={query.brand} storeDefault={storeDefault} className={cn("[&_a]:h-11 md:[&_a]:h-9", upToColumn)} />
 
         <div className={cn(column && "lg:grid lg:grid-cols-[264px_minmax(0,1fr)] lg:items-start lg:gap-10")}>
           {column && (
@@ -119,7 +142,7 @@ export async function ShopCatalog(props: ShopCatalogProps) {
               </p>
               {resizableCards && <ShopCardSize />}
             </div>
-            {(query.filters || brand) && (
+            {(query.filters || query.brand) && (
               <Suspense fallback={<div aria-hidden className="mb-5 h-11 lg:h-9" />}>
                 <Applied {...panel} />
               </Suspense>
@@ -142,11 +165,7 @@ export async function ShopCatalog(props: ShopCatalogProps) {
   );
 }
 
-type PanelInput = Pick<ShopCatalogProps, "categories" | "basePath" | "locale" | "layout" | "storeDefault" | "currencyLabel"> & {
-  query: StoreQuery;
-  listing: Promise<ShopListing> | null;
-  brands: Promise<StoreBrandRef[]>;
-};
+type PanelInput = Pick<ShopCatalogViewProps, "categories" | "basePath" | "locale" | "layout" | "storeDefault" | "currencyLabel" | "query" | "listing" | "brands">;
 
 /** The panel's props once the index is read: picks are the applied ones, never the raw address. */
 async function panelProps({ listing, brands, query, ...rest }: PanelInput): Promise<ShopFiltersProps> {

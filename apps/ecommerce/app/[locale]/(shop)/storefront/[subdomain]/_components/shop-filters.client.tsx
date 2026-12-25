@@ -205,7 +205,8 @@ export function ShopFilterForm({ view, basePath, locale, currency, clearHref, to
       }}
       className={cn(variant === "top" && "flex flex-col lg:flex-row lg:flex-wrap lg:gap-2", variant === "sheet" && "flex min-h-0 flex-1 flex-col")}
     >
-      {view.hidden.map(([name, value]) => (
+      {/* The address's own query (a theme preview's edition), which a form sent without scripts would drop. */}
+      {[...new URLSearchParams(basePath.split("?")[1]), ...view.hidden].map(([name, value]) => (
         <input key={`${name}=${value}`} type="hidden" name={name} value={value} />
       ))}
       {variant === "sheet" ? (

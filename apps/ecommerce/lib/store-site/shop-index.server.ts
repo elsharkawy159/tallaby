@@ -26,19 +26,16 @@ import { parseVariantOption } from "@/lib/variant-utils";
 import {
   MAX_VALUE_LENGTH,
   NO_SHOP_FILTERS,
-  SHOP_FILTERS_MIN_PRODUCTS,
   SHOP_INDEX_MAX_PRODUCTS,
   colorKey,
   inStoreCategory,
-  matchShopRows,
-  shopFacets,
-  shopFilterCount,
+  shopListing,
   sizeKey,
-  type ShopFacets,
   type ShopFilters,
   type ShopIndex,
   type ShopIndexRow,
   type ShopIndexVariant,
+  type ShopListing,
 } from "./shop-filters.lib";
 
 export type ShopIndexSourceVariant = {
@@ -338,23 +335,6 @@ export type ShopListingInput = {
   filters: ShopFilters;
 };
 
-export type ShopListing = {
-  /** The matched products' ids, in no order. Null: no new filter is in force, list as today. */
-  ids: string[] | null;
-  /** The choices to offer. Null: show no filters. */
-  facets: ShopFacets | null;
-  /** Products in the category, brand, search and filters. Null when the index can't be read. */
-  total: number | null;
-  /**
-   * The filters in force: `filters` without the colours and sizes the store
-   * doesn't have, or none when they can't be applied. Show these as picked,
-   * not the address's.
-   */
-  applied: ShopFilters;
-  /** The picked colours' and sizes' names (`color:<key>`, `size:<key>`): a pick the list offers no choice for still has one. */
-  labels?: Record<string, string>;
-};
-
 /** The store's index and the products a search leaves of it, or null when either can't be read. */
 async function readScope({ sellerId, storeId, locale, category, search }: ShopListingInput): Promise<{ index: ShopIndex; rows: ShopIndexRow[] } | null> {
   const index = await getShopIndex(sellerId, storeId, locale);
@@ -379,24 +359,6 @@ async function readScope({ sellerId, storeId, locale, category, search }: ShopLi
 export async function loadShopListing(input: ShopListingInput): Promise<ShopListing> {
   const scope = await readScope(input);
   if (!scope) return { ids: null, facets: null, total: null, applied: NO_SHOP_FILTERS };
-  const { index, rows } = scope;
-  const applied: ShopFilters = {
-    ...input.filters,
-    colors: input.filters.colors.filter((key) => Object.hasOwn(index.colors, key)),
-    sizes: input.filters.sizes.filter((key) => Object.hasOwn(index.sizes, key)),
-  };
   // The page's one brand counts as a brand pick.
-  const picks = input.brandId ? { ...applied, brands: [input.brandId] } : applied;
-  const matched = matchShopRows(rows, picks);
-  const labels = Object.fromEntries([
-    ...applied.colors.map((key) => [`color:${key}`, index.colors[key]!.label]),
-    ...applied.sizes.map((key) => [`size:${key}`, index.sizes[key]!.label]),
-  ]);
-  return {
-    ids: shopFilterCount(applied) ? matched.map((row) => row.id) : null,
-    facets: index.rows.length < SHOP_FILTERS_MIN_PRODUCTS ? null : shopFacets(index, rows, picks),
-    total: matched.length,
-    applied,
-    labels,
-  };
+  return shopListing(scope.index, scope.rows, input.filters, input.brandId);
 }

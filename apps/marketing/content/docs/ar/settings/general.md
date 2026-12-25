@@ -2,7 +2,7 @@
 title: الإعدادات العامة
 description: غيّر اسم متجرك على طلبي ووصفه ومجاله وبيانات التواصل ولغاته وعملته.
 order: 10
-updated: 2026-12-13
+updated: 2026-12-25
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/page.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/store-general.client.tsx
@@ -32,6 +32,10 @@ sources:
 ## المنتجات في هذا المتجر
 
 يعرض المتجر كل منتجاته المنشورة. إذا أردت عرض بعضها فقط، فاختر **منتجات مختارة فقط** وحددها.
+
+## فلاتر صفحة المنتجات
+
+اختر مكان الفلاتر في صفحة منتجاتك، أو أوقفها. راجع [صفحة المنتجات والفلاتر](/products/products-page).
 
 ## الخطوة التالية
 

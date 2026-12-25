@@ -2,7 +2,7 @@
 title: General settings
 description: Change your Tallaby store's name, description, industry, contact details, languages and currency.
 order: 10
-updated: 2026-12-13
+updated: 2026-12-25
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/page.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/store-general.client.tsx
@@ -32,6 +32,10 @@ Choose the currency you sell in and how its symbol looks.
 ## Products in this store
 
 The store shows all its published products. To show only some, choose **Only selected products** and pick them.
+
+## Products page filters
+
+Choose where filters show on your products page, or turn them off. See [Products page and filters](/products/products-page).
 
 ## What next
 

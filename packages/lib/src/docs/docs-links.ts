@@ -87,6 +87,8 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
 
   // Store settings, the account and help.
   "/stores/[storeId]/settings": "/settings/general",
+  // The Products page filters card on General (id="shop-filters", ROADMAP.md F-154).
+  "/stores/[storeId]/settings#shop-filters": "/products/products-page",
   "/stores/[storeId]/settings/contact": "/settings/business-and-contact",
   "/stores/[storeId]/settings/policies": "/settings/policies",
   "/stores/[storeId]/settings/app": "/settings/store-app",

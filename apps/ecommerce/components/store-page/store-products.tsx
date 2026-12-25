@@ -12,7 +12,7 @@ import ProductsSorting from "@/components/products-list/ProductsSorting";
 import { ProductsGridSkeleton } from "@/components/home/products-grid.skeleton";
 import type { ProductCardProps } from "@/components/product";
 import { CATEGORY_VIEW_ALL } from "@/lib/store-site/category-landing.lib";
-import { shopFilterParams, type ShopFilters } from "@/lib/store-site/shop-filters.lib";
+import { shopFilterParams, withQuery, type ShopFilters } from "@/lib/store-site/shop-filters.lib";
 import type { ProductLocale } from "@/lib/product-translations";
 
 export const STORE_PAGE_SIZE = 24;
@@ -55,8 +55,7 @@ export function storeQueryHref(
   if (params.search) qs.set("search", params.search);
   if (params.sort) qs.set("sort", params.sort);
   if (params.page && params.page > 1) qs.set("page", String(params.page));
-  const query = qs.toString();
-  return `${basePath}${query ? `?${query}` : ""}`;
+  return withQuery(basePath, qs.toString());
 }
 
 export const SORT_MAP = {

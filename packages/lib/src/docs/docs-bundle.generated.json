@@ -1,5 +1,5 @@
 {
- "version": "9a5fc58fda40e9201836bbe2243befbe65ee2ab29727d937a789edc31083c779",
+ "version": "53ff071c17a12f44a39687cf86bf4082076362d750815cc0a36b1e28a477611a",
  "pages": {
   "ar": [
    {
@@ -368,6 +368,35 @@
      }
     ],
     "body": "الفئات في طلبي تجمع منتجات متجرك كما يتسوق عملاؤك. أضفها من **المنتجات › الفئات**، ثم اختر فئة لكل منتج من صفحته. يمكن أن تضم الفئة فئات أخرى، حتى خمسة مستويات: رجالي › أحذية › أحذية رياضية.\n\n## أضف فئة\n\n1. اضغط **إضافة فئة**.\n2. لتضعها في فئة أخرى، اختر تلك الفئة في خانة **داخل**. وإلا فاترك **بدون (فئة رئيسية)**.\n3. اختر من فئات طلبي الجاهزة، أو اضغط **إنشاء «…»** لتضيف اسمك.\n\nزر **إضافة داخلها** بجانب كل فئة يفعل الشيء نفسه، وتكون خانة **داخل** محددة. لإضافة صورة أو تغيير الاسم، اضغط زر التعديل.\n\n## أضف قائمة مرة واحدة\n\n1. اضغط **إضافة قائمة**.\n2. اكتب قائمتك أو الصقها، كل فئة في سطر. ابدأ السطر بمسافتين أو Tab أو شرطة لتضعها داخل الفئة التي فوقها.\n3. راجع المعاينة، ثم اضغط **إضافة الفئات**.\n\n```text\nرجالي\n  أحذية\n    أحذية رياضية\nنسائي\n```\n\nالاسم الموجود بالفعل لا يُضاف مرتين. يمكنك إضافة حتى 200 سطر في المرة.\n\n## ضع المنتج في فئة\n\nاختر الفئة في خانة **الفئة** داخل المنتج واحفظ. يظهر المنتج أيضًا في كل الفئات التي فوقها.\n\n## رتّب المنتجات التي بدون فئة\n\nإذا كانت لديك منتجات بدون فئة، فسيظهر عددها أعلى الصفحة. اضغط **اختيار الفئات**، وحدد المنتجات، واختر الفئة، ثم اضغط **نقل المنتجات**.\n\nلنقل منتجات من فئة، افتح قائمتها واضغط **نقل المنتجات**.\n\n## غيّر الترتيب\n\n- **الفئات:** اسحب المقبض بجانب الفئة. حرّكها يمينًا أو يسارًا لتضعها داخل فئة أخرى أو لتخرجها منها. وينتقل معها كل ما داخلها. يمكنك أيضًا استخدام **نقل لأعلى** و**نقل لأسفل** من قائمتها، أو خانة **داخل** في نافذة التعديل.\n- **المنتجات داخل فئة:** اضغط **ترتيب المنتجات**، واسحبها، ثم اضغط **حفظ الترتيب**.\n\nيظهر الترتيب في متجرك فورًا.\n\n## احذف فئة\n\nحذف الفئة لا يحذف منتجاتها ولا الفئات التي داخلها. إذا لم تكن فارغة، فاختر أين تذهب محتوياتها. وإن لم تختر، فستبقى منتجاتها بدون فئة، وتنتقل الفئات التي داخلها مستوى واحدًا لأعلى.\n\n## الحدود\n\n- حتى خمسة مستويات.\n- حتى 1,000 فئة لكل متجر، وفئة واحدة لكل منتج.\n- لا يتكرر الاسم نفسه في المكان الواحد.\n\n## الخطوة التالية\n\n- [الماركات](/products/brands)\n- [أقسام الصفحة الرئيسية](/design/sections-and-pages)"
+   },
+   {
+    "path": "/products/products-page",
+    "section": "products",
+    "title": "صفحة المنتجات والفلاتر",
+    "description": "كيف يستخدم عملاؤك الفلاتر في صفحة منتجات متجرك على طلبي، ومتى يظهر كل فلتر، وكيف تغيّر مكانها.",
+    "headings": [
+     {
+      "id": "what-shoppers-can-filter-by",
+      "text": "الفلاتر المتاحة للعميل"
+     },
+     {
+      "id": "when-a-filter-shows",
+      "text": "متى يظهر الفلتر"
+     },
+     {
+      "id": "change-the-layout",
+      "text": "غيّر مكان الفلاتر"
+     },
+     {
+      "id": "if-filters-dont-show",
+      "text": "إذا لم تظهر الفلاتر"
+     },
+     {
+      "id": "what-next",
+      "text": "الخطوة التالية"
+     }
+    ],
+    "body": "صفحة المنتجات في متجرك على طلبي تعرض كل منتجاتك، ويصل العميل إلى ما يريده بالفلاتر. تظهر الفلاتر تلقائيًا عندما يكون في متجرك 8 منتجات أو أكثر.\n\n## الفلاتر المتاحة للعميل\n\n- **القسم والسعر والعلامة التجارية**\n- **اللون والمقاس**، من خيارات منتجاتك\n- **التقييم**: 3 نجوم فأكثر، أو 4 نجوم فأكثر\n- **عليه خصم** و**متوفر الآن**\n\nيظهر بجانب كل اختيار عدد منتجاته. وعلى الهاتف يضغط العميل **الفلاتر** لفتحها.\n\n## متى يظهر الفلتر\n\nيظهر الفلتر عندما يفيد العميل فقط. فلتر اللون مثلًا يحتاج إلى لونين أو أكثر، و**عليه خصم** يظهر عندما يكون الخصم على بعض المنتجات، لا كلها.\n\nليظهر فلتر اللون والمقاس، أضف [الألوان والمقاسات](/products/options) إلى منتجاتك. اكتب اسم اللون بالطريقة نفسها كل مرة، وإلا ظهر مرتين.\n\n## غيّر مكان الفلاتر\n\n1. افتح **إعدادات المتجر › عام**.\n2. في بطاقة **فلاتر صفحة المنتجات** اختر المكان:\n   - **حسب القالب**: يختار الثيم العمود الجانبي أو الشريط العلوي.\n   - **عمود جانبي**: الفلاتر بجانب المنتجات.\n   - **شريط علوي**: الفلاتر فوق المنتجات.\n   - **إيقاف**: بدون فلاتر.\n3. اضغط **حفظ التغييرات**.\n\n## إذا لم تظهر الفلاتر\n\n- في متجرك أقل من 8 منتجات منشورة.\n- في متجرك أكثر من 5,000 منتج. لا تعمل الفلاتر مع هذا العدد بعد.\n- بطاقة **فلاتر صفحة المنتجات** على **إيقاف**.\n\n## الخطوة التالية\n\n- [الفئات](/products/categories)\n- [الألوان والمقاسات](/products/options)"
    },
    {
     "path": "/products/brands",
@@ -2449,11 +2478,15 @@
       "text": "المنتجات في هذا المتجر"
      },
      {
+      "id": "products-page-filters",
+      "text": "فلاتر صفحة المنتجات"
+     },
+     {
       "id": "what-next",
       "text": "الخطوة التالية"
      }
     ],
-    "body": "الإعدادات العامة في طلبي تحدد هوية متجرك: اسمه ومجاله وبيانات التواصل ولغاته وعملته. افتحها من **إعدادات المتجر › عام**، ثم اضغط **حفظ التغييرات** بعد أي تعديل.\n\n## الاسم والمجال\n\nاكتب **اسم المتجر** ووصفه. اختر **مجال المتجر** الأقرب، فنعرض لك الثيمات المناسبة أولًا. أما الشعار والأيقونة، فمن [الهوية والألوان](/design/design-system).\n\n## بيانات التواصل\n\nأضف الهاتف وواتساب والبريد الإلكتروني وحسابات التواصل الاجتماعي. تظهر في أسفل متجرك، واترك أي خانة فارغة لإخفائها.\n\n## اللغات\n\nاختر العربية أو الإنجليزية أو الاثنتين، وحدد **اللغة الافتراضية**. راجع [متجر بالعربية والإنجليزية](/design/languages).\n\n## العملة\n\nاختر العملة التي تبيع بها وشكل رمزها.\n\n> [!WARNING]\n> لا تُحوَّل الأسعار عند تغيير العملة: 100 جنيه تصبح 100 ريال. راجع أسعارك وكوبوناتك، وأضف مناطق توصيل للبلد الجديد.\n\n## المنتجات في هذا المتجر\n\nيعرض المتجر كل منتجاته المنشورة. إذا أردت عرض بعضها فقط، فاختر **منتجات مختارة فقط** وحددها.\n\n## الخطوة التالية\n\n- [النشاط والتواصل](/settings/business-and-contact)\n- [مناطق التوصيل](/orders/shipping)"
+    "body": "الإعدادات العامة في طلبي تحدد هوية متجرك: اسمه ومجاله وبيانات التواصل ولغاته وعملته. افتحها من **إعدادات المتجر › عام**، ثم اضغط **حفظ التغييرات** بعد أي تعديل.\n\n## الاسم والمجال\n\nاكتب **اسم المتجر** ووصفه. اختر **مجال المتجر** الأقرب، فنعرض لك الثيمات المناسبة أولًا. أما الشعار والأيقونة، فمن [الهوية والألوان](/design/design-system).\n\n## بيانات التواصل\n\nأضف الهاتف وواتساب والبريد الإلكتروني وحسابات التواصل الاجتماعي. تظهر في أسفل متجرك، واترك أي خانة فارغة لإخفائها.\n\n## اللغات\n\nاختر العربية أو الإنجليزية أو الاثنتين، وحدد **اللغة الافتراضية**. راجع [متجر بالعربية والإنجليزية](/design/languages).\n\n## العملة\n\nاختر العملة التي تبيع بها وشكل رمزها.\n\n> [!WARNING]\n> لا تُحوَّل الأسعار عند تغيير العملة: 100 جنيه تصبح 100 ريال. راجع أسعارك وكوبوناتك، وأضف مناطق توصيل للبلد الجديد.\n\n## المنتجات في هذا المتجر\n\nيعرض المتجر كل منتجاته المنشورة. إذا أردت عرض بعضها فقط، فاختر **منتجات مختارة فقط** وحددها.\n\n## فلاتر صفحة المنتجات\n\nاختر مكان الفلاتر في صفحة منتجاتك، أو أوقفها. راجع [صفحة المنتجات والفلاتر](/products/products-page).\n\n## الخطوة التالية\n\n- [النشاط والتواصل](/settings/business-and-contact)\n- [مناطق التوصيل](/orders/shipping)"
    },
    {
     "path": "/settings/business-and-contact",
@@ -4508,6 +4541,35 @@
      }
     ],
     "body": "Categories in Tallaby group your store's products the way customers shop. Add them from **Products › Categories**, then choose a category on each product's page. A category can hold others, up to five levels: Men › Shoes › Sneakers.\n\n## Add a category\n\n1. Press **Add category**.\n2. To put it in another category, choose that one in **Inside**. Otherwise leave **None (main category)**.\n3. Choose from Tallaby's ready-made categories, or press **Create “…”** to add your own name.\n\n**Add inside**, on each category, does the same with **Inside** already filled. To add a photo or change the name, press the edit button.\n\n## Add many at once\n\n1. Press **Add many**.\n2. Write or paste your list, one category per line. Start a line with two spaces, a tab or a dash to put it inside the one above.\n3. Check the preview, then press **Add categories**.\n\n```text\nMen\n  Shoes\n    Sneakers\nWomen\n```\n\nA name that's already there isn't added twice. You can add up to 200 lines at a time.\n\n## Put a product in a category\n\nChoose it in the product's **Category** field and save. The product also shows in every category above it.\n\n## Sort products with no category\n\nWhen some products have no category, a line at the top of the page says how many. Press **Choose categories**, select the products, choose where they go, then press **Move products**.\n\nTo move products out of a category, open its menu and press **Move products**.\n\n## Change the order\n\n- **Categories:** drag the handle next to a category. Move it sideways to put it inside another one, or take it out. What's inside moves with it. You can also use **Move up** and **Move down** in its menu, or **Inside** in its edit window.\n- **Products in a category:** press **Arrange products**, drag them, then press **Save order**.\n\nThe order shows on your store right away.\n\n## Delete a category\n\nDeleting a category never deletes its products or the categories inside it. If it has any, choose where they go. If you don't, its products stay with no category and the categories inside move up one level.\n\n## Limits\n\n- Up to five levels.\n- Up to 1,000 categories per store, and one per product.\n- Two categories in the same place can't have the same name.\n\n## What next\n\n- [Brands](/products/brands)\n- [Home page sections](/design/sections-and-pages)"
+   },
+   {
+    "path": "/products/products-page",
+    "section": "products",
+    "title": "Products page and filters",
+    "description": "How shoppers filter the products page of your Tallaby store, when each filter shows, and how to change its layout.",
+    "headings": [
+     {
+      "id": "what-shoppers-can-filter-by",
+      "text": "What shoppers can filter by"
+     },
+     {
+      "id": "when-a-filter-shows",
+      "text": "When a filter shows"
+     },
+     {
+      "id": "change-the-layout",
+      "text": "Change the layout"
+     },
+     {
+      "id": "if-filters-dont-show",
+      "text": "If filters don't show"
+     },
+     {
+      "id": "what-next",
+      "text": "What next"
+     }
+    ],
+    "body": "The products page of your Tallaby store lists all your products, and shoppers filter them to find what they want. Filters show by themselves once your store has 8 products or more.\n\n## What shoppers can filter by\n\n- **Category, price and brand**\n- **Color and size**, from your products' options\n- **Rating**: 3 stars and up, or 4 stars and up\n- **On sale** and **In stock**\n\nEach choice shows how many products it has. On phones, shoppers press **Filters** to open them.\n\n## When a filter shows\n\nA filter shows only when it helps. Color, for example, needs two colors or more, and **On sale** shows when some products are discounted, not all of them.\n\nTo get the color and size filters, add [colors and sizes](/products/options) to your products. Write each color the same way every time, or it shows twice.\n\n## Change the layout\n\n1. Open **Store settings › General**.\n2. In the **Products page filters** card, choose a layout:\n   - **Theme default**: themes choose the side column or the top bar.\n   - **Side column**: filters beside the products.\n   - **Top bar**: filters above the products.\n   - **Off**: no filters.\n3. Press **Save changes**.\n\n## If filters don't show\n\n- Your store has fewer than 8 published products.\n- Your store has more than 5,000 products. Filters don't work at that size yet.\n- **Products page filters** is set to **Off**.\n\n## What next\n\n- [Categories](/products/categories)\n- [Colors and sizes](/products/options)"
    },
    {
     "path": "/products/brands",
@@ -6589,11 +6651,15 @@
       "text": "Products in this store"
      },
      {
+      "id": "products-page-filters",
+      "text": "Products page filters"
+     },
+     {
       "id": "what-next",
       "text": "What next"
      }
     ],
-    "body": "General settings in Tallaby set who your store is: its name, industry, contact details, languages and currency. Open them from **Store settings › General**, and press **Save changes** after any edit.\n\n## Name and industry\n\nEnter the **Store name** and description. Choose the closest **Industry**, and we show you the best-fitting themes first. The logo and favicon are in the [Brand & style](/design/design-system).\n\n## Contact details\n\nAdd your phone, WhatsApp, email and social accounts. They show at the bottom of your store, and you can leave a field empty to hide it.\n\n## Languages\n\nChoose Arabic, English or both, and set the **Default language**. See [A store in Arabic and English](/design/languages).\n\n## Currency\n\nChoose the currency you sell in and how its symbol looks.\n\n> [!WARNING]\n> Prices aren't converted when you change the currency: 100 pounds becomes 100 riyals. Check your prices and coupons, and add delivery areas for the new country.\n\n## Products in this store\n\nThe store shows all its published products. To show only some, choose **Only selected products** and pick them.\n\n## What next\n\n- [Business and contact](/settings/business-and-contact)\n- [Delivery areas](/orders/shipping)"
+    "body": "General settings in Tallaby set who your store is: its name, industry, contact details, languages and currency. Open them from **Store settings › General**, and press **Save changes** after any edit.\n\n## Name and industry\n\nEnter the **Store name** and description. Choose the closest **Industry**, and we show you the best-fitting themes first. The logo and favicon are in the [Brand & style](/design/design-system).\n\n## Contact details\n\nAdd your phone, WhatsApp, email and social accounts. They show at the bottom of your store, and you can leave a field empty to hide it.\n\n## Languages\n\nChoose Arabic, English or both, and set the **Default language**. See [A store in Arabic and English](/design/languages).\n\n## Currency\n\nChoose the currency you sell in and how its symbol looks.\n\n> [!WARNING]\n> Prices aren't converted when you change the currency: 100 pounds becomes 100 riyals. Check your prices and coupons, and add delivery areas for the new country.\n\n## Products in this store\n\nThe store shows all its published products. To show only some, choose **Only selected products** and pick them.\n\n## Products page filters\n\nChoose where filters show on your products page, or turn them off. See [Products page and filters](/products/products-page).\n\n## What next\n\n- [Business and contact](/settings/business-and-contact)\n- [Delivery areas](/orders/shipping)"
    },
    {
     "path": "/settings/business-and-contact",

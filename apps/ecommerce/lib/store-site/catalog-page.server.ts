@@ -7,8 +7,8 @@ import type { StoreCategoryFilter } from "@workspace/lib/store-sites/catalog-dat
 import type { StoreQuery } from "@/components/store-page/store-products";
 import { getProducts } from "@/lib/products/product-list.server";
 import { storefrontSortBy } from "./featured-sort.lib";
-import { shopFilterCount } from "./shop-filters.lib";
-import { loadShopListing, type ShopListing } from "./shop-index.server";
+import { shopFilterCount, type ShopListing } from "./shop-filters.lib";
+import { loadShopListing } from "./shop-index.server";
 
 export type CatalogPageInput = {
   sellerId: string;

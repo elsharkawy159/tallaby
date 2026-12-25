@@ -103,6 +103,11 @@ export function sizeKey(name: string): string {
   return SIZE_ALIASES.get(key) ?? key;
 }
 
+/** `basePath` with a query; the theme preview's own address already carries one (`?edition=`). */
+export function withQuery(basePath: string, query: string): string {
+  return query ? `${basePath}${basePath.includes("?") ? "&" : "?"}${query}` : basePath;
+}
+
 // ------------------------------------------------------------- the query
 
 function list(value: string | string[] | undefined): string[] {
@@ -181,8 +186,7 @@ export function shopFormHref(basePath: string, fields: Iterable<readonly [string
   for (const [name, value] of shopFilterParams(oneBrand ? { ...filters, brands: [] } : filters)) qs.append(name, value);
   copy("search");
   copy("sort");
-  const query = qs.toString();
-  return `${basePath}${query ? `?${query}` : ""}`;
+  return withQuery(basePath, qs.toString());
 }
 
 /** How many picks are on (for "Filters (2)" and the chips): the price range counts once. */
@@ -361,5 +365,49 @@ export function shopFacets(index: ShopIndex, rows: ShopIndexRow[], filters: Shop
     rating4: rating4!,
     sale: sale!,
     stock: stock!,
+  };
+}
+
+// --------------------------------------------------------------- listing
+
+export type ShopListing = {
+  /** The matched products' ids, in no order. Null: no new filter is in force, list as today. */
+  ids: string[] | null;
+  /** The choices to offer. Null: show no filters. */
+  facets: ShopFacets | null;
+  /** Products in the category, brand, search and filters. Null when the index can't be read. */
+  total: number | null;
+  /**
+   * The filters in force: `filters` without the colours and sizes the store
+   * doesn't have, or none when they can't be applied. Show these as picked,
+   * not the address's.
+   */
+  applied: ShopFilters;
+  /** The picked colours' and sizes' names (`color:<key>`, `size:<key>`): a pick the list offers no choice for still has one. */
+  labels?: Record<string, string>;
+};
+
+/**
+ * The listing of the rows a category and a search leave of the index
+ * (F-154c). `brandId` is the page's one brand, which counts as a brand pick.
+ */
+export function shopListing(index: ShopIndex, rows: ShopIndexRow[], filters: ShopFilters, brandId?: string): ShopListing {
+  const applied: ShopFilters = {
+    ...filters,
+    colors: filters.colors.filter((key) => Object.hasOwn(index.colors, key)),
+    sizes: filters.sizes.filter((key) => Object.hasOwn(index.sizes, key)),
+  };
+  const picks = brandId ? { ...applied, brands: [brandId] } : applied;
+  const matched = matchShopRows(rows, picks);
+  const labels = Object.fromEntries([
+    ...applied.colors.map((key) => [`color:${key}`, index.colors[key]!.label]),
+    ...applied.sizes.map((key) => [`size:${key}`, index.sizes[key]!.label]),
+  ]);
+  return {
+    ids: shopFilterCount(applied) ? matched.map((row) => row.id) : null,
+    facets: index.rows.length < SHOP_FILTERS_MIN_PRODUCTS ? null : shopFacets(index, rows, picks),
+    total: matched.length,
+    applied,
+    labels,
   };
 }

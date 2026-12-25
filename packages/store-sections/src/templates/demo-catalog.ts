@@ -9,6 +9,20 @@ import type { SiteLocale } from "../config/schema";
 import type { CatalogQuery, ProductSummary, RenderContext } from "../core/types";
 import type { TemplateDemo } from "./types";
 
+/** Demo products as the cards draw them. */
+export function demoProductSummaries(products: TemplateDemo["products"], locale: SiteLocale): ProductSummary[] {
+  return products.map((p) => ({
+    id: p.id,
+    title: p.title[locale] || p.title.ar || p.title.en,
+    href: `/products/${p.slug}`,
+    image: p.image,
+    price: p.price,
+    compareAtPrice: p.compareAtPrice,
+    rating: p.rating ?? null,
+    inStock: p.inStock,
+  }));
+}
+
 export function resolveDemoCatalog(
   queries: Record<string, CatalogQuery>,
   demo: TemplateDemo | null | undefined,
@@ -18,20 +32,12 @@ export function resolveDemoCatalog(
   const products: Record<string, ProductSummary[]> = {};
   for (const [instanceId, query] of Object.entries(queries)) {
     if (query.kind !== "products") continue;
-    products[instanceId] = selectProducts(
+    const selected = selectProducts(
       query,
       demo?.products ?? [],
       (demo?.categories ?? []).map((c) => c.id),
-    ).map((p) => ({
-      id: p.id,
-      title: name(p.title),
-      href: `/products/${p.slug}`,
-      image: p.image,
-      price: p.price,
-      compareAtPrice: p.compareAtPrice,
-      rating: p.rating ?? null,
-      inStock: p.inStock,
-    }));
+    );
+    products[instanceId] = demoProductSummaries(selected, locale);
   }
   return {
     products,

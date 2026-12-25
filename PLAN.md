@@ -5035,3 +5035,10 @@ Search Console (domain property `tallaby.com`, read in the owner's browser): 16 
 - Local storefront on real stores (GET requests only), Chrome at 390, 768, 1280 and 1440 px, Arabic and English: `jouri` (top bar), a Liquid theme and two tree themes (column). `pure` and a dark palette were checked by overriding a store's colours and radius in the browser.
 - Checked: pick and unpick by mouse and keyboard, quick clicks, price on Enter and blur, Back, chips, the phone sheet, card size over a reload, scripts blocked, sideways scroll (none) and layout shift (0.003 at most).
 - Not working: with JavaScript switched off in the browser, the products and filters stay on their skeletons, because the page streams them.
+
+### 2026-12-25 — Store products page with filters, theme preview check (ROADMAP F-154g)
+
+- Local `/template-preview/<key>/products`, Chrome at 390 and 1280 px, Arabic and English: `tallaby-classic` and `pure` (column), `jouri` (top bar). Each shows its own card; no sideways scroll; the column starts at its top on a fresh load, also on a 480 px high screen.
+- Checked: picking a filter, Back twice, the empty list and its clear link, the size drop-down, the phone sheet, a category after a filter, a reload, and an edition's address (`shanta` with `slippers-clogs`) kept after a filter.
+- In a frame on another origin, plain and sandboxed with `allow-scripts allow-same-origin`: filters, chips and card size work with no error. Without `allow-same-origin` the preview's home page already fails on cookies; nothing on our sites frames it that way.
+- No theme in `CODE_TEMPLATES` has a dark page, so dark was checked by overriding `tallaby-classic`'s colours in the browser.

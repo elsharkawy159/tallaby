@@ -1,7 +1,11 @@
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { ShoppingCart } from "lucide-react";
-import { formatPricePlain } from "@workspace/lib";
-import { isProductPage, type SiteConfig } from "@workspace/store-sections";
+import { DEFAULT_CURRENCY, formatPricePlain } from "@workspace/lib";
+import { taxonomyName } from "@workspace/lib/i18n/taxonomy-name";
+import { shopFiltersLayout } from "@workspace/lib/stores/shop-filters";
+import { isProductPage, type SectionInstance, type SiteConfig } from "@workspace/store-sections";
+import { catalogSection } from "@workspace/store-sections/catalog-section";
 import {
   AddToCartLookStill,
   PageStyles,
@@ -10,23 +14,30 @@ import {
   SectionRenderer,
   SiteBottomNav,
   SiteTheme,
+  catalogRows,
+  codeNodesSection,
   collectCatalogQueries,
   drawChrome,
   flushHeaderOnMobile,
-  productCatalogSection,
   storeSectionRegistry,
   type ProductDetail,
   type RenderContext,
 } from "@workspace/store-sections/render";
 import { codeNodeRenderer, codePageCss } from "@workspace/store-sections/code-render";
 import { CarouselRuntime, MotionRuntime, PhotoToolsRuntime } from "@workspace/store-sections/client";
-import { prepareTemplateForStore, resolveDemoCatalog, templateDemoProduct, templateFormNeeds, type TemplateDemo, type TemplateMeta } from "@workspace/store-sections/templates";
+import { demoProductSummaries, prepareTemplateForStore, resolveDemoCatalog, templateDemoProduct, templateFormNeeds, type TemplateDemo, type TemplateMeta } from "@workspace/store-sections/templates";
 import { starterPreviewForm } from "@workspace/lib/store-forms/starter";
 import { cn, getPublicUrl } from "@workspace/ui/lib/utils";
+import { STORE_PAGE_SIZE, type StoreQuery } from "@/components/store-page/store-products";
+import { routing } from "@/i18n/routing";
 import { templateFrameSrc } from "@/lib/marketing/templates.lib";
 import { PREVIEW_CATALOG_SLUG, previewLinkTarget, withPreviewParams } from "@/lib/marketing/template-preview-links.lib";
 import { optimizeStoreImage } from "@/lib/store-site/optimize-image.lib";
 import { getTemplatePreview } from "@/lib/marketing/templates.server";
+import { demoShopCatalog, demoShopCategories } from "@/lib/store-site/demo-shop-index.lib";
+import { parseShopFilters, shopFilterCount } from "@/lib/store-site/shop-filters.lib";
+import type { StorefrontCategory } from "@/lib/storefront.server";
+import { ShopCatalogView, type CatalogColumnCount } from "../../../../(shop)/storefront/[subdomain]/_components/shop-catalog";
 import { storeFontVariables, storefrontFont } from "../../../../(shop)/storefront/[subdomain]/_components/storefront-font";
 import s from "../../../../(shop)/storefront/[subdomain]/storefront.module.css";
 import { FrameGuard } from "./frame-guard.client";
@@ -37,8 +48,11 @@ export const instant = false;
 
 type Props = {
   params: Promise<{ locale: string; key: string; page?: string[] }>;
-  searchParams: Promise<{ thumb?: string; edition?: string | string[]; product?: string | string[]; category?: string | string[]; search?: string | string[] }>;
+  /** `thumb`, `edition`, `product`, and on the catalog a store's /products address (`category`, `search`, the filters, `page`). */
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
+
+const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)?.trim().slice(0, 100) || undefined;
 
 /**
  * One page of an active template, drawn with its demo store, for the
@@ -56,12 +70,11 @@ type Props = {
  * Opened in its own tab it can be browsed like a store (owner, 2026-11-12):
  * product links open the product page with that product (`?product=`), and
  * "all products", category and search links open a catalog page
- * (`/products?category=&search=`) drawn with the template's own product card,
- * as a live store's /products (`template-preview-links.lib.ts`).
+ * (`/products?category=&search=`) with the filters and the template's own
+ * product card, as a live store's /products (`PreviewCatalog`).
  */
 export default async function TemplatePreviewFrame({ params, searchParams }: Props) {
   const [{ locale: routeLocale, key, page: pageParam }, query] = await Promise.all([params, searchParams]);
-  const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)?.trim().slice(0, 100) || undefined;
   const { thumb } = query;
   const editionParam = query.edition;
   if ((pageParam?.length ?? 0) > 1) notFound();
@@ -82,8 +95,7 @@ export default async function TemplatePreviewFrame({ params, searchParams }: Pro
 
   const locale = routeLocale === "en" ? "en" : "ar";
   const isThumb = thumb === "1";
-  const catalog = isCatalog ? catalogView(site, meta.demo, locale, one(query.category), one(query.search)) : null;
-  const sections = catalog ? (catalog.section && catalog.count ? [catalog.section] : []) : isThumb ? page.content.sections.slice(0, 3) : page.content.sections;
+  const sections = isCatalog ? [] : isThumb ? page.content.sections.slice(0, 3) : page.content.sections;
   // Drawn like a live store (burger sheet on phones, Powered by in the footer), so the gallery shows what a store gets.
   // No Blog link, as in a new store with no posts.
   const chrome = { translated: false, hasLogo: false, locale, hideBlog: true };
@@ -92,7 +104,8 @@ export default async function TemplatePreviewFrame({ params, searchParams }: Pro
   const all = [...(header ? [header] : []), ...sections, ...(footer ? [footer] : [])];
   // The product page is drawn with the demo product, as a store's product page shows a real one.
   const product = !isCatalog && isProductPage(page) ? templateDemoProduct(meta.demo, { locale, productSlug: one(query.product) }) : undefined;
-  const ctx = buildContext(site, catalog ? { ...meta, demo: catalog.demo } : meta, key, routeLocale, locale, all, formIds, edition, product);
+  const contextFor = (drawn: SectionInstance[]) => buildContext(site, meta, key, routeLocale, locale, drawn, formIds, edition, product);
+  const ctx = contextFor(all);
   // Page sections reveal on scroll like a live store; the header and footer don't.
   const chromeCtx = { ...ctx, reveal: false };
   const pageCtx = { ...ctx, kitGutter: usesKitGutter(sections) };
@@ -107,18 +120,10 @@ export default async function TemplatePreviewFrame({ params, searchParams }: Pro
       <PageStyles sections={all} extraCss={codePageCss(all, ctx.codeSections)} />
       {header && <SectionRenderer instance={header} registry={storeSectionRegistry} ctx={chromeCtx} defaultLocale={site.settings.defaultLocale} />}
       <main className="flex-1">
-        {catalog && <CatalogHead catalog={catalog} locale={locale} href={previewHrefFor(site, routeLocale, key, edition)} />}
-        {sections.map((instance, index) => {
-          const drawn = <SectionRenderer key={instance.id} instance={instance} registry={storeSectionRegistry} ctx={pageCtx} defaultLocale={site.settings.defaultLocale} aboveFold={index === 0} />;
-          // The catalog grid sits in the page width, as the store's /products wraps it.
-          return catalog ? (
-            <div key={instance.id} className={cn(s.wrap, "pb-14 md:pb-20")}>
-              {drawn}
-            </div>
-          ) : (
-            drawn
-          );
-        })}
+        {isCatalog && <PreviewCatalog demo={meta.demo} templateKey={key} edition={edition} locale={locale} params={query} context={contextFor} site={site} />}
+        {sections.map((instance, index) => (
+          <SectionRenderer key={instance.id} instance={instance} registry={storeSectionRegistry} ctx={pageCtx} defaultLocale={site.settings.defaultLocale} aboveFold={index === 0} />
+        ))}
       </main>
       {footer && <SectionRenderer instance={footer} registry={storeSectionRegistry} ctx={chromeCtx} defaultLocale={site.settings.defaultLocale} />}
       {/* The phone bottom navigation, as a store shows it by default. */}
@@ -140,59 +145,70 @@ function previewHrefFor(site: SiteConfig, routeLocale: string, key: string, edit
   };
 }
 
-type CatalogView = {
-  /** The template's product card in a full grid (`productCatalogSection`), or null when it has no product list. */
-  section: ReturnType<typeof productCatalogSection>;
-  /** The demo store with only the products this view shows. */
-  demo: TemplateDemo;
-  count: number;
-  categories: { id: string; name: string }[];
-  category: { id: string; name: string } | null;
-  search: string | null;
-};
-
-/** The preview's catalog: every demo product, or one category's, or a search's (title in either language). */
-function catalogView(site: SiteConfig, demo: TemplateDemo, locale: "ar" | "en", categoryId?: string, search?: string): CatalogView {
-  const name = (v: { ar: string; en: string }) => v[locale] || v.ar || v.en;
-  const categories = demo.categories.map((c) => ({ id: c.id, name: name(c.name) }));
-  const category = categories.find((c) => c.id === categoryId) ?? null;
-  const needle = search?.toLocaleLowerCase();
-  const products = demo.products.filter(
-    (p) =>
-      (!category || p.categoryId === category.id) &&
-      (!needle || [p.title.ar, p.title.en].some((t) => t?.toLocaleLowerCase().includes(needle))),
-  );
-  return { section: productCatalogSection(site.pages), demo: { ...demo, products }, count: products.length, categories, category, search: search ?? null };
+/** The preview's `/products` address as a store page reads it; the demo store has no brands, and lists its products in its own order. */
+function catalogQuery(params: Record<string, string | string[] | undefined>, categories: readonly StorefrontCategory[]): StoreQuery {
+  const filters = { ...parseShopFilters(params), brands: [] };
+  const category = one(params.category);
+  return {
+    category: categories.some((c) => c.key === category) ? category : undefined,
+    search: one(params.search),
+    filters: shopFilterCount(filters) ? filters : undefined,
+    page: Math.max(1, Math.floor(Number(one(params.page)) || 1)),
+  };
 }
 
-/** The catalog's title, count and category chips, in the store's colours; the template's own header and footer frame it. */
-function CatalogHead({ catalog, locale, href }: { catalog: CatalogView; locale: "ar" | "en"; href: (href: string) => string }) {
-  const ar = locale === "ar";
-  const title = catalog.category?.name ?? (catalog.search ? (ar ? `نتائج البحث: ${catalog.search}` : `Results for "${catalog.search}"`) : ar ? "كل المنتجات" : "All products");
-  const count = ar ? `${catalog.count.toLocaleString("ar-EG")} منتج` : `${catalog.count} ${catalog.count === 1 ? "product" : "products"}`;
-  const chip = (on: boolean) =>
-    cn(
-      "inline-flex min-h-10 items-center rounded-full border-[1.5px] px-4 text-sm font-semibold transition-colors",
-      on ? "border-(--sf-brand) bg-(--sf-brand) text-(--sf-brand-ink)" : "border-(--sf-line) bg-(--sf-paper) text-(--sf-ink) hover:border-(--sf-ink)",
-    );
+/**
+ * The preview's catalog, drawn with the store page's own parts (F-154g): the
+ * filters, chips, count and phone sheet, in the theme's default layout, and
+ * the products in the theme's own card.
+ */
+async function PreviewCatalog({ demo, templateKey, edition, locale, params, context, site }: {
+  demo: TemplateDemo;
+  templateKey: string;
+  edition: string | null;
+  locale: "ar" | "en";
+  params: Record<string, string | string[] | undefined>;
+  context: (sections: SectionInstance[]) => RenderContext;
+  site: SiteConfig;
+}) {
+  const t = await getTranslations("storefront");
+  const categories = demoShopCategories(demo).map((c) => ({ ...c, coverImage: c.coverImage && getPublicUrl(c.coverImage, "sellers") }));
+  const query = catalogQuery(params, categories);
+  const { page, listing } = demoShopCatalog(demo, locale, query, STORE_PAGE_SIZE);
+  const active = categories.find((c) => c.key === query.category);
+  const card = (columns: CatalogColumnCount) => catalogSection(site.pages, { columns, code: true });
+
   return (
-    <section className={cn(s.wrap, "pt-10 pb-6 md:pt-14")}>
-      <h1 className="text-3xl font-bold text-(--sf-ink) md:text-4xl">{title}</h1>
-      <p className="mt-2 text-sm text-(--sf-muted)">{count}</p>
-      {catalog.categories.length > 1 && (
-        <nav className="mt-6 flex flex-wrap gap-2" aria-label={ar ? "الأقسام" : "Categories"}>
-          <a href={href("/products")} className={chip(!catalog.category && !catalog.search)}>
-            {ar ? "الكل" : "All"}
-          </a>
-          {catalog.categories.map((c) => (
-            <a key={c.id} href={href(`/products?category=${encodeURIComponent(c.id)}`)} className={chip(catalog.category?.id === c.id)}>
-              {c.name}
-            </a>
-          ))}
-        </nav>
-      )}
-      {catalog.count === 0 && <p className="mt-10 text-base text-(--sf-muted)">{ar ? "مفيش منتجات هنا." : "No products here."}</p>}
-    </section>
+    <div className={cn(s.wrap, "space-y-10 py-10 md:space-y-12 md:py-14")}>
+      <ShopCatalogView
+        locale={locale}
+        categories={categories}
+        query={query}
+        // The links add the language themselves, and keep the edition.
+        basePath={templateFrameSrc(routing.defaultLocale, templateKey, PREVIEW_CATALOG_SLUG, false, edition)}
+        layout={shopFiltersLayout("auto", templateKey)}
+        currencyLabel={DEFAULT_CURRENCY}
+        fontClassName={cn(storefrontFont.variable, SITE_ROOT_CLASS, storeFontVariables)}
+        resizableCards={card(4)?.componentTree?.[0]?.children[0]?.breakpointStyles?.mobile?.columns !== 1}
+        header={<h1 className={cn(s.sectionTitle, "mb-6")}>{active ? taxonomyName(active, locale) : t("productsHeading")}</h1>}
+        page={Promise.resolve(page)}
+        listing={Promise.resolve(listing)}
+        brands={Promise.resolve([])}
+        renderProducts={(rows, columns) => {
+          const instance = card(columns);
+          if (!instance) return null;
+          const base = context(codeNodesSection(instance));
+          const products = demoProductSummaries(rows as TemplateDemo["products"], locale);
+          const ctx = { ...base, catalog: { ...base.catalog, products: { ...base.catalog.products, ...catalogRows(products) } } };
+          return (
+            <>
+              <PageStyles sections={[instance]} extraCss={codePageCss([instance], ctx.codeSections)} />
+              <SectionRenderer instance={instance} registry={storeSectionRegistry} ctx={ctx} defaultLocale={site.settings.defaultLocale} />
+            </>
+          );
+        }}
+      />
+    </div>
   );
 }
 

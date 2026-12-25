@@ -22,7 +22,7 @@ vi.mock("@/lib/products/product-list.server", () => ({ getProducts: vi.fn() }));
 vi.mock("@/components/product-page/ProductCard", () => ({ default: () => null }));
 vi.mock("@/components/products-list/ProductsSorting", () => ({ default: () => null }));
 
-const { NO_SHOP_FILTERS } = await import("@/lib/store-site/shop-filters.lib");
+const { NO_SHOP_FILTERS, shopFormHref } = await import("@/lib/store-site/shop-filters.lib");
 const { ShopFiltersButton, ShopFiltersPanel } = await import("./shop-filters");
 const { ShopAppliedFilters } = await import("./shop-applied-filters");
 const { ShopFilterForm } = await import("./shop-filters.client");
@@ -118,6 +118,15 @@ describe("ShopFiltersPanel", () => {
     expect(hrefs(panel({ query, categories, layout: "top" }))).toEqual([]);
     // A main category opens on its own categories: nothing that would list its products instead.
     expect(hrefs(panel({ query: { page: 1, sort: "newest" }, categories }))).toContain("/products?category=women");
+  });
+
+  it("keeps the query its own address carries (a theme preview's edition) in links and in the form", () => {
+    const query: StoreQuery = { page: 1, category: "men", filters: picks({ sale: true }) };
+    const html = panel({ query, categories: [category("women"), category("men")], basePath: "/preview/x?edition=shoes" });
+    expect(hrefs(html)).toEqual(["/preview/x?edition=shoes&sale=1", "/preview/x?edition=shoes&category=women&sale=1", "/preview/x?edition=shoes&category=men&sale=1"]);
+    expect(hidden(html)).toEqual([["edition", "shoes"], ["category", "men"]]);
+    expect(shopFormHref("/preview/x?edition=shoes", [["edition", "shoes"], ["category", "men"], ["min", "50"]])).toBe("/preview/x?edition=shoes&category=men&min=50");
+    expect(shopFormHref("/preview/x?edition=shoes", [])).toBe("/preview/x?edition=shoes");
   });
 
   it("never lets a seller's colour text into the style attribute", () => {
