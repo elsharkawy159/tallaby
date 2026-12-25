@@ -741,6 +741,8 @@ I don't expect lower bills. The gain is reliability and a faster checkout.
 | A row stays `queued` 15 minutes | 5 minutes | Faster recovery |
 | API counters in Redis (Phase 4) | Not built | Almost no API traffic |
 
+**After a separate strict review (same day), fixed and tested:** at most 200 jobs wait in a queue, so a big backlog can't outgrow its lease and loop; the health check sees rows that are handed over but never finished; unreadable settings are tried again instead of counting as "no"; a late message the order has moved past isn't sent; a full Redis counts as down.
+
 Answers to §17.2: Resend keeps idempotency keys for 24 hours; BullMQ bundles cleanly into one file. **Still open:** free memory on the server, the pooler mode, and a first Docker build (no Docker on this computer).
 
 Measured on this computer (200 orders, 10 at once, email call simulated at 600 ms): checkout p50 1,245 → 112 ms, p95 1,278 → 157 ms.

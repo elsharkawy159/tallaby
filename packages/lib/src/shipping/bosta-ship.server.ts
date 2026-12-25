@@ -498,15 +498,29 @@ export async function autoShipOrderWithBosta(
   options: BostaCallOptions = {},
 ): Promise<BostaShipResult | { ok: false; error: "skipped" }> {
   try {
-    const account = await getStoreBostaAccount(storeId);
-    if (!account || account.sellerId !== sellerId || account.settings.autoShip !== "on_confirm") {
-      return { ok: false, error: "skipped" };
-    }
-    return await shipOrderWithBosta(storeId, orderId, { trigger: "on_confirm", sellerId, ...options });
+    return await tryAutoShipOrderWithBosta(storeId, orderId, sellerId, options);
   } catch (error) {
     console.error("[bosta] auto-ship failed", (error as Error)?.name);
     return { ok: false, error: "server" };
   }
+}
+
+/**
+ * The same, but throws when our own side broke (e.g. the database), so a runner
+ * can try again: `shipOrderWithBosta` claims the shipment and asks Bosta for a
+ * duplicate. Bosta's own refusals are results, and the sweep below retries them.
+ */
+export async function tryAutoShipOrderWithBosta(
+  storeId: string,
+  orderId: string,
+  sellerId: string,
+  options: BostaCallOptions = {},
+): Promise<BostaShipResult | { ok: false; error: "skipped" }> {
+  const account = await getStoreBostaAccount(storeId);
+  if (!account || account.sellerId !== sellerId || account.settings.autoShip !== "on_confirm") {
+    return { ok: false, error: "skipped" };
+  }
+  return shipOrderWithBosta(storeId, orderId, { trigger: "on_confirm", sellerId, ...options });
 }
 
 /**

@@ -35,6 +35,24 @@ export function retryDelaySeconds(policy: JobPolicy, attempts: number, random = 
 /** Longer than any handler may run, so a row is only taken back from a dead process. */
 export const RUN_LEASE_SECONDS = 120;
 
+/** How far an order has come; the rest (cancelled, returned, refunded) has ended. */
+const PROGRESS: Record<string, number> = {
+  pending: 0, payment_processing: 0, confirmed: 1, shipping_soon: 2, shipped: 3, out_for_delivery: 4, delivered: 5, refund_requested: 5,
+};
+/** An event's message is old news once the order has reached this step. Not listed = only once it has ended. */
+const OLD_NEWS_AT: Record<string, number> = { confirmed: 3, shipped: 5, out_for_delivery: 5 };
+
+/**
+ * A message sent late (a long outage, Admin's Retry) must still be true: no
+ * "on its way" after "delivered", no confirmation of a cancelled order.
+ */
+export function isOldNews(event: string, orderStatus: string | null): boolean {
+  const name = event.replace(/^order_/, "");
+  if (name === "cancelled") return orderStatus !== "cancelled";
+  const step = PROGRESS[orderStatus ?? "pending"];
+  return step === undefined || step >= (OLD_NEWS_AT[name] ?? Infinity);
+}
+
 /** Trying again can't help: bad payload, or a row that doesn't match its order. */
 export class PermanentJobError extends Error {}
 

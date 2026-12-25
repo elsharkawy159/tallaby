@@ -2,7 +2,7 @@ import type { ClaimedOutboxRow } from "@workspace/db/outbox";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
-  order: [] as { storeId: string | null }[],
+  order: [] as { storeId: string | null; status: string | null }[],
   confirmation: vi.fn(),
   status: vi.fn(),
   placed: vi.fn(),
@@ -18,7 +18,7 @@ vi.mock("@workspace/db", () => ({
   orders: {},
 }));
 vi.mock("@workspace/lib/digital", () => ({ fulfillDigitalOrderItems: m.digital }));
-vi.mock("@workspace/lib/shipping/bosta-ship", () => ({ autoShipOrderWithBosta: m.bosta }));
+vi.mock("@workspace/lib/shipping/bosta-ship", () => ({ tryAutoShipOrderWithBosta: m.bosta }));
 vi.mock("@workspace/lib/orders/test-order", () => ({ isTestOrder: vi.fn(async () => false) }));
 vi.mock("../lib/emails/customer-emails", () => ({ sendDigitalDelivery: m.links, sendRefundIssued: m.refund }));
 vi.mock("../lib/emails/order-event-emails", () => ({
@@ -46,7 +46,7 @@ const row = (values: Partial<ClaimedOutboxRow> = {}): ClaimedOutboxRow => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  m.order = [{ storeId: STORE }];
+  m.order = [{ storeId: STORE, status: "confirmed" }];
 });
 
 describe("sendOutcome", () => {
@@ -60,6 +60,10 @@ describe("sendOutcome", () => {
     expect(sendOutcome([null])).toBe("nothing_to_send");
   });
 
+  it("tries again when the settings could not be read, which is not a no", () => {
+    expect(() => sendOutcome([{ status: "skipped", reason: "check_failed" }])).toThrow("could not be read");
+  });
+
   it("waits for a send another process has not finished", () => {
     expect(() => sendOutcome([{ status: "duplicate", inProgress: true }])).toThrow("being sent");
   });
@@ -67,7 +71,7 @@ describe("sendOutcome", () => {
 
 describe("handleOutboxRow", () => {
   it("does nothing for a row that names another store than its order", async () => {
-    m.order = [{ storeId: "33333333-3333-4333-8333-333333333333" }];
+    m.order = [{ storeId: "33333333-3333-4333-8333-333333333333", status: "confirmed" }];
     await expect(handleOutboxRow(row(), "order-confirmation-email")).rejects.toBeInstanceOf(PermanentJobError);
     expect(m.confirmation).not.toHaveBeenCalled();
   });
@@ -92,7 +96,16 @@ describe("handleOutboxRow", () => {
     expect(await send({ queued: true, id: "m" })).toBeNull();
     expect(await send({ queued: false, reason: "duplicate" })).toBeNull();
     expect(await send({ queued: false, reason: "muted" })).toBe("muted");
-    await expect(send({ queued: false, reason: "error" })).rejects.toThrow("could not be queued");
+    for (const reason of ["error", "settings_unavailable"]) await expect(send({ queued: false, reason })).rejects.toThrow("could not be queued");
+  });
+
+  it("sends nothing the order has already moved past", async () => {
+    m.order = [{ storeId: STORE, status: "delivered" }];
+    expect(await handleOutboxRow(row({ payload: { event: "shipped", cancelledBy: "seller" } }), "order-status-email")).toBe("order_moved_on");
+    expect(await handleOutboxRow(row({ payload: { event: "order_out_for_delivery" } }), "order-whatsapp")).toBe("order_moved_on");
+    m.order = [{ storeId: STORE, status: "cancelled" }];
+    expect(await handleOutboxRow(row(), "order-confirmation-email")).toBe("order_moved_on");
+    for (const send of [m.status, m.whatsapp, m.confirmation]) expect(send).not.toHaveBeenCalled();
   });
 
   it("uses the order's own store for Bosta, and leaves refusals to the seller", async () => {

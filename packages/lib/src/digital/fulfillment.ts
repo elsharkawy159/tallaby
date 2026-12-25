@@ -11,7 +11,7 @@ import {
 import { enqueueOutbox } from "@workspace/db/outbox";
 import { DIGITAL_LINK_MAX_DOWNLOADS, digitalLinkExpiresAt } from "./access.lib";
 import { generateDownloadToken } from "./token.lib";
-import { sendDigitalDeliveryEmail } from "./notify";
+import { CONFIRMED_EMAIL_TIMEOUT_MS, sendDigitalDeliveryEmail } from "./notify";
 
 export { generateDownloadToken } from "./token.lib";
 
@@ -240,7 +240,7 @@ export async function resendDigitalAccess(digitalOrderId: string, actorUserId?: 
     return { success: false as const, error: "Access has been revoked" };
   }
 
-  const sent = await sendDigitalDeliveryEmail({ orderId: digitalOrder.orderId, digitalOrderIds: [digitalOrder.id] });
+  const sent = await sendDigitalDeliveryEmail({ orderId: digitalOrder.orderId, digitalOrderIds: [digitalOrder.id] }, CONFIRMED_EMAIL_TIMEOUT_MS);
   if (!sent.success) return { success: false as const, error: sent.error ?? "Email not sent" };
 
   await db.insert(digitalAccessLogs).values({

@@ -1,5 +1,7 @@
 /** The backend finishes a send the caller stopped waiting for. */
 const EMAIL_POST_TIMEOUT_MS = 5_000;
+/** For a caller that tells the seller whether it went out: a wrong "failed" makes them send a new link, which ends the first. */
+export const CONFIRMED_EMAIL_TIMEOUT_MS = 20_000;
 
 /**
  * Asks the Hono backend to email the buyer their download links
@@ -12,7 +14,7 @@ export async function sendDigitalDeliveryEmail(params: {
   orderId: string;
   /** digital_orders rows of that order to include (one link per order line). */
   digitalOrderIds: string[];
-}): Promise<{ success: boolean; error?: string }> {
+}, timeoutMs = EMAIL_POST_TIMEOUT_MS): Promise<{ success: boolean; error?: string }> {
   const backendUrl = process.env.BACKEND_API_URL;
   const apiSecret = process.env.INTERNAL_API_SECRET;
 
@@ -32,7 +34,7 @@ export async function sendDigitalDeliveryEmail(params: {
         Authorization: `Bearer ${apiSecret}`,
       },
       body: JSON.stringify(params),
-      signal: AbortSignal.timeout(EMAIL_POST_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
 
     if (!res.ok) {

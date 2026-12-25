@@ -35,7 +35,7 @@ export interface EnqueueOptions {
 
 export type EnqueueResult =
   | { queued: true; id: string }
-  | { queued: false; reason: WhatsAppSkipReason | "duplicate" | "error" };
+  | { queued: false; reason: WhatsAppSkipReason | "duplicate" | "settings_unavailable" | "error" };
 
 function trimmed(value: string | null | undefined): string | null {
   const clean = value?.trim();
@@ -92,7 +92,9 @@ export async function enqueueOrderWhatsApp(
   try {
     const settings = await getWhatsAppSettings();
     // The global gates first, so a disabled WhatsApp costs one settings read.
-    if (!settings?.enabled) return { queued: false, reason: "disabled" };
+    // Unreadable isn't "off": the outbox tries again.
+    if (!settings) return { queued: false, reason: "settings_unavailable" };
+    if (!settings.enabled) return { queued: false, reason: "disabled" };
     if (!settings.eventsEnabled.includes(event)) return { queued: false, reason: "event_disabled" };
     // New rows go through Admin's chosen provider, which needs its own env.
     const configured = isWhatsAppProviderConfigured(settings.provider);
@@ -102,6 +104,7 @@ export async function enqueueOrderWhatsApp(
     const order = loaded?.order ?? null;
     const store = loaded?.store ?? null;
     const storeSettings = store && settings ? await getStoreWhatsAppSettings(store.id, settings) : null;
+    if (store && !storeSettings) return { queued: false, reason: "settings_unavailable" };
     // Address phone first (user_addresses.phone is NOT NULL), as the dashboard shows it.
     const rawPhone = trimmed(order?.userAddress_shippingAddressId?.phone) ?? trimmed(order?.user?.phone);
     const phone = toWhatsAppPhone(rawPhone);

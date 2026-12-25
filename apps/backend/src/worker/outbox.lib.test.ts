@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isOutboxKind, JOB_POLICIES, jobErrorText, retryDelaySeconds, RUN_LEASE_SECONDS } from "./outbox.lib";
+import { isOldNews, isOutboxKind, JOB_POLICIES, jobErrorText, retryDelaySeconds, RUN_LEASE_SECONDS } from "./outbox.lib";
 
 describe("outbox policies", () => {
   it("never lets a handler outlive its lease, so a living run is never taken back", () => {
@@ -16,6 +16,18 @@ describe("outbox policies", () => {
   it("knows its own kinds only", () => {
     expect(isOutboxKind("digital-delivery")).toBe(true);
     for (const kind of ["toString", "constructor", ""]) expect(isOutboxKind(kind)).toBe(false);
+  });
+});
+
+describe("isOldNews", () => {
+  it("lets every message through while it is still true", () => {
+    for (const [event, status] of [["placed", "pending"], ["placed", "delivered"], ["order_placed", null], ["order_confirmed", "shipping_soon"], ["shipped", "out_for_delivery"], ["order_shipped", "shipped"], ["delivered", "delivered"], ["delivered", "refund_requested"], ["cancelled", "cancelled"]] as const)
+      expect(isOldNews(event, status), `${event} at ${status}`).toBe(false);
+  });
+
+  it("stops what is no longer true", () => {
+    for (const [event, status] of [["placed", "cancelled"], ["order_confirmed", "shipped"], ["shipped", "delivered"], ["order_out_for_delivery", "returned"], ["delivered", "refunded"], ["order_cancelled", "confirmed"]] as const)
+      expect(isOldNews(event, status), `${event} at ${status}`).toBe(true);
   });
 });
 

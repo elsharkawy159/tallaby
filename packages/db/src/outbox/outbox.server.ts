@@ -126,12 +126,20 @@ const toRow = (row: RawRow): ClaimedOutboxRow => ({
 /**
  * Takes due rows, oldest first; two runners never get the same one. `running`
  * when the caller does the work now, `queued` when it hands the row to a queue
- * whose worker calls `startOutbox`.
+ * whose worker calls `startOutbox`. `only` / `except` name kinds, so one full
+ * queue never holds up another's work.
  */
 export async function claimOutbox(
   q: Queryable,
-  { limit = OUTBOX_CLAIM_LIMIT, as, leaseSeconds }: { limit?: number; as: "running" | "queued"; leaseSeconds: number },
+  { limit = OUTBOX_CLAIM_LIMIT, as, leaseSeconds, only, except }: {
+    limit?: number;
+    as: "running" | "queued";
+    leaseSeconds: number;
+    only?: readonly string[];
+    except?: readonly string[];
+  },
 ): Promise<ClaimedOutboxRow[]> {
+  const listed = (kinds: readonly string[]) => sql.join(kinds.map((kind) => sql`${kind}`), sql`, `);
   const rows = rowsOf<RawRow>(
     await q.execute(sql`
       UPDATE job_outbox o
@@ -140,6 +148,8 @@ export async function claimOutbox(
        WHERE o.id IN (
          SELECT x.id FROM job_outbox x
           WHERE x.status = 'pending' AND x.run_at <= now()
+            ${only?.length ? sql`AND x.kind IN (${listed(only)})` : sql``}
+            ${except?.length ? sql`AND x.kind NOT IN (${listed(except)})` : sql``}
           ORDER BY x.run_at
           LIMIT ${Math.max(1, Math.min(500, Math.floor(limit)))}
           FOR UPDATE SKIP LOCKED
@@ -191,12 +201,16 @@ export async function finishOutbox(q: Queryable, claim: Pick<ClaimedOutboxRow, "
   return rowsOf(await q.execute(statement)).length > 0;
 }
 
-/** Rows whose process died, or that a wiped queue forgot, wait again. The runner fails the ones out of tries. */
+/**
+ * Rows whose process died, or that a wiped queue forgot, wait again. The runner
+ * fails the ones out of tries. `run_at` stays, so a row that keeps coming back
+ * keeps its place and its age, and the health check sees it.
+ */
 export async function reclaimStaleOutbox(q: Queryable): Promise<number> {
   return rowsOf(
     await q.execute(sql`
       UPDATE job_outbox
-         SET status = 'pending', run_at = now(), locked_until = NULL,
+         SET status = 'pending', locked_until = NULL,
              last_error = CASE WHEN status = 'running' THEN 'interrupted' ELSE last_error END
        WHERE status IN ('queued', 'running') AND locked_until < now()
       RETURNING id
@@ -225,7 +239,7 @@ export type OutboxHealth = {
   failed: number;
   failedLastHour: number;
   doneLastDay: number;
-  /** Seconds the oldest due row has waited; 0 when none is due. */
+  /** Seconds since the oldest unfinished row was due, waiting or handed over; 0 when none is. */
   oldestDueSeconds: number;
 };
 
@@ -250,7 +264,7 @@ export async function readOutboxHealth(q: Queryable): Promise<OutboxHealth> {
                count(*) FILTER (WHERE status = 'failed') AS failed,
                count(*) FILTER (WHERE status = 'failed' AND finished_at > now() - interval '1 hour') AS failed_hour,
                count(*) FILTER (WHERE status = 'done' AND finished_at > now() - interval '1 day') AS done_day,
-               coalesce(extract(epoch FROM now() - min(run_at) FILTER (WHERE status = 'pending' AND run_at <= now())), 0) AS oldest
+               coalesce(extract(epoch FROM now() - min(run_at) FILTER (WHERE status IN ('pending', 'queued', 'running') AND run_at <= now())), 0) AS oldest
           FROM job_outbox
       `),
     );

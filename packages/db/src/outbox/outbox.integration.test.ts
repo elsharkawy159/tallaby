@@ -151,6 +151,28 @@ describe.skipIf(!TEST_DATABASE_URL)("job outbox (integration)", () => {
     expect(started.find(Boolean)).toMatchObject({ attempts: 1 });
   });
 
+  it("keeps the age of a row nobody finishes, however often it is handed over", async () => {
+    const job = confirmation();
+    await db.transaction((tx) => enqueueOutbox(tx, [job]));
+    await db.execute(sql`UPDATE job_outbox SET run_at = now() - interval '1 hour' WHERE ref_id = ${job.refId}`);
+    for (let i = 0; i < 3; i++) {
+      await claimOutbox(db, { as: "queued", leaseSeconds: 0 });
+      expect((await readOutboxHealth(db)).oldestDueSeconds).toBeGreaterThan(3_500);
+      await reclaimStaleOutbox(db);
+      expect((await readOutboxHealth(db)).oldestDueSeconds).toBeGreaterThan(3_500);
+    }
+  });
+
+  it("claims only the kinds it is asked for", async () => {
+    const job = confirmation();
+    await db.transaction((tx) => enqueueOutbox(tx, [job]));
+    const has = async (filter: { only?: string[]; except?: string[] }) =>
+      (await claimOutbox(db, { as: "running", leaseSeconds: 60, ...filter })).some((row) => row.refId === job.refId);
+    expect(await has({ only: ["digital-delivery"] })).toBe(false);
+    expect(await has({ except: [job.kind] })).toBe(false);
+    expect(await has({ except: ["digital-delivery"] })).toBe(true);
+  });
+
   it("puts back what a queue wouldn't take, unless a worker already has it", async () => {
     const [refused, started] = [confirmation(), confirmation()];
     await db.transaction((tx) => enqueueOutbox(tx, [refused, started]));

@@ -6,7 +6,7 @@ import { Redis } from "ioredis";
 import { z } from "zod";
 import { callCron } from "./call-cron";
 import type { WorkerConfig } from "./config";
-import { isOutboxKind, JOB_POLICIES, jobErrorText, RUN_LEASE_SECONDS, type JobPolicy } from "./outbox.lib";
+import { JOB_POLICIES, jobErrorText, RUN_LEASE_SECONDS, type JobPolicy } from "./outbox.lib";
 import { runOutboxRow, startDirectOutboxRunner, startOutboxLoop, type Loop } from "./run-outbox";
 import { intervalMinutes, type Schedule } from "./schedules";
 
@@ -32,6 +32,12 @@ const SCHEDULE_CONCURRENCY = 4;
 
 /** Rows handed over at a time. */
 const RELAY_BATCH = 50;
+/**
+ * Jobs waiting in one queue at most, well under what it does within a row's
+ * lease. The rest waits in Postgres: a row whose lease ran out in a long queue
+ * would be added again and again.
+ */
+const MAX_WAITING = 200;
 /** How long a row may wait in the queue before Postgres takes it back. */
 const QUEUED_LEASE_SECONDS = 5 * 60;
 /** Redis may blink; after this the worker does the rows itself. */
@@ -99,7 +105,10 @@ export async function startQueues(config: WorkerConfig, hooks: QueueHooks = {}):
     downSince ??= Date.now();
   });
   const redisReady = () => producer.status === "ready";
-  const redisGone = () => downSince !== null && Date.now() - downSince >= (hooks.redisDownMs ?? REDIS_DOWN_MS);
+  // A full Redis answers but takes no job, which is as good as down.
+  let refusedSince: number | null = null;
+  const longAgo = (since: number | null) => since !== null && Date.now() - since >= (hooks.redisDownMs ?? REDIS_DOWN_MS);
+  const redisGone = () => longAgo(downSince) || longAgo(refusedSince);
 
   // ── Follow-up work ───────────────────────────────────────────────────────
 
@@ -108,31 +117,42 @@ export async function startQueues(config: WorkerConfig, hooks: QueueHooks = {}):
     outboxNames.map((name) => [name, new Queue(name, { connection: producer, prefix, defaultJobOptions: { ...KEEP, attempts: 1 } })]),
   ) as Record<OutboxQueue, Queue>;
 
+  const kindsOf = (queue: OutboxQueue) => Object.entries(JOB_POLICIES).flatMap(([kind, policy]) => (policy.queue === queue ? [kind] : []));
+
+  /** Hands one queue's due rows over. True when there may be more. */
+  const relayTo = async (name: OutboxQueue): Promise<boolean> => {
+    const queue = outboxQueues[name];
+    const room = MAX_WAITING - (await queue.getWaitingCount());
+    if (room <= 0) return false;
+    const limit = Math.min(RELAY_BATCH, room);
+    // A kind this build doesn't know goes through `messages`, where it is failed and shown.
+    const kinds = name === "messages" ? { except: kindsOf("fulfillment") } : { only: kindsOf(name) };
+    const rows = await claimOutbox(db, { as: "queued", limit, leaseSeconds: QUEUED_LEASE_SECONDS, ...kinds });
+    if (rows.length === 0) return false;
+    try {
+      await queue.addBulk(
+        rows.map((row) => ({
+          name: row.kind,
+          data: { v: 1, outboxId: row.id, claims: row.claims },
+          // A claim is one job, however often it is added.
+          opts: { jobId: `ob-${row.id}-${row.claims}` },
+        })),
+      );
+      refusedSince = null;
+      return rows.length === RELAY_BATCH;
+    } catch (error) {
+      refusedSince ??= Date.now();
+      onError(error as Error);
+      await releaseOutbox(db, rows);
+      return false;
+    }
+  };
+
   const relay = startOutboxLoop(async () => {
     if (!redisReady()) return false;
-    const rows = await claimOutbox(db, { as: "queued", limit: RELAY_BATCH, leaseSeconds: QUEUED_LEASE_SECONDS });
-    const waiting = new Set(rows);
-    for (const name of outboxNames) {
-      // A kind this build doesn't know goes through `messages`, where it is failed and shown.
-      const mine = rows.filter((row) => (isOutboxKind(row.kind) ? JOB_POLICIES[row.kind].queue : "messages") === name);
-      if (mine.length === 0) continue;
-      try {
-        await outboxQueues[name].addBulk(
-          mine.map((row) => ({
-            name: row.kind,
-            data: { v: 1, outboxId: row.id, claims: row.claims },
-            // A claim is one job, however often it is added.
-            opts: { jobId: `ob-${row.id}-${row.claims}` },
-          })),
-        );
-        for (const row of mine) waiting.delete(row);
-      } catch (error) {
-        onError(error as Error);
-        await releaseOutbox(db, [...waiting]);
-        return false;
-      }
-    }
-    return rows.length === RELAY_BATCH;
+    let more = false;
+    for (const name of outboxNames) more = (await relayTo(name)) || more;
+    return more;
   });
 
   const direct: Loop = startDirectOutboxRunner(hooks.handle, redisGone);

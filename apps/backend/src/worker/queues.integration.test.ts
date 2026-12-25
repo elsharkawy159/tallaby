@@ -105,6 +105,31 @@ describe.skipIf(!TEST_DATABASE_URL || !TEST_REDIS_URL)("the worker's queues (int
     expect(await running!.status()).toMatchObject({ redis: "down" });
   });
 
+  it("leaves a big backlog in Postgres instead of a queue it would outgrow", async () => {
+    let open = () => {};
+    const gate = new Promise<void>((resolve) => (open = resolve));
+    const mine = await add(320);
+    await start({}, { handle: async () => gate.then(() => null) });
+    const queue = running!.queues.find((q) => q.name === "fulfillment")!;
+    await until(async () => expect(await queue.getWaitingCount()).toBeGreaterThanOrEqual(150));
+    await new Promise((resolve) => setTimeout(resolve, 5_000));
+    expect(await queue.getWaitingCount()).toBeLessThanOrEqual(200);
+    open();
+    await until(async () => {
+      const rows = await d.db.select({ status: d.jobOutbox.status, claims: d.jobOutbox.claims }).from(d.jobOutbox).where(d.inArray(d.jobOutbox.refId, mine));
+      expect(rows.every((row) => row.status === "done" && row.claims === 1)).toBe(true);
+    });
+  });
+
+  it("does the rows itself when Redis is up but takes no more jobs", async () => {
+    const handle = vi.fn(async () => null);
+    await start({}, { handle, redisDownMs: 1_000 });
+    for (const queue of running!.queues) vi.spyOn(queue, "addBulk").mockRejectedValue(new Error("OOM command not allowed when used memory > 'maxmemory'"));
+    const [refId] = await add();
+    await until(async () => expect((await rowOf(refId!)).status).toBe("done"));
+    expect(handle).toHaveBeenCalledOnce();
+  });
+
   it("waits for the running job before it stops", async () => {
     let finish = () => {};
     const handle = vi.fn(() => new Promise<null>((resolve) => (finish = () => resolve(null))));
