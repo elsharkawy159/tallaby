@@ -923,6 +923,14 @@
       "types": "./src/store-sites/preview-token.ts",
       "default": "./src/store-sites/preview-token.ts"
     },
+    "./domains": {
+      "types": "./src/domains/domain-pricing.lib.ts",
+      "default": "./src/domains/domain-pricing.lib.ts"
+    },
+    "./domains/namecom": {
+      "types": "./src/domains/namecom.server.ts",
+      "default": "./src/domains/namecom.server.ts"
+    },
     "./storefront": {
       "types": "./src/storefront/index.ts",
       "default": "./src/storefront/index.ts"
