@@ -15,6 +15,7 @@ import { GHURFA } from "./ghurfa";
 import { HALABA } from "./halaba";
 import { HAMRA } from "./hamra";
 import { HAYTA } from "./hayta";
+import { KHALLAT } from "./khallat";
 import { KHIZANA } from "./khizana";
 import { LAMAA } from "./lamaa";
 import { MAZAG } from "./mazag";
@@ -69,4 +70,5 @@ export const FLAGSHIP_THEMES: readonly FlagshipTheme[] = [
   { theme: GHAFWA, niche: "baby-essentials", replaces: "bambino" },
   { theme: HALABA, niche: "gym-fitness", replaces: "core" },
   { theme: HAYTA, niche: "tshirts", replaces: "streetwear" },
+  { theme: KHALLAT, niche: "kitchen-appliances", replaces: "beity" },
 ];
