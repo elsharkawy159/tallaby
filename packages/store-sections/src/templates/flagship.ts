@@ -17,6 +17,7 @@ import { LAMAA } from "./lamaa";
 import { MAZAG } from "./mazag";
 import { MISK } from "./misk";
 import { NABDA } from "./nabda";
+import { RAFF } from "./raff";
 import { RASHFA } from "./rashfa";
 import { SHABAKA } from "./shabaka";
 import { SHARBAT } from "./sharbat";
@@ -55,4 +56,5 @@ export const FLAGSHIP_THEMES: readonly FlagshipTheme[] = [
   { theme: LAMAA, niche: "fashion-jewelry", replaces: "zahra" },
   { theme: HAMRA, niche: "makeup", replaces: "beauty-bold" },
   { theme: GHURFA, niche: "furniture", replaces: "furniture-luxe" },
+  { theme: RAFF, niche: "books", replaces: "hekaya" },
 ];
