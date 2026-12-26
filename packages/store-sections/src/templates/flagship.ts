@@ -10,6 +10,7 @@ import { BAKKAL } from "./bakkal";
 import { BALSAM } from "./balsam";
 import { DUKKAN } from "./dukkan";
 import { FARFASHA } from "./farfasha";
+import { GHAFWA } from "./ghafwa";
 import { GHURFA } from "./ghurfa";
 import { HAMRA } from "./hamra";
 import { KHIZANA } from "./khizana";
@@ -61,4 +62,5 @@ export const FLAGSHIP_THEMES: readonly FlagshipTheme[] = [
   { theme: RAFF, niche: "books", replaces: "hekaya" },
   { theme: NAKHLA, niche: "dates-nuts", replaces: "grocery-luxe" },
   { theme: ZIRR, niche: "menswear", replaces: "zay" },
+  { theme: GHAFWA, niche: "baby-essentials", replaces: "bambino" },
 ];
