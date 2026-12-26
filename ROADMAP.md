@@ -2159,7 +2159,9 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-160 Connect Instagram — P2 · Owner request 2026-12-26 · Waits for Meta
 
 **What:** the seller connects their own Instagram; their name, photo and posts become the brand and draft products. Needs Meta App Review and Business Verification (owner to apply). Business and Creator accounts only.
-**Status:** [Planned] 2026-12-26.
+**Status:** [In progress] 2026-12-26: F-160a built, not deployed.
+
+- **F-160a · P1 · deps: owner (token)** The link in the "Set up with AI" form fills the logo, description and colour from the page. No connection by the seller.
 
 ### F-179 Flagship themes: fewer, premium, one per trade — P1 · Owner request 2026-12-26
 
@@ -2558,6 +2560,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-26 | "on the form, seller should select either Full E-commerce (suitable for different products), or landing page (suitable for one product) and AI design accordingly" | F-158h | Built, not deployed |
 | 2026-12-26 | "instead of the circle progress bar (0/4) … a horizontal progress bar without the number of 4 as we have 6 items but 4 of them required" | F-158h | Built, not deployed |
 | 2026-12-26 | "improve the AI to be a fully agent and can ask questions to user where needed and provide me with the whole cost of setting up the store with AI" | F-158i, F-158f | Built, not deployed. Cost estimated; the live run is the owner's |
+| 2026-12-26 | "Extract the color from the logo by default, and keep it changable … user can add the instagram profile there so we collect the brand data from instagram to use in building the store … سعر خدمة التوصيل … don't add the option of من صفحتي على انستجرام … add او between the two button" | F-158g, F-160a | Built, not deployed. Instagram waits for Tallaby's token |
 | 2026-12-26 | "make 5 themes for digital products and 5 landing pages" (read as landing pages for digital products) | F-163 | Built 2026-12-26, waits for the owner to release |
 | 2026-12-26 | "add the pricing plans we have on the page /wallet at the bottom … on choosing a plan … open the payment method gateway with the plan price and activate it directly after paid" | F-161 | Built 2026-12-26, not deployed |
 | 2026-12-26 | "improving our current themes UI/UX, less themes but premium better than many themes but poor. Make themes for all niches ... We need every seller to find his amazing trendy theme" (compared with themes.shopify.com and eight EasyOrders themes) | F-179 | Built 2026-12-26, waits for the picture upload |
@@ -2877,6 +2880,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-159h List of every seller action and its test
 - [ ] F-159i The editor's chat on this agent
 - [ ] F-160 Connect Instagram (waits for Meta)
+- [x] F-160a Read the seller's page by its link, with Business Discovery — 2026-12-26, off until the owner adds the account and token
 - [x] F-161a Pay for a plan on the wallet page — 2026-12-26, not deployed
 - [ ] F-161b Deploy and one real payment
 - [x] F-163a Kit landing sections — 2026-12-26, not deployed
@@ -3370,6 +3374,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Email:** a payment that started a plan says so, instead of "topped up" with a wrong previous balance.
 - **Deploy:** backend and dashboard together. An old backend would only fill the wallet.
 - **Checked:** 8 tests on a real Postgres (repeats, debt, fees meanwhile, two tabs, scheduled cancel, declined and wrong amounts, frozen wallet, plain top-up); the cards in a browser, Arabic and English, 360 and 1440 px, signed out. Not checked: signed in, a real payment.
+
+### 2026-12-26 — F-160a The brand from an Instagram link, and form changes (owner request; no migration; not deployed)
+
+- **Changes the rule of the same morning** ("the page is never opened"): the owner wants the page's data. instagram.com is still never opened, because its robots.txt forbids automated collection without written permission. The Graph API's Business Discovery is used instead (`lib/instagram/business-discovery.server.ts`): Tallaby's own Instagram account asks about the page by its username.
+- **What it gives:** picture (logo, and from it the colour), name and bio go into the form, where the seller edits them. The last 12 posts' words go to the intake call only, for the trade, audience and tone; never stored and never in the site's text, since a post can hold an old offer.
+- **Owner, to turn on:** `INSTAGRAM_BUSINESS_ACCOUNT_ID` and `INSTAGRAM_GRAPH_TOKEN` on the dashboard (permissions `instagram_basic`, `instagram_manage_insights`, `pages_read_engagement`). Without them the link is only saved. Meta's pages don't say if App Review is needed to read accounts outside the app, or promise the name and picture. Personal accounts can't be read.
+- **Form:** the logo's colour is picked and shown at once, and one the seller picks stays. "أو" between the two buttons, "سعر خدمة التوصيل", no Instagram choice under products (the server can still read screenshots), and a landing page asks for its product link directly.
+- **Checked:** the reader with Meta's answers mocked; the form in a browser with the requests mocked, 360 and 1280 px, Arabic. Not checked: a real page, signed in.
 
 ### 2026-12-26 — F-158e Set up with AI is on by default (owner: "switch it on by default"; no migration; not deployed)
 

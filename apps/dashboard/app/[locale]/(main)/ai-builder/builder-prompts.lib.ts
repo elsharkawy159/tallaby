@@ -130,6 +130,8 @@ export type IntakeRequest = {
   /** Only when the code can't read the headers itself. */
   columns: { index: number; header: string; samples: string[] }[] | null;
   productNames: string[];
+  /** The seller's last Instagram posts (F-160a). */
+  pageText?: string;
 };
 
 /** Every input capped (docs/ai.md rule 3): the prompt 1,000, headers and 3 samples of 60 per column, 10 names of 60. */
@@ -144,6 +146,7 @@ export function intakeRequestText(input: IntakeRequest): string {
     input.color ? `BRAND COLOUR: ${input.color}` : "",
     columns ? `FILE COLUMNS (JSON, the seller's file):\n${sellerInput(JSON.stringify(columns), 6000)}` : "",
     names.length ? `FIRST PRODUCT NAMES:\n${sellerInput(names.join("\n"), 800)}` : "",
+    input.pageText ? `THE STORE'S LAST INSTAGRAM POSTS (for what it sells, its audience and its tone only):\n${sellerInput(input.pageText, 1500)}` : "",
     `ABOUT THE STORE:\n${sellerInput(input.prompt, 1000)}`,
   ]
     .filter(Boolean)

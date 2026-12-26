@@ -35,6 +35,8 @@ export const BUILDER_LIMITS = {
   shots: 4,
   /** Products read from them. */
   shotProducts: 12,
+  /** Words from the seller's Instagram posts, read by the intake call only (F-160a). */
+  pageTextMax: 1500,
   /** Chat turns that use the model. Forms and chips never count. */
   chatTurns: 40,
   /** Full site copy runs after the first. */

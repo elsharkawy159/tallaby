@@ -17,6 +17,19 @@ export function parseDeliveryPrice(typed: string): number | null | undefined {
   return price <= 10_000 ? price : undefined;
 }
 
+/** What `/api/ai/store-builder/page` answers: the brand on the seller's Instagram page (F-160a). `logo` is a data URL. */
+export type BrandPageResponse =
+  | { ok: true; page: { name: string; bio: string | null; captions: string[]; logo: string | null } }
+  | { ok: false; error: "unavailable" | "notFound" | "failed" };
+
+export const isInstagramLink = (link: string) => /^(https?:\/\/)?(www\.|m\.)?(instagram\.com|instagr\.am)\/[^/\s]/i.test(link.trim());
+
+/** A base64 data URL as a file. Not `fetch`: the page's security policy may refuse data: there. */
+export function dataUrlFile(url: string, name: string): File {
+  const [head = "", body = ""] = url.split(",");
+  return new File([Uint8Array.from(atob(body), (char) => char.charCodeAt(0))], name, { type: /^data:([^;]+)/.exec(head)?.[1] ?? "" });
+}
+
 export type LinkProduct = { parsed: ParsedProductImport; currency: string | null };
 
 /** Headers the importer reads in code, so no model call is spent on them. */

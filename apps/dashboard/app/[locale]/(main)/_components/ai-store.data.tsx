@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { SellerButton, SellerCard } from "@/components/seller-ui";
 import { Link } from "@/i18n/navigation";
 import { requireSeller } from "@/lib/auth/require-seller.server";
+import { instagramConfigured } from "@/lib/instagram/business-discovery.server";
 import { loadStoreMoney } from "@/lib/stores/account-money.server";
 import { aiStoreHomeOn } from "../ai-builder/builder-access.server";
 import { boundStore } from "../ai-builder/builder-run.server";
@@ -47,5 +48,5 @@ export async function AiStoreData({ snapshot }: { snapshot: HomeSnapshot }) {
   const money = (await loadStoreMoney(sellerId))[storeId];
   if (!money) return null;
   const { setup } = snapshot;
-  return <AiStoreComposer storeId={storeId} currency={money.currency ?? "EGP"} replacesDesign={setup.brand || (setup.template && !setup.templatePreset)} />;
+  return <AiStoreComposer readsPages={instagramConfigured()} storeId={storeId} currency={money.currency ?? "EGP"} replacesDesign={setup.brand || (setup.template && !setup.templatePreset)} />;
 }
