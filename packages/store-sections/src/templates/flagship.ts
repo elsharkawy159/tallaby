@@ -21,6 +21,7 @@ import { KHIZANA } from "./khizana";
 import { LAMAA } from "./lamaa";
 import { MAZAG } from "./mazag";
 import { MISK } from "./misk";
+import { MOTOR } from "./motor";
 import { MUKHAYYAM } from "./mukhayyam";
 import { NABDA } from "./nabda";
 import { NAKHLA } from "./nakhla";
@@ -75,4 +76,5 @@ export const FLAGSHIP_THEMES: readonly FlagshipTheme[] = [
   { theme: KHALLAT, niche: "kitchen-appliances", replaces: "beity" },
   { theme: HADIYYA, niche: "handmade-gifts", replaces: "gifts-warm" },
   { theme: MUKHAYYAM, niche: "outdoor-camping", replaces: "basecamp" },
+  { theme: MOTOR, niche: "motorcycle", replaces: "moto" },
 ];
