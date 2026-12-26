@@ -44,7 +44,8 @@ steps.forEach((step, i) => {
   const end = steps[i + 1]?.at ?? video.resultAt;
   const length = end - step.at;
   // A step may run to 7 s when its spoken sentence needs the room (TUTORIALS.md 5.1).
-  const longest = video.voice ? 7 : 6;
+  // `longStep` in video.mjs allows more for one long recorded sentence, up to 8.3 s.
+  const longest = video.voice ? Math.min(video.longStep ?? 7, 8.3) : 6;
   if (length < 3.9 || length > longest + 0.1) problems.push(`step ${i + 1} lasts ${length.toFixed(1)}s (4-${longest} s)`);
   if (step.text.trim().split(/\s+/).length > 8) problems.push(`step ${i + 1} caption is longer than about 7 words`);
 });
