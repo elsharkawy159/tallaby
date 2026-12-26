@@ -25,7 +25,7 @@ export function PlanIntervalSwitch({ value: selected, onChange }: { value: PlanI
           aria-pressed={selected === value}
           onClick={() => onChange(value)}
           className={cn(
-            "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[13px] font-bold transition-colors duration-150",
+            "inline-flex h-(--s-h-sm) cursor-pointer items-center gap-1.5 rounded-full px-4 text-[13px] font-bold transition-colors duration-150",
             selected === value ? "bg-(--s-surface) text-(--s-ink) shadow-sm" : "text-(--s-muted) hover:text-(--s-ink)",
           )}
         >
@@ -76,7 +76,7 @@ export function PlanCard({
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-[16.5px] font-bold text-(--s-ink)">{t(`plans.${card.id}`)}</h3>
+        <h3 className="text-(length:--s-fs-section) font-bold text-(--s-ink)">{t(`plans.${card.id}`)}</h3>
         {card.current && <Tag tone="info">{t("current")}</Tag>}
         {card.scheduledHere && action.kind === "none" && <Tag tone="muted">{t("scheduledTag", { date: scheduledDate })}</Tag>}
       </div>

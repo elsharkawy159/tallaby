@@ -11,9 +11,9 @@ export function HomeHeaderSkeleton() {
         <Skeleton className="h-4 w-72 max-w-full" />
       </div>
       <div className="flex flex-wrap items-center gap-2 max-[720px]:w-full">
-        <Skeleton className="h-[42px] w-36 rounded-full max-[720px]:flex-1" />
-        <Skeleton className="h-[42px] w-36 rounded-full max-[720px]:flex-1" />
-        <Skeleton className="h-[42px] w-32 rounded-full max-[720px]:w-full" />
+        <Skeleton className="h-(--s-h-control) w-36 rounded-full max-[720px]:flex-1" />
+        <Skeleton className="h-(--s-h-control) w-36 rounded-full max-[720px]:flex-1" />
+        <Skeleton className="h-(--s-h-control) w-32 rounded-full max-[720px]:w-full" />
       </div>
     </div>
   );
@@ -38,7 +38,7 @@ export function KpisSkeleton() {
 
 export function CardHeaderSkeleton() {
   return (
-    <div className="space-y-1.5 px-[22px] pt-5 max-[600px]:px-4 max-[600px]:pt-4">
+    <div className="space-y-1.5 px-(--s-pad-card) pt-5 max-[600px]:px-4 max-[600px]:pt-4">
       <Skeleton className="h-5 w-32" />
       <Skeleton className="h-3 w-24" />
     </div>
@@ -49,11 +49,11 @@ export function ChartSkeleton() {
   return (
     <SellerCard>
       <CardHeaderSkeleton />
-      <div className="flex gap-[18px] px-[22px] pt-3.5 max-[600px]:px-4">
-        <Skeleton className="h-10 w-28" />
-        <Skeleton className="h-10 w-20" />
+      <div className="flex gap-[18px] px-(--s-pad-card) pt-3.5 max-[600px]:px-4">
+        <Skeleton className="h-(--s-h-md) w-28" />
+        <Skeleton className="h-(--s-h-md) w-20" />
       </div>
-      <div className="px-[22px] pb-[18px] pt-2 max-[600px]:px-4">
+      <div className="px-(--s-pad-card) pb-[18px] pt-2 max-[600px]:px-4">
         <Skeleton className="h-[230px] w-full rounded-2xl" />
       </div>
     </SellerCard>
@@ -64,7 +64,7 @@ export function ListCardSkeleton({ rows = 4 }: { rows?: number }) {
   return (
     <SellerCard>
       <CardHeaderSkeleton />
-      <div className="flex flex-col gap-4 px-[22px] pb-5 pt-4 max-[600px]:px-4">
+      <div className="flex flex-col gap-4 px-(--s-pad-card) pb-5 pt-4 max-[600px]:px-4">
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="flex items-center gap-3">
             <Skeleton className="size-9 shrink-0 rounded-xl" />
@@ -86,7 +86,7 @@ export function TableCardSkeleton() {
       <CardHeaderSkeleton />
       <div className="mt-3.5 border-t border-(--s-line-soft)">
         {Array.from({ length: 6 }, (_, i) => (
-          <div key={i} className="flex items-center gap-4 border-b border-(--s-line-soft) px-[22px] py-3.5 last:border-b-0 max-[600px]:px-4">
+          <div key={i} className="flex items-center gap-4 border-b border-(--s-line-soft) px-(--s-pad-card) py-3.5 last:border-b-0 max-[600px]:px-4">
             <Skeleton className="h-4 w-20" />
             <Skeleton className="size-[30px] rounded-full" />
             <Skeleton className="h-4 flex-1" />

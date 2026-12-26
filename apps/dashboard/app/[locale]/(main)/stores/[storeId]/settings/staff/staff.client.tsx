@@ -162,7 +162,7 @@ export function StaffManager({
                       value={member.role}
                       onChange={(e) => changeRole(member, e.target.value as StaffRole)}
                       disabled={isPending}
-                      className="h-10 w-[170px] max-[600px]:w-[130px]"
+                      className="h-(--s-h-md) w-[170px] max-[600px]:w-[130px]"
                     >
                       {STAFF_ROLES.map((r) => (
                         <option key={r} value={r}>

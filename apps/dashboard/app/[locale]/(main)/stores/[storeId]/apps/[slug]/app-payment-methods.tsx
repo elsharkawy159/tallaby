@@ -46,7 +46,7 @@ export function AppPaymentMethods({ methods, vendor }: { methods: readonly AppPa
   if (methods.length === 0) return null;
   return (
     <SellerCard className="flex flex-col gap-4 p-6 max-[600px]:p-4" aria-labelledby="app-payment-methods">
-      <h2 id="app-payment-methods" className="text-[15.5px] font-bold text-(--s-ink)">
+      <h2 id="app-payment-methods" className="text-(length:--s-fs-card) font-bold text-(--s-ink)">
         {t("detail.paymentMethods")}
       </h2>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-2.5 max-[380px]:grid-cols-2">
@@ -54,7 +54,7 @@ export function AppPaymentMethods({ methods, vendor }: { methods: readonly AppPa
           const art = ART[method];
           return (
             <li key={method} className="flex flex-col gap-2">
-              <span className="flex h-16 items-center justify-center gap-2 rounded-[14px] bg-white px-3 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)]">
+              <span className="flex h-16 items-center justify-center gap-2 rounded-(--s-r-field) bg-white px-3 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)]">
                 {"icon" in art ? (
                   <art.icon className="size-8 text-(--s-primary)" strokeWidth={1.75} aria-hidden />
                 ) : (

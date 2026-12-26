@@ -91,7 +91,7 @@ export function GoogleSheetsPanel({
             href={spreadsheetUrl(sheetId)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-10 items-center gap-1.5 text-sm font-bold text-(--s-link) underline-offset-4 hover:underline"
+            className="inline-flex min-h-(--s-h-md) items-center gap-1.5 text-sm font-bold text-(--s-link) underline-offset-4 hover:underline"
           >
             {current?.details.spreadsheetTitle ?? t("googleSheets.openSheet")}
             <ExternalLink className="size-3.5" aria-hidden />

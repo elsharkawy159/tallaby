@@ -75,7 +75,7 @@ export function ShippingCompaniesCard({
           const managed = state === "connected" || state === "error";
           return (
             <div key={app.key} className={cn(CARD, state === "connected" && "border-success/30 bg-success-soft/40")}>
-              <AppLogo app={app.key} connected={state === "connected"} className="size-11 rounded-[14px]" />
+              <AppLogo app={app.key} connected={state === "connected"} className="size-11 rounded-(--s-r-field)" />
               <div className="min-w-0 flex-1 basis-40">
                 <b className="flex flex-wrap items-center gap-2 text-sm font-bold text-(--s-ink)">
                   {tApp(`${app.key}.name`)}
@@ -117,7 +117,7 @@ export function ShippingCompaniesCard({
             {soon.map((app) => (
               <span
                 key={app.key}
-                className="inline-flex h-[34px] items-center gap-2 rounded-full border border-(--s-line) bg-(--s-surface) pe-3 ps-1.5 font-semibold text-(--s-muted)"
+                className="inline-flex h-(--s-h-xs) items-center gap-2 rounded-full border border-(--s-line) bg-(--s-surface) pe-3 ps-1.5 font-semibold text-(--s-muted)"
               >
                 <AppLogo app={app.key} connected={false} className="size-6 rounded-lg" />
                 {tApp(`${app.key}.name`)}
@@ -161,7 +161,7 @@ function BostaAutoShipChoice({ storeId, initial, readOnly }: { storeId: string; 
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-2.5" disabled={readOnly || isPending}>
-      <legend className="mb-2.5 flex items-center gap-2 text-[13.5px] font-bold text-(--s-text)">
+      <legend className="mb-2.5 flex items-center gap-2 text-(length:--s-fs-md) font-bold text-(--s-text)">
         {t("autoShipTitle")}
         {isPending && <LoaderCircle className="size-4 animate-spin text-(--s-subtle)" aria-hidden />}
       </legend>

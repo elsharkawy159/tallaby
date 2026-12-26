@@ -28,7 +28,7 @@ export default function DashboardError({ error, retry }: { error: Error & { dige
         />
         <EmptyState
           className="pt-0"
-          title={<h1 className="text-[17px]">{t("errorTitle")}</h1>}
+          title={<h1 className="text-(length:--s-fs-head)">{t("errorTitle")}</h1>}
           description={t("errorBody")}
           action={
             <div className="flex flex-wrap justify-center gap-2">

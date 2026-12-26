@@ -19,7 +19,7 @@ export default async function DashboardNotFound() {
         />
         <EmptyState
           className="pt-0"
-          title={<h1 className="text-[17px]">{t("notFoundTitle")}</h1>}
+          title={<h1 className="text-(length:--s-fs-head)">{t("notFoundTitle")}</h1>}
           description={t("notFoundBody")}
           action={
             <SellerButton asChild variant="solid">

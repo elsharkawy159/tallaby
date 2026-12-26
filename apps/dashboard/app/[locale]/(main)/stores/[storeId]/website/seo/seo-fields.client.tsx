@@ -51,7 +51,7 @@ export function KeywordsInput({
   return (
     <div
       className={cn(
-        "flex min-h-[46px] flex-wrap items-center gap-1.5 rounded-[14px] border border-(--s-field) bg-(--s-surface) px-2.5 py-2 focus-within:border-(--tallaby-teal-300)",
+        "flex min-h-(--s-h-field) flex-wrap items-center gap-1.5 rounded-(--s-r-field) border border-(--s-field) bg-(--s-surface) px-2.5 py-2 focus-within:border-(--tallaby-teal-300)",
         disabled && "opacity-60",
       )}
     >

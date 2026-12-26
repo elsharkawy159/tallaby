@@ -69,7 +69,7 @@ export function PushOfferCard({ publicKey }: { publicKey: string | null }) {
     <SellerCard role="region" aria-label={t("offerTitle")} className="sui-rise flex items-start gap-3 p-4 print:hidden">
       <IconTile icon={BellRing} tone="primary" className="size-10 shrink-0 rounded-[13px] [&_svg]:size-[18px]" />
       <div className="min-w-0 flex-1">
-        <b className="block text-pretty text-[13.5px] font-bold leading-normal text-(--s-ink)">{t("offerTitle")}</b>
+        <b className="block text-pretty text-(length:--s-fs-md) font-bold leading-normal text-(--s-ink)">{t("offerTitle")}</b>
         <p className="mt-0.5 text-pretty text-[12.5px] leading-[1.6] text-(--s-muted)">{t("offerBody")}</p>
         <div className="mt-2.5 flex flex-wrap gap-2">
           <SellerButton size="xs" onClick={enable} disabled={pending} aria-busy={pending}>

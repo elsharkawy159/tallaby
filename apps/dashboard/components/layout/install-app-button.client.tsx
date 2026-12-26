@@ -26,7 +26,7 @@ export function InstallAppButton({ row = false, labelled = false }: { row?: bool
       className={cn(
         "flex shrink-0 cursor-pointer items-center text-(--s-subtle) transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink)",
         row
-          ? "min-h-10 gap-[11px] rounded-xl px-3 text-[13px] font-medium text-(--s-muted)"
+          ? "min-h-(--s-h-md) gap-[11px] rounded-xl px-3 text-[13px] font-medium text-(--s-muted)"
           : labelled
             ? HEADER_ROUND_PILL
             : "size-9 justify-center rounded-[11px]",

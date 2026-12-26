@@ -104,7 +104,7 @@ const NONE = "none";
 
 /** A <details> summary in the design's look: the label, then a chevron that turns when open. */
 const SUMMARY_CLASS =
-  "flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium text-(--s-ink) [&::-webkit-details-marker]:hidden";
+  "flex min-h-(--s-h-md) cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium text-(--s-ink) [&::-webkit-details-marker]:hidden";
 const SUMMARY_CHEVRON_CLASS = "size-4 shrink-0 text-(--s-faint) transition-transform duration-200 group-open/details:rotate-180";
 
 function FieldSelect({
@@ -127,7 +127,7 @@ function FieldSelect({
         {t(`fields.${field}`)}
       </label>
       <Select value={mapping[field] === null ? NONE : String(mapping[field])} onValueChange={(value) => onChange(field, value === NONE ? null : Number(value))}>
-        <SelectTrigger id={id} className="h-9 w-full">
+        <SelectTrigger id={id} className="h-(--s-h-sm) w-full">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -491,7 +491,7 @@ export function FromFile({ aiEnabled }: { aiEnabled: boolean }) {
         <div
           {...dropzone.getRootProps()}
           className={cn(
-            "flex cursor-pointer flex-col items-center gap-2 rounded-[24px] border-2 border-dashed border-(--s-field-strong) bg-(--s-surface) px-6 py-11 text-center transition-colors duration-150 hover:border-(--s-primary) hover:bg-primary-soft focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-(--s-focus) max-[640px]:py-8 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500",
+            "flex cursor-pointer flex-col items-center gap-2 rounded-(--s-r-card) border-2 border-dashed border-(--s-field-strong) bg-(--s-surface) px-6 py-11 text-center transition-colors duration-150 hover:border-(--s-primary) hover:bg-primary-soft focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-(--s-focus) max-[640px]:py-8 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500",
             dropzone.isDragActive && "border-(--s-primary) bg-primary-soft",
             readError && "border-destructive bg-destructive-soft",
           )}

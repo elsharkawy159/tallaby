@@ -42,7 +42,7 @@ export function InstallCard({
     <SellerCard className="flex flex-wrap items-center gap-4 px-6 py-5 max-[720px]:px-4">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <b className="text-[15px] text-(--s-ink)">{title}</b>
+          <b className="text-(length:--s-fs-sub) text-(--s-ink)">{title}</b>
           {installed ? <StatusBadge tone="success">{t("on")}</StatusBadge> : <Tag>{t("off")}</Tag>}
         </div>
         <p className="mt-1 text-pretty text-[13px] text-(--s-subtle)">{installed ? t("onBody") : t("offBody")}</p>

@@ -148,7 +148,7 @@ export function StoreShippingSettings({
       {egyptian && (
         <SellerButton
           variant="outline"
-          className="h-auto min-h-[42px] flex-1 whitespace-normal py-2 max-[600px]:flex-none"
+          className="h-auto min-h-(--s-h-control) flex-1 whitespace-normal py-2 max-[600px]:flex-none"
           disabled={disabled}
           onClick={() => setDescribing(true)}
         >
@@ -192,7 +192,7 @@ export function StoreShippingSettings({
         }
       >
         {zones.length === 0 ? (
-          <div className="flex flex-col gap-3.5 rounded-[20px] border-[1.5px] border-dashed border-(--s-field-strong) bg-linear-[160deg,var(--s-tint),var(--s-surface)_70%] p-5 max-[720px]:p-4">
+          <div className="flex flex-col gap-3.5 rounded-(--s-r-row) border-[1.5px] border-dashed border-(--s-field-strong) bg-linear-[160deg,var(--s-tint),var(--s-surface)_70%] p-5 max-[720px]:p-4">
             <Image src="/illustrations/empty/shipping-zones.png" alt="" aria-hidden width={96} height={96} className="size-24 select-none" />
             <p className="text-pretty text-[13px] text-(--s-muted)">{t("noZones")}</p>
             {addActions}
@@ -499,7 +499,7 @@ function SettingsCard({ storeId, form, readOnly, money }: { storeId: string; for
       >
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <b id="free-delivery-title" className="block text-[13.5px] font-bold text-(--s-text)">
+            <b id="free-delivery-title" className="block text-(length:--s-fs-md) font-bold text-(--s-text)">
               {t("freeDelivery.title")}
             </b>
             <small id="free-delivery-description" className="mt-0.5 block text-pretty text-xs leading-normal text-(--s-subtle)">
@@ -537,7 +537,7 @@ function SettingsCard({ storeId, form, readOnly, money }: { storeId: string; for
               ))}
             </OptionCards>
             {freeChoice === "over" && (
-              <div className="flex flex-wrap items-center gap-2.5 rounded-[14px] border border-(--tallaby-amber-100) bg-accent-soft px-3.5 py-3 text-[13px] text-accent-ink dark:border-transparent">
+              <div className="flex flex-wrap items-center gap-2.5 rounded-(--s-r-field) border border-(--tallaby-amber-100) bg-accent-soft px-3.5 py-3 text-[13px] text-accent-ink dark:border-transparent">
                 <label htmlFor="free-over" className="font-semibold">
                   {t("freeDelivery.amount", moneyParams(locale, money))}
                 </label>
@@ -570,11 +570,11 @@ function SettingsCard({ storeId, form, readOnly, money }: { storeId: string; for
       <div className="h-px bg-(--s-line-soft)" />
 
       <div className="flex flex-col gap-2.5">
-        <label htmlFor="handling-days" className="text-[13.5px] font-bold text-(--s-text)">
+        <label htmlFor="handling-days" className="text-(length:--s-fs-md) font-bold text-(--s-text)">
           {t("handlingDays")}
         </label>
         <div className="flex flex-wrap items-center gap-3 text-[13px] text-(--s-muted)">
-          <div dir="ltr" className="inline-flex h-11 items-stretch overflow-hidden rounded-[14px] border-[1.5px] border-(--s-field) bg-(--s-surface) focus-within:border-(--s-primary)">
+          <div dir="ltr" className="inline-flex h-(--s-h-lg) items-stretch overflow-hidden rounded-(--s-r-field) border-[1.5px] border-(--s-field) bg-(--s-surface) focus-within:border-(--s-primary)">
             <button
               type="button"
               disabled={readOnly}

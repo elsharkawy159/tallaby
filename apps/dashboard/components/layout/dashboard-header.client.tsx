@@ -75,7 +75,7 @@ export function DashboardHeader({
       className={cn(
         // In the page flow on every screen, so it scrolls away (phones: owner, 2026-11-28; desktop: owner, 2026-12-04).
         // The pages' sticky bars stick to the top instead: 4px down on desktop, inside the viewport frame (MainContentWrapper).
-        "relative z-30 flex h-[68px] items-center gap-2.5 px-7 max-[1020px]:px-4 max-[600px]:h-[60px] max-[600px]:gap-1.5 max-[600px]:px-2.5 min-[1021px]:h-[60px] print:hidden",
+        "relative z-30 flex h-[68px] items-center gap-2.5 px-(--s-pad-page) max-[1020px]:px-4 max-[600px]:h-[60px] max-[600px]:gap-1.5 max-[600px]:px-2.5 min-[1021px]:h-(--s-h-topbar) print:hidden",
       )}
     >
       <IconButton onClick={() => setMobileOpen(true)} aria-label={t("openMenu")} className={cn(HEADER_ROUND_BUTTON, "min-[1021px]:hidden")}>
@@ -96,7 +96,7 @@ export function DashboardHeader({
           onClick={() => setPaletteOpen(true)}
           aria-label={t("searchHint")}
           title={t("searchHint")}
-          className="me-1 hidden h-10 w-[220px] cursor-pointer items-center gap-2 rounded-full border-[1.5px] border-(--s-field) bg-(--s-surface) pe-1.5 ps-3.5 text-(--s-subtle) transition-[border-color,box-shadow] duration-150 hover:border-(--s-outline) min-[1021px]:flex"
+          className="me-1 hidden h-(--s-h-md) w-[220px] cursor-pointer items-center gap-2 rounded-full border-[1.5px] border-(--s-field) bg-(--s-surface) pe-1.5 ps-3.5 text-(--s-subtle) transition-[border-color,box-shadow] duration-150 hover:border-(--s-outline) min-[1021px]:flex"
         >
           <Search aria-hidden className="size-[17px] shrink-0" />
           <span className="min-w-0 flex-1 truncate text-start text-[13px]">{t("search")}</span>

@@ -24,7 +24,7 @@ import { MEASUREMENT_PRESETS, canAddInput, canAddSize, freeInputKey, nextSizeLab
 
 type Draft = { id: string | null; name: SizeChartName; definition: SizeChartDefinition };
 
-const NUM = "h-9 w-full min-w-0 rounded-[10px] border border-(--s-field) bg-(--s-surface) px-2 text-center font-montserrat text-[13px] tabular-nums text-(--s-ink) outline-none focus-visible:border-(--s-primary) focus-visible:shadow-[0_0_0_3px_var(--s-focus-soft)] max-[600px]:h-10";
+const NUM = "h-(--s-h-sm) w-full min-w-0 rounded-[10px] border border-(--s-field) bg-(--s-surface) px-2 text-center font-montserrat text-[13px] tabular-nums text-(--s-ink) outline-none focus-visible:border-(--s-primary) focus-visible:shadow-[0_0_0_3px_var(--s-focus-soft)] max-[600px]:h-10";
 
 /**
  * The size chart editor (F-92): name, the measurements the shopper types,
@@ -357,7 +357,7 @@ function TryIt({ chart }: { chart: SizeChartDefinition }) {
   return (
     <SellerCard className="flex flex-col gap-3.5 p-5 lg:sticky lg:top-8">
       <div>
-        <b className="block text-[14.5px] text-(--s-ink)">{t("tryIt.title")}</b>
+        <b className="block text-(length:--s-fs-lead) text-(--s-ink)">{t("tryIt.title")}</b>
         <small className="text-xs text-(--s-subtle)">{t("tryIt.body")}</small>
       </div>
       {chart.inputs.map((input) => (

@@ -77,7 +77,7 @@ export function WalletPlans({ planState, walletBalance }: { planState: PlanSelle
     <section id="plans" aria-labelledby="wallet-plans-title" className="flex scroll-mt-24 flex-col gap-3.5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="wallet-plans-title" className="text-[16.5px] font-bold text-(--s-ink)">
+          <h2 id="wallet-plans-title" className="text-(length:--s-fs-section) font-bold text-(--s-ink)">
             {t("title")}
           </h2>
           <p className="mt-0.5 text-pretty text-[13px] text-(--s-subtle)">{t("description")}</p>

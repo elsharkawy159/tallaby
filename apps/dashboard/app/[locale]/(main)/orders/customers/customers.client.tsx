@@ -262,7 +262,7 @@ export function CustomersView({
                     {/* The stretched button makes the whole row open the customer. */}
                     <button
                       type="button"
-                      className="flex cursor-pointer flex-wrap items-center gap-1.5 text-start text-[13.5px] font-bold text-(--s-text) after:absolute after:inset-0"
+                      className="flex cursor-pointer flex-wrap items-center gap-1.5 text-start text-(length:--s-fs-md) font-bold text-(--s-text) after:absolute after:inset-0"
                       onClick={() => setOpenCustomer(c)}
                     >
                       <span className="min-w-0 break-words">{c.name || t("noName")}</span>
@@ -371,7 +371,7 @@ function Stat({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="min-w-0 rounded-2xl border border-(--s-line) p-3">
       <dt className="text-xs text-(--s-subtle)">{label}</dt>
-      <dd className="mt-0.5 break-words font-montserrat text-[15px] font-bold text-(--s-ink) tabular-nums">{value}</dd>
+      <dd className="mt-0.5 break-words font-montserrat text-(length:--s-fs-sub) font-bold text-(--s-ink) tabular-nums">{value}</dd>
     </div>
   );
 }
@@ -599,9 +599,9 @@ function MessagesSwitch({ storeId, customerKey, muted }: { storeId: string; cust
     });
 
   return (
-    <section className={cn("flex items-center gap-3 rounded-[20px] border border-(--s-line) p-3.5", toggleCardClass)}>
+    <section className={cn("flex items-center gap-3 rounded-(--s-r-row) border border-(--s-line) p-3.5", toggleCardClass)}>
       <div className="min-w-0 flex-1">
-        <h3 id="customer-messages-title" className="text-[13.5px] font-bold text-(--s-ink)">
+        <h3 id="customer-messages-title" className="text-(length:--s-fs-md) font-bold text-(--s-ink)">
           {t("title")}
         </h3>
         <p className="text-pretty text-xs text-(--s-subtle)">{on ? t("on") : t("off")}</p>
@@ -657,8 +657,8 @@ function NoteEditor({
     });
 
   return (
-    <section aria-labelledby="customer-notes-title" className="flex flex-col gap-3 rounded-[20px] border border-(--s-line) p-3.5">
-      <h3 id="customer-notes-title" className="text-[13.5px] font-bold text-(--s-ink)">
+    <section aria-labelledby="customer-notes-title" className="flex flex-col gap-3 rounded-(--s-r-row) border border-(--s-line) p-3.5">
+      <h3 id="customer-notes-title" className="text-(length:--s-fs-md) font-bold text-(--s-ink)">
         {t("title")}
       </h3>
 

@@ -157,7 +157,7 @@ export function HeaderSettings({
               <ColourField label={t("colours.text")} value={bar.color} onChange={(color) => setBar({ color })} />
             </div>
             <Field label={t("bar.where")} htmlFor="bar-device">
-              <NativeSelect id="bar-device" className="h-11" disabled={disabled} value={bar.device ?? "all"} onChange={(event) => setBar({ device: event.target.value === "all" ? undefined : (event.target.value as ChromeDevice) })}>
+              <NativeSelect id="bar-device" className="h-(--s-h-lg)" disabled={disabled} value={bar.device ?? "all"} onChange={(event) => setBar({ device: event.target.value === "all" ? undefined : (event.target.value as ChromeDevice) })}>
                 <option value="all">{t("devices.all")}</option>
                 <option value="desktop">{t("devices.desktop")}</option>
                 <option value="mobile">{t("devices.mobile")}</option>
@@ -182,7 +182,7 @@ export function HeaderSettings({
               <>
                 <MenuEditor items={menu.items} onChange={(items) => setMenu({ items })} />
                 <fieldset disabled={disabled} className="flex flex-col gap-2">
-                  <legend className="mb-2 text-[13.5px] font-bold text-(--s-text)">{t("menu.panel")}</legend>
+                  <legend className="mb-2 text-(length:--s-fs-md) font-bold text-(--s-text)">{t("menu.panel")}</legend>
                   <div className="grid grid-cols-2 gap-2 max-[480px]:grid-cols-1">
                     {(["list", "columns"] as const).map((panel) => (
                       <OptionCard key={panel} name="menu-panel" title={t(`menu.panels.${panel}.title`)} description={t(`menu.panels.${panel}.hint`)} checked={menu.panel === panel} onChange={() => setMenu({ panel })} />
@@ -193,7 +193,7 @@ export function HeaderSettings({
             )}
             <div className="grid grid-cols-2 gap-3">
               <Field label={t("menu.size")} htmlFor="menu-size">
-                <NativeSelect id="menu-size" className="h-11" disabled={disabled} value={menu.size ?? ""} onChange={(event) => setMenu({ size: (event.target.value || undefined) as HeaderDesign["menu"]["size"] })}>
+                <NativeSelect id="menu-size" className="h-(--s-h-lg)" disabled={disabled} value={menu.size ?? ""} onChange={(event) => setMenu({ size: (event.target.value || undefined) as HeaderDesign["menu"]["size"] })}>
                   <option value="">{t("asTheme")}</option>
                   {(["sm", "md", "lg"] as const).map((size) => (
                     <option key={size} value={size}>
@@ -203,7 +203,7 @@ export function HeaderSettings({
                 </NativeSelect>
               </Field>
               <Field label={t("menu.weight")} htmlFor="menu-weight">
-                <NativeSelect id="menu-weight" className="h-11" disabled={disabled} value={menu.weight ?? ""} onChange={(event) => setMenu({ weight: (event.target.value || undefined) as HeaderDesign["menu"]["weight"] })}>
+                <NativeSelect id="menu-weight" className="h-(--s-h-lg)" disabled={disabled} value={menu.weight ?? ""} onChange={(event) => setMenu({ weight: (event.target.value || undefined) as HeaderDesign["menu"]["weight"] })}>
                   <option value="">{t("asTheme")}</option>
                   {(["normal", "semibold", "bold"] as const).map((weight) => (
                     <option key={weight} value={weight}>

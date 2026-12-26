@@ -80,7 +80,7 @@ export function SetWeightDialog({
               aria-label={t("unit")}
               value={unit}
               onChange={(e) => setUnit(e.target.value as WeightInputUnit)}
-              className="h-9 cursor-pointer rounded-md border border-input bg-transparent px-2 text-sm"
+              className="h-(--s-h-sm) cursor-pointer rounded-md border border-input bg-transparent px-2 text-sm"
             >
               <option value="kg">{tUnits("kg")}</option>
               <option value="g">{tUnits("g")}</option>

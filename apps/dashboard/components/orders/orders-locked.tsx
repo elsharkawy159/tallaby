@@ -128,7 +128,7 @@ export async function StaffOrdersLocked() {
  * into a thin column on phones.)
  */
 const NOTICE_ROW =
-  "flex flex-col gap-3 rounded-[20px] border border-(--tallaby-amber-100) bg-accent-soft px-4 py-3 text-[13.5px] text-accent-ink sm:flex-row sm:items-center dark:border-transparent";
+  "flex flex-col gap-3 rounded-(--s-r-row) border border-(--tallaby-amber-100) bg-accent-soft px-4 py-3 text-(length:--s-fs-md) text-accent-ink sm:flex-row sm:items-center dark:border-transparent";
 const NOTICE_BUTTON = "w-full max-[600px]:h-10 sm:w-auto";
 
 /**

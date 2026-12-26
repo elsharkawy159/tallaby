@@ -65,14 +65,14 @@ export async function AttentionData({ channel }: { channel: HomeChannel }) {
             <>
               <IconTile icon={item.icon} tone={item.tone} />
               <span className="min-w-0 flex-1">
-                <b className="block text-[13.5px] font-bold text-(--s-text)">{t(`${item.key}.title`)}</b>
+                <b className="block text-(length:--s-fs-md) font-bold text-(--s-text)">{t(`${item.key}.title`)}</b>
                 <small className="text-xs text-(--s-subtle)">
                   {t(`${item.key}.description`, { threshold: LOW_STOCK_THRESHOLD })}
                 </small>
               </span>
               <span
                 className={cn(
-                  "min-w-[26px] text-center font-montserrat text-[15px] font-bold tabular-nums",
+                  "min-w-[26px] text-center font-montserrat text-(length:--s-fs-sub) font-bold tabular-nums",
                   count ? "text-(--s-ink)" : "text-(--s-faint)",
                 )}
               >

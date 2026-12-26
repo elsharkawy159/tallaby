@@ -148,7 +148,7 @@ export function TrustBadgesApp({
             ))}
 
             <div className="flex flex-col gap-2.5">
-              <span className="text-[13.5px] font-bold text-(--s-text)">{full ? t("full", { max: TRUST_BADGES_MAX }) : t("add")}</span>
+              <span className="text-(length:--s-fs-md) font-bold text-(--s-text)">{full ? t("full", { max: TRUST_BADGES_MAX }) : t("add")}</span>
               {!full && (
                 <div className="flex flex-wrap gap-2">
                   {READY.filter(({ id }) => !rows.some((row) => row.ar === t(`ready.${id}.ar`))).map(({ id, icon }) => (
@@ -173,7 +173,7 @@ export function TrustBadgesApp({
           </div>
 
           <div className="flex min-w-0 flex-col gap-2 min-[861px]:sticky min-[861px]:top-4">
-            <span className="text-[13.5px] font-bold text-(--s-text)">{tShared("preview")}</span>
+            <span className="text-(length:--s-fs-md) font-bold text-(--s-text)">{tShared("preview")}</span>
             <BadgesPreview items={next.items} />
             <p className="text-pretty text-xs text-(--s-faint)">
               {next.items.length === 0 ? t("previewEmpty") : installed ? t("previewHint") : tShared("previewOff")}
@@ -192,7 +192,7 @@ function BadgesPreview({ items }: { items: readonly TrustBadge[] }) {
   const t = useTranslations("trustBadgesApp");
   const arabic = t("previewLanguage") === "ar";
   return (
-    <div className="rounded-[20px] border border-(--s-line) bg-(--s-tint) p-5">
+    <div className="rounded-(--s-r-row) border border-(--s-line) bg-(--s-tint) p-5">
       <div className="rounded-2xl bg-(--s-surface) p-4">
         <i aria-hidden className="block h-3 w-3/5 rounded-full bg-(--s-field-strong)" />
         <i aria-hidden className="mt-2 block h-2.5 w-1/4 rounded-full bg-(--s-field)" />

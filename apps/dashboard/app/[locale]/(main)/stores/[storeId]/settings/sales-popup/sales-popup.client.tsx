@@ -91,8 +91,8 @@ export function StoreSalesPopupSettings({
       <div className="grid grid-cols-2 items-start gap-4 max-[860px]:grid-cols-1">
         {/* An example of the toast, with made-up text clearly marked as a preview. */}
         <div className="flex flex-col gap-2">
-          <span className="text-[13.5px] font-bold text-(--s-text)">{t("previewTitle")}</span>
-          <div className="relative min-h-[220px] overflow-hidden rounded-[20px] border border-(--s-line) bg-(--s-tint)">
+          <span className="text-(length:--s-fs-md) font-bold text-(--s-text)">{t("previewTitle")}</span>
+          <div className="relative min-h-[220px] overflow-hidden rounded-(--s-r-row) border border-(--s-line) bg-(--s-tint)">
             <div aria-hidden className="absolute inset-x-0 top-0 flex h-[34px] items-center gap-1.5 border-b border-(--s-line-soft) bg-(--s-surface) px-3">
               <i className="size-2 rounded-full bg-(--s-field-strong)" />
               <i className="size-2 rounded-full bg-(--s-field-strong)" />
@@ -128,7 +128,7 @@ export function StoreSalesPopupSettings({
             note={t("delayHint", { min: SALES_POPUP_DELAY.min, max: SALES_POPUP_DELAY.max })}
           >
             <div className="inline-flex items-center gap-2.5 text-[13px] text-(--s-muted)">
-              <span dir="ltr" className="inline-flex h-11 items-center overflow-hidden rounded-[14px] border-[1.5px] border-(--s-field) bg-(--s-surface)">
+              <span dir="ltr" className="inline-flex h-(--s-h-lg) items-center overflow-hidden rounded-(--s-r-field) border-[1.5px] border-(--s-field) bg-(--s-surface)">
                 <button type="button" className={stepButton} disabled={disabled} aria-label={`−1 ${t("seconds")}`} onClick={() => step(-1)}>
                   <Minus aria-hidden />
                 </button>
@@ -140,7 +140,7 @@ export function StoreSalesPopupSettings({
                   value={delay}
                   disabled={disabled}
                   onChange={(e) => setDelay(toAsciiDigits(e.target.value).replace(/\D/g, ""))}
-                  className="h-full w-14 border-0 bg-transparent text-center font-montserrat text-[15px] font-bold text-(--s-ink) outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                  className="h-full w-14 border-0 bg-transparent text-center font-montserrat text-(length:--s-fs-sub) font-bold text-(--s-ink) outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 />
                 <button type="button" className={stepButton} disabled={disabled} aria-label={`+1 ${t("seconds")}`} onClick={() => step(1)}>
                   <Plus aria-hidden />

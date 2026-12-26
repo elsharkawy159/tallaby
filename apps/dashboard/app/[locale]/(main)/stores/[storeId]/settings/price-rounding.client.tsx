@@ -139,12 +139,12 @@ export function StorePriceRoundingCard({
               const example = exampleFor(rows, index);
               const id = `price-rounding-${index}`;
               return (
-                <li key={index} className="rounded-[14px] border border-(--s-line-soft) p-3">
+                <li key={index} className="rounded-(--s-r-field) border border-(--s-line-soft) p-3">
                   <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-3 max-[720px]:grid-cols-2">
                     <div className="max-[720px]:col-span-2">
                       {last ? (
                         <Field label={t("rangeLabel")}>
-                          <p className="flex h-[46px] items-center rounded-[14px] bg-(--s-surface-2) px-3 text-sm text-(--s-muted)">
+                          <p className="flex h-(--s-h-field) items-center rounded-(--s-r-field) bg-(--s-surface-2) px-3 text-sm text-(--s-muted)">
                             {rows.length === 1 ? t("allPrices") : previous != null ? t("above", { amount: num(previous), unit }) : t("andAbove")}
                           </p>
                         </Field>

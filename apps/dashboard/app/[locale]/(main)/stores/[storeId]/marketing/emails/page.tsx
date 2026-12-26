@@ -21,7 +21,7 @@ export default function StoreEmailCampaignsPage({ params }: Props) {
   return (
     <PageContainer>
       <PageHeader title={t("title")} description={t("description")} />
-      <Suspense fallback={<Skeleton className="h-48 rounded-[24px]" />}>
+      <Suspense fallback={<Skeleton className="h-48 rounded-(--s-r-card)" />}>
         <EmailCampaignsContent params={params} />
       </Suspense>
     </PageContainer>

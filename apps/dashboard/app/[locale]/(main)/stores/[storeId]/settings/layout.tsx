@@ -36,7 +36,7 @@ export default async function StoreSettingsLayout({
         title={t("settingsTitle")}
         description={t("settingsDescription")}
         actions={
-          <Suspense fallback={<Skeleton className="h-10 w-52 max-w-full rounded-full" />}>
+          <Suspense fallback={<Skeleton className="h-(--s-h-md) w-52 max-w-full rounded-full" />}>
             <StoreChip params={params} />
           </Suspense>
         }

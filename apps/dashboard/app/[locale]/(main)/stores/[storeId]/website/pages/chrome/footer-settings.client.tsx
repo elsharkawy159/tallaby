@@ -111,7 +111,7 @@ export function FooterSettings({
               <ColourField label={t("colours.text")} value={colors.text} onChange={(text) => onDesign({ colors: { ...colors, text } })} />
             </div>
             <Field label={t("look.footerSpace")} htmlFor="footer-space">
-              <NativeSelect id="footer-space" className="h-11" disabled={disabled} value={design.space ?? ""} onChange={(event) => onDesign({ space: (event.target.value || undefined) as FooterDesign["space"] })}>
+              <NativeSelect id="footer-space" className="h-(--s-h-lg)" disabled={disabled} value={design.space ?? ""} onChange={(event) => onDesign({ space: (event.target.value || undefined) as FooterDesign["space"] })}>
                 <option value="">{t("asTheme")}</option>
                 {(["compact", "normal", "roomy"] as const).map((space) => (
                   <option key={space} value={space}>

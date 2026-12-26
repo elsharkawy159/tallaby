@@ -54,7 +54,7 @@ function FeedRow({ platform, urls }: { platform: FeedPlatform; urls: StoreFeedUr
   return (
     <div className="flex flex-col gap-3 px-[18px] py-3.5 [&+&]:border-t [&+&]:border-(--s-line-soft)">
       <div className="grid grid-cols-[44px_minmax(0,1fr)_minmax(0,1.3fr)_auto] items-center gap-3.5 max-[860px]:grid-cols-[44px_minmax(0,1fr)_auto]">
-        <span className="grid size-11 place-items-center rounded-[14px] border border-(--s-line)" style={{ background: brand.bg }}>
+        <span className="grid size-11 place-items-center rounded-(--s-r-field) border border-(--s-line)" style={{ background: brand.bg }}>
           <svg viewBox="0 0 24 24" aria-hidden className="size-[52%]" style={{ fill: brand.fg }}>
             <path d={brand.path} />
           </svg>
@@ -116,7 +116,7 @@ function FeedUrl({ label, url }: { label: string; url: string }) {
         aria-label={label}
         title={label}
         onFocus={(event) => event.currentTarget.select()}
-        className="h-9 min-w-0 flex-1 rounded-xl border-[1.5px] border-(--s-field) bg-(--s-surface-2) px-2.5 font-mono text-[11.5px] text-(--s-body) outline-none focus:border-(--s-primary) max-[600px]:h-10"
+        className="h-(--s-h-sm) min-w-0 flex-1 rounded-xl border-[1.5px] border-(--s-field) bg-(--s-surface-2) px-2.5 font-mono text-[11.5px] text-(--s-body) outline-none focus:border-(--s-primary) max-[600px]:h-10"
       />
       <SellerButton variant="mini" size="xs" onClick={copy}>
         {copied ? <Check aria-hidden /> : <Copy aria-hidden />}

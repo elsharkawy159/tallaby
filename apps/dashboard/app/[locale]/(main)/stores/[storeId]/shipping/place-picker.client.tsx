@@ -222,7 +222,7 @@ export function PlacePicker({
       {country && <div>
         <button
           type="button"
-          className="inline-flex min-h-10 cursor-pointer items-center gap-1 text-[13px] font-semibold text-(--s-link) hover:underline"
+          className="inline-flex min-h-(--s-h-md) cursor-pointer items-center gap-1 text-[13px] font-semibold text-(--s-link) hover:underline"
           aria-expanded={browse}
           onClick={() => setBrowse((b) => !b)}
         >
@@ -246,7 +246,7 @@ export function PlacePicker({
                     <li key={g.key}>
                       <label
                         className={cn(
-                          "flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] hover:bg-(--s-tint)",
+                          "flex min-h-(--s-h-md) cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] hover:bg-(--s-tint)",
                           blocked && "cursor-not-allowed opacity-60 hover:bg-transparent",
                         )}
                       >

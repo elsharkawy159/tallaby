@@ -180,10 +180,10 @@ export function BundleSection({ productId, initial }: { productId: string; initi
   };
 
   return (
-    <section className="rounded-[24px] border border-(--s-line) bg-(--s-glass) p-[22px] shadow-(--s-shadow-card) max-[600px]:rounded-[20px] max-[600px]:p-4">
+    <section className="rounded-(--s-r-card) border border-(--s-line) bg-(--s-glass) p-[22px] shadow-(--s-shadow-card) max-[600px]:rounded-[20px] max-[600px]:p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-[16.5px] font-bold text-(--s-ink)">{t("title")}</h2>
+          <h2 className="text-(length:--s-fs-section) font-bold text-(--s-ink)">{t("title")}</h2>
           <p className="mt-0.5 text-pretty text-[13px] leading-relaxed text-(--s-muted)">{t("description")}</p>
         </div>
         <Switch
@@ -198,7 +198,7 @@ export function BundleSection({ productId, initial }: { productId: string; initi
 
       {enabled ? (
         <>
-          <p className="mt-3 rounded-[14px] bg-(--s-fill) p-3 text-pretty text-[13px] leading-relaxed text-(--s-body)">{t("note")}</p>
+          <p className="mt-3 rounded-(--s-r-field) bg-(--s-fill) p-3 text-pretty text-[13px] leading-relaxed text-(--s-body)">{t("note")}</p>
 
           {items.length > 0 && (
             <ul className="mt-3 divide-y">
@@ -213,7 +213,7 @@ export function BundleSection({ productId, initial }: { productId: string; initi
                   {item.variants.length > 0 && (
                     <select
                       aria-label={t("variant")}
-                      className="h-10 min-w-0 max-w-[180px] rounded-[14px] border-[1.5px] border-(--s-field) bg-(--s-surface) px-2 text-sm text-(--s-text)"
+                      className="h-(--s-h-md) min-w-0 max-w-[180px] rounded-(--s-r-field) border-[1.5px] border-(--s-field) bg-(--s-surface) px-2 text-sm text-(--s-text)"
                       value={item.variantId ?? ""}
                       onChange={(event) => patch(item.key, { variantId: event.target.value || null })}
                     >

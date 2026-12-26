@@ -258,7 +258,7 @@ export function MediaManager({ initial, readOnly, children }: { initial: MediaLi
           ]}
           className="max-[600px]:w-full"
         />
-        <label className="flex h-[42px] min-w-[180px] max-w-[260px] flex-1 items-center gap-2 rounded-full border-[1.5px] border-(--s-field) bg-(--s-surface) px-3.5 text-(--s-subtle) focus-within:border-(--s-primary) max-[600px]:max-w-none max-[600px]:basis-full">
+        <label className="flex h-(--s-h-control) min-w-[180px] max-w-[260px] flex-1 items-center gap-2 rounded-full border-[1.5px] border-(--s-field) bg-(--s-surface) px-3.5 text-(--s-subtle) focus-within:border-(--s-primary) max-[600px]:max-w-none max-[600px]:basis-full">
           <Search className="size-4 shrink-0" aria-hidden />
           <input
             type="search"
@@ -407,7 +407,7 @@ export function MediaManager({ initial, readOnly, children }: { initial: MediaLi
       )}
 
       {assets.length === 0 && !loading ? (
-        <div className="rounded-[20px] border border-(--s-line) bg-(--s-surface)">
+        <div className="rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface)">
           <EmptyState icon={Images} image={needle ? undefined : "/illustrations/empty/media.png"} title={needle ? tw("noMatches") : t(folderId ? "emptyFolder" : "empty")} />
         </div>
       ) : view === "grid" ? (
@@ -488,7 +488,7 @@ export function MediaManager({ initial, readOnly, children }: { initial: MediaLi
           selected.size === 0 && "translate-y-[calc(100%+40px)]",
         )}
       >
-        <b className="me-1.5 whitespace-nowrap text-[13.5px] font-bold">{tw("selectedCount", { count: selected.size })}</b>
+        <b className="me-1.5 whitespace-nowrap text-(length:--s-fs-md) font-bold">{tw("selectedCount", { count: selected.size })}</b>
         <BulkButton icon={Copy} label={t("copyUrl")} onClick={() => void copyLinks()} disabled={bulkBusy} />
         <BulkButton icon={FolderInput} label={tw("move")} onClick={() => setMoving(true)} disabled={bulkBusy || moveTargets.length === 0} />
         <BulkButton icon={Trash2} label={t("delete")} danger onClick={() => setConfirmBulkDelete(true)} disabled={bulkBusy} />
@@ -572,7 +572,7 @@ function BulkButton({ icon: Icon, label, danger, ...props }: React.ComponentProp
       type="button"
       aria-label={label}
       className={cn(
-        "inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-semibold hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 max-[600px]:size-10 max-[600px]:justify-center max-[600px]:px-0",
+        "inline-flex h-(--s-h-sm) shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-semibold hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 max-[600px]:size-10 max-[600px]:justify-center max-[600px]:px-0",
         danger ? "text-[#fca5a5]" : "text-[#c6d8dc] hover:text-white",
       )}
       {...props}
@@ -626,7 +626,7 @@ function AssetDrawer({
     <Sheet open={asset !== null} onOpenChange={(open) => !open && onClose()}>
       <SheetContent side={locale === "en" ? "right" : "left"} className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[400px]">
         <div className="border-b border-(--s-line-soft) px-4 py-3.5 pe-12">
-          <SheetTitle className="text-[15px] font-bold text-(--s-ink)">{tw("detailsTitle")}</SheetTitle>
+          <SheetTitle className="text-(length:--s-fs-sub) font-bold text-(--s-ink)">{tw("detailsTitle")}</SheetTitle>
           <SheetDescription className="sr-only">{asset?.filename}</SheetDescription>
         </div>
         {asset && <AssetDetails key={asset.id + asset.folderId} asset={asset} folders={folders} readOnly={readOnly} onSaved={onSaved} onDeleted={onDeleted} showError={showError} />}
@@ -720,8 +720,8 @@ function AssetDetails({
         </dl>
         <Field label={tw("imageLink")}>
           <div className="flex gap-1.5">
-            <TextInput readOnly dir="ltr" value={asset.url} aria-label={tw("imageLink")} className="h-10 min-w-0 flex-1 font-mono text-xs" />
-            <SellerButton variant="mini" size="sm" className="h-10" onClick={() => void copy()}>
+            <TextInput readOnly dir="ltr" value={asset.url} aria-label={tw("imageLink")} className="h-(--s-h-md) min-w-0 flex-1 font-mono text-xs" />
+            <SellerButton variant="mini" size="sm" className="h-(--s-h-md)" onClick={() => void copy()}>
               <Copy aria-hidden />
               {t("copyUrl")}
             </SellerButton>

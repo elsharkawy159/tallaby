@@ -330,7 +330,7 @@ function DistrictPicker({
 
   return (
     <div className="mt-3 flex flex-col gap-2 border-t border-(--s-line-soft) pt-3">
-      <label className="flex h-10 items-center gap-2 rounded-full border-[1.5px] border-(--s-field) px-3 text-(--s-subtle) focus-within:border-(--s-primary)">
+      <label className="flex h-(--s-h-md) items-center gap-2 rounded-full border-[1.5px] border-(--s-field) px-3 text-(--s-subtle) focus-within:border-(--s-primary)">
         <Search className="size-4 shrink-0" aria-hidden />
         <input
           autoFocus
@@ -338,7 +338,7 @@ function DistrictPicker({
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t("searchArea")}
           aria-label={t("searchArea")}
-          className="min-w-0 flex-1 bg-transparent text-[13.5px] text-(--s-text) outline-none"
+          className="min-w-0 flex-1 bg-transparent text-(length:--s-fs-md) text-(--s-text) outline-none"
         />
       </label>
       <ul role="listbox" aria-label={t("bostaArea")} className="max-h-56 overflow-y-auto rounded-2xl border border-(--s-line)">
@@ -348,7 +348,7 @@ function DistrictPicker({
               type="button"
               onClick={() => onChange(option.districtId)}
               className={cn(
-                "flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-start text-[13px] text-(--s-text) hover:bg-(--s-hover)",
+                "flex min-h-(--s-h-md) w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-start text-[13px] text-(--s-text) hover:bg-(--s-hover)",
                 option.districtId === value && "bg-(--s-hover) font-semibold",
               )}
             >

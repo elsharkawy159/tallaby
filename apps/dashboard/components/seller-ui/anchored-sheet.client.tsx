@@ -44,7 +44,7 @@ export function AnchoredSheet({
         sideOffset={10}
         collisionPadding={12}
         className={cn(
-          "z-[75] flex flex-col overflow-hidden rounded-[24px] border border-(--s-field) bg-(--s-surface) p-0 text-(--s-body)",
+          "z-[75] flex flex-col overflow-hidden rounded-(--s-r-card) border border-(--s-field) bg-(--s-surface) p-0 text-(--s-body)",
           className,
         )}
       >

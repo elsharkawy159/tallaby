@@ -78,7 +78,7 @@ export function CollapsibleSection({
     <section
       id={id}
       className={cn(
-        "rounded-[24px] border border-(--s-line) bg-(--s-glass) shadow-(--s-shadow-card) transition-colors max-[600px]:rounded-[20px]",
+        "rounded-(--s-r-card) border border-(--s-line) bg-(--s-glass) shadow-(--s-shadow-card) transition-colors max-[600px]:rounded-[20px]",
         invalid && "border-destructive/45",
       )}
     >
@@ -88,14 +88,14 @@ export function CollapsibleSection({
           aria-controls={bodyId}
           onClick={() => setOpen((o) => !o)}
           className={cn(
-            "group flex min-h-[60px] w-full min-w-0 cursor-pointer items-center gap-3 rounded-[24px] p-[22px] text-start max-[600px]:gap-2.5 max-[600px]:rounded-[20px] max-[600px]:p-4",
+            "group flex min-h-[60px] w-full min-w-0 cursor-pointer items-center gap-3 rounded-(--s-r-card) p-[22px] text-start max-[600px]:gap-2.5 max-[600px]:rounded-[20px] max-[600px]:p-4",
             open && "pb-0 max-[600px]:pb-0",
 
           )}
         >
           <SectionIcon icon={icon} />
           <div className="min-w-0 flex-1">
-            <h2 className="text-[15px] font-bold leading-normal text-(--s-ink) transition-colors group-hover:text-(--s-link) max-[600px]:text-[14.5px]">
+            <h2 className="text-(length:--s-fs-sub) font-bold leading-normal text-(--s-ink) transition-colors group-hover:text-(--s-link) max-[600px]:text-[14.5px]">
               {title}
             </h2>
             {description && <p className="mt-0.5 text-pretty text-[13px] leading-relaxed text-(--s-muted) max-[600px]:hidden">{description}</p>}

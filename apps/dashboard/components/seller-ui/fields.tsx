@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 /** The design's field look, for anything that isn't one of the inputs below (e.g. a Radix SelectTrigger). */
 export const fieldClass =
-  "h-[46px] w-full rounded-[14px] border-[1.5px] border-(--s-field) bg-(--s-surface) px-3.5 text-sm text-(--s-text) shadow-none outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-(--s-placeholder) focus:border-(--s-primary) focus:shadow-[0_0_0_4px_var(--s-focus-soft)] focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive";
+  "h-(--s-h-field) w-full rounded-(--s-r-field) border-[1.5px] border-(--s-field) bg-(--s-surface) px-3.5 text-sm text-(--s-text) shadow-none outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-(--s-placeholder) focus:border-(--s-primary) focus:shadow-[0_0_0_4px_var(--s-focus-soft)] focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive";
 
 /** Label, hint and error around one control. Pass `htmlFor` with the control's `id`. */
 export function Field({
@@ -33,7 +33,7 @@ export function Field({
       {(label || hint) && (
         <div className="flex items-baseline justify-between gap-2">
           {label && (
-            <label htmlFor={htmlFor} className="text-[13.5px] font-bold text-(--s-text)">
+            <label htmlFor={htmlFor} className="text-(length:--s-fs-md) font-bold text-(--s-text)">
               {label}
               {required && (
                 <span aria-hidden className="ms-0.5 text-destructive">
@@ -96,7 +96,7 @@ export function InputGroup({
   return (
     <div
       className={cn(
-        "flex h-[46px] items-center overflow-hidden rounded-[14px] border-[1.5px] border-(--s-field) bg-(--s-surface) transition-[border-color,box-shadow] duration-150 focus-within:border-(--s-primary) focus-within:shadow-[0_0_0_4px_var(--s-focus-soft)]",
+        "flex h-(--s-h-field) items-center overflow-hidden rounded-(--s-r-field) border-[1.5px] border-(--s-field) bg-(--s-surface) transition-[border-color,box-shadow] duration-150 focus-within:border-(--s-primary) focus-within:shadow-[0_0_0_4px_var(--s-focus-soft)]",
         className,
       )}
     >
@@ -172,7 +172,7 @@ export function CheckRow({
   ...props
 }: Omit<React.ComponentProps<"input">, "type"> & { label: React.ReactNode; description?: React.ReactNode }) {
   return (
-    <label className={cn("flex cursor-pointer items-start gap-2.5 text-[13.5px] text-(--s-text)", className)}>
+    <label className={cn("flex cursor-pointer items-start gap-2.5 text-(length:--s-fs-md) text-(--s-text)", className)}>
       <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-(--s-primary)" {...props} />
       <span className="min-w-0">
         {label}
@@ -214,7 +214,7 @@ export function OptionCard({
         className="mt-0.5 size-5 shrink-0 rounded-full border-2 border-(--s-field-strong) transition-all duration-150 peer-checked:border-[6px] peer-checked:border-(--s-primary)"
       />
       <span className="min-w-0">
-        <b className="block text-[13.5px] font-bold text-(--s-ink)">{title}</b>
+        <b className="block text-(length:--s-fs-md) font-bold text-(--s-ink)">{title}</b>
         {description && <small className="block text-xs leading-[1.6] text-(--s-subtle)">{description}</small>}
       </span>
     </label>

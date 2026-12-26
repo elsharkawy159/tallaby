@@ -15,7 +15,7 @@ export type PageTab = {
 };
 
 const TAB =
-  "inline-flex h-[38px] flex-[1_0_auto] items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[13px] font-semibold text-(--s-muted) no-underline transition-colors duration-150 hover:text-(--s-ink) aria-selected:bg-(--s-solid) aria-selected:text-(--s-solid-fg) aria-[current=page]:bg-(--s-solid) aria-[current=page]:text-(--s-solid-fg) max-[600px]:h-10 [&_svg]:size-[15px]";
+  "inline-flex h-(--s-h-tab) flex-[1_0_auto] items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[13px] font-semibold text-(--s-muted) no-underline transition-colors duration-150 hover:text-(--s-ink) aria-selected:bg-(--s-solid) aria-selected:text-(--s-solid-fg) aria-[current=page]:bg-(--s-solid) aria-[current=page]:text-(--s-solid-fg) max-[600px]:h-10 [&_svg]:size-[15px]";
 
 /**
  * The pill tab bar at the top of a page (`.ptabs`), stuck under the top bar.

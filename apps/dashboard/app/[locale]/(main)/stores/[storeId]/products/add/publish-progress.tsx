@@ -49,7 +49,7 @@ export function PublishChecklist({
   const { percent, left } = summarize(sections);
 
   return (
-    <div className="rounded-[24px] border border-(--s-line) bg-(--s-glass) p-[18px] shadow-(--s-shadow-card)">
+    <div className="rounded-(--s-r-card) border border-(--s-line) bg-(--s-glass) p-[18px] shadow-(--s-shadow-card)">
       <div className="mb-3 flex items-center gap-3">
         <ProgressRing percent={percent} />
         <div className="min-w-0">
@@ -71,7 +71,7 @@ export function PublishChecklist({
               scrollToSection(section.id);
             }}
             className={cn(
-              "flex min-h-9 items-center gap-2.5 rounded-xl px-2 py-[7px] text-[13px] transition-colors duration-150",
+              "flex min-h-(--s-h-sm) items-center gap-2.5 rounded-xl px-2 py-[7px] text-[13px] transition-colors duration-150",
               activeId === section.id
                 ? "bg-primary-soft font-semibold text-primary-ink"
                 : "text-(--s-text) hover:bg-(--s-hover)"

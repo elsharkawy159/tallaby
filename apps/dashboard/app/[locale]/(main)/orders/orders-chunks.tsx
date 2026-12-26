@@ -451,7 +451,7 @@ export function VendorOrdersTable({
               aria-selected={on}
               onClick={() => applyFilter({ tab: key })}
               className={cn(
-                "inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-(--s-field) bg-(--s-surface) px-4 text-[13.5px] font-semibold text-(--s-body) transition-colors duration-150 hover:border-(--s-outline-hover)",
+                "inline-flex h-(--s-h-md) shrink-0 cursor-pointer items-center gap-2 rounded-full border border-(--s-field) bg-(--s-surface) px-4 text-(length:--s-fs-md) font-semibold text-(--s-body) transition-colors duration-150 hover:border-(--s-outline-hover)",
                 on && "border-(--s-solid) bg-(--s-solid) text-(--s-solid-fg) hover:border-(--s-solid)",
               )}
             >
@@ -505,7 +505,7 @@ export function VendorOrdersTable({
           <Chip
             pressed={filters.attention}
             onClick={() => applyFilter({ attention: !filters.attention })}
-            className="h-[42px] border-destructive/40 text-destructive hover:border-destructive aria-pressed:border-destructive aria-pressed:bg-destructive aria-pressed:text-white max-[600px]:h-[42px]"
+            className="h-(--s-h-control) border-destructive/40 text-destructive hover:border-destructive aria-pressed:border-destructive aria-pressed:bg-destructive aria-pressed:text-white max-[600px]:h-[42px]"
           >
             <CircleAlert aria-hidden />
             {t("bosta.attentionFilter", { count: overview.attention })}
@@ -527,7 +527,7 @@ export function VendorOrdersTable({
               aria-pressed={view === mode}
               onClick={() => changeView(mode)}
               className={cn(
-                "grid h-[34px] w-9 cursor-pointer place-items-center rounded-full text-(--s-subtle) transition-colors duration-150 hover:text-(--s-ink)",
+                "grid h-[calc(var(--s-h-control)-8px)] w-9 cursor-pointer place-items-center rounded-full text-(--s-subtle) transition-colors duration-150 hover:text-(--s-ink)",
                 view === mode && "bg-primary-soft text-primary-ink hover:text-primary-ink",
               )}
             >
@@ -554,7 +554,7 @@ export function VendorOrdersTable({
         </SellerCard>
       ) : (
         <div className={cn("flex min-w-0 flex-col gap-3.5", selection.size > 0 && "pb-28 max-[720px]:pb-44")}>
-          <label className="flex min-h-10 w-fit cursor-pointer items-center gap-2 text-[13px] font-medium text-(--s-muted)">
+          <label className="flex min-h-(--s-h-md) w-fit cursor-pointer items-center gap-2 text-[13px] font-medium text-(--s-muted)">
             <Checkbox
               checked={allSelected ? true : selected.length > 0 ? "indeterminate" : false}
               disabled={isSelecting}

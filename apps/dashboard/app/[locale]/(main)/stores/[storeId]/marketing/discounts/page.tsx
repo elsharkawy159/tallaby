@@ -15,7 +15,7 @@ export default function StoreDiscountRulesPage({ params }: Props) {
   return (
     <PageContainer narrow>
       <PageHeader title={t("title")} description={t("description")} />
-      <Suspense fallback={<Skeleton className="h-48 rounded-[24px]" />}>
+      <Suspense fallback={<Skeleton className="h-48 rounded-(--s-r-card)" />}>
         <DiscountRulesContent params={params} />
       </Suspense>
     </PageContainer>

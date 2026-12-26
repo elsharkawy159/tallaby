@@ -29,7 +29,7 @@ export function OtherApps({ apps, allHref }: { apps: OtherApp[]; allHref: string
     <section aria-labelledby="other-apps">
       <Carousel opts={{ align: "start", dragFree: true, direction: locale.startsWith("ar") ? "rtl" : "ltr" }} className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 id="other-apps" className="text-[15.5px] font-bold text-(--s-ink)">
+          <h2 id="other-apps" className="text-(length:--s-fs-card) font-bold text-(--s-ink)">
             {t("title")}
           </h2>
           <div className="flex items-center gap-2">

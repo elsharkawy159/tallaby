@@ -43,7 +43,7 @@ export async function SalesChartData({ range, channel = "all" }: { range: HomeRa
           </SellerButton>
         }
       />
-      <div className="flex flex-wrap gap-[18px] px-[22px] pt-3.5 max-[600px]:px-4">
+      <div className="flex flex-wrap gap-[18px] px-(--s-pad-card) pt-3.5 max-[600px]:px-4">
         <ChartSummary
           label={t("revenue")}
           swatch="bg-(--s-primary)"
@@ -57,7 +57,7 @@ export async function SalesChartData({ range, channel = "all" }: { range: HomeRa
         )}
         <ChartSummary label={t("orders")} swatch="bg-accent" value={formatNumber(sales.orders, locale)} />
       </div>
-      <div className="px-[22px] pb-[18px] pt-2 max-[600px]:px-4">
+      <div className="px-(--s-pad-card) pb-[18px] pt-2 max-[600px]:px-4">
         <SalesChart
           data={sales.series}
           unit={moneyUnitText(locale, { currency: sales.currency })}

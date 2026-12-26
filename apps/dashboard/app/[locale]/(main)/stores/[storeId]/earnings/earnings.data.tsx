@@ -214,7 +214,7 @@ export async function EarningsSection({
         </div>
         {!summary.withdrawBlock && !readOnly && (
           <div className="relative flex min-w-[220px] flex-col max-[900px]:min-w-0">
-            <SellerButton asChild className="h-[50px] text-[15px]">
+            <SellerButton asChild className="h-(--s-h-xl) text-(length:--s-fs-sub)">
               <a href="#withdraw">
                 <ArrowUpRight aria-hidden />
                 {t("withdrawCta", { amount: money(summary.withdrawable) })}

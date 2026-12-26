@@ -39,9 +39,9 @@ export default function AppLayout({ params, children }: { params: AppParams; chi
 function AppHeaderSkeleton() {
   return (
     <div className="flex flex-col items-start gap-3">
-      <Skeleton className="h-9 w-24 rounded-full max-[600px]:h-10" />
+      <Skeleton className="h-(--s-h-sm) w-24 rounded-full max-[600px]:h-10" />
       <div className="flex w-full items-center gap-4">
-        <Skeleton className="size-16 shrink-0 rounded-[20px] max-[600px]:size-14 max-[600px]:rounded-[18px]" />
+        <Skeleton className="size-16 shrink-0 rounded-(--s-r-row) max-[600px]:size-14 max-[600px]:rounded-[18px]" />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <Skeleton className="h-8 w-48 max-w-full" />
           <Skeleton className="h-4 w-64 max-w-full" />
@@ -81,14 +81,14 @@ async function AppHeader({ params }: { params: AppParams }) {
           </Link>
         </TextAction>
         <div className="flex w-full flex-wrap items-center gap-4">
-          <AppLogo app={manifest.id} connected={current.connected && !current.failing} className="size-16 rounded-[20px] max-[600px]:size-14 max-[600px]:rounded-[18px]" />
+          <AppLogo app={manifest.id} connected={current.connected && !current.failing} className="size-16 rounded-(--s-r-row) max-[600px]:size-14 max-[600px]:rounded-[18px]" />
           <div className="min-w-0 flex-1 basis-[220px]">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-[clamp(22px,2.4vw,28px)] font-bold leading-[1.3] text-(--s-ink)">{localize(manifest.name, locale)}</h1>
               <AppStateBadge badge={current.badge} />
               {manifest.status === "beta" && <Tag tone="info">{t("status.beta")}</Tag>}
             </div>
-            <p className="mt-1 text-[13.5px] text-(--s-muted)">
+            <p className="mt-1 text-(length:--s-fs-md) text-(--s-muted)">
               <bdi>{localize(manifest.vendor, locale)}</bdi>
               <span aria-hidden> · </span>
               {t(`kind.${manifest.kind}`)}

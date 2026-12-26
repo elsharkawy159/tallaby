@@ -43,8 +43,8 @@ export function CategoryTextFields({
   });
 
   return (
-    <Collapsible className="rounded-[14px] border border-(--s-line)">
-      <CollapsibleTrigger className="group flex min-h-11 w-full items-center gap-2 rounded-[14px] px-3 py-2 text-start text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-primary/30">
+    <Collapsible className="rounded-(--s-r-field) border border-(--s-line)">
+      <CollapsibleTrigger className="group flex min-h-(--s-h-lg) w-full items-center gap-2 rounded-(--s-r-field) px-3 py-2 text-start text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-primary/30">
         <span className="min-w-0 flex-1">{t("title")}</span>
         <ChevronDown className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden />
       </CollapsibleTrigger>

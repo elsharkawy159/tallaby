@@ -253,7 +253,7 @@ export function TopUpPanel({
   const kashierDetails = (
     <div className="flex min-w-0 flex-col gap-2.5 p-4">
       <PaymentMethodLogos only={topUpLogos(cardProvider)} />
-      <p className="text-pretty text-[13.5px] font-semibold text-(--s-ink)">{t(paymob ? "panel.payMethodsPaymob" : "panel.payMethods")}</p>
+      <p className="text-pretty text-(length:--s-fs-md) font-semibold text-(--s-ink)">{t(paymob ? "panel.payMethodsPaymob" : "panel.payMethods")}</p>
       <p className="text-pretty text-xs text-(--s-subtle)">{t(paymob ? "panel.payHintPaymob" : "panel.payHint")}</p>
       <p className="mt-0.5 flex items-center gap-1.5 border-t border-(--s-line-soft) pt-2.5 text-xs font-semibold text-(--s-muted)">
         <LockKeyhole className="size-3.5 shrink-0 text-success" aria-hidden />
@@ -266,7 +266,7 @@ export function TopUpPanel({
       <span className="grid size-14 place-items-center rounded-full bg-accent-soft text-accent-ink">
         <Hourglass className="size-[26px]" aria-hidden />
       </span>
-      <p className="text-[15px] font-bold text-(--s-ink)">{tInsta("done.title")}</p>
+      <p className="text-(length:--s-fs-sub) font-bold text-(--s-ink)">{tInsta("done.title")}</p>
       <p className="max-w-[360px] text-pretty text-[13px] text-(--s-muted)">
         {tInsta("done.body", { amount: sent })}
       </p>
@@ -295,7 +295,7 @@ export function TopUpPanel({
           rel="noopener noreferrer"
           aria-disabled={!parsed.success || undefined}
           className={cn(
-            "flex min-h-[52px] items-center justify-center gap-2.5 rounded-2xl bg-[#4a1d6e] px-4 text-[15px] font-bold text-white no-underline shadow-[0_8px_20px_rgba(74,29,110,.25)] transition-[background-color,translate] duration-150 hover:bg-[#3b1559] hover:text-white focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-(--s-focus) active:translate-y-px",
+            "flex min-h-(--s-h-xl) items-center justify-center gap-2.5 rounded-2xl bg-[#4a1d6e] px-4 text-(length:--s-fs-sub) font-bold text-white no-underline shadow-[0_8px_20px_rgba(74,29,110,.25)] transition-[background-color,translate] duration-150 hover:bg-[#3b1559] hover:text-white focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-(--s-focus) active:translate-y-px",
             !parsed.success && "pointer-events-none opacity-60",
           )}
         >
@@ -310,7 +310,7 @@ export function TopUpPanel({
           {/* eslint-disable-next-line @next/next/no-img-element -- a local object URL */}
           <img src={preview} alt={tInsta("receipt.previewAlt")} className="h-16 w-14 shrink-0 rounded-[10px] border border-(--s-line) object-cover" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[13.5px] font-bold text-(--s-ink)" dir="auto">
+            <p className="truncate text-(length:--s-fs-md) font-bold text-(--s-ink)" dir="auto">
               {file.name}
             </p>
             <p className="text-xs text-(--s-subtle)" dir="ltr">
@@ -353,7 +353,7 @@ export function TopUpPanel({
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 id={`${ids}-title`} className="text-[17px] font-bold leading-normal text-(--s-ink)">
+            <h2 id={`${ids}-title`} className="text-(length:--s-fs-head) font-bold leading-normal text-(--s-ink)">
               {t("panel.title")}
             </h2>
             <p className="text-pretty text-[13px] text-(--s-subtle)">{t("panel.subtitle")}</p>
@@ -363,7 +363,7 @@ export function TopUpPanel({
 
         <fieldset disabled={disabled} className="flex min-w-0 flex-col gap-3">
           <legend className="contents">
-            <span className="flex items-center gap-2.5 text-[13.5px] font-bold text-(--s-text)">
+            <span className="flex items-center gap-2.5 text-(length:--s-fs-md) font-bold text-(--s-text)">
               <StepNumber>1</StepNumber>
               {t("panel.presets")}
             </span>
@@ -427,12 +427,12 @@ export function TopUpPanel({
             <div
               dir="ltr"
               className={cn(
-                "flex h-12 max-w-full items-stretch overflow-hidden rounded-[14px] border-[1.5px] border-(--s-field) bg-(--s-surface) transition-[border-color,box-shadow] duration-150 focus-within:border-(--s-primary) focus-within:shadow-[0_0_0_4px_var(--s-focus-soft)]",
+                "flex h-12 max-w-full items-stretch overflow-hidden rounded-(--s-r-field) border-[1.5px] border-(--s-field) bg-(--s-surface) transition-[border-color,box-shadow] duration-150 focus-within:border-(--s-primary) focus-within:shadow-[0_0_0_4px_var(--s-focus-soft)]",
                 amountError && "border-destructive",
                 disabled && "opacity-60",
               )}
             >
-              <span className="flex items-center ps-3.5 pe-1 font-montserrat text-[15px] font-bold text-(--s-subtle)">
+              <span className="flex items-center ps-3.5 pe-1 font-montserrat text-(length:--s-fs-sub) font-bold text-(--s-subtle)">
                 {walletPoundLabel(locale)}
               </span>
               <input
@@ -475,7 +475,7 @@ export function TopUpPanel({
         </div>
 
         <section aria-labelledby={`${ids}-pay`} className="flex min-w-0 flex-col gap-3">
-          <h3 id={`${ids}-pay`} className="flex items-center gap-2.5 text-[13.5px] font-bold text-(--s-text)">
+          <h3 id={`${ids}-pay`} className="flex items-center gap-2.5 text-(length:--s-fs-md) font-bold text-(--s-text)">
             <StepNumber>2</StepNumber>
             {t("panel.pay")}
           </h3>
@@ -534,16 +534,16 @@ export function TopUpPanel({
       {/* Second in the DOM, so one column puts the summary and its button right under the amount. */}
       <aside className="sui-rise sticky top-6 row-span-2 flex min-w-0 flex-col gap-3.5 [animation-delay:.08s] max-[1180px]:static max-[1180px]:row-span-1">
         <SellerCard aria-labelledby={`${ids}-summary`} className="flex flex-col gap-3.5 p-[22px] max-[720px]:p-4">
-          <h3 id={`${ids}-summary`} className="text-[15.5px] font-bold text-(--s-ink)">
+          <h3 id={`${ids}-summary`} className="text-(length:--s-fs-card) font-bold text-(--s-ink)">
             {t("panel.summary.title")}
           </h3>
           <SummaryRow label={t("panel.summary.amount")} value={total} />
           <SummaryRow label={t("panel.summary.fee")} value={t("panel.summary.free")} />
           <div className="flex items-baseline justify-between gap-3 rounded-[18px] border border-(--tallaby-amber-100) bg-accent-soft p-4 dark:border-transparent">
-            <span className="whitespace-nowrap text-[13.5px] font-bold text-accent-ink">{t(manual ? "panel.summary.totalTransfer" : "panel.summary.total")}</span>
+            <span className="whitespace-nowrap text-(length:--s-fs-md) font-bold text-accent-ink">{t(manual ? "panel.summary.totalTransfer" : "panel.summary.total")}</span>
             <bdi className="whitespace-nowrap font-montserrat text-[26px] font-extrabold leading-none text-(--s-ink) tabular-nums">{total}</bdi>
           </div>
-          <SellerButton className="h-[52px] w-full text-[15px]" disabled={!canStart} aria-busy={busy || undefined} onClick={start}>
+          <SellerButton className="h-(--s-h-xl) w-full text-(length:--s-fs-sub)" disabled={!canStart} aria-busy={busy || undefined} onClick={start}>
             {busy ? (
               <>
                 <LoaderCircle className="animate-spin" aria-hidden />
@@ -603,7 +603,7 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-3 text-[13px] text-(--s-muted)">
       <span className="whitespace-nowrap">{label}</span>
-      <bdi className="whitespace-nowrap font-montserrat text-[13.5px] font-semibold text-(--s-text) tabular-nums">{value}</bdi>
+      <bdi className="whitespace-nowrap font-montserrat text-(length:--s-fs-md) font-semibold text-(--s-text) tabular-nums">{value}</bdi>
     </div>
   );
 }

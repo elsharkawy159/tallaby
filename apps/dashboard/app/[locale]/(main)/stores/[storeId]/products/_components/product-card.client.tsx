@@ -81,7 +81,7 @@ export function ProductPrice({ product }: { product: VendorProduct }) {
 
   return (
     <span className="flex flex-wrap items-baseline gap-x-1.5" dir="auto">
-      <b className="font-montserrat text-[17px] font-extrabold tabular-nums text-(--s-ink)">
+      <b className="font-montserrat text-(length:--s-fs-head) font-extrabold tabular-nums text-(--s-ink)">
         <Money value={effectivePrice(product)} locale={locale} unit={unit} />
       </b>
       {discounted && (
@@ -174,7 +174,7 @@ export function ProductCard({
       {...getRootProps({
         role: "article",
         className: cn(
-          "group relative flex flex-col overflow-hidden rounded-[20px] border border-(--s-line) bg-(--s-glass) shadow-(--s-shadow-card) transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-[3px] hover:shadow-(--s-shadow-card-hover)",
+          "group relative flex flex-col overflow-hidden rounded-(--s-r-row) border border-(--s-line) bg-(--s-glass) shadow-(--s-shadow-card) transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-[3px] hover:shadow-(--s-shadow-card-hover)",
           selected && "border-(--s-primary) shadow-[0_0_0_3px_var(--s-focus-soft)]",
           isDragActive && "border-(--s-primary) shadow-[0_0_0_3px_var(--s-focus-soft)]",
         ),
@@ -310,7 +310,7 @@ export function ProductPhoneRow({
         {image ? <Image src={image} alt="" fill sizes="48px" className="object-contain p-1" /> : null}
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <Link href={editHref} className="truncate text-[13.5px] font-bold text-(--s-text)">
+        <Link href={editHref} className="truncate text-(length:--s-fs-md) font-bold text-(--s-text)">
           {product.title}
         </Link>
         <span className="flex flex-wrap items-center justify-between gap-2">

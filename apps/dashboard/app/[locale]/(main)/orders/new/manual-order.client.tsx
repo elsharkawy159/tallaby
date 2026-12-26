@@ -193,7 +193,7 @@ export function ManualOrderForm({
     return (
       <SellerCard className="mx-auto w-full max-w-lg p-6 text-center">
         <h2 className="text-lg font-bold text-(--s-ink)">{t("linkReadyTitle", { number: link.orderNumber })}</h2>
-        <p className="mt-2 text-pretty text-[13.5px] text-(--s-muted)">{t("linkReadyBody")}</p>
+        <p className="mt-2 text-pretty text-(length:--s-fs-md) text-(--s-muted)">{t("linkReadyBody")}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           <SellerButton asChild variant="whatsapp">
             <a href={whatsapp} target="_blank" rel="noopener noreferrer">
@@ -236,7 +236,7 @@ export function ManualOrderForm({
                     <div className="size-11 shrink-0 rounded-xl bg-(--s-fill)" />
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 break-words text-[13.5px] font-semibold text-(--s-text)">{line.title}</p>
+                    <p className="line-clamp-2 break-words text-(length:--s-fs-md) font-semibold text-(--s-text)">{line.title}</p>
                     <p className="break-words text-xs text-(--s-subtle)">
                       {line.variantTitle ? `${line.variantTitle}: ` : ""}
                       <bdi>{money(Math.round(line.price * 100))}</bdi>
@@ -305,7 +305,7 @@ export function ManualOrderForm({
 
       <SellerCard className="sticky top-5 flex flex-col gap-4 p-5 max-[1020px]:static max-[720px]:p-4">
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-[13.5px] font-bold text-(--s-text)">{t("payment")}</legend>
+          <legend className="mb-2 text-(length:--s-fs-md) font-bold text-(--s-text)">{t("payment")}</legend>
           <OptionCards className="grid-cols-1">
             {(["cod", "paid"] as const).map((value) => (
               <OptionCard
@@ -392,7 +392,7 @@ const QUANTITY_RANGE = { min: 1, max: 99, fallback: 1 };
 /** 1–99, Arabic digits accepted; a cleared or half-typed field never sets 0 or NaN. */
 function QuantityInput({ label, value, onCommit }: { label: string; value: number; onCommit: (quantity: number) => void }) {
   const input = useWholeNumberInput(value, onCommit, QUANTITY_RANGE);
-  return <TextInput dir="ltr" aria-label={label} className="h-10 w-16 shrink-0 px-1 text-center font-montserrat" {...input} />;
+  return <TextInput dir="ltr" aria-label={label} className="h-(--s-h-md) w-16 shrink-0 px-1 text-center font-montserrat" {...input} />;
 }
 
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
@@ -454,7 +454,7 @@ function ProductSearch({
                   <button
                     type="button"
                     disabled={out}
-                    className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-3 rounded-[11px] p-2 text-start text-[13px] text-(--s-text) hover:bg-(--s-hover) disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex min-h-(--s-h-md) w-full cursor-pointer items-center justify-between gap-3 rounded-[11px] p-2 text-start text-[13px] text-(--s-text) hover:bg-(--s-hover) disabled:cursor-not-allowed disabled:opacity-50"
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => {
                       onPick(product, variant ?? undefined);
@@ -508,7 +508,7 @@ function CustomerSearch({ storeId, onPick }: { storeId: string; onPick: (custome
             <li key={customer.key}>
               <button
                 type="button"
-                className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-3 rounded-[11px] p-2 text-start text-[13px] text-(--s-text) hover:bg-(--s-hover)"
+                className="flex min-h-(--s-h-md) w-full cursor-pointer items-center justify-between gap-3 rounded-[11px] p-2 text-start text-[13px] text-(--s-text) hover:bg-(--s-hover)"
                 onClick={() => {
                   onPick(customer);
                   setQuery("");

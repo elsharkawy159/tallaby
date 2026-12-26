@@ -31,8 +31,8 @@ export default function DashboardLayout({
   return (
     // Seller profile + store link and the EGP rate for the sidebar, header and pages, as promises (never awaited here).
     <ShellProviders>
-      {/* .seller-shell switches on the design system (app/globals.css). Only this layout has it, so (builder) is untouched. */}
-      <div className="seller-shell flex min-h-screen w-full overflow-x-clip bg-background">
+      {/* .seller-shell switches on the design system and data-compact its desktop density (app/globals.css). Only this layout has data-compact, so (builder) and /login keep the roomy sizes. */}
+      <div data-compact className="seller-shell flex min-h-screen w-full overflow-x-clip bg-background">
         <Suspense fallback={<SidebarSkeleton />}>
           <GatedSidebar />
         </Suspense>

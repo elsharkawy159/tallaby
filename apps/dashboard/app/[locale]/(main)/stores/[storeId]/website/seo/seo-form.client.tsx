@@ -276,7 +276,7 @@ export function StoreSeoForm({
               <small dir="ltr" className="block truncate text-start font-montserrat text-[11px] font-medium uppercase text-(--s-subtle) rtl:text-end">
                 {storeHost}
               </small>
-              <b className="block truncate text-[13.5px] font-bold text-(--s-text)">{storeName}</b>
+              <b className="block truncate text-(length:--s-fs-md) font-bold text-(--s-text)">{storeName}</b>
             </div>
           </div>
         </div>

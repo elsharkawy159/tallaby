@@ -24,7 +24,7 @@ export default function MediaBuyersPage({ searchParams }: { searchParams: Promis
       <Suspense
         fallback={
           <>
-            <Skeleton className="h-16 rounded-[20px]" />
+            <Skeleton className="h-16 rounded-(--s-r-row)" />
             <ListCardSkeleton rows={3} />
           </>
         }

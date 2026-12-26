@@ -59,7 +59,7 @@ export function StoreAppSettings({
     // eslint-disable-next-line @next/next/no-img-element -- a small seller image preview
     <img src={iconUrl} alt="" className="size-full rounded-[inherit] bg-white object-contain p-1" />
   ) : (
-    <span className="font-montserrat text-[15px] font-extrabold">{appInitials(name)}</span>
+    <span className="font-montserrat text-(length:--s-fs-sub) font-extrabold">{appInitials(name)}</span>
   );
 
   return (

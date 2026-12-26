@@ -45,7 +45,27 @@ Motion: `--t-fast` (.15s), `--t-base` (.25s), `--t-slow` (.35s). `.sui-rise` is 
 
 Type: Noto Kufi Arabic and Montserrat are on `body`. Numbers, money, hosts and codes use `font-montserrat tabular-nums`; wrap LTR content in `<bdi dir="ltr">`.
 
-Sizes: page title 22–28px, card title 15.5px, section card title 16.5px, body 13–14px, captions 12–12.5px. Weights are 600 or 700. Radii: page card 24 (20 at ≤600), row list 20, option card 16, input 14, tile 12, icon button 11, everything clickable-and-small a full pill.
+Weights are 600 or 700 in code (`font-semibold`, `font-bold`); on desktop they show as 500 and 600.
+
+## Sizes (compact on desktop)
+
+The density of Shopify's admin (owner, 2026-12-26). Sizes are tokens in `app/globals.css` with two values. The compact one applies from 1021px with a mouse, on pages under `data-compact` (the `(main)` layout root). Phones, tablets, `/login`, `/signup`, `/roadmap` and the builder keep the roomy one. **Never write a control height, title size or card radius by hand:** use the token.
+
+| Token | Roomy | Compact | Use |
+|---|---|---|---|
+| `h-(--s-h-control)`, `h-(--s-h-field)` | 42, 46 | 32 | Buttons, filter pills, search / inputs and selects |
+| `h-(--s-h-md)`, `h-(--s-h-lg)` | 40, 44 | 32 | Smaller inputs, pagers, menu rows |
+| `h-(--s-h-sm)`, `h-(--s-h-xs)` | 36, 34 | 30, 28 | Small buttons, chips, icon buttons / the smallest |
+| `h-(--s-h-xl)` | 52 | 40 | The one big action of a page (top-up) |
+| `h-(--s-h-tab)`, `h-(--s-h-nav)` | 38 | 28, 30 | Tabs / sidebar rows |
+| `text-(length:--s-fs-page)` | 22–28 | 18 | Page title |
+| `--s-fs-head`, `--s-fs-section`, `--s-fs-card`, `--s-fs-sub` | 17, 16.5, 15.5, 15 | 15, 14, 14, 14 | Headings, section and card titles |
+| `--s-fs-lead`, `--s-fs-md` | 14.5, 13.5 | 13 | Page description / labels and body |
+| `--s-fs-kpi` | 28 | 20 | Headline numbers |
+| `rounded-(--s-r-card)`, `-row`, `-field` | 24, 20, 14 | 16, 12, 10 | Cards / row lists / inputs |
+| `--s-pad-page`, `--s-pad-card`, `--s-gap-page` | 28, 22, 20 | 20, 16, 16 | Page and card padding, space between sections |
+
+`text-sm`, `text-base`, `text-lg`, `rounded-xl` and the like shrink on desktop too. Captions are 12–12.5px everywhere. Everything clickable-and-small is a full pill.
 
 ## Primitives
 
@@ -60,8 +80,8 @@ All from `@/components/seller-ui`.
 | `SectionCard` | `<SectionCard icon={Truck} title="…" description="…" action={<Toggle/>}>…</SectionCard>` for settings (`.sec`/`.shd`). |
 | `TwoColumns` | Two equal columns, one at ≤860px (`.g2c`). |
 | `IconTile` | `<IconTile icon={Star} tone="accent" />`. Tones: primary, accent, success, danger, info, solid, neutral. |
-| `SellerButton` | `variant`: amber (one main action per screen), solid, outline, whatsapp, danger, mini. `size`: default 42, sm 36, xs 34 (40 on phones). `asChild` to style a `Link`. |
-| `IconButton` | `<IconButton aria-label="…"><X /></IconButton>`, 36px, 40 on phones. |
+| `SellerButton` | `variant`: amber (one main action per screen), solid, outline, whatsapp, danger, mini. `size`: default, sm, xs: 32, 30 and 28px on desktop (42, 40 and 40 on phones). `asChild` to style a `Link`. |
+| `IconButton` | `<IconButton aria-label="…"><X /></IconButton>`, 30px on desktop, 40 on phones. |
 | `TextAction` | Quiet "see all": `<TextAction asChild><Link…>…</Link></TextAction>`. |
 | `PageTabs` | `<PageTabs tabs={[{ key, label, icon, href }]} />` for links, or `value` + `onChange` for buttons. Sticky under the top bar; scrolls sideways on phones. |
 | `Field` | `<Field label="…" hint="…" note="…" error="…" htmlFor="x"><TextInput id="x" /></Field>` |

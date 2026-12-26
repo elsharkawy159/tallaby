@@ -56,11 +56,11 @@ function EntryRow({
           type="button"
           aria-expanded={open}
           onClick={onToggle}
-          className="flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-xl px-1.5 text-start focus-visible:outline-2 focus-visible:outline-(--s-primary)"
+          className="flex min-h-(--s-h-md) min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-xl px-1.5 text-start focus-visible:outline-2 focus-visible:outline-(--s-primary)"
         >
           <Icon aria-hidden className="size-4 shrink-0 text-(--s-subtle)" />
           <span className="min-w-0 flex-1">
-            <b dir="auto" className="block truncate text-[13.5px] font-semibold text-(--s-ink) [text-align:match-parent]">
+            <b dir="auto" className="block truncate text-(length:--s-fs-md) font-semibold text-(--s-ink) [text-align:match-parent]">
               {title}
             </b>
             {note && <small className="block truncate text-xs text-(--s-faint)">{note}</small>}
@@ -234,7 +234,7 @@ function MenuItemFields({ item, onChange }: { item: ChromeMenuItem; onChange: (i
           <Field label={t("types.category")} htmlFor={`cat-${item.id}`}>
             <NativeSelect
               id={`cat-${item.id}`}
-              className="h-11"
+              className="h-(--s-h-lg)"
               disabled={disabled}
               value={item.categoryId}
               onChange={(event) => {
@@ -257,7 +257,7 @@ function MenuItemFields({ item, onChange }: { item: ChromeMenuItem; onChange: (i
         <Field label={t("types.brand")} htmlFor={`brand-${item.id}`}>
           <NativeSelect
             id={`brand-${item.id}`}
-            className="h-11"
+            className="h-(--s-h-lg)"
             disabled={disabled}
             value={item.brandId}
             onChange={(event) => {
@@ -379,7 +379,7 @@ function CountField({ label, value, onChange }: { label: string; value: number; 
         <Columns3 aria-hidden className="size-4 text-(--s-subtle)" />
         {label}
       </span>
-      <NativeSelect aria-label={label} className="h-10 w-24" disabled={disabled} value={value} onChange={(event) => onChange(Number(event.target.value))}>
+      <NativeSelect aria-label={label} className="h-(--s-h-md) w-24" disabled={disabled} value={value} onChange={(event) => onChange(Number(event.target.value))}>
         {Array.from({ length: COLUMN_LIMIT.max }, (_, i) => i + COLUMN_LIMIT.min).map((count) => (
           <option key={count} value={count}>
             {count}

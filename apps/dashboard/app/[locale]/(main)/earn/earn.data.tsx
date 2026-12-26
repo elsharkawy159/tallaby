@@ -113,7 +113,7 @@ export async function EarnSection({ sellerId }: { sellerId: string }) {
           </div>
           {overview.payouts.length > 0 && (
             <div className="flex flex-col gap-2">
-              <p className="text-[13.5px] font-bold text-(--s-text)">{t("payouts.title")}</p>
+              <p className="text-(length:--s-fs-md) font-bold text-(--s-text)">{t("payouts.title")}</p>
               <Rows>
                 {overview.payouts.map((p) => (
                   <PayoutRow key={p.id} payout={p} locale={locale} t={t} />

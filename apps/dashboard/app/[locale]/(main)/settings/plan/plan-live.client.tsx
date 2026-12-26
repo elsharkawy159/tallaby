@@ -195,7 +195,7 @@ export function PlanLive(props: PlanLiveProps) {
       <SellerCard className="p-[22px] max-[720px]:p-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
-            <h2 className="text-[16.5px] font-bold text-(--s-ink)">{t("creditsTitle")}</h2>
+            <h2 className="text-(length:--s-fs-section) font-bold text-(--s-ink)">{t("creditsTitle")}</h2>
             <p className="mt-0.5 text-pretty text-[13px] text-(--s-subtle)">{t("creditsHelp")}</p>
           </div>
           <p className="font-montserrat text-[28px] font-extrabold leading-none text-(--s-ink) tabular-nums">{formatNumber(credits.total, locale)}</p>
@@ -227,7 +227,7 @@ export function PlanLive(props: PlanLiveProps) {
         )}
 
         <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-(--s-line-soft) pt-5">
-          <div className="inline-flex h-11 items-stretch overflow-hidden rounded-[14px] border-[1.5px] border-(--s-field) bg-(--s-surface)">
+          <div className="inline-flex h-(--s-h-lg) items-stretch overflow-hidden rounded-(--s-r-field) border-[1.5px] border-(--s-field) bg-(--s-surface)">
             <button
               type="button"
               aria-label={t("fewerPacks")}

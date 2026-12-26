@@ -245,7 +245,7 @@ export function DescribeZonesSheet({
 
 function Notice({ children }: { children: React.ReactNode }) {
   return (
-    <p className="flex items-start gap-2 rounded-[14px] bg-accent-soft px-3 py-2.5 text-[12.5px] leading-[1.7] text-accent-ink">
+    <p className="flex items-start gap-2 rounded-(--s-r-field) bg-accent-soft px-3 py-2.5 text-[12.5px] leading-[1.7] text-accent-ink">
       <AlertTriangle className="mt-0.5 size-4 shrink-0" />
       <span className="min-w-0 break-words">{children}</span>
     </p>

@@ -367,7 +367,7 @@ export function FaviconField({
 /** The design's upload row (`.up`): image, title, hint and small actions. */
 function UploadRow({ media, title, hint, children }: { media: ReactNode; title: string; hint: string; children: ReactNode }) {
   return (
-    <div className="flex items-center gap-4 rounded-[20px] border border-(--s-line) bg-(--s-surface) p-3.5">
+    <div className="flex items-center gap-4 rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface) p-3.5">
       {media}
       <div className="min-w-0 flex-1">
         <b className="block text-sm font-bold text-(--s-ink)">{title}</b>

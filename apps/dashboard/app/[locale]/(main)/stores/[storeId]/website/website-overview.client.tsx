@@ -286,7 +286,7 @@ export function WebsiteOverview({ data }: { data: WebsiteOverviewData }) {
           </div>
 
           {next ? (
-            <div className="flex flex-wrap items-center gap-3.5 rounded-[20px] border border-accent/30 bg-accent-soft px-4 py-3.5">
+            <div className="flex flex-wrap items-center gap-3.5 rounded-(--s-r-row) border border-accent/30 bg-accent-soft px-4 py-3.5">
               <IconTile icon={next === "template" ? LayoutTemplate : UploadCloud} tone="accent" className="bg-(--s-surface)" />
               <div className="min-w-[180px] flex-1">
                 <b className="block text-sm font-bold text-(--s-ink)">{nextTitle}</b>
@@ -339,7 +339,7 @@ export function WebsiteOverview({ data }: { data: WebsiteOverviewData }) {
           ) : null}
 
           <div className="flex flex-wrap gap-2 max-[720px]:[&>*]:flex-1">
-            <SellerButton asChild variant="solid" className="h-[46px]">
+            <SellerButton asChild variant="solid" className="h-(--s-h-field)">
               <Link href={`${base}/editor`}>
                 <Pencil aria-hidden />
                 {t("edit")}
@@ -347,7 +347,7 @@ export function WebsiteOverview({ data }: { data: WebsiteOverviewData }) {
             </SellerButton>
             <SellerButton
               variant="outline"
-              className="h-[46px]"
+              className="h-(--s-h-field)"
               onClick={preview.open}
               disabled={!data.previewEnabled || preview.opening || data.readOnly}
               title={data.previewEnabled ? undefined : t("previewUnavailable")}
@@ -360,7 +360,7 @@ export function WebsiteOverview({ data }: { data: WebsiteOverviewData }) {
           <div className="mt-auto flex flex-col gap-3 border-t border-(--s-line-soft) pt-4">
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">
-                <p id="website-live-label" className="text-[13.5px] font-bold text-(--s-text)">
+                <p id="website-live-label" className="text-(length:--s-fs-md) font-bold text-(--s-text)">
                   {t("visibility")}
                 </p>
                 <p id="website-live-hint" className="text-pretty text-[12.5px] text-(--s-subtle)">
@@ -404,7 +404,7 @@ export function WebsiteOverview({ data }: { data: WebsiteOverviewData }) {
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-3 border-s border-(--s-line) bg-linear-[160deg,var(--s-fill),var(--s-surface-2)] px-[22px] pt-5 max-[1180px]:border-s-0 max-[1180px]:border-t max-[720px]:px-3.5 max-[720px]:pt-3.5">
+        <div className="flex min-w-0 flex-col gap-3 border-s border-(--s-line) bg-linear-[160deg,var(--s-fill),var(--s-surface-2)] px-(--s-pad-card) pt-5 max-[1180px]:border-s-0 max-[1180px]:border-t max-[720px]:px-3.5 max-[720px]:pt-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <b className="text-[13px] font-bold text-(--s-text)">{t("thumbnail")}</b>
             <Segmented
@@ -423,7 +423,7 @@ export function WebsiteOverview({ data }: { data: WebsiteOverviewData }) {
 
       <div className="grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] items-start gap-4 max-[1180px]:grid-cols-1">
         <SellerCard aria-labelledby="website-links" className="sui-rise flex flex-col gap-[18px] px-6 pb-6 pt-[22px] [animation-delay:.1s] max-[720px]:px-4 max-[720px]:pb-5 max-[720px]:pt-[18px]">
-          <h2 id="website-links" className="text-[17px] font-bold text-(--s-ink)">
+          <h2 id="website-links" className="text-(length:--s-fs-head) font-bold text-(--s-ink)">
             {t("manage")}
           </h2>
           {LINK_GROUPS.map(({ group, links }) => (
@@ -436,7 +436,7 @@ export function WebsiteOverview({ data }: { data: WebsiteOverviewData }) {
                     href={`${base}/${path}`}
                     className="group flex items-center gap-3.5 rounded-[18px] border border-(--s-line) bg-(--s-surface) p-3.5 text-inherit no-underline transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-(--s-outline) hover:shadow-(--s-shadow-hover) motion-reduce:hover:translate-y-0"
                   >
-                    <IconTile icon={icon} className="size-11 rounded-[14px] transition-colors duration-200 group-hover:bg-(--s-primary) group-hover:text-(--s-solid-fg) [&_svg]:size-[19px]" />
+                    <IconTile icon={icon} className="size-11 rounded-(--s-r-field) transition-colors duration-200 group-hover:bg-(--s-primary) group-hover:text-(--s-solid-fg) [&_svg]:size-[19px]" />
                     <span className="min-w-0 flex-1">
                       <b className="flex items-center gap-1.5 text-sm font-bold text-(--s-ink)">
                         {t(`links.${key}.title`)}
@@ -457,18 +457,18 @@ export function WebsiteOverview({ data }: { data: WebsiteOverviewData }) {
         </SellerCard>
 
         <SellerCard aria-labelledby="website-revisions" className="sui-rise [animation-delay:.15s]">
-          <div className="px-[22px] pt-5 max-[600px]:px-4 max-[600px]:pt-4">
-            <h3 id="website-revisions" className="text-[15.5px] font-bold text-(--s-ink)">
+          <div className="px-(--s-pad-card) pt-5 max-[600px]:px-4 max-[600px]:pt-4">
+            <h3 id="website-revisions" className="text-(length:--s-fs-card) font-bold text-(--s-ink)">
               {t("revisions")}
             </h3>
             <p className="mt-0.5 text-pretty text-[12.5px] text-(--s-subtle)">{t("revisionsHint")}</p>
           </div>
           {data.revisions.length === 0 ? (
-            <p className="px-[22px] py-5 text-[13px] text-(--s-subtle) max-[600px]:px-4">{t("noRevisions")}</p>
+            <p className="px-(--s-pad-card) py-5 text-[13px] text-(--s-subtle) max-[600px]:px-4">{t("noRevisions")}</p>
           ) : (
             <ol className="flex flex-col px-4 pb-1.5 pt-3.5">
               {revisions.map((revision, index) => (
-                <li key={revision.id} className="group relative grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 rounded-[14px] px-2 py-2.5 transition-colors duration-150 hover:bg-(--s-tint)">
+                <li key={revision.id} className="group relative grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 rounded-(--s-r-field) px-2 py-2.5 transition-colors duration-150 hover:bg-(--s-tint)">
                   {index < revisions.length - 1 && <span aria-hidden className="absolute -bottom-2.5 start-[23px] top-[42px] w-[1.5px] bg-(--s-line)" />}
                   <span
                     aria-hidden
@@ -480,7 +480,7 @@ export function WebsiteOverview({ data }: { data: WebsiteOverviewData }) {
                     {revision.revisionNumber}
                   </span>
                   <div className="min-w-0">
-                    <b className="flex flex-wrap items-center gap-2 text-[13.5px] font-bold text-(--s-text)">
+                    <b className="flex flex-wrap items-center gap-2 text-(length:--s-fs-md) font-bold text-(--s-text)">
                       {t("version", { number: revision.revisionNumber })}
                       {revision.isLive && <Tag tone="success">{t("live")}</Tag>}
                     </b>
@@ -569,7 +569,7 @@ function LiveFrame({ url, hostname, device, title }: { url: string; hostname: st
         device === "mobile" ? "max-w-[260px]" : "max-w-full",
       )}
     >
-      <div dir="ltr" className="flex h-9 shrink-0 items-center gap-2 border-b border-(--s-line-soft) bg-(--s-surface-2) px-3">
+      <div dir="ltr" className="flex h-(--s-h-sm) shrink-0 items-center gap-2 border-b border-(--s-line-soft) bg-(--s-surface-2) px-3">
         <i className="size-[9px] shrink-0 rounded-full bg-(--s-field-strong)" />
         <i className="size-[9px] shrink-0 rounded-full bg-(--s-field-strong)" />
         <i className="size-[9px] shrink-0 rounded-full bg-(--s-field-strong)" />

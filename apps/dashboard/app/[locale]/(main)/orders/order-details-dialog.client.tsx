@@ -204,7 +204,7 @@ export function OrderDetailsDialog({
             </header>
 
             <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-5 max-[720px]:px-[18px] max-[720px]:py-4">
-              <div className="flex flex-col gap-3 rounded-[20px] bg-(--s-tint) p-4">
+              <div className="flex flex-col gap-3 rounded-(--s-r-row) bg-(--s-tint) p-4">
                 <ProgressTrack order={order} />
                 {order.flow.stage === "failed" && order.failureReason && (
                   <p className="break-words text-center text-[13px] font-medium text-destructive">
@@ -256,13 +256,13 @@ export function OrderDetailsDialog({
                                 href={line.productUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-start gap-1 text-[13.5px] font-semibold text-(--s-text) hover:underline"
+                                className="inline-flex items-start gap-1 text-(length:--s-fs-md) font-semibold text-(--s-text) hover:underline"
                               >
                                 <span className="line-clamp-2 break-words">{line.productName}</span>
                                 <ExternalLink className="mt-1 size-3.5 shrink-0 opacity-60" aria-hidden />
                               </a>
                             ) : (
-                              <span className="line-clamp-2 break-words text-[13.5px] font-semibold text-(--s-text)">{line.productName}</span>
+                              <span className="line-clamp-2 break-words text-(length:--s-fs-md) font-semibold text-(--s-text)">{line.productName}</span>
                             )}
                             {line.variantName && <div className="text-xs text-(--s-subtle)">{line.variantName}</div>}
                             {/* A bundle's items as sold (0188, F-07f): units to pack for the whole line. */}

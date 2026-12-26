@@ -85,7 +85,7 @@ export function ProductTrash({
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <label className="flex min-h-10 cursor-pointer items-center gap-2 text-[13px] font-semibold text-(--s-muted)">
+            <label className="flex min-h-(--s-h-md) cursor-pointer items-center gap-2 text-[13px] font-semibold text-(--s-muted)">
               <Checkbox
                 checked={allSelected ? true : visibleSelected.length > 0 ? "indeterminate" : false}
                 onCheckedChange={(value) => setSelected(value === true ? new Set(items.map((p) => p.id)) : new Set())}

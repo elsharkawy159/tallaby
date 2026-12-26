@@ -26,12 +26,12 @@ export async function SetupHomeData({ snapshot }: { snapshot: HomeSnapshot }) {
 
   return (
     <section id={SETUP_STEPS_ID} aria-labelledby="setup-home-title" className="sui-rise scroll-mt-24 flex flex-col gap-4 [animation-delay:.05s]">
-      <div className="relative flex items-center gap-4 overflow-hidden rounded-[24px] bg-(--s-setup) px-6 py-5 text-white before:pointer-events-none before:absolute before:inset-x-[40%_-10%] before:-top-[60%] before:h-[160%] before:bg-[radial-gradient(50%_50%_at_50%_30%,rgb(253_173_40/0.2),transparent_70%)] max-[600px]:px-4 max-[600px]:py-4">
+      <div className="relative flex items-center gap-4 overflow-hidden rounded-(--s-r-card) bg-(--s-setup) px-6 py-5 text-white before:pointer-events-none before:absolute before:inset-x-[40%_-10%] before:-top-[60%] before:h-[160%] before:bg-[radial-gradient(50%_50%_at_50%_30%,rgb(253_173_40/0.2),transparent_70%)] max-[600px]:px-4 max-[600px]:py-4">
         <div className="relative min-w-0 flex-1">
           <h2 id="setup-home-title" className="text-lg font-bold leading-[1.45] text-white">
             {t("title")}
           </h2>
-          <p className="text-pretty text-[13.5px] text-[#c6d8dc]">{t("description")}</p>
+          <p className="text-pretty text-(length:--s-fs-md) text-[#c6d8dc]">{t("description")}</p>
           <div className="mt-3">
             <SetupProgress done={doneCount} total={required.length} label={tSetup("progress")} />
           </div>
@@ -59,7 +59,7 @@ export async function SetupHomeData({ snapshot }: { snapshot: HomeSnapshot }) {
                   ) : (
                     <span
                       className={cn(
-                        "grid size-11 place-items-center rounded-[14px] bg-(--s-fill) text-(--s-ink) [&_svg]:size-5",
+                        "grid size-11 place-items-center rounded-(--s-r-field) bg-(--s-fill) text-(--s-ink) [&_svg]:size-5",
                         next && "bg-accent-soft text-accent-ink",
                         step.done && "bg-success-soft text-success",
                       )}
@@ -82,7 +82,7 @@ export async function SetupHomeData({ snapshot }: { snapshot: HomeSnapshot }) {
                     </span>
                   )}
                 </div>
-                <h3 className="text-[15px] font-bold leading-normal text-(--s-ink)">
+                <h3 className="text-(length:--s-fs-sub) font-bold leading-normal text-(--s-ink)">
                   {tSetup(copy.title)}
                   {step.optional && (
                     <span className="ms-1.5 inline-block rounded-full bg-(--s-fill) px-2 py-px align-middle text-[11px] font-bold text-(--s-muted)">
@@ -125,7 +125,7 @@ export async function SetupHomeData({ snapshot }: { snapshot: HomeSnapshot }) {
               <Link
                 href={step.href}
                 aria-label={`${tSetup(`tasks.${step.key}.title`)}: ${tSetup(`tasks.${step.key}.cta`)}`}
-                className="absolute inset-0 z-[1] rounded-[24px] max-[600px]:rounded-[20px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="absolute inset-0 z-[1] rounded-(--s-r-card) max-[600px]:rounded-[20px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               />
               {card}
             </li>

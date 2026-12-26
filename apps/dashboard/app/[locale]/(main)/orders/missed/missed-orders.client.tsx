@@ -309,10 +309,10 @@ function TemplateDialog({
       description={t("description")}
       footer={
         <>
-          <SellerButton variant="outline" className="h-auto min-h-[42px] min-w-0 shrink whitespace-normal py-1.5 leading-tight" disabled={saving} onClick={() => save(null)}>
+          <SellerButton variant="outline" className="h-auto min-h-(--s-h-control) min-w-0 shrink whitespace-normal py-1.5 leading-tight" disabled={saving} onClick={() => save(null)}>
             {t("useDefault")}
           </SellerButton>
-          <SellerButton variant="solid" className="h-auto min-h-[42px] min-w-0 shrink whitespace-normal py-1.5 leading-tight" disabled={saving || !text.trim()} onClick={() => save(text)}>
+          <SellerButton variant="solid" className="h-auto min-h-(--s-h-control) min-w-0 shrink whitespace-normal py-1.5 leading-tight" disabled={saving || !text.trim()} onClick={() => save(text)}>
             {t("save")}
           </SellerButton>
         </>

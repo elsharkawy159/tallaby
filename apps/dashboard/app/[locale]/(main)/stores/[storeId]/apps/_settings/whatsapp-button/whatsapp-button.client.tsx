@@ -128,7 +128,7 @@ export function WhatsAppButtonApp({
       <SellerCard className="flex flex-wrap items-center gap-4 px-6 py-5 max-[720px]:px-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <b className="text-[15px] text-(--s-ink)">{t("install.title")}</b>
+            <b className="text-(length:--s-fs-sub) text-(--s-ink)">{t("install.title")}</b>
             {installed ? <StatusBadge tone="success">{t("install.on")}</StatusBadge> : <Tag>{t("install.off")}</Tag>}
           </div>
           <p className="mt-1 text-pretty text-[13px] text-(--s-subtle)">{installed ? t("install.onBody") : t("install.offBody")}</p>
@@ -299,7 +299,7 @@ export function WhatsAppButtonApp({
               onCheckedChange={(value) => set("showOnCart", value)}
               label={
                 <span className="flex flex-col">
-                  <b className="text-[13.5px] text-(--s-ink)">{t("showOnCart.label")}</b>
+                  <b className="text-(length:--s-fs-md) text-(--s-ink)">{t("showOnCart.label")}</b>
                   <small className="text-xs text-(--s-subtle)">{t("showOnCart.note")}</small>
                 </span>
               }
@@ -308,7 +308,7 @@ export function WhatsAppButtonApp({
 
           <div className="flex flex-col gap-2 min-[861px]:sticky min-[861px]:top-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[13.5px] font-bold text-(--s-text)">{t("preview.title")}</span>
+              <span className="text-(length:--s-fs-md) font-bold text-(--s-text)">{t("preview.title")}</span>
               <Segmented
                 label={t("preview.title")}
                 value={device}
@@ -348,7 +348,7 @@ function ButtonPreview({ settings, device }: { settings: Settings; device: Previ
   const bottom = (mobile ? settings.offsetMobile : settings.offsetDesktop) * scale;
 
   return (
-    <div className={cn("flex justify-center rounded-[20px] border border-(--s-line) bg-(--s-tint) p-4", mobile ? "py-5" : "")}>
+    <div className={cn("flex justify-center rounded-(--s-r-row) border border-(--s-line) bg-(--s-tint) p-4", mobile ? "py-5" : "")}>
       <div
         aria-hidden
         className={cn(

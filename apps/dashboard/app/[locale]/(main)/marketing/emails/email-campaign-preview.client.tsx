@@ -149,7 +149,7 @@ export function EmailCampaignPreview({
           {failed ? (
             <>
               {t(html ? "preview.failedKept" : "preview.failed")}{" "}
-              <TextAction type="button" className="min-h-10" onClick={retry}>
+              <TextAction type="button" className="min-h-(--s-h-md)" onClick={retry}>
                 {t("preview.retry")}
               </TextAction>
             </>

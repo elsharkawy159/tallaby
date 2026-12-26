@@ -168,16 +168,16 @@ export function FaqBrowser({ topics }: { topics: FaqTopicView[] }) {
           {visible.map((topic) => (
             <div key={topic.key}>
               <h3 className="mb-1.5 text-xs font-bold text-(--s-faint)">{topic.title}</h3>
-              <div className="rounded-[20px] border border-(--s-line) bg-(--s-surface) px-4">
+              <div className="rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface) px-4">
                 {topic.faqs.map((faq) => (
                   <AccordionItem key={faq.key} value={faq.key} className="border-(--s-line-soft) last:border-b-0">
                     <AccordionTrigger className="rounded-none bg-transparent px-0 text-start text-[14px] font-bold text-(--s-text)">{faq.question}</AccordionTrigger>
                     <AccordionContent>
-                      <p className="max-w-[68ch] text-pretty text-[13.5px] leading-[1.8] text-(--s-muted)">{faq.answer}</p>
+                      <p className="max-w-[68ch] text-pretty text-(length:--s-fs-md) leading-[1.8] text-(--s-muted)">{faq.answer}</p>
                       {faq.link && (
                         <Link
                           href={faq.link.href}
-                          className="mt-3 inline-flex min-h-10 items-center gap-1 text-[13px] font-bold text-(--s-link) underline-offset-4 hover:underline"
+                          className="mt-3 inline-flex min-h-(--s-h-md) items-center gap-1 text-[13px] font-bold text-(--s-link) underline-offset-4 hover:underline"
                         >
                           {faq.link.label}
                           <ArrowUpRight className="size-3.5 rtl:-scale-x-100" aria-hidden />

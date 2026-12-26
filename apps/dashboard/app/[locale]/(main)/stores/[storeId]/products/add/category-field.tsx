@@ -221,7 +221,7 @@ export function CategoryField({ categories }: CategoryFieldProps) {
       </FieldLabel>
 
       {/* Holds the field's place while the box is lifted into the phone sheet. */}
-      <div className="relative min-h-11">
+      <div className="relative min-h-(--s-h-lg)">
         <div
           className={cn(
             sheet &&
@@ -244,7 +244,7 @@ export function CategoryField({ categories }: CategoryFieldProps) {
           )}
           <div
             className={cn(
-              "flex h-11 items-center rounded-[10px] border bg-card transition-[border-color,box-shadow]",
+              "flex h-(--s-h-lg) items-center rounded-[10px] border bg-card transition-[border-color,box-shadow]",
               open ? "border-primary ring-[3px] ring-primary/20" : "border-input hover:border-faint",
               error && !open && "border-destructive",
               sheet && "h-12 shrink-0"

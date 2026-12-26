@@ -104,7 +104,7 @@ export function HeardAboutUsDialog({ show }: { show: boolean }) {
                 aria-pressed={selected}
                 onClick={() => setSource(value)}
                 className={cn(
-                  "inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors outline-none",
+                  "inline-flex h-(--s-h-md) items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors outline-none",
                   "focus-visible:ring-ring/50 focus-visible:ring-[3px]",
                   selected
                     ? "border-primary bg-primary text-primary-foreground"

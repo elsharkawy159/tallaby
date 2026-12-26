@@ -111,7 +111,7 @@ export function MediaBuyerCardView({ card }: { card: MediaBuyerCard }) {
           {card.photoUrl ? <Image src={card.photoUrl} alt="" fill sizes="56px" className="object-cover" unoptimized /> : <span aria-hidden>{initialsOf(card.displayName)}</span>}
         </span>
         <div className="min-w-0">
-          <b className="block truncate text-[15px] font-bold text-(--s-ink)">{card.displayName}</b>
+          <b className="block truncate text-(length:--s-fs-sub) font-bold text-(--s-ink)">{card.displayName}</b>
           <small className="text-[12.5px] text-(--s-subtle)">{t("card.years", { count: card.yearsExperience })}</small>
         </div>
       </div>

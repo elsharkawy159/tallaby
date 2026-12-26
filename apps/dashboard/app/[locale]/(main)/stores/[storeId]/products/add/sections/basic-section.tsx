@@ -244,7 +244,7 @@ function SlugLine({
     return (
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center gap-1.5" dir="ltr">
-          <div className="flex h-10 min-w-0 flex-1 items-stretch overflow-hidden rounded-[10px] border border-primary bg-card ring-[3px] ring-primary/20">
+          <div className="flex h-(--s-h-md) min-w-0 flex-1 items-stretch overflow-hidden rounded-[10px] border border-primary bg-card ring-[3px] ring-primary/20">
             <span
               className="flex max-w-[55%] shrink items-center truncate bg-muted ps-3 pe-1 font-sans text-[13px] text-muted-foreground select-none sm:max-w-[60%]"
               title={prefix}

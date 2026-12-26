@@ -215,7 +215,7 @@ export function StoreCheckoutSettingsForm({
           />
 
           {/* What the customer sees under "Order details", from the unsaved edits. */}
-          <div className="flex flex-col gap-2.5 rounded-[20px] border border-(--s-line) bg-(--s-tint) p-4">
+          <div className="flex flex-col gap-2.5 rounded-(--s-r-row) border border-(--s-line) bg-(--s-tint) p-4">
             <small className="flex items-center gap-1.5 text-xs font-bold text-(--s-subtle)">
               <Eye className="size-3.5" aria-hidden />
               {t("previewTitle")}
@@ -279,7 +279,7 @@ export function StoreCheckoutSettingsForm({
           </div>
 
           {/* The page as the customer gets it, without a real order number. */}
-          <div aria-hidden className="flex flex-col items-center gap-2 rounded-[20px] border border-(--s-line) bg-(--s-tint) p-[18px] text-center">
+          <div aria-hidden className="flex flex-col items-center gap-2 rounded-(--s-r-row) border border-(--s-line) bg-(--s-tint) p-[18px] text-center">
             <span className="grid size-[46px] place-items-center rounded-full bg-success-soft text-success">
               <Check className="size-[22px]" />
             </span>

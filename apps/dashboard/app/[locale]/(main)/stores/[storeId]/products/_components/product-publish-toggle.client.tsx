@@ -132,7 +132,7 @@ export function ProductPublishSwitch({
   const control = (
     <label
       className={cn(
-        "inline-flex min-h-10 cursor-pointer select-none items-center gap-2 text-[12.5px] font-semibold text-(--s-muted)",
+        "inline-flex min-h-(--s-h-md) cursor-pointer select-none items-center gap-2 text-[12.5px] font-semibold text-(--s-muted)",
         isPublished && "text-success",
         !canToggle && "cursor-not-allowed text-destructive"
       )}

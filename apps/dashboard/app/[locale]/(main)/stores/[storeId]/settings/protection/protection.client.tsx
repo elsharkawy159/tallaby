@@ -100,7 +100,7 @@ export function BlockedCustomersSettings({
             onChange={(event) => setReason(event.target.value)}
           />
         </Field>
-        <SellerButton type="submit" variant="solid" className="h-[46px]" disabled={readOnly || isPending || !phone.trim()}>
+        <SellerButton type="submit" variant="solid" className="h-(--s-h-field)" disabled={readOnly || isPending || !phone.trim()}>
           {isPending && !busyId ? <LoaderCircle className="animate-spin" aria-hidden /> : <Ban aria-hidden />}
           {t("block")}
         </SellerButton>
@@ -108,7 +108,7 @@ export function BlockedCustomersSettings({
       <p className="text-pretty text-xs text-(--s-faint)">{t("hint")}</p>
 
       <div className="flex flex-col gap-2">
-        <h3 className="text-[13.5px] font-bold text-(--s-text)">{t("listTitle", { count: rows.length })}</h3>
+        <h3 className="text-(length:--s-fs-md) font-bold text-(--s-text)">{t("listTitle", { count: rows.length })}</h3>
         <Rows>
           {rows.length === 0 ? (
             <EmptyState icon={ShieldCheck} title={t("empty")} />

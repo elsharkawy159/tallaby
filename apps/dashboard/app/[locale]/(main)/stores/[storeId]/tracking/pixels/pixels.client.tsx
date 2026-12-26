@@ -150,7 +150,7 @@ function PixelCard({
                 setError(null);
               }}
             />
-            <SellerButton type="submit" variant="solid" className="h-[46px]" disabled={disabled || !value.trim()}>
+            <SellerButton type="submit" variant="solid" className="h-(--s-h-field)" disabled={disabled || !value.trim()}>
               {isPending ? <LoaderCircle className="animate-spin" aria-hidden /> : <Plus aria-hidden />}
               {t("add")}
             </SellerButton>

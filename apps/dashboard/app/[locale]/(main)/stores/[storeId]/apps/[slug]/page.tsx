@@ -79,7 +79,7 @@ async function AppDetailPageContent({ params }: { params: Promise<{ storeId: str
     <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-5 max-[900px]:grid-cols-1">
       <div className="flex min-w-0 flex-col gap-4 max-[900px]:order-2">
         <SellerCard className="flex flex-col gap-4 p-6 max-[600px]:p-4">
-          <p className="max-w-[68ch] text-pretty text-[14.5px] leading-[1.9] text-(--s-body)">{localize(manifest.description, locale)}</p>
+          <p className="max-w-[68ch] text-pretty text-(length:--s-fs-lead) leading-[1.9] text-(--s-body)">{localize(manifest.description, locale)}</p>
           {manifest.requires.map((id) => {
             const needed = getApp(id);
             return needed ? (
@@ -92,12 +92,12 @@ async function AppDetailPageContent({ params }: { params: Promise<{ storeId: str
 
         {manifest.highlights.length > 0 && (
           <SellerCard className="p-6 max-[600px]:p-4" aria-labelledby="app-does">
-            <h2 id="app-does" className="mb-3 text-[15.5px] font-bold text-(--s-ink)">
+            <h2 id="app-does" className="mb-3 text-(length:--s-fs-card) font-bold text-(--s-ink)">
               {t("detail.whatItDoes")}
             </h2>
             <ul className="flex flex-col gap-2.5">
               {manifest.highlights.map((line) => (
-                <li key={line.en} className="flex items-start gap-2.5 text-[13.5px] leading-[1.7] text-(--s-body)">
+                <li key={line.en} className="flex items-start gap-2.5 text-(length:--s-fs-md) leading-[1.7] text-(--s-body)">
                   <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-success-soft text-success">
                     <Check className="size-3 stroke-[3]" aria-hidden />
                   </span>
@@ -109,13 +109,13 @@ async function AppDetailPageContent({ params }: { params: Promise<{ storeId: str
         )}
 
         <SellerCard className="p-6 max-[600px]:p-4" aria-labelledby="app-start">
-          <h2 id="app-start" className="mb-3 flex items-center gap-2 text-[15.5px] font-bold text-(--s-ink)">
+          <h2 id="app-start" className="mb-3 flex items-center gap-2 text-(length:--s-fs-card) font-bold text-(--s-ink)">
             <Rocket className="size-4 text-(--s-primary)" aria-hidden />
             {tStart("start.title")}
           </h2>
           <ol className="flex flex-col gap-2.5">
             {startSteps.map((step, index) => (
-              <li key={step} className="flex items-start gap-2.5 text-[13.5px] leading-[1.7] text-(--s-body)">
+              <li key={step} className="flex items-start gap-2.5 text-(length:--s-fs-md) leading-[1.7] text-(--s-body)">
                 <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-(--s-surface-2) font-montserrat text-[11px] font-bold text-(--s-ink)">
                   {index + 1}
                 </span>
@@ -134,7 +134,7 @@ async function AppDetailPageContent({ params }: { params: Promise<{ storeId: str
 
         {manifest.surfaces.length > 0 && (
           <SellerCard className="p-6 max-[600px]:p-4" aria-labelledby="app-where">
-            <h2 id="app-where" className="mb-3 text-[15.5px] font-bold text-(--s-ink)">
+            <h2 id="app-where" className="mb-3 text-(length:--s-fs-card) font-bold text-(--s-ink)">
               {t("detail.worksOn")}
             </h2>
             <ul className="flex flex-wrap gap-2">
@@ -149,7 +149,7 @@ async function AppDetailPageContent({ params }: { params: Promise<{ storeId: str
 
         {manifest.screenshots.length > 0 && (
           <SellerCard className="p-6 max-[600px]:p-4" aria-labelledby="app-shots">
-            <h2 id="app-shots" className="mb-3 text-[15.5px] font-bold text-(--s-ink)">
+            <h2 id="app-shots" className="mb-3 text-(length:--s-fs-card) font-bold text-(--s-ink)">
               {t("detail.screenshots")}
             </h2>
             <div className="flex snap-x gap-3 overflow-x-auto pb-1">

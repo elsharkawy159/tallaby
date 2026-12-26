@@ -27,7 +27,7 @@ export async function AffiliateCard() {
     // Always dark, in both themes, like the /earn hero.
     <section
       aria-labelledby="affiliate-title"
-      className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 overflow-hidden rounded-[22px] bg-(--tallaby-teal-900) px-[22px] py-[18px] text-white max-[720px]:grid-cols-[auto_minmax(0,1fr)] max-[600px]:px-4"
+      className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 overflow-hidden rounded-[22px] bg-(--tallaby-teal-900) px-(--s-pad-card) py-[18px] text-white max-[720px]:grid-cols-[auto_minmax(0,1fr)] max-[600px]:px-4"
     >
       <span
         aria-hidden
@@ -45,7 +45,7 @@ export async function AffiliateCard() {
         </b>
       </div>
       <div className="relative min-w-0">
-        <h2 id="affiliate-title" className="text-[15px] font-bold">
+        <h2 id="affiliate-title" className="text-(length:--s-fs-sub) font-bold">
           {t("title")}
         </h2>
         <p className="text-pretty text-[13px] text-[#c6d8dc]">

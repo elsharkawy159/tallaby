@@ -10,11 +10,11 @@ export function ShippingSkeleton() {
       </div>
       <KpiGrid>
         {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-[132px] rounded-[24px]" />
+          <Skeleton key={i} className="h-[132px] rounded-(--s-r-card)" />
         ))}
       </KpiGrid>
       <Skeleton className="h-12 w-80 max-w-full rounded-full" />
-      <Skeleton className="h-80 w-full rounded-[24px]" />
+      <Skeleton className="h-80 w-full rounded-(--s-r-card)" />
     </>
   );
 }

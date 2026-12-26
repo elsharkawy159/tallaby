@@ -78,7 +78,7 @@ async function PlanContent({ searchParams }: { searchParams: Promise<SearchParam
         description={t("currentPlanDescription")}
       >
         <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between text-[13.5px]">
+          <div className="flex items-center justify-between text-(length:--s-fs-md)">
             <span className="flex items-center gap-2 font-bold text-(--s-text)">
               <Store className="size-4 text-(--s-subtle)" aria-hidden />
               {t("stores")}
@@ -111,7 +111,7 @@ async function PlanContent({ searchParams }: { searchParams: Promise<SearchParam
           })}
         </Rows>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] bg-(--s-tint) px-3.5 py-3 text-[13px] text-(--s-muted)">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-(--s-r-field) bg-(--s-tint) px-3.5 py-3 text-[13px] text-(--s-muted)">
           <span>{t("upgradesSoon")}</span>
           <SellerButton asChild variant="mini" size="xs">
             <Link href="/stores">{t("manageStores")}</Link>

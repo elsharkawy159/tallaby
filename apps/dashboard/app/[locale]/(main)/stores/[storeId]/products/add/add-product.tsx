@@ -824,7 +824,7 @@ function ClearDraftButton({
         <button
           type="button"
           className={cn(
-            "h-[42px] cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold text-destructive transition-colors duration-150 hover:bg-destructive-soft disabled:opacity-50 [&_svg]:size-4",
+            "h-(--s-h-control) cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold text-destructive transition-colors duration-150 hover:bg-destructive-soft disabled:opacity-50 [&_svg]:size-4",
             className,
           )}
           disabled={disabled}

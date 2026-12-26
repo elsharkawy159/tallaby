@@ -190,7 +190,7 @@ function CopyUrl({ label, url }: { label: string; url: string }) {
         aria-label={label}
         title={label}
         onFocus={(event) => event.currentTarget.select()}
-        className="h-9 min-w-0 flex-1 rounded-xl border-[1.5px] border-(--s-field) bg-(--s-surface-2) px-2.5 font-mono text-[11.5px] text-(--s-body) outline-none focus:border-(--s-primary) max-[600px]:h-10"
+        className="h-(--s-h-sm) min-w-0 flex-1 rounded-xl border-[1.5px] border-(--s-field) bg-(--s-surface-2) px-2.5 font-mono text-[11.5px] text-(--s-body) outline-none focus:border-(--s-primary) max-[600px]:h-10"
       />
       <SellerButton variant="mini" size="xs" onClick={copy}>
         {copied ? <Check aria-hidden /> : <Copy aria-hidden />}

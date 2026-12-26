@@ -125,7 +125,7 @@ export function SubdomainField<TFieldValues extends FieldValues>({
             <div
               dir="ltr"
               className={cn(
-                "flex h-11 items-center overflow-hidden rounded-lg border bg-background shadow-xs transition-[color,box-shadow]",
+                "flex h-(--s-h-lg) items-center overflow-hidden rounded-lg border bg-background shadow-xs transition-[color,box-shadow]",
                 "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
                 disabled && "opacity-50",
                 className,

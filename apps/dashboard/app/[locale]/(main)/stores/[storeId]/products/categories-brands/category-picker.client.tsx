@@ -64,7 +64,7 @@ export function CategoryPicker({
       key={rowId ?? NONE}
       value={rowId ?? NONE}
       onSelect={() => pick(rowId)}
-      className="min-h-10 rounded-[10px] px-2.5 text-start text-[13px] text-(--s-text) data-[selected=true]:bg-(--s-tint)"
+      className="min-h-(--s-h-md) rounded-[10px] px-2.5 text-start text-[13px] text-(--s-text) data-[selected=true]:bg-(--s-tint)"
     >
       <span className={cn("min-w-0 flex-1 break-words", muted && "text-(--s-muted)")}>{text}</span>
       {rowId === value && <Check aria-hidden className="size-4 shrink-0 text-(--s-primary)" />}
@@ -80,13 +80,13 @@ export function CategoryPicker({
         disabled={disabled}
         aria-expanded={open}
         onClick={() => toggle(!open)}
-        className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-[14px] border-[1.5px] border-(--s-field) bg-(--s-surface) px-3 py-2 text-start text-sm text-(--s-text) outline-none focus-visible:border-(--s-primary) focus-visible:shadow-[0_0_0_3px_var(--s-focus-soft)] disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex min-h-(--s-h-lg) w-full cursor-pointer items-center gap-2 rounded-(--s-r-field) border-[1.5px] border-(--s-field) bg-(--s-surface) px-3 py-2 text-start text-sm text-(--s-text) outline-none focus-visible:border-(--s-primary) focus-visible:shadow-[0_0_0_3px_var(--s-focus-soft)] disabled:cursor-not-allowed disabled:opacity-60"
       >
         <span className={cn("min-w-0 flex-1 break-words", !selected && "text-(--s-muted)")}>{shownLabel}</span>
         <ChevronsUpDown aria-hidden className="size-4 shrink-0 text-(--s-subtle)" />
       </button>
       {open && (
-        <Command shouldFilter={false} label={label} className="h-auto rounded-[14px] border border-(--s-line) bg-(--s-surface)">
+        <Command shouldFilter={false} label={label} className="h-auto rounded-(--s-r-field) border border-(--s-line) bg-(--s-surface)">
           {/* Focus here also moves through the list with the arrow keys. */}
           <CommandInput autoFocus value={query} onValueChange={setQuery} placeholder={t("search")} />
           <CommandList className="max-h-56 p-1">

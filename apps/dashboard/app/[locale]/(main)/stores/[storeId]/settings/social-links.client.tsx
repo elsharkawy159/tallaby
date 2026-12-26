@@ -140,7 +140,7 @@ export function StoreSocialLinksField({
                       if (el) inputs.current.set(row.platform, el);
                       else inputs.current.delete(row.platform);
                     }}
-                    className={cn("h-[42px] min-w-0 flex-1 font-montserrat rtl:text-end", error && "border-destructive")}
+                    className={cn("h-(--s-h-control) min-w-0 flex-1 font-montserrat rtl:text-end", error && "border-destructive")}
                     dir="ltr"
                     inputMode={platform.input === "phone" ? "text" : "url"}
                     placeholder={platform.placeholder}

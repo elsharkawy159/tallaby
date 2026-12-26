@@ -22,11 +22,11 @@ export function FormCardSkeleton({ rows = 3 }: { rows?: number }) {
   return (
     <SellerCard>
       <CardHeaderSkeleton />
-      <div className="flex flex-col gap-5 px-[22px] pb-6 pt-5 max-[600px]:px-4">
+      <div className="flex flex-col gap-5 px-(--s-pad-card) pb-6 pt-5 max-[600px]:px-4">
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="space-y-2">
             <Skeleton className="h-3.5 w-28" />
-            <Skeleton className="h-11 w-full rounded-xl" />
+            <Skeleton className="h-(--s-h-lg) w-full rounded-xl" />
           </div>
         ))}
       </div>
@@ -39,7 +39,7 @@ export function CardGridSkeleton({ cards = 6 }: { cards?: number }) {
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-3.5">
       {Array.from({ length: cards }, (_, i) => (
-        <Skeleton key={i} className="h-44 rounded-[24px] max-[600px]:rounded-[20px]" />
+        <Skeleton key={i} className="h-44 rounded-(--s-r-card) max-[600px]:rounded-[20px]" />
       ))}
     </div>
   );

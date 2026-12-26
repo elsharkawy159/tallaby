@@ -220,7 +220,7 @@ function StoreCard({ store, isSelected }: { store: StoreCardData; isSelected: bo
       <div className="flex items-start gap-3">
         <StoreLogo name={store.name} logoUrl={store.logoUrl} className="size-12 shrink-0 rounded-2xl border-(--s-line)" />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-[15.5px] font-bold leading-snug text-(--s-ink)">{store.name}</h2>
+          <h2 className="truncate text-(length:--s-fs-card) font-bold leading-snug text-(--s-ink)">{store.name}</h2>
           <bdi dir="ltr" className="block truncate font-montserrat text-[12.5px] text-(--s-subtle)">
             {host}
           </bdi>

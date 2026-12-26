@@ -43,7 +43,7 @@ export function OrderPaymentProof({ orderId }: { orderId: string }) {
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from a private bucket */}
         <img src={proof.url} alt={t("alt")} className="max-h-72 w-full object-contain" />
-        <span className="flex min-h-10 items-center justify-center gap-1.5 border-t border-(--s-line-soft) px-3 py-2 text-xs font-semibold text-(--s-link) group-hover:underline">
+        <span className="flex min-h-(--s-h-md) items-center justify-center gap-1.5 border-t border-(--s-line-soft) px-3 py-2 text-xs font-semibold text-(--s-link) group-hover:underline">
           <ExternalLink className="size-3.5" aria-hidden />
           {t("open")}
         </span>

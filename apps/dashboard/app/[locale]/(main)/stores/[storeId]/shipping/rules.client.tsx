@@ -193,7 +193,7 @@ export function ShippingRulesSection({
                 >
                   {handle}
                   <div className="flex min-w-0 flex-col gap-1">
-                    <p className="text-pretty text-[13.5px] font-semibold text-(--s-text)">
+                    <p className="text-pretty text-(length:--s-fs-md) font-semibold text-(--s-text)">
                       <span className="me-1.5 font-montserrat text-(--s-faint) tabular-nums">{index + 1}.</span>
                       <MoneyText locale={locale}>{sentenceOf(rule)}</MoneyText>
                     </p>
@@ -279,7 +279,7 @@ export function ShippingRulesSection({
                     setEditing({ rule: null, draft: toRuleDraft(input) });
                   }}
                 >
-                  <b className="text-[13.5px] font-bold text-(--s-ink)">{t(`templates.${template.key}`)}</b>
+                  <b className="text-(length:--s-fs-md) font-bold text-(--s-ink)">{t(`templates.${template.key}`)}</b>
                   <small className="text-pretty text-xs text-(--s-subtle)">
                     {template.key === "bulky_category" ? (
                       t("templates.pickCategories")

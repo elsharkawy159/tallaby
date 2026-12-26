@@ -129,8 +129,8 @@ export function OrderConfirmTemplateSettings({
         </Field>
         {/* A picture of WhatsApp, so it keeps WhatsApp's own colours in both themes. */}
         <div className="flex flex-col gap-2">
-          <span className="text-[13.5px] font-bold text-(--s-text)">{t("preview")}</span>
-          <div className="flex min-h-[220px] flex-col gap-2 rounded-[20px] bg-[#efeae2] p-3.5 dark:bg-[#0b141a]">
+          <span className="text-(length:--s-fs-md) font-bold text-(--s-text)">{t("preview")}</span>
+          <div className="flex min-h-[220px] flex-col gap-2 rounded-(--s-r-row) bg-[#efeae2] p-3.5 dark:bg-[#0b141a]">
             <div className="flex items-center gap-2.5 rounded-xl bg-white px-2.5 py-2 dark:bg-[#202c33]">
               <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-(--tallaby-teal-700) font-montserrat text-sm font-extrabold text-white">
                 {storeName.trim().charAt(0).toUpperCase()}

@@ -56,7 +56,7 @@ export function IndustryNichePicker({
               if (option) onIndustryChange(option);
             }}
           >
-            <SelectTrigger id="store-industry" className={cn(fieldClass, "!h-[46px]")}>
+            <SelectTrigger id="store-industry" className={cn(fieldClass, "!h-(--s-h-field)")}>
               <SelectValue placeholder={t("fields.industryPlaceholder")} />
             </SelectTrigger>
             <SelectContent>
@@ -75,7 +75,7 @@ export function IndustryNichePicker({
               disabled={disabled}
               onValueChange={(id) => onNicheChange(id === NO_NICHE ? "" : id)}
             >
-              <SelectTrigger id="store-niche" className={cn(fieldClass, "!h-[46px]")}>
+              <SelectTrigger id="store-niche" className={cn(fieldClass, "!h-(--s-h-field)")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

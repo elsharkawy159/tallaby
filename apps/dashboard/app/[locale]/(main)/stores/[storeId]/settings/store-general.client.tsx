@@ -330,7 +330,7 @@ export function StoreGeneralForm({
                             return (
                               <span
                                 key={code}
-                                className="inline-flex h-9 items-center gap-2 rounded-full border border-(--s-field) bg-(--s-surface) ps-3.5 pe-1.5 text-[13px] font-semibold text-(--s-text) max-[600px]:h-10"
+                                className="inline-flex h-(--s-h-sm) items-center gap-2 rounded-full border border-(--s-field) bg-(--s-surface) ps-3.5 pe-1.5 text-[13px] font-semibold text-(--s-text) max-[600px]:h-10"
                               >
                                 <span lang={code}>{name}</span>
                                 <StatusBadge tone={ready ? "success" : "warning"}>{t(ready ? "languages.ready" : "languages.preparing")}</StatusBadge>
@@ -390,7 +390,7 @@ export function StoreGeneralForm({
                       form.setValue("currencyLabel", STORE_CURRENCIES[value][0], { shouldDirty: true });
                     }}
                   >
-                    <SelectTrigger id="store-currency" className={cn(fieldClass, "!h-[46px]")}>
+                    <SelectTrigger id="store-currency" className={cn(fieldClass, "!h-(--s-h-field)")}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

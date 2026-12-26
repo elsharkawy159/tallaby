@@ -162,7 +162,7 @@ export function SubscribersView({ storeId, status, query, page, pageSize, result
       </div>
 
       {selected.size > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-[20px] border border-(--s-line) bg-(--s-tint) p-2.5 text-[13px]">
+        <div className="flex flex-wrap items-center gap-2 rounded-(--s-r-row) border border-(--s-line) bg-(--s-tint) p-2.5 text-[13px]">
           <span className="px-1 font-bold text-(--s-text)">{t("bulk.selected", { count: selected.size })}</span>
           {selectedRows.some((r) => r.status === "subscribed") && (
             <SellerButton type="button" size="xs" variant="mini" disabled={pending} onClick={() => run("unsubscribe", ids)}>
@@ -196,7 +196,7 @@ export function SubscribersView({ storeId, status, query, page, pageSize, result
           <EmptyCard title={t("empty.title")} body={t("empty.body")} />
         )
       ) : (
-        <ul className="overflow-hidden rounded-[20px] border border-(--s-line) bg-(--s-surface)">
+        <ul className="overflow-hidden rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface)">
           <li className="flex items-center gap-1 border-b border-(--s-line-soft) bg-(--s-surface-2) px-1.5 py-0.5 text-xs font-semibold text-(--s-subtle)">
             <label className="grid size-10 shrink-0 cursor-pointer place-items-center">
               <Checkbox
@@ -222,7 +222,7 @@ export function SubscribersView({ storeId, status, query, page, pageSize, result
                 />
               </label>
               <div className="min-w-0 flex-[1_1_180px]">
-                <bdi dir="ltr" className="block truncate text-[13.5px] font-bold text-(--s-text) rtl:text-end">
+                <bdi dir="ltr" className="block truncate text-(length:--s-fs-md) font-bold text-(--s-text) rtl:text-end">
                   {s.email ?? s.phone}
                 </bdi>
                 {(s.name || (s.email && s.phone)) && (

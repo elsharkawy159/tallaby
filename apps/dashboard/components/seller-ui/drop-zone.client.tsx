@@ -48,7 +48,7 @@ export function DropZone({
         take(event.dataTransfer.files);
       }}
       className={cn(
-        "flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[20px] border-[1.5px] border-dashed border-(--s-field-strong) bg-linear-[160deg,var(--s-tint),var(--s-surface)_70%] p-[26px] text-center text-[12.5px] text-(--s-subtle) transition-colors duration-150 hover:border-(--s-primary) has-focus-visible:outline-[3px] has-focus-visible:outline-offset-2 has-focus-visible:outline-(--s-focus) data-over:border-(--s-primary) data-over:bg-(--s-tint)",
+        "flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-(--s-r-row) border-[1.5px] border-dashed border-(--s-field-strong) bg-linear-[160deg,var(--s-tint),var(--s-surface)_70%] p-[26px] text-center text-[12.5px] text-(--s-subtle) transition-colors duration-150 hover:border-(--s-primary) has-focus-visible:outline-[3px] has-focus-visible:outline-offset-2 has-focus-visible:outline-(--s-focus) data-over:border-(--s-primary) data-over:bg-(--s-tint)",
         disabled && "pointer-events-none opacity-60",
         className,
       )}

@@ -9,10 +9,10 @@ export function CouponsSkeleton() {
       </div>
       <div className="flex gap-1.5 overflow-hidden">
         {Array.from({ length: 5 }).map((_, i) => (
-          <Skeleton key={i} className="h-10 w-24 shrink-0 rounded-full" />
+          <Skeleton key={i} className="h-(--s-h-md) w-24 shrink-0 rounded-full" />
         ))}
       </div>
-      <div className="flex flex-col gap-px overflow-hidden rounded-[20px] border border-(--s-line)">
+      <div className="flex flex-col gap-px overflow-hidden rounded-(--s-r-row) border border-(--s-line)">
         {Array.from({ length: 4 }).map((_, i) => (
           <div key={i} className="flex items-center gap-4 p-4">
             <Skeleton className="h-16 w-24 rounded-lg" />

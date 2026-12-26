@@ -18,7 +18,7 @@ export function ThemeToggle({ row = false, className }: { row?: boolean; classNa
       aria-label={t("toggleTheme")}
       className={cn(
         "flex shrink-0 cursor-pointer items-center text-(--s-subtle) transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink)",
-        row ? "min-h-10 gap-[11px] rounded-xl px-3 text-[13px] font-medium text-(--s-muted)" : "size-9 justify-center rounded-[11px]",
+        row ? "min-h-(--s-h-md) gap-[11px] rounded-xl px-3 text-[13px] font-medium text-(--s-muted)" : "size-9 justify-center rounded-[11px]",
         !row && className,
       )}
     >

@@ -305,7 +305,7 @@ export function OrderActions({
             </SellerButton>
             <SellerButton
               variant="solid"
-              className="h-auto min-h-[42px] min-w-0 shrink whitespace-normal py-1.5 leading-tight"
+              className="h-auto min-h-(--s-h-control) min-w-0 shrink whitespace-normal py-1.5 leading-tight"
               disabled={isPending || !short}
               onClick={() => short && run(short.action, { addMissingStock: true })}
             >

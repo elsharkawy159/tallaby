@@ -523,7 +523,7 @@ function PlanPicker({
 
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="mt-3">
-      <CollapsibleTrigger className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] bg-muted px-3 py-2.5 text-[13.5px] hover:bg-muted/70">
+      <CollapsibleTrigger className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] bg-muted px-3 py-2.5 text-(length:--s-fs-md) hover:bg-muted/70">
         <span>
           {t("plan")}: <b>{current ? localizedPlanName(current, locale) : t("choosePlan")}</b>
         </span>
@@ -630,7 +630,7 @@ function SellerDeliveryModeField({
 }
 
 const pillClass =
-  "h-9 min-w-0 cursor-pointer gap-1.5 rounded-full border bg-card px-3.5 text-[13.5px] font-normal data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground [&_svg]:size-3.5";
+  "h-(--s-h-sm) min-w-0 cursor-pointer gap-1.5 rounded-full border bg-card px-3.5 text-(length:--s-fs-md) font-normal data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground [&_svg]:size-3.5";
 
 function CoverageField({
   selected,

@@ -91,7 +91,7 @@ export function CouponProductPicker({ selectedIds, onChange, invalid }: Props) {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t("search")}
               aria-label={t("search")}
-              className={cn(fieldClass, "h-10 ps-9")}
+              className={cn(fieldClass, "h-(--s-h-md) ps-9")}
             />
           </div>
         )}

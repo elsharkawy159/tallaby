@@ -78,7 +78,7 @@ export function ToggleRow({ label, hint, checked, disabled, onChange }: { label:
   return (
     <div className="flex items-center justify-between gap-4">
       <span className="min-w-0">
-        <b className="block text-[13.5px] font-semibold text-(--s-text)">{label}</b>
+        <b className="block text-(length:--s-fs-md) font-semibold text-(--s-text)">{label}</b>
         {hint && <small className="block text-pretty text-xs text-(--s-faint)">{hint}</small>}
       </span>
       <Toggle aria-label={label} checked={checked} disabled={data.disabled || disabled} onCheckedChange={onChange} />
@@ -93,7 +93,7 @@ export function DeviceRow({ icon: Icon, label, shown, onChange }: { icon: Lucide
   return (
     <div className="flex items-center gap-3">
       <Icon aria-hidden className="size-[17px] shrink-0 text-(--s-subtle)" />
-      <b className="min-w-0 flex-1 text-[13.5px] font-semibold text-(--s-text)">{label}</b>
+      <b className="min-w-0 flex-1 text-(length:--s-fs-md) font-semibold text-(--s-text)">{label}</b>
       <span className="flex gap-1.5">
         {([["desktop", Monitor], ["mobile", Smartphone]] as const).map(([device, Device]) => (
           <button
@@ -104,7 +104,7 @@ export function DeviceRow({ icon: Icon, label, shown, onChange }: { icon: Lucide
             onClick={() => onChange(device, !shown[device])}
             title={t(`devices.${device}`)}
             aria-label={`${label}: ${t(`devices.${device}`)}`}
-            className="grid h-9 w-11 cursor-pointer place-items-center rounded-xl border-[1.5px] border-(--s-field) bg-(--s-surface) text-(--s-faint) transition-colors duration-150 hover:border-(--s-outline) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-primary) disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-(--s-primary) aria-pressed:bg-(--s-tint) aria-pressed:text-(--s-primary) max-[600px]:h-10"
+            className="grid h-(--s-h-sm) w-11 cursor-pointer place-items-center rounded-xl border-[1.5px] border-(--s-field) bg-(--s-surface) text-(--s-faint) transition-colors duration-150 hover:border-(--s-outline) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-primary) disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-(--s-primary) aria-pressed:bg-(--s-tint) aria-pressed:text-(--s-primary) max-[600px]:h-10"
           >
             <Device aria-hidden className="size-4" />
           </button>
@@ -149,7 +149,7 @@ export function TextsField({
             disabled={disabled}
             placeholder={placeholder?.[locale]}
             onChange={(event: React.ChangeEvent<HTMLInputElement & HTMLTextAreaElement>) => onChange({ ...value, [locale]: event.target.value })}
-            className={long ? "min-h-20" : "h-11"}
+            className={long ? "min-h-20" : "h-(--s-h-lg)"}
           />
         </Field>
       ))}
@@ -173,7 +173,7 @@ export function LinkField({ label, href, onChange, optional }: { label?: string;
     <Field label={label ?? t("label")} htmlFor={id}>
       <NativeSelect
         id={id}
-        className="h-11"
+        className="h-(--s-h-lg)"
         disabled={disabled}
         value={custom ? CUSTOM : href}
         onChange={(event) => {
@@ -198,7 +198,7 @@ export function LinkField({ label, href, onChange, optional }: { label?: string;
         )}
         <option value={CUSTOM}>{t("custom")}</option>
       </NativeSelect>
-      {custom && <TextInput dir="ltr" inputMode="url" className="h-11" aria-label={t("custom")} placeholder="https://" value={href} maxLength={2048} disabled={disabled} onChange={(event) => onChange(event.target.value)} />}
+      {custom && <TextInput dir="ltr" inputMode="url" className="h-(--s-h-lg)" aria-label={t("custom")} placeholder="https://" value={href} maxLength={2048} disabled={disabled} onChange={(event) => onChange(event.target.value)} />}
     </Field>
   );
 }
@@ -211,7 +211,7 @@ export function ColourField({ label, value, onChange }: { label: string; value: 
   const { disabled } = useChromeData();
   const [draft, setDraft] = useState<string | null>(null);
   return (
-    <div className="flex items-center gap-2.5 rounded-[14px] border border-(--s-line) bg-(--s-surface) px-2.5 py-2">
+    <div className="flex items-center gap-2.5 rounded-(--s-r-field) border border-(--s-line) bg-(--s-surface) px-2.5 py-2">
       <label
         className={cn("relative size-[34px] shrink-0 cursor-pointer overflow-hidden rounded-[10px] border border-black/10", !value && "bg-[repeating-conic-gradient(var(--s-fill)_0_25%,transparent_0_50%)] bg-size-[10px_10px]")}
         style={value ? { background: value } : undefined}

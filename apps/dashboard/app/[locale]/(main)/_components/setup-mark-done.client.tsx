@@ -49,7 +49,7 @@ export function SetupMarkDoneButton({
       disabled={pending}
       aria-label={undo ? t("markNotDoneLabel", { step: t(`tasks.${step}.title`) }) : t("markDoneLabel", { step: t(`tasks.${step}.title`) })}
       className={cn(
-        "inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-bold transition-colors duration-150 disabled:cursor-default disabled:opacity-60 max-[600px]:h-10",
+        "inline-flex h-(--s-h-xs) cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-bold transition-colors duration-150 disabled:cursor-default disabled:opacity-60 max-[600px]:h-10",
         tone === "dark" ? "text-[#c6d8dc] hover:bg-white/10 hover:text-white" : "text-(--s-muted) hover:bg-(--s-fill) hover:text-(--s-ink)",
         className,
       )}

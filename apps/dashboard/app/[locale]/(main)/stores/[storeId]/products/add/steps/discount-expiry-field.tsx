@@ -103,7 +103,7 @@ export function DiscountExpiryField({ name, title, description }: DiscountExpiry
                   type="button"
                   aria-label={t("date")}
                   className={cn(
-                    "flex h-11 w-full cursor-pointer items-center gap-2.5 rounded-[10px] border border-input bg-card px-3.5 text-start text-sm transition-[border-color,box-shadow] outline-none hover:border-faint focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/20",
+                    "flex h-(--s-h-lg) w-full cursor-pointer items-center gap-2.5 rounded-[10px] border border-input bg-card px-3.5 text-start text-sm transition-[border-color,box-shadow] outline-none hover:border-faint focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/20",
                     isPast && "border-destructive"
                   )}
                 >

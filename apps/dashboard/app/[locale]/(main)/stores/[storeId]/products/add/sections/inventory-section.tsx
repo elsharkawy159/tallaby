@@ -275,7 +275,7 @@ export function InventorySection({
         {/* With combinations, stock is set per combination below (the default one holds the product's quantity); this is the total. */}
         {!digital && trackStock && hasVariants && <div className="flex flex-col gap-1.5">
           <FieldLabel>{t("totalStock")}</FieldLabel>
-          <div className="flex h-[46px] items-center rounded-[14px] border-[1.5px] border-(--s-line) bg-(--s-surface-2) px-3.5 font-montserrat text-sm font-semibold tabular-nums text-(--s-text)">
+          <div className="flex h-(--s-h-field) items-center rounded-(--s-r-field) border-[1.5px] border-(--s-line) bg-(--s-surface-2) px-3.5 font-montserrat text-sm font-semibold tabular-nums text-(--s-text)">
             {formatNumber(stock, locale)}
           </div>
           <FieldHint>{t("totalStockHint", { count: variantCount })}</FieldHint>

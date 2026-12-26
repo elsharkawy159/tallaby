@@ -19,14 +19,14 @@ export async function CommunityCard() {
   return (
     <SellerCard
       aria-labelledby="community-title"
-      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-5 px-[22px] py-[18px] max-[1180px]:grid-cols-1 max-[600px]:px-4"
+      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-5 px-(--s-pad-card) py-[18px] max-[1180px]:grid-cols-1 max-[600px]:px-4"
     >
       <div className="flex items-center gap-3.5">
         <span className="grid size-[46px] shrink-0 place-items-center rounded-[15px] bg-primary-soft text-primary-ink">
           <Share2 aria-hidden className="size-[22px]" />
         </span>
         <div className="min-w-0">
-          <h2 id="community-title" className="text-[14.5px] font-bold text-(--s-ink)">
+          <h2 id="community-title" className="text-(length:--s-fs-lead) font-bold text-(--s-ink)">
             {t("title")}
           </h2>
           <p className="text-pretty text-[12.5px] text-(--s-subtle)">{t("description")}</p>

@@ -147,7 +147,7 @@ async function FulfillmentSetupContent() {
                   {(showRequest || serviceAgreements.length > 0) && (
                     <div className="flex flex-col gap-3">
                       {showRequest && (
-                        <div className="rounded-[14px] bg-(--s-tint) p-3 text-[13px] text-(--s-body)">
+                        <div className="rounded-(--s-r-field) bg-(--s-tint) p-3 text-[13px] text-(--s-body)">
                           <span className="text-(--s-subtle)">{t("requested")}: </span>
                           {describe(row.requestedProvider, row.requestedPlanId, requestedConfig)}
                           {requestedPlan && <PlanPrice plan={requestedPlan} locale={locale} fallback={t("pricingDiscussed")} />}

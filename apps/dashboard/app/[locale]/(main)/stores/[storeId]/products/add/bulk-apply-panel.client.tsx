@@ -94,14 +94,14 @@ export function BulkApplyPanel ({
   return (
     <section
       aria-labelledby="bulk-apply-title"
-      className="rounded-[20px] border border-(--s-line) bg-(--s-surface) p-5 shadow-(--s-shadow-card) max-[600px]:p-4"
+      className="rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface) p-5 shadow-(--s-shadow-card) max-[600px]:p-4"
     >
       <div className="mb-4 flex items-start gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary-ink [&_svg]:size-5">
           <Layers aria-hidden />
         </span>
         <div className="min-w-0">
-          <h2 id="bulk-apply-title" className="text-[15px] font-bold text-(--s-ink)">
+          <h2 id="bulk-apply-title" className="text-(length:--s-fs-sub) font-bold text-(--s-ink)">
             {t("title")}
           </h2>
           <p className="text-xs leading-relaxed text-(--s-muted)">{t("body")}</p>

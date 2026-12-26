@@ -155,7 +155,7 @@ export function BrandManager({ initialItems }: { initialItems: SellerTaxonomyIte
             {items.length > 1 && <FieldHint>{filtering ? t("filteringHint") : t("reorderHint")}</FieldHint>}
             <DndContext id="taxonomy-brand" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
               <SortableContext items={shown.map((i) => i.id)} strategy={verticalListSortingStrategy}>
-                <ul className="divide-y divide-(--s-line-soft) overflow-hidden rounded-[20px] border border-(--s-line) bg-(--s-surface)">
+                <ul className="divide-y divide-(--s-line-soft) overflow-hidden rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface)">
                   {shown.map((item) => (
                     <SortableRow
                       key={item.id}

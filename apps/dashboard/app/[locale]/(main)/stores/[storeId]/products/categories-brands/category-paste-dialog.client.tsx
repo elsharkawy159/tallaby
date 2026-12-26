@@ -119,7 +119,7 @@ function PastePreview({ rows }: { rows: PastePlan<PastedLine>["rows"] }) {
   const t = useTranslations("categoriesBrands.paste");
   return (
     <section aria-label={t("preview")} className="space-y-1.5">
-      <h3 className="text-[13.5px] font-bold text-(--s-text)">{t("preview")}</h3>
+      <h3 className="text-(length:--s-fs-md) font-bold text-(--s-text)">{t("preview")}</h3>
       <ul className="max-h-60 overflow-y-auto rounded-[16px] border border-(--s-line) bg-(--s-surface) py-1.5">
         {rows.map((row) => (
           <li

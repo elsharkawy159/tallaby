@@ -49,7 +49,7 @@ export async function TrafficSourcesData({ range, channel = "all" }: { range: Ho
           description={storeIds.length === 0 ? t("storesOnly") : t("emptyDescription")}
           action={
             analyticsStoreId ? (
-              <SellerButton asChild variant="outline" size="sm" className="h-auto min-h-9 whitespace-normal py-1.5">
+              <SellerButton asChild variant="outline" size="sm" className="h-auto min-h-(--s-h-sm) whitespace-normal py-1.5">
                 <Link href={`/stores/${analyticsStoreId}/settings/social`}>
                   <Link2 aria-hidden />
                   {t("shareCta")}
@@ -59,7 +59,7 @@ export async function TrafficSourcesData({ range, channel = "all" }: { range: Ho
           }
         />
       ) : (
-        <ul className="flex flex-col gap-3.5 px-[22px] pb-[18px] pt-3 max-[600px]:px-4">
+        <ul className="flex flex-col gap-3.5 px-(--s-pad-card) pb-[18px] pt-3 max-[600px]:px-4">
           {sources.map((source) => {
             const icon = source.platform ? PLATFORM_ICONS[source.platform] : undefined;
             return (

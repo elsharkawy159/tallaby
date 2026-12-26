@@ -236,7 +236,7 @@ export function ZoneSheet({
         </FieldRow>
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-[13.5px] font-bold text-(--s-text)">{t("fields.deliveryTime")}</legend>
+          <legend className="mb-2 text-(length:--s-fs-md) font-bold text-(--s-text)">{t("fields.deliveryTime")}</legend>
           <div className="flex flex-wrap items-center gap-2 text-[13px] text-(--s-muted)">
             <TextInput
               id="zone-deliveryDaysMin"
@@ -278,13 +278,13 @@ export function ZoneSheet({
 
         <div className="flex flex-col gap-3">
           <Toggle
-            className="w-full flex-row-reverse justify-between text-[13.5px] text-(--s-text)"
+            className="w-full flex-row-reverse justify-between text-(length:--s-fs-md) text-(--s-text)"
             label={t("fields.codEnabled")}
             checked={values.codEnabled}
             onCheckedChange={(on) => set("codEnabled", on)}
           />
           <Toggle
-            className="w-full flex-row-reverse justify-between text-[13.5px] text-(--s-text)"
+            className="w-full flex-row-reverse justify-between text-(length:--s-fs-md) text-(--s-text)"
             label={t("fields.enabled")}
             checked={values.enabled}
             onCheckedChange={(on) => set("enabled", on)}

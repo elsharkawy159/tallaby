@@ -40,7 +40,7 @@ export function TaxonomyHeader({ kind, count }: { kind: TaxonomyKind; count: num
           {t(`${k}.pageTitle`)}
           <span className="rounded-full bg-primary-soft px-2.5 py-0.5 font-montserrat text-sm font-bold tabular-nums text-primary-ink">{count}</span>
         </h1>
-        <p className="mt-0.5 text-pretty text-[14.5px] leading-[1.7] text-(--s-muted) max-[600px]:text-[13.5px]">{t(`${k}.pageSubtitle`)}</p>
+        <p className="mt-0.5 text-pretty text-(length:--s-fs-lead) leading-[1.7] text-(--s-muted) max-[600px]:text-[13.5px]">{t(`${k}.pageSubtitle`)}</p>
       </div>
       {kind === "category" && <TutorialVideoButton video="T-12" className="mt-1.5" />}
     </header>

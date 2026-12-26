@@ -68,7 +68,7 @@ function ModeCards({
             disabled={readOnly || isPending}
             onClick={() => choose(mode)}
             className={cn(
-              "group flex min-w-0 cursor-pointer flex-col items-start gap-3 rounded-[20px] border-[1.5px] border-(--s-field) bg-(--s-surface) p-5 text-start outline-none transition-[border-color,background-color,box-shadow] duration-150 hover:border-(--s-primary) focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-(--s-focus) disabled:cursor-not-allowed disabled:opacity-60 max-[720px]:p-4",
+              "group flex min-w-0 cursor-pointer flex-col items-start gap-3 rounded-(--s-r-row) border-[1.5px] border-(--s-field) bg-(--s-surface) p-5 text-start outline-none transition-[border-color,background-color,box-shadow] duration-150 hover:border-(--s-primary) focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-(--s-focus) disabled:cursor-not-allowed disabled:opacity-60 max-[720px]:p-4",
               selected && "border-(--s-primary) bg-(--s-tint) shadow-[0_0_0_3px_var(--s-focus-soft)]",
             )}
           >
@@ -84,7 +84,7 @@ function ModeCards({
               ) : null}
             </span>
             <span className="flex min-w-0 flex-col gap-1">
-              <b className="text-[15.5px] font-bold text-(--s-ink)">{t(`${mode}.title`)}</b>
+              <b className="text-(length:--s-fs-card) font-bold text-(--s-ink)">{t(`${mode}.title`)}</b>
               <small className="text-pretty text-[13px] leading-[1.6] text-(--s-subtle)">{t(`${mode}.description`)}</small>
             </span>
             <span className="mt-auto inline-flex items-center gap-1.5 text-[13px] font-bold text-(--s-link)">
@@ -118,7 +118,7 @@ export function ShippingModeBar({ storeId, mode, readOnly }: { storeId: string; 
     <SellerCard id="shipping-mode" className="flex scroll-mt-24 flex-col gap-3.5 px-5 py-3.5 max-[720px]:px-4">
       <div className="flex flex-wrap items-center gap-3">
         <IconTile icon={MODE_ICON[mode]} tone={mode === "self" ? "primary" : "accent"} />
-        <p className="min-w-0 flex-1 basis-40 text-[13.5px] text-(--s-muted)">
+        <p className="min-w-0 flex-1 basis-40 text-(length:--s-fs-md) text-(--s-muted)">
           {t("currentLabel")} <b className="font-bold text-(--s-ink)">{t(`${mode}.title`)}</b>
         </p>
         <SellerButton variant="mini" size="xs" disabled={readOnly} aria-expanded={open} onClick={() => setOpen((v) => !v)}>

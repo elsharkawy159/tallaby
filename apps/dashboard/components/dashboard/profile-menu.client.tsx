@@ -14,7 +14,7 @@ import { useSiteData } from "@/providers/site-data";
 
 /** A menu row, the same size as the language, theme and install rows. */
 const ROW =
-  "flex min-h-10 w-full cursor-pointer items-center gap-[11px] rounded-xl px-3 text-start text-[13px] font-medium text-(--s-muted) no-underline transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink) disabled:cursor-wait disabled:opacity-60 [&_svg]:size-[18px] [&_svg]:shrink-0";
+  "flex min-h-(--s-h-md) w-full cursor-pointer items-center gap-[11px] rounded-xl px-3 text-start text-[13px] font-medium text-(--s-muted) no-underline transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink) disabled:cursor-wait disabled:opacity-60 [&_svg]:size-[18px] [&_svg]:shrink-0";
 
 /**
  * Language, dark mode, install app and Log out (owner, 2026-12-13, F-145). They
@@ -94,14 +94,14 @@ export function ProfileMenu({ isCollapsed }: { isCollapsed: boolean }) {
           </Avatar>
           {!isCollapsed && (
             <>
-              <span className="min-w-0 flex-1 truncate text-[13.5px] font-bold text-(--s-ink)">{name}</span>
+              <span className="min-w-0 flex-1 truncate text-(length:--s-fs-md) font-bold text-(--s-ink)">{name}</span>
               <ChevronsUpDown aria-hidden className="size-[15px] shrink-0 text-(--s-faint)" />
             </>
           )}
         </button>
       }
     >
-      <p className="truncate px-5 pb-0 pt-3.5 text-[13.5px] font-bold text-(--s-ink)">{name}</p>
+      <p className="truncate px-5 pb-0 pt-3.5 text-(length:--s-fs-md) font-bold text-(--s-ink)">{name}</p>
       <AccountMenuItems />
     </AnchoredSheet>
   );

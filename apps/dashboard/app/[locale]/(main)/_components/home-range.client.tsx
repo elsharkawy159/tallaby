@@ -40,7 +40,7 @@ type RangeContext = {
 
 /** The design's `.sel` pill. It shares the row with its neighbours up to 720px. */
 const CONTROL_TRIGGER =
-  "w-auto min-w-0 gap-2 rounded-full border border-(--s-field) bg-(--s-surface) px-3.5 text-[13px] font-semibold text-(--s-body) shadow-none transition-colors duration-150 hover:border-(--s-outline) !h-[42px] data-[state=open]:border-(--s-primary) max-[720px]:flex-[1_1_auto] [&>svg:last-child]:ms-auto";
+  "w-auto min-w-0 gap-2 rounded-full border border-(--s-field) bg-(--s-surface) px-3.5 text-[13px] font-semibold text-(--s-body) shadow-none transition-colors duration-150 hover:border-(--s-outline) !h-(--s-h-control) data-[state=open]:border-(--s-primary) max-[720px]:flex-[1_1_auto] [&>svg:last-child]:ms-auto";
 
 const Ctx = createContext<RangeContext | null>(null);
 
@@ -202,7 +202,7 @@ export function RangeSelect() {
               setRange(customHomeRange(draftStart, draftEnd));
               setOpen(false);
             }}
-            className="h-9 cursor-pointer rounded-full bg-primary px-4 text-[13px] font-bold text-primary-foreground transition-opacity outline-none hover:opacity-90 focus-visible:ring-[3px] focus-visible:ring-primary/30 disabled:pointer-events-none disabled:opacity-45"
+            className="h-(--s-h-sm) cursor-pointer rounded-full bg-primary px-4 text-[13px] font-bold text-primary-foreground transition-opacity outline-none hover:opacity-90 focus-visible:ring-[3px] focus-visible:ring-primary/30 disabled:pointer-events-none disabled:opacity-45"
           >
             {t("apply")}
           </button>

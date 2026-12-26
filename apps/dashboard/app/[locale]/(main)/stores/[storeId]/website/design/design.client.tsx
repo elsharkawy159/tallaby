@@ -63,7 +63,7 @@ const COLOR_GROUPS: readonly { id: "brand" | "surfaces"; keys: readonly ColorKey
 const CHOICE =
   "relative cursor-pointer rounded-2xl border-[1.5px] border-(--s-field) bg-(--s-surface) transition-[border-color,background-color,box-shadow] duration-150 hover:border-(--s-outline) disabled:cursor-not-allowed disabled:opacity-50 aria-checked:border-(--s-primary) aria-checked:bg-(--s-tint) aria-checked:shadow-[0_0_0_3px_var(--s-focus-soft)]";
 
-const LABEL = "text-[13.5px] font-bold text-(--s-text)";
+const LABEL = "text-(length:--s-fs-md) font-bold text-(--s-text)";
 
 export function DesignSystemEditor({
   storeId,
@@ -293,7 +293,7 @@ export function DesignSystemEditor({
             className="sui-rise flex flex-col gap-5 px-6 pb-6 pt-[22px] max-[720px]:px-4 max-[720px]:pb-5 max-[720px]:pt-[18px]"
           >
             <div>
-              <h2 id={`design-${tab}-title`} className="text-[17px] font-bold text-(--s-ink)">
+              <h2 id={`design-${tab}-title`} className="text-(length:--s-fs-head) font-bold text-(--s-ink)">
                 {t(`sections.${current.id}.title` as never)}
               </h2>
               <p className="text-pretty text-[13px] text-(--s-subtle)">{t(`sections.${current.id}.description` as never)}</p>
@@ -301,7 +301,7 @@ export function DesignSystemEditor({
 
             {tab === "brand" && (
               <>
-                <div className="rounded-[20px] border border-(--s-line) bg-(--s-surface) p-3.5">
+                <div className="rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface) p-3.5">
                   <LogoField value={brand.logoUrl} onChange={(logoUrl) => setBrand((b) => ({ ...b, logoUrl }))} name={store.name} disabled={readOnly || savingBrand} websiteStoreId={storeId} />
                 </div>
                 <FaviconField value={brand.faviconUrl} onChange={(faviconUrl) => setBrand((b) => ({ ...b, faviconUrl }))} disabled={readOnly || savingBrand} websiteStoreId={storeId} />
@@ -361,7 +361,7 @@ export function DesignSystemEditor({
                           const value = ds.colors[key] ?? "";
                           const shown = value && isHexColor(value) ? value : classic;
                           return (
-                            <div key={key} className="flex items-center gap-2.5 rounded-[14px] border border-(--s-line) bg-(--s-surface) px-2.5 py-2 hover:border-(--s-outline)">
+                            <div key={key} className="flex items-center gap-2.5 rounded-(--s-r-field) border border-(--s-line) bg-(--s-surface) px-2.5 py-2 hover:border-(--s-outline)">
                               <label className="relative size-[34px] shrink-0 cursor-pointer overflow-hidden rounded-[10px] border border-black/10" style={{ background: value || classic }}>
                                 <input
                                   type="color"
@@ -545,7 +545,7 @@ export function DesignSystemEditor({
           </div>
           <StoreSitePreview
             storeId={storeId}
-            className="h-[calc(100dvh-160px)] min-h-[520px] rounded-[24px] border border-(--s-line) bg-linear-[160deg,var(--s-fill),var(--s-surface-2)] p-3 max-[1180px]:h-[70vh] max-[720px]:p-2"
+            className="h-[calc(100dvh-160px)] min-h-[520px] rounded-(--s-r-card) border border-(--s-line) bg-linear-[160deg,var(--s-fill),var(--s-surface-2)] p-3 max-[1180px]:h-[70vh] max-[720px]:p-2"
             store={previewStore}
             catalog={catalog}
             sections={previewSections}
@@ -622,7 +622,7 @@ function FontChoice({
       <span className="min-w-0 flex-1">
         {title && <b className="block text-[13px] font-bold text-(--s-text)">{title}</b>}
         <span dir={sampleDir} className="block text-start">
-          <b className="block text-[17px] font-bold leading-normal text-(--s-ink)" style={{ fontFamily: headingFamily }}>
+          <b className="block text-(length:--s-fs-head) font-bold leading-normal text-(--s-ink)" style={{ fontFamily: headingFamily }}>
             {sampleHeading}
           </b>
           <span className="block truncate text-[13px] text-(--s-muted)" style={{ fontFamily: storeFontFamily(body) ?? undefined }}>
@@ -676,7 +676,7 @@ function ChoiceRow<V extends number | undefined>({
             aria-checked={current === option.value}
             disabled={disabled}
             onClick={() => onSelect(option.value)}
-            className={cn(CHOICE, "min-h-11 px-3 py-2.5 text-[13px] font-semibold text-(--s-muted) aria-checked:text-(--s-ink)")}
+            className={cn(CHOICE, "min-h-(--s-h-lg) px-3 py-2.5 text-[13px] font-semibold text-(--s-muted) aria-checked:text-(--s-ink)")}
           >
             {option.label}
             <ChoiceCheck selected={current === option.value} className="end-1 top-1 size-4" />

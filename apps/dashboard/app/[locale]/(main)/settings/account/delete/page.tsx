@@ -46,7 +46,7 @@ export default function DeleteAccountPage() {
         </Note>
       </SectionCard>
 
-      <Suspense fallback={<Skeleton className="h-48 rounded-[24px]" />}>
+      <Suspense fallback={<Skeleton className="h-48 rounded-(--s-r-card)" />}>
         <DeleteAccountContent />
       </Suspense>
     </PageContainer>

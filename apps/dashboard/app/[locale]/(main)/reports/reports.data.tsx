@@ -222,12 +222,12 @@ function PaymentMethodsCard({
                 <div className="flex min-w-0 items-center gap-2.5">
                   <IconTile icon={CreditCard} tone="neutral" />
                   <div className="min-w-0">
-                    <p className="truncate text-[13.5px] font-bold text-(--s-text)">{label(row.key)}</p>
+                    <p className="truncate text-(length:--s-fs-md) font-bold text-(--s-text)">{label(row.key)}</p>
                     <p className="text-xs text-(--s-subtle)">{t("paymentMethods.orders", { count: row.orders })}</p>
                   </div>
                 </div>
                 <div className="shrink-0 text-end">
-                  <p className="font-montserrat text-[13.5px] font-bold text-(--s-ink) tabular-nums">
+                  <p className="font-montserrat text-(length:--s-fs-md) font-bold text-(--s-ink) tabular-nums">
                     {money(row.revenuePiastres)} {unit}
                   </p>
                   <p className="text-xs text-(--s-subtle)">{t("paymentMethods.share", { value: pct(row.share) })}</p>

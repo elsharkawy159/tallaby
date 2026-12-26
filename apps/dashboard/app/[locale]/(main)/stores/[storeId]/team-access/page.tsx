@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function TeamAccessPage({ params }: { params: Promise<{ storeId: string }> }) {
   return (
     <PageContainer>
-      <Suspense fallback={<Skeleton className="h-48 w-full rounded-[20px]" />}>
+      <Suspense fallback={<Skeleton className="h-48 w-full rounded-(--s-r-row)" />}>
         <TeamAccessContent params={params} />
       </Suspense>
     </PageContainer>

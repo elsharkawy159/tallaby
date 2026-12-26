@@ -93,7 +93,7 @@ export function AiAssistantsApp({
               <li key={n} className="flex gap-3">
                 <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary-soft font-montserrat text-[11.5px] font-bold text-primary-ink">{n}</span>
                 <div className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">
-                  <p className="text-pretty text-[13.5px] leading-relaxed text-(--s-body)">{t(`tabs.${assistant}.steps.${n}`)}</p>
+                  <p className="text-pretty text-(length:--s-fs-md) leading-relaxed text-(--s-body)">{t(`tabs.${assistant}.steps.${n}`)}</p>
                   {n === "1" && assistant === "claude_code" && <CopyBox value={claudeCodeCommand(mcpUrl)} multiline />}
                   {n === "1" && assistant === "cursor" && <CopyBox value={cursorConfig(mcpUrl)} multiline />}
                 </div>
@@ -111,7 +111,7 @@ export function AiAssistantsApp({
         <SectionCard icon={MessageSquareText} title={t("examplesTitle")}>
           <ul className="flex flex-col gap-2">
             {EXAMPLES.map((n) => (
-              <li key={n} className="rounded-[14px] bg-(--s-tint) px-3 py-2 text-[13px] leading-relaxed text-(--s-body)">
+              <li key={n} className="rounded-(--s-r-field) bg-(--s-tint) px-3 py-2 text-[13px] leading-relaxed text-(--s-body)">
                 “{t(`examples.${n}`)}”
               </li>
             ))}

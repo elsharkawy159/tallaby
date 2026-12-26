@@ -34,7 +34,7 @@ export function OrdersGrowthGuide({ storeId, storeUrl }: OrdersGrowthGuideProps)
   ).filter((step) => step.key !== "share" || storeUrl);
 
   return (
-    <div className="mx-auto flex w-full max-w-[460px] flex-col items-center px-[22px] pb-6 pt-[26px] text-center">
+    <div className="mx-auto flex w-full max-w-[460px] flex-col items-center px-(--s-pad-card) pb-6 pt-[26px] text-center">
       <Image src="/illustrations/empty/orders.png" alt="" aria-hidden width={96} height={96} className="size-24 select-none" />
       <b className="mt-2 text-sm font-bold text-(--s-ink)">{t("title")}</b>
       <p className="mt-1 text-[12.5px] leading-[1.7] text-(--s-subtle)">{t("description")}</p>

@@ -86,7 +86,7 @@ export async function SetupChecklistData() {
               <h2 id="setup-title" className="text-xl font-bold leading-[1.45] text-white">
                 {t("title")}
               </h2>
-              <p className="text-pretty text-[13.5px] text-[#c6d8dc]">{t("description")}</p>
+              <p className="text-pretty text-(length:--s-fs-md) text-[#c6d8dc]">{t("description")}</p>
               <div className="mt-3">
                 <SetupProgress done={doneCount} total={required.length} label={t("progress")} />
               </div>
@@ -117,7 +117,7 @@ export async function SetupChecklistData() {
               const copy = homeStepCopyKeys(task);
               // The whole card opens the step (owner, 2026-11-26); no step is locked and a done one keeps its link (owner, 2026-11-27).
               const cardClass = cn(
-                "relative flex min-h-[178px] w-full flex-col gap-2 rounded-[20px] border border-white/10 bg-white/6 p-4 text-inherit no-underline max-[720px]:min-h-0",
+                "relative flex min-h-[178px] w-full flex-col gap-2 rounded-(--s-r-row) border border-white/10 bg-white/6 p-4 text-inherit no-underline max-[720px]:min-h-0",
                 !next && "transition-colors duration-150 hover:border-white/25 hover:bg-white/10",
                 done && "border-dashed bg-transparent",
                 next &&
@@ -182,7 +182,7 @@ export async function SetupChecklistData() {
                         </span>
                       </SellerButton>
                     ) : (
-                      <span className="inline-flex h-[34px] items-center gap-1.5 rounded-full border border-white/20 px-3 text-[12.5px] font-bold text-white max-[600px]:h-10">
+                      <span className="inline-flex h-(--s-h-xs) items-center gap-1.5 rounded-full border border-white/20 px-3 text-[12.5px] font-bold text-white max-[600px]:h-10">
                         {t(`tasks.${task.key}.cta`)}
                         <ArrowLeft className="size-[15px] ltr:rotate-180" aria-hidden />
                       </span>
@@ -210,7 +210,7 @@ export async function SetupChecklistData() {
                     <Link
                       href={task.href}
                       aria-label={`${t(`tasks.${task.key}.title`)}: ${t(`tasks.${task.key}.cta`)}`}
-                      className="absolute inset-0 z-0 rounded-[20px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      className="absolute inset-0 z-0 rounded-(--s-r-row) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     />
                     {body}
                   </div>

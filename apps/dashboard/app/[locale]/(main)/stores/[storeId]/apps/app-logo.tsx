@@ -13,7 +13,7 @@ export function AppLogo({ app, connected, className }: { app: StoreAppKey; conne
   return (
     <span
       className={cn(
-        "relative grid size-12 shrink-0 place-items-center rounded-[14px]",
+        "relative grid size-12 shrink-0 place-items-center rounded-(--s-r-field)",
         brand.image
           ? "bg-white shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)]"
           : brand.dark && "shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]",

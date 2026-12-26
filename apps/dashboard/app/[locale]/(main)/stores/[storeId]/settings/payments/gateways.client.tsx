@@ -407,17 +407,17 @@ function TallabyPaySheet({
       <SheetContent side={locale.startsWith("ar") ? "left" : "right"} className={APP_DRAWER_CLASS}>
         <SheetHeader className="border-b border-(--s-line-soft) px-[18px] py-4 pe-14">
           <div className="flex items-center gap-3">
-            <AppLogo app="tallaby_pay" className="size-11 rounded-[14px]" />
+            <AppLogo app="tallaby_pay" className="size-11 rounded-(--s-r-field)" />
             <div className="min-w-0">
-              <SheetTitle className="text-[17px] font-bold text-(--s-ink)">{t("tallabyPay.sheetTitle")}</SheetTitle>
+              <SheetTitle className="text-(length:--s-fs-head) font-bold text-(--s-ink)">{t("tallabyPay.sheetTitle")}</SheetTitle>
               <SheetDescription className="text-[12.5px] text-(--s-subtle)">{t("tallabyPay.sheetDescription")}</SheetDescription>
             </div>
           </div>
         </SheetHeader>
 
         <form id="tallaby-pay-form" onSubmit={submit} noValidate className="flex flex-1 flex-col gap-4 overflow-y-auto p-[18px]">
-          <section aria-labelledby="tallaby-pay-terms" className="flex flex-col gap-3 rounded-[14px] border border-(--s-line-soft) p-3.5">
-            <h3 id="tallaby-pay-terms" className="text-[13.5px] font-bold text-(--s-text)">
+          <section aria-labelledby="tallaby-pay-terms" className="flex flex-col gap-3 rounded-(--s-r-field) border border-(--s-line-soft) p-3.5">
+            <h3 id="tallaby-pay-terms" className="text-(length:--s-fs-md) font-bold text-(--s-text)">
               {t("tallabyPay.terms.title")}
             </h3>
             <ul className="flex list-disc flex-col gap-2 ps-5 text-[12.5px] leading-[1.7] text-(--s-muted)">
@@ -518,9 +518,9 @@ function GatewaySheet({
         <SheetHeader className="border-b border-(--s-line-soft) px-[18px] py-4 pe-14">
           <div className="flex items-center gap-3">
             {/* The sheet only opens from a catalog row, so the provider is always an app key. */}
-            <AppLogo app={provider} className="size-11 rounded-[14px]" />
+            <AppLogo app={provider} className="size-11 rounded-(--s-r-field)" />
             <div className="min-w-0">
-              <SheetTitle className="text-[17px] font-bold text-(--s-ink)">{t(isUpdate ? "updateTitle" : "connectTitle", { gateway: name })}</SheetTitle>
+              <SheetTitle className="text-(length:--s-fs-head) font-bold text-(--s-ink)">{t(isUpdate ? "updateTitle" : "connectTitle", { gateway: name })}</SheetTitle>
               <SheetDescription className="text-[12.5px] text-(--s-subtle)">{t(`providers.${provider}.whereToFind`)}</SheetDescription>
             </div>
           </div>
@@ -614,8 +614,8 @@ function EasykashSteps({ callbackUrl }: { callbackUrl: string | null }) {
 
   const steps = ["directPayment", "callback", "options", "fees", "keys", "test"] as const;
   return (
-    <section aria-labelledby="easykash-steps" className="flex flex-col gap-3 rounded-[14px] border border-(--s-line-soft) p-3.5">
-      <h3 id="easykash-steps" className="text-[13.5px] font-bold text-(--s-text)">
+    <section aria-labelledby="easykash-steps" className="flex flex-col gap-3 rounded-(--s-r-field) border border-(--s-line-soft) p-3.5">
+      <h3 id="easykash-steps" className="text-(length:--s-fs-md) font-bold text-(--s-text)">
         {t("steps.title")}
       </h3>
       <ol className="flex flex-col gap-3">
@@ -639,7 +639,7 @@ function EasykashSteps({ callbackUrl }: { callbackUrl: string | null }) {
                       readOnly
                       value={callbackUrl}
                       onFocus={(e) => e.currentTarget.select()}
-                      className="h-10 min-w-0 flex-1 text-start font-montserrat text-xs"
+                      className="h-(--s-h-md) min-w-0 flex-1 text-start font-montserrat text-xs"
                     />
                     <SellerButton type="button" variant="mini" size="xs" onClick={copy}>
                       {copied ? <Check aria-hidden /> : <Copy aria-hidden />}

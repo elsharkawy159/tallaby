@@ -57,7 +57,7 @@ export function UnansweredQuestionsClient({ questions, storeId }: { questions: H
   }
 
   return (
-    <ul className="flex flex-col px-[22px] pb-3.5 pt-1.5 max-[600px]:px-4">
+    <ul className="flex flex-col px-(--s-pad-card) pb-3.5 pt-1.5 max-[600px]:px-4">
       {rows.map((q) => {
         const open = openId === q.id;
         const inputId = `answer-${q.id}`;
@@ -65,7 +65,7 @@ export function UnansweredQuestionsClient({ questions, storeId }: { questions: H
           <li key={q.id} className="flex flex-wrap items-start gap-3 border-b border-(--s-line-soft) py-3.5 last:border-b-0">
             <ProductThumb src={q.image} />
             <div className="min-w-0 flex-1 basis-40">
-              <b className="block text-[13.5px] font-bold leading-relaxed text-(--s-text)">{q.question}</b>
+              <b className="block text-(length:--s-fs-md) font-bold leading-relaxed text-(--s-text)">{q.question}</b>
               <small className="text-xs text-(--s-subtle)">
                 {q.productTitle}
                 {q.createdAt && <> · {formatRelativeTime(q.createdAt, locale, now)}</>}
@@ -88,13 +88,13 @@ export function UnansweredQuestionsClient({ questions, storeId }: { questions: H
                     placeholder={t("answerPlaceholder")}
                     value={answers[q.id] ?? ""}
                     onChange={(e) => setAnswers((s) => ({ ...s, [q.id]: e.target.value }))}
-                    className="h-10 min-w-0 flex-1"
+                    className="h-(--s-h-md) min-w-0 flex-1"
                   />
                   <SellerButton
                     type="submit"
                     variant="solid"
                     size="sm"
-                    className="h-10"
+                    className="h-(--s-h-md)"
                     disabled={pendingId === q.id || !answers[q.id]?.trim()}
                   >
                     {t("send")}

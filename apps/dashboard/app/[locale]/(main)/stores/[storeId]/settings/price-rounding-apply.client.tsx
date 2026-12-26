@@ -130,7 +130,7 @@ export function StorePriceRoundingApplyDialog({
           </p>
           <ul className="flex max-h-[min(55vh,480px)] flex-col gap-2 overflow-y-auto overscroll-contain pe-1">
             {preview.rows.map((row) => (
-              <li key={row.id} className="flex gap-3 rounded-[14px] border border-(--s-line-soft) p-2.5">
+              <li key={row.id} className="flex gap-3 rounded-(--s-r-field) border border-(--s-line-soft) p-2.5">
                 {row.image ? (
                   // Seller images come from Supabase storage or any https host, so a plain <img>.
                   // eslint-disable-next-line @next/next/no-img-element
@@ -141,7 +141,7 @@ export function StorePriceRoundingApplyDialog({
                   </span>
                 )}
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <p className="truncate text-[13.5px] font-semibold text-(--s-ink)">{row.title || t("untitled")}</p>
+                  <p className="truncate text-(length:--s-fs-md) font-semibold text-(--s-ink)">{row.title || t("untitled")}</p>
                   {row.change && <ChangeLine change={row.change} money={money} locale={locale} />}
                   {row.variants.map((variant) => (
                     <div key={variant.id} className="border-s-2 border-(--s-line-soft) ps-2">

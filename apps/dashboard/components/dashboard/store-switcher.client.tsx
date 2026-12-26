@@ -71,7 +71,7 @@ function StoreStatus({ store, withLabel = false }: { store: SwitcherStore; withL
 }
 
 const ACTION =
-  "flex min-h-10 items-center gap-[11px] rounded-xl px-3 text-[13px] font-medium text-(--s-muted) no-underline transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink) [&_svg]:size-[18px] [&_svg]:shrink-0";
+  "flex min-h-(--s-h-md) items-center gap-[11px] rounded-xl px-3 text-[13px] font-medium text-(--s-muted) no-underline transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink) [&_svg]:size-[18px] [&_svg]:shrink-0";
 
 /**
  * The store menu at the top of the sidebar (PLAN.md §7.2): the selected store,
@@ -180,7 +180,7 @@ export function StoreSwitcher({
           {!isCollapsed && (
             <>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13.5px] font-bold leading-snug text-(--s-ink)">{selected.name}</span>
+                <span className="block truncate text-(length:--s-fs-md) font-bold leading-snug text-(--s-ink)">{selected.name}</span>
                 <span dir="ltr" className="block truncate text-start font-montserrat text-[11px] font-medium text-(--s-subtle) rtl:text-end">
                   {storeHostname(selected.subdomain)}
                 </span>
@@ -193,7 +193,7 @@ export function StoreSwitcher({
     >
       {/* The selected store. */}
       <div className="p-2 pb-0">
-        <div className="flex items-center gap-3 rounded-[14px] bg-(--s-tint) p-3">
+        <div className="flex items-center gap-3 rounded-(--s-r-field) bg-(--s-tint) p-3">
           <StoreLogo name={selected.name} logoUrl={selected.logoUrl} className="size-11 rounded-[13px]" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-[14px] font-bold leading-snug text-(--s-ink)">{selected.name}</p>
@@ -239,7 +239,7 @@ export function StoreSwitcher({
                 type="button"
                 disabled={archived}
                 onClick={() => switchTo(store)}
-                className="flex min-h-11 w-full cursor-pointer items-center gap-[11px] rounded-xl px-2 text-start transition-colors duration-150 hover:bg-(--s-hover) disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex min-h-(--s-h-lg) w-full cursor-pointer items-center gap-[11px] rounded-xl px-2 text-start transition-colors duration-150 hover:bg-(--s-hover) disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <StoreLogo name={store.name} logoUrl={store.logoUrl} className="size-7 rounded-[9px]" />
                 <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-(--s-ink)">{store.name}</span>
@@ -262,7 +262,7 @@ export function StoreSwitcher({
                 type="button"
                 disabled={archived}
                 onClick={() => switchToShared(store)}
-                className="flex min-h-11 w-full cursor-pointer items-center gap-[11px] rounded-xl px-2 text-start transition-colors duration-150 hover:bg-(--s-hover) disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex min-h-(--s-h-lg) w-full cursor-pointer items-center gap-[11px] rounded-xl px-2 text-start transition-colors duration-150 hover:bg-(--s-hover) disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-[9px] bg-(--s-fill) text-(--s-muted)">
                   <Users className="size-4" />

@@ -109,7 +109,7 @@ export function CatalogShareForm({ productIds }: { productIds?: string[] }) {
     <div className="flex flex-col gap-4">
       <Field label={t("store")}>
         {stores === null ? (
-          <div className="h-[46px] animate-pulse rounded-[14px] bg-(--s-fill)" />
+          <div className="h-(--s-h-field) animate-pulse rounded-(--s-r-field) bg-(--s-fill)" />
         ) : stores.length === 0 ? (
           <p className="text-[13px] text-(--s-muted)">{t("noStores")}</p>
         ) : fixedStoreId ? (
@@ -155,7 +155,7 @@ export function CatalogShareForm({ productIds }: { productIds?: string[] }) {
           </OptionCards>
           {mode === "category" && (
             categories === null ? (
-              <div className="h-[46px] animate-pulse rounded-[14px] bg-(--s-fill)" />
+              <div className="h-(--s-h-field) animate-pulse rounded-(--s-r-field) bg-(--s-fill)" />
             ) : (
               <Select value={categoryKey} onValueChange={setCategoryKey}>
                 <SelectTrigger className={fieldClass} aria-label={t("pickCategory")}>
@@ -205,7 +205,7 @@ function CatalogLinkView({ created, title, onBack }: { created: Created; title: 
 
   return (
     <div className="flex flex-col gap-4">
-      {created.count > 0 && <p className="text-[13.5px] font-semibold text-(--s-text)">{t("ready", { count: created.count })}</p>}
+      {created.count > 0 && <p className="text-(length:--s-fs-md) font-semibold text-(--s-text)">{t("ready", { count: created.count })}</p>}
       {created.skipped > 0 && <Note tone="amber">{t("skipped", { count: created.skipped, max: created.max })}</Note>}
       {!created.published && <Note tone="amber">{t("offlineWarning")}</Note>}
 

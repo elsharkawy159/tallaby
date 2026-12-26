@@ -158,7 +158,7 @@ function FieldCard({ index, count, onRemove, onMove }: { index: number; count: n
               aria-checked={type === option}
               onClick={() => changeType(option)}
               className={cn(
-                "flex h-[34px] cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors max-[600px]:h-10",
+                "flex h-(--s-h-xs) cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors max-[600px]:h-10",
                 type === option ? "bg-(--s-solid) text-(--s-solid-fg)" : "text-(--s-muted) hover:text-(--s-ink)",
               )}
             >
@@ -310,7 +310,7 @@ function ChoiceOptions({ index }: { index: number }) {
             maxLength={CUSTOMER_FIELD_OPTION_LABEL_MAX}
             placeholder={t("optionAr")}
             aria-label={t("optionAr")}
-            className={cn(FIELD_CLASS, "h-10 max-md:text-base")}
+            className={cn(FIELD_CLASS, "h-(--s-h-md) max-md:text-base")}
           />
           <IconButton
             type="button"
@@ -328,10 +328,10 @@ function ChoiceOptions({ index }: { index: number }) {
             maxLength={CUSTOMER_FIELD_OPTION_LABEL_MAX}
             placeholder={t("optionEn")}
             aria-label={t("optionEn")}
-            className={cn(FIELD_CLASS, "col-span-2 h-10 max-md:text-base sm:col-span-1")}
+            className={cn(FIELD_CLASS, "col-span-2 h-(--s-h-md) max-md:text-base sm:col-span-1")}
           />
           <div className="col-span-2 sm:col-span-1" title={t("optionExtra")}>
-            <MoneyField name={`${name}.${optionIndex}.extraPrice`} className="h-10" />
+            <MoneyField name={`${name}.${optionIndex}.extraPrice`} className="h-(--s-h-md)" />
           </div>
         </div>
       ))}

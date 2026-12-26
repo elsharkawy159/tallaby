@@ -455,7 +455,7 @@ export function BulkUrlImport ({
 
       <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-4 px-7 py-6 max-[1020px]:px-4 max-[600px]:px-3 max-[600px]:py-4">
         {items.length === 0 ? (
-          <div className="rounded-[20px] border border-dashed border-(--s-line) bg-(--s-surface)">
+          <div className="rounded-(--s-r-row) border border-dashed border-(--s-line) bg-(--s-surface)">
             <EmptyState
               title={t("emptyTitle")}
               description={t("emptyList")}
@@ -574,7 +574,7 @@ export function BulkUrlImport ({
                         </Note>
                       ) : (item.status === "ready" || item.status === "saving") && item.values ? (
                         <div className="flex flex-col gap-4">
-                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] bg-(--s-surface-2) px-3 py-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-(--s-r-field) bg-(--s-surface-2) px-3 py-2.5">
                             <span className="text-[13px] font-semibold text-(--s-ink)">{t("whenSaved")}</span>
                             <Segmented
                               label={t("whenSaved")}

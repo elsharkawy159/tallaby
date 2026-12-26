@@ -89,11 +89,11 @@ export function UseTheme({
         <div className="flex min-w-0 flex-col gap-4">
           <div>
             <h2 className="text-xl font-bold text-(--s-ink)">{theme.name}</h2>
-            {theme.description && <p className="mt-1 text-pretty text-[13.5px] leading-[1.7] text-(--s-muted)">{theme.description}</p>}
+            {theme.description && <p className="mt-1 text-pretty text-(length:--s-fs-md) leading-[1.7] text-(--s-muted)">{theme.description}</p>}
           </div>
 
           <div role="radiogroup" aria-labelledby={groupId} className="flex flex-col gap-2">
-            <b id={groupId} className="text-[13.5px] font-bold text-(--s-text)">
+            <b id={groupId} className="text-(length:--s-fs-md) font-bold text-(--s-text)">
               {t("store")}
             </b>
             <OptionCards>

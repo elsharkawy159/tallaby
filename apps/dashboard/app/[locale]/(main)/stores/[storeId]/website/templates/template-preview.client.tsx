@@ -205,7 +205,7 @@ export function TemplatePreview({
               </ul>
               <div className="mt-auto flex flex-col gap-2 max-[900px]:mt-0 max-[900px]:flex-row max-[900px]:flex-wrap">
                 {/* The full-page storefront preview in a new tab, with the edition and page shown here (owner, 2026-11-11). */}
-                <SellerButton asChild variant="outline" className="h-11 w-full max-[900px]:w-auto">
+                <SellerButton asChild variant="outline" className="h-(--s-h-lg) w-full max-[900px]:w-auto">
                   <a
                     href={templatePreviewTabUrl(TEMPLATE_PREVIEW_ORIGIN, locale, template.key, page, editionId)}
                     target="_blank"

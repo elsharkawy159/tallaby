@@ -114,7 +114,7 @@ function VendorReviewsList({ rows, reviewType }: { rows: VendorReviewRow[]; revi
           aria-label={t("sortLabel")}
           value={sort}
           onChange={(e) => setSort(e.target.value as ReviewSort)}
-          className="h-[42px] w-auto rounded-full text-[13px] font-semibold max-[720px]:w-full"
+          className="h-(--s-h-control) w-auto rounded-full text-[13px] font-semibold max-[720px]:w-full"
         >
           {REVIEW_SORTS.map((key) => (
             <option key={key} value={key}>
@@ -129,7 +129,7 @@ function VendorReviewsList({ rows, reviewType }: { rows: VendorReviewRow[]; revi
           <EmptyState icon={Star} image={rows.length ? undefined : "/illustrations/empty/reviews.png"} title={t(rows.length ? "noMatch" : "empty")} />
         </SellerCard>
       ) : (
-        <ul className="overflow-hidden rounded-[20px] border border-(--s-line) bg-(--s-surface)">
+        <ul className="overflow-hidden rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface)">
           {visible.slice(0, shown).map((row) => (
             <ReviewRow key={row.id} row={row} reviewType={reviewType} />
           ))}
@@ -160,7 +160,7 @@ function ReviewRow({ row, reviewType }: { row: VendorReviewRow; reviewType: "pro
           </Avatar>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <b className="truncate text-[13.5px] font-bold text-(--s-text)">{row.customerName}</b>
+              <b className="truncate text-(length:--s-fs-md) font-bold text-(--s-text)">{row.customerName}</b>
               {row.sellerAdded && <Tag>{t("sellerAdded")}</Tag>}
             </div>
             <time dateTime={row.createdAt} className="block text-xs text-(--s-subtle)">
@@ -188,8 +188,8 @@ function ReviewRow({ row, reviewType }: { row: VendorReviewRow; reviewType: "pro
 
       {(row.title || row.content) && (
         <div className="flex min-w-0 flex-col gap-0.5">
-          {row.title && <b className="text-[13.5px] font-bold text-(--s-text)">{row.title}</b>}
-          {row.content && <p className="whitespace-pre-line text-pretty text-[13.5px] leading-[1.7] text-(--s-body)">{row.content}</p>}
+          {row.title && <b className="text-(length:--s-fs-md) font-bold text-(--s-text)">{row.title}</b>}
+          {row.content && <p className="whitespace-pre-line text-pretty text-(length:--s-fs-md) leading-[1.7] text-(--s-body)">{row.content}</p>}
         </div>
       )}
 
@@ -227,8 +227,8 @@ function ReviewRow({ row, reviewType }: { row: VendorReviewRow; reviewType: "pro
 export function VendorReviewsSkeleton() {
   return (
     <>
-      <Skeleton className="h-[42px] w-full max-w-[420px] rounded-full" />
-      <Skeleton className="h-64 rounded-[20px]" />
+      <Skeleton className="h-(--s-h-control) w-full max-w-[420px] rounded-full" />
+      <Skeleton className="h-64 rounded-(--s-r-row)" />
     </>
   );
 }
@@ -304,7 +304,7 @@ export function VendorQASection({ questions, storeId }: { questions: VendorQuest
             const isEditing = editing === q.id && Boolean(existing);
             const productImg = q.productImage ? getPublicUrl(q.productImage, "products") : undefined;
             return (
-              <div key={q.id} className="flex flex-col gap-3 rounded-[20px] border border-(--s-line) bg-(--s-surface) p-4">
+              <div key={q.id} className="flex flex-col gap-3 rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface) p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2.5">
@@ -333,7 +333,7 @@ export function VendorQASection({ questions, storeId }: { questions: VendorQuest
                 </div>
 
                 {existing && !isEditing ? (
-                  <p className="rounded-[14px] bg-(--s-tint) px-3 py-2.5 text-[13.5px] leading-[1.7] text-(--s-body)">{existing.answer}</p>
+                  <p className="rounded-(--s-r-field) bg-(--s-tint) px-3 py-2.5 text-(length:--s-fs-md) leading-[1.7] text-(--s-body)">{existing.answer}</p>
                 ) : (
                   <div className="flex flex-col gap-2">
                     <TextArea

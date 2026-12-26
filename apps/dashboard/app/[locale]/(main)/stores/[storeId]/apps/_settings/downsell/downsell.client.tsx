@@ -84,7 +84,7 @@ export function DownsellApp({
       <SellerCard className="flex flex-wrap items-center gap-4 px-6 py-5 max-[720px]:px-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <b className="text-[15px] text-(--s-ink)">{t("install.title")}</b>
+            <b className="text-(length:--s-fs-sub) text-(--s-ink)">{t("install.title")}</b>
             {installed ? <StatusBadge tone="success">{t("install.on")}</StatusBadge> : <Tag>{t("install.off")}</Tag>}
           </div>
           <p className="mt-1 text-pretty text-[13px] text-(--s-subtle)">{installed ? t("install.onBody") : t("install.offBody")}</p>

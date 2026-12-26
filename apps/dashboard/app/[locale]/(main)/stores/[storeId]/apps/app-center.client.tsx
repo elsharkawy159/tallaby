@@ -138,7 +138,7 @@ export function AppCenter({ storeId, store, items, readOnly }: { storeId: string
       <div className="flex flex-col gap-3">
         <InputGroup
           type="search"
-          className="h-[52px] rounded-[18px] text-[15px] max-[600px]:h-12"
+          className="h-(--s-h-xl) rounded-[18px] text-(length:--s-fs-sub) max-[600px]:h-12"
           start={<Search className="size-[18px]" aria-hidden />}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -174,7 +174,7 @@ export function AppCenter({ storeId, store, items, readOnly }: { storeId: string
                   aria-pressed={active}
                   onClick={() => setParams({ category: key === "all" ? null : key })}
                   className={cn(
-                    "inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-(--s-line) bg-(--s-surface) px-3 text-[12.5px] font-semibold whitespace-nowrap text-(--s-body) transition-colors duration-150 hover:border-(--s-outline-hover) max-[600px]:h-10",
+                    "inline-flex h-(--s-h-sm) shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-(--s-line) bg-(--s-surface) px-3 text-[12.5px] font-semibold whitespace-nowrap text-(--s-body) transition-colors duration-150 hover:border-(--s-outline-hover) max-[600px]:h-10",
                     active && "border-(--s-solid) bg-(--s-solid) text-(--s-solid-fg) hover:border-(--s-solid)",
                   )}
                 >
@@ -314,9 +314,9 @@ function AppCard({ storeId, id, state }: { storeId: string; id: AppId; state: Ap
       )}
     >
       <div className="flex items-start gap-3">
-        <AppLogo app={id} connected={state.connected && !state.failing} className={cn("size-[46px] rounded-[14px]", soon && "opacity-80 grayscale-[.35]")} />
+        <AppLogo app={id} connected={state.connected && !state.failing} className={cn("size-[46px] rounded-(--s-r-field)", soon && "opacity-80 grayscale-[.35]")} />
         <div className="min-w-0 flex-1">
-          <h3 className="text-[14.5px] leading-snug font-bold text-(--s-ink)">{localize(manifest.name, locale)}</h3>
+          <h3 className="text-(length:--s-fs-lead) leading-snug font-bold text-(--s-ink)">{localize(manifest.name, locale)}</h3>
           <small className="mt-px block truncate text-xs text-(--s-faint)">
             <bdi>{localize(manifest.vendor, locale)}</bdi>
             <span aria-hidden> · </span>

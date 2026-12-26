@@ -75,7 +75,7 @@ export function AudienceExportButton({ storeId }: { storeId: string }) {
         }
       >
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-[13.5px] font-bold text-(--s-text)">{t("segmentLabel")}</legend>
+          <legend className="mb-2 text-(length:--s-fs-md) font-bold text-(--s-text)">{t("segmentLabel")}</legend>
           <OptionCards className="grid-cols-1">
             {AUDIENCE_SEGMENTS.map((s) => (
               <OptionCard
@@ -91,7 +91,7 @@ export function AudienceExportButton({ storeId }: { storeId: string }) {
         </fieldset>
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-[13.5px] font-bold text-(--s-text)">{t("formatLabel")}</legend>
+          <legend className="mb-2 text-(length:--s-fs-md) font-bold text-(--s-text)">{t("formatLabel")}</legend>
           <OptionCards>
             {AUDIENCE_FORMATS.map((f) => (
               <OptionCard key={f} name="audience-format" title={t(`formats.${f}`)} checked={format === f} onChange={() => setFormat(f)} />

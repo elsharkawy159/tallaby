@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 import { isHexColor } from "./design.lib";
 import { saveLoadingScreen } from "./loading-screen.server";
 
-const LABEL = "text-[13.5px] font-bold text-(--s-text)";
+const LABEL = "text-(length:--s-fs-md) font-bold text-(--s-text)";
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 /** The preview phone is this wide; a real phone is about 390 px, so px sizes are scaled to match. */
 const MOCK_WIDTH = 210;
@@ -100,7 +100,7 @@ export function LoadingScreenSettings({
 
   return (
     <>
-      <div className={cn("flex items-center justify-between gap-3 rounded-[20px] border border-(--s-line) bg-(--s-surface) p-3.5", toggleCardClass)}>
+      <div className={cn("flex items-center justify-between gap-3 rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface) p-3.5", toggleCardClass)}>
         <div className="min-w-0">
           <b className="block text-sm font-bold text-(--s-ink)">{t("enabled")}</b>
           <small className="block text-xs leading-[1.6] text-(--s-subtle)">{t("enabledHint")}</small>
@@ -116,7 +116,7 @@ export function LoadingScreenSettings({
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-5 max-[640px]:grid-cols-1">
         <div className="flex min-w-0 flex-col gap-5">
           {/* Image */}
-          <div className="flex items-center gap-4 rounded-[20px] border border-(--s-line) bg-(--s-surface) p-3.5">
+          <div className="flex items-center gap-4 rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface) p-3.5">
             <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-(--s-fill) text-(--s-subtle)">
               {mediaUrl ? (
                 // A plain <img>: next/image would freeze an animated GIF.
@@ -197,7 +197,7 @@ export function LoadingScreenSettings({
           {/* Background */}
           <div className="flex flex-col gap-3">
             <p className={LABEL}>{t("background")}</p>
-            <div className="flex items-center gap-2.5 rounded-[14px] border border-(--s-line) bg-(--s-surface) px-2.5 py-2 hover:border-(--s-outline)">
+            <div className="flex items-center gap-2.5 rounded-(--s-r-field) border border-(--s-line) bg-(--s-surface) px-2.5 py-2 hover:border-(--s-outline)">
               <label className="relative size-[34px] shrink-0 cursor-pointer overflow-hidden rounded-[10px] border border-black/10" style={{ background: value.background.color }}>
                 <input
                   type="color"
@@ -287,7 +287,7 @@ function Slider({
       <span className="w-24 shrink-0 font-semibold">{label}</span>
       <input
         type="range"
-        className="h-10 min-w-0 flex-1 cursor-pointer accent-(--s-primary) disabled:cursor-not-allowed"
+        className="h-(--s-h-md) min-w-0 flex-1 cursor-pointer accent-(--s-primary) disabled:cursor-not-allowed"
         min={min}
         max={max}
         step={step}

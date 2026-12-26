@@ -73,7 +73,7 @@ export function RuleProductPicker({
           placeholder={t("search")}
           aria-label={t("search")}
           aria-invalid={invalid || undefined}
-          className={cn(fieldClass, "h-11 ps-9")}
+          className={cn(fieldClass, "h-(--s-h-lg) ps-9")}
         />
       </div>
       {found === null ? (
@@ -91,7 +91,7 @@ export function RuleProductPicker({
                   aria-pressed={on}
                   onClick={() => (on ? onRemove(p.id) : onAdd(p))}
                   className={cn(
-                    "flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-start text-[13px] text-(--s-text) outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex min-h-(--s-h-md) w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-start text-[13px] text-(--s-text) outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     on ? "bg-(--s-focus-soft)" : "hover:bg-(--s-hover)",
                   )}
                 >

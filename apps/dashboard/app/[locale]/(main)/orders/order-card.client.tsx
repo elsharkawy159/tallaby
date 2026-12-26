@@ -63,7 +63,7 @@ export function OrderCard({
   return (
     <article
       className={cn(
-        "group relative flex min-w-0 flex-col rounded-[24px] border border-(--s-line) bg-(--s-glass) text-(--s-body) shadow-(--s-shadow-card) transition-[border-color,box-shadow] duration-150 hover:shadow-(--s-shadow-hover) max-[600px]:rounded-[20px]",
+        "group relative flex min-w-0 flex-col rounded-(--s-r-card) border border-(--s-line) bg-(--s-glass) text-(--s-body) shadow-(--s-shadow-card) transition-[border-color,box-shadow] duration-150 hover:shadow-(--s-shadow-hover) max-[600px]:rounded-[20px]",
         order.unconfirmedHours != null && "border-accent/70",
         failed && "border-destructive/40",
         selected && "border-(--s-primary) shadow-[0_0_0_3px_var(--s-focus-soft)]",
@@ -191,7 +191,7 @@ export function OrderCard({
         )}
 
         <div className="mt-auto pt-1">
-          <p className="break-words font-montserrat text-[17px] font-extrabold text-(--s-ink) tabular-nums" dir={moneyDir(locale, order)}>
+          <p className="break-words font-montserrat text-(length:--s-fs-head) font-extrabold text-(--s-ink) tabular-nums" dir={moneyDir(locale, order)}>
             <bdi>
               <Money value={order.totalAmount} locale={locale} unit={order} />
             </bdi>
@@ -211,7 +211,7 @@ export function OrderCard({
             aria-expanded={quickOpen}
             aria-controls={regionId}
             onClick={() => setQuickOpen((open) => !open)}
-            className="flex min-h-11 w-full cursor-pointer items-center gap-2 px-3.5 text-start text-[13px] font-semibold text-(--s-body) transition-colors hover:text-(--s-ink) focus-visible:outline-offset-[-3px] min-[721px]:hidden"
+            className="flex min-h-(--s-h-lg) w-full cursor-pointer items-center gap-2 px-3.5 text-start text-[13px] font-semibold text-(--s-body) transition-colors hover:text-(--s-ink) focus-visible:outline-offset-[-3px] min-[721px]:hidden"
           >
             <Zap className="size-4 shrink-0 text-(--s-subtle)" aria-hidden />
             <span className="me-auto">{t("quickActions")}</span>

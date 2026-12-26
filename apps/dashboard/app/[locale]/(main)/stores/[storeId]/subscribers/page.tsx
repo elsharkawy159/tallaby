@@ -17,7 +17,7 @@ export default function StoreSubscribersPage({ params, searchParams }: Props) {
   return (
     <PageContainer>
       <PageHeader title={t("title")} description={t("description")} />
-      <Suspense fallback={<Skeleton className="h-48 rounded-[24px]" />}>
+      <Suspense fallback={<Skeleton className="h-48 rounded-(--s-r-card)" />}>
         <SubscribersContent params={params} searchParams={searchParams} />
       </Suspense>
     </PageContainer>

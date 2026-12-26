@@ -9,7 +9,7 @@ export function InPageNav({ label, items }: { label: string; items: { id: string
         <a
           key={id}
           href={`#${id}`}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-(--s-field) bg-(--s-surface) px-3.5 text-[13px] font-semibold text-(--s-muted) no-underline transition-colors duration-150 hover:border-(--tallaby-teal-300) hover:text-(--s-ink) max-[600px]:h-10"
+          className="inline-flex h-(--s-h-sm) shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-(--s-field) bg-(--s-surface) px-3.5 text-[13px] font-semibold text-(--s-muted) no-underline transition-colors duration-150 hover:border-(--tallaby-teal-300) hover:text-(--s-ink) max-[600px]:h-10"
         >
           <Icon className="size-3.5" aria-hidden />
           {text}

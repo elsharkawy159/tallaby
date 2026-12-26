@@ -9,7 +9,7 @@ export function StoresSkeleton() {
       </div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-3.5">
         {Array.from({ length: 3 }).map((_, i) => (
-          <Skeleton key={i} className="h-52 rounded-[24px]" />
+          <Skeleton key={i} className="h-52 rounded-(--s-r-card)" />
         ))}
       </div>
     </>

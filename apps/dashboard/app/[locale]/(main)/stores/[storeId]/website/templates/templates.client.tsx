@@ -327,7 +327,7 @@ export function TemplateGallery({
           className="flex min-w-0 flex-1 flex-wrap gap-1.5 max-[900px]:basis-full"
         >
           {!data && query.isPending
-            ? Array.from({ length: 6 }, (_, index) => <Skeleton key={index} className="h-9 w-20 shrink-0 rounded-full" />)
+            ? Array.from({ length: 6 }, (_, index) => <Skeleton key={index} className="h-(--s-h-sm) w-20 shrink-0 rounded-full" />)
             : categories.length > 1 &&
               ["all", ...categories].map((value) => (
                 <Chip
@@ -345,7 +345,7 @@ export function TemplateGallery({
                 </Chip>
               ))}
         </div>
-        <label className="flex h-10 w-[220px] items-center gap-2 rounded-full border-[1.5px] border-(--s-field) bg-(--s-surface) px-3.5 text-(--s-subtle) focus-within:border-(--s-primary) max-[900px]:w-full">
+        <label className="flex h-(--s-h-md) w-[220px] items-center gap-2 rounded-full border-[1.5px] border-(--s-field) bg-(--s-surface) px-3.5 text-(--s-subtle) focus-within:border-(--s-primary) max-[900px]:w-full">
           <Search className="size-4 shrink-0" aria-hidden />
           <input
             type="search"

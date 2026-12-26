@@ -97,7 +97,7 @@ export function StoreSocialLinks({
               const error = hasValue && !row.url;
               return (
                 <div key={row.platform} className="flex flex-wrap items-start gap-x-3.5 gap-y-2 px-3.5 py-3 transition-colors duration-150 hover:bg-(--s-tint) [&+&]:border-t [&+&]:border-(--s-line-soft)">
-                  <div className="flex h-[42px] w-[148px] shrink-0 items-center gap-2.5 max-[600px]:w-auto max-[600px]:min-w-0 max-[600px]:flex-1">
+                  <div className="flex h-(--s-h-control) w-[148px] shrink-0 items-center gap-2.5 max-[600px]:w-auto max-[600px]:min-w-0 max-[600px]:flex-1">
                     <span
                       className="grid size-10 shrink-0 place-items-center rounded-full"
                       style={{ background: platform.color, color: platform.key === "snapchat" ? "#000" : "#fff" }}
@@ -107,7 +107,7 @@ export function StoreSocialLinks({
                     <span className="min-w-0 text-sm font-bold text-(--s-text)">{platform.label[locale]}</span>
                     {row.url && row.enabled && <i aria-hidden className="size-[7px] shrink-0 rounded-full bg-success" />}
                   </div>
-                  <div className="flex h-[42px] shrink-0 items-center gap-0.5 min-[601px]:order-last">
+                  <div className="flex h-(--s-h-control) shrink-0 items-center gap-0.5 min-[601px]:order-last">
                     <Toggle
                       className={cn("me-1.5 text-xs", !hasValue && "invisible")}
                       label={<span className="max-[600px]:hidden">{t("show")}</span>}
@@ -125,7 +125,7 @@ export function StoreSocialLinks({
                   </div>
                   <div className="min-w-[160px] flex-1 max-[600px]:basis-full">
                     <TextInput
-                      className={cn("h-[42px]", error && "border-destructive")}
+                      className={cn("h-(--s-h-control)", error && "border-destructive")}
                       dir="ltr"
                       inputMode={platform.input === "phone" ? "text" : "url"}
                       placeholder={platform.placeholder}
@@ -163,7 +163,7 @@ export function StoreSocialLinks({
         <aside className="sui-rise flex flex-col gap-3 [animation-delay:.06s] min-[1021px]:sticky min-[1021px]:top-6">
           <SectionCard id="preview" icon={Eye} title={t("preview.title")} description={t("preview.description")}>
             {/* An always-dark sample of the store's footer. */}
-            <div className="flex flex-col gap-3 rounded-[20px] bg-(--tallaby-teal-900) px-[22px] py-5 text-white">
+            <div className="flex flex-col gap-3 rounded-(--s-r-row) bg-(--tallaby-teal-900) px-(--s-pad-card) py-5 text-white">
               <b className="text-lg font-extrabold">{storeName}</b>
               {live.length ? (
                 <ul className="flex flex-wrap gap-2">

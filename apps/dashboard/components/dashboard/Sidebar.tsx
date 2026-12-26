@@ -103,7 +103,7 @@ const MinTopUpContext = createContext<string | null>(null);
 
 /* The design's `.ni` and `.sub a`. */
 const NAV_ITEM =
-  "flex min-h-[38px] w-full cursor-pointer items-center gap-[11px] rounded-xl px-3 py-[7px] text-start text-[12.5px] font-medium text-(--s-text) no-underline transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink)";
+  "flex min-h-(--s-h-nav) w-full cursor-pointer items-center gap-[11px] rounded-xl px-3 py-[5px] text-start text-[12.5px] font-medium text-(--s-text) no-underline transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink)";
 const NAV_ITEM_ACTIVE =
   "bg-primary font-bold text-primary-foreground shadow-(--s-shadow-nav) hover:bg-primary hover:text-primary-foreground";
 const NAV_ICON = "size-[18px] shrink-0 text-(--s-subtle)";
@@ -226,12 +226,12 @@ export const Sidebar = ({
         data-dark-frame
         className={cn(
           "fixed inset-y-0 start-0 z-40 hidden flex-col bg-(--s-frame) transition-[width] duration-300 ease-[cubic-bezier(.2,.7,.2,1)] min-[1021px]:flex",
-          isCollapsed ? "w-[76px]" : "w-[264px]",
+          isCollapsed ? "w-[76px]" : "w-(--s-w-sidebar)",
         )}
       >
         <div
           className={cn(
-            "flex h-[68px] shrink-0 items-center",
+            "flex h-(--s-h-topbar) shrink-0 items-center",
             isCollapsed ? "justify-center" : "justify-between px-[18px]",
           )}
         >
@@ -715,7 +715,7 @@ function UpgradeCard({ isCollapsed, onHide }: { isCollapsed: boolean; onHide: ()
         <span className="relative mt-2.5 block text-[12px] leading-relaxed text-white/78">
           {t("upgradeLine")}
         </span>
-        <span className="relative mt-3 flex h-9 items-center justify-center rounded-full bg-white text-[12.5px] font-bold text-(--tallaby-teal-900) shadow-[0_2px_8px_rgb(0_0_0/0.18)] transition-transform duration-200 motion-safe:group-hover:-translate-y-px">
+        <span className="relative mt-3 flex h-(--s-h-sm) items-center justify-center rounded-full bg-white text-[12.5px] font-bold text-(--tallaby-teal-900) shadow-[0_2px_8px_rgb(0_0_0/0.18)] transition-transform duration-200 motion-safe:group-hover:-translate-y-px">
           {t("upgradeCta")}
         </span>
       </Link>
@@ -940,7 +940,7 @@ function SidebarGroup({
                     aria-disabled={item.disabled || undefined}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "relative flex min-h-8 items-center justify-between gap-2 rounded-[9px] px-2.5 py-[5px] text-[12px] text-(--s-body) no-underline transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink) max-[1020px]:min-h-10",
+                      "relative flex min-h-(--s-h-nav-sub) items-center justify-between gap-2 rounded-[9px] px-2.5 py-[5px] text-[12px] text-(--s-body) no-underline transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink) max-[1020px]:min-h-10",
                       isActive &&
                         "bg-(--s-hover) font-bold text-(--s-ink) before:absolute before:inset-y-[7px] before:-start-[12.25px] before:w-[3px] before:rounded-[3px] before:bg-(--s-primary)",
                       item.disabled && "pointer-events-none opacity-60",

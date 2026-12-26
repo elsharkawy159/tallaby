@@ -27,12 +27,12 @@ export function DomainBuyGuide({ hasDomain }: { hasDomain: boolean }) {
     <details
       id="buy-domain"
       open={!hasDomain}
-      className="group min-w-0 scroll-mt-24 rounded-[24px] border border-(--s-line) bg-(--s-glass) px-6 pb-6 pt-[22px] text-(--s-body) shadow-(--s-shadow-card) max-[720px]:px-4 max-[720px]:pb-5 max-[720px]:pt-[18px] max-[600px]:rounded-[20px] [&:not([open])]:pb-[22px] max-[720px]:[&:not([open])]:pb-[18px]"
+      className="group min-w-0 scroll-mt-24 rounded-(--s-r-card) border border-(--s-line) bg-(--s-glass) px-6 pb-6 pt-[22px] text-(--s-body) shadow-(--s-shadow-card) max-[720px]:px-4 max-[720px]:pb-5 max-[720px]:pt-[18px] max-[600px]:rounded-[20px] [&:not([open])]:pb-[22px] max-[720px]:[&:not([open])]:pb-[18px]"
     >
       <summary className="flex cursor-pointer list-none items-start gap-3.5 max-[720px]:gap-2.5 [&::-webkit-details-marker]:hidden">
         <IconTile icon={Sparkles} className="max-[720px]:size-[34px]" />
         <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-2 text-[16.5px] font-bold leading-normal text-(--s-ink)">{t("title")}</span>
+          <span className="flex flex-wrap items-center gap-2 text-(length:--s-fs-section) font-bold leading-normal text-(--s-ink)">{t("title")}</span>
           <span className="block text-pretty text-[13px] text-(--s-subtle)">{t("description")}</span>
         </span>
         <ChevronDown

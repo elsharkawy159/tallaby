@@ -250,7 +250,7 @@ export function WebsitePages({
             </>
           }
         >
-          <ul className="flex flex-col overflow-hidden rounded-[20px] border border-(--s-line) bg-(--s-surface)">
+          <ul className="flex flex-col overflow-hidden rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface)">
             {pages.map((page, index) => {
               const name = pageName(page.name, locale) || page.slug;
               const fixed = page.isHome || page.kind === "product";
@@ -533,7 +533,7 @@ function PageForm({
 
       <div className="flex flex-col gap-3.5 border-t border-(--s-line-soft) pt-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <b className="text-[13.5px] font-bold text-(--s-ink)">{t("seo")}</b>
+          <b className="text-(length:--s-fs-md) font-bold text-(--s-ink)">{t("seo")}</b>
           <Link href={`/stores/${storeId}/settings/seo#pages`} className="text-[12.5px] font-semibold text-(--s-link)">
             {t("seoAdvanced")}
           </Link>

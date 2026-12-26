@@ -191,7 +191,7 @@ function AutosaveIndicator ({ status }: { status: SaveStatus }) {
   return (
     <span
       className={cn(
-        'inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold whitespace-nowrap max-[600px]:h-10',
+        'inline-flex h-(--s-h-sm) items-center gap-1.5 rounded-full px-3 text-xs font-semibold whitespace-nowrap max-[600px]:h-10',
         status === 'saved' && 'bg-success-soft text-success',
         status === 'error' && 'bg-destructive-soft text-destructive',
         (status === 'saving' || status === 'idle') && 'bg-(--s-fill) text-(--s-muted)'

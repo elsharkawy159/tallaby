@@ -15,7 +15,7 @@ export async function FeaturePageApp({ storeId, page }: { storeId: string; page:
   const href = featurePageHref(page, storeId);
   return (
     <SectionCard icon={MapPin} title={t("title")} description={t(`pages.${page}.where`)}>
-      <p className="text-[13.5px] leading-[1.7] text-(--s-body)">{t(`pages.${page}.how`)}</p>
+      <p className="text-(length:--s-fs-md) leading-[1.7] text-(--s-body)">{t(`pages.${page}.how`)}</p>
       <div>
         <SellerButton asChild size="sm" variant="solid">
           <Link href={href}>

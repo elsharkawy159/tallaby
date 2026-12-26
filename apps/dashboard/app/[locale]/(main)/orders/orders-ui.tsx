@@ -7,11 +7,11 @@ import { cn } from "@/lib/utils";
 
 /** A Radix SelectTrigger as a toolbar pill. */
 export const PILL_SELECT =
-  "h-[42px] w-auto min-w-0 rounded-full border-[1.5px] border-(--s-field) bg-(--s-surface) px-3.5 text-[13px] font-semibold text-(--s-body) shadow-none max-[720px]:flex-1";
+  "h-(--s-h-control) w-auto min-w-0 rounded-full border-[1.5px] border-(--s-field) bg-(--s-surface) px-3.5 text-[13px] font-semibold text-(--s-body) shadow-none max-[720px]:flex-1";
 
 /** The floating selection bar's buttons (always on the dark bar). */
 export const BAR_BUTTON =
-  "inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-[#c6d8dc] transition-colors duration-150 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-50 max-[600px]:h-10 [&_svg]:size-[15px] [&_svg]:shrink-0";
+  "inline-flex h-(--s-h-sm) shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-[#c6d8dc] transition-colors duration-150 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-50 max-[600px]:h-10 [&_svg]:size-[15px] [&_svg]:shrink-0";
 
 /** A dialog's close button at the 40px a phone needs (the shared dialog draws it at 16px). */
 export const DIALOG_CLOSE_40 =
@@ -34,14 +34,14 @@ export function SearchPill({ className, ...props }: React.ComponentProps<"input"
   return (
     <label
       className={cn(
-        "flex h-[42px] min-w-0 flex-[1_1_260px] items-center gap-2 rounded-full border-[1.5px] border-(--s-field) bg-(--s-surface) px-3.5 text-(--s-subtle) transition-colors duration-150 focus-within:border-(--s-primary) max-[720px]:basis-full min-[721px]:max-w-[420px]",
+        "flex h-(--s-h-control) min-w-0 flex-[1_1_260px] items-center gap-2 rounded-full border-[1.5px] border-(--s-field) bg-(--s-surface) px-3.5 text-(--s-subtle) transition-colors duration-150 focus-within:border-(--s-primary) max-[720px]:basis-full min-[721px]:max-w-[420px]",
         className,
       )}
     >
       <Search className="size-4 shrink-0" aria-hidden="true" />
       <input
         type="search"
-        className="min-w-0 flex-1 bg-transparent text-[13.5px] text-(--s-text) outline-none placeholder:text-(--s-placeholder)"
+        className="min-w-0 flex-1 bg-transparent text-(length:--s-fs-md) text-(--s-text) outline-none placeholder:text-(--s-placeholder)"
         {...props}
       />
     </label>
@@ -55,7 +55,7 @@ export function ChipLink({ active, className, ...props }: React.ComponentProps<t
       scroll={false}
       aria-current={active ? "true" : undefined}
       className={cn(
-        "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-(--s-field) bg-(--s-surface) px-3.5 text-[13px] font-semibold text-(--s-muted) no-underline transition-colors duration-150 hover:border-(--tallaby-teal-300) aria-[current=true]:border-(--s-solid) aria-[current=true]:bg-(--s-solid) aria-[current=true]:text-(--s-solid-fg) max-[600px]:h-10",
+        "inline-flex h-(--s-h-sm) items-center gap-1.5 whitespace-nowrap rounded-full border border-(--s-field) bg-(--s-surface) px-3.5 text-[13px] font-semibold text-(--s-muted) no-underline transition-colors duration-150 hover:border-(--tallaby-teal-300) aria-[current=true]:border-(--s-solid) aria-[current=true]:bg-(--s-solid) aria-[current=true]:text-(--s-solid-fg) max-[600px]:h-10",
         className,
       )}
       {...props}
@@ -95,7 +95,7 @@ export function DetailRow({ label, value }: { label: React.ReactNode; value?: Re
 export function PanelSection({ title, children, className }: { title: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
     <section className={cn("flex min-w-0 flex-col gap-2.5", className)}>
-      <h3 className="text-[13.5px] font-bold text-(--s-ink)">{title}</h3>
+      <h3 className="text-(length:--s-fs-md) font-bold text-(--s-ink)">{title}</h3>
       {children}
     </section>
   );

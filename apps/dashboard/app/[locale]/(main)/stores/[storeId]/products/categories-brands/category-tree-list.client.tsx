@@ -222,7 +222,7 @@ function CategoryRows({ locked, ...props }: React.ComponentProps<"ul"> & { locke
   return (
     <ul
       data-locked={locked || undefined}
-      className="group/tree divide-y divide-(--s-line-soft) overflow-hidden rounded-[20px] border border-(--s-line) bg-(--s-surface) [--tree-guide:18px] [--tree-step:28px] max-[600px]:[--tree-guide:6px] max-[600px]:[--tree-step:12px]"
+      className="group/tree divide-y divide-(--s-line-soft) overflow-hidden rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface) [--tree-guide:18px] [--tree-step:28px] max-[600px]:[--tree-guide:6px] max-[600px]:[--tree-step:12px]"
       {...props}
     />
   );
@@ -305,7 +305,7 @@ const RowContent = memo(function RowContent({
             aria-expanded={open}
             aria-label={t(open ? "close" : "open", { name })}
             onClick={() => onToggle(item.id)}
-            className="grid h-10 w-full cursor-pointer place-items-center rounded-[11px] text-(--s-subtle) outline-none transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink) focus-visible:ring-2 focus-visible:ring-ring"
+            className="grid h-(--s-h-md) w-full cursor-pointer place-items-center rounded-[11px] text-(--s-subtle) outline-none transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink) focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ChevronRight
               className={cn("size-[18px] transition-transform duration-150 motion-reduce:transition-none", open ? "rotate-90" : "rtl:rotate-180")}
@@ -424,7 +424,7 @@ function DragChip({ row: { item, childCount }, locale }: { row: Row; locale: str
   const t = useTranslations("categoriesBrands.tree");
   return (
     // Off the pointer, so the line under it stays in sight.
-    <div className="ms-12 mt-9 flex w-fit max-w-[260px] cursor-grabbing items-center gap-2.5 rounded-[14px] border border-(--s-line) bg-(--s-surface) px-3 py-2 shadow-(--s-shadow-menu)">
+    <div className="ms-12 mt-9 flex w-fit max-w-[260px] cursor-grabbing items-center gap-2.5 rounded-(--s-r-field) border border-(--s-line) bg-(--s-surface) px-3 py-2 shadow-(--s-shadow-menu)">
       <ItemImage kind="category" item={item} className="size-8 text-xs" />
       <span className="min-w-0">
         <span className="block truncate text-sm font-semibold text-(--s-text)">{taxonomyLabel(item, locale)}</span>

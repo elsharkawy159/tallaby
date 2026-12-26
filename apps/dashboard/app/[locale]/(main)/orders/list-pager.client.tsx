@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { pageList } from "@/app/[locale]/(main)/stores/[storeId]/products/_components/products-view.lib";
 
 const PAGE_BUTTON =
-  "grid h-10 min-w-10 cursor-pointer place-items-center rounded-xl border border-(--s-field) bg-(--s-surface) px-2.5 font-montserrat text-[13px] font-bold tabular-nums text-(--s-body) transition-colors duration-150 hover:border-(--s-outline-hover) disabled:cursor-not-allowed disabled:opacity-40";
+  "grid h-(--s-h-md) min-w-10 cursor-pointer place-items-center rounded-xl border border-(--s-field) bg-(--s-surface) px-2.5 font-montserrat text-[13px] font-bold tabular-nums text-(--s-body) transition-colors duration-150 hover:border-(--s-outline-hover) disabled:cursor-not-allowed disabled:opacity-40";
 
 /** Range, page size and page numbers under a server-paged list (same look as /products). */
 export function ListPager({
@@ -52,7 +52,7 @@ export function ListPager({
         <div className="flex items-center gap-2">
           <span>{t("perPage")}</span>
           <Select value={String(size)} onValueChange={(value) => onSize(Number(value))}>
-            <SelectTrigger className="h-10 w-20 rounded-xl border-(--s-field) bg-(--s-surface) shadow-none" aria-label={t("perPage")}>
+            <SelectTrigger className="h-(--s-h-md) w-20 rounded-xl border-(--s-field) bg-(--s-surface) shadow-none" aria-label={t("perPage")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -72,7 +72,7 @@ export function ListPager({
           </button>
           {pageList(page, pages).map((p, i) =>
             p === "gap" ? (
-              <span key={`gap-${i}`} className="grid h-10 min-w-6 place-items-center">
+              <span key={`gap-${i}`} className="grid h-(--s-h-md) min-w-6 place-items-center">
                 …
               </span>
             ) : (

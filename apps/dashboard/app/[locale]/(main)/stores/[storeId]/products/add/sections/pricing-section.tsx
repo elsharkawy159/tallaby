@@ -115,7 +115,7 @@ export function PricingSection({
           </span>
           <label
             htmlFor="price-discount-on"
-            className={cn("flex h-[46px] cursor-pointer items-center gap-3 rounded-[14px] border-[1.5px] border-(--s-field) bg-(--s-surface) px-3.5", toggleCardClass)}
+            className={cn("flex h-(--s-h-field) cursor-pointer items-center gap-3 rounded-(--s-r-field) border-[1.5px] border-(--s-field) bg-(--s-surface) px-3.5", toggleCardClass)}
           >
             <Switch id="price-discount-on" checked={discountOn} onCheckedChange={toggleDiscount} />
             <span className="text-[12.5px] font-bold text-(--s-ink)">{t("discount")}</span>
@@ -135,7 +135,7 @@ export function PricingSection({
             </div>
             <span
               className={cn(
-                "inline-flex h-[46px] shrink-0 items-center rounded-[14px] border px-3.5 text-[13px] font-bold whitespace-nowrap",
+                "inline-flex h-(--s-h-field) shrink-0 items-center rounded-(--s-r-field) border px-3.5 text-[13px] font-bold whitespace-nowrap",
                 hasSale ? "border-transparent bg-success-soft text-success" : "border-(--s-line) bg-(--s-surface-2) text-(--s-faint)"
               )}
             >

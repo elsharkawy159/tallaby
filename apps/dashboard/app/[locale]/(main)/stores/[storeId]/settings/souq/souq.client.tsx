@@ -188,7 +188,7 @@ export function SouqListingSettings({ storeId, readOnly, eligibility, q, page, p
               <>
                 {!readOnly && (
                   <div className="flex flex-wrap items-center gap-2">
-                    <label className="flex min-h-10 cursor-pointer items-center gap-2 text-[13px] font-semibold text-(--s-muted)">
+                    <label className="flex min-h-(--s-h-md) cursor-pointer items-center gap-2 text-[13px] font-semibold text-(--s-muted)">
                       <Checkbox
                         checked={allMatching || pageAllSelected ? true : selectedHere.length > 0 ? "indeterminate" : false}
                         disabled={selectable.length === 0}

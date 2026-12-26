@@ -162,7 +162,7 @@ function ProductsPicker({
         <p className="py-10 text-center text-sm text-(--s-muted)">{search ? t("noMatches") : t("empty")}</p>
       ) : (
         <div className="space-y-2">
-          <div className="flex min-h-9 items-center justify-between gap-2 px-3.5">
+          <div className="flex min-h-(--s-h-sm) items-center justify-between gap-2 px-3.5">
             <CheckRow
               label={t("selectPage")}
               checked={pageAllPicked}
@@ -181,7 +181,7 @@ function ProductsPicker({
           <ul
             aria-busy={loading}
             className={cn(
-              "max-h-[42dvh] divide-y divide-(--s-line-soft) overflow-y-auto rounded-[20px] border border-(--s-line) bg-(--s-surface)",
+              "max-h-[42dvh] divide-y divide-(--s-line-soft) overflow-y-auto rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface)",
               loading && "opacity-60",
             )}
           >

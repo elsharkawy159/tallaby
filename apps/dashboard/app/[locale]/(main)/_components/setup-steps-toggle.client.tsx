@@ -35,7 +35,7 @@ export function SetupStepsToggle({
           aria-expanded={open}
           aria-controls={stepsId}
           onClick={() => setOpen((value) => !value)}
-          className="relative flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/20 text-[13px] font-bold text-white transition-colors duration-150 hover:bg-white/8 min-[601px]:hidden"
+          className="relative flex h-(--s-h-md) w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/20 text-[13px] font-bold text-white transition-colors duration-150 hover:bg-white/8 min-[601px]:hidden"
         >
           {open ? t("showLess") : t("showAll", { count: total })}
           <ChevronDown

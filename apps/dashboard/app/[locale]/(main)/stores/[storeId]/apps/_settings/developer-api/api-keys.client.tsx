@@ -71,7 +71,7 @@ export function ApiKeysCard({
       ) : keys.length === 0 ? (
         <EmptyState icon={KeyRound} title={t("empty.title")} description={t("empty.body")} action={newKey} className="py-2" />
       ) : (
-        <ul className="flex flex-col divide-y divide-(--s-line-soft) overflow-hidden rounded-[20px] border border-(--s-line) bg-(--s-surface)">
+        <ul className="flex flex-col divide-y divide-(--s-line-soft) overflow-hidden rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface)">
           {keys.map((key) => (
             <KeyRow key={key.id} apiKey={key} onStop={() => {
                 focus.remember();
@@ -221,7 +221,7 @@ function CreateKeyDialog({ storeId, onClose, onCreated }: { storeId: string; onC
         </Field>
 
         <fieldset className="min-w-0">
-          <legend className="mb-2 text-[13.5px] font-bold text-(--s-text)">{t("create.permissions")}</legend>
+          <legend className="mb-2 text-(length:--s-fs-md) font-bold text-(--s-text)">{t("create.permissions")}</legend>
           <div className="flex flex-col divide-y divide-(--s-line-soft) rounded-[18px] border border-(--s-line)">
             {API_KEY_SCOPES.map((scope) => (
               <PermissionRow
@@ -264,7 +264,7 @@ function PermissionRow({ scope, checked, onChange }: { scope: ApiKeyScope; check
   return (
     <div className="flex items-center justify-between gap-3 px-3.5 py-3">
       <label htmlFor={id} className="min-w-0 cursor-pointer">
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px] font-bold text-(--s-text)">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-(length:--s-fs-md) font-bold text-(--s-text)">
           {t(`${messageKey(scope)}.name`)}
           {always && <Tag>{t("always")}</Tag>}
           {scope === "customers.read" && <Tag tone="warning">{t("personal")}</Tag>}

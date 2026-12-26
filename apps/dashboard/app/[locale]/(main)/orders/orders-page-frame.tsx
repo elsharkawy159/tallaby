@@ -22,13 +22,13 @@ export function ListPageSkeleton({ cards = 6 }: { cards?: number }) {
       </div>
       <div className="flex gap-1.5 overflow-hidden">
         {Array.from({ length: 5 }, (_, i) => (
-          <Skeleton key={i} className="h-10 w-24 shrink-0 rounded-full" />
+          <Skeleton key={i} className="h-(--s-h-md) w-24 shrink-0 rounded-full" />
         ))}
       </div>
-      <Skeleton className="h-[42px] w-full max-w-[420px] rounded-full" />
+      <Skeleton className="h-(--s-h-control) w-full max-w-[420px] rounded-full" />
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-3.5">
         {Array.from({ length: cards }, (_, i) => (
-          <Skeleton key={i} className="h-64 rounded-[24px] max-[600px]:rounded-[20px]" />
+          <Skeleton key={i} className="h-64 rounded-(--s-r-card) max-[600px]:rounded-[20px]" />
         ))}
       </div>
     </>

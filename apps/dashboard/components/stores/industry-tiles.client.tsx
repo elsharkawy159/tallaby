@@ -139,7 +139,7 @@ export function NicheRadioChips({
           disabled={disabled}
           onClick={() => onChange(option.id)}
           className={cn(
-            "inline-flex h-9 cursor-pointer items-center rounded-full border border-(--s-field) bg-(--s-surface) px-3.5 text-[13px] font-semibold text-(--s-muted) transition-colors duration-150 hover:border-(--tallaby-teal-300) focus-visible:border-(--s-primary) focus-visible:shadow-[0_0_0_4px_var(--s-focus-soft)] focus-visible:outline-none disabled:opacity-50 max-[600px]:h-10",
+            "inline-flex h-(--s-h-sm) cursor-pointer items-center rounded-full border border-(--s-field) bg-(--s-surface) px-3.5 text-[13px] font-semibold text-(--s-muted) transition-colors duration-150 hover:border-(--tallaby-teal-300) focus-visible:border-(--s-primary) focus-visible:shadow-[0_0_0_4px_var(--s-focus-soft)] focus-visible:outline-none disabled:opacity-50 max-[600px]:h-10",
             value === option.id && "border-(--s-solid) bg-(--s-solid) text-(--s-solid-fg)",
           )}
         >

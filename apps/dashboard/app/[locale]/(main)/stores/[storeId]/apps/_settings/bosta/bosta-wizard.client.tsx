@@ -99,7 +99,7 @@ export function BostaWizard({
                 disabled={!reachable}
                 aria-current={state === "current" ? "step" : undefined}
                 onClick={() => go(index)}
-                className="group flex min-h-10 w-full flex-col gap-2 text-start disabled:cursor-default"
+                className="group flex min-h-(--s-h-md) w-full flex-col gap-2 text-start disabled:cursor-default"
               >
                 <span
                   className={cn(
@@ -319,7 +319,7 @@ export function BostaKeyField({
             </IconButton>
           </div>
         </div>
-        <SellerButton variant="solid" className="h-[46px] max-[600px]:w-full" disabled={disabled || isPending || !canVerify} onClick={verify}>
+        <SellerButton variant="solid" className="h-(--s-h-field) max-[600px]:w-full" disabled={disabled || isPending || !canVerify} onClick={verify}>
           {isPending ? <LoaderCircle className="animate-spin" aria-hidden /> : <ShieldCheck aria-hidden />}
           {isPending ? t("verify.checking") : t("verify.action")}
         </SellerButton>
@@ -335,7 +335,7 @@ function StepShell({ title, body, children }: { title: string; body: string; chi
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h2 className="text-[16.5px] font-bold text-(--s-ink)">{title}</h2>
+        <h2 className="text-(length:--s-fs-section) font-bold text-(--s-ink)">{title}</h2>
         <p className="mt-0.5 text-pretty text-[13px] text-(--s-subtle)">{body}</p>
       </div>
       {children}
@@ -382,7 +382,7 @@ function DoneScreen({ storeId, settings, onSettings }: { storeId: string; settin
         <CircleCheck className="size-9" aria-hidden />
       </span>
       <h2 className="text-xl font-bold text-(--s-ink)">{t("title")}</h2>
-      <p className="max-w-[440px] text-pretty text-[13.5px] text-(--s-muted)">
+      <p className="max-w-[440px] text-pretty text-(length:--s-fs-md) text-(--s-muted)">
         {settings.autoShip === "on_confirm" ? t("bodyAuto") : t("bodyManual")}
       </p>
       <div className="mt-2 flex flex-wrap justify-center gap-2 max-[600px]:w-full max-[600px]:[&>*]:flex-1">

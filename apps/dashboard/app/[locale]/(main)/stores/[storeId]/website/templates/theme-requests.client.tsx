@@ -60,7 +60,7 @@ export function ThemeRequests({ storeId, readOnly }: { storeId: string; readOnly
         <div className="flex min-w-0 flex-1 items-start gap-3">
           <IconTile icon={LayoutTemplate} tone="accent" className="max-[720px]:size-[34px]" />
           <div className="min-w-0">
-            <h2 id="theme-requests-title" className="text-[15.5px] font-bold leading-normal text-(--s-ink)">
+            <h2 id="theme-requests-title" className="text-(length:--s-fs-card) font-bold leading-normal text-(--s-ink)">
               {t("bannerTitle")}
             </h2>
             <p className="text-pretty text-[13px] text-(--s-subtle)">
@@ -96,12 +96,12 @@ function ThemeRequestList({ items }: { items: SellerThemeRequestView[] }) {
   const format = useFormatter();
   return (
     <SellerCard className="flex flex-col gap-1 rounded-[22px] px-5 py-4 max-[720px]:px-4">
-      <h3 className="text-[14.5px] font-bold text-(--s-ink)">{t("listTitle")}</h3>
+      <h3 className="text-(length:--s-fs-lead) font-bold text-(--s-ink)">{t("listTitle")}</h3>
       <ul className="flex flex-col divide-y divide-(--s-line)">
         {items.map((item) => (
           <li key={item.id} className="flex flex-col gap-1.5 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-(--s-text)" dir="auto">
+              <p className="min-w-0 flex-1 truncate text-(length:--s-fs-md) font-semibold text-(--s-text)" dir="auto">
                 {item.description || item.referenceUrl || t("images", { count: item.imageCount })}
               </p>
               <StatusBadge tone={STATUS_TONE[item.status]}>{t(`status.${item.status}`)}</StatusBadge>

@@ -53,8 +53,8 @@ export function WebhookDeliveries({
     <div className="flex flex-col gap-2 rounded-b-[20px] border-t border-(--s-line-soft) bg-(--s-tint) p-3.5">
       {deliveries.state === "loading" && (
         <div role="status" aria-label={t("loading")} className="flex flex-col gap-2">
-          <Skeleton className="h-14 rounded-[14px]" />
-          <Skeleton className="h-14 rounded-[14px]" />
+          <Skeleton className="h-14 rounded-(--s-r-field)" />
+          <Skeleton className="h-14 rounded-(--s-r-field)" />
         </div>
       )}
       {deliveries.state === "error" && <LoadError message={t("loadError")} onRetry={onReload} />}
@@ -69,7 +69,7 @@ export function WebhookDeliveries({
           {deliveries.rows.length === 0 ? (
             <p className="py-3 text-center text-[13px] text-(--s-muted)">{t("empty")}</p>
           ) : (
-            <ul className="flex flex-col divide-y divide-(--s-line-soft) rounded-[14px] border border-(--s-line) bg-(--s-surface)">
+            <ul className="flex flex-col divide-y divide-(--s-line-soft) rounded-(--s-r-field) border border-(--s-line) bg-(--s-surface)">
               {deliveries.rows.map((row) => (
                 <Delivery
                   key={row.id}

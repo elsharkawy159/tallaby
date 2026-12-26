@@ -34,7 +34,7 @@ export function SharedStoresSection({ stores }: { stores: SharedStoreCardData[] 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="shared-stores-title">
       <div>
-        <h2 id="shared-stores-title" className="text-[16.5px] font-bold text-(--s-ink)">
+        <h2 id="shared-stores-title" className="text-(length:--s-fs-section) font-bold text-(--s-ink)">
           {t("title")}
         </h2>
         <p className="text-[13px] text-(--s-subtle)">{t("description")}</p>

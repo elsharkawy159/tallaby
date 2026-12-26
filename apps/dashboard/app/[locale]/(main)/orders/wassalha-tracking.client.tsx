@@ -225,7 +225,7 @@ export function WassalhaTrackingCard({ order }: { order: SellerOrderRow }) {
             aria-label={t("number")}
             dir="ltr"
             maxLength={60}
-            className="h-10 min-w-40 flex-1 font-montserrat"
+            className="h-(--s-h-md) min-w-40 flex-1 font-montserrat"
           />
           <SellerButton type="submit" variant="solid" size="sm" disabled={pending || !value.trim()}>
             {pending && <LoaderCircle className="animate-spin" aria-hidden />}

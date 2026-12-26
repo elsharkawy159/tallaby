@@ -528,7 +528,7 @@ function Composer({
 
   return (
     <div className="flex flex-col gap-4">
-      <TextAction type="button" onClick={leave} className="min-h-10 self-start">
+      <TextAction type="button" onClick={leave} className="min-h-(--s-h-md) self-start">
         <ArrowLeft className="rtl:rotate-180" aria-hidden />
         {t("composer.back")}
       </TextAction>
@@ -600,7 +600,7 @@ function Composer({
           </Field>
 
           <fieldset className="flex min-w-0 flex-col gap-2">
-            <legend className="mb-2 text-[13.5px] font-bold text-(--s-text)">
+            <legend className="mb-2 text-(length:--s-fs-md) font-bold text-(--s-text)">
               {t("composer.products", { count: draft.productIds.length, max: CAMPAIGN_PRODUCTS_MAX })}
             </legend>
             {selectedProducts.length > 0 && (
@@ -640,7 +640,7 @@ function Composer({
                           aria-pressed={on}
                           disabled={!on && draft.productIds.length >= CAMPAIGN_PRODUCTS_MAX}
                           className={cn(
-                            "flex min-h-11 w-full items-center gap-2 rounded-xl p-1.5 text-start text-[13px] text-(--s-text) hover:bg-(--s-hover) disabled:opacity-50",
+                            "flex min-h-(--s-h-lg) w-full items-center gap-2 rounded-xl p-1.5 text-start text-[13px] text-(--s-text) hover:bg-(--s-hover) disabled:opacity-50",
                             on && "bg-(--s-focus-soft)",
                           )}
                         >
@@ -662,7 +662,7 @@ function Composer({
           </fieldset>
 
           <fieldset className="flex min-w-0 flex-col gap-2">
-            <legend className="mb-2 text-[13.5px] font-bold text-(--s-text)">{t("composer.audience")}</legend>
+            <legend className="mb-2 text-(length:--s-fs-md) font-bold text-(--s-text)">{t("composer.audience")}</legend>
             <OptionCards>
               {CAMPAIGN_AUDIENCES.map((a) => (
                 <OptionCard
@@ -699,7 +699,7 @@ function Composer({
               {audienceFailed && (
                 <TextAction
                   type="button"
-                  className="min-h-10"
+                  className="min-h-(--s-h-md)"
                   onClick={() => {
                     setAudienceFailed(false);
                     setAudienceAttempt((n) => n + 1);
@@ -723,7 +723,7 @@ function Composer({
           </fieldset>
 
           <fieldset className="flex min-w-0 flex-col gap-2">
-            <legend className="mb-2 text-[13.5px] font-bold text-(--s-text)">{t("composer.when")}</legend>
+            <legend className="mb-2 text-(length:--s-fs-md) font-bold text-(--s-text)">{t("composer.when")}</legend>
             <Segmented
               className="self-start max-[600px]:w-full"
               value={mode}
@@ -1030,7 +1030,7 @@ function EmailAllowanceLine({ allowance, canBuy }: { allowance: EmailAllowance; 
         })}
       </p>
       {canBuy && (
-        <TextAction type="button" className="min-h-10" onClick={() => setOpen(true)}>
+        <TextAction type="button" className="min-h-(--s-h-md)" onClick={() => setOpen(true)}>
           {t("buy", values)}
         </TextAction>
       )}

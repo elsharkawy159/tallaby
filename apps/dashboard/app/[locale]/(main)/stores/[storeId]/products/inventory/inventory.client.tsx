@@ -41,7 +41,7 @@ export function InventoryPage({ lowStock, selected }: { lowStock: InventoryLine[
       {selected && <ProductHistory product={selected} />}
 
       <section className="flex flex-col gap-2.5" aria-labelledby="low-stock-title">
-        <h2 id="low-stock-title" className="text-[16.5px] font-bold text-(--s-ink)">
+        <h2 id="low-stock-title" className="text-(length:--s-fs-section) font-bold text-(--s-ink)">
           {t("lowStockTitle", { count: lowStock.length })}
         </h2>
         {lowStock.length === 0 ? (
@@ -152,9 +152,9 @@ function LineRow({ line, showHistoryLink }: { line: InventoryLine; showHistoryLi
           onChange={(e) => setAmount(toAsciiDigits(e.target.value).replace(/\D/g, ""))}
           placeholder={t("addPlaceholder")}
           aria-label={t("addLabel", { title })}
-          className="h-10 w-24 font-montserrat tabular-nums max-[720px]:flex-1"
+          className="h-(--s-h-md) w-24 font-montserrat tabular-nums max-[720px]:flex-1"
         />
-        <SellerButton type="submit" variant="mini" size="sm" className="h-10" disabled={!valid || isPending}>
+        <SellerButton type="submit" variant="mini" size="sm" className="h-(--s-h-md)" disabled={!valid || isPending}>
           <PackagePlus aria-hidden />
           {t("restock")}
         </SellerButton>
@@ -173,7 +173,7 @@ function ProductHistory({ product }: { product: ProductInventory }) {
       <div className="flex flex-wrap items-start gap-2">
         <div className="min-w-0 flex-1 basis-40">
           <p className="text-xs text-(--s-subtle)">{t("historyFor")}</p>
-          <h2 className="truncate text-[16.5px] font-bold text-(--s-ink)">{title}</h2>
+          <h2 className="truncate text-(length:--s-fs-section) font-bold text-(--s-ink)">{title}</h2>
         </div>
         <SellerButton asChild variant="mini" size="sm">
           <Link href={productsHref(`/${encodeURIComponent(product.productId)}/edit`)}>
@@ -229,7 +229,7 @@ function MovementRow({ row }: { row: StockMovementRow }) {
       }
       end={<span className="text-xs text-(--s-subtle)">{t("after", { stock: formatNumber(row.stockAfter, locale) })}</span>}
     >
-      <p className="truncate text-[13.5px] text-(--s-text)">
+      <p className="truncate text-(length:--s-fs-md) text-(--s-text)">
         {t(`reasons.${row.reason}`)}
         {row.variantTitle && <span className="text-(--s-subtle)"> · {row.variantTitle}</span>}
         {row.orderId && (

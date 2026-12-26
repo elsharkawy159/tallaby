@@ -57,7 +57,7 @@ export function StoreOrderCountriesSettings({
       description={t("description")}
       action={<Toggle checked={enabled} disabled={readOnly || isPending} onCheckedChange={change} aria-label={t("title")} />}
     >
-      <p className="text-[13.5px] leading-[1.7] text-(--s-body)">
+      <p className="text-(length:--s-fs-md) leading-[1.7] text-(--s-body)">
         {t("countries", { countries: names.join(locale.startsWith("ar") ? "، " : ", ") })}
       </p>
       <Note>{t("note")}</Note>

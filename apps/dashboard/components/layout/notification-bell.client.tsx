@@ -347,7 +347,7 @@ function NotificationRow({
           <Link
             href={href}
             onClick={onOpen}
-            className={cn("block text-[13.5px] leading-normal text-(--s-text) no-underline hover:text-(--s-ink)", unread ? "font-bold" : "font-semibold", stretch)}
+            className={cn("block text-(length:--s-fs-md) leading-normal text-(--s-text) no-underline hover:text-(--s-ink)", unread ? "font-bold" : "font-semibold", stretch)}
           >
             {title}
           </Link>
@@ -355,7 +355,7 @@ function NotificationRow({
           <button
             type="button"
             onClick={onOpen}
-            className={cn("block w-full cursor-pointer text-[13.5px] leading-normal text-(--s-text)", unread ? "font-bold" : "font-semibold", stretch)}
+            className={cn("block w-full cursor-pointer text-(length:--s-fs-md) leading-normal text-(--s-text)", unread ? "font-bold" : "font-semibold", stretch)}
           >
             {title}
           </button>

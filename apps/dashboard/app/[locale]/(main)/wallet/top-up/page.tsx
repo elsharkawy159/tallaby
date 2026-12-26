@@ -29,7 +29,7 @@ export default function TopUpReturnPage({ searchParams }: { searchParams: Promis
     <Suspense
       fallback={
         <PageContainer className="max-w-[480px]">
-          <Skeleton className="h-[340px] rounded-[24px]" />
+          <Skeleton className="h-[340px] rounded-(--s-r-card)" />
         </PageContainer>
       }
     >
@@ -88,7 +88,7 @@ async function TopUpReturnContent({ searchParams }: { searchParams: Promise<Sear
   return (
     <PageContainer data-clarity-mask="true" className="max-w-[480px]">
       <SellerCard>
-        <div className="flex flex-col items-center gap-2.5 px-[22px] py-8 text-center">
+        <div className="flex flex-col items-center gap-2.5 px-(--s-pad-card) py-8 text-center">
           <IconTile
             icon={state === "succeeded" ? CheckCircle2 : state === "failed" ? XCircle : Clock}
             tone={state === "succeeded" ? "success" : state === "failed" ? "danger" : "accent"}
@@ -120,7 +120,7 @@ async function TopUpReturnContent({ searchParams }: { searchParams: Promise<Sear
             )}
           </div>
         </div>
-        <div className="flex flex-col items-center gap-2.5 border-t border-(--s-line-soft) px-[22px] py-4">
+        <div className="flex flex-col items-center gap-2.5 border-t border-(--s-line-soft) px-(--s-pad-card) py-4">
           <PaymentMethodLogos size="sm" only={topUpLogos(row.provider)} className="justify-center" />
           <p className="flex items-center gap-1.5 text-xs font-semibold text-(--s-muted)">
             <LockKeyhole className="size-3.5 shrink-0 text-success" aria-hidden />

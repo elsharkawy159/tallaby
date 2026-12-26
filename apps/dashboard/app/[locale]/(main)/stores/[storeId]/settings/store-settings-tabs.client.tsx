@@ -26,7 +26,7 @@ const OLD_SETTINGS_ANCHORS: Record<string, string> = {
  * list beside the page, in groups under small headings.
  */
 const ITEM =
-  "inline-flex min-h-[38px] shrink-0 items-center gap-[11px] whitespace-nowrap rounded-full px-3.5 py-[7px] text-[12.5px] font-medium text-(--s-text) no-underline transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink) aria-[current=page]:bg-primary aria-[current=page]:font-bold aria-[current=page]:text-primary-foreground aria-[current=page]:shadow-(--s-shadow-nav) min-[1100px]:flex min-[1100px]:w-full min-[1100px]:rounded-xl min-[1100px]:px-3 [&_svg]:size-[18px] [&_svg]:shrink-0 [&_svg]:text-(--s-subtle) aria-[current=page]:[&_svg]:text-current";
+  "inline-flex min-h-(--s-h-nav) shrink-0 items-center gap-[11px] whitespace-nowrap rounded-full px-3.5 py-[7px] text-[12.5px] font-medium text-(--s-text) no-underline transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink) aria-[current=page]:bg-primary aria-[current=page]:font-bold aria-[current=page]:text-primary-foreground aria-[current=page]:shadow-(--s-shadow-nav) min-[1100px]:flex min-[1100px]:w-full min-[1100px]:rounded-xl min-[1100px]:px-3 [&_svg]:size-[18px] [&_svg]:shrink-0 [&_svg]:text-(--s-subtle) aria-[current=page]:[&_svg]:text-current";
 /* Delete account: the destructive colour, text and icon. */
 const DANGER = "text-destructive hover:text-destructive [&_svg]:text-destructive";
 /* A group's heading: a small label with a divider before it on the pill row, the sidebar's section heading from 1100px. */

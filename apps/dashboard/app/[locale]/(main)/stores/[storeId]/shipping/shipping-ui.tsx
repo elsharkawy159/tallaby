@@ -40,7 +40,7 @@ export function StepCard({
           {done ? <Check className="size-4 stroke-[2.6]" aria-hidden /> : step}
         </span>
         <div className="min-w-0 flex-1 basis-48">
-          <h2 className="text-[17px] font-bold leading-normal text-(--s-ink)">{title}</h2>
+          <h2 className="text-(length:--s-fs-head) font-bold leading-normal text-(--s-ink)">{title}</h2>
           {description && <p className="text-pretty text-[13px] text-(--s-subtle)">{description}</p>}
         </div>
         {action && <div className="mt-0.5 shrink-0 max-[720px]:ms-[42px]">{action}</div>}

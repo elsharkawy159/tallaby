@@ -137,12 +137,12 @@ export function RuleSheet({
         )}
 
         <fieldset className="flex min-w-0 flex-col gap-3">
-          <legend className="mb-1 text-[15px] font-bold text-(--s-ink)">{t("sheet.when")}</legend>
+          <legend className="mb-1 text-(length:--s-fs-sub) font-bold text-(--s-ink)">{t("sheet.when")}</legend>
           <p className="text-pretty text-xs text-(--s-faint)">{t("sheet.whenHelp")}</p>
           {draft.conditions.map((c, index) => (
             <div key={c.type} className="flex flex-col gap-2.5 rounded-[16px] border border-(--s-line) bg-(--s-surface) p-3.5 max-[600px]:p-3">
               <div className="flex items-center justify-between gap-2">
-                <b className="text-[13.5px] font-bold text-(--s-text)">{t(`cond.${c.type}`)}</b>
+                <b className="text-(length:--s-fs-md) font-bold text-(--s-text)">{t(`cond.${c.type}`)}</b>
                 <IconButton
                   type="button"
                   className="hover:bg-destructive-soft hover:text-destructive"
@@ -186,7 +186,7 @@ export function RuleSheet({
         </fieldset>
 
         <fieldset className="flex min-w-0 flex-col gap-3">
-          <legend className="mb-1 text-[15px] font-bold text-(--s-ink)">{t("sheet.then")}</legend>
+          <legend className="mb-1 text-(length:--s-fs-sub) font-bold text-(--s-ink)">{t("sheet.then")}</legend>
           <NativeSelect
             aria-label={t("sheet.then")}
             value={draft.action.type}
@@ -204,14 +204,14 @@ export function RuleSheet({
         <div className="flex flex-col gap-3">
           {draft.action.type !== "free" && (
             <Toggle
-              className="w-full flex-row-reverse justify-between text-[13.5px] text-(--s-text)"
+              className="w-full flex-row-reverse justify-between text-(length:--s-fs-md) text-(--s-text)"
               label={t("sheet.stop")}
               checked={draft.stopAfter}
               onCheckedChange={(on) => setDraft((d) => ({ ...d, stopAfter: on }))}
             />
           )}
           <Toggle
-            className="w-full flex-row-reverse justify-between text-[13.5px] text-(--s-text)"
+            className="w-full flex-row-reverse justify-between text-(length:--s-fs-md) text-(--s-text)"
             label={t("ruleOn")}
             checked={draft.enabled}
             onCheckedChange={(on) => setDraft((d) => ({ ...d, enabled: on }))}
@@ -245,7 +245,7 @@ function OptionChecks({
   if (options.length === 0) return <p className="text-[13px] text-(--s-muted)">{empty}</p>;
   return (
     <>
-      <div className="flex max-h-48 flex-col gap-2 overflow-y-auto rounded-[14px] border border-(--s-line) p-2.5">
+      <div className="flex max-h-48 flex-col gap-2 overflow-y-auto rounded-(--s-r-field) border border-(--s-line) p-2.5">
         {options.map((o) => (
           <CheckRow
             key={o.id}

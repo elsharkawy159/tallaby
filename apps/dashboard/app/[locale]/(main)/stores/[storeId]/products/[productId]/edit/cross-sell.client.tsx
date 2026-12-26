@@ -79,10 +79,10 @@ export function CrossSellSection({ productId, initial }: { productId: string; in
       : t("amountOff", { value: isArabicPound(locale, unit) ? formatMoney(offer.discountValue, locale) : format.number(offer.discountValue, moneyNumberOptions(unit)) });
 
   return (
-    <section className="rounded-[24px] border border-(--s-line) bg-(--s-glass) p-[22px] shadow-(--s-shadow-card) max-[600px]:rounded-[20px] max-[600px]:p-4">
+    <section className="rounded-(--s-r-card) border border-(--s-line) bg-(--s-glass) p-[22px] shadow-(--s-shadow-card) max-[600px]:rounded-[20px] max-[600px]:p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-[16.5px] font-bold text-(--s-ink)">{t("title")}</h2>
+          <h2 className="text-(length:--s-fs-section) font-bold text-(--s-ink)">{t("title")}</h2>
           <p className="mt-0.5 text-pretty text-[13px] leading-relaxed text-(--s-muted)">{t("description")}</p>
         </div>
         <TutorialVideoButton video="T-52" compact />
@@ -149,7 +149,7 @@ export function CrossSellSection({ productId, initial }: { productId: string; in
         </div>
         <select
           aria-label={t("discountType")}
-          className="h-10 rounded-[10px] border bg-background px-2 text-sm"
+          className="h-(--s-h-md) rounded-[10px] border bg-background px-2 text-sm"
           value={type}
           onChange={(event) => setType(event.target.value === "fixed" ? "fixed" : "percent")}
         >

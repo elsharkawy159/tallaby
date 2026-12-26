@@ -75,7 +75,7 @@ export function TemplateCard({
       </div>
       <div className="flex items-start justify-between gap-3 px-0.5">
         <div className="min-w-0">
-          <h3 className="flex flex-wrap items-center gap-1.5 text-[15.5px] font-bold text-(--s-ink)">
+          <h3 className="flex flex-wrap items-center gap-1.5 text-(length:--s-fs-card) font-bold text-(--s-ink)">
             <span className="min-w-0 truncate">{name}</span>
             {template.isDefault && !current && !nicheTag && <Tag>{t("default")}</Tag>}
             {nicheTag && <Tag tone="info">{nicheTag}</Tag>}

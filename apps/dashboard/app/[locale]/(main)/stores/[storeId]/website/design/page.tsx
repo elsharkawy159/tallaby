@@ -45,7 +45,7 @@ export default function WebsiteDesignPage({ params }: { params: Promise<{ storeI
   return (
     // Full width: the settings and a tall live preview side by side on one screen.
     <PageContainer className="max-w-[1536px]">
-      <Suspense fallback={<><PageHeaderSkeleton /><Skeleton className="h-[640px] rounded-[24px]" /></>}>
+      <Suspense fallback={<><PageHeaderSkeleton /><Skeleton className="h-[640px] rounded-(--s-r-card)" /></>}>
         <WebsiteDesignPageContent params={params} />
       </Suspense>
     </PageContainer>

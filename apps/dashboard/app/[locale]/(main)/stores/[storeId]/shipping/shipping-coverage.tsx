@@ -37,7 +37,7 @@ export function ShippingCoverage({
     <SellerCard aria-labelledby="shipping-coverage-title" className="flex flex-col gap-3.5 p-[22px] max-[720px]:p-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0 flex-1 basis-60">
-          <h2 id="shipping-coverage-title" className="text-balance text-[15.5px] font-bold text-(--s-ink)">
+          <h2 id="shipping-coverage-title" className="text-balance text-(length:--s-fs-card) font-bold text-(--s-ink)">
             {countryName ? t("summaryCountry", { covered, total: items.length, country: countryName }) : t("summary", { covered, total: items.length })}
           </h2>
           <p className="mt-0.5 text-pretty text-[13px] text-(--s-subtle)">
@@ -75,7 +75,7 @@ export function ShippingCoverage({
               key={item.key}
               title={item.zoneName ?? undefined}
               className={cn(
-                "flex min-h-11 items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-[13px]",
+                "flex min-h-(--s-h-lg) items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-[13px]",
                 hasPrice
                   ? "bg-primary-soft text-primary-ink"
                   : item.partial

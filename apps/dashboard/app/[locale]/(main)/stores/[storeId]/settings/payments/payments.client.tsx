@@ -307,7 +307,7 @@ export function StorePaymentsSettings({
                 disabled={readOnly || isPending}
                 onClick={() => !selected && chooseDefault(method.value)}
                 className={cn(
-                  "flex min-h-11 w-full items-center gap-2.5 rounded-[14px] border-[1.5px] border-(--s-line) bg-(--s-surface) px-3 py-2.5 text-start transition-colors duration-150 enabled:hover:border-(--s-field-strong) disabled:cursor-default",
+                  "flex min-h-(--s-h-lg) w-full items-center gap-2.5 rounded-(--s-r-field) border-[1.5px] border-(--s-line) bg-(--s-surface) px-3 py-2.5 text-start transition-colors duration-150 enabled:hover:border-(--s-field-strong) disabled:cursor-default",
                   selected && "border-(--s-primary) enabled:hover:border-(--s-primary)",
                 )}
               >
@@ -480,7 +480,7 @@ export function MethodSheet({
           <div className="flex items-center gap-3">
             <PaymentMethodLogo method={methodKey} label={label} className="border-(--s-line)" />
             <div className="min-w-0">
-              <SheetTitle className="text-[17px] font-bold text-(--s-ink)">{t(setUp ? "editTitle" : "setUpTitle", { method: label })}</SheetTitle>
+              <SheetTitle className="text-(length:--s-fs-head) font-bold text-(--s-ink)">{t(setUp ? "editTitle" : "setUpTitle", { method: label })}</SheetTitle>
               <SheetDescription className="text-[12.5px] text-(--s-subtle)">{t(`methods.${methodKey}.setupHelp`)}</SheetDescription>
             </div>
           </div>
@@ -532,7 +532,7 @@ export function MethodSheet({
                 <>
                   <Field label={t("receiveBy.label")} htmlFor="pm-receive-by">
                     <Select value={receiveBy} onValueChange={(next) => setReceiveBy(next as InstapayReceiveType)}>
-                      <SelectTrigger id="pm-receive-by" className={cn(fieldClass, "!h-[46px]")}>
+                      <SelectTrigger id="pm-receive-by" className={cn(fieldClass, "!h-(--s-h-field)")}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -669,7 +669,7 @@ function ChoiceButton({ selected, disabled, onClick, children, className }: { se
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "relative min-h-11 rounded-[14px] border-[1.5px] border-(--s-line) bg-(--s-surface) px-3 text-[13.5px] font-bold text-(--s-text) transition-colors duration-150 enabled:hover:border-(--s-field-strong) disabled:cursor-default disabled:opacity-60",
+        "relative min-h-(--s-h-lg) rounded-(--s-r-field) border-[1.5px] border-(--s-line) bg-(--s-surface) px-3 text-(length:--s-fs-md) font-bold text-(--s-text) transition-colors duration-150 enabled:hover:border-(--s-field-strong) disabled:cursor-default disabled:opacity-60",
         selected && "border-(--s-primary) bg-primary-soft text-primary-ink enabled:hover:border-(--s-primary)",
         className,
       )}
@@ -851,7 +851,7 @@ function DepositSettings({
                   selected={draft.percentChoice === p}
                   disabled={readOnly || pending}
                   onClick={() => update({ percentChoice: p })}
-                  className="font-montserrat text-[15px]"
+                  className="font-montserrat text-(length:--s-fs-sub)"
                 >
                   <bdi dir="ltr">{fmt(p)}%</bdi>
                 </ChoiceButton>

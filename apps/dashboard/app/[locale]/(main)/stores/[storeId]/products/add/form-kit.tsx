@@ -20,7 +20,7 @@ export const FIELD_CLASS = cn(fieldClass, "text-[13px]");
 export const TEXTAREA_CLASS = cn(FIELD_CLASS, "h-auto min-h-[104px] py-3 leading-relaxed");
 
 const GROUP_CLASS =
-  "flex items-stretch overflow-hidden rounded-[14px] border-[1.5px] border-(--s-field) bg-(--s-surface) transition-[border-color,box-shadow] duration-150 focus-within:border-(--s-primary) focus-within:shadow-[0_0_0_3px_var(--s-focus-soft)]";
+  "flex items-stretch overflow-hidden rounded-(--s-r-field) border-[1.5px] border-(--s-field) bg-(--s-surface) transition-[border-color,box-shadow] duration-150 focus-within:border-(--s-primary) focus-within:shadow-[0_0_0_3px_var(--s-focus-soft)]";
 
 export const INVALID_FIELD_CLASS = "border-destructive focus-within:border-destructive";
 
@@ -28,9 +28,9 @@ export const GROUP_SELECT_CLASS =
   "h-full cursor-pointer border-0 border-s border-(--s-line-soft) bg-(--s-surface-2) px-2.5 text-xs font-medium text-(--s-subtle) outline-none";
 
 export const SMALL_BUTTON_CLASS =
-  "h-9 rounded-full px-3.5 text-[13px] font-semibold rtl:flex-row max-[600px]:h-10";
+  "h-(--s-h-sm) rounded-full px-3.5 text-[13px] font-semibold rtl:flex-row max-[600px]:h-10";
 
-export const BUTTON_CLASS = "h-[42px] px-5 font-bold rtl:flex-row";
+export const BUTTON_CLASS = "h-(--s-h-control) px-5 font-bold rtl:flex-row";
 
 export type SectionIconProp = LucideIcon | ReactElement<{ className?: string }>;
 
@@ -69,7 +69,7 @@ export function SectionCard({
     <section
       id={id}
       className={cn(
-        "flex flex-col gap-4 rounded-[24px] border border-(--s-line) bg-(--s-glass) p-[22px] shadow-(--s-shadow-card) transition-colors max-[600px]:gap-3.5 max-[600px]:rounded-[20px] max-[600px]:p-3.5",
+        "flex flex-col gap-4 rounded-(--s-r-card) border border-(--s-line) bg-(--s-glass) p-[22px] shadow-(--s-shadow-card) transition-colors max-[600px]:gap-3.5 max-[600px]:rounded-[20px] max-[600px]:p-3.5",
         invalid && "border-destructive/45",
         className,
       )}
@@ -77,7 +77,7 @@ export function SectionCard({
       <header className={cn("flex flex-wrap gap-3 max-[600px]:gap-2.5", description ? "items-start" : "items-center")}>
         <SectionIcon icon={icon} />
         <div className="min-w-0 flex-1 basis-40">
-          <h2 className="text-[15px] font-bold leading-normal text-(--s-ink) max-[600px]:text-[14.5px]">{title}</h2>
+          <h2 className="text-(length:--s-fs-sub) font-bold leading-normal text-(--s-ink) max-[600px]:text-[14.5px]">{title}</h2>
           {description && (
             <p className="mt-0.5 text-pretty text-[13px] leading-relaxed text-(--s-muted) max-[600px]:text-[12.5px] max-[600px]:leading-normal">{description}</p>
           )}
@@ -144,7 +144,7 @@ export function FieldLabel({
 }
 
 export function InputGroup({ invalid, className, ...props }: React.ComponentProps<"div"> & { invalid?: boolean }) {
-  return <div className={cn(GROUP_CLASS, "h-[46px]", invalid && INVALID_FIELD_CLASS, className)} {...props} />;
+  return <div className={cn(GROUP_CLASS, "h-(--s-h-field)", invalid && INVALID_FIELD_CLASS, className)} {...props} />;
 }
 
 export function InputAddon({
@@ -216,7 +216,7 @@ export function NumberStepper({
   );
 
   return (
-    <div className={cn(GROUP_CLASS, small ? "h-10" : "h-[46px]", disabled && "opacity-60", invalid && INVALID_FIELD_CLASS)}>
+    <div className={cn(GROUP_CLASS, small ? "h-(--s-h-md)" : "h-(--s-h-field)", disabled && "opacity-60", invalid && INVALID_FIELD_CLASS)}>
       <button
         type="button"
         onClick={() => bump(-1)}

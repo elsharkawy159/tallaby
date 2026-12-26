@@ -17,7 +17,7 @@ export async function CustomThemeCta({ storeName }: { storeName: string | null |
   return (
     <aside className="flex items-center justify-between gap-4 rounded-[22px] border-[1.5px] border-dashed border-(--s-whatsapp-line) bg-(--s-whatsapp-soft) px-5 py-4 max-[600px]:flex-col max-[600px]:items-stretch max-[600px]:gap-3 max-[600px]:px-4">
       <div className="flex min-w-0 flex-col gap-0.5 text-start">
-        <h2 className="text-[15px] font-bold text-(--s-whatsapp-ink)">{t("title")}</h2>
+        <h2 className="text-(length:--s-fs-sub) font-bold text-(--s-whatsapp-ink)">{t("title")}</h2>
         <p className="text-[13px] text-(--s-whatsapp-sub)">{t("body")}</p>
       </div>
       <SellerButton asChild variant="whatsapp">

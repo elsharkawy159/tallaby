@@ -143,7 +143,7 @@ export function CategoryManager({ initial }: { initial: CategoryTreeData }) {
       <TaxonomyHeader kind="category" count={items.length} />
 
       {noCategoryCount > 0 && items.length > 0 && (
-        <section className="flex flex-wrap items-center gap-3 rounded-[20px] bg-accent-soft px-4 py-3 text-accent-ink">
+        <section className="flex flex-wrap items-center gap-3 rounded-(--s-r-row) bg-accent-soft px-4 py-3 text-accent-ink">
           <PackageOpen aria-hidden className="size-5 shrink-0" />
           <p className="min-w-0 flex-1 basis-48 text-sm font-bold">{t("products.noCategory", { count: noCategoryCount })}</p>
           <SellerButton variant="solid" size="sm" onClick={() => setDialog({ kind: "products", item: null })}>

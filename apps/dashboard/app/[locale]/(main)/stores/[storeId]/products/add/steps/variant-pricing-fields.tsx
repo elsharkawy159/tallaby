@@ -92,7 +92,7 @@ export function VariantPricingFields({ index, sellerPricing }: VariantPricingFie
         <DiscountField
           valueName={`variants.${index}.discountValue`}
           typeName={`variants.${index}.discountType`}
-          className="h-10"
+          className="h-(--s-h-md)"
         />
       </div>
       <p className="text-xs text-(--s-muted)">

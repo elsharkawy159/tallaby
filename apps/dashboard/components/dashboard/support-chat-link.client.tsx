@@ -51,7 +51,7 @@ export const SupportChatLink = ({ isCollapsed, className }: SupportChatLinkProps
       title={isCollapsed ? t("chatWithSupport") : t("chatWithSupportHint")}
       aria-label={t("chatWithSupport")}
       className={cn(
-        "flex h-[42px] items-center justify-center rounded-xl bg-[#1fa855] text-sm font-medium text-white transition-colors hover:bg-[#1a9149] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1fa855] focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar",
+        "flex h-(--s-h-control) items-center justify-center rounded-xl bg-[#1fa855] text-sm font-medium text-white transition-colors hover:bg-[#1a9149] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1fa855] focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar",
         isCollapsed ? "px-2" : "gap-2 px-4",
         className
       )}

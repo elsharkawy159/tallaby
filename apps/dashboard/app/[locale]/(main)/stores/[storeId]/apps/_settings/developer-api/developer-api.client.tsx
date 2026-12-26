@@ -33,7 +33,7 @@ export function DeveloperApiApp({
       <SectionCard icon={Code2} title={t("address.title")} description={t("address.description")}>
         <CopyBox value={API_BASE_URL} />
         <div className="flex flex-col gap-2">
-          <h3 className="text-[13.5px] font-bold text-(--s-text)">{t("limits.title")}</h3>
+          <h3 className="text-(length:--s-fs-md) font-bold text-(--s-text)">{t("limits.title")}</h3>
           <dl className="grid grid-cols-3 gap-2 max-[600px]:grid-cols-1 max-[600px]:gap-0">
             {(["perMinute", "perDay", "changesPerMinute"] as const).map((limit) => (
               <div
@@ -41,7 +41,7 @@ export function DeveloperApiApp({
                 className="flex items-baseline justify-between gap-3 py-1 min-[601px]:flex-col-reverse min-[601px]:items-start min-[601px]:gap-0 min-[601px]:rounded-[14px] min-[601px]:bg-(--s-tint) min-[601px]:px-3.5 min-[601px]:py-2.5"
               >
                 <dt className="text-[12.5px] text-(--s-muted)">{t(`limits.${limit}`)}</dt>
-                <dd className="font-montserrat text-[15px] font-bold text-(--s-ink) tabular-nums">{formatNumber(screen.limits[limit], locale)}</dd>
+                <dd className="font-montserrat text-(length:--s-fs-sub) font-bold text-(--s-ink) tabular-nums">{formatNumber(screen.limits[limit], locale)}</dd>
               </div>
             ))}
           </dl>

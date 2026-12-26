@@ -102,7 +102,7 @@ export function PagesSeo({ storeId, initial, readOnly, ctx }: { storeId: string;
         </>
       }
     >
-      <ul className="flex flex-col overflow-hidden rounded-[20px] border border-(--s-line) bg-(--s-surface)">
+      <ul className="flex flex-col overflow-hidden rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface)">
         {pages.map((page) => {
           const { name, title, checks } = pageChecks(page, toForm(page), ctx);
           const score = seoScore(checks);

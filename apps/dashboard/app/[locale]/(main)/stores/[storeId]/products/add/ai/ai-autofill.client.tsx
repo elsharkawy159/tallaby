@@ -111,11 +111,11 @@ export function AiAutofillCard ({
     <section
       id="sec-ai"
       aria-labelledby="sec-ai-title"
-      className="rounded-[24px] border border-(--s-primary)/25 bg-(--s-glass) p-[18px] shadow-(--s-shadow-card) max-[600px]:rounded-[20px] max-[600px]:p-3"
+      className="rounded-(--s-r-card) border border-(--s-primary)/25 bg-(--s-glass) p-[18px] shadow-(--s-shadow-card) max-[600px]:rounded-[20px] max-[600px]:p-3"
     >
       <div className="mb-2 flex items-center gap-1.5 px-0.5">
         <Sparkles className="size-4 shrink-0 text-primary" aria-hidden />
-        <h2 id="sec-ai-title" tabIndex={-1} className="text-[15px] font-bold text-(--s-ink) outline-none">
+        <h2 id="sec-ai-title" tabIndex={-1} className="text-(length:--s-fs-sub) font-bold text-(--s-ink) outline-none">
           {title}
         </h2>
         <AiHelp title={title} text={isEdit ? t("editDescription") : t("description")} />
@@ -154,7 +154,7 @@ export function AiAutofillCard ({
               </li>
             ))}
             {pdf && (
-              <li className="flex h-11 max-w-[200px] items-center gap-1.5 rounded-lg border bg-muted px-2.5 text-xs">
+              <li className="flex h-(--s-h-lg) max-w-[200px] items-center gap-1.5 rounded-lg border bg-muted px-2.5 text-xs">
                 <FileText className="size-4 shrink-0 text-primary" aria-hidden />
                 <span className="truncate" dir="auto">{pdf.name}</span>
                 <button type="button" onClick={clearPdf} disabled={running} aria-label={t("remove")}>
@@ -192,11 +192,11 @@ export function AiAutofillCard ({
             disabled={running}
             rows={1}
             dir="auto"
-            className="field-sizing-content max-h-40 min-h-9 flex-1 resize-none bg-transparent px-1.5 py-2 text-sm leading-5 outline-none placeholder:text-muted-foreground disabled:opacity-60"
+            className="field-sizing-content max-h-40 min-h-(--s-h-sm) flex-1 resize-none bg-transparent px-1.5 py-2 text-sm leading-5 outline-none placeholder:text-muted-foreground disabled:opacity-60"
           />
           <Button
             type="button"
-            className="h-10 shrink-0 gap-1.5 rounded-full px-3.5 text-[13px] font-bold"
+            className="h-(--s-h-md) shrink-0 gap-1.5 rounded-full px-3.5 text-[13px] font-bold"
             onClick={() => void submit()}
             disabled={!hasInput || running || outOfCalls}
             aria-busy={running}

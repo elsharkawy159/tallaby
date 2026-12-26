@@ -30,7 +30,7 @@ export function PageContainer({
   return (
     <div
       className={cn(
-        "mx-auto flex w-full flex-col gap-5 p-7 max-[1020px]:px-4 max-[1020px]:py-5 max-[600px]:gap-3.5 max-[600px]:px-3 max-[600px]:py-4",
+        "mx-auto flex w-full flex-col gap-(--s-gap-page) p-(--s-pad-page) max-[1020px]:px-4 max-[1020px]:py-5 max-[600px]:gap-3.5 max-[600px]:px-3 max-[600px]:py-4",
         narrow ? "max-w-[1016px]" : "max-w-[1360px]",
         className,
       )}
@@ -66,7 +66,7 @@ export function PageHeader({
     >
       <div className="min-w-0">
         <div className="flex items-center gap-1">
-          <h1 className="min-w-0 text-[clamp(22px,2.4vw,28px)] font-bold leading-[1.35] text-(--s-ink) max-[600px]:text-[19px]">{title}</h1>
+          <h1 className="min-w-0 text-(length:--s-fs-page) font-bold leading-[1.35] text-(--s-ink) max-[600px]:text-[19px]">{title}</h1>
           {help && (
             <Suspense fallback={null}>
               <PageHelpButton />
@@ -74,7 +74,7 @@ export function PageHeader({
           )}
         </div>
         {description && (
-          <div className="mt-0.5 text-pretty text-[14.5px] leading-[1.7] text-(--s-muted) max-[600px]:text-[13.5px]">
+          <div className="mt-0.5 text-pretty text-(length:--s-fs-lead) leading-[1.7] text-(--s-muted) max-[600px]:text-[13.5px]">
             {description}
           </div>
         )}
@@ -110,7 +110,7 @@ export function IconTile({
     <span
       className={cn(
         "grid shrink-0 place-items-center",
-        size === "md" ? "size-9 rounded-xl [&_svg]:size-[17px]" : "size-[46px] rounded-[15px] [&_svg]:size-[22px]",
+        size === "md" ? "size-(--s-h-sm) rounded-xl [&_svg]:size-4" : "size-[46px] rounded-[15px] [&_svg]:size-[22px]",
         TONE_CLASSES[tone],
         className,
       )}
@@ -125,7 +125,7 @@ export function SellerCard({ className, ...props }: React.ComponentProps<"sectio
   return (
     <section
       className={cn(
-        "min-w-0 rounded-[24px] border border-(--s-line) bg-(--s-glass) text-(--s-body) shadow-(--s-shadow-card) max-[600px]:rounded-[20px]",
+        "min-w-0 rounded-(--s-r-card) border border-(--s-line) bg-(--s-glass) text-(--s-body) shadow-(--s-shadow-card) max-[600px]:rounded-[20px]",
         className,
       )}
       {...props}
@@ -148,9 +148,9 @@ export function SellerCardHeader({
   className?: string;
 }) {
   return (
-    <div className={cn("flex items-start justify-between gap-3 px-[22px] pt-5 max-[600px]:px-4 max-[600px]:pt-4", className)}>
+    <div className={cn("flex items-start justify-between gap-3 px-(--s-pad-card) pt-(--s-pad-card) max-[600px]:px-4 max-[600px]:pt-4", className)}>
       <div className="min-w-0">
-        <h3 id={id} className="flex items-center gap-2 text-[15.5px] font-bold leading-normal text-(--s-ink)">
+        <h3 id={id} className="flex items-center gap-2 text-(length:--s-fs-card) font-bold leading-normal text-(--s-ink)">
           {title}
         </h3>
         {description && <div className="text-[12.5px] leading-normal text-(--s-subtle)">{description}</div>}
@@ -183,7 +183,7 @@ export function SectionCard({
   return (
     <SellerCard
       className={cn(
-        "flex scroll-mt-24 flex-col gap-[18px] px-6 pb-6 pt-[22px] max-[720px]:gap-4 max-[720px]:px-4 max-[720px]:pb-5 max-[720px]:pt-[18px]",
+        "flex scroll-mt-24 flex-col gap-4 p-(--s-pad-card) max-[720px]:gap-4 max-[720px]:px-4 max-[720px]:pb-5 max-[720px]:pt-[18px]",
         // A switch in the header turns the whole card on: its border shows it (toggleCardClass's rule).
         "transition-[border-color] duration-150 has-[>[data-card-head]_input[role=switch]:checked]:border-(--s-primary)",
         className,
@@ -193,7 +193,7 @@ export function SectionCard({
       <div data-card-head="" className="flex items-start gap-3.5 max-[720px]:gap-2.5">
         {icon && <IconTile icon={icon} tone={tone} className="max-[720px]:size-[34px]" />}
         <div className="min-w-0 flex-1">
-          <h2 className="flex flex-wrap items-center gap-2 text-[16.5px] font-bold leading-normal text-(--s-ink)">
+          <h2 className="flex flex-wrap items-center gap-2 text-(length:--s-fs-section) font-bold leading-normal text-(--s-ink)">
             {title}
           </h2>
           {description && <div className="text-pretty text-[13px] text-(--s-subtle)">{description}</div>}

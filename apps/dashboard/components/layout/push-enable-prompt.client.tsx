@@ -69,11 +69,11 @@ export function PushEnablePrompt({ publicKey }: { publicKey: string | null }) {
     <div
       role="region"
       aria-label={t("deniedTitle")}
-      className="fixed inset-x-3 bottom-[calc(92px+env(safe-area-inset-bottom,0px))] z-40 mx-auto flex max-w-[440px] items-start gap-3 rounded-[20px] border border-(--s-line) bg-(--s-surface) p-3.5 shadow-(--s-shadow-menu) min-[1021px]:bottom-5 print:hidden"
+      className="fixed inset-x-3 bottom-[calc(92px+env(safe-area-inset-bottom,0px))] z-40 mx-auto flex max-w-[440px] items-start gap-3 rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface) p-3.5 shadow-(--s-shadow-menu) min-[1021px]:bottom-5 print:hidden"
     >
       <IconTile icon={BellOff} tone="primary" className="size-10 shrink-0 rounded-[13px] [&_svg]:size-[18px]" />
       <div className="min-w-0 flex-1">
-        <b className="block text-pretty text-[13.5px] font-bold leading-normal text-(--s-ink)">{t("deniedTitle")}</b>
+        <b className="block text-pretty text-(length:--s-fs-md) font-bold leading-normal text-(--s-ink)">{t("deniedTitle")}</b>
         <p className="mt-0.5 text-pretty text-[12.5px] leading-[1.6] text-(--s-muted)">
           {isInstalledApp() ? t("deniedApp") : t("deniedBrowser")}
         </p>

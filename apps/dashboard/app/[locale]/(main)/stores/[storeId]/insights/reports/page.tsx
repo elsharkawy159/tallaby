@@ -69,14 +69,14 @@ function ReportSkeleton() {
     <div className="flex flex-col gap-3.5">
       <div className="grid grid-cols-3 gap-3.5 max-[1180px]:grid-cols-2">
         {Array.from({ length: 6 }).map((_, i) => (
-          <Skeleton key={i} className="h-[104px] rounded-[24px]" />
+          <Skeleton key={i} className="h-[104px] rounded-(--s-r-card)" />
         ))}
       </div>
       <div className="grid grid-cols-2 gap-3.5 max-[1020px]:grid-cols-1">
-        <Skeleton className="h-[340px] rounded-[24px]" />
-        <Skeleton className="h-[340px] rounded-[24px]" />
+        <Skeleton className="h-[340px] rounded-(--s-r-card)" />
+        <Skeleton className="h-[340px] rounded-(--s-r-card)" />
       </div>
-      <Skeleton className="h-[320px] rounded-[24px]" />
+      <Skeleton className="h-[320px] rounded-(--s-r-card)" />
     </div>
   );
 }

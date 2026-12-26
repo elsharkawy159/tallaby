@@ -23,7 +23,7 @@ import { ChoiceCheck } from '@/components/seller-ui/choice-check'
 
 /** Text inputs and textareas: 44px tall with a soft teal focus ring. */
 export const FIELD_CLASS =
-  'h-11 rounded-[10px] bg-card px-3.5 shadow-none transition-[border-color,box-shadow] hover:border-faint focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/20 dark:bg-card'
+  'h-(--s-h-lg) rounded-[10px] bg-card px-3.5 shadow-none transition-[border-color,box-shadow] hover:border-faint focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/20 dark:bg-card'
 
 export const TEXTAREA_CLASS = cn(FIELD_CLASS, 'h-auto min-h-[104px] py-3 leading-relaxed')
 
@@ -32,14 +32,14 @@ export const INPUT_GROUP_CLASS =
   'flex items-stretch overflow-hidden rounded-[10px] border border-input bg-card transition-[border-color,box-shadow] focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/20'
 
 export const INPUT_IN_GROUP_CLASS =
-  'h-11 min-w-0 flex-1 rounded-none border-0 bg-transparent px-3.5 shadow-none focus-visible:ring-0 dark:bg-transparent'
+  'h-(--s-h-lg) min-w-0 flex-1 rounded-none border-0 bg-transparent px-3.5 shadow-none focus-visible:ring-0 dark:bg-transparent'
 
 export const ADDON_CLASS =
   'flex items-center whitespace-nowrap bg-muted px-3 font-mono text-[13px] text-muted-foreground'
 
 /** A native `<select>` sitting at the end of an input group (unit / discount type). */
 export const GROUP_SELECT_CLASS =
-  'h-11 cursor-pointer border-0 border-s border-border bg-muted px-2.5 text-xs text-muted-foreground outline-none'
+  'h-(--s-h-lg) cursor-pointer border-0 border-s border-border bg-muted px-2.5 text-xs text-muted-foreground outline-none'
 
 /**
  * The design's compact button: 34px, 10px corners (Button `sm` is a pill).
@@ -48,7 +48,7 @@ export const GROUP_SELECT_CLASS =
 export const SMALL_BUTTON_CLASS = 'h-[34px] rounded-[10px] px-3 text-[13px] font-medium rtl:flex-row'
 
 /** Regular action buttons: 42px tall, 12px corners. */
-export const BUTTON_CLASS = 'h-[42px] px-[18px] font-medium rtl:flex-row'
+export const BUTTON_CLASS = 'h-(--s-h-control) px-[18px] font-medium rtl:flex-row'
 
 /** Red ring for a field the publish check flagged. */
 export const INVALID_FIELD_CLASS = 'border-destructive focus-within:border-destructive'
@@ -218,7 +218,7 @@ export function InputGroup ({
 }: React.ComponentProps<'div'> & { invalid?: boolean }) {
   return (
     <div
-      className={cn(INPUT_GROUP_CLASS, 'h-11', invalid && INVALID_FIELD_CLASS, className)}
+      className={cn(INPUT_GROUP_CLASS, 'h-(--s-h-lg)', invalid && INVALID_FIELD_CLASS, className)}
       {...props}
     />
   )
@@ -307,7 +307,7 @@ export function NumberStepper ({
     <div
       className={cn(
         INPUT_GROUP_CLASS,
-        small ? 'h-9 rounded-[10px] max-sm:h-11' : 'h-11',
+        small ? 'h-(--s-h-sm) rounded-[10px] max-sm:h-11' : 'h-(--s-h-lg)',
         disabled && 'opacity-60',
         invalid && INVALID_FIELD_CLASS
       )}

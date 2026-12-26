@@ -66,7 +66,7 @@ export function OrderMessageSwitches({
       {!settings.enabled && !locked && (
         <SellerCard className="flex flex-wrap items-center gap-4 px-6 py-5 max-[720px]:px-4">
           <div className="min-w-0 flex-1">
-            <b className="text-[15px] text-(--s-ink)">{t("notInstalled.title")}</b>
+            <b className="text-(length:--s-fs-sub) text-(--s-ink)">{t("notInstalled.title")}</b>
             <p className="mt-1 text-pretty text-[13px] text-(--s-subtle)">{t("notInstalled.body")}</p>
           </div>
           <SellerButton
@@ -108,7 +108,7 @@ export function OrderMessageSwitches({
           {statuses.map(({ key, label, description, detail }) => (
             <li key={key} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
               <div>
-                <div className="text-[13.5px] font-semibold text-(--s-ink)">{label}</div>
+                <div className="text-(length:--s-fs-md) font-semibold text-(--s-ink)">{label}</div>
                 <p className="text-[12.5px] text-(--s-subtle)">{description}</p>
               </div>
               {detail}
@@ -151,7 +151,7 @@ function SwitchCard({
       <div className="flex items-start gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <b id={titleId} className="text-[15px] text-(--s-ink)">
+            <b id={titleId} className="text-(length:--s-fs-sub) text-(--s-ink)">
               {title}
             </b>
             {tag}

@@ -165,7 +165,7 @@ export function CouponsView({ coupons: initialCoupons, storeHost, stores }: Sell
           <EmptyState icon={TicketPercent} title={t("emptyFilter")} />
         </SellerCard>
       ) : (
-        <ul className="overflow-hidden rounded-[20px] border border-(--s-line) bg-(--s-surface)">
+        <ul className="overflow-hidden rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface)">
           {visible.map(({ coupon, status }) => (
             <CouponRow
               key={coupon.id}
@@ -247,7 +247,7 @@ function CouponRow({
       {/* Code, name and what it covers */}
       <div className="min-w-0 space-y-1">
         <div className="flex items-center gap-1.5">
-          <bdi dir="ltr" className="truncate font-montserrat text-[15px] font-bold tracking-wider text-(--s-ink)">
+          <bdi dir="ltr" className="truncate font-montserrat text-(length:--s-fs-sub) font-bold tracking-wider text-(--s-ink)">
             {coupon.code}
           </bdi>
           <IconButton onClick={copyCode} aria-label={t("row.copy")} className="[&_svg]:size-3.5">
@@ -255,7 +255,7 @@ function CouponRow({
           </IconButton>
         </div>
         <div className="flex min-w-0 items-center gap-1.5">
-          <p className="truncate text-[13.5px] font-semibold text-(--s-text)">{coupon.name}</p>
+          <p className="truncate text-(length:--s-fs-md) font-semibold text-(--s-text)">{coupon.name}</p>
           {multiStore && coupon.storeId === null && <Tag>{t("row.allStores")}</Tag>}
         </div>
         <p className="text-xs text-(--s-subtle)">

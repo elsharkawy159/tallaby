@@ -31,7 +31,7 @@ export async function TopProductsData({ range, channel = "all" }: { range: HomeR
           description={t("emptyDescription")}
         />
       ) : (
-        <ul className="flex flex-col gap-3.5 px-[22px] pb-[18px] pt-3 max-[600px]:px-4">
+        <ul className="flex flex-col gap-3.5 px-(--s-pad-card) pb-[18px] pt-3 max-[600px]:px-4">
           {products.map((p) => (
             <li key={p.productId} className="flex items-center gap-3">
               <ProductThumb src={p.image} />

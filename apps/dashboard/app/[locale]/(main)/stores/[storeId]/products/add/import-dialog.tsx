@@ -61,7 +61,7 @@ export function ImportDialog({
         showCloseButton={false}
         className="gap-0 overflow-hidden rounded-[18px] bg-card p-0 sm:max-w-[560px]"
       >
-        <div className="flex items-start gap-3 px-[22px] pt-5 pb-1">
+        <div className="flex items-start gap-3 px-(--s-pad-card) pt-5 pb-1">
           <SectionIcon icon={FileDown} compact />
           <div className="min-w-0 flex-1">
             <DialogTitle className="text-base leading-normal font-bold">{t("title")}</DialogTitle>
@@ -76,7 +76,7 @@ export function ImportDialog({
           </DialogClose>
         </div>
 
-        <div role="tablist" className="flex gap-4 border-b px-[22px]">
+        <div role="tablist" className="flex gap-4 border-b px-(--s-pad-card)">
           {tabs.map((item) => (
             <button
               key={item}
@@ -96,7 +96,7 @@ export function ImportDialog({
           ))}
         </div>
 
-        <div className="flex flex-col gap-2 px-[22px] pt-[18px] pb-[22px]">
+        <div className="flex flex-col gap-2 px-(--s-pad-card) pt-[18px] pb-[22px]">
           <Textarea
             autoFocus
             dir="ltr"
@@ -124,7 +124,7 @@ export function ImportDialog({
           <p className="text-xs text-faint">{t(`help.${tab}`)}</p>
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-(--s-line-soft) bg-(--s-surface-2) px-[22px] py-3.5">
+        <div className="flex justify-end gap-2 border-t border-(--s-line-soft) bg-(--s-surface-2) px-(--s-pad-card) py-3.5">
           <DialogClose asChild>
             <SellerButton type="button" variant="outline">
               {t("cancel")}

@@ -28,7 +28,7 @@ export async function TrialBannerData() {
     <SellerCard aria-labelledby="trial-title" className="flex items-center gap-3.5 px-5 py-4 max-[600px]:gap-3 max-[600px]:px-4 max-[600px]:py-3">
       <IconTile icon={Gift} tone={endingSoon ? "accent" : "success"} />
       <div className="min-w-0 flex-1">
-        <h2 id="trial-title" className="text-[15px] font-bold leading-normal text-(--s-ink)">
+        <h2 id="trial-title" className="text-(length:--s-fs-sub) font-bold leading-normal text-(--s-ink)">
           {active ? t("activeTitle", { days: status.daysLeft }) : t("notStartedTitle")}
         </h2>
         <p className="text-pretty text-[13px] text-(--s-muted)">

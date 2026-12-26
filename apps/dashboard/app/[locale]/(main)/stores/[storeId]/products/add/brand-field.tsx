@@ -134,7 +134,7 @@ function BrandBox({ brands }: { brands: SellerTaxonomyOption[] }) {
       <div className="relative">
         <div
           className={cn(
-            "flex h-11 items-center rounded-[10px] border bg-card transition-[border-color,box-shadow]",
+            "flex h-(--s-h-lg) items-center rounded-[10px] border bg-card transition-[border-color,box-shadow]",
             open ? "border-primary ring-[3px] ring-primary/20" : "border-input hover:border-faint"
           )}
         >
@@ -220,7 +220,7 @@ function BrandBox({ brands }: { brands: SellerTaxonomyOption[] }) {
                   onMouseMove={() => !isActive && setActive(index)}
                   onClick={() => choose(row)}
                   className={cn(
-                    "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 py-[7px] text-[13px]",
+                    "flex min-h-(--s-h-lg) cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 py-[7px] text-[13px]",
                     isActive && "bg-primary-soft"
                   )}
                 >

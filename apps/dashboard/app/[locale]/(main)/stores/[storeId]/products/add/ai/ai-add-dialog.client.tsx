@@ -328,15 +328,15 @@ export function AiAddDialog ({
       <div className={cn("flex shrink-0 items-center gap-3 border-b border-(--s-line) py-3.5 ps-4 pe-12", keyboard && "py-2")}>
         <FlowOrb icon={Sparkles} amber small />
         <div className="min-w-0">
-          <DialogTitle className="text-[15px] font-bold leading-normal text-(--s-ink)">{t("mode")}</DialogTitle>
+          <DialogTitle className="text-(length:--s-fs-sub) font-bold leading-normal text-(--s-ink)">{t("mode")}</DialogTitle>
           {/* Keyboard up: every line counts, the chat keeps the room. */}
           <DialogDescription className={cn("text-xs text-(--s-muted)", keyboard && "sr-only")}>{t("dialogBody")}</DialogDescription>
         </div>
       </div>
 
       <div ref={chatRef} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain bg-(--s-surface-2) p-4 [&>*]:shrink-0">
-        <div className="max-w-[92%] self-start rounded-[20px] rounded-es-md border border-(--s-line) bg-(--s-surface) px-4 py-3">
-          <p className="text-[13.5px] font-bold text-(--s-ink)">{t("title")}</p>
+        <div className="max-w-[92%] self-start rounded-(--s-r-row) rounded-es-md border border-(--s-line) bg-(--s-surface) px-4 py-3">
+          <p className="text-(length:--s-fs-md) font-bold text-(--s-ink)">{t("title")}</p>
           <ul className="mt-2 flex w-full flex-col gap-1.5 text-start">
             {REQUIREMENTS.map((item) => (
               <li key={item.key} className="flex items-start gap-2 text-xs leading-[1.6]">
@@ -372,7 +372,7 @@ export function AiAddDialog ({
         <div
           {...ai.dropzone.getRootProps()}
           className={cn(
-            "rounded-[20px] border border-(--s-field-strong) bg-(--s-surface) p-1.5 transition-[border-color,box-shadow,background-color] duration-150 focus-within:border-(--s-primary) focus-within:shadow-[0_0_0_3px_var(--s-focus-soft)]",
+            "rounded-(--s-r-row) border border-(--s-field-strong) bg-(--s-surface) p-1.5 transition-[border-color,box-shadow,background-color] duration-150 focus-within:border-(--s-primary) focus-within:shadow-[0_0_0_3px_var(--s-focus-soft)]",
             ai.dropzone.isDragActive && "border-dashed border-(--s-primary) bg-primary-soft",
           )}
         >
@@ -496,7 +496,7 @@ export function AiAddDialog ({
   function renderRun (run: Run) {
     return (
         <>
-          <div className="max-w-[85%] self-end rounded-[20px] rounded-ee-md bg-primary-soft px-4 py-3 text-sm leading-[1.8] whitespace-pre-wrap text-(--s-ink) motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2" dir="auto">
+          <div className="max-w-[85%] self-end rounded-(--s-r-row) rounded-ee-md bg-primary-soft px-4 py-3 text-sm leading-[1.8] whitespace-pre-wrap text-(--s-ink) motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2" dir="auto">
             {(run.previews.length > 0 || run.pdfName) && (
               <div className="mb-2 flex flex-wrap items-center gap-1.5">
                 {run.previews.map((url) => (

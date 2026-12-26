@@ -193,7 +193,7 @@ export async function StoreWalletSection({
                 })}
               </Note>
             )}
-            <details className="group min-w-0 rounded-[24px] border border-(--s-line) bg-(--s-glass) px-5 py-[18px] shadow-(--s-shadow-card) max-[600px]:rounded-[20px]">
+            <details className="group min-w-0 rounded-(--s-r-card) border border-(--s-line) bg-(--s-glass) px-5 py-[18px] shadow-(--s-shadow-card) max-[600px]:rounded-[20px]">
               <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-bold text-(--s-ink) [&::-webkit-details-marker]:hidden">
                 <Info className="size-[17px] shrink-0 text-(--s-primary)" aria-hidden />
                 {t("howTitle")}

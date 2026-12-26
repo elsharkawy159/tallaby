@@ -56,7 +56,7 @@ export function BuilderReviewPanel({
 
       <SectionCard icon={ClipboardCheck} title={review.issues.length ? t("review.missing", { count: review.issues.length }) : t("review.nothingMissing")}>
         {review.issues.length > 0 && (
-          <ul className="flex flex-col gap-2 text-[13.5px] text-(--s-body)">
+          <ul className="flex flex-col gap-2 text-(length:--s-fs-md) text-(--s-body)">
             {review.issues.map((issue, index) => (
               <li key={index} className="flex items-start gap-2">
                 <TriangleAlert className="mt-0.5 size-4 shrink-0 text-accent-ink" aria-hidden />
@@ -72,7 +72,7 @@ export function BuilderReviewPanel({
         )}
         {review.notes.length > 0 && (
           <>
-            <h3 className="text-[13.5px] font-bold text-(--s-text)">{t("review.notes")}</h3>
+            <h3 className="text-(length:--s-fs-md) font-bold text-(--s-text)">{t("review.notes")}</h3>
             <ul className="list-disc space-y-1 ps-5 text-[13px] text-(--s-muted)">
               {review.notes.map((note, index) => (
                 <li key={index}>{note}</li>
@@ -84,9 +84,9 @@ export function BuilderReviewPanel({
 
       {review.products.length > 0 && (
         <SectionCard icon={Package} title={t("review.products", { count: review.products.length })}>
-          <ul className="flex flex-col gap-1.5 text-[13.5px]">
+          <ul className="flex flex-col gap-1.5 text-(length:--s-fs-md)">
             {review.products.map((product) => (
-              <li key={product.id} className="flex min-h-10 items-center justify-between gap-2">
+              <li key={product.id} className="flex min-h-(--s-h-md) items-center justify-between gap-2">
                 <Link href={storeProductsHref(review.storeId, `/${product.id}/edit`)} className="truncate font-semibold text-(--s-text) underline-offset-2 hover:underline">
                   {product.title}
                 </Link>

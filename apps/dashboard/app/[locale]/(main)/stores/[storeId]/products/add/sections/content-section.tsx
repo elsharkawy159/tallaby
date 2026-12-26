@@ -168,7 +168,7 @@ function HighlightsInput({
                   add();
                 }
               }}
-              className={cn(FIELD_CLASS, "h-10 max-md:text-base", contentDirClass(locale))}
+              className={cn(FIELD_CLASS, "h-(--s-h-md) max-md:text-base", contentDirClass(locale))}
             />
             {rows.length > 1 && (
               <Button

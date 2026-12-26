@@ -36,7 +36,7 @@ export function SalesChart({
 
       {empty && (
         <div className="pointer-events-none absolute inset-x-0 bottom-10 top-0 grid place-items-center text-center">
-          <div className="pointer-events-auto flex flex-col items-center gap-1.5 rounded-[20px] border border-(--s-line) bg-(--s-surface) px-[22px] py-4 shadow-[0_14px_34px_rgb(13_55_67/0.08)]">
+          <div className="pointer-events-auto flex flex-col items-center gap-1.5 rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface) px-(--s-pad-card) py-4 shadow-[0_14px_34px_rgb(13_55_67/0.08)]">
             <IconTile icon={LineChart} className="size-10 rounded-[13px]" />
             <b className="text-sm font-bold text-(--s-ink)">{t(hasOrders ? "emptyRangeTitle" : "emptyTitle")}</b>
             <span className="text-[12.5px] text-(--s-subtle)">{t(hasOrders ? "emptyRangeDescription" : "emptyDescription")}</span>

@@ -158,7 +158,7 @@ export function BrandSearchInput({
                   role="combobox"
                   disabled={disabled}
                   className={cn(
-                    'justify-between gap-2 ps-3.5 pe-3 w-full truncate rounded-[10px] border-input bg-card h-11 shadow-none hover:bg-card hover:border-faint transition-[border-color,box-shadow] text-foreground font-normal rtl:flex-row data-[state=open]:border-primary data-[state=open]:ring-[3px] data-[state=open]:ring-primary/20',
+                    'justify-between gap-2 ps-3.5 pe-3 w-full truncate rounded-[10px] border-input bg-card h-(--s-h-lg) shadow-none hover:bg-card hover:border-faint transition-[border-color,box-shadow] text-foreground font-normal rtl:flex-row data-[state=open]:border-primary data-[state=open]:ring-[3px] data-[state=open]:ring-primary/20',
                     !selectedBrand && 'text-muted-foreground'
                   )}
                 >

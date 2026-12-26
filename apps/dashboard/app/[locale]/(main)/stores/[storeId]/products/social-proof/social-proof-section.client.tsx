@@ -92,7 +92,7 @@ function ReviewRow({ index, onRemove }: { index: number; onRemove: () => void })
           placeholder={t("reviewerNamePlaceholder")}
           aria-label={t("reviewerName")}
           aria-invalid={Boolean(nameError)}
-          className={cn(FIELD_CLASS, "h-9 min-w-0 flex-1 basis-40 sm:max-w-[220px] max-md:text-base")}
+          className={cn(FIELD_CLASS, "h-(--s-h-sm) min-w-0 flex-1 basis-40 sm:max-w-[220px] max-md:text-base")}
         />
       </div>
       <IconButton type="button" onClick={onRemove} aria-label={t("removeReview")} title={t("removeReview")} className="hover:text-destructive">

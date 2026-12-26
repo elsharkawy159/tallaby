@@ -36,7 +36,7 @@ function Card({
   action: React.ReactNode;
 }) {
   return (
-    <li className="flex min-w-0 flex-col gap-3 rounded-[20px] border border-(--s-line) bg-(--s-surface) p-4">
+    <li className="flex min-w-0 flex-col gap-3 rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface) p-4">
       <div className="flex items-start gap-3">
         <IconTile icon={icon} />
         <div className="min-w-0 flex-1">

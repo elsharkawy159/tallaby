@@ -143,7 +143,7 @@ export function WassalhaApp({
 
         <div className={cn("flex items-start justify-between gap-4 rounded-2xl border border-(--s-line) p-3.5", toggleCardClass)}>
           <div className="min-w-0">
-            <b className="block text-[13.5px] font-bold text-(--s-text)">{t("fields.hasPod")}</b>
+            <b className="block text-(length:--s-fs-md) font-bold text-(--s-text)">{t("fields.hasPod")}</b>
             <small className="block text-xs text-(--s-subtle)">{t("help.hasPod")}</small>
           </div>
           <Toggle className="max-[600px]:min-h-10" id="ws-pod" aria-label={t("fields.hasPod")} checked={form.hasPod} disabled={readOnly} onCheckedChange={(v) => set("hasPod", v)} />

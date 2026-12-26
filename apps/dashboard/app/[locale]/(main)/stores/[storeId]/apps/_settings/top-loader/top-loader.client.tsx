@@ -125,7 +125,7 @@ export function TopLoaderApp({
                   value={customColor ?? brandColor}
                   disabled={disabled}
                   onChange={(e) => setCustom(e.target.value)}
-                  className="h-11 w-14 shrink-0 cursor-pointer rounded-[14px] border-[1.5px] border-(--s-field) bg-(--s-surface) p-1 disabled:cursor-not-allowed"
+                  className="h-(--s-h-lg) w-14 shrink-0 cursor-pointer rounded-(--s-r-field) border-[1.5px] border-(--s-field) bg-(--s-surface) p-1 disabled:cursor-not-allowed"
                 />
                 <TextInput
                   id="top-loader-hex"
@@ -149,8 +149,8 @@ export function TopLoaderApp({
 
         {/* A mini page with the bar along its top, in the chosen colour. */}
         <div className="flex flex-col gap-2">
-          <span className="text-[13.5px] font-bold text-(--s-text)">{t("previewTitle")}</span>
-          <div aria-hidden className="relative min-h-[180px] overflow-hidden rounded-[20px] border border-(--s-line) bg-(--s-tint)">
+          <span className="text-(length:--s-fs-md) font-bold text-(--s-text)">{t("previewTitle")}</span>
+          <div aria-hidden className="relative min-h-[180px] overflow-hidden rounded-(--s-r-row) border border-(--s-line) bg-(--s-tint)">
             <div
               className={cn("absolute start-0 top-0 h-[3px] w-[62%] transition-[opacity,background-color] duration-300", !enabled && "opacity-0")}
               style={{ background: shown, boxShadow: `0 0 10px ${shown}, 0 0 5px ${shown}` }}

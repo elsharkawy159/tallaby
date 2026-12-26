@@ -55,7 +55,7 @@ export async function WalletTransactionsSection({
                 key={key}
                 href={href({ entries: key === "all" ? null : key })}
                 aria-current={filter === key ? "page" : undefined}
-                className="inline-flex h-[34px] items-center whitespace-nowrap rounded-full border border-(--s-field) bg-(--s-surface) px-3.5 text-[12.5px] font-semibold text-(--s-muted) no-underline transition-colors duration-150 hover:border-(--tallaby-teal-300) aria-[current=page]:border-(--s-solid) aria-[current=page]:bg-(--s-solid) aria-[current=page]:text-(--s-solid-fg) max-[600px]:h-10"
+                className="inline-flex h-(--s-h-xs) items-center whitespace-nowrap rounded-full border border-(--s-field) bg-(--s-surface) px-3.5 text-[12.5px] font-semibold text-(--s-muted) no-underline transition-colors duration-150 hover:border-(--tallaby-teal-300) aria-[current=page]:border-(--s-solid) aria-[current=page]:bg-(--s-solid) aria-[current=page]:text-(--s-solid-fg) max-[600px]:h-10"
               >
                 {t(`filters.${key}`)}
               </Link>
@@ -81,7 +81,7 @@ export async function WalletTransactionsSection({
                   className="size-10 rounded-[13px] max-[720px]:size-9"
                 />
                 <div className="min-w-0">
-                  <b className="block text-[13.5px] font-bold text-(--s-text)">{translateStatus(tStatus, "transaction", entry.type)}</b>
+                  <b className="block text-(length:--s-fs-md) font-bold text-(--s-text)">{translateStatus(tStatus, "transaction", entry.type)}</b>
                   {entry.description && <small className="block text-xs text-(--s-subtle)">{entry.description}</small>}
                   <small className="block text-xs text-(--s-subtle)">
                     {entry.storeName ?? t("accountLevel")}

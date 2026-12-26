@@ -11,7 +11,7 @@ import { IconTile, SellerCard, type Tone } from "./layout";
 export function Rows({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn("flex flex-col overflow-hidden rounded-[20px] border border-(--s-line) bg-(--s-surface)", className)}
+      className={cn("flex flex-col overflow-hidden rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface)", className)}
       {...props}
     />
   );
@@ -36,7 +36,7 @@ export function Row({
   return (
     <div
       className={cn(
-        "flex items-center gap-3 px-3.5 py-3 transition-colors duration-150 hover:bg-(--s-tint) [&+&]:border-t [&+&]:border-(--s-line-soft)",
+        "flex items-center gap-3 px-3.5 py-(--s-pad-cell) transition-colors duration-150 hover:bg-(--s-tint) [&+&]:border-t [&+&]:border-(--s-line-soft)",
         className,
       )}
     >
@@ -141,7 +141,7 @@ export function Chip({
       type="button"
       aria-pressed={pressed ?? false}
       className={cn(
-        "inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-(--s-field) bg-(--s-surface) px-3.5 text-[13px] font-semibold text-(--s-muted) transition-colors duration-150 hover:border-(--tallaby-teal-300) aria-pressed:border-(--s-solid) aria-pressed:bg-(--s-solid) aria-pressed:text-(--s-solid-fg) max-[600px]:h-10 [&_svg]:size-3.5",
+        "inline-flex h-(--s-h-sm) cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-(--s-field) bg-(--s-surface) px-3.5 text-[13px] font-semibold text-(--s-muted) transition-colors duration-150 hover:border-(--tallaby-teal-300) aria-pressed:border-(--s-solid) aria-pressed:bg-(--s-solid) aria-pressed:text-(--s-solid-fg) max-[600px]:h-10 [&_svg]:size-3.5",
         className,
       )}
       {...props}
@@ -178,7 +178,7 @@ export function Segmented<T extends string>({
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
           className={cn(
-            "h-[30px] cursor-pointer whitespace-nowrap rounded-full px-3 text-[12.5px] font-semibold text-(--s-muted) transition-colors duration-150 max-[600px]:h-10 max-[600px]:flex-1",
+            "h-(--s-h-xs) cursor-pointer whitespace-nowrap rounded-full px-3 text-[12.5px] font-semibold text-(--s-muted) transition-colors duration-150 max-[600px]:h-10 max-[600px]:flex-1",
             solid
               ? "aria-pressed:bg-(--s-solid) aria-pressed:text-(--s-solid-fg)"
               : "aria-pressed:bg-(--s-surface) aria-pressed:text-(--s-ink) aria-pressed:shadow-[0_1px_3px_rgb(13_55_67/0.12)]",
@@ -212,7 +212,7 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col items-center gap-1.5 px-[22px] pb-6 pt-[26px] text-center", className)}>
+    <div className={cn("flex flex-col items-center gap-1.5 px-(--s-pad-card) pb-6 pt-[26px] text-center", className)}>
       {image ? (
         <Image src={image} alt="" aria-hidden width={120} height={120} className="size-[120px] select-none" />
       ) : (
@@ -243,7 +243,7 @@ export function Note({
   return (
     <div
       className={cn(
-        "flex items-start gap-2 rounded-[14px] px-3 py-2.5 text-[12.5px] leading-[1.7] [&_a]:font-bold",
+        "flex items-start gap-2 rounded-(--s-r-field) px-3 py-2.5 text-[12.5px] leading-[1.7] [&_a]:font-bold",
         tone === "default" && "bg-(--s-tint) text-(--s-muted)",
         tone === "info" && "bg-primary-soft text-primary-ink",
         tone === "amber" && "bg-accent-soft text-accent-ink",
@@ -331,7 +331,7 @@ export function KpiCard({
         <IconTile icon={icon} tone={tone} />
       </div>
       <div className="flex flex-wrap items-baseline gap-1.5">
-        <b className="font-montserrat text-[28px] font-bold leading-[1.2] text-(--s-ink) tabular-nums max-[480px]:text-[22px]">
+        <b className="font-montserrat text-(length:--s-fs-kpi) font-bold leading-[1.2] text-(--s-ink) tabular-nums max-[480px]:text-[22px]">
           {value}
         </b>
         {unit && <span className="text-[12.5px] text-(--s-subtle)">{unit}</span>}
@@ -348,7 +348,7 @@ export function KpiCard({
     </>
   );
   const frame = cn(
-    "flex min-w-0 flex-col gap-1.5 rounded-[24px] border border-(--s-line) bg-(--s-glass) px-5 pb-4 pt-[18px] shadow-(--s-shadow-card) max-[600px]:rounded-[20px] max-[480px]:p-3.5",
+    "flex min-w-0 flex-col gap-1.5 rounded-(--s-r-card) border border-(--s-line) bg-(--s-glass) px-(--s-pad-card) py-4 shadow-(--s-shadow-card) max-[600px]:rounded-[20px] max-[480px]:p-3.5",
     href &&
       "transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-(--s-shadow-hover) motion-reduce:hover:translate-y-0",
     className,
@@ -405,7 +405,7 @@ export function StatItem({
   note?: React.ReactNode;
   noteTone?: "danger";
 }) {
-  const frame = "flex items-center gap-3 bg-(--s-surface) px-5 py-3.5";
+  const frame = "flex items-center gap-3 bg-(--s-surface) px-(--s-pad-card) py-3";
   const body = (
     <>
       <IconTile icon={icon} tone={tone} />

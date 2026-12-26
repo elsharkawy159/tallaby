@@ -235,7 +235,7 @@ export function BuilderChat({
       <>
         <PageHeader title={t("title")} description={t("intro")} />
         <SellerCard className="flex flex-col gap-4 p-6 max-[720px]:p-4">
-          <p className="text-[13.5px] leading-[1.7] text-(--s-body)">{t("limits", { products: BUILDER_LIMITS.products, photos: BUILDER_LIMITS.photos })}</p>
+          <p className="text-(length:--s-fs-md) leading-[1.7] text-(--s-body)">{t("limits", { products: BUILDER_LIMITS.products, photos: BUILDER_LIMITS.photos })}</p>
           {error && <Note tone="danger">{t(`errors.${error}`)}</Note>}
           <SellerButton className="self-start max-[600px]:w-full" onClick={() => void send({ action: "start" })} disabled={busy}>
             {busy && <Loader2 className="animate-spin" aria-hidden />}
@@ -273,7 +273,7 @@ export function BuilderChat({
         <SellerCard className="flex flex-col gap-3 p-6 max-[720px]:p-4" aria-live="polite">
           <Loader2 className="size-5 animate-spin text-(--s-primary)" aria-hidden />
           <Progress value={percent} className="h-2" />
-          <p className="text-[13.5px] text-(--s-muted)">{current && t.has(`steps.${current}`) ? t(`steps.${current}` as never) : t("buildingHint")}</p>
+          <p className="text-(length:--s-fs-md) text-(--s-muted)">{current && t.has(`steps.${current}`) ? t(`steps.${current}` as never) : t("buildingHint")}</p>
           <p className="text-xs text-(--s-faint)">{t("buildingResume")}</p>
           {error && <Note tone="danger">{t(`errors.${error}`)}</Note>}
         </SellerCard>
@@ -302,11 +302,11 @@ export function BuilderChat({
       <ol className="flex flex-col gap-3" aria-live="polite">
         {state.messages.map((message, index) =>
           message.role === "assistant" ? (
-            <li key={index} className="max-w-[85%] self-start rounded-[16px] bg-(--s-tint) px-3.5 py-2.5 text-[13.5px] leading-[1.7] text-(--s-text)">
+            <li key={index} className="max-w-[85%] self-start rounded-[16px] bg-(--s-tint) px-3.5 py-2.5 text-(length:--s-fs-md) leading-[1.7] text-(--s-text)">
               {"text" in message ? message.text : t.has(`q.${message.key}`) ? t(`q.${message.key}` as never) : message.key}
             </li>
           ) : (
-            <li key={index} className="max-w-[85%] self-end whitespace-pre-wrap rounded-[16px] bg-(--s-solid) px-3.5 py-2.5 text-[13.5px] leading-[1.7] text-(--s-solid-fg)">
+            <li key={index} className="max-w-[85%] self-end whitespace-pre-wrap rounded-[16px] bg-(--s-solid) px-3.5 py-2.5 text-(length:--s-fs-md) leading-[1.7] text-(--s-solid-fg)">
               {message.text.startsWith("chip:") ? chipLabel(message.text.slice(5)) : message.text}
             </li>
           ),
@@ -328,7 +328,7 @@ export function BuilderChat({
       )}
 
       {step === "brief" && state.brief && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-(--s-line) bg-(--s-surface) p-4 text-[13.5px] text-(--s-body)">
+        <div className="flex flex-col gap-3 rounded-2xl border border-(--s-line) bg-(--s-surface) p-4 text-(length:--s-fs-md) text-(--s-body)">
           <dl className="space-y-1">
             <div>
               <dt className="inline font-medium">{t("brief.tagline")}: </dt>
@@ -382,7 +382,7 @@ export function BuilderChat({
       {step === "template" && (
         <div className="grid grid-cols-3 gap-2.5 max-[720px]:grid-cols-1">
           {view.templates.map((template) => (
-            <div key={template.key} className="flex flex-col gap-2 rounded-2xl border border-(--s-line) bg-(--s-surface) p-3.5 text-[13.5px]">
+            <div key={template.key} className="flex flex-col gap-2 rounded-2xl border border-(--s-line) bg-(--s-surface) p-3.5 text-(length:--s-fs-md)">
               <div className="font-bold text-(--s-ink)">{locale === "en" ? template.name.en : template.name.ar}</div>
               <p className="line-clamp-3 text-xs text-(--s-subtle)">{locale === "en" ? template.description.en : template.description.ar}</p>
               <div className="flex gap-1">
@@ -390,7 +390,7 @@ export function BuilderChat({
                   <span key={color} className="size-4 rounded-full border border-(--s-line)" style={{ backgroundColor: color }} />
                 ))}
               </div>
-              <TextAction asChild className="min-h-10 self-start">
+              <TextAction asChild className="min-h-(--s-h-md) self-start">
                 <a href={`${templatesBaseUrl}/${template.key}`} target="_blank" rel="noreferrer">
                   {t("templatePreview")}
                 </a>
@@ -436,7 +436,7 @@ export function BuilderChat({
           </SellerButton>
         </div>
       )}
-      {step === "shipping" && state.shippingAwaitingPrice && <p className="text-[13.5px] text-(--s-body)">{t("shippingPrice")}</p>}
+      {step === "shipping" && state.shippingAwaitingPrice && <p className="text-(length:--s-fs-md) text-(--s-body)">{t("shippingPrice")}</p>}
 
       {step === "returns" && (
         <div className="flex flex-wrap gap-2">
@@ -455,7 +455,7 @@ export function BuilderChat({
       )}
 
       {step === "summary" && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-(--s-line) bg-(--s-surface) p-4 text-[13.5px] text-(--s-body)">
+        <div className="flex flex-col gap-3 rounded-2xl border border-(--s-line) bg-(--s-surface) p-4 text-(length:--s-fs-md) text-(--s-body)">
           <p>{t("summary.store", { name: state.name ?? "" })}</p>
           <p>{t("summary.products", { count: state.products.length })}</p>
           <p className="text-xs text-(--s-faint)">{t("summary.note")}</p>
@@ -478,7 +478,7 @@ export function BuilderChat({
         >
           <div className="flex items-end gap-2">
             <TextArea
-              className="min-h-[46px] flex-1"
+              className="min-h-(--s-h-field) flex-1"
               value={text}
               rows={2}
               maxLength={textMax}
@@ -548,7 +548,7 @@ export function ProductsEditor({
         }}
       >
         <TextInput className="min-w-0 flex-1" value={name} maxLength={120} onChange={(event) => setName(event.target.value)} placeholder={t("product.name")} aria-label={t("product.name")} />
-        <SellerButton type="submit" variant="outline" className="h-[46px]" disabled={busy || !name.trim() || products.length >= BUILDER_LIMITS.products}>
+        <SellerButton type="submit" variant="outline" className="h-(--s-h-field)" disabled={busy || !name.trim() || products.length >= BUILDER_LIMITS.products}>
           <Plus aria-hidden />
           {t("product.add")}
         </SellerButton>
@@ -627,7 +627,7 @@ function ProductRow({
         <TextInput className="w-28" inputMode="decimal" value={price} placeholder={t("product.price")} aria-label={t("product.price")} onChange={(event) => setPrice(event.target.value)} onBlur={() => save()} />
         <TextInput className="w-28" inputMode="numeric" value={stock} disabled={unlimited} placeholder={t("product.stock")} aria-label={t("product.stock")} onChange={(event) => setStock(event.target.value)} onBlur={() => save()} />
         <CheckRow
-          className="min-h-10 items-center"
+          className="min-h-(--s-h-md) items-center"
           label={t("product.unlimited")}
           checked={unlimited}
           onChange={(event) => {

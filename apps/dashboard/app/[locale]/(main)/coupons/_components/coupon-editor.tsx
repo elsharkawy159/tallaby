@@ -162,7 +162,7 @@ export function CouponEditor({ open, onOpenChange, coupon, stores, onSaved }: Pr
                     className="min-w-0 flex-1 font-montserrat uppercase tracking-wider"
                     placeholder="EID15"
                   />
-                  <SellerButton type="button" variant="mini" className="h-[46px]" onClick={() => set("code", generateCode(form.name))}>
+                  <SellerButton type="button" variant="mini" className="h-(--s-h-field)" onClick={() => set("code", generateCode(form.name))}>
                     <Shuffle aria-hidden />
                     {t("generate")}
                   </SellerButton>
@@ -205,7 +205,7 @@ export function CouponEditor({ open, onOpenChange, coupon, stores, onSaved }: Pr
 
             {/* Discount */}
             <fieldset className="flex min-w-0 flex-col gap-3">
-              <legend className="mb-3 text-[14.5px] font-bold text-(--s-ink)">{t("discount")}</legend>
+              <legend className="mb-3 text-(length:--s-fs-lead) font-bold text-(--s-ink)">{t("discount")}</legend>
               <Segmented
                 label={t("discount")}
                 value={form.discountType}
@@ -259,7 +259,7 @@ export function CouponEditor({ open, onOpenChange, coupon, stores, onSaved }: Pr
 
             {/* Products */}
             <fieldset className="flex min-w-0 flex-col gap-3">
-              <legend className="mb-3 text-[14.5px] font-bold text-(--s-ink)">{t("products")}</legend>
+              <legend className="mb-3 text-(length:--s-fs-lead) font-bold text-(--s-ink)">{t("products")}</legend>
               <OptionCards>
                 <OptionCard
                   name={`${ids}-scope`}
@@ -301,7 +301,7 @@ export function CouponEditor({ open, onOpenChange, coupon, stores, onSaved }: Pr
 
             {/* Conditions */}
             <fieldset className="flex min-w-0 flex-col gap-3">
-              <legend className="mb-3 text-[14.5px] font-bold text-(--s-ink)">{t("limits")}</legend>
+              <legend className="mb-3 text-(length:--s-fs-lead) font-bold text-(--s-ink)">{t("limits")}</legend>
               <div className="grid grid-cols-3 gap-3 max-[720px]:grid-cols-1">
                 <NumberField
                   id={`${ids}-min`}
@@ -331,7 +331,7 @@ export function CouponEditor({ open, onOpenChange, coupon, stores, onSaved }: Pr
 
             {/* Active dates */}
             <fieldset className="flex min-w-0 flex-col gap-3">
-              <legend className="mb-3 text-[14.5px] font-bold text-(--s-ink)">{t("dates")}</legend>
+              <legend className="mb-3 text-(length:--s-fs-lead) font-bold text-(--s-ink)">{t("dates")}</legend>
               <FieldRow>
                 <Field label={t("startsAt")} htmlFor={`${ids}-start`}>
                   <TextInput
@@ -363,7 +363,7 @@ export function CouponEditor({ open, onOpenChange, coupon, stores, onSaved }: Pr
             {/* Listed in the store's cart (0149, F-13c) */}
             <div className={cn("flex items-start justify-between gap-3 rounded-2xl border-[1.5px] border-(--s-field) bg-(--s-surface) p-3.5", toggleCardClass)}>
               <div className="min-w-0">
-                <label htmlFor={`${ids}-show-in-cart`} className="text-[13.5px] font-bold text-(--s-text)">
+                <label htmlFor={`${ids}-show-in-cart`} className="text-(length:--s-fs-md) font-bold text-(--s-text)">
                   {t("showInCart")}
                 </label>
                 <p className="mt-1 text-pretty text-xs text-(--s-subtle)">{t("showInCartHint")}</p>
@@ -374,7 +374,7 @@ export function CouponEditor({ open, onOpenChange, coupon, stores, onSaved }: Pr
             {/* Store pop-up (0114); it shows an amount off, so not for free delivery. */}
             {!isFreeShipping && (
             <fieldset className="flex min-w-0 flex-col gap-3">
-              <legend className="mb-1 text-[14.5px] font-bold text-(--s-ink)">{t("popup")}</legend>
+              <legend className="mb-1 text-(length:--s-fs-lead) font-bold text-(--s-ink)">{t("popup")}</legend>
               <p className="text-xs text-(--s-subtle)">{t("popupHint")}</p>
               <OptionCards className="grid-cols-2 max-[600px]:grid-cols-1">
                 {(["off", "enter", "exit", "random"] as const).map((trigger) => (
@@ -417,7 +417,7 @@ export function CouponEditor({ open, onOpenChange, coupon, stores, onSaved }: Pr
           {/* Live preview: what the customer is handed. */}
           <aside className="order-first lg:order-none">
             <div className="flex flex-col gap-3 lg:sticky lg:top-0">
-              <p className="text-[14.5px] font-bold text-(--s-ink)">{t("previewLabel")}</p>
+              <p className="text-(length:--s-fs-lead) font-bold text-(--s-ink)">{t("previewLabel")}</p>
               <div className="rounded-2xl bg-(--s-fill) p-4">
                 <div className="flex overflow-visible rounded-lg shadow-sm">
                   <CouponTicketStub

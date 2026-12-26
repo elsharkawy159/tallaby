@@ -379,6 +379,116 @@
   --destructive-soft: #3a1d1d;
 }
 
+/*
+ * Sizes (owner, 2026-12-26: the density of Shopify's admin). These defaults are
+ * the roomy sizes: phones, tablets, /login, /signup, /roadmap and the builder.
+ * Dashboard pages on a desktop with a mouse take the compact ones below, so a
+ * page never writes two sizes: it uses the token. docs/seller-dashboard-design.md
+ */
+:root {
+  --s-h-xs: 34px;
+  --s-h-sm: 36px;
+  --s-h-md: 40px;
+  --s-h-control: 42px;
+  --s-h-lg: 44px;
+  --s-h-field: 46px;
+  --s-h-xl: 52px;
+  --s-h-tab: 38px;
+  --s-h-nav: 38px;
+  --s-h-nav-sub: 32px;
+  --s-h-topbar: 60px;
+  --s-w-sidebar: 264px;
+
+  --s-fs-page: clamp(22px, 2.4vw, 28px);
+  --s-fs-kpi: 28px;
+  --s-fs-head: 17px;
+  --s-fs-section: 16.5px;
+  --s-fs-card: 15.5px;
+  --s-fs-sub: 15px;
+  --s-fs-lead: 14.5px;
+  --s-fs-md: 13.5px;
+
+  --s-r-card: 24px;
+  --s-r-row: 20px;
+  --s-r-field: 14px;
+  --s-r-dialog: 28px;
+  --s-r-menu: 18px;
+
+  --s-pad-page: 28px;
+  --s-pad-card: 22px;
+  --s-pad-control: 20px;
+  --s-pad-cell: 12px;
+  --s-gap-page: 20px;
+}
+
+@media (min-width: 1021px) and (pointer: fine) {
+  :root:has([data-compact]) {
+    --s-h-xs: 28px;
+    --s-h-sm: 30px;
+    --s-h-md: 32px;
+    --s-h-control: 32px;
+    --s-h-lg: 32px;
+    --s-h-field: 32px;
+    --s-h-xl: 40px;
+    --s-h-tab: 28px;
+    --s-h-nav: 30px;
+    --s-h-nav-sub: 28px;
+    --s-h-topbar: 52px;
+    --s-w-sidebar: 240px;
+
+    --s-fs-page: 18px;
+    --s-fs-kpi: 20px;
+    --s-fs-head: 15px;
+    --s-fs-section: 14px;
+    --s-fs-card: 14px;
+    --s-fs-sub: 14px;
+    --s-fs-lead: 13px;
+    --s-fs-md: 13px;
+
+    --s-r-card: 16px;
+    --s-r-row: 12px;
+    --s-r-field: 10px;
+    --s-r-dialog: 18px;
+    --s-r-menu: 12px;
+
+    --s-pad-page: 20px;
+    --s-pad-card: 16px;
+    --s-pad-control: 14px;
+    --s-pad-cell: 8px;
+    --s-gap-page: 16px;
+
+    /* Tailwind's own scale, so text-sm, font-bold and rounded-2xl follow. */
+    --text-sm: 13px;
+    --text-base: 14px;
+    --text-lg: 15px;
+    --text-xl: 17px;
+    --text-2xl: 20px;
+    --font-weight-semibold: 500;
+    --font-weight-bold: 600;
+    --radius: 0.75rem;
+    --radius-2xl: 12px;
+  }
+
+  /* Shared shadcn controls on the same pages. Only the default heights: a
+     control with its own height keeps it. */
+  :root:has([data-compact]) [data-slot="input"].h-11,
+  :root:has([data-compact]) [data-slot="button"]:is(.h-9\.5, .h-10, .h-11) {
+    height: var(--s-h-control);
+  }
+  :root:has([data-compact]) [data-slot="button"].h-9\.5 {
+    padding-inline: var(--s-pad-control);
+  }
+}
+
+/* SelectTrigger's own height is an !important utility. For !important, an earlier layer wins. */
+@layer base {
+  @media (min-width: 1021px) and (pointer: fine) {
+    :root:has([data-compact]) [data-slot="select-trigger"] {
+      height: var(--s-h-control) !important;
+    }
+  }
+}
+
 /* In base so `focus-visible:outline-none` and the like still win. */
 @layer base {
   :root:has(.seller-shell) :focus-visible:not([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [tabindex="-1"]) {
@@ -670,7 +780,7 @@
 /* ── Bridges: shadcn parts on pages not converted to seller-ui yet ─────────── */
 
 .seller-shell [data-slot="card"]:not(.rounded-none) {
-  border-radius: 24px;
+  border-radius: var(--s-r-card);
   border-color: var(--s-line);
   box-shadow: var(--s-shadow-card);
 }
@@ -692,7 +802,7 @@
 }
 
 .seller-shell [data-slot="tabs-trigger"] {
-  height: 38px;
+  height: var(--s-h-tab);
   padding-inline: 16px;
   border: 0;
   border-radius: 999px;
@@ -724,7 +834,7 @@
 
 :root:has(.seller-shell) [data-slot="dialog-content"],
 :root:has(.seller-shell) [data-slot="alert-dialog-content"] {
-  border-radius: 28px;
+  border-radius: var(--s-r-dialog);
   border-color: var(--s-line);
   background: var(--s-surface);
   box-shadow: var(--s-shadow-pop);
@@ -733,7 +843,7 @@
 :root:has(.seller-shell) [data-slot="dropdown-menu-content"],
 :root:has(.seller-shell) [data-slot="popover-content"],
 :root:has(.seller-shell) [data-slot="select-content"] {
-  border-radius: 18px;
+  border-radius: var(--s-r-menu);
   border-color: var(--s-field);
   box-shadow: var(--s-shadow-menu);
 }

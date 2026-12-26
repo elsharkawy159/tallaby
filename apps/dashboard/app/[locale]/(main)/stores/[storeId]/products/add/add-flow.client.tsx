@@ -12,10 +12,10 @@ import { cn } from "@/lib/utils";
 const RISE = "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500";
 
 export const PILL_BUTTON_CLASS =
-  "inline-flex h-[34px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-(--s-line) bg-(--s-surface-2) px-3 text-xs text-(--s-muted) transition-colors hover:border-(--s-field-strong) hover:text-(--s-ink) disabled:pointer-events-none disabled:opacity-50 max-[600px]:h-10 [&_svg]:size-[15px] [&_svg]:shrink-0";
+  "inline-flex h-(--s-h-xs) shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-(--s-line) bg-(--s-surface-2) px-3 text-xs text-(--s-muted) transition-colors hover:border-(--s-field-strong) hover:text-(--s-ink) disabled:pointer-events-none disabled:opacity-50 max-[600px]:h-10 [&_svg]:size-[15px] [&_svg]:shrink-0";
 
 const BACK_CLASS =
-  "inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-full border border-(--s-line) bg-(--s-surface) ps-3 pe-3.5 text-[13px] text-(--s-muted) transition-colors hover:border-(--s-field-strong) hover:text-(--s-ink) max-[600px]:h-10 [&_svg]:size-[15px] [&_svg]:ltr:rotate-180";
+  "inline-flex h-(--s-h-xs) cursor-pointer items-center gap-1.5 rounded-full border border-(--s-line) bg-(--s-surface) ps-3 pe-3.5 text-[13px] text-(--s-muted) transition-colors hover:border-(--s-field-strong) hover:text-(--s-ink) max-[600px]:h-10 [&_svg]:size-[15px] [&_svg]:ltr:rotate-180";
 
 /** The screen: full height under the top bar, centred until a run moves its content up. */
 export function FlowStage({
@@ -161,11 +161,11 @@ export function GenCard({
   children?: ReactNode;
 }) {
   return (
-    <div className={cn("overflow-hidden rounded-[20px] border border-(--s-line) bg-(--s-surface) shadow-(--s-shadow-card)", RISE)}>
+    <div className={cn("overflow-hidden rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface) shadow-(--s-shadow-card)", RISE)}>
       <div className="flex items-center gap-3 px-[18px] py-4" role="status" aria-live="polite">
         <FlowOrb icon={icon} amber={amber} small />
         <div className="min-w-0">
-          <b className="block text-[15px] font-bold text-(--s-ink)">{title}</b>
+          <b className="block text-(length:--s-fs-sub) font-bold text-(--s-ink)">{title}</b>
           {subtitle && <small className="block text-xs text-(--s-muted)">{subtitle}</small>}
         </div>
         {percent !== null && <span className="ms-auto font-montserrat text-[13px] font-bold tabular-nums text-primary-ink">{percent}%</span>}

@@ -68,7 +68,7 @@ export function TagsInput ({
   return (
     <div
       className={cn(
-        'flex min-h-11 cursor-text flex-wrap items-center gap-1.5 rounded-[10px] border border-input bg-card px-2 py-1.5 transition-[border-color,box-shadow] hover:border-faint focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/20',
+        'flex min-h-(--s-h-lg) cursor-text flex-wrap items-center gap-1.5 rounded-[10px] border border-input bg-card px-2 py-1.5 transition-[border-color,box-shadow] hover:border-faint focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/20',
         className
       )}
       onClick={(event) => {

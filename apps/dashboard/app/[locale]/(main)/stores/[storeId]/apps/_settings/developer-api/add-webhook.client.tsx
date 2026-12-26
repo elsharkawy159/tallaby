@@ -76,12 +76,12 @@ export function AddWebhookDialog({ storeId, onClose, onAdded }: { storeId: strin
         </Field>
 
         <fieldset className="min-w-0">
-          <legend className="mb-2 text-[13.5px] font-bold text-(--s-text)">{t("create.events")}</legend>
+          <legend className="mb-2 text-(length:--s-fs-md) font-bold text-(--s-text)">{t("create.events")}</legend>
           <div className="flex flex-col rounded-[18px] border border-(--s-line) px-3.5 py-1.5">
             {WEBHOOK_EVENTS.map((name) => (
               <CheckRow
                 key={name}
-                className="min-h-10 items-center [&>input]:mt-0"
+                className="min-h-(--s-h-md) items-center [&>input]:mt-0"
                 label={tEvent(messageKey(name))}
                 description={name === "order.updated" ? t("create.orderUpdatedHelp") : undefined}
                 checked={events.includes(name)}
@@ -103,7 +103,7 @@ export function AddWebhookDialog({ storeId, onClose, onAdded }: { storeId: strin
         {withOrders && (
           <div className={cn("flex items-center justify-between gap-3 rounded-[18px] border border-(--s-line) px-3.5 py-3", toggleCardClass)}>
             <label htmlFor="webhook-customer" className="min-w-0 cursor-pointer">
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px] font-bold text-(--s-text)">
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-(length:--s-fs-md) font-bold text-(--s-text)">
                 {t("create.customer")}
                 <Tag tone="warning">{tPermission("personal")}</Tag>
               </span>

@@ -456,7 +456,7 @@ export function VariantsEditor({
             <button
               type="button"
               onClick={restoreCombinations}
-              className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 font-bold text-(--s-link) hover:underline"
+              className="inline-flex min-h-(--s-h-md) cursor-pointer items-center gap-1.5 font-bold text-(--s-link) hover:underline"
             >
               <RotateCcw className="size-3.5" aria-hidden />
               {t("restore")}
@@ -625,7 +625,7 @@ function ValueChips({
   return (
     <div
       className={cn(
-        "flex min-h-[46px] flex-wrap items-center gap-1.5 rounded-[14px] border-[1.5px] border-(--s-field) bg-(--s-surface) px-2 py-1.5 transition-[border-color,box-shadow] duration-150 focus-within:border-(--s-primary) focus-within:shadow-[0_0_0_3px_var(--s-focus-soft)]",
+        "flex min-h-(--s-h-field) flex-wrap items-center gap-1.5 rounded-(--s-r-field) border-[1.5px] border-(--s-field) bg-(--s-surface) px-2 py-1.5 transition-[border-color,box-shadow] duration-150 focus-within:border-(--s-primary) focus-within:shadow-[0_0_0_3px_var(--s-focus-soft)]",
         className,
       )}
       onClick={(e) => {
@@ -862,7 +862,7 @@ function CombinationsList({
                 value={bulkPrice}
                 onChange={(e) => setBulkPrice(toDecimalText(e.target.value))}
                 placeholder="0.00"
-                className="h-10 font-montserrat tabular-nums rtl:text-right"
+                className="h-(--s-h-md) font-montserrat tabular-nums rtl:text-right"
               />
             </label>
             {trackStock && (
@@ -874,11 +874,11 @@ function CombinationsList({
                   value={bulkStock}
                   onChange={(e) => setBulkStock(toAsciiDigits(e.target.value).replace(/\D/g, ""))}
                   placeholder="0"
-                  className="h-10 font-montserrat tabular-nums rtl:text-right"
+                  className="h-(--s-h-md) font-montserrat tabular-nums rtl:text-right"
                 />
               </label>
             )}
-            <SellerButton type="button" variant="solid" size="sm" className="h-10 flex-[1_1_auto] min-[721px]:flex-none" onClick={applyBulk}>
+            <SellerButton type="button" variant="solid" size="sm" className="h-(--s-h-md) flex-[1_1_auto] min-[721px]:flex-none" onClick={applyBulk}>
               {scoped ? t("applyToShown", { count: visible.length }) : t("applyToAll", { count: visible.length })}
             </SellerButton>
           </div>
@@ -989,7 +989,7 @@ function CombinationRow({
           dir="ltr"
           placeholder="—"
           aria-invalid={Boolean(skuError)}
-          className={cn("h-10 font-montserrat text-xs rtl:text-right", skuError && "border-destructive")}
+          className={cn("h-(--s-h-md) font-montserrat text-xs rtl:text-right", skuError && "border-destructive")}
         />
       )}
     />
@@ -1041,7 +1041,7 @@ function CombinationRow({
           <label htmlFor={priceId} className="text-xs font-semibold text-(--s-muted) min-[721px]:sr-only">
             {t("columns.price")}
           </label>
-          <MoneyField id={priceId} name={priceName} invalid={Boolean(priceError)} className="h-10" />
+          <MoneyField id={priceId} name={priceName} invalid={Boolean(priceError)} className="h-(--s-h-md)" />
           {onSale && (
             <span className="font-montserrat text-[11px] font-semibold tabular-nums text-success">
               <Money value={salePrice} locale={locale} unit={unit} />
@@ -1157,7 +1157,7 @@ function CombinationRow({
                 value={field.value ?? ""}
                 dir="ltr"
                 placeholder="—"
-                className="h-10 max-w-64 font-montserrat text-xs rtl:text-right"
+                className="h-(--s-h-md) max-w-64 font-montserrat text-xs rtl:text-right"
               />
             )}
           />
@@ -1184,7 +1184,7 @@ function CombinationRow({
                 dir="ltr"
                 placeholder={t("weightPlaceholder")}
                 aria-invalid={Boolean(weightError)}
-                className={cn("h-10 max-w-40 font-montserrat text-xs rtl:text-right", weightError && "border-destructive")}
+                className={cn("h-(--s-h-md) max-w-40 font-montserrat text-xs rtl:text-right", weightError && "border-destructive")}
               />
             )}
           />

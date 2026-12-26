@@ -169,7 +169,7 @@ function SwitchRow({
   return (
     <div className={cn("flex items-start justify-between gap-4 rounded-2xl border border-(--s-line) p-3.5", toggleCardClass)}>
       <div className="min-w-0">
-        <b className="block text-[13.5px] font-bold text-(--s-text)">{title}</b>
+        <b className="block text-(length:--s-fs-md) font-bold text-(--s-text)">{title}</b>
         <small className="mt-0.5 block text-xs leading-normal text-(--s-subtle)">{body}</small>
       </div>
       <Toggle id={id} aria-label={title} checked={checked} onCheckedChange={onChange} className="max-[600px]:min-h-10 mt-0.5" />

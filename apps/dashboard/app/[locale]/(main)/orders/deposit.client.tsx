@@ -46,7 +46,7 @@ export function OrderDepositCard({ order }: { order: SellerOrderRow }) {
     <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-[13px]">
       <span className="text-(--s-subtle)">{label}</span>
       <span
-        className={cn("font-montserrat tabular-nums text-(--s-text)", strong ? "text-[15px] font-bold" : "font-semibold")}
+        className={cn("font-montserrat tabular-nums text-(--s-text)", strong ? "text-(length:--s-fs-sub) font-bold" : "font-semibold")}
         dir={moneyDir(locale, unit)}
       >
         <Money value={value} locale={locale} unit={unit} />

@@ -67,7 +67,7 @@ export function ResponsiveTable<Row>({
               role="columnheader"
               scope="col"
               className={cn(
-                "whitespace-nowrap border-y border-(--s-line-soft) bg-(--s-surface-2) px-[22px] py-2.5 text-start text-xs font-semibold text-(--s-subtle)",
+                "whitespace-nowrap border-y border-(--s-line-soft) bg-(--s-surface-2) px-(--s-pad-card) py-2 text-start text-xs font-semibold text-(--s-subtle)",
                 column.wideOnly && "max-[1020px]:hidden",
               )}
             >
@@ -93,7 +93,7 @@ export function ResponsiveTable<Row>({
                   key={column.key}
                   role="cell"
                   className={cn(
-                    "px-[22px] py-3 text-(--s-text) max-[720px]:p-0",
+                    "px-(--s-pad-card) py-(--s-pad-cell) text-(--s-text) max-[720px]:p-0",
                     PHONE_SLOT[slot],
                     column.wideOnly && "max-[1020px]:hidden",
                     column.className,

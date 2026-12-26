@@ -19,9 +19,9 @@ const BUTTON_VARIANTS = {
 } as const;
 
 const BUTTON_SIZES = {
-  default: "h-[42px] px-5 text-[13.5px] [&_svg]:size-[17px]",
-  sm: "h-9 px-3.5 text-[13px] max-[600px]:h-10 [&_svg]:size-[17px]",
-  xs: "h-[34px] gap-1.5 px-3 text-[12.5px] max-[600px]:h-10 [&_svg]:size-[15px]",
+  default: "h-(--s-h-control) px-(--s-pad-control) text-(length:--s-fs-md) [&_svg]:size-4",
+  sm: "h-(--s-h-sm) px-3 text-[13px] max-[600px]:h-10 max-[600px]:px-3.5 [&_svg]:size-4",
+  xs: "h-(--s-h-xs) gap-1.5 px-3 text-[12.5px] max-[600px]:h-10 [&_svg]:size-[15px]",
 } as const;
 
 /**
@@ -81,7 +81,7 @@ export function IconButton({ className, ...props }: React.ComponentProps<"button
   return (
     <ButtonOrChild
       className={cn(
-        "relative grid size-9 shrink-0 cursor-pointer place-items-center rounded-[11px] text-(--s-subtle) transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink) disabled:pointer-events-none disabled:opacity-45 max-[600px]:size-10 [&_svg]:size-[18px] [&_svg]:shrink-0",
+        "relative grid size-(--s-h-sm) shrink-0 cursor-pointer place-items-center rounded-[11px] text-(--s-subtle) transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink) disabled:pointer-events-none disabled:opacity-45 max-[600px]:size-10 [&_svg]:size-[18px] [&_svg]:shrink-0",
         className,
       )}
       {...props}

@@ -296,7 +296,7 @@ export function ImageUpload({
           <span className="mb-1 grid size-11 place-items-center rounded-xl border bg-card text-primary-ink">
             <ImagePlus className="size-[18px]" />
           </span>
-          <b className="text-[15px] font-semibold text-balance text-foreground">
+          <b className="text-(length:--s-fs-sub) font-semibold text-balance text-foreground">
             {isDragActive ? t("dropHere") : t(videos ? "dropMediaTitle" : "dropTitle")}
           </b>
           <span className="text-pretty">

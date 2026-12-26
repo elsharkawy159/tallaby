@@ -112,7 +112,7 @@ export function CountdownBarApp({
 
       <SectionCard icon={Timer} title={t("title")} description={t("description")}>
         <div className="flex flex-col gap-2">
-          <span className="text-[13.5px] font-bold text-(--s-text)">{tShared("preview")}</span>
+          <span className="text-(length:--s-fs-md) font-bold text-(--s-text)">{tShared("preview")}</span>
           <BarPreview text={previewText} left={endsAt && now !== null ? Date.parse(endsAt) - now : null} color={shownColor} />
           <p className="text-pretty text-xs text-(--s-faint)">{installed ? t("previewHint") : tShared("previewOff")}</p>
         </div>
@@ -201,7 +201,7 @@ export function CountdownBarApp({
                 value={shownColor}
                 disabled={disabled}
                 onChange={(event) => set("color", event.target.value)}
-                className="h-11 w-14 shrink-0 cursor-pointer rounded-[14px] border-[1.5px] border-(--s-field) bg-(--s-surface) p-1 disabled:cursor-not-allowed"
+                className="h-(--s-h-lg) w-14 shrink-0 cursor-pointer rounded-(--s-r-field) border-[1.5px] border-(--s-field) bg-(--s-surface) p-1 disabled:cursor-not-allowed"
               />
               <TextInput
                 id="countdown-hex"
@@ -229,7 +229,7 @@ function BarPreview({ text, left, color }: { text: string; left: number | null; 
   const t = useTranslations("countdownBarApp");
   const parts = left === null ? null : countdownParts(Math.max(0, left));
   return (
-    <div className="overflow-hidden rounded-[20px] border border-(--s-line) bg-(--s-tint)">
+    <div className="overflow-hidden rounded-(--s-r-row) border border-(--s-line) bg-(--s-tint)">
       <div
         className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1.5 px-4 py-2 text-center"
         style={{ background: color, color: countdownBarInk(color) }}

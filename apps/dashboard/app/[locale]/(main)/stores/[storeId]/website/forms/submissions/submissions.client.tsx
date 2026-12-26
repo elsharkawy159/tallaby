@@ -156,7 +156,7 @@ export function SubmissionsInbox({
         </div>
 
         {selected.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 rounded-[14px] bg-(--s-tint) px-3 py-2">
+          <div className="flex flex-wrap items-center gap-2 rounded-(--s-r-field) bg-(--s-tint) px-3 py-2">
             <span className="text-[13px] font-semibold text-(--s-text)">{t("inbox.selected", { count: selected.length })}</span>
             <div className="ms-auto flex flex-wrap gap-1.5">
               <SellerButton variant="mini" size="xs" disabled={isPending} onClick={() => setStatus(selected, "read")}>
@@ -180,11 +180,11 @@ export function SubmissionsInbox({
         )}
 
         {rows.length === 0 ? (
-          <div className="rounded-[20px] border border-(--s-line) bg-(--s-surface)">
+          <div className="rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface)">
             <EmptyState icon={Inbox} title={forms.length === 0 ? t("inbox.noForms") : t("inbox.empty")} />
           </div>
         ) : (
-          <div className="overflow-hidden rounded-[20px] border border-(--s-line) bg-(--s-surface)">
+          <div className="overflow-hidden rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface)">
             <div className="flex items-center gap-3 border-b border-(--s-line-soft) bg-(--s-surface-2) px-3.5 py-2.5 text-xs text-(--s-subtle)">
               <Checkbox
                 checked={allSelected}

@@ -284,7 +284,7 @@ function SearchPreview({ locale }: { locale: SupportedLocale }) {
       <div dir="ltr" className="truncate font-montserrat text-xs text-(--s-muted) rtl:text-right">
         {linkHost} › products › {slug || "product"}
       </div>
-      <div className="my-0.5 truncate text-[17px] leading-normal text-[#1a0dab] dark:text-[#8ab4f8]">
+      <div className="my-0.5 truncate text-(length:--s-fs-head) leading-normal text-[#1a0dab] dark:text-[#8ab4f8]">
         {heading || t("serpTitle")}
       </div>
       <p className="line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">

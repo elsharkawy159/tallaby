@@ -14,4 +14,4 @@ export const HEADER_ROUND_SKELETON = "size-9 rounded-[11px] max-[1020px]:size-10
  * like HEADER_ROUND_BUTTON, as a pill at its phone height (owner, 2026-11-28).
  */
 export const HEADER_ROUND_PILL =
-  "h-9 gap-1.5 rounded-full border border-(--s-field) bg-(--s-surface) px-3 text-[12.5px] font-semibold text-(--s-muted)";
+  "h-(--s-h-sm) gap-1.5 rounded-full border border-(--s-field) bg-(--s-surface) px-3 text-[12.5px] font-semibold text-(--s-muted)";

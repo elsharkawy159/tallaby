@@ -205,7 +205,7 @@ export function ChromeWorkspace({ storeId, part, initial, pages, readOnly }: { s
         <div className="sui-rise flex min-w-0 flex-col gap-3.5 max-[1080px]:order-2">
           <SellerCard className="flex flex-col gap-3 p-4">
             <div>
-              <h2 className="text-[15px] font-bold text-(--s-ink)">{t(code ? `code.${part}` : `start.${part}`)}</h2>
+              <h2 className="text-(length:--s-fs-sub) font-bold text-(--s-ink)">{t(code ? `code.${part}` : `start.${part}`)}</h2>
               <p className="text-pretty text-xs text-(--s-subtle)">{t(code ? "code.body" : "start.body")}</p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -302,7 +302,7 @@ export function ChromeWorkspace({ storeId, part, initial, pages, readOnly }: { s
               </SellerButton>
             </div>
           </div>
-          <div className="h-[calc(100dvh-230px)] min-h-[440px] rounded-[24px] border border-(--s-line) bg-linear-[160deg,var(--s-fill),var(--s-surface-2)] p-3 max-[1080px]:h-[52vh] max-[1080px]:min-h-[320px] max-[720px]:p-2">
+          <div className="h-[calc(100dvh-230px)] min-h-[440px] rounded-(--s-r-card) border border-(--s-line) bg-linear-[160deg,var(--s-fill),var(--s-surface-2)] p-3 max-[1080px]:h-[52vh] max-[1080px]:min-h-[320px] max-[720px]:p-2">
             <Scaled device={device}>
               <StoreSitePreview
                 key={part}

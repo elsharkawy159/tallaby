@@ -103,11 +103,11 @@ const tabCountStyles: Partial<Record<ProductsTab, string>> = {
 };
 
 const PILL_SELECT =
-  "h-[42px] w-auto min-w-0 rounded-full border-[1.5px] border-(--s-field) bg-(--s-surface) px-3.5 text-[13px] font-semibold text-(--s-body) shadow-none max-[720px]:flex-1";
+  "h-(--s-h-control) w-auto min-w-0 rounded-full border-[1.5px] border-(--s-field) bg-(--s-surface) px-3.5 text-[13px] font-semibold text-(--s-body) shadow-none max-[720px]:flex-1";
 const PAGE_BUTTON =
-  "grid h-10 min-w-10 cursor-pointer place-items-center rounded-xl border border-(--s-field) bg-(--s-surface) px-2.5 font-montserrat text-[13px] font-bold tabular-nums text-(--s-body) transition-colors duration-150 hover:border-(--s-outline-hover) disabled:cursor-not-allowed disabled:opacity-40";
+  "grid h-(--s-h-md) min-w-10 cursor-pointer place-items-center rounded-xl border border-(--s-field) bg-(--s-surface) px-2.5 font-montserrat text-[13px] font-bold tabular-nums text-(--s-body) transition-colors duration-150 hover:border-(--s-outline-hover) disabled:cursor-not-allowed disabled:opacity-40";
 const BULK_BUTTON =
-  "inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-[#c6d8dc] transition-colors duration-150 hover:bg-white/10 hover:text-white disabled:opacity-50 max-[600px]:h-10 [&_svg]:size-[15px]";
+  "inline-flex h-(--s-h-sm) shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-[#c6d8dc] transition-colors duration-150 hover:bg-white/10 hover:text-white disabled:opacity-50 max-[600px]:h-10 [&_svg]:size-[15px]";
 
 export function VendorProductsSection({
   products,
@@ -338,7 +338,7 @@ export function VendorProductsSection({
               aria-selected={on}
               onClick={() => applyFilter({ tab: key })}
               className={cn(
-                "inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-(--s-field) bg-(--s-surface) px-4 text-[13.5px] font-semibold text-(--s-body) transition-colors duration-150 hover:border-(--s-outline-hover)",
+                "inline-flex h-(--s-h-md) shrink-0 cursor-pointer items-center gap-2 rounded-full border border-(--s-field) bg-(--s-surface) px-4 text-(length:--s-fs-md) font-semibold text-(--s-body) transition-colors duration-150 hover:border-(--s-outline-hover)",
                 on && "border-(--s-solid) bg-(--s-solid) text-(--s-solid-fg) hover:border-(--s-solid)",
               )}
             >
@@ -359,7 +359,7 @@ export function VendorProductsSection({
 
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex h-[42px] min-w-0 flex-[1_1_260px] items-center gap-2 rounded-full border-[1.5px] border-(--s-field) bg-(--s-surface) px-3.5 text-(--s-subtle) transition-colors duration-150 focus-within:border-(--s-primary) max-[720px]:basis-full min-[721px]:max-w-[420px]">
+        <label className="flex h-(--s-h-control) min-w-0 flex-[1_1_260px] items-center gap-2 rounded-full border-[1.5px] border-(--s-field) bg-(--s-surface) px-3.5 text-(--s-subtle) transition-colors duration-150 focus-within:border-(--s-primary) max-[720px]:basis-full min-[721px]:max-w-[420px]">
           <Search className="size-4 shrink-0" aria-hidden="true" />
           <input
             type="search"
@@ -367,7 +367,7 @@ export function VendorProductsSection({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("searchPlaceholder")}
             aria-label={t("searchLabel")}
-            className="min-w-0 flex-1 bg-transparent text-[13.5px] text-(--s-text) outline-none placeholder:text-(--s-placeholder)"
+            className="min-w-0 flex-1 bg-transparent text-(length:--s-fs-md) text-(--s-text) outline-none placeholder:text-(--s-placeholder)"
           />
         </label>
         <Select
@@ -420,7 +420,7 @@ export function VendorProductsSection({
               aria-pressed={view === mode}
               onClick={() => changeView(mode)}
               className={cn(
-                "grid h-[34px] w-9 cursor-pointer place-items-center rounded-full text-(--s-subtle) transition-colors duration-150 hover:text-(--s-ink) max-[600px]:h-10 max-[600px]:w-10",
+                "grid h-[calc(var(--s-h-control)-8px)] w-9 cursor-pointer place-items-center rounded-full text-(--s-subtle) transition-colors duration-150 hover:text-(--s-ink) max-[600px]:h-10 max-[600px]:w-10",
                 view === mode && "bg-primary-soft text-primary-ink hover:text-primary-ink",
               )}
             >
@@ -476,7 +476,7 @@ export function VendorProductsSection({
                 />
               </div>
               {/* A phone gets rows, never a table to scroll sideways. */}
-              <ul className="flex flex-col overflow-hidden rounded-[20px] border border-(--s-line) bg-(--s-surface) min-[721px]:hidden">
+              <ul className="flex flex-col overflow-hidden rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface) min-[721px]:hidden">
                 {products.map((product) => (
                   <ProductPhoneRow
                     key={product.id}
@@ -521,7 +521,7 @@ export function VendorProductsSection({
               <div className="flex items-center gap-2">
                 <span>{t("perPage")}</span>
                 <Select value={String(filters.size)} onValueChange={(value) => changePageSize(Number(value))}>
-                  <SelectTrigger className="h-10 w-20 rounded-full border-(--s-field) bg-(--s-surface)" aria-label={t("perPage")}>
+                  <SelectTrigger className="h-(--s-h-md) w-20 rounded-full border-(--s-field) bg-(--s-surface)" aria-label={t("perPage")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -547,7 +547,7 @@ export function VendorProductsSection({
                 </button>
                 {pageList(currentPage, pages).map((p, i) =>
                   p === "gap" ? (
-                    <span key={`gap-${i}`} className="grid h-10 min-w-6 place-items-center">
+                    <span key={`gap-${i}`} className="grid h-(--s-h-md) min-w-6 place-items-center">
                       …
                     </span>
                   ) : (
@@ -588,7 +588,7 @@ export function VendorProductsSection({
           data-open
           className="fixed bottom-5 left-1/2 z-40 flex max-w-[calc(100vw-20px)] -translate-x-1/2 items-center gap-1 overflow-x-auto whitespace-nowrap rounded-full bg-(--tallaby-teal-900) p-2 text-white shadow-(--s-shadow-bar) [scrollbar-width:none] max-[720px]:inset-x-2.5 max-[720px]:max-w-none max-[720px]:translate-x-0"
         >
-          <span className="px-3 text-[13.5px] font-bold">{t("selected", { count: selected.size })}</span>
+          <span className="px-3 text-(length:--s-fs-md) font-bold">{t("selected", { count: selected.size })}</span>
           {selected.size < total && (
             <button type="button" className={BULK_BUTTON} disabled={isPending} onClick={selectAllFiltered}>
               <CheckCheck aria-hidden />

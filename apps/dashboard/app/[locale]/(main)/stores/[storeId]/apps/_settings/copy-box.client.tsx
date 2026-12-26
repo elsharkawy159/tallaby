@@ -30,7 +30,7 @@ export function CopyBox({
     }
   };
   return (
-    <div className="flex items-start gap-2 rounded-[14px] border-[1.5px] border-(--s-field) bg-(--s-surface-2) p-1.5 ps-3">
+    <div className="flex items-start gap-2 rounded-(--s-r-field) border-[1.5px] border-(--s-field) bg-(--s-surface-2) p-1.5 ps-3">
       <code
         dir="ltr"
         className={cn(

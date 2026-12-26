@@ -357,7 +357,7 @@ function FieldCard({
         <TextInput
           id={`${field.id}-label`}
           aria-label={t("editor.label")}
-          className="h-9 min-w-0 flex-1"
+          className="h-(--s-h-sm) min-w-0 flex-1"
           value={field.label}
           maxLength={FORM_LIMITS.maxLabel}
           disabled={disabled}

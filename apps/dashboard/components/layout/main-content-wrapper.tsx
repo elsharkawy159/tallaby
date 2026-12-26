@@ -26,7 +26,7 @@ export function MainContentWrapper({ children }: MainContentWrapperProps) {
         data-shell-content
         className={cn(
           "flex min-h-screen min-w-0 flex-1 flex-col transition-[margin] duration-300 ease-[cubic-bezier(.2,.7,.2,1)]",
-          isCollapsed ? "min-[1021px]:ms-[76px]" : "min-[1021px]:ms-[264px]",
+          isCollapsed ? "min-[1021px]:ms-[76px]" : "min-[1021px]:ms-(--s-w-sidebar)",
           mateShown && "min-[1021px]:me-[372px]"
         )}
       >
@@ -44,7 +44,7 @@ export function MainContentWrapper({ children }: MainContentWrapperProps) {
           data-dark-frame
           className={cn(
             "pointer-events-none fixed inset-y-1 z-[35] hidden rounded-3xl border border-(--s-line) shadow-[0_0_0_100vmax_var(--s-frame)] transition-[inset-inline-start,inset-inline-end] duration-300 ease-[cubic-bezier(.2,.7,.2,1)] min-[1021px]:block print:hidden",
-            isCollapsed ? "start-[76px]" : "start-[264px]",
+            isCollapsed ? "start-[76px]" : "start-(--s-w-sidebar)",
             mateShown ? "end-[376px]" : "end-1"
           )}
         />

@@ -47,7 +47,7 @@ export default function StoreBlogPage({ params, searchParams }: Props) {
         title={t("title")}
         description={t("subtitle")}
         actions={
-          <Suspense fallback={<Skeleton className="h-10 w-72 max-w-full rounded-full" />}>
+          <Suspense fallback={<Skeleton className="h-(--s-h-md) w-72 max-w-full rounded-full" />}>
             <BlogActions params={params} />
           </Suspense>
         }
@@ -144,7 +144,7 @@ async function StoreBlogContent({ params, searchParams }: Props) {
   const readOnly = store.status !== "active";
   const untouched = list.total === 0 && state === "all" && !tag && !category && !q;
   const chip =
-    "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-(--s-field) bg-(--s-surface) px-3.5 text-[13px] font-semibold text-(--s-muted) no-underline transition-colors duration-150 hover:border-(--tallaby-teal-300) aria-[current=page]:border-(--s-solid) aria-[current=page]:bg-(--s-solid) aria-[current=page]:text-(--s-solid-fg) max-[600px]:h-10";
+    "inline-flex h-(--s-h-sm) items-center gap-1.5 whitespace-nowrap rounded-full border border-(--s-field) bg-(--s-surface) px-3.5 text-[13px] font-semibold text-(--s-muted) no-underline transition-colors duration-150 hover:border-(--tallaby-teal-300) aria-[current=page]:border-(--s-solid) aria-[current=page]:bg-(--s-solid) aria-[current=page]:text-(--s-solid-fg) max-[600px]:h-10";
 
   return (
     <>
@@ -174,7 +174,7 @@ async function StoreBlogContent({ params, searchParams }: Props) {
           {state !== "all" && <input type="hidden" name="state" value={state} />}
           {tag && <input type="hidden" name="tag" value={tag} />}
           {category && <input type="hidden" name="category" value={category} />}
-          <label className="flex h-10 w-[240px] items-center gap-2 rounded-full border-[1.5px] border-(--s-field) bg-(--s-surface) px-3.5 text-(--s-subtle) focus-within:border-(--s-primary) max-[600px]:w-full">
+          <label className="flex h-(--s-h-md) w-[240px] items-center gap-2 rounded-full border-[1.5px] border-(--s-field) bg-(--s-surface) px-3.5 text-(--s-subtle) focus-within:border-(--s-primary) max-[600px]:w-full">
             <Search className="size-4 shrink-0" aria-hidden />
             <input
               name="q"
@@ -208,7 +208,7 @@ async function StoreBlogContent({ params, searchParams }: Props) {
           />
         </SellerCard>
       ) : (
-        <ul className="sui-rise flex flex-col overflow-hidden rounded-[20px] border border-(--s-line) bg-(--s-surface)">
+        <ul className="sui-rise flex flex-col overflow-hidden rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface)">
           {posts.map((post) => (
             <li key={post.id} className="flex flex-wrap items-center gap-3 px-3.5 py-3 transition-colors duration-150 hover:bg-(--s-tint) [&+&]:border-t [&+&]:border-(--s-line-soft)">
               <div className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-(--s-fill) text-(--s-subtle)">

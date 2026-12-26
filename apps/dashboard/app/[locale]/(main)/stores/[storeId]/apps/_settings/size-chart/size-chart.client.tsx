@@ -100,7 +100,7 @@ export function SizeChartApp({
       <SellerCard className="flex flex-wrap items-center gap-4 px-6 py-5 max-[720px]:px-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <b className="text-[15px] text-(--s-ink)">{t("install.title")}</b>
+            <b className="text-(length:--s-fs-sub) text-(--s-ink)">{t("install.title")}</b>
             {installed ? <StatusBadge tone="success">{t("install.on")}</StatusBadge> : <Tag>{t("install.off")}</Tag>}
           </div>
           <p className="mt-1 text-pretty text-[13px] text-(--s-subtle)">{installed ? t("install.onBody") : t("install.offBody")}</p>
@@ -153,7 +153,7 @@ export function SizeChartApp({
               return (
                 <li key={chart.id} className="flex flex-wrap items-center gap-3 py-3.5 first:pt-0 last:pb-0">
                   <div className="min-w-0 flex-1">
-                    <b dir="auto" className="block truncate text-[14.5px] text-(--s-ink)">
+                    <b dir="auto" className="block truncate text-(length:--s-fs-lead) text-(--s-ink)">
                       {pickText(chart.name, locale)}
                     </b>
                     <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-(--s-subtle)">
@@ -208,7 +208,7 @@ export function SizeChartApp({
                   <Icon className="size-[18px]" aria-hidden />
                 </span>
                 <span className="min-w-0">
-                  <b className="block text-[13.5px] text-(--s-ink)">{t(`templates.${key}.name`)}</b>
+                  <b className="block text-(length:--s-fs-md) text-(--s-ink)">{t(`templates.${key}.name`)}</b>
                   <small className="block text-xs text-(--s-subtle)">{t(`templates.${key}.body`)}</small>
                   {sample && (
                     <small dir="ltr" className="mt-1 block font-montserrat text-[11px] text-(--s-faint) rtl:text-end">

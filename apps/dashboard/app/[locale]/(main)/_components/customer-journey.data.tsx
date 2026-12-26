@@ -70,7 +70,7 @@ export async function CustomerJourneyData({ range, channel = "all" }: { range: H
           ) : undefined
         }
       />
-      <ol className="flex flex-col gap-3.5 px-[22px] pb-5 pt-4 max-[600px]:px-4">
+      <ol className="flex flex-col gap-3.5 px-(--s-pad-card) pb-5 pt-4 max-[600px]:px-4">
         {steps.map((step, i) => (
           <li key={step.key} className="flex flex-col gap-1.5">
             <div className="flex items-baseline justify-between gap-2 text-[13px]">

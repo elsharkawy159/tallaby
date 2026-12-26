@@ -58,7 +58,7 @@ export function ConnectedAssistants({
       ) : grants.length === 0 ? (
         <EmptyState icon={Bot} title={t("empty.title")} description={t("empty.body")} className="py-2" />
       ) : (
-        <ul className="flex flex-col divide-y divide-(--s-line-soft) overflow-hidden rounded-[20px] border border-(--s-line) bg-(--s-surface)">
+        <ul className="flex flex-col divide-y divide-(--s-line-soft) overflow-hidden rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface)">
           {grants.map((grant) => (
             <Assistant key={grant.id} grant={grant} onDisconnect={() => {
                 focus.remember();
@@ -129,8 +129,8 @@ function Assistant({ grant, onDisconnect }: { grant: AgentGrantSummary; onDiscon
 function Activity({ rows }: { rows: AgentActivityRow[] }) {
   const t = useTranslations("agentConnections.activity");
   return (
-    <details className="group/details rounded-[20px] border border-(--s-line) bg-(--s-surface)">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-[20px] px-3.5 text-[13.5px] font-bold text-(--s-text) focus-visible:outline-[3px] focus-visible:outline-(--s-focus) [&::-webkit-details-marker]:hidden">
+    <details className="group/details rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface)">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-(--s-r-row) px-3.5 text-(length:--s-fs-md) font-bold text-(--s-text) focus-visible:outline-[3px] focus-visible:outline-(--s-focus) [&::-webkit-details-marker]:hidden">
         {t("title", { count: rows.length })}
         <ChevronDown className="size-4 shrink-0 text-(--s-subtle) transition-transform duration-200 group-open/details:rotate-180" aria-hidden />
       </summary>

@@ -66,7 +66,7 @@ export function SectionSelect({
       >
         <SelectValue placeholder={placeholder ?? label} />
       </SelectTrigger>
-      <SelectContent className="max-h-[min(70vh,var(--radix-select-content-available-height))] rounded-[14px]">
+      <SelectContent className="max-h-[min(70vh,var(--radix-select-content-available-height))] rounded-(--s-r-field)">
         {groups.map((group, index) => (
           <Fragment key={group.label ?? index}>
             {index > 0 && <SelectSeparator />}
@@ -77,7 +77,7 @@ export function SectionSelect({
                   key={optionValue}
                   value={optionValue}
                   className={cn(
-                    "min-h-10 gap-2.5 text-[13.5px]",
+                    "min-h-(--s-h-md) gap-2.5 text-(length:--s-fs-md)",
                     danger && "text-destructive focus:text-destructive [&_svg]:!text-destructive",
                   )}
                 >

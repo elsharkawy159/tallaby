@@ -19,7 +19,7 @@ export function CrossSellApp({ storeId, enabled, readOnly }: { storeId: string; 
     <div className="flex flex-col gap-5">
       <StoreCrossSellSwitch storeId={storeId} initial={enabled} readOnly={readOnly} />
       <SectionCard icon={Package} title={t("howTitle")} description={t("howDescription")}>
-        <ol className="flex list-decimal flex-col gap-2 ps-5 text-[13.5px] leading-[1.7] text-(--s-body)">
+        <ol className="flex list-decimal flex-col gap-2 ps-5 text-(length:--s-fs-md) leading-[1.7] text-(--s-body)">
           {steps.map((step) => (
             <li key={step}>{t(`steps.${step}`)}</li>
           ))}

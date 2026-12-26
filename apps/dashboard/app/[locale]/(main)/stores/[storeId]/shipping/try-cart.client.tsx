@@ -225,7 +225,7 @@ export function TryCart({
 
 function Line({ label, value, locale, strong = false }: { label: string; value: string; locale: string; strong?: boolean }) {
   return (
-    <div className={cn("flex items-start justify-between gap-3", strong ? "text-[15px] font-bold text-(--s-ink)" : "text-(--s-muted)")}>
+    <div className={cn("flex items-start justify-between gap-3", strong ? "text-(length:--s-fs-sub) font-bold text-(--s-ink)" : "text-(--s-muted)")}>
       <dt className="min-w-0 text-pretty">
         <MoneyText locale={locale}>{label}</MoneyText>
       </dt>
