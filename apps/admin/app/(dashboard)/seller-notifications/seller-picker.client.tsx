@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { LoaderCircle, Search, X } from "lucide-react";
 
-import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { SELLER_SEARCH_MAX, SELLER_SEARCH_MIN, type SellerSearchResult } from "@workspace/lib/admin";
 import { storeHostname } from "@workspace/lib/storefront";
+import { StatusBadge } from "@/components/admin-ui";
 import { searchSellersAction } from "./seller-notifications.server";
 
 const DEBOUNCE_MS = 300;
@@ -21,11 +21,9 @@ function SellerLines({ seller }: { seller: SellerSearchResult }) {
   return (
     <span className="min-w-0">
       <span className="flex items-center gap-2">
-        <span className="truncate text-sm font-medium">{seller.businessName || seller.ownerName || "Unnamed seller"}</span>
+        <span dir="auto" className="truncate text-left text-sm font-medium">{seller.businessName || seller.ownerName || "Unnamed seller"}</span>
         {seller.suspended && (
-          <Badge variant="destructive" className="shrink-0">
-            Suspended
-          </Badge>
+          <StatusBadge kind="seller" status="suspended" className="shrink-0" />
         )}
       </span>
       {seller.ownerEmail && <span className="block truncate text-xs text-muted-foreground">{seller.ownerEmail}</span>}
@@ -98,7 +96,7 @@ export function SellerPicker({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           maxLength={SELLER_SEARCH_MAX}
-          placeholder="Business or store name, nour.tallaby.com, nour-shop.com"
+          placeholder="Business or store name, nour.mytallaby.com, nour-shop.com"
           className="ps-8"
           dir="auto"
           disabled={disabled}
@@ -109,7 +107,7 @@ export function SellerPicker({
         )}
       </div>
       {error ? (
-        <p className="text-xs text-destructive">{error}</p>
+        <p className="text-xs text-destructive-foreground">{error}</p>
       ) : term.length < SELLER_SEARCH_MIN ? (
         <p className="text-xs text-muted-foreground">Type at least {SELLER_SEARCH_MIN} letters, or paste a store link.</p>
       ) : results && results.length === 0 && !searching ? (

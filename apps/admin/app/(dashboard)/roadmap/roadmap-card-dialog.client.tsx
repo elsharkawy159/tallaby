@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
   ROADMAP_ADMIN_CATEGORIES,
@@ -76,11 +76,16 @@ export function RoadmapCardDialog({
   onSaved: () => void;
 }) {
   const [form, setForm] = useState<Form>(EMPTY);
+  /** The card the form was filled from; undefined while closed. */
+  const [filledFrom, setFilledFrom] = useState<AdminRoadmapCard | null | undefined>(undefined);
   const [pending, startTransition] = useTransition();
 
-  useEffect(() => {
-    if (open) setForm(toForm(card));
-  }, [open, card]);
+  // Opening starts from the card as it is now. Closing keeps the text, so it doesn't jump while the dialog fades.
+  const source = open ? card : undefined;
+  if (source !== filledFrom) {
+    setFilledFrom(source);
+    if (source !== undefined) setForm(toForm(source));
+  }
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => ({ ...f, [key]: value }));
 

@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { TriangleAlert } from "lucide-react";
 import {
   BASIC_MONTHLY_PIASTRES,
@@ -11,60 +11,79 @@ import {
   TOP_UP_MIN_PIASTRES,
 } from "@workspace/lib/billing";
 import { RATE_STALE_HOURS, isRateStale, rateAgeHours } from "@workspace/lib/admin";
-import { Badge } from "@workspace/ui/components/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@workspace/ui/components/card";
-import { cairoDateTime, egp } from "../wallets/store-wallets.lib";
+import {
+  AdminPage,
+  AdminTable,
+  LastChange,
+  LoadError,
+  Note,
+  PageSkeleton,
+  Panel,
+  PanelBody,
+  PanelHeader,
+  Pill,
+  StatCard,
+  StatGrid,
+  dateTime,
+  money,
+  number,
+  type AdminTableColumn,
+} from "@/components/admin-ui";
+import { lastSettingChange } from "../_lib/last-change.server";
+import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
 import { BillingSettingsForm } from "./billing.client";
 import { getBillingPageData } from "./billing.data";
-import { OverviewSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
-import { pageMetadata } from "../_components/layout/sidebar.config";
 
 export const metadata = pageMetadata("/billing");
 export const instant = true;
 
 const rateText = (rate: number | null) => (rate === null ? "—" : `$1 = ${rate.toFixed(4)} EGP`);
-/** Piastres as "EGP 1,499". */
-const egpPrice = (piastres: number) => egp(piastres / 100);
-
-function Fact({ label, children, hint }: { label: string; children: React.ReactNode; hint?: React.ReactNode }) {
-  return (
-    <div className="space-y-0.5">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="text-lg font-semibold tabular-nums">{children}</p>
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-    </div>
-  );
-}
+const price = (piastres: number) => money(piastres / 100);
+const hoursAgo = (hours: number) => `${number(hours)} ${hours === 1 ? "hour" : "hours"} ago`;
 
 /** Billing status (read-only), the plan and fee prices, the market rate and plan income (ROADMAP.md F-55f, F-56). */
 export default function BillingPage() {
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Billing</h1>
-        <p className="text-sm text-muted-foreground">The EGP store wallet: billing status, prices, the exchange rate and plan income.</p>
-      </div>
-      <Suspense fallback={<OverviewSkeleton />}>
+    <AdminPage title={menuPage("/billing").title} description="What sellers pay us: whether billing is on, the prices, plan income and the exchange rate.">
+      <Suspense fallback={<PageSkeleton kind="overview" />}>
         <BillingContent />
       </Suspense>
+    </AdminPage>
+  );
+}
+
+function Line({ label, children, hint }: { label: ReactNode; children: ReactNode; hint?: ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-4 border-b py-2.5 first:pt-0 last:border-b-0 last:pb-0">
+      <dt className="min-w-0 text-sm">
+        {label}
+        {hint && <span className="mt-0.5 block text-xs text-muted-foreground">{hint}</span>}
+      </dt>
+      <dd className="shrink-0 text-right text-sm font-semibold tabular-nums">{children}</dd>
     </div>
   );
 }
 
+const RATE_COLUMNS: AdminTableColumn[] = [
+  { id: "at", header: "Fetched" },
+  { id: "source", header: "Source" },
+  { id: "rate", header: "EGP for $1", align: "end" },
+];
+
 async function BillingContent() {
   const data = await getBillingPageData();
-  if (!data) return <p className="text-sm text-muted-foreground">Billing could not be loaded. Try again.</p>;
+  if (!data) return <LoadError message="Billing could not be loaded." />;
+  const lastChange = await lastSettingChange("update_billing_settings");
 
   const { state, egpConvertedAt, conversionRate, rateOverride, rates, pro } = data;
   const fetchedRate = rates[0] ? Number(rates[0].marketRate) : null;
   const age = rateAgeHours(state.rateFetchedAt);
-  const stale = isRateStale(state.rateFetchedAt);
   const planIncome = pro.basicPaid * BASIC_MONTHLY_PIASTRES + pro.paid * PRO_MONTHLY_PIASTRES;
 
   return (
     <>
-      {stale && (
-        <div role="alert" className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+      {isRateStale(state.rateFetchedAt) && (
+        <div role="alert" className="flex items-start gap-2.5 rounded-[14px] bg-accent-soft px-4 py-3 text-sm text-accent-ink">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>
             {age === null
@@ -74,128 +93,109 @@ async function BillingContent() {
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">Billing status</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <Badge variant={state.billingLive ? "default" : "outline"}>{state.billingLive ? "Billing is on" : "Billing is off"}</Badge>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {state.billingLive
-                  ? "Orders are charged, the top-up window and plan renewals apply."
-                  : "Nothing is charged and no store goes offline for billing."}
-              </p>
-            </div>
-            <div>
-              <Badge variant={egpConvertedAt ? "default" : "outline"}>
-                {egpConvertedAt ? "Wallets converted to EGP" : "EGP conversion has not run"}
-              </Badge>
-              {egpConvertedAt && <p className="mt-1 text-xs text-muted-foreground">Ran {cairoDateTime(egpConvertedAt)}</p>}
-            </div>
-            <Fact
-              label="Conversion rate"
-              hint={egpConvertedAt ? "What the USD wallets were converted at, with no margin." : "Set when the conversion runs."}
-            >
-              {rateText(conversionRate)}
-            </Fact>
-            <p className="text-xs text-muted-foreground">
-              There is no button here. The conversion runs once, by SQL, in a maintenance window with the owner&apos;s approval, and can&apos;t be undone from this page.
-            </p>
-          </CardContent>
-        </Card>
+      <StatGrid>
+        <StatCard
+          label="Monthly plan income"
+          value={price(planIncome)}
+          hint={`${number(pro.basicPaid)} Basic × ${price(BASIC_MONTHLY_PIASTRES)} + ${number(pro.paid)} Pro × ${price(PRO_MONTHLY_PIASTRES)}. A yearly plan counts at the monthly price.`}
+        />
+        <StatCard label="Paid Basic" value={pro.basicPaid} hint="Inside a period they paid for" />
+        <StatCard
+          label="Paid Pro"
+          value={pro.paid}
+          hint={pro.inGrace > 0 ? `${number(pro.inGrace)} more in grace, not counted` : "Inside a period they paid for"}
+        />
+        <StatCard label="Plans given by us" value={pro.adminGranted} hint="Free, not income" />
+      </StatGrid>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">Prices (EGP)</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <Fact label="Free: fee per order" hint="Taken from the store wallet. Basic and Pro pay no order fee.">
-              {egpPrice(FREE_ORDER_FEE_PIASTRES)}
-            </Fact>
-            <div className="grid grid-cols-2 gap-4">
-              <Fact label="Basic, per month">{egpPrice(BASIC_MONTHLY_PIASTRES)}</Fact>
-              <Fact label="Pro, per month">{egpPrice(PRO_MONTHLY_PIASTRES)}</Fact>
-            </div>
-            <Fact label="Top-up" hint="No VAT on top-ups.">
-              {egpPrice(TOP_UP_MIN_PIASTRES)} to {egpPrice(TOP_UP_MAX_PIASTRES)}
-            </Fact>
-            <p className="text-xs text-muted-foreground">
-              AI credits pack {egpPrice(CREDIT_PACK_PIASTRES)} · 1,000 campaign emails {egpPrice(EMAIL_PACK_PIASTRES)} · affiliate bonus
-              from a top-up of {egpPrice(REFERRAL_QUALIFYING_TOP_UP_PIASTRES)}. The prices are set in code, not here.
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">Plans</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Fact label="Monthly plan income" hint={`${pro.basicPaid.toLocaleString("en-US")} Basic × ${egpPrice(BASIC_MONTHLY_PIASTRES)} + ${pro.paid.toLocaleString("en-US")} Pro × ${egpPrice(PRO_MONTHLY_PIASTRES)}. A yearly plan counts at the monthly price.`}>
-              {egpPrice(planIncome)}
-            </Fact>
-            <div className="grid grid-cols-3 gap-4">
-              <Fact label="Paid Basic">{pro.basicPaid.toLocaleString("en-US")}</Fact>
-              <Fact label="Paid Pro" hint={pro.inGrace > 0 ? `${pro.inGrace.toLocaleString("en-US")} more in grace, not counted` : undefined}>
-                {pro.paid.toLocaleString("en-US")}
-              </Fact>
-              <Fact label="From Admin" hint="Free, not income">
-                {pro.adminGranted.toLocaleString("en-US")}
-              </Fact>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Market rate</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Fact
-              label={rateOverride !== null ? "Market rate (fixed by Admin)" : "Market rate"}
-              hint={
-                rateOverride !== null
-                  ? `Latest fetch: ${rateText(fetchedRate)}, ${age === null ? "none yet" : `${age} hours ago`}`
-                  : age === null
-                    ? "Not fetched yet"
-                    : `Fetched ${age} hours ago`
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-4">
+          <Panel>
+            <PanelHeader
+              title={
+                <span className="flex flex-wrap items-center gap-2">
+                  Billing <Pill tone={state.billingLive ? "success" : "neutral"}>{state.billingLive ? "On" : "Off"}</Pill>
+                </span>
               }
-            >
-              {rateText(state.marketRate)}
-            </Fact>
-            <p className="text-xs text-muted-foreground">
-              Used for the AI cost estimates in Admin (AI usage) and for the dollar figures on tallaby.com. It does not change any price or balance.
-            </p>
-            <BillingSettingsForm rateOverride={rateOverride} />
-          </CardContent>
-        </Card>
+              description={
+                state.billingLive
+                  ? "Orders are charged, and the top-up window and plan renewals apply."
+                  : "Nothing is charged and no store goes offline for billing."
+              }
+            />
+            <PanelBody className="gap-4">
+              <dl>
+                <Line label="Wallets moved from USD to EGP" hint={egpConvertedAt ? undefined : "The conversion has not run."}>
+                  {egpConvertedAt ? dateTime(egpConvertedAt) : "Not yet"}
+                </Line>
+                <Line label="Rate used" hint={egpConvertedAt ? "What the USD wallets were converted at, with no margin." : "Set when the conversion runs."}>
+                  {rateText(conversionRate)}
+                </Line>
+              </dl>
+              <Note>
+                There is no switch here on purpose. The conversion runs once, by SQL, in a maintenance window with the owner&apos;s approval, and can&apos;t be
+                undone from this page.
+              </Note>
+            </PanelBody>
+          </Panel>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Last {rates.length || 10} market rates</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {rates.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No rates fetched yet.</p>
-            ) : (
-              <table className="w-full text-sm">
-                <tbody>
-                  {rates.map((rate) => (
-                    <tr key={rate.id} className="border-b last:border-b-0">
-                      <td className="py-2 whitespace-nowrap">{cairoDateTime(rate.fetchedAt)}</td>
-                      <td className="py-2 text-muted-foreground">{rate.source}</td>
-                      <td className="py-2 text-right font-medium tabular-nums">{Number(rate.marketRate).toFixed(4)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </CardContent>
-        </Card>
+          <Panel>
+            <PanelHeader
+              title="Exchange rate"
+              description="Used for the AI cost estimates in Admin and the dollar figures on tallaby.com. It changes no price and no balance."
+            />
+            <PanelBody>
+              <p className="text-xl font-bold tabular-nums">{rateText(state.marketRate)}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {rateOverride !== null
+                  ? `Fixed by Admin. Latest fetch: ${rateText(fetchedRate)}, ${age === null ? "none yet" : hoursAgo(age)}.`
+                  : age === null
+                    ? "Not fetched yet."
+                    : `Fetched ${hoursAgo(age)}.`}
+              </p>
+            </PanelBody>
+            {/* Keyed by the saved rate: a save starts the field again from it. */}
+            <BillingSettingsForm key={String(rateOverride)} rateOverride={rateOverride} note={<LastChange change={lastChange} />} />
+          </Panel>
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <Panel>
+            <PanelHeader title="Prices" description="Set in code, not here." />
+            <PanelBody>
+              <dl>
+                <Line label="Fee per order on Free" hint="Taken from the store wallet. Basic and Pro pay no order fee.">
+                  {price(FREE_ORDER_FEE_PIASTRES)}
+                </Line>
+                <Line label="Basic, per month">{price(BASIC_MONTHLY_PIASTRES)}</Line>
+                <Line label="Pro, per month">{price(PRO_MONTHLY_PIASTRES)}</Line>
+                <Line label="Top-up" hint="No VAT on top-ups.">
+                  {number(TOP_UP_MIN_PIASTRES / 100)} to {price(TOP_UP_MAX_PIASTRES)}
+                </Line>
+                <Line label="AI credits pack">{price(CREDIT_PACK_PIASTRES)}</Line>
+                <Line label="1,000 campaign emails">{price(EMAIL_PACK_PIASTRES)}</Line>
+                <Line label="Affiliate bonus from a top-up of">{price(REFERRAL_QUALIFYING_TOP_UP_PIASTRES)}</Line>
+              </dl>
+            </PanelBody>
+          </Panel>
+
+          <Panel>
+            <PanelHeader title={rates.length ? `Last ${rates.length} fetched rates` : "Fetched rates"} />
+            <PanelBody className="px-0 pt-2 pb-3 sm:px-2">
+              <AdminTable
+                columns={RATE_COLUMNS}
+                emptyMessage="No rates fetched yet."
+                rows={rates.map((rate) => ({
+                  id: rate.id,
+                  cells: {
+                    at: <span className="whitespace-nowrap">{dateTime(rate.fetchedAt)}</span>,
+                    source: <span className="text-muted-foreground">{rate.source}</span>,
+                    rate: <span className="font-medium">{Number(rate.marketRate).toFixed(4)}</span>,
+                  },
+                }))}
+              />
+            </PanelBody>
+          </Panel>
+        </div>
       </div>
     </>
   );

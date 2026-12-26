@@ -52,7 +52,8 @@ function useAdminNotificationFeed() {
   }, [])
 
   useEffect(() => {
-    void refresh()
+    // The first read; when it fails the bell keeps trying below.
+    getAdminNotificationFeed().then(setFeed, () => {})
 
     const onVisible = () => {
       if (document.visibilityState === 'visible') void refresh()

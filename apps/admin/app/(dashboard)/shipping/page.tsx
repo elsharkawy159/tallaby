@@ -1,17 +1,30 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Badge } from "@workspace/ui/components/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card";
 import { logServerError } from "@workspace/db/log";
-import { formatCurrency } from "@workspace/lib";
 import { getShippingOverviewForAdmin, type AdminShippingOverview } from "@workspace/lib/admin/server";
+import {
+  AdminPage,
+  AdminTable,
+  EmptyState,
+  LastChange,
+  LoadError,
+  PageSkeleton,
+  Panel,
+  PanelBody,
+  PanelHeader,
+  Pill,
+  StatCard,
+  StatGrid,
+  StatusBadge,
+  dateTime,
+  money,
+  number,
+  statusMeta,
+  type AdminTableColumn,
+} from "@/components/admin-ui";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
-import { AdminTable, type AdminTableColumn } from "../_components/admin-table/admin-table";
-import { MetricCard } from "../_components/cards/metric-card";
-import { getStatusLabel } from "../orders/orders.lib";
-import { formatAdminDate } from "../stores/stores.lib";
-import { OverviewSkeleton } from "../_components/skeletons/page-skeletons";
-import { pageMetadata } from "../_components/layout/sidebar.config";
+import { orderHref } from "../_components/entity/entity-href.lib";
+import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
 
 export const metadata = pageMetadata("/shipping");
 export const instant = true;
@@ -23,16 +36,6 @@ const STATUS_CARDS: { title: string; statuses: string[] }[] = [
   { title: "Failed or returned", statuses: ["failed", "returned", "cancelled"] },
 ];
 
-const STATUS_CLASSES: Record<string, string> = {
-  pending: "bg-amber-100 text-amber-900 border-amber-200",
-  assigned: "bg-blue-100 text-blue-900 border-blue-200",
-  out_for_delivery: "bg-blue-100 text-blue-900 border-blue-200",
-  delivered: "bg-green-100 text-green-900 border-green-200",
-  failed: "bg-red-100 text-red-900 border-red-200",
-  returned: "bg-gray-100 text-gray-800 border-gray-200",
-  cancelled: "bg-gray-100 text-gray-800 border-gray-200",
-};
-
 const PROVIDER_COLUMNS: AdminTableColumn[] = [
   { id: "name", header: "Provider", sortable: true },
   { id: "status", header: "Status", sortable: true },
@@ -42,11 +45,11 @@ const PROVIDER_COLUMNS: AdminTableColumn[] = [
 ];
 
 const SHIPMENT_COLUMNS: AdminTableColumn[] = [
-  { id: "createdAt", header: "Created", sortable: true, descFirst: true },
   { id: "order", header: "Order", sortable: true },
+  { id: "status", header: "Status", sortable: true },
   { id: "provider", header: "Provider", sortable: true },
   { id: "tracking", header: "Tracking" },
-  { id: "status", header: "Status", sortable: true },
+  { id: "createdAt", header: "Created", sortable: true, descFirst: true },
   { id: "deliveredAt", header: "Delivered", sortable: true, descFirst: true },
   { id: "cost", header: "Cost", sortable: true, descFirst: true, align: "end" },
 ];
@@ -58,20 +61,18 @@ const SHIPMENT_COLUMNS: AdminTableColumn[] = [
  */
 export default function ShippingPage() {
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Shipping</h1>
-        <p className="text-sm text-muted-foreground">
-          Delivery providers, automation and shipments. Providers, riders and assignment are managed in the shipping
-          app; sellers set their own shipping zones per store.
-        </p>
-      </div>
-      <Suspense fallback={<OverviewSkeleton />}>
+    <AdminPage
+      title={menuPage("/shipping").title}
+      description="Delivery providers, automation and shipments. Providers, riders and assignment are managed in the shipping app; sellers set their own shipping zones per store."
+    >
+      <Suspense fallback={<PageSkeleton kind="overview" />}>
         <ShippingContent />
       </Suspense>
-    </div>
+    </AdminPage>
   );
 }
+
+const when = (value: string | null) => <span className="whitespace-nowrap text-muted-foreground">{dateTime(value)}</span>;
 
 async function ShippingContent() {
   await getCurrentAdminUser();
@@ -80,173 +81,151 @@ async function ShippingContent() {
     data = await getShippingOverviewForAdmin();
   } catch (error) {
     logServerError("admin", "shipping overview failed", {}, error);
-    return <p className="text-sm text-destructive">Shipping could not be loaded. Try again.</p>;
+    return <LoadError message="Shipping could not be loaded." />;
   }
+  const { automation, zones } = data;
 
   return (
-    <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {STATUS_CARDS.map(({ title, statuses }) => {
-          const count = statuses.reduce((sum, status) => sum + (data.byStatus[status] ?? 0), 0);
-          return <MetricCard key={title} title={title} value={count.toLocaleString()} helpText="shipments" />;
-        })}
-      </div>
+    <>
+      <StatGrid>
+        {STATUS_CARDS.map(({ title, statuses }) => (
+          <StatCard key={title} label={title} value={statuses.reduce((sum, status) => sum + (data.byStatus[status] ?? 0), 0)} hint="shipments" />
+        ))}
+      </StatGrid>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Automation</CardTitle>
-            <CardDescription>Set in the shipping app.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {data.automation ? (
-              <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-                <dt className="text-muted-foreground">Confirm new orders automatically</dt>
-                <dd>
-                  <OnOff on={data.automation.autoConfirm} />
-                </dd>
-                <dt className="text-muted-foreground">Assign a provider automatically</dt>
-                <dd>
-                  <OnOff on={data.automation.autoAssign} />
-                  {data.automation.autoAssign && (
-                    <span className="ml-2 text-muted-foreground">{data.automation.providerName ?? "No provider chosen"}</span>
-                  )}
-                </dd>
-                <dt className="text-muted-foreground">Last changed</dt>
-                <dd>{formatAdminDate(data.automation.updatedAt)}</dd>
-              </dl>
+        <Panel>
+          <PanelHeader title="Automation" description="What happens to a new order without anyone's help. Set in the shipping app." />
+          <PanelBody className="gap-3">
+            {automation ? (
+              <>
+                <dl className="space-y-2.5 text-sm">
+                  <div className="flex items-start justify-between gap-4">
+                    <dt>Confirm new orders</dt>
+                    <dd>
+                      <OnOff on={automation.autoConfirm} />
+                    </dd>
+                  </div>
+                  <div className="flex items-start justify-between gap-4">
+                    <dt>
+                      Assign a provider
+                      {automation.autoAssign && <span className="block text-xs text-muted-foreground">{automation.providerName ?? "No provider chosen"}</span>}
+                    </dt>
+                    <dd>
+                      <OnOff on={automation.autoAssign} />
+                    </dd>
+                  </div>
+                </dl>
+                {automation.updatedAt && <LastChange change={{ at: automation.updatedAt, by: null }} />}
+              </>
             ) : (
-              <p className="text-sm text-muted-foreground">Automation has not been set up.</p>
+              <EmptyState title="Automation has not been set up." />
             )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Store shipping zones</CardTitle>
-            <CardDescription>Zones sellers set for their own storefront checkout.</CardDescription>
-          </CardHeader>
-          <CardContent className="text-sm">
+          </PanelBody>
+        </Panel>
+        <Panel>
+          <PanelHeader title="Store shipping zones" description="Zones sellers set for their own store checkout." />
+          <PanelBody className="gap-2 text-sm">
             <p>
-              <span className="text-2xl font-semibold tabular-nums">{data.zones.zones.toLocaleString()}</span>{" "}
-              {data.zones.zones === 1 ? "zone" : "zones"} across{" "}
-              <span className="font-semibold tabular-nums">{data.zones.stores.toLocaleString()}</span>{" "}
-              {data.zones.stores === 1 ? "store" : "stores"}.
+              <b className="text-[22px] font-bold tabular-nums">{number(zones.zones)}</b> {zones.zones === 1 ? "zone" : "zones"} across{" "}
+              <b className="font-semibold tabular-nums">{number(zones.stores)}</b> {zones.stores === 1 ? "store" : "stores"}.
             </p>
-            <p className="mt-2 text-muted-foreground">
-              A store&apos;s zones are listed on its page under{" "}
-              <Link href="/stores" className="underline">
+            <p className="text-[13px] text-muted-foreground">
+              A store&apos;s zones are on its page in{" "}
+              <Link href="/stores" className="font-medium text-primary-ink hover:underline">
                 Stores
-              </Link>{" "}
-              → Payments &amp; shipping.
+              </Link>
+              , under Payments &amp; shipping.
             </p>
-          </CardContent>
-        </Card>
+          </PanelBody>
+        </Panel>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Providers</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <Panel>
+        <PanelHeader title={`${number(data.providers.length)} ${data.providers.length === 1 ? "provider" : "providers"}`} />
+        <PanelBody className="px-0 pt-2 pb-3 sm:px-2">
           <AdminTable
             columns={PROVIDER_COLUMNS}
             defaultSort={{ id: "name", desc: false }}
             emptyMessage="No shipping providers."
             rows={data.providers.map((provider) => ({
               id: provider.id,
-              sortValues: {
-                name: provider.name,
-                status: provider.isActive,
-                shipments: provider.shipments,
-                delivered: provider.delivered,
-              },
+              sortValues: { name: provider.name, status: provider.isActive, shipments: provider.shipments, delivered: provider.delivered },
               cells: {
                 name: (
-                  <div>
-                    <div className="font-medium">{provider.name}</div>
-                    <div className="font-mono text-xs text-muted-foreground">{provider.code}</div>
+                  <div className="max-w-64">
+                    <span className="block truncate font-medium" title={provider.name}>
+                      {provider.name}
+                    </span>
+                    <span className="block font-mono text-xs text-muted-foreground">{provider.code}</span>
                   </div>
                 ),
-                status: (
-                  <Badge variant={provider.isActive ? "outline" : "secondary"} className="font-normal">
-                    {provider.isActive ? "Active" : "Inactive"}
-                  </Badge>
-                ),
+                status: <Pill tone={provider.isActive ? "success" : "neutral"}>{provider.isActive ? "Active" : "Inactive"}</Pill>,
                 contact: (
-                  <div className="text-xs text-muted-foreground">
+                  <div className="max-w-64 text-xs text-muted-foreground">
                     {[provider.contactName, provider.contactPhone].filter(Boolean).join(" · ") || "—"}
                     {provider.website && (
-                      <a href={provider.website} target="_blank" rel="noopener noreferrer" className="block hover:underline" dir="ltr">
+                      <a href={provider.website} target="_blank" rel="noopener noreferrer" title={provider.website} className="block truncate hover:underline">
                         {provider.website}
                       </a>
                     )}
                   </div>
                 ),
-                shipments: <span className="tabular-nums">{provider.shipments.toLocaleString()}</span>,
-                delivered: <span className="tabular-nums">{provider.delivered.toLocaleString()}</span>,
+                shipments: number(provider.shipments),
+                delivered: number(provider.delivered),
               },
             }))}
           />
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Latest shipments</CardTitle>
-          <CardDescription>The 100 most recent.</CardDescription>
-        </CardHeader>
-        <CardContent>
+      <Panel>
+        <PanelHeader title="Latest shipments" description="The 100 most recent." />
+        <PanelBody className="px-0 pt-2 pb-3 sm:px-2">
           <AdminTable
             columns={SHIPMENT_COLUMNS}
             defaultSort={{ id: "createdAt", desc: true }}
             emptyMessage="No shipments yet."
             rows={data.shipments.map((shipment) => ({
               id: shipment.id,
-              className: "align-top",
               sortValues: {
                 createdAt: shipment.createdAt,
                 order: shipment.orderNumber,
                 provider: shipment.providerName ?? shipment.carrier,
-                status: shipment.status,
+                status: statusMeta("shipment", shipment.status).label,
                 deliveredAt: shipment.deliveredAt,
                 cost: shipment.cost,
               },
               cells: {
-                createdAt: <span className="whitespace-nowrap text-xs text-muted-foreground">{formatAdminDate(shipment.createdAt)}</span>,
                 order: (
-                  <Link href={`/orders/${shipment.orderId}`} className="font-medium hover:underline">
+                  <Link href={orderHref(shipment.orderId)} className="font-medium hover:underline">
                     #{shipment.orderNumber}
                   </Link>
                 ),
-                provider: <span className="text-sm">{shipment.providerName ?? shipment.carrier ?? "—"}</span>,
-                tracking: (
-                  <span className="font-mono text-xs" dir="ltr">
-                    {shipment.trackingNumber ?? "—"}
-                  </span>
-                ),
                 status: (
                   <>
-                    <Badge variant="outline" className={`font-normal ${STATUS_CLASSES[shipment.status] ?? ""}`}>
-                      {getStatusLabel(shipment.status)}
-                    </Badge>
-                    {shipment.failureReason && <p className="mt-1 max-w-56 text-xs text-destructive">{shipment.failureReason}</p>}
+                    <StatusBadge kind="shipment" status={shipment.status} />
+                    {shipment.failureReason && (
+                      <p dir="auto" className="mt-1 max-w-56 text-left text-xs whitespace-normal text-destructive-foreground">
+                        {shipment.failureReason}
+                      </p>
+                    )}
                   </>
                 ),
-                deliveredAt: <span className="whitespace-nowrap text-xs text-muted-foreground">{formatAdminDate(shipment.deliveredAt)}</span>,
-                cost: <span className="tabular-nums">{formatCurrency(shipment.cost)}</span>,
+                provider: shipment.providerName ?? shipment.carrier ?? "—",
+                tracking: <span className="font-mono text-xs [overflow-wrap:anywhere]">{shipment.trackingNumber ?? "—"}</span>,
+                createdAt: when(shipment.createdAt),
+                deliveredAt: when(shipment.deliveredAt),
+                cost: money(shipment.cost),
               },
             }))}
           />
-        </CardContent>
-      </Card>
-    </div>
+        </PanelBody>
+      </Panel>
+    </>
   );
 }
 
 function OnOff({ on }: { on: boolean }) {
-  return (
-    <Badge variant="outline" className={on ? "bg-green-100 font-normal text-green-900" : "font-normal"}>
-      {on ? "On" : "Off"}
-    </Badge>
-  );
+  return <Pill tone={on ? "success" : "neutral"}>{on ? "On" : "Off"}</Pill>;
 }

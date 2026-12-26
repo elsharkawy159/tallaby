@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { platformBlogPostInputSchema } from "@workspace/lib/platform-blog";
-import { EMPTY_BLOG_FORM, formToInput, isEmptyHtml, isoToLocalInput, localInputToIso, parseTags } from "./blog.lib";
+import { EMPTY_BLOG_FORM, filterPosts, formToInput, isEmptyHtml, isPostChanged, isoToLocalInput, localInputToIso, parseTags } from "./blog.lib";
 
 describe("admin blog form", () => {
   it("parses comma separated tags", () => {
@@ -32,5 +32,23 @@ describe("admin blog form", () => {
     const input = formToInput({ ...EMPTY_BLOG_FORM, slug: "draft" });
     expect(input.publishedAt).toBeNull();
     expect(platformBlogPostInputSchema.safeParse(input).success).toBe(true);
+  });
+
+  it("tells an unsaved change from one that saves the same post", () => {
+    const saved = { ...EMPTY_BLOG_FORM, id: "1", titleEn: "Hello", tags: "a, b", status: "published" as const };
+    expect(isPostChanged({ ...saved, tags: "a,b ", bodyEn: "<p></p>" }, saved)).toBe(false);
+    expect(isPostChanged({ ...saved, titleEn: "Hello!" }, saved)).toBe(true);
+    expect(isPostChanged({ ...saved, publishedAt: "2026-10-19T14:30" }, saved)).toBe(true);
+  });
+
+  it("finds posts by title, address and status", () => {
+    const post = (slug: string, titleAr: string, status: string, publishedAt: string | null) => ({ slug, titleAr, titleEn: "", status, publishedAt });
+    const posts = [post("cod", "الدفع عند الاستلام", "published", "2020-01-01T00:00:00Z"), post("pricing", "", "draft", null), post("later", "", "published", "2999-01-01T00:00:00Z")];
+    const slugs = (filter: Parameters<typeof filterPosts>[1]) => filterPosts(posts, filter).map((row) => row.slug);
+    expect(slugs({})).toEqual(["cod", "pricing", "later"]);
+    expect(slugs({ q: "الدفع" })).toEqual(["cod"]);
+    expect(slugs({ q: " PRIC " })).toEqual(["pricing"]);
+    expect(slugs({ status: "scheduled" })).toEqual(["later"]);
+    expect(slugs({ status: "nope" })).toHaveLength(3);
   });
 });

@@ -9,7 +9,7 @@ import {
 const chip = (active: boolean) =>
   cn(
     "rounded-full border px-2.5 py-0.5 text-xs transition-colors hover:bg-muted",
-    active && "border-primary bg-primary/10 text-primary",
+    active && "border-primary bg-primary-soft font-medium text-primary-ink",
   );
 
 /**
@@ -30,7 +30,7 @@ export function TemplatePicker({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Template">
-        <button type="button" disabled={disabled} onClick={() => onPick(null, language)} className={chip(templateId === null)}>
+        <button type="button" disabled={disabled} aria-pressed={templateId === null} onClick={() => onPick(null, language)} className={chip(templateId === null)}>
           Blank
         </button>
         {SELLER_NOTIFICATION_TEMPLATES.map((template) => (
@@ -38,6 +38,7 @@ export function TemplatePicker({
             key={template.id}
             type="button"
             disabled={disabled}
+            aria-pressed={templateId === template.id}
             onClick={() => onPick(template.id, language)}
             className={chip(templateId === template.id)}
           >
@@ -52,6 +53,7 @@ export function TemplatePicker({
             key={value}
             type="button"
             disabled={disabled}
+            aria-pressed={language === value}
             onClick={() => onPick(templateId, value)}
             className={chip(language === value)}
           >

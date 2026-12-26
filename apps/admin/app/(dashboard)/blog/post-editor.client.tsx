@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
-import Link from "next/link";
+import { useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ExternalLink, ImagePlus, LoaderCircle, X } from "lucide-react";
+import { ExternalLink, ImagePlus, LoaderCircle, X } from "lucide-react";
 import { toast } from "sonner";
 import { RichTextEditor } from "@workspace/tiptap/editor";
 import type { AdminPlatformBlogPost } from "@workspace/lib/admin/server";
@@ -13,17 +12,16 @@ import {
   platformPostState,
   slugifyPlatformPost,
 } from "@workspace/lib/platform-blog";
-import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@workspace/ui/components/card";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select";
 import { Switch } from "@workspace/ui/components/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
 import { Textarea } from "@workspace/ui/components/textarea";
+import { Panel, PanelBody, PanelHeader, SaveBar, StatusBadge } from "@/components/admin-ui";
 import type { BlogPostForm } from "./blog.dto";
-import { EMPTY_BLOG_FORM, formToInput, isoToLocalInput, postToForm } from "./blog.lib";
+import { EMPTY_BLOG_FORM, formToInput, isPostChanged, isoToLocalInput, postToForm } from "./blog.lib";
 import { saveBlogPostAction } from "./blog.server";
 import { blogImageUrl, uploadBlogImage } from "./blog-upload.client";
 import { RemoteImage } from "@/components/media/remote-image";
@@ -41,6 +39,8 @@ const LANGS = [
   { key: "en", label: "English", dir: "ltr" },
 ] as const;
 
+const noSubscription = () => () => {};
+
 type LangKey = (typeof LANGS)[number]["key"];
 const field = (base: "title" | "excerpt" | "body", lang: LangKey) => `${base}${lang === "ar" ? "Ar" : "En"}` as const;
 
@@ -50,14 +50,23 @@ export function PostEditor({ post, siteUrl }: { post?: AdminPlatformBlogPost; si
   // The publish date is shown in the browser's time zone, which the server render cannot know,
   // so it is filled in after hydration.
   const [form, setForm] = useState<BlogPostForm>(() => (post ? { ...postToForm(post), publishedAt: "" } : EMPTY_BLOG_FORM));
+  /** The post as it was loaded or last saved, to tell unsaved changes. */
+  const [saved, setSaved] = useState(form);
   const [slugEdited, setSlugEdited] = useState(Boolean(post));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, startTransition] = useTransition();
   const savedPublishedAt = post?.publishedAt ?? null;
 
-  useEffect(() => {
-    if (savedPublishedAt) setForm((f) => ({ ...f, publishedAt: isoToLocalInput(savedPublishedAt) }));
-  }, [savedPublishedAt]);
+  const hydrated = useSyncExternalStore(noSubscription, () => true, () => false);
+  const [shownPublishedAt, setShownPublishedAt] = useState<string | null>(null);
+  if (hydrated && savedPublishedAt !== shownPublishedAt) {
+    setShownPublishedAt(savedPublishedAt);
+    if (savedPublishedAt) {
+      const publishedAt = isoToLocalInput(savedPublishedAt);
+      setForm((f) => ({ ...f, publishedAt }));
+      setSaved((f) => ({ ...f, publishedAt }));
+    }
+  }
 
   const set = <K extends keyof BlogPostForm>(key: K, value: BlogPostForm[K]) => setForm((f) => ({ ...f, [key]: value }));
   const setSeo = <K extends keyof BlogPostForm["seo"]>(key: K, value: BlogPostForm["seo"][K]) =>
@@ -92,48 +101,25 @@ export function PostEditor({ post, siteUrl }: { post?: AdminPlatformBlogPost; si
       }
       toast.success(status === "published" ? "Post published" : result.message);
       setForm(values);
+      setSaved(values);
       if (!post) router.replace(`/blog/${result.id}`);
       router.refresh();
     });
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Button asChild variant="ghost" size="icon" aria-label="Back to posts">
-            <Link href="/blog">
-              <ArrowLeft className="size-4" />
-            </Link>
-          </Button>
-          <h1 className="text-2xl font-semibold">{post ? "Edit post" : "New post"}</h1>
-          {post ? <Badge variant={state === "published" ? "default" : "secondary"} className="capitalize">{state}</Badge> : null}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {siteUrl && post && state === "published" ? (
-            <Button asChild variant="ghost">
-              <a href={`${siteUrl.replace(/\/$/, "")}/${liveLocale}/blog/${post.slug}`} target="_blank" rel="noreferrer">
-                <ExternalLink className="size-4" /> View on site
-              </a>
-            </Button>
-          ) : null}
-          <Button variant="outline" disabled={pending} onClick={() => save("draft")}>
-            {form.status === "published" ? "Unpublish (save as draft)" : "Save draft"}
-          </Button>
-          <Button disabled={pending} onClick={() => save("published")}>
-            {pending ? <LoaderCircle className="size-4 animate-spin" /> : null}
-            {form.status === "published" ? "Update" : "Publish"}
-          </Button>
-        </div>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <Card>
-          <CardContent className="pt-6">
+    <>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <Panel>
+          <PanelBody>
             <Tabs defaultValue={form.titleAr || !form.titleEn ? "ar" : "en"}>
               <TabsList>
                 {LANGS.map((l) => (
-                  <TabsTrigger key={l.key} value={l.key}>
+                  <TabsTrigger
+                    key={l.key}
+                    value={l.key}
+                    className="data-[state=active]:bg-primary-soft data-[state=active]:text-primary-ink dark:data-[state=active]:bg-primary-soft dark:data-[state=active]:text-primary-ink"
+                  >
                     {l.label}
                     {form[field("title", l.key)] ? null : <span className="ms-1 text-xs text-muted-foreground">(empty)</span>}
                   </TabsTrigger>
@@ -153,7 +139,7 @@ export function PostEditor({ post, siteUrl }: { post?: AdminPlatformBlogPost; si
                       onChange={(e) => setTitle(l.key, e.target.value)}
                       className="text-lg"
                     />
-                    {errors[field("title", l.key)] ? <p className="text-xs text-destructive">{errors[field("title", l.key)]}</p> : null}
+                    {errors[field("title", l.key)] ? <p className="text-xs text-destructive-foreground">{errors[field("title", l.key)]}</p> : null}
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor={`excerpt-${l.key}`}>{l.key === "ar" ? "الملخص" : "Excerpt"}</Label>
@@ -185,15 +171,13 @@ export function PostEditor({ post, siteUrl }: { post?: AdminPlatformBlogPost; si
                 </TabsContent>
               ))}
             </Tabs>
-          </CardContent>
-        </Card>
+          </PanelBody>
+        </Panel>
 
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Publishing</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+        <div className="flex min-w-0 flex-col gap-4">
+          <Panel>
+            <PanelHeader title="Publishing" action={post && <StatusBadge kind="post" status={state} />} />
+            <PanelBody className="gap-4">
               <div className="space-y-1.5">
                 <Label htmlFor="published-at">Publish date</Label>
                 <Input
@@ -205,7 +189,7 @@ export function PostEditor({ post, siteUrl }: { post?: AdminPlatformBlogPost; si
                 <p className="text-xs text-muted-foreground">Empty means now. A future date schedules the post.</p>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="slug">Slug</Label>
+                <Label htmlFor="slug">Address (slug)</Label>
                 <Input
                   id="slug"
                   dir="ltr"
@@ -217,7 +201,7 @@ export function PostEditor({ post, siteUrl }: { post?: AdminPlatformBlogPost; si
                   }}
                 />
                 <p className="text-xs text-muted-foreground">/blog/{form.slug || "…"}. Changing it breaks old links.</p>
-                {errors.slug ? <p className="text-xs text-destructive">{errors.slug}</p> : null}
+                {errors.slug ? <p className="text-xs text-destructive-foreground">{errors.slug}</p> : null}
               </div>
               <div className="space-y-1.5">
                 <Label>Category</Label>
@@ -255,24 +239,19 @@ export function PostEditor({ post, siteUrl }: { post?: AdminPlatformBlogPost; si
                   />
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </PanelBody>
+          </Panel>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Cover image</CardTitle>
-            </CardHeader>
-            <CardContent>
+          <Panel>
+            <PanelHeader title="Cover image" />
+            <PanelBody>
               <ImageField value={form.coverImage} onChange={(v) => set("coverImage", v)} error={errors.coverImage} />
-            </CardContent>
-          </Card>
+            </PanelBody>
+          </Panel>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Search & sharing</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-xs text-muted-foreground">Optional. Empty fields use the title, excerpt and cover.</p>
+          <Panel>
+            <PanelHeader title="Search &amp; sharing" description="Optional. Empty fields use the title, excerpt and cover." />
+            <PanelBody className="gap-4">
               {LANGS.map((l) => (
                 <div key={l.key} className="space-y-2" dir={l.dir}>
                   <Input
@@ -300,11 +279,28 @@ export function PostEditor({ post, siteUrl }: { post?: AdminPlatformBlogPost; si
                 <Label htmlFor="noindex">Hide from search engines</Label>
                 <Switch id="noindex" checked={form.seo.noindex} onCheckedChange={(v) => setSeo("noindex", v)} />
               </div>
-            </CardContent>
-          </Card>
+            </PanelBody>
+          </Panel>
         </div>
       </div>
-    </div>
+
+      <SaveBar dirty={isPostChanged(form, saved)} className="rounded-[14px] border shadow-sm">
+        {siteUrl && post && state === "published" ? (
+          <Button asChild variant="soft">
+            <a href={`${siteUrl.replace(/\/$/, "")}/${liveLocale}/blog/${post.slug}`} target="_blank" rel="noreferrer">
+              <ExternalLink aria-hidden /> View on site
+            </a>
+          </Button>
+        ) : null}
+        <Button variant="outline" disabled={pending} onClick={() => save("draft")}>
+          {form.status === "published" ? "Unpublish (save as draft)" : "Save draft"}
+        </Button>
+        <Button disabled={pending} onClick={() => save("published")}>
+          {pending ? <LoaderCircle className="animate-spin" aria-hidden /> : null}
+          {form.status === "published" ? "Update" : "Publish"}
+        </Button>
+      </SaveBar>
+    </>
   );
 }
 
@@ -355,7 +351,7 @@ function ImageField({ value, onChange, error }: { value: string; onChange: (valu
         {value ? "Replace image" : "Upload image"}
       </Button>
       <p className="text-xs text-muted-foreground">JPG, PNG, WebP or AVIF, up to 2 MB. 1200×630 works best.</p>
-      {error ? <p className="text-xs text-destructive">{error}</p> : null}
+      {error ? <p className="text-xs text-destructive-foreground">{error}</p> : null}
     </div>
   );
 }

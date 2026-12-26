@@ -1,22 +1,4 @@
 import type { IntegrationProvider } from "@workspace/lib/integrations";
-import { dateTime } from "@/components/admin-ui/format";
-import { StatusBadge } from "@/components/admin-ui/pill";
-
-/** The kit's badge under this module's older names (store and integration pages). */
-export function SiteStatusBadge({ status }: { status: string }) {
-  return <StatusBadge kind="site" status={status} />;
-}
-
-/** Nothing for an active store: only the exception is worth a badge. */
-export function StoreStatusBadge({ status }: { status: string }) {
-  return status === "active" ? null : <StatusBadge kind="store" status={status} />;
-}
-
-export function IntegrationStatusBadge({ status }: { status: string }) {
-  return <StatusBadge kind="integration" status={status} />;
-}
-
-export const formatAdminDate = dateTime;
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;

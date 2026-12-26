@@ -1,5 +1,5 @@
-import { EMPTY_PLATFORM_BLOG_SEO, type PlatformBlogPostInput } from "@workspace/lib/platform-blog";
-import type { AdminPlatformBlogPost } from "@workspace/lib/admin/server";
+import { EMPTY_PLATFORM_BLOG_SEO, platformPostState, type PlatformBlogPostInput } from "@workspace/lib/platform-blog";
+import type { AdminPlatformBlogPost, AdminPlatformBlogRow } from "@workspace/lib/admin/server";
 import type { BlogPostForm } from "./blog.dto";
 
 /** Pure helpers for the admin blog editor: form ↔ input mapping and dates. */
@@ -21,6 +21,22 @@ export const EMPTY_BLOG_FORM: BlogPostForm = {
   status: "draft",
   publishedAt: "",
 };
+
+export const POST_STATES = ["draft", "scheduled", "published"] as const;
+
+/** The list's `?q=` (title in either language, or address) and `?status=`; an unknown status means every post. */
+export function filterPosts<T extends Pick<AdminPlatformBlogRow, "titleAr" | "titleEn" | "slug" | "status" | "publishedAt">>(
+  posts: readonly T[],
+  { q, status }: { q?: string | null; status?: string | null },
+): T[] {
+  const needle = q?.trim().toLowerCase() ?? "";
+  const state = POST_STATES.find((value) => value === status);
+  return posts.filter(
+    (post) =>
+      (!state || platformPostState(post.status, post.publishedAt) === state) &&
+      (!needle || [post.titleAr, post.titleEn, post.slug].some((text) => text.toLowerCase().includes(needle))),
+  );
+}
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -95,6 +111,12 @@ export function formToInput(form: BlogPostForm, now: Date = new Date()): Platfor
     status: form.status,
     publishedAt,
   };
+}
+
+/** True when saving `form` would change something. The status is not compared: the buttons set it. */
+export function isPostChanged(form: BlogPostForm, saved: BlogPostForm): boolean {
+  const key = (value: BlogPostForm) => JSON.stringify(formToInput({ ...value, id: undefined, status: "draft" }));
+  return key(form) !== key(saved);
 }
 
 /** The editor leaves "<p></p>" behind when cleared. */

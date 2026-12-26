@@ -1,21 +1,21 @@
 "use client";
 
+import { useState, useTransition, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import type { ColumnDef } from "@tanstack/react-table";
 import { toast } from "sonner";
 import { LoaderCircle } from "lucide-react";
 import {
-  META_RATE_MAX_MICROS,
   WHATSAPP_EVENTS,
   WHATSAPP_PROVIDERS,
   WHATSAPP_RATE_CATEGORIES,
-  formatMicrosUsd,
   type WhatsAppAdminSettings,
   type WhatsAppProvider,
   type WhatsAppRateCategory,
 } from "@workspace/lib/whatsapp/admin";
 import { orderStatusPackPiastres } from "@workspace/lib/order-messages";
-import type { WhatsAppFailedMessage } from "@workspace/lib/whatsapp/admin/server";
+import type { WhatsAppFailedList, WhatsAppFailedMessage } from "@workspace/lib/whatsapp/admin/server";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,7 +26,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@workspace/ui/components/alert-dialog";
-import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import {
@@ -41,169 +40,189 @@ import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
 import { RadioGroup, RadioGroupItem } from "@workspace/ui/components/radio-group";
 import { Switch } from "@workspace/ui/components/switch";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table";
+import {
+  ConfirmAction,
+  DataTable,
+  Panel,
+  PanelBody,
+  PanelHeader,
+  SaveBar,
+  SettingRow,
+  StatusBadge,
+  date,
+  money,
+  number,
+  time,
+} from "@/components/admin-ui";
+import { getSelectColumn } from "../_components/data-table/data-table-select-column";
+import { storeHref } from "../_components/entity/entity-href.lib";
 import {
   retryWhatsAppMessagesAction,
   submitWhatsAppTemplatesAction,
   syncWhatsAppTemplatesAction,
   updateWhatsAppSettingsAction,
 } from "./whatsapp.server";
-import { EVENT_LABELS, PROVIDER_LABELS, RATE_LABELS, cairoTime } from "./whatsapp.lib";
+import { EVENT_LABELS, PROVIDER_LABELS, RATE_LABELS, microsToUsd, settingsImpact, usdToMicros } from "./whatsapp.lib";
 
 // ── Settings ─────────────────────────────────────────────────────────────
 
-/** The global switch, stores' default, per-event switches and Meta rates. The seller price is fixed at Free (D3). */
-export function WhatsAppSettingsForm({ initial }: { initial: WhatsAppAdminSettings }) {
-  const router = useRouter();
+/** A price per message, typed and read in dollars; what is stored stays in millionths of a dollar. */
+function PriceField({ id, label, value, onChange, hint }: { id: string; label: string; value: string; onChange: (value: string) => void; hint?: string }) {
+  const micros = usdToMicros(value);
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <div className="relative">
+        <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground" aria-hidden>
+          $
+        </span>
+        <Input id={id} inputMode="decimal" className="pl-7 tabular-nums" value={value} aria-invalid={micros === null} onChange={(event) => onChange(event.target.value)} />
+      </div>
+      <p className={micros === null ? "text-xs text-destructive-foreground" : "text-xs text-muted-foreground tabular-nums"}>
+        {micros === null ? "From 0 to 1 dollar, up to 6 decimals" : `Saved as ${number(micros)} millionths of a dollar`}
+      </p>
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+    </div>
+  );
+}
+
+/** The global switch, stores' default, per-event switches and prices. The seller price is fixed at Free (D3). */
+export function WhatsAppSettingsForm({ initial, lastChange }: { initial: WhatsAppAdminSettings; lastChange: ReactNode }) {
   const [enabled, setEnabled] = useState(initial.enabled);
   const [storesDefaultOn, setStoresDefaultOn] = useState(initial.storesDefaultOn);
-  const [events, setEvents] = useState<string[]>(initial.eventsEnabled);
+  const [events, setEvents] = useState<readonly string[]>(initial.eventsEnabled);
   const [rates, setRates] = useState<Record<WhatsAppRateCategory, string>>(
     () =>
-      Object.fromEntries(WHATSAPP_RATE_CATEGORIES.map((k) => [k, String(initial.metaRateMicros[k])])) as Record<
+      Object.fromEntries(WHATSAPP_RATE_CATEGORIES.map((key) => [key, microsToUsd(initial.metaRateMicros[key])])) as Record<
         WhatsAppRateCategory,
         string
       >,
   );
   const [provider, setProvider] = useState<WhatsAppProvider>(initial.provider);
-  const [twilioFee, setTwilioFee] = useState(String(initial.twilioFeeMicros));
-  const [pending, startTransition] = useTransition();
+  const [twilioFee, setTwilioFee] = useState(microsToUsd(initial.twilioFeeMicros));
 
-  const rateValue = (raw: string) => (/^\d{1,7}$/.test(raw.trim()) ? Number(raw.trim()) : NaN);
-  const ratesValid = WHATSAPP_RATE_CATEGORIES.every((k) => {
-    const v = rateValue(rates[k]);
-    return Number.isInteger(v) && v >= 0 && v <= META_RATE_MAX_MICROS;
-  });
-
-  const twilioFeeValue = rateValue(twilioFee);
-  const twilioFeeOk = Number.isInteger(twilioFeeValue) && twilioFeeValue >= 0 && twilioFeeValue <= META_RATE_MAX_MICROS;
+  const valid = [...Object.values(rates), twilioFee].every((price) => usdToMicros(price) !== null);
+  const next: WhatsAppAdminSettings = {
+    enabled,
+    storesDefaultOn,
+    // Free only: charging sellers needs owner approval (docs/whatsapp.md D3).
+    sellerPriceUsdCents: 0,
+    metaRateMicros: Object.fromEntries(WHATSAPP_RATE_CATEGORIES.map((key) => [key, usdToMicros(rates[key]) ?? 0])) as Record<
+      WhatsAppRateCategory,
+      number
+    >,
+    eventsEnabled: WHATSAPP_EVENTS.filter((event) => events.includes(event)),
+    provider,
+    twilioFeeMicros: usdToMicros(twilioFee) ?? 0,
+  };
+  const impact = settingsImpact(initial, next);
+  const dirty =
+    !valid ||
+    impact.length > 0 ||
+    next.twilioFeeMicros !== initial.twilioFeeMicros ||
+    WHATSAPP_RATE_CATEGORIES.some((key) => next.metaRateMicros[key] !== initial.metaRateMicros[key]);
 
   const toggleEvent = (event: string, on: boolean) =>
-    setEvents((current) => (on ? [...new Set([...current, event])] : current.filter((e) => e !== event)));
-
-  const save = () =>
-    startTransition(async () => {
-      const result = await updateWhatsAppSettingsAction({
-        enabled,
-        storesDefaultOn,
-        // Free only: charging sellers needs owner approval (docs/whatsapp.md D3).
-        sellerPriceUsdCents: 0,
-        metaRateMicros: Object.fromEntries(WHATSAPP_RATE_CATEGORIES.map((k) => [k, rateValue(rates[k])])),
-        eventsEnabled: events,
-        provider,
-        twilioFeeMicros: twilioFeeValue,
-      });
-      if (!result.success) {
-        toast.error(result.error);
-        return;
-      }
-      toast.success(result.message);
-      router.refresh();
-    });
+    setEvents((current) => (on ? [...current.filter((item) => item !== event), event] : current.filter((item) => item !== event)));
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
-        <div className="space-y-1">
-          <Label htmlFor="wa-enabled">WhatsApp is on</Label>
-          <p className="text-sm text-muted-foreground">
-            Off: nothing is sent to any shopper. On: every store with the app sends the free order confirmation, unless the
-            shopper replied STOP or the seller stopped messages to them. Tallaby pays the provider for every message. It can be
-            turned on only once the backend reports every WhatsApp env value as set.
+    <div className="flex max-w-3xl flex-col gap-4">
+      <Panel>
+        <PanelHeader title="Sending" description="Whether order messages go out, and which ones." />
+        <PanelBody className="gap-3">
+          <SettingRow
+            htmlFor="wa-enabled"
+            title="WhatsApp is on"
+            description="Off: nobody gets a WhatsApp message. On: every store that uses it sends the free order confirmation, unless the shopper replied STOP or the seller stopped messages to them. Tallaby pays for each message. It turns on only when every setting in Connection is there."
+          >
+            <Switch id="wa-enabled" checked={enabled} onCheckedChange={setEnabled} />
+          </SettingRow>
+          <SettingRow htmlFor="wa-default" title="On by default for stores" description="For stores whose seller never changed their WhatsApp setting.">
+            <Switch id="wa-default" checked={storesDefaultOn} onCheckedChange={setStoresDefaultOn} />
+          </SettingRow>
+          <fieldset className="rounded-xl border p-4">
+            <legend className="sr-only">Messages stores can send</legend>
+            <p className="text-sm leading-none font-medium" aria-hidden>
+              Messages stores can send
+            </p>
+            <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+              {WHATSAPP_EVENTS.map((event) => (
+                <label key={event} className="flex items-center gap-2 text-sm">
+                  <Checkbox checked={events.includes(event)} onCheckedChange={(value) => toggleEvent(event, value === true)} />
+                  {EVENT_LABELS[event] ?? event}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </PanelBody>
+      </Panel>
+
+      <Panel>
+        <PanelHeader
+          title="Provider"
+          description="The company every new message goes through. It needs its own settings complete first (see Connection). Messages already waiting keep theirs."
+        />
+        <PanelBody>
+          <RadioGroup value={provider} onValueChange={(value) => setProvider(value as WhatsAppProvider)} className="gap-2.5" aria-label="Provider">
+            {WHATSAPP_PROVIDERS.map((item) => (
+              <label key={item} htmlFor={`wa-provider-${item}`} className="flex items-center gap-2 text-sm">
+                <RadioGroupItem id={`wa-provider-${item}`} value={item} />
+                {PROVIDER_LABELS[item]}
+              </label>
+            ))}
+          </RadioGroup>
+        </PanelBody>
+      </Panel>
+
+      <Panel>
+        <PanelHeader title="What a message costs Tallaby" description="Used for the cost figures in Usage. Check them against Meta's price list for Egypt." />
+        <PanelBody className="gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {WHATSAPP_RATE_CATEGORIES.map((key) => (
+              <PriceField
+                key={key}
+                id={`wa-rate-${key}`}
+                label={`Meta: ${RATE_LABELS[key]?.toLowerCase()} message`}
+                value={rates[key]}
+                onChange={(value) => setRates((current) => ({ ...current, [key]: value }))}
+              />
+            ))}
+            <PriceField
+              id="wa-twilio-fee"
+              label="Twilio fee per message"
+              value={twilioFee}
+              onChange={setTwilioFee}
+              hint="Twilio's own charge on top of Meta's price, counted on Twilio messages."
+            />
+          </div>
+        </PanelBody>
+      </Panel>
+
+      <Panel>
+        <PanelHeader title="What sellers pay" description="The order confirmation is free. The order status messages are off until the seller turns them on." />
+        <PanelBody>
+          <p className="text-sm">
+            <b className="font-semibold tabular-nums">{money(orderStatusPackPiastres("whatsapp") / 100)}</b> per order for the status messages. The price is
+            set in code, not here.
           </p>
-        </div>
-        <Switch id="wa-enabled" checked={enabled} onCheckedChange={setEnabled} />
-      </div>
+        </PanelBody>
+      </Panel>
 
-      <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
-        <div className="space-y-1">
-          <Label htmlFor="wa-default">On by default for stores</Label>
-          <p className="text-sm text-muted-foreground">For stores whose seller never changed their WhatsApp setting.</p>
-        </div>
-        <Switch id="wa-default" checked={storesDefaultOn} onCheckedChange={setStoresDefaultOn} />
-      </div>
-
-      <fieldset className="space-y-3">
-        <legend className="text-sm font-medium">Provider</legend>
-        <RadioGroup value={provider} onValueChange={(v) => setProvider(v as WhatsAppProvider)} className="gap-2">
-          {WHATSAPP_PROVIDERS.map((p) => (
-            <label key={p} htmlFor={`wa-provider-${p}`} className="flex items-center gap-2 text-sm">
-              <RadioGroupItem id={`wa-provider-${p}`} value={p} />
-              {PROVIDER_LABELS[p]}
-            </label>
-          ))}
-        </RadioGroup>
-        <p className="text-xs text-muted-foreground">
-          The provider every new message goes through. Switching needs that provider&apos;s backend env to be complete (see
-          Connection). Messages already queued keep their provider.
-        </p>
-      </fieldset>
-
-      <fieldset className="space-y-3">
-        <legend className="text-sm font-medium">Events Tallaby may send</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {WHATSAPP_EVENTS.map((event) => (
-            <label key={event} className="flex items-center gap-2 text-sm">
-              <Checkbox checked={events.includes(event)} onCheckedChange={(v) => toggleEvent(event, v === true)} />
-              {EVENT_LABELS[event] ?? event}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="wa-price">Seller price</Label>
-        <Input id="wa-price" value={`EGP ${orderStatusPackPiastres("whatsapp") / 100} per order`} disabled className="max-w-40" />
-        <p className="text-xs text-muted-foreground">
-          For the order status messages, off until the seller turns them on. The order confirmation is free. The price is set in
-          the app&apos;s manifest.
-        </p>
-      </div>
-
-      <fieldset className="space-y-3">
-        <legend className="text-sm font-medium">Meta rates per message (micro-USD)</legend>
-        <div className="grid gap-4 sm:grid-cols-4">
-          {WHATSAPP_RATE_CATEGORIES.map((key) => {
-            const v = rateValue(rates[key]);
-            const ok = Number.isInteger(v) && v >= 0 && v <= META_RATE_MAX_MICROS;
-            return (
-              <div key={key} className="space-y-1.5">
-                <Label htmlFor={`wa-rate-${key}`}>{RATE_LABELS[key]}</Label>
-                <Input
-                  id={`wa-rate-${key}`}
-                  inputMode="numeric"
-                  value={rates[key]}
-                  aria-invalid={!ok}
-                  onChange={(e) => setRates((r) => ({ ...r, [key]: e.target.value }))}
-                />
-                <p className="text-xs text-muted-foreground tabular-nums">{ok ? formatMicrosUsd(v) : "0 to 1,000,000"}</p>
-              </div>
-            );
-          })}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Used to price each paid message when Meta reports it. Check them against Meta&apos;s rate card for Egypt.
-        </p>
-        <div className="max-w-60 space-y-1.5">
-          <Label htmlFor="wa-twilio-fee">Twilio fee per message (micro-USD)</Label>
-          <Input
-            id="wa-twilio-fee"
-            inputMode="numeric"
-            value={twilioFee}
-            aria-invalid={!twilioFeeOk}
-            onChange={(e) => setTwilioFee(e.target.value)}
-          />
-          <p className="text-xs text-muted-foreground tabular-nums">
-            {twilioFeeOk ? formatMicrosUsd(twilioFeeValue) : "0 to 1,000,000"}
-          </p>
-          <p className="text-xs text-muted-foreground">Twilio&apos;s own charge on top of Meta&apos;s rate, counted on Twilio messages.</p>
-        </div>
-      </fieldset>
-
-      <Button onClick={save} disabled={pending || !ratesValid || !twilioFeeOk}>
-        {pending && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
-        Save settings
-      </Button>
+      <SaveBar dirty={dirty} note={lastChange} className="rounded-[14px] border shadow-sm">
+        <ConfirmAction
+          label="Save settings"
+          variant="default"
+          size="default"
+          disabled={!dirty || !valid}
+          confirm={impact.length > 0}
+          title={next.enabled === initial.enabled ? "Change WhatsApp for all stores?" : next.enabled ? "Turn WhatsApp on for all stores?" : "Turn WhatsApp off for all stores?"}
+          description={impact.join(" ")}
+          confirmLabel="Save"
+          payload={{ ...next }}
+          reasonRequired={false}
+          action={updateWhatsAppSettingsAction}
+        />
+      </SaveBar>
     </div>
   );
 }
@@ -229,13 +248,13 @@ export function TemplateActions({ provider }: { provider: WhatsAppProvider }) {
     });
   return (
     <div className="flex flex-wrap gap-2">
-      <Button onClick={() => run("submit")} disabled={pending}>
-        {running === "submit" && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
-        Submit to {PROVIDER_LABELS[provider].split(" ")[0]}
-      </Button>
-      <Button variant="outline" onClick={() => run("sync")} disabled={pending}>
-        {running === "sync" && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
+      <Button size="sm" variant="outline" onClick={() => run("sync")} disabled={pending}>
+        {running === "sync" && <LoaderCircle className="animate-spin" aria-hidden />}
         Sync statuses
+      </Button>
+      <Button size="sm" onClick={() => run("submit")} disabled={pending}>
+        {running === "submit" && <LoaderCircle className="animate-spin" aria-hidden />}
+        Submit to {PROVIDER_LABELS[provider].split(" ")[0]}
       </Button>
     </div>
   );
@@ -251,14 +270,14 @@ export function TemplatePreviewButton({ name, language, preview }: { name: strin
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle className="font-mono text-sm">
+          <DialogTitle className="font-mono text-sm break-all">
             {name} · {language}
           </DialogTitle>
           <DialogDescription>With Meta&apos;s review sample values.</DialogDescription>
         </DialogHeader>
         <pre
           dir={language === "ar" ? "rtl" : "ltr"}
-          className="max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-md bg-muted p-3 font-sans text-sm"
+          className="max-h-[60vh] overflow-auto rounded-md bg-muted p-3 font-sans text-sm whitespace-pre-wrap"
         >
           {preview}
         </pre>
@@ -270,14 +289,12 @@ export function TemplatePreviewButton({ name, language, preview }: { name: strin
 // ── Failed messages ──────────────────────────────────────────────────────
 
 /** Failed and unknown messages with Retry per row and Retry selected; unknown rows ask first (possible duplicate). */
-export function FailedMessagesTable({ rows }: { rows: WhatsAppFailedMessage[] }) {
+export function FailedMessagesTable({ data }: { data: WhatsAppFailedList }) {
   const router = useRouter();
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [confirm, setConfirm] = useState<string[] | null>(null);
+  const [confirm, setConfirm] = useState<{ ids: string[]; done?: () => void } | null>(null);
   const [pending, startTransition] = useTransition();
-  const statusById = new Map(rows.map((r) => [r.id, r.status]));
 
-  const send = (ids: string[], confirmUnknown: boolean) =>
+  const send = (ids: string[], confirmUnknown: boolean, done?: () => void) =>
     startTransition(async () => {
       const result = await retryWhatsAppMessagesAction({ ids, confirmUnknown });
       setConfirm(null);
@@ -286,90 +303,108 @@ export function FailedMessagesTable({ rows }: { rows: WhatsAppFailedMessage[] })
         return;
       }
       toast.success(result.message);
-      setSelected(new Set());
+      done?.();
       router.refresh();
     });
 
-  const retry = (ids: string[]) => {
-    if (ids.length === 0) return;
-    if (ids.some((id) => statusById.get(id) === "unknown")) setConfirm(ids);
-    else send(ids, false);
+  const retry = (rows: WhatsAppFailedMessage[], done?: () => void) => {
+    const ids = rows.map((row) => row.id);
+    if (rows.some((row) => row.status === "unknown")) setConfirm({ ids, done });
+    else send(ids, false, done);
   };
 
-  const allChecked = rows.length > 0 && rows.every((r) => selected.has(r.id));
-  const toggle = (id: string, on: boolean) =>
-    setSelected((s) => {
-      const next = new Set(s);
-      if (on) next.add(id);
-      else next.delete(id);
-      return next;
-    });
+  const columns: ColumnDef<WhatsAppFailedMessage>[] = [
+    getSelectColumn<WhatsAppFailedMessage>(),
+    {
+      id: "error",
+      header: "Error",
+      cell: ({ row: { original: row } }) => (
+        <div className="max-w-72">
+          <span className="flex flex-wrap items-center gap-2">
+            <StatusBadge kind="message" status={row.status} />
+            {row.errorCode !== null && <span className="font-mono text-xs">{row.errorCode}</span>}
+          </span>
+          {(row.status === "skipped" || row.errorTitle) && (
+            <p className="mt-1 truncate text-xs text-muted-foreground" title={row.errorTitle ?? undefined}>
+              {row.status === "skipped" ? "The provider was not configured" : row.errorTitle}
+            </p>
+          )}
+        </div>
+      ),
+    },
+    { id: "provider", header: "Provider", cell: ({ row }) => PROVIDER_LABELS[row.original.provider] },
+    {
+      id: "store",
+      header: "Store",
+      cell: ({ row: { original: row } }) =>
+        row.storeId && row.storeName ? (
+          <Link href={storeHref(row.storeId)} title={row.storeName} className="block max-w-48 truncate hover:underline">
+            {row.storeName}
+          </Link>
+        ) : (
+          (row.storeName ?? "—")
+        ),
+    },
+    { id: "event", header: "Message", cell: ({ row }) => EVENT_LABELS[row.original.event] ?? row.original.event },
+    {
+      id: "phone",
+      header: "Phone",
+      cell: ({ row }) => (
+        <span className="font-mono text-xs whitespace-nowrap" dir="ltr">
+          {row.original.maskedPhone || "—"}
+        </span>
+      ),
+    },
+    {
+      id: "time",
+      header: "Time",
+      cell: ({ row }) => {
+        const at = row.original.failedAt ?? row.original.createdAt;
+        return (
+          <span className="block whitespace-nowrap">
+            {date(at)}
+            <span className="block text-xs text-muted-foreground">{time(at)}</span>
+          </span>
+        );
+      },
+    },
+    {
+      id: "actions",
+      header: "",
+      enableHiding: false,
+      meta: { align: "end", sticky: true },
+      cell: ({ row }) => (
+        <Button variant="outline" size="sm" disabled={pending} onClick={() => retry([row.original])}>
+          Retry
+        </Button>
+      ),
+    },
+  ];
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">{selected.size} selected</p>
-        <Button size="sm" onClick={() => retry([...selected])} disabled={pending || selected.size === 0}>
-          {pending && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
-          Retry selected
-        </Button>
-      </div>
-      <div className="overflow-x-auto rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-10">
-                <Checkbox
-                  aria-label="Select all"
-                  checked={allChecked}
-                  onCheckedChange={(v) => setSelected(v === true ? new Set(rows.map((r) => r.id)) : new Set())}
-                />
-              </TableHead>
-              <TableHead>Error</TableHead>
-              <TableHead>Provider</TableHead>
-              <TableHead>Store</TableHead>
-              <TableHead>Event</TableHead>
-              <TableHead>Phone</TableHead>
-              <TableHead>Time</TableHead>
-              <TableHead className="text-right">Action</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.id}>
-                <TableCell>
-                  <Checkbox
-                    aria-label="Select message"
-                    checked={selected.has(row.id)}
-                    onCheckedChange={(v) => toggle(row.id, v === true)}
-                  />
-                </TableCell>
-                <TableCell className="max-w-72">
-                  <div className="flex items-center gap-2">
-                    <Badge variant={row.status === "failed" ? "destructive" : "outline"}>
-                      {row.status === "unknown" ? "Unknown" : row.status === "skipped" ? "Skipped: provider not configured" : "Failed"}
-                    </Badge>
-                    {row.errorCode !== null && <span className="font-mono text-xs">{row.errorCode}</span>}
-                  </div>
-                  {row.errorTitle && row.status !== "skipped" && <p className="mt-1 truncate text-xs text-muted-foreground">{row.errorTitle}</p>}
-                </TableCell>
-                <TableCell>{PROVIDER_LABELS[row.provider]}</TableCell>
-                <TableCell>{row.storeName ?? "—"}</TableCell>
-                <TableCell>{EVENT_LABELS[row.event] ?? row.event}</TableCell>
-                <TableCell className="font-mono text-xs" dir="ltr">
-                  {row.maskedPhone || "—"}
-                </TableCell>
-                <TableCell className="whitespace-nowrap text-xs">{cairoTime(row.failedAt ?? row.createdAt)}</TableCell>
-                <TableCell className="text-right">
-                  <Button variant="outline" size="sm" disabled={pending} onClick={() => retry([row.id])}>
-                    Retry
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+    <>
+      <DataTable
+        columns={columns}
+        data={data.rows}
+        getRowId={(row) => row.id}
+        emptyMessage="No failed messages."
+        filterableColumns={[
+          {
+            id: "code",
+            title: "Error code",
+            type: "select",
+            options: data.codes.flatMap(({ code, count }) => (code === null ? [] : [{ value: String(code), label: `${code} · ${number(count)}` }])),
+          },
+        ]}
+        serverSide={{ rowCount: data.total, defaultPageSize: data.pageSize }}
+        pageSizeOptions={[data.pageSize]}
+        bulkActions={(rows, clear) => (
+          <Button size="sm" onClick={() => retry(rows, clear)} disabled={pending}>
+            {pending && <LoaderCircle className="animate-spin" aria-hidden />}
+            Retry selected
+          </Button>
+        )}
+      />
 
       <AlertDialog open={confirm !== null} onOpenChange={(open) => !open && setConfirm(null)}>
         <AlertDialogContent>
@@ -381,12 +416,12 @@ export function FailedMessagesTable({ rows }: { rows: WhatsAppFailedMessage[] })
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
-            <AlertDialogAction disabled={pending} onClick={() => confirm && send(confirm, true)}>
+            <AlertDialogAction disabled={pending} onClick={() => confirm && send(confirm.ids, true, confirm.done)}>
               Retry anyway
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 }

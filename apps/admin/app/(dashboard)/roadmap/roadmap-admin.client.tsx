@@ -1,20 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { EllipsisVertical, ExternalLink, EyeOff, Plus, Search, ThumbsUp } from "lucide-react";
+import { useMemo, useState, useTransition } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { EllipsisVertical, ExternalLink, Plus, ThumbsUp } from "lucide-react";
 import { toast } from "sonner";
 import {
   ROADMAP_ADMIN_CATEGORIES,
   ROADMAP_ADMIN_STATUSES,
   ROADMAP_CATEGORY_LABELS,
   ROADMAP_STATUS_LABELS,
-  type RoadmapAdminCategory,
   type RoadmapAdminStatus,
 } from "@workspace/lib/admin";
 import type { AdminRoadmapCard } from "@workspace/lib/admin/server";
-import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import {
   DropdownMenu,
@@ -24,38 +21,40 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
-import { Input } from "@workspace/ui/components/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select";
-import { Switch } from "@workspace/ui/components/switch";
 import { cn } from "@workspace/ui/lib/utils";
+import { FilterBar, NameLink, Pill, date, number } from "@/components/admin-ui";
+import { sellerHref } from "../_components/entity/entity-href.lib";
 import { RoadmapCardDialog } from "./roadmap-card-dialog.client";
 import { moveRoadmapCardAction, setRoadmapCardHiddenAction } from "./roadmap.server";
 
-type Source = "all" | "seller" | "team";
-
 const COLUMN_DOT: Record<RoadmapAdminStatus, string> = {
-  waiting: "bg-amber-500",
-  planned: "bg-sky-500",
+  waiting: "bg-accent",
+  planned: "bg-primary/40",
   in_progress: "bg-primary",
-  launched: "bg-emerald-500",
+  launched: "bg-success",
 };
 
-const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Africa/Cairo" });
-
+/** The filters live in the URL: `q`, `category`, `source` (seller | team) and `hidden=show`. */
 export function RoadmapAdmin({ cards, publicUrl }: { cards: AdminRoadmapCard[]; publicUrl: string | null }) {
   const router = useRouter();
+  const params = useSearchParams();
   const [items, setItems] = useState(cards);
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<RoadmapAdminCategory | "all">("all");
-  const [source, setSource] = useState<Source>("all");
-  const [showHidden, setShowHidden] = useState(false);
+  const [loaded, setLoaded] = useState(cards);
   const [editing, setEditing] = useState<AdminRoadmapCard | "new" | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [overColumn, setOverColumn] = useState<RoadmapAdminStatus | null>(null);
   const [, startTransition] = useTransition();
 
   // The server list is the truth: take it again after every refresh.
-  useEffect(() => setItems(cards), [cards]);
+  if (loaded !== cards) {
+    setLoaded(cards);
+    setItems(cards);
+  }
+
+  const query = params.get("q") ?? "";
+  const category = params.get("category");
+  const source = params.get("source");
+  const showHidden = params.get("hidden") === "show";
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -63,8 +62,8 @@ export function RoadmapAdmin({ cards, publicUrl }: { cards: AdminRoadmapCard[]; 
       .filter(
         (c) =>
           (showHidden || !c.hiddenAt) &&
-          (category === "all" || c.category === category) &&
-          (source === "all" || (source === "seller" ? c.sellerId != null : c.sellerId == null)) &&
+          (!category || c.category === category) &&
+          (source === "seller" ? c.sellerId != null : source === "team" ? c.sellerId == null : true) &&
           (!q ||
             [c.title, c.titleEn, c.description, c.descriptionEn, c.roadmapRef, c.storeName, c.sellerName]
               .filter(Boolean)
@@ -106,56 +105,48 @@ export function RoadmapAdmin({ cards, publicUrl }: { cards: AdminRoadmapCard[]; 
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-64">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Title, store or F-id"
-            className="h-9 pl-8"
-          />
-        </div>
-        <Select value={category} onValueChange={(v) => setCategory(v as RoadmapAdminCategory | "all")}>
-          <SelectTrigger className="h-9 w-40">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All categories</SelectItem>
-            {ROADMAP_ADMIN_CATEGORIES.map((c) => (
-              <SelectItem key={c} value={c}>
-                {ROADMAP_CATEGORY_LABELS[c]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={source} onValueChange={(v) => setSource(v as Source)}>
-          <SelectTrigger className="h-9 w-40">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Everyone</SelectItem>
-            <SelectItem value="seller">Seller ideas</SelectItem>
-            <SelectItem value="team">Team cards</SelectItem>
-          </SelectContent>
-        </Select>
-        <label className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Switch checked={showHidden} onCheckedChange={setShowHidden} />
-          Show hidden ({hiddenCount})
-        </label>
-        <div className="ml-auto flex gap-2">
-          {publicUrl && (
-            <Button asChild variant="outline" size="sm">
-              <a href={publicUrl} target="_blank" rel="noopener noreferrer">
-                <ExternalLink className="size-4" /> Public page
-              </a>
+      <FilterBar
+        search={{ param: "q", placeholder: "Title, store or F-id" }}
+        filters={[
+          {
+            id: "category",
+            title: "Category",
+            type: "select",
+            options: ROADMAP_ADMIN_CATEGORIES.map((value) => ({ value, label: ROADMAP_CATEGORY_LABELS[value] })),
+          },
+          {
+            id: "source",
+            title: "From",
+            type: "select",
+            allLabel: "Everyone",
+            options: [
+              { value: "seller", label: "Seller ideas" },
+              { value: "team", label: "Team cards" },
+            ],
+          },
+          {
+            id: "hidden",
+            title: "Hidden cards",
+            type: "select",
+            allLabel: "Left out",
+            options: [{ value: "show", label: `Shown (${number(hiddenCount)})` }],
+          },
+        ]}
+        actions={
+          <>
+            {publicUrl && (
+              <Button asChild variant="outline" size="sm">
+                <a href={publicUrl} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink aria-hidden /> Public page
+                </a>
+              </Button>
+            )}
+            <Button size="sm" onClick={() => setEditing("new")}>
+              <Plus aria-hidden /> New card
             </Button>
-          )}
-          <Button size="sm" onClick={() => setEditing("new")}>
-            <Plus className="size-4" /> New card
-          </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {ROADMAP_ADMIN_STATUSES.map((status) => {
@@ -177,16 +168,14 @@ export function RoadmapAdmin({ cards, publicUrl }: { cards: AdminRoadmapCard[]; 
                 if (card) move(card, status);
               }}
               className={cn(
-                "flex min-h-40 flex-col rounded-xl border bg-muted/40 p-3 transition-colors",
-                overColumn === status && "border-primary bg-primary/5",
+                "flex min-h-40 min-w-0 flex-col rounded-[14px] border bg-muted/40 p-3 transition-colors",
+                overColumn === status && "border-primary bg-primary-soft",
               )}
             >
               <header className="mb-3 flex items-center gap-2">
                 <span className={cn("size-2.5 rounded-full", COLUMN_DOT[status])} />
                 <h2 className="text-sm font-semibold">{ROADMAP_STATUS_LABELS[status]}</h2>
-                <Badge variant="secondary" className="ml-auto tabular-nums">
-                  {column.length}
-                </Badge>
+                <Pill className="ml-auto tabular-nums">{number(column.length)}</Pill>
               </header>
               <div className="flex flex-col gap-2">
                 {column.length === 0 && <p className="py-6 text-center text-xs text-muted-foreground">No cards</p>}
@@ -242,35 +231,27 @@ export function RoadmapAdmin({ cards, publicUrl }: { cards: AdminRoadmapCard[]; 
                       </DropdownMenu>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                      <Badge variant="outline" className="font-normal">
-                        {ROADMAP_CATEGORY_LABELS[card.category]}
-                      </Badge>
+                      <Pill>{ROADMAP_CATEGORY_LABELS[card.category]}</Pill>
                       {card.roadmapRef && (
-                        <Badge variant="outline" className="font-mono font-normal">
-                          {card.roadmapRef}
-                        </Badge>
+                        <Pill className="max-w-full truncate font-mono">{card.roadmapRef}</Pill>
                       )}
                       {card.hiddenAt && (
-                        <Badge variant="secondary" className="gap-1 font-normal">
-                          <EyeOff className="size-3" /> Hidden
-                        </Badge>
+                        <Pill tone="warning">Hidden</Pill>
                       )}
                       <span className="ml-auto inline-flex items-center gap-1 tabular-nums">
-                        <ThumbsUp className="size-3" /> {card.votes}
+                        <ThumbsUp className="size-3" /> {number(card.votes)}
                       </span>
                     </div>
-                    <p className="mt-2 truncate text-xs text-muted-foreground">
+                    <p className="mt-2 flex gap-1 text-xs text-muted-foreground">
                       {card.sellerId ? (
-                        <Link href={`/sellers/${card.sellerId}`} className="hover:underline">
-                          {card.storeName || card.sellerName || "Seller"}
-                        </Link>
+                        <NameLink href={sellerHref(card.sellerId)} name={card.storeName || card.sellerName || "Seller"} className="min-w-0" />
                       ) : (
-                        "Tallaby team"
+                        <span>Tallaby team</span>
                       )}
-                      {" · "}
-                      {card.status === "launched" && card.launchedAt
-                        ? `Launched ${dateFormat.format(new Date(`${card.launchedAt}T12:00:00Z`))}`
-                        : dateFormat.format(new Date(card.createdAt))}
+                      <span className="shrink-0">
+                        ·{" "}
+                        {card.status === "launched" && card.launchedAt ? `Launched ${date(`${card.launchedAt}T12:00:00Z`)}` : date(card.createdAt)}
+                      </span>
                     </p>
                   </article>
                 ))}

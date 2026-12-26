@@ -1,5 +1,5 @@
 /** Labels and formatting for the seller (store) wallet screens. Pure. */
-import { dateTime, money } from "@/components/admin-ui/format";
+import { money } from "@/components/admin-ui/format";
 import { statusMeta } from "@/components/admin-ui/status";
 import { STORE_TOP_UP_PROVIDERS, STORE_TOP_UP_STATUSES, STORE_WALLET_STATUSES } from "@workspace/lib/admin";
 
@@ -60,8 +60,5 @@ export const signClass = (value: string | number | null | undefined) => {
   const n = Number(value ?? 0);
   return n < 0 ? "text-destructive-foreground" : n > 0 ? "text-success" : "text-muted-foreground";
 };
-
-/** The kit's `dateTime`, under the name other pages already import. */
-export const cairoDateTime = dateTime;
 
 export const shortId = (id: string | null | undefined) => (id ? id.slice(0, 8) : "—");

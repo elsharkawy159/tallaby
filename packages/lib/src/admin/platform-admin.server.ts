@@ -168,7 +168,7 @@ export type AdminShippingOverview = Awaited<ReturnType<typeof getShippingOvervie
 export async function getPlatformSettingsForAdmin(q: Queryable = db) {
   const [team, counts] = await Promise.all([
     q.execute(sql`
-      SELECT id, email, full_name, is_verified, is_suspended, last_login_at, created_at
+      SELECT id, email, full_name, is_verified, is_suspended, created_at
       FROM users
       WHERE role = 'admin'
       ORDER BY created_at
@@ -188,7 +188,6 @@ export async function getPlatformSettingsForAdmin(q: Queryable = db) {
       fullName: (row.full_name as string | null) ?? null,
       isVerified: Boolean(row.is_verified),
       isSuspended: Boolean(row.is_suspended),
-      lastLoginAt: iso(row.last_login_at),
       createdAt: iso(row.created_at),
     })),
     // Templates are code-only since 2026-10-27 (0109).

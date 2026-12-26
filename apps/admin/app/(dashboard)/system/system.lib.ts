@@ -1,4 +1,5 @@
 import type { OutboxHealth } from "@workspace/db/outbox";
+import type { PillTone } from "@/components/admin-ui/status";
 
 /** Plain names for the kinds of follow-up work; an unknown one shows as it is. */
 export const JOB_LABELS: Record<string, string> = {
@@ -15,7 +16,7 @@ export const JOB_LABELS: Record<string, string> = {
 /** Work waits a few seconds; this long means nobody is doing it. The uptime check uses the same line. */
 export const STUCK_SECONDS = 600;
 
-export type JobsState = { tone: "success" | "warning" | "danger" | "neutral"; title: string; detail: string };
+export type JobsState = { tone: PillTone; title: string; detail: string };
 
 export function jobsState(health: OutboxHealth): JobsState {
   if (!health.available) {
@@ -32,9 +33,9 @@ export function jobsState(health: OutboxHealth): JobsState {
       detail: `Work has been waiting for ${Math.round(health.oldestDueSeconds / 60)} minutes. Check that the worker (or the backend) is running.`,
     };
   }
-  if (health.failed > 0) return { tone: "warning", title: "Running, with failed work", detail: "Read the error below, fix its cause, then press Retry." };
+  if (health.failed > 0) return { tone: "warning", title: "Running, with failed work", detail: "Read the errors below." };
   if (!health.on) {
-    return { tone: "neutral", title: "Off", detail: "Emails and messages are sent right after each order, once. Turn it on to save them with the order and retry them." };
+    return { tone: "neutral", title: "Off", detail: "Emails and messages are sent right after each order, once. Nothing is tried again." };
   }
-  return { tone: "success", title: "Running well", detail: "Every order's emails, messages and download links are saved with the order and retried until they are sent." };
+  return { tone: "success", title: "Running well", detail: "Nothing is stuck and nothing has failed." };
 }

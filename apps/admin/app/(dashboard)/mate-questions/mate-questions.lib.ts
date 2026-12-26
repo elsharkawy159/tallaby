@@ -91,13 +91,3 @@ const DOCS_PATH_RE = /^\/[a-z0-9-]+\/[a-z0-9-]+(#[a-z0-9-]+)?$/;
 export function toDocsPath(value: string): DocsPath | null {
   return DOCS_PATH_RE.test(value) ? (value as DocsPath) : null;
 }
-
-export function formatAskedAt(iso: string): string {
-  return new Date(iso).toLocaleString("en-GB", {
-    timeZone: "Africa/Cairo",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 import { Laptop, Moon, Sun } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
@@ -12,13 +12,12 @@ import {
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
 
-const ThemeSwitcher = () => {
-  const [mounted, setMounted] = useState(false);
-  const { theme, setTheme, resolvedTheme } = useTheme();
+const noSubscription = () => () => {};
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+const ThemeSwitcher = () => {
+  // False on the server and while hydrating: only the browser knows the theme.
+  const mounted = useSyncExternalStore(noSubscription, () => true, () => false);
+  const { theme, setTheme, resolvedTheme } = useTheme();
 
   if (!mounted) {
     return (

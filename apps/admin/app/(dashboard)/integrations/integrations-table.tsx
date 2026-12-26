@@ -1,7 +1,6 @@
-import Link from "next/link";
-import { AdminTable, type AdminTableColumn } from "../_components/admin-table/admin-table";
-import { ConfirmAction } from "@/components/admin-ui";
-import { IntegrationStatusBadge, PROVIDER_LABELS, formatAdminDate } from "../stores/stores.lib";
+import { AdminTable, ConfirmAction, NameLink, StatusBadge, dateTime, type AdminTableColumn } from "@/components/admin-ui";
+import { sellerHref } from "../_components/entity/entity-href.lib";
+import { PROVIDER_LABELS } from "../stores/stores.lib";
 import { integrationAdminAction } from "./integrations.server";
 
 export interface IntegrationTableRow {
@@ -48,41 +47,29 @@ export function IntegrationsTable({ rows, showStore = false }: { rows: Integrati
           lastSyncedAt: row.lastSyncedAt,
         },
         cells: {
-          provider: <span className="font-medium">{PROVIDER_LABELS[row.provider] ?? row.provider}</span>,
+          provider: <span className="block font-medium whitespace-normal sm:max-w-36">{PROVIDER_LABELS[row.provider] ?? row.provider}</span>,
           store: (
-            <div className="text-sm">
-              {row.storeId ? (
-                <Link href={`/stores/${row.storeId}#integrations`} className="hover:underline">
-                  {row.storeName}
-                </Link>
-              ) : (
-                row.storeName
-              )}
-              {row.sellerId && (
-                <div>
-                  <Link href={`/sellers/${row.sellerId}`} className="text-xs text-muted-foreground hover:underline">
-                    {row.sellerName ?? "Seller"}
-                  </Link>
-                </div>
-              )}
+            <div className="sm:max-w-52">
+              <NameLink href={row.storeId ? `/stores/${row.storeId}#integrations` : null} name={row.storeName ?? "—"} />
+              {row.sellerId && <NameLink href={sellerHref(row.sellerId)} name={row.sellerName ?? "Seller"} className="text-xs text-muted-foreground" />}
             </div>
           ),
           status: (
             <>
-              <IntegrationStatusBadge status={row.status} />
+              <StatusBadge kind="integration" status={row.status} />
               {row.lastError && (
-                <p className="mt-1 max-w-56 text-xs break-words whitespace-normal text-destructive-foreground" title={row.lastError}>
+                <p className="mt-1 text-xs sm:w-56 break-words whitespace-normal text-destructive-foreground" title={row.lastError}>
                   {row.lastError.length > 160 ? `${row.lastError.slice(0, 160)}…` : row.lastError}
                 </p>
               )}
             </>
           ),
           details: (
-            <dl className="space-y-0.5 text-xs">
+            <dl className="space-y-0.5 text-xs whitespace-normal sm:max-w-60">
               {Object.entries(row.publicConfig).map(([key, value]) => (
                 <div key={key} className="flex gap-1">
                   <dt className="text-muted-foreground">{key}:</dt>
-                  <dd className="font-mono" dir="ltr">
+                  <dd className="min-w-0 font-mono break-all" dir="ltr">
                     {value}
                   </dd>
                 </div>
@@ -90,7 +77,7 @@ export function IntegrationsTable({ rows, showStore = false }: { rows: Integrati
               {row.externalAccountId && (
                 <div className="flex gap-1">
                   <dt className="text-muted-foreground">account:</dt>
-                  <dd className="font-mono" dir="ltr">
+                  <dd className="min-w-0 font-mono break-all" dir="ltr">
                     {row.externalAccountId}
                   </dd>
                 </div>
@@ -102,19 +89,19 @@ export function IntegrationsTable({ rows, showStore = false }: { rows: Integrati
               {row.scopes.length > 0 && (
                 <div className="flex gap-1">
                   <dt className="text-muted-foreground">scopes:</dt>
-                  <dd>{row.scopes.join(", ")}</dd>
+                  <dd className="min-w-0 break-all">{row.scopes.join(", ")}</dd>
                 </div>
               )}
             </dl>
           ),
           lastSyncedAt: (
             <div className="whitespace-nowrap text-xs text-muted-foreground">
-              {formatAdminDate(row.lastSyncedAt)}
-              <div>changed {formatAdminDate(row.updatedAt)}</div>
+              {dateTime(row.lastSyncedAt)}
+              <div>changed {dateTime(row.updatedAt)}</div>
             </div>
           ),
           actions: (
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 sm:flex-col sm:items-end">
               {row.status === "error" && (
                 <ConfirmAction
                   label="Clear error"
@@ -131,6 +118,7 @@ export function IntegrationsTable({ rows, showStore = false }: { rows: Integrati
                   title={`Disconnect ${PROVIDER_LABELS[row.provider] ?? row.provider}?`}
                   description="Removes the stored credentials and stops its storefront script and syncs. The seller must connect it again."
                   confirmLabel="Disconnect"
+                  confirm
                   destructive
                   payload={{ action: "disconnect_integration", integrationId: row.id }}
                   action={integrationAdminAction}

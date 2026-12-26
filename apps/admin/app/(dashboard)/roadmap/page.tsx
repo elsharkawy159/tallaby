@@ -2,9 +2,9 @@ import { Suspense } from "react";
 import { logServerError } from "@workspace/db/log";
 import { listRoadmapCardsForAdmin, type AdminRoadmapCard } from "@workspace/lib/admin/server";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
-import { TableSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
+import { AdminPage, LoadError, PageSkeleton } from "@/components/admin-ui";
 import { RoadmapAdmin } from "./roadmap-admin.client";
-import { pageMetadata } from "../_components/layout/sidebar.config";
+import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
 
 export const metadata = pageMetadata("/roadmap");
 export const instant = true;
@@ -16,19 +16,14 @@ export const instant = true;
  */
 export default function RoadmapAdminPage() {
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Roadmap</h1>
-        <p className="text-sm text-muted-foreground">
-          Cards on the public seller roadmap. Sellers suggest ideas (they start in Waiting) and vote while a card is
-          Waiting or Planned. Drag a card to another column or use its menu. Moving a card to Launched sets today as
-          its launch date. Hidden cards stay here but leave the public page.
-        </p>
-      </div>
-      <Suspense fallback={<TableSkeleton />}>
+    <AdminPage
+      title={menuPage("/roadmap").title}
+      description="Cards on the public seller roadmap. Sellers suggest ideas (they start in Waiting) and vote while a card is Waiting or Planned. Drag a card to another column or use its menu. Moving one to Launched sets today as its launch date. Hidden cards leave the public page but stay here."
+    >
+      <Suspense fallback={<PageSkeleton />}>
         <RoadmapAdminData />
       </Suspense>
-    </div>
+    </AdminPage>
   );
 }
 
@@ -39,7 +34,7 @@ async function RoadmapAdminData() {
     cards = await listRoadmapCardsForAdmin();
   } catch (error) {
     logServerError("admin", "roadmap list failed", {}, error);
-    return <p className="text-sm text-destructive">The roadmap could not be loaded. Is migration 0115 applied?</p>;
+    return <LoadError message="The roadmap could not be loaded. It needs migration 0115." />;
   }
   const dashboardUrl = process.env.DASHBOARD_URL?.replace(/\/$/, "") ?? null;
 

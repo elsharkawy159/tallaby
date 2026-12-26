@@ -1,5 +1,5 @@
 /** Display helpers of Admin › WhatsApp (F-109). Pure, used by the page and the client parts. */
-import { WHATSAPP_PROVIDERS, type WhatsAppProvider } from "@workspace/lib/whatsapp/admin";
+import { META_RATE_MAX_MICROS, WHATSAPP_PROVIDERS, type WhatsAppAdminSettings, type WhatsAppProvider } from "@workspace/lib/whatsapp/admin";
 
 export const WHATSAPP_TABS = [
   { key: "settings", label: "Settings" },
@@ -58,38 +58,43 @@ export function templateSummaryText(
   return parts.length ? `${head}: ${parts.join(", ")}` : head;
 }
 
-export type Tone = "neutral" | "success" | "warning" | "danger";
-
-export function templateStatusTone(status: string): Tone {
-  if (status === "approved") return "success";
-  if (status === "pending") return "warning";
-  if (status === "rejected" || status === "paused" || status === "disabled") return "danger";
-  return "neutral";
+/** A price per message as the admin types it: 3600 → "0.0036". Exact, unlike the rounded usage totals. */
+export function microsToUsd(micros: number): string {
+  const fraction = String(micros % 1_000_000).padStart(6, "0").replace(/0+$/, "");
+  return `${Math.floor(micros / 1_000_000)}${fraction && `.${fraction}`}`;
 }
 
-export function cairoTime(iso: string | null | undefined): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat("en-EG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Cairo" }).format(d);
+/** "0.0036" → 3600, the stored millionths of a dollar. Null when it isn't a price from $0 to $1. */
+export function usdToMicros(text: string): number | null {
+  const match = /^(\d{0,2})(?:\.(\d{0,6}))?$/.exec(text.trim());
+  if (!match || !(match[1] || match[2])) return null;
+  const micros = Number(match[1] || 0) * 1_000_000 + Number((match[2] ?? "").padEnd(6, "0"));
+  return micros <= META_RATE_MAX_MICROS ? micros : null;
 }
 
-export const num = (n: number) => n.toLocaleString("en-US");
+const names = (events: readonly string[]) => events.map((event) => EVENT_LABELS[event] ?? event).join(", ");
 
-export const MESSAGE_STATUS_LABELS: Record<string, string> = {
-  queued: "Queued",
-  sending: "Sending",
-  sent: "Sent",
-  delivered: "Delivered",
-  read: "Read",
-  failed: "Failed",
-  skipped: "Skipped",
-  unknown: "Unknown",
-};
-
-/** Badge tone of a message status: delivered or read is success, failed is danger. */
-export function messageStatusTone(status: string): Tone {
-  if (status === "delivered" || status === "read") return "success";
-  if (status === "failed") return "danger";
-  return "neutral";
+/** What a save changes for shoppers and sellers, in plain words. Empty when it only changes our own cost figures. */
+export function settingsImpact(before: WhatsAppAdminSettings, after: WhatsAppAdminSettings): string[] {
+  const lines: string[] = [];
+  if (after.enabled !== before.enabled) {
+    lines.push(
+      after.enabled
+        ? "WhatsApp turns on: shoppers of every store that uses it start getting messages about their orders, and Tallaby pays for each one."
+        : "WhatsApp turns off: no shopper and no seller gets a WhatsApp message from any store.",
+    );
+  }
+  if (after.provider !== before.provider) {
+    lines.push(
+      `New messages of every store go through ${PROVIDER_LABELS[after.provider]} instead of ${PROVIDER_LABELS[before.provider]}. Messages already waiting keep theirs.`,
+    );
+  }
+  if (after.storesDefaultOn !== before.storesDefaultOn) {
+    lines.push(`WhatsApp turns ${after.storesDefaultOn ? "on" : "off"} for every store whose seller never changed it.`);
+  }
+  const added = after.eventsEnabled.filter((event) => !before.eventsEnabled.includes(event));
+  const removed = before.eventsEnabled.filter((event) => !after.eventsEnabled.includes(event));
+  if (added.length) lines.push(`Stores can now send: ${names(added)}.`);
+  if (removed.length) lines.push(`No store sends these any more: ${names(removed)}.`);
+  return lines;
 }

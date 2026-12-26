@@ -1,9 +1,22 @@
 import Link from "next/link";
 import { Activity, CircleDollarSign, Coins, Divide, Package, Sparkles, TriangleAlert } from "lucide-react";
-import { Badge } from "@workspace/ui/components/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@workspace/ui/components/card";
-import { AdminTable, type AdminTableColumn, type AdminTableRow } from "../_components/admin-table/admin-table";
-import { StatCard, StatGrid, number } from "@/components/admin-ui";
+import type { ReactNode } from "react";
+import {
+  AdminTable,
+  NameLink,
+  Panel,
+  PanelBody,
+  PanelHeader,
+  Pill,
+  StatCard,
+  StatGrid,
+  StatusBadge,
+  dateTime,
+  number,
+  type AdminTableColumn,
+  type AdminTableRow,
+} from "@/components/admin-ui";
+import { sellerHref } from "../_components/entity/entity-href.lib";
 import { aiFeatureLabel, averageCostMicro, errorRate, formatAiCost, formatMargin, formatMicroUsd, formatTokens } from "./ai-usage.lib";
 import type {
   AiMarginRow,
@@ -14,10 +27,14 @@ import type {
   AiUsageTotals,
 } from "./ai-usage.types";
 
-const dateTime = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Cairo" });
-
-function formatDate(value: string | null): string {
-  return value ? dateTime.format(new Date(value)) : "—";
+/** One table with its title. */
+function TablePanel({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
+  return (
+    <Panel>
+      <PanelHeader title={title} description={description} />
+      <PanelBody className="px-0 pt-2 pb-3 sm:px-2">{children}</PanelBody>
+    </Panel>
+  );
 }
 
 /** Says once on the page that EGP costs are estimates. Nothing without a rate: costs are then USD only. */
@@ -56,7 +73,7 @@ export function AiUsageKpis({
         label="Cost"
         value={formatAiCost(totals.costMicroUsd, marketRate)}
         icon={CircleDollarSign}
-        hint={`For ${totals.ok.toLocaleString("en-US")} calls in this range`}
+        hint={`For ${number(totals.ok)} calls in this range`}
       />
       <StatCard
         label="Average cost per call"
@@ -80,7 +97,7 @@ export function AiUsageKpis({
         label="Products made with AI"
         value={products.added + products.edited}
         icon={Package}
-        hint={`${products.added.toLocaleString("en-US")} added · ${products.edited.toLocaleString("en-US")} edited (all time)`}
+        hint={`${number(products.added)} added · ${number(products.edited)} edited (all time)`}
       />
       {totals.sellers > 0 && (
         <StatCard label="Sellers using AI" value={totals.sellers} icon={Sparkles} hint="With at least one call in this range" />
@@ -114,14 +131,9 @@ export function AiFeaturesCard({ features, marketRate }: { features: AiUsageFeat
     sortValues: { model: row.model, tokens: row.tokens, cost: row.costMicroUsd },
   }));
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">By feature and model</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <AdminTable columns={FEATURE_COLUMNS} rows={rows} emptyMessage="No AI calls in this range." />
-      </CardContent>
-    </Card>
+    <TablePanel title="By feature and model">
+      <AdminTable columns={FEATURE_COLUMNS} rows={rows} emptyMessage="No AI calls in this range." />
+    </TablePanel>
   );
 }
 
@@ -142,9 +154,7 @@ export function AiSellersCard({ sellers, marketRate }: { sellers: AiUsageSellerR
     id: row.sellerId,
     cells: {
       seller: (
-        <Link href={`/sellers/${row.sellerId}?tab=ai`} className="block max-w-56 truncate font-medium hover:underline" title={row.name}>
-          {row.name}
-        </Link>
+        <NameLink href={sellerHref(row.sellerId, "ai")} name={row.name} className="font-medium sm:max-w-56" />
       ),
       ok: row.ok,
       today: row.okToday,
@@ -160,7 +170,7 @@ export function AiSellersCard({ sellers, marketRate }: { sellers: AiUsageSellerR
         ) : (
           0
         ),
-      last: <span className="whitespace-nowrap">{formatDate(row.lastUsedAt)}</span>,
+      last: <span className="whitespace-nowrap">{dateTime(row.lastUsedAt)}</span>,
     },
     sortValues: {
       seller: row.name,
@@ -171,22 +181,11 @@ export function AiSellersCard({ sellers, marketRate }: { sellers: AiUsageSellerR
     },
   }));
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">By seller</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <AdminTable columns={SELLER_COLUMNS} rows={rows} emptyMessage="No seller used AI in this range." />
-      </CardContent>
-    </Card>
+    <TablePanel title="By seller">
+      <AdminTable columns={SELLER_COLUMNS} rows={rows} emptyMessage="No seller used AI in this range." />
+    </TablePanel>
   );
 }
-
-const STATUS_STYLES: Record<AiUsageCallRow["status"], string> = {
-  ok: "border-green-200 bg-green-50 text-green-700",
-  error: "border-red-200 bg-red-50 text-red-700",
-  blocked: "border-amber-200 bg-amber-50 text-amber-700",
-};
 
 const CALL_COLUMNS: AdminTableColumn[] = [
   { id: "when", header: "When" },
@@ -202,7 +201,7 @@ export function AiRecentCallsCard({ calls, marketRate }: { calls: AiUsageCallRow
   const rows: AdminTableRow[] = calls.map((call) => ({
     id: call.id,
     cells: {
-      when: <span className="whitespace-nowrap">{formatDate(call.createdAt)}</span>,
+      when: <span className="whitespace-nowrap">{dateTime(call.createdAt)}</span>,
       feature: (
         <span>
           {aiFeatureLabel(call.feature)} <span className="font-mono text-xs text-muted-foreground">{call.model}</span>
@@ -210,9 +209,7 @@ export function AiRecentCallsCard({ calls, marketRate }: { calls: AiUsageCallRow
       ),
       status: (
         <span className="inline-flex flex-wrap items-center gap-1.5">
-          <Badge variant="outline" className={`capitalize ${STATUS_STYLES[call.status] ?? ""}`}>
-            {call.status}
-          </Badge>
+          <StatusBadge kind="aiCall" status={call.status} />
           {call.errorCode && <span className="font-mono text-xs text-muted-foreground">{call.errorCode}</span>}
         </span>
       ),
@@ -225,23 +222,18 @@ export function AiRecentCallsCard({ calls, marketRate }: { calls: AiUsageCallRow
     },
   }));
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Latest calls</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <AdminTable columns={CALL_COLUMNS} rows={rows} emptyMessage="No AI calls in this range." />
-      </CardContent>
-    </Card>
+    <TablePanel title="Latest calls">
+      <AdminTable columns={CALL_COLUMNS} rows={rows} emptyMessage="No AI calls in this range." />
+    </TablePanel>
   );
 }
 
 const MARGIN_COLUMNS: AdminTableColumn[] = [
   { id: "feature", header: "Feature", sortable: true },
   { id: "calls", header: "Calls", sortable: true, descFirst: true, align: "end" },
-  { id: "p50", header: "p50 per call", sortable: true, descFirst: true, align: "end" },
-  { id: "p90", header: "p90 per call", sortable: true, descFirst: true, align: "end" },
-  { id: "max", header: "Max per call", sortable: true, descFirst: true, align: "end" },
+  { id: "p50", header: "Typical per call", sortable: true, descFirst: true, align: "end" },
+  { id: "p90", header: "9 in 10 calls under", sortable: true, descFirst: true, align: "end" },
+  { id: "max", header: "Highest per call", sortable: true, descFirst: true, align: "end" },
   { id: "points", header: "Net points", sortable: true, descFirst: true, align: "end" },
   { id: "monthly", header: "Monthly points used", sortable: true, descFirst: true, align: "end" },
   { id: "revenue", header: "Paid revenue", sortable: true, descFirst: true, align: "end" },
@@ -263,13 +255,13 @@ export function AiMarginsCard({ rows: margins }: { rows: AiMarginRow[] }) {
       p50: microOrDash(row.p50),
       p90: microOrDash(row.p90),
       max: microOrDash(row.max),
-      points: row.netPoints.toLocaleString("en-US"),
-      monthly: row.monthlyPoints.toLocaleString("en-US"),
+      points: number(row.netPoints),
+      monthly: number(row.monthlyPoints),
       revenue: formatMicroUsd(row.revenueMicroUsd),
       cost: formatMicroUsd(row.costMicroUsd),
       margin: formatMargin(row.margin),
       price: row.price,
-      needed: row.needed === null ? "—" : row.underpriced ? <Badge variant="destructive">{row.needed}</Badge> : row.needed,
+      needed: row.needed === null ? "—" : row.underpriced ? <Pill tone="danger">{row.needed}</Pill> : row.needed,
     },
     sortValues: {
       calls: row.calls,
@@ -286,19 +278,18 @@ export function AiMarginsCard({ rows: margins }: { rows: AiMarginRow[] }) {
     },
   }));
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Points and margin</CardTitle>
-        <p className="text-xs text-muted-foreground">
+    <TablePanel
+      title="Points and margin"
+      description={
+        <>
           Cost columns are per model call. The price rule is per action, and one action can make several calls (router, edit, retry),
           so read a red &quot;Needed by rule&quot; as a prompt to check, not a verdict. Net points are use minus refunds. Monthly
           points come from the free monthly allowance and earn nothing; paid revenue is bought points only, at $0.01 each, and paid
           margin is paid revenue divided by model cost, errors included.
-        </p>
-      </CardHeader>
-      <CardContent>
-        <AdminTable columns={MARGIN_COLUMNS} rows={rows} emptyMessage="No AI usage or points in this range." />
-      </CardContent>
-    </Card>
+        </>
+      }
+    >
+      <AdminTable columns={MARGIN_COLUMNS} rows={rows} emptyMessage="No AI usage or points in this range." />
+    </TablePanel>
   );
 }

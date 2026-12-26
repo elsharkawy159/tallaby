@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { validateAdminAccess } from "@/lib/auth/admin-auth";
-import { FormSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
+import { AdminPage, EmptyState, PageSkeleton, Panel } from "@/components/admin-ui";
 import { SellerNotificationsForm } from "./seller-notifications.client";
-import { pageMetadata } from "../_components/layout/sidebar.config";
+import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
 
 export const metadata = pageMetadata("/seller-notifications");
 export const instant = true;
@@ -14,24 +14,27 @@ export const instant = true;
  */
 export default function SellerNotificationsPage() {
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold">Messages</h1>
-        <p className="text-sm text-muted-foreground">
-          Send one message to a group of sellers, or to one seller you find by name or domain. It appears in their dashboard bell and as a phone or browser alert,
-          exactly as written, so pick the language your sellers read (usually Arabic). Every send is logged in each
-          seller&apos;s audit tab.
-        </p>
-      </div>
-      <Suspense fallback={<FormSkeleton fields={4} />}>
+    <AdminPage
+      title={menuPage("/seller-notifications").title}
+      description="Send one message to a group of sellers, or to one seller you find by name or domain. It appears in their dashboard bell and as a phone or browser alert, exactly as written, so pick the language your sellers read (usually Arabic). Every send is in each seller's audit tab."
+    >
+      <Suspense fallback={<PageSkeleton kind="form" />}>
         <SellerNotificationsData />
       </Suspense>
-    </div>
+    </AdminPage>
   );
 }
 
 /** The form only renders after the permission check (canManageUsers). */
 async function SellerNotificationsData() {
-  await validateAdminAccess("canManageUsers");
+  try {
+    await validateAdminAccess("canManageUsers");
+  } catch {
+    return (
+      <Panel>
+        <EmptyState title="You don't have permission to send messages." />
+      </Panel>
+    );
+  }
   return <SellerNotificationsForm />;
 }

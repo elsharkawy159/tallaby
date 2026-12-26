@@ -1,6 +1,7 @@
 import { Suspense } from "react";
+import { AdminPage, PageSkeleton } from "@/components/admin-ui";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
-import { FormSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
+import { BackToPosts } from "../back-to-posts";
 import { PostEditor } from "../post-editor.client";
 
 export const metadata = { title: "New post" };
@@ -9,9 +10,11 @@ export const instant = true;
 /** A new tallaby.com blog post. */
 export default function NewBlogPostPage() {
   return (
-    <Suspense fallback={<FormSkeleton fields={6} />}>
-      <NewBlogPostContent />
-    </Suspense>
+    <AdminPage title="New post" description="A post for the tallaby.com blog, in Arabic, English or both." actions={<BackToPosts />}>
+      <Suspense fallback={<PageSkeleton kind="form" />}>
+        <NewBlogPostContent />
+      </Suspense>
+    </AdminPage>
   );
 }
 

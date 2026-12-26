@@ -1,7 +1,5 @@
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
-import { Badge } from "@workspace/ui/components/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card";
 import { logServerError } from "@workspace/db/log";
 import { BASIC_MONTHLY_PIASTRES, PRO_MONTHLY_PIASTRES, TOP_UP_MIN_PIASTRES } from "@workspace/lib/billing";
 import { getBillingState } from "@workspace/lib/billing/server";
@@ -9,10 +7,25 @@ import { getPlatformSettingsForAdmin, type AdminPlatformSettings } from "@worksp
 import { FEE_TRIAL_DAYS, STANDARD_FEE_MIN_PIASTRES } from "@workspace/lib/orders/platform-fee";
 import { DEFAULT_PLAN, PLANS, aiCreditsMonthlyShown, type PlanId } from "@workspace/lib/plans";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
-import { AdminTable, type AdminTableColumn } from "../_components/admin-table/admin-table";
-import { formatAdminDate, localizedText } from "../stores/stores.lib";
-import { OverviewSkeleton } from "../_components/skeletons/page-skeletons";
-import { pageMetadata } from "../_components/layout/sidebar.config";
+import {
+  AdminPage,
+  AdminTable,
+  LoadError,
+  PageSkeleton,
+  Panel,
+  PanelBody,
+  PanelHeader,
+  Pill,
+  date,
+  dateTime,
+  money,
+  number,
+  type AdminTableColumn,
+} from "@/components/admin-ui";
+import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
+import type { LastSignIn } from "../sellers/[id]/seller-facts.lib";
+import { localizedText } from "../stores/stores.lib";
+import { getTeamSignIns } from "./team-sign-ins.server";
 
 export const metadata = pageMetadata("/settings");
 export const instant = true;
@@ -20,7 +33,7 @@ export const instant = true;
 const TEAM_COLUMNS: AdminTableColumn[] = [
   { id: "name", header: "Admin", sortable: true },
   { id: "status", header: "Status", sortable: true },
-  { id: "lastLoginAt", header: "Last sign-in", sortable: true, descFirst: true },
+  { id: "lastSignIn", header: "Last sign-in", sortable: true, descFirst: true },
   { id: "createdAt", header: "Added", sortable: true, descFirst: true },
 ];
 
@@ -71,126 +84,153 @@ function serviceStatus() {
  */
 export default function SettingsPage() {
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Settings</h1>
-        <p className="text-sm text-muted-foreground">
-          Your account, the admin team and the rules every seller is on. Plans, the fee and the trial are set in code
-          (PLAN.md §13), so they are shown here, not edited.
-        </p>
-      </div>
-      <Suspense fallback={<OverviewSkeleton />}>
+    <AdminPage
+      width="narrow"
+      title={menuPage("/settings").title}
+      description="Your account, the admin team and the rules every seller is on. Plans, the fee and the trial are set in code, so they are shown here, not edited."
+    >
+      <Suspense fallback={<PageSkeleton kind="form" />}>
         <SettingsContent />
       </Suspense>
-    </div>
+    </AdminPage>
   );
 }
+
+function Facts({ facts }: { facts: [string, ReactNode][] }) {
+  return (
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2 text-sm">
+      {facts.map(([label, value]) => (
+        <div key={label} className="contents">
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd dir="auto" className="min-w-0 text-left [overflow-wrap:anywhere]">
+            {value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+const LINK = "font-medium text-primary-ink hover:underline";
+const egp = (piastres: number) => money(piastres / 100);
+const signInText = (signIn: LastSignIn | undefined) =>
+  signIn?.state === "known" ? dateTime(signIn.at) : signIn?.state === "never" ? "Never" : "Unknown";
 
 async function SettingsContent() {
   const me = await getCurrentAdminUser();
   let data: AdminPlatformSettings;
+  let billingLive: boolean;
   try {
     data = await getPlatformSettingsForAdmin();
+    ({ billingLive } = await getBillingState());
   } catch (error) {
     logServerError("admin", "settings load failed", {}, error);
-    return <p className="text-sm text-destructive">Settings could not be loaded. Try again.</p>;
+    return <LoadError message="Settings could not be loaded." />;
   }
-  const services = serviceStatus();
-  const fee = STANDARD_FEE_MIN_PIASTRES / 100;
-  const { billingLive } = await getBillingState();
+  const signIns = await getTeamSignIns();
+  const fee = egp(STANDARD_FEE_MIN_PIASTRES);
 
   return (
-    <div className="space-y-6">
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Your account</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-              <dt className="text-muted-foreground">Name</dt>
-              <dd>{me.fullName?.trim() || "—"}</dd>
-              <dt className="text-muted-foreground">Email</dt>
-              <dd className="break-all" dir="ltr">
-                {me.email}
-              </dd>
-              <dt className="text-muted-foreground">Role</dt>
-              <dd className="capitalize">{me.role.replace(/_/g, " ")}</dd>
-              <dt className="text-muted-foreground">Member since</dt>
-              <dd>{formatAdminDate(me.createdAt)}</dd>
-            </dl>
-          </CardContent>
-        </Card>
+    <>
+      <Panel>
+        <PanelHeader title="Your account" description="The admin you are signed in as." />
+        <PanelBody>
+          <Facts
+            facts={[
+              ["Name", me.fullName?.trim() || "—"],
+              ["Email", me.email],
+              ["Role", <span key="role" className="capitalize">{me.role.replaceAll("_", " ")}</span>],
+              ["Member since", date(me.createdAt)],
+            ]}
+          />
+        </PanelBody>
+      </Panel>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Seller fee</CardTitle>
-            <CardDescription>
-              {billingLive ? "Taken from the store wallet when an order is placed." : "Taken from the store wallet when an order is delivered."}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-              <dt className="text-muted-foreground">Fee</dt>
-              <dd>
-                {billingLive
-                  ? `EGP ${fee.toLocaleString()} per seller per order on Free, none on Basic or Pro (EGP ${BASIC_MONTHLY_PIASTRES / 100} and EGP ${PRO_MONTHLY_PIASTRES / 100} a month)`
-                  : `EGP ${fee.toLocaleString()} per seller per delivered order, shipping excluded`}
-              </dd>
-              <dt className="text-muted-foreground">Free trial</dt>
-              <dd>
-                {billingLive ? `None; every seller tops up at least EGP ${TOP_UP_MIN_PIASTRES / 100} within 3 days` : `${FEE_TRIAL_DAYS} days from the seller's first store`}
-              </dd>
-              <dt className="text-muted-foreground">Wallets</dt>
-              <dd>
-                <Link href="/wallets" className="hover:underline">
-                  Store wallets
-                </Link>{" "}
-                ·{" "}
-                <Link href="/store-top-ups" className="hover:underline">
-                  Top-ups
-                </Link>
-              </dd>
-            </dl>
-          </CardContent>
-        </Card>
+      <Panel>
+        <PanelHeader title="Admin team" description="Everyone who can open this admin." />
+        <PanelBody className="px-0 pt-2 pb-3 sm:px-2">
+          <AdminTable
+            columns={TEAM_COLUMNS}
+            defaultSort={{ id: "createdAt", desc: false }}
+            emptyMessage="No admins."
+            rows={data.team.map((admin) => {
+              const signIn = signIns.get(admin.id);
+              const status = admin.isSuspended ? "Suspended" : admin.isVerified ? "Active" : "Not verified";
+              return {
+                id: admin.id,
+                sortValues: {
+                  name: admin.fullName || admin.email,
+                  status,
+                  lastSignIn: signIn?.state === "known" ? signIn.at : null,
+                  createdAt: admin.createdAt,
+                },
+                cells: {
+                  name: (
+                    <div className="max-w-64">
+                      <span className="flex items-center gap-2">
+                        <span className="truncate font-medium" title={admin.fullName ?? undefined}>
+                          {admin.fullName || admin.email || "Admin"}
+                        </span>
+                        {admin.id === me.id && <Pill tone="primary">You</Pill>}
+                      </span>
+                      {admin.fullName && admin.email && (
+                        <span className="block truncate text-xs text-muted-foreground" title={admin.email}>
+                          {admin.email}
+                        </span>
+                      )}
+                    </div>
+                  ),
+                  status: <Pill tone={admin.isSuspended ? "danger" : admin.isVerified ? "success" : "warning"}>{status}</Pill>,
+                  lastSignIn: <span className="whitespace-nowrap text-muted-foreground">{signInText(signIn)}</span>,
+                  createdAt: <span className="whitespace-nowrap text-muted-foreground">{date(admin.createdAt)}</span>,
+                },
+              };
+            })}
+          />
+        </PanelBody>
+      </Panel>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Platform</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-              <dt className="text-muted-foreground">Sellers</dt>
-              <dd className="tabular-nums">
-                <Link href="/sellers" className="hover:underline">
-                  {data.counts.sellers.toLocaleString()}
-                </Link>
-              </dd>
-              <dt className="text-muted-foreground">Stores</dt>
-              <dd className="tabular-nums">
-                <Link href="/stores" className="hover:underline">
-                  {data.counts.stores.toLocaleString()}
-                </Link>
-              </dd>
-              <dt className="text-muted-foreground">Templates shown</dt>
-              <dd className="tabular-nums">{data.counts.templates.toLocaleString()}</dd>
-              <dt className="text-muted-foreground">Default template</dt>
-              <dd>{data.defaultTemplate ? localizedText(data.defaultTemplate.name) : "None set"}</dd>
-            </dl>
-          </CardContent>
-        </Card>
-      </div>
+      <Panel>
+        <PanelHeader
+          title="Seller fee"
+          description={billingLive ? "Taken from the store wallet when an order is placed." : "Taken from the store wallet when an order is delivered."}
+        />
+        <PanelBody>
+          <Facts
+            facts={[
+              [
+                "Fee",
+                billingLive
+                  ? `${fee} per seller per order on Free. None on Basic (${egp(BASIC_MONTHLY_PIASTRES)} a month) or Pro (${egp(PRO_MONTHLY_PIASTRES)} a month).`
+                  : `${fee} per seller per delivered order, shipping excluded`,
+              ],
+              [
+                "Free trial",
+                billingLive ? `None. Every seller tops up at least ${egp(TOP_UP_MIN_PIASTRES)} within 3 days.` : `${FEE_TRIAL_DAYS} days from the seller's first store`,
+              ],
+              [
+                "Wallets",
+                <span key="wallets">
+                  <Link href="/wallets" className={LINK}>
+                    Store wallets
+                  </Link>{" "}
+                  ·{" "}
+                  <Link href="/store-top-ups" className={LINK}>
+                    Top-ups
+                  </Link>
+                </span>,
+              ],
+            ]}
+          />
+        </PanelBody>
+      </Panel>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Seller plans</CardTitle>
-          <CardDescription>
-            New sellers start on {planName(DEFAULT_PLAN)}. A seller&apos;s store
-            limit can be raised on their page (audited).
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+      <Panel>
+        <PanelHeader
+          title="Seller plans"
+          description={`New sellers start on ${planName(DEFAULT_PLAN)}. A seller's store limit can be raised on their page; that is logged.`}
+        />
+        <PanelBody className="px-0 pt-2 pb-3 sm:px-2">
           <AdminTable
             columns={PLAN_COLUMNS}
             rows={(Object.keys(PLANS) as PlanId[]).map((id) => {
@@ -200,119 +240,58 @@ async function SettingsContent() {
                 id,
                 cells: {
                   plan: (
-                    <span className="font-medium">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
                       {planName(id)}
-                      {id === DEFAULT_PLAN && (
-                        <Badge variant="outline" className="ml-2 font-normal">
-                          Default
-                        </Badge>
-                      )}
+                      {id === DEFAULT_PLAN && <Pill>Default</Pill>}
                     </span>
                   ),
-                  maxStores: <span className="tabular-nums">{plan.maxStores}</span>,
-                  aiCredits: <span className="tabular-nums">{aiCreditsMonthlyShown(id)}</span>,
-                  emails: <span className="tabular-nums">{plan.emailsMonthly.toLocaleString()}</span>,
-                  features: (
-                    <div className="flex flex-wrap gap-1">
-                      {features.length
-                        ? features.map(([key, label]) => (
-                            <Badge key={key} variant="secondary" className="font-normal">
-                              {label}
-                            </Badge>
-                          ))
-                        : "—"}
-                    </div>
-                  ),
+                  maxStores: number(plan.maxStores),
+                  aiCredits: number(aiCreditsMonthlyShown(id)),
+                  emails: number(plan.emailsMonthly),
+                  features: <span className="block text-xs whitespace-normal text-muted-foreground">{features.map(([, label]) => label).join(", ") || "—"}</span>,
                 },
               };
             })}
           />
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Admin team</CardTitle>
-          <CardDescription>Users with access to this admin app.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <AdminTable
-            columns={TEAM_COLUMNS}
-            defaultSort={{ id: "createdAt", desc: false }}
-            emptyMessage="No admins."
-            rows={data.team.map((admin) => ({
-              id: admin.id,
-              sortValues: {
-                name: admin.fullName || admin.email,
-                status: admin.isSuspended ? 0 : admin.isVerified ? 2 : 1,
-                lastLoginAt: admin.lastLoginAt,
-                createdAt: admin.createdAt,
-              },
-              cells: {
-                name: (
-                  <div>
-                    <div className="font-medium">
-                      {admin.fullName || admin.email || "Admin"}
-                      {admin.id === me.id && (
-                        <Badge variant="outline" className="ml-2 font-normal">
-                          You
-                        </Badge>
-                      )}
-                    </div>
-                    {admin.fullName && admin.email && (
-                      <div className="text-xs text-muted-foreground" dir="ltr">
-                        {admin.email}
-                      </div>
-                    )}
-                  </div>
-                ),
-                status: (
-                  <Badge variant="outline" className="font-normal">
-                    {admin.isSuspended ? "Suspended" : admin.isVerified ? "Active" : "Not verified"}
-                  </Badge>
-                ),
-                lastLoginAt: <span className="text-sm text-muted-foreground">{formatAdminDate(admin.lastLoginAt)}</span>,
-                createdAt: <span className="text-sm text-muted-foreground">{formatAdminDate(admin.createdAt)}</span>,
-              },
-            }))}
+      <Panel>
+        <PanelHeader title="Platform" description="What Tallaby has today." />
+        <PanelBody>
+          <Facts
+            facts={[
+              ["Sellers", <Link key="sellers" href="/sellers" className={LINK}>{number(data.counts.sellers)}</Link>],
+              ["Stores", <Link key="stores" href="/stores" className={LINK}>{number(data.counts.stores)}</Link>],
+              ["Templates shown", number(data.counts.templates)],
+              ["Default template", data.defaultTemplate ? localizedText(data.defaultTemplate.name) : "None set"],
+            ]}
           />
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Connected services</CardTitle>
-          <CardDescription>Whether each service this app needs is configured. Secret values are never shown.</CardDescription>
-        </CardHeader>
-        <CardContent>
+      <Panel>
+        <PanelHeader title="Connected services" description="Whether each service this app needs is set. Secret values are never shown." />
+        <PanelBody>
           <ul className="divide-y text-sm">
-            {services.map((service) => (
-              <li key={service.name} className="flex flex-wrap items-start justify-between gap-2 py-2.5">
-                <div>
-                  <div className="font-medium">{service.name}</div>
-                  <div className="text-xs text-muted-foreground">{service.detail}</div>
+            {serviceStatus().map((service) => (
+              <li key={service.name} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                <div className="min-w-0">
+                  <p className="font-medium">{service.name}</p>
+                  <p className="text-xs text-muted-foreground">{service.detail}</p>
                   {service.urls?.map((url) => (
-                    <div key={url} className="font-mono text-xs text-muted-foreground" dir="ltr">
+                    <p key={url} className="font-mono text-xs [overflow-wrap:anywhere] text-muted-foreground" dir="ltr">
                       {url}
-                    </div>
+                    </p>
                   ))}
                 </div>
-                <Badge
-                  variant="outline"
-                  className={
-                    service.ok
-                      ? "border-green-200 bg-green-100 font-normal text-green-900"
-                      : "border-amber-200 bg-amber-100 font-normal text-amber-900"
-                  }
-                >
-                  {service.ok ? "Configured" : "Not set"}
-                </Badge>
+                <Pill tone={service.ok ? "success" : "warning"}>{service.ok ? "Set" : "Not set"}</Pill>
               </li>
             ))}
           </ul>
-        </CardContent>
-      </Card>
-    </div>
+        </PanelBody>
+      </Panel>
+    </>
   );
 }
 

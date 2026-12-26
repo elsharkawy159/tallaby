@@ -1,56 +1,47 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { useState } from "react";
 import { billingSettingsSchema } from "@workspace/lib/admin";
-import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
+import { FormAction, SaveBar } from "@/components/admin-ui";
 import { updateBillingSettingsAction } from "./billing.server";
 
-export function BillingSettingsForm({ rateOverride }: { rateOverride: number | null }) {
-  const router = useRouter();
+/** The fixed exchange rate; empty uses the latest fetched one. */
+export function BillingSettingsForm({ rateOverride, note }: { rateOverride: number | null; note?: React.ReactNode }) {
   const [rate, setRate] = useState(rateOverride === null ? "" : String(rateOverride));
-  const [pending, startTransition] = useTransition();
-
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault();
-    const input = {
-      rateOverride: rate.trim() === "" ? null : Number(rate),
-    };
-    const parsed = billingSettingsSchema.safeParse(input);
-    if (!parsed.success) {
-      toast.error("Check the fixed rate (10 to 500).");
-      return;
-    }
-    startTransition(async () => {
-      const result = await updateBillingSettingsAction(parsed.data);
-      if (result.success) {
-        toast.success(result.message);
-        router.refresh();
-      } else {
-        toast.error(result.error);
-      }
-    });
-  };
+  const parsed = billingSettingsSchema.safeParse({ rateOverride: rate.trim() === "" ? null : Number(rate) });
+  const next = parsed.success ? parsed.data.rateOverride : undefined;
+  const dirty = next !== rateOverride;
 
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <div className="space-y-1.5">
-        <Label htmlFor="billing-rate">Fixed rate, EGP per USD (optional)</Label>
+    <>
+      <div className="max-w-sm space-y-1.5 px-4 pb-5 sm:px-5">
+        <Label htmlFor="billing-rate">Fixed rate, EGP for $1 (optional)</Label>
         <Input
           id="billing-rate"
           inputMode="decimal"
-          placeholder="Empty = use the latest fetched rate"
+          placeholder="Empty = the latest fetched rate"
           value={rate}
+          aria-invalid={!parsed.success}
           onChange={(event) => setRate(event.target.value)}
         />
-        <p className="text-xs text-muted-foreground">Replaces the fetched rate until you clear it. Only the AI cost estimates and tallaby.com read it.</p>
+        <p className={parsed.success ? "text-xs text-muted-foreground" : "text-xs text-destructive-foreground"}>
+          {parsed.success ? "Replaces the fetched rate until you clear it." : "A number from 10 to 500, or empty."}
+        </p>
       </div>
-      <Button type="submit" disabled={pending}>
-        {pending ? "Saving…" : "Save settings"}
-      </Button>
-    </form>
+      <SaveBar dirty={dirty} note={note}>
+        <FormAction
+          label="Save rate"
+          variant="default"
+          size="default"
+          disabled={!dirty || !parsed.success}
+          title={next == null ? "Go back to the fetched rate?" : `Use $1 = ${next} EGP?`}
+          description="Visitors see it in the dollar figures on tallaby.com, and Admin uses it for AI costs. No seller's price or balance changes."
+          confirmLabel="Save"
+          run={() => updateBillingSettingsAction({ rateOverride: next })}
+        />
+      </SaveBar>
+    </>
   );
 }
