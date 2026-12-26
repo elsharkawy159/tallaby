@@ -50,7 +50,11 @@ Keep claims **product-level and true for any store**: what the products are, wha
 - Same for «لوك»، «ستايل»، «كولكشن»، «سكين كير»، «جيمنج»، «أوفر سايز»: write «إطلالة»، «تصميم»، «مجموعة»، «العناية بالبشرة»، «ألعاب الفيديو»، «مقاس واسع».
 - **Brand, tool and size names stay in Latin script** as `content-writer` says (USB-C, Bluetooth, S–XXL, SPF 50); don't write them in Arabic letters. A demo store's own name may be an Arabic word with its Latin transliteration on the English side («حِلّة / Hella»).
 
-## 6. Length and order
+## 6. Flagship themes: name the thing
+
+Headings are very large, so they carry the page: 2 to 4 words about the product, the way the trade itself would paint them on a wall. «برجر يملأ يدك» / "Burgers worth both hands", «فاكهة في زجاجة» / "Fruit in a bottle". Not «مرحبًا بكم»، «تسوّق أحدث المنتجات» or anything another trade could say. No line that only praises the page ("clear details for every product"): cut it.
+
+## 7. Length and order
 
 - **Hero title ≤ 6 words** in each language (`EDITION_LIMITS.heroTitleWords`, enforced by `validateEdition`). Aim for 3–5.
 - Lines (sublines, promise lines, card text) short: about 14 words at most, one idea each. Exactly 3 announcement lines and 4 promises in a pack (a look shows the ones it has room for).

@@ -7,6 +7,8 @@ description: Source of truth for Tallaby (طلبي) storefront templates and sec
 
 A **template** is a whole starting site (header, footer, home, about, contact, FAQ and the product page) that a seller picks in the gallery.
 
+**New themes are flagship themes (owner, 2026-12-26, ROADMAP F-179): fewer, premium, each with its own Liquid sections built on one real place of its trade. Read [references/flagship-themes.md](references/flagship-themes.md) before anything else; where it differs from the rules below (home order, "never by forking", the library products grid), it wins for those themes.**
+
 **Every section is a Liquid kit section (owner, 2026-12-15, ROADMAP F-146, `CLAUDE.md` rule 17).** Every website section is a Liquid kit section (`templates/kit`, library entries in `templates/kit/library`); element trees stay only to render and edit sections stores already have and templates not yet converted (F-143l). Never add a new `defineDesign`. The Add panel's sections are **library entries**: presets (settings + blocks) of one kit section, with ids pinned in `EXPECTED_ENTRIES` (`templates/kit/library/library.test.ts`) and never renamed. See the "Library" section of `templates/kit/README.md`.
 
 **Niche templates are Liquid themes (owner, 2026-12-13).** They are built on the shared kit in `packages/store-sections/src/templates/kit` (see its `README.md` and `docs/superpowers/specs/2026-12-13-liquid-niche-templates-design.md`): kit sections take everything through schema settings, and a template changes them by settings and tokens, never by forking. Element trees (`defineDesign`, a `custom-section` whose root is a `section` node) remain only in Tallaby Classic (until its conversion) and the existing library designs, which stay to render and edit what stores already have.
@@ -37,6 +39,7 @@ Ready templates with no card screenshot yet: `furniture-luxe`, `mafrash`, `rokn`
 - **Tallaby Classic** (`tallaby-classic`, `DEFAULT_TEMPLATE`) is the default starting site, not a niche template. Changing its design needs the owner's approval (`CLAUDE.md` rule 12).
 - **Simple boutique looks wanted** (owner, 2026-11-16): the owner likes romana.tallaby.com and janelle-eg.com because they are very simple (split hero, one products grid, founder story, brand-colour header and footer). Future templates should include some like them, for small one-line brands. Recipe and limits: references/simple-boutique.md.
 - **Landing themes** (owner, 2026-12-05, ROADMAP F-132): one-product home pages in Liquid, a separate kind (a niche may have one store theme and one landing theme), with **sample** reviews, stars and numbers allowed in settings labelled "(sample)". Many more are planned; every one follows references/landing-pages.md, which overrides the store-theme home order and the "no fake facts" bar for these themes only.
+- **Fewer but premium** (owner, 2026-12-26): a weak theme is replaced by a flagship one, never joined by one more like it. When a theme is not good enough to charge for, redesign it or retire it.
 - **No offers.** Templates carry no promotion, bundle or discount-only section and no coupon, sale or "% off" copy (`templates/no-discounts.ts`, `OFFER_COPY`). Product-card discount badges stay (bound to the product's own compare-at price).
 
 ## Quality bar (every template)
@@ -75,6 +78,7 @@ It shoots Arabic and English, desktop (1280 px, stored 600 px wide) and phone (4
 
 | File | Read it when |
 |---|---|
+| [references/flagship-themes.md](references/flagship-themes.md) | **Building or redesigning any theme since 2026-12-26**: concept, colour world, own sections, cut-outs, pictures, checks, release |
 | [references/niches.md](references/niches.md) | Mapping industries → niches → templates, statuses, adding a niche, matching a store to its niche |
 | [references/design-system.md](references/design-system.md) | Choosing or checking a template's palette, fonts, radius, container, product stage, dark pages, motion; contrast rules |
 | [references/photos.md](references/photos.md) | Ordering, checking, naming, uploading or wiring template photos |

@@ -2,6 +2,8 @@
 
 **`docs/systems/editions-photos.md` is the only source of template photos** (owner, 2026-11-12). Every photo is generated in ChatGPT from a prompt in that file and checked by eye. No new Pexels or other stock photo goes into a template; a Pexels photo already in a template stays only until its generated replacement arrives. A slot with no prompt gets its prompt added to that file first, then waits for the image. That file also holds the master prompts, every niche's list and the live status, so read it fresh; this page only summarises the rules.
 
+**Flagship themes (2026-12-26)** make their own pictures with Codex (`scripts/flagship-art.mjs`: 2x2 packshot sheets, transparent cut-outs, scenes) and reuse the inbox first; see [flagship-themes.md](flagship-themes.md) "Pictures". The rules for every image below hold for them too, with one addition: animals are fine for a pet shop.
+
 ## The essential set per niche
 
 Make the essential set first (owner, 2026-11-15); everything else is "Later (optional)" in that file.

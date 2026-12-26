@@ -1,6 +1,6 @@
 ---
 name: pexels-photo-curator
-description: Finds and verifies Pexels photos (and a video) for one niche's three templates. It returns a checked list of Pexels IDs per slot (hero, about, category tiles, products per category), with no people, no logos and no duplicates. Read-only on the repo. Run it before niche-template-builder.
+description: RETIRED since 2026-11-12, do not use. No stock photos go into themes; pictures are made with flagship-art.mjs (store-templates skill, references/flagship-themes.md).
 model: sonnet
 tools: WebFetch, Bash, Read, Write, Glob, Grep
 ---

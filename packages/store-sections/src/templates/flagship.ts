@@ -1,0 +1,24 @@
+/**
+ * The flagship themes (ROADMAP F-179), with the niche each is for and the
+ * weaker theme it replaces when it is released. Built, not released: none is
+ * in `CODE_TEMPLATES` until its pictures are uploaded. No React here.
+ */
+import type { Localized } from "../core/types";
+import { L } from "../designs/_kit";
+import { RASHFA } from "./rashfa";
+import { SHOALA } from "./shoala";
+import type { TemplateDefinition } from "./types";
+
+export type FlagshipTheme = {
+  theme: TemplateDefinition;
+  /** A `NICHES` id, or the id `newNiche` gets there at the release. */
+  niche: string;
+  newNiche?: { industry: string; name: Localized };
+  /** The `CODE_TEMPLATES` key that leaves the gallery when this one enters it. */
+  replaces?: string;
+};
+
+export const FLAGSHIP_THEMES: readonly FlagshipTheme[] = [
+  { theme: SHOALA, niche: "fast-food", replaces: "sizzle" },
+  { theme: RASHFA, niche: "juices-drinks", newNiche: { industry: "food", name: L("عصائر ومشروبات", "Juices & drinks") } },
+];
