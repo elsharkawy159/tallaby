@@ -5,6 +5,7 @@
  */
 import type { Localized } from "../core/types";
 import { L } from "../designs/_kit";
+import { ALEEF } from "./aleef";
 import { BAKKAL } from "./bakkal";
 import { BALSAM } from "./balsam";
 import { MAZAG } from "./mazag";
@@ -31,4 +32,5 @@ export const FLAGSHIP_THEMES: readonly FlagshipTheme[] = [
   { theme: BALSAM, niche: "pharmacy-care", replaces: "ward" },
   { theme: TAAQA, niche: "vitamins-supplements", replaces: "nada" },
   { theme: SUKKAR, niche: "chocolate-cakes", replaces: "roast" },
+  { theme: ALEEF, niche: "pet-food", replaces: "grocery-warm" },
 ];
