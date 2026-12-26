@@ -905,7 +905,7 @@ Ihsan Abdel Quddous St , Heliopolis, Cairo
 
 - **From → to:** Seller → Shopper
 - **Where:** Dashboard › Orders: the WhatsApp button when the order has no confirm or details message.
-- **Source:** `apps/dashboard/app/[locale]/(main)/orders/order-details-dialog.client.tsx:380`
+- **Source:** `apps/dashboard/app/[locale]/(main)/orders/order-details-dialog.client.tsx:381`
 
 Arabic:
 
@@ -957,7 +957,7 @@ The link works once and expires on 15 December 2026.
 
 - **From → to:** Seller → Shopper
 - **Where:** Dashboard › Orders › New order: after creating an order link, “Send on WhatsApp”.
-- **Source:** `apps/dashboard/app/[locale]/(main)/orders/new/manual-order.client.tsx:187`
+- **Source:** `apps/dashboard/app/[locale]/(main)/orders/new/manual-order.client.tsx:188`
 - **Note:** Text from `manualOrder.linkMessage` in the dashboard's messages files.
 
 Arabic:
@@ -1001,7 +1001,7 @@ You can complete your order here: https://rose-shop.tallaby.com/cart
 
 - **From → to:** Shopper → Seller
 - **Where:** Store website › thank-you page after checkout: the WhatsApp button to the store.
-- **Source:** `packages/lib/src/stores/checkout-form.lib.ts:224`
+- **Source:** `packages/lib/src/stores/checkout-form.lib.ts:228`
 
 Arabic:
 
@@ -1060,7 +1060,7 @@ Check out Stainless travel mug https://rose-shop.tallaby.com/products/travel-mug
 
 - **From → to:** Seller → Anyone
 - **Where:** Dashboard › Marketing › Catalog: “Share on WhatsApp” after creating a catalog link.
-- **Source:** `apps/dashboard/app/[locale]/(main)/marketing/catalog/catalog-share.client.tsx:203`
+- **Source:** `apps/dashboard/app/[locale]/(main)/marketing/catalog/catalog-share.client.tsx:204`
 - **Note:** The catalog's title when it has one, else this default.
 
 Arabic:
@@ -1082,7 +1082,7 @@ https://rose-shop.tallaby.com/catalog/sample-token
 
 - **From → to:** Seller → Anyone
 - **Where:** Dashboard › AI Store Builder: the done card's WhatsApp share.
-- **Source:** `apps/dashboard/app/[locale]/(builder)/ai-builder/_components/done-card.client.tsx:129`
+- **Source:** `apps/dashboard/app/[locale]/(builder)/ai-builder/_components/done-card.client.tsx:130`
 
 Arabic:
 
@@ -1187,7 +1187,7 @@ Hi, I'd like a custom theme for my store "Rose Shop" on Tallaby.
 
 - **From → to:** Seller → Tallaby support
 - **Where:** Dashboard › Earn: the withdraw card's WhatsApp link.
-- **Source:** `apps/dashboard/app/[locale]/(main)/earn/earn.data.tsx:106`
+- **Source:** `apps/dashboard/app/[locale]/(main)/earn/earn.data.tsx:108`
 
 Arabic:
 
@@ -1206,7 +1206,7 @@ Hi, I have a question about my Tallaby affiliate commission.
 
 - **From → to:** Seller → Tallaby support
 - **Where:** Dashboard › Tallaby Mate: “Ask on WhatsApp” under an answer (the question, max 500 characters).
-- **Source:** `apps/dashboard/components/mate/mate-messages.client.tsx:101`
+- **Source:** `apps/dashboard/components/mate/mate-messages.client.tsx:181`
 
 Arabic:
 
@@ -1225,7 +1225,7 @@ Hi, I have a question about my Tallaby dashboard: How do I add a coupon?
 
 - **From → to:** Admin (Tallaby team) → Seller
 - **Where:** Admin › Sellers: the WhatsApp button on the list and the seller page, and the sellers export link.
-- **Source:** `apps/admin/app/(dashboard)/sellers/seller-message.lib.ts:208`
+- **Source:** `apps/admin/app/(dashboard)/sellers/seller-message.lib.ts:209`
 - **Note:** Arabic only, in the seller's dialect (from the store currency or phone). The greeting follows the Cairo hour (صباح الخير before noon). A seller whose stores are offline for billing gets the offline ending with the wallet link; everyone else gets the follow-up.
 
 Arabic:
@@ -1299,7 +1299,7 @@ No English version.
 
 - **From → to:** Admin (Tallaby team) → Seller
 - **Where:** Admin › Sellers: used when the follow-up message above could not be built.
-- **Source:** `apps/admin/app/(dashboard)/sellers/sellers.lib.ts:187`
+- **Source:** `apps/admin/app/(dashboard)/sellers/sellers.lib.ts:32`
 
 Arabic:
 
@@ -1346,12 +1346,12 @@ No English version.
 
 - **From → to:** Admin (Tallaby team) → Shopper
 - **Where:** Admin › Pending carts: the cart's WhatsApp reminder button.
-- **Source:** `apps/admin/app/(dashboard)/pending-carts/pending-carts.lib.ts:66`
+- **Source:** `apps/admin/app/(dashboard)/pending-carts/pending-carts.lib.ts:49`
 - **Note:** Shown as its source code: the module imports app-only paths, so the generator can't run it. Arabic only.
 
 ```ts
 export const buildCartReminderMessage = (cart: PendingCart): string => {
-  const firstName = cart.user?.fullName?.trim().split(/\s+/)[0];
+  const firstName = cartName(cart)?.split(/\s+/)[0];
   const greeting = firstName ? `أهلاً ${firstName}` : "أهلاً بيك";
 
   const activeItems = cart.items.filter((item) => !item.savedForLater);
