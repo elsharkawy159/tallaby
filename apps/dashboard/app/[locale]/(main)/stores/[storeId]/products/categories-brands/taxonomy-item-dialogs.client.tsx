@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ArrowLeft, Check, LoaderCircle, Plus, Search } from "lucide-react";
 
+import { cleanCategoryPageText, type CategoryPageText } from "@workspace/lib/store-sites/category-page-text";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
@@ -16,6 +17,7 @@ import { addTaxonomyItem, searchTaxonomyPack, updateTaxonomyItem } from "./categ
 import { TAXONOMY_NAME_MAX, type PackSuggestion, type SellerTaxonomyItem, type TaxonomyKind } from "./categories-brands.dto";
 import { taxonomyLabel, taxonomyNameKey } from "./categories-brands.lib";
 import { CategoryPicker } from "./category-picker.client";
+import { CategoryTextFields } from "./category-text-fields.client";
 import { categoryChoices, legalParents } from "./category-tree-view.lib";
 import { ImageField, ItemImage, TAXONOMY_KEY, useTaxonomyError } from "./taxonomy-parts.client";
 import { useProductStoreId } from "../_components/product-store.client";
@@ -263,11 +265,11 @@ type EditItemProps = {
   item: SellerTaxonomyItem;
   items: SellerTaxonomyItem[];
   onClose: () => void;
-  /** `parentId` only when it changed. */
-  onSaved: (patch: { id: string; name: string; nameAr: string | null; image: string | null; parentId?: string | null }) => void;
+  /** `parentId` and `pageText` only when they changed. */
+  onSaved: (patch: { id: string; name: string; nameAr: string | null; image: string | null; parentId?: string | null; pageText?: CategoryPageText }) => void;
 };
 
-/** Rename an item, set or remove its image and (categories) put it inside another. */
+/** Rename an item, set or remove its image and (categories) put it inside another and write its page's texts. */
 export function EditItemDialog({ item, ...props }: Omit<EditItemProps, "item"> & { item: SellerTaxonomyItem | null }) {
   return (
     <Dialog open={!!item} onOpenChange={(open) => !open && props.onClose()}>
@@ -280,6 +282,7 @@ function EditItemForm({ kind, item, items, onClose, onSaved }: EditItemProps) {
   const t = useTranslations("categoriesBrands");
   const showError = useTaxonomyError(kind);
   const [values, setValues] = useState({ name: item.name, nameAr: item.nameAr ?? "", image: item.image, parentId: item.parentId });
+  const [pageText, setPageText] = useState<CategoryPageText>(item.pageText ?? {});
   const [uploading, setUploading] = useState(false);
   const [isPending, startTransition] = useTransition();
   const storeId = useProductStoreId();
@@ -289,12 +292,15 @@ function EditItemForm({ kind, item, items, onClose, onSaved }: EditItemProps) {
     const imageChanged = values.image !== item.image;
     // Likewise its place: sent only when it changed (a move puts it last there).
     const parentChanged = kind === "category" && values.parentId !== item.parentId;
+    const texts = cleanCategoryPageText(pageText);
+    const textChanged = kind === "category" && JSON.stringify(texts) !== JSON.stringify(cleanCategoryPageText(item.pageText));
     startTransition(async () => {
       const result = await updateTaxonomyItem(storeId, kind, item.id, {
         name: values.name,
         nameAr: values.nameAr,
         ...(imageChanged ? { image: values.image } : {}),
         ...(parentChanged ? { parentId: values.parentId } : {}),
+        ...(textChanged ? { pageText: texts } : {}),
       });
       if (!result.success) return showError(result.error);
       onSaved({
@@ -303,6 +309,7 @@ function EditItemForm({ kind, item, items, onClose, onSaved }: EditItemProps) {
         nameAr: values.nameAr.trim() || null,
         image: values.image,
         ...(parentChanged ? { parentId: values.parentId } : {}),
+        ...(textChanged ? { pageText: texts } : {}),
       });
       toast.success(t("saved"));
       onClose();
@@ -358,6 +365,9 @@ function EditItemForm({ kind, item, items, onClose, onSaved }: EditItemProps) {
           onBusyChange={setUploading}
           disabled={isPending}
         />
+        {kind === "category" && (
+          <CategoryTextFields value={pageText} onChange={setPageText} names={{ ar: values.nameAr || values.name, en: values.name }} disabled={isPending} />
+        )}
         <DialogFooter>
           <Button type="submit" className={BUTTON_CLASS} disabled={isPending || uploading || !values.name.trim()}>
             {isPending && <LoaderCircle className="size-4 animate-spin" />}

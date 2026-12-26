@@ -2,7 +2,7 @@
 title: Categories
 description: Sort your Tallaby store's products into categories up to five levels deep, add many at once, and set their order.
 order: 60
-updated: 2026-12-03
+updated: 2026-12-26
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/categories-brands/category-tree.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/categories-brands/category-tree-list.client.tsx
@@ -10,6 +10,7 @@ sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/categories-brands/category-tree.dto.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/categories-brands/categories-brands.dto.ts
   - packages/lib/src/store-sites/category-tree.lib.ts
+  - packages/lib/src/store-sites/category-page-text.lib.ts
 ---
 
 Categories in Tallaby group your store's products the way customers shop. Add them from **Products › Categories**, then choose a category on each product's page. A category can hold others, up to five levels: Men › Shoes › Sneakers.
@@ -53,6 +54,18 @@ To move products out of a category, open its menu and press **Move products**.
 - **Products in a category:** press **Arrange products**, drag them, then press **Save order**.
 
 The order shows on your store right away.
+
+## Describe a category
+
+A category's page can have its own description, and its own title and description on Google.
+
+1. Press the edit button next to the category.
+2. Open **Page description and search**, then choose the language.
+3. Write the **Category description**. It shows under the category name on your store.
+4. Write the **Search title** and **Search description** if you want different words on Google.
+5. Press **Save**.
+
+All three are optional. With no search title, Google gets the category name. With no search description, it gets the category description. Each language shows only on its own pages, so write both if your store has both.
 
 ## Delete a category
 

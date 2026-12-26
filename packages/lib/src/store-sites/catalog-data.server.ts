@@ -152,7 +152,7 @@ export async function storeCategoryGroups(
     ),
     items AS (
       SELECT p.id, p.category_id, p.images, p.average_rating, p.created_at, p.updated_at,
-             spc.id AS spc_id, spc.source_category_id, spc.name AS spc_name, spc.name_ar AS spc_name_ar, spc.translations AS spc_translations,
+             spc.id AS spc_id, spc.source_category_id, spc.name AS spc_name, spc.name_ar AS spc_name_ar, spc.translations AS spc_translations, spc.page_text AS spc_page_text,
              spc.image_url, spc.position, spc.created_at AS spc_created_at, spc.parent_id AS spc_parent_id,
              r.id AS root_id, r.slug AS root_slug, r.name AS root_name, r.name_ar AS root_name_ar
       FROM products p
@@ -168,6 +168,7 @@ export async function storeCategoryGroups(
            coalesce(min(spc_name), min(root_name)) AS name,
            coalesce(min(spc_name_ar), min(root_name_ar)) AS "nameAr",
            (array_agg(spc_translations) FILTER (WHERE spc_translations IS NOT NULL))[1] AS translations,
+           (array_agg(spc_page_text) FILTER (WHERE spc_page_text IS NOT NULL))[1] AS "pageText",
            count(*)::int AS "productCount",
            json_agg(DISTINCT category_id) AS "categoryIds",
            json_agg(id) AS "productIds",
@@ -193,7 +194,7 @@ export async function storeCategoryGroups(
   if (!groups.some((row) => row.parentId)) return shapeStoreCategoryGroups(groups);
   // Nested categories (0171, 0201): the whole list, so one whose products all sit further down is listed too.
   const nodes = await q.execute(sql`
-    SELECT id, parent_id AS "parentId", source_category_id AS "sourceCategoryId", name, name_ar AS "nameAr", translations,
+    SELECT id, parent_id AS "parentId", source_category_id AS "sourceCategoryId", name, name_ar AS "nameAr", translations, page_text AS "pageText",
            image_url AS image, position, extract(epoch FROM created_at)::float8 AS "createdAt"
     FROM seller_product_categories
     WHERE seller_id = ${sellerId} ${catalog?.catalogSplit ? sql`AND store_id = ${catalog.storeId}` : sql``}

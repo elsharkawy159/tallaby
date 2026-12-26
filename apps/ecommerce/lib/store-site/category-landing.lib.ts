@@ -83,6 +83,14 @@ export function listsAllOfMainCategory(categories: readonly CategoryNode[], stat
   return view === CATEGORY_VIEW_ALL || Boolean(state.search || state.brand || state.sort) || state.page > 1 || Boolean(state.filters && shopFilterCount(state.filters));
 }
 
+/**
+ * Whether the page is the category's own landing page, which carries its
+ * description (F-165): its first page, not `view=all` or a narrowed list.
+ */
+export function isCategoryLanding(query: Omit<CatalogState, "sort"> & { all?: boolean }): boolean {
+  return Boolean(query.category) && !query.all && !query.brand && !query.search && query.page <= 1 && !(query.filters && shopFilterCount(query.filters));
+}
+
 /** The categories the page shows instead of products; empty when it lists products. */
 export function landingSubCategories<T extends CategoryNode>(categories: readonly T[], query: { category?: string; all?: boolean }): T[] {
   if (query.all) return [];

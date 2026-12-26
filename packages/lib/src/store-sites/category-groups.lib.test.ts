@@ -121,6 +121,15 @@ describe("shapeStoreCategoryGroups", () => {
     });
   });
 
+  it("gives each category its own page texts, never its parent's, with or without products (F-165)", () => {
+    const pageText = { ar: { description: "وصف" } };
+    const groups = shapeStoreCategoryGroups(
+      [row("wires", 5, ["p2"], { parentId: "rough" }), row("lamps", 6, ["p1"], { pageText: { en: { seoTitle: "Lamps" } } })],
+      [node("rough", 1, null, { pageText })],
+    );
+    expect(groups.map((g) => [g.key, g.pageText])).toEqual([["rough", pageText], ["wires", undefined], ["lamps", { en: { seoTitle: "Lamps" } }]]);
+  });
+
   it("takes the best-rated product photo of the main category and its sub-categories", () => {
     const rows = [
       row("rough", 0, ["p1"], { bestRating: "3.5", bestCreatedAt: 10 }),

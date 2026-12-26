@@ -6,6 +6,7 @@ import { ImageWithFallback } from "@/components/shared/image-with-fallback";
 import { storeQueryHref } from "@/components/store-page/store-products";
 import type { StorefrontCategory } from "@/lib/storefront.server";
 import { CategoryBreadcrumb } from "./category-breadcrumb";
+import { CategoryDescription } from "./category-description";
 import s from "../storefront.module.css";
 
 /**
@@ -53,6 +54,7 @@ export async function SubCategoryGrid({
           <ArrowRight className="size-4 rtl:rotate-180" aria-hidden />
         </Link>
       </div>
+      <CategoryDescription category={category} locale={locale} />
       <nav aria-label={t("subCategoriesLabel")}>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-5 lg:grid-cols-4">
           {subCategories.map((sub) => (

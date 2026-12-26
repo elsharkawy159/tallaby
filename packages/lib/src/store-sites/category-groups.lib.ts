@@ -6,6 +6,7 @@
  * sit further down is still listed. With no parents this returns the
  * SQL rows unchanged, in the same order.
  */
+import type { CategoryPageText } from "./category-page-text.lib";
 import { categoryParents, categoryWithDescendants, flattenCategoryTree } from "./category-tree.lib";
 
 export type StoreCategoryGroup = {
@@ -19,6 +20,8 @@ export type StoreCategoryGroup = {
   nameAr: string | null;
   /** The seller category's names in store languages other than Arabic and English (0210, F-144a); absent for a Tallaby root group. */
   translations?: Record<string, string> | null;
+  /** The seller category's own description and search texts (0221, F-165); absent for a Tallaby root group. */
+  pageText?: CategoryPageText | null;
   /** Its products, plus those of every category inside it. */
   productCount: number;
   /** The Tallaby categories (`products.category_id`) of the products in it (and in its sub-categories). */
@@ -57,7 +60,7 @@ export type CategoryGroupRow = Omit<StoreCategoryGroup, "parentKey" | "childKeys
 };
 
 /** One seller category of the store, with or without products (read only when a row has a parent). */
-export type CategoryNodeRow = Pick<CategoryGroupRow, "parentId" | "sourceCategoryId" | "name" | "nameAr" | "translations" | "position" | "createdAt"> & {
+export type CategoryNodeRow = Pick<CategoryGroupRow, "parentId" | "sourceCategoryId" | "name" | "nameAr" | "translations" | "pageText" | "position" | "createdAt"> & {
   id: string;
   image: string | null;
 };
@@ -92,6 +95,7 @@ function strip(item: CategoryGroupRow, parentKey: string | null, childKeys: stri
     name: item.name,
     nameAr: item.nameAr,
     ...(item.translations && { translations: item.translations }),
+    ...(item.pageText && { pageText: item.pageText }),
     productCount: item.productCount,
     categoryIds: item.categoryIds,
     productIds: item.productIds,
@@ -129,6 +133,7 @@ export function shapeStoreCategoryGroups(rows: readonly CategoryGroupRow[], node
         name: node.name,
         nameAr: node.nameAr,
         ...(node.translations && { translations: node.translations }),
+        ...(node.pageText && { pageText: node.pageText }),
         productCount: 0,
         categoryIds: [],
         productIds: [],

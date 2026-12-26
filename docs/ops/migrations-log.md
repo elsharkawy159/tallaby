@@ -6,6 +6,7 @@ Add new entries to this list, newest first:
 
 ## Entries
 
+- `0221` (**not applied anywhere but a local test database**, 2026-12-26; needs the owner's approval) adds `seller_product_categories.page_text` (jsonb, `'{}'`, a guarded object CHECK): a category page's description and search title/description per language (F-165). Additive, idempotent, no row changes. Apply it BEFORE deploying its code: `storeCategoryGroups` selects the column. Rollback: drop the column after rolling the code back.
 - `0220` (**applied on production 2026-12-26 01:57Z** (owner: "update supabase if needed"; rolled-back dry run first; no staging database); constraint only, no row changes, idempotent, no deploy order) makes `sellers_plan_next_check` allow `free | basic | pro`: production had 0216's first version (`growth`), so moving from Pro down to Basic failed.
 
 Checked on production, read-only, 2026-12-26: `0131`, `0132`, `0133`, `0135` and `0216` **are applied**, whatever the older notes below say. `0216` was applied in its first (Growth) version: the live `sellers_plan_next_check` allowed `free | growth | pro`, not `basic`, until `0220`.

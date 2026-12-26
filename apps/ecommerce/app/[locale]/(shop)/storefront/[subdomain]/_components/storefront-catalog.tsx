@@ -20,11 +20,12 @@ import { crawlRel } from "@/lib/store-seo/crawl-rel.lib";
 import { storeCategoryFilter, type StorefrontCategory } from "@/lib/storefront.server";
 import type { StoreCategoryFilter } from "@workspace/lib/store-sites/catalog-data";
 import { readCatalogPage } from "@/lib/store-site/catalog-page.server";
-import { CATEGORY_VIEW_ALL, categoryChips } from "@/lib/store-site/category-landing.lib";
+import { CATEGORY_VIEW_ALL, categoryChips, isCategoryLanding } from "@/lib/store-site/category-landing.lib";
 import { categoryMoveFilters, shopFilterParams } from "@/lib/store-site/shop-filters.lib";
 import { storeBrandName } from "@/lib/store-site/store-brands.lib";
 import type { StorefrontBrand } from "@/lib/store-site/store-data.server";
 import { CategoryBreadcrumb } from "./category-breadcrumb";
+import { CategoryDescription } from "./category-description";
 import s from "../storefront.module.css";
 
 export async function StorefrontCatalog({
@@ -149,6 +150,7 @@ export async function CatalogHeader({ locale, categories, query, basePath, brand
           </Suspense>
         </div>
       </div>
+      {active && isCategoryLanding(query) && <CategoryDescription category={active} locale={locale} />}
     </>
   );
 }

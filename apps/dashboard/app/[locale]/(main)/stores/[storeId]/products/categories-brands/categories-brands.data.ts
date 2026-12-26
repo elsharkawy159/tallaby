@@ -29,6 +29,7 @@ export async function loadSellerTaxonomyList(scope: TaxonomyScope, kind: Taxonom
         nameAr: sellerProductCategories.nameAr,
         sourceId: sellerProductCategories.sourceCategoryId,
         image: sellerProductCategories.imageUrl,
+        pageText: sellerProductCategories.pageText,
         // Nested sql keeps the table name on outer columns; a no-join select strips it from a bare field (outer-column.test.ts).
         // After the split a product may only use its own store's category (0163 trigger), so the seller filter is enough.
         ownProductCount: sql<number>`${sql`(SELECT count(*)::int FROM ${products} p WHERE p.seller_category_id = ${sellerProductCategories.id} AND p.seller_id = ${sellerId} AND p.deleted_at IS NULL)`}`,

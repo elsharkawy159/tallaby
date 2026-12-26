@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { categoryPageTextSchema, type CategoryPageText } from "@workspace/lib/store-sites/category-page-text";
 
 /** Products › Categories and Products › Brands: the seller's own lists (0068). */
 
@@ -23,6 +24,8 @@ export type SellerTaxonomyItem = {
   productCount: number;
   /** Products in this item alone (what deleting it unlinks). */
   ownProductCount: number;
+  /** The description and search texts of its page (categories only, F-165). */
+  pageText?: CategoryPageText;
 };
 
 /** A slim item for the product form's category picker. */
@@ -83,7 +86,8 @@ export const addTaxonomyItemSchema = z.union([
  */
 export const ensureTaxonomyItemSchema = z.union([z.object({ name }).strict(), z.object({ sourceId: z.uuid() }).strict()]);
 
-export const updateTaxonomyItemSchema = z.object({ name, nameAr: optionalName, image, parentId }).strict();
+/** `pageText` (categories only) replaces the saved texts; left out, they stay. */
+export const updateTaxonomyItemSchema = z.object({ name, nameAr: optionalName, image, parentId, pageText: categoryPageTextSchema.optional() }).strict();
 
 /** The full list of the store's item ids, in the new order. The action checks the kind's own limit. */
 export const reorderTaxonomySchema = z

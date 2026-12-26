@@ -290,16 +290,16 @@ async function loadPackItem(kind: TaxonomyKind, id: string) {
   return row ? { name: cleanTaxonomyName(row.name), nameAr: null, sourceId: id, image: row.image } : null;
 }
 
-/** Rename an item in the store's list, set or remove its image, and (categories) put it in another category or none. */
+/** Rename an item in the store's list, set or remove its image, and (categories) put it in another category or none and write its page's texts. */
 export async function updateTaxonomyItem(storeId: string, kind: TaxonomyKind, id: string, input: unknown): Promise<TaxonomyResult> {
   try {
     const ctx = await requireTaxonomyStore(storeId);
     const { scope } = ctx;
     const parsed = updateTaxonomyItemSchema.safeParse(input);
     if (!isKind(kind) || !parsed.success || typeof id !== "string") return { success: false, error: "invalidInput" };
-    const { image, parentId } = parsed.data;
+    const { image, parentId, pageText } = parsed.data;
     if (!isAllowedImage(image, scope.sellerId)) return { success: false, error: "invalidImage" };
-    if (parentId !== undefined && kind !== "category") return { success: false, error: "invalidInput" };
+    if ((parentId !== undefined || pageText !== undefined) && kind !== "category") return { success: false, error: "invalidInput" };
     const patch = {
       name: cleanTaxonomyName(parsed.data.name),
       nameAr: parsed.data.nameAr ? cleanTaxonomyName(parsed.data.nameAr) : null,
@@ -307,11 +307,12 @@ export async function updateTaxonomyItem(storeId: string, kind: TaxonomyKind, id
     };
     // `parentId` left out keeps its place; null makes it a main category. A move puts it last in its
     // new place, as the client shows it.
+    const textPatch = pageText === undefined ? patch : { ...patch, pageText };
     const categoryPatch =
       parentId === undefined
-        ? patch
+        ? textPatch
         : {
-            ...patch,
+            ...textPatch,
             parentId,
             position: sql<number>`(SELECT coalesce(max(t.position), -1) + 1 FROM ${sellerProductCategories} t WHERE ${aliasedTaxonomyInStore("t", scope)})`,
           };

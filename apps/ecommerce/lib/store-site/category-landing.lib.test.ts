@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categoryChips, categoryRows, categoryTrail, landingSubCategories, listsAllOfMainCategory, subCategoriesOf } from "./category-landing.lib";
+import { categoryChips, categoryRows, categoryTrail, isCategoryLanding, landingSubCategories, listsAllOfMainCategory, subCategoriesOf } from "./category-landing.lib";
 import { NO_SHOP_FILTERS } from "./shop-filters.lib";
 
 const categories = [
@@ -77,6 +77,19 @@ describe("category trail, chips and tiles at any level (F-125)", () => {
     expect(keys(landingSubCategories(tree, { category: "cases" }))).toEqual(["leather"]);
     expect(landingSubCategories(tree, { category: "leather" })).toEqual([]);
     expect(listsAllOfMainCategory(tree, { category: "cases", page: 1 }, "all")).toBe(true);
+  });
+});
+
+describe("isCategoryLanding: the page that carries the category's description (F-165)", () => {
+  it("is a category's first page, however it is sorted", () => {
+    expect(isCategoryLanding({ category: "women", page: 1 })).toBe(true);
+    expect(isCategoryLanding({ page: 1 })).toBe(false);
+  });
+
+  it("is not a narrowed list, a later page or view=all", () => {
+    for (const more of [{ page: 2 }, { page: 1, all: true }, { page: 1, search: "x" }, { page: 1, brand: "b" }, { page: 1, filters: { ...NO_SHOP_FILTERS, stock: true } }])
+      expect(isCategoryLanding({ category: "women", ...more })).toBe(false);
+    expect(isCategoryLanding({ category: "women", page: 1, filters: NO_SHOP_FILTERS })).toBe(true);
   });
 });
 

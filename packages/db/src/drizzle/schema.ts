@@ -1477,6 +1477,8 @@ export const sellerProductCategories = pgTable("seller_product_categories", {
 	position: integer().default(0).notNull(),
 	/** Names in languages other than ar/en (0210, F-144a), e.g. `{ "fr": "Robes" }`; `name` / `name_ar` stay the ar/en source. */
 	translations: jsonb().$type<Record<string, string>>().default({}).notNull(),
+	/** Its page's description and search texts per language (0221, F-165), every key optional; read through `categoryTexts`. */
+	pageText: jsonb("page_text").$type<{ ar?: { description?: string; seoTitle?: string; seoDescription?: string }; en?: { description?: string; seoTitle?: string; seoDescription?: string } }>().default({}).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
@@ -1510,6 +1512,7 @@ export const sellerProductCategories = pgTable("seller_product_categories", {
 		}).onDelete("set null"),
 	check("seller_product_categories_name_check", sql`length(btrim(name)) BETWEEN 1 AND 80`),
 	check("seller_product_categories_translations_check", sql`jsonb_typeof(translations) = 'object'`),
+	check("seller_product_categories_page_text_check", sql`jsonb_typeof(page_text) = 'object'`),
 ]);
 
 /** The seller's own brands (0068); `brands` is only the pack they pick from. */

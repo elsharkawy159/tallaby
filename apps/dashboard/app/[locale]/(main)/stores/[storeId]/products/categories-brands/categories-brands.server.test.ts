@@ -307,6 +307,25 @@ describe("a category inside another (0171, 0201): same store, five levels", () =
     expect(fake.state.sets[2]).not.toHaveProperty("position");
   });
 
+  it("saves a category's page texts cleaned, keeps them when left out, and refuses them for a brand (F-165)", async () => {
+    fake.state.results.update.push([{ id: ITEM }]);
+    const pageText = { ar: { description: " وصف ", seoTitle: "" }, en: { description: " " } };
+    expect(await actions.updateTaxonomyItem(STORE, "category", ITEM, { name: "Wires", pageText })).toEqual({ success: true });
+    expect(fake.state.sets[0]).toMatchObject({ pageText: { ar: { description: "وصف" } } });
+    expect((fake.state.sets[0] as { pageText: object }).pageText).not.toHaveProperty("en");
+    expect(mocks.invalidateStoreProducts).toHaveBeenCalledWith(SELLER_ID, STORE);
+
+    fake.state.results.update.push([{ id: ITEM }]);
+    expect(await actions.updateTaxonomyItem(STORE, "category", ITEM, { name: "Wires" })).toEqual({ success: true });
+    expect(fake.state.sets[1]).not.toHaveProperty("pageText");
+
+    const invalid = { success: false, error: "invalidInput" };
+    const updates = fake.state.calls.length;
+    expect(await actions.updateTaxonomyItem(STORE, "brand", ITEM, { name: "Acme", pageText: {} })).toEqual(invalid);
+    expect(await actions.updateTaxonomyItem(STORE, "category", ITEM, { name: "Wires", pageText: { ar: { description: "x".repeat(601) } } })).toEqual(invalid);
+    expect(fake.state.calls).toHaveLength(updates);
+  });
+
   it("maps the database guard (check violation) to invalidParent and a sibling name clash to duplicate", async () => {
     fake.state.results.select.push([node(PARENT)], [{ total: 0 }]);
     fake.state.results.insert.push(Object.assign(new Error("guard"), { code: "23514" }));

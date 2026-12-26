@@ -2,7 +2,7 @@
 title: الفئات
 description: رتّب منتجات متجرك على طلبي في فئات حتى خمسة مستويات، وأضف قائمة كاملة مرة واحدة، وحدد ترتيبها.
 order: 60
-updated: 2026-12-03
+updated: 2026-12-26
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/categories-brands/category-tree.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/categories-brands/category-tree-list.client.tsx
@@ -10,6 +10,7 @@ sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/categories-brands/category-tree.dto.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/categories-brands/categories-brands.dto.ts
   - packages/lib/src/store-sites/category-tree.lib.ts
+  - packages/lib/src/store-sites/category-page-text.lib.ts
 ---
 
 الفئات في طلبي تجمع منتجات متجرك كما يتسوق عملاؤك. أضفها من **المنتجات › الفئات**، ثم اختر فئة لكل منتج من صفحته. يمكن أن تضم الفئة فئات أخرى، حتى خمسة مستويات: رجالي › أحذية › أحذية رياضية.
@@ -53,6 +54,18 @@ sources:
 - **المنتجات داخل فئة:** اضغط **ترتيب المنتجات**، واسحبها، ثم اضغط **حفظ الترتيب**.
 
 يظهر الترتيب في متجرك فورًا.
+
+## اكتب وصفًا للفئة
+
+يمكن أن يكون لصفحة الفئة وصف خاص بها، وعنوان ووصف خاصان بها في جوجل.
+
+1. اضغط زر التعديل بجانب الفئة.
+2. افتح **وصف الصفحة ومحركات البحث**، ثم اختر اللغة.
+3. اكتب **وصف الفئة**. يظهر تحت اسم الفئة في متجرك.
+4. اكتب **عنوان البحث** و**وصف البحث** إذا أردت كلمات مختلفة في جوجل.
+5. اضغط **حفظ**.
+
+الثلاثة اختيارية. بدون عنوان بحث يُرسل اسم الفئة إلى جوجل، وبدون وصف بحث يُرسل وصف الفئة. كل لغة تظهر في صفحاتها فقط، فاكتب باللغتين إذا كان متجرك باللغتين.
 
 ## احذف فئة
 

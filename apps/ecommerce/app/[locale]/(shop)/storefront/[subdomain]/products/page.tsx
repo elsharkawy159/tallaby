@@ -1,4 +1,5 @@
 import { taxonomyName } from "@workspace/lib/i18n/taxonomy-name";
+import { categoryTexts } from "@workspace/lib/store-sites/category-page-text";
 import type { Metadata } from "next";
 import { knownStorefrontSort } from "@/lib/store-site/featured-sort.lib";
 import { redirect } from "next/navigation";
@@ -18,7 +19,7 @@ import { landingSubCategories, listsAllOfMainCategory } from "@/lib/store-site/c
 import { splitBrandPicks, storeBrandName } from "@/lib/store-site/store-brands.lib";
 import { parseShopFilters } from "@/lib/store-site/shop-filters.lib";
 import { isStoreOfflineForRequest, isSubdomainOfflineForRequest, STORE_OFFLINE_METADATA } from "@/lib/store-site/offline.server";
-import { storeCatalogSeo, storePageMetadata } from "@/lib/store-seo/store-seo.lib";
+import { shareDescription, storeCatalogSeo, storePageMetadata } from "@/lib/store-seo/store-seo.lib";
 import { withSeoLanguages } from "@/lib/storefront-languages.server";
 import { ShopCatalog, type CatalogColumnCount } from "../_components/shop-catalog";
 import { SubCategoryGrid } from "../_components/sub-category-grid";
@@ -51,6 +52,8 @@ export async function generateMetadata({ params, searchParams }: StoreProductsPa
   const [categories, { brand, filters }] = await Promise.all([getStorefrontCategories(store.id, store.storeId), readPicks(store, sp)]);
   const active = categories.find((c) => c.key === one(sp.category));
   const categoryName = active ? taxonomyName(active, locale, store.defaultLocale) : null;
+  // The seller's own search texts for the category (F-165), in this page's language.
+  const texts = categoryTexts(active?.pageText, locale);
   const brandName = brand ? storeBrandName(brand, locale, store.defaultLocale) : null;
   const state = {
     category: active?.key,
@@ -73,11 +76,11 @@ export async function generateMetadata({ params, searchParams }: StoreProductsPa
   // A preview keeps the layout's noindex: the key is only set here when true.
   return storePageMetadata(await withSeoLanguages(store), locale, {
     paths: path,
-    title: categoryName && brandName ? `${brandName} · ${categoryName}` : brandName || categoryName || t("productsHeading"),
+    title: categoryName && brandName ? `${brandName} · ${categoryName}` : brandName || texts.seoTitle || categoryName || t("productsHeading"),
     description: brandName
       ? t("brandMetaDescription", { brand: brandName, store: store.displayName })
       : categoryName
-        ? t("categoryMetaDescription", { category: categoryName, store: store.displayName })
+        ? texts.seoDescription || shareDescription(texts.description) || t("categoryMetaDescription", { category: categoryName, store: store.displayName })
         : t("catalogMetaDescription", { store: store.displayName }),
     image: active?.coverImage ?? (brand?.logoUrl ? getPublicUrl(brand.logoUrl, "sellers") || null : null),
     noindex: noindex || emptyPage,

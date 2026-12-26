@@ -8642,6 +8642,15 @@
     "insideLabel": "Inside",
     "insideNone": "None (main category)",
     "insideHint": "Pick a category to put this one inside it.",
+    "pageText": {
+      "title": "Page description and search",
+      "language": "Text language",
+      "description": "Category description",
+      "descriptionHint": "Shows under the category name on your store.",
+      "seoTitle": "Search title",
+      "seoDescription": "Search description",
+      "emptyHint": "Leave them empty to show the category name and description on Google. Each language shows only on its own pages."
+    },
     "picker": {
       "search": "Search categories",
       "empty": "Nothing matches.",
