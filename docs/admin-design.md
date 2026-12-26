@@ -143,6 +143,14 @@ const { key, period } = await readPeriod(searchParams);
 <LoadError message="The coupons could not be loaded." />
 ```
 
+**`Section`**: a part of a page that loads and fails on its own. Use it instead of `<Suspense>` when a page has several independent parts (Home, Analytics, Wallets › Credits).
+
+```tsx
+<Section key={`stores-${key}`} fallback={<PageSkeleton />} error="The top stores could not be loaded.">
+  <TopStoresSection period={period} />
+</Section>
+```
+
 **`ConfirmAction`**: a button that calls an audited action. With `destructive` it says what will happen and asks first. With `confirm` it asks first too, but the button keeps its `variant`; add `destructive` to make only the dialog's button red.
 
 ```tsx

@@ -1,18 +1,21 @@
 import type { PendingCart } from "./pending-carts.types";
-import { realEmail } from "@workspace/lib/customers";
+import { realEmail, realName } from "@workspace/lib/customers";
 import { getStorefrontBaseUrl } from "../products/products.lib";
 
-export const getCustomerName = (cart: PendingCart): string => {
-  if (!cart.user) return "Unknown customer";
-  return cart.user.fullName?.trim() || "Unknown customer";
-};
+type CartCustomer = Pick<PendingCart, "user" | "fallbackName">;
+
+/** The account's name, else the one on the checkout or the address; never "Guest User". Null when nobody gave one. */
+const cartName = (cart: CartCustomer): string | null => realName(cart.user?.fullName) ?? realName(cart.fallbackName);
+
+export const getCustomerName = (cart: CartCustomer): string =>
+  cartName(cart) ?? (cart.user && !cart.user.isGuest ? "No name" : "Guest");
 
 /** Null for guests, whose made-up `guest_<uid>@temp.local` address can't receive mail. */
 export const getContactEmail = (cart: PendingCart): string | null => realEmail(cart.user?.email);
 
 export const getCustomerInitials = (cart: PendingCart): string => {
-  const name = getCustomerName(cart);
-  if (name === "Unknown customer") return "?";
+  const name = cartName(cart);
+  if (!name) return "?";
   const parts = name.split(" ").filter(Boolean);
   if (parts.length >= 2) {
     return `${parts[0]![0]}${parts[1]![0]}`.toUpperCase();
@@ -36,7 +39,7 @@ export const parseVariantOption = (
   };
 };
 
-/** The phone we'd message: the account phone, else the default address phone. */
+/** The phone we'd message: the account's, else the one on the checkout or the address. */
 export const getCartContactPhone = (cart: PendingCart): string | null =>
   cart.user?.phone?.trim() || cart.fallbackPhone?.trim() || null;
 
@@ -44,7 +47,7 @@ const REMINDER_ITEM_LIMIT = 5;
 
 /** Egyptian-Arabic WhatsApp nudge listing the cart contents. */
 export const buildCartReminderMessage = (cart: PendingCart): string => {
-  const firstName = cart.user?.fullName?.trim().split(/\s+/)[0];
+  const firstName = cartName(cart)?.split(/\s+/)[0];
   const greeting = firstName ? `أهلاً ${firstName}` : "أهلاً بيك";
 
   const activeItems = cart.items.filter((item) => !item.savedForLater);

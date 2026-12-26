@@ -4,7 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Pill, date, dateTime, money, number, time, type DataTableFilter } from "@/components/admin-ui";
 import { DataTableColumnHeader } from "../../_components/data-table/data-table-column-header";
 import { StoreSiteLink } from "../../_components/entity/store-site-link";
-import { getContactEmail, getCustomerName, shortenId } from "../pending-carts.lib";
+import { getCartContactPhone, getContactEmail, getCustomerName, shortenId } from "../pending-carts.lib";
 import type { PendingCart } from "../pending-carts.types";
 
 /** Server-side filters (URL params) for the pending carts table. */
@@ -58,7 +58,7 @@ export function getPendingCartsColumns(onQuickView: (cart: PendingCart) => void)
             {getCustomerName(cart)}
           </span>
           <span className="block truncate text-xs text-muted-foreground">
-            {getContactEmail(cart) ?? cart.user?.phone ?? "No email"}
+            {getContactEmail(cart) ?? getCartContactPhone(cart) ?? "No contact"}
           </span>
           <span className="block text-xs text-muted-foreground">
             {cart.user?.isGuest ? "Guest" : "Registered"}, marketing {cart.user?.receiveMarketingEmails ? "on" : "off"}

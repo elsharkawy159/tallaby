@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { AdminPage, PeriodNav, PeriodRangeLabel, readPeriod, type PeriodSearchParams } from '@/components/admin-ui'
+import { AdminPage, PeriodNav, PeriodRangeLabel, readPeriod, Section, type PeriodSearchParams } from '@/components/admin-ui'
 import { Skeleton } from '@workspace/ui/components/skeleton'
 import { AnalyticsRefreshButton } from './_components/analytics-refresh-button'
 import {
@@ -90,35 +90,35 @@ async function HomeSections ({ searchParams }: PageProps) {
 
   return (
     <>
-      <Suspense fallback={<OverviewSnapshotSkeleton />}>
+      <Section fallback={<OverviewSnapshotSkeleton />} error="The numbers right now could not be loaded.">
         <SnapshotSection />
-      </Suspense>
+      </Section>
 
-      <Suspense key={`kpis-${key}`} fallback={<OverviewKpisSkeleton />}>
+      <Section key={`kpis-${key}`} fallback={<OverviewKpisSkeleton />} error="The numbers of this period could not be loaded.">
         <KpiSection period={period} />
-      </Suspense>
+      </Section>
 
       <section className={SPLIT}>
-        <Suspense key={`trend-${key}`} fallback={<OverviewPanelSkeleton />}>
+        <Section key={`trend-${key}`} fallback={<OverviewPanelSkeleton />} error="The sales chart could not be loaded.">
           <TrendSection period={period} />
-        </Suspense>
-        <Suspense fallback={<OverviewPanelSkeleton />}>
+        </Section>
+        <Section fallback={<OverviewPanelSkeleton />} error="The waiting work could not be loaded.">
           <AttentionSection />
-        </Suspense>
+        </Section>
       </section>
 
       <section className={SPLIT}>
-        <Suspense key={`stores-${key}`} fallback={<OverviewPanelSkeleton height="h-72" />}>
+        <Section key={`stores-${key}`} fallback={<OverviewPanelSkeleton height="h-72" />} error="The top stores could not be loaded.">
           <TopStoresSection period={period} />
-        </Suspense>
-        <Suspense key={`new-${key}`} fallback={<OverviewPanelSkeleton height="h-72" />}>
+        </Section>
+        <Section key={`new-${key}`} fallback={<OverviewPanelSkeleton height="h-72" />} error="The new stores could not be loaded.">
           <NewStoresSection period={period} />
-        </Suspense>
+        </Section>
       </section>
 
-      <Suspense key={`topups-${key}`} fallback={<OverviewPanelSkeleton height="h-24" />}>
+      <Section key={`topups-${key}`} fallback={<OverviewPanelSkeleton height="h-24" />} error="The top-ups could not be loaded.">
         <TopUpsSection period={period} />
-      </Suspense>
+      </Section>
     </>
   )
 }

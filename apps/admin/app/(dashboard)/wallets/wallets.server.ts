@@ -25,7 +25,7 @@ import {
   WALLET_REFERENCE_TYPES,
 } from "@workspace/db/wallet";
 
-import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
+import { getCurrentAdminUser, validateAdminAccess } from "@/lib/auth/admin-auth";
 
 import {
   approvePayoutSchema,
@@ -55,9 +55,9 @@ import type {
 /**
  * Admin wallet administration.
  *
- * Every export starts with `await getCurrentAdminUser()`, which throws unless
- * the caller is a verified admin — server actions are directly POST-able, so
- * this is the control, not the sidebar.
+ * Every read starts with `await getCurrentAdminUser()` and every decision with
+ * `await validateAdminAccess("canManageUsers")`; both throw for anyone else.
+ * Server actions are directly POST-able, so this is the control, not the sidebar.
  *
  * Balance movements go exclusively through the primitives in
  * @workspace/db/wallet; nothing here writes `user_wallets.balance` directly.
@@ -92,9 +92,11 @@ function failure(error: string): AdminWalletResult<never> {
 function handleError(scope: string, error: unknown): AdminWalletResult<never> {
   const message = error instanceof Error ? error.message : String(error);
 
+  if (message.startsWith("Insufficient permissions")) {
+    return failure("You don't have permission to do this.");
+  }
   if (
     message === "User not authenticated" ||
-    message === "Insufficient permissions" ||
     message === "Account not verified" ||
     message === "User profile not found"
   ) {
@@ -486,7 +488,7 @@ export async function approvePayoutRequest(input: {
   adminNotes?: string;
 }): Promise<AdminWalletResult<undefined>> {
   try {
-    const admin = await getCurrentAdminUser();
+    const admin = await validateAdminAccess("canManageUsers");
 
     const parsed = approvePayoutSchema.safeParse(input);
     if (!parsed.success) return failure("Invalid request");
@@ -528,7 +530,7 @@ export async function markPayoutProcessing(input: {
   payoutRequestId: string;
 }): Promise<AdminWalletResult<undefined>> {
   try {
-    const admin = await getCurrentAdminUser();
+    const admin = await validateAdminAccess("canManageUsers");
 
     const parsed = payoutIdSchema.safeParse(input);
     if (!parsed.success) return failure("Invalid request");
@@ -568,7 +570,7 @@ export async function rejectPayoutRequest(input: {
   rejectionReason: string;
 }): Promise<AdminWalletResult<undefined>> {
   try {
-    const admin = await getCurrentAdminUser();
+    const admin = await validateAdminAccess("canManageUsers");
 
     const parsed = rejectPayoutSchema.safeParse(input);
     if (!parsed.success) {
@@ -642,7 +644,7 @@ export async function completePayoutRequest(input: {
   adminNotes?: string;
 }): Promise<AdminWalletResult<undefined>> {
   try {
-    const admin = await getCurrentAdminUser();
+    const admin = await validateAdminAccess("canManageUsers");
 
     const parsed = completePayoutSchema.safeParse(input);
     if (!parsed.success) {
@@ -734,7 +736,7 @@ export async function confirmTopUpRequest(input: {
   externalReference?: string;
 }): Promise<AdminWalletResult<undefined>> {
   try {
-    const admin = await getCurrentAdminUser();
+    const admin = await validateAdminAccess("canManageUsers");
 
     const parsed = confirmTopUpSchema.safeParse(input);
     if (!parsed.success) return failure("Invalid request");
@@ -841,7 +843,7 @@ export async function rejectTopUpRequest(input: {
   reason: string;
 }): Promise<AdminWalletResult<undefined>> {
   try {
-    const admin = await getCurrentAdminUser();
+    const admin = await validateAdminAccess("canManageUsers");
 
     const parsed = rejectTopUpSchema.safeParse(input);
     if (!parsed.success) {

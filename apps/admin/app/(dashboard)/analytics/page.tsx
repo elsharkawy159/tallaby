@@ -5,6 +5,7 @@ import {
   PeriodRangeLabel,
   pickTab,
   readPeriod,
+  Section,
   UrlTabs,
   type PeriodSearchParams
 } from '@/components/admin-ui'
@@ -88,18 +89,18 @@ async function AnalyticsContent ({ searchParams }: PageProps) {
   const { Content } = TABS[tab]
   return (
     <>
-      <Suspense key={`kpis-${key}`} fallback={<AnalyticsKpisSkeleton />}>
+      <Section key={`kpis-${key}`} fallback={<AnalyticsKpisSkeleton />} error="The numbers of this period could not be loaded.">
         <AnalyticsKpis period={period} />
-      </Suspense>
+      </Section>
       <UrlTabs
         baseHref="/analytics"
         active={tab}
         tabs={ANALYTICS_TABS.map((name) => ({ key: name, label: TABS[name].label }))}
         keep={{ range: key === DEFAULT_OVERVIEW_PERIOD ? null : key }}
       />
-      <Suspense key={`${tab}-${key}`} fallback={<OverviewPanelSkeleton />}>
+      <Section key={`${tab}-${key}`} fallback={<OverviewPanelSkeleton />} error="This tab could not be loaded.">
         <Content period={period} />
-      </Suspense>
+      </Section>
     </>
   )
 }

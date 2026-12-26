@@ -3178,7 +3178,8 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Bugs fixed on the way:** brand logos never saved; the Paymob filter did nothing; the Arabic categories view was empty; invoices were unreadable in dark mode, also as an image; guest invoices said "Guest User"; "last sign-in" read a column nothing writes; any admin role could approve or suspend a seller with no audit row; the live server logged a `Date.now()` prerender error.
 - **Numbers that go down:** every sales figure (customer spend, high value, seller sales, units sold) follows the counted-order rule.
 - **Money code:** unchanged; clicks that move money or message a customer ask first.
-- **Checked:** production build; every route at 360 and 1440 px, light and dark; old links; moderator refusals; 480 admin and 109 library tests on a local Postgres; pages answer in about 0.1 s with 700 sellers and 5,000 orders and products. Not checked with a real sign-in.
+- **Permissions:** every admin action that writes checks a permission (a test covers all of them); anything that moves money, and fulfillment, needs `canManageUsers`. Fulfillment plans, services, reviews and agreements are audited. Each section of Home and Analytics fails alone.
+- **Checked:** production build; every route at 360 and 1440 px, light and dark; old links; moderator refusals; 487 admin and 109 library tests on a local Postgres; pages answer in about 0.1 s with 700 sellers and 5,000 orders and products. Not checked with a real sign-in.
 
 ### 2026-12-25 — F-156d/e Admin: menu, To do, search, first list pages (no migration; not deployed)
 

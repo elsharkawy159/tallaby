@@ -273,6 +273,102 @@ describe.skipIf(!TEST_DATABASE_URL)("audited admin actions (integration)", { tim
     expect(row?.status).toBe("suspended");
   });
 
+  it("fulfillment: a service change and its audit row land together, once, and a moderator is refused", async () => {
+    const { activateService, updateServiceStatus, togglePlanActive } = await import("@/app/(dashboard)/fulfillment/fulfillment.server");
+    const sellerId = sellers[0];
+    const [service] = await d.db
+      .insert(d.sellerFulfillmentServices)
+      .values({ sellerId, serviceType: "storage", requestedProvider: "tallaby", activeProvider: "seller", status: "requested" })
+      .returning({ id: d.sellerFulfillmentServices.id });
+    const now = async () =>
+      (
+        await d.db
+          .select({ status: d.sellerFulfillmentServices.status, provider: d.sellerFulfillmentServices.activeProvider })
+          .from(d.sellerFulfillmentServices)
+          .where(d.eq(d.sellerFulfillmentServices.id, service!.id))
+      )[0];
+    const input = { sellerId, serviceType: "storage" };
+
+    actAs(moderator, "moderator");
+    const refused = { success: false, error: "You don't have permission to change fulfillment." };
+    expect(await activateService(input)).toEqual(refused);
+    expect(await togglePlanActive(randomUUID(), false)).toEqual(refused);
+
+    actAs(unauditable);
+    expect(await activateService(input)).toMatchObject({ success: false });
+    expect(await now()).toEqual({ status: "requested", provider: "seller" });
+
+    actAs(admin);
+    expect(await updateServiceStatus({ ...input, status: "under_review", notes: "Call 01012345678" })).toMatchObject({ success: true });
+    expect(await updateServiceStatus({ ...input, status: "under_review" })).toMatchObject({ success: true });
+    expect(await activateService(input)).toMatchObject({ success: true });
+    expect(await now()).toEqual({ status: "active", provider: "tallaby" });
+    expect(await auditOf(service!.id)).toMatchObject([
+      { action: "set_fulfillment_service_status", sellerId, before: { status: "requested" }, after: { status: "under_review", service: "storage", notes: "changed" } },
+      { action: "activate_fulfillment_service", before: { status: "under_review", activeProvider: "seller" }, after: { status: "active", activeProvider: "tallaby" } },
+    ]);
+  });
+
+  it("fulfillment: plans, the review and agreements are audited once per change, and roll back with their row", async () => {
+    const f = await import("@/app/(dashboard)/fulfillment/fulfillment.server");
+    const sellerId = sellers[0];
+    const code = `audit_${randomUUID().slice(0, 8)}`;
+    const plan = {
+      code, serviceType: "storage", nameEn: "Shelf", nameAr: "رف", descriptionEn: "", descriptionAr: "", features: [], limits: "",
+      pricingAmount: "100", pricingModel: "monthly", pricingUnit: "", pricingNoteEn: "", pricingNoteAr: "", shippingSpeed: null,
+      availabilityGovernorates: [], isActive: true, sortOrder: 1,
+    };
+    const planRow = async () => (await d.db.select().from(d.fulfillmentPlans).where(d.eq(d.fulfillmentPlans.code, code)))[0];
+
+    actAs(unauditable);
+    expect(await f.savePlan(plan)).toMatchObject({ success: false });
+    expect(await planRow()).toBeUndefined();
+
+    actAs(admin);
+    expect(await f.savePlan(plan)).toMatchObject({ success: true });
+    const planId = (await planRow())!.id;
+    expect(await f.savePlan({ ...plan, nameEn: "Big shelf" }, planId)).toMatchObject({ success: true });
+    expect(await f.togglePlanActive(planId, false)).toMatchObject({ success: true });
+    expect(await f.togglePlanActive(planId, false)).toMatchObject({ success: true });
+    expect(await auditOf(planId)).toMatchObject([
+      { action: "create_fulfillment_plan", sellerId: null, after: { code, nameEn: "Shelf" } },
+      { action: "update_fulfillment_plan", before: { nameEn: "Shelf" }, after: { nameEn: "Big shelf" } },
+      { action: "update_fulfillment_plan", before: { isActive: true }, after: { isActive: false } },
+    ]);
+
+    await d.db.insert(d.sellerFulfillmentProfiles).values({ sellerId, model: "seller_managed" }).onConflictDoNothing();
+    const review = { sellerId, reviewStatus: "contacted", adminNotes: "Call 01012345678" };
+    expect(await f.updateReview(review)).toMatchObject({ success: true });
+    expect(await f.updateReview(review)).toMatchObject({ success: true });
+    const reviews = (await auditOf(sellerId)).filter((row) => row.action === "set_fulfillment_review");
+    expect(reviews).toMatchObject([{ sellerId, after: { reviewStatus: "contacted", notes: "changed" } }]);
+    expect(JSON.stringify(reviews)).not.toContain("01012345678");
+
+    const agreement = { sellerId, serviceType: "storage", planId: null, rates: [], effectiveFrom: "2026-12-01", effectiveTo: null, status: "draft", notes: "" };
+    const saved = await f.saveAgreement(agreement);
+    expect(saved).toMatchObject({ success: true });
+    const id = (saved as { data: { id: string } }).data.id;
+    expect(await f.saveAgreement({ ...agreement, id, effectiveTo: "2027-12-01" })).toMatchObject({ success: true });
+    expect(await auditOf(id)).toMatchObject([
+      { action: "save_fulfillment_agreement", sellerId, after: { status: "draft" } },
+      { action: "save_fulfillment_agreement", before: { effectiveTo: null }, after: { effectiveTo: "2027-12-01" } },
+    ]);
+    await d.db.delete(d.sellerFulfillmentAgreements).where(d.eq(d.sellerFulfillmentAgreements.id, id));
+    await d.db.delete(d.fulfillmentPlans).where(d.eq(d.fulfillmentPlans.id, planId));
+  });
+
+  it("customer wallet decisions: a moderator is refused in plain words, before anything is read", async () => {
+    const wallets = await import("@/app/(dashboard)/wallets/wallets.server");
+    actAs(moderator, "moderator");
+    const refused = { success: false, error: "You don't have permission to do this." };
+    const input = { payoutRequestId: randomUUID(), topUpId: randomUUID(), reason: "x", reference: "x" } as never;
+    for (const name of ["approvePayoutRequest", "markPayoutProcessing", "rejectPayoutRequest", "completePayoutRequest", "confirmTopUpRequest", "rejectTopUpRequest"] as const) {
+      expect(await wallets[name](input), name).toEqual(refused);
+    }
+    // Reading stays open to every admin.
+    expect(await wallets.getWalletStats()).toMatchObject({ success: true });
+  });
+
   it("updateOrderPaymentStatus: one audit row on a change, none for the same value", async () => {
     const order = await makeOrder({ status: "pending", paymentMethod: "vodafone_cash" });
     expect(await orderActions.updateOrderPaymentStatus(order.id, "paid")).toMatchObject({ success: true, data: { paymentStatus: "paid" } });

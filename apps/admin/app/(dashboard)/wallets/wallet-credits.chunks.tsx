@@ -1,5 +1,4 @@
 import { io } from 'next/cache'
-import { Suspense } from 'react'
 import Link from 'next/link'
 import { Skeleton } from '@workspace/ui/components/skeleton'
 import {
@@ -14,6 +13,7 @@ import {
   PeriodNav,
   PeriodRangeLabel,
   Pill,
+  Section,
   type AdminTableColumn
 } from '@/components/admin-ui'
 import { cn } from '@workspace/ui/lib/utils'
@@ -38,16 +38,16 @@ export async function WalletCredits ({ range }: { range: string | string[] | und
         <PeriodRangeLabel period={period} />
         <PeriodNav active={key} baseHref="/wallets" keep={{ tab: 'credits' }} />
       </div>
-      <Suspense key={`credits-${key}`} fallback={<Loading />}>
+      <Section key={`credits-${key}`} fallback={<Loading />} error="The credits could not be loaded.">
         <CreditPanels period={period} />
-      </Suspense>
+      </Section>
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Suspense key={`recent-${key}`} fallback={<Loading />}>
+        <Section key={`recent-${key}`} fallback={<Loading />} error="The recent top-ups could not be loaded.">
           <RecentTopUpsPanel period={period} />
-        </Suspense>
-        <Suspense fallback={<Loading />}>
+        </Section>
+        <Section fallback={<Loading />} error="The largest balances could not be loaded.">
           <LargestWalletsPanel />
-        </Suspense>
+        </Section>
       </div>
     </div>
   )

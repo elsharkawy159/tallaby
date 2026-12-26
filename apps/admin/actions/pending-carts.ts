@@ -8,7 +8,6 @@ import {
   cartItems,
   sellerCustomDomains,
   stores,
-  userAddresses,
   users,
 } from "@workspace/db";
 import {
@@ -286,6 +285,17 @@ const cartDetailRelations = {
   },
 } as const;
 
+/**
+ * Who a cart belongs to when the account can't say (guests are all "Guest
+ * User"): what was typed at this cart's checkout, else the customer's address.
+ */
+const cartContact = (field: "full_name" | "phone") => sql<string | null>`coalesce(
+  (SELECT nullif(trim(l.${sql.raw(field)}), '') FROM store_checkout_leads l
+    WHERE l.cart_id = ${sql`${carts.id}`} ORDER BY l.updated_at DESC LIMIT 1),
+  (SELECT nullif(trim(a.${sql.raw(field)}), '') FROM user_addresses a
+    WHERE a.user_id = ${sql`${carts.userId}`} ORDER BY a.is_default DESC NULLS LAST, a.created_at DESC LIMIT 1)
+)`;
+
 /** Per-cart item aggregates, joined into the list query. */
 function cartItemAggregates() {
   return db
@@ -364,6 +374,8 @@ export async function getPendingCarts(params: PendingCartsQuery = {}) {
           ilike(users.fullName, pattern),
           ilike(users.email, pattern),
           ilike(users.phone, pattern),
+          sql`${cartContact("full_name")} ilike ${pattern}`,
+          sql`${cartContact("phone")} ilike ${pattern}`,
           ilike(stores.name, pattern),
           ilike(stores.subdomain, pattern),
           sql`${carts.id}::text ilike ${pattern}`
@@ -394,6 +406,8 @@ export async function getPendingCarts(params: PendingCartsQuery = {}) {
         reminderSentAt: carts.reminderSentAt,
         itemCount,
         totalValue,
+        fallbackName: cartContact("full_name"),
+        fallbackPhone: cartContact("phone"),
         user: {
           id: users.id,
           fullName: users.fullName,
@@ -440,7 +454,8 @@ export async function getPendingCarts(params: PendingCartsQuery = {}) {
         isAbandoned: isAbandonedCart(count, row.lastActivity),
         user: row.user?.id ? mapUser(row.user) : null,
         store: mapStore(row.store),
-        fallbackPhone: null as string | null,
+        fallbackName: row.fallbackName,
+        fallbackPhone: row.fallbackPhone,
         items: [] as ReturnType<typeof mapCartItems>,
       };
     });
@@ -482,15 +497,10 @@ export async function getPendingCartById(cartId: string) {
           .limit(1)
       : [];
 
-    // WhatsApp fallback when the account itself has no phone on file.
-    const [address] = cart.user?.phone
-      ? []
-      : await db
-          .select({ phone: userAddresses.phone })
-          .from(userAddresses)
-          .where(eq(userAddresses.userId, cart.userId))
-          .orderBy(desc(userAddresses.isDefault), desc(userAddresses.createdAt))
-          .limit(1);
+    const [contact] = await db
+      .select({ name: cartContact("full_name"), phone: cartContact("phone") })
+      .from(carts)
+      .where(eq(carts.id, cart.id));
 
     const items = mapCartItems(cart.cartItems ?? []);
     const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
@@ -515,7 +525,8 @@ export async function getPendingCartById(cartId: string) {
         isAbandoned: isAbandonedCart(itemCount, lastActivity),
         user: mapUser(cart.user),
         store: mapStore(store),
-        fallbackPhone: address?.phone ?? null,
+        fallbackName: contact?.name ?? null,
+        fallbackPhone: contact?.phone ?? null,
         items,
       },
     };

@@ -131,6 +131,13 @@ export const ADMIN_AUDIT_ACTIONS = [
   "souq_unhide_store",
   // Admin › Orders, Carts, Products, Categories, Brands, Coupons and Affiliates (F-156; the action check is a pattern, no migration)
   "set_seller_status",
+  // Admin › Fulfillment (F-156)
+  "activate_fulfillment_service",
+  "set_fulfillment_service_status",
+  "create_fulfillment_plan",
+  "update_fulfillment_plan",
+  "set_fulfillment_review",
+  "save_fulfillment_agreement",
   "set_order_status",
   "set_order_payment_status",
   "update_order_pricing",

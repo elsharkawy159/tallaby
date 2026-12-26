@@ -190,7 +190,7 @@ export function CartQuickViewDialog({
                       <span dir="ltr">{contactPhone}</span>
                       {!cart.user?.phone && (
                         <span className="text-xs text-muted-foreground">
-                          (from address)
+                          (from the checkout or address)
                         </span>
                       )}
                     </div>

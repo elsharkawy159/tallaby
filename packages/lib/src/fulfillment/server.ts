@@ -118,8 +118,8 @@ export interface FulfillmentPlanInput {
   sortOrder: number
 }
 
-export async function createFulfillmentPlan(input: FulfillmentPlanInput) {
-  const [row] = await db.insert(fulfillmentPlans).values(input).returning({ id: fulfillmentPlans.id })
+export async function createFulfillmentPlan(input: FulfillmentPlanInput, database: typeof db = db) {
+  const [row] = await database.insert(fulfillmentPlans).values(input).returning({ id: fulfillmentPlans.id })
   return row!
 }
 
@@ -127,8 +127,9 @@ export async function createFulfillmentPlan(input: FulfillmentPlanInput) {
 export async function updateFulfillmentPlan(
   planId: string,
   input: Omit<FulfillmentPlanInput, 'code' | 'serviceType'>,
+  database: typeof db = db,
 ) {
-  const [row] = await db
+  const [row] = await database
     .update(fulfillmentPlans)
     .set({ ...input, updatedAt: new Date().toISOString() })
     .where(eq(fulfillmentPlans.id, planId))
@@ -137,8 +138,8 @@ export async function updateFulfillmentPlan(
   return row
 }
 
-export async function setFulfillmentPlanActive(planId: string, isActive: boolean) {
-  const [row] = await db
+export async function setFulfillmentPlanActive(planId: string, isActive: boolean, database: typeof db = db) {
+  const [row] = await database
     .update(fulfillmentPlans)
     .set({ isActive, updatedAt: new Date().toISOString() })
     .where(eq(fulfillmentPlans.id, planId))
@@ -559,8 +560,8 @@ export async function updateSellerFulfillmentReview(input: {
   reviewStatus: FulfillmentReviewStatus
   adminNotes: string | null
   adminId: string
-}) {
-  const [row] = await db
+}, database: typeof db = db) {
+  const [row] = await database
     .update(sellerFulfillmentProfiles)
     .set({
       reviewStatus: input.reviewStatus,
@@ -590,6 +591,7 @@ export interface AgreementInput {
 
 export async function upsertSellerFulfillmentAgreement(
   input: AgreementInput & { id?: string; adminId: string },
+  database: typeof db = db,
 ) {
   const now = new Date().toISOString()
   const approvedBy = input.status === 'active' || input.status === 'accepted' ? input.adminId : undefined
@@ -606,7 +608,7 @@ export async function upsertSellerFulfillmentAgreement(
   }
 
   if (input.id) {
-    const [row] = await db
+    const [row] = await database
       .update(sellerFulfillmentAgreements)
       .set(values)
       .where(
@@ -620,7 +622,7 @@ export async function upsertSellerFulfillmentAgreement(
     return row
   }
 
-  const [row] = await db
+  const [row] = await database
     .insert(sellerFulfillmentAgreements)
     .values({ ...values, sellerId: input.sellerId, createdBy: input.adminId })
     .returning({ id: sellerFulfillmentAgreements.id })

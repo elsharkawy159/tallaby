@@ -20,7 +20,7 @@ function refreshAds(sellerId?: string) {
 
 /** Move one ad request along its status flow (docs/admin-saas.md §3.8). Audited. */
 export async function adStatusAction(input: unknown): Promise<AdminActionResult> {
-  const actorId = await adminActorId("canManageProducts");
+  const actorId = await adminActorId("canManageUsers");
   if (!actorId) return saasError("not_admin");
   try {
     const result = await setAdRequestStatusByAdmin(actorId, input);
@@ -40,7 +40,7 @@ export async function adStatusAction(input: unknown): Promise<AdminActionResult>
 
 /** Re-run the idempotent wallet refund of a rejected wallet-paid request. */
 export async function retryAdRefundAction(input: unknown): Promise<AdminActionResult> {
-  const actorId = await adminActorId("canManageProducts");
+  const actorId = await adminActorId("canManageUsers");
   if (!actorId) return saasError("not_admin");
   const requestId = (input as { requestId?: unknown } | null)?.requestId;
   if (typeof requestId !== "string") return saasError("invalid_input");

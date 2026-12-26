@@ -10,6 +10,7 @@ export { UrlTabs, pickTab, type UrlTab } from "./url-tabs";
 export { PeriodNav, PeriodRangeLabel, readPeriod, type PeriodSearchParams } from "./period-nav";
 export { EmptyState, NoAccess } from "./empty-state";
 export { LoadError } from "./load-error.client";
+export { Section } from "./section";
 export { PageSkeleton, StatGridSkeleton } from "./page-skeleton";
 export { ConfirmAction } from "./confirm-action.client";
 export { FormAction, type FormActionField } from "./form-action.client";

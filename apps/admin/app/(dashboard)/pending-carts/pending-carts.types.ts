@@ -63,6 +63,8 @@ export interface PendingCart {
   store: PendingCartStore | null;
   /** Default address phone, used when the account has no phone (detail only). */
   fallbackPhone: string | null;
+  /** The name on this cart's checkout, else on the customer's address. */
+  fallbackName: string | null;
   items: PendingCartItem[];
 }
 

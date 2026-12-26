@@ -384,6 +384,23 @@ describe.skipIf(!TEST_DATABASE_URL)("admin lists (integration)", { timeout: 60_0
       expect(await carts({ search: `Buyer ${run}` })).toHaveLength(2);
     });
 
+    it("names a guest from the cart's checkout, else the address, and finds them by it", async () => {
+      const { getCustomerName, getCartContactPhone, getContactEmail } = await import("@/app/(dashboard)/pending-carts/pending-carts.lib");
+      const [cart] = await carts({ customer: ["guest"] });
+      const shown = (row: typeof cart) => [getCustomerName(row!), getCartContactPhone(row!), getContactEmail(row!)];
+      expect(shown(cart)).toEqual([`منى ${run}`, guestPhone, null]);
+      expect((await carts({ search: `منى ${run}` })).map((row) => row.id)).toEqual([cart!.id]);
+
+      await d.db.insert(d.storeCheckoutLeads).values({ storeId, sellerId: seller, cartId: cart!.id, fullName: `هدى ${run}`, phone: "01099999999" });
+      const [again] = await carts({ customer: ["guest"] });
+      expect(shown(again)).toEqual([`هدى ${run}`, "01099999999", null]);
+      expect((await cartActions.getPendingCartById(cart!.id)).data).toMatchObject({ fallbackName: `هدى ${run}`, fallbackPhone: "01099999999" });
+      await d.db.delete(d.storeCheckoutLeads).where(d.eq(d.storeCheckoutLeads.cartId, cart!.id));
+
+      const nobody = { ...cart!, fallbackName: null, fallbackPhone: null };
+      expect(shown(nobody)).toEqual(["Guest", null, null]);
+    });
+
     it("sorts by value and activity, and opens one cart with its items", async () => {
       const byValue = await carts({ sort: { id: "totalValue", desc: true } });
       expect(byValue.map((cart) => cart.totalValue)).toEqual([61.5, 10, 0]);

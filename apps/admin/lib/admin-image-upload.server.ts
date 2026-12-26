@@ -1,7 +1,7 @@
 "use server";
 
 import { getServiceClient } from "@workspace/db/supabase/service";
-import { getAdminUser } from "@/actions/auth";
+import { validateAdminAccess } from "@/lib/auth/admin-auth";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 
 /**
@@ -26,7 +26,7 @@ export type AdminImageUploadResult =
 export async function createAdminImageUploadUrl(bucket: string, fileName: string): Promise<AdminImageUploadResult> {
   let adminId: string;
   try {
-    adminId = (await getAdminUser()).user.id;
+    adminId = (await validateAdminAccess("canManageProducts")).id;
   } catch {
     return { success: false, error: "notAllowed" };
   }

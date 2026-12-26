@@ -64,9 +64,11 @@ function handleError(scope: string, error: unknown): AdminAffiliateResult<never>
   unstable_rethrow(error);
   const message = error instanceof Error ? error.message : String(error);
 
+  if (message.startsWith("Insufficient permissions")) {
+    return failure("You don't have permission to do this.");
+  }
   if (
     message === "User not authenticated" ||
-    message.startsWith("Insufficient permissions") ||
     message === "Account not verified" ||
     message === "User profile not found"
   ) {
