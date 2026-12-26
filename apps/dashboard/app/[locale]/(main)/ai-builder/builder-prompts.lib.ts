@@ -67,10 +67,25 @@ export function siteCopyRequestText(state: BuilderState, slots: readonly CopySlo
   return [
     `SLOTS (JSON):\n${JSON.stringify(slots)}`,
     brief ? `TONE: ${brief.tone}\nAUDIENCE: ${brief.audience}\nTAGLINE: ${brief.taglineAr} / ${brief.taglineEn}` : "",
+    landingProductText(state),
     sellerInput(`Store name: ${state.name ?? ""}\nAbout: ${state.about ?? ""}`),
   ]
     .filter(Boolean)
     .join("\n\n");
+}
+
+/** A landing page's copy is about its one product (F-158h). Empty for a store. */
+function landingProductText(state: BuilderState): string {
+  if (state.storeType !== "landing") return "";
+  const [row] = state.fileRows;
+  const [typed] = state.products;
+  const product = row ? { name: row.name, details: row.description ?? "" } : typed;
+  return [
+    "The home page is a landing page that sells ONE product. Write its headline, benefits, questions and closing line about that product, from the input only. Keep the answers about delivery, payment and returns as general as the template's.",
+    product ? sellerInput(`The product: ${product.name}\n${product.details}`, 700) : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 export function returnsAnswerText(returns: BuilderReturns | null): string {

@@ -7,6 +7,7 @@ import { grantWelcomeGiftSafely } from "@workspace/lib/store-wallet/server";
 import { productInStore, productShownInStore } from "@workspace/lib/stores/scope/server";
 import { getStore, getStoreShipping } from "@workspace/lib/stores/server";
 import { designSystemSchema, validatePageContent } from "@workspace/store-sections/config";
+import { pinLandingProduct } from "@workspace/store-sections/templates";
 import { runBulkBatch } from "@/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file-run.server";
 import { ensureTaxonomyItem } from "@/app/[locale]/(main)/stores/[storeId]/products/categories-brands/categories-brands.server";
 import { pexelsConfigured, searchPexels } from "@/lib/stock-photos/pexels.server";
@@ -248,9 +249,20 @@ async function visibleProducts(sellerId: string, storeId: string, items: Readonl
   return complete + (row?.value ?? 0);
 }
 
+/** A landing page keeps selling the product it was built for (F-158h). Only one that can go live: else the home shows the store's newest. */
+async function pinBuiltProduct(ctx: RunContext, storeId: string, items: ReadonlyMap<string, BuildItem>): Promise<void> {
+  const product = builtProducts(items).find((item) => !item.missing.length);
+  const home = product && (await draftPages(storeId)).find((page) => page.isHome);
+  const sections = home && pinLandingProduct(home.content.sections, product.id);
+  if (!sections) return;
+  const saved = await saveStorePageDraft(ctx.sellerId, storeId, home.id, { ...home.content, sections }, home.draftVersion, { allowedSections: ALLOWED });
+  if (!saved.success) throw new Error(`page_${saved.error}`);
+}
+
 async function applyChecks(ctx: RunContext, build: BuildRow, items: ReadonlyMap<string, BuildItem>): Promise<StepOutcome> {
   const store = await requireStoreOf(ctx, build);
   const locale = storeLocale(store);
+  if (build.state.storeType === "landing") await pinBuiltProduct(ctx, store.id, items);
   const pages = await draftPages(store.id);
   const invalidPages = pages.filter((page) => !validatePageContent(page.content, { allowedSections: ALLOWED }).success).length;
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, FileSpreadsheet, ImagePlus, Images, Link2, Loader2, Palette, Sparkles, X } from "lucide-react";
+import { ArrowDown, FileSpreadsheet, ImagePlus, Images, LayoutGrid, Link2, Loader2, Palette, Smartphone, Sparkles, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover";
@@ -23,7 +23,8 @@ import { SETUP_STEPS_ID } from "./setup-checklist.lib";
 /**
  * "Set up your store with AI" on a new seller's home (ROADMAP.md F-158b,
  * F-158g): two ways to start, with AI or by hand (the steps below). The AI one
- * opens a form in the same section: logo, page link, description, delivery
+ * opens a form in the same section: a full store or a landing page for one
+ * product (F-158h), logo, page link, description, delivery
  * price, and products from page screenshots, product links or a file. It sends
  * all of it once (`/api/ai/store-builder/begin`) and opens the AI Store
  * Builder, which asks only for what is missing. The page link is never opened.
@@ -33,6 +34,7 @@ import { SETUP_STEPS_ID } from "./setup-checklist.lib";
 type Photo = { file: File; url: string };
 type PhotoSlot = "logo" | "shot";
 type ProductSource = "page" | "links" | "file";
+type StoreType = "store" | "landing";
 
 const IMAGE_TYPES = "image/jpeg,image/png,image/webp";
 const SOURCES: readonly { key: ProductSource; icon: typeof Images }[] = [
@@ -41,12 +43,22 @@ const SOURCES: readonly { key: ProductSource; icon: typeof Images }[] = [
   { key: "file", icon: FileSpreadsheet },
 ];
 
+const STORE_TYPES: readonly { key: StoreType; icon: typeof Images }[] = [
+  { key: "store", icon: LayoutGrid },
+  { key: "landing", icon: Smartphone },
+];
+
+/** One card of a group where at most one is picked. */
+const choiceClass =
+  "relative flex min-h-12 cursor-pointer items-center gap-2 rounded-[14px] border-[1.5px] border-(--s-line) ps-3 pe-9 text-start text-[13.5px] font-semibold text-(--s-body) transition-colors hover:bg-(--s-hover) aria-pressed:border-(--s-primary) aria-pressed:text-(--s-ink) disabled:cursor-default disabled:opacity-50";
+
 export function AiStoreComposer({ storeId, currency, replacesDesign }: { storeId: string; currency: string; replacesDesign: boolean }) {
   const t = useTranslations("home.aiStore");
   const tBuilder = useTranslations("aiBuilder");
   const router = useRouter();
   const id = useId();
   const [open, setOpen] = useState(false);
+  const [storeType, setStoreType] = useState<StoreType>("store");
   const [text, setText] = useState("");
   const [link, setLink] = useState("");
   const [delivery, setDelivery] = useState("");
@@ -69,6 +81,9 @@ export function AiStoreComposer({ storeId, currency, replacesDesign }: { storeId
   // One price for all Egypt: only for a store that sells in pounds.
   const asksDelivery = currency === "EGP";
   const disabled = busy !== null;
+  // A landing page sells one product: one link, and no file.
+  const landing = storeType === "landing";
+  const maxLinks = landing ? 1 : MAX_BULK_IMPORT_URLS;
 
   // Preview links are freed when the box goes away.
   const urls = useRef(new Set<string>());
@@ -113,13 +128,13 @@ export function AiStoreComposer({ storeId, currency, replacesDesign }: { storeId
 
   /** The products of the pasted links; null when the seller has something to fix first (the error says what). */
   const productsFromLinks = async (): Promise<LinkProduct[] | null> => {
-    const list = parseProductUrlList(productLinks);
+    const list = parseProductUrlList(productLinks, maxLinks);
     if (list.invalid[0]) {
       setError(t("productLinkBad", { link: list.invalid[0].slice(0, 60) }));
       return null;
     }
     if (!list.urls.length || list.overLimit) {
-      setError(list.overLimit ? t("tooManyLinks", { max: MAX_BULK_IMPORT_URLS }) : t("productLinksEmpty"));
+      setError(list.overLimit ? t("tooManyLinks", { max: maxLinks }) : t("productLinksEmpty"));
       return null;
     }
     const fresh = list.urls.filter((url) => !readLinks.current.has(url));
@@ -181,7 +196,7 @@ export function AiStoreComposer({ storeId, currency, replacesDesign }: { storeId
       const form = new FormData();
       const logoColors = logo ? await readLogoColors(logo.file).catch(() => []) : [];
       const shippingPrice = asksDelivery ? (parseDeliveryPrice(delivery) ?? null) : null;
-      form.set("fields", JSON.stringify({ storeId, text: text.trim(), links: link.trim(), color, logoColors: logoColors.slice(0, 3), shippingPrice, fileFollows: hasProducts }));
+      form.set("fields", JSON.stringify({ storeId, storeType, text: text.trim(), links: link.trim(), color, logoColors: logoColors.slice(0, 3), shippingPrice, fileFollows: hasProducts }));
       if (logo) form.set("logo", await shrinkImage(logo.file), "logo.jpg");
       if (source === "page") for (const shot of shots) form.append("shot", await shrinkImage(shot.file), "shot.jpg");
 
@@ -242,6 +257,33 @@ export function AiStoreComposer({ storeId, currency, replacesDesign }: { storeId
           void submit();
         }}
       >
+        <fieldset className="min-w-0">
+          <legend className="mb-2 text-[13.5px] font-bold text-(--s-text)">{t("storeType")}</legend>
+          <div className="grid grid-cols-2 gap-2 max-[600px]:grid-cols-1">
+            {STORE_TYPES.map(({ key, icon: Icon }) => (
+              <button
+                key={key}
+                type="button"
+                disabled={disabled}
+                aria-pressed={storeType === key}
+                onClick={() => {
+                  setStoreType(key);
+                  if (key === "landing" && source === "file") setSource(null);
+                  setError(null);
+                }}
+                className={cn(choiceClass, "py-3")}
+              >
+                <Icon className="size-5 shrink-0" aria-hidden />
+                <span className="flex min-w-0 flex-col">
+                  <span className="text-[14px] font-bold">{t(`storeTypes.${key}.title`)}</span>
+                  <span className="text-[12.5px] font-normal text-(--s-muted)">{t(`storeTypes.${key}.note`)}</span>
+                </span>
+                <ChoiceCheck selected={storeType === key} middle />
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
         <Field label={t("label")} htmlFor={`${id}-text`}>
           <TextArea
             id={`${id}-text`}
@@ -249,7 +291,7 @@ export function AiStoreComposer({ storeId, currency, replacesDesign }: { storeId
             value={text}
             maxLength={BUILDER_LIMITS.textMax}
             disabled={disabled}
-            placeholder={t("placeholder")}
+            placeholder={landing ? t("placeholderOne") : t("placeholder")}
             className="min-h-20"
             onChange={(event) => setText(event.target.value)}
           />
@@ -345,9 +387,9 @@ export function AiStoreComposer({ storeId, currency, replacesDesign }: { storeId
         </div>
 
         <fieldset className="flex min-w-0 flex-col gap-2.5">
-          <legend className="mb-2 text-[13.5px] font-bold text-(--s-text)">{t("products")}</legend>
-          <div className="grid grid-cols-3 gap-2 max-[720px]:grid-cols-1">
-            {SOURCES.map(({ key, icon: Icon }) => (
+          <legend className="mb-2 text-[13.5px] font-bold text-(--s-text)">{landing ? t("productOne") : t("products")}</legend>
+          <div className={cn("grid gap-2 max-[720px]:grid-cols-1", landing ? "grid-cols-2" : "grid-cols-3")}>
+            {SOURCES.filter(({ key }) => !landing || key !== "file").map(({ key, icon: Icon }) => (
               <button
                 key={key}
                 type="button"
@@ -357,10 +399,10 @@ export function AiStoreComposer({ storeId, currency, replacesDesign }: { storeId
                   setSource((current) => (current === key ? null : key));
                   setError(null);
                 }}
-                className="relative flex min-h-12 cursor-pointer items-center gap-2 rounded-[14px] border-[1.5px] border-(--s-line) ps-3 pe-9 text-start text-[13.5px] font-semibold text-(--s-body) transition-colors hover:bg-(--s-hover) aria-pressed:border-(--s-primary) aria-pressed:text-(--s-ink) disabled:cursor-default disabled:opacity-50"
+                className={choiceClass}
               >
                 <Icon className="size-4 shrink-0" aria-hidden />
-                {t(`sources.${key}`)}
+                {landing && key === "links" ? t("productLink") : t(`sources.${key}`)}
                 <ChoiceCheck selected={source === key} middle />
               </button>
             ))}
@@ -368,7 +410,7 @@ export function AiStoreComposer({ storeId, currency, replacesDesign }: { storeId
 
           {source === "page" && (
             <div className="flex flex-col items-start gap-2">
-              <p className="text-pretty text-[12.5px] leading-[1.7] text-(--s-muted)">{t("shotsNote", { max: BUILDER_LIMITS.shots })}</p>
+              <p className="text-pretty text-[12.5px] leading-[1.7] text-(--s-muted)">{landing ? t("shotsNoteOne") : t("shotsNote", { max: BUILDER_LIMITS.shots })}</p>
               {shots.length > 0 && (
                 <ul className="flex flex-wrap gap-2">
                   {shots.map((shot, index) => {
@@ -392,11 +434,15 @@ export function AiStoreComposer({ storeId, currency, replacesDesign }: { storeId
             </div>
           )}
           {source === "links" && (
-            <Field label={t("productLinks")} htmlFor={`${id}-product-links`} note={t("productLinksNote", { max: MAX_BULK_IMPORT_URLS })}>
+            <Field
+              label={landing ? t("productLink") : t("productLinks")}
+              htmlFor={`${id}-product-links`}
+              note={landing ? t("productLinkNote") : t("productLinksNote", { max: MAX_BULK_IMPORT_URLS })}
+            >
               <TextArea
                 id={`${id}-product-links`}
                 dir="ltr"
-                rows={3}
+                rows={landing ? 1 : 3}
                 value={productLinks}
                 maxLength={20_000}
                 disabled={disabled}

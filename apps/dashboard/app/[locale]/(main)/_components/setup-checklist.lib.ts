@@ -88,7 +88,7 @@ export function nextHomeStep(steps: readonly HomeStep[]): HomeStep | undefined {
   return steps.find((step) => !step.optional && !step.done);
 }
 
-/** The steps the progress ring counts: the required ones. */
+/** The steps the progress bar counts: the required ones. */
 export function countedHomeSteps(steps: readonly HomeStep[]): HomeStep[] {
   return steps.filter((step) => !step.optional);
 }

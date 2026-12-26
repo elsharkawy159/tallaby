@@ -8,16 +8,14 @@ import type { HomeSnapshot } from "./home.queries";
 import { HOME_STEP_ICONS, HOME_STEP_IMAGES, homeStepCopyKeys } from "./setup-checklist.data";
 import { SETUP_STEPS_ID, buildHomeSteps, countedHomeSteps, nextHomeStep } from "./setup-checklist.lib";
 import { SetupMarkDoneButton } from "./setup-mark-done.client";
-
-/** Length of the progress ring's circle (r = 26). */
-const RING = 163.4;
+import { SetupProgress } from "./setup-progress";
 
 /**
  * The setup steps a new seller sees first (ROADMAP.md F-86, F-145a): setup open
  * and no real order. Not dismissible. Before the first real order the home
  * shows no empty metric blocks under them, only the "first order" card
  * (`showFirstOrderHome`). No step is locked; domain and SEO are optional and
- * don't count in the ring (owner, 2026-11-27).
+ * don't move the bar (owner, 2026-11-27).
  */
 export async function SetupHomeData({ snapshot }: { snapshot: HomeSnapshot }) {
   const [t, tSetup] = await Promise.all([getTranslations("home.setupHome"), getTranslations("home.setup")]);
@@ -29,37 +27,14 @@ export async function SetupHomeData({ snapshot }: { snapshot: HomeSnapshot }) {
   return (
     <section id={SETUP_STEPS_ID} aria-labelledby="setup-home-title" className="sui-rise scroll-mt-24 flex flex-col gap-4 [animation-delay:.05s]">
       <div className="relative flex items-center gap-4 overflow-hidden rounded-[24px] bg-(--s-setup) px-6 py-5 text-white before:pointer-events-none before:absolute before:inset-x-[40%_-10%] before:-top-[60%] before:h-[160%] before:bg-[radial-gradient(50%_50%_at_50%_30%,rgb(253_173_40/0.2),transparent_70%)] max-[600px]:px-4 max-[600px]:py-4">
-        <div
-          className="relative size-[60px] shrink-0"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={required.length}
-          aria-valuenow={doneCount}
-          aria-label={tSetup("progress")}
-        >
-          <svg viewBox="0 0 60 60" className="size-full -rotate-90" aria-hidden>
-            <circle cx="30" cy="30" r="26" fill="none" strokeWidth="6" className="stroke-white/12" />
-            <circle
-              cx="30"
-              cy="30"
-              r="26"
-              fill="none"
-              strokeWidth="6"
-              strokeLinecap="round"
-              className="stroke-accent"
-              strokeDasharray={RING}
-              strokeDashoffset={RING * (1 - doneCount / Math.max(required.length, 1))}
-            />
-          </svg>
-          <b dir="ltr" className="absolute inset-0 grid place-items-center font-montserrat text-sm font-extrabold">
-            {doneCount}/{required.length}
-          </b>
-        </div>
-        <div className="relative min-w-0">
+        <div className="relative min-w-0 flex-1">
           <h2 id="setup-home-title" className="text-lg font-bold leading-[1.45] text-white">
             {t("title")}
           </h2>
           <p className="text-pretty text-[13.5px] text-[#c6d8dc]">{t("description")}</p>
+          <div className="mt-3">
+            <SetupProgress done={doneCount} total={required.length} label={tSetup("progress")} />
+          </div>
         </div>
       </div>
 

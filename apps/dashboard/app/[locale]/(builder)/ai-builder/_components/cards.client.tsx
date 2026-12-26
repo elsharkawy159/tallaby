@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, FileSpreadsheet, Loader2, Package, Palette, RotateCcw, Sparkles, Truck, Undo2 } from "lucide-react";
+import { Check, FileSpreadsheet, LayoutTemplate, Loader2, Package, Palette, RotateCcw, Sparkles, Truck, Undo2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -190,6 +190,7 @@ export function SummaryCard({ view, busy, onChangeDesign, onBuild }: { view: Bui
           : state.returns.text;
   const rows: { icon: typeof Package; label: string; value: ReactNode }[] = [
     { icon: Sparkles, label: t("ws.summary.name"), value: state.name ?? "—" },
+    { icon: LayoutTemplate, label: t("ws.summary.storeType"), value: t(`ws.summary.storeTypes.${state.storeType}`) },
     { icon: Palette, label: t("ws.summary.design"), value: template ? ((locale === "en" ? template.name.en : template.name.ar) ?? template.key) : "—" },
     {
       icon: Palette,

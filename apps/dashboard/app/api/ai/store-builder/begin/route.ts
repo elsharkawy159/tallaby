@@ -38,6 +38,7 @@ const fail = (error: BuilderErrorCode) => NextResponse.json<BuilderChatResponse>
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i).transform((value) => value.toLowerCase());
 const fieldsSchema = z.object({
   storeId: z.string().uuid(),
+  storeType: z.enum(["store", "landing"]).default("store"),
   text: z.string().trim().max(BUILDER_LIMITS.textMax).default(""),
   links: z.string().trim().max(500).default(""),
   color: hex.nullable().default(null),
@@ -90,8 +91,9 @@ export async function POST(request: NextRequest) {
   try {
     const target = await buildTarget(sellerId, (await getSellerStores()).maxStores, fields.data.storeId);
     if (!target.ok) return fail(target.error);
-    const { text, links, color, logoColors, shippingPrice, fileFollows } = fields.data;
+    const { storeType, text, links, color, logoColors, shippingPrice, fileFollows } = fields.data;
     const started = await startBuildFromHome(sellerId, target.storeId, {
+      storeType,
       text,
       links,
       color,

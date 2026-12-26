@@ -9,6 +9,7 @@ import { cn } from "@workspace/ui/lib/utils";
 import { getHomeSnapshot } from "./home.queries";
 import { SETUP_DISMISS_COOKIE } from "./home.shared";
 import { SetupDismissible } from "./setup-dismiss.client";
+import { SetupProgress } from "./setup-progress";
 import { SetupStepsToggle } from "./setup-steps-toggle.client";
 import { SetupMarkDoneButton } from "./setup-mark-done.client";
 
@@ -47,12 +48,9 @@ export function homeStepCopyKeys(step: Pick<HomeStep, "key">): { title: string; 
   return { title: `tasks.${step.key}.title`, description: `tasks.${step.key}.description` };
 }
 
-/** Length of the progress ring's circle (r = 36). */
-const RING = 226.2;
-
 /**
  * "Get your store ready" guide (`.setup`) on the normal home (a seller with
- * orders but a step still open): a dark card with a progress ring (required
+ * orders but a step still open): a dark card with a progress bar (required
  * steps only) and the step cards (setup-checklist.lib.ts); none is locked
  * (owner, 2026-11-27). Hidden when every required step is done or the
  * seller dismissed it. A seller with no real order and setup open gets the
@@ -70,7 +68,7 @@ export async function SetupChecklistData() {
     icon: HOME_STEP_ICONS[task.key],
     image: HOME_STEP_IMAGES[task.key],
   }));
-  // The ring counts the required steps only; domain and SEO are optional (owner, 2026-11-27).
+  // The bar counts the required steps only; domain and SEO are optional (owner, 2026-11-27).
   const required = countedHomeSteps(TASKS);
   const doneCount = required.filter((task) => task.done).length;
   // The first open required step in the recommended order is the one to do next.
@@ -84,37 +82,14 @@ export async function SetupChecklistData() {
       >
         <SetupStepsToggle stepsId="setup-steps" total={TASKS.length} collapsible={Boolean(nextKey)}>
           <div className="relative flex flex-col gap-3 max-[1280px]:flex-row max-[1280px]:flex-wrap max-[1280px]:items-center max-[1280px]:gap-x-[18px] max-[480px]:flex-col max-[480px]:items-start">
-            <div
-              className="relative size-[84px] shrink-0"
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={required.length}
-              aria-valuenow={doneCount}
-              aria-label={t("progress")}
-            >
-              <svg viewBox="0 0 84 84" className="size-full -rotate-90" aria-hidden>
-                <circle cx="42" cy="42" r="36" fill="none" strokeWidth="8" className="stroke-white/12" />
-                <circle
-                  cx="42"
-                  cy="42"
-                  r="36"
-                  fill="none"
-                  strokeWidth="8"
-                  strokeLinecap="round"
-                  className="sui-ring-fill stroke-accent [--sui-ring-empty:226.2]"
-                  strokeDasharray={RING}
-                  strokeDashoffset={RING * (1 - doneCount / required.length)}
-                />
-              </svg>
-              <b dir="ltr" className="absolute inset-0 grid place-items-center font-montserrat text-lg font-extrabold">
-                {doneCount}/{required.length}
-              </b>
-            </div>
             <div className="min-w-[220px] max-[1280px]:flex-1">
               <h2 id="setup-title" className="text-xl font-bold leading-[1.45] text-white">
                 {t("title")}
               </h2>
               <p className="text-pretty text-[13.5px] text-[#c6d8dc]">{t("description")}</p>
+              <div className="mt-3">
+                <SetupProgress done={doneCount} total={required.length} label={t("progress")} />
+              </div>
             </div>
             <p
               className={cn(

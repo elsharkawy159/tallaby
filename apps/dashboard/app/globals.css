@@ -921,16 +921,6 @@
   animation: sui-rise 0.6s cubic-bezier(0.2, 0.6, 0.2, 1) backwards;
 }
 
-@keyframes sui-ring {
-  from {
-    stroke-dashoffset: var(--sui-ring-empty);
-  }
-}
-
-.sui-ring-fill {
-  animation: sui-ring 1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s backwards;
-}
-
 @keyframes sui-live-pulse {
   0% {
     transform: scale(0.5);

@@ -22,5 +22,6 @@ export * from "./library-fields";
 export { codeLibraryDesign, codeLibraryTree, designRef, hasPatchRefs, storedTemplateRefConfig, templateRefConfig, toLibraryRefs, type ToRefsOptions } from "./ref-config";
 export * from "./fill-translations";
 export * from "./ai-translate";
+export { landingHome, pinLandingProduct } from "./kit/landing-home";
 /** A section that is one Liquid `code` element (F-146c: the editor edits it by settings only). */
 export { isLiquidSection } from "./_liquid";

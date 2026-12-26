@@ -1342,7 +1342,7 @@
       "productLinksNote": "One link per line, up to {max}. Instagram and Facebook links don't work here.",
       "productLinksEmpty": "Add at least one product link.",
       "productLinkBad": "This link isn't right: {link}",
-      "tooManyLinks": "You can add up to {max} links.",
+      "tooManyLinks": "{max, plural, one {A landing page takes one product link.} other {You can add up to {max} links.}}",
       "linksFailed": "We couldn't read {count, plural, one {# link} other {# links}}: {links}. Fix them, or press “Set up my store” again to go on without them.",
       "linksFailedAll": "We couldn't read these links. Try again or use other links.",
       "readingLinks": "Reading your product links…",
@@ -1362,7 +1362,23 @@
       "badFile": "Use an Excel or CSV file.",
       "continueTitle": "Your store is in progress",
       "continueDescription": "Pick up where you left off.",
-      "continueCta": "Continue"
+      "continueCta": "Continue",
+      "storeType": "What do you want to create?",
+      "storeTypes": {
+        "store": {
+          "title": "Full online store",
+          "note": "For several products"
+        },
+        "landing": {
+          "title": "Landing page",
+          "note": "For one product"
+        }
+      },
+      "placeholderOne": "For example: a waterproof smart watch, store name Nabd",
+      "productOne": "Where should we get your product?",
+      "productLink": "Product link",
+      "productLinkNote": "The product's page. Instagram and Facebook links don't work here.",
+      "shotsNoteOne": "Take a screenshot of the product's post. We'll read its name and price from it. You add its photos afterwards."
     },
     "trial": {
       "notStartedTitle": "Your 7-day free trial is waiting",
@@ -4672,6 +4688,11 @@
         "templateColors": "Chosen by AI",
         "notSet": "You will set it later",
         "flat": "EGP {price} for all of Egypt",
+        "storeType": "Type",
+        "storeTypes": {
+          "store": "Full store",
+          "landing": "Landing page for one product"
+        },
         "changeDesign": "Change design",
         "consent": "When you press it, I will build your store and publish it with its complete products. Customers can see it and order right away."
       },

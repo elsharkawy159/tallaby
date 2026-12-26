@@ -304,6 +304,8 @@ export const builderStateSchema = z.object({
   pendingQuestions: questionCardSchema.nullable().default(null),
   /** Every template key shown so far ("show 3 more" never repeats one). */
   templatesShown: z.array(z.string()).default([]),
+  /** A shop with many products, or a landing page that sells one (F-158h): the home page is built for it. */
+  storeType: z.enum(["store", "landing"]).default("store"),
   /** The best design is picked in code instead of asked (the home form, F-158g). Off once the seller asks to choose. */
   autoDesign: z.boolean().default(false),
 

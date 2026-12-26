@@ -113,14 +113,14 @@ function productsQuestions(state: BuilderState): BuilderQuestion[] {
   }
   if (state.productsDone) return [];
   if (!state.productsChoice) {
-    return [
-      question("products", "single", [
-        { value: "file", key: "productsFile", recommended: true },
-        { value: "photos", key: "productsPhotos" },
-        { value: "type", key: "productsType" },
-        { value: "none", key: "productsNone" },
-      ]),
+    const file = { value: "file", key: "productsFile" };
+    const byHand = [
+      { value: "photos", key: "productsPhotos" },
+      { value: "type", key: "productsType" },
+      { value: "none", key: "productsNone" },
     ];
+    // One product (a landing page) needs no file.
+    return [question("products", "single", markFirst(state.storeType === "landing" ? byHand : [file, ...byHand]))];
   }
   // The uploader (file) or the product form (photos, type) shows above this.
   return [question("productsDone", "single", [{ value: "done", key: "productsDoneNow", recommended: true }, { value: "back", key: "productsBack" }])];

@@ -294,10 +294,12 @@ export function applyIntakeReading(state: BuilderState, reading: IntakeReading):
 export function applyShotsReading(state: BuilderState, output: BuilderShotsOutput, fileKey: string): BuilderState {
   const seen = new Set<string>();
   const rows: BuilderFileRow[] = [];
+  // A landing page sells one product: the first one shown.
+  const max = state.storeType === "landing" ? 1 : BUILDER_LIMITS.shotProducts;
   for (const item of output.pageProducts) {
     const name = line(item.name, 150);
     const key = squash(name);
-    if (name.length < 2 || seen.has(key) || rows.length >= BUILDER_LIMITS.shotProducts) continue;
+    if (name.length < 2 || seen.has(key) || rows.length >= max) continue;
     seen.add(key);
     rows.push({
       row: rows.length + 1,

@@ -73,6 +73,8 @@ async function signupPhone(sellerId: string): Promise<string | null> {
 
 const STYLES = new Set<string>(TEMPLATE_STYLES);
 
+const ANY_COUNT = 100;
+
 function shortlistInput(state: BuilderState, seed: string) {
   return {
     // The store's niche, matched in code from what the seller gave (F-90); null changes nothing.
@@ -80,8 +82,9 @@ function shortlistInput(state: BuilderState, seed: string) {
     industryId: state.industryId,
     styleWords: state.brief?.styleWords ?? [],
     styles: state.styles.filter((style): style is TemplateStyle => STYLES.has(style)),
-    productCount: state.fileRows.length + state.products.length,
-    categoryCount: new Set(state.fileRows.flatMap((row) => (row.category ? [row.category] : []))).size,
+    // A landing page's home is its own (landingHome), so how many products and categories the theme's home needs doesn't count.
+    productCount: state.storeType === "landing" ? ANY_COUNT : state.fileRows.length + state.products.length,
+    categoryCount: state.storeType === "landing" ? ANY_COUNT : new Set(state.fileRows.flatMap((row) => (row.category ? [row.category] : []))).size,
     primaryColor: state.primaryColor,
     seed,
   };
@@ -263,6 +266,7 @@ async function storeBuildLogo(sellerId: string, buildId: string, logo: IntakePho
 }
 
 export type HomeInput = {
+  storeType: BuilderState["storeType"];
   text: string;
   /** Links to the seller's pages, as typed. Kept as the store's social links; the pages are never opened. */
   links: string;
@@ -295,6 +299,7 @@ export async function startBuildFromHome(sellerId: string, target: string | null
       ...state,
       ...known,
       flow: "v2",
+      storeType: input.storeType,
       about: input.text || null,
       // The form asks for everything once (F-158g): the look comes from the logo and the trade, not from more questions.
       primaryColor: input.color ?? input.logoColors[0] ?? null,

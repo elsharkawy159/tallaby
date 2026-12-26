@@ -8,6 +8,7 @@
  *   lower edge), `poster` (the heading across the page, the picture and the
  *   rest under it) or `card` (the words on a paper card over the picture).
  * - `tone`: the section's colour (the panel's in `panel`).
+ * - `product_photo`: with no image of its own, the product's photo, as a square.
  * - `stars` is sample proof: its label says so, and empty hides it.
  * Every part hides when its setting is empty; with no product the button goes.
  */
@@ -21,9 +22,11 @@ import { BASE_CSS } from "../styles/base";
 const tick = (n: number) => `{%- if s.tick_${n} != blank -%}<li>${TICK}<span data-setting="tick_${n}">{{ s.tick_${n} }}</span></li>{%- endif -%}`;
 
 const MARKUP = `{%- assign s = section.settings -%}
-<section class="lp lp--{{ s.tone }} lh lh--{{ s.layout }}{% if s.image == blank %} lh--noimg{% endif %}" dir="{{ shop.dir }}" aria-label="${tr("الرئيسية", "Hero")}">
+{%- assign shot = false -%}{%- if s.image == blank and s.product_photo -%}{%- for item in s.items limit: 1 -%}{%- if item.featured_image -%}{%- assign shot = item -%}{%- endif -%}{%- endfor -%}{%- endif -%}
+<section class="lp lp--{{ s.tone }} lh lh--{{ s.layout }}{% if shot %} lh--shot{% elsif s.image == blank %} lh--noimg{% endif %}" dir="{{ shop.dir }}" aria-label="${tr("الرئيسية", "Hero")}">
 <div class="lh__in">
-{%- if s.image != blank -%}<div class="lh__media"><img data-setting="image" src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="eager" decoding="async" sizes="(min-width: 860px) 60vw, 90vw"></div>{%- endif -%}
+{%- if s.image != blank -%}<div class="lh__media"><img data-setting="image" src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="eager" decoding="async" sizes="(min-width: 860px) 60vw, 90vw"></div>
+{%- elsif shot -%}<div class="lh__media"><img src="{{ shot.featured_image | image_url }}" alt="{{ shot.title }}" loading="eager" decoding="async" sizes="(min-width: 860px) 50vw, 60vw"></div>{%- endif -%}
 <div class="lh__copy">
 {%- if s.stars != blank -%}<p class="lh__stars" data-setting="stars">{{ s.stars }}</p>{%- endif -%}
 {%- if s.heading != blank -%}<h1 class="lh__title" data-setting="heading"${MO.head}>${moWords("s.heading")}</h1>{%- endif -%}
@@ -39,6 +42,7 @@ ${LANDING_CSS}
 .lh__in { display: grid; gap: 18px; max-inline-size: var(--sf-max-width); margin-inline: auto; padding: 18px clamp(20px, 4vw, 64px) clamp(36px, 5vw, 72px); }
 .lh__media { min-inline-size: 0; }
 .lh__media img { inline-size: 100%; block-size: clamp(190px, 31svh, 270px); object-fit: contain; }
+.lh--shot .lh__media img { inline-size: auto; max-inline-size: 100%; aspect-ratio: 1; margin-inline: auto; object-fit: cover; border-radius: min(calc(var(--sf-radius) * 2.4), 40px); }
 .lh__copy { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-inline-size: 0; }
 .lh__stars { font-size: 15px; font-weight: 700; }
 .lh__title { font-size: clamp(34px, 5.4vw, 84px); font-weight: 800; line-height: 1.3; }
@@ -50,6 +54,7 @@ ${LANDING_CSS}
 @media (min-width: 860px) {
   .lh__media img { block-size: auto; max-block-size: min(72svh, 680px); }
   .lh__copy { gap: 22px; }
+  .lh--shot .lh__media img { inline-size: 100%; }
   .lh--split .lh__in { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); align-items: center; gap: clamp(32px, 5vw, 88px); padding-block: clamp(40px, 5vw, 80px); }
   .lh--split .lh__media { order: 2; }
   .lh--center .lh__in { gap: 40px; padding-block: clamp(48px, 5vw, 80px) 0; }
@@ -62,6 +67,7 @@ ${LANDING_CSS}
   .lh--panel .lh__copy { padding-block: clamp(48px, 5vw, 88px); }
   .lh--panel .lh__media { order: 2; align-self: end; }
   .lh--panel .lh__media img { object-position: bottom; }
+  .lh--panel.lh--shot .lh__media { align-self: center; padding-block: clamp(32px, 4vw, 64px); }
   .lh--poster .lh__in { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 22px clamp(32px, 5vw, 80px); align-items: center; padding-block: clamp(36px, 4vw, 64px); }
   .lh--poster .lh__copy { display: contents; }
   .lh--poster .lh__stars { grid-area: 1 / 1 / 2 / -1; }
@@ -100,6 +106,7 @@ export function landingHero(): KitSection {
         ...BUY_LABELS,
         { id: "show_price", type: "checkbox", label: bi("إظهار السعر بجانب الزر", "Show the price beside the button"), default: true },
         { id: "image", type: "image_picker", label: bi("الصورة", "Image") },
+        { id: "product_photo", type: "checkbox", label: bi("صورة المنتج إذا لم تضف صورة", "The product's photo when there is no image"), default: false },
         T("image_alt", "وصف الصورة", "Image description"),
         ...[1, 2, 3].map((n) => T(`tick_${n}`, `نقطة قصيرة ${n}`, `Short point ${n}`)),
       ],

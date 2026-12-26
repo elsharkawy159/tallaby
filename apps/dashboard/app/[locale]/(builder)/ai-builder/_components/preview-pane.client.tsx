@@ -15,8 +15,8 @@ import { DEVICE_WIDTH, deviceScale, templatePreviewSrc, type PreviewDevice } fro
  * fills the pane with that template and "Choose this design".
  */
 
-/** `edition`: the niche edition the suggestion is drawn with (F-90); the preview route checks it. */
-export type PaneTemplate = { key: string; name: string; recommended: boolean; palette: string[]; edition?: string | null };
+/** `edition`: the niche edition the suggestion is drawn with (F-90); the preview route checks it. `landing`: with the one-product home (F-158h). */
+export type PaneTemplate = { key: string; name: string; recommended: boolean; palette: string[]; edition?: string | null; landing?: boolean };
 
 export type PaneContent =
   | { kind: "empty"; building: boolean }
@@ -119,7 +119,7 @@ export function PreviewPane({
   const [localReload, setLocalReload] = useState(0);
 
   const src =
-    content.kind === "store" ? content.src : content.kind === "template" ? templatePreviewSrc(siteOrigin, locale, content.template.key, false, content.template.edition) : null;
+    content.kind === "store" ? content.src : content.kind === "template" ? templatePreviewSrc(siteOrigin, locale, content.template.key, false, content.template.edition, content.template.landing) : null;
   const frameKey = `${src}:${reloadKey}:${localReload}`;
   const shownAddress =
     content.kind === "store" ? address : content.kind === "template" ? `${siteOrigin.replace(/^https?:\/\//, "")}/template-preview/${content.template.key}` : (address ?? null);
@@ -194,7 +194,7 @@ export function PreviewPane({
                     >
                       <div className="relative min-h-0 flex-1">
                         <ScaledFrame
-                          src={templatePreviewSrc(siteOrigin, locale, template.key, true, template.edition)}
+                          src={templatePreviewSrc(siteOrigin, locale, template.key, true, template.edition, template.landing)}
                           width={THUMB_WIDTH}
                           title={t("templateLabel", { name: template.name })}
                           interactive={false}

@@ -24,6 +24,7 @@ import {
 } from "@workspace/lib/stores/server";
 import { pageContentSchema, validatePageContent, type PageContent } from "@workspace/store-sections/config";
 import { contentOverrideKeys, storeSectionRegistry } from "@workspace/store-sections/render";
+import { getCodeTemplate, landingHome } from "@workspace/store-sections/templates";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { getAllCategories } from "@/actions/categories";
@@ -205,6 +206,14 @@ async function applyTemplate(ctx: RunContext, build: BuildRow) {
     ...edition,
   });
   if (!result.success) throw new Error(`template_${result.error}`);
+  // One product (F-158h): the theme keeps its look and other pages, and its home becomes a landing page.
+  if (build.state.storeType === "landing") {
+    const home = (await draftPages(store.id)).find((page) => page.isHome);
+    if (!home) throw new Error("landing_no_home");
+    const content = { ...home.content, sections: landingHome(getCodeTemplate(templateKey)?.style[0]) };
+    const saved = await saveStorePageDraft(ctx.sellerId, store.id, home.id, content, home.draftVersion, { allowedSections: ALLOWED });
+    if (!saved.success) throw new Error(`page_${saved.error}`);
+  }
   return {};
 }
 

@@ -463,15 +463,16 @@ export function BuilderWorkspace({
         recommended: index === 0,
         palette: template.palette,
         edition: template.edition?.id ?? null,
+        landing: view?.state.storeType === "landing",
       })),
-    [view?.templates, templateName],
+    [view?.templates, view?.state.storeType, templateName],
   );
 
   const content: PaneContent = useMemo(() => {
     if (!view || view.status === "abandoned") return { kind: "empty", building: false };
     if (view.status === "review") return preview?.src ? { kind: "store", src: preview.src, published: preview.published } : { kind: "empty", building: false };
     const chosen = view.state.templateKey;
-    const chosenTemplate = chosen ? (paneTemplates.find((item) => item.key === chosen) ?? { key: chosen, name: templateName(chosen), recommended: false, palette: [] }) : null;
+    const chosenTemplate = chosen ? (paneTemplates.find((item) => item.key === chosen) ?? { key: chosen, name: templateName(chosen), recommended: false, palette: [], landing: view.state.storeType === "landing" }) : null;
     if (view.status === "building") {
       if (preview?.src && draftWritten) return { kind: "store", src: preview.src, published: preview.published };
       return chosenTemplate ? { kind: "template", template: chosenTemplate, selected: true, canChoose: false, backToAll: false } : { kind: "empty", building: true };

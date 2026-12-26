@@ -160,7 +160,7 @@ describe.skipIf(!TEST_DATABASE_URL)("AI Store Builder (integration)", { timeout:
     try {
       const [store] = await db.select({ id: stores.id }).from(stores).where(eq(stores.sellerId, id));
       const calls = vi.mocked(generateStructured).mock.calls.length;
-      const input = { text: "شموع يدوي", links: "instagram.com/noor", color: "#b45309", logo: null, logoColors: [], shots: [{ data: new Uint8Array([1, 2, 3]), mediaType: "image/jpeg" as const }], shippingPrice: null, fileFollows: false };
+      const input = { storeType: "store" as const, text: "شموع يدوي", links: "instagram.com/noor", color: "#b45309", logo: null, logoColors: [], shots: [{ data: new Uint8Array([1, 2, 3]), mediaType: "image/jpeg" as const }], shippingPrice: null, fileFollows: false };
       const started = await startBuildFromHome(id, store!.id, input);
       if (!started.ok) throw new Error(started.error);
       expect(started.notice).toBeNull();
@@ -199,7 +199,7 @@ describe.skipIf(!TEST_DATABASE_URL)("AI Store Builder (integration)", { timeout:
     try {
       const [store] = await db.select({ id: stores.id }).from(stores).where(eq(stores.sellerId, id));
       await db.update(stores).set({ name: "نور" }).where(and(eq(stores.id, store!.id), eq(stores.sellerId, id)));
-      const started = await startBuildFromHome(id, store!.id, { text: "شموع يدوي", links: "", color: null, logo: null, logoColors: ["#b45309"], shots: [], shippingPrice: 60, fileFollows: true });
+      const started = await startBuildFromHome(id, store!.id, { storeType: "store", text: "شموع يدوي", links: "", color: null, logo: null, logoColors: ["#b45309"], shots: [], shippingPrice: 60, fileFollows: true });
       if (!started.ok) throw new Error(started.error);
       expect(started.build.state).toMatchObject({ name: "نور", primaryColor: "#b45309", shipping: { mode: "template", template: "egypt_flat", price: 60 }, autoDesign: true, intakeFilePending: true });
       expect(started.build.state.industryId).not.toBeNull();
@@ -340,5 +340,44 @@ describe.skipIf(!TEST_DATABASE_URL)("AI Store Builder (integration)", { timeout:
     await expect(buildSpendMicroUsd(sellerId, done!)).resolves.toBeGreaterThanOrEqual(1234);
     await db.insert(aiUsageLogs).values({ sellerId, feature: "product_autofill", model: "mock", status: "ok", costMicroUsd: 1_000_000 });
     await expect(buildSpendMicroUsd(sellerId, done!)).resolves.toBeLessThan(1_000_000);
+  });
+
+  // F-158h: the trade's theme, with a home that sells the one product.
+  it("builds a landing page for one product and publishes it with that product in it", async () => {
+    const { db, sql, eq, and, stores, storePages, products, loadBuild, saveBuild, runBuildStep } = await load();
+    const { startBuildFromHome } = await import("./builder-chat-v2.server");
+    const id = randomUUID();
+    await makeSeller(id);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), { headers: { "content-type": "image/jpeg" } })));
+    try {
+      const [store] = await db.select({ id: stores.id }).from(stores).where(eq(stores.sellerId, id));
+      await db.update(stores).set({ name: "نور" }).where(and(eq(stores.id, store!.id), eq(stores.sellerId, id)));
+      const started = await startBuildFromHome(id, store!.id, { storeType: "landing", text: "شمعة فانيليا", links: "", color: null, logo: null, logoColors: [], shots: [], shippingPrice: 60, fileFollows: false });
+      if (!started.ok) throw new Error(started.error);
+      const { state } = started.build;
+      expect(state).toMatchObject({ storeType: "landing", pendingQuestions: { round: "products" } });
+      expect(state.pendingQuestions!.questions[0]!.options.map((option) => option.value)).toEqual(["photos", "type", "none"]);
+      expect(state.templateKey).toBeTruthy();
+
+      const product = { id: "a1", name: "Vanilla", details: "", price: 150, compareAtPrice: null, stock: 20, unlimited: false, photos: [`ai-builder/${id}/${started.build.id}/a.jpg`] };
+      await saveBuild(id, started.build.id, { state: { ...state, products: [product], productsChoice: "photos", productsDone: true, returns: { kind: "days", days: 14 } }, status: "building" });
+      const own = { sellerId: id, userId: id, sellerStatus: "approved" };
+      for (let i = 0; i < 30; i++) if ((await runBuildStep(own, (await loadBuild(id, started.build.id))!)).finished) break;
+
+      const [made] = await db.select({ id: products.id, status: products.status }).from(products).where(eq(products.sellerId, id));
+      expect(made?.status).toBe("active");
+      const [live] = await db.select({ siteStatus: stores.siteStatus, templateKey: stores.templateKey }).from(stores).where(eq(stores.id, store!.id));
+      expect(live).toEqual({ siteStatus: "published", templateKey: state.templateKey });
+      const pages = await db.select().from(storePages).where(eq(storePages.storeId, store!.id));
+      const home = pages.find((page) => page.isHome)!.draftContent as { sections: { id: string }[] };
+      expect(home.sections.map((section) => section.id)).toEqual(["landing-hero", "landing-benefits", "landing-buy", "landing-steps", "landing-faq", "landing-closing"]);
+      expect(home.sections.filter((section) => JSON.stringify(section).includes(made!.id)).map((section) => section.id)).toEqual(["landing-hero", "landing-buy"]);
+      expect(JSON.stringify(home)).toContain("نص جديد");
+      // The theme's other pages stay.
+      expect(pages.length).toBeGreaterThan(1);
+    } finally {
+      vi.unstubAllGlobals();
+      await db.execute(sql`DELETE FROM auth.users WHERE id = ${id}`);
+    }
   });
 });
