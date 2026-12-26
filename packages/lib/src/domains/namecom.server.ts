@@ -227,7 +227,7 @@ export function createNamecomClient(config: NamecomConfig, fetchImpl: NamecomFet
           purchaseType: "registration",
         },
         idempotencyKey,
-        timeoutMs: 60_000,
+        timeoutMs: 45_000,
         refusalIsDefinite: true,
       });
     },
@@ -240,7 +240,7 @@ export function createNamecomClient(config: NamecomConfig, fetchImpl: NamecomFet
     renewDomain(domainName: string, years = 1) {
       return request<NamecomRenewResponse>("POST", `/domains/${enc(domainName)}:renew`, {
         body: { years },
-        timeoutMs: 60_000,
+        timeoutMs: 45_000,
         refusalIsDefinite: true,
       });
     },

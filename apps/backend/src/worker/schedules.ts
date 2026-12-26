@@ -45,6 +45,8 @@ export const SCHEDULES: readonly Schedule[] = [
   { name: "exchange-rate", app: "dashboard", pattern: "5 */3 * * *", ...regular },
   { name: "seller-setup-reminders", app: "storefront", pattern: "10 * * * *", ...regular },
   { name: "top-up-reminders", app: "dashboard", pattern: "50 * * * *", ...regular },
+  // Buy a domain (F-133g): finish bought-domain orders; each step claims its order, so a skipped run only delays one.
+  { name: "domain-orders", app: "dashboard", pattern: "*/2 * * * *", timeoutSeconds: 110, ...frequent },
   { name: "custom-domains", app: "storefront", pattern: "0 3 * * *", ...regular },
   { name: "bosta-sync", app: "dashboard", pattern: "15 4 * * *", ...regular },
   { name: "admin-push", app: "admin", pattern: "50 4 * * *", ...regular },
@@ -57,6 +59,8 @@ export const SCHEDULES: readonly Schedule[] = [
   { name: "welcome-gifts", app: "storefront", pattern: "15 5 * * *", ...money },
   { name: "plan-renewals", app: "dashboard", pattern: "20 5 * * *", ...money },
   { name: "manual-order-links", app: "dashboard", pattern: "35 5 * * *", ...money },
+  // Domain renewals from the store wallet (F-133g): one renewal order per domain and period (unique index).
+  { name: "domain-renewals", app: "dashboard", pattern: "45 5 * * *", ...money },
 ];
 
 /** Cron routes that nothing calls on a clock, and why. */

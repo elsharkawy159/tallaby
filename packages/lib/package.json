@@ -939,6 +939,18 @@
       "types": "./src/domains/domain-orders.lib.ts",
       "default": "./src/domains/domain-orders.lib.ts"
     },
+    "./domains/renewals/server": {
+      "types": "./src/domains/domain-renewals.server.ts",
+      "default": "./src/domains/domain-renewals.server.ts"
+    },
+    "./domains/webhook": {
+      "types": "./src/domains/namecom-webhook.lib.ts",
+      "default": "./src/domains/namecom-webhook.lib.ts"
+    },
+    "./domains/webhook/server": {
+      "types": "./src/domains/namecom-webhook.server.ts",
+      "default": "./src/domains/namecom-webhook.server.ts"
+    },
     "./domains/namecom": {
       "types": "./src/domains/namecom.server.ts",
       "default": "./src/domains/namecom.server.ts"
