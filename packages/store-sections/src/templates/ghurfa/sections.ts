@@ -294,7 +294,7 @@ ${ADD_CSS("gl__add", ON_INK, DEEP)}
 ${ARROW_CSS}
 @media (max-width: 899px) {
   .gl__sun { inset-block-start: 6vw; inset-inline-end: 8vw; inline-size: 54vw; block-size: 60vw; }
-  .gl__row { --stage: 80vw; --deep: 5vw; ${RAIL} margin-block-start: 34px; }
+  .gl__row { --stage: 80vw; --deep: 1vw; ${RAIL} margin-block-start: 34px; }
   .gl__row::-webkit-scrollbar { display: none; }
   .gl__item { flex: 0 0 60vw; scroll-snap-align: start; }
   .gl__item:nth-child(5) { flex-basis: 50vw; }
@@ -305,7 +305,7 @@ ${ARROW_CSS}
 }
 @media (min-width: 900px) {
   .gl__sun { inset-block-start: calc(var(--u) * 1.6); inset-inline-end: calc(var(--u) * 14); inline-size: calc(var(--u) * 42); block-size: calc(var(--u) * 30); }
-  .gl__row { --stage: calc(var(--u) * 24.6); --deep: calc(var(--u) * 1.5); display: flex; margin-block-start: calc(var(--u) * 4); padding-inline: calc(var(--u) * 2.6); }
+  .gl__row { --stage: calc(var(--u) * 24.6); --deep: calc(var(--u) * 0.3); display: flex; margin-block-start: calc(var(--u) * 4); padding-inline: calc(var(--u) * 2.6); }
   .gl__item { flex: 1 1 0; }
   ${STANDING.map(([wide, tall], i) => `.gl__item:nth-child(${i + 1}) { --tall: calc(var(--u) * ${tall}); flex-grow: ${wide}; }`).join("\n  ")}
   .gl__stand img { inline-size: var(--tall); }
@@ -376,10 +376,10 @@ ${STILL(".gr__photo img")}`,
   };
 }
 
-/** A room's floor seen into its corner, which stands at `x`, `y` percent. */
-const CORNER_FLOOR = (x: number, y: number) => `polygon(0 100%, 0 ${y + 11}%, ${x}% ${y}%, 100% ${y + 11}%, 100% 100%)`;
+/** A strip of floor seen into the room's corner, which stands at `x` percent. */
+const CORNER_FLOOR = (x: number) => `polygon(0 100%, 0 46%, ${x}% 0, 100% 46%, 100% 100%)`;
 
-/** Best sellers, each standing in the corner of its own painted room: two walls painted to half their height, and a floor. */
+/** Best sellers, each in the corner of its own painted room: a wall painted at the top and near-white behind the photo, so the piece keeps its colour, and the floor under it. */
 export function paintedCorners(): KitSection {
   return {
     style: false,
@@ -397,15 +397,12 @@ ${ROOT("gc")}
 ${TITLE_CSS("gc", "clamp(52px, 7.6vw, 140px)", "clamp(50px, 6.2vw, 114px)")}
 ${BTN_CSS("gc__all", DEEP, ON_INK)}
 .gc__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block-start: clamp(20px, 2.6vw, 48px); }
-.gc__room { --x: 15%; --low: ${mix("#fff", 72, "var(--c)")}; position: relative; isolation: isolate; display: flex; flex-direction: column; min-inline-size: 0; overflow: hidden; background: var(--low); }
+.gc__room { --low: ${mix("#fff", 94, "var(--c)")}; position: relative; isolation: isolate; display: flex; flex-direction: column; min-inline-size: 0; overflow: hidden; background: var(--low); }
 ${PAINTS(".gc__room", [SAGE, "var(--clay)", OCHRE, "var(--sky)", OCHRE, "var(--sky)", SAGE, "var(--clay)"])}
-.gc__room:nth-child(even) { --x: 85%; }
-.gc__walls, .gc__floor { position: absolute; z-index: -1; inset: 0; }
-.gc__walls { background: linear-gradient(90deg, ${mix(INK, 11)} var(--x), transparent 0); }
-.gc__room:nth-child(even) .gc__walls { background: linear-gradient(90deg, transparent var(--x), ${mix(INK, 11)} 0); }
-.gc__walls::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; block-size: var(--paint); border-block-end: clamp(4px, 0.45vw, 8px) solid #fff; background: var(--c); }
-.gc__floor { background: linear-gradient(${mix(INK, 16)}, ${mix(INK, 4)} 60%), var(--c); clip-path: ${CORNER_FLOOR(15, 75)}; }
-.gc__room:nth-child(even) .gc__floor { clip-path: ${CORNER_FLOOR(85, 75)}; }
+.gc__walls, .gc__floor { position: absolute; z-index: -1; inset-inline: 0; }
+.gc__walls { inset-block-start: 0; block-size: var(--paint); border-block-end: clamp(4px, 0.45vw, 8px) solid #fff; background: var(--c); }
+.gc__floor { inset-block-end: 0; block-size: var(--ground); background: linear-gradient(${mix(INK, 16)}, ${mix(INK, 4)} 60%), var(--c); clip-path: ${CORNER_FLOOR(15)}; }
+.gc__room:nth-child(even) .gc__floor { clip-path: ${CORNER_FLOOR(85)}; }
 ${NAME_CSS("gc__name")}
 .gc__photo { display: flex; flex: 1; align-items: end; ${CUTOUT} }
 .gc__photo img { inline-size: 100%; aspect-ratio: 1; object-fit: contain; ${EASE} }
@@ -416,14 +413,14 @@ ${ADD_CSS("gc__add", ON_INK, DEEP)}
 .gc__add.is-sold { inset-block-end: 12px; inset-inline-start: 14px; min-block-size: 0; }
 ${ARROW_CSS}
 @media (max-width: 899px) {
-  .gc__room { --paint: 112px; padding: 10px 12px 16px; }
+  .gc__room { --paint: 112px; --ground: 58px; padding: 10px 12px 44px; }
   .gc__name { min-block-size: 48px; font-size: 16px; }
   .gc__photo { margin: 14px -8px 0; }
   .gc__room:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 @media (min-width: 900px) {
   .gc__list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .gc__room { --paint: calc(var(--u) * 11.4); padding: calc(var(--u) * 1.4) calc(var(--u) * 1.6) calc(var(--u) * 2); }
+  .gc__room { --paint: calc(var(--u) * 11.4); --ground: calc(var(--u) * 5.6); padding: calc(var(--u) * 1.4) calc(var(--u) * 1.6) calc(var(--u) * 4); }
   .gc__photo { margin: calc(var(--u) * 1.2) calc(var(--u) * -0.8) 0; }
   .gc__name { font-size: clamp(15px, calc(var(--u) * 1.45), 26px); }
   .gc__add { min-inline-size: calc(var(--u) * 4.6); min-block-size: calc(var(--u) * 4.6); }

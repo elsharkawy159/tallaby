@@ -17,9 +17,9 @@ export const OWN = ownCopy(
     "loupe.heading": L("نقش تحت العدسة", "Engraving, up close"),
     "links.heading": L("أقراط صغيرة وطويلة", "Studs, hoops and drops"),
     "links.button": L("كل الأقراط", "All earrings"),
-    "silver.heading": L("فضّي لكل يوم", "Everyday silver"),
-    "silver.button": L("كل القطع الفضية", "All silver-tone pieces"),
-    "silver.image_alt": L("خاتم فضي بتموّجات ناعمة على حجر أسود", "A rippled silver ring on black stone"),
+    "silver.heading": L("لون فضي لكل يوم", "Everyday silver-tone"),
+    "silver.button": L("كل القطع بلون فضي", "All silver-tone pieces"),
+    "silver.image_alt": L("خاتم بلون فضي وتموّجات ناعمة على حجر أسود", "A rippled silver-tone ring on black stone"),
   },
   { "silver.image": P("scene-silver"), "newsletter.image": P("scene-plaster") },
 );
@@ -61,13 +61,13 @@ export const CONTENT: LookDefaults = {
 export const DEMO = flagshipDemo({
   key: KEY,
   name: L("لمعة", "Lamaa"),
-  description: L("خواتم وأقراط وقلائد وأساور وقطع فضية وزينة للشعر.", "Rings, earrings, necklaces, bracelets, silver-tone pieces and hair accessories."),
+  description: L("خواتم وأقراط وقلائد وأساور وقطع بلون فضي وزينة للشعر.", "Rings, earrings, necklaces, bracelets, silver-tone pieces and hair accessories."),
   categories: [
     ["rings", "خواتم", "Rings", "pearl-cocktail-ring"],
     ["earrings", "أقراط", "Earrings", "gold-drop-earrings"],
     ["necklaces", "قلائد", "Necklaces", "pearl-pendant-necklace"],
     ["bracelets", "أساور", "Bracelets", "gold-charm-bracelet"],
-    ["silver", "قطع فضية", "Silver-tone", "promise-ring"],
+    ["silver", "بلون فضي", "Silver-tone", "promise-ring"],
     ["hair", "زينة الشعر", "Hair pieces", "pearl-mini-claw-clips"],
   ],
   items: [
@@ -99,7 +99,7 @@ export const DEMO = flagshipDemo({
     ["gold-twist-ring", "rings", "خاتم مجدول", "Twisted ring", 350, "خاتم رفيع مجدول كالحبل.", "A slim band twisted like a rope."],
     ["gold-wide-band-ring", "rings", "خاتم عريض مطفي", "Wide brushed ring", 470, "سطح عريض بلمسة مطفية.", "A wide band with a brushed finish."],
     ["promise-ring", "silver", "خاتم بحجر أزرق", "Blue stone ring", 560, "حجر أزرق فاتح بين خطين متقاطعين.", "A pale blue stone between two crossing lines."],
-    ["silver-heart-pendant-necklace", "silver", "قلادة قلب", "Heart necklace", 490, "قلب صغير ممتلئ على سلسلة فضية اللون.", "A small full heart on a silver-tone chain."],
+    ["silver-heart-pendant-necklace", "silver", "قلادة قلب", "Heart necklace", 490, "قلب صغير ممتلئ على سلسلة بلون فضي.", "A small full heart on a silver-tone chain."],
     ["silver-cuff-bracelet", "silver", "سوار مفتوح", "Open cuff", 620, "سوار عريض مفتوح بسطح لامع.", "A wide open cuff with a polished face."],
     ["stackable-silver-rings", "silver", "ثلاثة خواتم رفيعة", "Three slim rings", 380, "خاتم أملس وخاتم مجدول وخاتم بحجر.", "One plain, one twisted, one with a stone."],
     ["silver-chain-drop-earrings", "silver", "أقراط سلسلة طويلة", "Long chain earrings", 340, "سلسلتان رفيعتان تنتهيان بقطرة.", "Two fine chains ending in a drop."],

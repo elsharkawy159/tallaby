@@ -29,7 +29,7 @@ export const OWN = ownCopy(
 );
 
 export const CONTENT: LookDefaults = {
-  announcement: [L("أحمر شفاه وظلال وبلاشر وطلاء أظافر", "Lipstick, eyeshadow, blush and nail polish")],
+  announcement: [L("أحمر شفاه وظلال وأحمر خدود وطلاء أظافر", "Lipstick, eyeshadow, blush and nail polish")],
   hero: {
     title: L("أحمر شفاه لامع", "Glossy red lipstick"),
     line: L("ألوان مطفأة ولامعة وشفافة، من البيج الهادئ إلى الأحمر الداكن.", "Matte, glossy and sheer shades, from quiet nudes to deep reds."),
@@ -39,12 +39,12 @@ export const CONTENT: LookDefaults = {
   categories: { title: L("مسحة من كل لون", "A swipe of every shade") },
   products: { primary: { title: L("افتح لوحة الألوان", "Open the palette") } },
   newsletter: { title: L("لون جديد وصل", "A new shade is in"), line: L("رسالة عند وصول لون أو منتج جديد.", "A message when a new shade or product lands.") },
-  footer: { line: L("أحمر شفاه وظلال وكحل وأساس وبلاشر وطلاء أظافر وفُرش.", "Lipstick, eyeshadow, liner, foundation, blush, nail polish and brushes.") },
+  footer: { line: L("أحمر شفاه وظلال وكحل وأساس وأحمر خدود وطلاء أظافر وفُرش.", "Lipstick, eyeshadow, liner, foundation, blush, nail polish and brushes.") },
   about: {
     title: L("ألوان في كل درج", "Colour in every drawer"),
     line: L("من أحمر الشفاه إلى فرشاة البودرة.", "From red lipstick to the powder brush."),
     text: L(
-      "نبيع أحمر الشفاه والملمّع والظلال والكحل وكريم الأساس والبلاشر وطلاء الأظافر والفُرش.\nلكل منتج صفحة فيها لونه وملمسه وسعره.",
+      "نبيع أحمر الشفاه والملمّع والظلال والكحل وكريم الأساس وأحمر الخدود وطلاء الأظافر والفُرش.\nلكل منتج صفحة فيها لونه وملمسه وسعره.",
       "We sell lipstick, gloss, eyeshadow, liner, foundation, blush, nail polish and brushes.\nEvery product has a page with its shade, finish and price.",
     ),
     alt: L("علبة ظلال وماسكارا على ساتان وردي", "An eyeshadow palette and mascara on rose satin"),
@@ -65,25 +65,25 @@ export const CONTENT: LookDefaults = {
 export const DEMO = flagshipDemo({
   key: KEY,
   name: L("حُمرة", "Hamra"),
-  description: L("أحمر شفاه وظلال وكحل وأساس وبلاشر وطلاء أظافر وفُرش.", "Lipstick, eyeshadow, liner, foundation, blush, nail polish and brushes."),
+  description: L("أحمر شفاه وظلال وكحل وأساس وأحمر خدود وطلاء أظافر وفُرش.", "Lipstick, eyeshadow, liner, foundation, blush, nail polish and brushes."),
   categories: [
     ["lipstick", "أحمر شفاه", "Lipstick", "matte-lipstick"],
-    ["eyes", "ظلال وكحل", "Eyeshadow", "nude-eyeshadow-palette"],
-    ["base", "أساس وبودرة", "Foundation", "liquid-foundation-bottle"],
-    ["blush", "بلاشر", "Blush", "blush-compact"],
+    ["eyes", "مكياج العيون", "Eyes", "nude-eyeshadow-palette"],
+    ["base", "أساس وبودرة", "Face", "liquid-foundation-bottle"],
+    ["blush", "أحمر خدود", "Blush", "blush-compact"],
     ["nails", "طلاء أظافر", "Nail polish", "red-nail-polish"],
     ["tools", "فُرش وأدوات", "Brushes", "makeup-brush-set"],
   ],
   items: [
     ["nude-eyeshadow-palette", "eyes", "علبة ظلال بيج وبني", "Nude shadow palette", 620, "اثنا عشر لونًا من البيج إلى البني، مع مرآة.", "Twelve shades from beige to brown, with a mirror."],
     ["matte-lipstick", "lipstick", "أحمر شفاه مطفأ", "Matte red lipstick", 240, "لون أحمر داكن بلا لمعان.", "A deep red with no shine.", { sold: 41 }],
-    ["blush-compact", "blush", "بلاشر وردي بمرآة", "Rose blush compact", 260, "بودرة وردية في علبة بمرآة.", "Pressed rose powder in a mirrored case.", { sold: 38 }],
+    ["blush-compact", "blush", "أحمر خدود وردي بمرآة", "Rose blush compact", 260, "بودرة وردية في علبة بمرآة.", "Pressed rose powder in a mirrored case.", { sold: 38 }],
     ["red-nail-polish", "nails", "طلاء أظافر أحمر", "Red nail polish", 95, "أحمر لامع في زجاجة مربعة.", "Glossy red in a square bottle.", { sold: 40 }],
     ["liquid-foundation-bottle", "base", "كريم أساس سائل", "Liquid foundation", 390, "كريم أساس بيج في زجاجة بمضخة.", "Beige foundation in a pump bottle.", { sold: 36 }],
     ["pink-lip-gloss", "lipstick", "ملمّع وردي", "Pink lip gloss", 150, "وردي شفاف بطرف إسفنجي.", "Sheer pink with a sponge tip.", { sold: 37 }],
     ["black-mascara", "eyes", "ماسكارا سوداء", "Black mascara", 210, "ماسكارا سوداء بفرشاة كثيفة.", "Black mascara with a full brush.", { sold: 42 }],
     ["quad-eyeshadow", "eyes", "ظلال بأربعة ألوان", "Copper shadow quad", 340, "نحاسي وبني وذهبي في علبة مربعة.", "Copper, browns and gold in a square case."],
-    ["cream-blush", "blush", "بلاشر كريمي", "Cream blush", 230, "بلاشر كريمي بلون المرجان.", "Coral cream blush in a jar."],
+    ["cream-blush", "blush", "أحمر خدود كريمي", "Cream blush", 230, "أحمر خدود كريمي بلون المرجان.", "Coral cream blush in a jar."],
     ["makeup-brush-set", "tools", "طقم فُرش", "Brush set", 780, "سبع فُرش بمقابض سوداء وحلقات ذهبية.", "Seven brushes with black handles and gold rings."],
     ["single-eyeshadow", "eyes", "ظلال ذهبية", "Gold eyeshadow", 170, "لون ذهبي لامع في علبة مستديرة.", "One shimmering gold in a round case."],
     ["pressed-powder-compact", "base", "بودرة مضغوطة", "Pressed powder", 280, "بودرة بيج بمرآة مستديرة.", "Beige powder with a round mirror.", { sold: 35 }],
@@ -100,8 +100,8 @@ export const DEMO = flagshipDemo({
     ["concealer-wand", "base", "خافي عيوب سائل", "Liquid concealer", 190, "بيج فاتح بطرف إسفنجي.", "Light beige with a sponge tip."],
     ["foundation-stick", "base", "كريم أساس صلب", "Foundation stick", 310, "أساس بيج في عبوة تدور.", "Solid beige foundation in a stick."],
     ["liquid-concealer", "base", "خافي عيوب خوخي", "Peach concealer", 185, "لون خوخي في أنبوب طويل.", "A peach shade in a tall tube."],
-    ["powder-blush", "blush", "بلاشر مرجاني", "Coral powder blush", 245, "بودرة مرجانية في علبة مستديرة.", "Coral powder in a round case.", { featured: true }],
-    ["blush-stick", "blush", "بلاشر صلب", "Blush stick", 220, "بلاشر كريمي وردي في عبوة تدور.", "Creamy pink blush in a stick."],
+    ["powder-blush", "blush", "أحمر خدود مرجاني", "Coral powder blush", 245, "بودرة مرجانية في علبة مستديرة.", "Coral powder in a round case.", { featured: true }],
+    ["blush-stick", "blush", "أحمر خدود صلب", "Blush stick", 220, "أحمر خدود كريمي وردي في عبوة تدور.", "Creamy pink blush in a stick."],
     ["beige-nail-polish", "nails", "طلاء أظافر بيج", "Beige nail polish", 95, "بيج وردي هادئ.", "A quiet pink beige.", { featured: true }],
     ["top-coat", "nails", "طبقة لامعة شفافة", "Clear top coat", 85, "طبقة شفافة فوق اللون.", "A clear coat over the colour."],
     ["beauty-sponge-trio", "tools", "ثلاث إسفنجات مكياج", "Three makeup sponges", 130, "إسفنج وردي وبيج وأسود.", "Pink, beige and black sponges."],

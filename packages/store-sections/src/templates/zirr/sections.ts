@@ -447,11 +447,11 @@ ${TAPE("zt__tape")}{%- endif -%}
 ${HEAD_CSS("zt", INK, "#fff", "#fff")}
 .zt__head { padding-inline: ${GUTTER}; }
 .zt__list { ${RAIL} gap: clamp(12px, 1.8vw, 34px); }
-.zt .zt__list { padding: 0 ${GUTTER} 12px; scroll-padding-inline: ${GUTTER}; }
+.zt .zt__list { padding: clamp(18px, 2vw, 36px) ${GUTTER} 12px; scroll-padding-inline: ${GUTTER}; }
 .zt__list::-webkit-scrollbar { display: none; }
 .zt__list li { flex: 0 0 60%; scroll-snap-align: start; }
-.zt__link { display: grid; gap: 2px; }
-.zt__photo { display: block; aspect-ratio: 1.1; }
+.zt__link { display: grid; gap: 8px; }
+.zt__photo { isolation: isolate; display: block; overflow: hidden; aspect-ratio: 1.1; border-radius: 10px; background: #fff; }
 .zt__photo img { inline-size: 100%; block-size: 100%; object-fit: contain; ${CUTOUT} transition: transform 0.35s ease; }
 .zt__link:hover img { transform: translateY(-3%) rotate(calc(var(--flip) * -3deg)); }
 .zt__name { ${NAME} font-size: clamp(16px, 1.3vw, 21px); font-weight: 700; line-height: 1.4; }
@@ -476,7 +476,6 @@ ${SEW_CSS("zt__sew", CHALK, INK, INK)}
   .zt__list li { flex: 1 0 21%; max-inline-size: 420px; }
   .zt__row { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: clamp(14px, 1.6vw, 30px); }
   .zt__row li { max-inline-size: 330px; }
-  .zt__photo { margin-block-start: -4%; }
 }
 @media (max-width: 899px) { .zt__row .zt__cost b { font-size: 34px; } }`,
     schema: {

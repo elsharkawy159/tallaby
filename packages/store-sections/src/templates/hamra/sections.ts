@@ -80,7 +80,7 @@ const DRIPS = (cls: string, lengths: readonly number[], o: { drop?: number; gap?
   return `<svg class="${cls}" viewBox="0 0 ${lengths.length * step} ${Math.max(...lengths) + top + r + d / 2}" aria-hidden="true"><path fill="currentColor" d="M0 -40V${top}${run}V-40Z"/><path fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="5" stroke-linecap="round" d="${shine}"/></svg>`;
 };
 const EDGE_DRIPS = [18, 64, 30, 6, 92, 44, 12, 58, 26, 78, 8, 36, 104, 22, 50, 10, 70, 34, 14, 86, 40, 20];
-const CARD_DRIPS = [[20, 62, 8, 38], [44, 10, 70, 24], [12, 34, 58, 6]].map((lengths) => DRIPS("hd__run", lengths, { drop: 42, gap: 12 }));
+const CARD_DRIPS = [[16, 34, 8, 25], [28, 10, 36, 18], [12, 26, 33, 6]].map((lengths) => DRIPS("hd__run", lengths, { drop: 42, gap: 12 }));
 
 /** The amount alone in very large figures, its currency small beside it. */
 const cost = (cls: string) =>
@@ -146,8 +146,8 @@ ${BTN_CSS("hs__btn", ON_INK, ON_WHITE)}
 .hs__pans { position: relative; z-index: 3; display: flex; }
 ${SHADES(".hs__pan")}
 .hs__pan a { display: grid; justify-items: center; text-align: center; text-decoration: none; }
-.hs__well { position: relative; isolation: isolate; display: grid; overflow: hidden; place-items: center; inline-size: 100%; aspect-ratio: 1; border: clamp(5px, calc(var(--u) * 0.55), 10px) solid ${INK}; border-radius: 50%; background: ${PRESSED("var(--c)")}; box-shadow: ${SUNK}, 0 12px 18px -8px ${mix(INK, 60)}; }
-.hs__well img { inline-size: 84%; aspect-ratio: 1; object-fit: contain; ${CUTOUT} ${EASE} }
+.hs__well { position: relative; isolation: isolate; display: grid; overflow: hidden; place-items: center; inline-size: 100%; aspect-ratio: 1; border: clamp(5px, calc(var(--u) * 0.55), 10px) solid ${INK}; border-radius: 50%; background: radial-gradient(closest-side, #fff 78%, var(--c) 84%); box-shadow: ${SUNK}, 0 12px 18px -8px ${mix(INK, 60)}; }
+.hs__well img { inline-size: 78%; aspect-ratio: 1; object-fit: contain; ${CUTOUT} ${EASE} }
 .hs__pan a:hover img { transform: scale(1.12) rotate(-6deg); }
 .hs__name { font-weight: 700; line-height: 1.3; }
 ${COST_CSS("hs__price", "clamp(24px, calc(var(--u) * 2.3), 42px)")}
@@ -158,7 +158,7 @@ ${ARROW_CSS}
   [dir="ltr"].hs h1 { font-size: clamp(50px, 15.8vw, 132px); line-height: 0.98; }
   .hs.hs--long h1 { font-size: clamp(42px, 12vw, 96px); }
   .hs__smear { inset-block: 1vw 3vw; inset-inline: -14vw -52vw; }
-  .hs__stick { block-size: 132vw; inset-block-start: 53vw; inset-inline-end: 5vw; inline-size: 27vw; transform: rotate(calc(var(--flip) * 17deg)); }
+  .hs__stick { block-size: 106vw; inset-block-start: 53vw; inset-inline-end: 4vw; inline-size: 22vw; transform: rotate(calc(var(--flip) * 17deg)); }
   .hs__btn { min-block-size: 58px; }
   .hs__line { max-inline-size: 62%; min-block-size: 24vw; padding-inline-start: ${PAD}; font-size: 17px; line-height: 1.55; }
   .hs__pans { ${RAIL} gap: 12px; padding: 10px ${PAD} 26px; scroll-padding-inline: ${PAD}; }
@@ -223,12 +223,11 @@ ${BTN_CSS("hp__all", ON_INK, HOT)}
 .hp__hinge { position: relative; z-index: 1; display: block; max-inline-size: 1720px; block-size: clamp(16px, 1.8vw, 32px); margin-inline: auto; background: ${METAL("180deg")} 50% 50% / 62% 100% no-repeat, linear-gradient(${mix("#000", 45, INK)}, ${INK}); }
 .hp__case { border-radius: 0 0 var(--round) var(--round); box-shadow: 0 34px 44px -22px ${mix(INK, 70)}; }
 .hp__pans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(6px, 0.6vw, 11px); }
-.hp__pan { position: relative; isolation: isolate; display: flex; flex-direction: column; min-inline-size: 0; padding: 12px 12px 10px; border-radius: 9px; background: ${PRESSED("var(--c)")}; box-shadow: ${SUNK}; }
+.hp__pan { position: relative; isolation: isolate; display: flex; flex-direction: column; min-inline-size: 0; padding: 9px 9px 8px; border-radius: 9px; background: ${PRESSED("var(--c)")}; box-shadow: ${SUNK}; }
 ${SHADES(".hp__pan")}
 .hp__pan:nth-child(8) { --c: ${mix(RED, 50, "#fff")}; }
-.hp__pan:nth-child(3n + 2)::before { content: ""; position: absolute; z-index: -1; inset-block-start: 7%; inset-inline: 14%; aspect-ratio: 1; border-radius: 50%; background: ${mix("#fff", 22)}; box-shadow: inset 0 5px 8px -2px ${mix(INK, 34)}, inset 0 -3px 5px ${mix("#fff", 50)}; }
-.hp__photo { display: flex; flex: 1; align-items: center; justify-content: center; min-block-size: 0; ${CUTOUT} }
-.hp__photo img { inline-size: 100%; aspect-ratio: 1.14; object-fit: contain; ${EASE} }
+.hp__photo { display: flex; flex: 1; align-items: center; justify-content: center; min-block-size: 0; overflow: hidden; border-radius: 7px; background: #fff; box-shadow: inset 0 4px 6px -3px ${mix(INK, 40)}, 0 1px 0 ${mix("#fff", 60)}; }
+.hp__photo img { inline-size: 100%; aspect-ratio: 1.14; object-fit: contain; mix-blend-mode: multiply; ${EASE} }
 .hp__pan:hover .hp__photo img { transform: scale(1.09) rotate(-4deg); }
 .hp__name { display: flex; align-items: center; min-block-size: 44px; font-size: clamp(15px, calc(var(--u) * 1.15), 20px); font-weight: 800; line-height: 1.25; text-decoration: none; }
 .hp__name:hover { text-decoration: underline; }
@@ -334,9 +333,9 @@ ${TITLE_CSS("hf", "clamp(48px, 6.8vw, 125px)", "clamp(46px, 6.6vw, 121px)")}
 ${BTN_CSS("hf__all", ON_CORAL, ON_WHITE)}
 .hf__card { position: relative; display: flex; flex-direction: column; align-items: center; border-radius: 18px; background: #fff; color: ${INK}; text-align: center; box-shadow: 0 16px 26px -12px ${mix("#000", 70)}; }
 ${SHADES(".hf__card")}
-.hf__chip { isolation: isolate; display: block; inline-size: 100%; overflow: hidden; border-radius: 0 0 18px 18px; background: linear-gradient(var(--c) 0 34%, ${mix("var(--c)", 78, "#fff")} 34% 67%, ${mix("var(--c)", 56, "#fff")} 67%); }
-.hf__chip img { inline-size: 100%; block-size: 100%; object-fit: contain; ${CUTOUT} ${EASE} }
-.hf__card:hover .hf__chip img { transform: scale(1.08); }
+.hf__chip { isolation: isolate; display: block; inline-size: 100%; padding: 10px; overflow: hidden; border-radius: 0 0 18px 18px; background: linear-gradient(var(--c) 0 34%, ${mix("var(--c)", 78, "#fff")} 34% 67%, ${mix("var(--c)", 56, "#fff")} 67%); }
+.hf__chip img { inline-size: 100%; block-size: 100%; border-radius: 10px; background: #fff; object-fit: contain; ${EASE} }
+.hf__card:hover .hf__chip img { transform: scale(1.03); }
 .hf__name { display: flex; align-items: center; justify-content: center; min-block-size: 48px; padding-inline: 8px; font-weight: 800; line-height: 1.25; text-decoration: none; }
 .hf__name:hover { color: ${RED}; }
 ${COST_CSS("hf__price", "clamp(38px, calc(var(--u) * 3.3), 62px)")}
@@ -363,7 +362,6 @@ ${ARROW_CSS}
   .hf__chip { flex: 1; min-block-size: 0; }
   .hf__name { inline-size: 100%; min-block-size: max(46px, calc(var(--u) * 3.6)); font-size: clamp(13px, calc(var(--u) * 1.15), 20px); }
   .hf__add { margin-block: calc(var(--u) * 0.5) calc(var(--u) * 1); }
-  .hf__chip img { padding: 6% 0; }
   .hf__head { position: absolute; inset-block-end: calc(var(--u) * 2.6); inset-inline: calc(var(--u) * 8); display: grid; justify-items: center; gap: calc(var(--u) * 1.2); text-align: center; }
 }
 ${STILL(".hf__card, .hf__chip img")}`,
@@ -392,10 +390,10 @@ ${ROOT("hc")}
 .hc__mirror::after { content: ""; position: absolute; inset: 0; background: linear-gradient(118deg, transparent 0 24%, ${mix("#fff", 34)} 24.2% 36%, transparent 36.2% 41%, ${mix("#fff", 24)} 41.2% 44%, transparent 44.2%); }
 .hc__img { inline-size: 100%; block-size: 100%; object-fit: cover; }
 .hc__pan { background: ${PRESSED("var(--sand)")}; box-shadow: ${SUNK}, 0 0 0 4px var(--gold); }
-${TITLE_CSS("hc", "clamp(48px, calc(var(--u) * 5.4), 100px)", "clamp(44px, calc(var(--u) * 4), 74px)")}
+${TITLE_CSS("hc", "clamp(48px, calc(var(--u) * 4.5), 83px)", "clamp(44px, calc(var(--u) * 3.6), 66px)")}
 .hc__item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; border-block-start: 2px solid ${mix(INK, 26)}; }
-.hc__photo { ${CUTOUT} }
-.hc__photo img { inline-size: 100%; aspect-ratio: 1; object-fit: contain; ${EASE} }
+.hc__photo { overflow: hidden; border-radius: 50%; background: #fff; }
+.hc__photo img { inline-size: 100%; aspect-ratio: 1; padding: 8%; object-fit: contain; ${EASE} }
 .hc__item:hover img { transform: scale(1.14) rotate(-6deg); }
 .hc__name { display: flex; align-items: center; min-block-size: 48px; font-weight: 800; line-height: 1.25; text-decoration: none; }
 .hc__name:hover { text-decoration: underline; }
@@ -425,7 +423,6 @@ ${ARROW_CSS}
   .hc__list { inline-size: calc(var(--u) * 35); text-align: start; }
   .hc__item { grid-template-columns: calc(var(--u) * 5) minmax(0, 1fr) auto auto; gap: calc(var(--u) * 1); block-size: calc(var(--u) * 5.7); }
   .hc__item:first-child { border: 0; }
-  .hc__photo img { block-size: calc(var(--u) * 5.2); }
   .hc__name { font-size: clamp(15px, calc(var(--u) * 1.55), 28px); }
   .hc__all { min-block-size: 46px; font-size: clamp(14px, calc(var(--u) * 1.15), 20px); }
 }
@@ -466,7 +463,7 @@ ${BTN_CSS("hw__buy", HOT, ON_INK)}
 ${SHADES(".hw__item")}
 .hw__item:nth-child(4) { --c: ${mix(RED, 58, "#fff")}; }
 .hw__puff { position: relative; display: block; }
-.hw__puff::before { content: ""; position: absolute; z-index: -1; inset: -4%; border-radius: 47% 53% 44% 56% / 55% 46% 54% 45%; background: radial-gradient(closest-side, var(--c) 72%, ${mix("var(--c)", 60)} 88%, transparent); }
+.hw__puff::before { content: ""; position: absolute; z-index: -1; inset: -4%; border-radius: 47% 53% 44% 56% / 55% 46% 54% 45%; background: radial-gradient(closest-side, #fff 58%, var(--c) 76%, ${mix("var(--c)", 60)} 88%, transparent); }
 .hw__puff img { inline-size: 100%; aspect-ratio: 1; padding: 13%; object-fit: contain; ${CUTOUT} ${EASE} }
 .hw__item:hover .hw__puff img { transform: scale(1.1) rotate(-7deg); }
 .hw__row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -528,7 +525,7 @@ ${SHADES(".hd__card")}
 .hd__name { display: flex; align-items: center; min-block-size: 50px; font-size: clamp(15px, calc(var(--u) * 1.3), 22px); font-weight: 800; line-height: 1.25; text-decoration: none; }
 .hd__name:hover { text-decoration: underline; }
 ${COST_CSS("hd__price", "clamp(38px, calc(var(--u) * 5), 92px)")}
-.hd__run { position: relative; z-index: 1; display: block; flex: none; inline-size: 100%; block-size: auto; margin-block: -1px -17%; color: var(--c); pointer-events: none; }
+.hd__run { position: relative; z-index: 1; display: block; flex: none; inline-size: 100%; block-size: auto; margin-block: -1px -7%; color: var(--c); pointer-events: none; }
 .hd__photo { display: block; flex: 1; }
 .hd__photo img { inline-size: 100%; aspect-ratio: 1; padding: 6%; object-fit: contain; filter: brightness(1.03); ${EASE} }
 .hd__card:hover .hd__photo img { transform: translateY(3%) scale(1.06); }
@@ -558,7 +555,7 @@ export function swatchNewsletter(): KitSection {
 .nl.nl--banner .nl__media { inset: 0; border-radius: 0; background: #fff; }
 .nl.nl--banner .nl__card { background: radial-gradient(110% 80% at 26% 0, ${mix("#fff", 60)}, transparent 62%), ${CORAL}; box-shadow: none; }
 .nl.nl--banner .nl__copy { gap: 6px; }
-.nl.nl--banner .nl__title { font-size: clamp(48px, 5.8vw, 104px); font-weight: 900; line-height: 1.1; }
+.nl.nl--banner .nl__title { font-size: clamp(48px, 4.9vw, 88px); font-weight: 900; line-height: 1.1; }
 .nl.nl--banner[dir="ltr"] .nl__title { font-size: clamp(44px, 4.8vw, 86px); line-height: 1; }
 .nl.nl--banner .nl__line { color: ${INK}; font-size: clamp(17px, 1.4vw, 23px); font-weight: 700; }
 .nl.nl--banner .nl__form { padding: 20px 22px; border-radius: 26px; background: #fff; }

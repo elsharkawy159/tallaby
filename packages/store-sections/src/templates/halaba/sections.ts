@@ -111,6 +111,8 @@ export function pitchHero(): KitSection {
 .hh[dir="ltr"] .hh__a, .hh[dir="ltr"] .hh__b { font-size: clamp(52px, 12.8vw, 244px); line-height: 1.04; }
 .hh--long .hh__a, .hh--long .hh__b, .hh--long[dir="ltr"] .hh__a, .hh--long[dir="ltr"] .hh__b { font-size: clamp(34px, 7vw, 132px); white-space: normal; }
 .hh__spot { position: relative; z-index: 2; grid-area: 2 / 2; display: grid; place-items: center; aspect-ratio: 1; margin-block: clamp(-86px, -4.6vw, -30px); }
+.hh[dir="rtl"] { --ball: clamp(290px, 26vw, 480px); }
+.hh[dir="rtl"] .hh__spot { margin-block: clamp(-74px, -4vw, -26px) clamp(-34px, -1.8vw, -10px); }
 .hh[dir="ltr"] .hh__spot { margin-block: clamp(-40px, -1.6vw, -10px); }
 .hh__lines { position: absolute; z-index: -2; inset: -24%; border: ${W} solid ${LINE}; border-radius: 50%; }
 .hh__lines i { position: absolute; inset-block-start: calc(50% - ${W} / 2); inset-inline: -200vw; block-size: ${W}; background: ${LINE}; }
@@ -133,12 +135,13 @@ ${ADD_CSS("hh__add")}
 .hh .hh__add { min-inline-size: 60px; min-block-size: 60px; }
 ${ARROW_CSS}
 @media (max-width: 899px) {
-  .hh { --ball: min(66vw, 330px); }
+  .hh, .hh[dir="rtl"] { --ball: min(66vw, 330px); }
   .hh__in { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 6px 24px 26px; }
   .hh__a, .hh__b { font-size: 13.8vw; }
   .hh[dir="ltr"] .hh__a, .hh[dir="ltr"] .hh__b { font-size: 13.4vw; }
   .hh--long .hh__a, .hh--long .hh__b, .hh--long[dir="ltr"] .hh__a, .hh--long[dir="ltr"] .hh__b { font-size: 10.4vw; }
   .hh__spot { grid-area: 2 / 1; inline-size: var(--ball); margin-block: -20px; }
+  .hh[dir="rtl"] .hh__spot { margin-block: -12px 0; }
   .hh[dir="ltr"] .hh__a { padding-block-start: 10px; }
   .hh[dir="ltr"] .hh__spot { margin-block: 2px; }
   .hh__lines { inset: -15%; }
@@ -191,8 +194,9 @@ export function flapBoard(): KitSection {
 .hs__flap::after { content: ""; position: absolute; inset-inline: 0; inset-block-start: calc(50% - 1px); block-size: 3px; background: ${NIGHT}; }
 .hs__flap--name::after { z-index: -1; }
 .hs__flap::before { content: ""; position: absolute; z-index: 1; inset-inline: 0; inset-block-start: calc(50% - 8px); block-size: 17px; background: linear-gradient(90deg, #74857b 0 7px, transparent 7px calc(100% - 7px), #74857b calc(100% - 7px)); }
-.hs__flap--photo { aspect-ratio: 1.24; background: linear-gradient(#fff 50%, #e9eeea 50%); }
-.hs__flap--photo img { position: absolute; inset: 4%; inline-size: 92%; block-size: 92%; object-fit: contain; ${CUTOUT} transition: transform 0.35s ease; }
+.hs__flap--photo { aspect-ratio: 1.24; background: #fff; }
+.hs__flap--photo::after { z-index: -1; }
+.hs__flap--photo img { position: absolute; inset: 4%; inline-size: 92%; block-size: 92%; object-fit: contain; transition: transform 0.35s ease; }
 .hs__item:hover img { transform: scale(1.07); }
 .hs__flap--name { min-block-size: clamp(82px, 8.4vw, 156px); padding: 6px 10px 12px; background: linear-gradient(#2a3830 50%, #1a2620 50%); }
 .hs__flap--name b { font-family: var(--sf-font-heading); font-size: clamp(22px, 3.5vw, 66px); font-weight: 900; line-height: 1.3; text-align: center; }

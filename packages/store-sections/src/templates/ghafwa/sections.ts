@@ -290,6 +290,7 @@ ${H("gd", "h2", "clamp(76px, 10.4vw, 180px)", "clamp(46px, 7.8vw, 136px)")}
 .gd__stop--3 .gd__orb { background: linear-gradient(#ef7d5a, #d9597a); box-shadow: 0 0 0 14px ${mix("#ef7d5a", 26)}; }
 .gd__stop--4 .gd__orb { background: transparent; box-shadow: inset calc(var(--orb) * -0.26) calc(var(--orb) * -0.1) 0 0 #ffe7c2; transform: translateY(-50%) rotate(-18deg); }
 .gd__hour { display: block; font-size: clamp(17px, 1.35vw, 20px); font-weight: 600; }
+[dir="rtl"] .gd__hour { margin-block-end: 0.55em; }
 ${H("gd", "h3", "clamp(54px, 5vw, 86px)", "clamp(32px, 2.9vw, 50px)")}
 .gd h3 { line-height: 0.92; }
 .gd h3 a { display: inline-block; min-block-size: 44px; text-decoration: none; }

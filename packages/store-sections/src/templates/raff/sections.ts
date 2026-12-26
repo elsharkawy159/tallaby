@@ -282,7 +282,7 @@ ${COST_CSS("rp__cost", "clamp(28px, 2.7vw, 46px)")}
 ${ADD_CSS("rp__add", INK, "#fff", VIOLET)}
 .rp .rp__add { min-inline-size: 46px; min-block-size: 46px; }
 .rp__spine:hover .rp__name { text-decoration: underline; text-underline-offset: 0.2em; }
-@media (max-width: 899px) { .rp { padding-block-start: 104px; } .rp__pile { inline-size: 100%; } .rp__pile li, .rp__pile li:nth-child(n) { --slide: 14px; inline-size: 96%; margin-inline-start: 0; } .rp[dir] h2 { font-size: clamp(40px, 13.6vw, 80px); } .rp[dir="ltr"] h2 { font-size: clamp(30px, 9.4vw, 60px); } .rp__spine { gap: 8px; margin-inline-start: 8px; padding-inline: 6px 8px; } .rp__photo { inline-size: 40px; } .rp[dir] .rp__name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 21px; line-height: 1.15; white-space: normal; } .rp[dir="ltr"] .rp__name { font-size: 16px; } .rp__pages { inline-size: 56px; } .rp__pile li:nth-child(even) { margin-inline-start: 4%; } .rp__cost small { display: none; } }
+@media (max-width: 899px) { .rp { padding-block-start: 104px; } .rp__pile { inline-size: 100%; } .rp__pile li, .rp__pile li:nth-child(n) { --slide: 14px; inline-size: 96%; margin-inline-start: 0; } .rp[dir] h2 { font-size: clamp(40px, 13.6vw, 80px); } .rp[dir="ltr"] h2 { font-size: clamp(30px, 9.4vw, 60px); } .rp__spine { gap: 8px; margin-inline-start: 8px; padding-inline: 6px 8px; } .rp__photo { inline-size: 40px; } .rp[dir] .rp__name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 21px; line-height: 1.15; white-space: normal; } .rp[dir="ltr"] .rp__name { font-size: 16px; } .rp__pages { inline-size: 56px; } .rp__pile li:nth-child(even) { margin-inline-start: 4%; } .rp__cost { flex-direction: column; align-items: center; gap: 1px; } .rp__cost small { font-size: 11px; } }
 @media (prefers-reduced-motion: reduce) { .rp__pile li { transform: none; } }`,
     schema: {
       name: bi("كومة كتب على مكتب", "A pile of spines"),
@@ -406,7 +406,8 @@ ${HEAD_CSS("ru")}
 .ru__list::-webkit-scrollbar { display: none; }
 .ru__list li { display: flex; flex: 0 0 46%; flex-direction: column; scroll-snap-align: start; padding-block-start: 14px; }
 .ru__link { display: flex; flex: 1; flex-direction: column; }
-.ru__photo { display: block; aspect-ratio: 1; }
+/* The paper itself, so the ruled lines stop at the photo. */
+.ru__photo { isolation: isolate; display: block; aspect-ratio: 1; background: #fffdf6; }
 .ru__photo img { inline-size: 100%; block-size: 100%; object-fit: contain; ${CUTOUT} transition: transform 0.35s ease; }
 .ru__link:hover img { transform: rotate(-4deg) scale(1.05); }
 .ru__name { ${NAME} font-size: clamp(16px, 1.25vw, 21px); font-weight: 700; line-height: 1.4; }

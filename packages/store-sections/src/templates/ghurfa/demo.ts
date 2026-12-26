@@ -87,7 +87,7 @@ export const DEMO = flagshipDemo({
     ["oatmeal-three-seat-sofa", "living", "كنبة بيج ثلاثة مقاعد", "Three-seat beige sofa", 28500, "قماش بيج وأرجل خشبية قصيرة.", "Beige fabric on short wooden legs.", { sold: 48 }],
     ["round-travertine-coffee-table", "living", "طاولة قهوة ترافرتين", "Travertine coffee table", 12400, "حجر ترافرتين بسطح دائري.", "Travertine stone with a round top."],
     ["linen-cushion-cover", "living", "كسوة وسادة كتان", "Linen cushion cover", 380, "كتان بلون الرمل بحافة مخيطة.", "Sand-coloured linen with a piped edge."],
-    ["l-shape-corner-sofa", "living", "ركنة رمادية", "Grey corner sofa", 39000, "ركنة بقماش رمادي ومقعد ممتد.", "Grey fabric with a chaise at one end.", { sold: 41 }],
+    ["l-shape-corner-sofa", "living", "كنبة زاوية رمادية", "Grey corner sofa", 39000, "كنبة زاوية بقماش رمادي ومقعد ممتد.", "Grey fabric with a chaise at one end.", { sold: 41 }],
     ["tv-unit-walnut", "living", "طاولة تلفاز من الجوز", "Walnut TV unit", 11800, "بابان وأرفف مفتوحة في الوسط.", "Two doors with open shelves between them.", { sold: 43 }],
     ["rust-armchair", "living", "كرسي بلون الطوب", "Brick bouclé armchair", 10900, "قماش بوكليه بلون الطوب وأرجل خشبية.", "Brick-coloured bouclé on wooden legs.", { featured: true }],
     ["jute-round-rug", "living", "سجادة جوت مستديرة", "Round jute rug", 2600, "جوت مضفور بلونه الطبيعي.", "Braided jute in its natural colour."],

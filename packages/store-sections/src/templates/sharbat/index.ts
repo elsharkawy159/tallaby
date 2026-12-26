@@ -29,7 +29,7 @@ export const SHARBAT = defineTheme({
   name: L("شربات", "Sharbat"),
   description: L(
     "حلويات شرقية: نصف صينية كنافة تملأ الشاشة، ومنتجات في صوانٍ نحاسية متجاورة، وأقسام داخل نجوم ثمانية، وميزان نحاسي.",
-    "Oriental sweets: half a kunafa tray fills the screen, products sit in copper trays side by side, categories live in eight-pointed star tiles, and brass scales weigh the rest.",
+    "Middle Eastern sweets: half a kunafa tray fills the screen, products sit in copper trays side by side, categories live in eight-pointed star tiles, and brass scales weigh the rest.",
   ),
   category: "sweets",
   style: ["luxe", "classic"],

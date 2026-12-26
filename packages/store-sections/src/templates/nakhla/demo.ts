@@ -31,7 +31,7 @@ export const OWN = ownCopy(
 export const CONTENT: LookDefaults = {
   announcement: [L("تمور ومكسرات وبذور وفواكه مجففة وعسل", "Dates, nuts, seeds, dried fruit and honey")],
   hero: {
-    title: L("تمر يلمع كالعسل", "Dates like honey"),
+    title: L("تمر يلمع كالعسل", "Glossy as honey"),
     line: L("تمور طرية وجافة، ومكسرات نيئة ومحمصة، وفواكه مجففة.", "Soft and dry dates, raw and roasted nuts, and dried fruit."),
     cta: L("تسوّق التمور", "Shop dates"),
     alt: L("سلة من الخوص مملوءة بالتمر وخلفها سعفة خضراء", "A plaited basket full of dates with a green palm leaf behind it"),
@@ -69,23 +69,23 @@ export const DEMO = flagshipDemo({
   categories: [
     ["dates", "تمور", "Dates", "siwi-dates"],
     ["nuts", "مكسرات", "Nuts", "raw-almonds"],
-    ["seeds", "بذور ولب", "Seeds", "pumpkin-seeds"],
+    ["seeds", "بذور", "Seeds", "pumpkin-seeds"],
     ["dried-fruit", "فواكه مجففة", "Dried fruit", "dried-apricots"],
     ["honey", "عسل وطحينة", "Honey and tahini", "honey-close"],
     ["gift-boxes", "علب هدايا", "Gift boxes", "gift-nuts-round"],
   ],
   items: [
     ["dried-apricots", "dried-fruit", "مشمش مجفف", "Dried apricots", 320, "حبات كاملة طرية بلون برتقالي.", "Whole, soft and bright orange."],
-    ["pumpkin-seeds", "seeds", "لب قرع مقشّر", "Pumpkin seeds", 290, "بذور خضراء بدون قشر.", "Green seeds without their shells.", { sold: 41 }],
+    ["pumpkin-seeds", "seeds", "بذور قرع مقشّرة", "Pumpkin seeds", 290, "بذور خضراء بدون قشر.", "Green seeds without their shells.", { sold: 41 }],
     ["ajwa-dates", "dates", "تمر عجوة", "Ajwa dates", 450, "حبات داكنة طرية مستديرة.", "Dark, soft and round.", { sold: 48 }],
-    ["white-melon-seeds-lib", "seeds", "لب أبيض", "White melon seeds", 180, "بذور بيضاء محمصة بقشرها.", "White seeds, roasted in their shells."],
+    ["white-melon-seeds-lib", "seeds", "بذور بطيخ بيضاء", "White melon seeds", 180, "بذور بيضاء محمصة بقشرها.", "White seeds, roasted in their shells."],
     ["raw-almonds", "nuts", "لوز نيّئ", "Raw almonds", 480, "حبات كاملة بقشرتها البنية.", "Whole almonds in their brown skins.", { sold: 47 }],
     ["barhi-dates", "dates", "تمر برحي", "Barhi dates", 160, "حبات صفراء ذهبية مقرمشة.", "Golden yellow and crisp."],
     ["siwi-dates", "dates", "تمر سيوي", "Siwi dates", 140, "تمر طري بلون الكراميل.", "Soft dates the colour of caramel.", { sold: 46, featured: true }],
     ["prunes", "dried-fruit", "برقوق مجفف", "Prunes", 260, "حبات طرية لامعة داكنة.", "Soft, dark and glossy."],
     ["roasted-cashews", "nuts", "كاجو محمص", "Roasted cashews", 560, "حبات كاملة ذهبية ومملحة.", "Whole, golden and salted.", { sold: 45 }],
 
-    ["medjool-dates", "dates", "تمر مجدول", "Medjool dates", 420, "حبات كبيرة طرية في علبة.", "Large, soft dates in a box."],
+    ["medjool-dates", "dates", "تمر مجدول ومكسرات", "Medjool dates and nuts", 420, "علبة تمر مجدول، ومعها تمر ولوز وجوز وفستق وكاجو.", "A box of Medjool dates, with dates, almonds, walnuts, pistachios and cashews beside it."],
     ["stuffed-dates-almond", "dates", "تمر محشو باللوز", "Almond-stuffed dates", 270, "في كل تمرة حبة لوز كاملة.", "A whole almond in every date.", { sold: 44 }],
     ["salted-pistachios", "nuts", "فستق مملح", "Salted pistachios", 640, "فستق محمص بقشره في برطمان.", "Roasted in the shell, in a jar."],
     ["hazelnuts-roasted", "nuts", "بندق محمص", "Roasted hazelnuts", 540, "حبات مستديرة محمصة.", "Round nuts, roasted."],
@@ -95,12 +95,12 @@ export const DEMO = flagshipDemo({
     ["roasted-peanuts-soudani", "nuts", "فول سوداني وتمر", "Peanuts and dates", 150, "فول سوداني محمص بقشره مع تمر.", "Peanuts roasted in the shell, with dates."],
     ["mixed-nuts-jar", "nuts", "برطمان مكسرات وتمر", "Jar of nuts and dates", 390, "لوز وكاجو وجوز وفستق وتمر.", "Almonds, cashews, walnuts, pistachios and dates."],
 
-    ["sunflower-seeds", "seeds", "لب عباد الشمس", "Sunflower seeds", 110, "بذور مخططة بقشرها.", "Striped seeds in their shells."],
+    ["sunflower-seeds", "seeds", "بذور عباد الشمس", "Sunflower seeds", 110, "بذور مخططة بقشرها.", "Striped seeds in their shells."],
     ["roasted-chickpeas", "seeds", "حمص محمص", "Roasted chickpeas", 95, "حبات ذهبية مقرمشة.", "Golden and crunchy."],
 
     ["dried-mango", "dried-fruit", "مانجو مجففة", "Dried mango", 310, "شرائح برتقالية طرية.", "Soft orange slices."],
     ["dried-figs-raisins", "dried-fruit", "تين وزبيب", "Figs and raisins", 280, "تين مجفف وزبيب ذهبي.", "Dried figs and golden raisins."],
-    ["qamar-el-din-sheet", "dried-fruit", "قمر الدين", "Apricot leather", 190, "لفائف مشمش مجفف رقيقة.", "Thin sheets of dried apricot."],
+    ["qamar-el-din-sheet", "dried-fruit", "قمر الدين", "Apricot leather", 190, "لوح رقيق مطوي من المشمش المجفف.", "A thin, folded sheet of dried apricot."],
 
     ["clover-honey-jar", "honey", "عسل برسيم", "Clover honey", 240, "عسل ذهبي في برطمان زجاجي.", "Golden honey in a glass jar."],
     ["black-honey-jar", "honey", "عسل أسود", "Cane molasses", 85, "عسل قصب داكن وكثيف.", "Dark, thick sugar cane syrup."],

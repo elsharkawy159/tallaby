@@ -46,7 +46,7 @@ export const CONTENT: LookDefaults = {
   },
   categories: { title: L("تيشيرت وهودي وبنطلون", "Tees, hoodies, bottoms") },
   products: { primary: { title: L("ألوان على الحائط", "Colour on the wall") } },
-  newsletter: { title: L("ملصق لكل جديد", "A poster for every drop"), line: L("رسالة عند وصول تيشيرتات وهوديز جديدة.", "A message when new T-shirts and hoodies arrive.") },
+  newsletter: { title: L("جديد على الحائط", "New on the wall"), line: L("رسالة عند وصول تيشيرتات وهوديز جديدة.", "A message when new T-shirts and hoodies arrive.") },
   footer: { line: L("تيشيرتات وهوديز وبناطيل وأحذية وحقائب.", "T-shirts, hoodies, trousers, shoes and bags.") },
   about: {
     title: L("ملابس بقصّات واسعة", "Clothes with room in them"),

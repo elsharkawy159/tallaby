@@ -87,8 +87,8 @@ ${BEAM("mh", "46%", "30vw", 11)}
 .mh h1 { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.24em; padding: 10px 14px 0; color: ${BONE}; font-size: clamp(70px, 20.500vw, 130px); font-weight: 400; line-height: 1.16; text-align: center; }
 .mh[dir="ltr"] h1 { line-height: 0.92; padding-block-start: 16px; }
 .mh--long h1 { display: block; max-inline-size: 11em; font-size: clamp(50px, 8.6vw, 124px); }
-.mh__stage { position: relative; z-index: 1; margin-block-start: -14px; }
-.mh[dir="ltr"] .mh__stage { margin-block-start: 12px; }
+.mh__stage { position: relative; z-index: 1; margin-block-start: 8px; }
+.mh[dir="ltr"] .mh__stage { margin-block-start: 20px; }
 .mh__bottle { inline-size: auto; block-size: clamp(340px, 47vh, 460px); filter: drop-shadow(0 0 46px ${mix(SUN, 40)}); }
 .mh__cast { position: absolute; z-index: -1; inset-block-start: 93%; inset-inline: -60%; block-size: 130px; background: radial-gradient(closest-side, ${mix(SUN, 88)}, ${mix(SUN, 28)} 46%, transparent); }
 .mh__foot { position: relative; z-index: 2; display: grid; justify-items: center; gap: 14px; inline-size: 100%; padding: 14px ${PAD} 24px; text-align: center; }
@@ -105,7 +105,7 @@ ${AMOUNT_CSS("mh__price", "clamp(40px, 5vw, 82px)")}
 @media (max-width: 599px) { .mh__btn { inline-size: 100%; } }
 @media (min-width: 900px) {
   .mh { align-content: end; min-block-size: clamp(660px, 55vw, 840px); }
-  .mh:not(.mh--long) h1 { position: absolute; inset-inline: 0; inset-block-start: 9%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(140px, 14vw, 224px); padding: 0; font-size: min(14vw, 226px, calc(39vw / (var(--letters) * var(--em)))); white-space: nowrap; }
+  .mh:not(.mh--long) h1 { position: absolute; inset-inline: 0; inset-block-start: 9%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(166px, 17.5vw, 280px); padding: 0; font-size: min(14vw, 226px, calc(37vw / (var(--letters) * var(--em)))); white-space: nowrap; }
   .mh:not(.mh--long) h1 span { display: flex; justify-content: center; }
   .mh:not(.mh--long) h1 span:first-child { justify-content: end; }
   .mh:not(.mh--long) h1 span:last-child { justify-content: start; }
@@ -420,7 +420,7 @@ export function counterNewsletter(): KitSection {
 .nl.nl--banner .nl__title { max-inline-size: 7em; color: ${BONE}; font-size: clamp(56px, 8.4vw, 138px); font-weight: 400; line-height: 1.08; }
 .nl.nl--banner .nl__line { color: ${BONE}; font-size: clamp(17px, 1.4vw, 20px); font-weight: 300; }
 .nl.nl--banner .nl__form { inline-size: min(100%, 920px); margin: 0 auto; padding: clamp(28px, 3.4vw, 52px) ${PAD} clamp(34px, 3.8vw, 60px); }
-@media (max-width: 899px) { .nl.nl--banner .nl__media img { object-position: 100% 100%; } .nl.nl--banner .nl__media, .nl.nl--banner .nl__copy { block-size: 550px; } .nl.nl--banner .nl__copy { justify-content: start; padding-block: 26px 0; } .nl.nl--banner .nl__title { font-size: 50px; } }`,
+@media (max-width: 899px) { .nl.nl--banner .nl__media img { object-position: 100% 100%; } .nl.nl--banner .nl__media, .nl.nl--banner .nl__copy { block-size: 600px; } .nl.nl--banner .nl__copy { justify-content: start; padding-block: 26px 0; } .nl.nl--banner .nl__title { font-size: 50px; } }`,
   };
 }
 

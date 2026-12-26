@@ -324,6 +324,7 @@ ${COST_CSS("np__cost", "clamp(48px, 4.4vw, 78px)")}
 @media (min-width: 900px) {
   .np__top { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; max-inline-size: 1700px; margin-inline: auto; }
   .np__scoop { inline-size: 108%; margin-block: -2% clamp(-190px, -11vw, -90px); margin-inline-start: -14%; }
+  .np[dir="ltr"] .np__scoop { margin-block-end: clamp(-60px, -3.2vw, -28px); }
   .np .np__row { justify-content: center; gap: clamp(12px, 1.3vw, 24px); margin-block-start: clamp(18px, 2vw, 36px); padding: 0 ${PAD}; overflow: visible; }
   .np__packet { flex: 1 1 0; min-inline-size: 180px; max-inline-size: 340px; }
 }
@@ -467,6 +468,7 @@ export function marketBoard(): KitSection {
 .nl.nl--banner .nl__card { inline-size: min(100%, 720px); margin: 0; padding: clamp(24px, 3vw, 54px); border-radius: 8px 14px 7px 12px; background: ${CREAM}; box-shadow: 0 0 0 8px ${WOOD}, 0 4px 0 10px ${mix(WOOD, 58, "#3a1a05")}, 0 26px 44px ${mix("#1c0a02", 62)}; align-items: start; text-align: start; }
 .nl.nl--banner .nl__copy { align-items: start; text-align: start; }
 .nl.nl--banner .nl__title { color: ${PALM}; font-size: clamp(50px, 6vw, 112px); font-weight: 900; line-height: 1.1; }
+.nl.nl--banner[dir="rtl"] .nl__line { margin-block-start: 0.7em; }
 .nl.nl--banner[dir="ltr"] .nl__title { font-size: clamp(40px, 4.7vw, 86px); font-weight: 800; line-height: 1.02; }
 .nl.nl--banner .nl__line { color: ${INK}; font-size: clamp(17px, 1.4vw, 22px); font-weight: 600; }
 @media (min-width: 700px) { .nl.nl--banner .nl__inner { display: flex; justify-content: start; } }

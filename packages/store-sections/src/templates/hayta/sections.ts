@@ -358,6 +358,8 @@ ${ADD_CSS("ww__add")}
   .ww__item:first-child { grid-area: span 2 / span 2; margin: 0 0 8px; margin-inline-end: 8px; }
   .ww__item:nth-child(4n + 2) { margin-block-start: 10px; }
   .ww__item:nth-child(4n + 3) { z-index: 1; margin-block: -20px 12px; }
+  .ww__item:nth-child(4n) { margin-inline-start: 14px; }
+  .ww__item:nth-child(4n) .ww__name { padding-block-end: 24px; }
   .ww__link { padding: 18px 20px 20px; }
   .ww__poster > .ww__add { inset-block-end: 20px; inset-inline-end: 20px; }
   .ww__item:first-child .ww__name { font-size: clamp(56px, 6.4vw, 116px); }
@@ -464,7 +466,7 @@ ${HEAD_CSS("wf", PINK, INK)}
 .wf__flyer::before { ${STAPLE} inset-block-start: 10px; inset-inline-start: calc(50% - 17px); transform: rotate(4deg); }
 .wf__link { display: grid; flex: 1; grid-template: auto 1fr / minmax(0, 1fr); padding: 24px 18px 0; background: ${SHEET}; }
 .wf__name { ${NAME} ${SQUEEZE} font-size: clamp(38px, 3.5vw, 62px); line-height: 1.16; }
-.wf[dir="ltr"] .wf__name { line-height: 1; }
+.wf[dir="ltr"] .wf__name { padding-block-end: 0.12em; line-height: 1; }
 .wf__photo { display: block; align-self: end; aspect-ratio: 1; margin-block-start: 6px; }
 .wf__photo img { inline-size: 100%; block-size: 100%; object-fit: contain; transition: transform 0.35s ease; }
 .wf__link:hover img { transform: scale(1.05); }
@@ -519,12 +521,12 @@ ${HEAD_CSS("ws", BLUE, ON_BLUE)}
 .ws__photo img { inline-size: 100%; block-size: 100%; object-fit: contain; ${CUTOUT} transition: transform 0.35s ease; }
 .ws__link:hover img { transform: translateY(-8px) rotate(-3deg); }
 .ws__name { ${NAME} ${SQUEEZE} font-size: clamp(33px, 3.4vw, 62px); line-height: 1.18; }
-.ws[dir="ltr"] .ws__name { line-height: 1.02; }
+.ws[dir="ltr"] .ws__name { padding-block-end: 0.12em; line-height: 1.02; }
 .ws__row { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; }
 ${COST_CSS("ws__cost", "clamp(44px, 5.4vw, 98px)")}
 ${ADD_CSS("ws__add")}
 .ws__arrow { display: none; }
-@media (max-width: 899px) { .ws__cost { flex-direction: column-reverse; align-items: flex-start; gap: 0; } }
+@media (max-width: 899px) { .ws__cost { flex-direction: column-reverse; align-items: flex-start; gap: 0; margin-block-start: 7px; } }
 @media (min-width: 900px) {
   .ws__list { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(18px, 2.6vw, 50px); }
   .ws__item:nth-child(odd) .ws__arrow { position: absolute; z-index: 1; inset-block-start: 6%; inset-inline-end: -17%; display: block; inline-size: clamp(76px, 7.4vw, 130px); color: ${INK}; transform: scaleX(var(--flip)) rotate(10deg); pointer-events: none; }
@@ -563,11 +565,11 @@ ${HEAD_CSS("wp")}
 .wp__photo img { inline-size: 100%; block-size: 100%; object-fit: contain; ${CUTOUT} transition: transform 0.35s ease; }
 .wp__link:hover img { transform: scale(1.08) rotate(-3deg); }
 .wp__name { ${NAME} ${SQUEEZE} padding: 8px 18px 0; background: var(--p); flex: 1; font-size: clamp(30px, 2.7vw, 50px); line-height: 1.2; }
-.wp[dir="ltr"] .wp__name { line-height: 1.04; }
+.wp[dir="ltr"] .wp__name { padding-block-end: 0.12em; line-height: 1.04; }
 .wp__row { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; padding: 0 13px 16px; background: var(--p); }
 ${COST_CSS("wp__cost", "clamp(42px, 4.4vw, 78px)")}
 ${ADD_CSS("wp__add", BLUE, ON_BLUE)}
-@media (max-width: 899px) { .wp__cost { flex-direction: column-reverse; align-items: flex-start; gap: 0; } }
+@media (max-width: 899px) { .wp__cost { flex-direction: column-reverse; align-items: flex-start; gap: 0; margin-block-start: 7px; } }
 @media (min-width: 900px) {
   .wp__sheet { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .wp__sheet--plain .wp__panel--title { grid-column: 1 / -1; }
@@ -642,7 +644,7 @@ export function lastPoster(): KitSection {
 .fb .fb__h { color: ${PINK}; font-size: 30px; font-weight: 900; }
 .fb .fb__about, .fb .fb__link { font-weight: 600; }
 .fb .fb__big { margin-inline: calc(${GUTTER} * -1); margin-block: clamp(20px, 2vw, 34px) 0; color: ${PINK}; font-size: clamp(150px, 31vw, 560px); font-weight: 900; line-height: 1.36; transform: scaleY(1.12); transform-origin: 50% 100%; }
-.fb[dir="ltr"] .fb__big { font-size: clamp(84px, 28vw, 500px); line-height: 1.2; }
+.fb[dir="ltr"] .fb__big { font-size: clamp(84px, 28vw, 500px); padding-block-end: 0.14em; line-height: 1.2; }
 .fb .fb__base { position: relative; margin-inline: calc(${GUTTER} * -1); padding: 18px ${GUTTER} 22px; border: 0; background: ${INK}; }`,
   };
 }

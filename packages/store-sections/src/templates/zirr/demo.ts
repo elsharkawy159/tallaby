@@ -18,7 +18,7 @@ export const OWN = ownCopy(
     "products.button": L("كل الملابس", "All clothes"),
     "outfit.heading": L("طقم كامل جاهز", "One full outfit"),
     "outfit.button": L("كل القطع", "All pieces"),
-    "mat.heading": L("جاكيت لكل طقس", "Jackets for any weather"),
+    "mat.heading": L("جلد وشامواه وصوف", "Leather, suede and wool"),
     "mat.button": L("كل الجاكيتات", "All jackets"),
     "denim.heading": L("بنطال بكل درجة", "Trousers in every shade"),
     "denim.button": L("كل البناطيل", "All trousers"),
@@ -79,7 +79,7 @@ export const DEMO = flagshipDemo({
   ],
   // The first eight are the pile; the first of a category lies in the outfit.
   items: [
-    ["burgundy-tipped-polo", "polos", "بولو نبيتي بحافة بيضاء", "Burgundy tipped polo", 640, "قطن بيكيه وخطان أبيضان على الياقة والكم.", "Cotton pique with two white lines on the collar and sleeves.", { sold: 66 }],
+    ["burgundy-tipped-polo", "polos", "بولو عنابي بحافة بيضاء", "Burgundy tipped polo", 640, "قطن بيكيه وخطان أبيضان على الياقة والكم.", "Cotton pique with two white lines on the collar and sleeves.", { sold: 66 }],
     ["white-oxford-shirt", "shirts", "قميص أكسفورد أبيض", "White oxford shirt", 720, "قطن أكسفورد وياقة بأزرار.", "Oxford cotton with a button-down collar.", { sold: 61 }],
     ["ecru-denim-shirt", "shirts", "قميص جينز كريمي", "Ecru denim shirt", 870, "جينز قطن كريمي وجيبان أماميان.", "Ecru cotton denim with two front pockets."],
     ["camel-zip-cardigan", "polos", "كارديجان جملي بسحّاب", "Camel zip cardigan", 1250, "تريكو سميك وسحّاب بطوله وجيبان.", "Chunky knit with a full zip and two pockets."],
@@ -114,7 +114,7 @@ export const DEMO = flagshipDemo({
 
     ["brown-brogues", "shoes", "حذاء بروج بني", "Brown brogues", 2350, "جلد بني بنقوش مثقّبة.", "Brown leather with punched patterns.", { sold: 47 }],
     ["black-oxford-shoes", "shoes", "حذاء أكسفورد أسود", "Black oxfords", 2250, "جلد أسود لامع ورباط.", "Polished black leather with laces."],
-    ["burgundy-oxford-shoes", "shoes", "حذاء أكسفورد نبيتي", "Burgundy oxfords", 2350, "جلد نبيتي لامع ورباط.", "Polished burgundy leather with laces."],
+    ["burgundy-oxford-shoes", "shoes", "حذاء أكسفورد عنابي", "Burgundy oxfords", 2350, "جلد عنابي لامع ورباط.", "Polished burgundy leather with laces."],
     ["brown-chelsea-boots", "shoes", "بوت شامواه بني", "Brown Chelsea boots", 2490, "شامواه بني وجوانب مطاطية.", "Brown suede with elastic sides."],
     ["dark-brown-lace-up-boots", "shoes", "بوت جلد برباط", "Lace-up leather boots", 2790, "جلد بني داكن ونعل سميك.", "Dark brown leather on a thick sole."],
     ["navy-suede-loafers", "shoes", "لوفر شامواه كحلي", "Navy suede loafers", 1750, "شامواه كحلي بلا رباط.", "Navy suede, no laces."],

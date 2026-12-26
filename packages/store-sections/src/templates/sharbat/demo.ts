@@ -33,15 +33,15 @@ export const CONTENT: LookDefaults = {
     alt: L("صينية كنافة نحاسية بالجبن والفستق من أعلى", "A copper tray of cheese and pistachio kunafa from above"),
   },
   categories: { title: L("اختر حلواك", "Pick your sweet") },
-  products: { primary: { title: L("صواني اليوم", "Today’s trays") } },
+  products: { primary: { title: L("أطباق الحلويات", "Trays and plates") } },
   newsletter: { title: L("صينية جديدة على الرخام", "A new tray on the marble"), line: L("رسالة عند إضافة صنف جديد.", "A message when a new sweet is added.") },
   footer: { line: L("كنافة وبسبوسة وبقلاوة وكحك وزلابية وتمور ومكسّرات.", "Kunafa, basbousa, baklava, kahk, zalabia, dates and nuts.") },
   about: {
     title: L("صوانٍ نحاسية وعسل", "Copper trays and honey"),
-    line: L("حلويات شرقية بالصينية والقطعة والعلبة.", "Oriental sweets by the tray, the piece and the box."),
+    line: L("حلويات شرقية بالصينية والقطعة والعلبة.", "Middle Eastern sweets by the tray, the piece and the box."),
     text: L(
       "نقدّم الحلويات الشرقية: الكنافة والبسبوسة والبقلاوة والكحك والزلابية، ومعها التمور والمكسّرات.\nتجد مكونات كل صنف ووزنه في صفحته.",
-      "We make oriental sweets: kunafa, basbousa, baklava, kahk and zalabia, with dates and nuts beside them.\nEach sweet lists its ingredients and weight on its own page.",
+      "We sell Middle Eastern sweets: kunafa, basbousa, baklava, kahk and zalabia, with dates and nuts beside them.\nEach sweet lists its ingredients and weight on its own page.",
     ),
     alt: L("صينية بسبوسة نحاسية بالفستق", "A copper tray of basbousa with pistachio"),
   },
@@ -61,7 +61,7 @@ export const CONTENT: LookDefaults = {
 export const DEMO = flagshipDemo({
   key: KEY,
   name: L("شربات", "Sharbat"),
-  description: L("حلويات شرقية بالصينية والقطعة والعلبة.", "Oriental sweets by the tray, the piece and the box."),
+  description: L("حلويات شرقية بالصينية والقطعة والعلبة.", "Middle Eastern sweets by the tray, the piece and the box."),
   categories: [
     ["kunafa", "كنافة وبسبوسة", "Kunafa and basbousa", "konafa-nabulsi"],
     ["baklava", "بقلاوة وجلاش", "Baklava", "pistachio-baklava"],

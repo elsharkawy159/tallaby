@@ -28,14 +28,14 @@ export const OWN = ownCopy(
 export const CONTENT: LookDefaults = {
   announcement: [L("عطور وعود وبخور وزيوت عطرية وأطقم هدايا", "Perfume, oud, incense, scented oils and gift sets")],
   hero: {
-    title: L("عنبر وكريستال", "Amber in crystal"),
+    title: L("عنبر وكريستال", "Amber crystal"),
     line: L("عطور بالعنبر والورد والعود، في زجاجات تلتقط الضوء.", "Amber, rose and oud perfumes in bottles that catch the light."),
     cta: L("اكتشف العطور", "See the perfumes"),
     alt: L("زجاجة عطر كهرمانية من الكريستال بغطاء ذهبي", "An amber crystal perfume bottle with a gold cap"),
   },
   categories: { title: L("اختر عطرك", "Choose your scent") },
   products: { primary: { title: L("هرم العطور", "The scent pyramid") } },
-  newsletter: { title: L("عطر جديد يصل", "A new scent arrives"), line: L("رسالة عند وصول عطر أو بخور جديد.", "A message when a new perfume or incense arrives.") },
+  newsletter: { title: L("عطر جديد يصل", "A new scent arrives"), line: L("رسالة عند وصول عطر أو بخور جديد.", "A message for every new perfume.") },
   footer: { line: L("عطور وعود وبخور وزيوت عطرية وأطقم هدايا.", "Perfume, oud, incense, scented oils and gift sets.") },
   about: {
     title: L("عطور وعود وبخور", "Perfume, oud and incense"),

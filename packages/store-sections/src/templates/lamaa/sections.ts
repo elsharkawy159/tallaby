@@ -536,6 +536,6 @@ export function beadFooter(): KitSection {
 .fb .fb__h { color: ${SUN}; font-size: 24px; font-weight: 600; }
 .fb::before { content: ""; position: absolute; inset-inline: 0; inset-block-start: -6px; block-size: 12px; background: radial-gradient(circle closest-side, ${mix(SUN, 62, "#fff")} 0 24%, ${SUN} 54%, ${mix(SUN, 66, INK)} 94%, transparent) 50% 0 / 14px 12px repeat-x; }
 .fb .fb__big { background: linear-gradient(168deg, ${mix(SUN, 56, "#fff")} 24%, ${SUN} 44%, ${mix(SUN, 52, INK)} 58%, ${SUN} 74%); background-clip: text; -webkit-background-clip: text; color: transparent; font-size: clamp(150px, 32vw, 500px); font-weight: 500; line-height: 1.3; }
-.fb[dir="ltr"] .fb__big { font-size: clamp(96px, 28vw, 440px); line-height: 1.2; }`,
+.fb[dir="ltr"] .fb__big { font-size: clamp(72px, 25vw, 400px); line-height: 1.2; }`,
   };
 }
