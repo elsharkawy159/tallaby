@@ -113,14 +113,17 @@ function mapStatus(status: number, message: string): NamecomErrorCode {
   return "unknown";
 }
 
-/** Codes after which a create or renew surely did nothing. */
+/**
+ * Codes after which a create or renew surely did nothing. Not
+ * `idempotency_conflict`: it means the key was used before with another body,
+ * so the first request may have bought the domain; the order is looked up instead.
+ */
 const DEFINITE_REFUSALS = new Set<NamecomErrorCode>([
   "invalid",
   "price_changed",
   "no_credit",
   "unavailable",
   "legal",
-  "idempotency_conflict",
   "unauthorized",
   "not_found",
 ]);

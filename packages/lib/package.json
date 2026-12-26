@@ -927,6 +927,18 @@
       "types": "./src/domains/domain-pricing.lib.ts",
       "default": "./src/domains/domain-pricing.lib.ts"
     },
+    "./domains/server": {
+      "types": "./src/domains/domain-orders.server.ts",
+      "default": "./src/domains/domain-orders.server.ts"
+    },
+    "./domains/dto": {
+      "types": "./src/domains/domain-orders.dto.ts",
+      "default": "./src/domains/domain-orders.dto.ts"
+    },
+    "./domains/orders": {
+      "types": "./src/domains/domain-orders.lib.ts",
+      "default": "./src/domains/domain-orders.lib.ts"
+    },
     "./domains/namecom": {
       "types": "./src/domains/namecom.server.ts",
       "default": "./src/domains/namecom.server.ts"

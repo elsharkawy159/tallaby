@@ -91,5 +91,7 @@ describe("errors", () => {
     const fetchMock = vi.fn().mockResolvedValue(reply(409, { message: "Idempotency key has been reused for a different request" }));
     const error = (await createNamecomClient(config, fetchMock).createDomain({} as never, "k").catch((e: unknown) => e)) as NamecomError;
     expect(error.code).toBe("idempotency_conflict");
+    // The first request with this key may have bought the domain: never a refund.
+    expect(error.definite).toBe(false);
   });
 });

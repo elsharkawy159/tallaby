@@ -7,8 +7,11 @@
 import type { SQL } from "drizzle-orm";
 import { db, and, eq, isNull, or, sql, sellerCustomDomains, sellers, stores } from "@workspace/db";
 import {
+  CustomDomainProviderError,
   customDomainProvider,
+  newCustomDomainProviderId,
   type CustomDomainCheck,
+  type CustomDomainProviderErrorCode,
   type CustomDomainStatus,
 } from "./custom-domain-provider";
 
@@ -204,4 +207,54 @@ export async function refreshCustomDomain(row: CustomDomainRow): Promise<CustomD
     .where(eq(sellerCustomDomains.id, row.id))
     .returning();
   return updated ?? row;
+}
+
+export type AttachCustomDomainResult =
+  | { ok: true; row: CustomDomainRow }
+  | { ok: false; error: "taken" | "failed" | Exclude<CustomDomainProviderErrorCode, "taken">; providerError?: CustomDomainProviderError };
+
+/**
+ * Attaches `domain` (already normalised and validated) at the provider for new
+ * domains (CUSTOM_DOMAIN_PROVIDER, never from the client) and saves it as a
+ * pending row for the seller's store. Shared by the dashboard's "Connect a
+ * domain" (addCustomDomain) and a bought domain (F-133e). On a failed save it
+ * detaches what it attached; another seller holding the name is "taken".
+ * `extraMeta` is merged into provider_meta (e.g. `{ source: "namecom" }`).
+ * The caller checks ownership, the one-domain rule and approval first.
+ */
+export async function attachCustomDomain(input: {
+  sellerId: string;
+  storeId: string;
+  domain: string;
+  extraMeta?: Record<string, unknown>;
+}): Promise<AttachCustomDomainResult> {
+  let provider: ReturnType<typeof customDomainProvider>;
+  let meta: Awaited<ReturnType<ReturnType<typeof customDomainProvider>["attach"]>>["meta"];
+  try {
+    provider = customDomainProvider(newCustomDomainProviderId());
+    // attach() detaches what it attached when it fails part-way.
+    ({ meta } = await provider.attach(input.domain));
+  } catch (error) {
+    if (error instanceof CustomDomainProviderError) {
+      return { ok: false, error: error.code === "taken" ? "taken" : error.code, providerError: error };
+    }
+    throw error;
+  }
+
+  const providerMeta = input.extraMeta ? { ...(meta ?? {}), ...input.extraMeta } : meta;
+  try {
+    const [row] = await db
+      .insert(sellerCustomDomains)
+      .values({ sellerId: input.sellerId, storeId: input.storeId, domain: input.domain, provider: provider.id, providerMeta })
+      .returning();
+    if (!row) return { ok: false, error: "failed" };
+    return { ok: true, row };
+  } catch (error) {
+    await provider.detach(input.domain, { meta, bestEffort: true });
+    // 23505: another seller (or another tab) added it in the meantime.
+    const code = (error as { cause?: { code?: string } })?.cause?.code ?? (error as { code?: string })?.code;
+    if (code === "23505") return { ok: false, error: "taken" };
+    console.error("Error saving custom domain:", error);
+    return { ok: false, error: "failed" };
+  }
 }

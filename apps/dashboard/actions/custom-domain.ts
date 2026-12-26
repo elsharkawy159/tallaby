@@ -10,7 +10,9 @@ import {
   type CustomDomainProblem,
 } from "@workspace/lib/storefront";
 import {
+  attachCustomDomain,
   refreshCustomDomain,
+  type AttachCustomDomainResult,
   type CustomDomainRow,
   type CustomDomainStatus,
 } from "@workspace/lib/storefront/server";
@@ -19,8 +21,6 @@ import {
   customDomainPublicHost,
   customDomainProvider,
   isWwwPrimary,
-  newCustomDomainProviderId,
-  type CustomDomainProvider,
   type CustomDomainProviderErrorCode,
   type DnsTarget,
   type DomainVerificationRecord,
@@ -172,33 +172,17 @@ export async function addCustomDomain(storeId: string, input: string): Promise<C
     .limit(1);
   if (owner) return { success: false, error: "taken" };
 
-  let provider: CustomDomainProvider;
-  let meta: Awaited<ReturnType<CustomDomainProvider["attach"]>>["meta"];
+  let attached: AttachCustomDomainResult;
   try {
-    provider = customDomainProvider(newCustomDomainProviderId());
-    // attach() detaches what it attached when it fails part-way.
-    ({ meta } = await provider.attach(domain));
+    attached = await attachCustomDomain({ sellerId: store.sellerId, storeId: store.storeId, domain });
   } catch (error) {
     return providerFailure(error);
   }
-
-  let row: CustomDomainRow | undefined;
-  try {
-    [row] = await db
-      .insert(sellerCustomDomains)
-      .values({ sellerId: store.sellerId, storeId: store.storeId, domain, provider: provider.id, providerMeta: meta })
-      .returning();
-  } catch (error) {
-    await provider.detach(domain, { meta, bestEffort: true });
-    // 23505: another seller (or another tab) added it in the meantime.
-    const code =
-      (error as { cause?: { code?: string } })?.cause?.code ??
-      (error as { code?: string })?.code;
-    if (code === "23505") return { success: false, error: "taken" };
-    console.error("Error saving custom domain:", error);
-    return { success: false, error: "failed" };
+  if (!attached.ok) {
+    if (attached.providerError) return providerFailure(attached.providerError);
+    return { success: false, error: attached.error };
   }
-  if (!row) return { success: false, error: "failed" };
+  let row: CustomDomainRow = attached.row;
 
   // Fill in the provider's verification records right away.
   try {

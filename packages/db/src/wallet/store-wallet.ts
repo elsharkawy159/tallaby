@@ -57,6 +57,14 @@ export const STORE_WALLET_REFERENCE_TYPES = {
   emailPack: "email_pack",
   /** A store app's charge (0139, F-47); reference id = appChargeReference(). */
   storeApp: "store_app",
+  /** A domain bought at name.com (0222, F-133); reference id = domain_orders.id. */
+  domain: "domain",
+  /** Its refund when name.com refused the order; reference id = domain_orders.id. */
+  domainRefund: "domain_refund",
+  /** A domain renewal (0222, F-133); reference id = domain_orders.id of the renewal. */
+  domainRenewal: "domain_renewal",
+  /** Its refund when name.com refused the renewal; reference id = domain_orders.id. */
+  domainRenewalRefund: "domain_renewal_refund",
 } as const;
 
 export type StoreWalletReferenceType =
