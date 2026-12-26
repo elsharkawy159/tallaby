@@ -1,7 +1,7 @@
 ---
 title: A products page with filters
 summary: Shoppers filter your products by category, price, color, size and more, in a page that matches your theme.
-date: 2026-12-25
+date: 2026-12-26
 kind: new
 roadmap: F-154
 docs: /products/products-page

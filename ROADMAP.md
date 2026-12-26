@@ -2108,7 +2108,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-157 Kotshena theme and the "Digital products" industry — P1 · Owner request 2026-12-25
 
 **What:** a theme for stores that sell files (couples and friends games, PDFs, printables, planners, e-books), first made for the store `aw-store`, and a "Digital products" category for it in the theme library. The page is drawn like a pack of cards: a question card in the hero, and a deck the shopper turns over.
-**Status:** built, waiting for the next deploy; `aw-store` is already live with it (stores keep their own copy).
+**Status:** [Live] 2026-12-26; `aw-store` uses it.
 
 - **F-157a · P1** Theme `kotshena` (`packages/store-sections/src/templates/kotshena`), niche `digital-games`, drawn covers in `library-media/editions/digital-games/`.
 - **F-157b · P1** Industry `digital-products`: store settings, signup, dashboard gallery, themes.tallaby.com/collections/digital-products.
@@ -2118,7 +2118,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-156 Admin refactor: map, design system and pages — P1 · Owner request 2026-12-25
 
 **What:** a shorter admin menu, one To do page for waiting work, one admin component kit, four page patterns, and an audit entry for every admin change. Spec `docs/superpowers/specs/2026-12-25-admin-refactor-design.md`.
-**Status:** [In progress] F-156a (fixes asked for directly) built 2026-12-25, not deployed; plan approved by the owner 2026-12-25, F-156b–g built 2026-12-26, not deployed; task plan `docs/superpowers/plans/2026-12-25-admin-refactor.md`. No changelog: sellers don't see the admin. No migration.
+**Status:** [Live] 2026-12-26: F-156a–g; task plan `docs/superpowers/plans/2026-12-25-admin-refactor.md`. No changelog: sellers don't see the admin. No migration.
 
 - **F-156a · P1** Fixes: Tallaby's test account left out of the overview's top-ups; the analytics page; the Orders total.
 - **F-156b · P0** Safety: audit entries and permission checks on order, product and customer changes and deletes.
@@ -2144,7 +2144,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-154 Store products page with filters — P1 · Owner request 2026-12-25
 
 **What:** every store's `/products` page gets filters (category, price, colour, size, brand, rating, on sale, in stock) with counts, as a side column or a top bar, drawn from the theme's design system. Spec `docs/superpowers/specs/2026-12-25-store-products-page-design.md`, plan `docs/superpowers/plans/2026-12-25-store-products-page.md`.
-**Status:** [Built, not deployed] 2026-12-25 (§7). No migration.
+**Status:** [Live] 2026-12-26 (§7). No migration.
 
 - **F-154a · P1** Filter logic.
 - **F-154b · P1** Cached product index per store.
@@ -2760,7 +2760,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-157a Theme Kotshena — 2026-12-26, not deployed
 - [x] F-157b Industry "Digital products" — 2026-12-26, not deployed
 - [x] F-157c `aw-store` live — 2026-12-26
-- [ ] F-157d Card screenshots and share image (`template-shots.mjs --keys kotshena`); changelog entry on the deploy day
+- [x] F-157d Card screenshots, share image and changelog entry — 2026-12-26
 - [x] F-156a Analytics page, test top-ups, Orders total — 2026-12-25, not deployed; not viewed signed in
 - [x] F-156b Audit and permission checks on every catalog and order change; order delete rule; switched-off pages removed — 2026-12-25, not deployed (6b6827d8f, 973c23c9d)
 - [x] F-156c Admin kit and guide; Home, Analytics and Stores on it; online orders count once paid — 2026-12-25, not deployed
