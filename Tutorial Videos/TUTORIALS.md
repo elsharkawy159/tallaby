@@ -496,3 +496,4 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | 2026-12-26 | T-29, T-55, T-57, T-64, T-65, T-66 | Rendered; frames reviewed, voices not listened to. T-65 shows the price of 4 EGP per order: re-make it if that changes. T-66 exports only when the button is pressed (said in the description) |
 | 2026-12-26 | T-53, T-54, T-56, T-58, T-79 | Rendered; frames reviewed, voices not listened to. T-58 is 37.8 s (five spoken steps; over the 28-35 s target, under the 40 s limit) |
 | 2026-12-26 | T-22, T-74, T-87, T-88 | Rendered; frames reviewed, voices not listened to. T-71 not built: ticking orders does nothing for Wassalha, so sentence 3 is re-recorded |
+| 2026-12-26 | T-33 … T-36, T-39 … T-41, T-43, T-45, T-47, T-71, T-75 … T-77, T-82, T-84 | Second check: every unbuilt script followed step by step on a phone. 19 sentences re-recorded and spliced in for these 16 (take 1 in `takes.json`), not listened to yet |
