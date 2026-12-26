@@ -385,7 +385,7 @@ The paths come from the dashboard routes in `apps/dashboard/app/[locale]/(main)`
 | T-22 | Ship with your Bosta account     | `/stores/[storeId]/apps` › Bosta        | Connect the account → ship an order → print the label          | voice ready |
 | T-23 | Add your own delivery riders     | `/orders/riders`                        | Add a rider → assign an order                                  | voice ready |
 | T-24 | Ask for a deposit on cash orders | store settings (deposit)                | Turn the deposit on → set the percent → what the customer sees | draft (made 2026-12-26; not listened to yet) |
-| T-25 | Change the checkout form         | `/stores/[storeId]/settings/checkout`   | Choose the fields → the thank-you page                         | voice ready |
+| T-25 | Change the checkout form         | `/stores/[storeId]/settings/checkout`   | Choose the fields → the thank-you page                         | draft (made 2026-12-26; not listened to yet) |
 
 ### Wave 4 — marketing
 
@@ -408,11 +408,11 @@ The paths come from the dashboard routes in `apps/dashboard/app/[locale]/(main)`
 | T-35 | Your brand colours and fonts      | `/stores/[storeId]/website/design`              | Change the main colour → the font → the whole store changes | voice ready |
 | T-36 | Add a page                        | `/stores/[storeId]/website/pages`               | New page → add a section → publish                          | voice ready |
 | T-37 | Connect your own domain           | `/stores/[storeId]/website/domain`              | Add the domain → the DNS records → connected                | voice ready |
-| T-38 | Help Google find your store (SEO) | `/stores/[storeId]/website/seo`                 | Title and description → keywords → save                     | voice ready |
+| T-38 | Help Google find your store (SEO) | `/stores/[storeId]/website/seo`                 | Title and description → keywords → save                     | draft (made 2026-12-26; not listened to yet) |
 | T-39 | Write a blog post                 | `/stores/[storeId]/website/blog/new`            | Title and text → photo → publish                            | voice ready |
 | T-40 | Forms and their replies           | `/stores/[storeId]/website/forms`               | Create a form → add it to a page → read the replies         | voice ready |
 | T-41 | Your photo library                | `/stores/[storeId]/website/media`               | Upload → use a photo in the editor                          | voice ready |
-| T-42 | Social media links                | `/stores/[storeId]/website/social`              | Add the links → they show in the footer                     | voice ready |
+| T-42 | Social media links                | `/stores/[storeId]/website/social`              | Add the links → they show in the footer                     | draft (made 2026-12-26; not listened to yet) |
 | T-43 | Your store as an app              | `/stores/[storeId]/settings/app`                | Set the name and icon → the install button on the store     | voice ready |
 | T-44 | Request a custom theme            | `/stores/[storeId]/website/templates` (request) | Describe the design → add photos → send                     | todo   |
 
@@ -440,7 +440,7 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | T-57 | Offer before leaving (Downsell) | `/stores/[storeId]/apps` › Downsell | voice ready |
 | T-58 | Product bundle | product edit page › حزمة منتجات | voice ready |
 | T-59 | Free shipping | `/stores/[storeId]/settings/delivery` | voice ready |
-| T-60 | Minimum order | `/stores/[storeId]/settings/checkout` | voice outdated: step 4 says «احفظ الحد الأدنى», the button is now «حفظ التغييرات» |
+| T-60 | Minimum order | `/stores/[storeId]/settings/checkout` | voice ready |
 | T-61 | Share a catalog on WhatsApp | `/stores/[storeId]/marketing/catalog` | voice ready |
 | T-62 | QR code | `/stores/[storeId]/apps` › QR | voice ready |
 | T-63 | WhatsApp button | `/stores/[storeId]/apps` › زر واتساب | voice ready |
@@ -448,7 +448,7 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | T-65 | Order updates on WhatsApp | `/stores/[storeId]/apps` › إشعارات الطلب | voice ready |
 | T-66 | Orders in Google Sheets | `/stores/[storeId]/apps` › Google Sheets | voice ready |
 | T-67 | Add your team | `/stores/[storeId]/settings/staff` | draft (made 2026-12-26; not listened to yet) |
-| T-68 | Store policies | `/stores/[storeId]/settings/policies` | voice ready |
+| T-68 | Store policies | `/stores/[storeId]/settings/policies` | draft (made 2026-12-26; not listened to yet) |
 | T-69 | Show products on Tallaby Souq | `/stores/[storeId]/settings/souq` | voice ready |
 | T-70 | Tallaby Pay | `/stores/[storeId]/settings/payments` | voice ready |
 | T-71 | Ship with Egypt Post | `/stores/[storeId]/apps` › وصّلها | voice ready |
@@ -487,3 +487,5 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | 2026-11-18 | T-04 … T-09       | Built with the kit and the Hanafi voice, one take each (284 + 278 + 299 + 278 + 273 + 312 credits); transcripts match, no laugh marker. Nobody has listened yet. T-10 (MCP) held: ROADMAP F-29 is Delayed, so rule 18 rules it out. Kit gaps found: the kit top bar shows "≈ 270 جنيه" but the real one shows the wallet in $ (`dashboard-header.client.tsx`); render with `--workers 1` (one parallel chunk drifted in T-08) |
 | 2026-11-17 | T-02, T-51, T-03  | Built with the kit and the Hanafi voice (one take each, 280 + 261 + 271 credits; transcripts match). All four add-product videos depend on the method chooser (`ROADMAP.md` F-71), whose roadmap status still reads "Built, not deployed": confirm on production before uploading any of them                                                                                                                                 |
 | 2026-12-26 | T-04, T-08, T-24, T-67 | Rendered (T-04 and T-08 are second versions). Made by subagents with `_kit/SUBAGENT-BRIEF.md`; frames reviewed, voices not listened to |
+| 2026-12-26 | T-22, T-23, T-31, T-35, T-36, T-39, T-60, T-70, T-72, T-85, T-86 | All unbuilt scripts checked against the dashboard code; one or two sentences re-recorded and spliced in for these 11 (`take-1-fixed.mp3`, `_kit/voice-splice.mjs`), not listened to yet |
+| 2026-12-26 | T-25, T-38, T-42, T-68 | Rendered (settings pages); frames reviewed, voices not listened to. T-37's wrong button name re-recorded and spliced in |
