@@ -405,13 +405,13 @@ The paths come from the dashboard routes in `apps/dashboard/app/[locale]/(main)`
 
 | ID   | Video (the task)                  | Dashboard path                                  | Steps to show                                               | Status |
 | ---- | --------------------------------- | ----------------------------------------------- | ----------------------------------------------------------- | ------ |
-| T-35 | Your brand colours and fonts      | `/stores/[storeId]/website/design`              | Change the main colour → the font → the whole store changes | voice ready |
-| T-36 | Add a page                        | `/stores/[storeId]/website/pages`               | New page → add a section → publish                          | voice ready |
+| T-35 | Your brand colours and fonts      | `/stores/[storeId]/website/design`              | Change the main colour → the font → the whole store changes | draft (made 2026-12-26; not listened to yet) |
+| T-36 | Add a page                        | `/stores/[storeId]/website/pages`               | New page → add a section → publish                          | draft (made 2026-12-26; not listened to yet) |
 | T-37 | Connect your own domain           | `/stores/[storeId]/website/domain`              | Add the domain → the DNS records → connected                | draft (made 2026-12-26; not listened to yet) |
 | T-38 | Help Google find your store (SEO) | `/stores/[storeId]/website/seo`                 | Title and description → keywords → save                     | draft (made 2026-12-26; not listened to yet) |
-| T-39 | Write a blog post                 | `/stores/[storeId]/website/blog/new`            | Title and text → photo → publish                            | voice ready |
+| T-39 | Write a blog post                 | `/stores/[storeId]/website/blog/new`            | Title and text → photo → publish                            | draft (made 2026-12-26; not listened to yet) |
 | T-40 | Forms and their replies           | `/stores/[storeId]/website/forms`               | Create a form → add it to a page → read the replies         | voice ready |
-| T-41 | Your photo library                | `/stores/[storeId]/website/media`               | Upload → use a photo in the editor                          | voice ready |
+| T-41 | Your photo library                | `/stores/[storeId]/website/media`               | Upload → use a photo in the editor                          | draft (made 2026-12-26; not listened to yet) |
 | T-42 | Social media links                | `/stores/[storeId]/website/social`              | Add the links → they show in the footer                     | draft (made 2026-12-26; not listened to yet) |
 | T-43 | Your store as an app              | `/stores/[storeId]/settings/app`                | Set the name and icon → the install button on the store     | voice ready |
 | T-44 | Request a custom theme            | `/stores/[storeId]/website/templates` (request) | Describe the design → add photos → send                     | todo   |
@@ -463,7 +463,7 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | T-80 | Create your store | `/signup` | voice ready |
 | T-81 | Design the product page | `/stores/[storeId]/editor` | voice ready |
 | T-82 | The phone version | `/stores/[storeId]/editor` | voice ready |
-| T-83 | Newsletter subscribers | `/stores/[storeId]/subscribers` | voice ready |
+| T-83 | Newsletter subscribers | `/stores/[storeId]/subscribers` | draft (made 2026-12-26; not listened to yet) |
 | T-84 | Shoppable photo | `/stores/[storeId]/editor` | voice ready |
 | T-85 | Connect a card gateway | `/stores/[storeId]/settings/payments` | draft (made 2026-12-26; not listened to yet) |
 | T-86 | Google Search Console | `/stores/[storeId]/settings/tracking` | draft (made 2026-12-26; not listened to yet) |
@@ -497,3 +497,4 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | 2026-12-26 | T-53, T-54, T-56, T-58, T-79 | Rendered; frames reviewed, voices not listened to. T-58 is 37.8 s (five spoken steps; over the 28-35 s target, under the 40 s limit) |
 | 2026-12-26 | T-22, T-74, T-87, T-88 | Rendered; frames reviewed, voices not listened to. T-71 not built: ticking orders does nothing for Wassalha, so sentence 3 is re-recorded |
 | 2026-12-26 | T-33 … T-36, T-39 … T-41, T-43, T-45, T-47, T-71, T-75 … T-77, T-82, T-84 | Second check: every unbuilt script followed step by step on a phone. 19 sentences re-recorded and spliced in for these 16 (take 1 in `takes.json`), not listened to yet |
+| 2026-12-26 | T-35, T-36, T-39, T-41, T-83 | Rendered; frames reviewed, and the endings of all 39 videos made since batch 3; voices not listened to. T-36 (38.9 s) and T-39 (38.4 s) are over the 28-35 s target: five long steps each |
