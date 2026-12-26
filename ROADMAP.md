@@ -2118,6 +2118,8 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-158e · P1 · deps: F-158b** Switch `ai_store_home` (off) and test sellers.
 - **F-158f · P1 · deps: F-158e, owner** Live test on 5 stores, cost logged; closes F-82l.
 - **F-158g · P1 · deps: F-158b** Two buttons above the setup steps, with AI or by hand. The AI one opens a form in the same section (logo, page link, delivery price, products from page screenshots, product links or a file), and the design is picked for the seller.
+- **F-158h · P1 · deps: F-158g** The seller picks a full store or a landing page for one product, and the design follows. The setup steps show a bar instead of "0/4".
+- **F-158i · P1 · deps: F-158g** The builder's chat is an agent: it does what the seller asks, answers, and asks what it needs.
 
 ### F-162 Claude as a second AI, with a switch in Admin — P2 · Owner request 2026-12-26 · Built 2026-12-26
 
@@ -2546,6 +2548,9 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-26 | "update tallaby.com homepage design to match like the ui design here" (Claude Design canvas "Tallaby homepage redesign", page "Current design, improved") | F-52 | **Built** 2026-12-26 (§7), not deployed |
 | 2026-12-26 | "create the full storefront using AI input for new users, input to be on dashboard homepage … design system and upload products and categories and shipping, with AI using (Social media profile/Logo/Description/Options) … improving our current tallaby mate to be like an agent instead of just chatbot"; then "we need to build AI agent not just chatbot … one centralized agent and reuse it where ever we need it … ensure that agent can do anything for the seller when asked" | F-158, F-159, F-160 | Approved 2026-12-26 (acts with Undo, asks on risky changes; link plus screenshots now; home first). In progress |
 | 2026-12-26 | "above 'جهّز متجرك لأول طلب' section … add a section called 'جهز متجرك بالذكاء الاصطناعي في دقائق' … opens a form on same section … logo, social media profile link, shipping price, checkbox to get products from instagram link or add products link … create unique good simple store design for him and handle everything to be ready for first order"; buttons with AI or by hand | F-158g | Built, not deployed. Products straight from an Instagram link wait for F-160 (Meta); screenshots until then |
+| 2026-12-26 | "on the form, seller should select either Full E-commerce (suitable for different products), or landing page (suitable for one product) and AI design accordingly" | F-158h | Built, not deployed |
+| 2026-12-26 | "instead of the circle progress bar (0/4) … a horizontal progress bar without the number of 4 as we have 6 items but 4 of them required" | F-158h | Built, not deployed |
+| 2026-12-26 | "improve the AI to be a fully agent and can ask questions to user where needed and provide me with the whole cost of setting up the store with AI" | F-158i, F-158f | Built, not deployed. Cost estimated; the live run is the owner's |
 | 2026-12-26 | "make 5 themes for digital products and 5 landing pages" (read as landing pages for digital products) | F-163 | Built 2026-12-26, waits for the owner to release |
 | 2026-12-26 | "add the pricing plans we have on the page /wallet at the bottom … on choosing a plan … open the payment method gateway with the plan price and activate it directly after paid" | F-161 | Built 2026-12-26, not deployed |
 | 2026-12-26 | "improving our current themes UI/UX, less themes but premium better than many themes but poor. Make themes for all niches ... We need every seller to find his amazing trendy theme" (compared with themes.shopify.com and eight EasyOrders themes) | F-179 | Built 2026-12-26, waits for the picture upload |
@@ -2851,6 +2856,8 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-158e Switch and test sellers — 2026-12-26 (`ai_store_home` off; `AI_STORE_HOME_SELLERS` on the dashboard)
 - [ ] F-158f Live test
 - [x] F-158g Two ways to start, and the form — 2026-12-26, not deployed; not tried signed in
+- [x] F-158h Full store or landing page, and the progress bar — 2026-12-26, not deployed; not tried signed in
+- [x] F-158i Setup agent — 2026-12-26, not deployed; no live model run yet
 - [x] F-162 Claude as a second AI, with a switch in Admin — 2026-12-26, not deployed
 - [x] F-159a Direct changes with Undo — 2026-12-26, not deployed
 - [x] F-159b One loop with skills on demand — 2026-12-26, not deployed; no live model run yet
@@ -3346,6 +3353,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Email:** a payment that started a plan says so, instead of "topped up" with a wrong previous balance.
 - **Deploy:** backend and dashboard together. An old backend would only fill the wallet.
 - **Checked:** 8 tests on a real Postgres (repeats, debt, fees meanwhile, two tabs, scheduled cancel, declined and wrong amounts, frozen wallet, plain top-up); the cards in a browser, Arabic and English, 360 and 1440 px, signed out. Not checked: signed in, a real payment.
+
+### 2026-12-26 — F-158h–i Landing page or full store, and the setup agent (owner requests; no migration; not deployed; off)
+
+- **Landing page (F-158h):** the store keeps the theme that fits its trade (colours, fonts, header, other pages), and its home becomes a one-product page from the kit's landing sections (`landingHome`), drawn by the theme's style. The ready landing themes aren't used: each is made for one trade. No stars, sample reviews or stock photo in the hero, because it goes live with no one editing it. The product's own photo fills the hero (`product_photo`, a new setting of `landing-hero`, off elsewhere). The build pins the product, so one added later doesn't replace it. The preview shows the same page (`?home=landing`).
+- **Progress (F-158h):** a bar with no count in both setup guides. Only the required steps move it.
+- **Agent (F-158i):** a typed message is a request. 15 actions (name, type, trade, colour, style, design, delivery, returns, WhatsApp, link, products, prices, stock, facts); code checks each one. A price, stock, day count or phone must be a number the seller wrote. A refused action goes back to the agent once, so it fixes it or asks. At most 4 questions of its own, with answers to tap. What the seller says about the product goes into the site's text in their words. It can't build or publish: that is the button.
+- **Not `runStoreAgent` (F-159):** that one changes a live store; here nothing exists until the build. It can take over after the build with F-159c.
+- **Cost, estimated** from the real prompts' size and `docs/ai.md`'s measured product copy (fast model, 5 agent messages, 15% for retries): landing page about $0.011; store with 20 products from links or a file about $0.02; 20 products from photos about $0.07. Hard stop $0.40 a build. **Not measured live yet:** `BUILDER_COST=live pnpm --filter dashboard exec vitest run builder-cost.live` (about 2 cents).
+- **Checked:** a landing page built and published on a real Postgres with the model mocked, and a refused number retried; the landing home on three themes, the form, the bar and the chat in a browser, signed out, in Arabic. Not checked: signed in, a real model.
 
 ### 2026-12-26 — F-158g Set up with AI or by hand (owner request; no migration; not deployed; off)
 

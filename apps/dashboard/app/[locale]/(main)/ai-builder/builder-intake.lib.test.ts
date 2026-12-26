@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyMapping, buildSheetModel, validateRow } from "@/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file.lib";
-import { parseBuilderState, type BuilderEditOutput, type BuilderIntakeOutput, type BuilderState } from "./builder.dto";
-import { applyEditReading, applyIntakeReading, cleanIntakeReading, colorFromText, fileRowToMapped, mergeModelMapping, patchFileRow, readFileColumns, stylesOf, toFileRows } from "./builder-intake.lib";
+import { parseBuilderState, type BuilderIntakeOutput, type BuilderState } from "./builder.dto";
+import { applyIntakeReading, cleanIntakeReading, colorFromText, fileRowToMapped, mergeModelMapping, patchFileRow, readFileColumns, stylesOf, toFileRows } from "./builder-intake.lib";
 
 const output = (patch: Partial<BuilderIntakeOutput> = {}): BuilderIntakeOutput => ({
   storeNameAr: null,
@@ -121,34 +121,8 @@ describe("the file inside the build", () => {
   });
 });
 
-describe("chat edits", () => {
-  const edit = (patch: Partial<BuilderEditOutput> = {}): BuilderEditOutput => ({
-    nameEn: null,
-    industryHint: null,
-    phone: null,
-    whatsapp: null,
-    email: null,
-    socialLinks: [],
-    products: [],
-    storeName: null,
-    colorWord: null,
-    styleWords: [],
-    ...patch,
-  });
-
-  it("changes the colour from a word code knows, only when a colour was asked for", () => {
-    expect(colorFromText("خلي اللون أخضر", "green")).toBe("#2e7d32");
-    expect(colorFromText("use #AA00cc please", null)).toBe("#aa00cc");
-    expect(colorFromText("شنطة سوداء بـ 200", null)).toBeNull();
-    const state = applyEditReading(v2({ primaryColor: "#111111" }), edit({ colorWord: "navy" }), "make it navy", () => "n");
-    expect(state).toMatchObject({ primaryColor: "#1b2a4a", colorDone: true });
-  });
-
-  it("renames the store only with a name written in the text, and never invents a price", () => {
-    const renamed = applyEditReading(v2({ name: "Old" }), edit({ storeName: "عود الملوك" }), "اسم المتجر عود الملوك", () => "n");
-    expect(renamed.name).toBe("عود الملوك");
-    const invented = applyEditReading(v2({ name: "Old" }), edit({ storeName: "Something else", products: [{ name: "Mug", details: "", price: 999, compareAtPrice: null, stock: 3 }] }), "add a mug, 3 in stock", () => "n");
-    expect(invented.name).toBe("Old");
-    expect(invented.products).toEqual([expect.objectContaining({ name: "Mug", price: null, stock: 3 })]);
-  });
+it("reads a colour from a word code knows, only when a colour was asked for", () => {
+  expect(colorFromText("خلي اللون أخضر", "green")).toBe("#2e7d32");
+  expect(colorFromText("use #AA00cc please", null)).toBe("#aa00cc");
+  expect(colorFromText("شنطة سوداء بـ 200", null)).toBeNull();
 });

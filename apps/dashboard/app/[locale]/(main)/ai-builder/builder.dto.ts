@@ -95,8 +95,10 @@ export type BuilderProduct = z.output<typeof productSchema>;
 
 const messageSchema = z.union([
   z.object({ role: z.literal("seller"), text: z.string() }),
-  /** The text is an i18n key: the model never writes what the seller reads here. */
+  /** The text is an i18n key. */
   z.object({ role: z.literal("assistant"), key: z.string(), params: z.record(z.string(), z.union([z.string(), z.number()])).optional() }),
+  /** The setup agent's own words, cleaned and cut (F-158i), with answers to tap for its question. Shown as plain text. */
+  z.object({ role: z.literal("assistant"), text: z.string(), options: z.array(z.string()).optional() }),
 ]);
 export type BuilderMessage = z.output<typeof messageSchema>;
 
@@ -304,6 +306,10 @@ export const builderStateSchema = z.object({
   pendingQuestions: questionCardSchema.nullable().default(null),
   /** Every template key shown so far ("show 3 more" never repeats one). */
   templatesShown: z.array(z.string()).default([]),
+  /** What the seller told the setup agent about the product and the business, in their own words, for the site's copy (F-158i). */
+  facts: z.array(z.string()).default([]),
+  /** Questions the agent has asked of its own. */
+  agentQuestions: z.number().default(0),
   /** A shop with many products, or a landing page that sells one (F-158h): the home page is built for it. */
   storeType: z.enum(["store", "landing"]).default("store"),
   /** The best design is picked in code instead of asked (the home form, F-158g). Off once the seller asks to choose. */
@@ -356,19 +362,6 @@ export const builderChatOutputSchema = z.object({
     .describe("Each product the text names, in order. Empty if it names none."),
 });
 export type BuilderChatOutput = z.output<typeof builderChatOutputSchema>;
-
-/**
- * `store_builder_chat` in v2: what the seller types between the cards ("change
- * the colour to green", "the store is called Oud", a few products). Code turns
- * it into state changes (`applyEditReading`); a colour is a word code looks up,
- * never a value the model invents.
- */
-export const builderEditOutputSchema = builderChatOutputSchema.extend({
-  storeName: z.string().nullable().describe("The store name, only if the seller asks to name or rename the store, exactly as written. Else null."),
-  colorWord: z.string().nullable().describe("The brand colour the seller asks for, as one English colour word (green, navy, gold). Else null."),
-  styleWords: z.array(z.string()).describe("Style words the seller asks for (luxury, modern, warm, minimal, playful, classic). Else empty."),
-});
-export type BuilderEditOutput = z.output<typeof builderEditOutputSchema>;
 
 /**
  * `store_builder_intake` (F-82e): one reading of everything the seller gave.
@@ -610,7 +603,7 @@ export const builderChatBodySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("saveProduct"), product: builderProductInputSchema }).strict(),
   /** v2: a whole question card in one request, by question id. */
   z.object({ action: z.literal("answers"), answers: z.record(z.string().max(40), builderAnswerValueSchema) }).strict(),
-  /** v2: free text between the cards (an edit such as "change the colour to green"), read by `store_builder_chat`. */
+  /** v2: free text between the cards (an edit such as "change the colour to green"), answered by the setup agent (`store_builder_chat`, F-158i). */
   z.object({ action: z.literal("edit"), text: z.string().min(1).max(BUILDER_LIMITS.textMax) }).strict(),
   /** v2: the next 3 templates by score, never one shown already. */
   z.object({ action: z.literal("moreTemplates") }).strict(),

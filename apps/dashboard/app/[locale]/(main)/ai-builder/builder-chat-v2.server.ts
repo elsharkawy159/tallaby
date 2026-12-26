@@ -16,7 +16,6 @@ import type { ColumnMapping, MappingSource } from "@/app/[locale]/(main)/stores/
 import {
   BUILDER_FEATURES,
   BUILDER_LIMITS,
-  builderEditOutputSchema,
   builderIntakeOutputSchema,
   builderIntakeWithMappingOutputSchema,
   builderIntakeWithShotsOutputSchema,
@@ -27,10 +26,11 @@ import {
   type BuilderState,
 } from "./builder.dto";
 import { isAutoSubdomain, readSocialLinks, withSellerMessage } from "./builder.lib";
+import { agentMessage, applyAgentActions, SETUP_AGENT_RULES, setupAgentOutputSchema, setupAgentText } from "./builder-agent.lib";
 import { builderNiche } from "./builder-niche.lib";
-import { applyEditReading, applyIntakeReading, applyShotsReading, cleanIntakeReading, intakeWithoutModel, mergeModelMapping, readFileColumns, toFileRows } from "./builder-intake.lib";
+import { applyIntakeReading, applyShotsReading, cleanIntakeReading, intakeWithoutModel, mergeModelMapping, readFileColumns, toFileRows } from "./builder-intake.lib";
 import { MAX_TEMPLATES_SHOWN, answerSummary, applyCardAnswers, currentRound, withCard } from "./builder-questions.lib";
-import { EDIT_SYSTEM_RULES, INTAKE_SHOTS_RULES, INTAKE_SYSTEM_RULES, chatRequestText, intakeRequestText } from "./builder-prompts.lib";
+import { INTAKE_SHOTS_RULES, INTAKE_SYSTEM_RULES, intakeRequestText } from "./builder-prompts.lib";
 import { pickBuildTarget, signupName, type BuildTarget } from "./builder-target.lib";
 import { imageTypeOf } from "./builder-upload.lib";
 import { boundStore } from "./builder-run.server";
@@ -324,9 +324,12 @@ export async function startBuildFromHome(sellerId: string, target: string | null
     if (path) state = { ...state, logo: path, logoDone: true };
   }
   const read = await runIntakeReading(build, state, { model: null, guess: null, logo: input.logo, shots: input.shots });
-  const next = settle(read.state, build.id);
-  await saveBuild(sellerId, build.id, { state: next });
-  return { ok: true, build: { ...build, state: next }, notice: read.notice };
+  const opened = read.notice || input.fileFollows ? null : await runSetupAgent(build, settle(read.state, build.id), null);
+  const next = settle(opened?.state ?? read.state, build.id);
+  const chatTurns = opened?.turns ?? build.chatTurns;
+  await saveBuild(sellerId, build.id, { state: next, chatTurns });
+  // A failed opening line is no reason to worry the seller: the cards are there.
+  return { ok: true, build: { ...build, state: next, chatTurns }, notice: read.notice };
 }
 
 /** An open conversation from before it had a store gets one now, while it still only collects answers. */
@@ -514,50 +517,66 @@ export async function answerCard(ctx: ChatContext, build: BuildRow, answers: Rec
 }
 
 /**
- * Free text between the cards: read by `store_builder_chat` (capped turns,
- * free on a paid build) into state changes in code. On the describe card it is
- * the description itself.
+ * One turn of the setup agent (F-158i; builder-agent.lib.ts): it reads the
+ * message with the store's state, code does its actions, and it answers. When
+ * code refused something it gets one more call to fix it or ask, so it never
+ * says it did what it didn't. `text` null: the seller has just sent the form.
+ * The state is returned, not saved; without the model nothing is lost.
  */
+async function runSetupAgent(build: BuildRow, state: BuilderState, text: string | null): Promise<{ state: BuilderState; turns: number; notice: BuilderErrorCode | null }> {
+  let next = state;
+  let turns = build.chatTurns;
+  let refused: string[] = [];
+  const stop = (notice: BuilderErrorCode) => ({ state: next, turns, notice });
+  if (!aiConfigured()) return stop("disabled");
+  for (let call = 0; call < 2; call++) {
+    if (turns >= BUILDER_LIMITS.chatTurns) return stop("turnLimit");
+    const gate = await checkModelCall(build, BUILDER_FEATURES.chat);
+    if (!gate.ok) return stop(gateError(gate));
+    try {
+      const { object, cached } = await generateStructured({
+        feature: BUILDER_FEATURES.chat,
+        sellerId: build.sellerId,
+        refId: build.id,
+        tier: "fast",
+        schema: setupAgentOutputSchema,
+        system: SETUP_AGENT_RULES,
+        content: [{ type: "text", text: setupAgentText(next, { text, refused }) }],
+        thinkingLevel: "minimal",
+        maxOutputTokens: 900,
+        cacheMs: RESULT_CACHE_MS,
+      });
+      turns += cached ? 0 : 1;
+      // The first turn only talks: the seller asked for nothing yet.
+      const done = text === null ? { state: next, refused: [] } : applyAgentActions(next, object.actions, text, () => randomUUID().slice(0, 12));
+      next = done.state;
+      refused = done.refused;
+      if (refused.length && call === 0) continue;
+      const said = refused.length && !object.question ? null : agentMessage(next, object);
+      if (!said && text === null) return { state: next, turns, notice: null };
+      return { state: said?.state ?? withAgentLine(next, refused.length ? "v2.agent.refused" : "v2.agent.done"), turns, notice: null };
+    } catch (error) {
+      console.error("[ai-builder] setup agent failed", error instanceof Error ? error.message : error);
+      turns += 1;
+      return stop(aiErrorKind(error));
+    }
+  }
+  return { state: next, turns, notice: null };
+}
+
+const withAgentLine = (state: BuilderState, key: string): BuilderState => ({ ...state, messages: [...state.messages, { role: "assistant" as const, key }].slice(-200) });
+
+/** What the seller types between the cards, or taps as an answer. On the describe card it is the description itself. */
 export async function editText(ctx: ChatContext, build: BuildRow, text: string): Promise<ChatResult> {
   const typed = text.trim();
   if (!typed) return { view: toView(build), error: "invalidAnswer" };
   if (typed.length > BUILDER_LIMITS.textMax) return { view: toView(build), error: "tooLong" };
   if (currentRound(build.state) === "describe") return answerCard(ctx, build, { describe: { text: typed } });
 
-  let state = withSellerMessage(build.state, typed);
-  let turns = build.chatTurns;
-  let notice: BuilderErrorCode | null = null;
-  if (!aiConfigured()) notice = "disabled";
-  else if (build.chatTurns >= BUILDER_LIMITS.chatTurns) notice = "turnLimit";
-  else {
-    const gate = await checkModelCall(build, BUILDER_FEATURES.chat);
-    if (!gate.ok) notice = gateError(gate);
-    else {
-      try {
-        const { object, cached } = await generateStructured({
-          feature: BUILDER_FEATURES.chat,
-          sellerId: build.sellerId,
-          refId: build.id,
-          tier: "fast",
-          schema: builderEditOutputSchema,
-          system: EDIT_SYSTEM_RULES,
-          content: [{ type: "text", text: chatRequestText(state, typed) }],
-          thinkingLevel: "minimal",
-          maxOutputTokens: 1500,
-          cacheMs: RESULT_CACHE_MS,
-        });
-        state = applyEditReading(state, object, typed, () => randomUUID().slice(0, 12));
-        turns += cached ? 0 : 1;
-      } catch (error) {
-        console.error("[ai-builder] edit reading failed", error instanceof Error ? error.message : error);
-        turns += 1;
-        notice = aiErrorKind(error);
-      }
-    }
-  }
-  state = settle(state, build.id);
-  await saveBuild(ctx.sellerId, build.id, { state, chatTurns: turns });
-  return { view: toView({ ...build, state, chatTurns: turns }, notice) };
+  const turn = await runSetupAgent(build, withSellerMessage(build.state, typed), typed);
+  const state = settle(turn.state, build.id);
+  await saveBuild(ctx.sellerId, build.id, { state, chatTurns: turn.turns });
+  return { view: toView({ ...build, state, chatTurns: turn.turns }, turn.notice) };
 }
 
 /** The logo's main colours, read in the browser: they become the colour choices. */
@@ -590,6 +609,10 @@ export async function attachFile(ctx: ChatContext, build: BuildRow, input: { hea
   let state = fileState({ ...before, intakeFilePending: false }, build.id, sheet, mapping, source, input.source === "links");
   if (!state.fileRows.length) return { view: toView(build), error: "badFile" };
   state = settle(state, build.id);
-  await saveBuild(ctx.sellerId, build.id, { state });
-  return { view: toView({ ...build, state }) };
+  // The home form's products just arrived: now the agent opens the talk.
+  const opened = build.state.autoDesign && build.state.intakeFilePending && state.intakeDone ? await runSetupAgent(build, state, null) : null;
+  if (opened) state = settle(opened.state, build.id);
+  const chatTurns = opened?.turns ?? build.chatTurns;
+  await saveBuild(ctx.sellerId, build.id, { state, chatTurns });
+  return { view: toView({ ...build, state, chatTurns }) };
 }

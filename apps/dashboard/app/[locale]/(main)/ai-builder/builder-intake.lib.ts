@@ -2,7 +2,6 @@ import { cleanCell, cleanMapping, emptyMapping, guessMapping, mappingIsConfident
 import { BULK_LIMITS, type ColumnMapping, type MappedRow, type MappingSource } from "@/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file.dto";
 import {
   BUILDER_LIMITS,
-  type BuilderEditOutput,
   type BuilderFileRow,
   type BuilderFileSummary,
   type BuilderIntakeOutput,
@@ -10,7 +9,7 @@ import {
   type BuilderState,
 } from "./builder.dto";
 import { formatPhone } from "@workspace/store-sections/social";
-import { industryIsConfident, latinNameInText, mergeReading, rankIndustries, readContact, readSocialLinks, verifiedContact } from "./builder.lib";
+import { industryIsConfident, latinNameInText, rankIndustries, readContact, readSocialLinks, verifiedContact } from "./builder.lib";
 import { BUILDER_STYLES, type BuilderStyle } from "./builder-questions.lib";
 
 /**
@@ -398,25 +397,4 @@ export function colorFromText(text: string, colorWord: string | null): string | 
   for (const word of words) if (COLOR_WORDS[word]) return COLOR_WORDS[word]!;
   const fromModel = colorWord ? COLOR_WORDS[folded(colorWord.trim())] : undefined;
   return fromModel ?? null;
-}
-
-/**
- * What the seller typed between cards → the state. Contacts and products as in
- * v1 (`mergeReading`: only what is in the text). On top, an explicit change of
- * name, colour, look or field replaces the earlier answer, since the seller
- * asked for it; a name only when it is written in the text.
- */
-export function applyEditReading(state: BuilderState, output: BuilderEditOutput, text: string, newId: () => string): BuilderState {
-  let next = mergeReading(state, output, text, newId);
-  const name = line(output.storeName, 80);
-  if (name.length >= 2 && squash(text).includes(squash(name))) next = { ...next, name, nameIdeas: [] };
-  const color = colorFromText(text, output.colorWord);
-  if (color) next = { ...next, primaryColor: color, colorDone: true };
-  const styles = stylesOf(output.styleWords);
-  if (styles.length) next = { ...next, styles: styles.slice(0, 2), styleDone: true };
-  const ranked = rankIndustries(`${output.industryHint ?? ""}`);
-  // A new industry: the shortlist is made again, and with it the niche (from the new hint).
-  if (industryIsConfident(ranked) && ranked[0]!.id !== next.industryId && (!next.templateKey || next.autoDesign))
-    next = { ...next, industryId: ranked[0]!.id, templateKey: null, shortlist: [], tradeHint: line(output.industryHint, 40) || next.tradeHint };
-  return next;
 }

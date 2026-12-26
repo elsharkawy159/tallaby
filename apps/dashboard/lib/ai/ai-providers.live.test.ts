@@ -48,6 +48,7 @@ async function samples(): Promise<Sample[]> {
   const mateRules = await import("@/lib/mate/mate-prompt.lib");
   const builder = await import("@/app/[locale]/(main)/ai-builder/builder.dto");
   const builderRules = await import("@/app/[locale]/(main)/ai-builder/builder-prompts.lib");
+  const builderAgent = await import("@/app/[locale]/(main)/ai-builder/builder-agent.lib");
   const edit = await import("@/app/[locale]/(builder)/stores/[storeId]/editor/ai/server/edit-with-ai.lib");
   const translate = await import("@workspace/lib/store-sites/ai-translate");
 
@@ -67,7 +68,7 @@ async function samples(): Promise<Sample[]> {
     { name: "seo", schema: seo.aiSeoOutputSchema, system: seoRules.AI_SEO_SYSTEM_RULES, text: "Page: home. Store: هدوم مريم, abayas and scarves in Cairo." },
     { name: "mate", schema: mate.mateOutputSchema, system: mateRules.MATE_SYSTEM_RULES, text: "Question: ازاي اضيف منتج؟\nPages:\n[1] Add a product: open Products, press Add product, fill the name and price, then Save." },
     { name: "builder intake", schema: builder.builderIntakeOutputSchema, system: builderRules.INTAKE_SYSTEM_RULES, text: shop },
-    { name: "builder edit", schema: builder.builderEditOutputSchema, system: builderRules.EDIT_SYSTEM_RULES, text: shop },
+    { name: "builder agent", schema: builderAgent.setupAgentOutputSchema, system: builderAgent.SETUP_AGENT_RULES, text: builderAgent.setupAgentText(builder.parseBuilderState({}), { text: shop }) },
     { name: "builder brief", schema: builder.builderBriefOutputSchema, system: builderRules.BRIEF_SYSTEM_RULES, text: shop },
     { name: "builder copy", schema: builder.builderSiteCopyOutputSchema, system: builderRules.SITE_COPY_SYSTEM_RULES, text: shop },
     { name: "builder policy", schema: builder.builderPolicyOutputSchema, system: builderRules.POLICY_SYSTEM_RULES, text: shop },

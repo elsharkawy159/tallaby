@@ -25,7 +25,7 @@ import {
 } from "@workspace/store-sections/render";
 import { codeNodeRenderer, codePageCss } from "@workspace/store-sections/code-render";
 import { CarouselRuntime, MotionRuntime, PhotoToolsRuntime } from "@workspace/store-sections/client";
-import { demoProductSummaries, prepareTemplateForStore, resolveDemoCatalog, templateDemoProduct, templateFormNeeds, type TemplateDemo, type TemplateMeta } from "@workspace/store-sections/templates";
+import { demoProductSummaries, getCodeTemplate, landingHome, prepareTemplateForStore, resolveDemoCatalog, templateDemoProduct, templateFormNeeds, type TemplateDemo, type TemplateMeta } from "@workspace/store-sections/templates";
 import { starterPreviewForm } from "@workspace/lib/store-forms/starter";
 import { cn, getPublicUrl } from "@workspace/ui/lib/utils";
 import { STORE_PAGE_SIZE, type StoreQuery } from "@/components/store-page/store-products";
@@ -48,7 +48,7 @@ export const instant = false;
 
 type Props = {
   params: Promise<{ locale: string; key: string; page?: string[] }>;
-  /** `thumb`, `edition`, `product`, and on the catalog a store's /products address (`category`, `search`, the filters, `page`). */
+  /** `thumb`, `edition`, `home`, `product`, and on the catalog a store's /products address (`category`, `search`, the filters, `page`). */
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
@@ -66,6 +66,9 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
  * product page. An unknown niche, a pack not approved on this template and a
  * template that takes no editions all draw the template as it is, silently
  * (`getTemplatePreview`). Never indexed (the layout's robots).
+ *
+ * `?home=landing` draws the home the AI Store Builder gives a one-product
+ * store on this template (`landingHome`, ROADMAP F-158h).
  *
  * Opened in its own tab it can be browsed like a store (owner, 2026-11-12):
  * product links open the product page with that product (`?product=`), and
@@ -92,10 +95,11 @@ export default async function TemplatePreviewFrame({ params, searchParams }: Pro
   const isCatalog = slug === PREVIEW_CATALOG_SLUG && !site.pages.some((p) => p.slug === slug);
   const page = isCatalog ? home : slug ? site.pages.find((p) => p.slug === slug) : home;
   if (!page) notFound();
+  const pageSections = page === home && query.home === "landing" ? landingHome(getCodeTemplate(key)?.style[0]) : page.content.sections;
 
   const locale = routeLocale === "en" ? "en" : "ar";
   const isThumb = thumb === "1";
-  const sections = isCatalog ? [] : isThumb ? page.content.sections.slice(0, 3) : page.content.sections;
+  const sections = isCatalog ? [] : isThumb ? pageSections.slice(0, 3) : pageSections;
   // Drawn like a live store (burger sheet on phones, Powered by in the footer), so the gallery shows what a store gets.
   // No Blog link, as in a new store with no posts.
   const chrome = { translated: false, hasLogo: false, locale, hideBlog: true };

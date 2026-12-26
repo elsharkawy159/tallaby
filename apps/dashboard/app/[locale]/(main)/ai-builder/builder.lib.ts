@@ -47,7 +47,7 @@ export function currentStep(state: BuilderState): BuilderStep {
 export function withNextQuestion(state: BuilderState): BuilderState {
   const key = currentStep(state);
   const last = [...state.messages].reverse().find((message) => message.role === "assistant");
-  if (last?.role === "assistant" && last.key === key) return state;
+  if (last?.role === "assistant" && "key" in last && last.key === key) return state;
   return { ...state, messages: [...state.messages, { role: "assistant", key }] };
 }
 

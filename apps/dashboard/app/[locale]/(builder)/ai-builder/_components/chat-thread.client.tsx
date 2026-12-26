@@ -2,7 +2,7 @@
 
 import { Check, ChevronDown, Loader2, TriangleAlert } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { BuilderMessage, BuilderView } from "@/app/[locale]/(main)/ai-builder/builder.dto";
@@ -13,7 +13,8 @@ import { useReducedMotion } from "./use-reduced-motion.client";
  * The conversation (spec §10), Claude/ChatGPT style: the assistant's words as
  * plain text beside the طلبي mark (no bubble), the seller's in a soft bubble,
  * and activity rows ("I read your file: 42 products") with a tick and
- * collapsible details. Every assistant text is an i18n key from the server.
+ * collapsible details. An assistant line is an i18n key from the server, or the
+ * setup agent's own words as plain text, with answers to tap (F-158i).
  */
 
 export function TallabyMark({ className }: { className?: string }) {
@@ -93,6 +94,8 @@ export function ChatThread({
   revealFrom,
   sellerLabel,
   extra,
+  onReply,
+  busy,
 }: {
   view: BuilderView;
   /** Messages at or after this index arrived while the page was open: they reveal. */
@@ -101,9 +104,13 @@ export function ChatThread({
   sellerLabel: (text: string) => string;
   /** Rows after the messages (reading the file, the card, the progress). */
   extra?: ReactNode;
+  /** An answer tapped under the agent's question. Left out: no answers to tap. */
+  onReply?: (text: string) => void;
+  busy: boolean;
 }) {
   const t = useTranslations("aiBuilder");
-  const text = (message: Extract<BuilderMessage, { role: "assistant" }>) => {
+  const lastReply = view.state.messages.findLastIndex((message) => message.role === "seller");
+  const text = (message: Extract<BuilderMessage, { key: string }>) => {
     const params = (message.params ?? {}) as never;
     if (t.has(message.key as never)) return t(message.key as never, params);
     if (t.has(`q.${message.key}` as never)) return t(`q.${message.key}` as never);
@@ -117,6 +124,32 @@ export function ChatThread({
         if (message.role === "seller") {
           const label = message.text.startsWith("card:") || message.text.startsWith("chip:") ? sellerLabel(message.text) : message.text;
           return <SellerMessage key={index}>{label}</SellerMessage>;
+        }
+        if ("text" in message) {
+          // Only the open question can be answered by a tap.
+          const options = onReply && index > lastReply ? (message.options ?? []) : [];
+          return (
+            <Fragment key={index}>
+              <AssistantMessage>
+                <RevealText text={message.text} animate={index >= revealFrom} />
+              </AssistantMessage>
+              {options.length > 0 && (
+                <li className="-mt-2 ms-10 flex flex-wrap gap-2">
+                  {options.map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onReply?.(option)}
+                      className="min-h-11 cursor-pointer rounded-full border border-(--s-line) bg-(--s-surface) px-4 text-start text-[13.5px] font-semibold text-(--s-body) transition-colors hover:bg-(--s-hover) disabled:cursor-default disabled:opacity-50"
+                    >
+                      {option}
+                    </button>
+                  ))}
+                </li>
+              )}
+            </Fragment>
+          );
         }
         const body = text(message);
         if (!body) return null;

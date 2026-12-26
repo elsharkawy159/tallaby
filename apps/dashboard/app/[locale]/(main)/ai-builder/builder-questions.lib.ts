@@ -198,8 +198,9 @@ export function nextCard(state: BuilderState): BuilderQuestionCard {
 export function withCard(state: BuilderState): BuilderState {
   const card = nextCard(state);
   const key = `v2.cards.${card.round}`;
-  const last = [...state.messages].reverse().find((message) => message.role === "assistant");
-  const messages = last?.role === "assistant" && last.key === key ? state.messages : [...state.messages, { role: "assistant" as const, key }];
+  // The agent's own words don't count: the card's line isn't said again after each of them.
+  const last = [...state.messages].reverse().find((message) => message.role === "assistant" && "key" in message);
+  const messages = last?.role === "assistant" && "key" in last && last.key === key ? state.messages : [...state.messages, { role: "assistant" as const, key }];
   return { ...state, pendingQuestions: card, messages };
 }
 

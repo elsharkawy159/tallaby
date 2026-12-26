@@ -63,6 +63,8 @@ vi.mock("@workspace/ai", async (original) => ({
         usage: {},
         modelId: "mock",
       };
+    if (options.feature === "store_builder_chat")
+      return { object: { actions: [], reply: "هنبني متجر شموع يدوي.", question: "إيه اللي بيميز شموعك؟", options: ["طبيعية", "ريحتها قوية"] }, usage: {}, modelId: "mock" };
     return { object: { notes: [] }, usage: {}, modelId: "mock" };
   }),
 }));
@@ -151,7 +153,7 @@ describe.skipIf(!TEST_DATABASE_URL)("AI Store Builder (integration)", { timeout:
   });
 
   // F-158b–c: the home sends everything once; what AI read from pictures waits for the seller.
-  it("starts from the home input with one reading call, and stores no screenshot", async () => {
+  it("starts from the home input with one reading call and the agent's opening line, and stores no screenshot", async () => {
     const { db, sql, eq, stores, storeBuilds, loadOpenBuild } = await load();
     const { startBuildFromHome } = await import("./builder-chat-v2.server");
     const { generateStructured } = await import("@workspace/ai");
@@ -164,7 +166,7 @@ describe.skipIf(!TEST_DATABASE_URL)("AI Store Builder (integration)", { timeout:
       const started = await startBuildFromHome(id, store!.id, input);
       if (!started.ok) throw new Error(started.error);
       expect(started.notice).toBeNull();
-      expect(vi.mocked(generateStructured).mock.calls.length - calls).toBe(1);
+      expect(vi.mocked(generateStructured).mock.calls.length - calls).toBe(2);
 
       const saved = await loadOpenBuild(id);
       expect(saved).toMatchObject({ targetStoreId: store!.id, status: "collecting" });
@@ -179,6 +181,9 @@ describe.skipIf(!TEST_DATABASE_URL)("AI Store Builder (integration)", { timeout:
         fileRows: [{ name: "Vanilla candle", price: 15_000, stock: null, check: true }],
       });
       expect(JSON.stringify(saved!.state)).not.toContain("made-up");
+      // The agent talks first; its question can be answered with a tap.
+      expect(saved!.state.messages).toContainEqual({ role: "assistant", text: "هنبني متجر شموع يدوي. إيه اللي بيميز شموعك؟", options: ["طبيعية", "ريحتها قوية"] });
+      expect(saved!.chatTurns).toBe(1);
 
       // Sending it again starts over instead of mixing two descriptions.
       const again = await startBuildFromHome(id, store!.id, { ...input, text: "عطور", shots: [] });
@@ -193,7 +198,8 @@ describe.skipIf(!TEST_DATABASE_URL)("AI Store Builder (integration)", { timeout:
   // F-158g: the form gives the delivery price, the colour comes from the logo, and the design is picked, not asked.
   it("picks the design itself, picks again once the products of the links arrive, and lets the seller change it", async () => {
     const { db, sql, eq, and, stores, loadOpenBuild } = await load();
-    const { attachFile, changeDesign, startBuildFromHome } = await import("./builder-chat-v2.server");
+    const { attachFile, changeDesign, editText, startBuildFromHome } = await import("./builder-chat-v2.server");
+    const { generateStructured } = await import("@workspace/ai");
     const id = randomUUID();
     await makeSeller(id);
     try {
@@ -218,6 +224,18 @@ describe.skipIf(!TEST_DATABASE_URL)("AI Store Builder (integration)", { timeout:
       await changeDesign(ctx2, withProducts);
       const changed = (await loadOpenBuild(id))!;
       expect(changed.state).toMatchObject({ templateKey: null, autoDesign: false, pendingQuestions: { round: "design" }, shortlist: withProducts.state.shortlist });
+
+      // A number the seller never said is refused; the agent gets one more call and only then answers (F-158i).
+      const model = vi.mocked(generateStructured);
+      const turn = (amount: number, reply: string) => ({ object: { actions: [{ do: "set_delivery", target: null, text: null, amount, stock: null }], reply, question: null, options: [] }, usage: {}, modelId: "mock" }) as never;
+      model.mockResolvedValueOnce(turn(99, "خليته 99.")).mockResolvedValueOnce(turn(70, "التوصيل بقى 70 جنيه."));
+      await editText(ctx2, changed, "خلي التوصيل 70");
+      const talked = (await loadOpenBuild(id))!;
+      expect(talked.state.shipping).toMatchObject({ price: 70 });
+      expect(talked.state.messages.at(-1)).toEqual({ role: "assistant", text: "التوصيل بقى 70 جنيه." });
+      expect(JSON.stringify(talked.state.messages)).not.toContain("99");
+      expect(talked.chatTurns).toBe(changed.chatTurns + 2);
+      expect((model.mock.calls.at(-1)![0] as unknown as { content: { text: string }[] }).content[0]!.text).toContain("refused");
     } finally {
       await db.execute(sql`DELETE FROM auth.users WHERE id = ${id}`);
     }

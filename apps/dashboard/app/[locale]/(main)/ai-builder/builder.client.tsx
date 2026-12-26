@@ -303,7 +303,7 @@ export function BuilderChat({
         {state.messages.map((message, index) =>
           message.role === "assistant" ? (
             <li key={index} className="max-w-[85%] self-start rounded-[16px] bg-(--s-tint) px-3.5 py-2.5 text-[13.5px] leading-[1.7] text-(--s-text)">
-              {t.has(`q.${message.key}`) ? t(`q.${message.key}` as never) : message.key}
+              {"text" in message ? message.text : t.has(`q.${message.key}`) ? t(`q.${message.key}` as never) : message.key}
             </li>
           ) : (
             <li key={index} className="max-w-[85%] self-end whitespace-pre-wrap rounded-[16px] bg-(--s-solid) px-3.5 py-2.5 text-[13.5px] leading-[1.7] text-(--s-solid-fg)">

@@ -523,9 +523,13 @@ export function BuilderWorkspace({
         : t("buildingHint")
       : status === "review" && review
         ? t(review.published ? "ws.done.title" : "ws.done.titleNotPublished")
-        : lastAssistant?.role === "assistant" && t.has(lastAssistant.key as never)
-          ? t(lastAssistant.key as never, (lastAssistant.params ?? {}) as never)
-          : "";
+        : lastAssistant?.role !== "assistant"
+          ? ""
+          : "text" in lastAssistant
+            ? lastAssistant.text
+            : t.has(lastAssistant.key as never)
+              ? t(lastAssistant.key as never, (lastAssistant.params ?? {}) as never)
+              : "";
 
   // ── The composer ───────────────────────────────────────────────────────────
   const collecting = status === "collecting";
@@ -709,7 +713,7 @@ export function BuilderWorkspace({
                   }
                 />
               ) : (
-                <ChatThread view={view} revealFrom={revealFrom} sellerLabel={sellerLabel} extra={extra} />
+                <ChatThread view={view} revealFrom={revealFrom} sellerLabel={sellerLabel} extra={extra} busy={busy} onReply={collecting ? (option) => void send({ action: "edit", text: option }) : undefined} />
               )}
             </div>
           </div>

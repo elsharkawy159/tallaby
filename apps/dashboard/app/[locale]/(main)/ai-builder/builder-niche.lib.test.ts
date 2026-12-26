@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { EDITIONS, getCodeTemplate, isLiquidTemplate, themeShopName } from "@workspace/store-sections/templates";
 import { TSHIRTS } from "../../../../../../packages/store-sections/src/templates/editions/tshirts.fixture";
 import { parseBuilderState, type BuilderFileRow, type BuilderState } from "./builder.dto";
-import { applyEditReading, applyIntakeReading, intakeWithoutModel, type IntakeReading } from "./builder-intake.lib";
+import { applyAgentActions } from "./builder-agent.lib";
+import { applyIntakeReading, intakeWithoutModel, type IntakeReading } from "./builder-intake.lib";
 import { builderNiche, builderNicheInput, installEdition, installTarget, suggestionEdition, suggestionEditionChoice } from "./builder-niche.lib";
 
 /**
@@ -113,17 +114,11 @@ describe("the hint comes from the reading the builder already makes", () => {
     expect(intakeWithoutModel(state({ about: "متجر جديد" })).tradeHint).toBeNull();
   });
 
-  it("takes a new hint from a chat edit only when the industry changes (the shortlist is made again)", () => {
-    const edit = { nameEn: null, industryHint: "watches", phone: null, whatsapp: null, email: null, socialLinks: [], products: [], storeName: null, colorWord: null, styleWords: [] };
+  it("takes a new trade from the setup agent, and the shortlist is made again", () => {
     const before = state({ industryId: "fashion", tradeHint: "t-shirts", shortlist: ["fashion-luxe"], nicheId: "tshirts" });
-    const changed = applyEditReading(before, edit, "أنا ببيع ساعات", () => "id");
-    if (changed.industryId !== "fashion") {
-      expect(changed.tradeHint).toBe("watches");
-      expect(changed.shortlist).toEqual([]);
-    }
-    const same = applyEditReading(before, { ...edit, industryHint: null }, "غيّر اللون", () => "id");
-    expect(same.tradeHint).toBe("t-shirts");
-    expect(same.shortlist).toEqual(["fashion-luxe"]);
+    const say = (actions: { do: string; text: string }[]) => applyAgentActions(before, actions.map((action) => ({ target: null, amount: null, stock: null, ...action })), "أنا ببيع أكل", () => "id").state;
+    expect(say([{ do: "set_field", text: "food" }])).toMatchObject({ tradeHint: "food", shortlist: [] });
+    expect(say([{ do: "set_color", text: "navy" }])).toMatchObject({ tradeHint: "t-shirts", shortlist: ["fashion-luxe"] });
   });
 });
 

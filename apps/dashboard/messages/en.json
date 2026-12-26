@@ -4528,6 +4528,10 @@
         "selling": "Last step: delivery and returns.",
         "summary": "Everything is ready. Shall I build your store and publish it?"
       },
+      "agent": {
+        "done": "Done.",
+        "refused": "I couldn't do that from what you wrote. Give me the details, like the exact price or name."
+      },
       "activity": {
         "readShots": "I read your page{count, plural, =0 {} one { and found # product} other { and found # products}}.",
         "readFile": "I read your file: {count} products, {missingPrice} without a price and {missingStock} without stock.",
@@ -9767,10 +9771,6 @@
       "newsletter_subscribers": {
         "where": "Customers › Newsletter subscribers",
         "how": "See who signed up, search the list, export it, or unsubscribe anyone who asks."
-      }
-    }
-  },
-  "storePriceRounding": {
       },
       "forms": {
         "where": "Online store › Forms",
@@ -9823,6 +9823,10 @@
       "product_import": {
         "where": "Products › Import / Export › Import Products",
         "how": "Upload the file, check which column holds what, then press Add all products."
+      }
+    }
+  },
+  "storePriceRounding": {
     "saved": "Saved",
     "title": "Round prices",
     "description": "Round your product prices to clean numbers like 240 or 1,200 when you save them.",
