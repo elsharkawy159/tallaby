@@ -56,6 +56,11 @@
       "import": "./src/categories/index.ts",
       "require": "./src/categories/index.ts"
     },
+    "./affiliates/constants": {
+      "types": "./src/affiliates/constants.ts",
+      "import": "./src/affiliates/constants.ts",
+      "require": "./src/affiliates/constants.ts"
+    },
     "./affiliates": {
       "types": "./src/affiliates/index.ts",
       "import": "./src/affiliates/index.ts",

@@ -5,7 +5,7 @@ import { Menu } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@workspace/ui/lib/utils";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@workspace/ui/components/sheet";
-import { MOBILE_MENU_BUTTON_CLASS } from "@workspace/store-sections/render";
+import { MOBILE_MENU_BUTTON_CLASS } from "@workspace/store-sections/chrome-constants";
 import { StoreAccountButton } from "./store-account-button.client";
 import s from "../storefront.module.css";
 

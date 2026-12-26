@@ -16,7 +16,6 @@ import { createCustomerUploadUrl } from "@/actions/customer-upload";
 import { PriceText } from "@/components/storefront/price-text";
 import { useCurrencyLabel } from "@/lib/currency-label.client";
 import { cn } from "@/lib/utils";
-import { createClient } from "@/supabase/client";
 import { useProductPage, type CustomerInputsState } from "./product-page-provider.client";
 
 /**
@@ -219,7 +218,8 @@ function ImageInput({
     const added: string[] = [];
     const urls: Record<string, string> = {};
     try {
-      const supabase = createClient();
+      // Loaded only when a shopper uploads a file.
+      const supabase = (await import("@/supabase/client")).createClient();
       for (const file of chosen) {
         const signed = await createCustomerUploadUrl({ productId, mime: file.type, size: file.size });
         if (!signed.success) {

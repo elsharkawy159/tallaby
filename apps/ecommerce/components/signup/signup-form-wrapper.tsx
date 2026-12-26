@@ -9,7 +9,7 @@ import {
 import { useSearchParams } from "next/navigation";
 import { SignInForm, SignUpForm } from "../auth/auth-dialog.chunks";
 import { OAuth } from "../auth/o-auth";
-import { Separator } from "@workspace/ui/components";
+import { Separator } from "@workspace/ui/components/separator";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import type { AuthMode } from "../auth/auth-dialog.types";

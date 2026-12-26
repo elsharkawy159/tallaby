@@ -3,7 +3,9 @@
 import { useState, useTransition } from "react";
 import { Star, Loader2 } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
-import { Textarea, Input, Checkbox } from "@workspace/ui/components";
+import { Checkbox } from "@workspace/ui/components/checkbox";
+import { Input } from "@workspace/ui/components/input";
+import { Textarea } from "@workspace/ui/components/textarea";
 import { createStoreReview, updateReview } from "@/actions/reviews";
 import { useRouter } from "@/i18n/navigation";
 import { toast } from "sonner";

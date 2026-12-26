@@ -14,7 +14,7 @@ import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "@workspace/ui/components";
+} from "@workspace/ui/components/accordion";
 import { Link } from "@/i18n/navigation";
 import { getDefaultProductVariantId } from "@/lib/product-variants";
 import { splitBulletPoint } from "@/lib/bullet-points";

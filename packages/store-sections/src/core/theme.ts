@@ -8,6 +8,7 @@
  */
 import type { DesignSystem } from "../config/schema";
 import { findStoreFont } from "./fonts";
+import { SITE_THEME_KEY } from "./chrome-constants";
 import { SITE_ROOT_CLASS } from "./site-root";
 
 /** Class on the site root; the theme CSS is scoped to it. */
@@ -120,7 +121,7 @@ export function designSystemToTokens(ds: ThemeInput | null | undefined, options:
  * remembers it in localStorage (`SITE_THEME_KEY`); the surface and text
  * tokens turn dark, the brand and accent colours stay the seller's.
  */
-export const SITE_THEME_KEY = "sf-theme";
+export { SITE_THEME_KEY };
 
 const DARK_TOKENS: Readonly<Record<string, string>> = {
   "--sf-paper": "#0f1517",

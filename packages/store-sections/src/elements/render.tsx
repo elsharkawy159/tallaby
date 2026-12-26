@@ -55,8 +55,9 @@ import {
 import { MOBILE_COLLAPSE, MOBILE_GROUP, MOBILE_SPLIT } from "../config/header";
 import { clampLogoHeight, defaultLogoHeight, logoMaxWidth } from "../config/logo-size";
 import type { ComponentNode } from "../config/schema";
+import { MOBILE_MENU_BUTTON_CLASS } from "../core/chrome-constants";
 import { ctxText } from "../core/copy";
-import { IMAGE_SIZES, addToCartLook, imageLoading, imageSource, type RenderContext } from "../core/types";
+import { FIRST_CARDS, IMAGE_SIZES, addToCartLook, imageLoading, imageSource, type RenderContext } from "../core/types";
 import { AddToCartStill } from "./add-to-cart-look";
 import { DataEmpty } from "../sections/_data";
 import { CarouselElement, SlideElement } from "./render-carousel";
@@ -285,10 +286,6 @@ function renderPaymentsRow(ctx: RenderContext, attrs: Record<string, string>): R
     </div>
   );
 }
-
-/** The burger button's look, shared by the host's sheet trigger, the editor and the fallback. */
-export const MOBILE_MENU_BUTTON_CLASS =
-  "inline-grid size-11 shrink-0 cursor-pointer list-none place-items-center rounded-full text-current hover:bg-current/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current [&::-webkit-details-marker]:hidden";
 
 /**
  * The header's burger menu (docs/section-rules.md §5.6). Its children are
@@ -1068,6 +1065,7 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
       const carousel = props.rail === true && node.type === "productList" && !isPaginated(node);
       const rail = carousel ? RAIL_CLASS : props.mobileRail === true && !isPaginated(node) ? MOBILE_RAIL_CLASS[node.type === "categoryList" ? "categories" : "cards"] : undefined;
       const inView = carousel ? railColumns(node, records.length) : null;
+      const firstCards: RenderContext = ctx.firstCardsEager ? { ...ctx, aboveFold: true, reveal: false } : ctx;
       const grid = (
         // `data-sf-rail`: the motion runtime reveals a sideways row's cards together, when the row enters view (a card off to the side never crosses the screen).
         <div
@@ -1079,7 +1077,7 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
         >
           {records.map((record, index) =>
             node.children.map((child) => (
-              <ElementFragment key={`${recordKey(record)}-${child.id}`} node={child} ctx={ctx} depth={depth + 1} scope={record} reveal={reveal.children === null ? null : index} />
+              <ElementFragment key={`${recordKey(record)}-${child.id}`} node={child} ctx={index < FIRST_CARDS ? firstCards : ctx} depth={depth + 1} scope={record} reveal={reveal.children === null ? null : index} />
             )),
           )}
         </div>

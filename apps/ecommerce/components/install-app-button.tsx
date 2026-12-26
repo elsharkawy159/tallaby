@@ -1,7 +1,7 @@
 "use client";
 
 import { usePWAInstall } from "@/hooks/use-pwa-install";
-import { Button } from "@workspace/ui/components";
+import { Button } from "@workspace/ui/components/button";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 

@@ -36,9 +36,13 @@ function useStoreNavigation() {
 
 type LinkProps = Omit<ComponentProps<typeof arabicFirst.Link>, "ref">;
 
+/** Account pages send a guest to sign-in: preloading them only costs every visitor requests. */
+const ACCOUNT_PATH = /^\/(?:profile|auth)(?:[/?#]|$)/;
+
 export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function StoreAwareLink(props, ref) {
   const { Link: NavLink } = useStoreNavigation();
-  return <NavLink ref={ref} {...props} />;
+  const account = typeof props.href === "string" && ACCOUNT_PATH.test(props.href);
+  return <NavLink ref={ref} {...(account && { prefetch: false })} {...props} />;
 });
 
 export function useRouter(): ReturnType<typeof arabicFirst.useRouter> {

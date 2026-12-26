@@ -384,6 +384,7 @@ export async function StoreSiteProductGrid({
   const ctx: RenderContext = {
     ...base,
     reveal: true,
+    firstCardsEager: true,
     catalog: { ...base.catalog, products: { ...base.catalog.products, ...catalogRows(products) } },
     renderAddToCart: (product, options) => (
       <StoreCardAddToCart productId={product.id} href={product.href} inStock={!!product.inStock} hasVariants={withVariants.has(product.id)} look={options?.look} />

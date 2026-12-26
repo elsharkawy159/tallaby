@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import "@workspace/ui/globals.css";
+import "./shop.css";
 import "./globals.css";
 import { Providers } from "./providers";
 import NextTopLoader from "nextjs-toploader";
@@ -9,6 +9,7 @@ import { routing } from "@/i18n/routing";
 import { BASE_URL } from "@/lib/constants";
 import { buildLanguageAlternates, localizedUrl } from "@/lib/metadata";
 import { contentParams } from "@/lib/content-params";
+import { SHOP_CLIENT_NAMESPACES } from "@/i18n/client-messages.lib";
 import { BaseMessagesProvider } from "@/components/layout/base-messages-provider";
 
 export async function generateMetadata({
@@ -84,7 +85,7 @@ export async function generateMetadata({
  */
 export default function ShopLayout({ children }: { children: React.ReactNode }) {
   return (
-    <BaseMessagesProvider>
+    <BaseMessagesProvider namespaces={SHOP_CLIENT_NAMESPACES}>
       <NextTopLoader
         // Storefronts: the Top loader app's custom colour (--sf-loader), else the store's brand colour
         // (StorefrontShell puts both on <body>, or hides the bar when the app is off); elsewhere the UI accent.

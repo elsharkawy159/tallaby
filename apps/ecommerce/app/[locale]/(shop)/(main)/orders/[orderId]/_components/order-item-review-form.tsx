@@ -3,7 +3,9 @@
 import { useState, useTransition, useRef, useEffect } from "react";
 import { Star, Loader2, Image as ImageIcon, X, Upload, Video } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
-import { Textarea, Input, Checkbox } from "@workspace/ui/components";
+import { Checkbox } from "@workspace/ui/components/checkbox";
+import { Input } from "@workspace/ui/components/input";
+import { Textarea } from "@workspace/ui/components/textarea";
 import { createReview, updateReview } from "@/actions/reviews";
 import { createReviewUploadUrl } from "@/actions/review-upload";
 import { useRouter } from "@/i18n/navigation";

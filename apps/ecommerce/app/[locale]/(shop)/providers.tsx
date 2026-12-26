@@ -2,7 +2,6 @@
 
 import { ReactNode } from "react";
 import { QueryProvider } from "@/providers/query-provider";
-import { AddressProvider } from "@/providers/address-provider";
 import { CartProvider } from "@/providers/cart-provider";
 import { AuthProvider } from "@/providers/auth-provider";
 
@@ -15,7 +14,7 @@ export function Providers({ children }: ProvidersProps) {
     <QueryProvider>
       <AuthProvider>
         <CartProvider>
-          <AddressProvider>{children}</AddressProvider>
+          {children}
         </CartProvider>
       </AuthProvider>
     </QueryProvider>

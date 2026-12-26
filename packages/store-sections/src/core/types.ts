@@ -415,6 +415,9 @@ export function imageSource(ctx: Pick<RenderContext, "optimizeImage">, url: stri
   return ctx.optimizeImage?.(url, sizes) ?? { src: url };
 }
 
+/** The /products cards on a phone's first screen (`RenderContext.firstCardsEager`). */
+export const FIRST_CARDS = 4;
+
 /** `loading`/`fetchPriority` of an `<img>`: eager with high priority above the fold (the page's first section, LCP), else lazy. */
 export function imageLoading(aboveFold: boolean | undefined): { loading: "eager" | "lazy"; fetchPriority?: "high" } {
   return aboveFold ? { loading: "eager", fetchPriority: "high" } : { loading: "lazy" };
@@ -468,6 +471,8 @@ export interface RenderContext {
    * keeps it for its first slide only.
    */
   aboveFold?: boolean;
+  /** The /products grid: its first cards (`FIRST_CARDS`) are on the first screen, so their photos load at once and wait for no reveal. */
+  firstCardsEager?: boolean;
   /**
    * The element being drawn is a store element of a code section (`code/draw-store-elements.tsx`,
    * which sets this, never a caller): its root takes the section's own class names and entrance,

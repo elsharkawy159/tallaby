@@ -14,13 +14,17 @@ import { isRenderableLocale } from "@/i18n/request-locale.lib";
 import { usesArabicScript } from "@/lib/arabic-script.lib";
 import { BASE_URL } from "@/lib/constants";
 
+// Not preloaded: a store shows its own fonts, and these two are ~155 KB. A page that uses them still
+// downloads them; Souq, whose text they are, preloads them itself ((souq)/souq-site/souq-fonts.ts).
 const montserrat = Montserrat({
+  preload: false,
   subsets: ["latin"],
   variable: "--font-montserrat",
   weight: ["400", "500", "600", "700", "800"],
 });
 
 const notoKufiArabic = Noto_Kufi_Arabic({
+  preload: false,
   subsets: ["arabic"],
   variable: "--font-noto-kufi-arabic",
   weight: ["400", "500", "600", "700", "800"],

@@ -17,6 +17,7 @@ import {
 import { CATEGORY_VIEW_ALL } from "@/lib/store-site/category-landing.lib";
 import { shopFilterCount, type ShopFilters } from "@/lib/store-site/shop-filters.lib";
 import { getPublicUrl } from "@workspace/ui/lib/utils";
+import { tabIcon } from "@/lib/store-site/optimize-image.lib";
 import { buildAlternates, buildLocalizedUrl } from "@/lib/sitemap/sitemap.lib";
 import { isStoreLanguage, type StoreLanguage } from "@workspace/lib/i18n/store-languages";
 
@@ -404,7 +405,7 @@ export function buildStoreMetadata(
     publisher: null,
     category: null,
     icons: {
-      ...((store.faviconUrl || store.logoUrl) && { icon: getPublicUrl((store.faviconUrl || store.logoUrl)!, "sellers") }),
+      ...((store.faviconUrl || store.logoUrl) && { icon: tabIcon(getPublicUrl((store.faviconUrl || store.logoUrl)!, "sellers")) }),
       // The store app's home-screen icon (ROADMAP.md F-36), drawn from the favicon by /app-icon.
       apple: `/app-icon/180.png?v=${appIconVersion(store.faviconUrl || store.logoUrl || null, store.displayName)}`,
     },

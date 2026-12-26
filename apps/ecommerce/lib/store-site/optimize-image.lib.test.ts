@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isOptimizableStoreImage, optimizeStoreImage } from "./optimize-image.lib";
+import { isOptimizableStoreImage, optimizeStoreImage, tabIcon } from "./optimize-image.lib";
 
 const SUPABASE = "https://sakwqwocbccpyrmwjowq.supabase.co/storage/v1/object/public/sellers/a.jpg";
 
@@ -30,5 +30,16 @@ describe("optimizeStoreImage", () => {
 
   it("returns the URL unchanged for any other host", () => {
     expect(optimizeStoreImage("https://cdn.shop.example/p.jpg", "50vw")).toEqual({ src: "https://cdn.shop.example/p.jpg" });
+  });
+});
+
+describe("tabIcon", () => {
+  it("serves a small copy of an uploaded logo", () => {
+    expect(tabIcon(SUPABASE)).toContain("/_next/image?url=");
+    expect(tabIcon(SUPABASE)).toContain("&w=128&");
+  });
+
+  it("keeps an icon that can't be resized", () => {
+    for (const url of [SUPABASE.replace(".jpg", ".svg"), SUPABASE.replace(".jpg", ".ico"), "https://cdn.shop.example/p.jpg"]) expect(tabIcon(url)).toBe(url);
   });
 });

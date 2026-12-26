@@ -1,0 +1,23 @@
+/*
+ * Tailwind for store pages, checkout, sign-in, orders and account. Not the
+ * shared @workspace/ui/globals.css: that build also holds the website builder's
+ * own classes, and this file blocks the first paint of every store. A class
+ * used on these pages must be in one of the @source paths below: add a package
+ * here when one of these pages starts rendering it.
+ */
+@import "@workspace/ui/scoped.css";
+@source "./";
+/* Around every page: the root layout and its 404. */
+@source "../layout.tsx";
+@source "../not-found.tsx";
+@source "../../../components";
+@source "../../../lib";
+@source "../../../providers";
+@source "../../../hooks";
+@source "../../../../../packages/ui/src/components";
+@source "../../../../../packages/ui/src/hooks";
+@source "../../../../../packages/store-sections/src";
+/* Not on these pages: Tallaby Souq has its own stylesheet. */
+@source not "../../../components/souq";
+@source not "../../../**/*.test.*";
+@source not "../../../../../packages/store-sections/src/**/*.test.*";

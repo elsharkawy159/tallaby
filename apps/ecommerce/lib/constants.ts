@@ -1,5 +1,5 @@
 import { FREE_DELIVERY_MIN_SUBTOTAL, FREE_DELIVERY_THRESHOLD_ENABLED } from "@workspace/lib/shipping";
-import { RETURN_WINDOW_DAYS as AFFILIATE_RETURN_WINDOW_DAYS } from "@workspace/db/affiliates";
+import { RETURN_WINDOW_DAYS as AFFILIATE_RETURN_WINDOW_DAYS } from "@workspace/db/affiliates/constants";
 
 /** Canonical site origin, without a trailing slash (canonicals, hreflang, sitemap). */
 export const BASE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "").trim().replace(/\/+$/, "");

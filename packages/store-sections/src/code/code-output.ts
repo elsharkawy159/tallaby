@@ -18,6 +18,7 @@
  *   page the visitor gets and the one React expects would differ.
  */
 import { isHeroBannerVideo, liquidHeroKind } from "../elements/hero-banners";
+import { FIRST_CARDS } from "../core/types";
 import type { RenderableCodeProps } from "./code-props";
 import type { CodeIssue } from "./code-issues";
 import type { CodePiece } from "./code-pieces";
@@ -62,13 +63,36 @@ function bannerVideos(code?: RenderableCodeProps) {
   return videos.length ? new Set(videos) : undefined;
 }
 
-export function cleanCodeOutput(rendered: { html: string; elements?: CollectedElements }, nodeId: string, resizePhoto?: ResizePhoto, code?: RenderableCodeProps): { output: CodeOutput; issue?: CodeIssue } {
+/** Which photos of a code node load first (`photoPriority`). */
+export type PhotoPriority = "hero" | "cards";
+/** A hero draws up to two photos: the wide one and the phone crop. */
+const HERO_PHOTOS = 2;
+
+/**
+ * Loads the first screen's photos at once (LCP). `hero`, the page's first
+ * section: its photos that aren't lazy get high priority. `cards`, the
+ * /products grid: the first cards' photos aren't lazy. Set here on cleaned
+ * HTML, never read from the source, so a section can't claim it for itself.
+ */
+function photoPriority(html: string, priority: PhotoPriority | undefined): string {
+  if (!priority) return html;
+  let left = priority === "hero" ? HERO_PHOTOS : FIRST_CARDS;
+  return html.replace(OUTPUT_TAG, (tag: string, _close: string, name: string) => {
+    if (name !== "img" || left === 0) return tag;
+    const lazy = tag.includes(' loading="lazy"');
+    if (priority === "hero" && lazy) return tag;
+    left--;
+    return priority === "hero" ? tag.replace("<img", '<img fetchpriority="high"') : tag.replace(' loading="lazy"', ' loading="eager"');
+  });
+}
+
+export function cleanCodeOutput(rendered: { html: string; elements?: CollectedElements }, nodeId: string, resizePhoto?: ResizePhoto, code?: RenderableCodeProps, priority?: PhotoPriority): { output: CodeOutput; issue?: CodeIssue } {
   const { elements } = rendered;
   const videos = bannerVideos(code);
   const resize = videos && resizePhoto ? (url: string, sizes: string) => videos.has(url) ? { src: url } : resizePhoto(url, sizes) : resizePhoto;
   const clean = (input: string) => {
     const safe = sanitizeCodeHtml(input, { nodeId, resizePhoto: resize });
-    return videos ? bannerMedia(safe, videos) : safe;
+    return photoPriority(videos ? bannerMedia(safe, videos) : safe, priority);
   };
   const html = clean(rendered.html);
   if (!elements?.calls.length) return { output: { html } };
@@ -217,7 +241,7 @@ function nestingProblem(box: Box): string | null {
 // Attributes the cleaner wrote, as React names them
 // ---------------------------------------------------------------------------
 
-const REACT_NAMES: Record<string, string> = { class: "className", colspan: "colSpan", rowspan: "rowSpan", srcset: "srcSet", datetime: "dateTime", tabindex: "tabIndex" };
+const REACT_NAMES: Record<string, string> = { class: "className", colspan: "colSpan", rowspan: "rowSpan", srcset: "srcSet", datetime: "dateTime", tabindex: "tabIndex", fetchpriority: "fetchPriority" };
 const FLAGS = new Set(["open", "reversed", "inert"]);
 const camel = (name: string) => name.replace(/-([a-z])/g, (_m, c: string) => c.toUpperCase());
 

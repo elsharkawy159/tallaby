@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   ROOT_CLIENT_NAMESPACES,
+  SHOP_CLIENT_NAMESPACES,
   SOUQ_CLIENT_NAMESPACES,
   namespaceCovered,
   pickMessages,
@@ -78,6 +79,10 @@ function expectCovered(entries: string[], list: readonly string[]) {
 describe("client messages per route group", () => {
   it("Tallaby Souq sends every namespace its client components use", () => {
     expectCovered(routeFiles(path.join(LOCALE_DIR, "(souq)")), SOUQ_CLIENT_NAMESPACES);
+  });
+
+  it("store pages, checkout and account send every namespace their client components use", () => {
+    expectCovered(routeFiles(path.join(LOCALE_DIR, "(shop)")), SHOP_CLIENT_NAMESPACES);
   });
 
   it("the root layout sends what the root layout, 404 and catch-all use", () => {

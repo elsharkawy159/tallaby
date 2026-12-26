@@ -8,7 +8,8 @@ import type { Messages } from "./merge-messages.lib";
  * - Root layout (every page, store hosts included): only the cookie banner.
  * - Tallaby Souq ((souq)/souq-site/layout.tsx): only its own `souq` strings
  *   (~3 KB instead of all of ar.json, ~200 KB).
- * - (shop), (dev-library), (template-preview): every base string, as before.
+ * - (shop), every store page included: SHOP_CLIENT_NAMESPACES.
+ * - (dev-library), (template-preview): every base string.
  *
  * client-messages.lib.test.ts walks the imports of each route tree and fails
  * when a client component uses a namespace that is not listed here. Add the
@@ -18,6 +19,41 @@ export const ROOT_CLIENT_NAMESPACES = ["trackingConsent"] as const;
 
 // All of `souq` (~3 KB): the test also counts server components that call useTranslations.
 export const SOUQ_CLIENT_NAMESPACES = ["souq", "trackingConsent"] as const;
+
+/** Store pages, checkout, sign-in, orders and account. */
+export const SHOP_CLIENT_NAMESPACES = [
+  "addresses",
+  "affiliate",
+  "auth",
+  "breadcrumb",
+  "cart",
+  "catalogShare",
+  "checkout",
+  "common",
+  "customerFields",
+  "installApp",
+  "navigation",
+  "notifications",
+  "orderLinkConfirm",
+  "orders",
+  "pages.stores",
+  "product",
+  "profile",
+  "search",
+  "sizeFinder",
+  "storeCheckoutForm",
+  "storeForms",
+  "storeOffer",
+  "storeProduct",
+  "storeSalesPopup",
+  "storeWhatsAppButton",
+  "storefront",
+  "toast",
+  "topbar",
+  "trackingConsent",
+  "wallet",
+  "wishlist",
+] as const;
 
 const isObject = (value: unknown): value is Messages =>
   typeof value === "object" && value !== null && !Array.isArray(value);

@@ -15,6 +15,7 @@ import { loadBaseMessages } from "@/i18n/messages";
 import { souqDepartments, souqDrawerDepartments } from "@/lib/souq/souq-departments.lib";
 import type { SouqLocale } from "@/lib/souq/souq-links.lib";
 import { SOUQ_SITE_NAME, souqSocialMetadata } from "@/lib/souq/souq-meta.lib";
+import { souqFontVariables } from "./souq-fonts";
 
 /**
  * Relative metadata URLs resolve on the Souq host, not on tallaby.com (the root
@@ -47,7 +48,7 @@ export default async function SouqLayout({ children }: { children: React.ReactNo
   const departments = souqDepartments(tree, locale);
   return (
     <NextIntlClientProvider messages={pickMessages(messages, SOUQ_CLIENT_NAMESPACES)}>
-      <div className="souq">
+      <div className={`souq ${souqFontVariables(locale)}`}>
         {/* Keyboard users skip the header, the department row and its menus. */}
         <a
           href="#souq-main"

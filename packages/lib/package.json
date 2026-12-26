@@ -290,6 +290,10 @@
       "types": "./src/integrations/server.ts",
       "default": "./src/integrations/server.ts"
     },
+    "./integrations/validate": {
+      "types": "./src/integrations/validate.ts",
+      "default": "./src/integrations/validate.ts"
+    },
     "./integrations/meta-pixel": {
       "types": "./src/integrations/meta-pixel.lib.ts",
       "default": "./src/integrations/meta-pixel.lib.ts"

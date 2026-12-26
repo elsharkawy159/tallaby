@@ -25,7 +25,7 @@ import type { ComponentNode, SectionInstance } from "../config/schema";
 import { CODE_PAGE_TYPES, type CategorySummary, type CodeSectionsContext, type ContentItemSummary, type ProductDetail, type ProductSummary, type RenderContext } from "../core/types";
 import { categoryListRecords, codeArticlesKey, codeCollectionKey, codeProductsKey, type DataRecord } from "../elements/data";
 import { codeCssTargets } from "../elements/style";
-import { cleanCodeOutput, type CodeOutput } from "./code-output";
+import { cleanCodeOutput, type CodeOutput, type PhotoPriority } from "./code-output";
 import { blockSettingDefs, readCodeProps, type RenderableCodeProps } from "./code-props";
 import { isListSource, productSourceKey, sourceListNode, type ArticleListSource, type CollectionListSource, type ProductListSource } from "./list-source";
 import type { CodePiece } from "./code-pieces";
@@ -436,9 +436,11 @@ function renderCodeOutput(node: ComponentNode, ctx: RenderContext, scope?: DataR
   const code = readCodeProps(node.props);
   if (!code) return NOTHING;
   const data = buildCodeScope(node, code, ctx, cs, scope);
+  // Only a section's own node: a code card inside a list is drawn many times.
+  const priority: PhotoPriority | undefined = scope ? undefined : ctx.aboveFold ? "hero" : ctx.firstCardsEager ? "cards" : undefined;
   const cacheable = !cs.preview && ctx.mode === "public";
   const key = cacheable
-    ? [cs.storeId, cs.revisionId || "live", node.id, languageOf(ctx), sha256(JSON.stringify([code.source, data, cs.currency, cs.currencyLabel ?? "", cs.currencyIcon ?? ""]))].join("\u0000")
+    ? [cs.storeId, cs.revisionId || "live", node.id, priority ?? "", languageOf(ctx), sha256(JSON.stringify([code.source, data, cs.currency, cs.currencyLabel ?? "", cs.currencyIcon ?? ""]))].join("\u0000")
     : "";
   if (cacheable) {
     const hit = outputCache.get(key);
@@ -456,7 +458,7 @@ function renderCodeOutput(node: ComponentNode, ctx: RenderContext, scope?: DataR
       // One line: never the template or the message (it can quote the seller's code).
       console.warn(`[code-section] render failed store=${cs.storeId} node=${node.id} kind=${result.error.kind}`);
     } else {
-      const cleaned = cleanCodeOutput(result, node.id, ctx.optimizeImage, code);
+      const cleaned = cleanCodeOutput(result, node.id, ctx.optimizeImage, code, priority);
       output = cleaned.output;
       if (cleaned.issue) console.warn(`[code-section] store elements left out store=${cs.storeId} node=${node.id} reason=${cleaned.issue.code}`);
     }

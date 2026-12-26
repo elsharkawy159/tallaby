@@ -11,7 +11,7 @@ import { searchProductsByText } from "@/actions/products";
 import { cn } from "@/lib/utils";
 import { formatPrice } from "@workspace/lib";
 import Image from "next/image";
-import { Spinner } from "@workspace/ui/components";
+import { Spinner } from "@workspace/ui/components/spinner";
 import { ProductCardProps } from "@/components/product";
 import { resolvePrice, resolvePrimaryImage } from "@/lib/utils";
 import type { SearchBarProps } from "./header.types";

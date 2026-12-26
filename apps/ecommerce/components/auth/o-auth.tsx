@@ -2,7 +2,6 @@
 
 import { useTransition } from "react";
 import { Button } from "@workspace/ui/components/button";
-import { createClient } from "@/supabase/client";
 import { oauthHandoffUrl } from "@/lib/oauth-handoff";
 
 export function OAuth({ next }: { next?: string }) {
@@ -24,7 +23,8 @@ export function OAuth({ next }: { next?: string }) {
         return;
       }
 
-      const supabase = createClient();
+      // Loaded only when a shopper picks a provider.
+      const supabase = (await import("@/supabase/client")).createClient();
       const redirectUrl = `${baseUrl}/api/auth/callback?next=${encodeURIComponent(next || "/")}`;
 
       supabase.auth.signInWithOAuth({

@@ -1,4 +1,4 @@
-import { isValidIntegrationId, type PixelProvider } from "@workspace/lib/integrations";
+import { isValidIntegrationId, type PixelProvider } from "@workspace/lib/integrations/validate";
 
 /**
  * The fixed script templates of a store's Meta, TikTok and Snap pixels

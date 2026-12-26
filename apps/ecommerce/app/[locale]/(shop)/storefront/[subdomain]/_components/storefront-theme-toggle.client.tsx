@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { SITE_ROOT_CLASS, SITE_THEME_KEY } from "@workspace/store-sections/render";
+import { SITE_ROOT_CLASS, SITE_THEME_KEY } from "@workspace/store-sections/chrome-constants";
 
 const EVENT = "sf-theme-change";
 

@@ -2197,6 +2197,8 @@
     }
   },
   "topbar": {
+    "viewDashboard": "لوحة تحكم التاجر",
+    "startSelling": "ابدأ البيع الآن",
     "cashOnDelivery": "اقبل الدفع عند الاستلام في متجرك الخاص",
     "freeShipping": "شحن مجاني للطلبات فوق {threshold}",
     "sellOnTallaby": "أنشئ متجرك",

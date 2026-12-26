@@ -237,7 +237,7 @@ export function StoreSearchButton({ icon, fontClassName }: { icon: ReactNode; fo
       icon={icon}
       fontClassName={fontClassName}
       trigger={
-        <SheetTrigger className="flex w-full cursor-pointer items-center justify-center before:absolute before:inset-0" aria-label={t("searchPlaceholder")}>
+        <SheetTrigger className="-my-1 flex min-h-6 w-full min-w-6 cursor-pointer items-center justify-center before:absolute before:inset-0" aria-label={t("searchPlaceholder")}>
           {icon}
         </SheetTrigger>
       }

@@ -40,7 +40,7 @@ export const BecomeSellerButton = ({
   className?: string;
 }): ReactElement => {
   const { user } = useAuthUser();
-  const t = useTranslations("onboarding");
+  const t = useTranslations("topbar");
   const href = getSellerCtaHref(user);
   const opensInNewTab = getSellerCtaOpensInNewTab(user);
   const label = isExistingSeller(user) ? t("viewDashboard") : t("startSelling");

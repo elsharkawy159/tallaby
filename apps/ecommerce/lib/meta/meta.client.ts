@@ -1,4 +1,5 @@
-import { trackTallabySignup, type SignupMethod } from '@workspace/lib/integrations'
+import { trackTallabySignup } from '@workspace/lib/integrations/meta-pixel'
+import type { SignupMethod } from '@workspace/lib/integrations'
 import { readTrackingConsent } from '@/lib/tracking-consent.client'
 import type {
   MetaContentParams,

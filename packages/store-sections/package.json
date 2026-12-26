@@ -95,6 +95,10 @@
       "types": "./src/render/index.ts",
       "default": "./src/render/index.ts"
     },
+    "./chrome-constants": {
+      "types": "./src/core/chrome-constants.ts",
+      "default": "./src/core/chrome-constants.ts"
+    },
     "./client": {
       "types": "./src/render/client.ts",
       "default": "./src/render/client.ts"

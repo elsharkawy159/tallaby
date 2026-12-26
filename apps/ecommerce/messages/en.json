@@ -2197,6 +2197,8 @@
     }
   },
   "topbar": {
+    "viewDashboard": "View Dashboard",
+    "startSelling": "Start Selling",
     "cashOnDelivery": "Accept cash on delivery in your own store",
     "freeShipping": "Free shipping on orders over {threshold}",
     "sellOnTallaby": "Create your store",

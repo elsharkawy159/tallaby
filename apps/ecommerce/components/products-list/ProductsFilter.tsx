@@ -11,7 +11,7 @@ import {
   SheetContent,
 } from "@workspace/ui/components/sheet";
 import { X, PlusIcon } from "lucide-react";
-import { ScrollArea } from "@workspace/ui/components";
+import { ScrollArea } from "@workspace/ui/components/scroll-area";
 import { useLocale, useTranslations } from "next-intl";
 import { formatPricePlain } from "@workspace/lib";
 

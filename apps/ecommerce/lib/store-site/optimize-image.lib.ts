@@ -35,3 +35,9 @@ export function optimizeStoreImage(url: string, sizes: string): OptimizedImage {
   const { props } = getImageProps({ src: url, alt: "", fill: true, sizes });
   return { src: props.src, srcSet: props.srcSet, sizes: props.sizes };
 }
+
+/** A store's browser-tab icon at 128px: an uploaded logo can be over 1 MB. As is when it can't be resized (SVG, .ico, another host). */
+export function tabIcon(url: string): string {
+  if (/\.ico(?:[?#]|$)/i.test(url) || !isOptimizableStoreImage(url)) return url;
+  return getImageProps({ src: url, alt: "", width: 64, height: 64 }).props.src;
+}
