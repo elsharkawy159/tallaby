@@ -1,5 +1,5 @@
 {
- "version": "1686c3a23167d8ab144abada5b953a946cf20616256d0bb00263011c479572bc",
+ "version": "6070a86d82c0f7dcd72f8ed38078383a2dbffbd75922ef86335c899b30e44dd6",
  "pages": {
   "ar": [
    {
@@ -629,6 +629,10 @@
       "text": "دع العميل يؤكد"
      },
      {
+      "id": "see-where-your-orders-come-from",
+      "text": "اعرف من أين تأتي طلباتك"
+     },
+     {
       "id": "if-the-order-isnt-created",
       "text": "إذا لم يُنشأ الطلب"
      },
@@ -637,7 +641,7 @@
       "text": "الخطوة التالية"
      }
     ],
-    "body": "إذا طلب منك عميل بالهاتف أو الرسائل، فسجّل طلبه في طلبي من **إنشاء طلب**. يُخصم المخزون ويظهر الطلب مع بقية طلباتك.\n\n## أنشئ الطلب\n\n1. في صفحة الطلبات اضغط **إنشاء طلب**.\n2. أضف المنتجات وكمياتها.\n3. ابحث عن العميل إن طلب من قبل، أو اكتب اسمه ورقمه وعنوانه.\n4. اختر **الدفع عند الاستلام** أو **تم الدفع لي بالفعل**.\n5. أضف خصمًا إذا اتفقتما عليه، وراجع الإجمالي.\n6. اضغط **إنشاء الطلب**.\n\n## دع العميل يؤكد\n\nاضغط **إنشاء وإرسال رابط** بدلًا من ذلك، وأرسل الرابط على واتساب. إذا لم يؤكد العميل خلال 48 ساعة، يُلغى الطلب وتعود الكمية إلى المخزون.\n\n## إذا لم يُنشأ الطلب\n\n- **العنوان غير مغطى:** أضف مكانه إلى [مناطق التوصيل](/orders/shipping).\n- **الرقم محظور:** ارفع الحظر من [حماية الطلبات](/orders/order-protection).\n- **المخزون لا يكفي:** زد الكمية أو قللها في الطلب.\n\nيقبل هذا النموذج حاليًا العناوين داخل مصر فقط.\n\n## الخطوة التالية\n\n- [إدارة الطلبات](/orders/manage-orders)\n- [العملاء](/orders/customers)"
+    "body": "إذا طلب منك عميل بالهاتف أو الرسائل، فسجّل طلبه في طلبي من **إنشاء طلب**. يُخصم المخزون ويظهر الطلب مع بقية طلباتك.\n\n## أنشئ الطلب\n\n1. في صفحة الطلبات اضغط **إنشاء طلب**.\n2. أضف المنتجات وكمياتها.\n3. ابحث عن العميل إن طلب من قبل، أو اكتب اسمه ورقمه وعنوانه.\n4. اختر من أين جاء الطلب، مثل واتساب أو إنستجرام. هذا اختياري.\n5. اختر **الدفع عند الاستلام** أو **تم الدفع لي بالفعل**.\n6. أضف خصمًا إذا اتفقتما عليه، وراجع الإجمالي.\n7. اضغط **إنشاء الطلب**.\n\n## دع العميل يؤكد\n\nاضغط **إنشاء وإرسال رابط** بدلًا من ذلك، وأرسل الرابط على واتساب. إذا لم يؤكد العميل خلال 48 ساعة، يُلغى الطلب وتعود الكمية إلى المخزون.\n\n## اعرف من أين تأتي طلباتك\n\nيظهر المصدر في تفاصيل الطلب بجانب **جاء من**. وبعد أن تختاره في أي طلب، تظهر فوق قائمة الطلبات تصفية حسب المصدر. ويقسم تقرير **المبيعات حسب المصدر** الطلبات اليدوية بالطريقة نفسها، وله عمود في ملف Excel.\n\n## إذا لم يُنشأ الطلب\n\n- **العنوان غير مغطى:** أضف مكانه إلى [مناطق التوصيل](/orders/shipping).\n- **الرقم محظور:** ارفع الحظر من [حماية الطلبات](/orders/order-protection).\n- **المخزون لا يكفي:** زد الكمية أو قللها في الطلب.\n\nيقبل هذا النموذج حاليًا العناوين داخل مصر فقط.\n\n## الخطوة التالية\n\n- [إدارة الطلبات](/orders/manage-orders)\n- [العملاء](/orders/customers)"
    },
    {
     "path": "/orders/returns-and-cancellations",
@@ -4843,6 +4847,10 @@
       "text": "Let the customer confirm"
      },
      {
+      "id": "see-where-your-orders-come-from",
+      "text": "See where your orders come from"
+     },
+     {
       "id": "if-the-order-isnt-created",
       "text": "If the order isn't created"
      },
@@ -4851,7 +4859,7 @@
       "text": "What next"
      }
     ],
-    "body": "When a customer orders from you by phone or chat, record it in Tallaby with **Create order**. Stock is taken off and the order shows with the rest.\n\n## Create the order\n\n1. On the orders page, press **Create order**.\n2. Add the products and quantities.\n3. Find the customer if they ordered before, or enter their name, number and address.\n4. Choose **Cash on delivery** or **Already paid to me**.\n5. Add a discount if you agreed on one, and check the total.\n6. Press **Create order**.\n\n## Let the customer confirm\n\nPress **Create and send a link** instead, and send the link on WhatsApp. If the customer doesn't confirm within 48 hours, the order is cancelled and the stock returns.\n\n## If the order isn't created\n\n- **The address isn't covered:** add its place to your [delivery areas](/orders/shipping).\n- **The number is blocked:** unblock it in [order protection](/orders/order-protection).\n- **Not enough stock:** add stock, or lower the quantity in the order.\n\nFor now, this form only takes addresses in Egypt.\n\n## What next\n\n- [Manage orders](/orders/manage-orders)\n- [Customers](/orders/customers)"
+    "body": "When a customer orders from you by phone or chat, record it in Tallaby with **Create order**. Stock is taken off and the order shows with the rest.\n\n## Create the order\n\n1. On the orders page, press **Create order**.\n2. Add the products and quantities.\n3. Find the customer if they ordered before, or enter their name, number and address.\n4. Choose where the order came from, such as WhatsApp or Instagram. It's optional.\n5. Choose **Cash on delivery** or **Already paid to me**.\n6. Add a discount if you agreed on one, and check the total.\n7. Press **Create order**.\n\n## Let the customer confirm\n\nPress **Create and send a link** instead, and send the link on WhatsApp. If the customer doesn't confirm within 48 hours, the order is cancelled and the stock returns.\n\n## See where your orders come from\n\nThe order shows its place under **Came from**. Once you've chosen one on any order, a filter for it appears above the orders list. **Sales by source** in your reports splits manual orders the same way, and the Excel file has a column for it.\n\n## If the order isn't created\n\n- **The address isn't covered:** add its place to your [delivery areas](/orders/shipping).\n- **The number is blocked:** unblock it in [order protection](/orders/order-protection).\n- **Not enough stock:** add stock, or lower the quantity in the order.\n\nFor now, this form only takes addresses in Egypt.\n\n## What next\n\n- [Manage orders](/orders/manage-orders)\n- [Customers](/orders/customers)"
    },
    {
     "path": "/orders/returns-and-cancellations",

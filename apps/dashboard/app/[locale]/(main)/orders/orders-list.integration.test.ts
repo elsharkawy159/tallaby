@@ -36,6 +36,7 @@ describe.skipIf(!TEST_DATABASE_URL)("orders list (integration)", { timeout: 180_
   const storeB = randomUUID();
   const productId = randomUUID();
   const otherProductId = randomUUID();
+  const categoryId = randomUUID();
   const ids: string[] = [];
   const otherOrderId = randomUUID();
   const context = { stores: [], bostaStores: new Map(), wassalhaStores: new Set<string>() };
@@ -47,7 +48,7 @@ describe.skipIf(!TEST_DATABASE_URL)("orders list (integration)", { timeout: 180_
     ...(await import("./orders-view.lib")),
     ...(await import("./orders.lib")),
   });
-  const scope = (over = {}) => ({ channel: "all", q: "", attention: false, ...over });
+  const scope = (over = {}) => ({ channel: "all", q: "", attention: false, from: null, ...over });
   const query = (over = {}) => ({ ...scope(), tab: "all" as const, sort: "newest" as const, ...over });
 
   // Rows are the truth: everything in SQL is compared with them.
@@ -57,25 +58,28 @@ describe.skipIf(!TEST_DATABASE_URL)("orders list (integration)", { timeout: 180_
   };
 
   beforeAll(async () => {
-    const { db, sql, categories, orderItems, orders, products, shipments, userAddresses, users, eq } = await load();
+    const { db, sql, categories, orderItems, orders, products, shipments, stores, userAddresses, users, eq } = await load();
     for (const id of [sellerId, otherSellerId, customerId]) {
       await db.execute(sql`INSERT INTO auth.users (id, email, aud, role) VALUES (${id}, ${`qa-${id.slice(0, 8)}@example.test`}, 'authenticated', 'authenticated')`);
+      // The local test database has no sign-up trigger that makes this row.
+      await db.execute(sql`INSERT INTO users (id, email, is_guest) VALUES (${id}, ${`qa-${id.slice(0, 8)}@example.test`}, false) ON CONFLICT DO NOTHING`);
     }
     await db.update(users).set({ isGuest: true, fullName: "Guest User", phone: null }).where(eq(users.id, customerId));
     for (const id of [sellerId, otherSellerId]) {
       const sub = `ol-${id.slice(0, 8)}`;
       await db.execute(sql`
-        INSERT INTO sellers (id, business_name, display_name, slug, subdomain, support_email, status)
-        VALUES (${id}, ${sub}, ${sub}, ${sub}, ${sub}, 'ol@example.com', 'approved')
+        INSERT INTO sellers (id, business_name, display_name, slug, subdomain, support_email, status, plan)
+        VALUES (${id}, ${sub}, ${sub}, ${sub}, ${sub}, 'ol@example.com', 'approved', 'pro')
       `);
     }
     for (const [id, owner] of [[storeA, sellerId], [storeB, sellerId]] as const) {
       const sub = `ol-${id.slice(0, 8)}`;
       await db.execute(sql`INSERT INTO stores (id, seller_id, name, subdomain) VALUES (${id}, ${owner}, ${sub}, ${sub})`);
     }
-    const [category] = await db.select({ id: categories.id }).from(categories).limit(1);
-    for (const [id, owner] of [[productId, sellerId], [otherProductId, otherSellerId]] as const) {
-      await db.insert(products).values({ id, sellerId: owner, categoryId: category!.id, status: "active", quantity: "1000", price: 10, images: [] });
+    await db.insert(categories).values({ id: categoryId, name: "QA", slug: `ol-${run}` });
+    const [otherStore] = await db.select({ id: stores.id }).from(stores).where(eq(stores.sellerId, otherSellerId));
+    for (const [id, owner, storeId] of [[productId, sellerId, storeA], [otherProductId, otherSellerId, otherStore!.id]] as const) {
+      await db.insert(products).values({ id, sellerId: owner, storeId, categoryId, status: "active", quantity: "1000", price: 10, images: [] });
     }
     const [mona] = await db
       .insert(userAddresses)
@@ -107,6 +111,8 @@ describe.skipIf(!TEST_DATABASE_URL)("orders list (integration)", { timeout: 180_
         storeId: i % 3 === 0 ? null : i % 3 === 1 ? storeA : storeB,
         shippingAddressId: i % 2 === 0 ? mona!.id : karim!.id,
         createdAt: new Date(Date.UTC(2026, 0, 1) + i * 60_000).toISOString(),
+        // Every tenth is a manual order with its place; every fifth of those has one the app doesn't know.
+        ...(i % 10 === 0 && { orderSource: "manual" as const, metadata: { manualOrder: { cameFrom: i % 50 === 0 ? "myspace" : i % 20 === 0 ? "phone" : "instagram" } } }),
       })),
     );
     ids.push(...combos.map((c) => c.id));
@@ -149,6 +155,7 @@ describe.skipIf(!TEST_DATABASE_URL)("orders list (integration)", { timeout: 180_
       await db.execute(sql`DELETE FROM auth.users WHERE id = ${id}`);
       await db.execute(sql`DELETE FROM users WHERE id = ${id}`);
     }
+    await db.execute(sql`DELETE FROM categories WHERE id = ${categoryId}`);
   });
 
   it("gives every status combination the stage the row shows", async () => {
@@ -218,7 +225,18 @@ describe.skipIf(!TEST_DATABASE_URL)("orders list (integration)", { timeout: 180_
     expect(flagged.length).toBeGreaterThan(0);
     expect((await listFilteredOrderIds(sellerId, query({ attention: true }))).sort()).toEqual(flagged);
     expect((await countOrdersByTab(sellerId, scope({ attention: true }))).all).toBe(flagged.length);
-    expect(await loadOrdersOverview(sellerId)).toEqual({ orders: rows.length, attention: flagged.length });
+    expect(await loadOrdersOverview(sellerId)).toEqual({ orders: rows.length, attention: flagged.length, cameFrom: rows.filter((r) => r.cameFrom).length });
+  });
+
+  it("filters manual orders by where they came from, as the rows say (F-170)", async () => {
+    const { countOrdersByTab, listFilteredOrderIds } = await load();
+    const rows = await allRows();
+    for (const from of ["phone", "instagram", "tiktok"] as const) {
+      const want = rows.filter((r) => r.cameFrom === from).map((r) => r.id).sort();
+      if (from !== "tiktok") expect(want.length).toBeGreaterThan(0);
+      expect((await listFilteredOrderIds(sellerId, query({ from }))).sort()).toEqual(want);
+      expect((await countOrdersByTab(sellerId, scope({ from }))).all).toBe(want.length);
+    }
   });
 
   it("pages and sorts without losing or repeating an order", async () => {

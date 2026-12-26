@@ -49,8 +49,8 @@ describe("orders view", () => {
 
   it("validates the URL: anything unknown falls back to the default", () => {
     expect(
-      parseOrdersFilters({ tab: "bogus", channel: "1; drop", sort: "x", page: "-3", size: "7", attention: "no", q: "  a " }),
-    ).toEqual({ tab: null, channel: "all", q: "a", attention: false, sort: "newest", page: 1, size: DEFAULT_ORDERS_PAGE_SIZE });
+      parseOrdersFilters({ tab: "bogus", channel: "1; drop", sort: "x", page: "-3", size: "7", attention: "no", from: "toString", q: "  a " }),
+    ).toEqual({ tab: null, channel: "all", q: "a", attention: false, from: null, sort: "newest", page: 1, size: DEFAULT_ORDERS_PAGE_SIZE });
     expect(parseOrdersFilters({ page: "1.5" }).page).toBe(1);
     expect(parseOrdersFilters({ q: "x".repeat(500) }).q).toHaveLength(100);
     expect(parseOrdersFilters({}, "50").size).toBe(50);
@@ -61,7 +61,7 @@ describe("orders view", () => {
     expect(ordersListHref(parseOrdersFilters({}))).toBe("/orders");
     expect(ordersListHref({ ...parseOrdersFilters({}), tab: "all" })).toBe("/orders?tab=all");
     const uuid = "6f1f7f7e-1111-4222-8333-444455556666";
-    const filters = parseOrdersFilters({ tab: "new", channel: uuid, q: "mona", attention: "1", sort: "oldest", page: "3", size: "50" });
+    const filters = parseOrdersFilters({ tab: "new", channel: uuid, q: "mona", attention: "1", from: "instagram", sort: "oldest", page: "3", size: "50" });
     // The store never goes in the URL (it comes from the sidebar); everything else round-trips.
     expect(ordersListHref(filters)).not.toContain("channel");
     expect(parseOrdersFilters(Object.fromEntries(new URL(ordersListHref(filters), "http://x").searchParams))).toEqual({

@@ -1,3 +1,4 @@
+import type { ManualCameFrom } from "@workspace/lib/orders/manual";
 import { amountToCollect } from "@/app/[locale]/print/orders/print-orders.lib";
 import type { SellerOrderStage } from "./order-flow.lib";
 import type { SellerOrderRow } from "./orders.types";
@@ -7,6 +8,7 @@ export const ORDER_EXPORT_COLUMNS = [
   "orderNumber",
   "date",
   "channel",
+  "cameFrom",
   "stage",
   "customer",
   "phone",
@@ -31,6 +33,7 @@ export type OrderExportColumn = (typeof ORDER_EXPORT_COLUMNS)[number];
 /** Translated values, so the sheet reads in the dashboard's language. */
 export interface OrderExportLabels {
   marketplace: string;
+  cameFrom: (from: ManualCameFrom) => string;
   stage: (stage: SellerOrderStage) => string;
   paymentMethod: (method: string) => string;
   paymentStatus: (status: string) => string;
@@ -77,6 +80,7 @@ export function orderExportRow(
     orderNumber: order.orderNumber,
     date: cairoStamp(order.createdAt),
     channel: order.storeName ?? labels.marketplace,
+    cameFrom: order.cameFrom ? labels.cameFrom(order.cameFrom) : "",
     stage: labels.stage(order.flow.stage),
     customer: order.address?.fullName || order.customerName,
     // Text, so Excel keeps the leading 0.

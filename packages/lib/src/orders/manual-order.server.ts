@@ -309,6 +309,7 @@ export async function createManualOrder(actor: Actor, input: ManualOrderInput): 
     createdBy: actorId,
     createdAt: now,
     ...(paid && input.paidVia ? { paidVia: input.paidVia } : {}),
+    ...(input.cameFrom ? { cameFrom: input.cameFrom } : {}),
     ...(input.sendLink ? { awaitingCustomer: true } : {}),
   };
   const paymentOverrides = paid

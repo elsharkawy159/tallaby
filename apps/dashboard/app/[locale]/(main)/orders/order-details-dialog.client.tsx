@@ -163,6 +163,7 @@ export function OrderDetailsDialog({
 }) {
   const t = useTranslations("orders.details");
   const tChannel = useTranslations("orders.channel");
+  const tFrom = useTranslations("orders.cameFrom");
   const tStatus = useTranslations("status");
   const tCommon = useTranslations("common");
   const locale = useLocale();
@@ -311,6 +312,7 @@ export function OrderDetailsDialog({
                   <PanelSection title={t("payment")}>
                     <div className={cn(BOX, "flex flex-col gap-2")}>
                       {order.isManual && <DetailRow label={t("source")} value={t("sourceManual")} />}
+                      {order.cameFrom && <DetailRow label={tFrom("label")} value={tFrom(order.cameFrom)} />}
                       {order.isTest && <DetailRow label={t("source")} value={t("sourceTest")} />}
                       {order.fromSouq && <DetailRow label={t("source")} value={t("sourceSouq")} />}
                       <DetailRow

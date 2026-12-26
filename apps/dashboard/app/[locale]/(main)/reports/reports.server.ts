@@ -99,6 +99,8 @@ async function sources(sellerId: string, storeId: string, start: string, currenc
              WHEN o.store_id IS NOT NULL THEN 'otherStores'
              ELSE 'marketplace'
            END AS source,
+           -- F-170: where the seller took a manual order; sourceRows() drops an unknown value.
+           CASE WHEN o.order_source IN ('external', 'manual') THEN o.metadata->'manualOrder'->>'cameFrom' END AS came_from,
            count(DISTINCT oi.order_id)::int AS orders,
            coalesce(sum((oi.total * 100)::bigint), 0)::text AS revenue_piastres
       FROM order_items oi
@@ -110,10 +112,11 @@ async function sources(sellerId: string, storeId: string, start: string, currenc
        AND coalesce(o.currency, 'EGP') = ${currency}
        AND NOT o.is_test
        ${storeOnly ? sql`AND o.store_id = ${storeId}::uuid` : sql``}
-     GROUP BY 1
+     GROUP BY 1, 2
   `);
   return rowsOf(result).map((r) => ({
     source: String(r.source),
+    cameFrom: r.came_from == null ? null : String(r.came_from),
     orders: toInt(r.orders),
     revenuePiastres: toInt(r.revenue_piastres),
   }));
@@ -202,8 +205,8 @@ async function loadStoreReport(
 }
 
 const getCachedStoreReport = createCachedQuery({
-  // v3: the cached shape gained paymentMethods.
-  name: "dashboard:store-report:v3",
+  // v4: sources gained cameFrom (F-170). v3: the cached shape gained paymentMethods.
+  name: "dashboard:store-report:v4",
   ttl: REPORT_TTL_SECONDS,
   // The switch is part of the key: flipping it never serves a report built on the other rule.
   // `storeOnly` is part of the key too: a staff report never shares an entry with the owner's.

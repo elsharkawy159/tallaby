@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   capManualDiscountPiastres,
   isAwaitingCustomer,
+  manualCameFrom,
   manualOrderErrorKey,
   manualOrderInputSchema,
   manualOrderTotals,
@@ -37,6 +38,19 @@ describe("manual order input", () => {
     expect(
       manualOrderInputSchema.safeParse({ ...input, payment: "paid", paidVia: "cash", sendLink: true }).success,
     ).toBe(false);
+  });
+});
+
+describe("where a manual order came from (F-170)", () => {
+  it("is optional, and only one of the list", () => {
+    expect(manualOrderInputSchema.parse(input).cameFrom).toBeUndefined();
+    expect(manualOrderInputSchema.parse({ ...input, cameFrom: "instagram" }).cameFrom).toBe("instagram");
+    expect(manualOrderInputSchema.safeParse({ ...input, cameFrom: "myspace" }).success).toBe(false);
+  });
+
+  it("reads the saved value, and null for anything else", () => {
+    expect(manualCameFrom({ manualOrder: { cameFrom: "phone" } })).toBe("phone");
+    for (const metadata of [null, {}, { manualOrder: {} }, { manualOrder: { cameFrom: "myspace" } }, { cameFrom: "phone" }]) expect(manualCameFrom(metadata)).toBeNull();
   });
 });
 

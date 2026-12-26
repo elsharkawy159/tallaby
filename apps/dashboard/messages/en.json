@@ -3071,6 +3071,18 @@
     "quickActions": "Quick actions",
     "createOrder": "Create order",
     "subtitle": "Confirm new orders, send them out and mark them delivered. You handle the delivery.",
+    "cameFrom": {
+      "label": "Came from",
+      "question": "Where did the order come from? (optional)",
+      "none": "Not set",
+      "any": "All sources",
+      "whatsapp": "WhatsApp",
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "tiktok": "TikTok",
+      "phone": "Phone call",
+      "other": "Somewhere else"
+    },
     "sort": {
       "label": "Sort",
       "newest": "Newest first",
@@ -3543,6 +3555,7 @@
         "orderNumber": "Order number",
         "date": "Date",
         "channel": "Sales channel",
+        "cameFrom": "Came from",
         "stage": "Status",
         "customer": "Customer",
         "phone": "Phone",

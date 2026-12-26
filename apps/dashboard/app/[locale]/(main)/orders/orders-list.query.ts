@@ -1,5 +1,6 @@
 import { and, asc, db, desc, eq, inArray, isNull, orders, shipments, sql } from "@workspace/db";
 import type { SQL } from "drizzle-orm";
+import { MANUAL_CAME_FROM } from "@workspace/lib/orders/manual";
 import { orderSearchCondition, orderStageSql, ownOrders, stagesCondition } from "@workspace/lib/store-api/order-sql/server";
 import { AWAITING_PREP_ORDER_STATUSES, AWAITING_PREP_STAGES } from "./order-flow.lib";
 import {
@@ -21,7 +22,7 @@ import {
 
 export { orderStageSql };
 
-export type OrdersScope = Pick<OrdersListFilters, "channel" | "q" | "attention">;
+export type OrdersScope = Pick<OrdersListFilters, "channel" | "q" | "attention" | "from">;
 type OrdersQuery = OrdersScope & Pick<OrdersListFilters, "tab" | "sort">;
 
 /** A digital-only order (`orders.is_digital_only`) has nothing to ship: kept out of the to-prepare count and the carrier queues (F-108d). */
@@ -33,7 +34,10 @@ const needsAttentionSql = (sellerId: string) => sql`COALESCE((
     FROM ${shipments} sh WHERE sh.order_id = ${orders.id}
 ), false)`;
 
-/** Store, search and the Bosta filter: what tab counts respect, as they always have. */
+/** manualCameFrom() in SQL, before its check against the list. */
+const cameFromSql = sql`${orders.metadata}->'manualOrder'->>'cameFrom'`;
+
+/** Store, search, the Bosta filter and where a manual order came from: what tab counts respect, as they always have. */
 function scopeConditions(sellerId: string, filters: OrdersScope): (SQL | undefined)[] {
   return [
     ownOrders(sellerId),
@@ -44,6 +48,7 @@ function scopeConditions(sellerId: string, filters: OrdersScope): (SQL | undefin
         : eq(orders.storeId, filters.channel),
     orderSearchCondition(filters.q),
     filters.attention ? needsAttentionSql(sellerId) : undefined,
+    filters.from ? sql`${cameFromSql} = ${filters.from}` : undefined,
   ];
 }
 
@@ -107,7 +112,7 @@ export async function countOrdersAwaitingPrep(sellerId: string, channel: OrdersC
 /** countOrdersAwaitingPrep's WHERE on `orders`: shared with the sidebar Orders badge, so the two always agree. */
 export function awaitingPrepCondition(sellerId: string, channel: OrdersChannel): SQL | undefined {
   return and(
-    ...scopeConditions(sellerId, { channel, q: "", attention: false }),
+    ...scopeConditions(sellerId, { channel, q: "", attention: false, from: null }),
     // A test order is never prepared (F-76).
     eq(orders.isTest, false),
     // A digital-only order has nothing to prepare or ship (F-108d).
@@ -117,19 +122,20 @@ export function awaitingPrepCondition(sellerId: string, channel: OrdersChannel):
   );
 }
 
-/** Facts about the seller's orders in a channel (default every store), whatever the other filters: any orders at all, and Bosta problems. */
+/** Facts about the seller's orders in a channel (default every store), whatever the other filters: any orders at all, Bosta problems, and manual orders that say where they came from. */
 export async function loadOrdersOverview(
   sellerId: string,
   channel: OrdersChannel = "all",
-): Promise<{ orders: number; attention: number }> {
+): Promise<{ orders: number; attention: number; cameFrom: number }> {
   const [row] = await db
     .select({
       orders: sql<number>`count(*)::int`,
       attention: sql<number>`(count(*) FILTER (WHERE ${needsAttentionSql(sellerId)}))::int`,
+      cameFrom: sql<number>`(count(*) FILTER (WHERE ${inArray(cameFromSql, [...MANUAL_CAME_FROM])}))::int`,
     })
     .from(orders)
-    .where(and(...scopeConditions(sellerId, { channel, q: "", attention: false })));
-  return { orders: row?.orders ?? 0, attention: row?.attention ?? 0 };
+    .where(and(...scopeConditions(sellerId, { channel, q: "", attention: false, from: null })));
+  return { orders: row?.orders ?? 0, attention: row?.attention ?? 0, cameFrom: row?.cameFrom ?? 0 };
 }
 
 /** One page of ids, in list order. */

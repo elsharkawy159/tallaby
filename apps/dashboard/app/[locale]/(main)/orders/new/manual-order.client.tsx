@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { formatMoney, moneyParams, type MoneyUnit } from "@/lib/i18n/format";
 import { LoaderCircle, MessageCircle, Package, Search, Trash2, User } from "lucide-react";
 import { toast } from "sonner";
-import { MANUAL_PAID_VIA, type ManualOrderTotals, type ManualPaidVia } from "@workspace/lib/orders/manual";
+import { MANUAL_CAME_FROM, MANUAL_PAID_VIA, type ManualCameFrom, type ManualOrderTotals, type ManualPaidVia } from "@workspace/lib/orders/manual";
 import { minOrderShortfalls, normalUnitsInCart } from "@workspace/lib/orders/min-order-quantity";
 import { useWholeNumberInput } from "@/components/form/whole-number.client";
 import { Checkbox } from "@workspace/ui/components/checkbox";
@@ -59,6 +59,7 @@ export function ManualOrderForm({
   feeOnDelivery?: boolean;
 }) {
   const t = useTranslations("manualOrder");
+  const tFrom = useTranslations("orders.cameFrom");
   const locale = useLocale();
   const router = useRouter();
   const ids = useId();
@@ -72,6 +73,7 @@ export function ManualOrderForm({
   const [discount, setDiscount] = useState("");
   const [payment, setPayment] = useState<"cod" | "paid">("cod");
   const [paidVia, setPaidVia] = useState<ManualPaidVia>("instapay");
+  const [cameFrom, setCameFrom] = useState<ManualCameFrom | "">("");
   const [notes, setNotes] = useState("");
   const [totals, setTotals] = useState<ManualOrderTotals | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -97,6 +99,7 @@ export function ManualOrderForm({
     discountEgp: Number(discount.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))) || 0,
     payment: sendLink ? ("cod" as const) : payment,
     ...(!sendLink && payment === "paid" ? { paidVia } : {}),
+    ...(cameFrom ? { cameFrom } : {}),
     notes: notes.trim() || undefined,
     sendLink,
     allowBelowMinimum: belowMinimumAllowed,
@@ -283,6 +286,16 @@ export function ManualOrderForm({
           </FieldRow>
           <Field label={t("address")} htmlFor={`${ids}-address`}>
             <TextInput id={`${ids}-address`} value={addressLine1} maxLength={300} onChange={(e) => setAddressLine1(e.target.value)} />
+          </Field>
+          <Field label={tFrom("question")} htmlFor={`${ids}-from`}>
+            <NativeSelect id={`${ids}-from`} value={cameFrom} onChange={(e) => setCameFrom(e.target.value as ManualCameFrom | "")}>
+              <option value="">{tFrom("none")}</option>
+              {MANUAL_CAME_FROM.map((from) => (
+                <option key={from} value={from}>
+                  {tFrom(from)}
+                </option>
+              ))}
+            </NativeSelect>
           </Field>
           <Field label={t("notes")} htmlFor={`${ids}-notes`}>
             <TextArea id={`${ids}-notes`} rows={2} value={notes} maxLength={1000} onChange={(e) => setNotes(e.target.value)} />

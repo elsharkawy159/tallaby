@@ -1,3 +1,4 @@
+import { isManualCameFrom, type ManualCameFrom } from "@workspace/lib/orders/manual";
 import type { SellerOrderStage } from "./order-flow.lib";
 import type { SellerOrderRow } from "./orders.types";
 
@@ -37,6 +38,8 @@ export type OrdersListFilters = {
   q: string;
   /** Only Bosta shipments that need the seller's attention. */
   attention: boolean;
+  /** Only manual orders that came from here (F-170). */
+  from: ManualCameFrom | null;
   sort: OrdersSort;
   page: number;
   size: number;
@@ -60,12 +63,14 @@ export function parseOrdersFilters(
   const channel = single(raw.channel);
   const sort = single(raw.sort) as OrdersSort;
   const attention = single(raw.attention);
+  const from = single(raw.from);
   const page = Number(single(raw.page));
   return {
     tab: ORDERS_TABS.includes(tab) ? tab : null,
     channel: channel === "marketplace" || UUID.test(channel) ? channel : "all",
     q: single(raw.q).trim().slice(0, SEARCH_MAX_LENGTH),
     attention: attention === "1" || attention === "true",
+    from: isManualCameFrom(from) ? from : null,
     sort: ORDERS_SORTS.includes(sort) ? sort : "newest",
     page: Number.isSafeInteger(page) && page >= 1 ? page : 1,
     size: parsePageSize(raw.size) ?? parsePageSize(sizeFallback) ?? DEFAULT_ORDERS_PAGE_SIZE,
@@ -98,6 +103,7 @@ export function ordersListHref(filters: OrdersListFilters): string {
   if (filters.tab) params.set("tab", filters.tab);
   if (filters.q) params.set("q", filters.q);
   if (filters.attention) params.set("attention", "1");
+  if (filters.from) params.set("from", filters.from);
   if (filters.sort !== "newest") params.set("sort", filters.sort);
   if (filters.size !== DEFAULT_ORDERS_PAGE_SIZE) params.set("size", String(filters.size));
   if (filters.page > 1) params.set("page", String(filters.page));

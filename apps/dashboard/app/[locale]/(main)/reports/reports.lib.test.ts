@@ -108,6 +108,26 @@ describe("sourceRows", () => {
     expect(rows.at(-1)).toMatchObject({ source: "manual", share: 1 });
   });
 
+  it("splits manual orders by where they came from, in a fixed order, and drops an unknown value (F-170)", () => {
+    const rows = sourceRows([
+      { source: "manual", cameFrom: "phone", orders: 1, revenuePiastres: "100" },
+      { source: "manual", cameFrom: "instagram", orders: "2", revenuePiastres: 300 },
+      { source: "manual", cameFrom: null, orders: 1, revenuePiastres: 400 },
+      { source: "manual", cameFrom: "bogus", orders: 1, revenuePiastres: 200 },
+    ]);
+    expect(rows.at(-1)).toEqual({
+      source: "manual",
+      orders: 5,
+      revenuePiastres: 1000,
+      share: 1,
+      cameFrom: [
+        { from: "instagram", orders: 2, revenuePiastres: 300, share: 0.3 },
+        { from: "phone", orders: 1, revenuePiastres: 100, share: 0.1 },
+      ],
+    });
+    expect(sourceRows([{ source: "manual", cameFrom: null, orders: 1, revenuePiastres: 100 }]).at(-1)).not.toHaveProperty("cameFrom");
+  });
+
   it("shows Tallaby Souq after the store only when it has orders (F-118h)", () => {
     expect(sourceRows([{ source: "store", orders: 1, revenuePiastres: 100 }]).map((r) => r.source)).not.toContain("souq");
     const rows = sourceRows([

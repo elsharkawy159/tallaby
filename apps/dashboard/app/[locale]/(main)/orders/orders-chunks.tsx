@@ -32,6 +32,7 @@ import { ListPager } from "./list-pager.client";
 import { OrderDetailsDialog } from "./order-details-dialog.client";
 import { OrderRiskBadges } from "./order-risk.client";
 import { OrderStageBadge } from "./order-stage-badge";
+import { MANUAL_CAME_FROM, isManualCameFrom } from "@workspace/lib/orders/manual";
 import { PILL_SELECT, PhoneText, SearchPill } from "./orders-ui";
 import { loadOrderRowAction, selectFilteredOrdersAction } from "./orders-list.server";
 import {
@@ -254,7 +255,7 @@ export function VendorOrdersTable({
   pages: number;
   counts: Record<OrdersTab, number>;
   /** All the seller's orders, whatever the filters. */
-  overview: { orders: number; attention: number };
+  overview: { orders: number; attention: number; cameFrom: number };
   /** Set while the seller has no order at all: the first-orders how-to replaces the empty state. */
   growthGuide?: OrdersGrowthGuideProps | null;
   filters: ResolvedFilters;
@@ -267,6 +268,7 @@ export function VendorOrdersTable({
   linkedOrder?: SellerOrderRow | null;
 }) {
   const t = useTranslations("orders");
+  const tFrom = useTranslations("orders.cameFrom");
   const tList = useTranslations("products.list");
   const locale = useLocale();
   const router = useRouter();
@@ -483,6 +485,22 @@ export function VendorOrdersTable({
             ))}
           </SelectContent>
         </Select>
+        {/* Only for a seller who says where manual orders came from (F-170). */}
+        {(overview.cameFrom > 0 || filters.from) && (
+          <Select value={filters.from ?? "any"} onValueChange={(value) => applyFilter({ from: isManualCameFrom(value) ? value : null })}>
+            <SelectTrigger className={PILL_SELECT} aria-label={tFrom("label")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="any">{tFrom("any")}</SelectItem>
+              {MANUAL_CAME_FROM.map((from) => (
+                <SelectItem key={from} value={from}>
+                  {tFrom(from)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
         {(overview.attention > 0 || filters.attention) && (
           <Chip
             pressed={filters.attention}

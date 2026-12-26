@@ -5,6 +5,7 @@ import type { SellerOrderRow } from "./orders.types";
 
 const labels: OrderExportLabels = {
   marketplace: "Tallaby marketplace",
+  cameFrom: (from) => `from:${from}`,
   stage: (stage) => `stage:${stage}`,
   paymentMethod: (method) => `pm:${method}`,
   paymentStatus: (status) => `ps:${status}`,
@@ -49,6 +50,11 @@ const order = (patch: Partial<SellerOrderRow> = {}): SellerOrderRow =>
   }) as SellerOrderRow;
 
 describe("orders export", () => {
+  it("says where a manual order came from, and nothing for the rest (F-170)", () => {
+    expect(orderExportRow(order({ cameFrom: "tiktok" }), labels).cameFrom).toBe("from:tiktok");
+    expect(orderExportRow(order(), labels).cameFrom).toBe("");
+  });
+
   it("fills every column", () => {
     expect(Object.keys(orderExportRow(order(), labels))).toEqual([...ORDER_EXPORT_COLUMNS]);
   });

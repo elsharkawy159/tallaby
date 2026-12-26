@@ -1,3 +1,4 @@
+import { MANUAL_CAME_FROM, type ManualCameFrom } from "@workspace/lib/orders/manual";
 import { getGovernorateLabel, normalizeGovernorate } from "@workspace/lib/shipping";
 
 /**
@@ -174,11 +175,15 @@ export function sumOutcomes(rows: OutcomeCounts[]): OutcomeCounts {
 export const REPORT_SOURCES = ["store", "souq", "otherStores", "marketplace", "manual"] as const;
 export type ReportSource = (typeof REPORT_SOURCES)[number];
 
-export type SourceRow = { source: ReportSource; orders: number; revenuePiastres: number; share: number | null };
+type SourceSales = { orders: number; revenuePiastres: number; share: number | null };
+export type CameFromRow = SourceSales & { from: ManualCameFrom };
+/** `cameFrom`: the manual orders split by where the seller took them (F-170); those that don't say are only in the row's own numbers. */
+export type SourceRow = SourceSales & { source: ReportSource; cameFrom?: CameFromRow[] };
 
 /** Every source in a fixed order (zeros kept so the legend never jumps); share is of revenue. */
-export function sourceRows(raw: { source: string; orders: unknown; revenuePiastres: unknown }[]): SourceRow[] {
+export function sourceRows(raw: { source: string; cameFrom?: string | null; orders: unknown; revenuePiastres: unknown }[]): SourceRow[] {
   const bySource = new Map<ReportSource, { orders: number; revenuePiastres: number }>();
+  const byFrom = new Map<string, { orders: number; revenuePiastres: number }>();
   for (const r of raw) {
     if (!(REPORT_SOURCES as readonly string[]).includes(r.source)) continue;
     const key = r.source as ReportSource;
@@ -186,11 +191,16 @@ export function sourceRows(raw: { source: string; orders: unknown; revenuePiastr
     acc.orders += toInt(r.orders);
     acc.revenuePiastres += toInt(r.revenuePiastres);
     bySource.set(key, acc);
+    if (key === "manual" && r.cameFrom) byFrom.set(r.cameFrom, { orders: toInt(r.orders), revenuePiastres: toInt(r.revenuePiastres) });
   }
   const total = [...bySource.values()].reduce((sum, r) => sum + r.revenuePiastres, 0);
+  const cameFrom = MANUAL_CAME_FROM.flatMap((from) => {
+    const r = byFrom.get(from);
+    return r ? [{ from, ...r, share: rate(r.revenuePiastres, total) }] : [];
+  });
   return REPORT_SOURCES.map((source) => {
     const r = bySource.get(source) ?? { orders: 0, revenuePiastres: 0 };
-    return { source, ...r, share: rate(r.revenuePiastres, total) };
+    return { source, ...r, share: rate(r.revenuePiastres, total), ...(source === "manual" && cameFrom.length > 0 && { cameFrom }) };
   }).filter((r) => (r.source !== "manual" && r.source !== "souq") || r.orders > 0);
 }
 

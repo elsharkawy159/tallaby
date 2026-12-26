@@ -12,6 +12,12 @@ import { normalizeBlockedPhone } from "../stores/blocked-phones.lib";
 export const MANUAL_PAID_VIA = ["instapay", "vodafone_cash", "e_cash", "bank_transfer", "cash"] as const;
 export type ManualPaidVia = (typeof MANUAL_PAID_VIA)[number];
 
+/** Where the seller took the order (F-170). Optional: orders made before it, or left empty, have none. */
+export const MANUAL_CAME_FROM = ["whatsapp", "instagram", "facebook", "tiktok", "phone", "other"] as const;
+export type ManualCameFrom = (typeof MANUAL_CAME_FROM)[number];
+
+export const isManualCameFrom = (value: unknown): value is ManualCameFrom => (MANUAL_CAME_FROM as readonly unknown[]).includes(value);
+
 /** An order link the customer never confirmed is cancelled after this long. */
 export const MANUAL_LINK_EXPIRY_HOURS = 48;
 
@@ -46,6 +52,7 @@ export const manualOrderInputSchema = z
     discountEgp: z.number().min(0).max(1_000_000).default(0),
     payment: z.enum(["cod", "paid"]),
     paidVia: z.enum(MANUAL_PAID_VIA).optional(),
+    cameFrom: z.enum(MANUAL_CAME_FROM).optional(),
     notes: z.string().trim().max(1000).optional(),
     /** Create the order and let the customer confirm it from a link. */
     sendLink: z.boolean().default(false),
@@ -89,6 +96,7 @@ export type ManualOrderMeta = {
   createdBy: string;
   createdAt: string;
   paidVia?: ManualPaidVia;
+  cameFrom?: ManualCameFrom;
   awaitingCustomer?: boolean;
   confirmedAt?: string;
 };
@@ -96,6 +104,12 @@ export type ManualOrderMeta = {
 export function readManualOrderMeta(metadata: unknown): ManualOrderMeta | null {
   const value = (metadata as { manualOrder?: unknown } | null | undefined)?.manualOrder;
   return value && typeof value === "object" && !Array.isArray(value) ? (value as ManualOrderMeta) : null;
+}
+
+/** Where a manual order came from; null for one with none, and for every other order. */
+export function manualCameFrom(metadata: unknown): ManualCameFrom | null {
+  const value = readManualOrderMeta(metadata)?.cameFrom;
+  return isManualCameFrom(value) ? value : null;
 }
 
 /** A pending order whose link the customer can still confirm. */

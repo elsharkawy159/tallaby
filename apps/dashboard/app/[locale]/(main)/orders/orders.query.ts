@@ -28,6 +28,7 @@ import {
 } from "./order-confirm.lib";
 import { DEFAULT_CURRENCY } from "@workspace/lib";
 import { readOrderDeposit } from "@workspace/lib/orders/cod-deposit";
+import { manualCameFrom } from "@workspace/lib/orders/manual";
 import { isSouqOrderMetadata } from "@workspace/lib/souq";
 import { parseBundleSnapshot } from "@workspace/lib/products/bundles";
 import {
@@ -470,6 +471,7 @@ export async function loadSellerOrders(
           : null,
       flow,
       isManual: o.orderSource === "manual",
+      cameFrom: manualCameFrom(o.metadata),
       isTest: o.isTest,
       // F-118h: the shopper came from Tallaby Souq (orders.metadata.utm, F-26a). A label only.
       fromSouq: isSouqOrderMetadata(o.metadata),

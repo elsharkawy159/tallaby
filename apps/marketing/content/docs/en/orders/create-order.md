@@ -3,7 +3,7 @@ title: Create an order yourself
 description: Record an order you took by phone or chat in your Tallaby store, or send a link for the customer to confirm.
 order: 20
 group: Orders and customers
-updated: 2026-12-03
+updated: 2026-12-26
 sources:
   - apps/dashboard/app/[locale]/(main)/orders/new/manual-order.client.tsx
   - packages/lib/src/orders/manual-order.lib.ts
@@ -16,13 +16,18 @@ When a customer orders from you by phone or chat, record it in Tallaby with **Cr
 1. On the orders page, press **Create order**.
 2. Add the products and quantities.
 3. Find the customer if they ordered before, or enter their name, number and address.
-4. Choose **Cash on delivery** or **Already paid to me**.
-5. Add a discount if you agreed on one, and check the total.
-6. Press **Create order**.
+4. Choose where the order came from, such as WhatsApp or Instagram. It's optional.
+5. Choose **Cash on delivery** or **Already paid to me**.
+6. Add a discount if you agreed on one, and check the total.
+7. Press **Create order**.
 
 ## Let the customer confirm
 
 Press **Create and send a link** instead, and send the link on WhatsApp. If the customer doesn't confirm within 48 hours, the order is cancelled and the stock returns.
+
+## See where your orders come from
+
+The order shows its place under **Came from**. Once you've chosen one on any order, a filter for it appears above the orders list. **Sales by source** in your reports splits manual orders the same way, and the Excel file has a column for it.
 
 ## If the order isn't created
 

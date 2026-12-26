@@ -4,6 +4,7 @@ import { useTransition } from "react";
 import { Download } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import type { ManualCameFrom } from "@workspace/lib/orders/manual";
 import { SellerButton } from "@/components/seller-ui";
 import { translateStatus } from "@/lib/i18n/status";
 import { downloadXlsx, todayStamp } from "@/lib/product-excel";
@@ -63,6 +64,7 @@ export function ExportOrdersButton({
         const header = ORDER_EXPORT_COLUMNS.map((column) => t(`export.columns.${column}`));
         const labels = {
           marketplace: t("channel.marketplace"),
+          cameFrom: (from: ManualCameFrom) => t(`cameFrom.${from}`),
           stage: (stage: SellerOrderRow["flow"]["stage"]) => t(`stage.${stage}`),
           paymentMethod: (method: string) =>
             t.has(`details.paymentMethods.${method}`) ? t(`details.paymentMethods.${method}`) : method.replace(/_/g, " "),

@@ -1,6 +1,7 @@
 import type { OrderRisk } from "@workspace/lib/customers";
 import type { SellerOrderFlow } from "./order-flow.lib";
 import type { DepositStatus } from "@workspace/lib/orders/cod-deposit";
+import type { ManualCameFrom } from "@workspace/lib/orders/manual";
 import type { BundleSnapshotItem } from "@workspace/lib/products/bundles";
 
 export interface SellerOrderLine {
@@ -120,6 +121,8 @@ export interface SellerOrderRow {
   /** A returned order whose items can still go back in stock (ROADMAP.md F-42a). */
   /** The seller entered this order by hand (F-05). */
   isManual: boolean;
+  /** Where the seller took a manual order (F-170); null when they didn't say. */
+  cameFrom?: ManualCameFrom | null;
   /** A test order (0155, F-76): placed by the seller before activation. Badge "Test"; view-only. */
   isTest: boolean;
   /** F-118h: `orders.metadata.utm.source` is `tallaby_souq`; badge "From Tallaby Souq". Read-only label. */

@@ -150,6 +150,7 @@ const SOURCE_COLORS: Record<SourceRow["source"], string> = {
 /** Revenue share per sales source as a donut, with a legend list beside it. */
 export function SourcesChart({ rows, unit }: { rows: SourceRow[]; unit: string }) {
   const t = useTranslations("reports.sources");
+  const tFrom = useTranslations("orders.cameFrom");
   const locale = useLocale();
   const data = rows.filter((r) => r.revenuePiastres > 0);
   const money = (piastres: number) => formatNumber(piastres / 100, locale, { maximumFractionDigits: 0 });
@@ -174,7 +175,7 @@ export function SourcesChart({ rows, unit }: { rows: SourceRow[]; unit: string }
       </div>
       <ul className="flex w-full flex-col gap-2.5 text-[13px]">
         {rows.map((r) => (
-          <li key={r.source} className="flex items-center gap-2.5">
+          <li key={r.source} className="flex flex-wrap items-center gap-2.5">
             <i className="size-2.5 shrink-0 rounded-full" style={{ background: SOURCE_COLORS[r.source] }} aria-hidden />
             <span className="min-w-0 flex-1 truncate">{t(r.source)}</span>
             <span className="text-end text-xs text-muted-foreground tabular-nums">
@@ -183,6 +184,18 @@ export function SourcesChart({ rows, unit }: { rows: SourceRow[]; unit: string }
                 {t("orders", { count: r.orders })} · {pct(r.share, locale)}
               </span>
             </span>
+            {r.cameFrom && (
+              <ul className="flex w-full flex-col gap-1 ps-5 text-xs text-muted-foreground tabular-nums">
+                {r.cameFrom.map((c) => (
+                  <li key={c.from} className="flex items-center justify-between gap-2.5">
+                    <span className="min-w-0 truncate">{tFrom(c.from)}</span>
+                    <span className="shrink-0">
+                      {money(c.revenuePiastres)} {unit} · {t("orders", { count: c.orders })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </li>
         ))}
       </ul>
