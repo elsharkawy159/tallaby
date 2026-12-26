@@ -1,11 +1,12 @@
 import { createHash, randomUUID } from "node:crypto";
 import { aiConfigured, aiErrorKind, generateStructured } from "@workspace/ai";
-import { and, db, desc, eq, storeBuildIntakes, storeBuilds, users } from "@workspace/db";
+import { and, db, desc, eq, isNull, storeBuildIntakes, storeBuilds, stores, users } from "@workspace/db";
 import { getServiceClient } from "@workspace/db/supabase/service";
 import { PHOTO_EXTENSIONS } from "@workspace/lib/images";
 import { shrinkStoredPhoto } from "@/lib/images/shrink-photo.server";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { INTAKE_LIMITS, STORE_BUILD_INTAKE_BUCKET, intakeTypeFromName, isIntakeFileType, isIntakeId } from "@workspace/lib/store-builds";
+import { STORE_INDUSTRIES } from "@workspace/store-editor/lib/industries.lib";
 import { scoreTemplates, nextTemplates } from "@workspace/store-editor/lib/template-shortlist.lib";
 import { formatPhone } from "@workspace/store-sections/social";
 import { TEMPLATE_STYLES, type TemplateStyle } from "@workspace/store-sections/templates";
@@ -23,11 +24,12 @@ import {
   type BuilderIntakeOutput,
   type BuilderState,
 } from "./builder.dto";
-import { withSellerMessage } from "./builder.lib";
+import { isAutoSubdomain, withSellerMessage } from "./builder.lib";
 import { builderNiche } from "./builder-niche.lib";
 import { applyEditReading, applyIntakeReading, cleanIntakeReading, intakeWithoutModel, mergeModelMapping, readFileColumns, toFileRows } from "./builder-intake.lib";
 import { MAX_TEMPLATES_SHOWN, answerSummary, applyCardAnswers, currentRound, withCard } from "./builder-questions.lib";
 import { EDIT_SYSTEM_RULES, INTAKE_SYSTEM_RULES, chatRequestText, intakeRequestText } from "./builder-prompts.lib";
+import { pickBuildTarget, signupName, type BuildTarget } from "./builder-target.lib";
 import { imageTypeOf } from "./builder-upload.lib";
 import { boundStore } from "./builder-run.server";
 import { toView, type ChatContext, type ChatResult } from "./builder-chat.server";
@@ -190,10 +192,48 @@ export type StartResult = { ok: true; build: BuildRow; notice?: BuilderErrorCode
 const v2Initial = (phone: string | null) => (state: BuilderState) =>
   withCard({ ...state, flow: "v2" as const, contact: { ...state.contact, phone: state.contact.phone ?? phone } });
 
-/** A v2 conversation started in the dashboard: the first card asks the seller to describe the store. */
-export async function startDashboardBuild(sellerId: string): Promise<StartResult> {
-  const started = await startBuild(sellerId, v2Initial(await signupPhone(sellerId)));
+/** The store to fill, among this seller's own (F-158a). `maxStores` is the plan's, from the session. */
+export async function buildTarget(sellerId: string, maxStores: number, requested: string | null): Promise<BuildTarget> {
+  const rows = await db
+    .select({ id: stores.id, status: stores.status, siteStatus: stores.siteStatus, firstPublishedAt: stores.firstPublishedAt })
+    .from(stores)
+    .where(and(eq(stores.sellerId, sellerId), isNull(stores.deletedAt)));
+  return pickBuildTarget(
+    rows.map((row) => ({ id: row.id, status: row.status, neverPublished: !row.firstPublishedAt && row.siteStatus === "draft" })),
+    maxStores,
+    requested,
+  );
+}
+
+/** The bound store's name and industry, as the seller gave them at signup. */
+async function signupStore(sellerId: string, storeId: string): Promise<Pick<BuilderState, "storeName" | "storeIndustryId">> {
+  const [row] = await db
+    .select({ name: stores.name, subdomain: stores.subdomain, category: stores.storeCategory })
+    .from(stores)
+    .where(and(eq(stores.id, storeId), eq(stores.sellerId, sellerId), isNull(stores.deletedAt)))
+    .limit(1);
+  if (!row) return { storeName: null, storeIndustryId: null };
+  return { storeName: signupName(row, isAutoSubdomain), storeIndustryId: STORE_INDUSTRIES.find((industry) => industry.en === row.category)?.id ?? null };
+}
+
+/**
+ * A v2 conversation started in the dashboard: the first card asks the seller to
+ * describe the store. It fills `target` (from `buildTarget`); null makes a new one.
+ */
+export async function startDashboardBuild(sellerId: string, target: string | null): Promise<StartResult> {
+  const known = target ? await signupStore(sellerId, target) : {};
+  const initial = v2Initial(await signupPhone(sellerId));
+  const started = await startBuild(sellerId, (state) => initial({ ...state, ...known }), { targetStoreId: target });
   return started.ok ? { ok: true, build: started.build } : started;
+}
+
+/** An open conversation from before it had a store gets one now, while it still only collects answers. */
+export async function bindOpenBuild(build: BuildRow, target: string | null): Promise<BuildRow> {
+  if (build.status !== "collecting" || build.storeId || build.targetStoreId || !target) return build;
+  const known = await signupStore(build.sellerId, target);
+  const state = { ...build.state, ...known, name: build.state.name ?? (build.state.intakeDone ? known.storeName : null) };
+  await saveBuild(build.sellerId, build.id, { targetStoreId: target, state });
+  return { ...build, targetStoreId: target, state };
 }
 
 const intakeFolderOk = (path: string, sellerId: string, intakeId: string) =>

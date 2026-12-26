@@ -62,8 +62,9 @@ vi.mock("next-intl/server", () => ({ getTranslations: vi.fn(async () => (key: st
 vi.mock("@/app/[locale]/(main)/stores/[storeId]/products/add/ai/ai-autofill.server", () => ({ autofillProduct: vi.fn(async () => ({ output: autofill, cached: false })) }));
 vi.mock("@/actions/categories", async () => {
   const { db, categories } = await import("@workspace/db");
-  const rows = await db.select({ id: categories.id, name: categories.name, nameAr: categories.nameAr, slug: categories.slug, level: categories.level }).from(categories).limit(50);
-  return { getAllCategories: async () => ({ data: rows }) };
+  return {
+    getAllCategories: async () => ({ data: await db.select({ id: categories.id, name: categories.name, nameAr: categories.nameAr, slug: categories.slug, level: categories.level }).from(categories) }),
+  };
 });
 
 describe.skipIf(!TEST_DATABASE_URL)("AI Store Builder (integration)", { timeout: 300_000 }, () => {
@@ -86,19 +87,58 @@ describe.skipIf(!TEST_DATABASE_URL)("AI Store Builder (integration)", { timeout:
     await db.execute(sql`INSERT INTO users (id, email, is_guest) VALUES (${id}, ${email}, false) ON CONFLICT DO NOTHING`);
     await db.execute(sql`
       INSERT INTO sellers (id, business_name, display_name, slug, support_email, status)
-      SELECT ${id}, 'QA builder', 'QA builder', ${`qa-${id.slice(0, 8)}`}, ${email}, 'approved'
-      FROM sellers LIMIT 1`);
+      SELECT ${id}, 'QA builder', 'QA builder', ${`qa-${id.slice(0, 8)}`}, ${email}, 'approved'`);
   };
 
   beforeAll(async () => {
     await makeSeller(sellerId);
     await makeSeller(otherSellerId);
+    // The test database has only a few categories (docs/ops/test-database.md): the one these products need.
+    const { db, sql } = await load();
+    await db.execute(sql`INSERT INTO categories (name, name_ar, slug, level) SELECT 'Candles', 'شموع', 'qa-candles', 1 WHERE NOT EXISTS (SELECT 1 FROM categories WHERE slug = 'qa-candles')`);
   }, 120_000);
 
   afterAll(async () => {
     const { db, sql } = await load();
     await db.execute(sql`DELETE FROM auth.users WHERE id = ANY(${`{${sellerId},${otherSellerId}}`}::uuid[])`);
   }, 120_000);
+
+  // F-158a: signup makes a Free seller's one store, so a dashboard build must fill it (a second is refused).
+  it("a dashboard build fills the seller's own new store, and never a published one", async () => {
+    const { db, sql, eq, and, stores, startBuild, ensureStore } = await load();
+    const { buildTarget, startDashboardBuild } = await import("./builder-chat-v2.server");
+    const id = randomUUID();
+    await makeSeller(id);
+    try {
+      // The store a new seller gets from the database when the account is made.
+      const [first] = await db.select({ id: stores.id }).from(stores).where(eq(stores.sellerId, id));
+      await db.update(stores).set({ name: "عود" }).where(and(eq(stores.id, first!.id), eq(stores.sellerId, id)));
+      const own = { sellerId: id, userId: id, sellerStatus: "approved" };
+
+      // How it was: no store named, so the build makes a second one and the plan refuses it.
+      const before = await startBuild(id, (state) => ({ ...state, name: "عود" }));
+      if (!before.ok) throw new Error(before.error);
+      await expect(ensureStore(own, before.build)).rejects.toMatchObject({ reason: "store_limit" });
+      await db.execute(sql`DELETE FROM store_builds WHERE seller_id = ${id}`);
+
+      const target = await buildTarget(id, 1, null);
+      expect(target).toEqual({ ok: true, storeId: first!.id });
+      const started = await startDashboardBuild(id, first!.id);
+      if (!started.ok) throw new Error(started.error);
+      expect(started.build).toMatchObject({ targetStoreId: first!.id, state: { flow: "v2", storeName: "عود" } });
+      await expect(ensureStore(own, started.build)).resolves.toBe(first!.id);
+      expect(await db.select({ id: stores.id }).from(stores).where(eq(stores.sellerId, id))).toHaveLength(1);
+
+      // Another seller can't aim a build at it, and once published nobody can.
+      await expect(buildTarget(otherSellerId, 1, first!.id)).resolves.toEqual({ ok: false, error: "badInput" });
+      await db.update(stores).set({ siteStatus: "published", firstPublishedAt: new Date().toISOString() }).where(and(eq(stores.id, first!.id), eq(stores.sellerId, id)));
+      await expect(buildTarget(id, 1, first!.id)).resolves.toEqual({ ok: false, error: "storePublished" });
+      await expect(buildTarget(id, 1, null)).resolves.toEqual({ ok: false, error: "storeLimit" });
+      await expect(ensureStore(own, { ...started.build, storeId: null })).rejects.toMatchObject({ reason: "store_published" });
+    } finally {
+      await db.execute(sql`DELETE FROM auth.users WHERE id = ${id}`);
+    }
+  });
 
   it("gives one open conversation, and one free build per account and per phone", async () => {
     const { startBuild, claimFreeBuild, withNextQuestion, loadBuild, abandonBuild } = await load();
@@ -172,7 +212,9 @@ describe.skipIf(!TEST_DATABASE_URL)("AI Store Builder (integration)", { timeout:
       shipping: { mode: "text" as const, text: "Cairo 50, Narnia 60" },
       returns: { kind: "days" as const, days: 14 },
     };
-    await saveBuild(sellerId, started.build.id, { state, status: "building" });
+    // Bound to the store the seller got at signup, as every dashboard build is (F-158a).
+    const [own] = await db.select({ id: stores.id }).from(stores).where(eq(stores.sellerId, sellerId));
+    await saveBuild(sellerId, started.build.id, { state, status: "building", targetStoreId: own!.id });
 
     for (let i = 0; i < 30; i++) {
       const build = await loadBuild(sellerId, started.build.id);

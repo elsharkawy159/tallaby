@@ -4376,6 +4376,8 @@
       "phoneUsed": "This number has already used the free store. Try another number.",
       "ipLimit": "Too many free stores from this network today. Try again tomorrow.",
       "platformBusy": "Free stores are paused until tomorrow. Your conversation is saved, so come back and try again.",
+      "storeLimit": "You've reached your plan's store limit. Upgrade to make a new store.",
+      "storePublished": "This store is already published, so we won't replace it. Change it in the website editor.",
       "tooManyBuilds": "You've started many conversations today. Try again tomorrow.",
       "regenerateLimit": "You've used all your rewrites.",
       "rateLimited": "Too many requests. Wait a minute.",

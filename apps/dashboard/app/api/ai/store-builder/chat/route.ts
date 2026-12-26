@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
 import { getVerifiedSessionUser } from "@/lib/auth/session.server";
 import { createSharedRateLimiter } from "@workspace/redis";
+import { getSellerStores } from "@/lib/stores/current-store.server";
 import { builderEnabled } from "@/app/[locale]/(main)/ai-builder/builder-access.server";
 import { answerQuestion, refreshBrief, toView, type ChatResult } from "@/app/[locale]/(main)/ai-builder/builder-chat.server";
 import { BUILDER_LIMITS, builderChatBodySchema, type BuilderChatResponse, type BuilderErrorCode } from "@/app/[locale]/(main)/ai-builder/builder.dto";
@@ -15,6 +16,8 @@ import {
   moreTemplates,
   refreshV2,
   setLogoColors,
+  bindOpenBuild,
+  buildTarget,
   startDashboardBuild,
 } from "@/app/[locale]/(main)/ai-builder/builder-chat-v2.server";
 import { getClientIp } from "@workspace/lib/http/client-ip";
@@ -37,6 +40,8 @@ const STATUS: Partial<Record<BuilderErrorCode, number>> = {
   tooLong: 413,
   rateLimited: 429,
   tooManyBuilds: 429,
+  storeLimit: 409,
+  storePublished: 409,
   creditsNotLive: 402,
   notBuilding: 409,
   failed: 500,
@@ -75,17 +80,21 @@ export async function POST(request: NextRequest) {
 
   try {
     if (body.action === "start" || body.action === "restart") {
-      if (body.action === "restart") {
-        const open = await loadOpenBuild(sellerId);
-        // A running build stays: its products and store are real.
-        if (open?.status === "building") return fail("notBuilding");
-        if (open) await abandonBuild(sellerId, open.id);
-      }
-      const open = body.action === "start" ? await loadOpenBuild(sellerId) : null;
+      const open = await loadOpenBuild(sellerId);
+      const restart = body.action === "restart";
+      // A running build stays: its products and store are real.
+      if (restart && open?.status === "building") return fail("notBuilding");
       // A v1 conversation saved before v2 carries on as it was; every new one is v2 (F-82e).
-      if (open && open.state.flow !== "v2") return answer(await refreshBrief(ctx, open));
-      if (open) return answer(await refreshV2(ctx, open));
-      const started = await startDashboardBuild(sellerId);
+      if (!restart && open && open.state.flow !== "v2") return answer(await refreshBrief(ctx, open));
+      if (!restart && open && (open.status === "building" || open.targetStoreId)) return answer(await refreshV2(ctx, open));
+      // The store it fills is settled now, not after the seller answered everything (F-158a). Starting over keeps the store.
+      const { maxStores } = await getSellerStores();
+      let target = await buildTarget(sellerId, maxStores, body.action === "start" ? (body.storeId ?? null) : (open?.targetStoreId ?? null));
+      if (!target.ok && restart && open?.targetStoreId) target = await buildTarget(sellerId, maxStores, null);
+      if (!target.ok) return fail(target.error);
+      if (restart && open) await abandonBuild(sellerId, open.id);
+      else if (open) return answer(await refreshV2(ctx, await bindOpenBuild(open, target.storeId)));
+      const started = await startDashboardBuild(sellerId, target.storeId);
       if (!started.ok) return fail(started.error);
       return answer(await refreshV2(ctx, started.build));
     }

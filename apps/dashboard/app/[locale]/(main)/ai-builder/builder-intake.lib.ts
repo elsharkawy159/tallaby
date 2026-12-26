@@ -247,14 +247,14 @@ export function applyIntakeReading(state: BuilderState, reading: IntakeReading):
   const ranked = rankIndustries(`${reading.industryHint ?? ""} ${state.about ?? ""}`);
   const sure = industryIsConfident(ranked);
   const styles = state.styles.length ? state.styles : stylesOf([...reading.styleWords, state.about ?? ""]);
-  const name = state.name ?? reading.name;
+  const name = state.name ?? reading.name ?? state.storeName;
   const nameEn = state.nameEn ?? reading.nameEn;
   return {
     ...state,
     name,
     nameEn,
     nameIdeas: name ? [] : reading.nameIdeas,
-    industryId: state.industryId ?? (sure ? ranked[0]!.id : null),
+    industryId: state.industryId ?? (sure ? ranked[0]!.id : state.storeIndustryId),
     industryOptions: ranked.slice(0, 3).map((entry) => entry.id),
     industrySuggestion: ranked[0]?.id ?? state.industrySuggestion,
     contact: {

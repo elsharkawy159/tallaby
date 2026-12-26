@@ -261,6 +261,9 @@ export const builderStateSchema = z.object({
    */
   intakeFilePending: z.boolean().default(false),
   source: z.enum(["hero", "dashboard"]).default("dashboard"),
+  /** The bound store's name and industry from signup (F-158a): used when the seller's words don't say. */
+  storeName: z.string().nullable().default(null),
+  storeIndustryId: z.string().nullable().default(null),
   /** The intake reading ran (or there was nothing to read): the cards start. */
   intakeDone: z.boolean().default(false),
   /** Store names the model suggested when the seller gave none (cleaned, at most 3). */
@@ -451,6 +454,10 @@ export type BuilderErrorCode =
   | "ipLimit"
   | "platformBusy"
   | "tooManyBuilds"
+  /** The plan has no room for a new store, and no single store can be filled. */
+  | "storeLimit"
+  /** The store was published before: a build never overwrites it. */
+  | "storePublished"
   | "regenerateLimit"
   | "rateLimited"
   | "notBuilding"
@@ -552,7 +559,8 @@ export const builderProductInputSchema = z
   .strict();
 
 export const builderChatBodySchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("start") }).strict(),
+  /** `storeId`: the store to fill (checked as the seller's own, never published). */
+  z.object({ action: z.literal("start"), storeId: z.string().uuid().optional() }).strict(),
   z.object({ action: z.literal("restart") }).strict(),
   z
     .object({

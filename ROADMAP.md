@@ -2791,7 +2791,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-155e Test database, CI, Compose — 2026-12-25 (4747a43d3)
 - [x] F-155f Turned on — 2026-12-25 (owner: "handle everything … make the redis and bullmq works")
 - [ ] F-155g Shared Next.js cache, second storefront copy
-- [ ] F-158a Build into the seller's own store
+- [x] F-158a Build into the seller's own store — 2026-12-26, not deployed
 - [ ] F-158b Input on the home
 - [ ] F-158c Social link and screenshots
 - [ ] F-158d List of gaps at the end
