@@ -2,13 +2,17 @@
   "name": "@workspace/ai",
   "version": "1.0.0",
   "type": "module",
-  "description": "Server-only AI foundation: model tiers, Gemini provider, structured generation, usage logging and caps",
+  "description": "Server-only AI foundation: model tiers, Gemini and Claude providers, structured generation, usage logging and caps",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "exports": {
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./choice": {
+      "types": "./src/choice.ts",
+      "default": "./src/choice.ts"
     }
   },
   "scripts": {
@@ -18,6 +22,7 @@
   "license": "ISC",
   "packageManager": "pnpm@10.4.1",
   "dependencies": {
+    "@ai-sdk/anthropic": "4.0.128",
     "@ai-sdk/google": "4.0.94",
     "@workspace/db": "workspace:*",
     "@workspace/redis": "workspace:*",

@@ -5042,3 +5042,11 @@ Search Console (domain property `tallaby.com`, read in the owner's browser): 16 
 - Checked: picking a filter, Back twice, the empty list and its clear link, the size drop-down, the phone sheet, a category after a filter, a reload, and an edition's address (`shanta` with `slippers-clogs`) kept after a filter.
 - In a frame on another origin, plain and sandboxed with `allow-scripts allow-same-origin`: filters, chips and card size work with no error. Without `allow-same-origin` the preview's home page already fails on cookies; nothing on our sites frames it that way.
 - No theme in `CODE_TEMPLATES` has a dark page, so dark was checked by overriding `tallaby-classic`'s colours in the browser.
+
+### 2026-12-26 — Claude as a second AI provider (ROADMAP.md F-162)
+
+- **Live run** (`ai-providers.live.test.ts`, database faked): the 18 real prompts on each AI, the two biggest schemas 6 times. Every answer came from the chosen model and passed its schema.
+- **Average cost and time per call.** Product autofill: Gemini $0.0021 / 4.2 s, Haiku $0.0015 / 7.4 s, Sonnet $0.029 / 9.0 s. Website edit: $0.0015 / 1.8 s, $0.0013 / 2.4 s, $0.037 / 7.8 s.
+- **Tokens in/out, autofill:** Gemini 1,098 / 1,240, Haiku 5,481 / 1,830, Sonnet 6,579 / 1,620. Claude bills the answer schema as input.
+- **Tool loops:** one shipping turn and one store agent turn answered by Haiku ($0.0005 and $0.002).
+- **Database:** the switch write and its audit row pass on a local Postgres. No production write.

@@ -281,6 +281,7 @@
       "default": "./src/admin/server.ts"
     },
     "./admin/jobs/server": "./src/admin/jobs-admin.server.ts",
+    "./admin/ai-choice/server": "./src/admin/ai-choice-admin.server.ts",
     "./integrations": {
       "types": "./src/integrations/index.ts",
       "default": "./src/integrations/index.ts"

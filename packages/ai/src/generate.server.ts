@@ -1,9 +1,12 @@
 import { APICallError, generateText, Output, RetryError, streamText, type LanguageModel } from "ai"
 import { cacheRedisConfigured } from "@workspace/redis"
 import { z } from "zod"
-import { modelChainForTier, type ModelTier } from "./models"
+import { modelCallSettings, type MediaResolution, type ThinkingLevel } from "./call-settings"
+import { resolveModelChain } from "./choice.server"
+import { haikuSchema, isSchemaTooBig } from "./haiku-schema"
+import { CLAUDE_HAIKU, type ModelTier } from "./models"
 import { costMicroUsd } from "./pricing"
-import { google } from "./providers.server"
+import { languageModel } from "./providers.server"
 import { readSharedResult, resultCacheKey, writeSharedResult, type SharedResultRef } from "./result-cache.server"
 import { logAiUsage } from "./usage.server"
 
@@ -35,7 +38,7 @@ export type GenerateStructuredOptions<TSchema extends z.ZodType> = {
   schema: TSchema
   system: string
   content: GenerateContentPart[]
-  /** Test seam: replaces the Gemini model. */
+  /** Test seam: replaces the real model. */
   model?: (modelId: string) => LanguageModel
   maxOutputTokens?: number
   /** Total time for every attempt together, in ms. */
@@ -45,9 +48,9 @@ export type GenerateStructuredOptions<TSchema extends z.ZodType> = {
    * model only needs to recognise; "medium" (default) when it must read small
    * text, such as a review screenshot or a spec sheet.
    */
-  mediaResolution?: "low" | "medium" | "high"
+  mediaResolution?: MediaResolution
   /** Thinking tokens bill as output. Default "low"; "minimal" for plain copy work. */
-  thinkingLevel?: "minimal" | "low" | "medium" | "high"
+  thinkingLevel?: ThinkingLevel
   /**
    * Keep the answer this long (ms) and return it, free, when the same seller
    * sends the same input to the same feature again. 0 (default) = no cache.
@@ -79,12 +82,6 @@ const MIN_CALL_MS = 8_000
  */
 const BUSY_RETRY_DELAY_MS = 2_000
 
-const MEDIA_RESOLUTION = {
-  low: "MEDIA_RESOLUTION_LOW",
-  medium: "MEDIA_RESOLUTION_MEDIUM",
-  high: "MEDIA_RESOLUTION_HIGH",
-} as const
-
 // AI SDK v7 takes images as file parts with an image/* media type.
 const toSdkPart = (part: GenerateContentPart) =>
   part.type === "text" ? part : { type: "file" as const, data: part.data, mediaType: part.mediaType }
@@ -114,14 +111,13 @@ export function aiErrorKind(error: unknown): AiErrorKind {
   return "failed"
 }
 
-// Gemini 2.x takes a thinking budget; 3.x a thinking level.
-const thinkingConfig = (modelId: string, level: GenerateStructuredOptions<z.ZodType>["thinkingLevel"]) =>
-  /^gemini-2\./.test(modelId) ? { thinkingBudget: 0 } : { thinkingLevel: level ?? "low" }
-
 const abortError = (signal: AbortSignal) =>
   signal.reason instanceof Error && signal.reason.name === "AbortError"
     ? signal.reason
     : new DOMException("The operation was aborted.", "AbortError")
+
+/** Schemas Claude Haiku refused as too big for its strict JSON mode, so only the first call in this process asks twice. */
+const looseHaikuSchemas = new WeakSet<z.ZodType>()
 
 /** One attempt on one model. With `stream` it streams partials (same call, same logging). */
 async function callOnce<TSchema extends z.ZodType>(
@@ -129,34 +125,35 @@ async function callOnce<TSchema extends z.ZodType>(
   options: StreamStructuredOptions<TSchema>,
   timeoutMs: number,
   stream: boolean,
-) {
-  const model = options.model ? options.model(modelId) : google()(modelId)
+): Promise<{ object: z.infer<TSchema>; usage: CallUsage }> {
+  const model = options.model ? options.model(modelId) : languageModel(modelId)
   const started = Date.now()
   const signal = options.abortSignal
   // For a stopped stream: whether a request went out, and how much of the answer arrived.
   let requestSent = false
   // The latest partial object; measured once, only when the stream is stopped (not on every partial).
   let lastPartial: unknown
+  const haiku = modelId === CLAUDE_HAIKU
+  const looseJson = haiku && looseHaikuSchemas.has(options.schema)
   try {
     if (signal?.aborted) throw abortError(signal)
     const settings = {
       model,
       instructions: options.system,
       messages: [{ role: "user" as const, content: options.content.map(toSdkPart) }],
-      output: Output.object({ schema: options.schema }),
-      maxOutputTokens: options.maxOutputTokens ?? 4096,
-      temperature: 0.4,
+      output: Output.object({ schema: haiku ? haikuSchema(options.schema, looseJson ? "loose" : "strict") : options.schema }),
       // An overloaded model rarely recovers in seconds; the next model is the retry.
       maxRetries: 0,
       timeout: timeoutMs,
       abortSignal: signal,
-      providerOptions: {
-        google: {
-          // Listing copy needs little reasoning; thinking tokens bill as output.
-          thinkingConfig: thinkingConfig(modelId, options.thinkingLevel),
-          mediaResolution: MEDIA_RESOLUTION[options.mediaResolution ?? "medium"],
-        },
-      },
+      // Listing copy needs little reasoning; thinking tokens bill as output.
+      ...modelCallSettings(modelId, {
+        thinkingLevel: options.thinkingLevel,
+        mediaResolution: options.mediaResolution ?? "medium",
+        maxOutputTokens: options.maxOutputTokens ?? 4096,
+        temperature: 0.4,
+        looseJson,
+      }),
     }
     let output: unknown
     let rawUsage: unknown
@@ -205,6 +202,10 @@ async function callOnce<TSchema extends z.ZodType>(
     })
     return { object: output as z.infer<TSchema>, usage }
   } catch (error) {
+    if (haiku && !looseJson && !signal?.aborted && isSchemaTooBig(rootError(error))) {
+      looseHaikuSchemas.add(options.schema)
+      return callOnce(modelId, options, timeoutMs, stream)
+    }
     // A stopped stream was still billed by the provider: log an estimate so the
     // spend cap and margins count it. Nothing was sent when it was stopped first.
     const stopped = Boolean(signal?.aborted && stream && requestSent)
@@ -258,8 +259,10 @@ function readUsage(usage: unknown): CallUsage {
 }
 
 /** Everything that decides the answer, so a cache hit is only ever the same request. */
-const cacheKeyFor = (options: GenerateStructuredOptions<z.ZodType>) =>
+const cacheKeyFor = (options: GenerateStructuredOptions<z.ZodType>, firstModel: string) =>
   resultCacheKey([
+    // Switching the AI in Admin must not keep serving the other one's answers.
+    firstModel,
     options.feature,
     options.sellerId,
     options.tier,
@@ -278,8 +281,8 @@ function schemaShape(schema: z.ZodType): string | null {
   }
 }
 
-const cacheRefFor = (options: GenerateStructuredOptions<z.ZodType>): SharedResultRef => ({
-  key: cacheKeyFor(options),
+const cacheRefFor = (options: GenerateStructuredOptions<z.ZodType>, firstModel: string): SharedResultRef => ({
+  key: cacheKeyFor(options, firstModel),
   sellerId: options.sellerId,
   feature: options.feature,
   shape: schemaShape(options.schema),
@@ -315,14 +318,14 @@ async function run<TSchema extends z.ZodType>(
   options: StreamStructuredOptions<TSchema>,
   stream: boolean,
 ): Promise<StructuredResult<TSchema>> {
-  const cacheRef = options.cacheMs ? cacheRefFor(options) : null
+  const chain = await resolveModelChain(options.tier)
+  const cacheRef = options.cacheMs ? cacheRefFor(options, chain[0]!) : null
   if (cacheRef) {
     const hit = await readSharedResult<{ object: z.infer<TSchema>; modelId: string }>(cacheRef)
     if (hit) return { ...hit, usage: {}, cached: true }
   }
 
   const deadline = Date.now() + (options.budgetMs ?? DEFAULT_BUDGET_MS)
-  const chain = modelChainForTier(options.tier)
   const retryDelay = options.busyRetryDelayMs ?? BUSY_RETRY_DELAY_MS
   // The cheapest model, overloaded: wait once and ask it again before paying for the next one.
   const attempts: Array<{ modelId: string; afterBusyMs?: number }> = chain.map((modelId) => ({ modelId }))

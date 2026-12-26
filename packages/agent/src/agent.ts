@@ -1,7 +1,6 @@
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { generateText, stepCountIs, tool, type LanguageModel, type StepResult, type Tool, type ToolSet } from "ai";
 import { z } from "zod";
-import { aiConfigured, checkDailyCap, costMicroUsd, logAiUsage, modelChainForTier } from "@workspace/ai";
+import { aiConfigured, checkDailyCap, costMicroUsd, isClaudeModel, languageModel, logAiUsage, modelCallSettings, resolveToolModelChain } from "@workspace/ai";
 import { AGENT_LIMITS, agentUserText, sanitizeSellerText, STORE_AGENT_RULES } from "./prompt.lib";
 import type { AgentRuntime, DoneAction, ProposedAction } from "./runtime";
 import { AgentError, type AgentContext, type AnyAgentTool, type Skill, type SkillId } from "./types";
@@ -59,7 +58,7 @@ export type StoreAgentInput = {
 };
 
 export type StoreAgentOptions = {
-  /** Test seam: replaces the Gemini model. */
+  /** Test seam: replaces the real model. */
   model?: (modelId: string) => LanguageModel;
   onEvent?: (event: StoreAgentEvent) => void;
   abortSignal?: AbortSignal;
@@ -83,14 +82,6 @@ export type StoreAgentResult = {
   /** "error": the model failed after something was already done; what was done stands. */
   stoppedBy: "done" | "max_steps" | "spend_cap" | "error";
 };
-
-let provider: ReturnType<typeof createGoogleGenerativeAI> | null = null;
-const gemini = (modelId: string): LanguageModel => {
-  provider ??= createGoogleGenerativeAI({ apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim() || "" });
-  return provider(modelId);
-};
-
-const thinkingConfig = (modelId: string) => (/^gemini-2\./.test(modelId) ? { thinkingBudget: 0 } : { thinkingLevel: "low" });
 
 const abortError = (signal: AbortSignal) =>
   signal.reason instanceof Error && signal.reason.name === "AbortError" ? signal.reason : new DOMException("The operation was aborted.", "AbortError");
@@ -236,7 +227,7 @@ export async function runStoreAgent(runtime: AgentRuntime, ctx: AgentContext, in
     stoppedBy,
   });
 
-  for (const modelId of modelChainForTier("fast")) {
+  for (const modelId of await resolveToolModelChain()) {
     if (signal?.aborted) throw abortError(signal);
     if (spent >= stopMicroUsd || Date.now() > deadline - 8_000) break;
     lastModel = modelId;
@@ -251,7 +242,7 @@ export async function runStoreAgent(runtime: AgentRuntime, ctx: AgentContext, in
     };
     try {
       const result = await generateText({
-        model: options.model ? options.model(modelId) : gemini(modelId),
+        model: options.model ? options.model(modelId) : languageModel(modelId),
         instructions,
         messages: [{ role: "user", content: [{ type: "text", text: userText }] }],
         tools,
@@ -260,11 +251,14 @@ export async function runStoreAgent(runtime: AgentRuntime, ctx: AgentContext, in
         prepareStep: () => ({ activeTools: activeTools() }),
         stopWhen: [stepCountIs(maxSteps), () => spent >= stopMicroUsd, () => Boolean(signal?.aborted)],
         onStepFinish: logStep,
-        maxOutputTokens: STORE_AGENT_LIMITS.maxOutputTokens,
-        temperature: 0.2,
         maxRetries: 0,
         timeout: Math.max(5_000, deadline - Date.now()),
-        providerOptions: { google: { thinkingConfig: thinkingConfig(modelId) } },
+        // Claude refuses its earlier thinking once the tools change, which load_skill does: thinking off there.
+        ...modelCallSettings(modelId, {
+          thinkingLevel: isClaudeModel(modelId) ? "minimal" : "low",
+          temperature: 0.2,
+          maxOutputTokens: STORE_AGENT_LIMITS.maxOutputTokens,
+        }),
         ...(signal && { abortSignal: signal }),
       });
       const unfinished = result.finishReason === "tool-calls";

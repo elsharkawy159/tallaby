@@ -123,6 +123,7 @@ export const ADMIN_AUDIT_ACTIONS = [
   "retry_whatsapp_messages",
   "retry_job",
   "set_job_outbox",
+  "set_ai_model",
   "submit_whatsapp_templates",
   // Admin › Tallaby Souq (0195, F-118h; the action check is a pattern, no migration)
   "souq_hide_product",

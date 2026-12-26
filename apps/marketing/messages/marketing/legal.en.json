@@ -269,7 +269,7 @@
             "Resend: emails. Twilio: WhatsApp messages.",
             "The browser's push service, such as Google Firebase Cloud Messaging on Android and Chrome: phone and browser alerts.",
             "Google Analytics, Meta and Microsoft Clarity: analytics (see Cookies).",
-            "Google Gemini: AI features, such as writing product descriptions. We send only what the feature needs.",
+            "Google Gemini and Anthropic Claude: AI features, such as writing product descriptions. We send only what the feature needs.",
             "Kashier, Paymob and EasyKash: online payments. InstaPay: transfers a seller sets up.",
             "Shipping: Bosta, Egypt Post (through Wassalha) and the other shipping companies a seller connects."
           ],

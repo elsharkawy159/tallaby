@@ -43,6 +43,11 @@ export const PLATFORM_SWITCHES = [
   // "Create my store with AI" on a new seller's dashboard home (F-158). Off until the owner turns it on; test sellers
   // are named in the dashboard's AI_STORE_HOME_SELLERS. A missing row reads as off, so it needs no migration.
   "ai_store_home",
+  // Which AI answers sellers (Admin › AI usage, docs/ai.md §6): both off is Gemini, `ai_claude` is Claude Haiku, and with
+  // `ai_claude_sonnet` too it is Claude Sonnet. Read in packages/ai (choice.ts), which cannot import this list. A missing
+  // row reads as off, so they need no migration.
+  "ai_claude",
+  "ai_claude_sonnet",
 ] as const;
 
 export type PlatformSwitchKey = (typeof PLATFORM_SWITCHES)[number];

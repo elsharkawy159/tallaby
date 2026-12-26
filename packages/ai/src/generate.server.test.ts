@@ -3,10 +3,16 @@ import { APICallError, RetryError } from "ai"
 import { MockLanguageModelV4 } from "ai/test"
 import { simulateReadableStream } from "ai"
 import { z } from "zod"
+import type { AiChoice } from "./choice"
 
 const logs: Array<Record<string, unknown>> = []
 vi.mock("./usage.server", () => ({ logAiUsage: async (row: Record<string, unknown>) => void logs.push(row) }))
-vi.mock("./providers.server", () => ({ google: () => () => { throw new Error("no real model in tests") } }))
+vi.mock("./providers.server", () => ({ languageModel: () => { throw new Error("no real model in tests") } }))
+let choice: AiChoice = "gemini"
+vi.mock("./choice.server", async () => {
+  const { modelChainForTier } = await import("./models")
+  return { resolveModelChain: async (tier: "fast" | "smart") => modelChainForTier(tier, process.env, choice) }
+})
 
 const { aiErrorKind, generateStructured, streamStructured } = await import("./generate.server")
 const { clearResultCache } = await import("./result-cache.server")
@@ -55,6 +61,79 @@ describe("generateStructured", () => {
     clearResultCache()
     delete process.env.AI_MODEL_SMART
     delete process.env.AI_MODEL_FALLBACKS
+    delete process.env.ANTHROPIC_API_KEY
+    choice = "gemini"
+  })
+
+  it("asks the chosen Claude model first and falls back to Gemini when it fails", async () => {
+    process.env.ANTHROPIC_API_KEY = "test"
+    choice = "claude_sonnet"
+    const noCredit = new APICallError({ message: "Your credit balance is too low", url: "", requestBodyValues: {}, statusCode: 400, isRetryable: false })
+    const settings: Array<Record<string, unknown>> = []
+    const out = await generateStructured({
+      ...base,
+      tier: "fast",
+      thinkingLevel: "minimal",
+      model: (id) =>
+        new MockLanguageModelV4({
+          doGenerate: async (call) => {
+            settings.push({ id, temperature: call.temperature, anthropic: call.providerOptions?.anthropic, google: Boolean(call.providerOptions?.google) })
+            if (id === "claude-sonnet-5-6") throw noCredit
+            return result('{"title":"ok"}')
+          },
+        }),
+    })
+    expect(out.modelId).toBe("gemini-3.1-flash-lite")
+    expect(settings).toEqual([
+      { id: "claude-sonnet-5-6", temperature: undefined, anthropic: { structuredOutputMode: "outputFormat", thinking: { type: "adaptive" }, effort: "low" }, google: false },
+      { id: "gemini-3.1-flash-lite", temperature: 0.4, anthropic: undefined, google: true },
+    ])
+    expect(logs).toMatchObject([
+      { status: "error", model: "claude-sonnet-5-6", errorCode: "APICallError_400" },
+      { status: "ok", model: "gemini-3.1-flash-lite" },
+    ])
+  })
+
+  it("asks Haiku again in the loose JSON mode when the schema is too big, and remembers it", async () => {
+    process.env.ANTHROPIC_API_KEY = "test"
+    choice = "claude_haiku"
+    const big = z.object({ title: z.string(), note: z.string().nullable() })
+    const tooBig = new APICallError({ message: "The compiled grammar is too large", url: "", requestBodyValues: {}, statusCode: 400, isRetryable: false })
+    const modes: unknown[] = []
+    const ask = () =>
+      generateStructured({
+        ...base,
+        schema: big,
+        tier: "fast",
+        model: () =>
+          new MockLanguageModelV4({
+            doGenerate: async (call) => {
+              const mode = call.providerOptions?.anthropic?.structuredOutputMode
+              modes.push(mode)
+              if (mode === "outputFormat") throw tooBig
+              return result('{"title":"ok"}')
+            },
+          }),
+      })
+    expect(await ask()).toMatchObject({ modelId: "claude-haiku-5-5", object: { title: "ok", note: null } })
+    await ask()
+    expect(modes).toEqual(["outputFormat", "jsonTool", "jsonTool"])
+    expect(logs).toMatchObject([{ status: "ok" }, { status: "ok" }])
+  })
+
+  it("never serves the other AI's cached answer after a switch", async () => {
+    process.env.ANTHROPIC_API_KEY = "test"
+    const ask = () =>
+      generateStructured({
+        ...base,
+        tier: "fast",
+        cacheMs: 60_000,
+        model: (id) => new MockLanguageModelV4({ doGenerate: result(JSON.stringify({ title: id })) }),
+      })
+    expect((await ask()).object.title).toBe("gemini-3.1-flash-lite")
+    choice = "claude_haiku"
+    expect(await ask()).toMatchObject({ object: { title: "claude-haiku-5-5" }, modelId: "claude-haiku-5-5" })
+    expect(await ask()).toMatchObject({ cached: true, modelId: "claude-haiku-5-5" })
   })
 
   it("returns the parsed object and logs usage with cost", async () => {

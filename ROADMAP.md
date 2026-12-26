@@ -2117,6 +2117,12 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-158e · P1 · deps: F-158b** Switch `ai_store_home` (off) and test sellers.
 - **F-158f · P1 · deps: F-158e, owner** Live test on 5 stores, cost logged; closes F-82l.
 
+### F-162 Claude as a second AI, with a switch in Admin — P2 · Owner request 2026-12-26 · Built 2026-12-26
+
+- **Status: Built, not deployed; no migration.** Internal: sellers see no new screen, so no docs page and no changelog.
+- Admin › AI usage picks Gemini, Claude Haiku or Claude Sonnet for every seller; the other provider is the backup (docs/ai.md §6).
+- **Next (owner):** `ANTHROPIC_API_KEY` on the dashboard and Admin servers, then a comparison on real products. Sonnet needs new point prices before it stays on without free credit.
+
 ### F-159 One central AI agent for the whole dashboard — P1 · Owner request 2026-12-26 · Approved 2026-12-26
 
 **What:** an agent, not a chatbot: one loop (`runStoreAgent`, `packages/agent`) used by Mate, the home, every page and the editor. It loads skills when it needs them, does the work with Undo, and asks first on risky changes. Replaces the "confirm every change" rule (D10–D12). Same design file.
@@ -2503,7 +2509,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-25 | "Redis & BullMQ Integration Plan"; then "Yes you can start phases 0 and continue. Yes BullMQ will run on Redis. No need for daily google sheets export … do the recommendations … don't push to live, just keep things committed" | F-155 | **Built** 2026-12-25 on `main`, not deployed; migration 0219 not applied |
 | 2026-12-25 | "investigate and check our admin project mapping, pages, functionalities, sidebar, design … Fix the analytics page … Fix the admin project top-ups … should disregard my test top-ups from seller@tallaby.com … make a plan to refact our admin project to improve its design, design system, components design, system design … use our reusable components where possible" | F-156 | **In progress** 2026-12-25: fixes F-156a built, not deployed; plan approved ("approved … do what you recommend") |
 | 2026-12-25 | "Website Editor AI Feedback: Make response to be concised, and don't repeat أهلاً بك! ... each time … he should take the action directly and suggest some images from Pexels in the chat (image preview directly) or ask user to upload the image in the chat … not just inform user how to do it but Take the action directly" | F-142 (F-142y) | **Built** 2026-12-25 on `main`, not deployed; no migration |
-| 2026-12-26 | "I need to use my Claude api (free 100$) in Tallaby … talk about costing and if it's gonna be better and if we can make a switcher on admin project to switch anytime" | — (no feature number yet) | Costed 2026-12-26, nothing built; waiting for the owner's go |
+| 2026-12-26 | "I need to use my Claude api (free 100$) in Tallaby … talk about costing and if it's gonna be better and if we can make a switcher on admin project to switch anytime" | F-162 | **Built** 2026-12-26 ("work on integration and switcher"), not deployed; no migration |
 | 2026-12-26 | "create the full storefront using AI input for new users, input to be on dashboard homepage … design system and upload products and categories and shipping, with AI using (Social media profile/Logo/Description/Options) … improving our current tallaby mate to be like an agent instead of just chatbot"; then "we need to build AI agent not just chatbot … one centralized agent and reuse it where ever we need it … ensure that agent can do anything for the seller when asked" | F-158, F-159, F-160 | Approved 2026-12-26 (acts with Undo, asks on risky changes; link plus screenshots now; home first). In progress |
 | 2026-12-26 | "add the pricing plans we have on the page /wallet at the bottom … on choosing a plan … open the payment method gateway with the plan price and activate it directly after paid" | F-161 | Built 2026-12-26, not deployed |
 
@@ -2806,6 +2812,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-158d List of gaps at the end
 - [x] F-158e Switch and test sellers — 2026-12-26 (`ai_store_home` off; `AI_STORE_HOME_SELLERS` on the dashboard)
 - [ ] F-158f Live test
+- [x] F-162 Claude as a second AI, with a switch in Admin — 2026-12-26, not deployed
 - [x] F-159a Direct changes with Undo — 2026-12-26, not deployed
 - [x] F-159b One loop with skills on demand — 2026-12-26, not deployed; no live model run yet
 - [ ] F-159c Mate runs the agent
@@ -3214,6 +3221,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-147h On-page text editing, phone editor — 2026-12-16 (e24810e8, 97fe5614, dd3eeb75), not deployed; open owner decision: Classic announcement bar stacks on phones with animations off (rule 12)
 
 ## 7. Log
+
+### 2026-12-26 — F-162 Claude as a second AI, with a switch in Admin (owner request; no migration; not deployed)
+
+- **Built:** "AI in use" on Admin › AI usage (Gemini, Claude Haiku, Claude Sonnet), logged in the audit log and applied within 30 s. Stored in `platform_switches` (`ai_claude`, `ai_claude_sonnet`); no row is Gemini, so nothing changes until the owner switches.
+- **Backup both ways:** Claude falls back to the whole Gemini chain, and Gemini now ends with Claude Haiku once `ANTHROPIC_API_KEY` is set. The panel says when the backup is the one answering.
+- **Cost:** `gemini-3.6-flash` doubles on 2027-01-01 and the price table now follows it. Live numbers: docs/ai.md §6 and PLAN.md §23.
+- **Privacy page** names Anthropic Claude beside Google Gemini (Arabic and English): it must go live with this.
+- **Deploy:** dashboard, Admin and marketing. Set `ANTHROPIC_API_KEY` on the dashboard and Admin first.
+- **Not checked:** the panel signed in (checked with sample data, 360 and 1440 px, light and dark), photos and PDFs on Claude.
 
 ### 2026-12-26 — F-161a Pay for a plan on the wallet page (owner request; no migration; not deployed)
 

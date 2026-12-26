@@ -1,6 +1,20 @@
 import { Suspense } from "react";
-import { AdminPage, LoadError, PageSkeleton, StatGridSkeleton, UrlTabs, pickTab } from "@/components/admin-ui";
+import {
+  AdminPage,
+  LastChange,
+  LoadError,
+  PageSkeleton,
+  Panel,
+  PanelBody,
+  PanelHeader,
+  StatGridSkeleton,
+  UrlTabs,
+  dateTime,
+  pickTab,
+} from "@/components/admin-ui";
 import { getBillingState } from "@workspace/lib/billing/server";
+import { AiChoicePicker } from "./ai-choice.client";
+import { getAiChoiceState } from "./ai-choice.data";
 import { AiCostEstimateNote, AiFeaturesCard, AiMarginsCard, AiSellersCard, AiUsageKpis } from "./ai-usage.chunks";
 import { AI_USAGE_RANGES, AI_USAGE_RANGE_LABELS, type AiUsageRange } from "./ai-usage.lib";
 import { getAiMargins, getAiUsageOverview } from "./ai-usage.server";
@@ -27,10 +41,46 @@ export default function AiUsagePage({ searchParams }: AiUsagePageProps) {
       title={menuPage("/ai-usage").title}
       description="Every AI call sellers make in the dashboard, with tokens and cost. Blocked calls hit the daily cap and cost nothing."
     >
+      <Suspense fallback={<PageSkeleton kind="form" />}>
+        <AiChoicePanel />
+      </Suspense>
       <Suspense fallback={skeleton}>
         <AiUsageContent searchParams={searchParams} />
       </Suspense>
     </AdminPage>
+  );
+}
+
+/** The switch between Gemini and Claude, and who really answered last. */
+async function AiChoicePanel() {
+  const state = await getAiChoiceState();
+  if (!state) return <LoadError message="The AI in use could not be loaded." />;
+  const { choice, canChange, lastChange, lastAnswer, onBackup } = state;
+  return (
+    <Panel>
+      <PanelHeader
+        title="AI in use"
+        description="The AI behind every seller's AI tools. If it fails, the other one answers. The store assistant uses Haiku when Sonnet is picked, to keep its cost down."
+      />
+      <PanelBody className="gap-3">
+        <AiChoicePicker current={choice} canChange={canChange} />
+        {onBackup && (
+          <p role="status" className="rounded-xl bg-accent-soft px-3.5 py-2.5 text-[13px] text-accent-ink">
+            {choice === "gemini"
+              ? "Claude, the backup, gave the last answer. Gemini may be down or out of quota."
+              : "Gemini, the backup, gave the last answer. Check that ANTHROPIC_API_KEY is set on the dashboard server and that Claude has credit."}
+          </p>
+        )}
+        <div className="space-y-1">
+          {lastAnswer && (
+            <p className="text-xs text-muted-foreground">
+              Last answer: <span className="font-mono">{lastAnswer.model}</span>, {dateTime(lastAnswer.at)}.
+            </p>
+          )}
+          <LastChange change={lastChange} />
+        </div>
+      </PanelBody>
+    </Panel>
   );
 }
 

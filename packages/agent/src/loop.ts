@@ -1,6 +1,5 @@
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { generateText, stepCountIs, tool, type LanguageModel, type StepResult, type Tool, type ToolSet } from "ai";
-import { aiConfigured, checkDailyCap, costMicroUsd, logAiUsage, modelChainForTier } from "@workspace/ai";
+import { aiConfigured, checkDailyCap, costMicroUsd, languageModel, logAiUsage, modelCallSettings, resolveToolModelChain } from "@workspace/ai";
 import { AGENT_LIMITS, agentSystemPrompt, agentUserText } from "./prompt.lib";
 import type { AgentRuntime, ProposedAction } from "./runtime";
 import { AgentError, type AgentContext, type AnyAgentTool, type SkillId } from "./types";
@@ -32,7 +31,7 @@ export type AgentTurnInput = {
 };
 
 export type AgentTurnOptions = {
-  /** Test seam: replaces the Gemini model. */
+  /** Test seam: replaces the real model. */
   model?: (modelId: string) => LanguageModel;
   maxSteps?: number;
   stopMicroUsd?: number;
@@ -59,13 +58,6 @@ export type AgentTurnResult = {
   stoppedBy: "done" | "write_proposed" | "max_steps" | "spend_cap";
 };
 
-let provider: ReturnType<typeof createGoogleGenerativeAI> | null = null;
-/** Same key and kill switch as packages/ai (its provider is not exported); server-only, rule 10. */
-const gemini = (modelId: string): LanguageModel => {
-  provider ??= createGoogleGenerativeAI({ apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim() || "" });
-  return provider(modelId);
-};
-
 export const agentFeature = (skillId: SkillId) => `agent_${skillId}`;
 
 type Usage = { inputTokens?: number; cachedInputTokens?: number; outputTokens?: number };
@@ -76,8 +68,6 @@ function readUsage(usage: unknown): Usage {
   const details = (u.inputTokenDetails ?? {}) as Record<string, unknown>;
   return { inputTokens: num(u.inputTokens), cachedInputTokens: num(details.cacheReadTokens) ?? num(u.cachedInputTokens), outputTokens: num(u.outputTokens) };
 }
-
-const thinkingConfig = (modelId: string) => (/^gemini-2\./.test(modelId) ? { thinkingBudget: 0 } : { thinkingLevel: "minimal" });
 
 function sdkTools(runtime: AgentRuntime, ctx: AgentContext, tools: AnyAgentTool[], reads: string[]): ToolSet {
   const set: Record<string, Tool> = {};
@@ -133,11 +123,11 @@ export async function runAgentTurn(
   let lastError: unknown;
 
   const signal = options.abortSignal;
-  for (const modelId of modelChainForTier("fast")) {
+  for (const modelId of await resolveToolModelChain()) {
     if (signal?.aborted) throw abortError(signal);
     if (spent >= stopMicroUsd || Date.now() > deadline - 8_000) break;
     const reads: string[] = [];
-    const model = options.model ? options.model(modelId) : gemini(modelId);
+    const model = options.model ? options.model(modelId) : languageModel(modelId);
     const started = Date.now();
     let stepStarted = started;
     let spentHere = 0;
@@ -166,11 +156,9 @@ export async function runAgentTurn(
         tools: sdkTools(runtime, ctx, skill.tools, reads),
         stopWhen: [stepCountIs(maxSteps), () => spent + spentHere >= stopMicroUsd],
         onStepFinish: logStep,
-        maxOutputTokens: LOOP_DEFAULTS.maxOutputTokens,
-        temperature: 0.2,
         maxRetries: 0,
         timeout: Math.max(5_000, deadline - Date.now()),
-        providerOptions: { google: { thinkingConfig: thinkingConfig(modelId) } },
+        ...modelCallSettings(modelId, { thinkingLevel: "minimal", temperature: 0.2, maxOutputTokens: LOOP_DEFAULTS.maxOutputTokens }),
         ...(signal && { abortSignal: signal }),
       });
       spent += spentHere;

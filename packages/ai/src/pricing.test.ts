@@ -17,6 +17,18 @@ describe("costMicroUsd", () => {
     expect(costMicroUsd("some-new-model", { inputTokens: 1_000_000 })).toBe(750_000)
   })
 
+  it("prices Claude Haiku and Sonnet", () => {
+    const usage = { inputTokens: 10_000, cachedInputTokens: 0, outputTokens: 1_000 }
+    expect(costMicroUsd("claude-haiku-5-5", usage)).toBe(1000 + 500)
+    expect(costMicroUsd("claude-sonnet-5-6", usage)).toBe(20_000 + 10_000)
+  })
+
+  it("doubles gemini-3.6-flash on 2027-01-01, as Google announced", () => {
+    const usage = { inputTokens: 1_000_000 }
+    expect(costMicroUsd("gemini-3.6-flash", usage, new Date("2026-12-31T23:59:59Z"))).toBe(750_000)
+    expect(costMicroUsd("gemini-3.6-flash", usage, new Date("2027-01-01T00:00:00Z"))).toBe(1_500_000)
+  })
+
   it("ignores missing or invalid counts", () => {
     expect(costMicroUsd("gemini-3.1-flash-lite", { inputTokens: Number.NaN, outputTokens: -5 })).toBe(0)
   })

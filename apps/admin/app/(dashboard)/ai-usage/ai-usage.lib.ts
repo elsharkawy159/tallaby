@@ -1,3 +1,4 @@
+import type { AiChoice } from "@workspace/ai/choice";
 import { aiCreditCost, pointsForCost, POINT_PRICE_USD } from "@workspace/lib/billing/credit-costs";
 import type { AiMarginRow } from "./ai-usage.types";
 
@@ -17,6 +18,21 @@ export const AI_USAGE_RANGE_LABELS: Record<AiUsageRange, string> = {
   "90d": "Last 90 days",
   all: "All time",
 };
+
+export const AI_CHOICE_LABELS: Record<AiChoice, string> = {
+  gemini: "Gemini",
+  claude_haiku: "Claude Haiku",
+  claude_sonnet: "Claude Sonnet",
+};
+
+/** Time for a change to reach every server (30 s), and for calls already running to end. */
+const SWITCH_SETTLE_MS = 2 * 60 * 1000;
+
+/** True when the last answer came from the other provider, and not just because the change is new. */
+export function backupIsAnswering(choice: AiChoice, answeredByClaude: boolean, answeredAt: string, changedAt: string | null): boolean {
+  if (answeredByClaude === (choice !== "gemini")) return false;
+  return changedAt === null || new Date(answeredAt).getTime() > new Date(changedAt).getTime() + SWITCH_SETTLE_MS;
+}
 
 const RANGE_DAYS: Record<AiUsageRange, number | null> = { "7d": 7, "30d": 30, "90d": 90, all: null };
 

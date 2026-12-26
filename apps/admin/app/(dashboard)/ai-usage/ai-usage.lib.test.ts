@@ -9,6 +9,7 @@ import {
   neededPoints,
   pointsRevenueMicro,
   averageCostMicro,
+  backupIsAnswering,
   errorRate,
   formatAiCost,
   formatMicroUsd,
@@ -118,5 +119,21 @@ describe("ai usage lib", () => {
     // Only monthly points: no revenue, a paid margin of 0.
     const [free] = buildMarginRows([{ feature: "f", calls: 1, p50: 1, p90: 1, max: 1, costMicroUsd: 5_000 }], [{ feature: "f", monthlyPoints: 4, purchasedPoints: 0 }]);
     expect(free).toMatchObject({ netPoints: 4, revenueMicroUsd: 0, margin: 0 });
+  });
+});
+
+describe("backupIsAnswering", () => {
+  const changed = "2026-12-26T10:00:00.000Z";
+
+  it("is false while the chosen AI answers", () => {
+    expect(backupIsAnswering("claude_sonnet", true, "2026-12-26T11:00:00.000Z", changed)).toBe(false);
+    expect(backupIsAnswering("gemini", false, "2026-12-26T11:00:00.000Z", null)).toBe(false);
+  });
+
+  it("waits for a change to settle, then says so", () => {
+    expect(backupIsAnswering("claude_haiku", false, "2026-12-26T09:00:00.000Z", changed)).toBe(false);
+    expect(backupIsAnswering("claude_haiku", false, "2026-12-26T10:01:00.000Z", changed)).toBe(false);
+    expect(backupIsAnswering("claude_haiku", false, "2026-12-26T10:05:00.000Z", changed)).toBe(true);
+    expect(backupIsAnswering("gemini", true, "2026-12-26T10:05:00.000Z", null)).toBe(true);
   });
 });

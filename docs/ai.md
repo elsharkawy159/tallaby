@@ -8,7 +8,10 @@ Every AI feature (the product autofill today; field helpers, bulk products, cred
 
 | File | What it does |
 |---|---|
-| `models.ts` | The only place with model ids. `fast` = `gemini-3.1-flash-lite`, then cheap fallbacks, then `AI_MODEL_SMART` (`gemini-3.6-flash`, about 3× the price). |
+| `models.ts` | The only place with model ids. `fast` = the AI chosen in Admin (§6): `gemini-3.1-flash-lite` by default, then cheap fallbacks, then `AI_MODEL_SMART` (`gemini-3.6-flash`, about 3× the price; 6× from 2027-01-01). |
+| `choice.ts`, `choice.server.ts` | The AI chosen in Admin, read from `platform_switches` and kept 30 s. |
+| `call-settings.ts` | The settings each provider takes (thinking, temperature, media, JSON mode). |
+| `haiku-schema.ts` | Fits our answer schemas to Claude Haiku's limits. |
 | `pricing.ts` | Prices per 1M tokens and `costMicroUsd` (integer micro-USD). |
 | `generate.server.ts` | `generateStructured`: one zod-typed call, an `ai_usage_logs` row per attempt (success or failure), the model chain inside one time budget. |
 | `result-cache.server.ts` | The short-lived result cache behind the `cacheMs` option. |
@@ -80,6 +83,29 @@ What keeps it cheap: the code reads the file and every price, stock count and SK
 **Checks on what the model can't be trusted with:** the code rates the category match, and only a strong one can go live (`matchCategory`; on a 24-row test 3 went live, all right, and 11 of 14 correct products became drafts). A name that doesn't look like a product never reaches the model (`looksLikeProductName`), a name the seller gave is never replaced, and a translation that looks taken from another row is held back (`findBorrowedTitles`). None of this adds a model call.
 
 **Credits (F-136):** 1 credit per 5 products AI writes copy for (`BULK_PRODUCTS_PER_CREDIT`), given back only when a whole group fails; PDF reading 1 credit per 2 pages (4 pages a call); rows needing no AI and the mapping cost none. **Daily caps** per Cairo day, in model calls, ×10 on Pro: 100 copy calls (`AI_PRODUCT_BULK_DAILY_LIMIT`, about 1,000 products), 20 mappings (`AI_PRODUCT_BULK_MAP_DAILY_LIMIT`), 40 PDF batches (`AI_PRODUCT_BULK_PDF_DAILY_LIMIT`).
+
+## 6. Gemini or Claude (ROADMAP.md F-162, 2026-12-26)
+
+Admin › AI usage › "AI in use" picks the AI behind every feature: **Gemini** (default), **Claude Haiku** (`claude-haiku-5-5`) or **Claude Sonnet** (`claude-sonnet-5-6`). It applies within 30 s, with no deploy, and is logged in the audit log.
+
+- **Stored** as two `platform_switches` rows, `ai_claude` and `ai_claude_sonnet`. No row means Gemini.
+- **Keys:** `ANTHROPIC_API_KEY` on the dashboard (and on Admin for its own Fill with AI). Without it every choice is Gemini. The Gemini key stays required.
+- **Each backs up the other.** A Claude failure (no credit included) goes on to the whole Gemini chain. Gemini ends with Claude Haiku, unless `AI_MODEL_FALLBACKS` is set. The Admin panel says when the backup is the one answering.
+- **Tool loops** (`runAgentTurn`, `runStoreAgent`) use Haiku for both Claude choices: their dollar stop per turn is set for a cheap model.
+- **Try it locally** with `AI_CHOICE=claude_haiku` in the dashboard's `.env`. A local Admin writes to the live database, so its switch changes every seller. `AI_CHOICE` is ignored in production.
+
+**What Claude needs, all handled in `packages/ai`:** no `temperature`; Sonnet can't turn thinking off (effort `low` instead, with 1,500 more output tokens); Haiku's strict JSON mode takes at most 16 nullable fields and a limited total size. `haiku-schema.ts` makes the nullable fields past 16 optional, and a schema that is still too big (the product autofill) goes as a tool call with a repair step. Claude bills the answer schema as input, so its input counts are higher than Gemini's.
+
+**Measured live, 2026-12-26** (average of 6 calls; every one of the 18 real prompts answered by the chosen model):
+
+| | Gemini | Claude Haiku | Claude Sonnet |
+|---|---|---|---|
+| Product autofill | $0.0021, 4.2 s | $0.0015, 7.4 s | $0.029, 9.0 s |
+| Website edit (add an FAQ) | $0.0015, 1.8 s | $0.0013, 2.4 s | $0.037, 7.8 s |
+
+Haiku fits today's points. **Sonnet doesn't:** a point covers $0.003, so an autofill needs 10 points and a website edit 13. Before leaving Sonnet on after the free credit ends, re-price the features. Photos and PDFs weren't measured on Claude; it bills a photo by its size and ignores `mediaResolution`.
+
+After changing a schema, a model or the AI SDK, run the live check (a few cents a model, about $0.50 with Sonnet): `AI_PROVIDERS_LIVE=1 pnpm --filter dashboard exec vitest run ai-providers.live`.
 
 ## Site agent (ROADMAP.md F-142, 2026-12-13)
 
