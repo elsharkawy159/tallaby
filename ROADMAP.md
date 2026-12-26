@@ -383,6 +383,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 112 | F-143 | Every template as a Liquid theme on one shared kit (header, footer, heroes, collections, products, story, promises, newsletter, content pages), niche packs bound to section settings; pilot `fashion-luxe`, `pure`, `loaf`; then the other ~80 niche templates, the six native Liquid themes and Tallaby Classic | P1 | F-139, F-130 | Owner request 2026-12-13 · Approved · Pilot built, not deployed |
 | 113 | F-144 | Store languages and translations: any language on a storefront, AI translation of the whole store, Store settings › Translations to see and edit every text in every language; spec `docs/superpowers/specs/2026-12-13-store-translations-design.md` | P1 | F-61, F-142 | Owner request 2026-12-13 · Approved |
 | 114 | F-145 | Dashboard structure v2: store-first, task-based sidebar (Orders, Products, Customers, Marketing, Insights, Online store, Apps, Store settings; account block below), settings hub in 4 groups, store id in every store page address, Offers page, one setup path, search that finds every page, one name per thing | P1 | — | Owner request 2026-12-13 · Built 2026-12-13, not deployed |
+| 129 | F-179 | Flagship themes: fewer and premium, each with its own Liquid sections built on a real place of its trade; 25 built, 23 of them replace a weaker theme | P1 | no | Owner request 2026-12-26 · Built, waits for the picture upload |
 
 ---
 
@@ -2151,6 +2152,16 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 **What:** the seller connects their own Instagram; their name, photo and posts become the brand and draft products. Needs Meta App Review and Business Verification (owner to apply). Business and Creator accounts only.
 **Status:** [Planned] 2026-12-26.
 
+### F-179 Flagship themes: fewer, premium, one per trade — P1 · Owner request 2026-12-26
+
+**What:** 25 themes a seller would pay for. Each is built on one real place of its trade (a menu board, supermarket aisles, an open wardrobe, a weight rack), draws its own Liquid sections, and lists the store's own products and categories in them, so "Use template" keeps the design. Method: `.claude/skills/store-templates/references/flagship-themes.md`; reasons, decisions and the list: `docs/superpowers/specs/2026-12-26-flagship-themes.md`; code list: `packages/store-sections/src/templates/flagship.ts`.
+**Status:** Built 2026-12-26, not released: outside `CODE_TEMPLATES`, so no seller sees them. No migration. No changelog until the release.
+
+- **F-179a · P1** The method, the skill and agent updates, the picture, preview and upload tools, the band header and footer, `flagship.test.ts`.
+- **F-179b · P1** 25 themes: food and drink (`shoala`, `rashfa`, `mazag`, `bakkal`, `sukkar`, `sharbat`, `nakhla`), health and sport (`balsam`, `taaqa`, `halaba`), fashion and beauty (`khizana`, `zirr`, `hayta`, `nabda`, `lamaa`, `hamra`, `misk`), home, family and more (`ghurfa`, `raff`, `ghafwa`, `farfasha`, `aleef`, `sikka`, `shabaka`, `dukkan`).
+- **F-179c · P1** Phones: the kit header keeps the wishlist heart on the icon row (it stood alone on a second row in 65 live themes).
+- **F-179d · P1 · deps: owner** Release: upload the pictures (`flagship-upload.mjs`, never overwrites), then add the themes to `CODE_TEMPLATES`, their niche rows and the new niches (juices and drinks, general store), retire what they replace, card shots (and new phone shots of the 65 themes of F-179c), docs, changelog.
+
 ### F-164 Fast store pages, and Google spends its visits on real pages — P1 · Owner request 2026-12-26
 
 **What:** every store and theme sends shoppers much less, and listing pages that are never indexed stop using Google's visits.
@@ -2534,6 +2545,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-26 | "create the full storefront using AI input for new users, input to be on dashboard homepage … design system and upload products and categories and shipping, with AI using (Social media profile/Logo/Description/Options) … improving our current tallaby mate to be like an agent instead of just chatbot"; then "we need to build AI agent not just chatbot … one centralized agent and reuse it where ever we need it … ensure that agent can do anything for the seller when asked" | F-158, F-159, F-160 | Approved 2026-12-26 (acts with Undo, asks on risky changes; link plus screenshots now; home first). In progress |
 | 2026-12-26 | "make 5 themes for digital products and 5 landing pages" (read as landing pages for digital products) | F-163 | Built 2026-12-26, waits for the owner to release |
 | 2026-12-26 | "add the pricing plans we have on the page /wallet at the bottom … on choosing a plan … open the payment method gateway with the plan price and activate it directly after paid" | F-161 | Built 2026-12-26, not deployed |
+| 2026-12-26 | "improving our current themes UI/UX, less themes but premium better than many themes but poor. Make themes for all niches ... We need every seller to find his amazing trendy theme" (compared with themes.shopify.com and eight EasyOrders themes) | F-179 | Built 2026-12-26, waits for the picture upload |
 
 ---
 
@@ -2851,6 +2863,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-163b Five digital store themes — built 2026-12-26, not released
 - [x] F-163c Five digital landing themes — built 2026-12-26, not released
 - [ ] F-163d Release (waits for the owner: picture upload)
+- [x] F-179a Flagship method, skill, tools, test (2026-12-26)
+- [x] F-179b 25 flagship themes (2026-12-26, not released)
+- [x] F-179c Wishlist heart on the phone icon row (2026-12-26, not deployed)
+- [ ] F-179d Release (waits for the owner: picture upload)
 - [x] F-164a Lighter store pages — 2026-12-26, not deployed
 - [x] F-164b Listing pages and Google — 2026-12-26, not deployed
 - [ ] F-164c Cached store pages
@@ -3251,6 +3267,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-147h On-page text editing, phone editor — 2026-12-16 (e24810e8, 97fe5614, dd3eeb75), not deployed; open owner decision: Classic announcement bar stacks on phones with animations off (rule 12)
 
 ## 7. Log
+
+### 2026-12-26 — F-179a–c Flagship themes: 25 built, a new way to build them (owner request; no migration; not released)
+
+- **Why ours looked weak** (103 themes against eight EasyOrders demos and the best Shopify themes, by eye): one skeleton asked for by our own test, white pages, stock scenes used as products (46 themes), and "Use template" dropping the design. About 700 generated photos for 35 niches were never uploaded.
+- **Now:** each theme has its own hero, category menu, cards and one signature section, all fed by the store's records. 15 to 47 demo products each. 485 tests hold colour contrast, both languages, empty stores, no promises, no banned faces and no two themes alike.
+- **Pictures:** made with Codex (cut-outs, 2x2 packshot sheets) or taken from the unused inbox photos; no people, brands or lettering.
+- **Reviewed:** every home at 390 and 1440 px in Arabic and English by the builder, by the lead and by a separate reviewer; the found defects were fixed. Review page (private): https://claude.ai/artifact/9Hwegst5PhQHyBntAugbLT
+- **Not done:** no theme was tried on a real store or in the website editor, and scroll motion was only checked in code. Store previews in the dashboard gallery wait for the release.
+- **Found, not changed:** `preview.test.ts` fails because card shots of the ten F-163 themes are committed before their themes are in the catalogue. Zain and Tajawal load only up to weight 700 on the storefront.
 
 ### 2026-12-26 — F-97c Tutorial videos: voice bank, and T-21, T-26, T-27, T-28 (owner request; no migration)
 

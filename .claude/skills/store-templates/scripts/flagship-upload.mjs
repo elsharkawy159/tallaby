@@ -3,15 +3,14 @@
 //
 //   SUPABASE_SERVICE_ROLE_KEY=... node .claude/skills/store-templates/scripts/flagship-upload.mjs [key,key] [--dry]
 //
-// The files are the WebP pictures flagship-preview.mjs made in <temp>/tallaby-flagship/<key>/assets.
+// The files are the WebP pictures flagship-preview.mjs made in .editions-inbox/18-flagship-webp/<key>/.
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const HOST = fs.readFileSync(path.join(ROOT, "packages/store-sections/src/templates/editions/media.ts"), "utf8").match(/EDITION_MEDIA_HOST = "([^"]+)"/)[1];
-const OUT = path.join(os.tmpdir(), "tallaby-flagship");
+const OUT = path.join(ROOT, ".editions-inbox/18-flagship-webp");
 const dry = process.argv.includes("--dry");
 const only = process.argv.slice(2).find((arg) => !arg.startsWith("--"))?.split(",");
 // eslint-disable-next-line turbo/no-undeclared-env-vars -- local tool, given on the command line
@@ -20,7 +19,7 @@ if (!dry && !token) throw new Error("Set SUPABASE_SERVICE_ROLE_KEY, or pass --dr
 
 let sent = 0;
 for (const key of only ?? fs.readdirSync(OUT)) {
-  const folder = path.join(OUT, key, "assets");
+  const folder = path.join(OUT, key);
   if (!fs.existsSync(folder)) continue;
   for (const file of fs.readdirSync(folder).filter((name) => name.endsWith(".webp"))) {
     const target = `library-media/editions/${key}/${file}`;

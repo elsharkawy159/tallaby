@@ -4,7 +4,7 @@
 //     node .claude/skills/store-templates/scripts/flagship-preview.mjs <key> [home,about,contact,faq] [--from <inbox folder>=slug,slug:newName]
 //
 // 1. --from copies checked photos of another inbox folder into .editions-inbox/18-flagship/<key>/.
-// 2. Every PNG there becomes a WebP (cut-outs trimmed, their alpha cleaned) in <temp>/tallaby-flagship/<key>/assets.
+// 2. Every PNG there becomes a WebP (cut-outs trimmed, their alpha cleaned) in .editions-inbox/18-flagship-webp/<key>/.
 // 3. The pages are drawn as files with the store's own renderer (scripts/liquid-template-preview.pages.tsx).
 // 4. ar and en at 1440 and 390 px are shot; it prints sideways overflow, broken photos and tap targets under 44 px.
 // Look at <temp>/tallaby-flagship/<key>/home.jpg (computer and phone side by side), then at the full-size PNGs.
@@ -32,9 +32,12 @@ const executablePath = process.env.CHROME_PATH || "C:/Program Files/Google/Chrom
 const INBOX = path.join(ROOT, ".editions-inbox");
 const photos = path.join(INBOX, "18-flagship", key);
 const out = path.join(os.tmpdir(), "tallaby-flagship", key);
+/** The upload-ready WebP pictures, kept beside the originals (git-ignored); flagship-upload.mjs sends them. */
+const ready = path.join(INBOX, "18-flagship-webp", key);
 const assets = path.join(out, "assets");
 fs.mkdirSync(photos, { recursive: true });
-fs.mkdirSync(assets, { recursive: true });
+fs.mkdirSync(ready, { recursive: true });
+fs.rmSync(assets, { recursive: true, force: true });
 
 for (const item of from) {
   const [folder, list] = item.split("=");
@@ -60,12 +63,15 @@ async function packshot(file) {
 }
 for (const file of fs.readdirSync(photos).filter((name) => name.endsWith(".png"))) {
   const source = path.join(photos, file);
-  const target = path.join(assets, file.replace(/\.png$/, ".webp"));
+  const target = path.join(ready, file.replace(/\.png$/, ".webp"));
   if (fs.existsSync(target) && fs.statSync(target).mtimeMs > fs.statSync(source).mtimeMs) continue;
   if (file.startsWith("cut-")) await sharp(await cutout(source)).resize({ width: 1300, height: 1500, fit: "inside", withoutEnlargement: true }).webp({ quality: 84, alphaQuality: 90 }).toFile(target);
   else if (file.startsWith("scene-")) await sharp(source).resize({ width: 1800, withoutEnlargement: true }).webp({ quality: 80 }).toFile(target);
   else await sharp(await packshot(source)).resize({ width: 1000, withoutEnlargement: true }).webp({ quality: 82 }).toFile(target);
 }
+
+for (const file of fs.readdirSync(ready)) if (!fs.existsSync(path.join(photos, file.replace(/.webp$/, ".png")))) fs.rmSync(path.join(ready, file));
+fs.cpSync(ready, assets, { recursive: true });
 
 const vitest = path.join(path.dirname(require.resolve("vitest/package.json")), "vitest.mjs");
 const drawn = spawnSync(process.execPath, [vitest, "run", "--config", "scripts/liquid-template-preview.vitest.config.ts"], {

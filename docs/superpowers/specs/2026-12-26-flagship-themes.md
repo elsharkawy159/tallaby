@@ -38,17 +38,35 @@ EasyOrders wins on density and appetite, Shopify's best on art direction. Ours w
 | `taaqa` | Supplements | Gym rack: huge letters, plates | `nada` |
 | `sukkar` | Cakes and chocolate | Cake window: stands, scallops | `roast` |
 | `sharbat` | Oriental sweets | Round copper trays, star pattern | `halawa` |
-| `nakhla` | Dates and nuts | Open sacks sold by weight | `grocery-luxe` |
+| `nakhla` | Dates and nuts | Open sacks and bins at a market | `grocery-luxe` |
 | `aleef` | Pet shop | One door per animal | `grocery-warm` |
-| `farfasha` | Toys | Building blocks | `farha` |
-| `sikka` | Car accessories | Night road, lane lines | `garage` |
-| `dukkan` | General store, market | Department store directory | none (new) |
-| `misk` | Perfume | Dark boutique, light through glass | `perfumes-bold` |
-| `shabaka` | Mobiles and electronics | Spec sheet, device grid | `techhub` |
+| `farfasha` | Toys | Building blocks, a toy train | `farha` |
+| `sikka` | Car accessories | Night road with a product at each stop | `garage` |
+| `dukkan` | General store, market (new) | Department store directory | none |
+| `misk` | Perfume | Dark boutique, one lamp | `perfumes-bold` |
+| `shabaka` | Mobiles and electronics | Drafting sheet, measured devices | `techhub` |
+| `khizana` | Dresses, women's fashion | Open wardrobe, dresses on a rail | `fashion-luxe` |
+| `zirr` | Menswear | Tailor's table, pile of shirts | `zay` |
+| `hayta` | T-shirts, hoodies | Posters on a street wall | `streetwear` |
+| `nabda` | Sneakers | Wall of shoe boxes | `sports-bold` |
+| `lamaa` | Jewelry | Velvet tray, cut gems | `zahra` |
+| `hamra` | Makeup | Open palette, smears | `beauty-bold` |
+| `ghurfa` | Furniture | Painted rooms, floor plan | `furniture-luxe` |
+| `raff` | Books and stationery | Bookshop table | `hekaya` |
+| `ghafwa` | Baby essentials | Night sky over a cot | `bambino` |
+| `halaba` | Sports and gym | Pitch and line-up | `core` |
 
-Bakery (`loaf`), flowers (`yasmin`), skincare (`pure`, `ghasool`), jewelry, watches and the fashion alternates have good pictures and their own character, so they stay.
+All 25 were built on 2026-12-26. `packages/store-sections/src/templates/flagship.ts` is the list the code reads.
+
+Bakery (`loaf`), flowers (`yasmin`), skincare (`pure`, `ghasool`), gold, watches and the fashion alternates have good pictures and their own character, so they stay.
 
 ## 4. Release (owner)
 
 1. Upload: `node .claude/skills/store-templates/scripts/flagship-upload.mjs` (never overwrites).
 2. A follow-up change adds the themes to `CODE_TEMPLATES`, their niche rows and new niches, retires what they replace, shoots the cards and writes the docs and the changelog.
+
+## 5. Next, after the release
+
+- Weak themes with no flagship yet: `safar` (travel bags), `botanica` (hair care), `shasha` (small appliances), `beity` (kitchen appliances), `gifts-warm`, `gifts-luxe`, `fokhar` (handmade), `doodle`, `kids-bold` (stationery, school), `koora`, `stride`, `darraga`, `basecamp`, `yoga` (sports), `garagy`, `tyre`, `moto`, `zeina`, `kahraba` (auto), `beauty-luxe` (medical), `sabaha`, `kids-warm` (pets). Either a flagship each, or fewer themes that serve two close niches (the owner decides).
+- Heading weights: Zain and Tajawal load only up to 700 on the storefront.
+- More shirts for `zirr` and more hoodie shapes for `hayta` (Codex was at its limit).

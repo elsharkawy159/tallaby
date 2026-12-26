@@ -1,6 +1,6 @@
 # Flagship themes
 
-The way every new theme is made since 2026-12-26 (owner: "less themes but premium, better than many themes but poor", "it's okay to make themes unique and customized using Liquid"; ROADMAP F-179). It replaces the skeleton of `testThemeHome` (hero, categories, library grid, newsletter) for these themes only. First one to copy: `templates/shoala/`.
+The way every new theme is made since 2026-12-26 (owner: "less themes but premium, better than many themes but poor", "it's okay to make themes unique and customized using Liquid"; ROADMAP F-179). It replaces the skeleton of `testThemeHome` (hero, categories, library grid, newsletter) for these themes only. Learn the plumbing from `templates/shoala/`, and the level from `bakkal`, `khizana`, `sikka` and `raff`.
 
 ## Why the older themes looked weak
 
@@ -50,7 +50,7 @@ templates/<key>/
 - Colours come from tokens: `--sf-brand` (primary), `--sf-brand-ink`, `--sf-ink`, `--sf-paper`, `--sf-shelf` (secondary), `--sf-sun` (accent), `--sf-muted`. A seller who changes a colour changes the theme.
 - The section whose list follows the seller's journey is placed as `products` and has `items` and `link`. Others keep their own list.
 - Text in markup must be a setting, or `tr(ar, en)` for a label that is true for every store.
-- **Cut-outs:** `mix-blend-mode: multiply` (`CUTOUT`) makes a white packshot sit on any **light** colour. The card needs `isolation: isolate` and its own background. On dark colours give the photo a white plate.
+- **Cut-outs:** `mix-blend-mode: multiply` (`CUTOUT`) makes a white packshot sit on any **light** colour. The card needs `isolation: isolate` and its own background. On dark colours, and on **any saturated colour when the product's own colour matters** (makeup, clothes, shoes, food), give the photo a white or near-white plate: multiply turned pink lipstick orange and black shoes olive.
 - Watch `scroll-snap` rails: `li` needs a fixed `flex-basis`, the rail needs `scroll-padding-inline`.
 
 ## Pictures
@@ -77,6 +77,8 @@ Made with Codex (`scripts/flagship-art.mjs`, one at a time, about a minute each;
 node .claude/skills/store-templates/scripts/flagship-preview.mjs <key> [home,about]   # draws the pages, shoots 390 and 1440 px in ar and en
 npx vitest run src/templates/flagship.test.ts                                        # from packages/store-sections
 ```
+
+Before a theme is done, a second pair of eyes checks it (`niche-template-qa`, in both languages). What it found most in the first 25: the hero shows one product and sells another; Arabic tails and dots hidden under a cut-out (Arabic needs less overlap than English); a big English word cut on a phone; the same products twice in a row of sections; words that promise ("today", "cooked to order") or that only Egyptians say.
 
 Then **look at the pictures** at reading size, both languages, and answer: would a seller of this trade choose it over a paid theme? Is any band empty or grey? Do two sections look the same? Is every photo right for its name? Fix until yes.
 
