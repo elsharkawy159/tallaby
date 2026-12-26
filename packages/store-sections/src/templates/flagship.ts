@@ -8,6 +8,7 @@ import { L } from "../designs/_kit";
 import { ALEEF } from "./aleef";
 import { BAKKAL } from "./bakkal";
 import { BALSAM } from "./balsam";
+import { DUKKAN } from "./dukkan";
 import { MAZAG } from "./mazag";
 import { RASHFA } from "./rashfa";
 import { SHOALA } from "./shoala";
@@ -35,4 +36,5 @@ export const FLAGSHIP_THEMES: readonly FlagshipTheme[] = [
   { theme: SUKKAR, niche: "chocolate-cakes", replaces: "roast" },
   { theme: ALEEF, niche: "pet-food", replaces: "grocery-warm" },
   { theme: SIKKA, niche: "car-accessories", replaces: "garage" },
+  { theme: DUKKAN, niche: "general-market", newNiche: { industry: "home", name: L("متجر عام", "General store") } },
 ];
