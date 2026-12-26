@@ -398,8 +398,8 @@ The paths come from the dashboard routes in `apps/dashboard/app/[locale]/(main)`
 | T-30 | Show recent sales in your store    | `/stores/[storeId]/settings/sales-popup` | Turn it on → choose the timing → the pop-up on the store         | draft (made 2026-12-26; not listened to yet) |
 | T-31 | Connect Meta Pixel                 | `/stores/[storeId]/apps` › Meta Pixel    | Open the app → paste the ID → connected                          | draft (made 2026-12-26; not listened to yet) |
 | T-32 | Product catalog for ads            | `/marketing/catalog`                     | Copy the feed link → where to paste it                           | draft (made 2026-12-26; not listened to yet) |
-| T-33 | Reviews and customer questions     | `/reviews`                               | Reply to a question → approve a review                           | voice ready |
-| T-34 | Earn by inviting sellers           | `/earn`                                  | Copy your link → follow your earnings                            | voice ready |
+| T-33 | Reviews and customer questions     | `/reviews`                               | Reply to a question → approve a review                           | draft (made 2026-12-26; not listened to yet) |
+| T-34 | Earn by inviting sellers           | `/earn`                                  | Copy your link → follow your earnings                            | draft (made 2026-12-26; not listened to yet) |
 
 ### Wave 5 — website
 
@@ -413,16 +413,16 @@ The paths come from the dashboard routes in `apps/dashboard/app/[locale]/(main)`
 | T-40 | Forms and their replies           | `/stores/[storeId]/website/forms`               | Create a form → add it to a page → read the replies         | draft (made 2026-12-26; not listened to yet) |
 | T-41 | Your photo library                | `/stores/[storeId]/website/media`               | Upload → use a photo in the editor                          | draft (made 2026-12-26; not listened to yet) |
 | T-42 | Social media links                | `/stores/[storeId]/website/social`              | Add the links → they show in the footer                     | draft (made 2026-12-26; not listened to yet) |
-| T-43 | Your store as an app              | `/stores/[storeId]/settings/app`                | Set the name and icon → the install button on the store     | voice ready |
+| T-43 | Your store as an app              | `/stores/[storeId]/settings/app`                | Set the name and icon → the install button on the store     | draft (made 2026-12-26; not listened to yet) |
 | T-44 | Request a custom theme            | `/stores/[storeId]/website/templates` (request) | Describe the design → add photos → send                     | todo   |
 
 ### Wave 6 — account and money
 
 | ID   | Video (the task)           | Dashboard path                               | Steps to show                                     | Status |
 | ---- | -------------------------- | -------------------------------------------- | ------------------------------------------------- | ------ |
-| T-45 | Open another store         | `/stores`                                    | New store → name and link → switch between stores | voice ready |
+| T-45 | Open another store         | `/stores`                                    | New store → name and link → switch between stores | draft (made 2026-12-26; not listened to yet) |
 | T-46 | Build a store with AI      | `/ai-builder`                                | Describe the store → the builder works → publish  | todo   |
-| T-47 | Your plan and usage        | `/settings/plan`                             | Read the plan → usage → upgrade                   | voice ready |
+| T-47 | Your plan and usage        | `/settings/plan`                             | Read the plan → usage → upgrade                   | draft (made 2026-12-26; not listened to yet) |
 | T-48 | Reports                    | `/reports`                                   | Choose the period → read sales and best sellers   | voice ready |
 | T-49 | Store visits               | `/stores/[storeId]/analytics`                | Open Analytics → read the visits                  | voice ready |
 | T-50 | Order alerts on your phone | dashboard header (install and notifications) | Install the dashboard as an app → turn alerts on  | voice ready |
@@ -499,3 +499,4 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | 2026-12-26 | T-33 … T-36, T-39 … T-41, T-43, T-45, T-47, T-71, T-75 … T-77, T-82, T-84 | Second check: every unbuilt script followed step by step on a phone. 19 sentences re-recorded and spliced in for these 16 (take 1 in `takes.json`), not listened to yet |
 | 2026-12-26 | T-35, T-36, T-39, T-41, T-83 | Rendered; frames reviewed, and the endings of all 39 videos made since batch 3; voices not listened to. T-36 (38.9 s) and T-39 (38.4 s) are over the 28-35 s target: five long steps each |
 | 2026-12-26 | T-40, T-76, T-77, T-81 | Rendered; frames reviewed, voices not listened to. T-40 is 38.8 s (five long steps). T-36 and T-83 show the new section library: check them if `liquid_library` is off |
+| 2026-12-26 | T-33, T-34, T-43, T-45, T-47 | Rendered; frames reviewed, voices not listened to. T-34, T-45 and T-47 show prices and limits (listed in each video.md): re-make them if those change |
