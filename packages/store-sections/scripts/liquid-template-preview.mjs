@@ -1,4 +1,4 @@
-// From store-sections: node scripts/liquid-template-preview.mjs <yasmin|noura|dafa|mihna|khodra> <output directory>
+// From store-sections: node scripts/liquid-template-preview.mjs <yasmin|noura|dafa|mihna|khodra|a digital theme> <output directory>
 /* eslint turbo/no-undeclared-env-vars: ["warn", { allowList: ["PLAYWRIGHT_DIR", "LOCALAPPDATA", "CHROME_PATH"] }] -- standalone local tool */
 import { spawnSync } from "node:child_process";
 import process from "node:process";
@@ -11,6 +11,11 @@ const pkg = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repo = fs.realpathSync(path.resolve(pkg, "../.."));
 const require = createRequire(import.meta.url);
 const folders = new Map([["yasmin", "flowers-bouquets"], ["noura", "womens-tops"], ["dafa", "winter-wear"], ["mihna", "uniforms-scrubs"], ["khodra", "khodra"]]);
+// Digital products (ROADMAP F-161): drawn covers, already WebP.
+const DIGITAL_LANDINGS = ["manhaj", "hamish", "molsaq", "roznama", "sada"];
+const digital = new Map([["sabbora", "online-courses"], ["warraq", "ebooks"], ["mastara", "design-templates"], ["ajenda", "planners-printables"], ["naghma", "audio-files"], ...DIGITAL_LANDINGS.map(key => [key, `landing-${key}`])]);
+for (const [key, folder] of digital) folders.set(key, folder);
+const landings = new Set(["khodra", ...DIGITAL_LANDINGS]);
 // Keep the original, single-directory Yasmin invocation working.
 const args = process.argv.slice(2);
 const [key, directory] = args.length === 1 && !folders.has(args[0]) ? ["yasmin", args[0]] : args;
@@ -28,7 +33,8 @@ console.log("Preview directory:", out);
 const assets = path.join(out, "assets");
 fs.mkdirSync(assets);
 const sharp = createRequire(path.join(repo, "apps/ecommerce/package.json"))("sharp");
-const inbox = path.join(repo, ".editions-inbox", key === "khodra" ? "15-landing" : "14-wave-14-new-niches", folders.get(key));
+const inbox = path.join(repo, ".editions-inbox", digital.has(key) ? "17-digital" : key === "khodra" ? "15-landing" : "14-wave-14-new-niches", folders.get(key));
+for (const file of digital.has(key) ? fs.readdirSync(inbox).filter(f => f.endsWith(".webp")) : []) fs.copyFileSync(path.join(inbox, file), path.join(assets, file));
 for (const file of fs.readdirSync(inbox).filter(f => f.endsWith(".png"))) {
   await sharp(path.join(inbox, file)).resize({ width: 1800, withoutEnlargement: true }).webp({ quality: 88 }).toFile(path.join(assets, path.basename(file, ".png") + ".webp"));
 }
@@ -50,7 +56,7 @@ try {
     for (const width of slug === "home" ? [360, 390, 768, 1024, 1280, 1440, 1920] : [360, 390, 1440]) {
       await page.setViewportSize({ width, height: width >= 1024 ? 960 : 844 });
       await page.goto(pathToFileURL(path.join(out, `${slug}.${locale}.html`)).href);
-      await page.evaluate(async (landingHome) => {
+      await page.evaluate(async ({ landingHome, key }) => {
         await document.fonts.ready;
         const shown = [...document.images].filter(img => img.getClientRects().length);
         for (const img of shown) img.loading = "eager";
@@ -61,16 +67,20 @@ try {
           const anchor = document.querySelector("#buy");
           if (!anchor || !document.querySelector('a[href="#buy"]')) throw new Error("Missing buy panel or closing link");
           if (innerWidth === 390) {
-            const hero = document.querySelector('[data-section-id="khodra-hero"]');
+            const hero = document.querySelector(`[data-section-id="${key}-hero"]`);
             const firstScreen = [hero?.querySelector("h1"), hero?.querySelector('[data-tl-action="buy-now"]'), ...shown.filter(img => hero?.contains(img))];
             if (firstScreen.length < 3 || firstScreen.some(el => !el || el.getBoundingClientRect().bottom > innerHeight)) throw new Error("Hero purchase controls or photo below fold");
           }
         }
         for (const target of document.querySelectorAll("[data-node-id^=code-] :is(a,button,summary)")) {
+          // A platform control (search) whose tap area is a pseudo-element over its whole box.
+          if (target.classList.contains("before:inset-0")) continue;
+          // The kit header and footer are shared by every kit theme; their links are not this theme's to size.
+          if (target.closest('[data-section-id$="-header"], [data-section-id$="-footer"]')) continue;
           const rect = target.getBoundingClientRect();
           if (rect.width && rect.height && (rect.width < 44 || rect.height < 44)) throw new Error("Small touch target: " + target.outerHTML.slice(0, 180));
         }
-      }, key === "khodra" && slug === "home");
+      }, { landingHome: landings.has(key) && slug === "home", key });
       if (slug === "home" ? [390, 1024, 1440, 1920].includes(width) : locale === "ar" && width !== 360) {
         await page.screenshot({ fullPage: true, path: path.join(out, `${slug}.${locale}.${width}.png`) });
       }

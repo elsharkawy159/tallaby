@@ -1,6 +1,8 @@
 # Landing themes (one-product pages)
 
-A **landing theme** is a whole template whose home page sells **one hero product**, top to bottom, like a brand's single-product site. It is a template like any other (header, footer, home, about, contact, FAQ, product page), written in **Liquid** like `yasmin`, `noura`, `dafa` and `mihna` (ROADMAP F-130/F-131), and built by the same pipeline: photos and first build by Codex, review by Claude.
+A **landing theme** is a whole template whose home page sells **one hero product**, top to bottom, like a brand's single-product site. **New landing themes are kit themes (ROADMAP F-161, 2026-12-26):** `defineTheme` with the shared sections `landing-hero`, `landing-buy`, `landing-reviews` and `landing-closing` (`kit/sections`), and the kit's own `image-rows`, `features`, `faq`, `text-marquee`, `rich-text` and `newsletter` between them; a theme picks layouts, tones, order, tokens and copy, and never forks a section. Copy a digital one (`templates/manhaj/`, built with `_digital-landing.ts`), not `khodra/`, which stays as the hand-written first one.
+
+It is a template like any other (header, footer, home, about, contact, FAQ, product page), written in **Liquid** like `yasmin`, `noura`, `dafa` and `mihna` (ROADMAP F-130/F-131), and built by the same pipeline: photos and first build by Codex, review by Claude.
 
 Owner decisions (2026-12-05, ROADMAP F-132):
 
@@ -31,7 +33,7 @@ Rules for the order:
 - Hero first, buy panel by the middle of the page, closing call last (before the newsletter).
 - Every button on the page does one of three things: `buy-now`, `add-to-cart`, or a link to `#buy` (the buy panel's id) or the product page. No other destinations above the FAQ.
 - A theme passes `testLiquidTemplate(THEME, { landing: true, homeEssentials: ["hero", "buy"] })` (`templates/_liquid.test-lib.ts`): on a landing home it expects one `add-to-cart` and two `buy-now` (hero and buy panel), and no category names. Need another exception? Add it behind `landing` in the same change and log it; never weaken the store-theme checks.
-- Labels say what a field is ("Card 1 title"), never repeat its default text; colours come from the theme tokens (`--sf-ink`, `--sf-paper`, `--sf-shelf`, `--sf-sun` for buy buttons, `--sf-max-width`), so the seller's colours apply. Reference build: `templates/khodra/`.
+- Labels say what a field is ("Card 1 title"), never repeat its default text; colours come from the theme tokens (`--sf-ink`, `--sf-paper`, `--sf-shelf`, `--sf-sun` for buy buttons in `khodra`, `--sf-brand` in the kit's landing sections, `--sf-max-width`), so the seller's colours apply. Reference build: `templates/khodra/`.
 - About, contact and FAQ pages: same as the store themes (short, true for any store).
 
 ## 2. The demo store
@@ -63,7 +65,7 @@ Everything in `design-system.md` and the "Quality bar" of `SKILL.md` holds, plus
 - Big, bold type is the point: the h1 and the closing headline may go to 7–9 vw on desktop, never past one line per word on 360 px phones.
 - Product photos: packshots on white, the same frame everywhere (`productStage`). Scenes: the product in a setting, no people, faces, hands or body parts, no logos, no lettering on packs (plain coloured packs, no brand words).
 - Motion: the hero's one moment and the trait strip only.
-- RTL: every section checked in Arabic; tables and ticks mirror.
+- RTL: every section checked in Arabic; tables and ticks mirror. Two traps: a "·" between Arabic digits reads as the digit ٠ (write "★ ٤٫٨ من ٥ (٣٢٠ متعلّمًا)"), and "1080 × 1920" turns round in Arabic text unless it is isolated (`\u2066…\u2069`, or `direction: ltr; unicode-bidi: isolate`).
 
 ## 5. Liquid how-to
 
