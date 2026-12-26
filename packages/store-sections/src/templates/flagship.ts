@@ -5,6 +5,7 @@
  */
 import type { Localized } from "../core/types";
 import { L } from "../designs/_kit";
+import { BAKKAL } from "./bakkal";
 import { MAZAG } from "./mazag";
 import { RASHFA } from "./rashfa";
 import { SHOALA } from "./shoala";
@@ -23,4 +24,5 @@ export const FLAGSHIP_THEMES: readonly FlagshipTheme[] = [
   { theme: SHOALA, niche: "fast-food", replaces: "sizzle" },
   { theme: RASHFA, niche: "juices-drinks", newNiche: { industry: "food", name: L("عصائر ومشروبات", "Juices & drinks") } },
   { theme: MAZAG, niche: "coffee-beans", replaces: "bunn" },
+  { theme: BAKKAL, niche: "grocery", replaces: "souq" },
 ];
