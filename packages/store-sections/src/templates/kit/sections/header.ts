@@ -41,6 +41,7 @@ ${linkLoop("hd__link")}
 {%- if s.show_app -%}${element("app_button")}{%- endif -%}
 </div>
 <div class="hd__tools">
+{%- if s.show_wishlist -%}<a class="hd__icon hd__wish" href="{{ home }}profile/wishlist" aria-label="${tr("المفضلة", "Wishlist")}">${ICON_HEART}</a>{%- endif -%}
 {%- if s.show_search -%}${element("search")}{%- endif -%}
 <a class="hd__icon hd__cart" href="{{ routes.cart_url }}" aria-label="${tr("السلة", "Cart")}">${ICON_BAG}<span class="hd__count" data-tl-cart-count></span></a>
 <details class="hd__burger"><summary aria-label="${tr("القائمة", "Menu")}"><span class="hd__open">${ICON_MENU}</span><span class="hd__close">${ICON_CLOSE}</span><span class="hd__burger-label">${tr("القائمة", "Menu")}</span></summary>
@@ -66,7 +67,10 @@ const CSS = (variant: HeaderVariant): string => `${BASE_CSS}
 .hd__name { max-inline-size: 100%; font-family: var(--sf-font-heading); font-size: clamp(20px, 2.2vw, 28px); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .hd__logo { block-size: 38px; inline-size: auto; max-inline-size: 100%; object-fit: contain; }
 .hd__nav { grid-area: nav; display: none; }
-.hd__util { grid-area: util; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding-block-end: 6px; }
+.hd__util { grid-area: util; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+/* On a phone the heart sits with the other icons: alone on a second row it would cost the page 50 px. */
+@media (max-width: 599px) { .hd__util > .hd__icon { display: none; } }
+@media (min-width: 600px) { .hd__tools > .hd__wish { display: none; } }
 .hd__util:empty { display: none; }
 .hd__tools { grid-area: tools; display: flex; align-items: center; gap: 2px; }
 .hd__el { min-block-size: 44px; }
