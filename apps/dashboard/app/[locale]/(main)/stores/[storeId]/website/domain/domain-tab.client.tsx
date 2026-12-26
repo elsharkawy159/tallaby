@@ -7,6 +7,8 @@ import { storeHostname } from "@workspace/lib/storefront";
 import { EmptyState, IconTile, Note, Row, Rows, SectionCard, Tag } from "@/components/seller-ui";
 import type { CustomDomainView } from "@/actions/custom-domain";
 import { CustomDomainCard } from "./custom-domain-card.client";
+import type { DomainBuyingState } from "@workspace/lib/domains/server";
+import { DomainBuyCard } from "./domain-buy-card.client";
 import { DomainBuyGuide } from "./domain-buy-guide.client";
 import { StoreAddressCard } from "./store-address-card.client";
 
@@ -21,12 +23,14 @@ export function DomainTab({
   liveDomain,
   redirects,
   primaryStore,
+  buying,
 }: {
   store: { id: string; subdomain: string; isPrimary: boolean; readOnly: boolean };
   customDomain: CustomDomainView | null;
   liveDomain: string | null;
   redirects: { subdomain: string; createdAt: string }[];
   primaryStore: { id: string; name: string } | null;
+  buying: DomainBuyingState | null;
 }) {
   const t = useTranslations("domainSeo.domain");
   const format = useFormatter();
@@ -41,6 +45,9 @@ export function DomainTab({
 
       {store.isPrimary ? (
         <>
+          {buying?.available && (
+            <DomainBuyCard storeId={store.id} state={buying} hasDomain={Boolean(customDomain)} readOnly={store.readOnly} />
+          )}
           <CustomDomainCard storeId={store.id} initial={customDomain} readOnly={store.readOnly} />
           <DomainBuyGuide hasDomain={Boolean(customDomain)} />
         </>

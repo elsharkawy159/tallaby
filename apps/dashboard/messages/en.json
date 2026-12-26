@@ -8215,6 +8215,92 @@
   },
   "domainSeo": {
     "domain": {
+      "purchase": {
+        "title": "Buy a domain",
+        "description": "Search for a name, pay from your wallet, and we connect it to your store for you.",
+        "searchPlaceholder": "yourstore.com",
+        "search": "Search",
+        "resultsLabel": "Domains you can buy",
+        "noResults": "No names found. Try another word.",
+        "taken": "Taken",
+        "renewsAt": "Renews at {amount} a year",
+        "perYear": "{amount} / year",
+        "continue": "Buy {domain}",
+        "refunded": "We couldn't buy {domain} ({reason}). We put {amount} back in your wallet.",
+        "ownedNotConnected": "You own {domain}. It isn't connected to this store now.",
+        "topUp": "Top up your wallet",
+        "reasons": {
+          "taken": "someone else took it",
+          "price_changed": "its price changed",
+          "unavailable": "it can't be sold",
+          "legal": "it can't be sold",
+          "other": "name.com refused it"
+        },
+        "errors": {
+          "disabled": "Buying domains isn't open yet.",
+          "invalid": "Type a name with letters and numbers.",
+          "rate_limited": "Too many searches. Wait a minute and try again.",
+          "unreachable": "We can't reach the domain shop now. Try again soon.",
+          "unauthorized": "You can't buy a domain for this store.",
+          "primaryOnly": "Domains can be bought for your main store only.",
+          "notApproved": "Your account must be approved first.",
+          "invalid_domain": "This name can't be bought here.",
+          "invalid_contact": "Check the owner details.",
+          "agreement": "Tick the box to accept the agreement.",
+          "has_domain": "Your store already has a domain.",
+          "busy": "You already have a domain order in progress.",
+          "limit": "You bought 3 domains this month. Try again later.",
+          "unavailable": "This name was just taken. Pick another one.",
+          "price_changed": "The price changed. Search again to see the new price.",
+          "insufficient_balance": "Your wallet doesn't have enough for this domain.",
+          "paused": "Buying domains is paused for a moment. Try again soon.",
+          "failed": "Something went wrong. Nothing was charged."
+        },
+        "progress": {
+          "title": "Your new domain",
+          "steps": {
+            "paid": "Paid",
+            "registering": "Buying",
+            "connecting": "Connecting",
+            "live": "Live"
+          },
+          "live": "{domain} now opens your store.",
+          "wait": "This usually takes 5 to 15 minutes. You can leave this page.",
+          "verifyEmail": "Check your email for a message from name.com and confirm it within 15 days, or the domain stops working."
+        },
+        "checkout": {
+          "title": "Buy {domain}",
+          "cancel": "Cancel",
+          "pay": "Pay {amount}",
+          "firstYear": "First year",
+          "renewal": "Each next year",
+          "whatHappens": "We take the price from your wallet, buy the domain in your name and connect it to your store. We renew it from your wallet every year; you can turn that off.",
+          "agree": "I accept the <agreement>name.com registration agreement</agreement> and I read the <rights>domain owner rights</rights>.",
+          "noRefund": "Once the domain is bought, it can't be refunded. If name.com refuses it, you get your money back."
+        },
+        "form": {
+          "title": "Domain owner",
+          "latinOnly": "Write the details in English letters, as on your ID.",
+          "firstName": "First name",
+          "lastName": "Last name",
+          "company": "Company",
+          "optional": "Optional",
+          "email": "Email",
+          "emailNote": "name.com sends a message here that you must confirm.",
+          "phone": "Phone",
+          "address1": "Address",
+          "address2": "Address line 2",
+          "city": "City",
+          "state": "Governorate or state",
+          "zip": "Postal code",
+          "country": "Country",
+          "errors": {
+            "invalid": "Check this field (English letters only).",
+            "phone": "Enter a valid phone number.",
+            "blocked_country": "We can't sell domains to this country."
+          }
+        }
+      },
       "readOnly": "This store is archived or suspended, so its address can't be changed.",
       "address": {
         "title": "Store address",
