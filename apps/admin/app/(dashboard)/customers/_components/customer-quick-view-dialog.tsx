@@ -28,10 +28,10 @@ import {
   Globe,
   Clock,
 } from "lucide-react";
+import { realEmail } from "@workspace/lib/customers";
 import type { Customer } from "../customers.types";
 import {
   getCustomerInitials,
-  getCustomerFullName,
   getCustomerDisplayName,
   getCustomerDisplayPhone,
 } from "../customers.lib";
@@ -49,6 +49,7 @@ export function CustomerQuickViewDialog({
   onOpenChange,
 }: CustomerQuickViewDialogProps) {
   if (!open || !customer) return null;
+  const email = realEmail(customer.email);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -68,7 +69,7 @@ export function CustomerQuickViewDialog({
                 {customer.avatarUrl && (
                   <AvatarImage
                     src={customer.avatarUrl}
-                    alt={getCustomerFullName(customer)}
+                    alt=""
                   />
                 )}
                 <AvatarFallback className="bg-primary-soft text-lg text-primary-ink">
@@ -108,12 +109,13 @@ export function CustomerQuickViewDialog({
                 <div className="flex items-center gap-2 text-sm">
                   <Mail className="size-4 shrink-0 text-muted-foreground" />
                   <span className="text-muted-foreground">Email:</span>
-                  <a
-                    href={`mailto:${customer.email}`}
-                    className="min-w-0 truncate hover:underline"
-                  >
-                    {customer.email}
-                  </a>
+                  {email ? (
+                    <a href={`mailto:${email}`} className="min-w-0 truncate hover:underline">
+                      {email}
+                    </a>
+                  ) : (
+                    <span>—</span>
+                  )}
                 </div>
                 {(() => {
                   const displayPhone = getCustomerDisplayPhone(customer);
@@ -173,7 +175,7 @@ export function CustomerQuickViewDialog({
                   <div className="flex items-center gap-2 mb-2">
                     <Wallet className="size-4 shrink-0 text-muted-foreground" />
                     <span className="text-sm text-muted-foreground">
-                      Total spent (EGP orders)
+                      Total spent (EGP sales)
                     </span>
                   </div>
                   <p className="text-lg font-bold tabular-nums">
@@ -188,7 +190,7 @@ export function CustomerQuickViewDialog({
                     </span>
                   </div>
                   <p className="text-lg font-bold tabular-nums">
-                    {money((customer.totalSpent ?? 0) / (customer.totalOrders || 1))}
+                    {money(customer.averageOrder ?? 0)}
                   </p>
                 </div>
               </div>

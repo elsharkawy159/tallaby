@@ -14,7 +14,7 @@ const loadStats = cache(getCustomerListStats);
 export async function CustomersNumbers() {
   const result = await loadStats();
   if (!result.success) return <LoadError message="The customer numbers could not be loaded." />;
-  const { counts, buyers, customersFromStores, originStoreCount, averageSpendPerCustomer, averageOrderValue } = result.data;
+  const { counts, buyers, spenders, customersFromStores, originStoreCount, averageSpendPerCustomer, averageOrderValue } = result.data;
   const { registered, guest, all } = counts;
   return (
     <StatGrid>
@@ -34,13 +34,13 @@ export async function CustomersNumbers() {
         label="Average spend per customer"
         value={money(averageSpendPerCustomer)}
         icon={Wallet}
-        hint={`EGP orders, across ${number(buyers)} customers who ordered. Guests included`}
+        hint={`EGP sales, across ${number(spenders)} customers who bought. Guests included`}
       />
       <StatCard
         label="Average order value"
         value={money(averageOrderValue)}
         icon={ShoppingBag}
-        hint={`EGP orders. ${number(all.highValue)} customers spent over 1,000 EGP. Guests included`}
+        hint={`EGP sales. ${number(all.highValue)} customers spent over 1,000 EGP. Guests included`}
       />
     </StatGrid>
   );

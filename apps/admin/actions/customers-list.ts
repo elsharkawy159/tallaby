@@ -29,7 +29,7 @@ import {
   type CustomerAccount,
   type CustomersView,
 } from "@/app/(dashboard)/customers/customers.lib";
-import { customerAccountCondition, customerCountsSql } from "@/app/(dashboard)/customers/customers.query";
+import { CUSTOMER_ORDER_TOTALS, averageSale, customerAccountCondition, customerCountsSql, customerOrderRows } from "@/app/(dashboard)/customers/customers.query";
 import type { CustomerStats } from "@/app/(dashboard)/customers/customers.types";
 import { getAdminUser } from "./auth";
 
@@ -110,18 +110,16 @@ const storeActiveDomain = sql<string | null>`${sql`(
 function orderAggregates() {
   return db
     .select({
-      userId: orders.userId,
-      totalOrders: sql<number>`count(*)::int`.as("total_orders"),
-      totalSpent:
-        sql<number>`coalesce(sum(${orders.totalAmount}) filter (where coalesce(${orders.currency}, 'EGP') = 'EGP'), 0)::float`.as(
-          "total_spent"
-        ),
-      lastOrderDate: sql<string>`max(${orders.createdAt})`.as(
+      userId: customerOrderRows.userId,
+      totalOrders: CUSTOMER_ORDER_TOTALS.orders.as("total_orders"),
+      totalSpent: CUSTOMER_ORDER_TOTALS.spent.as("total_spent"),
+      sales: CUSTOMER_ORDER_TOTALS.sales.as("sales"),
+      lastOrderDate: sql<string>`max(${customerOrderRows.createdAt})`.as(
         "last_order_date"
       ),
     })
-    .from(orders)
-    .groupBy(orders.userId)
+    .from(customerOrderRows)
+    .groupBy(customerOrderRows.userId)
     .as("customer_order_agg");
 }
 
@@ -222,6 +220,7 @@ export async function getAdminCustomers(query: AdminCustomersQuery = {}) {
         user: users,
         totalOrders,
         totalSpent,
+        sales: agg.sales,
         lastOrderDate: agg.lastOrderDate,
         originStoreId,
       })
@@ -278,6 +277,7 @@ export async function getAdminCustomers(query: AdminCustomersQuery = {}) {
         ...row.user,
         totalOrders: Number(row.totalOrders ?? 0),
         totalSpent: Number(row.totalSpent ?? 0),
+        averageOrder: averageSale(Number(row.totalSpent ?? 0), Number(row.sales ?? 0)),
         lastOrderDate: row.lastOrderDate ?? null,
         originStore: row.originStoreId
           ? (storeById.get(row.originStoreId) ?? null)
@@ -309,13 +309,12 @@ export async function getCustomerListStats() {
         where ${isCustomer}
       ),
       spend as (
-        select ${orders.userId} as user_id,
-               count(*)::int as order_count,
-               coalesce(sum(${orders.totalAmount}) filter (where coalesce(${orders.currency}, 'EGP') = 'EGP'), 0)::float as spent,
-               (count(*) filter (where coalesce(${orders.currency}, 'EGP') = 'EGP'))::int as egp_orders
-        from ${orders}
-        join customers c on c.id = ${orders.userId}
-        group by ${orders.userId}
+        select o.user_id,
+               ${CUSTOMER_ORDER_TOTALS.spent} as spent,
+               ${CUSTOMER_ORDER_TOTALS.sales} as sales
+        from ${orders} o
+        join customers c on c.id = o.user_id
+        group by o.user_id
       )
       select
         (select json_agg(n) from (${customerCountsSql({
@@ -327,7 +326,8 @@ export async function getCustomerListStats() {
         (select count(distinct c.origin_store_id)::int from customers c
           join spend s on s.user_id = c.id) as origin_store_count,
         (select coalesce(sum(spent), 0)::float from spend) as revenue,
-        (select coalesce(sum(egp_orders), 0)::int from spend) as order_count,
+        (select coalesce(sum(sales), 0)::int from spend) as sales,
+        (select count(*)::int from spend where sales > 0) as spenders,
         (select count(*)::int from spend) as buyers
     `);
 
@@ -336,7 +336,7 @@ export async function getCustomerListStats() {
       : ((result as { rows?: Array<Record<string, unknown>> }).rows ?? []);
     const row = (rows[0] ?? {}) as Record<string, unknown>;
     const revenue = Number(row.revenue ?? 0);
-    const orderCount = Number(row.order_count ?? 0);
+    const spenders = Number(row.spenders ?? 0);
     const buyers = Number(row.buyers ?? 0);
 
     const data: CustomerStats = {
@@ -344,8 +344,9 @@ export async function getCustomerListStats() {
       customersFromStores: Number(row.from_stores ?? 0),
       originStoreCount: Number(row.origin_store_count ?? 0),
       buyers,
-      averageSpendPerCustomer: buyers > 0 ? revenue / buyers : 0,
-      averageOrderValue: orderCount > 0 ? revenue / orderCount : 0,
+      spenders,
+      averageSpendPerCustomer: averageSale(revenue, spenders),
+      averageOrderValue: averageSale(revenue, Number(row.sales ?? 0)),
     };
     return { success: true as const, data };
   } catch (error) {

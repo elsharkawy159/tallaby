@@ -44,7 +44,7 @@ import {
   orderDeleteMessage,
   type BlockedOrder,
 } from "@/lib/orders/order-delete.lib";
-import { isAdminEditablePaymentMethod } from "@/app/(dashboard)/orders/orders.lib";
+import { isAdminEditablePaymentMethod, orderPieces } from "@/app/(dashboard)/orders/orders.lib";
 import { orderPricingSchema } from "@/app/(dashboard)/orders/[id]/edit/order-edit.schema";
 
 /** Where an order's audit row belongs: its store's seller, or a marketplace order's only seller (none when several sold in it). */
@@ -755,7 +755,7 @@ export async function exportOrders(format: "csv" | "excel" = "csv") {
       "Total Amount": order.totalAmount,
       Status: order.status,
       "Payment Status": order.paymentStatus,
-      "Items Count": order.orderItems.length,
+      "Items Count": orderPieces(order.orderItems),
       "Created At": new Date(order.createdAt || new Date()).toLocaleString(),
     }));
 

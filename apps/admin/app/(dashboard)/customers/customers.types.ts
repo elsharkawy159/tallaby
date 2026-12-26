@@ -57,27 +57,10 @@ export interface Customer {
   /** The store of the customer's first order. Null for marketplace orders or no orders. */
   originStore?: CustomerOriginStore | null;
   totalOrders?: number;
+  /** EGP orders that count as sales (counted-order.server.ts), and their average. */
   totalSpent?: number;
+  averageOrder?: number;
   lastOrderDate?: string | null;
-  addresses?: CustomerAddress[];
-}
-
-export interface CustomerWithDetails extends Customer {
-  orders?: Array<{
-    id: string;
-    orderNumber: string;
-    totalAmount: string | number;
-    status: string | null;
-    paymentStatus?: string | null;
-    createdAt: string | null;
-    updatedAt?: string | null;
-    [key: string]: unknown;
-  }>;
-  stats?: {
-    totalOrders: number;
-    totalSpent: number;
-    averageOrderValue: number;
-  };
   addresses?: CustomerAddress[];
 }
 
@@ -101,6 +84,8 @@ export interface CustomerStats {
   originStoreCount: number;
   /** Customers with at least one order. */
   buyers: number;
+  /** Customers with at least one order that counts as a sale; the average spend is over them. */
+  spenders: number;
   averageSpendPerCustomer: number;
   averageOrderValue: number;
 }

@@ -18,12 +18,14 @@ import {
   AvatarFallback,
 } from "@workspace/ui/components/avatar";
 import { cn } from "@workspace/ui/lib/utils";
+import { realEmail } from "@workspace/lib/customers";
 import { DataTableColumnHeader } from "@/app/(dashboard)/_components/data-table/data-table-column-header";
 import { getSelectColumn } from "@/app/(dashboard)/_components/data-table/data-table-select-column";
 import { Pill, date, dateTime, money, number } from "@/components/admin-ui";
 import type { DataTableFilter } from "@/app/(dashboard)/_components/data-table/data-table.types";
 import type { Customer } from "../customers.types";
 import {
+  getCustomerContact,
   getCustomerInitials,
   getCustomerDisplayName,
   getCustomerDisplayPhone,
@@ -90,6 +92,7 @@ export function getCustomersColumns({
         const customer = row.original;
         const displayName = getCustomerDisplayName(customer);
         const initials = getCustomerInitials(customer);
+        const contact = getCustomerContact(customer);
 
         return (
           <button
@@ -118,8 +121,8 @@ export function getCustomersColumns({
                   <CheckCircle2 className="size-4 shrink-0 text-success" aria-label="Verified" />
                 )}
               </span>
-              <span className="block max-w-56 truncate text-xs text-muted-foreground" title={customer.email ?? undefined}>
-                {customer.email}
+              <span className="block max-w-56 truncate text-xs text-muted-foreground" title={contact ?? undefined}>
+                {contact}
               </span>
             </span>
           </button>
@@ -289,7 +292,7 @@ export function getCustomersColumns({
                   View profile
                 </Link>
               </DropdownMenuItem>
-              {customer.email && (
+              {realEmail(customer.email) && (
                 <DropdownMenuItem asChild>
                   <a href={`mailto:${customer.email}`} className="w-full">
                     Send email

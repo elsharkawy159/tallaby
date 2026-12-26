@@ -1,5 +1,5 @@
-import type { Customer, CustomerCounts } from "./customers.types";
-import { formatCurrency as formatCurrencyValue, type CurrencyLabel } from "@workspace/lib";
+import type { CustomerCounts } from "./customers.types";
+import { realEmail, realName } from "@workspace/lib/customers";
 
 /** Whose accounts the list shows; `registered` is the default. */
 export const CUSTOMER_ACCOUNTS = ["registered", "guest", "all"] as const;
@@ -23,58 +23,32 @@ export function customerCountsByAccount(rows: unknown): Record<CustomerAccount, 
   return { registered, guest, all };
 }
 
-/** An amount in its order's own currency; missing means EGP. */
-export function formatCurrency(amount: number, currency?: string | null): string {
-  return formatCurrencyValue(amount, undefined, undefined, (currency || "EGP") as CurrencyLabel);
+type NamedCustomer = {
+  fullName: string | null;
+  email: string | null;
+  isGuest: boolean;
+  addresses?: { fullName: string }[];
+};
+
+/** The account's name, else the one on their address (guests have none), else a real email. Never a guest's made-up email. */
+export function getCustomerDisplayName(customer: NamedCustomer): string {
+  const name = realName(customer.fullName);
+  return (
+    (name === "Unknown User" ? null : name) ??
+    realName(customer.addresses?.[0]?.fullName) ??
+    realEmail(customer.email) ??
+    (customer.isGuest ? "Guest" : "No name")
+  );
 }
 
-export function formatDate(date: string | null | undefined): string {
-  if (!date) return "N/A";
-  return new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(date));
+export function getCustomerInitials(customer: NamedCustomer): string {
+  const words = getCustomerDisplayName(customer).split(/\s+/).filter(Boolean);
+  const first = words[0]?.[0] ?? "";
+  const last = words.length > 1 ? words[words.length - 1]![0] : "";
+  return `${first}${last}`.toUpperCase();
 }
 
-export function formatDateShort(date: string | null | undefined): string {
-  if (!date) return "N/A";
-  return new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium",
-  }).format(new Date(date));
-}
-
-export function getCustomerInitials(customer: Customer): string {
-  if (customer.fullName) {
-    const parts = customer.fullName.split(" ");
-    if (parts.length >= 2) {
-      return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-    }
-    return customer.fullName[0]?.toUpperCase() || "C";
-  }
-  return customer.email?.[0]?.toUpperCase() || "C";
-}
-
-export function getCustomerFullName(customer: Customer): string {
-  if (customer.fullName) return customer.fullName;
-  return customer.email || "Unknown";
-}
-
-export function getCustomerDisplayName(customer: Customer): string {
-  const fullName = getCustomerFullName(customer);
-
-  // Check if name is "Unknown User" or "Guest User"
-  if (fullName === "Unknown User" || fullName === "Guest User") {
-    // Use address name as fallback
-    const address = customer.addresses?.[0];
-    if (address?.fullName) {
-      return address.fullName;
-    }
-  }
-
-  return fullName;
-}
-
-export function getCustomerDisplayPhone(customer: Customer): string | null {
+export function getCustomerDisplayPhone(customer: { phone: string | null; addresses?: { phone: string }[] }): string | null {
   // If customer has phone, use it
   if (customer.phone) {
     return customer.phone;
@@ -85,17 +59,7 @@ export function getCustomerDisplayPhone(customer: Customer): string | null {
   return address?.phone || null;
 }
 
-export function getRoleBadgeVariant(
-  role: string
-): "default" | "secondary" | "outline" | "destructive" {
-  switch (role) {
-    case "admin":
-      return "default";
-    case "seller":
-      return "secondary";
-    case "support":
-      return "outline";
-    default:
-      return "outline";
-  }
+/** The line under a customer's name: a real email, else the phone, else "Guest". A guest's made-up email never shows. */
+export function getCustomerContact(customer: { email: string | null; phone: string | null; isGuest: boolean; addresses?: { phone: string }[] }): string | null {
+  return realEmail(customer.email) ?? getCustomerDisplayPhone(customer) ?? (customer.isGuest ? "Guest" : null);
 }

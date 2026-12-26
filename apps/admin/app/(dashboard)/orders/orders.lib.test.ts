@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { orderCustomer, ordersCsv } from "./orders.lib";
+import { orderCustomer, orderPieces, ordersCsv } from "./orders.lib";
 import { parseOrdersParams } from "./orders.params";
 
 const address = { fullName: "منى السيد", phone: "01012345678" };
@@ -16,6 +16,13 @@ describe("orderCustomer", () => {
     expect(orderCustomer({ user, address })).toEqual({ name: "Sara Adel", phone: "01012345678", email: "sara@example.com" });
     expect(orderCustomer({ user }).phone).toBe("01200000000");
     expect(orderCustomer({}).name).toBe("No name");
+  });
+});
+
+describe("orderPieces", () => {
+  it("adds up the quantities, not the lines", () => {
+    expect(orderPieces([{ quantity: 3 }, { quantity: 1 }])).toBe(4);
+    expect(orderPieces([])).toBe(0);
   });
 });
 

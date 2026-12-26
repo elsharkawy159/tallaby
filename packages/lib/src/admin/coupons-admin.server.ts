@@ -48,6 +48,8 @@ export interface AdminCouponListInput {
   state: AdminCouponState | null;
   sellerId: string | null;
   page: number;
+  /** Count only `sellerId`'s coupons in `stats` too (the seller page); without it they count the whole scope. */
+  sellerStats?: boolean;
 }
 
 /**
@@ -103,7 +105,7 @@ export async function listCouponsForAdmin(input: AdminCouponListInput, q: Querya
     .limit(ADMIN_LIST_PAGE_SIZE)
     .offset(offset);
 
-  const scopeOnly = conditions[0]!;
+  const scopeOnly = and(conditions[0], input.sellerStats && input.sellerId ? eq(coupons.sellerId, input.sellerId) : undefined);
   const [stats] = await q
     .select({
       total: sql<number>`count(*)::int`,

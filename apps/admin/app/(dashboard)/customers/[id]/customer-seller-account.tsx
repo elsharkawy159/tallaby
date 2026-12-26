@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { walletMoney } from "../../wallets/store-wallets.lib";
 import { Button } from "@workspace/ui/components/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@workspace/ui/components/card";
 import { cn } from "@workspace/ui/lib/utils";
+import { Panel, PanelBody, PanelHeader, Pill, StatusBadge } from "@/components/admin-ui";
 import { sellerHref, sellerWalletHref } from "../../_components/entity/entity-href.lib";
 import { PlatformFeeSummary } from "../../_components/entity/platform-fee.chunks";
 import type { AccountRelations } from "../../_components/entity/relations.server";
 import { StoreCard } from "../../_components/entity/store-card";
+import { walletMoney } from "../../wallets/store-wallets.lib";
 
 /** This customer also sells: their seller account, fee, wallet and stores. */
 export function CustomerSellerAccount({ account }: { account: AccountRelations }) {
@@ -16,44 +16,55 @@ export function CustomerSellerAccount({ account }: { account: AccountRelations }
   const balance = seller.walletBalance != null ? Number(seller.walletBalance) : null;
 
   return (
-    <Card className="border-primary/30">
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-        <CardTitle className="text-base">This customer is also a seller</CardTitle>
-        <Button asChild size="sm" variant="outline">
-          <Link href={sellerHref(seller.id)}>
-            Open seller account
-            <ArrowUpRight className="ms-1 size-3.5" />
-          </Link>
-        </Button>
-      </CardHeader>
-      <CardContent className="space-y-5">
+    <Panel>
+      <PanelHeader
+        title="This customer is also a seller"
+        action={
+          <Button asChild size="sm" variant="outline">
+            <Link href={sellerHref(seller.id)}>
+              Open seller account
+              <ArrowUpRight aria-hidden />
+            </Link>
+          </Button>
+        }
+      />
+      <PanelBody className="gap-5">
         <div className="grid gap-4 sm:grid-cols-3">
-          <div className="space-y-1">
+          <div className="flex min-w-0 flex-col items-start gap-1">
             <p className="text-xs text-muted-foreground">Seller</p>
-            <Link href={sellerHref(seller.id)} className="font-medium hover:underline">
+            <Link
+              href={sellerHref(seller.id)}
+              dir="auto"
+              title={seller.name}
+              className="max-w-full truncate text-left font-medium hover:underline"
+            >
               {seller.name}
             </Link>
-            <p className="text-xs text-muted-foreground capitalize">
-              {seller.status ?? "pending"} · {seller.plan} plan
-            </p>
+            <span className="flex flex-wrap gap-1.5">
+              <StatusBadge kind="seller" status={seller.status ?? "pending"} />
+              <Pill className="capitalize">{seller.plan} plan</Pill>
+            </span>
           </div>
           <PlatformFeeSummary seller={seller} />
-          <div className="space-y-1">
+          <div className="flex min-w-0 flex-col items-start gap-1">
             <p className="text-xs text-muted-foreground">Store wallet</p>
             <Link
               href={sellerWalletHref(seller.id)}
-              className={cn("text-lg font-semibold tabular-nums hover:underline", balance != null && balance < 0 && "text-destructive")}
+              className={cn(
+                "text-lg font-semibold tabular-nums hover:underline",
+                balance != null && balance < 0 && "text-destructive-foreground",
+              )}
             >
               {balance != null ? walletMoney(balance, seller.walletCurrency) : "No wallet yet"}
             </Link>
           </div>
         </div>
         {stores.length > 0 ? (
-          <div className="space-y-2">
-            <p className="text-sm font-medium">
-              {stores.length} store{stores.length === 1 ? "" : "s"}
+          <div className="flex flex-col gap-2">
+            <p className="text-xs text-muted-foreground">
+              {stores.length} {stores.length === 1 ? "store" : "stores"}
             </p>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-3 lg:grid-cols-2">
               {stores.map((store) => (
                 <StoreCard key={store.id} store={store} />
               ))}
@@ -62,7 +73,7 @@ export function CustomerSellerAccount({ account }: { account: AccountRelations }
         ) : (
           <p className="text-sm text-muted-foreground">No stores yet.</p>
         )}
-      </CardContent>
-    </Card>
+      </PanelBody>
+    </Panel>
   );
 }

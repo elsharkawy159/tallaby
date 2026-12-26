@@ -2,7 +2,8 @@
 
 import { db } from "@workspace/db";
 import { users, orders, userAddresses } from "@workspace/db";
-import { eq, desc, sql } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
+import { CUSTOMER_ORDER_TOTALS, averageSale, customerOrderRows } from "@/app/(dashboard)/customers/customers.query";
 import { getAdminUser } from "./auth";
 
 export async function getCustomerById(customerId: string) {
@@ -38,14 +39,10 @@ export async function getCustomerById(customerId: string) {
     });
 
     // Get order statistics
-    const orderStats = await db
-      .select({
-        totalOrders: sql<number>`count(*)`,
-        totalSpent: sql<number>`sum(${orders.totalAmount}) filter (where coalesce(${orders.currency}, 'EGP') = 'EGP')`,
-        averageOrderValue: sql<number>`avg(${orders.totalAmount}) filter (where coalesce(${orders.currency}, 'EGP') = 'EGP')`,
-      })
-      .from(orders)
-      .where(eq(orders.userId, customerId));
+    const [totals] = await db
+      .select(CUSTOMER_ORDER_TOTALS)
+      .from(customerOrderRows)
+      .where(eq(customerOrderRows.userId, customerId));
 
     return {
       success: true,
@@ -53,7 +50,11 @@ export async function getCustomerById(customerId: string) {
         ...customer,
         addresses: addresses || [],
         orders: customerOrders,
-        stats: orderStats[0],
+        stats: {
+          totalOrders: totals?.orders ?? 0,
+          totalSpent: totals?.spent ?? 0,
+          averageOrderValue: averageSale(totals?.spent ?? 0, totals?.sales ?? 0),
+        },
       },
     };
   } catch (error) {

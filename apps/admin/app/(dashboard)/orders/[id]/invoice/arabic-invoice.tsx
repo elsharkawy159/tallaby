@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Copy, Loader2, MessageCircle, Printer, Share2 } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
+import { Label } from "@workspace/ui/components/label";
 import { Textarea } from "@workspace/ui/components/textarea";
 import { formatPricePlain } from "@workspace/lib";
 import { getGovernorateLabel } from "@workspace/lib/address";
 import { toast } from "sonner";
+import { Panel, PanelBody, PanelHeader } from "@/components/admin-ui";
 import type { InvoiceData } from "./invoice.types";
 import {
   buildWhatsAppOrderMessage,
@@ -56,6 +58,15 @@ function formatPhone(phone: string | null): string {
   return phone.replace(/(\d{3})(\d{4})(\d{4})/, "$1 $2 $3");
 }
 
+/** Whether this browser can share an image file (phones mostly). It never changes, so there is nothing to subscribe to. */
+function canShareImage(): boolean {
+  return (
+    typeof navigator.canShare === "function" &&
+    navigator.canShare({ files: [new File([""], "invoice.png", { type: "image/png" })] })
+  );
+}
+const neverChanges = () => () => {};
+
 export function ArabicInvoice({ data }: ArabicInvoiceProps) {
   const { order, orderItems, customer } = data;
   const isPaid =
@@ -74,7 +85,7 @@ export function ArabicInvoice({ data }: ArabicInvoiceProps) {
   const [whatsAppMessage, setWhatsAppMessage] = useState(() =>
     buildWhatsAppOrderMessage(data),
   );
-  const [canShareFiles, setCanShareFiles] = useState(false);
+  const canShareFiles = useSyncExternalStore(neverChanges, canShareImage, () => false);
 
   /** The invoice never changes once placed, so one capture serves every action. */
   const getInvoiceImage = () => {
@@ -95,15 +106,7 @@ export function ArabicInvoice({ data }: ArabicInvoiceProps) {
     const timer = setTimeout(() => {
       getInvoiceImage()?.catch(() => undefined);
     }, 300);
-    setCanShareFiles(
-      typeof navigator !== "undefined" &&
-        typeof navigator.canShare === "function" &&
-        navigator.canShare({
-          files: [new File([""], "invoice.png", { type: "image/png" })],
-        }),
-    );
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handlePrint = () => {
@@ -131,9 +134,9 @@ export function ArabicInvoice({ data }: ArabicInvoiceProps) {
 
     try {
       await copyInvoiceImage();
-      toast.success("تم نسخ الفاتورة كصورة");
+      toast.success("Invoice copied as an image");
     } catch {
-      toast.error("تعذر نسخ الفاتورة. حاول مرة أخرى.");
+      toast.error("The invoice could not be copied. Try again.");
     } finally {
       setIsCopying(false);
     }
@@ -150,7 +153,7 @@ export function ArabicInvoice({ data }: ArabicInvoiceProps) {
    */
   const handleSendWhatsApp = async () => {
     if (!whatsAppUrl) {
-      toast.error("رقم واتساب غير صحيح");
+      toast.error("This isn't a WhatsApp number");
       return;
     }
 
@@ -170,14 +173,14 @@ export function ArabicInvoice({ data }: ArabicInvoiceProps) {
     const opened = window.open(whatsAppUrl, "_blank");
     if (opened) opened.opener = null;
     const hint = imageCopied
-      ? "الفاتورة منسوخة — اضغط Ctrl+V في المحادثة لإرفاقها"
-      : "تعذر نسخ صورة الفاتورة، استخدم زر «نسخ كصورة»";
+      ? "The invoice is copied. Press Ctrl+V in the chat to attach it."
+      : "The invoice image could not be copied. Use Copy as image.";
 
     if (opened === null) {
-      toast("المتصفح منع فتح واتساب", {
+      toast("The browser blocked WhatsApp", {
         description: hint,
         action: {
-          label: "فتح واتساب",
+          label: "Open WhatsApp",
           onClick: () => window.open(whatsAppUrl, "_blank", "noopener,noreferrer"),
         },
       });
@@ -206,7 +209,7 @@ export function ArabicInvoice({ data }: ArabicInvoiceProps) {
       });
     } catch (error) {
       if ((error as Error)?.name !== "AbortError") {
-        toast.error("تعذرت مشاركة الفاتورة");
+        toast.error("The invoice could not be shared");
       }
     } finally {
       setIsSharing(false);
@@ -279,95 +282,69 @@ export function ArabicInvoice({ data }: ArabicInvoiceProps) {
         }}
       />
 
-      <div className="no-print mb-4 flex justify-end gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={handleCopyAsImage}
-          disabled={isCopying}
-          className="gap-2"
-        >
-          {isCopying ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Copy className="h-4 w-4" />
-          )}
-          نسخ كصورة
-        </Button>
-        <Button type="button" onClick={handlePrint} className="gap-2">
-          <Printer className="h-4 w-4" />
-          طباعة الفاتورة
-        </Button>
+      <div className="no-print mx-auto mb-5 max-w-3xl">
+        <Panel>
+          <PanelHeader
+            title="Send to the customer"
+            action={
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" onClick={handleCopyAsImage} disabled={isCopying}>
+                  {isCopying ? <Loader2 className="animate-spin" aria-hidden /> : <Copy aria-hidden />}
+                  Copy as image
+                </Button>
+                <Button size="sm" onClick={handlePrint}>
+                  <Printer aria-hidden />
+                  Print invoice
+                </Button>
+              </div>
+            }
+          />
+          <PanelBody className="gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Label htmlFor="whatsapp-phone" className="text-muted-foreground">
+                Customer&apos;s number
+              </Label>
+              <Input
+                id="whatsapp-phone"
+                dir="ltr"
+                className="h-9 w-44"
+                value={whatsAppPhone}
+                onChange={(event) => setWhatsAppPhone(event.target.value)}
+              />
+              {!whatsAppNumber && <span className="text-xs text-destructive-foreground">Not a WhatsApp number</span>}
+            </div>
+            <Textarea
+              dir="rtl"
+              rows={9}
+              aria-label="WhatsApp message"
+              className="text-sm leading-6"
+              value={whatsAppMessage}
+              onChange={(event) => setWhatsAppMessage(event.target.value)}
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" size="sm" onClick={handleSendWhatsApp} disabled={!whatsAppUrl || isSharing}>
+                {isSharing ? <Loader2 className="animate-spin" aria-hidden /> : <MessageCircle aria-hidden />}
+                Send on WhatsApp
+              </Button>
+              {canShareFiles && (
+                <Button variant="outline" size="sm" onClick={handleShareImage} disabled={isSharing}>
+                  <Share2 aria-hidden />
+                  Share invoice as an image
+                </Button>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground">The invoice image is copied for you. Paste it into the chat with Ctrl+V.</p>
+          </PanelBody>
+        </Panel>
       </div>
 
-      <section
-        dir="rtl"
-        className="no-print mx-auto mb-6 max-w-3xl space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 text-right"
-      >
-        <div className="flex items-center gap-2 text-sm font-bold text-emerald-800">
-          <MessageCircle className="h-4 w-4" />
-          إرسال تأكيد الطلب على واتساب
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="whatsapp-phone" className="text-sm text-[#555555]">
-            رقم العميل
-          </label>
-          <Input
-            id="whatsapp-phone"
-            dir="ltr"
-            className="h-9 w-44 bg-white"
-            value={whatsAppPhone}
-            onChange={(event) => setWhatsAppPhone(event.target.value)}
-          />
-          {!whatsAppNumber && (
-            <span className="text-xs text-destructive">رقم غير صحيح</span>
-          )}
-        </div>
-        <Textarea
-          dir="rtl"
-          rows={9}
-          className="bg-white text-sm leading-6"
-          value={whatsAppMessage}
-          onChange={(event) => setWhatsAppMessage(event.target.value)}
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            onClick={handleSendWhatsApp}
-            disabled={!whatsAppUrl || isSharing}
-            className="gap-2 bg-[#25D366] text-white hover:bg-[#1ebe5b]"
-          >
-            {isSharing ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <MessageCircle className="h-4 w-4" />
-            )}
-            إرسال على واتساب
-          </Button>
-          {canShareFiles && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleShareImage}
-              disabled={isSharing}
-              className="gap-2"
-            >
-              <Share2 className="h-4 w-4" />
-              مشاركة الفاتورة كصورة
-            </Button>
-          )}
-          <p className="text-xs text-[#808080]">
-            يتم نسخ صورة الفاتورة تلقائياً — الصقها في المحادثة بـ Ctrl+V
-          </p>
-        </div>
-      </section>
-
+      {/* A light document in every theme: it sets its own text colour, so nothing comes from dark mode. */}
       <div
         ref={invoiceRef}
         id="external-order-invoice"
         dir="rtl"
         lang="ar"
-        className="font-noto-kufi-arabic mx-auto max-w-3xl overflow-visible rounded-2xl border border-[#e2cbcb]/60 bg-white text-right antialiased shadow-lg print:mx-0 print:max-w-none print:w-full print:rounded-none print:border-0 print:shadow-none"
+        className="font-noto-kufi-arabic mx-auto max-w-3xl overflow-visible rounded-2xl border border-[#e2cbcb]/60 bg-white text-right text-[#333333] antialiased shadow-lg [color-scheme:light] print:mx-0 print:max-w-none print:w-full print:rounded-none print:border-0 print:shadow-none"
       >
         {/* Brand header */}
         <div className="bg-[#145163] px-8 py-6 text-white print:px-0 print:py-5">

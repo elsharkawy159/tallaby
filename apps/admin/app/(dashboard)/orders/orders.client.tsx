@@ -14,9 +14,10 @@ import {
   AlertDialogTitle,
 } from "@workspace/ui/components/alert-dialog";
 import { Button } from "@workspace/ui/components/button";
-import { deleteOrders, exportOrders, updateOrderPaymentStatus, updateOrderStatus } from "@/actions/orders";
-import { DataTable, statusMeta } from "@/components/admin-ui";
+import { deleteOrders, exportOrders } from "@/actions/orders";
+import { DataTable } from "@/components/admin-ui";
 import { getOrdersColumns, getOrdersFilters } from "./_components/table-columns";
+import { useOrderChange } from "./_components/use-order-change.client";
 import { ordersCsv } from "./orders.lib";
 import { ORDERS_DEFAULT_SORT } from "./orders.params";
 import type { Order } from "./orders.types";
@@ -68,9 +69,7 @@ export function OrdersTable({ orders, totalCount, paymentMethods }: OrdersTableP
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  /** Both can send the customer a message, so they ask first. */
-  const [confirming, setConfirming] = useState<{ order: Order; action: "cancel" | "paid" } | null>(null);
-  const [isConfirming, setIsConfirming] = useState(false);
+  const { changeStatus, changePaymentStatus, pending: isChanging, dialog: changeDialog } = useOrderChange();
 
   const refresh = useCallback(() => {
     startRefresh(() => router.refresh());
@@ -101,57 +100,13 @@ export function OrdersTable({ orders, totalCount, paymentMethods }: OrdersTableP
       ? `order ${deleting.orders[0]!.orderNumber}`
       : `${deleting?.orders.length ?? 0} orders`;
 
-  const changeStatus = useCallback(
-    async (orderId: string, status: Order["status"]) => {
-      try {
-        const result = await updateOrderStatus(orderId, status);
-        if (result.success) {
-          toast.success(`Order status changed to ${statusMeta("order", status).label}`);
-          refresh();
-        } else {
-          toast.error(result.error || "Failed to update order status");
-        }
-      } catch {
-        toast.error("Failed to update order status");
-      }
-    },
-    [refresh]
-  );
-
-  const markPaid = useCallback(
-    async (orderId: string) => {
-      try {
-        const result = await updateOrderPaymentStatus(orderId, "paid");
-        if (result.success) {
-          toast.success("Payment marked as paid");
-          refresh();
-        } else {
-          toast.error(result.error || "Failed to update payment status");
-        }
-      } catch {
-        toast.error("Failed to update payment status");
-      }
-    },
-    [refresh]
-  );
-
-  const handleConfirm = async () => {
-    if (!confirming) return;
-    setIsConfirming(true);
-    if (confirming.action === "cancel") await changeStatus(confirming.order.id, "cancelled");
-    else await markPaid(confirming.order.id);
-    setIsConfirming(false);
-    setConfirming(null);
-  };
-
   const columns = useMemo(
     () =>
       getOrdersColumns({
-        onStatusChange: (order, status) =>
-          status === "cancelled" ? setConfirming({ order, action: "cancel" }) : changeStatus(order.id, status),
-        onMarkPaid: (order) => setConfirming({ order, action: "paid" }),
+        onStatusChange: changeStatus,
+        onMarkPaid: (order) => changePaymentStatus(order, "paid"),
       }),
-    [changeStatus]
+    [changeStatus, changePaymentStatus]
   );
   const filters = useMemo(() => getOrdersFilters(paymentMethods), [paymentMethods]);
 
@@ -163,7 +118,7 @@ export function OrdersTable({ orders, totalCount, paymentMethods }: OrdersTableP
         getRowId={(order) => order.id}
         filterableColumns={filters}
         emptyMessage="No orders match these filters."
-        isLoading={isRefreshing}
+        isLoading={isRefreshing || isChanging}
         serverSide={{
           rowCount: totalCount,
           defaultSort: ORDERS_DEFAULT_SORT,
@@ -204,31 +159,7 @@ export function OrdersTable({ orders, totalCount, paymentMethods }: OrdersTableP
         </AlertDialogContent>
       </AlertDialog>
 
-      <AlertDialog open={Boolean(confirming)} onOpenChange={(open) => !open && !isConfirming && setConfirming(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {confirming?.action === "cancel" ? "Cancel" : "Mark"} order {confirming?.order.orderNumber}
-              {confirming?.action === "cancel" ? "?" : " as paid?"}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {confirming?.action === "cancel"
-                ? "The customer and the seller may get a message about it."
-                : "If it has digital products, the customer gets their download links by email now."}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isConfirming}>Back</AlertDialogCancel>
-            <Button
-              variant={confirming?.action === "cancel" ? "destructive" : "default"}
-              onClick={handleConfirm}
-              disabled={isConfirming}
-            >
-              {confirming?.action === "cancel" ? "Cancel order" : "Mark as paid"}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {changeDialog}
     </>
   );
 }

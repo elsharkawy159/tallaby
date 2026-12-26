@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { OrderDetailSkeleton } from "../order-detail.skeleton";
+import { PageSkeleton } from "@/components/admin-ui";
 import { OrderEditData } from "./order-edit.data";
 
 export const metadata = { title: "Edit order" };
@@ -11,7 +11,7 @@ interface OrderEditPageProps {
 
 export default function OrderEditPage({ params }: OrderEditPageProps) {
   return (
-    <Suspense fallback={<OrderDetailSkeleton />}>
+    <Suspense fallback={<PageSkeleton kind="detail" />}>
       <OrderEditContent params={params} />
     </Suspense>
   );
@@ -19,6 +19,5 @@ export default function OrderEditPage({ params }: OrderEditPageProps) {
 
 async function OrderEditContent({ params }: OrderEditPageProps) {
   const { id } = await params;
-
   return <OrderEditData orderId={id} />;
 }

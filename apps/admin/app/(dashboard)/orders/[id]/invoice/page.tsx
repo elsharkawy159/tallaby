@@ -1,11 +1,14 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Pencil, Receipt } from "lucide-react";
+import { Button } from "@workspace/ui/components/button";
 import { getOrderById } from "@/actions/orders";
-import type { AddressData } from "@workspace/lib/address";
-import type { InvoiceData } from "./invoice.types";
-import type { OrderDetailWithRelations } from "../order-detail.types";
-import { OrderInvoiceContent } from "./invoice.client";
-import { DetailSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
+import { AdminPage, PageSkeleton } from "@/components/admin-ui";
+import { orderHref } from "../../../_components/entity/entity-href.lib";
+import { IdentityHeader } from "../../../_components/entity/identity-header";
+import { ArabicInvoice } from "./arabic-invoice";
+import { toInvoiceData } from "./invoice-data.lib";
 
 export const metadata = { title: "Order invoice" };
 export const instant = true;
@@ -14,60 +17,9 @@ interface OrderInvoicePageProps {
   params: Promise<{ id: string }>;
 }
 
-/**
- * Reprints the customer-facing Arabic invoice for any order, so a price edit
- * can be handed to the customer without re-placing the order.
- */
-function toInvoiceData(
-  order: OrderDetailWithRelations
-): InvoiceData {
-  const address = order.userAddress_shippingAddressId;
-
-  return {
-    order: {
-      id: order.id,
-      orderNumber: order.orderNumber,
-      status: order.status,
-      paymentStatus: order.paymentStatus,
-      paymentMethod: order.paymentMethod,
-      subtotal: order.subtotal,
-      shippingCost: order.shippingCost,
-      discountAmount: order.discountAmount,
-      totalAmount: order.totalAmount,
-      createdAt: order.createdAt,
-      notes: order.notes,
-    },
-    orderItems: order.orderItems.map((item) => ({
-      id: item.id,
-      productName: item.productName,
-      variantName: item.variantName,
-      quantity: item.quantity,
-      price: item.price,
-      subtotal: item.subtotal,
-    })),
-    customer: {
-      fullName:
-        order.user?.fullName || address?.fullName || "Unknown customer",
-      phone: order.user?.phone ?? address?.phone ?? null,
-    },
-    address: address
-      ? ({
-          fullName: address.fullName,
-          phone: address.phone,
-          addressLine1: address.addressLine1,
-          addressLine2: address.addressLine2 ?? undefined,
-          city: address.city,
-          state: address.state,
-          postalCode: address.postalCode,
-          country: address.country,
-        } as AddressData)
-      : null,
-  };
-}
-
 export default function OrderInvoicePage({ params }: OrderInvoicePageProps) {
   return (
-    <Suspense fallback={<DetailSkeleton />}>
+    <Suspense fallback={<PageSkeleton kind="detail" />}>
       <OrderInvoiceData params={params} />
     </Suspense>
   );
@@ -81,7 +33,32 @@ async function OrderInvoiceData({ params }: OrderInvoicePageProps) {
     notFound();
   }
 
-  const order = result.data as unknown as OrderDetailWithRelations;
+  const order = result.data;
 
-  return <OrderInvoiceContent orderId={id} invoice={toInvoiceData(order)} />;
+  return (
+    <AdminPage
+      header={
+        <IdentityHeader
+          className="no-print"
+          back={{ href: orderHref(id), label: `Order ${order.orderNumber}` }}
+          title={`Invoice of ${order.orderNumber}`}
+          icon={Receipt}
+          subtitle="In Arabic, for the customer. Print it, copy it as an image or send it on WhatsApp."
+          actions={
+            <Button asChild variant="outline" size="sm">
+              <Link href={`${orderHref(id)}/edit`}>
+                <Pencil aria-hidden />
+                Edit prices
+              </Link>
+            </Button>
+          }
+        />
+      }
+    >
+      {/* A block, so the invoice keeps its full width. */}
+      <div>
+        <ArabicInvoice data={toInvoiceData(order)} />
+      </div>
+    </AdminPage>
+  );
 }

@@ -1,25 +1,23 @@
 import { Suspense } from "react";
+import { PageSkeleton } from "@/components/admin-ui";
 import { CustomerProfileData } from "./customer-profile.data";
-import { CustomerProfileSkeleton } from "./customer-profile.skeleton";
-import type { CustomerProfilePageProps } from "./customer-profile.types";
 
 export const metadata = { title: "Customer" };
 export const instant = true;
 
-export default function CustomerProfilePage({
-  params,
-}: CustomerProfilePageProps) {
+interface CustomerProfilePageProps {
+  params: Promise<{ id: string }>;
+}
+
+export default function CustomerProfilePage({ params }: CustomerProfilePageProps) {
   return (
-    <Suspense fallback={<CustomerProfileSkeleton />}>
-      <CustomerProfilePageContent params={params} />
+    <Suspense fallback={<PageSkeleton kind="detail" />}>
+      <CustomerProfileContent params={params} />
     </Suspense>
   );
 }
 
-async function CustomerProfilePageContent({
-  params,
-}: CustomerProfilePageProps) {
+async function CustomerProfileContent({ params }: CustomerProfilePageProps) {
   const { id } = await params;
-
   return <CustomerProfileData customerId={id} />;
 }

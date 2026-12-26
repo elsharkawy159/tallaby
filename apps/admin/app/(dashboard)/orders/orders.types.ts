@@ -6,7 +6,7 @@ export interface Order {
     fullName?: string | null;
     email?: string | null;
     phone?: string | null;
-    isGuest?: boolean;
+    isGuest?: boolean | null;
   };
   /** The delivery address; a guest's name and phone are only here. */
   address?: { fullName: string; phone: string };

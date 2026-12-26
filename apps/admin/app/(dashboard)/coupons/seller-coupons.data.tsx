@@ -83,8 +83,8 @@ const FILTERS: DataTableFilter[] = [
 ];
 
 /** One read per request, shared by the numbers and the list. */
-const loadList = cache((scope: AdminCouponScope, q: string | null, state: AdminCouponState | null, sellerId: string | null, page: number) =>
-  listCouponsForAdmin({ scope, q, state, sellerId, page }),
+const loadList = cache((scope: AdminCouponScope, q: string | null, state: AdminCouponState | null, sellerId: string | null, page: number, sellerStats: boolean) =>
+  listCouponsForAdmin({ scope, q, state, sellerId, page, sellerStats }),
 );
 const loadGroups = cache((q: string | null, state: AdminCouponState | null, page: number) =>
   listSellerCouponGroupsForAdmin({ q, state, page }),
@@ -101,11 +101,13 @@ export function ScopedCouponsData({ scope, q, state, sellerId, page, view, filte
   const tab = scope === "seller" ? "sellers" : "affiliates";
   const link = (next: LinkParams) =>
     buildHref("/coupons", { tab, view: grouped ? null : view === "list" ? "list" : null, q, state, seller, ...next });
-  const list = { scope, q, state, seller, page, link };
+  // The seller page is about one seller; the Coupons page counts them all, whatever its filters.
+  const sellerOnly = !filterBar && seller !== null;
+  const list = { scope, q, state, seller, page, link, sellerOnly };
 
   return (
     <>
-      <Suspense fallback={<StatGridSkeleton cards={scope === "seller" ? 4 : 3} />}>
+      <Suspense fallback={<StatGridSkeleton cards={scope === "seller" && !sellerOnly ? 4 : 3} />}>
         <Stats {...list} grouped={grouped} />
       </Suspense>
       {filterBar ? (
@@ -139,6 +141,8 @@ interface ListProps {
   seller: string | null;
   page: number;
   link: (next: LinkParams) => string;
+  /** The numbers count this seller only. */
+  sellerOnly: boolean;
 }
 
 function ViewSwitch({ grouped, link }: { grouped: boolean; link: ListProps["link"] }) {
@@ -165,37 +169,38 @@ function ViewSwitch({ grouped, link }: { grouped: boolean; link: ListProps["link
   );
 }
 
-/** They count every coupon of the tab, whatever the filters. */
-async function Stats({ scope, q, state, seller, page, grouped }: ListProps & { grouped: boolean }) {
+/** They count every coupon of the tab, whatever the filters; on a seller's page, that seller's coupons. */
+async function Stats({ scope, q, state, seller, page, sellerOnly, grouped }: ListProps & { grouped: boolean }) {
   await getCurrentAdminUser();
   let stats: Awaited<ReturnType<typeof loadList>>["stats"];
   try {
-    ({ stats } = grouped ? await loadGroups(q, state, page) : await loadList(scope, q, state, seller, page));
+    ({ stats } = grouped ? await loadGroups(q, state, page) : await loadList(scope, q, state, seller, page, sellerOnly));
   } catch {
     // The list below shows and logs the error.
     return null;
   }
   const isSeller = scope === "seller";
+  const allSellers = isSeller && !sellerOnly;
   return (
-    <StatGrid className={isSeller ? undefined : "sm:grid-cols-3 xl:grid-cols-3"}>
+    <StatGrid className={allSellers ? undefined : "sm:grid-cols-3 xl:grid-cols-3"}>
       <StatCard
         label={isSeller ? "Seller coupons" : "Affiliate coupons"}
         value={stats.total}
         icon={TicketPercent}
-        hint={isSeller ? "From all sellers" : "From all affiliates"}
+        hint={sellerOnly ? "From this seller" : isSeller ? "From all sellers" : "From all affiliates"}
       />
       <StatCard label="Active now" value={stats.active} icon={TicketCheck} />
-      {isSeller && <StatCard label="Sellers with coupons" value={stats.sellers} icon={Store} />}
+      {allSellers && <StatCard label="Sellers with coupons" value={stats.sellers} icon={Store} />}
       <StatCard label="Redemptions" value={stats.redemptions} icon={Receipt} hint="Times used, all time" />
     </StatGrid>
   );
 }
 
-async function CouponList({ scope, q, state, seller, page, link }: ListProps) {
+async function CouponList({ scope, q, state, seller, page, link, sellerOnly }: ListProps) {
   await getCurrentAdminUser();
   let data: Awaited<ReturnType<typeof loadList>>;
   try {
-    data = await loadList(scope, q, state, seller, page);
+    data = await loadList(scope, q, state, seller, page, sellerOnly);
   } catch (error) {
     logServerError("admin", "coupon list failed", { scope }, error);
     return <LoadError message="The coupons could not be loaded." />;

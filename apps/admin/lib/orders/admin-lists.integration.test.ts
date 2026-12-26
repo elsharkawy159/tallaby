@@ -49,6 +49,7 @@ describe.skipIf(!TEST_DATABASE_URL)("admin lists (integration)", { timeout: 60_0
   let orderActions: typeof import("@/actions/orders");
   let cartActions: typeof import("@/actions/pending-carts");
   let couponActions: typeof import("@/actions/coupons");
+  let customerList: typeof import("@/actions/customers-list");
   let lib: typeof import("@workspace/lib/admin/server");
   let parse: typeof import("@/app/(dashboard)/orders/orders.params").parseOrdersParams;
 
@@ -56,8 +57,9 @@ describe.skipIf(!TEST_DATABASE_URL)("admin lists (integration)", { timeout: 60_0
     const stats = await orderActions.getOrderStats();
     const carts = await cartActions.getPendingCartStats();
     const coupons = await couponActions.getAdminCoupons();
-    if (!stats.success || !carts.success || !carts.data || !coupons.success) throw new Error("a total failed");
-    return { orders: stats.data, carts: carts.data, coupons: coupons.stats, topUps: (await lib.getPaymentsOverviewForAdmin()).topUps };
+    const customers = await customerList.getCustomerListStats();
+    if (!stats.success || !carts.success || !carts.data || !coupons.success || !customers.success) throw new Error("a total failed");
+    return { orders: stats.data, carts: carts.data, coupons: coupons.stats, customers: customers.data, topUps: (await lib.getPaymentsOverviewForAdmin()).topUps };
   };
   let before: Awaited<ReturnType<typeof readTotals>>;
   let after: Awaited<ReturnType<typeof readTotals>>;
@@ -173,6 +175,7 @@ describe.skipIf(!TEST_DATABASE_URL)("admin lists (integration)", { timeout: 60_0
     orderActions = await import("@/actions/orders");
     cartActions = await import("@/actions/pending-carts");
     couponActions = await import("@/actions/coupons");
+    customerList = await import("@/actions/customers-list");
     lib = await import("@workspace/lib/admin/server");
     ({ parseOrdersParams: parse } = await import("@/app/(dashboard)/orders/orders.params"));
 
@@ -264,10 +267,57 @@ describe.skipIf(!TEST_DATABASE_URL)("admin lists (integration)", { timeout: 60_0
       const result = await orderActions.exportOrders("csv");
       const rows = (result.data ?? []).filter((row) => row["Order Number"].startsWith(number("")));
       expect(rows).toHaveLength(8);
-      expect(rows.find((row) => row["Order Number"] === number("A"))).toMatchObject({ "Total Amount": "50.00", "Items Count": 2 });
+      expect(rows.find((row) => row["Order Number"] === number("A"))).toMatchObject({ "Total Amount": "50.00", "Items Count": 5 });
       const csv = ordersCsv(rows);
       expect(csv).toContain(`buyer-${run}@example.test`);
       expect(csv).not.toContain("@temp.local");
+    });
+  });
+
+  it("order page: reads the money and the admin changes of that order only, for an admin", async () => {
+    const { getOrderAudit, getOrderMoney } = await import("@/app/(dashboard)/orders/[id]/order-detail.server");
+    const { data } = await ordersOf();
+    const idOf = (key: string) => data.find((row) => row.orderNumber === number(key))!.id;
+    await d.db.insert(d.refunds).values({ orderId: idOf("F"), amount: "300.00", reason: "Broken", refundMethod: "wallet" });
+    expect(await getOrderMoney(idOf("F"))).toMatchObject({ wallet: [], sales: [], refunds: [{ amount: "300.00", reason: "Broken" }] });
+    expect(await getOrderMoney(idOf("A"))).toEqual({ wallet: [], sales: [], refunds: [] });
+    expect(await getOrderAudit(idOf("A"))).toEqual([]);
+    session.role = "customer";
+    await expect(getOrderMoney(idOf("F"))).rejects.toThrow("Insufficient permissions");
+    await expect(getOrderAudit(idOf("F"))).rejects.toThrow("Insufficient permissions");
+  });
+
+  describe("what a customer spent", () => {
+    const listed = async (id: string, query: Parameters<typeof customerList.getAdminCustomers>[0] = {}) => {
+      const result = await customerList.getAdminCustomers({ limit: 100, account: "all", ...query });
+      if (!result.success) throw new Error(result.error);
+      return result.data.find((row) => row.id === id);
+    };
+
+    it("is the same on the list and the customer page: sales only, though every order is counted", async () => {
+      const { getCustomerById } = await import("@/actions/customers");
+      // The buyer also has unpaid online, cancelled, refunded, test and foreign orders, over 1,000 EGP together.
+      for (const [id, orders, spent] of [[buyer, 7, 100], [guest, 1, 50]] as const) {
+        expect(await listed(id)).toMatchObject({ totalOrders: orders, totalSpent: spent, averageOrder: spent });
+        expect((await getCustomerById(id)).data?.stats).toEqual({ totalOrders: orders, totalSpent: spent, averageOrderValue: spent });
+      }
+      const nobody = await getCustomerById(admin);
+      expect(nobody.data?.stats).toEqual({ totalOrders: 0, totalSpent: 0, averageOrderValue: 0 });
+    });
+
+    it("decides who is high value, in the view, its count and the cards", async () => {
+      expect(await listed(buyer, { view: "high-value" })).toBeUndefined();
+      expect(after.customers.counts.all.highValue).toBe(before.customers.counts.all.highValue);
+      const { averageSpendPerCustomer: average, spenders } = after.customers;
+      expect(spenders - before.customers.spenders).toBe(2);
+      expect(average * spenders - before.customers.averageSpendPerCustomer * before.customers.spenders).toBeCloseTo(150);
+
+      const [paid] = await d.db.select({ id: d.orders.id }).from(d.orders).where(d.eq(d.orders.orderNumber, number("C")));
+      await d.db.update(d.orders).set({ paymentStatus: "paid" }).where(d.eq(d.orders.id, paid!.id));
+      expect(await listed(buyer, { view: "high-value" })).toMatchObject({ totalSpent: 1100, averageOrder: 550 });
+      const now = await customerList.getCustomerListStats();
+      expect(now.success && now.data.counts.all.highValue).toBe(before.customers.counts.all.highValue + 1);
+      await d.db.update(d.orders).set({ paymentStatus: "pending" }).where(d.eq(d.orders.id, paid!.id));
     });
   });
 
@@ -329,6 +379,13 @@ describe.skipIf(!TEST_DATABASE_URL)("admin lists (integration)", { timeout: 60_0
       const flat = await lib.listCouponsForAdmin({ ...input, scope: "seller" });
       expect(flat.rows).toMatchObject([{ sellerId: seller, discountGiven: "12.50", usageCount: 2 }]);
       expect(flat.total).toBe(1);
+      // On the seller's page the numbers count that seller; on the Coupons page, everyone.
+      const own = await lib.listCouponsForAdmin({ ...input, scope: "seller", sellerId: seller, sellerStats: true });
+      expect(own.stats).toEqual({ total: 1, active: 1, sellers: 1, redemptions: 2 });
+      const everyone = await lib.listCouponsForAdmin({ ...input, scope: "seller", sellerId: seller });
+      expect(everyone.stats).toEqual(flat.stats);
+      const none = await lib.listCouponsForAdmin({ ...input, scope: "seller", sellerId: internal, sellerStats: true });
+      expect(none.stats).toEqual({ total: 0, active: 0, sellers: 0, redemptions: 0 });
       const grouped = await lib.listSellerCouponGroupsForAdmin({ q: run, state: "active", page: 1 });
       expect(grouped.groups).toMatchObject([{ sellerId: seller, couponCount: 1, activeCount: 1, stores: [{ id: storeId }], coupons: [{ discountGiven: "12.50" }] }]);
       const affiliate = await lib.listCouponsForAdmin({ ...input, scope: "affiliate" });
