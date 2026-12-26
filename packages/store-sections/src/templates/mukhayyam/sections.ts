@@ -9,7 +9,7 @@
  * here.
  */
 import {
-  ARROW, ARROW_CSS, BASE_CSS, bi, buy, BUY_SETTINGS, categoriesSetting, CUTOUT, GUTTER, linkSetting, mix, MO, moWords, PAD, photo, photoSetting, picture, PLUS,
+  ARROW, ARROW_CSS, BASE_CSS as KIT_CSS, bi, buy, BUY_SETTINGS, categoriesSetting, CUTOUT, GUTTER, linkSetting, mix, MO, moWords, PAD, photo, photoSetting, picture, PLUS,
   productsSetting, RAIL, T, tr,
 } from "../_flagship";
 import type { KitSection } from "../kit/compose";
@@ -22,6 +22,11 @@ const PAPER = "var(--sf-paper)";
 const FIRE = "var(--sf-sun)";
 const BRAND = "var(--sf-brand)";
 const ON_BRAND = "var(--sf-brand-ink)";
+
+/** Kufam joins «خي» and «خت» into one shape and their dots run together: the letters stay apart. */
+export const APART = "font-variant-ligatures: none;";
+const BASE_CSS = `${KIT_CSS}
+h1, h2 { ${APART} }`;
 
 /** The dusk: a lilac sky over rose, plum and sand dunes. */
 const LILAC = "#b394d6";
@@ -171,6 +176,7 @@ ${SIGN_CSS("mh__btn", FIRE, INK)}
   .mh.mh--long h1 { white-space: normal; }
   .mh__camp { grid-column: 2; margin-block-start: calc(var(--u) * -1.4); }
   .mh__pin { inset-block-start: 5%; inset-inline-start: -13%; }
+  .mh .mh__pin::after { inset-inline: auto 40px; border-inline-start: 26px solid transparent; border-inline-end: 0; }
   .mh__say { grid-column: 1; grid-row: 2; padding-block-end: calc(var(--u) * 8.4); }
   .mh__say p { max-inline-size: 16em; font-size: clamp(18px, 1.6vw, 27px); }
 }`,
@@ -523,7 +529,7 @@ export function campNewsletter(): KitSection {
   return {
     ...base,
     css: `${base.css}
-.nl.nl--banner { position: relative; isolation: isolate; overflow: hidden; background: ${INK}; }
+.nl.nl--banner { position: relative; isolation: isolate; overflow: hidden; margin-block-end: calc(-1 * ${CREST}); background: ${INK}; }
 .nl.nl--banner .nl__inner { max-inline-size: none; padding: 0; }
 .nl.nl--banner .nl__media { border-radius: 0; }
 .nl.nl--banner[dir="rtl"] .nl__media img { transform: scaleX(-1); }
@@ -560,14 +566,17 @@ export function duskHeader(): KitSection {
   };
 }
 
+/** How high the footer's dunes stand: every page leaves them this room, and the newsletter takes it back so they rise over its photo. */
+const CREST = "clamp(44px, 6.6vw, 110px)";
+
 /** The kit footer as the camp after dark: dunes over the newsletter, the store's name lit by the fire. */
 export function duneFooter(): KitSection {
   const base = footerBand();
   return {
     ...base,
     css: `${base.css}
-.fb.fb--ink { --fb-bg: ${PLUM}; --fb-ink: #fff; }
-.fb.fb::before { content: ""; position: absolute; inset-inline: 0; inset-block-end: calc(100% - 1px); block-size: clamp(44px, 6.6vw, 110px); background: ${PLUM}; ${crest([32, 66, 44, 24, 60, 100, 70])} }
+.fb.fb--ink { --fb-bg: ${PLUM}; --fb-ink: #fff; margin-block-start: ${CREST}; }
+.fb.fb::before { content: ""; position: absolute; inset-inline: 0; inset-block-end: calc(100% - 1px); block-size: ${CREST}; background: ${PLUM}; ${crest([32, 66, 44, 24, 60, 100, 70])} }
 .fb .fb__h { color: ${FIRE}; font-size: 24px; font-weight: 800; }
 .fb .fb__about { font-size: 20px; font-weight: 500; }
 .fb .fb__big { margin-block: clamp(10px, 1vw, 20px) 0; color: ${ROSE}; font-size: clamp(120px, 30vw, 500px); font-weight: 800; line-height: 1.4; }

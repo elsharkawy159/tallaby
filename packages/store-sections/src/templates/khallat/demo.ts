@@ -15,7 +15,7 @@ const P = (slug: string) => editionPhoto(KEY, slug);
 export const OWN = ownCopy(
   {
     "toaster.heading": L("فطور ساخن ومقرمش", "Hot, crisp breakfast"),
-    "dials.heading": L("على أعلى درجة", "Turned all the way up"),
+    "dials.heading": L("أجهزة بضغطة زر", "One-button machines"),
     "coffee.heading": L("قهوة برغوة كثيفة", "Coffee with thick foam"),
     "coffee.image_alt": L("ماكينة إسبريسو تصبّ فنجانين على سطح خشبي", "An espresso machine pouring two cups on a wooden counter"),
     "ironing.heading": L("كيّ وتنظيف وتهوية", "Irons, vacuums and a fan"),

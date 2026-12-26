@@ -16,7 +16,7 @@ export const OWN = ownCopy(
     "hero.mark": L("حقيبة", "bag"),
     "notebooks.heading": L("دفتر لكل مادة", "A notebook per subject"),
     "notebooks.button": L("كل الدفاتر", "All notebooks"),
-    "desk.heading": L("قائمة أدوات المكتب", "The desk checklist"),
+    "desk.heading": L("أدوات المكتب", "Desk supplies"),
     "desk.button": L("كل أدوات المكتب", "All desk supplies"),
     "desk.image_alt": L("مكتب خشبي عليه دفتر وأقلام وعلبة طعام أمام سبورة خضراء", "A wooden desk with a notebook, pencils and a lunch box in front of a green blackboard"),
     "lunch.heading": L("علب طعام وزجاجات", "Lunch boxes and bottles"),

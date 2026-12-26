@@ -97,7 +97,7 @@ ${signLink("fh__btn")}</div>
 [dir="rtl"] .fh__plane { transform: scaleX(-1); }
 .fh__in, .fh__title { display: grid; grid-template-columns: minmax(0, var(--a)) var(--slot) minmax(0, var(--b)); }
 .fh__in { position: relative; padding-inline: calc(var(--u) * 3); }
-.fh__title { --size: 15.2; grid-area: 1 / 1 / 2 / -1; align-self: start; margin-block-start: calc(var(--u) * -2.4); color: inherit; font-size: calc(var(--u) * var(--size)); font-weight: 800; line-height: 1.3; }
+.fh__title { --size: 14.4; grid-area: 1 / 1 / 2 / -1; align-self: start; margin-block-start: calc(var(--u) * -2.4); color: inherit; font-size: calc(var(--u) * var(--size)); font-weight: 800; line-height: 1.3; }
 .fh__title span { justify-self: end; text-align: end; }
 .fh__title .fh__end { grid-column: 3; justify-self: start; text-align: start; }
 .fh:not(.fh--mid, .fh--long) .fh__title span { white-space: nowrap; }
@@ -136,7 +136,7 @@ ${AMOUNT_CSS("fh__price", "clamp(34px, 3.6vw, 60px)")}
 @media (max-width: 899px) {
   .fh { --u: 1vw; --slot: 23vw; --case: 60vw; }
   .fh__in { padding: 8px 4vw 26px; }
-  .fh__title { --size: 13.8; }
+  .fh__title { --size: 12.8; }
   .fh[dir="ltr"] .fh__title { --size: 10.6; }
   .fh--mid .fh__title { --size: 9; }
   .fh.fh--mid[dir="ltr"] .fh__title { --size: 8; }
@@ -154,6 +154,7 @@ ${AMOUNT_CSS("fh__price", "clamp(34px, 3.6vw, 60px)")}
   .fh { --slot: calc(var(--u) * 15.6); --case: calc(var(--u) * 27.6); }
   .fh__in { grid-template-rows: calc(var(--u) * 21) 1fr; padding-block: calc(var(--u) * 1.6) calc(var(--u) * 3.4); }
   .fh.fh[dir="rtl"]:not(.fh--mid, .fh--long) .fh__title { margin-block-start: calc(var(--u) * -3.2); }
+  .fh[dir="rtl"] .fh__title span:first-child { padding-inline-end: calc(var(--u) * 2.2); }
   .fh__case { margin-block-start: calc(var(--u) * 1.8); }
   .fh__say { grid-area: 2 / 1; padding-block-end: calc(var(--u) * 11); margin-inline-end: calc(var(--u) * 9); }
   .fh__say p { max-inline-size: 15em; font-size: clamp(18px, 1.7vw, 27px); }
@@ -205,7 +206,7 @@ ${H2_CSS("fd")}
 .fd__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: clamp(12px, 2vw, 34px); padding-block: 7px; color: ${SUN}; text-decoration: none; }
 .fd__photo { overflow: hidden; inline-size: clamp(76px, 14vw, 226px); aspect-ratio: 1.4; border-radius: clamp(10px, 1vw, 16px); background: #fff; }
 .fd__photo img { inline-size: 100%; block-size: 100%; padding: 4%; object-fit: contain; transition: transform 0.4s ease; }
-.fd__name, .fd__count { font-family: var(--sf-font-heading); font-size: clamp(33px, 7.2vw, 124px); font-weight: 800; line-height: 1.3; mask-image: radial-gradient(circle, #000 52%, rgb(0 0 0 / 0.3) 62%); mask-size: var(--dot) var(--dot); }
+.fd__name, .fd__count { padding-block: 0.12em; margin-block: -0.12em; font-family: var(--sf-font-heading); font-size: clamp(33px, 7.2vw, 124px); font-weight: 800; line-height: 1.4; text-wrap: balance; mask-image: radial-gradient(circle, #000 52%, rgb(0 0 0 / 0.3) 62%); mask-size: var(--dot) var(--dot); }
 .fd[dir="ltr"] .fd__name { font-size: clamp(31px, 6.6vw, 114px); }
 .fd__count { color: #fff; font-variant-numeric: lining-nums tabular-nums; }
 .fd__go { display: grid; place-items: center; inline-size: clamp(44px, 5vw, 84px); aspect-ratio: 1; border: 3px solid currentColor; border-radius: 50%; }
@@ -405,7 +406,7 @@ ${ADD_CSS("ft__add", INK, "#fff", BRAND, ON_BRAND)}
           T(`title_${n}`, `عنوان البطاقة ${n}`, `Pass ${n} heading`),
           photoSetting(`image_${n}`, `صورة البطاقة ${n} (أعلاها فارغ)`, `Pass ${n} photo (empty at the top)`),
           T(`image_${n}_alt`, `وصف الصورة ${n}`, `Photo ${n} description`),
-          productsSetting(3, { id: `items_${n}`, category: n === 1 ? 1 : 4, label: [`منتجات البطاقة ${n}`, `Pass ${n} products`] }),
+          productsSetting(3, { id: `items_${n}`, ...(n === 1 ? { category: 1, offset: 4 } : { category: 4, offset: 3 }), label: [`منتجات البطاقة ${n}`, `Pass ${n} products`] }),
         ]),
         SKY_SETTING,
         ...BUY_SETTINGS,

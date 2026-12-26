@@ -27,7 +27,7 @@ export const OWN = ownCopy(
 export const CONTENT: LookDefaults = {
   announcement: [L("شموع وخزف وحياكة وعلب هدايا", "Candles, ceramics, knitting and gift boxes")],
   hero: {
-    title: L("ماذا في العلبة؟", "What's in the box?"),
+    title: L("ماذا بداخل العلبة؟", "What's in the box?"),
     line: L("شموع وأكواب خزفية وقطع محبوكة، كلها تصلح هدية.", "Candles, ceramic mugs and knitted pieces, all good to give."),
     cta: L("تسوّق الهدايا", "Shop gifts"),
     alt: L("علبة كرتون مفتوحة بشريط ساتان، فيها شمعة وكوب خزفي وزهور مجففة", "An open cardboard box with a satin bow, holding a candle, a ceramic mug and dried flowers"),

@@ -174,8 +174,8 @@ ${PAPERS}${AMOUNT_CSS}${ADD_CSS}
   .hr__across { inset-block-end: calc(var(--u) * 52); }
   .hr__down { inset-inline-start: calc(50% - var(--u) * 2.5 - 7px); }
   .hr__in { padding: 40px 22px 16px; }
-  .hr__title { padding-inline: 12px; font-size: calc(var(--u) * 19.6); line-height: 1.16; }
-  .hr[dir="ltr"] .hr__title { font-size: calc(var(--u) * 18); line-height: 1.02; }
+  .hr__title { padding-inline: 12px; font-size: calc(var(--u) * 17.6); line-height: 1.28; }
+  .hr[dir="ltr"] .hr__title { font-size: calc(var(--u) * 15); line-height: 1.04; }
   .hr.hr--long .hr__title { font-size: calc(var(--u) * 12); }
   .hr__stage { inline-size: calc(var(--u) * 86); margin-inline: auto; margin-block: calc(var(--u) * -3) calc(var(--u) * -7); }
   .hr__tag { --am: 32px; position: relative; margin-inline: 4px; padding: 10px 14px; }
@@ -189,7 +189,7 @@ ${PAPERS}${AMOUNT_CSS}${ADD_CSS}
   .hr__in { block-size: calc(var(--u) * 50); }
   .hr__across { inset-block-start: calc(var(--u) * 24); }
   .hr__down { inset-inline-start: calc(50% - var(--u) * 2.5 - 7px); }
-  .hr__title { position: absolute; inset-block-start: calc(var(--u) * 4.2); inset-inline-start: calc(var(--u) * 8.4); max-inline-size: calc(var(--u) * 42); font-size: calc(var(--u) * 11.8); line-height: 1.14; }
+  .hr__title { position: absolute; inset-block-start: calc(var(--u) * 4.2); inset-inline-start: calc(var(--u) * 8.4); max-inline-size: calc(var(--u) * 47); font-size: calc(var(--u) * 10.3); line-height: 1.28; }
   .hr[dir="ltr"] .hr__title { max-inline-size: calc(var(--u) * 38); font-size: calc(var(--u) * 8.7); line-height: 0.96; inset-block-start: calc(var(--u) * 5.2); }
   .hr.hr--long .hr__title { font-size: calc(var(--u) * 6); }
   .hr__stage { position: absolute; inset-inline-end: calc(var(--u) * 6); inset-block-end: calc(var(--u) * 1.8); inline-size: calc(var(--u) * 45); }
@@ -197,7 +197,7 @@ ${PAPERS}${AMOUNT_CSS}${ADD_CSS}
   [dir="rtl"] .hr__tag { rotate: 3deg; }
   .hr__name { font-size: max(15px, calc(var(--u) * 1.3)); }
   .hr__say { position: absolute; inset-inline-start: calc(var(--u) * 8.6); inset-block-end: calc(var(--u) * 8.4); display: grid; justify-items: start; gap: calc(var(--u) * 1.5); max-inline-size: calc(var(--u) * 30); }
-  .hr__say p { font-size: clamp(15px, 1.5vw, 25px); }
+  .hr__say p { font-size: clamp(15px, 1.5vw, 25px); text-wrap: balance; }
 }
 @media (min-width: 900px) and (max-width: 1239px) { .hr__btn { min-block-size: 50px; font-size: 17px; } }`,
     schema: {
@@ -420,8 +420,8 @@ ${HEAD_CSS("st")}
   .st__item:first-child .st__price { --am: 62px; }
   .st__item:first-child .st__name { font-size: 21px; }
   .st__item + .st__item .ad { --out: 7px; margin-inline-end: 9px; }
-  .st__item + .st__item .st__name { font-size: min(3.5vw, 14px); }
-  .st__item + .st__item .st__foot { gap: 2px; }
+  .st__item + .st__item .st__name { flex: 1 0 100%; padding-inline-end: 8px; }
+  .st__item + .st__item .st__foot { flex-wrap: wrap; justify-content: flex-end; gap: 0; }
 }
 @media (min-width: 900px) {
   .st__list { grid-template-columns: minmax(0, 1.96fr) repeat(3, minmax(0, 1fr)); gap: clamp(18px, 1.8vw, 32px); padding-inline: ${GUTTER}; }

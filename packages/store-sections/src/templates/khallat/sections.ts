@@ -143,7 +143,7 @@ ${PLUG_CSS("wh__btn")}
   .wh--words .wh__title { font-size: calc(var(--u) * 20.5); line-height: 1.09; }
   .wh--words[dir="ltr"] .wh__title { padding-block-start: 10px; font-size: calc(var(--u) * 21); line-height: 0.94; }
   .wh--long .wh__title { font-size: calc(var(--u) * 10.4); }
-  .wh__dial { --under: 23.6%; inline-size: calc(var(--u) * 108); inset-block-start: calc(var(--u) * 48); inset-inline-end: calc(var(--u) * -28); }
+  .wh__dial { --under: 23.3%; inline-size: calc(var(--u) * 88); inset-block-start: calc(var(--u) * 63); inset-inline-end: calc(var(--u) * -18); }
   .wh__hand::after { block-size: 17%; inset-block-start: 14%; }
   .wh__stage { inset-inline-end: calc(var(--u) * 5); inset-block-end: 122px; inline-size: calc(var(--u) * 60); }
   .wh__cord { inline-size: 136px; block-size: 177px; inset-inline-end: calc(${PAD} / 2 - 13.6px); }
@@ -258,17 +258,18 @@ export function counter(): KitSection {
 </section>
 {%- endif -%}`,
     css: `${BASE_CSS}
-.wc { --side: ${PAD}; --w: calc((min(100vw, var(--sf-max-width)) - var(--side) * 2) / 5); --deep: ${mix(SHELF, 78, "#4d8a63")}; position: relative; box-sizing: border-box; overflow: hidden; background: #fafcf4; color: ${INK}; padding-block-start: clamp(32px, 4vw, 70px); }
+.wc { --wall: ${mix(SUN, 74, "#fff")}; --side: ${PAD}; --w: calc((min(100vw, var(--sf-max-width)) - var(--side) * 2) / 5); --deep: ${mix(SHELF, 78, "#4d8a63")}; position: relative; box-sizing: border-box; overflow: hidden; background: var(--wall); color: ${INK}; padding-block-start: clamp(32px, 4vw, 70px); }
 .wc * { box-sizing: border-box; }
 ${CORD_CSS}
 ${HEAD_CSS("wc__head")}
-${H2_CSS("wc", INK, "#fafcf4", "var(--coral)", "clamp(54px, 7.6vw, 134px)")}
+.wc .wc__head { padding-block-end: clamp(10px, 1.2vw, 20px); }
+${H2_CSS("wc", INK, "var(--wall)", "var(--coral)", "clamp(54px, 7.6vw, 134px)")}
 ${PLUG_CSS("wc__all", BRAND, ON_BRAND)}
-.wc__list { --top: calc(var(--w) * 1.06); position: relative; z-index: 1; ${RAIL} margin: 0; padding: 0 ${GUTTER}; scroll-padding-inline: ${PAD}; list-style: none; background: linear-gradient(0deg, ${INK} 0 26px, transparent 0), linear-gradient(180deg, transparent var(--top), #cfdccb 0 calc(var(--top) + 3px), #e6eee1 0 calc(var(--top) + 18px), transparent 0), ${CHROME} 0 calc(var(--top) + 18px) / 100% 24px no-repeat, linear-gradient(180deg, transparent calc(var(--top) + 42px), rgb(27 43 32 / 0.34) 0, transparent calc(var(--top) + 64px)), linear-gradient(180deg, #fafcf4 var(--top), var(--deep) 0); }
+.wc__list { --top: calc(var(--w) * 1.06); position: relative; z-index: 1; ${RAIL} margin: 0; padding: 0 ${GUTTER}; scroll-padding-inline: ${PAD}; list-style: none; background: linear-gradient(0deg, ${INK} 0 26px, transparent 0), linear-gradient(180deg, transparent var(--top), #cfdccb 0 calc(var(--top) + 3px), #e6eee1 0 calc(var(--top) + 18px), transparent 0), ${CHROME} 0 calc(var(--top) + 18px) / 100% 24px no-repeat, linear-gradient(180deg, transparent calc(var(--top) + 42px), rgb(27 43 32 / 0.34) 0, transparent calc(var(--top) + 64px)), linear-gradient(180deg, var(--wall) var(--top), var(--deep) 0); }
 .wc__list::-webkit-scrollbar { display: none; }
 .wc__item { flex: 0 0 var(--w); min-inline-size: 0; padding-inline: clamp(4px, 0.45vw, 8px); scroll-snap-align: start; }
-.wc__stage { display: grid; place-items: end center; block-size: calc(var(--top) + 12px); }
-.wc__stage img { inline-size: 100%; aspect-ratio: 1; margin-block-end: -6%; object-fit: contain; mix-blend-mode: multiply; transform-origin: 50% 94%; transition: transform 0.4s cubic-bezier(0.3, 1.5, 0.6, 1); }
+.wc__stage { display: grid; place-items: end center; block-size: calc(var(--top) + 12px); background: radial-gradient(42% 46% at 50% 58%, #fff 48%, transparent) 0 0 / 100% calc(100% - 12px) no-repeat; }
+.wc__stage img { inline-size: 100%; aspect-ratio: 1; margin-block-end: -6%; object-fit: contain; filter: brightness(0.92) contrast(1.19); mix-blend-mode: multiply; transform-origin: 50% 94%; transition: transform 0.4s cubic-bezier(0.3, 1.5, 0.6, 1); }
 .wc__item:hover .wc__stage img { transform: scale(1.05); }
 .wc__drawer { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-block-size: 84px; margin-block-start: 44px; padding-block: 8px; padding-inline: 14px 8px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 5px ${mix(SHELF, 60, "#fff")}, 0 4px 0 rgb(27 43 32 / 0.26); }
 ${AMOUNT_CSS("wc__price", "clamp(29px, 2.9vw, 45px)")}
@@ -459,10 +460,7 @@ ${ADD_CSS("wf__add", INK, "#fff")}
   };
 }
 
-/** The care symbols of a garment label. */
-const CARE = `<svg class="wi__care" viewBox="0 0 132 30" aria-hidden="true"><path d="M3 9l5 17h20l5-17M3 9c5 4 8 4 11 1s6-3 9 0 6 2 10-1"/><path d="M50 26l12-20 12 20z"/><path d="M90 25h36l-5-14c-1-3-3-4-6-4h-13M90 25c1-8 7-11 15-11h17"/></svg>`;
-
-/** An ironing board seen from above; the products lie on it as sewn care labels. */
+/** An ironing board seen from above; the products lie on it as sewn labels. */
 export function ironingBoard(): KitSection {
   return {
     style: false,
@@ -470,7 +468,7 @@ export function ironingBoard(): KitSection {
 {%- if s.items.size > 0 -%}
 <section class="wi" dir="{{ shop.dir }}" ${CORAL_VAR}>${CORD}
 <div class="wi__head">${H2}${plugLink("wi__all")}</div>
-<div class="wi__board"><ul class="wi__list" data-sf-rail>{%- for p in s.items limit: 5 -%}<li class="wi__item"${MO.item}><a class="wi__link" href="{{ p.url }}"><span class="wi__photo">${photo("(min-width: 900px) 16vw, 54vw")}</span><span class="wi__name">{{ p.title }}</span></a>${CARE}<span class="wi__foot">${amount("wi__price")}${ADD("wi__add")}</span></li>{%- endfor -%}</ul></div>
+<div class="wi__board"><ul class="wi__list" data-sf-rail>{%- for p in s.items limit: 5 -%}<li class="wi__item"${MO.item}><a class="wi__link" href="{{ p.url }}"><span class="wi__photo">${photo("(min-width: 900px) 16vw, 54vw")}</span><span class="wi__name">{{ p.title }}</span></a><span class="wi__foot">${amount("wi__price")}${ADD("wi__add")}</span></li>{%- endfor -%}</ul></div>
 </section>
 {%- endif -%}`,
     css: `${BASE_CSS}
@@ -490,8 +488,7 @@ ${PLUG_CSS("wi__all")}
 .wi__photo img { inline-size: 100%; block-size: 100%; object-fit: contain; transition: transform 0.4s ease; }
 .wi__link:hover img { transform: translateX(6px) rotate(-3deg); }
 .wi__name { display: block; font-family: var(--sf-font-heading); font-size: clamp(22px, 1.8vw, 32px); font-weight: 800; line-height: 1.2; }
-.wi__care { inline-size: min(100%, 132px); block-size: auto; margin-block: 12px 6px; fill: none; stroke: ${INK}; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
-.wi__foot { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.wi__foot { margin-block-start: 12px; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 ${AMOUNT_CSS("wi__price", "clamp(29px, 2.6vw, 38px)")}
 .wi .wi__price { color: ${BRAND}; }
 ${ADD_CSS("wi__add", SUN, INK)}

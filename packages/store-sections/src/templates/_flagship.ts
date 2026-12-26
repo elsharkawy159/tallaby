@@ -115,7 +115,7 @@ export const marqueeCss = (cls: string, seconds = 32): string => `
  * it, so About, Contact and FAQ belong to the same shop as the home. CSS only:
  * the page keeps its markup and settings.
  */
-const bandPage = (page: KitSection, pre: string): KitSection => ({
+const bandPage = (page: KitSection, pre: string, extra = ""): KitSection => ({
   ...page,
   css: `${page.css}
 .${pre} { overflow: hidden; }
@@ -123,19 +123,39 @@ const bandPage = (page: KitSection, pre: string): KitSection => ({
 .${pre}__head { padding-block: clamp(34px, 5vw, 84px); border: 0; background: var(--sf-sun); color: var(--sf-ink); box-shadow: 0 0 0 100vmax var(--sf-sun); clip-path: inset(0 -100vmax); }
 .${pre}__title { font-size: clamp(46px, 7.6vw, 122px); line-height: 1.16; }
 .${pre}__line { color: inherit; font-size: clamp(18px, 1.6vw, 24px); font-weight: 600; }
-@media (min-width: 900px) { .fq__inner { grid-template-columns: minmax(0, 1fr); } .fq__head { position: static; } .fq__list { inline-size: 100%; max-inline-size: 1000px; } .ab__story:not(.ab__story--noimg):not(.ab__story--notext) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (min-width: 900px) { .ct__title { inline-size: max-content; max-inline-size: calc(100vw - ${PAD} * 2); } .fq__inner { grid-template-columns: minmax(0, 1fr); } .fq__head { position: static; } .fq__list { inline-size: 100%; max-inline-size: 1000px; } .ab__story:not(.ab__story--noimg):not(.ab__story--notext) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .ab__text { font-size: clamp(18px, 1.5vw, 23px); }
-.ab__text p:first-child { font-size: clamp(25px, 2.7vw, 44px); line-height: 1.45; }`,
+.ab__text p:first-child { font-size: clamp(25px, 2.7vw, 44px); line-height: 1.45; }${extra && `
+.${pre} { ${extra} }`}`,
 });
 
-/** The section placer, the library binder and the three content pages every store needs. */
-export function flagshipParts(key: string, radius: number) {
+/**
+ * The library's contact form without its promises to read and answer every
+ * message: a neutral line, and the three points hidden. The line names no
+ * trade, so it goes in through the tree and no theme has to list it as `neutral`.
+ */
+const contactForm = (lib: ReturnType<typeof themeLib>) => {
+  const hidden = { style: { hidden: true }, tablet: { hidden: true }, mobile: { hidden: true } };
+  const patch = { form: "contact", nodes: { "النقاط": hidden } };
+  const text = {
+    "املأ البيانات وسنتواصل معك في أقرب وقت.": L("اكتب رسالتك هنا", "Write your message here"),
+    // Hidden, and neutral if a seller shows them.
+    "نقرأ كل رسالة تصلنا": L("سؤال عن منتج", "A question about a product"),
+    "نرد في أقرب وقت ممكن": L("سؤال عن طلب", "A question about an order"),
+    "نستخدم بياناتك للرد عليك فقط": L("أي موضوع آخر", "Anything else"),
+  };
+  const { tree } = lib("contact-form", { ...patch, text });
+  return { ...lib("contact-form", patch), tree };
+};
+
+/** The section placer, the library binder and the three content pages every store needs. `pageStyle`: declarations of the theme's own for those pages. */
+export function flagshipParts(key: string, radius: number, pageStyle?: string) {
   const section = kitSections(key);
   const lib = themeLib(key, radius);
   const pages: readonly LiquidPage[] = [
-    { slug: "about", name: L("من نحن", "About us"), sections: [section("about", bandPage(aboutPage(), "ab"))] },
-    { slug: "contact", name: L("تواصل معنا", "Contact"), sections: [section("contact", bandPage(contactPage(), "ct")), lib("contact-form", { form: "contact" })] },
-    { slug: "faq", name: L("الأسئلة الشائعة", "FAQ"), sections: [section("faq", bandPage(faqPage(), "fq"))] },
+    { slug: "about", name: L("من نحن", "About us"), sections: [section("about", bandPage(aboutPage(), "ab", pageStyle))] },
+    { slug: "contact", name: L("تواصل معنا", "Contact"), sections: [section("contact", bandPage(contactPage(), "ct", pageStyle)), contactForm(lib)] },
+    { slug: "faq", name: L("الأسئلة الشائعة", "FAQ"), sections: [section("faq", bandPage(faqPage(), "fq", pageStyle))] },
   ];
   return { section, lib, pages };
 }

@@ -1,6 +1,6 @@
 /**
  * Motor's own sections: a custom-bike garage. A motorcycle parked in front of
- * the wall's racing stripes with parts pinned to it, categories as the rollers
+ * the wall's racing stripes with parts around it, categories as the rollers
  * of a drive chain, a tool board where each product hangs inside its own
  * painted outline (the signature), helmets on racing stripes, parts in hexagon
  * nuts, a riding kit laid out from helmet to boots and a tool chest. Every
@@ -83,18 +83,18 @@ const PAINTED_CSS = (cls: string, grow: string) => `
 .${cls} .${cls}-line { filter: ${PAINT(grow)}; mix-blend-mode: screen; clip-path: inset(5px); }`;
 
 /**
- * The parked bike. The heading runs behind the handlebar: its first word
- * stands before it, the rest over the tank. The bike faces the reading start
- * in both languages, and featured parts are pinned to it.
+ * The parked bike. The heading runs behind the handlebar, over the tank. The
+ * bike faces the reading start in both languages, and featured parts stand
+ * around it.
  */
 export function parkedHero(): KitSection {
   return {
     style: false,
-    markup: `{%- assign s = section.settings -%}{%- assign ws = s.heading | split: " " -%}
-<section class="mh{% if ws.size < 2 or s.heading.size > 26 %} mh--plain{% endif %}" dir="{{ shop.dir }}" ${JADE_VAR} aria-label="${tr("الرئيسية", "Hero")}">
+    markup: `{%- assign s = section.settings -%}
+<section class="mh{% if s.heading.size > 26 %} mh--plain{% endif %}" dir="{{ shop.dir }}" ${JADE_VAR} aria-label="${tr("الرئيسية", "Hero")}">
 <svg class="mh__stripes" viewBox="0 0 1000 330" aria-hidden="true"><path class="mh__s1" d="M1100 40H560C490 40 480 196 410 196H-100"/><path class="mh__s2" d="M1100 88H590C520 88 510 244 440 244H-100"/><path class="mh__s3" d="M1100 136H620C550 136 540 292 470 292H-100"/></svg>
 <div class="mh__in">
-<h1 class="mh__title" data-setting="heading"${MO.head}>{%- for w in ws -%}{%- if forloop.first -%}<span class="mh__a">{{ w }}</span> <span class="mh__b">{%- else -%}{{ w }}{% unless forloop.last %} {% endunless %}{%- endif -%}{%- endfor -%}{%- if ws.size > 0 -%}</span>{%- endif -%}</h1>
+<h1 class="mh__title" data-setting="heading"${MO.head}>{{ s.heading }}</h1>
 <div class="mh__stage">${picture("image", "mh__bike", "(min-width: 900px) 78vw, 122vw", { eager: true, alt: "image_alt" })}
 {%- if s.items.size > 0 -%}<ul class="mh__pins">{%- for p in s.items limit: 3 -%}<li class="mh__pin"><a class="mh__link" href="{{ p.url }}"><span class="mh__photo">${photo("(min-width: 900px) 11vw, 24vw", { eager: true })}</span><span class="mh__name">{{ p.title }}</span>${amount("mh__price")}</a>${ADD("mh__add")}</li>{%- endfor -%}</ul>{%- endif -%}</div>
 <div class="mh__say">${tankLink("mh__btn")}{%- if s.line != blank -%}<p data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}</div>
@@ -147,21 +147,13 @@ ${TANK_CSS("mh__btn", GREEN, ON_GREEN)}
 @media (min-width: 900px) {
   .mh { --floor: calc(var(--u) * 8.6); }
   .mh__in { block-size: calc(var(--u) * 56); }
-  .mh__title { position: relative; block-size: calc(var(--u) * 14); font-size: calc(var(--u) * 11.4); }
-  .mh__a, .mh__b { position: absolute; inset-block-start: calc(var(--u) * 0.4); white-space: nowrap; }
-  .mh__a { inset-inline-start: calc(var(--u) * 4); }
-  .mh__b { inset-inline-start: calc(var(--u) * 35); }
-  .mh[dir="ltr"] .mh__title { font-size: calc(var(--u) * 10.4); }
-  .mh[dir="ltr"] .mh__a, .mh[dir="ltr"] .mh__b { inset-block-start: calc(var(--u) * 1.4); }
+  .mh__title { block-size: calc(var(--u) * 14); padding: calc(var(--u) * 0.2) calc(var(--u) * 4) 0; font-size: calc(var(--u) * 12.6); white-space: nowrap; }
+  .mh[dir="ltr"] .mh__title { padding-block-start: calc(var(--u) * 1.4); font-size: calc(var(--u) * 10.4); }
   .mh--plain .mh__title { display: grid; align-content: center; padding-inline: calc(var(--u) * 4); }
-  .mh.mh--plain .mh__title { font-size: calc(var(--u) * 5.2); line-height: 1.15; }
-  .mh.mh--plain .mh__title span { position: static; display: inline; white-space: normal; }
+  .mh.mh--plain .mh__title { font-size: calc(var(--u) * 5.2); line-height: 1.15; white-space: normal; }
   .mh__stripes { inset-block-start: calc(var(--u) * 15); block-size: calc(var(--u) * 32); }
   .mh__stage { position: absolute; inset-block-end: calc(var(--u) * 6.4); inset-inline-start: calc(var(--u) * 11); inline-size: calc(var(--u) * 80); }
   .mh__pin { position: absolute; display: flex; flex-direction: column; inline-size: calc(var(--u) * 13.6); padding: calc(var(--u) * 0.6); }
-  .mh__pin::before, .mh__pin::after { content: ""; position: absolute; background: ${INK}; }
-  .mh__pin::before { block-size: 3px; }
-  .mh__pin::after { inline-size: 16px; block-size: 16px; border: 4px solid #fff; border-radius: 50%; background: ${COPPER}; box-shadow: 0 0 0 3px ${INK}; }
   .mh__name { font-size: max(12px, calc(var(--u) * 1.02)); min-block-size: 2.6em; }
   .mh__photo { inline-size: 72%; margin-inline: auto; }
   .mh .mh__price { padding-block: 2px 14px; }
@@ -172,13 +164,8 @@ ${TANK_CSS("mh__btn", GREEN, ON_GREEN)}
   .mh__pin:nth-child(1) .mh__name { align-self: end; min-block-size: 0; font-size: max(13px, calc(var(--u) * 1.2)); }
   .mh__pin:nth-child(1) .mh__price { align-self: start; padding-block-end: 0; }
   .mh .mh__pin:nth-child(1) .mh__add { inset-block-end: calc(50% - 29px); }
-  .mh__pin:nth-child(1)::before, .mh__pin:nth-child(1)::after { display: none; }
   .mh__pin:nth-child(2) { inset-block-start: calc(var(--u) * 19); inset-inline-end: calc(var(--u) * -6.4); }
-  .mh__pin:nth-child(2)::before { inset-block-start: 62%; inset-inline-start: calc(var(--u) * -6.6); inline-size: calc(var(--u) * 6.6); }
-  .mh__pin:nth-child(2)::after { inset-block-start: calc(62% - 7px); inset-inline-start: calc(var(--u) * -7); }
   .mh__pin:nth-child(3) { inset-block-start: calc(var(--u) * 3.6); inset-inline-start: calc(var(--u) * -8.6); }
-  .mh__pin:nth-child(3)::before { inset-block-start: 26%; inset-inline-start: 100%; inline-size: calc(var(--u) * 9); }
-  .mh__pin:nth-child(3)::after { inset-block-start: calc(26% - 7px); inset-inline-start: calc(100% + var(--u) * 8.4); }
   .mh__say { position: absolute; inset-block-end: 0; inset-inline: calc(var(--u) * 4); display: flex; align-items: center; justify-content: space-between; gap: 24px; block-size: calc(var(--u) * 6.4); }
   .mh .mh__btn { min-block-size: clamp(56px, 4.6vw, 74px); padding-inline: 30px 84px; font-size: clamp(18px, 1.6vw, 25px); }
   .mh__say p { max-inline-size: calc(var(--u) * 25); font-size: clamp(15px, 1.35vw, 22px); line-height: 1.45; }
@@ -186,13 +173,13 @@ ${TANK_CSS("mh__btn", GREEN, ON_GREEN)}
     schema: {
       name: bi("هيرو الدراجة أمام الخطوط", "Hero, the parked bike"),
       settings: [
-        T("heading", "العنوان (الكلمة الأولى تقف قبل المقود)", "Heading (its first word stands before the handlebar)", ["قطع غيار وخوذ", "Parts and helmets"]),
+        T("heading", "العنوان", "Heading", ["قطع غيار وخوذ", "Parts and helmets"]),
         T("line", "الوصف", "Description", ["", ""], "textarea"),
         T("button", "نص الزر", "Button text", ["تسوّق الآن", "Shop now"]),
         linkSetting(),
         photoSetting("image", "صورة دراجة نارية من الجانب متجهة إلى اليمين (بخلفية شفافة)", "Side photo of a motorcycle facing right (transparent background)"),
         T("image_alt", "وصف الصورة", "Photo description"),
-        productsSetting(3, { source: "featured", label: ["قطع مثبتة على الدراجة", "Parts pinned to the bike"] }),
+        productsSetting(3, { source: "featured", label: ["منتجات بجوار الدراجة", "Products beside the bike"] }),
         JADE_SETTING,
         ...BUY_SETTINGS,
       ],
@@ -461,7 +448,7 @@ ${ADD_CSS("mk__add", COPPER, INK)}
       name: bi("طقم القيادة من الخوذة إلى الحذاء", "Riding kit, helmet to boots"),
       settings: [
         HEADING, ALL, linkSetting(),
-        productsSetting(1, { id: "heads", category: 1, offset: 3, label: ["القطعة العليا (خوذة)", "Top piece (a helmet)"] }),
+        productsSetting(1, { id: "heads", category: 1, offset: 4, label: ["القطعة العليا (خوذة)", "Top piece (a helmet)"] }),
         productsSetting(4, { category: 2 }),
         JADE_SETTING,
         ...BUY_SETTINGS,

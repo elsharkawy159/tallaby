@@ -21,10 +21,10 @@ import { L } from "../../designs/_kit";
 import { flagshipParts, PAGE_BINDS } from "../_flagship";
 import { defineTheme } from "../kit/theme";
 import { CONTENT, DEMO, KEY, OWN } from "./demo";
-import { campNewsletter, duneFooter, duneHero, duneShelf, duskHeader, kitMat, lanternLight, mapFolds, patches, trailMap } from "./sections";
+import { APART, campNewsletter, duneFooter, duneHero, duneShelf, duskHeader, kitMat, lanternLight, mapFolds, patches, trailMap } from "./sections";
 
 const RADIUS = 16;
-const { section, pages } = flagshipParts(KEY, RADIUS);
+const { section, pages } = flagshipParts(KEY, RADIUS, APART);
 
 export const MUKHAYYAM = defineTheme({
   key: KEY,

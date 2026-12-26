@@ -13,7 +13,7 @@
  *   Readex Pro.
  * - Device: painted outlines around things, a trio of racing stripes, and the
  *   hexagon of a bolt head (every add button is one).
- * - Home: the parked bike with parts pinned to it, categories as the rollers of
+ * - Home: the parked bike with parts around it, categories as the rollers of
  *   a drive chain, the shadow board (signature), helmets on racing stripes,
  *   parts in hexagon nuts, a riding kit laid out from helmet to boots, a tool
  *   chest beside the workshop, newsletter on a number plate.

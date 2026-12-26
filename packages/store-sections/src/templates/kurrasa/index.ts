@@ -14,7 +14,7 @@
  * - Device: squared paper, fluorescent marker strokes under words, and
  *   doodles (arrow, stars, paper plane) that draw themselves.
  * - Home: a full bag lying on a marker scribble with its price on a clipped
- *   note, the week's timetable on the blackboard, the open pencil case
+ *   note, the timetable on the blackboard, the open pencil case
  *   (signature), exercise books with name labels, a checklist on the desk, a
  *   lunch box whose compartments are products, colours inside giant pencils,
  *   newsletter on a page torn from the book.

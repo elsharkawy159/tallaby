@@ -1,6 +1,6 @@
 /**
  * Kurrasa's own sections: a pupil's desk. An open squared page with a full bag
- * on a marker scribble, the week's timetable on the blackboard, the open pencil
+ * on a marker scribble, the timetable on the blackboard, the open pencil
  * case (the signature), exercise books with name labels, a checklist on the
  * desk, a lunch box whose compartments are products and giant pencils that
  * hold the colours. Every list is the store's own; an empty one draws nothing.
@@ -59,7 +59,7 @@ const H2 = `{%- if s.heading != blank -%}<h2 data-setting="heading"${MO.head}><s
 /** A marker's stroke under the words. */
 const MARKED = (color: string) =>
   `padding-inline: 0.12em; margin-inline: -0.12em; border-radius: 0.3em 0.1em 0.35em 0.12em; background: linear-gradient(177deg, transparent 0 37%, ${color} 38% 72%, transparent 73%); box-decoration-break: clone; -webkit-box-decoration-break: clone;`;
-const H2_CSS = (cls: string, marker: string, size = "clamp(56px, 8.6vw, 150px)", sizeEn = "clamp(50px, 7.4vw, 128px)") => `
+const H2_CSS = (cls: string, marker: string, size = "clamp(49px, 8.6vw, 150px)", sizeEn = "clamp(44px, 7.4vw, 128px)") => `
 .${cls} h2 { color: ${INK}; font-size: ${size}; font-weight: 900; line-height: 1.2; }
 .${cls} h2 > span { ${MARKED(marker)} }
 .${cls}[dir="ltr"] h2 { font-size: ${sizeEn}; line-height: 1; }`;
@@ -134,17 +134,19 @@ ${AMOUNT_CSS("kh__price", "clamp(56px, calc(var(--u) * 6), 106px)")}
   .kh { padding-block: 50px 20px; }
   .kh__say { display: contents; }
   .kh__in { display: grid; padding-inline: 26px 16px; }
-  .kh__title { order: 1; font-size: calc(var(--u) * 20.5); }
-  .kh[dir="ltr"] .kh__title { font-size: calc(var(--u) * 19.5); }
+  .kh__title { grid-row: 1; font-size: calc(var(--u) * 18); }
+  .kh[dir="ltr"] .kh__title { font-size: calc(var(--u) * 17.6); }
   .kh.kh--long .kh__title { font-size: calc(var(--u) * 13); }
-  .kh__stage { order: 2; position: relative; margin-block-start: calc(var(--u) * -3); margin-inline-start: calc(var(--u) * 15); }
+  .kh__stage { grid-area: 2 / 1; position: relative; margin-block-start: calc(var(--u) * 1); margin-inline-start: calc(var(--u) * 15); }
   .kh__bag { inline-size: calc(var(--u) * 76); block-size: auto; }
-  .kh .kh__btn { order: 3; min-block-size: 58px; margin-block-start: 14px; font-size: 20px; }
-  .kh__say p { order: 4; margin-block-start: 12px; font-size: 16px; }
-  .kh__scribble { inset-inline: -20px; inset-block-start: calc(var(--u) * 48); inline-size: calc(100% + 40px); }
-  .kh__note { inset-block-start: calc(var(--u) * 90); inset-inline-start: 14px; inline-size: 168px; padding: 6px 10px 10px; }
+  .kh .kh__btn { grid-row: 3; min-block-size: 58px; margin-block-start: 14px; font-size: 20px; }
+  .kh__say p { grid-row: 4; margin-block-start: 12px; font-size: 16px; }
+  .kh__scribble { inset-inline: -20px; inset-block-start: calc(var(--u) * 34); inline-size: calc(100% + 40px); }
+  .kh__note { position: relative; grid-area: 2 / 1; align-self: end; justify-self: start; inline-size: 144px; margin-inline-start: -14px; margin-block-end: 6px; padding: 4px 8px 8px; }
+  .kh .kh__price b { font-size: 46px; }
+  .kh .kh__add { padding-inline: 2px; font-size: 15px; }
   .kh__arrow, .kh__star--b { display: none; }
-  .kh__name { font-size: 15px; }
+  .kh__name { font-size: 14px; }
   .kh__add { margin-block-start: 6px; }
   .kh__star--a { inset-block-start: 1%; inset-inline-start: -10vw; inline-size: 40px; }
 }
@@ -185,7 +187,7 @@ ${AMOUNT_CSS("kh__price", "clamp(56px, calc(var(--u) * 6), 106px)")}
   };
 }
 
-/** The week on the blackboard: five days of two lessons, each a category or a product. */
+/** The timetable on the blackboard: five periods of two places, each a category or a product. */
 export function timetable(): KitSection {
   return {
     style: false,
@@ -206,8 +208,8 @@ export function timetable(): KitSection {
 .kt { --chalk: rgb(255 255 255 / 0.62); box-sizing: border-box; overflow: hidden; border-block: clamp(12px, 1.3vw, 22px) solid #d79a55; background: radial-gradient(60% 50% at 20% 30%, rgb(255 255 255 / 0.1), transparent), radial-gradient(50% 60% at 85% 75%, rgb(255 255 255 / 0.09), transparent), var(--band); color: ${INK}; padding-block: clamp(26px, 3vw, 54px) clamp(24px, 2vw, 36px); }
 .kt * { box-sizing: border-box; }
 ${HEAD_CSS("kt__head")}
-.kt h2 { color: #fff; font-size: clamp(56px, 8.4vw, 146px); font-weight: 900; line-height: 1.06; }
-.kt[dir="ltr"] h2 { font-size: clamp(46px, 6.4vw, 112px); line-height: 1; }
+.kt h2 { color: #fff; font-size: clamp(49px, 8.4vw, 146px); font-weight: 900; line-height: 1.06; }
+.kt[dir="ltr"] h2 { font-size: clamp(42px, 6.4vw, 112px); line-height: 1; }
 .kt h2 > span { background: linear-gradient(178.6deg, transparent 0 74%, ${NEON} 74.5% 79%, transparent 79.5%); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .kt__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: clamp(18px, 2vw, 34px) 0 0; padding: 0 12px; list-style: none; }
 .kt__day { grid-column: 1 / -1; padding-block: 12px 2px; color: #fff; font-family: var(--sf-font-heading); font-size: clamp(27px, 2.8vw, 50px); font-weight: 800; line-height: 1.2; }
@@ -243,10 +245,10 @@ ${ADD_CSS("kt__add")}
 }
 @media (prefers-reduced-motion: reduce) { .kt__cat img { transition: none; } }`,
     schema: {
-      name: bi("جدول الأسبوع على السبورة", "Timetable on the blackboard"),
+      name: bi("جدول الحصص على السبورة", "Timetable on the blackboard"),
       settings: [
         HEADING,
-        T("days", "الأيام (بينها /)", "Days (separated by /)", ["الأحد/الاثنين/الثلاثاء/الأربعاء/الخميس", "Sunday/Monday/Tuesday/Wednesday/Thursday"]),
+        T("days", "عناوين الأعمدة (بينها /)", "Column titles (separated by /)", ["الحصة الأولى/الحصة الثانية/الحصة الثالثة/الحصة الرابعة/الحصة الخامسة", "Period 1/Period 2/Period 3/Period 4/Period 5"]),
         categoriesSetting(6),
         productsSetting(4, { source: "best-sellers" }),
         bandSetting("#23584a"),
@@ -273,7 +275,7 @@ export function pencilCase(): KitSection {
 .kc { box-sizing: border-box; overflow: hidden; background: ${NEON}; color: ${INK}; padding-block: clamp(34px, 4vw, 72px) clamp(40px, 5vw, 90px); }
 .kc * { box-sizing: border-box; }
 ${HEAD_CSS("kc__head")}
-${H2_CSS("kc", "#fff", "clamp(62px, 10.4vw, 184px)", "clamp(52px, 8.6vw, 150px)")}
+${H2_CSS("kc", "#fff", "clamp(54px, 10.4vw, 184px)", "clamp(46px, 8.6vw, 150px)")}
 ${LINK_CSS("kc__all", RED, ON_RED)}
 .kc__case { --r: clamp(38px, 7vw, 124px); --lip: clamp(15px, 2.3vw, 40px); position: relative; margin: clamp(24px, 2.8vw, 48px) clamp(8px, 2.6vw, 46px) 0; padding: calc(var(--lip) * 1.75); border-radius: var(--r); background: linear-gradient(170deg, rgb(255 255 255 / 0.22), transparent 30% 70%, rgb(20 35 92 / 0.18)), var(--case); box-shadow: 0 26px 30px -16px rgb(20 35 92 / 0.55), inset 0 0 0 3px rgb(20 35 92 / 0.12); }
 /* The seam of the fabric. */
@@ -286,7 +288,7 @@ ${LINK_CSS("kc__all", RED, ON_RED)}
 .kc__list { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 4px; margin: 0; padding: 8px 0 4px; list-style: none; }
 .kc__item { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 4px 6px; min-inline-size: 0; padding-inline: 6px; }
 .kc__link { display: grid; min-inline-size: 0; grid-column: 1 / -1; grid-template-columns: subgrid; text-decoration: none; }
-.kc__photo { grid-column: 1 / -1; display: block; margin-inline-start: 18%; aspect-ratio: 1; }
+.kc__photo { grid-column: 1 / -1; display: block; margin-block-start: 6%; margin-inline-start: 27%; aspect-ratio: 1; }
 .kc__photo img { --tilt: -14deg; inline-size: 100%; block-size: 100%; object-fit: contain; transform: rotate(var(--tilt)) scale(1.06); ${CUTOUT} transition: transform 0.45s cubic-bezier(0.3, 1.5, 0.6, 1); }
 .kc__item:nth-child(3n + 2) img { --tilt: 9deg; }
 .kc__item:nth-child(3n) img { --tilt: 22deg; }
@@ -296,10 +298,10 @@ ${LINK_CSS("kc__all", RED, ON_RED)}
 .kc__name { display: flex; align-items: center; min-block-size: 58px; font-size: clamp(16px, 1.4vw, 23px); font-weight: 700; line-height: 1.3; }
 .kc__link:hover .kc__name { text-decoration: underline; }
 /* The price is a sticker, on the left in both languages: most packshots lean to the right. */
-.kc[dir="rtl"] .kc__photo { margin-inline: 0 18%; }
-.kc__price { position: absolute; inset-block-start: 0; inset-inline-start: 0; display: grid; place-content: center; justify-items: center; inline-size: clamp(68px, 7.2vw, 124px); aspect-ratio: 1; border-radius: 50%; background: ${SKY}; box-shadow: 0 0 0 4px #fff, 0 7px 10px 2px rgb(20 35 92 / 0.3); line-height: 1; rotate: -10deg; }
-.kc[dir="rtl"] .kc__price { inset-inline: auto 0; }
-.kc__price b { font-family: var(--sf-font-heading); font-size: clamp(33px, 3.8vw, 66px); font-weight: 900; line-height: 0.86; }
+.kc[dir="rtl"] .kc__photo { margin-inline: 0 27%; }
+.kc__price { position: absolute; z-index: 1; inset-block-start: -8px; inset-inline-start: -4px; display: grid; place-content: center; justify-items: center; inline-size: clamp(58px, 5.9vw, 104px); aspect-ratio: 1; border-radius: 50%; background: ${SKY}; box-shadow: 0 0 0 4px #fff, 0 7px 10px 2px rgb(20 35 92 / 0.3); line-height: 1; rotate: -10deg; }
+.kc[dir="rtl"] .kc__price { inset-inline: auto -4px; }
+.kc__price b { font-family: var(--sf-font-heading); font-size: clamp(27px, 3vw, 53px); font-weight: 900; line-height: 0.86; }
 .kc__price small { font-size: clamp(11px, 0.95vw, 15px); font-weight: 700; }
 .kc__price s { font-size: 12px; }
 .kc__item:nth-child(even) .kc__price { rotate: 8deg; background: ${PINK}; }
@@ -308,7 +310,7 @@ ${LINK_CSS("kc__all", RED, ON_RED)}
 ${ADD_CSS("kc__add")}
 .kc .kc__add { position: absolute; inset-block-end: 4px; inset-inline-end: 6px; }
 .kc__name { padding-inline-end: 56px; grid-column: 1 / -1; }
-@media (max-width: 899px) { .kc .kc__name { padding-inline-end: 46px; font-size: 15px; } .kc .kc__add { inset-inline-end: 0; inline-size: 44px; block-size: 44px; } }
+@media (max-width: 899px) { .kc .kc__pull { inset-inline-end: 27%; } .kc[dir="ltr"] .kc__pull { inset-inline-end: 8%; } .kc .kc__name { padding-inline-end: 46px; font-size: 15px; } .kc .kc__add { inset-inline-end: 0; inline-size: 44px; block-size: 44px; } }
 @media (min-width: 900px) {
   .kc__list { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(20px, 2.4vw, 44px) clamp(14px, 1.8vw, 34px); padding: clamp(12px, 1.4vw, 26px) clamp(14px, 2vw, 40px); }
   .kc--few .kc__list { grid-template-columns: repeat(auto-fit, minmax(0, 420px)); justify-content: center; }
@@ -360,7 +362,7 @@ ${LINK_CSS("kn__all")}
 .kn__name:hover { text-decoration: underline; }
 .kn__foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-block-start: 10px; }
 ${AMOUNT_CSS("kn__price", "46px")}
-.kn .kn__price { color: ${RED}; }
+.kn .kn__price { flex-direction: column; color: ${RED}; }
 ${ADD_CSS("kn__add")}
 @media (min-width: 700px) and (max-width: 1199px) { .kn__book { flex-basis: 250px; } }
 @media (min-width: 1200px) {
@@ -398,7 +400,7 @@ ${LINK("kl__all")}</div>
 .kl__sheet { --line: clamp(80px, 6.6vw, 112px); --gap: clamp(46px, 5vw, 86px); position: relative; padding: 30px 16px 26px; padding-inline-start: calc(var(--gap) + 12px); background: #fff; box-shadow: 0 20px 40px -10px rgb(10 20 60 / 0.5); }
 .kl__sheet::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(var(--gap) - 4px); inline-size: 6px; border-inline: 2px solid ${mix(RED, 60, "#fff")}; }
 .kl__sheet > .clip { position: absolute; z-index: 1; inset-block-start: -26px; inset-inline-end: 34px; inline-size: 34px; }
-${H2_CSS("kl", NEON, "clamp(56px, 7vw, 122px)", "clamp(48px, 6.2vw, 106px)")}
+${H2_CSS("kl", NEON, "clamp(42px, 7vw, 122px)", "clamp(42px, 6.2vw, 106px)")}
 .kl__list { margin: 14px 0 0; padding: 0; list-style: none; counter-reset: row; }
 .kl__row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; min-block-size: var(--line); border-block-end: 2px solid #a9cdf5; counter-increment: row; }
 .kl__row::before { content: counter(row); position: absolute; inset-inline-start: calc(var(--gap) * -1 - 12px); inline-size: var(--gap); color: ${RED}; font-family: var(--sf-font-heading); font-size: clamp(32px, 3.2vw, 56px); font-weight: 900; line-height: 1; text-align: center; }
@@ -454,7 +456,7 @@ export function lunchBox(): KitSection {
 .kb__box::after { inset-inline-end: -13px; }
 .kb__head, .kb__cell { min-inline-size: 0; border-radius: clamp(24px, 2.8vw, 52px); }
 .kb__head { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 18px; padding: clamp(18px, 2.4vw, 44px); background: ${NEON}; box-shadow: inset 0 6px 0 rgb(20 35 92 / 0.12); }
-${H2_CSS("kb", "#fff", "clamp(56px, 7.8vw, 138px)", "clamp(48px, 6.8vw, 120px)")}
+${H2_CSS("kb", "#fff", "clamp(49px, 7.8vw, 138px)", "clamp(42px, 6.8vw, 120px)")}
 ${LINK_CSS("kb__all")}
 .kb__cell { display: flex; flex-direction: column; padding: clamp(12px, 1.4vw, 24px); background: #fff; box-shadow: inset 0 6px 0 rgb(20 35 92 / 0.14); }
 .kb__link { display: flex; flex: 1; flex-direction: column; text-decoration: none; }
@@ -549,8 +551,8 @@ export function tornPageNewsletter(): KitSection {
 .nl.nl--split .nl__card { position: relative; gap: clamp(20px, 4vw, 72px); padding: 66px 18px 26px; padding-inline-start: 34px; background: ${WIRE}, ${SQUARES("clamp(24px, 2.4vw, 42px)")}, #fff; box-shadow: 0 24px 30px -12px rgb(40 0 20 / 0.5); color: ${INK}; rotate: -1deg; }
 .nl.nl--split .nl__card::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 16px; inline-size: 3px; background: ${RED}; opacity: 0.55; }
 .nl.nl--split .nl__copy { align-items: flex-start; text-align: start; }
-.nl.nl--split .nl__title { max-inline-size: 8em; color: ${INK}; font-size: clamp(56px, 7.6vw, 134px); font-weight: 900; line-height: 1.02; }
-.nl.nl--split[dir="ltr"] .nl__title { font-size: clamp(50px, 6.8vw, 120px); line-height: 0.98; }
+.nl.nl--split .nl__title { max-inline-size: 8em; color: ${INK}; font-size: clamp(49px, 7.6vw, 134px); font-weight: 900; line-height: 1.02; }
+.nl.nl--split[dir="ltr"] .nl__title { font-size: clamp(44px, 6.8vw, 120px); line-height: 0.98; }
 .nl.nl--split .nl__line { color: ${INK}; font-size: clamp(17px, 1.5vw, 24px); font-weight: 600; }
 .nl.nl--split .nl__form { inline-size: 100%; margin: 0; padding: clamp(18px, 2vw, 34px); border-radius: 4px; background: ${NEON}; box-shadow: 0 12px 16px -8px rgb(20 35 92 / 0.4); }
 ${PLANE_CSS("nl__plane", "#fff")}
