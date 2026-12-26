@@ -295,7 +295,7 @@ export function scoopPackets(): KitSection {
 {%- if s.items.size > 0 -%}
 <section class="np" dir="{{ shop.dir }}" data-sf-scroll="track" ${vars("apricot")}>
 <div class="np__top">${HEAD("np")}${picture("image", "np__scoop", "(min-width: 900px) 50vw, 90vw", { alt: "image_alt" })}</div>
-<ul class="np__row">{%- for p in s.items -%}<li class="np__packet"${MO.item}><a class="np__link" href="{{ p.url }}"><span class="np__photo">${photo("(min-width: 900px) 20vw, 56vw")}</span><span class="np__name">{{ p.title }}</span>${cost("np__cost")}</a>${buy("np__add", { icon: BASKET })}</li>{%- endfor -%}</ul>
+<ul class="np__row" data-sf-rail>{%- for p in s.items -%}<li class="np__packet"${MO.item}><a class="np__link" href="{{ p.url }}"><span class="np__photo">${photo("(min-width: 900px) 20vw, 56vw")}</span><span class="np__name">{{ p.title }}</span>${cost("np__cost")}</a>${buy("np__add", { icon: BASKET })}</li>{%- endfor -%}</ul>
 </section>
 {%- endif -%}`,
     css: `${ROOT("np")}
@@ -353,7 +353,7 @@ export function crateRow(): KitSection {
 <section class="nc" dir="{{ shop.dir }}">
 ${DUNES("nc__dune")}
 ${HEAD("nc")}
-<ul class="nc__row">{%- for p in s.items -%}<li class="nc__crate"${MO.item}><a class="nc__link" href="{{ p.url }}"><span class="nc__photo">${photo("(min-width: 900px) 24vw, 70vw")}</span><span class="nc__slat nc__slat--name"><span class="nc__name">{{ p.title }}</span></span></a><span class="nc__slat">${cost("nc__cost")}${buy("nc__add", { bare: true, icon: PLUS })}</span><span class="nc__slat nc__slat--low" aria-hidden="true"></span></li>{%- endfor -%}</ul>
+<ul class="nc__row" data-sf-rail>{%- for p in s.items -%}<li class="nc__crate"${MO.item}><a class="nc__link" href="{{ p.url }}"><span class="nc__photo">${photo("(min-width: 900px) 24vw, 70vw")}</span><span class="nc__slat nc__slat--name"><span class="nc__name">{{ p.title }}</span></span></a><span class="nc__slat">${cost("nc__cost")}${buy("nc__add", { bare: true, icon: PLUS })}</span><span class="nc__slat nc__slat--low" aria-hidden="true"></span></li>{%- endfor -%}</ul>
 </section>
 {%- endif -%}`,
     css: `${ROOT("nc")}

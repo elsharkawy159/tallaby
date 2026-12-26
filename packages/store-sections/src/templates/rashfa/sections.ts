@@ -99,7 +99,7 @@ export function drops(): KitSection {
 {%- if s.categories.size > 0 -%}
 <section class="rc" dir="{{ shop.dir }}" ${FLAVOUR_VARS}>
 {%- if s.heading != blank -%}<h2 data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
-<ul class="rc__list">{%- for c in s.categories -%}<li class="rc__item"${MO.item}><a href="{{ c.url }}"><b>{{ c.title }}</b><span class="rc__photo">{%- if c.image -%}<img src="{{ c.image | image_url }}" alt="" loading="lazy" decoding="async" sizes="(min-width: 900px) 22vw, 46vw">{%- endif -%}</span></a></li>{%- endfor -%}</ul>
+<ul class="rc__list" data-sf-rail>{%- for c in s.categories -%}<li class="rc__item"${MO.item}><a href="{{ c.url }}"><b>{{ c.title }}</b><span class="rc__photo">{%- if c.image -%}<img src="{{ c.image | image_url }}" alt="" loading="lazy" decoding="async" sizes="(min-width: 900px) 22vw, 46vw">{%- endif -%}</span></a></li>{%- endfor -%}</ul>
 </section>
 {%- endif -%}`,
     css: `${BASE_CSS}
@@ -128,7 +128,7 @@ export function flavourWall(): KitSection {
 {%- if s.items.size > 0 -%}
 <section class="rw" dir="{{ shop.dir }}" ${FLAVOUR_VARS}>
 <div class="rw__top">${HEAD("rw")}</div>
-<ul class="rw__wall">{%- for p in s.items -%}<li class="rw__col">
+<ul class="rw__wall" data-sf-rail>{%- for p in s.items -%}<li class="rw__col">
 <a class="rw__link" href="{{ p.url }}"><span class="rw__name">{{ p.title }}</span><span class="rw__photo">${photo("(min-width: 900px) 26vw, 74vw")}</span></a>
 <span class="rw__foot">${price("rw__price")}${buy("rw__buy", { icon: PLUS })}</span></li>{%- endfor -%}</ul>
 </section>

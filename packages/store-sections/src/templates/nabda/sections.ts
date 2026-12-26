@@ -367,7 +367,7 @@ export function wideRail(): KitSection {
     markup: `{%- assign s = section.settings -%}
 {%- if s.items.size > 0 -%}
 <section class="nc" dir="{{ shop.dir }}" ${VARS}>${head("nc")}
-<ul class="nc__rail">{%- for p in s.items limit: 6 -%}<li class="nc__card"><span class="nc__streaks" aria-hidden="true"></span><a class="nc__photo" href="{{ p.url }}" tabindex="-1" aria-hidden="true">${photo("(min-width: 900px) 38vw, 84vw")}</a>
+<ul class="nc__rail" data-sf-rail>{%- for p in s.items limit: 6 -%}<li class="nc__card"><span class="nc__streaks" aria-hidden="true"></span><a class="nc__photo" href="{{ p.url }}" tabindex="-1" aria-hidden="true">${photo("(min-width: 900px) 38vw, 84vw")}</a>
 <div class="nc__words"><a class="nc__name" href="{{ p.url }}">{{ p.title }}</a>${cost("nc__price")}${buy("nc__buy", { icon: PLUS })}</div></li>{%- endfor -%}</ul>
 </section>
 {%- endif -%}`,

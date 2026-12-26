@@ -266,7 +266,7 @@ export function lineup(): KitSection {
 {%- if s.items.size > 0 -%}
 <section class="xm" dir="{{ shop.dir }}">${head("xm")}
 <div class="xm__chart"><span class="xm__ruler" aria-hidden="true"></span>
-<ul class="xm__list">{%- for p in s.items limit: 6 -%}<li class="xm__item"><a class="xm__photo" href="{{ p.url }}" tabindex="-1" aria-hidden="true">${photo("(min-width: 900px) 30vw, 70vw")}</a>
+<ul class="xm__list" data-sf-rail>{%- for p in s.items limit: 6 -%}<li class="xm__item"><a class="xm__photo" href="{{ p.url }}" tabindex="-1" aria-hidden="true">${photo("(min-width: 900px) 30vw, 70vw")}</a>
 <a class="xm__name" href="{{ p.url }}">{{ p.title }}</a>${measure("xm__price")}${buy("xm__buy", { icon: PLUS })}</li>{%- endfor -%}</ul></div>
 </section>
 {%- endif -%}`,
@@ -432,7 +432,7 @@ export function sideBySide(): KitSection {
     markup: `{%- assign s = section.settings -%}
 {%- if s.items.size > 0 -%}
 <section class="xc" dir="{{ shop.dir }}">${head("xc")}
-<ul class="xc__sheet">{%- for p in s.items limit: 4 -%}<li class="xc__col"><a class="xc__name" href="{{ p.url }}">{{ p.title }}</a><a class="xc__photo" href="{{ p.url }}" tabindex="-1" aria-hidden="true">${photo("(min-width: 900px) 25vw, 66vw")}</a>
+<ul class="xc__sheet" data-sf-rail>{%- for p in s.items limit: 4 -%}<li class="xc__col"><a class="xc__name" href="{{ p.url }}">{{ p.title }}</a><a class="xc__photo" href="{{ p.url }}" tabindex="-1" aria-hidden="true">${photo("(min-width: 900px) 25vw, 66vw")}</a>
 <span class="xc__row">${measure("xc__price")}</span>${buy("xc__buy", { icon: PLUS })}</li>{%- endfor -%}</ul>
 </section>
 {%- endif -%}`,

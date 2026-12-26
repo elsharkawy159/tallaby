@@ -258,7 +258,7 @@ export function toyTrain(): KitSection {
     markup: `{%- assign s = section.settings -%}
 {%- if s.items.size > 0 -%}
 <section class="ft" dir="{{ shop.dir }}" data-sf-scroll="track" ${BRICK_VARS}>
-<ul class="ft__line"><li class="ft__engine"><span class="ft__stack" aria-hidden="true"></span><span class="ft__cab" aria-hidden="true"></span><span class="ft__roof" aria-hidden="true"></span><div class="ft__boiler">${HEADING}${MORE("ft__all")}</div>${wheels(3)}</li>
+<ul class="ft__line" data-sf-rail><li class="ft__engine"><span class="ft__stack" aria-hidden="true"></span><span class="ft__cab" aria-hidden="true"></span><span class="ft__roof" aria-hidden="true"></span><div class="ft__boiler">${HEADING}${MORE("ft__all")}</div>${wheels(3)}</li>
 {%- for p in s.items -%}<li class="ft__wagon"><a class="ft__load" href="{{ p.url }}" tabindex="-1" aria-hidden="true">${photo("(min-width: 900px) 22vw, 60vw")}</a><div class="ft__body"><a class="ft__name" href="{{ p.url }}">{{ p.title }}</a><div class="ft__row">${amount("ft__price")}${buy("ft__add", { bare: true, icon: PLUS })}</div></div>${wheels(2)}</li>{%- endfor -%}</ul>
 </section>
 {%- endif -%}`,
@@ -434,7 +434,7 @@ export function crayons(): KitSection {
     markup: `{%- assign s = section.settings -%}
 {%- if s.items.size > 0 -%}
 <section class="fc" dir="{{ shop.dir }}" ${BRICK_VARS}><div class="fc__head">${HEADING}${MORE("fc__all")}</div>
-<ul class="fc__box">{%- for p in s.items -%}<li class="fc__crayon"><span class="fc__tip" aria-hidden="true"></span><div class="fc__sleeve"><a class="fc__photo" href="{{ p.url }}" tabindex="-1" aria-hidden="true">${photo("(min-width: 900px) 16vw, 52vw")}</a><a class="fc__name" href="{{ p.url }}">{{ p.title }}</a>${amount("fc__price")}${buy("fc__buy", { icon: PLUS })}</div></li>{%- endfor -%}</ul>
+<ul class="fc__box" data-sf-rail>{%- for p in s.items -%}<li class="fc__crayon"><span class="fc__tip" aria-hidden="true"></span><div class="fc__sleeve"><a class="fc__photo" href="{{ p.url }}" tabindex="-1" aria-hidden="true">${photo("(min-width: 900px) 16vw, 52vw")}</a><a class="fc__name" href="{{ p.url }}">{{ p.title }}</a>${amount("fc__price")}${buy("fc__buy", { icon: PLUS })}</div></li>{%- endfor -%}</ul>
 </section>
 {%- endif -%}`,
     css: `${BASE_CSS}

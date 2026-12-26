@@ -70,7 +70,7 @@ export function tubHero(): KitSection {
 <div class="th__act">{%- if s.button != blank and s.link != blank -%}<a class="th__btn" href="{{ s.link }}" data-setting="button"><span>{{ s.button }}</span>${ARROW}</a>{%- endif -%}
 {%- if s.line != blank -%}<p data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}</div>
 </div></div></div>
-{%- if s.items.size > 0 -%}<ul class="th__bar">{%- for p in s.items limit: 3 -%}<li class="th__chip"><a class="th__link" href="{{ p.url }}"><span class="th__photo">${photo("120px", { eager: true })}</span><span class="th__text"><span class="th__name">{{ p.title }}</span>${amount("th__price")}</span></a>${buy("th__add", { bare: true, icon: PLUS })}</li>{%- endfor -%}</ul>{%- endif -%}
+{%- if s.items.size > 0 -%}<ul class="th__bar" data-sf-rail>{%- for p in s.items limit: 3 -%}<li class="th__chip"><a class="th__link" href="{{ p.url }}"><span class="th__photo">${photo("120px", { eager: true })}</span><span class="th__text"><span class="th__name">{{ p.title }}</span>${amount("th__price")}</span></a>${buy("th__add", { bare: true, icon: PLUS })}</li>{%- endfor -%}</ul>{%- endif -%}
 </section>`,
     css: `${BASE_CSS}
 .th { box-sizing: border-box; background: var(--sf-ink); color: var(--sf-paper); }
@@ -153,7 +153,7 @@ export function rack(): KitSection {
 {%- if s.items.size > 0 -%}
 <section class="tr" dir="{{ shop.dir }}">
 <div class="tr__head">{%- if s.heading != blank -%}<h2 data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}${allLink("tr__all")}</div>
-<div class="tr__rack"><span class="tr__steel" aria-hidden="true"></span><ul class="tr__list">{%- for p in s.items limit: 5 -%}<li class="tr__item">
+<div class="tr__rack"><span class="tr__steel" aria-hidden="true"></span><ul class="tr__list" data-sf-rail>{%- for p in s.items limit: 5 -%}<li class="tr__item">
 <a class="tr__link" href="{{ p.url }}"><span class="tr__slot"><span class="tr__plate">${photo("(min-width: 900px) 20vw, 60vw")}</span></span><span class="tr__name">{{ p.title }}</span></a>
 <span class="tr__foot">${amount("tr__price")}${buy("tr__add", { bare: true, icon: PLUS })}</span></li>{%- endfor -%}</ul></div>
 </section>
@@ -244,7 +244,7 @@ export function duel(): KitSection {
 {%- for c in s.categories -%}{%- if forloop.index == ${n} -%}{%- assign name = name | default: c.title -%}{%- assign url = c.url -%}{%- endif -%}{%- endfor -%}
 <div class="td__side td__side--${n}">
 {%- if name != blank -%}<h2 data-setting="title_${n}"${MO.head}>{%- if url != blank -%}<a href="{{ url }}"><span>{{ name }}</span>${ARROW}</a>{%- else -%}{{ name }}{%- endif -%}</h2>{%- endif -%}
-<ul class="td__list">{%- for p in s.items_${n} limit: 4 -%}<li class="td__card"><a class="td__link" href="{{ p.url }}"><span class="td__photo">${photo("(min-width: 900px) 24vw, 62vw")}</span><span class="td__name">{{ p.title }}</span></a><span class="td__foot">${amount("td__price")}${buy("td__add", { bare: true, icon: PLUS })}</span></li>{%- endfor -%}</ul></div>
+<ul class="td__list" data-sf-rail>{%- for p in s.items_${n} limit: 4 -%}<li class="td__card"><a class="td__link" href="{{ p.url }}"><span class="td__photo">${photo("(min-width: 900px) 24vw, 62vw")}</span><span class="td__name">{{ p.title }}</span></a><span class="td__foot">${amount("td__price")}${buy("td__add", { bare: true, icon: PLUS })}</span></li>{%- endfor -%}</ul></div>
 {%- endif -%}`;
   return {
     style: false,

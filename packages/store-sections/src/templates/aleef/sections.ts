@@ -219,7 +219,7 @@ export function foodBags(): KitSection {
     markup: `{%- assign s = section.settings -%}
 {%- if s.items.size > 0 -%}
 <section class="ab" dir="{{ shop.dir }}" ${FIELD_VARS}><div class="ab__head">${HEADING}${MORE("ab__all")}</div>
-<ul class="ab__list">{%- for p in s.items -%}<li class="ab__bag"${MO.item}><span class="ab__seal" aria-hidden="true"></span>
+<ul class="ab__list" data-sf-rail>{%- for p in s.items -%}<li class="ab__bag"${MO.item}><span class="ab__seal" aria-hidden="true"></span>
 <a class="ab__link" href="{{ p.url }}"><b class="ab__name">{{ p.title }}</b><span class="ab__label">${photo("(min-width: 900px) 22vw, 70vw")}</span></a>
 <div class="ab__foot">${amount("ab__price")}${buy("ab__buy", { icon: PLUS })}</div></li>{%- endfor -%}</ul>
 </section>
@@ -326,7 +326,7 @@ export function perch(): KitSection {
 <section class="af" dir="{{ shop.dir }}" ${FIELD_VAR}><div class="af__in">
 <div class="af__head">${HEADING}${MORE("af__all")}</div>
 <div class="af__perch"><span class="af__bar" aria-hidden="true"></span>${picture("image", "af__bird", "(min-width: 900px) 26vw, 46vw", { alt: "image_alt" })}
-<ul class="af__list">{%- for p in s.items -%}<li class="af__swing"><a class="af__photo" href="{{ p.url }}" tabindex="-1" aria-hidden="true">${photo("(min-width: 900px) 20vw, 56vw")}</a><a class="af__name" href="{{ p.url }}">{{ p.title }}</a><span class="af__row">${amount("af__price")}${buy("af__add", { bare: true, icon: PLUS })}</span></li>{%- endfor -%}</ul></div>
+<ul class="af__list" data-sf-rail>{%- for p in s.items -%}<li class="af__swing"><a class="af__photo" href="{{ p.url }}" tabindex="-1" aria-hidden="true">${photo("(min-width: 900px) 20vw, 56vw")}</a><a class="af__name" href="{{ p.url }}">{{ p.title }}</a><span class="af__row">${amount("af__price")}${buy("af__add", { bare: true, icon: PLUS })}</span></li>{%- endfor -%}</ul></div>
 </div></section>
 {%- endif -%}`,
     css: `${BASE_CSS}

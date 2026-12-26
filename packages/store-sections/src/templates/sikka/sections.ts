@@ -167,7 +167,7 @@ export function gantry(): KitSection {
 <section class="kg" dir="{{ shop.dir }}" ${SKY}>
 ${H2}
 <div class="kg__rig"><span class="kg__truss" aria-hidden="true"></span>
-<ul class="kg__list">{%- for c in s.categories -%}<li class="kg__item"${MO.item}><a class="kg__sign" href="{{ c.url }}"><b>{{ c.title }}</b><span class="kg__photo">{%- if c.image -%}<img src="{{ c.image | image_url }}" alt="" loading="lazy" decoding="async" sizes="(min-width: 900px) 17vw, 56vw">{%- endif -%}</span><svg class="kg__down" viewBox="0 0 60 44" aria-hidden="true"><path fill="currentColor" d="M22 0h16v18h20L30 44 2 18h20Z"/></svg></a></li>{%- endfor -%}</ul></div>
+<ul class="kg__list" data-sf-rail>{%- for c in s.categories -%}<li class="kg__item"${MO.item}><a class="kg__sign" href="{{ c.url }}"><b>{{ c.title }}</b><span class="kg__photo">{%- if c.image -%}<img src="{{ c.image | image_url }}" alt="" loading="lazy" decoding="async" sizes="(min-width: 900px) 17vw, 56vw">{%- endif -%}</span><svg class="kg__down" viewBox="0 0 60 44" aria-hidden="true"><path fill="currentColor" d="M22 0h16v18h20L30 44 2 18h20Z"/></svg></a></li>{%- endfor -%}</ul></div>
 <svg class="kg__merge" viewBox="0 0 100 16" aria-hidden="true"><path class="kg__tar" d="M0 0H100C99 9 55 6 55 16.1H45C45 6 1 9 0 0Z"/><path class="kg__mark" d="M20 0C22 7 47 6 48.2 14M40 0C41 6 49 7 49.6 14M60 0C59 6 51 7 50.4 14M80 0C78 7 53 6 51.8 14"/></svg>
 </section>
 {%- endif -%}`,
@@ -289,7 +289,7 @@ export function windscreen(): KitSection {
 {%- if s.items.size > 0 -%}
 <section class="kw" dir="{{ shop.dir }}">${picture("image", "kw__scene", "100vw", { alt: "image_alt" })}
 <div class="kw__in"><div class="kw__head">${H2}${allLink("kw__all")}</div>
-<ul class="kw__list">{%- for p in s.items limit: 8 -%}<li class="kw__card"${MO.item}><a class="kw__link" href="{{ p.url }}"><span class="kw__photo">${photo("(min-width: 900px) 22vw, 58vw")}</span><span class="kw__name">{{ p.title }}</span></a><span class="kw__foot">${amount("kw__price")}${buy("kw__add", { bare: true, icon: PLUS })}</span></li>{%- endfor -%}</ul></div>
+<ul class="kw__list" data-sf-rail>{%- for p in s.items limit: 8 -%}<li class="kw__card"${MO.item}><a class="kw__link" href="{{ p.url }}"><span class="kw__photo">${photo("(min-width: 900px) 22vw, 58vw")}</span><span class="kw__name">{{ p.title }}</span></a><span class="kw__foot">${amount("kw__price")}${buy("kw__add", { bare: true, icon: PLUS })}</span></li>{%- endfor -%}</ul></div>
 </section>
 {%- endif -%}`,
     css: `${BASE_CSS}

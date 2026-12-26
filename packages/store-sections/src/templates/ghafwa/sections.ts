@@ -362,7 +362,7 @@ export function clothesCord(): KitSection {
     markup: `{%- assign s = section.settings -%}
 {%- if s.items.size > 0 -%}
 <section class="gw" dir="{{ shop.dir }}" ${FIELD_VAR}><div class="gw__head">${HEADING}${MORE("gw__all")}</div>
-<ul class="gw__list">{%- for p in s.items -%}<li class="gw__peg"><article class="gw__card"><a class="gw__photo" href="{{ p.url }}" tabindex="-1" aria-hidden="true">${photo("(min-width: 900px) 18vw, 60vw")}</a><a class="gw__name" href="{{ p.url }}">{{ p.title }}</a><div class="gw__row">${amount("gw__price")}${buy("gw__add", { bare: true, icon: PLUS })}</div></article></li>{%- endfor -%}</ul>
+<ul class="gw__list" data-sf-rail>{%- for p in s.items -%}<li class="gw__peg"><article class="gw__card"><a class="gw__photo" href="{{ p.url }}" tabindex="-1" aria-hidden="true">${photo("(min-width: 900px) 18vw, 60vw")}</a><a class="gw__name" href="{{ p.url }}">{{ p.title }}</a><div class="gw__row">${amount("gw__price")}${buy("gw__add", { bare: true, icon: PLUS })}</div></article></li>{%- endfor -%}</ul>
 </section>
 {%- endif -%}`,
     css: `${ROOT("gw")}

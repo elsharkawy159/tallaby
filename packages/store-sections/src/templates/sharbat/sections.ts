@@ -327,7 +327,7 @@ export function pyramid(): KitSection {
 <section class="qp" dir="{{ shop.dir }}">
 <div class="qp__stage">${ROSETTE("qp__rose")}${picture("image", "qp__img", "(min-width: 900px) 48vw, 96vw", { alt: "image_alt" })}</div>
 <div class="qp__side"><div class="qp__head">${HEADING}${MORE("qp__all")}</div>
-<ul class="qp__list">{%- for p in s.items -%}<li class="qp__slice"${MO.item}><a class="qp__photo" href="{{ p.url }}" tabindex="-1" aria-hidden="true">${photo("(min-width: 900px) 17vw, 62vw")}</a><span class="qp__layers" aria-hidden="true"></span>
+<ul class="qp__list" data-sf-rail>{%- for p in s.items -%}<li class="qp__slice"${MO.item}><a class="qp__photo" href="{{ p.url }}" tabindex="-1" aria-hidden="true">${photo("(min-width: 900px) 17vw, 62vw")}</a><span class="qp__layers" aria-hidden="true"></span>
 <div class="qp__base"><a class="qp__name" href="{{ p.url }}">{{ p.title }}</a>${amount("qp__price")}${buy("qp__buy", { icon: PLUS })}</div></li>{%- endfor -%}</ul></div>
 </section>
 {%- endif -%}`,
@@ -391,7 +391,7 @@ export function openBoxes(): KitSection {
 {%- if s.items.size > 0 -%}
 <section class="qb" dir="{{ shop.dir }}">
 <div class="qb__head">${HEADING}${MORE("qb__all")}</div>
-<ul class="qb__list">{%- for p in s.items -%}<li class="qb__item"${MO.item}><a class="qb__box" href="{{ p.url }}" tabindex="-1" aria-hidden="true"><span class="qb__lid"><span class="qb__star"></span></span><span class="qb__in">${photo("(min-width: 900px) 22vw, 70vw")}</span></a>
+<ul class="qb__list" data-sf-rail>{%- for p in s.items -%}<li class="qb__item"${MO.item}><a class="qb__box" href="{{ p.url }}" tabindex="-1" aria-hidden="true"><span class="qb__lid"><span class="qb__star"></span></span><span class="qb__in">${photo("(min-width: 900px) 22vw, 70vw")}</span></a>
 <div class="qb__label"><a class="qb__name" href="{{ p.url }}">{{ p.title }}</a><span class="qb__row">${amount("qb__price")}${buy("qb__add", { bare: true, icon: PLUS })}</span></div></li>{%- endfor -%}</ul>
 </section>
 {%- endif -%}`,

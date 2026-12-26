@@ -348,7 +348,7 @@ export function dressingRoom(): KitSection {
 {%- if s.items.size > 0 -%}
 <section class="hd" dir="{{ shop.dir }}" ${vars("wood")}>
 ${HEAD("hd")}
-<ul class="hd__room">{%- for p in s.items -%}<li class="hd__bay"${MO.item}><a class="hd__link" href="{{ p.url }}"><span class="hd__plate">{{ p.title }}</span><span class="hd__hang">${photo("(min-width: 900px) 24vw, 66vw")}</span></a><span class="hd__seat">${cost("hd__cost")}${add("hd__add")}</span></li>{%- endfor -%}</ul>
+<ul class="hd__room" data-sf-rail>{%- for p in s.items -%}<li class="hd__bay"${MO.item}><a class="hd__link" href="{{ p.url }}"><span class="hd__plate">{{ p.title }}</span><span class="hd__hang">${photo("(min-width: 900px) 24vw, 66vw")}</span></a><span class="hd__seat">${cost("hd__cost")}${add("hd__add")}</span></li>{%- endfor -%}</ul>
 <div class="hd__floor" aria-hidden="true"></div>
 </section>
 {%- endif -%}`,

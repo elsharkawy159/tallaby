@@ -325,7 +325,7 @@ export function loungeTags(): KitSection {
     markup: `{%- assign s = section.settings -%}
 {%- if s.items.size > 0 -%}
 <section class="gr" dir="{{ shop.dir }}" ${VARS}>${picture("image", "gr__img", "100vw", { alt: "image_alt" })}
-<ul class="gr__tags">{%- for p in s.items limit: 3 -%}<li class="gr__tag"><a class="gr__photo" href="{{ p.url }}" tabindex="-1" aria-hidden="true">${photo("(min-width: 900px) 16vw, 40vw")}</a><a class="gr__name" href="{{ p.url }}">{{ p.title }}</a><span class="gr__row">${cost("gr__price")}${buy("gr__add", { bare: true, icon: PLUS })}</span></li>{%- endfor -%}</ul>
+<ul class="gr__tags" data-sf-rail>{%- for p in s.items limit: 3 -%}<li class="gr__tag"><a class="gr__photo" href="{{ p.url }}" tabindex="-1" aria-hidden="true">${photo("(min-width: 900px) 16vw, 40vw")}</a><a class="gr__name" href="{{ p.url }}">{{ p.title }}</a><span class="gr__row">${cost("gr__price")}${buy("gr__add", { bare: true, icon: PLUS })}</span></li>{%- endfor -%}</ul>
 <div class="gr__head">${title}${allLink("gr__all")}</div>
 </section>
 {%- endif -%}`,
@@ -438,7 +438,7 @@ export function ceilingLamps(): KitSection {
     markup: `{%- assign s = section.settings -%}
 {%- if s.items.size > 0 -%}
 <section class="gk" dir="{{ shop.dir }}" ${VARS}>
-<ul class="gk__hang">{%- for p in s.items limit: 3 -%}<li class="gk__lamp"><a class="gk__photo" href="{{ p.url }}" tabindex="-1" aria-hidden="true">${photo("(min-width: 900px) 20vw, 58vw")}</a>${words}</li>{%- endfor -%}</ul>
+<ul class="gk__hang" data-sf-rail>{%- for p in s.items limit: 3 -%}<li class="gk__lamp"><a class="gk__photo" href="{{ p.url }}" tabindex="-1" aria-hidden="true">${photo("(min-width: 900px) 20vw, 58vw")}</a>${words}</li>{%- endfor -%}</ul>
 <div class="gk__side"><div class="gk__head">${title}${allLink("gk__all")}</div>
 {%- if s.items.size > 3 -%}<ul class="gk__stand">{%- for p in s.items offset: 3 limit: 3 -%}<li class="gk__small"><a class="gk__photo" href="{{ p.url }}" tabindex="-1" aria-hidden="true">${photo("(min-width: 900px) 14vw, 34vw")}</a>${words}</li>{%- endfor -%}</ul>{%- endif -%}</div>
 </section>

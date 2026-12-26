@@ -438,7 +438,7 @@ export function tearFlyers(): KitSection {
 <section class="wf{% if s.image == blank %} wf--plain{% endif %}" dir="{{ shop.dir }}" ${VARS}>
 <div class="wf__top">{%- if s.image != blank -%}<div class="wf__pic">${picture("image", "wf__img", "100vw", { alt: "image_alt" })}</div>{%- endif -%}
 <div class="wf__title">${HEAD("wf")}</div></div>
-<ul class="wf__list">{%- for p in s.items -%}<li class="wf__item"><article class="wf__flyer">
+<ul class="wf__list" data-sf-rail>{%- for p in s.items -%}<li class="wf__item"><article class="wf__flyer">
 <a class="wf__link" href="{{ p.url }}"><b class="wf__name">{{ p.title }}</b><span class="wf__photo">${photo("(min-width: 900px) 22vw, 70vw")}</span></a>
 <div class="wf__row">${cost("wf__cost")}${add("wf__add")}</div>
 <div class="wf__tabs" aria-hidden="true">{%- for i in (1..7) -%}<span><i>{{ n }}</i></span>{%- endfor -%}</div>

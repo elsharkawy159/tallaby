@@ -220,7 +220,7 @@ export function cakeStands(): KitSection {
     markup: `{%- assign s = section.settings -%}
 {%- if s.items.size > 0 -%}
 <section class="ss" dir="{{ shop.dir }}" ${ICING_VAR}><div class="ss__head">${HEADING}${MORE("ss__all")}</div>
-<ul class="ss__list">{%- for p in s.items -%}<li class="ss__item">
+<ul class="ss__list" data-sf-rail>{%- for p in s.items -%}<li class="ss__item">
 <a class="ss__stand" href="{{ p.url }}" tabindex="-1" aria-hidden="true"><span class="ss__dome">${photo("(min-width: 900px) 17vw, 60vw")}</span><span class="ss__plate"></span><span class="ss__stem"></span></a>
 <div class="ss__card"><a class="ss__name" href="{{ p.url }}">{{ p.title }}</a><span class="ss__row">${amount("ss__price")}${buy("ss__add", { bare: true, icon: PLUS })}</span></div></li>{%- endfor -%}</ul>
 </section>

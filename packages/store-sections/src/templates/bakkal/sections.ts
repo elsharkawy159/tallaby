@@ -54,7 +54,7 @@ export function flyerHero(): KitSection {
 {%- if s.line != blank -%}<p data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
 {%- if s.button != blank and s.link != blank -%}<a class="bh__btn" href="{{ s.link }}" data-setting="button">${BASKET}<span>{{ s.button }}</span></a>{%- endif -%}
 </div></div>
-{%- if s.items.size > 0 -%}<ul class="bh__deals">{%- for p in s.items limit: 2 -%}<li class="bh__deal">
+{%- if s.items.size > 0 -%}<ul class="bh__deals" data-sf-rail>{%- for p in s.items limit: 2 -%}<li class="bh__deal">
 <a class="bh__link" href="{{ p.url }}"><span class="bh__name">{{ p.title }}</span><span class="bh__photo">${photo("(min-width: 900px) 24vw, 60vw", { eager: true })}</span>${label("bh__price")}</a>${buy("bh__add", { bare: true, icon: PLUS })}</li>{%- endfor -%}</ul>{%- endif -%}
 </div><div class="bh__edge" aria-hidden="true"></div></section>`,
     css: `${BASE_CSS}
@@ -167,7 +167,7 @@ export function aisles(): KitSection {
 {%- for c in s.categories -%}{%- if forloop.index == ${n} -%}{%- assign name = name | default: c.title -%}{%- assign url = c.url -%}{%- endif -%}{%- endfor -%}
 <div class="ba__aisle">
 {%- if name != blank -%}<div class="ba__top"><h2 class="ba__sign" data-setting="sign_${n}">{%- if url != blank -%}<a href="{{ url }}">{{ name }}${ARROW}</a>{%- else -%}<span>{{ name }}</span>{%- endif -%}</h2></div>{%- endif -%}
-<div class="ba__shelf"><ul class="ba__list">{%- for p in s.items_${n} -%}<li class="ba__item">
+<div class="ba__shelf"><ul class="ba__list" data-sf-rail>{%- for p in s.items_${n} -%}<li class="ba__item">
 <a class="ba__photo" href="{{ p.url }}" tabindex="-1" aria-hidden="true">${photo("(min-width: 900px) 18vw, 42vw")}</a>
 <div class="ba__tag"><a class="ba__name" href="{{ p.url }}">{{ p.title }}</a><span class="ba__row">${label("ba__price")}${buy("ba__add", { bare: true, icon: PLUS })}</span></div></li>{%- endfor -%}</ul></div></div>
 {%- endif -%}`;

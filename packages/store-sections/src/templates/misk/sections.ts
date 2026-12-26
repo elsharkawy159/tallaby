@@ -149,7 +149,7 @@ export function plinths(): KitSection {
 {%- if s.categories.size > 0 -%}
 <section class="mk" dir="{{ shop.dir }}">
 {%- if s.heading != blank -%}<h2 data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
-<ul class="mk__list">{%- for c in s.categories -%}<li class="mk__item"${MO.item}><a href="{{ c.url }}">
+<ul class="mk__list" data-sf-rail>{%- for c in s.categories -%}<li class="mk__item"${MO.item}><a href="{{ c.url }}">
 <span class="mk__photo">{%- if c.image -%}<img src="{{ c.image | image_url }}" alt="" loading="lazy" decoding="async" sizes="(min-width: 900px) 20vw, 56vw">{%- endif -%}</span>
 <span class="mk__block"><b>{{ c.title }}</b>${ARROW}</span></a></li>{%- endfor -%}</ul>
 </section>
@@ -308,7 +308,7 @@ export function litGallery(): KitSection {
     markup: `{%- assign s = section.settings -%}
 {%- if s.items.size > 0 -%}
 <section class="mg" dir="{{ shop.dir }}"><div class="mg__in">${HEAD("mg")}</div>
-<ul class="mg__list{% if s.items.size > 1 %} mg__list--step{% endif %}">{%- for p in s.items limit: 4 -%}<li class="mg__item"${MO.item}><a class="mg__link" href="{{ p.url }}"><span class="mg__stage">${photo("(min-width: 900px) 26vw, 74vw")}</span><span class="mg__name">{{ p.title }}</span>${amount("mg__price")}</a>${buy("mg__buy")}</li>{%- endfor -%}</ul>
+<ul class="mg__list{% if s.items.size > 1 %} mg__list--step{% endif %}" data-sf-rail>{%- for p in s.items limit: 4 -%}<li class="mg__item"${MO.item}><a class="mg__link" href="{{ p.url }}"><span class="mg__stage">${photo("(min-width: 900px) 26vw, 74vw")}</span><span class="mg__name">{{ p.title }}</span>${amount("mg__price")}</a>${buy("mg__buy")}</li>{%- endfor -%}</ul>
 </section>
 {%- endif -%}`,
     css: `${BASE_CSS}

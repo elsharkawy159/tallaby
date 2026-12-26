@@ -79,6 +79,13 @@ export const DEMO = flagshipDemo({
   ],
   // The first eight are the pile; the first of a category lies in the outfit.
   items: [
+    ["pink-oxford-shirt", "shirts", "قميص أكسفورد وردي", "Pink oxford shirt", 760, "قطن أكسفورد وياقة بأزرار.", "Cotton oxford with a button-down collar."],
+    ["denim-shirt", "shirts", "قميص جينز أزرق", "Blue denim shirt", 890, "جينز قطن بجيبين أماميين.", "Cotton denim with two chest pockets."],
+    ["check-shirt", "shirts", "قميص كاروهات كحلي", "Navy check shirt", 780, "مربعات صغيرة كحلية وبيضاء.", "Small navy and white checks."],
+    ["olive-linen-shirt", "shirts", "قميص كتان زيتي", "Olive linen shirt", 860, "كتان خفيف بلون زيتي.", "Light linen in olive."],
+    ["striped-shirt", "shirts", "قميص مخطط أزرق", "Blue striped shirt", 790, "خطوط طولية زرقاء وبيضاء.", "Blue and white vertical stripes."],
+    ["corduroy-overshirt", "shirts", "قميص قطيفة بني", "Tobacco corduroy shirt", 1150, "قطيفة مضلّعة بجيبين.", "Ribbed corduroy with two pockets."],
+    ["white-dress-shirt", "shirts", "قميص رسمي أبيض", "White dress shirt", 820, "قطن أبيض سادة بياقة كلاسيكية.", "Plain white cotton with a classic collar."],
     ["burgundy-tipped-polo", "polos", "بولو عنابي بحافة بيضاء", "Burgundy tipped polo", 640, "قطن بيكيه وخطان أبيضان على الياقة والكم.", "Cotton pique with two white lines on the collar and sleeves.", { sold: 66 }],
     ["white-oxford-shirt", "shirts", "قميص أكسفورد أبيض", "White oxford shirt", 720, "قطن أكسفورد وياقة بأزرار.", "Oxford cotton with a button-down collar.", { sold: 61 }],
     ["ecru-denim-shirt", "shirts", "قميص جينز كريمي", "Ecru denim shirt", 870, "جينز قطن كريمي وجيبان أماميان.", "Ecru cotton denim with two front pockets."],
@@ -125,6 +132,7 @@ export const DEMO = flagshipDemo({
 
     ["brown-leather-belt", "accessories", "حزام جلد بني", "Brown leather belt", 480, "جلد بني وإبزيم نحاسي اللون.", "Brown leather with a brass-coloured buckle.", { sold: 49 }],
     ["brown-leather-chronograph", "accessories", "ساعة بسوار جلد", "Leather strap watch", 2900, "مينا كريمية وسوار جلد بني.", "A cream dial on a brown leather strap."],
+    ["silk-ties", "accessories", "ثلاث ربطات عنق حرير", "Three silk ties", 690, "حرير سادة: كحلي وعنابي وأخضر.", "Plain silk in navy, burgundy and green."],
     ["tan-braided-belt", "accessories", "حزام مجدول", "Braided belt", 520, "جلد مجدول بلون عسلي.", "Braided leather in tan."],
     ["reversible-black-brown-belt", "accessories", "حزام بوجهين", "Two-sided belt", 590, "وجه أسود ووجه بني وإبزيم يدور.", "Black on one side, brown on the other, with a turning buckle."],
     ["brown-bifold-wallet", "accessories", "محفظة جلد بنية", "Brown wallet", 560, "جلد بني وجيوب للبطاقات.", "Brown leather with card pockets."],

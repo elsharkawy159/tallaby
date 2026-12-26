@@ -349,7 +349,7 @@ export function matCards(): KitSection {
 {%- if s.items.size > 0 -%}
 <section class="zm" dir="{{ shop.dir }}" ${vars("mat")}>
 ${HEAD("zm")}
-<ul class="zm__list">{%- for p in s.items -%}<li class="zm__card"${MO.item}><a class="zm__link" href="{{ p.url }}"><span class="zm__photo">${photo("(min-width: 900px) 26vw, 74vw")}</span><span class="zm__name">{{ p.title }}</span>${cost("zm__cost")}</a>${add("zm__add")}</li>{%- endfor -%}</ul>
+<ul class="zm__list" data-sf-rail>{%- for p in s.items -%}<li class="zm__card"${MO.item}><a class="zm__link" href="{{ p.url }}"><span class="zm__photo">${photo("(min-width: 900px) 26vw, 74vw")}</span><span class="zm__name">{{ p.title }}</span>${cost("zm__cost")}</a>${add("zm__add")}</li>{%- endfor -%}</ul>
 </section>
 {%- endif -%}`,
     css: `${ROOT("zm")}
@@ -389,7 +389,7 @@ export function denimRolls(): KitSection {
 {%- if s.items.size > 0 -%}
 <section class="zd" dir="{{ shop.dir }}">
 <div class="zd__top">${picture("image", "zd__img", "100vw", { alt: "image_alt" })}${HEAD("zd")}</div>
-<ul class="zd__list">{%- for p in s.items -%}<li class="zd__pair"${MO.item}><a class="zd__link" href="{{ p.url }}"><span class="zd__photo">${photo("(min-width: 900px) 30vw, 70vw")}</span><span class="zd__name">{{ p.title }}</span></a><span class="zd__foot">${cost("zd__cost")}${add("zd__add")}</span></li>{%- endfor -%}</ul>
+<ul class="zd__list" data-sf-rail>{%- for p in s.items -%}<li class="zd__pair"${MO.item}><a class="zd__link" href="{{ p.url }}"><span class="zd__photo">${photo("(min-width: 900px) 30vw, 70vw")}</span><span class="zd__name">{{ p.title }}</span></a><span class="zd__foot">${cost("zd__cost")}${add("zd__add")}</span></li>{%- endfor -%}</ul>
 </section>
 {%- endif -%}`,
     css: `${ROOT("zd")}
@@ -436,7 +436,7 @@ export function tapeRail(): KitSection {
 <section class="zt" dir="{{ shop.dir }}">
 {%- if s.items.size > 0 -%}<div class="zt__shoes">
 ${HEAD("zt")}
-<ul class="zt__list">{%- for p in s.items -%}<li${MO.item}><a class="zt__link" href="{{ p.url }}"><span class="zt__photo">${photo("(min-width: 900px) 26vw, 66vw")}</span><span class="zt__name">{{ p.title }}</span></a><span class="zt__foot">${cost("zt__cost")}${add("zt__add")}</span></li>{%- endfor -%}</ul>
+<ul class="zt__list" data-sf-rail>{%- for p in s.items -%}<li${MO.item}><a class="zt__link" href="{{ p.url }}"><span class="zt__photo">${photo("(min-width: 900px) 26vw, 66vw")}</span><span class="zt__name">{{ p.title }}</span></a><span class="zt__foot">${cost("zt__cost")}${add("zt__add")}</span></li>{%- endfor -%}</ul>
 </div>
 ${TAPE("zt__tape")}{%- endif -%}
 {%- if s.more.size > 0 -%}<div class="zt__hide">{%- if s.title != blank -%}<h2 data-setting="title"${MO.head}>${moWords("s.title")}</h2>{%- endif -%}<ul class="zt__row">{%- for p in s.more -%}<li${MO.item}><a class="zt__goods" href="{{ p.url }}"><span class="zt__disc">${photo("(min-width: 900px) 18vw, 44vw")}</span><span class="zt__name">{{ p.title }}</span>${cost("zt__cost")}</a>${add("zt__sew")}</li>{%- endfor -%}</ul></div>{%- endif -%}

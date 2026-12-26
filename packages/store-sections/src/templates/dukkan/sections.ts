@@ -243,8 +243,8 @@ export function chart(): KitSection {
 {%- if s.items.size > 0 -%}
 <section class="dn" dir="{{ shop.dir }}" ${POP}>
 <div class="dn__head">${H2}
-<nav class="dn__tabs" aria-label="${tr("الأقسام", "Categories")}">${allLink("dn__tab dn__tab--on")}{%- for c in s.categories -%}<a class="dn__tab" href="{{ c.url }}">{{ c.title }}</a>{%- endfor -%}</nav></div>
-<ol class="dn__list">{%- for p in s.items -%}<li class="dn__card"${MO.item}><a class="dn__link" href="{{ p.url }}"><span class="dn__photo">${photo("(min-width: 900px) 23vw, 66vw")}</span><span class="dn__name">{{ p.title }}</span>${cost("dn__price")}</a><span class="dn__rank" aria-hidden="true">{{ forloop.index }}</span>${buy("dn__add", { icon: PLUS })}</li>{%- endfor -%}</ol>
+<nav class="dn__tabs" aria-label="${tr("الأقسام", "Categories")}" data-sf-rail>${allLink("dn__tab dn__tab--on")}{%- for c in s.categories -%}<a class="dn__tab" href="{{ c.url }}">{{ c.title }}</a>{%- endfor -%}</nav></div>
+<ol class="dn__list" data-sf-rail>{%- for p in s.items -%}<li class="dn__card"${MO.item}><a class="dn__link" href="{{ p.url }}"><span class="dn__photo">${photo("(min-width: 900px) 23vw, 66vw")}</span><span class="dn__name">{{ p.title }}</span>${cost("dn__price")}</a><span class="dn__rank" aria-hidden="true">{{ forloop.index }}</span>${buy("dn__add", { icon: PLUS })}</li>{%- endfor -%}</ol>
 </section>
 {%- endif -%}`,
     css: `${BASE_CSS}

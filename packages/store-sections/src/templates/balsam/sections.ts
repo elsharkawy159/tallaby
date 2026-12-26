@@ -74,7 +74,7 @@ export function capsuleHero(): KitSection {
 ${capsule("lh__btn")}</div>
 <div class="lh__half">${picture("pill", "lh__pill", "(min-width: 900px) 24vw, 36vw", { eager: true })}${picture("image", "lh__img", "(min-width: 900px) 42vw, 80vw", { eager: true, alt: "image_alt" })}</div>
 </div>
-{%- if s.items.size > 0 -%}<ul class="lh__list">{%- for p in s.items limit: 3 -%}<li class="lh__item"><a class="lh__link" href="{{ p.url }}"><span class="lh__photo">${photo("72px", { eager: true })}</span><span class="lh__name">{{ p.title }}</span>${amount("lh__price")}</a>${buy("lh__add", { bare: true, icon: PLUS })}</li>{%- endfor -%}</ul>{%- endif -%}
+{%- if s.items.size > 0 -%}<ul class="lh__list" data-sf-rail>{%- for p in s.items limit: 3 -%}<li class="lh__item"><a class="lh__link" href="{{ p.url }}"><span class="lh__photo">${photo("72px", { eager: true })}</span><span class="lh__name">{{ p.title }}</span>${amount("lh__price")}</a>${buy("lh__add", { bare: true, icon: PLUS })}</li>{%- endfor -%}</ul>{%- endif -%}
 </div></section>`,
     css: `${BASE_CSS}
 .lh { position: relative; isolation: isolate; box-sizing: border-box; overflow: hidden; background: var(--sf-shelf); color: var(--sf-ink); }
@@ -186,7 +186,7 @@ export function standingCapsules(): KitSection {
 {%- if s.items.size > 0 -%}
 <section class="lc" dir="{{ shop.dir }}"><div class="lc__in">
 <div class="lc__head">${TITLE}${capsule("lc__all")}</div>
-<ul class="lc__list">{%- for p in s.items -%}<li class="lc__card"${MO.item}><a class="lc__link" href="{{ p.url }}"><span class="lc__photo">${photo("(min-width: 900px) 20vw, 64vw")}</span><span class="lc__name">{{ p.title }}</span>${amount("lc__price")}</a>${buy("lc__add", { bare: true, icon: PLUS })}</li>{%- endfor -%}</ul>
+<ul class="lc__list" data-sf-rail>{%- for p in s.items -%}<li class="lc__card"${MO.item}><a class="lc__link" href="{{ p.url }}"><span class="lc__photo">${photo("(min-width: 900px) 20vw, 64vw")}</span><span class="lc__name">{{ p.title }}</span>${amount("lc__price")}</a>${buy("lc__add", { bare: true, icon: PLUS })}</li>{%- endfor -%}</ul>
 </div></section>
 {%- endif -%}`,
     css: `${BASE_CSS}

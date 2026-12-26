@@ -247,7 +247,7 @@ export function mirrorOutfit(): KitSection {
 {%- if s.image -%}<div class="ko__door"${MO.media}><span class="ko__glass">${picture("image", "ko__img", "(min-width: 900px) 46vw, 92vw", { alt: "image_alt" })}</span></div>{%- endif -%}
 <div class="ko__side">${HEAD("ko")}
 <div class="ko__hang"><span class="ko__bar" aria-hidden="true"></span>
-<ul class="ko__list">{%- for p in s.items limit: 4 -%}<li class="ko__item"${MO.item}><div class="ko__tag"><a class="ko__link" href="{{ p.url }}"><span class="ko__photo">${photo("(min-width: 900px) 14vw, 60vw")}</span><b>{{ p.title }}</b></a><span class="ko__foot">${amount("ko__price")}${buy("ko__add", { bare: true, icon: PLUS })}</span></div></li>{%- endfor -%}</ul></div>
+<ul class="ko__list" data-sf-rail>{%- for p in s.items limit: 4 -%}<li class="ko__item"${MO.item}><div class="ko__tag"><a class="ko__link" href="{{ p.url }}"><span class="ko__photo">${photo("(min-width: 900px) 14vw, 60vw")}</span><b>{{ p.title }}</b></a><span class="ko__foot">${amount("ko__price")}${buy("ko__add", { bare: true, icon: PLUS })}</span></div></li>{%- endfor -%}</ul></div>
 </div></div></section>
 {%- endif -%}`,
     css: `${BASE_CSS}

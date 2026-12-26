@@ -88,7 +88,7 @@ export function plates(): KitSection {
 <section class="sp" dir="{{ shop.dir }}">
 <div class="sp__in">
 {%- if s.heading != blank -%}<h2 class="sp__title" data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>{%- endif -%}
-<ul class="sp__list">{%- for c in s.categories -%}<li${MO.item}><a class="sp__item" href="{{ c.url }}">
+<ul class="sp__list" data-sf-rail>{%- for c in s.categories -%}<li${MO.item}><a class="sp__item" href="{{ c.url }}">
 <span class="sp__plate">{%- if c.image -%}<img src="{{ c.image | image_url }}" alt="" loading="lazy" decoding="async" sizes="(min-width: 900px) 16vw, 40vw">{%- endif -%}</span>
 <span class="sp__name">{{ c.title }}</span></a></li>{%- endfor -%}</ul>
 </div>
@@ -131,7 +131,7 @@ export function dishShelf(): KitSection {
 <div class="sd__dish"${MO.media}>{%- if s.word != blank -%}<span class="sd__word" aria-hidden="true">{{ s.word }}</span>{%- endif -%}${picture("image", "sd__img", "(min-width: 900px) 46vw, 92vw", { alt: "image_alt" })}</div>
 <div class="sd__side">
 ${HEAD("sd")}
-<ul class="sd__list">{%- for p in s.items -%}<li class="sd__card"${MO.item}>
+<ul class="sd__list" data-sf-rail>{%- for p in s.items -%}<li class="sd__card"${MO.item}>
 <a class="sd__link" href="{{ p.url }}"><span class="sd__photo">${photo("(min-width: 900px) 22vw, 64vw")}</span><b>{{ p.title }}</b>${price("sd__price")}</a>${buy("sd__buy", { icon: BASKET })}</li>{%- endfor -%}</ul>
 </div></div>
 <div class="sd__edge sd__edge--end" aria-hidden="true"></div>
@@ -184,7 +184,7 @@ export function menuBoard(): KitSection {
 {%- if s.items.size > 0 -%}
 <section class="sb" dir="{{ shop.dir }}"><div class="sb__in">
 ${HEAD("sb")}
-{%- if s.categories.size > 0 -%}<nav class="sb__tabs" aria-label="${tr("أقسام القائمة", "Menu kinds")}">{%- for c in s.categories -%}<a href="{{ c.url }}">{{ c.title }}</a>{%- endfor -%}</nav>{%- endif -%}
+{%- if s.categories.size > 0 -%}<nav class="sb__tabs" aria-label="${tr("أقسام القائمة", "Menu kinds")}" data-sf-rail>{%- for c in s.categories -%}<a href="{{ c.url }}">{{ c.title }}</a>{%- endfor -%}</nav>{%- endif -%}
 <ul class="sb__list">{%- for p in s.items -%}<li class="sb__row"${MO.item}>
 <a class="sb__link" href="{{ p.url }}"><span class="sb__photo">${photo("96px")}</span><span class="sb__name">{{ p.title }}</span><span class="sb__dots" aria-hidden="true"></span>${price("sb__price")}</a>${buy("sb__buy", { bare: true, icon: PLUS })}</li>{%- endfor -%}</ul>
 </div></section>

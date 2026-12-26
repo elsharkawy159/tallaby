@@ -128,7 +128,7 @@ export function strokeHero(): KitSection {
 <div class="hs__stroke">${SMEAR("hs__smear", "(min-width: 900px) 108vw, 170vw", true)}<h1 data-setting="heading"${MO.head}>${moWords("s.heading")}</h1>${allLink("hs__btn")}</div>
 {%- if s.image -%}<div class="hs__stick">${picture("image", "hs__img", "(min-width: 900px) 15vw, 36vw", { eager: true, alt: "image_alt" })}</div>{%- endif -%}
 {%- if s.line != blank -%}<p class="hs__line" data-setting="line"${MO.text}>{{ s.line }}</p>{%- endif -%}
-{%- if s.items.size > 0 -%}<ul class="hs__pans">{%- for p in s.items limit: 5 -%}<li class="hs__pan"><a href="{{ p.url }}"><span class="hs__well">${photo("(min-width: 900px) 13vw, 34vw", { eager: true })}</span><span class="hs__name">{{ p.title }}</span>${cost("hs__price")}</a></li>{%- endfor -%}</ul>{%- endif -%}
+{%- if s.items.size > 0 -%}<ul class="hs__pans" data-sf-rail>{%- for p in s.items limit: 5 -%}<li class="hs__pan"><a href="{{ p.url }}"><span class="hs__well">${photo("(min-width: 900px) 13vw, 34vw", { eager: true })}</span><span class="hs__name">{{ p.title }}</span>${cost("hs__price")}</a></li>{%- endfor -%}</ul>{%- endif -%}
 </div></section>`,
     css: `${BASE_CSS}
 ${ROOT("hs")}
@@ -321,7 +321,7 @@ export function shadeFan(): KitSection {
     markup: `{%- assign s = section.settings -%}
 {%- if s.items.size > 0 -%}
 <section class="hf hf--{{ s.items.size | at_most: 7 }}" dir="{{ shop.dir }}" ${VARS}>
-<ul class="hf__fan">{%- for p in s.items limit: 7 -%}<li class="hf__card"><a class="hf__name" href="{{ p.url }}">{{ p.title }}</a>${cost("hf__price")}${buy("hf__add", { bare: true, icon: PLUS })}<a class="hf__chip" href="{{ p.url }}" tabindex="-1" aria-hidden="true">${photo("(min-width: 900px) 15vw, 58vw")}</a></li>{%- endfor -%}</ul>
+<ul class="hf__fan" data-sf-rail>{%- for p in s.items limit: 7 -%}<li class="hf__card"><a class="hf__name" href="{{ p.url }}">{{ p.title }}</a>${cost("hf__price")}${buy("hf__add", { bare: true, icon: PLUS })}<a class="hf__chip" href="{{ p.url }}" tabindex="-1" aria-hidden="true">${photo("(min-width: 900px) 15vw, 58vw")}</a></li>{%- endfor -%}</ul>
 <div class="hf__head">${title}${allLink("hf__all")}</div>
 </section>
 {%- endif -%}`,

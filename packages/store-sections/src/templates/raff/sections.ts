@@ -382,7 +382,7 @@ ${ADD_CSS("rs__add", VIOLET, ON_VIOLET)}
 /** A spiral exercise book, open across the page: two categories on its ruled lines. */
 export function ruledBook(): KitSection {
   const row = (list: string) =>
-    `{%- if s.${list}.size > 0 -%}<ul class="ru__list">{%- for p in s.${list} -%}<li${MO.item}><a class="ru__link" href="{{ p.url }}"><span class="ru__photo">${photo("(min-width: 900px) 17vw, 46vw")}</span><span class="ru__name">{{ p.title }}</span></a><span class="ru__foot">${cost("ru__cost")}${buy("ru__add", { bare: true, icon: PLUS })}</span></li>{%- endfor -%}</ul>{%- endif -%}`;
+    `{%- if s.${list}.size > 0 -%}<ul class="ru__list" data-sf-rail>{%- for p in s.${list} -%}<li${MO.item}><a class="ru__link" href="{{ p.url }}"><span class="ru__photo">${photo("(min-width: 900px) 17vw, 46vw")}</span><span class="ru__name">{{ p.title }}</span></a><span class="ru__foot">${cost("ru__cost")}${buy("ru__add", { bare: true, icon: PLUS })}</span></li>{%- endfor -%}</ul>{%- endif -%}`;
   return {
     style: false,
     markup: `{%- assign s = section.settings -%}
