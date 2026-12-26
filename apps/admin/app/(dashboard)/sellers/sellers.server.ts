@@ -4,6 +4,7 @@ import {
   db,
   sellers,
   users,
+  userAddresses,
   orderItems,
   orders,
   products,
@@ -20,13 +21,15 @@ import {
   count,
   countDistinct,
   max,
-  ne,
   sql,
   sum,
   inArray,
+  type SQLWrapper,
 } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { revalidatePath } from "next/cache";
-import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
+import { unstable_rethrow } from "next/navigation";
+import { getCurrentAdminUser, validateAdminAccess } from "@/lib/auth/admin-auth";
 import {
   applyInvalidation,
   invalidateSeller,
@@ -35,17 +38,14 @@ import {
   mergeInvalidations,
   type CacheInvalidation,
 } from "@workspace/cache";
-import { parseAiStoreBuild } from "@workspace/lib/admin";
-import { aiStoreBuildSql, applySellerOverride } from "@workspace/lib/admin/server";
+import { ADMIN_DEFAULT_REASON, parseAiStoreBuild } from "@workspace/lib/admin";
+import { COUNTED_EGP_ORDER, COUNTED_ORDER, aiStoreBuildSql, writeAdminAudit } from "@workspace/lib/admin/server";
 import { listStores } from "@workspace/lib/stores/server";
-import {
-  sellerStatusUpdateSchema,
-  sellerUpdateSchema,
-} from "./sellers.dto";
+import { sellerStatusUpdateSchema } from "./sellers.dto";
 import { buildSellersWhere } from "./sellers.query";
 import { getSellerWhatsAppMessages } from "./seller-message.server";
 import { sellerTrialStatus } from "./seller-trial.lib";
-import { sellerActivatedSql, sellerPendingManualTopUpSql, sellersTrialColumns, billingLiveSql } from "./seller-trial.query";
+import { sellerActivatedSql, sellerPendingManualTopUpSql, sellerTrialStateSql, sellersTrialColumns, billingLiveSql } from "./seller-trial.query";
 import type {
   HeardAboutUsCount,
   Seller,
@@ -228,6 +228,7 @@ export async function getSellers(query: SellersQuery = {}) {
       totalCount: Number(countRow?.count ?? 0),
     };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error fetching sellers:", error);
     return { success: false, error: "Failed to fetch sellers" };
   }
@@ -298,13 +299,12 @@ export async function getSellerStats(): Promise<{
         (SELECT count(DISTINCT st.seller_id)::int FROM ${stores} st
           WHERE st.deleted_at IS NULL AND st.site_status = 'published') AS with_published_site,
         (SELECT count(*)::int FROM ${stores} st WHERE st.deleted_at IS NULL) AS store_count,
-        (SELECT count(DISTINCT oi.seller_id)::int FROM ${orderItems} oi
-          WHERE oi.created_at >= now() - interval '30 days') AS selling_30d,
+        (SELECT count(DISTINCT oi.seller_id)::int FROM ${orderItems} oi JOIN ${orders} o ON o.id = oi.order_id
+          WHERE o.created_at >= now() - interval '30 days' AND ${COUNTED_ORDER}) AS selling_30d,
         (SELECT count(*)::int FROM ${sellers}
-          WHERE ${sellers.feeTrialEndsAt} > now() AND NOT ${sellers.isCommissionExempt}) AS in_trial,
+          WHERE ${sellerTrialStateSql(sellersTrialColumns)} = 'in_trial') AS in_trial,
         (SELECT count(*)::int FROM ${sellers} WHERE coalesce(${sellers.walletBalance}, 0) < 0) AS negative_wallets,
         (SELECT count(*)::int FROM ${products}) AS products,
-        (SELECT coalesce(sum(${orderItems.price}), 0)::float FROM ${orderItems}) AS revenue,
         (SELECT coalesce(json_object_agg(src, n), '{}'::json) FROM (
           SELECT coalesce(${sellers.heardAboutUs}, 'unknown') AS src, count(*)::int AS n
           FROM ${sellers} GROUP BY 1
@@ -336,12 +336,12 @@ export async function getSellerStats(): Promise<{
       sellersInTrial: Number(row.in_trial ?? 0),
       negativeWallets: Number(row.negative_wallets ?? 0),
       totalProducts: Number(row.products ?? 0),
-      totalRevenue: Number(row.revenue ?? 0),
       heardAboutUs,
     };
 
     return { success: true, data: stats };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error fetching seller stats:", error);
     return { success: false, error: "Failed to fetch seller statistics" };
   }
@@ -362,94 +362,60 @@ async function sellerStorefrontsInvalidation(sellerId: string): Promise<CacheInv
   );
 }
 
+/** Approve, suspend or reactivate a seller, with its audit row. The same status again changes nothing. */
 export async function updateSellerStatus(
   sellerId: string,
   status: "pending" | "approved" | "suspended" | "restricted",
-  reason?: string
 ) {
   try {
-    await getCurrentAdminUser();
+    const admin = await validateAdminAccess("canManageUsers");
 
-    const validatedData = sellerStatusUpdateSchema.parse({
-      sellerId,
-      status,
-      reason,
+    const next = sellerStatusUpdateSchema.parse({ sellerId, status });
+
+    const found = await db.transaction(async (tx) => {
+      const [previous] = await tx
+        .select({ status: sellers.status })
+        .from(sellers)
+        .where(eq(sellers.id, next.sellerId))
+        .for("update");
+      if (!previous) return false;
+      if (previous.status === next.status) return true;
+      await tx
+        .update(sellers)
+        .set({ status: next.status, updatedAt: new Date().toISOString() })
+        .where(eq(sellers.id, next.sellerId));
+      await writeAdminAudit(tx, {
+        actorId: admin.id,
+        sellerId: next.sellerId,
+        targetType: "seller",
+        targetId: next.sellerId,
+        action: "set_seller_status",
+        before: { status: previous.status },
+        after: { status: next.status },
+        reason: ADMIN_DEFAULT_REASON,
+      });
+      return true;
     });
-
-    // Persist the requested status as-is. The previous action mapping sent
-    // anything other than approved/suspended (e.g. "restricted") to approved.
-    await db
-      .update(sellers)
-      .set({
-        status: validatedData.status,
-        updatedAt: new Date().toISOString(),
-      })
-      .where(eq(sellers.id, validatedData.sellerId));
+    if (!found) return { success: false, error: "Seller not found" };
 
     revalidatePath("/sellers");
-    await applyInvalidation(await sellerStorefrontsInvalidation(validatedData.sellerId), {
+    await applyInvalidation(await sellerStorefrontsInvalidation(next.sellerId), {
       from: "admin",
       mode: "action",
     });
     return {
       success: true,
-      message: `Seller status set to ${validatedData.status}`,
+      message: `Seller status set to ${next.status}`,
     };
   } catch (error) {
     console.error("Error updating seller status:", error);
-    return { success: false, error: "Failed to update seller status" };
-  }
-}
-
-export async function updateSeller(
-  sellerId: string,
-  data: Record<string, unknown>
-) {
-  try {
-    await getCurrentAdminUser();
-
-    // The fee exemption is an audited override (updateSellerCommissionExempt,
-    // P9-02); this generic update cannot change it.
-    const validatedData = sellerUpdateSchema.omit({ isCommissionExempt: true }).parse(data);
-
-    await db
-      .update(sellers)
-      .set({
-        ...validatedData,
-        updatedAt: new Date().toISOString(),
-      })
-      .where(eq(sellers.id, sellerId));
-
-    revalidatePath("/sellers");
-    await applyInvalidation(invalidateSeller(sellerId), {
-      from: "admin",
-      mode: "action",
-    });
-    return { success: true, message: "Seller updated successfully" };
-  } catch (error) {
-    console.error("Error updating seller:", error);
-    return { success: false, error: "Failed to update seller" };
-  }
-}
-
-export async function getSellerById(sellerId: string) {
-  try {
-    await getCurrentAdminUser();
-
-    const seller = await db
-      .select()
-      .from(sellers)
-      .where(eq(sellers.id, sellerId))
-      .limit(1);
-
-    if (!seller[0]) {
-      return { success: false, error: "Seller not found" };
-    }
-
-    return { success: true, data: seller[0] };
-  } catch (error) {
-    console.error("Error fetching seller:", error);
-    return { success: false, error: "Failed to fetch seller" };
+    return {
+      success: false,
+      error:
+        error instanceof Error && error.message.startsWith("Insufficient")
+          ? "Your admin role can't change a seller's status."
+          : "Failed to update seller status",
+    };
   }
 }
 
@@ -481,101 +447,6 @@ export async function markSellerContacted(sellerId: string) {
   }
 }
 
-export async function updateSellerCommissionExempt(
-  sellerId: string,
-  isCommissionExempt: boolean
-) {
-  try {
-    const admin = await getCurrentAdminUser();
-
-    // Audited like every other fee override (P9-02); a repeat is a no-op.
-    const result = await applySellerOverride(admin.id, {
-      action: "set_commission_exempt",
-      sellerId,
-      exempt: Boolean(isCommissionExempt),
-      reason: "Changed with the sellers list toggle",
-    });
-    if (!result.success && result.error !== "no_change") {
-      return { success: false, error: "Failed to update fee exemption" };
-    }
-
-    revalidatePath("/sellers");
-    revalidatePath(`/sellers/${sellerId}`);
-    await applyInvalidation(invalidateSeller(sellerId), {
-      from: "admin",
-      mode: "action",
-    });
-    return {
-      success: true,
-      message: isCommissionExempt
-        ? "Seller is now exempt from the platform fee"
-        : "Platform fee re-enabled for seller",
-    };
-  } catch (error) {
-    console.error("Error updating seller commission exemption:", error);
-    return {
-      success: false,
-      error: "Failed to update fee exemption",
-    };
-  }
-}
-
-export async function updateSellerFreeDelivery(
-  sellerId: string,
-  freeDelivery: boolean
-) {
-  try {
-    await getCurrentAdminUser();
-
-    const validatedData = sellerUpdateSchema.parse({ freeDelivery });
-
-    await db
-      .update(sellers)
-      .set({
-        freeDelivery: validatedData.freeDelivery,
-        updatedAt: new Date().toISOString(),
-      })
-      .where(eq(sellers.id, sellerId));
-
-    revalidatePath("/sellers");
-    await applyInvalidation(await sellerStorefrontsInvalidation(sellerId), {
-      from: "admin",
-      mode: "action",
-    });
-    return {
-      success: true,
-      message: freeDelivery
-        ? "Free delivery enabled for all of this seller's products"
-        : "Free delivery disabled for this seller",
-    };
-  } catch (error) {
-    console.error("Error updating seller free delivery:", error);
-    return {
-      success: false,
-      error: "Failed to update free delivery",
-    };
-  }
-}
-
-export async function deleteSeller(sellerId: string) {
-  try {
-    await getCurrentAdminUser();
-
-    const invalidation = await sellerStorefrontsInvalidation(sellerId);
-    await db.delete(sellers).where(eq(sellers.id, sellerId));
-
-    revalidatePath("/sellers");
-    await applyInvalidation(invalidation, {
-      from: "admin",
-      mode: "action",
-    });
-    return { success: true, message: "Seller deleted successfully" };
-  } catch (error) {
-    console.error("Error deleting seller:", error);
-    return { success: false, error: "Failed to delete seller" };
-  }
-}
-
 export async function getSellerDetail(
   sellerId: string
 ): Promise<{ success: boolean; data?: SellerDetail; error?: string }> {
@@ -600,11 +471,15 @@ export async function getSellerDetail(
       sql`SELECT coalesce((SELECT w.currency FROM seller_wallet w WHERE w.seller_id = ${sellerId}), billing_wallet_currency()) AS currency`,
     );
 
-    // Cancelled items never became revenue.
-    const liveItems = and(
-      eq(orderItems.sellerId, sellerId),
-      ne(orderItems.status, "cancelled")
-    );
+    // Sales follow the shared rule (counted-order.server.ts), which reads `orders o`. An item
+    // cancelled inside an order that goes on isn't a sale either.
+    const o = alias(orders, "o");
+    const live = sql`${orderItems.status} IS DISTINCT FROM 'cancelled'`;
+    const sale = sql`(${COUNTED_ORDER} AND ${live})`;
+    // A guest's account is called "Guest User": the name is the one on the order's address.
+    const customerName = (onAddress: SQLWrapper) =>
+      sql<string | null>`CASE WHEN ${users.isGuest} THEN coalesce(${onAddress}, 'Guest') ELSE coalesce(${users.fullName}, ${onAddress}) END`;
+    const egpSale = sql`(${COUNTED_EGP_ORDER} AND ${live})`;
 
     const [
       ownerRows,
@@ -622,7 +497,6 @@ export async function getSellerDetail(
           email: users.email,
           phone: users.phone,
           isSuspended: users.isSuspended,
-          lastLoginAt: users.lastLoginAt,
           createdAt: users.createdAt,
         })
         .from(users)
@@ -638,33 +512,35 @@ export async function getSellerDetail(
       db
         .select({
           orders: countDistinct(orderItems.orderId),
-          customers: countDistinct(orders.userId),
-          itemsSold: sum(orderItems.quantity),
+          salesOrders: sql<number>`count(distinct ${orderItems.orderId}) filter (where ${sale})`,
+          customers: sql<number>`count(distinct ${o.userId}) filter (where ${sale})`,
+          itemsSold: sql<string>`sum(${orderItems.quantity}) filter (where ${sale})`,
           // EGP orders only, so a total never adds two currencies (F-61).
-          grossSales: sql<string>`sum(${orderItems.total}) filter (where coalesce(${orders.currency}, 'EGP') = 'EGP')`,
-          commission: sql<string>`sum(${orderItems.commissionAmount}) filter (where coalesce(${orders.currency}, 'EGP') = 'EGP')`,
-          earnings: sql<string>`sum(${orderItems.sellerEarning}) filter (where coalesce(${orders.currency}, 'EGP') = 'EGP')`,
-          egpOrders: sql<number>`count(distinct ${orderItems.orderId}) filter (where coalesce(${orders.currency}, 'EGP') = 'EGP')`,
-          refundedItems: sql<number>`count(*) filter (where ${orderItems.isRefunded} or ${orderItems.isReturned})`,
+          grossSales: sql<string>`sum(${orderItems.total}) filter (where ${egpSale})`,
+          commission: sql<string>`sum(${orderItems.commissionAmount}) filter (where ${egpSale})`,
+          earnings: sql<string>`sum(${orderItems.sellerEarning}) filter (where ${egpSale})`,
+          egpOrders: sql<number>`count(distinct ${orderItems.orderId}) filter (where ${egpSale})`,
+          refundedItems: sql<number>`count(*) filter (where not ${o.isTest} and (${orderItems.isRefunded} or ${orderItems.isReturned}))`,
         })
         .from(orderItems)
-        .innerJoin(orders, eq(orders.id, orderItems.orderId))
-        .where(liveItems),
+        .innerJoin(o, eq(o.id, orderItems.orderId))
+        .where(eq(orderItems.sellerId, sellerId)),
 
       db
         .select({
           id: users.id,
-          fullName: users.fullName,
-          email: users.email,
+          fullName: customerName(sql`max(${userAddresses.fullName})`),
+          email: sql<string | null>`CASE WHEN ${users.isGuest} THEN NULL ELSE ${users.email} END`,
           orders: countDistinct(orderItems.orderId),
-          totalSpent: sql<string>`sum(${orderItems.total}) filter (where coalesce(${orders.currency}, 'EGP') = 'EGP')`,
-          lastOrderAt: max(orders.createdAt),
+          totalSpent: sum(orderItems.total),
+          lastOrderAt: max(o.createdAt),
         })
         .from(orderItems)
-        .innerJoin(orders, eq(orders.id, orderItems.orderId))
-        .innerJoin(users, eq(users.id, orders.userId))
-        .where(liveItems)
-        .groupBy(users.id, users.fullName, users.email)
+        .innerJoin(o, eq(o.id, orderItems.orderId))
+        .innerJoin(users, eq(users.id, o.userId))
+        .leftJoin(userAddresses, eq(userAddresses.id, o.shippingAddressId))
+        .where(and(eq(orderItems.sellerId, sellerId), egpSale))
+        .groupBy(users.id, users.fullName, users.email, users.isGuest)
         .orderBy(desc(sum(orderItems.total)))
         .limit(5),
 
@@ -673,20 +549,20 @@ export async function getSellerDetail(
           productId: orderItems.productId,
           name: max(orderItems.productName),
           unitsSold: sum(orderItems.quantity),
-          revenue: sql<string>`sum(${orderItems.total}) filter (where coalesce(${orders.currency}, 'EGP') = 'EGP')`,
+          revenue: sum(orderItems.total),
         })
         .from(orderItems)
-        .innerJoin(orders, eq(orders.id, orderItems.orderId))
-        .where(liveItems)
+        .innerJoin(o, eq(o.id, orderItems.orderId))
+        .where(and(eq(orderItems.sellerId, sellerId), egpSale))
         .groupBy(orderItems.productId)
-        .orderBy(desc(sql`sum(${orderItems.total}) filter (where coalesce(${orders.currency}, 'EGP') = 'EGP')`))
+        .orderBy(desc(sum(orderItems.total)))
         .limit(5),
 
       db
         .select({
           id: orders.id,
           orderNumber: orders.orderNumber,
-          customerName: users.fullName,
+          customerName: customerName(userAddresses.fullName),
           status: orders.status,
           total: sum(orderItems.total),
           currency: orders.currency,
@@ -695,11 +571,14 @@ export async function getSellerDetail(
         .from(orderItems)
         .innerJoin(orders, eq(orders.id, orderItems.orderId))
         .leftJoin(users, eq(users.id, orders.userId))
+        .leftJoin(userAddresses, eq(userAddresses.id, orders.shippingAddressId))
         .where(eq(orderItems.sellerId, sellerId))
         .groupBy(
           orders.id,
           orders.orderNumber,
           users.fullName,
+          users.isGuest,
+          userAddresses.fullName,
           orders.status,
           orders.createdAt,
           orders.currency
@@ -721,7 +600,6 @@ export async function getSellerDetail(
     }
 
     const s = salesRows[0];
-    const orderCount = Number(s?.orders ?? 0);
     const grossSales = Number(s?.grossSales ?? 0);
 
     const detail: SellerDetail = {
@@ -752,7 +630,8 @@ export async function getSellerDetail(
       owner: ownerRows[0] ?? null,
       products: productCounts,
       sales: {
-        orders: orderCount,
+        orders: Number(s?.orders ?? 0),
+        salesOrders: Number(s?.salesOrders ?? 0),
         customers: Number(s?.customers ?? 0),
         itemsSold: Number(s?.itemsSold ?? 0),
         grossSales,
@@ -788,6 +667,7 @@ export async function getSellerDetail(
 
     return { success: true, data: detail };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error fetching seller detail:", error);
     return { success: false, error: "Failed to fetch seller" };
   }

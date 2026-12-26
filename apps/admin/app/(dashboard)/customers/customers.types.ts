@@ -1,3 +1,5 @@
+import type { LastSignIn } from "../sellers/[id]/seller-facts.lib";
+
 export interface CustomerAddress {
   id: string;
   userId: string;
@@ -42,7 +44,8 @@ export interface Customer {
   isVerified: boolean | null;
   isSuspended: boolean | null;
   isGuest: boolean;
-  lastLoginAt: string | null;
+  /** From Supabase Auth, on the list only; `unknown` for guests, who have no account to sign in to. */
+  lastSignIn?: LastSignIn;
   timezone: string | null;
   preferredLanguage: string | null;
   referralCode: string | null;

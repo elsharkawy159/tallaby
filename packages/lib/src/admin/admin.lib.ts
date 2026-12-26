@@ -130,6 +130,7 @@ export const ADMIN_AUDIT_ACTIONS = [
   "souq_hide_store",
   "souq_unhide_store",
   // Admin › Orders, Carts, Products, Categories, Brands, Coupons and Affiliates (F-156; the action check is a pattern, no migration)
+  "set_seller_status",
   "set_order_status",
   "set_order_payment_status",
   "update_order_pricing",

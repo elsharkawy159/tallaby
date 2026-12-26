@@ -242,16 +242,17 @@ export function getCustomersColumns({
       },
     },
     {
-      accessorKey: "lastLoginAt",
+      id: "lastLoginAt",
+      accessorFn: (customer) => (customer.lastSignIn?.state === "known" ? customer.lastSignIn.at : null),
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Last login" />
+        <DataTableColumnHeader column={column} title="Last sign-in" />
       ),
-      meta: { label: "Last login" },
+      meta: { label: "Last sign-in" },
       cell: ({ row }) => {
-        const { lastLoginAt } = row.original;
+        const { lastSignIn } = row.original;
         return (
           <span className="whitespace-nowrap text-muted-foreground">
-            {lastLoginAt ? dateTime(lastLoginAt) : "Never"}
+            {lastSignIn?.state === "known" ? dateTime(lastSignIn.at) : lastSignIn?.state === "never" ? "Never" : "—"}
           </span>
         );
       },

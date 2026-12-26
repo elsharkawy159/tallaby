@@ -450,20 +450,20 @@ export function ArabicInvoice({ data }: ArabicInvoiceProps) {
               <span className="inline-block h-4 w-1 rounded-full bg-[#fdad28]" />
               تفاصيل المنتجات
             </h2>
-            <div className="overflow-hidden rounded-xl border border-[#e2cbcb]/50">
+            <div className="overflow-x-auto rounded-xl border sm:overflow-hidden border-[#e2cbcb]/50">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-[#145163] text-white">
-                    <th className="px-4 py-3 text-right font-semibold">
+                    <th className="px-2 py-3 sm:px-4 text-right font-semibold">
                       المنتج
                     </th>
-                    <th className="w-20 px-3 py-3 text-center font-semibold">
+                    <th className="px-1.5 sm:w-20 sm:px-3 py-3 text-center font-semibold">
                       الكمية
                     </th>
-                    <th className="w-28 px-3 py-3 text-right font-semibold">
+                    <th className="px-1.5 sm:w-28 sm:px-3 py-3 text-right font-semibold">
                       السعر
                     </th>
-                    <th className="w-28 px-4 py-3 text-right font-semibold">
+                    <th className="px-2 sm:w-28 sm:px-4 py-3 text-right font-semibold">
                       الإجمالي
                     </th>
                   </tr>
@@ -476,7 +476,7 @@ export function ArabicInvoice({ data }: ArabicInvoiceProps) {
                         index % 2 === 0 ? "bg-white" : "bg-[#fafaf8]"
                       }
                     >
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-2 py-3 sm:px-4 text-right">
                         <p className="font-medium text-[#333333]">
                           {item.productName}
                         </p>
@@ -486,17 +486,17 @@ export function ArabicInvoice({ data }: ArabicInvoiceProps) {
                           </p>
                         ) : null}
                       </td>
-                      <td className="px-3 py-3 text-center font-medium">
+                      <td className="px-1.5 py-3 sm:px-3 text-center font-medium">
                         {item.quantity}
                       </td>
                       <td
-                        className="px-3 py-3 text-right font-medium"
+                        className="px-1.5 py-3 sm:px-3 text-right font-medium"
                         dir="ltr"
                       >
                         {formatPricePlain(Number(item.price), "ar")}
                       </td>
                       <td
-                        className="px-4 py-3 text-right font-semibold text-[#145163]"
+                        className="px-2 py-3 sm:px-4 text-right font-semibold text-[#145163]"
                         dir="ltr"
                       >
                         {formatPricePlain(Number(item.subtotal), "ar")}

@@ -4,8 +4,8 @@ import { notFound } from "next/navigation";
 import { ExternalLink, Palette } from "lucide-react";
 import { logServerError } from "@workspace/db/log";
 import { isUuid } from "@workspace/lib/admin";
-import { AdminPage, LoadError, PageSkeleton, Panel, PanelBody, PanelHeader, StatusBadge, dateTime } from "@/components/admin-ui";
-import { validateAdminAccess } from "@/lib/auth/admin-auth";
+import { AdminPage, LoadError, NoAccess, PageSkeleton, Panel, PanelBody, PanelHeader, StatusBadge, dateTime } from "@/components/admin-ui";
+import { checkAdminPermission } from "@/lib/auth/admin-auth";
 import { Fact, FactList } from "../../_components/entity/facts";
 import { IdentityHeader } from "../../_components/entity/identity-header";
 import { getThemeRequestWithImages, type ThemeRequestWithImages } from "../theme-requests.data";
@@ -28,7 +28,7 @@ export default function ThemeRequestPage({ params }: PageProps) {
 }
 
 async function ThemeRequestContent({ params }: PageProps) {
-  await validateAdminAccess("canManageUsers");
+  if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
   const { id } = await params;
   if (!isUuid(id)) notFound();
   let request: ThemeRequestWithImages | null;

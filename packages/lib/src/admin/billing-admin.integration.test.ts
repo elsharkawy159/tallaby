@@ -41,9 +41,11 @@ describe.skipIf(!TEST_DATABASE_URL)("admin billing (integration)", { timeout: 60
     for (const id of [adminId, sellerId]) {
       await db.execute(sql`INSERT INTO auth.users (id, email, aud, role) VALUES (${id}, ${`qa-${id.slice(0, 8)}@example.test`}, 'authenticated', 'authenticated')`);
     }
-    // The auth trigger made the users rows.
-    await db.update(s.users).set({ isGuest: false, role: "admin", isVerified: true, fullName: "QA Admin" }).where(eq(s.users.id, adminId));
-    await db.update(s.users).set({ isGuest: false, role: "seller" }).where(eq(s.users.id, sellerId));
+    // Supabase's auth trigger makes the users rows; the local stand-in has none.
+    const admin = { isGuest: false, role: "admin" as const, isVerified: true, fullName: "QA Admin" };
+    const seller = { isGuest: false, role: "seller" as const };
+    await db.insert(s.users).values({ id: adminId, ...admin }).onConflictDoUpdate({ target: s.users.id, set: admin });
+    await db.insert(s.users).values({ id: sellerId, ...seller }).onConflictDoUpdate({ target: s.users.id, set: seller });
     await db.insert(s.sellers).values({
       id: sellerId,
       businessName: name,

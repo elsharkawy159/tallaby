@@ -163,6 +163,7 @@ function domainRow(row: AdminDomainRow): AdminTableRow {
             description="Detaches the domain from Tallaby. The store goes back to its tallaby.com subdomain. The seller can connect it again."
             confirmLabel="Remove"
             destructive
+            confirm
             payload={{ action: "remove_domain", domainId: row.id }}
             action={domainAdminAction}
           />

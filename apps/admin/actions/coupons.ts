@@ -1,5 +1,6 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import { db } from "@workspace/db";
 import { affiliates, coupons, couponUsage } from "@workspace/db";
@@ -179,6 +180,7 @@ export async function getAdminCoupons(query: AdminCouponsQuery = {}) {
       },
     };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error fetching admin coupons:", error);
     return failure(error, "Failed to load coupons");
   }

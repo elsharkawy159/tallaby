@@ -137,11 +137,11 @@ export function CustomerQuickViewDialog({
                   <span className="text-muted-foreground">Joined:</span>
                   <span>{date(customer.createdAt)}</span>
                 </div>
-                {customer.lastLoginAt && (
+                {customer.lastSignIn?.state === "known" && (
                   <div className="flex items-center gap-2 text-sm">
                     <Clock className="size-4 shrink-0 text-muted-foreground" />
-                    <span className="text-muted-foreground">Last login:</span>
-                    <span>{date(customer.lastLoginAt)}</span>
+                    <span className="text-muted-foreground">Last sign-in:</span>
+                    <span>{date(customer.lastSignIn.at)}</span>
                   </div>
                 )}
                 {customer.timezone && (

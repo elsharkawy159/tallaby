@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import { db } from "@workspace/db";
 import {
   carts,
@@ -450,6 +451,7 @@ export async function getPendingCarts(params: PendingCartsQuery = {}) {
       totalCount: Number(countRow?.count ?? 0),
     };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error fetching pending carts:", error);
     return {
       success: false,
@@ -518,6 +520,7 @@ export async function getPendingCartById(cartId: string) {
       },
     };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error fetching pending cart:", error);
     return {
       success: false,
@@ -639,6 +642,7 @@ export async function getPendingCartStats() {
       },
     };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error fetching pending cart stats:", error);
     return {
       success: false,

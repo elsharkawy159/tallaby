@@ -53,13 +53,13 @@ export function SellerStatsCards({ stats }: { stats: SellerStats }) {
         label="Selling (last 30 days)"
         value={stats.sellersSellingLast30Days}
         icon={ShoppingCart}
-        hint={`${percent(stats.sellersSellingLast30Days, stats.totalSellers)} of sellers got an order`}
+        hint={`${percent(stats.sellersSellingLast30Days, stats.totalSellers)} of sellers made a sale`}
       />
       <StatCard
-        label="In free trial"
+        label="In trial"
         value={stats.sellersInTrial}
         icon={Gift}
-        hint={stats.negativeWallets > 0 ? `${number(stats.negativeWallets)} with a negative wallet` : "No negative wallets"}
+        hint={`New, not topped up yet. ${stats.negativeWallets > 0 ? `${number(stats.negativeWallets)} sellers with a negative wallet` : "No negative wallets"}`}
       />
     </StatGrid>
   );

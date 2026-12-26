@@ -136,7 +136,7 @@ const { key, period } = await readPeriod(searchParams);
 <PeriodNav active={key} baseHref="/analytics" keep={{ tab }} />
 ```
 
-**`EmptyState`, `LoadError`, `PageSkeleton`, `StatGridSkeleton`**: nothing to show, failed to load (with Try again), still loading (`list`, `overview`, `detail`, `form`, or a row of numbers). Log the error on the server and give `LoadError` a plain sentence.
+**`EmptyState`, `NoAccess`, `LoadError`, `PageSkeleton`, `StatGridSkeleton`**: nothing to show, a page this role can't open (`if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess />`), failed to load (with Try again), still loading (`list`, `overview`, `detail`, `form`, or a row of numbers). Log the error on the server and give `LoadError` a plain sentence.
 
 ```tsx
 <EmptyState title="No coupons yet." hint="Codes made here work in every store." />
@@ -202,4 +202,8 @@ dateTime(row.createdAt); // Dec 25, 2026, 14:05
 
 ## Which orders count as sales
 
-GMV, orders, the average order, active stores, top stores, buyers, products and categories use one condition, `lib/analytics/counted-order.lib.ts`: test orders and cancelled, refunded or returned orders never count, and an online order counts once it is paid. "Order outcomes" shows every order. Money adds up EGP orders only.
+GMV, orders, the average order, active stores, top stores, buyers, products, categories, what a customer spent and a seller's sales use one condition, `packages/lib/src/admin/counted-order.server.ts`: test orders and cancelled, refunded or returned orders never count, and an online order counts once it is paid. "Order outcomes" shows every order. Money adds up EGP orders only.
+
+## Clock and prerender
+
+Next renders part of a page before the visit. A loader that reads the clock (`new Date()`) before any other request data first calls `await io()` from `next/cache`; `supabase/server.ts` does it for every session check. A `catch` around a loader starts with `unstable_rethrow(error)`, so an ended prerender isn't logged as a failure.

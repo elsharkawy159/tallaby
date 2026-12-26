@@ -1,3 +1,4 @@
+import { io } from 'next/cache'
 import Link from 'next/link'
 import { cn } from '@workspace/ui/lib/utils'
 import { parseOverviewPeriodKey, periodLabel, resolveOverviewPeriod } from '@/lib/analytics/overview.lib'
@@ -13,6 +14,8 @@ export type PeriodSearchParams = Promise<Record<string, string | string[] | unde
 /** The `?range=` period of a page (Cairo days). */
 export async function readPeriod (searchParams: PeriodSearchParams): Promise<{ key: OverviewPeriodKey, period: OverviewPeriod }> {
   const key = parseOverviewPeriodKey((await searchParams).range)
+  // Today is the visit's, never the prerender's.
+  await io()
   return { key, period: resolveOverviewPeriod(key, new Date()) }
 }
 

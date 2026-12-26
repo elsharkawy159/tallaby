@@ -102,7 +102,7 @@ async function Overview() {
   const total = (key: "connected" | "error" | "disconnected") => summary.reduce((sum, row) => sum + row[key], 0);
   return (
     <>
-      <StatGrid className="grid-cols-3 xl:grid-cols-3">
+      <StatGrid className="sm:grid-cols-3 xl:grid-cols-3">
         <StatCard label="Connected" value={total("connected")} href={buildHref("/integrations", { tab: "connections", status: "connected" })} />
         <StatCard label="With an error" value={total("error")} href={buildHref("/integrations", { tab: "errors" })} />
         <StatCard label="Disconnected" value={total("disconnected")} href={buildHref("/integrations", { tab: "connections", status: "disconnected" })} />

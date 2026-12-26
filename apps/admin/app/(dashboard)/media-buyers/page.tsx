@@ -11,6 +11,7 @@ import {
   AdminPage,
   EmptyState,
   LoadError,
+  NoAccess,
   NameLink,
   PageSkeleton,
   Panel,
@@ -22,7 +23,7 @@ import {
   dateTime,
   pickTab,
 } from "@/components/admin-ui";
-import { validateAdminAccess } from "@/lib/auth/admin-auth";
+import { checkAdminPermission } from "@/lib/auth/admin-auth";
 import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
 import { getTodoCounts } from "../todo/todo.server";
 import { MediaBuyerActions, MediaBuyerReportActions } from "./media-buyer-actions.client";
@@ -64,7 +65,7 @@ export default function MediaBuyersPage({ searchParams }: PageProps) {
 
 /** URL param: `tab` (approved | paused | rejected | reports; the pending profiles without it). */
 async function MediaBuyersContent({ searchParams }: PageProps) {
-  await validateAdminAccess("canManageUsers");
+  if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
   const tab = pickTab((await searchParams).tab, TABS);
   const counts = await getTodoCounts();
   const waiting: Partial<Record<MediaBuyersTab, number>> = {
@@ -96,7 +97,7 @@ function Empty({ title }: { title: string }) {
 /* ── Profiles ──────────────────────────────────────────────────────────── */
 
 async function ProfilesList({ status }: { status: Exclude<MediaBuyersTab, "reports"> }) {
-  await validateAdminAccess("canManageUsers");
+  if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
   let rows: AdminMediaBuyerRow[];
   try {
     rows = await listMediaBuyersAdmin(status);
@@ -192,7 +193,7 @@ function ProfileCard({ row }: { row: AdminMediaBuyerRow }) {
 /* ── Reports ───────────────────────────────────────────────────────────── */
 
 async function ReportsList() {
-  await validateAdminAccess("canManageUsers");
+  if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
   let rows: AdminMediaBuyerReportRow[];
   try {
     rows = await listMediaBuyerReports("open");

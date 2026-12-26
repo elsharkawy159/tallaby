@@ -75,7 +75,7 @@ jobs:
         run: pnpm --filter @workspace/db exec vitest run src/outbox src/drizzle
 
       - name: Order follow-up work
-        run: pnpm --filter @workspace/lib exec vitest run src/orders/follow-ups src/admin/review-queues
+        run: pnpm --filter @workspace/lib exec vitest run src/orders/follow-ups
 
       - name: Backend and worker
         run: pnpm --filter backend test
@@ -88,6 +88,12 @@ jobs:
 
       - name: Admin numbers, To do and search
         run: pnpm --filter admin exec vitest run lib/analytics/admin-loaders
+
+      - name: Admin settings and product address
+        run: pnpm --filter admin exec vitest run --no-file-parallelism team-sign-ins product-slug
+
+      - name: Admin library reads and overrides
+        run: pnpm --filter @workspace/lib exec vitest run --no-file-parallelism src/admin
 
       - name: Bundles
         run: pnpm --filter backend build:node

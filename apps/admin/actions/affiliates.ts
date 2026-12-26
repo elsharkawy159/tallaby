@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import {
   affiliateCommissions,
@@ -60,6 +61,7 @@ function failure(error: string): AdminAffiliateResult<never> {
 }
 
 function handleError(scope: string, error: unknown): AdminAffiliateResult<never> {
+  unstable_rethrow(error);
   const message = error instanceof Error ? error.message : String(error);
 
   if (

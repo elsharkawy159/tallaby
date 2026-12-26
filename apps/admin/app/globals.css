@@ -14,3 +14,11 @@
     unicode-bidi: plaintext;
   }
 }
+
+/*
+ * Quiet text in light mode: the shared #808080 is 3.9:1 on white, under the 4.5:1
+ * small text needs, and the admin is mostly small text. This is 5.3:1.
+ */
+:root:not(.dark) {
+  --muted-foreground: #6b6b6b;
+}

@@ -1,5 +1,6 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
 import { db } from "@workspace/db";
 import { users, orders, userAddresses } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
@@ -58,6 +59,7 @@ export async function getCustomerById(customerId: string) {
       },
     };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error fetching customer:", error);
     return {
       success: false,

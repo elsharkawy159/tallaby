@@ -10,6 +10,7 @@ import { IdentityHeader } from "../../_components/entity/identity-header";
 import { accountChips } from "../../_components/entity/relation-chips.lib";
 import { getAccountRelations } from "../../_components/entity/relations.server";
 import { RoleBadges } from "../../_components/entity/role-badges";
+import { getLastSignIn } from "../../sellers/[id]/seller-facts.server";
 import { getCustomerDisplayName, getCustomerDisplayPhone } from "../customers.lib";
 import { AccountPanel, AddressesPanel, OrdersPanel } from "./customer-profile.chunks";
 import { CustomerSellerAccount } from "./customer-seller-account";
@@ -22,10 +23,13 @@ export async function CustomerProfileData({ customerId }: { customerId: string }
   if (!result.success || !result.data) notFound();
   const customer = result.data;
   // getCustomerById has checked admin access; the relations only add links.
-  const account = await getAccountRelations(customerId).catch((error) => {
-    logServerError("admin", "customer relations load failed", { customerId }, error);
-    return null;
-  });
+  const [account, lastSignIn] = await Promise.all([
+    getAccountRelations(customerId).catch((error) => {
+      logServerError("admin", "customer relations load failed", { customerId }, error);
+      return null;
+    }),
+    customer.isGuest ? ({ state: "unknown" } as const) : getLastSignIn(customerId),
+  ]);
   const { stats, orders } = customer;
   const name = getCustomerDisplayName(customer);
   const lastOrder = orders[0];
@@ -74,7 +78,7 @@ export async function CustomerProfileData({ customerId }: { customerId: string }
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <AddressesPanel addresses={customer.addresses} email={customer.email} />
-          <AccountPanel customer={customer} />
+          <AccountPanel customer={customer} lastSignIn={lastSignIn} />
         </div>
       </div>
     </AdminPage>

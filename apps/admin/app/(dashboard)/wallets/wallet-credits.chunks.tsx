@@ -1,3 +1,4 @@
+import { io } from 'next/cache'
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { Skeleton } from '@workspace/ui/components/skeleton'
@@ -26,8 +27,10 @@ import { topUpProviderLabel } from './store-wallets.lib'
  * recent top-ups and the largest balances. Read-only; it was on the admin home
  * before. The period is `?range=`, as on Home.
  */
-export function WalletCredits ({ range }: { range: string | string[] | undefined }) {
+export async function WalletCredits ({ range }: { range: string | string[] | undefined }) {
   const key = parseOverviewPeriodKey(range)
+  // Today is the visit's, never the prerender's.
+  await io()
   const period = resolveOverviewPeriod(key, new Date())
   return (
     <div className="flex flex-col gap-5">

@@ -1,5 +1,6 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
 import { db } from "@workspace/db";
 import {
   carts,
@@ -31,6 +32,7 @@ import {
 } from "@/app/(dashboard)/customers/customers.lib";
 import { CUSTOMER_ORDER_TOTALS, averageSale, customerAccountCondition, customerCountsSql, customerOrderRows } from "@/app/(dashboard)/customers/customers.query";
 import type { CustomerStats } from "@/app/(dashboard)/customers/customers.types";
+import type { LastSignIn } from "@/app/(dashboard)/sellers/[id]/seller-facts.lib";
 import { getAdminUser } from "./auth";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -105,6 +107,17 @@ const storeActiveDomain = sql<string | null>`${sql`(
   WHERE ${sellerCustomDomains.storeId} = ${stores.id} AND ${sellerCustomDomains.status} = 'active'
   ORDER BY ${sellerCustomDomains.verifiedAt} DESC NULLS LAST LIMIT 1
 )`}`;
+
+/**
+ * The last sign-in is Supabase Auth's: nothing writes `users.last_login_at`.
+ * Guests have no row there. Its sort keeps the id older links use, `lastLoginAt`.
+ */
+const lastSignInAt = sql<string | null>`au.last_sign_in_at`;
+
+function lastSignInOf(row: { hasAccount: boolean; lastSignInAt: string | null }): LastSignIn {
+  if (!row.hasAccount) return { state: "unknown" };
+  return row.lastSignInAt ? { state: "known", at: new Date(row.lastSignInAt).toISOString() } : { state: "never" };
+}
 
 /** One set-based aggregate instead of 2 queries per customer. */
 function orderAggregates() {
@@ -211,7 +224,7 @@ export async function getAdminCustomers(query: AdminCustomersQuery = {}) {
       totalOrders,
       totalSpent,
       lastOrderDate: agg.lastOrderDate,
-      lastLoginAt: users.lastLoginAt,
+      lastLoginAt: lastSignInAt,
     }[query.sort?.id ?? "createdAt"];
     const direction = query.sort?.desc === false ? asc : desc;
 
@@ -223,9 +236,12 @@ export async function getAdminCustomers(query: AdminCustomersQuery = {}) {
         sales: agg.sales,
         lastOrderDate: agg.lastOrderDate,
         originStoreId,
+        hasAccount: sql<boolean>`au.id IS NOT NULL`,
+        lastSignInAt,
       })
       .from(users)
       .leftJoin(agg, eq(agg.userId, users.id))
+      .leftJoin(sql`auth.users au`, sql`au.id = ${users.id}`)
       .where(where)
       .orderBy(sql`${direction(sortColumn)} nulls last`, desc(users.id))
       .limit(limit)
@@ -279,6 +295,7 @@ export async function getAdminCustomers(query: AdminCustomersQuery = {}) {
         totalSpent: Number(row.totalSpent ?? 0),
         averageOrder: averageSale(Number(row.totalSpent ?? 0), Number(row.sales ?? 0)),
         lastOrderDate: row.lastOrderDate ?? null,
+        lastSignIn: lastSignInOf(row),
         originStore: row.originStoreId
           ? (storeById.get(row.originStoreId) ?? null)
           : null,
@@ -287,6 +304,7 @@ export async function getAdminCustomers(query: AdminCustomersQuery = {}) {
       totalCount: Number(countRow?.count ?? 0),
     };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error fetching admin customers:", error);
     return {
       success: false as const,
@@ -350,6 +368,7 @@ export async function getCustomerListStats() {
     };
     return { success: true as const, data };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error fetching customer stats:", error);
     return {
       success: false as const,

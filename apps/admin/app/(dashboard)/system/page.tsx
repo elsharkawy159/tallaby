@@ -5,6 +5,7 @@ import {
   EmptyState,
   LastChange,
   LoadError,
+  NoAccess,
   NameLink,
   PageSkeleton,
   Panel,
@@ -50,13 +51,7 @@ const FAILED_COLUMNS: AdminTableColumn[] = [
 
 async function JobsContent() {
   const { data, error } = await loadJobs();
-  if (error === "forbidden") {
-    return (
-      <Panel>
-        <EmptyState title="You don't have permission to see this page." />
-      </Panel>
-    );
-  }
+  if (error === "forbidden") return <NoAccess />;
   if (error !== null) return <LoadError message="This page could not be loaded." />;
   const { health, failed } = data;
   const state = jobsState(health);

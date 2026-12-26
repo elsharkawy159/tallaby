@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import {
   getAdminAuthCookieOptions,
@@ -8,6 +9,9 @@ import { createTimeoutFetch } from "./fetch-with-timeout";
 
 export const createClient = async () => {
   const cookieStore = await cookies();
+  // Reading a session compares its expiry with Date.now(). Cookies resolve in the App Shell
+  // prerender (partialPrefetching), so without this the clock is read there and every page warns.
+  await io();
 
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { logServerError } from "@workspace/db/log";
-import { AdminPage, LoadError, PageSkeleton, UrlTabs, pickTab } from "@/components/admin-ui";
+import { checkAdminPermission } from "@/lib/auth/admin-auth";
+import { AdminPage, LoadError, NoAccess, PageSkeleton, UrlTabs, pickTab } from "@/components/admin-ui";
 import type { RawSearchParams } from "../_components/data-table/search-params";
 import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
 import { getStoreTopUps } from "./store-top-ups.data";
@@ -60,6 +61,7 @@ async function StoreTopUpsContent({ searchParams }: PageProps) {
 }
 
 async function StoreTopUpsData({ view }: { view: View }) {
+  if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
   const rows = await getStoreTopUps(view).catch((error: unknown) => {
     logServerError("wallet", "admin top-up queue load failed", { view }, error);
     return null;

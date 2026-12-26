@@ -24,6 +24,7 @@ import {
   FilterBar,
   LastChange,
   LoadError,
+  NoAccess,
   NameLink,
   PageSkeleton,
   Panel,
@@ -89,11 +90,12 @@ export default function WhatsAppPage({ searchParams }: { searchParams: Promise<S
 
 function Problem({ error }: { error: WhatsAppLoadError }) {
   if (error === "failed") return <LoadError message="WhatsApp could not be loaded." />;
+  if (error === "forbidden") return <NoAccess to="see WhatsApp" />;
   return (
     <Panel>
       <EmptyState
-        title={error === "forbidden" ? "You don't have permission to see WhatsApp." : "WhatsApp isn't set up on this database."}
-        hint={error === "migration" ? "Database migration 0180 is not applied." : undefined}
+        title="WhatsApp isn't set up on this database."
+        hint="Database migration 0180 is not applied."
       />
     </Panel>
   );

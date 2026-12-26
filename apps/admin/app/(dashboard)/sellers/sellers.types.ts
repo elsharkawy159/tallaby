@@ -130,7 +130,6 @@ export interface SellerStats {
   sellersInTrial: number;
   negativeWallets: number;
   totalProducts: number;
-  totalRevenue: number;
   /** Every source plus "unknown", in pop-up order. */
   heardAboutUs: HeardAboutUsCount[];
 }
@@ -158,8 +157,10 @@ export interface SellerProductCounts {
   rejected: number;
 }
 
+/** Sales follow counted-order.server.ts; `orders` is every order. */
 export interface SellerSalesMetrics {
   orders: number;
+  salesOrders: number;
   customers: number;
   itemsSold: number;
   grossSales: number;
@@ -203,7 +204,6 @@ export interface SellerDetail {
     email: string | null;
     phone: string | null;
     isSuspended: boolean | null;
-    lastLoginAt: string | null;
     createdAt: string | null;
   } | null;
   products: SellerProductCounts;

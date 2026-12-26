@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { type SQL } from "drizzle-orm";
 import { aiCreditLedger, aiUsageLogs, and, db, desc, eq, gte, inArray, products, sellers, sql } from "@workspace/db";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
@@ -150,6 +151,7 @@ export async function getAiUsageOverview(range: AiUsageRange): Promise<AiUsageOv
 
     return { totals, sellers: rows, features, products: counts };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error loading AI usage overview:", error);
     return null;
   }
@@ -198,6 +200,7 @@ export async function getSellerAiUsage(sellerId: string, range: AiUsageRange): P
 
     return { totals, okToday: toNumber(today?.ok), features, recent, products: counts };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error loading seller AI usage:", error);
     return null;
   }
@@ -255,6 +258,7 @@ export async function getAiMargins(range: AiUsageRange): Promise<AiMarginRow[] |
       ledgerRows.map((row) => ({ feature: row.feature ?? "", monthlyPoints: toNumber(row.monthlyPoints), purchasedPoints: toNumber(row.purchasedPoints) }))
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error loading AI margins:", error);
     return null;
   }

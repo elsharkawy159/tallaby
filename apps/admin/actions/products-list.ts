@@ -1,5 +1,6 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
 import { db } from "@workspace/db";
 import {
   brands,
@@ -330,6 +331,7 @@ export async function getAdminProducts(query: AdminProductsQuery = {}) {
       totalCount: Number(countRow?.count ?? 0),
     };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error fetching admin products:", error);
     return {
       success: false as const,
@@ -350,6 +352,7 @@ export async function getProductStatusCounts() {
     for (const row of rows) counts[row.status] = Number(row.count);
     return { success: true as const, data: counts };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error counting products:", error);
     return {
       success: false as const,
@@ -382,6 +385,7 @@ export async function getProductFilterOptions() {
       },
     };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error fetching product filter options:", error);
     return {
       success: false as const,
@@ -413,6 +417,7 @@ export async function getProductSellerLabels(values: string[]) {
       }),
     };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error fetching seller names:", error);
     return {
       success: false as const,
@@ -520,6 +525,7 @@ export async function getProductFormOptions() {
       data: { categories: categoryOptions, brands: brandRows },
     };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error fetching product form options:", error);
     return {
       success: false as const,

@@ -138,7 +138,8 @@ export const validateAdminAccess = async (
   const user = await getCurrentAdminUser();
 
   if (requiredPermission && !hasPermission(user.role, requiredPermission)) {
-    throw new Error(`Insufficient permissions: ${requiredPermission} required`);
+    // Some actions show this text. The first words are matched elsewhere.
+    throw new Error("Insufficient permissions: your admin role can't do this.");
   }
 
   if (requiredRole) {

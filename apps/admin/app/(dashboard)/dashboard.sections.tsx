@@ -79,7 +79,7 @@ export async function SnapshotSection () {
       <h2 id="snapshot-title" className={groupTitle}>Right now</h2>
       <StatGrid className="grid-cols-1 sm:grid-cols-2">
         <StatCard
-          label="Live stores"
+          label="Stores"
           icon={Store}
           href="/stores"
           value={stores.total}
@@ -388,14 +388,14 @@ export async function TopStoresSection ({ period }: { period: OverviewPeriod }) 
             { id: 'orders', header: 'Orders', align: 'end' },
             { id: 'gmv', header: 'GMV', align: 'end' },
             { id: 'growth', header: 'Growth', align: 'end' },
-            { id: 'delivery', header: 'Delivery rate', align: 'end' },
+            { id: 'delivery', header: 'Delivered', align: 'end' },
             { id: 'wallet', header: 'Wallet', align: 'end' }
           ]}
           rows={top.map((store) => ({
             id: store.id,
             cells: {
               store: (
-                <Link href={`/stores/${store.id}`} className="group flex max-w-[240px] items-center gap-2.5">
+                <Link href={`/stores/${store.id}`} className="group flex max-w-[240px] items-center xl:max-w-[132px] gap-2.5">
                   <EntityAvatar kind="store" name={store.name} src={store.logoUrl} seed={store.id} />
                   <span className="min-w-0">
                     <b className="block truncate font-semibold group-hover:text-primary-ink" title={store.name}>{store.name}</b>

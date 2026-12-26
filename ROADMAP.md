@@ -2118,7 +2118,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-156 Admin refactor: map, design system and pages — P1 · Owner request 2026-12-25
 
 **What:** a shorter admin menu, one To do page for waiting work, one admin component kit, four page patterns, and an audit entry for every admin change. Spec `docs/superpowers/specs/2026-12-25-admin-refactor-design.md`.
-**Status:** [In progress] F-156a (fixes asked for directly) built 2026-12-25, not deployed; plan approved by the owner 2026-12-25, F-156b–g in progress; task plan `docs/superpowers/plans/2026-12-25-admin-refactor.md`. No changelog: sellers don't see the admin. No migration.
+**Status:** [In progress] F-156a (fixes asked for directly) built 2026-12-25, not deployed; plan approved by the owner 2026-12-25, F-156b–g built 2026-12-26, not deployed; task plan `docs/superpowers/plans/2026-12-25-admin-refactor.md`. No changelog: sellers don't see the admin. No migration.
 
 - **F-156a · P1** Fixes: Tallaby's test account left out of the overview's top-ups; the analytics page; the Orders total.
 - **F-156b · P0** Safety: audit entries and permission checks on order, product and customer changes and deletes.
@@ -2765,9 +2765,9 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-156b Audit and permission checks on every catalog and order change; order delete rule; switched-off pages removed — 2026-12-25, not deployed (6b6827d8f, 973c23c9d)
 - [x] F-156c Admin kit and guide; Home, Analytics and Stores on it; online orders count once paid — 2026-12-25, not deployed
 - [x] F-156d Menu (28 links), shared tab bars, To do, account deletions, search — 2026-12-25, not deployed
-- [ ] F-156e List pages: Sellers, Customers, Domains, Audit, Orders, Carts, Coupons and Payments done 2026-12-25; Products, Categories, Brands and Wallets left
-- [ ] F-156f Detail pages
-- [ ] F-156g Review queues and settings pages
+- [x] F-156e List pages — 2026-12-26, not deployed
+- [x] F-156f Detail pages — 2026-12-26, not deployed
+- [x] F-156g Review queues and settings pages — 2026-12-26, not deployed
 - [x] F-154a Filter logic — 2026-12-25, not deployed (5faa8f19e)
 - [x] F-154b Cached product index per store — 2026-12-25, not deployed (d267b11bf)
 - [x] F-154c Filtered results, links and SEO — 2026-12-25, not deployed (13e672d65, 23ac04384)
@@ -3171,6 +3171,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **`aw-store` (production):** theme applied, his copy written, published (revision 1) with `packages/lib/scripts/aw-store-kotshena-2026-12-25.ts`; the change can be undone from the store's theme history.
 - **Found:** `aw-store` has no online payment method, and digital products take no cash on delivery, so nobody can pay there until the seller adds one.
 - **Left:** the card screenshots (two tests wait for them: `preview.test.ts`, `themes.server.test.ts`). `themes-seo.test.ts` also misses share images, from `hibr` on, since before this work.
+
+### 2026-12-26 — F-156e–g Admin: every page on the kit, final check (no migration; not deployed)
+
+- **Pages:** products, categories, brands, wallets, top-ups, seller, store, order, invoice, customer, Tallaby Pay, referrals, affiliates, media buyers, requests, ads, fulfillment, WhatsApp, Billing, Health, Settings, Blog, Roadmap, Messages, AI, Shipping, Integrations. The seller page opens with each store live or offline and every reason, days left, wallet, last order and last sign-in.
+- **Bugs fixed on the way:** brand logos never saved; the Paymob filter did nothing; the Arabic categories view was empty; invoices were unreadable in dark mode, also as an image; guest invoices said "Guest User"; "last sign-in" read a column nothing writes; any admin role could approve or suspend a seller with no audit row; the live server logged a `Date.now()` prerender error.
+- **Numbers that go down:** every sales figure (customer spend, high value, seller sales, units sold) follows the counted-order rule.
+- **Money code:** unchanged; clicks that move money or message a customer ask first.
+- **Checked:** production build; every route at 360 and 1440 px, light and dark; old links; moderator refusals; 480 admin and 109 library tests on a local Postgres; pages answer in about 0.1 s with 700 sellers and 5,000 orders and products. Not checked with a real sign-in.
 
 ### 2026-12-25 — F-156d/e Admin: menu, To do, search, first list pages (no migration; not deployed)
 

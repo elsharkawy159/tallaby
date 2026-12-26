@@ -253,6 +253,26 @@ describe.skipIf(!TEST_DATABASE_URL)("audited admin actions (integration)", { tim
     ]);
   });
 
+  it("updateSellerStatus: audited once, not for the same status, and refused for a moderator", async () => {
+    const { updateSellerStatus } = await import("@/app/(dashboard)/sellers/sellers.server");
+    actAs(moderator, "moderator");
+    expect(await updateSellerStatus(sellers[1], "suspended")).toMatchObject({ success: false });
+    expect(await auditOf(sellers[1])).toEqual([]);
+
+    actAs(admin);
+    expect(await updateSellerStatus(sellers[1], "suspended")).toMatchObject({ success: true });
+    expect(await updateSellerStatus(sellers[1], "suspended")).toMatchObject({ success: true });
+    expect(await auditOf(sellers[1])).toMatchObject([
+      { action: "set_seller_status", actorId: admin, sellerId: sellers[1], before: { status: "approved" }, after: { status: "suspended" } },
+    ]);
+
+    // No audit row, no change.
+    actAs(unauditable);
+    expect(await updateSellerStatus(sellers[1], "approved")).toMatchObject({ success: false });
+    const [row] = await d.db.select({ status: d.sellers.status }).from(d.sellers).where(d.eq(d.sellers.id, sellers[1]));
+    expect(row?.status).toBe("suspended");
+  });
+
   it("updateOrderPaymentStatus: one audit row on a change, none for the same value", async () => {
     const order = await makeOrder({ status: "pending", paymentMethod: "vodafone_cash" });
     expect(await orderActions.updateOrderPaymentStatus(order.id, "paid")).toMatchObject({ success: true, data: { paymentStatus: "paid" } });

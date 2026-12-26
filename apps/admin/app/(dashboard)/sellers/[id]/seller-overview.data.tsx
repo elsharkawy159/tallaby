@@ -18,6 +18,7 @@ import {
   AdminTable,
   EmptyState,
   LoadError,
+  Note,
   PageSkeleton,
   Panel,
   PanelBody,
@@ -30,6 +31,7 @@ import {
   money,
   number,
 } from "@/components/admin-ui";
+import { COUNTED_ORDER_NOTE } from "@workspace/lib/admin/server";
 import { EntityAvatar } from "../../_components/entity/entity-avatar";
 import { customerHref, orderHref, ordersHref, productHref, sellerHref, sellerWalletHref, storeHref } from "../../_components/entity/entity-href.lib";
 import { PersonCard } from "../../_components/entity/person-card";
@@ -158,7 +160,10 @@ async function SellerRecord({ account, standing }: Props) {
 
   return (
     <>
-      <SellerNumbers detail={detail.data} />
+      <div>
+        <SellerNumbers detail={detail.data} />
+        <Note className="mt-2">{COUNTED_ORDER_NOTE}</Note>
+      </div>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-4">
           <RecentOrders orders={detail.data.recentOrders} sellerId={seller.id} />
@@ -188,15 +193,21 @@ function SellerNumbers({ detail }: { detail: SellerDetail }) {
         hint={`${number(products.active)} active, ${number(products.pending)} pending, ${number(products.draft)} draft, ${number(products.rejected)} rejected`}
         href={`/products?seller=${encodeURIComponent(seller.slug)}`}
       />
-      <StatCard label="Orders" value={sales.orders} icon={ShoppingCart} hint={`${number(sales.itemsSold)} items sold`} href={ordersHref({ seller: seller.id })} />
-      <StatCard label="Customers" value={sales.customers} icon={Users} hint="Unique buyers" />
+      <StatCard
+        label="Orders"
+        value={sales.orders}
+        icon={ShoppingCart}
+        hint={`Every order. ${number(sales.salesOrders)} count as sales, ${number(sales.itemsSold)} items sold`}
+        href={ordersHref({ seller: seller.id })}
+      />
+      <StatCard label="Customers" value={sales.customers} icon={Users} hint="Unique buyers, sales only" />
       <StatCard
         label="Gross sales"
         value={money(sales.grossSales)}
         icon={TrendingUp}
-        hint={`EGP orders. Average ${money(sales.averageOrderValue)}`}
+        hint={`EGP sales. Average order ${money(sales.averageOrderValue)}`}
       />
-      <StatCard label="Seller earnings" value={money(sales.earnings)} icon={Banknote} hint="EGP orders, after platform fees" />
+      <StatCard label="Seller earnings" value={money(sales.earnings)} icon={Banknote} hint="EGP sales, after platform fees" />
       <StatCard label="Platform fees" value={money(sales.commission)} icon={Percent} hint={platformFeeState(seller).label} />
       <StatCard label="Rating" value={(seller.storeRating ?? 0).toFixed(1)} icon={Star} hint={`${number(seller.totalRatings)} reviews`} />
       <StatCard label="Refunded or returned" value={sales.refundedItems} icon={RotateCcw} hint="Items" />
@@ -292,7 +303,7 @@ function Ranking({
 }) {
   return (
     <Panel>
-      <PanelHeader title={title} description="EGP orders" />
+      <PanelHeader title={title} description="EGP sales" />
       <PanelBody className="pt-2 pb-2">
         {rows.length === 0 ? (
           <EmptyState title={empty} />

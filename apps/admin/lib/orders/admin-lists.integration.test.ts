@@ -179,6 +179,8 @@ describe.skipIf(!TEST_DATABASE_URL)("admin lists (integration)", { timeout: 60_0
     lib = await import("@workspace/lib/admin/server");
     ({ parseOrdersParams: parse } = await import("@/app/(dashboard)/orders/orders.params"));
 
+    // Supabase has this column; the local stand-in may not.
+    await d.db.execute(d.sql`ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS last_sign_in_at timestamptz`);
     await createAuthUsers(...users);
     session.id = admin;
     before = await readTotals();
@@ -319,6 +321,48 @@ describe.skipIf(!TEST_DATABASE_URL)("admin lists (integration)", { timeout: 60_0
       expect(now.success && now.data.counts.all.highValue).toBe(before.customers.counts.all.highValue + 1);
       await d.db.update(d.orders).set({ paymentStatus: "pending" }).where(d.eq(d.orders.id, paid!.id));
     });
+  });
+
+  it("customers: the last sign-in is Supabase Auth's, on the list and the customer page", async () => {
+    const at = "2026-12-01T10:00:00.000Z";
+    await d.db.execute(d.sql`UPDATE auth.users SET last_sign_in_at = ${at} WHERE id = ${buyer}`);
+    // The old column is ignored.
+    await d.db.execute(d.sql`UPDATE users SET last_login_at = '2020-01-01' WHERE id = ${buyer}`);
+    const list = async (desc: boolean) => {
+      const result = await customerList.getAdminCustomers({ limit: 100, account: "all", search: run, sort: { id: "lastLoginAt", desc } });
+      if (!result.success) throw new Error(result.error);
+      return result.data;
+    };
+    expect((await list(true)).find((row) => row.id === buyer)?.lastSignIn).toEqual({ state: "known", at });
+    expect((await list(true)).find((row) => row.id === guest)?.lastSignIn ?? { state: "never" }).toEqual({ state: "never" });
+    expect((await list(true))[0]!.id).toBe(buyer);
+    const { getLastSignIn } = await import("@/app/(dashboard)/sellers/[id]/seller-facts.server");
+    expect(await getLastSignIn(buyer)).toEqual({ state: "known", at });
+    expect(await getLastSignIn(guest)).toEqual({ state: "never" });
+  });
+
+  it("seller page: money, buyers and best sellers follow the shared rule for sales", async () => {
+    const { getSellerDetail } = await import("@/app/(dashboard)/sellers/sellers.server");
+    const { data } = await ordersOf();
+    const line = (key: string, values: Partial<typeof d.orderItems.$inferInsert> = {}) => ({
+      orderId: data.find((row) => row.orderNumber === number(key))!.id,
+      productId, sellerId: seller, sku: `L-${run}`, productName: "Red mug", quantity: 1, price: "10.00", subtotal: "10.00", total: "10.00",
+      commissionAmount: "1.00", commissionRate: 0.1, sellerEarning: "9.00", ...values,
+    });
+    // Paid online counts; unpaid online, cancelled, test, refunded, returned, and one cancelled item don't.
+    const added = await d.db
+      .insert(d.orderItems)
+      .values([line("B"), line("C"), line("D"), line("E"), line("F"), line("G"), line("B", { status: "cancelled" })])
+      .returning({ id: d.orderItems.id });
+    const { data: detail } = await getSellerDetail(seller);
+    await d.db.delete(d.orderItems).where(d.inArray(d.orderItems.id, added.map((row) => row.id)));
+
+    // A (2 + 3 items) and B in EGP, H in SAR.
+    expect(detail?.sales).toMatchObject({
+      orders: 8, salesOrders: 3, customers: 2, itemsSold: 7, grossSales: 30, averageOrderValue: 15, commission: 1, earnings: 29,
+    });
+    expect(detail?.topCustomers).toMatchObject([{ id: guest, orders: 1, totalSpent: 20 }, { id: buyer, orders: 1, totalSpent: 10 }]);
+    expect(detail?.topProducts).toMatchObject([{ productId, unitsSold: 6, revenue: 30 }]);
   });
 
   describe("pending carts", () => {

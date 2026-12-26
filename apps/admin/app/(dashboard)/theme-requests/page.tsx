@@ -7,6 +7,7 @@ import {
   AdminPage,
   AdminTable,
   LoadError,
+  NoAccess,
   NameLink,
   PageSkeleton,
   Panel,
@@ -17,7 +18,7 @@ import {
   pickTab,
   type AdminTableColumn,
 } from "@/components/admin-ui";
-import { validateAdminAccess } from "@/lib/auth/admin-auth";
+import { checkAdminPermission } from "@/lib/auth/admin-auth";
 import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
 import { FILTERS, FILTER_LABELS, type ThemeRequestFilterKey } from "./theme-requests.lib";
 
@@ -73,7 +74,7 @@ const COLUMNS: AdminTableColumn[] = [
 ];
 
 async function ThemeRequestsList({ filter }: { filter: ThemeRequestFilterKey }) {
-  await validateAdminAccess("canManageUsers");
+  if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
   let rows: AdminThemeRequestRow[];
   try {
     rows = await listThemeRequestsForAdmin(filter);

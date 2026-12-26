@@ -12,6 +12,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@workspace/ui/components/dialog";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
@@ -71,9 +72,10 @@ export function FormAction({
   const textOf = (field: FormActionField) => (values[field.name] ?? "").trim();
   const ready = fields.every((field) => textOf(field).length >= (field.min ?? (field.optional ? 0 : 3)));
 
-  const show = () => {
-    setValues({});
-    setOpen(true);
+  const change = (next: boolean) => {
+    if (pending) return;
+    if (next) setValues({});
+    setOpen(next);
   };
   const submit = () =>
     startTransition(async () => {
@@ -88,64 +90,65 @@ export function FormAction({
     });
 
   return (
-    <>
-      <Button variant={variant} size={size} disabled={disabled} className={className} onClick={show}>
-        {label}
-      </Button>
-      <Dialog open={open} onOpenChange={(next) => !pending && setOpen(next)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="leading-snug">{title}</DialogTitle>
-            {description && (
-              <DialogDescription asChild>
-                <div>{description}</div>
-              </DialogDescription>
-            )}
-          </DialogHeader>
-          {fields.length > 0 && (
-            <div className="space-y-3">
-              {fields.map((field) => {
-                const max = field.max ?? (field.multiline ? 500 : 120);
-                const control = {
-                  id: `${formId}-${field.name}`,
-                  dir: "auto" as const,
-                  maxLength: max,
-                  placeholder: field.placeholder,
-                  value: values[field.name] ?? "",
-                };
-                const change = (value: string) => setValues((all) => ({ ...all, [field.name]: value }));
-                return (
-                  <div key={field.name} className="space-y-1.5">
-                    <Label htmlFor={control.id}>
-                      {field.label}
-                      {field.optional && <span className="font-normal text-muted-foreground">(optional)</span>}
-                    </Label>
-                    {field.multiline ? (
-                      <>
-                        <Textarea {...control} rows={3} onChange={(event) => change(event.target.value)} />
-                        <p className="text-end text-xs text-muted-foreground tabular-nums">
-                          {control.value.length}/{max}
-                        </p>
-                      </>
-                    ) : (
-                      <Input {...control} onChange={(event) => change(event.target.value)} />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+    <Dialog open={open} onOpenChange={change}>
+      {/* A trigger, so the focus comes back to the button when the dialog closes. */}
+      <DialogTrigger asChild>
+        <Button variant={variant} size={size} disabled={disabled} className={className}>
+          {label}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="leading-snug">{title}</DialogTitle>
+          {description && (
+            <DialogDescription asChild>
+              <div>{description}</div>
+            </DialogDescription>
           )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)} disabled={pending}>
-              Cancel
-            </Button>
-            <Button variant={destructive ? "destructive" : "default"} onClick={submit} disabled={pending || !ready}>
-              {pending && <LoaderCircle className="animate-spin" aria-hidden />}
-              {confirmLabel}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
+        </DialogHeader>
+        {fields.length > 0 && (
+          <div className="space-y-3">
+            {fields.map((field) => {
+              const max = field.max ?? (field.multiline ? 500 : 120);
+              const control = {
+                id: `${formId}-${field.name}`,
+                dir: "auto" as const,
+                maxLength: max,
+                placeholder: field.placeholder,
+                value: values[field.name] ?? "",
+              };
+              const change = (value: string) => setValues((all) => ({ ...all, [field.name]: value }));
+              return (
+                <div key={field.name} className="space-y-1.5">
+                  <Label htmlFor={control.id}>
+                    {field.label}
+                    {field.optional && <span className="font-normal text-muted-foreground">(optional)</span>}
+                  </Label>
+                  {field.multiline ? (
+                    <>
+                      <Textarea {...control} rows={3} onChange={(event) => change(event.target.value)} />
+                      <p className="text-end text-xs text-muted-foreground tabular-nums">
+                        {control.value.length}/{max}
+                      </p>
+                    </>
+                  ) : (
+                    <Input {...control} onChange={(event) => change(event.target.value)} />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={pending}>
+            Cancel
+          </Button>
+          <Button variant={destructive ? "destructive" : "default"} onClick={submit} disabled={pending || !ready}>
+            {pending && <LoaderCircle className="animate-spin" aria-hidden />}
+            {confirmLabel}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

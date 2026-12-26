@@ -8,7 +8,7 @@ export { statusMeta, type PillTone, type StatusKind, type StatusMeta } from "./s
 export { FilterBar } from "./filter-bar.client";
 export { UrlTabs, pickTab, type UrlTab } from "./url-tabs";
 export { PeriodNav, PeriodRangeLabel, readPeriod, type PeriodSearchParams } from "./period-nav";
-export { EmptyState } from "./empty-state";
+export { EmptyState, NoAccess } from "./empty-state";
 export { LoadError } from "./load-error.client";
 export { PageSkeleton, StatGridSkeleton } from "./page-skeleton";
 export { ConfirmAction } from "./confirm-action.client";

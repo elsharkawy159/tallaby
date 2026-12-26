@@ -34,6 +34,7 @@ import {
   type OrderDiscountLine,
 } from "@workspace/lib/orders";
 import { revalidatePath } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import { ADMIN_DEFAULT_REASON, changedFields } from "@workspace/lib/admin";
 import { COUNTED_EGP_ORDER, assertAdminActor, writeAdminAudit, type Queryable } from "@workspace/lib/admin/server";
 import { getAdminUser } from "./auth";
@@ -96,6 +97,7 @@ export async function getOrderById(orderId: string) {
 
     return { success: true, data: order };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error fetching order:", error);
     return {
       success: false,
@@ -626,6 +628,7 @@ export async function getOrderStats() {
       },
     };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error fetching order stats:", error);
     return {
       success: false as const,

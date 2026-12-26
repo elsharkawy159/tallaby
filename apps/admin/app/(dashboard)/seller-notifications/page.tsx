@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import { validateAdminAccess } from "@/lib/auth/admin-auth";
-import { AdminPage, EmptyState, PageSkeleton, Panel } from "@/components/admin-ui";
+import { checkAdminPermission } from "@/lib/auth/admin-auth";
+import { AdminPage, NoAccess, PageSkeleton } from "@/components/admin-ui";
 import { SellerNotificationsForm } from "./seller-notifications.client";
 import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
 
@@ -27,14 +27,6 @@ export default function SellerNotificationsPage() {
 
 /** The form only renders after the permission check (canManageUsers). */
 async function SellerNotificationsData() {
-  try {
-    await validateAdminAccess("canManageUsers");
-  } catch {
-    return (
-      <Panel>
-        <EmptyState title="You don't have permission to send messages." />
-      </Panel>
-    );
-  }
+  if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess to="send messages" />;
   return <SellerNotificationsForm />;
 }

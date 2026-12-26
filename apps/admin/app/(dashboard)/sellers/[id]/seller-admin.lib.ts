@@ -89,6 +89,7 @@ export const AUDIT_ACTION_LABELS: Record<AdminAuditAction, string> = {
   souq_unhide_product: "Product shown on Tallaby Souq again",
   souq_hide_store: "Store hidden from Tallaby Souq",
   souq_unhide_store: "Store shown on Tallaby Souq again",
+  set_seller_status: "Seller status changed",
   set_order_status: "Order status changed",
   set_order_payment_status: "Order payment status changed",
   update_order_pricing: "Order prices edited",

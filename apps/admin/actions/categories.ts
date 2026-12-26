@@ -1,5 +1,6 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
 import { db } from "@workspace/db";
 import { categories, products } from "@workspace/db";
 import {
@@ -125,6 +126,7 @@ export async function getAllCategories(params?: {
       totalCount: Number(totalCount[0].count),
     };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error fetching categories:", error);
     return {
       success: false,

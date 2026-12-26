@@ -16,6 +16,7 @@ import {
   AdminTable,
   LastChange,
   LoadError,
+  NoAccess,
   Note,
   PageSkeleton,
   Panel,
@@ -29,6 +30,7 @@ import {
   number,
   type AdminTableColumn,
 } from "@/components/admin-ui";
+import { checkAdminPermission } from "@/lib/auth/admin-auth";
 import { lastSettingChange } from "../_lib/last-change.server";
 import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
 import { BillingSettingsForm } from "./billing.client";
@@ -71,6 +73,7 @@ const RATE_COLUMNS: AdminTableColumn[] = [
 ];
 
 async function BillingContent() {
+  if (!(await checkAdminPermission("canManageSettings"))) return <NoAccess />;
   const data = await getBillingPageData();
   if (!data) return <LoadError message="Billing could not be loaded." />;
   const lastChange = await lastSettingChange("update_billing_settings");

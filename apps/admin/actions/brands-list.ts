@@ -1,5 +1,6 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
 import { db } from "@workspace/db";
 import { brands } from "@workspace/db";
 import { and, asc, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
@@ -113,6 +114,7 @@ export async function getAdminBrands(query: AdminBrandsQuery = {}) {
       },
     };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error fetching admin brands:", error);
     return {
       success: false as const,

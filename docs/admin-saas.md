@@ -1,5 +1,6 @@
 # Admin SaaS alignment (Phase 9B)
 
+> **Today (2026-12-26):** the admin was reworked in F-156. The menu is §2.1; how a page looks and works is in [`admin-design.md`](admin-design.md). §1 and the task list are history.
 > **Status:** Built 2026-10-18 (P9B-01…14). Migration `0069` is written but not applied. Where the code differs from this design, see the 2026-10-18 Phase 9B entry in `PLAN.md` §23.
 > **Goal:** make `apps/admin` show and manage everything a seller can create in `apps/dashboard` (stores, websites, templates, domains, integrations, coupons, fulfillment, ads, wallets). Hide the pages that only made sense for the marketplace-only era. Keep admin fast with streaming, single-query counts and tagged invalidation across apps.
 > **Rules:** `CLAUDE.md` applies in full. Most relevant: rule 5 (tenant isolation, with admin reads still scoped by explicit IDs), 7 (money only through approved primitives), 8 (caching), 10 (no secrets in UI), 16 (others' uncommitted work: `apps/admin/app/(dashboard)/sellers/[id]/*`, `store-top-ups/*` and `wallets/*` had uncommitted changes when this plan was written).
@@ -42,33 +43,22 @@
 
 ## 2. Target admin information architecture
 
-### 2.1 Sidebar: config-driven, grouped, tested
+### 2.1 The menu (F-156, 2026-12-25)
 
-Use the same approach as the seller dashboard (`apps/dashboard/components/dashboard/sidebar.config.ts`):
+One file lists every page: `apps/admin/app/(dashboard)/_components/layout/sidebar.config.ts`. The sidebar, the shared tab bars, page titles, browser tabs and the search (Ctrl K) read it. `sidebar.config.test.ts` checks that every page lights one link and that old addresses and bell links still open.
 
-- Add a new `apps/admin/app/(dashboard)/_components/layout/sidebar.config.ts` with typed `sections` → `links` (`key`, `href`, `icon`, `countKey?`, `exact?`, `hidden?`). `sidebar.tsx` and `mobile-nav.tsx` only render it.
-- Add pure helpers `isActiveHref` / `activeHref` (longest match wins) and a `sidebar.config.test.ts`: unique hrefs, every `countKey` exists in `SidebarCounts`, and no hidden link is rendered.
-- Collapsed mode keeps section dividers (a thin rule), not headings.
-- Section headings use English labels, the same as the rest of admin (admin has no i18n today).
-
-**Proposed order.** Sellers sit directly above Customers, which the owner asked for. Work queues keep their badges inside their own group.
-
-| # | Section | Links (badge) |
+| Group | Links | Tabs behind a link |
 |---|---|---|
-| 1 | **Overview** | Dashboard (action centre), Analytics |
-| 2 | **People** | Sellers (pending sellers), Customers (new today), Affiliates |
-| 3 | **Stores & websites** | Stores, Templates, Domains (failing domains), Integrations (errors) |
-| 4 | **Commerce** | Orders (pending), Products (pending), Categories, Brands, Coupons, Pending carts (unreminded) |
-| 5 | **Services** | Fulfillment (sellers with open requests), Ad campaigns (pending), Shipping |
-| 6 | **Finance** | Store wallets, Store top-ups (pending), Payments |
-| 7 | **System** | Audit log, Settings |
-| — | *Hidden (commented out)* | External orders, Pricing calculator |
+| *(always open)* | Home, To do, Analytics | |
+| **Sellers** | Sellers, Stores, Domains, Messages | |
+| **Sales** | Orders, Carts, Customers, Products, Categories, Coupons | Categories + Brands |
+| **Money** | Wallets, Tallaby Pay, Payments, Billing, Referrals | Wallets + To review (`/store-top-ups`); Referrals + Affiliates |
+| **Services** | Shipping, Apps, WhatsApp, Marketing | Shipping + Fulfillment; Integrations + App requests; Ad campaigns + Media buyers |
+| **Tallaby** | AI, Blog, Roadmap | Usage + Mate questions; Roadmap + Theme requests |
+| **System** | Audit log, Health (`/system`), Settings | |
 
-Why this order: overview → who → what they built → what they sell → services Tallaby provides → money → system. It reads in the same order as the seller dashboard (operations → grow & configure → account), so admins can move between the two apps without relearning the layout.
-
-Badge counts stay in one SQL round-trip (`getSidebarCounts`), with 4 new subqueries: `fulfillment_open_sellers`, `pending_ad_requests`, `integration_errors`, `failing_domains`.
-
-**2026-10-21 regroup (owner request).** Nine collapsible groups: Overview (always open), People, Stores (Stores, Domains, Integrations), Catalog (Products, Categories, Brands), Sales (Orders, Pending carts, Coupons), Money (Store wallets, Store top-ups, Payments), Services (Fulfillment, Shipping, Ad campaigns), Design library (Templates, Sections) and Tallaby site & system (Blog, Audit log, Settings). The group holding the current page opens on load; open/closed choices are kept per browser (`sidebar-groups.client.ts`, localStorage with an in-memory fallback). A closed group shows the sum of its badges. The collapsed icon rail stays flat.
+- **To do** (`/todo`) lists all work waiting on the team, oldest first. A badge counts only that work; each type has one query in `packages/lib/src/admin/todo.server.ts`. Account deletions (`/account-deletions`) opens from To do.
+- **A moderator** sees only what the role can open: a restricted page says so (`NoAccess`), and its loader and actions refuse on the server.
 
 ### 2.1a Entity relations (2026-10-21)
 
@@ -81,11 +71,9 @@ Every detail page links to what it connects to, through shared pieces in `apps/a
 - `/orders` accepts `?seller=`, `?store=`, `?customer=` (UUIDs only; a seller matches through `order_items.seller_id`) and lists the store of each order.
 - The platform fee shows as "EGP 5 per delivered order", "Free trial until …" or "Fee exempt" (`platform-fee.lib.ts`). `sellers.commission_rate` is legacy and no longer shown or editable in admin; the column stays in the DB.
 
-### 2.2 Hiding marketplace-only pages ("comment them for now")
+### 2.2 Removed pages (owner, 2026-12-25)
 
-- **Pricing calculator** and **External orders**: comment out their sidebar entries. Replace each `page.tsx` body with `notFound()` and keep the original code in a block comment marked `// Hidden 2026-10-18 (SaaS pivot), see docs/admin-saas.md §2.2`.
-- Keep `actions/external-orders.ts` and `external-orders/external-orders.types.ts`. `orders/[id]/invoice/page.tsx` imports `PlacedExternalOrderResult` from there, so removing the folder would break the invoice page.
-- **Not hidden:** Products, Categories, Brands, Orders and Pending carts. The marketplace (`www.tallaby.com`) still runs (CLAUDE.md rule 3).
+Templates, Sections, External orders and the Pricing calculator are deleted, with their actions. Their addresses open Home (`REMOVED_PAGES` in `apps/admin/next.config.ts`). Templates and sections live in code (CLAUDE.md rule 17). The order invoice kept what it needs in `orders/[id]/invoice/`.
 
 ---
 
@@ -169,12 +157,7 @@ Change `sellers/[id]/page.tsx` from a single `Promise.all` into tabs: **Overview
 
 ### 3.6 Templates
 
-**`/templates`** lists `templates` with name (ar/en), category, thumbnail, default, premium, price, active, sort, current version, install count (`template_installs`) and stores currently on it.
-
-- **Actions:** toggle active, set premium + price (`numeric(10,2)`, validated in piastres), change sort, set default (respects the `templates_one_default` partial unique index: clear the old default and set the new one in one transaction), view versions, preview (opens the dashboard template preview route).
-- **Not in scope (D-A5):** editing template `SiteConfig` JSON in admin. Templates keep being authored as migrations / seed (`0052`, `0062`). A later task can add "upload a version JSON → validate with the `SiteConfig` schema → create `template_versions` row".
-- Deactivating a template never changes installed stores; it only hides the template from the gallery.
-- **Cache:** add `templateTags.catalog()` to `packages/cache/src/tags.ts`. If the dashboard gallery is cached (check `listStoreTemplates` in the task; it is not cached today), admin writes broadcast this tag.
+Removed with the database templates (§2.2). An admin still changes one store's theme from its page, Website tab.
 
 ### 3.7 Domains
 
@@ -194,11 +177,11 @@ Change `sellers/[id]/page.tsx` from a single `Promise.all` into tabs: **Overview
 "Platform overview" at `/` (owner, 2026-11-26). Code: `apps/admin/app/(dashboard)/page.tsx`, `dashboard.sections.tsx`, `dashboard.money.tsx`, `dashboard.ui.tsx`, `dashboard-chart.client.tsx`; queries in `apps/admin/lib/analytics/overview.server.ts` and `overview-money.server.ts`; pure helpers in `overview.lib.ts`.
 
 - **Periods (`?range=`):** `today`, `yesterday`, `3d`, `7d`, `30d` (default), `90d`, `month` (this month to date), `last_month`, `year` (this year to date). Unknown values fall back to `30d`; the old `7`, `30`, `90` still work. `resolveOverviewPeriod` turns a key into Africa/Cairo calendar dates (end exclusive) and the previous window: rolling periods compare with the N days before, today with yesterday, yesterday with the day before, this month and this year with the same number of days from the start of the previous month / year (clamped to its length), last month with the month before. Charts use hourly buckets for one day, daily up to 92 days and weekly above. The dates are bound SQL parameters, turned into instants with `AT TIME ZONE 'Africa/Cairo'`. The header shows the range and the compared range.
-- **Right now** (point in time, not affected by the period; one statement): live stores (published with %, never published, offline, suspended); sellers (activated by money with %, paid a top-up, activated by admin credit only); held in store wallets (sum and count above zero, below zero in red, net, per currency); manual top-ups awaiting review (count and EGP). "Activated" mirrors `loadActivationFacts` in `packages/lib/src/billing/order-lock.server.ts`: a succeeded top-up row, a `top_up` ledger entry, a balance above zero now or a USD entry with `balance_after > 0`.
+- **Right now** (point in time, not affected by the period; one statement): stores (published with %, never published, offline, suspended); sellers (activated by money with %, paid a top-up, activated by admin credit only); held in store wallets (sum and count above zero, below zero in red, net, per currency); manual top-ups awaiting review (count and EGP). "Activated" mirrors `loadActivationFacts` in `packages/lib/src/billing/order-lock.server.ts`: a succeeded top-up row, a `top_up` ledger entry, a balance above zero now or a USD entry with `balance_after > 0`.
 - **Period KPIs** with the change vs the previous window and sparklines: GMV (EGP orders), orders, platform fees (USD fees converted at `billing_settings.conversion_rate`), average order, active stores, delivered orders, new sellers, new stores, stores published for the first time (`first_published_at`), succeeded top-ups (sellers, EGP paid, USD credited, first-ever top-ups), admin credits (`adjustment` entries with `reference_type = 'admin'`: count, sellers, USD net) and newly activated sellers (first activation event in the period). Two statements (totals for both windows, and the bucket series).
 - **Charts:** GMV and platform fees; Growth (new sellers, new stores, first publishes, top-ups per bucket; grouped bars, stacked when buckets are narrow).
-- **Money:** wallet top-ups by method (count, EGP paid, USD credited, failed and pending, Kashier conversion = succeeded ÷ (succeeded + failed + pending) of top-ups started in the period); manual credits from the dashboard (every $5.00 USD admin credit of all time, newest first, up to 50: seller and store, date, admin, wallet now, "topped up since"; summary "$5 credits (all time): N sellers · M paid a top-up afterwards"; then the period's latest 10 admin changes of any amount, with a `$5` pill, reason and "top-up since"); recent succeeded top-ups (latest 8, "First top-up" badge); the five largest wallet balances right now.
-- **Kept:** Needs attention (the sidebar counts, `getSidebarCounts`), seller activation funnel (now with an "Activated" step), order outcomes and payment mix, top stores and new stores.
+- **Money** (manual credits, recent top-ups and largest balances moved to Wallets › Credits on 2026-12-25): wallet top-ups by method (count, EGP paid, USD credited, failed and pending, Kashier conversion = succeeded ÷ (succeeded + failed + pending) of top-ups started in the period); manual credits from the dashboard (every $5.00 USD admin credit of all time, newest first, up to 50: seller and store, date, admin, wallet now, "topped up since"; summary "$5 credits (all time): N sellers · M paid a top-up afterwards"; then the period's latest 10 admin changes of any amount, with a `$5` pill, reason and "top-up since"); recent succeeded top-ups (latest 8, "First top-up" badge); the five largest wallet balances right now.
+- **Kept:** Needs attention (the To do counts, `getTodoCounts`), seller activation funnel (now with an "Activated" step), order outcomes and payment mix, top stores and new stores.
 - Every query starts with `getAdminUser()`, runs through `runLimited` (never more than 3 in flight) and is wallet-derived, so nothing is Data-Cached (rule 8); React `cache()` shares a result within one request. Each section streams in its own `Suspense` with a matching skeleton, keyed by the period.
 
 ### 3.10 Sellers and customers lists

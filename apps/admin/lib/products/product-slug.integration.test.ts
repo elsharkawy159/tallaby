@@ -3,15 +3,13 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createAuthUsers } from "../../../../packages/db/src/testing/auth-users";
 
 /**
- * Admin's updateProduct against the STAGING database, with two sellers of its
- * own that are removed afterwards: a slug is checked among the product's own
- * seller. Runs only when TEST_DATABASE_URL is the staging project. Never point
- * it at production. The admin session and cache broadcast are stubbed.
+ * Admin's updateProduct on a real Postgres (docs/ops/test-database.md), with two
+ * sellers of its own that are removed afterwards: a slug is checked among the
+ * product's own seller. The admin session and cache broadcast are stubbed.
+ * Skipped without TEST_DATABASE_URL.
  */
-const STAGING_REF = "cxqjrwjianxskhzmrkla";
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
-const isStaging = Boolean(TEST_DATABASE_URL?.includes(STAGING_REF));
-if (isStaging) process.env.DATABASE_URL = TEST_DATABASE_URL;
+if (TEST_DATABASE_URL) process.env.DATABASE_URL = TEST_DATABASE_URL;
 
 vi.mock("@/actions/auth", () => ({ getAdminUser: async () => ({ id: "admin" }) }));
 // The audit row's actor must be a real user: the first seller stands in for the admin.
@@ -27,13 +25,14 @@ vi.mock("@workspace/db/categories", async (importOriginal) => ({
   syncCategoryProductCountForProductMutation: async () => {},
 }));
 
-describe.skipIf(!isStaging)("admin product slug (integration)", { timeout: 120_000 }, () => {
+describe.skipIf(!TEST_DATABASE_URL)("admin product slug (integration)", { timeout: 120_000 }, () => {
   const run = randomUUID().slice(0, 8);
   const sellerA = randomUUID();
   const sellerB = randomUUID();
   const productA1 = randomUUID();
   const productA2 = randomUUID();
   const productB = randomUUID();
+  const categoryId = randomUUID();
   const slug = `admin-slug-${run}`;
 
   const load = async () => ({
@@ -51,7 +50,7 @@ describe.skipIf(!isStaging)("admin product slug (integration)", { timeout: 120_0
   };
 
   beforeAll(async () => {
-    const { db, users, sellers, products, productTranslations, categories } = await load();
+    const { db, inArray, users, sellers, stores: storesTable, products, productTranslations, categories } = await load();
     actor.id = sellerA;
     await createAuthUsers(sellerA, sellerB);
     await db.insert(users).values([sellerA, sellerB].map((id) => ({ id, isGuest: false, role: "seller" as const })));
@@ -66,23 +65,28 @@ describe.skipIf(!isStaging)("admin product slug (integration)", { timeout: 120_0
         status: "approved" as const,
       })),
     );
-    const [category] = await db.select({ id: categories.id }).from(categories).limit(1);
-    const base = { categoryId: category!.id, images: ["p/a.jpg"], quantity: "1", price: { base: 100, final: 100 }, status: "active" as const };
+    // The database makes each seller's first store itself (0050).
+    const stores = await db.select({ id: storesTable.id, sellerId: storesTable.sellerId }).from(storesTable).where(inArray(storesTable.sellerId, [sellerA, sellerB]));
+    const storeOf = (sellerId: string) => stores.find((store) => store.sellerId === sellerId)!.id;
+    await db.insert(categories).values({ id: categoryId, name: `Slug ${run}`, slug: `slug-${run}`, level: 1 });
+    const base = { categoryId, images: ["p/a.jpg"], quantity: "1", price: { base: 100, final: 100 }, status: "active" as const };
     await db.insert(products).values([
-      { ...base, id: productA1, sellerId: sellerA },
-      { ...base, id: productA2, sellerId: sellerA },
-      { ...base, id: productB, sellerId: sellerB },
+      { ...base, id: productA1, sellerId: sellerA, storeId: storeOf(sellerA) },
+      { ...base, id: productA2, sellerId: sellerA, storeId: storeOf(sellerA) },
+      { ...base, id: productB, sellerId: sellerB, storeId: storeOf(sellerB) },
     ]);
     await db.insert(productTranslations).values([
       { productId: productA1, locale: "en", title: "One", slug },
       { productId: productA2, locale: "en", title: "Two", slug: `admin-other-${run}` },
       { productId: productB, locale: "en", title: "Three", slug: `admin-third-${run}` },
     ]);
-  });
+    // Loading the action for real takes a while.
+  }, 120_000);
 
   afterAll(async () => {
-    const { db, inArray, products } = await load();
+    const { db, eq, inArray, categories, products } = await load();
     await db.delete(products).where(inArray(products.sellerId, [sellerA, sellerB]));
+    await db.delete(categories).where(eq(categories.id, categoryId));
   });
 
   it("adds a suffix within the product's seller and returns the saved slug", async () => {

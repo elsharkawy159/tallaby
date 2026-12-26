@@ -1,5 +1,6 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
 import { db } from "@workspace/db";
 import {
   products,
@@ -127,6 +128,7 @@ export async function getProductById(productId: string) {
 
     return { success: true, data: product };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error fetching product:", error);
     return {
       success: false,
@@ -160,6 +162,7 @@ export async function getProductSalesSummary(productId: string) {
       },
     };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error fetching product sales summary:", error);
     return {
       success: false,
@@ -201,6 +204,7 @@ export async function repairProductRatingIfStale(productId: string) {
 
     return { success: true };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error repairing product rating:", error);
     return {
       success: false,

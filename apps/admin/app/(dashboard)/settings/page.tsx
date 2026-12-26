@@ -7,10 +7,13 @@ import { getPlatformSettingsForAdmin, type AdminPlatformSettings } from "@worksp
 import { FEE_TRIAL_DAYS, STANDARD_FEE_MIN_PIASTRES } from "@workspace/lib/orders/platform-fee";
 import { DEFAULT_PLAN, PLANS, aiCreditsMonthlyShown, type PlanId } from "@workspace/lib/plans";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
+import type { AdminUser } from "@/lib/auth/middleware-types";
+import { hasPermission } from "@/lib/auth/middleware-utils";
 import {
   AdminPage,
   AdminTable,
   LoadError,
+  NoAccess,
   PageSkeleton,
   Panel,
   PanelBody,
@@ -118,18 +121,6 @@ const signInText = (signIn: LastSignIn | undefined) =>
 
 async function SettingsContent() {
   const me = await getCurrentAdminUser();
-  let data: AdminPlatformSettings;
-  let billingLive: boolean;
-  try {
-    data = await getPlatformSettingsForAdmin();
-    ({ billingLive } = await getBillingState());
-  } catch (error) {
-    logServerError("admin", "settings load failed", {}, error);
-    return <LoadError message="Settings could not be loaded." />;
-  }
-  const signIns = await getTeamSignIns();
-  const fee = egp(STANDARD_FEE_MIN_PIASTRES);
-
   return (
     <>
       <Panel>
@@ -145,7 +136,26 @@ async function SettingsContent() {
           />
         </PanelBody>
       </Panel>
+      {hasPermission(me.role, "canManageSettings") ? <PlatformSettings me={me} /> : <NoAccess to="see the team and the platform's settings" />}
+    </>
+  );
+}
 
+async function PlatformSettings({ me }: { me: AdminUser }) {
+  let data: AdminPlatformSettings;
+  let billingLive: boolean;
+  try {
+    data = await getPlatformSettingsForAdmin();
+    ({ billingLive } = await getBillingState());
+  } catch (error) {
+    logServerError("admin", "settings load failed", {}, error);
+    return <LoadError message="Settings could not be loaded." />;
+  }
+  const signIns = await getTeamSignIns();
+  const fee = egp(STANDARD_FEE_MIN_PIASTRES);
+
+  return (
+    <>
       <Panel>
         <PanelHeader title="Admin team" description="Everyone who can open this admin." />
         <PanelBody className="px-0 pt-2 pb-3 sm:px-2">

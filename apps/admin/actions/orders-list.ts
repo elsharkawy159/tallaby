@@ -1,5 +1,6 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
 import { db } from "@workspace/db";
 import { orderItems, orders, stores, userAddresses, users } from "@workspace/db";
 import { asc, desc, eq, sql } from "drizzle-orm";
@@ -89,6 +90,7 @@ export async function getAdminOrders(query: AdminOrdersQuery = {}) {
       totalCount: Number(countRow?.count ?? 0),
     };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error fetching admin orders:", error);
     return {
       success: false as const,
@@ -107,6 +109,7 @@ export async function getOrderPaymentMethods() {
       .orderBy(asc(orders.paymentMethod));
     return { success: true as const, data: rows.map((row) => row.method) };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Error fetching order payment methods:", error);
     return { success: false as const, data: [] as string[] };
   }

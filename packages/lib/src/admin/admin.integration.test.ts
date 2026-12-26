@@ -100,7 +100,7 @@ describe.skipIf(!TEST_DATABASE_URL)("admin overrides (integration)", { timeout: 
     expect(result).toMatchObject({ success: true, data: { before: { maxStoresOverride: null }, after: { maxStoresOverride: 5 } } });
 
     const account = await getSellerAccountForAdmin(w.a.sellerId, db);
-    expect(account).toMatchObject({ maxStoresOverride: 5, maxStores: 5, planMaxStores: 3, storeCount: 2 });
+    expect(account).toMatchObject({ maxStoresOverride: 5, maxStores: 5, planMaxStores: 1, storeCount: 2 });
 
     const rows = await auditRows(w.a.sellerId);
     expect(rows).toHaveLength(1);

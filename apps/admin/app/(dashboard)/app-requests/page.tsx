@@ -6,6 +6,7 @@ import {
   AdminTable,
   EmptyState,
   LoadError,
+  NoAccess,
   NameLink,
   PageSkeleton,
   Panel,
@@ -18,7 +19,7 @@ import {
   pickTab,
   type AdminTableColumn,
 } from "@/components/admin-ui";
-import { validateAdminAccess } from "@/lib/auth/admin-auth";
+import { checkAdminPermission } from "@/lib/auth/admin-auth";
 import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
 import { AppRequestActions } from "./app-requests.client";
 
@@ -68,7 +69,7 @@ async function AppRequestsContent({ searchParams }: PageProps) {
 }
 
 const APP_NAMES: Record<string, string> = { sms: "SMS" };
-const appName = (key: string) => APP_NAMES[key] ?? key.replaceAll("_", " ");
+const appName = (key: string) => APP_NAMES[key] ?? key.charAt(0).toUpperCase() + key.slice(1).replaceAll("_", " ");
 const storeNameOf = (row: AdminAppRequestRow) => row.storeName ?? row.subdomain ?? "Store";
 
 const Actions = ({ row }: { row: AdminAppRequestRow }) => (
@@ -76,7 +77,7 @@ const Actions = ({ row }: { row: AdminAppRequestRow }) => (
 );
 
 async function AppRequestsList({ view }: { view: View }) {
-  await validateAdminAccess("canManageUsers");
+  if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
   let rows: AdminAppRequestRow[];
   try {
     rows = await listAppRequestsForAdmin(view);

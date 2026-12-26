@@ -22,6 +22,7 @@ import {
 import { EntityChip } from "../../_components/entity/entity-chip";
 import { customerHref, orderHref, storeHref } from "../../_components/entity/entity-href.lib";
 import { Fact, FactList } from "../../_components/entity/facts";
+import type { LastSignIn } from "../../sellers/[id]/seller-facts.lib";
 import { AddressLines } from "./_components/address-lines";
 
 type Customer = NonNullable<Awaited<ReturnType<typeof getCustomerById>>["data"]>;
@@ -126,14 +127,14 @@ export function AddressesPanel({ addresses, email }: { addresses: Customer["addr
 
 const yesNo = (value: boolean | null) => (value === null ? null : value ? "Yes" : "No");
 
-export function AccountPanel({ customer }: { customer: Customer }) {
+export function AccountPanel({ customer, lastSignIn }: { customer: Customer; lastSignIn: LastSignIn }) {
   return (
     <Panel>
       <PanelHeader title="Account" />
       <PanelBody className="pt-1 pb-3">
         <FactList>
           <Fact label="Full name">{customer.fullName}</Fact>
-          <Fact label="Last sign-in">{customer.lastLoginAt ? dateTime(customer.lastLoginAt) : null}</Fact>
+          <Fact label="Last sign-in">{lastSignIn.state === "known" ? dateTime(lastSignIn.at) : lastSignIn.state === "never" ? "Never" : null}</Fact>
           <Fact label="Language">{customer.preferredLanguage}</Fact>
           <Fact label="Currency">{customer.defaultCurrency}</Fact>
           <Fact label="Time zone">{customer.timezone}</Fact>
