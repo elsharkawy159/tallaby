@@ -3259,7 +3259,8 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Videos:** rendered: T-21 Block fake orders, T-26 Create a coupon, T-27 Coupon pop-up, T-28 Automatic discount. Built and previewed but not rendered (low memory): T-08 Top up your wallet again (EGP). Not listened to, not checked on production, not uploaded, so no dashboard buttons yet.
 - **Kit:** brought up to today's phone dashboard (header, bottom nav, «المزيد» sheet, toast, settings pages) with reusable `parts.mjs`, and `voice-timing.mjs`, which times a video from its take. 36 new topics (T-53 … T-88).
 - **Found:** T-08 (wallet shown in $) and T-04 («القالب», now «الثيم») are outdated on YouTube and still open from their dashboard buttons. T-08 is rebuilt (render and upload it, then change its id in `tutorial-videos.ts`); T-04 has a new voice only.
-- **Next:** render T-08; the owner listens to the videos and uploads them; re-make T-04; then the rest from the bank.
+- **Update, same day:** made by subagents one batch at a time (`Tutorial Videos/_kit/SUBAGENT-BRIEF.md`): all 69 recorded tutorials now have a video except T-84, which waits for the owner (is `liquid_library` on?). About 30 sentences that named a wrong button or skipped a step were re-recorded. Status per video: TUTORIALS.md §11. **Found in the dashboard, not fixed:** an Arabic-only blog title leaves the link empty and «نشر المقال» disabled with no message; «فتح المحرر» after creating a page opens the home page; store visits says «آخر 7 يومًا»; the public page on free shipping and minimum order names an old button.
+- **Next:** the owner listens to the videos and uploads them, then the dashboard buttons; T-84 after the owner's answer.
 
 ### 2026-12-26 — F-164a, b Fast store pages; listing pages and Google (owner request; no migration; not deployed)
 
