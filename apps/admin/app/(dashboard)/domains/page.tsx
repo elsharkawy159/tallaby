@@ -34,7 +34,8 @@ import {
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { AdminPager, buildHref } from "../_components/admin-pager";
 import { SORT_PARAM, parseSortParam } from "../_components/admin-table/admin-table.lib";
-import { domainAdminAction } from "./domains.server";
+import { listDomainOrdersForAdmin, type AdminDomainOrderRow } from "@workspace/lib/domains/admin/server";
+import { domainAdminAction, domainOrderRetryAction } from "./domains.server";
 import { pageMetadata } from "../_components/layout/sidebar.config";
 
 export const metadata = pageMetadata("/domains");
@@ -56,6 +57,9 @@ export default function DomainsPage({ searchParams }: PageProps) {
       </Suspense>
       <Suspense fallback={<PageSkeleton />}>
         <DomainsContent searchParams={searchParams} />
+      </Suspense>
+      <Suspense fallback={<Skeleton className="h-48 w-full rounded-[14px]" />}>
+        <BoughtDomains />
       </Suspense>
     </AdminPage>
   );
@@ -231,5 +235,85 @@ function StatsSkeleton() {
         <Skeleton key={i} className="h-[74px] w-full rounded-[14px]" />
       ))}
     </StatGrid>
+  );
+}
+
+/* ── Bought domains (name.com, F-133h) ───────────────────────────────────── */
+
+const ORDER_COLUMNS: AdminTableColumn[] = [
+  { id: "domain", header: "Domain" },
+  { id: "seller", header: "Seller" },
+  { id: "status", header: "Status" },
+  { id: "money", header: "Price · cost" },
+  { id: "createdAt", header: "Created" },
+  { id: "actions", header: "Actions", align: "end" },
+];
+
+const OPEN_ORDER = new Set(["charged", "registering", "unknown", "registered", "connecting", "connect_failed"]);
+
+function orderRow(row: AdminDomainOrderRow): AdminTableRow {
+  const cost = (row.totalPaidCents ?? row.costCents) / 100;
+  return {
+    id: row.id,
+    cells: {
+      domain: (
+        <div className="max-w-[240px]">
+          <span className="block truncate font-medium" title={row.domain}>
+            {row.domain}
+          </span>
+          <span className="block text-xs text-muted-foreground">{row.kind === "renew" ? "Renewal" : "Registration"}</span>
+        </div>
+      ),
+      seller: row.sellerId ? (
+        <Link href={`/sellers/${row.sellerId}`} className="max-w-[200px] truncate hover:underline">
+          {row.sellerName ?? "Seller"}
+        </Link>
+      ) : (
+        "—"
+      ),
+      status: (
+        <div className="text-xs">
+          <span className="font-medium">{row.status}</span>
+          {row.errorCode && <span className="block text-destructive-foreground">{row.errorCode}</span>}
+          {row.attempts > 1 && <span className="block text-muted-foreground">{row.attempts} tries</span>}
+        </div>
+      ),
+      money: (
+        <div className="text-xs whitespace-nowrap">
+          EGP {number(row.pricePiastres / 100)}
+          <span className="block text-muted-foreground">
+            ${cost.toFixed(2)}{row.totalPaidCents === null ? " quoted" : " paid"}
+          </span>
+        </div>
+      ),
+      createdAt: <span className="text-xs whitespace-nowrap text-muted-foreground">{dateTime(row.createdAt)}</span>,
+      actions:
+        row.kind === "register" && OPEN_ORDER.has(row.status) ? (
+          <div className="flex justify-end">
+            <ConfirmAction label="Retry now" title={`Retry ${row.domain}`} reasonRequired={false} payload={{ orderId: row.id }} action={domainOrderRetryAction} />
+          </div>
+        ) : null,
+    },
+  };
+}
+
+async function BoughtDomains() {
+  await getCurrentAdminUser();
+  let rows: AdminDomainOrderRow[];
+  try {
+    rows = await listDomainOrdersForAdmin(50);
+  } catch (error) {
+    logServerError("admin", "domain orders list failed", {}, error);
+    return <LoadError message="The bought domains could not be loaded." />;
+  }
+  return (
+    <section id="bought" className="scroll-mt-24">
+      <Panel>
+        <PanelHeader title="Bought domains (name.com)" />
+        <PanelBody className="px-0 pt-2 pb-3 sm:px-2">
+          <AdminTable columns={ORDER_COLUMNS} emptyMessage="No domains bought yet." rows={rows.map(orderRow)} />
+        </PanelBody>
+      </Panel>
+    </section>
   );
 }

@@ -5,6 +5,8 @@ import { applyInvalidation, invalidateCustomDomain } from "@workspace/cache";
 import { logServerError } from "@workspace/db/log";
 import { applyDomainAdminAction, assignDomainForAdmin } from "@workspace/lib/admin/server";
 import { CustomDomainProviderError } from "@workspace/lib/storefront/custom-domain-provider";
+import { makeDomainOrderDue } from "@workspace/lib/domains/admin/server";
+import { advanceDomainOrder } from "@workspace/lib/domains/server";
 import { adminActorId, saasError, type AdminActionResult } from "../_lib/saas-admin.server";
 
 function providerError(error: CustomDomainProviderError): AdminActionResult {
@@ -71,6 +73,27 @@ export async function assignDomainAction(input: unknown): Promise<AdminActionRes
   } catch (error) {
     if (error instanceof CustomDomainProviderError) return providerError(error);
     logServerError("admin", "domain assign failed", {}, error);
+    return saasError("generic");
+  }
+}
+
+/**
+ * Bought domains (F-133h): make an open name.com order due now and move it a
+ * step. The order's own claims keep this from clashing with the cron. Logs nothing
+ * sensitive; no money moves here (refunds happen only on name.com's clear refusal).
+ */
+export async function domainOrderRetryAction(input: unknown): Promise<AdminActionResult> {
+  const actorId = await adminActorId("canManageUsers");
+  if (!actorId) return saasError("not_admin");
+  const orderId = String((input as { orderId?: unknown })?.orderId ?? "");
+  try {
+    const due = await makeDomainOrderDue(orderId);
+    if (!due) return { success: false, error: "This order is not open." };
+    const status = await advanceDomainOrder(due.id);
+    revalidatePath("/domains");
+    return { success: true, message: `${due.domain}: ${status ?? "checked"}` };
+  } catch (error) {
+    logServerError("admin", "domain order retry failed", { orderId }, error);
     return saasError("generic");
   }
 }

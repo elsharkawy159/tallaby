@@ -215,7 +215,7 @@ export function adminNotificationHref(
     case "domain_order_stuck":
     case "registrar_credit_low":
     case "registrar_notice":
-      return "/domains?tab=bought";
+      return "/domains#bought";
     default:
       return null;
   }

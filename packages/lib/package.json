@@ -951,6 +951,10 @@
       "types": "./src/domains/namecom-webhook.server.ts",
       "default": "./src/domains/namecom-webhook.server.ts"
     },
+    "./domains/admin/server": {
+      "types": "./src/domains/domain-orders-admin.server.ts",
+      "default": "./src/domains/domain-orders-admin.server.ts"
+    },
     "./domains/namecom": {
       "types": "./src/domains/namecom.server.ts",
       "default": "./src/domains/namecom.server.ts"
