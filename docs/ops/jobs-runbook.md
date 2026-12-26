@@ -86,10 +86,10 @@ With `regular` on, campaigns are sent every 10 minutes instead of once a day.
 | The worker's `/status` says `redis: down` | Start `redis-queue`. Emails still go out: the worker sends them itself after 15 seconds |
 | A schedule in `failed` or `late` | Look it up in the job screen, under `schedules` |
 | `redis-queue` is full | Nothing is lost. Look for a growing queue in the job screen |
-| All stores answer 503 for about a minute after a storefront deploy | Coolify removed the old container before the new one was healthy (54 seconds on 2026-12-25). Turn on the check below |
+| Some store requests answer 502 for about 20 seconds after a storefront deploy | Known (2026-12-26; it was 54 seconds of 503 for all of them before the check below). Most likely the proxy still sends requests to the old container while it stops. It ends by itself; deploy at a quiet hour |
 | Redis was wiped | Nothing to do. Unfinished work returns within 5 minutes and schedules are made again |
 
-**Deploys without a gap.** Coolify ignores the image's own health check unless one is set in its **Healthcheck** page. For the storefront, dashboard, marketing and admin apps: check type **Container command**, command `node /app/healthcheck.mjs`, interval 5, timeout 5, retries 24, start period 10, then **Enable**. Turn it on just before the push that first ships that file: an image without it never becomes healthy, and Coolify keeps the old container.
+**Deploys without a gap.** Coolify ignores the image's own health check unless one is set in its **Healthcheck** page. For the storefront, dashboard, marketing and admin apps: check type **Container command**, command `node /app/healthcheck.mjs`, interval 5, timeout 5, retries 24, start period 10, then **Enable**. On for all four since 2026-12-26.
 
 Good to know:
 
