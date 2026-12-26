@@ -21,7 +21,7 @@ export const OWN = ownCopy(
     "trips.title_2": L("حقيبة للجبل", "For the trail"),
     "trips.image_2_alt": L("حقيبة ظهر على صخرة أمام الجبال", "A backpack on a rock facing the mountains"),
     "windows.heading": L("حقائب لرحلة قصيرة", "Short-trip bags"),
-    "tags.heading": L("الأكثر سفرًا", "Most travelled"),
+    "tags.heading": L("جاهزة للسفر", "Ready to travel"),
     "newsletter.image_alt": L("حقيبتان أمام نافذة مطار عند الغروب", "Two bags by an airport window at sunset"),
   },
   {
