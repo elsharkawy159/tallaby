@@ -19,8 +19,8 @@ import type { HomeSnapshot } from "./home.queries";
 export async function AiStoreData({ snapshot }: { snapshot: HomeSnapshot }) {
   const storeId = snapshot.setupStoreId;
   if (!storeId) return null;
+  if (!aiStoreHomeOn()) return null;
   const { sellerId } = await requireSeller();
-  if (!(await aiStoreHomeOn(sellerId))) return null;
   const [state, build] = await Promise.all([boundStore(sellerId, storeId), loadLatestBuild(sellerId)]);
   if (state !== "ok") return null;
 

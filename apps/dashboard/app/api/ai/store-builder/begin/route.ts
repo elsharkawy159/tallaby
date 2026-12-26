@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
     if (isAccessError(error)) return fail("unauthorized");
     throw error;
   }
-  if (!(await aiStoreHomeOn(sellerId))) return fail("disabled");
+  if (!aiStoreHomeOn()) return fail("disabled");
   if (!(await burstLimiter.consume(sellerId)).ok) return fail("rateLimited");
 
   const shotFiles = form.getAll("shot");

@@ -2121,7 +2121,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-158b · P1 · deps: F-158a** The input on the home; everything goes in one request and one reading call.
 - **F-158c · P1 · deps: F-158b** Social link and up to 4 screenshots, read once and never stored; prices and numbers from a picture are checked by the seller.
 - **F-158d · P1 · deps: F-158a** The end card lists every gap from the store health checks, with a fix for each.
-- **F-158e · P1 · deps: F-158b** Switch `ai_store_home` (off) and test sellers.
+- **F-158e · P1 · deps: F-158b** Switch and test sellers. Removed 2026-12-26: on for everyone (owner). `STORE_BUILDER_AI_ENABLED=0` turns it off with the builder.
 - **F-158f · P1 · deps: F-158e, owner** Live test on 5 stores, cost logged; closes F-82l.
 - **F-158g · P1 · deps: F-158b** Two buttons above the setup steps, with AI or by hand. The AI one opens a form in the same section (logo, page link, delivery price, products from page screenshots, product links or a file), and the design is picked for the seller.
 - **F-158h · P1 · deps: F-158g** The seller picks a full store or a landing page for one product, and the design follows. The setup steps show a bar instead of "0/4".
@@ -2860,7 +2860,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-158b Input on the home — 2026-12-26, not deployed; not tried signed in
 - [x] F-158c Social link and screenshots — 2026-12-26, not deployed; no live model run yet
 - [ ] F-158d List of gaps at the end
-- [x] F-158e Switch and test sellers — 2026-12-26 (`ai_store_home` off; `AI_STORE_HOME_SELLERS` on the dashboard)
+- [x] F-158e Switch and test sellers — 2026-12-26; removed the same day, on by default (owner)
 - [ ] F-158f Live test
 - [x] F-158g Two ways to start, and the form — 2026-12-26, not deployed; not tried signed in
 - [x] F-158h Full store or landing page, and the progress bar — 2026-12-26, not deployed; not tried signed in
@@ -3360,6 +3360,11 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Email:** a payment that started a plan says so, instead of "topped up" with a wrong previous balance.
 - **Deploy:** backend and dashboard together. An old backend would only fill the wallet.
 - **Checked:** 8 tests on a real Postgres (repeats, debt, fees meanwhile, two tabs, scheduled cancel, declined and wrong amounts, frozen wallet, plain top-up); the cards in a browser, Arabic and English, 360 and 1440 px, signed out. Not checked: signed in, a real payment.
+
+### 2026-12-26 — F-158e Set up with AI is on by default (owner: "switch it on by default"; no migration; not deployed)
+
+- The `ai_store_home` switch and `AI_STORE_HOME_SELLERS` are gone. Every seller with a never-published store sees it from the next dashboard deploy, if the Gemini key is set. `STORE_BUILDER_AI_ENABLED=0` turns it off, with the builder.
+- **Due before that deploy:** one real build and the live cost run (F-158f), the docs page and the changelog entry.
 
 ### 2026-12-26 — F-158h–i Landing page or full store, and the setup agent (owner requests; no migration; not deployed; off)
 
