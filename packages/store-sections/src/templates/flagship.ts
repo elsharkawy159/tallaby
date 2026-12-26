@@ -11,6 +11,7 @@ import { BALSAM } from "./balsam";
 import { MAZAG } from "./mazag";
 import { RASHFA } from "./rashfa";
 import { SHOALA } from "./shoala";
+import { SIKKA } from "./sikka";
 import { SUKKAR } from "./sukkar";
 import { TAAQA } from "./taaqa";
 import type { TemplateDefinition } from "./types";
@@ -33,4 +34,5 @@ export const FLAGSHIP_THEMES: readonly FlagshipTheme[] = [
   { theme: TAAQA, niche: "vitamins-supplements", replaces: "nada" },
   { theme: SUKKAR, niche: "chocolate-cakes", replaces: "roast" },
   { theme: ALEEF, niche: "pet-food", replaces: "grocery-warm" },
+  { theme: SIKKA, niche: "car-accessories", replaces: "garage" },
 ];
