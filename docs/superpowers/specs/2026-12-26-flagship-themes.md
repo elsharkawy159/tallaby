@@ -55,8 +55,15 @@ EasyOrders wins on density and appetite, Shopify's best on art direction. Ours w
 | `raff` | Books and stationery | Bookshop table | `hekaya` |
 | `ghafwa` | Baby essentials | Night sky over a cot | `bambino` |
 | `halaba` | Sports and gym | Pitch and line-up | `core` |
+| `safra` | Travel bags | Airport: departures board, baggage belt | `safar` |
+| `khallat` | Kitchen and home appliances | 1950s kitchen counter, dials, one long cord | `beity` |
+| `hadiyya` | Handmade gifts, candles | Wrapping table: papers and ribbons | `gifts-warm` |
+| `mukhayyam` | Camping | Desert camp at dusk, trail map | `basecamp` |
+| `motor` | Motorcycles | Garage pegboard with painted outlines | `moto` |
+| `kurrasa` | School supplies | Exercise book, blackboard, pencil case | `kids-bold` |
+| `jadila` | Hair care | Oil workshop along one long braid | `botanica` |
 
-All 25 were built on 2026-12-26. `packages/store-sections/src/templates/flagship.ts` is the list the code reads.
+All 32 were built on 2026-12-26. `packages/store-sections/src/templates/flagship.ts` is the list the code reads.
 
 Bakery (`loaf`), flowers (`yasmin`), skincare (`pure`, `ghasool`), gold, watches and the fashion alternates have good pictures and their own character, so they stay.
 
@@ -67,6 +74,7 @@ Bakery (`loaf`), flowers (`yasmin`), skincare (`pure`, `ghasool`), gold, watches
 
 ## 5. Next, after the release
 
-- Weak themes with no flagship yet: `safar` (travel bags), `botanica` (hair care), `shasha` (small appliances), `beity` (kitchen appliances), `gifts-warm`, `gifts-luxe`, `fokhar` (handmade), `doodle`, `kids-bold` (stationery, school), `koora`, `stride`, `darraga`, `basecamp`, `yoga` (sports), `garagy`, `tyre`, `moto`, `zeina`, `kahraba` (auto), `beauty-luxe` (medical), `sabaha`, `kids-warm` (pets). Either a flagship each, or fewer themes that serve two close niches (the owner decides).
+- Weak themes with no flagship yet: `shasha` (small appliances), `gifts-luxe`, `fokhar` (handmade), `doodle` (stationery), `koora`, `stride`, `darraga`, `yoga` (sports), `garagy`, `tyre`, `zeina`, `kahraba` (auto), `beauty-luxe` (medical), `sabaha`, `kids-warm` (pets). Either a flagship each, or fewer themes that serve two close niches (the owner decides).
 - Heading weights: Zain and Tajawal load only up to 700 on the storefront.
-- More shirts for `zirr` and more hoodie shapes for `hayta` (Codex was at its limit).
+- Before the release: open the seven newest in the real storefront app with motion on, and any flagship in the website editor.
+- `motor`: its hero sells a chrome headlight and silencer while the bike has copper ones (four packshots wait for Codex: `copper-headlight`, `copper-silencer`, `chain-kit-copper`, `bike-tyre`).

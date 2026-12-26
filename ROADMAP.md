@@ -383,7 +383,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 112 | F-143 | Every template as a Liquid theme on one shared kit (header, footer, heroes, collections, products, story, promises, newsletter, content pages), niche packs bound to section settings; pilot `fashion-luxe`, `pure`, `loaf`; then the other ~80 niche templates, the six native Liquid themes and Tallaby Classic | P1 | F-139, F-130 | Owner request 2026-12-13 · Approved · Pilot built, not deployed |
 | 113 | F-144 | Store languages and translations: any language on a storefront, AI translation of the whole store, Store settings › Translations to see and edit every text in every language; spec `docs/superpowers/specs/2026-12-13-store-translations-design.md` | P1 | F-61, F-142 | Owner request 2026-12-13 · Approved |
 | 114 | F-145 | Dashboard structure v2: store-first, task-based sidebar (Orders, Products, Customers, Marketing, Insights, Online store, Apps, Store settings; account block below), settings hub in 4 groups, store id in every store page address, Offers page, one setup path, search that finds every page, one name per thing | P1 | — | Owner request 2026-12-13 · Built 2026-12-13, not deployed |
-| 129 | F-179 | Flagship themes: fewer and premium, each with its own Liquid sections built on a real place of its trade; 25 built, 23 of them replace a weaker theme | P1 | no | Owner request 2026-12-26 · Built, waits for the picture upload |
+| 129 | F-179 | Flagship themes: fewer and premium, each with its own Liquid sections built on a real place of its trade; 32 built, 30 of them replace a weaker theme | P1 | no | Owner request 2026-12-26 · Built, waits for the picture upload |
 
 ---
 
@@ -2163,11 +2163,12 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 ### F-179 Flagship themes: fewer, premium, one per trade — P1 · Owner request 2026-12-26
 
-**What:** 25 themes a seller would pay for. Each is built on one real place of its trade (a menu board, supermarket aisles, an open wardrobe, a weight rack), draws its own Liquid sections, and lists the store's own products and categories in them, so "Use template" keeps the design. Method: `.claude/skills/store-templates/references/flagship-themes.md`; reasons, decisions and the list: `docs/superpowers/specs/2026-12-26-flagship-themes.md`; code list: `packages/store-sections/src/templates/flagship.ts`.
+**What:** 32 themes a seller would pay for. Each is built on one real place of its trade (a menu board, supermarket aisles, an open wardrobe, a weight rack), draws its own Liquid sections, and lists the store's own products and categories in them, so "Use template" keeps the design. Method: `.claude/skills/store-templates/references/flagship-themes.md`; reasons, decisions and the list: `docs/superpowers/specs/2026-12-26-flagship-themes.md`; code list: `packages/store-sections/src/templates/flagship.ts`.
 **Status:** Built 2026-12-26, not released: outside `CODE_TEMPLATES`, so no seller sees them. No migration. No changelog until the release.
 
 - **F-179a · P1** The method, the skill and agent updates, the picture, preview and upload tools, the band header and footer, `flagship.test.ts`.
 - **F-179b · P1** 25 themes: food and drink (`shoala`, `rashfa`, `mazag`, `bakkal`, `sukkar`, `sharbat`, `nakhla`), health and sport (`balsam`, `taaqa`, `halaba`), fashion and beauty (`khizana`, `zirr`, `hayta`, `nabda`, `lamaa`, `hamra`, `misk`), home, family and more (`ghurfa`, `raff`, `ghafwa`, `farfasha`, `aleef`, `sikka`, `shabaka`, `dukkan`).
+- **F-179e · P1** Seven more, for trades that still had a weak theme: `safra` (travel bags), `khallat` (kitchen and home appliances), `hadiyya` (gifts, candles), `mukhayyam` (camping), `motor` (motorcycles), `kurrasa` (school supplies), `jadila` (hair care).
 - **F-179c · P1** Phones: the kit header keeps the wishlist heart on the icon row (it stood alone on a second row in 65 live themes).
 - **F-179d · P1 · deps: owner** Release: upload the pictures (`flagship-upload.mjs`, never overwrites), then add the themes to `CODE_TEMPLATES`, their niche rows and the new niches (juices and drinks, general store), retire what they replace, card shots (and new phone shots of the 65 themes of F-179c), docs, changelog.
 
@@ -2885,6 +2886,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-179a Flagship method, skill, tools, test (2026-12-26)
 - [x] F-179b 25 flagship themes (2026-12-26, not released)
 - [x] F-179c Wishlist heart on the phone icon row (2026-12-26, not deployed)
+- [x] F-179e Seven more flagship themes (2026-12-26, not released)
 - [ ] F-179d Release (waits for the owner: picture upload)
 - [x] F-164a Lighter store pages — 2026-12-26, not deployed
 - [x] F-164b Listing pages and Google — 2026-12-26, not deployed
@@ -3315,6 +3317,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Not checked:** a signed-in seller on a real store. The `blocks`, `templates`, `store-sites` and `preview-product` integration suites have 19 failing tests, and `category-tree` can't start; all fail the same way on the code before this.
 - **To know:** a store that was never published counts an upload as choosing a template, so it goes live by itself once it has an active product, like a template install (rule 12).
 - **Left:** the theme library with several drafts (F-148g, migration), photos inside the ZIP, a CLI. The changelog entry comes with the deploy.
+
+### 2026-12-26 — F-179e Flagship themes: seven more, and the first run in the real storefront (owner: "keep working on improving our themes"; no migration; not released)
+
+- **Built:** `safra` (baggage belt), `khallat` (kitchen counter and dials), `hadiyya` (presents under bunting), `mukhayyam` (trail map), `motor` (pegboard with painted outlines), `kurrasa` (pencil case, blackboard timetable), `jadila` (one long braid). They replace `safar`, `beity`, `gifts-warm`, `basecamp`, `moto`, `kids-bold` and `botanica` at the release.
+- **Real app:** the first 25 opened in the storefront app at 390 and 1440 px with motion on: no sideways overflow. Cards off to the side of a row stayed hidden until swiped, so every row now carries `data-sf-rail`.
+- **Also:** folded shirts and ties for `zirr`, a pullover for `hayta`, and the flagship contact page no longer promises to read and answer every message.
+- **Checks:** 625 flagship tests, typecheck. A separate reviewer read the first six in both languages and the defects were fixed; `jadila` was checked by its builder and the lead only.
+- **Not done:** the seven new themes, the row change and a page-load mismatch warning seen once on `shabaka`, `misk` and `lamaa` were not opened in the real app (the machine had no memory left for a dev server). No theme was tried in the website editor.
 
 ### 2026-12-26 — F-179a–c Flagship themes: 25 built, a new way to build them (owner request; no migration; not released)
 
