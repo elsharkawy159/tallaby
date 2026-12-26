@@ -433,12 +433,12 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 
 | ID   | Video (the task) | Where | Status |
 | ---- | ---------------- | ----- | ------ |
-| T-53 | Pre-order | product form › المخزون والأنواع | voice ready |
-| T-54 | Sell a digital product | product form (منتج رقمي) | voice ready |
+| T-53 | Pre-order | product form › المخزون والأنواع | draft (made 2026-12-26; not listened to yet) |
+| T-54 | Sell a digital product | product form (منتج رقمي) | draft (made 2026-12-26; not listened to yet) |
 | T-55 | Brands | `/stores/[storeId]/products/brands` | draft (made 2026-12-26; not listened to yet) |
-| T-56 | Change many prices at once | `/stores/[storeId]/products` (تعديل المحدد) | voice ready |
+| T-56 | Change many prices at once | `/stores/[storeId]/products` (تعديل المحدد) | draft (made 2026-12-26; not listened to yet) |
 | T-57 | Offer before leaving (Downsell) | `/stores/[storeId]/apps` › Downsell | draft (made 2026-12-26; not listened to yet) |
-| T-58 | Product bundle | product edit page › حزمة منتجات | voice ready |
+| T-58 | Product bundle | product edit page › حزمة منتجات | draft (made 2026-12-26; not listened to yet) |
 | T-59 | Free shipping | `/stores/[storeId]/settings/delivery` | draft (made 2026-12-26; not listened to yet) |
 | T-60 | Minimum order | `/stores/[storeId]/settings/checkout` | draft (made 2026-12-26; not listened to yet) |
 | T-61 | Share a catalog on WhatsApp | `/stores/[storeId]/marketing/catalog` | draft (made 2026-12-26; not listened to yet) |
@@ -459,7 +459,7 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | T-76 | Arrange your menu | `/stores/[storeId]/website/pages` | voice ready |
 | T-77 | Go back to an older version | `/stores/[storeId]/editor` › سجل النسخ | voice ready |
 | T-78 | Arabic and English | `/stores/[storeId]/settings` › اللغات | draft (made 2026-12-26; not listened to yet) |
-| T-79 | A product on Google | product form › الترويج والظهور في البحث | voice ready |
+| T-79 | A product on Google | product form › الترويج والظهور في البحث | draft (made 2026-12-26; not listened to yet) |
 | T-80 | Create your store | `/signup` | voice ready |
 | T-81 | Design the product page | `/stores/[storeId]/editor` | voice ready |
 | T-82 | The phone version | `/stores/[storeId]/editor` | voice ready |
@@ -494,3 +494,4 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | 2026-12-26 | T-19, T-20, T-23, T-72, T-73 | Rendered; frames reviewed, voices not listened to. T-72 needs a rider first and T-23 is for stores that deliver themselves (both said in the descriptions) |
 | 2026-12-26 | T-32, T-61, T-62, T-63 | Rendered; frames reviewed, voices not listened to. T-29 is built, its final render waits for memory (`_kit/render-queue.txt`) |
 | 2026-12-26 | T-29, T-55, T-57, T-64, T-65, T-66 | Rendered; frames reviewed, voices not listened to. T-65 shows the price of 4 EGP per order: re-make it if that changes. T-66 exports only when the button is pressed (said in the description) |
+| 2026-12-26 | T-53, T-54, T-56, T-58, T-79 | Rendered; frames reviewed, voices not listened to. T-58 is 37.8 s (five spoken steps; over the 28-35 s target, under the 40 s limit) |
