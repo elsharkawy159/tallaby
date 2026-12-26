@@ -82,8 +82,10 @@ for (const slug of pages.split(",")) {
       await page.goto(pathToFileURL(path.join(out, `${slug}.${locale}.html`)).href);
       const report = await page.evaluate(async () => {
         await document.fonts.ready;
-        for (const img of document.images) img.loading = "eager";
+        for (const img of document.images) Object.assign(img, { loading: "eager", decoding: "sync" });
         const shown = [...document.images].filter((img) => img.getClientRects().length);
+        // A lazy photo decodes at once while it is still empty: wait for its load.
+        await Promise.all(shown.map((img) => (img.complete && img.naturalWidth ? null : new Promise((done) => { img.onload = img.onerror = done; setTimeout(done, 5000); }))));
         await Promise.all(shown.map((img) => img.decode().catch(() => null)));
         const small = [...document.querySelectorAll("[data-section-id] :is(a,button,summary)")].filter((el) => {
           const box = el.getBoundingClientRect();
@@ -97,7 +99,13 @@ for (const slug of pages.split(",")) {
           h1: document.querySelectorAll("h1").length,
         };
       });
-      await page.waitForTimeout(400);
+      // Far-off photos are painted only once they come near the screen.
+      for (let y = 0; y < report.tall; y += 700) {
+        await page.evaluate((top) => scrollTo(0, top), y);
+        await page.waitForTimeout(60);
+      }
+      await page.evaluate(() => scrollTo(0, 0));
+      await page.waitForTimeout(300);
       await page.screenshot({ path: path.join(out, `${slug}.${locale}.${width}.png`), fullPage: true });
       console.log(slug, locale, width, JSON.stringify(report));
       await page.close();
