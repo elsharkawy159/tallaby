@@ -394,7 +394,7 @@ The paths come from the dashboard routes in `apps/dashboard/app/[locale]/(main)`
 | T-26 | Create a discount coupon           | `/coupons`                               | New coupon → code and value → the customer uses it               | draft (made 2026-12-26; not listened to yet) |
 | T-27 | Show a coupon pop-up in your store | `/coupons` (pop-up settings)             | Choose when it appears → the countdown → the pop-up on the store | draft (made 2026-12-26; not listened to yet) |
 | T-28 | Automatic discounts                | `/marketing/discounts`                   | New rule → condition and discount → it applies in the cart       | draft (made 2026-12-26; not listened to yet) |
-| T-29 | Send an email campaign             | `/marketing/emails`                      | New campaign → write → choose customers → send                   | voice ready |
+| T-29 | Send an email campaign             | `/marketing/emails`                      | New campaign → write → choose customers → send                   | draft (made 2026-12-26; not listened to yet) |
 | T-30 | Show recent sales in your store    | `/stores/[storeId]/settings/sales-popup` | Turn it on → choose the timing → the pop-up on the store         | draft (made 2026-12-26; not listened to yet) |
 | T-31 | Connect Meta Pixel                 | `/stores/[storeId]/apps` › Meta Pixel    | Open the app → paste the ID → connected                          | draft (made 2026-12-26; not listened to yet) |
 | T-32 | Product catalog for ads            | `/marketing/catalog`                     | Copy the feed link → where to paste it                           | draft (made 2026-12-26; not listened to yet) |
@@ -435,18 +435,18 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | ---- | ---------------- | ----- | ------ |
 | T-53 | Pre-order | product form › المخزون والأنواع | voice ready |
 | T-54 | Sell a digital product | product form (منتج رقمي) | voice ready |
-| T-55 | Brands | `/stores/[storeId]/products/brands` | voice ready |
+| T-55 | Brands | `/stores/[storeId]/products/brands` | draft (made 2026-12-26; not listened to yet) |
 | T-56 | Change many prices at once | `/stores/[storeId]/products` (تعديل المحدد) | voice ready |
-| T-57 | Offer before leaving (Downsell) | `/stores/[storeId]/apps` › Downsell | voice ready |
+| T-57 | Offer before leaving (Downsell) | `/stores/[storeId]/apps` › Downsell | draft (made 2026-12-26; not listened to yet) |
 | T-58 | Product bundle | product edit page › حزمة منتجات | voice ready |
 | T-59 | Free shipping | `/stores/[storeId]/settings/delivery` | draft (made 2026-12-26; not listened to yet) |
 | T-60 | Minimum order | `/stores/[storeId]/settings/checkout` | draft (made 2026-12-26; not listened to yet) |
 | T-61 | Share a catalog on WhatsApp | `/stores/[storeId]/marketing/catalog` | draft (made 2026-12-26; not listened to yet) |
 | T-62 | QR code | `/stores/[storeId]/apps` › QR | draft (made 2026-12-26; not listened to yet) |
 | T-63 | WhatsApp button | `/stores/[storeId]/apps` › زر واتساب | draft (made 2026-12-26; not listened to yet) |
-| T-64 | Round prices | `/stores/[storeId]/apps` › تقريب الأسعار | voice ready |
-| T-65 | Order updates on WhatsApp | `/stores/[storeId]/apps` › إشعارات الطلب | voice ready |
-| T-66 | Orders in Google Sheets | `/stores/[storeId]/apps` › Google Sheets | voice ready |
+| T-64 | Round prices | `/stores/[storeId]/apps` › تقريب الأسعار | draft (made 2026-12-26; not listened to yet) |
+| T-65 | Order updates on WhatsApp | `/stores/[storeId]/apps` › إشعارات الطلب | draft (made 2026-12-26; not listened to yet) |
+| T-66 | Orders in Google Sheets | `/stores/[storeId]/apps` › Google Sheets | draft (made 2026-12-26; not listened to yet) |
 | T-67 | Add your team | `/stores/[storeId]/settings/staff` | draft (made 2026-12-26; not listened to yet) |
 | T-68 | Store policies | `/stores/[storeId]/settings/policies` | draft (made 2026-12-26; not listened to yet) |
 | T-69 | Show products on Tallaby Souq | `/stores/[storeId]/settings/souq` | draft (made 2026-12-26; not listened to yet) |
@@ -493,3 +493,4 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | 2026-12-26 | T-37, T-69, T-78, T-85, T-86 | Rendered; frames reviewed, voices not listened to. T-69 sentence 2 re-recorded and spliced in. T-86 needs the first wallet top-up, and T-37's check takes minutes to hours in reality (both said in the descriptions) |
 | 2026-12-26 | T-19, T-20, T-23, T-72, T-73 | Rendered; frames reviewed, voices not listened to. T-72 needs a rider first and T-23 is for stores that deliver themselves (both said in the descriptions) |
 | 2026-12-26 | T-32, T-61, T-62, T-63 | Rendered; frames reviewed, voices not listened to. T-29 is built, its final render waits for memory (`_kit/render-queue.txt`) |
+| 2026-12-26 | T-29, T-55, T-57, T-64, T-65, T-66 | Rendered; frames reviewed, voices not listened to. T-65 shows the price of 4 EGP per order: re-make it if that changes. T-66 exports only when the button is pressed (said in the description) |
