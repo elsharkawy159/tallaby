@@ -10,6 +10,7 @@ import { BALSAM } from "./balsam";
 import { MAZAG } from "./mazag";
 import { RASHFA } from "./rashfa";
 import { SHOALA } from "./shoala";
+import { SUKKAR } from "./sukkar";
 import { TAAQA } from "./taaqa";
 import type { TemplateDefinition } from "./types";
 
@@ -29,4 +30,5 @@ export const FLAGSHIP_THEMES: readonly FlagshipTheme[] = [
   { theme: BAKKAL, niche: "grocery", replaces: "souq" },
   { theme: BALSAM, niche: "pharmacy-care", replaces: "ward" },
   { theme: TAAQA, niche: "vitamins-supplements", replaces: "nada" },
+  { theme: SUKKAR, niche: "chocolate-cakes", replaces: "roast" },
 ];
