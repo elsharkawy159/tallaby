@@ -87,7 +87,9 @@ const RELATED_SOON = 2;
  * place (orders, checkout…), then the rest of the open apps.
  */
 export function relatedApps(items: readonly AppListItem[], app: Pick<AppListItem, "id" | "category">, limit: number): AppListItem[] {
-  const others = items.filter((item) => item.id !== app.id);
+  const at = items.findIndex((item) => item.id === app.id);
+  // From the app onwards, then round to the start: every app gets linked, not only a category's first six.
+  const others = [...items.slice(at + 1), ...items.slice(0, Math.max(at, 0))];
   const sameCategory = others.filter((item) => item.category === app.category);
   const surfaces = new Set<string>(getApp(app.id)?.surfaces ?? []);
   const shares = (item: AppListItem) => manifestOf(item.id).surfaces.some((surface) => surfaces.has(surface));

@@ -133,6 +133,12 @@ describe("the apps it shows", () => {
     expect(related.every((app) => isOpen(app) && app.category === "marketing" && app.id !== "coupons")).toBe(true);
   });
 
+  it("links every open app from another app's page", () => {
+    const items = list();
+    const linked = new Set(items.flatMap((app) => relatedApps(items, app, 6).map(({ id }) => id)));
+    expect(items.filter((app) => isOpen(app) && !linked.has(app.id)).map(({ id }) => id)).toEqual([]);
+  });
+
   it("every word offered on an empty search finds apps, in both languages", () => {
     for (const [locale, messages] of [["ar", ar], ["en", en]] as const) {
       const items = appList(locale, { tallabyPayLive: true });

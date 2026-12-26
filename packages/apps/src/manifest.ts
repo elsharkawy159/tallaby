@@ -81,6 +81,8 @@ export const APP_IDS = [
   "phone_alerts",
   "store_visits",
   "product_import",
+  "trust_badges",
+  "countdown_bar",
 ] as const;
 export type AppId = (typeof APP_IDS)[number];
 
@@ -147,6 +149,8 @@ export const APP_SETTINGS_ROUTES = [
   "price_rounding",
   "top_loader",
   "whatsapp_button",
+  "trust_badges",
+  "countdown_bar",
   // A feature that has its own dashboard page: the app screen says where it is and opens it (`opens`).
   "feature_page",
 ] as const;

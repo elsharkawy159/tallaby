@@ -27,6 +27,9 @@ import { loadStoreSalesFeed } from "@/lib/store-site/sales-popup.server";
 import { SalesPopup } from "./sales-popup.client";
 import { WHATSAPP_BUTTON_DEFAULTS, whatsAppButtonDigits, whatsAppButtonHref } from "@workspace/lib/stores/whatsapp-button";
 import { storeHasWhatsAppButton } from "@/lib/store-site/whatsapp-button.server";
+import { countdownBarText } from "@workspace/lib/stores/countdown-bar";
+import { storeCountdownBarRuns } from "@/lib/store-site/store-apps.server";
+import { CountdownBar } from "./countdown-bar.client";
 import { CodeSearchLinks } from "./store-search.client";
 import { WhatsAppButton } from "./whatsapp-button.client";
 import { StoreOffline } from "./store-offline";
@@ -87,8 +90,11 @@ export async function StorefrontShell({
   // Shared pages render it too; the button itself keeps to cart/checkout (when asked) and never shows on account pages.
   const whatsappButton = store.whatsappButton ?? WHATSAPP_BUTTON_DEFAULTS;
   const whatsappDigits = preview ? null : whatsAppButtonDigits(whatsappButton, { whatsapp: store.supportWhatsapp, phone: store.supportPhone });
+  // Apps › Countdown bar (F-124k): store pages only (never checkout, orders or account), and never in a draft preview.
+  const countdownText = shared || preview ? "" : countdownBarText(store.countdownBar, locale);
+  const countdownEndsAt = countdownText ? store.countdownBar.endsAt : null;
   // The reads are independent, so they run together.
-  const [popupCoupons, salesFeed, whatsappInstalled] = await Promise.all([
+  const [popupCoupons, salesFeed, whatsappInstalled, countdownRuns] = await Promise.all([
     shared
       ? null
       : getCachedSellerPopupCoupons(store.id, store.storeId).catch((error) => {
@@ -97,6 +103,7 @@ export async function StorefrontShell({
         }),
     shared || preview ? [] : loadStoreSalesFeed(store, locale),
     whatsappDigits ? storeHasWhatsAppButton(store.id, store.storeId) : false,
+    countdownEndsAt ? storeCountdownBarRuns(store.id, store.storeId, countdownEndsAt) : false,
   ]);
   const offer = popupCoupons ? pickStoreCouponOffer(popupCoupons) : null;
 
@@ -120,6 +127,9 @@ export async function StorefrontShell({
         {/* Apps › Top loader: a custom colour (--sf-loader) or the bar hidden; nothing for the default brand colour. */}
         {topLoaderStyle && <style dangerouslySetInnerHTML={{ __html: topLoaderStyle }} />}
         {preview && <StorePreviewBanner state={preview} />}
+        {countdownEndsAt && countdownRuns && (
+          <CountdownBar text={countdownText} endsAt={countdownEndsAt} link={store.countdownBar.link} color={store.countdownBar.color} />
+        )}
         {site ? <StoreSiteChrome store={store} site={site} locale={locale} part="header" passThrough={shared} /> : <StorefrontHeader store={store} />}
         <main className="flex-1">{children}</main>
         {site ? <StoreSiteChrome store={store} site={site} locale={locale} part="footer" passThrough={shared} /> : <StorefrontFooter store={store} />}

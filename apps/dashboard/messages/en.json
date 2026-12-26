@@ -6230,6 +6230,122 @@
       "generic": "Something went wrong. Try again."
     }
   },
+  "storefrontApps": {
+    "on": "On",
+    "off": "Off",
+    "onBody": "It shows on your store website.",
+    "offBody": "Turn it on to show it on your store website. Your settings stay saved while it's off.",
+    "installed": "Turned on.",
+    "removed": "Turned off. Your settings are saved.",
+    "saved": "Settings saved.",
+    "preview": "How it looks on your website",
+    "previewOff": "Turn it on above to show it on your website.",
+    "arabic": "In Arabic",
+    "english": "In English",
+    "optional": "Optional",
+    "errors": {
+      "readOnly": "This store is read-only.",
+      "notFound": "This store wasn't found.",
+      "rateLimited": "Too many tries. Try again in a while.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "trustBadgesApp": {
+    "installTitle": "Show trust badges",
+    "title": "Trust badges",
+    "description": "Short lines with icons under the buy buttons on product pages, up to {max}.",
+    "honest": "Add only what you will keep to: customers order because of it.",
+    "badge": "Line {number}",
+    "icon": "Icon",
+    "icons": {
+      "cash": "Cash",
+      "truck": "Delivery",
+      "return": "Exchange",
+      "shield": "Guarantee",
+      "lock": "Secure",
+      "support": "Support",
+      "gift": "Gift",
+      "quality": "Quality"
+    },
+    "remove": "Delete line {number}",
+    "add": "Add a line",
+    "own": "Write your own",
+    "full": "You have {max} lines. Delete one to add another.",
+    "ready": {
+      "cod": {
+        "label": "Pay on delivery",
+        "ar": "الدفع عند الاستلام",
+        "en": "Pay on delivery"
+      },
+      "delivery": {
+        "label": "Delivery to your door",
+        "ar": "توصيل حتى باب بيتك",
+        "en": "Delivery to your door"
+      },
+      "exchange": {
+        "label": "Exchange within 14 days",
+        "ar": "استبدال خلال 14 يومًا",
+        "en": "Exchange within 14 days"
+      },
+      "inspect": {
+        "label": "Check it before you pay",
+        "ar": "افحص المنتج قبل الدفع",
+        "en": "Check it before you pay"
+      },
+      "secure": {
+        "label": "Secure online payment",
+        "ar": "دفع إلكتروني آمن",
+        "en": "Secure online payment"
+      },
+      "support": {
+        "label": "We answer your questions",
+        "ar": "نرد على أسئلتك",
+        "en": "We answer your questions"
+      }
+    },
+    "previewLanguage": "en",
+    "previewEmpty": "Add a line to see it here.",
+    "previewHint": "This is how they show under the buy button, in your store's colors."
+  },
+  "countdownBarApp": {
+    "installTitle": "Show the countdown bar",
+    "title": "Countdown bar",
+    "description": "A message and the time left until your offer ends, at the top of your store's pages. It doesn't show at checkout.",
+    "textPlaceholder": "Sale ends in",
+    "text": {
+      "ar": "Message in Arabic",
+      "en": "Message in English"
+    },
+    "example": {
+      "ar": "ينتهي العرض خلال",
+      "en": "Sale ends in"
+    },
+    "endsAt": "Offer ends",
+    "endsAtNote": "In your device's time. The bar goes away by itself then.",
+    "past": "This time has passed, so the bar won't show.",
+    "link": "Page the bar opens",
+    "linkNote": "A page of your store, such as /products.",
+    "color": "Color",
+    "brand": "Your store's color",
+    "brandHint": "Changes with your store's design.",
+    "custom": "Another color",
+    "customHint": "A color for this bar only.",
+    "customLabel": "Color code",
+    "units": {
+      "days": "Days",
+      "hours": "Hours",
+      "minutes": "Minutes",
+      "seconds": "Seconds"
+    },
+    "previewLanguage": "en",
+    "previewHint": "This is how it shows at the top of your store.",
+    "errors": {
+      "invalidLink": "Enter a page of your store that starts with /, such as /products.",
+      "needsText": "Write the bar's message.",
+      "needsDate": "Choose when the offer ends.",
+      "invalidColor": "Enter a valid color, such as #145163."
+    }
+  },
   "topLoaderApp": {
     "title": "Top loader",
     "description": "A thin bar at the top of your store website while the next page loads, so visitors know the page is opening.",

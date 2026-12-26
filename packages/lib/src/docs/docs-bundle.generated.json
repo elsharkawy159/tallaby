@@ -1,5 +1,5 @@
 {
- "version": "b3f0aaaaf2602a753ca1e7a92cf51174a92f7e7adc88c735a71141f92b7b6f5d",
+ "version": "132a4ed3f3664d75aed4fcf3dfbab1e3d6bacca41293f876f5ce9a7818645a88",
  "pages": {
   "ar": [
    {
@@ -2200,7 +2200,7 @@
       "text": "الخطوة التالية"
      }
     ],
-    "body": "صفحة **التطبيقات** في طلبي تجمع كل ما يمكنك إضافته إلى متجرك: الشحن، والدفع، وتتبع الإعلانات، وأدوات التسويق. كل تطبيق يعمل في المتجر المختار فقط.\n\n## ثبّت تطبيقًا\n\n1. افتح **التطبيقات** من القائمة الجانبية.\n2. ابحث بالاسم، أو اختر قسمًا مثل **الشحن** أو **المدفوعات**.\n3. افتح التطبيق واقرأ **ماذا يفعل** و**السعر**.\n4. اضغط الزر المناسب، ثم **افتح الإعدادات** إذا كانت له إعدادات.\n\nيمكنك أيضًا أن تبدأ من [apps.tallaby.com](https://apps.tallaby.com): افتح التطبيق واضغط زره، فتسألك نافذة عن المتجر الذي تضيفه إليه.\n\n| ما تراه | معناه |\n| --- | --- |\n| **ثبّت** | يعمل بعد التثبيت |\n| **اربط** | يحتاج إلى حسابك لدى شركة أخرى، مثل بوسطة أو Paymob |\n| **افتح الإعدادات** | موجود في متجرك بالفعل |\n| **اطلبه** أو **قريبًا** | غير متاح بعد. اضغط **اطلبه** لتخبرنا أنك تريده |\n\nتجد ما يعمل في متجرك تحت تبويب **المثبّتة**.\n\n## ما التطبيقات التي تعمل من البداية؟\n\nتطبيقان يعملان في كل متجر ويرسلان إلى عميلك تأكيد طلبه مجانًا: واحد [على واتساب](/apps/whatsapp-order-notifications) وواحد [بالبريد](/apps/order-notifications). يمكنك حذف أي منهما.\n\n## كم يكلف التطبيق؟\n\nترى السعر في صفحة التطبيق قبل تشغيله. إذا كان له سعر، يطلب طلبي موافقتك أولًا، ثم يُخصم من محفظة متجرك. أغلب التطبيقات المدفوعة شهرية. ورسائل حالة الطلب تُدفع لكل طلب.\n\nالشركات الأخرى، مثل شركات الشحن وبوابات الدفع، تأخذ رسومها من حسابك لديها.\n\n## أزل تطبيقًا\n\nافتح صفحة التطبيق واضغط **احذف**، أو ألغِ الربط من إعداداته.\n\n- التطبيق الشهري المدفوع يبقى حتى نهاية الشهر، ولا يُسترد المبلغ.\n- رسائل حالة الطلب تتوقف فورًا.\n- إلغاء الربط يحذف بيانات الربط المحفوظة. يمكنك الربط مرة أخرى.\n\nإذا لم يكفِ رصيد المحفظة للتجديد، تصلك رسالة في لوحة التحكم ولديك 3 أيام لشحنها قبل أن يتوقف التطبيق.\n\n## أين أجد شرح كل تطبيق؟\n\n| التطبيق | الشرح |\n| --- | --- |\n| رسائل الطلبات إلى العملاء | [واتساب](/apps/whatsapp-order-notifications) و[البريد](/apps/order-notifications) |\n| بوابات الدفع وطلبي باي | [طرق الدفع](/payments/payment-methods) |\n| شركات الشحن | [الشحن](/orders/shipping) |\n| البكسل وGoogle Analytics وTag Manager | [التتبع](/connect/tracking) |\n| Google Sheets وكتالوج المنتجات ومساعدات الذكاء الاصطناعي | [ما يمكنك ربطه](/connect/overview) |\n| الكوبونات والعروض | [أي عرض تختار؟](/marketing/offers-and-coupons) |\n\nلا تجد ما تحتاج إليه؟ اضغط **اطلب تطبيقًا** أسفل الصفحة.\n\n## الخطوة التالية\n\n- [أضف زر واتساب](/apps/whatsapp-button)\n- [أضف جدول مقاسات](/apps/size-chart)\n- [شحن المحفظة](/payments/wallet)"
+    "body": "صفحة **التطبيقات** في طلبي تجمع كل ما يمكنك إضافته إلى متجرك: الشحن، والدفع، وتتبع الإعلانات، وأدوات التسويق. كل تطبيق يعمل في المتجر المختار فقط.\n\n## ثبّت تطبيقًا\n\n1. افتح **التطبيقات** من القائمة الجانبية.\n2. ابحث بالاسم، أو اختر قسمًا مثل **الشحن** أو **المدفوعات**.\n3. افتح التطبيق واقرأ **ماذا يفعل** و**السعر**.\n4. اضغط الزر المناسب، ثم **افتح الإعدادات** إذا كانت له إعدادات.\n\nيمكنك أيضًا أن تبدأ من [apps.tallaby.com](https://apps.tallaby.com): افتح التطبيق واضغط زره، فتسألك نافذة عن المتجر الذي تضيفه إليه.\n\n| ما تراه | معناه |\n| --- | --- |\n| **ثبّت** | يعمل بعد التثبيت |\n| **اربط** | يحتاج إلى حسابك لدى شركة أخرى، مثل بوسطة أو Paymob |\n| **افتح الإعدادات** | موجود في متجرك بالفعل |\n| **اطلبه** أو **قريبًا** | غير متاح بعد. اضغط **اطلبه** لتخبرنا أنك تريده |\n\nتجد ما يعمل في متجرك تحت تبويب **المثبّتة**.\n\n## ما التطبيقات التي تعمل من البداية؟\n\nتطبيقان يعملان في كل متجر ويرسلان إلى عميلك تأكيد طلبه مجانًا: واحد [على واتساب](/apps/whatsapp-order-notifications) وواحد [بالبريد](/apps/order-notifications). يمكنك حذف أي منهما.\n\n## كم يكلف التطبيق؟\n\nترى السعر في صفحة التطبيق قبل تشغيله. إذا كان له سعر، يطلب طلبي موافقتك أولًا، ثم يُخصم من محفظة متجرك. أغلب التطبيقات المدفوعة شهرية. ورسائل حالة الطلب تُدفع لكل طلب.\n\nالشركات الأخرى، مثل شركات الشحن وبوابات الدفع، تأخذ رسومها من حسابك لديها.\n\n## أزل تطبيقًا\n\nافتح صفحة التطبيق واضغط **احذف**، أو ألغِ الربط من إعداداته.\n\n- التطبيق الشهري المدفوع يبقى حتى نهاية الشهر، ولا يُسترد المبلغ.\n- رسائل حالة الطلب تتوقف فورًا.\n- إلغاء الربط يحذف بيانات الربط المحفوظة. يمكنك الربط مرة أخرى.\n\nإذا لم يكفِ رصيد المحفظة للتجديد، تصلك رسالة في لوحة التحكم ولديك 3 أيام لشحنها قبل أن يتوقف التطبيق.\n\n## أين أجد شرح كل تطبيق؟\n\n| التطبيق | الشرح |\n| --- | --- |\n| رسائل الطلبات إلى العملاء | [واتساب](/apps/whatsapp-order-notifications) و[البريد](/apps/order-notifications) |\n| بوابات الدفع وطلبي باي | [طرق الدفع](/payments/payment-methods) |\n| شركات الشحن | [الشحن](/orders/shipping) |\n| البكسل وGoogle Analytics وTag Manager | [التتبع](/connect/tracking) |\n| Google Sheets وكتالوج المنتجات ومساعدات الذكاء الاصطناعي | [ما يمكنك ربطه](/connect/overview) |\n| الكوبونات والعروض | [أي عرض تختار؟](/marketing/offers-and-coupons) |\n\nلا تجد ما تحتاج إليه؟ اضغط **اطلب تطبيقًا** أسفل الصفحة.\n\n## الخطوة التالية\n\n- [أضف زر واتساب](/apps/whatsapp-button)\n- [أضف شارات الثقة](/apps/trust-badges)\n- [أضف شريط العد التنازلي](/apps/countdown-bar)\n- [أضف جدول مقاسات](/apps/size-chart)\n- [شحن المحفظة](/payments/wallet)"
    },
    {
     "path": "/apps/size-chart",
@@ -2259,6 +2259,56 @@
      }
     ],
     "body": "زر واتساب في طلبي زر أخضر ثابت أسفل موقع متجرك. يضغط عليه العميل فتفتح محادثة مع رقمك.\n\n## أضف الزر\n\n1. افتح **التطبيقات › زر واتساب** واضغط **ثبّت**. يظهر الزر في متجرك.\n2. اضغط **افتح الإعدادات**.\n3. تحت **رقم واتساب** اختر **رقم المتجر**، أو **رقم آخر** واكتبه.\n4. اكتب **رسالة جاهزة** إذا أردت، مثل «مرحبًا، لدي سؤال عن منتج». يستطيع العميل تغييرها قبل الإرسال.\n5. اضبط مكان الزر وحجمه، وشاهده في المعاينة.\n6. اضغط **حفظ التغييرات**.\n\n## الإعدادات\n\n| الإعداد | الاختيارات |\n| --- | --- |\n| **المكان** | أسفل اليمين أو أسفل اليسار |\n| **يظهر على** | الكمبيوتر أو الهاتف أو كليهما |\n| **الحجم** | صغير أو متوسط أو كبير |\n| **نص بجانب الزر** | حتى 40 حرفًا، على الكمبيوتر فقط |\n| المسافة من الأسفل | من 0 إلى 200 بكسل. ارفع الزر إذا غطى زرًا آخر |\n| **يظهر في السلة وصفحة الطلب** | متوقف في البداية |\n\nلا يظهر الزر أبدًا في صفحات الحساب والطلبات وتسجيل الدخول.\n\n## ماذا لا يفعل؟\n\nالزر يفتح المحادثة فقط. لا يرد على العميل وحده، ولا يسجّل الطلبات. إذا اتفقت مع عميل في المحادثة، [أنشئ له الطلب](/orders/create-order) من لوحة التحكم.\n\n## مشكلات شائعة\n\n| المشكلة | الحل |\n| --- | --- |\n| الزر لا يظهر | أضف رقمًا في [بيانات التواصل](/settings/business-and-contact)، أو اكتب رقمًا آخر للزر |\n| تفتح محادثة مع رقم خاطئ | راجع الرقم، وأضف كود الدولة إذا كان خارج مصر |\n\n## الخطوة التالية\n\n- [روابط التواصل](/content/social-links)\n- [كتالوج ترسله على واتساب](/marketing/shareable-catalog)\n- [كل التطبيقات](/apps/overview)"
+   },
+   {
+    "path": "/apps/trust-badges",
+    "section": "apps",
+    "title": "شارات الثقة",
+    "description": "اعرض حتى أربعة وعود قصيرة بأيقونات تحت أزرار الشراء في متجرك على طلبي، مثل الدفع عند الاستلام أو الاستبدال.",
+    "headings": [
+     {
+      "id": "add-the-badges",
+      "text": "أضف الشارات"
+     },
+     {
+      "id": "where-do-they-show",
+      "text": "أين تظهر؟"
+     },
+     {
+      "id": "turn-them-off",
+      "text": "أوقفها"
+     },
+     {
+      "id": "what-next",
+      "text": "الخطوة التالية"
+     }
+    ],
+    "body": "شارات الثقة في طلبي جمل قصيرة بأيقونات تحت أزرار الشراء في كل صفحات المنتجات، مثل «الدفع عند الاستلام». تجيب عما يقلق العميل قبل أن يطلب.\n\n## أضف الشارات\n\n1. افتح **التطبيقات › شارات الثقة** واضغط **ثبّت**، ثم **افتح الإعدادات**.\n2. تحت **أضف جملة** اضغط جملة جاهزة، أو **اكتب جملتك**.\n3. اختر الأيقونة، وعدّل النص بالعربية والإنجليزية. كل نص حتى 40 حرفًا.\n4. راجع المعاينة، ثم اضغط **حفظ التغييرات**.\n\nيمكنك إضافة 4 جمل بحد أقصى. إذا كتبت لغة واحدة فقط، تظهر في اللغة الأخرى أيضًا.\n\n> [!WARNING]\n> أضف ما تلتزم به فقط. إذا كتبت «استبدال خلال 14 يومًا»، فيجب أن تقول [سياساتك](/settings/policies) الشيء نفسه.\n\n## أين تظهر؟\n\nتحت أزرار الشراء في كل صفحات المنتجات، بألوان متجرك. لا تظهر في السلة أو صفحة الطلب.\n\n## أوقفها\n\nأوقف **إظهار شارات الثقة** أعلى الإعدادات. تبقى جملك محفوظة حتى تشغّلها مرة أخرى.\n\n## الخطوة التالية\n\n- [سياسات متجرك](/settings/policies)\n- [التقييمات والأسئلة](/products/reviews)\n- [كل التطبيقات](/apps/overview)"
+   },
+   {
+    "path": "/apps/countdown-bar",
+    "section": "apps",
+    "title": "شريط العد التنازلي",
+    "description": "أضف شريطًا أعلى متجرك على طلبي برسالة عرضك والوقت المتبقي على نهايته.",
+    "headings": [
+     {
+      "id": "add-the-bar",
+      "text": "أضف الشريط"
+     },
+     {
+      "id": "when-the-offer-ends",
+      "text": "عندما ينتهي العرض"
+     },
+     {
+      "id": "where-does-it-show",
+      "text": "أين يظهر؟"
+     },
+     {
+      "id": "what-next",
+      "text": "الخطوة التالية"
+     }
+    ],
+    "body": "شريط العد التنازلي في طلبي يعرض رسالة عرضك والوقت المتبقي على نهايته، أعلى صفحات متجرك.\n\n## أضف الشريط\n\n1. افتح **التطبيقات › شريط العد التنازلي** واضغط **ثبّت**، ثم **افتح الإعدادات**.\n2. اكتب الرسالة بالعربية والإنجليزية، مثل «ينتهي العرض خلال».\n3. تحت **نهاية العرض** اختر اليوم والساعة.\n4. أضف **صفحة يفتحها الشريط** إذا أردت، مثل `/products`.\n5. اختر لون متجرك أو لونًا آخر، ثم اضغط **حفظ التغييرات**.\n\nيعرض الشريط الأيام والساعات والدقائق والثواني. إذا كتبت لغة واحدة فقط، تظهر في اللغة الأخرى أيضًا.\n\n## عندما ينتهي العرض\n\nيختفي الشريط وحده. ولا يبدأ من جديد إلا إذا اخترت موعدًا جديدًا.\n\n> [!NOTE]\n> الشريط يعرض الوقت فقط ولا يغيّر الأسعار. أنهِ الخصم نفسه في [الخصومات التلقائية](/marketing/automatic-discounts) أو [الكوبونات](/marketing/coupons) في الموعد نفسه.\n\n## أين يظهر؟\n\nفوق رأس صفحات متجرك. لا يظهر في صفحة الطلب، ولا في صفحات الطلبات والحساب.\n\n## الخطوة التالية\n\n- [أي عرض تختار؟](/marketing/offers-and-coupons)\n- [شارات الثقة](/apps/trust-badges)\n- [كل التطبيقات](/apps/overview)"
    },
    {
     "path": "/apps/shoppable-photo",
@@ -6422,7 +6472,7 @@
       "text": "What next"
      }
     ],
-    "body": "**Apps** in Tallaby holds everything you can add to your store: shipping, payments, ad tracking and marketing tools. Each app works only in the store you chose it for.\n\n## Install an app\n\n1. Open **Apps** from the side menu.\n2. Search by name, or choose a category such as **Shipping** or **Payments**.\n3. Open the app and read **What it does** and its **Price**.\n4. Press its button, then **Open settings** if it has any.\n\nYou can also start from [apps.tallaby.com](https://apps.tallaby.com/en): open an app and press its button. A window asks which store to add it to.\n\n| What you see | What it means |\n| --- | --- |\n| **Install** | It works once it's installed |\n| **Connect** | It needs your account with another company, such as Bosta or Paymob |\n| **Open settings** | Your store already has it |\n| **Request it** or **Coming soon** | It isn't available yet. Press **Request it** to tell us you want it |\n\nThe **Installed** tab shows what's running in your store.\n\n## Which apps are on from the start?\n\nTwo apps are on in every store and send your customer a free order confirmation: one [on WhatsApp](/apps/whatsapp-order-notifications) and one [by email](/apps/order-notifications). You can remove either one.\n\n## What does an app cost?\n\nYou see the price on the app's page before you turn it on. If it has one, Tallaby asks you to confirm, then charges your wallet. Most paid apps are monthly. Order status messages are paid per order.\n\nOther companies, such as carriers and payment gateways, take their own fees from your account with them.\n\n## Remove an app\n\nOpen the app's page and press **Remove**, or disconnect it in its settings.\n\n- A paid monthly app stays until the end of the month, with no refund.\n- Order status messages stop right away.\n- Disconnecting deletes the saved connection. You can connect again.\n\nIf your wallet can't pay for a renewal, you get a message in the dashboard and have 3 days to top up before the app stops.\n\n## Where is each app's guide?\n\n| App | Guide |\n| --- | --- |\n| Order messages to customers | [WhatsApp](/apps/whatsapp-order-notifications) and [email](/apps/order-notifications) |\n| Payment gateways and Tallaby Pay | [Payment methods](/payments/payment-methods) |\n| Shipping companies | [Shipping](/orders/shipping) |\n| Pixels, Google Analytics and Tag Manager | [Tracking](/connect/tracking) |\n| Google Sheets, product feeds and AI assistants | [What you can connect](/connect/overview) |\n| Coupons and offers | [Which offer should you use?](/marketing/offers-and-coupons) |\n\nCan't find what you need? Press **Request an app** at the bottom of the page.\n\n## What next\n\n- [Add a WhatsApp button](/apps/whatsapp-button)\n- [Add a size chart](/apps/size-chart)\n- [Top up your wallet](/payments/wallet)"
+    "body": "**Apps** in Tallaby holds everything you can add to your store: shipping, payments, ad tracking and marketing tools. Each app works only in the store you chose it for.\n\n## Install an app\n\n1. Open **Apps** from the side menu.\n2. Search by name, or choose a category such as **Shipping** or **Payments**.\n3. Open the app and read **What it does** and its **Price**.\n4. Press its button, then **Open settings** if it has any.\n\nYou can also start from [apps.tallaby.com](https://apps.tallaby.com/en): open an app and press its button. A window asks which store to add it to.\n\n| What you see | What it means |\n| --- | --- |\n| **Install** | It works once it's installed |\n| **Connect** | It needs your account with another company, such as Bosta or Paymob |\n| **Open settings** | Your store already has it |\n| **Request it** or **Coming soon** | It isn't available yet. Press **Request it** to tell us you want it |\n\nThe **Installed** tab shows what's running in your store.\n\n## Which apps are on from the start?\n\nTwo apps are on in every store and send your customer a free order confirmation: one [on WhatsApp](/apps/whatsapp-order-notifications) and one [by email](/apps/order-notifications). You can remove either one.\n\n## What does an app cost?\n\nYou see the price on the app's page before you turn it on. If it has one, Tallaby asks you to confirm, then charges your wallet. Most paid apps are monthly. Order status messages are paid per order.\n\nOther companies, such as carriers and payment gateways, take their own fees from your account with them.\n\n## Remove an app\n\nOpen the app's page and press **Remove**, or disconnect it in its settings.\n\n- A paid monthly app stays until the end of the month, with no refund.\n- Order status messages stop right away.\n- Disconnecting deletes the saved connection. You can connect again.\n\nIf your wallet can't pay for a renewal, you get a message in the dashboard and have 3 days to top up before the app stops.\n\n## Where is each app's guide?\n\n| App | Guide |\n| --- | --- |\n| Order messages to customers | [WhatsApp](/apps/whatsapp-order-notifications) and [email](/apps/order-notifications) |\n| Payment gateways and Tallaby Pay | [Payment methods](/payments/payment-methods) |\n| Shipping companies | [Shipping](/orders/shipping) |\n| Pixels, Google Analytics and Tag Manager | [Tracking](/connect/tracking) |\n| Google Sheets, product feeds and AI assistants | [What you can connect](/connect/overview) |\n| Coupons and offers | [Which offer should you use?](/marketing/offers-and-coupons) |\n\nCan't find what you need? Press **Request an app** at the bottom of the page.\n\n## What next\n\n- [Add a WhatsApp button](/apps/whatsapp-button)\n- [Show trust badges](/apps/trust-badges)\n- [Add a countdown bar](/apps/countdown-bar)\n- [Add a size chart](/apps/size-chart)\n- [Top up your wallet](/payments/wallet)"
    },
    {
     "path": "/apps/size-chart",
@@ -6481,6 +6531,56 @@
      }
     ],
     "body": "The WhatsApp button in Tallaby is a green button fixed at the bottom of your store website. Shoppers press it and a chat with your number opens.\n\n## Add the button\n\n1. Open **Apps › WhatsApp button** and press **Install**. The button shows on your store.\n2. Press **Open settings**.\n3. Under **WhatsApp number**, choose **Store number**, or **Another number** and enter it.\n4. Write a **Ready message** if you want, such as “Hi, I have a question about a product”. Shoppers can change it before sending.\n5. Set the button's place and size, and watch the preview.\n6. Press **Save changes**.\n\n## Settings\n\n| Setting | Choices |\n| --- | --- |\n| **Side** | Bottom right or bottom left |\n| **Show on** | Computers, phones or both |\n| **Size** | Small, medium or large |\n| **Text next to the button** | Up to 40 letters, on computers only |\n| Distance from the bottom | 0 to 200 pixels. Raise the button if it covers another one |\n| **Show on cart and checkout** | Off at first |\n\nThe button never shows on account, order or sign-in pages.\n\n## What doesn't it do?\n\nThe button only opens the chat. It doesn't answer shoppers by itself or record orders. If you agree on a sale in the chat, [create the order](/orders/create-order) in the dashboard.\n\n## Common problems\n\n| Problem | Fix |\n| --- | --- |\n| The button doesn't show | Add a number to your [contact details](/settings/business-and-contact), or enter another number for the button |\n| It opens a chat with the wrong number | Check the number, and add the country code if it's outside Egypt |\n\n## What next\n\n- [Social links](/content/social-links)\n- [A catalog to send on WhatsApp](/marketing/shareable-catalog)\n- [All apps](/apps/overview)"
+   },
+   {
+    "path": "/apps/trust-badges",
+    "section": "apps",
+    "title": "Trust badges",
+    "description": "Show up to four short promises with icons under the buy buttons of your Tallaby store, such as pay on delivery or exchanges.",
+    "headings": [
+     {
+      "id": "add-the-badges",
+      "text": "Add the badges"
+     },
+     {
+      "id": "where-do-they-show",
+      "text": "Where do they show?"
+     },
+     {
+      "id": "turn-them-off",
+      "text": "Turn them off"
+     },
+     {
+      "id": "what-next",
+      "text": "What next"
+     }
+    ],
+    "body": "Trust badges in Tallaby are short lines with icons under the buy buttons on every product page, such as “Pay on delivery”. They answer a shopper's worry before they order.\n\n## Add the badges\n\n1. Open **Apps › Trust badges** and press **Install**, then **Open settings**.\n2. Under **Add a line**, press a ready line, or **Write your own**.\n3. Choose the icon, and edit the text in Arabic and English. Each text is up to 40 letters.\n4. Check the preview, then press **Save changes**.\n\nYou can add up to 4 lines. If you fill in one language only, it shows in the other one too.\n\n> [!WARNING]\n> Add only what you will keep to. If you write “Exchange within 14 days”, your [policies](/settings/policies) should say the same.\n\n## Where do they show?\n\nUnder the buy buttons on every product page, in your store's colors. They don't show in the cart or at checkout.\n\n## Turn them off\n\nTurn off **Show trust badges** at the top of the settings. Your lines stay saved for when you turn it on again.\n\n## What next\n\n- [Your store's policies](/settings/policies)\n- [Reviews and questions](/products/reviews)\n- [All apps](/apps/overview)"
+   },
+   {
+    "path": "/apps/countdown-bar",
+    "section": "apps",
+    "title": "Countdown bar",
+    "description": "Add a bar at the top of your Tallaby store with your offer's message and the time left until it ends.",
+    "headings": [
+     {
+      "id": "add-the-bar",
+      "text": "Add the bar"
+     },
+     {
+      "id": "when-the-offer-ends",
+      "text": "When the offer ends"
+     },
+     {
+      "id": "where-does-it-show",
+      "text": "Where does it show?"
+     },
+     {
+      "id": "what-next",
+      "text": "What next"
+     }
+    ],
+    "body": "The countdown bar in Tallaby shows your offer's message and the time left until it ends, at the top of your store's pages.\n\n## Add the bar\n\n1. Open **Apps › Countdown bar** and press **Install**, then **Open settings**.\n2. Write the message in Arabic and English, such as “Sale ends in”.\n3. Under **Offer ends**, choose the day and time.\n4. If you want, add a **Page the bar opens**, such as `/products`.\n5. Choose your store's color or another one, then press **Save changes**.\n\nThe bar shows days, hours, minutes and seconds. If you write one language only, it shows in the other one too.\n\n## When the offer ends\n\nThe bar goes away by itself. It never starts again unless you choose a new date.\n\n> [!NOTE]\n> The bar only shows the time. It doesn't change prices: end the discount itself in [automatic discounts](/marketing/automatic-discounts) or [coupons](/marketing/coupons), at the same time.\n\n## Where does it show?\n\nAbove the header on your store's pages. It doesn't show at checkout, or on order and account pages.\n\n## What next\n\n- [Which offer should you use?](/marketing/offers-and-coupons)\n- [Trust badges](/apps/trust-badges)\n- [All apps](/apps/overview)"
    },
    {
     "path": "/apps/shoppable-photo",

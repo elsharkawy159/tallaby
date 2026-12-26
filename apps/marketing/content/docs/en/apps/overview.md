@@ -2,7 +2,7 @@
 title: Install and manage apps
 description: Find an app for your store, install or connect it, see what it costs before you turn it on, remove it, and find each app's guide.
 order: 10
-updated: 2026-12-13
+updated: 2026-12-26
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/app-center.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/[slug]/app-actions.client.tsx
@@ -68,5 +68,7 @@ Can't find what you need? Press **Request an app** at the bottom of the page.
 ## What next
 
 - [Add a WhatsApp button](/apps/whatsapp-button)
+- [Show trust badges](/apps/trust-badges)
+- [Add a countdown bar](/apps/countdown-bar)
 - [Add a size chart](/apps/size-chart)
 - [Top up your wallet](/payments/wallet)

@@ -2,7 +2,7 @@
 title: تثبيت التطبيقات وإدارتها
 description: ابحث عن تطبيق لمتجرك وثبّته أو اربطه، واعرف تكلفته قبل التشغيل، وكيف تزيله، وأين تجد شرح كل تطبيق.
 order: 10
-updated: 2026-12-05
+updated: 2026-12-26
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/app-center.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/[slug]/app-actions.client.tsx
@@ -68,5 +68,7 @@ sources:
 ## الخطوة التالية
 
 - [أضف زر واتساب](/apps/whatsapp-button)
+- [أضف شارات الثقة](/apps/trust-badges)
+- [أضف شريط العد التنازلي](/apps/countdown-bar)
 - [أضف جدول مقاسات](/apps/size-chart)
 - [شحن المحفظة](/payments/wallet)

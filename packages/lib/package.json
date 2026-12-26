@@ -791,6 +791,14 @@
       "types": "./src/stores/whatsapp-button.lib.ts",
       "default": "./src/stores/whatsapp-button.lib.ts"
     },
+    "./stores/trust-badges": {
+      "types": "./src/stores/trust-badges.lib.ts",
+      "default": "./src/stores/trust-badges.lib.ts"
+    },
+    "./stores/countdown-bar": {
+      "types": "./src/stores/countdown-bar.lib.ts",
+      "default": "./src/stores/countdown-bar.lib.ts"
+    },
     "./stores/niche": {
       "types": "./src/stores/store-niche.lib.ts",
       "default": "./src/stores/store-niche.lib.ts"

@@ -86,6 +86,7 @@ describe("store apps catalog", () => {
       { key: "top_loader", group: "storefront", kind: "widget", live: true, pricing: FREE, defaultInstalled: true },
       // WhatsApp button (owner, 2026-11-27): a floating chat button; the seller installs it.
       { key: "whatsapp_button", group: "storefront", kind: "widget", live: true, pricing: FREE },
+      { key: "trust_badges", group: "storefront", kind: "widget", live: true, pricing: FREE },
       { key: "forms", group: "storefront", kind: "widget", live: true, pricing: FREE, defaultInstalled: true },
       { key: "blog", group: "storefront", kind: "server", live: true, pricing: FREE, defaultInstalled: true },
       { key: "checkout_form", group: "storefront", kind: "widget", live: true, pricing: FREE, defaultInstalled: true },
@@ -95,6 +96,7 @@ describe("store apps catalog", () => {
       { key: "downsell", group: "marketing", kind: "widget", live: true, pricing: FREE },
       { key: "cross_sell", group: "marketing", kind: "widget", live: true, pricing: FREE, defaultInstalled: true },
       { key: "sales_popup", group: "marketing", kind: "widget", live: true, pricing: FREE, defaultInstalled: true },
+      { key: "countdown_bar", group: "marketing", kind: "widget", live: true, pricing: FREE },
       // Round prices left Store settings › General; the rest keep their own pages and are listed here too (owner, 2026-11-27).
       { key: "price_rounding", group: "marketing", kind: "server", live: true, pricing: FREE, defaultInstalled: true },
       { key: "coupons", group: "marketing", kind: "server", live: true, pricing: FREE, defaultInstalled: true },
@@ -224,7 +226,7 @@ describe("store apps catalog", () => {
     expect(storeAppPricing(app)).toEqual({ model: "free" });
     expect(storeAppHref("s1", app)).toBe("/stores/s1/apps/size-chart");
     expect(storeAppSettingsHref("s1", app)).toBe("/stores/s1/apps/size-chart/settings");
-    expect(storeAppsInGroup("storefront").map((a) => a.key)).toEqual(["size_chart", "qr_codes", "remove_branding", "store_app", "languages", "custom_domain", "customer_requirements", "shoppable_gallery", "top_loader", "whatsapp_button", "forms", "blog", "checkout_form", "store_seo", "digital_products"]);
+    expect(storeAppsInGroup("storefront").map((a) => a.key)).toEqual(["size_chart", "qr_codes", "remove_branding", "store_app", "languages", "custom_domain", "customer_requirements", "shoppable_gallery", "top_loader", "whatsapp_button", "trust_badges", "forms", "blog", "checkout_form", "store_seo", "digital_products"]);
   });
 
   it("lists Downsell, Cross-selling and Sales pop-up as free Marketing tools with their own pages (owner, 2026-11-27)", () => {

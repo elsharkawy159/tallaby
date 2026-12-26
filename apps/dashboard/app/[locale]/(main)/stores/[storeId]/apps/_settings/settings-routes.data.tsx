@@ -48,6 +48,10 @@ import { PriceRoundingApp } from "./price-rounding/price-rounding.client";
 import { FeaturePageApp } from "./feature-page/feature-page";
 import { StoreQrCodesScreen } from "./qr-codes/qr-codes.data";
 import { SizeChartApp } from "./size-chart/size-chart.client";
+import { COUNTDOWN_BAR_APP, parseStoreCountdownBar } from "@workspace/lib/stores/countdown-bar";
+import { TRUST_BADGES_APP, parseStoreTrustBadges } from "@workspace/lib/stores/trust-badges";
+import { CountdownBarApp } from "./countdown-bar/countdown-bar.client";
+import { TrustBadgesApp } from "./trust-badges/trust-badges.client";
 import { TopLoaderApp } from "./top-loader/top-loader.client";
 import { readStoreBrandColor } from "./top-loader/top-loader.query";
 import { WassalhaApp } from "./wassalha/wassalha.client";
@@ -235,6 +239,25 @@ export const APP_SETTINGS_SCREENS: Record<AppSettingsRoute, (ctx: AppSettingsCon
       />
     );
   },
+
+  // F-124j, F-124k: install switch, and settings in stores.settings.trustBadges / countdownBar.
+  trust_badges: async ({ store, state, readOnly }) => (
+    <TrustBadgesApp
+      storeId={store.id}
+      installed={state.installs.some((install) => install.appKey === TRUST_BADGES_APP)}
+      initial={parseStoreTrustBadges(store.settings)}
+      readOnly={readOnly}
+    />
+  ),
+  countdown_bar: async ({ store, state, readOnly }) => (
+    <CountdownBarApp
+      storeId={store.id}
+      installed={state.installs.some((install) => install.appKey === COUNTDOWN_BAR_APP)}
+      initial={parseStoreCountdownBar(store.settings)}
+      brandColor={await readStoreBrandColor(store)}
+      readOnly={readOnly}
+    />
+  ),
 
   // Marketing tools (owner, 2026-11-27). F-32: the store-wide switch (from Store settings › Checkout); offers stay per product.
   cross_sell: async ({ store, readOnly }) => <CrossSellApp storeId={store.id} enabled={store.crossSellEnabled} readOnly={readOnly} />,

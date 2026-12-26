@@ -178,6 +178,13 @@ const CHART_ICON = {
   path: "M4 13h4v8H4v-8Zm6-6h4v14h-4V7Zm6-4h4v18h-4V3Z",
 };
 
+const TIMER_ICON = {
+  path: "M9 1h6v2H9V1Zm3 4a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17Zm0 2a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-1 2.5h2V14h-2V9.5Z",
+};
+const SHIELD_CHECK_ICON = {
+  path: "M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5l-8-3Zm-1.2 13.6-3.2-3.2L9 11l1.8 1.8 4-4 1.4 1.4-5.4 5.4Z",
+};
+
 export const APP_GLYPHS: Record<AppId, { path: string }> = {
   customers: USERS_ICON,
   inventory: STOCK_ICON,
@@ -200,6 +207,8 @@ export const APP_GLYPHS: Record<AppId, { path: string }> = {
   phone_alerts: BELL_ICON,
   store_visits: CHART_ICON,
   product_import: SHEET_ICON,
+  trust_badges: SHIELD_CHECK_ICON,
+  countdown_bar: TIMER_ICON,
   ai_assistants: SPARKLES_ICON,
   developer_api: CODE_ICON,
   price_rounding: CALCULATOR_ICON,

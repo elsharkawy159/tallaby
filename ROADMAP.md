@@ -1764,6 +1764,12 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 **Status:** [Built, not deployed] 2026-12-03. No migration. Deploy the backend before or with the storefront.
 
 - **F-126a · P0 · deps: F-84** 3-day trial: `orderGraceDays`, one SQL for the trial end (`trialEndSql`), tallaby.com, sign-up page, docs.
+- **F-124i · P1 · deps: F-93** 13 more built features listed as built-in apps (Forms, Blog, Checkout form, SEO, Free delivery, Delivery price rules, Own riders, Pre-order, Digital products, Staff, Phone alerts, Store visits, Import from a file). Owner request 2026-12-26.
+- **F-124j · P1 · deps: —** Trust badges app: up to four own promises with icons under the buy buttons.
+- **F-124k · P1 · deps: —** Countdown bar app: a message and the time left until a real date, above the store's header.
+- **F-124l · P1 · deps: F-124b** Site gaps: two more home rows, "On your store" pictures for four more apps, every app linked from other apps, hidden apps out of the one-app API.
+- **F-124m · P1 · deps: owner (migration)** Microsoft Clarity, Pinterest tag and X pixel: each needs its id allowed in the `store_integrations` provider CHECK. **Needs approval.**
+- **F-124n · P1 · deps: owner (migration)** TikTok Events API beside Meta Conversions API (F-115 A6). **Needs approval.**
 - **F-126b · P0 · deps: F-113, F-94** The emails, one shared daily cap, and the batch run from the hourly job that is really scheduled.
 - **F-126c · P0 · deps: F-126a** Google Search Console needs an activated seller (server and page).
 - **F-126d · P2** Next, if the owner wants: a bigger Resend plan and higher caps, send only between 10:00 and 21:00 Cairo, a WhatsApp message beside the "goes offline" email, a thank-you email after the first top-up.
@@ -2719,6 +2725,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-142i "Try with the stronger AI" (12 points, shown first; only when `AI_MODEL_SMART` is a priced model) — 2026-12-13 (e1b1b83e)
 - [x] F-142r Price rule in code (`POINT_COST_CAP_USD` 0.003, `POINT_PRICE_USD` 0.01, `pointsForCost`), plus a daily dollar cap per seller ($1, Pro $5, by env) in the shared meter — 2026-12-13 (8395b590)
 - [x] F-142s Admin › AI usage: points and margin per feature — 2026-12-13 (658797ef)
+| 2026-12-26 | "we have apps list that we need to work on, and take shopify apps as reference, please work on the apps.tallaby.com add more apps and do fixes and fix the gaps where possible, do the recommended by you, and keep working" | F-124 (i–n) | **Built** 2026-12-26 (i–l), not deployed; m and n wait for the owner (migration) |
 - [~] F-142a Live eval harness built (77754ec9), not run; owner runs `EDITOR_AGENT_LIVE=1 pnpm --filter dashboard exec vitest run site-agent.eval.live`, then reviews; this is the pass bar before F-142u
 - [ ] F-142u Turn on (flags `EDIT_WITH_AI_AVAILABLE`, `DRAG_DROP_AI_AVAILABLE`, `CODE_EDITOR_AI_AVAILABLE`), after the eval and a browser pass; docs.tallaby.com pages and changelog the same day
 - [x] F-142y Short replies with no greeting, and photos to tap in both editor chats (stock photos, the seller's upload, category photos) — 2026-12-25 (not deployed; not tried in a browser; changelog due on deploy)
@@ -3418,6 +3425,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Left:** the card screenshots (two tests wait for them: `preview.test.ts`, `themes.server.test.ts`). `themes-seo.test.ts` also misses share images, from `hibr` on, since before this work.
 
 ### 2026-12-26 — F-156e–g Admin: every page on the kit, final check (no migration; not deployed)
+- [x] F-124i 13 built features as apps (2026-12-26, `4bbbf6627`)
+- [x] F-124j Trust badges (2026-12-26; not deployed; not tried on a real store)
+- [x] F-124k Countdown bar (2026-12-26; not deployed; not tried on a real store)
+- [x] F-124l Site gaps (2026-12-26)
+- [ ] F-124m Clarity, Pinterest and X (owner approval: migration)
+- [ ] F-124n TikTok Events API (owner approval: migration)
 
 - **Pages:** products, categories, brands, wallets, top-ups, seller, store, order, invoice, customer, Tallaby Pay, referrals, affiliates, media buyers, requests, ads, fulfillment, WhatsApp, Billing, Health, Settings, Blog, Roadmap, Messages, AI, Shipping, Integrations. The seller page opens with each store live or offline and every reason, days left, wallet, last order and last sign-in.
 - **Bugs fixed on the way:** brand logos never saved; the Paymob filter did nothing; the Arabic categories view was empty; invoices were unreadable in dark mode, also as an image; guest invoices said "Guest User"; "last sign-in" read a column nothing writes; any admin role could approve or suspend a seller with no audit row; the live server logged a `Date.now()` prerender error.
@@ -3473,6 +3486,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Why:** Souq queries were 98.8% of the production database's query time (about 18,000 a day at about 1 s each; `docs/plans/redis.md` §2).
 - **Built:** 0218 keeps the ids of the listed stores and products. The backend rewrites them every 5 minutes with the same SQL (`souqRefreshListingSql`, `apps/backend/src/lib/souq-listing.ts`) and clears the cached Souq pages when the list changed. Prices, stock, titles, Trash, "website live" and hides are still read live, so anything taken off leaves at once; showing a product or store again rewrites the list at once.
 - **Safe without it:** before 0218, or if the list is older than 30 minutes, the catalog uses the full query as before.
+### 2026-12-26 — F-124i–l 15 more apps, two of them new, and gaps on apps.tallaby.com (owner request; no migration; not deployed)
+
+- **Owner:** "work on the apps.tallaby.com, add more apps and do fixes and fix the gaps where possible". The site is live (F-124d is done in practice: every page answers 200); it now lists 72 apps instead of 57.
+- **F-124i (`4bbbf6627`):** 13 built features as `builtin` + `feature_page` apps. Own riders is in Orders, not Shipping: Delivery prices draws a carrier card for every shipping app. Staff and Phone alerts stay owner only (`app-staff.lib.ts`), as their pages are.
+- **F-124j Trust badges, F-124k Countdown bar:** `toggle` installs; settings in `stores.settings.trustBadges` / `countdownBar` (`packages/lib/src/stores/{trust-badges,countdown-bar}.lib.ts`), one actions file (`_settings/storefront-apps/`). Installing adds no text by itself. The bar needs a real end date, never restarts, links only inside the store, and is never drawn at checkout, on account pages or in draft previews. Storefront profile cache key v26.
+- **F-124l:** home rows "Be easy to find" and "Run the store together"; `StoreScene` also draws Countdown bar, Reviews, Size chart and Trust badges on their own pages; related apps start from the app's own place in the list (they were always a category's first six); `GET /api/apps/catalog/sms` returned a hidden app, now 404.
+- **Docs and changelog:** pages `/apps/trust-badges`, `/apps/countdown-bar` (ar, en); entry `trust-badges-countdown-bar`. Its card uses the icon: Codex was at its limit, so the illustration is still to make.
+- **Checked:** tests of the touched areas, typecheck, lint; the real components in a browser with sample data (ar, en, 360 and 1200–1440 px, dark). **Not checked:** a real install and a real product page (needs a signed-in seller).
+
 - **Checked on production data (temporary tables, read-only transaction, rolled back):** 13 Souq queries return the same rows both ways (2,100 products, 65 stores; only ties in unordered lists differ). Database time: product page 323 → 26 ms, store 319 → 11 ms, category 326 → 7 ms, store listing 342 → 27 ms, whole catalog 487 → 189 ms. A rewrite takes about 0.4 s and writes nothing when nothing changed.
 - **Tests:** lib Souq 150 pass, backend 333 pass. The integration suite is skipped (no staging database). No changelog: the pages look the same.
 

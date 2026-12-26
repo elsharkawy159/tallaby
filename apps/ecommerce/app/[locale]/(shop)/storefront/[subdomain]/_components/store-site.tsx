@@ -76,6 +76,8 @@ import {
   StoreProductStockBadge,
   StoreProductVariants,
 } from "./product-hooks.client";
+import { TrustBadges } from "./trust-badges";
+import type { TrustBadge } from "@workspace/lib/stores/trust-badges";
 
 /**
  * Published builder sites on a store host (PLAN.md P5-01). Every section is
@@ -421,6 +423,7 @@ export async function StoreSitePage({
   productPage = 1,
   product,
   sizeChart,
+  trustBadges = [],
 }: {
   store: Storefront;
   site: SiteConfig;
@@ -432,6 +435,8 @@ export async function StoreSitePage({
   product?: ProductDetail;
   /** The product's size chart (Size chart app, F-92): "Find my size" above the buy box. */
   sizeChart?: ProductSizeChart | null;
+  /** Apps › Trust badges (F-124j): the lines under the buy buttons of the product page. */
+  trustBadges?: readonly TrustBadge[];
 }) {
   const path = product ? product.href : page.isHome ? "/" : `/${page.slug}`;
   // The seller's store banner replaces the home hero's photo or video (owner, 2026-11-29).
@@ -452,6 +457,15 @@ export async function StoreSitePage({
     ...base,
     reveal: true,
     kitGutter: usesKitGutter(sections),
+    ...(product &&
+      trustBadges.length > 0 && {
+        renderProductBuyBox: (shown, props) => (
+          <>
+            {base.renderProductBuyBox?.(shown, props)}
+            <TrustBadges items={trustBadges} locale={locale} />
+          </>
+        ),
+      }),
     ...(product && sizeChart && { renderSizeFinder: () => <SizeFinder storeId={store.storeId} chart={sizeChart} /> }),
   };
   // The storefront layout owns <main>, so the sections render directly.

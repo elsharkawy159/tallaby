@@ -193,12 +193,21 @@
       "add": "أضف إلى السلة",
       "cross": "محفظة بنفس اللون",
       "crossSave": "خصم 15% مع الحقيبة",
+      "countdown": "ينتهي العرض خلال",
+      "reviews": "من 24 عميلًا",
+      "size": "اعرف مقاسك",
+      "badgeCash": "الدفع عند الاستلام",
+      "badgeExchange": "استبدال خلال 14 يومًا",
       "tags": {
         "languages": "تعدد اللغات",
         "sales_popup": "إشعارات المبيعات",
         "quantity_offers": "عروض الكمية",
         "cross_sell": "المنتجات المكملة",
-        "whatsapp_button": "زر واتساب"
+        "whatsapp_button": "زر واتساب",
+        "countdown_bar": "شريط العد التنازلي",
+        "reviews": "التقييمات",
+        "size_chart": "جدول المقاسات",
+        "trust_badges": "شارات الثقة"
       }
     },
     "app": {

@@ -6,6 +6,7 @@ import { storeCategoryOf, toProductDetail } from "@/lib/store-site/product-detai
 import { getStorefrontCategories, type Storefront } from "@/lib/storefront.server";
 import { getProductSizeChart } from "@/lib/store-site/size-chart.server";
 import { getStorefrontBrands } from "@/lib/store-site/store-data.server";
+import { storeHasTrustBadges } from "@/lib/store-site/store-apps.server";
 import { StoreSitePage } from "./store-site";
 
 /**
@@ -31,7 +32,7 @@ export async function StoreProductPage({
   // The breadcrumb links its category to the catalog filtered by it; a failed read only loses the link.
   // The Size chart app (F-92): the chart applied to this product or its store category, else null.
   // The seller's own brand links to its products when the store lists it (never throws: no list, no link).
-  const [categories, sizeChart, brands] = await Promise.all([
+  const [categories, sizeChart, brands, trustBadges] = await Promise.all([
     product.category
       ? getStorefrontCategories(store.id, store.storeId).catch((error) => {
           console.error("Store categories failed to load for the product page:", error);
@@ -40,11 +41,13 @@ export async function StoreProductPage({
       : [],
     getProductSizeChart(store.id, store.storeId, product),
     product.sellerBrand ? getStorefrontBrands(store.id, store.storeId) : [],
+    // Apps › Trust badges (F-124j): the seller's lines, only while the app is installed.
+    store.trustBadges.items.length > 0 ? storeHasTrustBadges(store.id, store.storeId) : false,
   ]);
   const detail = toProductDetail(product, locale as ProductLocale, {
     storeCategory: storeCategoryOf(product, categories),
     storeBrandIds: new Set(brands.map((brand) => brand.id)),
     storeDefault: store.defaultLocale,
   });
-  return <StoreSitePage store={store} site={site} page={page} locale={locale} product={detail} sizeChart={sizeChart} />;
+  return <StoreSitePage store={store} site={site} page={page} locale={locale} product={detail} sizeChart={sizeChart} trustBadges={trustBadges ? store.trustBadges.items : []} />;
 }

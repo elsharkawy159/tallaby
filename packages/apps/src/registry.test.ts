@@ -113,7 +113,7 @@ describe("app manifests", () => {
   });
 
   it("groups apps by category in order", () => {
-    expect(appsInCategory("storefront").map((a) => a.id)).toEqual(["size_chart", "qr_codes", "remove_branding", "store_app", "languages", "custom_domain", "customer_requirements", "shoppable_gallery", "top_loader", "whatsapp_button", "forms", "blog", "checkout_form", "store_seo", "digital_products"]);
+    expect(appsInCategory("storefront").map((a) => a.id)).toEqual(["size_chart", "qr_codes", "remove_branding", "store_app", "languages", "custom_domain", "customer_requirements", "shoppable_gallery", "top_loader", "whatsapp_button", "trust_badges", "forms", "blog", "checkout_form", "store_seo", "digital_products"]);
     expect(appsInCategory("shipping").map((a) => a.id)).toEqual(["bosta", "wassalha", "mylerz", "jt_express", "aramex"]);
   });
 

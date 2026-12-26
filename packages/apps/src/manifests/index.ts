@@ -73,6 +73,8 @@ import staff from "./staff";
 import phoneAlerts from "./phone-alerts";
 import storeVisits from "./store-visits";
 import productImport from "./product-import";
+import trustBadges from "./trust-badges";
+import countdownBar from "./countdown-bar";
 
 export const MANIFESTS = [
   aiAssistants,
@@ -87,6 +89,7 @@ export const MANIFESTS = [
   shoppableGallery,
   topLoader,
   whatsappButton,
+  trustBadges,
   forms,
   blog,
   checkoutForm,
@@ -96,6 +99,7 @@ export const MANIFESTS = [
   downsell,
   crossSell,
   salesPopup,
+  countdownBar,
   priceRounding,
   coupons,
   automaticDiscounts,

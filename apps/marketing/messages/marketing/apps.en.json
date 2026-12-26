@@ -193,12 +193,21 @@
       "add": "Add to cart",
       "cross": "Matching wallet",
       "crossSave": "15% off with the bag",
+      "countdown": "Sale ends in",
+      "reviews": "from 24 customers",
+      "size": "Find my size",
+      "badgeCash": "Pay on delivery",
+      "badgeExchange": "Exchange within 14 days",
       "tags": {
         "languages": "Languages",
         "sales_popup": "Sales pop-up",
         "quantity_offers": "Quantity offers",
         "cross_sell": "Cross-selling",
-        "whatsapp_button": "WhatsApp button"
+        "whatsapp_button": "WhatsApp button",
+        "countdown_bar": "Countdown bar",
+        "reviews": "Reviews",
+        "size_chart": "Size chart",
+        "trust_badges": "Trust badges"
       }
     },
     "app": {
