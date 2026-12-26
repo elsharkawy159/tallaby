@@ -9,6 +9,7 @@ import { categoryRows, type CategoryRow } from "@/lib/store-site/category-landin
 import { shopFilterView } from "@/lib/store-site/shop-filter-view.lib";
 import { categoryMoveFilters, type ShopFacets } from "@/lib/store-site/shop-filters.lib";
 import { storeBrandName, type StoreBrandRef } from "@/lib/store-site/store-brands.lib";
+import { crawlRel } from "@/lib/store-seo/crawl-rel.lib";
 import type { StorefrontCategory } from "@/lib/storefront.server";
 import { filteredHref } from "./shop-applied-filters";
 import { SHOP_FILTERS_ID } from "./shop-catalog.lib";
@@ -88,6 +89,7 @@ function CategoryList({ query, categories, basePath, locale, storeDefault, rows 
     <li key={key} style={depth ? { paddingInlineStart: `${depth * 14}px` } : undefined}>
       <Link
         href={href}
+        rel={crawlRel(href)}
         scroll={false}
         aria-current={current ? "true" : undefined}
         className={cn(

@@ -6,7 +6,7 @@ const loadShopListing = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/products/product-list.server", () => ({ getProducts }));
 vi.mock("./shop-index.server", () => ({ loadShopListing }));
 
-const { readCatalogPage } = await import("./catalog-page.server");
+const { isPastLastCatalogPage, readCatalogPage } = await import("./catalog-page.server");
 
 const found = (totalCount: number) => ({ success: true, data: [{ id: "a" }], totalCount, hasMore: false });
 const storeCategory = { sellerCategoryId: "s1", sourceCategoryId: null, categoryIds: [], children: [] };
@@ -89,5 +89,26 @@ describe("readCatalogPage", () => {
     expect(page.total).toBe(30);
     await readCatalogPage({ ...base, query: { page: 1 }, listing: new Promise(() => {}) });
     expect(getProducts).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("isPastLastCatalogPage", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    getProducts.mockResolvedValue(found(30));
+  });
+
+  it("is true only past the last page, from the first page's cached read", async () => {
+    expect(await isPastLastCatalogPage({ ...base, query: { page: 2 } })).toBe(false);
+    expect(await isPastLastCatalogPage({ ...base, query: { page: 25 } })).toBe(true);
+    await readCatalogPage({ ...base, query: { page: 25 } });
+    expect(getProducts.mock.calls[2]).toEqual(getProducts.mock.calls[1]);
+  });
+
+  it("reads nothing for a first page, a search or a filter, and never flags an empty or failed list", async () => {
+    for (const query of [{ page: 1 }, { page: 9, search: "mug" }, { page: 9, filters: sale }]) expect(await isPastLastCatalogPage({ ...base, query })).toBe(false);
+    expect(getProducts).not.toHaveBeenCalled();
+    getProducts.mockResolvedValue({ success: false, data: [], totalCount: 0, hasMore: false });
+    expect(await isPastLastCatalogPage({ ...base, query: { page: 9 } })).toBe(false);
   });
 });

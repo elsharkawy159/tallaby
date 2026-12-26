@@ -16,6 +16,7 @@ import {
 } from "@/components/store-page/store-products";
 import { ProductsGridSkeleton } from "@/components/home/products-grid.skeleton";
 import type { ProductCardProps } from "@/components/product";
+import { crawlRel } from "@/lib/store-seo/crawl-rel.lib";
 import { storeCategoryFilter, type StorefrontCategory } from "@/lib/storefront.server";
 import type { StoreCategoryFilter } from "@workspace/lib/store-sites/catalog-data";
 import { readCatalogPage } from "@/lib/store-site/catalog-page.server";
@@ -170,10 +171,12 @@ export async function SubCategoryChips({ locale, categories, query, basePath, br
           const listsProducts = all || !category.childKeys.length;
           const sort = listsProducts ? query.sort : undefined;
           const filters = listsProducts ? categoryMoveFilters(query.filters) : undefined;
+          const href = storeQueryHref(basePath, { sort, brand: brandId, filters, category: category.key, all });
           return (
             <li key={category.key}>
               <Link
-                href={storeQueryHref(basePath, { sort, brand: brandId, filters, category: category.key, all })}
+                href={href}
+                rel={crawlRel(href)}
                 scroll={false}
                 aria-current={current ? "true" : undefined}
                 className={cn(

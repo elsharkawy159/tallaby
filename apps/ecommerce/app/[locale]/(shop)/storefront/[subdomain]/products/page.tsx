@@ -8,9 +8,10 @@ import { catalogSection } from "@workspace/store-sections/catalog-section";
 import { SITE_ROOT_CLASS } from "@workspace/store-sections/render";
 import { shopFiltersLayout } from "@workspace/lib/stores/shop-filters";
 import { cn, getPublicUrl } from "@workspace/ui/lib/utils";
-import { storeQueryHref, type StoreQuery } from "@/components/store-page/store-products";
-import { getStorefrontCategories, resolveStorefront } from "@/lib/storefront.server";
+import { STORE_PAGE_SIZE, storeQueryHref, type StoreQuery } from "@/components/store-page/store-products";
+import { getStorefrontCategories, resolveStorefront, storeCategoryFilter } from "@/lib/storefront.server";
 import { readRenderSwitch } from "@/lib/platform-switches.server";
+import { isPastLastCatalogPage } from "@/lib/store-site/catalog-page.server";
 import { getStorefrontSite } from "@/lib/store-site/preview.server";
 import { getStorefrontBrands } from "@/lib/store-site/store-data.server";
 import { landingSubCategories, listsAllOfMainCategory } from "@/lib/store-site/category-landing.lib";
@@ -60,6 +61,15 @@ export async function generateMetadata({ params, searchParams }: StoreProductsPa
     page: Math.max(1, Math.floor(Number(one(sp.page)) || 1)),
   };
   const { path, noindex } = storeCatalogSeo({ ...state, all: listsAllOfMainCategory(categories, state, one(sp.view)) });
+  const emptyPage = await isPastLastCatalogPage({
+    sellerId: store.id,
+    storeId: store.storeId,
+    locale,
+    storeDefault: store.defaultLocale,
+    storeCategory: active ? storeCategoryFilter(active, categories) : undefined,
+    query: state,
+    pageSize: STORE_PAGE_SIZE,
+  });
   // A preview keeps the layout's noindex: the key is only set here when true.
   return storePageMetadata(await withSeoLanguages(store), locale, {
     paths: path,
@@ -70,7 +80,7 @@ export async function generateMetadata({ params, searchParams }: StoreProductsPa
         ? t("categoryMetaDescription", { category: categoryName, store: store.displayName })
         : t("catalogMetaDescription", { store: store.displayName }),
     image: active?.coverImage ?? (brand?.logoUrl ? getPublicUrl(brand.logoUrl, "sellers") || null : null),
-    noindex,
+    noindex: noindex || emptyPage,
   });
 }
 

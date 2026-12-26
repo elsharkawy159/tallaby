@@ -9,6 +9,7 @@ import {
   type StoreQuery,
 } from "@/components/store-page/store-products";
 import { categoryTrail } from "@/lib/store-site/category-landing.lib";
+import { crawlRel } from "@/lib/store-seo/crawl-rel.lib";
 import { categoryMoveFilters } from "@/lib/store-site/shop-filters.lib";
 import type { StorefrontCategory } from "@/lib/storefront.server";
 import { CategoryCarousel } from "./category-carousel.client";
@@ -65,6 +66,7 @@ export async function CategoryCircles({
       >
         <Link
           href={href()}
+          rel={crawlRel(href())}
           scroll={false}
           className={s.circleLink}
           aria-current={query.category ? undefined : "true"}
@@ -81,6 +83,7 @@ export async function CategoryCircles({
           <Link
             key={category.key}
             href={href(category)}
+            rel={crawlRel(href(category))}
             scroll={false}
             className={s.circleLink}
             aria-current={activeKey === category.key ? "true" : undefined}

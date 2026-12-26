@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { ChevronLeft, ChevronRight, PackageSearch, Search } from "lucide-react";
 import { Link } from "@/i18n/navigation";
+import { crawlRel } from "@/lib/store-seo/crawl-rel.lib";
 import { cn } from "@workspace/ui/lib/utils";
 import { Input } from "@workspace/ui/components/input";
 import { Button } from "@workspace/ui/components/button";
@@ -298,6 +299,7 @@ export async function StorePagination({
 }) {
   const t = await getTranslations("pages.stores");
   const { page } = query;
+  const follow = !crawlRel(storeQueryHref(basePath, query));
   const edge =
     "flex h-10 items-center gap-1 rounded-full border bg-card px-4 text-sm font-medium transition-colors hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
@@ -310,7 +312,7 @@ export async function StorePagination({
         {page > 1 ? (
           <Link
             href={storeQueryHref(basePath, { ...query, page: page - 1 })}
-            rel="prev"
+            rel={follow ? "prev" : "prev nofollow"}
             className={edge}
           >
             <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden />
@@ -331,6 +333,7 @@ export async function StorePagination({
               <li key={p}>
                 <Link
                   href={storeQueryHref(basePath, { ...query, page: p })}
+                  rel={follow ? undefined : "nofollow"}
                   aria-current={p === page ? "page" : undefined}
                   className={cn(
                     "flex h-10 min-w-10 items-center justify-center rounded-full px-3 text-sm font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
@@ -348,7 +351,7 @@ export async function StorePagination({
         {page < totalPages ? (
           <Link
             href={storeQueryHref(basePath, { ...query, page: page + 1 })}
-            rel="next"
+            rel={follow ? "next" : "next nofollow"}
             className={edge}
           >
             <span className="hidden sm:inline">{t("nextPage")}</span>

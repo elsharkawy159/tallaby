@@ -33,9 +33,9 @@ export type CatalogPage = {
   query: StoreQuery;
 };
 
-export async function readCatalogPage({ sellerId, storeId, locale, storeDefault, storeCategory, query, pageSize, listing }: CatalogPageInput): Promise<CatalogPage> {
-  const offset = (query.page - 1) * pageSize;
-  const base = {
+/** What every read of the list shares, so the same page is the same cache entry. */
+function listFilters({ sellerId, storeId, locale, storeDefault, storeCategory, query, pageSize }: Omit<CatalogPageInput, "listing">) {
+  return {
     sellerId,
     storeId,
     storeCategory,
@@ -46,6 +46,22 @@ export async function readCatalogPage({ sellerId, storeId, locale, storeDefault,
     // Only another store language reads it (F-144a): Arabic and English keep their cache keys.
     ...(locale !== "ar" && locale !== "en" && storeDefault && { defaultLocale: storeDefault }),
   };
+}
+
+/**
+ * Whether a plain listing address (no search or filters) is past its last
+ * page: it shows no products, so search engines must not index it. Reads the
+ * cached first page the page itself reads. False for an empty or failed list.
+ */
+export async function isPastLastCatalogPage({ sellerId, storeId, locale, storeDefault, storeCategory, query, pageSize }: Omit<CatalogPageInput, "listing">): Promise<boolean> {
+  if (query.page <= 1 || query.search || query.filters) return false;
+  const { totalCount } = await getProducts({ ...listFilters({ sellerId, storeId, locale, storeDefault, storeCategory, query, pageSize }), sellerBrandId: query.brand, searchQuery: query.search, offset: 0 });
+  return totalCount > 0 && query.page > Math.ceil(totalCount / pageSize);
+}
+
+export async function readCatalogPage({ sellerId, storeId, locale, storeDefault, storeCategory, query, pageSize, listing }: CatalogPageInput): Promise<CatalogPage> {
+  const offset = (query.page - 1) * pageSize;
+  const base = listFilters({ sellerId, storeId, locale, storeDefault, storeCategory, query, pageSize });
 
   if (query.filters) {
     const { ids, applied } = await (listing ?? loadShopListing({
