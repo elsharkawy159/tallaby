@@ -3269,6 +3269,17 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-12-26 — F-165, F-170, F-173 Category page texts, where a manual order came from, search by SKU (EasyOrders list; migration 0221 not applied; not deployed)
+
+- **F-165:** a category has its own description, search title and search description, per language (`seller_product_categories.page_text`, `0221`), in its edit window. The description shows on the category's first page only. Each language shows only on its own pages; empty ones keep the default texts.
+- **F-170:** an optional "Came from" on Create order, in `metadata.manualOrder.cameFrom`: order panel, list filter (once an order has one), Excel column, and a split under Manual orders in Sales by source.
+- **F-173:** store search also matches a product's and its options' SKU from the start, ignoring case, spaces and dashes; with no digit, only the whole code. The code under the price is one switch per store (`settings.showSku`), not per product. tallaby.com search is unchanged.
+- **Speed:** on 40,000 products and 200,000 options (local), a 1,000-product store's search takes 43 ms, 62 ms before; the `OFFSET 0` in `matchesSku` matters (533 ms without it).
+- **Checks:** unit tests, and the new SQL against a local Postgres; the orders list integration suite runs again. An independent review found two problems in F-173, both fixed.
+- **Not checked:** a browser (needs a signed-in seller, and `0221` on that database).
+- **Known:** the header suggestions don't put an exact code first; two tabs editing one category's texts, the last save wins; the classic home (no builder site) shows the description but not the search texts.
+- **Left:** `0221` on production before the deploy (owner), then changelog entries.
+
 ### 2026-12-26 — F-148h Theme files as a ZIP: download, edit, upload (owner request; no migration; not deployed)
 
 - **Built:** Code Editor › Theme files. Download ZIP gives the draft as files; Upload ZIP checks a package, lists what it changes, what it skips and every problem with its line, then puts it into the draft on a second press. Undo in the message, and later in the template gallery. Works between stores, and a plain folder of `.liquid` files is enough.

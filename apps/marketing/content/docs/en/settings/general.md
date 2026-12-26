@@ -41,9 +41,9 @@ Choose where filters show on your products page, or turn them off. See [Products
 
 ## Product code (SKU)
 
-Turn on **Show the product code (SKU)** to show each product's code under its price. When a shopper chooses an option with its own code, that code shows instead.
+Turn on **Show the product code (SKU)** to show each product's code under its price. When a shopper chooses an option with its own code, that code shows instead. Codes Tallaby made because you left the field empty don't show.
 
-Shoppers can search your store by code, even when it's hidden. They type the start of the code, at least 3 characters, with or without dashes and spaces: `BP 12` finds `BP-1234`.
+Shoppers can search your store by code, even when it's hidden. They type the start of the code, at least 3 characters, with or without dashes and spaces: `BP 12` finds `BP-1234`. A search with no numbers must be the whole code.
 
 ## What next
 

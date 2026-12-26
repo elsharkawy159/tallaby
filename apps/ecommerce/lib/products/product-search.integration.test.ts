@@ -37,6 +37,7 @@ describe.skipIf(!TEST_DATABASE_URL)("store search (integration)", { timeout: 60_
       if (n === 0) {
         await product("Brake pad", "BP-1234");
         await product("Oil filter", "SKU-512345-A1B2C3", ["OF.77/S", "OF.77/L"]);
+        await product("Belt", "BT-٥٦٧٨");
         await product("Mug SKU-less", "mug_100%");
       } else await product("Other store pad", "BP-1234");
     }
@@ -56,6 +57,10 @@ describe.skipIf(!TEST_DATABASE_URL)("store search (integration)", { timeout: 60_
 
   it("finds a product by its code, however it is typed, and never another store's", async () => {
     for (const typed of ["BP-1234", "bp 12", "BP-١٢٣٤"]) expect(await find(typed), typed).toEqual(["Brake pad"]);
+  });
+
+  it("finds a code the seller saved with Arabic digits", async () => {
+    for (const typed of ["BT-٥٦٧٨", "bt5678"]) expect(await find(typed), typed).toEqual(["Belt"]);
   });
 
   it("finds a product by one of its options' codes", async () => {

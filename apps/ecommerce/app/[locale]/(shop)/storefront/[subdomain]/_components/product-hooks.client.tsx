@@ -27,6 +27,7 @@ import { storefrontPreorder } from "@workspace/lib/products/preorder";
 import { parseProductVideos } from "@workspace/lib/products/product-videos";
 import { buyButtonLabel, buysWithoutCart, countdownDeadline, parseProductPageOptions, shownStock } from "@workspace/lib/products/page-options";
 import { DealCountdown } from "@/components/storefront/deal-countdown.client";
+import { isMadeSku } from "@/lib/products/sku-search.lib";
 import { cn } from "@/lib/utils";
 import { StoreVariantPicker } from "./store-variant-picker.client";
 import { StorePieceChoices } from "./store-piece-choices.client";
@@ -117,8 +118,8 @@ export function StoreProductPrice({ showDiscount, showCountdown }: { showDiscoun
       locale={locale}
     />
   );
-  // The chosen option's code, else the product's (F-173).
-  const sku = showSku ? variant?.sku?.trim() || product.sku?.trim() : null;
+  // The chosen option's code, else the product's (F-173); never one Tallaby made.
+  const sku = showSku ? [variant?.sku, product.sku].map((code) => code?.trim()).find((code) => code && !isMadeSku(code)) : null;
   if (!ownCountdown && !sku) return block;
   return (
     <div className="grid gap-4">

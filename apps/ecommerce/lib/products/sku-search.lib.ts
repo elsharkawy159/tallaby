@@ -9,6 +9,9 @@ export type SkuSearch = { key: string; whole: boolean };
 
 const MIN_LENGTH = 3;
 
+/** A code Tallaby made because the seller left it empty ("SKU-512345-A1B2C3"): it means nothing to a shopper. */
+export const isMadeSku = (sku: string) => /^SKU-\d{6}-[A-Z0-9]{1,6}$/.test(sku);
+
 /** What to look for in `skuKeySql`, or null when the search can't be a code. */
 export function skuSearch(text: string): SkuSearch | null {
   const key = text

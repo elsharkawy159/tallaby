@@ -126,8 +126,8 @@ export function notAStoreCopy() {
 
 type SkuColumn = typeof products.sku | ReturnType<typeof sql>;
 
-/** A code as `skuSearch` compares it: no case, spaces or separators. */
-const skuKeySql = (sku: SkuColumn) => sql`regexp_replace(lower(${sku}), '[ _./-]', '', 'g')`;
+/** A code as `skuSearch` compares it: Latin digits, no case, spaces or separators. */
+const skuKeySql = (sku: SkuColumn) => sql`regexp_replace(translate(lower(${sku}), '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹', '01234567890123456789'), '[ _./-]', '', 'g')`;
 
 /**
  * The product's own code or one of its options' (F-173); see `skuSearch` for what matches.
