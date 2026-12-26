@@ -205,6 +205,8 @@ This is for the voice only. Text on screen keeps the dashboard's own words (for 
 > خمسة: اكتِب السِّعر، واضغَط نَشر.
 > وكده مُنتَجَك بقى مَعروض في مَتجَرَك.
 
+**The voice bank (2026-12-26).** The ElevenLabs subscription ended on 2026-12-27, so 88 voiceovers were recorded first, two takes each, in [`_voice-bank/`](_voice-bank/README.md): every topic below marked "voice ready", and 19 for marketing videos. Start a video from its take: `beats()` in `_kit/voice-timing.mjs` turns it into step times. If a page has changed so much that its script is wrong, the video waits for a new subscription; never patch a take or switch voice. (Two takes instead of one was a one-time exception, because nothing could be recorded again.)
+
 ### 5.2 Sound effects
 
 - One fixed set of sounds, generated once into `_kit/sfx/` and reused by every video, so all tutorials sound the same:
@@ -351,13 +353,13 @@ The paths come from the dashboard routes in `apps/dashboard/app/[locale]/(main)`
 | T-02 | Add a product with AI                       | `/stores/[storeId]/products/add` (AI card)      | Choose "with AI" → add photos → the fields fill in Arabic and English → review → publish                             | ready (owner listened and approved 2026-11-18; page still needs a check on production before upload)                             |
 | T-03 | Add products from a file                    | `/stores/[storeId]/products/add/from-file`      | Upload the file → check the rows → import → the products list                                                        | ready (owner listened and approved 2026-11-18; page still needs a check on production before upload)                             |
 | T-51 | Add a product from a link                   | `/stores/[storeId]/products/add` (link option)  | Choose "from a link" → paste the product's link → the fields and photos fill in → review → publish                   | ready (owner listened and approved 2026-11-18; page still needs a check on production before upload)                             |
-| T-04 | Choose your store's template                | `/stores/[storeId]/website/templates`           | Open Templates → preview one → «استخدام القالب» → confirm (goes to the drafts)                                       | ready (owner listened and approved 2026-11-18; page still needs a check on production before upload)                             |
+| T-04 | Choose your store's template                | `/stores/[storeId]/website/templates`           | Open Templates → preview one → «استخدام القالب» → confirm (goes to the drafts)                                       | outdated 2026-12-26 («القالب» is now «الثيم»; new voice ready) |
 | T-05 | Edit your website and publish               | `/stores/[storeId]/website`                     | Open the editor → tap the title, «تعديل» → type → pick a photo from the library → «نشر»                              | ready (owner listened and approved 2026-11-18; page still needs a check on production before upload)                             |
 | T-06 | Set your shipping prices                    | `/stores/[storeId]/shipping`                    | Add a delivery area → name it → pick governorates → set the price and save                                           | ready (owner listened and approved 2026-11-18; page still needs a check on production before upload)                             |
 | T-07 | Choose your payment methods                 | `/stores/[storeId]/settings/payments`           | «إعداد» on a method → its receiving details → holder name → «حفظ وتفعيل»                                             | ready (owner listened and approved 2026-11-18; page still needs a check on production before upload)                             |
-| T-08 | Top up your wallet                          | `/wallet` (Kashier returns to `/wallet/top-up`) | «شحن المحفظة» → pick an amount in $ → pay with Kashier → back to the wallet                                          | ready (owner listened and approved 2026-11-18; page still needs a check on production before upload)                             |
+| T-08 | Top up your wallet                          | `/wallet` (Kashier returns to `/wallet/top-up`) | «شحن المحفظة» → pick an amount in $ → pay with Kashier → back to the wallet                                          | outdated on YouTube (shows the wallet in $); second version in EGP built and previewed, not rendered yet (the computer ran low on memory) |
 | T-09 | Follow and confirm an order                 | `/orders`                                       | Open a new order → review it → «تأكيد الطلب» → «خرج للتوصيل»                                                         | ready (owner listened and approved 2026-11-18; page still needs a check on production before upload)                             |
-| T-10 | Connect an AI assistant to your store (MCP) | `/stores/[storeId]/apps` › AI assistants        | Open the app → copy the link → approve the connection → ask the assistant to add a product                           | todo                                                                                                                             |
+| T-10 | Connect an AI assistant to your store (MCP) | `/stores/[storeId]/apps` › AI assistants        | Open the app → copy the link → approve the connection → ask the assistant to add a product                           | voice ready; waits for F-29 |
 
 ### Wave 2 — products and stock
 
@@ -377,58 +379,103 @@ The paths come from the dashboard routes in `apps/dashboard/app/[locale]/(main)`
 | ID   | Video (the task)                 | Dashboard path                          | Steps to show                                                  | Status |
 | ---- | -------------------------------- | --------------------------------------- | -------------------------------------------------------------- | ------ |
 | T-18 | Add an order by hand             | `/orders/new`                           | Choose products → customer details → create → send the link    | draft (made 2026-11-18; not listened to yet)   |
-| T-19 | Win back unfinished orders       | `/orders/missed`                        | Open a missed order → contact on WhatsApp → mark contacted     | todo   |
-| T-20 | Your customers list              | `/orders/customers`                     | Open a customer → add a note and a tag                         | todo   |
-| T-21 | Block fake orders                | `/stores/[storeId]/settings/protection` | Turn protection on → block a phone number                      | todo   |
-| T-22 | Ship with your Bosta account     | `/stores/[storeId]/apps` › Bosta        | Connect the account → ship an order → print the label          | todo   |
-| T-23 | Add your own delivery riders     | `/orders/riders`                        | Add a rider → assign an order                                  | todo   |
-| T-24 | Ask for a deposit on cash orders | store settings (deposit)                | Turn the deposit on → set the percent → what the customer sees | todo   |
-| T-25 | Change the checkout form         | `/stores/[storeId]/settings/checkout`   | Choose the fields → the thank-you page                         | todo   |
+| T-19 | Win back unfinished orders       | `/orders/missed`                        | Open a missed order → contact on WhatsApp → mark contacted     | voice ready |
+| T-20 | Your customers list              | `/orders/customers`                     | Open a customer → add a note and a tag                         | voice ready |
+| T-21 | Block fake orders                | `/stores/[storeId]/settings/protection` | Turn protection on → block a phone number                      | draft (made 2026-12-26; not listened to yet) |
+| T-22 | Ship with your Bosta account     | `/stores/[storeId]/apps` › Bosta        | Connect the account → ship an order → print the label          | voice ready |
+| T-23 | Add your own delivery riders     | `/orders/riders`                        | Add a rider → assign an order                                  | voice ready |
+| T-24 | Ask for a deposit on cash orders | store settings (deposit)                | Turn the deposit on → set the percent → what the customer sees | voice ready |
+| T-25 | Change the checkout form         | `/stores/[storeId]/settings/checkout`   | Choose the fields → the thank-you page                         | voice ready |
 
 ### Wave 4 — marketing
 
 | ID   | Video (the task)                   | Dashboard path                           | Steps to show                                                    | Status |
 | ---- | ---------------------------------- | ---------------------------------------- | ---------------------------------------------------------------- | ------ |
-| T-26 | Create a discount coupon           | `/coupons`                               | New coupon → code and value → the customer uses it               | todo   |
-| T-27 | Show a coupon pop-up in your store | `/coupons` (pop-up settings)             | Choose when it appears → the countdown → the pop-up on the store | todo   |
-| T-28 | Automatic discounts                | `/marketing/discounts`                   | New rule → condition and discount → it applies in the cart       | todo   |
-| T-29 | Send an email campaign             | `/marketing/emails`                      | New campaign → write → choose customers → send                   | todo   |
-| T-30 | Show recent sales in your store    | `/stores/[storeId]/settings/sales-popup` | Turn it on → choose the timing → the pop-up on the store         | todo   |
-| T-31 | Connect Meta Pixel                 | `/stores/[storeId]/apps` › Meta Pixel    | Open the app → paste the ID → connected                          | todo   |
-| T-32 | Product catalog for ads            | `/marketing/catalog`                     | Copy the feed link → where to paste it                           | todo   |
-| T-33 | Reviews and customer questions     | `/reviews`                               | Reply to a question → approve a review                           | todo   |
-| T-34 | Earn by inviting sellers           | `/earn`                                  | Copy your link → follow your earnings                            | todo   |
+| T-26 | Create a discount coupon           | `/coupons`                               | New coupon → code and value → the customer uses it               | draft (made 2026-12-26; not listened to yet) |
+| T-27 | Show a coupon pop-up in your store | `/coupons` (pop-up settings)             | Choose when it appears → the countdown → the pop-up on the store | draft (made 2026-12-26; not listened to yet) |
+| T-28 | Automatic discounts                | `/marketing/discounts`                   | New rule → condition and discount → it applies in the cart       | draft (made 2026-12-26; not listened to yet) |
+| T-29 | Send an email campaign             | `/marketing/emails`                      | New campaign → write → choose customers → send                   | voice ready |
+| T-30 | Show recent sales in your store    | `/stores/[storeId]/settings/sales-popup` | Turn it on → choose the timing → the pop-up on the store         | voice ready |
+| T-31 | Connect Meta Pixel                 | `/stores/[storeId]/apps` › Meta Pixel    | Open the app → paste the ID → connected                          | voice ready |
+| T-32 | Product catalog for ads            | `/marketing/catalog`                     | Copy the feed link → where to paste it                           | voice ready |
+| T-33 | Reviews and customer questions     | `/reviews`                               | Reply to a question → approve a review                           | voice ready |
+| T-34 | Earn by inviting sellers           | `/earn`                                  | Copy your link → follow your earnings                            | voice ready |
 
 ### Wave 5 — website
 
 | ID   | Video (the task)                  | Dashboard path                                  | Steps to show                                               | Status |
 | ---- | --------------------------------- | ----------------------------------------------- | ----------------------------------------------------------- | ------ |
-| T-35 | Your brand colours and fonts      | `/stores/[storeId]/website/design`              | Change the main colour → the font → the whole store changes | todo   |
-| T-36 | Add a page                        | `/stores/[storeId]/website/pages`               | New page → add a section → publish                          | todo   |
-| T-37 | Connect your own domain           | `/stores/[storeId]/website/domain`              | Add the domain → the DNS records → connected                | todo   |
-| T-38 | Help Google find your store (SEO) | `/stores/[storeId]/website/seo`                 | Title and description → keywords → save                     | todo   |
-| T-39 | Write a blog post                 | `/stores/[storeId]/website/blog/new`            | Title and text → photo → publish                            | todo   |
-| T-40 | Forms and their replies           | `/stores/[storeId]/website/forms`               | Create a form → add it to a page → read the replies         | todo   |
-| T-41 | Your photo library                | `/stores/[storeId]/website/media`               | Upload → use a photo in the editor                          | todo   |
-| T-42 | Social media links                | `/stores/[storeId]/website/social`              | Add the links → they show in the footer                     | todo   |
-| T-43 | Your store as an app              | `/stores/[storeId]/settings/app`                | Set the name and icon → the install button on the store     | todo   |
+| T-35 | Your brand colours and fonts      | `/stores/[storeId]/website/design`              | Change the main colour → the font → the whole store changes | voice ready |
+| T-36 | Add a page                        | `/stores/[storeId]/website/pages`               | New page → add a section → publish                          | voice ready |
+| T-37 | Connect your own domain           | `/stores/[storeId]/website/domain`              | Add the domain → the DNS records → connected                | voice ready |
+| T-38 | Help Google find your store (SEO) | `/stores/[storeId]/website/seo`                 | Title and description → keywords → save                     | voice ready |
+| T-39 | Write a blog post                 | `/stores/[storeId]/website/blog/new`            | Title and text → photo → publish                            | voice ready |
+| T-40 | Forms and their replies           | `/stores/[storeId]/website/forms`               | Create a form → add it to a page → read the replies         | voice ready |
+| T-41 | Your photo library                | `/stores/[storeId]/website/media`               | Upload → use a photo in the editor                          | voice ready |
+| T-42 | Social media links                | `/stores/[storeId]/website/social`              | Add the links → they show in the footer                     | voice ready |
+| T-43 | Your store as an app              | `/stores/[storeId]/settings/app`                | Set the name and icon → the install button on the store     | voice ready |
 | T-44 | Request a custom theme            | `/stores/[storeId]/website/templates` (request) | Describe the design → add photos → send                     | todo   |
 
 ### Wave 6 — account and money
 
 | ID   | Video (the task)           | Dashboard path                               | Steps to show                                     | Status |
 | ---- | -------------------------- | -------------------------------------------- | ------------------------------------------------- | ------ |
-| T-45 | Open another store         | `/stores`                                    | New store → name and link → switch between stores | todo   |
+| T-45 | Open another store         | `/stores`                                    | New store → name and link → switch between stores | voice ready |
 | T-46 | Build a store with AI      | `/ai-builder`                                | Describe the store → the builder works → publish  | todo   |
-| T-47 | Your plan and usage        | `/settings/plan`                             | Read the plan → usage → upgrade                   | todo   |
-| T-48 | Reports                    | `/reports`                                   | Choose the period → read sales and best sellers   | todo   |
-| T-49 | Store visits               | `/stores/[storeId]/analytics`                | Open Analytics → read the visits                  | todo   |
-| T-50 | Order alerts on your phone | dashboard header (install and notifications) | Install the dashboard as an app → turn alerts on  | todo   |
+| T-47 | Your plan and usage        | `/settings/plan`                             | Read the plan → usage → upgrade                   | voice ready |
+| T-48 | Reports                    | `/reports`                                   | Choose the period → read sales and best sellers   | voice ready |
+| T-49 | Store visits               | `/stores/[storeId]/analytics`                | Open Analytics → read the visits                  | voice ready |
+| T-50 | Order alerts on your phone | dashboard header (install and notifications) | Install the dashboard as an app → turn alerts on  | voice ready |
+
+### Wave 7 — features added since November (scripts written from the live help pages, 2026-12-26)
+
+The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). Before filming, check that the feature is on production.
+
+| ID   | Video (the task) | Where | Status |
+| ---- | ---------------- | ----- | ------ |
+| T-53 | Pre-order | product form › المخزون والأنواع | voice ready |
+| T-54 | Sell a digital product | product form (منتج رقمي) | voice ready |
+| T-55 | Brands | `/stores/[storeId]/products/brands` | voice ready |
+| T-56 | Change many prices at once | `/stores/[storeId]/products` (تعديل المحدد) | voice ready |
+| T-57 | Offer before leaving (Downsell) | `/stores/[storeId]/apps` › Downsell | voice ready |
+| T-58 | Product bundle | product edit page › حزمة منتجات | voice ready |
+| T-59 | Free shipping | `/stores/[storeId]/settings/delivery` | voice ready |
+| T-60 | Minimum order | `/stores/[storeId]/settings/checkout` | voice ready |
+| T-61 | Share a catalog on WhatsApp | `/stores/[storeId]/marketing/catalog` | voice ready |
+| T-62 | QR code | `/stores/[storeId]/apps` › QR | voice ready |
+| T-63 | WhatsApp button | `/stores/[storeId]/apps` › زر واتساب | voice ready |
+| T-64 | Round prices | `/stores/[storeId]/apps` › تقريب الأسعار | voice ready |
+| T-65 | Order updates on WhatsApp | `/stores/[storeId]/apps` › إشعارات الطلب | voice ready |
+| T-66 | Orders in Google Sheets | `/stores/[storeId]/apps` › Google Sheets | voice ready |
+| T-67 | Add your team | `/stores/[storeId]/settings/staff` | voice ready |
+| T-68 | Store policies | `/stores/[storeId]/settings/policies` | voice ready |
+| T-69 | Show products on Tallaby Souq | `/stores/[storeId]/settings/souq` | voice ready |
+| T-70 | Tallaby Pay | `/stores/[storeId]/settings/payments` | voice ready |
+| T-71 | Ship with Egypt Post | `/stores/[storeId]/apps` › وصّلها | voice ready |
+| T-72 | Track deliveries | `/stores/[storeId]/orders/delivery` | voice ready |
+| T-73 | Record a return | `/stores/[storeId]/orders` | voice ready |
+| T-74 | Shipping price rules | `/stores/[storeId]/settings/delivery` | voice ready |
+| T-75 | Edit your store with AI | `/stores/[storeId]/editor` | voice ready |
+| T-76 | Arrange your menu | `/stores/[storeId]/website/pages` | voice ready |
+| T-77 | Go back to an older version | `/stores/[storeId]/editor` › سجل النسخ | voice ready |
+| T-78 | Arabic and English | `/stores/[storeId]/settings` › اللغات | voice ready |
+| T-79 | A product on Google | product form › الترويج والظهور في البحث | voice ready |
+| T-80 | Create your store | `/signup` | voice ready |
+| T-81 | Design the product page | `/stores/[storeId]/editor` | voice ready |
+| T-82 | The phone version | `/stores/[storeId]/editor` | voice ready |
+| T-83 | Newsletter subscribers | `/stores/[storeId]/subscribers` | voice ready |
+| T-84 | Shoppable photo | `/stores/[storeId]/editor` | voice ready |
+| T-85 | Connect a card gateway | `/stores/[storeId]/settings/payments` | voice ready |
+| T-86 | Google Search Console | `/stores/[storeId]/settings/tracking` | voice ready |
+| T-87 | Update products with Excel | `/stores/[storeId]/products` | voice ready |
+| T-88 | Print and export orders | `/stores/[storeId]/orders` | voice ready |
 
 ## 12. Log
 
 | Date       | ID                | What happened                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ---------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-26 | T-08, T-21, T-26, T-27, T-28 | T-21, T-26, T-27, T-28 rendered; T-08 (again, now in EGP) built and previewed, not rendered yet (the computer ran low on memory). Built with the kit and voice-bank takes; not listened to, not checked on production, not uploaded. Kit brought up to today's phone dashboard: header without search or wallet, bottom nav, «المزيد» sheet, white toast, sheets, settings pages (`_kit/dashboard/parts.mjs`) |
+| 2026-12-26 | — | Voice bank: 88 topics, two takes each, before the ElevenLabs subscription ended (36 new topics, wave 7). T-04 and T-08 marked outdated |
 | 2026-11-17 | —                 | File created; 50 topics listed from the dashboard routes; no video made yet                                                                                                                                                                                                                                                                                                                                                   |
 | 2026-11-17 | T-01              | Pilot rendered without a voice; sounds made simpler and quieter (owner)                                                                                                                                                                                                                                                                                                                                                       |
 | 2026-11-17 | —                 | Voiceover plan added (§5.1): owner chose the Hanafi voice from nine test takes; the pilot does not have the voice yet                                                                                                                                                                                                                                                                                                         |

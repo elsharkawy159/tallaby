@@ -11,7 +11,10 @@ Everything every Tallaby tutorial video shares. The rules are in [`../TUTORIALS.
 | `build.mjs` | Builds a video's HyperFrames project from its script and page, places the sounds, and cuts and places the voiceover |
 | `finish.mjs` | Turns the render into `video.mp4`, `poster.jpg` and review stills, and checks the format and loudness |
 | `dashboard/dashboard.css` | The seller dashboard's look at phone width (tokens, top bar, buttons, fields, section card, switch, toast), copied from `apps/dashboard` |
-| `dashboard/topbar.html` | The dashboard's top bar on a phone |
+| `dashboard/topbar.html`, `dashboard/bottomnav.html` | The dashboard's top bar and bottom navigation on a phone (`<!-- @kit bottomnav -->`) |
+| `dashboard/parts.mjs` | Ready-made pages and pieces as HTML strings (section card, fields, settings page head, «المزيد» sheet, save bar) for a `work/screen.mjs` that writes `screen.html`. T-21 and T-28 use it |
+| `voice-timing.mjs` | `beats()`: a video's step times and voice block from a take of `../_voice-bank/` |
+| `voice-bank.mjs` | Downloads finished ElevenLabs takes into `../_voice-bank/` and cuts them at their pauses |
 | `sfx/` | The five sounds (`pop`, `tap`, `key`, `whoosh`, `success`) and `make_sfx.py`, which makes them |
 | `fonts/` | Noto Kufi Arabic and Montserrat |
 | `logo/` | The real logo files: `logo-white.png` (on teal), `logo-word.png`, `logo-mark.png` |
