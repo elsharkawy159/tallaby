@@ -3320,6 +3320,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Copy:** says only what the platform does with a file (paid in advance, link by email, the link expires). No lifetime access, certificate or refund; a test holds it.
 - **Checked:** the template tests, and `liquid-template-preview.mjs` at 360 to 1920 px in Arabic and English. Not tried on a real store.
 - **Found, not changed:** the kit header's drop-down links and the footer's store name are under 44 px high, on every kit theme.
+- **Card screenshots and share images** are in the repo (`template-previews/`, `theme-share/`), shot from local previews. The themes site ignores them until the release; shoot them again then with `template-shots.mjs`, which also writes the manifest.
 - **To release (F-163d):** upload the pictures (no upsert), then the steps of `references/landing-pages.md` §6.5 and `references/niches.md` "Adding a niche"; drop `released: false` in `digital-stores.test.ts` and `digital-landings.test.ts`.
 
 ### 2026-12-26 — F-157 Kotshena, a theme for digital products (owner request; no migration; not deployed)

@@ -29,7 +29,8 @@ function localFonts(out: string, names: (string | null | undefined)[]) {
   const found = new Set<string>();
   for (const file of existsSync(chunks) ? readdirSync(chunks).filter(name => name.endsWith(".css")) : []) {
     const css = readFileSync(path.join(chunks, file), "utf8");
-    for (const [face, family] of css.matchAll(/@font-face\{font-family:([^;]+);[^}]+\}/g)) {
+    for (const [face, name] of css.matchAll(/@font-face\{font-family:([^;]+);[^}]+\}/g)) {
+      const family = name?.replaceAll('"', ""); // a name with a digit is quoted
       if (!family || !families.has(family)) continue;
       const src = face.match(/url\(\.\.\/media\/([\w.-]+\.woff2)\)/);
       if (!src?.[1]) continue;
