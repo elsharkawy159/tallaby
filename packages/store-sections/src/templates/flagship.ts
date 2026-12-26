@@ -16,6 +16,7 @@ import { HADIYYA } from "./hadiyya";
 import { HALABA } from "./halaba";
 import { HAMRA } from "./hamra";
 import { HAYTA } from "./hayta";
+import { JADILA } from "./jadila";
 import { KHALLAT } from "./khallat";
 import { KHIZANA } from "./khizana";
 import { KURRASA } from "./kurrasa";
@@ -79,4 +80,5 @@ export const FLAGSHIP_THEMES: readonly FlagshipTheme[] = [
   { theme: MUKHAYYAM, niche: "outdoor-camping", replaces: "basecamp" },
   { theme: MOTOR, niche: "motorcycle", replaces: "moto" },
   { theme: KURRASA, niche: "school-supplies", replaces: "kids-bold" },
+  { theme: JADILA, niche: "haircare", replaces: "botanica" },
 ];
