@@ -27,6 +27,7 @@ import { SIKKA } from "./sikka";
 import { SUKKAR } from "./sukkar";
 import { TAAQA } from "./taaqa";
 import type { TemplateDefinition } from "./types";
+import { ZIRR } from "./zirr";
 
 export type FlagshipTheme = {
   theme: TemplateDefinition;
@@ -59,4 +60,5 @@ export const FLAGSHIP_THEMES: readonly FlagshipTheme[] = [
   { theme: GHURFA, niche: "furniture", replaces: "furniture-luxe" },
   { theme: RAFF, niche: "books", replaces: "hekaya" },
   { theme: NAKHLA, niche: "dates-nuts", replaces: "grocery-luxe" },
+  { theme: ZIRR, niche: "menswear", replaces: "zay" },
 ];
