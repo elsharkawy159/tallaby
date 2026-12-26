@@ -395,8 +395,8 @@ The paths come from the dashboard routes in `apps/dashboard/app/[locale]/(main)`
 | T-27 | Show a coupon pop-up in your store | `/coupons` (pop-up settings)             | Choose when it appears → the countdown → the pop-up on the store | draft (made 2026-12-26; not listened to yet) |
 | T-28 | Automatic discounts                | `/marketing/discounts`                   | New rule → condition and discount → it applies in the cart       | draft (made 2026-12-26; not listened to yet) |
 | T-29 | Send an email campaign             | `/marketing/emails`                      | New campaign → write → choose customers → send                   | voice ready |
-| T-30 | Show recent sales in your store    | `/stores/[storeId]/settings/sales-popup` | Turn it on → choose the timing → the pop-up on the store         | voice ready |
-| T-31 | Connect Meta Pixel                 | `/stores/[storeId]/apps` › Meta Pixel    | Open the app → paste the ID → connected                          | voice ready |
+| T-30 | Show recent sales in your store    | `/stores/[storeId]/settings/sales-popup` | Turn it on → choose the timing → the pop-up on the store         | draft (made 2026-12-26; not listened to yet) |
+| T-31 | Connect Meta Pixel                 | `/stores/[storeId]/apps` › Meta Pixel    | Open the app → paste the ID → connected                          | draft (made 2026-12-26; not listened to yet) |
 | T-32 | Product catalog for ads            | `/marketing/catalog`                     | Copy the feed link → where to paste it                           | voice ready |
 | T-33 | Reviews and customer questions     | `/reviews`                               | Reply to a question → approve a review                           | voice ready |
 | T-34 | Earn by inviting sellers           | `/earn`                                  | Copy your link → follow your earnings                            | voice ready |
@@ -439,8 +439,8 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | T-56 | Change many prices at once | `/stores/[storeId]/products` (تعديل المحدد) | voice ready |
 | T-57 | Offer before leaving (Downsell) | `/stores/[storeId]/apps` › Downsell | voice ready |
 | T-58 | Product bundle | product edit page › حزمة منتجات | voice ready |
-| T-59 | Free shipping | `/stores/[storeId]/settings/delivery` | voice ready |
-| T-60 | Minimum order | `/stores/[storeId]/settings/checkout` | voice ready |
+| T-59 | Free shipping | `/stores/[storeId]/settings/delivery` | draft (made 2026-12-26; not listened to yet) |
+| T-60 | Minimum order | `/stores/[storeId]/settings/checkout` | draft (made 2026-12-26; not listened to yet) |
 | T-61 | Share a catalog on WhatsApp | `/stores/[storeId]/marketing/catalog` | voice ready |
 | T-62 | QR code | `/stores/[storeId]/apps` › QR | voice ready |
 | T-63 | WhatsApp button | `/stores/[storeId]/apps` › زر واتساب | voice ready |
@@ -450,7 +450,7 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | T-67 | Add your team | `/stores/[storeId]/settings/staff` | draft (made 2026-12-26; not listened to yet) |
 | T-68 | Store policies | `/stores/[storeId]/settings/policies` | draft (made 2026-12-26; not listened to yet) |
 | T-69 | Show products on Tallaby Souq | `/stores/[storeId]/settings/souq` | voice ready |
-| T-70 | Tallaby Pay | `/stores/[storeId]/settings/payments` | voice ready |
+| T-70 | Tallaby Pay | `/stores/[storeId]/settings/payments` | draft (made 2026-12-26; not listened to yet) |
 | T-71 | Ship with Egypt Post | `/stores/[storeId]/apps` › وصّلها | voice ready |
 | T-72 | Track deliveries | `/stores/[storeId]/orders/delivery` | voice ready |
 | T-73 | Record a return | `/stores/[storeId]/orders` | voice ready |
@@ -489,3 +489,4 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | 2026-12-26 | T-04, T-08, T-24, T-67 | Rendered (T-04 and T-08 are second versions). Made by subagents with `_kit/SUBAGENT-BRIEF.md`; frames reviewed, voices not listened to |
 | 2026-12-26 | T-22, T-23, T-31, T-35, T-36, T-39, T-60, T-70, T-72, T-85, T-86 | All unbuilt scripts checked against the dashboard code; one or two sentences re-recorded and spliced in for these 11 (`take-1-fixed.mp3`, `_kit/voice-splice.mjs`), not listened to yet |
 | 2026-12-26 | T-25, T-38, T-42, T-68 | Rendered (settings pages); frames reviewed, voices not listened to. T-37's wrong button name re-recorded and spliced in |
+| 2026-12-26 | T-30, T-31, T-59, T-60, T-70 | Rendered; frames reviewed, voices not listened to. T-30 shows nothing in a store until it has 3 recent orders (said in the description) |
