@@ -166,7 +166,7 @@ export function FileDropCard({ busy, reading, error, onPick }: { busy: boolean; 
 
 // ── The summary ─────────────────────────────────────────────────────────────
 
-export function SummaryCard({ view, busy, onBuild }: { view: BuilderView; busy: boolean; onBuild: () => void }) {
+export function SummaryCard({ view, busy, onChangeDesign, onBuild }: { view: BuilderView; busy: boolean; onChangeDesign: () => void; onBuild: () => void }) {
   const t = useTranslations("aiBuilder");
   const locale = useLocale();
   const { state } = view;
@@ -224,10 +224,18 @@ export function SummaryCard({ view, busy, onBuild }: { view: BuilderView; busy: 
         ))}
       </dl>
       <p className="text-[12.5px] leading-[1.7] text-(--s-subtle)">{t("ws.summary.consent")}</p>
-      <SellerButton className="self-start max-[480px]:w-full" disabled={busy} onClick={onBuild}>
-        {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}
-        {t("v2.buildAndPublish")}
-      </SellerButton>
+      <div className="flex flex-wrap items-center gap-2">
+        <SellerButton className="max-[480px]:w-full" disabled={busy} onClick={onBuild}>
+          {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}
+          {t("v2.buildAndPublish")}
+        </SellerButton>
+        {state.flow === "v2" && (
+          <SellerButton variant="outline" className="max-[480px]:w-full" disabled={busy} onClick={onChangeDesign}>
+            <Palette aria-hidden />
+            {t("ws.summary.changeDesign")}
+          </SellerButton>
+        )}
+      </div>
     </Card>
   );
 }

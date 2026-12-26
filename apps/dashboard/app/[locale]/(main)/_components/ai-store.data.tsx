@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { SellerButton, SellerCard } from "@/components/seller-ui";
 import { Link } from "@/i18n/navigation";
 import { requireSeller } from "@/lib/auth/require-seller.server";
+import { loadStoreMoney } from "@/lib/stores/account-money.server";
 import { aiStoreHomeOn } from "../ai-builder/builder-access.server";
 import { boundStore } from "../ai-builder/builder-run.server";
 import { loadLatestBuild } from "../ai-builder/builder.store.server";
@@ -10,8 +11,8 @@ import { AiStoreComposer } from "./ai-store-composer.client";
 import type { HomeSnapshot } from "./home.queries";
 
 /**
- * "Create your store with AI" above a new seller's setup steps (ROADMAP.md
- * F-158b), for the store selected in the sidebar while it was never published.
+ * "Set up your store with AI", or by hand, above a new seller's setup steps
+ * (ROADMAP.md F-158b, F-158g), for the store selected in the sidebar while it was never published.
  * With a build already under way for it, a link back to that build instead.
  * The home only calls this for the seller's own stores (`getHomeSnapshot`).
  */
@@ -43,6 +44,8 @@ export async function AiStoreData({ snapshot }: { snapshot: HomeSnapshot }) {
     );
   }
 
+  const money = (await loadStoreMoney(sellerId))[storeId];
+  if (!money) return null;
   const { setup } = snapshot;
-  return <AiStoreComposer storeId={storeId} replacesDesign={setup.brand || (setup.template && !setup.templatePreset)} />;
+  return <AiStoreComposer storeId={storeId} currency={money.currency ?? "EGP"} replacesDesign={setup.brand || (setup.template && !setup.templatePreset)} />;
 }

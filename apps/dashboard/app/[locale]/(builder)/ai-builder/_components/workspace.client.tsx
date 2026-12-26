@@ -612,7 +612,7 @@ export function BuilderWorkspace({
           }}
         />
       )}
-      {collecting && round === "summary" && <SummaryCard view={view} busy={busy} onBuild={() => void sendAnswers({ build: { choice: "build" } })} />}
+      {collecting && round === "summary" && <SummaryCard view={view} busy={busy} onChangeDesign={() => void send({ action: "changeDesign" })} onBuild={() => void sendAnswers({ build: { choice: "build" } })} />}
       {status === "building" && <BuildProgressCard view={view} progress={progress} error={runError ? t(`errors.${runError}`) : null} onRetry={() => setRunKey((value) => value + 1)} />}
       {status === "review" &&
         (review ? (

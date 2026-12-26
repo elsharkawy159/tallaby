@@ -2117,6 +2117,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-158d · P1 · deps: F-158a** The end card lists every gap from the store health checks, with a fix for each.
 - **F-158e · P1 · deps: F-158b** Switch `ai_store_home` (off) and test sellers.
 - **F-158f · P1 · deps: F-158e, owner** Live test on 5 stores, cost logged; closes F-82l.
+- **F-158g · P1 · deps: F-158b** Two buttons above the setup steps, with AI or by hand. The AI one opens a form in the same section (logo, page link, delivery price, products from page screenshots, product links or a file), and the design is picked for the seller.
 
 ### F-162 Claude as a second AI, with a switch in Admin — P2 · Owner request 2026-12-26 · Built 2026-12-26
 
@@ -2543,6 +2544,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-26 | "check storefront performance … do all fixes for all of our themes and future stores … performance 100% on mobile and desktop"; a seller's Search Console: 5xx on two listing pages, 373 pages "Discovered, not indexed" | F-164 | Built 2026-12-26 (F-164a, b), not deployed |
 | 2026-12-26 | "I need to use my Claude api (free 100$) in Tallaby … talk about costing and if it's gonna be better and if we can make a switcher on admin project to switch anytime" | F-162 | **Built** 2026-12-26 ("work on integration and switcher"), not deployed; no migration |
 | 2026-12-26 | "create the full storefront using AI input for new users, input to be on dashboard homepage … design system and upload products and categories and shipping, with AI using (Social media profile/Logo/Description/Options) … improving our current tallaby mate to be like an agent instead of just chatbot"; then "we need to build AI agent not just chatbot … one centralized agent and reuse it where ever we need it … ensure that agent can do anything for the seller when asked" | F-158, F-159, F-160 | Approved 2026-12-26 (acts with Undo, asks on risky changes; link plus screenshots now; home first). In progress |
+| 2026-12-26 | "above 'جهّز متجرك لأول طلب' section … add a section called 'جهز متجرك بالذكاء الاصطناعي في دقائق' … opens a form on same section … logo, social media profile link, shipping price, checkbox to get products from instagram link or add products link … create unique good simple store design for him and handle everything to be ready for first order"; buttons with AI or by hand | F-158g | Built, not deployed. Products straight from an Instagram link wait for F-160 (Meta); screenshots until then |
 | 2026-12-26 | "make 5 themes for digital products and 5 landing pages" (read as landing pages for digital products) | F-163 | Built 2026-12-26, waits for the owner to release |
 | 2026-12-26 | "add the pricing plans we have on the page /wallet at the bottom … on choosing a plan … open the payment method gateway with the plan price and activate it directly after paid" | F-161 | Built 2026-12-26, not deployed |
 | 2026-12-26 | "improving our current themes UI/UX, less themes but premium better than many themes but poor. Make themes for all niches ... We need every seller to find his amazing trendy theme" (compared with themes.shopify.com and eight EasyOrders themes) | F-179 | Built 2026-12-26, waits for the picture upload |
@@ -2847,6 +2849,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-158d List of gaps at the end
 - [x] F-158e Switch and test sellers — 2026-12-26 (`ai_store_home` off; `AI_STORE_HOME_SELLERS` on the dashboard)
 - [ ] F-158f Live test
+- [x] F-158g Two ways to start, and the form — 2026-12-26, not deployed; not tried signed in
 - [x] F-162 Claude as a second AI, with a switch in Admin — 2026-12-26, not deployed
 - [x] F-159a Direct changes with Undo — 2026-12-26, not deployed
 - [x] F-159b One loop with skills on demand — 2026-12-26, not deployed; no live model run yet
@@ -3334,6 +3337,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Email:** a payment that started a plan says so, instead of "topped up" with a wrong previous balance.
 - **Deploy:** backend and dashboard together. An old backend would only fill the wallet.
 - **Checked:** 8 tests on a real Postgres (repeats, debt, fees meanwhile, two tabs, scheduled cancel, declined and wrong amounts, frozen wallet, plain top-up); the cards in a browser, Arabic and English, 360 and 1440 px, signed out. Not checked: signed in, a real payment.
+
+### 2026-12-26 — F-158g Set up with AI or by hand (owner request; no migration; not deployed; off)
+
+- **Built:** the box above the setup steps now has two buttons. "Set up with AI" opens a form in the same section; "Set up by hand" goes to the steps.
+- **Form:** what you sell, logo, colour, page link, one delivery price for all Egypt (EGP stores only), and products from page screenshots, up to 25 product links, or a file.
+- **Product links** use the link importer's own reader (`/api/fetch-product`) and become file rows (`attachFile`), so every check is the same. A price in another currency is left empty, and stock is never guessed: the seller fills both in the fix table.
+- **Design:** the first logo colour and the best-scoring template are used without asking (`autoDesign`). The summary has "Change design". Nothing is published before the seller presses "Build and publish".
+- **Instagram:** the page link is still never opened (owner, same day). Products read from screenshots have no photo, so they stay drafts until the seller adds one.
+- **Checked:** the builder on a real Postgres with the model mocked; the form in a browser with its requests mocked, Arabic and English, 360 and 1440 px, signed out. Not checked: signed in, dark mode, a real model call (F-158f).
 
 ### 2026-12-26 — F-158a–c, e Create my store from the dashboard home (owner request; no migration; not deployed; off)
 

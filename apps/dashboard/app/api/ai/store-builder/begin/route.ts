@@ -10,8 +10,8 @@ import { BUILDER_LIMITS, type BuilderChatResponse, type BuilderErrorCode } from 
 import { imageTypeOf } from "@/app/[locale]/(main)/ai-builder/builder-upload.lib";
 
 /**
- * "Create my store" on the dashboard home (ROADMAP.md F-158b): the words, link,
- * colour, logo and page screenshots in one form, read by one model call. The
+ * "Set up with AI" on the dashboard home (ROADMAP.md F-158b, F-158g): the words,
+ * link, colour, delivery price, logo and page screenshots in one form, read by one model call. The
  * store must be the session seller's own (staff can't) and never published.
  * Screenshots go to the model from memory and are not stored.
  */
@@ -42,6 +42,7 @@ const fieldsSchema = z.object({
   links: z.string().trim().max(500).default(""),
   color: hex.nullable().default(null),
   logoColors: z.array(hex).max(3).default([]),
+  shippingPrice: z.number().min(0).max(10_000).multipleOf(0.01).nullable().default(null),
   fileFollows: z.boolean().default(false),
 });
 
@@ -89,12 +90,13 @@ export async function POST(request: NextRequest) {
   try {
     const target = await buildTarget(sellerId, (await getSellerStores()).maxStores, fields.data.storeId);
     if (!target.ok) return fail(target.error);
-    const { text, links, color, logoColors, fileFollows } = fields.data;
+    const { text, links, color, logoColors, shippingPrice, fileFollows } = fields.data;
     const started = await startBuildFromHome(sellerId, target.storeId, {
       text,
       links,
       color,
       logoColors,
+      shippingPrice,
       fileFollows,
       logo: logo ?? null,
       shots: shots.filter((shot) => shot !== null && typeof shot !== "string"),

@@ -12,6 +12,7 @@ import { withCard } from "@/app/[locale]/(main)/ai-builder/builder-questions.lib
 import {
   answerCard,
   attachFile,
+  changeDesign,
   editText,
   moreTemplates,
   refreshV2,
@@ -107,6 +108,7 @@ export async function POST(request: NextRequest) {
       if (body.action === "edit") return answer(await editText(ctx, build, body.text));
       if (body.action === "answer") return body.answer.type === "text" ? answer(await editText(ctx, build, body.answer.text)) : fail("badInput");
       if (body.action === "moreTemplates") return answer(await moreTemplates(ctx, build));
+      if (body.action === "changeDesign") return answer(await changeDesign(ctx, build));
       if (body.action === "logoColors") return answer(await setLogoColors(ctx, build, body.colors));
       if (body.action === "attachFile") return answer(await attachFile(ctx, build, body));
     } else if (body.action !== "answer" && body.action !== "saveProduct" && body.action !== "removeProduct" && body.action !== "removePhoto") return fail("badInput");

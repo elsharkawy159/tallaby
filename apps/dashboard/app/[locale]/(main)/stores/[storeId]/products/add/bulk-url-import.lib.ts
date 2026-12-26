@@ -3,6 +3,7 @@ import { buildParsedImportFromScrape } from "./parse-product-import.lib";
 import type { AddProductFormData, CategoryOption } from "./add-product.schema";
 import type { SellerPricingSettings } from "@/lib/utils/product-pricing.lib";
 import type { BulkIssue, SourcePrice } from "./bulk-apply.lib";
+import type { ParsedProductImport } from "./parse-product-import.types";
 
 export type BulkItemStatus =
   | "pending"
@@ -37,14 +38,12 @@ export interface BulkScrapeContext {
 
 const FETCH_CONCURRENCY = 3;
 
-async function scrapeOneUrl (
-  url: string,
-  ctx: BulkScrapeContext
-): Promise<{
-  values: AddProductFormData
+/** One product page, read in both languages. Throws an error code (`noTitle`, `fetchDataFailed`…). */
+export async function fetchProductImport (url: string): Promise<{
+  parsed: ParsedProductImport
   title: string
-  thumbnail?: string
-  sourcePrice: SourcePrice
+  /** The page's price currency as written, when it has one. */
+  currency: string | null
 }> {
   const [resEn, resAr] = await Promise.all([
     fetch("/api/fetch-product", {
@@ -77,6 +76,20 @@ async function scrapeOneUrl (
     throw new Error("noTitle");
   }
 
+  const currency = typeof dataEn?.priceCurrency === "string" ? dataEn.priceCurrency.trim() : "";
+  return { parsed, title, currency: currency || null };
+}
+
+async function scrapeOneUrl (
+  url: string,
+  ctx: BulkScrapeContext
+): Promise<{
+  values: AddProductFormData
+  title: string
+  thumbnail?: string
+  sourcePrice: SourcePrice
+}> {
+  const { parsed, title } = await fetchProductImport(url);
   const { values } = await buildFormValuesFromImport(parsed, ctx);
   values.productUrl = url;
 

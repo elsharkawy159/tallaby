@@ -114,3 +114,6 @@ export function showSetupOnlyHome(input: { flags: SetupFlags; storeId: string | 
 export function showFirstOrderHome(input: { hasRealOrders: boolean }): boolean {
   return !input.hasRealOrders;
 }
+
+/** The setup steps on the home: "Set up by hand" (F-158g) jumps here. */
+export const SETUP_STEPS_ID = "setup-steps";

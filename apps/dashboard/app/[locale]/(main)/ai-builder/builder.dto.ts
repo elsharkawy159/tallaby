@@ -304,6 +304,8 @@ export const builderStateSchema = z.object({
   pendingQuestions: questionCardSchema.nullable().default(null),
   /** Every template key shown so far ("show 3 more" never repeats one). */
   templatesShown: z.array(z.string()).default([]),
+  /** The best design is picked in code instead of asked (the home form, F-158g). Off once the seller asks to choose. */
+  autoDesign: z.boolean().default(false),
 
   // ── Niche editions (ROADMAP F-90, plan §4.5) ───────────────────────────────
   /**
@@ -610,12 +612,16 @@ export const builderChatBodySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("edit"), text: z.string().min(1).max(BUILDER_LIMITS.textMax) }).strict(),
   /** v2: the next 3 templates by score, never one shown already. */
   z.object({ action: z.literal("moreTemplates") }).strict(),
+  /** v2: "Change design" on the summary: the seller picks one of the suggested templates (F-158g). */
+  z.object({ action: z.literal("changeDesign") }).strict(),
   /** v2: the logo's main colours, read in the browser (no model). */
   z.object({ action: z.literal("logoColors"), colors: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).max(3) }).strict(),
   /** v2: a product file the browser read with the importer's own parser (`readSheetFile`): its header and rows of text. Checked again here. */
   z
     .object({
       action: z.literal("attachFile"),
+      /** The rows came from product links the browser read (F-158g), not from a file: only the chat's wording changes. */
+      source: z.literal("links").optional(),
       headers: z.array(z.string().max(80)).max(40),
       rows: z
         .array(z.object({ row: z.number().int().min(1).max(20_000), cells: z.array(z.string().max(2000)).max(40) }).strict())

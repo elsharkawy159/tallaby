@@ -414,7 +414,7 @@ export function applyEditReading(state: BuilderState, output: BuilderEditOutput,
   if (styles.length) next = { ...next, styles: styles.slice(0, 2), styleDone: true };
   const ranked = rankIndustries(`${output.industryHint ?? ""}`);
   // A new industry: the shortlist is made again, and with it the niche (from the new hint).
-  if (industryIsConfident(ranked) && ranked[0]!.id !== next.industryId && !next.templateKey)
-    next = { ...next, industryId: ranked[0]!.id, shortlist: [], tradeHint: line(output.industryHint, 40) || next.tradeHint };
+  if (industryIsConfident(ranked) && ranked[0]!.id !== next.industryId && (!next.templateKey || next.autoDesign))
+    next = { ...next, industryId: ranked[0]!.id, templateKey: null, shortlist: [], tradeHint: line(output.industryHint, 40) || next.tradeHint };
   return next;
 }

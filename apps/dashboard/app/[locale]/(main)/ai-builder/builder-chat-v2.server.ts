@@ -108,16 +108,28 @@ export async function moreTemplates(ctx: ChatContext, build: BuildRow): Promise<
   return { view: toView({ ...build, state: next }) };
 }
 
+/** The home form asks for no design (F-158g): the best one is taken, and the summary offers to change it. */
+const withAutoDesign = (state: BuilderState): BuilderState =>
+  state.autoDesign && state.shortlist[0] && currentRound(state) === "design" ? { ...state, templateKey: state.shortlist[0] } : state;
+
+/** "Change design": the design card comes back with the same suggestions. */
+export async function changeDesign(ctx: ChatContext, build: BuildRow): Promise<ChatResult> {
+  if (!build.state.templateKey) return { view: toView(build), error: "invalidAnswer" };
+  const state = settle({ ...build.state, templateKey: null, autoDesign: false }, build.id);
+  await saveBuild(ctx.sellerId, build.id, { state });
+  return { view: toView({ ...build, state }) };
+}
+
 /** The card, the shortlist when its round comes, saved. */
-const settle = (state: BuilderState, seed: string) => withCard(withShortlistV2(state, seed));
+const settle = (state: BuilderState, seed: string) => withCard(withAutoDesign(withShortlistV2(state, seed)));
 
 // ── The file ────────────────────────────────────────────────────────────────
 
 /** The rows of a sheet the seller sent, through the mapping, as the build's compact rows. */
-function fileState(state: BuilderState, buildId: string, model: SheetModel, mapping: ColumnMapping, source: MappingSource): BuilderState {
+function fileState(state: BuilderState, buildId: string, model: SheetModel, mapping: ColumnMapping, source: MappingSource, fromLinks = false): BuilderState {
   const { rows, summary } = toFileRows(applyMapping(model, mapping), source);
   return {
-    ...withActivity(state, "v2.activity.readFile", { count: summary.kept, missingPrice: summary.missingPrice, missingStock: summary.missingStock }),
+    ...withActivity(state, fromLinks ? "v2.activity.readLinks" : "v2.activity.readFile", { count: summary.kept, missingPrice: summary.missingPrice, missingStock: summary.missingStock }),
     fileRows: rows,
     fileSummary: summary,
     fileReviewed: false,
@@ -258,7 +270,9 @@ export type HomeInput = {
   logo: IntakePhoto | null;
   logoColors: string[];
   shots: IntakePhoto[];
-  /** The browser sends a product file right after (`attachFile`). */
+  /** One delivery price for all Egypt, in pounds. Null: asked later. */
+  shippingPrice: number | null;
+  /** The browser sends a product file, or the products it read from links, right after (`attachFile`). */
   fileFollows: boolean;
 };
 
@@ -282,9 +296,13 @@ export async function startBuildFromHome(sellerId: string, target: string | null
       ...known,
       flow: "v2",
       about: input.text || null,
-      primaryColor: input.color,
-      colorDone: Boolean(input.color),
+      // The form asks for everything once (F-158g): the look comes from the logo and the trade, not from more questions.
+      primaryColor: input.color ?? input.logoColors[0] ?? null,
+      colorDone: true,
+      styleDone: true,
+      autoDesign: true,
       logoColors: input.logoColors,
+      shipping: input.shippingPrice === null ? null : { mode: "template" as const, template: "egypt_flat" as const, price: input.shippingPrice },
       social: readSocialLinks(input.links),
       contact: { ...state.contact, phone: state.contact.phone ?? phone },
       intakeFilePending: input.fileFollows,
@@ -550,7 +568,7 @@ export async function setLogoColors(ctx: ChatContext, build: BuildRow, colors: s
  * again here; the columns are read in code, else by the importer's mapping call
  * (`product_bulk_map`, free, its own daily cap).
  */
-export async function attachFile(ctx: ChatContext, build: BuildRow, input: { headers: string[]; rows: { row: number; cells: string[] }[] }): Promise<ChatResult> {
+export async function attachFile(ctx: ChatContext, build: BuildRow, input: { headers: string[]; rows: { row: number; cells: string[] }[]; source?: "links" }): Promise<ChatResult> {
   if (build.state.products.length) return { view: toView(build), error: "invalidAnswer" };
   const sheet = buildSheetModel([input.headers, ...input.rows.map((row) => row.cells)]);
   if (!sheet.rows.length) return { view: toView(build), error: "badFile" };
@@ -561,8 +579,10 @@ export async function attachFile(ctx: ChatContext, build: BuildRow, input: { hea
     if (mapped.ok) ({ mapping, source } = mapped);
   }
   // The hero file read late (F-82i): a shortlist made before it is scored again with the products in.
-  const before = build.state.intakeFilePending && !build.state.templateKey ? { ...build.state, shortlist: [], templatesShown: [] } : build.state;
-  let state = fileState({ ...before, intakeFilePending: false }, build.id, sheet, mapping, source);
+  // So is a design the code picked.
+  const before =
+    build.state.intakeFilePending && (!build.state.templateKey || build.state.autoDesign) ? { ...build.state, templateKey: null, shortlist: [], templatesShown: [] } : build.state;
+  let state = fileState({ ...before, intakeFilePending: false }, build.id, sheet, mapping, source, input.source === "links");
   if (!state.fileRows.length) return { view: toView(build), error: "badFile" };
   state = settle(state, build.id);
   await saveBuild(ctx.sellerId, build.id, { state });

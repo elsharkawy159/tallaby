@@ -6,7 +6,7 @@ import { SellerButton, SellerCard } from "@/components/seller-ui";
 import { cn } from "@workspace/ui/lib/utils";
 import type { HomeSnapshot } from "./home.queries";
 import { HOME_STEP_ICONS, HOME_STEP_IMAGES, homeStepCopyKeys } from "./setup-checklist.data";
-import { buildHomeSteps, countedHomeSteps, nextHomeStep } from "./setup-checklist.lib";
+import { SETUP_STEPS_ID, buildHomeSteps, countedHomeSteps, nextHomeStep } from "./setup-checklist.lib";
 import { SetupMarkDoneButton } from "./setup-mark-done.client";
 
 /** Length of the progress ring's circle (r = 26). */
@@ -27,7 +27,7 @@ export async function SetupHomeData({ snapshot }: { snapshot: HomeSnapshot }) {
   const nextKey = nextHomeStep(steps)?.key;
 
   return (
-    <section aria-labelledby="setup-home-title" className="sui-rise flex flex-col gap-4 [animation-delay:.05s]">
+    <section id={SETUP_STEPS_ID} aria-labelledby="setup-home-title" className="sui-rise scroll-mt-24 flex flex-col gap-4 [animation-delay:.05s]">
       <div className="relative flex items-center gap-4 overflow-hidden rounded-[24px] bg-(--s-setup) px-6 py-5 text-white before:pointer-events-none before:absolute before:inset-x-[40%_-10%] before:-top-[60%] before:h-[160%] before:bg-[radial-gradient(50%_50%_at_50%_30%,rgb(253_173_40/0.2),transparent_70%)] max-[600px]:px-4 max-[600px]:py-4">
         <div
           className="relative size-[60px] shrink-0"
