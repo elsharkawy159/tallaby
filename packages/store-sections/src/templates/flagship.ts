@@ -23,6 +23,7 @@ import { NABDA } from "./nabda";
 import { NAKHLA } from "./nakhla";
 import { RAFF } from "./raff";
 import { RASHFA } from "./rashfa";
+import { SAFRA } from "./safra";
 import { SHABAKA } from "./shabaka";
 import { SHARBAT } from "./sharbat";
 import { SHOALA } from "./shoala";
@@ -58,6 +59,7 @@ export const FLAGSHIP_THEMES: readonly FlagshipTheme[] = [
   { theme: SHABAKA, niche: "mobiles", replaces: "techhub" },
   { theme: MISK, niche: "perfumes", replaces: "perfumes-bold" },
   { theme: NABDA, niche: "sneakers", replaces: "sports-bold" },
+  { theme: SAFRA, niche: "backpacks-travel", replaces: "safar" },
   { theme: LAMAA, niche: "fashion-jewelry", replaces: "zahra" },
   { theme: HAMRA, niche: "makeup", replaces: "beauty-bold" },
   { theme: GHURFA, niche: "furniture", replaces: "furniture-luxe" },
