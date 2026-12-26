@@ -16,7 +16,9 @@ import {
 } from "@workspace/lib/store-sites/blocks/server";
 import type { CodeProps } from "@workspace/lib/store-sites/blocks";
 import { codeNodeOfFile, codeValuesOf, fileVersion, mergeVersions } from "@workspace/lib/store-sites/site-files";
-import { saveStorePageDraft } from "@workspace/lib/store-sites/server";
+import { saveStorePageDraft, undoStoreTemplate } from "@workspace/lib/store-sites/server";
+import type { ThemeImportResult } from "@workspace/lib/store-sites/theme-package";
+import { exportThemeZip, importThemeZip } from "@workspace/lib/store-sites/theme-package/server";
 import type { EditorResult } from "@workspace/store-editor/editor.dto";
 import type { CardPreviewInput, CardPreviewView, IdeAdapter, IdeErrorKey, IdePart, IdePartVersion, IdeResult, IdeSite } from "@workspace/store-editor/ide/ide-adapter.types";
 import { codePreviewContentQueries, codePreviewQueries, prepareCodePreview, renderPreparedCardPreview } from "@workspace/store-sections/code-preview";
@@ -30,6 +32,7 @@ import {
   addSectionSchema,
   hideSectionSchema,
   ideErrorOf,
+  importThemeSchema,
   moveSectionSchema,
   previewCardSchema,
   removeSectionSchema,
@@ -53,6 +56,8 @@ const ALLOWED = { allowedSections: storeSectionRegistry.allowedSections() };
 
 const readLimiter = createRateLimiter({ limit: 120, windowMs: 10 * 60_000 });
 const writeLimiter = createRateLimiter({ limit: 240, windowMs: 10 * 60_000 });
+/** A theme ZIP is read, checked and packed whole. */
+const themeLimiter = createRateLimiter({ limit: 20, windowMs: 10 * 60_000 });
 /** Typing pauses before each one, like the canvas's code preview. */
 const cardLimiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
 
@@ -172,6 +177,28 @@ export async function restorePart(storeId: string, input: { part: IdePart; versi
     const result: ServiceResult<unknown> =
       at.part === "card" ? await restoreProductCard(seller.sellerId, store.id, at.version, ALLOWED) : await restoreChrome(seller.sellerId, store.id, at.part, at.version, ALLOWED);
     return result.success ? { success: true, data: null } : answer(result) as IdeResult<null>;
+  });
+}
+
+/** The draft as a theme ZIP (F-148h). */
+export async function exportTheme(storeId: string): Promise<IdeResult<Uint8Array>> {
+  return withCodeEditor<z.ZodUndefined, IdeResult<Uint8Array>>(storeId, { action: "export", limiter: themeLimiter, forWrite: false }, z.undefined(), undefined, async ({ seller, store }) =>
+    answer(await exportThemeZip(seller.sellerId, store.id)),
+  );
+}
+
+/** A theme ZIP into the draft, or only what it would do. Never the live store. */
+export async function importTheme(storeId: string, input: { zip: Uint8Array; apply: boolean }): Promise<IdeResult<ThemeImportResult>> {
+  return withCodeEditor<typeof importThemeSchema, IdeResult<ThemeImportResult>>(storeId, { action: "import", limiter: themeLimiter }, importThemeSchema, input, async ({ actor, seller, store }, { zip, apply }) =>
+    answer(await importThemeZip(seller.sellerId, store.id, zip, { ...ALLOWED, apply, importedBy: actor.userId })),
+  );
+}
+
+/** Puts back the draft the last import replaced, as the template gallery's undo does. */
+export async function undoImport(storeId: string): Promise<IdeResult<null>> {
+  return withCodeEditor<z.ZodUndefined, IdeResult<null>>(storeId, { action: "undo import" }, z.undefined(), undefined, async ({ seller, store }) => {
+    const undone = await undoStoreTemplate(seller.sellerId, store.id);
+    return undone.success ? { success: true, data: null } : fail(ideErrorOf(undone.error));
   });
 }
 

@@ -3,7 +3,7 @@ title: The Code Editor
 description: Open your store as files, edit with a live preview, fix problems, convert a section to code and publish.
 order: 3
 group: Guides
-updated: 2026-12-15
+updated: 2026-12-26
 sources:
   - packages/store-editor/src/ide/ide.client.tsx
   - packages/store-editor/src/ide/site-tree.lib.ts
@@ -24,6 +24,8 @@ The **Code Editor** in Tallaby shows your store as files, with tabs, search, a l
 | `pages/home`, `pages/…` | One file for each section of the page, in page order |
 
 A section made with code is a `.liquid` file. A section made with Drag & Drop is a `.json` file that holds its elements. Both can be edited, and both are checked when you save.
+
+To work on your own computer, [download the files as a ZIP and upload them again](/code/theme-files).
 
 ## Edit and save
 

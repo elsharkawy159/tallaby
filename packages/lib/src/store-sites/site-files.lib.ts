@@ -78,6 +78,14 @@ export const SITE_FILE_ISSUE_CODES = [
   "unknown_section",
   "unsupported_section_version",
   "code_too_large",
+  // A theme ZIP's own problems (`theme-package.lib.ts`).
+  "zip_not_text",
+  "zip_two_files",
+  "zip_missing_file",
+  "zip_bad_slug",
+  "zip_same_page",
+  "zip_too_many_pages",
+  "zip_page_too_big",
   /** Last in a list cut at `MAX_FILE_ISSUES`: `params.count` more problems aren't in it. */
   "more_issues",
 ] as const;
@@ -90,6 +98,8 @@ export const SITE_FILE_ISSUE_CODES = [
  * template and stylesheet have their own, smaller limits (`code-node.ts`).
  */
 export const MAX_SITE_FILE_BYTES = 512 * 1024;
+/** A theme ZIP (F-148h, `theme-package.server.ts`): it is sent in one server action, whose body may be 1 MB. */
+export const MAX_THEME_ZIP_BYTES = 900 * 1024;
 /** Problems shown (and placed in the text) for one file; the rest are only counted. */
 export const MAX_FILE_ISSUES = 50;
 /** Checked before the schema, which gives a problem per bad value: our biggest section has 1,190 values, 25 levels deep. */
@@ -524,7 +534,7 @@ export function fileTooLarge(text: string): CodeIssue | null {
 }
 
 /** Far more values, levels or elements than a section can have: refused before the schema looks at each one. */
-function oversized(value: Record<string, unknown>): Pick<SiteConfigIssue, "code" | "message" | "path"> | null {
+function oversized(value: Record<string, unknown>, maxValues: number): Pick<SiteConfigIssue, "code" | "message" | "path"> | null {
   let values = 0;
   const stack: [value: unknown, depth: number][] = [[value, 1]];
   while (stack.length) {
@@ -533,7 +543,7 @@ function oversized(value: Record<string, unknown>): Pick<SiteConfigIssue, "code"
     if (depth > MAX_JSON_DEPTH) return { code: "too_deep", message: `nesting > ${MAX_JSON_DEPTH}`, path: [] };
     const children = Object.values(current);
     values += children.length;
-    if (values > MAX_JSON_VALUES) return { code: "too_large", message: `> ${MAX_JSON_VALUES} values`, path: [] };
+    if (values > maxValues) return { code: "too_large", message: `> ${maxValues} values`, path: [] };
     for (const child of children) stack.push([child, depth + 1]);
   }
   let elements = 0;
@@ -547,7 +557,8 @@ function oversized(value: Record<string, unknown>): Pick<SiteConfigIssue, "code"
   return elements > MAX_NODES_PER_SECTION ? { code: "tree_too_large", message: `> ${MAX_NODES_PER_SECTION} elements`, path: ["componentTree"] } : null;
 }
 
-function parseJson(text: string): { value: Record<string, unknown> } | { issue: CodeIssue } {
+/** One JSON object, or why the text isn't one (also far too many values or levels, before a schema looks at them). */
+export function parseJson(text: string, maxValues = MAX_JSON_VALUES): { value: Record<string, unknown> } | { issue: CodeIssue } {
   let value: unknown;
   try {
     value = JSON.parse(text);
@@ -558,7 +569,7 @@ function parseJson(text: string): { value: Record<string, unknown> } | { issue: 
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return { issue: { code: "json_not_object", message: "This file must hold one JSON object: { … }.", line: 1, column: 1 } };
   }
-  const refused = oversized(value as Record<string, unknown>);
+  const refused = oversized(value as Record<string, unknown>, maxValues);
   return refused ? { issue: jsonIssues(text, [refused])[0]! } : { value: value as Record<string, unknown> };
 }
 
@@ -573,7 +584,7 @@ function limited<T>(issues: readonly T[], place: (shown: readonly T[]) => CodeIs
 export const limitIssues = (issues: readonly CodeIssue[]): CodeIssue[] => limited(issues, (shown) => [...shown]);
 
 /** Code issues with their positions in the file (a check positions them in the stored template or stylesheet). */
-function issuesInFile(file: string, issues: readonly (CodeIssue & { field?: string })[]): CodeIssue[] {
+export function issuesInFile(file: string, issues: readonly (CodeIssue & { field?: string })[]): CodeIssue[] {
   const positions = sectionFilePositions(file);
   return limited(issues, (shown) =>
     shown.map(({ field, ...issue }) => {
@@ -586,7 +597,7 @@ function issuesInFile(file: string, issues: readonly (CodeIssue & { field?: stri
 
 type JsonPath = readonly (string | number)[];
 
-const schemaIssues = (text: string, issues: readonly { path: PropertyKey[]; message: string }[]): CodeIssue[] =>
+export const schemaIssues = (text: string, issues: readonly { path: PropertyKey[]; message: string }[]): CodeIssue[] =>
   limited(issues, (shown) => jsonIssues(text, shown.map(({ message, path }) => ({ code: "invalid_schema", message, path: path.map((p) => (typeof p === "number" ? p : String(p))) }))));
 
 /** `path: null`: not about a value of this text. */

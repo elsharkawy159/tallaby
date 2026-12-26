@@ -277,6 +277,17 @@ export function createIdeStore({ site, adapter, hasChanges = false, tabs = NO_TA
     (await save(id)).ok ? run() : { ok: false, error: "saveFileFirst" };
 
   const actions = {
+    /** A checked theme ZIP into the draft (F-148h). The UI saves open files first; an import replaces them. */
+    importTheme: (zip: Uint8Array) =>
+      act(
+        async () => {
+          const result = await adapter.theme!.import({ zip, apply: true });
+          // The check passed a moment ago; the store changed since.
+          return result.success && !result.data.applied ? { success: false as const, error: "versionConflict" as const } : result;
+        },
+        () => ({ undo: () => act(() => adapter.theme!.undo()) }),
+      ),
+
     /** A new code section on the page, opened in a tab. `afterSectionId`: undefined = last. */
     addSection: (pageId: string, afterSectionId?: string, code: CodeProps = starterCodeProps()) =>
       act(

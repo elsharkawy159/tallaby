@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MAX_SITE_FILE_BYTES } from "@workspace/lib/store-sites/site-files";
+import { MAX_SITE_FILE_BYTES, MAX_THEME_ZIP_BYTES } from "@workspace/lib/store-sites/site-files";
 
 const mocks = vi.hoisted(() => ({
   requireStore: vi.fn(),
@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   loadCodePreviewStore: vi.fn(),
   loadCodePreviewEnv: vi.fn(),
   saveStorePageDraft: vi.fn(),
+  undoStoreTemplate: vi.fn(),
+  theme: { exportThemeZip: vi.fn(), importThemeZip: vi.fn() },
   blocks: {
     addSiteSection: vi.fn(),
     deleteSiteSection: vi.fn(),
@@ -33,7 +35,8 @@ vi.mock("@/lib/auth/require-seller.server", () => ({ requireStore: mocks.require
 vi.mock("@/lib/stores/platform-switches.server", () => ({ isSwitchOn: mocks.isSwitchOn }));
 vi.mock("@/lib/rate-limit.lib", () => ({ createRateLimiter: () => ({ check: mocks.check }) }));
 vi.mock("@workspace/lib/store-sites/blocks/server", () => mocks.blocks);
-vi.mock("@workspace/lib/store-sites/server", () => ({ saveStorePageDraft: mocks.saveStorePageDraft }));
+vi.mock("@workspace/lib/store-sites/server", () => ({ saveStorePageDraft: mocks.saveStorePageDraft, undoStoreTemplate: mocks.undoStoreTemplate }));
+vi.mock("@workspace/lib/store-sites/theme-package/server", () => mocks.theme);
 vi.mock("../../server/code-preview.data", () => ({ loadCodePreviewStore: mocks.loadCodePreviewStore, loadCodePreviewEnv: mocks.loadCodePreviewEnv }));
 
 const actions = await import("./code-editor.server");
@@ -60,8 +63,11 @@ const CALLS: [string, () => Promise<unknown>][] = [
   ["replacePart", () => actions.replacePart(STORE, { part: "header", code, version: 1 })],
   ["restorePart", () => actions.restorePart(STORE, { part: "card", version: "c1" })],
   ["previewCard", () => actions.previewCard(STORE, card)],
+  ["exportTheme", () => actions.exportTheme(STORE)],
+  ["importTheme", () => actions.importTheme(STORE, { zip: new Uint8Array([1]), apply: true })],
+  ["undoImport", () => actions.undoImport(STORE)],
 ];
-const services = () => [...Object.values(mocks.blocks), mocks.saveStorePageDraft, mocks.loadCodePreviewStore];
+const services = () => [...Object.values(mocks.blocks), mocks.saveStorePageDraft, mocks.undoStoreTemplate, ...Object.values(mocks.theme), mocks.loadCodePreviewStore];
 const switches = (on: string[]) => mocks.isSwitchOn.mockImplementation(async (key: string) => on.includes(key));
 
 beforeEach(() => {
@@ -113,6 +119,20 @@ describe("every Code Editor action", () => {
     expect(await actions.previewCard(STORE, { ...card, productIds: ["1"] })).toEqual(bad);
     expect(await actions.previewCard(STORE, { ...card, nodeId: 'x"]{}' })).toEqual(bad);
     for (const service of services()) expect(service).not.toHaveBeenCalled();
+  });
+
+  it("imports a theme ZIP only within its size, as the person who sent it", async () => {
+    const bad = { success: false, error: "invalidInput" };
+    for (const zip of [new Uint8Array(), new Uint8Array(MAX_THEME_ZIP_BYTES + 1), "zip", null]) expect(await actions.importTheme(STORE, { zip, apply: true } as never)).toEqual(bad);
+    expect(await actions.importTheme(STORE, { zip: new Uint8Array([1]) } as never)).toEqual(bad);
+    expect(mocks.theme.importThemeZip).not.toHaveBeenCalled();
+
+    mocks.requireStore.mockResolvedValue({ seller: { sellerId: "seller-1", userId: "user-1" }, store: { id: STORE } });
+    mocks.theme.importThemeZip.mockResolvedValueOnce({ success: false, error: "zip_empty" }).mockResolvedValueOnce({ success: false, error: "version_conflict" });
+    const zip = new Uint8Array([1, 2]);
+    expect(await actions.importTheme(STORE, { zip, apply: false })).toEqual({ success: false, error: "zipEmpty" });
+    expect(await actions.importTheme(STORE, { zip, apply: true })).toEqual({ success: false, error: "versionConflict" });
+    expect(mocks.theme.importThemeZip).toHaveBeenLastCalledWith("seller-1", STORE, zip, expect.objectContaining({ apply: true, importedBy: "user-1", allowedSections: expect.anything() }));
   });
 
   it("never lets a service's failure out", async () => {

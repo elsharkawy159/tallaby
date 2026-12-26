@@ -7,7 +7,7 @@ import type { IdeAdapter, IdeAiExtra, IdeAiView } from "@workspace/store-editor/
 import { resolveEditorLinks } from "@workspace/store-editor/lib/editor-links.lib";
 import { getPathname } from "@/i18n/navigation";
 import { useSellerEditorAdapter } from "../seller-adapter.client";
-import { addSection, hideSection, loadFiles, moveSection, previewCard, removeSection, replacePart, restorePart, saveFile, savePage, saveValues } from "./server/code-editor.server";
+import { addSection, exportTheme, hideSection, importTheme, loadFiles, moveSection, previewCard, removeSection, replacePart, restorePart, saveFile, savePage, saveValues, undoImport } from "./server/code-editor.server";
 
 /**
  * What the Code Editor and UI Blocks work with for one of the seller's stores:
@@ -41,6 +41,11 @@ export function useIdeAdapter(storeId: string, { ai = false }: { ai?: boolean } 
       parts: {
         replace: (part, code, version, converted) => replacePart(storeId, { part, code, version, ...(converted && { converted }) }),
         restore: (part, version) => restorePart(storeId, { part, version }),
+      },
+      theme: {
+        export: () => exportTheme(storeId),
+        import: (input) => importTheme(storeId, input),
+        undo: () => undoImport(storeId),
       },
       previewCode: (input) => seller.code!.preview(input),
       previewCard: (input) => previewCard(storeId, input),

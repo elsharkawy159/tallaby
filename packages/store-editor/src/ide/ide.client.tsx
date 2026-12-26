@@ -4,7 +4,7 @@ import "../editor-chrome.css";
 import "./ide.css";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CircleAlert, CircleHelp, Eye, EyeOff, Files, LoaderCircle, Save, SaveAll, Search, Sparkles, X } from "lucide-react";
+import { CircleAlert, CircleHelp, Eye, EyeOff, Files, FolderArchive, LoaderCircle, Save, SaveAll, Search, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "zustand";
 import { Button } from "@workspace/ui/components/button";
@@ -33,6 +33,7 @@ import { IdePreview, type IdePreviewStore } from "./ide-preview.client";
 import { dirtyIds, isDirty } from "./ide-sync.lib";
 import { isMac, ltr, useCodeMirrorPhrases, useIdeErrorText, useIssueText } from "./ide-text.client";
 import { createIdeStore, type ActionOutcome, type SaveOutcome } from "./ide.store";
+import { ThemeFilesDialog } from "./ide-theme.client";
 import { baseName, findRow, siteTree, type FileAction, type TreeRow } from "./site-tree.lib";
 import { starterPart } from "./starters.lib";
 import { restoreTabs, serializeTabs, tabsStorageKey } from "./tabs.lib";
@@ -117,6 +118,7 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
   const [problemsOpen, setProblemsOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const [help, setHelp] = useState(false);
+  const [themeFiles, setThemeFiles] = useState(false);
   const [dialog, setDialog] = useState<DialogState>(null);
   const [cursor, setCursor] = useState<CursorPosition>({ line: 1, column: 1 });
   const leaving = useRef(false);
@@ -516,6 +518,11 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
                   <Icon className="size-4" aria-hidden />
                 </button>
               ))}
+              {adapter.theme && (
+                <button type="button" aria-label={t("themeFiles.title")} title={t("themeFiles.title")} onClick={() => setThemeFiles(true)} className="grid size-8 place-items-center rounded-[10px] text-(--s-muted) transition-colors hover:bg-(--s-fill)">
+                  <FolderArchive className="size-4" aria-hidden />
+                </button>
+              )}
             </div>
             {side === "files" ? filesPanel : searchPanel}
           </aside>
@@ -573,6 +580,19 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
                 {sheet === "files" ? <Search className="size-4" aria-hidden /> : <Files className="size-4" aria-hidden />}
               </button>
             )}
+            {sheet === "files" && adapter.theme && (
+              <button
+                type="button"
+                aria-label={t("themeFiles.title")}
+                onClick={() => {
+                  setSheet(null);
+                  setThemeFiles(true);
+                }}
+                className="grid size-9 place-items-center rounded-[11px] text-(--s-muted) hover:bg-(--s-fill)"
+              >
+                <FolderArchive className="size-4" aria-hidden />
+              </button>
+            )}
           </div>
           <div className="flex min-h-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)]">
             {sheet === "files" && filesPanel}
@@ -586,6 +606,23 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
 
       <QuickOpenDialog open={quickOpen} onOpenChange={setQuickOpen} files={files} uiLocale={uiLocale} onPick={openFile} />
       <HelpDialog open={help} onOpenChange={setHelp} />
+      {themeFiles && adapter.theme && (
+        <ThemeFilesDialog
+          theme={adapter.theme}
+          storeName={initial.storeName}
+          readOnly={readOnly}
+          uiLocale={uiLocale}
+          flush={saveAll}
+          onImport={async (zip) => {
+            const outcome = await ide.actions.importTheme(zip);
+            if (!outcome.ok) return outcome.error;
+            setThemeFiles(false);
+            void done(Promise.resolve(outcome), t("themeFiles.done"));
+            return null;
+          }}
+          onClose={() => setThemeFiles(false)}
+        />
+      )}
       <ConfirmDialog request={dialog?.type === "confirm" ? dialog.request : null} onClose={closeDialog} />
       {dialog?.type === "rename" && (
         <RenameDialog

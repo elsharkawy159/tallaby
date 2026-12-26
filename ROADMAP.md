@@ -2025,7 +2025,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-148e · P1** L-B Theme, nested and static blocks; theme settings schema and colour schemes; store custom CSS.
 - **F-148f · P1** L-C Every page kind as a template, alternate templates, Liquid product page (with F-143h), section groups and sticky header (with F-143i), web components.
 - **F-148g · P1 · owner** T-A Theme library, references instead of copies, theme check (migration; continues F-117).
-- **F-148h · P2** T-B Theme updates with migrations, ZIP import and export.
+- **F-148h · P2** T-B Theme updates with migrations (waits for F-148g). ZIP import and export: [x] 2026-12-26, built before F-148g on the store's one draft, not deployed (§7).
 - **F-148i · P1** [eight done 2026-12-16, 813ab65f6 + 026e607f8; not deployed] P Premium theme checklist and new flagship themes (first three: `tabkha`, `sakina`, `idda` for three new niches; spec `docs/superpowers/specs/2026-12-16-three-new-niche-themes.md`). No scroll-video cards (owner, D-8).
 
 ### F-149 Store addresses on mytallaby.com — P1 · Owner request 2026-12-16
@@ -2546,6 +2546,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-26 | "make 5 themes for digital products and 5 landing pages" (read as landing pages for digital products) | F-163 | Built 2026-12-26, waits for the owner to release |
 | 2026-12-26 | "add the pricing plans we have on the page /wallet at the bottom … on choosing a plan … open the payment method gateway with the plan price and activate it directly after paid" | F-161 | Built 2026-12-26, not deployed |
 | 2026-12-26 | "improving our current themes UI/UX, less themes but premium better than many themes but poor. Make themes for all niches ... We need every seller to find his amazing trendy theme" (compared with themes.shopify.com and eight EasyOrders themes) | F-179 | Built 2026-12-26, waits for the picture upload |
+| 2026-12-26 | "can a developer make a custom theme and upload its files to tallaby? like easy orders"; then "start on it" | F-148h | ZIP import and export built 2026-12-26, not deployed; the theme library (F-148g, migration) waits for the owner |
 
 ---
 
@@ -3267,6 +3268,16 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-147h On-page text editing, phone editor — 2026-12-16 (e24810e8, 97fe5614, dd3eeb75), not deployed; open owner decision: Classic announcement bar stacks on phones with animations off (rule 12)
 
 ## 7. Log
+
+### 2026-12-26 — F-148h Theme files as a ZIP: download, edit, upload (owner request; no migration; not deployed)
+
+- **Built:** Code Editor › Theme files. Download ZIP gives the draft as files; Upload ZIP checks a package, lists what it changes, what it skips and every problem with its line, then puts it into the draft on a second press. Undo in the message, and later in the template gallery. Works between stores, and a plain folder of `.liquid` files is enough.
+- **How:** the package is the Code Editor's own files plus `tallaby.json`, `_page.json` and `_parts.json` for what those files leave out (`packages/lib/src/store-sites/theme-package.lib.ts`, `.server.ts`). The replaced draft goes into `template_installs.previous_draft`, so there is no new table. New dependency: `fflate` (MIT) in `packages/lib`.
+- **Safety:** same code checks, cleaner and validator as every draft save; JavaScript, media and unknown files are named and never used; ZIP 900 KB, 400 files, 3 MB unpacked, stopped while unpacking; store ownership checked in every service; a draft changed meanwhile is a conflict, and nothing is written.
+- **Checks:** every template goes out and back identical; import, undo, tenant isolation and the conflict against a local Postgres; dialog seen in Chromium with a fake host (ar, en, dark, 360 px).
+- **Not checked:** a signed-in seller on a real store. The `blocks`, `templates`, `store-sites` and `preview-product` integration suites have 19 failing tests, and `category-tree` can't start; all fail the same way on the code before this.
+- **To know:** a store that was never published counts an upload as choosing a template, so it goes live by itself once it has an active product, like a template install (rule 12).
+- **Left:** the theme library with several drafts (F-148g, migration), photos inside the ZIP, a CLI. The changelog entry comes with the deploy.
 
 ### 2026-12-26 — F-179a–c Flagship themes: 25 built, a new way to build them (owner request; no migration; not released)
 

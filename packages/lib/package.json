@@ -24,6 +24,7 @@
     "@workspace/store-sections": "workspace:*",
     "@workspace/tiptap": "workspace:*",
     "drizzle-orm": "0.45.1",
+    "fflate": "^0.8.2",
     "libphonenumber-js": "^1.13.17",
     "stripe": "^22.1.1",
     "web-push": "^3.6.7",
@@ -865,6 +866,14 @@
     "./store-sites/site-files": {
       "types": "./src/store-sites/site-files.lib.ts",
       "default": "./src/store-sites/site-files.lib.ts"
+    },
+    "./store-sites/theme-package": {
+      "types": "./src/store-sites/theme-package.lib.ts",
+      "default": "./src/store-sites/theme-package.lib.ts"
+    },
+    "./store-sites/theme-package/server": {
+      "types": "./src/store-sites/theme-package.server.ts",
+      "default": "./src/store-sites/theme-package.server.ts"
     },
     "./store-sites/auto-publish": {
       "types": "./src/store-sites/auto-publish.server.ts",

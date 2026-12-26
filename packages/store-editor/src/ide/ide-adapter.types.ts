@@ -7,6 +7,7 @@
  */
 import type { PageContent } from "@workspace/store-sections";
 import type { CodeProps, SavedBlock, StorePart } from "@workspace/lib/store-sites/blocks";
+import type { ThemeImportResult } from "@workspace/lib/store-sites/theme-package";
 import type { CodeValues, SiteDraft, SiteFile, SiteVersions, SiteVersionsPatch } from "@workspace/lib/store-sites/site-files";
 import type { CodeIssueView, CodePreviewInput, CodePreviewView, DraftVersions } from "../adapter.types";
 import type { AiChatTransport } from "../ai-chat/ai-chat.types";
@@ -63,6 +64,10 @@ export const IDE_ERROR_KEYS = [
   "invalidName",
   /** This editor's own: the action writes into a file whose unsaved text can't be saved. */
   "saveFileFirst",
+  // Theme ZIPs (F-148h).
+  "zipInvalid",
+  "zipTooBig",
+  "zipEmpty",
 ] as const;
 export type IdeErrorKey = EditorErrorKey | (typeof IDE_ERROR_KEYS)[number];
 
@@ -125,6 +130,14 @@ export type IdeAdapter = {
      */
     replace(part: IdePart, code: CodeProps, version: IdePartVersion, converted?: boolean): Promise<IdeResult<null>>;
     restore(part: IdePart, version: IdePartVersion): Promise<IdeResult<null>>;
+  };
+  /** The draft as a ZIP and back (F-148h). Absent: the host doesn't offer it. */
+  theme?: {
+    export(): Promise<IdeResult<Uint8Array>>;
+    /** Without `apply` it only says what would happen. With problems nothing is written. */
+    import(input: { zip: Uint8Array; apply: boolean }): Promise<IdeResult<ThemeImportResult>>;
+    /** Puts back the draft the last import replaced. */
+    undo(): Promise<IdeResult<null>>;
   };
   /** One code element, checked and cleaned by the host. The editor never renders Liquid itself. */
   previewCode(input: CodePreviewInput): Promise<EditorResult<CodePreviewView>>;

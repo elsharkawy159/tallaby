@@ -3,7 +3,7 @@ title: محرر الكود
 description: افتح متجرك كملفات، وعدّل مع معاينة مباشرة، وأصلح المشاكل، وحوّل قسمًا إلى كود، ثم انشر.
 order: 3
 group: أدلة
-updated: 2026-12-15
+updated: 2026-12-26
 sources:
   - packages/store-editor/src/ide/ide.client.tsx
   - packages/store-editor/src/ide/site-tree.lib.ts
@@ -24,6 +24,8 @@ sources:
 | `pages/home`، `pages/…` | ملف لكل قسم في الصفحة، بترتيب الصفحة |
 
 القسم المكتوب بالكود ملف `.liquid`. والقسم المصنوع بـ Drag & Drop ملف `.json` فيه عناصره. يمكنك تعديل النوعين، ونفحصهما عند الحفظ.
+
+للعمل على جهازك، [نزّل الملفات كملف ZIP ثم ارفعها مرة أخرى](/code/theme-files).
 
 ## التعديل والحفظ
 

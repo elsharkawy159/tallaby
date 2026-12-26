@@ -386,6 +386,41 @@ describe("the file list", () => {
     expect(await ide.actions.restorePart("card")).toMatchObject({ ok: true });
   });
 
+  it("puts a theme ZIP into the draft, shows it, and undoes it", async () => {
+    const { host, adapter } = setup();
+    const before = structuredClone(host.draft);
+    const summary = { pages: [], theme: false, header: false, footer: false, card: false, skipped: [], problems: [] };
+    let applied = true;
+    const ide = createIdeStore({
+      site: host.site(),
+      adapter: {
+        ...adapter,
+        theme: {
+          export: async () => ({ success: true, data: new Uint8Array() }),
+          import: async ({ apply }) => {
+            if (apply && applied) host.editPage(HOME, (content) => ({ ...content, sections: [] }));
+            return { success: true, data: { applied, summary } };
+          },
+          undo: async () => {
+            host.editPage(HOME, () => before.pages[0]!.content);
+            return { success: true, data: null };
+          },
+        },
+      },
+    });
+    ide.open(PROMO);
+    // Problems that weren't there at the check: nothing was written, and the store is read again.
+    applied = false;
+    expect(await ide.actions.importTheme(new Uint8Array([1]))).toEqual({ ok: false, error: "versionConflict" });
+    expect(ide.getState().hasChanges).toBe(false);
+    applied = true;
+    const outcome = await ide.actions.importTheme(new Uint8Array([1]));
+    expect(ide.getState()).toMatchObject({ hasChanges: true, tabs: { open: [] } });
+    expect(ide.getState().site).toEqual(host.site());
+    expect(outcome.ok && (await outcome.undo!())).toMatchObject({ ok: true });
+    expect(ide.getState().site.draft).toEqual(before);
+  });
+
   it("reads the store again after a refused change and keeps the tab", async () => {
     const { host, ide } = setup();
     ide.open(PROMO);

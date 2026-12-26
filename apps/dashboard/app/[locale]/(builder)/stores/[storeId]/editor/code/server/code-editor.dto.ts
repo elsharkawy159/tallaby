@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { fileTooLarge } from "@workspace/lib/store-sites/site-files";
+import { MAX_THEME_ZIP_BYTES, fileTooLarge } from "@workspace/lib/store-sites/site-files";
 import { EDITOR_ERRORS } from "@workspace/store-editor/editor.dto";
 import type { IdeErrorKey } from "@workspace/store-editor/ide/ide-adapter.types";
 import { codePreviewInputSchema } from "../../server/code-preview.dto";
@@ -42,6 +42,11 @@ export const restorePartSchema = partVersion;
 /** The Code tab's caps, with the products of the list instead of a page. */
 export const previewCardSchema = z.object({ productIds: z.array(z.string().uuid()).max(MAX_PREVIEW_CARDS) }).and(codePreviewInputSchema);
 
+export const importThemeSchema = z.object({
+  zip: z.instanceof(Uint8Array).refine((zip) => zip.length > 0 && zip.length <= MAX_THEME_ZIP_BYTES),
+  apply: z.boolean(),
+});
+
 /** The file services' error codes; the rest are the editor's (`EDITOR_ERRORS`). */
 const IDE_ERRORS: Record<string, IdeErrorKey> = {
   code_too_large: "codeTooLarge",
@@ -50,6 +55,9 @@ const IDE_ERRORS: Record<string, IdeErrorKey> = {
   no_original: "noOriginal",
   not_code: "notCode",
   no_product_lists: "noProductLists",
+  zip_invalid: "zipInvalid",
+  zip_too_big: "zipTooBig",
+  zip_empty: "zipEmpty",
 };
 
 export const ideErrorOf = (code: string): IdeErrorKey => IDE_ERRORS[code] ?? EDITOR_ERRORS[code] ?? "generic";

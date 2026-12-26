@@ -406,7 +406,7 @@ const previousDraftSchema = z.object({
   /** What "Back to original" held for parts replaced by code (F-119); absent from installs made before it. */
   originals: z.array(z.object({ type: z.enum(ORIGINAL_BLOCK_TYPES), content: z.unknown() })).optional(),
 });
-type PreviousDraft = z.output<typeof previousDraftSchema>;
+export type PreviousDraft = z.output<typeof previousDraftSchema>;
 
 export type ApplyTemplateError =
   | "not_found"

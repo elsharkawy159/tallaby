@@ -1821,6 +1821,30 @@
           "data-tl-motion": "Write 2 on the section's outer tag for smoother data-reveal entrances"
         }
       },
+      "themeFiles": {
+        "title": "Theme files",
+        "body": "Download your store's design as a ZIP, edit it on your computer, then upload it here or to another store.",
+        "download": "Download ZIP",
+        "upload": "Upload ZIP",
+        "uploadAnother": "Upload another ZIP",
+        "downloaded": "The ZIP is downloaded.",
+        "home": "Home page",
+        "page": "{name}: replaced ({count, plural, one {# section} other {# sections}})",
+        "newPage": "{name}: new page ({count, plural, one {# section} other {# sections}})",
+        "changes": "What {name} changes",
+        "draftOnly": "Only your draft changes. Visitors see nothing until you publish, and you can undo.",
+        "problems": "Fix these, then upload the ZIP again",
+        "more": "{count, plural, one {# more problem} other {# more problems}}",
+        "skipped": "Files we won't use",
+        "reasons": {
+          "script": "JavaScript isn't allowed in a store's design.",
+          "media": "Photos, videos and fonts can't come in the ZIP. Upload photos to your media library, then use their links.",
+          "other": "This isn't a theme file we know.",
+          "noProductLists": "There is no product list to show this card in."
+        },
+        "confirm": "Use in my draft",
+        "done": "Your draft has the new design."
+      },
       "errors": {
         "codeTooLarge": "This is more code than one page can hold. Make it shorter or split it over pages.",
         "blockTooLarge": "This block is too big to save.",
@@ -1830,7 +1854,10 @@
         "notCode": "This part is already the original.",
         "noProductLists": "Your website has no product list yet. Add one, then change the card.",
         "invalidName": "Write a name of up to 80 characters.",
-        "saveFileFirst": "This file has changes that can't be saved yet. Fix its problems first."
+        "saveFileFirst": "This file has changes that can't be saved yet. Fix its problems first.",
+        "zipInvalid": "We couldn't open this file. Upload a ZIP of your theme files.",
+        "zipTooBig": "This ZIP is too big. It can be up to 900 KB, with up to 400 files and 3 MB of code.",
+        "zipEmpty": "There are no theme files in this ZIP. Download your store's files to see how the folders look."
       },
       "issues": {
         "json_invalid": "This JSON isn't valid:",
@@ -1846,6 +1873,13 @@
         "unknown_section": "There is no section called:",
         "unsupported_section_version": "This section version isn't supported:",
         "code_too_large": "This page has more code than it can hold.",
+        "zip_not_text": "This file isn't plain text (UTF-8).",
+        "zip_two_files": "The .liquid and .json files of this part can't be together. Keep one.",
+        "zip_missing_file": "The list names a file that isn't in the folder:",
+        "zip_bad_slug": "A page can't have this address:",
+        "zip_same_page": "Two folders are for the same page:",
+        "zip_too_many_pages": "This is more pages than a store can have:",
+        "zip_page_too_big": "This page has more code than it can hold:",
         "more_issues": "{count, plural, one {There is # more problem in this file. It will show once you fix these.} other {There are # more problems in this file. They will show once you fix these.}}"
       },
       "phrases": {
