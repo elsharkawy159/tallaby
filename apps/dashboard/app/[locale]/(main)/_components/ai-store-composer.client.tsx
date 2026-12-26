@@ -47,7 +47,7 @@ const STORE_TYPES: readonly { key: StoreType; icon: LucideIcon }[] = [
 
 /** One card of a group where at most one is picked. */
 const choiceClass =
-  "relative flex min-h-12 cursor-pointer items-center gap-2 rounded-[14px] border-[1.5px] border-(--s-line) ps-3 pe-9 text-start text-[13.5px] font-semibold text-(--s-body) transition-colors hover:bg-(--s-hover) aria-pressed:border-(--s-primary) aria-pressed:text-(--s-ink) disabled:cursor-default disabled:opacity-50";
+  "relative flex min-h-12 cursor-pointer items-center gap-2 rounded-(--s-r-field) border-[1.5px] border-(--s-line) ps-3 pe-9 text-start text-(length:--s-fs-md) font-semibold text-(--s-body) transition-colors hover:bg-(--s-hover) aria-pressed:border-(--s-primary) aria-pressed:text-(--s-ink) disabled:cursor-default disabled:opacity-50";
 
 export function AiStoreComposer({ storeId, currency, replacesDesign }: { storeId: string; currency: string; replacesDesign: boolean }) {
   const t = useTranslations("home.aiStore");
@@ -214,13 +214,13 @@ export function AiStoreComposer({ storeId, currency, replacesDesign }: { storeId
   };
 
   return (
-    <section aria-labelledby={`${id}-title`} className="sui-rise flex flex-col gap-4 rounded-[24px] border border-(--s-line) bg-(--s-surface) p-5 shadow-(--s-shadow-card) max-[600px]:p-4">
+    <section aria-labelledby={`${id}-title`} className="sui-rise flex flex-col gap-4 rounded-(--s-r-card) border border-(--s-line) bg-(--s-surface) p-5 shadow-(--s-shadow-card) max-[600px]:p-4">
       <div>
         <h2 id={`${id}-title`} className="flex items-center gap-2 text-lg font-bold leading-[1.45] text-(--s-ink)">
           <Sparkles className="size-5 shrink-0 text-accent-ink" aria-hidden />
           {t("title")}
         </h2>
-        <p className="text-pretty text-[13.5px] leading-[1.7] text-(--s-muted)">{t("description")}</p>
+        <p className="text-pretty text-(length:--s-fs-md) leading-[1.7] text-(--s-muted)">{t("description")}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 max-[600px]:flex-col">
@@ -230,14 +230,14 @@ export function AiStoreComposer({ storeId, currency, replacesDesign }: { storeId
           aria-expanded={open}
           aria-controls={`${id}-form`}
           disabled={disabled}
-          className="min-h-11 max-[600px]:w-full"
+          className="min-h-(--s-h-lg) max-[600px]:w-full"
           onClick={() => setOpen((current) => !current)}
         >
           <Sparkles aria-hidden />
           {t("withAi")}
         </SellerButton>
-        <span className="text-[13.5px] font-semibold text-(--s-muted)">{t("or")}</span>
-        <SellerButton asChild variant="outline" className="min-h-11 max-[600px]:w-full">
+        <span className="text-(length:--s-fs-md) font-semibold text-(--s-muted)">{t("or")}</span>
+        <SellerButton asChild variant="outline" className="min-h-(--s-h-lg) max-[600px]:w-full">
           <a href={`#${SETUP_STEPS_ID}`} onClick={() => !disabled && setOpen(false)}>
             <ArrowDown aria-hidden />
             {t("byHand")}
@@ -257,7 +257,7 @@ export function AiStoreComposer({ storeId, currency, replacesDesign }: { storeId
         }}
       >
         <fieldset className="min-w-0">
-          <legend className="mb-2 text-[13.5px] font-bold text-(--s-text)">{t("storeType")}</legend>
+          <legend className="mb-2 text-(length:--s-fs-md) font-bold text-(--s-text)">{t("storeType")}</legend>
           <div className="grid grid-cols-2 gap-2 max-[600px]:grid-cols-1">
             {STORE_TYPES.map(({ key, icon: Icon }) => (
               <button
@@ -330,7 +330,7 @@ export function AiStoreComposer({ storeId, currency, replacesDesign }: { storeId
                       maxLength={7}
                       placeholder="#1e5bb8"
                       aria-label={tBuilder("ws.composer.hex")}
-                      className="h-11 min-w-0 flex-1 rounded-xl border border-(--s-field) bg-(--s-surface) px-3 font-montserrat text-[13px] text-(--s-ink) outline-none focus:border-(--tallaby-teal-300)"
+                      className="h-(--s-h-lg) min-w-0 flex-1 rounded-xl border border-(--s-field) bg-(--s-surface) px-3 font-montserrat text-[13px] text-(--s-ink) outline-none focus:border-(--tallaby-teal-300)"
                       onChange={(event) => setHex(event.target.value)}
                       onKeyDown={(event) => {
                         const value = normalizeHex(hex);
@@ -340,12 +340,12 @@ export function AiStoreComposer({ storeId, currency, replacesDesign }: { storeId
                         if (value) chooseColor(value);
                       }}
                     />
-                    <SellerButton type="button" size="sm" className="min-h-11" disabled={!normalizeHex(hex)} onClick={() => chooseColor(normalizeHex(hex))}>
+                    <SellerButton type="button" size="sm" className="min-h-(--s-h-lg)" disabled={!normalizeHex(hex)} onClick={() => chooseColor(normalizeHex(hex))}>
                       {tBuilder("ws.composer.useColor")}
                     </SellerButton>
                   </div>
                   {color && (
-                    <button type="button" onClick={() => chooseColor(null)} className="mt-1 min-h-11 cursor-pointer text-[13px] font-semibold text-(--s-link)">
+                    <button type="button" onClick={() => chooseColor(null)} className="mt-1 min-h-(--s-h-lg) cursor-pointer text-[13px] font-semibold text-(--s-link)">
                       {t("noColor")}
                     </button>
                   )}
@@ -371,7 +371,7 @@ export function AiStoreComposer({ storeId, currency, replacesDesign }: { storeId
         </div>
 
         <fieldset className="flex min-w-0 flex-col gap-2.5">
-          <legend className="mb-2 text-[13.5px] font-bold text-(--s-text)">{landing ? t("productLink") : t("products")}</legend>
+          <legend className="mb-2 text-(length:--s-fs-md) font-bold text-(--s-text)">{landing ? t("productLink") : t("products")}</legend>
           {!landing && <div className="grid grid-cols-2 gap-2 max-[600px]:grid-cols-1">
             {SOURCES.map(({ key, icon: Icon }) => (
               <button
@@ -436,7 +436,7 @@ export function AiStoreComposer({ storeId, currency, replacesDesign }: { storeId
           </p>
         )}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <SellerButton type="submit" variant="amber" disabled={disabled} className="min-h-11 max-[600px]:w-full">
+          <SellerButton type="submit" variant="amber" disabled={disabled} className="min-h-(--s-h-lg) max-[600px]:w-full">
             {disabled ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}
             {busy === "links" ? t("readingLinks") : busy ? t("reading") : t("submit")}
           </SellerButton>
@@ -461,7 +461,7 @@ export function AiStoreComposer({ storeId, currency, replacesDesign }: { storeId
 }
 
 const toolClass =
-  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-(--s-line) px-3 text-[13px] font-semibold text-(--s-body) transition-colors hover:bg-(--s-hover) aria-pressed:bg-(--s-fill) disabled:cursor-default disabled:opacity-40 [&_svg]:size-4";
+  "inline-flex min-h-(--s-h-lg) cursor-pointer items-center gap-1.5 rounded-full border border-(--s-line) px-3 text-[13px] font-semibold text-(--s-body) transition-colors hover:bg-(--s-hover) aria-pressed:bg-(--s-fill) disabled:cursor-default disabled:opacity-40 [&_svg]:size-4";
 
 function Tool({ icon, pressed, disabled, onClick, children }: { icon: ReactNode; pressed?: boolean; disabled: boolean; onClick: () => void; children: ReactNode }) {
   return (
@@ -474,7 +474,7 @@ function Tool({ icon, pressed, disabled, onClick, children }: { icon: ReactNode;
 
 function Chip({ label, disabled, onRemove, children, className }: { label: string; disabled: boolean; onRemove: () => void; children: ReactNode; className?: string }) {
   return (
-    <li className={cn("flex min-h-11 items-center gap-2 rounded-xl border border-(--s-line) bg-(--s-tint) ps-2.5 text-[13px] text-(--s-body)", className)}>
+    <li className={cn("flex min-h-(--s-h-lg) items-center gap-2 rounded-xl border border-(--s-line) bg-(--s-tint) ps-2.5 text-[13px] text-(--s-body)", className)}>
       {children}
       <button type="button" aria-label={label} disabled={disabled} onClick={onRemove} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl text-(--s-subtle) hover:text-(--s-ink) disabled:cursor-default disabled:opacity-40">
         <X className="size-4" aria-hidden />

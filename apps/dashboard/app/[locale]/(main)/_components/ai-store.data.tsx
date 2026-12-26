@@ -31,10 +31,10 @@ export async function AiStoreData({ snapshot }: { snapshot: HomeSnapshot }) {
       <SellerCard className="sui-rise flex flex-wrap items-center gap-3 p-5 max-[600px]:p-4">
         <Sparkles className="size-5 shrink-0 text-accent-ink" aria-hidden />
         <div className="min-w-0 flex-1">
-          <h2 className="text-[15px] font-bold text-(--s-ink)">{t("continueTitle")}</h2>
-          <p className="text-[13.5px] text-(--s-muted)">{t("continueDescription")}</p>
+          <h2 className="text-(length:--s-fs-sub) font-bold text-(--s-ink)">{t("continueTitle")}</h2>
+          <p className="text-(length:--s-fs-md) text-(--s-muted)">{t("continueDescription")}</p>
         </div>
-        <SellerButton asChild variant="amber" className="min-h-11 max-[600px]:w-full">
+        <SellerButton asChild variant="amber" className="min-h-(--s-h-lg) max-[600px]:w-full">
           <Link href="/ai-builder">
             {t("continueCta")}
             <ArrowLeft className="ltr:rotate-180" aria-hidden />
