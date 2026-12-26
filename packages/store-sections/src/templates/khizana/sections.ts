@@ -225,7 +225,7 @@ ${HEAD_CSS("kn")}
 .kn__card:nth-child(2n) { position: relative; inset-block-start: var(--step); }
 .kn__link { display: block; text-decoration: none; }
 .kn__photo { isolation: isolate; display: block; overflow: hidden; aspect-ratio: 5 / 6; background: var(--sf-shelf); }
-.kn__photo img { inline-size: 100%; block-size: 100%; object-fit: cover; ${CUTOUT} transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.kn__photo img { inline-size: 100%; block-size: 100%; object-fit: contain; ${CUTOUT} transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .kn__link:hover img { transform: scale(1.06); }
 .kn__link b { display: block; margin-block-start: 14px; font-family: var(--sf-font-heading); font-size: clamp(23px, 1.9vw, 30px); font-weight: 500; line-height: 1.1; }
 .kn__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-block-start: 6px; }
@@ -341,7 +341,8 @@ ${AMOUNT_CSS("kb__price", "clamp(38px, 3.8vw, 60px)")}
 .kb__price small, .kb__price s { color: var(--sf-ink); }
 ${ROUND("kb__add")}
 .kb__add.is-sold { color: var(--sf-ink); }
-.kb__row--shelf { margin-block-start: clamp(10px, 2vw, 30px); }
+.kb__row--shelf, .kb__row--shelf .kb__item { background: color-mix(in srgb, var(--sf-sun) 14%, #fff); }
+.kb__row--shelf { margin-block-start: clamp(10px, 2vw, 30px); padding-block-start: clamp(10px, 1.4vw, 22px); }
 .kb__row--shelf .kb__link { padding: 0 6%; }
 .kb__row--shelf .kb__photo { margin-block-end: -9%; }
 .kb__row--shelf .kb__label { border-block-start: 13px solid var(--sf-brand); border-image: linear-gradient(var(--sf-brand), var(--sf-brand)) 1 / 13px 0 0 / 0 100vw; padding-block: 18px 30px; }

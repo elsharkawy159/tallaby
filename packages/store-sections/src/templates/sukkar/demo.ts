@@ -36,7 +36,7 @@ export const CONTENT: LookDefaults = {
     alt: L("كيكة وردية بثلاثة طوابق وكرز", "A three-tier pink cake with cherries"),
   },
   categories: { title: L("كيك أم شوكولاتة؟", "Cake or chocolate?") },
-  products: { primary: { title: L("كيك في الواجهة", "Cakes in the window") } },
+  products: { primary: { title: L("جديد الواجهة", "New in the window") } },
   newsletter: { title: L("نكهة جديدة في الواجهة", "A new flavour in the window"), line: L("رسالة عند إضافة صنف جديد.", "A message when something new is added.") },
   footer: { line: L("كيك وكب كيك وشوكولاتة وماكرون ومخبوزات.", "Cakes, cupcakes, chocolate, macarons and pastries.") },
   about: {

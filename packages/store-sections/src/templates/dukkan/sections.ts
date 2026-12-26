@@ -159,6 +159,7 @@ ${ARROW_CSS}
   .dh__photo { aspect-ratio: auto; }
   .dh__main { display: grid; grid-template-columns: minmax(0, 43fr) minmax(0, 57fr); grid-template-rows: auto minmax(0, 1fr); padding: clamp(18px, 2vw, 34px) clamp(24px, 2.8vw, 48px) 0; }
   .dh h1 { grid-column: 1 / -1; position: relative; z-index: 1; font-size: clamp(76px, 8.6vw, 148px); }
+  [dir="ltr"].dh h1 { font-size: clamp(68px, 7.9vw, 136px); }
   .dh__act { grid-area: 2 / 1; align-content: end; padding-block-end: clamp(24px, 2.8vw, 46px); }
   .dh__btn { justify-self: start; }
   .dh__basket { grid-area: 2 / 2; min-block-size: 0; margin-inline-end: -14px; }
@@ -408,7 +409,7 @@ ${ARROW_CSS}
 @media (min-width: 640px) { .ds__sheet { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ds__sheet--few { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }
 @media (min-width: 1100px) { .ds__sheet:not(.ds__sheet--few) { grid-template-columns: repeat(6, minmax(0, 1fr)); } .ds__cell { padding: 14px 14px 16px; } }
 @media (prefers-reduced-motion: reduce) { .ds__photo img, .ds__add::before { transition: none; } }`,
-    schema: { name: bi("ورقة الملصقات", "Sticker sheet"), settings: [HEADING, ALL, linkSetting(), productsSetting(12), POP_SETTING, ...BUY_SETTINGS] },
+    schema: { name: bi("ورقة الملصقات", "Sticker sheet"), settings: [HEADING, ALL, linkSetting(), productsSetting(12, { offset: 3 }), POP_SETTING, ...BUY_SETTINGS] },
   };
 }
 

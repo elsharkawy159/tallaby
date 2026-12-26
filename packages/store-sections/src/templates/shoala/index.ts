@@ -17,10 +17,9 @@ import { L } from "../../designs/_kit";
 import { flagshipParts, PAGE_BINDS } from "../_flagship";
 import { footerBand } from "../kit/sections/footer-band";
 import { headerBand } from "../kit/sections/header-band";
-import { newsletter } from "../kit/sections/newsletter";
 import { defineTheme } from "../kit/theme";
 import { CONTENT, DEMO, KEY, OWN } from "./demo";
-import { dishShelf, menuBoard, orderCards, plates, posterHero, turningDish } from "./sections";
+import { dishShelf, menuBoard, orderCards, plates, posterHero, posterNewsletter, turningDish } from "./sections";
 
 const RADIUS = 24;
 const { section, pages } = flagshipParts(KEY, RADIUS);
@@ -53,7 +52,7 @@ export const SHOALA = defineTheme({
     section("products", menuBoard(), { link: "/products" }),
     section("turning", turningDish(), { link: "/products" }),
     section("cards", orderCards(), { link: "/products?sort=popularity" }),
-    section("newsletter", newsletter(), { form: "newsletter", layout: "big", tone: "brand" }),
+    section("newsletter", posterNewsletter(), { form: "newsletter", layout: "big", tone: "brand" }),
   ],
   pages,
   demo: DEMO,

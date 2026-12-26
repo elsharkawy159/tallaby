@@ -89,6 +89,7 @@ ${ARROW_CSS}
 @media (min-width: 900px) {
   .mh__in { grid-template-columns: minmax(0, 1fr) clamp(300px, 27vw, 420px) minmax(0, 1fr); grid-template-rows: 1fr auto; block-size: clamp(620px, 51vw, 800px); }
   .mh__title { display: grid; grid-area: 1 / 1 / 2 / -1; grid-template-columns: subgrid; align-content: center; padding-block-end: 40px; font-size: clamp(104px, 12.2vw, 204px); line-height: 1; }
+  .mh[dir="rtl"] .mh__title { font-size: clamp(92px, 11vw, 184px); }
   .mh__a { grid-column: 1; align-self: center; margin-inline-end: -60px; }
   .mh__b { grid-column: 3; justify-self: end; max-inline-size: 2.6em; text-align: start; }
   .mh__glass { grid-area: 1 / 2 / 3 / 3; align-self: end; margin-inline: -60px; padding-block-end: calc(var(--slab) * 0.34); }
@@ -377,6 +378,7 @@ export function counterFooter(): KitSection {
   return {
     ...base,
     css: `${base.css}
-.fb.fb::before { content: ""; display: block; box-sizing: content-box; block-size: calc(var(--t) * 2 + 2px); border-block-start: 12px solid ${PAPER}; ${TILES} }`,
+.fb.fb::before { content: ""; display: block; box-sizing: content-box; block-size: calc(var(--t) * 2 + 2px); border-block-start: 12px solid ${PAPER}; ${TILES} }
+.fb .fb__big { padding-block-end: 0.14em; }`,
   };
 }

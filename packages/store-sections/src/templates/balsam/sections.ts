@@ -158,7 +158,7 @@ export function drawers(): KitSection {
 .ld { box-sizing: border-box; background: ${DEEP}; color: var(--sf-brand-ink); padding: clamp(10px, 1.2vw, 20px); }
 .ld * { box-sizing: border-box; }
 .ld__cabinet { display: flex; flex-wrap: wrap; gap: clamp(10px, 1.2vw, 20px); max-inline-size: 1640px; margin: 0 auto; padding: 0; list-style: none; }
-.ld__head { position: relative; isolation: isolate; display: grid; flex: 1 1 100%; align-content: end; overflow: hidden; padding: 34px 20px 22px; border-radius: 18px; background: var(--sf-brand); }
+.ld__head { position: relative; isolation: isolate; display: grid; flex: 1 1 100%; align-content: end; overflow: hidden; padding: 30px 20px 36px; border-radius: 18px; background: var(--sf-brand); }
 ${PLUSES_CSS("ld__plus", 540)}
 .ld__plus { color: ${mix("var(--sf-brand)", 91, "#fff")}; }
 .ld h2 { color: inherit; font-size: clamp(52px, 7vw, 112px); font-weight: 700; line-height: 1.1; }
@@ -172,7 +172,7 @@ ${PLUSES_CSS("ld__plus", 540)}
 .ld__drawer:hover .ld__front { transform: translateY(7%); }
 .ld__drawer:hover .ld__photo img { transform: translateY(-4%) scale(1.04); }
 .ld a:focus-visible { outline-color: var(--sf-sun); }
-@media (min-width: 900px) { .ld__head { flex: 1 1 30%; padding: 40px clamp(24px, 2.6vw, 44px) 32px; } .ld__cell { flex: 1 1 30%; } }
+@media (min-width: 900px) { .ld__head { flex: 1 1 30%; padding: 40px clamp(24px, 2.6vw, 44px) 52px; } .ld__cell { flex: 1 1 30%; } }
 @media (prefers-reduced-motion: reduce) { .ld__front, .ld__photo img { transition: none; } }`,
     schema: { name: bi("أدراج الأقسام", "Category drawers"), settings: [HEADING, categoriesSetting(8)] },
   };

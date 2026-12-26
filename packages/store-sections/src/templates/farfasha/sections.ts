@@ -230,6 +230,7 @@ ${PLUS_CSS("fw__add", INK, PAPER)}
 .fw__brick--big .fw__add svg { inline-size: 32px; block-size: 32px; }
 .fw__brick--cat { padding: 16px 16px 26px; }
 .fw__brick--cat b { font-family: var(--sf-font-heading); font-size: clamp(28px, 3.5vw, 58px); font-weight: 900; line-height: 1.16; }
+.fw[dir="rtl"] .fw__brick--cat b { font-size: clamp(28px, 3vw, 50px); line-height: 1.35; }
 .fw__cat { display: grid; flex: 1; place-items: center; }
 .fw__cat img { inline-size: clamp(124px, 13.6vw, 212px); block-size: clamp(124px, 13.6vw, 212px); margin-block-start: 10px; padding: 12px; border-radius: 50%; background: #fff; box-shadow: 0 7px 0 ${mix("var(--b)", 66, "#000")}; object-fit: contain; ${HOP} }
 .fw a:focus-visible { outline-color: currentColor; outline-offset: -4px; }
@@ -301,7 +302,7 @@ ${BTN_CSS("ft__all", SUN, INK)}
 ${BRICK(".ft__engine .ft__roof", 7)}
 .ft__engine .ft__roof { position: absolute; }
 ${ARROW_CSS}
-@media (max-width: 599px) { .ft__engine { --wheel: 66px; } .ft__engine .ft__wheels { padding-inline: 20px; } .ft__engine .ft__wheels i:last-child { inline-size: 92px; block-size: 92px; margin-block-start: -26px; } }
+@media (max-width: 599px) { .ft__engine { --wheel: 56px; inline-size: 60vw; } .ft h2 { font-size: 12vw; } .ft__boiler { padding-inline: 16px; } .ft__stack { inset-inline-start: 18px; inline-size: 72px; } .ft__engine::before { inset-inline-start: 34px; } .ft__engine .ft__wheels { gap: 6px; padding-inline: 14px; } .ft__engine .ft__wheels i:last-child { inline-size: 78px; block-size: 78px; margin-block-start: -22px; } }
 @media (min-width: 900px) { .ft__wagon { inline-size: clamp(270px, 21vw, 340px); } }
 @media (prefers-reduced-motion: reduce) { .ft__wheels i, [dir="rtl"] .ft__wheels i { transform: none; } .ft__load img { transition: none; } }`,
     schema: { name: bi("قطار الألعاب", "Toy train"), settings: [...HEAD_SETTINGS, productsSetting(6, { category: 5 }), ...BUY_SETTINGS, ...BRICK_SETTINGS] },
@@ -388,7 +389,7 @@ export function jigsaw(): KitSection {
     css: `${BASE_CSS}
 .fj { box-sizing: border-box; overflow: hidden; background: var(--c2); color: ${INK}; padding: clamp(20px, 3.4vw, 56px) clamp(10px, 3vw, 48px) clamp(34px, 4.4vw, 70px); }
 .fj *, .fj *::before, .fj *::after { box-sizing: border-box; }
-.fj__board { --k: 58px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-inline-size: 1500px; margin: 0 auto; padding: 0; list-style: none; filter: drop-shadow(0 10px 0 rgb(28 19 64 / 0.24)); }
+.fj__board { --k: 46px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-inline-size: 1500px; margin: 0 auto; padding: 0; list-style: none; filter: drop-shadow(0 10px 0 rgb(28 19 64 / 0.24)); }
 .fj__piece { --a: #fff; --o: ${PIECE}; position: relative; isolation: isolate; display: flex; flex-direction: column; min-inline-size: 0; padding: clamp(36px, 3vw, 46px) clamp(12px, 1.3vw, 22px) clamp(14px, 1.4vw, 22px); background: var(--a); }
 .fj__piece::before, .fj__piece::after { content: ""; position: absolute; z-index: 1; inline-size: var(--k); block-size: var(--k); border-radius: 50%; background: var(--side, var(--o)); }
 .fj__piece::before { inset-block-start: 40%; inset-inline-start: calc(var(--k) * -0.24); }
@@ -397,8 +398,8 @@ export function jigsaw(): KitSection {
 .fj__piece--head::before, .fj__piece--head::after { display: none; }
 .fj h2 { color: inherit; font-size: clamp(54px, 7vw, 118px); font-weight: 900; line-height: 1.06; }
 ${BTN_CSS("fj__all", SUN, INK)}
-.fj__photo { display: block; flex: 1; min-block-size: 0; }
-.fj__photo img { inline-size: 100%; block-size: 100%; aspect-ratio: 1.06; padding: 4% 7% 0; object-fit: contain; ${CUTOUT} ${HOP} }
+.fj__photo { display: block; flex: 1; min-block-size: 0; margin-inline-start: calc(var(--k) * 0.5); border-radius: 14px; background: #fff; }
+.fj__photo img { inline-size: 100%; block-size: 100%; aspect-ratio: 1.06; padding: 4%; object-fit: contain; ${HOP} }
 .fj__piece:hover img { transform: scale(1.1) rotate(4deg); }
 .fj__name { display: flex; align-items: center; min-block-size: 46px; font-size: clamp(16px, 1.45vw, 22px); font-weight: 700; line-height: 1.2; text-decoration: none; }
 .fj__name:hover { text-decoration: underline; }
@@ -409,12 +410,14 @@ ${ARROW_CSS}
 @media (max-width: 899px) {
   .fj__piece:nth-child(4n + 2), .fj__piece:nth-child(4n + 1) { --a: ${PIECE}; --o: #fff; }
   .fj__piece:nth-child(2n)::before { display: none; }
+  .fj__piece:nth-child(2n) .fj__photo { margin-inline-start: 0; }
   .fj__piece:nth-child(-n + 3) { --top: ${BRAND}; }
 }
 @media (min-width: 900px) {
-  .fj__board { --k: 74px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .fj__board { --k: 56px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .fj__piece:nth-child(2n) { --a: ${PIECE}; --o: #fff; }
   .fj__piece:nth-child(5n)::before { display: none; }
+  .fj__piece:nth-child(5n) .fj__photo { margin-inline-start: 0; }
   .fj__piece:nth-child(-n + 4)::after { display: none; }
   .fj__piece:nth-child(2) { --side: ${BRAND}; }
   .fj__piece:nth-child(5), .fj__piece:nth-child(6) { --top: ${BRAND}; }

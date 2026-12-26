@@ -123,7 +123,9 @@ ${ARROW_CSS}
   .kh__stage { margin-block: 92px 62px; margin-inline: -7vw -16vw; }
   .kh__pin { --line: 40px; }
   .kh__pin:nth-child(1) { inset-block-end: calc(100% - 6px); inset-inline-end: 21vw; }
-  .kh__pin:nth-child(2) { --line: 74px; inset-block-start: 84%; inset-inline-start: 9vw; }
+  .kh__pin:nth-child(2) { --line: 26vw; inset-block-start: 84%; inset-inline-start: 9vw; }
+  .kh__pin:nth-child(2)::before { inset-inline-start: min(34px + 38vw, 100% - 40px); }
+  .kh__pin:nth-child(2)::after { inset-inline-start: min(26px + 38vw, 100% - 48px); }
   .kh__pin:nth-child(3) { display: none; }
   .kh__foot p { display: none; }
   .kh__btn { inline-size: 100%; }
@@ -319,7 +321,8 @@ ${ARROW_CSS}
   .kw h2 { font-size: clamp(46px, 13vw, 100px); }
 }
 @media (min-width: 900px) {
-  .kw__scene { block-size: 100%; object-position: 50% 0; }
+  .kw__scene { inset-inline-start: 0; inset-inline-end: auto; inline-size: 62%; block-size: 100%; object-position: 50% 30%; mask-image: linear-gradient(90deg, #000 62%, transparent); }
+  [dir="rtl"] .kw__scene { inset-inline-start: auto; inset-inline-end: 0; }
   .kw__head { inline-size: 56%; padding: clamp(56px, 6vw, 110px) ${PAD} 0; }
   [dir="ltr"] .kw__head { margin-inline-start: 42%; }
   .kw h2 { font-size: clamp(60px, 7.2vw, 128px); }

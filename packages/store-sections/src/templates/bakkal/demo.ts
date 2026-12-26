@@ -13,8 +13,8 @@ export const KEY = "bakkal";
 const P = (slug: string) => editionPhoto(KEY, slug);
 
 export const OWN = ownCopy({
-  "fresh.heading": L("خضار وفاكهة بالكيلو", "Fruit and veg by the kilo"),
-  "fresh.button": L("كل الخضار والفاكهة", "All fruit and veg"),
+  "fresh.heading": L("خضار وفاكهة", "Fruit and veg"),
+  "fresh.button": L("عرض الكل", "View all"),
 });
 
 export const CONTENT: LookDefaults = {
@@ -96,7 +96,7 @@ export const DEMO = flagshipDemo({
     ["navel-oranges", "fresh", "برتقال", "Oranges", 22, "برتقال أبو سرة.", "Navel oranges."],
     ["baladi-cucumbers", "fresh", "خيار", "Cucumbers", 16, "خيار بلدي.", "Baladi cucumbers."],
     ["fresh-guavas", "fresh", "جوافة", "Guavas", 40, "جوافة بلب وردي.", "Guavas with pink flesh."],
-    ["green-bell-peppers", "fresh", "فلفل أخضر", "Green peppers", 26, "فلفل رومي أخضر.", "Green bell peppers."],
+    ["green-bell-peppers", "fresh", "فلفل أخضر", "Peppers", 26, "فلفل رومي أخضر.", "Green bell peppers."],
     ["fresh-mint-bunch", "fresh", "نعناع", "Mint", 8, "حزمة نعناع أخضر.", "A bunch of green mint."],
   ],
 });

@@ -41,7 +41,7 @@ export const CONTENT: LookDefaults = {
   footer: { line: L("برجر وبيتزا ودجاج مقرمش وشاورما.", "Burgers, pizza, crispy chicken and shawarma.") },
   about: {
     title: L("مطبخ مفتوح على النار", "A kitchen built around the fire"),
-    line: L("أكلات سريعة نحضّرها عند الطلب.", "Street food, cooked to order."),
+    line: L("برجر وبيتزا ودجاج وشاورما.", "Burgers, pizza, chicken and shawarma."),
     text: L("نقدّم البرجر والبيتزا والدجاج المقرمش والشاورما وأكلات مصرية نحبها.\nتجد مكونات كل طبق في صفحته.", "We make burgers, pizza, crispy chicken, shawarma and the Egyptian street food we love.\nEach dish lists what is in it on its own page."),
     alt: L("قطع دجاج مقلي مقرمش", "Crispy fried chicken pieces"),
   },

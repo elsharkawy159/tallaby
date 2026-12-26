@@ -15,7 +15,7 @@ export const OWN = ownCopy(
   {
     "routine.day": L("للصباح", "Morning"),
     "routine.night": L("للمساء", "Evening"),
-    "shelf.heading": L("فرشاة ومعجون", "Brush and floss"),
+    "shelf.heading": L("فرشاة ومعجون", "Brush and toothpaste"),
     "shelf.image_alt": L("فرش أسنان في كوب بجوار حوض أبيض", "Toothbrushes in a glass beside a white basin"),
     "aid.heading": L("حقيبة الإسعاف", "First aid basics"),
     "aid.line": L("لاصقات وشاش وكمامات ومعقم وميزان حرارة.", "Plasters, gauze, masks, sanitiser and a thermometer."),

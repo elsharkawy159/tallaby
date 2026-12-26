@@ -80,7 +80,7 @@ export const DEMO = flagshipDemo({
     ["french-coffee-blend", "beans", "خلطة فرنسية", "French blend", 260, "حبوب تحميص متوسط إلى داكن، 250 جم.", "Medium-dark whole beans, 250 g."],
     ["brazilian-beans", "beans", "بن برازيلي", "Brazilian beans", 270, "حبوب تحميص متوسط، 250 جم.", "Medium roast whole beans, 250 g."],
     ["turkish-coffee-medium", "ground", "بن تركي سادة", "Plain Turkish coffee", 165, "طحن ناعم، تحميص متوسط، 250 جم.", "Fine grind, medium roast, 250 g."],
-    ["turkish-coffee-cardamom", "ground", "بن تركي بالحبهان", "Turkish coffee with cardamom", 180, "طحن ناعم مع حبهان، 250 جم.", "Fine grind with cardamom, 250 g."],
+    ["turkish-coffee-cardamom", "ground", "بن تركي بالهيل", "Turkish coffee with cardamom", 180, "طحن ناعم مع هيل، 250 جم.", "Fine grind with cardamom, 250 g."],
     ["hazelnut-flavoured-coffee", "ground", "بن بالبندق", "Hazelnut coffee", 195, "بن مطحون بنكهة البندق، 250 جم.", "Hazelnut flavoured ground coffee, 250 g."],
     ["arabic-coffee-light", "ground", "قهوة عربية", "Arabic coffee", 210, "بن فاتح مطحون مع هيل، 250 جم.", "Light roast ground with cardamom, 250 g."],
     ["instant-coffee-jar", "quick", "قهوة سريعة التحضير", "Instant coffee", 220, "حبيبات قهوة في برطمان زجاجي، 100 جم.", "Coffee granules in a glass jar, 100 g."],

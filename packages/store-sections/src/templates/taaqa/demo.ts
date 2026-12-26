@@ -15,9 +15,9 @@ const P = (slug: string) => editionPhoto(KEY, slug);
 export const OWN = ownCopy(
   {
     "hero.word": L("بروتين", "PROTEIN"),
-    "grid.heading": L("علب وأكياس وألواح", "Tubs, pouches, bars"),
+    "grid.heading": L("قبل التمرين وبعده", "Before and after training"),
     "grid.image_alt": L("حامل أوزان في صالة تمرين", "A dumbbell rack in a gym"),
-    "shaker.heading": L("ضع المكيال ورجّ", "Scoop it, shake it"),
+    "shaker.heading": L("اخلط ورجّ", "Scoop it, shake it"),
     "shaker.button": L("كل أدوات التمرين", "All gym gear"),
     "shaker.image_alt": L("زجاجة خلط سوداء حولها مشروب بالفانيليا", "A black shaker bottle with a splash of vanilla drink"),
     "newsletter.image_alt": L("كرة حديدية على أرضية صالة تمرين", "A kettlebell on a gym floor"),
@@ -34,7 +34,7 @@ export const CONTENT: LookDefaults = {
     alt: L("علبة بروتين سوداء يتناثر حولها مسحوق الشوكولاتة", "A black protein tub bursting with chocolate powder"),
   },
   categories: { title: L("من البروتين إلى الأوزان", "From protein to weights") },
-  products: { primary: { title: L("حمّل البار", "Load the bar") } },
+  products: { primary: { title: L("حمّل الأوزان", "Load the bar") } },
   newsletter: { title: L("نكهة جديدة وصلت", "A new flavour is in"), line: L("رسالة عند إضافة منتج أو نكهة جديدة.", "A message when a new product or flavour is added.") },
   footer: { line: L("مكملات رياضية وفيتامينات وألواح وأدوات تمرين.", "Sports supplements, vitamins, bars and gym gear.") },
   about: {

@@ -101,8 +101,9 @@ ${ADD_CSS("th__add")}
 ${ARROW_CSS}
 @media (max-width: 899px) {
   .thw { font-size: 39vw; }
-  [dir="ltr"] .thw { font-size: 31vw; }
+  [dir="ltr"] .thw { font-size: 21.4vw; }
   .th__tub { display: grid; justify-items: center; padding-block-start: 27vw; }
+  [dir="ltr"] .th__tub { padding-block-start: 21vw; }
   .th__img { inline-size: auto; block-size: clamp(280px, 78vw, 520px); }
   .th__copy { display: grid; gap: 16px; margin-block-start: -10px; padding: 0 ${PAD} 24px; }
   .th h1 { font-size: clamp(46px, 13.4vw, 110px); }
@@ -114,7 +115,7 @@ ${ARROW_CSS}
   .th__chip:only-child { flex-basis: 100%; }
 }
 @media (min-width: 900px) {
-  .thw { font-size: min(26vw, 430px); }
+  .thw { font-size: min(21.5vw, 356px); }
   [dir="ltr"] .thw { font-size: min(27vw, 450px); }
   .th__in { position: relative; block-size: clamp(600px, 51vw, 860px); max-inline-size: 1720px; margin-inline: auto; }
   .th__tub { position: absolute; inset-block: 3% 2%; inset-inline-end: 1%; inline-size: 52%; }
@@ -223,7 +224,7 @@ export function categoryBars(): KitSection {
 .tg__plate { position: absolute; inset-block-start: 50%; inset-inline-end: clamp(-34px, 2vw, 60px); isolation: isolate; display: grid; place-items: center; inline-size: clamp(140px, 21vw, 340px); aspect-ratio: 1; ${PLATE("var(--sf-sun)", mix("var(--sf-sun)", 62, "#000"))} transform: translateY(-50%); transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .tg__row:nth-child(2n) .tg__plate { ${BLACK_PLATE} }
 .tg__plate img { inline-size: 66%; aspect-ratio: 1; object-fit: contain; ${CUTOUT} }
-@media (max-width: 899px) { .tg__name { max-inline-size: calc(100% - 118px); } .tg__name--wide + .tg__count { display: none; } }
+@media (max-width: 899px) { .tg__name { max-inline-size: calc(100% - 118px); } .tg__count { display: none; } }
 .tg__row a:hover { background: var(--sf-sun); color: var(--sf-ink); }
 .tg__row a:hover .tg__count { color: var(--sf-ink); }
 .tg__row a:hover .tg__plate { transform: translateY(-50%) rotate(-20deg) scale(1.1); }

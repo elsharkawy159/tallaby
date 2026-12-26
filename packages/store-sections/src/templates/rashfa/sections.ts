@@ -59,6 +59,7 @@ ${wave("rh__wave")}
 .rh__in { position: relative; display: grid; justify-items: center; max-inline-size: 1560px; margin-inline: auto; padding: clamp(20px, 2.4vw, 40px) ${PAD} clamp(74px, 8vw, 128px); text-align: center; }
 .rh h1 { max-inline-size: 11em; color: var(--sf-brand); font-size: clamp(56px, 12.4vw, 206px); font-weight: 800; line-height: 1.02; }
 .rh__stage { position: relative; display: grid; place-items: center; inline-size: min(100%, 940px); margin-block-start: clamp(-96px, -5.4vw, -20px); }
+.rh[dir="rtl"] .rh__stage { margin-block-start: 0; }
 .rh__sun { position: absolute; inset-block-start: 16%; inline-size: min(82%, 640px); aspect-ratio: 1; border-radius: 50%; background: var(--sf-sun); }
 .rh__img { position: relative; z-index: 1; inline-size: min(88%, 620px); block-size: auto; filter: drop-shadow(0 28px 26px rgb(60 10 60 / 0.28)); }
 .rh__fruit { position: absolute; z-index: 2; inline-size: clamp(82px, 14vw, 210px); block-size: auto; transform: translateY(calc((var(--sf-progress, 0.5) - 0.5) * var(--drift))) rotate(calc((var(--sf-progress, 0.5) - 0.5) * 60deg)); }
@@ -183,7 +184,7 @@ ${HEAD_CSS("rd")}
 .rd__big { isolation: isolate; display: flex; flex-direction: column; padding: clamp(22px, 2.6vw, 40px); border-radius: var(--sf-radius); background: var(--sf-sun); }
 .rd__link { flex: 1; min-inline-size: 0; text-decoration: none; }
 .rd__title { display: block; font-family: var(--sf-font-heading); font-size: clamp(32px, 3.4vw, 54px); font-weight: 800; line-height: 1.15; }
-.rd__photo { display: block; aspect-ratio: 1; }
+.rd__photo { display: block; inline-size: min(100%, 560px); margin: 12px auto 16px; padding: 5%; aspect-ratio: 1; border-radius: 50%; background: #fff; }
 .rd__photo img { inline-size: 100%; block-size: 100%; object-fit: contain; ${CUTOUT} transition: transform 0.45s ease; }
 .rd__big:hover .rd__photo img { transform: scale(1.05) rotate(-2deg); }
 .rd__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -197,7 +198,7 @@ ${HEAD_CSS("rd")}
 .rd__list { display: grid; margin: clamp(14px, 2vw, 30px) 0 0; padding: 0; list-style: none; }
 .rd__row { display: flex; align-items: center; gap: 14px; padding-block: 14px; border-block-start: 2px solid var(--sf-ink); }
 .rd__link--row { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 0 18px; }
-.rd__thumb { grid-row: span 2; isolation: isolate; overflow: hidden; aspect-ratio: 1; border-radius: 50%; background: var(--sf-shelf); }
+.rd__thumb { grid-row: span 2; isolation: isolate; overflow: hidden; aspect-ratio: 1; border-radius: 50%; background: color-mix(in srgb, var(--sf-shelf) 30%, #fff); }
 .rd__thumb img { inline-size: 100%; block-size: 100%; padding: 8px; object-fit: contain; ${CUTOUT} }
 .rd__name { align-self: end; font-family: var(--sf-font-heading); font-size: clamp(22px, 2vw, 32px); font-weight: 700; line-height: 1.25; }
 .rd__link--row .rd__price { align-self: start; }
@@ -226,7 +227,7 @@ export function tallCards(): KitSection {
 .rt__in { max-inline-size: var(--sf-max-width); margin-inline: auto; padding: clamp(78px, 9vw, 150px) ${PAD} clamp(44px, 6vw, 96px); }
 ${HEAD_CSS("rt")}
 .rt__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: clamp(20px, 2.6vw, 40px) 0 0; padding: 0; list-style: none; }
-.rt__card { display: flex; flex-direction: column; padding: 12px 12px 14px; border-radius: 34px 34px 90px 90px; background: #fff; text-align: center; }
+.rt__card { display: flex; flex-direction: column; padding: 12px 12px 14px; border-radius: 34px 34px 40px 40px; background: #fff; text-align: center; }
 .rt__link { display: grid; flex: 1; align-content: start; justify-items: center; gap: 2px; text-decoration: none; }
 .rt__photo { display: block; inline-size: 100%; aspect-ratio: 4 / 5; }
 .rt__photo img { inline-size: 100%; block-size: 100%; object-fit: contain; transition: transform 0.45s ease; }

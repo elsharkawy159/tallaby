@@ -108,7 +108,7 @@ ${PLUS_CSS("bh__add")}
   .bh__copy p { max-inline-size: min(19em, 25vw); }
   .bh__deals { display: grid; grid-auto-rows: minmax(0, 1fr); gap: 12px; margin-block-start: calc(-1 * var(--rise)); }
   .bh__link { grid-template-rows: auto minmax(0, 1fr); padding: 20px 26px 22px; }
-  .bh__photo { position: absolute; z-index: -1; inset-block: 34px 6px; inset-inline: 30% 6px; }
+  .bh__photo { position: absolute; z-index: -1; inset-block: 42px 74px; inset-inline: 40% 2px; }
 }`,
     schema: {
       name: bi("هيرو كيس البقالة", "Hero, grocery flyer"),

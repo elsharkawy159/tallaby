@@ -113,8 +113,8 @@ ${BTN_CSS("ah__btn", SUN, INK)}
 .ah__btn:hover .ah__paw { transform: rotate(14deg) scale(1.16); }
 @media (max-width: 899px) {
   .ah__scene { block-size: clamp(510px, 140vw, 900px); padding: 10px ${PAD}; }
-  .ah h1 { font-size: clamp(66px, 21vw, 136px); inline-size: min-content; line-height: 1.08; }
-  .ah[dir="ltr"] h1 { font-size: clamp(54px, 17.4vw, 112px); inline-size: 6.4em; }
+  .ah h1 { font-size: clamp(66px, 21vw, 136px); inline-size: min-content; line-height: 1.2; }
+  .ah[dir="ltr"] h1 { font-size: clamp(54px, 17.4vw, 112px); inline-size: 6.4em; line-height: 1.08; }
   .ah h1.is-long { inline-size: auto; font-size: clamp(42px, 12vw, 96px); }
   .ah__sun { inline-size: 88%; aspect-ratio: 1; inset-block-end: -18%; }
   .ah__pet--1 { inset-inline-end: -13%; inset-block-end: -4%; inline-size: 65%; }
@@ -131,7 +131,7 @@ ${BTN_CSS("ah__btn", SUN, INK)}
   .ah__scene { block-size: clamp(500px, 43.5vw, 780px); padding-block-start: clamp(10px, 1.6vw, 30px); }
   .ah__sun { inline-size: 56vw; block-size: 52vw; inset-block-start: 9%; }
   .ah h1 { inline-size: min-content; font-size: clamp(110px, 14.6vw, 270px); line-height: 1.14; }
-  .ah[dir="ltr"] h1 { font-size: clamp(74px, 9.3vw, 172px); line-height: 1.1; margin-block-start: 5.4vw; }
+  .ah[dir="ltr"] h1 { font-size: clamp(72px, 8.2vw, 152px); line-height: 1.1; margin-block-start: 5.4vw; }
   .ah h1.is-long { inline-size: 7.4em; font-size: clamp(60px, 7vw, 130px); }
   .ah__pet--1 { inset-inline-end: 1.5%; inset-block-end: -11%; inline-size: 31.5%; }
   .ah__pet--2 { inset-inline-start: 1.5%; inset-block-end: -52%; inline-size: 34%; }

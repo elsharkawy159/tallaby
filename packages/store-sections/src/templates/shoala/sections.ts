@@ -10,6 +10,7 @@ import {
   PAD, photo, photoSetting, picture, PLUS, price, productsSetting, RAIL, T, tr,
 } from "../_flagship";
 import type { KitSection } from "../kit/compose";
+import { newsletter } from "../kit/sections/newsletter";
 
 const DARK = "color-mix(in srgb, var(--sf-brand) 76%, #000)";
 const HEAD = (cls: string) => `{%- if s.heading != blank -%}<div class="${cls}__head"><h2 data-setting="heading"${MO.head}>${moWords("s.heading")}</h2>
@@ -48,6 +49,7 @@ export function posterHero(): KitSection {
 .sh__in { position: relative; display: grid; align-items: center; gap: 6px; max-inline-size: var(--sf-max-width); margin-inline: auto; padding: clamp(26px, 4vw, 56px) ${PAD} clamp(34px, 3vw, 48px); }
 .sh__copy { position: relative; z-index: 2; display: grid; justify-items: start; gap: clamp(12px, 1.6vw, 24px); }
 .sh h1 { max-inline-size: 7em; color: inherit; font-size: clamp(62px, 10.2vw, 168px); font-weight: 400; line-height: 1.04; }
+.sh[dir="ltr"] h1 { font-size: clamp(62px, 7.4vw, 122px); }
 .sh__line { max-inline-size: 26em; font-size: clamp(18px, 1.5vw, 23px); font-weight: 600; }
 .sh__btn { display: inline-flex; align-items: center; gap: 12px; min-block-size: 62px; padding-inline: 30px; border-radius: 999px; background: var(--sf-sun); color: var(--sf-ink); font-size: 20px; font-weight: 800; text-decoration: none; box-shadow: 0 6px 0 var(--sf-ink); transition: transform 0.15s ease, box-shadow 0.15s ease; }
 .sh__btn:hover { transform: translateY(3px); box-shadow: 0 3px 0 var(--sf-ink); }
@@ -303,4 +305,11 @@ ${ARROW_CSS}`,
       ],
     },
   };
+}
+
+/** The kit newsletter with its heading and line on the start side. */
+export function posterNewsletter(): KitSection {
+  const base = newsletter();
+  return { ...base, css: `${base.css}
+.nl .nl__copy { text-align: start; }` };
 }

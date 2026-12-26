@@ -123,6 +123,7 @@ ${ARROW_CSS}
 @media (prefers-reduced-motion: reduce) { .sh__fall { transform: translateY(calc(var(--drop) * 0.34)); } }
 @media (max-width: 899px) {
   .sh h1 { margin-block-start: 8px; font-size: clamp(47px, 13.6vw, 104px); line-height: 1.24; }
+  .sh[dir="ltr"] h1.is-arch .sh__w:first-child { flex-basis: 100%; }
   .sh h1.is-long { font-size: clamp(38px, 10.5vw, 84px); }
   .sh__img { block-size: clamp(330px, 88vw, 560px); }
   .sh__side { position: absolute; inset-block-end: -3%; inline-size: 43%; }

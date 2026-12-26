@@ -21,7 +21,7 @@ export const OWN = ownCopy(
 );
 
 export const CONTENT: LookDefaults = {
-  announcement: [L("عصائر وكوكتيلات ومشروبات عربية ومخفوقات", "Juices, mixes, Egyptian drinks and shakes")],
+  announcement: [L("عصائر وكوكتيلات ومشروبات مصرية ومخفوقات", "Juices, mixes, Egyptian drinks and shakes")],
   hero: {
     title: L("فاكهة في زجاجة", "Fruit in a bottle"),
     line: L("برتقال وفراولة وكيوي ومانجو، اختر لونك المفضل.", "Orange, strawberry, kiwi and mango. Pick your colour."),
@@ -35,7 +35,7 @@ export const CONTENT: LookDefaults = {
   about: {
     title: L("نحب الفاكهة سائلة", "We like our fruit liquid"),
     line: L("عصائر ومشروبات ومخفوقات.", "Juices, drinks and shakes."),
-    text: L("نقدّم عصائر الفاكهة والكوكتيلات والمشروبات العربية والمخفوقات.\nتجد مكونات كل مشروب وحجمه في صفحته.", "We make fruit juices, mixes, Egyptian drinks and shakes.\nEach drink lists its ingredients and its size on its own page."),
+    text: L("نقدّم عصائر الفاكهة والكوكتيلات والمشروبات المصرية والمخفوقات.\nتجد مكونات كل مشروب وحجمه في صفحته.", "We make fruit juices, mixes, Egyptian drinks and shakes.\nEach drink lists its ingredients and its size on its own page."),
     alt: L("مانجو مقطعة مكعبات", "A mango cut into cubes"),
   },
   contact: { title: L("تواصل معنا", "Contact us"), line: L("اسألنا عن مشروب أو عن طلبك.", "Ask us about a drink or your order.") },
@@ -54,7 +54,7 @@ export const DEMO = flagshipDemo({
   categories: [
     ["juices", "عصائر", "Juices", "orange-juice"],
     ["mixes", "كوكتيلات", "Mixes", "watermelon-juice"],
-    ["arabic", "مشروبات عربية", "Egyptian drinks", "iced-hibiscus"],
+    ["arabic", "مشروبات مصرية", "Egyptian drinks", "iced-hibiscus"],
     ["shakes", "مخفوقات", "Shakes", "avocado-shake"],
   ],
   items: [
@@ -74,7 +74,7 @@ export const DEMO = flagshipDemo({
     ["iced-hibiscus", "arabic", "كركديه مثلّج", "Iced hibiscus", 40, "كركديه مع ثلج.", "Hibiscus over ice.", { sold: 85 }],
     ["tamarind-drink", "arabic", "تمر هندي", "Tamarind", 40, "تمر هندي مع ثلج.", "Tamarind over ice.", { sold: 80 }],
     ["sugarcane-juice", "arabic", "عصير قصب", "Sugarcane", 35, "عصير قصب السكر في كوب.", "Sugarcane juice in a glass."],
-    ["coconut-water", "mixes", "ماء جوز الهند", "Coconut water", 85, "ماء جوز الهند في زجاجة.", "Coconut water in a bottle."],
+    ["coconut-water", "juices", "ماء جوز الهند", "Coconut water", 85, "ماء جوز الهند في زجاجة.", "Coconut water in a bottle."],
     ["mint-lemonade", "arabic", "ليموناضة بالنعناع", "Mint lemonade", 45, "ليمون ونعناع وثلج.", "Lemon, mint and ice."],
   ],
 });
