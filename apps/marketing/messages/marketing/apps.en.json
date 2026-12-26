@@ -142,6 +142,14 @@
         "title": "Make the store yours",
         "body": "Your own domain and app, with no Tallaby badge."
       },
+      "found": {
+        "title": "Be easy to find",
+        "body": "Show on Google, and answer your visitors' questions."
+      },
+      "team": {
+        "title": "Run the store together",
+        "body": "Your team, your riders and an alert for every order."
+      },
       "time": {
         "title": "Save time every day",
         "body": "Hand over the repeated work."

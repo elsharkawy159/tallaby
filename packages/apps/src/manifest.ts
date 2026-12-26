@@ -68,6 +68,19 @@ export const APP_IDS = [
   "custom_domain",
   "customer_requirements",
   "newsletter_subscribers",
+  "forms",
+  "blog",
+  "checkout_form",
+  "store_seo",
+  "free_shipping",
+  "delivery_rules",
+  "own_riders",
+  "pre_order",
+  "digital_products",
+  "staff",
+  "phone_alerts",
+  "store_visits",
+  "product_import",
 ] as const;
 export type AppId = (typeof APP_IDS)[number];
 
@@ -165,6 +178,19 @@ export const APP_FEATURE_PAGES = [
   "custom_domain",
   "customer_requirements",
   "newsletter_subscribers",
+  "forms",
+  "blog",
+  "checkout_form",
+  "store_seo",
+  "free_shipping",
+  "delivery_rules",
+  "own_riders",
+  "pre_order",
+  "digital_products",
+  "staff",
+  "phone_alerts",
+  "store_visits",
+  "product_import",
 ] as const;
 export type AppFeaturePage = (typeof APP_FEATURE_PAGES)[number];
 

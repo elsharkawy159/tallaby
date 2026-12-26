@@ -150,6 +150,34 @@ const NEWSLETTER_ICON = {
   path: "M4 4h16a2 2 0 0 1 2 2v8h-2V8.3l-8 5-8-5V18h9v2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm15 12h2v2h2v2h-2v2h-2v-2h-2v-2h2v-2Z",
 };
 
+const BLOG_ICON = {
+  path: "M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm2 3v5h6V6H6Zm8 0v2h4V6h-4Zm0 3v2h4V9h-4Zm-8 4v2h12v-2H6Zm0 3v2h8v-2H6Z",
+};
+const CHECKLIST_ICON = {
+  path: "m4.7 8.3-2.4-2.4 1.4-1.4 1 1 2.6-2.6 1.4 1.4-4 4ZM11 5h11v2H11V5ZM4.7 14.3l-2.4-2.4 1.4-1.4 1 1 2.6-2.6 1.4 1.4-4 4ZM11 11h11v2H11v-2Zm-6.3 9.3-2.4-2.4 1.4-1.4 1 1 2.6-2.6 1.4 1.4-4 4ZM11 17h11v2H11v-2Z",
+};
+const SEARCH_ICON = {
+  path: "M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.8 4.8-1.4 1.4-4.8-4.8A7.5 7.5 0 1 1 10.5 3Zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z",
+};
+const TRUCK_ICON = {
+  path: "M2 5h12v3h4l4 4.5V18h-2.1a3 3 0 0 1-5.8 0H9.9a3 3 0 0 1-5.8 0H2V5Zm12 5v3h5.4l-2.3-3H14ZM7 15.8a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Zm10 0a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Z",
+};
+const RULES_ICON = {
+  path: "M4 6h9.2a3 3 0 0 1 5.6 0H20v2h-1.2a3 3 0 0 1-5.6 0H4V6Zm0 10h1.2a3 3 0 0 1 5.6 0H20v2h-9.2a3 3 0 0 1-5.6 0H4v-2Z",
+};
+const RIDER_ICON = {
+  path: "M14 3h4v2h-1.9l1.7 5.1A4 4 0 1 1 15 14h-1.1a4 4 0 0 1-3.9 3H9a4 4 0 1 1-1-6h3l2-3h1.7l-.7-3V3ZM5.9 12.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm12.6-.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM3 5h6v4H3V5Z",
+};
+const CLOCK_ICON = {
+  path: "M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm-1 3h2v4.6l3.2 3.2-1.4 1.4-3.8-3.8V7Z",
+};
+const DOWNLOAD_ICON = {
+  path: "M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3V3ZM4 18h16v3H4v-3Z",
+};
+const CHART_ICON = {
+  path: "M4 13h4v8H4v-8Zm6-6h4v14h-4V7Zm6-4h4v18h-4V3Z",
+};
+
 export const APP_GLYPHS: Record<AppId, { path: string }> = {
   customers: USERS_ICON,
   inventory: STOCK_ICON,
@@ -159,6 +187,19 @@ export const APP_GLYPHS: Record<AppId, { path: string }> = {
   custom_domain: LINK_ICON,
   customer_requirements: FORM_ICON,
   newsletter_subscribers: NEWSLETTER_ICON,
+  forms: FORM_ICON,
+  blog: BLOG_ICON,
+  checkout_form: CHECKLIST_ICON,
+  store_seo: SEARCH_ICON,
+  free_shipping: TRUCK_ICON,
+  delivery_rules: RULES_ICON,
+  own_riders: RIDER_ICON,
+  pre_order: CLOCK_ICON,
+  digital_products: DOWNLOAD_ICON,
+  staff: USERS_ICON,
+  phone_alerts: BELL_ICON,
+  store_visits: CHART_ICON,
+  product_import: SHEET_ICON,
   ai_assistants: SPARKLES_ICON,
   developer_api: CODE_ICON,
   price_rounding: CALCULATOR_ICON,

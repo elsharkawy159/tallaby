@@ -71,8 +71,8 @@ export function publicCatalog(locale: AppLocale, assetOrigin: string): PublicCat
   return { version: PUBLIC_CATALOG_VERSION, locale, apps: APPS.filter((app) => !app.hidden).map((app) => toPublicApp(app, locale, assetOrigin)) };
 }
 
-/** One app by id or slug, or null. */
+/** One app by id or slug, or null: a hidden app is not public, as in the list. */
 export function publicCatalogApp(idOrSlug: string, locale: AppLocale, assetOrigin: string): { version: typeof PUBLIC_CATALOG_VERSION; locale: AppLocale; app: PublicApp } | null {
   const app = getApp(idOrSlug) ?? APPS.find((item) => item.slug === idOrSlug) ?? null;
-  return app ? { version: PUBLIC_CATALOG_VERSION, locale, app: toPublicApp(app, locale, assetOrigin) } : null;
+  return app && !app.hidden ? { version: PUBLIC_CATALOG_VERSION, locale, app: toPublicApp(app, locale, assetOrigin) } : null;
 }

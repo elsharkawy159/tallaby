@@ -73,6 +73,8 @@ export const APP_GOALS = [
   { id: "measure", category: "tracking", apps: ["meta_pixel", "tiktok_pixel", "snapchat_pixel", "google_analytics"] },
   { id: "storefront", category: "storefront", apps: ["reviews", "whatsapp_button", "size_chart", "languages"] },
   { id: "brand", category: "storefront", apps: ["custom_domain", "store_app", "remove_branding", "qr_codes"] },
+  { id: "found", category: "storefront", apps: ["store_seo", "blog", "forms", "google_search_console"] },
+  { id: "team", category: "orders", apps: ["staff", "phone_alerts", "own_riders", "delivery_rules"] },
   { id: "time", category: "ai", apps: ["ai_assistants", "inventory", "google_sheets", "developer_api"] },
 ] as const satisfies readonly { id: string; category: AppCategory; apps: readonly AppId[] }[];
 

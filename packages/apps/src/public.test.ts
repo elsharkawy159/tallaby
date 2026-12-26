@@ -64,5 +64,6 @@ describe("public catalog", () => {
     expect(publicCatalogApp("size_chart", "en", ORIGIN)!.app.slug).toBe("size-chart");
     expect(publicCatalogApp("size-chart", "en", ORIGIN)!.app.id).toBe("size_chart");
     expect(publicCatalogApp("nope", "en", ORIGIN)).toBeNull();
+    expect(publicCatalogApp("sms", "en", ORIGIN)).toBeNull();
   });
 });

@@ -8,8 +8,8 @@ import { APPS, getApp, type AppManifest } from "@workspace/apps";
  * - payment gateways and Tallaby Pay (`mechanism: "gateway"`): where customers'
  *   money goes;
  * - Developer API (API keys, webhooks) and AI assistants (MCP connections);
- * - Custom domain and COD deposit: their pages (Settings › Domain, Payments)
- *   are owner only;
+ * - Custom domain, COD deposit, Staff and Phone alerts: their pages (Settings ›
+ *   Domain, Payments, Staff, Phone alerts) are owner only;
  * - every paid app (`pricing.model !== "free"`): installing or removing it is
  *   a charge to, or a decision about, the owner's wallet;
  * - a free app that sells the paid order status pack (`orderStatusPiastres`:
@@ -18,7 +18,7 @@ import { APPS, getApp, type AppManifest } from "@workspace/apps";
  * Pure: the pages 404 an app staff may not use and the App Center leaves it
  * out; the server actions check the same rule.
  */
-const OWNER_ONLY_APPS: ReadonlySet<string> = new Set(["developer_api", "ai_assistants", "custom_domain", "cod_deposit"]);
+const OWNER_ONLY_APPS: ReadonlySet<string> = new Set(["developer_api", "ai_assistants", "custom_domain", "cod_deposit", "staff", "phone_alerts"]);
 
 export function isOwnerOnlyApp(app: Pick<AppManifest, "id" | "mechanism">): boolean {
   return app.mechanism === "gateway" || OWNER_ONLY_APPS.has(app.id);

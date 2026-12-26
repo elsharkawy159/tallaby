@@ -9771,6 +9771,58 @@
     }
   },
   "storePriceRounding": {
+      },
+      "forms": {
+        "where": "Online store › Forms",
+        "how": "Make a form or start from a ready-made one, press Add to page, then publish your website."
+      },
+      "blog": {
+        "where": "Online store › Blog",
+        "how": "Press New post, write the title and article, choose its visibility, then save."
+      },
+      "checkout_form": {
+        "where": "Store settings › Checkout & thank you",
+        "how": "Set each field to hidden, optional or required, put them in order, then save."
+      },
+      "store_seo": {
+        "where": "Store settings › SEO",
+        "how": "Write the title and description, upload the share image, check the preview, then save."
+      },
+      "free_shipping": {
+        "where": "Store settings › Delivery prices › Free delivery",
+        "how": "Turn on free delivery, enter the amount or choose every order, then save."
+      },
+      "delivery_rules": {
+        "where": "Store settings › Delivery prices › Price rules",
+        "how": "Press Add rule or use a ready rule, choose the condition and the change, then save."
+      },
+      "own_riders": {
+        "where": "Orders › Your own riders",
+        "how": "Choose Ship it yourself in Delivery prices, then add a rider and assign them orders."
+      },
+      "pre_order": {
+        "where": "Products › edit a product › Inventory & variants",
+        "how": "Open the product, turn on Pre-order, set when it arrives if you want, then save."
+      },
+      "digital_products": {
+        "where": "Products › Add new product",
+        "how": "Choose Digital in Basic information, add the files, complete the price and photo, then publish."
+      },
+      "staff": {
+        "where": "Store settings › Staff",
+        "how": "Type their email, pick a role, then press Add."
+      },
+      "phone_alerts": {
+        "where": "Store settings › Phone alerts",
+        "how": "Open the page on your phone, press Turn on alerts, then agree when the browser asks."
+      },
+      "store_visits": {
+        "where": "Insights › Store visits",
+        "how": "Open the page and choose the period."
+      },
+      "product_import": {
+        "where": "Products › Import / Export › Import Products",
+        "how": "Upload the file, check which column holds what, then press Add all products."
     "saved": "Saved",
     "title": "Round prices",
     "description": "Round your product prices to clean numbers like 240 or 1,200 when you save them.",

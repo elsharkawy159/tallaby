@@ -60,6 +60,19 @@ import tallabySouq from "./tallaby-souq";
 import customDomain from "./custom-domain";
 import customerRequirements from "./customer-requirements";
 import newsletterSubscribers from "./newsletter-subscribers";
+import forms from "./forms";
+import blog from "./blog";
+import checkoutForm from "./checkout-form";
+import storeSeo from "./store-seo";
+import freeShipping from "./free-shipping";
+import deliveryRules from "./delivery-rules";
+import ownRiders from "./own-riders";
+import preOrder from "./pre-order";
+import digitalProducts from "./digital-products";
+import staff from "./staff";
+import phoneAlerts from "./phone-alerts";
+import storeVisits from "./store-visits";
+import productImport from "./product-import";
 
 export const MANIFESTS = [
   aiAssistants,
@@ -74,6 +87,11 @@ export const MANIFESTS = [
   shoppableGallery,
   topLoader,
   whatsappButton,
+  forms,
+  blog,
+  checkoutForm,
+  storeSeo,
+  digitalProducts,
   // Marketing tools (owner, 2026-11-27).
   downsell,
   crossSell,
@@ -88,6 +106,7 @@ export const MANIFESTS = [
   reviews,
   tallabySouq,
   catalogShare,
+  freeShipping,
   // Orders (owner, 2026-11-27).
   orderProtection,
   missedOrders,
@@ -95,6 +114,11 @@ export const MANIFESTS = [
   customers,
   inventory,
   codDeposit,
+  deliveryRules,
+  preOrder,
+  staff,
+  phoneAlerts,
+  ownRiders,
   metaPixel,
   googleAnalytics,
   googleTagManager,
@@ -103,6 +127,7 @@ export const MANIFESTS = [
   snapchatPixel,
   productFeeds,
   googleSearchConsole,
+  storeVisits,
   bosta,
   wassalha,
   mylerz,
@@ -120,6 +145,7 @@ export const MANIFESTS = [
   paypal,
   googleSheets,
   shopifyImport,
+  productImport,
   customerNotifications,
   whatsapp,
   sms,

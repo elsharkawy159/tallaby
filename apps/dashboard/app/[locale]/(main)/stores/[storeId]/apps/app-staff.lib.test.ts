@@ -4,9 +4,9 @@ import { isOwnerOnlyApp, staffMayConnectProvider, staffMayUseApp, staffMayUsePro
 
 /** Which apps a manager of a shared store may use (F-09d); the App Center pages 404 the rest for staff. */
 describe("staff app policy", () => {
-  it("keeps payments, API keys, AI connections, domains and COD deposit with the owner", () => {
+  it("keeps payments, API keys, AI connections, domains, COD deposit, staff and phone alerts with the owner", () => {
     for (const app of APPS.filter((a) => a.mechanism === "gateway")) expect(staffMayUseApp(app)).toBe(false);
-    for (const id of ["tallaby_pay", "paymob", "developer_api", "ai_assistants", "custom_domain", "cod_deposit"]) {
+    for (const id of ["tallaby_pay", "paymob", "developer_api", "ai_assistants", "custom_domain", "cod_deposit", "staff", "phone_alerts"]) {
       expect(isOwnerOnlyApp(getApp(id)!)).toBe(true);
       expect(staffMayUseApp(getApp(id)!)).toBe(false);
     }
@@ -23,7 +23,7 @@ describe("staff app policy", () => {
     const ownerScreens = new Set(["gateway", "developer_api", "ai_assistants", "whatsapp", "order_emails"]);
     for (const app of APPS) {
       if (app.settingsRoute && ownerScreens.has(app.settingsRoute)) expect(staffMayUseApp(app)).toBe(false);
-      if (app.opens && ["custom_domain", "cod_deposit"].includes(app.opens)) expect(staffMayUseApp(app)).toBe(false);
+      if (app.opens && ["custom_domain", "cod_deposit", "staff", "phone_alerts"].includes(app.opens)) expect(staffMayUseApp(app)).toBe(false);
     }
   });
 

@@ -30,6 +30,19 @@ export const FEATURE_PAGE_HREFS: Record<AppFeaturePage, (storeId: string) => str
   custom_domain: (storeId) => `${store(storeId)}/settings/domain`,
   customer_requirements: (storeId) => `${store(storeId)}/products`,
   newsletter_subscribers: (storeId) => `${store(storeId)}/subscribers`,
+  forms: (storeId) => `${store(storeId)}/website/forms`,
+  blog: (storeId) => `${store(storeId)}/website/blog`,
+  checkout_form: (storeId) => `${store(storeId)}/settings/checkout#checkout-form`,
+  store_seo: (storeId) => `${store(storeId)}/settings/seo`,
+  free_shipping: (storeId) => `${store(storeId)}/settings/delivery#free-shipping`,
+  delivery_rules: (storeId) => `${store(storeId)}/settings/delivery#shipping-rules`,
+  own_riders: (storeId) => `${store(storeId)}/orders/riders`,
+  pre_order: (storeId) => `${store(storeId)}/products`,
+  digital_products: (storeId) => `${store(storeId)}/products/add`,
+  staff: (storeId) => `${store(storeId)}/settings/staff`,
+  phone_alerts: (storeId) => `${store(storeId)}/settings/notifications`,
+  store_visits: (storeId) => `${store(storeId)}/insights/visits`,
+  product_import: (storeId) => `${store(storeId)}/products/add/from-file`,
 };
 
 export function featurePageHref(page: AppFeaturePage, storeId: string): string {
