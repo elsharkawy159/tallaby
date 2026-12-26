@@ -1312,7 +1312,7 @@
   "home": {
     "aiStore": {
       "title": "Set up your store with AI in minutes",
-      "description": "Give us your logo and page link. We'll set up the design, products and delivery for your first order.",
+      "description": "Tell us what you sell. We'll set up the design, products and delivery for your first order.",
       "withAi": "Set up with AI",
       "byHand": "Set up by hand",
       "optional": "Optional",
@@ -1321,10 +1321,6 @@
       "logo": "Logo",
       "logoAdd": "Add your logo",
       "logoNote": "Your store's colour comes from it. You can change it.",
-      "link": "Your page link",
-      "linkPlaceholder": "instagram.com/yourpage",
-      "linkNote": "Shown in your store so customers can follow you.",
-      "linkBad": "We don't recognise your page link.",
       "delivery": "Delivery service price",
       "deliveryNote": "One price for all of Egypt. You can change it later.",
       "deliveryBad": "Write the delivery service price in numbers only, like 60.",
@@ -1371,12 +1367,7 @@
       "placeholderOne": "For example: a waterproof smart watch, store name Nabd",
       "productLink": "Product link",
       "productLinkNote": "The product's page. Instagram and Facebook links don't work here.",
-      "or": "or",
-      "linkReads": "Add your Instagram page and we'll take your logo, description and colour from it.",
-      "readPage": "Read my page",
-      "readingPage": "Reading your page…",
-      "pageRead": "We read {name}. Check the details and change what you like.",
-      "pageUnread": "We couldn't read your page. Check that it's a business or creator account, or go on without it."
+      "or": "or"
     },
     "trial": {
       "notStartedTitle": "Your 7-day free trial is waiting",

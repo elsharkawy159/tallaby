@@ -1,33 +1,30 @@
 "use client";
 
-import { ArrowDown, Check, FileSpreadsheet, ImagePlus, LayoutGrid, Link2, type LucideIcon, Loader2, Palette, Smartphone, Sparkles, X } from "lucide-react";
+import { ArrowDown, FileSpreadsheet, ImagePlus, LayoutGrid, Link2, type LucideIcon, Loader2, Palette, Smartphone, Sparkles, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover";
 import { useRouter } from "@/i18n/navigation";
-import { ChoiceCheck, Field, InputGroup, SellerButton, TextArea, TextInput } from "@/components/seller-ui";
+import { ChoiceCheck, Field, InputGroup, SellerButton, TextArea } from "@/components/seller-ui";
 import { readLogoColors } from "@/lib/brand/logo-colors.client";
 import { cn } from "@/lib/utils";
 import { post, postJson, shrinkImage } from "@/app/[locale]/(main)/ai-builder/builder.client";
 import { BUILDER_LIMITS, type BuilderChatResponse } from "@/app/[locale]/(main)/ai-builder/builder.dto";
-import { readSocialLinks } from "@/app/[locale]/(main)/ai-builder/builder.lib";
 import { fetchProductImport } from "@/app/[locale]/(main)/stores/[storeId]/products/add/bulk-url-import.lib";
 import { checkPickedFile, isPdfFile, readSheetFile } from "@/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file-parse.client";
 import { MAX_BULK_IMPORT_URLS } from "@/app/[locale]/(main)/stores/[storeId]/products/add/parse-product-import.types";
 import { parseProductUrlList, shortProductUrl } from "@/app/[locale]/(main)/stores/[storeId]/products/add/product-url-list.lib";
 import { BRAND_SWATCHES } from "@/app/[locale]/(builder)/ai-builder/_components/question-card.client";
 import { attachFileBody, normalizeHex } from "@/app/[locale]/(builder)/ai-builder/_components/workspace.lib";
-import { dataUrlFile, isInstagramLink, linkProductsSheet, parseDeliveryPrice, readEach, type BrandPageResponse, type LinkProduct } from "./ai-store-form.lib";
+import { linkProductsSheet, parseDeliveryPrice, readEach, type LinkProduct } from "./ai-store-form.lib";
 import { SETUP_STEPS_ID } from "./setup-checklist.lib";
 
 /**
  * "Set up your store with AI" on a new seller's home (ROADMAP.md F-158b,
  * F-158g): two ways to start, with AI or by hand (the steps below). The AI one
  * opens a form in the same section: a full store or a landing page for one
- * product (F-158h), logo, page link, description, delivery
- * price, and products from product links or a file. An Instagram link fills the
- * logo and description from the page, through Meta's API (F-160a,
- * `readsPages`), and the logo gives the colour; the seller can change each. It
+ * product (F-158h), what they sell, the logo (it gives the colour, which the
+ * seller can change), the delivery price, and products from links or a file. It
  * sends all of it once (`/api/ai/store-builder/begin`) and opens the AI Store
  * Builder, which asks only for what is missing.
  * Photos are shrunk here; files and product links are read from here too.
@@ -52,7 +49,7 @@ const STORE_TYPES: readonly { key: StoreType; icon: LucideIcon }[] = [
 const choiceClass =
   "relative flex min-h-12 cursor-pointer items-center gap-2 rounded-[14px] border-[1.5px] border-(--s-line) ps-3 pe-9 text-start text-[13.5px] font-semibold text-(--s-body) transition-colors hover:bg-(--s-hover) aria-pressed:border-(--s-primary) aria-pressed:text-(--s-ink) disabled:cursor-default disabled:opacity-50";
 
-export function AiStoreComposer({ storeId, currency, replacesDesign, readsPages }: { storeId: string; currency: string; replacesDesign: boolean; readsPages: boolean }) {
+export function AiStoreComposer({ storeId, currency, replacesDesign }: { storeId: string; currency: string; replacesDesign: boolean }) {
   const t = useTranslations("home.aiStore");
   const tBuilder = useTranslations("aiBuilder");
   const router = useRouter();
@@ -60,20 +57,18 @@ export function AiStoreComposer({ storeId, currency, replacesDesign, readsPages 
   const [open, setOpen] = useState(false);
   const [storeType, setStoreType] = useState<StoreType>("store");
   const [text, setText] = useState("");
-  const [link, setLink] = useState("");
   const [delivery, setDelivery] = useState("");
   const [source, setSource] = useState<ProductSource | null>(null);
   const [productLinks, setProductLinks] = useState("");
   const [logo, setLogo] = useState<Photo | null>(null);
   const [logoColors, setLogoColors] = useState<string[]>([]);
-  const [page, setPage] = useState<{ link: string; name: string; captions: string[] } | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [color, setColor] = useState<string | null>(null);
   /** The seller picked the colour (or none): a new logo doesn't change it. */
   const colorPicked = useRef(false);
   const [colorOpen, setColorOpen] = useState(false);
   const [hex, setHex] = useState("");
-  const [busy, setBusy] = useState<"links" | "page" | "sending" | null>(null);
+  const [busy, setBusy] = useState<"links" | "sending" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const logoInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -111,25 +106,6 @@ export function AiStoreComposer({ storeId, currency, replacesDesign, readsPages 
     const fits = IMAGE_TYPES.split(",").includes(picked.type);
     setError(fits ? null : tBuilder("errors.badFile"));
     if (fits) void takeLogo(picked);
-  };
-
-  /** The page's logo and words go where the seller gave none. A page that can't be read stops nothing. */
-  const readPage = async (): Promise<{ filled: boolean; captions: string[] }> => {
-    setBusy("page");
-    setError(null);
-    const answer = await postJson<BrandPageResponse>("/api/ai/store-builder/page", { link: link.trim() }).catch(() => null);
-    setBusy(null);
-    if (!answer?.ok) {
-      setPage({ link: link.trim(), name: "", captions: [] });
-      return { filled: false, captions: [] };
-    }
-    const { name, bio, captions, logo: picture } = answer.page;
-    setPage({ link: link.trim(), name, captions });
-    const fillsText = !text.trim() && Boolean(bio);
-    if (fillsText) setText(`${name}: ${bio}`.slice(0, BUILDER_LIMITS.textMax));
-    const fillsLogo = !logo && Boolean(picture);
-    if (fillsLogo) await takeLogo(dataUrlFile(picture!, "logo"));
-    return { filled: fillsText || fillsLogo, captions };
   };
 
   const pickFile = (picked: File) => {
@@ -192,14 +168,12 @@ export function AiStoreComposer({ storeId, currency, replacesDesign, readsPages 
     return found && attachFileBody(linkProductsSheet(found, currency));
   };
 
-  const pageUnread = readsPages && isInstagramLink(link) && page?.link !== link.trim();
   // A landing page has one way to give its product, so there is nothing to pick.
   const products = landing ? (productLinks.trim() ? "links" : null) : source;
 
   /** What the seller must fix before anything is read or sent. */
   const problem = (): string | null => {
-    if (text.trim().length < 3 && !logo && !pageUnread) return t("needOne");
-    if (link.trim() && !readSocialLinks(link).length) return t("linkBad");
+    if (text.trim().length < 3 && !logo) return t("needOne");
     if (asksDelivery && parseDeliveryPrice(delivery) === undefined) return t("deliveryBad");
     if (products === "file" && !file) return t("fileEmpty");
     return null;
@@ -210,14 +184,6 @@ export function AiStoreComposer({ storeId, currency, replacesDesign, readsPages 
     const wrong = problem();
     setError(wrong);
     if (wrong) return;
-    let captions = page?.link === link.trim() ? page.captions : [];
-    if (pageUnread) {
-      const read = await readPage();
-      // What the page filled is the seller's to check first.
-      if (read.filled) return;
-      if (text.trim().length < 3 && !logo) return setError(t("needOne"));
-      captions = read.captions;
-    }
     setBusy("sending");
     try {
       // The products first: if they can't be read, nothing was sent yet.
@@ -229,7 +195,7 @@ export function AiStoreComposer({ storeId, currency, replacesDesign, readsPages 
       setBusy("sending");
       const form = new FormData();
       const shippingPrice = asksDelivery ? (parseDeliveryPrice(delivery) ?? null) : null;
-      form.set("fields", JSON.stringify({ storeId, storeType, text: text.trim(), links: link.trim(), pageText: captions.join("\n").slice(0, BUILDER_LIMITS.pageTextMax), color, logoColors, shippingPrice, fileFollows: Boolean(rows) }));
+      form.set("fields", JSON.stringify({ storeId, storeType, text: text.trim(), color, logoColors, shippingPrice, fileFollows: Boolean(rows) }));
       if (logo) form.set("logo", await shrinkImage(logo.file), "logo.jpg");
 
       const begun = await post<BuilderChatResponse>("/api/ai/store-builder/begin", { method: "POST", body: form });
@@ -246,20 +212,6 @@ export function AiStoreComposer({ storeId, currency, replacesDesign, readsPages 
       setBusy(null);
     }
   };
-
-  const readNow = page !== null && page.link === link.trim();
-  const pageNote = !readsPages ? (
-    t("linkNote")
-  ) : readNow && page.name ? (
-    <span role="status" className="inline-flex items-start gap-1.5 font-semibold text-success">
-      <Check className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-      {t("pageRead", { name: page.name })}
-    </span>
-  ) : readNow ? (
-    <span role="status">{t("pageUnread")}</span>
-  ) : (
-    t("linkReads")
-  );
 
   return (
     <section aria-labelledby={`${id}-title`} className="sui-rise flex flex-col gap-4 rounded-[24px] border border-(--s-line) bg-(--s-surface) p-5 shadow-(--s-shadow-card) max-[600px]:p-4">
@@ -402,26 +354,6 @@ export function AiStoreComposer({ storeId, currency, replacesDesign, readsPages 
             </div>
           </Field>
 
-          <Field label={t("link")} hint={t("optional")} htmlFor={`${id}-link`} note={pageNote}>
-            <TextInput
-              id={`${id}-link`}
-              dir="ltr"
-              type="text"
-              inputMode="url"
-              value={link}
-              maxLength={500}
-              disabled={disabled}
-              placeholder={t("linkPlaceholder")}
-              onChange={(event) => setLink(event.target.value)}
-            />
-            {pageUnread && (
-              <SellerButton type="button" variant="outline" size="sm" className="min-h-11 self-start" disabled={disabled} onClick={() => void readPage()}>
-                {busy === "page" ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}
-                {busy === "page" ? t("readingPage") : t("readPage")}
-              </SellerButton>
-            )}
-          </Field>
-
           {asksDelivery && (
             <Field label={t("delivery")} hint={t("optional")} htmlFor={`${id}-delivery`} note={t("deliveryNote")}>
               <InputGroup
@@ -506,7 +438,7 @@ export function AiStoreComposer({ storeId, currency, replacesDesign, readsPages 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <SellerButton type="submit" variant="amber" disabled={disabled} className="min-h-11 max-[600px]:w-full">
             {disabled ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}
-            {busy === "links" ? t("readingLinks") : busy === "page" ? t("readingPage") : busy ? t("reading") : t("submit")}
+            {busy === "links" ? t("readingLinks") : busy ? t("reading") : t("submit")}
           </SellerButton>
           <p className="min-w-0 text-pretty text-[12.5px] text-(--s-subtle)">{replacesDesign ? t("keeps") : t("review")}</p>
         </div>

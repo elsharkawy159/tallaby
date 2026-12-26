@@ -40,9 +40,6 @@ const fieldsSchema = z.object({
   storeId: z.string().uuid(),
   storeType: z.enum(["store", "landing"]).default("store"),
   text: z.string().trim().max(BUILDER_LIMITS.textMax).default(""),
-  links: z.string().trim().max(500).default(""),
-  /** The last posts of their Instagram page, read a moment ago (F-160a). */
-  pageText: z.string().trim().max(BUILDER_LIMITS.pageTextMax).default(""),
   color: hex.nullable().default(null),
   logoColors: z.array(hex).max(3).default([]),
   shippingPrice: z.number().min(0).max(10_000).multipleOf(0.01).nullable().default(null),
@@ -93,12 +90,10 @@ export async function POST(request: NextRequest) {
   try {
     const target = await buildTarget(sellerId, (await getSellerStores()).maxStores, fields.data.storeId);
     if (!target.ok) return fail(target.error);
-    const { storeType, text, links, pageText, color, logoColors, shippingPrice, fileFollows } = fields.data;
+    const { storeType, text, color, logoColors, shippingPrice, fileFollows } = fields.data;
     const started = await startBuildFromHome(sellerId, target.storeId, {
       storeType,
       text,
-      links,
-      pageText,
       color,
       logoColors,
       shippingPrice,

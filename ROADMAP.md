@@ -2159,9 +2159,9 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-160 Connect Instagram — P2 · Owner request 2026-12-26 · Waits for Meta
 
 **What:** the seller connects their own Instagram; their name, photo and posts become the brand and draft products. Needs Meta App Review and Business Verification (owner to apply). Business and Creator accounts only.
-**Status:** [In progress] 2026-12-26: F-160a built, not deployed.
+**Status:** [Planned] 2026-12-26.
 
-- **F-160a · P1 · deps: owner (token)** The link in the "Set up with AI" form fills the logo, description and colour from the page. No connection by the seller.
+- **F-160a · Dropped** (owner, 2026-12-26: no Instagram business account; code in 512e2c8c6) The link in the "Set up with AI" form fills the logo, description and colour from the page. No connection by the seller.
 
 ### F-179 Flagship themes: fewer, premium, one per trade — P1 · Owner request 2026-12-26
 
@@ -2880,7 +2880,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-159h List of every seller action and its test
 - [ ] F-159i The editor's chat on this agent
 - [ ] F-160 Connect Instagram (waits for Meta)
-- [x] F-160a Read the seller's page by its link, with Business Discovery — 2026-12-26, off until the owner adds the account and token
+- [-] F-160a Read the seller's page by its link — built and removed 2026-12-26 (owner)
 - [x] F-161a Pay for a plan on the wallet page — 2026-12-26, not deployed
 - [ ] F-161b Deploy and one real payment
 - [x] F-163a Kit landing sections — 2026-12-26, not deployed
@@ -3374,6 +3374,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Email:** a payment that started a plan says so, instead of "topped up" with a wrong previous balance.
 - **Deploy:** backend and dashboard together. An old backend would only fill the wallet.
 - **Checked:** 8 tests on a real Postgres (repeats, debt, fees meanwhile, two tabs, scheduled cancel, declined and wrong amounts, frozen wallet, plain top-up); the cards in a browser, Arabic and English, 360 and 1440 px, signed out. Not checked: signed in, a real payment.
+
+### 2026-12-26 — F-158g The setup form asks only for what it needs (owner request; no migration; not deployed)
+
+- No page link, and the Instagram reader (F-160a) is removed with its route and settings: Tallaby has no Instagram business account. The form asks for the type, what they sell, the logo and colour, the delivery price and the products. A page link can still be typed in the description or the chat.
 
 ### 2026-12-26 — F-160a The brand from an Instagram link, and form changes (owner request; no migration; not deployed)
 

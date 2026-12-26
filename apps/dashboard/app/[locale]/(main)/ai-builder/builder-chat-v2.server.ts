@@ -156,8 +156,6 @@ type IntakeExtras = {
   logo: { data: Uint8Array; mediaType: string } | null;
   /** Screenshots of the seller's page: sent to the model once, never stored (F-158c). */
   shots?: IntakePhoto[];
-  /** The seller's last Instagram posts: read by this call, never stored (F-160a). */
-  pageText?: string;
 };
 
 /**
@@ -192,7 +190,7 @@ async function runIntakeReading(build: BuildRow, state: BuilderState, extras: In
       content: [
         {
           type: "text",
-          text: intakeRequestText({ prompt, color: state.primaryColor, columns: askMapping && extras.model ? columnSamples(extras.model) : null, productNames: names, pageText: extras.pageText }),
+          text: intakeRequestText({ prompt, color: state.primaryColor, columns: askMapping && extras.model ? columnSamples(extras.model) : null, productNames: names }),
         },
         ...(extras.logo ? [{ type: "text" as const, text: "THE LOGO:" }, { type: "image" as const, data: extras.logo.data, mediaType: extras.logo.mediaType }] : []),
         ...(shots.length ? [{ type: "text" as const, text: "SCREENSHOTS OF THE SELLER'S PAGE:" }] : []),
@@ -270,9 +268,6 @@ async function storeBuildLogo(sellerId: string, buildId: string, logo: IntakePho
 export type HomeInput = {
   storeType: BuilderState["storeType"];
   text: string;
-  /** Links to the seller's pages, as typed. Kept as the store's social links. */
-  links: string;
-  pageText: string;
   color: string | null;
   logo: IntakePhoto | null;
   logoColors: string[];
@@ -312,7 +307,6 @@ export async function startBuildFromHome(sellerId: string, target: string | null
       autoDesign: true,
       logoColors: input.logoColors,
       shipping: input.shippingPrice === null ? null : { mode: "template" as const, template: "egypt_flat" as const, price: input.shippingPrice },
-      social: readSocialLinks(input.links),
       contact: { ...state.contact, phone: state.contact.phone ?? phone },
       intakeFilePending: input.fileFollows,
       messages: input.text ? [{ role: "seller" as const, text: input.text }] : [],
@@ -327,7 +321,7 @@ export async function startBuildFromHome(sellerId: string, target: string | null
     const path = await storeBuildLogo(sellerId, build.id, input.logo);
     if (path) state = { ...state, logo: path, logoDone: true };
   }
-  const read = await runIntakeReading(build, state, { model: null, guess: null, logo: input.logo, shots: input.shots, pageText: input.pageText });
+  const read = await runIntakeReading(build, state, { model: null, guess: null, logo: input.logo, shots: input.shots });
   const opened = read.notice || input.fileFollows ? null : await runSetupAgent(build, settle(read.state, build.id), null);
   const next = settle(opened?.state ?? read.state, build.id);
   const chatTurns = opened?.turns ?? build.chatTurns;
