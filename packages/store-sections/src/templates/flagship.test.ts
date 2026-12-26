@@ -109,7 +109,8 @@ describe.each(FLAGSHIP_THEMES.map((entry) => [entry.theme.key, entry] as const))
     expect(templateFormNeeds(site).sort()).toEqual(["contact", "newsletter"]);
     const applied = prepareTemplateForStore(site, { defaultLocale: "ar", storeName: "Nada", formIds: { contact: "c1", newsletter: "n1" } });
     for (const section of [applied.header!, applied.footer!, ...applied.pages.flatMap((page) => page.content.sections)]) {
-      for (const name of [theme.name.ar, theme.name.en]) expect(JSON.stringify(section.componentTree), section.id).not.toContain(name);
+      // As a whole word: «طاقة» is also inside «بطاقة», a card.
+      for (const name of [theme.name.ar, theme.name.en]) expect(JSON.stringify(section.componentTree), section.id).not.toMatch(new RegExp(`(?<![ء-ي])${name}(?![ء-ي])`));
     }
   });
 
