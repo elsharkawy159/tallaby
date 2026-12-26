@@ -1844,7 +1844,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 **What:** Website › Domain gets a "Buy a domain" card: search, price and renewal price in USD, pay from the wallet, and Tallaby registers it on its name.com account (seller as owner), writes the DNS records and connects it to the primary store. We renew it from the wallet (name.com auto-renew off). Plan: [`docs/plans/buy-domain-namecom.md`](docs/plans/buy-domain-namecom.md).
 
-**Status:** [Planned] 2026-12-06; rechecked 2026-12-24 (plan §0: pricing must move to EGP since 0217). Waiting for the owner's decisions (plan §0, §3) and the name.com account.
+**Status:** [In progress] 2026-12-27: built behind the `domain_purchase` switch (off), migration `0222` not applied. Owner decisions 2026-12-27: EGP price = USD cost × 56 + EGP 150, rounded up to EGP 50; the seller is the registrant; 10 endings, 1 year, no premium; full price in the wallet; refund only when name.com refuses. Waiting for the name.com account (contact form, reseller program, tokens, `NAMECOM_*` env) and the sandbox test (F-133j). Docs and changelog on the day it goes live.
 
 - **F-133a · P2 · deps: owner** Decisions (owner of record, margin, TLD list, who can buy, refunds), Reseller Agreement, name.com account, sandbox token, funded credit.
 - **F-133b · P2 · deps: F-133a** Typed name.com CORE v1 client with throttle and error mapping, tests on recorded sandbox replies.
@@ -2666,14 +2666,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-132a Landing theme rules (2026-12-05)
 - [x] F-132b Landing theme `khodra` (2026-12-05), not in the gallery
 - [x] F-132c Released `khodra` with a Landing pages tab (2026-12-05); a real store still to try
-- [ ] F-133a Owner decisions and name.com account
-- [ ] F-133b name.com client
-- [ ] F-133c Migration
-- [ ] F-133d Purchase state machine and refunds
-- [ ] F-133e Connect a bought domain by itself
-- [ ] F-133f Buy a domain UI
-- [ ] F-133g Crons and webhook
-- [ ] F-133h Admin bought domains
+- [~] F-133a Owner decisions (done 2026-12-27) and name.com account (account made; contact form, reseller program and tokens pending)
+- [x] F-133b name.com client (2026-12-27)
+- [x] F-133c Migration 0222 (2026-12-27; not applied)
+- [x] F-133d Purchase state machine and refunds (2026-12-27)
+- [x] F-133e Connect a bought domain by itself (2026-12-27)
+- [x] F-133f Buy a domain UI (2026-12-27; not checked in a browser: hidden behind the switch)
+- [x] F-133g Crons and webhook (2026-12-27)
+- [x] F-133h Admin bought domains (2026-12-27; retry only; refunds stay automatic)
 - [ ] F-133i Docs and terms
 - [ ] F-133j Sandbox E2E and launch
 - [x] F-134a Header and footer settings, drawn over any theme — 2026-12-03, not deployed
@@ -3293,6 +3293,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-147h On-page text editing, phone editor — 2026-12-16 (e24810e8, 97fe5614, dd3eeb75), not deployed; open owner decision: Classic announcement bar stacks on phones with animations off (rule 12)
 
 ## 7. Log
+
+### 2026-12-27 — F-133 Buy a domain with name.com, built behind its switch (owner: "do everything and handle the whole system"; migration 0222 not applied; not deployed)
+
+Owner decisions: EGP price = USD cost × 56 + EGP 150 (rounded up to EGP 50), seller as registrant, accept the name.com Reseller Agreement. Built in `packages/lib/src/domains`: the name.com CORE v1 client (throttled; `definite` errors only when name.com surely did nothing), EGP pricing and the 10 endings, the order state machine (wallet charge with a claim on the order id, which is also the name.com idempotency key; refund only on a clear refusal or, after the replay window, when name.com has neither the domain nor an order), auto-connect through a helper shared with "Connect a domain" (same behaviour) and DNS on name.com (only root/www routing records replaced; MX and TXT kept), renewals from the wallet 14 days before expiry (renew is never sent twice for a period), and the signed webhook. Dashboard: Store settings › Domain › Buy a domain (search, checkmark on the pick, owner form, registration agreement checkbox with the name.com and ICANN links, both prices, progress). Admin › Domains › Bought domains. Crons `domain-orders` (every 2 min) and `domain-renewals` (daily) in `apps/backend/src/worker/schedules.ts`. Migration `0222` (three server-only tables, bell types) checked twice on an embedded Postgres; not applied. Unit tests pass; the integration test needs `TEST_DATABASE_URL`. Before go-live: apply 0222 (owner approval), set `NAMECOM_*` env, sandbox test, publish all fees (first year, renewal, late renewal, restore) on the docs page (Reseller Agreement §3), then the docs page, terms lines and changelog.
 
 ### 2026-12-26 — F-52d tallaby.com homepage matched to the owner's new design (owner request; no migration; not deployed)
 

@@ -7,6 +7,10 @@
 
 ---
 
+## Built 2026-12-27 (behind the `domain_purchase` switch, off)
+
+Owner decisions: seller price = USD cost × 56 + EGP 150, rounded up to EGP 50 (`domain-pricing.lib.ts`); the seller is the registrant; the Reseller Agreement is accepted. Code: `packages/lib/src/domains` (client, pricing, orders, DNS, renewals, webhook, admin), dashboard `actions/domain-purchase.ts` and `domain-buy-card.client.tsx`, crons `domain-orders` and `domain-renewals`, webhook `/api/webhooks/namecom`, Admin › Domains › Bought domains, migration `0222` (not applied). Differences from this plan: seller and store keys are SET NULL, not RESTRICT (7-year record keeping, and account deletion keeps working); webhook dedupe is by `eventId` (`namecom_webhook_events`), not nonce; Admin has Retry only (refunds stay automatic); renewal orders end in `registered`. The Reseller Agreement also needs, at go-live: the name.com Registration Agreement accepted by each buyer (the checkout checkbox, stored in `domain_orders.agreement_accepted_at`), a link to the ICANN registrant rights (checkout), every fee published (docs page), our terms naming Name.com, Inc. as the sponsoring registrar and saying its Registration Agreement wins in a conflict, and our own support for buyers.
+
 ## 0. Recheck 2026-12-24 (read this first)
 
 - **Wallets are EGP again** since 2026-12-23 (0217, `docs/plans/egp-pricing.md`). This plan was written for USD wallets; every "USD", "cents" and "no exchange rate" line below is out of date. name.com still bills Tallaby in USD, so the seller price is now **USD cost × a rate set in code + margin, in integer piastres**, rounded to a clean EGP number, and the exchange risk is ours (risk table §9 changes). Renewals are re-priced in EGP 30 days before, with the same rule. Owner decision needed: the rate (fixed constant updated by hand vs. a buffer over 53.9007) and the margin in EGP.
