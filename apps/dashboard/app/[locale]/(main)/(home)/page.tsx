@@ -33,6 +33,7 @@ import { UnansweredQuestionsData } from "../_components/unanswered-questions.dat
 import { SignupPixelData } from "../_components/signup-pixel.data";
 import { getHomeSnapshot } from "../_components/home.queries";
 import { isSetupDone, showSetupOnlyHome } from "../_components/setup-checklist.lib";
+import { AiStoreData } from "../_components/ai-store.data";
 import { SetupHomeData } from "../_components/setup-home.data";
 import { PushOfferCard } from "../_components/push-offer.client";
 import { getVapidPublicKey } from "@/lib/push/push-alerts.server";
@@ -150,7 +151,12 @@ async function VendorDashboardContent({ searchParams }: { searchParams: Promise<
     <>
       {notices}
       {setupOnly ? (
-        <SetupHomeData snapshot={snapshot} />
+        <>
+          <Suspense fallback={null}>
+            <AiStoreData snapshot={snapshot} />
+          </Suspense>
+          <SetupHomeData snapshot={snapshot} />
+        </>
       ) : (
         <Suspense fallback={null}>
           <SetupChecklistData />

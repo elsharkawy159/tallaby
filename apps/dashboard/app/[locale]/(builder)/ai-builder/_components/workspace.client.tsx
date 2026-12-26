@@ -415,7 +415,7 @@ export function BuilderWorkspace({
         if (value === "text") return t("v2.answered");
         switch (id) {
           case "storeName":
-            return value;
+            return value === "page" ? (view?.state.pageName ?? value) : value;
           case "industry":
             return industryName(value) ?? option("industryOther") ?? value;
           case "template":
@@ -440,7 +440,7 @@ export function BuilderWorkspace({
           case "fileFix":
             return option("fileContinue") ?? value;
           case "whatsapp":
-            return value === "same" ? t("ws.chat.sameNumber") : value;
+            return value === "same" ? t("ws.chat.sameNumber") : value === "page" ? (view?.state.pageWhatsapp ?? value) : value;
           case "build":
             return option("buildNow") ?? value;
           default:
@@ -449,7 +449,7 @@ export function BuilderWorkspace({
       });
       return words.length ? words.join(" · ") : t("v2.answered");
     },
-    [t, industryName, templateName],
+    [t, industryName, templateName, view?.state.pageName, view?.state.pageWhatsapp],
   );
 
   // ── What the pane shows ────────────────────────────────────────────────────

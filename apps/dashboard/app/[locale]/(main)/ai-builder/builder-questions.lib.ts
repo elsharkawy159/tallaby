@@ -73,7 +73,7 @@ export function fileProblems(state: Pick<BuilderState, "fileRows">): BuilderFile
     const missing: BuilderFileProblem["missing"] = [];
     if (row.price === null) missing.push("price");
     if (row.stock === null && !row.unlimited) missing.push("stock");
-    if (missing.length) out.push({ row: row.row, name: row.name, missing });
+    if (missing.length || row.check) out.push({ row: row.row, name: row.name, missing, ...(row.check && row.price !== null && { readPrice: row.price / 100 }) });
   }
   return out;
 }
@@ -84,7 +84,8 @@ function brandQuestions(state: BuilderState): BuilderQuestion[] {
   const out: BuilderQuestion[] = [];
   if (!state.name) {
     // Always the seller's own name: Tallaby never suggests brand names (owner, 2026-11-09).
-    out.push(question("storeName", "text", []));
+    // The one on their own page (F-158c) is theirs, so it is offered.
+    out.push(question("storeName", "text", state.pageName ? [{ value: "page", label: state.pageName }] : []));
   }
   if (!state.industryId) {
     const known = new Set(STORE_INDUSTRIES.map((industry) => industry.id));
@@ -153,7 +154,8 @@ function sellingQuestions(state: BuilderState): BuilderQuestion[] {
   }
   if (!state.contact.whatsapp && !("whatsapp" in state.answers)) {
     const same = state.contact.phone ? [{ value: "same", key: "whatsappSame", params: { phone: state.contact.phone }, recommended: true }] : [];
-    out.push(question("whatsapp", "text", same, { allowOther: true, optional: true }));
+    const read = state.pageWhatsapp && state.pageWhatsapp !== state.contact.phone ? [{ value: "page", key: "whatsappPage", params: { phone: state.pageWhatsapp } }] : [];
+    out.push(question("whatsapp", "text", [...same, ...read], { allowOther: true, optional: true }));
   }
   return out;
 }
@@ -223,7 +225,7 @@ function applyOne(state: BuilderState, id: QuestionId, answer: BuilderAnswerValu
     case "describe":
       return text.length >= 3 ? { describe: text } : bad;
     case "storeName": {
-      const name = text;
+      const name = choice === "page" && state.pageName ? state.pageName : text;
       return name.length >= 2 && name.length <= 80 ? { state: { ...state, name } } : bad;
     }
     case "industry": {
@@ -281,6 +283,7 @@ function applyOne(state: BuilderState, id: QuestionId, answer: BuilderAnswerValu
     case "whatsapp": {
       if (answer.skip) return { state };
       if (choice === "same" && state.contact.phone) return { state: { ...state, contact: { ...state.contact, whatsapp: state.contact.phone } } };
+      if (choice === "page" && state.pageWhatsapp) return { state: { ...state, contact: { ...state.contact, whatsapp: state.pageWhatsapp } } };
       const phone = text ? formatPhone(text) : null;
       return phone ? { state: { ...state, contact: { ...state.contact, whatsapp: phone } } } : { error: "needPhone" };
     }

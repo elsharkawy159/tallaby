@@ -53,6 +53,16 @@ vi.mock("@workspace/ai", async (original) => ({
     if (options.feature === "store_builder_shipping") {
       return { object: { zones: [{ places: ["Cairo"], price: 50, daysMin: 1, daysMax: 2, freeOver: null }, { places: ["Narnia"], price: 60, daysMin: null, daysMax: null, freeOver: null }] }, usage: {}, modelId: "mock" };
     }
+    if (options.feature === "store_builder_intake")
+      return {
+        object: {
+          storeNameAr: null, storeNameEn: null, industryHint: "handmade candles", audience: null, tone: null, styleWords: ["warm"], taglineAr: null, taglineEn: null, photoKeywordsEn: [],
+          phone: "01099999999", whatsapp: null, email: null, socialLinks: ["https://instagram.com/made-up"],
+          pageName: "Noor", pageBio: null, pagePhone: "01555555555", pageProducts: [{ name: "Vanilla candle", price: 150 }],
+        },
+        usage: {},
+        modelId: "mock",
+      };
     return { object: { notes: [] }, usage: {}, modelId: "mock" };
   }),
 }));
@@ -135,6 +145,46 @@ describe.skipIf(!TEST_DATABASE_URL)("AI Store Builder (integration)", { timeout:
       await expect(buildTarget(id, 1, first!.id)).resolves.toEqual({ ok: false, error: "storePublished" });
       await expect(buildTarget(id, 1, null)).resolves.toEqual({ ok: false, error: "storeLimit" });
       await expect(ensureStore(own, { ...started.build, storeId: null })).rejects.toMatchObject({ reason: "store_published" });
+    } finally {
+      await db.execute(sql`DELETE FROM auth.users WHERE id = ${id}`);
+    }
+  });
+
+  // F-158b–c: the home sends everything once; what AI read from pictures waits for the seller.
+  it("starts from the home input with one reading call, and stores no screenshot", async () => {
+    const { db, sql, eq, stores, storeBuilds, loadOpenBuild } = await load();
+    const { startBuildFromHome } = await import("./builder-chat-v2.server");
+    const { generateStructured } = await import("@workspace/ai");
+    const id = randomUUID();
+    await makeSeller(id);
+    try {
+      const [store] = await db.select({ id: stores.id }).from(stores).where(eq(stores.sellerId, id));
+      const calls = vi.mocked(generateStructured).mock.calls.length;
+      const input = { text: "شموع يدوي", links: "instagram.com/noor", color: "#b45309", logo: null, logoColors: [], shots: [{ data: new Uint8Array([1, 2, 3]), mediaType: "image/jpeg" as const }], fileFollows: false };
+      const started = await startBuildFromHome(id, store!.id, input);
+      if (!started.ok) throw new Error(started.error);
+      expect(started.notice).toBeNull();
+      expect(vi.mocked(generateStructured).mock.calls.length - calls).toBe(1);
+
+      const saved = await loadOpenBuild(id);
+      expect(saved).toMatchObject({ targetStoreId: store!.id, status: "collecting" });
+      expect(saved!.state).toMatchObject({
+        about: "شموع يدوي",
+        primaryColor: "#b45309",
+        intakeDone: true,
+        social: [{ platform: "instagram", value: expect.stringContaining("noor") }],
+        // Never from a picture or made up: only offered.
+        contact: { phone: null, whatsapp: null, email: null },
+        pageWhatsapp: expect.stringContaining("1555555555"),
+        fileRows: [{ name: "Vanilla candle", price: 15_000, stock: null, check: true }],
+      });
+      expect(JSON.stringify(saved!.state)).not.toContain("made-up");
+
+      // Sending it again starts over instead of mixing two descriptions.
+      const again = await startBuildFromHome(id, store!.id, { ...input, text: "عطور", shots: [] });
+      expect(again.ok && again.build.id).not.toBe(saved!.id);
+      const rows = await db.select({ status: storeBuilds.status }).from(storeBuilds).where(eq(storeBuilds.sellerId, id));
+      expect(rows.map((row) => row.status).sort()).toEqual(["abandoned", "collecting"]);
     } finally {
       await db.execute(sql`DELETE FROM auth.users WHERE id = ${id}`);
     }

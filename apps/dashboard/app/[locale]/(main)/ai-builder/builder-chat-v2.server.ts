@@ -19,16 +19,18 @@ import {
   builderEditOutputSchema,
   builderIntakeOutputSchema,
   builderIntakeWithMappingOutputSchema,
+  builderIntakeWithShotsOutputSchema,
   type BuilderAnswerValue,
   type BuilderErrorCode,
   type BuilderIntakeOutput,
+  type BuilderShotsOutput,
   type BuilderState,
 } from "./builder.dto";
-import { isAutoSubdomain, withSellerMessage } from "./builder.lib";
+import { isAutoSubdomain, readSocialLinks, withSellerMessage } from "./builder.lib";
 import { builderNiche } from "./builder-niche.lib";
-import { applyEditReading, applyIntakeReading, cleanIntakeReading, intakeWithoutModel, mergeModelMapping, readFileColumns, toFileRows } from "./builder-intake.lib";
+import { applyEditReading, applyIntakeReading, applyShotsReading, cleanIntakeReading, intakeWithoutModel, mergeModelMapping, readFileColumns, toFileRows } from "./builder-intake.lib";
 import { MAX_TEMPLATES_SHOWN, answerSummary, applyCardAnswers, currentRound, withCard } from "./builder-questions.lib";
-import { EDIT_SYSTEM_RULES, INTAKE_SYSTEM_RULES, chatRequestText, intakeRequestText } from "./builder-prompts.lib";
+import { EDIT_SYSTEM_RULES, INTAKE_SHOTS_RULES, INTAKE_SYSTEM_RULES, chatRequestText, intakeRequestText } from "./builder-prompts.lib";
 import { pickBuildTarget, signupName, type BuildTarget } from "./builder-target.lib";
 import { imageTypeOf } from "./builder-upload.lib";
 import { boundStore } from "./builder-run.server";
@@ -132,7 +134,14 @@ const withActivity = (state: BuilderState, key: string, params: Record<string, s
 
 // ── The intake reading (one call) ───────────────────────────────────────────
 
-type IntakeExtras = { model: SheetModel | null; guess: { mapping: ColumnMapping; source: MappingSource; needsModel: boolean } | null; logo: { data: Uint8Array; mediaType: string } | null };
+type IntakePhoto = { data: Uint8Array; mediaType: "image/jpeg" | "image/png" | "image/webp" };
+type IntakeExtras = {
+  model: SheetModel | null;
+  guess: { mapping: ColumnMapping; source: MappingSource; needsModel: boolean } | null;
+  logo: { data: Uint8Array; mediaType: string } | null;
+  /** Screenshots of the seller's page: sent to the model once, never stored (F-158c). */
+  shots?: IntakePhoto[];
+};
 
 /**
  * The one `store_builder_intake` call (spec §4.2): `fast`, thinking minimal,
@@ -147,7 +156,8 @@ async function runIntakeReading(build: BuildRow, state: BuilderState, extras: In
     extras.model && extras.guess ? fileState(next, build.id, extras.model, mapping ?? extras.guess.mapping, mapping ? source : extras.guess.source) : next;
   const fallback = (notice: BuilderErrorCode | null) => ({ state: withFile(intakeWithoutModel(state), null, "fallback"), notice });
 
-  if (!prompt.trim() && !extras.model && !extras.logo) return { state: { ...state, intakeDone: false }, notice: null };
+  const shots = extras.shots ?? [];
+  if (!prompt.trim() && !extras.model && !extras.logo && !shots.length) return { state: { ...state, intakeDone: false }, notice: null };
   if (!aiConfigured()) return fallback("disabled");
   const gate = await checkModelCall(build, BUILDER_FEATURES.intake);
   if (!gate.ok) return fallback(gateError(gate));
@@ -160,22 +170,27 @@ async function runIntakeReading(build: BuildRow, state: BuilderState, extras: In
       sellerId: build.sellerId,
       refId: build.id,
       tier: "fast",
-      schema: askMapping ? builderIntakeWithMappingOutputSchema : builderIntakeOutputSchema,
-      system: INTAKE_SYSTEM_RULES,
+      schema: shots.length ? builderIntakeWithShotsOutputSchema : askMapping ? builderIntakeWithMappingOutputSchema : builderIntakeOutputSchema,
+      system: shots.length ? INTAKE_SHOTS_RULES : INTAKE_SYSTEM_RULES,
       content: [
         {
           type: "text",
           text: intakeRequestText({ prompt, color: state.primaryColor, columns: askMapping && extras.model ? columnSamples(extras.model) : null, productNames: names }),
         },
-        ...(extras.logo ? [{ type: "image" as const, data: extras.logo.data, mediaType: extras.logo.mediaType }] : []),
+        ...(extras.logo ? [{ type: "text" as const, text: "THE LOGO:" }, { type: "image" as const, data: extras.logo.data, mediaType: extras.logo.mediaType }] : []),
+        ...(shots.length ? [{ type: "text" as const, text: "SCREENSHOTS OF THE SELLER'S PAGE:" }] : []),
+        ...shots.map((shot) => ({ type: "image" as const, data: shot.data, mediaType: shot.mediaType })),
       ],
-      mediaResolution: "low",
+      // Screenshots have small text (prices, a bio); a logo alone doesn't.
+      mediaResolution: shots.length ? "medium" : "low",
       thinkingLevel: "minimal",
-      maxOutputTokens: 900,
+      maxOutputTokens: shots.length ? 1800 : 900,
       cacheMs: RESULT_CACHE_MS,
     });
     const output = object as BuilderIntakeOutput;
-    const next = applyIntakeReading(state, cleanIntakeReading(output, prompt));
+    const seen = shots.length ? applyShotsReading(state, object as BuilderShotsOutput, fileKeyFor(build.id)) : state;
+    const read = applyIntakeReading(seen, cleanIntakeReading(output, prompt));
+    const next = shots.length ? withActivity(read, "v2.activity.readShots", { count: read.fileRows.length }) : read;
     const columns = extras.model?.headers.length ?? 0;
     const mapping = askMapping && extras.guess ? mergeModelMapping(output.mapping, extras.guess.mapping, columns) : null;
     return { state: withFile(next, mapping, "ai"), notice: null };
@@ -225,6 +240,70 @@ export async function startDashboardBuild(sellerId: string, target: string | nul
   const initial = v2Initial(await signupPhone(sellerId));
   const started = await startBuild(sellerId, (state) => initial({ ...state, ...known }), { targetStoreId: target });
   return started.ok ? { ok: true, build: started.build } : started;
+}
+
+/** The logo, into the public products bucket under this seller's builder folder. Null when it couldn't be saved. */
+async function storeBuildLogo(sellerId: string, buildId: string, logo: IntakePhoto): Promise<string | null> {
+  const image = await shrinkStoredPhoto({ bytes: new Uint8Array(logo.data), mime: logo.mediaType, ext: PHOTO_EXTENSIONS[logo.mediaType] }, "logo");
+  const path = `ai-builder/${sellerId}/${buildId}/logo.${image.ext}`;
+  const { error } = await getServiceClient().storage.from("products").upload(path, image.bytes, { contentType: image.mime, cacheControl: "31536000", upsert: true });
+  return error ? null : path;
+}
+
+export type HomeInput = {
+  text: string;
+  /** Links to the seller's pages, as typed. Kept as the store's social links; the pages are never opened. */
+  links: string;
+  color: string | null;
+  logo: IntakePhoto | null;
+  logoColors: string[];
+  shots: IntakePhoto[];
+  /** The browser sends a product file right after (`attachFile`). */
+  fileFollows: boolean;
+};
+
+/**
+ * Everything a new seller gave on the dashboard home, in one go (F-158b): a new
+ * conversation for `target` (from `buildTarget`), read by the one
+ * `store_builder_intake` call. A running build is returned as it is; an open
+ * conversation is set aside, since the seller just described the store again.
+ */
+export async function startBuildFromHome(sellerId: string, target: string | null, input: HomeInput): Promise<StartResult> {
+  const open = await loadOpenBuild(sellerId);
+  if (open?.status === "building") return { ok: true, build: open };
+  if (open) await abandonBuild(sellerId, open.id);
+
+  const known = target ? await signupStore(sellerId, target) : {};
+  const phone = await signupPhone(sellerId);
+  const started = await startBuild(
+    sellerId,
+    (state) => ({
+      ...state,
+      ...known,
+      flow: "v2",
+      about: input.text || null,
+      primaryColor: input.color,
+      colorDone: Boolean(input.color),
+      logoColors: input.logoColors,
+      social: readSocialLinks(input.links),
+      contact: { ...state.contact, phone: state.contact.phone ?? phone },
+      intakeFilePending: input.fileFollows,
+      messages: input.text ? [{ role: "seller" as const, text: input.text }] : [],
+    }),
+    { targetStoreId: target },
+  );
+  if (!started.ok) return started;
+  const build = started.build;
+
+  let state = build.state;
+  if (input.logo) {
+    const path = await storeBuildLogo(sellerId, build.id, input.logo);
+    if (path) state = { ...state, logo: path, logoDone: true };
+  }
+  const read = await runIntakeReading(build, state, { model: null, guess: null, logo: input.logo, shots: input.shots });
+  const next = settle(read.state, build.id);
+  await saveBuild(sellerId, build.id, { state: next });
+  return { ok: true, build: { ...build, state: next }, notice: read.notice };
 }
 
 /** An open conversation from before it had a store gets one now, while it still only collects answers. */
@@ -345,11 +424,8 @@ export async function startBuildFromIntake(sellerId: string, intakeId: string): 
     const bytes = await downloadIntake(intake.logoPath).catch(() => null);
     const type = bytes && bytes.byteLength <= INTAKE_LIMITS.logoBytes ? imageTypeOf(bytes) : null;
     if (bytes && type) {
-      // Into the public products bucket, under this seller's builder folder (the logo goes on the store).
-      const logo = await shrinkStoredPhoto({ bytes: new Uint8Array(bytes), mime: type, ext: PHOTO_EXTENSIONS[type] }, "logo");
-      const path = `ai-builder/${sellerId}/${build.id}/logo.${logo.ext}`;
-      const { error } = await getServiceClient().storage.from("products").upload(path, logo.bytes, { contentType: logo.mime, cacheControl: "31536000", upsert: true });
-      if (!error) {
+      const path = await storeBuildLogo(sellerId, build.id, { data: bytes, mediaType: type });
+      if (path) {
         state = { ...state, logo: path, logoDone: true };
         extras.logo = { data: bytes, mediaType: type };
       }

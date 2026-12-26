@@ -6,8 +6,10 @@ import {
   type BuilderFileRow,
   type BuilderFileSummary,
   type BuilderIntakeOutput,
+  type BuilderShotsOutput,
   type BuilderState,
 } from "./builder.dto";
+import { formatPhone } from "@workspace/store-sections/social";
 import { industryIsConfident, latinNameInText, mergeReading, rankIndustries, readContact, readSocialLinks, verifiedContact } from "./builder.lib";
 import { BUILDER_STYLES, type BuilderStyle } from "./builder-questions.lib";
 
@@ -279,6 +281,61 @@ export function applyIntakeReading(state: BuilderState, reading: IntakeReading):
     // Kept for the niche match in code (builder-niche.lib.ts); the reading already returned it.
     tradeHint: reading.industryHint ?? state.tradeHint,
     intakeDone: true,
+  };
+}
+
+/**
+ * What the screenshots of the seller's page showed (F-158c) → the state. The
+ * code can't check a picture against text, so nothing here is final: the name
+ * and number become choices on the cards, and each product is marked `check`
+ * so the seller sees it, with its price, before it is added. Products the
+ * seller already gave (a file) win.
+ */
+export function applyShotsReading(state: BuilderState, output: BuilderShotsOutput, fileKey: string): BuilderState {
+  const seen = new Set<string>();
+  const rows: BuilderFileRow[] = [];
+  for (const item of output.pageProducts) {
+    const name = line(item.name, 150);
+    const key = squash(name);
+    if (name.length < 2 || seen.has(key) || rows.length >= BUILDER_LIMITS.shotProducts) continue;
+    seen.add(key);
+    rows.push({
+      row: rows.length + 1,
+      name,
+      nameEn: null,
+      price: item.price !== null ? parsePriceToPiastres(String(item.price)) : null,
+      compareAt: null,
+      stock: null,
+      unlimited: false,
+      images: [],
+      category: null,
+      description: null,
+      sku: null,
+      check: true,
+    });
+  }
+  const takeRows = rows.length > 0 && !state.fileRows.length && !state.products.length;
+  const name = line(output.pageName, 80);
+  return {
+    ...state,
+    about: state.about?.trim() ? state.about : line(output.pageBio, 300) || state.about,
+    pageName: name.length >= 2 ? name : null,
+    pageWhatsapp: output.pagePhone ? formatPhone(output.pagePhone) : null,
+    ...(takeRows && {
+      fileRows: rows,
+      fileKey,
+      fileReviewed: false,
+      productsChoice: "file" as const,
+      fileSummary: {
+        found: output.pageProducts.length,
+        kept: rows.length,
+        missingPrice: rows.filter((row) => row.price === null).length,
+        missingStock: rows.length,
+        dropped: output.pageProducts.length - rows.length,
+        truncated: 0,
+        mapping: "ai" as const,
+      },
+    }),
   };
 }
 

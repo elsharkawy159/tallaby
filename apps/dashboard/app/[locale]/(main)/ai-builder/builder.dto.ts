@@ -31,6 +31,10 @@ export const BUILDER_LIMITS = {
   fileBatch: 10,
   photos: 100,
   photosPerProduct: 4,
+  /** Screenshots of the seller's page, read once and never stored (F-158c). */
+  shots: 4,
+  /** Products read from them. */
+  shotProducts: 12,
   /** Chat turns that use the model. Forms and chips never count. */
   chatTurns: 40,
   /** Full site copy runs after the first. */
@@ -144,6 +148,8 @@ export const builderFileRowSchema = z.object({
   category: z.string().max(80).nullable().default(null),
   description: z.string().max(600).nullable().default(null),
   sku: z.string().max(100).nullable().default(null),
+  /** Read from a screenshot by AI: the seller checks it before it counts, price included (F-158c). */
+  check: z.boolean().optional(),
 });
 export type BuilderFileRow = z.output<typeof builderFileRowSchema>;
 
@@ -264,6 +270,9 @@ export const builderStateSchema = z.object({
   /** The bound store's name and industry from signup (F-158a): used when the seller's words don't say. */
   storeName: z.string().nullable().default(null),
   storeIndustryId: z.string().nullable().default(null),
+  /** Read from the seller's page screenshots (F-158c): offered as answers, never used before the seller picks them. */
+  pageName: z.string().nullable().default(null),
+  pageWhatsapp: z.string().nullable().default(null),
   /** The intake reading ran (or there was nothing to read): the cards start. */
   intakeDone: z.boolean().default(false),
   /** Store names the model suggested when the seller gave none (cleaned, at most 3). */
@@ -400,6 +409,22 @@ export const builderIntakeWithMappingOutputSchema = z.object({
     })
     .describe("Column index per field; null when the file has no such column."),
 });
+/** The same reading, plus what the seller's own page shows in the screenshots (F-158c). */
+export const builderIntakeWithShotsOutputSchema = z.object({
+  ...intakeFields,
+  pageName: z.string().nullable().describe("The page or shop name shown in the screenshots, as written. Null if none."),
+  pageBio: z.string().nullable().describe("The page's bio or about text, as written, at most 300 characters. Null if none."),
+  pagePhone: z.string().nullable().describe("A phone or WhatsApp number shown in the screenshots. Null if none."),
+  pageProducts: z
+    .array(
+      z.object({
+        name: z.string().describe("The product's name as written in the picture, or a short plain name of what the post sells, in the page's language."),
+        price: z.number().nullable().describe("Its selling price in Egyptian pounds, only if clearly written for this product. Else null."),
+      }),
+    )
+    .describe("Products for sale in the screenshots, at most 12, no repeats. Empty if none."),
+});
+export type BuilderShotsOutput = z.output<typeof builderIntakeWithShotsOutputSchema>;
 export type BuilderIntakeOutput = z.output<typeof builderIntakeOutputSchema> & {
   mapping?: z.output<typeof builderIntakeWithMappingOutputSchema>["mapping"];
 };
@@ -505,7 +530,13 @@ export type BuilderView = {
   moreTemplates: boolean;
 };
 
-export type BuilderFileProblem = { row: number; name: string; missing: ("price" | "stock")[] };
+export type BuilderFileProblem = {
+  row: number;
+  name: string;
+  missing: ("price" | "stock")[];
+  /** The price read from a screenshot, in pounds, for the seller to check or change. */
+  readPrice?: number;
+};
 
 export type BuilderItemStatus = "pending" | "done" | "failed" | "skipped";
 

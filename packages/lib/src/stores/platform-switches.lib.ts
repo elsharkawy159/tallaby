@@ -40,6 +40,9 @@ export const PLATFORM_SWITCHES = [
   // done by the backend, instead of sent once after it. Needs 0219. Off until the owner turns it on. A missing row reads as
   // off. Also read in packages/db (JOB_OUTBOX_SWITCH in outbox/outbox.server.ts), which cannot import this list.
   "job_outbox",
+  // "Create my store with AI" on a new seller's dashboard home (F-158). Off until the owner turns it on; test sellers
+  // are named in the dashboard's AI_STORE_HOME_SELLERS. A missing row reads as off, so it needs no migration.
+  "ai_store_home",
 ] as const;
 
 export type PlatformSwitchKey = (typeof PLATFORM_SWITCHES)[number];
@@ -54,7 +57,7 @@ export function switchEnabled(row: { enabled: unknown } | null | undefined): boo
 }
 
 /** Screens that may be tried on a dev server before launch. Never a switch that moves data or money. */
-const LOCAL_SWITCHES: readonly PlatformSwitchKey[] = ["code_blocks", "mate_enabled"];
+const LOCAL_SWITCHES: readonly PlatformSwitchKey[] = ["code_blocks", "mate_enabled", "ai_store_home"];
 
 /**
  * On for this computer's dev server only: `LOCAL_SWITCHES_ON=code_blocks` (comma-separated) under `next dev`.

@@ -1310,6 +1310,32 @@
     }
   },
   "home": {
+    "aiStore": {
+      "title": "Create your store with AI",
+      "description": "Describe your store in a line. We'll set up the design, products and delivery.",
+      "label": "Describe your store",
+      "placeholder": "For example: a men's perfume store in Cairo called Oud",
+      "link": "Your page link",
+      "linkPlaceholder": "instagram.com/yourpage",
+      "linkHint": "Add screenshots of your page too: we don't open the link.",
+      "linkBad": "We don't recognise this link.",
+      "logo": "Logo",
+      "shots": "Page screenshots",
+      "file": "Product file",
+      "color": "Brand colour",
+      "colorPick": "Pick a colour",
+      "noColor": "No colour",
+      "remove": "Remove {name}",
+      "shotName": "Screenshot {number}",
+      "submit": "Create my store",
+      "reading": "Reading what you sent…",
+      "keeps": "Your current design will change once you approve. Your products stay.",
+      "tooManyShots": "You can add up to {max} screenshots.",
+      "badFile": "Use an Excel or CSV file.",
+      "continueTitle": "Your store is in progress",
+      "continueDescription": "Pick up where you left off.",
+      "continueCta": "Continue"
+    },
     "trial": {
       "notStartedTitle": "Your 7-day free trial is waiting",
       "notStarted": "No platform fee for 7 days, counted from the day your first store was created.",
@@ -4436,6 +4462,7 @@
       "publishNote": "A rewrite also replaces website text you've edited. The site goes live when you press Publish in the editor, not before."
     },
     "v2": {
+      "checkPrices": "We read these prices from your pictures. Check them before you continue.",
       "cards": {
         "describe": "Tell me about your store: what you sell, who it's for, and its name if you have one.",
         "brand": "A few things about your brand, so the store looks like you.",
@@ -4445,6 +4472,7 @@
         "summary": "Everything is ready. Shall I build your store and publish it?"
       },
       "activity": {
+        "readShots": "I read your page{count, plural, =0 {} one { and found # product} other { and found # products}}.",
         "readFile": "I read your file: {count} products, {missingPrice} without a price and {missingStock} without stock.",
         "fileUnreadable": "I couldn't read the file you sent. Upload it again, or add your products another way."
       },
@@ -4464,6 +4492,7 @@
         "build": "Build and publish"
       },
       "options": {
+        "whatsappPage": "The number on your page ({phone})",
         "industryOther": "Another field",
         "logoColor": "Logo colour",
         "templateColors": "Let AI decide",

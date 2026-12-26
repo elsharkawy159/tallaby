@@ -144,6 +144,11 @@ describe("the question bank", () => {
     const skipped = (applyCardAnswers(base, { whatsapp: { skip: true } }) as { state: BuilderState }).state;
     expect(currentRound(skipped)).toBe("summary");
     expect(applyCardAnswers(base, { whatsapp: { text: "12" } })).toMatchObject({ kind: "error", error: "needPhone" });
+    // The number read from the seller's page is offered, and used only when picked.
+    const withPage = { ...base, pageWhatsapp: "01555555555" };
+    expect(nextCard(withPage).questions[0]!.options.map((option) => option.value)).toEqual(["same", "page"]);
+    expect((applyCardAnswers(withPage, { whatsapp: { choice: "page" } }) as { state: BuilderState }).state.contact.whatsapp).toBe("01555555555");
+    expect(applyCardAnswers(base, { whatsapp: { choice: "page" } }).kind).toBe("error");
   });
 
   it("says the round in the chat once, as an i18n key", () => {

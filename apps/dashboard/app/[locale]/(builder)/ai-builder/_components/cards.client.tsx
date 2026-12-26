@@ -35,6 +35,7 @@ export function FileFixCard({ problems, busy, onFix }: { problems: BuilderFilePr
   return (
     <Card label={t("v2.fixRows", { count: problems.length })}>
       <p className="text-[13.5px] font-bold text-(--s-ink)">{t("v2.fixRows", { count: problems.length })}</p>
+      {problems.some((problem) => problem.readPrice !== undefined) && <p className="text-[13px] text-(--s-muted)">{t("v2.checkPrices")}</p>}
       <div className="overflow-hidden rounded-xl border border-(--s-line)">
         <table className="w-full border-collapse text-[13px]">
           <thead className="bg-(--s-tint) text-[12px] text-(--s-subtle)">
@@ -57,14 +58,14 @@ export function FileFixCard({ problems, busy, onFix }: { problems: BuilderFilePr
 
 function FixRow({ problem, busy, onFix }: { problem: BuilderFileProblem; busy: boolean; onFix: (row: number, patch: RowPatch) => Promise<boolean> }) {
   const t = useTranslations("aiBuilder");
-  const [price, setPrice] = useState("");
+  const [price, setPrice] = useState(problem.readPrice !== undefined ? String(problem.readPrice) : "");
   const [stock, setStock] = useState("");
   const [state, setState] = useState<"idle" | "saving" | "error">("idle");
   const save = async (patch: RowPatch) => {
     setState("saving");
     setState((await onFix(problem.row, patch)) ? "idle" : "error");
   };
-  const needsPrice = problem.missing.includes("price");
+  const needsPrice = problem.missing.includes("price") || problem.readPrice !== undefined;
   const needsStock = problem.missing.includes("stock");
   return (
     <tr className="border-t border-(--s-line-soft) align-middle">

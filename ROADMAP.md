@@ -2792,10 +2792,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-155f Turned on — 2026-12-25 (owner: "handle everything … make the redis and bullmq works")
 - [ ] F-155g Shared Next.js cache, second storefront copy
 - [x] F-158a Build into the seller's own store — 2026-12-26, not deployed
-- [ ] F-158b Input on the home
-- [ ] F-158c Social link and screenshots
+- [x] F-158b Input on the home — 2026-12-26, not deployed; not tried signed in
+- [x] F-158c Social link and screenshots — 2026-12-26, not deployed; no live model run yet
 - [ ] F-158d List of gaps at the end
-- [ ] F-158e Switch and test sellers
+- [x] F-158e Switch and test sellers — 2026-12-26 (`ai_store_home` off; `AI_STORE_HOME_SELLERS` on the dashboard)
 - [ ] F-158f Live test
 - [x] F-159a Direct changes with Undo — 2026-12-26, not deployed
 - [x] F-159b One loop with skills on demand — 2026-12-26, not deployed; no live model run yet
@@ -3203,6 +3203,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-147h On-page text editing, phone editor — 2026-12-16 (e24810e8, 97fe5614, dd3eeb75), not deployed; open owner decision: Classic announcement bar stacks on phones with animations off (rule 12)
 
 ## 7. Log
+
+### 2026-12-26 — F-158a–c, e Create my store from the dashboard home (owner request; no migration; not deployed; off)
+
+- **Bug fixed (F-158a):** a store build started in the dashboard always made a new store. The database already makes one with every seller account, so on the Free plan the build ended with "store limit" after the seller had answered everything. It now fills the seller's own never-published store. A published store is never touched. Proven on a real Postgres.
+- **The home input (F-158b):** description, page link, up to 4 page screenshots, logo, product file and colour, above the setup steps of a store never published. `POST /api/ai/store-builder/begin` reads all of it with one model call, then opens the builder. The name and industry from signup are used when the text doesn't give others.
+- **Screenshots (F-158c):** sent to the model from memory, never stored. Products and prices read from them wait for the seller in the fix table; the page's name and number are only offered as answers. The page link is saved, never opened.
+- **To try it (F-158e):** put the seller's id in `AI_STORE_HOME_SELLERS` on the dashboard, or turn on the `ai_store_home` switch for everyone. `STORE_BUILDER_AI_ENABLED=0` turns off both the builder and this.
+- **Checked:** the input in a browser, Arabic and English, 360 and 1440 px, signed out. Not checked: signed in, dark mode, a real model call and its cost (F-158f).
 
 ### 2026-12-26 — F-159a–b The central store agent: core (owner request; no migration; not deployed; no screen uses it yet)
 
