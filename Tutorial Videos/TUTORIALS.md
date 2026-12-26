@@ -379,11 +379,11 @@ The paths come from the dashboard routes in `apps/dashboard/app/[locale]/(main)`
 | ID   | Video (the task)                 | Dashboard path                          | Steps to show                                                  | Status |
 | ---- | -------------------------------- | --------------------------------------- | -------------------------------------------------------------- | ------ |
 | T-18 | Add an order by hand             | `/orders/new`                           | Choose products → customer details → create → send the link    | draft (made 2026-11-18; not listened to yet)   |
-| T-19 | Win back unfinished orders       | `/orders/missed`                        | Open a missed order → contact on WhatsApp → mark contacted     | voice ready |
-| T-20 | Your customers list              | `/orders/customers`                     | Open a customer → add a note and a tag                         | voice ready |
+| T-19 | Win back unfinished orders       | `/orders/missed`                        | Open a missed order → contact on WhatsApp → mark contacted     | draft (made 2026-12-26; not listened to yet) |
+| T-20 | Your customers list              | `/orders/customers`                     | Open a customer → add a note and a tag                         | draft (made 2026-12-26; not listened to yet) |
 | T-21 | Block fake orders                | `/stores/[storeId]/settings/protection` | Turn protection on → block a phone number                      | draft (made 2026-12-26; not listened to yet) |
 | T-22 | Ship with your Bosta account     | `/stores/[storeId]/apps` › Bosta        | Connect the account → ship an order → print the label          | voice ready |
-| T-23 | Add your own delivery riders     | `/orders/riders`                        | Add a rider → assign an order                                  | voice ready |
+| T-23 | Add your own delivery riders     | `/orders/riders`                        | Add a rider → assign an order                                  | draft (made 2026-12-26; not listened to yet) |
 | T-24 | Ask for a deposit on cash orders | store settings (deposit)                | Turn the deposit on → set the percent → what the customer sees | draft (made 2026-12-26; not listened to yet) |
 | T-25 | Change the checkout form         | `/stores/[storeId]/settings/checkout`   | Choose the fields → the thank-you page                         | draft (made 2026-12-26; not listened to yet) |
 
@@ -452,8 +452,8 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | T-69 | Show products on Tallaby Souq | `/stores/[storeId]/settings/souq` | draft (made 2026-12-26; not listened to yet) |
 | T-70 | Tallaby Pay | `/stores/[storeId]/settings/payments` | draft (made 2026-12-26; not listened to yet) |
 | T-71 | Ship with Egypt Post | `/stores/[storeId]/apps` › وصّلها | voice ready |
-| T-72 | Track deliveries | `/stores/[storeId]/orders/delivery` | voice ready |
-| T-73 | Record a return | `/stores/[storeId]/orders` | voice ready |
+| T-72 | Track deliveries | `/stores/[storeId]/orders/delivery` | draft (made 2026-12-26; not listened to yet) |
+| T-73 | Record a return | `/stores/[storeId]/orders` | draft (made 2026-12-26; not listened to yet) |
 | T-74 | Shipping price rules | `/stores/[storeId]/settings/delivery` | voice ready |
 | T-75 | Edit your store with AI | `/stores/[storeId]/editor` | voice ready |
 | T-76 | Arrange your menu | `/stores/[storeId]/website/pages` | voice ready |
@@ -491,3 +491,4 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | 2026-12-26 | T-25, T-38, T-42, T-68 | Rendered (settings pages); frames reviewed, voices not listened to. T-37's wrong button name re-recorded and spliced in |
 | 2026-12-26 | T-30, T-31, T-59, T-60, T-70 | Rendered; frames reviewed, voices not listened to. T-30 shows nothing in a store until it has 3 recent orders (said in the description) |
 | 2026-12-26 | T-37, T-69, T-78, T-85, T-86 | Rendered; frames reviewed, voices not listened to. T-69 sentence 2 re-recorded and spliced in. T-86 needs the first wallet top-up, and T-37's check takes minutes to hours in reality (both said in the descriptions) |
+| 2026-12-26 | T-19, T-20, T-23, T-72, T-73 | Rendered; frames reviewed, voices not listened to. T-72 needs a rider first and T-23 is for stores that deliver themselves (both said in the descriptions) |
