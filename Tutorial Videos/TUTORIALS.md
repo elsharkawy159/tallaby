@@ -382,7 +382,7 @@ The paths come from the dashboard routes in `apps/dashboard/app/[locale]/(main)`
 | T-19 | Win back unfinished orders       | `/orders/missed`                        | Open a missed order → contact on WhatsApp → mark contacted     | draft (made 2026-12-26; not listened to yet) |
 | T-20 | Your customers list              | `/orders/customers`                     | Open a customer → add a note and a tag                         | draft (made 2026-12-26; not listened to yet) |
 | T-21 | Block fake orders                | `/stores/[storeId]/settings/protection` | Turn protection on → block a phone number                      | draft (made 2026-12-26; not listened to yet) |
-| T-22 | Ship with your Bosta account     | `/stores/[storeId]/apps` › Bosta        | Connect the account → ship an order → print the label          | voice ready |
+| T-22 | Ship with your Bosta account     | `/stores/[storeId]/apps` › Bosta        | Connect the account → ship an order → print the label          | draft (made 2026-12-26; not listened to yet) |
 | T-23 | Add your own delivery riders     | `/orders/riders`                        | Add a rider → assign an order                                  | draft (made 2026-12-26; not listened to yet) |
 | T-24 | Ask for a deposit on cash orders | store settings (deposit)                | Turn the deposit on → set the percent → what the customer sees | draft (made 2026-12-26; not listened to yet) |
 | T-25 | Change the checkout form         | `/stores/[storeId]/settings/checkout`   | Choose the fields → the thank-you page                         | draft (made 2026-12-26; not listened to yet) |
@@ -454,7 +454,7 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | T-71 | Ship with Egypt Post | `/stores/[storeId]/apps` › وصّلها | voice ready |
 | T-72 | Track deliveries | `/stores/[storeId]/orders/delivery` | draft (made 2026-12-26; not listened to yet) |
 | T-73 | Record a return | `/stores/[storeId]/orders` | draft (made 2026-12-26; not listened to yet) |
-| T-74 | Shipping price rules | `/stores/[storeId]/settings/delivery` | voice ready |
+| T-74 | Shipping price rules | `/stores/[storeId]/settings/delivery` | draft (made 2026-12-26; not listened to yet) |
 | T-75 | Edit your store with AI | `/stores/[storeId]/editor` | voice ready |
 | T-76 | Arrange your menu | `/stores/[storeId]/website/pages` | voice ready |
 | T-77 | Go back to an older version | `/stores/[storeId]/editor` › سجل النسخ | voice ready |
@@ -467,8 +467,8 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | T-84 | Shoppable photo | `/stores/[storeId]/editor` | voice ready |
 | T-85 | Connect a card gateway | `/stores/[storeId]/settings/payments` | draft (made 2026-12-26; not listened to yet) |
 | T-86 | Google Search Console | `/stores/[storeId]/settings/tracking` | draft (made 2026-12-26; not listened to yet) |
-| T-87 | Update products with Excel | `/stores/[storeId]/products` | voice ready |
-| T-88 | Print and export orders | `/stores/[storeId]/orders` | voice ready |
+| T-87 | Update products with Excel | `/stores/[storeId]/products` | draft (made 2026-12-26; not listened to yet) |
+| T-88 | Print and export orders | `/stores/[storeId]/orders` | draft (made 2026-12-26; not listened to yet) |
 
 ## 12. Log
 
@@ -495,3 +495,4 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | 2026-12-26 | T-32, T-61, T-62, T-63 | Rendered; frames reviewed, voices not listened to. T-29 is built, its final render waits for memory (`_kit/render-queue.txt`) |
 | 2026-12-26 | T-29, T-55, T-57, T-64, T-65, T-66 | Rendered; frames reviewed, voices not listened to. T-65 shows the price of 4 EGP per order: re-make it if that changes. T-66 exports only when the button is pressed (said in the description) |
 | 2026-12-26 | T-53, T-54, T-56, T-58, T-79 | Rendered; frames reviewed, voices not listened to. T-58 is 37.8 s (five spoken steps; over the 28-35 s target, under the 40 s limit) |
+| 2026-12-26 | T-22, T-74, T-87, T-88 | Rendered; frames reviewed, voices not listened to. T-71 not built: ticking orders does nothing for Wassalha, so sentence 3 is re-recorded |
