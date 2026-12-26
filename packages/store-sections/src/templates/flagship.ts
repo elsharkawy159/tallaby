@@ -9,6 +9,7 @@ import { ALEEF } from "./aleef";
 import { BAKKAL } from "./bakkal";
 import { BALSAM } from "./balsam";
 import { DUKKAN } from "./dukkan";
+import { FARFASHA } from "./farfasha";
 import { KHIZANA } from "./khizana";
 import { MAZAG } from "./mazag";
 import { RASHFA } from "./rashfa";
@@ -39,4 +40,5 @@ export const FLAGSHIP_THEMES: readonly FlagshipTheme[] = [
   { theme: SIKKA, niche: "car-accessories", replaces: "garage" },
   { theme: DUKKAN, niche: "general-market", newNiche: { industry: "home", name: L("متجر عام", "General store") } },
   { theme: KHIZANA, niche: "dresses", replaces: "fashion-luxe" },
+  { theme: FARFASHA, niche: "toys", replaces: "farha" },
 ];
