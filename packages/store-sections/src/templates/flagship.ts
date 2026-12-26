@@ -13,6 +13,7 @@ import { FARFASHA } from "./farfasha";
 import { KHIZANA } from "./khizana";
 import { MAZAG } from "./mazag";
 import { MISK } from "./misk";
+import { NABDA } from "./nabda";
 import { RASHFA } from "./rashfa";
 import { SHABAKA } from "./shabaka";
 import { SHARBAT } from "./sharbat";
@@ -47,4 +48,5 @@ export const FLAGSHIP_THEMES: readonly FlagshipTheme[] = [
   { theme: SHARBAT, niche: "oriental-sweets", replaces: "halawa" },
   { theme: SHABAKA, niche: "mobiles", replaces: "techhub" },
   { theme: MISK, niche: "perfumes", replaces: "perfumes-bold" },
+  { theme: NABDA, niche: "sneakers", replaces: "sports-bold" },
 ];
