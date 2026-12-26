@@ -9089,6 +9089,34 @@
         "title": "Customer cancelled the order",
         "body": "The customer cancelled order #{orderNumber} on WhatsApp. Don't ship it."
       },
+      "domain_live": {
+        "title": "Your domain is live",
+        "body": "{domain} now opens your store."
+      },
+      "domain_failed_refunded": {
+        "title": "Domain not bought",
+        "body": "We couldn't buy {domain}. We put {amount} back in your wallet."
+      },
+      "domain_verify_email": {
+        "title": "Confirm your domain email",
+        "body": "Open the email from name.com and confirm it within 15 days, or {domain} will stop working."
+      },
+      "domain_renewal_due": {
+        "title": "Domain renews soon",
+        "body": "{domain} renews soon for {amount}. Keep this amount in your wallet."
+      },
+      "domain_renewed": {
+        "title": "Domain renewed",
+        "body": "{domain} is renewed for one more year. We took {amount} from your wallet."
+      },
+      "domain_renewal_failed": {
+        "title": "Domain not renewed",
+        "body": "Your wallet doesn't have {amount} to renew {domain}. Top up to keep it."
+      },
+      "domain_expired": {
+        "title": "Domain expired",
+        "body": "{domain} expired. Your store is back on its Tallaby address."
+      },
       "order_locked": {
         "title": "You received a new order",
         "body": "Top up to see your orders."

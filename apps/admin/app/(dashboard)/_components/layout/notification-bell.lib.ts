@@ -133,6 +133,25 @@ export function describeAdminNotification(n: Pick<NotificationItem, 'type' | 'da
         body: [buyer, seller && `by ${seller}`].filter(Boolean).join(' ') || 'A seller reported a media buyer.',
       }
     }
+    case 'domain_order_stuck': {
+      const domain = notificationText(n.data, 'domain')
+      return {
+        title: 'Domain order stuck',
+        body: [domain, notificationText(n.data, 'status')].filter(Boolean).join(' · ') || 'A bought domain has waited over an hour.',
+      }
+    }
+    case 'registrar_credit_low':
+      return {
+        title: 'name.com credit low',
+        body: 'Add funds on name.com before sellers can buy more domains.',
+      }
+    case 'registrar_notice': {
+      const domain = notificationText(n.data, 'domain')
+      return {
+        title: 'Registry notice',
+        body: [domain, notificationText(n.data, 'eventName')].filter(Boolean).join(' · ') || 'name.com sent a notice about a domain.',
+      }
+    }
     case 'app_requested':
       return {
         title: 'App requested',

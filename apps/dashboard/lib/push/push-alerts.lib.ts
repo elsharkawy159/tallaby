@@ -147,6 +147,14 @@ const PUSH_TYPE_CATEGORY: Readonly<Record<string, PushCategory>> = {
   tallaby_pay_payout_rejected: "account",
   tallaby_pay_kyc_verified: "account",
   tallaby_pay_kyc_rejected: "account",
+  // Buy a domain (0222, F-133).
+  domain_live: "account",
+  domain_failed_refunded: "account",
+  domain_verify_email: "account",
+  domain_renewal_due: "account",
+  domain_renewed: "account",
+  domain_renewal_failed: "account",
+  domain_expired: "account",
 };
 
 /** Messages from the Tallaby team (Admin › Sellers, 0131): pushed to every device, no switch. */

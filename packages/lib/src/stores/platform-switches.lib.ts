@@ -45,6 +45,9 @@ export const PLATFORM_SWITCHES = [
   // row reads as off, so they need no migration.
   "ai_claude",
   "ai_claude_sonnet",
+  // Buy a domain from Website › Domain (F-133, name.com): off until the owner turns it on after a sandbox test. A missing
+  // row reads as off, so it needs no migration.
+  "domain_purchase",
 ] as const;
 
 export type PlatformSwitchKey = (typeof PLATFORM_SWITCHES)[number];

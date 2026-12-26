@@ -5812,3 +5812,98 @@ export const jobOutbox = pgTable("job_outbox", {
 	check("job_outbox_payload_check", sql`jsonb_typeof(payload) = 'object' AND pg_column_size(payload) <= 4096`),
 	check("job_outbox_text_length", sql`char_length(kind) BETWEEN 1 AND 60 AND char_length(dedupe_key) BETWEEN 1 AND 200 AND (result IS NULL OR char_length(result) <= 200) AND (last_error IS NULL OR char_length(last_error) <= 300)`),
 ]);
+
+/** Domains Tallaby registered at name.com for a seller, who is the registrant (0222, ROADMAP.md F-133). Server-only. */
+export const registeredDomains = pgTable("registered_domains", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	/** SET NULL, not CASCADE: registration records are kept 7 years (Reseller Agreement §17). */
+	sellerId: uuid("seller_id").references(() => sellers.id, { onDelete: "set null" }),
+	storeId: uuid("store_id").references(() => stores.id, { onDelete: "set null" }),
+	/** Lowercase ASCII, e.g. faster-eg.com. */
+	domain: text().notNull(),
+	/** namecom */
+	registrar: text().default('namecom').notNull(),
+	registrarOrderId: text("registrar_order_id"),
+	registeredAt: timestamp("registered_at", { withTimezone: true, mode: 'string' }).notNull(),
+	expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'string' }).notNull(),
+	/** The seller's switch: we renew from the wallet (name.com auto-renew stays off). */
+	autoRenew: boolean("auto_renew").default(true).notNull(),
+	renewalPricePiastres: integer("renewal_price_piastres"),
+	renewalCostCents: integer("renewal_cost_cents"),
+	locked: boolean().default(true).notNull(),
+	privacy: boolean().default(true).notNull(),
+	/** The registrant contact sent to name.com (snapshot). */
+	contact: jsonb().notNull(),
+	contactVerifiedAt: timestamp("contact_verified_at", { withTimezone: true, mode: 'string' }),
+	/** active | expired | transferred_out | removed */
+	status: text().default('active').notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("registered_domains_domain_key").on(table.domain),
+	index("registered_domains_seller_idx").using("btree", table.sellerId),
+	index("registered_domains_expires_idx").using("btree", table.expiresAt).where(sql`status = 'active'`),
+	check("registered_domains_domain_lower", sql`domain = lower(domain)`),
+	check("registered_domains_registrar_check", sql`registrar IN ('namecom')`),
+	check("registered_domains_status_check", sql`status IN ('active', 'expired', 'transferred_out', 'removed')`),
+	check("registered_domains_contact_object", sql`jsonb_typeof(contact) = 'object'`),
+	check("registered_domains_renewal_price_check", sql`renewal_price_piastres IS NULL OR renewal_price_piastres >= 0`),
+	check("registered_domains_renewal_cost_check", sql`renewal_cost_cents IS NULL OR renewal_cost_cents >= 0`),
+]);
+
+/** Each domain purchase or renewal (0222, F-133). `id` is the name.com X-Idempotency-Key. Server-only. */
+export const domainOrders = pgTable("domain_orders", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	sellerId: uuid("seller_id").references(() => sellers.id, { onDelete: "set null" }),
+	storeId: uuid("store_id").references(() => stores.id, { onDelete: "set null" }),
+	registeredDomainId: uuid("registered_domain_id").references(() => registeredDomains.id, { onDelete: "set null" }),
+	/** register | renew */
+	kind: text().notNull(),
+	domain: text().notNull(),
+	years: integer().default(1).notNull(),
+	/** What the seller paid, in piastres. */
+	pricePiastres: integer("price_piastres").notNull(),
+	/** name.com's quote, USD cents before VAT. */
+	costCents: integer("cost_cents").notNull(),
+	/** What name.com took, USD cents with VAT, once known. */
+	totalPaidCents: integer("total_paid_cents"),
+	registrarOrderId: text("registrar_order_id"),
+	/** charged | registering | unknown | registered | connecting | connected | connect_failed | failed | refunded */
+	status: text().notNull(),
+	errorCode: text("error_code"),
+	errorMessage: text("error_message"),
+	/** Renewals: the expiry date being renewed. */
+	periodKey: date("period_key"),
+	/** Registrations: the registrant contact. */
+	contact: jsonb(),
+	/** When the seller accepted the name.com Registration Agreement, and its URL. */
+	agreementAcceptedAt: timestamp("agreement_accepted_at", { withTimezone: true, mode: 'string' }),
+	agreementUrl: text("agreement_url"),
+	attempts: integer().default(0).notNull(),
+	nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("domain_orders_one_open_register").using("btree", table.sellerId).where(sql`kind = 'register' AND status IN ('charged', 'registering', 'unknown', 'registered', 'connecting')`),
+	uniqueIndex("domain_orders_one_open_domain").using("btree", table.domain).where(sql`kind = 'register' AND status IN ('charged', 'registering', 'unknown', 'registered', 'connecting')`),
+	uniqueIndex("domain_orders_one_renewal_per_period").using("btree", table.registeredDomainId, table.periodKey).where(sql`kind = 'renew' AND registered_domain_id IS NOT NULL`),
+	index("domain_orders_open_idx").using("btree", table.nextAttemptAt).where(sql`status IN ('charged', 'registering', 'unknown', 'registered', 'connecting', 'connect_failed')`),
+	index("domain_orders_seller_created_idx").using("btree", table.sellerId, table.createdAt.desc()),
+	check("domain_orders_kind_check", sql`kind IN ('register', 'renew')`),
+	check("domain_orders_status_check", sql`status IN ('charged', 'registering', 'unknown', 'registered', 'connecting', 'connected', 'connect_failed', 'failed', 'refunded')`),
+	check("domain_orders_domain_lower", sql`domain = lower(domain)`),
+	check("domain_orders_years_check", sql`years BETWEEN 1 AND 10`),
+	check("domain_orders_price_check", sql`price_piastres > 0`),
+	check("domain_orders_cost_check", sql`cost_cents >= 0`),
+	check("domain_orders_total_paid_check", sql`total_paid_cents IS NULL OR total_paid_cents >= 0`),
+	check("domain_orders_contact_object", sql`contact IS NULL OR jsonb_typeof(contact) = 'object'`),
+	check("domain_orders_register_fields", sql`kind <> 'register' OR (contact IS NOT NULL AND agreement_accepted_at IS NOT NULL)`),
+	check("domain_orders_renew_fields", sql`kind <> 'renew' OR (period_key IS NOT NULL AND registered_domain_id IS NOT NULL)`),
+]);
+
+/** name.com webhook event ids already handled (0222, F-133g; delivery is at-least-once). Server-only. */
+export const namecomWebhookEvents = pgTable("namecom_webhook_events", {
+	eventId: text("event_id").primaryKey().notNull(),
+	eventName: text("event_name").notNull(),
+	receivedAt: timestamp("received_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+});

@@ -9,7 +9,7 @@ import { productAiPrompts } from "./schema";
 import { sellerImageImports, storeWebhooks, storeWebhookEvents } from "./schema";
 import { mateQuestions } from "./schema";
 import { storefrontUiLanguages } from "./schema";
-import { storeStaff, sellerAuditLog } from "./schema";
+import { storeStaff, sellerAuditLog, registeredDomains, domainOrders } from "./schema";
 import { storeShippingRules } from "./schema";
 import { tallabyPayWallets, tallabyPaySales, tallabyPayPayouts, tallabyPayEntries, tallabyPayKyc } from "./schema";
 import { sellerSetupReminders, sellerEmailOptOuts } from "./schema";
@@ -1724,4 +1724,16 @@ export const sellerAuditLogRelations = relations(sellerAuditLog, ({one}) => ({
 	seller: one(sellers, { fields: [sellerAuditLog.sellerId], references: [sellers.id] }),
 	store: one(stores, { fields: [sellerAuditLog.storeId], references: [stores.id] }),
 	actor: one(users, { fields: [sellerAuditLog.actorUserId], references: [users.id] }),
+}));
+
+export const registeredDomainsRelations = relations(registeredDomains, ({one, many}) => ({
+	seller: one(sellers, { fields: [registeredDomains.sellerId], references: [sellers.id] }),
+	store: one(stores, { fields: [registeredDomains.storeId], references: [stores.id] }),
+	orders: many(domainOrders),
+}));
+
+export const domainOrdersRelations = relations(domainOrders, ({one}) => ({
+	seller: one(sellers, { fields: [domainOrders.sellerId], references: [sellers.id] }),
+	store: one(stores, { fields: [domainOrders.storeId], references: [stores.id] }),
+	registeredDomain: one(registeredDomains, { fields: [domainOrders.registeredDomainId], references: [registeredDomains.id] }),
 }));

@@ -40,6 +40,11 @@ export const ADMIN_NOTIFICATION_TYPES = [
   // Media Buyers (0215, F-151): a profile was submitted for review (`data` = { userId, displayName, resubmitted }) or a seller reported one (`data` = { reportId, buyerUserId, buyerName, sellerName })
   "media_buyer_submitted",
   "media_buyer_reported",
+  // Buy a domain (0222, F-133): an order stuck over an hour (`data` = { orderId, domain, status }), our name.com credit
+  // below the floor (`data` = { balanceCents }), or a registry notice from a name.com webhook (`data` = { eventName, domain })
+  "domain_order_stuck",
+  "registrar_credit_low",
+  "registrar_notice",
 ] as const;
 export type AdminNotificationType = (typeof ADMIN_NOTIFICATION_TYPES)[number];
 
@@ -94,6 +99,14 @@ export const SELLER_NOTIFICATION_TYPES = [
   "tallaby_pay_payout_rejected",
   "tallaby_pay_kyc_verified",
   "tallaby_pay_kyc_rejected",
+  // Buy a domain (0222, F-133). `data` = { orderId?, domain, storeId, amount?, expiresAt?, reason? }
+  "domain_live",
+  "domain_failed_refunded",
+  "domain_verify_email",
+  "domain_renewal_due",
+  "domain_renewed",
+  "domain_renewal_failed",
+  "domain_expired",
 ] as const;
 export type SellerNotificationType = (typeof SELLER_NOTIFICATION_TYPES)[number];
 
@@ -199,6 +212,10 @@ export function adminNotificationHref(
       return "/tallaby-pay/kyc";
     case "tallaby_pay_refund_requested":
       return "/tallaby-pay/refunds";
+    case "domain_order_stuck":
+    case "registrar_credit_low":
+    case "registrar_notice":
+      return "/domains?tab=bought";
     default:
       return null;
   }
@@ -341,6 +358,17 @@ export function sellerNotificationHref(
       const link = dataString(n.data, "link");
       return link && isDashboardPath(link) ? link : null;
     }
+    case "domain_live":
+    case "domain_failed_refunded":
+    case "domain_verify_email":
+    case "domain_renewal_due":
+    case "domain_renewed":
+    case "domain_renewal_failed":
+    case "domain_expired": {
+      // The store's Website › Domain page (F-133); the page checks the store is the session seller's.
+      const storeId = dataString(n.data, "storeId") ?? n.storeId ?? null;
+      return storeId && UUID_RE.test(storeId) ? `/stores/${storeId}/website/domain` : "/stores";
+    }
     default:
       return null;
   }
@@ -385,6 +413,8 @@ export function sellerNotificationValues(
     stock: typeof data.stock === "number" ? data.stock : 0,
     // theme_request_updated (0156): in_progress | ready | declined, for an ICU select.
     status: notificationText(data, "status") || "other",
+    // Buy a domain (0222, F-133).
+    domain: notificationText(data, "domain"),
   };
 }
 

@@ -7,6 +7,7 @@ import {
   CircleX,
   Gem,
   Gift,
+  Globe,
   HandCoins,
   LayoutTemplate,
   MessageCircleQuestion,
@@ -58,6 +59,13 @@ export const NOTIFICATION_LOOK: Record<SellerNotificationType, { icon: LucideIco
   tallaby_pay_payout_rejected: { icon: HandCoins, tone: "danger" },
   tallaby_pay_kyc_verified: { icon: BadgeCheck, tone: "success" },
   tallaby_pay_kyc_rejected: { icon: BadgeCheck, tone: "danger" },
+  domain_live: { icon: Globe, tone: "success" },
+  domain_failed_refunded: { icon: Globe, tone: "danger" },
+  domain_verify_email: { icon: Globe, tone: "accent" },
+  domain_renewal_due: { icon: Globe, tone: "info" },
+  domain_renewed: { icon: Globe, tone: "success" },
+  domain_renewal_failed: { icon: Globe, tone: "danger" },
+  domain_expired: { icon: Globe, tone: "danger" },
 };
 
 export type NotificationDay = "today" | "yesterday" | "older";

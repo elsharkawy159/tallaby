@@ -9089,6 +9089,34 @@
         "title": "العميل ألغى الطلب",
         "body": "ألغى العميل الطلب #{orderNumber} على واتساب. لا تشحنه."
       },
+      "domain_live": {
+        "title": "نطاقك يعمل الآن",
+        "body": "‏{domain} يفتح متجرك الآن."
+      },
+      "domain_failed_refunded": {
+        "title": "لم نشترِ النطاق",
+        "body": "لم نتمكن من شراء {domain}. أعدنا {amount} إلى محفظتك."
+      },
+      "domain_verify_email": {
+        "title": "أكّد بريد النطاق",
+        "body": "افتح رسالة name.com وأكّدها خلال 15 يومًا، وإلا سيتوقف {domain}."
+      },
+      "domain_renewal_due": {
+        "title": "النطاق سيتجدد قريبًا",
+        "body": "سيتجدد {domain} قريبًا مقابل {amount}. اترك المبلغ في محفظتك."
+      },
+      "domain_renewed": {
+        "title": "تم تجديد النطاق",
+        "body": "تم تجديد {domain} لسنة أخرى. خصمنا {amount} من محفظتك."
+      },
+      "domain_renewal_failed": {
+        "title": "لم يتجدد النطاق",
+        "body": "محفظتك لا تكفي لتجديد {domain} بمبلغ {amount}. اشحن محفظتك للاحتفاظ به."
+      },
+      "domain_expired": {
+        "title": "انتهى النطاق",
+        "body": "انتهى {domain}. متجرك عاد إلى عنوانه على طلبي."
+      },
       "order_locked": {
         "title": "وصلك طلب جديد",
         "body": "اشحن رصيدك لترى طلباتك."
