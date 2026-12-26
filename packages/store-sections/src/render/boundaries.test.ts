@@ -40,14 +40,14 @@ describe("package boundaries", () => {
     const cleanedCodeOutput = (path: string, code: string) =>
       /code[\\/]render-code\.server\.tsx$/.test(path) &&
       code.split("dangerouslySetInnerHTML").length === 2 &&
-      code.includes("const cleaned = cleanCodeOutput(result, node.id, ctx.optimizeImage);") &&
+      code.includes("const cleaned = cleanCodeOutput(result, node.id, ctx.optimizeImage, code);") &&
       code.includes('<div data-node-id={node.id} className="code-node" dangerouslySetInnerHTML={{ __html: html }} />');
     // With store elements (F-121) it is a tree: each piece without one keeps its HTML, cut whole from the cleaned output.
     const cleanedCodePieces = (path: string, code: string) =>
       /code[\\/]draw-store-elements\.tsx$/.test(path) &&
       code.split("dangerouslySetInnerHTML").length === 2 &&
       code.includes("dangerouslySetInnerHTML: { __html: piece.html }") &&
-      sources.some((s) => /code[\\/]code-output\.ts$/.test(s.path) && s.code.includes("const html = sanitizeCodeHtml(rendered.html, { nodeId, resizePhoto });") && s.code.includes("html: html.slice(kid.from, kid.to)"));
+      sources.some((s) => /code[\\/]code-output\.ts$/.test(s.path) && s.code.includes("const safe = sanitizeCodeHtml(input, { nodeId, resizePhoto: resize });") && s.code.includes("return videos ? bannerMedia(safe, videos) : safe;") && s.code.includes("const html = clean(rendered.html);") && s.code.includes("html: html.slice(kid.from, kid.to)"));
     const offenders = sources.filter(
       ({ path, code }) =>
         code.includes("dangerouslySetInnerHTML") &&

@@ -277,8 +277,8 @@ describe("a theme's motion level", () => {
     expect(byId.get("home/story")).toMatchObject({ motion_entrance: "reveal", motion_scroll: "parallax" });
   });
 
-  // Motion levels are for new templates only (owner, 2026-12-16): the F-148i themes set one; every older template draws as before.
-  const LEVELLED = new Set(["tabkha", "sakina", "idda", "nazafa", "mawja", "khayt", "alwan", "safi", "tiraz", "sibgha", "burum", "duha", "siyyan", "haffa", "khusla", "riwaq", "hindam", "anbar", "ghasool", "mirah", "ishara", "wamda", "ghilaf", "hibr", "buqja", "sinnara", "khuzama", "mahd", "razaz", "liwan"]);
+  // Motion levels are for new templates only (owner, 2026-12-16): the F-148i themes and those after them set one; every older template draws as before.
+  const LEVELLED = new Set(["tabkha", "sakina", "idda", "nazafa", "mawja", "khayt", "alwan", "safi", "tiraz", "sibgha", "burum", "duha", "siyyan", "haffa", "khusla", "riwaq", "hindam", "anbar", "ghasool", "mirah", "ishara", "wamda", "ghilaf", "hibr", "buqja", "sinnara", "khuzama", "mahd", "razaz", "liwan", "kotshena"]);
   it("no template from before F-148i sets a level: they draw as before", () => {
     for (const template of CODE_TEMPLATES.filter((t) => !LEVELLED.has(t.key))) {
       for (const [id, settings] of liquidSettings(template.config(), template.key)) {
