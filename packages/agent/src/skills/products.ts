@@ -8,16 +8,18 @@ import {
 } from "@workspace/lib/products/agent";
 import {
   agentCreateProduct,
+  agentGetProduct,
   agentSearchCategories,
   agentSearchProducts,
   agentSetProductStatus,
+  agentTrashProducts,
   agentUpdateProduct,
   type AgentProductContext,
   type ProductImageUploader,
 } from "@workspace/lib/products/agent/server";
 import { publishNewStoreIfReady } from "@workspace/lib/store-sites/auto-publish";
 import { requireOwnedStore, sellerStatusOf } from "../guards.server";
-import type { AgentContext, AgentTool, Skill } from "../types";
+import { AgentError, type AgentContext, type AgentTool, type Skill } from "../types";
 
 /**
  * Products skill (spec §14.4): search, create, rewrite copy, publish or hide.
@@ -106,6 +108,17 @@ export function productsSkill(deps: ProductsSkillDeps = {}): Skill {
     input: createInput,
     kind: "write",
     credits: 1,
+    // A draft shoppers can't see; one that goes live asks first. Undo moves it to Trash.
+    autonomy: (ctx) => (ctx.publishProducts === true ? "ask" : "auto"),
+    undo: async (ctx, saved) => {
+      const productId = String(saved.productId);
+      const context = await productContext(ctx);
+      const product = await agentGetProduct(context, productId);
+      if (product.inTrash) throw new AgentError("changed_since", "The product is already in Trash.");
+      if (product.status !== "draft") throw new AgentError("changed_since", "The product was published after this.");
+      const out = await agentTrashProducts(context, [productId]);
+      return { data: { productId }, invalidation: out.invalidation };
+    },
     preview: async (ctx, input) => ({
       title: "agent.card.products.create.title",
       params: { name: ctx.locale === "ar" ? input.title.ar : input.title.en },
@@ -127,7 +140,7 @@ export function productsSkill(deps: ProductsSkillDeps = {}): Skill {
       );
       const data = { productId: created.productId, status: created.status, slug: created.slug };
       const invalidation = created.wentLive ? await withStoreGoingLive(ctx, created.invalidation) : created.invalidation;
-      return { data, invalidation, resultRef: data };
+      return { data, invalidation, resultRef: data, undo: { productId: created.productId } };
     },
   };
 
@@ -182,6 +195,7 @@ export function productsSkill(deps: ProductsSkillDeps = {}): Skill {
 
   return {
     id: "products",
+    summary: "Products: find, add, rewrite texts, publish or hide.",
     pages: ["/stores/[storeId]/products", "/stores/[storeId]/products/add", "/stores/[storeId]/products/[productId]", "/products", "/products/add", "/products/[productId]"],
     rules: PRODUCTS_RULES,
     tools: [searchProducts, searchCategories, createProduct, updateCopy, setStatus],

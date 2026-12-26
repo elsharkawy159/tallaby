@@ -118,6 +118,15 @@ export function brandSkill(deps: BrandSkillDeps = {}): Skill {
     throw new AgentError("invalid_input", `Refused: ${error}.`, { reason: error });
   };
 
+  /** Undo of the logo or tab icon: the old one back, while the new one is still in place. */
+  const undoUrl = (field: "logoUrl" | "faviconUrl") => async (ctx: AgentContext, saved: Record<string, unknown>) => {
+    const store = await requireOwnedStore(ctx, { forWrite: true });
+    if ((await brandUrls(ctx))[field] !== saved.after) throw new AgentError("changed_since", "It was changed after this.");
+    const result = await updateStoreSettings(ctx.sellerId, ctx.storeId, { [field]: (saved.before as string | null) ?? null });
+    if (!result.success) return settingsRefused(result.error);
+    return { data: { restored: true }, invalidation: invalidateStorefront([store.subdomain]) };
+  };
+
   /** The favicon's source: the given photo, else the current logo when it is in this store's media. */
   async function faviconSource(ctx: AgentContext, mediaPath: string | undefined): Promise<{ media: MediaRef; fromLogo: boolean }> {
     if (mediaPath) return { media: await ownPhoto(ctx, mediaPath), fromLogo: false };
@@ -176,6 +185,8 @@ export function brandSkill(deps: BrandSkillDeps = {}): Skill {
     input: logoInput,
     kind: "write",
     credits: 1,
+    autonomy: () => "auto",
+    undo: undoUrl("logoUrl"),
     preview: async (ctx, input) => {
       const media = await ownPhoto(ctx, input.mediaPath);
       const { logoUrl } = await brandUrls(ctx);
@@ -193,11 +204,12 @@ export function brandSkill(deps: BrandSkillDeps = {}): Skill {
     run: async (ctx, input) => {
       const store = await requireOwnedStore(ctx, { forWrite: true });
       const media = await ownPhoto(ctx, input.mediaPath);
+      const before = (await brandUrls(ctx)).logoUrl;
       const [logo] = await edited(ctx, media, [...(input.trim ? [{ kind: "trim" as const }] : []), { kind: "resize", maxSide: LOGO_MAX_SIDE }]);
       if (!logo) throw new AgentError("tool_failed");
       const result = await updateStoreSettings(ctx.sellerId, ctx.storeId, { logoUrl: logo.url });
       if (!result.success) return settingsRefused(result.error);
-      return { data: { logoUrl: logo.url }, invalidation: invalidateStorefront([store.subdomain]), resultRef: { from: media.path, logo: logo.path } };
+      return { data: { logoUrl: logo.url }, invalidation: invalidateStorefront([store.subdomain]), resultRef: { from: media.path, logo: logo.path }, undo: { before, after: logo.url } };
     },
   };
 
@@ -208,6 +220,8 @@ export function brandSkill(deps: BrandSkillDeps = {}): Skill {
     input: faviconInput,
     kind: "write",
     credits: 1,
+    autonomy: () => "auto",
+    undo: undoUrl("faviconUrl"),
     preview: async (ctx, input) => {
       const { media, fromLogo } = await faviconSource(ctx, input.mediaPath);
       const { faviconUrl } = await brandUrls(ctx);
@@ -225,6 +239,7 @@ export function brandSkill(deps: BrandSkillDeps = {}): Skill {
     run: async (ctx, input) => {
       const store = await requireOwnedStore(ctx, { forWrite: true });
       const { media } = await faviconSource(ctx, input.mediaPath);
+      const before = (await brandUrls(ctx)).faviconUrl;
       const outputs = await edited(ctx, media, [{ kind: "trim" }, { kind: "favicon" }]);
       const icon = outputs.find((o) => o.width === FAVICON_SIDE);
       if (!icon) throw new AgentError("tool_failed");
@@ -234,6 +249,7 @@ export function brandSkill(deps: BrandSkillDeps = {}): Skill {
         data: { faviconUrl: icon.url },
         invalidation: invalidateStorefront([store.subdomain]),
         resultRef: { from: media.path, files: outputs.map((o) => o.path) },
+        undo: { before, after: icon.url },
       };
     },
   };
@@ -245,6 +261,16 @@ export function brandSkill(deps: BrandSkillDeps = {}): Skill {
     input: bannerInput,
     kind: "write",
     credits: 1,
+    autonomy: () => "auto",
+    undo: async (ctx, saved) => {
+      await requireOwnedStore(ctx, { forWrite: true });
+      const { before, after } = saved as Record<"before" | "after", string[]>;
+      const slots = await getStoreHeroBannerSlots(ctx.sellerId, ctx.storeId);
+      if (!slots || JSON.stringify(slots.banners) !== JSON.stringify(after)) throw new AgentError("changed_since", "The banners were changed after this.");
+      const result = await setStoreHeroBanners(ctx.sellerId, ctx.storeId, before);
+      if (!result.success) return settingsRefused(result.error);
+      return { data: { banners: result.data.banners }, invalidation: result.data.invalidation };
+    },
     preview: async (ctx, input) => {
       const media = input.mediaPath ? await ownPhoto(ctx, input.mediaPath) : null;
       const { list, index } = await bannerPlan(ctx, input);
@@ -282,6 +308,7 @@ export function brandSkill(deps: BrandSkillDeps = {}): Skill {
       return {
         data: { banners: result.data.banners },
         invalidation: result.data.invalidation,
+        undo: { before: list, after: result.data.banners },
         resultRef: { action: input.action, position: index, count: next.length, ...(media && { from: media.path }) },
       };
     },
@@ -289,6 +316,7 @@ export function brandSkill(deps: BrandSkillDeps = {}): Skill {
 
   return {
     id: "brand",
+    summary: "The logo, the browser tab icon and the home banner photos, from the seller's own photos.",
     pages: [],
     rules: BRAND_RULES,
     tools: [getBrand, setLogo, setFavicon, setBanner],

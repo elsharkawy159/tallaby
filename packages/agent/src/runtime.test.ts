@@ -58,7 +58,7 @@ function harness(run: AnyAgentTool["run"] = async (_ctx, input) => ({ data: { sa
   const logger: ToolCallLogger = { record: async (_c, entry) => void logs.push(entry) };
   let clock = 1_000_000;
   const runtime = createAgentRuntime({
-    registry: createRegistry([{ id: "settings", pages: [], rules: "r", tools: [write, read] }]),
+    registry: createRegistry([{ id: "settings", summary: "Settings.", pages: [], rules: "r", tools: [write, read] }]),
     credits,
     logger,
     pending: new InMemoryPendingStore(),

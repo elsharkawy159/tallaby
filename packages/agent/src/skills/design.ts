@@ -5,6 +5,7 @@ import { designSystemSchema, MOTION_INTENSITIES, PRODUCT_STAGE_RATIOS } from "@w
 import { ARABIC_STORE_FONTS, STORE_FONTS } from "@workspace/store-sections/fonts";
 import { AA_TEXT_CONTRAST, contrastRatio, derivePaletteFromPrimary, isValidHex, type DesignSystemColors } from "@workspace/store-sections/palette";
 import { requireOwnedStore } from "../guards.server";
+import { sameJson } from "../json.lib";
 import { AgentError, type AgentContext, type AgentTool, type ConfirmLine, type Skill } from "../types";
 
 /**
@@ -163,6 +164,43 @@ async function save(ctx: AgentContext, current: DesignRow, patch: DesignPatch) {
   return result.data.version;
 }
 
+const DESIGN_GROUPS = ["colors", "typography", "spacing", "motion"] as const;
+/** One changed value. A key left out of `before` or `after` was not set there. */
+type SavedChange = { group: (typeof DESIGN_GROUPS)[number]; key: string; before?: unknown; after?: unknown };
+
+/** Kept with the change: each value it changed, old and new. */
+function undoOf(current: DesignRow, patch: DesignPatch): Record<string, unknown> {
+  const changes: SavedChange[] = [];
+  for (const group of DESIGN_GROUPS) {
+    if (!patch[group]) continue;
+    const before = (current[group] ?? {}) as Record<string, unknown>;
+    const after = patch[group] as Record<string, unknown>;
+    for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+      if (sameJson(before[key], after[key])) continue;
+      changes.push({ group, key, ...(before[key] !== undefined && { before: before[key] }), ...(after[key] !== undefined && { after: after[key] }) });
+    }
+  }
+  return { changes };
+}
+
+/**
+ * Puts back only the values this change made, so two changes can be undone in
+ * any order. One of them edited since: nothing is touched.
+ */
+async function undoDesign(ctx: AgentContext, saved: Record<string, unknown>) {
+  const changes = (saved.changes ?? []) as SavedChange[];
+  const current = await loadDesign(ctx, true);
+  const patch: Partial<Record<SavedChange["group"], Record<string, unknown>>> = {};
+  for (const { group, key, before, after } of changes) {
+    const values = (patch[group] ??= { ...(current[group] as Record<string, unknown> | null) });
+    if (!sameJson(values[key], after)) throw new AgentError("changed_since", "The design was changed after this.");
+    if (before === undefined) delete values[key];
+    else values[key] = before;
+  }
+  const version = await save(ctx, current, patch as DesignPatch);
+  return { data: { version } };
+}
+
 const show = (value: unknown): string => (value === undefined || value === null ? "-" : String(value));
 
 type Change = { group: string; field: string; before: unknown; after: unknown };
@@ -231,6 +269,9 @@ export function designSkill(): Skill {
       input: options.input,
       kind: "write",
       credits: 1,
+      // The draft only. Single colours can make text unreadable (`warn`): the seller sees the card first.
+      autonomy: options.warn ? () => "ask" : () => "auto",
+      undo: undoDesign,
       preview: async (ctx, input) => {
         nonEmpty(input);
         const current = await loadDesign(ctx, false);
@@ -247,7 +288,7 @@ export function designSkill(): Skill {
         const current = await loadDesign(ctx, true);
         const { patch, changes } = options.plan(current, input);
         const version = await save(ctx, current, patch);
-        return { data: { version }, resultRef: { changed: changes.filter((c) => c.before !== c.after).map((c) => `${c.group}.${c.field}`) } };
+        return { data: { version }, undo: undoOf(current, patch), resultRef: { changed: changes.filter((c) => c.before !== c.after).map((c) => `${c.group}.${c.field}`) } };
       },
     };
   }
@@ -323,6 +364,8 @@ export function designSkill(): Skill {
     input: colorsInput,
     kind: "write",
     credits: 1,
+    autonomy: () => "auto",
+    undo: undoDesign,
     preview: async (ctx, input) => {
       const current = await loadDesign(ctx, false);
       const derived = palette(input.primary, current.colors);
@@ -341,7 +384,7 @@ export function designSkill(): Skill {
       const current = await loadDesign(ctx, true);
       const derived = palette(input.primary, current.colors);
       const version = await save(ctx, current, { colors: derived.colors });
-      return { data: { colors: derived.colors, version }, resultRef: { primary: derived.colors.primary, previous: current.colors.primary ?? null } };
+      return { data: { colors: derived.colors, version }, undo: undoOf(current, { colors: derived.colors }), resultRef: { primary: derived.colors.primary, previous: current.colors.primary ?? null } };
     },
   };
 
@@ -352,6 +395,8 @@ export function designSkill(): Skill {
     input: fontsInput,
     kind: "write",
     credits: 1,
+    autonomy: () => "auto",
+    undo: undoDesign,
     preview: async (_ctx, input) => ({
       title: "agent.card.design.fonts.title",
       params: { heading: input.headingFont, body: input.bodyFont },
@@ -360,15 +405,15 @@ export function designSkill(): Skill {
     }),
     run: async (ctx, input) => {
       const current = await loadDesign(ctx, true);
-      const version = await save(ctx, current, {
-        typography: { ...current.typography, headingFont: input.headingFont, bodyFont: input.bodyFont },
-      });
-      return { data: { version }, resultRef: { headingFont: input.headingFont, bodyFont: input.bodyFont } };
+      const patch: DesignPatch = { typography: { ...current.typography, headingFont: input.headingFont, bodyFont: input.bodyFont } };
+      const version = await save(ctx, current, patch);
+      return { data: { version }, undo: undoOf(current, patch), resultRef: { headingFont: input.headingFont, bodyFont: input.bodyFont } };
     },
   };
 
   return {
     id: "design",
+    summary: "The look of the website: colours, fonts, spacing, corners, product photo frame, animations.",
     pages: ["/stores/[storeId]/editor", "/stores/[storeId]/website/design", "/stores/[storeId]/templates"],
     rules: DESIGN_RULES,
     tools: [getDesign, setColors, setFonts, setPalette, setTypography, setLayout, setMotion],

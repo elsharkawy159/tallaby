@@ -15,7 +15,7 @@ const fake = (overrides: Partial<AnyAgentTool>): AnyAgentTool => ({
   ...overrides,
 });
 
-const skillWith = (tools: AnyAgentTool[], rules = "rules"): Skill => ({ id: "products", pages: [], rules, tools });
+const skillWith = (tools: AnyAgentTool[], rules = "rules"): Skill => ({ id: "products", summary: "Products.", pages: [], rules, tools });
 
 describe("forbidden actions", () => {
   it.each([

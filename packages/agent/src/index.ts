@@ -13,10 +13,11 @@ export {
   type AgentRuntime,
   type AgentRuntimeOptions,
   type ConfirmedAction,
+  type DoneAction,
   type CreditPolicy,
   type ProposedAction,
 } from "./runtime";
-export { InMemoryPendingStore, PENDING_TTL_MS, type PendingAction, type PendingOutcome, type PendingStatus, type PendingStore } from "./pending";
+export { InMemoryPendingStore, PENDING_TTL_MS, UNDO_TTL_MS, type PendingAction, type PendingOutcome, type PendingStatus, type PendingStore } from "./pending";
 export { dbPendingStore } from "./pending.server";
 export {
   aiCreditGateway,
@@ -33,6 +34,7 @@ export {
   type ToolCallLogger,
 } from "./services.server";
 export { runAgentTurn, agentFeature, LOOP_DEFAULTS, type AgentTurnInput, type AgentTurnOptions, type AgentTurnResult } from "./loop";
+export { runStoreAgent, STORE_AGENT_FEATURE, STORE_AGENT_LIMITS, type StoreAgentEvent, type StoreAgentInput, type StoreAgentOptions, type StoreAgentResult } from "./agent";
 export { pickSkill, skillForMessage, skillForPage } from "./router";
 export { AGENT_LIMITS, CORE_RULES, sanitizeSellerText } from "./prompt.lib";
 export { matchPlaceNames, type PlaceMatch } from "./places.lib";

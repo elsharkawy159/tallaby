@@ -1016,7 +1016,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 **Why:** A new seller should get a complete, professional store from one conversation.
 **What:** A chat on tallaby.com that collects business details, logo, social links, contact details, products, photos, prices, stock, shipping and policies; asks for what's missing; writes copy in both languages; sets the brand, theme, shipping and policies; validates the result; and presents it for the seller's review. **Only the seller publishes.** Extends `PLAN.md` AI-5 (`docs/AI_AGENT_PLAN_PROMPT.md`) and follows `docs/ai.md` and CLAUDE.md rules 17 and 20. Stores are made from existing templates and sections; the AI never generates code.
-**Status:** [Built, off] 2026-11-03: off until `STORE_BUILDER_AI_ENABLED` is set after a live cost measurement (§7). **Upgraded by F-82 (2026-11-08 plan):** hero start, file products, brand palette, auto-publish; switch on with F-82 instead.
+**Status:** [Built] 2026-11-03: **on by default in code since 2026-11-09**; `STORE_BUILDER_AI_ENABLED=0` turns it off (checked 2026-12-26; the production value was not checked). **Upgraded by F-82 (2026-11-08 plan):** hero start, file products, brand palette, auto-publish; switch on with F-82 instead.
 
 - **F-54a · P2 · deps: —** **Cost study before any build (owner requirement):** models and task routing, tokens, image processing and generation, prompts, context, caching, one step or several, and quality against cost. Output: estimated cost per completed store with its assumptions, and the proposed per-account limit. Don't reduce store quality just to lower cost.
 - **F-54b · P2 · deps: F-54a, owner approval** Design note: conversation flow, how a guest becomes an account (proposed: an account is required before uploads or costly steps), abuse limits, and how a free first store is tracked.
@@ -2105,6 +2105,38 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-152j · P1** [x] 2026-12-20 Docs, last copy gaps, `PLAN.md` and this file. Changelog entry on go-live (rule 24).
 - **F-152k · P1 · owner** Release: apply `0216`, deploy in one go, check the plan page in a browser.
 
+### F-158 Create my store from the dashboard home — P1 · Owner request 2026-12-26 · Approved 2026-12-26
+
+**What:** one input on a new seller's home (description, logo, page screenshots, product file, social link, colour). The AI Store Builder (F-82) then makes the whole store in the store the seller already has, and ends with a list of what is still missing. Design: `docs/superpowers/specs/2026-12-26-central-store-agent-design.md`.
+**Status:** [In progress] 2026-12-26.
+
+- **F-158a · P1 · deps: —** A dashboard build fills the seller's own never-published store. Today it always makes a new one, so a Free seller ends at the one-store limit.
+- **F-158b · P1 · deps: F-158a** The input on the home; everything goes in one request and one reading call.
+- **F-158c · P1 · deps: F-158b** Social link and up to 4 screenshots, read once and never stored; prices and numbers from a picture are checked by the seller.
+- **F-158d · P1 · deps: F-158a** The end card lists every gap from the store health checks, with a fix for each.
+- **F-158e · P1 · deps: F-158b** Switch `ai_store_home` (off) and test sellers.
+- **F-158f · P1 · deps: F-158e, owner** Live test on 5 stores, cost logged; closes F-82l.
+
+### F-159 One central AI agent for the whole dashboard — P1 · Owner request 2026-12-26 · Approved 2026-12-26
+
+**What:** an agent, not a chatbot: one loop (`runStoreAgent`, `packages/agent`) used by Mate, the home, every page and the editor. It loads skills when it needs them, does the work with Undo, and asks first on risky changes. Replaces the "confirm every change" rule (D10–D12). Same design file.
+**Status:** [In progress] 2026-12-26: the core is built; no screen uses it yet.
+
+- **F-159a · P1 · deps: —** Direct changes with Undo; code decides what may run alone.
+- **F-159b · P1 · deps: F-159a** One loop with skills on demand and hard limits.
+- **F-159c · P1 · deps: F-159b, F-158e** Mate runs the agent: live steps, Undo, cards, photos; switch `mate_actions`.
+- **F-159d · P1 · deps: F-159c** "Fix my store" from the health checks.
+- **F-159e · P1 · deps: F-159b** New skills: stock and prices, orders, customers, marketing, reports, apps, help.
+- **F-159f · P2 · deps: F-159b** Every writing skill reads the brand voice (`stores.agent_profile`).
+- **F-159g · P1 · deps: F-159c–e, owner** 60 test tasks, live cost run, price, turn on.
+- **F-159h · P1 · deps: F-159e** A list of every seller action (does it, asks, or opens the page) and a test that keeps it complete.
+- **F-159i · P2 · deps: F-159g** The website editor's chat moves onto this agent.
+
+### F-160 Connect Instagram — P2 · Owner request 2026-12-26 · Waits for Meta
+
+**What:** the seller connects their own Instagram; their name, photo and posts become the brand and draft products. Needs Meta App Review and Business Verification (owner to apply). Business and Creator accounts only.
+**Status:** [Planned] 2026-12-26.
+
 ### F-157 Kotshena theme and the "Digital products" industry — P1 · Owner request 2026-12-25
 
 **What:** a theme for stores that sell files (couples and friends games, PDFs, printables, planners, e-books), first made for the store `aw-store`, and a "Digital products" category for it in the theme library. The page is drawn like a pack of cards: a question card in the hero, and a deck the shopper turns over.
@@ -2464,6 +2496,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-25 | "investigate and check our admin project mapping, pages, functionalities, sidebar, design … Fix the analytics page … Fix the admin project top-ups … should disregard my test top-ups from seller@tallaby.com … make a plan to refact our admin project to improve its design, design system, components design, system design … use our reusable components where possible" | F-156 | **In progress** 2026-12-25: fixes F-156a built, not deployed; plan approved ("approved … do what you recommend") |
 | 2026-12-25 | "Website Editor AI Feedback: Make response to be concised, and don't repeat أهلاً بك! ... each time … he should take the action directly and suggest some images from Pexels in the chat (image preview directly) or ask user to upload the image in the chat … not just inform user how to do it but Take the action directly" | F-142 (F-142y) | **Built** 2026-12-25 on `main`, not deployed; no migration |
 | 2026-12-26 | "I need to use my Claude api (free 100$) in Tallaby … talk about costing and if it's gonna be better and if we can make a switcher on admin project to switch anytime" | — (no feature number yet) | Costed 2026-12-26, nothing built; waiting for the owner's go |
+| 2026-12-26 | "create the full storefront using AI input for new users, input to be on dashboard homepage … design system and upload products and categories and shipping, with AI using (Social media profile/Logo/Description/Options) … improving our current tallaby mate to be like an agent instead of just chatbot"; then "we need to build AI agent not just chatbot … one centralized agent and reuse it where ever we need it … ensure that agent can do anything for the seller when asked" | F-158, F-159, F-160 | Approved 2026-12-26 (acts with Undo, asks on risky changes; link plus screenshots now; home first). In progress |
 
 ---
 
@@ -2758,6 +2791,22 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-155e Test database, CI, Compose — 2026-12-25 (4747a43d3)
 - [x] F-155f Turned on — 2026-12-25 (owner: "handle everything … make the redis and bullmq works")
 - [ ] F-155g Shared Next.js cache, second storefront copy
+- [ ] F-158a Build into the seller's own store
+- [ ] F-158b Input on the home
+- [ ] F-158c Social link and screenshots
+- [ ] F-158d List of gaps at the end
+- [ ] F-158e Switch and test sellers
+- [ ] F-158f Live test
+- [x] F-159a Direct changes with Undo — 2026-12-26, not deployed
+- [x] F-159b One loop with skills on demand — 2026-12-26, not deployed; no live model run yet
+- [ ] F-159c Mate runs the agent
+- [ ] F-159d Fix my store
+- [ ] F-159e New skills
+- [ ] F-159f Brand voice in every writing skill
+- [ ] F-159g Test tasks, cost run, turn on
+- [ ] F-159h List of every seller action and its test
+- [ ] F-159i The editor's chat on this agent
+- [ ] F-160 Connect Instagram (waits for Meta)
 - [x] F-157a Theme Kotshena — 2026-12-26, not deployed
 - [x] F-157b Industry "Digital products" — 2026-12-26, not deployed
 - [x] F-157c `aw-store` live — 2026-12-26
@@ -3154,6 +3203,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-147h On-page text editing, phone editor — 2026-12-16 (e24810e8, 97fe5614, dd3eeb75), not deployed; open owner decision: Classic announcement bar stacks on phones with animations off (rule 12)
 
 ## 7. Log
+
+### 2026-12-26 — F-159a–b The central store agent: core (owner request; no migration; not deployed; no screen uses it yet)
+
+- **Built:** `runStoreAgent` (`packages/agent/src/agent.ts`), one loop that loads skills when needed, does several parts of a request in one go, and reports what code recorded. `runAction` and `undoAction` in the runtime.
+- **Who decides:** a tool acts alone only when its code says so and it has an Undo (checked at registration; a test holds the reviewed list of 12). Everything else asks. After reading shoppers' words, everything asks.
+- **Undo:** once, within a day, and never over a newer edit. Its data sits in `agent_pending_actions.result`, so there is no migration.
+- **Research and plan:** `docs/superpowers/specs/2026-12-26-central-store-agent-design.md`.
+- **Left:** no live model run and no cost numbers yet (F-159g).
 
 ### 2026-12-25 — F-142y Editor AI: short replies, and photos to tap instead of instructions (owner request; no migration; not deployed)
 

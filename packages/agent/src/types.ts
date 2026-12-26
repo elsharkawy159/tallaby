@@ -59,7 +59,16 @@ export type ToolRunResult<O> = {
   invalidation?: CacheInvalidation;
   /** Small, secret-free record of what changed, for the log. */
   resultRef?: Record<string, unknown>;
+  /** What the tool's `undo` needs to put the old value back (plain JSON, never a secret). Kept on the server. */
+  undo?: Record<string, unknown>;
 };
+
+/**
+ * Who decides a write (F-159, owner 2026-12-26): "auto" runs at once and the
+ * seller gets an Undo button; "ask" waits for a card. Decided by code, never
+ * by the model. A tool that says nothing asks.
+ */
+export type Autonomy = "auto" | "ask";
 
 export type AgentTool<I = unknown, O = unknown> = {
   /** snake_case, unique across skills. */
@@ -74,6 +83,20 @@ export type AgentTool<I = unknown, O = unknown> = {
   run: (ctx: AgentContext, input: I) => Promise<ToolRunResult<O>>;
   /** Builds the confirm card. Required for writes. May read the store (code, not the model). */
   preview?: (ctx: AgentContext, input: I) => Promise<ConfirmCard>;
+  /**
+   * Writes only: may this change run without asking? Only for changes that are
+   * easy to take back, so it needs `undo` (checked at registration). Never for
+   * publishing, live prices or stock, delivery, policies, contacts or bulk work.
+   */
+  autonomy?: (ctx: AgentContext, input: I) => Autonomy;
+  /**
+   * Puts back what `run` changed, from the `undo` it returned. Must throw
+   * `changed_since` when the value is no longer the one the agent wrote, so an
+   * undo never overwrites a newer edit.
+   */
+  undo?: (ctx: AgentContext, saved: Record<string, unknown>) => Promise<ToolRunResult<unknown>>;
+  /** Reads only: the result holds text shoppers wrote. After it, every write of the turn asks first. */
+  untrusted?: boolean;
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -83,6 +106,8 @@ export type SkillId = "products" | "shipping" | "design" | "settings" | "brand" 
 
 export type Skill = {
   id: SkillId;
+  /** One line the agent reads to choose the skill, before its tools and rules are loaded. */
+  summary: string;
   /** Dashboard paths where this skill is the page agent, e.g. "/stores/[storeId]/shipping". */
   pages: string[];
   /** Short system rules (≤ 40 lines), a constant string so the provider cache can reuse it. */
@@ -110,6 +135,8 @@ export type AgentErrorCode =
   | "not_found"
   | "store_read_only"
   | "expired"
+  | "changed_since"
+  | "needs_confirmation"
   | "already_running"
   | "no_credits"
   | "read_cap"

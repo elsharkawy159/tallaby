@@ -187,6 +187,7 @@ export function shippingSkill(): Skill {
 
   return {
     id: "shipping",
+    summary: "Delivery areas, delivery prices and delivery days.",
     pages: ["/stores/[storeId]/settings/delivery", "/stores/[storeId]/shipping"],
     rules: SHIPPING_RULES,
     tools: [listZones, applyTemplate, saveZone],

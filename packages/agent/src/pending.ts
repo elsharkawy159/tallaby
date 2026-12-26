@@ -16,7 +16,7 @@ export type PendingStatus = "pending" | "running" | "done" | "failed" | "cancell
 
 /** How an open (pending or running) action ends. A finished action is never changed again. */
 export type PendingOutcome = (
-  | { status: "done"; result: unknown }
+  | { status: "done"; result: unknown; undo?: Record<string, unknown> }
   | { status: "failed"; errorCode: string }
   | { status: "cancelled" }
   | { status: "expired" }
@@ -41,6 +41,10 @@ export type PendingAction = {
   expiresAt: number;
   status: PendingStatus;
   result?: unknown;
+  /** What the tool's undo needs. Server only: never sent to the client or the model. */
+  undo?: Record<string, unknown>;
+  /** The change was taken back. */
+  undone?: boolean;
   errorCode?: string;
 };
 
@@ -52,9 +56,15 @@ export interface PendingStore {
   /** running → pending (e.g. no credits), so the seller can confirm again. */
   release(id: string): Promise<void>;
   finish(id: string, outcome: PendingOutcome): Promise<void>;
+  /** Marks a done action as undone, once. Null when it can't be undone or already was. */
+  claimUndo(id: string): Promise<PendingAction | null>;
+  /** The undo didn't run: it may be tried again. */
+  releaseUndo(id: string): Promise<void>;
 }
 
 export const PENDING_TTL_MS = 10 * 60_000;
+/** How long a change can be taken back from the chat. */
+export const UNDO_TTL_MS = 24 * 60 * 60_000;
 
 export function newActionId(): string {
   return `act_${randomBytes(18).toString("base64url")}`;
@@ -90,8 +100,23 @@ export class InMemoryPendingStore implements PendingStore {
     const row = this.rows.get(id);
     if (!row || (row.status !== "pending" && row.status !== "running")) return;
     row.status = outcome.status;
-    if (outcome.status === "done") row.result = outcome.result;
+    if (outcome.status === "done") {
+      row.result = outcome.result;
+      if (outcome.undo) row.undo = outcome.undo;
+    }
     if (outcome.status === "failed") row.errorCode = outcome.errorCode;
+  }
+
+  async claimUndo(id: string) {
+    const row = this.rows.get(id);
+    if (!row || row.status !== "done" || !row.undo || row.undone) return null;
+    row.undone = true;
+    return { ...row };
+  }
+
+  async releaseUndo(id: string) {
+    const row = this.rows.get(id);
+    if (row) row.undone = false;
   }
 
   /** Test helper. */

@@ -131,6 +131,22 @@ export function settingsSkill(): Skill {
     input: seoInput,
     kind: "write",
     credits: 1,
+    autonomy: () => "auto",
+    undo: async (ctx, saved) => {
+      const { before, after } = saved as Record<"before" | "after", { titleTemplate?: string; description?: string }>;
+      const store = await requireOwnedStore(ctx, { forWrite: true });
+      const current = parseStoreSeo(store.seo);
+      if (current.titleTemplate !== after.titleTemplate || current.description !== after.description) throw new AgentError("changed_since", "The search text was changed after this.");
+      const result = await updateStoreSeo(ctx.sellerId, ctx.storeId, {
+        titleTemplate: before.titleTemplate,
+        description: before.description,
+        shareImageUrl: current.shareImageUrl,
+        indexing: current.indexing,
+        googleSiteVerification: current.googleSiteVerification,
+      });
+      if (!result.success) return refused(result.error);
+      return { data: { saved: true }, invalidation: invalidateStorefront([store.subdomain]) };
+    },
     preview: async (_ctx, input) => ({
       title: "agent.card.settings.seo.title",
       lines: [
@@ -142,15 +158,16 @@ export function settingsSkill(): Skill {
     run: async (ctx, input) => {
       const store = await requireOwnedStore(ctx, { forWrite: true });
       const current = parseStoreSeo(store.seo);
+      const before = { titleTemplate: current.titleTemplate, description: current.description };
+      const after = { titleTemplate: input.titleTemplate ?? before.titleTemplate, description: input.description ?? before.description };
       const result = await updateStoreSeo(ctx.sellerId, ctx.storeId, {
-        titleTemplate: input.titleTemplate ?? current.titleTemplate,
-        description: input.description ?? current.description,
+        ...after,
         shareImageUrl: current.shareImageUrl,
         indexing: current.indexing,
         googleSiteVerification: current.googleSiteVerification,
       });
       if (!result.success) return refused(result.error);
-      return { data: { saved: true }, invalidation: invalidateStorefront([store.subdomain]), resultRef: { fields: Object.keys(input) } };
+      return { data: { saved: true }, invalidation: invalidateStorefront([store.subdomain]), undo: { before, after }, resultRef: { fields: Object.keys(input) } };
     },
   };
 
@@ -191,6 +208,7 @@ export function settingsSkill(): Skill {
 
   return {
     id: "settings",
+    summary: "Contact details, WhatsApp, social links, the store's Google search text, the return policy.",
     pages: ["/settings", "/stores/[storeId]/settings", "/stores/[storeId]/settings/social", "/stores/[storeId]/settings/domain", "/stores/[storeId]/website/social", "/stores/[storeId]/website/domain"],
     rules: SETTINGS_RULES,
     tools: [getSettings, updateContact, setSocial, updateSeo, setReturnPolicy],

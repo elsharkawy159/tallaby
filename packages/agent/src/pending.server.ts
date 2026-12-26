@@ -12,6 +12,17 @@ import type { AgentSource, ConfirmCard } from "./types";
 
 type Row = typeof agentPendingActions.$inferSelect;
 
+/**
+ * The `result` column of an action that can be undone: the tool's result plus
+ * what its undo needs (F-159a), so no migration is needed. Any other action
+ * keeps its plain result.
+ */
+type UndoEnvelope = { __undoable: true; data: unknown; undo: Record<string, unknown>; undone?: boolean };
+const isEnvelope = (value: unknown): value is UndoEnvelope => typeof value === "object" && value !== null && (value as { __undoable?: unknown }).__undoable === true;
+
+const readResult = (value: unknown): Pick<PendingAction, "result" | "undo" | "undone"> =>
+  isEnvelope(value) ? { result: value.data, undo: value.undo, undone: value.undone === true } : value != null ? { result: value } : {};
+
 const toMs = (value: string) => new Date(value).getTime();
 
 function fromRow(row: Row): PendingAction {
@@ -28,7 +39,7 @@ function fromRow(row: Row): PendingAction {
     createdAt: toMs(row.createdAt),
     expiresAt: toMs(row.expiresAt),
     status: row.status as PendingStatus,
-    ...(row.result != null ? { result: row.result } : {}),
+    ...readResult(row.result),
     ...(row.errorCode ? { errorCode: row.errorCode } : {}),
   };
 }
@@ -80,12 +91,42 @@ export const dbPendingStore: PendingStore = {
       .update(agentPendingActions)
       .set({
         status: outcome.status,
-        result: outcome.status === "done" ? ((outcome.result ?? null) as Record<string, unknown> | null) : null,
+        result:
+          outcome.status !== "done"
+            ? null
+            : outcome.undo
+              ? ({ __undoable: true, data: outcome.result ?? null, undo: outcome.undo } satisfies UndoEnvelope)
+              : ((outcome.result ?? null) as Record<string, unknown> | null),
         errorCode: outcome.status === "failed" ? outcome.errorCode.slice(0, 100) : null,
         ...(outcome.creditClaimId ? { creditClaimId: outcome.creditClaimId.slice(0, 2000) } : {}),
         updatedAt: sql`now()`,
       })
       .where(and(eq(agentPendingActions.id, id), inArray(agentPendingActions.status, OPEN)))
+      .returning({ id: agentPendingActions.id });
+  },
+
+  // One UPDATE, so two clicks on Undo run it once.
+  async claimUndo(id) {
+    const [row] = await db
+      .update(agentPendingActions)
+      .set({ result: sql`jsonb_set(${agentPendingActions.result}, '{undone}', 'true'::jsonb)`, updatedAt: sql`now()` })
+      .where(
+        and(
+          eq(agentPendingActions.id, id),
+          eq(agentPendingActions.status, "done"),
+          sql`${agentPendingActions.result} ->> '__undoable' = 'true'`,
+          sql`coalesce(${agentPendingActions.result} ->> 'undone', 'false') <> 'true'`,
+        ),
+      )
+      .returning();
+    return row ? fromRow(row) : null;
+  },
+
+  async releaseUndo(id) {
+    await db
+      .update(agentPendingActions)
+      .set({ result: sql`${agentPendingActions.result} - 'undone'`, updatedAt: sql`now()` })
+      .where(and(eq(agentPendingActions.id, id), eq(agentPendingActions.status, "done"), sql`${agentPendingActions.result} ->> '__undoable' = 'true'`))
       .returning({ id: agentPendingActions.id });
   },
 };

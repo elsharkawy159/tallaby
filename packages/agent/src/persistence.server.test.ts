@@ -88,7 +88,7 @@ describe("runtime on the DB store", () => {
     };
     let clock = Date.parse("2026-11-09T10:00:00Z");
     const runtime = createAgentRuntime({
-      registry: createRegistry([{ id: "settings", pages: [], rules: "r", tools: [write] }]),
+      registry: createRegistry([{ id: "settings", summary: "Settings.", pages: [], rules: "r", tools: [write] }]),
       credits,
       logger: { record: async () => undefined },
       now: () => clock,

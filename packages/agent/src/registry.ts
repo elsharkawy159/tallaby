@@ -32,6 +32,8 @@ export function validateTool(tool: AnyAgentTool): void {
   if (!/^[a-z][a-z0-9_]{1,63}$/.test(tool.name)) throw new AgentError("invalid_input", `Bad tool name "${tool.name}".`);
   if (tool.kind === "write" && !tool.preview) throw new AgentError("invalid_input", `Write tool "${tool.name}" needs a confirm card.`);
   if (tool.kind === "read" && tool.credits !== 0) throw new AgentError("invalid_input", `Read tool "${tool.name}" must cost 0 credits.`);
+  if (tool.kind !== "write" && (tool.autonomy || tool.undo)) throw new AgentError("invalid_input", `"${tool.name}" changes nothing, so it has no autonomy or undo.`);
+  if (tool.autonomy && !tool.undo) throw new AgentError("invalid_input", `Write tool "${tool.name}" can't run by itself without an undo.`);
   if (!Number.isInteger(tool.credits) || tool.credits < 0 || tool.credits > 5) throw new AgentError("invalid_input", `Bad credits on "${tool.name}".`);
 }
 
@@ -40,6 +42,7 @@ export function createRegistry(skills: Skill[]): AgentRegistry {
   const byName = new Map<string, AnyAgentTool>();
   for (const skill of skills) {
     if (bySkill.has(skill.id)) throw new AgentError("invalid_input", `Skill "${skill.id}" registered twice.`);
+    if (!skill.summary.trim() || skill.summary.includes("\\n")) throw new AgentError("invalid_input", `Skill "${skill.id}" needs a one-line summary.`);
     if (skill.rules.split("\n").length > MAX_RULE_LINES) throw new AgentError("invalid_input", `Skill "${skill.id}" rules are over ${MAX_RULE_LINES} lines.`);
     if (skill.tools.length > MAX_TOOLS_PER_SKILL) throw new AgentError("invalid_input", `Skill "${skill.id}" has too many tools.`);
     for (const tool of skill.tools) {

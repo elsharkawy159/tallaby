@@ -1,6 +1,6 @@
 import type { CacheInvalidation } from "@workspace/cache/invalidate";
 import { requireOwnedStore } from "./guards.server";
-import { ACTION_ID_RE, newActionId, PENDING_TTL_MS, type PendingAction, type PendingStore } from "./pending";
+import { ACTION_ID_RE, newActionId, PENDING_TTL_MS, UNDO_TTL_MS, type PendingAction, type PendingStore } from "./pending";
 import { dbPendingStore } from "./pending.server";
 import type { AgentRegistry } from "./registry";
 import {
@@ -11,7 +11,7 @@ import {
   type ReadCap,
   type ToolCallLogger,
 } from "./services.server";
-import { AgentError, type AgentContext, type AnyAgentTool, type ConfirmCard } from "./types";
+import { AgentError, type AgentContext, type AnyAgentTool, type Autonomy, type ConfirmCard } from "./types";
 
 /**
  * Plan, then confirm (spec §14.2.5). A write is never run from model output:
@@ -22,6 +22,11 @@ import { AgentError, type AgentContext, type AnyAgentTool, type ConfirmCard } fr
  * run and refunded when it fails; reads and questions are free. A runtime made
  * with `chargeWrites: false` (the in-app "Edit with AI" chat, which charges per
  * message instead, F-136) proposes and confirms every write at 0 credits.
+ *
+ * Direct actions (F-159a, owner 2026-12-26): `runAction` runs a write without
+ * a card only when the tool's own `autonomy` says "auto" for this input. It
+ * goes through the same pending row, checks, log and cache refresh as a
+ * confirmed one, and `undoAction` takes it back within a day.
  */
 
 /** Direct reads per seller per Cairo day (model calls have their own cap). */
@@ -66,12 +71,23 @@ export type ConfirmedAction = {
   creditsCharged: number;
   /** True when this was a repeat of an action that already ran. */
   replayed: boolean;
+  /** The seller may take it back (`undoAction`). */
+  undoable: boolean;
 };
+
+/** A change the agent made by itself. The card says what changed, in the same words a confirm card uses. */
+export type DoneAction = ConfirmedAction & { skill: string; card: ConfirmCard };
 
 export type AgentRuntime = {
   proposeAction(ctx: AgentContext, toolName: string, input: unknown): Promise<ProposedAction>;
   confirmAction(ctx: AgentContext, actionId: string, options?: { creditPolicy?: CreditPolicy }): Promise<ConfirmedAction>;
   cancelAction(ctx: AgentContext, actionId: string): Promise<void>;
+  /** Code's answer to "may this run without asking?". Bad input asks; it is refused when proposed. */
+  autonomyOf(ctx: AgentContext, toolName: string, input: unknown): Autonomy;
+  /** Runs an "auto" write at once. Throws `needs_confirmation` for any other. */
+  runAction(ctx: AgentContext, toolName: string, input: unknown): Promise<DoneAction>;
+  /** Takes back a change of this seller and store, once. */
+  undoAction(ctx: AgentContext, actionId: string): Promise<{ actionId: string; tool: string }>;
   runRead(ctx: AgentContext, toolName: string, input: unknown): Promise<unknown>;
   readonly registry: AgentRegistry;
 };
@@ -126,10 +142,47 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
     result: action.result,
     creditsCharged: 0,
     replayed: true,
+    undoable: Boolean(action.undo) && !action.undone,
   });
 
-  return {
+  const autonomyOf = (ctx: AgentContext, toolName: string, input: unknown): Autonomy => {
+    const tool = registry.tool(toolName);
+    if (tool.kind !== "write" || !tool.autonomy || !tool.undo) return "ask";
+    const parsed = tool.input.safeParse(input ?? {});
+    return parsed.success ? tool.autonomy(ctx, parsed.data) : "ask";
+  };
+
+  const runtime: AgentRuntime = {
     registry,
+    autonomyOf,
+
+    async runAction(ctx, toolName, input) {
+      if (autonomyOf(ctx, toolName, input) !== "auto") throw new AgentError("needs_confirmation", `${toolName} needs the seller's confirmation.`);
+      const proposal = await runtime.proposeAction(ctx, toolName, input);
+      const done = await runtime.confirmAction(ctx, proposal.actionId);
+      return { ...done, skill: proposal.skill, card: proposal.card };
+    },
+
+    async undoAction(ctx, actionId) {
+      const found = await ownAction(ctx, actionId);
+      const tool = registry.tool(found.tool);
+      if (found.status !== "done" || !found.undo || !tool.undo) throw new AgentError("not_found", "This change can't be undone.");
+      if (found.createdAt + UNDO_TTL_MS <= now()) throw new AgentError("expired", "This change is too old to undo here.");
+      await requireOwnedStore(ctx, { forWrite: true });
+      const action = await pending.claimUndo(actionId);
+      if (!action?.undo) throw new AgentError("already_running", "This change was already undone.");
+      const started = now();
+      try {
+        const outcome = await tool.undo(ctx, action.undo);
+        await invalidate(outcome.invalidation);
+        await log(ctx, tool, { status: "ok", resultRef: { undo: true, ...(outcome.resultRef ?? {}) }, credits: 0, durationMs: now() - started });
+        return { actionId, tool: tool.name };
+      } catch (error) {
+        await pending.releaseUndo(actionId);
+        await log(ctx, tool, { status: "error", errorCode: errorCodeOf(error), resultRef: { undo: true }, durationMs: now() - started });
+        throw error instanceof AgentError ? error : new AgentError("tool_failed", "The undo failed.", { reason: errorCodeOf(error) });
+      }
+    },
 
     async proposeAction(ctx, toolName, input) {
       const tool = registry.tool(toolName);
@@ -210,10 +263,11 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
 
       try {
         const outcome = await tool.run(ctx, action.input);
-        await pending.finish(actionId, { status: "done", result: outcome.data, creditClaimId: claimed.join(",") || null });
+        const undo = tool.undo ? outcome.undo : undefined;
+        await pending.finish(actionId, { status: "done", result: outcome.data, ...(undo && { undo }), creditClaimId: claimed.join(",") || null });
         await invalidate(outcome.invalidation);
         await log(ctx, tool, { status: "ok", resultRef: outcome.resultRef ?? null, credits: claimed.length, durationMs: now() - started });
-        return { actionId, tool: tool.name, result: outcome.data, creditsCharged: claimed.length, replayed: false };
+        return { actionId, tool: tool.name, result: outcome.data, creditsCharged: claimed.length, replayed: false, undoable: Boolean(undo) };
       } catch (error) {
         await Promise.all(claimed.map((reference) => credits.refund(ctx.sellerId, reference).catch(() => undefined)));
         await pending.finish(actionId, { status: "failed", errorCode: errorCodeOf(error), creditClaimId: claimed.join(",") || null });
@@ -243,4 +297,5 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
       }
     },
   };
+  return runtime;
 }

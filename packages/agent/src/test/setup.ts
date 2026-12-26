@@ -21,6 +21,8 @@ vi.mock("@workspace/lib/products/agent/server", () => ({
   agentCreateProduct: vi.fn(async () => ({ productId: "p1", status: "draft", slug: "p1", wentLive: false, invalidation: { tags: [], paths: [] } })),
   agentUpdateProduct: vi.fn(async () => ({ productId: "p1", status: "active", slug: "p1", wentLive: false, invalidation: { tags: [], paths: [] } })),
   agentSetProductStatus: vi.fn(async () => ({ status: "active", changed: true, invalidation: { tags: [], paths: [] } })),
+  agentGetProduct: vi.fn(async () => ({ id: "p1", status: "draft", inTrash: false })),
+  agentTrashProducts: vi.fn(async (_c: unknown, ids: string[]) => ({ ids, invalidation: { tags: [], paths: [] } })),
   agentSearchProducts: vi.fn(async () => ({ products: [], nextCursor: null })),
   agentSearchCategories: vi.fn(async () => []),
 }));

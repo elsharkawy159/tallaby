@@ -20,6 +20,7 @@ import {
   type SectionInstance,
 } from "@workspace/store-sections/config";
 import { requireOwnedStore } from "../guards.server";
+import { sameJson } from "../json.lib";
 import { AgentError, type AgentContext, type AgentTool, type ConfirmLine, type Skill } from "../types";
 
 /**
@@ -350,6 +351,14 @@ export function pagesSkill(): Skill {
     input: seoInput,
     kind: "write",
     credits: 1,
+    autonomy: () => "auto",
+    undo: async (ctx, saved) => {
+      const { page } = await ownPage(ctx, String(saved.pageId), true);
+      if (!sameJson(page.seo, saved.after)) throw new AgentError("changed_since", "The page's search text was changed after this.");
+      const result = await updateStorePage(ctx.sellerId, ctx.storeId, page.id, { seo: saved.before as PageSeo });
+      if (!result.success) return pageRefused(result.error);
+      return { data: { id: page.id } };
+    },
     preview: async (ctx, input) => {
       const { page } = await ownPage(ctx, input.pageId, false);
       const next = seoPlan(page, input);
@@ -368,7 +377,7 @@ export function pagesSkill(): Skill {
       const seo = seoPlan(page, input);
       const result = await updateStorePage(ctx.sellerId, ctx.storeId, page.id, { seo });
       if (!result.success) return pageRefused(result.error);
-      return { data: { id: page.id, seo }, resultRef: { pageId: page.id, fields: Object.keys(input).filter((k) => k !== "pageId") } };
+      return { data: { id: page.id, seo }, undo: { pageId: page.id, before: page.seo, after: seo }, resultRef: { pageId: page.id, fields: Object.keys(input).filter((k) => k !== "pageId") } };
     },
   };
 
@@ -413,6 +422,15 @@ export function pagesSkill(): Skill {
     input: menuInput,
     kind: "write",
     credits: 1,
+    autonomy: () => "auto",
+    undo: async (ctx, saved) => {
+      await requireOwnedStore(ctx, { forWrite: true });
+      const header = await loadHeader(ctx);
+      if (header.version !== saved.savedVersion) throw new AgentError("changed_since", "The header was changed after this.");
+      const result = await saveStoreChrome(ctx.sellerId, ctx.storeId, "header", saved.before as SectionInstance, header.version);
+      if (!result.success) throw new AgentError(result.error === "version_conflict" ? "changed_since" : "tool_failed", "The menu could not be put back.");
+      return { data: { version: result.data.version } };
+    },
     preview: async (ctx, input) => {
       const [pages, header] = await Promise.all([loadPages(ctx, false), loadHeader(ctx)]);
       const current = editableHeader(header);
@@ -449,12 +467,13 @@ export function pagesSkill(): Skill {
         }
         return refuse(result.error, "The header with this menu is not valid.");
       }
-      return { data: { version: result.data.version, items: input.items.length }, resultRef: { items: input.items.length, version: result.data.version } };
+      return { undo: { before: header.instance, savedVersion: result.data.version }, data: { version: result.data.version, items: input.items.length }, resultRef: { items: input.items.length, version: result.data.version } };
     },
   };
 
   return {
     id: "pages",
+    summary: "Website pages: add, rename, a page's search text, the header menu.",
     pages: ["/stores/[storeId]/website/pages"],
     rules: PAGES_RULES,
     tools: [listPages, addPage, renamePage, setPageSeo, setMenu],
