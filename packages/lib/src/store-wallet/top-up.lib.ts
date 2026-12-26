@@ -95,6 +95,24 @@ export function topUpCommissionBase(topUp: { amount: string; taxAmount: string |
   return ((paid - tax) / 100).toFixed(2);
 }
 
+/**
+ * The plan a top-up pays for (F-161), kept in the row's `metadata.plan`. `result`
+ * is written once, when the payment is credited: "started", or why the plan
+ * couldn't start (the money is in the wallet then).
+ */
+const topUpPlanSchema = z.object({
+  plan: z.enum(["basic", "pro"]),
+  interval: z.enum(["monthly", "yearly"]),
+  result: z.string().optional(),
+});
+export type TopUpPlan = z.infer<typeof topUpPlanSchema>;
+
+/** The plan in a top-up's metadata, or null for a plain top-up. */
+export function topUpPlan(metadata: unknown): TopUpPlan | null {
+  const parsed = topUpPlanSchema.safeParse((metadata as { plan?: unknown } | null)?.plan);
+  return parsed.success ? parsed.data : null;
+}
+
 export type TopUpAmountResult =
   | { success: true; piastres: number; amount: string }
   | { success: false; error: "invalid" | "too_small" | "too_large" };

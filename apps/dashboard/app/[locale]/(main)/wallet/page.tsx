@@ -7,6 +7,7 @@ import { isAccessError, loadOrderLock, requireSeller } from "@/lib/auth/require-
 import { TOP_UP_TO_GO_ONLINE_NOTICE } from "@/lib/billing/top-up-to-go-online.lib";
 import { WalletSkeleton } from "../_components/page.skeletons";
 import { StoreWalletSection } from "./store-wallet.data";
+import { WalletPlansSection } from "./wallet-plans.data";
 
 export const instant = true;
 
@@ -59,6 +60,9 @@ async function WalletContent({ searchParams }: { searchParams: Promise<SearchPar
           {tNav("transactions")}
         </Link>
       </TextAction>
+      <Suspense fallback={null}>
+        <WalletPlansSection sellerId={seller.sellerId} />
+      </Suspense>
     </PageContainer>
   );
 }

@@ -17,6 +17,7 @@ import {
   resolveTopUpProvider,
   topUpCommissionBase,
   topUpCredit,
+  topUpPlan,
 } from "./top-up.lib";
 
 const ID = "3f1c2a9e-1b2c-4d3e-8f90-123456789abc";
@@ -137,5 +138,14 @@ describe("top-up test accounts (EGP 1 live tests)", () => {
     expect(parseStoreTopUpAmount("1")).toEqual({ success: false, error: "too_small" });
     expect(parseStoreTopUpAmount("1", TOP_UP_TEST_MIN_PIASTRES)).toEqual({ success: true, piastres: 100, amount: "1.00" });
     expect(parseStoreTopUpAmount("0.5", TOP_UP_TEST_MIN_PIASTRES)).toEqual({ success: false, error: "too_small" });
+  });
+});
+
+describe("the plan a top-up pays for (F-161)", () => {
+  it("reads a known plan and ignores anything else", () => {
+    expect(topUpPlan({ sessionId: "s", plan: { plan: "basic", interval: "yearly" } })).toEqual({ plan: "basic", interval: "yearly" });
+    for (const metadata of [null, undefined, {}, { sessionId: "s" }, { plan: "pro" }, { plan: { plan: "free", interval: "monthly" } }]) {
+      expect(topUpPlan(metadata)).toBeNull();
+    }
   });
 });

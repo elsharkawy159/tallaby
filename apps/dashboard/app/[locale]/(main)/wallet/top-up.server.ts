@@ -1,9 +1,6 @@
 "use server";
 
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
-import { headers } from "next/headers";
-import { getLocale } from "next-intl/server";
-import { db, eq, sellers, users } from "@workspace/db";
 import { getServiceClient } from "@workspace/db/supabase/service";
 import { CARD_TOP_UPS_ENABLED, TOP_UP_PROOF_BUCKET, isOwnTopUpProofPath } from "@workspace/lib/store-wallet";
 import {
@@ -15,14 +12,13 @@ import {
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
 import { createSharedRateLimiter } from "@workspace/redis";
 import { TOP_UP_RETURN_PARAM, safeTopUpReturnPath } from "@/lib/wallet/top-up-return.lib";
+import { checkoutLimiter, loadCheckoutInput } from "./checkout-input.server";
 
 /**
  * Store wallet › Top up (PLAN.md §13.4, P6-09). The amount is validated on the
  * server; the wallet is credited only by the signed Kashier or Paymob webhook
  * (apps/backend, P6-10), never from here or the return page.
  */
-
-const topUpLimiter = createSharedRateLimiter({ name: "wallet-top-up", limit: 10, windowMs: 10 * 60_000 });
 
 export type TopUpActionError = StartTopUpError | "rateLimited" | "notAllowed";
 export type TopUpActionResult = { success: true; sessionUrl: string } | { success: false; error: TopUpActionError };
@@ -36,38 +32,11 @@ export async function startTopUp(amount: string, returnTo?: unknown): Promise<To
   try {
     if (!CARD_TOP_UPS_ENABLED) return { success: false, error: "notAllowed" };
     const seller = await requireSeller({ forWrite: true, verifiedSession: true });
-    if (!(await topUpLimiter.consume(`top-up:${seller.sellerId}`)).ok) return { success: false, error: "rateLimited" };
+    if (!(await checkoutLimiter.consume(`top-up:${seller.sellerId}`)).ok) return { success: false, error: "rateLimited" };
 
-    // Name and phone only fill Paymob's bill and receipt (Kashier ignores them): the account's,
-    // else the seller's display name and support phone.
-    const [user] = await db
-      .select({
-        email: users.email,
-        fullName: users.fullName,
-        phone: users.phone,
-        sellerName: sellers.displayName,
-        sellerPhone: sellers.supportPhone,
-      })
-      .from(users)
-      .leftJoin(sellers, eq(sellers.id, seller.sellerId))
-      .where(eq(users.id, seller.userId));
-    const origin = (await headers()).get("origin");
-    const base = (process.env.NEXT_PUBLIC_SITE_URL || origin || "").replace(/\/$/, "");
-    const locale = (await getLocale()) === "en" ? "en" : "ar";
     const from = safeTopUpReturnPath(returnTo);
     const back = from ? `?${new URLSearchParams({ [TOP_UP_RETURN_PARAM]: from })}` : "";
-
-    const result = await startStoreTopUp({
-      sellerId: seller.sellerId,
-      actorId: seller.userId,
-      amount: String(amount),
-      email: user?.email ?? null,
-      fullName: user?.fullName?.trim() || user?.sellerName?.trim() || null,
-      phone: user?.phone?.trim() || user?.sellerPhone?.trim() || null,
-      // Arabic is the default locale (no prefix); an English seller comes back to the English page.
-      returnUrl: `${base}${locale === "en" ? "/en" : ""}/wallet/top-up${back}`,
-      locale,
-    });
+    const result = await startStoreTopUp({ ...(await loadCheckoutInput(seller, back)), amount: String(amount) });
     return result.success ? { success: true, sessionUrl: result.sessionUrl } : result;
   } catch (error) {
     if (isAccessError(error)) return { success: false, error: "notAllowed" };

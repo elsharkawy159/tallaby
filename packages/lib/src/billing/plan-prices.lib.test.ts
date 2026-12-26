@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planPiastres, PLAN_MONTHLY_PIASTRES, yearlyMonthlyEquivalentPiastres } from "./plan-prices.lib";
+import { planCheckoutPiastres, planPiastres, PLAN_MONTHLY_PIASTRES, yearlyMonthlyEquivalentPiastres } from "./plan-prices.lib";
 
 describe("plan prices", () => {
   it("prices the plans in piastres, yearly = 10 x monthly (EGP pricing)", () => {
@@ -18,5 +18,11 @@ describe("plan prices", () => {
       expect(yearlyMonthlyEquivalentPiastres(plan) % 100).toBe(0);
       expect(yearlyMonthlyEquivalentPiastres(plan)).toBeLessThan(planPiastres(plan, "monthly"));
     }
+  });
+
+  it("asks the payment page for the price plus the wallet's debt, never less", () => {
+    expect(planCheckoutPiastres(49_900, 0)).toBe(49_900);
+    expect(planCheckoutPiastres(49_900, 30_000)).toBe(49_900);
+    expect(planCheckoutPiastres(49_900, -5_000)).toBe(54_900);
   });
 });

@@ -23,6 +23,14 @@ export function planPiastres(plan: PaidPlanId, interval: PlanInterval): number {
 }
 
 /**
+ * What the payment page asks for a plan (F-161): the price, plus what the wallet
+ * is below zero. A balance above zero never makes it cheaper.
+ */
+export function planCheckoutPiastres(pricePiastres: number, walletPiastres: number): number {
+  return pricePiastres + Math.max(0, -walletPiastres);
+}
+
+/**
  * The yearly price shown as a monthly figure ("about EGP 416 a month" for Basic):
  * the yearly price over 12, rounded to a whole pound, in piastres. Display only.
  */

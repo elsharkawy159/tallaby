@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Link } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Check, LoaderCircle, Minus, Plus, Sparkles } from "lucide-react";
+import { LoaderCircle, Minus, Plus } from "lucide-react";
 import {
   CREDIT_PACK_CREDITS,
   CREDIT_PACK_PIASTRES,
@@ -18,11 +18,11 @@ import type { PlanInterval } from "@workspace/lib/billing/plan-prices";
 import type { AiCreditStatus } from "@workspace/lib/billing/credits";
 import { AI_CREDITS_WEEKLY_NOT_ACTIVATED, aiCreditsMonthlyShown } from "@workspace/lib/plans";
 import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.client";
-import { Note, PageContainer, PageHeader, SellerButton, SellerCard, Tag } from "@/components/seller-ui";
+import { Note, PageContainer, PageHeader, SellerButton, SellerCard } from "@/components/seller-ui";
 import { formatDate, formatNumber, formatPiastres } from "@/lib/i18n/format";
 import { aiCreditsReset } from "@/lib/billing/ai-credits-reset.lib";
-import { cn } from "@/lib/utils";
-import { PAID_NAMES, buildPlanPage, planCardItems, planErrorView, spendablePiastres, type PlanCardAction, type PlanCardModel, type PlanSellerState, type TopUpPrompt } from "./plan.lib";
+import { PlanCard, PlanIntervalSwitch, type ConfirmableAction } from "./plan-cards.client";
+import { PAID_NAMES, buildPlanPage, planErrorView, spendablePiastres, type PlanCardAction, type PlanSellerState, type TopUpPrompt } from "./plan.lib";
 import { buyCreditPacksAction, schedulePlanAction, startPlanAction, undoPlanChangeAction, type PlanActionState } from "./plan.server";
 
 export type PlanLiveProps = {
@@ -34,8 +34,6 @@ export type PlanLiveProps = {
   /** Null for a seller who isn't activated: no order numbers yet (ROADMAP.md F-68). */
   ordersLast30Days: number | null;
 };
-
-type ConfirmableAction = Extract<PlanCardAction, { kind: "start" | "upgrade" | "schedule" | "cancel" }>;
 
 /**
  * Plan & usage once the new pricing is live (ROADMAP.md F-55e; Basic plan
@@ -161,25 +159,7 @@ export function PlanLive(props: PlanLiveProps) {
 
       {/* Interval. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="group" aria-label={t("intervalLabel")} className="inline-flex rounded-full bg-(--s-fill) p-1">
-          {(["monthly", "yearly"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={interval === value}
-              onClick={() => setBillingInterval(value)}
-              className={cn(
-                "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[13px] font-bold transition-colors duration-150",
-                interval === value ? "bg-(--s-surface) text-(--s-ink) shadow-sm" : "text-(--s-muted) hover:text-(--s-ink)",
-              )}
-            >
-              {t(value)}
-              {value === "yearly" && (
-                <span className="rounded-full bg-(--s-tint) px-2 py-0.5 text-[11px] font-bold text-(--s-primary)">{t("yearlyBadge")}</span>
-              )}
-            </button>
-          ))}
-        </div>
+        <PlanIntervalSwitch value={interval} onChange={setBillingInterval} />
       </div>
 
       {/* Free, Basic, Pro. */}
@@ -300,90 +280,5 @@ export function PlanLive(props: PlanLiveProps) {
         onConfirm={() => confirm && runConfirmed(confirm)}
       />
     </PageContainer>
-  );
-}
-
-function PlanCard({
-  card,
-  interval,
-  pending,
-  scheduledDate,
-  onConfirm,
-  onUndo,
-}: {
-  card: PlanCardModel;
-  interval: PlanInterval;
-  pending: boolean;
-  scheduledDate: string;
-  onConfirm: (action: ConfirmableAction) => void;
-  onUndo: () => void;
-}) {
-  const t = useTranslations("planLive");
-  const locale = useLocale();
-  const { action, limits } = card;
-  const yearly = card.id !== "free" && interval === "yearly";
-  // Same lines as the cards on tallaby.com; <b> marks the part that differs between the cards.
-  const lines = planCardItems(card.id, limits, aiCreditsMonthlyShown("free")).map((item) => ({
-    id: item.key,
-    node: t.rich(`items.${item.key}`, { ...item.values, b: (chunks) => <strong className="font-bold text-(--s-ink)">{chunks}</strong> }),
-  }));
-  const planName = card.id === "free" ? t("plans.free") : PAID_NAMES[card.id];
-
-  return (
-    <SellerCard
-      className={cn(
-        "flex flex-col p-[22px] max-[720px]:p-4",
-        card.current && "border-(--s-primary) shadow-[0_0_0_3px_var(--s-focus-soft)]",
-      )}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-[16.5px] font-bold text-(--s-ink)">{t(`plans.${card.id}`)}</h3>
-        {card.current && <Tag tone="info">{t("current")}</Tag>}
-        {card.scheduledHere && action.kind === "none" && <Tag tone="muted">{t("scheduledTag", { date: scheduledDate })}</Tag>}
-      </div>
-      <p className="mt-1 font-montserrat text-[24px] font-extrabold text-(--s-ink) tabular-nums">
-        <bdi>{t(yearly ? "priceYearly" : "priceMonthly", { price: card.priceText })}</bdi>
-      </p>
-      {card.perMonthText && <p className="text-xs text-(--s-subtle)">{t("perMonth", { price: card.perMonthText })}</p>}
-      <p className="text-xs font-semibold text-(--s-muted)">
-        {limits.orderFeePiastres > 0 ? t("feePerOrder", { fee: formatPiastres(limits.orderFeePiastres, locale) }) : t("noFeePerOrder")}
-      </p>
-      <ul className="mt-3.5 flex flex-1 flex-col gap-2.5 text-[13px] text-(--s-body)">
-        {lines.map((line) => (
-          <li key={line.id} className="flex items-start gap-2">
-            <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
-            <span>{line.node}</span>
-          </li>
-        ))}
-      </ul>
-      {action.kind !== "none" && (
-        <div className="mt-5">
-          {(action.kind === "start" || action.kind === "upgrade") &&
-            (action.topUp ? (
-              <>
-                <SellerButton asChild variant="outline" className="w-full">
-                  <Link href="/wallet?topup=1">{t("topUpFirst")}</Link>
-                </SellerButton>
-                <p className="mt-2 text-xs text-(--s-subtle)">{t("topUpMissing", { amount: action.topUp.missingText })}</p>
-              </>
-            ) : (
-              <SellerButton className="w-full" disabled={pending} onClick={() => onConfirm(action)}>
-                <Sparkles aria-hidden />
-                {t(action.labelKey, { plan: planName })}
-              </SellerButton>
-            ))}
-          {(action.kind === "schedule" || action.kind === "cancel") && (
-            <SellerButton variant="mini" className="w-full" disabled={pending} onClick={() => onConfirm(action)}>
-              {t(action.labelKey, { plan: planName })}
-            </SellerButton>
-          )}
-          {action.kind === "undo" && (
-            <SellerButton variant="outline" className="w-full" disabled={pending} onClick={onUndo}>
-              {t(action.labelKey)}
-            </SellerButton>
-          )}
-        </div>
-      )}
-    </SellerCard>
   );
 }

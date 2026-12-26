@@ -2132,6 +2132,14 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-159h · P1 · deps: F-159e** A list of every seller action (does it, asks, or opens the page) and a test that keeps it complete.
 - **F-159i · P2 · deps: F-159g** The website editor's chat moves onto this agent.
 
+### F-161 Pay for a plan on the wallet page — P1 · Owner request 2026-12-26 · Approved 2026-12-26
+
+**What:** Free, Basic and Pro at the bottom of `/wallet`. Choosing a paid plan opens the payment page at the plan's full price (plus any wallet debt), and the plan starts by itself once the payment is confirmed. Renewals still come from the wallet.
+**Status:** [In progress] 2026-12-26: built, not deployed. No migration.
+
+- **F-161a · P1** `startPlanCheckout` and the settlement (`packages/lib/src/store-wallet/top-up.server.ts`), the cards on `/wallet`, the result page and the email.
+- **F-161b · P1 · deps: F-161a, owner** Deploy the backend and the dashboard together, then one real payment.
+
 ### F-160 Connect Instagram — P2 · Owner request 2026-12-26 · Waits for Meta
 
 **What:** the seller connects their own Instagram; their name, photo and posts become the brand and draft products. Needs Meta App Review and Business Verification (owner to apply). Business and Creator accounts only.
@@ -2497,6 +2505,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-25 | "Website Editor AI Feedback: Make response to be concised, and don't repeat أهلاً بك! ... each time … he should take the action directly and suggest some images from Pexels in the chat (image preview directly) or ask user to upload the image in the chat … not just inform user how to do it but Take the action directly" | F-142 (F-142y) | **Built** 2026-12-25 on `main`, not deployed; no migration |
 | 2026-12-26 | "I need to use my Claude api (free 100$) in Tallaby … talk about costing and if it's gonna be better and if we can make a switcher on admin project to switch anytime" | — (no feature number yet) | Costed 2026-12-26, nothing built; waiting for the owner's go |
 | 2026-12-26 | "create the full storefront using AI input for new users, input to be on dashboard homepage … design system and upload products and categories and shipping, with AI using (Social media profile/Logo/Description/Options) … improving our current tallaby mate to be like an agent instead of just chatbot"; then "we need to build AI agent not just chatbot … one centralized agent and reuse it where ever we need it … ensure that agent can do anything for the seller when asked" | F-158, F-159, F-160 | Approved 2026-12-26 (acts with Undo, asks on risky changes; link plus screenshots now; home first). In progress |
+| 2026-12-26 | "add the pricing plans we have on the page /wallet at the bottom … on choosing a plan … open the payment method gateway with the plan price and activate it directly after paid" | F-161 | Built 2026-12-26, not deployed |
 
 ---
 
@@ -2807,6 +2816,8 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-159h List of every seller action and its test
 - [ ] F-159i The editor's chat on this agent
 - [ ] F-160 Connect Instagram (waits for Meta)
+- [x] F-161a Pay for a plan on the wallet page — 2026-12-26, not deployed
+- [ ] F-161b Deploy and one real payment
 - [x] F-157a Theme Kotshena — 2026-12-26, not deployed
 - [x] F-157b Industry "Digital products" — 2026-12-26, not deployed
 - [x] F-157c `aw-store` live — 2026-12-26
@@ -3203,6 +3214,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-147h On-page text editing, phone editor — 2026-12-16 (e24810e8, 97fe5614, dd3eeb75), not deployed; open owner decision: Classic announcement bar stacks on phones with animations off (rule 12)
 
 ## 7. Log
+
+### 2026-12-26 — F-161a Pay for a plan on the wallet page (owner request; no migration; not deployed)
+
+- **Built:** the plan cards at the bottom of `/wallet`, shared with Plan & usage. Basic or Pro opens Kashier or Paymob at the full price; a wallet below zero adds its debt (owner, 2026-12-26). An upgrade asks first, since the paid period ends.
+- **Money:** the payment is a store top-up that remembers the plan (`metadata.plan`). The signed event credits the wallet, charges the plan and starts it in one transaction. Paid means started, even if order fees took the wallet a little below zero meanwhile. When the plan can't start any more (already bought in another tab), the money stays in the wallet and the page says so.
+- **Unchanged:** plain top-ups, buying from the balance on Plan & usage, renewals (from the wallet, 3 days of grace). InstaPay and Vodafone Cash don't pay for a plan directly.
+- **Email:** a payment that started a plan says so, instead of "topped up" with a wrong previous balance.
+- **Deploy:** backend and dashboard together. An old backend would only fill the wallet.
+- **Checked:** 8 tests on a real Postgres (repeats, debt, fees meanwhile, two tabs, scheduled cancel, declined and wrong amounts, frozen wallet, plain top-up); the cards in a browser, Arabic and English, 360 and 1440 px, signed out. Not checked: signed in, a real payment.
 
 ### 2026-12-26 — F-158a–c, e Create my store from the dashboard home (owner request; no migration; not deployed; off)
 

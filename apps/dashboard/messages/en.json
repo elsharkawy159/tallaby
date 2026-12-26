@@ -7287,7 +7287,32 @@
     }
   },
   "storeWallet": {
+    "plans": {
+      "title": "Plans",
+      "description": "Pick a plan and pay online. It starts as soon as you pay, then renews from your wallet balance.",
+      "debt": "Your wallet is below zero, so we add {amount} to the plan's price.",
+      "payTitle": "Pay {amount} now?",
+      "pay": "Continue to payment"
+    },
     "topUp": {
+      "planResult": {
+        "succeeded": {
+          "title": "Your {plan} plan is on",
+          "description": "We received {amount}. Your plan renews from your wallet balance."
+        },
+        "notStarted": {
+          "title": "{amount} was added to your wallet",
+          "description": "{plan} didn't start, so the full amount is in your wallet."
+        },
+        "processing": {
+          "title": "Payment is being confirmed",
+          "description": "{plan} starts as soon as your payment of {amount} is confirmed."
+        },
+        "failed": {
+          "title": "Payment didn't go through",
+          "description": "{plan} didn't start. You can try again."
+        }
+      },
       "button": "Top up",
       "title": "Top up your store wallet",
       "amount": "Amount",

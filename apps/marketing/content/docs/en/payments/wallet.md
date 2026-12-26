@@ -2,10 +2,11 @@
 title: Wallet
 description: Top up your Tallaby wallet, see what is taken from it, when you need a first top-up, and where every transaction is.
 order: 40
-updated: 2026-12-24
+updated: 2026-12-26
 sources:
   - apps/dashboard/app/[locale]/(main)/wallet/page.tsx
   - apps/dashboard/app/[locale]/(main)/wallet/transactions/page.tsx
+  - apps/dashboard/app/[locale]/(main)/wallet/wallet-plans.client.tsx
   - packages/lib/src/billing/billing.lib.ts
   - packages/lib/src/billing/order-lock.lib.ts
   - docs/seller-top-up-rules.md
@@ -32,6 +33,10 @@ Top up at least EGP 200 within 3 days of creating your store. EGP 200 covers 100
 We email you the day before your store goes offline. If it goes offline, we also send you one WhatsApp message with a link to top up.
 
 Before the first top-up, email campaigns aren't sent, you have fewer AI credits, and you can't connect [Google Search Console](/marketing/google-search-console).
+
+## Get a plan from the wallet
+
+**Plans** is at the bottom of the wallet page. Pick Basic or Pro and pay online, and your plan starts as soon as the payment is confirmed. See [Plans](/payments/plans).
 
 ## Check your transactions
 

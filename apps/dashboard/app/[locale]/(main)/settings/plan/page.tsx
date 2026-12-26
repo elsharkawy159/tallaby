@@ -15,7 +15,8 @@ import { getSellerStores } from "@/lib/stores/current-store.server";
 import { getStoreWalletBalance } from "../../wallet/store-wallet.server";
 import { SignupPixelData } from "../../_components/signup-pixel.data";
 import { PageSkeleton } from "../../_components/page.skeletons";
-import { PlanLive, type PlanLiveProps } from "./plan-live.client";
+import { PlanLive } from "./plan-live.client";
+import { loadPlanState } from "./plan-state.server";
 
 export const instant = true;
 
@@ -173,37 +174,14 @@ async function loadOverdraftPiastres(sellerId: string): Promise<number> {
   return Number.isFinite(limit) && limit > 0 ? Math.round(limit * 100) : 0;
 }
 
-const FREE_PLAN_STATE: PlanLiveProps["planState"] = {
-  plan: "free",
-  planInterval: "monthly",
-  planExpiresAt: null,
-  planGraceUntil: null,
-  planCancelAtPeriodEnd: false,
-  planAdminGranted: false,
-  planNext: null,
-  planNextInterval: null,
-};
-
 /** Plan & usage once the new pricing is live (ROADMAP.md F-55e; Basic, yearly billing, EGP). */
 async function LivePlanPage() {
   const seller = await requireSeller();
   const since = last30DaysStart();
   // A seller who isn't activated doesn't see order numbers (ROADMAP.md F-68), so this one isn't even read.
   const { ordersLocked: locked } = await loadOrderLock(seller.sellerId);
-  const [[row], credits, wallet, orderCount, overdraftPiastres] = await Promise.all([
-    db
-      .select({
-        plan: sellers.plan,
-        planInterval: sellers.planInterval,
-        planExpiresAt: sellers.planExpiresAt,
-        planGraceUntil: sellers.planGraceUntil,
-        planCancelAtPeriodEnd: sellers.planCancelAtPeriodEnd,
-        planAdminGranted: sellers.planAdminGranted,
-        planNext: sellers.planNext,
-        planNextInterval: sellers.planNextInterval,
-      })
-      .from(sellers)
-      .where(eq(sellers.id, seller.sellerId)),
+  const [planState, credits, wallet, orderCount, overdraftPiastres] = await Promise.all([
+    loadPlanState(seller.sellerId),
     getAiCreditStatus(seller.sellerId),
     getStoreWalletBalance(seller.sellerId),
     locked
@@ -217,7 +195,7 @@ async function LivePlanPage() {
   ]);
   return (
     <PlanLive
-      planState={row ?? FREE_PLAN_STATE}
+      planState={planState}
       credits={credits}
       walletBalance={wallet?.balance ?? 0}
       overdraftPiastres={overdraftPiastres}

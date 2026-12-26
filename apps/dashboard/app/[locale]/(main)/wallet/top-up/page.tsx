@@ -77,6 +77,13 @@ async function TopUpReturnContent({ searchParams }: { searchParams: Promise<Sear
           : { href: "/", label: t("goHome") };
   // What the wallet gets: the EGP paid (no tax, owner 2026-12-22).
   const creditText = walletMoney(Number(row.amount), "EGP", locale);
+  // A payment for a plan (F-161): the plan started with it, or the money is in the wallet.
+  const result = !row.plan
+    ? (`result.${state}` as const)
+    : state === "succeeded" && row.plan.result !== "started"
+      ? ("planResult.notStarted" as const)
+      : (`planResult.${state}` as const);
+  const resultValues = { amount: creditText, plan: row.plan?.plan === "pro" ? "Pro" : "Basic" };
 
   return (
     <PageContainer data-clarity-mask="true" className="max-w-[480px]">
@@ -87,9 +94,9 @@ async function TopUpReturnContent({ searchParams }: { searchParams: Promise<Sear
             tone={state === "succeeded" ? "success" : state === "failed" ? "danger" : "accent"}
             size="lg"
           />
-          <h1 className="text-lg font-bold text-(--s-ink)">{t(`result.${state}.title`)}</h1>
+          <h1 className="text-lg font-bold text-(--s-ink)">{t(`${result}.title`, resultValues)}</h1>
           <p className="text-pretty text-[13px] text-(--s-muted)">
-            {t(`result.${state}.description`, { amount: creditText })}
+            {t(`${result}.description`, resultValues)}
           </p>
           <div className="mt-1.5 flex flex-wrap justify-center gap-2">
             {state === "processing" && <TopUpAutoRefresh />}
@@ -100,7 +107,7 @@ async function TopUpReturnContent({ searchParams }: { searchParams: Promise<Sear
             )}
             {state === "failed" && (
               <SellerButton asChild variant="outline">
-                <Link href="/wallet?topup=1#topup">{t("tryAgain")}</Link>
+                <Link href={row.plan ? "/wallet#plans" : "/wallet?topup=1#topup"}>{t("tryAgain")}</Link>
               </SellerButton>
             )}
             <SellerButton asChild variant={onward ? "outline" : "solid"}>

@@ -32,7 +32,7 @@ import {
 import { TOP_UP_MIN_PIASTRES } from "@workspace/lib/billing";
 import { daysUntilOffline, getOrderLock } from "@workspace/lib/billing/order-lock";
 import { storeHostname, storeUrl } from "@workspace/lib/storefront";
-import { topUpCredit } from "@workspace/lib/store-wallet";
+import { topUpCredit, topUpPlan } from "@workspace/lib/store-wallet";
 import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
 import { themeRequestsPath } from "@workspace/lib/theme-requests";
 import { EMAIL_TYPES } from "../email-delivery";
@@ -300,13 +300,16 @@ export async function sendSellerWalletTopUp(topUpId: string, balanceAfter?: stri
   const amount = money(credit.amount);
   const copy = getEmailMessages(seller.locale).sellerWalletTopUp;
   const balanceLabel = balance === null ? amount : money(balance);
-  const previous = balance === null ? null : money(Number(balance) - Number(credit.amount));
+  // A payment that started a plan (F-161) was spent on it at once, so "previous balance" would be wrong.
+  const paidPlan = topUpPlan(topUp.metadata);
+  const planName = paidPlan?.result === "started" ? (paidPlan.plan === "pro" ? "Pro" : "Basic") : null;
+  const previous = balance === null || planName ? null : money(Number(balance) - Number(credit.amount));
 
   return sendOnce({
     emailType: EMAIL_TYPES.sellerWalletTopUp,
     referenceId: topUp.id,
     recipient: seller.email,
-    subject: interpolate(copy.subject, { amount }),
+    subject: planName ? interpolate(copy.plan.subject, { plan: planName }) : interpolate(copy.subject, { amount }),
     content: createElement(SellerWalletTopUpEmail, {
       locale: seller.locale,
       storeName: seller.storeName,
@@ -314,6 +317,7 @@ export async function sendSellerWalletTopUp(topUpId: string, balanceAfter?: stri
       amount,
       balance: balanceLabel,
       previousBalance: previous,
+      planName,
       reference: (topUp.providerTransactionId ?? topUp.id.slice(0, 8)).toUpperCase(),
       method: TOP_UP_METHODS[topUp.provider] ?? "manual",
       date: formatDate(topUp.updatedAt, seller.locale),

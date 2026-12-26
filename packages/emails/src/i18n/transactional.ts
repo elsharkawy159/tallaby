@@ -235,6 +235,8 @@ export interface TransactionalCopy {
     paid: string;
     viewWallet: string;
     topUpAgain: string;
+    /** Used instead of the top-up lines when the payment started a plan (F-161). */
+    plan: { subject: string; preview: string; pill: string; heading: string; lead: string; amount: string };
     notYou: string;
     contactUs: string;
     methods: Record<
@@ -601,6 +603,14 @@ export const transactionalEn: TransactionalCopy = {
     paid: "Amount paid",
     viewWallet: "View wallet",
     topUpAgain: "Top up again",
+    plan: {
+      subject: "Your {plan} plan is on",
+      preview: "We received {amount}. Your {plan} plan is on.",
+      pill: "Payment successful",
+      heading: "Your {plan} plan is on",
+      lead: "We received {amount}. Your plan renews from your wallet balance, so top up before the renewal date.",
+      amount: "Amount",
+    },
     notYou: "Didn't make this top-up?",
     contactUs: "Contact us right away",
     methods: {
@@ -999,6 +1009,14 @@ export const transactionalAr: TransactionalCopy = {
     paid: "المبلغ المدفوع",
     viewWallet: "عرض المحفظة",
     topUpAgain: "شحن مرة أخرى",
+    plan: {
+      subject: "باقة {plan} مفعّلة الآن",
+      preview: "استلمنا {amount}، وباقة {plan} مفعّلة الآن.",
+      pill: "تم الدفع بنجاح",
+      heading: "باقة {plan} مفعّلة الآن",
+      lead: "استلمنا {amount}. تتجدد باقتك من رصيد محفظتك، فاشحنها قبل موعد التجديد.",
+      amount: "المبلغ",
+    },
     notYou: "لم تقم بهذه العملية؟",
     contactUs: "تواصل معنا فورًا",
     methods: {

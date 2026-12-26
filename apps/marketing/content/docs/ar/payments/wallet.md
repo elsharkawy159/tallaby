@@ -2,10 +2,11 @@
 title: المحفظة
 description: اشحن محفظتك على طلبي، واعرف ما يُخصم منها، ومتى تحتاج إلى أول شحن، وأين ترى كل معاملة.
 order: 40
-updated: 2026-12-24
+updated: 2026-12-26
 sources:
   - apps/dashboard/app/[locale]/(main)/wallet/page.tsx
   - apps/dashboard/app/[locale]/(main)/wallet/transactions/page.tsx
+  - apps/dashboard/app/[locale]/(main)/wallet/wallet-plans.client.tsx
   - packages/lib/src/billing/billing.lib.ts
   - packages/lib/src/billing/order-lock.lib.ts
   - docs/seller-top-up-rules.md
@@ -32,6 +33,10 @@ sources:
 نرسل لك بريدًا قبل توقف متجرك بيوم. وإذا توقف، نرسل لك رسالة واحدة على واتساب فيها رابط الشحن.
 
 قبل أول شحن لا تُرسل حملات البريد، وتكون أرصدة الذكاء الاصطناعي أقل، ولا يمكنك ربط [Google Search Console](/marketing/google-search-console).
+
+## اشترك في باقة من المحفظة
+
+في أسفل صفحة المحفظة تجد **الباقات**. اختر Basic أو Pro وادفع إلكترونيًا، وتبدأ باقتك فور تأكيد الدفع. التفاصيل في [الباقات](/payments/plans).
 
 ## راجع المعاملات
 

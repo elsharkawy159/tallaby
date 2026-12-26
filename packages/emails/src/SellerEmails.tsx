@@ -267,6 +267,8 @@ export interface SellerWalletTopUpEmailProps extends SellerEmailProps {
   amount: string;
   balance: string;
   previousBalance?: string | null | undefined;
+  /** The plan this payment started ("Basic"), when it was a plan payment (F-161). */
+  planName?: string | null | undefined;
   reference: string;
   method: TopUpMethod;
   /** Card mask or wallet number shown after the method label, e.g. "•••• 8832". */
@@ -285,6 +287,7 @@ export const SellerWalletTopUpEmail = ({
   amount,
   balance,
   previousBalance,
+  planName,
   reference,
   method,
   methodDetail,
@@ -297,7 +300,9 @@ export const SellerWalletTopUpEmail = ({
   const f = emailFrame(PLATFORM_BRAND, locale);
   const copy = getEmailMessages(locale).sellerWalletTopUp;
   const methodLabel = methodDetail ? `${copy.methods[method]} ${methodDetail}` : copy.methods[method];
-  const rows: TotalsRow[] = [{ label: copy.amount, value: amount }];
+  const lines = planName ? copy.plan : copy;
+  const values = { amount, balance, plan: planName ?? "" };
+  const rows: TotalsRow[] = [{ label: lines.amount, value: amount }];
   if (fee) rows.push({ label: copy.fee, value: fee });
 
   return (
@@ -305,17 +310,17 @@ export const SellerWalletTopUpEmail = ({
       f={f}
       storeName={storeName}
       settingsUrl={settingsUrl}
-      title={interpolate(copy.subject, { amount })}
-      preview={interpolate(copy.preview, { amount, balance })}
+      title={interpolate(lines.subject, values)}
+      preview={interpolate(lines.preview, values)}
     >
       <Block f={f} padding="36px 32px 8px">
         <Pill f={f} tone="success">
-          {copy.pill}
+          {lines.pill}
         </Pill>
         <H1 f={f} flush>
-          {interpolate(copy.heading, { amount })}
+          {interpolate(lines.heading, values)}
         </H1>
-        <Lead f={f}>{copy.lead}</Lead>
+        <Lead f={f}>{interpolate(lines.lead, values)}</Lead>
         <BalancePanel
           f={f}
           label={copy.balance}

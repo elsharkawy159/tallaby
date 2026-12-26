@@ -1,4 +1,4 @@
-import { and, db, eq, inArray, lte, sellerNotifications, sellers } from "@workspace/db";
+import { and, db, eq, inArray, lte, sellerNotifications, sellers, sellerWallet } from "@workspace/db";
 import {
   DuplicateStoreWalletEntryError,
   postStoreWalletEntry,
@@ -9,7 +9,7 @@ import {
 import type { PlanId } from "../plans";
 import { minorToAmount } from "./billing.lib";
 import { getBillingState } from "./billing.server";
-import type { PaidPlanId, PlanInterval } from "./plan-prices.lib";
+import { planCheckoutPiastres, type PaidPlanId, type PlanInterval } from "./plan-prices.lib";
 import {
   decideRenewal,
   decideRenewalFailure,
@@ -59,6 +59,7 @@ async function chargePeriod(
   sellerId: string,
   charge: { plan: PaidPlanId; interval: PlanInterval; chargePiastres: number; periodStart: Date },
   actorId: string | null,
+  enforceNegativeLimit = true,
 ) {
   await postStoreWalletEntry(tx, {
     sellerId,
@@ -70,7 +71,7 @@ async function chargePeriod(
     description: PLAN_LABEL[charge.plan],
     metadata: { plan: charge.plan, interval: charge.interval, periodStart: charge.periodStart.toISOString() },
     createdBy: actorId,
-    enforceNegativeLimit: true,
+    enforceNegativeLimit,
   });
 }
 
@@ -114,26 +115,87 @@ export async function startPaidPlan(
       }
 
       await chargePeriod(tx, sellerId, decision, actorId);
-      await tx
-        .update(sellers)
-        .set({
-          plan: decision.plan,
-          planInterval: decision.interval,
-          planStartedAt: decision.periodStart.toISOString(),
-          planExpiresAt: decision.expiresAt.toISOString(),
-          planCancelAtPeriodEnd: false,
-          planGraceUntil: null,
-          planAdminGranted: false,
-          planNext: null,
-          planNextInterval: null,
-        })
-        .where(eq(sellers.id, sellerId));
+      await setPaidPlan(tx, sellerId, decision);
       return { success: true } as const;
     });
   } catch (error) {
     if (error instanceof StoreWalletLimitError) return { success: false, error: "insufficient_balance" };
     throw error;
   }
+}
+
+/** The new paid period, once it is charged. */
+async function setPaidPlan(
+  tx: Tx,
+  sellerId: string,
+  period: { plan: PaidPlanId; interval: PlanInterval; periodStart: Date; expiresAt: Date },
+) {
+  await tx
+    .update(sellers)
+    .set({
+      plan: period.plan,
+      planInterval: period.interval,
+      planStartedAt: period.periodStart.toISOString(),
+      planExpiresAt: period.expiresAt.toISOString(),
+      planCancelAtPeriodEnd: false,
+      planGraceUntil: null,
+      planAdminGranted: false,
+      planNext: null,
+      planNextInterval: null,
+    })
+    .where(eq(sellers.id, sellerId));
+}
+
+/**
+ * Starts the plan a gateway payment was made for (ROADMAP.md F-161), inside the
+ * transaction that has just credited that payment to the wallet. The plan is
+ * decided again now: when it can't start any more (already bought in another
+ * tab), nothing is charged and the money stays in the wallet.
+ *
+ * A payment that covers the price always starts the plan, even when order fees
+ * took the wallet a little below zero while the seller was paying. A payment
+ * smaller than today's price follows the normal wallet limit.
+ */
+export async function startPlanFromPayment(
+  tx: Tx,
+  input: { sellerId: string; actorId: string | null; plan: PaidPlanId; interval: PlanInterval; paidPiastres: number },
+): Promise<PlanActionResult> {
+  const seller = await lockSeller(tx, input.sellerId);
+  if (!seller) return { success: false, error: "not_found" };
+  const decision = decideStart(seller, input.plan, input.interval, new Date());
+  if (!decision.ok) return { success: false, error: decision.error };
+  if (decision.kind !== "charge") return { success: false, error: "already_on_plan" };
+  try {
+    await chargePeriod(tx, input.sellerId, decision, input.actorId, input.paidPiastres < decision.chargePiastres);
+  } catch (error) {
+    if (error instanceof StoreWalletLimitError) return { success: false, error: "insufficient_balance" };
+    throw error;
+  }
+  await setPaidPlan(tx, input.sellerId, decision);
+  return { success: true };
+}
+
+export type PlanCheckoutQuote =
+  | { success: true; amountPiastres: number }
+  | { success: false; error: "not_live" | "not_found" | "wallet_inactive" | "already_on_plan" | "not_upgrade" };
+
+/**
+ * What the gateway asks for a plan (owner, 2026-12-26): its full price, plus what
+ * the wallet is below zero. A balance above zero stays in the wallet.
+ */
+export async function quotePlanCheckout(sellerId: string, plan: PaidPlanId, interval: PlanInterval): Promise<PlanCheckoutQuote> {
+  if (!(await getBillingState()).billingLive) return { success: false, error: "not_live" };
+  const [row] = await db
+    .select({ ...snapshotColumns, balance: sellerWallet.balance, walletStatus: sellerWallet.status })
+    .from(sellers)
+    .leftJoin(sellerWallet, eq(sellerWallet.sellerId, sellers.id))
+    .where(eq(sellers.id, sellerId));
+  if (!row) return { success: false, error: "not_found" };
+  if (row.walletStatus && row.walletStatus !== "active") return { success: false, error: "wallet_inactive" };
+  const decision = decideStart(row, plan, interval, new Date());
+  if (!decision.ok) return { success: false, error: decision.error };
+  if (decision.kind !== "charge") return { success: false, error: "already_on_plan" };
+  return { success: true, amountPiastres: planCheckoutPiastres(decision.chargePiastres, Math.round(Number(row.balance ?? 0) * 100)) };
 }
 
 /**

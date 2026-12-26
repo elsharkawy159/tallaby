@@ -21,8 +21,12 @@ import {
   resolveTopUpProvider,
   topUpCommissionBase,
   topUpCredit,
+  topUpPlan,
+  type TopUpPlan,
   type TopUpProvider,
 } from "./top-up.lib";
+import { quotePlanCheckout, startPlanFromPayment, type PlanCheckoutQuote } from "../billing/plan-billing.server";
+import type { PaidPlanId, PlanInterval } from "../billing/plan-prices.lib";
 
 /**
  * Store-wallet top-ups through Kashier or Paymob (PLAN.md §13.4, P6-09/P6-10;
@@ -91,15 +95,40 @@ type StartTopUpInput = {
 export async function startStoreTopUp(input: StartTopUpInput): Promise<StartTopUpResult> {
   const amount = await resolveTopUpValues(input.amount, await getTopUpMinPiastres(input.sellerId));
   if (!amount.success) return amount;
-  return getActiveTopUpProvider() === "paymob"
-    ? startPaymobTopUp(input, amount.amount)
-    : startKashierTopUp(input, amount.amount);
+  return openCheckout(input, amount.amount);
 }
 
-async function insertPendingTopUp(input: StartTopUpInput, amount: string, provider: TopUpProvider) {
+export type StartPlanCheckoutError = StartTopUpError | Extract<PlanCheckoutQuote, { success: false }>["error"];
+
+/**
+ * Pays for Basic or Pro on the payment page (ROADMAP.md F-161). It is a top-up of
+ * the plan's price that remembers the plan, so the signed payment event credits
+ * the wallet and starts the plan in one transaction (`applyStoreTopUpWebhook`).
+ * The amount is worked out here, never taken from the client.
+ */
+export async function startPlanCheckout(
+  input: Omit<StartTopUpInput, "amount"> & { plan: PaidPlanId; interval: PlanInterval },
+): Promise<{ success: true; topUpId: string; sessionUrl: string } | { success: false; error: StartPlanCheckoutError }> {
+  const quote = await quotePlanCheckout(input.sellerId, input.plan, input.interval);
+  if (!quote.success) return quote;
+  const amount = await resolveTopUpValues((quote.amountPiastres / 100).toFixed(2));
+  if (!amount.success) return amount;
+  return openCheckout(input, amount.amount, { plan: input.plan, interval: input.interval });
+}
+
+type CheckoutInput = Omit<StartTopUpInput, "amount">;
+
+function openCheckout(input: CheckoutInput, amount: string, plan?: TopUpPlan): Promise<StartTopUpResult> {
+  return getActiveTopUpProvider() === "paymob" ? startPaymobTopUp(input, amount, plan) : startKashierTopUp(input, amount, plan);
+}
+
+/** The line the seller reads on the payment page. */
+const checkoutLabel = (plan?: TopUpPlan) => (plan ? `Tallaby ${plan.plan === "pro" ? "Pro" : "Basic"} plan` : "Tallaby store wallet top-up");
+
+async function insertPendingTopUp(input: CheckoutInput, amount: string, provider: TopUpProvider, plan?: TopUpPlan) {
   const [row] = await db
     .insert(sellerWalletTopUps)
-    .values({ sellerId: input.sellerId, amount, provider, status: "pending", createdBy: input.actorId })
+    .values({ sellerId: input.sellerId, amount, provider, status: "pending", createdBy: input.actorId, ...(plan && { metadata: { plan } }) })
     .returning({ id: sellerWalletTopUps.id });
   const topUpId = row!.id;
   const url = new URL(input.returnUrl);
@@ -115,10 +144,10 @@ async function markSessionFailed(topUpId: string) {
 }
 
 /** Paymob Unified Checkout (Intention API, redirection). The reference comes back as `merchant_order_id`. */
-async function startPaymobTopUp(input: StartTopUpInput, amount: string): Promise<StartTopUpResult> {
+async function startPaymobTopUp(input: CheckoutInput, amount: string, plan?: TopUpPlan): Promise<StartTopUpResult> {
   const config = getPaymobTopUpConfig();
   if (!config) return { success: false, error: "not_configured" };
-  const { topUpId, reference, returnUrl } = await insertPendingTopUp(input, amount, "paymob");
+  const { topUpId, reference, returnUrl } = await insertPendingTopUp(input, amount, "paymob", plan);
   try {
     const cents = Math.round(Number(amount) * 100);
     const intention = await createPaymobIntention({
@@ -126,7 +155,7 @@ async function startPaymobTopUp(input: StartTopUpInput, amount: string): Promise
       amount: cents,
       currency: "EGP",
       paymentMethods: config.integrationIds,
-      items: [{ name: "Tallaby wallet top-up", amount: cents, description: "Tallaby store wallet top-up", quantity: 1 }],
+      items: [{ name: plan ? checkoutLabel(plan) : "Tallaby wallet top-up", amount: cents, description: checkoutLabel(plan), quantity: 1 }],
       billingData: buildBillingData({
         fullName: input.fullName?.trim() || "Tallaby Seller",
         phone: input.phone?.trim() || "",
@@ -146,7 +175,7 @@ async function startPaymobTopUp(input: StartTopUpInput, amount: string): Promise
       .set({
         providerReference: reference,
         // `live`: only a transaction of the same mode may credit it (Paymob's HMAC is the same for test and live).
-        metadata: { intentionId: intention.id, paymobOrderId: intention.intention_order_id ?? null, live: config.live },
+        metadata: { intentionId: intention.id, paymobOrderId: intention.intention_order_id ?? null, live: config.live, ...(plan && { plan }) },
         updatedAt: sql`now()`,
       })
       .where(eq(sellerWalletTopUps.id, topUpId));
@@ -158,10 +187,10 @@ async function startPaymobTopUp(input: StartTopUpInput, amount: string): Promise
   }
 }
 
-async function startKashierTopUp(input: StartTopUpInput, amount: string): Promise<StartTopUpResult> {
+async function startKashierTopUp(input: CheckoutInput, amount: string, plan?: TopUpPlan): Promise<StartTopUpResult> {
   const config = getKashierConfig();
   if (!config) return { success: false, error: "not_configured" };
-  const { topUpId, reference, returnUrl } = await insertPendingTopUp(input, amount, "kashier");
+  const { topUpId, reference, returnUrl } = await insertPendingTopUp(input, amount, "kashier", plan);
 
   try {
     const session = await createKashierSession(config, {
@@ -172,12 +201,12 @@ async function startKashierTopUp(input: StartTopUpInput, amount: string): Promis
       customerReference: input.sellerId,
       merchantRedirect: returnUrl,
       display: input.locale ?? "ar",
-      description: "Tallaby store wallet top-up",
+      description: checkoutLabel(plan),
       metaData: { kind: "store_wallet_top_up", topUpId },
     });
     await db
       .update(sellerWalletTopUps)
-      .set({ providerReference: reference, metadata: { sessionId: session.sessionId }, updatedAt: sql`now()` })
+      .set({ providerReference: reference, metadata: { sessionId: session.sessionId, ...(plan && { plan }) }, updatedAt: sql`now()` })
       .where(eq(sellerWalletTopUps.id, topUpId));
     return { success: true, topUpId, sessionUrl: session.sessionUrl };
   } catch (error) {
@@ -299,12 +328,43 @@ export async function applyStoreTopUpWebhook(input: {
         .where(pending);
       // The referrer's reward (F-37: EGP 100 when the EGP 200 line is crossed), in this transaction: never missed, never doubled.
       await postReferralCommission(tx, { id: topUp.id, sellerId: topUp.sellerId, amount: topUpCommissionBase(topUp), credit });
+      const plan = topUpPlan(topUp.metadata);
+      if (plan) {
+        const result = await startPaidForPlan(tx, topUp, plan, paidPiastres);
+        await tx
+          .update(sellerWalletTopUps)
+          .set({ metadata: { ...(topUp.metadata as Record<string, unknown>), plan: { ...plan, result } } })
+          .where(eq(sellerWalletTopUps.id, topUp.id));
+      }
       return "credited";
     } catch (error) {
       if (error instanceof DuplicateStoreWalletEntryError) return "duplicate";
       throw error;
     }
   });
+}
+
+/**
+ * Starts the plan this payment was for, in a savepoint: whatever goes wrong with
+ * the plan, the credit stays. Returns "started" or the reason, for the result page.
+ */
+async function startPaidForPlan(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  topUp: { id: string; sellerId: string; createdBy: string | null },
+  { plan, interval }: TopUpPlan,
+  paidPiastres: number,
+): Promise<string> {
+  try {
+    const started = await tx.transaction((sp) =>
+      startPlanFromPayment(sp, { sellerId: topUp.sellerId, actorId: topUp.createdBy, plan, interval, paidPiastres }),
+    );
+    if (started.success) return "started";
+    console.error("[store-top-up] paid plan not started", { topUpId: topUp.id, reason: started.error });
+    return started.error;
+  } catch (error) {
+    console.error("[store-top-up] paid plan failed", { topUpId: topUp.id, error: (error as Error)?.message });
+    return "failed";
+  }
 }
 
 export type PaymobReconcileOutcome =
@@ -416,8 +476,11 @@ export async function getStoreTopUp(sellerId: string, topUpId: string) {
       creditAmount: sellerWalletTopUps.creditAmount,
       creditCurrency: sellerWalletTopUps.creditCurrency,
       createdAt: sellerWalletTopUps.createdAt,
+      metadata: sellerWalletTopUps.metadata,
     })
     .from(sellerWalletTopUps)
     .where(and(eq(sellerWalletTopUps.id, topUpId), eq(sellerWalletTopUps.sellerId, sellerId)));
-  return row ?? null;
+  if (!row) return null;
+  const { metadata, ...topUp } = row;
+  return { ...topUp, plan: topUpPlan(metadata) };
 }
