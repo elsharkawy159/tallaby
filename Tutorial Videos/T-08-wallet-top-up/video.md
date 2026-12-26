@@ -18,8 +18,6 @@ youtube_title_en: "How to top up your Tallaby wallet #Shorts"
 
 **Second version.** The first one (https://youtube.com/shorts/eGLMKw2w4Xg) shows the wallet in dollars and is still opened by the dashboard's «كيف يعمل؟» button. After uploading this one: put its links above, change the T-08 id in `apps/dashboard/lib/tutorials/tutorial-videos.ts`, and take the old Short down.
 
-**Not rendered yet** (2026-12-26, low memory): run the last two rebuild commands in Notes.
-
 ## YouTube (copy and paste)
 
 **Title**

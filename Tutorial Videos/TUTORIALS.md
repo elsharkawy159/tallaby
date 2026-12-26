@@ -353,11 +353,11 @@ The paths come from the dashboard routes in `apps/dashboard/app/[locale]/(main)`
 | T-02 | Add a product with AI                       | `/stores/[storeId]/products/add` (AI card)      | Choose "with AI" → add photos → the fields fill in Arabic and English → review → publish                             | ready (owner listened and approved 2026-11-18; page still needs a check on production before upload)                             |
 | T-03 | Add products from a file                    | `/stores/[storeId]/products/add/from-file`      | Upload the file → check the rows → import → the products list                                                        | ready (owner listened and approved 2026-11-18; page still needs a check on production before upload)                             |
 | T-51 | Add a product from a link                   | `/stores/[storeId]/products/add` (link option)  | Choose "from a link" → paste the product's link → the fields and photos fill in → review → publish                   | ready (owner listened and approved 2026-11-18; page still needs a check on production before upload)                             |
-| T-04 | Choose your store's template                | `/stores/[storeId]/website/templates`           | Open Templates → preview one → «استخدام القالب» → confirm (goes to the drafts)                                       | outdated 2026-12-26 («القالب» is now «الثيم»; new voice ready) |
+| T-04 | Choose your store's template                | `/stores/[storeId]/website/templates`           | Open Templates → preview one → «استخدام القالب» → confirm (goes to the drafts)                                       | outdated on YouTube («القالب»); second version with «الثيم» rendered 2026-12-26, draft (not listened to yet) |
 | T-05 | Edit your website and publish               | `/stores/[storeId]/website`                     | Open the editor → tap the title, «تعديل» → type → pick a photo from the library → «نشر»                              | ready (owner listened and approved 2026-11-18; page still needs a check on production before upload)                             |
 | T-06 | Set your shipping prices                    | `/stores/[storeId]/shipping`                    | Add a delivery area → name it → pick governorates → set the price and save                                           | ready (owner listened and approved 2026-11-18; page still needs a check on production before upload)                             |
 | T-07 | Choose your payment methods                 | `/stores/[storeId]/settings/payments`           | «إعداد» on a method → its receiving details → holder name → «حفظ وتفعيل»                                             | ready (owner listened and approved 2026-11-18; page still needs a check on production before upload)                             |
-| T-08 | Top up your wallet                          | `/wallet` (Kashier returns to `/wallet/top-up`) | «شحن المحفظة» → pick an amount in $ → pay with Kashier → back to the wallet                                          | outdated on YouTube (shows the wallet in $); second version in EGP built and previewed, not rendered yet (the computer ran low on memory) |
+| T-08 | Top up your wallet                          | `/wallet` (Kashier returns to `/wallet/top-up`) | «شحن المحفظة» → pick an amount in $ → pay with Kashier → back to the wallet                                          | outdated on YouTube (wallet in $); second version in EGP rendered 2026-12-26, draft (not listened to yet) |
 | T-09 | Follow and confirm an order                 | `/orders`                                       | Open a new order → review it → «تأكيد الطلب» → «خرج للتوصيل»                                                         | ready (owner listened and approved 2026-11-18; page still needs a check on production before upload)                             |
 | T-10 | Connect an AI assistant to your store (MCP) | `/stores/[storeId]/apps` › AI assistants        | Open the app → copy the link → approve the connection → ask the assistant to add a product                           | voice ready; waits for F-29 |
 
@@ -384,7 +384,7 @@ The paths come from the dashboard routes in `apps/dashboard/app/[locale]/(main)`
 | T-21 | Block fake orders                | `/stores/[storeId]/settings/protection` | Turn protection on → block a phone number                      | draft (made 2026-12-26; not listened to yet) |
 | T-22 | Ship with your Bosta account     | `/stores/[storeId]/apps` › Bosta        | Connect the account → ship an order → print the label          | voice ready |
 | T-23 | Add your own delivery riders     | `/orders/riders`                        | Add a rider → assign an order                                  | voice ready |
-| T-24 | Ask for a deposit on cash orders | store settings (deposit)                | Turn the deposit on → set the percent → what the customer sees | voice ready |
+| T-24 | Ask for a deposit on cash orders | store settings (deposit)                | Turn the deposit on → set the percent → what the customer sees | draft (made 2026-12-26; not listened to yet) |
 | T-25 | Change the checkout form         | `/stores/[storeId]/settings/checkout`   | Choose the fields → the thank-you page                         | voice ready |
 
 ### Wave 4 — marketing
@@ -440,14 +440,14 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | T-57 | Offer before leaving (Downsell) | `/stores/[storeId]/apps` › Downsell | voice ready |
 | T-58 | Product bundle | product edit page › حزمة منتجات | voice ready |
 | T-59 | Free shipping | `/stores/[storeId]/settings/delivery` | voice ready |
-| T-60 | Minimum order | `/stores/[storeId]/settings/checkout` | voice ready |
+| T-60 | Minimum order | `/stores/[storeId]/settings/checkout` | voice outdated: step 4 says «احفظ الحد الأدنى», the button is now «حفظ التغييرات» |
 | T-61 | Share a catalog on WhatsApp | `/stores/[storeId]/marketing/catalog` | voice ready |
 | T-62 | QR code | `/stores/[storeId]/apps` › QR | voice ready |
 | T-63 | WhatsApp button | `/stores/[storeId]/apps` › زر واتساب | voice ready |
 | T-64 | Round prices | `/stores/[storeId]/apps` › تقريب الأسعار | voice ready |
 | T-65 | Order updates on WhatsApp | `/stores/[storeId]/apps` › إشعارات الطلب | voice ready |
 | T-66 | Orders in Google Sheets | `/stores/[storeId]/apps` › Google Sheets | voice ready |
-| T-67 | Add your team | `/stores/[storeId]/settings/staff` | voice ready |
+| T-67 | Add your team | `/stores/[storeId]/settings/staff` | draft (made 2026-12-26; not listened to yet) |
 | T-68 | Store policies | `/stores/[storeId]/settings/policies` | voice ready |
 | T-69 | Show products on Tallaby Souq | `/stores/[storeId]/settings/souq` | voice ready |
 | T-70 | Tallaby Pay | `/stores/[storeId]/settings/payments` | voice ready |
@@ -486,3 +486,4 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | 2026-11-18 | T-01 … T-09, T-51 | Owner listened to T-02 … T-09 and T-51 and approved them ("everything else is very good"); all ten now `ready`. Top bar balance changed to $5.00 in the kit (the real header shows the wallet in $); T-08 now goes $5.00 → $15.00. All ten re-rendered with `--workers 1`, durations unchanged, no new voice                                                                                                                  |
 | 2026-11-18 | T-04 … T-09       | Built with the kit and the Hanafi voice, one take each (284 + 278 + 299 + 278 + 273 + 312 credits); transcripts match, no laugh marker. Nobody has listened yet. T-10 (MCP) held: ROADMAP F-29 is Delayed, so rule 18 rules it out. Kit gaps found: the kit top bar shows "≈ 270 جنيه" but the real one shows the wallet in $ (`dashboard-header.client.tsx`); render with `--workers 1` (one parallel chunk drifted in T-08) |
 | 2026-11-17 | T-02, T-51, T-03  | Built with the kit and the Hanafi voice (one take each, 280 + 261 + 271 credits; transcripts match). All four add-product videos depend on the method chooser (`ROADMAP.md` F-71), whose roadmap status still reads "Built, not deployed": confirm on production before uploading any of them                                                                                                                                 |
+| 2026-12-26 | T-04, T-08, T-24, T-67 | Rendered (T-04 and T-08 are second versions). Made by subagents with `_kit/SUBAGENT-BRIEF.md`; frames reviewed, voices not listened to |

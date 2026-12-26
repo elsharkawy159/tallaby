@@ -1429,7 +1429,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 ### F-97 Tutorial videos and a "شاهد الشرح" button on each feature page — P1 · Owner request 2026-11-17
 
-- **Status:** in progress. 19 videos on YouTube with their dashboard buttons; 4 more made 2026-12-26 (T-21, T-26, T-27, T-28: not listened to, not uploaded); a new T-08 in EGP is built but not rendered. Voiceovers for 88 topics are recorded in `Tutorial Videos/_voice-bank/`. T-04 is outdated and needs re-making. List: [`Tutorial Videos/TUTORIALS.md`](Tutorial%20Videos/TUTORIALS.md) §11.
+- **Status:** in progress. 19 videos on YouTube with their dashboard buttons; 8 more made 2026-12-26 (T-21, T-24, T-26, T-27, T-28, T-67, and second versions of T-04 and T-08: not listened to, not uploaded). Voiceovers for 88 topics are recorded in `Tutorial Videos/_voice-bank/`. T-04 is outdated and needs re-making. List: [`Tutorial Videos/TUTORIALS.md`](Tutorial%20Videos/TUTORIALS.md) §11.
 - **Why:** a seller on a feature page should be able to watch, in about 30 seconds, how to use it, without leaving the dashboard.
 - **Rules (owner):** one video per feature, about 30 s, YouTube Shorts (9:16), a calm Egyptian voiceover (first asked without one; changed the same day, Hanafi voice chosen from nine test takes), quiet simple sound effects, no music, the dashboard's mobile screen filling the whole video (no small phone mockup), one design system across all videos, every video in its own folder under `Tutorial Videos/` with a `video.md` (caption, duration, feature, dashboard path).
 - **F-97a · P1 · deps: —** Shared video kit (`Tutorial Videos/_kit/`: overlays, sounds, title and end cards) and the pilot video T-01 "Add a product"; owner approves the look before the rest are made.
@@ -2710,7 +2710,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
 - [ ] F-97b Tutorial videos wave 1 (T-02 … T-10)
-- [~] F-97c Tutorial videos waves 2–7 (T-11 … T-88) — T-11 … T-18 and T-52 on YouTube; T-21, T-26, T-27, T-28 made 2026-12-26 (owner to listen, then upload); voice recorded for the rest except T-44 and T-46
+- [~] F-97c Tutorial videos waves 2–7 (T-11 … T-88) — T-11 … T-18 and T-52 on YouTube; T-21, T-24, T-26, T-27, T-28, T-67 and new T-04, T-08 made 2026-12-26 (owner to listen, then upload); voice recorded for the rest except T-44 and T-46
 - [x] F-97d Dashboard «كيف يعمل؟» button — 2026-11-18: a small Play button on the page or section each uploaded video teaches (19 videos; registry `apps/dashboard/lib/tutorials/tutorial-videos.ts`, button `components/tutorials/tutorial-video-button.client.tsx`), opening the youtube-nocookie embed in a dialog, never autoplayed or muted; strings `tutorialVideos` in ar/en; no migration; not checked in a browser yet
 - [ ] F-98a–g EasyKash seller gateway — planned 2026-11-18 (`docs/easykash.md`); waits for the owner's answers (§10 of the doc)
 - [ ] F-99a–g Dropshipping — added to the plan 2026-11-18; waits for the owner's answers (§4 F-99)
