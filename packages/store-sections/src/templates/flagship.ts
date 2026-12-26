@@ -12,6 +12,7 @@ import { DUKKAN } from "./dukkan";
 import { FARFASHA } from "./farfasha";
 import { GHAFWA } from "./ghafwa";
 import { GHURFA } from "./ghurfa";
+import { HADIYYA } from "./hadiyya";
 import { HALABA } from "./halaba";
 import { HAMRA } from "./hamra";
 import { HAYTA } from "./hayta";
@@ -71,4 +72,5 @@ export const FLAGSHIP_THEMES: readonly FlagshipTheme[] = [
   { theme: HALABA, niche: "gym-fitness", replaces: "core" },
   { theme: HAYTA, niche: "tshirts", replaces: "streetwear" },
   { theme: KHALLAT, niche: "kitchen-appliances", replaces: "beity" },
+  { theme: HADIYYA, niche: "handmade-gifts", replaces: "gifts-warm" },
 ];
