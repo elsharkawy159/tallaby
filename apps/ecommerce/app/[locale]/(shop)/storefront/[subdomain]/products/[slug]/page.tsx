@@ -161,7 +161,7 @@ export default async function StorefrontProductPage({ params }: StorefrontProduc
     // ViewContent carries the price shown on load: the default variant's, else the product's.
     const { price } = productPricing(product, getDefaultProductVariant(product.productVariants));
     return (
-      <ProductPageProvider product={product}>
+      <ProductPageProvider product={product} showSku={store.showSku}>
         <ProductStructuredData
           product={product}
           locale={locale as ProductLocale}

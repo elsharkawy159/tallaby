@@ -962,6 +962,43 @@ export async function setStorePriceRounding(
 }
 
 // ---------------------------------------------------------------------------
+// Product code on product pages (F-173). Saved in `stores.settings.showSku`
+// (no migration); off removes the key. The caller purges the cached profile.
+
+/** Saves the switch under a row lock; other `settings` keys are kept. */
+export async function setStoreShowSku(
+  sellerId: string,
+  _actorId: string,
+  storeId: string,
+  value: boolean,
+  q: Queryable = db,
+): Promise<StoreResult<boolean, StoreWriteError>> {
+  if (!UUID_RE.test(storeId)) return { success: false, error: "not_found" };
+  if (typeof value !== "boolean") return { success: false, error: "invalid_input" };
+  try {
+    await q.transaction(async (tx) => {
+      const [store] = await tx
+        .select({ settings: stores.settings, status: stores.status })
+        .from(stores)
+        .where(ownStore(sellerId, storeId))
+        .for("update");
+      if (!store) throw new StoreActionError("not_found");
+      if (store.status !== "active") throw new StoreActionError("store_read_only");
+
+      const { showSku: _previous, ...rest } = (store.settings ?? {}) as Record<string, unknown>;
+      await tx
+        .update(stores)
+        .set({ settings: value ? { ...rest, showSku: true } : rest, updatedAt: sql`now()` })
+        .where(ownStore(sellerId, storeId));
+    });
+    return { success: true, data: value };
+  } catch (error) {
+    if (error instanceof StoreActionError) return { success: false, error: error.code as StoreWriteError };
+    throw error;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Products page filters layout (F-154e). Saved in `stores.settings.shopFilters`
 // (no migration); "auto" removes the key. The caller purges the cached profile.
 

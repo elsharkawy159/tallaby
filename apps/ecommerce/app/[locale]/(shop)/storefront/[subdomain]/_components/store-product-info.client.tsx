@@ -20,6 +20,19 @@ import s from "../storefront.module.css";
 
 const DANGER = "var(--destructive,#dc2626)";
 
+/** The product's code, for a store that shows it (F-173). */
+export function StoreSkuLine({ sku }: { sku: string }) {
+  const t = useTranslations("storeProduct");
+  return (
+    <p className="text-sm text-(--sf-muted)">
+      {t("sku")}{" "}
+      <bdi dir="ltr" className="font-medium break-all text-(--sf-ink)">
+        {sku}
+      </bdi>
+    </p>
+  );
+}
+
 /** Price 32px, the struck compare price, "Save X", the discount %, free delivery and the deal countdown. */
 export function StorePriceBlock({
   price,

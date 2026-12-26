@@ -30,6 +30,8 @@ import type { Product } from "./product-page.types";
 
 type ProductPageState = {
   product: Product;
+  /** The store shows product codes (F-173); false on the marketplace. */
+  showSku: boolean;
   /** The selected variant's id (null: the base product). */
   variantId: string | null;
   variant: ProductVariant | null;
@@ -76,7 +78,7 @@ const ProductPageContext = createContext<ProductPageState | null>(null);
  * product page's gallery, price, stock, picker and buy box wherever the
  * seller put them). Lifted from `ProductDisplay` unchanged.
  */
-export function ProductPageProvider({ product, children }: { product: Product; children: ReactNode }) {
+export function ProductPageProvider({ product, showSku = false, children }: { product: Product; showSku?: boolean; children: ReactNode }) {
   const { cartItems } = useCart();
   const locale = useLocale() as ProductLocale;
   const [store] = useState(() => createVariantStore(getDefaultProductVariantId(product.productVariants)));
@@ -196,6 +198,7 @@ export function ProductPageProvider({ product, children }: { product: Product; c
   const value = useMemo<ProductPageState>(
     () => ({
       product,
+      showSku,
       variantId: selectedVariantId,
       variant,
       selectVariant,
@@ -207,7 +210,7 @@ export function ProductPageProvider({ product, children }: { product: Product; c
       openCheckout: buyOnPage ? openCheckout : null,
       closeCheckout,
     }),
-    [product, selectedVariantId, variant, selectVariant, cartStatus, applyVariantToken, customer, checkout, buyOnPage, openCheckout, closeCheckout]
+    [product, showSku, selectedVariantId, variant, selectVariant, cartStatus, applyVariantToken, customer, checkout, buyOnPage, openCheckout, closeCheckout]
   );
 
   return <ProductPageContext value={value}>{children}</ProductPageContext>;

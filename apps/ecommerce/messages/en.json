@@ -557,6 +557,7 @@
     "invalid": "This link is not valid or has expired."
   },
   "storeProduct": {
+    "sku": "SKU:",
     "preorder": "Pre-order",
     "preorderShipsAt": "Pre-order · expected delivery {date}",
     "preorderShipsInDays": "Pre-order · arrives within {days, plural, one {# day} other {# days}} of your order",

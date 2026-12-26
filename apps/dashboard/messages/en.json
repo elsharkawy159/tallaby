@@ -5039,6 +5039,10 @@
         "GBP": "British pound"
       }
     },
+    "showSku": {
+      "title": "Show the product code (SKU)",
+      "description": "The code shows under the price on the product page. Shoppers can search by code either way."
+    },
     "shopFilters": {
       "title": "Products page filters",
       "description": "Let shoppers narrow your products by price, color and size.",

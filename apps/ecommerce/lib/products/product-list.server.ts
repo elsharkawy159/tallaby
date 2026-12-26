@@ -29,6 +29,7 @@ import { mergeProductWithTranslation, pickTranslationFromArray, type ProductLoca
 import { cacheProfiles, createCachedQuery, productTags, storeTags } from "@workspace/cache"
 import { applyBundleAvailability } from "@workspace/lib/products/bundles/server"
 import { SHOP_INDEX_MAX_PRODUCTS } from "@/lib/store-site/shop-filters.lib"
+import { skuSearch, type SkuSearch } from "./sku-search.lib"
 
 export interface ProductFilters {
   categoryId?: string;
@@ -123,14 +124,38 @@ export function notAStoreCopy() {
   return sql`NOT EXISTS (SELECT 1 FROM product_store_split pss WHERE pss.entity = 'product' AND pss.kind = 'copy' AND pss.new_id = ${products.id})`
 }
 
-/** A product whose title or description has the text, in Arabic, English or the page's language. */
-function matchesSearch(text: string, locale: string) {
+type SkuColumn = typeof products.sku | ReturnType<typeof sql>;
+
+/** A code as `skuSearch` compares it: no case, spaces or separators. */
+const skuKeySql = (sku: SkuColumn) => sql`regexp_replace(lower(${sku}), '[ _./-]', '', 'g')`;
+
+/**
+ * The product's own code or one of its options' (F-173); see `skuSearch` for what matches.
+ * `OFFSET 0` keeps Postgres to an index lookup per product: without it, an EXISTS under an OR
+ * is hashed from the whole table, every store's rows (533 ms against 43 ms on 40,000 products).
+ */
+function matchesSku({ key, whole }: SkuSearch) {
+  const matches = (sku: SkuColumn) => (whole ? sql`${skuKeySql(sku)} = ${key}` : sql`starts_with(${skuKeySql(sku)}, ${key})`);
+  return sql`(${matches(products.sku)} OR EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = ${products.id} AND ${matches(sql`pv.sku`)} OFFSET 0))`;
+}
+
+/**
+ * A product whose title or description has the text, in Arabic, English or the
+ * page's language. In a store (`bySku`), also one with that product code.
+ */
+function matchesSearch(text: string, locale: string, bySku: boolean) {
+  const sku = bySku ? skuSearch(text) : null;
+  return sku ? sql`(${matchesWords(text, locale, sql`OFFSET 0`)} OR ${matchesSku(sku)})` : matchesWords(text, locale);
+}
+
+function matchesWords(text: string, locale: string, perProduct = sql``) {
   const pattern = `%${text}%`;
   return sql`EXISTS (
             SELECT 1 FROM product_translations pt
             WHERE pt.product_id = ${products.id}
             AND pt.locale IN ('en', 'ar'${locale === "en" || locale === "ar" ? sql`` : sql`, ${locale}`})
             AND (pt.title ILIKE ${pattern} OR pt.description ILIKE ${pattern})
+            ${perProduct}
           )`;
 }
 
@@ -151,7 +176,7 @@ export async function searchStoreProductIds(sellerId: string, storeId: string, s
         eq(products.hideFromListings, false),
         productShownInStore({ storeId, catalogSplit }),
         eq(products.sellerId, sellerId),
-        matchesSearch(search.slice(0, 100), locale),
+        matchesSearch(search.slice(0, 100), locale, true),
       ),
     )
     // A store past this many shown products has no index, so no filters.
@@ -322,7 +347,7 @@ async function readProducts(filters: ProductFilters, catalogSplit: boolean) {
       }
 
       if (filters.searchQuery) {
-        conditions.push(matchesSearch(filters.searchQuery, locale));
+        conditions.push(matchesSearch(filters.searchQuery, locale, Boolean(filters.storeId)));
       }
 
       // Determine ordering

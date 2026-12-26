@@ -57,6 +57,7 @@ import { StoreCatalogSections, useStoreCatalog, type StoreCatalogProps } from ".
 import { saveStoreGeneral } from "./store-settings.server";
 import { StoreSocialLinksField, useStoreSocialLinks } from "./social-links.client";
 import { StoreShopFiltersCard, useStoreShopFilters } from "./shop-filters.client";
+import { StoreShowSkuCard, useStoreShowSku } from "./show-sku.client";
 import type { ShopFiltersSetting } from "@workspace/lib/stores/shop-filters";
 import type { SocialRow } from "../website/social/social.dto";
 import { toGeneralPatch, type StoreGeneralFormValues } from "./store-settings.dto";
@@ -75,6 +76,7 @@ export function StoreGeneralForm({
   social: socialInitial,
   languageStatus,
   shopFilters: shopFiltersInitial,
+  showSku: showSkuInitial,
 }: {
   /** Every social platform's row (Website › Social media's list), saved with the same button. */
   social: SocialRow[];
@@ -82,6 +84,8 @@ export function StoreGeneralForm({
   languageStatus: Partial<Record<StoreLanguage, "preparing" | "ready">>;
   /** Products page filters layout (F-154e), saved with the same button. */
   shopFilters: ShopFiltersSetting;
+  /** Product code on the product pages (F-173), saved with the same button. */
+  showSku: boolean;
   storeId: string;
   initial: StoreGeneralFormValues;
   /** Each industry's niche chips, in the page's language (owner, 2026-11-15). */
@@ -135,8 +139,9 @@ export function StoreGeneralForm({
   const catalog = useStoreCatalog(storeId, catalogProps);
   const social = useStoreSocialLinks(storeId, socialInitial);
   const shopFilters = useStoreShopFilters(storeId, shopFiltersInitial);
+  const showSku = useStoreShowSku(storeId, showSkuInitial);
   const disabled = readOnly || isPending;
-  const dirty = form.formState.isDirty || catalog.dirty || social.dirty || shopFilters.dirty;
+  const dirty = form.formState.isDirty || catalog.dirty || social.dirty || shopFilters.dirty || showSku.dirty;
   useUnsavedChangesGuard(dirty && !readOnly, tCommon("unsavedChanges"));
 
   // "Same as the phone": the WhatsApp number follows the phone while it is on.
@@ -170,7 +175,7 @@ export function StoreGeneralForm({
         }
         form.reset(values);
       }
-      const catalogError = (await catalog.save()) ?? (await shopFilters.save());
+      const catalogError = (await catalog.save()) ?? (await shopFilters.save()) ?? (await showSku.save());
       if (catalogError) toast.error(catalogError);
       else if (localeChanged) toast.success(t("savedLocaleChanged"), { duration: 12_000 });
       else toast.success(t("saved"));
@@ -182,6 +187,7 @@ export function StoreGeneralForm({
     catalog.reset();
     social.reset();
     shopFilters.reset();
+    showSku.reset();
     setWhatsappSame(Boolean(initial.phone) && initial.phone === initial.whatsapp);
   };
 
@@ -448,6 +454,8 @@ export function StoreGeneralForm({
       <StoreCatalogSections money={{ currency: initial.currency }} catalog={catalog} products={catalogProps.products} maxProducts={catalogProps.maxProducts} disabled={disabled} />
 
       <StoreShopFiltersCard filters={shopFilters} disabled={disabled} />
+
+      <StoreShowSkuCard showSku={showSku} disabled={disabled} />
 
       {!readOnly && <SaveBar dirty={dirty} saving={isPending} onDiscard={discard} />}
     </form>

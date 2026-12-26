@@ -22,7 +22,7 @@ import type { ProductLocale } from "@/lib/product-translations";
 import { getVariantImageUrls } from "@/lib/variant-images";
 import { StoreBuyBox, StoreQuantity } from "./store-buy-box.client";
 import { StoreGallery } from "./store-product-gallery.client";
-import { StoreLiveViews, StoreLowStockAlert, StorePreorderNote, StorePriceBlock, StoreStockLine } from "./store-product-info.client";
+import { StoreLiveViews, StoreLowStockAlert, StorePreorderNote, StorePriceBlock, StoreSkuLine, StoreStockLine } from "./store-product-info.client";
 import { storefrontPreorder } from "@workspace/lib/products/preorder";
 import { parseProductVideos } from "@workspace/lib/products/product-videos";
 import { buyButtonLabel, buysWithoutCart, countdownDeadline, parseProductPageOptions, shownStock } from "@workspace/lib/products/page-options";
@@ -96,7 +96,7 @@ export function StoreProductGallery({ thumbs, zoom }: { thumbs: "side" | "bottom
 }
 
 export function StoreProductPrice({ showDiscount, showCountdown }: { showDiscount: boolean; showCountdown: boolean }) {
-  const { product, variant, customer } = useProductPage();
+  const { product, variant, customer, showSku } = useProductPage();
   const locale = useLocale() as ProductLocale;
   const pricing = useSelectedPricing();
   const expiry = useMemo(() => (showCountdown ? discountExpiryDate(pricing.discountEndsAt) : null), [showCountdown, pricing.discountEndsAt]);
@@ -117,11 +117,14 @@ export function StoreProductPrice({ showDiscount, showCountdown }: { showDiscoun
       locale={locale}
     />
   );
-  if (!ownCountdown) return block;
+  // The chosen option's code, else the product's (F-173).
+  const sku = showSku ? variant?.sku?.trim() || product.sku?.trim() : null;
+  if (!ownCountdown && !sku) return block;
   return (
     <div className="grid gap-4">
       {block}
-      <VisitorCountdown productId={product.id} hours={options.countdownHours} />
+      {ownCountdown && <VisitorCountdown productId={product.id} hours={options.countdownHours} />}
+      {sku && <StoreSkuLine sku={sku} />}
     </div>
   );
 }

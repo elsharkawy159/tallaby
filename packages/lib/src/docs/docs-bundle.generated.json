@@ -1,5 +1,5 @@
 {
- "version": "6070a86d82c0f7dcd72f8ed38078383a2dbffbd75922ef86335c899b30e44dd6",
+ "version": "056ffffe33ed7644cfd269e5ea1b45d0b121c3914054cf5eeaaeb79dcb8b630e",
  "pages": {
   "ar": [
    {
@@ -2494,11 +2494,15 @@
       "text": "فلاتر صفحة المنتجات"
      },
      {
+      "id": "product-code-sku",
+      "text": "رمز المنتج (SKU)"
+     },
+     {
       "id": "what-next",
       "text": "الخطوة التالية"
      }
     ],
-    "body": "الإعدادات العامة في طلبي تحدد هوية متجرك: اسمه ومجاله وبيانات التواصل ولغاته وعملته. افتحها من **إعدادات المتجر › عام**، ثم اضغط **حفظ التغييرات** بعد أي تعديل.\n\n## الاسم والمجال\n\nاكتب **اسم المتجر** ووصفه. اختر **مجال المتجر** الأقرب، فنعرض لك الثيمات المناسبة أولًا. أما الشعار والأيقونة، فمن [الهوية والألوان](/design/design-system).\n\n## بيانات التواصل\n\nأضف الهاتف وواتساب والبريد الإلكتروني وحسابات التواصل الاجتماعي. تظهر في أسفل متجرك، واترك أي خانة فارغة لإخفائها.\n\n## اللغات\n\nاختر العربية أو الإنجليزية أو الاثنتين، وحدد **اللغة الافتراضية**. راجع [متجر بالعربية والإنجليزية](/design/languages).\n\n## العملة\n\nاختر العملة التي تبيع بها وشكل رمزها.\n\n> [!WARNING]\n> لا تُحوَّل الأسعار عند تغيير العملة: 100 جنيه تصبح 100 ريال. راجع أسعارك وكوبوناتك، وأضف مناطق توصيل للبلد الجديد.\n\n## المنتجات في هذا المتجر\n\nيعرض المتجر كل منتجاته المنشورة. إذا أردت عرض بعضها فقط، فاختر **منتجات مختارة فقط** وحددها.\n\n## فلاتر صفحة المنتجات\n\nاختر مكان الفلاتر في صفحة منتجاتك، أو أوقفها. راجع [صفحة المنتجات والفلاتر](/products/products-page).\n\n## الخطوة التالية\n\n- [النشاط والتواصل](/settings/business-and-contact)\n- [مناطق التوصيل](/orders/shipping)"
+    "body": "الإعدادات العامة في طلبي تحدد هوية متجرك: اسمه ومجاله وبيانات التواصل ولغاته وعملته. افتحها من **إعدادات المتجر › عام**، ثم اضغط **حفظ التغييرات** بعد أي تعديل.\n\n## الاسم والمجال\n\nاكتب **اسم المتجر** ووصفه. اختر **مجال المتجر** الأقرب، فنعرض لك الثيمات المناسبة أولًا. أما الشعار والأيقونة، فمن [الهوية والألوان](/design/design-system).\n\n## بيانات التواصل\n\nأضف الهاتف وواتساب والبريد الإلكتروني وحسابات التواصل الاجتماعي. تظهر في أسفل متجرك، واترك أي خانة فارغة لإخفائها.\n\n## اللغات\n\nاختر العربية أو الإنجليزية أو الاثنتين، وحدد **اللغة الافتراضية**. راجع [متجر بالعربية والإنجليزية](/design/languages).\n\n## العملة\n\nاختر العملة التي تبيع بها وشكل رمزها.\n\n> [!WARNING]\n> لا تُحوَّل الأسعار عند تغيير العملة: 100 جنيه تصبح 100 ريال. راجع أسعارك وكوبوناتك، وأضف مناطق توصيل للبلد الجديد.\n\n## المنتجات في هذا المتجر\n\nيعرض المتجر كل منتجاته المنشورة. إذا أردت عرض بعضها فقط، فاختر **منتجات مختارة فقط** وحددها.\n\n## فلاتر صفحة المنتجات\n\nاختر مكان الفلاتر في صفحة منتجاتك، أو أوقفها. راجع [صفحة المنتجات والفلاتر](/products/products-page).\n\n## رمز المنتج (SKU)\n\nشغّل **إظهار رمز المنتج (SKU)** ليظهر رمز كل منتج تحت سعره. وإذا اختار العميل خيارًا له رمز خاص، يظهر رمز الخيار بدلًا منه.\n\nيمكن لعملائك البحث في متجرك بالرمز حتى لو كان مخفيًا. يكتب العميل بداية الرمز، 3 حروف أو أرقام على الأقل، بالشرطات والمسافات أو بدونها: `BP 12` تجد `BP-1234`.\n\n## الخطوة التالية\n\n- [النشاط والتواصل](/settings/business-and-contact)\n- [مناطق التوصيل](/orders/shipping)"
    },
    {
     "path": "/settings/business-and-contact",
@@ -6712,11 +6716,15 @@
       "text": "Products page filters"
      },
      {
+      "id": "product-code-sku",
+      "text": "Product code (SKU)"
+     },
+     {
       "id": "what-next",
       "text": "What next"
      }
     ],
-    "body": "General settings in Tallaby set who your store is: its name, industry, contact details, languages and currency. Open them from **Store settings › General**, and press **Save changes** after any edit.\n\n## Name and industry\n\nEnter the **Store name** and description. Choose the closest **Industry**, and we show you the best-fitting themes first. The logo and favicon are in the [Brand & style](/design/design-system).\n\n## Contact details\n\nAdd your phone, WhatsApp, email and social accounts. They show at the bottom of your store, and you can leave a field empty to hide it.\n\n## Languages\n\nChoose Arabic, English or both, and set the **Default language**. See [A store in Arabic and English](/design/languages).\n\n## Currency\n\nChoose the currency you sell in and how its symbol looks.\n\n> [!WARNING]\n> Prices aren't converted when you change the currency: 100 pounds becomes 100 riyals. Check your prices and coupons, and add delivery areas for the new country.\n\n## Products in this store\n\nThe store shows all its published products. To show only some, choose **Only selected products** and pick them.\n\n## Products page filters\n\nChoose where filters show on your products page, or turn them off. See [Products page and filters](/products/products-page).\n\n## What next\n\n- [Business and contact](/settings/business-and-contact)\n- [Delivery areas](/orders/shipping)"
+    "body": "General settings in Tallaby set who your store is: its name, industry, contact details, languages and currency. Open them from **Store settings › General**, and press **Save changes** after any edit.\n\n## Name and industry\n\nEnter the **Store name** and description. Choose the closest **Industry**, and we show you the best-fitting themes first. The logo and favicon are in the [Brand & style](/design/design-system).\n\n## Contact details\n\nAdd your phone, WhatsApp, email and social accounts. They show at the bottom of your store, and you can leave a field empty to hide it.\n\n## Languages\n\nChoose Arabic, English or both, and set the **Default language**. See [A store in Arabic and English](/design/languages).\n\n## Currency\n\nChoose the currency you sell in and how its symbol looks.\n\n> [!WARNING]\n> Prices aren't converted when you change the currency: 100 pounds becomes 100 riyals. Check your prices and coupons, and add delivery areas for the new country.\n\n## Products in this store\n\nThe store shows all its published products. To show only some, choose **Only selected products** and pick them.\n\n## Products page filters\n\nChoose where filters show on your products page, or turn them off. See [Products page and filters](/products/products-page).\n\n## Product code (SKU)\n\nTurn on **Show the product code (SKU)** to show each product's code under its price. When a shopper chooses an option with its own code, that code shows instead.\n\nShoppers can search your store by code, even when it's hidden. They type the start of the code, at least 3 characters, with or without dashes and spaces: `BP 12` finds `BP-1234`.\n\n## What next\n\n- [Business and contact](/settings/business-and-contact)\n- [Delivery areas](/orders/shipping)"
    },
    {
     "path": "/settings/business-and-contact",

@@ -129,6 +129,18 @@ describe("searchStoreProductIds", () => {
     expect(cachedCalls).toHaveLength(0);
   });
 
+  it("looks for the product code in a store only, never across stores (F-173)", async () => {
+    const skuSql = () => sqlCalls.filter(([text]) => String(text).includes("product_variants"));
+    await getProducts({ sellerId: "seller", storeId: "store", searchQuery: "BP-1234" });
+    await searchStoreProductIds("seller", "store", "BP-1234", "en");
+    expect(skuSql()).toHaveLength(2);
+    sqlCalls.length = 0;
+    await getProducts({ searchQuery: "BP-1234" });
+    await getProducts({ sellerId: "seller", storeId: "store", searchQuery: "12" });
+    expect(searchSql()).toHaveLength(2);
+    expect(skuSql()).toEqual([]);
+  });
+
   it("reads at most 100 characters of the search", async () => {
     await searchStoreProductIds("seller", "store", "x".repeat(300), "ar");
     expect(searchSql()[0]).toContain(`%${"x".repeat(100)}%`);

@@ -51,6 +51,7 @@ vi.mock("@workspace/lib/stores/server", () =>
     "setStoreCatalog",
     "setStorePriceRounding",
     "setStoreShopFilters",
+    "setStoreShowSku",
     "updateStoreSeo",
     "updateStoreSocialLinks",
     "updateStoreShippingSettings",
@@ -93,6 +94,7 @@ const { saveStoreSalesPopup } = await import("./sales-popup/sales-popup.server")
 const { setSouqListingAction } = await import("./souq/souq.server");
 const { saveStorePriceRounding } = await import("./price-rounding.server");
 const { saveStoreShopFilters } = await import("./shop-filters.server");
+const { saveStoreShowSku } = await import("./show-sku.server");
 const libStores = await import("@workspace/lib/stores/server");
 const { saveShippingSettings, saveShippingMode, deleteShippingZone } = await import("../shipping/shipping.server");
 const { saveStoreSeo } = await import("../website/seo/seo.server");
@@ -119,6 +121,7 @@ const SETTINGS_ACTIONS: [string, (storeId: string) => Promise<Result>][] = [
   ["setSouqListingAction", (s) => setSouqListingAction(s, { listed: true, target: { all: true } })],
   ["saveStorePriceRounding", (s) => saveStorePriceRounding(s, { mode: "none" })],
   ["saveStoreShopFilters", (s) => saveStoreShopFilters(s, "top")],
+  ["saveStoreShowSku", (s) => saveStoreShowSku(s, true)],
   ["saveShippingSettings", (s) => saveShippingSettings(s, {})],
   ["saveShippingMode", (s) => saveShippingMode(s, "self")],
   ["deleteShippingZone", (s) => deleteShippingZone(s, "77777777-7777-4777-8777-777777777777")],

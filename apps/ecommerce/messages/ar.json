@@ -557,6 +557,7 @@
     "invalid": "هذا الرابط لا يعمل أو انتهت صلاحيته."
   },
   "storeProduct": {
+    "sku": "رمز المنتج:",
     "preorder": "حجز مسبق",
     "preorderShipsAt": "حجز مسبق · التسليم المتوقع {date}",
     "preorderShipsInDays": "حجز مسبق · يصلك خلال {days, plural, one {يوم واحد} two {يومين} few {# أيام} many {# يومًا} other {# يوم}} من الطلب",

@@ -16,6 +16,7 @@ import { formLanguages, type StoreGeneralFormValues } from "./store-settings.dto
 import { getStorefrontUiStatus } from "@workspace/lib/i18n/storefront-ui/server";
 import { toSocialRows } from "../website/social/social.dto";
 import { parseShopFiltersSetting } from "@workspace/lib/stores/shop-filters";
+import { parseShowSku } from "@workspace/lib/stores/show-sku";
 
 export const instant = true;
 
@@ -66,6 +67,7 @@ async function StoreGeneralSettingsPageContent({ params }: { params: Promise<{ s
       languageStatus={languageStatus}
       social={toSocialRows(readStoreSocialLinks(store.contact))}
       shopFilters={parseShopFiltersSetting(store.settings)}
+      showSku={parseShowSku(store.settings)}
       storeId={store.id}
       initial={initial}
       nicheOptions={nicheChoices(

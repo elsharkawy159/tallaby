@@ -2,10 +2,12 @@
 title: الإعدادات العامة
 description: غيّر اسم متجرك على طلبي ووصفه ومجاله وبيانات التواصل ولغاته وعملته.
 order: 10
-updated: 2026-12-25
+updated: 2026-12-26
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/page.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/store-general.client.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/show-sku.client.tsx
+  - apps/ecommerce/lib/products/sku-search.lib.ts
 ---
 
 الإعدادات العامة في طلبي تحدد هوية متجرك: اسمه ومجاله وبيانات التواصل ولغاته وعملته. افتحها من **إعدادات المتجر › عام**، ثم اضغط **حفظ التغييرات** بعد أي تعديل.
@@ -36,6 +38,12 @@ sources:
 ## فلاتر صفحة المنتجات
 
 اختر مكان الفلاتر في صفحة منتجاتك، أو أوقفها. راجع [صفحة المنتجات والفلاتر](/products/products-page).
+
+## رمز المنتج (SKU)
+
+شغّل **إظهار رمز المنتج (SKU)** ليظهر رمز كل منتج تحت سعره. وإذا اختار العميل خيارًا له رمز خاص، يظهر رمز الخيار بدلًا منه.
+
+يمكن لعملائك البحث في متجرك بالرمز حتى لو كان مخفيًا. يكتب العميل بداية الرمز، 3 حروف أو أرقام على الأقل، بالشرطات والمسافات أو بدونها: `BP 12` تجد `BP-1234`.
 
 ## الخطوة التالية
 

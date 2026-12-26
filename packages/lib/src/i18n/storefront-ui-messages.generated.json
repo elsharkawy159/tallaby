@@ -1064,6 +1064,7 @@
   "msg.storeProduct.restock.submit": "Notify me",
   "msg.storeProduct.restock.title": "Notify me when it's back",
   "msg.storeProduct.save": "Save {amount}",
+  "msg.storeProduct.sku": "SKU:",
   "msg.storeProduct.units.days": "Days",
   "msg.storeProduct.units.hours": "Hours",
   "msg.storeProduct.units.minutes": "Minutes",

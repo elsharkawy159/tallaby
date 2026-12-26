@@ -2,10 +2,12 @@
 title: General settings
 description: Change your Tallaby store's name, description, industry, contact details, languages and currency.
 order: 10
-updated: 2026-12-25
+updated: 2026-12-26
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/page.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/store-general.client.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/show-sku.client.tsx
+  - apps/ecommerce/lib/products/sku-search.lib.ts
 ---
 
 General settings in Tallaby set who your store is: its name, industry, contact details, languages and currency. Open them from **Store settings › General**, and press **Save changes** after any edit.
@@ -36,6 +38,12 @@ The store shows all its published products. To show only some, choose **Only sel
 ## Products page filters
 
 Choose where filters show on your products page, or turn them off. See [Products page and filters](/products/products-page).
+
+## Product code (SKU)
+
+Turn on **Show the product code (SKU)** to show each product's code under its price. When a shopper chooses an option with its own code, that code shows instead.
+
+Shoppers can search your store by code, even when it's hidden. They type the start of the code, at least 3 characters, with or without dashes and spaces: `BP 12` finds `BP-1234`.
 
 ## What next
 
