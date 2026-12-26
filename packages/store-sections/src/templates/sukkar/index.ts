@@ -28,7 +28,7 @@ export const SUKKAR = defineTheme({
   version: 1,
   name: L("سكّر", "Sukkar"),
   description: L(
-    "كيك وكب كيك وشوكولاتة: واجهة حلواني تحت مظلة مخططة، ومنتجات تحت أغطية زجاجية على ستاندات بارتفاعات مختلفة، وعلبة شوكولاتة تملؤها المنتجات.",
+    "كيك وكب كيك وشوكولاتة: واجهة حلواني تحت مظلة مخططة، ومنتجات تحت أغطية زجاجية على حوامل بارتفاعات مختلفة، وعلبة شوكولاتة تملؤها المنتجات.",
     "Cakes, cupcakes and chocolate: a patisserie window under a striped awning, products under glass domes on stands of different heights, and a chocolate box filled with products.",
   ),
   category: "sweets",

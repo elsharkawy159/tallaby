@@ -140,14 +140,14 @@ ${HEAD_CSS("rw")}
 .rw__all:hover { color: var(--sf-sun); }
 .rw__wall { ${RAIL} margin: 0; padding: 0; list-style: none; }
 .rw__wall::-webkit-scrollbar { display: none; }
-.rw__col { isolation: isolate; display: flex; flex: 0 0 74%; flex-direction: column; min-block-size: 520px; padding: 26px 20px 22px; background: var(--f); color: var(--sf-ink); scroll-snap-align: start; transition: flex-grow 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.rw__col { isolation: isolate; overflow: hidden; display: flex; flex: 0 0 74%; flex-direction: column; min-block-size: 520px; padding: 26px 20px 22px; background: var(--f); color: var(--sf-ink); scroll-snap-align: start; transition: flex-grow 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
 ${flavourCss("rw__col")}
 .rw__link { display: flex; flex: 1; flex-direction: column; min-inline-size: 0; text-decoration: none; }
 .rw__name { font-family: var(--sf-font-heading); font-size: clamp(32px, 3vw, 50px); font-weight: 800; line-height: 1.12; }
 .rw__photo { display: grid; flex: 1; place-items: center; }
-.rw__photo img { inline-size: 130%; block-size: auto; max-inline-size: none; aspect-ratio: 1; margin-inline: -15%; object-fit: contain; ${CUTOUT} transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.rw__photo img { inline-size: 100%; block-size: auto; aspect-ratio: 1; transform: scale(1.22); object-fit: contain; ${CUTOUT} transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .rw__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.rw__price { font-size: 24px; font-weight: 800; }
+.rw__price { font-size: clamp(26px, 2.4vw, 38px); font-weight: 800; }
 .rw__price s { font-size: 16px; font-weight: 500; }
 .rw__buy { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-block-size: 50px; padding-inline: 18px; border-radius: 999px; background: var(--sf-ink); color: var(--sf-paper); font-weight: 700; text-decoration: none; white-space: nowrap; }
 .rw__buy:hover { background: var(--sf-brand); color: var(--sf-brand-ink); }
@@ -155,9 +155,9 @@ ${flavourCss("rw__col")}
 @media (min-width: 900px) {
   .rw__wall { overflow: hidden; }
   .rw__col { flex: 1 1 0; min-inline-size: 0; min-block-size: clamp(600px, 48vw, 760px); padding: 34px 26px 28px; }
-  .rw__photo img { inline-size: clamp(330px, 32vw, 520px); margin-inline: -30%; }
+  .rw__photo img { transform: scale(1.34); }
 }
-@media (min-width: 900px) and (hover: hover) { .rw__col:hover { flex-grow: 1.45; } .rw__col:hover img { transform: scale(1.12) rotate(-3deg); } }
+@media (min-width: 900px) and (hover: hover) { .rw__col:hover { flex-grow: 1.45; } .rw__col:hover img { transform: scale(1.2) rotate(-3deg); } }
 @media (prefers-reduced-motion: reduce) { .rw__col, .rw__photo img { transition: none; } }`,
     schema: { name: bi("جدار النكهات", "Flavour wall"), settings: [...HEAD_SETTINGS, productsSetting(4), ...FLAVOUR_SETTINGS, ...BUY_SETTINGS] },
   };

@@ -21,7 +21,7 @@ export const OWN = ownCopy(
     "box.button": L("كل المنتجات", "All products"),
     "tiers.heading": L("طابق فوق طابق", "Tier upon tier"),
     "tiers.button": L("كل المنتجات", "All products"),
-    "tiers.image_alt": L("ستاند بثلاثة طوابق عليه ماكرون وكب كيك", "A three-tier stand of macarons and cupcakes"),
+    "tiers.image_alt": L("حامل بثلاثة طوابق عليه ماكرون وكب كيك", "A three-tier stand of macarons and cupcakes"),
     "newsletter.image_alt": L("ترافل وقطع شوكولاتة", "Truffles and pieces of chocolate"),
   },
   { "hero.falling": P("cut-cherries"), "cases.image": P("cut-cupcake"), "tiers.image": P("scene-stand"), "tiers.topper": P("cut-cherries"), "newsletter.image": P("scene-truffles") },
@@ -36,7 +36,7 @@ export const CONTENT: LookDefaults = {
     alt: L("كيكة وردية بثلاثة طوابق وكرز", "A three-tier pink cake with cherries"),
   },
   categories: { title: L("كيك أم شوكولاتة؟", "Cake or chocolate?") },
-  products: { primary: { title: L("كيك على الستاند", "Cakes on stands") } },
+  products: { primary: { title: L("كيك في الواجهة", "Cakes in the window") } },
   newsletter: { title: L("نكهة جديدة في الواجهة", "A new flavour in the window"), line: L("رسالة عند إضافة صنف جديد.", "A message when something new is added.") },
   footer: { line: L("كيك وكب كيك وشوكولاتة وماكرون ومخبوزات.", "Cakes, cupcakes, chocolate, macarons and pastries.") },
   about: {

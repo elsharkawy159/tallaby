@@ -14,7 +14,7 @@ import type { LiquidPage } from "./_liquid";
 import { editionPhoto } from "./editions/media";
 import type { LookDefaults } from "./editions/types";
 import { aboutBinds, contactBinds, faqBinds, footerBinds, headerBinds, newsletterBinds, type Bind } from "./kit/bind";
-import { kitSections } from "./kit/compose";
+import { kitSections, type KitSection } from "./kit/compose";
 import { aboutPage } from "./kit/sections/about-page";
 import { contactPage } from "./kit/sections/contact-page";
 import { faqPage } from "./kit/sections/faq-page";
@@ -109,14 +109,33 @@ export const marqueeCss = (cls: string, seconds = 32): string => `
 
 // ── Theme parts ─────────────────────────────────────────────────────────────
 
+/**
+ * A kit content page under a flagship theme: its title stands very large on a
+ * band of the accent colour, edge to edge, and its words and photo grow with
+ * it, so About, Contact and FAQ belong to the same shop as the home. CSS only:
+ * the page keeps its markup and settings.
+ */
+const bandPage = (page: KitSection, pre: string): KitSection => ({
+  ...page,
+  css: `${page.css}
+.${pre} { overflow: hidden; }
+.${pre}__inner { padding-block-start: 0; }
+.${pre}__head { padding-block: clamp(34px, 5vw, 84px); border: 0; background: var(--sf-sun); color: var(--sf-ink); box-shadow: 0 0 0 100vmax var(--sf-sun); clip-path: inset(0 -100vmax); }
+.${pre}__title { font-size: clamp(46px, 7.6vw, 122px); line-height: 1.16; }
+.${pre}__line { color: inherit; font-size: clamp(18px, 1.6vw, 24px); font-weight: 600; }
+@media (min-width: 900px) { .fq__inner { grid-template-columns: minmax(0, 1fr); } .fq__head { position: static; } .fq__list { inline-size: 100%; max-inline-size: 1000px; } .ab__story:not(.ab__story--noimg):not(.ab__story--notext) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.ab__text { font-size: clamp(18px, 1.5vw, 23px); }
+.ab__text p:first-child { font-size: clamp(25px, 2.7vw, 44px); line-height: 1.45; }`,
+});
+
 /** The section placer, the library binder and the three content pages every store needs. */
 export function flagshipParts(key: string, radius: number) {
   const section = kitSections(key);
   const lib = themeLib(key, radius);
   const pages: readonly LiquidPage[] = [
-    { slug: "about", name: L("من نحن", "About us"), sections: [section("about", aboutPage())] },
-    { slug: "contact", name: L("تواصل معنا", "Contact"), sections: [section("contact", contactPage()), lib("contact-form", { form: "contact" })] },
-    { slug: "faq", name: L("الأسئلة الشائعة", "FAQ"), sections: [section("faq", faqPage())] },
+    { slug: "about", name: L("من نحن", "About us"), sections: [section("about", bandPage(aboutPage(), "ab"))] },
+    { slug: "contact", name: L("تواصل معنا", "Contact"), sections: [section("contact", bandPage(contactPage(), "ct")), lib("contact-form", { form: "contact" })] },
+    { slug: "faq", name: L("الأسئلة الشائعة", "FAQ"), sections: [section("faq", bandPage(faqPage(), "fq"))] },
   ];
   return { section, lib, pages };
 }

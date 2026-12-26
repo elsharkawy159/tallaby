@@ -256,7 +256,7 @@ ${AMOUNT_CSS("ss__price", "clamp(34px, 2.9vw, 46px)")}
 ${PLUS_CSS("ss__add")}
 ${ARROW_CSS}
 @media (min-width: 900px) { .ss__list { justify-content: center; } .ss__item { flex: 1 1 0; max-inline-size: 330px; } .ss__plate { inline-size: 100%; } }`,
-    schema: { name: bi("ستاندات الكيك", "Cake stands"), settings: [...HEAD_SETTINGS, productsSetting(5), ...BUY_SETTINGS, ICING] },
+    schema: { name: bi("حوامل الكيك", "Cake stands"), settings: [...HEAD_SETTINGS, productsSetting(5), ...BUY_SETTINGS, ICING] },
   };
 }
 
