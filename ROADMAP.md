@@ -2151,6 +2151,16 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 **What:** the seller connects their own Instagram; their name, photo and posts become the brand and draft products. Needs Meta App Review and Business Verification (owner to apply). Business and Creator accounts only.
 **Status:** [Planned] 2026-12-26.
 
+### F-164 Fast store pages, and Google spends its visits on real pages — P1 · Owner request 2026-12-26
+
+**What:** every store and theme sends shoppers much less, and listing pages that are never indexed stop using Google's visits.
+**Status:** Built 2026-12-26, not deployed. No migration. Changelog entry the day it goes live.
+
+- **F-164a · P1** Script, text, CSS, fonts, first photo, late store-views tag, small tab icon.
+- **F-164b · P1** Listing pages past the last one are noindex; links to sorts, searches, filters and category + brand pairs are nofollow.
+- **F-164c · P2 · deps: owner** Store pages kept in a cache instead of built per visit (needs the clock reads out of `store-sections`).
+- **F-164d · P1 · deps: owner** Deploys without the ~20 seconds of 502 (`docs/ops/jobs-runbook.md`): Google Search Console reported 5xx on a store.
+
 ### F-163 Ten themes for digital products: five stores, five landing pages — P1 · Owner request 2026-12-26
 
 **What:** more themes for stores that sell files. One store theme and one landing theme for each of five kinds of file: recorded courses (`sabbora`, `manhaj`), e-books (`warraq`, `hamish`), design templates (`mastara`, `molsaq`), planners and printables (`ajenda`, `roznama`), audio (`naghma`, `sada`). License keys are left out: the product page takes files only.
@@ -2519,6 +2529,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-25 | "Redis & BullMQ Integration Plan"; then "Yes you can start phases 0 and continue. Yes BullMQ will run on Redis. No need for daily google sheets export … do the recommendations … don't push to live, just keep things committed" | F-155 | **Built** 2026-12-25 on `main`, not deployed; migration 0219 not applied |
 | 2026-12-25 | "investigate and check our admin project mapping, pages, functionalities, sidebar, design … Fix the analytics page … Fix the admin project top-ups … should disregard my test top-ups from seller@tallaby.com … make a plan to refact our admin project to improve its design, design system, components design, system design … use our reusable components where possible" | F-156 | **In progress** 2026-12-25: fixes F-156a built, not deployed; plan approved ("approved … do what you recommend") |
 | 2026-12-25 | "Website Editor AI Feedback: Make response to be concised, and don't repeat أهلاً بك! ... each time … he should take the action directly and suggest some images from Pexels in the chat (image preview directly) or ask user to upload the image in the chat … not just inform user how to do it but Take the action directly" | F-142 (F-142y) | **Built** 2026-12-25 on `main`, not deployed; no migration |
+| 2026-12-26 | "check storefront performance … do all fixes for all of our themes and future stores … performance 100% on mobile and desktop"; a seller's Search Console: 5xx on two listing pages, 373 pages "Discovered, not indexed" | F-164 | Built 2026-12-26 (F-164a, b), not deployed |
 | 2026-12-26 | "I need to use my Claude api (free 100$) in Tallaby … talk about costing and if it's gonna be better and if we can make a switcher on admin project to switch anytime" | F-162 | **Built** 2026-12-26 ("work on integration and switcher"), not deployed; no migration |
 | 2026-12-26 | "create the full storefront using AI input for new users, input to be on dashboard homepage … design system and upload products and categories and shipping, with AI using (Social media profile/Logo/Description/Options) … improving our current tallaby mate to be like an agent instead of just chatbot"; then "we need to build AI agent not just chatbot … one centralized agent and reuse it where ever we need it … ensure that agent can do anything for the seller when asked" | F-158, F-159, F-160 | Approved 2026-12-26 (acts with Undo, asks on risky changes; link plus screenshots now; home first). In progress |
 | 2026-12-26 | "make 5 themes for digital products and 5 landing pages" (read as landing pages for digital products) | F-163 | Built 2026-12-26, waits for the owner to release |
@@ -2840,6 +2851,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-163b Five digital store themes — built 2026-12-26, not released
 - [x] F-163c Five digital landing themes — built 2026-12-26, not released
 - [ ] F-163d Release (waits for the owner: picture upload)
+- [x] F-164a Lighter store pages — 2026-12-26, not deployed
+- [x] F-164b Listing pages and Google — 2026-12-26, not deployed
+- [ ] F-164c Cached store pages
+- [ ] F-164d Deploys without 502s
 - [x] F-157a Theme Kotshena — 2026-12-26, not deployed
 - [x] F-157b Industry "Digital products" — 2026-12-26, not deployed
 - [x] F-157c `aw-store` live — 2026-12-26
@@ -3236,6 +3251,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-147h On-page text editing, phone editor — 2026-12-16 (e24810e8, 97fe5614, dd3eeb75), not deployed; open owner decision: Classic announcement bar stacks on phones with animations off (rule 12)
 
 ## 7. Log
+
+### 2026-12-26 — F-164a, b Fast store pages; listing pages and Google (owner request; no migration; not deployed)
+
+- **Found (live, Lighthouse mobile):** store pages scored 46-73. Two client files imported `@workspace/store-sections/render` for a constant (the design library, ~185 KB gzip), `lib/constants.ts` imported `@workspace/db/affiliates` (the whole schema, 52 KB), `ar.json` was sent whole and appears twice in the HTML, Liquid heroes had no `fetchpriority`.
+- **Now:** first-load script 833 → 464 KB gzip, page HTML 180 → 122 KB gzip, Tailwind for shop pages from its own sources (`(shop)/shop.css`). A new package used on these pages must be added to its `@source` list; a new `useTranslations` namespace to `SHOP_CLIENT_NAMESPACES` (a test fails otherwise). `lib/client-bundle.test.ts` keeps the heavy packages out.
+- **Local production build, median of 3, analytics blocked on both, live → new:** shoppingghome100 mobile LCP 3.0 → 2.1 s, tallabya mobile LCP 5.2 → 2.6 s. Scores vary with the PC's load: re-run PageSpeed after the deploy.
+- **Not changed:** wallet and checkout pages still pull the ledger and app list (money code). Store-views counts may drop a little: a visitor who leaves within ~3 seconds without touching the page is not counted.
+- **Google:** the store's listing pages answer Googlebot in 0.3-0.5 s, so speed was not the cause of "Discovered, not indexed".
 
 ### 2026-12-26 — F-162 Claude as a second AI, with a switch in Admin (owner request; no migration; not deployed)
 
