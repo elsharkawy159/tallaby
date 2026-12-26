@@ -1,12 +1,21 @@
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
-import { Card, CardContent } from "@workspace/ui/components/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table";
+import type { TallabyPayRefundQueueDuplicate, TallabyPayRefundQueueSale } from "@workspace/lib/tallaby-pay/server";
+import {
+  EmptyState,
+  NameLink,
+  PageSkeleton,
+  Panel,
+  ReviewCard,
+  ReviewGrid,
+  StatusBadge,
+  dateTime,
+  money,
+} from "@/components/admin-ui";
+import { OrderLink, PayLoadError } from "../tallaby-pay.chunks";
 import { loadTallabyPayRefunds } from "../tallaby-pay.data";
-import { cairoTime, egpAmount, refundReasonLabel } from "../tallaby-pay.lib";
-import { EmptyState, LoadError, Tone } from "../tallaby-pay.ui";
+import { orderLabel, refundReasonLabel } from "../tallaby-pay.lib";
 import { DeclineRefundAction, RefundDuplicateAction, RefundSaleAction } from "./refunds.client";
-import { TableSkeleton } from "../../_components/skeletons/page-skeletons";
 
 export const metadata = { title: "Refunds" };
 export const instant = true;
@@ -19,7 +28,7 @@ export const instant = true;
  */
 export default function TallabyPayRefundsPage() {
   return (
-    <Suspense fallback={<TableSkeleton />}>
+    <Suspense fallback={<PageSkeleton />}>
       <TallabyPayRefundsContent />
     </Suspense>
   );
@@ -27,153 +36,145 @@ export default function TallabyPayRefundsPage() {
 
 async function TallabyPayRefundsContent() {
   const result = await loadTallabyPayRefunds();
-  if (!result.data) return <LoadError error={result.error} />;
+  if (!result.data) return <PayLoadError error={result.error} />;
   const { sales, duplicates } = result.data;
 
   return (
-    <div className="space-y-6">
-      <section className="space-y-3" aria-labelledby="tp-refund-sales">
-        <div>
-          <h2 id="tp-refund-sales" className="text-lg font-semibold">
-            Refund requests
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Only orders that were never delivered. After delivery the seller refunds the customer, and Tallaby changes nothing.
-          </p>
-        </div>
-        {sales.length === 0 ? (
-          <EmptyState>No refund is waiting.</EmptyState>
-        ) : (
-          <Card>
-            <CardContent className="overflow-x-auto p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Asked</TableHead>
-                    <TableHead>Store</TableHead>
-                    <TableHead>Order</TableHead>
-                    <TableHead>Why</TableHead>
-                    <TableHead className="text-end">Customer paid</TableHead>
-                    <TableHead>EasyKash</TableHead>
-                    <TableHead />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {sales.map((s) => (
-                    <TableRow key={s.saleId}>
-                      <TableCell className="whitespace-nowrap text-sm">{cairoTime(s.requestedAt)}</TableCell>
-                      <TableCell>
-                        <Link href={`/stores/${s.storeId}`} className="font-medium hover:underline">
-                          {s.storeName}
-                        </Link>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {s.orderId ? (
-                          <Link href={`/orders/${s.orderId}`} className="hover:underline">
-                            #{s.orderNumber ?? s.orderId.slice(0, 8)}
-                          </Link>
-                        ) : (
-                          "—"
-                        )}
-                        {s.purpose === "deposit" && <span className="ms-1 text-xs text-muted-foreground">deposit</span>}
-                        {s.orderStatus && <span className="block text-xs text-muted-foreground">{s.orderStatus}</span>}
-                      </TableCell>
-                      <TableCell className="max-w-64 text-sm">
-                        {s.refundReason === "paid_after_cancel" ? (
-                          <Tone tone="warning">{refundReasonLabel(s.refundReason)}</Tone>
-                        ) : (
-                          refundReasonLabel(s.refundReason)
-                        )}
-                      </TableCell>
-                      <TableCell className="text-end tabular-nums">
-                        {egpAmount(s.gross)}
-                        <span className="block text-xs text-muted-foreground">
-                          net {egpAmount(s.net)} · fee {egpAmount(s.fee)}
-                        </span>
-                      </TableCell>
-                      <TableCell className="font-mono text-xs" dir="ltr">
-                        {s.easykashRef}
-                        {s.customerReference && <span className="block text-muted-foreground">{s.customerReference}</span>}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap justify-end gap-2">
-                          {s.delivered ? (
-                            <span className="text-xs text-destructive">Delivered: the seller refunds</span>
-                          ) : (
-                            <RefundSaleAction saleId={s.saleId} amount={egpAmount(s.gross)} />
-                          )}
-                          {/* A payment made after the cancel belongs to the customer: refund only. */}
-                          {s.refundReason !== "paid_after_cancel" && <DeclineRefundAction saleId={s.saleId} />}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        )}
-      </section>
+    <>
+      <Queue
+        id="tp-refund-sales"
+        title="Refund requests"
+        description={
+          <>
+            Only orders that were never delivered. After delivery the seller refunds the customer, and Tallaby changes nothing. The
+            finished ones are in{" "}
+            <Link href="/tallaby-pay/sales?status=refunded" className="font-medium text-primary-ink hover:underline">
+              refunded sales
+            </Link>
+            .
+          </>
+        }
+        empty="No refund is waiting."
+      >
+        {sales.map((sale) => (
+          <SaleCard key={sale.saleId} sale={sale} />
+        ))}
+      </Queue>
+      <Queue
+        id="tp-refund-twice"
+        title="Paid twice"
+        description="A customer paid again for an order that was already paid. The second payment was never credited to the store."
+        empty="No second payment is waiting."
+      >
+        {duplicates.map((payment) => (
+          <DuplicateCard key={payment.paymentId} payment={payment} />
+        ))}
+      </Queue>
+    </>
+  );
+}
 
-      <section className="space-y-3" aria-labelledby="tp-refund-twice">
-        <div>
-          <h2 id="tp-refund-twice" className="text-lg font-semibold">
-            Paid twice
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            A customer paid again for an order that was already paid. The second payment was never credited to the store.
-          </p>
-        </div>
-        {duplicates.length === 0 ? (
-          <EmptyState>No second payment is waiting.</EmptyState>
-        ) : (
-          <Card>
-            <CardContent className="overflow-x-auto p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Paid</TableHead>
-                    <TableHead>Store</TableHead>
-                    <TableHead>Order</TableHead>
-                    <TableHead className="text-end">Amount</TableHead>
-                    <TableHead>EasyKash</TableHead>
-                    <TableHead />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {duplicates.map((d) => (
-                    <TableRow key={d.paymentId}>
-                      <TableCell className="whitespace-nowrap text-sm">{cairoTime(d.createdAt)}</TableCell>
-                      <TableCell>
-                        {d.storeId ? (
-                          <Link href={`/stores/${d.storeId}`} className="font-medium hover:underline">
-                            {d.storeName}
-                          </Link>
-                        ) : (
-                          "—"
-                        )}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        <Link href={`/orders/${d.orderId}`} className="hover:underline">
-                          #{d.orderNumber ?? d.orderId.slice(0, 8)}
-                        </Link>
-                        {d.method === "cod_deposit" && <span className="ms-1 text-xs text-muted-foreground">deposit</span>}
-                      </TableCell>
-                      <TableCell className="text-end tabular-nums">{egpAmount(d.amount)}</TableCell>
-                      <TableCell className="font-mono text-xs" dir="ltr">
-                        {d.easykashRef}
-                      </TableCell>
-                      <TableCell className="text-end">
-                        <RefundDuplicateAction paymentId={d.paymentId} amount={egpAmount(d.amount)} />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        )}
-      </section>
-    </div>
+function Queue({ id, title, description, empty, children }: { id: string; title: string; description: ReactNode; empty: string; children: ReactNode[] }) {
+  return (
+    <section className="space-y-3" aria-labelledby={id}>
+      <div>
+        <h2 id={id} className="text-[15px] font-bold">
+          {title}
+        </h2>
+        <p className="mt-0.5 max-w-[80ch] text-[13px] text-muted-foreground">{description}</p>
+      </div>
+      {children.length > 0 ? (
+        <ReviewGrid>{children}</ReviewGrid>
+      ) : (
+        <Panel>
+          <EmptyState title={empty} />
+        </Panel>
+      )}
+    </section>
+  );
+}
+
+const Reference = ({ children }: { children: ReactNode }) => <span className="block font-mono text-xs leading-5">{children}</span>;
+
+function SaleCard({ sale }: { sale: TallabyPayRefundQueueSale }) {
+  const props = {
+    saleId: sale.saleId,
+    amount: sale.gross,
+    order: sale.orderId ? orderLabel(sale.orderId, sale.orderNumber) : "(deleted)",
+    storeName: sale.storeName,
+  };
+  // A payment made after the cancel belongs to the customer: refund only.
+  const mustRefund = sale.refundReason === "paid_after_cancel";
+  return (
+    <ReviewCard
+      title={<NameLink href={`/stores/${sale.storeId}`} name={sale.storeName} />}
+      subtitle={`Asked ${dateTime(sale.requestedAt)}`}
+      aside={money(sale.gross)}
+      asideNote={
+        <>
+          net {money(sale.net)}
+          <br />
+          fee {money(sale.fee)}
+        </>
+      }
+      facts={[
+        {
+          label: "Order",
+          value: (
+            <>
+              <OrderLink orderId={sale.orderId} orderNumber={sale.orderNumber} deposit={sale.purpose === "deposit"} />
+              {sale.orderStatus && <StatusBadge kind="order" status={sale.orderStatus} className="ms-2" />}
+            </>
+          ),
+        },
+        {
+          label: "Why",
+          value: <span className={mustRefund ? "font-medium text-accent-ink" : undefined}>{refundReasonLabel(sale.refundReason)}</span>,
+        },
+        {
+          label: "EasyKash",
+          value: (
+            <>
+              <Reference>{sale.easykashRef}</Reference>
+              {sale.customerReference && <Reference>{sale.customerReference}</Reference>}
+            </>
+          ),
+        },
+      ]}
+      warning={sale.delivered ? "Delivered: the seller refunds this customer. Decline the request." : null}
+      actions={
+        <>
+          {!sale.delivered && <RefundSaleAction {...props} />}
+          {!mustRefund && <DeclineRefundAction {...props} />}
+        </>
+      }
+    />
+  );
+}
+
+function DuplicateCard({ payment }: { payment: TallabyPayRefundQueueDuplicate }) {
+  return (
+    <ReviewCard
+      title={
+        payment.storeId ? <NameLink href={`/stores/${payment.storeId}`} name={payment.storeName ?? "Store"} /> : "No store"
+      }
+      subtitle={`Paid ${dateTime(payment.createdAt)}`}
+      aside={money(payment.amount)}
+      facts={[
+        {
+          label: "Order",
+          value: <OrderLink orderId={payment.orderId} orderNumber={payment.orderNumber} deposit={payment.method === "cod_deposit"} />,
+        },
+        { label: "EasyKash", value: <Reference>{payment.easykashRef}</Reference> },
+      ]}
+      actions={
+        <RefundDuplicateAction
+          paymentId={payment.paymentId}
+          amount={payment.amount}
+          order={orderLabel(payment.orderId, payment.orderNumber)}
+          storeName={payment.storeName ?? "the store"}
+        />
+      }
+    />
   );
 }

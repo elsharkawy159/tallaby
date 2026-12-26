@@ -1,5 +1,5 @@
-import { and, db, desc, eq, ne, sellers, sql, storeAppRequests, stores } from "@workspace/db";
-import { AdminActorError, assertAdminActor, writeAdminAudit } from "./guard.server";
+import { and, asc, db, desc, eq, ne, sellers, sql, storeAppRequests, stores } from "@workspace/db";
+import { AdminActorError, assertAdminActor, writeAdminAudit, type Queryable } from "./guard.server";
 
 /**
  * Admin › App requests (ROADMAP.md F-62). Enabling only records the decision and
@@ -21,8 +21,9 @@ export type AdminAppRequestRow = {
   sellerName: string | null;
 };
 
-export async function listAppRequestsForAdmin(view: AppRequestView): Promise<AdminAppRequestRow[]> {
-  const rows = await db
+/** Waiting requests, oldest first; or the latest reviewed ones. */
+export async function listAppRequestsForAdmin(view: AppRequestView, q: Queryable = db): Promise<AdminAppRequestRow[]> {
+  const rows = await q
     .select({
       id: storeAppRequests.id,
       appKey: storeAppRequests.appKey,
@@ -39,7 +40,7 @@ export async function listAppRequestsForAdmin(view: AppRequestView): Promise<Adm
     .innerJoin(stores, eq(stores.id, storeAppRequests.storeId))
     .innerJoin(sellers, eq(sellers.id, storeAppRequests.sellerId))
     .where(view === "open" ? eq(storeAppRequests.status, "requested") : ne(storeAppRequests.status, "requested"))
-    .orderBy(desc(storeAppRequests.createdAt))
+    .orderBy(...(view === "open" ? [asc(storeAppRequests.createdAt)] : [sql`${storeAppRequests.reviewedAt} DESC NULLS LAST`, desc(storeAppRequests.createdAt)]))
     .limit(100);
   return rows as AdminAppRequestRow[];
 }

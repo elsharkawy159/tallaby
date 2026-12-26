@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Plus, Trash2 } from "lucide-react";
 
-import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import {
   Dialog,
@@ -39,6 +38,7 @@ import {
   type FulfillmentServiceType,
 } from "@workspace/lib/fulfillment";
 import type { SellerFulfillmentOverview } from "@workspace/lib/fulfillment/server";
+import { StatusBadge } from "@/components/admin-ui";
 import {
   activateService,
   saveAgreement,
@@ -93,8 +93,8 @@ export function ReviewControl({
 
   return (
     <>
-      <div className="flex items-center gap-2">
-        <Badge variant="outline">{REVIEW_LABELS[status]}</Badge>
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusBadge kind="request" status={status} />
         <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
           Contact & notes
         </Button>
@@ -118,7 +118,7 @@ export function ReviewControl({
                 ))}
               </SelectContent>
             </Select>
-            <Textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} />
+            <Textarea rows={5} dir="auto" aria-label="Notes" value={text} onChange={(e) => setText(e.target.value)} />
           </div>
           <DialogFooter>
             <Button onClick={save} disabled={pending}>
@@ -132,22 +132,24 @@ export function ReviewControl({
 }
 
 const ACTIONS = [
-  { value: "activate", label: "Activate requested configuration" },
-  { value: "under_review", label: "Mark under review" },
-  { value: "awaiting_agreement", label: "Mark awaiting agreement" },
-  { value: "paused", label: "Pause (orders fall back to the default)" },
-  { value: "rejected", label: "Reject request (active stays as is)" },
+  { value: "activate", label: "Activate requested configuration", button: "Activate" },
+  { value: "under_review", label: "Mark under review", button: "Apply" },
+  { value: "awaiting_agreement", label: "Mark awaiting agreement", button: "Apply" },
+  { value: "paused", label: "Pause (orders fall back to the default)", button: "Pause" },
+  { value: "rejected", label: "Reject request (active stays as is)", button: "Reject request" },
 ] as const;
 type ActionValue = (typeof ACTIONS)[number]["value"];
 
 export function ServiceActionDialog({
   sellerId,
+  sellerName,
   row,
   plansById,
   agreements,
   onClose,
 }: {
   sellerId: string;
+  sellerName: string;
   row: ServiceRow;
   plansById: Map<string, FulfillmentPlanView>;
   agreements: AgreementRow[];
@@ -179,7 +181,9 @@ export function ServiceActionDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{SERVICE_LABELS[row.serviceType]}</DialogTitle>
+          <DialogTitle className="leading-snug">
+            {SERVICE_LABELS[row.serviceType]} for <bdi>{sellerName}</bdi>
+          </DialogTitle>
           <DialogDescription>
             Requested: {describeChoice(row.requestedProvider, row.requestedPlanId, plansById)} ·
             Active: {describeChoice(row.activeProvider, row.activePlanId, plansById)}
@@ -198,6 +202,12 @@ export function ServiceActionDialog({
               ))}
             </SelectContent>
           </Select>
+          {action === "rejected" && (
+            <p className="text-xs text-destructive-foreground">
+              Rejects the {SERVICE_LABELS[row.serviceType].toLowerCase()} request of <bdi className="font-semibold">{sellerName}</bdi>. What
+              runs now doesn&apos;t change.
+            </p>
+          )}
           {action === "activate" && (
             <>
               <p className="text-xs text-muted-foreground">
@@ -231,8 +241,8 @@ export function ServiceActionDialog({
           <Button variant="outline" onClick={onClose} disabled={pending}>
             Cancel
           </Button>
-          <Button onClick={submit} disabled={pending}>
-            Apply
+          <Button variant={action === "rejected" ? "destructive" : "default"} onClick={submit} disabled={pending}>
+            {ACTIONS.find((a) => a.value === action)!.button}
           </Button>
         </DialogFooter>
       </DialogContent>

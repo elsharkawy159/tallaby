@@ -1,200 +1,224 @@
 import { Suspense } from "react";
-import Link from "next/link";
-import { Badge } from "@workspace/ui/components/badge";
-import { Card, CardContent } from "@workspace/ui/components/card";
+import { logServerError } from "@workspace/db/log";
+import {
+  listMediaBuyerReports,
+  listMediaBuyersAdmin,
+  type AdminMediaBuyerReportRow,
+  type AdminMediaBuyerRow,
+} from "@workspace/lib/admin/server";
 import { SocialIcon } from "@workspace/store-sections/social-icon";
-import { cn } from "@workspace/ui/lib/utils";
-import { listMediaBuyerReports, listMediaBuyersAdmin } from "@workspace/lib/admin/server";
+import {
+  AdminPage,
+  EmptyState,
+  LoadError,
+  NameLink,
+  PageSkeleton,
+  Panel,
+  Pill,
+  ReviewCard,
+  ReviewGrid,
+  StatusBadge,
+  UrlTabs,
+  dateTime,
+  pickTab,
+} from "@/components/admin-ui";
 import { validateAdminAccess } from "@/lib/auth/admin-auth";
-import { TableSkeleton } from "../_components/skeletons/page-skeletons";
+import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
+import { getTodoCounts } from "../todo/todo.server";
 import { MediaBuyerActions, MediaBuyerReportActions } from "./media-buyer-actions.client";
 import {
   CHARGE_LABELS,
-  formatWhen,
-  isHttpsLink,
   LINK_LABELS,
-  parseTab,
   PLATFORM_LABELS,
-  photoUrl,
-  STATUS_LABELS,
-  TAB_LABELS,
   TABS,
+  TAB_LABELS,
+  isHttpsLink,
+  photoUrl,
+  type MediaBuyersTab,
 } from "./media-buyers.lib";
-import { pageMetadata } from "../_components/layout/sidebar.config";
 
 export const metadata = pageMetadata("/media-buyers");
 export const instant = true;
+
+interface PageProps {
+  searchParams: Promise<{ tab?: string }>;
+}
 
 /**
  * Media buyers directory review (ROADMAP.md F-151, 0215). Approve or reject a
  * profile (a reason is required to reject and the buyer is emailed), pause an
  * approved one, and work through seller reports.
  */
-export default function MediaBuyersPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default function MediaBuyersPage({ searchParams }: PageProps) {
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold">Media buyers</h1>
-        <p className="text-sm text-muted-foreground">
-          Profiles sent to the directory on tallaby.com. Only approved profiles are shown to visitors. Approve and
-          reject email the buyer; pause does not.
-        </p>
-      </div>
-      <Suspense fallback={<TableSkeleton />}>
+    <AdminPage
+      title={menuPage("/media-buyers").title}
+      description="Profiles sent to the directory on tallaby.com. Only approved profiles are shown to visitors. Approve and reject email the buyer; pause does not."
+    >
+      <Suspense fallback={<PageSkeleton />}>
         <MediaBuyersContent searchParams={searchParams} />
       </Suspense>
-    </div>
+    </AdminPage>
   );
 }
 
-async function MediaBuyersContent({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+/** URL param: `tab` (approved | paused | rejected | reports; the pending profiles without it). */
+async function MediaBuyersContent({ searchParams }: PageProps) {
   await validateAdminAccess("canManageUsers");
-  const tab = parseTab((await searchParams).tab);
-
+  const tab = pickTab((await searchParams).tab, TABS);
+  const counts = await getTodoCounts();
+  const waiting: Partial<Record<MediaBuyersTab, number>> = {
+    pending: counts.media_buyer ?? 0,
+    reports: counts.media_buyer_report ?? 0,
+  };
   return (
-    <div className="space-y-5">
-      <nav className="flex flex-wrap gap-1.5" aria-label="Media buyers tabs">
-        {TABS.map((key) => (
-          <Link
-            key={key}
-            href={key === "pending" ? "/media-buyers" : `/media-buyers?tab=${key}`}
-            aria-current={tab === key ? "page" : undefined}
-            className={cn(
-              "rounded-full border px-3.5 py-1.5 text-sm",
-              tab === key ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground",
-            )}
-          >
-            {TAB_LABELS[key]}
-          </Link>
-        ))}
-      </nav>
-      {tab === "reports" ? <ReportsList /> : <ProfilesList status={tab} />}
-    </div>
+    <>
+      <UrlTabs
+        baseHref="/media-buyers"
+        active={tab}
+        tabs={TABS.map((key) => ({ key, label: TAB_LABELS[key], count: waiting[key] }))}
+      />
+      <Suspense key={tab} fallback={<PageSkeleton />}>
+        {tab === "reports" ? <ReportsList /> : <ProfilesList status={tab} />}
+      </Suspense>
+    </>
   );
 }
 
-async function ProfilesList({ status }: { status: "pending" | "approved" | "paused" | "rejected" }) {
-  const rows = await listMediaBuyersAdmin(status);
-  if (rows.length === 0) {
-    return (
-      <Card>
-        <CardContent className="py-10 text-center text-sm text-muted-foreground">No profiles here.</CardContent>
-      </Card>
-    );
+function Empty({ title }: { title: string }) {
+  return (
+    <Panel>
+      <EmptyState title={title} />
+    </Panel>
+  );
+}
+
+/* ── Profiles ──────────────────────────────────────────────────────────── */
+
+async function ProfilesList({ status }: { status: Exclude<MediaBuyersTab, "reports"> }) {
+  await validateAdminAccess("canManageUsers");
+  let rows: AdminMediaBuyerRow[];
+  try {
+    rows = await listMediaBuyersAdmin(status);
+  } catch (error) {
+    logServerError("admin", "media buyer list failed", { status }, error);
+    return <LoadError message="The media buyers could not be loaded." />;
   }
+  if (rows.length === 0) return <Empty title={status === "pending" ? "No profile is waiting for review." : "No profiles here."} />;
   return (
-    <div className="space-y-3">
-      {rows.map((row) => {
-        const photo = photoUrl(row.photoPath);
-        const links = Object.entries(row.links).filter(([, value]) => Boolean(value)) as [string, string][];
-        return (
-          <Card key={row.userId}>
-            <CardContent className="flex flex-col gap-4 py-4 sm:flex-row">
-              {photo ? (
-                // eslint-disable-next-line @next/next/no-img-element -- small admin thumbnail from the public bucket
-                <img src={photo} alt="" width={72} height={72} className="size-18 shrink-0 rounded-full border object-cover" />
-              ) : (
-                <div className="flex size-18 shrink-0 items-center justify-center rounded-full border text-xs text-muted-foreground">
-                  No photo
-                </div>
-              )}
-              <div className="min-w-0 flex-1 space-y-2">
-                <p className="flex flex-wrap items-center gap-2 font-medium">
-                  <span dir="auto">{row.displayName}</span>
-                  <Badge variant={row.status === "pending" ? "default" : "outline"}>{STATUS_LABELS[row.status]}</Badge>
-                  {row.status === "paused" && row.pausedBy ? (
-                    <Badge variant="outline">Paused by {row.pausedBy}</Badge>
-                  ) : null}
-                  {row.openReports > 0 ? <Badge variant="destructive">{row.openReports} open report(s)</Badge> : null}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {row.yearsExperience} year(s) · {CHARGE_LABELS[row.chargeModel]} ·{" "}
-                  {row.platforms.map((p) => PLATFORM_LABELS[p] ?? p).join(", ") || "No platforms"}
-                </p>
-                <p className="whitespace-pre-line text-sm" dir="auto">
-                  {row.about}
-                </p>
-                <p className="text-sm">
-                  <a className="underline" href={`mailto:${row.email}`}>
-                    {row.email}
-                  </a>
-                  {" · "}
-                  <span dir="ltr">{row.phone}</span>
-                </p>
-                {links.length > 0 ? (
-                  <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                    {links.map(([key, value]) => (
-                      <li key={key} className="flex items-center gap-1.5">
-                        <SocialIcon platform={key} className="size-4 shrink-0" />
-                        <span className="text-muted-foreground">{LINK_LABELS[key] ?? key}: </span>
-                        {isHttpsLink(value) ? (
-                          <a className="underline" href={value} target="_blank" rel="noopener noreferrer nofollow">
-                            {value}
-                          </a>
-                        ) : (
-                          <span dir="auto">{value}</span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                {row.status === "rejected" && row.rejectReason ? (
-                  <p className="text-sm" dir="auto">
-                    <span className="text-muted-foreground">Reject reason: </span>
-                    {row.rejectReason}
-                  </p>
-                ) : null}
-                <p className="text-xs text-muted-foreground">
-                  Sent {formatWhen(row.createdAt)}
-                  {row.reviewedByEmail ? ` · last reviewed by ${row.reviewedByEmail}` : ""}
-                </p>
-                <MediaBuyerActions userId={row.userId} status={row.status} />
-              </div>
-            </CardContent>
-          </Card>
-        );
-      })}
-    </div>
+    <ReviewGrid className="xl:grid-cols-2">
+      {rows.map((row) => (
+        <ProfileCard key={row.userId} row={row} />
+      ))}
+    </ReviewGrid>
   );
 }
+
+function ProfileCard({ row }: { row: AdminMediaBuyerRow }) {
+  const photo = photoUrl(row.photoPath);
+  const links = Object.entries(row.links).filter((entry): entry is [string, string] => Boolean(entry[1]));
+  const years = `${row.yearsExperience} ${row.yearsExperience === 1 ? "year" : "years"}`;
+  return (
+    <ReviewCard
+      title={
+        <span className="flex items-center gap-3">
+          {photo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- small admin thumbnail from the public bucket
+            <img src={photo} alt="" width={56} height={56} className="size-14 shrink-0 rounded-full border object-cover" />
+          ) : (
+            <span className="flex size-14 shrink-0 items-center justify-center rounded-full border text-center text-[10px] font-normal text-muted-foreground">
+              No photo
+            </span>
+          )}
+          <span className="min-w-0">
+            <NameLink name={row.displayName} />
+            <span className="mt-1 flex flex-wrap gap-1">
+              <StatusBadge kind="request" status={row.status} />
+              {row.status === "paused" && row.pausedBy && <Pill>Paused by {row.pausedBy}</Pill>}
+              {row.openReports > 0 && (
+                <Pill tone="danger">
+                  {row.openReports} open {row.openReports === 1 ? "report" : "reports"}
+                </Pill>
+              )}
+            </span>
+          </span>
+        </span>
+      }
+      facts={[
+        { label: "Experience", value: years },
+        { label: "Charges", value: CHARGE_LABELS[row.chargeModel] },
+        { label: "Runs ads on", value: row.platforms.map((platform) => PLATFORM_LABELS[platform] ?? platform).join(", ") || "No platforms" },
+        {
+          label: "Email",
+          value: (
+            <a className="text-primary-ink hover:underline" href={`mailto:${row.email}`}>
+              {row.email}
+            </a>
+          ),
+        },
+        { label: "Phone", value: <span dir="ltr">{row.phone}</span> },
+        ...(row.status === "rejected" && row.rejectReason ? [{ label: "Reject reason", value: row.rejectReason }] : []),
+        { label: "Sent", value: dateTime(row.createdAt) },
+        ...(row.reviewedByEmail ? [{ label: "Last reviewed by", value: row.reviewedByEmail }] : []),
+      ]}
+      actions={<MediaBuyerActions userId={row.userId} name={row.displayName} status={row.status} />}
+    >
+      <p className="text-left text-sm whitespace-pre-line [overflow-wrap:anywhere]" dir="auto">
+        {row.about}
+      </p>
+      {links.length > 0 && (
+        <ul className="space-y-1 text-sm">
+          {links.map(([key, value]) => (
+            <li key={key} className="flex min-w-0 items-center gap-1.5">
+              <SocialIcon platform={key} className="size-4 shrink-0" />
+              <span className="shrink-0 text-muted-foreground">{LINK_LABELS[key] ?? key}</span>
+              {isHttpsLink(value) ? (
+                <a className="min-w-0 truncate text-primary-ink hover:underline" dir="ltr" title={value} href={value} target="_blank" rel="noopener noreferrer nofollow">
+                  {value}
+                </a>
+              ) : (
+                <span className="min-w-0 truncate" dir="auto" title={value}>
+                  {value}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </ReviewCard>
+  );
+}
+
+/* ── Reports ───────────────────────────────────────────────────────────── */
 
 async function ReportsList() {
-  const rows = await listMediaBuyerReports("open");
-  if (rows.length === 0) {
-    return (
-      <Card>
-        <CardContent className="py-10 text-center text-sm text-muted-foreground">No open reports.</CardContent>
-      </Card>
-    );
+  await validateAdminAccess("canManageUsers");
+  let rows: AdminMediaBuyerReportRow[];
+  try {
+    rows = await listMediaBuyerReports("open");
+  } catch (error) {
+    logServerError("admin", "media buyer reports failed", {}, error);
+    return <LoadError message="The reports could not be loaded." />;
   }
+  if (rows.length === 0) return <Empty title="No open reports." />;
   return (
-    <div className="space-y-3">
+    <ReviewGrid>
       {rows.map((row) => (
-        <Card key={row.id}>
-          <CardContent className="space-y-2 py-4">
-            <p className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="font-medium" dir="auto">
-                {row.sellerName ?? "Unknown seller"}
-              </span>
-              <span className="text-muted-foreground">reported</span>
-              <span className="font-medium" dir="auto">
-                {row.buyerName}
-              </span>
-              <Badge variant="outline">{STATUS_LABELS[row.buyerStatus]}</Badge>
-            </p>
-            <p className="whitespace-pre-line text-sm" dir="auto">
-              {row.reason}
-            </p>
-            <p className="text-xs text-muted-foreground">{formatWhen(row.createdAt)}</p>
-            <MediaBuyerReportActions
-              reportId={row.id}
-              buyerUserId={row.buyerUserId}
-              buyerStatus={row.buyerStatus}
-              open={row.status === "open"}
-            />
-          </CardContent>
-        </Card>
+        <ReviewCard
+          key={row.id}
+          title={<NameLink name={row.buyerName} />}
+          subtitle={`Reported ${dateTime(row.createdAt)}`}
+          aside={<StatusBadge kind="request" status={row.buyerStatus} />}
+          facts={[{ label: "Reported by", value: <NameLink href={`/sellers/${row.sellerId}`} name={row.sellerName ?? "Unknown seller"} /> }]}
+          actions={
+            <MediaBuyerReportActions reportId={row.id} buyerUserId={row.buyerUserId} buyerName={row.buyerName} buyerStatus={row.buyerStatus} />
+          }
+        >
+          <p className="text-left text-sm whitespace-pre-line [overflow-wrap:anywhere]" dir="auto">
+            {row.reason}
+          </p>
+        </ReviewCard>
       ))}
-    </div>
+    </ReviewGrid>
   );
 }

@@ -2,17 +2,12 @@
 
 import { useState } from "react";
 import { Pencil, Plus } from "lucide-react";
-import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@workspace/ui/components/card";
 import type { AgreementRate, FulfillmentPlanView, FulfillmentServiceType } from "@workspace/lib/fulfillment";
+import { EmptyState, Panel, PanelBody, PanelHeader, Pill, StatusBadge, date, dateTime, isolate, money } from "@/components/admin-ui";
 import {
-  AGREEMENT_STATUS_LABELS,
   SERVICE_LABELS,
-  STATUS_CLASSES,
-  STATUS_LABELS,
   describeChoice,
-  formatDateTime,
   formatRatePeriod,
   rateLabel,
 } from "../fulfillment.lib";
@@ -27,12 +22,14 @@ import {
 /** One service of one seller: requested vs active, status actions and its agreements. */
 export function FulfillmentServiceTab({
   sellerId,
+  sellerName,
   serviceType,
   row,
   agreements,
   plans,
 }: {
   sellerId: string;
+  sellerName: string;
   serviceType: FulfillmentServiceType;
   row: ServiceRow | null;
   agreements: AgreementRow[];
@@ -45,101 +42,101 @@ export function FulfillmentServiceTab({
   const activeConfig = row ? configSummary(row.activeConfig) : null;
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-          <div>
-            <CardTitle className="flex items-center gap-2">
+    <div className="flex min-w-0 flex-col gap-4">
+      <Panel>
+        <PanelHeader
+          title={
+            <span className="flex flex-wrap items-center gap-2">
               {SERVICE_LABELS[serviceType]}
-              {row && (
-                <Badge variant="outline" className={STATUS_CLASSES[row.status]}>
-                  {STATUS_LABELS[row.status]}
-                </Badge>
-              )}
-            </CardTitle>
-            {row && (
-              <p className="text-sm text-muted-foreground">
-                Requested {formatDateTime(row.requestedAt)}
-                {row.activatedAt && ` · activated ${formatDateTime(row.activatedAt)}`}
-              </p>
-            )}
-          </div>
-          {row && <Button onClick={() => setActionOpen(true)}>Update service</Button>}
-        </CardHeader>
-        <CardContent>
+              {row && <StatusBadge kind="request" status={row.status} />}
+            </span>
+          }
+          description={
+            row && `Requested ${dateTime(row.requestedAt)}${row.activatedAt ? ` · activated ${dateTime(row.activatedAt)}` : ""}`
+          }
+          action={
+            row && (
+              <Button size="sm" onClick={() => setActionOpen(true)}>
+                Update service
+              </Button>
+            )
+          }
+        />
+        <PanelBody>
           {!row ? (
-            <p className="text-sm text-muted-foreground">
-              Not requested. Orders use the default for this service.
-            </p>
+            <p className="text-sm text-muted-foreground">Not requested. Orders use the default for this service.</p>
           ) : (
-            <dl className="grid gap-4 text-sm sm:grid-cols-2">
-              <div className="rounded-md border p-3">
-                <dt className="text-xs font-medium text-muted-foreground uppercase">Requested by the seller</dt>
-                <dd className="mt-1 font-medium">{describeChoice(row.requestedProvider, row.requestedPlanId, plansById)}</dd>
-                {requestedConfig && <dd className="text-xs text-muted-foreground">{requestedConfig}</dd>}
-              </div>
-              <div className="rounded-md border p-3">
-                <dt className="text-xs font-medium text-muted-foreground uppercase">Active (orders run under this)</dt>
-                <dd className="mt-1 font-medium">{describeChoice(row.activeProvider, row.activePlanId, plansById)}</dd>
-                {activeConfig && <dd className="text-xs text-muted-foreground">{activeConfig}</dd>}
-              </div>
+            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              <Choice
+                label="Requested by the seller"
+                value={describeChoice(row.requestedProvider, row.requestedPlanId, plansById)}
+                config={requestedConfig}
+              />
+              <Choice
+                label="Active (orders run under this)"
+                value={describeChoice(row.activeProvider, row.activePlanId, plansById)}
+                config={activeConfig}
+              />
               {row.notes && (
                 <div className="sm:col-span-2">
-                  <dt className="text-xs font-medium text-muted-foreground uppercase">Notes</dt>
-                  <dd className="mt-1 whitespace-pre-wrap">{row.notes}</dd>
+                  <dt className="text-xs text-muted-foreground">Notes</dt>
+                  <dd dir="auto" className="mt-1 text-left whitespace-pre-wrap">
+                    {row.notes}
+                  </dd>
                 </div>
               )}
             </dl>
           )}
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-base">{SERVICE_LABELS[serviceType]} agreements</CardTitle>
-          <Button size="sm" variant="outline" onClick={() => setAgreementDraft("new")}>
-            <Plus className="mr-1 h-4 w-4" />
-            New agreement
-          </Button>
-        </CardHeader>
-        <CardContent>
+      <Panel>
+        <PanelHeader
+          title={`${SERVICE_LABELS[serviceType]} agreements`}
+          action={
+            <Button size="sm" variant="outline" onClick={() => setAgreementDraft("new")}>
+              <Plus aria-hidden />
+              New agreement
+            </Button>
+          }
+        />
+        <PanelBody className="pt-1 pb-2">
           {agreements.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No agreements for this service. Record the agreed terms after contacting the seller.
-            </p>
+            <EmptyState title="No agreements for this service." hint="Record the agreed terms after contacting the seller." />
           ) : (
             <ul className="divide-y">
               {agreements.map((agreement) => (
                 <li key={agreement.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
-                  <div className="space-y-0.5 text-sm">
+                  <div className="min-w-0 space-y-1 text-sm">
                     <div className="flex flex-wrap items-center gap-2">
                       {agreement.planId && <span className="font-medium">{plansById.get(agreement.planId)?.nameEn}</span>}
-                      <Badge variant="secondary">{AGREEMENT_STATUS_LABELS[agreement.status]}</Badge>
-                      {row?.agreementId === agreement.id && <Badge variant="outline">Linked to service</Badge>}
+                      <StatusBadge kind="request" status={agreement.status} />
+                      {row?.agreementId === agreement.id && <Pill tone="primary">Linked to service</Pill>}
                     </div>
                     <p className="text-muted-foreground">
                       {((agreement.rates ?? []) as AgreementRate[])
-                        .map((r) => `${rateLabel(r)}: ${r.amount} EGP${formatRatePeriod(r.unit)}`)
+                        .map((rate) => `${isolate(rateLabel(rate))}: ${money(rate.amount)}${formatRatePeriod(rate.unit)}`)
                         .join(" · ") || "No rates"}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {agreement.effectiveFrom ?? "—"} → {agreement.effectiveTo ?? "open-ended"}
+                      {date(agreement.effectiveFrom)} → {agreement.effectiveTo ? date(agreement.effectiveTo) : "open-ended"}
                     </p>
                   </div>
-                  <Button variant="ghost" size="sm" onClick={() => setAgreementDraft(agreement)}>
-                    <Pencil className="mr-1 h-3.5 w-3.5" />
+                  <Button variant="outline" size="sm" onClick={() => setAgreementDraft(agreement)}>
+                    <Pencil aria-hidden />
                     Edit
                   </Button>
                 </li>
               ))}
             </ul>
           )}
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
 
       {actionOpen && row && (
         <ServiceActionDialog
           sellerId={sellerId}
+          sellerName={sellerName}
           row={row}
           plansById={plansById}
           agreements={agreements}
@@ -155,6 +152,16 @@ export function FulfillmentServiceTab({
           onClose={() => setAgreementDraft(null)}
         />
       )}
+    </div>
+  );
+}
+
+function Choice({ label, value, config }: { label: string; value: string; config: string | null }) {
+  return (
+    <div className="rounded-xl border p-3">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-1 font-medium">{value}</dd>
+      {config && <dd className="text-xs text-muted-foreground">{config}</dd>}
     </div>
   );
 }

@@ -1,188 +1,224 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { pageCount } from "@workspace/lib/admin";
 import { parseAdminPage } from "@workspace/lib/tallaby-pay";
 import type { TallabyPayAdminPayoutRow } from "@workspace/lib/tallaby-pay/server";
-import { Card, CardContent } from "@workspace/ui/components/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table";
-import { cn } from "@workspace/ui/lib/utils";
-import { loadTallabyPayPayouts } from "../tallaby-pay.data";
 import {
-  KYC_STATUS_LABEL,
-  PAYOUT_STATUS_LABEL,
-  cairoTime,
-  destinationLines,
-  egpAmount,
-  filterHref,
-  isNegativeAmount,
-} from "../tallaby-pay.lib";
-import { EmptyState, LoadError, Pager, Tone } from "../tallaby-pay.ui";
+  AdminTable,
+  EmptyState,
+  NameLink,
+  PageSkeleton,
+  Panel,
+  PanelBody,
+  PanelHeader,
+  ReviewCard,
+  ReviewGrid,
+  StatusBadge,
+  UrlTabs,
+  dateTime,
+  money,
+  number,
+  type AdminTableColumn,
+} from "@/components/admin-ui";
+import { AdminPager, buildHref } from "../../_components/admin-pager";
+import { PayLoadError } from "../tallaby-pay.chunks";
+import { loadTallabyPayPayoutHistory, loadTallabyPayPayoutQueue } from "../tallaby-pay.data";
+import { destinationLines, isNegativeAmount, payoutView, writtenReason } from "../tallaby-pay.lib";
 import { PayoutQueueActions, ReversePayoutAction } from "./payouts.client";
-import { TableSkeleton } from "../../_components/skeletons/page-skeletons";
 
 export const metadata = { title: "Withdrawals" };
 export const instant = true;
 
-/** Why Mark paid would be refused for this request, or null. The server checks both again under its lock. */
-function payBlock(r: TallabyPayAdminPayoutRow): string | null {
-  if (r.wallet.status !== "active") return "Earnings are frozen: unfreeze them in Wallets, or reject.";
-  if (Number(r.wallet.available) < Number(r.amount)) return "Available earnings are below this amount now (a refund since). Reject it.";
-  return null;
+interface PageProps {
+  searchParams: Promise<{ view?: string; page?: string }>;
 }
 
-function Destination({ row }: { row: TallabyPayAdminPayoutRow }) {
-  if (!row.destination) return <p className="text-sm text-destructive">The saved destination can&apos;t be read. Reject and ask for a new request.</p>;
+/** Withdrawal requests waiting to be paid, and the handled ones, with Reverse for a transfer that came back. */
+export default function TallabyPayPayoutsPage({ searchParams }: PageProps) {
   return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-      {destinationLines(row.destination).map((line) => (
-        <div key={line.label} className="contents">
-          <dt className="text-muted-foreground">{line.label}</dt>
-          <dd className={cn("break-all", line.mono && "font-mono")} dir={line.mono ? "ltr" : undefined}>
-            {line.value}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function QueueCard({ row }: { row: TallabyPayAdminPayoutRow }) {
-  const block = payBlock(row);
-  // The request needed a verified identity; a later rejection or revocation is a reason to reject it.
-  const kycWarning = row.kyc?.status === "verified" ? null : "The identity is no longer verified. Check before paying.";
-  const amount = egpAmount(row.amount);
-  const kycTone = row.kyc?.status === "verified" ? "success" : row.kyc?.status === "rejected" ? "danger" : "warning";
-  return (
-    <Card>
-      <CardContent className="grid gap-5 py-5 lg:grid-cols-[1fr_1.2fr_1fr]">
-        <div className="space-y-1">
-          <p className="text-2xl font-bold tabular-nums">{amount}</p>
-          <p className="text-sm text-muted-foreground">Asked {cairoTime(row.createdAt)}</p>
-          <Link href={`/stores/${row.storeId}`} className="block font-medium hover:underline">
-            {row.storeName}
-          </Link>
-          <Link href={`/sellers/${row.sellerId}`} className="block text-sm text-muted-foreground hover:underline">
-            {row.sellerName}
-            {row.sellerEmail && ` · ${row.sellerEmail}`}
-          </Link>
-        </div>
-        <div className="space-y-3">
-          <Destination row={row} />
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-muted-foreground">Identity</span>
-            <Tone tone={kycTone}>{row.kyc ? KYC_STATUS_LABEL[row.kyc.status] : "Not sent"}</Tone>
-            {row.kyc && <span>{row.kyc.legalName}</span>}
-          </div>
-        </div>
-        <div className="space-y-3">
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-            <dt className="text-muted-foreground">Available</dt>
-            <dd className={cn("tabular-nums", isNegativeAmount(row.wallet.available) && "text-destructive")}>
-              {egpAmount(row.wallet.available)}
-            </dd>
-            <dt className="text-muted-foreground">Pending</dt>
-            <dd className="tabular-nums">{egpAmount(row.wallet.pending)}</dd>
-            <dt className="text-muted-foreground">Refunded sales</dt>
-            <dd className="tabular-nums">
-              <Link href={`/tallaby-pay/sales?store=${row.storeId}&status=refunded`} className="hover:underline">
-                {row.refundedSales}
-              </Link>
-            </dd>
-          </dl>
-          <PayoutQueueActions payoutId={row.id} amount={amount} canPay={block === null} blockReason={block ?? kycWarning} />
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-/** Open withdrawal requests (oldest first) and the history, with Reverse for a paid transfer that came back. */
-export default function TallabyPayPayoutsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
-  return (
-    <Suspense fallback={<TableSkeleton />}>
+    <Suspense fallback={<PageSkeleton />}>
       <TallabyPayPayoutsContent searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function TallabyPayPayoutsContent({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
-  const page = parseAdminPage((await searchParams).page);
-  const result = await loadTallabyPayPayouts(page);
-  if (!result.data) return <LoadError error={result.error} />;
-  const { queue, history } = result.data;
-
+/** URL params: `view` (history), `page` (of the history). */
+async function TallabyPayPayoutsContent({ searchParams }: PageProps) {
+  const params = await searchParams;
+  const view = payoutView(params);
+  const page = parseAdminPage(params.page);
   return (
-    <div className="space-y-6">
-      <section className="space-y-3" aria-labelledby="tp-queue">
-        <div>
-          <h2 id="tp-queue" className="text-lg font-semibold">
-            Waiting to be paid
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Send the money to the destination shown, in the verified legal name, then mark it paid with the transfer reference.
-          </p>
-        </div>
-        {queue.length === 0 ? (
-          <EmptyState>No withdrawal is waiting.</EmptyState>
-        ) : (
-          queue.map((row) => <QueueCard key={row.id} row={row} />)
-        )}
-      </section>
+    <>
+      <UrlTabs
+        baseHref="/tallaby-pay/payouts"
+        param="view"
+        active={view}
+        tabs={[
+          { key: "waiting", label: "Waiting to be paid" },
+          { key: "history", label: "History" },
+        ]}
+      />
+      <Suspense key={`${view}-${page}`} fallback={<PageSkeleton />}>
+        {view === "waiting" ? <PayoutQueue /> : <PayoutHistory page={page} />}
+      </Suspense>
+    </>
+  );
+}
 
-      <section className="space-y-3" aria-labelledby="tp-history">
-        <h2 id="tp-history" className="text-lg font-semibold">
-          History
-        </h2>
-        {history.rows.length === 0 ? (
-          <EmptyState>No withdrawal was handled yet.</EmptyState>
-        ) : (
-          <Card>
-            <CardContent className="overflow-x-auto p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Store</TableHead>
-                    <TableHead className="text-end">Amount</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Reference or reason</TableHead>
-                    <TableHead>Handled</TableHead>
-                    <TableHead />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {history.rows.map((r) => (
-                    <TableRow key={r.id}>
-                      <TableCell>
-                        <Link href={`/stores/${r.storeId}`} className="font-medium hover:underline">
-                          {r.storeName}
-                        </Link>
-                        <span className="block text-xs text-muted-foreground">{r.sellerName}</span>
-                      </TableCell>
-                      <TableCell className="text-end tabular-nums">{egpAmount(r.amount)}</TableCell>
-                      <TableCell>
-                        <Tone tone={r.status === "paid" ? "success" : r.status === "cancelled" ? "neutral" : "danger"}>
-                          {PAYOUT_STATUS_LABEL[r.status]}
-                        </Tone>
-                      </TableCell>
-                      <TableCell className="max-w-72 text-sm">
-                        {r.status === "reversed"
-                          ? `${r.reference ?? ""} · ${r.reversalReason ?? ""}`
-                          : r.status === "rejected"
-                            ? r.rejectionReason
-                            : (r.reference ?? "—")}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-sm">{cairoTime(r.reversedAt ?? r.reviewedAt ?? r.createdAt)}</TableCell>
-                      <TableCell className="text-end">
-                        {r.status === "paid" && <ReversePayoutAction payoutId={r.id} amount={egpAmount(r.amount)} />}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        )}
-        <Pager page={page} pageSize={history.pageSize} total={history.total} href={(p) => filterHref("/tallaby-pay/payouts", { page: p })} />
-      </section>
-    </div>
+/* ── Waiting ───────────────────────────────────────────────────────────── */
+
+/** Why Mark paid would be refused for this request, or null. The server checks both again under its lock. */
+function payBlock(row: TallabyPayAdminPayoutRow): string | null {
+  if (row.wallet.status !== "active") return "Earnings are frozen: unfreeze them in Wallets, or reject.";
+  if (Number(row.wallet.available) < Number(row.amount)) return "Available earnings are below this amount now (a refund since). Reject it.";
+  return null;
+}
+
+async function PayoutQueue() {
+  const result = await loadTallabyPayPayoutQueue();
+  if (!result.data) return <PayLoadError error={result.error} />;
+  if (result.data.length === 0) {
+    return (
+      <Panel>
+        <EmptyState title="No withdrawal is waiting." />
+      </Panel>
+    );
+  }
+  return (
+    <>
+      <p className="text-[13px] text-muted-foreground">
+        Send the money to the destination shown, in the verified legal name, then mark it paid with the transfer reference.
+      </p>
+      <ReviewGrid>
+        {result.data.map((row) => (
+          <PayoutCard key={row.id} row={row} />
+        ))}
+      </ReviewGrid>
+    </>
+  );
+}
+
+function PayoutCard({ row }: { row: TallabyPayAdminPayoutRow }) {
+  const block = payBlock(row);
+  // The request needed a verified identity; a later rejection or revocation is a reason to reject it.
+  const kycWarning = row.kyc?.status === "verified" ? null : "The identity is no longer verified. Check before paying.";
+  return (
+    <ReviewCard
+      title={<NameLink href={`/stores/${row.storeId}`} name={row.storeName} />}
+      subtitle={
+        <>
+          <NameLink href={`/sellers/${row.sellerId}`} name={row.sellerName} />
+          {row.sellerEmail && <span className="block truncate">{row.sellerEmail}</span>}
+        </>
+      }
+      aside={money(row.amount)}
+      asideNote={dateTime(row.createdAt)}
+      facts={[
+        ...(row.destination
+          ? destinationLines(row.destination).map((line) => ({
+              label: line.label,
+              value: line.mono ? <span className="font-mono">{line.value}</span> : line.value,
+            }))
+          : []),
+        {
+          label: "Identity",
+          value: (
+            <span className="flex flex-wrap items-center gap-x-1.5">
+              {row.kyc ? <StatusBadge kind="request" status={row.kyc.status} /> : "Not sent"}
+              {row.kyc && <bdi>{row.kyc.legalName}</bdi>}
+            </span>
+          ),
+        },
+        {
+          label: "Available",
+          value: (
+            <span className={isNegativeAmount(row.wallet.available) ? "text-destructive-foreground tabular-nums" : "tabular-nums"}>
+              {money(row.wallet.available)}
+            </span>
+          ),
+        },
+        { label: "Pending", value: <span className="tabular-nums">{money(row.wallet.pending)}</span> },
+        {
+          label: "Refunded sales",
+          value: (
+            <Link href={`/tallaby-pay/sales?store=${row.storeId}&status=refunded`} className="tabular-nums hover:underline">
+              {number(row.refundedSales)}
+            </Link>
+          ),
+        },
+      ]}
+      warning={row.destination ? (block ?? kycWarning) : "The saved destination can't be read. Reject and ask for a new request."}
+      actions={
+        <PayoutQueueActions
+          payoutId={row.id}
+          amount={row.amount}
+          storeName={row.storeName}
+          sellerName={row.sellerName}
+          holderName={row.destination?.holderName ?? null}
+          canPay={block === null}
+        />
+      }
+    />
+  );
+}
+
+/* ── History ───────────────────────────────────────────────────────────── */
+
+const COLUMNS: AdminTableColumn[] = [
+  { id: "store", header: "Store" },
+  { id: "amount", header: "Amount", align: "end" },
+  { id: "status", header: "Status" },
+  { id: "note", header: "Reference or reason" },
+  { id: "handled", header: "Handled" },
+  { id: "actions", header: "", align: "end" },
+];
+
+function historyNote(row: TallabyPayAdminPayoutRow): string {
+  if (row.status === "rejected") return row.rejectionReason ?? "—";
+  if (row.status === "cancelled") return "By the seller";
+  return [row.reference, row.status === "reversed" ? writtenReason(row.reversalReason) : null].filter(Boolean).join(" · ") || "—";
+}
+
+async function PayoutHistory({ page }: { page: number }) {
+  const result = await loadTallabyPayPayoutHistory(page);
+  if (!result.data) return <PayLoadError error={result.error} />;
+  const { rows, total, pageSize } = result.data;
+  return (
+    <Panel>
+      <PanelHeader title={`${number(total)} ${total === 1 ? "withdrawal" : "withdrawals"}`} description="Paid, rejected, reversed, or cancelled by the seller" />
+      <PanelBody className="px-2 pt-2 pb-3 sm:px-2">
+        <AdminTable
+          columns={COLUMNS}
+          emptyMessage="No withdrawal was handled yet."
+          rows={rows.map((row) => ({
+            id: row.id,
+            cells: {
+              store: (
+                <div className="min-w-0 sm:max-w-[260px]">
+                  <NameLink href={`/stores/${row.storeId}`} name={row.storeName} className="font-medium" />
+                  <NameLink href={`/sellers/${row.sellerId}`} name={row.sellerName} className="text-xs text-muted-foreground" />
+                </div>
+              ),
+              amount: money(row.amount),
+              status: <StatusBadge kind="payout" status={row.status} />,
+              note: (
+                <span dir="auto" className="block text-left whitespace-normal [overflow-wrap:anywhere] sm:max-w-[320px]">
+                  {historyNote(row)}
+                </span>
+              ),
+              handled: <span className="whitespace-nowrap">{dateTime(row.reversedAt ?? row.reviewedAt ?? row.createdAt)}</span>,
+              actions: row.status === "paid" && (
+                <ReversePayoutAction payoutId={row.id} amount={row.amount} storeName={row.storeName} sellerName={row.sellerName} />
+              ),
+            },
+          }))}
+        />
+        <AdminPager
+          page={page}
+          pages={pageCount(total, pageSize)}
+          href={(to) => buildHref("/tallaby-pay/payouts", { view: "history", page: to > 1 ? to : null })}
+        />
+      </PanelBody>
+    </Panel>
   );
 }

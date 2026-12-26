@@ -1,14 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { bpsPercent, destinationLines, egpAmount, filterHref, refundReasonLabel, saleStatusLabel } from "./tallaby-pay.lib";
+import { bpsPercent, destinationLines, payTab, payTabs, payoutView, refundReasonLabel, saleStatusLabel, writtenReason } from "./tallaby-pay.lib";
 
 describe("Admin › Tallaby Pay display helpers", () => {
-  it("formats EGP with two decimals and a leading minus", () => {
-    expect(egpAmount("1250.5")).toBe("EGP 1,250.50");
-    expect(egpAmount("-30")).toBe("-EGP 30.00");
-    expect(egpAmount(null)).toBe("EGP 0.00");
-    expect(egpAmount("abc")).toBe("EGP —");
-  });
-
   it("shows basis points as a percent", () => {
     expect(bpsPercent(300)).toBe("3%");
     expect(bpsPercent(275)).toBe("2.75%");
@@ -49,9 +42,27 @@ describe("Admin › Tallaby Pay display helpers", () => {
     expect(refundReasonLabel(null)).toBe("Seller asked for a refund");
   });
 
-  it("builds filter links without empty values or page 1", () => {
-    expect(filterHref("/tallaby-pay/sales", { q: "nour", status: null, page: 1 })).toBe("/tallaby-pay/sales?q=nour");
-    expect(filterHref("/tallaby-pay/sales", { page: 3, from: "" })).toBe("/tallaby-pay/sales?page=3");
-    expect(filterHref("/tallaby-pay/wallets", {})).toBe("/tallaby-pay/wallets");
+  it("marks one tab for each address, with badges only on the queues", () => {
+    expect(payTab("/tallaby-pay")).toBe("/tallaby-pay");
+    expect(payTab("/tallaby-pay/payouts")).toBe("/tallaby-pay/payouts");
+    expect(payTab("/tallaby-pay/payouts/1")).toBe("/tallaby-pay/payouts");
+    const badges = payTabs({ openPayouts: 3, refunds: 2, kyc: 1 }).filter((tab) => tab.count);
+    expect(badges.map((tab) => [tab.label, tab.count])).toEqual([["Withdrawals", 3], ["Refunds", 2], ["Identity checks", 1]]);
+    expect(payTabs(null).some((tab) => tab.count)).toBe(false);
+  });
+
+  it("opens the waiting withdrawals, and the history for a view or an old page link", () => {
+    expect(payoutView({})).toBe("waiting");
+    expect(payoutView({ view: "nope", page: "1" })).toBe("waiting");
+    expect(payoutView({ view: "waiting", page: "2" })).toBe("waiting");
+    expect(payoutView({ view: "history" })).toBe("history");
+    expect(payoutView({ page: "2" })).toBe("history");
+    expect(payoutView({ page: "abc" })).toBe("waiting");
+  });
+
+  it("shows only a reason someone wrote", () => {
+    expect(writtenReason(" The bank returned it ")).toBe("The bank returned it");
+    expect(writtenReason("Admin edit")).toBeNull();
+    expect(writtenReason(null)).toBeNull();
   });
 });

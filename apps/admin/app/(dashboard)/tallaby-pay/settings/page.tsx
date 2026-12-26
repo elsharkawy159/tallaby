@@ -1,10 +1,9 @@
 import { Suspense } from "react";
 import { piastresToAmount } from "@workspace/lib/tallaby-pay";
-import { Card, CardContent } from "@workspace/ui/components/card";
+import { Note, PageSkeleton, Panel, PanelBody, PanelHeader, dateTime } from "@/components/admin-ui";
+import { PayLoadError } from "../tallaby-pay.chunks";
 import { loadTallabyPaySettings } from "../tallaby-pay.data";
-import { LoadError } from "../tallaby-pay.ui";
 import { TallabyPaySettingsEditor } from "./settings.client";
-import { FormSkeleton } from "../../_components/skeletons/page-skeletons";
 
 export const metadata = { title: "Tallaby Pay settings" };
 export const instant = true;
@@ -12,23 +11,50 @@ export const instant = true;
 /** Fee, hold days, minimum withdrawal (billing_settings, 0175) and the launch switch. Same permission as Billing. */
 export default function TallabyPaySettingsPage() {
   return (
-    <Suspense fallback={<FormSkeleton />}>
-      <TallabyPaySettingsContent />
-    </Suspense>
+    <div className="w-full max-w-3xl">
+      <Suspense fallback={<PageSkeleton kind="form" />}>
+        <TallabyPaySettingsContent />
+      </Suspense>
+    </div>
   );
 }
 
 async function TallabyPaySettingsContent() {
   const result = await loadTallabyPaySettings();
-  if (!result.data) return <LoadError error={result.error} />;
-  const s = result.data;
+  if (!result.data) return <PayLoadError error={result.error} />;
+  const { settings, lastChange } = result.data;
+  const initial = {
+    feeBps: settings.feeBps,
+    holdDays: settings.holdDays,
+    minPayout: piastresToAmount(settings.minPayoutPiastres),
+    live: settings.live,
+  };
   return (
-    <Card>
-      <CardContent className="py-6">
-        <TallabyPaySettingsEditor
-          initial={{ feeBps: s.feeBps, holdDays: s.holdDays, minPayout: piastresToAmount(s.minPayoutPiastres), live: s.live }}
-        />
-      </CardContent>
-    </Card>
+    <Panel>
+      <PanelHeader
+        title="Fee, hold and withdrawals"
+        description="Each order keeps the fee and hold it was placed with, so a change here applies to new orders only."
+      />
+      <PanelBody className="gap-5">
+        {/* Keyed by the saved values: a save starts the form again from them. */}
+        <TallabyPaySettingsEditor key={JSON.stringify(initial)} initial={initial} />
+        <Note>
+          {lastChange ? (
+            <>
+              Last changed {dateTime(lastChange.at)}
+              {lastChange.by && (
+                <>
+                  {" "}
+                  by <bdi>{lastChange.by}</bdi>
+                </>
+              )}
+              .
+            </>
+          ) : (
+            "Never changed from here."
+          )}
+        </Note>
+      </PanelBody>
+    </Panel>
   );
 }

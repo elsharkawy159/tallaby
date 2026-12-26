@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { logServerError } from "@workspace/db/log";
 import { pageCount, parseAdminListParams } from "@workspace/lib/admin";
-import { listAccountDeletionsForAdmin, type AdminAccountDeletionRow } from "@workspace/lib/admin/server";
+import { listAccountDeletionsForAdmin, type AccountDeletionView, type AdminAccountDeletionRow } from "@workspace/lib/admin/server";
 import {
   AdminPage,
   AdminTable,
@@ -13,8 +13,10 @@ import {
   PanelBody,
   Pill,
   StatusBadge,
+  UrlTabs,
   date,
   dateTime,
+  pickTab,
   type AdminTableColumn,
 } from "@/components/admin-ui";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
@@ -44,18 +46,47 @@ export default function AccountDeletionsPage({ searchParams }: PageProps) {
       description="Sellers who asked to delete their account. Their stores went offline and sign-in stopped when they asked; the data is kept until the date shown."
     >
       <Suspense fallback={<PageSkeleton />}>
-        <AccountDeletionsList searchParams={searchParams} />
+        <AccountDeletionsContent searchParams={searchParams} />
       </Suspense>
     </AdminPage>
   );
 }
 
-async function AccountDeletionsList({ searchParams }: PageProps) {
-  const { page } = parseAdminListParams(await searchParams);
+const VIEWS: readonly AccountDeletionView[] = ["waiting", "finished"];
+
+/** URL params: `view` (finished), `page`. */
+async function AccountDeletionsContent({ searchParams }: PageProps) {
+  const params = await searchParams;
+  const view = pickTab(params.view, VIEWS);
+  const { page } = parseAdminListParams(params);
+  return (
+    <>
+      <UrlTabs
+        baseHref="/account-deletions"
+        param="view"
+        active={view}
+        tabs={[
+          { key: "waiting", label: "Waiting" },
+          { key: "finished", label: "Deleted & cancelled" },
+        ]}
+      />
+      <Suspense key={`${view}-${page}`} fallback={<PageSkeleton />}>
+        <AccountDeletionsList view={view} page={page} />
+      </Suspense>
+    </>
+  );
+}
+
+const EMPTY: Record<AccountDeletionView, string> = {
+  waiting: "No account is waiting to be deleted.",
+  finished: "No request was finished yet.",
+};
+
+async function AccountDeletionsList({ view, page }: { view: AccountDeletionView; page: number }) {
   await getCurrentAdminUser();
   let data: Awaited<ReturnType<typeof listAccountDeletionsForAdmin>>;
   try {
-    data = await listAccountDeletionsForAdmin(page);
+    data = await listAccountDeletionsForAdmin(page, view);
   } catch (error) {
     logServerError("admin", "account deletion list failed", {}, error);
     return <LoadError message="The account deletions could not be loaded." />;
@@ -63,7 +94,7 @@ async function AccountDeletionsList({ searchParams }: PageProps) {
   if (data.rows.length === 0) {
     return (
       <Panel>
-        <EmptyState title={page > 1 ? "Nothing on this page." : "No seller has asked to delete their account."} />
+        <EmptyState title={page > 1 ? "Nothing on this page." : EMPTY[view]} />
       </Panel>
     );
   }
@@ -72,7 +103,7 @@ async function AccountDeletionsList({ searchParams }: PageProps) {
     <Panel>
       <PanelBody className="px-2 pt-2 sm:px-2">
         <AdminTable columns={COLUMNS} rows={data.rows.map((row) => ({ id: row.id, cells: cells(row, now) }))} />
-        <AdminPager page={page} pages={pageCount(data.total)} href={(to) => buildHref("/account-deletions", { page: to > 1 ? to : null })} />
+        <AdminPager page={page} pages={pageCount(data.total)} href={(to) => buildHref("/account-deletions", { view: view === "waiting" ? null : view, page: to > 1 ? to : null })} />
       </PanelBody>
     </Panel>
   );

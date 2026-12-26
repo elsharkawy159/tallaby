@@ -29,8 +29,14 @@ function isMissingTable(error: unknown): boolean {
   return false;
 }
 
-/** Waiting ones first, the nearest due date on top; then the finished ones, newest first. Empty without 0207. */
-export async function listAccountDeletionsForAdmin(page: number, q: Queryable = db): Promise<{ rows: AdminAccountDeletionRow[]; total: number }> {
+export type AccountDeletionView = "waiting" | "finished";
+
+/** The waiting ones, the nearest due date on top; or the cancelled and deleted ones, newest first. Empty without 0207. */
+export async function listAccountDeletionsForAdmin(
+  page: number,
+  view: AccountDeletionView = "waiting",
+  q: Queryable = db,
+): Promise<{ rows: AdminAccountDeletionRow[]; total: number }> {
   type Row = {
     id: string;
     seller_id: string;
@@ -53,7 +59,8 @@ export async function listAccountDeletionsForAdmin(page: number, q: Queryable = 
             ORDER BY st.created_at LIMIT 3) x) AS stores
       FROM seller_account_deletions d
       LEFT JOIN sellers s ON s.id = d.seller_id
-      ORDER BY (d.status = 'pending') DESC, CASE WHEN d.status = 'pending' THEN d.purge_after END ASC, d.requested_at DESC, d.id
+      WHERE ${view === "waiting" ? sql`d.status = 'pending'` : sql`d.status <> 'pending'`}
+      ORDER BY ${view === "waiting" ? sql`d.purge_after ASC` : sql`d.requested_at DESC`}, d.id
       LIMIT ${ADMIN_LIST_PAGE_SIZE} OFFSET ${(page - 1) * ADMIN_LIST_PAGE_SIZE}
     `);
   } catch (error) {

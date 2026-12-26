@@ -18,7 +18,12 @@ export type StatusKind =
   | "ad"
   | "coupon"
   | "product"
-  | "review";
+  | "review"
+  | "shipment"
+  | "post"
+  | "message"
+  | "messageTemplate"
+  | "aiCall";
 
 export interface StatusMeta {
   label: string;
@@ -186,6 +191,48 @@ export const STATUS_MAP: Record<StatusKind, Record<string, StatusMeta>> = {
     approved: meta("Approved", "success"),
     rejected: meta("Rejected", "danger"),
     flagged: meta("Flagged", "warning"),
+  },
+  // shipment_status
+  shipment: {
+    pending: meta("Pending", "warning"),
+    assigned: meta("Assigned", "primary"),
+    out_for_delivery: meta("Out for delivery", "primary"),
+    delivered: meta("Delivered", "success"),
+    failed: meta("Failed", "danger"),
+    returned: meta("Returned", "neutral"),
+    cancelled: meta("Cancelled", "neutral"),
+  },
+  // A tallaby.com blog post: platformPostState (status and publish date)
+  post: {
+    draft: meta("Draft", "neutral"),
+    scheduled: meta("Scheduled", "primary"),
+    published: meta("Published", "success"),
+  },
+  // whatsapp_messages.status
+  message: {
+    queued: meta("Queued", "neutral"),
+    sending: meta("Sending", "primary"),
+    sent: meta("Sent", "primary"),
+    delivered: meta("Delivered", "success"),
+    read: meta("Read", "success"),
+    failed: meta("Failed", "danger"),
+    skipped: meta("Skipped", "neutral"),
+    unknown: meta("Unknown result", "warning"),
+  },
+  // whatsapp_templates.status, as the provider reports it
+  messageTemplate: {
+    not_submitted: meta("Not submitted", "neutral"),
+    pending: meta("Pending", "warning"),
+    approved: meta("Approved", "success"),
+    rejected: meta("Rejected", "danger"),
+    paused: meta("Paused", "danger"),
+    disabled: meta("Disabled", "danger"),
+  },
+  // ai_usage_logs.status
+  aiCall: {
+    ok: meta("OK", "success"),
+    error: meta("Error", "danger"),
+    blocked: meta("Blocked", "warning"),
   },
 };
 

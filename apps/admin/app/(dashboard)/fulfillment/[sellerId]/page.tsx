@@ -1,26 +1,27 @@
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@workspace/ui/components/card";
 import { db, eq, sellers, users } from "@workspace/db";
 import {
   FULFILLMENT_SERVICE_TYPES,
   fulfillmentQueueQuery,
+  isOpenFulfillmentStatus,
   parseFulfillmentQueueFilters,
   queueNeighbours,
 } from "@workspace/lib/fulfillment";
 import { getGovernorateLabel } from "@workspace/lib/shipping";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
-import { UrlTabs, pickTab } from "@/components/admin-ui";
+import { AdminPage, LoadError, PageSkeleton, Panel, PanelBody, PanelHeader, UrlTabs, dateTime, pickTab } from "@/components/admin-ui";
+import { Fact, FactList } from "../../_components/entity/facts";
+import { IdentityHeader } from "../../_components/entity/identity-header";
 import { getSellerFulfillment } from "../fulfillment.server";
 import { getFulfillmentQueueIds } from "../fulfillment.data";
-import { MODEL_LABELS, SERVICE_LABELS, formatDateTime } from "../fulfillment.lib";
+import { MODEL_LABELS, SERVICE_LABELS } from "../fulfillment.lib";
 import { DETAIL_LABELS, formatDetail } from "./fulfillment-detail.lib";
 import { ReviewControl } from "./fulfillment-dialogs.client";
 import { FulfillmentServiceTab } from "./fulfillment-service-tab.client";
-import { DetailSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
 
 export const metadata = { title: "Seller fulfillment" };
 export const instant = true;
@@ -36,7 +37,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export default function SellerFulfillmentPage({ params, searchParams }: PageProps) {
   // Every line of this page names the seller, so all of it streams.
   return (
-    <Suspense fallback={<DetailSkeleton />}>
+    <Suspense fallback={<PageSkeleton kind="detail" />}>
       <SellerFulfillmentContent params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -66,7 +67,7 @@ async function SellerFulfillmentContent({ params, searchParams }: PageProps) {
   // Without an explicit tab, open the filtered service or the first one that needs action.
   const defaultService =
     filters.service ??
-    services.find((row) => ["requested", "under_review", "awaiting_agreement"].includes(row.status))?.serviceType ??
+    services.find((row) => isOpenFulfillmentStatus(row.status))?.serviceType ??
     services[0]?.serviceType ??
     FULFILLMENT_SERVICE_TYPES[0];
   const tabKeys = [defaultService, ...FULFILLMENT_SERVICE_TYPES.filter((type) => type !== defaultService)];
@@ -78,108 +79,101 @@ async function SellerFulfillmentContent({ params, searchParams }: PageProps) {
   const pickup = profile?.pickupAddress as Record<string, string> | null | undefined;
   const dropsOffInventory = services.some((row) => row.serviceType === "storage" && row.requestedProvider === "tallaby");
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link href={`/fulfillment${queueQuery}`} className="text-sm text-muted-foreground hover:underline">
-            ← Fulfillment requests
-          </Link>
-          <h1 className="text-2xl font-semibold">{seller.businessName || "Unnamed seller"}</h1>
-          <p className="text-sm text-muted-foreground">
-            <span dir="ltr">{seller.supportPhone ?? ""}</span>
-            {seller.supportPhone && seller.email ? " · " : ""}
-            {seller.email}
-            {" · "}
-            <Link href={`/sellers/${sellerId}`} className="hover:underline">
-              Seller account
-            </Link>
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {position && (
-            <span className="text-sm text-muted-foreground">
-              {position} of {queueIds.length}
-            </span>
-          )}
-          <Button asChild variant="outline" size="sm" disabled={!previous}>
-            <Link aria-disabled={!previous} href={previous ? `/fulfillment/${previous}${queueQuery}` : "#"}>
-              <ChevronLeft className="mr-1 h-4 w-4" />
-              Previous
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="sm" disabled={!next}>
-            <Link aria-disabled={!next} href={next ? `/fulfillment/${next}${queueQuery}` : "#"}>
-              Next
-              <ChevronRight className="ml-1 h-4 w-4" />
-            </Link>
-          </Button>
-        </div>
-      </div>
+  const name = seller.businessName || "Unnamed seller";
 
+  return (
+    <AdminPage
+      header={
+        <IdentityHeader
+          back={{ href: `/fulfillment${queueQuery}`, label: "Fulfillment" }}
+          avatar={{ kind: "person", name, seed: sellerId }}
+          title={name}
+          subtitle={
+            <span className="[overflow-wrap:anywhere]">
+              {[seller.supportPhone, seller.email].filter(Boolean).join(" · ")}
+              {(seller.supportPhone || seller.email) && " · "}
+              <Link href={`/sellers/${sellerId}`} className="font-medium text-primary-ink hover:underline">
+                Seller account
+              </Link>
+            </span>
+          }
+          actions={
+            <div className="flex items-center gap-2">
+              {position && (
+                <span className="text-[13px] text-muted-foreground tabular-nums">
+                  {position} of {queueIds.length}
+                </span>
+              )}
+              <QueueStep href={previous && `/fulfillment/${previous}${queueQuery}`}>
+                <ChevronLeft aria-hidden /> Previous
+              </QueueStep>
+              <QueueStep href={next && `/fulfillment/${next}${queueQuery}`}>
+                Next <ChevronRight aria-hidden />
+              </QueueStep>
+            </div>
+          }
+        />
+      }
+    >
       {!overview ? (
-        <p className="text-sm text-destructive">Fulfillment setup could not be loaded.</p>
+        <LoadError message="The fulfillment setup could not be loaded." />
       ) : (
         <>
-          <Card>
-            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-              <div>
-                <CardTitle>Setup</CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  {profile
-                    ? `${MODEL_LABELS[profile.model]} · submitted ${formatDateTime(profile.submittedAt)}${
-                        profile.termsAcceptedAt
-                          ? ` · terms ${profile.termsVersion ?? ""} accepted ${formatDateTime(profile.termsAcceptedAt)}`
-                          : ""
-                      }`
-                    : "No onboarding profile. The seller requested services from the dashboard."}
-                </p>
-              </div>
-              {profile && <ReviewControl sellerId={sellerId} status={profile.reviewStatus} notes={profile.adminNotes} />}
-            </CardHeader>
-            {profile && (
-              <CardContent className="grid gap-6 md:grid-cols-2">
-                <div>
-                  <h3 className="mb-2 text-sm font-semibold">Operational details</h3>
-                  {Object.keys(details).length === 0 ? (
-                    <p className="text-sm text-muted-foreground">None provided.</p>
-                  ) : (
-                    <dl className="space-y-1 text-sm">
-                      {Object.entries(details).map(([key, value]) => (
-                        <div key={key} className="grid grid-cols-2 gap-2">
-                          <dt className="text-muted-foreground">{DETAIL_LABELS[key] ?? key}</dt>
-                          <dd>{formatDetail(key, value)}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  )}
-                </div>
-                <div>
-                  <h3 className="mb-2 text-sm font-semibold">{dropsOffInventory ? "Inventory drop-off" : "Pickup location"}</h3>
-                  {dropsOffInventory ? (
-                    <p className="text-sm text-muted-foreground">
-                      The seller delivers their inventory to the Tallaby warehouse. Share the warehouse address
-                      and book a drop-off time when contacting them.
-                    </p>
-                  ) : pickup ? (
-                    <div className="space-y-0.5 text-sm">
-                      <p>{pickup.street}</p>
-                      <p>
-                        {pickup.city}, {getGovernorateLabel(pickup.governorate ?? "", "en")}
+          <Panel>
+            <PanelHeader
+              title="Setup"
+              description={
+                profile
+                  ? `${MODEL_LABELS[profile.model]} · submitted ${dateTime(profile.submittedAt)}${
+                      profile.termsAcceptedAt
+                        ? ` · terms ${profile.termsVersion ?? ""} accepted ${dateTime(profile.termsAcceptedAt)}`
+                        : ""
+                    }`
+                  : "No onboarding profile. The seller requested services from the dashboard."
+              }
+              action={profile && <ReviewControl sellerId={sellerId} status={profile.reviewStatus} notes={profile.adminNotes} />}
+            />
+            <PanelBody>
+              {profile && (
+                <div className="grid gap-6 md:grid-cols-2">
+                  <div>
+                    <h3 className="mb-1 text-sm font-semibold">Operational details</h3>
+                    {Object.keys(details).length === 0 ? (
+                      <p className="text-sm text-muted-foreground">None provided.</p>
+                    ) : (
+                      <FactList>
+                        {Object.entries(details).map(([key, value]) => (
+                          <Fact key={key} label={DETAIL_LABELS[key] ?? key}>
+                            {formatDetail(key, value)}
+                          </Fact>
+                        ))}
+                      </FactList>
+                    )}
+                  </div>
+                  <div>
+                    <h3 className="mb-1 text-sm font-semibold">{dropsOffInventory ? "Inventory drop-off" : "Pickup location"}</h3>
+                    {dropsOffInventory ? (
+                      <p className="text-sm text-muted-foreground">
+                        The seller delivers their inventory to the Tallaby warehouse. Share the warehouse address and book a
+                        drop-off time when contacting them.
                       </p>
-                      {pickup.landmark && <p className="text-muted-foreground">{pickup.landmark}</p>}
-                      <p className="text-muted-foreground">
-                        {pickup.contactName ? `${pickup.contactName} · ` : ""}
-                        <span dir="ltr">{pickup.contactPhone}</span>
-                      </p>
-                    </div>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">Not required for this setup.</p>
-                  )}
+                    ) : pickup ? (
+                      <FactList>
+                        <Fact label="Address">
+                          {[pickup.street, pickup.city, getGovernorateLabel(pickup.governorate ?? "", "en")].filter(Boolean).join(", ")}
+                        </Fact>
+                        {pickup.landmark && <Fact label="Landmark">{pickup.landmark}</Fact>}
+                        {pickup.contactName && <Fact label="Contact">{pickup.contactName}</Fact>}
+                        <Fact label="Phone">{pickup.contactPhone}</Fact>
+                      </FactList>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">Not required for this setup.</p>
+                    )}
+                  </div>
                 </div>
-              </CardContent>
-            )}
-          </Card>
+              )}
+            </PanelBody>
+          </Panel>
 
           <UrlTabs
             baseHref={`/fulfillment/${sellerId}`}
@@ -195,7 +189,7 @@ async function SellerFulfillmentContent({ params, searchParams }: PageProps) {
               return {
                 key: type,
                 label: `${SERVICE_LABELS[type]}${row ? "" : " (not requested)"}`,
-                count: row && ["requested", "under_review", "awaiting_agreement"].includes(row.status) ? 1 : 0,
+                count: row && isOpenFulfillmentStatus(row.status) ? 1 : 0,
               };
             })}
           />
@@ -203,6 +197,7 @@ async function SellerFulfillmentContent({ params, searchParams }: PageProps) {
           <FulfillmentServiceTab
             key={active}
             sellerId={sellerId}
+            sellerName={name}
             serviceType={active}
             row={byType.get(active) ?? null}
             agreements={overview.agreements.filter((agreement) => agreement.serviceType === active)}
@@ -210,6 +205,19 @@ async function SellerFulfillmentContent({ params, searchParams }: PageProps) {
           />
         </>
       )}
-    </div>
+    </AdminPage>
+  );
+}
+
+/** The seller before or after this one in the queue view it was opened from. */
+function QueueStep({ href, children }: { href: string | null; children: ReactNode }) {
+  return href ? (
+    <Button asChild variant="outline" size="sm">
+      <Link href={href}>{children}</Link>
+    </Button>
+  ) : (
+    <Button variant="outline" size="sm" disabled>
+      {children}
+    </Button>
   );
 }

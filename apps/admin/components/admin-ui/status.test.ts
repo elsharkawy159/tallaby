@@ -9,10 +9,12 @@ import {
   paymentStatus,
   productStatus,
   sellerStatus,
+  shipmentStatus,
   walletPayoutStatus,
   walletStatus,
   walletTopUpStatus,
 } from "@workspace/db/schema";
+import { WHATSAPP_MESSAGE_STATUSES } from "@workspace/lib/whatsapp/admin";
 import { STATUS_MAP, statusMeta, type StatusKind } from "./status";
 
 const ENUMS: [StatusKind, readonly string[]][] = [
@@ -26,11 +28,15 @@ const ENUMS: [StatusKind, readonly string[]][] = [
   ["request", [...adRequestStatus.enumValues, ...fulfillmentServiceStatus.enumValues, ...fulfillmentReviewStatus.enumValues, ...fulfillmentAgreementStatus.enumValues]],
   ["ad", adRequestStatus.enumValues],
   ["commission", affiliateCommissionStatus.enumValues],
+  ["shipment", shipmentStatus.enumValues],
   // CHECK constraints in the schema, which carry no enum object.
   ["site", ["draft", "published", "unpublished"]],
   ["store", ["active", "archived", "suspended"]],
   ["domain", ["pending", "active", "failed"]],
   ["review", ["pending", "approved", "rejected", "flagged"]],
+  ["message", WHATSAPP_MESSAGE_STATUSES],
+  ["messageTemplate", ["not_submitted", "pending", "approved", "rejected", "paused", "disabled"]],
+  ["aiCall", ["ok", "error", "blocked"]],
   ["integration", ["connected", "error", "disconnected"]],
   ["payout", ["requested", "paid", "rejected", "cancelled", "reversed"]],
   ["request", ["requested", "enabled", "declined", "new", "in_progress", "ready", "submitted", "verified", "rejected"]],

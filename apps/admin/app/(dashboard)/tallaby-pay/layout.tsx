@@ -1,4 +1,6 @@
 import { Suspense, type ReactNode } from "react";
+import { AdminPage } from "@/components/admin-ui";
+import { menuPage } from "../_components/layout/sidebar.config";
 import { TallabyPayTabs } from "./tallaby-pay.client";
 import { loadTallabyPayQueueCounts } from "./tallaby-pay.data";
 
@@ -10,25 +12,20 @@ import { loadTallabyPayQueueCounts } from "./tallaby-pay.data";
  */
 export default function TallabyPayLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="space-y-5">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold">Tallaby Pay</h1>
-        <p className="max-w-3xl text-sm text-muted-foreground">
-          Customers of stores with Tallaby Pay pay into Tallaby&apos;s EasyKash account. Tallaby keeps its fee and holds the
-          rest for the store until the seller withdraws it. Every action here is logged.
-        </p>
-      </div>
-      {/* Zero counts show no badges, so the fallback is the same tabs without numbers. */}
-      <Suspense fallback={<TallabyPayTabs counts={{ payouts: 0, refunds: 0, kyc: 0 }} />}>
-        <TallabyPayTabsData />
-      </Suspense>
+    <AdminPage
+      title={menuPage("/tallaby-pay").title}
+      description="Customers of stores with Tallaby Pay pay into Tallaby's EasyKash account. Tallaby keeps its fee and holds the rest for the store until the seller withdraws it. Every action here is logged."
+      tabs={
+        <Suspense fallback={<TallabyPayTabs counts={null} />}>
+          <TallabyPayTabsData />
+        </Suspense>
+      }
+    >
       {children}
-    </div>
+    </AdminPage>
   );
 }
 
 async function TallabyPayTabsData() {
-  const counts = await loadTallabyPayQueueCounts();
-  const c = counts.data ?? { openPayouts: 0, refunds: 0, kyc: 0 };
-  return <TallabyPayTabs counts={{ payouts: c.openPayouts, refunds: c.refunds, kyc: c.kyc }} />;
+  return <TallabyPayTabs counts={(await loadTallabyPayQueueCounts()).data} />;
 }

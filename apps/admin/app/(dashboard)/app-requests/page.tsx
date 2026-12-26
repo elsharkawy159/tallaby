@@ -1,59 +1,149 @@
 import { Suspense } from "react";
-import Link from "next/link";
-import { TableSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
-import { cn } from "@workspace/ui/lib/utils";
-import { listAppRequestsForAdmin } from "@workspace/lib/admin/server";
+import { logServerError } from "@workspace/db/log";
+import { listAppRequestsForAdmin, type AdminAppRequestRow } from "@workspace/lib/admin/server";
+import {
+  AdminPage,
+  AdminTable,
+  EmptyState,
+  LoadError,
+  NameLink,
+  PageSkeleton,
+  Panel,
+  PanelBody,
+  ReviewCard,
+  ReviewGrid,
+  StatusBadge,
+  UrlTabs,
+  dateTime,
+  pickTab,
+  type AdminTableColumn,
+} from "@/components/admin-ui";
 import { validateAdminAccess } from "@/lib/auth/admin-auth";
-import { AppRequestsList } from "./app-requests.client";
-import { pageMetadata } from "../_components/layout/sidebar.config";
+import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
+import { AppRequestActions } from "./app-requests.client";
 
 export const metadata = pageMetadata("/app-requests");
 export const instant = true;
 
-type AppRequestsPageProps = { searchParams: Promise<{ view?: string }> };
+const VIEWS = ["open", "reviewed"] as const;
+type View = (typeof VIEWS)[number];
+
+interface PageProps {
+  searchParams: Promise<{ view?: string }>;
+}
 
 /** Apps sellers asked for (ROADMAP.md F-62). Enabling shows on the seller's card; sending SMS comes with F-38. */
-export default function AppRequestsPage({ searchParams }: AppRequestsPageProps) {
+export default function AppRequestsPage({ searchParams }: PageProps) {
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold">App requests</h1>
-        <p className="text-sm text-muted-foreground">
-          Apps sellers asked for from their Apps page. Enabling shows on the seller&apos;s card. SMS doesn&apos;t send
-          until the SMS provider is connected.
-        </p>
-      </div>
-      <Suspense fallback={<TableSkeleton />}>
+    <AdminPage
+      title={menuPage("/app-requests").title}
+      description="Apps sellers asked for from their Apps page. Enabling shows on the seller's card. SMS doesn't send until the SMS provider is connected."
+    >
+      <Suspense fallback={<PageSkeleton />}>
         <AppRequestsContent searchParams={searchParams} />
       </Suspense>
-    </div>
+    </AdminPage>
   );
 }
 
-/** The view tabs and the list: both read `?view=`. */
-async function AppRequestsContent({ searchParams }: AppRequestsPageProps) {
-  await validateAdminAccess("canManageUsers");
-  const view = (await searchParams).view === "reviewed" ? "reviewed" : "open";
-  const rows = await listAppRequestsForAdmin(view);
-
+/** URL param: `view` (reviewed; the waiting ones without it). */
+async function AppRequestsContent({ searchParams }: PageProps) {
+  const view = pickTab((await searchParams).view, VIEWS);
   return (
     <>
-      <nav className="flex gap-1.5" aria-label="Request views">
-        {(["open", "reviewed"] as const).map((v) => (
-          <Link
-            key={v}
-            href={v === "open" ? "/app-requests" : "/app-requests?view=reviewed"}
-            aria-current={view === v ? "page" : undefined}
-            className={cn(
-              "rounded-full border px-3.5 py-1.5 text-sm",
-              view === v ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground",
-            )}
-          >
-            {v === "open" ? "Waiting" : "Reviewed (latest 100)"}
-          </Link>
-        ))}
-      </nav>
-      <AppRequestsList rows={rows} />
+      <UrlTabs
+        baseHref="/app-requests"
+        param="view"
+        active={view}
+        tabs={[
+          { key: "open", label: "Waiting" },
+          { key: "reviewed", label: "Reviewed (latest 100)" },
+        ]}
+      />
+      <Suspense key={view} fallback={<PageSkeleton />}>
+        <AppRequestsList view={view} />
+      </Suspense>
     </>
+  );
+}
+
+const APP_NAMES: Record<string, string> = { sms: "SMS" };
+const appName = (key: string) => APP_NAMES[key] ?? key.replaceAll("_", " ");
+const storeNameOf = (row: AdminAppRequestRow) => row.storeName ?? row.subdomain ?? "Store";
+
+const Actions = ({ row }: { row: AdminAppRequestRow }) => (
+  <AppRequestActions requestId={row.id} status={row.status} app={appName(row.appKey)} storeName={storeNameOf(row)} />
+);
+
+async function AppRequestsList({ view }: { view: View }) {
+  await validateAdminAccess("canManageUsers");
+  let rows: AdminAppRequestRow[];
+  try {
+    rows = await listAppRequestsForAdmin(view);
+  } catch (error) {
+    logServerError("admin", "app request list failed", { view }, error);
+    return <LoadError message="The app requests could not be loaded." />;
+  }
+  if (view === "reviewed") return <ReviewedTable rows={rows} />;
+  if (rows.length === 0) {
+    return (
+      <Panel>
+        <EmptyState title="No app request is waiting." />
+      </Panel>
+    );
+  }
+  return (
+    <ReviewGrid>
+      {rows.map((row) => (
+        <ReviewCard
+          key={row.id}
+          title={appName(row.appKey)}
+          subtitle={`Requested ${dateTime(row.createdAt)}`}
+          facts={[
+            { label: "Store", value: <NameLink href={`/stores/${row.storeId}`} name={storeNameOf(row)} /> },
+            { label: "Seller", value: <NameLink href={`/sellers/${row.sellerId}`} name={row.sellerName ?? "Seller"} /> },
+          ]}
+          actions={<Actions row={row} />}
+        />
+      ))}
+    </ReviewGrid>
+  );
+}
+
+const COLUMNS: AdminTableColumn[] = [
+  { id: "app", header: "App" },
+  { id: "store", header: "Store" },
+  { id: "status", header: "Status" },
+  { id: "requested", header: "Requested" },
+  { id: "reviewed", header: "Reviewed" },
+  { id: "actions", header: "", align: "end" },
+];
+
+function ReviewedTable({ rows }: { rows: AdminAppRequestRow[] }) {
+  return (
+    <Panel>
+      <PanelBody className="px-2 pt-2 pb-3 sm:px-2">
+        <AdminTable
+          columns={COLUMNS}
+          emptyMessage="No request was reviewed yet."
+          rows={rows.map((row) => ({
+            id: row.id,
+            cells: {
+              app: <span className="font-medium">{appName(row.appKey)}</span>,
+              store: (
+                <div className="min-w-0 sm:max-w-[280px]">
+                  <NameLink href={`/stores/${row.storeId}`} name={storeNameOf(row)} />
+                  <NameLink href={`/sellers/${row.sellerId}`} name={row.sellerName ?? "Seller"} className="text-xs text-muted-foreground" />
+                </div>
+              ),
+              status: <StatusBadge kind="request" status={row.status} />,
+              requested: <span className="whitespace-nowrap">{dateTime(row.createdAt)}</span>,
+              reviewed: <span className="whitespace-nowrap">{dateTime(row.reviewedAt)}</span>,
+              actions: <Actions row={row} />,
+            },
+          }))}
+        />
+      </PanelBody>
+    </Panel>
   );
 }

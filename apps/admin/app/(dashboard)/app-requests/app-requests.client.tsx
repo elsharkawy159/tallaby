@@ -3,49 +3,29 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
-import { Card, CardContent } from "@workspace/ui/components/card";
-import type { AdminAppRequestRow } from "@workspace/lib/admin/server";
+import { FormAction } from "@/components/admin-ui";
 import { reviewAppRequestAction } from "./app-requests.server";
 
-const APP_NAMES: Record<string, string> = { sms: "SMS" };
-
-const STATUS_LABELS: Record<AdminAppRequestRow["status"], string> = {
-  requested: "Requested",
-  enabled: "Enabled",
-  declined: "Declined",
-};
-
-const when = (iso: string) =>
-  new Intl.DateTimeFormat("en-EG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Cairo" }).format(
-    new Date(iso),
-  );
-
-export function AppRequestsList({ rows }: { rows: AdminAppRequestRow[] }) {
-  if (rows.length === 0) {
-    return (
-      <Card>
-        <CardContent className="py-10 text-center text-sm text-muted-foreground">No requests here.</CardContent>
-      </Card>
-    );
-  }
-  return (
-    <div className="space-y-3">
-      {rows.map((row) => (
-        <AppRequestRow key={row.id} row={row} />
-      ))}
-    </div>
-  );
-}
-
-function AppRequestRow({ row }: { row: AdminAppRequestRow }) {
+/** Enable (one click) and Decline (asks first). A reviewed request can still move to the other answer. */
+export function AppRequestActions({
+  requestId,
+  status,
+  app,
+  storeName,
+}: {
+  requestId: string;
+  status: "requested" | "enabled" | "declined";
+  app: string;
+  storeName: string;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const waiting = status === "requested";
 
-  const review = (decision: "enable" | "decline") =>
+  const enable = () =>
     startTransition(async () => {
-      const result = await reviewAppRequestAction({ requestId: row.id, decision });
+      const result = await reviewAppRequestAction({ requestId, decision: "enable" });
       if (result.success) {
         toast.success(result.message);
         router.refresh();
@@ -55,32 +35,27 @@ function AppRequestRow({ row }: { row: AdminAppRequestRow }) {
     });
 
   return (
-    <Card>
-      <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
-        <div className="min-w-0 space-y-1">
-          <p className="flex flex-wrap items-center gap-2 font-medium">
-            {APP_NAMES[row.appKey] ?? row.appKey}
-            <Badge variant="outline">{STATUS_LABELS[row.status]}</Badge>
-          </p>
-          <p className="text-sm">
-            {row.storeName ?? row.subdomain ?? "Store"}
-            {row.sellerName ? ` · ${row.sellerName}` : ""}
-          </p>
-          <p className="text-xs text-muted-foreground">Requested {when(row.createdAt)}</p>
-        </div>
-        <div className="flex gap-2">
-          {row.status !== "enabled" && (
-            <Button size="sm" disabled={pending} onClick={() => review("enable")}>
-              Enable
-            </Button>
-          )}
-          {row.status !== "declined" && (
-            <Button size="sm" variant="outline" disabled={pending} onClick={() => review("decline")}>
-              Decline
-            </Button>
-          )}
-        </div>
-      </CardContent>
-    </Card>
+    <>
+      {status !== "enabled" && (
+        <Button size="sm" variant={waiting ? "default" : "outline"} className={waiting ? "flex-1" : undefined} disabled={pending} onClick={enable}>
+          Enable
+        </Button>
+      )}
+      {status !== "declined" && (
+        <FormAction
+          label="Decline"
+          className={waiting ? "flex-1" : undefined}
+          title={
+            <>
+              Decline {app} for <bdi>{storeName}</bdi>?
+            </>
+          }
+          description="Their Apps page shows the request as declined. You can enable it later."
+          confirmLabel="Decline"
+          destructive
+          run={() => reviewAppRequestAction({ requestId, decision: "decline" })}
+        />
+      )}
+    </>
   );
 }

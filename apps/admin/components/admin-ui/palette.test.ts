@@ -9,22 +9,8 @@ import { describe, expect, it } from "vitest";
  * and never add one.
  */
 const STILL_TO_CLEAN = [
-  "app/(dashboard)/_components/cards/metric-card.tsx",
-  "app/(dashboard)/ai-usage/ai-usage.chunks.tsx",
-  "app/(dashboard)/billing/page.tsx",
-  "app/(dashboard)/customers/[id]/customer-profile.client.tsx",
-  "app/(dashboard)/customers/[id]/customer-profile.data.tsx",
-  "app/(dashboard)/mate-questions/page.tsx",
-  "app/(dashboard)/orders/[id]/edit/order-edit.client.tsx",
   "app/(dashboard)/orders/[id]/invoice/arabic-invoice.lib.ts",
   "app/(dashboard)/orders/[id]/invoice/arabic-invoice.tsx",
-  "app/(dashboard)/orders/[id]/order-detail.client.tsx",
-  "app/(dashboard)/orders/orders.lib.ts",
-  "app/(dashboard)/roadmap/roadmap-admin.client.tsx",
-  "app/(dashboard)/settings/page.tsx",
-  "app/(dashboard)/shipping/page.tsx",
-  "app/(dashboard)/system/page.tsx",
-  "app/(dashboard)/whatsapp/page.tsx",
   "app/login/login.client.tsx",
   "components/forms/form-field.tsx",
   "components/forms/image-upload.tsx",

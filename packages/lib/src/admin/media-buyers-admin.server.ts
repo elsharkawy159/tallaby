@@ -1,4 +1,4 @@
-import { and, db, desc, eq, mediaBuyerReports, mediaBuyers, sellers, sql, users } from "@workspace/db";
+import { and, asc, db, desc, eq, mediaBuyerReports, mediaBuyers, sellers, sql, users } from "@workspace/db";
 import {
   mediaBuyerRejectReasonSchema,
   type MediaBuyerChargeModel,
@@ -38,7 +38,7 @@ export type AdminMediaBuyerRow = {
   updatedAt: string;
 };
 
-/** Profiles, newest first (pending ones are what the team acts on). */
+/** Pending profiles, the longest wait first (one sent again waits from then); any other list newest first. */
 export async function listMediaBuyersAdmin(status?: MediaBuyerStatus, q: Queryable = db): Promise<AdminMediaBuyerRow[]> {
   const rows = await q
     .select({
@@ -64,7 +64,7 @@ export async function listMediaBuyersAdmin(status?: MediaBuyerStatus, q: Queryab
     .from(mediaBuyers)
     .leftJoin(users, eq(users.id, mediaBuyers.reviewedBy))
     .where(status ? eq(mediaBuyers.status, status) : undefined)
-    .orderBy(desc(mediaBuyers.updatedAt))
+    .orderBy(status === "pending" ? asc(mediaBuyers.updatedAt) : desc(mediaBuyers.updatedAt))
     .limit(200);
   return rows.map((row) => ({
     ...row,
@@ -156,7 +156,7 @@ export type AdminMediaBuyerReportRow = {
   buyerStatus: MediaBuyerStatus;
 };
 
-/** Seller reports, newest first; open ones by default. */
+/** Open seller reports (the default), oldest first; any other list newest first. */
 export async function listMediaBuyerReports(
   status: MediaBuyerReportStatus | "all" = "open",
   q: Queryable = db,
@@ -178,7 +178,7 @@ export async function listMediaBuyerReports(
     .innerJoin(mediaBuyers, eq(mediaBuyers.userId, mediaBuyerReports.buyerUserId))
     .innerJoin(sellers, eq(sellers.id, mediaBuyerReports.sellerId))
     .where(status === "all" ? undefined : eq(mediaBuyerReports.status, status))
-    .orderBy(desc(mediaBuyerReports.createdAt))
+    .orderBy(status === "open" ? asc(mediaBuyerReports.createdAt) : desc(mediaBuyerReports.createdAt))
     .limit(200);
   return rows.map((row) => ({
     ...row,

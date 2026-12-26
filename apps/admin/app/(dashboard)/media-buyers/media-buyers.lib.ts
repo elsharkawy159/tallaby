@@ -1,5 +1,5 @@
 import { SOCIAL_PLATFORMS } from "@workspace/store-sections/social";
-import type { MediaBuyerChargeModel, MediaBuyerPlatform, MediaBuyerStatus } from "@workspace/lib/media-buyers";
+import type { MediaBuyerChargeModel, MediaBuyerPlatform } from "@workspace/lib/media-buyers";
 
 export const TABS = ["pending", "approved", "paused", "rejected", "reports"] as const;
 export type MediaBuyersTab = (typeof TABS)[number];
@@ -10,17 +10,6 @@ export const TAB_LABELS: Record<MediaBuyersTab, string> = {
   paused: "Paused",
   rejected: "Rejected",
   reports: "Reports",
-};
-
-export function parseTab(value: string | undefined): MediaBuyersTab {
-  return (TABS as readonly string[]).includes(value ?? "") ? (value as MediaBuyersTab) : "pending";
-}
-
-export const STATUS_LABELS: Record<MediaBuyerStatus, string> = {
-  pending: "Pending",
-  approved: "Approved",
-  rejected: "Rejected",
-  paused: "Paused",
 };
 
 export const CHARGE_LABELS: Record<MediaBuyerChargeModel, string> = {
@@ -42,9 +31,6 @@ export const LINK_LABELS: Record<string, string> = {
   website: "Website",
   other: "Other",
 };
-
-export const formatWhen = (iso: string) =>
-  new Intl.DateTimeFormat("en-EG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Cairo" }).format(new Date(iso));
 
 /** A link is shown as a link only when it is plain https; anything else stays text. */
 export const isHttpsLink = (value: string) => /^https:\/\//i.test(value);

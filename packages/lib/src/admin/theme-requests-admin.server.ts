@@ -1,4 +1,4 @@
-import { and, db, desc, eq, sellerNotifications, sellers, sql, stores, themeRequests, users } from "@workspace/db";
+import { and, asc, db, desc, eq, sellerNotifications, sellers, sql, stores, themeRequests, users } from "@workspace/db";
 import {
   planThemeRequestUpdate,
   themeRequestNotification,
@@ -50,6 +50,12 @@ function statusWhere(filter: ThemeRequestFilter) {
   return eq(themeRequests.status, filter);
 }
 
+/** New and in-progress requests come oldest first, new ones on top; the finished ones newest first. */
+function listOrder(filter: ThemeRequestFilter) {
+  const waiting = filter === "open" || filter === "new" || filter === "in_progress";
+  return waiting ? [sql`(${themeRequests.status} = 'new') DESC`, asc(themeRequests.createdAt)] : [desc(themeRequests.createdAt)];
+}
+
 export async function listThemeRequestsForAdmin(filter: ThemeRequestFilter, q: Queryable = db): Promise<AdminThemeRequestRow[]> {
   const rows = await q
     .select({
@@ -70,7 +76,7 @@ export async function listThemeRequestsForAdmin(filter: ThemeRequestFilter, q: Q
     .innerJoin(sellers, eq(sellers.id, themeRequests.sellerId))
     .leftJoin(stores, eq(stores.id, themeRequests.storeId))
     .where(statusWhere(filter))
-    .orderBy(desc(themeRequests.createdAt))
+    .orderBy(...listOrder(filter))
     .limit(100);
   return rows.map((row) => ({ ...row, status: row.status as ThemeRequestStatus, imageCount: Number(row.imageCount) }));
 }

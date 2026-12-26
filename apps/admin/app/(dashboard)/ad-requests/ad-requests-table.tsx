@@ -1,29 +1,18 @@
-import Link from "next/link";
-import { Badge } from "@workspace/ui/components/badge";
-import { cn } from "@workspace/ui/lib/utils";
-import { formatCurrency } from "@workspace/lib";
-import { AD_STATUS_TRANSITIONS, type AdRequestStatus } from "@workspace/lib/admin";
+import { ADMIN_DEFAULT_REASON, AD_STATUS_TRANSITIONS, type AdRequestStatus } from "@workspace/lib/admin";
 import type { AdminAdRequestRow } from "@workspace/lib/admin/server";
-import { AdminTable, type AdminTableColumn } from "../_components/admin-table/admin-table";
-import { ConfirmAction } from "@/components/admin-ui";
-import { formatAdminDate } from "../stores/stores.lib";
+import {
+  AdminTable,
+  ConfirmAction,
+  NameLink,
+  StatusBadge,
+  date,
+  isolate,
+  money,
+  statusMeta,
+  time,
+  type AdminTableColumn,
+} from "@/components/admin-ui";
 import { adStatusAction, retryAdRefundAction } from "./ad-requests.server";
-
-export const AD_STATUS_LABELS: Record<AdRequestStatus, string> = {
-  pending: "Pending",
-  approved: "Approved",
-  active: "Live",
-  completed: "Completed",
-  rejected: "Rejected",
-};
-
-const AD_STATUS_CLASSES: Record<AdRequestStatus, string> = {
-  pending: "bg-amber-100 text-amber-900 border-amber-200",
-  approved: "bg-blue-100 text-blue-900 border-blue-200",
-  active: "bg-green-100 text-green-900 border-green-200",
-  completed: "bg-gray-100 text-gray-800 border-gray-200",
-  rejected: "bg-red-100 text-red-900 border-red-200",
-};
 
 const ACTION_LABELS: Record<AdRequestStatus, string> = {
   pending: "",
@@ -43,97 +32,123 @@ export function AdRequestsTable({ rows, showSeller = true }: { rows: AdminAdRequ
     { id: "payment", header: "Payment", sortable: true },
     { id: "status", header: "Status", sortable: true },
     { id: "createdAt", header: "Requested", sortable: true, descFirst: true },
-    { id: "actions", header: "Actions", align: "end" },
+    // In view while a narrow screen scrolls the rest.
+    { id: "actions", header: "Actions", align: "end", className: "sm:sticky sm:right-0 sm:bg-card" },
   ];
   return (
     <AdminTable
       columns={columns}
       emptyMessage="No ad requests."
-      rows={rows.map((row) => {
-        const wallet = row.paymentMethod === "wallet";
-        return {
-          id: row.id,
-          className: "align-top",
-          sortValues: {
-            seller: row.sellerName,
-            product: row.productName,
-            package: row.packageKey,
-            amount: Number(row.amount),
-            payment: wallet ? "Store wallet" : "Vodafone Cash",
-            status: AD_STATUS_LABELS[row.status],
-            createdAt: row.createdAt,
-          },
-          cells: {
-            seller: (
-              <Link href={`/sellers/${row.sellerId}`} className="hover:underline">
-                {row.sellerName ?? "Seller"}
-              </Link>
-            ),
-            product: (
-              <Link href={`/products/${row.productId}`} className="block max-w-56 text-sm hover:underline">
-                {row.productName ?? "Product"}
-              </Link>
-            ),
-            package: <span className="text-sm">{row.packageKey}</span>,
-            amount: <span className="tabular-nums">{formatCurrency(Number(row.amount))}</span>,
-            payment: (
-              <div className="text-sm">
-                {wallet ? "Store wallet" : "Vodafone Cash"}
-                {!wallet && (
-                  <div className="text-xs text-muted-foreground" dir="ltr">
-                    {row.payerPhone}
-                    {row.transferReference ? ` · ${row.transferReference}` : ""}
-                  </div>
-                )}
-                {wallet && row.status === "rejected" && (
-                  <div className={cn("text-xs", row.refunded ? "text-muted-foreground" : "text-destructive")}>
-                    {row.refunded ? "Refunded" : "Not refunded"}
-                  </div>
-                )}
-              </div>
-            ),
-            status: (
-              <>
-                <Badge variant="outline" className={cn("font-normal", AD_STATUS_CLASSES[row.status])}>
-                  {AD_STATUS_LABELS[row.status]}
-                </Badge>
-                {row.adminNotes && <p className="mt-1 max-w-56 text-xs text-muted-foreground">{row.adminNotes}</p>}
-              </>
-            ),
-            createdAt: <span className="whitespace-nowrap text-xs text-muted-foreground">{formatAdminDate(row.createdAt)}</span>,
-            actions: (
-              <div className="flex flex-wrap justify-end gap-2">
-                {AD_STATUS_TRANSITIONS[row.status].map((next) => (
-                  <ConfirmAction
-                    key={next}
-                    label={ACTION_LABELS[next]}
-                    title={`${ACTION_LABELS[next]} this request?`}
-                    description={
-                      next === "rejected" && wallet
-                        ? "The seller paid from the store wallet. Rejecting refunds the amount to it automatically."
-                        : "The note is saved on the request and in the audit log."
-                    }
-                    confirmLabel={ACTION_LABELS[next]}
-                    destructive={next === "rejected"}
-                    variant={next === "rejected" ? "outline" : "default"}
-                    payload={{ requestId: row.id, status: next }}
-                    action={adStatusAction}
-                  />
-                ))}
-                {wallet && row.status === "rejected" && !row.refunded && (
-                  <ConfirmAction
-                    label="Retry refund"
-                    title="Retry refund"
-                    reasonRequired={false}
-                    payload={{ requestId: row.id }}
-                    action={retryAdRefundAction}
-                  />
-                )}
-              </div>
-            ),
-          },
-        };
-      })}
+      rows={rows.map((row) => ({
+        id: row.id,
+        sortValues: {
+          seller: row.sellerName,
+          product: row.productName,
+          package: row.packageKey,
+          amount: Number(row.amount),
+          payment: paymentLabel(row),
+          status: statusMeta("ad", row.status).label,
+          createdAt: row.createdAt,
+        },
+        cells: cells(row),
+      }))}
+    />
+  );
+}
+
+const byWallet = (row: AdminAdRequestRow) => row.paymentMethod === "wallet";
+const paymentLabel = (row: AdminAdRequestRow) => (byWallet(row) ? "Store wallet" : "Vodafone Cash");
+
+function cells(row: AdminAdRequestRow) {
+  const wallet = byWallet(row);
+  return {
+    seller: (
+      <div className="min-w-0 sm:max-w-[150px]">
+        <NameLink href={`/sellers/${row.sellerId}`} name={row.sellerName ?? "Seller"} className="font-medium" />
+      </div>
+    ),
+    product: (
+      <div className="min-w-0 sm:max-w-[160px]">
+        <NameLink href={`/products/${row.productId}`} name={row.productName ?? "Product"} />
+      </div>
+    ),
+    package: row.packageKey,
+    amount: money(row.amount),
+    payment: (
+      <>
+        {paymentLabel(row)}
+        {!wallet && (
+          <span className="block text-xs whitespace-normal text-muted-foreground [overflow-wrap:anywhere]" dir="ltr">
+            {row.payerPhone}
+            {row.transferReference ? ` · ${row.transferReference}` : ""}
+          </span>
+        )}
+        {wallet && row.status === "rejected" && (
+          <span className={row.refunded ? "block text-xs text-muted-foreground" : "block text-xs text-destructive-foreground"}>
+            {row.refunded ? "Refunded" : "Not refunded"}
+          </span>
+        )}
+      </>
+    ),
+    status: (
+      <>
+        <StatusBadge kind="ad" status={row.status} />
+        {row.adminNotes && row.adminNotes !== ADMIN_DEFAULT_REASON && (
+          <span dir="auto" className="mt-1 block text-left text-xs whitespace-normal text-muted-foreground sm:max-w-[220px]">
+            {row.adminNotes}
+          </span>
+        )}
+      </>
+    ),
+    createdAt: (
+      <span className="whitespace-nowrap">
+        {date(row.createdAt)}
+        <span className="block text-xs text-muted-foreground">{time(row.createdAt)}</span>
+      </span>
+    ),
+    actions: (
+      <div className="flex justify-end gap-2">
+        {AD_STATUS_TRANSITIONS[row.status].map((next) => (
+          <NextStep key={next} row={row} next={next} />
+        ))}
+        {wallet && row.status === "rejected" && !row.refunded && (
+          <ConfirmAction
+            label="Retry refund"
+            title={`Refund ${money(row.amount)}?`}
+            description={`${money(row.amount)} goes back to the store wallet of ${sellerOf(row)}. If it was already refunded, nothing happens.`}
+            confirmLabel="Refund"
+            confirm
+            reasonRequired={false}
+            payload={{ requestId: row.id }}
+            action={retryAdRefundAction}
+          />
+        )}
+      </div>
+    ),
+  };
+}
+
+const sellerOf = (row: AdminAdRequestRow) => (row.sellerName ? isolate(row.sellerName) : "the seller");
+
+/** One move along the status flow. Rejecting asks first, and says what happens to the money. */
+function NextStep({ row, next }: { row: AdminAdRequestRow; next: AdRequestStatus }) {
+  const label = ACTION_LABELS[next];
+  const payload = { requestId: row.id, status: next };
+  if (next !== "rejected") return <ConfirmAction label={label} title={label} payload={payload} action={adStatusAction} />;
+  return (
+    <ConfirmAction
+      label={label}
+      title={`Reject this ${money(row.amount)} campaign?`}
+      description={
+        byWallet(row)
+          ? `${sellerOf(row)} paid from the store wallet: ${money(row.amount)} goes back to it automatically.`
+          : `${sellerOf(row)} paid ${money(row.amount)} by Vodafone Cash. Nothing is refunded automatically: send it back yourself.`
+      }
+      confirmLabel="Reject"
+      destructive
+      confirm
+      payload={payload}
+      action={adStatusAction}
     />
   );
 }

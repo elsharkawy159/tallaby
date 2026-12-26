@@ -1,126 +1,96 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@workspace/ui/components/button";
-import { Textarea } from "@workspace/ui/components/textarea";
 import { MEDIA_BUYER_REASON_MAX, type MediaBuyerStatus } from "@workspace/lib/media-buyers";
+import { FormAction } from "@/components/admin-ui";
 import { resolveMediaBuyerReportAction, setMediaBuyerStatusAction } from "./media-buyers.server";
 
-/** Approve, Reject (reason required) and Pause for one profile. */
-export function MediaBuyerActions({ userId, status }: { userId: string; status: MediaBuyerStatus }) {
+function useRun() {
   const router = useRouter();
-  const [rejecting, setRejecting] = useState(false);
-  const [reason, setReason] = useState("");
   const [pending, startTransition] = useTransition();
-
-  const run = (next: "approved" | "rejected" | "paused", why?: string) =>
+  const run = (action: () => ReturnType<typeof setMediaBuyerStatusAction>) =>
     startTransition(async () => {
-      const result = await setMediaBuyerStatusAction({ userId, status: next, reason: why ?? null });
+      const result = await action();
       if (result.success) {
         toast.success(result.message);
-        setRejecting(false);
-        setReason("");
         router.refresh();
       } else {
         toast.error(result.error);
       }
     });
+  return { pending, run };
+}
 
+/** Takes an approved profile off the directory; the buyer is not emailed. */
+function PauseAction({ userId, name, label }: { userId: string; name: string; label: string }) {
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">
-        {status !== "approved" ? (
-          <Button size="sm" disabled={pending} onClick={() => run("approved")}>
-            Approve
-          </Button>
-        ) : null}
-        {status !== "rejected" ? (
-          <Button size="sm" variant="outline" disabled={pending} onClick={() => setRejecting((value) => !value)}>
-            Reject
-          </Button>
-        ) : null}
-        {status === "approved" ? (
-          <Button size="sm" variant="outline" disabled={pending} onClick={() => run("paused")}>
-            Pause
-          </Button>
-        ) : null}
-      </div>
-      {rejecting ? (
-        <div className="space-y-2">
-          <Textarea
-            rows={3}
-            dir="auto"
-            maxLength={MEDIA_BUYER_REASON_MAX}
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-            placeholder="Reason (the buyer gets it by email)"
-            aria-label="Reason for rejecting"
-          />
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-muted-foreground">
-              {reason.length}/{MEDIA_BUYER_REASON_MAX}
-            </span>
-            <Button size="sm" variant="destructive" disabled={pending || reason.trim().length === 0} onClick={() => run("rejected", reason.trim())}>
-              {pending ? "Saving…" : "Reject and email"}
-            </Button>
-          </div>
-        </div>
-      ) : null}
-    </div>
+    <FormAction
+      label={label}
+      title={
+        <>
+          Pause <bdi>{name}</bdi>?
+        </>
+      }
+      description="The profile leaves the directory on tallaby.com until you approve it again. The buyer isn't emailed."
+      confirmLabel="Pause"
+      destructive
+      run={() => setMediaBuyerStatusAction({ userId, status: "paused" })}
+    />
   );
 }
 
-/** Resolve a report, and pause its buyer from the same row. */
+/** Approve, Reject (the buyer gets the reason by email) and Pause for one profile. */
+export function MediaBuyerActions({ userId, name, status }: { userId: string; name: string; status: MediaBuyerStatus }) {
+  const { pending, run } = useRun();
+  return (
+    <>
+      {status !== "approved" && (
+        <Button size="sm" disabled={pending} onClick={() => run(() => setMediaBuyerStatusAction({ userId, status: "approved" }))}>
+          Approve
+        </Button>
+      )}
+      {status !== "rejected" && (
+        <FormAction
+          label="Reject"
+          title={
+            <>
+              Reject <bdi>{name}</bdi>?
+            </>
+          }
+          description="The profile isn't shown on tallaby.com. The buyer gets your reason by email and can send the profile again."
+          fields={[{ name: "reason", label: "Reason", multiline: true, min: 1, max: MEDIA_BUYER_REASON_MAX, placeholder: "What to fix before sending it again" }]}
+          confirmLabel="Reject and email"
+          destructive
+          run={(values) => setMediaBuyerStatusAction({ userId, status: "rejected", reason: values.reason })}
+        />
+      )}
+      {status === "approved" && <PauseAction userId={userId} name={name} label="Pause" />}
+    </>
+  );
+}
+
+/** Resolve a report, and pause its buyer from the same card. */
 export function MediaBuyerReportActions({
   reportId,
   buyerUserId,
+  buyerName,
   buyerStatus,
-  open,
 }: {
   reportId: string;
   buyerUserId: string;
+  buyerName: string;
   buyerStatus: MediaBuyerStatus;
-  open: boolean;
 }) {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
-
-  const pause = () =>
-    startTransition(async () => {
-      const result = await setMediaBuyerStatusAction({ userId: buyerUserId, status: "paused" });
-      if (result.success) {
-        toast.success(result.message);
-        router.refresh();
-      } else {
-        toast.error(result.error);
-      }
-    });
-
-  const resolve = () =>
-    startTransition(async () => {
-      const result = await resolveMediaBuyerReportAction({ reportId });
-      if (result.success) {
-        toast.success(result.message);
-        router.refresh();
-      } else {
-        toast.error(result.error);
-      }
-    });
-
+  const { pending, run } = useRun();
   return (
-    <div className="flex flex-wrap gap-2">
-      {open ? (
-        <Button size="sm" disabled={pending} onClick={resolve}>
-          Resolve
-        </Button>
-      ) : null}
-      {buyerStatus === "approved" ? (
-        <Button size="sm" variant="outline" disabled={pending} onClick={pause}>
-          Pause this buyer
-        </Button>
-      ) : null}
-    </div>
+    <>
+      <Button size="sm" disabled={pending} onClick={() => run(() => resolveMediaBuyerReportAction({ reportId }))}>
+        Resolve
+      </Button>
+      {buyerStatus === "approved" && <PauseAction userId={buyerUserId} name={buyerName} label="Pause this buyer" />}
+    </>
   );
 }

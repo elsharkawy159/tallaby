@@ -75,7 +75,7 @@ jobs:
         run: pnpm --filter @workspace/db exec vitest run src/outbox src/drizzle
 
       - name: Order follow-up work
-        run: pnpm --filter @workspace/lib exec vitest run src/orders/follow-ups
+        run: pnpm --filter @workspace/lib exec vitest run src/orders/follow-ups src/admin/review-queues
 
       - name: Backend and worker
         run: pnpm --filter backend test

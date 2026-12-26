@@ -1,5 +1,7 @@
 // Read-only, for the Server Component pages; deliberately not "use server".
+import { connection } from "next/server";
 import { logServerError } from "@workspace/db/log";
+import { listAdminAuditForAdmin } from "@workspace/lib/admin/server";
 import {
   getTallabyPayAdminOverview,
   getTallabyPayQueueCounts,
@@ -25,6 +27,8 @@ type Loaded<T> = { data: T; error: null } | { data: null; error: "forbidden" | "
 type Permission = Parameters<typeof validateAdminAccess>[0];
 
 async function load<T>(label: string, read: () => Promise<T>, permission: Permission = "canManageUsers"): Promise<Loaded<T>> {
+  // A prefetch stops here: a session check cut short there would read as "forbidden".
+  await connection();
   try {
     await validateAdminAccess(permission);
   } catch {
@@ -44,13 +48,9 @@ export const loadTallabyPayOverview = (range: Parameters<typeof getTallabyPayAdm
 export const loadTallabyPaySales = (args: Parameters<typeof listTallabyPayAdminSales>[0]) =>
   load("sales", () => listTallabyPayAdminSales(args));
 
-export const loadTallabyPayPayouts = (historyPage: number) =>
-  load("payouts", async () => {
-    // One after another: the serverless DB pool is small.
-    const queue = await listTallabyPayPayoutQueue();
-    const history = await listTallabyPayPayoutHistory(historyPage);
-    return { queue, history };
-  });
+export const loadTallabyPayPayoutQueue = () => load("payout queue", () => listTallabyPayPayoutQueue());
+
+export const loadTallabyPayPayoutHistory = (page: number) => load("payout history", () => listTallabyPayPayoutHistory(page));
 
 export const loadTallabyPayRefunds = () => load("refunds", () => getTallabyPayRefundQueue());
 
@@ -59,6 +59,17 @@ export const loadTallabyPayKyc = (view: "submitted" | "reviewed") => load("kyc",
 export const loadTallabyPayWallets = (args: Parameters<typeof listTallabyPayAdminWallets>[0]) =>
   load("wallets", () => listTallabyPayAdminWallets(args));
 
-export const loadTallabyPaySettings = () => load("settings", () => getTallabyPaySettings(), "canManageSettings");
+/** The settings and who last changed them (the audit log). */
+export const loadTallabyPaySettings = () =>
+  load(
+    "settings",
+    async () => {
+      const settings = await getTallabyPaySettings();
+      const { rows } = await listAdminAuditForAdmin({ action: "tallaby_pay_settings_updated", sellerId: null, scope: null, q: null, page: 1 });
+      const last = rows[0];
+      return { settings, lastChange: last ? { at: last.createdAt, by: last.actorName } : null };
+    },
+    "canManageSettings",
+  );
 
 export const loadTallabyPayQueueCounts = () => load("queue counts", () => getTallabyPayQueueCounts());

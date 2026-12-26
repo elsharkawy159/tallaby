@@ -2,47 +2,67 @@
  * Admin › Tallaby Pay display helpers (ROADMAP.md F-100g). Pure: used by the
  * server pages and the client dialogs. Admin copy is English only.
  */
-import type { TallabyPayDestination, TallabyPayKycStatus, TallabyPayPayoutStatus } from "@workspace/lib/tallaby-pay";
+import { ADMIN_DEFAULT_REASON } from "@workspace/lib/admin";
+import type { TallabyPayDestination } from "@workspace/lib/tallaby-pay";
+import type { UrlTab } from "@/components/admin-ui/url-tabs";
+import type { PillTone } from "@/components/admin-ui/status";
+import type { DataTableFilter } from "../_components/data-table/data-table.types";
 
-const EGP = new Intl.NumberFormat("en-EG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export interface PayQueueCounts {
+  openPayouts: number;
+  refunds: number;
+  kyc: number;
+}
 
-/** "EGP 1,250.00", "-EGP 30.00". Display only: the amount stays the row's numeric text everywhere else. */
-export function egpAmount(value: string | number | null | undefined): string {
-  const n = Number(value ?? 0);
-  if (!Number.isFinite(n)) return "EGP —";
-  return `${n < 0 ? "-" : ""}EGP ${EGP.format(Math.abs(n))}`;
+const TABS: { href: string; label: string; count?: keyof PayQueueCounts }[] = [
+  { href: "/tallaby-pay", label: "Overview" },
+  { href: "/tallaby-pay/sales", label: "Sales" },
+  { href: "/tallaby-pay/payouts", label: "Withdrawals", count: "openPayouts" },
+  { href: "/tallaby-pay/refunds", label: "Refunds", count: "refunds" },
+  { href: "/tallaby-pay/kyc", label: "Identity checks", count: "kyc" },
+  { href: "/tallaby-pay/wallets", label: "Wallets" },
+  { href: "/tallaby-pay/settings", label: "Settings" },
+];
+
+/** The pages of the section as tabs. No counts (loading, or they failed) means no badges. */
+export function payTabs(counts: PayQueueCounts | null): UrlTab[] {
+  return TABS.map(({ href, label, count }) => ({ key: href, href, label, count: count && counts ? counts[count] : 0 }));
+}
+
+/** The tab of an address: the page itself or one under it. */
+export function payTab(pathname: string): string {
+  return TABS.find(({ href }) => href !== "/tallaby-pay" && (pathname === href || pathname.startsWith(`${href}/`)))?.href ?? "/tallaby-pay";
+}
+
+/** `?from=` and `?to=`, the Cairo days a payment was made. */
+export const PAID_RANGE_FILTER: DataTableFilter = { id: "paid", title: "Dates", type: "dateRange", params: ["from", "to"] };
+
+export const PAYOUT_VIEWS = ["waiting", "history"] as const;
+export type PayoutView = (typeof PAYOUT_VIEWS)[number];
+
+/**
+ * Withdrawals: waiting ones, or `?view=history`. `?page=` has always paged the
+ * history, so an old link with a page and no view still opens it.
+ */
+export function payoutView(params: { view?: unknown; page?: unknown }): PayoutView {
+  if (params.view === "history") return "history";
+  return params.view === undefined && Number(params.page) > 1 ? "history" : "waiting";
+}
+
+/** The admin's own words about a decision; the audit log's placeholder says nothing, so it is left out. */
+export function writtenReason(reason: string | null | undefined): string | null {
+  const text = reason?.trim();
+  return text && text !== ADMIN_DEFAULT_REASON ? text : null;
 }
 
 export function isNegativeAmount(value: string | null | undefined): boolean {
   return Number(value ?? 0) < 0;
 }
 
-/** Cairo date and time, or "—". */
-export function cairoTime(iso: string | null | undefined): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat("en-EG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Cairo" }).format(d);
-}
-
 /** "3%" or "2.75%" from basis points. */
 export function bpsPercent(bps: number): string {
   return `${Number((bps / 100).toFixed(2))}%`;
 }
-
-export const PAYOUT_STATUS_LABEL: Record<TallabyPayPayoutStatus, string> = {
-  requested: "Waiting",
-  paid: "Paid",
-  rejected: "Rejected",
-  cancelled: "Cancelled by seller",
-  reversed: "Reversed",
-};
-
-export const KYC_STATUS_LABEL: Record<TallabyPayKycStatus, string> = {
-  submitted: "To review",
-  verified: "Verified",
-  rejected: "Rejected",
-};
 
 const WALLET_PROVIDER_LABEL: Record<string, string> = {
   vodafone_cash: "Vodafone Cash",
@@ -79,9 +99,9 @@ export function destinationLines(d: TallabyPayDestination): { label: string; val
 /** How a sale reads in the Admin list. */
 export function saleStatusLabel(s: { status: "pending" | "available" | "refunded"; refundState: string | null; orderStatus: string | null }): {
   label: string;
-  tone: "neutral" | "success" | "warning" | "danger";
+  tone: PillTone;
 } {
-  if (s.status === "refunded") return { label: "Refunded", tone: "danger" };
+  if (s.status === "refunded") return { label: "Refunded", tone: "neutral" };
   if (s.status === "available") return { label: "Available", tone: "success" };
   if (s.refundState === "requested") return { label: "Refund requested", tone: "warning" };
   if (s.refundState === "declined") return { label: "Pending (refund declined)", tone: "neutral" };
@@ -95,14 +115,7 @@ export function refundReasonLabel(reason: string | null): string {
   return reason?.trim() || "Seller asked for a refund";
 }
 
-/** A query string from the current filters, leaving out empty values; `page` 1 is left out too. */
-export function filterHref(base: string, params: Record<string, string | number | null | undefined>): string {
-  const q = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    if (value === null || value === undefined || value === "") continue;
-    if (key === "page" && Number(value) <= 1) continue;
-    q.set(key, String(value));
-  }
-  const s = q.toString();
-  return s ? `${base}?${s}` : base;
+/** "#1042", or the start of the id for an order with no number. */
+export function orderLabel(orderId: string, orderNumber: string | null): string {
+  return `#${orderNumber ?? orderId.slice(0, 8)}`;
 }

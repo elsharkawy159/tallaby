@@ -1,74 +1,89 @@
 "use client";
 
-import { ActionButton } from "../tallaby-pay.client";
+import { ADMIN_DEFAULT_REASON } from "@workspace/lib/admin";
+import { FormAction, money, type FormActionField } from "@/components/admin-ui";
 import {
   declineTallabyPayRefundAction,
   markTallabyPayDuplicateRefundedAction,
   refundTallabyPaySaleAction,
 } from "../tallaby-pay.server";
 
-const FIELDS = [
-  { name: "reason", label: "Reason", multiline: true, placeholder: "For example: the seller cancelled before shipping" },
-  { name: "reference", label: "EasyKash refund reference", optional: true, min: 0 },
+const REFERENCE: FormActionField[] = [
+  { name: "reference", label: "EasyKash refund reference", optional: true, placeholder: "From Tallaby's EasyKash account" },
 ];
 
+const Store = ({ children }: { children: string }) => <bdi className="font-medium text-foreground">{children}</bdi>;
+
+interface RefundProps {
+  amount: string;
+  /** "#1042" */
+  order: string;
+  storeName: string;
+}
+
 /** Record a refund made in Tallaby's EasyKash account for a sale that was never delivered (F-100d action). */
-export function RefundSaleAction({ saleId, amount, disabled }: { saleId: string; amount: string; disabled?: boolean }) {
+export function RefundSaleAction({ saleId, amount, order, storeName }: RefundProps & { saleId: string }) {
   return (
-    <ActionButton
+    <FormAction
       label="Mark refunded"
       variant="default"
-      disabled={disabled}
-      title={`Record a ${amount} refund?`}
+      className="flex-1"
+      title={`Record a ${money(amount)} refund?`}
       description={
-        <p>
-          First refund {amount} to the customer in Tallaby&apos;s EasyKash account. This takes the sale&apos;s net out of the
-          store&apos;s pending earnings, its fee out of the Fees box, and marks the order&apos;s payment refunded.
-        </p>
+        <>
+          First refund {money(amount)} to the customer of order {order} in Tallaby&apos;s EasyKash account. This takes the sale&apos;s net
+          out of the pending earnings of <Store>{storeName}</Store>, its fee out of the Fees box, and marks the order&apos;s payment
+          refunded.
+        </>
       }
-      fields={FIELDS}
-      confirm="Mark refunded"
-      run={(v) => refundTallabyPaySaleAction({ saleId, reason: v.reason ?? "", reference: v.reference || undefined })}
+      fields={REFERENCE}
+      confirmLabel="Mark refunded"
+      run={(values) =>
+        refundTallabyPaySaleAction({ saleId, reason: ADMIN_DEFAULT_REASON, reference: values.reference || undefined })
+      }
     />
   );
 }
 
 /** A second payment for an order already paid: the money never reached the seller. */
-export function RefundDuplicateAction({ paymentId, amount }: { paymentId: string; amount: string }) {
+export function RefundDuplicateAction({ paymentId, amount, order, storeName }: RefundProps & { paymentId: string }) {
   return (
-    <ActionButton
+    <FormAction
       label="Mark refunded"
       variant="default"
-      title={`Record a ${amount} refund?`}
+      className="flex-1"
+      title={`Record a ${money(amount)} refund?`}
       description={
-        <p>
-          First refund this second payment ({amount}) to the customer in Tallaby&apos;s EasyKash account. No store earnings
-          change: this money was never credited.
-        </p>
+        <>
+          First refund this second payment ({money(amount)}) to the customer of order {order} in Tallaby&apos;s EasyKash account. The
+          earnings of <Store>{storeName}</Store> don&apos;t change: this money was never credited.
+        </>
       }
-      fields={FIELDS}
-      confirm="Mark refunded"
-      run={(v) => markTallabyPayDuplicateRefundedAction({ paymentId, reason: v.reason ?? "", reference: v.reference || undefined })}
+      fields={REFERENCE}
+      confirmLabel="Mark refunded"
+      run={(values) =>
+        markTallabyPayDuplicateRefundedAction({ paymentId, reason: ADMIN_DEFAULT_REASON, reference: values.reference || undefined })
+      }
     />
   );
 }
 
 /** Turn down a seller's refund request: nothing is refunded and the sale releases on delivery. */
-export function DeclineRefundAction({ saleId }: { saleId: string }) {
+export function DeclineRefundAction({ saleId, amount, order, storeName }: RefundProps & { saleId: string }) {
   return (
-    <ActionButton
+    <FormAction
       label="Decline"
-      title="Decline this refund request?"
+      className="flex-1"
+      title={`Decline this ${money(amount)} refund?`}
       description={
-        <p>
-          Nothing is refunded. The money stays in the store&apos;s pending earnings and becomes available when the order is
-          delivered, right away if it already was. The seller is notified.
-        </p>
+        <>
+          Nothing is refunded to the customer of order {order}. The money stays in the pending earnings of <Store>{storeName}</Store> and
+          becomes available when the order is delivered, right away if it already was. The seller is notified.
+        </>
       }
-      fields={[{ name: "reason", label: "Reason", multiline: true, placeholder: "For example: the customer received the order" }]}
-      confirm="Decline"
+      confirmLabel="Decline"
       destructive
-      run={(v) => declineTallabyPayRefundAction({ saleId, reason: v.reason ?? "" })}
+      run={() => declineTallabyPayRefundAction({ saleId, reason: ADMIN_DEFAULT_REASON })}
     />
   );
 }

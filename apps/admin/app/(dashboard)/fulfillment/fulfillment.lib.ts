@@ -24,17 +24,8 @@ export const STATUS_LABELS: Record<FulfillmentServiceStatus, string> = {
   rejected: "Rejected",
 };
 
-export const STATUS_CLASSES: Record<FulfillmentServiceStatus, string> = {
-  requested: "bg-amber-100 text-amber-900 border-amber-200",
-  under_review: "bg-blue-100 text-blue-900 border-blue-200",
-  awaiting_agreement: "bg-violet-100 text-violet-900 border-violet-200",
-  active: "bg-green-100 text-green-900 border-green-200",
-  paused: "bg-gray-100 text-gray-800 border-gray-200",
-  rejected: "bg-red-100 text-red-900 border-red-200",
-};
-
 export const REVIEW_LABELS: Record<FulfillmentReviewStatus, string> = {
-  pending_contact: "Needs contact",
+  pending_contact: "To contact",
   contacted: "Contacted",
   configured: "Configured",
 };
@@ -79,17 +70,6 @@ export function describeChoice(
   if (provider === "seller") return "Seller";
   const plan = planId ? plansById.get(planId) : undefined;
   return plan ? `Tallaby — ${plan.nameEn}` : "Tallaby";
-}
-
-export function formatDateTime(value: string | null | undefined): string {
-  if (!value) return "—";
-  return new Date(value).toLocaleString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 }
 
 /** Billing periods an agreement rate can be charged per. */

@@ -1,32 +1,41 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Badge } from "@workspace/ui/components/badge";
-import { Button } from "@workspace/ui/components/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@workspace/ui/components/card";
-import { Input } from "@workspace/ui/components/input";
-import { Skeleton } from "@workspace/ui/components/skeleton";
-import { cn } from "@workspace/ui/lib/utils";
+import { pageCount } from "@workspace/lib/admin";
 import {
+  FULFILLMENT_QUEUE_STATES,
   FULFILLMENT_REVIEW_STATUSES,
   FULFILLMENT_SERVICE_TYPES,
-  formatAge,
   fulfillmentQueueQuery,
   parseFulfillmentQueueFilters,
   serviceChips,
   type FulfillmentQueueFilters,
+  type FulfillmentQueueState,
 } from "@workspace/lib/fulfillment";
-import { AdminPager } from "../_components/admin-pager";
-import { AdminTable, type AdminTableColumn } from "../_components/admin-table/admin-table";
-import { getFulfillmentSellerQueue } from "./fulfillment.data";
+import type { FulfillmentQueueRow } from "@workspace/lib/fulfillment/server";
+import { Button } from "@workspace/ui/components/button";
 import {
-  MODEL_LABELS,
-  REVIEW_LABELS,
-  SERVICE_LABELS,
-  STATUS_CLASSES,
-  STATUS_LABELS,
-  formatDateTime,
-} from "./fulfillment.lib";
-import { pageMetadata } from "../_components/layout/sidebar.config";
+  AdminPage,
+  AdminTable,
+  FilterBar,
+  LoadError,
+  NameLink,
+  PageSkeleton,
+  Panel,
+  PanelBody,
+  PanelHeader,
+  Pill,
+  UrlTabs,
+  ago,
+  dateTime,
+  number,
+  statusMeta,
+  type AdminTableColumn,
+  type DataTableFilter,
+} from "@/components/admin-ui";
+import { AdminPager } from "../_components/admin-pager";
+import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
+import { getFulfillmentSellerQueue } from "./fulfillment.data";
+import { MODEL_LABELS, REVIEW_LABELS, SERVICE_LABELS, STATUS_LABELS } from "./fulfillment.lib";
 
 export const metadata = pageMetadata("/fulfillment");
 export const instant = true;
@@ -35,201 +44,150 @@ interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-const QUEUE_COLUMNS: AdminTableColumn[] = [
-  { id: "seller", header: "Seller", sortable: true },
-  { id: "setup", header: "Setup", sortable: true },
-  { id: "services", header: "Services" },
-  { id: "openCount", header: "Open", sortable: true, descFirst: true, align: "end" },
-  // Oldest first: an earlier date is the longer wait.
-  { id: "oldestOpenAt", header: "Oldest open", sortable: true },
-  { id: "updatedAt", header: "Updated", sortable: true, descFirst: true },
+const STATE_LABELS: Record<FulfillmentQueueState, string> = { open: "Open requests", active: "Active services", all: "All sellers" };
+
+const FILTERS: DataTableFilter[] = [
+  {
+    id: "service",
+    title: "Service",
+    type: "select",
+    options: FULFILLMENT_SERVICE_TYPES.map((value) => ({ value, label: SERVICE_LABELS[value] })),
+  },
+  {
+    id: "review",
+    title: "Contact",
+    type: "select",
+    options: FULFILLMENT_REVIEW_STATUSES.map((value) => ({ value, label: REVIEW_LABELS[value] })),
+  },
 ];
 
-const STATE_LABELS = { open: "Open requests", active: "Active services", all: "All sellers" } as const;
-
-/** One row per seller (docs/admin-saas.md §3.1); the services open on the detail page. */
+/** One row per seller, the longest wait first (docs/admin-saas.md §3.1); the services open on the detail page. */
 export default function FulfillmentQueuePage({ searchParams }: PageProps) {
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Fulfillment</h1>
-          <p className="text-sm text-muted-foreground">
-            One row per seller. Open a seller to review storage, packaging, delivery, customer
-            service and returns together. Nothing changes for their orders until a service is
-            activated.
-          </p>
-        </div>
+    <AdminPage
+      title={menuPage("/fulfillment").title}
+      description="One row per seller. Open a seller to review storage, packaging, delivery, customer service and returns together. Nothing changes for their orders until a service is activated."
+      actions={
         <Button asChild variant="outline">
           <Link href="/fulfillment/plans">Manage plans</Link>
         </Button>
-      </div>
-
-      <Suspense fallback={<QueueSkeleton />}>
+      }
+    >
+      <Suspense fallback={<PageSkeleton />}>
         <FulfillmentQueueContent searchParams={searchParams} />
       </Suspense>
-    </div>
+    </AdminPage>
   );
 }
 
-/** The filters and the queue: both read the query string. */
+/** URL params: `state` (active | all), `service`, `review`, `q`, `page`. */
 async function FulfillmentQueueContent({ searchParams }: PageProps) {
   const filters = parseFulfillmentQueueFilters(await searchParams);
-  const href = (next: Partial<FulfillmentQueueFilters>) =>
-    `/fulfillment${fulfillmentQueueQuery({ ...filters, page: 1, ...next })}`;
-
   return (
     <>
-      <div className="space-y-3">
-        <div className="flex flex-wrap gap-2">
-          {(Object.keys(STATE_LABELS) as (keyof typeof STATE_LABELS)[]).map((state) => (
-            <FilterChip key={state} href={href({ state })} active={filters.state === state} label={STATE_LABELS[state]} />
-          ))}
-          <span className="mx-1 w-px bg-border" />
-          <FilterChip href={href({ service: null })} active={!filters.service} label="All services" />
-          {FULFILLMENT_SERVICE_TYPES.map((type) => (
-            <FilterChip
-              key={type}
-              href={href({ service: type })}
-              active={filters.service === type}
-              label={SERVICE_LABELS[type]}
-            />
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <FilterChip href={href({ review: null })} active={!filters.review} label="Any contact status" />
-          {FULFILLMENT_REVIEW_STATUSES.map((review) => (
-            <FilterChip key={review} href={href({ review })} active={filters.review === review} label={REVIEW_LABELS[review]} />
-          ))}
-          <form action="/fulfillment" className="ml-auto flex gap-2">
-            {filters.state !== "open" && <input type="hidden" name="state" value={filters.state} />}
-            {filters.service && <input type="hidden" name="service" value={filters.service} />}
-            {filters.review && <input type="hidden" name="review" value={filters.review} />}
-            <Input name="q" defaultValue={filters.q ?? ""} placeholder="Seller, phone or email" className="h-8 w-56" />
-            <Button type="submit" size="sm" variant="outline">
-              Search
-            </Button>
-          </form>
-        </div>
-      </div>
-
-      <Suspense key={JSON.stringify(filters)} fallback={<QueueSkeleton />}>
+      <UrlTabs
+        baseHref="/fulfillment"
+        param="state"
+        active={filters.state}
+        keep={{ service: filters.service, review: filters.review, q: filters.q }}
+        tabs={FULFILLMENT_QUEUE_STATES.map((key) => ({ key, label: STATE_LABELS[key] }))}
+      />
+      <FilterBar search={{ param: "q", placeholder: "Seller, phone or email" }} filters={FILTERS} />
+      <Suspense key={JSON.stringify(filters)} fallback={<PageSkeleton />}>
         <QueueTable filters={filters} />
       </Suspense>
     </>
   );
 }
 
+const COLUMNS: AdminTableColumn[] = [
+  { id: "seller", header: "Seller", sortable: true },
+  { id: "setup", header: "Setup", sortable: true },
+  { id: "services", header: "Services" },
+  { id: "openCount", header: "Open", sortable: true, descFirst: true, align: "end" },
+  // Oldest first: an earlier date is the longer wait.
+  { id: "oldestOpenAt", header: "Oldest request", sortable: true },
+  { id: "updatedAt", header: "Updated", sortable: true, descFirst: true },
+  { id: "open", header: "", align: "end" },
+];
+
 async function QueueTable({ filters }: { filters: FulfillmentQueueFilters }) {
   const { rows, total, pageSize, failed } = await getFulfillmentSellerQueue(filters);
-  const detailQuery = fulfillmentQueueQuery({ ...filters, page: 1 });
-  const pages = Math.max(1, Math.ceil(total / pageSize));
-
+  if (failed) return <LoadError message="The fulfillment queue could not be loaded." />;
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">
-          {total.toLocaleString()} {total === 1 ? "seller" : "sellers"}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        {failed ? (
-          <p className="py-10 text-center text-sm text-destructive">The queue could not be loaded. Try again.</p>
-        ) : (
-          <AdminTable
-            columns={QUEUE_COLUMNS}
-            emptyMessage="No sellers match these filters."
-            rows={rows.map((row) => ({
-              id: row.sellerId,
-              className: "relative",
-              sortValues: {
-                seller: row.businessName,
-                setup: row.model ? MODEL_LABELS[row.model] : null,
-                openCount: row.openCount,
-                oldestOpenAt: row.oldestOpenAt,
-                updatedAt: row.updatedAt,
-              },
-              cells: {
-                seller: (
-                  <>
-                    <Link
-                      href={`/fulfillment/${row.sellerId}${detailQuery}`}
-                      className="font-medium after:absolute after:inset-0 hover:underline"
-                    >
-                      {row.businessName || "Unnamed seller"}
-                    </Link>
-                    <div className="text-xs text-muted-foreground" dir="ltr">
-                      {row.supportPhone ?? row.email ?? ""}
-                    </div>
-                  </>
-                ),
-                setup: (
-                  <div className="text-sm">
-                    {row.model ? MODEL_LABELS[row.model] : <span className="text-muted-foreground">No profile</span>}
-                    {row.reviewStatus && (
-                      <div className="text-xs text-muted-foreground">{REVIEW_LABELS[row.reviewStatus]}</div>
-                    )}
-                  </div>
-                ),
-                services: (
-                  <div className="flex flex-wrap gap-1">
-                    {serviceChips(row.services).map(({ serviceType, service }) => (
-                      <Badge
-                        key={serviceType}
-                        variant="outline"
-                        title={service ? `${SERVICE_LABELS[serviceType]}: ${STATUS_LABELS[service.status]}` : `${SERVICE_LABELS[serviceType]}: not requested`}
-                        className={cn(
-                          "font-normal",
-                          service ? STATUS_CLASSES[service.status] : "border-dashed text-muted-foreground",
-                          filters.service === serviceType && "ring-2 ring-primary/40",
-                        )}
-                      >
-                        {SERVICE_LABELS[serviceType]}
-                      </Badge>
-                    ))}
-                  </div>
-                ),
-                openCount: <span className="tabular-nums">{row.openCount || "—"}</span>,
-                oldestOpenAt: (
-                  <span className="whitespace-nowrap text-sm">
-                    {row.oldestOpenAt ? (
-                      <span title={formatDateTime(row.oldestOpenAt)}>{formatAge(row.oldestOpenAt)}</span>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </span>
-                ),
-                updatedAt: <span className="whitespace-nowrap text-sm text-muted-foreground">{formatDateTime(row.updatedAt)}</span>,
-              },
-            }))}
-          />
-        )}
+    <Panel>
+      <PanelHeader title={`${number(total)} ${total === 1 ? "seller" : "sellers"}`} />
+      <PanelBody className="px-2 pt-2 pb-3 sm:px-2">
+        <AdminTable
+          columns={COLUMNS}
+          emptyMessage="No sellers match these filters."
+          rows={rows.map((row) => ({
+            id: row.sellerId,
+            sortValues: {
+              seller: row.businessName,
+              setup: row.model ? MODEL_LABELS[row.model] : null,
+              openCount: row.openCount,
+              oldestOpenAt: row.oldestOpenAt,
+              updatedAt: row.updatedAt,
+            },
+            cells: cells(row, filters),
+          }))}
+        />
         <AdminPager
           page={filters.page}
-          pages={pages}
+          pages={pageCount(total, pageSize)}
           href={(page) => `/fulfillment${fulfillmentQueueQuery({ ...filters, page })}`}
         />
-      </CardContent>
-    </Card>
+      </PanelBody>
+    </Panel>
   );
 }
 
-function QueueSkeleton() {
-  return (
-    <Card>
-      <CardContent className="space-y-3 py-6">
-        {Array.from({ length: 6 }, (_, i) => (
-          <Skeleton key={i} className="h-10 w-full" />
-        ))}
-      </CardContent>
-    </Card>
-  );
-}
-
-function FilterChip({ href, active, label }: { href: string; active: boolean; label: string }) {
-  return (
-    <Button asChild size="sm" variant={active ? "default" : "outline"}>
-      <Link href={href}>{label}</Link>
-    </Button>
-  );
+function cells(row: FulfillmentQueueRow, filters: FulfillmentQueueFilters) {
+  const href = `/fulfillment/${row.sellerId}${fulfillmentQueueQuery({ ...filters, page: 1 })}`;
+  return {
+    seller: (
+      <div className="min-w-0 sm:max-w-[240px]">
+        <NameLink href={href} name={row.businessName || "Unnamed seller"} className="font-medium" />
+        <span className="block truncate text-xs text-muted-foreground">{row.supportPhone ?? row.email}</span>
+      </div>
+    ),
+    setup: (
+      <>
+        {row.model ? MODEL_LABELS[row.model] : <span className="text-muted-foreground">No profile</span>}
+        {row.reviewStatus && <span className="block text-xs text-muted-foreground">{REVIEW_LABELS[row.reviewStatus]}</span>}
+      </>
+    ),
+    services: (
+      <div className="flex flex-wrap gap-1 max-sm:justify-end">
+        {serviceChips(row.services).map(({ serviceType, service }) => {
+          const status = service ? STATUS_LABELS[service.status] : "Not requested";
+          return (
+            <span key={serviceType} title={`${SERVICE_LABELS[serviceType]}: ${status}`}>
+              <Pill
+                tone={service ? statusMeta("request", service.status).tone : "neutral"}
+                className={service ? undefined : "border-dashed bg-transparent font-normal"}
+              >
+                {SERVICE_LABELS[serviceType]}
+                {/* The colour alone must not carry the status. */}
+                <span className="sr-only">: {status}</span>
+              </Pill>
+            </span>
+          );
+        })}
+      </div>
+    ),
+    openCount: row.openCount || "—",
+    oldestOpenAt: (
+      <span className="whitespace-nowrap" title={dateTime(row.oldestOpenAt)}>
+        {ago(row.oldestOpenAt)}
+      </span>
+    ),
+    updatedAt: <span className="whitespace-nowrap text-muted-foreground">{dateTime(row.updatedAt)}</span>,
+    open: (
+      <Button asChild size="sm" variant="outline">
+        <Link href={href}>Review</Link>
+      </Button>
+    ),
+  };
 }

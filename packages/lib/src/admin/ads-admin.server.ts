@@ -25,6 +25,7 @@ export interface AdminAdListInput {
   page: number;
 }
 
+/** Pending requests first, the oldest on top; then the rest, newest first. */
 export async function listAdRequestsForAdmin(input: AdminAdListInput, q: Queryable = db) {
   const conditions: SQL[] = [];
   if (input.status) conditions.push(eq(adCampaignRequests.status, input.status));
@@ -65,7 +66,12 @@ export async function listAdRequestsForAdmin(input: AdminAdListInput, q: Queryab
     .from(adCampaignRequests)
     .innerJoin(sellers, eq(sellers.id, adCampaignRequests.sellerId))
     .where(conditions.length ? and(...conditions) : undefined)
-    .orderBy(sql`(${adCampaignRequests.status} = 'pending') DESC`, desc(adCampaignRequests.createdAt))
+    .orderBy(
+      sql`(${adCampaignRequests.status} = 'pending') DESC`,
+      sql`CASE WHEN ${adCampaignRequests.status} = 'pending' THEN ${adCampaignRequests.createdAt} END ASC`,
+      desc(adCampaignRequests.createdAt),
+      adCampaignRequests.id,
+    )
     .limit(ADMIN_LIST_PAGE_SIZE)
     .offset((input.page - 1) * ADMIN_LIST_PAGE_SIZE);
 

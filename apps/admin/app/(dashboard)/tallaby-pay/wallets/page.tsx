@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { pageCount } from "@workspace/lib/admin";
 import {
   TALLABY_PAY_WALLET_FILTERS,
   parseAdminPage,
@@ -7,14 +8,28 @@ import {
   parseWalletFilter,
   type TallabyPayWalletFilter,
 } from "@workspace/lib/tallaby-pay";
-import { Card, CardContent } from "@workspace/ui/components/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table";
+import type { TallabyPayAdminWalletRow } from "@workspace/lib/tallaby-pay/server";
 import { cn } from "@workspace/ui/lib/utils";
+import {
+  AdminTable,
+  FilterBar,
+  NameLink,
+  PageSkeleton,
+  Panel,
+  PanelBody,
+  PanelHeader,
+  StatusBadge,
+  dateTime,
+  money,
+  number,
+  type AdminTableColumn,
+  type DataTableFilter,
+} from "@/components/admin-ui";
+import { AdminPager, buildHref } from "../../_components/admin-pager";
+import { PayLoadError } from "../tallaby-pay.chunks";
 import { loadTallabyPayWallets } from "../tallaby-pay.data";
-import { cairoTime, egpAmount, filterHref, isNegativeAmount } from "../tallaby-pay.lib";
-import { EmptyState, FilterForm, LoadError, Pager, Tone, ViewLinks } from "../tallaby-pay.ui";
+import { isNegativeAmount } from "../tallaby-pay.lib";
 import { AdjustAction, FreezeAction } from "./wallets.client";
-import { TableSkeleton } from "../../_components/skeletons/page-skeletons";
 
 export const metadata = { title: "Tallaby Pay earnings" };
 export const instant = true;
@@ -26,101 +41,120 @@ const FILTER_LABEL: Record<TallabyPayWalletFilter, string> = {
   frozen: "Frozen",
 };
 
+const FILTERS: DataTableFilter[] = [
+  {
+    id: "filter",
+    title: "Wallets",
+    type: "select",
+    defaultValue: "all",
+    options: TALLABY_PAY_WALLET_FILTERS.map((value) => ({ value, label: FILTER_LABEL[value] })),
+  },
+];
+
+interface PageProps {
+  searchParams: Promise<{ q?: string; filter?: string; page?: string }>;
+}
+
 /** Each store's Tallaby Pay earnings, with freeze and adjustments (chargeback fees). Frozen first, then the lowest. */
-export default function TallabyPayWalletsPage({ searchParams }: { searchParams: Promise<{ q?: string; filter?: string; page?: string }> }) {
+export default function TallabyPayWalletsPage({ searchParams }: PageProps) {
   return (
-    <Suspense fallback={<TableSkeleton />}>
+    <Suspense fallback={<PageSkeleton />}>
       <TallabyPayWalletsContent searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function TallabyPayWalletsContent({ searchParams }: { searchParams: Promise<{ q?: string; filter?: string; page?: string }> }) {
-  const sp = await searchParams;
-  const filter = parseWalletFilter(sp.filter);
-  const search = parseAdminSearch(sp.q);
-  const page = parseAdminPage(sp.page);
-  const result = await loadTallabyPayWallets({ filter, search, page });
-  if (!result.data) return <LoadError error={result.error} />;
-  const { rows, total, pageSize } = result.data;
-  const params = { q: search, filter: filter === "all" ? null : filter };
+type WalletsInput = Parameters<typeof loadTallabyPayWallets>[0];
 
+/** URL params: `q`, `filter`, `page`. */
+async function TallabyPayWalletsContent({ searchParams }: PageProps) {
+  const params = await searchParams;
+  const input: WalletsInput = {
+    filter: parseWalletFilter(params.filter),
+    search: parseAdminSearch(params.q),
+    page: parseAdminPage(params.page),
+  };
   return (
-    <div className="space-y-4">
-      <ViewLinks
-        views={Object.fromEntries(TALLABY_PAY_WALLET_FILTERS.map((f) => [f, FILTER_LABEL[f]])) as Record<TallabyPayWalletFilter, string>}
-        current={filter}
-        label="Wallet filters"
-        href={(f) => filterHref("/tallaby-pay/wallets", { q: search, filter: f === "all" ? null : f })}
-      />
-      <FilterForm action="/tallaby-pay/wallets" search={search} searchPlaceholder="Store or seller name">
-        {filter !== "all" && <input type="hidden" name="filter" value={filter} />}
-      </FilterForm>
-
-      {rows.length === 0 ? (
-        <EmptyState>No store wallet matches.</EmptyState>
-      ) : (
-        <Card>
-          <CardContent className="overflow-x-auto p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Store</TableHead>
-                  <TableHead className="text-end">Pending</TableHead>
-                  <TableHead className="text-end">Available</TableHead>
-                  <TableHead className="text-end">Reserved</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((w) => (
-                  <TableRow key={w.walletId}>
-                    <TableCell>
-                      <Link href={`/stores/${w.storeId}`} className="font-medium hover:underline">
-                        {w.storeName}
-                      </Link>
-                      <span className="block text-xs text-muted-foreground">
-                        <Link href={`/sellers/${w.sellerId}`} className="hover:underline">
-                          {w.sellerName}
-                        </Link>
-                        {" · "}
-                        <Link href={`/tallaby-pay/sales?store=${w.storeId}`} className="hover:underline">
-                          {w.sales} sales
-                        </Link>
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-end tabular-nums">{egpAmount(w.pending)}</TableCell>
-                    <TableCell className={cn("text-end font-medium tabular-nums", isNegativeAmount(w.available) && "text-destructive")}>
-                      {egpAmount(w.available)}
-                    </TableCell>
-                    <TableCell className="text-end tabular-nums">{egpAmount(w.reserved)}</TableCell>
-                    <TableCell className="max-w-56">
-                      {w.status === "frozen" ? (
-                        <>
-                          <Tone tone="danger">Frozen</Tone>
-                          <span className="mt-1 block text-xs text-muted-foreground">
-                            {w.frozenReason} · {cairoTime(w.frozenAt)}
-                          </span>
-                        </>
-                      ) : (
-                        <Tone tone="neutral">Active</Tone>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex justify-end gap-2">
-                        <AdjustAction walletId={w.walletId} storeName={w.storeName} available={egpAmount(w.available)} />
-                        <FreezeAction walletId={w.walletId} storeName={w.storeName} frozen={w.status === "frozen"} />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
-      <Pager page={page} pageSize={pageSize} total={total} href={(p) => filterHref("/tallaby-pay/wallets", { ...params, page: p })} />
-    </div>
+    <>
+      <FilterBar search={{ param: "q", placeholder: "Store or seller name" }} filters={FILTERS} />
+      <Suspense key={JSON.stringify(input)} fallback={<PageSkeleton />}>
+        <WalletsTable input={input} />
+      </Suspense>
+    </>
   );
+}
+
+const COLUMNS: AdminTableColumn[] = [
+  { id: "store", header: "Store" },
+  { id: "pending", header: "Pending", align: "end" },
+  { id: "available", header: "Available", align: "end" },
+  { id: "reserved", header: "Reserved", align: "end" },
+  { id: "status", header: "Status" },
+  { id: "actions", header: "", align: "end" },
+];
+
+async function WalletsTable({ input }: { input: WalletsInput }) {
+  const result = await loadTallabyPayWallets(input);
+  if (!result.data) return <PayLoadError error={result.error} />;
+  const { rows, total, pageSize } = result.data;
+  return (
+    <Panel>
+      <PanelHeader title={`${number(total)} store ${total === 1 ? "wallet" : "wallets"}`} description="Frozen ones first, then the lowest balance" />
+      <PanelBody className="px-2 pt-2 pb-3 sm:px-2">
+        <AdminTable
+          columns={COLUMNS}
+          emptyMessage="No store wallet matches."
+          rows={rows.map((row) => ({ id: row.walletId, cells: cells(row) }))}
+        />
+        <AdminPager
+          page={input.page}
+          pages={pageCount(total, pageSize)}
+          href={(to) =>
+            buildHref("/tallaby-pay/wallets", {
+              q: input.search,
+              filter: input.filter === "all" ? null : input.filter,
+              page: to > 1 ? to : null,
+            })
+          }
+        />
+      </PanelBody>
+    </Panel>
+  );
+}
+
+function cells(row: TallabyPayAdminWalletRow) {
+  const wallet = { walletId: row.walletId, storeName: row.storeName };
+  return {
+    store: (
+      <div className="min-w-0 sm:max-w-[280px]">
+        <NameLink href={`/stores/${row.storeId}`} name={row.storeName} className="font-medium" />
+        <NameLink href={`/sellers/${row.sellerId}`} name={row.sellerName} className="text-xs text-muted-foreground" />
+        <Link href={`/tallaby-pay/sales?store=${row.storeId}`} className="block text-xs text-muted-foreground hover:underline">
+          {number(row.sales)} {row.sales === 1 ? "sale" : "sales"}
+        </Link>
+      </div>
+    ),
+    pending: money(row.pending),
+    available: <span className={cn("font-medium", isNegativeAmount(row.available) && "text-destructive-foreground")}>{money(row.available)}</span>,
+    reserved: money(row.reserved),
+    status: (
+      <>
+        <StatusBadge kind="wallet" status={row.status} />
+        {row.status === "frozen" && (
+          <span className="mt-1 block text-xs whitespace-normal text-muted-foreground sm:max-w-[240px]">
+            <span dir="auto" className="block text-left">
+              {row.frozenReason}
+            </span>
+            {dateTime(row.frozenAt)}
+          </span>
+        )}
+      </>
+    ),
+    actions: (
+      <div className="flex flex-wrap justify-end gap-2">
+        <AdjustAction {...wallet} available={row.available} />
+        <FreezeAction {...wallet} sellerName={row.sellerName} frozen={row.status === "frozen"} />
+      </div>
+    ),
+  };
 }

@@ -35,7 +35,7 @@ How every page of `apps/admin` looks and works. Import the parts from `@/compone
 
 1. **List** (Stores, Sellers, Orders…): `AdminPage` → `StatGrid` with up to 4 numbers → `FilterBar` → table → pages.
 2. **Detail** (seller, store, order…): `AdminPage header={<IdentityHeader …/>}` with name and status, contact, links to related records and `UrlTabs`, then a main column and a side column with facts and actions. Reference: `sellers/[id]`, `stores/[storeId]`.
-3. **Review** (top-ups, requests…): waiting items first with the actions on the row; finished items in a second tab.
+3. **Review** (top-ups, requests…): waiting items first, the longest wait on top, as `ReviewCard`s with the decision on the card; finished items in a second tab, as a table.
 4. **Settings** (WhatsApp, Billing…): `AdminPage width="narrow"`; each `Panel` has a title, what it does, the control, and who changed it last.
 
 The title is static; everything that reads data sits under its own `<Suspense>`, so one slow query never holds the page.
@@ -100,7 +100,7 @@ export default function CouponsPage({ searchParams }: PageProps) {
 <Pill tone="success">First top-up</Pill>
 ```
 
-**`FilterBar`**: search and filters in the URL, plus Clear. A filter's `id` is its param. `select` writes one value, `multi` (default) a comma list, `dateRange` writes `<id>From` and `<id>To`. More than 7 options get a search box. `search` is for a list too long to send (sellers): `search` asks a server action, `options` only names what the URL holds now (Products). A `select` with a `defaultValue` shows what applies while the param is absent (Customers: `Account: Registered`).
+**`FilterBar`**: search and filters in the URL, plus Clear. A filter's `id` is its param. `select` writes one value, `multi` (default) a comma list, `dateRange` writes `<id>From` and `<id>To`, or the names in `params`. More than 7 options get a search box. `search` is for a list too long to send (sellers): `search` asks a server action, `options` only names what the URL holds now (Products). A `select` with a `defaultValue` shows what applies while the param is absent (Customers: `Account: Registered`).
 
 ```tsx
 <FilterBar
@@ -123,7 +123,7 @@ export default function CouponsPage({ searchParams }: PageProps) {
 
 Both share one header, row height, empty state and phone layout (`table-style.ts`). Under 640 px a row becomes a block: the first column is its title and the others are "label, value" lines, so give each column a text `header` (`meta.label` in a `DataTable`).
 
-**`UrlTabs`, `pickTab`**: tabs as links; only the open tab's data loads. `alert` on a tab shows its count in red.
+**`UrlTabs`, `pickTab`**: tabs as links; only the open tab's data loads. On a phone the row scrolls and opens at the active tab. A tab that is its own page has an `href` (Tallaby Pay). `alert` on a tab shows its count in red.
 
 ```tsx
 <UrlTabs baseHref="/coupons" active={pickTab(params.tab, ["admin", "sellers"])} tabs={[{ key: "admin", label: "Ours" }, { key: "sellers", label: "Sellers'" }]} />
@@ -147,6 +147,42 @@ const { key, period } = await readPeriod(searchParams);
 
 ```tsx
 <ConfirmAction label="Remove" title="Remove this domain?" description="The store goes back to its subdomain." destructive payload={{ domainId }} action={removeDomainAction} />
+```
+
+**`FormAction`**: a confirmation that also asks for what the action needs: a transfer reference, or a reason the seller will read. Name the amount and the person in it. With no `fields` it is a plain confirmation. Client components only, since `run` is a function.
+
+```tsx
+<FormAction
+  label="Reject"
+  title={`Reject this ${money(amount)} withdrawal?`}
+  description={<>{money(amount)} goes back to <bdi>{storeName}</bdi>. The seller sees your reason.</>}
+  fields={[{ name: "reason", label: "Reason", multiline: true }]}
+  confirmLabel="Reject"
+  destructive
+  run={({ reason }) => rejectPayoutAction({ payoutId, reason })}
+/>
+```
+
+**`ReviewGrid`, `ReviewCard`, `NameLink`**: the waiting items of a review page: who, the amount, the facts, a `warning` to check first, then the buttons, one of them orange. `NameLink` is a linked name that cuts an Arabic one at its end.
+
+```tsx
+<ReviewGrid>
+  <ReviewCard
+    title={<NameLink href={`/sellers/${row.sellerId}`} name={row.sellerName} />}
+    aside={money(row.amount)}
+    facts={[{ label: "Bank", value: row.bankName }]}
+    actions={<PayoutActions payoutId={row.id} />}
+  />
+</ReviewGrid>
+```
+
+**`SettingRow`, `SaveBar`, `LastChange`**: a settings form. A row is a name, what it does and its control. The bar goes last, stays in view, says when something isn't saved and holds the one save button (`status` replaces its text in a form that sends). Read who changed a setting with `lastSettingChange(action)` (`app/(dashboard)/_lib/last-change.server.ts`). A change that touches every seller or shopper asks first and says who is affected.
+
+```tsx
+<SettingRow htmlFor="on" title="WhatsApp is on" description="Off: nobody gets a message."><Switch id="on" … /></SettingRow>
+<SaveBar dirty={dirty} note={<LastChange change={lastChange} />}>
+  <ConfirmAction label="Save settings" variant="default" size="default" disabled={!dirty} confirm={impact.length > 0} title="…" description={impact.join(" ")} payload={next} reasonRequired={false} action={save} />
+</SaveBar>
 ```
 
 **`CopyButton`**, **`RefreshButton`**: copy an order number or a code; load the page's data again, on click and every `everyMinutes`.

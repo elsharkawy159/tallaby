@@ -14,6 +14,7 @@ export { PageSkeleton, StatGridSkeleton } from "./page-skeleton";
 export { ConfirmAction } from "./confirm-action.client";
 export { FormAction, type FormActionField } from "./form-action.client";
 export { NameLink, ReviewCard, ReviewGrid, type ReviewFact } from "./review-card";
+export { LastChange, SaveBar, SettingRow, type SettingChange } from "./settings";
 export { CopyButton, copyText } from "./copy-button.client";
 export { RefreshButton } from "./refresh-button.client";
 export { ago, date, dateTime, isolate, money, number, percent, time } from "./format";

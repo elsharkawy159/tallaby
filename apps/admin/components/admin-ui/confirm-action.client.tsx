@@ -33,6 +33,7 @@ export function ConfirmAction({
   destructive = false,
   confirm = false,
   reasonRequired = true,
+  disabled = false,
   size = "sm",
 }: {
   label: string;
@@ -47,6 +48,8 @@ export function ConfirmAction({
   confirm?: boolean;
   /** A re-check or similar read-only action sends no reason. */
   reasonRequired?: boolean;
+  /** Nothing to do yet (an unchanged form). */
+  disabled?: boolean;
   size?: "sm" | "default";
 }) {
   const router = useRouter();
@@ -67,7 +70,7 @@ export function ConfirmAction({
 
   if (!destructive && !confirm) {
     return (
-      <Button variant={variant} size={size} disabled={pending} onClick={run}>
+      <Button variant={variant} size={size} disabled={disabled || pending} onClick={run}>
         {label}
       </Button>
     );
@@ -75,7 +78,7 @@ export function ConfirmAction({
 
   return (
     <>
-      <Button variant={confirm ? variant : "destructive"} size={size} onClick={() => setOpen(true)}>
+      <Button variant={confirm ? variant : "destructive"} size={size} disabled={disabled} onClick={() => setOpen(true)}>
         {label}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>

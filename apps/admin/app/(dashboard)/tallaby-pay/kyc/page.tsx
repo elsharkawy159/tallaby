@@ -1,103 +1,179 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Card, CardContent } from "@workspace/ui/components/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table";
+import type { TallabyPayAdminKycRow } from "@workspace/lib/tallaby-pay/server";
+import {
+  AdminTable,
+  EmptyState,
+  NameLink,
+  PageSkeleton,
+  Panel,
+  PanelBody,
+  ReviewCard,
+  ReviewGrid,
+  StatusBadge,
+  UrlTabs,
+  dateTime,
+  number,
+  pickTab,
+  type AdminTableColumn,
+} from "@/components/admin-ui";
+import { PayLoadError } from "../tallaby-pay.chunks";
 import { loadTallabyPayKyc } from "../tallaby-pay.data";
-import { KYC_STATUS_LABEL, cairoTime } from "../tallaby-pay.lib";
-import { EmptyState, LoadError, Tone, ViewLinks } from "../tallaby-pay.ui";
-import { KycActions } from "./kyc.client";
-import { TableSkeleton } from "../../_components/skeletons/page-skeletons";
+import { RejectKycAction, VerifyKycButton } from "./kyc.client";
 
 export const metadata = { title: "Identity checks" };
 export const instant = true;
 
-const VIEWS = { submitted: "To review", reviewed: "Reviewed (latest 100)" } as const;
+const VIEWS = ["submitted", "reviewed"] as const;
+type View = (typeof VIEWS)[number];
+
+interface PageProps {
+  searchParams: Promise<{ view?: string }>;
+}
 
 /**
  * Identity checks before the first withdrawal (owner Q6): the account's legal
  * name and national ID or commercial register. Every payout destination must
  * be in this name.
  */
-export default function TallabyPayKycPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+export default function TallabyPayKycPage({ searchParams }: PageProps) {
   return (
-    <Suspense fallback={<TableSkeleton />}>
+    <Suspense fallback={<PageSkeleton />}>
       <TallabyPayKycContent searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function TallabyPayKycContent({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
-  const view = (await searchParams).view === "reviewed" ? "reviewed" : "submitted";
-  const result = await loadTallabyPayKyc(view);
-  if (!result.data) return <LoadError error={result.error} />;
-  const rows = result.data;
-
+async function TallabyPayKycContent({ searchParams }: PageProps) {
+  const view = pickTab((await searchParams).view, VIEWS);
   return (
-    <div className="space-y-4">
-      <ViewLinks
-        views={VIEWS}
-        current={view}
-        label="Identity views"
-        href={(v) => (v === "submitted" ? "/tallaby-pay/kyc" : "/tallaby-pay/kyc?view=reviewed")}
+    <>
+      <UrlTabs
+        baseHref="/tallaby-pay/kyc"
+        param="view"
+        active={view}
+        tabs={[
+          { key: "submitted", label: "To review" },
+          { key: "reviewed", label: "Reviewed (latest 100)" },
+        ]}
       />
-      {rows.length === 0 ? (
-        <EmptyState>{view === "submitted" ? "No identity is waiting for review." : "No identity was reviewed yet."}</EmptyState>
-      ) : (
-        <Card>
-          <CardContent className="overflow-x-auto p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Seller</TableHead>
-                  <TableHead>Legal name</TableHead>
-                  <TableHead>ID</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Sent</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((r) => (
-                  <TableRow key={r.sellerId}>
-                    <TableCell>
-                      <Link href={`/sellers/${r.sellerId}`} className="font-medium hover:underline">
-                        {r.sellerName}
-                      </Link>
-                      {r.sellerEmail && <span className="block text-xs text-muted-foreground">{r.sellerEmail}</span>}
-                      {r.openPayouts > 0 && (
-                        <Link href="/tallaby-pay/payouts" className="block text-xs text-primary hover:underline">
-                          {r.openPayouts} withdrawal waiting
-                        </Link>
-                      )}
-                    </TableCell>
-                    <TableCell className="font-medium">{r.legalName}</TableCell>
-                    <TableCell>
-                      <span className="block text-xs text-muted-foreground">
-                        {r.idType === "national_id" ? "National ID" : "Commercial register"}
-                      </span>
-                      <span className="font-mono text-sm" dir="ltr">
-                        {r.idNumber}
-                      </span>
-                    </TableCell>
-                    <TableCell>
-                      <Tone tone={r.status === "verified" ? "success" : r.status === "rejected" ? "danger" : "warning"}>
-                        {KYC_STATUS_LABEL[r.status]}
-                      </Tone>
-                      {r.rejectionReason && <span className="mt-1 block max-w-56 text-xs text-muted-foreground">{r.rejectionReason}</span>}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap text-sm">{cairoTime(r.submittedAt)}</TableCell>
-                    <TableCell>
-                      {r.status !== "rejected" && (
-                        <KycActions sellerId={r.sellerId} legalName={r.legalName} canVerify={r.status === "submitted"} />
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
-    </div>
+      <Suspense key={view} fallback={<PageSkeleton />}>
+        <KycList view={view} />
+      </Suspense>
+    </>
+  );
+}
+
+async function KycList({ view }: { view: View }) {
+  const result = await loadTallabyPayKyc(view);
+  if (!result.data) return <PayLoadError error={result.error} />;
+  const rows = result.data;
+  if (view === "reviewed") return <ReviewedTable rows={rows} />;
+  if (rows.length === 0) {
+    return (
+      <Panel>
+        <EmptyState title="No identity is waiting for review." />
+      </Panel>
+    );
+  }
+  return (
+    <ReviewGrid>
+      {rows.map((row) => (
+        <ReviewCard
+          key={row.sellerId}
+          title={<NameLink href={`/sellers/${row.sellerId}`} name={row.sellerName} />}
+          subtitle={
+            <>
+              {row.sellerEmail && <span className="block truncate">{row.sellerEmail}</span>}
+              Sent {dateTime(row.submittedAt)}
+            </>
+          }
+          facts={[
+            { label: "Legal name", value: <span className="font-medium">{row.legalName}</span> },
+            { label: idLabel(row), value: <span className="font-mono">{row.idNumber}</span> },
+            ...(row.openPayouts > 0 ? [{ label: "Withdrawals", value: <OpenPayouts count={row.openPayouts} /> }] : []),
+          ]}
+          actions={
+            <>
+              <VerifyKycButton sellerId={row.sellerId} />
+              <RejectKycAction sellerId={row.sellerId} sellerName={row.sellerName} legalName={row.legalName} />
+            </>
+          }
+        />
+      ))}
+    </ReviewGrid>
+  );
+}
+
+const idLabel = (row: TallabyPayAdminKycRow) => (row.idType === "national_id" ? "National ID" : "Commercial register");
+
+function OpenPayouts({ count }: { count: number }) {
+  return (
+    <Link href="/tallaby-pay/payouts" className="text-primary-ink hover:underline">
+      {number(count)} waiting
+    </Link>
+  );
+}
+
+const COLUMNS: AdminTableColumn[] = [
+  { id: "seller", header: "Seller" },
+  { id: "legalName", header: "Legal name" },
+  { id: "id", header: "ID" },
+  { id: "status", header: "Status" },
+  { id: "sent", header: "Sent" },
+  { id: "actions", header: "", align: "end" },
+];
+
+function ReviewedTable({ rows }: { rows: TallabyPayAdminKycRow[] }) {
+  return (
+    <Panel>
+      <PanelBody className="px-2 pt-2 pb-3 sm:px-2">
+        <AdminTable
+          columns={COLUMNS}
+          emptyMessage="No identity was reviewed yet."
+          rows={rows.map((row) => ({
+            id: row.sellerId,
+            cells: {
+              seller: (
+                <div className="min-w-0 sm:max-w-[240px]">
+                  <NameLink href={`/sellers/${row.sellerId}`} name={row.sellerName} className="font-medium" />
+                  {row.sellerEmail && <span className="block truncate text-xs text-muted-foreground">{row.sellerEmail}</span>}
+                  {row.openPayouts > 0 && (
+                    <span className="block text-xs">
+                      Withdrawals: <OpenPayouts count={row.openPayouts} />
+                    </span>
+                  )}
+                </div>
+              ),
+              legalName: (
+                <span dir="auto" className="block text-left whitespace-normal sm:max-w-[220px]">
+                  {row.legalName}
+                </span>
+              ),
+              id: (
+                <>
+                  <span className="block text-xs text-muted-foreground">{idLabel(row)}</span>
+                  <span className="font-mono">{row.idNumber}</span>
+                </>
+              ),
+              status: (
+                <>
+                  <StatusBadge kind="request" status={row.status} />
+                  {row.rejectionReason && (
+                    <span dir="auto" className="mt-1 block text-left text-xs whitespace-normal text-muted-foreground sm:max-w-[240px]">
+                      {row.rejectionReason}
+                    </span>
+                  )}
+                </>
+              ),
+              sent: <span className="whitespace-nowrap">{dateTime(row.submittedAt)}</span>,
+              actions: row.status !== "rejected" && (
+                <RejectKycAction sellerId={row.sellerId} sellerName={row.sellerName} legalName={row.legalName} revoke />
+              ),
+            },
+          }))}
+        />
+      </PanelBody>
+    </Panel>
   );
 }
