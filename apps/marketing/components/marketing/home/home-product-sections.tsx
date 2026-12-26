@@ -1,28 +1,30 @@
 import * as React from "react";
 import {
   Bell,
+  Check,
   CircleCheck,
   CreditCard,
-  FileText,
   GripVertical,
+  Image as ImageIcon,
   LayoutGrid,
   Mail,
-  MessageCircle,
-  MousePointerClick,
+  Move,
+  Package,
   QrCode,
   Ruler,
+  Search,
   ShieldCheck,
   ShoppingBag,
   Smartphone,
   Sparkles,
-  Star,
-  UserRound,
+  Tag,
   Wallet,
   WandSparkles,
+  Zap,
 } from "lucide-react";
 import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
-import { siGoogleanalytics, siGooglesearchconsole, siGooglesheets, siGoogletagmanager, siMeta, siShopify, siSnapchat, siTiktok } from "simple-icons";
+import { siGoogleanalytics, siGooglesearchconsole, siGooglesheets, siGoogletagmanager, siMeta, siShopify, siSnapchat, siTiktok, siWhatsapp } from "simple-icons";
 import { APPS, localize, type AppId } from "@workspace/apps";
 import { cn } from "@workspace/ui/lib/utils";
 import { Link } from "@/i18n/navigation";
@@ -35,18 +37,20 @@ import { storeBuilderEnabled } from "@/lib/store-build/intake-request.server";
 import { appsUrl } from "@/lib/apps-site/apps-urls.lib";
 import { getTallabyPayFacts } from "@/lib/marketing/tallaby-pay.server";
 import { ChatGptMark, ClaudeMark } from "./ai-brand-marks";
-import { BentoBox, MockChip, loop } from "./home-bento";
+import { HOME_BENTO_GRID, HOME_SLIDE, HomeCard, HomeHeading, loop, MockChip, MockRow } from "./home-card";
+import { HomeDeposit } from "./home-deposit.client";
+import { HOME_SHOT_THEMES, HomeThemeShot } from "./home-theme-shot";
 import { McpChatDemo } from "./mcp-chat-demo";
 
-/** "Soon": a feature that isn't live yet. Never drop it from a box that isn't built. */
+/** "Soon": a feature that isn't live yet. Never drop it from a card that isn't built. */
 async function SoonBadge() {
   const t = await getTranslations("home.common");
-  return <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-ink">{t("soon")}</span>;
+  return <Kicker className="bg-tint-amber text-xs text-ink-900">{t("soon")}</Kicker>;
 }
 
 async function NewBadge() {
   const t = await getTranslations("home.common");
-  return <span className="rounded-full bg-tint px-2 py-0.5 text-[11px] font-bold text-ink-brand">{t("new")}</span>;
+  return <Kicker className="text-xs">{t("new")}</Kicker>;
 }
 
 function PayMark({ src, alt, className }: { src: string; alt: string; className?: string }) {
@@ -155,89 +159,64 @@ export async function HomeTallabyPay() {
  * The editor is packages/store-editor; the live site changes only on Publish.
  */
 export async function HomeBuilder() {
-  const t = await getTranslations("home.builder");
-  const aiLive = storeBuilderEnabled();
-  const soon = aiLive ? null : await SoonBadge();
-  const sections = ["header", "hero", "products", "footer"] as const;
+  const [t, locale] = await Promise.all([getTranslations("home.builder"), getLocale()]);
+  const soon = storeBuilderEnabled() ? null : await SoonBadge();
+  const sections = ["header", "hero", "products", "reviews", "footer"] as const;
 
   return (
     <Section id="design" aria-labelledby="design-title">
-      <Container className="grid items-center gap-10 min-[1081px]:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] min-[1081px]:gap-14">
-        <Reveal className="flex flex-col items-start">
-          <SectionHeading id="design-title" kicker={t("kicker")} title={t.rich("title", { em: (chunks) => <em>{chunks}</em> })} description={t("lead")} className="mb-6" />
-          <ul className="m-0 flex list-none flex-col gap-3 p-0">
+      <Container className="grid items-center gap-11 min-[1081px]:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)] min-[1081px]:gap-16">
+        <Reveal className="flex min-w-0 flex-col items-start">
+          <HomeHeading id="design-title" kicker={t("kicker")} title={t.rich("title", { em: (chunks) => <em>{chunks}</em> })} description={t("lead")} className="mb-6" />
+          <ul className="m-0 flex w-full list-none flex-col gap-2.5 p-0">
             {[
               { key: "ai", icon: WandSparkles, badge: soon },
-              { key: "dnd", icon: MousePointerClick, badge: null },
+              { key: "dnd", icon: Move, badge: null },
               { key: "publish", icon: CircleCheck, badge: null },
             ].map((row) => (
-              <li key={row.key} className="flex items-start gap-3 rounded-card-sm border border-line bg-surface p-3.5 shadow-soft">
-                <span className="grid size-10 flex-none place-items-center rounded-[12px] bg-tint text-ink-brand">
+              <li key={row.key} className="flex gap-3.5 rounded-card-sm border border-line bg-surface p-4">
+                <span className="grid size-11 flex-none place-items-center rounded-[13px] bg-tint text-ink-brand">
                   <row.icon className="size-5" aria-hidden />
                 </span>
-                <span className="flex flex-col gap-0.5">
-                  <span className="flex flex-wrap items-center gap-2 text-[15.5px] font-bold text-ink-900">
+                <span className="min-w-0">
+                  <span className="flex flex-wrap items-center gap-2 font-bold text-ink-900">
                     {t(`rows.${row.key}.title`)}
                     {row.badge}
                   </span>
-                  <span className="text-sm text-pretty text-ink-500">{t(`rows.${row.key}.body`)}</span>
+                  <span className="text-[15px] text-pretty text-ink-500">{t(`rows.${row.key}.body`)}</span>
                 </span>
               </li>
             ))}
           </ul>
         </Reveal>
 
-        {/* The editor, coded: section list (one being dragged), the page, and the AI prompt. */}
-        <div aria-hidden className="overflow-hidden rounded-card-lg border border-line bg-surface shadow-stage">
-          <div className="flex items-center gap-2 border-b border-line-soft px-4 py-2.5">
-            <span className="flex gap-1">
-              <span className="size-2.5 rounded-full bg-[#ff5f57]" />
-              <span className="size-2.5 rounded-full bg-[#febc2e]" />
-              <span className="size-2.5 rounded-full bg-[#28c840]" />
-            </span>
-            <span className="text-[12px] font-bold text-ink-900">{t("mock.editor")}</span>
-            <span className="ms-auto rounded-full bg-amber-500 px-3 py-1 text-[11px] font-bold text-amber-ink">{t("mock.publish")}</span>
+        {/* The editor: the section list, a real theme as the page with its hero picked, and the AI prompt. */}
+        <div aria-hidden className="min-w-0 overflow-hidden rounded-[26px] border border-line bg-surface text-ink-900 shadow-stage">
+          <div className="flex items-center gap-3 border-b border-line px-5 py-3.5 text-[15px] font-bold">
+            {t("mock.editor")}
+            <span className="ms-auto text-[13px] font-medium text-ink-500">{t("mock.draft")}</span>
+            <span className="rounded-full bg-amber-600 px-5 py-1 text-sm text-teal-900">{t("mock.publish")}</span>
           </div>
-          <div className="grid grid-cols-[120px_minmax(0,1fr)] min-[641px]:grid-cols-[160px_minmax(0,1fr)]">
-            <div className="flex flex-col gap-1.5 border-e border-line-soft bg-[#f8fbfb] dark:bg-surface-muted p-2.5">
-              <span className="px-1 text-[10.5px] font-bold text-ink-400">{t("mock.sections")}</span>
-              {sections.map((section, index) => (
-                <span
-                  key={section}
-                  style={index === 2 ? loop(0, 3.5) : undefined}
-                  className={cn(
-                    "flex items-center gap-1 rounded-lg border bg-surface px-1.5 py-1.5 text-[11px] font-semibold text-ink-700",
-                    index === 2 ? "mk-bob relative z-10 border-amber-500 shadow-raise" : "border-line",
-                  )}
-                >
-                  <GripVertical className="size-3.5 flex-none text-ink-400" />
+          <div className="flex">
+            <div className="hidden w-[148px] flex-none flex-col gap-2 bg-stage px-3.5 py-[18px] min-[901px]:flex">
+              <span className="text-[13px] text-ink-500">{t("mock.sections")}</span>
+              {sections.map((section) => (
+                <MockRow key={section} className={cn("gap-2 border-[1.5px] px-3 py-2", section === "hero" && "border-amber-600")}>
+                  <GripVertical className="size-3.5 flex-none" />
                   <span className="truncate">{t(`mock.${section}`)}</span>
-                </span>
+                </MockRow>
               ))}
             </div>
-            <div className="flex flex-col gap-2 p-3">
-              <span className="h-3 w-1/3 rounded-full bg-tint-strong" />
-              <span className="relative grid h-24 place-items-center overflow-hidden rounded-xl bg-[linear-gradient(135deg,var(--color-teal-700),var(--color-teal-900))] min-[641px]:h-28">
-                <span className="flex flex-col items-center gap-1.5">
-                  <span className="h-2.5 w-28 rounded-full bg-surface/80" />
-                  <span className="h-2 w-20 rounded-full bg-surface/40" />
-                  <span className="mt-1 h-4 w-16 rounded-full bg-amber-500" />
-                </span>
-                <span className="absolute inset-1 rounded-lg border-2 border-dashed border-amber-300/80" />
-              </span>
-              <span className="grid grid-cols-3 gap-2">
-                {[0, 1, 2].map((tile) => (
-                  <span key={tile} className="flex flex-col gap-1 rounded-lg border border-line p-1.5">
-                    <span className="h-9 rounded-md bg-tint min-[641px]:h-12" />
-                    <span className="h-1.5 w-3/4 rounded-full bg-tint-strong" />
-                  </span>
-                ))}
-              </span>
-              <span className="mt-1 flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-2 shadow-soft">
-                <Sparkles className="size-4 flex-none text-amber-600" />
-                <span className="truncate text-[11.5px] text-ink-600">{t("mock.prompt")}</span>
-                <span className="animate-blink h-3.5 w-px flex-none bg-teal-900" />
-              </span>
+            <div className="min-w-0 flex-1 p-4">
+              <div className="relative">
+                <HomeThemeShot theme={HOME_SHOT_THEMES.editor} locale={locale} large className="aspect-[1.32] rounded-[14px]" />
+                <span className="absolute inset-x-0 top-0 h-[62%] rounded-[14px] border-[3px] border-dashed border-amber-600" />
+                <span className="absolute end-3 top-3 rounded-full bg-amber-600 px-3.5 py-[3px] text-[13px] font-bold text-teal-900">{t("mock.hero")}</span>
+              </div>
+              <MockRow className="mt-3.5 rounded-full px-[18px] py-3">
+                <Sparkles className="size-5 flex-none text-ink-accent" />
+                <span className="truncate font-medium">{t("mock.prompt")}</span>
+              </MockRow>
             </div>
           </div>
         </div>
@@ -249,137 +228,133 @@ export async function HomeBuilder() {
 /* ------------------------------------------------------------------ Your customers */
 
 /**
- * Features the seller's customers feel. Each was checked in code (2026-11-25):
- * deposit (cod-deposit.lib.ts: 10/20/30/50%), order confirmation by email and
- * WhatsApp (F-127: free and on for every store; status messages are optional),
- * delivery record per phone (customers.lib.ts), the store app (ecommerce
- * manifest.ts), sign-in and the Tallaby wallet (checkout.data.tsx).
+ * Features the seller's customers feel. Each was checked in code: deposit
+ * (cod-deposit.lib.ts: 10/20/30/50%), order confirmation by email and WhatsApp
+ * (F-127: free and on for every store; status messages are optional), delivery
+ * record per phone (customers.lib.ts), the store app (ecommerce manifest.ts),
+ * sign-in and the Tallaby wallet (checkout.data.tsx), and the offers (live
+ * apps quantity_offers, cross_sell and automatic_discounts; 2026-12-26).
  */
 export async function HomeCustomers() {
   const t = await getTranslations("home.customers");
-  const percents = [10, 20, 30, 50];
+  const offers = [
+    { key: "quantity", icon: Package, value: "-20%" },
+    { key: "together", icon: ShoppingBag, value: "-15%" },
+    { key: "automatic", icon: Tag, value: "-10%" },
+  ] as const;
 
   return (
     <Section id="customers" aria-labelledby="customers-title">
       <Container>
         <Reveal>
-          <SectionHeading id="customers-title" kicker={t("kicker")} title={t("title")} description={t("lead")} centered />
+          <HomeHeading id="customers-title" kicker={t("kicker")} title={t("title")} description={t("lead")} centered />
         </Reveal>
-        <div className="grid gap-3 min-[641px]:grid-cols-2 min-[641px]:gap-4 min-[1081px]:grid-cols-3">
-          <BentoBox
+        <div className={cn(HOME_SLIDE, "min-[901px]:grid-cols-2 min-[901px]:gap-5 min-[1081px]:grid-cols-3")}>
+          <HomeCard
             title={t("deposit.title")}
             body={t("deposit.body")}
-            stage={
-              <div className="flex w-full max-w-[260px] flex-col gap-2.5 rounded-xl border border-line bg-surface p-3 shadow-soft">
-                <span className="flex justify-between text-[12px] font-bold text-ink-900">
-                  {t("mock.depositNow")}
-                  <Num>20%</Num>
-                </span>
-                <span className="h-2 overflow-hidden rounded-full bg-tint">
-                  <span className="block h-full w-1/5 rounded-full bg-amber-500" />
-                </span>
-                <span className="flex gap-1.5">
-                  {percents.map((percent) => (
-                    <Num key={percent} className={cn("flex-1 rounded-lg border py-1 text-center text-[11px] font-bold", percent === 20 ? "border-amber-500 bg-amber-50 text-amber-ink" : "border-line text-ink-500")}>
-                      {percent}%
-                    </Num>
-                  ))}
-                </span>
-              </div>
-            }
+            interactive
+            stage={<HomeDeposit labels={{ now: t("mock.depositNow"), group: t("mock.depositShare"), of: t("mock.of"), currency: t("mock.currency") }} />}
           />
-          <BentoBox
+          <HomeCard
             title={t("confirm.title")}
             body={t("confirm.body")}
             stage={
-              <div className="flex w-full max-w-[260px] flex-col gap-2">
-                <span style={loop(0, 6)} className="mk-seq flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 shadow-soft">
-                  <Mail className="size-4 text-ink-brand" />
-                  <span className="text-[11.5px] font-semibold text-ink-700">{t("mock.emailSent")}</span>
-                  <CircleCheck className="ms-auto size-4 text-[#16a34a]" />
-                </span>
-                <span style={loop(1, 6)} className="mk-seq flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 shadow-soft">
-                  <MessageCircle className="size-4 text-ink-brand" />
-                  <span className="text-[11.5px] font-semibold text-ink-700">{t("mock.whatsapp")}</span>
-                  <CircleCheck className="ms-auto size-4 text-[#16a34a]" />
-                </span>
-              </div>
+              <>
+                <MockRow className="px-4 py-3.5">
+                  <Mail className="size-5 flex-none" />
+                  {t("mock.emailSent")}
+                  <Check className="ms-auto size-5 flex-none text-ok" />
+                </MockRow>
+                <MockRow className="px-4 py-3.5">
+                  <svg viewBox="0 0 24 24" className="size-5 flex-none">
+                    <path d={siWhatsapp.path} fill={`#${siWhatsapp.hex}`} />
+                  </svg>
+                  {t("mock.whatsapp")}
+                  <Check className="ms-auto size-5 flex-none text-ok" />
+                </MockRow>
+              </>
             }
           />
-          <BentoBox
+          <HomeCard
             title={t("record.title")}
             body={t("record.body")}
             stage={
-              <div className="flex w-full max-w-[260px] flex-col gap-2 rounded-xl border border-line bg-surface p-3 shadow-soft">
-                <span className="flex items-center gap-2">
-                  <span className="grid size-7 place-items-center rounded-full bg-tint text-ink-brand">
-                    <UserRound className="size-4" />
+              <MockRow className="flex-col items-stretch gap-0 px-[18px] py-4">
+                <span className="flex items-center justify-between">
+                  <Ltr className="font-latin">010 •••• 4821</Ltr>
+                  <Num className="text-2xl leading-[1.3] font-bold">90%</Num>
+                </span>
+                <span className="mt-3.5 mb-2.5 grid grid-cols-10 gap-1">
+                  {Array.from({ length: 10 }, (_, index) => (
+                    <i key={index} className={cn("h-2.5 rounded-[4px]", index < 9 ? "bg-ok" : "bg-[#c62828] dark:bg-[#ff8a80]")} />
+                  ))}
+                </span>
+                <span className="flex justify-between text-[13px]">
+                  <span className="text-ok">
+                    {t("mock.delivered")} <Num>9</Num>
                   </span>
-                  <Ltr className="font-latin text-[12px] font-semibold text-ink-700">010 •••• 4821</Ltr>
+                  <span className="text-[#c62828] dark:text-[#ff8a80]">
+                    {t("mock.refused")} <Num>1</Num>
+                  </span>
                 </span>
-                <span className="flex justify-between text-[11px] text-ink-500">
-                  <span>{t("mock.delivered")}</span>
-                  <Num className="font-bold text-[#16a34a]">9</Num>
-                </span>
-                <span className="flex justify-between text-[11px] text-ink-500">
-                  <span>{t("mock.refused")}</span>
-                  <Num className="font-bold text-[#dc2626]">1</Num>
-                </span>
-                <span className="h-2 overflow-hidden rounded-full bg-[#fee2e2]">
-                  <span style={loop(0, 5)} className="mk-fill block h-full w-[90%] rounded-full bg-[#16a34a]" />
-                </span>
-                <Num className="self-end text-[13px] font-bold text-ink-900">90%</Num>
-              </div>
+              </MockRow>
             }
           />
-          <BentoBox
+          <HomeCard
             title={t("app.title")}
             body={t("app.body")}
+            stageClassName="items-center justify-end overflow-hidden pb-0 min-[901px]:pb-0"
             stage={
-              <div className="relative flex h-[140px] w-[104px] flex-col items-center gap-2 rounded-[18px] border-4 border-teal-900 bg-surface p-2 pt-3 shadow-raise">
-                <span className="grid grid-cols-3 gap-1.5">
-                  {[0, 1, 2, 3, 4].map((tile) => (
-                    <span key={tile} className="size-4 rounded-[5px] bg-tint" />
-                  ))}
-                  <span style={loop(0)} className="mk-pulse grid size-4 place-items-center rounded-[5px] bg-amber-500">
-                    <ShoppingBag className="size-2.5 text-amber-ink" />
-                  </span>
+              <div className="w-[190px] rounded-t-[30px] border-[7px] border-b-0 border-[#071b21] bg-surface px-[18px] pt-5 pb-4">
+                <span className="grid grid-cols-3 justify-items-center gap-x-3.5 gap-y-3">
+                  {[0, 1, 2, 3, 4, 5].map((tile) =>
+                    tile === 4 ? (
+                      <span key={tile} style={loop(0)} className="mk-pulse grid size-[38px] place-items-center rounded-[11px] bg-amber-600 text-teal-900">
+                        <ShoppingBag className="size-5" />
+                      </span>
+                    ) : (
+                      <span key={tile} className="size-[38px] rounded-[11px] bg-bar" />
+                    ),
+                  )}
                 </span>
-                <span className="mt-auto rounded-full bg-teal-900 px-2 py-0.5 text-[9px] font-bold whitespace-nowrap text-white">{t("mock.install")}</span>
+                <span className="mt-1 block text-center text-xs font-bold">{t("mock.yourStore")}</span>
               </div>
             }
           />
-          <BentoBox
+          <HomeCard
             title={t("account.title")}
             body={t("account.body")}
             stage={
-              <div className="flex w-full max-w-[250px] flex-col gap-2">
-                <span className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 shadow-soft">
-                  <UserRound className="size-4 text-ink-brand" />
-                  <span className="text-[11.5px] font-semibold text-ink-700">{t("mock.signedIn")}</span>
-                </span>
-                <span style={loop(0.4)} className="mk-bob flex items-center gap-2 rounded-xl bg-teal-900 px-3 py-2.5 text-white shadow-raise">
-                  <Wallet className="size-4 text-amber-300" />
-                  <span className="text-[11.5px] font-semibold">{t("mock.wallet")}</span>
-                  <span className="ms-auto text-[12px] font-bold">
-                    <Num>250</Num> {t("mock.currency")}
+              <>
+                <div className="rounded-card-sm bg-teal-700 px-5 py-3 text-white">
+                  <span className="flex justify-between text-sm">
+                    {t("mock.wallet")}
+                    <Wallet className="size-5 text-amber-600" />
                   </span>
-                </span>
-              </div>
+                  <strong className="mt-1.5 block text-[26px] leading-[1.4] font-bold">
+                    <Num>250</Num> {t("mock.currency")}
+                  </strong>
+                </div>
+                <MockRow>
+                  {t("mock.payWallet")}
+                  <Check className="ms-auto size-5 flex-none text-ok" />
+                </MockRow>
+              </>
             }
           />
-          <BentoBox
-            title={t("more.title")}
-            body={t("more.body")}
-            stage={
-              <div className="flex flex-wrap justify-center gap-1.5">
-                {(["fake", "block", "unfinished", "coupons", "reviews"] as const).map((item, index) => (
-                  <MockChip key={item} style={loop(index * 0.4)} className="mk-bob">
-                    {t(`mock.more.${item}`)}
-                  </MockChip>
-                ))}
-              </div>
-            }
+          <HomeCard
+            title={t("offers.title")}
+            body={t("offers.body")}
+            stage={offers.map((offer) => (
+              <MockRow key={offer.key}>
+                <offer.icon className="size-5 flex-none text-ink-accent" />
+                {t(`mock.offers.${offer.key}`)}
+                <span className="ms-auto text-ink-accent">
+                  <Ltr className="font-latin">{offer.value}</Ltr>
+                </span>
+              </MockRow>
+            ))}
           />
         </div>
       </Container>
@@ -390,124 +365,88 @@ export async function HomeCustomers() {
 /* ------------------------------------------------------------------ Tallaby AI */
 
 /**
- * Tallaby AI. Live: the AI assistants connection (MCP, product tools only,
+ * Tallaby AI. Live: the AI assistants connection (MCP,
  * apps/backend/src/mcp/tools), product autofill (dashboard /api/ai/product-autofill)
  * and the AI Store Builder (flag above). Not built: store evaluation and
  * AI blog writing, so they carry "Soon". Keeps the old #ai anchor.
  */
 export async function HomeTallabyAi() {
-  const t = await getTranslations("home.ai");
+  const [t, locale] = await Promise.all([getTranslations("home.ai"), getLocale()]);
   const soon = await SoonBadge();
   const newBadge = await NewBadge();
   const builderLive = storeBuilderEnabled();
+  const review = [
+    { key: "speed", icon: Zap },
+    { key: "photos", icon: ImageIcon },
+    { key: "seo", icon: Search },
+  ] as const;
 
   return (
     <Section id="ai" aria-labelledby="ai-title">
       <Container>
         <Reveal>
-          <SectionHeading id="ai-title" kicker={t("kicker")} title={t.rich("title", { em: (chunks) => <em>{chunks}</em> })} description={t("lead")} centered />
+          <HomeHeading id="ai-title" kicker={t("kicker")} title={t.rich("title", { em: (chunks) => <em>{chunks}</em> })} description={t("lead")} centered />
         </Reveal>
-        <div className="grid gap-3 min-[641px]:grid-cols-2 min-[641px]:gap-4 min-[1081px]:grid-cols-4">
-          <BentoBox
-            title={t("assistant.title")}
-            badge={newBadge}
-            body={t.rich("assistant.body", {
-              claude: () => (
-                <Ltr className="inline-flex items-center gap-1 align-baseline font-latin font-semibold text-ink-700">
-                  <ClaudeMark className="size-[0.9em] flex-none self-center" />
-                  Claude
-                </Ltr>
-              ),
-              chatgpt: () => (
-                <Ltr className="inline-flex items-center gap-1 align-baseline font-latin font-semibold text-ink-700">
-                  <ChatGptMark className="size-[0.9em] flex-none self-center text-[#0d0d0d] dark:text-ink-900" />
-                  ChatGPT
-                </Ltr>
-              ),
-            })}
-            stage={<McpChatDemo />}
-            className="min-[641px]:col-span-2 min-[1081px]:row-span-2"
-            stageClassName="h-[300px] items-stretch p-3 min-[1081px]:h-auto min-[1081px]:flex-1"
-          />
-          <BentoBox
+        <div className={HOME_BENTO_GRID}>
+          <HomeCard big title={t("assistant.title")} badge={newBadge} body={t("assistant.body")} stage={<McpChatDemo />} />
+          <HomeCard
             title={t("product.title")}
             body={t("product.body")}
             stage={
-              <div className="flex w-full max-w-[260px] items-center gap-3 rounded-xl border border-line bg-surface p-3 shadow-soft">
-                <span className="grid size-14 flex-none place-items-center rounded-lg bg-[linear-gradient(135deg,var(--color-amber-100),var(--color-teal-50))] dark:bg-[linear-gradient(135deg,rgb(253_173_40/0.16),var(--tint))]">
-                  <ShoppingBag className="size-6 text-ink-brand" />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700">
-                    <Sparkles className="size-3.5" />
-                    {t("mock.writing")}
+              <>
+                <MockRow className="items-start py-3.5">
+                  <Image src="/marketing/home/home-hero-bag.webp" alt="" width={58} height={58} unoptimized className="size-[58px] flex-none rounded-xl bg-tint-amber object-contain" />
+                  <span className="min-w-0 leading-[1.7]">
+                    <span className="block">{t("mock.product")}</span>
+                    <span className="block text-[13px] font-medium text-ink-500">{t("mock.productText")}</span>
                   </span>
-                  <span style={loop(0)} className="mk-shimmer h-2 w-full rounded-full bg-tint-strong" />
-                  <span style={loop(0.25)} className="mk-shimmer h-2 w-4/5 rounded-full bg-tint-strong" />
-                  <span className="flex gap-1">
-                    {["AR", "EN", "SEO"].map((tag) => (
-                      <Ltr key={tag} className="rounded bg-tint px-1.5 font-latin text-[10px] font-bold text-ink-brand">
-                        {tag}
-                      </Ltr>
-                    ))}
-                  </span>
-                </span>
-              </div>
+                </MockRow>
+                <div dir="ltr" className="flex justify-center gap-2 font-latin">
+                  {["AR", "EN", "SEO"].map((tag) => (
+                    <MockChip key={tag}>{tag}</MockChip>
+                  ))}
+                </div>
+              </>
             }
           />
-          <BentoBox
+          <HomeCard
             title={t("design.title")}
             badge={builderLive ? null : soon}
             body={t("design.body")}
             stage={
-              <div className="flex w-full max-w-[250px] flex-col gap-2">
-                <span className="flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-2 shadow-soft">
-                  <WandSparkles className="size-4 flex-none text-amber-600" />
-                  <span className="truncate text-[11px] text-ink-600">{t("mock.prompt")}</span>
-                </span>
-                <span className="grid grid-cols-3 gap-1.5">
-                  {[0, 1, 2].map((tile) => (
-                    <span key={tile} style={loop(tile * 0.45, 6)} className={cn("mk-seq flex flex-col gap-1 rounded-lg border bg-surface p-1.5", tile === 1 ? "border-amber-500" : "border-line")}>
-                      <span className={cn("h-2 rounded-sm", tile === 0 ? "bg-teal-700" : tile === 1 ? "bg-amber-500" : "bg-ink-700")} />
-                      <span className="h-8 rounded-sm bg-tint" />
-                    </span>
-                  ))}
-                </span>
-              </div>
+              <>
+                <MockRow className="rounded-full">
+                  <Sparkles className="size-5 flex-none text-ink-accent" />
+                  <span className="truncate font-medium">{t("mock.prompt")}</span>
+                </MockRow>
+                <HomeThemeShot theme={HOME_SHOT_THEMES.ai} locale={locale} className="h-28" />
+              </>
             }
           />
-          <BentoBox
+          <HomeCard
+            soon
             title={t("review.title")}
             badge={soon}
             body={t("review.body")}
-            stage={
-              <div className="flex w-full max-w-[230px] flex-col gap-2 opacity-80">
-                {(["speed", "photos", "seo"] as const).map((row, index) => (
-                  <span key={row} className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-1.5 shadow-soft">
-                    <Star className={cn("size-3.5", index === 2 ? "text-ink-400" : "text-amber-600")} />
-                    <span className="text-[11px] font-semibold text-ink-700">{t(`mock.review.${row}`)}</span>
-                    <span className="ms-auto h-1.5 w-12 overflow-hidden rounded-full bg-tint">
-                      <span style={loop(index * 0.4, 5)} className="mk-fill block h-full rounded-full bg-teal-500" />
-                    </span>
-                  </span>
-                ))}
-              </div>
-            }
+            stage={review.map((row) => (
+              <MockRow key={row.key} className="text-ink-500">
+                <row.icon className="size-5 flex-none" />
+                {t(`mock.review.${row.key}`)}
+              </MockRow>
+            ))}
           />
-          <BentoBox
+          <HomeCard
+            soon
             title={t("blog.title")}
             badge={soon}
             body={t("blog.body")}
             stage={
-              <div className="flex w-full max-w-[230px] flex-col gap-2 rounded-xl border border-line bg-surface p-3 opacity-80 shadow-soft">
-                <span className="flex items-center gap-1.5 text-[11.5px] font-bold text-ink-900">
-                  <FileText className="size-4 text-ink-brand" />
-                  {t("mock.blog")}
-                </span>
-                <span style={loop(0)} className="mk-shimmer h-1.5 w-full rounded-full bg-tint-strong" />
-                <span style={loop(0.3)} className="mk-shimmer h-1.5 w-5/6 rounded-full bg-tint-strong" />
-                <span style={loop(0.6)} className="mk-shimmer h-1.5 w-2/3 rounded-full bg-tint-strong" />
-              </div>
+              <MockRow className="flex-col items-stretch gap-2.5 p-4 text-ink-500">
+                {t("mock.blog")}
+                <i className="h-2 rounded-full bg-bar" />
+                <i className="h-2 w-[82%] rounded-full bg-bar" />
+                <i className="h-2 w-[58%] rounded-full bg-bar" />
+              </MockRow>
             }
           />
         </div>

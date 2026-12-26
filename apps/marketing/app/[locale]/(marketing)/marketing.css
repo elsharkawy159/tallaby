@@ -27,6 +27,13 @@
   --tint: #eef3f4;
   --tint-strong: #cfdde1;
   --ink-brand: #145163;
+  /* Home page (2026-12-26): readable amber text, the mock-ups' stage, empty bars, the pale amber tint and "live" green. */
+  --ink-accent: #c47500;
+  --stage: #f3f7f8;
+  --bar: #dfe8ea;
+  --tint-amber: #fff3da;
+  --ok: #15803d;
+  --bg-home-fog: radial-gradient(720px 460px at 84% 60px, rgb(253 173 40 / 0.16), transparent), radial-gradient(900px 620px at 12% 240px, rgb(20 81 99 / 0.12), transparent);
   --slate-ink: #4d5f64;
   --body-ink: #1d2a2e;
   --paper: #fafaf8;
@@ -79,6 +86,12 @@
   --tint: #18272d;
   --tint-strong: #1a3038;
   --ink-brand: #8cc9d8;
+  --ink-accent: #fdad28;
+  --stage: #1a2a30;
+  --bar: #2c424a;
+  --tint-amber: #33301f;
+  --ok: #5fd38a;
+  --bg-home-fog: radial-gradient(720px 460px at 84% 60px, rgb(253 173 40 / 0.1), transparent), radial-gradient(900px 620px at 12% 240px, rgb(44 110 128 / 0.22), transparent);
   --slate-ink: #9aaab0;
   --body-ink: #dbe5e8;
   --paper: #111c20;
@@ -129,6 +142,11 @@
   --color-tint: var(--tint);
   --color-tint-strong: var(--tint-strong);
   --color-ink-brand: var(--ink-brand);
+  --color-ink-accent: var(--ink-accent);
+  --color-stage: var(--stage);
+  --color-bar: var(--bar);
+  --color-tint-amber: var(--tint-amber);
+  --color-ok: var(--ok);
   --color-surface-glass: var(--surface-glass);
   --color-surface-nav: var(--surface-nav);
   --color-surface-dark: var(--surface-dark);
@@ -312,6 +330,10 @@
     z-index: -1;
     pointer-events: none;
     background: var(--bg-fog);
+  }
+  /* The home page keeps the fog behind its hero only; the sections under it sit on the plain page colour. */
+  .site-fog:has([data-home-hero])::before {
+    background: var(--bg-home-fog) no-repeat;
   }
   .cta-glow::before {
     content: "";

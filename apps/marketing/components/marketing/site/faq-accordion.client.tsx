@@ -18,10 +18,10 @@ const TRIGGER_BASE =
  * without answers. A closed answer is collapsed to zero height and `inert`, so
  * it stays out of the tab order and the accessibility tree, as before.
  */
-export function FaqAccordionList({ items, defaultOpen, className }: { items: FaqEntry[]; defaultOpen?: boolean; className?: string }) {
+export function FaqAccordionList({ items, defaultOpen, openFirst, className }: { items: FaqEntry[]; defaultOpen?: boolean; openFirst?: boolean; className?: string }) {
   const baseId = React.useId();
   const values = items.map((item, i) => item.id ?? String(i));
-  const [open, setOpen] = React.useState<ReadonlySet<string>>(() => new Set(defaultOpen ? values : []));
+  const [open, setOpen] = React.useState<ReadonlySet<string>>(() => new Set(defaultOpen ? values : openFirst ? values.slice(0, 1) : []));
   const list = React.useRef<HTMLDivElement>(null);
 
   const toggle = (value: string) =>

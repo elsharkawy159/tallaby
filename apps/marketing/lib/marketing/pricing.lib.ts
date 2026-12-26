@@ -147,7 +147,7 @@ export type MarketingPriceVars = Record<PriceName, string> & {
  * `{days}` is a new seller's trial (`ORDER_GRACE_DAYS_NEW`), never written in the copy.
  * Earlier sellers keep their 7 or 14 days, which the dashboard shows them.
  */
-export const COPY_VARS = { days: String(ORDER_GRACE_DAYS_NEW), costOrders: COST_EXAMPLE_ORDERS.toLocaleString("en-US") } as const;
+export const COPY_VARS = { days: String(ORDER_GRACE_DAYS_NEW), costOrders: COST_EXAMPLE_ORDERS.toLocaleString("en-US"), basicOrders: basicBreakEvenOrders().toLocaleString("en-US") } as const;
 
 /** A competitor price in USD cents (SAR through its peg) to show as "≈ EGP", or null when it shows as published (EGP, percent). */
 export function competitorPriceUsdCents(price: Pick<CompetitorPrice, "minor" | "currency">): number | null {

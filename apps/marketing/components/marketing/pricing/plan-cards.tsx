@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { cn } from "@workspace/ui/lib/utils";
 import { Reveal } from "@/components/marketing/site/reveal.client";
 import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.client";
-import { formatNumber } from "@/lib/marketing/pricing.lib";
+import { basicBreakEvenOrders, formatNumber } from "@/lib/marketing/pricing.lib";
 import { BillingSwitch } from "./billing-switch.client";
 import { type PlanCardId, planCardLimits } from "./plan-cards.lib";
 import { PaidPlanPrice, PlanPrice } from "./plan-price.client";
@@ -51,7 +51,7 @@ export async function PlanCards({
     };
   };
   const paidPrice = (plan: "basic" | "pro") => (
-    <PaidPlanPrice plan={plan} inverted={plan === "basic"} label={currency} perMonth={t("perMonth")} note={t("paidNote")} yearlyNote={t("yearlyNote", { price: "{price}" })} />
+    <PaidPlanPrice plan={plan} inverted={plan === "basic"} label={currency} perMonth={t("perMonth")} note={plan === "basic" ? t("basicNote", { n: basicBreakEvenOrders() }) : t("paidNote")} yearlyNote={t("yearlyNote", { price: "{price}" })} />
   );
 
   const freeFee = planCardLimits("free").orderFeePiastres ?? 0;
@@ -120,7 +120,7 @@ export async function PlanCards({
             {/* One child: Reveal passes its children on as a prop array, which made React ask for keys. */}
             <>
               {card.featured ? (
-                <span className="absolute -top-3 start-6 max-w-[calc(100%-48px)] rounded-full bg-amber-500 px-3 py-0.5 text-xs font-bold text-teal-900 min-[641px]:start-8">
+                <span className="absolute -top-[17px] start-7 max-w-[calc(100%-56px)] rounded-full bg-amber-600 px-[18px] py-[3px] text-sm font-bold text-teal-900">
                   {t("basicRibbon")}
                 </span>
               ) : null}
@@ -133,10 +133,10 @@ export async function PlanCards({
                 {card.cta}
               </SignupTrigger>
               {/* One checkmark list. Bold = what differs between the cards (limits, the no-fee and setup lines). */}
-              <ul className={cn("m-0 mt-1 flex list-none flex-col gap-2 p-0 text-[13.5px]", card.featured ? "text-white/90" : "text-ink-700")}>
+              <ul className={cn("m-0 mt-1 flex list-none flex-col gap-2.5 p-0 text-[15px]", card.featured ? "text-white/90" : "text-ink-700")}>
                 {card.items.map((item) => (
                   <li key={item.id} className={cn("flex items-start gap-2.5", card.featured ? "[&_strong]:text-white" : "[&_strong]:text-ink-900")}>
-                    <Check className={cn("mt-0.5 size-4 flex-none", card.featured ? "text-amber-500" : "text-[#16a34a]")} aria-hidden />
+                    <Check className={cn("mt-1 size-[18px] flex-none", card.featured ? "text-amber-500" : "text-ok")} aria-hidden />
                     <span>{item.node}</span>
                   </li>
                 ))}

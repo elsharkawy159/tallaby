@@ -28,6 +28,7 @@
       "proTagline": "For stores with steady orders.",
       "perMonth": "per month",
       "proCta": "Go Pro",
+      "basicNote": "No fee per order. Costs less from {n} orders a month",
       "paidNote": "No fee per order",
       "yearlyNote": "{price} paid once a year",
       "basicRibbon": "Best seller",

@@ -52,3 +52,20 @@ export function pickHomeTemplates(
 export function latestHomeTemplates(entries: readonly GalleryEntry[], count: number = HOME_TEMPLATE_COUNT): GalleryEntry[] {
   return sortByLatestRelease(entries, (entry) => entry.id, (entry) => entry.sortOrder).slice(0, count);
 }
+
+/** How many categories get a filter chip next to "All". */
+export const HOME_FILTER_COUNT = 4;
+
+/**
+ * The home page's theme filters (owner's redesign, 2026-12-26): the categories
+ * with the most themes, biggest first, each with its own latest themes, so a
+ * chip never opens an almost empty grid.
+ */
+export function homeThemeFilters(entries: readonly GalleryEntry[], filters: number = HOME_FILTER_COUNT, count: number = 6): { category: GalleryEntry["category"]; entries: GalleryEntry[] }[] {
+  const byCategory = new Map<GalleryEntry["category"], GalleryEntry[]>();
+  for (const entry of entries) byCategory.set(entry.category, [...(byCategory.get(entry.category) ?? []), entry]);
+  return [...byCategory]
+    .sort((a, b) => b[1].length - a[1].length)
+    .slice(0, filters)
+    .map(([category, all]) => ({ category, entries: latestHomeTemplates(all, count) }));
+}

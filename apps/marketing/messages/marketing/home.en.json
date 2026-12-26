@@ -8,23 +8,20 @@
   "home": {
     "hero": {
       "title": "Create an online store under your brand <em>in minutes.</em> Free.",
-      "lead": "Run your store, orders, shipping and payment methods from one dashboard, with no coding skills needed. Our Arabic-speaking support team is with you around the clock, and helps with your marketing campaigns too.",
+      "lead": "Run your store, orders, shipping and payments from one dashboard, with Arabic-speaking support around the clock.",
       "cta": "Create your store free",
       "check1": "Creating your store is free",
       "check2": "Just <num>{fee}</num> EGP per order",
       "check3": "Unlimited products and orders",
       "mockup": {
         "storeName": "Your store",
-        "storeUrl": "yourstore.mytallaby.com",
-        "search": "Search orders and products",
+        "storeUrl": "yourbrand.mytallaby.com",
         "nav": {
           "dashboard": "Dashboard",
-          "sectionSell": "Selling",
           "products": "Products",
           "orders": "Orders",
           "shipping": "Shipping & delivery",
           "wallet": "Wallet",
-          "sectionStore": "Store",
           "design": "Store design",
           "marketing": "Marketing tools",
           "apps": "App Center",
@@ -117,6 +114,7 @@
         "100+ ready templates",
         "Cash on delivery",
         "Paymob and Kashier",
+        "InstaPay and wallets",
         "Shipping company integrations",
         "Email campaigns",
         "WhatsApp follow-up",
@@ -141,7 +139,8 @@
     "topStores": {
       "kicker": "Made with Tallaby",
       "title": "Real stores, selling now",
-      "body": "A look at stores our sellers built."
+      "body": "A look at stores our sellers built.",
+      "visit": "Visit store"
     },
     "common": {
       "soon": "Soon",
@@ -152,7 +151,7 @@
       "stores": "{months, plural, =1 {stores created on Tallaby in the past month} other {stores created on Tallaby in the past # months}}",
       "gmv": "EGP in sales through Tallaby stores",
       "orders": "orders placed with sellers",
-      "templates": "ready store templates",
+      "templates": "{count, plural, one {ready theme for your store} other {ready themes for your store}}",
       "minutes": "minutes to create your store",
       "ai": "writes your products in Arabic and English",
       "apps": "apps available for your store",
@@ -172,7 +171,7 @@
       },
       "marketers": {
         "title": "Certified marketers for sellers",
-        "body": "We connect you with Tallaby-certified marketers who help with your ads and basic."
+        "body": "We connect you with Tallaby-certified marketers who help with your ads and your store's growth."
       },
       "world": {
         "title": "Sell in Egypt and abroad",
@@ -210,11 +209,19 @@
         "marketer3": "Store launch",
         "campaign": "Campaign: this week's offer",
         "sending": "Sending",
-        "shipTo": "Ship to the countries you choose",
         "yourLogo": "Your logo",
         "yourColors": "Your colours",
         "productLink": "Product link",
-        "yourStore": "Your store"
+        "yourStore": "Your store",
+        "supportAnswer": "Hi! Let's connect it together now.",
+        "parts": {
+          "store": "Design and publish",
+          "products": "Stock and prices",
+          "orders": "Follow and confirm",
+          "payments": "InstaPay, wallets, cards",
+          "shipping": "Companies or riders",
+          "marketing": "Campaigns and coupons"
+        }
       }
     },
     "steps": {
@@ -231,28 +238,27 @@
         "title": "Sign up free",
         "body": "With Google or your email, then claim your store link.",
         "google": "Continue with Google",
-        "or": "or",
+        "or": "or claim your link first",
         "claim": "Claim link"
       },
       "two": {
         "title": "Pick a template, add products with AI",
-        "body": "Upload a photo and write a few words. Tallaby AI writes the title and description in Arabic and English.",
+        "body": "Upload a photo and write a few words. Tallaby AI writes the title and description in two languages.",
         "product": "Brown leather bag",
-        "ai": "Write with AI"
+        "ai": "Tallaby AI is writing the description"
       },
       "three": {
         "title": "Connect shipping and payments",
-        "body": "Connect your store with many shipping companies or use your own riders, and get paid through Tallaby Pay, Paymob, Kashier or cash on delivery.",
-        "bodyNoPay": "Connect your store with many shipping companies or use your own riders, and get paid through Paymob, Kashier or cash on delivery.",
-        "shipping": "Shipping",
-        "payments": "Payments",
+        "body": "Shipping companies or your own riders. Cash on delivery, InstaPay, wallets or cards.",
         "wassalha": "Wassalha",
         "riders": "Your riders",
         "tallabyPay": "Tallaby Pay",
         "cod": "Cash on delivery",
         "toast": "New order",
         "currency": "EGP"
-      }
+      },
+      "cta": "Create your store free",
+      "ctaNote": "Your store takes orders from day one."
     },
     "pay": {
       "kicker": "New",
@@ -283,7 +289,7 @@
       "rows": {
         "ai": {
           "title": "Tallaby AI builds your store",
-          "body": "Describe your store in a line. It suggests three templates and builds your store with copy, products and shipping policies."
+          "body": "Describe your store in a line. It suggests three templates and builds it with copy, products and shipping policies."
         },
         "dnd": {
           "title": "Drag & Drop editor",
@@ -302,7 +308,9 @@
         "hero": "Hero",
         "products": "Products",
         "footer": "Footer",
-        "prompt": "A luxury oriental perfume store called Misk"
+        "prompt": "A beauty store in soft colours",
+        "draft": "Saved as draft",
+        "reviews": "Reviews"
       }
     },
     "customers": {
@@ -311,15 +319,15 @@
       "lead": "Tools that protect your orders and make buying from your store easier.",
       "deposit": {
         "title": "Deposit on cash orders",
-        "body": "On cash on delivery orders, ask for 10%, 20%, 30% or 50% up front, paid straight to you."
+        "body": "On cash on delivery orders, ask the customer to pay a part up front. It goes straight to you."
       },
       "confirm": {
         "title": "Automatic order confirmation",
-        "body": "Your customer gets an order confirmation by email and WhatsApp right away. You can add shipping and delivery messages."
+        "body": "It arrives right after the purchase, by email and WhatsApp. You can add shipping and delivery messages."
       },
       "record": {
         "title": "Customer delivery rate",
-        "body": "See, for each phone number, how many orders were received or refused in your store before you ship."
+        "body": "See how many orders each number received or refused in your store before you ship, and block the ones that cause trouble."
       },
       "app": {
         "title": "Your store app on their phone",
@@ -327,11 +335,7 @@
       },
       "account": {
         "title": "Customer account and wallet",
-        "body": "Customers sign in to your store, follow their orders and pay from their Tallaby wallet, in full or in part."
-      },
-      "more": {
-        "title": "And more",
-        "body": "Fake order protection, phone blocking, unfinished orders, discount codes and reviews."
+        "body": "Customers sign in, follow their orders and pay from their Tallaby wallet, in full or in part."
       },
       "mock": {
         "depositNow": "Deposit up front",
@@ -339,17 +343,21 @@
         "whatsapp": "Automatic WhatsApp message",
         "delivered": "Received",
         "refused": "Refused",
-        "install": "Install app",
-        "signedIn": "Signed in",
         "wallet": "Wallet balance",
         "currency": "EGP",
-        "more": {
-          "fake": "Fake orders",
-          "block": "Block a number",
-          "unfinished": "Unfinished orders",
-          "coupons": "Discount codes",
-          "reviews": "Reviews"
+        "depositShare": "Deposit share",
+        "of": "of",
+        "yourStore": "Your store",
+        "payWallet": "Paid from wallet",
+        "offers": {
+          "quantity": "3 of the same product",
+          "together": "Bought together",
+          "automatic": "Automatic cart discount"
         }
+      },
+      "offers": {
+        "title": "Offers that grow each order",
+        "body": "A lower price for buying more, a suggested product under each product, and discounts that apply in the cart with no code."
       }
     },
     "ai": {
@@ -358,11 +366,11 @@
       "lead": "Tools that save you time adding products, designing your store and running it.",
       "assistant": {
         "title": "An AI assistant for your store",
-        "body": "Connect <claude>Claude</claude> or <chatgpt>ChatGPT</chatgpt> to your account once. Then ask it to add products or change prices, and it does it in your store."
+        "body": "Connect Claude or ChatGPT to your account once, then ask it to add products or change prices."
       },
       "product": {
         "title": "Add products with AI",
-        "body": "From a photo or a few lines: title and description in Arabic and English, with category and SEO."
+        "body": "From a photo or a few lines: title and description in two languages, with category and SEO."
       },
       "design": {
         "title": "Design your store with AI",
@@ -374,17 +382,18 @@
       },
       "blog": {
         "title": "Write your blog posts",
-        "body": "Posts for your store's blog that help customers find you on Google."
+        "body": "Posts that help customers find you on Google."
       },
       "mock": {
-        "writing": "Tallaby AI is writing…",
-        "prompt": "A store for cotton kids' clothes",
+        "prompt": "Cotton kids' clothes",
         "blog": "New post",
         "review": {
           "speed": "Store speed",
           "photos": "Product photos",
           "seo": "SEO"
-        }
+        },
+        "product": "Leather handbag",
+        "productText": "Strong leather in a calm colour for every day."
       }
     },
     "apps": {
@@ -420,15 +429,20 @@
       "body": "{count, plural, one {{count} ready theme} other {{count} ready themes}}. Edit any section with Drag & Drop, and switch themes any time without losing your products.",
       "more": "See more themes",
       "moreCount": "See all {count} themes",
-      "carousel": "Featured themes",
-      "slide": "Theme {index} of {total}",
-      "prev": "Previous theme",
-      "next": "Next theme"
+      "all": "All",
+      "filter": "Filter themes"
     },
     "pricing": {
       "kicker": "Pricing",
-      "title": "Create your online store in minutes",
-      "body": "Start free and pay a small fee per order, or pick Basic or Pro for a flat monthly price."
+      "title": "A plan that fits your orders",
+      "body": "Start free and pay a small fee per order, or pick Basic or Pro for a flat monthly price.",
+      "calm": {
+        "noCard": "No credit card to start",
+        "switch": "Switch plans any time",
+        "noPercent": "No percentage of your sales"
+      },
+      "comparePlans": "Compare every plan feature",
+      "comparePlatforms": "Compare Tallaby with other platforms"
     },
     "faq": {
       "kicker": "FAQ",
@@ -440,8 +454,12 @@
           "a": "{orderFee} per order, with no monthly fee and no percentage of sales. Make a first top-up from {topUpMin} within {days} days to send campaigns and keep your store online."
         },
         {
-          "q": "When is Pro worth it?",
-          "a": "From about 1,000 orders a month, the flat {pro} costs less than per-order fees."
+          "q": "When does a monthly plan cost less?",
+          "a": "From {basicOrders} orders a month, Basic costs less than the per-order fees. Pick Pro if you need more stores, team members or AI credits."
+        },
+        {
+          "q": "Can I move my store from another platform?",
+          "a": "Yes. Bring your products from an Excel file or a product link, then update prices and stock from Excel any time."
         },
         {
           "q": "Can I sell outside Egypt?",
@@ -465,63 +483,57 @@
     "demo": {
       "hero": {
         "egp": "EGP",
-        "title": "Dashboard",
-        "walletLabel": "Wallet balance",
         "greeting": "Good morning",
-        "newOrders": "{count, plural, one {You have 1 new order to review.} other {You have {count} new orders to review.}}",
+        "sample": "Sample data",
+        "live": "Your store is live",
         "latest": "Latest orders",
-        "newOrder": "New order",
         "kpi": {
           "sales": "Sales",
           "orders": "Orders",
-          "ordersUnit": "orders",
           "visits": "Store visits",
-          "visitsUnit": "visits",
           "conversion": "Conversion"
         },
         "status": {
-          "pending": "Pending",
+          "new": "New",
           "shipped": "Shipped",
           "delivered": "Delivered"
         },
-        "when": {
-          "justNow": "just now",
-          "min6": "6 min ago",
-          "min18": "18 min ago",
-          "hr1": "1 hr ago"
-        },
-        "products": [
-          "Red leather handbag",
-          "Pink tote bag",
-          "Printed barrel bag"
-        ],
         "orders": [
           {
-            "product": "Men's leather wallet",
-            "when": "min6",
-            "total": 500,
-            "status": "pending"
+            "id": "#1042",
+            "product": "Oud perfume",
+            "total": 650,
+            "status": "new"
           },
           {
-            "product": "Pink tote bag",
-            "when": "min18",
-            "total": 1340,
-            "status": "pending"
-          },
-          {
-            "product": "Printed barrel bag",
-            "when": "hr1",
-            "total": 1500,
+            "id": "#1041",
+            "product": "Musk perfume",
+            "total": 420,
             "status": "shipped"
+          },
+          {
+            "id": "#1040",
+            "product": "Gift set",
+            "total": 890,
+            "status": "delivered"
+          },
+          {
+            "id": "#1039",
+            "product": "Incense",
+            "total": 310,
+            "status": "delivered"
           }
         ]
       },
       "mcp": {
-        "connected": "Connected to glow store",
+        "connected": "Connected to your store",
         "user1": "Add a new product: brown leather bag, 950 EGP, here is the photo",
-        "ai1": "Done. \"Brown leather bag\" is live on your store at 950 EGP, in Arabic and English.",
+        "ai1": "Added \"Brown leather bag\" in Arabic and English. It is live in your store now.",
         "user2": "Cut all T-shirt prices by 10%",
-        "ai2": "Lowered 12 T-shirts by 10%. You can review them on your Products page."
+        "ai2": "Lowered 12 T-shirts. You can review them on your Products page.",
+        "product": "Brown leather bag",
+        "currency": "EGP",
+        "ask": "Tell it what to do in your store"
       }
     }
   }

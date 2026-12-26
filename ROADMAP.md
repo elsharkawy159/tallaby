@@ -2543,6 +2543,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-25 | "Website Editor AI Feedback: Make response to be concised, and don't repeat أهلاً بك! ... each time … he should take the action directly and suggest some images from Pexels in the chat (image preview directly) or ask user to upload the image in the chat … not just inform user how to do it but Take the action directly" | F-142 (F-142y) | **Built** 2026-12-25 on `main`, not deployed; no migration |
 | 2026-12-26 | "check storefront performance … do all fixes for all of our themes and future stores … performance 100% on mobile and desktop"; a seller's Search Console: 5xx on two listing pages, 373 pages "Discovered, not indexed" | F-164 | Built 2026-12-26 (F-164a, b), not deployed |
 | 2026-12-26 | "I need to use my Claude api (free 100$) in Tallaby … talk about costing and if it's gonna be better and if we can make a switcher on admin project to switch anytime" | F-162 | **Built** 2026-12-26 ("work on integration and switcher"), not deployed; no migration |
+| 2026-12-26 | "update tallaby.com homepage design to match like the ui design here" (Claude Design canvas "Tallaby homepage redesign", page "Current design, improved") | F-52 | **Built** 2026-12-26 (§7), not deployed |
 | 2026-12-26 | "create the full storefront using AI input for new users, input to be on dashboard homepage … design system and upload products and categories and shipping, with AI using (Social media profile/Logo/Description/Options) … improving our current tallaby mate to be like an agent instead of just chatbot"; then "we need to build AI agent not just chatbot … one centralized agent and reuse it where ever we need it … ensure that agent can do anything for the seller when asked" | F-158, F-159, F-160 | Approved 2026-12-26 (acts with Undo, asks on risky changes; link plus screenshots now; home first). In progress |
 | 2026-12-26 | "above 'جهّز متجرك لأول طلب' section … add a section called 'جهز متجرك بالذكاء الاصطناعي في دقائق' … opens a form on same section … logo, social media profile link, shipping price, checkbox to get products from instagram link or add products link … create unique good simple store design for him and handle everything to be ready for first order"; buttons with AI or by hand | F-158g | Built, not deployed. Products straight from an Instagram link wait for F-160 (Meta); screenshots until then |
 | 2026-12-26 | "make 5 themes for digital products and 5 landing pages" (read as landing pages for digital products) | F-163 | Built 2026-12-26, waits for the owner to release |
@@ -2980,6 +2981,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-51b Unlimited stock migration, form and readers (2026-11-03; `891604f7`; 0138 on staging)
 - [x] F-52a Homepage redesign (2026-11-04; from the owner's Claude Design project; not seen on a real phone)
 - [x] F-52c Homepage shows new pricing (2026-11-04; goes live with the USD switch)
+- [x] F-52d Homepage matched to the owner's new design (2026-12-26; not deployed)
 - [x] F-53a Public-site SEO audit (2026-11-03; `docs/seo-audit-tallaby-com.md`)
 - [x] F-53b Public-site SEO fixes (2026-11-03; `c17c3c53`; the main canonical host fix needs an owner setting)
 - [x] F-53c Industries hub `/industries` + 11 industry pages (2026-11-10; SEO_PLAN.md H2, N1–N11; no migration)
@@ -3271,6 +3273,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-147h On-page text editing, phone editor — 2026-12-16 (e24810e8, 97fe5614, dd3eeb75), not deployed; open owner decision: Classic announcement bar stacks on phones with animations off (rule 12)
 
 ## 7. Log
+
+### 2026-12-26 — F-52d tallaby.com homepage matched to the owner's new design (owner request; no migration; not deployed)
+
+- **Built:** every home section redrawn in `apps/marketing/components/marketing/home` on shared pieces (`home-card.tsx`): dashboard demo with sample figures marked as such, named partner grid, larger bento cards, numbered steps with a call to action, a real theme in the editor mock-up, an interactive deposit picker, theme filter chips (`homeThemeFilters`), new store cards, the monthly / yearly switch and comparison links under pricing, first FAQ answer open. Cards swipe sideways up to 900 px.
+- **Kept:** live stats, store list, theme gallery, plan prices and limits still come from code; Tallaby Pay and Apps sections stay hidden. The header and footer already matched.
+- **New claims checked:** quantity offers, cross-selling and automatic discounts are live apps; InstaPay and wallets are live at checkout; "from 250 orders" is `basicBreakEvenOrders()`.
+- **Changelog:** none yet (not live).
 
 ### 2026-12-26 — F-165, F-170, F-173 Category page texts, where a manual order came from, search by SKU (EasyOrders list; migration 0221 not applied; not deployed)
 
