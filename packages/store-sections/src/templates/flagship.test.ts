@@ -67,6 +67,11 @@ describe.each(FLAGSHIP_THEMES.map((entry) => [entry.theme.key, entry] as const))
     expect(contrastRatio(c.foreground!, c.accent!)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it("uses no face the owner finds hard to read", () => {
+    expect(["Reem Kufi", "Aref Ruqaa"]).not.toContain(site.designSystem.typography.headingFont);
+    expect(["Reem Kufi", "Aref Ruqaa"]).not.toContain(site.designSystem.typography.bodyFont);
+  });
+
   it("opens with one hero, ends with the newsletter, and sells in between", () => {
     expect(ids[0]).toBe("hero");
     expect(ids.at(-1)).toBe("newsletter");
