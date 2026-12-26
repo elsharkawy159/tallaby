@@ -6,7 +6,9 @@ Add new entries to this list, newest first:
 
 ## Entries
 
-Checked on production, read-only, 2026-12-26: `0131`, `0132`, `0133`, `0135` and `0216` **are applied**, whatever the older notes below say. `0216` was applied in its first (Growth) version: the live `sellers_plan_next_check` allows `free | growth | pro`, not `basic` (see CLAUDE.md rule 6).
+- `0220` (**applied on production 2026-12-26 01:57Z** (owner: "update supabase if needed"; rolled-back dry run first; no staging database); constraint only, no row changes, idempotent, no deploy order) makes `sellers_plan_next_check` allow `free | basic | pro`: production had 0216's first version (`growth`), so moving from Pro down to Basic failed.
+
+Checked on production, read-only, 2026-12-26: `0131`, `0132`, `0133`, `0135` and `0216` **are applied**, whatever the older notes below say. `0216` was applied in its first (Growth) version: the live `sellers_plan_next_check` allowed `free | growth | pro`, not `basic`, until `0220`.
 
 ## History up to 0219 (moved word for word from CLAUDE.md rule 6 on 2026-12-26)
 
