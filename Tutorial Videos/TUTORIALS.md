@@ -407,7 +407,7 @@ The paths come from the dashboard routes in `apps/dashboard/app/[locale]/(main)`
 | ---- | --------------------------------- | ----------------------------------------------- | ----------------------------------------------------------- | ------ |
 | T-35 | Your brand colours and fonts      | `/stores/[storeId]/website/design`              | Change the main colour → the font → the whole store changes | voice ready |
 | T-36 | Add a page                        | `/stores/[storeId]/website/pages`               | New page → add a section → publish                          | voice ready |
-| T-37 | Connect your own domain           | `/stores/[storeId]/website/domain`              | Add the domain → the DNS records → connected                | voice ready |
+| T-37 | Connect your own domain           | `/stores/[storeId]/website/domain`              | Add the domain → the DNS records → connected                | draft (made 2026-12-26; not listened to yet) |
 | T-38 | Help Google find your store (SEO) | `/stores/[storeId]/website/seo`                 | Title and description → keywords → save                     | draft (made 2026-12-26; not listened to yet) |
 | T-39 | Write a blog post                 | `/stores/[storeId]/website/blog/new`            | Title and text → photo → publish                            | voice ready |
 | T-40 | Forms and their replies           | `/stores/[storeId]/website/forms`               | Create a form → add it to a page → read the replies         | voice ready |
@@ -449,7 +449,7 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | T-66 | Orders in Google Sheets | `/stores/[storeId]/apps` › Google Sheets | voice ready |
 | T-67 | Add your team | `/stores/[storeId]/settings/staff` | draft (made 2026-12-26; not listened to yet) |
 | T-68 | Store policies | `/stores/[storeId]/settings/policies` | draft (made 2026-12-26; not listened to yet) |
-| T-69 | Show products on Tallaby Souq | `/stores/[storeId]/settings/souq` | voice ready |
+| T-69 | Show products on Tallaby Souq | `/stores/[storeId]/settings/souq` | draft (made 2026-12-26; not listened to yet) |
 | T-70 | Tallaby Pay | `/stores/[storeId]/settings/payments` | draft (made 2026-12-26; not listened to yet) |
 | T-71 | Ship with Egypt Post | `/stores/[storeId]/apps` › وصّلها | voice ready |
 | T-72 | Track deliveries | `/stores/[storeId]/orders/delivery` | voice ready |
@@ -458,15 +458,15 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | T-75 | Edit your store with AI | `/stores/[storeId]/editor` | voice ready |
 | T-76 | Arrange your menu | `/stores/[storeId]/website/pages` | voice ready |
 | T-77 | Go back to an older version | `/stores/[storeId]/editor` › سجل النسخ | voice ready |
-| T-78 | Arabic and English | `/stores/[storeId]/settings` › اللغات | voice ready |
+| T-78 | Arabic and English | `/stores/[storeId]/settings` › اللغات | draft (made 2026-12-26; not listened to yet) |
 | T-79 | A product on Google | product form › الترويج والظهور في البحث | voice ready |
 | T-80 | Create your store | `/signup` | voice ready |
 | T-81 | Design the product page | `/stores/[storeId]/editor` | voice ready |
 | T-82 | The phone version | `/stores/[storeId]/editor` | voice ready |
 | T-83 | Newsletter subscribers | `/stores/[storeId]/subscribers` | voice ready |
 | T-84 | Shoppable photo | `/stores/[storeId]/editor` | voice ready |
-| T-85 | Connect a card gateway | `/stores/[storeId]/settings/payments` | voice ready |
-| T-86 | Google Search Console | `/stores/[storeId]/settings/tracking` | voice ready |
+| T-85 | Connect a card gateway | `/stores/[storeId]/settings/payments` | draft (made 2026-12-26; not listened to yet) |
+| T-86 | Google Search Console | `/stores/[storeId]/settings/tracking` | draft (made 2026-12-26; not listened to yet) |
 | T-87 | Update products with Excel | `/stores/[storeId]/products` | voice ready |
 | T-88 | Print and export orders | `/stores/[storeId]/orders` | voice ready |
 
@@ -490,3 +490,4 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | 2026-12-26 | T-22, T-23, T-31, T-35, T-36, T-39, T-60, T-70, T-72, T-85, T-86 | All unbuilt scripts checked against the dashboard code; one or two sentences re-recorded and spliced in for these 11 (`take-1-fixed.mp3`, `_kit/voice-splice.mjs`), not listened to yet |
 | 2026-12-26 | T-25, T-38, T-42, T-68 | Rendered (settings pages); frames reviewed, voices not listened to. T-37's wrong button name re-recorded and spliced in |
 | 2026-12-26 | T-30, T-31, T-59, T-60, T-70 | Rendered; frames reviewed, voices not listened to. T-30 shows nothing in a store until it has 3 recent orders (said in the description) |
+| 2026-12-26 | T-37, T-69, T-78, T-85, T-86 | Rendered; frames reviewed, voices not listened to. T-69 sentence 2 re-recorded and spliced in. T-86 needs the first wallet top-up, and T-37's check takes minutes to hours in reality (both said in the descriptions) |
