@@ -359,7 +359,7 @@ The paths come from the dashboard routes in `apps/dashboard/app/[locale]/(main)`
 | T-07 | Choose your payment methods                 | `/stores/[storeId]/settings/payments`           | «إعداد» on a method → its receiving details → holder name → «حفظ وتفعيل»                                             | ready (owner listened and approved 2026-11-18; page still needs a check on production before upload)                             |
 | T-08 | Top up your wallet                          | `/wallet` (Kashier returns to `/wallet/top-up`) | «شحن المحفظة» → pick an amount in $ → pay with Kashier → back to the wallet                                          | outdated on YouTube (wallet in $); second version in EGP rendered 2026-12-26, draft (not listened to yet) |
 | T-09 | Follow and confirm an order                 | `/orders`                                       | Open a new order → review it → «تأكيد الطلب» → «خرج للتوصيل»                                                         | ready (owner listened and approved 2026-11-18; page still needs a check on production before upload)                             |
-| T-10 | Connect an AI assistant to your store (MCP) | `/stores/[storeId]/apps` › AI assistants        | Open the app → copy the link → approve the connection → ask the assistant to add a product                           | voice ready; waits for F-29 |
+| T-10 | Connect an AI assistant to your store (MCP) | `/stores/[storeId]/apps` › AI assistants        | Open the app → copy the link → approve the connection → ask the assistant to add a product                           | draft (made 2026-12-26; not listened to yet) |
 
 ### Wave 2 — products and stock
 
@@ -455,14 +455,14 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | T-72 | Track deliveries | `/stores/[storeId]/orders/delivery` | draft (made 2026-12-26; not listened to yet) |
 | T-73 | Record a return | `/stores/[storeId]/orders` | draft (made 2026-12-26; not listened to yet) |
 | T-74 | Shipping price rules | `/stores/[storeId]/settings/delivery` | draft (made 2026-12-26; not listened to yet) |
-| T-75 | Edit your store with AI | `/stores/[storeId]/editor` | voice ready |
+| T-75 | Edit your store with AI | `/stores/[storeId]/editor` | draft (made 2026-12-26; not listened to yet) |
 | T-76 | Arrange your menu | `/stores/[storeId]/website/pages` | draft (made 2026-12-26; not listened to yet) |
 | T-77 | Go back to an older version | `/stores/[storeId]/editor` › سجل النسخ | draft (made 2026-12-26; not listened to yet) |
 | T-78 | Arabic and English | `/stores/[storeId]/settings` › اللغات | draft (made 2026-12-26; not listened to yet) |
 | T-79 | A product on Google | product form › الترويج والظهور في البحث | draft (made 2026-12-26; not listened to yet) |
 | T-80 | Create your store | `/signup` | draft (made 2026-12-26; not listened to yet) |
 | T-81 | Design the product page | `/stores/[storeId]/editor` | draft (made 2026-12-26; not listened to yet) |
-| T-82 | The phone version | `/stores/[storeId]/editor` | voice ready |
+| T-82 | The phone version | `/stores/[storeId]/editor` | draft (made 2026-12-26; not listened to yet) |
 | T-83 | Newsletter subscribers | `/stores/[storeId]/subscribers` | draft (made 2026-12-26; not listened to yet) |
 | T-84 | Shoppable photo | `/stores/[storeId]/editor` | voice ready for both section libraries; waits for the owner: is the `liquid_library` switch on? (decides which names sellers see) |
 | T-85 | Connect a card gateway | `/stores/[storeId]/settings/payments` | draft (made 2026-12-26; not listened to yet) |
@@ -501,3 +501,4 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | 2026-12-26 | T-40, T-76, T-77, T-81 | Rendered; frames reviewed, voices not listened to. T-40 is 38.8 s (five long steps). T-36 and T-83 show the new section library: check them if `liquid_library` is off |
 | 2026-12-26 | T-33, T-34, T-43, T-45, T-47 | Rendered; frames reviewed, voices not listened to. T-34, T-45 and T-47 show prices and limits (listed in each video.md): re-make them if those change |
 | 2026-12-26 | T-48, T-49, T-50, T-71, T-80 | Rendered; frames reviewed, voices not listened to. T-71 is 36.6 s (five steps). T-49 shows the dashboard's own mistake «آخر 7 يومًا»: re-make it when that text is fixed |
+| 2026-12-26 | T-10, T-75, T-82 | Rendered; frames reviewed, voices not listened to. T-10 is 38.4 s and needs the owner to confirm F-29 is live. All 69 recorded tutorials are now made except T-84 |
