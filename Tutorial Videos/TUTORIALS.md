@@ -423,9 +423,9 @@ The paths come from the dashboard routes in `apps/dashboard/app/[locale]/(main)`
 | T-45 | Open another store         | `/stores`                                    | New store → name and link → switch between stores | draft (made 2026-12-26; not listened to yet) |
 | T-46 | Build a store with AI      | `/ai-builder`                                | Describe the store → the builder works → publish  | todo   |
 | T-47 | Your plan and usage        | `/settings/plan`                             | Read the plan → usage → upgrade                   | draft (made 2026-12-26; not listened to yet) |
-| T-48 | Reports                    | `/reports`                                   | Choose the period → read sales and best sellers   | voice ready |
-| T-49 | Store visits               | `/stores/[storeId]/analytics`                | Open Analytics → read the visits                  | voice ready |
-| T-50 | Order alerts on your phone | dashboard header (install and notifications) | Install the dashboard as an app → turn alerts on  | voice ready |
+| T-48 | Reports                    | `/reports`                                   | Choose the period → read sales and best sellers   | draft (made 2026-12-26; not listened to yet) |
+| T-49 | Store visits               | `/stores/[storeId]/analytics`                | Open Analytics → read the visits                  | draft (made 2026-12-26; not listened to yet) |
+| T-50 | Order alerts on your phone | dashboard header (install and notifications) | Install the dashboard as an app → turn alerts on  | draft (made 2026-12-26; not listened to yet) |
 
 ### Wave 7 — features added since November (scripts written from the live help pages, 2026-12-26)
 
@@ -451,7 +451,7 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | T-68 | Store policies | `/stores/[storeId]/settings/policies` | draft (made 2026-12-26; not listened to yet) |
 | T-69 | Show products on Tallaby Souq | `/stores/[storeId]/settings/souq` | draft (made 2026-12-26; not listened to yet) |
 | T-70 | Tallaby Pay | `/stores/[storeId]/settings/payments` | draft (made 2026-12-26; not listened to yet) |
-| T-71 | Ship with Egypt Post | `/stores/[storeId]/apps` › وصّلها | voice ready |
+| T-71 | Ship with Egypt Post | `/stores/[storeId]/apps` › وصّلها | draft (made 2026-12-26; not listened to yet) |
 | T-72 | Track deliveries | `/stores/[storeId]/orders/delivery` | draft (made 2026-12-26; not listened to yet) |
 | T-73 | Record a return | `/stores/[storeId]/orders` | draft (made 2026-12-26; not listened to yet) |
 | T-74 | Shipping price rules | `/stores/[storeId]/settings/delivery` | draft (made 2026-12-26; not listened to yet) |
@@ -460,7 +460,7 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | T-77 | Go back to an older version | `/stores/[storeId]/editor` › سجل النسخ | draft (made 2026-12-26; not listened to yet) |
 | T-78 | Arabic and English | `/stores/[storeId]/settings` › اللغات | draft (made 2026-12-26; not listened to yet) |
 | T-79 | A product on Google | product form › الترويج والظهور في البحث | draft (made 2026-12-26; not listened to yet) |
-| T-80 | Create your store | `/signup` | voice ready |
+| T-80 | Create your store | `/signup` | draft (made 2026-12-26; not listened to yet) |
 | T-81 | Design the product page | `/stores/[storeId]/editor` | draft (made 2026-12-26; not listened to yet) |
 | T-82 | The phone version | `/stores/[storeId]/editor` | voice ready |
 | T-83 | Newsletter subscribers | `/stores/[storeId]/subscribers` | draft (made 2026-12-26; not listened to yet) |
@@ -500,3 +500,4 @@ The steps are the sentences of each script (`_voice-bank/<folder>/script.txt`). 
 | 2026-12-26 | T-35, T-36, T-39, T-41, T-83 | Rendered; frames reviewed, and the endings of all 39 videos made since batch 3; voices not listened to. T-36 (38.9 s) and T-39 (38.4 s) are over the 28-35 s target: five long steps each |
 | 2026-12-26 | T-40, T-76, T-77, T-81 | Rendered; frames reviewed, voices not listened to. T-40 is 38.8 s (five long steps). T-36 and T-83 show the new section library: check them if `liquid_library` is off |
 | 2026-12-26 | T-33, T-34, T-43, T-45, T-47 | Rendered; frames reviewed, voices not listened to. T-34, T-45 and T-47 show prices and limits (listed in each video.md): re-make them if those change |
+| 2026-12-26 | T-48, T-49, T-50, T-71, T-80 | Rendered; frames reviewed, voices not listened to. T-71 is 36.6 s (five steps). T-49 shows the dashboard's own mistake «آخر 7 يومًا»: re-make it when that text is fixed |
