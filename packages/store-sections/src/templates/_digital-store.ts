@@ -1,5 +1,5 @@
 /**
- * What the digital-products store themes place the same way (ROADMAP F-161):
+ * What the digital-products store themes place the same way (ROADMAP F-163):
  * the store's 4th category as a row, the second four newest in the library
  * grid, the content pages and the demo store's rows. Each theme keeps its own
  * hero, signature section, order, tokens and copy. No React here.

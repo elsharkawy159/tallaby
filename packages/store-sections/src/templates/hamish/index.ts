@@ -1,6 +1,6 @@
 /**
  * Hamish (`hamish`, «هامش», the margin where a cook writes notes): a landing
- * theme that sells one e-book, a cookbook of weekday dinners (ROADMAP F-161).
+ * theme that sells one e-book, a cookbook of weekday dinners (ROADMAP F-163).
  * Built, not released.
  *
  * Tomato `#a8321f` carries every buy button; pale tomato-water shelf

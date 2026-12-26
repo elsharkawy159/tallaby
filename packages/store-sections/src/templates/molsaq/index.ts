@@ -1,6 +1,6 @@
 /**
  * Molsaq (`molsaq`, «ملصق», a poster): a landing theme that sells one design
- * pack, a set of social posts (ROADMAP F-161). Built, not released.
+ * pack, a set of social posts (ROADMAP F-163). Built, not released.
  *
  * A street poster: heavy black type across the page on flat yellow. Black
  * `#141414` carries every buy button, yellow `#ffdf3d` is the shelf, orange

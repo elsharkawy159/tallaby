@@ -2151,15 +2151,15 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 **What:** the seller connects their own Instagram; their name, photo and posts become the brand and draft products. Needs Meta App Review and Business Verification (owner to apply). Business and Creator accounts only.
 **Status:** [Planned] 2026-12-26.
 
-### F-161 Ten themes for digital products: five stores, five landing pages — P1 · Owner request 2026-12-26
+### F-163 Ten themes for digital products: five stores, five landing pages — P1 · Owner request 2026-12-26
 
 **What:** more themes for stores that sell files. One store theme and one landing theme for each of five kinds of file: recorded courses (`sabbora`, `manhaj`), e-books (`warraq`, `hamish`), design templates (`mastara`, `molsaq`), planners and printables (`ajenda`, `roznama`), audio (`naghma`, `sada`). License keys are left out: the product page takes files only.
 **Status:** Built 2026-12-26, not released: outside `CODE_TEMPLATES`, so no seller sees them. No migration. No changelog until the release.
 
-- **F-161a · P1** Kit landing sections: `landing-hero`, `landing-buy`, `landing-reviews`, `landing-closing`.
-- **F-161b · P1** Five store themes, each with its own hero and signature section.
-- **F-161c · P1** Five landing themes on the kit.
-- **F-161d · P1 · deps: owner** Release: upload the 147 pictures to `library-media/editions/`, add the five niches and the gallery rows, cards and share images, docs, changelog.
+- **F-163a · P1** Kit landing sections: `landing-hero`, `landing-buy`, `landing-reviews`, `landing-closing`.
+- **F-163b · P1** Five store themes, each with its own hero and signature section.
+- **F-163c · P1** Five landing themes on the kit.
+- **F-163d · P1 · deps: owner** Release: upload the 147 pictures to `library-media/editions/`, add the five niches and the gallery rows, cards and share images, docs, changelog.
 
 ### F-157 Kotshena theme and the "Digital products" industry — P1 · Owner request 2026-12-25
 
@@ -2521,7 +2521,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-25 | "Website Editor AI Feedback: Make response to be concised, and don't repeat أهلاً بك! ... each time … he should take the action directly and suggest some images from Pexels in the chat (image preview directly) or ask user to upload the image in the chat … not just inform user how to do it but Take the action directly" | F-142 (F-142y) | **Built** 2026-12-25 on `main`, not deployed; no migration |
 | 2026-12-26 | "I need to use my Claude api (free 100$) in Tallaby … talk about costing and if it's gonna be better and if we can make a switcher on admin project to switch anytime" | F-162 | **Built** 2026-12-26 ("work on integration and switcher"), not deployed; no migration |
 | 2026-12-26 | "create the full storefront using AI input for new users, input to be on dashboard homepage … design system and upload products and categories and shipping, with AI using (Social media profile/Logo/Description/Options) … improving our current tallaby mate to be like an agent instead of just chatbot"; then "we need to build AI agent not just chatbot … one centralized agent and reuse it where ever we need it … ensure that agent can do anything for the seller when asked" | F-158, F-159, F-160 | Approved 2026-12-26 (acts with Undo, asks on risky changes; link plus screenshots now; home first). In progress |
-| 2026-12-26 | "make 5 themes for digital products and 5 landing pages" (read as landing pages for digital products) | F-161 | Built 2026-12-26, waits for the owner to release |
+| 2026-12-26 | "make 5 themes for digital products and 5 landing pages" (read as landing pages for digital products) | F-163 | Built 2026-12-26, waits for the owner to release |
 | 2026-12-26 | "add the pricing plans we have on the page /wallet at the bottom … on choosing a plan … open the payment method gateway with the plan price and activate it directly after paid" | F-161 | Built 2026-12-26, not deployed |
 
 ---
@@ -2836,10 +2836,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-160 Connect Instagram (waits for Meta)
 - [x] F-161a Pay for a plan on the wallet page — 2026-12-26, not deployed
 - [ ] F-161b Deploy and one real payment
-- [x] F-161a Kit landing sections — 2026-12-26, not deployed
-- [x] F-161b Five digital store themes — built 2026-12-26, not released
-- [x] F-161c Five digital landing themes — built 2026-12-26, not released
-- [ ] F-161d Release (waits for the owner: picture upload)
+- [x] F-163a Kit landing sections — 2026-12-26, not deployed
+- [x] F-163b Five digital store themes — built 2026-12-26, not released
+- [x] F-163c Five digital landing themes — built 2026-12-26, not released
+- [ ] F-163d Release (waits for the owner: picture upload)
 - [x] F-157a Theme Kotshena — 2026-12-26, not deployed
 - [x] F-157b Industry "Digital products" — 2026-12-26, not deployed
 - [x] F-157c `aw-store` live — 2026-12-26
@@ -3280,7 +3280,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Cost:** one live turn of «غير صور الأقسام» on a code section: $0.00428 (16,162 in, 161 out).
 - **Left:** try both chats signed in; changelog entry on the day it goes live.
 
-### 2026-12-26 — F-161a–c Ten themes for digital products (owner request; no migration; not released)
+### 2026-12-26 — F-163a–c Ten themes for digital products (owner request; no migration; not released)
 
 - **Store themes:** Sabbora (a lesson window and a course outline), Warraq (an open book and a shelf of spines), Mastara (a design canvas and formats in true proportion), Ajenda (a filled-in week and a marked month), Naghma (a sound wave and a track list). Heroes are drawn from real text, so a new shop needs no photo.
 - **Landing themes:** Manhaj, Hamish, Molsaq, Roznama and Sada, on four new kit sections; each uses another hero layout. Sample proof is labelled "(sample)" and hides in one click.
@@ -3288,7 +3288,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Copy:** says only what the platform does with a file (paid in advance, link by email, the link expires). No lifetime access, certificate or refund; a test holds it.
 - **Checked:** the template tests, and `liquid-template-preview.mjs` at 360 to 1920 px in Arabic and English. Not tried on a real store.
 - **Found, not changed:** the kit header's drop-down links and the footer's store name are under 44 px high, on every kit theme.
-- **To release (F-161d):** upload the pictures (no upsert), then the steps of `references/landing-pages.md` §6.5 and `references/niches.md` "Adding a niche"; drop `released: false` in `digital-stores.test.ts` and `digital-landings.test.ts`.
+- **To release (F-163d):** upload the pictures (no upsert), then the steps of `references/landing-pages.md` §6.5 and `references/niches.md` "Adding a niche"; drop `released: false` in `digital-stores.test.ts` and `digital-landings.test.ts`.
 
 ### 2026-12-26 — F-157 Kotshena, a theme for digital products (owner request; no migration; not deployed)
 

@@ -1,6 +1,6 @@
 /**
  * Ajenda (`ajenda`, «أجندة», a diary): a store theme for planners and
- * printables, a Liquid theme on the kit (ROADMAP F-161). Built, not released:
+ * printables, a Liquid theme on the kit (ROADMAP F-163). Built, not released:
  * its covers wait to be uploaded and its niche to be added.
  *
  * Concept: the stationery itself. Graph paper, a punched weekly page already

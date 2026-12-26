@@ -1,5 +1,5 @@
 /**
- * What the digital-products themes share (ROADMAP F-161): the bind helper for
+ * What the digital-products themes share (ROADMAP F-163): the bind helper for
  * a section's own copy, and the words about how a file is paid for and
  * delivered. Those words follow the platform (`packages/lib/src/digital`, the
  * docs page products/digital-products): paid online or by transfer, never on

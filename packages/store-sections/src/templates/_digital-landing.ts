@@ -1,5 +1,5 @@
 /**
- * What the digital-products landing themes share (ROADMAP F-161; rules in
+ * What the digital-products landing themes share (ROADMAP F-163; rules in
  * `.claude/skills/store-templates/references/landing-pages.md`): the category,
  * the content pages, the buy panel's anchor and the binds of the sections
  * every one of them has. Each theme chooses its own sections, layouts, order,

@@ -1,6 +1,6 @@
 /**
  * Sabbora (`sabbora`, «سبورة», a classroom board): a store theme for recorded
- * courses, a Liquid theme on the kit (ROADMAP F-161). Built, not released: its
+ * courses, a Liquid theme on the kit (ROADMAP F-163). Built, not released: its
  * covers wait to be uploaded and its niche to be added.
  *
  * Concept: the classroom board. Board green carries the hero, the buttons and

@@ -11,7 +11,7 @@ const pkg = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repo = fs.realpathSync(path.resolve(pkg, "../.."));
 const require = createRequire(import.meta.url);
 const folders = new Map([["yasmin", "flowers-bouquets"], ["noura", "womens-tops"], ["dafa", "winter-wear"], ["mihna", "uniforms-scrubs"], ["khodra", "khodra"]]);
-// Digital products (ROADMAP F-161): drawn covers, already WebP.
+// Digital products (ROADMAP F-163): drawn covers, already WebP.
 const DIGITAL_LANDINGS = ["manhaj", "hamish", "molsaq", "roznama", "sada"];
 const digital = new Map([["sabbora", "online-courses"], ["warraq", "ebooks"], ["mastara", "design-templates"], ["ajenda", "planners-printables"], ["naghma", "audio-files"], ...DIGITAL_LANDINGS.map(key => [key, `landing-${key}`])]);
 for (const [key, folder] of digital) folders.set(key, folder);
