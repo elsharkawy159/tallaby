@@ -1053,3 +1053,56 @@
 #as-select small, #as-menu small { margin-inline-start: 8px; font-size: 12px; color: var(--s-subtle); }
 .db-smenu { top: 78px; left: 0; right: 0; }
 .db-smenu > span { min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 8px; background: var(--s-fill); font-size: 14px; }
+
+/* ── App Center pieces of parts.mjs (T-32, T-62, T-63) ── */
+.db-al { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; }
+.db-al svg { width: 24px; height: 24px; }
+.db-al.big { width: 56px; height: 56px; border-radius: 18px; }
+.db-al.big svg { width: 29px; height: 29px; }
+[data-in="0"] > * .db-badge { display: none; }
+.db-asearch { height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: 18px; border: 1.5px solid var(--s-field); background: #fff; color: var(--s-placeholder); }
+.db-asearch svg { width: 18px; height: 18px; color: var(--s-subtle); }
+.db-atabs { display: flex; gap: 4px; padding: 4px; border-radius: 18px; border: 1px solid var(--s-field); background: #fff; }
+.db-atabs span { flex: 1; height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 14px; font-size: 13px; font-weight: 600; color: var(--s-muted); }
+.db-atabs .on { background: var(--s-solid); color: #fff; }
+.db-atabs svg { width: 16px; height: 16px; }
+.db-agrp { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 16px; font-weight: 700; color: var(--s-ink); }
+.db-agrp svg { width: 17px; height: 17px; color: var(--s-subtle); }
+.db-app { display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 22px; border: 1px solid var(--s-line); background: #fff; }
+.db-ah { display: flex; gap: 12px; }
+.db-ah > div { flex: 1; min-width: 0; }
+.db-ah b { display: block; font-size: 14.5px; line-height: 1.4; color: var(--s-ink); }
+.db-ah small { font-size: 12px; color: var(--s-faint); }
+.db-app p { font-size: 12.5px; line-height: 1.7; color: var(--s-muted); }
+.db-af { display: flex; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--s-line-soft); font-size: 12px; font-weight: 600; color: var(--s-subtle); }
+.db-af svg { width: 16px; height: 16px; }
+.db-ahd { display: flex; flex-direction: column; gap: 10px; }
+.db-ahd > div { display: flex; align-items: center; gap: 16px; }
+.db-aback { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: var(--s-primary); }
+.db-aback svg { width: 16px; height: 16px; }
+.db-ahd h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 22px; font-weight: 700; line-height: 1.3; color: var(--s-ink); }
+.db-ahd p { margin-top: 4px; font-size: 13px; color: var(--s-muted); }
+.db-asm { font-size: 13px; line-height: 1.7; color: var(--s-muted); }
+.db-adl { border-top: 1px solid var(--s-line-soft); }
+.db-adl p { display: flex; justify-content: space-between; padding: 10px 0; font-size: 13px; }
+.db-adl p + p { border-top: 1px solid var(--s-line-soft); }
+.db-adl span { color: var(--s-subtle); }
+.db-adl b { font-weight: 600; color: var(--s-ink); }
+
+/* ── note and productPage of parts.mjs (T-55, T-57, T-64, T-65) ── */
+.db-nt { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 14px; background: #f6fafb; font-size: 12.5px; line-height: 1.7; color: var(--s-muted); }
+.db-nt svg { width: 15px; height: 15px; margin-top: 3px; color: var(--s-primary); }
+.db-pfh { position: relative; z-index: 5; height: 53px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-bottom: 1px solid var(--s-line); background: #fdfdfc; }
+.db-pfh h1 { font-size: 15.5px; font-weight: 700; color: var(--s-ink); }
+.db-pfl { height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--s-field); background: #fff; font-size: 13px; font-weight: 600; color: var(--s-ink); }
+.db-pfl i { width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
+.db-pfl svg { width: 15px; height: 15px; color: var(--s-subtle); }
+.db-pfv { position: absolute; inset: 53px 0 0; overflow: hidden; }
+.db-pfv .db-field { font-size: 16px; }
+.db-pfb { position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--s-line); background: #fff; }
+.db-pfb > i { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; border: 4px solid var(--s-primary); font-size: 9px; font-style: normal; font-weight: 700; color: var(--s-ink); }
+.db-pfb > div { flex: 1; }
+.db-pfb small { display: block; font-size: 11px; color: var(--s-muted); }
+.db-pfb b { display: block; font-size: 13px; color: var(--s-ink); }
+.db-pfb .db-btn { padding: 0 24px; }
+.db-toast.up { bottom: 84px; }
