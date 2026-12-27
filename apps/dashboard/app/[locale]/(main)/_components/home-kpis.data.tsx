@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Banknote, Eye, Percent, Receipt, ShoppingBag, Star, UserPlus, Wallet } from "lucide-react";
+import { Banknote, Coins, Eye, Percent, Receipt, ShoppingBag, Star, UserPlus, Wallet } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { formatNumber, moneyUnitMarked } from "@/lib/i18n/format";
 import { MoneyLines, MoneyText } from "@/components/money";
@@ -8,6 +8,7 @@ import {
   getHomeChannelStores,
   getHomeSnapshot,
   getHomeTrafficFor,
+  getNetProfit,
   getNewCustomers,
   getOrdersCount,
   getSalesOverview,
@@ -17,7 +18,7 @@ import type { HomeChannel, HomeRange } from "./home.shared";
 import { StarRating, percentChange } from "./home-ui";
 import { walletKpiState } from "./wallet-kpi.lib";
 import { homeAccountHref } from "./home-links.server";
-import { KpiCardsSkeleton } from "./home.skeletons";
+import { FIVE_ITEM_STRIP, KpiCardsSkeleton } from "./home.skeletons";
 import { storePageHref } from "@/lib/navigation/storeless-routes.lib";
 
 /** Sales, orders, store-website visits and conversion for the period, each linking to its page. */
@@ -144,25 +145,39 @@ async function WalletAndRatingItems() {
   );
 }
 
-/** Secondary numbers under the KPIs: average order, new customers, store wallet and rating. */
+/** Secondary numbers under the KPIs: net profit, average order, new customers, store wallet and rating. */
 export async function HomeMetricsData({ range, channel = "all" }: { range: HomeRange; channel?: HomeChannel }) {
-  const [sales, newCustomers, tm, locale, ordersHref] = await Promise.all([
+  const [sales, net, newCustomers, { analyticsStoreId }, tm, locale, ordersHref] = await Promise.all([
     getSalesOverview(range, channel),
+    getNetProfit(range, channel),
     getNewCustomers(range, channel),
+    getHomeChannelStores(channel),
     getTranslations("home.metrics"),
     getLocale(),
     homeAccountHref("/orders", channel),
   ]);
   const num = (value: number, digits = 0) => formatNumber(value, locale, { maximumFractionDigits: digits });
+  const moneyUnit = <MoneyText locale={locale}>{moneyUnitMarked(locale, { currency: sales.currency })}</MoneyText>;
+  // Sales, but no sold product has a cost: no profit to show, not a profit of 0.
+  const noCosts = net.counted === 0 && net.missingProducts > 0;
 
   return (
-    <StatStrip aria-label={tm("label")}>
+    <StatStrip aria-label={tm("label")} className={FIVE_ITEM_STRIP}>
+      <StatItem
+        // Costs are added on the product, so the link shows only when one is missing.
+        href={net.missingProducts > 0 && analyticsStoreId ? `/stores/${analyticsStoreId}/products` : undefined}
+        icon={Coins}
+        label={tm("netProfit")}
+        value={noCosts ? "—" : num(net.profit)}
+        unit={noCosts ? undefined : moneyUnit}
+        note={noCosts ? tm("netProfitNoCosts") : net.missingProducts > 0 ? tm("netProfitMissing", { count: net.missingProducts }) : tm("netProfitHint")}
+      />
       <StatItem
         href={ordersHref}
         icon={Receipt}
         label={tm("aov")}
         value={sales.currencyOrders > 0 ? num(sales.revenue / sales.currencyOrders) : "0"}
-        unit={<MoneyText locale={locale}>{moneyUnitMarked(locale, { currency: sales.currency })}</MoneyText>}
+        unit={moneyUnit}
       />
       <StatItem href={ordersHref} icon={UserPlus} label={tm("newCustomers")} value={num(newCustomers)} unit={tm("customersUnit")} />
       <WalletAndRatingItems />

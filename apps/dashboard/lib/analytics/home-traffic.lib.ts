@@ -54,12 +54,17 @@ const toInt = (value: string | undefined) => {
   return Number.isFinite(n) && n > 0 ? n : 0;
 };
 
-export type HomeVisits = { visits: number; previousVisits: number };
+/** `daily` holds the current period's days that had visits, oldest first. */
+export type HomeVisits = { visits: number; previousVisits: number; daily: { day: string; visits: number }[] };
 
-/** The two period totals. */
+/** GA4's `20261228` as `2026-12-28`. */
+const ga4Day = (value: string) => `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}`;
+
+/** The two period totals, and the current period day by day. */
 export function parseHomeVisits(json: unknown): HomeVisits {
   let visits = 0;
   let previousVisits = 0;
+  const daily: HomeVisits["daily"] = [];
   for (const row of (json as Ga4Response | null)?.rows ?? []) {
     const range = row.dimensionValues?.[1]?.value;
     const sessions = toInt(row.metricValues?.[0]?.value);
@@ -68,8 +73,11 @@ export function parseHomeVisits(json: unknown): HomeVisits {
       continue;
     }
     visits += sessions;
+    const date = row.dimensionValues?.[0]?.value ?? "";
+    if (sessions > 0 && /^\d{8}$/.test(date)) daily.push({ day: ga4Day(date), visits: sessions });
   }
-  return { visits, previousVisits };
+  daily.sort((a, b) => a.day.localeCompare(b.day));
+  return { visits, previousVisits, daily };
 }
 
 /** Known platforms get one row each whatever the referrer host (l.instagram.com, m.facebook.com…). */

@@ -1235,6 +1235,7 @@
       "finalPricePositive": "Final price must be greater than 0",
       "variantTitleRequired": "Variant title is required",
       "salePriceBelowPrice": "The sale price must be lower than the product price",
+      "costTooHigh": "Enter a lower cost",
       "titleRequired": "Enter the product name (in Arabic or English)",
       "reviewerNameRequired": "Enter the customer's name",
       "preorderDateRequired": "Pick a delivery date from today on",
@@ -1600,9 +1601,38 @@
     },
     "metrics": {
       "label": "More metrics",
+      "netProfit": "Net profit",
+      "netProfitHint": "After product costs",
+      "netProfitNoCosts": "Add your product costs to see it",
+      "netProfitMissing": "{count, plural, one {# product with no cost, not counted} other {# products with no cost, not counted}}",
       "aov": "Average order value",
       "newCustomers": "New customers",
       "customersUnit": "customers"
+    },
+    "activity": {
+      "label": "Store activity",
+      "checkouts": "Checkouts started",
+      "ofVisits": "{percent} of visits",
+      "missed": "Orders not completed",
+      "missedHint": "Message them to finish",
+      "potential": "Conversion if all completed",
+      "currentRate": "Now {percent}",
+      "crossSells": "Cross-sell adds",
+      "ofCarts": "{percent} of carts",
+      "kept": "Not completed: last {days, plural, one {# day} other {# days}} only"
+    },
+    "trends": {
+      "title": "Daily trends",
+      "metric": "Metric",
+      "visits": "Visits",
+      "checkouts": "Checkouts started",
+      "conversion": "Conversion rate",
+      "aov": "Average order value",
+      "summary": "{metric}: {value}",
+      "empty": "No data in this period",
+      "storesOnly": "Counted for store websites only",
+      "visitsUnavailable": "We couldn't load visits right now. Try again in a bit.",
+      "kept": "Orders not completed are kept for {days, plural, one {# day} other {# days}} only, so the chart starts on {day}."
     },
     "journey": {
       "title": "Customer journey",
@@ -1614,6 +1644,7 @@
       "dropoffCta": "Create a discount code",
       "empty": "The customer journey shows up once your store is published and gets its first visitors.",
       "storesOnly": "The customer journey is for store websites only. Pick a store or all channels.",
+      "visitsUnavailable": "We couldn't load visits right now. Try again in a bit.",
       "viewAnalytics": "Store visits"
     },
     "sources": {
@@ -1632,6 +1663,7 @@
       },
       "emptyTitle": "No visits yet",
       "emptyDescription": "Share your store link on your accounts to start getting visits.",
+      "unavailable": "We couldn't load visits right now. Try again in a bit.",
       "storesOnly": "Traffic sources are for store websites only.",
       "shareCta": "Social links"
     },
@@ -1639,7 +1671,6 @@
       "title": "Follow us on social media",
       "description": "Tutorials, selling tips and news about new Tallaby features.",
       "join": "Join the channel",
-      "visitsUnavailable": "We couldn't load visits right now. Try again in a bit.",
       "joinGroup": "Join the Tallaby community"
     },
     "affiliate": {
@@ -1658,7 +1689,6 @@
     "view": "View",
     "toggleColumns": "Toggle columns",
     "delete": "Delete",
-      "unavailable": "We couldn't load visits right now. Try again in a bit.",
     "confirmTitle": "Are you absolutely sure?",
     "confirmDescription": "This action cannot be undone. This will permanently delete {count, plural, one {# selected row} other {# selected rows}}.",
     "cancel": "Cancel",
@@ -1767,6 +1797,7 @@
       "bulkEdit": "Edit selected",
       "bulkPublished": "{count, plural, one {# product published} other {# products published}}",
       "bulkDrafted": "{count, plural, one {# product moved to draft} other {# products moved to draft}}",
+      "bulkProgress": "{done} of {total}",
       "bulkPublishFailed": "{count, plural, one {# product couldn't be updated} other {# products couldn't be updated}}",
       "bulkDeleteTitle": "{count, plural, one {Delete # product?} other {Delete # products?}}",
       "emptyTitle": "No matching products",
@@ -1795,7 +1826,6 @@
       "reorder": "Reorder {column}",
       "reset": "Reset to default",
       "done": "Done"
-      "bulkProgress": "{done} of {total}",
     },
     "publish": {
       "publishProduct": "Publish product",
@@ -2580,7 +2610,10 @@
         "finalPrice": "Final price",
         "percentOffEmpty": "— off",
         "customerSaves": "Customers save {amount}",
-        "salePriceHint": "Lower than the product price"
+        "salePriceHint": "Lower than the product price",
+        "cost": "Product cost",
+        "costHint": "Used to work out your net profit",
+        "costSaveFailed": "The product was saved, but its cost wasn't. Open the product and save it again."
       },
       "stock": {
         "title": "Inventory & variants",

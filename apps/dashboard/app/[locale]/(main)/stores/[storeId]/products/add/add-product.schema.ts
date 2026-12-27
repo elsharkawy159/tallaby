@@ -4,6 +4,7 @@ import { META_KEYWORD_MAX_LENGTH, META_KEYWORDS_MAX } from "./meta-keywords.lib"
 import { PAGE_OPTIONS_DEFAULTS, productPageOptionsSchema } from "@workspace/lib/products/page-options";
 import { PRODUCT_VIDEOS_MAX } from "@workspace/lib/products/product-videos";
 import { lowStockThresholdSchema, minOrderQuantitySchema, preorderDaysSchema, SELLER_REVIEWS_MAX, sellerReviewSchema } from "../social-proof/social-proof.dto";
+import { productCostSchema } from "../cost/product-cost.dto";
 import { customerFieldsSchema } from "@workspace/lib/products/customer-fields";
 import { isAllowedPreorderDay } from "@workspace/lib/products/preorder";
 import { digitalFormFileSchema, PRODUCT_TYPES } from "../_digital/digital-files.dto";
@@ -124,6 +125,8 @@ export const addProductFormSchema = z
       ),
       discountEndsAt: z.date().optional().nullable(),
     }),
+    // Saved by saveProductCost (0224, F-183b), never in `price`: shoppers can read that column.
+    cost: productCostSchema,
     condition: z
       .enum([
         "new",
@@ -319,6 +322,7 @@ export const defaultValues = {
     final: undefined as unknown as number,
     discountEndsAt: null,
   },
+  cost: null,
   condition: "new" as const,
   conditionDescription: "",
   fulfillmentType: "seller_fulfilled" as const,

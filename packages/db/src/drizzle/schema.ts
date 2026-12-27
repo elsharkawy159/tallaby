@@ -5056,6 +5056,24 @@ export const productQuantityOffers = pgTable("product_quantity_offers", {
 	check("product_quantity_offers_percent", sql`discount_type <> 'percent' OR discount_value BETWEEN 1 AND 90`),
 ]);
 
+/** What a product costs its seller, per Cairo day it changed (0224, F-183b). Server-only: `products` is public. */
+export const productCosts = pgTable("product_costs", {
+	productId: uuid("product_id").notNull(),
+	/** The Cairo day the cost starts; the earliest one also covers older orders. */
+	effectiveFrom: date("effective_from", { mode: "string" }).notNull(),
+	/** Null: the seller emptied the field that day. */
+	cost: numeric({ precision: 10, scale: 2 }),
+	/** The store's currency when it was saved. */
+	currency: text().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.productId, table.effectiveFrom], name: "product_costs_pkey" }),
+	foreignKey({ columns: [table.productId], foreignColumns: [products.id], name: "product_costs_product_id_fkey" }).onDelete("cascade"),
+	check("product_costs_cost_check", sql`cost >= 0`),
+	check("product_costs_currency_check", sql`currency ~ '^[A-Z]{3}$'`),
+]);
+
 /** Cross-sell offers (0145, ROADMAP.md F-32). Server-only: RLS on, no policies. */
 export const productCrossSells = pgTable("product_cross_sells", {
 	id: uuid().defaultRandom().primaryKey().notNull(),

@@ -26,6 +26,7 @@ import { loadProductViewStats } from "../../_components/product-views.data";
 import { loadProductSocialProof } from "../../social-proof/social-proof.data";
 import { parseCustomerFields } from "@workspace/lib/products/customer-fields";
 import { PAGE_OPTIONS_DEFAULTS } from "@workspace/lib/products/page-options";
+import { loadProductCost } from "../../cost/product-cost.data";
 import { loadProductDigital } from "../../_digital/digital-files.data";
 import type { EditProductStatus } from "./edit-product-actions.client";
 import type { CategoryOption } from "../../add/add-product.schema";
@@ -63,7 +64,7 @@ async function EditProductPageContent({
   const access = await loadProductStorePage(storeId, "products.manage");
   const { store } = access;
   const sellerId = access.seller.sellerId;
-  const [productResult, categoriesRes, pricing, sellerTaxonomy, linkHost, socialProof, priceRounding, weightRequired] =
+  const [productResult, categoriesRes, pricing, sellerTaxonomy, linkHost, socialProof, priceRounding, weightRequired, cost] =
     await Promise.all([
       getProduct(store.id, productId),
       getAllCategories(),
@@ -76,6 +77,8 @@ async function EditProductPageContent({
       loadProductStoreRounding(access),
       // A shipping rule reads weight (F-150f): the form asks for it.
       storeRequiresProductWeight(sellerId, store.id),
+      // What it costs the seller (F-183b), for net profit.
+      loadProductCost(sellerId, store.id, productId, access.inStore),
     ]);
 
   if (!productResult.success || !productResult.data) {
@@ -91,6 +94,7 @@ async function EditProductPageContent({
   const sellerPricing = { ...pricing, priceRounding };
   const defaultValues = {
     ...buildEditDefaultValues(product as Parameters<typeof buildEditDefaultValues>[0], sellerPricing),
+    cost,
     showLiveViews: socialProof.showLiveViews,
     trackStock: socialProof.trackStock,
     showLowStockBadge: socialProof.showLowStockBadge,

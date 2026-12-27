@@ -2,7 +2,7 @@
 title: Dashboard tour
 description: Where everything is in the Tallaby dashboard: home, side menu, search and notifications, and how to install it on your phone.
 order: 20
-updated: 2026-12-23
+updated: 2026-12-27
 sources:
   - apps/dashboard/components/dashboard/sidebar.config.ts
   - apps/dashboard/app/[locale]/(main)/(home)/page.tsx
@@ -18,7 +18,7 @@ The Tallaby dashboard is where you run your store: products, orders, design and 
 
 ## Home page
 
-Until your store is ready, its setup steps sit at the top, starting with your first product. Before your first order, a small card says your numbers show there after it, with a button to share your store link once the store is live. After your first order you see sales, orders and visits, what needs your attention, your latest orders and your best sellers. Choose the period at the top of the page: the last 7, 30 or 90 days, or **Custom** to pick your own first and last day (up to a year). The stores menu next to it shows only when you have more than one store.
+Until your store is ready, its setup steps sit at the top, starting with your first product. Before your first order, a small card says your numbers show there after it, with a button to share your store link once the store is live. After your first order you see sales, orders and visits, checkouts started and orders not completed, what needs your attention, your latest orders and your best sellers. **Daily trends** shows visits, checkouts started, conversion rate and average order value day by day. **Net profit** is your sales after discounts minus the [product cost](/products/add-products#product-cost); delivery, ads and Tallaby's fees aren't taken off, and products with no cost aren't counted. Choose the period at the top of the page: the last 7, 30 or 90 days, or **Custom** to pick your own first and last day (up to a year). The stores menu next to it shows only when you have more than one store.
 
 ## Side menu
 

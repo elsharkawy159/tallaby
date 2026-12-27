@@ -25,20 +25,27 @@ describe("homeSourcesReportBody", () => {
 });
 
 describe("parseHomeVisits", () => {
-  it("adds up each of the two periods", () => {
+  it("adds up each of the two periods, and lists the current one by day", () => {
     const json = {
       rows: [
-        row(["20261028", "current"], "4"),
         row(["20261029", "current"], "6"),
+        row(["20261028", "current"], "4"),
         row(["20261020", "previous"], "3"),
         row(["20261021", "previous"], "2"),
       ],
     };
-    expect(parseHomeVisits(json)).toEqual({ visits: 10, previousVisits: 5 });
+    expect(parseHomeVisits(json)).toEqual({
+      visits: 10,
+      previousVisits: 5,
+      daily: [
+        { day: "2026-10-28", visits: 4 },
+        { day: "2026-10-29", visits: 6 },
+      ],
+    });
   });
 
   it("handles an empty response", () => {
-    expect(parseHomeVisits({})).toEqual({ visits: 0, previousVisits: 0 });
+    expect(parseHomeVisits({})).toEqual({ visits: 0, previousVisits: 0, daily: [] });
   });
 });
 

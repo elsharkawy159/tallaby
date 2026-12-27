@@ -206,6 +206,8 @@ export function buildEditDefaultValues(
       final: final >= 0.01 ? final : list,
       discountEndsAt: parseDateOrNull(priceObj.discountEndsAt),
     },
+    // Filled from loadProductCost by the edit page (F-183b).
+    cost: null,
     condition: (product.condition as AddProductFormData["condition"]) ?? "new",
     conditionDescription: product.conditionDescription ?? "",
     // Tallaby fulfils nothing yet: a Tallaby-fulfilled product is saved back as the seller's.

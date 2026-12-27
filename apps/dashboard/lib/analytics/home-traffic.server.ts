@@ -33,7 +33,8 @@ async function fetchHomeTraffic(storeIds: string[], period: TrafficPeriod): Prom
 
 /** 5 minutes per seller + stores + period; Store views › Refresh purges a store's tag. */
 const getCachedHomeTraffic = createCachedQuery({
-  name: "dashboard:home-traffic:v1",
+  // v2: the cached shape gained daily.
+  name: "dashboard:home-traffic:v2",
   ttl: STORE_VIEWS_TTL_SECONDS,
   tags: (sellerId: string, storeIds: string[], _start: string, _end: string) => storeIds.map((id) => storeTags.views(sellerId, id)),
   query: (_sellerId: string, storeIds: string[], start: string, end: string) =>

@@ -58,6 +58,7 @@ import { VisibilitySection } from "./sections/visibility-section";
 import { ADVANCED_SECTION_ID, AdvancedSection } from "./sections/advanced-section";
 import { SocialProofSection } from "../social-proof/social-proof-section.client";
 import { saveProductSocialProof } from "../social-proof/social-proof.server";
+import { saveProductCost } from "../cost/product-cost.server";
 import { CustomerFieldsSection } from "../customer-fields/customer-fields-section.client";
 import { saveProductCustomerFields } from "../customer-fields/customer-fields.server";
 import { DIGITAL_FILES_SECTION_ID, DigitalFilesSection, ProductTypeSwitch } from "../_digital/digital-product-section.client";
@@ -332,6 +333,14 @@ function AddProductForm({
     if (!fields.success) toast.warning(tCustomerFields("saveFailed"));
   };
 
+  /** The product cost (F-183b), saved on its own: it must never reach the public product row. */
+  const saveCost = async (productId: string, data: AddProductFormData) => {
+    // Always sent on edit; an unchanged cost writes nothing.
+    if (!edit && data.cost == null) return;
+    const saved = await saveProductCost(productStoreId, productId, data.cost ?? null);
+    if (!saved.success) toast.warning(tForm("sections.pricing.costSaveFailed"));
+  };
+
   /**
    * The product type and files (F-108a), saved before the stock settings so a
    * product switched back to physical counts its stock again. A new product that
@@ -401,6 +410,7 @@ function AddProductForm({
           if (result.data?.id) {
             await saveDigital(result.data.id, data, true);
             await linkStoreCategory(result.data.id, data, taxonomy);
+            await saveCost(result.data.id, data);
             await saveSocialProof(result.data.id, data);
             if (aiFills.current > 0)
               await markProductAiAssisted(productStoreId, result.data.id, "add");
@@ -444,6 +454,7 @@ function AddProductForm({
           await saveDigital(productId, data, false);
           // Always sent on edit, so a changed category replaces the old link.
           await linkStoreCategory(productId, data, taxonomy);
+          await saveCost(productId, data);
           await saveSocialProof(productId, data);
           if (aiFills.current > 0)
             await markProductAiAssisted(productStoreId, productId, "edit");

@@ -26,6 +26,8 @@ import {
 } from "../_components/home.skeletons";
 import { RecentOrdersData } from "../_components/recent-orders.data";
 import { SalesChartData } from "../_components/sales-chart.data";
+import { StoreActivityData } from "../_components/store-activity.data";
+import { DailyTrendsData } from "../_components/daily-trends.data";
 import { SetupChecklistData } from "../_components/setup-checklist.data";
 import { TopProductsData } from "../_components/top-products.data";
 import { TrialBannerData } from "../_components/trial-banner.data";
@@ -220,8 +222,15 @@ async function VendorDashboardContent({ searchParams }: { searchParams: Promise<
         }
         metrics={
           <RangePending>
-            <Suspense fallback={<MetricsSkeleton />}>
+            <Suspense fallback={<MetricsSkeleton items={5} />}>
               <HomeMetricsData range={range} channel={channel} />
+            </Suspense>
+          </RangePending>
+        }
+        activity={
+          <RangePending>
+            <Suspense fallback={<MetricsSkeleton />}>
+              <StoreActivityData range={range} channel={channel} />
             </Suspense>
           </RangePending>
         }
@@ -229,6 +238,13 @@ async function VendorDashboardContent({ searchParams }: { searchParams: Promise<
           <RangePending>
             <Suspense fallback={<ChartSkeleton />}>
               <SalesChartData range={range} channel={channel} />
+            </Suspense>
+          </RangePending>
+        }
+        trends={
+          <RangePending>
+            <Suspense fallback={<ChartSkeleton />}>
+              <DailyTrendsData range={range} channel={channel} />
             </Suspense>
           </RangePending>
         }

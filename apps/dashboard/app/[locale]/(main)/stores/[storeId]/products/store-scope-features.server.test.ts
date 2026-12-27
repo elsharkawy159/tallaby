@@ -133,13 +133,14 @@ vi.mock("@workspace/cache", () => ({
   mergeInvalidations: () => ({ tags: [], paths: [] }),
   reviewTags: { seller: () => "", product: () => "" },
 }));
-vi.mock("@workspace/lib", () => ({ getPriceFinal: () => 100, parsePriceJson: () => ({ final: 100 }) }));
+vi.mock("@workspace/lib", () => ({ getPriceFinal: () => 100, parsePriceJson: () => ({ final: 100 }), normalizePrice: (price: number) => price }));
 vi.mock("@workspace/lib/billing/server", () => ({ getBillingState: async () => ({ billingLive: false, egpConversionRate: null, marketRate: 50 }) }));
 vi.mock("@workspace/lib/fulfillment/server", () => ({ uniqueViolationConstraint: () => null }));
 vi.mock("@workspace/ai", () => ({ countAiUsageSince: async () => 1 }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("next-intl/server", () => ({ getLocale: async () => "en" }));
 vi.mock("@/actions/auth", () => ({ getUser: mocks.getUser }));
+vi.mock("@/lib/stores/account-money.server", () => ({ loadStoreMoney: async () => ({ [STORE]: { currency: "EGP" } }) }));
 vi.mock("@/lib/stores/current-store.server", () => ({ getSellerStores: async () => ({ stores: [], selected: null }) }));
 vi.mock("@/lib/auth/require-seller.server", () => {
   class AccessError extends Error {
@@ -168,6 +169,7 @@ const quantityOffers = await import("./[productId]/edit/quantity-offers.server")
 const crossSell = await import("./[productId]/edit/cross-sell.server");
 const inventory = await import("./inventory/inventory.server");
 const socialProof = await import("./social-proof/social-proof.server");
+const productCost = await import("./cost/product-cost.server");
 const aiSource = await import("./add/ai/ai-source.server");
 const coupons = await import("@/actions/coupons");
 
@@ -270,6 +272,29 @@ describe("seller-added reviews and social proof (0111)", () => {
     expect(productWheres()[0]).toContain(MARKER);
     expect(fake.state.calls).not.toContain("insert");
     expect(fake.state.calls).not.toContain("delete");
+  });
+});
+
+describe("product cost (0224)", () => {
+  it("maps the guard's refusals without touching the database", async () => {
+    refuse("not_found");
+    expect(await productCost.saveProductCost(OTHER, PRODUCT, 40)).toEqual({ success: false, error: "notFound" });
+    refuse("store_read_only");
+    expect(await productCost.saveProductCost(STORE, PRODUCT, 40)).toEqual({ success: false, error: "readOnly" });
+    expect(fake.state.calls).toEqual([]);
+  });
+
+  it("refuses a bad cost before any query", async () => {
+    for (const cost of [-1, "40", 1e12]) expect(await productCost.saveProductCost(STORE, PRODUCT, cost)).toEqual({ success: false, error: "invalidInput" });
+    expect(fake.state.calls).toEqual([]);
+  });
+
+  it("saves only for a product inside the store", async () => {
+    fake.state.results.select.push([]);
+    expect(await productCost.saveProductCost(STORE, PRODUCT, 40)).toEqual({ success: false, error: "notFound" });
+    expect(mocks.requireProductStore).toHaveBeenCalledWith(STORE, { staff: "products.manage" });
+    expect(productWheres()[0]).toContain(MARKER);
+    expect(fake.state.calls).not.toContain("insert");
   });
 });
 

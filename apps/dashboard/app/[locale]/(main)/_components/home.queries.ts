@@ -13,6 +13,8 @@ import { getHomeTraffic } from "@/lib/analytics/home-traffic.server";
 import { MIXED_CURRENCIES, splitHeadline } from "@/lib/i18n/format";
 import { loadAccountMoney, loadStoreMoney } from "@/lib/stores/account-money.server";
 import { countOrdersAwaitingPrep } from "../orders/orders-list.query";
+import { EMPTY_STORE_ACTIVITY, loadStoreActivity, type StoreActivity } from "./store-activity.query";
+import { EMPTY_NET_PROFIT, loadNetProfit, type NetProfit } from "./net-profit.query";
 
 /**
  * Read-only loaders for the dashboard home. Kept out of `actions/` on purpose:
@@ -183,7 +185,8 @@ const rangeStartLocal = (range: HomeRange) => sql`(${homeRangeBounds(range).star
 /** Midnight after the range's last day, Cairo local: the range's exclusive end. */
 const rangeEndExclusive = (range: HomeRange) => sql`((${homeRangeBounds(range).end}::date + 1)::timestamp)`;
 
-export type SalesPoint = { day: string; revenue: number; orders: number };
+/** `currencyOrders`: the day's orders in the currency `revenue` is in (`orders` counts every currency). */
+export type SalesPoint = { day: string; revenue: number; orders: number; currencyOrders: number };
 export type SalesOverview = {
   series: SalesPoint[];
   revenue: number;
@@ -268,6 +271,7 @@ export const getSalesOverview = cache(async (range: HomeRange, channel: HomeChan
       d.day::text AS day,
       coalesce(sum(c.total) FILTER (WHERE c.currency = ${headline.currency}), 0)::float8 AS revenue,
       count(DISTINCT c.order_id)::int AS orders,
+      (count(DISTINCT c.order_id) FILTER (WHERE c.currency = ${headline.currency}))::int AS day_currency_orders,
       (SELECT coalesce(sum(i.total), 0)::float8 FROM cur i WHERE ${inCurrency}) AS total_revenue,
       (SELECT count(DISTINCT order_id)::int FROM cur) AS total_orders,
       (SELECT count(DISTINCT i.order_id)::int FROM cur i WHERE ${inCurrency}) AS currency_orders,
@@ -287,6 +291,7 @@ export const getSalesOverview = cache(async (range: HomeRange, channel: HomeChan
       day: String(r.day),
       revenue: Number(r.revenue),
       orders: Number(r.orders),
+      currencyOrders: Number(r.day_currency_orders),
     })),
     revenue: Number(rows[0].total_revenue),
     orders: Number(rows[0].total_orders),
@@ -546,6 +551,20 @@ export const getStoreFunnel = cache(async (range: HomeRange, channel: HomeChanne
     orders: Number(row.total_orders),
     previousOrders: Number(row.prev_orders),
   };
+});
+
+/** Checkouts started, checkouts not completed and cross-sell offers taken on the channel's store websites. */
+export const getStoreActivity = cache(async (range: HomeRange, channel: HomeChannel): Promise<StoreActivity> => {
+  const [sellerId, { storeIds }] = await Promise.all([getHomeSellerId(), getHomeChannelStores(channel)]);
+  return sellerId ? loadStoreActivity(sellerId, storeIds, homeRangeBounds(range)) : EMPTY_STORE_ACTIVITY;
+});
+
+/** Net profit on the sales the Sales card shows: the same lines, in the currency it leads with. */
+export const getNetProfit = cache(async (range: HomeRange, channel: HomeChannel = "all"): Promise<NetProfit> => {
+  const sellerId = await getHomeSellerId();
+  if (!sellerId) return EMPTY_NET_PROFIT;
+  const { currency } = await getSalesOverview(range, channel);
+  return loadNetProfit(sellerId, channel, homeRangeBounds(range), currency);
 });
 
 /** Customers whose first order from this seller (in the channel) falls in the range. */

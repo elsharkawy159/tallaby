@@ -1235,6 +1235,7 @@
       "finalPricePositive": "يجب أن يكون السعر النهائي أكبر من 0",
       "variantTitleRequired": "اسم المتغير مطلوب",
       "salePriceBelowPrice": "يجب أن يكون السعر بعد الخصم أقل من سعر المنتج",
+      "costTooHigh": "أدخل تكلفة أقل",
       "titleRequired": "اكتب اسم المنتج (بالعربية أو بالإنجليزية)",
       "reviewerNameRequired": "اكتب اسم العميل",
       "preorderDateRequired": "اختر موعد تسليم من اليوم فصاعدًا",
@@ -1600,9 +1601,38 @@
     },
     "metrics": {
       "label": "مؤشرات إضافية",
+      "netProfit": "صافي الربح",
+      "netProfitHint": "بعد خصم تكلفة المنتجات",
+      "netProfitNoCosts": "أضف تكلفة منتجاتك لعرضه",
+      "netProfitMissing": "{count, plural, one {منتج واحد بلا تكلفة لم يُحسب} two {منتجان بلا تكلفة لم يُحسبا} few {# منتجات بلا تكلفة لم تُحسب} many {# منتجًا بلا تكلفة لم يُحسب} other {# منتج بلا تكلفة لم يُحسب}}",
       "aov": "متوسط قيمة الطلب",
       "newCustomers": "عملاء جدد",
       "customersUnit": "عميل"
+    },
+    "activity": {
+      "label": "نشاط المتجر",
+      "checkouts": "مرات بدء الدفع",
+      "ofVisits": "{percent} من الزيارات",
+      "missed": "طلبات لم تكتمل",
+      "missedHint": "راسل أصحابها لإكمالها",
+      "potential": "التحويل لو اكتملت كلها",
+      "currentRate": "الآن {percent}",
+      "crossSells": "إضافات المنتجات المكملة",
+      "ofCarts": "{percent} من السلال",
+      "kept": "غير المكتملة لآخر {days, plural, few {# أيام} other {# يومًا}} فقط"
+    },
+    "trends": {
+      "title": "الأداء اليومي",
+      "metric": "المؤشر",
+      "visits": "الزيارات",
+      "checkouts": "بدء الدفع",
+      "conversion": "معدل التحويل",
+      "aov": "متوسط قيمة الطلب",
+      "summary": "{metric}: {value}",
+      "empty": "لا توجد بيانات في هذه الفترة",
+      "storesOnly": "تُحسب لمواقع المتاجر فقط",
+      "visitsUnavailable": "تعذّر تحميل الزيارات الآن. حاول بعد قليل.",
+      "kept": "تُحفظ الطلبات غير المكتملة {days, plural, few {# أيام} other {# يومًا}} فقط، لذا يبدأ الرسم من {day}."
     },
     "journey": {
       "title": "رحلة العميل",
@@ -1614,6 +1644,7 @@
       "dropoffCta": "إنشاء كود خصم",
       "empty": "تظهر رحلة العميل بعد نشر متجرك ووصول أول زوار.",
       "storesOnly": "رحلة العميل متاحة لمواقع المتاجر فقط. اختر متجرًا أو كل القنوات.",
+      "visitsUnavailable": "تعذّر تحميل الزيارات الآن. حاول بعد قليل.",
       "viewAnalytics": "زيارات المتجر"
     },
     "sources": {
@@ -1632,6 +1663,7 @@
       },
       "emptyTitle": "لا توجد زيارات بعد",
       "emptyDescription": "شارك رابط متجرك على حساباتك لتبدأ الزيارات.",
+      "unavailable": "تعذّر تحميل الزيارات الآن. حاول بعد قليل.",
       "storesOnly": "مصادر الزيارات متاحة لمواقع المتاجر فقط.",
       "shareCta": "روابط التواصل"
     },
@@ -1639,7 +1671,6 @@
       "title": "تابعنا على وسائل التواصل الاجتماعي",
       "description": "شروحات ونصائح للبيع وأخبار المميزات الجديدة في طلبي.",
       "join": "انضم للقناة",
-      "visitsUnavailable": "تعذّر تحميل الزيارات الآن. حاول بعد قليل.",
       "joinGroup": "انضم لمجتمع طلبي"
     },
     "affiliate": {
@@ -1658,7 +1689,6 @@
     "view": "عرض",
     "toggleColumns": "إظهار/إخفاء الأعمدة",
     "delete": "حذف",
-      "unavailable": "تعذّر تحميل الزيارات الآن. حاول بعد قليل.",
     "confirmTitle": "هل أنت متأكد تمامًا؟",
     "confirmDescription": "لا يمكن التراجع عن هذا الإجراء. سيتم حذف {count, plural, one {الصف المحدد} two {الصفين المحددين} few {# صفوف محددة} many {# صفًا محددًا} other {# صف محدد}} نهائيًا.",
     "cancel": "إلغاء",
@@ -1767,6 +1797,7 @@
       "bulkEdit": "تعديل المحدد",
       "bulkPublished": "{count, plural, one {تم نشر منتج واحد} two {تم نشر منتجين} few {تم نشر # منتجات} other {تم نشر # منتج}}",
       "bulkDrafted": "{count, plural, one {تم تحويل منتج واحد إلى مسودة} two {تم تحويل منتجين إلى مسودة} few {تم تحويل # منتجات إلى مسودة} other {تم تحويل # منتج إلى مسودة}}",
+      "bulkProgress": "{done} من {total}",
       "bulkPublishFailed": "{count, plural, one {تعذّر تحديث منتج واحد} two {تعذّر تحديث منتجين} few {تعذّر تحديث # منتجات} other {تعذّر تحديث # منتج}}",
       "bulkDeleteTitle": "{count, plural, one {حذف منتج واحد؟} two {حذف منتجين؟} few {حذف # منتجات؟} other {حذف # منتج؟}}",
       "emptyTitle": "لا توجد منتجات مطابقة",
@@ -1795,7 +1826,6 @@
       "reorder": "إعادة ترتيب {column}",
       "reset": "استعادة الإعدادات الافتراضية",
       "done": "تم"
-      "bulkProgress": "{done} من {total}",
     },
     "publish": {
       "publishProduct": "نشر المنتج",
@@ -2580,7 +2610,10 @@
         "finalPrice": "السعر النهائي",
         "percentOffEmpty": "خصم —",
         "customerSaves": "يوفّر العميل {amount}",
-        "salePriceHint": "أقل من سعر المنتج"
+        "salePriceHint": "أقل من سعر المنتج",
+        "cost": "تكلفة المنتج",
+        "costHint": "يتم من خلالها احتساب صافي الربح",
+        "costSaveFailed": "تم حفظ المنتج، لكن لم تُحفظ تكلفته. افتح المنتج واحفظه مرة أخرى."
       },
       "stock": {
         "title": "المخزون والأنواع",

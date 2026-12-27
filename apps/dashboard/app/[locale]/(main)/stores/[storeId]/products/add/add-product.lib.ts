@@ -107,7 +107,7 @@ export const SECTION_ERROR_FIELDS: Record<ProductSectionId, readonly string[]> =
     "categoryId",
     "images",
   ],
-  "sec-price": ["price"],
+  "sec-price": ["price", "cost"],
   "sec-content": [],
   "sec-stock": ["quantity", "sku", "variants", "lowStockThreshold"],
   "sec-shipping": ["handlingTime", "dimensions"],

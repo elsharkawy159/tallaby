@@ -2,7 +2,7 @@
 title: Add a product
 description: Add a product to your Tallaby store by hand or with AI. A name, a photo, a category and a price are enough to publish it.
 order: 10
-updated: 2026-12-16
+updated: 2026-12-27
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/sections/shipping-section.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/_components/set-weight.lib.ts
@@ -12,6 +12,7 @@ sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/product-images.lib.ts
   - packages/lib/src/products/product-videos.lib.ts
   - packages/lib/src/products/page-options.lib.ts
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/cost/product-cost.query.ts
 ---
 
 To add a product to your Tallaby store, open **Products** and press **Add new product**. You need only four things to publish it: a name, a photo, a category and a price.
@@ -45,6 +46,14 @@ It writes the title, description and search details in Arabic and English, and u
 ## Show a sale price
 
 In the **Price** section, turn on **Discount** and set a percentage or an amount. You can set a date when the original price comes back by itself.
+
+## Product cost
+
+In the **Price** section, enter what one piece costs you in **Product cost**. It's optional and customers never see it. **Net profit** on your home page is worked out from it.
+
+- Each order takes the cost of its own day. Orders from before you added a cost take the first cost you entered.
+- If you change the cost, older orders keep the old one.
+- The cost is the same for all colors and sizes.
 
 ## Weight
 

@@ -95,7 +95,7 @@ export function prepareProductForSubmit (data: AddProductFormData): AddProductFo
 }
 
 /**
- * Product fields for createProduct / updateProduct. The store category, the
+ * Product fields for createProduct / updateProduct. The product cost, the store category, the
  * reviews, live views, stock tracking, customer fields and the product type
  * with its files are saved by their own actions, never written to the row
  * from the form. How it was added (0199) goes with createProduct only.
@@ -104,6 +104,7 @@ export function toProductPayload (data: AddProductFormData) {
   const { rest, taxonomy } = splitSellerTaxonomy(prepareProductForSubmit(data))
   const {
     addedVia: _addedVia,
+    cost: _cost,
     sellerCategoryName: _typedCategory,
     sellerBrandName: _typedBrand,
     showLiveViews: _liveViews,

@@ -1,5 +1,6 @@
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { KpiGrid, PageContainer, SellerCard } from "@/components/seller-ui";
+import { cn } from "@/lib/utils";
 
 /* Placeholders shaped like each home section, so streaming in causes no layout shift. */
 
@@ -102,10 +103,19 @@ export function TableCardSkeleton() {
   );
 }
 
-export function MetricsSkeleton() {
+/** A StatStrip of five: the first item is wider where the five don't share one row, so no cell is left empty. */
+export const FIVE_ITEM_STRIP =
+  "grid-cols-5 max-[1440px]:grid-cols-3 max-[1440px]:[&>*:first-child]:col-span-2 max-[480px]:[&>*:first-child]:col-span-1";
+
+export function MetricsSkeleton({ items = 4 }: { items?: 4 | 5 }) {
   return (
-    <SellerCard className="grid grid-cols-4 gap-px overflow-hidden bg-(--s-line-soft) max-[1180px]:grid-cols-2 max-[480px]:grid-cols-1">
-      {Array.from({ length: 4 }, (_, i) => (
+    <SellerCard
+      className={cn(
+        "grid grid-cols-4 gap-px overflow-hidden bg-(--s-line-soft) max-[1180px]:grid-cols-2 max-[480px]:grid-cols-1",
+        items === 5 && FIVE_ITEM_STRIP,
+      )}
+    >
+      {Array.from({ length: items }, (_, i) => (
         <div key={i} className="flex items-center gap-3 bg-(--s-surface) px-5 py-3.5">
           <Skeleton className="size-9 rounded-xl" />
           <div className="flex-1 space-y-1.5">
@@ -124,8 +134,10 @@ export function HomeSkeleton() {
     <HomeLayout
       header={<HomeHeaderSkeleton />}
       kpis={<KpisSkeleton />}
-      metrics={<MetricsSkeleton />}
+      metrics={<MetricsSkeleton items={5} />}
+      activity={<MetricsSkeleton />}
       chart={<ChartSkeleton />}
+      trends={<ChartSkeleton />}
       journey={<ListCardSkeleton rows={3} />}
       attention={<ListCardSkeleton />}
       topProducts={<ListCardSkeleton />}
@@ -211,7 +223,9 @@ export function HomeLayout(slots: {
   setup?: React.ReactNode;
   kpis: React.ReactNode;
   metrics: React.ReactNode;
+  activity: React.ReactNode;
   chart: React.ReactNode;
+  trends: React.ReactNode;
   journey: React.ReactNode;
   attention: React.ReactNode;
   topProducts: React.ReactNode;
@@ -227,10 +241,12 @@ export function HomeLayout(slots: {
       {slots.setup}
       <div className="sui-rise [animation-delay:.1s]">{slots.kpis}</div>
       <div className="sui-rise [animation-delay:.14s]">{slots.metrics}</div>
+      <div className="sui-rise [animation-delay:.16s]">{slots.activity}</div>
       <div className={`sui-rise grid grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] gap-3.5 [animation-delay:.18s] max-[1180px]:grid-cols-1 ${STRETCH}`}>
         {slots.chart}
         {slots.attention}
       </div>
+      <div className="sui-rise [animation-delay:.2s]">{slots.trends}</div>
       {slots.affiliate}
       <div
         className={`sui-rise grid grid-cols-3 gap-3.5 [animation-delay:.22s] max-[1180px]:grid-cols-2 max-[1180px]:[&>:last-child]:col-span-full max-[720px]:grid-cols-1 ${STRETCH}`}

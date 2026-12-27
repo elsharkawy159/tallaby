@@ -2,6 +2,7 @@ import { createProduct, setProductPublished } from "@/actions/products";
 import { announceStoreLive } from "@/app/[locale]/(main)/_components/store-live.lib";
 import { ensureTaxonomyItem, setProductSellerTaxonomy } from "../categories-brands/categories-brands.server";
 import { saveProductSocialProof } from "../social-proof/social-proof.server";
+import { saveProductCost } from "../cost/product-cost.server";
 import type { SellerTaxonomyOption } from "../categories-brands/categories-brands.dto";
 import type { AddProductFormData } from "./add-product.schema";
 import { toProductPayload } from "./prepare-product-submit.lib";
@@ -73,6 +74,8 @@ export async function saveBulkProduct (
     reviews: [],
   });
   if (!settings.success) warning ??= "settings";
+  // Saved on its own (F-183b): it must never reach the public product row.
+  if (data.cost != null && !(await saveProductCost(storeId, productId, data.cost)).success) warning ??= "settings";
 
   let draft = created.data.status !== "active";
   if (options.draft && !draft) {

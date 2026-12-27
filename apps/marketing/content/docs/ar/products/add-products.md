@@ -2,7 +2,7 @@
 title: إضافة منتج
 description: أضف منتجًا إلى متجرك على طلبي يدويًا أو بالذكاء الاصطناعي. يكفي الاسم وصورة والفئة والسعر لتنشره.
 order: 10
-updated: 2026-12-16
+updated: 2026-12-27
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/sections/shipping-section.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/_components/set-weight.lib.ts
@@ -12,6 +12,7 @@ sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/product-images.lib.ts
   - packages/lib/src/products/product-videos.lib.ts
   - packages/lib/src/products/page-options.lib.ts
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/cost/product-cost.query.ts
 ---
 
 لإضافة منتج إلى متجرك على طلبي، افتح **المنتجات** واضغط **إضافة منتج جديد**. تحتاج إلى أربعة أشياء فقط لتنشره: الاسم، وصورة، والفئة، والسعر.
@@ -45,6 +46,14 @@ sources:
 ## اعرض سعرًا مخفّضًا
 
 في قسم **السعر** فعّل **خصم**، وحدد النسبة أو المبلغ. يمكنك تحديد موعد يعود بعده السعر الأصلي تلقائيًا.
+
+## تكلفة المنتج
+
+في قسم **السعر** اكتب في **تكلفة المنتج** ما تكلّفك القطعة الواحدة. الخانة اختيارية ولا يراها عملاؤك، ومنها يُحسب **صافي الربح** في صفحتك الرئيسية.
+
+- كل طلب يأخذ تكلفة يومه. والطلبات الأقدم من أول تكلفة تأخذ أول تكلفة كتبتها.
+- إذا غيّرت التكلفة، تبقى الطلبات السابقة على التكلفة القديمة.
+- التكلفة واحدة لكل الألوان والمقاسات.
 
 ## الوزن
 

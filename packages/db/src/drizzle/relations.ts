@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { productCrossSells, productQuantityOffers, storeDiscountRules, storeBuilds, storeBuildItems, storeBuildClaims, storeBuildIntakes } from "./schema";
+import { productCosts, productCrossSells, productQuantityOffers, storeDiscountRules, storeBuilds, storeBuildItems, storeBuildClaims, storeBuildIntakes } from "./schema";
 import { sellerCategoryProductPositions, oauthClients, agentGrants, oauthAuthCodes, agentTokens, agentToolCalls, agentRateWindows, agentPendingActions, agentReadCounts } from "./schema";
 import { productStoreSplit } from "./schema";
 import { productDownsells } from "./schema";
@@ -322,6 +322,14 @@ export const productsRelations = relations(products, ({one, many}) => ({
 		references: [sellerProductBrands.id]
 	}),
 	productTranslations: many(productTranslations),
+	costs: many(productCosts),
+}));
+
+export const productCostsRelations = relations(productCosts, ({one}) => ({
+	product: one(products, {
+		fields: [productCosts.productId],
+		references: [products.id]
+	}),
 }));
 
 export const sellerProductCategoriesRelations = relations(sellerProductCategories, ({one, many}) => ({

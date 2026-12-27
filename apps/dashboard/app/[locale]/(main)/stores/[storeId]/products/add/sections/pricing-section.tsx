@@ -23,7 +23,8 @@ const isSale = (list: unknown, final: unknown) => positive(list) && positive(fin
 /**
  * Price, and a Discount switch that adds the sale price. The sale price is
  * `price.final`; the discount is kept as the amount off, so the sale price
- * stays put if the seller changes the price afterwards.
+ * stays put if the seller changes the price afterwards. The product cost is the
+ * seller's own number, for net profit; shoppers never see it (F-183b).
  */
 export function PricingSection({
   id = "sec-price",
@@ -42,6 +43,8 @@ export function PricingSection({
   });
   const listError = useFieldError("price.list");
   const finalError = useFieldError("price.final");
+  const costError = useFieldError("cost");
+  const costId = `${id}-cost`;
 
   const [discountOn, setDiscountOn] = useState(() => isSale(listPrice, finalPrice));
   // An end date set before (edit, import, AI) stays visible; new discounts don't ask for one.
@@ -97,7 +100,7 @@ export function PricingSection({
       icon={Banknote}
       title={t("title")}
       divided={false}
-      invalid={Boolean(listError || finalError)}
+      invalid={Boolean(listError || finalError || costError)}
     >
       <MixedCurrencyNote className="mb-3.5" />
       <div className="grid grid-cols-1 items-start gap-3.5 sm:grid-cols-2">
@@ -162,6 +165,11 @@ export function PricingSection({
       )}
       {/* The store rounds prices on save (F-112b): show what will be stored. */}
       <PriceRoundingHint list={listPrice} final={discountOn ? finalPrice : undefined} rule={sellerPricing.priceRounding} className="mt-3" />
+      <div className="flex flex-col gap-1.5">
+        <FieldLabel htmlFor={costId}>{t("cost")}</FieldLabel>
+        <MoneyField id={costId} name="cost" invalid={Boolean(costError)} />
+        {costError ? <FieldError>{costError}</FieldError> : <FieldHint>{t("costHint")}</FieldHint>}
+      </div>
     </SectionCard>
   );
 }
