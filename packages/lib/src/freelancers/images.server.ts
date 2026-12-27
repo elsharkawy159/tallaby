@@ -11,7 +11,7 @@ import { buildFreelancerImagePath, FREELANCER_BUCKET, freelancerImageProblem, is
  */
 const bucket = () => getServiceClient().storage.from(FREELANCER_BUCKET);
 
-export type SignUploadResult = { success: true; path: string; token: string } | { success: false; error: "invalid_image" | "not_found" | "failed" };
+export type SignUploadResult = { success: true; path: string; token: string } | { success: false; error: "invalid_image" | "not_found" | "upload_failed" };
 
 export async function signFreelancerUpload(userId: string, file: { type: string; size: number }): Promise<SignUploadResult> {
   const path = freelancerImageProblem(file) ? null : buildFreelancerImagePath(userId, randomUUID(), file.type);
@@ -24,7 +24,7 @@ export async function signFreelancerUpload(userId: string, file: { type: string;
   const { data, error } = await bucket().createSignedUploadUrl(path);
   if (error || !data) {
     logServerError("freelancers", "sign upload failed", { userId }, error);
-    return { success: false, error: "failed" };
+    return { success: false, error: "upload_failed" };
   }
   return { success: true, path, token: data.token };
 }

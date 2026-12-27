@@ -2,8 +2,8 @@
 
 import { getLocale } from "next-intl/server";
 import { refresh } from "next/cache";
-import { createFreelancer, deleteOwnFreelancer, setOwnFreelancerPaused } from "@workspace/lib/freelancers/server";
-import type { FreelancerWelcomeInput } from "@workspace/lib/freelancers";
+import { createFreelancer, deleteOwnFreelancer, saveFreelancerProfile, setOwnFreelancerPaused } from "@workspace/lib/freelancers/server";
+import type { FreelancerProfileInput, FreelancerWelcomeInput } from "@workspace/lib/freelancers";
 import { redirect } from "@/i18n/navigation";
 import { ownAction } from "@/lib/own-action.server";
 import type { ActionResult } from "@/lib/own-action.types";
@@ -11,6 +11,13 @@ import type { ActionResult } from "@/lib/own-action.types";
 export async function createProfile(input: FreelancerWelcomeInput): Promise<ActionResult> {
   const result = await ownAction("welcome", (userId) => createFreelancer(userId, input));
   return result.error ? result : redirect({ href: "/", locale: await getLocale() });
+}
+
+/** Sellers see it at once. The menu shows the name and photo, so the page refreshes. */
+export async function saveProfile(input: FreelancerProfileInput): Promise<ActionResult> {
+  const result = await ownAction("profile save", (userId) => saveFreelancerProfile(userId, input));
+  if (!result.error) refresh();
+  return result;
 }
 
 export async function setPaused(paused: boolean): Promise<ActionResult> {

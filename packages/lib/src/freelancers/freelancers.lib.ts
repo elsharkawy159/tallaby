@@ -174,6 +174,16 @@ export function freelancerImageUrl(path: string | null): string | null {
   return path && base ? `${base.replace(/\/+$/, "")}/storage/v1/object/public/${FREELANCER_BUCKET}/${path}` : null;
 }
 
+/* ── Prices ────────────────────────────────────────────────────────────── */
+
+const CURRENCY_WORDS: Record<FreelancerCurrency, string> = { EGP: "جنيه", SAR: "ريال", AED: "درهم", USD: "دولار" };
+
+/** "1,500 جنيه" or "1,500 EGP". English digits in both languages, as everywhere in Tallaby. */
+export function freelancerPrice(amount: string, currency: FreelancerCurrency, locale: string): string {
+  const arabic = locale.startsWith("ar");
+  return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(Number(amount))} ${arabic ? CURRENCY_WORDS[currency] : currency}`;
+}
+
 /* ── Ratings ───────────────────────────────────────────────────────────── */
 
 /** Every service starts with this many imaginary ratings of this many stars, so one 5.0 can't beat 4.9 from 600. */

@@ -19,8 +19,8 @@ export async function SettingsData() {
   return (
     <>
       <SectionCard icon={UserRound} title={t("account.title")} description={t("account.description")}>
-        <Field label={t("account.email")} htmlFor="email" note={t("account.emailNote")}>
-          <TextInput id="email" value={email} readOnly dir="ltr" className="text-(--s-muted) rtl:text-right" />
+        <Field label={t("account.email")} htmlFor="settings-email" note={t("account.emailNote")}>
+          <TextInput id="settings-email" value={email} readOnly dir="ltr" className="text-(--s-muted) rtl:text-right" />
         </Field>
         <SignOutButton className="min-h-10 self-start rounded-full border-[1.5px] border-(--s-outline) px-4 text-(--s-ink) hover:border-(--s-outline-hover)" />
       </SectionCard>

@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { freelancerImageUrl } from "@workspace/lib/freelancers";
 import { Logo } from "@/components/shell/logo";
 import { BottomNav, SettingsLink, SidebarNav } from "@/components/shell/nav.client";
 import { PausedBanner } from "@/components/shell/paused-banner";
@@ -22,7 +23,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
         <SidebarNav />
         <div className="flex shrink-0 flex-col gap-2 border-t border-(--s-line-soft) p-3">
           <div className="flex items-center gap-2.5 px-1.5 py-1">
-            <Avatar name={freelancer.displayName} photoPath={freelancer.photoPath} size={34} />
+            <Avatar name={freelancer.displayName} src={freelancerImageUrl(freelancer.photoPath)} size={34} />
             <div className="min-w-0 leading-tight">
               <b className="block truncate text-[12.5px] font-bold text-(--s-ink)">{freelancer.displayName}</b>
               <span className="block truncate text-[11px] text-(--s-subtle)">{freelancer.jobTitle}</span>

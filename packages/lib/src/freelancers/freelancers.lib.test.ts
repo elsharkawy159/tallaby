@@ -5,6 +5,7 @@ import {
   freelancerImageProblem,
   freelancerImageUrl,
   freelancerPhone,
+  freelancerPrice,
   freelancerProfileSchema,
   freelancerRatingSchema,
   freelancerReasonSchema,
@@ -76,6 +77,17 @@ describe("ratings", () => {
   it("shows the real average with one decimal, and nothing without ratings", () => {
     expect(ratingAverage(0, 0)).toBeNull();
     expect(ratingAverage(3, 14)).toBe(4.7);
+  });
+});
+
+describe("freelancerPrice", () => {
+  it.each([
+    ["1500.00", "EGP", "ar", "1,500 جنيه"],
+    ["1500.00", "EGP", "en", "1,500 EGP"],
+    ["99.50", "SAR", "ar", "99.5 ريال"],
+    ["20.00", "USD", "en", "20 USD"],
+  ] as const)("%s %s in %s reads %s", (amount, currency, locale, text) => {
+    expect(freelancerPrice(amount, currency, locale)).toBe(text);
   });
 });
 

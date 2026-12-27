@@ -11,10 +11,12 @@ import { ResendLink } from "@/components/auth/resend-link.client";
 import { Button, Field, TextInput } from "@/components/ui";
 import { PasswordInput } from "@/components/ui/password-input.client";
 import { Link } from "@/i18n/navigation";
+import { useFields } from "@/lib/use-fields.client";
 import { onSubmitFields, useServerAction } from "@/lib/use-server-action.client";
 
 export function SignUp({ legal }: { legal: React.ReactNode }) {
   const t = useTranslations("auth");
+  const { id } = useFields();
   const { pending, result, run } = useServerAction(signUp, { error: "generic" });
   const [email, setEmail] = useState("");
   const submit = onSubmitFields((field) => {
@@ -39,11 +41,11 @@ export function SignUp({ legal }: { legal: React.ReactNode }) {
       <AuthHeading title={t("signup.title")} subtitle={t("signup.subtitle")} />
       <GoogleSignIn />
       <form method="post" onSubmit={submit} className="flex flex-col gap-4">
-        <Field label={t("email")} htmlFor="email">
-          <TextInput id="email" name="email" type="email" autoComplete="email" dir="ltr" required className="rtl:text-right" />
+        <Field label={t("email")} htmlFor={id("email")}>
+          <TextInput id={id("email")} name="email" type="email" autoComplete="email" dir="ltr" required className="rtl:text-right" />
         </Field>
-        <Field label={t("password")} htmlFor="password" note={t("passwordNote")}>
-          <PasswordInput id="password" name="password" autoComplete="new-password" minLength={8} required />
+        <Field label={t("password")} htmlFor={id("password")} note={t("passwordNote")}>
+          <PasswordInput id={id("password")} name="password" autoComplete="new-password" minLength={8} required />
         </Field>
         <AuthErrorNote error={result?.error} />
         <Button type="submit" size="wide" disabled={pending} aria-busy={pending}>

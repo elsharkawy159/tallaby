@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { FreshPage } from "@/components/fresh-page.client";
 import { ForgotPassword } from "./forgot-password.client";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -8,5 +9,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function ForgotPasswordPage() {
-  return <ForgotPassword />;
+  return (
+    <FreshPage>
+      <ForgotPassword />
+    </FreshPage>
+  );
 }

@@ -1,10 +1,8 @@
 import Image from "next/image";
-import { freelancerImageUrl } from "@workspace/lib/freelancers";
 import { cn } from "@workspace/ui/lib/utils";
 
 /** A freelancer's photo, or the first letter of their name. Decorative: the name is always beside it. */
-export function Avatar({ name, photoPath, size = 40, className }: { name: string; photoPath: string | null; size?: number; className?: string }) {
-  const src = freelancerImageUrl(photoPath);
+export function Avatar({ name, src, size = 40, className }: { name: string; src: string | null; size?: number; className?: string }) {
   return (
     <span
       aria-hidden

@@ -5,7 +5,7 @@ import { PHONE_INPUT_ADAPTER } from "@workspace/lib/sellers/phone";
 import { PhoneInput } from "@workspace/ui/components/phone-input";
 import { fieldBoxClass } from "./fields";
 
-type Props = Pick<React.ComponentProps<typeof PhoneInput>, "defaultCountry" | "defaultValue" | "onValueChange" | "disabled"> & { id: string; "aria-invalid"?: boolean; "aria-describedby"?: string };
+type Props = Pick<React.ComponentProps<typeof PhoneInput>, "defaultCountry" | "defaultValue" | "onValueChange" | "disabled"> & { id: string; name: string; "aria-invalid"?: boolean; "aria-describedby"?: string };
 
 /** A phone number from any country. It answers with the normalized number, or "" while it isn't a valid one. */
 export function PhoneField(props: Props) {

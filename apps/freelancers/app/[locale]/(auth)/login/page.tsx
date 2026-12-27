@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { AUTH_LINK, AuthHeading } from "@/components/auth/auth-parts";
 import { GoogleSignIn } from "@/components/auth/google-sign-in.client";
+import { FreshPage } from "@/components/fresh-page.client";
 import { Note } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { AuthLegal } from "@/components/auth/auth-legal";
@@ -32,7 +33,7 @@ async function Notice({ searchParams }: Props) {
 export default async function LoginPage({ searchParams }: Props) {
   const t = await getTranslations("auth");
   return (
-    <>
+    <FreshPage>
       <AuthHeading title={t("login.title")} subtitle={t("login.subtitle")} />
       <Suspense fallback={null}>
         <Notice searchParams={searchParams} />
@@ -48,6 +49,6 @@ export default async function LoginPage({ searchParams }: Props) {
         {t("sellerNote")}
       </p>
       <AuthLegal />
-    </>
+    </FreshPage>
   );
 }
