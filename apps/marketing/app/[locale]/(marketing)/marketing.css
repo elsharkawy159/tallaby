@@ -561,6 +561,40 @@
   }
 }
 
+/*
+ * Home integrations orbit (owner, 2026-12-27): each circle turns, and every logo
+ * on it turns the other way at the same speed (--orbit-run), so logos stay
+ * upright. Transform only. It pauses under the pointer, and off screen because
+ * `content-visibility` skips it there. Reduced motion (the rule below) leaves
+ * the logos resting on their circles.
+ */
+.orbit {
+  content-visibility: auto;
+  overflow-clip-margin: 32px;
+}
+.orbit-ring,
+.orbit-item {
+  animation: orbit-turn var(--orbit-run, 60s) linear infinite;
+}
+.orbit-item,
+.orbit-ring[data-back="true"] {
+  animation-direction: reverse;
+}
+.orbit-ring[data-back="true"] .orbit-item {
+  animation-direction: normal;
+}
+.orbit:hover :is(.orbit-ring, .orbit-item) {
+  animation-play-state: paused;
+}
+.orbit-glow {
+  background: radial-gradient(closest-side, rgb(253 173 40 / 0.3), rgb(44 110 128 / 0.2) 52%, transparent);
+}
+@keyframes orbit-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* Mock-ups rest fully shown. */
   .mk-shimmer::after {

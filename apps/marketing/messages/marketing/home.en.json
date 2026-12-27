@@ -133,8 +133,16 @@
       "listLabel": "Logos of stores on Tallaby"
     },
     "partners": {
-      "title": "Your store works with names you trust",
-      "listLabel": "Services your Tallaby store connects to"
+      "title": "Connect your store to <em>payments, shipping and ads</em>",
+      "lead": "Pick the services you need and connect them from your dashboard, with no code.",
+      "listLabel": "Services your Tallaby store connects to",
+      "yourStore": "Your store",
+      "groups": {
+        "payments": "{count, plural, one {payment method} other {payment methods}}",
+        "shipping": "{count, plural, one {way to ship} other {ways to ship}}",
+        "marketing": "{count, plural, one {marketing tool} other {marketing tools}}",
+        "ai": "{count, plural, one {AI assistant} other {AI assistants}}"
+      }
     },
     "topStores": {
       "kicker": "Made with Tallaby",
