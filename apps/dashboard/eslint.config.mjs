@@ -36,6 +36,12 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
 
     // Relax JSX escaping (optional)
     "react/no-unescaped-entities": "warn",
+
+    // Advice for React Compiler, which is off: code older than these rules breaks them.
+    "react-hooks/set-state-in-effect": "warn",
+    "react-hooks/refs": "warn",
+    "react-hooks/purity": "warn",
+    "react-hooks/globals": "warn",
   },
 }, {
   // Internal navigation keeps the seller's locale (docs/plans/dashboard-static-shell.md
@@ -44,13 +50,13 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
   files: ["**/*.ts", "**/*.tsx"],
   ignores: [
     "i18n/navigation.ts",
+    "hooks/use-transition.ts",
     // TODO(Phase 1.5): owner's uncommitted work; move its Link to @/i18n/navigation once committed.
     "app/[[]locale]/(main)/orders/order-details-dialog.client.tsx",
   ],
   rules: {
     "no-restricted-imports": ["error", {
       paths: [
-    "hooks/use-transition.ts",
         {
           name: "next/link",
           importNames: ["default"],
@@ -63,14 +69,13 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
         },
       ],
     }],
+    "no-restricted-syntax": ["error", {
+      selector: "ImportDeclaration[source.value='react'] > ImportSpecifier[imported.name='useTransition']",
+      message: "Use useTransition from @/hooks/use-transition: a dropped connection then keeps the form instead of showing the error page.",
+    }],
   },
 }, {
   ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts"]
 }];
-        {
-          name: "react",
-          importNames: ["useTransition"],
-          message: "Use useTransition from @/hooks/use-transition: a dropped connection then keeps the form instead of showing the error page.",
-        },
 
 export default eslintConfig;

@@ -36,6 +36,13 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
 
     // Relax JSX escaping (optional)
     "react/no-unescaped-entities": "warn",
+
+    // Advice for React Compiler, which is off: code older than these rules breaks them.
+    "react-hooks/set-state-in-effect": "warn",
+    "react-hooks/refs": "warn",
+    "react-hooks/purity": "warn",
+    "react-hooks/globals": "warn",
+    "react-hooks/immutability": "warn",
   },
 }, {
   ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts"]

@@ -37,7 +37,7 @@ export const getAllBrands = createCachedQuery({
         conditions.push(eq(brands.isOfficial, true));
       }
 
-      let orderBy = [];
+      const orderBy = [];
       switch (params?.sortBy) {
         case "products":
           orderBy.push(desc(brands.productCount));

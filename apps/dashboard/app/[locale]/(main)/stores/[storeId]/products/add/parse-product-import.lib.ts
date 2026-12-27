@@ -486,7 +486,7 @@ function parseTextToRaw(input: string): ParsedProductImport {
     ar: {},
   };
 
-  let price: ParsedProductImport["price"] = {};
+  const price: ParsedProductImport["price"] = {};
   let sku: string | undefined;
   let quantity: number | undefined;
   const images: string[] = [];
