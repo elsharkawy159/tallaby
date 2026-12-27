@@ -50,7 +50,7 @@ import {
   type BuilderSiteCopyOutput,
   type BuilderState,
 } from "./builder.dto";
-import { applyCopyValues, collectCopySlots } from "./builder-copy.lib";
+import { applyCopyValues, collectCopySlots, copyMaxTokens, copyPages } from "./builder-copy.lib";
 import { originalTexts } from "./builder-checks.lib";
 import { buildItemKeys, buildProgress, isAutoSubdomain, isFinished, reviewIssues, shippingZoneNames, subdomainBase, type BuildItem } from "./builder.lib";
 import { POLICY_SYSTEM_RULES, REVIEW_SYSTEM_RULES, SITE_COPY_SYSTEM_RULES, policyRequestText, productRequestText, reviewRequestText, siteCopyRequestText } from "./builder-prompts.lib";
@@ -238,7 +238,7 @@ export const storeLocale = (store: { defaultLocale: string }) => (store.defaultL
 
 async function generateSiteCopy(ctx: RunContext, build: BuildRow): Promise<{ value: BuilderSiteCopyOutput; cached?: boolean; noCall?: boolean }> {
   const store = await requireStoreOf(ctx, build);
-  const slots = collectCopySlots(await draftPages(store.id), storeLocale(store));
+  const slots = collectCopySlots(copyPages(await draftPages(store.id)), storeLocale(store));
   // Nothing to write, so no call: treated like a cached answer, and no credit is kept.
   if (!slots.length) return { value: { values: [] }, cached: true, noCall: true };
   const { object, cached } = await generateStructured({
@@ -250,7 +250,7 @@ async function generateSiteCopy(ctx: RunContext, build: BuildRow): Promise<{ val
     system: SITE_COPY_SYSTEM_RULES,
     content: [{ type: "text", text: siteCopyRequestText(build.state, slots) }],
     thinkingLevel: "minimal",
-    maxOutputTokens: 3000,
+    maxOutputTokens: copyMaxTokens(slots.length),
     cacheMs: RESULT_CACHE_MS,
   });
   return { value: object, cached: Boolean(cached) };
@@ -258,7 +258,7 @@ async function generateSiteCopy(ctx: RunContext, build: BuildRow): Promise<{ val
 
 async function applySiteCopy(ctx: RunContext, build: BuildRow, output: BuilderSiteCopyOutput) {
   const store = await requireStoreOf(ctx, build);
-  const pages = await draftPages(store.id);
+  const pages = copyPages(await draftPages(store.id));
   // The template's own texts, for the v2 check that none is left (F-82j); only what the first run saw.
   const originals = build.state.flow === "v2" ? originalTexts(pages, storeLocale(store)) : [];
   const { pages: next, applied } = applyCopyValues(pages, output, storeLocale(store));

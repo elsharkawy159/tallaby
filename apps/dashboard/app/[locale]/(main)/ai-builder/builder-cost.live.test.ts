@@ -18,7 +18,7 @@ import { getCodeTemplate, landingHome } from "@workspace/store-sections/template
 import { bulkCopyOutputSchema } from "../stores/[storeId]/products/add/from-file/from-file.dto";
 import { BULK_COPY_RULES } from "../stores/[storeId]/products/add/from-file/from-file-prompt.lib";
 import { SETUP_AGENT_RULES, setupAgentOutputSchema, setupAgentText } from "./builder-agent.lib";
-import { collectCopySlots } from "./builder-copy.lib";
+import { collectCopySlots, copyMaxTokens, copyPages } from "./builder-copy.lib";
 import { INTAKE_SYSTEM_RULES, POLICY_SYSTEM_RULES, REVIEW_SYSTEM_RULES, SITE_COPY_SYSTEM_RULES, intakeRequestText, policyRequestText, reviewRequestText, siteCopyRequestText } from "./builder-prompts.lib";
 import { builderIntakeOutputSchema, builderPolicyOutputSchema, builderReviewOutputSchema, builderSiteCopyOutputSchema, parseBuilderState, type BuilderState } from "./builder.dto";
 
@@ -71,13 +71,13 @@ function calls(storeType: BuilderState["storeType"]): Call[] {
     returns: { kind: "days", days: 14 },
   };
   const template = getCodeTemplate("pure")!;
-  const pages = template.config().pages.filter((page) => page.slug !== "product").map((page) => ({ content: page.isHome && landing ? { ...page.content, sections: landingHome(template.style[0]) } : page.content }));
+  const pages = copyPages(template.config().pages).filter((page) => page.slug !== "product").map((page) => ({ content: page.isHome && landing ? { ...page.content, sections: landingHome(template.style[0]) } : page.content }));
   const slots = collectCopySlots(pages, "ar");
   return [
     { name: "read the form", times: 1, schema: builderIntakeOutputSchema, system: INTAKE_SYSTEM_RULES, text: intakeRequestText({ prompt: about, color: null, columns: null, productNames: [] }), maxOutputTokens: 900 },
     { name: "agent: opening line", times: 1, schema: setupAgentOutputSchema, system: SETUP_AGENT_RULES, text: setupAgentText(state, { text: null }), maxOutputTokens: 900 },
     { name: "agent: a message", times: 5, schema: setupAgentOutputSchema, system: SETUP_AGENT_RULES, text: setupAgentText(state, { text: "الشمع بيقعد 40 ساعة وخلي سعر التوصيل 70 واللون بني" }), maxOutputTokens: 900 },
-    { name: "site copy", times: 1, schema: builderSiteCopyOutputSchema, system: SITE_COPY_SYSTEM_RULES, text: siteCopyRequestText(state, slots), maxOutputTokens: 3000 },
+    { name: "site copy", times: 1, schema: builderSiteCopyOutputSchema, system: SITE_COPY_SYSTEM_RULES, text: siteCopyRequestText(state, slots), maxOutputTokens: copyMaxTokens(slots.length) },
     {
       name: "product copy, 10 a call",
       times: Math.ceil(count / 10),

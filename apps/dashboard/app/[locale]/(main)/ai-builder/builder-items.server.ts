@@ -306,7 +306,8 @@ async function applyChecks(ctx: RunContext, build: BuildRow, items: ReadonlyMap<
     data: {
       invalidPages,
       flags: [
-        { code: "demoTextLeft", count: leftover },
+        // Only when the text was written: else the review says the whole text is missing (siteCopyMissing).
+        ...(originals.length ? [{ code: "demoTextLeft", count: leftover }] : []),
         { code: "sectionsHidden", count: hidden },
       ],
       notes,

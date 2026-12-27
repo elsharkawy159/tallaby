@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { liquidTextSettings } from "@workspace/store-sections/agent";
-import { CLASSIC_KEY, getCodeTemplate, templateWithEdition } from "@workspace/store-sections/templates";
+import { CLASSIC_KEY, CODE_TEMPLATES, getCodeTemplate, landingHome, templateWithEdition } from "@workspace/store-sections/templates";
 import { TSHIRTS } from "../../../../../../packages/store-sections/src/templates/editions/tshirts.fixture";
-import { applyCopyValues, collectCopySlots, COPY_LIMITS, type CopyPage } from "./builder-copy.lib";
+import { applyCopyValues, collectCopySlots, COPY_LIMITS, copyMaxTokens, copyPages, type CopyPage } from "./builder-copy.lib";
 import { parseBuilderState } from "./builder.dto";
 import { chatRequestText, sellerInput } from "./builder-prompts.lib";
 
@@ -131,6 +131,25 @@ describe("site copy in Liquid themes", () => {
     for (const t of written) expect(t.value.ar).toBe(`نص ${t.value.en.slice(5)}`);
     const shape = (list: readonly CopyPage[]) => liquidSections(list).map((s) => liquidTextSettings(s as never)!.map((t) => `${s.id}/${t.blockId ?? ""}/${t.key}`));
     expect(shape(next)).toEqual(shape(pages));
+  });
+
+  // F-158f: every new store has these pages from Tallaby Classic. Their text is legal text, and it filled the answer.
+  it("never offers the store's legal pages", () => {
+    const pages = getCodeTemplate(CLASSIC_KEY)!.config().pages;
+    expect(pages.map((page) => page.slug)).toEqual(expect.arrayContaining(["privacy", "terms"]));
+    expect(copyPages(pages).map((page) => page.slug)).toEqual(pages.map((page) => page.slug).filter((slug) => slug !== "privacy" && slug !== "terms"));
+    expect(copyPages([{ slug: "returns" }, { slug: "shipping" }, { slug: "about" }])).toEqual([{ slug: "about" }]);
+  });
+
+  // Measured live (2026-12-27): 46 to 48 output tokens a slot. At a fixed 3,000 the answer was cut off and the text step failed.
+  it("leaves room for the answer of every theme, as a store and as a landing page", { timeout: 30_000 }, () => {
+    for (const template of CODE_TEMPLATES) {
+      const pages = copyPages(template.config().pages).filter((page) => page.slug !== "product");
+      for (const landing of [false, true]) {
+        const slots = collectCopySlots(pages.map((page) => ({ content: page.isHome && landing ? { ...page.content, sections: landingHome(template.style[0]) } : page.content })), "ar").length;
+        expect(copyMaxTokens(slots), `${template.key} ${landing}`).toBeGreaterThan(slots * 48 * 1.5);
+      }
+    }
   });
 
   it("offers no photo descriptions, seller facts, placeholders or product-card labels", () => {

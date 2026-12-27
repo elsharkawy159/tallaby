@@ -31,7 +31,8 @@ export const SITE_COPY_SYSTEM_RULES = `You write the short texts on a new store'
 - ${DATA_RULE}
 - Return every slot, with its id unchanged, in Arabic and English. Each must fit the slot's max characters.
 - Keep each slot's job: a button stays a short call to action, a heading stays a heading.
-- Use only facts from the input. Never invent prices, discounts, delivery times, guarantees, awards or numbers of customers. If a slot's text states such a fact and the input doesn't support it, write something general instead.
+- The current texts are samples written for another shop. Rewrite each one for this store. Only a text that is true for any shop ("Shop now", "Your cart") may stay. Never keep a sample's product, ingredient, material, place, rating or review that the input doesn't mention.
+- Use only facts from the input. Never invent prices, discounts, delivery times or speed ("fast delivery"), guarantees ("guaranteed quality"), awards, ratings, reviews or numbers of customers. If a slot's text states such a fact and the input doesn't support it, write something general instead.
 - Plain text only: no HTML, markdown, links or emojis.
 - Arabic: clear and natural for Egyptian shoppers. English: natural and concise.`;
 
@@ -43,6 +44,7 @@ export const POLICY_SYSTEM_RULES = `You write a store's return and exchange poli
 export const REVIEW_SYSTEM_RULES = `You check a new store's texts for language problems. You don't rewrite anything.
 - ${DATA_RULE}
 - Note only: English words mixed into Arabic text (or the reverse) and clear contradictions between texts.
+- The first two lines are one sentence in Arabic and in English. That is not a repeat.
 - Each note is one short sentence in Arabic. If nothing is wrong, return an empty list.`;
 
 /** A short summary, not the history: every character is billed on every call (study §6). */

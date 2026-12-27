@@ -31,6 +31,19 @@ const NON_COPY_SETTINGS = new Set(["image_alt", "address", "hours", "handle", "n
 
 export const COPY_LIMITS = { slots: 80, shortMax: 90, longMax: 320 } as const;
 
+/** The store's legal pages keep their own words: AI must never reword a policy. */
+const LEGAL_SLUGS: ReadonlySet<string> = new Set(["privacy", "terms", "returns", "shipping"]);
+
+/** The pages whose words AI writes. Read and write through the same list, so a slot's id means the same in both. */
+export const copyPages = <P extends { slug: string }>(pages: readonly P[]): P[] => pages.filter((page) => !LEGAL_SLUGS.has(page.slug));
+
+/**
+ * The answer's limit for this many slots. Measured live 2026-12-27: about 47
+ * tokens a slot in both languages; twice that is allowed, since an answer cut
+ * off at the limit is billed and lost (F-158f).
+ */
+export const copyMaxTokens = (slots: number) => 500 + slots * 90;
+
 export type CopySlot = { id: string; type: string; ar: string; en: string; max: number };
 export type CopyPage = { content: PageContent };
 

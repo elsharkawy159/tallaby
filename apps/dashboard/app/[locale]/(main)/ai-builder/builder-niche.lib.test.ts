@@ -116,7 +116,7 @@ describe("the hint comes from the reading the builder already makes", () => {
 
   it("takes a new trade from the setup agent, and the shortlist is made again", () => {
     const before = state({ industryId: "fashion", tradeHint: "t-shirts", shortlist: ["fashion-luxe"], nicheId: "tshirts" });
-    const say = (actions: { do: string; text: string }[]) => applyAgentActions(before, actions.map((action) => ({ target: null, amount: null, stock: null, ...action })), "أنا ببيع أكل", () => "id").state;
+    const say = (actions: { do: string; text: string }[]) => applyAgentActions(before, { fact: false, actions: actions.map((action) => ({ target: null, amount: null, stock: null, ...action })) }, "أنا ببيع أكل", () => "id").state;
     expect(say([{ do: "set_field", text: "food" }])).toMatchObject({ tradeHint: "food", shortlist: [] });
     expect(say([{ do: "set_color", text: "navy" }])).toMatchObject({ tradeHint: "t-shirts", shortlist: ["fashion-luxe"] });
   });

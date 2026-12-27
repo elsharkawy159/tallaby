@@ -546,11 +546,11 @@ async function runSetupAgent(build: BuildRow, state: BuilderState, text: string 
       });
       turns += cached ? 0 : 1;
       // The first turn only talks: the seller asked for nothing yet.
-      const done = text === null ? { state: next, refused: [] } : applyAgentActions(next, object.actions, text, () => randomUUID().slice(0, 12));
+      const done = text === null ? { state: next, refused: [] } : applyAgentActions(next, object, text, () => randomUUID().slice(0, 12));
       next = done.state;
       refused = done.refused;
       if (refused.length && call === 0) continue;
-      const said = refused.length && !object.question ? null : agentMessage(next, object);
+      const said = refused.length && !object.question ? null : agentMessage(next, object, refused.length > 0);
       if (!said && text === null) return { state: next, turns, notice: null };
       return { state: said?.state ?? withAgentLine(next, refused.length ? "v2.agent.refused" : "v2.agent.done"), turns, notice: null };
     } catch (error) {
