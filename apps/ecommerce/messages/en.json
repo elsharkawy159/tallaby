@@ -277,7 +277,7 @@
       "areaPlaceholder": "Choose your area",
       "areaHint": "Delivery is priced by your area. If it isn't listed, add it to the address.",
       "email": "Email (optional)",
-      "emailHint": "Only for updates about this order.",
+      "emailHint": "For updates about this order, or a reminder if you don't finish it.",
       "whatsappNote": "You'll get your order messages on WhatsApp from Tallaby.",
       "editAddress": "Edit Address",
       "chooseAddress": "Choose an address",
