@@ -51,6 +51,14 @@ describe("twilio config", () => {
       expect(getTwilioConfig({ ...T, ...bad })).toBeNull();
   });
 
+  it("reads the reminder number, and drops one that is malformed or the main number", () => {
+    const from = (value?: string) => getTwilioConfig({ ...T, TWILIO_WHATSAPP_REMINDER_FROM: value })?.reminderFrom;
+    expect(from("+201000000002")).toBe("+201000000002");
+    expect(from()).toBeNull();
+    expect(from("201000000002")).toBeNull();
+    expect(from(T.TWILIO_WHATSAPP_FROM)).toBeNull();
+  });
+
   it("reports each provider", () => {
     expect(getWhatsAppProviderConfigs(T)).toMatchObject({ meta: null, twilio: expect.any(Object) });
     expect(isWhatsAppProviderConfigured("meta", T)).toBe(false);

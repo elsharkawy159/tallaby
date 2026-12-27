@@ -258,6 +258,42 @@
       ]
     },
     {
+      "id": "tallaby_cart_reminder",
+      "title": "tallaby_cart_reminder",
+      "group": "automated_template",
+      "from": "Tallaby",
+      "recipient": "Shopper",
+      "sender": "Tallaby · طلبي",
+      "trigger": "They reached checkout and left without ordering, in a store with the cart reminder app (1 to 3 per cart, 10:00 to 21:00 Cairo, Egyptian numbers, sent from the reminder number). See docs/whatsapp.md.",
+      "cost": "≈ $0.0694 (Twilio $0.005 + Meta marketing $0.0644, Egypt). The seller pays per delivered message.",
+      "source": "packages/lib/src/whatsapp/templates.lib.ts",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "مرحبًا منى 👋\n\nلم يكتمل طلبك من متجر *متجر الورد* على طلبي. هذه المنتجات التي اخترتها:\nمج حراري استانلس - وردي ×1، شنطة قماش ×2\n\nيمكنك إكمال طلبك من الزر بالأسفل.\nلإيقاف رسائل التذكير، أرسل: إيقاف",
+            "buttons": [
+              {
+                "kind": "url",
+                "label": "إكمال الطلب",
+                "url": "https://tallaby.com/wa/c/sample-token"
+              }
+            ]
+          },
+          "en": {
+            "text": "Hi Mona 👋\n\nYour order from *Rose Shop* on Tallaby isn't finished yet. You chose:\nStainless travel mug - Pink ×1, Canvas tote bag ×2\n\nYou can finish it with the button below.\nTo stop these reminders, send: STOP",
+            "buttons": [
+              {
+                "kind": "url",
+                "label": "Finish order",
+                "url": "https://tallaby.com/wa/c/sample-token"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "id": "reply-confirmed",
       "title": "Reply: confirmed",
       "group": "automated_reply",
@@ -444,6 +480,54 @@
           },
           "en": {
             "text": "Order messages are on again for this number. To stop them, reply STOP.",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "reply-reminders_off",
+      "title": "Reply: reminders_off",
+      "group": "automated_reply",
+      "from": "Tallaby",
+      "recipient": "Shopper",
+      "sender": "Tallaby · طلبي",
+      "trigger": "The shopper sends STOP or إيقاف to the cart reminder number. Order messages go on.",
+      "cost": "$0.005 (Twilio fee; Meta is free inside the 24 h window)",
+      "source": "packages/lib/src/whatsapp/order-message.lib.ts",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "تم إيقاف رسائل التذكير على هذا الرقم. ستصلك رسائل طلباتك كالمعتاد. لتفعيل التذكير مرة أخرى أرسل: تفعيل",
+            "buttons": []
+          },
+          "en": {
+            "text": "You won't get cart reminders on this number anymore. You will still get messages about your orders. To turn reminders back on, reply START.",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "reply-reminders_on",
+      "title": "Reply: reminders_on",
+      "group": "automated_reply",
+      "from": "Tallaby",
+      "recipient": "Shopper",
+      "sender": "Tallaby · طلبي",
+      "trigger": "The shopper sends START or تفعيل to the cart reminder number after stopping reminders.",
+      "cost": "$0.005 (Twilio fee; Meta is free inside the 24 h window)",
+      "source": "packages/lib/src/whatsapp/order-message.lib.ts",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "تم تفعيل رسائل التذكير على هذا الرقم. لإيقافها أرسل: إيقاف",
+            "buttons": []
+          },
+          "en": {
+            "text": "Cart reminders are on again for this number. To stop them, reply STOP.",
             "buttons": []
           }
         }

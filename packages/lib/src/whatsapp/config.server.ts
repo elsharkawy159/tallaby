@@ -13,6 +13,12 @@ export interface TwilioConfig {
   apiKeySecret: string | null;
   /** The sender, E.164 with a leading `+`. */
   from: string;
+  /**
+   * The second sender, for cart reminders only (F-158): marketing messages must
+   * not lower the rating of the number that confirms orders. Null until it is
+   * registered, and then no reminder goes out.
+   */
+  reminderFrom: string | null;
   messagingServiceSid: string | null;
   /** The public origin (plus optional path) Twilio calls back, no trailing slash. */
   webhookBaseUrl: string;
@@ -46,6 +52,12 @@ function webhookBase(raw: string | undefined): string | null {
   return `${url.origin}${url.pathname}`.replace(/\/+$/, "");
 }
 
+/** The reminder number; null when missing, malformed or the same as the main one. */
+function reminderNumber(raw: string | undefined, main: string): string | null {
+  const value = raw?.trim();
+  return value && FROM_RE.test(value) && value !== main ? value : null;
+}
+
 /** The Twilio env, or null when any required value is missing or malformed. */
 export function getTwilioConfig(env: NodeJS.ProcessEnv = process.env): TwilioConfig | null {
   const accountSid = env.TWILIO_ACCOUNT_SID?.trim();
@@ -67,7 +79,17 @@ export function getTwilioConfig(env: NodeJS.ProcessEnv = process.env): TwilioCon
   if (messagingServiceSid && !MESSAGING_SERVICE_SID_RE.test(messagingServiceSid)) return null;
   if (!webhookBaseUrl) return null;
   if (!payloadSecret || payloadSecret.length < MIN_SECRET) return null;
-  return { accountSid, authToken, apiKeySid, apiKeySecret, from, messagingServiceSid, webhookBaseUrl, payloadSecret };
+  return {
+    accountSid,
+    authToken,
+    apiKeySid,
+    apiKeySecret,
+    from,
+    reminderFrom: reminderNumber(env.TWILIO_WHATSAPP_REMINDER_FROM, from),
+    messagingServiceSid,
+    webhookBaseUrl,
+    payloadSecret,
+  };
 }
 
 export function getWhatsAppProviderConfigs(env: NodeJS.ProcessEnv = process.env): WhatsAppProviderConfigs {

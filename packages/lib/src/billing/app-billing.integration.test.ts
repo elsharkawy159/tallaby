@@ -309,19 +309,17 @@ describe.skipIf(!TEST_DATABASE_URL)("store app billing (integration)", { timeout
     expect(await balance()).toBe(15);
   });
 
-  it("counts what the wallet can pay for a usage app, less what is under way, and starts and ends grace", async () => {
+  it("counts what the wallet can pay for a usage app, and starts and ends grace", async () => {
     const { db, lockAppUsageRoom, sellerWallet, sellerNotifications, eq, and } = await load();
     const PER_MESSAGE = testApp("qa_message", { model: "usage", usdCents: 12, piastres: 600, unit: "message" });
     const target = { sellerId, storeId, appKey: PER_MESSAGE.key };
-    const room = (reserved = 0) => db.transaction((tx) => lockAppUsageRoom(tx, target, reserved));
+    const room = () => db.transaction((tx) => lockAppUsageRoom(tx, target));
     await db.update(sellerWallet).set({ negativeLimit: "0" }).where(eq(sellerWallet.sellerId, sellerId));
     await setBalance("20.00");
     expect(await room()).toBeNull();
     expect(await install(PER_MESSAGE)).toEqual({ success: true });
     // EGP 20 pays for three messages at EGP 6.
     expect(await room()).toBe(3);
-    expect(await room(2)).toBe(1);
-    expect(await room(9)).toBe(0);
     expect((await row(PER_MESSAGE.key))!.graceUntil).toBeNull();
 
     await setBalance("5.99");

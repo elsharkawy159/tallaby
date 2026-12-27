@@ -445,14 +445,14 @@ export async function canPayStoreAppForOrder(target: AppTarget & { orderId: stri
 }
 
 /**
- * How many more units of a usage app the wallet can pay for, less `reserved`:
- * units already under way that no charge was made for yet. Null when the app
- * isn't installed. For an app billed after the action. It locks the install
- * row, so two runs of one store never count the same money; insert the work in
- * the same transaction. A wallet that can't pay for one unit puts the app in
+ * How many units of a usage app the wallet can pay for now. Null when the app
+ * isn't installed. For an app billed after the action: take off the units under
+ * way that aren't charged yet, and insert the work in the same transaction. The
+ * install row stays locked until then, so two runs of one store never count the
+ * same money. A wallet that can't pay for one unit puts the app in
  * grace (the seller's bell asks for a top-up), and one that can again ends it.
  */
-export async function lockAppUsageRoom(tx: Tx, target: AppTarget, reserved: number, now: Date = new Date()): Promise<number | null> {
+export async function lockAppUsageRoom(tx: Tx, target: AppTarget, now: Date = new Date()): Promise<number | null> {
   const [install] = await tx.select().from(storeAppInstalls).where(liveInstall(target)).for("update");
   if (!install || install.pricingModel !== "usage") return null;
   const price = installPricePiastres(install, install.pricePiastres === null ? await legacyRate() : null);
@@ -469,7 +469,7 @@ export async function lockAppUsageRoom(tx: Tx, target: AppTarget, reserved: numb
   } else if (install.graceUntil) {
     await tx.update(storeAppInstalls).set({ graceUntil: null, updatedAt: now.toISOString() }).where(eq(storeAppInstalls.id, install.id));
   }
-  return Math.max(0, units - reserved);
+  return units;
 }
 
 export type AppRenewalOutcome = "renewed" | "grace" | "ended" | "skipped";

@@ -31,6 +31,7 @@ Samples: customer Mona / منى, store Rose Shop / متجر الورد, order TB
 | [`tallaby_order_delivered`](#tallaby_order_delivered) | Automated template | Shopper | The order goes `delivered`. | ≈ $0.0086 (Twilio $0.005 + Meta utility $0.0036, Egypt) |
 | [`tallaby_order_cancelled`](#tallaby_order_cancelled) | Automated template | Shopper | The order goes `cancelled` (seller, admin or system). Not sent when the shopper cancelled by button. | ≈ $0.0086 (Twilio $0.005 + Meta utility $0.0036, Egypt) |
 | [`tallaby_seller_store_offline`](#tallaby_seller_store_offline) | Automated template | Seller | Once ever per seller: their stores went offline because the trial ended without a top-up (hourly job, 10:00 to 21:00 Cairo, Arabic). See docs/whatsapp.md §11. | ≈ $0.0086 (Twilio $0.005 + Meta utility $0.0036, Egypt) |
+| [`tallaby_cart_reminder`](#tallaby_cart_reminder) | Automated template | Shopper | They reached checkout and left without ordering, in a store with the cart reminder app (1 to 3 per cart, 10:00 to 21:00 Cairo, Egyptian numbers, sent from the reminder number). See docs/whatsapp.md. | ≈ $0.0694 (Twilio $0.005 + Meta marketing $0.0644, Egypt) |
 | [Reply: `confirmed`](#reply-confirmed) | Automated reply | Shopper | The shopper taps Confirm order and the order is confirmed. | $0.005 (Twilio fee; Meta is free inside the 24 h window) |
 | [Reply: `cancelled`](#reply-cancelled) | Automated reply | Shopper | The shopper taps Cancel order and the order is cancelled. | $0.005 (Twilio fee; Meta is free inside the 24 h window) |
 | [Reply: `already_confirmed`](#reply-already_confirmed) | Automated reply | Shopper | The shopper taps Confirm order on an order that is already confirmed. | $0.005 (Twilio fee; Meta is free inside the 24 h window) |
@@ -39,6 +40,8 @@ Samples: customer Mona / منى, store Rose Shop / متجر الورد, order TB
 | [Reply: `refused`](#reply-refused) | Automated reply | Shopper | The shopper taps a button but the order can no longer change that way. | $0.005 (Twilio fee; Meta is free inside the 24 h window) |
 | [Reply: `opted_out`](#reply-opted_out) | Automated reply | Shopper | The shopper sends STOP, إيقاف, إلغاء الاشتراك or unsubscribe. | $0.005 (Twilio fee; Meta is free inside the 24 h window) |
 | [Reply: `opted_in`](#reply-opted_in) | Automated reply | Shopper | The shopper sends START, تفعيل or ابدأ after opting out. | $0.005 (Twilio fee; Meta is free inside the 24 h window) |
+| [Reply: `reminders_off`](#reply-reminders_off) | Automated reply | Shopper | The shopper sends STOP or إيقاف to the cart reminder number. Order messages go on. | $0.005 (Twilio fee; Meta is free inside the 24 h window) |
+| [Reply: `reminders_on`](#reply-reminders_on) | Automated reply | Shopper | The shopper sends START or تفعيل to the cart reminder number after stopping reminders. | $0.005 (Twilio fee; Meta is free inside the 24 h window) |
 | [Ask the customer to confirm a new order](#seller-order-confirm) | Manual (wa.me) | Shopper | Seller: Dashboard › Orders: the WhatsApp confirm button on a new order (order card, order details, quick actions). | Free (sent from the sender's own WhatsApp) |
 | [Order details (order no longer new)](#seller-order-details) | Manual (wa.me) | Shopper | Seller: Dashboard › Orders: the WhatsApp button on an order past “new”. | Free (sent from the sender's own WhatsApp) |
 | [Order chat (fallback)](#seller-order-chat) | Manual (wa.me) | Shopper | Seller: Dashboard › Orders: the WhatsApp button when the order has no confirm or details message. | Free (sent from the sender's own WhatsApp) |
@@ -72,7 +75,7 @@ Utility templates in `packages/lib/src/whatsapp/templates.lib.ts`. Footer (Meta 
 - **Category:** UTILITY
 - **Billing:** Free for the seller (the order confirmation).
 - **Parameters:** `store_name`, `customer_name`, `order_number`, `items`, `subtotal`, `shipping`, `discount`, `total`, `address`
-- **Source:** `packages/lib/src/whatsapp/templates.lib.ts:114`
+- **Source:** `packages/lib/src/whatsapp/templates.lib.ts:124`
 
 #### Arabic
 
@@ -201,7 +204,7 @@ Tallaby · طلبي
 - **Category:** UTILITY
 - **Billing:** Free for the seller (the order confirmation).
 - **Parameters:** `customer_name`, `order_number`, `store_name`, `total`
-- **Source:** `packages/lib/src/whatsapp/templates.lib.ts:156`
+- **Source:** `packages/lib/src/whatsapp/templates.lib.ts:166`
 
 #### Arabic
 
@@ -262,7 +265,7 @@ No buttons.
 - **Category:** UTILITY
 - **Billing:** Status pack: $0.05 per order from the store wallet, once per order.
 - **Parameters:** `customer_name`, `order_number`, `store_name`, `total`
-- **Source:** `packages/lib/src/whatsapp/templates.lib.ts:178`
+- **Source:** `packages/lib/src/whatsapp/templates.lib.ts:188`
 
 #### Arabic
 
@@ -323,7 +326,7 @@ No buttons.
 - **Category:** UTILITY
 - **Billing:** Status pack: $0.05 per order from the store wallet, once per order.
 - **Parameters:** `customer_name`, `order_number`, `store_name`, `carrier`, `tracking_number`, `total`
-- **Source:** `packages/lib/src/whatsapp/templates.lib.ts:200`
+- **Source:** `packages/lib/src/whatsapp/templates.lib.ts:210`
 
 #### Arabic
 
@@ -400,7 +403,7 @@ Tallaby · طلبي
 - **Category:** UTILITY
 - **Billing:** Status pack: $0.05 per order from the store wallet, once per order.
 - **Parameters:** `customer_name`, `order_number`, `store_name`, `total`
-- **Source:** `packages/lib/src/whatsapp/templates.lib.ts:228`
+- **Source:** `packages/lib/src/whatsapp/templates.lib.ts:238`
 
 #### Arabic
 
@@ -469,7 +472,7 @@ Tallaby · طلبي
 - **Category:** UTILITY
 - **Billing:** Status pack: $0.05 per order from the store wallet, once per order.
 - **Parameters:** `customer_name`, `order_number`, `store_name`, `total`
-- **Source:** `packages/lib/src/whatsapp/templates.lib.ts:252`
+- **Source:** `packages/lib/src/whatsapp/templates.lib.ts:262`
 
 #### Arabic
 
@@ -530,7 +533,7 @@ No buttons.
 - **Category:** UTILITY
 - **Billing:** Status pack: $0.05 per order from the store wallet, once per order.
 - **Parameters:** `customer_name`, `order_number`, `store_name`, `total`
-- **Source:** `packages/lib/src/whatsapp/templates.lib.ts:274`
+- **Source:** `packages/lib/src/whatsapp/templates.lib.ts:284`
 
 #### Arabic
 
@@ -591,7 +594,7 @@ No buttons.
 - **Category:** UTILITY
 - **Billing:** Tallaby pays.
 - **Parameters:** `store_name`
-- **Source:** `packages/lib/src/whatsapp/templates.lib.ts:297`
+- **Source:** `packages/lib/src/whatsapp/templates.lib.ts:307`
 
 #### Arabic
 
@@ -657,9 +660,86 @@ Tallaby · طلبي
 | Top up wallet | URL: `https://dashboard.tallaby.com/wallet?topup=1&notice=store-offline` |
 | Contact support | URL: `https://tallaby.com/wa/support` |
 
+### tallaby_cart_reminder
+
+- **Recipient:** Shopper
+- **When:** They reached checkout and left without ordering, in a store with the cart reminder app (1 to 3 per cart, 10:00 to 21:00 Cairo, Egyptian numbers, sent from the reminder number). See docs/whatsapp.md.
+- **Category:** MARKETING
+- **Billing:** The seller pays per delivered message.
+- **Parameters:** `customer_name`, `store_name`, `items`
+- **Source:** `packages/lib/src/whatsapp/templates.lib.ts:330`
+
+#### Arabic
+
+Body:
+
+```text
+مرحبًا {{customer_name}} 👋
+
+لم يكتمل طلبك من متجر *{{store_name}}* على طلبي. هذه المنتجات التي اخترتها:
+{{items}}
+
+يمكنك إكمال طلبك من الزر بالأسفل.
+لإيقاف رسائل التذكير، أرسل: إيقاف
+```
+
+Sample:
+
+```text
+مرحبًا منى 👋
+
+لم يكتمل طلبك من متجر *متجر الورد* على طلبي. هذه المنتجات التي اخترتها:
+مج حراري استانلس - وردي ×1، شنطة قماش ×2
+
+يمكنك إكمال طلبك من الزر بالأسفل.
+لإيقاف رسائل التذكير، أرسل: إيقاف
+
+Tallaby · طلبي
+
+[ إكمال الطلب ]
+```
+
+| Button | Does |
+| ------ | ---- |
+| إكمال الطلب | URL: `https://tallaby.com/wa/c/{{1}}` (signed reminder token) |
+
+#### English
+
+Body:
+
+```text
+Hi {{customer_name}} 👋
+
+Your order from *{{store_name}}* on Tallaby isn't finished yet. You chose:
+{{items}}
+
+You can finish it with the button below.
+To stop these reminders, send: STOP
+```
+
+Sample:
+
+```text
+Hi Mona 👋
+
+Your order from *Rose Shop* on Tallaby isn't finished yet. You chose:
+Stainless travel mug - Pink ×1, Canvas tote bag ×2
+
+You can finish it with the button below.
+To stop these reminders, send: STOP
+
+Tallaby · طلبي
+
+[ Finish order ]
+```
+
+| Button | Does |
+| ------ | ---- |
+| Finish order | URL: `https://tallaby.com/wa/c/{{1}}` (signed reminder token) |
+
 ## 2. Automated: free replies
 
-Free-form text sent through our number inside the 24 h window a shopper's message opens. Source: `packages/lib/src/whatsapp/order-message.lib.ts:284`.
+Free-form text sent through our number inside the 24 h window a shopper's message opens. Source: `packages/lib/src/whatsapp/order-message.lib.ts:286`.
 
 ### Reply: confirmed
 
@@ -787,6 +867,38 @@ English:
 
 ```text
 Order messages are on again for this number. To stop them, reply STOP.
+```
+
+### Reply: reminders_off
+
+- **When:** The shopper sends STOP or إيقاف to the cart reminder number. Order messages go on.
+
+Arabic:
+
+```text
+تم إيقاف رسائل التذكير على هذا الرقم. ستصلك رسائل طلباتك كالمعتاد. لتفعيل التذكير مرة أخرى أرسل: تفعيل
+```
+
+English:
+
+```text
+You won't get cart reminders on this number anymore. You will still get messages about your orders. To turn reminders back on, reply START.
+```
+
+### Reply: reminders_on
+
+- **When:** The shopper sends START or تفعيل to the cart reminder number after stopping reminders.
+
+Arabic:
+
+```text
+تم تفعيل رسائل التذكير على هذا الرقم. لإيقافها أرسل: إيقاف
+```
+
+English:
+
+```text
+Cart reminders are on again for this number. To stop them, reply STOP.
 ```
 
 ## 3. Manual: wa.me messages

@@ -93,13 +93,13 @@ internal.post("/templates/sync", async (c) => {
 const SENDER_STATUS_TIMEOUT_MS = 5_000;
 
 /** Twilio's sender status, or null on any problem or after 5 s. */
-async function twilioSenderStatus(config: TwilioConfig): Promise<string | null> {
+async function twilioSenderStatus(config: TwilioConfig, number = config.from): Promise<string | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<null>((resolve) => {
     timer = setTimeout(() => resolve(null), SENDER_STATUS_TIMEOUT_MS);
   });
   try {
-    return await Promise.race([getTwilioSenderStatus(config), timeout]);
+    return await Promise.race([getTwilioSenderStatus(config, number), timeout]);
   } finally {
     clearTimeout(timer);
   }
@@ -107,7 +107,7 @@ async function twilioSenderStatus(config: TwilioConfig): Promise<string | null> 
 
 /**
  * Which env values are set (booleans, never values), whether each provider's
- * env is complete, Twilio's sender status and the number's state at Meta.
+ * env is complete, the status of Twilio's senders and the number's state at Meta.
  */
 internal.get("/connection", async (c) => {
   const env = whatsAppEnvPresence();
@@ -121,9 +121,11 @@ internal.get("/connection", async (c) => {
   };
   const config = getWhatsAppConfig();
   const twilioConfig = getTwilioConfig();
-  const [info, senderStatus] = await Promise.all([
+  const reminderFrom = twilioConfig?.reminderFrom ?? null;
+  const [info, senderStatus, reminderStatus] = await Promise.all([
     config ? getWhatsAppPhoneInfo(config) : Promise.resolve(null),
     twilioConfig ? twilioSenderStatus(twilioConfig) : Promise.resolve(null),
+    twilioConfig && reminderFrom ? twilioSenderStatus(twilioConfig, reminderFrom) : Promise.resolve(null),
   ]);
   const providers = {
     meta: { ready: config !== null },
@@ -139,6 +141,8 @@ internal.get("/connection", async (c) => {
         payloadSecret: env.WHATSAPP_PAYLOAD_SECRET,
       },
       sender: twilioConfig ? { status: senderStatus } : null,
+      // The cart reminders' own number (ROADMAP.md F-158); null until it is set up.
+      reminderSender: reminderFrom ? { status: reminderStatus } : null,
     },
   };
   if (!info) return c.json({ configured, phone: null, error: "not_configured", providers });

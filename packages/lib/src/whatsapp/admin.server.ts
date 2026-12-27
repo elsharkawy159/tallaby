@@ -743,6 +743,7 @@ const connectionSchema = z.object({
             .partial()
             .nullish(),
           sender: z.object({ status: z.string().max(50).nullish() }).nullish(),
+          reminderSender: z.object({ status: z.string().max(50).nullish() }).nullish(),
         })
         .partial()
         .nullish(),
@@ -767,7 +768,13 @@ export type WhatsAppConnection = {
   /** Whether each provider's env is complete (booleans only), and Twilio's sender status when it is. */
   providers: {
     meta: { ready: boolean };
-    twilio: { ready: boolean; env: WhatsAppTwilioEnv; sender: { status: string | null } | null };
+    twilio: {
+      ready: boolean;
+      env: WhatsAppTwilioEnv;
+      sender: { status: string | null } | null;
+      /** The cart reminders' own number (F-158); null when it isn't set up. */
+      reminderSender: { status: string | null } | null;
+    };
   };
 };
 
@@ -830,6 +837,7 @@ async function fetchWhatsAppConnection(): Promise<
             payloadSecret: env?.payloadSecret === true,
           },
           sender: twilio?.sender ? { status: twilio.sender.status ?? null } : null,
+          reminderSender: twilio?.reminderSender ? { status: twilio.reminderSender.status ?? null } : null,
         },
       },
     },

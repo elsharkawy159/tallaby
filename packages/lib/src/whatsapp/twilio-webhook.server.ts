@@ -24,7 +24,8 @@ import type { WhatsAppMessageStatus } from "./events.lib";
 import { handleWhatsAppInbound, type WebhookHooks } from "./inbound.server";
 import { DEFAULT_TWILIO_FEE_MICROS, type WhatsAppGlobalSettings } from "./order-message.lib";
 import { getWhatsAppSettings } from "./settings.server";
-import { parseTwilioInbound, planTwilioStatus, type TwilioStatusUpdate, type TwilioWebhookKind } from "./twilio-inbound.lib";
+import { getWhatsAppTemplate } from "./templates.lib";
+import { isTwilioReminderInbound, parseTwilioInbound, planTwilioStatus, type TwilioStatusUpdate, type TwilioWebhookKind } from "./twilio-inbound.lib";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const rowsOf = <T,>(result: unknown): T[] => [...(result as Iterable<T>)];
@@ -59,20 +60,22 @@ export function twilioAttemptHint(value: string | null | undefined): number | nu
 }
 
 /**
- * What a Twilio row costs, set on its first priced status: Meta's utility
- * rate for a template (a free-form reply inside the 24 h window is free at
+ * What a Twilio row costs, set on its first priced status: Meta's rate for the
+ * template's category (a free-form reply inside the 24 h window is free at
  * Meta) and Twilio's own per-message fee. Null while the settings can't be
  * read, so a later callback prices it instead of writing a wrong zero.
  */
 export function twilioStatusCost(
   kind: string,
-  settings: Pick<WhatsAppGlobalSettings, "metaRateMicros" | "twilioFeeMicros"> | null
+  settings: Pick<WhatsAppGlobalSettings, "metaRateMicros" | "twilioFeeMicros"> | null,
+  templateName: string | null = null
 ): { metaCostMicros: number; providerFeeMicros: number } | null {
   if (!settings) return null;
-  const utility = settings.metaRateMicros.utility ?? 0;
+  const category = (templateName && getWhatsAppTemplate(templateName)?.category) || "UTILITY";
+  const rate = settings.metaRateMicros[category.toLowerCase()] ?? 0;
   const fee = settings.twilioFeeMicros;
   return {
-    metaCostMicros: kind === "template" && Number.isInteger(utility) && utility >= 0 ? utility : 0,
+    metaCostMicros: kind === "template" && Number.isInteger(rate) && rate >= 0 ? rate : 0,
     providerFeeMicros: Number.isInteger(fee) && fee >= 0 ? fee : DEFAULT_TWILIO_FEE_MICROS,
   };
 }
@@ -99,9 +102,16 @@ export async function handleTwilioStatusCallback(
     // The hint never matches a queued row: it has no live attempt, and a late
     // callback from the attempt a re-queue ended (its `attempts` is unchanged
     // until the next claim) must not mark it sent or failed.
-    const [row] = rowsOf<{ id: string; status: WhatsAppMessageStatus; attempts: number; meta_cost_micros: number | null; kind: string }>(
+    const [row] = rowsOf<{
+      id: string;
+      status: WhatsAppMessageStatus;
+      attempts: number;
+      meta_cost_micros: number | null;
+      kind: string;
+      template_name: string | null;
+    }>(
       await tx.execute(sql`
-        SELECT id, status, attempts, meta_cost_micros, kind
+        SELECT id, status, attempts, meta_cost_micros, kind, template_name
           FROM whatsapp_messages
          WHERE provider = 'twilio'
            AND (wamid = ${update.messageSid} ${hint ? sql`OR (wamid IS NULL AND id = ${hint.id}::uuid AND attempts = ${hint.attempt}::int AND status <> 'queued')` : sql``})
@@ -118,7 +128,7 @@ export async function handleTwilioStatusCallback(
         return "none";
       case "advance": {
         const to = plan.to;
-        const cost = plan.priceNow ? twilioStatusCost(row.kind, settings) : null;
+        const cost = plan.priceNow ? twilioStatusCost(row.kind, settings, row.template_name) : null;
         await tx.execute(sql`
           UPDATE whatsapp_messages SET
             wamid = coalesce(wamid, ${update.messageSid}),
@@ -172,7 +182,7 @@ export async function handleTwilioStatusCallback(
         return "failed";
     }
   });
-  // After the commit: the status pack is charged once per order, on delivery (F-127).
+  // After the commit: the status pack is charged once per order (F-127), a cart reminder per message (F-158), on delivery.
   if (delivered) await chargeDeliveredWhatsAppStatus(delivered);
   return result;
 }
@@ -194,6 +204,7 @@ export async function handleTwilioInbound(
     payloadSecret: config.payloadSecret,
     pairs: new Map(),
     hooks,
+    toReminderNumber: isTwilioReminderInbound(fields, config),
   });
   if (outcome.replyId) await dispatchWhatsAppMessages({ ids: [outcome.replyId] });
   return { handled: true, replyId: outcome.replyId };

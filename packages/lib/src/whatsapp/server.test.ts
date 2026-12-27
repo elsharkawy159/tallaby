@@ -241,6 +241,18 @@ describe("buildTwilioSendForm", () => {
     expect(form.has("From")).toBe(false);
   });
 
+  it("sends a cart reminder from the reminder number only, never the messaging service", () => {
+    const reminder = { ...row, event: "cart_reminder", order_id: null, template_name: "tallaby_cart_reminder", payload: { params: {}, sendId: row.id } } as ClaimedMessage;
+    const both = { ...twilioConfig, messagingServiceSid: `MG${"e".repeat(32)}`, reminderFrom: "+201000000002" };
+    const form = buildTwilioSendForm(reminder, both, HX);
+    expect(form.get("From")).toBe("whatsapp:+201000000002");
+    expect(form.has("MessagingServiceSid")).toBe(false);
+    expect(() => buildTwilioSendForm(reminder, twilioConfig, HX)).toThrow();
+    expect(() => buildTwilioSendForm({ ...reminder, payload: { params: {} } }, both, HX)).toThrow();
+    const reply = { ...row, kind: "text", event: "reply", template_name: null, payload: { text: "ok", from: "reminder" } } as ClaimedMessage;
+    expect(buildTwilioSendForm(reply, both, null).get("From")).toBe("whatsapp:+201000000002");
+  });
+
   it("sends a text reply as Body, without context", () => {
     const form = buildTwilioSendForm(
       { ...row, kind: "text", event: "reply", template_name: null, payload: { text: "ok", contextWamid: "SMx" } },

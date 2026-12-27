@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { WHATSAPP_EVENTS, WHATSAPP_LOCALES } from "./events.lib";
 import {
+  WHATSAPP_CART_URL,
   META_LIMITS,
   TWILIO_LIMITS,
   PARAM_MAX_LENGTH,
@@ -37,8 +38,9 @@ const PARAMS: TemplateParams = {
 const LONGEST = Object.fromEntries(TEMPLATE_PARAMS.map((p) => [p, "x".repeat(500)])) as TemplateParams;
 
 describe("WhatsApp templates", () => {
-  it("has the eight code templates, all utility", () => {
+  it("has the nine code templates, all utility but the cart reminder", () => {
     expect(Object.keys(WHATSAPP_TEMPLATES).sort()).toEqual([
+      "tallaby_cart_reminder",
       "tallaby_order_cancelled",
       "tallaby_order_confirmed",
       "tallaby_order_delivered",
@@ -48,7 +50,7 @@ describe("WhatsApp templates", () => {
       "tallaby_order_shipped",
       "tallaby_seller_store_offline",
     ]);
-    for (const t of WHATSAPP_TEMPLATE_LIST) expect(t.category).toBe("UTILITY");
+    for (const t of WHATSAPP_TEMPLATE_LIST) expect(t.category).toBe(t.name === "tallaby_cart_reminder" ? "MARKETING" : "UTILITY");
   });
 
   it.each(WHATSAPP_TEMPLATE_LIST.flatMap((t) => WHATSAPP_LOCALES.map((l) => [t.name, l] as const)))(
@@ -73,7 +75,7 @@ describe("WhatsApp templates", () => {
       const rendered = renderTemplatePreview(t, locale, LONGEST).split(`\n\n${WHATSAPP_FOOTER}`)[0]!;
       expect(rendered.length).toBeLessThanOrEqual(META_LIMITS.body);
       for (const label of templateButtonLabels(t, locale)) {
-        expect(label.length).toBeLessThanOrEqual(t.buttons === "track" ? META_LIMITS.urlButton : META_LIMITS.quickReply);
+        expect(label.length).toBeLessThanOrEqual(t.buttons === "track" || t.buttons === "cart" ? META_LIMITS.urlButton : META_LIMITS.quickReply);
       }
     }
   );
@@ -164,13 +166,13 @@ describe("buildTemplateSendComponents", () => {
   });
 
   it("adds the tracking token for shipped and out for delivery", () => {
-    const shipped = buildTemplateSendComponents({ template: WHATSAPP_TEMPLATES.tallaby_order_shipped, params: PARAMS, trackingToken: "abc.DEF-1" });
+    const shipped = buildTemplateSendComponents({ template: WHATSAPP_TEMPLATES.tallaby_order_shipped, params: PARAMS, linkToken: "abc.DEF-1" });
     expect(shipped[0]).toMatchObject({ type: "body" });
     expect((shipped[0] as { parameters: unknown[] }).parameters).toHaveLength(6);
     expect(shipped[1]).toEqual({ type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: "abc.DEF-1" }] });
     expect(() => buildTemplateSendComponents({ template: WHATSAPP_TEMPLATES.tallaby_order_out_for_delivery, params: PARAMS })).toThrow();
     expect(() =>
-      buildTemplateSendComponents({ template: WHATSAPP_TEMPLATES.tallaby_order_shipped, params: PARAMS, trackingToken: "a/b?c" })
+      buildTemplateSendComponents({ template: WHATSAPP_TEMPLATES.tallaby_order_shipped, params: PARAMS, linkToken: "a/b?c" })
     ).toThrow();
   });
 });
@@ -287,12 +289,33 @@ describe("Twilio content", () => {
           {
             confirm_cancel: "twilio/quick-reply",
             track: "twilio/call-to-action",
+            cart: "twilio/call-to-action",
             topup_support: "twilio/call-to-action",
             none: "twilio/text",
           }[template.buttons],
         );
       }
     }
+  });
+});
+
+describe("tallaby_cart_reminder (F-158)", () => {
+  const t = WHATSAPP_TEMPLATES.tallaby_cart_reminder;
+  const params = { customer_name: "Mona", store_name: "Rose", items: "Mug ×1" };
+
+  it.each(WHATSAPP_LOCALES)("opens the cart through tallaby.com/wa/c and says how to stop (%s)", (lang) => {
+    expect(WHATSAPP_CART_URL).toBe("https://tallaby.com/wa/c/{{1}}");
+    const def = toTwilioContentDefinition(t, lang);
+    const content = def.types["twilio/call-to-action"] as { body: string; actions: { type: string; title: string; url: string }[] };
+    expect(content.actions).toEqual([{ type: "URL", title: t.copy[lang].urlButton, url: "https://tallaby.com/wa/c/{{4}}" }]);
+    expect(content.body.trimEnd().endsWith(lang === "ar" ? "إيقاف" : "STOP")).toBe(true);
+    expect(toMetaTemplateDefinition(t, lang).category).toBe("MARKETING");
+  });
+
+  it("needs its link token", () => {
+    expect(buildTwilioContentVariables({ template: t, params, linkToken: "abc.DEF-1" })).toEqual({ "1": "Mona", "2": "Rose", "3": "Mug ×1", "4": "abc.DEF-1" });
+    expect(() => buildTwilioContentVariables({ template: t, params })).toThrow();
+    expect(() => buildTwilioContentVariables({ template: t, params, linkToken: "a/b?c" })).toThrow();
   });
 });
 

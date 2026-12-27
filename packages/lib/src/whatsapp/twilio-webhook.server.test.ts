@@ -97,6 +97,10 @@ describe("twilioStatusCost", () => {
   it("prices a template at Meta's utility rate plus Twilio's fee", () => {
     expect(twilioStatusCost("template", settings)).toEqual({ metaCostMicros: 3600, providerFeeMicros: 5000 });
   });
+  it("prices the cart reminder at the marketing rate", () => {
+    expect(twilioStatusCost("template", settings, "tallaby_cart_reminder")).toEqual({ metaCostMicros: 64400, providerFeeMicros: 5000 });
+    expect(twilioStatusCost("template", settings, "tallaby_order_placed")).toEqual({ metaCostMicros: 3600, providerFeeMicros: 5000 });
+  });
   it("charges Meta nothing for a free-form reply", () => {
     expect(twilioStatusCost("text", settings)).toEqual({ metaCostMicros: 0, providerFeeMicros: 5000 });
   });
