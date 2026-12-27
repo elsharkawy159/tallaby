@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -73,7 +74,7 @@ export function BrandManager({ initialItems }: { initialItems: SellerTaxonomyIte
         return showError(result.error);
       }
       if (successMessage) toast.success(successMessage);
-    });
+    }, () => setItems(previous));
   };
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {

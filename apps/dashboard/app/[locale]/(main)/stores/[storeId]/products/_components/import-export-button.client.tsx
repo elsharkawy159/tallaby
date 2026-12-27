@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Button } from "@workspace/ui/components/button";
 import {

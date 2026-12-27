@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useMemo, useState, useTransition } from "react";
+import { useId, useMemo, useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Check, LoaderCircle, Plus, TriangleAlert } from "lucide-react";

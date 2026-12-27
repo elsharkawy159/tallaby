@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { useSearchParams } from "next/navigation";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { Copy, MoreHorizontal, Pencil, Plus, TicketPercent, Trash2 } from "lucide-react";

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Timer } from "lucide-react";

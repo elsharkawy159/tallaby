@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Globe2 } from "lucide-react";
@@ -47,7 +48,7 @@ export function StoreOrderCountriesSettings({
         return;
       }
       toast.success(t(next ? "turnedOn" : "turnedOff"));
-    });
+    }, () => setEnabled(!next));
   };
 
   return (

@@ -619,6 +619,11 @@
     "quantity": "Quantity",
     "submit": "Submit",
     "close": "Close",
+    "lostRequest": {
+      "connection": "The connection dropped. Check your internet, then try again.",
+      "updated": "Tallaby was just updated. Copy what you typed, then refresh the page.",
+      "failed": "Something went wrong. Try again."
+    },
     "unsavedChanges": "You have unsaved changes. Leave this page anyway?"
   },
   "dashboard": {

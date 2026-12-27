@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { useTranslations } from "next-intl";
 import { Bot, ShieldAlert } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";

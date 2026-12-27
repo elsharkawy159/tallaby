@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { BellRing, LoaderCircle, Send } from "lucide-react";

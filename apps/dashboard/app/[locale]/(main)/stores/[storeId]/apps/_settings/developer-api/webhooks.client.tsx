@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ChevronDown, Clock, LoaderCircle, Plus, Send, Trash2, Webhook } from "lucide-react";
@@ -128,7 +129,7 @@ function WebhookItem({ storeId, webhook, readOnly }: { storeId: string; webhook:
       setBusy(null);
       if (result.success) onDone(result.data);
       else toast.error(tErr(result.error));
-    });
+    }, () => setBusy(null));
   };
 
   const loadDeliveries = () => {
@@ -137,7 +138,7 @@ function WebhookItem({ storeId, webhook, readOnly }: { storeId: string; webhook:
       const result = await loadStoreWebhookDeliveries(storeId, webhook.id);
       // Closed meanwhile: stay closed.
       setDeliveries((current) => current && (result.success ? { state: "ready", rows: result.data } : { state: "error" }));
-    });
+    }, () => setDeliveries((current) => current && { state: "error" }));
   };
 
   const test = () =>

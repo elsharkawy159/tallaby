@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { Link, useRouter } from "@/i18n/navigation";
 import { TOP_UP_TO_GO_ONLINE_HREF } from "@/lib/billing/top-up-to-go-online.lib";
 import { useFormatter, useLocale, useTranslations } from "next-intl";

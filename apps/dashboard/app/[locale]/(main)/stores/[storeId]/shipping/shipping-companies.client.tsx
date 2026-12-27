@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -156,7 +157,7 @@ function BostaAutoShipChoice({ storeId, initial, readOnly }: { storeId: string; 
       }
       toast.success(next === "on_confirm" ? t("savedAuto") : t("savedManual"));
       router.refresh();
-    });
+    }, () => setAutoShip(previous));
   };
 
   return (

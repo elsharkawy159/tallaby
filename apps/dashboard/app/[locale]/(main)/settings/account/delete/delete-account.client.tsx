@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { useTranslations } from "next-intl";
 import { AlertCircle, Loader2, MailCheck, Send, UserX } from "lucide-react";
 import { CheckRow, Field, Note, SellerButton, TextInput } from "@/components/seller-ui";

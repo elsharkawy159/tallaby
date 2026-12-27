@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, ChevronLeft, LoaderCircle, Plus, Ruler, SlidersHorizontal, Trash2, X } from "lucide-react";

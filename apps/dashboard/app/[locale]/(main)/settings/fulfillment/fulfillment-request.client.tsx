@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition, type ComponentType, type ReactNode } from "react";
+import { useState, type ComponentType, type ReactNode } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import {
   Check,
   ChevronDown,

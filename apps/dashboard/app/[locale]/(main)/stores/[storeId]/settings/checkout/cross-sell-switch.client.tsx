@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ShoppingBag } from "lucide-react";
@@ -20,7 +21,7 @@ export function StoreCrossSellSwitch({ storeId, initial, readOnly }: { storeId: 
         setEnabled(!next);
         toast.error(t("failed"));
       }
-    });
+    }, () => setEnabled(!next));
 
   return (
     <SectionCard

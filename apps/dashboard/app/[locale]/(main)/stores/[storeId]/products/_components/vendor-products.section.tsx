@@ -1,7 +1,8 @@
 "use client";
 
 import { Link, useRouter } from "@/i18n/navigation";
-import { useCallback, useEffect, useState, useSyncExternalStore, useTransition } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { toast } from "sonner";
 import { announceStoreLive } from "@/app/[locale]/(main)/_components/store-live.lib";
 import { useLocale, useTranslations } from "next-intl";

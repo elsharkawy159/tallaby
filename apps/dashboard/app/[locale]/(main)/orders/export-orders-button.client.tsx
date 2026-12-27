@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { Download } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";

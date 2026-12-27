@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -60,7 +61,7 @@ export function CustomDomainCard({ storeId, initial, readOnly }: { storeId: stri
       setView(res.domain);
       onSuccess?.(res.domain);
       router.refresh();
-    });
+    }, () => setAction(null));
   };
 
   const add = () =>

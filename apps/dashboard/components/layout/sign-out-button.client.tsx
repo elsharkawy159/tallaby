@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { Button } from "@workspace/ui/components/button";
 import { logoutWithDevice } from "@/lib/auth/logout-with-device.client";
 

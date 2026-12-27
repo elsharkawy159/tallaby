@@ -1,6 +1,7 @@
 "use client";
 
-import { useOptimistic, useState, useTransition } from "react";
+import { useOptimistic, useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { Reply } from "lucide-react";
 import { useLocale, useNow, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -44,7 +45,7 @@ export function UnansweredQuestionsClient({ questions, storeId }: { questions: H
         // Server errors are English internals, so show our own message.
         toast.error(tToast("failedToSubmitAnswer"));
       }
-    });
+    }, () => setPendingId(null));
   };
 
   if (rows.length === 0) {

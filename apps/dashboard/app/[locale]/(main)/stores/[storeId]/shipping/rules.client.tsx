@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Calculator, LayoutTemplate, Pencil, Plus, Scale, SlidersHorizontal, Trash2 } from "lucide-react";
@@ -124,7 +125,7 @@ export function ShippingRulesSection({
         setList(before);
         fail(result.error);
       }
-    });
+    }, () => setList(before));
   };
 
   const toggle = (rule: ShippingRule, enabled: boolean) => {
@@ -138,7 +139,7 @@ export function ShippingRulesSection({
         setList(before);
         fail(result.error);
       }
-    });
+    }, () => setList(before));
   };
 
   const remove = (rule: ShippingRule) =>

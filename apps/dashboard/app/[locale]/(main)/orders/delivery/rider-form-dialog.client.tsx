@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { Field, Modal, SellerButton, TextInput } from "@/components/seller-ui";

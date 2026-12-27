@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useTransition } from "@/hooks/use-transition";
 // eslint-disable-next-line no-restricted-imports -- the URL is already localized by getPathname (see below)
 import { useRouter } from "next/navigation";
 import { setLocale } from "@/actions/locale";

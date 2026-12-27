@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { Download, ImageIcon, LoaderCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { localizedText, parseCustomerInputsSnapshot } from "@workspace/lib/products/customer-fields";

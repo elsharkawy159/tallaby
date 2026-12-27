@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { Link } from "@/i18n/navigation";
 import {
   useForm,

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Ban, LoaderCircle, ShieldCheck } from "lucide-react";
@@ -63,7 +64,7 @@ export function BlockedCustomersSettings({
       }
       setRows((prev) => prev.filter((r) => r.id !== id));
       toast.success(t("unblocked"));
-    });
+    }, () => setBusyId(null));
   };
 
   return (

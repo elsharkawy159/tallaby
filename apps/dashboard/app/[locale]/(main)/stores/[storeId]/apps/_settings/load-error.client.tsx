@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { useTranslations } from "next-intl";
 import { RotateCw } from "lucide-react";
 import { Note, SellerButton } from "@/components/seller-ui";

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -53,7 +54,7 @@ function ModeCards({
       toast.success(t(`saved.${mode}`));
       onSaved?.();
       router.refresh();
-    });
+    }, () => setSaving(null));
   };
 
   return (

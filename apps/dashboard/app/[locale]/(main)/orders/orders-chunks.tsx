@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import type { RowSelectionState } from "@tanstack/react-table";
 import Image from "next/image";
 import { Link, useRouter } from "@/i18n/navigation";

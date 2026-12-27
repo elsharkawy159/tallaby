@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -35,6 +36,13 @@ export function BostaBulkBar({ storeId, orders }: { storeId: string; orders: Ord
   const printable = mine.filter((o) => o.bosta?.trackingNumber && o.flow.stage === "to_ship").slice(0, LABELS_MAX);
   if (toShip.length === 0 && printable.length === 0) return null;
 
+  /** The connection dropped part way: show which orders did ship. */
+  const stopped = () => {
+    setProgress(null);
+    setConfirming(false);
+    router.refresh();
+  };
+
   const shipAll = () =>
     startTransition(async () => {
       let shipped = 0;
@@ -51,7 +59,7 @@ export function BostaBulkBar({ storeId, orders }: { storeId: string; orders: Ord
       if (failed) toast.warning(t("partial", { shipped, failed }));
       else toast.success(t("done", { shipped }));
       router.refresh();
-    });
+    }, stopped);
 
   return (
     <SellerCard className="flex flex-wrap items-center gap-2 px-4 py-3">

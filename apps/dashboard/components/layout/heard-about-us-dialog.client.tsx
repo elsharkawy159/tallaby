@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { useTranslations } from "next-intl";
 import { Ellipsis, Facebook, Instagram, Music2, Search, Users, Youtube, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { useTranslations } from "next-intl";
 import { LoaderCircle } from "lucide-react";
 import { MAX_WEBHOOKS_PER_STORE, WEBHOOK_EVENTS, WEBHOOK_URL_MAX, type WebhookEvent } from "@workspace/lib/webhooks";

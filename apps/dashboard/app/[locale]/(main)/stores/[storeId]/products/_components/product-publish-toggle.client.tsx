@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { translateStatus } from "@/lib/i18n/status";
@@ -67,7 +68,7 @@ function useProductPublish(productId: string, status: ProductStatus) {
       );
       if ("live" in result) announceStoreLive(result.live);
       router.refresh();
-    });
+    }, () => setCurrentStatus(previousStatus));
   };
 
   return { currentStatus, isPublished, canToggle, isPending, setPublished };

@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState, useSyncExternalStore, useTransition } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { Check, CircleCheck, Download, LoaderCircle, Plug, Settings2, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";

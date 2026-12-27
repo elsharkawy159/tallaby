@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -87,7 +88,7 @@ export function BuiltInForms({
         toast.error(tf(`errors.${result.error}`));
         setOpening(null);
       }
-    });
+    }, () => setOpening(null));
   };
 
   return (

@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { CodeXml, LayoutTemplate, LoaderCircle, Monitor, MousePointer2, RotateCcw, Smartphone } from "lucide-react";

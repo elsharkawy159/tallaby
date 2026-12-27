@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { LoaderCircle, RotateCw } from "lucide-react";
@@ -46,7 +47,7 @@ export function WebhookDeliveries({
       }
       toast.success(t("resent"));
       onReload();
-    });
+    }, () => setSending(null));
   };
 
   return (

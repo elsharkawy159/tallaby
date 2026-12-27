@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useTransition } from "@/hooks/use-transition";
 import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -43,6 +44,13 @@ export function OrdersBulkBar({ orders, onClear }: { orders: OrderSummary[]; onC
   const actions = bulkActionCounts(orders);
   const targets = confirming ? bulkTargets(orders, confirming) : [];
 
+  /** The connection dropped part way: show which orders did move. */
+  const stopped = () => {
+    setProgress(null);
+    setConfirming(null);
+    router.refresh();
+  };
+
   const run = (action: BulkOrderAction) =>
     startTransition(async () => {
       const ids = bulkTargets(orders, action).map((o) => o.id);
@@ -66,7 +74,7 @@ export function OrdersBulkBar({ orders, onClear }: { orders: OrderSummary[]; onC
       else toast.success(t("done", { done }));
       onClear();
       router.refresh();
-    });
+    }, stopped);
 
   return (
     <div

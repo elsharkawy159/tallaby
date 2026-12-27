@@ -50,6 +50,7 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
   rules: {
     "no-restricted-imports": ["error", {
       paths: [
+    "hooks/use-transition.ts",
         {
           name: "next/link",
           importNames: ["default"],
@@ -66,5 +67,10 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
 }, {
   ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts"]
 }];
+        {
+          name: "react",
+          importNames: ["useTransition"],
+          message: "Use useTransition from @/hooks/use-transition: a dropped connection then keeps the form instead of showing the error page.",
+        },
 
 export default eslintConfig;
