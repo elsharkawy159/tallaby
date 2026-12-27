@@ -29,6 +29,7 @@ import {
   storeHostForSubdomain,
   type StoreHostInfo,
 } from "@/lib/custom-domain-lookup";
+import { isStoresIndexRequest, STORES_INDEX_ROUTE } from "@/lib/sitemap/stores-index.lib";
 import { isApiPath, legacyRedirectHeaders, legacyRedirectStatus, legacyStoreRedirectTarget } from "@/lib/legacy-store-host.lib";
 import { updateSession } from "./supabase/middleware";
 import { applyCsp, cspOriginOf, storefrontCsp } from "@workspace/lib/security/csp";
@@ -126,8 +127,13 @@ export async function proxy(request: NextRequest) {
   // above; any other request that reaches the proxy on /api/* runs untouched.
   if (isApiPath(request.nextUrl.pathname)) return NextResponse.next();
 
-  // Tallaby Souq (F-118c): souk.<root> only redirects; souq.<root> has its own routing.
   const requestHost = request.headers.get("host");
+  // One sitemap for every store (F-185), on a reserved name of the store domain.
+  if (isStoresIndexRequest(requestHost, request.nextUrl.pathname)) {
+    return NextResponse.rewrite(new URL(STORES_INDEX_ROUTE, request.url));
+  }
+
+  // Tallaby Souq (F-118c): souk.<root> only redirects; souq.<root> has its own routing.
   if (isSouqAliasHost(requestHost)) {
     const { pathname, search } = request.nextUrl;
     return NextResponse.redirect(`${souqOrigin()}${pathname}${search}`, 308);
