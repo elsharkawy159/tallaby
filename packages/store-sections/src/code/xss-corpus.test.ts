@@ -131,6 +131,8 @@ const VECTORS: [string, string][] = [
   ["runtime marks with breakouts", '<button data-sf-hotspot-dot=\'"><script>alert(1)</script>\' data-sf-hotspot=\'text" onclick="alert(1)\' data-hs-static onmouseover=alert(1)>x</button>'],
   ["runtime marks that aren't ours to give", '<div data-hs-open data-sf-count-live="<b>" data-sf-sheet data-sf-menu-open="m" data-sf-steps="9" data-sf-scroll="horizontal" data-sf-depth="9" data-tl-motion="3" data-sf-scrub>x</div>'],
   ["tabindex", '<div tabindex="1" onfocus="alert(1)">a</div><div data-sf-ba-handle tabindex="99">b</div><button data-sf-ba-handle tabindex=\'0" autofocus onfocus="alert(1)\'>c</button><a tabindex=0>d</a>'],
+  ["hidden link tabindex", '<a href="javascript:alert(1)" tabindex="-1" aria-hidden="true" onfocus="alert(1)">a</a><a tabindex=\'-1" autofocus onfocus="alert(1)\' aria-hidden="true">b</a>'],
+  ["hidden link tabindex in svg and button", '<svg><a tabindex="-1" aria-hidden="true" xlink:href="javascript:alert(1)">a</a></svg><button tabindex="-1" aria-hidden="true" onclick="alert(1)">b</button>'],
   ["inert with a handler", '<div inert="" onclick="alert(1)" INERT=x>a<script>alert(1)</script></div>'],
   // --- Store elements: what their tag leaves in the HTML is text (store-elements.ts) --
   ["fake store element", '<store-element type="video" url="javascript:alert(1)"></store-element><div data-store-element=\'{"type":"video","args":{"url":"javascript:alert(1)"}}\'>x</div>'],
@@ -281,8 +283,12 @@ function assertNoExecutable(out: string) {
       expect(value.includes("<"), `markup in ${attrName}`).toBe(false);
       // The `data-sf-*` and `data-hs-*` code may write, each with its own values only.
       if (/^data-(?:sf|hs)-/.test(attrName)) expect(`${attrName}=${rawValue}`).toMatch(RUNTIME_ATTR);
-      // Only the photo comparison's handle takes the keyboard focus, in the page's own order.
-      if (attrName === "tabindex") expect(rawValue === "0" && attrs.includes(" data-sf-ba-handle"), attrs).toBe(true);
+      // The photo comparison's handle takes the keyboard focus, in the page's own order; a link hidden from screen readers gives it up.
+      if (attrName === "tabindex") {
+        const handle = rawValue === "0" && attrs.includes(" data-sf-ba-handle");
+        const hiddenLink = name === "a" && rawValue === "-1" && attrs.includes(' aria-hidden="true"');
+        expect(handle || hiddenLink, `<${name}${attrs}>`).toBe(true);
+      }
       if (attrName.startsWith("data-tl-")) expect(TL_ATTR.test(`${attrName}=${rawValue}`), `${attrName}="${rawValue}"`).toBe(true);
       expect(/expression\(|url\((?!#c-|https:|\/[^/])/i.test(value), `style ${rawValue}`).toBe(false);
     }

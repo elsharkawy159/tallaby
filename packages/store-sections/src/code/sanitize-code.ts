@@ -381,6 +381,19 @@ function cleanSvgAttr(name: string, value: string, nodeId: string): string | nul
   return value;
 }
 
+/**
+ * The only two uses of `tabindex`: "0" on the photo comparison's handle, which the keyboard must
+ * reach (our runtime moves it with the arrows), and "-1" on a link hidden from screen readers (a
+ * product's photo beside its name), so the keyboard doesn't stop there too. A link people can see
+ * never leaves the keyboard's reach.
+ */
+function cleanTabIndex(tag: string, value: string, attribs: Attribs): string | null {
+  const has = (name: string, ok: (value: string) => boolean) => Object.entries(attribs).some(([other, mark]) => other.toLowerCase() === name && ok(mark));
+  if (value.trim() === "0") return has(CODE_HANDLE_ATTR, (mark) => isCodeMark(CODE_HANDLE_ATTR, mark.trim())) ? "0" : null;
+  if (value.trim() === "-1") return tag === "a" && has("aria-hidden", (hidden) => hidden === "true") ? "-1" : null;
+  return null;
+}
+
 /** Applies every attribute rule for one tag. `tag` is already canonical. */
 function cleanAttributes(tag: string, attribs: Attribs, nodeId: string): Attribs {
   const out: Attribs = {};
@@ -407,8 +420,7 @@ function cleanAttributes(tag: string, attribs: Attribs, nodeId: string): Attribs
       // A mark without a value: whatever the source said, it is written empty.
       kept = "";
     } else if (name === "tabindex") {
-      // Only the photo comparison's handle, which the keyboard must reach: our runtime moves it with the arrows.
-      kept = value.trim() === "0" && Object.entries(attribs).some(([other, mark]) => other.toLowerCase() === CODE_HANDLE_ATTR && isCodeMark(CODE_HANDLE_ATTR, mark.trim())) ? "0" : null;
+      kept = cleanTabIndex(tag, value, attribs);
     } else if (isCodeMark(name, value.trim())) {
       kept = value.trim();
     } else if (DATA_NAME.test(name) && !RESERVED_DATA.test(name)) {
@@ -584,7 +596,11 @@ function isSafeOutput(html: string): boolean {
       if (attrName.startsWith("on") || attrName === "srcdoc" || attrName.includes(":") || ACTIVE_ATTR.test(attrName)) unsafe = true;
       if (attrName.startsWith("data-tl-") && !isSafeTlAttr(attrName, attrValue)) unsafe = true;
       if (attrName === CODE_RAIL_ATTR ? attrValue !== "" : RESERVED_DATA.test(attrName) && !isCodeMark(attrName, attrValue)) unsafe = true;
-      if (attrName === "tabindex" && (attrValue !== "0" || !attrs.includes(` ${CODE_HANDLE_ATTR}`))) unsafe = true;
+      if (attrName === "tabindex") {
+        const handle = attrValue === "0" && attrs.includes(` ${CODE_HANDLE_ATTR}`);
+        const hiddenLink = attrValue === "-1" && tag === "a" && attrs.includes(' aria-hidden="true"');
+        if (!handle && !hiddenLink) unsafe = true;
+      }
       if (tag === "button") {
         if (!BUTTON_ATTR.test(attrName)) unsafe = true;
         if (attrName === "type") types += attrValue === "button" ? 1 : 2;

@@ -85,6 +85,19 @@ describe("a code section's popup under the popup runtime", () => {
     expect(document.activeElement).toBe(items[items.length - 1]);
   });
 
+  it("keeps Tab inside when the last link is one the keyboard skips", () => {
+    const el = mount({ trigger: "enter" });
+    const items = Array.from(el.querySelectorAll<HTMLElement>("a[href],button"));
+    items[items.length - 1]!.insertAdjacentHTML("afterend", '<a id="photo" href="/products/x" tabindex="-1" aria-hidden="true"></a>');
+    stop = startPopups(document, { storeKey: "store-1" });
+    vi.advanceTimersByTime(1500);
+    items[items.length - 1]!.focus();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+    expect(document.activeElement).toBe(items[0]);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true }));
+    expect(document.activeElement).toBe(items[items.length - 1]);
+  });
+
   it("closes from its close buttons, and shows once per visit, or once per visitor across visits", () => {
     const el = mount({ trigger: "enter", once: "session" });
     stop = startPopups(document, { storeKey: "store-1" });

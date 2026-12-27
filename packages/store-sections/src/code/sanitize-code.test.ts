@@ -283,6 +283,22 @@ describe("sanitizeCodeHtml: buttons", () => {
     }
   });
 
+  it("lets the keyboard skip a link that is hidden from screen readers, and nothing else", () => {
+    const hidden = '<a href="/products/x" tabindex="-1" aria-hidden="true"><img src="/a.png" alt="" /></a>';
+    expect(clean(hidden)).toBe(hidden);
+    expect(clean('<A ARIA-HIDDEN="true" href="/x" TABINDEX=" -1 ">x</A>')).toBe('<a aria-hidden="true" href="/x" tabindex="-1">x</a>');
+    expect(clean('<button><a href="/x" tabindex="-1" aria-hidden="true">x</a></button>')).toBe('<button type="button"><a href="/x" tabindex="-1" aria-hidden="true">x</a></button>');
+    // A link people can see stays within the keyboard's reach.
+    for (const hides of ["", ' aria-hidden="false"', " aria-hidden", ' aria-hidden=""', ' aria-hidden="true false"', ' aria-label="true"', ` title=' aria-hidden="true"'`]) {
+      expect(clean(`<a href="/x" tabindex="-1"${hides}>x</a>`), hides).not.toContain("tabindex");
+      expect(clean(`<a href="/x" tabindex="-1"${hides}>x</a>`), hides).toContain('href="/x"');
+    }
+    // A value that tries to break out is only text, and not the word "true".
+    expect(clean(`<a href="/x" tabindex="-1" aria-hidden='true" onfocus="alert(1)'>x</a>`)).toBe('<a href="/x" aria-hidden="true&quot; onfocus=&quot;alert(1)">x</a>');
+    for (const value of ["0", "1", "-2", "-1x", "- 1", "-1.0", "", "-01"]) expect(clean(`<a href="/x" tabindex="${value}" aria-hidden="true">x</a>`), value).toBe('<a href="/x" aria-hidden="true">x</a>');
+    for (const tag of ["button", "div", "span", "summary", "li"]) expect(clean(`<${tag} tabindex="-1" aria-hidden="true">x</${tag}>`), tag).not.toContain("tabindex");
+  });
+
   it("drops every attribute that submits, opens or commands something", () => {
     const attrs = [
       'form="f"', 'formaction="/x"', 'formmethod="post"', 'formtarget="_blank"', 'formenctype="text/plain"', "formnovalidate", 'FormAction="https://evil.example"',

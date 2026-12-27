@@ -155,6 +155,14 @@ describe("bundle", () => {
     expect(draw(bundle(), "en", { ...BD_HEAD, bundle: "item-2", save_label: "You save" }).html).not.toContain("bd__save");
   });
 
+  it.each(optionsOf(bundle(), "layout"))("stops the keyboard once a piece, on its name and not on its photo (%s)", (layout) => {
+    const links = draw(bundle(), "en", { ...BD_HEAD, layout }).html.match(/<a\b[^>]*>/g) ?? [];
+    const photos = links.filter((link) => link.includes('class="bd__photo"'));
+    // The dark band names its pieces and shows no photo.
+    expect(photos.length > 0).toBe(layout !== "band");
+    for (const link of links) expect(link.includes(' tabindex="-1"'), link).toBe(photos.includes(link));
+  });
+
   it("types no price, saving or offer of its own", () => {
     expect(bundle().markup).not.toMatch(/\d+\s*%|EGP|ج\.م/);
     expect(bundleSets().markup).not.toMatch(/\d+\s*%|EGP|ج\.م/);

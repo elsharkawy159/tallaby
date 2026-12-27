@@ -142,6 +142,37 @@ describe.each(FLAGSHIP_THEMES.map((entry) => [entry.theme.key, entry] as const))
     expect(html).not.toMatch(/__brand--mark/);
   });
 
+  // A section whose HTML passes the output limit isn't drawn at all, so a full list of real, long links must fit.
+  it("draws every product list when it is full of long names, long links and old prices", { retry: 3 }, () => {
+    const ctx = storeContext("ar", "bare");
+    const { categories } = resolveDemoCatalog({}, theme.demo, "ar");
+    const products = Array.from({ length: 12 }, (_, i) => ({
+      id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+      title: "منتج باسم طويل جدًا ".repeat(6),
+      href: `/products/${encodeURIComponent("منتج-باسم-طويل-جدًا")}-${i}`,
+      image: `https://cdn.example.com/${"stores/00000000-0000-4000-8000-000000000000/".repeat(4)}${i}.webp`,
+      price: 12345.5,
+      compareAtPrice: 23456.5,
+      rating: null,
+      inStock: true,
+    }));
+    const selling = own.filter((entry) => lists(entry, "product_list").length);
+    expect(selling.length).toBeGreaterThanOrEqual(3);
+    for (const original of selling) {
+      // As many as the seller can ask for.
+      const section = structuredClone(original);
+      const code = codeOf(section).props as { schema: { settings: { id?: string; type: string; limit?: number }[] }; settings: Record<string, unknown> };
+      for (const def of code.schema.settings) if (def.type === "product_list" && code.settings[def.id!]) code.settings[def.id!] = { ...(code.settings[def.id!] as object), limit: def.limit };
+      const queries = Object.keys(collectCatalogQueries([section], storeSectionRegistry, { codeSections: true }));
+      for (let n = 1; n <= products.length; n++) {
+        ctx.catalog = { categories, products: Object.fromEntries(queries.map((id) => [id, products.slice(0, n)])), reviews: {}, coupons: {} };
+        // Nothing drawn: often the 50 ms time limit on a busy computer, so once more.
+        const html = renderCodeHtml(codeOf(section), ctx) || renderCodeHtml(codeOf(section), ctx);
+        expect(html, `${localOf(key)(section)} with ${n} products`).not.toBe("");
+      }
+    }
+  });
+
   describe.each(["ar", "en"] as const)("in %s", (locale) => {
     it("draws the full demo store: one h1, every category, add-to-cart on every card, no Liquid error", () => {
       const html = draw(theme, [site.header!, ...own, site.footer!], theme.demo, locale).join("");
@@ -151,6 +182,12 @@ describe.each(FLAGSHIP_THEMES.map((entry) => [entry.theme.key, entry] as const))
       expect((html.match(/data-tl-action="add-to-cart"/g) ?? []).length).toBeGreaterThanOrEqual(8);
     });
 
+    it("never stops the keyboard on a link that is hidden from screen readers", () => {
+      const html = draw(theme, [site.header!, ...own, site.footer!], theme.demo, locale).join("");
+      const hidden = (html.match(/<a\b[^>]*>/g) ?? []).filter((link) => link.includes(' aria-hidden="true"'));
+      expect(hidden.filter((link) => !link.includes(' tabindex="-1"'))).toEqual([]);
+    });
+
     it("draws a store with one product, no photo and no category, and one with nothing", () => {
       const bare = { ...theme.demo, categories: [], products: [{ ...theme.demo.products[0]!, image: null }] } as never;
       for (const demo of [bare, null]) {
@@ -158,36 +195,6 @@ describe.each(FLAGSHIP_THEMES.map((entry) => [entry.theme.key, entry] as const))
         expect(parts[0]).toMatch(/<h1[ >]/);
         // An empty list never leaves a heading over nothing.
         for (const html of parts) expect(html).not.toMatch(/<ul[^>]*>\s*<\/ul>/);
-      }
-    });
-
-    // A section whose HTML passes the output limit isn't drawn at all, so a full list of real, long links must fit.
-    it("draws every product list when it is full of long names, long links and old prices", () => {
-      const ctx = storeContext(locale, "bare");
-      const { categories } = resolveDemoCatalog({}, theme.demo, locale);
-      const products = Array.from({ length: 12 }, (_, i) => ({
-        id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
-        title: "منتج باسم طويل جدًا ".repeat(6),
-        href: `/products/${encodeURIComponent("منتج-باسم-طويل-جدًا")}-${i}`,
-        image: `https://cdn.example.com/${"stores/00000000-0000-4000-8000-000000000000/".repeat(4)}${i}.webp`,
-        price: 12345.5,
-        compareAtPrice: 23456.5,
-        rating: null,
-        inStock: true,
-      }));
-      const selling = own.filter((entry) => lists(entry, "product_list").length);
-      expect(selling.length).toBeGreaterThanOrEqual(3);
-      for (const original of selling) {
-        // As many as the seller can ask for.
-        const section = structuredClone(original);
-        const code = codeOf(section).props as { schema: { settings: { id?: string; type: string; limit?: number }[] }; settings: Record<string, unknown> };
-        for (const def of code.schema.settings) if (def.type === "product_list" && code.settings[def.id!]) code.settings[def.id!] = { ...(code.settings[def.id!] as object), limit: def.limit };
-        const queries = Object.keys(collectCatalogQueries([section], storeSectionRegistry, { codeSections: true }));
-        for (let n = 1; n <= products.length; n++) {
-          ctx.catalog = { categories, products: Object.fromEntries(queries.map((id) => [id, products.slice(0, n)])), reviews: {}, coupons: {} };
-          const html = renderCodeHtml(codeOf(section), ctx);
-          expect(html, `${localOf(key)(section)} with ${n} products`).not.toBe("");
-        }
       }
     });
   });

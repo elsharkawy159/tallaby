@@ -63,7 +63,7 @@ const MAX_DELAY_S = 300;
 const TOUCH_EXIT_MIN_S = 10;
 const RETRY_MS = 2000;
 const RETRIES = 15;
-const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = 'a[href]:not([tabindex="-1"]),button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 /** Another dialog of the page (the menu sheet, the cart, the coupon pop-up, a popup). */
 const BUSY = `dialog[open],${SHOWN},[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"]`;
 

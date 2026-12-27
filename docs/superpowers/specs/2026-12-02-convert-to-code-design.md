@@ -46,7 +46,7 @@ Owner, 2026-12-02: "can you convert all of our sections to be liquid? use subage
 
 ## Parts that move (`from-tree/interactive.ts`)
 
-Sliders, before and after photos, photo dots, marquees, counting numbers and steps beside a photo are HTML that the store's own runtimes move. The cleaner keeps the runtimes' marks by exact name and value (`CODE_MARKS`, `data-tl-slide`); the rest of `data-sf-*` and `data-hs-*` stays reserved. `tabindex="0"` is kept only on the comparison handle. `MOTION_CSS_CODE` plays the slides' photo and text motion, with the store's animation setting.
+Sliders, before and after photos, photo dots, marquees, counting numbers and steps beside a photo are HTML that the store's own runtimes move. The cleaner keeps the runtimes' marks by exact name and value (`CODE_MARKS`, `data-tl-slide`); the rest of `data-sf-*` and `data-hs-*` stays reserved. `tabindex="0"` is kept only on the comparison handle, and `tabindex="-1"` only on a link with `aria-hidden="true"` (a product's photo beside its name; 2026-12-27). `MOTION_CSS_CODE` plays the slides' photo and text motion, with the store's animation setting.
 
 Checks: `scripts/compare-code.mjs` (looks, with the store's motion CSS) and `scripts/compare-code.behaviour.mjs` (the same clicks, drags and keys on both pages).
 
