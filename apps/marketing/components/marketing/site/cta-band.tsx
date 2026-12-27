@@ -29,7 +29,8 @@ export function CtaBand({ title, body, action, art }: { title: React.ReactNode; 
               {art}
             </div>
           ) : null}
-          <div className="relative">{action}</div>
+          {/* min-w-0: a wide action (the store link form) shrinks to the band on phones instead of running past it. */}
+          <div className="relative min-w-0">{action}</div>
         </Reveal>
       </Container>
     </section>

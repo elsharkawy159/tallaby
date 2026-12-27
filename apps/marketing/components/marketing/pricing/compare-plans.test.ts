@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PLANS, aiCreditsMonthlyShown } from "@workspace/lib/plans";
+import { PRICE_TOKENS } from "@/lib/marketing/pricing.lib";
 import { COMPARE_GROUPS, COMPARE_ROW_IDS, COMPARE_VALUE_KEYS, type CompareRow, rowDiffers } from "./compare-plans.lib";
 
 type Json = Record<string, unknown>;
@@ -19,6 +20,26 @@ function leaves(value: unknown, prefix = ""): string[] {
 describe("pricing messages", () => {
   it("have the same keys in Arabic and English", () => {
     expect(leaves(load("ar")).sort()).toEqual(leaves(load("en")).sort());
+  });
+
+  it.each(["ar", "en"])("answers use only the tokens the page fills (%s)", (locale) => {
+    const { faq } = load(locale).pricing as { faq: { items: { a: string }[] } };
+    const filled = [...Object.keys(PRICE_TOKENS), "breakEven", "tallabyPayNote"];
+    for (const { a } of faq.items) for (const [, token] of a.matchAll(/\{(\w+)\}/g)) expect(filled).toContain(token);
+  });
+
+  // F-100k: a seller must not read that every plan has everything while Free has no Tallaby Pay.
+  it("says Tallaby Pay is on the plans that have it", () => {
+    expect([PLANS.free.tallabyPay, PLANS.basic.tallabyPay, PLANS.pro.tallabyPay]).toEqual([false, true, true]);
+    for (const locale of ["ar", "en"]) {
+      const { faq } = load(locale).pricing as { faq: { tallabyPayNote: string } };
+      expect(faq.tallabyPayNote).toMatch(/Basic.*Pro/);
+      expect(JSON.stringify(faq).split("{tallabyPayNote}")).toHaveLength(2);
+    }
+  });
+
+  it("calls the Free plan by one name in English", () => {
+    expect(JSON.stringify(load("en"))).not.toContain("StartUp");
   });
 });
 

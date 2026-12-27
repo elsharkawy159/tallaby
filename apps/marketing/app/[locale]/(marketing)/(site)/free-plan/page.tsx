@@ -114,7 +114,7 @@ export default async function FreePlanPage({ params }: { params: Promise<{ local
 
       <PlanPageFaq namespace="freePlanPage.faq" />
 
-      <CtaBand title={t("final.title")} body={t("final.body", prices)} action={<SlugClaimForm className="w-[calc(100vw-76px)] sm:w-[420px]" />} />
+      <CtaBand title={t("final.title")} body={t("final.body", prices)} action={<SlugClaimForm className="w-full sm:w-[420px]" />} />
     </>
   );
 }

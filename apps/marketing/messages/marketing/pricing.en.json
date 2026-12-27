@@ -38,7 +38,7 @@
       "featureCreditsBase": "AI credits",
       "featureCreditsMultiple": "<b>{x}x</b> AI credits",
       "featureEmailsCount": "<b>{count}</b> campaign emails per month",
-      "featureEverything": "Everything in StartUp",
+      "featureEverything": "Everything in Starter",
       "featureEverythingBasic": "Everything in Basic",
       "featureOrderWhatsapp": "Automatic <b>WhatsApp</b> order confirmation message",
       "featureSupport": "Fast support around the clock",
@@ -72,7 +72,7 @@
     "compare": {
       "kicker": "Compare plans",
       "title": "Every feature, side by side",
-      "desc": "Every plan has every store feature. They differ only in price and limits: stores, store languages, team members, AI credits and campaign emails.",
+      "desc": "Every feature below is on every plan. What changes is the price and the limits: stores, store languages, team members, AI credits and campaign emails.",
       "jump": "Compare all features",
       "count": "{count} features in {groups} groups",
       "openAll": "Open all groups",
@@ -476,7 +476,7 @@
       "title": "Everything you might pay, plainly",
       "desc": "These come out of your store wallet, which you top up in Egyptian pounds.",
       "topUpTitle": "Wallet top-ups",
-      "topUpBody": "From {topUpMin} to {topUpMax}, paid in EGP. On the StartUp plan, make your first top-up within {days} days to send campaigns and keep your store online.",
+      "topUpBody": "From {topUpMin} to {topUpMax}, paid in EGP. On the Starter plan, make your first top-up within {days} days to send campaigns and keep your store online.",
       "appsTitle": "Apps",
       "appsBody": "Some apps and extras have a small cost, shown in your dashboard before you turn them on, such as order status messages to your customers. They're optional and set per store.",
       "emailsTitle": "Extra campaign emails",
@@ -492,6 +492,7 @@
       "kicker": "FAQ",
       "title": "Pricing questions",
       "desc": "Can't find your answer? <link>Message us on WhatsApp.</link>",
+      "tallabyPayNote": "Tallaby Pay, online payments with no gateway account, is on Basic and Pro only.",
       "items": [
         {
           "q": "What does an order cost on the free plan?",
@@ -499,7 +500,7 @@
         },
         {
           "q": "Do all plans have the same features?",
-          "a": "Yes. Every store feature is on every plan. Basic and Pro have no order fee, and give you more stores, store languages, team members, AI credits and campaign emails."
+          "a": "Every plan has the same tools for your store, products, orders, shipping and marketing. Basic and Pro have no order fee, and give you more stores, store languages, team members, AI credits and campaign emails.{tallabyPayNote}"
         },
         {
           "q": "Is the free plan completely free?",
@@ -519,7 +520,7 @@
         },
         {
           "q": "What is an AI credit?",
-          "a": "Each AI action, like preparing a product from photos or text, uses one credit. Credits are shared across your whole account, not per team member. Your plan's credits renew every week, and your dashboard shows the next renewal."
+          "a": "It's what the AI tools use, like preparing a product from photos or text. Most actions use 1 credit, and you see the number before a bigger one starts. Credits are shared across your whole account, not per team member. Your plan's credits renew every week, and your dashboard shows the next renewal."
         },
         {
           "q": "How do I top up my wallet?",

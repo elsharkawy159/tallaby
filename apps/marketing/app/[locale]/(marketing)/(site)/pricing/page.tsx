@@ -17,6 +17,7 @@ import { localizedUrl, pageMetadata } from "@/lib/marketing/metadata.lib";
 import { PRICE_TOKENS, fillPriceTokens, formatNumber, basicBreakEvenOrdersShown } from "@/lib/marketing/pricing.lib";
 import { withPrices } from "@/components/marketing/pricing/with-prices";
 import { CONTACT } from "@/lib/marketing/site.lib";
+import { getTallabyPayFacts } from "@/lib/marketing/tallaby-pay.server";
 import { breadcrumbSchema } from "@/lib/marketing/structured-data.lib";
 
 // The page stays static HTML (`ensureStatic = "navigation"` on the marketing layout): every price is EGP
@@ -28,7 +29,12 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default async function PricingPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  const [t, tSite, tFooter] = await Promise.all([getTranslations("pricing"), getTranslations("site"), getTranslations("siteFooter")]);
+  const [t, tSite, tFooter, pay] = await Promise.all([
+    getTranslations("pricing"),
+    getTranslations("site"),
+    getTranslations("siteFooter"),
+    getTallabyPayFacts("threeHours"),
+  ]);
   const breadcrumbs = breadcrumbSchema([
     { name: tSite("home"), url: localizedUrl(locale, "/") },
     { name: tFooter("pricing"), url: localizedUrl(locale, "/pricing") },
@@ -36,6 +42,8 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
   const prices = {
     ...PRICE_TOKENS,
     breakEven: formatNumber(basicBreakEvenOrdersShown()),
+    // Tallaby Pay is on Basic and Pro only (F-100k), and named only while its switch is on.
+    tallabyPayNote: pay?.live ? ` ${t("faq.tallabyPayNote")}` : "",
   };
 
   const included = [

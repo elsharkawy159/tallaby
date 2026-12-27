@@ -2252,6 +2252,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 - **F-181a · P1 · deps: —** `/subscription`: Basic and Pro, monthly prices only, and their benefits. `/free-plan`: the Free plan, its commission per order beside what the seller gets.
 - **F-181b · P1 · deps: F-181a, owner** Deploy, and add the changelog entry the same day (rule 24).
+- **F-181c · P1 · deps: —** Correct the lines on /pricing and in `llms.txt` that no longer match the plans.
 
 ## 5. Owner feature requests (intake)
 
@@ -3304,8 +3305,17 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-147h On-page text editing, phone editor — 2026-12-16 (e24810e8, 97fe5614, dd3eeb75), not deployed; open owner decision: Classic announcement bar stacks on phones with animations off (rule 12)
 - [x] F-181a tallaby.com/subscription and /free-plan (2026-12-27; not deployed)
 - [ ] F-181b Deploy and add the changelog entry
+- [x] F-181c Outdated lines on /pricing (2026-12-27; not deployed)
 
 ## 7. Log
+
+### 2026-12-27 — F-181c Outdated lines on /pricing (owner request; no migration; not deployed)
+
+- **Plans:** /pricing no longer says every plan has every feature. The questions say Tallaby Pay is on Basic and Pro only (F-100k), read from its switch every three hours, so it is named only while it is on; `llms.txt` says the same.
+- **AI credits:** most actions use 1 credit and bigger ones more, as the docs and the dashboard say.
+- **Name:** the Free plan is "Starter" everywhere in the English /pricing copy, as on the cards (owner, 2026-12-23). **Left:** other English pages and the dashboard still say "StartUp" in places, and `PLAN.md` §13.1 still has the dollar prices.
+- **Phone:** the store link form in the closing band (`CtaBand`) fits the band at 360 and 390 px; before, it ran past the edge. Buttons and wider screens are unchanged.
+- **Changelog:** none (corrections, and F-181b's entry covers the new pages).
 
 ### 2026-12-27 — F-181 tallaby.com/subscription and /free-plan (owner request; no migration; not deployed)
 

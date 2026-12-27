@@ -62,6 +62,7 @@ describe("llms.txt", () => {
   it("names Tallaby Pay and its fee only while it is live", () => {
     const live = buildLlmsTxt((key) => key, llmsTxtSections(false), { live: true, feePercent: "3" });
     expect(live).toContain("Tallaby Pay's fee is 3%");
+    expect(live).toContain("It is on the Basic and Pro plans only.");
     expect(live).toContain("Tallaby takes no cut of these sales.");
     for (const pay of [null, { live: false, feePercent: "3" }]) {
       const text = buildLlmsTxt((key) => key, llmsTxtSections(false), pay);

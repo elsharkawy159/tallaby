@@ -7,8 +7,10 @@ import { PLAN_PRICES, formatNumber } from "@/lib/marketing/pricing.lib";
  * every task `[x]`) belong here; nothing "soon". The labels live in
  * `pricing.compare.rows.<id>` ({ label, desc }) and the values in
  * `pricing.compare.values.<key>`. Numbers come from the plans module, never
- * the copy: the plans differ only by price and limits (stores, store
- * languages, team members, AI credits, campaign emails; `@workspace/lib/plans`).
+ * the copy: on these rows the plans differ only by price and limits (stores,
+ * store languages, team members, AI credits, campaign emails;
+ * `@workspace/lib/plans`). Tallaby Pay, on Basic and Pro only, is in the page's
+ * questions, not here: it is named only while its switch is on.
  */
 
 /**
