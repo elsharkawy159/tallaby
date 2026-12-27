@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import editorAr from "@workspace/store-editor/messages/ar.json";
+import editorEn from "@workspace/store-editor/messages/en.json";
 import { CODE_TEMPLATES, LANDING_CATEGORY, LANDING_TEMPLATES, NICHES, NICHE_ALTERNATES, NICHE_TEMPLATES, SWITCHED_INDUSTRIES, nicheTemplateKeys } from "@workspace/store-sections/templates";
 import {
   cardEdition,
@@ -25,6 +27,15 @@ const rows = [
   { key: "vogue", category: "fashion", sortOrder: 40 },
   { key: "spark", category: "electronics", sortOrder: 60 },
 ];
+
+describe("theme categories", () => {
+  it("have a name in both languages", () => {
+    const categories = [...new Set([...CODE_TEMPLATES.map((template) => template.category), LANDING_CATEGORY])];
+    for (const names of [editorAr, editorEn].map((messages) => messages.websiteTemplates.categories as Record<string, string>)) {
+      expect(categories.filter((category) => !names[category])).toEqual([]);
+    }
+  });
+});
 
 describe("sortNewest (owner, 2026-12-08: always the most updated first)", () => {
   it("lists the last added or updated template first, by TEMPLATE_RELEASES", () => {

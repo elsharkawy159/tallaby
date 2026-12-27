@@ -7702,7 +7702,36 @@
       }
     },
     "welcomeGiftActive": "Welcome gift: {amount} left, valid until {date}. It pays your fees first.",
-    "howOnDelivery": "On the Starter plan, Tallaby takes {fee} from your wallet when an order is delivered, or 14 days after it was placed if it is still open. Basic and Pro have no order fee. A cancelled or returned order is never charged, and a test or duplicate order only if it is delivered. The order amount is never added to the wallet."
+    "howOnDelivery": "On the Starter plan, Tallaby takes {fee} from your wallet when an order is delivered, or 14 days after it was placed if it is still open. Basic and Pro have no order fee. A cancelled or returned order is never charged, and a test or duplicate order only if it is delivered. The order amount is never added to the wallet.",
+    "notes": {
+      "orderFee": "Tallaby's fee for the order",
+      "adjustment": "Adjustment by the Tallaby team",
+      "launchCredit": "Gift credit from Tallaby",
+      "planBasic": "Basic plan",
+      "planPro": "Pro plan",
+      "movedToEgp": "Wallet balance moved to EGP",
+      "movedToUsd": "Wallet balance moved to USD",
+      "rounded": "Balance rounded to a whole pound",
+      "openingBalance": "Opening balance",
+      "deliveredSale": "Sale from a delivered order",
+      "topUpInstapay": "With InstaPay",
+      "topUpVodafoneCash": "With Vodafone Cash",
+      "topUpKashier": "Online payment with Kashier",
+      "topUpPaymob": "Online payment with Paymob",
+      "welcomeGift": "Welcome gift",
+      "welcomeGiftExpired": "Welcome gift expired",
+      "adRefund": "Refund of an ad that was not accepted",
+      "orderStatusEmails": "Order status emails",
+      "orderNotifications": "Order notifications",
+      "whatsappMessages": "WhatsApp order status messages",
+      "removeBadge": "Remove the Tallaby badge",
+      "aiCredits": "AI points: {count}",
+      "campaignEmails": "Campaign emails: {count}",
+      "domain": "Domain {domain} for one year",
+      "domainRenewal": "Renewal of {domain} for one year",
+      "domainRefund": "Refund: {domain} was not registered",
+      "domainRenewalRefund": "Refund: {domain} was not renewed"
+    }
   },
   "paymentLogos": {
     "label": "Payment methods",

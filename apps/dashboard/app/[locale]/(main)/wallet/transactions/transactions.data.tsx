@@ -8,6 +8,7 @@ import { formatDate } from "@/lib/i18n/format";
 import { translateStatus } from "@/lib/i18n/status";
 import { ENTRIES_PAGE_SIZE, ENTRY_FILTERS, entryCursor, listStoreWalletEntries, type EntryFilter } from "../store-wallet.server";
 import { walletMoney } from "../store-wallet.lib";
+import { walletNote } from "../wallet-notes.lib";
 import { storePageHref } from "@/lib/navigation/storeless-routes.lib";
 
 const PATH = "/wallet/transactions";
@@ -70,6 +71,8 @@ export async function WalletTransactionsSection({
           {entries.map((entry) => {
             const amount = Number(entry.amount);
             const incoming = amount > 0;
+            const note = walletNote(entry.description);
+            const reason = note ? t(`notes.${note.key}`, note.values) : entry.description;
             return (
               <li
                 key={entry.id}
@@ -82,7 +85,7 @@ export async function WalletTransactionsSection({
                 />
                 <div className="min-w-0">
                   <b className="block text-(length:--s-fs-md) font-bold text-(--s-text)">{translateStatus(tStatus, "transaction", entry.type)}</b>
-                  {entry.description && <small className="block text-xs text-(--s-subtle)">{entry.description}</small>}
+                  {reason && <small className="block text-xs text-(--s-subtle)">{reason}</small>}
                   <small className="block text-xs text-(--s-subtle)">
                     {entry.storeName ?? t("accountLevel")}
                     {entry.orderId && entry.orderNumber && (

@@ -2329,7 +2329,10 @@
       "sweets": "Sweets & coffee",
       "handmade": "Handmade & gifts",
       "digital-products": "Digital products",
-      "landing": "Landing pages"
+      "landing": "Landing pages",
+      "health": "Health & pharmacy",
+      "pets": "Pets",
+      "business": "Business supplies"
     },
     "confirm": {
       "title": "Use {name}?",
