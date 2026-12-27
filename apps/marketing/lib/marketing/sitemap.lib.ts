@@ -11,6 +11,8 @@ import type { MarketingSitemapEntry } from "./seo.lib";
 export const STATIC_PAGE_LASTMOD: Record<string, string> = {
   "/": "2026-12-10",
   "/pricing": "2026-11-08",
+  "/subscription": "2026-12-27",
+  "/free-plan": "2026-12-27",
   "/affiliates": "2026-11-04",
   "/blog": "2026-11-06",
   "/about": "2026-11-04",

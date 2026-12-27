@@ -11,6 +11,7 @@ const MARKETING_GROUPS = [
   "site",
   "home",
   "pricing",
+  "plan-pages",
   "templates",
   "blog",
   "about",

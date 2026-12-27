@@ -384,6 +384,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 113 | F-144 | Store languages and translations: any language on a storefront, AI translation of the whole store, Store settings › Translations to see and edit every text in every language; spec `docs/superpowers/specs/2026-12-13-store-translations-design.md` | P1 | F-61, F-142 | Owner request 2026-12-13 · Approved |
 | 114 | F-145 | Dashboard structure v2: store-first, task-based sidebar (Orders, Products, Customers, Marketing, Insights, Online store, Apps, Store settings; account block below), settings hub in 4 groups, store id in every store page address, Offers page, one setup path, search that finds every page, one name per thing | P1 | — | Owner request 2026-12-13 · Built 2026-12-13, not deployed |
 | 129 | F-179 | Flagship themes: fewer and premium, each with its own Liquid sections built on a real place of its trade; 32 built, 30 of them replace a weaker theme | P1 | no | Owner request 2026-12-26 · Built, waits for the picture upload |
+| 130 | F-181 | Plan landing pages on tallaby.com: `/subscription` (Basic and Pro only) and `/free-plan` (the Free plan and its commission per order) | P1 | no | Owner request 2026-12-27 · Built, not deployed |
 
 ---
 
@@ -2243,6 +2244,15 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-154f · P1** The page: side column, top bar, phone sheet.
 - **F-154g · P1** Theme preview, docs, changelog on go-live.
 
+### F-181 Plan landing pages on tallaby.com — P1 · Owner request 2026-12-27
+
+**Status:** [Built, not deployed] 2026-12-27.
+
+**Why:** One page to send sellers who want a fixed monthly price, and one for sellers who want no monthly fee, without the other plans beside it.
+
+- **F-181a · P1 · deps: —** `/subscription`: Basic and Pro, monthly prices only, and their benefits. `/free-plan`: the Free plan, its commission per order beside what the seller gets.
+- **F-181b · P1 · deps: F-181a, owner** Deploy, and add the changelog entry the same day (rule 24).
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
@@ -2565,6 +2575,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-26 | "add the pricing plans we have on the page /wallet at the bottom … on choosing a plan … open the payment method gateway with the plan price and activate it directly after paid" | F-161 | Built 2026-12-26, not deployed |
 | 2026-12-26 | "improving our current themes UI/UX, less themes but premium better than many themes but poor. Make themes for all niches ... We need every seller to find his amazing trendy theme" (compared with themes.shopify.com and eight EasyOrders themes) | F-179 | Built 2026-12-26, waits for the picture upload |
 | 2026-12-26 | "can a developer make a custom theme and upload its files to tallaby? like easy orders"; then "start on it" | F-148h | ZIP import and export built 2026-12-26, not deployed; the theme library (F-148g, migration) waits for the owner |
+| 2026-12-27 | "make a landing page on tallaby.com/subscription to show only the monthly subscription plans and benefits and another page for /free-plan to show only the free plan that with comission per order" | F-181 | **Built** 2026-12-27 (§7), not deployed |
 
 ---
 
@@ -3291,8 +3302,18 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-147f Version history — 2026-12-16 (fcdcafd5), not deployed; UI only, server restore already existed
 - [x] F-147g Pre-publish check — 2026-12-16 (81bab791), not deployed
 - [x] F-147h On-page text editing, phone editor — 2026-12-16 (e24810e8, 97fe5614, dd3eeb75), not deployed; open owner decision: Classic announcement bar stacks on phones with animations off (rule 12)
+- [x] F-181a tallaby.com/subscription and /free-plan (2026-12-27; not deployed)
+- [ ] F-181b Deploy and add the changelog entry
 
 ## 7. Log
+
+### 2026-12-27 — F-181 tallaby.com/subscription and /free-plan (owner request; no migration; not deployed)
+
+- **Built:** two static pages in Arabic and English, in the sitemap and `llms.txt`. Every price, limit and fee is read from the billing and plans modules; strings are in `messages/marketing/plan-pages.<locale>.json`. The plan card's markup moved out of `PlanCards` into `plan-card.tsx`, shared by /pricing, the home page and /subscription; the HTML of `PlanCards` is byte-identical to before. `plan-pages.test.tsx` fails if one page names the other's plan or a price is typed into the copy.
+- **Not linked from the menu, footer or /pricing** (not asked for). Yearly prices are not on /subscription. Setup is worded as on /pricing: the team "helps" set up the store.
+- **Checked in the browser:** Arabic and English at 360, 390, 768, 1024 and 1440 px, light and dark, FAQ, signup buttons.
+- **Found, not changed:** /pricing and `llms.txt` say every plan has every store feature, but the plans module and the docs give Tallaby Pay to Basic and Pro only. `PLAN.md` §13.1 still has the dollar prices from before 2026-12-22. The Free plan is "Starter" on the cards and "StartUp" elsewhere in English. The /pricing FAQ says each AI action uses one credit; the docs say bigger ones use more. On phones the link form in the closing band of /pricing runs past the band's edge.
+- **Changelog:** none yet (not live); due the day it is deployed.
 
 ### 2026-12-27 — F-133 Domain tab, five endings and the sandbox test (owner: "make the feature ready and done, and make a tab on sidebar called الدومين or Domain"; migration 0222 applied on production; not deployed)
 

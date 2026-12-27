@@ -6,12 +6,13 @@ import { formatPlanAmount, paidPlanPrice } from "./plan-cards.lib";
 import { usePlanPricing } from "./plan-pricing.client";
 
 /**
- * The price block of the Free card: the order fee in EGP, exact (owner,
- * 2026-12-22): "2 جنيه لكل طلب". `piastres` is the fee from the billing module.
+ * One fixed price in EGP, exact (owner, 2026-12-22): the Free plan's order fee
+ * ("2 جنيه لكل طلب"), or a paid plan's monthly price on /subscription, which has
+ * no yearly choice. `piastres` comes from the billing module. `inverted` on dark teal.
  */
-export function PlanPrice({ piastres, label, per, note }: { piastres: number; label: string; per: string; note: string }) {
-  const strong = "text-ink-900";
-  const soft = "text-ink-500";
+export function PlanPrice({ piastres, label, per, note, inverted = false }: { piastres: number; label: string; per: string; note: string; inverted?: boolean }) {
+  const strong = inverted ? "text-white" : "text-ink-900";
+  const soft = inverted ? "text-white/75" : "text-ink-500";
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">

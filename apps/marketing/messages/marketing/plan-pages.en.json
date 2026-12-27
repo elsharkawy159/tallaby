@@ -1,0 +1,161 @@
+{
+  "meta": {
+    "subscription": {
+      "title": "Monthly subscription: Basic and Pro, no commission",
+      "description": "Subscribe to Basic for {basic} or Pro for {pro} a month, with no commission on orders and free help setting up your store."
+    },
+    "freePlan": {
+      "title": "Free plan | An online store with no monthly fee",
+      "description": "Open your store with no monthly fee and pay a flat commission of {orderFee} per order, with no percentage of your sales."
+    }
+  },
+  "subscriptionPage": {
+    "hero": {
+      "eyebrow": "Monthly subscription",
+      "title": "One fixed monthly price, <em>no commission</em> on orders",
+      "lead": "Pick Basic or Pro. The price stays the same however many orders you get."
+    },
+    "plans": {
+      "heading": "Subscription plans",
+      "allFeatures": "Every store feature",
+      "credits": "<b>{count}</b> AI credits per month"
+    },
+    "benefits": {
+      "kicker": "Subscription benefits",
+      "title": "What you get with a subscription",
+      "items": {
+        "noCommission": {
+          "title": "No commission on orders",
+          "body": "You pay a fixed monthly price, whatever your number of orders."
+        },
+        "setup": {
+          "title": "Free help with setup",
+          "body": "Our team helps you set up your store at no extra cost."
+        },
+        "shipping": {
+          "title": "Connect your shipping",
+          "body": "Connect your store with many shipping companies, using your own accounts."
+        },
+        "payments": {
+          "title": "Order money goes to you",
+          "body": "Cash on delivery, InstaPay, mobile wallets, and cards through your own payment gateway account."
+        },
+        "ai": {
+          "title": "Products written by AI",
+          "body": "Add a product photo and get its name and description in Arabic and English."
+        },
+        "design": {
+          "title": "A design you can change yourself",
+          "body": "Pick a ready-made template and edit it with Drag & Drop, no code needed."
+        }
+      }
+    },
+    "faq": {
+      "title": "Subscription questions",
+      "items": [
+        {
+          "q": "How do I pay for a subscription?",
+          "a": "Create your store, then pick Basic or Pro in your dashboard and pay in Egyptian pounds. The subscription renews every month from your wallet balance, so top up before the renewal date."
+        },
+        {
+          "q": "What's the difference between Basic and Pro?",
+          "a": "Pro gives you more stores, languages, team members, AI credits and campaign emails, at {pro} a month instead of {basic}."
+        },
+        {
+          "q": "Can I change or cancel my plan?",
+          "a": "Yes, any time. Moving to Pro starts right away at its full price. Moving to Basic or canceling starts at the end of the period you paid for, with no refund."
+        },
+        {
+          "q": "What else might I pay?",
+          "a": "Payment gateway fees and shipping, which you pay straight to the provider. Optional extras, like order status messages to your customers, show their cost in your dashboard before you turn them on."
+        }
+      ]
+    },
+    "final": {
+      "title": "Start your store at a fixed monthly price",
+      "body": "Create your store now, then finish subscribing in your dashboard."
+    }
+  },
+  "freePlanPage": {
+    "hero": {
+      "eyebrow": "Free plan",
+      "title": "No monthly fee, <em>{orderFee} commission</em> per order",
+      "lead": "Start with no card. We don't take any percentage of your sales."
+    },
+    "panel": {
+      "heading": "The Free plan: what you pay and what you get",
+      "pay": "What you pay",
+      "perOrder": "commission per order",
+      "payNote": "A flat amount, whatever the order is worth",
+      "payItems": {
+        "noMonthly": "No monthly fee",
+        "noPercent": "No percentage of your sales",
+        "noCard": "No card to start"
+      },
+      "get": "What you get",
+      "credits": "<b>{count}</b> AI credits per month",
+      "limits": "Plan limits",
+      "features": "Store features",
+      "getItems": {
+        "design": "Ready-made templates and a Drag & Drop editor",
+        "shipping": "Connect your store with many shipping companies",
+        "payments": "Cash on delivery, InstaPay and mobile wallets"
+      }
+    },
+    "examples": {
+      "kicker": "The commission in numbers",
+      "title": "What would you pay in a month?",
+      "desc": "It's {orderFee} per order, whether the order is worth {smallOrder} or {largeOrder}.",
+      "orders": "{n, plural, zero {No orders} one {1 order} two {{count} orders} few {{count} orders} many {{count} orders} other {{count} orders}} a month",
+      "total": "Total commission"
+    },
+    "steps": {
+      "kicker": "How you pay",
+      "title": "The commission comes out of your wallet",
+      "desc": "Your wallet is a balance you top up in Egyptian pounds.",
+      "items": {
+        "create": {
+          "title": "Create your store",
+          "body": "No card and no subscription, and your store takes orders from day one."
+        },
+        "topUp": {
+          "title": "Top up your wallet",
+          "body": "Add at least {topUpMin} within {days} days to keep your store online. That covers {n, plural, few {{count} orders} many {{count} orders} other {{count} orders}}."
+        },
+        "orders": {
+          "title": "Get your orders",
+          "body": "{orderFee} comes out of your wallet when each order is created."
+        }
+      }
+    },
+    "faq": {
+      "title": "Free plan questions",
+      "items": [
+        {
+          "q": "When is the commission taken?",
+          "a": "When the order is created, even if it's canceled later. For card orders, it's when the payment is confirmed. If an order looks fake or repeated, its commission is taken only if it's delivered."
+        },
+        {
+          "q": "Do I have to top up my wallet?",
+          "a": "Yes, add at least {topUpMin} within {days} days of creating your store. If the days run out, your store goes offline until you top up. Before the first top-up, campaigns aren't sent and you have fewer AI credits."
+        },
+        {
+          "q": "Who gets the money from my orders?",
+          "a": "You do. Customers pay you on delivery, by InstaPay or mobile wallet, or by card through your own payment gateway account."
+        },
+        {
+          "q": "What is an AI credit?",
+          "a": "It's what the AI tools use, like writing a product from a photo. Most actions use 1 credit, and you see the number before a bigger one starts. Your credits renew every week."
+        },
+        {
+          "q": "What else might I pay?",
+          "a": "Payment gateway fees and shipping, which you pay straight to the provider. Optional extras, like order status messages to your customers, show their cost in your dashboard before you turn them on."
+        }
+      ]
+    },
+    "final": {
+      "title": "Start your store with no monthly fee",
+      "body": "A flat {orderFee} commission per order, and no card to start."
+    }
+  }
+}

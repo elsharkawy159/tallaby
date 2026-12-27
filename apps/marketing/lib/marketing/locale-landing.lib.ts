@@ -30,6 +30,7 @@ export const MARKETING_SEGMENTS: ReadonlySet<string> = new Set([
   "faq",
   "features",
   "follow-us",
+  "free-plan",
   "industries",
   "integrations",
   "media-buyers",
@@ -37,6 +38,7 @@ export const MARKETING_SEGMENTS: ReadonlySet<string> = new Set([
   "privacy",
   "refund-policy",
   "solutions",
+  "subscription",
   "terms",
   "tools",
 ]);
