@@ -6653,6 +6653,7 @@
     },
     "appInstall": {
       "removeBodyNow": "The app stops right away, and you pay nothing for orders after that.",
+      "removeBodyUsage": "The app stops right away, and you pay nothing for messages after that.",
       "installTitle": "Install {app}?",
       "removeTitle": "Remove {app}?",
       "install": "Install",
@@ -9530,6 +9531,11 @@
         "settings": "Open Settings and set it up.",
         "remove": "You can remove it any time."
       },
+      "installUsage": {
+        "pressUsage": "Press Install. It's free, and you pay from your store wallet only when the app is used.",
+        "settings": "Open Settings and set it up.",
+        "remove": "You can remove it any time."
+      },
       "connect": {
         "press": "Press Connect and sign in to your {vendor} account, or paste your ID.",
         "settings": "Choose the settings that suit you.",
@@ -11461,6 +11467,72 @@
     "errors": {
       "notFound": "We couldn't find this connection. It may be disconnected already. Refresh the page.",
       "rateLimited": "Too many tries. Wait a minute, then try again.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "cartReminders": {
+    "readOnly": "This store is read-only right now, so these settings can't change.",
+    "saved": "Saved",
+    "topUp": "Top up wallet",
+    "walletEmpty": "Reminders are paused. A message costs {price} and your wallet doesn't have enough.",
+    "totalReached": "You reached your overall limit of {count} messages, so reminders have stopped. Raise the limit to continue.",
+    "comingSoon": {
+      "title": "Coming soon",
+      "body": "This app isn't open yet. We'll tell you when it's ready."
+    },
+    "notInstalled": {
+      "title": "The app isn't installed on this store",
+      "whatsapp": "Installing is free. You pay only for messages that reach your customers.",
+      "email": "Installing is free. You pay only for emails that are sent.",
+      "install": "Install"
+    },
+    "timing": {
+      "title": "When to remind",
+      "body": "For customers who added their address at checkout and left without ordering.",
+      "delay": "Send the reminder after",
+      "after": "{hours, plural, one {# hour} other {# hours}}",
+      "perCart": "Reminders for each cart",
+      "times": "{count, plural, one {Once} =2 {Twice} other {# times}}",
+      "once": "One reminder goes out {hours, plural, one {an hour} other {# hours}} after the customer leaves.",
+      "repeat": "The first reminder goes out {hours, plural, one {an hour} other {# hours}} after the customer leaves, then one every {hours, plural, one {hour} other {# hours}} until they order. At most {count} reminders.",
+      "hours": "Reminders go out from {start} am to {end} pm Cairo time. One that is due at night waits until morning."
+    },
+    "limits": {
+      "title": "Limits",
+      "whatsapp": "You pay {price} from your store wallet for each message that was delivered.",
+      "email": "You pay {price} from your store wallet for each email that was sent.",
+      "daily": "Most messages a day",
+      "dailyCost": "At most {amount} a day.",
+      "total": "Overall limit",
+      "noTotal": "No overall limit. Only the daily limit applies.",
+      "totalCost": "At most {amount} in total. {count, plural, =0 {None sent} one {# message sent} other {# messages sent}} so far.",
+      "range": "Write a number from 1 to {max}."
+    },
+    "results": {
+      "title": "Last {days} days",
+      "sent": "Messages sent",
+      "orders": "Orders after a reminder",
+      "spent": "Spent",
+      "today": "Sent today",
+      "ofLimit": "of {count}",
+      "note": "Some of these customers might have ordered without a reminder."
+    },
+    "message": {
+      "title": "The message",
+      "whatsapp": "Your store's name, the products they chose and a button that reopens their cart. It comes from Tallaby's number, in the customer's language.",
+      "email": "Your logo and colours, the products they chose and a button that reopens their cart, in the customer's language."
+    },
+    "rules": {
+      "whatsapp": "It goes to Egyptian phone numbers only for now.",
+      "email": "It goes only to customers who wrote their email at checkout or have an account.",
+      "stop": "It stops when the customer orders, or asks not to get reminders.",
+      "person": "One customer gets at most {count} reminders from your store in {days} days."
+    },
+    "errors": {
+      "invalid": "Check the numbers and try again.",
+      "notFound": "We couldn't find this store.",
+      "readOnly": "This store is read-only right now.",
+      "rateLimited": "Too many tries. Wait a little and try again.",
       "generic": "Something went wrong. Try again."
     }
   },

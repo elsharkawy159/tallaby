@@ -6,6 +6,8 @@ import { DEFAULT_CURRENCY, parseStoreCurrency } from "@workspace/lib";
 import { DEFAULT_MCP_RESOURCE } from "@workspace/lib/agents";
 import { loadOrderLock } from "@/lib/auth/require-seller.server";
 import { isIntegrationProvider } from "@workspace/lib/integrations";
+import { cartReminderChannelOf } from "@workspace/lib/cart-reminders";
+import { CART_REMINDER_RESULTS_DAYS, getCartReminderResults, getCartReminderSettings } from "@workspace/lib/cart-reminders/server";
 import { getBostaOverview, getWassalhaOverview, type StoreIntegrationSummary } from "@workspace/lib/integrations/server";
 import { easykashCallbackUrl } from "@workspace/lib/payments/store-gateways";
 import { getStoreGatewayOverview } from "@workspace/lib/payments/store-gateways/server";
@@ -40,6 +42,7 @@ import { searchConsoleUrls } from "../search-console.lib";
 import { AiAssistantsApp } from "./ai-assistants/ai-assistants.client";
 import { ConnectedAssistantsSection } from "./ai-assistants/connections.data";
 import { BostaApp } from "./bosta/bosta.client";
+import { CartRemindersApp } from "./cart-reminders/cart-reminders.client";
 import { CrossSellApp } from "./cross-sell/cross-sell.client";
 import { DeveloperApiSettings } from "./developer-api/developer-api.data";
 import { DownsellApp } from "./downsell/downsell.client";
@@ -289,6 +292,30 @@ export const APP_SETTINGS_SCREENS: Record<AppSettingsRoute, (ctx: AppSettingsCon
       listStoreWhatsAppMessages(store.sellerId, store.id, { page: 1 }),
     ]);
     return <WhatsAppApp storeId={store.id} storeName={store.name} readOnly={readOnly} overview={overview} initialMessages={messages} />;
+  },
+
+  // F-158: both cart reminder apps. Read-only "Coming soon" while the app's Admin switch is off.
+  cart_reminders: async ({ store, manifest, state, readOnly }) => {
+    const channel = cartReminderChannelOf(manifest.id);
+    if (!channel) return null;
+    const [settings, results] = await Promise.all([
+      getCartReminderSettings(store.sellerId, store.id, channel),
+      getCartReminderResults(store.sellerId, store.id, channel),
+    ]);
+    return (
+      <CartRemindersApp
+        channel={channel}
+        storeId={store.id}
+        storeName={store.name}
+        live={(state.cartReminders ?? []).some((key) => key === manifest.id)}
+        installed={state.installs.some((install) => install.appKey === manifest.id)}
+        readOnly={readOnly}
+        initial={settings}
+        results={results}
+        resultsDays={CART_REMINDER_RESULTS_DAYS}
+        walletPiastres={state.walletPiastres ?? null}
+      />
+    );
   },
 };
 
