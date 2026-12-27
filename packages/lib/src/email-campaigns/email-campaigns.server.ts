@@ -873,9 +873,9 @@ export async function isStoreEmailUnsubscribed(storeId: string, email: string, q
 }
 
 /**
- * The emails' unsubscribe link (campaign recipient or win-back token): adds
- * the email to the store's list and skips its unsent campaign and win-back
- * emails on that store. Returns the store name, or null for an unknown token.
+ * The emails' unsubscribe link (campaign recipient, win-back or cart reminder
+ * token): adds the email to the store's list and skips its unsent emails of all
+ * three on that store. Returns the store name, or null for an unknown token.
  */
 export async function unsubscribeByEmailToken(token: unknown, q: typeof db = db): Promise<{ storeName: string } | null> {
   if (!isEmailUnsubscribeToken(token)) return null;
@@ -885,6 +885,8 @@ export async function unsubscribeByEmailToken(token: unknown, q: typeof db = db)
         SELECT store_id, email FROM store_email_campaign_recipients WHERE unsubscribe_token = ${token}
         UNION ALL
         SELECT store_id, email FROM store_winback_sends WHERE unsubscribe_token = ${token}
+        UNION ALL
+        SELECT store_id, recipient AS email FROM store_cart_reminder_sends WHERE unsubscribe_token = ${token} AND channel = 'email'
       ) x JOIN stores st ON st.id = x.store_id
       LIMIT 1
     `),
@@ -902,6 +904,10 @@ export async function unsubscribeByEmailToken(token: unknown, q: typeof db = db)
     await tx.execute(sql`
       UPDATE store_winback_sends SET status = 'skipped'
        WHERE store_id = ${row.store_id} AND email = ${row.email} AND status = 'pending'
+    `);
+    await tx.execute(sql`
+      UPDATE store_cart_reminder_sends SET status = 'skipped'
+       WHERE store_id = ${row.store_id} AND channel = 'email' AND recipient = ${row.email} AND status = 'pending'
     `);
   });
   return { storeName: String(row.store_name) };

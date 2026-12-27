@@ -42,6 +42,8 @@ export const SCHEDULES: readonly Schedule[] = [
   { name: "storefront-ui-languages", app: "dashboard", pattern: "*/10 * * * *", timeoutSeconds: 300, ...frequent },
   // Every 10 minutes, so a campaign leaves near its chosen time and one a deploy interrupted goes on.
   { name: "email-campaigns", app: "storefront", pattern: "*/10 * * * *", timeoutSeconds: 300, ...frequent },
+  // Paid cart reminders (F-158): the seller chooses hours, so ten minutes late is fine.
+  { name: "cart-reminders", app: "storefront", pattern: "*/10 * * * *", timeoutSeconds: 300, ...frequent },
   { name: "exchange-rate", app: "dashboard", pattern: "5 */3 * * *", ...regular },
   { name: "seller-setup-reminders", app: "storefront", pattern: "10 * * * *", ...regular },
   { name: "top-up-reminders", app: "dashboard", pattern: "50 * * * *", ...regular },

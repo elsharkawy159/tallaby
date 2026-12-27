@@ -30,7 +30,7 @@ describe("email policy", () => {
       "theme_request_declined",
       "theme_request_ready",
     ]);
-    expect(ofRule("manual").sort()).toEqual(["store_campaign", "store_campaign_test"]);
+    expect(ofRule("manual").sort()).toEqual(["cart_reminder", "store_campaign", "store_campaign_test"]);
   });
 
   it("sends and charges an order email for a subscribed store after the switch", () => {
