@@ -160,6 +160,36 @@ describe.each(FLAGSHIP_THEMES.map((entry) => [entry.theme.key, entry] as const))
         for (const html of parts) expect(html).not.toMatch(/<ul[^>]*>\s*<\/ul>/);
       }
     });
+
+    // A section whose HTML passes the output limit isn't drawn at all, so a full list of real, long links must fit.
+    it("draws every product list when it is full of long names, long links and old prices", () => {
+      const ctx = storeContext(locale, "bare");
+      const { categories } = resolveDemoCatalog({}, theme.demo, locale);
+      const products = Array.from({ length: 12 }, (_, i) => ({
+        id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+        title: "منتج باسم طويل جدًا ".repeat(6),
+        href: `/products/${encodeURIComponent("منتج-باسم-طويل-جدًا")}-${i}`,
+        image: `https://cdn.example.com/${"stores/00000000-0000-4000-8000-000000000000/".repeat(4)}${i}.webp`,
+        price: 12345.5,
+        compareAtPrice: 23456.5,
+        rating: null,
+        inStock: true,
+      }));
+      const selling = own.filter((entry) => lists(entry, "product_list").length);
+      expect(selling.length).toBeGreaterThanOrEqual(3);
+      for (const original of selling) {
+        // As many as the seller can ask for.
+        const section = structuredClone(original);
+        const code = codeOf(section).props as { schema: { settings: { id?: string; type: string; limit?: number }[] }; settings: Record<string, unknown> };
+        for (const def of code.schema.settings) if (def.type === "product_list" && code.settings[def.id!]) code.settings[def.id!] = { ...(code.settings[def.id!] as object), limit: def.limit };
+        const queries = Object.keys(collectCatalogQueries([section], storeSectionRegistry, { codeSections: true }));
+        for (let n = 1; n <= products.length; n++) {
+          ctx.catalog = { categories, products: Object.fromEntries(queries.map((id) => [id, products.slice(0, n)])), reviews: {}, coupons: {} };
+          const html = renderCodeHtml(codeOf(section), ctx);
+          expect(html, `${localOf(key)(section)} with ${n} products`).not.toBe("");
+        }
+      }
+    });
   });
 });
 
