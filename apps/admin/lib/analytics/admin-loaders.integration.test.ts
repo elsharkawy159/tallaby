@@ -244,6 +244,18 @@ describe.skipIf(!TEST_DATABASE_URL)("admin loaders (integration)", { timeout: 60
       "media_buyer_report",
       d.db.insert(d.mediaBuyerReports).values({ sellerId: seller, buyerUserId: buyer, reason: "Did not answer" }).returning({ id: d.mediaBuyerReports.id }),
     );
+    await d.db.insert(d.freelancers).values({ userId: buyer, displayName: "Mona Design" });
+    await one(
+      "freelancer_service",
+      d.db
+        .insert(d.freelancerServices)
+        .values({ freelancerId: buyer, title: "Product photos", category: "product_photos", description: "Ten photos of your product on a white background." })
+        .returning({ id: d.freelancerServices.id }),
+    );
+    await one(
+      "freelancer_report",
+      d.db.insert(d.freelancerReports).values({ sellerId: seller, freelancerId: buyer, reason: "Did not answer" }).returning({ id: d.freelancerReports.id }),
+    );
     await one(
       "ad_request",
       d.db
@@ -290,6 +302,9 @@ describe.skipIf(!TEST_DATABASE_URL)("admin loaders (integration)", { timeout: 60
     resolvePeriod = (key) => resolveOverviewPeriod(key, new Date());
 
     await createAuthUsers(admin, buyer, seller, internal, newSeller);
+    // As a real sign-up stores them: the database copies these back to the user at every sign-in (handle_user_update).
+    const signUp = JSON.stringify({ phone: `+20${phone}` });
+    await d.db.execute(d.sql`UPDATE auth.users SET raw_user_meta_data = ${signUp}::jsonb WHERE id = ${seller}`);
     session.id = admin;
     before = await readAll();
     await seed();
@@ -303,7 +318,8 @@ describe.skipIf(!TEST_DATABASE_URL)("admin loaders (integration)", { timeout: 60
     await d.db.delete(d.sellerAccountDeletions).where(d.eq(d.sellerAccountDeletions.sellerId, seller));
     // No foreign key to the seller, or the database is built without it.
     await d.db.delete(d.mediaBuyers).where(d.eq(d.mediaBuyers.userId, buyer));
-    for (const id of [...(ids.account_deletion ?? []), buyer]) {
+    await d.db.delete(d.freelancers).where(d.eq(d.freelancers.userId, buyer));
+    for (const id of [...(ids.account_deletion ?? []), ...(ids.freelancer_service ?? []), ...(ids.freelancer_report ?? []), buyer]) {
       await d.db.delete(d.adminNotifications).where(d.ilike(d.adminNotifications.dedupeKey, `%${id}%`));
     }
     await d.db.delete(d.tallabyPayWallets).where(d.eq(d.tallabyPayWallets.sellerId, seller));

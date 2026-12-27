@@ -59,6 +59,27 @@ describe.skipIf(!TEST_DATABASE_URL)("souq catalog (integration)", { timeout: 60_
   let childCat = "";
   let emptyCat = "";
 
+  /** The app's `db` here: a `db.transaction` is a savepoint inside the suite's one transaction (a real one would commit it). */
+  const suiteDb = new Proxy(db, {
+    get: (target, prop) => {
+      if (prop === "transaction") {
+        return async (fn: (tx: unknown) => Promise<unknown>) => {
+          await client.unsafe("SAVEPOINT souq_tx");
+          try {
+            const result = await fn(db);
+            await client.unsafe("RELEASE SAVEPOINT souq_tx");
+            return result;
+          } catch (error) {
+            await client.unsafe("ROLLBACK TO SAVEPOINT souq_tx");
+            throw error;
+          }
+        };
+      }
+      const value = (target as unknown as Record<PropertyKey, unknown>)[prop];
+      return typeof value === "function" ? (value as (...a: unknown[]) => unknown).bind(target) : value;
+    },
+  });
+
   const q = (overrides: Partial<SouqQuery> = {}): SouqQuery => ({ ...parseSouqQuery({}), q: token, ...overrides });
 
   async function makeSeller(key: keyof typeof ids, extra: Partial<typeof s.sellers.$inferInsert> = {}) {
@@ -133,7 +154,9 @@ describe.skipIf(!TEST_DATABASE_URL)("souq catalog (integration)", { timeout: 60_
   beforeAll(async () => {
     await createAuthUsers(...Object.values(ids), adminId);
     await client.unsafe("BEGIN");
-    holder.db = db;
+    holder.db = suiteDb;
+    // As on production: the marketplace rule takes for granted that billing is on.
+    await db.execute(sql`UPDATE billing_settings SET billing_live = true`);
     catalog = await import("./souq-catalog.server");
 
     const [parent] = await db.insert(s.categories).values({ name: `Parent ${tag}`, nameAr: "أب", slug: `sq-parent-${tag}` }).returning({ id: s.categories.id });
@@ -460,27 +483,6 @@ describe.skipIf(!TEST_DATABASE_URL)("souq catalog (integration)", { timeout: 60_
 
   it("lets only an admin hide a product (over the seller's row) or a store, with one audit row each (F-118h)", async () => {
     await client.unsafe("SAVEPOINT souq_admin");
-    // The writes run in db.transaction; here that is a savepoint inside the suite's one transaction.
-    const outer = holder.db;
-    holder.db = new Proxy(db, {
-      get: (target, prop) => {
-        if (prop === "transaction") {
-          return async (fn: (tx: unknown) => Promise<unknown>) => {
-            await client.unsafe("SAVEPOINT souq_admin_tx");
-            try {
-              const result = await fn(db);
-              await client.unsafe("RELEASE SAVEPOINT souq_admin_tx");
-              return result;
-            } catch (error) {
-              await client.unsafe("ROLLBACK TO SAVEPOINT souq_admin_tx");
-              throw error;
-            }
-          };
-        }
-        const value = (target as unknown as Record<PropertyKey, unknown>)[prop];
-        return typeof value === "function" ? (value as (...a: unknown[]) => unknown).bind(target) : value;
-      },
-    });
     try {
       const { readFileSync } = await import("node:fs");
       await client.unsafe(readFileSync(new URL("../../../db/migrations/0195_souq_exclusions.sql", import.meta.url), "utf8"));
@@ -534,7 +536,6 @@ describe.skipIf(!TEST_DATABASE_URL)("souq catalog (integration)", { timeout: 60_
       expect(await audits("souq_hide_store")).toBe(1);
       expect(await audits("souq_unhide_store")).toBe(1);
     } finally {
-      holder.db = outer;
       await client.unsafe("ROLLBACK TO SAVEPOINT souq_admin");
     }
   });

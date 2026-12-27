@@ -89,7 +89,7 @@ describe.skipIf(!TEST_DATABASE_URL)("store shipping credit (integration)", { tim
         commissionRate: 0.02,
         sellerEarning: (Number(total) - Number(fee)).toFixed(2),
         status: "delivered" as const,
-        metadata: opts.snapshot === false ? null : { platformFee: { feePiastres: Math.round(Number(fee) * 100) } },
+        metadata: opts.snapshot === false ? null : { platformFee: { currency: "EGP", feePiastres: Math.round(Number(fee) * 100) } },
       }))
     );
     if (opts.shipmentSellerId !== undefined) {

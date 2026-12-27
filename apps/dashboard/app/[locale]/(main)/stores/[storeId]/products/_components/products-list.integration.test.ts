@@ -32,7 +32,7 @@ describe.skipIf(!TEST_DATABASE_URL)("products list (integration)", { timeout: 60
   const filters = (over = {}) => ({ tab: "all", q: run, category: "", sort: "newest", page: 1, size: 20, ...over }) as const;
 
   beforeAll(async () => {
-    const { db, isNotNull, products, productTranslations, sellers, categories, sellerProductCategories } = await load();
+    const { db, eq, isNotNull, products, productTranslations, sellers, stores, categories, sellerProductCategories } = await load();
     const found = await db.select({ id: sellers.id }).from(sellers).limit(2);
     sellerId = found[0]!.id;
     otherSellerId = found[1]!.id;
@@ -40,8 +40,11 @@ describe.skipIf(!TEST_DATABASE_URL)("products list (integration)", { timeout: 60
     const [category] = await db.select({ id: categories.id }).from(categories).where(isNotNull(categories.name)).limit(1);
     categoryId = category!.id;
 
-    await db.insert(sellerProductCategories).values({ id: storeCategoryId, sellerId, name: `Store cat ${run}` });
-    await db.insert(sellerProductCategories).values({ id: childCategoryId, sellerId, parentId: storeCategoryId, name: `Child ${run}` });
+    // Where the seller's products go too, when none is named: the main store.
+    const [store] = await db.select({ id: stores.id }).from(stores).where(eq(stores.sellerId, sellerId)).limit(1);
+    const storeId = store!.id;
+    await db.insert(sellerProductCategories).values({ id: storeCategoryId, sellerId, storeId, name: `Store cat ${run}` });
+    await db.insert(sellerProductCategories).values({ id: childCategoryId, sellerId, storeId, parentId: storeCategoryId, name: `Child ${run}` });
     const base = { categoryId, sellerCategoryId: storeCategoryId, images: [] as string[] };
     await db.insert(products).values([
       // The three price shapes parsePriceJson reads: object, number and string.

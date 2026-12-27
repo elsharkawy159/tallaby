@@ -226,6 +226,7 @@ describe.skipIf(!TEST_DATABASE_URL)("new stores start from the code default temp
       subdomain: `dt-${tag}`,
       supportEmail: "it@example.com",
       status: "approved",
+      maxStoresOverride: 3,
     });
   });
 

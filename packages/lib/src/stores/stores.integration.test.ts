@@ -51,6 +51,8 @@ describe.skipIf(!TEST_DATABASE_URL)("stores (integration)", { timeout: 120_000 }
         subdomain: sub(`primary-${i}`),
         supportEmail: "it@example.com",
         status: "approved" as const,
+        // Free allows one store now; these tests need room for more.
+        maxStoresOverride: 3,
       })),
     );
     const rows = await db.select().from(s.stores).where(inArray(s.stores.sellerId, [sellerA, sellerB]));
@@ -70,7 +72,7 @@ describe.skipIf(!TEST_DATABASE_URL)("stores (integration)", { timeout: 120_000 }
     expect(list[0]).toMatchObject({ id: primaryA, isPrimary: true, subdomain: sub("primary-0") });
   });
 
-  it("creates stores up to the Free limit of 3, then refuses", async () => {
+  it("creates stores up to the limit of 3, then refuses", async () => {
     const second = await createStore(sellerA, { name: "Second", subdomain: sub("second") }, db);
     expect(second.success).toBe(true);
     const third = await createStore(sellerA, { name: "Third", subdomain: sub("third") }, db);
@@ -100,7 +102,7 @@ describe.skipIf(!TEST_DATABASE_URL)("stores (integration)", { timeout: 120_000 }
     await db.update(s.sellers).set({ maxStoresOverride: 4 }).where(eq(s.sellers.id, sellerA));
     const fourth = await createStore(sellerA, { name: "Fourth", subdomain: sub("fourth") }, db);
     expect(fourth.success).toBe(true);
-    await db.update(s.sellers).set({ maxStoresOverride: null }).where(eq(s.sellers.id, sellerA));
+    await db.update(s.sellers).set({ maxStoresOverride: 3 }).where(eq(s.sellers.id, sellerA));
   });
 
   it("allows only one winner when two creates race at the limit", async () => {

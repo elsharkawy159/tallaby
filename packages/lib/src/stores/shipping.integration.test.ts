@@ -7,9 +7,11 @@ import { createIsolationWorld, type IsolationWorld } from "./isolation.fixtures"
 import {
   deleteStoreShippingZone,
   getStoreShipping,
+  getStoreShippingMode,
   saveStoreShippingZone,
   applyStoreShippingTemplate,
   getStorefrontShippingContext,
+  updateStoreShippingMode,
   updateStoreShippingSettings,
 } from "./server";
 import { defaultZoneGroups, templateZones } from "../shipping/store-zones";
@@ -189,7 +191,7 @@ describe.skipIf(!TEST_DATABASE_URL)("store shipping (integration)", () => {
       error: "invalid_input",
     });
   });
-it("saves how the store delivers without touching zones or settings.shipping, and infers it for older stores", async () => {
+  it("saves how the store delivers without touching zones or settings.shipping, and infers it for older stores", async () => {
     // a1 has zones and no saved mode: it reads as "self"; a2 has neither: not chosen yet.
     expect(await getStoreShippingMode(w.a.sellerId, w.a.a1, db)).toBe("self");
     expect(await getStoreShippingMode(w.a.sellerId, w.a.a2, db)).toBeNull();

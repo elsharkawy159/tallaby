@@ -80,6 +80,13 @@ describe.skipIf(!TEST_DATABASE_URL || !SELLER_ID)("digital products in the selle
     return { ...dbModule, saveProductDigital, loadProductDigital };
   };
 
+  /** A digital product needs a digital Tallaby category, a physical one a physical category (0191). */
+  const categoryOf = async (kind: "digital" | "physical") => {
+    const { db, eq, categories } = await load();
+    const [category] = await db.select({ id: categories.id }).from(categories).where(eq(categories.productKind, kind)).limit(1);
+    return category!.id;
+  };
+
   const digitalRows = async () => {
     const { db, eq, digitalProducts, digitalFiles, asc } = await load();
     const owners = await db.select().from(digitalProducts).where(eq(digitalProducts.productId, productId));
@@ -90,13 +97,12 @@ describe.skipIf(!TEST_DATABASE_URL || !SELLER_ID)("digital products in the selle
   };
 
   beforeAll(async () => {
-    const { db, products, productTranslations, categories } = await load();
+    const { db, products, productTranslations } = await load();
     session.sellerId = SELLER_ID;
-    const [category] = await db.select({ id: categories.id }).from(categories).limit(1);
     await db.insert(products).values({
       id: productId,
       sellerId: SELLER_ID,
-      categoryId: category!.id,
+      categoryId: await categoryOf("digital"),
       status: "active",
       quantity: "10",
       trackStock: true,
@@ -203,7 +209,11 @@ describe.skipIf(!TEST_DATABASE_URL || !SELLER_ID)("digital products in the selle
     const { db, eq, products, saveProductDigital, loadProductDigital } = await load();
     await saveProductDigital(STORE_ID, productId, { productType: "digital", files: [{ path: second, name: "Pattern.dxf" }] });
     storage.removed = [];
-    expect(await saveProductDigital(STORE_ID, productId, { productType: "physical", files: [{ path: second, name: "Pattern.dxf" }] })).toEqual({
+    const backToPhysical = () => saveProductDigital(STORE_ID, productId, { productType: "physical", files: [{ path: second, name: "Pattern.dxf" }] });
+    expect(await backToPhysical()).toEqual({ success: false, error: "category_kind_mismatch" });
+    // The form saves the new category first (updateProduct), then the type.
+    await db.update(products).set({ categoryId: await categoryOf("physical") }).where(eq(products.id, productId));
+    expect(await backToPhysical()).toEqual({
       success: true,
       unpublished: false,
     });
@@ -215,7 +225,8 @@ describe.skipIf(!TEST_DATABASE_URL || !SELLER_ID)("digital products in the selle
   });
 
   it("refuses to make a product with options digital", async () => {
-    const { db, eq, productVariants, saveProductDigital } = await load();
+    const { db, eq, products, productVariants, saveProductDigital } = await load();
+    await db.update(products).set({ categoryId: await categoryOf("digital") }).where(eq(products.id, productId));
     await db.insert(productVariants).values({ productId, title: "Red", sku: `qa-${productId.slice(0, 8)}-red`, price: { list: 150, final: 150 }, stock: 1 });
     try {
       expect(await saveProductDigital(STORE_ID, productId, { productType: "digital", files: [{ path: second, name: "Pattern.dxf" }] })).toEqual({

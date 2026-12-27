@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createAuthUsers } from "../testing/auth-users";
 import * as DB_SCHEMA from "../drizzle/schema";
 import * as DB_RELATIONS from "../drizzle/relations";
@@ -128,6 +128,11 @@ describe.skipIf(!TEST_DATABASE_URL)("fee on delivery (integration)", { timeout: 
           ...(orderId ? [eq(s.walletTransactions.referenceId, orderId)] : [])
         )
       );
+
+  // The 14-day job reads every open order, so each test closes its own.
+  afterEach(async () => {
+    if (orderIds.length) await db.update(s.orders).set({ status: "cancelled" }).where(inArray(s.orders.id, orderIds));
+  });
 
   /** Runs `fn` with the switch set as given, then rolls everything back. */
   async function withSwitch(on: boolean, fn: (tx: Tx) => Promise<void>) {

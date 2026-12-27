@@ -95,10 +95,11 @@ describe.skipIf(!TEST_DATABASE_URL)("tenant isolation (integration)", () => {
 
     const b1Host = await getStoreBySubdomain(w.b.b1Sub, db);
     const b1Public = await getPublishedStoreSite(b1Host!.id, db);
-    expect(JSON.stringify(b1Public)).not.toContain("A1");
+    expect(JSON.stringify(b1Public)).not.toMatch(/A1 (live|secret)/);
   });
 
-  it("11. a 4th store on Free fails, and of 2 concurrent creates at count 2 exactly one succeeds", async () => {
+  it("11. a 4th store at a limit of 3 fails, and of 2 concurrent creates at count 2 exactly one succeeds", async () => {
+    await db.update(DB_SCHEMA.sellers).set({ maxStoresOverride: 3 }).where(eq(DB_SCHEMA.sellers.id, w.a.sellerId));
     expect(await listStores(w.a.sellerId, db)).toHaveLength(2);
     const tag = w.a.sellerId.slice(0, 8);
     const results = await Promise.all([

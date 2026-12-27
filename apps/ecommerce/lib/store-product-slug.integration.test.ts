@@ -4,14 +4,12 @@ import { createAuthUsers } from "../../../packages/db/src/testing/auth-users";
 
 /**
  * Product slugs are not unique across sellers: a store opens a slug only among
- * its own seller's products. Runs against the STAGING database with two sellers
- * of its own, removed afterwards, and only when TEST_DATABASE_URL is the staging
- * project. Never point it at production.
+ * its own seller's products. Runs against the test database with two sellers
+ * of its own, removed afterwards, and only when TEST_DATABASE_URL is set. Never
+ * point it at production.
  */
-const STAGING_REF = "cxqjrwjianxskhzmrkla";
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
-const isStaging = Boolean(TEST_DATABASE_URL?.includes(STAGING_REF));
-if (isStaging) process.env.DATABASE_URL = TEST_DATABASE_URL;
+if (TEST_DATABASE_URL) process.env.DATABASE_URL = TEST_DATABASE_URL;
 process.env.NEXT_PUBLIC_ROOT_DOMAIN = "tallaby.com";
 
 /** A small Data Cache: entries by key with their tags, so a test can purge by tag. */
@@ -33,6 +31,8 @@ vi.mock("next/cache", () => ({
     },
   revalidateTag: () => {},
   revalidatePath: () => {},
+  cacheLife: () => {},
+  cacheTag: () => {},
 }));
 // The package resolves its own copy of next/cache, so its one helper is swapped here (same key parts).
 vi.mock("@workspace/cache", async (original) => {
@@ -57,7 +57,7 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("@/actions/auth", () => ({ getUser: async () => null }));
 
-describe.skipIf(!isStaging)("store product slugs (integration)", { timeout: 120_000 }, () => {
+describe.skipIf(!TEST_DATABASE_URL)("store product slugs (integration)", { timeout: 120_000 }, () => {
   const run = randomUUID().slice(0, 8);
   const sellerA = randomUUID();
   const sellerB = randomUUID();

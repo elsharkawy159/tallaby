@@ -1,17 +1,18 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { FREE_ORDER_FEE_PIASTRES } from "../billing/egp-prices.lib";
 
 /**
  * Store offers (ROADMAP.md F-07, F-13) through the real `placeOrderFromCart` on
- * the staging database. Creates and deletes its own rows. Runs only when
- * TEST_DATABASE_URL is the staging project; never point it at production.
+ * the test database. Creates and deletes its own rows. Runs only when
+ * TEST_DATABASE_URL is set; never point it at production.
  */
-const STAGING_REF = "cxqjrwjianxskhzmrkla";
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
-const isStaging = Boolean(TEST_DATABASE_URL?.includes(STAGING_REF));
-if (isStaging) process.env.DATABASE_URL = TEST_DATABASE_URL;
+if (TEST_DATABASE_URL) process.env.DATABASE_URL = TEST_DATABASE_URL;
 
-describe.skipIf(!isStaging)("store offers at checkout (integration)", { timeout: 120_000 }, () => {
+const FEE_EGP = FREE_ORDER_FEE_PIASTRES / 100;
+
+describe.skipIf(!TEST_DATABASE_URL)("store offers at checkout (integration)", { timeout: 120_000 }, () => {
   const sellerId = randomUUID();
   const otherSeller = randomUUID();
   const buyer = randomUUID();
@@ -177,8 +178,8 @@ describe.skipIf(!isStaging)("store offers at checkout (integration)", { timeout:
       invariants(placed);
       const meta = line.metadata as { quantityOffer: { offerId: string; minQuantity: number }; platformFee: { feePiastres: number } };
       expect(meta.quantityOffer).toMatchObject({ offerId: tier3, minQuantity: 3 });
-      expect(meta.platformFee.feePiastres).toBe(500);
-      expect(Number(line.sellerEarning)).toBe(315);
+      expect(meta.platformFee.feePiastres).toBe(FREE_ORDER_FEE_PIASTRES);
+      expect(Number(line.sellerEarning)).toBe(320 - FEE_EGP);
     });
 
     it("counts units across variants, and takes each variant's stock", async () => {
@@ -334,12 +335,12 @@ describe.skipIf(!isStaging)("store offers at checkout (integration)", { timeout:
       invariants(placed);
       const meta = placed.line(productId).metadata as { automaticDiscount: { ruleId: string }; platformFee: { feePiastres: number } };
       expect(meta.automaticDiscount.ruleId).toBe(ruleId);
-      expect(meta.platformFee.feePiastres).toBe(500);
+      expect(meta.platformFee.feePiastres).toBe(FREE_ORDER_FEE_PIASTRES);
     });
 
     it("covers only the rule's own categories", async () => {
       const { db, sellerProductCategories } = await load();
-      const [category] = await db.insert(sellerProductCategories).values({ sellerId, name: `c-${tag}`, slug: `c-${tag}` } as never).returning({ id: sellerProductCategories.id });
+      const [category] = await db.insert(sellerProductCategories).values({ sellerId, storeId, name: `c-${tag}` }).returning({ id: sellerProductCategories.id });
       const inside = await addProduct("rule-in", 100, { sellerCategoryId: category!.id });
       const outside = await addProduct("rule-out", 100);
       await addRule({ scope: "categories", categoryIds: [category!.id] });
@@ -482,7 +483,7 @@ describe.skipIf(!isStaging)("store offers at checkout (integration)", { timeout:
       expect(Number(line.commissionAmount)).toBe(0);
       expect((line.metadata as { freeGift: { ruleId: string } }).freeGift.ruleId).toBe(ruleId);
       expect(Number(placed.order.subtotal)).toBe(400);
-      expect(Number(placed.line(paid).sellerEarning)).toBe(395);
+      expect(Number(placed.line(paid).sellerEarning)).toBe(400 - FEE_EGP);
       expect(await stockOf(giftId)).toBe(before - 1);
       invariants(placed);
     });

@@ -23,7 +23,8 @@ describe.skipIf(!TEST_DATABASE_URL)('order currency follows the store (integrati
   const buyer = randomUUID()
   let w: IsolationWorld
   let placeOrderFromCart: PlaceOrder
-  let productId = ''
+  /** A product of each store: a store sells only its own (`stores_catalog_split`). */
+  const productIds = new Map<string, string>()
   let sarStore = ''
   let egpStore = ''
   let riyadhAddress = ''
@@ -61,7 +62,7 @@ describe.skipIf(!TEST_DATABASE_URL)('order currency follows the store (integrati
       .insert(s.carts)
       .values({ userId: buyer, currency, storeId, storeSellerId: w.a.sellerId })
       .returning({ id: s.carts.id })
-    await db.insert(s.cartItems).values({ cartId: row!.id, productId, sellerId: w.a.sellerId, price, quantity })
+    await db.insert(s.cartItems).values({ cartId: row!.id, productId: productIds.get(storeId)!, sellerId: w.a.sellerId, price, quantity })
     return row!.id
   }
 
@@ -94,11 +95,13 @@ describe.skipIf(!TEST_DATABASE_URL)('order currency follows the store (integrati
     egpStore = w.a.a2
 
     const [category] = await db.select({ id: s.categories.id }).from(s.categories).limit(1)
-    const [product] = await db
-      .insert(s.products)
-      .values({ sellerId: w.a.sellerId, categoryId: category!.id, status: 'active', quantity: '1000', sku: `cur-${buyer.slice(0, 8)}` })
-      .returning({ id: s.products.id })
-    productId = product!.id
+    for (const storeId of [sarStore, egpStore]) {
+      const [product] = await db
+        .insert(s.products)
+        .values({ sellerId: w.a.sellerId, storeId, categoryId: category!.id, status: 'active', quantity: '1000', sku: `cur-${storeId.slice(0, 8)}` })
+        .returning({ id: s.products.id })
+      productIds.set(storeId, product!.id)
+    }
 
     await createAuthUsers(buyer)
     await db.insert(s.users).values({ id: buyer, isGuest: false, role: 'customer' })
@@ -142,7 +145,7 @@ describe.skipIf(!TEST_DATABASE_URL)('order currency follows the store (integrati
       await db.delete(s.orders).where(inArray(s.orders.id, ids))
     }
     await db.delete(s.carts).where(eq(s.carts.userId, buyer))
-    if (productId) await db.delete(s.products).where(eq(s.products.id, productId))
+    if (productIds.size) await db.delete(s.products).where(inArray(s.products.id, [...productIds.values()]))
     await db.delete(s.userAddresses).where(eq(s.userAddresses.userId, buyer))
     await db.delete(s.users).where(eq(s.users.id, buyer))
     await w?.cleanup()
@@ -334,7 +337,7 @@ describe.skipIf(!TEST_DATABASE_URL)('order currency follows the store (integrati
       email: null,
       governorate: 'Riyadh',
       city: 'Riyadh',
-      items: [{ productId, title: 'Mug', quantity: 1, price: '100.00', image: null }],
+      items: [{ productId: productIds.get(sarStore)!, title: 'Mug', quantity: 1, price: '100.00', image: null }],
       subtotal: 100,
       shipping: 30,
       total: 130,

@@ -132,8 +132,9 @@ describe.skipIf(!TEST_DATABASE_URL)("Tallaby Pay callback (integration)", { time
   }, 120_000);
 
   afterAll(async () => {
+    // The ledger only goes with its seller, so the sellers go first and take the sales with them.
+    if (created.length) await db.delete(s.sellers).where(inArray(s.sellers.id, created));
     if (orderIds.length) {
-      await db.delete(s.tallabyPaySales).where(inArray(s.tallabyPaySales.orderId, orderIds));
       await db.delete(s.payments).where(inArray(s.payments.orderId, orderIds));
       await db.delete(s.orders).where(inArray(s.orders.id, orderIds));
     }

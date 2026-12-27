@@ -20,6 +20,7 @@ vi.mock("@/lib/auth/require-seller.server", () => {
     requireSeller: async () => ({ userId: session.sellerId, sellerId: session.sellerId, status: "approved", plan: "free" }),
     requireOrdersSeller: async () => ({ userId: session.sellerId, sellerId: session.sellerId, status: "approved", plan: "free" }),
     requireOrderSeller: async () => ({ userId: session.sellerId, sellerId: session.sellerId, status: "approved", plan: "free" }),
+    requireOrderAccess: async () => ({ userId: session.sellerId, sellerId: session.sellerId, storeId: null, staff: false, canRefund: true }),
   };
 });
 vi.mock("@workspace/cache", async (importOriginal) => ({

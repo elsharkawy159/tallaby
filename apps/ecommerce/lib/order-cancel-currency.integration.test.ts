@@ -5,13 +5,11 @@ import type { IsolationWorld } from "../../../packages/lib/src/stores/isolation.
 
 /**
  * Cancelling an order refunds a customer wallet only in EGP (ROADMAP.md F-61),
- * through the real cancelOrder. Runs against STAGING with rows of its own, removed
- * afterwards, and only when TEST_DATABASE_URL is the staging project.
+ * through the real cancelOrder. Runs against the test database with rows of its own,
+ * removed afterwards, and only when TEST_DATABASE_URL is set.
  */
-const STAGING_REF = "cxqjrwjianxskhzmrkla";
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
-const isStaging = Boolean(TEST_DATABASE_URL?.includes(STAGING_REF));
-if (isStaging) process.env.DATABASE_URL = TEST_DATABASE_URL;
+if (TEST_DATABASE_URL) process.env.DATABASE_URL = TEST_DATABASE_URL;
 
 const session = vi.hoisted(() => ({ userId: "" }));
 
@@ -42,14 +40,15 @@ vi.mock("@workspace/lib/orders", async (actual) => ({
   sendRefundIssuedEmail: async () => ({ success: true }),
 }));
 
-describe.skipIf(!isStaging)("cancelling an order and the customer wallet (integration)", { timeout: 120_000 }, () => {
+describe.skipIf(!TEST_DATABASE_URL)("cancelling an order and the customer wallet (integration)", { timeout: 120_000 }, () => {
   // Loaded after DATABASE_URL is set: it is the shared client.
   type Db = typeof import("@workspace/db");
   let db: Db["db"];
   let s: Db;
   const buyer = randomUUID();
   let w: IsolationWorld;
-  let productId = "";
+  /** A product belongs to one store, so each store sells its own. */
+  const productIds: Record<string, string> = {};
 
   /** An order paid from the wallet: forged for the SAR store, where place-order refuses that. */
   async function paidOrder(storeId: string, currency: string, quantity: number) {
@@ -61,7 +60,7 @@ describe.skipIf(!isStaging)("cancelling an order and the customer wallet (integr
       .values({ userId: buyer, fullName: "Sara Ahmed", phone: "+966512345678", addressLine1: "12 King Fahd Road", city: "Riyadh", state: "Riyadh", country: "Saudi Arabia", postalCode: "" })
       .returning({ id: s.userAddresses.id });
     const [cart] = await db.insert(s.carts).values({ userId: buyer, currency: "EGP", storeId, storeSellerId: w.a.sellerId }).returning({ id: s.carts.id });
-    await db.insert(s.cartItems).values({ cartId: cart!.id, productId, sellerId: w.a.sellerId, price: "10.00", quantity });
+    await db.insert(s.cartItems).values({ cartId: cart!.id, productId: productIds[storeId]!, sellerId: w.a.sellerId, price: "10.00", quantity });
     const placed = await placeOrderFromCart({ userId: buyer, cartId: cart!.id, shippingAddressId: address!.id, paymentMethod: "cash_on_delivery", orderSource: "storefront", sendConfirmationEmail: false });
     if (!placed.success) throw new Error(placed.error);
     expect(placed.data.order.currency).toBe(currency);
@@ -91,11 +90,13 @@ describe.skipIf(!isStaging)("cancelling an order and the customer wallet (integr
     w = await createIsolationWorld(db as never);
     session.userId = buyer;
     const [category] = await db.select({ id: s.categories.id }).from(s.categories).limit(1);
-    const [product] = await db
-      .insert(s.products)
-      .values({ sellerId: w.a.sellerId, categoryId: category!.id, status: "active", quantity: "100", sku: `cxl-${buyer.slice(0, 8)}` })
-      .returning({ id: s.products.id });
-    productId = product!.id;
+    for (const storeId of [w.a.a1, w.a.a2]) {
+      const [product] = await db
+        .insert(s.products)
+        .values({ sellerId: w.a.sellerId, storeId, categoryId: category!.id, status: "active", quantity: "100", sku: `cxl-${storeId.slice(0, 8)}` })
+        .returning({ id: s.products.id });
+      productIds[storeId] = product!.id;
+    }
     await createAuthUsers(buyer);
     await db.insert(s.users).values({ id: buyer, isGuest: false, role: "customer" });
     const shipping = { method: "own", handlingDays: 1, freeShippingOver: null, otherPlaces: "tallaby_rates" };
@@ -121,7 +122,7 @@ describe.skipIf(!isStaging)("cancelling an order and the customer wallet (integr
       await db.delete(s.orders).where(inArray(s.orders.id, ids));
     }
     await db.delete(s.carts).where(eq(s.carts.userId, buyer));
-    if (productId) await db.delete(s.products).where(eq(s.products.id, productId));
+    for (const id of Object.values(productIds)) await db.delete(s.products).where(eq(s.products.id, id));
     await db.delete(s.userAddresses).where(eq(s.userAddresses.userId, buyer));
     // Deleting the auth user removes the wallet and its ledger (0134).
     await db.execute(sql`DELETE FROM auth.users WHERE id = ${buyer}`);

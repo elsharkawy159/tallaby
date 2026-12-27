@@ -144,8 +144,12 @@ describe.skipIf(!TEST_DATABASE_URL)("store separation isolation (integration)", 
     await expect(assertStoreProduct(ids.storeS2, p.s1a, before)).rejects.toMatchObject({ code: "product_not_in_store" });
   });
 
-  it("after the split the guard reads products.store_id (none set yet, so nothing matches)", async () => {
-    expect(await storeHasProduct(ids.storeA, p.s1a, { q: db, catalogSplit: true })).toBe(false);
+  it("after the split the guard reads products.store_id, so a store has only its own", async () => {
+    const after = { q: db, catalogSplit: true };
+    expect(await storeHasProduct(ids.storeA, p.s1a, after)).toBe(true);
+    expect(await storeHasProduct(ids.storeB, p.s1a, after)).toBe(false);
+    expect(await storeHasProduct(ids.storeB, p.s1b, after)).toBe(false);
+    expect(await storeHasProduct(ids.storeS2, p.s1a, after)).toBe(false);
   });
 
   // ── F-87c slice 1: dashboard product writes ─────────────────────────────
@@ -560,9 +564,14 @@ describe.skipIf(!TEST_DATABASE_URL)("store separation isolation (integration)", 
       expect(await storeHasVisibleProducts(ids.s2, ids.storeB, { catalogSplit: false, q: db })).toBe(false);
       // Back-in-stock (reads the switch, off here): store B can't follow s1a; s1b is found (and in stock).
       const alert = { sellerId: ids.s1, variantId: null, email: "sep@example.test", locale: "en" };
-      expect(await subscribeToStockAlert({ ...alert, storeId: ids.storeB, productId: p.s1a }, db)).toEqual({ ok: false, error: "notFound" });
-      expect(await subscribeToStockAlert({ ...alert, storeId: ids.storeB, productId: p.s1b }, db)).toEqual({ ok: false, error: "inStock" });
-      expect(await subscribeToStockAlert({ ...alert, storeId: ids.storeS2, productId: p.s1b }, db)).toEqual({ ok: false, error: "notFound" });
+      forced.catalogSplit = false;
+      try {
+        expect(await subscribeToStockAlert({ ...alert, storeId: ids.storeB, productId: p.s1a }, db)).toEqual({ ok: false, error: "notFound" });
+        expect(await subscribeToStockAlert({ ...alert, storeId: ids.storeB, productId: p.s1b }, db)).toEqual({ ok: false, error: "inStock" });
+        expect(await subscribeToStockAlert({ ...alert, storeId: ids.storeS2, productId: p.s1b }, db)).toEqual({ ok: false, error: "notFound" });
+      } finally {
+        forced.catalogSplit = null;
+      }
     });
   });
 
@@ -952,8 +961,8 @@ describe.skipIf(!TEST_DATABASE_URL)("store separation isolation (integration)", 
     });
   });
 
-  it("both switches are off (or the table is not there yet)", async () => {
-    expect(await isSwitchOn("stores_catalog_split", db)).toBe(false);
+  it("the switches are as on production: each store its own products, one wallet per account", async () => {
+    expect(await isSwitchOn("stores_catalog_split", db)).toBe(true);
     expect(await isSwitchOn("stores_wallet_split", db)).toBe(false);
   });
 });

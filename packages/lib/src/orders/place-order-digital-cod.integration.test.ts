@@ -94,7 +94,7 @@ describe.skipIf(!TEST_DATABASE_URL)('digital products and cash on delivery (inte
   afterAll(async () => {
     const orderIds = (await db.select({ id: s.orders.id }).from(s.orders).where(eq(s.orders.userId, buyer))).map((r) => r.id)
     if (orderIds.length) {
-      await db.delete(s.sellerNotifications).where(sql`${s.sellerNotifications.data} ->> 'orderId' = ANY(${orderIds})`)
+      await db.delete(s.sellerNotifications).where(sql`${s.sellerNotifications.data} ->> 'orderId' IN ${orderIds}`)
       await db.delete(s.orderItems).where(inArray(s.orderItems.orderId, orderIds))
       await db.delete(s.orders).where(inArray(s.orders.id, orderIds))
     }

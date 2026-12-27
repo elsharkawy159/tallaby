@@ -182,6 +182,9 @@ describe.skipIf(!TEST_DATABASE_URL)("admin lists (integration)", { timeout: 60_0
     // Supabase has this column; the local stand-in may not.
     await d.db.execute(d.sql`ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS last_sign_in_at timestamptz`);
     await createAuthUsers(...users);
+    // As a real sign-up stores them: the database copies these back to the user at every sign-in (handle_user_update).
+    const signUp = JSON.stringify({ full_name: `Buyer ${run}`, phone: "+201200000000" });
+    await d.db.execute(d.sql`UPDATE auth.users SET raw_user_meta_data = ${signUp}::jsonb WHERE id = ${buyer}`);
     session.id = admin;
     before = await readTotals();
     await seed();

@@ -34,6 +34,7 @@ describe.skipIf(!TEST_DATABASE_URL)("custom domain → store (integration)", () 
       subdomain: `res-${tag}`,
       supportEmail: "res@example.com",
       status: "approved",
+      maxStoresOverride: 2,
     });
     const created = await createStore(sellerId, { name: "Second", subdomain: `res-${tag}-two` }, db);
     if (!created.success) throw new Error(created.error);

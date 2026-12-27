@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { eq, inArray } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import * as DB_SCHEMA from "@workspace/db/schema";
 import { createIsolationWorld, type IsolationWorld } from "../stores/isolation.fixtures";
 import { getStorePreviewProduct } from "./preview-product.server";
@@ -13,6 +13,12 @@ import { getStorePreviewProduct } from "./preview-product.server";
  * Skipped without TEST_DATABASE_URL.
  */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
+
+/** The catalogue from before each store got its own products (switch off): all of the seller's products, or the store's picks. */
+vi.mock("../stores/platform-switches.server", async (original) => {
+  const actual = await original<typeof import("../stores/platform-switches.server")>();
+  return { ...actual, isSwitchOn: ((key, q) => (key === "stores_catalog_split" ? Promise.resolve(false) : actual.isSwitchOn(key, q))) as typeof actual.isSwitchOn };
+});
 
 describe.skipIf(!TEST_DATABASE_URL)("getStorePreviewProduct (integration)", { timeout: 60_000 }, () => {
   const client = postgres(TEST_DATABASE_URL ?? "postgres://unused", { prepare: false, max: 4 });

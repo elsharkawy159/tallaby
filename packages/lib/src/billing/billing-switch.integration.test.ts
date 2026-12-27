@@ -2,9 +2,11 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 /**
- * The USD switch and the money that follows it (ROADMAP.md F-56) against the
- * staging database. Each test runs inside one transaction that always rolls
- * back, so the switch never stays on. Runs only when TEST_DATABASE_URL is set
+ * The USD switch (ROADMAP.md F-56, 0136) against the staging database: the
+ * conversion itself and the amounts it must refuse. Wallets went back to EGP
+ * with 0217 and the app charges EGP only, so today's fees, gifts and top-ups
+ * are tested in fee-on-delivery, welcome-gift and manual-top-up. Each test
+ * runs inside one transaction that always rolls back, so the switch never stays on. Runs only when TEST_DATABASE_URL is set
  * (it becomes DATABASE_URL for @workspace/db); never point it at production.
  */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
@@ -119,23 +121,6 @@ describe.skipIf(!TEST_DATABASE_URL)("USD switch (integration)", { timeout: 90_00
     });
   });
 
-  it("charges 3 cents to a USD wallet from the snapshot", async () => {
-    const { chargeOrderPlacementFee } = await load();
-    await inRollback(async (tx) => {
-      await switchOn(tx);
-      const before = Number((await walletOf(tx)).balance);
-      const orderId = await orderWithSnapshot(tx, { feeUsdCents: 3, rate: 50, feePiastres: 150 }, "1.50");
-      await chargeOrderPlacementFee(tx, orderId);
-      const fees = await feesOn(tx, orderId);
-      expect(fees).toHaveLength(1);
-      expect(Number(fees[0].amount)).toBe(-0.03);
-      expect(fees[0].currency).toBe("USD");
-      expect(Number((await walletOf(tx)).balance)).toBeCloseTo(before - 0.03, 2);
-      await chargeOrderPlacementFee(tx, orderId);
-      expect(await feesOn(tx, orderId)).toHaveLength(1);
-    });
-  });
-
   it("charges nothing for Pro's zero fee", async () => {
     const { chargeOrderPlacementFee } = await load();
     await inRollback(async (tx) => {
@@ -157,14 +142,12 @@ describe.skipIf(!TEST_DATABASE_URL)("USD switch (integration)", { timeout: 90_00
     });
   });
 
-  it("still charges EGP 5 before the switch", async () => {
+  it("never charges an old EGP 5 fee, also with no switch (owner, 2026-11-03)", async () => {
     const { chargeOrderPlacementFee } = await load();
     await inRollback(async (tx) => {
       const orderId = await orderWithSnapshot(tx, { feePiastres: 500, plan: "flat_5" }, "5.00");
       await chargeOrderPlacementFee(tx, orderId);
-      const fees = await feesOn(tx, orderId);
-      expect(Number(fees[0].amount)).toBe(-5);
-      expect(fees[0].currency).toBe("EGP");
+      expect(await feesOn(tx, orderId)).toHaveLength(0);
     });
   });
 
@@ -192,63 +175,6 @@ describe.skipIf(!TEST_DATABASE_URL)("USD switch (integration)", { timeout: 90_00
       await expect(
         tx.transaction((sp: any) => sp.execute(sql`SELECT * FROM billing_switch_to_usd(50)`)),
       ).rejects.toThrow();
-    });
-  });
-
-  it("gives no welcome gift once live, though the same seller gets one before", async () => {
-    const { sql, sellerWallet, eq } = await load();
-    const { grantWelcomeGiftIfEligible, runWelcomeGiftJob } = await import("../store-wallet/welcome-gift.server");
-    const setUp = async (tx: any) => {
-      const id = randomUUID();
-      const sub = `usdg-${id.slice(0, 8)}`;
-      await tx.execute(sql`INSERT INTO auth.users (id) VALUES (${id})`);
-      await tx.execute(sql`UPDATE users SET is_guest = false, role = 'seller' WHERE id = ${id}`);
-      await tx.execute(sql`
-        INSERT INTO sellers (id, business_name, display_name, slug, subdomain, support_email, support_phone,
-                             fee_trial_eligible, welcome_gift_eligible)
-        VALUES (${id}, ${sub}, ${sub}, ${sub}, ${sub}, 'g@example.com', '01000000000', false, true)`);
-      const [store] = await tx.execute(sql`SELECT id FROM stores WHERE seller_id = ${id} LIMIT 1`);
-      await tx.execute(sql`UPDATE stores SET site_status = 'published', first_published_at = now() WHERE id = ${store.id}`);
-      await tx.execute(sql`INSERT INTO template_installs (template_key, template_version, store_id, installed_by)
-                           VALUES ('tallaby-classic', 1, ${store.id}, ${id})`);
-      await tx.execute(sql`INSERT INTO products (seller_id, category_id, status, quantity, sku)
-                           VALUES (${id}, ${categoryId}, 'active', 1, ${sub})`);
-      return id;
-    };
-
-    await inRollback(async (tx) => {
-      const id = await setUp(tx);
-      expect((await grantWelcomeGiftIfEligible(id, tx)).granted).toBe(true);
-    });
-
-    await inRollback(async (tx) => {
-      await switchOn(tx);
-      const id = await setUp(tx);
-      expect((await grantWelcomeGiftIfEligible(id, tx)).granted).toBe(false);
-      const [wallet] = await tx.select().from(sellerWallet).where(eq(sellerWallet.sellerId, id));
-      expect(Number(wallet?.balance ?? 0)).toBe(0);
-      expect((await runWelcomeGiftJob(tx)).granted).toBe(0);
-    });
-  });
-
-  it("tells the seller's bell what the wallet got, not the EGP paid", async () => {
-    const { sql } = await load();
-    const { reviewManualStoreTopUp } = await import("../admin/top-ups.server");
-    await inRollback(async (tx) => {
-      await switchOn(tx);
-      const adminId = randomUUID();
-      await tx.execute(sql`INSERT INTO auth.users (id) VALUES (${adminId})`);
-      await tx.execute(sql`UPDATE users SET is_guest = false, role = 'admin', is_verified = true WHERE id = ${adminId}`);
-      const [topUp] = await tx.execute(sql`
-        INSERT INTO seller_wallet_top_ups (seller_id, amount, credit_amount, credit_currency, exchange_rate, provider, status, provider_reference, created_by)
-        VALUES (${sellerId}, 510, 10, 'USD', 51, 'vodafone_cash', 'pending', ${randomUUID()}, ${sellerId})
-        RETURNING id`);
-      const result = await reviewManualStoreTopUp(adminId, { topUpId: topUp.id, decision: "approve" }, tx);
-      expect(result.success).toBe(true);
-      const [bell] = await tx.execute(sql`
-        SELECT data FROM seller_notifications WHERE dedupe_key = ${`top_up_approved:${topUp.id}`}`);
-      expect(bell.data.currency).toBe("USD");
-      expect(Number(bell.data.amount)).toBe(10);
     });
   });
 

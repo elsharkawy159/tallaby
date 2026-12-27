@@ -64,7 +64,7 @@ describe.skipIf(!TEST_DATABASE_URL)("cms and blog (integration)", { timeout: 60_
     if (first.success && again.success) {
       expect(again.data.id).toBe(first.data.id);
       expect(first.data).toMatchObject({ kind: "blog", slug: "blog", isSystem: true });
-      expect(first.data.fields.map((f) => f.key)).toEqual(["title", "excerpt", "coverImage", "body", "tags", "authorName"]);
+      expect(first.data.fields.map((f) => f.key)).toEqual(["title", "excerpt", "coverImage", "body", "tags", "authorName", "categoryId"]);
     }
     expect(await ensureBlogCollection(w.b.sellerId, w.a.a1, db)).toEqual({ success: false, error: "not_found" });
     expect(await listCmsCollections(w.b.sellerId, w.a.a1, db)).toBeNull();

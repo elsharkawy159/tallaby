@@ -5,18 +5,16 @@ import type { CouponData } from "./coupon-utils";
 /**
  * The checkout summary and the order agree on the same cart (ROADMAP.md F-07,
  * F-13), using the real summary builders and the real `placeOrderFromCart`.
- * Runs only on the staging database, with its own rows, removed afterwards.
+ * Runs only on the test database, with its own rows, removed afterwards.
  *
  * Everything that reaches @workspace/db is imported dynamically in `load`, after
  * DATABASE_URL is set here: a static import would run first, and the db client's
  * dotenv would connect to whatever apps/ecommerce/.env holds, which is production.
  */
-const STAGING_REF = "cxqjrwjianxskhzmrkla";
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
-const isStaging = Boolean(TEST_DATABASE_URL?.includes(STAGING_REF));
-if (isStaging) process.env.DATABASE_URL = TEST_DATABASE_URL;
+if (TEST_DATABASE_URL) process.env.DATABASE_URL = TEST_DATABASE_URL;
 
-describe.skipIf(!isStaging)("checkout summary matches the order (integration)", { timeout: 120_000 }, () => {
+describe.skipIf(!TEST_DATABASE_URL)("checkout summary matches the order (integration)", { timeout: 120_000 }, () => {
   const sellerId = randomUUID();
   const buyer = randomUUID();
   const tag = sellerId.slice(0, 8);

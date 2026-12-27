@@ -3,14 +3,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 /**
  * `carts.last_activity` moves on a customer's real cart changes, through the
- * real server actions, and nowhere else. Runs against the STAGING database with
- * rows of its own, removed afterwards, and only when TEST_DATABASE_URL is the
- * staging project. Never point it at production.
+ * real server actions, and nowhere else. Runs against the test database with
+ * rows of its own, removed afterwards, and only when TEST_DATABASE_URL is
+ * set. Never point it at production.
  */
-const STAGING_REF = "cxqjrwjianxskhzmrkla";
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
-const isStaging = Boolean(TEST_DATABASE_URL?.includes(STAGING_REF));
-if (isStaging) process.env.DATABASE_URL = TEST_DATABASE_URL;
+if (TEST_DATABASE_URL) process.env.DATABASE_URL = TEST_DATABASE_URL;
 
 const session = vi.hoisted(() => ({ userId: "", guestUid: "" }));
 
@@ -34,7 +32,7 @@ vi.mock("@/lib/guest-user", () => ({
   clearGuestUID: async () => {},
 }));
 
-describe.skipIf(!isStaging)("cart last activity (integration)", { timeout: 120_000 }, () => {
+describe.skipIf(!TEST_DATABASE_URL)("cart last activity (integration)", { timeout: 120_000 }, () => {
   const HOOK_TIMEOUT = 120_000;
   const OLD = "2026-01-01T00:00:00.000Z";
   const sellerId = randomUUID();

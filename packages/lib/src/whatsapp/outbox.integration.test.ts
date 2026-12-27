@@ -226,7 +226,8 @@ describe.skipIf(!TEST_DATABASE_URL)('WhatsApp outbox (integration)', { timeout: 
       .from(s.sellerNotifications)
       .where(sql`${s.sellerNotifications.type} = 'whatsapp_order_confirmed' AND ${s.sellerNotifications.data} ->> 'orderId' = ${orderId}`)
     expect(bells).toHaveLength(1)
-    const replies = await db.select().from(s.whatsappMessages).where(sql`${s.whatsappMessages.event} = 'reply' AND ${s.whatsappMessages.toPhone} = ${phone}`)
+    // Not the rows an earlier test made by hand (`test:`).
+    const replies = await db.select().from(s.whatsappMessages).where(sql`${s.whatsappMessages.dedupeKey} LIKE 'reply:%' AND ${s.whatsappMessages.toPhone} = ${phone}`)
     expect(replies).toHaveLength(2)
   })
 

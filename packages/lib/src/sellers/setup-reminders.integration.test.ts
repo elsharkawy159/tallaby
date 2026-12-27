@@ -60,11 +60,12 @@ describe.skipIf(!TEST_DATABASE_URL)("store setup reminders (integration)", { tim
     expect(dueSetupReminder(seller!, new Date())?.kind).toBe("day1");
   });
 
-  it("leaves out unconfirmed emails, accounts under 24 hours and outside the 30-day window", async () => {
+  it("leaves out unconfirmed emails and accounts under 24 hours, and keeps old sellers", async () => {
     const unconfirmed = await newSeller({ ageHours: 30, confirmed: false });
     const fresh = await newSeller({ ageHours: 2 });
     const old = await newSeller({ ageHours: 31 * 24 });
-    for (const id of [unconfirmed, fresh, old]) expect(await loadSetupReminderSellers({ sellerId: id }, db)).toEqual([]);
+    for (const id of [unconfirmed, fresh]) expect(await loadSetupReminderSellers({ sellerId: id }, db)).toEqual([]);
+    expect(await loadSetupReminderSellers({ sellerId: old }, db)).toHaveLength(1);
   });
 
   it("claims once, retries a failure, counts today's sends and opts out by token", async () => {

@@ -24,7 +24,8 @@ describe.skipIf(!TEST_DATABASE_URL)('storefront shipping at order placement (int
   const buyer = randomUUID()
   let w: IsolationWorld
   let placeOrderFromCart: PlaceOrder
-  let productId = ''
+  /** A product of each store: a store sells only its own (`stores_catalog_split`). */
+  const productIds = new Map<string, string>()
   let cairoZone = ''
   /** Products the shipping-rule tests add (F-150c), on the store they belong to. */
   const ruleProducts: string[] = []
@@ -74,7 +75,7 @@ describe.skipIf(!TEST_DATABASE_URL)('storefront shipping at order placement (int
       .insert(s.carts)
       .values({ userId: buyer, currency: 'EGP', storeId, storeSellerId: w.a.sellerId })
       .returning({ id: s.carts.id })
-    await db.insert(s.cartItems).values({ cartId: row!.id, productId, sellerId: w.a.sellerId, price, quantity: qty })
+    await db.insert(s.cartItems).values({ cartId: row!.id, productId: productIds.get(storeId)!, sellerId: w.a.sellerId, price, quantity: qty })
     return row!.id
   }
 
@@ -133,11 +134,13 @@ describe.skipIf(!TEST_DATABASE_URL)('storefront shipping at order placement (int
     w = await createIsolationWorld(db)
 
     const [category] = await db.select({ id: s.categories.id }).from(s.categories).limit(1)
-    const [product] = await db
-      .insert(s.products)
-      .values({ sellerId: w.a.sellerId, categoryId: category!.id, status: 'active', quantity: '1000', sku: `ss-${buyer.slice(0, 8)}` })
-      .returning({ id: s.products.id })
-    productId = product!.id
+    for (const storeId of [w.a.a1, w.a.a2]) {
+      const [product] = await db
+        .insert(s.products)
+        .values({ sellerId: w.a.sellerId, storeId, categoryId: category!.id, status: 'active', quantity: '1000', sku: `ss-${storeId.slice(0, 8)}` })
+        .returning({ id: s.products.id })
+      productIds.set(storeId, product!.id)
+    }
 
     await createAuthUsers(buyer)
     await db.insert(s.users).values({ id: buyer, isGuest: false, role: 'customer' })
@@ -169,7 +172,7 @@ describe.skipIf(!TEST_DATABASE_URL)('storefront shipping at order placement (int
       await db.delete(s.orders).where(inArray(s.orders.id, orderIds))
     }
     await db.delete(s.carts).where(eq(s.carts.userId, buyer))
-    if (productId) await db.delete(s.products).where(eq(s.products.id, productId))
+    if (productIds.size) await db.delete(s.products).where(inArray(s.products.id, [...productIds.values()]))
     if (ruleProducts.length) await db.delete(s.products).where(inArray(s.products.id, ruleProducts))
     await db.delete(s.userAddresses).where(eq(s.userAddresses.userId, buyer))
     await db.delete(s.users).where(eq(s.users.id, buyer))

@@ -165,7 +165,7 @@ describe.skipIf(!TEST_DATABASE_URL)('product bundles at checkout (integration)',
       const rows = await db.select({ orderId: s.orderItems.orderId }).from(s.orderItems).where(inArray(s.orderItems.productId, productIds))
       const orderIds = [...new Set(rows.map((row) => row.orderId))]
       if (orderIds.length) {
-        await db.execute(sql`DELETE FROM seller_notifications WHERE seller_id = ${sellerId} AND data->>'orderId' = ANY(${orderIds})`).catch(() => {})
+        await db.execute(sql`DELETE FROM seller_notifications WHERE seller_id = ${sellerId} AND data->>'orderId' IN ${orderIds}`).catch(() => {})
         await db.delete(s.orderItems).where(inArray(s.orderItems.orderId, orderIds))
         await db.delete(s.orders).where(inArray(s.orders.id, orderIds))
       }

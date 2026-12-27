@@ -113,7 +113,7 @@ describe.skipIf(!TEST_DATABASE_URL)("store templates (integration)", { timeout: 
     expect(await undoStoreTemplate(w.a.sellerId, w.a.a2, db)).toMatchObject({ success: true });
     const after = await home(w.a.sellerId, w.a.a2);
     const sections = (after.draftContent as { sections: { id: string }[] }).sections;
-    expect(sections.map((x) => x.id)).toEqual(["tallaby-classic-hero-carousel", "extra"]);
+    expect(sections.map((x) => x.id)).toEqual(["tallaby-classic-hero", "extra"]);
     expect((await getStoreForEditor(w.a.sellerId, w.a.a2, db))!.designSystem.colors).toMatchObject({ primary: "#ff3366" });
     expect(await undoStoreTemplate(w.a.sellerId, w.a.a2, db)).toMatchObject({ success: false, error: "nothing_to_undo" });
   });
@@ -173,8 +173,10 @@ describe.skipIf(!TEST_DATABASE_URL)("store templates (integration)", { timeout: 
     const about = editor.pages.find((p) => p.slug === "about")!;
     // An existing page keeps its name; only its content changes.
     expect(about.name).toMatchObject({ ar: "من نحن", en: "About us" });
-    const [store] = await db.select({ name: s.stores.name, header: s.stores.sharedHeader }).from(s.stores).where(eq(s.stores.id, w.b.b1));
-    expect(JSON.stringify(store!.header)).toContain(store!.name);
+    // Its header is code that draws the store's own name, never the demo shop's.
+    const [store] = await db.select({ header: s.stores.sharedHeader }).from(s.stores).where(eq(s.stores.id, w.b.b1));
+    expect(JSON.stringify(store!.header)).toContain("shop.name");
+    expect(JSON.stringify(store!.header)).not.toContain("formTemplate");
 
     expect(await applyStoreTemplate(w.b.sellerId, w.b.b1, "kasr", w.b.sellerId, forms, db)).toMatchObject({ success: true });
     const again = await db.select({ id: s.storeForms.id }).from(s.storeForms).where(eq(s.storeForms.storeId, w.b.b1));

@@ -44,7 +44,7 @@ describe.skipIf(!TEST_DATABASE_URL)("store staff (integration)", { timeout: 120_
     for (const id of [ownerA, ownerB, ownerC, ownerD, member, later]) {
       await db.execute(sql`INSERT INTO users (id, email, full_name, is_guest) VALUES (${id}, ${emailOf(id)}, ${`QA ${id.slice(0, 4)}`}, false) ON CONFLICT DO NOTHING`);
     }
-    await db.execute(sql`UPDATE auth.users SET email_confirmed_at = now() WHERE id = ANY(${[ownerA, ownerB, ownerC, ownerD, member]}::uuid[])`);
+    await db.execute(sql`UPDATE auth.users SET email_confirmed_at = now() WHERE id IN ${[ownerA, ownerB, ownerC, ownerD, member]}`);
     for (const id of [ownerA, ownerB, ownerC, ownerD]) {
       const sub = `qa-${id.slice(0, 8)}`;
       await db.execute(sql`INSERT INTO sellers (id, business_name, display_name, slug, subdomain, support_email, status) VALUES (${id}, 'QA', 'QA', ${sub}, ${sub}, ${emailOf(id)}, 'approved')`);

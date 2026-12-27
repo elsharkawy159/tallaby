@@ -3,28 +3,38 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createAuthUsers } from "../../../../packages/db/src/testing/auth-users";
 
 /**
- * The real createProduct and updateProduct against the STAGING database, with
- * two sellers of its own that are removed afterwards. Runs only when
- * TEST_DATABASE_URL is the staging project. Never point it at production. The
- * session, the cache broadcast and the category counters are stubbed.
+ * The real createProduct and updateProduct against the test database, with two
+ * sellers of its own that are removed afterwards. Runs only when
+ * TEST_DATABASE_URL is set. Never point it at production. The session, the
+ * cache broadcast and the category counters are stubbed.
  */
-const STAGING_REF = "cxqjrwjianxskhzmrkla";
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
-const isStaging = Boolean(TEST_DATABASE_URL?.includes(STAGING_REF));
-if (isStaging) process.env.DATABASE_URL = TEST_DATABASE_URL;
+if (TEST_DATABASE_URL) process.env.DATABASE_URL = TEST_DATABASE_URL;
 
-const session = vi.hoisted(() => ({ sellerId: "" }));
-const NO_STORE = "";
+const session = vi.hoisted(() => ({ sellerId: "", stores: {} as Record<string, string> }));
 vi.mock("@/actions/auth", () => ({ getUser: async () => ({ user: { id: session.sellerId } }) }));
 vi.mock("@/lib/auth/seller-access", () => ({ getSellerAccess: async () => ({ allowed: true, status: "approved" }) }));
-// These sellers have no store; the store check (F-87c) is covered by
-// packages/lib/src/stores/store-separation.integration.test.ts. store_id stays NULL here.
-vi.mock("@/lib/products/product-store.server", () => ({
-  requireProductStore: async () => ({ store: { id: null } }),
-  requireStoreProduct: async () => ({}),
-  // F-87d: these payloads carry no seller category or brand, so the store check has nothing to refuse.
-  assertProductTaxonomyInStore: async () => {},
-}));
+// Each seller's main store; the store check (F-87c) is covered by
+// packages/lib/src/stores/store-separation.integration.test.ts.
+vi.mock("@/lib/products/product-store.server", () => {
+  const storeOfSession = async () => {
+    const { productInStore } = await import("@workspace/lib/stores/scope/server");
+    const storeId = session.stores[session.sellerId]!;
+    return {
+      seller: { sellerId: session.sellerId, userId: session.sellerId },
+      store: { id: storeId },
+      catalogSplit: true,
+      inStore: productInStore(storeId, { catalogSplit: true, scope: "managed" }),
+    };
+  };
+  return {
+    requireProductStore: storeOfSession,
+    // Without its own check, so updateProduct's is the one tested below.
+    requireStoreProduct: storeOfSession,
+    // F-87d: these payloads carry no seller category or brand, so the store check has nothing to refuse.
+    assertProductTaxonomyInStore: async () => {},
+  };
+});
 vi.mock("next/cache", () => ({ revalidatePath: () => {}, revalidateTag: () => {}, unstable_cache: (fn: unknown) => fn }));
 vi.mock("@workspace/cache", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@workspace/cache")>()),
@@ -36,7 +46,7 @@ vi.mock("@workspace/db/categories", () => ({
   syncCategoryProductCountOnDelete: async () => {},
 }));
 
-describe.skipIf(!isStaging)("product slugs per seller (integration)", { timeout: 180_000 }, () => {
+describe.skipIf(!TEST_DATABASE_URL)("product slugs per seller (integration)", { timeout: 180_000 }, () => {
   const run = randomUUID().slice(0, 8);
   const sellerA = randomUUID();
   const sellerB = randomUUID();
@@ -64,7 +74,7 @@ describe.skipIf(!isStaging)("product slugs per seller (integration)", { timeout:
   const create = async (sellerId: string, title: string, slug: string, ar = true) => {
     const { createProduct } = await load();
     session.sellerId = sellerId;
-    const result = await createProduct(NO_STORE, form(title, slug, ar) as never);
+    const result = await createProduct(session.stores[sellerId]!, form(title, slug, ar) as never);
     expect(result.error).toBeUndefined();
     return result.data!.id as string;
   };
@@ -72,7 +82,7 @@ describe.skipIf(!isStaging)("product slugs per seller (integration)", { timeout:
   const save = async (sellerId: string, productId: string, title: string, slug: string) => {
     const { updateProduct } = await load();
     session.sellerId = sellerId;
-    const result = await updateProduct(NO_STORE, productId, { localized: form(title, slug).localized } as never);
+    const result = await updateProduct(session.stores[sellerId]!, productId, { localized: form(title, slug).localized } as never);
     expect(result.error).toBeUndefined();
   };
 
@@ -86,7 +96,7 @@ describe.skipIf(!isStaging)("product slugs per seller (integration)", { timeout:
   };
 
   beforeAll(async () => {
-    const { db, users, sellers, categories } = await load();
+    const { db, eq, inArray, users, sellers, stores, categories } = await load();
     await createAuthUsers(sellerA, sellerB);
     await db.insert(users).values([sellerA, sellerB].map((id) => ({ id, isGuest: false, role: "seller" as const })));
     await db.insert(sellers).values(
@@ -100,7 +110,10 @@ describe.skipIf(!isStaging)("product slugs per seller (integration)", { timeout:
         status: "approved" as const,
       })),
     );
-    const [category] = await db.select({ id: categories.id }).from(categories).limit(1);
+    // The database gives every new seller a main store.
+    const mainStores = await db.select({ id: stores.id, sellerId: stores.sellerId }).from(stores).where(inArray(stores.sellerId, [sellerA, sellerB]));
+    for (const store of mainStores) session.stores[store.sellerId] = store.id;
+    const [category] = await db.select({ id: categories.id }).from(categories).where(eq(categories.productKind, "physical")).limit(1);
     categoryId = category!.id;
     // The first lazy import of @/actions/products takes longer than the 10 s default hook timeout.
   }, 120_000);
@@ -207,7 +220,7 @@ describe.skipIf(!isStaging)("product slugs per seller (integration)", { timeout:
     const slug = `race-${run}`;
     session.sellerId = sellerB;
     const results = await Promise.all(
-      [1, 2, 3].map(() => createProduct(NO_STORE, form("Race", slug) as never)),
+      [1, 2, 3].map(() => createProduct(session.stores[session.sellerId]!, form("Race", slug) as never)),
     );
     const slugs = await Promise.all(results.map((result) => slugsOf(result.data!.id as string)));
     expect(slugs.map((row) => row.en).sort()).toEqual([slug, `${slug}-2`, `${slug}-3`]);
@@ -218,7 +231,7 @@ describe.skipIf(!isStaging)("product slugs per seller (integration)", { timeout:
     const slug = `foreign-${run}`;
     const owned = await create(sellerA, "Foreign", slug);
     session.sellerId = sellerB;
-    const result = await updateProduct(NO_STORE, owned, { localized: form("Foreign", `stolen-${run}`).localized } as never);
+    const result = await updateProduct(session.stores[session.sellerId]!, owned, { localized: form("Foreign", `stolen-${run}`).localized } as never);
     expect(result.success).toBe(false);
     expect((await slugsOf(owned)).en).toBe(slug);
   });

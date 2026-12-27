@@ -1,15 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 /**
- * Reads the real query against the STAGING database, and only when
- * TEST_DATABASE_URL is the staging project. Read-only. Never point it at production.
+ * Reads the real query against the test database, and only when
+ * TEST_DATABASE_URL is set. Read-only. Never point it at production.
  */
-const STAGING_REF = "cxqjrwjianxskhzmrkla";
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
-const isStaging = Boolean(TEST_DATABASE_URL?.includes(STAGING_REF));
-if (isStaging) process.env.DATABASE_URL = TEST_DATABASE_URL;
+if (TEST_DATABASE_URL) process.env.DATABASE_URL = TEST_DATABASE_URL;
 
-describe.skipIf(!isStaging)("recent stores (integration)", { timeout: 60_000 }, () => {
+describe.skipIf(!TEST_DATABASE_URL)("recent stores (integration)", { timeout: 60_000 }, () => {
   it("reads only an industry and a time, newest first, within the window", async () => {
     const { readRecentStores } = await import("./stores.server");
     const { selectStoreLine, STORE_INDUSTRY_NAMES } = await import("./recent-stores.lib");
@@ -28,11 +26,11 @@ describe.skipIf(!isStaging)("recent stores (integration)", { timeout: 60_000 }, 
     for (const store of week) {
       expect(now - Date.parse(store.publishedAt ?? "")).toBeLessThanOrEqual(7 * 24 * 60 * 60 * 1000 + 60_000);
     }
-    console.log("line on staging now:", JSON.stringify(selectStoreLine(week, now)), "wider window rows:", wide.length);
+    console.log("line now:", JSON.stringify(selectStoreLine(week, now)), "wider window rows:", wide.length);
   });
 });
 
-describe.skipIf(!isStaging)("store directory (integration)", { timeout: 60_000 }, () => {
+describe.skipIf(!TEST_DATABASE_URL)("store directory (integration)", { timeout: 60_000 }, () => {
   it("reads only public store fields, live stores with products, in both catalog modes", async () => {
     const { readDirectoryStores } = await import("./stores.server");
     for (const catalogSplit of [true, false]) {
@@ -42,7 +40,7 @@ describe.skipIf(!isStaging)("store directory (integration)", { timeout: 60_000 }
         expect(store.productCount).toBeGreaterThanOrEqual(1);
         expect(store.url).toMatch(/^https?:\/\//);
       }
-      console.log("directory on staging:", catalogSplit ? "split" : "shared", stores.length, "stores");
+      console.log("directory:", catalogSplit ? "split" : "shared", stores.length, "stores");
     }
   });
 });

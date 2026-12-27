@@ -38,8 +38,8 @@ describe.skipIf(!TEST_DATABASE_URL)("site scaffold (integration)", { timeout: 60
     const row = await store(w.a.a2);
     expect((row.sharedHeader as { source?: string }).source).toMatch(/^tallaby-header@[0-9]+$/);
     expect((row.sharedFooter as { source?: string }).source).toMatch(/^tallaby-footer@[0-9]+$/);
-    const content = (await home(w.a.a2)).draftContent as { sections: { source?: string }[] };
-    expect(content.sections.map((s) => s.source)[0]).toMatch(/^tallaby-classic-hero-carousel@[0-9]+$/);
+    const content = (await home(w.a.a2)).draftContent as { sections: { id: string }[] };
+    expect(content.sections[0]!.id).toBe("tallaby-classic-hero");
     const pages = await db.select().from(s.storePages).where(eq(s.storePages.storeId, w.a.a2));
     expect(pages.map((p) => p.slug).sort()).toEqual(["about", "contact", "faq", "home", "privacy", "product", "terms"]);
     // The product page is seeded with kind product and stays out of the menu.

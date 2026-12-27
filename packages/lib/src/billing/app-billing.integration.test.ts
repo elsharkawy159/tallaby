@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { ORDER_EMAILS_APP } from "../order-messages/order-messages.lib";
 import type { AppPricing } from "./app-pricing.lib";
 import type { AppResolver, BillableApp } from "./app-billing.server";
 
@@ -17,6 +18,8 @@ const testApp = (key: string, pricing: AppPricing): BillableApp => ({ key, prici
 const ONE_TIME = testApp("qa_one_time", { model: "one_time", usdCents: 1500, piastres: 1500 });
 const MONTHLY = testApp("qa_monthly", { model: "monthly", usdCents: 500, piastres: 500 });
 const PER_ORDER = testApp("qa_per_order", { model: "per_order", usdCents: 25, piastres: 25 });
+/** The only per-order app an order email charges for (F-127). */
+const ORDER_EMAILS = testApp(ORDER_EMAILS_APP, { model: "per_order", usdCents: 25, piastres: 25 });
 const USAGE = testApp("qa_usage", { model: "usage", usdCents: 2, piastres: 2, unit: "action" });
 const FREE = testApp("qa_free", { model: "free" });
 const PRO_FREE: BillableApp = { ...testApp("qa_pro_free", { model: "monthly", usdCents: 100, piastres: 100 }), freeWithPro: true };
@@ -331,6 +334,8 @@ describe.skipIf(!TEST_DATABASE_URL)("store app billing (integration)", { timeout
     const { db, sql } = await load();
     const { chargeOrderNotification, decideEmail } = await import("../emails/email-policy.server");
     await setBalance("0.30");
+    expect(await install(ORDER_EMAILS)).toEqual({ success: true });
+    // Another per-order app is not billed by an email.
     expect(await install(PER_ORDER)).toEqual({ success: true });
 
     const orderId = randomUUID();

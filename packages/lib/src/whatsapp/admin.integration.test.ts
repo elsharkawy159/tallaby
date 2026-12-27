@@ -187,6 +187,7 @@ describe.skipIf(!TEST_DATABASE_URL)("admin whatsapp (integration)", { timeout: 6
         dedupeKey: `seller_store_offline:qa-${randomUUID()}`,
         kind: "template",
         templateName: "tallaby_seller_store_offline",
+        templateLanguage: "ar",
         payload: { params: { store_name: longStore } },
         sentAt: sql`now()`,
         deliveredAt: sql`now()`,
