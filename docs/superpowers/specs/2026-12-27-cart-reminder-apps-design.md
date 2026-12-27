@@ -43,15 +43,17 @@ link that opens someone else's session, name, phone or address.
 A lead gets reminder `n` on a channel when all of these hold:
 
 - the channel's Admin switch is on, the app is installed and the seller's settings row (or the defaults) allows it;
-- the lead is open, was active after the app was installed, and has fewer than `max_per_cart` reminders;
+- the lead is open, was active after the app was installed, and its cart has fewer than `max_per_cart` reminders;
+- it is the latest lead of its cart: a shopper who corrects their phone leaves two, and the wrong number gets nothing;
 - `due = max(lead.updated_at, last reminder on this channel) + delay` is between 24 hours ago and now;
 - the daily limit (Cairo day) and the overall limit have room (skipped and failed messages don't count);
 - the store is published, active and not offline for billing;
 - the customer isn't muted by the seller, hasn't opted out (WhatsApp) or unsubscribed (email);
 - WhatsApp: an Egyptian mobile, the reminder number is set and the template is approved;
-- the wallet can pay for this message and for WhatsApp messages still on their way.
+- the wallet can pay for this message and for the messages of both apps still on their way.
 
-WhatsApp checks the ones that can change again right before the message leaves.
+Both channels check the ones that can change again right before the message leaves, and drop one that waited more than
+24 hours. A reminder dropped then gives the cart its turn back.
 
 ## Calls made by the builder
 
@@ -64,6 +66,9 @@ WhatsApp checks the ones that can change again right before the message leaves.
   price and stock, after a click-free server action (not on GET). Lines with customer uploads or gifts are left out.
 - **Wallet can't pay:** same as the per-order apps: the bell notice, then three days before the app is removed.
 - **Data:** settings and sends are new tables (0221); a send outlives its lead because limits and results count it.
+- **Typed emails:** a guest's email is used for the order and the reminder only. It never goes into the ad audiences export.
+- **Full runs:** a run plans at most 200 reminders per channel. Stores that can't send (empty wallet, offline) are passed over, so they
+  never hold back the others.
 - **"Orders after a reminder"** counts leads that ordered after a reminder went out. It is a fact, not proof that the
   reminder caused the order, and the screen says so.
 

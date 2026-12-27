@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { listPendingCartReminderEmails, planCartReminders, recordCartReminderOrders } from "@workspace/lib/cart-reminders/run";
+import { dropLateCartReminderEmails, listPendingCartReminderEmails, planCartReminders, recordCartReminderOrders } from "@workspace/lib/cart-reminders/run";
 import { dispatchWhatsAppMessages } from "@workspace/lib/whatsapp/server";
 import { sendCartReminderEmail, type CartReminderEmailOutcome } from "../lib/emails/cart-reminder-email";
 
@@ -40,6 +40,7 @@ async function sendEmails(startedAt: number): Promise<Record<CartReminderEmailOu
 cartReminders.post("/run", async (c) => {
   const startedAt = Date.now();
   const orders = await recordCartReminderOrders();
+  await dropLateCartReminderEmails();
   const [whatsapp, email] = [await planCartReminders("whatsapp"), await planCartReminders("email")];
   const summary: Record<string, unknown> = { orders };
   if (whatsapp.status === "done") {

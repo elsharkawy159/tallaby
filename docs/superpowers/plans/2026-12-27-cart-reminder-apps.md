@@ -14,7 +14,7 @@
 - [x] **6. Storefront.** Cart link and restore, notice at checkout, guest email on the lead.
 - [x] **7. Dashboard.** One settings screen for both apps, with results.
 - [x] **8. Admin.** Cart reminders tab: switches, readiness, totals.
-- [ ] **9. Docs and review.** docs/whatsapp.md, apps-platform.md, email-inventory.md, ROADMAP.md, migrations log, rule 6; full checks; browser check; diff review.
+- [x] **9. Docs and review.** docs/whatsapp.md, apps-platform.md, email-inventory.md, ROADMAP.md, migrations log, rule 6; full checks; browser check; diff review.
 
 **Tests that matter most:** the same lead is never reminded twice for one attempt; no send after an order; delivered twice is charged once;
 a limit reached mid-run stops the run; STOP on the reminder number keeps order messages; a cart link of another store restores nothing.

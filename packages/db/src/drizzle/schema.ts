@@ -4090,6 +4090,7 @@ export const storeCheckoutLeads = pgTable("store_checkout_leads", {
 	index("store_checkout_leads_seller_open_idx").using("btree", table.sellerId, table.updatedAt.desc()).where(sql`order_id IS NULL`),
 	index("store_checkout_leads_store_open_idx").using("btree", table.storeId).where(sql`order_id IS NULL`),
 	index("store_checkout_leads_created_idx").using("btree", table.createdAt),
+	index("store_checkout_leads_cart_idx").using("btree", table.cartId).where(sql`cart_id IS NOT NULL`),
 	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "store_checkout_leads_store_id_fkey" }).onDelete("cascade"),
 	foreignKey({ columns: [table.sellerId], foreignColumns: [sellers.id], name: "store_checkout_leads_seller_id_fkey" }).onDelete("cascade"),
 	foreignKey({ columns: [table.userId], foreignColumns: [users.id], name: "store_checkout_leads_user_id_fkey" }).onDelete("set null"),

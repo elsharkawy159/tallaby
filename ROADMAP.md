@@ -3176,6 +3176,16 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-12-27 — F-158a–e Cart reminder apps on WhatsApp and by email (owner request; migration `0221`; not deployed)
+
+- **Two paid apps:** `cart_reminders_whatsapp` and `cart_reminders_email`, EGP 6 per message, no monthly fee. WhatsApp is charged when it is delivered, email when it is sent. Both are off in Admin, so sellers see "Coming soon".
+- **Seller settings:** after 1, 2, 3, 6, 12 or 24 hours, 1 to 3 times per cart, a daily limit (20) and an optional overall limit, each with the most it can cost; results of the last 30 days.
+- **Sending:** every 10 minutes, 10:00 to 21:00 Cairo time, from open checkout leads. WhatsApp uses a second number (`TWILIO_WHATSAPP_REMINDER_FROM`) and goes to Egyptian numbers only.
+- **Checkout:** two lines say a reminder may be sent, and a guest's typed email is kept on the lead. It is left out of the ad audiences export.
+- **Review:** one critical finding (a corrected phone got a second reminder for the same cart) and nine smaller ones, all fixed with tests. `docs/whatsapp.md` §12 has the operations and the go-live order.
+- **Not tested:** a real WhatsApp message or email. **Failing before this work:** the marketing changelog test (F-151 has no entry), and some database tests of orders, stores, billing and Admin WhatsApp, which fail the same way on `main` with the local test database.
+- **Left (owner, F-158f):** `0221` on production before the deploy, the second number, the template's approval, Meta's Egypt marketing rate, the two switches; then the docs page and the changelog entry.
+
 ### 2026-12-25 — F-142y Editor AI: short replies, and photos to tap instead of instructions (owner request; no migration; not deployed)
 
 - **Cause:** the model had no way to offer a photo, and a categories section shows the categories' own photos, which no op can change. So it explained the settings. The greeting came back because each reply went into the next message's history.

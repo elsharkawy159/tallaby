@@ -24,7 +24,7 @@ import { formatWhatsAppItems, resolveWhatsAppLocale } from "../whatsapp/order-me
 import { SELLER_STORE_OFFLINE_TIME_ZONE as CAIRO, isSellerOfflineTemplateReady } from "../whatsapp/seller-offline.lib";
 import { getWhatsAppSettings } from "../whatsapp/settings.server";
 import { WHATSAPP_TEMPLATES, sanitizeTemplateParam } from "../whatsapp/templates.lib";
-import { CART_REMINDER_UNCHARGED_DAYS, liveStoreSql, mayRemindSql } from "./cart-reminders-send.server";
+import { CART_REMINDER_UNCHARGED_DAYS, latestLeadOfCartSql, liveStoreSql, mayRemindSql, recipientSql } from "./cart-reminders-send.server";
 import {
   CART_REMINDER_APPS,
   CART_REMINDER_MAX_LATE_HOURS,
@@ -94,11 +94,15 @@ type DueLead = {
   items: unknown;
 };
 
-/** Who a lead's reminder goes to: the phone in WhatsApp's form, or the email. */
-const recipientSql = (channel: CartReminderChannel) => (channel === "whatsapp" ? sql`('20' || substr(l.phone, 2))` : sql`lower(l.email)`);
+/** How often a run looks again after a full page of due leads. */
+const MAX_PAGES = 20;
 
-/** Every lead due a reminder now, longest waiting first: at most the store's room left today, and `limit` in all. */
-export async function loadDueCartReminders(channel: CartReminderChannel, limit: number): Promise<DueLead[]> {
+/**
+ * Every lead due a reminder now, longest waiting first: at most the store's room
+ * left today, and `limit` in all. `seen` stores are left out.
+ */
+async function loadDueCartReminders(channel: CartReminderChannel, limit: number, seen: readonly string[]): Promise<DueLead[]> {
+  const unseen = seen.length > 0 ? sql`AND i.store_id NOT IN (${sql.join(seen.map((id) => sql`${id}::uuid`), sql`, `)})` : sql``;
   const rows = rowsOf(
     await db.execute(sql`
       WITH apps AS (
@@ -111,7 +115,7 @@ export async function loadDueCartReminders(channel: CartReminderChannel, limit: 
           JOIN stores st ON st.id = i.store_id AND st.seller_id = i.seller_id AND ${liveStoreSql}
           LEFT JOIN store_cart_reminder_settings cs
             ON cs.store_id = i.store_id AND cs.seller_id = i.seller_id AND cs.channel = ${channel}
-         WHERE i.app_key = ${CART_REMINDER_APPS[channel]} AND i.uninstalled_at IS NULL
+         WHERE i.app_key = ${CART_REMINDER_APPS[channel]} AND i.uninstalled_at IS NULL ${unseen}
       ), counted AS (
         SELECT a.*, c.today, c.total
           FROM apps a
@@ -125,12 +129,14 @@ export async function loadDueCartReminders(channel: CartReminderChannel, limit: 
       SELECT a.store_id, a.seller_id, a.store_name, a.default_locale, x.*
         FROM counted a
         CROSS JOIN LATERAL (
-          SELECT l.id AS lead_id, l.full_name, l.items, n.attempts, d.due, ${recipientSql(channel)} AS recipient
+          SELECT l.id AS lead_id, l.full_name, l.items, n.lead_attempts, d.due, ${recipientSql(channel)} AS recipient
             FROM store_checkout_leads l
             CROSS JOIN LATERAL (
-              SELECT count(*)::int AS attempts, max(s.created_at) AS last_at
+              -- The limit is per cart, also when the shopper changed their phone; attempts are numbered per lead.
+              SELECT count(*)::int AS attempts, count(*) FILTER (WHERE s.lead_id = l.id)::int AS lead_attempts, max(s.created_at) AS last_at
                 FROM store_cart_reminder_sends s
-               WHERE s.lead_id = l.id AND s.channel = ${channel}
+               WHERE s.channel = ${channel}
+                 AND s.lead_id IN (SELECT l.id UNION ALL SELECT c.id FROM store_checkout_leads c WHERE c.cart_id = l.cart_id AND c.store_id = l.store_id)
             ) n
             CROSS JOIN LATERAL (
               SELECT greatest(l.updated_at, n.last_at) + make_interval(hours => a.delay_hours) AS due
@@ -140,6 +146,7 @@ export async function loadDueCartReminders(channel: CartReminderChannel, limit: 
              AND l.updated_at >= a.installed_at
              AND n.attempts < a.max_per_cart
              AND d.due <= now() AND d.due > now() - make_interval(hours => ${CART_REMINDER_MAX_LATE_HOURS}::int)
+             AND ${latestLeadOfCartSql}
              AND ${mayRemindSql(channel)}
              AND (SELECT count(*)
                     FROM store_cart_reminder_sends s
@@ -160,7 +167,7 @@ export async function loadDueCartReminders(channel: CartReminderChannel, limit: 
     sellerId: String(row.seller_id),
     storeName: String(row.store_name ?? ""),
     locale: resolveWhatsAppLocale(null, row.default_locale),
-    attempt: Number(row.attempts) + 1,
+    attempt: Number(row.lead_attempts) + 1,
     recipient: String(row.recipient),
     fullName: String(row.full_name ?? ""),
     items: row.items,
@@ -189,15 +196,16 @@ async function storeRoom(tx: Tx, channel: CartReminderChannel, store: { storeId:
       SELECT coalesce(max(cs.daily_limit), ${DEFAULTS.dailyLimit}::int) AS daily_limit, max(cs.total_limit) AS total_limit,
              c.today, c.total, c.uncharged
         FROM (
-          SELECT count(*) FILTER (WHERE ${countedReminderSql} AND s.created_at >= ${cairoToday})::int AS today,
-                 count(*) FILTER (WHERE ${countedReminderSql})::int AS total,
+          SELECT count(*) FILTER (WHERE s.channel = ${channel} AND ${countedReminderSql} AND s.created_at >= ${cairoToday})::int AS today,
+                 count(*) FILTER (WHERE s.channel = ${channel} AND ${countedReminderSql})::int AS total,
+                 -- Of both apps: they share the wallet and the price.
                  count(*) FILTER (WHERE s.created_at > now() - make_interval(days => ${CART_REMINDER_UNCHARGED_DAYS}::int)
                                     AND coalesce(m.status, s.status) IN ('queued', 'sending', 'sent', 'unknown', 'pending')
                                     -- A sent email is already charged; a sent WhatsApp message is not until it arrives.
                                     AND NOT (s.channel = 'email' AND s.status = 'sent'))::int AS uncharged
             FROM store_cart_reminder_sends s
             LEFT JOIN whatsapp_messages m ON m.id = s.message_id
-           WHERE s.store_id = ${store.storeId}::uuid AND s.channel = ${channel}
+           WHERE s.store_id = ${store.storeId}::uuid
         ) c
         LEFT JOIN store_cart_reminder_settings cs
           ON cs.store_id = ${store.storeId}::uuid AND cs.seller_id = ${store.sellerId}::uuid AND cs.channel = ${channel}
@@ -213,13 +221,13 @@ async function storeRoom(tx: Tx, channel: CartReminderChannel, store: { storeId:
   });
 }
 
-/** Plans one store's due reminders. Returns what to send: message ids for WhatsApp, reminder ids for email. */
-async function planStore(channel: CartReminderChannel, leads: DueLead[], now: Date): Promise<string[]> {
+/** Plans one store's due reminders, at most `limit`. Returns what to send: message ids for WhatsApp, reminder ids for email. */
+async function planStore(channel: CartReminderChannel, leads: DueLead[], limit: number, now: Date): Promise<string[]> {
   const { storeId, sellerId } = leads[0]!;
   return db.transaction(async (tx) => {
-    const room = await storeRoom(tx, channel, { storeId, sellerId }, now);
+    const room = Math.min((await storeRoom(tx, channel, { storeId, sellerId }, now)) ?? 0, limit);
     const ids: string[] = [];
-    if (!room) return ids;
+    if (room <= 0) return ids;
     const reminded = new Set<string>();
     for (const lead of leads) {
       if (ids.length >= room) break;
@@ -288,29 +296,38 @@ export async function planCartReminders(channel: CartReminderChannel, { now = ne
       locales = readiness.locales;
     }
 
-    const due = (await loadDueCartReminders(channel, CART_REMINDER_RUN_LIMIT)).filter((lead) => locales?.has(lead.locale) ?? true);
-    const byStore = new Map<string, DueLead[]>();
-    for (const lead of due) byStore.set(lead.storeId, [...(byStore.get(lead.storeId) ?? []), lead]);
-
-    const result = { status: "done" as const, due: due.length, planned: 0, stores: 0, offline: 0, failed: 0, ids: [] as string[] };
+    const result = { status: "done" as const, due: 0, planned: 0, stores: 0, offline: 0, failed: 0, ids: [] as string[] };
     const offline = new Map<string, boolean>();
-    for (const leads of byStore.values()) {
-      const { sellerId } = leads[0]!;
-      try {
-        // A store that is offline for billing shows no cart to come back to.
-        if (!offline.has(sellerId)) offline.set(sellerId, (await readOrderLockStrict(sellerId)).storeOffline);
-        if (offline.get(sellerId)) {
-          result.offline += 1;
-          continue;
+    const seen = new Set<string>();
+    // A store that can't send (empty wallet, offline, no approved template) must not hold back the
+    // others, so after a full page the run looks again without the stores it has been through.
+    for (let page = 0; page < MAX_PAGES && result.ids.length < CART_REMINDER_RUN_LIMIT; page++) {
+      const due = await loadDueCartReminders(channel, CART_REMINDER_RUN_LIMIT, [...seen]);
+      const byStore = new Map<string, DueLead[]>();
+      for (const lead of due) byStore.set(lead.storeId, [...(byStore.get(lead.storeId) ?? []), lead]);
+      for (const [storeId, leads] of byStore) {
+        seen.add(storeId);
+        // One store has one language, so all its leads have an approved template or none has.
+        const { sellerId, locale } = leads[0]!;
+        if (locales && !locales.has(locale)) continue;
+        result.due += leads.length;
+        try {
+          // A store that is offline for billing shows no cart to come back to.
+          if (!offline.has(sellerId)) offline.set(sellerId, (await readOrderLockStrict(sellerId)).storeOffline);
+          if (offline.get(sellerId)) {
+            result.offline += 1;
+            continue;
+          }
+          const ids = await planStore(channel, leads, CART_REMINDER_RUN_LIMIT - result.ids.length, now);
+          if (ids.length > 0) result.stores += 1;
+          result.ids.push(...ids);
+        } catch (error) {
+          if (isMigrationMissing(error)) return { status: "migration_missing" };
+          result.failed += 1;
+          console.error("[cart-reminders] store failed", storeId, (error as Error)?.name);
         }
-        const ids = await planStore(channel, leads, now);
-        if (ids.length > 0) result.stores += 1;
-        result.ids.push(...ids);
-      } catch (error) {
-        if (isMigrationMissing(error)) return { status: "migration_missing" };
-        result.failed += 1;
-        console.error("[cart-reminders] store failed", leads[0]!.storeId, (error as Error)?.name);
       }
+      if (due.length < CART_REMINDER_RUN_LIMIT) break;
     }
     result.planned = result.ids.length;
     return result;
@@ -332,6 +349,24 @@ export async function listPendingCartReminderEmails(limit: number = CART_REMINDE
     `),
   );
   return rows.map((row) => String(row.id));
+}
+
+/** Gives up on emails that waited a day (a long stop, or the app switched off): `listPendingCartReminderEmails` no longer takes them. */
+export async function dropLateCartReminderEmails(): Promise<number> {
+  try {
+    const rows = rowsOf(
+      await db.execute(sql`
+        UPDATE store_cart_reminder_sends SET status = 'failed'
+         WHERE channel = 'email' AND status = 'pending'
+           AND created_at <= now() - make_interval(hours => ${CART_REMINDER_MAX_LATE_HOURS}::int)
+        RETURNING id
+      `),
+    );
+    return rows.length;
+  } catch (error) {
+    if (!isMigrationMissing(error)) console.error("[cart-reminders] late emails failed", (error as Error)?.name);
+    return 0;
+  }
 }
 
 /**

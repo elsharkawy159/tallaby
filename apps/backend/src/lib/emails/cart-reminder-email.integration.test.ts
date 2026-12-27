@@ -105,13 +105,28 @@ describe.skipIf(!TEST_DATABASE_URL)("cart reminder email (integration)", { timeo
   });
 
   it("finishes a send whose process stopped before the charge, without a second email", async () => {
-    const { mail, sql } = await load();
+    const { mail, campaigns, sql } = await load();
     await lead("back@example.com");
     const [id] = await plan();
     await rows(sql`INSERT INTO email_deliveries (email_type, reference_id, recipient, status, metadata) VALUES ('cart_reminder', ${id}, 'back@example.com', 'sent', ${JSON.stringify({ storeId })}::jsonb)`);
+    // Unsubscribing in between changes nothing: that email did go out.
+    await campaigns.unsubscribeByEmailToken(String((await send(id!)).unsubscribe_token));
     expect(await mail.sendCartReminderEmail(id!)).toBe("sent");
+    expect((await send(id!)).status).toBe("sent");
     expect(sendEmail).not.toHaveBeenCalled();
     expect(await wallet()).toBe(94);
+  });
+
+  it("an email that couldn't be paid gives the cart its turn back", async () => {
+    const { mail, sql } = await load();
+    await lead("later@example.com");
+    const [id] = await plan();
+    await rows(sql`UPDATE seller_wallet SET balance = 0 WHERE seller_id = ${sellerId}`);
+    expect(await mail.sendCartReminderEmail(id!)).toBe("skipped");
+    await rows(sql`UPDATE seller_wallet SET balance = 100 WHERE seller_id = ${sellerId}`);
+    const [again] = await plan();
+    expect(await mail.sendCartReminderEmail(again!)).toBe("sent");
+    expect(sendEmail).toHaveBeenCalledTimes(1);
   });
 
   it("tries a failed send again for an hour, then gives up, and charges nothing", async () => {
@@ -132,8 +147,8 @@ describe.skipIf(!TEST_DATABASE_URL)("cart reminder email (integration)", { timeo
     await lead("gone@example.com");
     const [id] = await plan();
     expect(await campaigns.unsubscribeByEmailToken(String((await send(id!)).unsubscribe_token))).toEqual({ storeName: "Rose Shop" });
-    expect((await send(id!)).status).toBe("skipped");
     expect(await mail.sendCartReminderEmail(id!)).toBe("skipped");
+    expect((await send(id!)).status).toBe("skipped");
     await rows(sql`DELETE FROM store_cart_reminder_sends WHERE store_id = ${storeId}`);
     expect(await plan()).toEqual([]);
     expect(sendEmail).not.toHaveBeenCalled();

@@ -15,6 +15,7 @@ import { chargeAppUsage, lockAppUsageRoom, type AppUsageResult } from "../billin
 import { isSwitchOn } from "../stores/platform-switches.server";
 import {
   CART_REMINDER_APPS,
+  CART_REMINDER_MAX_LATE_HOURS,
   cartReminderSendIdOf,
   isWithinCartReminderHours,
   type CartReminderChannel,
@@ -27,6 +28,19 @@ export const CART_REMINDER_UNCHARGED_DAYS = 3;
 
 /** A store that sells: `st` is `stores`. */
 export const liveStoreSql = sql`st.deleted_at IS NULL AND st.status = 'active' AND st.site_status = 'published'`;
+
+/** Who a lead's reminder goes to: the phone in WhatsApp's form, or the email. `l` is `store_checkout_leads`. */
+export const recipientSql = (channel: CartReminderChannel): SQL => (channel === "whatsapp" ? sql`('20' || substr(l.phone, 2))` : sql`lower(l.email)`);
+
+/**
+ * The checkout the cart went on with. A shopper who corrects their phone leaves
+ * a second lead for the same cart: only the latest is reminded, never the wrong
+ * number.
+ */
+export const latestLeadOfCartSql = sql`
+  NOT EXISTS (SELECT 1 FROM store_checkout_leads nl
+               WHERE nl.cart_id = l.cart_id AND nl.store_id = l.store_id AND nl.id <> l.id
+                 AND (nl.updated_at, nl.id) > (l.updated_at, l.id))`;
 
 /**
  * Whether this shopper may be reminded on the channel; `l` is
@@ -49,26 +63,26 @@ export function mayRemindSql(channel: CartReminderChannel): SQL {
   }
   return sql`l.email IS NOT NULL AND position('@' IN l.email) > 1 AND ${notStopped}
     AND NOT EXISTS (SELECT 1 FROM store_email_unsubscribes eu WHERE eu.store_id = l.store_id AND eu.email = lower(l.email))
-    AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = l.user_id AND u.receive_marketing_emails = false)`;
+    -- By address too: someone who opted out in their account may check out as a guest.
+    AND NOT EXISTS (SELECT 1 FROM users u WHERE (u.id = l.user_id OR u.email = lower(l.email)) AND u.receive_marketing_emails = false)`;
 }
 
 export type CartReminderRef = { sendId: string; sellerId: string; storeId: string; channel: CartReminderChannel };
 
 /**
- * Reminders of this store not charged yet that go out before this one, so ten
- * messages sent at once never spend the same last pounds. WhatsApp ones are
- * uncharged until delivered.
+ * Reminders of this store not charged yet that go out before this one, so
+ * messages sent at once never spend the same last pounds. Both apps count: they
+ * share the wallet and the price. WhatsApp ones are uncharged until delivered.
  */
 function ahead({ sendId, storeId, channel }: CartReminderRef): SQL {
-  return channel === "email"
-    ? sql`SELECT count(*)::int AS n FROM store_cart_reminder_sends s
-           WHERE s.store_id = ${storeId}::uuid AND s.channel = 'email' AND s.status = 'pending' AND s.id < ${sendId}::uuid`
-    : sql`SELECT count(*)::int AS n
-            FROM store_cart_reminder_sends s
-            JOIN whatsapp_messages m ON m.id = s.message_id
-           WHERE s.store_id = ${storeId}::uuid AND s.channel = 'whatsapp'
-             AND s.created_at > now() - make_interval(days => ${CART_REMINDER_UNCHARGED_DAYS}::int)
-             AND (m.status IN ('sent', 'unknown') OR (m.status = 'sending' AND s.id < ${sendId}::uuid))`;
+  return sql`
+    SELECT count(*)::int AS n
+      FROM store_cart_reminder_sends s
+      LEFT JOIN whatsapp_messages m ON m.id = s.message_id
+     WHERE s.store_id = ${storeId}::uuid
+       AND s.created_at > now() - make_interval(days => ${CART_REMINDER_UNCHARGED_DAYS}::int)
+       AND (m.status IN ('sent', 'unknown')
+            OR (coalesce(m.status, s.status) IN ('sending', 'pending') AND (s.channel <> ${channel} OR s.id < ${sendId}::uuid)))`;
 }
 
 /** The reason not to send this reminder any more, or null to send it. */
@@ -78,7 +92,9 @@ export async function cartReminderSkip(ref: CartReminderRef, now: Date = new Dat
   if (!isWithinCartReminderHours(now)) return "outside_hours";
   const [row] = rowsOf(
     await db.execute(sql`
-      SELECT (l.id IS NOT NULL AND l.order_id IS NULL) AS open,
+      SELECT (l.id IS NOT NULL AND l.order_id IS NULL AND ${latestLeadOfCartSql}) AS open,
+             s.created_at > now() - make_interval(hours => ${CART_REMINDER_MAX_LATE_HOURS}::int) AS fresh,
+             coalesce(s.recipient = ${recipientSql(ref.channel)}, false) AS same_contact,
              (${liveStoreSql}) AS live,
              coalesce(${mayRemindSql(ref.channel)}, false) AS allowed
         FROM store_cart_reminder_sends s
@@ -90,6 +106,8 @@ export async function cartReminderSkip(ref: CartReminderRef, now: Date = new Dat
   );
   if (!row) return "not_found";
   if (row.open !== true) return "cart_closed";
+  if (row.fresh !== true) return "too_late";
+  if (row.same_contact !== true) return "contact_changed";
   if (row.live !== true) return "store_offline";
   if (row.allowed !== true) return "opted_out";
   // Last, so only a message that would really go out asks the wallet.
@@ -103,12 +121,23 @@ export async function cartReminderSkip(ref: CartReminderRef, now: Date = new Dat
   return room > 0 ? null : "insufficient_balance";
 }
 
+/**
+ * `cartReminderSkip`, for a send that then stops: a reminder that never leaves
+ * gives the cart its turn back. The run asks the same questions, so it plans the
+ * cart again only once the reason is gone.
+ */
+export async function gateCartReminder(ref: CartReminderRef): Promise<string | null> {
+  const reason = await cartReminderSkip(ref);
+  if (reason) await db.execute(sql`UPDATE store_cart_reminder_sends SET lead_id = NULL WHERE id = ${ref.sendId}::uuid`);
+  return reason;
+}
+
 /** The dispatcher's gate for a queued WhatsApp reminder. */
 export async function cartReminderMessageSkip(row: { id: string; seller_id: string | null; store_id: string | null }): Promise<string | null> {
   if (!row.seller_id || !row.store_id) return "no_store";
   const [send] = rowsOf(await db.execute(sql`SELECT id FROM store_cart_reminder_sends WHERE message_id = ${row.id}::uuid`));
   if (!send) return "not_found";
-  return cartReminderSkip({ sendId: String(send.id), sellerId: row.seller_id, storeId: row.store_id, channel: "whatsapp" });
+  return gateCartReminder({ sendId: String(send.id), sellerId: row.seller_id, storeId: row.store_id, channel: "whatsapp" });
 }
 
 /** Charges one reminder that went out. An app removed in the meantime still pays for it; a wallet that can't pay is forgiven. */

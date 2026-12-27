@@ -31,6 +31,7 @@ describe.skipIf(!TEST_DATABASE_URL)("cart reminders (integration)", { timeout: 6
   const users: string[] = [sellerId, otherSellerId];
   const savedEnv: Record<string, string | undefined> = {};
   let storeId = "";
+  let otherStoreId = "";
   let sent: URLSearchParams[] = [];
   let sid = 0;
   let spentBefore = 0;
@@ -74,17 +75,20 @@ describe.skipIf(!TEST_DATABASE_URL)("cart reminders (integration)", { timeout: 6
 
   const newPhone = () => `010${randomInt(10_000_000, 99_999_999)}`;
 
-  /** An open lead whose shopper last touched checkout `hoursAgo` hours ago. */
-  async function lead(input: { hoursAgo?: number; phone?: string; email?: string | null } = {}) {
+  /** An open lead whose shopper last touched checkout `hoursAgo` hours ago; `cartId` for a second one of the same cart. */
+  async function lead(input: { hoursAgo?: number; phone?: string; email?: string | null; cartId?: string; store?: { id: string; sellerId: string } } = {}) {
     const { sql } = await load();
     const customer = randomUUID();
     users.push(customer);
     await user(customer, true);
     const phone = input.phone ?? newPhone();
-    const [cart] = await rows(sql`INSERT INTO carts (user_id, store_id, status) VALUES (${customer}, ${storeId}, 'active') RETURNING id`);
+    const store = input.store ?? { id: storeId, sellerId };
+    const [cart] = input.cartId
+      ? [{ id: input.cartId }]
+      : await rows(sql`INSERT INTO carts (user_id, store_id, status) VALUES (${customer}, ${store.id}, 'active') RETURNING id`);
     const [row] = await rows(sql`
       INSERT INTO store_checkout_leads (store_id, seller_id, user_id, cart_id, full_name, phone, email, items, subtotal, created_at, updated_at)
-      VALUES (${storeId}, ${sellerId}, ${customer}, ${String(cart!.id)}, 'Mona Ali', ${phone}, ${input.email ?? null},
+      VALUES (${store.id}, ${store.sellerId}, ${customer}, ${String(cart!.id)}, 'Mona Ali', ${phone}, ${input.email ?? null},
               ${JSON.stringify([{ productId: randomUUID(), title: "Lamp", quantity: 2, price: "50.00", image: null }])}::jsonb, 100,
               now() - make_interval(mins => ${Math.round((input.hoursAgo ?? 4) * 60)}::int), now() - make_interval(mins => ${Math.round((input.hoursAgo ?? 4) * 60)}::int))
       RETURNING id`);
@@ -105,11 +109,11 @@ describe.skipIf(!TEST_DATABASE_URL)("cart reminders (integration)", { timeout: 6
     await rows(sql`INSERT INTO platform_switches (key, enabled) VALUES (${key}, ${on}) ON CONFLICT (key) DO UPDATE SET enabled = ${on}`);
   };
   /** Installs the channel's app five days ago, so the test's leads came after it. */
-  const install = async (channel: "whatsapp" | "email") => {
+  const install = async (channel: "whatsapp" | "email", store = { id: storeId, sellerId }) => {
     const { lib, sql } = await load();
     await rows(sql`
       INSERT INTO store_app_installs (seller_id, store_id, app_key, pricing_model, price_usd_cents, price_piastres, usage_unit, installed_at)
-      VALUES (${sellerId}, ${storeId}, ${lib.CART_REMINDER_APPS[channel]}, 'usage', 12, 600, 'message', now() - interval '5 days')`);
+      VALUES (${store.sellerId}, ${store.id}, ${lib.CART_REMINDER_APPS[channel]}, 'usage', 12, 600, 'message', now() - interval '5 days')`);
   };
   const settings = async (channel: "whatsapp" | "email", change: Record<string, unknown>) => {
     const { server, lib } = await load();
@@ -143,7 +147,7 @@ describe.skipIf(!TEST_DATABASE_URL)("cart reminders (integration)", { timeout: 6
     );
     const { sql } = await load();
     storeId = await seller(sellerId);
-    await seller(otherSellerId);
+    otherStoreId = await seller(otherSellerId);
     await rows(sql`INSERT INTO whatsapp_settings (id, enabled, provider, meta_rate_micros) VALUES (1, true, 'twilio', '{"utility": 3600, "marketing": 64400}'::jsonb)
       ON CONFLICT (id) DO UPDATE SET enabled = true, provider = 'twilio', meta_rate_micros = '{"utility": 3600, "marketing": 64400}'::jsonb`);
     for (const language of ["ar", "en"]) {
@@ -284,6 +288,102 @@ describe.skipIf(!TEST_DATABASE_URL)("cart reminders (integration)", { timeout: 6
     expect(new Set(results.flatMap((r) => r.ids)).size).toBe(5);
   });
 
+  it("reminds the corrected number only, and counts the reminders of the cart, not of the number", async () => {
+    const { wa } = await load();
+    await install("whatsapp");
+    await install("email");
+    const wrong = await lead({ hoursAgo: 6, email: "mona@example.com" });
+    const { ids } = await plan();
+    expect(ids).toHaveLength(1);
+    // The shopper corrects the number while the first message waits: it never reaches the wrong person.
+    const right = await lead({ hoursAgo: 5, email: "mona@example.com", cartId: wrong.cartId });
+    expect(await wa.dispatchWhatsAppMessages({ ids })).toMatchObject({ skipped: 1, sent: 0 });
+    expect((await message(ids[0]!)).error_title).toBe("cart_closed");
+    const next = await plan();
+    expect(next.planned).toBe(1);
+    expect((await sends(right.id))[0]).toMatchObject({ message_id: next.ids[0], recipient: right.wa });
+    expect(await wa.dispatchWhatsAppMessages({ ids: next.ids })).toMatchObject({ sent: 1 });
+    // One reminder per cart, so a third number of the same cart gets none.
+    await lead({ hoursAgo: 4, email: "mona@example.com", cartId: wrong.cartId });
+    expect((await plan()).planned).toBe(0);
+    expect((await plan("email")).planned).toBe(1);
+    expect((await plan("email")).planned).toBe(0);
+  });
+
+  it("a store that can't pay never holds back the others", async () => {
+    const { sql, run, lib } = await load();
+    const broke = { id: otherStoreId, sellerId: otherSellerId };
+    await install("whatsapp", broke);
+    await rows(sql`INSERT INTO store_cart_reminder_settings (store_id, seller_id, channel, daily_limit) VALUES (${broke.id}, ${broke.sellerId}, 'whatsapp', 500)`);
+    const customer = randomUUID();
+    users.push(customer);
+    await user(customer, true);
+    // More than one run takes, all waiting longer than the paying store's cart.
+    await rows(sql`
+      INSERT INTO store_checkout_leads (store_id, seller_id, user_id, full_name, phone, items, subtotal, created_at, updated_at)
+      SELECT ${broke.id}, ${broke.sellerId}, ${customer}, 'Waiting', '011' || lpad(n::text, 8, '0'), '[]'::jsonb, 1, now() - interval '10 hours', now() - interval '10 hours'
+        FROM generate_series(1, ${lib.CART_REMINDER_RUN_LIMIT + 5}::int) n`);
+    await install("whatsapp");
+    const due = await lead();
+    const result = await run.planCartReminders("whatsapp", { now: new Date(NOON) });
+    expect(result).toMatchObject({ status: "done", planned: 1, stores: 1 });
+    expect(await sends(due.id)).toHaveLength(1);
+  });
+
+  it("the two apps never plan or send on the same last pounds", async () => {
+    const { wa, send, sql } = await load();
+    await install("whatsapp");
+    await install("email");
+    await setWallet("6.00");
+    const due = await lead({ email: "last@example.com" });
+    const { ids } = await plan();
+    expect(ids).toHaveLength(1);
+    expect((await plan("email")).planned).toBe(0);
+    // Planned with money for both, then only one can be paid: the message on its way comes first.
+    await setWallet("12.00");
+    const [email] = (await plan("email")).ids;
+    await wa.dispatchWhatsAppMessages({ ids });
+    await setWallet("6.00");
+    const ref = { sendId: email!, sellerId, storeId, channel: "email" as const };
+    expect(await send.cartReminderSkip(ref)).toBe("insufficient_balance");
+    await status(ids[0]!, "delivered");
+    expect(await wallet()).toBe(0);
+    expect(await rows(sql`SELECT 1 FROM store_cart_reminder_sends WHERE lead_id = ${due.id}::uuid`)).toHaveLength(2);
+  });
+
+  it("a reminder held back by the hour or the wallet doesn't use up the cart's turn, and an old one never goes out", async () => {
+    const { sql, wa } = await load();
+    await install("whatsapp");
+    await lead();
+    const night = await plan();
+    vi.setSystemTime(new Date("2026-12-27T20:00:00Z"));
+    expect(await wa.dispatchWhatsAppMessages({ ids: night.ids })).toMatchObject({ skipped: 1 });
+    expect((await message(night.ids[0]!)).error_title).toBe("outside_hours");
+    vi.setSystemTime(new Date(NOON));
+    const morning = await plan();
+    expect(morning.planned).toBe(1);
+    await setWallet("0.00");
+    expect(await wa.dispatchWhatsAppMessages({ ids: morning.ids })).toMatchObject({ skipped: 1 });
+    await setWallet("100.00");
+    const paid = await plan();
+    expect(paid.planned).toBe(1);
+    await rows(sql`UPDATE store_cart_reminder_sends SET created_at = now() - interval '25 hours' WHERE message_id = ${paid.ids[0]}::uuid`);
+    expect(await wa.dispatchWhatsAppMessages({ ids: paid.ids })).toMatchObject({ skipped: 1, sent: 0 });
+    expect((await message(paid.ids[0]!)).error_title).toBe("too_late");
+  });
+
+  it("drops emails that waited a day, and one whose address changed", async () => {
+    const { sql, run, send } = await load();
+    await install("email");
+    const due = await lead({ email: "mona@exampel.com" });
+    const [id] = (await plan("email")).ids;
+    await rows(sql`UPDATE store_checkout_leads SET email = 'mona@example.com' WHERE id = ${due.id}::uuid`);
+    expect(await send.cartReminderSkip({ sendId: id!, sellerId, storeId, channel: "email" })).toBe("contact_changed");
+    await rows(sql`UPDATE store_cart_reminder_sends SET created_at = now() - interval '25 hours' WHERE id = ${id}::uuid`);
+    expect(await run.dropLateCartReminderEmails()).toBeGreaterThanOrEqual(1);
+    expect((await sends(due.id))[0]!.status).toBe("failed");
+  });
+
   it("doesn't send when the wallet was spent in the meantime", async () => {
     const { wa } = await load();
     await install("whatsapp");
@@ -369,14 +469,15 @@ describe.skipIf(!TEST_DATABASE_URL)("cart reminders (integration)", { timeout: 6
     await rows(sql`UPDATE stores SET site_status = 'unpublished' WHERE id = ${storeId}`);
     expect(await send.cartReminderSkip(ref)).toBe("store_offline");
     await rows(sql`UPDATE stores SET site_status = 'published' WHERE id = ${storeId}`);
+    await rows(sql`UPDATE store_app_installs SET uninstalled_at = now() WHERE store_id = ${storeId}`);
+    expect(await send.cartReminderSkip(ref)).toBe("app_removed");
+    expect((await plan()).due).toBe(0);
+    await rows(sql`UPDATE store_app_installs SET uninstalled_at = NULL WHERE store_id = ${storeId}`);
     await setSwitch("cart_reminders_whatsapp", false);
     expect(await run.planCartReminders("whatsapp", { now: new Date(NOON) })).toEqual({ status: "switched_off" });
     expect(await wa.dispatchWhatsAppMessages({ ids })).toMatchObject({ skipped: 1, sent: 0 });
     expect((await message(ids[0]!)).error_title).toBe("switched_off");
     await setSwitch("cart_reminders_whatsapp", true);
-    await rows(sql`UPDATE store_app_installs SET uninstalled_at = now() WHERE store_id = ${storeId}`);
-    expect(await send.cartReminderSkip(ref)).toBe("app_removed");
-    expect((await plan()).due).toBe(0);
   });
 
   it("needs the reminder number, and never falls back to the main one", async () => {
@@ -397,6 +498,12 @@ describe.skipIf(!TEST_DATABASE_URL)("cart reminders (integration)", { timeout: 6
   it("plans emails apart from WhatsApp, one per address, and skips who unsubscribed", async () => {
     const { sql, run } = await load();
     await install("email");
+    // Turned marketing emails off in their account, and now checks out as a guest.
+    const account = randomUUID();
+    users.push(account);
+    const accountEmail = await user(account, false);
+    await rows(sql`UPDATE users SET receive_marketing_emails = false WHERE id = ${account}`);
+    await lead({ email: accountEmail });
     await lead({ email: "Mona@Example.com" });
     await lead({ email: "mona@example.com" });
     await lead({ email: "gone@example.com" });
@@ -410,6 +517,27 @@ describe.skipIf(!TEST_DATABASE_URL)("cart reminders (integration)", { timeout: 6
     expect(all[0]).toMatchObject({ id: ids[0], recipient: "mona@example.com", status: "pending", message_id: null });
     expect(String(all[0]!.unsubscribe_token)).toHaveLength(48);
     expect(await run.listPendingCartReminderEmails()).toContain(ids[0]);
+  });
+
+  it("keeps reminders out of the order messages app, and typed emails out of the ad audiences", async () => {
+    const { getStoreWhatsAppOverview, listStoreWhatsAppMessages } = await import("../whatsapp/store.server");
+    const { loadStoreAudience } = await import("../audiences/audiences.server");
+    const { sql, wa } = await load();
+    await install("whatsapp");
+    const guest = await lead({ email: "typed@example.com" });
+    const { ids } = await plan();
+    await wa.dispatchWhatsAppMessages({ ids });
+    await status(ids[0]!, "delivered");
+    expect((await getStoreWhatsAppOverview(sellerId, storeId)).stats).toMatchObject({ sent: 0, delivered: 0, chargedMessages: 0 });
+    expect((await listStoreWhatsAppMessages(sellerId, storeId)).total).toBe(0);
+
+    const account = await lead();
+    await rows(sql`UPDATE users SET is_guest = false WHERE id = ${account.customer}`);
+    await rows(sql`UPDATE store_checkout_leads l SET email = u.email FROM users u WHERE u.id = l.user_id AND l.id = ${account.id}::uuid`);
+    const audience = JSON.stringify(await loadStoreAudience(sellerId, storeId, "leads"));
+    expect(audience).toContain(`cr-${account.customer.slice(0, 8)}@example.test`);
+    expect(audience).toContain(guest.wa.slice(2));
+    expect(audience).not.toContain("typed@example.com");
   });
 
   it("keeps each seller's settings and results to themselves", async () => {

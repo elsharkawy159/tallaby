@@ -17,6 +17,8 @@
 --      number stops reminders only, never order messages.
 --   5. store_app_installs.usage_unit takes 'message': these are the first apps
 --      sold by use, "EGP 6 per message".
+--   6. store_checkout_leads: an index on the cart. One cart can have two leads
+--      (a corrected phone), and only its latest is reminded.
 --
 -- Server-only (RLS on, no policies). Additive and idempotent, no row changes.
 -- Apply BEFORE deploying the code that ships with it: Drizzle selects every
@@ -28,8 +30,12 @@
 --   DROP TABLE IF EXISTS public.store_cart_reminder_sends;
 --   DROP TABLE IF EXISTS public.store_cart_reminder_settings;
 --   ALTER TABLE public.whatsapp_contacts DROP COLUMN IF EXISTS marketing_opted_out_at;
+--   DROP INDEX IF EXISTS public.store_checkout_leads_cart_idx;
 
 BEGIN;
+
+-- Behind one slow read, order messages and webhooks would wait too: give up and run it again.
+SET LOCAL lock_timeout = '5s';
 
 DO $$
 BEGIN
@@ -198,5 +204,9 @@ BEGIN
     );
   END IF;
 END $$;
+
+-- ── 6. The leads of one cart ─────────────────────────────────────────────
+CREATE INDEX IF NOT EXISTS store_checkout_leads_cart_idx
+  ON public.store_checkout_leads (cart_id) WHERE cart_id IS NOT NULL;
 
 COMMIT;
