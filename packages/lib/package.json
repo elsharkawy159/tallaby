@@ -465,6 +465,10 @@
       "types": "./src/cart-reminders/cart-reminders-send.server.ts",
       "default": "./src/cart-reminders/cart-reminders-send.server.ts"
     },
+    "./cart-reminders/admin": {
+      "types": "./src/cart-reminders/cart-reminders-admin.server.ts",
+      "default": "./src/cart-reminders/cart-reminders-admin.server.ts"
+    },
     "./cart-reminders/link": {
       "types": "./src/cart-reminders/cart-link.server.ts",
       "default": "./src/cart-reminders/cart-link.server.ts"

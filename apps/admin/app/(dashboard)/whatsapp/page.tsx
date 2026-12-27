@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { TriangleAlert } from "lucide-react";
+import { CART_REMINDER_PRICE_PIASTRES } from "@workspace/lib/cart-reminders";
 import {
   WHATSAPP_MESSAGE_STATUSES,
   WHATSAPP_PROVIDERS,
@@ -35,8 +36,10 @@ import {
   StatGrid,
   StatusBadge,
   UrlTabs,
+  ConfirmAction,
   date,
   dateTime,
+  money,
   number,
   percent,
   statusMeta,
@@ -44,12 +47,14 @@ import {
   type AdminTableColumn,
   type AdminTableRow,
 } from "@/components/admin-ui";
+import { setCartRemindersAction } from "./whatsapp.server";
 import { lastSettingChange } from "../_lib/last-change.server";
 import { AdminPager, buildHref } from "../_components/admin-pager";
 import { sellerHref, storeHref } from "../_components/entity/entity-href.lib";
 import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
 import { FailedMessagesTable, TemplateActions, TemplatePreviewButton, WhatsAppSettingsForm } from "./whatsapp.client";
 import {
+  loadCartReminders,
   loadFailedWhatsAppMessages,
   loadSellerWhatsAppMessages,
   loadWhatsAppConnection,
@@ -62,6 +67,7 @@ import {
   BACKEND_ERROR_MESSAGES,
   EVENT_LABELS,
   PROVIDER_LABELS,
+  REMINDER_LABELS,
   WHATSAPP_TABS,
   parseProviderFilter,
   parseTab,
@@ -140,6 +146,8 @@ function TabContent({ tab, sp, settings }: { tab: WhatsAppTab; sp: Search; setti
       return <TemplatesTab />;
     case "usage":
       return <UsageTab days={sp.days} provider={sp.provider} />;
+    case "reminders":
+      return <RemindersTab />;
     case "sellers":
       return <SellersTab page={sp.page} status={sp.status} />;
     case "failed":
@@ -240,6 +248,7 @@ async function ConnectionTab() {
   const { configured, phone, error, providers } = result.data.data;
   const { twilio, meta } = providers;
   const sender = twilio.sender?.status;
+  const reminder = twilio.reminderSender;
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
       <ProviderPanel
@@ -257,6 +266,20 @@ async function ConnectionTab() {
           {!sender && (
             <p className="text-muted-foreground">
               {twilio.ready ? "Twilio did not report the sender's status." : "Complete Twilio's settings first."}
+            </p>
+          )}
+        </Facts>
+        <Facts
+          title="Cart reminder number"
+          facts={
+            reminder?.status
+              ? [["Status", <Pill key="status" tone={reminder.status.toUpperCase() === "ONLINE" ? "success" : "warning"}>{reminder.status}</Pill>]]
+              : undefined
+          }
+        >
+          {!reminder?.status && (
+            <p className="text-muted-foreground">
+              {reminder ? "Twilio did not report the number's status." : "Not set (TWILIO_WHATSAPP_REMINDER_FROM). Only cart reminders need it."}
             </p>
           )}
         </Facts>
@@ -480,6 +503,86 @@ async function UsageTab({ days: daysRaw, provider: providerRaw }: { days?: strin
           />
         </PanelBody>
       </Panel>
+    </>
+  );
+}
+
+/* ── Cart reminders ────────────────────────────────────────────────────── */
+
+/** Admin › WhatsApp › Cart reminders (ROADMAP.md F-158): the switch of both paid apps, what WhatsApp still needs, and the numbers. */
+async function RemindersTab() {
+  const [result, change] = await Promise.all([loadCartReminders(), lastSettingChange("set_cart_reminders")]);
+  if (!result.data) return <Problem error={result.error} />;
+  const { available, channels, days, whatsapp } = result.data;
+  const needs: [string, boolean, string][] = [
+    ["WhatsApp is on, through Twilio", whatsapp.on, "Settings"],
+    [
+      "The reminder number is set",
+      whatsapp.reminderNumber === true,
+      whatsapp.reminderNumber === null ? "The backend didn't answer" : "TWILIO_WHATSAPP_REMINDER_FROM on the backend",
+    ],
+    ["The message is approved", whatsapp.approved.length > 0, "Templates › tallaby_cart_reminder"],
+  ];
+  return (
+    <>
+      {!available && (
+        <Panel>
+          <EmptyState title="Cart reminders aren't set up on this database." hint="Database migration 0221 is not applied." />
+        </Panel>
+      )}
+      {channels.map((row) => (
+        <Panel key={row.channel}>
+          <PanelHeader
+            title={
+              <span className="flex flex-wrap items-center gap-2">
+                {REMINDER_LABELS[row.channel]} <Pill tone={row.enabled ? "success" : "neutral"}>{row.enabled ? "On" : "Off"}</Pill>
+              </span>
+            }
+            description={`Sellers pay ${money(CART_REMINDER_PRICE_PIASTRES / 100)} for each ${row.channel === "whatsapp" ? "message that was delivered" : "email that was sent"}. The price is set in code.`}
+            action={
+              <ConfirmAction
+                label={row.enabled ? "Turn off" : "Turn on"}
+                variant={row.enabled ? "outline" : "default"}
+                confirm
+                destructive={row.enabled}
+                disabled={!available && !row.enabled}
+                title={`${row.enabled ? "Turn off" : "Turn on"} ${REMINDER_LABELS[row.channel].toLowerCase()} for all stores?`}
+                description={
+                  row.enabled
+                    ? "Every store's reminders and their charges stop now. The app shows as coming soon."
+                    : "Every seller can install the app. Reminders go to customers of the stores that do, and each store's wallet pays for its own."
+                }
+                confirmLabel={row.enabled ? "Turn off" : "Turn on"}
+                payload={{ channel: row.channel, on: !row.enabled }}
+                reasonRequired={false}
+                action={setCartRemindersAction}
+              />
+            }
+          />
+          <PanelBody className="gap-4">
+            {row.channel === "whatsapp" && (
+              <ul className="space-y-2 text-sm">
+                {needs.map(([label, ready, where]) => (
+                  <li key={label} className="flex items-center justify-between gap-3">
+                    <span className="min-w-0">
+                      {label}
+                      {!ready && <span className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">{where}</span>}
+                    </span>
+                    <Pill tone={ready ? "success" : "warning"}>{ready ? "Ready" : "Needed"}</Pill>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <StatGrid>
+              <StatCard label="Stores using it" value={row.stores} />
+              <StatCard label={`Sent in ${days} days`} value={row.sent} />
+              <StatCard label="Orders after a reminder" value={row.orders} />
+              <StatCard label="Charged to stores" value={money(row.chargedPiastres / 100)} hint="Before what the message costs Tallaby" />
+            </StatGrid>
+          </PanelBody>
+        </Panel>
+      ))}
+      <LastChange change={change} />
     </>
   );
 }

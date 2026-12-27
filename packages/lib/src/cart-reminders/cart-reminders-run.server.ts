@@ -63,7 +63,7 @@ function isMigrationMissing(error: unknown): boolean {
 }
 
 /** The languages the reminder template can go out in on Twilio. */
-async function approvedLocales(): Promise<Set<WhatsAppLocale>> {
+export async function approvedCartReminderLocales(): Promise<Set<WhatsAppLocale>> {
   const rows = await db
     .select({ language: whatsappTemplates.language, status: whatsappTemplates.status, contentSid: whatsappTemplates.contentSid })
     .from(whatsappTemplates)
@@ -78,7 +78,7 @@ export async function cartReminderWhatsAppReadiness(): Promise<
   const settings = await getWhatsAppSettings();
   if (!settings?.enabled || settings.provider !== "twilio") return { ready: false, reason: "whatsapp_off" };
   if (!getTwilioConfig()?.reminderFrom) return { ready: false, reason: "no_reminder_number" };
-  const locales = await approvedLocales();
+  const locales = await approvedCartReminderLocales();
   return locales.size > 0 ? { ready: true, locales } : { ready: false, reason: "template_not_approved" };
 }
 
