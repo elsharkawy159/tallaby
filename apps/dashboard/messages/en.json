@@ -8284,6 +8284,7 @@
           "firstName": "First name",
           "lastName": "Last name",
           "company": "Company",
+          "companyNote": "Leave it empty if the domain is yours. A company written here becomes the domain's legal owner.",
           "optional": "Optional",
           "email": "Email",
           "emailNote": "name.com sends a message here that you must confirm.",

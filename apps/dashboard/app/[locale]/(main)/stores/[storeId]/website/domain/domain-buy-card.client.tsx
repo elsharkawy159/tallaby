@@ -320,7 +320,13 @@ function CheckoutDialog({
             {input("lastName", { autoComplete: "family-name", maxLength: 60 })}
           </Field>
         </FieldRow>
-        <Field label={t("form.company")} htmlFor="dc-companyName" hint={t("form.optional")} error={fieldError("companyName")}>
+        <Field
+          label={t("form.company")}
+          htmlFor="dc-companyName"
+          hint={t("form.optional")}
+          note={t("form.companyNote")}
+          error={fieldError("companyName")}
+        >
           {input("companyName", { autoComplete: "organization", maxLength: 100 })}
         </Field>
         <FieldRow>
