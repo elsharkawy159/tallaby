@@ -17,12 +17,13 @@ export const DOMAIN_MARGIN_PIASTRES = 15_000;
 export const DOMAIN_PRICE_STEP_PIASTRES = 5_000;
 
 /**
- * The endings sold in v1 (owner, 2026-12-27): no registry requirements, no
- * country papers. `.store .shop .online .site .xyz` have cheap first years and
- * dearer renewals, so the dashboard always shows the renewal price beside the
- * first-year one (Reseller Agreement §3: publish every fee).
+ * The endings sold in v1 (owner, 2026-12-27, after the real prices): no
+ * registry requirements, no country papers. Left out: `.store .shop .online
+ * .site` (a $1.49 to $2.99 first year, then $50 to $76 a year) and `.co`.
+ * `.xyz` also renews for much more than its first year, so the dashboard always
+ * shows both prices (Reseller Agreement §3: publish every fee).
  */
-export const DOMAIN_TLDS = ["com", "net", "org", "store", "shop", "online", "co", "site", "xyz", "me"] as const;
+export const DOMAIN_TLDS = ["com", "net", "org", "xyz", "me"] as const;
 export type DomainTld = (typeof DOMAIN_TLDS)[number];
 
 export function isDomainTld(value: string): value is DomainTld {

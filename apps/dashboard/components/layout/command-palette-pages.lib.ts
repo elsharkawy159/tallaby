@@ -122,6 +122,7 @@ const KEYWORDS: Record<string, readonly string[]> = {
   "nav.templates": ["themes", "theme", "قوالب", "ثيم"],
   "nav.designSystem": ["colors", "fonts", "brand", "ألوان", "خطوط"],
   "nav.pages": ["pages", "menu", "navbar", "header", "footer", "الصفحات", "القائمة"],
+  "nav.domain": ["domain", "custom domain", "buy domain", "dns", "website address", "دومين", "نطاق", "رابط المتجر"],
   "nav.apps": ["app center", "integrations", "تطبيقات"],
   "nav.salesApps": ["sales", "offers", "pop-up", "upsell", "بيع", "مبيعات", "عروض"],
   "nav.settingsGroup": ["settings", "general", "إعدادات"],

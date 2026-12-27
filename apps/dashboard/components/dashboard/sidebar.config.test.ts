@@ -79,6 +79,7 @@ describe("SIDEBAR_CONFIG", () => {
       "marketing",
       "insights",
       "websiteContent",
+      "domain",
       "apps",
       "settingsGroup",
       "|",
@@ -256,6 +257,7 @@ describe("SIDEBAR_CONFIG", () => {
       settingsGroup: "Store settings",
       customersGroup: "Customers",
       storeAnalytics: "Store visits",
+      domain: "Domain",
     });
     expect(ar.nav).toMatchObject({
       dashboard: "الرئيسية",
@@ -264,6 +266,7 @@ describe("SIDEBAR_CONFIG", () => {
       websiteContent: "المتجر الإلكتروني",
       settingsGroup: "إعدادات المتجر",
       customersGroup: "العملاء",
+      domain: "الدومين",
     });
   });
 });

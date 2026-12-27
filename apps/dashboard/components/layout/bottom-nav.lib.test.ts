@@ -92,7 +92,7 @@ describe("bottomNavAction", () => {
 describe("moreSheetEntries", () => {
   it("lists the sections without a tab, then the account block", () => {
     const { sections, account } = moreSheetEntries("s1", { storeBuilder: true });
-    expect(sections.map((e) => e.key)).toEqual(["customersGroup", "marketing", "insights", "websiteContent", "apps", "settingsGroup"]);
+    expect(sections.map((e) => e.key)).toEqual(["customersGroup", "marketing", "insights", "websiteContent", "domain", "apps", "settingsGroup"]);
     expect(account.map((e) => e.key)).toEqual(["wallet", "planUsage", "earn", "mediaBuyers", "help", "roadmap"]);
     // Marketing ends with Sales apps (owner, 2026-12-13), like the sidebar.
     const marketing = sections.find((e) => e.key === "marketing");

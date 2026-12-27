@@ -44,13 +44,15 @@ describe("domain names", () => {
 
   it("accepts one label on a listed ending", () => {
     expect(domainNameProblem("faster-eg.com")).toBeNull();
-    expect(domainNameProblem("a1.shop")).toBeNull();
+    expect(domainNameProblem("a1.xyz")).toBeNull();
   });
 
   it("names the problem", () => {
     expect(domainNameProblem("")).toBe("empty");
     expect(domainNameProblem("shop.faster.com")).toBe("invalid");
     expect(domainNameProblem("faster.eg")).toBe("tld");
+    // Left out on purpose: a $1.49 first year, then $76 a year.
+    expect(domainNameProblem("faster.store")).toBe("tld");
     expect(domainNameProblem("-faster.com")).toBe("invalid");
     expect(domainNameProblem("xn--mgb.com")).toBe("invalid");
     expect(domainNameProblem("mytallaby.com")).toBe("reserved");

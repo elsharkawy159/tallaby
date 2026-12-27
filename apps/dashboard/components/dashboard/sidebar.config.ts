@@ -9,6 +9,7 @@ import {
   Handshake,
   LayoutDashboard,
   Lightbulb,
+  Link2,
   Megaphone,
   Package,
   Settings,
@@ -96,9 +97,9 @@ export type NavEntry = ({ kind: "link" } & NavLinkConfig) | NavGroupConfig | Nav
 /**
  * The store block first (everything about the selected store), then the
  * account block (money, plan and help) below a divider (owner, 2026-12-13,
- * F-145). Store pages live under `/stores/<id>/` (F-145d). Domain, SEO,
- * social links, delivery prices and the tracking tools live in the Store
- * settings hub; language, theme, install app and log out in the profile menu.
+ * F-145). Store pages live under `/stores/<id>/` (F-145d). Domain has its own
+ * link (owner, 2026-12-27) and stays in the Store settings hub too, with SEO,
+ * social links, delivery prices and the tracking tools; language, theme, install app and log out in the profile menu.
  */
 export const SIDEBAR_CONFIG: NavEntry[] = [
   { kind: "link", key: "dashboard", href: "/", icon: LayoutDashboard, status: "live" },
@@ -217,6 +218,8 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
       { key: "mediaLibrary", href: "/stores/[storeId]/website/media", status: "live", staff: "media.manage" },
     ],
   },
+  // Connect or buy the store's own domain (owner, 2026-12-27, F-133). Owner only, like the page.
+  { kind: "link", key: "domain", href: "/stores/[storeId]/settings/domain", icon: Link2, status: "live" },
   // Staff (F-09d): the App Center with integrations.manage; owner-only apps (payments, API, AI agents) 404 for staff.
   { kind: "link", key: "apps", href: "/stores/[storeId]/apps", icon: AppWindow, status: "live", staff: "integrations.manage" },
   // Opens the settings hub; its pages are in the page's own menu (owner, 2026-11-27).
