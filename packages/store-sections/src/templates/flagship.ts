@@ -23,6 +23,7 @@ import { KHIZANA } from "./khizana";
 import { KURRASA } from "./kurrasa";
 import { LAMAA } from "./lamaa";
 import { MAZAG } from "./mazag";
+import { MINAA } from "./minaa";
 import { MISK } from "./misk";
 import { MOTOR } from "./motor";
 import { MUKHAYYAM } from "./mukhayyam";
@@ -83,4 +84,5 @@ export const FLAGSHIP_THEMES: readonly FlagshipTheme[] = [
   { theme: KURRASA, niche: "school-supplies", replaces: "kids-bold" },
   { theme: JADILA, niche: "haircare", replaces: "botanica" },
   { theme: HAQL, niche: "farm-supplies", newNiche: { industry: "business", name: L("مستلزمات زراعية", "Farm supplies") } },
+  { theme: MINAA, niche: "machinery-safety", newNiche: { industry: "business", name: L("معدات وسلامة مهنية", "Machinery and safety") } },
 ];
