@@ -2108,14 +2108,14 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-158 Cart reminder apps, on WhatsApp and by email — P1 · Owner request 2026-12-26
 
 **What:** two paid App Center apps that remind customers of an order they started and didn't finish, with a button that reopens their cart. EGP 6 per message on both, from the store wallet, no monthly fee. The seller picks when (1 to 24 hours), how many times (1 to 3) and the daily and overall limits. Design `docs/superpowers/specs/2026-12-27-cart-reminder-apps-design.md`, operations `docs/whatsapp.md` §12.
-**Status:** Built 2026-12-27, not deployed. Both Admin switches are off by default. Needs migration `0221` before the deploy. No public docs page or changelog until it is live.
+**Status:** Deployed 2026-12-27 with migration `0221`, both Admin switches off, so sellers see "Coming soon" and nothing is sent. Not live: F-158f lists what is left. No public docs page or changelog until it is live.
 
 - **F-158a · P1** Data, rules and money: `0221`, `packages/lib/src/cart-reminders`, the two manifests, charge per message.
 - **F-158b · P1** WhatsApp: second number, marketing template, STOP for reminders only, charge on delivery.
 - **F-158c · P1** Email: `cart_reminder`, one-click unsubscribe, charge once sent.
 - **F-158d · P1** Storefront: signed cart link, honest lines at checkout, a guest's email kept on the lead.
 - **F-158e · P1** Seller settings and results; Admin switches, readiness and totals.
-- **F-158f · P1 · owner** Go live: `0221`, deploy, second number, template approval, Meta's rate, switches; then docs page and changelog.
+- **F-158f · P1 · owner** Go live: ~~`0221`, deploy~~ (done 2026-12-27), redeploy `tallaby-worker` in Coolify, second number, template approval, Meta's rate, switches; then docs page and changelog.
 - **F-158g · P2** Later: WhatsApp outside Egypt, a coupon in the reminder.
 
 ### F-157 Kotshena theme and the "Digital products" industry — P1 · Owner request 2026-12-25
@@ -2772,11 +2772,11 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-155e Test database, CI, Compose — 2026-12-25 (4747a43d3)
 - [x] F-155f Turned on — 2026-12-25 (owner: "handle everything … make the redis and bullmq works")
 - [ ] F-155g Shared Next.js cache, second storefront copy
-- [x] F-158a Data, rules and money — 2026-12-27, not deployed
-- [x] F-158b WhatsApp reminders — 2026-12-27, not deployed
-- [x] F-158c Email reminders — 2026-12-27, not deployed
-- [x] F-158d Cart link and checkout — 2026-12-27, not deployed
-- [x] F-158e Seller settings, Admin tab — 2026-12-27, not deployed
+- [x] F-158a Data, rules and money — 2026-12-27, deployed, switched off
+- [x] F-158b WhatsApp reminders — 2026-12-27, deployed, switched off
+- [x] F-158c Email reminders — 2026-12-27, deployed, switched off
+- [x] F-158d Cart link and checkout — 2026-12-27, deployed, switched off
+- [x] F-158e Seller settings, Admin tab — 2026-12-27, deployed, switched off
 - [ ] F-158f Go live (owner)
 - [ ] F-158g WhatsApp outside Egypt, coupon in the reminder
 - [x] F-157a Theme Kotshena — 2026-12-26, not deployed
@@ -3176,7 +3176,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
-### 2026-12-27 — F-158a–e Cart reminder apps on WhatsApp and by email (owner request; migration `0221`; not deployed)
+### 2026-12-27 — F-158a–e Cart reminder apps on WhatsApp and by email (owner request; migration `0221`; deployed, switched off)
 
 - **Two paid apps:** `cart_reminders_whatsapp` and `cart_reminders_email`, EGP 6 per message, no monthly fee. WhatsApp is charged when it is delivered, email when it is sent. Both are off in Admin, so sellers see "Coming soon".
 - **Seller settings:** after 1, 2, 3, 6, 12 or 24 hours, 1 to 3 times per cart, a daily limit (20) and an optional overall limit, each with the most it can cost; results of the last 30 days.
@@ -3184,7 +3184,8 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Checkout:** two lines say a reminder may be sent, and a guest's typed email is kept on the lead. It is left out of the ad audiences export.
 - **Review:** one critical finding (a corrected phone got a second reminder for the same cart) and nine smaller ones, all fixed with tests. `docs/whatsapp.md` §12 has the operations and the go-live order.
 - **Not tested:** a real WhatsApp message or email. **Failing before this work:** the marketing changelog test (F-151 has no entry), and some database tests of orders, stores, billing and Admin WhatsApp, which fail the same way on `main` with the local test database.
-- **Left (owner, F-158f):** `0221` on production before the deploy, the second number, the template's approval, Meta's Egypt marketing rate, the two switches; then the docs page and the changelog entry.
+- **Deployed 2026-12-27:** `0221` on production at 12:52Z, five apps by 13:00Z. The worker's image is built, but `tallaby-worker` runs the old one until someone redeploys it in Coolify: no reminder goes out before that.
+- **Left (owner, F-158f):** the worker's redeploy, the second number, the template's approval, Meta's Egypt marketing rate, the two switches; then the docs page and the changelog entry.
 
 ### 2026-12-25 — F-142y Editor AI: short replies, and photos to tap instead of instructions (owner request; no migration; not deployed)
 

@@ -261,7 +261,7 @@ Two paid App Center apps: `cart_reminders_whatsapp` and `cart_reminders_email`. 
 
 **Go live, in this order:**
 
-1. Apply `0221` on production, then deploy (backend, worker, storefront, dashboard, admin, marketing).
+1. Done 2026-12-27: `0221` on production and the deploy of the five apps. **Left:** redeploy `tallaby-worker` in Coolify. Its schedule starts the reminders, so none goes out before that.
 2. Email: turn it on in Admin › WhatsApp › Cart reminders.
 3. WhatsApp: register a second sender in Twilio, in the same WhatsApp Business Account, with the same inbound webhook as the first ([`whatsapp-twilio-setup.md`](whatsapp-twilio-setup.md)). Set `TWILIO_WHATSAPP_REMINDER_FROM` on the backend **and** the worker.
 4. Submit `tallaby_cart_reminder` in Admin › WhatsApp › Templates, wait for Meta's approval, then sync.
