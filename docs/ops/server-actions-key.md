@@ -15,7 +15,7 @@ With the same key in every build the names stay the same, and an open page keeps
 2. GitHub › Settings › Secrets and variables › Actions › **New repository secret**. Name: `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`. Value: the key.
 3. The next push builds with it. The deploy after that one is the first that open pages don't notice.
 
-The dashboard, storefront, tallaby.com and Admin images read it as a build secret. Without it they build as before.
+The dashboard, storefront, tallaby.com, Admin and freelancers images read it as a build secret. Without it they build as before.
 
 ## Good to know
 
