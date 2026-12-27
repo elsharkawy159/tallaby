@@ -69,7 +69,13 @@ ENV NEXT_OUTPUT=standalone
 # (packages/cache DEPLOY_ID), here for prerendering and in the runner at run time.
 ARG DEPLOY_ID
 ENV DEPLOY_ID=${DEPLOY_ID}
-RUN pnpm --filter dashboard build
+# Optional secret (docs/ops/server-actions-key.md): with the same key in every build, pages left open
+# keep working after a deploy. Without it each build makes its own.
+RUN --mount=type=secret,id=server_actions_key,required=false \
+    if [ -s /run/secrets/server_actions_key ]; then \
+      NEXT_SERVER_ACTIONS_ENCRYPTION_KEY="$(cat /run/secrets/server_actions_key)"; export NEXT_SERVER_ACTIONS_ENCRYPTION_KEY; \
+    fi \
+  && pnpm --filter dashboard build
 
 # ---- 4. Runtime: only the traced standalone output ----
 FROM ${NODE_IMAGE} AS runner

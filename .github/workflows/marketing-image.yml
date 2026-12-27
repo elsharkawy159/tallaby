@@ -91,6 +91,7 @@ jobs:
           secrets: |
             database_url=${{ secrets.MARKETING_BUILD_DATABASE_URL }}
             exchange_rate_api_key=${{ secrets.MARKETING_BUILD_EXCHANGE_RATE_API_KEY }}
+            server_actions_key=${{ secrets.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY }}
 
       # Redeploy the marketing app on Hetzner (Coolify pulls the new :main image).
       # Only for main, and only once repository variable COOLIFY_MARKETING_APP_UUID

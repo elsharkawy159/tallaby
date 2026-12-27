@@ -95,6 +95,7 @@ jobs:
           secrets: |
             database_url=${{ secrets.ECOMMERCE_BUILD_DATABASE_URL }}
             exchange_rate_api_key=${{ secrets.ECOMMERCE_BUILD_EXCHANGE_RATE_API_KEY }}
+            server_actions_key=${{ secrets.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY }}
 
       # Redeploy the storefront app on Hetzner (Coolify pulls the new :main image).
       # Only for main, and only once repository variable COOLIFY_ECOMMERCE_APP_UUID

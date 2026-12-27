@@ -67,6 +67,10 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha,scope=admin
           cache-to: type=gha,scope=admin,mode=max
+          # The same key in every build keeps pages left open working after a deploy
+          # (docs/ops/server-actions-key.md). Unset: each build makes its own.
+          secrets: |
+            server_actions_key=${{ secrets.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY }}
           build-args: |
             DEPLOY_ID=${{ github.sha }}
             NEXT_PUBLIC_SUPABASE_URL=${{ vars.NEXT_PUBLIC_SUPABASE_URL }}

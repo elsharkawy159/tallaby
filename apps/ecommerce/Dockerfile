@@ -88,11 +88,15 @@ ENV DEPLOY_ID=${DEPLOY_ID}
 # exported only for this command when its file is present and not empty.
 RUN --mount=type=secret,id=database_url,required=false \
     --mount=type=secret,id=exchange_rate_api_key,required=false \
+    --mount=type=secret,id=server_actions_key,required=false \
     if [ -s /run/secrets/database_url ]; then \
       DATABASE_URL="$(cat /run/secrets/database_url)"; export DATABASE_URL; \
     else echo "ecommerce build: no database_url secret, prerendered pages use their fallbacks"; fi \
   && if [ -s /run/secrets/exchange_rate_api_key ]; then \
       EXCHANGE_RATE_API_KEY="$(cat /run/secrets/exchange_rate_api_key)"; export EXCHANGE_RATE_API_KEY; \
+    fi \
+  && if [ -s /run/secrets/server_actions_key ]; then \
+      NEXT_SERVER_ACTIONS_ENCRYPTION_KEY="$(cat /run/secrets/server_actions_key)"; export NEXT_SERVER_ACTIONS_ENCRYPTION_KEY; \
     fi \
   && pnpm --filter ecommerce build
 
