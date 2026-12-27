@@ -87,7 +87,7 @@ export function BlogCategories({
             value={name}
             disabled={disabled || full}
             onChange={(e) => setName(e.target.value)}
-            className="flex-1"
+            className="flex-1 max-[600px]:flex-none"
           />
           <SellerButton type="submit" disabled={disabled || full || !name.trim()}>
             <Plus aria-hidden />

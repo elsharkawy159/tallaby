@@ -148,8 +148,9 @@ export function SellerCardHeader({
   className?: string;
 }) {
   return (
-    <div className={cn("flex items-start justify-between gap-3 px-(--s-pad-card) pt-(--s-pad-card) max-[600px]:px-4 max-[600px]:pt-4", className)}>
-      <div className="min-w-0">
+    // Phones: an action that would leave the text under 160px goes below it.
+    <div className={cn("flex items-start justify-between gap-3 px-(--s-pad-card) pt-(--s-pad-card) max-[600px]:flex-wrap max-[600px]:px-4 max-[600px]:pt-4", className)}>
+      <div className="min-w-0 max-[600px]:flex-[1_1_160px]">
         <h3 id={id} className="flex items-center gap-2 text-(length:--s-fs-card) font-bold leading-normal text-(--s-ink)">
           {title}
         </h3>
@@ -190,9 +191,10 @@ export function SectionCard({
       )}
       {...props}
     >
-      <div data-card-head="" className="flex items-start gap-3.5 max-[720px]:gap-2.5">
+      {/* Phones: an action that would leave the text under 160px goes below it; a switch still fits beside it. */}
+      <div data-card-head="" className="flex items-start gap-3.5 max-[720px]:gap-2.5 max-[600px]:flex-wrap">
         {icon && <IconTile icon={icon} tone={tone} className="max-[720px]:size-[34px]" />}
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 max-[600px]:basis-40">
           <h2 className="flex flex-wrap items-center gap-2 text-(length:--s-fs-section) font-bold leading-normal text-(--s-ink)">
             {title}
           </h2>

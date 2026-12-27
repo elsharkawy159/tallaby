@@ -12,7 +12,8 @@ export const MODE_ICONS = { ai: Sparkles, manual: PenLine, dragDrop: MousePointe
  * The top bar's switch between the ways to edit the website (`editorModes`),
  * used by every editor: Drag & Drop, Edit with AI, UI Blocks and the Code
  * Editor. `onSwitch` saves first; while it runs the choices wait. With three
- * or more modes, narrow bars show icons with their names as tooltips.
+ * or more modes, narrow bars show icons with their names as tooltips; with two,
+ * a phone keeps the open mode's name only, or Publish leaves the screen.
  */
 export function ModeSwitch({
   modes,
@@ -38,7 +39,7 @@ export function ModeSwitch({
         const Icon = MODE_ICONS[label];
         const busy = switching && picked === href;
         const tone = "flex h-8 items-center gap-1.5 rounded-[9px] px-2.5 text-[12.5px] font-bold whitespace-nowrap";
-        const name = <span className={labelClass}>{t(label)}</span>;
+        const name = <span className={labelClass ?? (href ? "max-sm:sr-only" : undefined)}>{t(label)}</span>;
         if (!href) {
           return (
             <span key={mode} aria-current="true" title={labelClass && t(label)} className={cn(tone, "bg-(--s-surface) text-(--s-ink) shadow-sm")}>

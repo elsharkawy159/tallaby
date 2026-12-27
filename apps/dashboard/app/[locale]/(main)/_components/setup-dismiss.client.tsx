@@ -25,7 +25,7 @@ export function SetupDismissible({ children }: { children: React.ReactNode }) {
         type="button"
         onClick={dismiss}
         aria-label={t("dismiss")}
-        className="absolute end-3.5 top-3.5 z-[2] grid size-9 cursor-pointer place-items-center rounded-[11px] text-[#a9c3c9] transition-colors duration-150 hover:bg-white/8 hover:text-white max-[600px]:size-10"
+        className="absolute end-0 top-0 z-[2] grid size-9 cursor-pointer place-items-center rounded-[11px] text-[#a9c3c9] transition-colors duration-150 hover:bg-white/8 hover:text-white max-[600px]:size-10"
       >
         <X className="size-[18px]" aria-hidden />
       </button>

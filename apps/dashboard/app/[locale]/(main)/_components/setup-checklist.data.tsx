@@ -82,7 +82,7 @@ export async function SetupChecklistData() {
       >
         <SetupStepsToggle stepsId="setup-steps" total={TASKS.length} collapsible={Boolean(nextKey)}>
           <div className="relative flex flex-col gap-3 max-[1280px]:flex-row max-[1280px]:flex-wrap max-[1280px]:items-center max-[1280px]:gap-x-[18px] max-[480px]:flex-col max-[480px]:items-start">
-            <div className="min-w-[220px] max-[1280px]:flex-1">
+            <div className="min-w-[220px] max-[1280px]:flex-1 max-[1280px]:pe-6">
               <h2 id="setup-title" className="text-xl font-bold leading-[1.45] text-white">
                 {t("title")}
               </h2>

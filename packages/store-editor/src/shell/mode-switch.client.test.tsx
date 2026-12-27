@@ -27,6 +27,12 @@ describe("ModeSwitch", () => {
     expect(html).toMatch(/aria-current="true"(?:(?!<\/span>)[\s\S])*Code Editor<\/span>/);
   });
 
+  it("keeps only the open mode's name on phones when there are two, so Publish stays on the screen", () => {
+    const html = render("en", editorModes({ ...links, blocksEditor: null }, "code"));
+    expect(html).toMatch(/<span class="max-sm:sr-only">Drag &amp; Drop<\/span>/);
+    expect(html).toMatch(/<span>Code Editor<\/span>/);
+  });
+
   it("keeps Drag & Drop in English in Arabic", () => {
     const html = render("ar", editorModes(links, "manual"));
     expect(html).toContain("Drag &amp; Drop");
