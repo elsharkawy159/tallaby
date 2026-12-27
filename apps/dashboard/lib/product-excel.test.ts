@@ -7,6 +7,7 @@ import {
 import {
   normalizeHeaderKey,
   PRODUCT_IMPORT_HEADER_MAP,
+  splitImageCell,
 } from "./product-import-headers";
 
 describe("product excel sheet contract", () => {
@@ -55,8 +56,6 @@ describe("product excel sheet contract", () => {
       Condition: "new",
       "Is Active": "true",
     });
-    // The importer splits image cells on [;,.\n] — a single `;` is the only
-    // separator that survives round-tripping.
     expect(row!.Images).toBe("a.jpg;b.jpg");
   });
 
@@ -65,5 +64,37 @@ describe("product excel sheet contract", () => {
       { id: "p2", title: "Draft", status: "draft" },
     ]);
     expect(row!["Is Active"]).toBe("false");
+  });
+});
+
+describe("splitImageCell", () => {
+  const link = "https://example.com/images/fan-main.jpg";
+  const link2 = "https://cdn.example.com/w_300,h_200/fan.v2.png?x=1.5";
+
+  it("keeps the template's link whole", () => {
+    expect(splitImageCell(PRODUCT_EXCEL_TEMPLATE_ROW.Images)).toEqual([link]);
+  });
+
+  it("reads back what the export writes", () => {
+    const images = ["ebd49d39/2026-12-04/1796-photo.jpeg", link, link2];
+    const [row] = productsToExcelRows([{ id: "p1", images } as unknown as Parameters<typeof productsToExcelRows>[0][number]]);
+    expect(splitImageCell(row!.Images)).toEqual(images);
+  });
+
+  it.each([
+    ["a semicolon", `${link}; ${link2}`],
+    ["a comma", `${link},${link2}`],
+    ["an Arabic comma", `${link}، ${link2}`],
+    ["an Arabic semicolon", `${link}؛${link2}`],
+    ["a new line", `${link}\r\n${link2}`],
+    ["a space", `${link} ${link2}`],
+  ])("splits links on %s", (_, cell) => {
+    expect(splitImageCell(cell)).toEqual([link, link2]);
+  });
+
+  it("gives an empty list for an empty cell", () => {
+    expect(splitImageCell("")).toEqual([]);
+    expect(splitImageCell(" ; ")).toEqual([]);
+    expect(splitImageCell(undefined)).toEqual([]);
   });
 });

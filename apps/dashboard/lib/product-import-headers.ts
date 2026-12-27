@@ -11,6 +11,17 @@ export const normalizeHeaderKey = (key: string) =>
     .toLowerCase()
     .replace(/\s+/g, "");
 
+/**
+ * The photos in one "Images" cell: links, or the storage paths Export writes,
+ * with `;` between them. Links may also sit on new lines or have a comma or a
+ * space between them. Never split on dots or on every comma: links contain both.
+ */
+export const splitImageCell = (cell: unknown): string[] =>
+  String(cell ?? "")
+    .split(/[;؛\r\n]|[,،](?=\s*https?:\/\/)|\s+(?=https?:\/\/)/i)
+    .map((image) => image.trim())
+    .filter(Boolean);
+
 /** Human header (normalized) → internal key. `price.*` keys nest under `price`. */
 export const PRODUCT_IMPORT_HEADER_MAP: Record<string, string> = {
   title: "title",

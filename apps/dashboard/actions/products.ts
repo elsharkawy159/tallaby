@@ -62,6 +62,7 @@ import * as XLSX from "xlsx";
 import {
   normalizeHeaderKey,
   PRODUCT_IMPORT_HEADER_MAP,
+  splitImageCell,
 } from "@/lib/product-import-headers";
 import { STORE_PRODUCTS_PATTERN } from "@/lib/products/product-routes.lib";
 import { digitalPublishError } from "@/app/[locale]/(main)/stores/[storeId]/products/_digital/digital-publish.server";
@@ -565,11 +566,7 @@ export async function bulkUploadProductsAction(formData: FormData) {
       if (record.images) {
         if (Array.isArray(record.images))
           imagesArr = record.images.filter(Boolean).map((x: any) => String(x));
-        else
-          imagesArr = String(record.images)
-            .split(/[;,.\n]/)
-            .map((s) => s.trim())
-            .filter(Boolean);
+        else imagesArr = splitImageCell(record.images);
       }
 
       // Price
