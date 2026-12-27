@@ -10,6 +10,7 @@ import { BAKKAL } from "./bakkal";
 import { BALSAM } from "./balsam";
 import { DUKKAN } from "./dukkan";
 import { FARFASHA } from "./farfasha";
+import { FUNDOQ } from "./fundoq";
 import { GHAFWA } from "./ghafwa";
 import { GHURFA } from "./ghurfa";
 import { HADIYYA } from "./hadiyya";
@@ -85,4 +86,5 @@ export const FLAGSHIP_THEMES: readonly FlagshipTheme[] = [
   { theme: JADILA, niche: "haircare", replaces: "botanica" },
   { theme: HAQL, niche: "farm-supplies", newNiche: { industry: "business", name: L("مستلزمات زراعية", "Farm supplies") } },
   { theme: MINAA, niche: "machinery-safety", newNiche: { industry: "business", name: L("معدات وسلامة مهنية", "Machinery and safety") } },
+  { theme: FUNDOQ, niche: "hotel-restaurant-supplies", newNiche: { industry: "business", name: L("مستلزمات مطاعم وفنادق", "Restaurant and hotel supplies") } },
 ];
