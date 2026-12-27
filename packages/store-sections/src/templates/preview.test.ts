@@ -120,8 +120,13 @@ describe("template card screenshots", () => {
         [template.preview!.ar, template.preview!.en].flatMap((shot) => [shot.src, shot.mobile?.src, shot.large?.src]).flatMap((src) => (src ? [noQuery(src).split("/").pop()] : [])),
       ),
     );
+    /** A theme that is built and not released yet can have its shots there already. */
+    const waiting = (file: string) => {
+      const key = file.split(".")[0]!;
+      return !CODE_TEMPLATES.some((template) => template.key === key) && existsSync(join(__dirname, key, "index.ts"));
+    };
     const files = readdirSync(join(PUBLIC, TEMPLATE_PREVIEW_DIR));
-    expect(files.filter((file) => !declared.has(file))).toEqual([]);
+    expect(files.filter((file) => !declared.has(file) && !waiting(file))).toEqual([]);
   });
 });
 

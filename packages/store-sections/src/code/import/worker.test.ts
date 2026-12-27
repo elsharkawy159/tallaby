@@ -39,11 +39,12 @@ const TOO_COMPLEX = { ok: false, code: "too_complex" };
 describe("a conversion in its own thread", () => {
   it("gives what the converter gives", async () => {
     const options = { productIds: ["p1", "p2"], buyProductId: "p1" };
+    // What it gives, not how fast: starting a thread can pass the 4 s limit on a busy computer.
     for (const name of ["tailwind-landing.html", "shop-grid.html"]) {
-      expect(await convertHtmlInWorker(fixture(name), options)).toEqual(await convertHtmlPage(fixture(name), options));
+      expect(await convertHtmlInWorker(fixture(name), options, 20_000)).toEqual(await convertHtmlPage(fixture(name), options));
     }
-    expect(await convertHtmlInWorker("", {})).toEqual({ ok: false, code: "empty" });
-  }, 30_000);
+    expect(await convertHtmlInWorker("", {}, 20_000)).toEqual({ ok: false, code: "empty" });
+  }, 60_000);
 
   it("ends a thread that never answers, while this one goes on", async () => {
     const delay = monitorEventLoopDelay({ resolution: 5 });

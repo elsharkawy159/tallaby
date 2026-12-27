@@ -1,6 +1,6 @@
-# Tests of the jobs, Redis and backend code against a real Postgres and Redis
-# (docs/plans/redis-bullmq.md §13). Only suites that pass on a fresh database are
-# listed: add one here once it does.
+# Every check the repo has: types, lint, unit tests, and the suites that need a
+# real Postgres or Redis (docs/ops/test-database.md). Each row of the matrix is
+# its own machine. Nothing waits for it: the image workflows run on their own.
 name: test
 
 on:
@@ -9,14 +9,9 @@ on:
   push:
     branches: [main]
     paths:
-      - "apps/admin/**"
-      - "apps/backend/**"
-      - "apps/*/app/api/cron/**"
-      - "packages/ai/**"
-      - "packages/cache/**"
-      - "packages/db/**"
-      - "packages/lib/**"
-      - "packages/redis/**"
+      - "apps/**"
+      - "packages/**"
+      - "scripts/**"
       - "pnpm-lock.yaml"
       - ".github/workflows/test.yml"
 
@@ -28,9 +23,38 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  jobs-and-redis:
+  test:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: types and lint
+            run: |
+              failed=0
+              pnpm -r --no-bail --workspace-concurrency=1 run typecheck || failed=1
+              pnpm -r --no-bail --workspace-concurrency=1 run lint || failed=1
+              exit $failed
+
+          # Without the addresses, the suites that need a server skip themselves.
+          - name: unit tests
+            run: env -u TEST_DATABASE_URL -u DATABASE_URL -u TEST_REDIS_URL pnpm -r --no-bail --workspace-concurrency=1 run test
+
+          # Orders, stock, money, wallets and store isolation.
+          - name: database, library
+            run: pnpm --filter @workspace/lib exec vitest run .integration.test --no-file-parallelism
+
+          - name: database, apps and jobs
+            run: |
+              failed=0
+              pnpm --filter @workspace/db --filter @workspace/redis --filter @workspace/cache --filter backend --no-bail --workspace-concurrency=1 run test || failed=1
+              for app in dashboard ecommerce admin marketing; do
+                pnpm --filter "$app" exec vitest run .integration.test --no-file-parallelism || failed=1
+              done
+              pnpm --filter backend build:node || failed=1
+              exit $failed
     services:
       postgres:
         image: postgres:17
@@ -49,6 +73,10 @@ jobs:
       TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/tallaby_test
       DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/tallaby_test
       TEST_REDIS_URL: redis://127.0.0.1:6379
+      # The first of the two sellers create-test-database.mjs adds.
+      TEST_SELLER_ID: f9de6575-0000-4000-8000-000000000001
+      # The dashboard's type check needs about 4 GB.
+      NODE_OPTIONS: --max-old-space-size=5120
       COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
     steps:
       - name: Checkout
@@ -65,35 +93,5 @@ jobs:
       - name: Create the test database
         run: node packages/db/scripts/create-test-database.mjs "$TEST_DATABASE_URL"
 
-      - name: Types
-        run: pnpm --filter @workspace/db --filter @workspace/redis --filter @workspace/ai --filter @workspace/lib --filter backend typecheck
-
-      - name: Redis, cache and AI packages
-        run: pnpm --filter @workspace/redis --filter @workspace/cache --filter @workspace/ai test
-
-      - name: Outbox
-        run: pnpm --filter @workspace/db exec vitest run src/outbox src/drizzle
-
-      - name: Order follow-up work
-        run: pnpm --filter @workspace/lib exec vitest run src/orders/follow-ups
-
-      - name: Backend and worker
-        run: pnpm --filter backend test
-
-      - name: Admin changes and their audit log
-        run: pnpm --filter admin exec vitest run lib/auth/audited-actions
-
-      - name: Admin lists
-        run: pnpm --filter admin exec vitest run lib/orders/admin-lists lib/products/products-list
-
-      - name: Admin numbers, To do and search
-        run: pnpm --filter admin exec vitest run lib/analytics/admin-loaders
-
-      - name: Admin settings and product address
-        run: pnpm --filter admin exec vitest run --no-file-parallelism team-sign-ins product-slug
-
-      - name: Admin library reads and overrides
-        run: pnpm --filter @workspace/lib exec vitest run --no-file-parallelism src/admin
-
-      - name: Bundles
-        run: pnpm --filter backend build:node
+      - name: ${{ matrix.name }}
+        run: ${{ matrix.run }}

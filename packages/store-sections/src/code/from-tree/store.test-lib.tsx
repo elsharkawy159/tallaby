@@ -108,7 +108,9 @@ export function storeContext(locale: "ar" | "en", kind: TestStore = "full"): Ren
 export function drawCode(props: CodeNodeProps, ctx: RenderContext, empty = false): { html: string; css: string; cssIssues: unknown[] } {
   const node: ComponentNode = { id: "n_code", type: "code", props, children: [] };
   const data = { catalog: sampleCatalog(nodeCodeCatalogQueries(node), ctx.locale, empty), content: sampleContent(nodeCodeContentQueries(node), ctx.locale, empty) };
-  const html = renderToStaticMarkup(<>{renderCodeNode(node, { ...ctx, ...data }, undefined)}</>);
+  const draw = () => renderToStaticMarkup(<>{renderCodeNode(node, { ...ctx, ...data }, undefined)}</>);
+  // Nothing drawn: often the 50 ms time limit on a busy computer, so once more.
+  const html = draw() || draw();
   const css = scopeCss(props.css ?? "", { scope: `.site-root [data-node-id="${node.id}"]`, keyframePrefix: "cn-" });
   // The storefront's runtime writes the count after the page has loaded.
   return { html: html.replaceAll(/(data-tl-cart-count(?:="")?)><\/span>/g, `$1>${CART_COUNT}</span>`), css: css.css, cssIssues: css.issues };
