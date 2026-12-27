@@ -29,12 +29,16 @@ export async function signFreelancerUpload(userId: string, file: { type: string;
   return { success: true, path, token: data.token };
 }
 
+/** The most Storage lists or deletes in one call. */
+const STORAGE_PAGE = 1000;
+
 /** Deletes files nothing uses any more. Best effort: a leftover file never fails the save that replaced it. */
 export async function removeFreelancerImages(paths: string[]): Promise<void> {
-  if (paths.length === 0) return;
   try {
-    const { error } = await bucket().remove(paths);
-    if (error) throw error;
+    for (let at = 0; at < paths.length; at += STORAGE_PAGE) {
+      const { error } = await bucket().remove(paths.slice(at, at + STORAGE_PAGE));
+      if (error) throw error;
+    }
   } catch (error) {
     logServerError("freelancers", "image cleanup failed", { count: paths.length }, error);
   }
@@ -44,9 +48,14 @@ export async function removeFreelancerImages(paths: string[]): Promise<void> {
 export async function removeFreelancerFolder(userId: string): Promise<void> {
   if (!isUuid(userId)) return;
   try {
-    const { data, error } = await bucket().list(userId, { limit: 1000 });
-    if (error) throw error;
-    await removeFreelancerImages((data ?? []).map((file) => `${userId}/${file.name}`));
+    const paths: string[] = [];
+    for (let more = true; more; ) {
+      const { data, error } = await bucket().list(userId, { limit: STORAGE_PAGE, offset: paths.length });
+      if (error) throw error;
+      paths.push(...data.map((file) => `${userId}/${file.name}`));
+      more = data.length === STORAGE_PAGE;
+    }
+    await removeFreelancerImages(paths);
   } catch (error) {
     logServerError("freelancers", "folder cleanup failed", { userId }, error);
   }

@@ -239,6 +239,23 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Admin decides about freelancers
       expect(await audit(me)).toEqual([]);
     });
 
+    it("gives the freelancer's own pause back when it ends", async () => {
+      const me = await newFreelancer();
+      await liveService(me);
+      await setOwnFreelancerPaused(me, true);
+      await setFreelancerPaused(admin, me, true, "Asked for money first.");
+      // A second reason on top must not make Admin's own pause the one to go back to.
+      await setFreelancerPaused(admin, me, true, "Two sellers complained.");
+      expect(await setFreelancerPaused(admin, me, false)).toEqual({ success: true, changed: true, stillPaused: true });
+      expect(await getOwnFreelancer(me)).toMatchObject({ status: "paused", pausedBy: "freelancer", pauseReason: null });
+      expect(await seen(me)).toEqual([]);
+      // Ending it is theirs, and an old pause is not brought back by the next one.
+      expect(await setOwnFreelancerPaused(me, false)).toEqual({ success: true });
+      await setFreelancerPaused(admin, me, true, "Once more.");
+      expect(await setFreelancerPaused(admin, me, false)).toEqual({ success: true, changed: true });
+      expect(await seen(me)).toHaveLength(1);
+    });
+
     it("still works after the freelancer deleted the profile", async () => {
       const me = await newFreelancer();
       await deleteOwnFreelancer(me);

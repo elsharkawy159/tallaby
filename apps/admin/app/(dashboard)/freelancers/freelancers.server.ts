@@ -21,7 +21,7 @@ import { validateAdminAccess } from "@/lib/auth/admin-auth";
  */
 
 type ActionResult = { success: true; message: string } | { success: false; error: string };
-type Outcome = { success: true; changed?: boolean } | { success: false; error: FreelancerAdminError };
+type Outcome = { success: true; changed?: boolean; stillPaused?: true } | { success: false; error: FreelancerAdminError };
 
 const ERRORS: Record<FreelancerAdminError, string> = {
   not_admin: "You don't have permission to manage freelancers.",
@@ -30,7 +30,7 @@ const ERRORS: Record<FreelancerAdminError, string> = {
   reason_required: `Write a reason (${FREELANCER_REASON_MIN} to ${FREELANCER_REASON_MAX} characters).`,
 };
 
-async function run(what: string, work: (adminId: string) => Promise<Outcome>, done: () => string | Promise<string>): Promise<ActionResult> {
+async function run(what: string, work: (adminId: string) => Promise<Outcome>, done: (result: Extract<Outcome, { success: true }>) => string | Promise<string>): Promise<ActionResult> {
   let adminId: string;
   try {
     adminId = (await validateAdminAccess("canManageUsers")).id;
@@ -41,7 +41,7 @@ async function run(what: string, work: (adminId: string) => Promise<Outcome>, do
     const result = await work(adminId);
     if (!result.success) return { success: false, error: ERRORS[result.error] };
     revalidatePath("/freelancers");
-    return { success: true, message: result.changed === false ? "Nothing changed." : await done() };
+    return { success: true, message: result.changed === false ? "Nothing changed." : await done(result) };
   } catch (error) {
     logServerError("admin", `${what} failed`, {}, error);
     return { success: false, error: "Something went wrong. Try again." };
@@ -77,7 +77,11 @@ export async function takeDownServiceAction(input: { serviceId: string; reason: 
 
 export async function setPausedAction(input: { userId: string; paused: boolean; reason?: string }): Promise<ActionResult> {
   const paused = input?.paused === true;
-  return run("freelancer pause", (adminId) => setFreelancerPaused(adminId, String(input?.userId ?? ""), paused, input?.reason), () => (paused ? "Paused." : "Resumed."));
+  return run(
+    "freelancer pause",
+    (adminId) => setFreelancerPaused(adminId, String(input?.userId ?? ""), paused, input?.reason),
+    (result) => (paused ? "Paused." : result.stillPaused ? "Your pause ended. The freelancer had also paused the profile, so it stays hidden until they resume it." : "Resumed."),
+  );
 }
 
 export async function setWorkHiddenAction(input: { workId: string; hidden: boolean }): Promise<ActionResult> {

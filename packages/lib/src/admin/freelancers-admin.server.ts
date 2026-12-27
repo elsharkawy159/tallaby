@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 import {
+  adminAuditLog,
   and,
   asc,
   db,
@@ -46,8 +47,8 @@ import { ADMIN_LIST_PAGE_SIZE } from "./saas.lib";
 export type FreelancerAdminError = "not_admin" | "not_found" | "changed" | "reason_required";
 type Refused = { success: false; error: FreelancerAdminError };
 export type FreelancerDecision = { success: true } | Refused;
-/** `changed` is false when it already was that way: nothing was written. */
-export type FreelancerSwitch = { success: true; changed: boolean } | Refused;
+/** `changed` is false when it already was that way: nothing was written. `stillPaused`: Admin's pause ended, the freelancer's own is back. */
+export type FreelancerSwitch = { success: true; changed: boolean; stillPaused?: true } | Refused;
 
 const fail = (error: FreelancerAdminError): Refused => ({ success: false, error });
 const now = () => new Date().toISOString();
@@ -191,7 +192,7 @@ export async function takeDownFreelancerService(adminId: string, serviceId: stri
 /**
  * Hides everything a freelancer has until Admin ends it. It also works on a
  * deleted profile, so deleting it is no way out. Ending it leaves a pause the
- * freelancer set themself alone.
+ * freelancer set themself alone, also one from before Admin's.
  */
 export async function setFreelancerPaused(adminId: string, userId: string, paused: boolean, reason?: string | null): Promise<FreelancerSwitch> {
   const why = paused ? readReason(reason) : null;
@@ -206,12 +207,33 @@ export async function setFreelancerPaused(adminId: string, userId: string, pause
         .where(eq(freelancers.userId, userId));
       if (!row) return fail("not_found");
       if (!paused && row.pausedBy !== "admin") return { success: true, changed: false };
-      const next = { status: paused ? "paused" : "active", pausedBy: paused ? "admin" : null, pauseReason: why };
+      const theirs = !paused && (await pausedThemself(tx, userId));
+      const next = { status: paused || theirs ? "paused" : "active", pausedBy: paused ? "admin" : theirs ? "freelancer" : null, pauseReason: why };
       await tx.update(freelancers).set({ ...next, updatedAt: now() }).where(eq(freelancers.userId, userId));
       await record(tx, adminId, { action: paused ? "pause_freelancer" : "unpause_freelancer", target: null, id: userId, before: row, after: { name: row.name, ...next }, reason: why });
-      return { success: true, changed: true };
+      return { success: true, changed: true, ...(theirs ? { stillPaused: true as const } : {}) };
     }),
   );
+}
+
+/** Whether the freelancer was hidden by their own choice when Admin's current pause began. Only its audit row knows. */
+async function pausedThemself(tx: Tx, userId: string): Promise<boolean> {
+  const before = sql<string | null>`${adminAuditLog.before}->>'pausedBy'`;
+  const [start] = await tx
+    .select({ pausedBy: before })
+    .from(adminAuditLog)
+    .where(
+      and(
+        eq(adminAuditLog.targetType, "freelancer"),
+        eq(adminAuditLog.targetId, userId),
+        eq(adminAuditLog.action, "pause_freelancer"),
+        // A second reason on top of Admin's own pause isn't its beginning.
+        sql`${before} IS DISTINCT FROM 'admin'`,
+      ),
+    )
+    .orderBy(desc(adminAuditLog.createdAt))
+    .limit(1);
+  return start?.pausedBy === "freelancer";
 }
 
 /** Takes one work off the freelancer's profile, or puts it back. */

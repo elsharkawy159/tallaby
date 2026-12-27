@@ -178,6 +178,7 @@
     "signed_out": "Your session ended. Sign in again.",
     "rate_limited": "Too many tries. Wait a little, then try again.",
     "generic": "Something went wrong. Try again.",
+    "upload_limit": "You uploaded a lot of pictures today. Try again tomorrow.",
     "upload_failed": "The picture didn't upload. Try again."
   },
   "uploads": {
@@ -344,7 +345,8 @@
       "title": "Password",
       "description": "Sign in with Google? You can add a password too. A change signs out your other devices.",
       "submit": "Save password",
-      "saved": "Your password is changed."
+      "saved": "Your password is changed.",
+      "savedHereOnly": "Your password is changed, but your other devices are still signed in. Sign them out under Other devices."
     },
     "devices": {
       "title": "Other devices",

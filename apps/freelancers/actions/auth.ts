@@ -19,6 +19,7 @@ import { createClient } from "@/supabase/server";
  * as keys: production replaces a thrown message with a generic one.
  */
 export type AuthResult = { error: AuthError } | { error: null };
+export type PasswordResult = { error: AuthError } | { error: null; othersSignedOut: boolean };
 
 const TEN_MINUTES = 10 * 60_000;
 const signUps = createSharedRateLimiter({ name: "freelancers-signup", limit: 8, windowMs: TEN_MINUTES });
@@ -110,10 +111,10 @@ export async function resetPassword(password: string): Promise<AuthResult> {
   return go("/login?notice=password_saved");
 }
 
-/** From the settings page: this device stays signed in. */
-export async function updatePassword(password: string): Promise<AuthResult> {
-  const result = await changePassword(password);
-  return result.error ? result : signOutOthers();
+/** From the settings page: this device stays signed in. Once the password is saved the answer says so, whatever happens to the other devices. */
+export async function updatePassword(password: string): Promise<PasswordResult> {
+  const { error } = await changePassword(password);
+  return error ? { error } : { error: null, othersSignedOut: (await signOutOthers()).error === null };
 }
 
 export async function signOutOthers(): Promise<AuthResult> {

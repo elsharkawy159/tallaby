@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "node",
-    include: ["app/**/*.test.ts", "lib/**/*.test.ts", "components/**/*.test.ts", "messages/**/*.test.ts"],
+    include: ["actions/**/*.test.ts", "app/**/*.test.ts", "lib/**/*.test.ts", "components/**/*.test.ts", "messages/**/*.test.ts"],
     server: { deps: { inline: ["next-intl"] } },
   },
   resolve: { alias: { "@": path.resolve(__dirname, ".") } },

@@ -1,6 +1,6 @@
 # Put freelancers.tallaby.com live
 
-`apps/freelancers` (ROADMAP.md F-182) is an app of its own with its own image. Do this once, in this order. It takes about 20 minutes.
+`apps/freelancers` (ROADMAP.md F-182) is an app of its own with its own image. Do this once, in this order. The order matters: tallaby.com and the dashboard must not send people to the site before it answers.
 
 ## 1. Database, before any push
 
@@ -10,11 +10,21 @@ Apply migration `0223` on production, after the owner's OK. It only adds tables.
 
 Authentication › URL Configuration › Redirect URLs › add `https://freelancers.tallaby.com/**`. Without it the links in emails and Google sign-in open the wrong site. Google itself needs no change.
 
-## 3. Push `main`
+## 3. First push: everything before the switch
+
+Push only up to `a24a46c53`, the commit before "Freelancers replaces Media Buyers" (`2942180e9`):
+
+```bash
+git push origin a24a46c53:main
+```
+
+Then wait until the storefront is deployed too: it must know that `freelancers` is not a store's name, or browsers can remember a wrong address for a day.
 
 The `freelancers-image` workflow builds `ghcr.io/elsharkawy159/tallaby-freelancers:main`. It uses the dashboard's three public values (`DASHBOARD_NEXT_PUBLIC_SUPABASE_URL`, `…_SUPABASE_ANON_KEY`, `…_ROOT_DOMAIN`), so there are no new ones to add. The redeploy step is skipped until step 5.
 
-Sellers see Freelancers in their menu, and Media Buyers goes away, with the commit "Freelancers replaces Media Buyers". To approve some services first, push only up to the commit before it and the rest later.
+Nothing changes for sellers yet. The new pages work by direct address (`/freelancers` in the dashboard).
+
+Fixes made after the switch (picture limit, password message, pauses) come with the second push.
 
 ## 4. Coolify
 
@@ -53,6 +63,15 @@ From then on every push that touches the app redeploys it.
 3. Approve the service in **Admin › Freelancers**. The email arrives.
 4. Open **Freelancers** in a seller dashboard and tap WhatsApp.
 5. Turn on the freelancers line in `.github/workflows/uptime.yml`.
+
+## 7. Second push: sellers see it
+
+When some services are approved, push the rest of `main`. Sellers get Freelancers in their menu, Media Buyers goes away, and tallaby.com links to the sign-up page.
+
+Before this push:
+
+- **The Media Buyers announcement.** `apps/marketing/content/changelog/{ar,en}/media-buyers.md` goes public with the first push, and it is true until this one. After this push it invites people to a page that is gone (its address opens the freelancer sign-up). The owner decides: delete it in this push, or leave it as history.
+- **The Freelancers announcement.** Write its changelog entry, so it goes out the same day (CLAUDE.md rule 24).
 
 ## Undo
 

@@ -3,16 +3,22 @@ import { adminNotifications, db, eq, freelancerPortfolioItems, freelancers, free
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // The only thing outside our database: Supabase Storage. It records what would be deleted.
-const removed = vi.hoisted(() => ({ paths: [] as string[] }));
+const removed = vi.hoisted(() => ({ paths: [] as string[], calls: [] as number[] }));
+const stored = vi.hoisted(() => ({ files: 1 }));
 vi.mock("@workspace/db/supabase/service", () => ({
   getServiceClient: () => ({
     storage: {
       from: () => ({
         remove: async (paths: string[]) => {
           removed.paths.push(...paths);
+          removed.calls.push(paths.length);
           return { data: [], error: null };
         },
-        list: async (folder: string) => ({ data: [{ name: `left-over-of-${folder.slice(0, 4)}.webp` }], error: null }),
+        // Like Storage: one page at a time, 100 files when no limit is given.
+        list: async (folder: string, { limit = 100, offset = 0 } = {}) => ({
+          data: Array.from({ length: stored.files }, (_, i) => ({ name: `left-over-of-${folder.slice(0, 4)}${i || ""}.webp` })).slice(offset, offset + limit),
+          error: null,
+        }),
         createSignedUploadUrl: async (path: string) => ({ data: { path, token: "signed" }, error: null }),
       }),
     },
@@ -44,6 +50,8 @@ const work = (userId: string) => ({ title: "Store launch", link: "", description
 describe.skipIf(!process.env.TEST_DATABASE_URL)("a freelancer's own profile and services (database)", { timeout: 60_000 }, () => {
   beforeEach(() => {
     removed.paths = [];
+    removed.calls = [];
+    stored.files = 1;
   });
 
   describe("profile", () => {
@@ -106,6 +114,15 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("a freelancer's own profile and 
       expect(await createFreelancer(me, welcome)).toEqual({ success: true });
       expect(await getOwnFreelancer(me)).toMatchObject({ displayName: "Ahmed Ali", status: "paused", pausedBy: "admin" });
       expect(await listOwnServices(me)).toEqual([]);
+    });
+
+    it("removes every picture, however many there are", async () => {
+      const me = await newFreelancer();
+      stored.files = 2300;
+      await deleteOwnFreelancer(me);
+      expect(new Set(removed.paths).size).toBe(2300);
+      // Storage takes at most 1,000 in one call.
+      expect(Math.max(...removed.calls)).toBeLessThanOrEqual(1000);
     });
   });
 

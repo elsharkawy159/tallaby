@@ -25,7 +25,7 @@ export function PasswordForm() {
         <PasswordInput id={id("password")} name="password" autoComplete="new-password" minLength={8} required />
       </Field>
       <AuthErrorNote error={result?.error} />
-      {result && !result.error && !pending && <AuthDone>{t("saved")}</AuthDone>}
+      {result && !result.error && !pending && <AuthDone>{t(result.othersSignedOut ? "saved" : "savedHereOnly")}</AuthDone>}
       <Button type="submit" variant="solid" disabled={pending} aria-busy={pending} className="self-start">
         {t("submit")}
       </Button>
