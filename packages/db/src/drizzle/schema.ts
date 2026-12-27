@@ -4070,7 +4070,7 @@ export const storeCheckoutLeads = pgTable("store_checkout_leads", {
 	fullName: text("full_name").notNull(),
 	/** Normalised 01XXXXXXXXX. */
 	phone: text().notNull(),
-	/** Only a signed-in customer's real email (never the guest placeholder). */
+	/** The account's real email, else the one typed at checkout (F-158). Never the guest placeholder. */
 	email: text(),
 	governorate: text(),
 	city: text(),

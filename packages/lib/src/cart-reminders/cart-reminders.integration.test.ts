@@ -424,6 +424,32 @@ describe.skipIf(!TEST_DATABASE_URL)("cart reminders (integration)", { timeout: 6
     expect(await server.saveCartReminderSettings(sellerId, storeId, "email", { ...lib.DEFAULT_CART_REMINDER_SETTINGS, sellerId: otherSellerId })).toBe(false);
   });
 
+  it("brings the cart's products back on that store only, until they order", async () => {
+    const { link, sql, db, products, categories } = await load();
+    await install("whatsapp");
+    const due = await lead();
+    await plan();
+    const sendId = String((await sends(due.id))[0]!.id);
+    expect(await link.loadCartReminderLines(sendId, storeId)).toEqual([]);
+
+    const [category] = await db.select({ id: categories.id }).from(categories).limit(1);
+    const [product] = await db.insert(products).values({ sellerId, storeId, categoryId: category!.id, status: "active", quantity: "10", sku: `cr-${sendId.slice(0, 8)}` }).returning({ id: products.id });
+    const variantId = randomUUID();
+    const line = (extra: { saved?: boolean; inputs?: string | null; variant?: string | null }) =>
+      rows(sql`INSERT INTO cart_items (cart_id, product_id, seller_id, price, quantity, saved_for_later, variant, customer_inputs)
+        VALUES (${due.cartId}, ${product!.id}, ${sellerId}, 50, 2, ${extra.saved ?? false}, ${extra.variant ?? null}::jsonb, ${extra.inputs ?? null}::jsonb)`);
+    await line({ variant: JSON.stringify({ id: variantId, title: "Red" }) });
+    await line({ saved: true });
+    await line({ inputs: JSON.stringify({ lines: [{ fieldId: "a", type: "text", value: "Mona" }] }) });
+    expect(await link.loadCartReminderLines(sendId, storeId)).toEqual([{ productId: product!.id, variantId, quantity: 2 }]);
+    expect(await link.loadCartReminderLines(sendId, randomUUID())).toEqual([]);
+
+    await rows(sql`UPDATE store_checkout_leads SET order_id = (SELECT id FROM orders WHERE store_id = ${storeId} LIMIT 1), converted_at = now() WHERE id = ${due.id}::uuid`);
+    const [closed] = await rows(sql`SELECT order_id FROM store_checkout_leads WHERE id = ${due.id}::uuid`);
+    expect(closed!.order_id).not.toBeNull();
+    expect(await link.loadCartReminderLines(sendId, storeId)).toEqual([]);
+  });
+
   it("opens the store's own cart from the button, and nothing else", async () => {
     const { link, sql } = await load();
     const { signOrderAccess } = await import("../orders/order-access");

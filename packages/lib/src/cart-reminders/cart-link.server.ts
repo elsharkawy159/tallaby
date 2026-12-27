@@ -59,3 +59,35 @@ export async function resolveCartReminderTarget(token: string | null | undefined
   const customDomain = await findActiveCustomDomainForSubdomain(subdomain).catch(() => null);
   return `${storeUrl(subdomain, customDomain)}/cart?restore=${encodeURIComponent(token as string)}`;
 }
+
+export type CartReminderLine = { productId: string; variantId: string | null; quantity: number };
+
+/** More lines than any real cart; the link never does more work than this. */
+const RESTORE_LINES_MAX = 30;
+
+/**
+ * What the reminder's cart held, for the store the shopper is on now. Nothing
+ * once they ordered, or on another store's site. Only products, options and
+ * quantities: never who they are. Gifts are left out (the cart earns them
+ * again), and so are lines with the shopper's own text or photos.
+ */
+export async function loadCartReminderLines(sendId: string, storeId: string): Promise<CartReminderLine[]> {
+  const rows = rowsOf(
+    await db.execute(sql`
+      SELECT ci.product_id, ci.quantity, ci.variant ->> 'id' AS variant_id
+        FROM store_cart_reminder_sends s
+        JOIN store_checkout_leads l ON l.id = s.lead_id AND l.store_id = s.store_id AND l.order_id IS NULL
+        JOIN carts c ON c.id = l.cart_id AND c.store_id = s.store_id AND c.user_id = l.user_id
+        JOIN cart_items ci ON ci.cart_id = c.id
+       WHERE s.id = ${sendId}::uuid AND s.store_id = ${storeId}::uuid
+         AND ci.saved_for_later IS NOT TRUE AND ci.gift_rule_id IS NULL AND ci.customer_inputs IS NULL
+       ORDER BY ci.created_at
+       LIMIT ${RESTORE_LINES_MAX}::int
+    `),
+  );
+  return rows.map((row) => ({
+    productId: String(row.product_id),
+    variantId: typeof row.variant_id === "string" ? row.variant_id : null,
+    quantity: Number(row.quantity),
+  }));
+}

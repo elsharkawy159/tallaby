@@ -4,7 +4,9 @@
  * confirmation is in every plan since 2026-11-08). It lives on the order
  * (`orders.metadata.notificationEmail`), never on the user: a typed address proves
  * nothing, so it must not take over an account or change who a user is. Campaigns
- * and customer lists read `users.email`, so it never reaches marketing.
+ * and customer lists read `users.email`, so it never reaches them. The one other
+ * use: a shopper who types it and doesn't finish may get the store's paid cart
+ * reminder there (F-158; the checkout says so, and every email can stop it).
  */
 
 export const ORDER_EMAIL_MAX = 254;
