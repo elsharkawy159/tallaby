@@ -303,7 +303,7 @@ function adminSellerVariants(app: AppMessageBuilders): ManualVariant[] {
           dialect,
           ownerName: null,
           storeName: STORE.ar,
-          storeLink: null,
+          storeLink: STORE_URL,
           activation: "needed",
           offline,
           walletUrl: offline ? SELLER_TOP_UP_URL : null,
@@ -548,7 +548,7 @@ const MANUAL_MESSAGES: readonly ManualMessage[] = [
     to: "Seller",
     where: "Admin › Sellers: the WhatsApp button on the list and the seller page, and the sellers export link.",
     source: { file: `${ADMIN}/sellers/seller-message.lib.ts`, anchor: "export function buildSellerWhatsAppMessage" },
-    note: "Arabic only, in the seller's dialect (from the store currency or phone). The greeting follows the Cairo hour (صباح الخير before noon). A seller whose stores are offline for billing gets the offline ending with the wallet link; everyone else gets the follow-up.",
+    note: "Arabic only, in the seller's dialect (from the store currency or phone). The greeting follows the Cairo hour (صباح الخير before noon). A seller whose stores are offline for billing gets the offline ending with the wallet link; everyone else gets the follow-up, with the store's link only when the store is published.",
     texts: (app) => ({
       ar: adminSellerVariants(app)
         .map((variant) => `[${variant.label}]\n${variant.texts.ar}`)

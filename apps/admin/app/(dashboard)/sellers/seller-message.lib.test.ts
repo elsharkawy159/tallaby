@@ -92,23 +92,27 @@ describe("buildSellerWhatsAppMessage", () => {
   const afternoon = new Date("2026-11-17T13:00:00Z"); // 15:00 Cairo
   const WALLET = "https://dashboard.tallaby.com/wallet";
 
-  // The message for everyone but offline stores: three lines, unchanged since 2026-11-17.
+  // The message for everyone but offline stores: who, which store and its link, one question.
+  const LINK = "https://painteg.tallaby.com";
   const FULL: Record<MessageDialect, string> = {
-    eg: "مساء الخير يا فندم\nمع حضرتك عمر من منصة طلبي\nحضرتك سجلت معانا، وبتابع معاك لو محتاج أي مساعدة.",
-    sa: "مساء الخير\nمعك عمر من منصة طلبي\nسجّلت معنا، وأتابع معك إذا احتجت أي مساعدة.",
-    gulf: "مساء الخير\nمعك عمر من منصة طلبي\nسجّلت معنا، وأتابع معك إذا احتجت أي مساعدة.",
-    levant: "مساء الخير\nمعك عمر من منصة طلبي\nسجّلت عنا، وعم تابع معك إذا بدك أي مساعدة.",
-    msa: "مساء الخير\nمعك عمر من منصة طلبي\nلقد سجّلت معنا، وأتابع معك إن احتجت أي مساعدة.",
+    eg: `مساء الخير، مع حضرتك عمر من منصة طلبي.\n\nبتابع مع حضرتك تجهيز متجرك «Painteg» اللي فتحته معانا.\n${LINK}\n\nخلصت تجهيزه، ولا محتاج مساعدة في أي خطوة؟`,
+    sa: `مساء الخير، معك عمر من منصة طلبي.\n\nأتابع معك تجهيز متجرك «Painteg» اللي فتحته معنا.\n${LINK}\n\nخلّصت تجهيزه، ولا تحتاج مساعدة في أي خطوة؟`,
+    gulf: `مساء الخير، معك عمر من منصة طلبي.\n\nأتابع معك تجهيز متجرك «Painteg» اللي فتحته معنا.\n${LINK}\n\nخلّصت تجهيزه، ولا تحتاج مساعدة في أي خطوة؟`,
+    levant: `مساء الخير، معك عمر من منصة طلبي.\n\nعم تابع معك تجهيز متجرك «Painteg» اللي فتحته عنا.\n${LINK}\n\nخلّصت تجهيزه، ولا بدك مساعدة بأي خطوة؟`,
+    msa: `مساء الخير، معك عمر من منصة طلبي.\n\nأتابع معك تجهيز متجرك «Painteg» الذي فتحته معنا.\n${LINK}\n\nهل انتهيت من تجهيزه، أم تحتاج إلى مساعدة في أي خطوة؟`,
   };
 
   for (const dialect of dialects) {
-    it(`${dialect}: not offline, the same three lines whatever the activation, never asking for money`, () => {
+    it(`${dialect}: not offline, the same message whatever the activation, never asking for money`, () => {
       const first = message({ dialect, now: afternoon });
       expect(first).toBe(FULL[dialect]);
-      expect(first.split("\n")).toHaveLength(3);
       expect(first).not.toMatch(/محفظ|شحن|رصيد|wallet|دولار|جنيه|ريال|رسوم/i);
       for (const activation of activations)
         expect(message({ dialect, activation, ownerName: null, now: afternoon })).toBe(first);
+    });
+
+    it(`${dialect}: a store that isn't public is named without a link`, () => {
+      expect(message({ dialect, storeLink: null, now: afternoon })).toBe(FULL[dialect].replace(`\n${LINK}`, ""));
     });
 
     it(`${dialect}: only the greeting changes in the morning`, () => {
@@ -133,8 +137,8 @@ describe("buildSellerWhatsAppMessage", () => {
   it("eg: offline, with no link when there is no wallet URL", () => {
     expect(message({ offline: true, now: afternoon })).toBe(
       [
-        "مساء الخير يا فندم",
-        "مع حضرتك عمر من منصة طلبي",
+        "مساء الخير، مع حضرتك عمر من منصة طلبي.",
+        "",
         "متجر حضرتك وقف مؤقتًا لأن المحفظة مفيهاش رصيد.",
         "اشحن المحفظة والمتجر يرجع يشتغل على طول.",
       ].join("\n"),
@@ -147,7 +151,7 @@ describe("buildSellerWhatsAppMessage", () => {
   });
 
   it("defaults to the current time", () => {
-    expect(message({})).toMatch(/^(صباح|مساء) الخير يا فندم\n/);
+    expect(message({})).toMatch(/^(صباح|مساء) الخير، مع حضرتك عمر/);
   });
 });
 

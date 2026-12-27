@@ -905,7 +905,7 @@ Ihsan Abdel Quddous St , Heliopolis, Cairo
 
 - **From → to:** Seller → Shopper
 - **Where:** Dashboard › Orders: the WhatsApp button when the order has no confirm or details message.
-- **Source:** `apps/dashboard/app/[locale]/(main)/orders/order-details-dialog.client.tsx:381`
+- **Source:** `apps/dashboard/app/[locale]/(main)/orders/order-details-dialog.client.tsx:383`
 
 Arabic:
 
@@ -957,7 +957,7 @@ The link works once and expires on 15 December 2026.
 
 - **From → to:** Seller → Shopper
 - **Where:** Dashboard › Orders › New order: after creating an order link, “Send on WhatsApp”.
-- **Source:** `apps/dashboard/app/[locale]/(main)/orders/new/manual-order.client.tsx:188`
+- **Source:** `apps/dashboard/app/[locale]/(main)/orders/new/manual-order.client.tsx:191`
 - **Note:** Text from `manualOrder.linkMessage` in the dashboard's messages files.
 
 Arabic:
@@ -1225,68 +1225,83 @@ Hi, I have a question about my Tallaby dashboard: How do I add a coupon?
 
 - **From → to:** Admin (Tallaby team) → Seller
 - **Where:** Admin › Sellers: the WhatsApp button on the list and the seller page, and the sellers export link.
-- **Source:** `apps/admin/app/(dashboard)/sellers/seller-message.lib.ts:209`
-- **Note:** Arabic only, in the seller's dialect (from the store currency or phone). The greeting follows the Cairo hour (صباح الخير before noon). A seller whose stores are offline for billing gets the offline ending with the wallet link; everyone else gets the follow-up.
+- **Source:** `apps/admin/app/(dashboard)/sellers/seller-message.lib.ts:213`
+- **Note:** Arabic only, in the seller's dialect (from the store currency or phone). The greeting follows the Cairo hour (صباح الخير before noon). A seller whose stores are offline for billing gets the offline ending with the wallet link; everyone else gets the follow-up, with the store's link only when the store is published.
 
 Arabic:
 
 ```text
 [eg, follow-up]
-مساء الخير يا فندم
-مع حضرتك عمر من منصة طلبي
-حضرتك سجلت معانا، وبتابع معاك لو محتاج أي مساعدة.
+مساء الخير، مع حضرتك عمر من منصة طلبي.
+
+بتابع مع حضرتك تجهيز متجرك «متجر الورد» اللي فتحته معانا.
+https://rose-shop.tallaby.com
+
+خلصت تجهيزه، ولا محتاج مساعدة في أي خطوة؟
 
 [eg, offline]
-مساء الخير يا فندم
-مع حضرتك عمر من منصة طلبي
+مساء الخير، مع حضرتك عمر من منصة طلبي.
+
 متجر حضرتك وقف مؤقتًا لأن المحفظة مفيهاش رصيد.
 اشحن المحفظة والمتجر يرجع يشتغل على طول.
 https://dashboard.tallaby.com/wallet?topup=1&notice=store-offline
 
 [sa, follow-up]
-مساء الخير
-معك عمر من منصة طلبي
-سجّلت معنا، وأتابع معك إذا احتجت أي مساعدة.
+مساء الخير، معك عمر من منصة طلبي.
+
+أتابع معك تجهيز متجرك «متجر الورد» اللي فتحته معنا.
+https://rose-shop.tallaby.com
+
+خلّصت تجهيزه، ولا تحتاج مساعدة في أي خطوة؟
 
 [sa, offline]
-مساء الخير
-معك عمر من منصة طلبي
+مساء الخير، معك عمر من منصة طلبي.
+
 متجرك توقف مؤقتًا لأن المحفظة ما فيها رصيد.
 اشحن المحفظة ويرجع متجرك يشتغل على طول.
 https://dashboard.tallaby.com/wallet?topup=1&notice=store-offline
 
 [gulf, follow-up]
-مساء الخير
-معك عمر من منصة طلبي
-سجّلت معنا، وأتابع معك إذا احتجت أي مساعدة.
+مساء الخير، معك عمر من منصة طلبي.
+
+أتابع معك تجهيز متجرك «متجر الورد» اللي فتحته معنا.
+https://rose-shop.tallaby.com
+
+خلّصت تجهيزه، ولا تحتاج مساعدة في أي خطوة؟
 
 [gulf, offline]
-مساء الخير
-معك عمر من منصة طلبي
+مساء الخير، معك عمر من منصة طلبي.
+
 متجرك توقف مؤقتًا لأن المحفظة ما فيها رصيد.
 اشحن المحفظة ويرجع متجرك يشتغل على طول.
 https://dashboard.tallaby.com/wallet?topup=1&notice=store-offline
 
 [levant, follow-up]
-مساء الخير
-معك عمر من منصة طلبي
-سجّلت عنا، وعم تابع معك إذا بدك أي مساعدة.
+مساء الخير، معك عمر من منصة طلبي.
+
+عم تابع معك تجهيز متجرك «متجر الورد» اللي فتحته عنا.
+https://rose-shop.tallaby.com
+
+خلّصت تجهيزه، ولا بدك مساعدة بأي خطوة؟
 
 [levant, offline]
-مساء الخير
-معك عمر من منصة طلبي
+مساء الخير، معك عمر من منصة طلبي.
+
 متجرك وقف مؤقتًا لأن المحفظة ما فيها رصيد.
 اشحن المحفظة وبيرجع متجرك يشتغل فورًا.
 https://dashboard.tallaby.com/wallet?topup=1&notice=store-offline
 
 [msa, follow-up]
-مساء الخير
-معك عمر من منصة طلبي
-لقد سجّلت معنا، وأتابع معك إن احتجت أي مساعدة.
+مساء الخير، معك عمر من منصة طلبي.
+
+أتابع معك تجهيز متجرك «متجر الورد» الذي فتحته معنا.
+https://rose-shop.tallaby.com
+
+هل انتهيت من تجهيزه، أم تحتاج إلى مساعدة في أي خطوة؟
 
 [msa, offline]
-مساء الخير
-معك عمر من منصة طلبي
+مساء الخير، معك عمر من منصة طلبي.
+
 توقف متجرك مؤقتًا لعدم وجود رصيد في المحفظة.
 اشحن المحفظة ليعود متجرك إلى العمل فورًا.
 https://dashboard.tallaby.com/wallet?topup=1&notice=store-offline

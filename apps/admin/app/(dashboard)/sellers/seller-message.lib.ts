@@ -4,12 +4,14 @@ import { toWhatsAppNumber } from "@workspace/ui/lib/contact";
 /**
  * The WhatsApp message Admin sends a seller from the sellers list and the
  * seller page (owner, 2026-11-08), in the seller's dialect. It starts with a
- * greeting for the time of day in Cairo and who is writing (owner, 2026-11-17),
- * then one of two endings (owner, 2026-12-04):
+ * greeting for the time of day in Cairo and who is writing, on one line (owner,
+ * 2026-11-17, 2026-12-27), then one of two endings (owner, 2026-12-04):
  *   - the seller's stores are offline for billing (the trial's days ended with
  *     no top-up, `sellerMessageOffline`): the store is offline because the wallet
  *     has no balance, and a top-up brings it back. The only time it asks for money;
- *   - everyone else: the follow-up sentence. No setup steps.
+ *   - everyone else: which store it is about (its name, and its link once it is
+ *     public), then one question: is the setup done, or is help needed (owner,
+ *     2026-12-27)? No list of setup steps.
  * No emoji. Pure: the facts come from seller-message.server.ts, and the time from `now`.
  */
 
@@ -136,12 +138,12 @@ export function messageGreeting(now: Date): string {
 }
 
 type MessageCopy = {
-  /** Added after the greeting on the first line. */
-  greetingSuffix: string;
-  /** Who is writing. */
+  /** Who is writing; follows the greeting on the first line. */
   intro: string;
-  /** The follow-up sentence, for everyone whose stores aren't offline for billing. */
-  followUp: string;
+  /** Which store the message is about, for everyone whose stores aren't offline for billing. */
+  followUp: (storeName: string) => string;
+  /** The closing question of the follow-up. */
+  question: string;
   /** The store is offline because the wallet has no balance. */
   offline: string;
   /** A top-up brings the store back. */
@@ -149,42 +151,43 @@ type MessageCopy = {
 };
 
 /**
- * Owner, 2026-11-17: short lines, as simple as possible; Egypt uses the owner's
- * own words. Owner, 2026-12-04: the offline lines say the wallet has no balance.
+ * Owner, 2026-11-17: short lines, as simple as possible. Owner, 2026-12-04: the
+ * offline lines say the wallet has no balance. Owner, 2026-12-27: the follow-up
+ * names the store and ends with a question the seller can answer.
  */
 const COPY: Record<MessageDialect, MessageCopy> = {
   eg: {
-    greetingSuffix: " يا فندم",
-    intro: `مع حضرتك ${SENDER_NAME} من منصة طلبي`,
-    followUp: "حضرتك سجلت معانا، وبتابع معاك لو محتاج أي مساعدة.",
+    intro: `مع حضرتك ${SENDER_NAME} من منصة طلبي.`,
+    followUp: (storeName) => `بتابع مع حضرتك تجهيز متجرك «${storeName}» اللي فتحته معانا.`,
+    question: "خلصت تجهيزه، ولا محتاج مساعدة في أي خطوة؟",
     offline: "متجر حضرتك وقف مؤقتًا لأن المحفظة مفيهاش رصيد.",
     offlineFix: "اشحن المحفظة والمتجر يرجع يشتغل على طول.",
   },
   sa: {
-    greetingSuffix: "",
-    intro: `معك ${SENDER_NAME} من منصة طلبي`,
-    followUp: "سجّلت معنا، وأتابع معك إذا احتجت أي مساعدة.",
+    intro: `معك ${SENDER_NAME} من منصة طلبي.`,
+    followUp: (storeName) => `أتابع معك تجهيز متجرك «${storeName}» اللي فتحته معنا.`,
+    question: "خلّصت تجهيزه، ولا تحتاج مساعدة في أي خطوة؟",
     offline: "متجرك توقف مؤقتًا لأن المحفظة ما فيها رصيد.",
     offlineFix: "اشحن المحفظة ويرجع متجرك يشتغل على طول.",
   },
   gulf: {
-    greetingSuffix: "",
-    intro: `معك ${SENDER_NAME} من منصة طلبي`,
-    followUp: "سجّلت معنا، وأتابع معك إذا احتجت أي مساعدة.",
+    intro: `معك ${SENDER_NAME} من منصة طلبي.`,
+    followUp: (storeName) => `أتابع معك تجهيز متجرك «${storeName}» اللي فتحته معنا.`,
+    question: "خلّصت تجهيزه، ولا تحتاج مساعدة في أي خطوة؟",
     offline: "متجرك توقف مؤقتًا لأن المحفظة ما فيها رصيد.",
     offlineFix: "اشحن المحفظة ويرجع متجرك يشتغل على طول.",
   },
   levant: {
-    greetingSuffix: "",
-    intro: `معك ${SENDER_NAME} من منصة طلبي`,
-    followUp: "سجّلت عنا، وعم تابع معك إذا بدك أي مساعدة.",
+    intro: `معك ${SENDER_NAME} من منصة طلبي.`,
+    followUp: (storeName) => `عم تابع معك تجهيز متجرك «${storeName}» اللي فتحته عنا.`,
+    question: "خلّصت تجهيزه، ولا بدك مساعدة بأي خطوة؟",
     offline: "متجرك وقف مؤقتًا لأن المحفظة ما فيها رصيد.",
     offlineFix: "اشحن المحفظة وبيرجع متجرك يشتغل فورًا.",
   },
   msa: {
-    greetingSuffix: "",
-    intro: `معك ${SENDER_NAME} من منصة طلبي`,
-    followUp: "لقد سجّلت معنا، وأتابع معك إن احتجت أي مساعدة.",
+    intro: `معك ${SENDER_NAME} من منصة طلبي.`,
+    followUp: (storeName) => `أتابع معك تجهيز متجرك «${storeName}» الذي فتحته معنا.`,
+    question: "هل انتهيت من تجهيزه، أم تحتاج إلى مساعدة في أي خطوة؟",
     offline: "توقف متجرك مؤقتًا لعدم وجود رصيد في المحفظة.",
     offlineFix: "اشحن المحفظة ليعود متجرك إلى العمل فورًا.",
   },
@@ -192,9 +195,10 @@ const COPY: Record<MessageDialect, MessageCopy> = {
 
 export type SellerMessageInput = {
   dialect: MessageDialect;
-  /** Kept for callers; the message doesn't use them (owner, 2026-11-16). */
+  /** Kept for callers; the message doesn't use it (owner, 2026-11-16). */
   ownerName: string | null;
   storeName: string;
+  /** The public store link, under the store's name; null (not published) = no link. */
   storeLink: string | null;
   activation: SellerActivation;
   /** Offline for billing (sellerMessageOffline); ignored unless `activation` is "needed". */
@@ -208,15 +212,17 @@ export type SellerMessageInput = {
 /** The message in the seller's dialect, greeting by the time of day in Cairo. */
 export function buildSellerWhatsAppMessage(input: SellerMessageInput): string {
   const copy = COPY[input.dialect];
-  const greeting = messageGreeting(input.now ?? new Date());
-  const lines = [`${greeting}${copy.greetingSuffix}`, copy.intro];
+  const opening = `${messageGreeting(input.now ?? new Date())}، ${copy.intro}`;
 
   // A top-up in review ("pending") or an activated seller is never asked for money.
   if (input.offline && input.activation === "needed") {
-    lines.push(copy.offline, copy.offlineFix);
+    const lines = [opening, "", copy.offline, copy.offlineFix];
     if (input.walletUrl) lines.push(input.walletUrl);
-  } else {
-    lines.push(copy.followUp);
+    return lines.join("\n");
   }
+
+  const lines = [opening, "", copy.followUp(input.storeName)];
+  if (input.storeLink) lines.push(input.storeLink);
+  lines.push("", copy.question);
   return lines.join("\n");
 }

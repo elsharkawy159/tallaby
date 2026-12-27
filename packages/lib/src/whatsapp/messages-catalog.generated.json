@@ -873,75 +873,75 @@
       "trigger": "Admin › Sellers: the WhatsApp button on the list and the seller page, and the sellers export link.",
       "cost": "Free (sent from the sender's own WhatsApp)",
       "source": "apps/admin/app/(dashboard)/sellers/seller-message.lib.ts",
-      "note": "Arabic only, in the seller's dialect (from the store currency or phone). The greeting follows the Cairo hour (صباح الخير before noon). A seller whose stores are offline for billing gets the offline ending with the wallet link; everyone else gets the follow-up.",
+      "note": "Arabic only, in the seller's dialect (from the store currency or phone). The greeting follows the Cairo hour (صباح الخير before noon). A seller whose stores are offline for billing gets the offline ending with the wallet link; everyone else gets the follow-up, with the store's link only when the store is published.",
       "variants": [
         {
           "label": "eg, follow-up",
           "ar": {
-            "text": "مساء الخير يا فندم\nمع حضرتك عمر من منصة طلبي\nحضرتك سجلت معانا، وبتابع معاك لو محتاج أي مساعدة.",
+            "text": "مساء الخير، مع حضرتك عمر من منصة طلبي.\n\nبتابع مع حضرتك تجهيز متجرك «متجر الورد» اللي فتحته معانا.\nhttps://rose-shop.tallaby.com\n\nخلصت تجهيزه، ولا محتاج مساعدة في أي خطوة؟",
             "buttons": []
           }
         },
         {
           "label": "eg, offline",
           "ar": {
-            "text": "مساء الخير يا فندم\nمع حضرتك عمر من منصة طلبي\nمتجر حضرتك وقف مؤقتًا لأن المحفظة مفيهاش رصيد.\nاشحن المحفظة والمتجر يرجع يشتغل على طول.\nhttps://dashboard.tallaby.com/wallet?topup=1&notice=store-offline",
+            "text": "مساء الخير، مع حضرتك عمر من منصة طلبي.\n\nمتجر حضرتك وقف مؤقتًا لأن المحفظة مفيهاش رصيد.\nاشحن المحفظة والمتجر يرجع يشتغل على طول.\nhttps://dashboard.tallaby.com/wallet?topup=1&notice=store-offline",
             "buttons": []
           }
         },
         {
           "label": "sa, follow-up",
           "ar": {
-            "text": "مساء الخير\nمعك عمر من منصة طلبي\nسجّلت معنا، وأتابع معك إذا احتجت أي مساعدة.",
+            "text": "مساء الخير، معك عمر من منصة طلبي.\n\nأتابع معك تجهيز متجرك «متجر الورد» اللي فتحته معنا.\nhttps://rose-shop.tallaby.com\n\nخلّصت تجهيزه، ولا تحتاج مساعدة في أي خطوة؟",
             "buttons": []
           }
         },
         {
           "label": "sa, offline",
           "ar": {
-            "text": "مساء الخير\nمعك عمر من منصة طلبي\nمتجرك توقف مؤقتًا لأن المحفظة ما فيها رصيد.\nاشحن المحفظة ويرجع متجرك يشتغل على طول.\nhttps://dashboard.tallaby.com/wallet?topup=1&notice=store-offline",
+            "text": "مساء الخير، معك عمر من منصة طلبي.\n\nمتجرك توقف مؤقتًا لأن المحفظة ما فيها رصيد.\nاشحن المحفظة ويرجع متجرك يشتغل على طول.\nhttps://dashboard.tallaby.com/wallet?topup=1&notice=store-offline",
             "buttons": []
           }
         },
         {
           "label": "gulf, follow-up",
           "ar": {
-            "text": "مساء الخير\nمعك عمر من منصة طلبي\nسجّلت معنا، وأتابع معك إذا احتجت أي مساعدة.",
+            "text": "مساء الخير، معك عمر من منصة طلبي.\n\nأتابع معك تجهيز متجرك «متجر الورد» اللي فتحته معنا.\nhttps://rose-shop.tallaby.com\n\nخلّصت تجهيزه، ولا تحتاج مساعدة في أي خطوة؟",
             "buttons": []
           }
         },
         {
           "label": "gulf, offline",
           "ar": {
-            "text": "مساء الخير\nمعك عمر من منصة طلبي\nمتجرك توقف مؤقتًا لأن المحفظة ما فيها رصيد.\nاشحن المحفظة ويرجع متجرك يشتغل على طول.\nhttps://dashboard.tallaby.com/wallet?topup=1&notice=store-offline",
+            "text": "مساء الخير، معك عمر من منصة طلبي.\n\nمتجرك توقف مؤقتًا لأن المحفظة ما فيها رصيد.\nاشحن المحفظة ويرجع متجرك يشتغل على طول.\nhttps://dashboard.tallaby.com/wallet?topup=1&notice=store-offline",
             "buttons": []
           }
         },
         {
           "label": "levant, follow-up",
           "ar": {
-            "text": "مساء الخير\nمعك عمر من منصة طلبي\nسجّلت عنا، وعم تابع معك إذا بدك أي مساعدة.",
+            "text": "مساء الخير، معك عمر من منصة طلبي.\n\nعم تابع معك تجهيز متجرك «متجر الورد» اللي فتحته عنا.\nhttps://rose-shop.tallaby.com\n\nخلّصت تجهيزه، ولا بدك مساعدة بأي خطوة؟",
             "buttons": []
           }
         },
         {
           "label": "levant, offline",
           "ar": {
-            "text": "مساء الخير\nمعك عمر من منصة طلبي\nمتجرك وقف مؤقتًا لأن المحفظة ما فيها رصيد.\nاشحن المحفظة وبيرجع متجرك يشتغل فورًا.\nhttps://dashboard.tallaby.com/wallet?topup=1&notice=store-offline",
+            "text": "مساء الخير، معك عمر من منصة طلبي.\n\nمتجرك وقف مؤقتًا لأن المحفظة ما فيها رصيد.\nاشحن المحفظة وبيرجع متجرك يشتغل فورًا.\nhttps://dashboard.tallaby.com/wallet?topup=1&notice=store-offline",
             "buttons": []
           }
         },
         {
           "label": "msa, follow-up",
           "ar": {
-            "text": "مساء الخير\nمعك عمر من منصة طلبي\nلقد سجّلت معنا، وأتابع معك إن احتجت أي مساعدة.",
+            "text": "مساء الخير، معك عمر من منصة طلبي.\n\nأتابع معك تجهيز متجرك «متجر الورد» الذي فتحته معنا.\nhttps://rose-shop.tallaby.com\n\nهل انتهيت من تجهيزه، أم تحتاج إلى مساعدة في أي خطوة؟",
             "buttons": []
           }
         },
         {
           "label": "msa, offline",
           "ar": {
-            "text": "مساء الخير\nمعك عمر من منصة طلبي\nتوقف متجرك مؤقتًا لعدم وجود رصيد في المحفظة.\nاشحن المحفظة ليعود متجرك إلى العمل فورًا.\nhttps://dashboard.tallaby.com/wallet?topup=1&notice=store-offline",
+            "text": "مساء الخير، معك عمر من منصة طلبي.\n\nتوقف متجرك مؤقتًا لعدم وجود رصيد في المحفظة.\nاشحن المحفظة ليعود متجرك إلى العمل فورًا.\nhttps://dashboard.tallaby.com/wallet?topup=1&notice=store-offline",
             "buttons": []
           }
         }
