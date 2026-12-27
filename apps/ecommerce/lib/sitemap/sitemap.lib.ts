@@ -443,7 +443,8 @@ export function serializeUrlEntry(entry: SitemapEntry): string {
 }
 
 // Crawlers ignore the stylesheet instruction; browsers use it to render.
-const XML_HEAD = `<?xml version="1.0" encoding="UTF-8"?>\n<?xml-stylesheet type="text/xsl" href="${SITEMAP_STYLESHEET_PATH}"?>\n`;
+const XML_DECLARATION = `<?xml version="1.0" encoding="UTF-8"?>\n`;
+const XML_HEAD = `${XML_DECLARATION}<?xml-stylesheet type="text/xsl" href="${SITEMAP_STYLESHEET_PATH}"?>\n`;
 const URLSET_OPEN = `${XML_HEAD}<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n`;
 const URLSET_CLOSE = "\n</urlset>\n";
 
@@ -454,8 +455,10 @@ export function serializeUrlset(entries: SitemapEntry[]): string {
   return URLSET_OPEN + entries.map(serializeUrlEntry).join("\n") + URLSET_CLOSE;
 }
 
+/** `styled: false` for a host that serves no stylesheet: browsers show a blank page when it is missing. */
 export function serializeSitemapIndex(
-  sitemaps: Array<{ url: string; lastModified: string | null }>
+  sitemaps: Array<{ url: string; lastModified: string | null }>,
+  { styled = true }: { styled?: boolean } = {}
 ): string {
   const body = sitemaps
     .map((s) =>
@@ -467,7 +470,7 @@ export function serializeSitemapIndex(
       ].join("\n")
     )
     .join("\n");
-  return `${XML_HEAD}<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</sitemapindex>\n`;
+  return `${styled ? XML_HEAD : XML_DECLARATION}<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</sitemapindex>\n`;
 }
 
 /**
