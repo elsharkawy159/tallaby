@@ -278,7 +278,6 @@ const ATTENTION: Record<Exclude<TodoTabKey, 'all'>, { icon: LucideIcon, tone: To
   fulfillment: { icon: Package, tone: 'primary' },
   ads: { icon: Megaphone, tone: 'primary' },
   freelancers: { icon: Handshake, tone: 'primary' },
-  'media-buyers': { icon: Users, tone: 'primary' },
   themes: { icon: LayoutTemplate, tone: 'primary' },
   apps: { icon: MessageSquarePlus, tone: 'primary' },
   products: { icon: Package, tone: 'primary' },

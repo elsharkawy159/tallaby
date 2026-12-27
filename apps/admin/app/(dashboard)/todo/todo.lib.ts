@@ -16,8 +16,6 @@ export const MANAGER_TYPES: ReadonlySet<TodoType> = new Set<TodoType>([
   "pay_kyc",
   "theme_request",
   "app_request",
-  "media_buyer",
-  "media_buyer_report",
   "freelancer_service",
   "freelancer_report",
 ]);
@@ -33,7 +31,6 @@ export const TODO_TABS = [
   { key: "fulfillment", label: "Fulfillment", types: ["fulfillment"] },
   { key: "ads", label: "Ad campaigns", types: ["ad_request"] },
   { key: "freelancers", label: "Freelancers", types: ["freelancer_service", "freelancer_report"] },
-  { key: "media-buyers", label: "Media buyers", types: ["media_buyer", "media_buyer_report"] },
   { key: "themes", label: "Theme requests", types: ["theme_request"] },
   { key: "apps", label: "App requests", types: ["app_request"] },
   { key: "products", label: "Products", types: ["product"] },
@@ -52,8 +49,6 @@ export const TODO_LABELS: Record<TodoType, string> = {
   account_deletion: "Account deletion",
   theme_request: "Theme request",
   app_request: "App request",
-  media_buyer: "Media buyer",
-  media_buyer_report: "Media buyer report",
   freelancer_service: "Freelancer service",
   freelancer_report: "Freelancer report",
   ad_request: "Ad campaign",
@@ -89,10 +84,6 @@ export function describeTodo({ type, data }: Pick<TodoItem, "type" | "data">): s
       return text(data.description) || "Photos only";
     case "app_request":
       return `Asked for ${text(data.app).replaceAll("_", " ") || "an app"}`;
-    case "media_buyer":
-      return "Profile to review";
-    case "media_buyer_report":
-      return `Reported ${text(data.buyer) || "a media buyer"}`;
     case "freelancer_service":
       return `${data.edit === true ? "Edited" : "New"} service${text(data.title) && `: ${text(data.title)}`}`;
     case "freelancer_report":
@@ -131,10 +122,6 @@ export function todoHref({ type, id, sellerId, subdomain, data }: Pick<TodoItem,
       return `/theme-requests/${id}`;
     case "app_request":
       return "/app-requests";
-    case "media_buyer":
-      return "/media-buyers";
-    case "media_buyer_report":
-      return "/media-buyers?tab=reports";
     case "freelancer_service":
       return "/freelancers";
     case "freelancer_report":

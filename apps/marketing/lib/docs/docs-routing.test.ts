@@ -60,6 +60,14 @@ describe("docs.tallaby.com routing (F-123)", () => {
     expect((await ask("https://docs.tallaby.com/en")).location).toBe("https://docs.tallaby.com/");
   });
 
+  it.each([
+    ["/marketing/media-buyers", "/marketing/freelancers"],
+    ["/ar/marketing/media-buyers?x=1", "/ar/marketing/freelancers?x=1"],
+    ["/marketing/media-buyers.md", "/marketing/freelancers.md"],
+  ])("sends the renamed page %s to its new address for good", async (from, to) => {
+    expect(await ask(`https://docs.tallaby.com${from}`)).toMatchObject({ status: 308, location: `https://docs.tallaby.com${to}` });
+  });
+
   it("makes no session call and never guesses the language", async () => {
     const arabic = { "cf-ipcountry": "EG", "x-vercel-ip-country": "EG", "accept-language": "ar-EG", "sec-fetch-dest": "document" };
     expect((await ask("https://docs.tallaby.com/orders/shipping", arabic)).rewrite).toBe("/en/docs-site/orders/shipping");

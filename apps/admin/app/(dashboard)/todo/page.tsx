@@ -125,9 +125,9 @@ function cells(item: TodoItem) {
   };
 }
 
-/** The seller and the store it is about, linked; a media buyer, a freelancer or a gone account is only a name. */
+/** The seller and the store it is about, linked; a freelancer or a gone account is only a name. */
 function Who({ item }: { item: TodoItem }) {
-  const other = item.data.email ?? (item.type === "media_buyer" ? item.data.buyer : item.type === "freelancer_service" ? item.data.freelancer : null);
+  const other = item.data.email ?? (item.type === "freelancer_service" ? item.data.freelancer : null);
   if (!item.sellerId && !item.storeId) return <span className="block truncate sm:max-w-[240px]">{typeof other === "string" ? other : "—"}</span>;
   return (
     <div className="min-w-0 sm:max-w-[240px]">

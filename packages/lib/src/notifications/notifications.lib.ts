@@ -37,9 +37,6 @@ export const ADMIN_NOTIFICATION_TYPES = [
   "tallaby_pay_refund_requested",
   // A seller asked to delete their account in Settings › Delete account (0207): `data` = { sellerName, email, purgeAfter, storeCount }
   "account_deletion_requested",
-  // Media Buyers (0215, F-151): a profile was submitted for review (`data` = { userId, displayName, resubmitted }) or a seller reported one (`data` = { reportId, buyerUserId, buyerName, sellerName })
-  "media_buyer_submitted",
-  "media_buyer_reported",
   // Freelancers (0223, F-182; written by triggers): a service waits for review (`data` = { serviceId, freelancerId, freelancerName, title, edit }) or a seller reported a freelancer (`data` = { freelancerName, sellerName })
   "freelancer_service_submitted",
   "freelancer_reported",
@@ -205,10 +202,6 @@ export function adminNotificationHref(
       const requestId = dataString(data, "requestId");
       return requestId ? `/theme-requests/${encodeURIComponent(requestId)}` : "/theme-requests";
     }
-    case "media_buyer_submitted":
-      return "/media-buyers";
-    case "media_buyer_reported":
-      return "/media-buyers?tab=reports";
     case "freelancer_service_submitted":
       return "/freelancers";
     case "freelancer_reported":

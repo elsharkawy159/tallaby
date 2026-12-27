@@ -40,8 +40,6 @@ export const EMAIL_RULES = {
   seller_account_deletion_code: "keep",
   // A store owner added this email to a store's staff (F-09c, 0212): one email per staff row
   store_staff_added: "keep",
-  // A media buyer's profile was approved or rejected (F-151, 0215): one email per decision
-  media_buyer_reviewed: "keep",
   // Admin decided about a freelancer's service or its edit (F-182, 0223): one email per decision
   freelancer_service_reviewed: "keep",
   // The buyer's download links after an online payment (F-108c): the purchase itself, never charged

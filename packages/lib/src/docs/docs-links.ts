@@ -105,7 +105,11 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "/help": "/settings/help-and-ideas",
   "/roadmap": "/settings/help-and-ideas#suggest-a-feature",
   "/earn": "/settings/affiliate-program",
-  "/media-buyers": "/marketing/media-buyers",
+  "/freelancers": "/marketing/freelancers",
+  "/freelancers/[freelancerId]": "/marketing/freelancers",
+  "/freelancers/services/[serviceId]": "/marketing/freelancers",
+  // Old address (redirects to /freelancers); kept while the redirect page exists.
+  "/media-buyers": "/marketing/freelancers",
 
   // Content: pages, blog, forms, media and search.
   "/stores/[storeId]/website/pages": "/design/header-and-footer",

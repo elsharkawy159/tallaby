@@ -4,7 +4,7 @@ summary: One profile with your experience and how you charge. After we review it
 date: 2026-12-19
 kind: new
 roadmap: F-151
-docs: /marketing/media-buyers
+docs: /marketing/freelancers
 icon: megaphone
 ---
 

@@ -133,21 +133,6 @@ export function describeAdminNotification(n: Pick<NotificationItem, 'type' | 'da
         body: [name, seller && `by ${seller}`].filter(Boolean).join(' ') || 'A seller reported a freelancer.',
       }
     }
-    case 'media_buyer_submitted': {
-      const name = notificationText(n.data, 'displayName')
-      const resubmitted = n.data?.resubmitted === true
-      return {
-        title: resubmitted ? 'Media buyer profile resubmitted' : 'New media buyer profile',
-        body: name || 'A media buyer sent a profile to review.',
-      }
-    }
-    case 'media_buyer_reported': {
-      const buyer = notificationText(n.data, 'buyerName')
-      return {
-        title: 'Media buyer reported',
-        body: [buyer, seller && `by ${seller}`].filter(Boolean).join(' ') || 'A seller reported a media buyer.',
-      }
-    }
     case 'domain_order_stuck': {
       const domain = notificationText(n.data, 'domain')
       return {

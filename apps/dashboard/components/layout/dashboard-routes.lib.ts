@@ -95,8 +95,8 @@ export type NavKey =| "dashboard"| "orders"| "products"
   | "roadmap"
   // Affiliate program (F-37)
   | "earn"
-  // Media Buyers directory (F-151)
-  | "mediaBuyers"
+  // Freelancers and their services (F-182)
+  | "freelancers"
   // Sidebar section headings
   | "sectionSell"
   | "sectionStore"

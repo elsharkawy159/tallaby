@@ -53,15 +53,6 @@ const SOURCES: Record<TodoType, SQL> = {
   app_request: sql`
     SELECT id::text AS id, seller_id, store_id, created_at AS since, jsonb_build_object('app', app_key) AS data
     FROM store_app_requests WHERE status = 'requested'`,
-  // A rejected profile sent again goes back to pending: it waits from then.
-  media_buyer: sql`
-    SELECT user_id::text AS id, NULL::uuid AS seller_id, NULL::uuid AS store_id, updated_at AS since,
-      jsonb_build_object('buyer', display_name) AS data
-    FROM media_buyers WHERE status = 'pending'`,
-  media_buyer_report: sql`
-    SELECT r.id::text AS id, r.seller_id, NULL::uuid AS store_id, r.created_at AS since,
-      jsonb_build_object('buyer', (SELECT b.display_name FROM media_buyers b WHERE b.user_id = r.buyer_user_id)) AS data
-    FROM media_buyer_reports r WHERE r.status = 'open'`,
   freelancer_service: sql`
     SELECT id::text AS id, NULL::uuid AS seller_id, NULL::uuid AS store_id, ${FREELANCER_SERVICE_SINCE} AS since,
       jsonb_build_object('freelancer', (SELECT f.display_name FROM freelancers f WHERE f.user_id = freelancer_id),

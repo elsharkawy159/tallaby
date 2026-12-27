@@ -45,6 +45,10 @@ export const redirects = [
   { source: "/affiliate", destination: "/affiliates", permanent: true, has: [PLATFORM_HOST] },
   { source: "/en/affiliate", destination: "/en/affiliates", permanent: true, has: [PLATFORM_HOST] },
 
+  // Media buyers became one kind of freelancer, on a site of its own (ROADMAP.md F-182).
+  { source: "/media-buyers", destination: "https://freelancers.tallaby.com/signup", permanent: true, has: [PLATFORM_HOST] },
+  { source: "/en/media-buyers", destination: "https://freelancers.tallaby.com/en/signup", permanent: true, has: [PLATFORM_HOST] },
+
   // /templates moved to themes.tallaby.com: templatesRedirect in lib/themes/themes-routing.ts, called by proxy.ts.
 
   // Seller onboarding lives in the dashboard.

@@ -47,6 +47,12 @@ describe("old marketplace pages (redirects.mjs)", () => {
     }
   });
 
+  it("send the old media buyers page to the freelancer sign-up, in the same language", () => {
+    expect(row("/media-buyers")).toMatchObject({ destination: "https://freelancers.tallaby.com/signup", permanent: true });
+    expect(row("/en/media-buyers")).toMatchObject({ destination: "https://freelancers.tallaby.com/en/signup", permanent: true });
+    for (const source of ["/media-buyers", "/en/media-buyers"]) expect(row(source)?.has?.[0]?.type, source).toBe("host");
+  });
+
   it("are not pages of this app and don't overlap the account.<root> redirects", () => {
     const site = path.resolve(__dirname, "../app/[locale]/(marketing)");
     for (const page of MARKETPLACE_PAGES) {

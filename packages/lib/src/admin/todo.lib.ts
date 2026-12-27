@@ -12,8 +12,6 @@ export const TODO_TYPES = [
   "account_deletion",
   "theme_request",
   "app_request",
-  "media_buyer",
-  "media_buyer_report",
   "freelancer_service",
   "freelancer_report",
   "ad_request",

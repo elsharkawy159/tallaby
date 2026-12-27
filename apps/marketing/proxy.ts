@@ -95,10 +95,8 @@ export async function proxy(request: NextRequest) {
 
   const response = rememberReferral(request, handleI18nRouting(request));
   const final = await updateSession(request, response);
-  // The visitor's country for tallaby.com's prices, read by the page from its
-  // navigation entry (visitor-currency.client.ts), so the right currency shows
-  // at hydration with no /api/geo round trip. A response header added here
-  // per request: the page itself stays static and cached.
+  // The visitor's country, for scripts on the page. A response header added
+  // here per request: the page itself stays static and cached.
   if (country) final.headers.append("Server-Timing", geoServerTiming(country));
   return final;
 }

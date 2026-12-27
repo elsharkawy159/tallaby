@@ -127,15 +127,6 @@ export async function sendStoreStaffAddedEmail(params: {
 }
 
 /**
- * A media buyer's profile was approved or rejected (ROADMAP.md F-151, 0215).
- * The backend re-reads the profile (status, address and reason are the row's
- * own) and mails once per decision. Best effort: a failure never fails the review.
- */
-export async function sendMediaBuyerReviewedEmail(userId: string): Promise<EmailResult> {
-  return postEmail('media-buyer-reviewed', { userId })
-}
-
-/**
  * Admin decided about a freelancer's service (ROADMAP.md F-182, 0223). The
  * backend reads the decision, reason and login email itself and mails once per
  * decision. Best effort: a failure never undoes the decision.

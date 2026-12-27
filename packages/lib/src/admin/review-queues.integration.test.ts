@@ -8,7 +8,6 @@ import { createAuthUsers } from "../../../db/src/testing/auth-users";
 import { listAccountDeletionsForAdmin } from "./account-deletions-admin.server";
 import { listAdRequestsForAdmin } from "./ads-admin.server";
 import { listAppRequestsForAdmin } from "./app-requests-admin.server";
-import { listMediaBuyerReports, listMediaBuyersAdmin } from "./media-buyers-admin.server";
 import { listThemeRequestsForAdmin } from "./theme-requests-admin.server";
 
 /**
@@ -68,23 +67,6 @@ describe.skipIf(!TEST_DATABASE_URL)("admin review queues (integration)", { timeo
     await db.insert(s.themeRequests).values(
       sellers.map((sellerId, i) => ({ id: ids.theme[i], sellerId, description: "Theme", status: themeStatus[i], createdAt: sent[i] })),
     );
-    const buyerStatus = ["pending", "pending", "approved", "approved"];
-    await db.insert(s.mediaBuyers).values(
-      sellers.map((userId, i) => ({
-        userId,
-        displayName: `Buyer ${i}`,
-        about: "Runs ad campaigns for online stores.",
-        chargeModel: "fixed",
-        email: "buyer@example.test",
-        phone: "+201012345678",
-        status: buyerStatus[i],
-        updatedAt: sent[i],
-      })),
-    );
-    const reportStatus = ["open", "open", "resolved", "resolved"];
-    await db.insert(s.mediaBuyerReports).values(
-      sellers.map((sellerId, i) => ({ id: ids.report[i], sellerId, buyerUserId: sellers[2]!, reason: "Late", status: reportStatus[i], createdAt: sent[i] })),
-    );
     const adStatus = ["pending", "pending", "completed", "rejected"] as const;
     await db.insert(s.adCampaignRequests).values(
       sellers.map((sellerId, i) => ({
@@ -114,7 +96,6 @@ describe.skipIf(!TEST_DATABASE_URL)("admin review queues (integration)", { timeo
   afterAll(async () => {
     if (TEST_DATABASE_URL) {
       await db.delete(s.sellerAccountDeletions).where(inArray(s.sellerAccountDeletions.sellerId, sellers));
-      await db.delete(s.mediaBuyers).where(inArray(s.mediaBuyers.userId, sellers));
       await db.delete(s.adCampaignRequests).where(inArray(s.adCampaignRequests.id, ids.ad));
       await db.delete(s.products).where(inArray(s.products.id, products));
       await db.delete(s.users).where(inArray(s.users.id, sellers));
@@ -134,13 +115,6 @@ describe.skipIf(!TEST_DATABASE_URL)("admin review queues (integration)", { timeo
     expect(await list("open")).toEqual([1, 0, 2]);
     expect(await list("new")).toEqual([1, 0]);
     expect(await list("all")).toEqual([0, 3, 1, 2]);
-  });
-
-  it("media buyers and their reports: the longest wait first", async () => {
-    const buyers = async (status: "pending" | "approved") => order(sellers, (await listMediaBuyersAdmin(status, db)).map((row) => row.userId));
-    expect(await buyers("pending")).toEqual([1, 0]);
-    expect(await buyers("approved")).toEqual([3, 2]);
-    expect(order(ids.report, (await listMediaBuyerReports("open", db)).map((row) => row.id))).toEqual([1, 0]);
   });
 
   it("ad requests: pending first, the oldest on top, then the rest newest first", async () => {

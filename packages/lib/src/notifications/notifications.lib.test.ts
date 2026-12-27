@@ -254,6 +254,10 @@ describe("Tallaby Pay bells (0176, F-100g)", () => {
 });
 
 describe("freelancers bell (0223)", () => {
+  it("replaced the media buyers bell", () => {
+    expect(ADMIN_NOTIFICATION_TYPES.filter((type) => type.startsWith("media_buyer"))).toEqual([]);
+  });
+
   it("opens the review list, or the reports", () => {
     expect(ADMIN_NOTIFICATION_TYPES).toEqual(expect.arrayContaining(["freelancer_service_submitted", "freelancer_reported"]));
     expect(adminNotificationHref({ type: "freelancer_service_submitted", sellerId: null, storeId: null })).toBe("/freelancers");

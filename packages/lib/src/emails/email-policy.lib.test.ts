@@ -14,7 +14,6 @@ describe("email policy", () => {
     expect(ofRule("keep").sort()).toEqual([
       "digital_delivery",
       "freelancer_service_reviewed",
-      "media_buyer_reviewed",
       "seller_account_deletion_code",
       "seller_first_week",
       "seller_setup_reminder_day1",

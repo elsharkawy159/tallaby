@@ -367,14 +367,6 @@
       "types": "./src/theme-requests/server.ts",
       "default": "./src/theme-requests/server.ts"
     },
-    "./media-buyers": {
-      "types": "./src/media-buyers/index.ts",
-      "default": "./src/media-buyers/index.ts"
-    },
-    "./media-buyers/server": {
-      "types": "./src/media-buyers/server.ts",
-      "default": "./src/media-buyers/server.ts"
-    },
     "./freelancers": {
       "types": "./src/freelancers/index.ts",
       "default": "./src/freelancers/index.ts"

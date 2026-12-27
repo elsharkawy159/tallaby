@@ -29,6 +29,11 @@ const HOST_FILES: Record<string, string> = {
   "/llms-full-ar.txt": "llms-full-ar",
 };
 
+/** Pages that were renamed: the old address goes to the new one for good. */
+const RENAMED_PAGES: Record<string, string> = {
+  "/marketing/media-buyers": "/marketing/freelancers",
+};
+
 const LOCALE_PREFIX = new RegExp(`^/(${routing.locales.join("|")})(?=/|$)`);
 
 function splitLocale(pathname: string): { prefix: string | null; path: string } {
@@ -50,6 +55,9 @@ export function docsDecision(pathname: string): DocsDecision {
   if (pathname === "/sitemap.xsl") return { action: "pass" };
   const { prefix, path } = splitLocale(pathname);
   if (prefix === DOCS_DEFAULT_LOCALE) return { action: "redirect", path };
+  const twin = path.endsWith(".md") ? ".md" : "";
+  const renamed = RENAMED_PAGES[path.slice(0, path.length - twin.length)];
+  if (renamed) return { action: "redirect", path: `${docsPath(prefix ?? DOCS_DEFAULT_LOCALE, renamed)}${twin}` };
 
   const rewrite = (target: string): DocsDecision => ({
     action: "rewrite",

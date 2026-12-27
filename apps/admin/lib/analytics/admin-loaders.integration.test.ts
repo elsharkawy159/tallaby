@@ -229,21 +229,6 @@ describe.skipIf(!TEST_DATABASE_URL)("admin loaders (integration)", { timeout: 60
     );
     await one("theme_request", d.db.insert(d.themeRequests).values({ sellerId: seller, storeId, description: "A dark theme" }).returning({ id: d.themeRequests.id }));
     await one("app_request", d.db.insert(d.storeAppRequests).values({ sellerId: seller, storeId, appKey: "sms" }).returning({ id: d.storeAppRequests.id }));
-    await d.db.insert(d.mediaBuyers).values([
-      {
-        userId: buyer,
-        displayName: "Sara Ads",
-        about: "I run ads for small online stores.",
-        chargeModel: "fixed",
-        email: "sara@example.test",
-        phone: "+201000000000",
-      },
-    ]);
-    ids.media_buyer = [buyer];
-    await one(
-      "media_buyer_report",
-      d.db.insert(d.mediaBuyerReports).values({ sellerId: seller, buyerUserId: buyer, reason: "Did not answer" }).returning({ id: d.mediaBuyerReports.id }),
-    );
     await d.db.insert(d.freelancers).values({ userId: buyer, displayName: "Mona Design" });
     await one(
       "freelancer_service",
@@ -317,7 +302,6 @@ describe.skipIf(!TEST_DATABASE_URL)("admin loaders (integration)", { timeout: 60
     await d.db.delete(d.orders).where(d.eq(d.orders.userId, buyer));
     await d.db.delete(d.sellerAccountDeletions).where(d.eq(d.sellerAccountDeletions.sellerId, seller));
     // No foreign key to the seller, or the database is built without it.
-    await d.db.delete(d.mediaBuyers).where(d.eq(d.mediaBuyers.userId, buyer));
     await d.db.delete(d.freelancers).where(d.eq(d.freelancers.userId, buyer));
     for (const id of [...(ids.account_deletion ?? []), ...(ids.freelancer_service ?? []), ...(ids.freelancer_report ?? []), buyer]) {
       await d.db.delete(d.adminNotifications).where(d.ilike(d.adminNotifications.dedupeKey, `%${id}%`));

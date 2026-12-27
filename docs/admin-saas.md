@@ -53,7 +53,7 @@ One file lists every page: `apps/admin/app/(dashboard)/_components/layout/sideba
 | **Sellers** | Sellers, Stores, Domains, Messages | |
 | **Sales** | Orders, Carts, Customers, Products, Categories, Coupons | Categories + Brands |
 | **Money** | Wallets, Tallaby Pay, Payments, Billing, Referrals | Wallets + To review (`/store-top-ups`); Referrals + Affiliates |
-| **Services** | Shipping, Apps, WhatsApp, Marketing | Shipping + Fulfillment; Integrations + App requests; Ad campaigns + Media buyers |
+| **Services** | Shipping, Apps, WhatsApp, Marketing | Shipping + Fulfillment; Integrations + App requests; Ad campaigns + Freelancers |
 | **Tallaby** | AI, Blog, Roadmap | Usage + Mate questions; Roadmap + Theme requests |
 | **System** | Audit log, Health (`/system`), Settings | |
 

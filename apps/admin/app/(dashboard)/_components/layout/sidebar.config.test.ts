@@ -86,9 +86,12 @@ describe("addresses", () => {
   });
 });
 
+/** Old addresses that only send you on. */
+const REDIRECT_PAGES = ["/integration-errors", "/media-buyers"];
+
 describe("active link", () => {
   it("every page lights exactly one link", () => {
-    const dashboard = routes.filter(({ group, route }) => group === "(dashboard)" && route !== "/integration-errors");
+    const dashboard = routes.filter(({ group, route }) => group === "(dashboard)" && !REDIRECT_PAGES.includes(route));
     for (const { route } of dashboard) {
       const pathname = route.replace(/\[[^\]]+\]/g, "abc");
       const active = activePage(pathname);
@@ -107,7 +110,6 @@ describe("active link", () => {
       "/fulfillment/plans": "shipping",
       "/integrations": "apps",
       "/app-requests": "apps",
-      "/media-buyers": "marketing",
       "/freelancers": "marketing",
       "/mate-questions": "ai",
       "/theme-requests/1": "roadmap",
@@ -133,7 +135,7 @@ describe("shared tab bars", () => {
     ["/referrals", "/affiliate"],
     ["/shipping", "/fulfillment"],
     ["/integrations", "/app-requests"],
-    ["/ad-requests", "/freelancers", "/media-buyers"],
+    ["/ad-requests", "/freelancers"],
     ["/ai-usage", "/mate-questions"],
     ["/roadmap", "/theme-requests"],
   ];

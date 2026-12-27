@@ -4,7 +4,7 @@ summary: ملف واحد فيه خبرتك وطريقة حسابك. بعد أن 
 date: 2026-12-19
 kind: new
 roadmap: F-151
-docs: /marketing/media-buyers
+docs: /marketing/freelancers
 icon: megaphone
 ---
 

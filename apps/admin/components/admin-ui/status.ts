@@ -127,7 +127,7 @@ export const STATUS_MAP: Record<StatusKind, Record<string, StatusMeta>> = {
     error: meta("Error", "danger"),
     disconnected: meta("Disconnected", "neutral"),
   },
-  // Everything a seller asks us for: ad campaigns, apps, themes, media buyers and
+  // Everything a seller asks us for: ad campaigns, apps, themes, freelancers and
   // their reports, fulfillment, identity checks, account deletions, roadmap ideas.
   request: {
     pending: meta("Pending", "warning"),
