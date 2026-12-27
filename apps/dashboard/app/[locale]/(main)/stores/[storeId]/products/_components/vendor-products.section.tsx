@@ -33,10 +33,10 @@ import {
 } from "@workspace/ui/components/select";
 import { cn } from "@workspace/ui/lib/utils";
 import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.client";
-import { restoreProductsAction, trashProductsAction } from "../trash/trash.server";
 import { BulkEditDialog, BulkEditUndoBar, type BulkEditUndo } from "../bulk-edit/bulk-edit.client";
 import { ShareCatalogDialog } from "@/app/[locale]/(main)/marketing/catalog/catalog-share.client";
 import { formatNumber } from "@/lib/i18n/format";
+import { runOnProducts } from "@/lib/products/run-on-products.lib";
 import { ImportExportButton } from "./import-export-button.client";
 import { ProductCard, ProductPhoneRow } from "./product-card.client";
 import { VendorProductsTable } from "./vendor-products-table.client";
@@ -56,6 +56,7 @@ import {
   type ProductsViewMode,
 } from "./products-view.lib";
 import { useProductStoreId, useProductsHref } from "./product-store.client";
+import { useTrashProducts } from "./use-trash-products.client";
 import { FIRST_PRODUCT_PATH } from "@/lib/products/product-routes.lib";
 
 export type VendorProduct = {
@@ -141,6 +142,9 @@ export function VendorProductsSection({
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [deleting, setDeleting] = useState<VendorProduct | null>(null);
   const [bulkDeleting, setBulkDeleting] = useState(false);
+  /** How many of the selected products a running bulk action has done. */
+  const [bulkDone, setBulkDone] = useState<number | null>(null);
+  const trash = useTrashProducts();
   // Bulk edit (F-24b): the dialog, and the Undo of the last edit (10 minutes).
   const [bulkEditing, setBulkEditing] = useState(false);
   const [bulkUndo, setBulkUndo] = useState<BulkEditUndo | null>(null);
@@ -232,60 +236,37 @@ export function VendorProductsSection({
     });
   };
 
+  // What a failed request left undone stays selected, so one more press finishes it.
   const bulkPublish = (published: boolean) => {
+    setBulkDone(0);
     startTransition(async () => {
-      const res = await bulkSetPublishedAction(productStoreId, [...selected], published);
-      if (!res.success) {
-        toast.error(t("bulkPublishFailed", { count: selected.size }));
-        return;
-      }
-      if (res.failed > 0) toast.error(t("bulkPublishFailed", { count: res.failed }));
-      if (res.done > 0) toast.success(t(published ? "bulkPublished" : "bulkDrafted", { count: res.done }));
-      announceStoreLive(res.live);
-      setSelected(new Set());
+      const { results, unsent } = await runOnProducts([...selected], (part) => bulkSetPublishedAction(productStoreId, part, published), setBulkDone);
+      const done = results.reduce((sum, res) => sum + res.done, 0);
+      const failed = results.reduce((sum, res) => sum + res.failed, unsent.length);
+      if (failed > 0) toast.error(t("bulkPublishFailed", { count: failed }));
+      if (done > 0) toast.success(t(published ? "bulkPublished" : "bulkDrafted", { count: done }));
+      for (const { live } of results) announceStoreLive(live);
+      setBulkDone(null);
+      setSelected(new Set(unsent));
       router.refresh();
     });
   };
 
-  // Delete moves products to Trash (F-35); the toast offers Undo.
-  const undoTrash = (ids: string[]) => ({
-    label: t("undo"),
-    onClick: async () => {
-      const res = await restoreProductsAction(productStoreId, ids);
-      if (res.success) {
-        toast.success(t("restored", { count: res.count }));
-        announceStoreLive(res.live);
-      } else toast.error(t("restoreFailed"));
-      router.refresh();
-    },
-  });
-
   const confirmDelete = () => {
     if (bulkDeleting) {
-      const ids = [...selected];
+      setBulkDone(0);
       startTransition(async () => {
-        const res = await trashProductsAction(productStoreId, ids);
-        const done = res.success ? res.count : 0;
-        const failed = ids.length - done;
-        if (failed > 0) toast.error(t("bulkDeleteFailed", { count: failed }));
-        if (res.success && done > 0)
-          toast.success(t("bulkDeleted", { count: done }), { action: undoTrash(res.ids) });
+        const unsent = await trash([...selected], { onProgress: setBulkDone });
+        setBulkDone(null);
         setBulkDeleting(false);
-        setSelected(new Set());
-        router.refresh();
+        setSelected(new Set(unsent));
       });
       return;
     }
     if (!deleting) return;
     startTransition(async () => {
-      const res = await trashProductsAction(productStoreId, [deleting.id]);
-      if (!res.success || res.count === 0) {
-        toast.error(t("deleteFailed"));
-        return;
-      }
-      toast.success(t("deleted", { title: deleting.title }), { action: undoTrash(res.ids) });
-      setDeleting(null);
-      router.refresh();
+      const unsent = await trash([deleting.id], { title: deleting.title });
+      if (unsent.length === 0) setDeleting(null);
     });
   };
 
@@ -588,7 +569,9 @@ export function VendorProductsSection({
           data-open
           className="fixed bottom-5 left-1/2 z-40 flex max-w-[calc(100vw-20px)] -translate-x-1/2 items-center gap-1 overflow-x-auto whitespace-nowrap rounded-full bg-(--tallaby-teal-900) p-2 text-white shadow-(--s-shadow-bar) [scrollbar-width:none] max-[720px]:inset-x-2.5 max-[720px]:max-w-none max-[720px]:translate-x-0"
         >
-          <span className="px-3 text-(length:--s-fs-md) font-bold">{t("selected", { count: selected.size })}</span>
+          <span className="px-3 text-(length:--s-fs-md) font-bold" role="status">
+            {bulkDone === null ? t("selected", { count: selected.size }) : t("bulkProgress", { done: bulkDone, total: selected.size })}
+          </span>
           {selected.size < total && (
             <button type="button" className={BULK_BUTTON} disabled={isPending} onClick={selectAllFiltered}>
               <CheckCheck aria-hidden />
@@ -613,7 +596,7 @@ export function VendorProductsSection({
             <Trash2 aria-hidden />
             {t("delete")}
           </button>
-          <button type="button" className={BULK_BUTTON} onClick={() => setSelected(new Set())} aria-label={t("clearSelection")}>
+          <button type="button" className={BULK_BUTTON} disabled={isPending} onClick={() => setSelected(new Set())} aria-label={t("clearSelection")}>
             <X aria-hidden />
           </button>
         </div>
@@ -632,7 +615,7 @@ export function VendorProductsSection({
             : t("deleteTitle", { title: deleting?.title ?? "" })
         }
         description={t("deleteDescription")}
-        confirmLabel={t("delete")}
+        confirmLabel={bulkDone === null ? t("delete") : t("bulkProgress", { done: bulkDone, total: selected.size })}
         destructive
         pending={isPending}
         onConfirm={confirmDelete}

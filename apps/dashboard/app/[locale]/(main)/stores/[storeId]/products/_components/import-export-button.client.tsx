@@ -35,6 +35,7 @@ import {
   PRODUCT_EXCEL_TEMPLATE_ROW,
 } from "@/lib/product-excel";
 import { ExcelUpdateDialog } from "../excel-update/excel-update.client";
+import { IMPORT_FILE_MAX_BYTES, importBatches } from "./import-batches.lib";
 import { exportFilteredProductsAction, listFilteredProductIdsAction } from "./products-list.server";
 import type { ProductsListFilters } from "./products-view.lib";
 import { useProductStoreId, useProductsHref } from "@/app/[locale]/(main)/stores/[storeId]/products/_components/product-store.client";
@@ -68,6 +69,7 @@ export function ImportExportButton({
     valid: ParsedBulkRow[];
     invalid: { row: number; message: string }[];
   } | null>(null);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 
   const handleImportClick = () => {
     setMenuOpen(false);
@@ -77,6 +79,11 @@ export function ImportExportButton({
   const handleFileChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > IMPORT_FILE_MAX_BYTES) {
+      e.target.value = "";
+      toast.error(t("fileTooBig", { option: tBulk("title") }));
+      return;
+    }
 
     const formData = new FormData();
     formData.append("file", file);
@@ -105,30 +112,42 @@ export function ImportExportButton({
     });
   };
 
+  /**
+   * Adds the rows a batch at a time. What was added leaves the list, a refused
+   * row moves to the ones to fix with its reason, and after a lost connection
+   * the rest stays for another press. Sending a row twice is safe: its SKU was
+   * set in the preview, and a second product with it is refused.
+   */
   const handleInsert = () => {
     if (!preview) return;
+    const total = preview.valid.length;
+    setProgress({ done: 0, total });
     startTransition(async () => {
-      try {
-        const res = await bulkInsertProductsAction(productStoreId, preview.valid);
-        if (res?.success) {
-          toast.success(
-            res.failed
-              ? t("insertedWithFailures", {
-                  inserted: res.inserted,
-                  failed: res.failed,
-                })
-              : t("inserted", { inserted: res.inserted })
-          );
-          setOpen(false);
-          setPreview(null);
-          router.refresh();
-        } else {
-          toast.error(res?.errors?.[0]?.message || tToast("insertFailed"));
+      let left = preview.valid;
+      let inserted = 0;
+      const refused: { row: number; message: string }[] = [];
+      let stopped: string | null = null;
+      for (const batch of importBatches(preview.valid)) {
+        const res = await bulkInsertProductsAction(productStoreId, batch).catch(() => null);
+        if (!res?.success) {
+          stopped = res?.errors[0]?.message ?? "";
+          break;
         }
-      } catch (err) {
-        console.error(err);
-        toast.error(tToast("somethingWentWrongWhileInserting"));
+        inserted += res.inserted;
+        refused.push(...res.errors);
+        left = left.slice(batch.length);
+        setProgress({ done: total - left.length, total });
       }
+      setProgress(null);
+      if (inserted > 0) router.refresh();
+
+      if (stopped !== null) toast.error(stopped || t("insertStopped", { inserted, left: left.length }));
+      else if (refused.length > 0) toast.warning(t("insertedWithFailures", { inserted, failed: refused.length }));
+      else toast.success(t("inserted", { inserted }));
+
+      const finished = left.length === 0 && refused.length === 0;
+      setPreview(finished ? null : { valid: left, invalid: [...preview.invalid, ...refused] });
+      if (finished) setOpen(false);
     });
   };
 
@@ -237,7 +256,7 @@ export function ImportExportButton({
         productIds={updateIds}
       />
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={(next) => !isPending && setOpen(next)}>
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>{t("previewTitle")}</DialogTitle>
@@ -254,6 +273,7 @@ export function ImportExportButton({
                     {t("invalid")}: <strong>{preview.invalid.length}</strong>
                   </span>
                 </div>
+                {progress && <p className="mt-1">{t("keepOpen")}</p>}
               </div>
 
               <div className="border rounded-md">
@@ -296,9 +316,6 @@ export function ImportExportButton({
                         {t("rowError", { row: e.row, message: e.message })}
                       </li>
                     ))}
-                    {preview.invalid.length > 10 && (
-                      <li>{t("more", { count: preview.invalid.length - 10 })}</li>
-                    )}
                   </ul>
                 </div>
               )}
@@ -317,7 +334,8 @@ export function ImportExportButton({
               onClick={handleInsert}
               disabled={isPending || !preview || preview.valid.length === 0}
             >
-              {isPending ? <LoaderIcon className="animate-spin" /> : t("insert")}
+              {isPending && <LoaderIcon className="animate-spin" aria-hidden />}
+              {progress ? t("progress", progress) : t("insert")}
             </Button>
           </DialogFooter>
         </DialogContent>

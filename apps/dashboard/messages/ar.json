@@ -879,8 +879,6 @@
     "failedToCreateBrand": "فشل إنشاء العلامة التجارية",
     "couldNotParseFile": "تعذر تحليل الملف",
     "somethingWentWrongWhileParsing": "حدث خطأ أثناء تحليل الملف",
-    "insertFailed": "فشل الإدراج",
-    "somethingWentWrongWhileInserting": "حدث خطأ أثناء الإدراج",
     "categorizedExcelDownloaded": "تم تنزيل ملف Excel المصنف بنجاح",
     "failedToDownloadCategorizedFile": "فشل تنزيل الملف المصنف",
     "pleaseWriteAnswerFirst": "يرجى كتابة إجابة أولاً",
@@ -1789,6 +1787,7 @@
       "reorder": "إعادة ترتيب {column}",
       "reset": "استعادة الإعدادات الافتراضية",
       "done": "تم"
+      "bulkProgress": "{done} من {total}",
     },
     "publish": {
       "publishProduct": "نشر المنتج",
@@ -1817,7 +1816,11 @@
       "export": "تصدير المنتجات",
       "downloadTemplate": "تنزيل النموذج",
       "inserted": "تمت إضافة {inserted, plural, one {منتج واحد} two {منتجين} few {# منتجات} many {# منتجًا} other {# منتج}}",
-      "insertedWithFailures": "تمت إضافة {inserted, plural, one {منتج واحد} two {منتجين} few {# منتجات} many {# منتجًا} other {# منتج}}، وفشل {failed}",
+      "insertedWithFailures": "تمت إضافة {inserted, plural, one {منتج واحد} two {منتجين} few {# منتجات} many {# منتجًا} other {# منتج}}، ولم يُضف {failed}: السبب في القائمة.",
+      "insertStopped": "انقطع الاتصال. أُضيف {inserted} وتبقّى {left}. اضغط «إضافة» للمتابعة.",
+      "progress": "{done} من {total}",
+      "keepOpen": "لا تغلق هذه الصفحة حتى تكتمل إضافة المنتجات.",
+      "fileTooBig": "الملف أكبر من 1 ميجابايت. قسّمه إلى ملفات أصغر، أو استخدم «{option}».",
       "nothingToExport": "لا توجد منتجات لتصديرها.",
       "exported": "تم تصدير {count, plural, one {منتج واحد} two {منتجين} few {# منتجات} many {# منتجًا} other {# منتج}}",
       "exportFailed": "تعذّر تصدير ملف المنتجات.",
@@ -1833,9 +1836,8 @@
         "price": "السعر",
         "variants": "المتغيرات"
       },
-      "invalidRows": "صفوف غير صالحة",
+      "invalidRows": "صفوف تحتاج إلى تصحيح",
       "rowError": "الصف {row}: {message}",
-      "more": "+{count} أخرى…",
       "cancel": "إلغاء",
       "insert": "إضافة",
       "updateFromExcel": "تحديث المنتجات من Excel"

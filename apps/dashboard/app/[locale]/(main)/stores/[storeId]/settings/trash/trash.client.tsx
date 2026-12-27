@@ -13,6 +13,7 @@ import { trashDaysLeft } from "@workspace/lib/products/trash";
 import type { TrashedProduct } from "@workspace/lib/products/trash/server";
 import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.client";
 import { formatDateTime, formatNumber } from "@/lib/i18n/format";
+import { runOnProducts } from "@/lib/products/run-on-products.lib";
 import { cn, getPublicUrl } from "@/lib/utils";
 import { TutorialVideoButton } from "@/components/tutorials/tutorial-video-button.client";
 import { deleteProductsForeverAction, restoreProductsAction } from "@/app/[locale]/(main)/stores/[storeId]/products/trash/trash.server";
@@ -51,29 +52,24 @@ export function ProductTrash({
       return next;
     });
 
+  // What a failed request left undone stays selected, so one more press finishes it.
   const restore = (ids: string[]) =>
     startTransition(async () => {
-      const res = await restoreProductsAction(productStoreId, ids);
-      if (!res.success) {
-        toast.error(t("restoreFailed"));
-        return;
-      }
-      toast.success(t("restored", { count: res.count }));
-      announceStoreLive(res.live);
-      setSelected(new Set());
+      const { results, unsent } = await runOnProducts(ids, (part) => restoreProductsAction(productStoreId, part));
+      if (unsent.length > 0) toast.error(t("restoreFailed"));
+      if (results.length > 0) toast.success(t("restored", { count: results.reduce((sum, res) => sum + res.count, 0) }));
+      for (const { live } of results) announceStoreLive(live);
+      setSelected(new Set(unsent));
       router.refresh();
     });
 
   const deleteForever = (ids: string[]) =>
     startTransition(async () => {
-      const res = await deleteProductsForeverAction(productStoreId, ids);
-      if (!res.success) {
-        toast.error(t("deleteFailed"));
-        return;
-      }
-      toast.success(t("deleted", { count: res.count }));
-      setConfirming(null);
-      setSelected(new Set());
+      const { results, unsent } = await runOnProducts(ids, (part) => deleteProductsForeverAction(productStoreId, part));
+      if (unsent.length > 0) toast.error(t("deleteFailed"));
+      if (results.length > 0) toast.success(t("deleted", { count: results.reduce((sum, res) => sum + res.count, 0) }));
+      setConfirming(unsent.length > 0 ? unsent : null);
+      setSelected(new Set(unsent));
       router.refresh();
     });
 

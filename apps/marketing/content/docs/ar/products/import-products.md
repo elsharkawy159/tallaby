@@ -2,7 +2,7 @@
 title: استيراد المنتجات
 description: أضف منتجات كثيرة إلى متجرك على طلبي من ملف Excel أو CSV أو PDF، أو انقلها من متجر آخر.
 order: 20
-updated: 2026-12-04
+updated: 2026-12-27
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file.dto.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file.lib.ts
@@ -13,7 +13,7 @@ sources:
 
 ## ارفع ملفًا
 
-1. افتح **المنتجات** واضغط **استيراد / تصدير**، ثم **استيراد المنتجات**.
+1. افتح **المنتجات** واضغط **استيراد / تصدير**، ثم **إضافة منتجات كثيرة من ملف**.
 2. ارفع الملف، وراجع **محتوى كل عمود**.
 3. راجع المنتجات الجاهزة، والصفوف التي لن تُضاف وسببها.
 4. اضغط **إضافة جميع المنتجات**.

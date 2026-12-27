@@ -3,7 +3,7 @@ title: Import and export
 description: Move products, orders and ads audiences in and out of your store with files, and what each file holds.
 order: 8
 group: Your data
-updated: 2026-12-13
+updated: 2026-12-27
 sources:
   - apps/dashboard/lib/product-excel.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/_components/import-export-button.client.tsx
@@ -21,9 +21,11 @@ Three ways, from **Products**:
 
 | Way | Best for | Limits |
 | --- | --- | --- |
-| **Import Products**, from **Import / Export** | Any price list or catalog. The columns are matched for you, and missing texts can be written with AI | CSV, XLSX, TSV or PDF, 5 MB, 500 products, 20 PDF pages |
-| **Import / Export › Import Products** | A file with the template's columns | Excel or CSV |
+| **Import / Export › Add many products from a file** | Any price list or catalog. The columns are matched for you, and missing texts can be written with AI | CSV, XLSX, TSV or PDF, 5 MB, 500 products, 20 PDF pages |
+| **Import / Export › Import Products** | A file with the template's columns | Excel or CSV, 1 MB a file |
 | The import app in **Apps › Import & export** | Products of a store you have on another platform | It copies photos, prices and variants |
+
+Keep the page open while products are added. If the connection drops, what was added stays: press **Add** again for the rest.
 
 The steps are in [import products](/products/import-products). To add one at a time, see [add products](/products/add-products).
 

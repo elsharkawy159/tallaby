@@ -879,8 +879,6 @@
     "failedToCreateBrand": "Failed to create brand",
     "couldNotParseFile": "Could not parse file",
     "somethingWentWrongWhileParsing": "Something went wrong while parsing the file",
-    "insertFailed": "Insert failed",
-    "somethingWentWrongWhileInserting": "Something went wrong while inserting",
     "categorizedExcelDownloaded": "Categorized Excel file downloaded successfully",
     "failedToDownloadCategorizedFile": "Failed to download categorized file",
     "pleaseWriteAnswerFirst": "Please write an answer first",
@@ -1789,6 +1787,7 @@
       "reorder": "Reorder {column}",
       "reset": "Reset to default",
       "done": "Done"
+      "bulkProgress": "{done} of {total}",
     },
     "publish": {
       "publishProduct": "Publish product",
@@ -1816,8 +1815,12 @@
       "import": "Import Products",
       "export": "Export Products",
       "downloadTemplate": "Download Template",
-      "inserted": "Inserted {inserted, plural, one {# product} other {# products}}",
-      "insertedWithFailures": "Inserted {inserted, plural, one {# product} other {# products}}, {failed} failed",
+      "inserted": "Added {inserted, plural, one {# product} other {# products}}",
+      "insertedWithFailures": "Added {inserted, plural, one {# product} other {# products}}. {failed} couldn't be added: see why in the list.",
+      "insertStopped": "The connection dropped. {inserted} added, {left} left. Press Add to carry on.",
+      "progress": "{done} of {total}",
+      "keepOpen": "Keep this page open until all products are added.",
+      "fileTooBig": "This file is over 1 MB. Split it into smaller files, or use “{option}”.",
       "nothingToExport": "There are no products to export.",
       "exported": "Exported {count, plural, one {# product} other {# products}}",
       "exportFailed": "Could not export the products sheet.",
@@ -1833,11 +1836,10 @@
         "price": "Price",
         "variants": "Variants"
       },
-      "invalidRows": "Invalid rows",
+      "invalidRows": "Rows to fix",
       "rowError": "Row {row}: {message}",
-      "more": "+{count} more…",
       "cancel": "Cancel",
-      "insert": "Insert",
+      "insert": "Add",
       "updateFromExcel": "Update products from Excel"
     },
     "bulkEdit": {
