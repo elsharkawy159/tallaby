@@ -32,7 +32,7 @@ describe("validateSubdomain reserved names", () => {
     expect(validateSubdomain(normalizeSubdomain(input))).toBe("reserved");
   });
 
-  it.each(["theme", "themes", " THEMES ", "apps"])("rejects %j as reserved", (input) => {
+  it.each(["theme", "themes", " THEMES ", "apps", "freelancer", "Freelancers"])("rejects %j as reserved", (input) => {
     expect(validateSubdomain(normalizeSubdomain(input))).toBe("reserved");
   });
 

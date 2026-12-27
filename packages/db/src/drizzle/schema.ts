@@ -3417,6 +3417,196 @@ export const mediaBuyerReports = pgTable("media_buyer_reports", {
 	check("media_buyer_reports_status_check", sql`status IN ('open', 'resolved')`),
 ]);
 
+/**
+ * Freelancers (0223, ROADMAP.md F-182). Server-only. One profile per Supabase
+ * auth user (`user_id` -> auth.users ON DELETE CASCADE; auth.users is not
+ * modelled here, so no FK is declared in this file). Read and written only
+ * through `@workspace/lib/freelancers/server` and `@workspace/lib/admin/server`:
+ * contact details must never reach a seller page.
+ */
+export const freelancers = pgTable("freelancers", {
+	userId: uuid("user_id").primaryKey().notNull(),
+	displayName: text("display_name").default('').notNull(),
+	/** Path in the public `freelancers` bucket (`<userId>/<uuid>.<ext>`). */
+	photoPath: text("photo_path"),
+	jobTitle: text("job_title").default('').notNull(),
+	/** Two-letter country code */
+	country: text(),
+	bio: text().default('').notNull(),
+	skills: text().array().default([]).notNull(),
+	/** `+<8-15 digits>` */
+	whatsapp: text(),
+	phone: text(),
+	/** The user name, without @ */
+	telegram: text(),
+	contactEmail: text("contact_email"),
+	/** active | paused */
+	status: text().default('active').notNull(),
+	/** freelancer | admin: a freelancer can end only their own pause */
+	pausedBy: text("paused_by"),
+	pauseReason: text("pause_reason"),
+	/** Deleting clears the personal data and keeps the row, so an admin pause can't be escaped. */
+	deletedAt: timestamp("deleted_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, () => [
+	check("freelancers_photo_path_check", sql`char_length(photo_path) <= 200`),
+	check("freelancers_job_title_check", sql`char_length(job_title) <= 80`),
+	check("freelancers_country_check", sql`country ~ '^[A-Z]{2}$'`),
+	check("freelancers_bio_check", sql`char_length(bio) <= 4000`),
+	check("freelancers_skills_check", sql`cardinality(skills) <= 15`),
+	check("freelancers_whatsapp_check", sql`whatsapp ~ '^[+][0-9]{8,15}$'`),
+	check("freelancers_phone_check", sql`phone ~ '^[+][0-9]{8,15}$'`),
+	check("freelancers_telegram_check", sql`telegram ~ '^[A-Za-z0-9_]{5,32}$'`),
+	check("freelancers_contact_email_check", sql`char_length(contact_email) BETWEEN 3 AND 254`),
+	check("freelancers_status_check", sql`status IN ('active', 'paused')`),
+	check("freelancers_paused_by_check", sql`paused_by IN ('freelancer', 'admin')`),
+	check("freelancers_pause_reason_check", sql`char_length(pause_reason) <= 500`),
+	check("freelancers_display_name_check", sql`deleted_at IS NOT NULL OR char_length(btrim(display_name)) BETWEEN 2 AND 80`),
+	check("freelancers_pause_check", sql`(status = 'paused') = (paused_by IS NOT NULL)`),
+]);
+
+/** A freelancer's service (0223). Sellers see it only once Admin approved it. */
+export const freelancerServices = pgTable("freelancer_services", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	freelancerId: uuid("freelancer_id").notNull().references(() => freelancers.userId, { onDelete: "cascade" }),
+	title: text().notNull(),
+	/** A key of FREELANCER_CATEGORIES */
+	category: text().notNull(),
+	description: text().notNull(),
+	coverPath: text("cover_path"),
+	galleryPaths: text("gallery_paths").array().default([]).notNull(),
+	priceFrom: numeric("price_from", { precision: 10, scale: 2 }),
+	/** EGP | SAR | AED | USD */
+	currency: text().default('EGP').notNull(),
+	isVisible: boolean("is_visible").default(true).notNull(),
+	/** pending | approved | rejected */
+	status: text().default('pending').notNull(),
+	rejectReason: text("reject_reason"),
+	/** Up by one on every change of the reviewed text or pictures. */
+	version: integer().default(1).notNull(),
+	submittedAt: timestamp("submitted_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	approvedAt: timestamp("approved_at", { withTimezone: true, mode: 'string' }),
+	reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+	/** An edit of an approved service (ServiceContent). It waits while `changesRejectReason` is null. */
+	pendingChanges: jsonb("pending_changes"),
+	changesSubmittedAt: timestamp("changes_submitted_at", { withTimezone: true, mode: 'string' }),
+	changesRejectReason: text("changes_reject_reason"),
+	/** approved | rejected | changes_approved | changes_rejected | taken_down: what the email reads */
+	lastDecision: text("last_decision"),
+	lastDecisionAt: timestamp("last_decision_at", { withTimezone: true, mode: 'string' }),
+	ratingCount: integer("rating_count").default(0).notNull(),
+	ratingSum: integer("rating_sum").default(0).notNull(),
+	/** What "top rated" sorts by (`ratingScore` in @workspace/lib/freelancers). */
+	ratingScore: numeric("rating_score", { precision: 6, scale: 4 }).default('3.5').notNull(),
+	deletedAt: timestamp("deleted_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("freelancer_services_freelancer_idx").using("btree", table.freelancerId),
+	index("freelancer_services_top_idx").using("btree", table.ratingScore.desc(), table.ratingCount.desc(), table.approvedAt.desc()).where(sql`status = 'approved' AND is_visible AND deleted_at IS NULL`),
+	check("freelancer_services_title_check", sql`char_length(btrim(title)) BETWEEN 5 AND 100`),
+	check("freelancer_services_category_check", sql`category ~ '^[a-z][a-z_]{1,39}$'`),
+	check("freelancer_services_description_check", sql`char_length(btrim(description)) BETWEEN 30 AND 8000`),
+	check("freelancer_services_cover_path_check", sql`char_length(cover_path) <= 200`),
+	check("freelancer_services_gallery_check", sql`cardinality(gallery_paths) <= 8`),
+	check("freelancer_services_price_check", sql`price_from > 0`),
+	check("freelancer_services_currency_check", sql`currency IN ('EGP', 'SAR', 'AED', 'USD')`),
+	check("freelancer_services_status_check", sql`status IN ('pending', 'approved', 'rejected')`),
+	check("freelancer_services_reject_reason_check", sql`char_length(reject_reason) <= 500`),
+	check("freelancer_services_pending_changes_check", sql`jsonb_typeof(pending_changes) = 'object'`),
+	check("freelancer_services_changes_reason_check", sql`char_length(changes_reject_reason) <= 500`),
+	check("freelancer_services_last_decision_check", sql`last_decision IN ('approved', 'rejected', 'changes_approved', 'changes_rejected', 'taken_down')`),
+]);
+
+/** A freelancer's past work (0223). Live at once; Admin can hide one. */
+export const freelancerPortfolioItems = pgTable("freelancer_portfolio_items", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	freelancerId: uuid("freelancer_id").notNull().references(() => freelancers.userId, { onDelete: "cascade" }),
+	title: text().notNull(),
+	link: text(),
+	description: text().default('').notNull(),
+	coverPath: text("cover_path").notNull(),
+	imagePaths: text("image_paths").array().default([]).notNull(),
+	position: integer().default(0).notNull(),
+	hiddenAt: timestamp("hidden_at", { withTimezone: true, mode: 'string' }),
+	hiddenBy: uuid("hidden_by").references(() => users.id, { onDelete: "set null" }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("freelancer_portfolio_items_freelancer_idx").using("btree", table.freelancerId, table.position),
+	check("freelancer_portfolio_title_check", sql`char_length(btrim(title)) BETWEEN 2 AND 100`),
+	check("freelancer_portfolio_link_check", sql`link ~ '^https://' AND char_length(link) <= 1000`),
+	check("freelancer_portfolio_description_check", sql`char_length(description) <= 2000`),
+	check("freelancer_portfolio_cover_path_check", sql`char_length(cover_path) <= 200`),
+	check("freelancer_portfolio_images_check", sql`cardinality(image_paths) <= 8`),
+]);
+
+/**
+ * Who saw or contacted what (0223): one row per seller, per thing, per Cairo
+ * day. It feeds the analytics and proves a contact before a rating, so rows
+ * are never pruned. `sellerId` is null once the seller account is purged.
+ */
+export const freelancerEvents = pgTable("freelancer_events", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	freelancerId: uuid("freelancer_id").notNull().references(() => freelancers.userId, { onDelete: "cascade" }),
+	serviceId: uuid("service_id").references(() => freelancerServices.id, { onDelete: "cascade" }),
+	sellerId: uuid("seller_id").references(() => sellers.id, { onDelete: "set null" }),
+	/** view | contact */
+	kind: text().notNull(),
+	/** null for a view; whatsapp | phone | telegram | email for a contact */
+	channel: text(),
+	day: date().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("freelancer_events_once_a_day_idx").using("btree", table.sellerId, table.freelancerId, sql`coalesce(service_id, '00000000-0000-0000-0000-000000000000'::uuid)`, table.kind, sql`coalesce(channel, '')`, table.day),
+	index("freelancer_events_freelancer_day_idx").using("btree", table.freelancerId, table.day),
+	index("freelancer_events_service_idx").using("btree", table.serviceId),
+	check("freelancer_events_kind_check", sql`(kind = 'view' AND channel IS NULL) OR (kind = 'contact' AND channel IS NOT NULL AND channel IN ('whatsapp', 'phone', 'telegram', 'email'))`),
+]);
+
+/** A seller's rating of a service (0223), one per seller. The service row keeps the count, sum and score. */
+export const freelancerRatings = pgTable("freelancer_ratings", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	serviceId: uuid("service_id").notNull().references(() => freelancerServices.id, { onDelete: "cascade" }),
+	sellerId: uuid("seller_id").references(() => sellers.id, { onDelete: "set null" }),
+	storeId: uuid("store_id").references(() => stores.id, { onDelete: "set null" }),
+	stars: integer().notNull(),
+	comment: text(),
+	hiddenAt: timestamp("hidden_at", { withTimezone: true, mode: 'string' }),
+	hiddenBy: uuid("hidden_by").references(() => users.id, { onDelete: "set null" }),
+	hiddenReason: text("hidden_reason"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("freelancer_ratings_one_per_seller_idx").using("btree", table.serviceId, table.sellerId),
+	index("freelancer_ratings_seller_idx").using("btree", table.sellerId),
+	index("freelancer_ratings_created_idx").using("btree", table.createdAt.desc()),
+	check("freelancer_ratings_stars_check", sql`stars BETWEEN 1 AND 5`),
+	check("freelancer_ratings_comment_check", sql`char_length(comment) <= 500`),
+	check("freelancer_ratings_hidden_reason_check", sql`char_length(hidden_reason) <= 500`),
+]);
+
+/** A seller's report of a freelancer (0223); one open report per seller x freelancer. */
+export const freelancerReports = pgTable("freelancer_reports", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	sellerId: uuid("seller_id").notNull().references(() => sellers.id, { onDelete: "cascade" }),
+	freelancerId: uuid("freelancer_id").notNull().references(() => freelancers.userId, { onDelete: "cascade" }),
+	serviceId: uuid("service_id").references(() => freelancerServices.id, { onDelete: "set null" }),
+	reason: text().notNull(),
+	/** open | resolved */
+	status: text().default('open').notNull(),
+	resolvedBy: uuid("resolved_by").references(() => users.id, { onDelete: "set null" }),
+	resolvedAt: timestamp("resolved_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("freelancer_reports_one_open_idx").using("btree", table.sellerId, table.freelancerId).where(sql`status = 'open'`),
+	index("freelancer_reports_status_created_idx").using("btree", table.status, table.createdAt.desc()),
+	index("freelancer_reports_freelancer_idx").using("btree", table.freelancerId),
+	check("freelancer_reports_reason_check", sql`char_length(btrim(reason)) BETWEEN 1 AND 500`),
+	check("freelancer_reports_status_check", sql`status IN ('open', 'resolved')`),
+]);
+
 export const storeAppInstalls = pgTable("store_app_installs", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	sellerId: uuid("seller_id").notNull().references(() => sellers.id, { onDelete: "cascade" }),

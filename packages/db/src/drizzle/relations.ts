@@ -15,7 +15,7 @@ import { tallabyPayWallets, tallabyPaySales, tallabyPayPayouts, tallabyPayEntrie
 import { sellerSetupReminders, sellerEmailOptOuts } from "./schema";
 import { storeMessageMutes, storeOrderEmailSettings, storeWhatsappSettings, whatsappSettings, whatsappContacts, whatsappMessages, whatsappInbound } from "./schema";
 import { souqListedProducts, souqListedStores, souqProductExclusions, souqStoreExclusions } from "./schema";
-import { stores, storeBlockedPhones, storeProducts, storeDesignSystems, storePages, storeSiteRevisions, templateInstalls, mediaFolders, mediaAssets, savedBlocks, storeForms, storeFormSubmissions, cmsCollections, cmsItems, cmsItemRevisions, storeIntegrations, storeShippingZones, storeSettingsAudit, sellerWalletTopUps, adminAuditLog, platformBlogPosts, sellerProductCategories, sellerProductBrands, adminNotifications, sellerNotifications, shipmentCarrierEvents, aiUsageLogs, featureRequests, featureRequestVotes, referralCommissions, referralPayouts, sellerWelcomeGifts, storeCheckoutLeads, storeCustomerNotes, sellerPushSubscriptions, sellerPushSettings, adminPushSubscriptions, stockMovements, storeStockSubscriptions, storeEmailCampaigns, storeEmailCampaignRecipients, storeEmailUnsubscribes, storeWinbackSends, storeAppRequests, storeAppInstalls, themeRequests, mediaBuyers, mediaBuyerReports } from "./schema";
+import { stores, storeBlockedPhones, storeProducts, storeDesignSystems, storePages, storeSiteRevisions, templateInstalls, mediaFolders, mediaAssets, savedBlocks, storeForms, storeFormSubmissions, cmsCollections, cmsItems, cmsItemRevisions, storeIntegrations, storeShippingZones, storeSettingsAudit, sellerWalletTopUps, adminAuditLog, platformBlogPosts, sellerProductCategories, sellerProductBrands, adminNotifications, sellerNotifications, shipmentCarrierEvents, aiUsageLogs, featureRequests, featureRequestVotes, referralCommissions, referralPayouts, sellerWelcomeGifts, storeCheckoutLeads, storeCustomerNotes, sellerPushSubscriptions, sellerPushSettings, adminPushSubscriptions, stockMovements, storeStockSubscriptions, storeEmailCampaigns, storeEmailCampaignRecipients, storeEmailUnsubscribes, storeWinbackSends, storeAppRequests, storeAppInstalls, themeRequests, mediaBuyers, mediaBuyerReports, freelancers, freelancerServices, freelancerPortfolioItems, freelancerEvents, freelancerRatings, freelancerReports } from "./schema";
 import { users, deliveries, shipments, orders, payments, paymentMethods, carts, categories, sellers, coupons, notifications, contacts, userAddresses, products, productVariants, refunds, returns, orderItems, shipmentItems, productQuestions, shippingAddresses, couponUsage, cartItems, reviews, returnItems, reviewVotes, searchLogs, sellerPayoutItems, sellerPayouts, reviewComments, userDevices, wishlistItems, wishlists, brands, productAnswers, userRewards, productTranslations, digitalProducts, digitalOrders, sellerCategories, sellerWallet, walletTransactions, digitalFiles, licenseKeys, digitalBundleItems, digitalAccessLogs, shippingProviders, shipmentBatches, shipmentBatchItems, userWallets, userWalletTransactions, walletTopUps, walletPayoutRequests, affiliates, affiliateCommissions } from "./schema";
 
 export const deliveriesRelations = relations(deliveries, ({one}) => ({
@@ -1086,6 +1086,72 @@ export const mediaBuyerReportsRelations = relations(mediaBuyerReports, ({one}) =
 	buyer: one(mediaBuyers, {
 		fields: [mediaBuyerReports.buyerUserId],
 		references: [mediaBuyers.userId],
+	}),
+}));
+
+export const freelancersRelations = relations(freelancers, ({many}) => ({
+	services: many(freelancerServices),
+	portfolioItems: many(freelancerPortfolioItems),
+	reports: many(freelancerReports),
+}));
+
+export const freelancerServicesRelations = relations(freelancerServices, ({one, many}) => ({
+	freelancer: one(freelancers, {
+		fields: [freelancerServices.freelancerId],
+		references: [freelancers.userId],
+	}),
+	ratings: many(freelancerRatings),
+}));
+
+export const freelancerPortfolioItemsRelations = relations(freelancerPortfolioItems, ({one}) => ({
+	freelancer: one(freelancers, {
+		fields: [freelancerPortfolioItems.freelancerId],
+		references: [freelancers.userId],
+	}),
+}));
+
+export const freelancerEventsRelations = relations(freelancerEvents, ({one}) => ({
+	freelancer: one(freelancers, {
+		fields: [freelancerEvents.freelancerId],
+		references: [freelancers.userId],
+	}),
+	service: one(freelancerServices, {
+		fields: [freelancerEvents.serviceId],
+		references: [freelancerServices.id],
+	}),
+	seller: one(sellers, {
+		fields: [freelancerEvents.sellerId],
+		references: [sellers.id],
+	}),
+}));
+
+export const freelancerRatingsRelations = relations(freelancerRatings, ({one}) => ({
+	service: one(freelancerServices, {
+		fields: [freelancerRatings.serviceId],
+		references: [freelancerServices.id],
+	}),
+	seller: one(sellers, {
+		fields: [freelancerRatings.sellerId],
+		references: [sellers.id],
+	}),
+	store: one(stores, {
+		fields: [freelancerRatings.storeId],
+		references: [stores.id],
+	}),
+}));
+
+export const freelancerReportsRelations = relations(freelancerReports, ({one}) => ({
+	seller: one(sellers, {
+		fields: [freelancerReports.sellerId],
+		references: [sellers.id],
+	}),
+	freelancer: one(freelancers, {
+		fields: [freelancerReports.freelancerId],
+		references: [freelancers.userId],
+	}),
+	service: one(freelancerServices, {
+		fields: [freelancerReports.serviceId],
+		references: [freelancerServices.id],
 	}),
 }));
 

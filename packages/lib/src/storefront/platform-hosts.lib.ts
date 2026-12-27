@@ -24,6 +24,11 @@ import { hostnameOf, isLocalStorefrontRoot, storefrontRootDomain } from "./index
  * - `apps.<root>`: the app store (ROADMAP.md F-124,
  *   docs/superpowers/specs/2026-12-03-app-store-design.md).
  *
+ * And one is an app of its own, apps/freelancers:
+ *
+ * - `freelancers.<root>`: where freelancers manage their profile and services
+ *   (ROADMAP.md F-182, docs/superpowers/specs/2026-12-27-freelancers-design.md).
+ *
  * All these names are in RESERVED_SUBDOMAINS, so they are never a store.
  * `<root>` is NEXT_PUBLIC_ROOT_DOMAIN (`tallaby.com`; `localhost:3000` in
  * development, where the origin is `http://account.localhost:3000`, like
@@ -37,9 +42,11 @@ export const SOUQ_ALIAS_SUBDOMAIN = "souk";
 export const DOCS_SUBDOMAIN = "docs";
 export const THEMES_SUBDOMAIN = "themes";
 export const APPS_SUBDOMAIN = "apps";
+export const FREELANCERS_SUBDOMAIN = "freelancers";
 
 /** apps/marketing's `next dev` port: the local root (`localhost:3000`) is the storefront app. */
 const LOCAL_MARKETING_PORT = 3004;
+const LOCAL_FREELANCERS_PORT = 3005;
 
 function platformOrigin(subdomain: string): string {
   return `${isLocalStorefrontRoot() ? "http" : "https"}://${subdomain}.${storefrontRootDomain()}`;
@@ -122,4 +129,9 @@ export function appsOrigin(): string {
 /** True for a request to `apps.<root>` (any port). */
 export function isAppsHost(host: string | null | undefined): boolean {
   return isPlatformSubdomainHost(host, APPS_SUBDOMAIN);
+}
+
+/** `https://freelancers.tallaby.com` (no trailing slash). In development, plain localhost, so the session cookie is shared with the dashboard. */
+export function freelancersOrigin(): string {
+  return isLocalStorefrontRoot() ? `http://localhost:${LOCAL_FREELANCERS_PORT}` : platformOrigin(FREELANCERS_SUBDOMAIN);
 }
