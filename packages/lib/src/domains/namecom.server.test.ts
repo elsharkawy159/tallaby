@@ -34,7 +34,7 @@ describe("requests", () => {
     expect(JSON.parse(init.body)).toEqual({ domainNames: ["faster.com"], purchaseType: "registration" });
   });
 
-  it("sends the idempotency key on create and repeats tld params", async () => {
+  it("sends the idempotency key on create and joins the endings with commas", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(reply(200, { order: 1, totalPaid: 10.99, domain: { domainName: "faster.com" } }))
@@ -55,7 +55,7 @@ describe("requests", () => {
     );
     expect(fetchMock.mock.calls[0]![1].headers["X-Idempotency-Key"]).toBe("order-1");
     await client.tldPricing(["com", "net"]);
-    expect(new URL(String(fetchMock.mock.calls[1]![0])).searchParams.getAll("tlds")).toEqual(["com", "net"]);
+    expect(new URL(String(fetchMock.mock.calls[1]![0])).searchParams.getAll("tlds")).toEqual(["com,net"]);
   });
 });
 

@@ -91,7 +91,7 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 type RequestOptions = {
   body?: unknown;
-  query?: Record<string, string | number | readonly string[] | undefined>;
+  query?: Record<string, string | number | undefined>;
   idempotencyKey?: string;
   timeoutMs?: number;
   /** Whether a 400/402/409/422/451 means "surely not done" (true for create and renew). */
@@ -135,9 +135,7 @@ export function createNamecomClient(config: NamecomConfig, fetchImpl: NamecomFet
     // Paths keep their literal ":" (domains:search); only the domain is encoded by callers.
     const url = new URL(`${config.baseUrl}/core/v1${path}`);
     for (const [key, value] of Object.entries(options.query ?? {})) {
-      if (value === undefined) continue;
-      if (Array.isArray(value)) for (const item of value as readonly string[]) url.searchParams.append(key, item);
-      else url.searchParams.set(key, String(value));
+      if (value !== undefined) url.searchParams.set(key, String(value));
     }
     const headers: Record<string, string> = { Authorization: auth, Accept: "application/json" };
     // name.com answers 415 without it on every write, even with no body.
@@ -202,8 +200,9 @@ export function createNamecomClient(config: NamecomConfig, fetchImpl: NamecomFet
       return request<NamecomPricing>("GET", `/domains/${enc(domainName)}:getPricing`, { query: { years } });
     },
 
+    /** `tlds` goes as one comma-separated value: repeated params keep only one, and an unsold ending returns the whole list (sandbox, 2026-12-27). */
     tldPricing(tlds: readonly string[], duration = 1) {
-      return request<{ pricing: NamecomTldPrice[] }>("GET", "/tldpricing", { query: { tlds, duration, perPage: 100 } }).then(
+      return request<{ pricing: NamecomTldPrice[] }>("GET", "/tldpricing", { query: { tlds: tlds.join(","), duration, perPage: 100 } }).then(
         (r) => r.pricing ?? [],
       );
     },
