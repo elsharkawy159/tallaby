@@ -15,6 +15,7 @@ import { GHURFA } from "./ghurfa";
 import { HADIYYA } from "./hadiyya";
 import { HALABA } from "./halaba";
 import { HAMRA } from "./hamra";
+import { HAQL } from "./haql";
 import { HAYTA } from "./hayta";
 import { JADILA } from "./jadila";
 import { KHALLAT } from "./khallat";
@@ -81,4 +82,5 @@ export const FLAGSHIP_THEMES: readonly FlagshipTheme[] = [
   { theme: MOTOR, niche: "motorcycle", replaces: "moto" },
   { theme: KURRASA, niche: "school-supplies", replaces: "kids-bold" },
   { theme: JADILA, niche: "haircare", replaces: "botanica" },
+  { theme: HAQL, niche: "farm-supplies", newNiche: { industry: "business", name: L("مستلزمات زراعية", "Farm supplies") } },
 ];
