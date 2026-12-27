@@ -4,7 +4,7 @@
 
 ## 1. Database, before any push
 
-Apply migration `0223` on production, after the owner's OK. It only adds tables. The Admin, dashboard and backend code on `main` reads them, so it must be there **before** that code is deployed.
+**Done** 2026-12-27: migration `0223` is on production. It only adds tables. The Admin, dashboard and backend code on `main` reads them, so it had to be there **before** that code is deployed.
 
 ## 2. Supabase
 
