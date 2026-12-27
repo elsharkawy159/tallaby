@@ -1,4 +1,5 @@
 import { APPS, getApp, localize, type AppCategory, type AppId, type AppManifest } from "@workspace/apps";
+import { cartReminderChannelOf } from "@workspace/lib/cart-reminders";
 import { themeSearchText } from "@/lib/themes/theme-filters.lib";
 
 /**
@@ -21,11 +22,16 @@ export const SITE_APPS: readonly AppManifest[] = APPS.filter(({ hidden }) => !hi
 export const findSiteApp = (slug: string): AppManifest | null => SITE_APPS.find((app) => app.slug === slug) ?? null;
 
 /** Set in Admin, not in the manifest. */
-export type AppSwitches = { tallabyPayLive: boolean };
+export type AppSwitches = {
+  tallabyPayLive: boolean;
+  /** The cart reminder apps that are on (F-158); none when left out. */
+  cartReminders?: readonly AppId[];
+};
 
-export function appAvailability(app: AppManifest, { tallabyPayLive }: AppSwitches): AppAvailability {
+export function appAvailability(app: AppManifest, { tallabyPayLive, cartReminders = [] }: AppSwitches): AppAvailability {
   if (app.installMode === "request") return "request";
   if (app.status === "coming_soon") return "soon";
+  if (cartReminderChannelOf(app.id) && !cartReminders.includes(app.id)) return "soon";
   return app.id === "tallaby_pay" && !tallabyPayLive ? "soon" : "open";
 }
 

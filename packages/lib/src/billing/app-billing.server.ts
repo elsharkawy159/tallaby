@@ -1,4 +1,4 @@
-import { and, db, eq, isNull, lte, or, sellerNotifications, sellers, storeAppInstalls, stores, walletTransactions } from "@workspace/db";
+import { and, db, desc, eq, gt, isNull, lte, or, sellerNotifications, sellers, storeAppInstalls, stores, walletTransactions } from "@workspace/db";
 import {
   DEFAULT_NEGATIVE_LIMIT,
   DuplicateStoreWalletEntryError,
@@ -9,7 +9,9 @@ import {
   StoreWalletLimitError,
   StoreWalletNotActiveError,
 } from "@workspace/db/wallet";
+import { CART_REMINDER_APPS, cartReminderChannelOf } from "../cart-reminders/cart-reminders.lib";
 import { getStoreApp, isStoreAppFreeWithPro, isStoreAppLive, storeAppPricing } from "../integrations/catalog";
+import { isSwitchOn } from "../stores/platform-switches.server";
 import {
   appChargeAmount,
   appChargeReference,
@@ -42,6 +44,8 @@ const APP_CHARGE_DESCRIPTIONS: Record<string, string> = {
   customer_notifications: "Order status emails",
   whatsapp: "WhatsApp order status messages",
   remove_branding: "Remove Tallaby badge",
+  cart_reminders_whatsapp: "Cart reminder on WhatsApp",
+  cart_reminders_email: "Cart reminder by email",
 };
 
 /** `freeWithPro`: a monthly app that charges nothing for a period that starts while the seller is on Pro (F-110). */
@@ -175,6 +179,9 @@ export async function installStoreApp(
 ): Promise<AppInstallResult> {
   const app = resolveApp(input.appKey);
   if (!app || !app.live) return { success: false, error: "not_available" };
+  // The cart reminder apps are "Coming soon" until their Admin switch is on (F-158).
+  const channel = cartReminderChannelOf(app.key);
+  if (channel && !(await isSwitchOn(CART_REMINDER_APPS[channel]))) return { success: false, error: "not_available" };
   if (isPaidAppPricing(app.pricing) && !(await getBillingState()).billingLive) return { success: false, error: "not_live" };
   return chargeAndInstallApp(input, app);
 }
@@ -285,14 +292,31 @@ export async function uninstallStoreApp(target: AppTarget, now: Date = new Date(
 
 /**
  * Bills one usage event. Call it before the action, and run the action only on
- * `charged` or `duplicate` (a retry of an event already paid for).
+ * `charged` or `duplicate` (a retry of an event already paid for). An app that
+ * is billed after the action (a WhatsApp message, once delivered) asks
+ * `lockAppUsageRoom` first and passes `since`, when the action started: an app
+ * removed after that still pays for it.
  */
-export async function chargeAppUsage(target: AppTarget & { eventId: string; quantity?: number }): Promise<AppUsageResult> {
+export async function chargeAppUsage(target: AppTarget & { eventId: string; quantity?: number; since?: Date }): Promise<AppUsageResult> {
   const quantity = target.quantity ?? 1;
   if (!isValidAppUsageEvent(target.eventId, quantity)) return { charged: false, reason: "invalid" };
   try {
     return await db.transaction(async (tx): Promise<AppUsageResult> => {
-      const [install] = await tx.select().from(storeAppInstalls).where(liveInstall(target));
+      const [install] = await tx
+        .select()
+        .from(storeAppInstalls)
+        .where(
+          target.since
+            ? and(
+                eq(storeAppInstalls.sellerId, target.sellerId),
+                eq(storeAppInstalls.storeId, target.storeId),
+                eq(storeAppInstalls.appKey, target.appKey),
+                or(isNull(storeAppInstalls.uninstalledAt), gt(storeAppInstalls.uninstalledAt, target.since.toISOString())),
+              )
+            : liveInstall(target),
+        )
+        .orderBy(desc(storeAppInstalls.installedAt))
+        .limit(1);
       if (!install || install.pricingModel !== "usage") return { charged: false, reason: "not_installed" };
       const price = installPricePiastres(install, install.pricePiastres === null ? await legacyRate() : null);
       if (price === null) return { charged: false, reason: "invalid" };
@@ -418,6 +442,34 @@ export async function canPayStoreAppForOrder(target: AppTarget & { orderId: stri
     if (!install.graceUntil) await startGrace(tx, install, now);
     return false;
   });
+}
+
+/**
+ * How many more units of a usage app the wallet can pay for, less `reserved`:
+ * units already under way that no charge was made for yet. Null when the app
+ * isn't installed. For an app billed after the action. It locks the install
+ * row, so two runs of one store never count the same money; insert the work in
+ * the same transaction. A wallet that can't pay for one unit puts the app in
+ * grace (the seller's bell asks for a top-up), and one that can again ends it.
+ */
+export async function lockAppUsageRoom(tx: Tx, target: AppTarget, reserved: number, now: Date = new Date()): Promise<number | null> {
+  const [install] = await tx.select().from(storeAppInstalls).where(liveInstall(target)).for("update");
+  if (!install || install.pricingModel !== "usage") return null;
+  const price = installPricePiastres(install, install.pricePiastres === null ? await legacyRate() : null);
+  if (price === null) return 0;
+  const wallet = await getStoreWalletSummary(tx, target.sellerId);
+  const piastres = (amount: string | null | undefined) => Math.round(Number(amount ?? 0) * 100);
+  const spendable =
+    wallet?.status === "active" && wallet.currency === "EGP"
+      ? piastres(wallet.balance) + piastres(wallet.negativeLimit ?? DEFAULT_NEGATIVE_LIMIT)
+      : 0;
+  const units = Math.max(0, Math.floor(spendable / price));
+  if (units === 0) {
+    if (!install.graceUntil) await startGrace(tx, install, now);
+  } else if (install.graceUntil) {
+    await tx.update(storeAppInstalls).set({ graceUntil: null, updatedAt: now.toISOString() }).where(eq(storeAppInstalls.id, install.id));
+  }
+  return Math.max(0, units - reserved);
 }
 
 export type AppRenewalOutcome = "renewed" | "grace" | "ended" | "skipped";

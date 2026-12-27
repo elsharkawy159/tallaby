@@ -40,6 +40,10 @@ export const PLATFORM_SWITCHES = [
   // done by the backend, instead of sent once after it. Needs 0219. Off until the owner turns it on. A missing row reads as
   // off. Also read in packages/db (JOB_OUTBOX_SWITCH in outbox/outbox.server.ts), which cannot import this list.
   "job_outbox",
+  // The two paid cart reminder apps (F-158): "Coming soon" in the App Center, no install and no message until the owner
+  // turns one on in Admin › WhatsApp › Cart reminders. Need 0221. A missing row reads as off, so they need no migration.
+  "cart_reminders_whatsapp",
+  "cart_reminders_email",
 ] as const;
 
 export type PlatformSwitchKey = (typeof PLATFORM_SWITCHES)[number];

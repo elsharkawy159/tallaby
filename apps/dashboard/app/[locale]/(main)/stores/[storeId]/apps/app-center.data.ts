@@ -3,12 +3,14 @@ import { notFound } from "next/navigation";
 import { effectivePlanId } from "@workspace/lib/billing";
 import { listStoreAppInstalls } from "@workspace/lib/billing/apps";
 import { loadBillingState } from "@/lib/billing/billing-state.server";
+import { CART_REMINDER_APPS } from "@workspace/lib/cart-reminders";
 import { listStoreAppRequests, listStoreIntegrations, type StoreIntegrationSummary } from "@workspace/lib/integrations/server";
 import type { StoreRow } from "@workspace/lib/stores/server";
 import { getOrderEmailSwitches, isOrderMessageApp, ORDER_EMAILS_APP, WHATSAPP_APP } from "@workspace/lib/order-messages/server";
 import { getWhatsAppGlobalSettings, isStoreWhatsAppOn } from "@workspace/lib/whatsapp/store/server";
 import { loadSeller } from "@/lib/auth/require-seller.server";
 import { isGoogleSheetsConfigured } from "@/lib/integrations/google-oauth.server";
+import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { loadStorePageFor } from "@/lib/stores/store-page.server";
 import { getStoreWalletBalance } from "../../../wallet/store-wallet.server";
 import type { AppCenterStoreState } from "./app-center.lib";
@@ -26,7 +28,7 @@ export async function loadAppCenterState(
   store: StoreRow,
   { staff = false }: { staff?: boolean } = {},
 ): Promise<AppCenterStoreState & { summaries: StoreIntegrationSummary[] }> {
-  const [integrations, installs, requests, billing, whatsappOn, emailSwitches, whatsappGlobal, seller, wallet] = await Promise.all([
+  const [integrations, installs, requests, billing, whatsappOn, emailSwitches, whatsappGlobal, cartReminderSwitches, seller, wallet] = await Promise.all([
     listStoreIntegrations(store.sellerId, store.id),
     listStoreAppInstalls(store.sellerId, store.id),
     listStoreAppRequests(store.sellerId, store.id),
@@ -36,6 +38,8 @@ export async function loadAppCenterState(
     isStoreWhatsAppOn(store.sellerId, store.id).catch(() => false),
     getOrderEmailSwitches(store.id),
     getWhatsAppGlobalSettings(),
+    // F-158. A failed read shows the app as coming soon; the install checks the switch again.
+    Promise.all(Object.values(CART_REMINDER_APPS).map(async (key) => ((await isSwitchOn(key).catch(() => false)) ? [key] : []))),
     // F-110: Pro makes a free-with-Pro app free; the wallet balance decides the "Top up wallet" hint (sellers.id = the store's seller, rule 5).
     staff ? null : loadSeller(store.sellerId),
     staff ? null : getStoreWalletBalance(store.sellerId),
@@ -53,6 +57,7 @@ export async function loadAppCenterState(
     googleSheetsEnabled: isGoogleSheetsConfigured(),
     billingLive: billing.billingLive,
     whatsappLive: whatsappGlobal.enabled,
+    cartReminders: cartReminderSwitches.flat(),
     // Free-with-Pro apps (F-110) are a Pro feature: Basic pays for them like Free.
     isPro: seller ? effectivePlanId(seller) === "pro" : false,
     walletPiastres: wallet ? Math.round(wallet.balance * 100) : null,

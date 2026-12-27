@@ -449,6 +449,10 @@
       "types": "./src/stock-alerts/stock-alerts.server.ts",
       "default": "./src/stock-alerts/stock-alerts.server.ts"
     },
+    "./cart-reminders": {
+      "types": "./src/cart-reminders/cart-reminders.lib.ts",
+      "default": "./src/cart-reminders/cart-reminders.lib.ts"
+    },
     "./checkout-leads/server": {
       "types": "./src/checkout-leads/checkout-leads.server.ts",
       "default": "./src/checkout-leads/checkout-leads.server.ts"

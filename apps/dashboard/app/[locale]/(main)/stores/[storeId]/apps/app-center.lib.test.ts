@@ -62,6 +62,16 @@ describe("App Center state (F-93)", () => {
     }
   });
 
+  it("keeps a cart reminder app coming soon until its own Admin switch is on, then installs with no top-up (F-158)", () => {
+    expect(stateOf("cart_reminders_whatsapp")).toMatchObject({ available: false, badge: "coming_soon" });
+    expect(actionOf("cart_reminders_whatsapp", { cartReminders: ["cart_reminders_email"] })).toBe("none");
+    const on = { cartReminders: ["cart_reminders_whatsapp"] as const, walletPiastres: 0 };
+    expect(actionOf("cart_reminders_whatsapp", on)).toBe("install");
+    const installed = { ...on, installs: [{ appKey: "cart_reminders_whatsapp", cancelAtPeriodEnd: false }] };
+    expect(actionOf("cart_reminders_whatsapp", installed)).toBe("settings");
+    expect(appCanRemove(entry("cart_reminders_whatsapp").manifest, stateOf("cart_reminders_whatsapp", installed))).toBe(true);
+  });
+
   it("asks for a top-up when the wallet holds less than a monthly app's price (F-110)", () => {
     expect(actionOf("remove_branding", { walletPiastres: 0 })).toBe("top_up");
     expect(actionOf("remove_branding", { walletPiastres: 4999 })).toBe("top_up");

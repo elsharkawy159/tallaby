@@ -6639,6 +6639,7 @@
       "per_order": "{price} لكل طلب",
       "usage": {
         "action": "{price} لكل عملية",
+        "message": "{price} لكل رسالة",
         "minute": "{price} لكل دقيقة",
         "hour": "{price} لكل ساعة",
         "day": "{price} لكل يوم"

@@ -166,6 +166,8 @@ export const APP_GLYPHS: Record<AppId, { path: string }> = {
   automatic_discounts: PERCENT_ICON,
   quantity_offers: LAYERS_ICON,
   bundles: BOX_ICON,
+  cart_reminders_whatsapp: siWhatsapp,
+  cart_reminders_email: ENVELOPE_ICON,
   email_campaigns: ENVELOPE_ICON,
   catalog_share: GRID_ICON,
   order_protection: SHIELD_ICON,

@@ -7,7 +7,7 @@ import { searchIn } from "@/lib/themes/theme-filters.lib";
 import ar from "@/messages/marketing/apps.ar.json";
 import en from "@/messages/marketing/apps.en.json";
 import { proxy } from "@/proxy";
-import { APP_GOALS, SITE_APPS, appList, appLogoSrc, findSiteApp, isOpen, relatedApps } from "./apps-catalog";
+import { APP_GOALS, SITE_APPS, appAvailability, appList, appLogoSrc, findSiteApp, isOpen, relatedApps } from "./apps-catalog";
 import { RESERVED_APP_SLUGS, appsDecision } from "./apps-routing";
 import { APP_SEARCH_SUGGESTIONS } from "./apps-search.lib";
 import { APPS_TITLE_MAX, appPageTitle, appsRobots, appsSitemap } from "./apps-seo.lib";
@@ -116,6 +116,14 @@ describe("the apps it shows", () => {
       }
       expect(goal.apps.filter((id) => SITE_APPS.find((app) => app.id === id)!.category === "shipping").length, goal.id).not.toBe(1);
     }
+  });
+
+  it("shows a cart reminder app as coming until its own switch is on (F-158)", () => {
+    const of = (switches: Parameters<typeof appAvailability>[1]) =>
+      ["cart-reminders-whatsapp", "cart-reminders-email"].map((slug) => appAvailability(findSiteApp(slug)!, switches));
+    expect(of({ tallabyPayLive: true })).toEqual(["soon", "soon"]);
+    expect(of({ tallabyPayLive: true, cartReminders: ["cart_reminders_email"] })).toEqual(["soon", "open"]);
+    expect(of({ tallabyPayLive: false, cartReminders: ["cart_reminders_whatsapp", "cart_reminders_email"] })).toEqual(["open", "open"]);
   });
 
   it("suggests the same category first, open ones before coming ones", () => {

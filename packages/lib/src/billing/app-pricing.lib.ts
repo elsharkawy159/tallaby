@@ -9,7 +9,7 @@ import { legacyUsdCentsToPiastres, minorToAmount } from "./billing.lib";
  * union, and the switch below stops compiling until it handles it.
  */
 
-export const APP_USAGE_UNITS = ["action", "minute", "hour", "day"] as const;
+export const APP_USAGE_UNITS = ["action", "message", "minute", "hour", "day"] as const;
 export type AppUsageUnit = (typeof APP_USAGE_UNITS)[number];
 
 export type AppPricing =

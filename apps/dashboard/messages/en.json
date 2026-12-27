@@ -6639,6 +6639,7 @@
       "per_order": "{price} per order",
       "usage": {
         "action": "{price} per action",
+        "message": "{price} per message",
         "minute": "{price} per minute",
         "hour": "{price} per hour",
         "day": "{price} per day"

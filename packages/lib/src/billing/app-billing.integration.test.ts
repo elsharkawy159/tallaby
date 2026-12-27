@@ -309,6 +309,63 @@ describe.skipIf(!TEST_DATABASE_URL)("store app billing (integration)", { timeout
     expect(await balance()).toBe(15);
   });
 
+  it("counts what the wallet can pay for a usage app, less what is under way, and starts and ends grace", async () => {
+    const { db, lockAppUsageRoom, sellerWallet, sellerNotifications, eq, and } = await load();
+    const PER_MESSAGE = testApp("qa_message", { model: "usage", usdCents: 12, piastres: 600, unit: "message" });
+    const target = { sellerId, storeId, appKey: PER_MESSAGE.key };
+    const room = (reserved = 0) => db.transaction((tx) => lockAppUsageRoom(tx, target, reserved));
+    await db.update(sellerWallet).set({ negativeLimit: "0" }).where(eq(sellerWallet.sellerId, sellerId));
+    await setBalance("20.00");
+    expect(await room()).toBeNull();
+    expect(await install(PER_MESSAGE)).toEqual({ success: true });
+    // EGP 20 pays for three messages at EGP 6.
+    expect(await room()).toBe(3);
+    expect(await room(2)).toBe(1);
+    expect(await room(9)).toBe(0);
+    expect((await row(PER_MESSAGE.key))!.graceUntil).toBeNull();
+
+    await setBalance("5.99");
+    expect(await room()).toBe(0);
+    expect(await room()).toBe(0);
+    expect((await row(PER_MESSAGE.key))!.graceUntil).not.toBeNull();
+    const bells = await db
+      .select({ id: sellerNotifications.id })
+      .from(sellerNotifications)
+      .where(and(eq(sellerNotifications.sellerId, sellerId), eq(sellerNotifications.type, "app_renewal_failed")));
+    expect(bells.length).toBeGreaterThanOrEqual(1);
+
+    await setBalance("6.00");
+    expect(await room()).toBe(1);
+    expect((await row(PER_MESSAGE.key))!.graceUntil).toBeNull();
+    // The room itself never charges.
+    expect(await balance()).toBe(6);
+    await db.update(sellerWallet).set({ negativeLimit: null }).where(eq(sellerWallet.sellerId, sellerId));
+  });
+
+  it("still bills a message that was on its way when the app was removed, once", async () => {
+    const { chargeAppUsage, uninstallStoreApp } = await load();
+    const PER_MESSAGE = testApp("qa_late", { model: "usage", usdCents: 12, piastres: 600, unit: "message" });
+    const target = { sellerId, storeId, appKey: PER_MESSAGE.key };
+    await setBalance("50.00");
+    expect(await install(PER_MESSAGE)).toEqual({ success: true });
+    const since = new Date();
+    await new Promise((done) => setTimeout(done, 20));
+    expect(await uninstallStoreApp(target)).toEqual({ success: true, endsAt: null });
+    expect(await chargeAppUsage({ ...target, eventId: "m1" })).toEqual({ charged: false, reason: "not_installed" });
+    expect(await chargeAppUsage({ ...target, eventId: "m1", since })).toEqual({ charged: true });
+    expect(await chargeAppUsage({ ...target, eventId: "m1", since })).toEqual({ charged: false, reason: "duplicate" });
+    // One that started after the removal owes nothing.
+    expect(await chargeAppUsage({ ...target, eventId: "m2", since: new Date(Date.now() + 1000) })).toEqual({ charged: false, reason: "not_installed" });
+    expect(await balance()).toBe(44);
+  });
+
+  it("won't install a cart reminder app while its Admin switch is off (F-158)", async () => {
+    const { installStoreApp } = await load();
+    const target = { sellerId, storeId, actorId: sellerId };
+    expect(await installStoreApp({ ...target, appKey: "cart_reminders_whatsapp" })).toEqual({ success: false, error: "not_available" });
+    expect(await installStoreApp({ ...target, appKey: "cart_reminders_email" })).toEqual({ success: false, error: "not_available" });
+  });
+
   it("bills usage once per event, across a quantity, and refuses past the balance", async () => {
     const { chargeAppUsage } = await load();
     await setBalance("0.10");

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getApp } from "@workspace/apps";
 import { INTEGRATION_PROVIDERS } from "./registry";
+import { CART_REMINDER_APPS, CART_REMINDER_PRICE_PIASTRES, cartReminderChannelOf } from "../cart-reminders/cart-reminders.lib";
 import { isPaidAppPricing, isValidAppPricing } from "../billing/app-pricing.lib";
 import {
   STORE_APPS,
@@ -16,6 +17,7 @@ import {
 } from "./catalog";
 
 const FREE = { model: "free" } as const;
+const PER_MESSAGE = { model: "usage", usdCents: 12, piastres: 600, unit: "message" } as const;
 
 describe("store apps catalog", () => {
   it("lists every integration provider exactly once, with unique keys", () => {
@@ -96,6 +98,9 @@ describe("store apps catalog", () => {
       { key: "automatic_discounts", group: "marketing", kind: "server", live: true, pricing: FREE, defaultInstalled: true },
       { key: "quantity_offers", group: "marketing", kind: "widget", live: true, pricing: FREE, defaultInstalled: true },
       { key: "bundles", group: "marketing", kind: "widget", live: true, pricing: FREE, defaultInstalled: true },
+      // Paid cart reminders (F-158): dark until their Admin switches are on.
+      { key: "cart_reminders_whatsapp", group: "marketing", kind: "notifications", live: true, pricing: PER_MESSAGE },
+      { key: "cart_reminders_email", group: "marketing", kind: "notifications", live: true, pricing: PER_MESSAGE },
       { key: "email_campaigns", group: "marketing", kind: "server", live: true, pricing: FREE, defaultInstalled: true },
       { key: "newsletter_subscribers", group: "marketing", kind: "server", live: true, pricing: FREE, defaultInstalled: true },
       { key: "reviews", group: "marketing", kind: "server", live: true, pricing: FREE, defaultInstalled: true },
@@ -139,11 +144,14 @@ describe("store apps catalog", () => {
     expect(STORE_APPS.map(({ slug: _slug, ...rest }) => rest)).toEqual(before);
   });
 
-  it("has only Remove Tallaby badge as a paid app, and every price is valid (F-47, F-110, F-127)", () => {
+  it("has only Remove Tallaby badge and the cart reminders as paid apps, and every price is valid (F-47, F-110, F-127, F-158)", () => {
     for (const app of STORE_APPS) {
       expect(isValidAppPricing(storeAppPricing(app)), app.key).toBe(true);
-      expect(isPaidAppPricing(storeAppPricing(app)), app.key).toBe(app.key === "remove_branding");
+      expect(isPaidAppPricing(storeAppPricing(app)), app.key).toBe(app.key === "remove_branding" || cartReminderChannelOf(app.key) !== null);
       expect(isStoreAppFreeWithPro(app), app.key).toBe(app.key === "remove_branding");
+    }
+    for (const key of Object.values(CART_REMINDER_APPS)) {
+      expect(storeAppPricing(getStoreApp(key)!), key).toMatchObject({ model: "usage", piastres: CART_REMINDER_PRICE_PIASTRES, unit: "message" });
     }
     expect(storeAppPricing(getStoreApp("remove_branding")!)).toEqual({ model: "monthly", usdCents: 100, piastres: 5000 });
   });
