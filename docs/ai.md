@@ -107,6 +107,23 @@ Haiku fits today's points. **Sonnet doesn't:** a point covers $0.003, so an auto
 
 After changing a schema, a model or the AI SDK, run the live check (a few cents a model, about $0.50 with Sonnet): `AI_PROVIDERS_LIVE=1 pnpm --filter dashboard exec vitest run ai-providers.live`.
 
+## 7. AI store setup numbers (ROADMAP.md F-158f, 2026-12-27)
+
+Measured live on five whole stores (`builder-build.live.test.ts`, texts in [`docs/plans/ai-store-setup-live-test-results.md`](plans/ai-store-setup-live-test-results.md)). **One store costs $0.004 to $0.012**, all on `gemini-3.1-flash-lite`.
+
+| Call | Tokens in / out | Cost |
+|---|---|---|
+| Reading the form (`store_builder_intake`) | 623 / 213 | $0.0005 |
+| One chat message (`store_builder_chat`) | 1,080 / 130 | $0.0005 |
+| Website text (`store_builder_site_copy`) | 1,964 / 1,639 | $0.0030 |
+| 10 products from a file or links (`product_bulk_copy`) | 608 / 1,600 | $0.0026 |
+| One product from a photo (`store_builder_product`) | 1,608 / 1,131 | $0.0020 |
+| Return policy, last check | about 200 / 25 | $0.0001 each |
+
+- **An output limit must grow with the input.** An answer cut off at `maxOutputTokens` is billed and lost: the website text failed that way at a fixed 3,000. It writes about 47 tokens a slot, so `copyMaxTokens` allows 90. In the usage log a cut-off answer is `NoObjectGeneratedError_length`, with its real cost.
+- **The cheap model skips optional actions.** It said "noted" and didn't save the fact. Ask for such a decision as a required yes/no field, and check the important refusals (doubtful claims, discounts, delivery area) in code.
+- After changing the builder's prompts, run it again (about 5 cents, needs a local test database): `BUILDER_BUILD=live pnpm --filter dashboard exec vitest run builder-build.live`.
+
 ## Site agent (ROADMAP.md F-142, 2026-12-13)
 
 Every AI edit of the website runs on one engine, `@workspace/agent/site` (spec `docs/superpowers/specs/2026-12-13-ai-site-agent-design.md`):

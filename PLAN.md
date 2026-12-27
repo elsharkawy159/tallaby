@@ -5050,3 +5050,12 @@ Search Console (domain property `tallaby.com`, read in the owner's browser): 16 
 - **Tokens in/out, autofill:** Gemini 1,098 / 1,240, Haiku 5,481 / 1,830, Sonnet 6,579 / 1,620. Claude bills the answer schema as input.
 - **Tool loops:** one shipping turn and one store agent turn answered by Haiku ($0.0005 and $0.002).
 - **Database:** the switch write and its audit row pass on a local Postgres. No production write.
+
+### 2026-12-27 — AI store setup: live test, steps 1 to 3 (ROADMAP.md F-158f)
+
+- **Live run** (`builder-build.live.test.ts`, local Postgres, photos in memory, every other address refused): five whole stores from the form to the publish. All five passed, no failed step, no failed AI call. Texts: `docs/plans/ai-store-setup-live-test-results.md`.
+- **Cost per store:** $0.0112 (20 products from a file), $0.0104 (10 links), $0.0085 (3 screenshots), $0.0095 (landing page), $0.0039 (one sentence). The whole test, retries included: about $0.40.
+- **Website text, cheap or stronger model:** `gemini-3.1-flash-lite` $0.0040 to $0.0059, `gemini-3.6-flash` $0.0104 to $0.0122 and not clearly better. The cheap one stays.
+- **Fixed:** the website text was cut off at 3,000 output tokens (every real build failed there); AI reworded the legal pages and copied the design's sample text; failed calls were logged as $0; the chat kept doubtful claims and discounts as facts, read "we ship from Cairo" as a delivery area, said "noted" without saving, repeated its question and answered English in Arabic.
+- **Open:** "Cairo and Giza only" ignores the seller's price and still takes orders from elsewhere; the done card counts lines that are fine as sample text; the last language check gives false notes.
+- **Checks:** `@workspace/ai` 76 tests and typecheck; dashboard typecheck, and its 3,360 tests: all pass but one older test, the F-90 niche test in `templates.lib.test.ts`, which goes just over its 5 s limit when the computer is busy and passes alone. Lint: no error in the changed files; the app has older ones elsewhere. Not run: step 4 (a signed-in build in production).
