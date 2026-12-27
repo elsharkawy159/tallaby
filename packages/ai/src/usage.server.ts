@@ -1,4 +1,4 @@
-import { and, count, eq, gte, notInArray, sql } from "drizzle-orm"
+import { and, count, eq, gt, gte, notInArray, or, sql, type SQL } from "drizzle-orm"
 import { aiUsageLogs, db } from "@workspace/db"
 import { cairoDayStart } from "./day"
 
@@ -40,26 +40,28 @@ export async function logAiUsage(row: AiUsageRow): Promise<void> {
   }
 }
 
-/** Successful calls of one feature by one seller since `since`. */
-export async function countAiUsageSince(sellerId: string, feature: string, since: Date): Promise<number> {
+async function countCalls(sellerId: string, feature: string, since: Date, which: SQL | undefined): Promise<number> {
   const [row] = await db
     .select({ value: count() })
     .from(aiUsageLogs)
-    .where(
-      and(
-        eq(aiUsageLogs.sellerId, sellerId),
-        eq(aiUsageLogs.feature, feature),
-        eq(aiUsageLogs.status, "ok"),
-        gte(aiUsageLogs.createdAt, since.toISOString()),
-      ),
-    )
+    .where(and(eq(aiUsageLogs.sellerId, sellerId), eq(aiUsageLogs.feature, feature), which, gte(aiUsageLogs.createdAt, since.toISOString())))
   return row?.value ?? 0
+}
+
+/** Successful calls of one feature by one seller since `since`. */
+export async function countAiUsageSince(sellerId: string, feature: string, since: Date): Promise<number> {
+  return countCalls(sellerId, feature, since, eq(aiUsageLogs.status, "ok"))
 }
 
 export type DailyCap = { used: number; limit: number; remaining: number; allowed: boolean }
 
+/**
+ * Answers, and failed calls the provider billed: points come back when a call
+ * fails, so a request that always fails would otherwise have no limit at all.
+ */
 export async function checkDailyCap(sellerId: string, feature: string, limit: number, now = new Date()): Promise<DailyCap> {
-  const used = await countAiUsageSince(sellerId, feature, cairoDayStart(now))
+  const paidFor = or(eq(aiUsageLogs.status, "ok"), gt(aiUsageLogs.costMicroUsd, 0))
+  const used = await countCalls(sellerId, feature, cairoDayStart(now), paidFor)
   const remaining = Math.max(0, limit - used)
   return { used, limit, remaining, allowed: remaining > 0 }
 }

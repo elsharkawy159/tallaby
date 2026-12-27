@@ -15,7 +15,7 @@ Every AI feature (the product autofill today; field helpers, bulk products, cred
 | `pricing.ts` | Prices per 1M tokens and `costMicroUsd` (integer micro-USD). |
 | `generate.server.ts` | `generateStructured`: one zod-typed call, an `ai_usage_logs` row per attempt (success or failure), the model chain inside one time budget. |
 | `result-cache.server.ts` | The short-lived result cache behind the `cacheMs` option. |
-| `usage.server.ts` | `logAiUsage`, `checkDailyCap` (per Cairo day). |
+| `usage.server.ts` | `logAiUsage`, `checkDailyCap` (per Cairo day: answers, and failed calls that were billed). |
 
 `generateStructured` options that control cost:
 
