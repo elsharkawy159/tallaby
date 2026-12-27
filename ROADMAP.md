@@ -1844,7 +1844,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 **What:** Website › Domain gets a "Buy a domain" card: search, price and renewal price in USD, pay from the wallet, and Tallaby registers it on its name.com account (seller as owner), writes the DNS records and connects it to the primary store. We renew it from the wallet (name.com auto-renew off). Plan: [`docs/plans/buy-domain-namecom.md`](docs/plans/buy-domain-namecom.md).
 
-**Status:** [In progress] 2026-12-27: built behind the `domain_purchase` switch (off), migration `0222` not applied. Owner decisions 2026-12-27: EGP price = USD cost × 56 + EGP 150, rounded up to EGP 50; the seller is the registrant; 10 endings, 1 year, no premium; full price in the wallet; refund only when name.com refuses. Waiting for the name.com account (contact form, reseller program, tokens, `NAMECOM_*` env) and the sandbox test (F-133j). Docs and changelog on the day it goes live.
+**Status:** [In progress] 2026-12-27: built behind the `domain_purchase` switch (off), migration `0222` applied on production 2026-12-27, not deployed. Owner decisions 2026-12-27: EGP price = USD cost × 56 + EGP 150, rounded up to EGP 50; the seller is the registrant; 5 endings (.com .net .org .xyz .me, after the real prices), 1 year, no premium; full price in the wallet; refund only when name.com refuses. The name.com account and tokens are ready, and the client passed a sandbox purchase, DNS and renewal. Waiting for the deploy, name.com credit and the end-to-end test (F-133j). Docs and changelog on the day it goes live.
 
 - **F-133a · P2 · deps: owner** Decisions (owner of record, margin, TLD list, who can buy, refunds), Reseller Agreement, name.com account, sandbox token, funded credit.
 - **F-133b · P2 · deps: F-133a** Typed name.com CORE v1 client with throttle and error mapping, tests on recorded sandbox replies.
@@ -2666,12 +2666,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-132a Landing theme rules (2026-12-05)
 - [x] F-132b Landing theme `khodra` (2026-12-05), not in the gallery
 - [x] F-132c Released `khodra` with a Landing pages tab (2026-12-05); a real store still to try
-- [~] F-133a Owner decisions (done 2026-12-27) and name.com account (account made; contact form, reseller program and tokens pending)
+- [x] F-133a Owner decisions and name.com account (2026-12-27; credit still $0)
 - [x] F-133b name.com client (2026-12-27)
-- [x] F-133c Migration 0222 (2026-12-27; not applied)
+- [x] F-133c Migration 0222 (2026-12-27; applied on production)
 - [x] F-133d Purchase state machine and refunds (2026-12-27)
 - [x] F-133e Connect a bought domain by itself (2026-12-27)
-- [x] F-133f Buy a domain UI (2026-12-27; not checked in a browser: hidden behind the switch)
+- [x] F-133f Buy a domain UI (2026-12-27; checked in a browser with fake data: ar/en, 360 to 1440 px, dark) and the Domain sidebar tab
 - [x] F-133g Crons and webhook (2026-12-27)
 - [x] F-133h Admin bought domains (2026-12-27; retry only; refunds stay automatic)
 - [ ] F-133i Docs and terms
@@ -3293,6 +3293,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-147h On-page text editing, phone editor — 2026-12-16 (e24810e8, 97fe5614, dd3eeb75), not deployed; open owner decision: Classic announcement bar stacks on phones with animations off (rule 12)
 
 ## 7. Log
+
+### 2026-12-27 — F-133 Domain tab, five endings and the sandbox test (owner: "make the feature ready and done, and make a tab on sidebar called الدومين or Domain"; migration 0222 applied on production; not deployed)
+
+Sidebar: a **Domain** link (الدومين) after Online store, owner only, to Store settings › Domain (the Arabic page title and settings label now say الدومين too); docs step updated. Endings cut to .com .net .org .xyz .me: .store, .shop, .online and .site cost $1.49 to $2.99 the first year and $50 to $76 a year after, .co $30/$45. Real cost of .com: $13.99, renews $21.99 (EGP 950 / 1,400). Sandbox, with the client alone: wrong price refused, bought once, replay with the same key returned the same order, DNS written for Vercel and Cloudflare, renewed, order lookup works; `.eg` isn't sold. Fixed on the way: `tldpricing` takes one comma-separated `tlds`; on phones the search box was squashed and names were cut; the price now says "first year"; finished orders leave the page after 15 days. Not tested yet: wallet charge, refund and store connection end to end (needs the deploy or a test database).
 
 ### 2026-12-27 — F-133 Buy a domain with name.com, built behind its switch (owner: "do everything and handle the whole system"; migration 0222 not applied; not deployed)
 
