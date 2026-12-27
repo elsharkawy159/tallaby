@@ -714,7 +714,7 @@ export const getUserPoints = async (): Promise<number | null> => {
       .from("user_points")
       .select("total_points")
       .eq("user_id", user.id)
-      .single();
+      .maybeSingle();
 
     if (error || !data) {
       // If no record exists, return 0 instead of null
