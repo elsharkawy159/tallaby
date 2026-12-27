@@ -8,6 +8,7 @@ import { L } from "../designs/_kit";
 import { ALEEF } from "./aleef";
 import { BAKKAL } from "./bakkal";
 import { BALSAM } from "./balsam";
+import { DABDOUB } from "./dabdoub";
 import { DUKKAN } from "./dukkan";
 import { FARFASHA } from "./farfasha";
 import { FUNDOQ } from "./fundoq";
@@ -87,4 +88,5 @@ export const FLAGSHIP_THEMES: readonly FlagshipTheme[] = [
   { theme: HAQL, niche: "farm-supplies", newNiche: { industry: "business", name: L("مستلزمات زراعية", "Farm supplies") } },
   { theme: MINAA, niche: "machinery-safety", newNiche: { industry: "business", name: L("معدات وسلامة مهنية", "Machinery and safety") } },
   { theme: FUNDOQ, niche: "hotel-restaurant-supplies", newNiche: { industry: "business", name: L("مستلزمات مطاعم وفنادق", "Restaurant and hotel supplies") } },
+  { theme: DABDOUB, niche: "kidswear", replaces: "fashion-warm" },
 ];
