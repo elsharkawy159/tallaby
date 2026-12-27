@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ComponentNode, SectionInstance } from "../../config/schema";
 import { resolveSectionForLocale } from "../../core/locale";
 import { collectCatalogQueries, collectContentQueries } from "../../core/registry";
@@ -44,6 +44,8 @@ const section = (children: ComponentNode[], extra: Partial<SectionInstance> = {}
 });
 const node = (type: string, props: Record<string, unknown> = {}, children: ComponentNode[] = []) => ({ id: `n-${type}`, type, props, children }) as ComponentNode;
 
+afterEach(() => void vi.useRealTimers());
+
 describe("treeToCode", () => {
   it("converts every library section but the product page's own parts, and says why not", () => {
     const refused = designs.flatMap(({ design, instance }) => {
@@ -56,6 +58,8 @@ describe("treeToCode", () => {
   });
 
   it("keeps every text, link and photo of every library section it converts, in both languages", () => {
+    // A deal's countdown must not tick between the two drawings.
+    vi.useFakeTimers({ toFake: ["Date"] });
     let converted = 0;
     for (const { design, instance: plain } of designs) {
       // Headers and footers are converted as they are drawn: `parts.test.tsx`.

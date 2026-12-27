@@ -28,7 +28,7 @@ const routes = ["(dashboard)", "(builder)"].flatMap((group) =>
     .map((file) => ({ group, file: path.join(APP, group, file), route: `/${file.replace(/\/?page\.tsx$/, "")}` })),
 );
 const pattern = (route: string) => new RegExp(`^${route.replace(/\[[^\]]+\]/g, "[^/]+")}$`);
-const resolves = (href: string) => routes.some(({ route }) => pattern(route).test(href.split("?")[0]!));
+const resolves = (href: string) => routes.some(({ route }) => pattern(route).test(href.split(/[?#]/)[0]!));
 
 /** The menu before F-156d. Bookmarks and old messages still use these. */
 const OLD_ADDRESSES = [

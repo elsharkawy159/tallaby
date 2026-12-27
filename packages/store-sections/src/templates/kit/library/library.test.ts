@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MAX_CODE_CSS_BYTES, MAX_CODE_SOURCE_BYTES, normalizeCodeNodeProps } from "../../../code/code-node";
 import { readCodeProps } from "../../../code/code-props";
 import { storeContext } from "../../../code/from-tree/store.test-lib";
-import { renderLiquid } from "../../../code/liquid.server";
+import { renderAsLive } from "../../../code/render-liquid.test-lib";
 import { buildCodeScope, renderCodeHtml } from "../../../code/render-code.server";
 import { joinSectionFile, splitSectionFile, type SectionFileParts } from "../../../code/section-file";
 import { parseSectionSchema } from "../../../code/section-schema";
@@ -425,7 +425,7 @@ describe("Liquid library", () => {
         const code = readCodeProps(node.props)!;
         expect(code, entry.id).not.toBeNull();
         const scope = buildCodeScope(node, code, ctx, ctx.codeSections!, undefined);
-        expect(renderLiquid(code.source, scope, { locale, currency: "EGP" }).error, entry.id).toBeUndefined();
+        expect(renderAsLive(code.source, scope, { locale, currency: "EGP" }).error, entry.id).toBeUndefined();
         const html = renderCodeHtml(node, ctx);
         expect(html, entry.id).not.toMatch(/<script/i);
         expect(html, entry.id).not.toMatch(/<h2[^>]*>\s*<\/h2>/);

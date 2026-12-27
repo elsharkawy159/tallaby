@@ -4,7 +4,7 @@ import { CODE_SERVER_CHECKS } from "../code/code-node.server";
 import type { CodeNodeProps } from "../code/code-node";
 import { readCodeProps } from "../code/code-props";
 import { storeContext } from "../code/from-tree/store.test-lib";
-import { renderLiquid } from "../code/liquid.server";
+import { renderAsLive } from "../code/render-liquid.test-lib";
 import { buildCodeScope, renderCodeHtml } from "../code/render-code.server";
 import type { ComponentNode, SectionInstance } from "../config/schema";
 import { validateSiteConfig } from "../config/validate";
@@ -219,7 +219,7 @@ describe("Tallaby Classic template", () => {
         for (const section of liquid) {
           const node = section.componentTree![0]!.children[0]!;
           const code = readCodeProps(node.props)!;
-          expect(renderLiquid(code.source, buildCodeScope(node, code, c, c.codeSections!, undefined), { locale, currency: "EGP" }).error, section.id).toBeUndefined();
+          expect(renderAsLive(code.source, buildCodeScope(node, code, c, c.codeSections!, undefined), { locale, currency: "EGP" }).error, section.id).toBeUndefined();
           html += renderCodeHtml(node, c);
         }
         expect(html.match(/<h1[ >]/g), page.slug).toHaveLength(1);

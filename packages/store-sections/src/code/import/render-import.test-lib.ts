@@ -2,7 +2,7 @@
 import { buildCodeScope, type CodeScopeContext } from "../render-code.server";
 import { readCodeProps } from "../code-props";
 import { codeProductsKey } from "../../elements/data";
-import { renderLiquid } from "../liquid.server";
+import { renderAsLive } from "../render-liquid.test-lib";
 import { sanitizeCodeHtml } from "../sanitize-code";
 import { scopeCss } from "../scope-css";
 import type { ImportedSection } from "./types";
@@ -32,7 +32,7 @@ export function drawSection(section: ImportedSection, locale: "ar" | "en" = "en"
     catalog: { categories: [], products: { [codeProductsKey(nodeId)]: PRODUCTS } },
   } as unknown as CodeScopeContext;
   const scope = buildCodeScope({ id: nodeId }, code, ctx, { pageType: "page", currency: "EGP", designSystem: null, defaultLocale: "ar" } as Parameters<typeof buildCodeScope>[3], undefined);
-  const result = renderLiquid(code.source, scope, { locale, currency: "EGP", currencyLabel: "EGP" });
+  const result = renderAsLive(code.source, scope, { locale, currency: "EGP", currencyLabel: "EGP" });
   if (result.error) throw new Error(`${section.key}: ${result.error.message}`);
   const html = sanitizeCodeHtml(result.html, { nodeId });
   const css = scopeCss(code.css, { scope: `.site-root [data-node-id="${nodeId}"]`, keyframePrefix: `c${nodeId}-` });

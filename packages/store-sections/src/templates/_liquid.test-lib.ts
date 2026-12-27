@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { CODE_SERVER_CHECKS } from "../code/code-node.server";
 import { readCodeProps } from "../code/code-props";
 import { storeContext } from "../code/from-tree/store.test-lib";
-import { renderLiquid } from "../code/liquid.server";
+import { renderAsLive } from "../code/render-liquid.test-lib";
 import { buildCodeScope, renderCodeHtml } from "../code/render-code.server";
 import { validateSiteConfig } from "../config/validate";
 import { resolveSectionForLocale } from "../core/locale";
@@ -153,7 +153,7 @@ export function testLiquidTemplate(template: TemplateDefinition, { released = tr
           expect(Buffer.byteLength(code.css)).toBeLessThanOrEqual(32768);
           bytes += Buffer.byteLength(code.source + code.css);
           const scope = buildCodeScope(node, code, ctx, ctx.codeSections!, undefined);
-          expect(renderLiquid(code.source, scope, { locale, currency: "EGP" }).error, node.id).toBeUndefined();
+          expect(renderAsLive(code.source, scope, { locale, currency: "EGP" }).error, node.id).toBeUndefined();
           html += renderCodeHtml(node, ctx);
         }
         expect(bytes).toBeLessThanOrEqual(300 * 1024);
