@@ -1,6 +1,6 @@
 # Freelancers: freelancers.tallaby.com (F-182)
 
-Date: 2026-12-27. Status: waiting for the owner's approval.
+Date: 2026-12-27. Status: approved by the owner on 2026-12-27.
 
 "Owner" marks what the owner decided. "Call" marks a choice made in this document that the owner can change; the main ones are listed in §17. A second reviewer checked this design against the code on 2026-12-27.
 

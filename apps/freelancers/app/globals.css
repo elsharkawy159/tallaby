@@ -1,0 +1,315 @@
+/*
+ * The seller dashboard's look (docs/seller-dashboard-design.md), so Tallaby
+ * reads as one product. Same token names and values as
+ * apps/dashboard/app/globals.css; loaded after @workspace/ui/globals.css.
+ */
+
+:root {
+  --tallaby-teal-50: #eaf2f4;
+  --tallaby-teal-100: #cfe0e4;
+  --tallaby-teal-300: #8fb4bd;
+  --tallaby-teal-500: #3a7a8c;
+  --tallaby-teal-700: #145163;
+  --tallaby-teal-900: #0d3743;
+  --tallaby-amber-50: #fff6e3;
+  --tallaby-amber-100: #ffe9bf;
+  --tallaby-amber-600: #fdad28;
+  --tallaby-amber-700: #ec9c17;
+
+  --s-ink: var(--tallaby-teal-900);
+  --s-text: #26393e;
+  --s-body: #33464b;
+  --s-muted: #5f7277;
+  --s-subtle: #7b8f94;
+  --s-faint: #8a9ca1;
+  --s-placeholder: #a7b6ba;
+  --s-line: #e6eef0;
+  --s-line-soft: #edf1f2;
+  --s-field: #e3ebed;
+  --s-field-strong: #cfdde1;
+  --s-outline: var(--tallaby-teal-100);
+  --s-outline-hover: var(--tallaby-teal-700);
+  --s-surface: #ffffff;
+  --s-surface-2: #f8fafa;
+  --s-tint: #f6fafb;
+  --s-fill: #f1f5f6;
+  --s-hover: var(--tallaby-teal-50);
+  --s-primary: var(--tallaby-teal-700);
+  --s-link: var(--tallaby-teal-700);
+  --s-solid: var(--tallaby-teal-900);
+  --s-solid-hover: #0a2c36;
+  --s-solid-fg: #ffffff;
+  --s-amber-hover: var(--tallaby-amber-700);
+  --s-glass: rgb(255 255 255 / 0.92);
+  --s-whatsapp: #16a34a;
+  --s-whatsapp-hover: #15803d;
+  --s-whatsapp-soft: #f1fbf4;
+  --s-whatsapp-line: #d3efdc;
+  --s-whatsapp-ink: #14532d;
+  --s-whatsapp-sub: #3f7a52;
+  --s-focus: rgb(253 173 40 / 0.7);
+  --s-focus-soft: rgb(20 81 99 / 0.08);
+  --s-scrim: rgb(13 55 67 / 0.35);
+  --s-scrim-strong: rgb(13 55 67 / 0.42);
+  --s-shadow-card: 0 1px 2px rgb(13 55 67 / 0.03);
+  --s-shadow-hover: 0 14px 32px rgb(13 55 67 / 0.07);
+  --s-shadow-pop: 0 24px 60px rgb(13 55 67 / 0.18);
+  --s-shadow-menu: 0 18px 40px rgb(13 55 67 / 0.14);
+  --s-shadow-amber: 0 6px 18px rgb(253 173 40 / 0.32);
+  --s-wash:
+    radial-gradient(900px 560px at 70% -180px, rgb(20 81 99 / 0.14), transparent 72%),
+    radial-gradient(600px 500px at 6% 4%, rgb(253 173 40 / 0.1), transparent 70%),
+    radial-gradient(800px 700px at 100% 70%, rgb(20 81 99 / 0.06), transparent 70%);
+  --background: #fafaf8;
+  --foreground: var(--s-text);
+  --card: #ffffff;
+  --card-foreground: var(--s-text);
+  --popover: #ffffff;
+  --popover-foreground: var(--s-text);
+  --primary: var(--tallaby-teal-700);
+  --primary-foreground: #ffffff;
+  --muted: var(--s-fill);
+  --muted-foreground: var(--s-muted);
+  --accent: var(--tallaby-amber-600);
+  --accent-foreground: var(--tallaby-teal-900);
+  --destructive: #b42318;
+  --border: var(--s-line);
+  --input: var(--s-field);
+  --ring: var(--tallaby-teal-700);
+  --radius: 1rem;
+
+  --faint: var(--s-faint);
+  --primary-soft: var(--tallaby-teal-50);
+  --primary-ink: var(--tallaby-teal-700);
+  --accent-soft: var(--tallaby-amber-50);
+  --accent-ink: #8a5300;
+  --success: #15803d;
+  --success-soft: #e5f6ea;
+  --destructive-soft: #fdecec;
+}
+
+/* The sidebar is dark in both themes. */
+.dark,
+[data-dark-frame] {
+  --s-ink: #e3ebed;
+  --s-text: #dbe5e8;
+  --s-body: #c6d3d7;
+  --s-muted: #9aaab0;
+  --s-subtle: #88999f;
+  --s-faint: #6f8389;
+  --s-placeholder: #5f7277;
+  --s-line: #22343b;
+  --s-line-soft: #1c2c32;
+  --s-field: #2c434b;
+  --s-field-strong: #38525b;
+  --s-outline: #2c434b;
+  --s-outline-hover: #4fa3b8;
+  --s-surface: #142126;
+  --s-surface-2: #18272d;
+  --s-tint: #18272d;
+  --s-fill: #1c2c32;
+  --s-hover: #1a3038;
+  --s-primary: #4fa3b8;
+  --s-link: #8cc9d8;
+  --s-solid: #1f6f85;
+  --s-solid-hover: #268198;
+  --s-solid-fg: #ffffff;
+  --s-amber-hover: #ffbd52;
+  --s-glass: rgb(20 33 38 / 0.92);
+  --s-whatsapp: #22a55a;
+  --s-whatsapp-hover: #1f9651;
+  --s-whatsapp-soft: #13261c;
+  --s-whatsapp-line: #1e3d2c;
+  --s-whatsapp-ink: #bbf0cd;
+  --s-whatsapp-sub: #7dbf95;
+  --s-focus-soft: rgb(79 163 184 / 0.2);
+  --s-scrim: rgb(0 0 0 / 0.55);
+  --s-scrim-strong: rgb(0 0 0 / 0.6);
+  --s-shadow-card: none;
+  --s-shadow-hover: 0 14px 32px rgb(0 0 0 / 0.35);
+  --s-shadow-pop: 0 24px 60px rgb(0 0 0 / 0.5);
+  --s-shadow-menu: 0 18px 40px rgb(0 0 0 / 0.45);
+  --s-shadow-amber: 0 6px 18px rgb(253 173 40 / 0.18);
+  --s-wash:
+    radial-gradient(900px 560px at 70% -180px, rgb(79 163 184 / 0.13), transparent 72%),
+    radial-gradient(600px 500px at 6% 4%, rgb(253 173 40 / 0.05), transparent 70%),
+    radial-gradient(800px 700px at 100% 70%, rgb(79 163 184 / 0.05), transparent 70%);
+
+  --background: #0e171a;
+  --foreground: var(--s-text);
+  --card: #142126;
+  --card-foreground: var(--s-text);
+  --popover: #142126;
+  --popover-foreground: var(--s-text);
+  --primary: #4fa3b8;
+  --primary-foreground: #0e171a;
+  --muted: var(--s-fill);
+  --muted-foreground: var(--s-muted);
+  --accent: var(--tallaby-amber-600);
+  --accent-foreground: #2b1d00;
+  --destructive: #f87171;
+  --border: var(--s-line);
+  --input: var(--s-field);
+  --ring: #4fa3b8;
+
+  --faint: var(--s-faint);
+  --primary-soft: #1a3038;
+  --primary-ink: #8cc9d8;
+  --accent-soft: #33290f;
+  --accent-ink: #ffcf7a;
+  --success: #4ade80;
+  --success-soft: #173226;
+  --destructive-soft: #3a1d1d;
+}
+
+:root {
+  /* The space around the page, dark in both themes. */
+  --s-frame: #091114;
+}
+
+/* Roomy sizes: phones, tablets and the sign-in pages. */
+:root {
+  --s-h-xs: 34px;
+  --s-h-sm: 36px;
+  --s-h-md: 40px;
+  --s-h-control: 42px;
+  --s-h-lg: 44px;
+  --s-h-field: 46px;
+  --s-h-xl: 52px;
+  --s-h-tab: 38px;
+  --s-h-nav: 38px;
+  --s-w-sidebar: 264px;
+
+  --s-fs-page: clamp(22px, 2.4vw, 28px);
+  --s-fs-kpi: 28px;
+  --s-fs-head: 17px;
+  --s-fs-section: 16.5px;
+  --s-fs-card: 15.5px;
+  --s-fs-sub: 15px;
+  --s-fs-lead: 14.5px;
+  --s-fs-md: 13.5px;
+
+  --s-r-card: 24px;
+  --s-r-row: 20px;
+  --s-r-field: 14px;
+  --s-r-dialog: 28px;
+  --s-r-menu: 18px;
+
+  --s-pad-page: 28px;
+  --s-pad-card: 22px;
+  --s-pad-control: 20px;
+  --s-pad-cell: 12px;
+  --s-gap-page: 20px;
+}
+
+/* Compact sizes: signed-in pages on a desktop with a mouse. */
+@media (min-width: 1021px) and (pointer: fine) {
+  :root:has([data-compact]) {
+    --s-h-xs: 28px;
+    --s-h-sm: 30px;
+    --s-h-md: 32px;
+    --s-h-control: 32px;
+    --s-h-lg: 32px;
+    --s-h-field: 32px;
+    --s-h-xl: 40px;
+    --s-h-tab: 28px;
+    --s-h-nav: 30px;
+    --s-w-sidebar: 240px;
+
+    --s-fs-page: 18px;
+    --s-fs-kpi: 20px;
+    --s-fs-head: 15px;
+    --s-fs-section: 14px;
+    --s-fs-card: 14px;
+    --s-fs-sub: 14px;
+    --s-fs-lead: 13px;
+    --s-fs-md: 13px;
+
+    --s-r-card: 16px;
+    --s-r-row: 12px;
+    --s-r-field: 10px;
+    --s-r-dialog: 18px;
+    --s-r-menu: 12px;
+
+    --s-pad-page: 20px;
+    --s-pad-card: 16px;
+    --s-pad-control: 14px;
+    --s-pad-cell: 8px;
+    --s-gap-page: 16px;
+    --text-sm: 13px;
+    --text-base: 14px;
+    --text-lg: 15px;
+    --text-xl: 17px;
+    --text-2xl: 20px;
+    --font-weight-semibold: 500;
+    --font-weight-bold: 600;
+    --radius: 0.75rem;
+    --radius-2xl: 12px;
+  }
+}
+
+/* Phones zoom the page when a focused field's text is under 16px. Outside any layer, so it wins. */
+@media (max-width: 639px) and (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="file"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@layer base {
+  :focus-visible:not([role="dialog"], [role="alertdialog"], [tabindex="-1"]) {
+    outline: 3px solid var(--s-focus);
+    outline-offset: 2px;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--s-body);
+  font-family: var(--font-montserrat), var(--font-noto-kufi-arabic), Tahoma, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+html[lang="ar"] body {
+  font-family: var(--font-noto-kufi-arabic), var(--font-montserrat), Tahoma, sans-serif;
+}
+
+[data-dark-frame] {
+  color-scheme: dark;
+}
+
+[data-slot="dialog-overlay"] {
+  background: var(--s-scrim-strong);
+}
+
+[data-slot="dialog-content"] {
+  border-radius: var(--s-r-dialog);
+  border-color: var(--s-line);
+  background: var(--s-surface);
+  box-shadow: var(--s-shadow-pop);
+}
+
+/* Dialogs are bottom sheets on phones, as in the seller dashboard. */
+@media (max-width: 480px) {
+  [data-slot="dialog-content"] {
+    inset: auto 0 0 0;
+    width: 100%;
+    max-width: none !important;
+    max-height: 92dvh;
+    translate: none;
+    padding: 18px;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+    border-width: 0;
+    border-radius: 24px 24px 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

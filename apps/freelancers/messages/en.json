@@ -1,0 +1,223 @@
+{
+  "meta": {
+    "title": "Tallaby for Freelancers",
+    "description": "Show your services to Tallaby sellers. They contact you on WhatsApp."
+  },
+  "common": {
+    "brand": "Tallaby",
+    "home": "Home page",
+    "save": "Save",
+    "saving": "Saving...",
+    "saved": "Saved.",
+    "cancel": "Cancel",
+    "close": "Close",
+    "optional": "Optional",
+    "retry": "Try again",
+    "language": "Language",
+    "darkMode": "Dark mode",
+    "lightMode": "Light mode"
+  },
+  "nav": {
+    "label": "Menu",
+    "workspace": "Workspace",
+    "account": "Account",
+    "overview": "Overview",
+    "analytics": "Analytics",
+    "profile": "Profile",
+    "services": "Services",
+    "portfolio": "Portfolio",
+    "settings": "Settings",
+    "profileShort": "Profile",
+    "portfolioShort": "Works",
+    "signOut": "Sign out"
+  },
+  "paused": {
+    "self": "Your profile is paused. Sellers can't see you now.",
+    "admin": "We paused your profile. Sellers can't see you now. Reason: {reason}",
+    "contact": "Contact us"
+  },
+  "auth": {
+    "panel": {
+      "title": "Show your services to Tallaby sellers",
+      "browse": "Sellers browse services inside Tallaby and pick one.",
+      "direct": "They message you on WhatsApp. No middleman.",
+      "free": "Free. Price and payment are between you and the seller."
+    },
+    "email": "Email",
+    "password": "Password",
+    "newPassword": "New password",
+    "passwordNote": "At least 8 characters.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "google": "Continue with Google",
+    "or": "or with email",
+    "sellerNote": "Have a Tallaby store? Use the same account.",
+    "legal": "By continuing, you agree to our <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>",
+    "resend": "Send the link again",
+    "resent": "We sent a new link.",
+    "backToLogin": "Back to sign in",
+    "login": {
+      "title": "Welcome back",
+      "subtitle": "Sign in to manage your profile and services.",
+      "submit": "Sign in",
+      "forgot": "Forgot your password?",
+      "noAccount": "New here?",
+      "signUp": "Create an account"
+    },
+    "signup": {
+      "title": "Create your account",
+      "subtitle": "Free, and takes a minute.",
+      "submit": "Create account",
+      "haveAccount": "Have an account?",
+      "logIn": "Sign in",
+      "sentTitle": "Check your email",
+      "sent": "We sent a confirmation link to <email></email>. Tap it to continue. If you can't find it, look in your spam folder."
+    },
+    "forgot": {
+      "title": "Forgot your password?",
+      "subtitle": "Enter your email and we'll send you a link to choose a new one.",
+      "submit": "Send the link",
+      "sentTitle": "Check your email",
+      "sent": "If <email></email> has an account, a link will arrive in a few minutes. Open it in this browser."
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "subtitle": "After you save it, sign in with the new password.",
+      "submit": "Save password"
+    },
+    "notices": {
+      "link": "This link has expired or was already used. Ask for a new one.",
+      "sign_in": "Sign in to continue.",
+      "password_saved": "Your password is changed. Sign in with it."
+    },
+    "errors": {
+      "invalid_email": "Enter a valid email.",
+      "password_short": "Use 8 to 72 characters.",
+      "weak_password": "This password is easy to guess. Choose a longer one.",
+      "wrong_login": "The email or password is wrong.",
+      "not_confirmed": "Your email isn't confirmed yet. Open the link we sent you.",
+      "email_taken": "This email already has a Tallaby account. Sign in with it.",
+      "same_password": "Choose a password different from your old one.",
+      "sign_in_again": "Sign out and sign in again, then change your password.",
+      "signed_out": "Your session ended. Sign in again.",
+      "rate_limited": "Too many tries. Wait a little, then try again.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "welcome": {
+    "title": "Tell sellers who you are",
+    "subtitle": "You can change all of this later.",
+    "submit": "Start",
+    "sellerNote": "This is a freelancer profile. If you have a Tallaby store, it stays as it is."
+  },
+  "fields": {
+    "name": "Name",
+    "nameNote": "Your name or your team's, as sellers see it.",
+    "jobTitle": "Job title",
+    "jobTitlePlaceholder": "Example: Graphic designer",
+    "country": "Country",
+    "whatsapp": "WhatsApp number",
+    "whatsappNote": "Sellers who tap the contact button open a WhatsApp chat with this number.",
+    "phoneCountry": "Country code",
+    "phonePlaceholder": "01012345678"
+  },
+  "invalid": {
+    "displayName": "Use {min} to {max} characters.",
+    "jobTitle": "Use {min} to {max} characters.",
+    "country": "Pick your country.",
+    "whatsapp": "Enter a valid WhatsApp number with its country code."
+  },
+  "errors": {
+    "invalid_input": "Check what you entered and try again.",
+    "invalid_image": "This picture can't be used. Upload it again.",
+    "not_found": "We couldn't find this. Refresh the page.",
+    "limit_reached": "You reached the limit.",
+    "profile_incomplete": "Add your photo and WhatsApp number to your profile first.",
+    "paused_by_admin": "Tallaby paused your profile. Contact us to resume it.",
+    "signed_out": "Your session ended. Sign in again.",
+    "rate_limited": "Too many tries. Wait a little, then try again.",
+    "generic": "Something went wrong. Try again."
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "Your account, language and who can see you.",
+    "account": {
+      "title": "Account",
+      "description": "One account for every Tallaby site. If you have a store, signing out here signs you out of its dashboard too.",
+      "email": "Email",
+      "emailNote": "You sign in with it. It can't be changed here."
+    },
+    "password": {
+      "title": "Password",
+      "description": "Sign in with Google? You can add a password too. A change signs out your other devices.",
+      "submit": "Save password",
+      "saved": "Your password is changed."
+    },
+    "devices": {
+      "title": "Other devices",
+      "description": "You stay signed in here. Your other devices are signed out within an hour.",
+      "submit": "Sign out other devices",
+      "done": "Done. Your other devices will be signed out within an hour."
+    },
+    "look": {
+      "title": "Language and theme",
+      "description": "On this device.",
+      "arabic": "العربية",
+      "english": "English",
+      "light": "Light",
+      "dark": "Dark",
+      "theme": "Theme"
+    },
+    "pause": {
+      "title": "Pause your profile",
+      "description": "Sellers can't see your profile or services until you resume. Nothing is deleted.",
+      "pausedDescription": "Your profile and services are hidden from sellers now.",
+      "adminDescription": "Tallaby paused your profile. Contact us to resume it.",
+      "pause": "Pause my profile",
+      "resume": "Resume my profile",
+      "pausedToast": "Your profile is paused.",
+      "resumedToast": "Sellers can see your profile again."
+    },
+    "delete": {
+      "title": "Delete your freelancer profile",
+      "description": "We delete your details, pictures, works and services. Your Tallaby account, and your store if you have one, stay as they are.",
+      "submit": "Delete my profile",
+      "confirmTitle": "Delete your profile for good?",
+      "confirmBody": "This can't be undone. Type \"{word}\" to confirm.",
+      "word": "delete",
+      "confirm": "Yes, delete my profile"
+    }
+  },
+  "errorPages": {
+    "notFoundTitle": "This page doesn't exist",
+    "notFoundBody": "The link may be old, or what you're looking for was deleted.",
+    "errorTitle": "This page couldn't load",
+    "errorBody": "Try again. If it keeps happening, contact us."
+  },
+  "categories": {
+    "media_buying": "Paid ads",
+    "marketing": "Marketing",
+    "landing_pages": "Landing pages",
+    "store_setup": "Store setup",
+    "development": "Development",
+    "design": "Design",
+    "product_photos": "Product photos",
+    "video": "Video editing",
+    "ugc": "UGC",
+    "page_moderation": "Page moderation and replies",
+    "business_advice": "Business advice",
+    "accounting": "Accounting"
+  },
+  "currencies": {
+    "EGP": "Egyptian pound",
+    "SAR": "Saudi riyal",
+    "AED": "UAE dirham",
+    "USD": "US dollar"
+  },
+  "channels": {
+    "whatsapp": "WhatsApp",
+    "phone": "Phone",
+    "telegram": "Telegram",
+    "email": "Email"
+  }
+}
