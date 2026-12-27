@@ -6,6 +6,7 @@ Add new entries to this list, newest first:
 
 ## Entries
 
+- `0221` (**not on production**; tested twice in a row on a local test database, since staging is gone; needs the owner's approval and a rolled-back dry run; apply it **before** the deploy, because the new code reads its tables and columns) adds the cart reminder apps (ROADMAP.md F-158): the server-only tables `store_cart_reminder_settings` and `store_cart_reminder_sends` (RLS on, no policies), `whatsapp_contacts.marketing_opted_out_at`, `cart_reminder` in the two `whatsapp_messages` event checks, and `message` in the `store_app_installs` usage unit check. Additive, no row changes, idempotent. Undo: turn both Admin switches off; the tables can stay.
 - `0220` (**applied on production 2026-12-26 01:57Z** (owner: "update supabase if needed"; rolled-back dry run first; no staging database); constraint only, no row changes, idempotent, no deploy order) makes `sellers_plan_next_check` allow `free | basic | pro`: production had 0216's first version (`growth`), so moving from Pro down to Basic failed.
 
 Checked on production, read-only, 2026-12-26: `0131`, `0132`, `0133`, `0135` and `0216` **are applied**, whatever the older notes below say. `0216` was applied in its first (Growth) version: the live `sellers_plan_next_check` allowed `free | growth | pro`, not `basic`, until `0220`.

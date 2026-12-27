@@ -42,6 +42,14 @@ These send only for a store that turned on "order status messages" in the app `c
 | Store setup reminders (Arabic) | `seller_setup_reminder_day1`, `seller_setup_reminder_day7` | Owner, 2026-11-13 (ROADMAP.md F-94): 24 hours and 7 days after signup while the store is not set up; once each per seller (own claim table `seller_setup_reminders`, 0170, not `email_deliveries`), capped 25 a Cairo day and 10 a run inside the shared cap below, one-click opt-out. A seller with the 3-day trial gets only `day1`, until the "goes offline" email is due (F-126). Always sends. |
 | Customer: digital delivery (Arabic or English) | `digital_delivery` | Owner, 2026-11-27 (ROADMAP.md F-108c): after an online payment (Paymob, Kashier, other gateways, Admin marking an order paid), `fulfillDigitalOrderItems` posts `{ orderId, digitalOrderIds }` to `POST /api/emails/digital-delivery`. One `account.<root>/d/<token>` link per digital order line that is `delivered` (a manual-delivery line waits), each opening once and expiring after 7 days. Sent under the store's name and colours for a store order, in the buyer's language (else the store's default). Goes to the order's own email, else the account's real one; a buyer with neither is skipped (`no_email`), as is a test order. Once per set of links (reference derived from their tokens), so a repeated webhook sends nothing and a new link mails again. Needs `BACKEND_API_URL` and `INTERNAL_API_SECRET` on the caller. Always sends, never charged. |
 
+## Cart reminders (paid app)
+
+These send only for a store that installed the app `cart_reminders_email`, while its Admin switch is on. The seller pays EGP 6 for each one that was sent. They stop when the customer orders or unsubscribes, and at the seller's daily and overall limits.
+
+| Email | Type | Trigger |
+| --- | --- | --- |
+| Cart reminder (Arabic or English) | `cart_reminder` | ROADMAP.md F-158: every 10 minutes, 10:00 to 21:00 Cairo time, 1 to 24 hours after the customer left checkout (the seller picks). In the store's name, logo and colours, with a one-click unsubscribe. |
+
 ## Not automatic, unchanged
 
 | Email | Type | Why |

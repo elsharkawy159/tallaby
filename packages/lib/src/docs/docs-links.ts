@@ -167,6 +167,9 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "app:min_order": "/marketing/free-shipping-and-minimum-order#set-a-minimum-order",
   "app:order_protection": "/orders/order-protection",
   "app:missed_orders": "/orders/missed-orders",
+  // Not live yet (F-158): the closest page until they get their own.
+  "app:cart_reminders_whatsapp": "/orders/missed-orders",
+  "app:cart_reminders_email": "/orders/missed-orders",
   "app:customers": "/orders/customers",
   "app:inventory": "/products/inventory",
   "app:cod_deposit": "/orders/deposit",
