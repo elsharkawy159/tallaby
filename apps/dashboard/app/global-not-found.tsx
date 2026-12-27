@@ -34,7 +34,7 @@ export default function GlobalNotFound() {
   return (
     <html lang="ar" dir="rtl">
       <body className={`${notoKufiArabic.variable} ${montserrat.variable} antialiased`}>
-        <main data-page-state="not-found" className="seller-shell grid min-h-dvh place-items-center bg-background p-4">
+        <main data-page-state="not-found" className="seller-shell grid min-h-dvh place-items-center bg-background! p-4">
           <SellerCard className="w-full max-w-[480px]">
             <Image
               src="/illustrations/status/not-found.png"

@@ -35,7 +35,7 @@ async function RoadmapContent({ searchParams }: { searchParams: Promise<SearchPa
 /** RoadmapPage's frame (seller-shell, the sticky 68px top bar) with placeholder columns. */
 function RoadmapSkeleton() {
   return (
-    <div className="seller-shell min-h-dvh overflow-x-clip bg-background">
+    <div className="seller-shell min-h-dvh overflow-x-clip bg-background!">
       <div className="h-[68px] border-b border-(--s-topbar-line) bg-(--s-topbar) max-[600px]:h-[60px]" />
       <div className="mx-auto flex max-w-[1360px] flex-col gap-5 p-7 max-[1020px]:px-4 max-[600px]:px-3">
         <div className="flex flex-col gap-2">

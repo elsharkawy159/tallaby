@@ -152,7 +152,7 @@ export function RoadmapPage({
 
   return (
     // seller-shell switches the design system on for this public page, which sits outside the (main) layout.
-    <div className="seller-shell min-h-dvh overflow-x-clip bg-background text-(--s-body)">
+    <div className="seller-shell min-h-dvh overflow-x-clip bg-background! text-(--s-body)">
       <header className="sticky top-0 z-30 h-[68px] border-b border-(--s-topbar-line) bg-(--s-topbar) backdrop-blur-[14px] backdrop-saturate-[1.4] max-[600px]:h-[60px]">
         <div className="mx-auto flex h-full max-w-[1360px] items-center gap-2 px-7 max-[1020px]:px-4 max-[600px]:px-3">
           {isSeller && (

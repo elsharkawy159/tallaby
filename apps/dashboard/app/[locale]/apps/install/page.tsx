@@ -134,7 +134,7 @@ async function InstallAppContent({ searchParams }: { searchParams: Promise<Recor
 /** `seller-shell` switches the dashboard's design system on, as on /login; its wash is off, so the sticky button sits on a plain colour. */
 function Frame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="seller-shell flex min-h-dvh flex-col items-center bg-background px-5 py-4 before:hidden!">
+    <div className="seller-shell flex min-h-dvh flex-col items-center bg-background! px-5 py-4 before:hidden!">
       <div className="flex w-full max-w-[480px] items-center justify-between gap-3">
         <Image src="/logo-word.png" alt="Tallaby" width={104} height={26} priority className="h-[26px] w-auto dark:brightness-0 dark:invert" />
         <LanguageSwitcher compact />

@@ -57,7 +57,7 @@ export default async function AiBuilderPage({ searchParams }: { searchParams: Pr
 
   if (view && view.flow === "v1") {
     return (
-      <div className="seller-shell min-h-dvh bg-background py-6">
+      <div className="seller-shell min-h-dvh bg-background! py-6">
         {pixel}
         <PageContainer narrow>
           <BuilderChat initialView={view} initialReview={review} aiReady={aiConfigured()} templatesBaseUrl={`${previewOrigin}/template-preview`} />

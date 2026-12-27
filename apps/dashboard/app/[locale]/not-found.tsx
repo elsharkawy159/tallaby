@@ -7,7 +7,7 @@ import { EmptyState, SellerButton, SellerCard } from "@/components/seller-ui";
 export default async function NotFound() {
   const t = await getTranslations("errorPages");
   return (
-    <div className="seller-shell grid min-h-dvh place-items-center bg-background p-4">
+    <div className="seller-shell grid min-h-dvh place-items-center bg-background! p-4">
       <SellerCard className="w-full max-w-[480px]">
         <Image
           src="/illustrations/status/not-found.png"
