@@ -98,8 +98,8 @@ const ROWS: readonly Row[] = [
   ],
   [
     "womens-boutique", "fashion", "بوتيك حريمي", "Women's boutique",
-    "بوتيك, بوتيك حريمي, بوتيكات, بوتيك ملابس, هدوم حريمي, ملابس نسائية, لبس بيتي, جلابيات بيتي, عبايات وجينز, محل ملابس حريمي",
-    "women's boutique, boutique, ladies boutique, women's fashion store, ladies fashion, ladies clothes, home wear, lounge wear, house dresses, clothing boutique",
+    "بوتيك, بوتيك حريمي, بوتيكات, بوتيك ملابس, هدوم حريمي, ملابس نسائية, لبس بيتي, جلابيات بيتي, عبايات وجينز, محل ملابس حريمي, ملابس حوامل, لبس حوامل",
+    "women's boutique, boutique, ladies boutique, women's fashion store, ladies fashion, ladies clothes, home wear, lounge wear, house dresses, clothing boutique, maternity wear, maternity clothes",
     "jouri",
   ],
   [
@@ -171,8 +171,8 @@ const ROWS: readonly Row[] = [
   ],
   [
     "silver-jewelry", "jewelry", "فضة", "Silver jewelry",
-    "فضة, فضيات, مجوهرات فضة, مشغولات فضية, فضة 925, فضة ايطالي, خواتم فضة, خاتم فضة, سلاسل فضة, اساور فضة, حلق فضة, دبل فضة, فضة رجالي",
-    "silver, silver jewelry, silver jewellery, sterling silver, 925 silver, s925, silver rings, silver necklace, silver chains, silver bracelets, silver earrings, italian silver",
+    "فضة, فضيات, مجوهرات فضة, مشغولات فضية, فضة 925, فضة ايطالي, خواتم فضة, خاتم فضة, سلاسل فضة, اساور فضة, حلق فضة, دبل فضة, فضة رجالي, احجار كريمة, حجر كريم",
+    "silver, silver jewelry, silver jewellery, sterling silver, 925 silver, s925, silver rings, silver necklace, silver chains, silver bracelets, silver earrings, italian silver, gemstones, gemstone rings",
     "fadda, jewelry-warm",
   ],
   [
@@ -197,8 +197,8 @@ const ROWS: readonly Row[] = [
   // ── electronics ──
   [
     "mobiles", "electronics", "موبايلات", "Mobiles",
-    "موبايلات, موبيلات, هواتف, هاتف, هواتف ذكية, تليفونات, تليفون, تلفونات, جوالات, محمول, موبايلات مستعملة, موبايل مستعمل, موبايلات جديدة, تابلت, تابلتات",
-    "mobiles, mobile phones, mobile phone, phones, smartphones, smartphone, cell phones, tablets, tablet, used phones, handsets, android phones, refurbished phones",
+    "موبايلات, موبيلات, هواتف, هاتف, هواتف ذكية, تليفونات, تليفون, تلفونات, جوالات, محمول, موبايلات مستعملة, موبايل مستعمل, موبايلات جديدة, تابلت, تابلتات, قطع غيار هواتف, قطع غيار موبايلات, قطع غيار موبايل",
+    "mobiles, mobile phones, mobile phone, phones, smartphones, smartphone, cell phones, tablets, tablet, used phones, handsets, android phones, refurbished phones, phone spare parts, phone parts",
     "techhub, shasha",
   ],
   [
@@ -261,8 +261,8 @@ const ROWS: readonly Row[] = [
   ],
   [
     "makeup", "beauty", "مكياج", "Makeup",
-    "مكياج, ميكب, ميك اب, ميكاب, مستحضرات تجميل, روج, ارواج, احمر شفاه, فاونديشن, كونسيلر, ماسكرا, ايشادو, ايلاينر, بلاشر, كحل, بودرة, فرش مكياج, ادوات مكياج, باليت",
-    "makeup, make up, cosmetics, lip liner, lipstick, lipsticks, foundation, concealer, mascara, eyeshadow, eyeliner, blush, makeup brushes, lip gloss, palette, palettes",
+    "مكياج, ميكب, ميك اب, ميكاب, مستحضرات تجميل, روج, ارواج, احمر شفاه, فاونديشن, كونسيلر, ماسكرا, ايشادو, ايلاينر, بلاشر, كحل, بودرة, فرش مكياج, ادوات مكياج, باليت, ادوات تجميل",
+    "makeup, make up, cosmetics, lip liner, lipstick, lipsticks, foundation, concealer, mascara, eyeshadow, eyeliner, blush, makeup brushes, lip gloss, palette, palettes, beauty tools",
     "beauty-bold, ward",
   ],
   [
@@ -424,14 +424,14 @@ const ROWS: readonly Row[] = [
   ],
   [
     "chocolate-cakes", "sweets", "شوكولاتة وتورت", "Chocolate & cakes",
-    "شوكولاتة, شيكولاتة, شوكولا, شكولاتة, تورت, تورتة, تورتات, تورت مناسبات, تورتة عيد ميلاد, كيك, كيكات, جاتوه, كب كيك, حلويات غربية, براونيز, تشيز كيك, كوكيز, ماكرون, ترافل",
-    "chocolate, chocolates, cake, cakes, cupcakes, cupcake, birthday cake, birthday cakes, custom cakes, brownies, cheesecake, cookies, macarons, truffles, desserts, dessert, patisserie, gateaux",
+    "شوكولاتة, شيكولاتة, شوكولا, شكولاتة, تورت, تورتة, تورتات, تورت مناسبات, تورتة عيد ميلاد, كيك, كيكات, جاتوه, كب كيك, حلويات غربية, براونيز, تشيز كيك, كوكيز, ماكرون, ترافل, ايس كريم",
+    "chocolate, chocolates, cake, cakes, cupcakes, cupcake, birthday cake, birthday cakes, custom cakes, brownies, cheesecake, cookies, macarons, truffles, desserts, dessert, patisserie, gateaux, ice cream, gelato",
     "roast, halawa, gifts-luxe",
   ],
   [
     "coffee-beans", "sweets", "بن وقهوة", "Coffee",
-    "بن, قهوة, قهوة مختصة, بن محوج, بن سادة, بن مطحون, بن برازيلي, بن يمني, قهوة تركي, قهوة عربية, قهوة فرنساوي, قهوة مطحونة, حبوب قهوة, محمصة, محامص, تحميص, اسبريسو, كبسولات قهوة",
-    "coffee, coffee beans, beans, specialty coffee, roastery, roasters, roasted coffee, ground coffee, turkish coffee, arabic coffee, espresso, coffee capsules, coffee pods, single origin, instant coffee, coffee blends",
+    "بن, قهوة, قهوة مختصة, بن محوج, بن سادة, بن مطحون, بن برازيلي, بن يمني, قهوة تركي, قهوة عربية, قهوة فرنساوي, قهوة مطحونة, حبوب قهوة, محمصة, محامص, تحميص, اسبريسو, كبسولات قهوة, كافيه, كافيهات",
+    "coffee, coffee beans, beans, specialty coffee, roastery, roasters, roasted coffee, ground coffee, turkish coffee, arabic coffee, espresso, coffee capsules, coffee pods, single origin, instant coffee, coffee blends, cafe, coffee shop",
     "bunn, roast",
   ],
   [
@@ -652,8 +652,8 @@ const ROWS: readonly Row[] = [
   // ── digital products (F-157) ──
   [
     "digital-games", "digital-products", "ألعاب وملفات رقمية", "Digital games & files",
-    "ألعاب رقمية, العاب ديجيتال, ألعاب كابلز, ألعاب أزواج, العاب للمتزوجين, ألعاب أسئلة, بطاقات أسئلة, كروت أسئلة, ألعاب للطباعة, ملفات رقمية, ملفات pdf, ملفات للطباعة, منتجات ديجيتال, كتب إلكترونية, كتاب إلكتروني, بلانر رقمي, قوالب جاهزة",
-    "digital games, digital game, digital product, digital downloads, digital files, pdf, pdf games, couple games, couples games, question cards, printable, printables, printable games, ebook, ebooks, e-book, e-books, digital planner, templates",
+    "ألعاب رقمية, العاب ديجيتال, ألعاب كابلز, ألعاب أزواج, العاب للمتزوجين, ألعاب أسئلة, بطاقات أسئلة, كروت أسئلة, ألعاب للطباعة, ملفات رقمية, ملفات pdf, ملفات للطباعة, منتجات ديجيتال, كتب إلكترونية, كتاب إلكتروني, بلانر رقمي, قوالب جاهزة, شحن العاب",
+    "digital games, digital game, digital product, digital downloads, digital files, pdf, pdf games, couple games, couples games, question cards, printable, printables, printable games, ebook, ebooks, e-book, e-books, digital planner, templates, game top ups",
     "kotshena",
   ],
 ];

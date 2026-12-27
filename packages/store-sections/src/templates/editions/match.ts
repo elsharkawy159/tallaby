@@ -13,7 +13,8 @@
  *    longer keywords scores a little, and less the more niches share it, so a
  *    general word ("ملابس", "accessories") never picks a niche on its own.
  * 4. A longer word that is no keyword at all may match a one-word keyword
- *    within a small edit distance (typos, a dropped letter).
+ *    within a small edit distance (typos, a dropped letter). The words of a
+ *    trade no niche serves (`UNSERVED`) are real words, never typos.
  * 5. The store category weighs most, then the hint, the name, then product
  *    titles (a little each, capped).
  * 6. With an industry, niches of other industries are scaled down, not removed.
@@ -76,6 +77,23 @@ const KIN: readonly (readonly [string, string])[] = [
   ["car-accessories", "car-interior"],
   ["gym-fitness", "sportswear"],
   ["fashion-jewelry", "hair-accessories"],
+];
+
+/**
+ * Trades sellers pick at signup that no niche serves yet. One word: never read
+ * as a typo of a keyword ("Paints" is not "pants", "أبواب" is not "أرواب"). A
+ * phrase: its words give no niche a point ("تنظيم حفلات" is not home
+ * organisation). Remove a trade here when a niche takes it.
+ */
+const UNSERVED: readonly string[] = [
+  "أبواب", "شبابيك", "doors", "windows",
+  "دهانات", "دهان", "paints", "paint",
+  "بلاط", "بورسلين", "سيراميك وبورسلين", "سيراميك حوائط", "سيراميك أرضيات", "tiles", "flooring", "ceramic tiles",
+  "نباتي", "vegan", "vegetarian",
+  "أطباء", "أسنان", "dental", "dentist",
+  "برامج", "تراخيص", "software", "licenses",
+  "تنظيم حفلات", "تنظيم مناسبات", "تنظيم أفراح", "event planning",
+  "مستلزمات مطاعم", "مستلزمات كافيهات", "مستلزمات مطاعم وكافيهات", "restaurant supplies", "cafe supplies", "restaurant and cafe supplies",
 ];
 
 const COMBINING = /[̀-ͯؐ-ًؚ-ٰٟۖ-ۭـ]/g;
@@ -146,6 +164,13 @@ NICHES.forEach((niche, index) => {
     for (const word of words) if (word.length >= 3 && !/^\d+$/.test(word)) push(PHRASE_WORDS, word, index);
   }
 });
+
+for (const trade of UNSERVED) {
+  const words = rawWords(trade);
+  for (const word of words) VOCAB.add(word);
+  const phrase = words.join(" ");
+  if (words.length > 1 && !PHRASES.has(phrase)) PHRASES.set(phrase, []);
+}
 
 for (const word of WORDS.keys()) {
   const initial = word[0]!;

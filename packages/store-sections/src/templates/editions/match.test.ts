@@ -258,3 +258,39 @@ describe("matchNiche: sources and weights", () => {
     expect(elapsed).toBeLessThan(500);
   });
 });
+
+// Signup trades (industry-catalog.lib.ts) that landed in a niche of another trade, as a store saves them (ROADMAP F-179h).
+describe("matchNiche: signup trades that got a wrong niche", () => {
+  it.each([
+    ["Cafe", "كافيه", "coffee-beans"],
+    ["Ice cream", "آيس كريم", "chocolate-cakes"],
+    ["Maternity wear", "ملابس حوامل", "womens-boutique"],
+    ["Phone spare parts", "قطع غيار هواتف", "mobiles"],
+    ["Game top-ups", "شحن الألعاب", "digital-games"],
+    ["Beauty tools", "أدوات تجميل", "makeup"],
+    ["Gemstones", "أحجار كريمة", "silver-jewelry"],
+    // No niche yet: none is better than a wrong one.
+    ["Doors & windows", "أبواب وشبابيك", null],
+    ["Paints", "دهانات", null],
+    ["Tiles & flooring", "سيراميك وبورسلين", null],
+    ["Vegan food", "أكل نباتي", null],
+    ["Dental supplies", "مستلزمات أطباء الأسنان", null],
+    ["Software & licenses", "برامج وتراخيص", null],
+    ["Event planning", "تنظيم حفلات ومناسبات", null],
+    ["Restaurant & cafe supplies", "مستلزمات مطاعم وكافيهات", null],
+  ])("%s (%s) → %s", (en, ar, niche) => {
+    for (const category of [{ en, ar }, { en }, { ar }]) expect(matchNiche({ category })?.nicheId ?? null, JSON.stringify(category)).toBe(niche);
+  });
+
+  it("keeps the trades those words belong to", () => {
+    expect(byCategory("قطع غيار سيارات")).toBe("car-accessories");
+    expect(byCategory("سيراميك يدوي")).toBe("ceramics");
+    expect(byCategory("بنطلون قماش")).toBe("pants-jeans");
+    expect(byCategory("تنظيم وتخزين")).toBe("home-organisation");
+    expect(byCategory("حوامل وشماعات")).toBe("home-organisation");
+    expect(byCategory("كوفية")).toBe("winter-wear");
+    expect(byCategory("كريمات بشرة")).toBe("skincare");
+    expect(byCategory("مطعم")).toBe("fast-food");
+    expect(byCategory("نباتات")).toBe("plants-garden");
+  });
+});
