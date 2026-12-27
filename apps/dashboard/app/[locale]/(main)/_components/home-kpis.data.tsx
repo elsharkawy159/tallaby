@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Banknote, Eye, Percent, Receipt, ShoppingBag, Star, UserPlus, Wallet } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { formatNumber, moneyUnitMarked } from "@/lib/i18n/format";
@@ -16,15 +17,13 @@ import type { HomeChannel, HomeRange } from "./home.shared";
 import { StarRating, percentChange } from "./home-ui";
 import { walletKpiState } from "./wallet-kpi.lib";
 import { homeAccountHref } from "./home-links.server";
+import { KpiCardsSkeleton } from "./home.skeletons";
 import { storePageHref } from "@/lib/navigation/storeless-routes.lib";
 
 /** Sales, orders, store-website visits and conversion for the period, each linking to its page. */
 export async function HomeKpisData({ range, channel = "all" }: { range: HomeRange; channel?: HomeChannel }) {
-  const [sales, traffic, funnel, { storeIds, analyticsStoreId }, t, locale, ordersHref, reportsHref] = await Promise.all([
+  const [sales, t, locale, ordersHref, reportsHref] = await Promise.all([
     getSalesOverview(range, channel),
-    getHomeTrafficFor(range, channel),
-    getStoreFunnel(range, channel),
-    getHomeChannelStores(channel),
     getTranslations("home.kpis"),
     getLocale(),
     // The orders behind the number: the home's store (F-145d: under that store).
@@ -33,17 +32,8 @@ export async function HomeKpisData({ range, channel = "all" }: { range: HomeRang
     homeAccountHref("/reports", channel),
   ]);
 
-  const num = (value: number, digits = 0) => formatNumber(value, locale, { maximumFractionDigits: digits });
+  const num = (value: number) => formatNumber(value, locale, { maximumFractionDigits: 0 });
   const hasSales = sales.orders > 0 || sales.previousOrders > 0;
-  const analyticsHref = analyticsStoreId ? `/stores/${analyticsStoreId}/insights/visits` : "/stores";
-
-  // Visits only exist for store websites (GA4), not for orders outside a store.
-  const storesOnly = storeIds.length === 0;
-  const visits = traffic?.visits ?? 0;
-  const hasVisits = visits > 0 || (traffic?.previousVisits ?? 0) > 0;
-  const conversion = visits > 0 ? (funnel.orders / visits) * 100 : null;
-  const previousConversion =
-    traffic && traffic.previousVisits > 0 ? (funnel.previousOrders / traffic.previousVisits) * 100 : null;
 
   return (
     <KpiGrid>
@@ -66,13 +56,42 @@ export async function HomeKpisData({ range, channel = "all" }: { range: HomeRang
         footer={hasSales ? t("vsPrevious") : t("noOrders")}
         delta={hasSales ? percentChange(sales.orders, sales.previousOrders) : null}
       />
+      {/* Visits come from Google: the seller's own numbers don't wait for it. */}
+      <Suspense fallback={<KpiCardsSkeleton count={2} />}>
+        <VisitCards range={range} channel={channel} />
+      </Suspense>
+    </KpiGrid>
+  );
+}
+
+async function VisitCards({ range, channel }: { range: HomeRange; channel: HomeChannel }) {
+  const [traffic, funnel, { storeIds, analyticsStoreId }, t, locale] = await Promise.all([
+    getHomeTrafficFor(range, channel),
+    getStoreFunnel(range, channel),
+    getHomeChannelStores(channel),
+    getTranslations("home.kpis"),
+    getLocale(),
+  ]);
+
+  const num = (value: number, digits = 0) => formatNumber(value, locale, { maximumFractionDigits: digits });
+  const analyticsHref = analyticsStoreId ? `/stores/${analyticsStoreId}/insights/visits` : "/stores";
+  const visits = traffic?.visits ?? 0;
+  const hasVisits = visits > 0 || (traffic?.previousVisits ?? 0) > 0;
+  const conversion = visits > 0 ? (funnel.orders / visits) * 100 : null;
+  const previousConversion =
+    traffic && traffic.previousVisits > 0 ? (funnel.previousOrders / traffic.previousVisits) * 100 : null;
+  // Visits only exist for store websites (GA4), not for orders outside a store.
+  const noNumber = storeIds.length === 0 ? t("visitsStoresOnly") : traffic ? t("noVisits") : t("visitsUnavailable");
+
+  return (
+    <>
       <KpiCard
         href={analyticsHref}
         label={t("visits")}
         icon={Eye}
         value={traffic ? num(visits) : "—"}
         unit={traffic ? t("visitsUnit") : undefined}
-        footer={storesOnly ? t("visitsStoresOnly") : hasVisits ? t("vsPrevious") : t("noVisits")}
+        footer={hasVisits ? t("vsPrevious") : noNumber}
         delta={hasVisits ? percentChange(visits, traffic?.previousVisits ?? 0) : null}
       />
       <KpiCard
@@ -81,12 +100,12 @@ export async function HomeKpisData({ range, channel = "all" }: { range: HomeRang
         icon={Percent}
         value={conversion === null ? "—" : num(conversion, 1)}
         unit={conversion === null ? undefined : "%"}
-        footer={storesOnly ? t("visitsStoresOnly") : conversion === null ? t("noVisits") : t("conversionHint")}
+        footer={conversion === null ? noNumber : t("conversionHint")}
         delta={
           conversion !== null && previousConversion !== null ? percentChange(conversion, previousConversion) : null
         }
       />
-    </KpiGrid>
+    </>
   );
 }
 
@@ -182,7 +201,7 @@ export async function HomeLockedMetricsData({ range, channel = "all" }: { range:
         label={t("visits")}
         value={traffic ? formatNumber(traffic.visits, locale) : "—"}
         unit={traffic ? t("visitsUnit") : undefined}
-        note={storeIds.length === 0 ? t("visitsStoresOnly") : undefined}
+        note={storeIds.length === 0 ? t("visitsStoresOnly") : traffic ? undefined : t("visitsUnavailable")}
       />
       <WalletAndRatingItems />
     </StatStrip>

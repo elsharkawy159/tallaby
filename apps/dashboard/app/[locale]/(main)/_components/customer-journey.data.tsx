@@ -42,21 +42,23 @@ export async function CustomerJourneyData({ range, channel = "all" }: { range: H
   const note =
     storeIds.length === 0
       ? { icon: Info, text: t("storesOnly") }
-      : !hasData
-        ? { icon: Info, text: t("empty") }
-        : dropoff >= DROPOFF_TIP_MIN
-          ? {
-              icon: Lightbulb,
-              text: (
-                <>
-                  {t("dropoff", { percent: percent(dropoff, 0) })}{" "}
-                  <Link href={couponsHref} className={couponsClass}>
-                    {t("dropoffCta")}
-                  </Link>
-                </>
-              ),
-            }
-          : null;
+      : !traffic
+        ? { icon: Info, text: t("visitsUnavailable") }
+        : !hasData
+          ? { icon: Info, text: t("empty") }
+          : dropoff >= DROPOFF_TIP_MIN
+            ? {
+                icon: Lightbulb,
+                text: (
+                  <>
+                    {t("dropoff", { percent: percent(dropoff, 0) })}{" "}
+                    <Link href={couponsHref} className={couponsClass}>
+                      {t("dropoffCta")}
+                    </Link>
+                  </>
+                ),
+              }
+            : null;
 
   return (
     <SellerCard aria-labelledby="journey-title" className="flex flex-col">

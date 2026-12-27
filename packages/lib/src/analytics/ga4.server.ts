@@ -18,7 +18,7 @@ export function isStoreViewsConfigured(): boolean {
 
 let token: { value: string; expiresAt: number } | null = null;
 
-async function accessToken(env: Ga4Env, signal?: AbortSignal): Promise<string> {
+async function accessToken(env: Ga4Env, signal: AbortSignal): Promise<string> {
   const now = Date.now();
   if (token && token.expiresAt - 60_000 > now) return token.value;
 
@@ -32,7 +32,7 @@ async function accessToken(env: Ga4Env, signal?: AbortSignal): Promise<string> {
       assertion: `${input}.${base64Url(signature)}`,
     }),
     cache: "no-store",
-    ...(signal ? { signal } : {}),
+    signal,
   });
   if (!response.ok) throw new Error(`GA4 token request failed (${response.status})`);
   const json = (await response.json()) as { access_token?: string; expires_in?: number };
@@ -41,8 +41,11 @@ async function accessToken(env: Ga4Env, signal?: AbortSignal): Promise<string> {
   return token.value;
 }
 
+/** How long a page waits for Google: visits are extra, and everything around them must still open. */
+const PAGE_LIMIT_MS = 5_000;
+
 /** One GA4 Data API `runReport` on Tallaby's storefront property; returns the raw JSON. */
-export async function runGa4Report(body: unknown, signal?: AbortSignal): Promise<unknown> {
+export async function runGa4Report(body: unknown, signal = AbortSignal.timeout(PAGE_LIMIT_MS)): Promise<unknown> {
   const env = readGa4Env();
   if (!env) throw new Error("GA4 is not configured");
   const response = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${env.propertyId}:runReport`, {
@@ -50,7 +53,7 @@ export async function runGa4Report(body: unknown, signal?: AbortSignal): Promise
     headers: { authorization: `Bearer ${await accessToken(env, signal)}`, "content-type": "application/json" },
     body: JSON.stringify(body),
     cache: "no-store",
-    ...(signal ? { signal } : {}),
+    signal,
   });
   if (!response.ok) throw new Error(`GA4 runReport failed (${response.status})`);
   return response.json();

@@ -19,19 +19,23 @@ export function HomeHeaderSkeleton() {
   );
 }
 
+export function KpiCardsSkeleton({ count }: { count: number }) {
+  return Array.from({ length: count }, (_, i) => (
+    <SellerCard key={i} className="flex flex-col gap-2 px-5 pb-4 pt-[18px] max-[480px]:p-3.5">
+      <div className="flex items-center justify-between">
+        <Skeleton className="h-4 w-20" />
+        <Skeleton className="size-9 rounded-xl" />
+      </div>
+      <Skeleton className="h-8 w-24" />
+      <Skeleton className="h-[22px] w-32 max-w-full" />
+    </SellerCard>
+  ));
+}
+
 export function KpisSkeleton() {
   return (
     <KpiGrid>
-      {Array.from({ length: 4 }, (_, i) => (
-        <SellerCard key={i} className="flex flex-col gap-2 px-5 pb-4 pt-[18px] max-[480px]:p-3.5">
-          <div className="flex items-center justify-between">
-            <Skeleton className="h-4 w-20" />
-            <Skeleton className="size-9 rounded-xl" />
-          </div>
-          <Skeleton className="h-8 w-24" />
-          <Skeleton className="h-[22px] w-32 max-w-full" />
-        </SellerCard>
-      ))}
+      <KpiCardsSkeleton count={4} />
     </KpiGrid>
   );
 }

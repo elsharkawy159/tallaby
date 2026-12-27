@@ -27,6 +27,7 @@ export async function TrafficSourcesData({ range, channel = "all" }: { range: Ho
     getLocale(),
   ]);
   const sources = traffic?.sources ?? [];
+  const failed = !traffic && storeIds.length > 0;
   const total = sources.reduce((sum, s) => sum + s.sessions, 0) || 1;
   const max = sources[0]?.sessions || 1;
 
@@ -45,10 +46,10 @@ export async function TrafficSourcesData({ range, channel = "all" }: { range: Ho
       {sources.length === 0 ? (
         <EmptyState
           icon={Share2}
-          title={t("emptyTitle")}
-          description={storeIds.length === 0 ? t("storesOnly") : t("emptyDescription")}
+          title={failed ? t("unavailable") : t("emptyTitle")}
+          description={storeIds.length === 0 ? t("storesOnly") : failed ? undefined : t("emptyDescription")}
           action={
-            analyticsStoreId ? (
+            analyticsStoreId && !failed ? (
               <SellerButton asChild variant="outline" size="sm" className="h-auto min-h-(--s-h-sm) whitespace-normal py-1.5">
                 <Link href={`/stores/${analyticsStoreId}/settings/social`}>
                   <Link2 aria-hidden />

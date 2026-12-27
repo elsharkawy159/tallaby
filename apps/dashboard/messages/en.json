@@ -1513,6 +1513,7 @@
       "conversion": "Conversion rate",
       "visitsStoresOnly": "Counted for store websites only",
       "noVisits": "No visits yet",
+      "visitsUnavailable": "Couldn't load visits",
       "conversionHint": "Of your store website visits",
       "viewDetails": "View details"
     },
@@ -1633,6 +1634,7 @@
       "title": "Follow us on social media",
       "description": "Tutorials, selling tips and news about new Tallaby features.",
       "join": "Join the channel",
+      "visitsUnavailable": "We couldn't load visits right now. Try again in a bit.",
       "joinGroup": "Join the Tallaby community"
     },
     "affiliate": {
@@ -1651,6 +1653,7 @@
     "view": "View",
     "toggleColumns": "Toggle columns",
     "delete": "Delete",
+      "unavailable": "We couldn't load visits right now. Try again in a bit.",
     "confirmTitle": "Are you absolutely sure?",
     "confirmDescription": "This action cannot be undone. This will permanently delete {count, plural, one {# selected row} other {# selected rows}}.",
     "cancel": "Cancel",
