@@ -30,8 +30,6 @@ export interface CachedQueryConfig<A extends readonly unknown[], R> {
 export const DEPLOY_ID =
   process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_GIT_COMMIT_SHA || process.env.DEPLOY_ID || "local";
 
-const cachedQueryWrappers = new Map<string, (...args: unknown[]) => Promise<unknown>>();
-
 /**
  * Wraps a data-access function in Next's Data Cache with a deterministic,
  * order-independent key and typed tags.
@@ -40,28 +38,19 @@ const cachedQueryWrappers = new Map<string, (...args: unknown[]) => Promise<unkn
  * every cached query in apps/{ecommerce,dashboard,admin} goes through this
  * helper so the key derivation and tag wiring can't drift between call
  * sites. Do not call unstable_cache directly.
+ *
+ * Next finds an entry by its key, not by the wrapper, so each call makes its own
+ * wrapper: remembering one per query would only fill a long-running server's memory.
  */
 export function createCachedQuery<A extends readonly unknown[], R>(
   cfg: CachedQueryConfig<A, R>
 ): (...args: A) => Promise<R> {
   const name = cfg.perDeploy ? `${cfg.name}@${DEPLOY_ID}` : cfg.name;
   return (...args: A) => {
-    const key = `${name}:${stableKey(...args)}`;
-    let cached = cachedQueryWrappers.get(key) as
-      | ((...innerArgs: A) => Promise<R>)
-      | undefined;
-
-    if (!cached) {
-      cached = unstable_cache(cfg.query, [name, stableKey(...args)], {
-        tags: [...cfg.tags(...args)],
-        revalidate: cfg.ttl,
-      }) as (...innerArgs: A) => Promise<R>;
-      cachedQueryWrappers.set(
-        key,
-        cached as unknown as (...args: unknown[]) => Promise<unknown>
-      );
-    }
-
+    const cached = unstable_cache(cfg.query, [name, stableKey(...args)], {
+      tags: [...cfg.tags(...args)],
+      revalidate: cfg.ttl,
+    }) as (...innerArgs: A) => Promise<R>;
     return cached(...args);
   };
 }

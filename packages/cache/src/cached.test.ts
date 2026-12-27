@@ -31,11 +31,20 @@ describe("createCachedQuery", () => {
     await read({ sellerId: "s", storeId: "a" }, true);
     await read({ sellerId: "s", storeId: "b" }, false);
     await read({ storeId: "a", sellerId: "s" }, false);
-    // Same store and mode in another property order reuses the first entry (no new key).
-    expect(keys).toHaveLength(3);
+    // Same store and mode in another property order is the first entry's key.
+    expect(keys[3]).toEqual(keys[0]);
     expect(new Set(keys.map((k) => k.join("|"))).size).toBe(3);
     expect(keys[0]![1]).toContain('"storeId":"a"');
     expect(keys[0]![1]).toContain("false");
     expect(keys[1]![1]).toContain("true");
+  });
+
+  it("keeps nothing per query in the server's memory: a long-running server sees endless different searches", async () => {
+    keys.length = 0;
+    const read = createCachedQuery({ name: "souq:listing", ttl: 60, tags: (_search: string) => [], query: async (_search: string) => 1 });
+    await read("abaya");
+    await read("abaya");
+    // Next's cache holds the result; this helper makes its (cheap) wrapper again instead of remembering it.
+    expect(keys).toEqual([keys[0], keys[0]]);
   });
 });
