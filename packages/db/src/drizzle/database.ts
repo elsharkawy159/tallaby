@@ -4,6 +4,7 @@ import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 
 import { connectionStringForEnv } from "./connection-guard";
+import { oneQueryPerConnection } from "./one-query-per-connection";
 import { startPoolWatchdog } from "./pool-watchdog";
 import * as DB_SCHEMA from "./schema";
 import * as DB_RELATIONS from "./relations";
@@ -18,14 +19,11 @@ const connectionString = connectionStringForEnv(process.env);
  * default, which is silently incompatible with that pooler mode — disable
  * it whenever the connection string targets :6543.
  *
- * `max` must stay comfortably ABOVE the app's peak query concurrency. When
- * noticeably more queries are in flight than the pool has connections, the
- * postgres-js queue against this pooler stops draining and every waiter hangs
- * forever — not a slow query, a permanent stall. `max: 1` therefore deadlocked
- * on any two concurrent queries at all, which Next.js produces on every
- * request by rendering layout and page in parallel. Measured against this
- * database: max:1 with 2 parallel queries never resolves; max:20 with 40
- * parallel queries resolves in ~650ms.
+ * With more queries in flight than connections, postgres-js used to send the
+ * extra ones on a busy connection, and that pooler lost them: every waiter hung
+ * forever. `oneQueryPerConnection` makes them wait for a free connection
+ * instead (its comment has the whole story), so `max` now only sets how many
+ * queries run at once.
  *
  * Serverless invocations serve one request at a time and are billed per
  * connection, so they stay small; a long-running Node server needs headroom.
@@ -35,7 +33,7 @@ const isServerless = Boolean(
   process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME,
 );
 
-const client = postgres(connectionString, {
+const client = oneQueryPerConnection(postgres(connectionString, {
   max: isServerless ? 4 : 20,
   idle_timeout: 20,
   connect_timeout: 10,
@@ -54,10 +52,10 @@ const client = postgres(connectionString, {
    * 12-month `getMonthlySeries` scan) but still bounded.
    */
   connection: { statement_timeout: 30_000 },
-});
+}));
 
 /**
- * Incident 2026-12-09: the pool wedged as described above and every DB-backed
+ * Incident 2026-12-09: the pool hung as described above and every DB-backed
  * dashboard page hung until the container was restarted. On long-running
  * Docker servers (`DB_POOL_WATCHDOG=1` in their Dockerfiles) a watchdog probes
  * the pool and exits the process when it is wedged but the database answers,

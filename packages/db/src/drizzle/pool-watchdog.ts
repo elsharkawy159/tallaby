@@ -16,10 +16,9 @@ import postgres from "postgres";
  * connection string.
  */
 
-export type PoolProbeClient = (
-  strings: TemplateStringsArray,
-  ...values: never[]
-) => PromiseLike<unknown>;
+export type PoolProbeClient = {
+  unsafe: (query: string) => PromiseLike<unknown>;
+};
 
 export type PoolWatchdogLogger = {
   error: (message: string) => void;
@@ -185,7 +184,7 @@ export function startPoolWatchdog(
 
   const probeTimeoutMs =
     options.probeTimeoutMs ?? POOL_WATCHDOG_DEFAULTS.probeTimeoutMs;
-  const watchdog = createPoolWatchdog(() => client`select 1`, {
+  const watchdog = createPoolWatchdog(() => client.unsafe("select 1"), {
     ...options,
     checkFreshConnection:
       options.checkFreshConnection ??
