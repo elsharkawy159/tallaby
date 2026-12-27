@@ -33,6 +33,10 @@ export type FreelancerCurrency = (typeof FREELANCER_CURRENCIES)[number];
 export const FREELANCER_CHANNELS = ["whatsapp", "phone", "telegram", "email"] as const;
 export type FreelancerChannel = (typeof FREELANCER_CHANNELS)[number];
 
+/** Days a freelancer can see their numbers for. */
+export const FREELANCER_PERIODS = [7, 30, 90] as const;
+export type FreelancerPeriod = (typeof FREELANCER_PERIODS)[number];
+
 export const FREELANCER_MAX_SERVICES = 3;
 export const FREELANCER_MAX_WORKS = 6;
 

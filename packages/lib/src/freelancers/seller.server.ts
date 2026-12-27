@@ -179,12 +179,18 @@ const contactValue = (row: Pick<FreelancerDetails, "whatsapp" | "phone" | "teleg
   channel === "email" ? row.contactEmail : row[channel];
 const channelsOf = (row: FreelancerDetails) => FREELANCER_CHANNELS.filter((channel) => contactValue(row, channel));
 
-async function summaryOf({ id, name, photoPath, jobTitle, country, memberSince }: FreelancerDetails): Promise<FreelancerSummary> {
+/** Across all their services, deleted ones included. */
+export async function freelancerRatingTotal(freelancerId: string): Promise<{ count: number; sum: number }> {
   const [total] = await db
     .select({ count: sql<number>`coalesce(sum(${freelancerServices.ratingCount}), 0)::int`, sum: sql<number>`coalesce(sum(${freelancerServices.ratingSum}), 0)::int` })
     .from(freelancerServices)
-    .where(eq(freelancerServices.freelancerId, id));
-  return { id, name, photoPath, jobTitle, country, memberSince, ratingCount: total!.count, ratingAverage: ratingAverage(total!.count, total!.sum) };
+    .where(eq(freelancerServices.freelancerId, freelancerId));
+  return total!;
+}
+
+async function summaryOf({ id, name, photoPath, jobTitle, country, memberSince }: FreelancerDetails): Promise<FreelancerSummary> {
+  const { count, sum } = await freelancerRatingTotal(id);
+  return { id, name, photoPath, jobTitle, country, memberSince, ratingCount: count, ratingAverage: ratingAverage(count, sum) };
 }
 
 export type RateState = "can_rate" | "contact_first" | "publish_first" | "own_service";

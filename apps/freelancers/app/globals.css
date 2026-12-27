@@ -41,6 +41,9 @@
   --s-solid-fg: #ffffff;
   --s-amber-hover: var(--tallaby-amber-700);
   --s-glass: rgb(255 255 255 / 0.92);
+  /* Chart lines: told apart by colour-blind eyes too, 3:1 on the card. */
+  --s-series-1: #007fa3;
+  --s-series-2: #c77400;
   --s-whatsapp: #16a34a;
   --s-whatsapp-hover: #15803d;
   --s-whatsapp-soft: #f1fbf4;
@@ -116,6 +119,8 @@
   --s-solid-fg: #ffffff;
   --s-amber-hover: #ffbd52;
   --s-glass: rgb(20 33 38 / 0.92);
+  --s-series-1: #2a9bbd;
+  --s-series-2: #c98500;
   --s-whatsapp: #22a55a;
   --s-whatsapp-hover: #1f9651;
   --s-whatsapp-soft: #13261c;

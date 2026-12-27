@@ -19,7 +19,9 @@
     "add": "Add",
     "edit": "Edit",
     "delete": "Delete",
-    "visible": "Visible to sellers"
+    "visible": "Visible to sellers",
+    "up": "Up",
+    "down": "Down"
   },
   "nav": {
     "label": "Menu",
@@ -193,6 +195,57 @@
       "size": "This picture is over {mb} MB: {name}",
       "too_many": "You can add {max} pictures only."
     }
+  },
+  "overview": {
+    "title": "Overview",
+    "numbers": "Last 30 days",
+    "allNumbers": "All numbers",
+    "profileViews": "Profile views",
+    "serviceViews": "Service views",
+    "contacts": "Contacts",
+    "rating": "Average rating",
+    "latest": "Latest ratings",
+    "noRatings": "No ratings yet",
+    "noRatingsBody": "Sellers can rate a service after they message you on WhatsApp.",
+    "closedStore": "Closed store",
+    "stars": "{count, plural, one {# star} other {# stars}}",
+    "steps": {
+      "title": "Finish your profile",
+      "done": "{done} of {total} done",
+      "finished": "(done)",
+      "photo": "Add your photo",
+      "jobTitle": "Write your job title",
+      "bio": "Write about yourself",
+      "skills": "Add your skills",
+      "whatsapp": "Add your WhatsApp number",
+      "service": "Add your first service",
+      "work": "Add your first work"
+    }
+  },
+  "analytics": {
+    "title": "Analytics",
+    "description": "How often sellers see you and contact you.",
+    "period": "Period",
+    "days": "{days, plural, one {Last day} other {Last # days}}",
+    "compare": "Percentages compare with the period before.",
+    "profileViews": "Profile views",
+    "serviceViews": "Service views",
+    "contacts": "Contacts",
+    "contactRate": "Contact rate",
+    "viewsChart": "Views each day",
+    "contactsChart": "Contacts each day",
+    "noNumbers": "No numbers in this period.",
+    "channels": "Ways of contact",
+    "channelsNote": "A seller who used two ways counts in both.",
+    "services": "Your services",
+    "service": "Service",
+    "views": "Views",
+    "rate": "Rate",
+    "deleted": "Deleted",
+    "noServices": "No services yet",
+    "daily": "Show daily numbers",
+    "day": "Day",
+    "howWeCount": "We count each seller once a day for each service. The contact rate is how many service views led to a contact."
   },
   "profile": {
     "title": "Profile",
