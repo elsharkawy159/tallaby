@@ -8225,7 +8225,7 @@
         "noResults": "No names found. Try another word.",
         "taken": "Taken",
         "renewsAt": "Renews at {amount} a year",
-        "perYear": "{amount} / year",
+        "firstYearPrice": "{amount} first year",
         "continue": "Buy {domain}",
         "refunded": "We couldn't buy {domain} ({reason}). We put {amount} back in your wallet.",
         "ownedNotConnected": "You own {domain}. It isn't connected to this store now.",
@@ -8260,9 +8260,9 @@
         "progress": {
           "title": "Your new domain",
           "steps": {
-            "paid": "Paid",
-            "registering": "Buying",
-            "connecting": "Connecting",
+            "paid": "Payment",
+            "registering": "Purchase",
+            "connecting": "Connection",
             "live": "Live"
           },
           "live": "{domain} now opens your store.",

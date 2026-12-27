@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { domainContactErrors, domainContactSchema } from "./domain-orders.dto";
-import { failureReason, IDEMPOTENCY_WINDOW_MS, nextAttemptDelayMs, reconcileDecision } from "./domain-orders.lib";
+import { failureReason, FINISHED_ORDER_SHOWN_MS, IDEMPOTENCY_WINDOW_MS, isOrderShown, nextAttemptDelayMs, reconcileDecision } from "./domain-orders.lib";
 
 const t0 = new Date("2026-12-27T10:00:00Z");
 const later = (ms: number) => new Date(t0.getTime() + ms);
@@ -30,6 +30,16 @@ describe("nextAttemptDelayMs", () => {
     expect(nextAttemptDelayMs(0)).toBe(2 * 60_000);
     expect(nextAttemptDelayMs(3)).toBe(8 * 60_000);
     expect(nextAttemptDelayMs(50)).toBe(60 * 60_000);
+  });
+});
+
+describe("isOrderShown", () => {
+  it("shows open orders always and finished ones for 15 days", () => {
+    const old = later(FINISHED_ORDER_SHOWN_MS + 1);
+    expect(isOrderShown("connecting", t0.toISOString(), old)).toBe(true);
+    expect(isOrderShown("connected", t0.toISOString(), later(86_400_000))).toBe(true);
+    expect(isOrderShown("connected", t0.toISOString(), old)).toBe(false);
+    expect(isOrderShown("refunded", t0.toISOString(), old)).toBe(false);
   });
 });
 

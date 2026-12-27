@@ -154,7 +154,7 @@ export function DomainBuyCard({
           dir="ltr"
           maxLength={100}
           disabled={readOnly}
-          className="flex-1"
+          className="min-[601px]:flex-1"
         />
         <SellerButton type="submit" variant="solid" disabled={readOnly || searching || !query.trim()}>
           {searching ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Search className="size-4" aria-hidden />}
@@ -176,19 +176,19 @@ export function DomainBuyCard({
                   aria-checked={selected}
                   disabled={!o.available || readOnly}
                   onClick={() => setPicked(o)}
-                  className={`relative flex w-full items-center gap-3 rounded-2xl border-[1.5px] p-3.5 pe-10 text-start transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-55 ${
+                  className={`relative flex w-full items-center gap-3 max-[600px]:flex-wrap max-[600px]:gap-1 rounded-2xl border-[1.5px] p-3.5 pe-10 text-start transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-55 ${
                     selected ? "border-(--s-primary) bg-(--s-tint)" : "border-(--s-field) bg-(--s-surface) hover:border-(--s-outline)"
                   }`}
                 >
-                  <span className="min-w-0 flex-1">
-                    <bdi dir="ltr" className="block truncate font-montserrat text-sm font-bold text-(--s-ink)">
+                  <span className="min-w-0 flex-1 max-[600px]:basis-full">
+                    <bdi dir="ltr" className="block font-montserrat text-sm font-bold [overflow-wrap:anywhere] text-(--s-ink) rtl:text-right">
                       {o.domain}
                     </bdi>
                     <small className="block text-xs text-(--s-subtle)">
                       {o.available ? t("renewsAt", { amount: money(o.renewalPiastres) }) : t("taken")}
                     </small>
                   </span>
-                  {o.available && <b className="shrink-0 text-sm text-(--s-ink)">{t("perYear", { amount: money(o.pricePiastres) })}</b>}
+                  {o.available && <b className="shrink-0 text-sm text-(--s-ink)">{t("firstYearPrice", { amount: money(o.pricePiastres) })}</b>}
                   <ChoiceCheck selected={selected} middle />
                 </button>
               </li>

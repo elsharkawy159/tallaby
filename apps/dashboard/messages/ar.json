@@ -8225,7 +8225,7 @@
         "noResults": "لم نجد أسماء. جرّب كلمة أخرى.",
         "taken": "محجوز",
         "renewsAt": "يتجدد بـ {amount} سنويًا",
-        "perYear": "{amount} / سنة",
+        "firstYearPrice": "{amount} أول سنة",
         "continue": "اشترِ {domain}",
         "refunded": "لم نتمكن من شراء {domain} ({reason}). أعدنا {amount} إلى محفظتك.",
         "ownedNotConnected": "تملك {domain}، لكنه غير مربوط بهذا المتجر الآن.",
@@ -8260,9 +8260,9 @@
         "progress": {
           "title": "نطاقك الجديد",
           "steps": {
-            "paid": "تم الدفع",
-            "registering": "جارٍ الشراء",
-            "connecting": "جارٍ الربط",
+            "paid": "الدفع",
+            "registering": "الشراء",
+            "connecting": "الربط",
             "live": "يعمل"
           },
           "live": "‏{domain} يفتح متجرك الآن.",

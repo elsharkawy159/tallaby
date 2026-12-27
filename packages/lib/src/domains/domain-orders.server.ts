@@ -45,6 +45,7 @@ import { domainContactSchema, type DomainContact } from "./domain-orders.dto";
 import {
   failureReason,
   IDEMPOTENCY_WINDOW_MS,
+  isOrderShown,
   MAX_REGISTRATIONS_PER_30_DAYS,
   nextAttemptDelayMs,
   reconcileDecision,
@@ -771,7 +772,7 @@ export async function getDomainOrder(sellerId: string, orderId: string): Promise
 
 export type DomainBuyingState = {
   available: boolean;
-  /** The seller's latest registration, if any (open or finished). */
+  /** The seller's latest registration: open, or finished in the last 15 days. */
   latestOrder: DomainOrderView | null;
   /** The registrant contact of the seller's last order, to prefill the form. */
   lastContact: DomainContact | null;
@@ -805,7 +806,7 @@ export async function getDomainBuyingState(sellerId: string): Promise<DomainBuyi
   const lastContact = latest?.contact ? domainContactSchema.safeParse(latest.contact) : null;
   return {
     available,
-    latestOrder: latest ? toView(latest) : null,
+    latestOrder: latest && isOrderShown(latest.status, latest.createdAt, new Date()) ? toView(latest) : null,
     lastContact: lastContact?.success ? lastContact.data : null,
     owned: owned.map((o) => ({
       domain: o.domain,

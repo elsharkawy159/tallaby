@@ -56,6 +56,14 @@ export function nextAttemptDelayMs(attempts: number): number {
   return minutes * 60_000;
 }
 
+/** A finished order leaves the seller's page after the 15 days the owner has to confirm their email. */
+export const FINISHED_ORDER_SHOWN_MS = 15 * 86_400_000;
+
+/** Whether the Domain page still shows an order: always while it is open, for 15 days once it is finished. */
+export function isOrderShown(status: string, createdAt: string, now: Date): boolean {
+  return isOpenDomainOrderStatus(status) || now.getTime() - new Date(createdAt).getTime() < FINISHED_ORDER_SHOWN_MS;
+}
+
 export type ReconcileFacts = {
   /** When the order was charged. */
   createdAt: Date;
