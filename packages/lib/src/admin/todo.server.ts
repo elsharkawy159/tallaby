@@ -10,6 +10,7 @@ import type { SQL } from "drizzle-orm";
 import { OPEN_FULFILLMENT_STATUSES } from "../fulfillment/queue";
 import { MANUAL_TOP_UP_METHODS } from "../store-wallet/top-up.lib";
 import { TALLABY_PAY_WAITING } from "../tallaby-pay/admin.server";
+import { FREELANCER_SERVICE_SINCE, FREELANCER_SERVICE_WAITING } from "./freelancers-admin.server";
 import type { Queryable } from "./guard.server";
 import type { TodoItem, TodoType } from "./todo.lib";
 
@@ -61,6 +62,15 @@ const SOURCES: Record<TodoType, SQL> = {
     SELECT r.id::text AS id, r.seller_id, NULL::uuid AS store_id, r.created_at AS since,
       jsonb_build_object('buyer', (SELECT b.display_name FROM media_buyers b WHERE b.user_id = r.buyer_user_id)) AS data
     FROM media_buyer_reports r WHERE r.status = 'open'`,
+  freelancer_service: sql`
+    SELECT id::text AS id, NULL::uuid AS seller_id, NULL::uuid AS store_id, ${FREELANCER_SERVICE_SINCE} AS since,
+      jsonb_build_object('freelancer', (SELECT f.display_name FROM freelancers f WHERE f.user_id = freelancer_id),
+        'title', coalesce(pending_changes ->> 'title', title), 'edit', status = 'approved') AS data
+    FROM freelancer_services WHERE ${FREELANCER_SERVICE_WAITING}`,
+  freelancer_report: sql`
+    SELECT r.id::text AS id, r.seller_id, NULL::uuid AS store_id, r.created_at AS since,
+      jsonb_build_object('freelancer', (SELECT f.display_name FROM freelancers f WHERE f.user_id = r.freelancer_id)) AS data
+    FROM freelancer_reports r WHERE r.status = 'open'`,
   ad_request: sql`
     SELECT id::text AS id, seller_id, NULL::uuid AS store_id, created_at AS since, jsonb_build_object('amount', amount::text) AS data
     FROM ad_campaign_requests WHERE status = 'pending'`,

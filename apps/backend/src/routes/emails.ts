@@ -17,6 +17,7 @@ import { sendFeeTrialReminder } from "../lib/fee-trial-reminder";
 import { sendSellerSetupReminder } from "../lib/emails/setup-reminder-email";
 import { sendSellerAccountDeletionCode } from "../lib/emails/account-deletion-code-email";
 import { sendStoreStaffAdded } from "../lib/emails/store-staff-email";
+import { sendFreelancerServiceReviewed } from "../lib/emails/freelancer-email";
 import { sendMediaBuyerReviewed } from "../lib/emails/media-buyer-email";
 import { sendSellerInsightsEmails } from "../lib/emails/seller-insights-email";
 import { sendBackInStock } from "../lib/emails/stock-alert-email";
@@ -251,6 +252,24 @@ app.post("/media-buyer-reviewed", async (c) => {
   } catch (error) {
     console.error("Error sending media buyer email:", error instanceof Error ? error.message : String(error));
     return c.json({ error: "Failed to send media buyer email" }, 500);
+  }
+});
+
+const freelancerServiceReviewedSchema = z.object({ serviceId: z.string().uuid() });
+
+/** Admin decided about a freelancer's service (F-182, 0223): the freelancer's mail, once per decision. */
+app.post("/freelancer-service-reviewed", async (c) => {
+  const parsed = freelancerServiceReviewedSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ error: "Invalid request" }, 400);
+  }
+  try {
+    const result = await sendFreelancerServiceReviewed(parsed.data);
+    if (result.status === "skipped" && result.reason === "not_found") return c.json({ error: "Decision not found" }, 404);
+    return c.json({ success: true, result });
+  } catch (error) {
+    console.error("Error sending freelancer service email:", error instanceof Error ? error.message : String(error));
+    return c.json({ error: "Failed to send freelancer service email" }, 500);
   }
 });
 

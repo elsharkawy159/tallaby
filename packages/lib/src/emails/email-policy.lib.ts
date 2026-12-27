@@ -42,6 +42,8 @@ export const EMAIL_RULES = {
   store_staff_added: "keep",
   // A media buyer's profile was approved or rejected (F-151, 0215): one email per decision
   media_buyer_reviewed: "keep",
+  // Admin decided about a freelancer's service or its edit (F-182, 0223): one email per decision
+  freelancer_service_reviewed: "keep",
   // The buyer's download links after an online payment (F-108c): the purchase itself, never charged
   digital_delivery: "keep",
   // Store setup reminders, 24 hours and 7 days after signup (F-94; own claim table, 0170)

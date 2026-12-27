@@ -16,7 +16,8 @@ import {
   type ServiceContent,
   type ServiceState,
 } from "./freelancers.lib";
-import { removeFreelancerFolder, removeFreelancerImages } from "./images.server";
+import { removeFreelancerFolder } from "./images.server";
+import { locked, ownServices, serviceImages, waitingContent, workImages, type ServiceRow, type Tx, type WorkRow } from "./lock.server";
 
 /**
  * What a freelancer reads and changes about themself (ROADMAP.md F-182, 0223).
@@ -25,10 +26,7 @@ import { removeFreelancerFolder, removeFreelancerImages } from "./images.server"
  * the limits hold under a double tap.
  */
 
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type FreelancerRow = typeof freelancers.$inferSelect;
-type ServiceRow = typeof freelancerServices.$inferSelect;
-type WorkRow = typeof freelancerPortfolioItems.$inferSelect;
 
 export type OwnError = "invalid_input" | "invalid_image" | "not_found" | "limit_reached" | "profile_incomplete" | "paused_by_admin";
 export type OwnResult<T = unknown> = ({ success: true } & T) | { success: false; error: OwnError };
@@ -36,33 +34,6 @@ export type OwnResult<T = unknown> = ({ success: true } & T) | { success: false;
 const fail = (error: OwnError) => ({ success: false, error }) as const;
 const now = () => new Date().toISOString();
 const knownCountry = (country: string) => (PHONE_COUNTRIES as readonly string[]).includes(country);
-
-/** Runs `work` alone for this freelancer, then deletes the files it left without a use. */
-async function locked<T>(userId: string, work: (tx: Tx, dropped: (paths: (string | null)[]) => void) => Promise<T>): Promise<T> {
-  const candidates = new Set<string>();
-  const { result, unused } = await db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`freelancers:${userId}`}, 0))`);
-    const result = await work(tx, (paths) => paths.forEach((path) => path && candidates.add(path)));
-    if (candidates.size === 0) return { result, unused: [] };
-    const used = await usedImages(tx, userId);
-    return { result, unused: [...candidates].filter((path) => !used.has(path)) };
-  });
-  await removeFreelancerImages(unused);
-  return result;
-}
-
-/** Every picture the freelancer's profile, services (live and waiting text) and works still show. */
-async function usedImages(tx: Tx, userId: string): Promise<Set<string>> {
-  const [me] = await tx.select({ photo: freelancers.photoPath }).from(freelancers).where(eq(freelancers.userId, userId));
-  const services = await tx.select().from(freelancerServices).where(ownServices(userId));
-  const works = await tx.select().from(freelancerPortfolioItems).where(eq(freelancerPortfolioItems.freelancerId, userId));
-  return new Set([me?.photo, ...services.flatMap(serviceImages), ...works.flatMap(workImages)].filter((path): path is string => Boolean(path)));
-}
-
-const waitingContent = (row: ServiceRow) => row.pendingChanges as ServiceContent | null;
-const serviceImages = (row: ServiceRow) => [row.coverPath, ...row.galleryPaths, waitingContent(row)?.coverPath ?? null, ...(waitingContent(row)?.galleryPaths ?? [])];
-const workImages = (row: WorkRow) => [row.coverPath, ...row.imagePaths];
-const ownServices = (userId: string) => and(eq(freelancerServices.freelancerId, userId), isNull(freelancerServices.deletedAt));
 
 async function activeRow(q: Tx | typeof db, userId: string): Promise<FreelancerRow | null> {
   const [row] = await q.select().from(freelancers).where(and(eq(freelancers.userId, userId), isNull(freelancers.deletedAt)));

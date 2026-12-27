@@ -118,6 +118,21 @@ export function describeAdminNotification(n: Pick<NotificationItem, 'type' | 'da
         title: 'Theme requested',
         body: who(seller, store) || 'A seller asked for a new theme.',
       }
+    case 'freelancer_service_submitted': {
+      const name = notificationText(n.data, 'freelancerName')
+      const service = notificationText(n.data, 'title')
+      return {
+        title: n.data?.edit === true ? 'Freelancer service edited' : 'Freelancer service to review',
+        body: [service, name && `by ${name}`].filter(Boolean).join(' ') || 'A freelancer sent a service to review.',
+      }
+    }
+    case 'freelancer_reported': {
+      const name = notificationText(n.data, 'freelancerName')
+      return {
+        title: 'Freelancer reported',
+        body: [name, seller && `by ${seller}`].filter(Boolean).join(' ') || 'A seller reported a freelancer.',
+      }
+    }
     case 'media_buyer_submitted': {
       const name = notificationText(n.data, 'displayName')
       const resubmitted = n.data?.resubmitted === true

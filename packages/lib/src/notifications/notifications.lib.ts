@@ -40,6 +40,9 @@ export const ADMIN_NOTIFICATION_TYPES = [
   // Media Buyers (0215, F-151): a profile was submitted for review (`data` = { userId, displayName, resubmitted }) or a seller reported one (`data` = { reportId, buyerUserId, buyerName, sellerName })
   "media_buyer_submitted",
   "media_buyer_reported",
+  // Freelancers (0223, F-182; written by triggers): a service waits for review (`data` = { serviceId, freelancerId, freelancerName, title, edit }) or a seller reported a freelancer (`data` = { freelancerName, sellerName })
+  "freelancer_service_submitted",
+  "freelancer_reported",
   // Buy a domain (0222, F-133): an order stuck over an hour (`data` = { orderId, domain, status }), our name.com credit
   // below the floor (`data` = { balanceCents }), or a registry notice from a name.com webhook (`data` = { eventName, domain })
   "domain_order_stuck",
@@ -206,6 +209,10 @@ export function adminNotificationHref(
       return "/media-buyers";
     case "media_buyer_reported":
       return "/media-buyers?tab=reports";
+    case "freelancer_service_submitted":
+      return "/freelancers";
+    case "freelancer_reported":
+      return "/freelancers?tab=reports";
     case "tallaby_pay_payout_requested":
       return "/tallaby-pay/payouts";
     case "tallaby_pay_kyc_submitted":

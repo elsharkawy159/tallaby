@@ -47,6 +47,9 @@ describe("describeTodo", () => {
     expect(describeTodo(item("pay_refund", { amount: "99.50", orderNumber: "ORD1", paidTwice: true }))).toBe("99.50 EGP to refund for order ORD1 (paid twice)");
     expect(describeTodo(item("pay_refund", { amount: "10.00", orderNumber: null }))).toBe("10 EGP to refund");
     expect(describeTodo(item("fulfillment", { services: 1 }))).toBe("1 service asked for");
+    expect(describeTodo(item("freelancer_service", { title: "Meta ads", edit: false }))).toBe("New service: Meta ads");
+    expect(describeTodo(item("freelancer_service", { title: "Meta ads", edit: true }))).toBe("Edited service: Meta ads");
+    expect(describeTodo(item("freelancer_report", { freelancer: "Mona" }))).toBe("Reported Mona");
     expect(describeTodo(item("account_deletion", { purgeAfter: "2027-01-05T10:00:00Z" }))).toBe("Delete the account after Jan 5, 2027");
   });
 

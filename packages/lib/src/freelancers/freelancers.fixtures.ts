@@ -21,6 +21,13 @@ async function person(): Promise<string> {
   return id;
 }
 
+/** Someone who may decide in Admin. */
+export async function newAdmin(): Promise<string> {
+  const id = await person();
+  await db.update(users).set({ role: "admin", isVerified: true }).where(eq(users.id, id));
+  return id;
+}
+
 /** A freelancer who finished the first step. `photo: false` leaves the profile without one. */
 export async function newFreelancer({ name = "Test Freelancer", photo = true }: { name?: string; photo?: boolean } = {}): Promise<string> {
   const id = await person();

@@ -59,6 +59,8 @@ export const EMAIL_TYPES = {
   storeStaffAdded: "store_staff_added",
   /** reference_id = a uuid derived from (buyer, status, updated_at): one email per decision (F-151, 0215). */
   mediaBuyerReviewed: "media_buyer_reviewed",
+  /** reference_id = a uuid derived from (service, decision, last_decision_at): one email per decision (F-182, 0223). */
+  freelancerServiceReviewed: "freelancer_service_reviewed",
 } as const;
 
 export type EmailType = (typeof EMAIL_TYPES)[keyof typeof EMAIL_TYPES];

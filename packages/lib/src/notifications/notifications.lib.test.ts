@@ -253,6 +253,14 @@ describe("Tallaby Pay bells (0176, F-100g)", () => {
   });
 });
 
+describe("freelancers bell (0223)", () => {
+  it("opens the review list, or the reports", () => {
+    expect(ADMIN_NOTIFICATION_TYPES).toEqual(expect.arrayContaining(["freelancer_service_submitted", "freelancer_reported"]));
+    expect(adminNotificationHref({ type: "freelancer_service_submitted", sellerId: null, storeId: null })).toBe("/freelancers");
+    expect(adminNotificationHref({ type: "freelancer_reported", sellerId: ID, storeId: null })).toBe("/freelancers?tab=reports");
+  });
+});
+
 describe("account deletion bell (0207)", () => {
   it("is an admin type that opens the seller", () => {
     expect(ADMIN_NOTIFICATION_TYPES).toContain("account_deletion_requested");

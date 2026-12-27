@@ -73,6 +73,26 @@ describe('describeAdminNotification (0176, Tallaby Pay)', () => {
   })
 })
 
+describe('describeAdminNotification (0223, freelancers)', () => {
+  it('describes a new service and an edit of a live one', () => {
+    const data = { freelancerName: 'Mona', title: 'Meta ads' }
+    expect(describeAdminNotification({ type: 'freelancer_service_submitted', data: { ...data, edit: false } })).toEqual({
+      title: 'Freelancer service to review',
+      body: 'Meta ads by Mona',
+    })
+    expect(describeAdminNotification({ type: 'freelancer_service_submitted', data: { ...data, edit: true } }).title).toBe('Freelancer service edited')
+    expect(describeAdminNotification({ type: 'freelancer_service_submitted', data: {} }).body).toBe('A freelancer sent a service to review.')
+  })
+
+  it('describes a report with the freelancer and the seller', () => {
+    expect(describeAdminNotification({ type: 'freelancer_reported', data: { freelancerName: 'Mona', sellerName: 'Nour' } })).toEqual({
+      title: 'Freelancer reported',
+      body: 'Mona by Nour',
+    })
+    expect(describeAdminNotification({ type: 'freelancer_reported', data: {} }).body).toBe('A seller reported a freelancer.')
+  })
+})
+
 describe('describeAdminNotification (0215, media buyers)', () => {
   it('describes a submitted and a resubmitted profile', () => {
     expect(describeAdminNotification({ type: 'media_buyer_submitted', data: { displayName: 'Sara' } })).toEqual({

@@ -135,6 +135,15 @@ export async function sendMediaBuyerReviewedEmail(userId: string): Promise<Email
   return postEmail('media-buyer-reviewed', { userId })
 }
 
+/**
+ * Admin decided about a freelancer's service (ROADMAP.md F-182, 0223). The
+ * backend reads the decision, reason and login email itself and mails once per
+ * decision. Best effort: a failure never undoes the decision.
+ */
+export async function sendFreelancerServiceReviewedEmail(serviceId: string): Promise<EmailResult> {
+  return postEmail('freelancer-service-reviewed', { serviceId })
+}
+
 /** Seller onboarding mail for a new store. */
 export async function sendStoreCreatedEmail(storeId: string): Promise<EmailResult> {
   return postEmail('store-created', { storeId })

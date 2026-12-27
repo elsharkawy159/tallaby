@@ -116,6 +116,16 @@ export const AUDIT_ACTION_LABELS: Record<AdminAuditAction, string> = {
   update_coupon: "Coupon edited",
   delete_coupon: "Coupon deleted",
   set_affiliate_status: "Affiliate turned on or off",
+  approve_freelancer_service: "Freelancer service approved",
+  reject_freelancer_service: "Freelancer service rejected",
+  take_down_freelancer_service: "Freelancer service taken down",
+  pause_freelancer: "Freelancer paused",
+  unpause_freelancer: "Freelancer resumed",
+  hide_freelancer_work: "Freelancer work hidden",
+  unhide_freelancer_work: "Freelancer work shown again",
+  hide_freelancer_rating: "Freelancer rating hidden",
+  unhide_freelancer_rating: "Freelancer rating shown again",
+  resolve_freelancer_report: "Freelancer report resolved",
 };
 
 export function auditActionLabel(action: string): string {

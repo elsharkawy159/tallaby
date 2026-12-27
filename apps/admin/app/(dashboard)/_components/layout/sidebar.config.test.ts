@@ -108,6 +108,7 @@ describe("active link", () => {
       "/integrations": "apps",
       "/app-requests": "apps",
       "/media-buyers": "marketing",
+      "/freelancers": "marketing",
       "/mate-questions": "ai",
       "/theme-requests/1": "roadmap",
       "/brands": "categories",
@@ -132,7 +133,7 @@ describe("shared tab bars", () => {
     ["/referrals", "/affiliate"],
     ["/shipping", "/fulfillment"],
     ["/integrations", "/app-requests"],
-    ["/ad-requests", "/media-buyers"],
+    ["/ad-requests", "/freelancers", "/media-buyers"],
     ["/ai-usage", "/mate-questions"],
     ["/roadmap", "/theme-requests"],
   ];

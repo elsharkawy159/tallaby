@@ -158,6 +158,17 @@ export const ADMIN_AUDIT_ACTIONS = [
   "update_coupon",
   "delete_coupon",
   "set_affiliate_status",
+  // Admin › Freelancers (0223, F-182; the action check is a pattern, no migration)
+  "approve_freelancer_service",
+  "reject_freelancer_service",
+  "take_down_freelancer_service",
+  "pause_freelancer",
+  "unpause_freelancer",
+  "hide_freelancer_work",
+  "unhide_freelancer_work",
+  "hide_freelancer_rating",
+  "unhide_freelancer_rating",
+  "resolve_freelancer_report",
 ] as const;
 
 export type AdminAuditAction = (typeof ADMIN_AUDIT_ACTIONS)[number];

@@ -1,0 +1,514 @@
+import { Suspense, type ReactNode } from "react";
+import { logServerError } from "@workspace/db/log";
+import { pageCount, parseAdminListParams, pickEnum } from "@workspace/lib/admin";
+import {
+  listFreelancerRatingsAdmin,
+  listFreelancerReports,
+  listFreelancerReviews,
+  listFreelancersAdmin,
+  type AdminFreelancerRating,
+  type AdminFreelancerReport,
+  type AdminFreelancerReview,
+  type AdminFreelancerRow,
+} from "@workspace/lib/admin/server";
+import { cn } from "@workspace/ui/lib/utils";
+import { contactUrl, freelancerImageUrl, freelancerPrice, ratingAverage, type ServiceContent } from "@workspace/lib/freelancers";
+import {
+  AdminPage,
+  AdminTable,
+  EmptyState,
+  FilterBar,
+  LoadError,
+  NameLink,
+  NoAccess,
+  PageSkeleton,
+  Panel,
+  PanelBody,
+  Pill,
+  ReviewCard,
+  ReviewGrid,
+  StatusBadge,
+  UrlTabs,
+  ago,
+  date,
+  dateTime,
+  number,
+  pickTab,
+  type AdminTableColumn,
+  type ReviewFact,
+} from "@/components/admin-ui";
+import { checkAdminPermission } from "@/lib/auth/admin-auth";
+import { AdminPager, buildHref } from "../_components/admin-pager";
+import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
+import { getTodoCounts } from "../todo/todo.server";
+import { PauseAction, RatingVisibility, ResolveReport, ResumeAction, ReviewActions, TakeDownAction, WorkVisibility } from "./freelancers.client";
+import { CATEGORY_LABELS, SERVICE_STATES, TABS, TAB_LABELS, changedParts, isNewAccount, type FreelancersTab } from "./freelancers.lib";
+
+export const metadata = pageMetadata("/freelancers");
+export const instant = true;
+
+interface PageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+/** Freelancers on freelancers.tallaby.com (ROADMAP.md F-182, 0223): services to approve, people, ratings and reports. */
+export default function FreelancersPage({ searchParams }: PageProps) {
+  return (
+    <AdminPage
+      title={menuPage("/freelancers").title}
+      description="People who sell services to our sellers. A service shows in the seller dashboard only after you approve it, and so does every later edit."
+    >
+      <Suspense fallback={<PageSkeleton />}>
+        <FreelancersContent searchParams={searchParams} />
+      </Suspense>
+    </AdminPage>
+  );
+}
+
+const STATUSES = ["active", "paused"] as const;
+const STARS = ["5", "4", "3", "2", "1"] as const;
+const REPORT_VIEWS = ["open", "resolved"] as const;
+
+/** URL params: `tab` (the services to review without it), `page`; `q` and `status` (freelancers), `stars` (ratings), `view` (reports). */
+async function FreelancersContent({ searchParams }: PageProps) {
+  if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
+  const params = await searchParams;
+  const tab = pickTab(typeof params.tab === "string" ? params.tab : undefined, TABS);
+  const { q, page } = parseAdminListParams(params);
+  const status = pickEnum(params.status, STATUSES);
+  const stars = pickEnum(params.stars, STARS);
+  const view = pickEnum(params.view, REPORT_VIEWS) ?? "open";
+  const counts = await getTodoCounts();
+  const waiting: Partial<Record<FreelancersTab, number>> = { review: counts.freelancer_service ?? 0, reports: counts.freelancer_report ?? 0 };
+  return (
+    <>
+      <UrlTabs baseHref="/freelancers" active={tab} tabs={TABS.map((key) => ({ key, label: TAB_LABELS[key], count: waiting[key] }))} />
+      {tab === "freelancers" && (
+        <FilterBar
+          search={{ placeholder: "Name, job, email or WhatsApp", param: "q" }}
+          filters={[
+            {
+              id: "status",
+              title: "Status",
+              type: "select",
+              options: [
+                { value: "active", label: "Active" },
+                { value: "paused", label: "Paused" },
+              ],
+            },
+          ]}
+        />
+      )}
+      {tab === "ratings" && (
+        <FilterBar filters={[{ id: "stars", title: "Stars", type: "select", options: STARS.map((value) => ({ value, label: value === "1" ? "1 star" : `${value} stars` })) }]} />
+      )}
+      {tab === "reports" && (
+        <FilterBar
+          filters={[
+            {
+              id: "view",
+              title: "Reports",
+              type: "select",
+              defaultValue: "open",
+              options: [
+                { value: "open", label: "Open" },
+                { value: "resolved", label: "Resolved" },
+              ],
+            },
+          ]}
+        />
+      )}
+      <Suspense key={[tab, q, status, stars, view, page].join("|")} fallback={<PageSkeleton />}>
+        {tab === "review" && <ReviewList />}
+        {tab === "freelancers" && <PeopleList q={q ?? ""} status={status} page={page} />}
+        {tab === "ratings" && <RatingsList stars={stars} page={page} />}
+        {tab === "reports" && <ReportsList view={view} />}
+      </Suspense>
+    </>
+  );
+}
+
+/** One tab's rows, or null after its failure is logged. */
+async function load<T>(what: string, read: () => Promise<T>): Promise<T | null> {
+  try {
+    return await read();
+  } catch (error) {
+    logServerError("admin", `${what} failed`, {}, error);
+    return null;
+  }
+}
+
+function Empty({ title }: { title: string }) {
+  return (
+    <Panel>
+      <EmptyState title={title} />
+    </Panel>
+  );
+}
+
+/* ── Shared pieces ─────────────────────────────────────────────────────── */
+
+/** Pictures come from the public bucket at their uploaded size, so a click opens the whole one. */
+function Picture({ path, alt = "", className }: { path: string; alt?: string; className: string }) {
+  const src = freelancerImageUrl(path) ?? "";
+  return (
+    <a href={src} target="_blank" rel="noopener noreferrer" className="shrink-0" aria-label={alt || "Open the picture"}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- small admin thumbnail from the public bucket */}
+      <img src={src} alt="" loading="lazy" className={cn("rounded-lg border object-cover", className)} />
+    </a>
+  );
+}
+
+function Person({ name, jobTitle, photoPath, children }: { name: string; jobTitle: string; photoPath: string | null; children?: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3">
+      {photoPath ? (
+        <Picture path={photoPath} alt={`Photo of ${name}`} className="size-12 rounded-full" />
+      ) : (
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-full border text-center text-[10px] font-normal text-muted-foreground">No photo</span>
+      )}
+      <div className="min-w-0">
+        <NameLink name={name} />
+        {jobTitle && (
+          <span dir="auto" className="block truncate text-left text-xs font-normal text-muted-foreground" title={jobTitle}>
+            {jobTitle}
+          </span>
+        )}
+        {children && <div className="mt-1 flex flex-wrap gap-1">{children}</div>}
+      </div>
+    </div>
+  );
+}
+
+const Text = ({ children }: { children: string }) => (
+  <p className="text-left text-sm whitespace-pre-line [overflow-wrap:anywhere]" dir="auto">
+    {children}
+  </p>
+);
+
+/** The number opens a chat, so an admin can ask before deciding. */
+const WhatsApp = ({ value }: { value: string }) => (
+  <a className="text-primary-ink hover:underline" dir="ltr" href={contactUrl("whatsapp", value, "")} target="_blank" rel="noopener noreferrer">
+    {value}
+  </a>
+);
+
+const Email = ({ value }: { value: string }) => (
+  <a className="text-primary-ink hover:underline" href={`mailto:${value}`}>
+    {value}
+  </a>
+);
+
+const average = (count: number, sum: number) => `${ratingAverage(count, sum) ?? "—"} from ${count} ${count === 1 ? "rating" : "ratings"}`;
+
+/** Who the person is on Tallaby, and why sellers may not see them. */
+function accountFacts(person: { email: string | null; whatsapp: string | null; seller: AdminFreelancerRow["seller"] }): ReviewFact[] {
+  return [
+    { label: "WhatsApp", value: person.whatsapp ? <WhatsApp value={person.whatsapp} /> : "Not added" },
+    { label: "Login email", value: person.email ? <Email value={person.email} /> : "None" },
+    ...(person.seller ? [{ label: "Also a seller", value: <NameLink href={`/sellers/${person.seller.id}`} name={person.seller.name || "Seller with no name"} /> }] : []),
+  ];
+}
+
+const accountWarning = ({ suspended, closing }: { suspended: boolean; closing: boolean }) =>
+  suspended ? "This account is suspended, so sellers don't see its services." : closing ? "This person asked to delete their account, so sellers don't see their services." : null;
+
+/* ── To review ─────────────────────────────────────────────────────────── */
+
+async function ReviewList() {
+  if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
+  const rows = await load("freelancer reviews", listFreelancerReviews);
+  if (!rows) return <LoadError message="The services could not be loaded." />;
+  if (rows.length === 0) return <Empty title="No service is waiting for review." />;
+  return (
+    <ReviewGrid className="md:grid-cols-1 xl:grid-cols-2">
+      {rows.map((row) => (
+        <ServiceReview key={row.id} row={row} />
+      ))}
+    </ReviewGrid>
+  );
+}
+
+function ServiceReview({ row }: { row: AdminFreelancerReview }) {
+  const { freelancer, live, next } = row;
+  const changed = changedParts(live, next);
+  return (
+    <ReviewCard
+      title={
+        <Person name={freelancer.name} jobTitle={freelancer.jobTitle} photoPath={freelancer.photoPath}>
+          <Pill tone={live ? "primary" : "warning"}>{live ? "Edit of a live service" : "New service"}</Pill>
+          {freelancer.paused && <Pill>Paused</Pill>}
+        </Person>
+      }
+      subtitle={<span title={dateTime(row.since)}>Sent {ago(row.since)}</span>}
+      facts={[
+        { label: "Price from", value: row.priceFrom ? freelancerPrice(row.priceFrom, row.currency, "en") : "Not set" },
+        ...accountFacts(freelancer),
+        ...(freelancer.deletedRatings.length > 0
+          ? [
+              {
+                label: "Deleted services",
+                value: (
+                  <ul>
+                    {freelancer.deletedRatings.map((service, index) => (
+                      <li key={index}>
+                        <bdi>{service.title}</bdi>: {average(service.count, service.sum)}
+                      </li>
+                    ))}
+                  </ul>
+                ),
+              },
+            ]
+          : []),
+      ]}
+      warning={accountWarning(freelancer)}
+      actions={<ReviewActions serviceId={row.id} version={row.version} title={next.title} edit={live !== null} />}
+    >
+      {live ? (
+        <>
+          <p className="text-sm">
+            <span className="text-muted-foreground">Changed: </span>
+            {changed.length > 0 ? changed.join(", ") : "nothing"}
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Version label="Sellers see now" content={live} />
+            <Version label="After the edit" content={next} highlight />
+          </div>
+        </>
+      ) : (
+        <Version content={next} />
+      )}
+    </ReviewCard>
+  );
+}
+
+function Version({ label, content, highlight = false }: { label?: string; content: ServiceContent; highlight?: boolean }) {
+  const pictures = [content.coverPath, ...content.galleryPaths].filter((path): path is string => path !== null);
+  return (
+    <div className={cn("min-w-0 space-y-2", label && "rounded-lg border p-3", highlight && "border-primary")}>
+      {label && <p className="text-xs font-semibold text-muted-foreground">{label}</p>}
+      <h3 dir="auto" className="text-left font-semibold [overflow-wrap:anywhere]">
+        {content.title}
+      </h3>
+      <Pill>{CATEGORY_LABELS[content.category] ?? content.category}</Pill>
+      {pictures.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {pictures.map((path) => (
+            <Picture key={path} path={path} className="size-16" />
+          ))}
+        </div>
+      )}
+      <Text>{content.description}</Text>
+    </div>
+  );
+}
+
+/* ── Freelancers ───────────────────────────────────────────────────────── */
+
+async function PeopleList({ q, status, page }: { q: string; status: (typeof STATUSES)[number] | null; page: number }) {
+  if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
+  const data = await load("freelancer list", () => listFreelancersAdmin({ q, status: status ?? "all", page }));
+  if (!data) return <LoadError message="The freelancers could not be loaded." />;
+  if (data.rows.length === 0) return <Empty title={page > 1 ? "Nothing on this page." : q || status ? "No freelancer matches." : "No freelancers yet."} />;
+  return (
+    <>
+      <p className="text-sm text-muted-foreground">
+        {number(data.total)} {data.total === 1 ? "freelancer" : "freelancers"}
+      </p>
+      <ReviewGrid className="md:grid-cols-1 xl:grid-cols-2">
+        {data.rows.map((row) => (
+          <FreelancerCard key={row.id} row={row} />
+        ))}
+      </ReviewGrid>
+      <AdminPager page={page} pages={pageCount(data.total)} href={(to) => buildHref("/freelancers", { tab: "freelancers", q, status, page: to > 1 ? to : null })} />
+    </>
+  );
+}
+
+function FreelancerCard({ row }: { row: AdminFreelancerRow }) {
+  const byAdmin = row.pausedBy === "admin";
+  return (
+    <ReviewCard
+      title={
+        <Person name={row.name} jobTitle={row.jobTitle} photoPath={row.photoPath}>
+          <StatusBadge kind="request" status={row.status} />
+          {row.status === "paused" && <Pill>{byAdmin ? "By an admin" : "By the freelancer"}</Pill>}
+          {row.openReports > 0 && (
+            <Pill tone="danger">
+              {row.openReports} open {row.openReports === 1 ? "report" : "reports"}
+            </Pill>
+          )}
+        </Person>
+      }
+      facts={[
+        ...accountFacts(row),
+        ...(row.phone ? [{ label: "Phone", value: <span dir="ltr">{row.phone}</span> }] : []),
+        ...(row.telegram ? [{ label: "Telegram", value: <span dir="ltr">@{row.telegram}</span> }] : []),
+        ...(row.contactEmail && row.contactEmail !== row.email ? [{ label: "Contact email", value: <Email value={row.contactEmail} /> }] : []),
+        ...(row.skills.length > 0 ? [{ label: "Skills", value: row.skills.join(", ") }] : []),
+        ...(byAdmin && row.pauseReason ? [{ label: "Pause reason", value: row.pauseReason }] : []),
+        { label: "Joined", value: date(row.createdAt) },
+      ]}
+      warning={accountWarning(row)}
+      actions={byAdmin ? <ResumeAction userId={row.id} /> : <PauseAction userId={row.id} name={row.name} />}
+    >
+      {row.bio && (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-muted-foreground hover:text-foreground">About</summary>
+          <div className="mt-1">
+            <Text>{row.bio}</Text>
+          </div>
+        </details>
+      )}
+      <Rows title="Services" none="No services yet.">
+        {row.services.map((service) => {
+          const state = SERVICE_STATES[service.state];
+          return (
+            <li key={service.id} className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <NameLink name={service.title} />
+                <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <Pill tone={state.tone}>{state.label}</Pill>
+                  {service.ratingCount > 0 && average(service.ratingCount, service.ratingSum)}
+                </div>
+              </div>
+              {state.approved && <TakeDownAction serviceId={service.id} title={service.title} />}
+            </li>
+          );
+        })}
+      </Rows>
+      <Rows title="Portfolio" none="No works yet.">
+        {row.works.map((work) => (
+          <li key={work.id} className="flex items-center gap-3">
+            <Picture path={work.coverPath} alt={`Picture of ${work.title}`} className={cn("size-12", work.hidden && "opacity-40")} />
+            <div className="min-w-0 flex-1">
+              <NameLink name={work.title} />
+              {work.link && (
+                <a className="block truncate text-xs text-primary-ink hover:underline" dir="ltr" title={work.link} href={work.link} target="_blank" rel="noopener noreferrer nofollow">
+                  {work.link}
+                </a>
+              )}
+            </div>
+            {work.hidden && <Pill>Hidden</Pill>}
+            <WorkVisibility workId={work.id} hidden={work.hidden} />
+          </li>
+        ))}
+      </Rows>
+    </ReviewCard>
+  );
+}
+
+function Rows({ title, none, children }: { title: string; none: string; children: ReactNode[] }) {
+  return (
+    <section className="space-y-2">
+      <h3 className="text-xs font-semibold text-muted-foreground">{title}</h3>
+      {children.length > 0 ? <ul className="space-y-3 text-sm">{children}</ul> : <p className="text-sm text-muted-foreground">{none}</p>}
+    </section>
+  );
+}
+
+/* ── Ratings ───────────────────────────────────────────────────────────── */
+
+const RATING_COLUMNS: AdminTableColumn[] = [
+  { id: "rating", header: "Rating" },
+  { id: "service", header: "Service" },
+  { id: "from", header: "From" },
+  { id: "date", header: "Date" },
+  { id: "action", header: "Action" },
+];
+
+async function RatingsList({ stars, page }: { stars: (typeof STARS)[number] | null; page: number }) {
+  if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
+  const data = await load("freelancer ratings", () => listFreelancerRatingsAdmin({ stars: stars ? Number(stars) : null, page }));
+  if (!data) return <LoadError message="The ratings could not be loaded." />;
+  if (data.rows.length === 0) return <Empty title={page > 1 ? "Nothing on this page." : stars ? "No rating has this many stars." : "No ratings yet."} />;
+  return (
+    <Panel>
+      <PanelBody className="px-2 pt-2 sm:px-2">
+        <AdminTable columns={RATING_COLUMNS} rows={data.rows.map((row) => ({ id: row.id, cells: ratingCells(row) }))} />
+        <AdminPager page={page} pages={pageCount(data.total)} href={(to) => buildHref("/freelancers", { tab: "ratings", stars, page: to > 1 ? to : null })} />
+      </PanelBody>
+    </Panel>
+  );
+}
+
+function ratingCells(row: AdminFreelancerRating) {
+  const hidden = row.hiddenAt !== null;
+  return {
+    rating: (
+      <div className="min-w-0 sm:max-w-[320px]">
+        <div className="flex flex-wrap items-center gap-2 font-semibold">
+          {row.stars === 1 ? "1 star" : `${row.stars} stars`}
+          {hidden && <Pill>Hidden</Pill>}
+        </div>
+        {row.comment && <Text>{row.comment}</Text>}
+        {hidden && row.hiddenReason && (
+          <p className="text-xs text-muted-foreground">
+            Hidden because: <bdi>{row.hiddenReason}</bdi>
+          </p>
+        )}
+      </div>
+    ),
+    service: (
+      <div className="min-w-0 sm:max-w-[220px]">
+        <NameLink name={row.service.title} />
+        <NameLink name={row.freelancer.name} className="text-xs text-muted-foreground" />
+      </div>
+    ),
+    from: (
+      <div className="min-w-0 sm:max-w-[220px]">
+        {row.seller ? <NameLink href={`/sellers/${row.seller.id}`} name={row.storeName ?? (row.seller.name || "Seller with no name")} /> : <span>{row.storeName ?? "Deleted seller"}</span>}
+        {row.seller && (
+          <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+            Joined {date(row.seller.since)}, {number(row.seller.orders)} {row.seller.orders === 1 ? "order" : "orders"}
+            {isNewAccount(row.seller.since) && <Pill tone="warning">New account</Pill>}
+          </span>
+        )}
+      </div>
+    ),
+    date: <span className="whitespace-nowrap">{dateTime(row.createdAt)}</span>,
+    action: <RatingVisibility ratingId={row.id} hidden={hidden} />,
+  };
+}
+
+/* ── Reports ───────────────────────────────────────────────────────────── */
+
+async function ReportsList({ view }: { view: (typeof REPORT_VIEWS)[number] }) {
+  if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
+  const rows = await load("freelancer reports", () => listFreelancerReports(view));
+  if (!rows) return <LoadError message="The reports could not be loaded." />;
+  if (rows.length === 0) return <Empty title={view === "open" ? "No open reports." : "No report was resolved yet."} />;
+  return (
+    <ReviewGrid>
+      {rows.map((row) => (
+        <ReportCard key={row.id} row={row} />
+      ))}
+    </ReviewGrid>
+  );
+}
+
+function ReportCard({ row }: { row: AdminFreelancerReport }) {
+  const { freelancer } = row;
+  const byAdmin = freelancer.pausedBy === "admin";
+  return (
+    <ReviewCard
+      title={<NameLink name={freelancer.name} />}
+      subtitle={row.resolvedAt ? `Resolved ${dateTime(row.resolvedAt)}` : `Reported ${dateTime(row.createdAt)}`}
+      aside={freelancer.deleted ? <Pill>Deleted profile</Pill> : <StatusBadge kind="request" status={freelancer.status} />}
+      facts={[
+        ...(row.service ? [{ label: "Service", value: row.service.title }] : []),
+        { label: "Reported by", value: <NameLink href={`/sellers/${row.seller.id}`} name={row.seller.name || "Seller with no name"} /> },
+      ]}
+      actions={
+        row.resolvedAt ? undefined : (
+          <>
+            <ResolveReport reportId={row.id} />
+            {!byAdmin && <PauseAction userId={freelancer.id} name={freelancer.name} label="Pause this freelancer" />}
+          </>
+        )
+      }
+    >
+      <Text>{row.reason}</Text>
+    </ReviewCard>
+  );
+}

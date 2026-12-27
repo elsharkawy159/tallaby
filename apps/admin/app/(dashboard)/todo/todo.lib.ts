@@ -18,6 +18,8 @@ export const MANAGER_TYPES: ReadonlySet<TodoType> = new Set<TodoType>([
   "app_request",
   "media_buyer",
   "media_buyer_report",
+  "freelancer_service",
+  "freelancer_report",
 ]);
 
 /** `?type=`, and the rows of Home's "Needs attention". Every type is in exactly one tab. */
@@ -30,6 +32,7 @@ export const TODO_TABS = [
   { key: "integrations", label: "Integrations", types: ["integration"] },
   { key: "fulfillment", label: "Fulfillment", types: ["fulfillment"] },
   { key: "ads", label: "Ad campaigns", types: ["ad_request"] },
+  { key: "freelancers", label: "Freelancers", types: ["freelancer_service", "freelancer_report"] },
   { key: "media-buyers", label: "Media buyers", types: ["media_buyer", "media_buyer_report"] },
   { key: "themes", label: "Theme requests", types: ["theme_request"] },
   { key: "apps", label: "App requests", types: ["app_request"] },
@@ -51,6 +54,8 @@ export const TODO_LABELS: Record<TodoType, string> = {
   app_request: "App request",
   media_buyer: "Media buyer",
   media_buyer_report: "Media buyer report",
+  freelancer_service: "Freelancer service",
+  freelancer_report: "Freelancer report",
   ad_request: "Ad campaign",
   fulfillment: "Fulfillment",
   domain: "Domain",
@@ -88,6 +93,10 @@ export function describeTodo({ type, data }: Pick<TodoItem, "type" | "data">): s
       return "Profile to review";
     case "media_buyer_report":
       return `Reported ${text(data.buyer) || "a media buyer"}`;
+    case "freelancer_service":
+      return `${data.edit === true ? "Edited" : "New"} service${text(data.title) && `: ${text(data.title)}`}`;
+    case "freelancer_report":
+      return `Reported ${text(data.freelancer) || "a freelancer"}`;
     case "ad_request":
       return `${amount} campaign to review`;
     case "fulfillment":
@@ -126,6 +135,10 @@ export function todoHref({ type, id, sellerId, subdomain, data }: Pick<TodoItem,
       return "/media-buyers";
     case "media_buyer_report":
       return "/media-buyers?tab=reports";
+    case "freelancer_service":
+      return "/freelancers";
+    case "freelancer_report":
+      return "/freelancers?tab=reports";
     case "ad_request":
       return buildHref("/ad-requests", { status: "pending", seller: sellerId });
     case "fulfillment":
