@@ -1374,7 +1374,7 @@
       "notStartedTitle": "Your 7-day free trial is waiting",
       "notStarted": "No platform fee for 7 days, counted from the day your first store was created.",
       "activeTitle": "{days, plural, one {# day} other {# days}} left in your free trial",
-      "active": "No platform fee on orders placed until {date}. After that, the fee on the StartUp plan is {fee} per new order."
+      "active": "No platform fee on orders placed until {date}. After that, the fee on the Starter plan is {fee} per new order."
     },
     "range": {
       "label": "Reporting period",
@@ -4130,12 +4130,12 @@
       },
       "fees": {
         "question": "What does Tallaby charge?",
-        "answerOnDelivery": "On the StartUp plan, {fee} per order, taken from your store wallet when the order is delivered. An order that is still open 14 days after it was placed is charged then. A cancelled or returned order is never charged, and an order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Basic is {basic} a month and Pro {pro} a month, both with no order fee. See Plan & usage.",
-        "answer": "On the StartUp plan, {fee} per new order, taken from your store wallet when the order is placed. An order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Basic is {basic} a month and Pro {pro} a month, both with no order fee. See Plan & usage."
+        "answerOnDelivery": "On the Starter plan, {fee} per order, taken from your store wallet when the order is delivered. An order that is still open 14 days after it was placed is charged then. A cancelled or returned order is never charged, and an order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Basic is {basic} a month and Pro {pro} a month, both with no order fee. See Plan & usage.",
+        "answer": "On the Starter plan, {fee} per new order, taken from your store wallet when the order is placed. An order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. Basic is {basic} a month and Pro {pro} a month, both with no order fee. See Plan & usage."
       },
       "plan": {
         "question": "How many stores can I have?",
-        "answer": "StartUp includes 1 store, Basic up to 5 and Pro up to 10. You can see how many you're using in Plan & usage. If you need more, contact us."
+        "answer": "Starter includes 1 store, Basic up to 5 and Pro up to 10. You can see how many you're using in Plan & usage. If you need more, contact us."
       },
       "addProduct": {
         "question": "How do I add a product?",
@@ -4251,7 +4251,7 @@
   },
   "negativeWalletDialog": {
     "title": "Your wallet balance is negative",
-    "description": "Tallaby takes its order fee ({fee}) from your wallet for each new order on the StartUp plan. Top up to clear the amount you owe.",
+    "description": "Tallaby takes its order fee ({fee}) from your wallet for each new order on the Starter plan. Top up to clear the amount you owe.",
     "balanceLabel": "Current balance:",
     "topUp": "Top up now",
     "later": "Later"
@@ -5098,10 +5098,10 @@
     }
   },
   "planLive": {
-    "yourPlanFree": "You're on StartUp.",
+    "yourPlanFree": "You're on Starter.",
     "title": "Plan & usage",
     "renewsOn": "Renews {date} from your wallet.",
-    "endsOn": "Ends {date}, then you move to StartUp.",
+    "endsOn": "Ends {date}, then you move to Starter.",
     "changesOn": "Changes on {date}.",
     "graceKeep": "Add balance by {date} to keep your plan.",
     "granted": "Given by the Tallaby team.",
@@ -5109,7 +5109,7 @@
     "grace": "Your wallet couldn't pay for {plan}. Top up by {date} to keep it.",
     "topUp": "Top up",
     "ordersHeadline": "{count, plural, =0 {No orders in the last 30 days} one {# order in the last 30 days} other {# orders in the last 30 days}}",
-    "freeIsRight": "On StartUp, those cost {fees} in order fees, so StartUp is the cheaper plan for you right now.",
+    "freeIsRight": "On Starter, those cost {fees} in order fees, so Starter is the cheaper plan for you right now.",
     "plans": {
       "free": "Starter",
       "basic": "Basic",
@@ -5162,8 +5162,8 @@
       "not_found": "We couldn't find your account. Try again."
     },
     "yourPlanPaid": "You're on {plan}, paid {interval, select, yearly {yearly} other {monthly}}.",
-    "paidSummary": "On StartUp, those would have cost {fees} in order fees. {plan} has none.",
-    "freeButBasicSaves": "On StartUp, those cost {fees} in order fees. Basic would have saved you {saves}.",
+    "paidSummary": "On Starter, those would have cost {fees} in order fees. {plan} has none.",
+    "freeButBasicSaves": "On Starter, those cost {fees} in order fees. Basic would have saved you {saves}.",
     "intervalLabel": "Pay",
     "monthly": "Monthly",
     "yearly": "Yearly",
@@ -5179,7 +5179,7 @@
       "undo": "Keep this plan"
     },
     "scheduled": "Scheduled: {plan} {interval, select, yearly {yearly} other {monthly}} from {date}.",
-    "scheduledFree": "Scheduled: StartUp from {date}.",
+    "scheduledFree": "Scheduled: Starter from {date}.",
     "scheduledTag": "From {date}",
     "undo": "Undo",
     "undone": "Done. You stay on your plan.",
@@ -5194,13 +5194,13 @@
     "confirmScheduleTitle": "Switch to {plan} on {date}?",
     "confirmScheduleBody": "You keep your plan until {date}. Then {plan} renews {interval, select, yearly {yearly} other {monthly}} at {amount} from your wallet. No refund for the current period.",
     "confirmCancelTitle": "Cancel {plan}?",
-    "confirmCancelBody": "You keep {plan} until {date}, then move to StartUp. No refund for the current period."
+    "confirmCancelBody": "You keep {plan} until {date}, then move to Starter. No refund for the current period."
   },
   "planUsage": {
     "description": "Your plan decides how many stores you can run and which tools you get.",
     "title": "Plan & usage",
     "currentPlan": "Current plan",
-    "currentPlanDescription": "Everyone starts on StartUp. Basic and Pro include more stores and higher limits.",
+    "currentPlanDescription": "Everyone begins on Starter. Basic and Pro include more stores and higher limits.",
     "plans": {
       "free": "Starter"
     },
@@ -5245,7 +5245,7 @@
     },
     "saved": "Payment methods updated.",
     "readOnly": "This store is read-only, so payment methods can't be changed.",
-    "checkoutNotice": "Your store's checkout shows only the methods you turn on here. Wallet and InstaPay payments go straight to your own account, so they are not added to your Tallaby wallet; only your plan's order fee ({fee} on StartUp, none on Basic and Pro) is taken from it.",
+    "checkoutNotice": "Your store's checkout shows only the methods you turn on here. Wallet and InstaPay payments go straight to your own account, so they are not added to your Tallaby wallet; only your plan's order fee ({fee} on Starter, none on Basic and Pro) is taken from it.",
     "edit": "Edit",
     "setUp": "Set up",
     "toggle": "Turn {method} on or off",
@@ -5452,8 +5452,8 @@
       "howItWorks": {
         "verify": "We check your keys by creating a 1 EGP test checkout in your account. Nobody is charged.",
         "money": "Card payments go straight to your gateway account. Tallaby never holds this money, and refunds are made from your gateway's dashboard.",
-        "fee": "Tallaby's order fee ({fee} on the StartUp plan, none on Basic and Pro) is taken from your store wallet once the payment is confirmed, as with any order.",
-        "feeOnDelivery": "Tallaby's order fee ({fee} on the StartUp plan, none on Basic and Pro) is taken from your store wallet when the order is delivered, as with any order."
+        "fee": "Tallaby's order fee ({fee} on the Starter plan, none on Basic and Pro) is taken from your store wallet once the payment is confirmed, as with any order.",
+        "feeOnDelivery": "Tallaby's order fee ({fee} on the Starter plan, none on Basic and Pro) is taken from your store wallet when the order is delivered, as with any order."
       },
       "tallabyPay": {
         "turnOn": "Turn on",
@@ -7530,13 +7530,13 @@
     "negative": "Your balance is below zero. New sales pay it back automatically, or you can top up at any time.",
     "negativeStrong": "Your balance is well below zero. Top up soon: until it recovers, ads and other paid services can't be paid from the wallet.",
     "howTitle": "How the platform fee works",
-    "how": "On the StartUp plan, Tallaby takes {fee} from your wallet for each new order. Basic and Pro have no order fee. A test or duplicate order is charged only if it is delivered. The order amount is never added to the wallet.",
+    "how": "On the Starter plan, Tallaby takes {fee} from your wallet for each new order. Basic and Pro have no order fee. A test or duplicate order is charged only if it is delivered. The order amount is never added to the wallet.",
     "trialActive": "Free trial: {days, plural, one {# day} other {# days}} left, no fee on orders placed until {date}.",
     "trialNotStarted": "Your 7-day free trial starts when your first store is created.",
     "entriesTitle": "Wallet activity",
     "entriesDescription": "Everything added to or taken from your balance",
     "orderFee": "Order fee",
-    "howFree": "StartUp plan",
+    "howFree": "Starter plan",
     "howPerOrder": "order",
     "howPro": "Basic and Pro plans",
     "howProValue": "No order fees",
@@ -7659,7 +7659,7 @@
       }
     },
     "welcomeGiftActive": "Welcome gift: {amount} left, valid until {date}. It pays your fees first.",
-    "howOnDelivery": "On the StartUp plan, Tallaby takes {fee} from your wallet when an order is delivered, or 14 days after it was placed if it is still open. Basic and Pro have no order fee. A cancelled or returned order is never charged, and a test or duplicate order only if it is delivered. The order amount is never added to the wallet."
+    "howOnDelivery": "On the Starter plan, Tallaby takes {fee} from your wallet when an order is delivered, or 14 days after it was placed if it is still open. Basic and Pro have no order fee. A cancelled or returned order is never charged, and a test or duplicate order only if it is delivered. The order amount is never added to the wallet."
   },
   "paymentLogos": {
     "label": "Payment methods",
@@ -9102,7 +9102,7 @@
         "body": "An app on one of your stores has ended."
       },
       "plan_ended": {
-        "title": "You're on StartUp now",
+        "title": "You're on Starter now",
         "body": "Your Pro plan has ended."
       },
       "welcome_gift_expired": {

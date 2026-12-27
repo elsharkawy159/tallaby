@@ -107,7 +107,7 @@ function keyFacts(pay: TallabyPayFacts | null): string[] {
   const payLive = pay?.live === true;
   return [
     "Tallaby's Arabic brand name is طلبي. Tallaby is an Egyptian company based in Cairo.",
-    `Free plan (called Starter on the pricing page): no monthly fee and no percentage of sales; ${egp(FREE_ORDER_FEE_PIASTRES)} per created order, taken from the store's prepaid wallet. Includes ${formatNumber(aiCreditsMonthlyShown("free"))} AI credits and ${formatNumber(free.emailsMonthly)} campaign emails a month, ${limits(free)}.`,
+    `Free plan (called Starter on the site): no monthly fee and no percentage of sales; ${egp(FREE_ORDER_FEE_PIASTRES)} per created order, taken from the store's prepaid wallet. Includes ${formatNumber(aiCreditsMonthlyShown("free"))} AI credits and ${formatNumber(free.emailsMonthly)} campaign emails a month, ${limits(free)}.`,
     `Basic plan: ${egp(BASIC_MONTHLY_PIASTRES)} a month (or ${egp(BASIC_MONTHLY_PIASTRES * 10)} a year) from the store wallet, no order fee, ${formatNumber(aiCreditsMonthlyShown("basic"))} AI credits and ${formatNumber(basic.emailsMonthly)} campaign emails a month, ${limits(basic)}.`,
     `Pro plan: ${egp(PRO_MONTHLY_PIASTRES)} a month (or ${egp(PRO_MONTHLY_PIASTRES * 10)} a year) from the store wallet, no order fee, ${formatNumber(aiCreditsMonthlyShown("pro"))} AI credits and ${formatNumber(pro.emailsMonthly)} campaign emails a month, ${limits(pro)}.`,
     "Every plan has the same tools for the store, products, orders, shipping and marketing. Paid plans can be billed yearly for the price of 10 months. AI credits renew every week (shown as a monthly figure). All prices and the store wallet are in Egyptian pounds (EGP).",

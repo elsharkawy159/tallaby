@@ -2253,6 +2253,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-181a · P1 · deps: —** `/subscription`: Basic and Pro, monthly prices only, and their benefits. `/free-plan`: the Free plan, its commission per order beside what the seller gets.
 - **F-181b · P1 · deps: F-181a, owner** Deploy, and add the changelog entry the same day (rule 24).
 - **F-181c · P1 · deps: —** Correct the lines on /pricing and in `llms.txt` that no longer match the plans.
+- **F-181d · P1 · deps: —** One name for the Free plan, "Starter", on tallaby.com and in the dashboard.
 
 ## 5. Owner feature requests (intake)
 
@@ -3306,8 +3307,16 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-181a tallaby.com/subscription and /free-plan (2026-12-27; not deployed)
 - [ ] F-181b Deploy and add the changelog entry
 - [x] F-181c Outdated lines on /pricing (2026-12-27; not deployed)
+- [x] F-181d The Free plan is "Starter" everywhere (2026-12-27; not deployed)
 
 ## 7. Log
+
+### 2026-12-27 — F-181d The Free plan is "Starter" everywhere (owner request; no migration; not deployed)
+
+- **Changed:** "StartUp" became "Starter" in 13 message files: tallaby.com in English (the terms page included; no price or condition changed), the few Arabic lines that use the Latin name, and the dashboard. The plan cards already said "Starter" (owner, 2026-12-23). The plan's id stays `free`, and Arabic text and the docs still say "the Free plan".
+- **Zid comparison:** Zid's own free plan is also called Starter, so its line now says "Zid's Starter plan".
+- **Guard:** `compare-plans.test.ts` fails if any tallaby.com message file says "StartUp" again.
+- **Changelog:** none (a name in the copy, not a change to the plan).
 
 ### 2026-12-27 — F-181c Outdated lines on /pricing (owner request; no migration; not deployed)
 

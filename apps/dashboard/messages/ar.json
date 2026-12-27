@@ -5200,7 +5200,7 @@
     "description": "تحدد باقتك عدد المتاجر التي يمكنك إدارتها والأدوات المتاحة لك.",
     "title": "الباقة والاستخدام",
     "currentPlan": "الباقة الحالية",
-    "currentPlanDescription": "يبدأ الجميع بباقة StartUp المجانية. تتيح باقتا Basic وPro متاجر أكثر وحدود استخدام أعلى.",
+    "currentPlanDescription": "يبدأ الجميع بباقة Starter المجانية. تتيح باقتا Basic وPro متاجر أكثر وحدود استخدام أعلى.",
     "plans": {
       "free": "Starter"
     },

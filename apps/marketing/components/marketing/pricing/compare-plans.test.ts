@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PLANS, aiCreditsMonthlyShown } from "@workspace/lib/plans";
@@ -38,8 +38,11 @@ describe("pricing messages", () => {
     }
   });
 
-  it("calls the Free plan by one name in English", () => {
-    expect(JSON.stringify(load("en"))).not.toContain("StartUp");
+  // Owner, 2026-12-27: the Free plan is "Starter" on every page, never "StartUp".
+  it("calls the Free plan by one name on the whole site", () => {
+    const dir = path.resolve(__dirname, "../../../messages/marketing");
+    const old = readdirSync(dir).filter((file) => readFileSync(path.join(dir, file), "utf8").includes("StartUp"));
+    expect(old).toEqual([]);
   });
 });
 

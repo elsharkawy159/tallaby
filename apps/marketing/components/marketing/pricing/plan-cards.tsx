@@ -7,10 +7,10 @@ import { type PlanCardId, planCardLimits } from "./plan-cards.lib";
 import { PaidPlanPrice, PlanPrice } from "./plan-price.client";
 
 /**
- * The StartUp, Basic and Pro cards, on the home page and /pricing. Every number
+ * The Starter (Free), Basic and Pro cards, on the home page and /pricing. Every number
  * comes from the code (`@workspace/lib/plans`, `@workspace/lib/billing`).
  * Every price is EGP (owner, 2026-12-22): Basic and Pro from
- * `@workspace/lib/billing/plan-prices`, StartUp its order fee. The monthly /
+ * `@workspace/lib/billing/plan-prices`, Starter its order fee. The monthly /
  * yearly choice lives in `PlanPricingProvider` (the (site) layout), picked in
  * the browser, so the pages stay static.
  *
