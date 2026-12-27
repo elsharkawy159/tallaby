@@ -12,7 +12,7 @@
  */
 import type { ComponentNode, PageContent, SectionInstance } from "@workspace/store-sections";
 import { codeSectionNode } from "@workspace/store-sections/agent";
-import { CODE_PART_PROP, chromeCodeNode, isTopBarRow } from "@workspace/store-sections/config";
+import { CODE_PART_PROP, chromeCodeNode, isCodePart, isTopBarRow } from "@workspace/store-sections/config";
 
 /** Saved blocks one store may keep. */
 export const MAX_SAVED_BLOCKS = 100;
@@ -186,10 +186,30 @@ export function chromeWithCode(part: ChromePartKey, current: SectionInstance | n
   return part === "header" ? withTopBars(next, topBars(current)) : next;
 }
 
-/** The original header or footer, keeping the options and the rows above the header as they are now. */
+/** Whether both draw the same code, whatever the settings filled into it. */
+export function sameChromeCode(a: SectionInstance | null, b: SectionInstance | null): boolean {
+  const [one, other] = [chromeCodeNode(a)?.props, chromeCodeNode(b)?.props];
+  return Boolean(one && other) && ["source", "css", "schema"].every((key) => stableJson(one![key]) === stableJson(other![key]));
+}
+
+/**
+ * Whether the header or footer is still the store's original: a Drag & Drop
+ * one, or a Liquid theme's own, which is code too (`placeChrome`). `saved`: the
+ * original kept so far; `template`: the part of the store's theme.
+ */
+export function isOriginalChrome(current: SectionInstance | null, saved: SectionInstance | null, template: SectionInstance | null): boolean {
+  if (!chromeCodeNode(current)) return true;
+  return saved ? sameChromeCode(current, saved) : chromeCodeNode(template) !== null;
+}
+
+/**
+ * The original header or footer, keeping the options and the rows above the
+ * header as they are now. A Liquid theme's own part keeps its mark: without it
+ * the store would draw a second logo and menu around it.
+ */
 export function chromeFromOriginal(part: ChromePartKey, current: SectionInstance, original: SectionInstance): SectionInstance {
-  const { [CODE_PART_PROP]: _own, ...props } = original.sectionId === current.sectionId ? current.props : original.props;
-  const next = { ...original, props };
+  const { [CODE_PART_PROP]: _own, ...options } = original.sectionId === current.sectionId ? current.props : original.props;
+  const next = { ...original, props: isCodePart(original) ? { ...options, [CODE_PART_PROP]: true } : options };
   return part === "header" ? withTopBars(next, topBars(current)) : next;
 }
 

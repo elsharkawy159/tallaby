@@ -124,6 +124,18 @@ describe("header and footer", () => {
     expect(back.componentTree![0]!.children.map((c) => c.id)).toEqual(["bar"]);
   });
 
+  it("goes back to a Liquid theme's own header and footer, still drawn alone (its design is code too)", () => {
+    const liquid = CODE_TEMPLATES.map((t) => t.config()).filter((config) => isCodePart(config.header) && isCodePart(config.footer));
+    expect(liquid.length).toBeGreaterThan(0);
+    for (const config of liquid) {
+      for (const part of ["header", "footer"] as const) {
+        const back = chromeFromOriginal(part, chromeWithCode(part, config[part]!, code(), ids()), config[part]!);
+        expect(back).toEqual(config[part]);
+        expect(isCodePart(back)).toBe(true);
+      }
+    }
+  });
+
   it.each(templates.map((t) => [t.key, t] as const))("%s: a code header draws nothing around it, a code footer still shows the platform credit", (_key, template) => {
     const config = template.config();
     const opts = { translated: true, hasLogo: true, locale: "en", appInstall: true };

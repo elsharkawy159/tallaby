@@ -62,6 +62,8 @@ export type ChromeInitial = {
   defaultLocale: SiteLocale;
   /** UI Blocks and the Code Editor are on. */
   codeEditor: boolean;
+  /** Which parts are the seller's own code; a Liquid theme's own header and footer are code too, but not theirs. */
+  ownCode: Record<ChromePart, boolean>;
   store: StoreProfile;
   fontClassName: string;
 };
@@ -114,6 +116,7 @@ export function ChromeWorkspace({ storeId, part, initial, pages, readOnly }: { s
   const dirty = changed("header") || changed("footer") || incomplete;
   const current = draft[part];
   const code = isCodePart(current);
+  const ownCode = code && initial.ownCode[part];
   const translated = initial.locales.length > 1;
   const hasLogo = Boolean(logoUrl);
   const errorText = (error: string) => te(`errors.${error as EditorErrorKey}` as "errors.generic");
@@ -205,11 +208,11 @@ export function ChromeWorkspace({ storeId, part, initial, pages, readOnly }: { s
         <div className="sui-rise flex min-w-0 flex-col gap-3.5 max-[1080px]:order-2">
           <SellerCard className="flex flex-col gap-3 p-4">
             <div>
-              <h2 className="text-(length:--s-fs-sub) font-bold text-(--s-ink)">{t(code ? `code.${part}` : `start.${part}`)}</h2>
-              <p className="text-pretty text-xs text-(--s-subtle)">{t(code ? "code.body" : "start.body")}</p>
+              <h2 className="text-(length:--s-fs-sub) font-bold text-(--s-ink)">{t(ownCode ? `code.${part}` : `start.${part}`)}</h2>
+              <p className="text-pretty text-xs text-(--s-subtle)">{t(ownCode ? "code.body" : "start.body")}</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <SellerButton variant={code ? "outline" : "solid"} size="sm" disabled={disabled} onClick={() => setDialog("designs")}>
+              <SellerButton variant={ownCode ? "outline" : "solid"} size="sm" disabled={disabled} onClick={() => setDialog("designs")}>
                 <LayoutTemplate aria-hidden />
                 {t("designs.open")}
               </SellerButton>
@@ -222,10 +225,12 @@ export function ChromeWorkspace({ storeId, part, initial, pages, readOnly }: { s
                       {t("code.fields")}
                     </SellerButton>
                   )}
-                  <SellerButton variant="outline" size="sm" disabled={disabled} onClick={() => setDialog("restore")}>
-                    <RotateCcw aria-hidden />
-                    {t("code.restore")}
-                  </SellerButton>
+                  {ownCode && (
+                    <SellerButton variant="outline" size="sm" disabled={disabled} onClick={() => setDialog("restore")}>
+                      <RotateCcw aria-hidden />
+                      {t("code.restore")}
+                    </SellerButton>
+                  )}
                 </>
               )}
               {!code && current && JSON.stringify(asTheme(current).props) !== JSON.stringify(parts[part]?.props) && (

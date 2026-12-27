@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getStoreForEditor, getStoreSiteStatus, listStoreRevisions } from "@workspace/lib/store-sites/server";
+import { ownChromeCode } from "@workspace/lib/store-sites/blocks/server";
 import { storePreviewSecret } from "@workspace/lib/store-sites/preview";
 import { storeHostname, storeUrl } from "@workspace/lib/storefront";
 import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
@@ -65,6 +66,8 @@ export async function loadHeaderFooterScreen(store: StoreRow): Promise<{ pages: 
     codeBlocksEnabled(),
   ]);
   if (!editor) notFound();
+  // After the editor's read, which gives a new store its draft.
+  const ownCode = await ownChromeCode(store.sellerId, store.id);
   const section = (value: unknown): SectionInstance | null => {
     const parsed = sectionInstanceSchema.safeParse(value);
     return parsed.success ? (parsed.data as SectionInstance) : null;
@@ -86,6 +89,7 @@ export async function loadHeaderFooterScreen(store: StoreRow): Promise<{ pages: 
       locales,
       defaultLocale: editor.store.defaultLocale === "en" ? "en" : "ar",
       codeEditor,
+      ownCode,
     },
   };
 }

@@ -56,10 +56,12 @@ import {
   codeSection,
   fallbackCard,
   findCodeCard,
+  isOriginalChrome,
   jsonBytes,
   productLists,
   replaceCards,
   restoreCards,
+  sameChromeCode,
   type CardOriginals,
   type ChromePartKey,
   type CodeProps,
@@ -319,6 +321,24 @@ export async function getStoreParts(sellerId: string, storeId: string, q: Querya
   };
 }
 
+/**
+ * Whether the draft header and footer are the seller's own code. False for a
+ * Liquid theme's own part: it is code too, but there is no original to go back to.
+ */
+export async function ownChromeCode(sellerId: string, storeId: string, q: Queryable = db): Promise<Record<ChromePartKey, boolean>> {
+  const [store] = await q
+    .select({ header: stores.sharedHeader, footer: stores.sharedFooter, templateKey: stores.templateKey })
+    .from(stores)
+    .where(and(eq(stores.id, storeId), eq(stores.sellerId, sellerId)));
+  const own = async (part: ChromePartKey) => {
+    const current = asInstance(store?.[part]);
+    if (!store || !chromeCodeNode(current)) return false;
+    return !isOriginalChrome(current, asInstance(await readOriginal(q, storeId, `original_${part}`)), codeTemplateConfig(store.templateKey)?.[part] ?? null);
+  };
+  const [header, footer] = await Promise.all([own("header"), own("footer")]);
+  return { header, footer };
+}
+
 /** Publish counts the header and footer toward every page's code limit; a draft save doesn't. */
 function checkPageCode(header: SectionInstance | null, footer: SectionInstance | null, pages: readonly { content: PageContent }[]): void {
   const shared = codeBytes([header, footer]);
@@ -326,8 +346,21 @@ function checkPageCode(header: SectionInstance | null, footer: SectionInstance |
 }
 
 /**
+ * Keeps the header or footer that `next` takes the place of for "Back to
+ * original", unless that was the seller's own code already or only its settings
+ * changed. The caller holds the store row lock.
+ */
+async function keepOriginal(tx: Tx, sellerId: string, store: { id: string; templateKey: string }, part: ChromePartKey, current: SectionInstance | null, next: SectionInstance | null): Promise<void> {
+  if (!chromeCodeNode(next) || sameChromeCode(current, next)) return;
+  const type = `original_${part}` as const;
+  if (isOriginalChrome(current, asInstance(await readOriginal(tx, store.id, type)), codeTemplateConfig(store.templateKey)?.[part] ?? null)) {
+    await writeOriginal(tx, sellerId, store.id, type, current);
+  }
+}
+
+/**
  * Puts the seller's code in place of the header or footer, keeping what it
- * replaced for "Back to original" unless that was code already.
+ * replaced for "Back to original" (`keepOriginal`).
  * `code_too_large`: some page would go over `MAX_PAGE_CODE_BYTES` with it.
  * `converted`: the code is the part's own design (`chromeWithCode`).
  */
@@ -349,7 +382,7 @@ export async function replaceChromeWithCode(
       const next = chromeWithCode(part, current[part], codeProps, makeId, converted);
       const saved = orThrow(await saveStoreChrome(sellerId, storeId, part, next, clientVersion, options, tx));
       checkPageCode(part === "header" ? next : current.header, part === "footer" ? next : current.footer, await draftPages(tx, storeId));
-      if (!chromeCodeNode(current[part])) await writeOriginal(tx, sellerId, storeId, `original_${part}`, current[part]);
+      await keepOriginal(tx, sellerId, store, part, current[part], next);
       return saved;
     });
     return { success: true, data };
@@ -672,8 +705,18 @@ async function saveChange(
     return saved.success ? { success: true, data: { versions: { designVersion: saved.data.version } } } : saved;
   }
   if (change.type === "chrome") {
-    const saved = await saveStoreChrome(sellerId, storeId, change.part, change.instance, clientVersion, options, q);
-    return saved.success ? { success: true, data: { versions: { chromeVersion: saved.data.version } } } : saved;
+    const { part, instance } = change;
+    try {
+      const { version } = await q.transaction(async (tx) => {
+        const store = await lockStore(tx, sellerId, storeId);
+        const saved = orThrow(await saveStoreChrome(sellerId, storeId, part, instance, clientVersion, options, tx));
+        await keepOriginal(tx, sellerId, store, part, asInstance(part === "header" ? store.sharedHeader : store.sharedFooter), instance);
+        return saved;
+      });
+      return { success: true, data: { versions: { chromeVersion: version } } };
+    } catch (error) {
+      return failure(error);
+    }
   }
   const saved = await saveStorePageDraft(sellerId, storeId, change.pageId, change.content, clientVersion, options, q);
   return saved.success ? { success: true, data: { versions: { pages: { [change.pageId]: saved.data.draftVersion } } } } : saved;

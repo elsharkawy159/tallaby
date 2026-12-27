@@ -4,10 +4,10 @@ import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import * as DB_SCHEMA from "@workspace/db/schema";
 import { MAX_PAGE_CODE_BYTES, type PageContent, type SectionInstance } from "@workspace/store-sections";
-import { chromeCodeNode } from "@workspace/store-sections/config";
+import { chromeCodeNode, isCodePart } from "@workspace/store-sections/config";
 import { contentOverrideKeys, storeSectionRegistry } from "@workspace/store-sections/render";
 import { createIsolationWorld, type IsolationWorld } from "../stores/isolation.fixtures";
-import { productLists } from "./blocks.lib";
+import { blockKind, productLists } from "./blocks.lib";
 import {
   addSiteSection,
   deleteSiteSection,
@@ -16,6 +16,7 @@ import {
   listSavedBlocks,
   loadSiteFiles,
   moveSiteSection,
+  ownChromeCode,
   removeSavedBlock,
   renameSavedBlock,
   replaceChromeWithCode,
@@ -23,6 +24,7 @@ import {
   restoreChrome,
   restoreProductCard,
   saveBlock,
+  saveCodeValues,
   saveSiteFile,
   setSectionHidden,
   updateProductCard,
@@ -41,6 +43,9 @@ const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const OPTIONS = { allowedSections: storeSectionRegistry.allowedSections(), overrideKeys: contentOverrideKeys(storeSectionRegistry) };
 const CARD = { source: "<article>{{ product.title }}</article>", css: "article { padding: 8px }" };
 const HEADER = { source: "<nav>{{ shop.name }}</nav>" };
+/** A theme with a Drag & Drop header, footer and product cards; a Liquid theme has them as code. */
+const THEME = "tallaby-classic";
+const LIQUID_THEME = "kasr";
 
 describe.skipIf(!TEST_DATABASE_URL)("code blocks (integration)", { timeout: 120_000 }, () => {
   const client = postgres(TEST_DATABASE_URL ?? "postgres://unused", { prepare: false, max: 4 });
@@ -57,7 +62,7 @@ describe.skipIf(!TEST_DATABASE_URL)("code blocks (integration)", { timeout: 120_
   }, 120_000);
   // Every test starts from the template's own header, footer and cards.
   beforeEach(async () => {
-    expect((await applyStoreTemplate(seller, store, "kasr", seller, OPTIONS, db)).success).toBe(true);
+    expect((await applyStoreTemplate(seller, store, THEME, seller, OPTIONS, db)).success).toBe(true);
   }, 120_000);
   afterAll(async () => {
     await w?.cleanup();
@@ -66,6 +71,8 @@ describe.skipIf(!TEST_DATABASE_URL)("code blocks (integration)", { timeout: 120_
 
   const editor = async () => (await getStoreForEditor(seller, store, db))!;
   const home = async () => (await editor()).pages.find((p) => p.isHome)!;
+  /** A Drag & Drop section of the home page; the theme's others are Liquid. */
+  const treeSection = async () => ((await home()).draftContent as PageContent).sections.find((section) => blockKind(section) === "tree")!;
   const rows = (type: string) => db.select().from(s.savedBlocks).where(and(eq(s.savedBlocks.storeId, store), eq(s.savedBlocks.blockType, type)));
   const listsOf = async () => (await editor()).pages.flatMap((p) => productLists(p.draftContent as PageContent));
   const ok = <T,>(result: { success: true; data: T } | { success: false; error: string }): T => {
@@ -74,7 +81,7 @@ describe.skipIf(!TEST_DATABASE_URL)("code blocks (integration)", { timeout: 120_
   };
 
   it("saves, lists, updates, renames and removes blocks, for the seller's own store only", async () => {
-    const instance = ((await home()).draftContent as PageContent).sections[0]!;
+    const instance = await treeSection();
     const block = ok(await saveBlock(seller, store, { name: " هيرو ", instance }, OPTIONS, db));
     expect(block).toMatchObject({ name: "هيرو", kind: "tree", instance: { id: instance.id } });
     expect(await listSavedBlocks(seller, store, db)).toEqual([block]);
@@ -126,6 +133,45 @@ describe.skipIf(!TEST_DATABASE_URL)("code blocks (integration)", { timeout: 120_
     ok(await restoreChrome(seller, store, part, second.version, OPTIONS, db));
     expect((await editor()).store[key]).toEqual(before[key]);
     expect((await getStoreParts(seller, store, db))![part].state).toBe("original");
+  });
+
+  it.each(["header", "footer"] as const)("keeps a Liquid theme's own %s with the seller's settings, and goes back to it", async (part) => {
+    const key = part === "header" ? "sharedHeader" : "sharedFooter";
+    ok(await applyStoreTemplate(seller, store, LIQUID_THEME, seller, OPTIONS, db));
+    const chrome = async () => (await editor()).store[key] as SectionInstance;
+    const version = async () => (await editor()).store.chromeVersion;
+    // The seller fills in the theme's settings: still the theme's own part, so nothing is kept yet.
+    const fill = async (text: string) => {
+      const props = chromeCodeNode(await chrome())!.props as { settings: Record<string, unknown>; blocks: unknown[] };
+      const [id] = Object.entries(props.settings).find(([, value]) => typeof (value as { ar?: unknown } | null)?.ar === "string")!;
+      ok(await saveCodeValues(seller, store, part, { settings: { ...props.settings, [id]: { ar: text, en: text } }, blocks: props.blocks } as never, await version(), OPTIONS, db));
+      return chrome();
+    };
+    const own = async () => (await ownChromeCode(seller, store, db))[part];
+    const first = await fill("One");
+    expect(JSON.stringify(first)).toContain("One");
+    expect(await own()).toBe(false);
+    expect(await rows(`original_${part}`)).toEqual([]);
+
+    // Pasted code, twice: the theme's part is kept, never the seller's first code.
+    ok(await replaceChromeWithCode(seller, store, part, HEADER, await version(), OPTIONS, db));
+    ok(await replaceChromeWithCode(seller, store, part, { source: "<nav>2</nav>" }, await version(), OPTIONS, db));
+    expect(await own()).toBe(true);
+    expect(await ownChromeCode(w.b.sellerId, store, db)).toEqual({ header: false, footer: false });
+    ok(await restoreChrome(seller, store, part, await version(), OPTIONS, db));
+    expect(await chrome()).toEqual(first);
+    expect(isCodePart(await chrome())).toBe(true);
+    expect(await own()).toBe(false);
+
+    // Changed in its own file, after more settings: those come back too.
+    const second = await fill("Two");
+    const { files, versions } = ok(await loadSiteFiles(seller, store, db));
+    const text = files.find((f) => f.id === part)!.text;
+    ok(await saveSiteFile(seller, store, part, `<!-- mine -->\n${text}`, fileVersion(part, versions)!, OPTIONS, db));
+    expect(chromeCodeNode(await chrome())!.props.source).toContain("<!-- mine -->");
+    ok(await saveSiteFile(seller, store, part, `<!-- mine 2 -->\n${text}`, await version(), OPTIONS, db));
+    ok(await restoreChrome(seller, store, part, await version(), OPTIONS, db));
+    expect(await chrome()).toEqual(second);
   });
 
   it("rolls everything back when the code is refused", async () => {
@@ -208,7 +254,10 @@ describe.skipIf(!TEST_DATABASE_URL)("code blocks (integration)", { timeout: 120_
     expect((await applyStoreTemplate(seller, store, "techhub", seller, OPTIONS, db)).success).toBe(true);
     expect(await rows("original_header")).toEqual([]);
     expect(await rows("original_card")).toEqual([]);
-    expect((await getStoreParts(seller, store, db))!.header.state).toBe("original");
+    // The new theme's own header, which is code too.
+    const next = (await getStoreParts(seller, store, db))!.header;
+    expect(next.state).toBe("code");
+    expect(next.code!.source).not.toBe(HEADER.source);
 
     expect((await undoStoreTemplate(seller, store, db)).success).toBe(true);
     const parts = (await getStoreParts(seller, store, db))!;
@@ -232,7 +281,7 @@ describe.skipIf(!TEST_DATABASE_URL)("code blocks (integration)", { timeout: 120_
 
   it("moves saved blocks and originals with the store's default language", async () => {
     const { store: before } = await editor();
-    const instance = ((await home()).draftContent as PageContent).sections[0]!;
+    const instance = await treeSection();
     const block = ok(await saveBlock(seller, store, { name: "Hero", instance }, OPTIONS, db));
     ok(await replaceChromeWithCode(seller, store, "header", HEADER, before.chromeVersion, OPTIONS, db));
     ok(await replaceProductCard(seller, store, CARD, null, OPTIONS, db));
@@ -295,7 +344,7 @@ describe.skipIf(!TEST_DATABASE_URL)("code blocks (integration)", { timeout: 120_
     ok(await replaceProductCard(seller, store, CARD, null, OPTIONS, db));
     let { files, versions } = ok(await loadSiteFiles(seller, store, db));
     const id = pageFileId(page.id, added.sectionId);
-    expect(files.filter((f) => f.kind === "liquid").map((f) => f.path)).toEqual(["parts/header.liquid", "parts/product-card.liquid", "pages/home/offer.liquid"]);
+    expect(files.filter((f) => f.kind === "liquid").map((f) => f.path)).toEqual(expect.arrayContaining(["parts/header.liquid", "parts/product-card.liquid", "pages/home/offer.liquid"]));
 
     const edit = (fileId: string, from: string, to: string) => saveSiteFile(seller, store, fileId, files.find((f) => f.id === fileId)!.text.replace(from, to), fileVersion(fileId, versions)!, OPTIONS, db);
     ok(await edit(id, "<p>", '<p class="big">'));
