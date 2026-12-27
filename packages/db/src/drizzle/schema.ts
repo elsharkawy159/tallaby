@@ -3444,7 +3444,7 @@ export const storeAppInstalls = pgTable("store_app_installs", {
 	index("store_app_installs_renewal_idx").using("btree", table.currentPeriodEnd).where(sql`uninstalled_at IS NULL AND pricing_model = 'monthly'`),
 	index("store_app_installs_grace_idx").using("btree", table.graceUntil).where(sql`uninstalled_at IS NULL AND grace_until IS NOT NULL`),
 	check("store_app_installs_pricing_model_check", sql`pricing_model IN ('free', 'one_time', 'monthly', 'per_order', 'usage')`),
-	check("store_app_installs_usage_unit_check", sql`usage_unit IS NULL OR usage_unit IN ('action', 'minute', 'hour', 'day')`),
+	check("store_app_installs_usage_unit_check", sql`usage_unit IS NULL OR usage_unit IN ('action', 'message', 'minute', 'hour', 'day')`),
 	check("store_app_installs_uninstall_reason_check", sql`uninstall_reason IS NULL OR uninstall_reason IN ('seller', 'payment_failed', 'retired')`),
 	check("store_app_installs_price_check", sql`(pricing_model = 'free' AND price_usd_cents = 0) OR (pricing_model <> 'free' AND price_usd_cents > 0)`),
 	check("store_app_installs_price_piastres_check", sql`price_piastres IS NULL OR (pricing_model = 'free' AND price_piastres = 0) OR (pricing_model <> 'free' AND price_piastres > 0)`),
@@ -4511,6 +4511,80 @@ export const storeWinbackSends = pgTable("store_winback_sends", {
 ]);
 
 /**
+ * What a seller chose for a paid cart reminder app (0221, ROADMAP.md F-158),
+ * per store and channel. No row = the defaults. Server-only (RLS on, no policies).
+ */
+export const storeCartReminderSettings = pgTable("store_cart_reminder_settings", {
+	storeId: uuid("store_id").notNull(),
+	/** 'whatsapp' | 'email' */
+	channel: text().notNull(),
+	sellerId: uuid("seller_id").notNull(),
+	/** 1 | 2 | 3 | 6 | 12 | 24: before the first reminder and between reminders. */
+	delayHours: integer("delay_hours").default(3).notNull(),
+	maxPerCart: integer("max_per_cart").default(1).notNull(),
+	/** Messages per Cairo day. */
+	dailyLimit: integer("daily_limit").default(20).notNull(),
+	/** Messages since the app was first used; null = no overall limit. */
+	totalLimit: integer("total_limit"),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.storeId, table.channel], name: "store_cart_reminder_settings_pkey" }),
+	index("store_cart_reminder_settings_seller_idx").using("btree", table.sellerId),
+	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "store_cart_reminder_settings_store_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.sellerId], foreignColumns: [sellers.id], name: "store_cart_reminder_settings_seller_id_fkey" }).onDelete("cascade"),
+	check("store_cart_reminder_settings_channel_check", sql`channel IN ('whatsapp', 'email')`),
+	check("store_cart_reminder_settings_delay_check", sql`delay_hours IN (1, 2, 3, 6, 12, 24)`),
+	check("store_cart_reminder_settings_max_per_cart_check", sql`max_per_cart BETWEEN 1 AND 3`),
+	check("store_cart_reminder_settings_daily_limit_check", sql`daily_limit BETWEEN 1 AND 500`),
+	check("store_cart_reminder_settings_total_limit_check", sql`total_limit IS NULL OR total_limit BETWEEN 1 AND 100000`),
+]);
+
+/**
+ * Cart reminders (0221, F-158): one row per lead, channel and attempt. A row
+ * outlives its lead, because the limits and results count it. WhatsApp state is
+ * the `whatsapp_messages` row; an email row keeps its own. Server-only (RLS on, no policies).
+ */
+export const storeCartReminderSends = pgTable("store_cart_reminder_sends", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	storeId: uuid("store_id").notNull(),
+	sellerId: uuid("seller_id").notNull(),
+	/** 'whatsapp' | 'email' */
+	channel: text().notNull(),
+	/** Null once the lead is deleted (30 days). */
+	leadId: uuid("lead_id"),
+	attempt: integer().notNull(),
+	/** The phone in international digits, or the lower-cased email. */
+	recipient: text().notNull(),
+	/** 'ar' | 'en' */
+	locale: text().default('ar').notNull(),
+	/** WhatsApp only. */
+	messageId: uuid("message_id"),
+	/** Email only: 'pending' | 'sent' | 'failed' | 'skipped' */
+	status: text(),
+	/** Email only. */
+	unsubscribeToken: text("unsubscribe_token"),
+	sentAt: timestamp("sent_at", { withTimezone: true, mode: 'string' }),
+	/** The order that closed the lead after this reminder. */
+	orderId: uuid("order_id"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("store_cart_reminder_sends_attempt_key").on(table.leadId, table.channel, table.attempt),
+	index("store_cart_reminder_sends_store_created_idx").using("btree", table.storeId, table.channel, table.createdAt.desc()),
+	index("store_cart_reminder_sends_recipient_idx").using("btree", table.storeId, table.channel, table.recipient, table.createdAt.desc()),
+	uniqueIndex("store_cart_reminder_sends_token_key").using("btree", table.unsubscribeToken).where(sql`unsubscribe_token IS NOT NULL`),
+	uniqueIndex("store_cart_reminder_sends_message_key").using("btree", table.messageId).where(sql`message_id IS NOT NULL`),
+	index("store_cart_reminder_sends_order_idx").using("btree", table.orderId).where(sql`order_id IS NOT NULL`),
+	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "store_cart_reminder_sends_store_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.sellerId], foreignColumns: [sellers.id], name: "store_cart_reminder_sends_seller_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.leadId], foreignColumns: [storeCheckoutLeads.id], name: "store_cart_reminder_sends_lead_id_fkey" }).onDelete("set null"),
+	foreignKey({ columns: [table.messageId], foreignColumns: [whatsappMessages.id], name: "store_cart_reminder_sends_message_id_fkey" }).onDelete("set null"),
+	foreignKey({ columns: [table.orderId], foreignColumns: [orders.id], name: "store_cart_reminder_sends_order_id_fkey" }).onDelete("set null"),
+	check("store_cart_reminder_sends_attempt_check", sql`attempt BETWEEN 1 AND 3`),
+	check("store_cart_reminder_sends_locale_check", sql`locale IN ('ar', 'en')`),
+	check("store_cart_reminder_sends_channel_check", sql`(channel = 'whatsapp' AND recipient ~ '^[1-9][0-9]{7,14}$' AND status IS NULL AND unsubscribe_token IS NULL) OR (channel = 'email' AND message_id IS NULL AND char_length(recipient) BETWEEN 3 AND 254 AND recipient = lower(recipient) AND position('@' IN recipient) > 1 AND status IS NOT NULL AND status IN ('pending', 'sent', 'failed', 'skipped') AND unsubscribe_token IS NOT NULL AND char_length(unsubscribe_token) >= 32)`),
+]);
+
+/**
  * AI assistant apps that may ask for MCP access (0133, ROADMAP.md F-29b).
  * `client_id` is a DCR random id, a Client ID Metadata Document URL (cimd,
  * cached copy) or the built-in personal-token client (pat). Server-only.
@@ -5243,6 +5317,8 @@ export const whatsappContacts = pgTable("whatsapp_contacts", {
 	lastStoreId: uuid("last_store_id"),
 	/** Opens the 24 h service window. */
 	lastInboundAt: timestamp("last_inbound_at", { withTimezone: true, mode: 'string' }),
+	/** STOP sent to the reminder number (0221): no cart reminders; order messages go on. */
+	marketingOptedOutAt: timestamp("marketing_opted_out_at", { withTimezone: true, mode: 'string' }),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
@@ -5313,9 +5389,9 @@ export const whatsappMessages = pgTable("whatsapp_messages", {
 	foreignKey({ columns: [table.sellerId], foreignColumns: [sellers.id], name: "whatsapp_messages_seller_id_fkey" }).onDelete("cascade"),
 	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "whatsapp_messages_store_id_fkey" }).onDelete("cascade"),
 	foreignKey({ columns: [table.orderId], foreignColumns: [orders.id], name: "whatsapp_messages_order_id_fkey" }).onDelete("cascade"),
-	// 0205: the seller event (F-138) names its seller and no order.
-	check("whatsapp_messages_event_check", sql`event IN ('order_placed', 'order_confirmed', 'order_shipped', 'order_out_for_delivery', 'order_delivered', 'order_cancelled', 'reply', 'seller_store_offline')`),
-	check("whatsapp_messages_order_event_check", sql`event = 'reply' OR (event = 'seller_store_offline' AND seller_id IS NOT NULL AND order_id IS NULL) OR (seller_id IS NOT NULL AND store_id IS NOT NULL AND order_id IS NOT NULL)`),
+	// 0205: the seller event (F-138) names its seller and no order. 0221: a cart reminder (F-158) names its seller and store and no order.
+	check("whatsapp_messages_event_check", sql`event IN ('order_placed', 'order_confirmed', 'order_shipped', 'order_out_for_delivery', 'order_delivered', 'order_cancelled', 'reply', 'seller_store_offline', 'cart_reminder')`),
+	check("whatsapp_messages_order_event_check", sql`event = 'reply' OR (event = 'seller_store_offline' AND seller_id IS NOT NULL AND order_id IS NULL) OR (event = 'cart_reminder' AND seller_id IS NOT NULL AND store_id IS NOT NULL AND order_id IS NULL) OR (event <> 'cart_reminder' AND seller_id IS NOT NULL AND store_id IS NOT NULL AND order_id IS NOT NULL)`),
 	check("whatsapp_messages_dedupe_key_check", sql`char_length(dedupe_key) BETWEEN 1 AND 200`),
 	check("whatsapp_messages_to_phone_check", sql`to_phone ~ '^[1-9][0-9]{7,14}$'`),
 	check("whatsapp_messages_locale_check", sql`locale IN ('ar', 'en')`),
