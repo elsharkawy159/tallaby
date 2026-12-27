@@ -169,6 +169,15 @@ describe("generateStructured", () => {
     expect(logs.at(-1)).toMatchObject({ status: "error" })
   })
 
+  it("logs the tokens, the cost and the reason of an answer cut off at the limit: the provider bills it", async () => {
+    process.env.AI_MODEL_FALLBACKS = ""
+    const cutOff = { ...result('{"title":"a red m'), finishReason: { unified: "length" as const, raw: "MAX_TOKENS" } }
+    await expect(generateStructured({ ...base, tier: "fast", model: () => new MockLanguageModelV4({ doGenerate: async () => cutOff }) })).rejects.toThrow()
+    expect(logs).toMatchObject([
+      { status: "error", errorCode: "NoObjectGeneratedError_length", inputTokens: 2000, cachedInputTokens: 1000, outputTokens: 300, costMicroUsd: 725 },
+    ])
+  })
+
   it("retries once on the smart tier when it is a different model", async () => {
     process.env.AI_MODEL_SMART = "gemini-3.8-flash"
     process.env.AI_MODEL_FALLBACKS = ""

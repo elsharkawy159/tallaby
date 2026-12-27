@@ -1,4 +1,4 @@
-import { APICallError, generateText, Output, RetryError, streamText, type LanguageModel } from "ai"
+import { APICallError, generateText, NoObjectGeneratedError, Output, RetryError, streamText, type LanguageModel } from "ai"
 import { cacheRedisConfigured } from "@workspace/redis"
 import { z } from "zod"
 import { modelCallSettings, type MediaResolution, type ThinkingLevel } from "./call-settings"
@@ -95,7 +95,9 @@ const errorCode = (error: unknown) => {
   const root = rootError(error)
   const name = root instanceof Error ? root.name : "unknown"
   const status = APICallError.isInstance(root) && root.statusCode ? `_${root.statusCode}` : ""
-  return `${name.replace(/^AI_/, "")}${status}`.slice(0, 60) || "unknown"
+  // "length": the answer was cut off at `maxOutputTokens`, so the limit is too low for this input.
+  const cutOff = NoObjectGeneratedError.isInstance(root) && root.finishReason === "length" ? "_length" : ""
+  return `${name.replace(/^AI_/, "")}${status}${cutOff}`.slice(0, 60) || "unknown"
 }
 
 export type AiErrorKind = "busy" | "timeout" | "failed"
@@ -206,18 +208,24 @@ async function callOnce<TSchema extends z.ZodType>(
       looseHaikuSchemas.add(options.schema)
       return callOnce(modelId, options, timeoutMs, stream)
     }
-    // A stopped stream was still billed by the provider: log an estimate so the
-    // spend cap and margins count it. Nothing was sent when it was stopped first.
+    // A stopped stream, and an answer that isn't the object asked for, were still
+    // billed by the provider: log them so the spend caps and margins count them.
+    // The usage of a stopped stream is an estimate. Nothing was sent when it was stopped first.
     const stopped = Boolean(signal?.aborted && stream && requestSent)
-    const estimate = stopped ? estimateStoppedUsage(options, partialLength(lastPartial)) : undefined
+    const root = rootError(error)
+    const billed = stopped
+      ? estimateStoppedUsage(options, partialLength(lastPartial))
+      : NoObjectGeneratedError.isInstance(root) && root.usage
+        ? readUsage(root.usage)
+        : undefined
     await logAiUsage({
       sellerId: options.sellerId,
       feature: options.feature,
       refId: options.refId ?? null,
       model: modelId,
       status: "error",
-      ...estimate,
-      ...(estimate && { costMicroUsd: costMicroUsd(modelId, estimate) }),
+      ...billed,
+      ...(billed && { costMicroUsd: costMicroUsd(modelId, billed) }),
       latencyMs: Date.now() - started,
       errorCode: signal?.aborted ? "AbortError" : errorCode(error),
     })
