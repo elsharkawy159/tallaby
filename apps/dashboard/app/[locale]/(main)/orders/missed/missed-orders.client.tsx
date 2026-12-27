@@ -204,13 +204,13 @@ function LeadCard({ lead, money, showStore }: { lead: CheckoutLeadRow; money?: M
           {lead.emailSentAt && (
             <Tag tone="info">
               <Mail aria-hidden />
-              {t("emailSent", { time: formatRelativeTime(lead.emailSentAt, locale) })}
+              <span suppressHydrationWarning>{t("emailSent", { time: formatRelativeTime(lead.emailSentAt, locale) })}</span>
             </Tag>
           )}
           {lead.contactedAt && (
             <Tag tone="success">
               <Check aria-hidden />
-              {t("contacted", { time: formatRelativeTime(lead.contactedAt, locale) })}
+              <span suppressHydrationWarning>{t("contacted", { time: formatRelativeTime(lead.contactedAt, locale) })}</span>
             </Tag>
           )}
         </div>

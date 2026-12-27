@@ -235,7 +235,7 @@ export function SubscribersView({ storeId, status, query, page, pageSize, result
               <div className="min-w-0 flex-[1_1_140px] text-xs text-(--s-muted) max-[720px]:ps-[52px]">
                 {s.formName}
                 {s.signups > 1 && <span className="ms-1">({t("signups", { count: s.signups })})</span>}
-                <time dateTime={s.lastAt} title={formatDateTime(s.lastAt, locale)} className="block text-(--s-subtle)">
+                <time dateTime={s.lastAt} title={formatDateTime(s.lastAt, locale)} className="block text-(--s-subtle)" suppressHydrationWarning>
                   {formatRelativeTime(s.lastAt, locale)}
                 </time>
               </div>

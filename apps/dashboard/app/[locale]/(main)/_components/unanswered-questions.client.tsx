@@ -69,7 +69,14 @@ export function UnansweredQuestionsClient({ questions, storeId }: { questions: H
               <b className="block text-(length:--s-fs-md) font-bold leading-relaxed text-(--s-text)">{q.question}</b>
               <small className="text-xs text-(--s-subtle)">
                 {q.productTitle}
-                {q.createdAt && <> · {formatRelativeTime(q.createdAt, locale, now)}</>}
+                {q.createdAt && (
+                  <>
+                    {" · "}
+                    <time dateTime={q.createdAt} suppressHydrationWarning>
+                      {formatRelativeTime(q.createdAt, locale, now)}
+                    </time>
+                  </>
+                )}
               </small>
               {open && (
                 <form
