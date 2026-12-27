@@ -7,7 +7,7 @@
  * one draws nothing. Logical CSS, no script. No React here.
  */
 import {
-  ARROW, ARROW_CSS, BASE_CSS, bi, buy, BUY_SETTINGS, categoriesSetting, GUTTER, linkSetting, mix, MO, moWords, PAD, photo, photoSetting, picture, PLUS,
+  ARROW, ARROW_CSS, BASE_CSS, bi, buy, BUY_SETTINGS, categoriesSetting, GUTTER, linkSetting, markedBrand, mix, MO, moWords, PAD, photo, photoSetting, picture, PLUS,
   productsSetting, RAIL, T, tr,
 } from "../_flagship";
 import type { KitSection } from "../kit/compose";
@@ -531,14 +531,15 @@ export function signHeader(): KitSection {
   const base = headerBand();
   return {
     ...base,
+    markup: markedBrand(base.markup),
     css: `${base.css}
 .hb.hb--paper { --hb-bg: #fff; }
 .hb .hb__note { color: ${SUN}; font-size: 15px; }
 .hb .hb__shell::after { content: ""; display: block; block-size: 12px; background: linear-gradient(${BRAND} 0 6px, ${SUN} 0); }
 .hb .hb__brand { position: relative; gap: 10px; justify-self: start; }
-.hb .hb__brand::before { content: ""; flex: none; inline-size: clamp(42px, 3.6vw, 52px); aspect-ratio: 1; border-radius: 10px; background: ${SUN}; }
-.hb .hb__brand::after { content: ""; position: absolute; inset-inline-start: clamp(6px, 0.5vw, 7px); inline-size: clamp(30px, 2.6vw, 38px); aspect-ratio: 1; background: ${INK}; clip-path: polygon(98% 50%, 90% 57%, 62% 57%, 40% 92%, 30% 92%, 42% 57%, 20% 57%, 12% 68%, 4% 68%, 10% 50%, 4% 32%, 12% 32%, 20% 43%, 42% 43%, 30% 8%, 40% 8%, 62% 43%, 90% 43%); transform: rotate(-32deg); }
-.hb[dir="rtl"] .hb__brand::after { transform: scaleX(-1) rotate(-32deg); }
+.hb .hb__brand--mark::before { content: ""; flex: none; inline-size: clamp(42px, 3.6vw, 52px); aspect-ratio: 1; border-radius: 10px; background: ${SUN}; }
+.hb .hb__brand--mark::after { content: ""; position: absolute; inset-inline-start: clamp(6px, 0.5vw, 7px); inline-size: clamp(30px, 2.6vw, 38px); aspect-ratio: 1; background: ${INK}; clip-path: polygon(98% 50%, 90% 57%, 62% 57%, 40% 92%, 30% 92%, 42% 57%, 20% 57%, 12% 68%, 4% 68%, 10% 50%, 4% 32%, 12% 32%, 20% 43%, 42% 43%, 30% 8%, 40% 8%, 62% 43%, 90% 43%); transform: rotate(-32deg); }
+.hb[dir="rtl"] .hb__brand--mark::after { transform: scaleX(-1) rotate(-32deg); }
 .hb .hb__name { font-size: clamp(28px, 2.7vw, 42px); }
 .hb .hb__icon, .hb summary, .hb .hb__link { border-radius: 10px; }
 .hb .hb__link:hover { background: ${SUN}; }

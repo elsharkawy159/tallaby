@@ -8,7 +8,7 @@
  * No React here.
  */
 import {
-  BASE_CSS, bi, buy, BUY_SETTINGS, categoriesSetting, GUTTER, linkSetting, MO, moWords, PAD, photo, photoSetting, picture, PLUS,
+  BASE_CSS, bi, buy, BUY_SETTINGS, categoriesSetting, GUTTER, linkSetting, markedBrand, MO, moWords, PAD, photo, photoSetting, picture, PLUS,
   productsSetting, RAIL, T, tr,
 } from "../_flagship";
 import type { KitSection } from "../kit/compose";
@@ -548,12 +548,13 @@ export function stripeHeader(): KitSection {
   const base = headerBand();
   return {
     ...base,
+    markup: markedBrand(base.markup),
     css: `${base.css}
 .hb .hb__note { background: ${GREEN}; color: ${ON_GREEN}; }
 .hb .hb__shell { padding-block-end: 13px; }
 .hb .hb__shell::after { content: ""; position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 13px; background: linear-gradient(180deg, ${GREEN} 0 5px, ${PAPER} 0 7px, ${COPPER} 0 11px, ${INK} 0); }
 .hb .hb__brand { gap: 10px; justify-self: start; }
-.hb .hb__brand::before { content: ""; flex: none; inline-size: 44px; aspect-ratio: 1; border: 4px solid ${INK}; border-radius: 50%; background: linear-gradient(115deg, transparent 32%, ${GREEN} 0 43%, transparent 0 46%, ${INK} 0 54%, transparent 0 57%, ${COPPER} 0 68%, transparent 0), #fff; }
+.hb .hb__brand--mark::before { content: ""; flex: none; inline-size: 44px; aspect-ratio: 1; border: 4px solid ${INK}; border-radius: 50%; background: linear-gradient(115deg, transparent 32%, ${GREEN} 0 43%, transparent 0 46%, ${INK} 0 54%, transparent 0 57%, ${COPPER} 0 68%, transparent 0), #fff; }
 .hb .hb__name { font-size: clamp(33px, 3vw, 48px); font-weight: 400; line-height: 1.2; }
 .hb .hb__link, .hb .hb__icon, .hb summary { border-radius: 12px; }
 .hb .hb__link { font-size: 17px; }

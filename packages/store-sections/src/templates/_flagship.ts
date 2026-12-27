@@ -36,6 +36,14 @@ export const GUTTER = `max(${PAD}, calc((100% - var(--sf-max-width)) / 2 + ${PAD
 /** A colour mixed into a base (transparent by default). */
 export const mix = (color: string, percent: number, base = "transparent") => `color-mix(in srgb, ${color} ${percent}%, ${base})`;
 
+/**
+ * A header's markup whose brand link carries `hb__brand--mark` only while the
+ * store has no logo of its own. A theme's drawn emblem goes on that class
+ * (`.hb .hb__brand--mark::before`): on `.hb__brand` it would stay beside the
+ * store's logo, and `:has()` cannot hide it (the scoper drops it).
+ */
+export const markedBrand = (markup: string): string => markup.replace('class="hb__brand', 'class="hb__brand{% unless shop.logo %} hb__brand--mark{% endunless %}');
+
 // ── Schema ──────────────────────────────────────────────────────────────────
 
 export const photoSetting = (id: string, ar: string, en: string) => ({ id, type: "image_picker", label: bi(ar, en) });

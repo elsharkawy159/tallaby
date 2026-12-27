@@ -127,6 +127,21 @@ describe.each(FLAGSHIP_THEMES.map((entry) => [entry.theme.key, entry] as const))
     for (const [img] of code.source.matchAll(/<img\b[^>]*>/g)) expect(img).toMatch(/ sizes="/);
   });
 
+  it("loses none of the header's and the footer's CSS", () => {
+    for (const section of [site.header!, site.footer!]) expect(drawCode(codeOf(section).props as never, storeContext("en", "bare")).cssIssues, section.id).toEqual([]);
+  });
+
+  it("shows a store's own logo without the theme's drawn emblem beside it", () => {
+    // Drawn on every brand link, an emblem stays beside the logo: `markedBrand()` gives it a class of its own. A surface behind the logo may stay.
+    const drawn = [...settingsOf(site.header!).css.matchAll(/__brand(?![\w-])[^{},]*::(?:before|after)[^{]*\{[^}]*\}/g)].map(([rule]) => rule);
+    expect(drawn.filter((rule) => !rule.includes("z-index: -1"))).toEqual([]);
+    const ctx = storeContext("ar", "bare");
+    ctx.store.logoUrl = "https://cdn.example.com/logo.png";
+    const html = renderCodeHtml(codeOf(site.header!), ctx);
+    expect(html).toContain("logo.png");
+    expect(html).not.toMatch(/__brand--mark/);
+  });
+
   describe.each(["ar", "en"] as const)("in %s", (locale) => {
     it("draws the full demo store: one h1, every category, add-to-cart on every card, no Liquid error", () => {
       const html = draw(theme, [site.header!, ...own, site.footer!], theme.demo, locale).join("");

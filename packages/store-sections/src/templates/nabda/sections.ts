@@ -7,7 +7,7 @@
  * nothing. Logical CSS, no script. No React here.
  */
 import {
-  ARROW, ARROW_CSS, BASE_CSS, bi, buy, BUY_SETTINGS, categoriesSetting, CUTOUT, linkSetting, marqueeCss, mix, MO, moWords, PAD, photo, photoSetting, picture, PLUS,
+  ARROW, ARROW_CSS, BASE_CSS, bi, buy, BUY_SETTINGS, categoriesSetting, CUTOUT, linkSetting, markedBrand, marqueeCss, mix, MO, moWords, PAD, photo, photoSetting, picture, PLUS,
   productsSetting, RAIL, T, tr,
 } from "../_flagship";
 import type { KitSection } from "../kit/compose";
@@ -567,13 +567,14 @@ export function streakHeader(): KitSection {
   const base = headerBand();
   return {
     ...base,
+    markup: markedBrand(base.markup),
     css: `${base.css}
 .hb { --lean: -9deg; --flip: 1; }
 .hb[dir="rtl"] { --lean: 9deg; --flip: -1; }
 .hb .hb__note { background: ${MINT}; color: ${INK}; }
 .hb .hb__shell { border-block-end: 4px solid ${INK}; }
 .hb .hb__brand { gap: 10px; justify-self: start; }
-.hb .hb__brand::before { content: ""; flex: none; inline-size: clamp(34px, 3.4vw, 54px); block-size: 24px; background: ${STREAKS(BRAND, INK, BRAND)}; transform: scaleX(var(--flip)) skewX(-30deg); }
+.hb .hb__brand--mark::before { content: ""; flex: none; inline-size: clamp(34px, 3.4vw, 54px); block-size: 24px; background: ${STREAKS(BRAND, INK, BRAND)}; transform: scaleX(var(--flip)) skewX(-30deg); }
 .hb .hb__name { font-size: clamp(30px, 3vw, 46px); font-weight: 900; line-height: 1.1; transform: skewX(var(--lean)); }
 .hb[dir="ltr"] .hb__name { font-size: clamp(25px, 2.3vw, 36px); }
 .hb .hb__icon, .hb summary, .hb .hb__link { border-radius: 4px; }

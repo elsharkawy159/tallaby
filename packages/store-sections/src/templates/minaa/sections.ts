@@ -9,7 +9,7 @@
  * own; an empty one draws nothing. Logical CSS, no script. No React here.
  */
 import {
-  ARROW, ARROW_CSS, BASE_CSS, bi, buy, BUY_SETTINGS, categoriesSetting, CUTOUT, GUTTER, linkSetting, mix, MO, moWords, PAD, photo, photoSetting,
+  ARROW, ARROW_CSS, BASE_CSS, bi, buy, BUY_SETTINGS, categoriesSetting, CUTOUT, GUTTER, linkSetting, markedBrand, mix, MO, moWords, PAD, photo, photoSetting,
   picture, PLUS, productsSetting, RAIL, T, tr,
 } from "../_flagship";
 import type { KitSection } from "../kit/compose";
@@ -586,14 +586,13 @@ export function girderHeader(): KitSection {
   const brace = (corner: string) => `linear-gradient(to ${corner}, transparent calc(50% - 1.5px), ${INK} 0 calc(50% + 1.5px), transparent 0) 0 6px / 24px 17px repeat-x`;
   return {
     ...base,
-    markup: base.markup.replace('class="hb__brand"', 'class="hb__brand{% assign brand = s.logo_text | default: shop.name %}{% if brand.size > 14 %} hb__brand--l{% endif %}"'),
+    markup: markedBrand(base.markup.replace('class="hb__brand"', 'class="hb__brand{% assign brand = s.logo_text | default: shop.name %}{% if brand.size > 14 %} hb__brand--l{% endif %}"')),
     css: `${base.css}
 .hb .hb__note { font-size: 15px; }
 .hb .hb__shell { padding-block-end: 29px; background: linear-gradient(${TEAL} calc(100% - 29px), ${FOG} 0); }
 .hb .hb__shell::after { content: ""; position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 29px; background: linear-gradient(${ORANGE}, ${ORANGE}) 0 0 / 100% 7px no-repeat, linear-gradient(${ORANGE}, ${ORANGE}) 0 22px / 100% 7px no-repeat, repeating-linear-gradient(90deg, ${INK} 0 3px, transparent 0 24px) 0 0 / 100% 100%, ${brace("top right")}, ${brace("top left")}; }
 .hb .hb__brand { gap: clamp(8px, 1vw, 12px); }
-.hb .hb__brand::before { content: ""; flex: none; inline-size: clamp(38px, 3.6vw, 50px); block-size: clamp(28px, 2.5vw, 34px); background: linear-gradient(${INK}, ${INK}) 0 0 / 100% 5px no-repeat, linear-gradient(${INK}, ${INK}) 0 100% / 100% 5px no-repeat, linear-gradient(${INK}, ${INK}) 0 0 / 5px 100% no-repeat, linear-gradient(${INK}, ${INK}) 100% 0 / 5px 100% no-repeat, repeating-linear-gradient(90deg, ${ORANGE} 0 6px, ${mix(ORANGE, 72, "#000")} 0 9px); }
-.hb .hb__brand:has(.hb__logo)::before { content: none; }
+.hb .hb__brand--mark::before { content: ""; flex: none; inline-size: clamp(38px, 3.6vw, 50px); block-size: clamp(28px, 2.5vw, 34px); background: linear-gradient(${INK}, ${INK}) 0 0 / 100% 5px no-repeat, linear-gradient(${INK}, ${INK}) 0 100% / 100% 5px no-repeat, linear-gradient(${INK}, ${INK}) 0 0 / 5px 100% no-repeat, linear-gradient(${INK}, ${INK}) 100% 0 / 5px 100% no-repeat, repeating-linear-gradient(90deg, ${ORANGE} 0 6px, ${mix(ORANGE, 72, "#000")} 0 9px); }
 .hb .hb__name { font-size: clamp(26px, 2.6vw, 42px); font-weight: 900; }
 .hb .hb__brand--l .hb__name { font-size: clamp(17px, 1.7vw, 28px); overflow-wrap: break-word; }
 @media (max-width: 699px) { .hb .hb__brand--l::before { content: none; } }

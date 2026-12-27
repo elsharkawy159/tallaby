@@ -9,7 +9,7 @@
  * here.
  */
 import {
-  ARROW, ARROW_CSS, BASE_CSS as KIT_CSS, bi, buy, BUY_SETTINGS, categoriesSetting, CUTOUT, GUTTER, linkSetting, mix, MO, moWords, PAD, photo, photoSetting, picture, PLUS,
+  ARROW, ARROW_CSS, BASE_CSS as KIT_CSS, bi, buy, BUY_SETTINGS, categoriesSetting, CUTOUT, GUTTER, linkSetting, markedBrand, mix, MO, moWords, PAD, photo, photoSetting, picture, PLUS,
   productsSetting, RAIL, T, tr,
 } from "../_flagship";
 import type { KitSection } from "../kit/compose";
@@ -555,14 +555,15 @@ export function duskHeader(): KitSection {
   const base = headerBand();
   return {
     ...base,
+    markup: markedBrand(base.markup),
     css: `${base.css}
 .hb.hb--shelf { --hb-bg: ${LILAC}; }
 .hb .hb__note { color: ${FIRE}; font-size: 15px; }
 .hb .hb__brand { gap: 10px; }
-.hb .hb__brand::before { content: ""; flex: none; inline-size: clamp(38px, 3.2vw, 50px); aspect-ratio: 1.3; background: ${BRAND}; clip-path: polygon(50% 0, 100% 100%, 62% 100%, 50% 42%, 38% 100%, 0 100%); }
+.hb .hb__brand--mark::before { content: ""; flex: none; inline-size: clamp(38px, 3.2vw, 50px); aspect-ratio: 1.3; background: ${BRAND}; clip-path: polygon(50% 0, 100% 100%, 62% 100%, 50% 42%, 38% 100%, 0 100%); }
 .hb .hb__name { font-size: clamp(28px, 2.8vw, 44px); }
 .hb .hb__cart { background: ${INK}; color: ${FIRE}; }
-@media (max-width: 599px) { .hb[dir="ltr"] .hb__name { font-size: 22px; } .hb[dir="ltr"] .hb__brand { gap: 6px; } .hb[dir="ltr"] .hb__brand::before { inline-size: 30px; } }`,
+@media (max-width: 599px) { .hb[dir="ltr"] .hb__name { font-size: 22px; } .hb[dir="ltr"] .hb__brand { gap: 6px; } .hb[dir="ltr"] .hb__brand--mark::before { inline-size: 30px; } }`,
   };
 }
 

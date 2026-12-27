@@ -8,7 +8,7 @@
  * draws nothing. Logical CSS, no script. No React here.
  */
 import {
-  BASE_CSS, bi, buy, BUY_SETTINGS, categoriesSetting, GUTTER, linkSetting, mix, MO, moWords, PAD, photo, photoSetting, picture, PLUS,
+  BASE_CSS, bi, buy, BUY_SETTINGS, categoriesSetting, GUTTER, linkSetting, markedBrand, mix, MO, moWords, PAD, photo, photoSetting, picture, PLUS,
   productsSetting, RAIL, T, tr,
 } from "../_flagship";
 import type { KitSection } from "../kit/compose";
@@ -550,14 +550,15 @@ export function enamelHeader(): KitSection {
   const base = headerBand();
   return {
     ...base,
+    markup: markedBrand(base.markup),
     css: `${base.css}
 .hb { background: ${SUN}; padding-block-end: 1px; }
 .hb .hb__note { background: ${BRAND}; color: #fff; font-size: 15px; }
 .hb.hb--float .hb__shell { margin: 10px clamp(8px, 2vw, 28px) 4px; border-radius: 24px; box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.7), 0 0 0 4px #fdfefc, 0 0 0 6px #8d9993, 0 9px 12px rgb(27 43 32 / 0.3); }
 .hb.hb--float .hb__bar { min-block-size: 62px; }
 .hb .hb__brand { gap: 11px; justify-self: start; }
-.hb .hb__brand::before { content: ""; flex: none; inline-size: 44px; aspect-ratio: 1; border-radius: 50%; background: linear-gradient(${BRAND}, ${BRAND}) 50% 21% / 5px 13px no-repeat, radial-gradient(closest-side, #fff 64%, transparent 66%), repeating-conic-gradient(from -5deg, ${INK} 0 10deg, transparent 0 30deg); transition: rotate 0.5s cubic-bezier(0.3, 1.4, 0.5, 1); }
-.hb .hb__brand:hover::before { rotate: 90deg; }
+.hb .hb__brand--mark::before { content: ""; flex: none; inline-size: 44px; aspect-ratio: 1; border-radius: 50%; background: linear-gradient(${BRAND}, ${BRAND}) 50% 21% / 5px 13px no-repeat, radial-gradient(closest-side, #fff 64%, transparent 66%), repeating-conic-gradient(from -5deg, ${INK} 0 10deg, transparent 0 30deg); transition: rotate 0.5s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.hb .hb__brand--mark:hover::before { rotate: 90deg; }
 .hb .hb__name { color: ${BRAND}; font-size: clamp(30px, 2.9vw, 46px); line-height: 1.2; ${BADGE(SHELF, "#fff")} }
 .hb .hb__link, .hb .hb__icon, .hb summary { border-radius: 14px; }
 .hb .hb__cart { background: ${INK}; color: #fff; }

@@ -44,9 +44,9 @@ templates/<key>/
   demo.ts       demo store, copy (CONTENT), OWN copy and pictures of the bespoke settings
 ```
 
-- Shared plumbing is `templates/_flagship.ts`: `flagshipParts`, `flagshipDemo`, `PAGE_BINDS`, `ORDER_QUESTIONS`, `productsSetting`, `categoriesSetting`, `BUY_SETTINGS`, `buy`, `price`, `photo`, `picture`, `marqueeCss`, `edge`, `CUTOUT`, `RAIL`, `PAD`, `GUTTER`. Never add a layout there: a shared layout is how themes became alike.
-- Header and footer: `headerBand()` and `footerBand()` (`kit/sections`), set by `tone`, `shape`, `logo_place`, `edge`, `nav`, `cats`. Pick a set no other flagship theme uses; draw your own when the place needs it.
-- Class prefixes are two letters and unique inside the theme. Logical properties only (`inline-size`, `inset-inline-start`), no `width:`, `left:`, `text-transform`, `letter-spacing`. Every `<img>` has `sizes`. No `@container`, `:has()` or script. A section is at most 64 KB, its CSS 32 KB.
+- Shared plumbing is `templates/_flagship.ts`: `flagshipParts`, `flagshipDemo`, `PAGE_BINDS`, `ORDER_QUESTIONS`, `productsSetting`, `categoriesSetting`, `BUY_SETTINGS`, `buy`, `price`, `photo`, `picture`, `markedBrand`, `marqueeCss`, `edge`, `CUTOUT`, `RAIL`, `PAD`, `GUTTER`. Never add a layout there: a shared layout is how themes became alike.
+- Header and footer: `headerBand()` and `footerBand()` (`kit/sections`), set by `tone`, `shape`, `logo_place`, `edge`, `nav`, `cats`. Pick a set no other flagship theme uses; draw your own when the place needs it. An emblem drawn beside the store's name goes on `.hb .hb__brand--mark::before`, with the markup through `markedBrand()`: a store with its own logo must not show it.
+- Class prefixes are two letters and unique inside the theme. Logical properties only (`inline-size`, `inset-inline-start`), no `width:`, `left:`, `text-transform`, `letter-spacing`. Every `<img>` has `sizes`. No `@container`, `:has()` (the store drops the whole rule) or script. A section is at most 64 KB, its CSS 32 KB.
 - Colours come from tokens: `--sf-brand` (primary), `--sf-brand-ink`, `--sf-ink`, `--sf-paper`, `--sf-shelf` (secondary), `--sf-sun` (accent), `--sf-muted`. A seller who changes a colour changes the theme.
 - The section whose list follows the seller's journey is placed as `products` and has `items` and `link`. Others keep their own list.
 - Text in markup must be a setting, or `tr(ar, en)` for a label that is true for every store.

@@ -10,7 +10,7 @@
  * React here.
  */
 import {
-  ARROW, ARROW_CSS, BASE_CSS, bi, buy, BUY_SETTINGS, categoriesSetting, CUTOUT, GUTTER, linkSetting, mix, MO, moWords, PAD, photo, photoSetting,
+  ARROW, ARROW_CSS, BASE_CSS, bi, buy, BUY_SETTINGS, categoriesSetting, CUTOUT, GUTTER, linkSetting, markedBrand, mix, MO, moWords, PAD, photo, photoSetting,
   picture, PLUS, productsSetting, T, tr,
 } from "../_flagship";
 import type { KitSection } from "../kit/compose";
@@ -611,13 +611,13 @@ export function pipeHeader(): KitSection {
   const base = headerBand();
   return {
     ...base,
+    markup: markedBrand(base.markup),
     css: `${base.css}
 .hb .hb__note { background: ${SOIL}; color: ${PAPER}; font-size: 15px; }
 .hb .hb__shell { padding-block-end: 21px; }
 .hb .hb__shell::after { content: ""; position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 21px; background: ${PIPE_FILL} 0 0 / 100% 11px no-repeat, linear-gradient(90deg, transparent 58px, ${PIPE} 0 74px, transparent 0) 0 9px / 132px 8px repeat-x, linear-gradient(90deg, transparent 63px, ${PIPE} 0 69px, transparent 0) 0 17px / 132px 4px repeat-x; }
 .hb .hb__brand { gap: 10px; }
-.hb .hb__brand::before { content: ""; flex: none; inline-size: 42px; aspect-ratio: 1; border-radius: 50%; background: repeating-radial-gradient(circle at 12% 120%, ${SOIL} 0 5px, ${SPROUT} 0 8px); box-shadow: inset 0 0 0 3px ${SOIL}; }
-.hb .hb__brand:has(.hb__logo)::before { content: none; }
+.hb .hb__brand--mark::before { content: ""; flex: none; inline-size: 42px; aspect-ratio: 1; border-radius: 50%; background: repeating-radial-gradient(circle at 12% 120%, ${SOIL} 0 5px, ${SPROUT} 0 8px); box-shadow: inset 0 0 0 3px ${SOIL}; }
 .hb .hb__name { color: ${SOIL}; font-size: clamp(30px, 2.9vw, 46px); font-weight: 900; line-height: 1.2; }
 .hb .hb__cart { background: ${SOIL}; color: #fff; }
 .hb .hb__mcat { font-size: 23px; font-weight: 900; }
