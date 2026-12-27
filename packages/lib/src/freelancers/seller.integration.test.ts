@@ -149,6 +149,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("freelancers for sellers (databa
       expect(await contactFreelancer(seller.id, { freelancerId: me, serviceId: service, channel: "telegram", message: "" })).toEqual({ success: false, error: "not_found" });
     });
 
+    it("still opens WhatsApp when the contact can't be recorded", async () => {
+      const me = await newFreelancer();
+      const service = await liveService(me);
+      const unknownSeller = randomUUID();
+      expect(await contactFreelancer(unknownSeller, { freelancerId: me, serviceId: service, channel: "whatsapp", message: "" })).toEqual({ success: true, url: "https://wa.me/201012345678" });
+      expect(await eventsOf(me)).toEqual([]);
+    });
+
     it("refuses a service of another freelancer", async () => {
       const service = await liveService(await newFreelancer());
       expect(await contactFreelancer(seller.id, { freelancerId: await newFreelancer(), serviceId: service, channel: "whatsapp", message: "" })).toEqual({ success: false, error: "not_found" });

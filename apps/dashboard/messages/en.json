@@ -9724,6 +9724,122 @@
       }
     }
   },
+  "freelancers": {
+    "metaTitle": "Freelancers",
+    "title": "Freelancers",
+    "description": "People who can help with your store. Pick a service and message them on WhatsApp.",
+    "join": "Work as a freelancer",
+    "back": "All services",
+    "search": "Search for a service or name",
+    "categoriesLabel": "Categories",
+    "allCategories": "All",
+    "sort": {
+      "label": "Order",
+      "top": "Top rated",
+      "new": "Newest"
+    },
+    "loadMore": "Show more",
+    "clearFilters": "Show all services",
+    "picture": "Picture {number}",
+    "notice": {
+      "busy": "You contacted a lot of people this hour. Try again in a bit.",
+      "gone": "This service is no longer available. Pick another one."
+    },
+    "empty": {
+      "title": "No services yet",
+      "body": "Come back in a bit."
+    },
+    "emptyFiltered": {
+      "title": "No results",
+      "body": "Try another word or category."
+    },
+    "categories": {
+      "media_buying": "Paid ads",
+      "marketing": "Marketing",
+      "landing_pages": "Landing pages",
+      "store_setup": "Store setup",
+      "development": "Development",
+      "design": "Design",
+      "product_photos": "Product photos",
+      "video": "Video editing",
+      "ugc": "UGC",
+      "page_moderation": "Page moderation and replies",
+      "business_advice": "Business advice",
+      "accounting": "Accounting"
+    },
+    "card": {
+      "new": "New",
+      "from": "From {price}",
+      "askPrice": "Ask for the price",
+      "ratings": "{count, plural, =0 {No ratings} one {# rating} other {# ratings}}"
+    },
+    "service": {
+      "about": "About the service",
+      "similar": "Similar services"
+    },
+    "profile": {
+      "open": "View profile",
+      "since": "Member since {date}",
+      "noRatings": "No ratings yet",
+      "skills": "Skills",
+      "services": "Services",
+      "works": "Earlier work",
+      "openWork": "Open the link"
+    },
+    "contact": {
+      "title": "Contact",
+      "whatsapp": "Message on WhatsApp",
+      "phone": "Call",
+      "telegram": "Telegram",
+      "email": "Email",
+      "note": "Tallaby isn't part of your deal. Check their earlier work before you pay.",
+      "serviceMessage": "Hi {name}, I saw your service \"{title}\" on Tallaby and I'd like to know more.",
+      "profileMessage": "Hi {name}, I saw your profile on Tallaby and I'd like to know more."
+    },
+    "rate": {
+      "heading": "Ratings",
+      "none": "No ratings yet.",
+      "closedStore": "Closed store",
+      "button": "Rate this service",
+      "change": "Change your rating",
+      "title": "Rate this service",
+      "description": "Other sellers see it with your store's name.",
+      "stars": "Number of stars",
+      "star": "{count, plural, one {# star} other {# stars}}",
+      "store": "As the store",
+      "comment": "Comment (optional)",
+      "commentPlaceholder": "How did it go?",
+      "save": "Save rating",
+      "delete": "Delete rating",
+      "cancel": "Cancel",
+      "contactFirst": "Message them on WhatsApp first, then you can rate.",
+      "publishFirst": "Publish your store first, then you can rate.",
+      "hidden": "The Tallaby team hid your rating."
+    },
+    "report": {
+      "button": "Report",
+      "title": "Report {name}",
+      "description": "Tell us what happened. The Tallaby team will review it.",
+      "reason": "What happened?",
+      "cancel": "Cancel",
+      "submit": "Send report"
+    },
+    "messages": {
+      "ratingSaved": "Your rating is saved. Thank you.",
+      "ratingDeleted": "Your rating is deleted.",
+      "reported": "Your report is sent. Thank you.",
+      "alreadyReported": "We already have your report and are reviewing it.",
+      "invalidInput": "Check what you wrote, then try again.",
+      "notFound": "This service is no longer available.",
+      "busy": "Too many tries. Try again in a bit.",
+      "ownService": "This is your own service, so you can't rate it.",
+      "contactFirst": "Message them on WhatsApp first, then you can rate.",
+      "publishFirst": "Publish your store first, then you can rate.",
+      "ratingHidden": "The Tallaby team hid your rating.",
+      "suspended": "Your account can't do this right now.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
   "earn": {
     "metaTitle": "Affiliate program",
     "title": "Affiliate program",
