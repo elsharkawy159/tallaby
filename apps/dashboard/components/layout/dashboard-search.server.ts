@@ -21,6 +21,8 @@ export interface DashboardSearchResults {
   products: { id: string; title: string; sku: string | null }[];
   /** `storeId`: the store the order was placed on (null for marketplace orders), so its link opens that store's orders. */
   orders: { id: string; orderNumber: string; productName: string; storeId: string | null }[];
+  /** The search didn't run, which isn't "no matches". */
+  failed?: boolean;
 }
 
 const EMPTY: DashboardSearchResults = { storeId: null, products: [], orders: [] };
@@ -124,6 +126,6 @@ export async function searchDashboard(
     };
   } catch (error) {
     console.error("Dashboard search failed:", error);
-    return EMPTY;
+    return { ...EMPTY, failed: true };
   }
 }

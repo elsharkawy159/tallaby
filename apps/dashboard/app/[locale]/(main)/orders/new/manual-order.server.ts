@@ -40,7 +40,8 @@ export type ManualProductOption = {
 
 const PRODUCT_LIMIT = 15;
 
-export async function searchManualOrderProducts(storeId: string, query: string): Promise<ManualProductOption[]> {
+/** Null: the search failed, which isn't "no products". */
+export async function searchManualOrderProducts(storeId: string, query: string): Promise<ManualProductOption[] | null> {
   try {
     const { seller, store } = await requireOrdersStoreAccess(String(storeId), "orders.manage");
     const [locale, catalogSplit] = await Promise.all([getLocale(), isSwitchOn("stores_catalog_split")]);
@@ -110,7 +111,7 @@ export async function searchManualOrderProducts(storeId: string, query: string):
     });
   } catch (error) {
     if (!isAccessError(error)) console.error("[manual-order] product search failed", (error as Error)?.name);
-    return [];
+    return null;
   }
 }
 

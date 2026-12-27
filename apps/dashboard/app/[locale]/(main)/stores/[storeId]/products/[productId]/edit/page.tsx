@@ -81,9 +81,9 @@ async function EditProductPageContent({
       loadProductCost(sellerId, store.id, productId, access.inStore),
     ]);
 
-  if (!productResult.success || !productResult.data) {
-    notFound();
-  }
+  // Only a product that isn't there is a 404. A failed read is the error page, with its Try again.
+  if (!productResult.success && productResult.error !== "Product not found") throw new Error("product_not_loaded");
+  if (!productResult.data) notFound();
 
   const product = productResult.data;
   // In Trash (0123, F-35): it is restored from there before it can be edited.

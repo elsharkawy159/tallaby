@@ -14,6 +14,7 @@ import { useWholeNumberInput } from "@/components/form/whole-number.client";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { EGYPT_GOVERNORATES, getGovernorateLabel } from "@workspace/lib/shipping";
 import { Field, FieldRow, IconButton, NativeSelect, OptionCard, OptionCards, SectionCard, SellerButton, SellerCard, TextArea, TextInput } from "@/components/seller-ui";
+import { runRequest, type LostRequest } from "@/lib/lost-request.lib";
 import { cn } from "@/lib/utils";
 import { storePageHref } from "@/lib/navigation/storeless-routes.lib";
 import {
@@ -415,17 +416,30 @@ function ProductSearch({
   onPick: (product: ManualProductOption, variant?: ManualProductOption["variants"][number]) => void;
 }) {
   const t = useTranslations("manualOrder");
+  const tHeader = useTranslations("header");
+  const tLost = useTranslations("common.lostRequest");
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
-  const [options, setOptions] = useState<ManualProductOption[]>([]);
+  /** Null until the first answer. */
+  const [options, setOptions] = useState<ManualProductOption[] | null>(null);
+  const [lost, setLost] = useState<LostRequest | null>(null);
   const debounced = useDebounced(query, 250);
 
   useEffect(() => {
     if (!open) return;
     let stale = false;
-    searchManualOrderProducts(storeId, debounced).then((rows) => {
-      if (!stale) setOptions(rows);
-    });
+    const show = (rows: ManualProductOption[], reason: LostRequest | null) => {
+      if (stale) return;
+      setOptions(rows);
+      setLost(reason);
+    };
+    void runRequest(
+      async () => {
+        const rows = await searchManualOrderProducts(storeId, debounced);
+        show(rows ?? [], rows ? null : "failed");
+      },
+      (reason) => show([], reason),
+    );
     return () => {
       stale = true;
     };
@@ -445,8 +459,10 @@ function ProductSearch({
       />
       {open && (
         <ul className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-[18px] border border-(--s-field) bg-(--s-surface) p-1 shadow-(--s-shadow-menu)">
-          {options.length === 0 && <li className="p-3 text-[13px] text-(--s-subtle)">{t("noProducts")}</li>}
-          {options.flatMap((product) =>
+          {!options?.length && (
+            <li className="p-3 text-[13px] text-(--s-subtle)">{lost ? tLost(lost) : options ? t("noProducts") : tHeader("searching")}</li>
+          )}
+          {options?.flatMap((product) =>
             (product.variants.length ? product.variants : [null]).map((variant) => {
               const stock = variant ? variant.stock : product.stock;
               const out = stock !== null && stock <= 0;

@@ -13,6 +13,7 @@ import {
   CommandList,
 } from "@workspace/ui/components/command";
 import { useSupportWhatsAppUrl } from "@/components/dashboard/support-chat-link.client";
+import { runRequest, type LostRequest } from "@/lib/lost-request.lib";
 import { storeProductsHref } from "@/lib/products/product-routes.lib";
 import { buildPalettePages, type PaletteFeatures, type PaletteLabel } from "./command-palette-pages.lib";
 import {
@@ -40,6 +41,7 @@ export function CommandPaletteBody({ open, onOpenChange, storeId, features }: Co
   const t = useTranslations("header");
   const tNav = useTranslations("nav");
   const tSettings = useTranslations("storeSettingsMenu");
+  const tLost = useTranslations("common.lostRequest");
   const label = (l: PaletteLabel) => (l.ns === "nav" ? tNav(l.key) : tSettings(l.key));
   const pages = useMemo(() => buildPalettePages({ storeId, features }), [storeId, features]);
   const router = useRouter();
@@ -47,23 +49,31 @@ export function CommandPaletteBody({ open, onOpenChange, storeId, features }: Co
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<DashboardSearchResults | null>(null);
   const [isSearching, setIsSearching] = useState(false);
+  const [lost, setLost] = useState<LostRequest | null>(null);
 
   useEffect(() => {
     const trimmed = query.trim();
-    if (trimmed.length < MIN_QUERY_LENGTH) {
-      setResults(null);
-      setIsSearching(false);
-      return;
-    }
-
     let cancelled = false;
-    setIsSearching(true);
-    const timer = setTimeout(async () => {
-      const next = await searchDashboard(trimmed);
+    const show = (next: DashboardSearchResults | null, reason: LostRequest | null) => {
       if (cancelled) return;
       setResults(next);
+      setLost(reason);
       setIsSearching(false);
-    }, SEARCH_DEBOUNCE_MS);
+    };
+    if (trimmed.length < MIN_QUERY_LENGTH) return show(null, null);
+
+    setIsSearching(true);
+    const timer = setTimeout(
+      () =>
+        void runRequest(
+          async () => {
+            const next = await searchDashboard(trimmed);
+            show(next, next.failed ? "failed" : null);
+          },
+          (reason) => show(null, reason),
+        ),
+      SEARCH_DEBOUNCE_MS,
+    );
 
     return () => {
       cancelled = true;
@@ -120,7 +130,7 @@ export function CommandPaletteBody({ open, onOpenChange, storeId, features }: Co
         placeholder={t("searchPlaceholder")}
       />
       <CommandList className="max-h-[min(420px,60vh)]">
-        {!isSearching && <CommandEmpty>{t("noResults")}</CommandEmpty>}
+        {!isSearching && !lost && <CommandEmpty>{t("noResults")}</CommandEmpty>}
 
         {/* Server results are already matched; forceMount skips cmdk's own filter. */}
         {hasQuery && isSearching && (
@@ -129,6 +139,8 @@ export function CommandPaletteBody({ open, onOpenChange, storeId, features }: Co
             {t("searching")}
           </div>
         )}
+
+        {!isSearching && lost && <p className="px-4 py-3 text-sm text-muted-foreground">{tLost(lost)}</p>}
 
         {hasQuery && !!results?.orders.length && (
           <CommandGroup heading={t("orders")} forceMount>

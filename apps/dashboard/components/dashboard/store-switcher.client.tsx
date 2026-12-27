@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { toast } from "sonner";
 import { ChevronsUpDown, ExternalLink, Plus, Store, Users } from "lucide-react";
 import type { StaffRole } from "@workspace/lib/staff";
 import { storeHostname } from "@workspace/lib/storefront";
@@ -102,6 +103,7 @@ export function StoreSwitcher({
 }) {
   const t = useTranslations("nav");
   const tRoles = useTranslations("staffRoles");
+  const tLost = useTranslations("common.lostRequest");
   const router = useRouter();
   const pathname = usePathname();
   const rtl = useLocale().startsWith("ar");
@@ -121,12 +123,18 @@ export function StoreSwitcher({
     setMobileOpen(false);
   };
 
+  /** The store was deleted, or no longer shared with this user, while the page was open. */
+  const notSwitched = () => {
+    toast.error(tLost("failed"));
+    router.refresh();
+  };
+
   const switchTo = (store: SwitcherStore) => {
     setOpen(false);
     if (store.id === selected.id) return;
     startTransition(async () => {
       const result = await selectStore(store.id);
-      if (!result.success) return;
+      if (!result.success) return notSwitched();
       const prefix = `/stores/${selected.id}`;
       if (current) {
         // From a shared store to one of the seller's own: its pages differ, so Home.
@@ -150,7 +158,8 @@ export function StoreSwitcher({
     if (store.id === selected.id) return;
     startTransition(async () => {
       const result = await selectStore(store.id);
-      if (result.success) router.push(staffLandingPath(store.id, store.role));
+      if (!result.success) return notSwitched();
+      router.push(staffLandingPath(store.id, store.role));
     });
   };
 

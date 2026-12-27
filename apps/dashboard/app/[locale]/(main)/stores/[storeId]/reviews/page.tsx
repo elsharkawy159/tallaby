@@ -25,6 +25,6 @@ export default function StoreReviewsPage({ params }: Props) {
 async function ReviewsContent({ params }: Props) {
   // A missing, deleted or foreign store is a 404 (rule 5), before any review is read.
   // Staff with products.manage may answer here too (F-09d); the page has no read-only mode.
-  const { store } = await loadStorePageAccessFor((await params).storeId, "products.manage");
-  return <VendorReviewsData storeId={store.id} />;
+  const { actor, store } = await loadStorePageAccessFor((await params).storeId, "products.manage");
+  return <VendorReviewsData storeId={store.id} showEmails={actor.permissions.includes("customers.view")} />;
 }
