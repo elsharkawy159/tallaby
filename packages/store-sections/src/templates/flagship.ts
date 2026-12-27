@@ -39,6 +39,7 @@ import { SHABAKA } from "./shabaka";
 import { SHARBAT } from "./sharbat";
 import { SHOALA } from "./shoala";
 import { SIKKA } from "./sikka";
+import { SOUF } from "./souf";
 import { SUKKAR } from "./sukkar";
 import { TAAQA } from "./taaqa";
 import type { TemplateDefinition } from "./types";
@@ -91,4 +92,5 @@ export const FLAGSHIP_THEMES: readonly FlagshipTheme[] = [
   { theme: FUNDOQ, niche: "hotel-restaurant-supplies", newNiche: { industry: "business", name: L("مستلزمات مطاعم وفنادق", "Restaurant and hotel supplies") } },
   { theme: DABDOUB, niche: "kidswear", replaces: "fashion-warm" },
   { theme: MASHRABIYA, niche: "modest-wear", replaces: "sitara" },
+  { theme: SOUF, niche: "crochet-embroidery", replaces: "tawla" },
 ];
