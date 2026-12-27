@@ -24,6 +24,7 @@ import { KHALLAT } from "./khallat";
 import { KHIZANA } from "./khizana";
 import { KURRASA } from "./kurrasa";
 import { LAMAA } from "./lamaa";
+import { MASHRABIYA } from "./mashrabiya";
 import { MAZAG } from "./mazag";
 import { MINAA } from "./minaa";
 import { MISK } from "./misk";
@@ -89,4 +90,5 @@ export const FLAGSHIP_THEMES: readonly FlagshipTheme[] = [
   { theme: MINAA, niche: "machinery-safety", newNiche: { industry: "business", name: L("معدات وسلامة مهنية", "Machinery and safety") } },
   { theme: FUNDOQ, niche: "hotel-restaurant-supplies", newNiche: { industry: "business", name: L("مستلزمات مطاعم وفنادق", "Restaurant and hotel supplies") } },
   { theme: DABDOUB, niche: "kidswear", replaces: "fashion-warm" },
+  { theme: MASHRABIYA, niche: "modest-wear", replaces: "sitara" },
 ];
