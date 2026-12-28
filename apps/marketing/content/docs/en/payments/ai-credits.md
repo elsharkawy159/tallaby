@@ -41,7 +41,7 @@ If an AI action fails, or gives back a result it made before, you get the credit
 | Your account | Credits a week |
 | --- | --- |
 | Before your first wallet top-up | 3 |
-| Free plan | 30 |
+| Starter plan | 30 |
 | Basic | 150 |
 | Pro | 500 |
 

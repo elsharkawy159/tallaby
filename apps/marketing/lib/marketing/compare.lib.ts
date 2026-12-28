@@ -120,7 +120,7 @@ export const COMPARE_GROUPS: readonly { id: string; icon: LucideIcon; rows: read
       { id: "domain", tallaby: "y" }, // PLANS.*.customDomain
       { id: "arabicAdmin", tallaby: "y" }, // dashboard default locale ar
       { id: "multiStore", tallaby: "y" }, // PLANS.*.maxStores: free 1, basic 5, pro 10
-      { id: "staff", tallaby: "n" }, // F-09 delayed (owner, 2026-11-04)
+      { id: "staff", tallaby: "y" }, // F-09, live 2026-12-18: PLANS.*.maxStaff
       { id: "export", tallaby: "y" }, // products, orders (F-04b) and customers (F-01d) to Excel
     ],
   },
@@ -142,8 +142,8 @@ export const COMPARE_GROUPS: readonly { id: string; icon: LucideIcon; rows: read
       { id: "egyptGateways", tallaby: "y" }, // seller's own Paymob / Kashier (F-39)
       { id: "transfer", tallaby: "y" }, // F-21p
       { id: "wallets", tallaby: "y" }, // payments/store-methods.ts: Vodafone Cash, e& Cash, WE Pay, Orange Cash, paid to the seller
-      { id: "fawry", tallaby: "n" }, // payments/store-methods.ts: fawry is "soon"
-      { id: "installments", tallaby: "n" },
+      { id: "fawry", tallaby: "y" }, // the seller's own EasyKash (F-98): cash at Fawry
+      { id: "installments", tallaby: "y" }, // the seller's own EasyKash (F-98)
     ],
   },
   {
@@ -163,7 +163,7 @@ export const COMPARE_GROUPS: readonly { id: string; icon: LucideIcon; rows: read
       { id: "abandoned", tallaby: "y" }, // F-03 missed orders
       { id: "email", tallaby: "y" }, // PLANS.*.emailsMonthly
       { id: "feeds", tallaby: "y" }, // F-11
-      { id: "landingPages", tallaby: "n" }, // F-08 delayed
+      { id: "landingPages", tallaby: "p" }, // F-132 landing templates; funnels (F-08) are not built
       { id: "apps", tallaby: "p" },
     ],
   },
@@ -174,10 +174,10 @@ export const COMPARE_GROUPS: readonly { id: string; icon: LucideIcon; rows: read
       { id: "aiProductCopy", tallaby: "y" }, // AI-1 autofill, every plan
       { id: "aiTranslate", tallaby: "p" }, // autofill writes Arabic and English at once; no translate button for existing copy
       { id: "aiImages", tallaby: "n" }, // photos are read as input, never generated or edited
-      { id: "aiAssistant", tallaby: "n" }, // no chat assistant inside the dashboard yet
+      { id: "aiAssistant", tallaby: "y" }, // F-135 Tallaby Mate (`mate_enabled`, on in production)
       { id: "mcp", tallaby: "y" }, // F-29 OAuth + /mcp product tools (Claude, ChatGPT)
       { id: "aiLimits", tallaby: "y" }, // aiCreditsMonthlyShown (120 / 600 / 2,000), stated on /pricing
-      { id: "aiStoreBuilder", tallaby: "n" }, // F-82 off (STORE_BUILDER_AI_ENABLED)
+      { id: "aiStoreBuilder", tallaby: "y" }, // F-82, on by default; the home page offers it too
     ],
   },
   {

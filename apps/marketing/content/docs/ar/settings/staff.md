@@ -2,7 +2,7 @@
 title: الفريق
 description: أضف أشخاصًا يساعدونك في إدارة متجرك على طلبي بالبريد الإلكتروني، واختر دور كل شخص، واحذفه متى شئت.
 order: 35
-updated: 2026-12-22
+updated: 2026-12-28
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/staff/staff.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/staff/staff.server.ts
@@ -44,7 +44,7 @@ sources:
 
 ## المقاعد
 
-- **Free:** شخصان.
+- **Starter المجانية:** شخصان.
 - **Basic:** 5 أشخاص.
 - **Pro:** 10 أشخاص.
 
@@ -66,5 +66,5 @@ sources:
 
 ## الخطوة التالية
 
-- [الباقة المجانية وBasic وPro](/payments/plans)
+- [باقات Starter المجانية وBasic وPro](/payments/plans)
 - [الإعدادات العامة](/settings/general)

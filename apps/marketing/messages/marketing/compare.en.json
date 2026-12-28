@@ -128,11 +128,11 @@
       },
       "monthly": {
         "label": "Monthly subscription",
-        "tallaby": "Pro at {pro} a month, with no order fee"
+        "tallaby": "Basic at {basic} or Pro at {pro} a month, with no order fee"
       },
       "orderFee": {
         "label": "Fee per order",
-        "tallaby": "{orderFee} per order on Starter, none on Pro"
+        "tallaby": "{orderFee} per order on Starter, none on Basic or Pro"
       },
       "salesShare": {
         "label": "Share of sales",
@@ -192,7 +192,7 @@
       },
       "egyptGateways": {
         "label": "Egyptian payment gateways",
-        "tallaby": "Your own Paymob or Kashier account, with the provider's own fees"
+        "tallaby": "Your own Paymob, Kashier or EasyKash account, with the provider's own fees"
       },
       "transfer": {
         "label": "InstaPay and transfers",
@@ -200,7 +200,7 @@
       },
       "installments": {
         "label": "Installments",
-        "tallaby": "Not available yet"
+        "tallaby": "Through your own EasyKash account"
       },
       "egyptCarriers": {
         "label": "Egyptian shipping companies",
@@ -220,7 +220,7 @@
       },
       "email": {
         "label": "Email campaigns",
-        "tallaby": "500 emails a month on Starter, 10,000 on Pro"
+        "tallaby": "500 emails a month on Starter, 3,000 on Basic, 10,000 on Pro"
       },
       "feeds": {
         "label": "Catalog product feed",
@@ -228,7 +228,7 @@
       },
       "landingPages": {
         "label": "Product landing pages and funnels",
-        "tallaby": "Not available yet. Each product has its own page"
+        "tallaby": "Ready templates for one-product stores, and a page for every product. No funnels yet"
       },
       "apps": {
         "label": "Third-party app store",
@@ -240,7 +240,7 @@
       },
       "aiStoreBuilder": {
         "label": "AI builds the whole store",
-        "tallaby": "Not available yet"
+        "tallaby": "Describe your store, and AI builds it from a template that suits it"
       },
       "support": {
         "label": "Support channels",
@@ -280,7 +280,7 @@
       },
       "staff": {
         "label": "Staff accounts",
-        "tallaby": "Not available yet"
+        "tallaby": "Add your team by email and choose what each person sees: 2 people on Starter, 5 on Basic, 10 on Pro"
       },
       "export": {
         "label": "Export your data",
@@ -292,7 +292,7 @@
       },
       "fawry": {
         "label": "Fawry",
-        "tallaby": "Not available yet"
+        "tallaby": "With your own EasyKash account, customers pay in cash at Fawry"
       },
       "bosta": {
         "label": "Bosta integration",
@@ -308,7 +308,7 @@
       },
       "aiAssistant": {
         "label": "AI assistant in the dashboard",
-        "tallaby": "Not available yet"
+        "tallaby": "Tallaby Mate answers your questions about the dashboard, in Arabic and English"
       },
       "mcp": {
         "label": "Connect AI assistants (MCP)",
@@ -435,7 +435,7 @@
         "AI writes product copy in Arabic and English"
       ],
       "cons": [
-        "No landing-page funnels or installments yet",
+        "No sales funnels yet",
         "Prices are in Egyptian pounds only for now",
         "A first wallet top-up is needed to keep your store online"
       ]
