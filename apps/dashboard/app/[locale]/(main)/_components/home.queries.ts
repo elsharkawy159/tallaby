@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { db, orderItems, products } from "@workspace/db";
 import { desc, eq, sql, type SQL } from "drizzle-orm";
+import { UNPAID_ONLINE } from "@workspace/lib/analytics/store-sales/server";
 import { productInStore } from "@workspace/lib/stores/scope/server";
 import { storeSetupFlagColumns, toStoreSetupFlags } from "@workspace/lib/sellers/store-setup/server";
 import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
@@ -207,11 +208,11 @@ export type SalesOverview = {
  * store id is a bound parameter.
  */
 function channelFilter(channel: HomeChannel) {
-  return sql`${channelOnly(channel)} ${NOT_TEST_ORDER}`;
+  return sql`${channelOnly(channel)} ${COUNTED_ORDER}`;
 }
 
-/** Test orders (0155, ROADMAP.md F-76) never count in the home figures. */
-const NOT_TEST_ORDER = sql`AND NOT EXISTS (SELECT 1 FROM orders t WHERE t.id = oi.order_id AND t.is_test)`;
+/** Test orders (0155, ROADMAP.md F-76) and online orders nobody paid never count in the home figures. */
+const COUNTED_ORDER = sql`AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.id = oi.order_id AND (o.is_test OR ${UNPAID_ONLINE}))`;
 
 function channelOnly(channel: HomeChannel) {
   if (channel === "all") return sql``;
@@ -307,7 +308,7 @@ export const getSalesOverview = cache(async (range: HomeRange, channel: HomeChan
  * How many orders came in during the range, for a seller whose orders are
  * locked (owner, 2026-11-16): the same count as the Orders KPI
  * (`getSalesOverview().orders`: distinct orders with a revenue line of this
- * seller in the range, test orders left out, channel respected), and nothing
+ * seller in the range, test and unpaid online orders left out, channel respected), and nothing
  * else. No amount, customer or order id leaves this query. Not cached across
  * requests (rule 8).
  */
@@ -526,6 +527,7 @@ export const getStoreFunnel = cache(async (range: HomeRange, channel: HomeChanne
       WHERE oi.seller_id = ${sellerId}
         AND o.store_id IN (${idList(storeIds)})
         AND NOT o.is_test
+        AND NOT ${UNPAID_ONLINE}
         AND oi.status NOT IN ${NON_REVENUE}
         AND coalesce(oi.is_refunded, false) = false
         AND oi.created_at >= ((b.start_local - make_interval(days => ${days}::int)) AT TIME ZONE 'Africa/Cairo')

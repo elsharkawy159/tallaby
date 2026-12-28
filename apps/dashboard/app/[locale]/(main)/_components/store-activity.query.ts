@@ -1,5 +1,6 @@
 import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
+import { UNPAID_ONLINE } from "@workspace/lib/analytics/store-sales/server";
 
 /**
  * Home › store activity: checkouts started, checkouts not completed and cross-sell offers taken on
@@ -61,7 +62,7 @@ export async function loadStoreActivity(
         JOIN orders o ON o.id = oi.order_id
         JOIN mine ON mine.id = o.store_id
        CROSS JOIN bounds b
-       WHERE oi.seller_id = ${sellerId} AND NOT o.is_test
+       WHERE oi.seller_id = ${sellerId} AND NOT o.is_test AND NOT ${UNPAID_ONLINE}
          AND oi.status NOT IN ('cancelled', 'refunded', 'returned')
          AND coalesce(oi.is_refunded, false) = false
          AND oi.created_at >= b.from_at AND oi.created_at < b.to_at

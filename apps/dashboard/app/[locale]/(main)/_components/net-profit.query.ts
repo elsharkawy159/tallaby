@@ -1,5 +1,6 @@
 import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
+import { UNPAID_ONLINE } from "@workspace/lib/analytics/store-sales/server";
 import type { HomeChannel } from "./home.shared";
 
 /**
@@ -37,6 +38,7 @@ export async function loadNetProfit(
         JOIN orders o ON o.id = oi.order_id
        WHERE oi.seller_id = ${sellerId}
          AND NOT o.is_test
+         AND NOT ${UNPAID_ONLINE}
          AND coalesce(o.currency, 'EGP') = ${currency}
          AND oi.status NOT IN ('cancelled', 'refunded', 'returned')
          AND coalesce(oi.is_refunded, false) = false

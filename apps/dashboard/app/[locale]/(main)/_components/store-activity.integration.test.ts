@@ -34,12 +34,13 @@ describe.skipIf(!TEST_DATABASE_URL)("store activity (integration)", { timeout: 1
 
   type Owner = { storeId?: string; owner?: string; product?: string };
 
-  async function order(at: string, over: Owner & { source?: string; test?: boolean; status?: string; crossSell?: boolean } = {}) {
+  async function order(at: string, over: Owner & { source?: string; test?: boolean; status?: string; crossSell?: boolean; unpaid?: boolean } = {}) {
     const { db, sql } = await load();
     const id = randomUUID();
     await db.execute(sql`
-      INSERT INTO orders (id, order_number, user_id, store_id, subtotal, total_amount, order_source, is_test, created_at)
-      VALUES (${id}, ${`SA-${id.slice(0, 12)}`}, ${shopperId}, ${over.storeId ?? storeA}, 100, 100, ${over.source ?? "storefront"}, ${over.test ?? false}, ${at})
+      INSERT INTO orders (id, order_number, user_id, store_id, subtotal, total_amount, order_source, is_test, status, created_at)
+      VALUES (${id}, ${`SA-${id.slice(0, 12)}`}, ${shopperId}, ${over.storeId ?? storeA}, 100, 100, ${over.source ?? "storefront"}, ${over.test ?? false},
+              ${over.unpaid ? "payment_processing" : "pending"}, ${at})
     `);
     await db.execute(sql`
       INSERT INTO order_items (order_id, product_id, seller_id, sku, product_name, price, quantity, subtotal, total, commission_amount, commission_rate,
@@ -109,6 +110,8 @@ describe.skipIf(!TEST_DATABASE_URL)("store activity (integration)", { timeout: 1
     // 11 January: a cancelled order still started a checkout, and a cross-sell was ordered.
     await order(DAY_11, { status: "cancelled" });
     await order(DAY_11, { crossSell: true });
+    // A card payment never finished: a checkout, not an order.
+    await order(DAY_11, { unpaid: true });
     // One cart with two offers, one with an ordinary line and one kept for later.
     await cart(DAY_11, [{ crossSell: true }, { crossSell: true }]);
     await cart(DAY_11, [{}, { crossSell: true, saved: true }]);
@@ -141,21 +144,21 @@ describe.skipIf(!TEST_DATABASE_URL)("store activity (integration)", { timeout: 1
   it("counts website checkouts and cross-sells once, on their Cairo day", async () => {
     const { loadStoreActivity } = await load();
     expect(await loadStoreActivity(sellerId, [storeA], PERIOD)).toEqual({
-      checkouts: 4,
+      checkouts: 5,
       missed: 1,
       crossSells: 3,
       crossSellCarts: 2,
       days: [
         { day: "2026-01-10", checkouts: 2, orders: 1 },
         // Manual and external orders are sales, so the conversion card counts them; they never started a checkout.
-        { day: "2026-01-11", checkouts: 2, orders: 3 },
+        { day: "2026-01-11", checkouts: 3, orders: 3 },
       ],
     });
   });
 
   it("adds up the seller's own stores", async () => {
     const { loadStoreActivity } = await load();
-    expect(await loadStoreActivity(sellerId, [storeA, storeB], PERIOD)).toMatchObject({ checkouts: 5, missed: 2 });
+    expect(await loadStoreActivity(sellerId, [storeA, storeB], PERIOD)).toMatchObject({ checkouts: 6, missed: 2 });
   });
 
   it("counts nothing for another seller's store, or for no store", async () => {

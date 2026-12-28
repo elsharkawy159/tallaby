@@ -32,7 +32,8 @@ vi.mock("@workspace/cache", () => ({
 }));
 vi.mock("@workspace/lib/analytics/store-sales/server", async () => {
   const { sql } = await import("drizzle-orm");
-  return { loadBestSellers: async () => [], productTitleSql: () => sql`'t'`, soldCte: () => sql`sold AS (SELECT 1)`, toSoldProduct: (r: unknown) => r };
+  const { UNPAID_ONLINE } = await vi.importActual<typeof import("@workspace/lib/analytics/store-sales/server")>("@workspace/lib/analytics/store-sales/server");
+  return { UNPAID_ONLINE, loadBestSellers: async () => [], productTitleSql: () => sql`'t'`, soldCte: () => sql`sold AS (SELECT 1)`, toSoldProduct: (r: unknown) => r };
 });
 vi.mock("@/lib/stores/platform-switches.server", () => ({ isSwitchOn: async () => true }));
 vi.mock("../_components/home.queries", () => ({ productImageUrl: (src: unknown) => src }));
@@ -59,6 +60,13 @@ describe("getStoreReport", () => {
   it("the owner's sales by source keep every store of the account, as before", async () => {
     await getStoreReport(SELLER, STORE, START, "en", "EGP");
     expect(sourcesQuery().sql).not.toMatch(/AND o\.store_id = \$\d+::uuid\s+GROUP BY/);
+  });
+
+  it("a card order nobody paid is not a sale, in any table", async () => {
+    await getStoreReport(SELLER, STORE, START, "en", "EGP");
+    const counted = fake.queries.filter((q) => /AS (source|method|governorate),/.test(q.sql));
+    expect(counted).toHaveLength(3);
+    for (const { sql } of counted) expect(sql).toContain("NOT (o.status = 'payment_processing' AND o.payment_status IS DISTINCT FROM 'paid')");
   });
 
   it("a staff report counts only this store's orders", async () => {

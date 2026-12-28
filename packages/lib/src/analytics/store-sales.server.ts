@@ -5,11 +5,17 @@ import type { SQL } from "drizzle-orm";
  * What a store sold, per product (ROADMAP.md F-15a): the queries of the
  * dashboard's Reports page, shared with the API's overview (F-17b). Callers pass
  * a seller and a store they checked; every query filters by both. Test orders
- * never count. Money is integer hundredths of the store's currency.
+ * and online orders nobody paid never count. Money is integer hundredths of the store's currency.
  */
 
 /** Line items that never turned into revenue (same as the home page). */
 const NON_REVENUE = sql`('cancelled', 'refunded', 'returned')`;
+
+/**
+ * An online order whose payment isn't finished (`o` is the orders table): not a sale until it is
+ * paid (owner, 2026-12-25). The same rule as Admin's COUNTED_ORDER, for the seller's own figures.
+ */
+export const UNPAID_ONLINE = sql`(o.status = 'payment_processing' AND o.payment_status IS DISTINCT FROM 'paid')`;
 
 export type SalesPeriod = {
   sellerId: string;
@@ -19,8 +25,6 @@ export type SalesPeriod = {
   /** Not included; open when left out. */
   end?: SQL;
   currency: string;
-  /** Leave out online orders whose payment isn't finished. */
-  paidOnly?: boolean;
 };
 
 export type SoldProduct = {
@@ -49,7 +53,7 @@ export const toSoldProduct = (r: Record<string, unknown>): SoldProduct => ({
 });
 
 /** Units and revenue per product sold on this store's website in the period. */
-export const soldCte = ({ sellerId, storeId, start, currency, end, paidOnly }: SalesPeriod) => sql`
+export const soldCte = ({ sellerId, storeId, start, currency, end }: SalesPeriod) => sql`
   sold AS (
     SELECT oi.product_id,
            sum(oi.quantity)::int AS units,
@@ -60,10 +64,11 @@ export const soldCte = ({ sellerId, storeId, start, currency, end, paidOnly }: S
      WHERE oi.seller_id = ${sellerId}
        AND o.store_id = ${storeId}::uuid
        AND NOT o.is_test
+       AND NOT ${UNPAID_ONLINE}
        AND coalesce(o.currency, 'EGP') = ${currency}
        AND oi.created_at >= ${start}
        AND oi.status NOT IN ${NON_REVENUE}
-       AND coalesce(oi.is_refunded, false) = false${end ? sql` AND oi.created_at < ${end}` : sql``}${paidOnly ? sql` AND o.status IS DISTINCT FROM 'payment_processing'` : sql``}
+       AND coalesce(oi.is_refunded, false) = false${end ? sql` AND oi.created_at < ${end}` : sql``}
      GROUP BY oi.product_id
   )`;
 

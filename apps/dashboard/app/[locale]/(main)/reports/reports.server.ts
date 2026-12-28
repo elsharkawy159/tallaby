@@ -1,7 +1,7 @@
 import { createCachedQuery, storeTags } from "@workspace/cache";
 import { db, products } from "@workspace/db";
 import { sql } from "drizzle-orm";
-import { loadBestSellers, productTitleSql, soldCte, toSoldProduct, type SoldProduct } from "@workspace/lib/analytics/store-sales/server";
+import { UNPAID_ONLINE, loadBestSellers, productTitleSql, soldCte, toSoldProduct, type SoldProduct } from "@workspace/lib/analytics/store-sales/server";
 import { productInStore } from "@workspace/lib/stores/scope/server";
 import { SOUQ_UTM_SOURCE } from "@workspace/lib/souq";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
@@ -20,6 +20,8 @@ import {
  * from the client. Callers pass the session's sellerId and a storeId that
  * requireStore() already checked; every query joins `stores` on that seller
  * again (CLAUDE.md rule 5), so a foreign store id just returns nothing.
+ *
+ * An online order counts once it is paid (UNPAID_ONLINE), as on the home page.
  *
  * The result holds counts and sums only (no order, customer or address rows)
  * and is cached for REPORT_TTL_SECONDS per seller + store + period start +
@@ -73,6 +75,7 @@ async function governorates(sellerId: string, storeId: string, start: string): P
           JOIN stores st ON st.id = o.store_id AND st.seller_id = ${sellerId}
          WHERE o.store_id = ${storeId}::uuid
            AND NOT o.is_test
+           AND NOT ${UNPAID_ONLINE}
            AND o.created_at >= ${start}::timestamptz
       ) x
       LEFT JOIN user_addresses a ON a.id = x.shipping_address_id
@@ -111,6 +114,7 @@ async function sources(sellerId: string, storeId: string, start: string, currenc
        AND coalesce(oi.is_refunded, false) = false
        AND coalesce(o.currency, 'EGP') = ${currency}
        AND NOT o.is_test
+       AND NOT ${UNPAID_ONLINE}
        ${storeOnly ? sql`AND o.store_id = ${storeId}::uuid` : sql``}
      GROUP BY 1, 2
   `);
@@ -138,6 +142,7 @@ async function paymentMethods(sellerId: string, storeId: string, start: string, 
        AND coalesce(oi.is_refunded, false) = false
        AND coalesce(o.currency, 'EGP') = ${currency}
        AND NOT o.is_test
+       AND NOT ${UNPAID_ONLINE}
      GROUP BY o.payment_method
   `);
   return rowsOf(result).map((r) => ({

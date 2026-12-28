@@ -80,7 +80,7 @@ export async function getOverview(ctx: StoreApiContext, input: GetOverviewInput 
       )
       .groupBy(sql`1`),
     loadBestSellers(
-      { sellerId: ctx.sellerId, storeId: store.id, start: cairoMidnight(period.from), end: cairoDayEnd(period.to), currency: store.currency, paidOnly: true },
+      { sellerId: ctx.sellerId, storeId: store.id, start: cairoMidnight(period.from), end: cairoDayEnd(period.to), currency: store.currency },
       ctx.locale,
       BEST_PRODUCTS,
     ),

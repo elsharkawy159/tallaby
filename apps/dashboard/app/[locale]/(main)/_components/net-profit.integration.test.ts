@@ -42,14 +42,15 @@ describe.skipIf(!TEST_DATABASE_URL)("product cost and net profit (integration)",
   async function order(
     at: string,
     lines: { product: string; total: number; quantity?: number; status?: string; refunded?: boolean; seller?: string }[],
-    over: { store?: string | null; test?: boolean; currency?: string } = {},
+    over: { store?: string | null; test?: boolean; currency?: string; status?: string; payment?: string } = {},
   ) {
     const { db, sql } = await load();
     const id = randomUUID();
     const currency = over.currency ?? "EGP";
     await db.execute(sql`
-      INSERT INTO orders (id, order_number, user_id, store_id, subtotal, total_amount, order_source, is_test, currency, created_at)
-      VALUES (${id}, ${`NP-${id.slice(0, 12)}`}, ${shopperId}, ${over.store === undefined ? storeA : over.store}, 100, 100, 'storefront', ${over.test ?? false}, ${currency}, ${at})
+      INSERT INTO orders (id, order_number, user_id, store_id, subtotal, total_amount, order_source, is_test, currency, status, payment_status, created_at)
+      VALUES (${id}, ${`NP-${id.slice(0, 12)}`}, ${shopperId}, ${over.store === undefined ? storeA : over.store}, 100, 100, 'storefront', ${over.test ?? false}, ${currency},
+              ${over.status ?? "pending"}, ${over.payment ?? "pending"}, ${at})
     `);
     for (const line of lines) {
       await db.execute(sql`
@@ -179,6 +180,8 @@ describe.skipIf(!TEST_DATABASE_URL)("product cost and net profit (integration)",
     for (const status of ["cancelled", "refunded", "returned"]) await order(DAY_11, [{ product: mug, total: 9000, status }]);
     await order(DAY_11, [{ product: mug, total: 9000, refunded: true }]);
     await order(DAY_11, [{ product: mug, total: 9000 }], { test: true });
+    // The shopper chose to pay by card and left the payment page.
+    await order(DAY_11, [{ product: mug, total: 9000 }], { status: "payment_processing" });
     await order("2026-01-09T21:30:00Z", [{ product: mug, total: 9000 }]);
     await order("2026-01-12T22:30:00Z", [{ product: mug, total: 9000 }]);
     // The cost is in EGP: it can't be taken off a sale in riyals.
