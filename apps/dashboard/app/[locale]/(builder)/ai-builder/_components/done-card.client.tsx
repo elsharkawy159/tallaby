@@ -6,6 +6,17 @@ import { useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { Confetti } from "@/app/[locale]/(main)/_components/publish-celebration.client";
 import { SellerButton, TextAction } from "@/components/seller-ui";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@workspace/ui/components/alert-dialog";
 import type { BuilderReview } from "@/app/[locale]/(main)/ai-builder/builder.dto";
 import { storeHostname } from "@workspace/lib/storefront";
 import { whatsappShare } from "./workspace.lib";
@@ -165,10 +176,24 @@ export function DoneCard({
         {error && <p className="text-[12.5px] font-semibold text-destructive">{error}</p>}
 
         <div className="flex flex-wrap items-center gap-2 border-t border-(--s-line-soft) pt-3">
-          <SellerButton variant="mini" size="sm" className="min-h-11" disabled={busy || review.regenerationsLeft === 0 || !review.storeId} onClick={onRegenerate}>
-            {busy ? <Loader2 className="animate-spin" aria-hidden /> : <RefreshCw aria-hidden />}
-            {t("review.regenerate", { count: review.regenerationsLeft })}
-          </SellerButton>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <SellerButton variant="mini" size="sm" className="min-h-11" disabled={busy || review.regenerationsLeft === 0 || !review.storeId}>
+                {busy ? <Loader2 className="animate-spin" aria-hidden /> : <RefreshCw aria-hidden />}
+                {t("review.regenerate", { count: review.regenerationsLeft })}
+              </SellerButton>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>{t("review.rewriteTitle")}</AlertDialogTitle>
+                <AlertDialogDescription>{t("review.rewriteBody")}</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>{t("review.rewriteCancel")}</AlertDialogCancel>
+                <AlertDialogAction onClick={onRegenerate}>{t("review.rewriteConfirm")}</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
           <SellerButton variant="mini" size="sm" className="min-h-11" disabled={busy} onClick={onNew}>
             {t("review.another")}
           </SellerButton>

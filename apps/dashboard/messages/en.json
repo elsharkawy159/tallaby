@@ -4613,6 +4613,10 @@
       "openEditor": "Open the editor and publish",
       "payments": "Payment methods",
       "regenerate": "Rewrite the website's text ({count})",
+      "rewriteTitle": "Rewrite the website's text?",
+      "rewriteBody": "New text replaces all of your website's text, including what you edited yourself. Your live website changes only when you press Publish.",
+      "rewriteConfirm": "Rewrite",
+      "rewriteCancel": "Cancel",
       "another": "Start another store",
       "publishNote": "A rewrite also replaces website text you've edited. The site goes live when you press Publish in the editor, not before."
     },
