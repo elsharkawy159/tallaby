@@ -798,7 +798,7 @@ Prefilled text in a wa.me link; the sender can still edit it before sending.
 
 - **From → to:** Seller → Shopper
 - **Where:** Dashboard › Orders: the WhatsApp confirm button on a new order (order card, order details, quick actions).
-- **Source:** `apps/dashboard/app/[locale]/(main)/orders/order-confirm.lib.ts:42`
+- **Source:** `apps/dashboard/app/[locale]/(main)/orders/order-confirm.lib.ts:43`
 - **Note:** The default. A store can save its own text in Settings › Protection (`stores.settings.orderConfirm.template`, same `{placeholders}`).
 
 Arabic:
@@ -821,6 +821,7 @@ Arabic:
 
 *عنوان التوصيل:*
 شارع إحسان عبد القدوس , مصر الجديدة، القاهرة
+رقم الهاتف: 01012345678
 
 من فضلك أكد الطلب بالرد بكلمة *نعم*
 ```
@@ -845,6 +846,7 @@ Total: *450.00 EGP*
 
 *Delivery address:*
 Ihsan Abdel Quddous St , Heliopolis, Cairo
+Mobile: 01012345678
 
 Please confirm the order by replying *Yes*
 ```
@@ -854,7 +856,7 @@ Please confirm the order by replying *Yes*
 
 - **From → to:** Seller → Shopper
 - **Where:** Dashboard › Orders: the WhatsApp button on an order past “new”.
-- **Source:** `apps/dashboard/app/[locale]/(main)/orders/order-confirm.lib.ts:31`
+- **Source:** `apps/dashboard/app/[locale]/(main)/orders/order-confirm.lib.ts:32`
 
 Arabic:
 
@@ -876,6 +878,7 @@ Arabic:
 
 *عنوان التوصيل:*
 شارع إحسان عبد القدوس , مصر الجديدة، القاهرة
+رقم الهاتف: 01012345678
 ```
 
 English:
@@ -898,6 +901,7 @@ Total: *450.00 EGP*
 
 *Delivery address:*
 Ihsan Abdel Quddous St , Heliopolis, Cairo
+Mobile: 01012345678
 ```
 
 ### Order chat (fallback)
@@ -957,7 +961,7 @@ The link works once and expires on 15 December 2026.
 
 - **From → to:** Seller → Shopper
 - **Where:** Dashboard › Orders › New order: after creating an order link, “Send on WhatsApp”.
-- **Source:** `apps/dashboard/app/[locale]/(main)/orders/new/manual-order.client.tsx:191`
+- **Source:** `apps/dashboard/app/[locale]/(main)/orders/new/manual-order.client.tsx:193`
 - **Note:** Text from `manualOrder.linkMessage` in the dashboard's messages files.
 
 Arabic:
@@ -1060,7 +1064,7 @@ Check out Stainless travel mug https://rose-shop.tallaby.com/products/travel-mug
 
 - **From → to:** Seller → Anyone
 - **Where:** Dashboard › Marketing › Catalog: “Share on WhatsApp” after creating a catalog link.
-- **Source:** `apps/dashboard/app/[locale]/(main)/marketing/catalog/catalog-share.client.tsx:204`
+- **Source:** `apps/dashboard/app/[locale]/(main)/marketing/catalog/catalog-share.client.tsx:205`
 - **Note:** The catalog's title when it has one, else this default.
 
 Arabic:
@@ -1101,7 +1105,7 @@ Check out my new store: https://rose-shop.tallaby.com
 
 - **From → to:** Seller → Anyone
 - **Where:** Dashboard › Earn: the WhatsApp share of the referral link.
-- **Source:** `apps/dashboard/app/[locale]/(main)/earn/earn.client.tsx:40`
+- **Source:** `apps/dashboard/app/[locale]/(main)/earn/earn.client.tsx:41`
 
 Arabic:
 
