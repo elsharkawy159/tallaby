@@ -229,12 +229,12 @@ export async function saveStoreLeadTemplate(
   return rows.length === 1 ? { success: true } : { success: false, error: "not_found" };
 }
 
-/** Daily cleanup: leads older than LEAD_RETENTION_DAYS, converted or not. */
+/** Daily cleanup: leads whose customer was last here over LEAD_RETENTION_DAYS ago, converted or not. */
 export async function deleteOldStoreCheckoutLeads(q: Queryable = db): Promise<number> {
   const rows = rowsOf(
     await q.execute(sql`
       DELETE FROM store_checkout_leads
-       WHERE created_at < now() - make_interval(days => ${LEAD_RETENTION_DAYS})
+       WHERE updated_at < now() - make_interval(days => ${LEAD_RETENTION_DAYS})
       RETURNING id
     `),
   );

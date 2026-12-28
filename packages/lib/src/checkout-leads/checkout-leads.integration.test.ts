@@ -175,7 +175,12 @@ describe.skipIf(!TEST_DATABASE_URL)("missed orders (integration)", { timeout: 60
     const seller = await newSeller();
     const customer = await newCustomer();
     await save(seller, customer, await newCart(customer, seller.storeId), "01066666666");
-    await db.execute(sql`UPDATE store_checkout_leads SET created_at = now() - interval '31 days' WHERE seller_id = ${seller.id}`);
+    // Started long ago, but the customer was back yesterday: still a missed order worth a message.
+    await db.execute(sql`UPDATE store_checkout_leads SET created_at = now() - interval '40 days', updated_at = now() - interval '1 day' WHERE seller_id = ${seller.id}`);
+    await leads.deleteOldStoreCheckoutLeads(db);
+    expect(await leads.listStoreCheckoutLeads(seller.id, { range: "30d", status: "open" }, db)).toHaveLength(1);
+
+    await db.execute(sql`UPDATE store_checkout_leads SET updated_at = now() - interval '31 days' WHERE seller_id = ${seller.id}`);
     expect(await leads.deleteOldStoreCheckoutLeads(db)).toBeGreaterThanOrEqual(1);
     const [left] = [...(await db.execute(sql`SELECT count(*)::int AS n FROM store_checkout_leads WHERE seller_id = ${seller.id}`))] as { n: number }[];
     expect(left!.n).toBe(0);
