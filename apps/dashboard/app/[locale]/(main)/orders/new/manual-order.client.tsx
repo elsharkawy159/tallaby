@@ -408,7 +408,8 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
   );
 }
 
-function ProductSearch({
+/** Also the search on "Edit order" (F-188b). */
+export function ProductSearch({
   storeId,
   onPick,
 }: {

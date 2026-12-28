@@ -183,6 +183,8 @@ export async function expireUnpaidDeposits(now: Date = new Date()): Promise<{ ex
         isNotNull(orders.depositAmount),
         inArray(orders.status, ["pending", "confirmed"]),
         sql`${orders.createdAt} < ${cutoff}`,
+        // A deposit the seller asked for later (F-188c) has its own 48 hours.
+        sql`coalesce((${orders.metadata} ->> 'depositRequestedAt')::timestamptz, ${orders.createdAt}) < ${cutoff}`,
       ),
     )
     .limit(200);

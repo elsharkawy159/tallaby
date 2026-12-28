@@ -25,6 +25,7 @@ import { OrderTallabyPay } from "./tallaby-pay.client";
 import { OrderLineCustomerInputs } from "./customer-inputs.client";
 import type { SellerOrderRow } from "./orders.types";
 import { DetailRow, DIALOG_CLOSE_40, PanelSection, PhoneText } from "./orders-ui";
+import { OrderEditButton } from "./edit/order-edit-button.client";
 import { PrintOrdersButton } from "./print-orders-button.client";
 import { canExportForWassalha, WassalhaExportButton } from "./wassalha-export.client";
 import { WassalhaTrackingCard } from "./wassalha-tracking.client";
@@ -199,6 +200,7 @@ export function OrderDetailsDialog({
                     channel: order.storeName ?? tChannel("marketplace"),
                   })}
                 </DialogDescription>
+                <OrderEditButton key={order.id} order={order} />
                 <PrintOrdersButton orderIds={[order.id]} size="xs" />
               </div>
             </header>

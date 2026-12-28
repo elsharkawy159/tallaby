@@ -60,6 +60,16 @@ export function amountToCollect(order: {
   return order.totalAmount;
 }
 
+/**
+ * What the total has beyond the rows above it on the invoice: a total the seller
+ * typed higher (F-188b), the online payment fee or tax. Null when nothing.
+ */
+export function invoiceExtra(order: { subtotal: string; shippingCost: string; discountAmount: string; totalAmount: string }): string | null {
+  const piastres = (value: string) => Math.round((Number(value) || 0) * 100);
+  const extra = piastres(order.totalAmount) - piastres(order.subtotal) - piastres(order.shippingCost) + piastres(order.discountAmount);
+  return extra > 0 ? (extra / 100).toFixed(2) : null;
+}
+
 export interface PickingRow {
   key: string;
   productName: string;

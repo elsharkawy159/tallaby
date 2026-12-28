@@ -1,6 +1,6 @@
 import { isPaymentSettled } from "@/app/[locale]/(main)/orders/order-flow.lib";
 import { formatDateTime, formatMoney, moneyDir } from "@/lib/i18n/format";
-import { pickingList } from "./print-orders.lib";
+import { invoiceExtra, pickingList } from "./print-orders.lib";
 import { OrderBarcode } from "./order-barcode";
 import type { PrintOrder, PrintSender } from "./print-orders.types";
 import { describeCustomerInputs, parseCustomerInputsSnapshot } from "@workspace/lib/products/customer-fields";
@@ -154,6 +154,7 @@ function TotalRow({ label, value, dir, strong = false }: { label: string; value:
 export function InvoiceDocument({ order, t, locale }: DocProps) {
   const money = (value: string) => formatMoney(value, locale, order);
   const discount = Number(order.discountAmount) || 0;
+  const extra = invoiceExtra(order);
   return (
     <article className="print-sheet print-sheet-a4 flex flex-col gap-6 text-[13px]">
       <header className="flex items-start justify-between gap-6 border-b-2 border-black pb-4">
@@ -227,6 +228,7 @@ export function InvoiceDocument({ order, t, locale }: DocProps) {
               <TotalRow label={t("print.subtotal")} value={money(order.subtotal)} dir={moneyDir(locale, order)} />
               <TotalRow label={t("print.shipping")} value={money(order.shippingCost)} dir={moneyDir(locale, order)} />
               {discount > 0 && <TotalRow label={t("print.discount")} value={`- ${money(order.discountAmount)}`} dir={moneyDir(locale, order)} />}
+              {extra && <TotalRow label={t("print.extra")} value={money(extra)} dir={moneyDir(locale, order)} />}
               <TotalRow label={t("print.orderTotal")} value={money(order.totalAmount)} dir={moneyDir(locale, order)} strong />
               <div className="pt-2">
                 <CollectBox order={order} t={t} locale={locale} />

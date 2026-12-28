@@ -1051,6 +1051,14 @@
       "types": "./src/orders/cross-sell.server.ts",
       "default": "./src/orders/cross-sell.server.ts"
     },
+    "./orders/edit": {
+      "types": "./src/orders/order-edit.lib.ts",
+      "default": "./src/orders/order-edit.lib.ts"
+    },
+    "./orders/edit/server": {
+      "types": "./src/orders/order-edit.server.ts",
+      "default": "./src/orders/order-edit.server.ts"
+    },
     "./orders/manual": {
       "types": "./src/orders/manual-order.lib.ts",
       "default": "./src/orders/manual-order.lib.ts"

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   PRINT_MAX_ORDERS,
   amountToCollect,
+  invoiceExtra,
   parsePrintDoc,
   parsePrintIds,
   parsePrintLocale,
@@ -134,5 +135,15 @@ describe("amountToCollect with a COD deposit (F-21)", () => {
     expect(
       amountToCollect({ paymentMethod: "cash_on_delivery", paymentStatus: "pending", totalAmount: "1213.00", depositAmount: "245.00", depositStatus: "awaiting" }),
     ).toBe("1213.00");
+  });
+});
+
+describe("invoiceExtra", () => {
+  const order = { subtotal: "100.00", shippingCost: "50.00", discountAmount: "20.00", totalAmount: "130.00" };
+
+  it("is what the total has beyond the rows above it", () => {
+    expect(invoiceExtra(order)).toBeNull();
+    expect(invoiceExtra({ ...order, totalAmount: "135.50" })).toBe("5.50");
+    expect(invoiceExtra({ ...order, totalAmount: "120.00" })).toBeNull();
   });
 });
