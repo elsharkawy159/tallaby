@@ -5068,10 +5068,11 @@ Search Console (domain property `tallaby.com`, read in the owner's browser): 16 
 - **Checked in the browser:** Arabic, English, 360 and 1440 px, dark mode, tabs, paging, search, clear filters, select all, a store of someone else (404). New: `vendor-products.data.test.ts`.
 - **Open:** the same for Orders and Home. Seen on the old build too: every dashboard route logs "unstable value `Date.now()` while prerendering" from the main layout.
 
-### 2026-12-28 — All stores down until 02:30 Cairo: cause proven, hotfix waiting for the push (no migration)
+### 2026-12-28 — All stores down until 02:30 Cairo: cause proven, hotfix live (no migration)
 
 - **Incident:** 00:27:32–00:27:47Z, a burst of `08P01 invalid frontend message type` in Supabase; every store page hung; 00:30:47Z the storefront logged `[self-probe] … did not answer 3 times in a row; exiting so the container restarts` and came back. The same log line is there at least 14 times between 2026-12-27 16:20Z and 2026-12-28 05:14Z.
 - **Cause:** postgres-js sent a second query on a connection that still owed an answer, and the pooler lost or mixed them (`one-query-per-connection.ts` has the whole story). Fixed in `555808490`, which was on local `main` only: the live storefront was `9757eef2f`.
 - **Not the cause:** Postgres (up since 2026-11-30, 41 of 90 connections, no lock waits, no 5xx at Supabase's edge), the server, Cloudflare (it passes store pages through uncached).
 - **Hotfix:** the same five files alone on top of `origin/main`, because the two branches have diverged and conflict. After it is live, check that new `08P01` errors and `[self-probe]` lines stop. The worker needs its own image run and Redeploy.
+- **Live:** `95b43ad06` pushed with the owner's yes; storefront, dashboard, admin, marketing and backend deployed 12:04–12:09Z. No `08P01` and no `[self-probe]` line by 12:13Z, which proves little: the old build was quiet from 06:10Z too. To check again after a busy evening. The worker still runs the old code.
 - **Open:** `uptime.yml` asks for a run every 30 minutes, but GitHub ran it every 4 to 7 hours, so it missed all of these.
