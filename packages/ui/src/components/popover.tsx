@@ -3,6 +3,7 @@
 import * as React from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 
+import { useSheetSwipe } from "@workspace/ui/hooks/use-sheet-swipe";
 import { cn } from "@workspace/ui/lib/utils";
 
 interface PopoverProps
@@ -82,8 +83,10 @@ function PopoverContent({
   className,
   align = "center",
   sideOffset = 4,
+  ref,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+  const sheetRef = useSheetSwipe(ref);
   const context = React.useContext(PopoverContext);
 
   const handleMouseEnter = React.useCallback(() => {
@@ -101,6 +104,7 @@ function PopoverContent({
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
+        ref={sheetRef}
         data-slot="popover-content"
         align={align}
         sideOffset={sideOffset}

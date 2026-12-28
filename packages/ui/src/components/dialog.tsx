@@ -4,6 +4,7 @@ import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { XIcon } from "lucide-react"
 
+import { useSheetSwipe } from "@workspace/ui/hooks/use-sheet-swipe"
 import { cn } from "@workspace/ui/lib/utils"
 
 function Dialog({
@@ -51,16 +52,19 @@ function DialogContent({
   children,
   showCloseButton = true,
   closeLabel = "Close",
+  ref,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
   /** Screen-reader name of the close button; apps pass their translation. */
   closeLabel?: string
 }) {
+  const sheetRef = useSheetSwipe(ref)
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
       <DialogPrimitive.Content
+        ref={sheetRef}
         data-slot="dialog-content"
         className={cn(
           "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-1/2 start-1/2 z-50 grid w-full grid-cols-[minmax(0,1fr)] max-w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rtl:translate-x-1/2 gap-4 rounded-lg border p-6 shadow-lg duration-200 sm:max-w-lg",

@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { useLocale, useTranslations } from "next-intl";
 import { Check, ChevronsUpDown, LayoutGrid, Plus, Search, Store, X } from "lucide-react";
+import { useSheetSwipe } from "@workspace/ui/hooks/use-sheet-swipe";
 import { cn } from "@/lib/utils";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -188,6 +189,9 @@ export function CategoryField({ categories }: CategoryFieldProps) {
     setText(selectedLabel);
   };
 
+  // Pulling the phone sheet down is its X.
+  const sheetRef = useSheetSwipe<HTMLDivElement>(undefined, commit);
+
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
@@ -223,6 +227,7 @@ export function CategoryField({ categories }: CategoryFieldProps) {
       {/* Holds the field's place while the box is lifted into the phone sheet. */}
       <div className="relative min-h-(--s-h-lg)">
         <div
+          ref={sheetRef}
           className={cn(
             sheet &&
               "fixed inset-x-0 top-[8vh] bottom-0 z-[95] flex flex-col gap-2.5 rounded-t-[18px] bg-card px-3.5 pt-2 pb-3.5 shadow-2xl"
