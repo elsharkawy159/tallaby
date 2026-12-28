@@ -107,15 +107,15 @@ describe("pool watchdog", () => {
   });
 
   it("starts one watchdog per process and probes the shared pool on the interval", async () => {
-    const client = vi.fn(async () => [{ "?column?": 1 }]);
+    const client = { unsafe: vi.fn(async () => [{ "?column?": 1 }]) } satisfies PoolProbeClient;
     const options = { intervalMs: 1000, exit: vi.fn(), checkFreshConnection: async () => true };
-    const first = startPoolWatchdog(client as unknown as PoolProbeClient, "postgres://x", options);
-    const second = startPoolWatchdog(client as unknown as PoolProbeClient, "postgres://x", options);
+    const first = startPoolWatchdog(client, "postgres://x", options);
+    const second = startPoolWatchdog(client, "postgres://x", options);
     expect(first).not.toBeNull();
     expect(second).toBeNull();
     await vi.advanceTimersByTimeAsync(1000);
-    expect(client).toHaveBeenCalledTimes(1);
-    expect((client.mock.calls[0] as unknown[])[0]).toEqual(["select 1"]);
+    expect(client.unsafe).toHaveBeenCalledTimes(1);
+    expect(client.unsafe).toHaveBeenCalledWith("select 1");
     first?.stop();
   });
 });
