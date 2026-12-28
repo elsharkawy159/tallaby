@@ -7,7 +7,7 @@ import { asStaff, defaultWorld, OWNER, OWNER_STORE_2, STAFF, STORE, staffWorldMo
  */
 
 let world: World = defaultWorld();
-const q = vi.hoisted(() => ({ where: [] as unknown[], storeOwnedBy: vi.fn(async (sellerId: string, storeId: string) => sellerId === "11111111-1111-4111-8111-111111111111" && storeId === "44444444-4444-4444-8444-444444444444") }));
+const q = vi.hoisted(() => ({ where: [] as unknown[], userColumns: [] as unknown[], storeOwnedBy: vi.fn(async (sellerId: string, storeId: string) => sellerId === "11111111-1111-4111-8111-111111111111" && storeId === "44444444-4444-4444-8444-444444444444") }));
 
 vi.mock("@/lib/auth/require-seller.server", () => staffWorldModule(() => world));
 vi.mock("@/actions/auth", () => ({ getUser: async () => (world.session ? { user: { id: world.session } } : null) }));
@@ -15,8 +15,9 @@ vi.mock("@workspace/db", () => ({
   db: {
     query: {
       reviews: {
-        findMany: async (args: { where: unknown }) => {
+        findMany: async (args: { where: unknown; with: { user: { columns: unknown } } }) => {
           q.where.push(args.where);
+          q.userColumns.push(args.with.user.columns);
           return [];
         },
       },
@@ -43,6 +44,7 @@ const { getSellerReviews } = await import("@/actions/reviews");
 beforeEach(() => {
   world = defaultWorld();
   q.where = [];
+  q.userColumns = [];
 });
 
 describe("getSellerReviews with a store", () => {
@@ -59,6 +61,15 @@ describe("getSellerReviews with a store", () => {
       expect(q.storeOwnedBy).not.toHaveBeenCalledWith(STAFF, STORE);
     });
   }
+
+  it("sends a reviewer's email only to who may see customers (spec T9)", async () => {
+    await getSellerReviews({ storeId: STORE });
+    for (const role of ["products", "manager"]) {
+      asStaff(world, role);
+      await getSellerReviews({ storeId: STORE });
+    }
+    expect(q.userColumns.map((columns) => (columns as { email: boolean }).email)).toEqual([true, false, true]);
+  });
 
   it("reads nothing for a member of another store or a removed member", async () => {
     for (const [store, status] of [[OWNER_STORE_2, "active"], [STORE, "removed"]] as const) {

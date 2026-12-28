@@ -66,7 +66,8 @@ export async function getSellerReviews(params?: {
         user: {
           columns: {
             fullName: true,
-            email: true,
+            // Customer details need customers.view (spec T9), which not every role here has.
+            email: !shared || shared.actor.permissions.includes("customers.view"),
             avatarUrl: true,
           },
         },
