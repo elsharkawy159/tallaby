@@ -6,6 +6,16 @@ import { toast } from "sonner";
 import { LoaderCircle, Package, Plus, Trash2 } from "lucide-react";
 import { isProductPage } from "@workspace/store-sections";
 import { useStore } from "zustand";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@workspace/ui/components/alert-dialog";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
@@ -13,7 +23,7 @@ import { cn } from "@workspace/ui/lib/utils";
 import { useEditorAdapter } from "../adapter.client";
 import { PasteNewPage } from "../blocks/code-blocks-entries.client";
 import { BUILT_IN_PAGE_NAMES, missingBuiltInPages, pagesPanelOrder } from "../lib/editor-pages.lib";
-import { hasPendingChanges, type EditorPage, type EditorStore } from "../state/editor.store";
+import type { EditorPage, EditorStore } from "../state/editor.store";
 
 export const nameOf = (value: { ar?: string; en?: string }, locale: string) => (locale === "en" ? value.en || value.ar : value.ar || value.en) || "";
 
@@ -27,6 +37,7 @@ export function PagesPanel({ store, uiLocale }: { store: EditorStore; uiLocale: 
   const [slug, setSlug] = useState("");
   // What is being created: "new" (the form) or a built-in page's slug; null when idle.
   const [busy, setBusy] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<EditorPage | null>(null);
 
   const createPage = async (pageName: { ar?: string; en?: string }, pageSlug: string, busyKey: string): Promise<boolean> => {
     if (!pagesApi || busy) return false;
@@ -37,7 +48,8 @@ export function PagesPanel({ store, uiLocale }: { store: EditorStore; uiLocale: 
       toast.error(tErrors(result.error));
       return false;
     }
-    state.setPages([...state.pages, { id: result.data.id, slug: result.data.slug, isHome: false, name: pageName, seo: {}, showInNav: true, content: { sections: [] }, version: 1 }]);
+    // The list as it is now: pages edited or saved during the request keep their text and version.
+    state.setPages([...store.getState().pages, { id: result.data.id, slug: result.data.slug, isHome: false, name: pageName, seo: {}, showInNav: true, content: { sections: [] }, version: 1 }]);
     state.setActivePage(result.data.id);
     // A new page starts by choosing a design: Add › Templates, filtered to this page.
     if (capabilities.templates) {
@@ -60,15 +72,15 @@ export function PagesPanel({ store, uiLocale }: { store: EditorStore; uiLocale: 
     if (!pagesApi) return;
     const result = await pagesApi.update(page.id, { showInNav: !page.showInNav });
     if (!result.success) return toast.error(tErrors(result.error));
-    state.setPages(state.pages.map((p) => (p.id === page.id ? { ...p, showInNav: !p.showInNav } : p)));
+    state.setPages(store.getState().pages.map((p) => (p.id === page.id ? { ...p, showInNav: !p.showInNav } : p)));
   };
 
   const remove = async (page: EditorPage) => {
-    if (hasPendingChanges(state) && state.dirtyPages[page.id]) return toast.error(tErrors("saveFirst"));
+    if (store.getState().dirtyPages[page.id]) return toast.error(tErrors("saveFirst"));
     if (!pagesApi) return;
     const result = await pagesApi.remove(page.id);
     if (!result.success) return toast.error(tErrors(result.error));
-    state.setPages(state.pages.filter((p) => p.id !== page.id));
+    state.setPages(store.getState().pages.filter((p) => p.id !== page.id));
   };
 
   return (
@@ -94,7 +106,7 @@ export function PagesPanel({ store, uiLocale }: { store: EditorStore; uiLocale: 
                 <button type="button" className="text-xs text-muted-foreground underline-offset-2 hover:underline" onClick={() => void toggleNav(page)}>
                   {page.showInNav ? t("inMenu") : t("hidden")}
                 </button>
-                <button type="button" aria-label={t("delete")} onClick={() => void remove(page)} className="text-muted-foreground">
+                <button type="button" aria-label={t("delete")} onClick={() => setDeleting(page)} className="text-muted-foreground">
                   <Trash2 className="size-3.5" />
                 </button>
               </>
@@ -149,6 +161,21 @@ export function PagesPanel({ store, uiLocale }: { store: EditorStore; uiLocale: 
         </Button>
         <PasteNewPage disabled={busy !== null} />
       </form>
+      {/* A deleted page doesn't come back with Undo. */}
+      <AlertDialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("deleteTitle", { name: deleting ? nameOf(deleting.name, uiLocale) || deleting.slug : "" })}</AlertDialogTitle>
+            <AlertDialogDescription>{t("deleteBody")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-white hover:bg-destructive/90" onClick={() => deleting && void remove(deleting)}>
+              {t("delete")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
