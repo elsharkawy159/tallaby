@@ -324,6 +324,8 @@ export function createEditorStore(initial: Pick<EditorState, "pages" | "header" 
       setPages: (pages) =>
         set((state) => ({
           pages,
+          // A deleted page has nothing left to save.
+          dirtyPages: Object.fromEntries(Object.entries(state.dirtyPages).filter(([id]) => pages.some((p) => p.id === id))),
           activePageId: pages.some((p) => p.id === state.activePageId) ? state.activePageId : (pages.find((p) => p.isHome) ?? pages[0]!).id,
         })),
     };

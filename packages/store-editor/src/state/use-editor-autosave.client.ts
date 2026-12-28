@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { useEditorAdapter } from "../adapter.client";
-import { saveDirtyChrome } from "./chrome-save.lib";
+import { createDraftSaver } from "./draft-save.lib";
 import { hasPendingChanges, type EditorStore } from "./editor.store";
 
 const DEBOUNCE_MS = 1500;
@@ -18,57 +18,13 @@ const DEBOUNCE_MS = 1500;
 export function useEditorAutosave(store: EditorStore) {
   const adapter = useEditorAdapter();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const running = useRef<Promise<boolean> | null>(null);
+  const [save] = useState(() => createDraftSaver(store));
   const saveStatus = useStore(store, (s) => s.saveStatus);
-
-  const drain = useCallback(async (): Promise<boolean> => {
-    const state = store.getState();
-    if (state.saveStatus === "conflict") return false;
-    if (!hasPendingChanges(state)) return true;
-    state.setSaveStatus("saving");
-
-    for (const pageId of Object.keys(state.dirtyPages)) {
-      const page = store.getState().pages.find((p) => p.id === pageId);
-      if (!page) continue;
-      const content = page.content;
-      const result = await adapter.saveDraft(pageId, content, page.version);
-      if (!result.success) {
-        store.getState().setSaveStatus(result.error === "versionConflict" ? "conflict" : "error");
-        return false;
-      }
-      store.getState().markPageSaved(pageId, result.data.draftVersion, content);
-    }
-
-    const chrome = await saveDirtyChrome(store, adapter);
-    if (chrome !== "ok") {
-      store.getState().setSaveStatus(chrome);
-      return false;
-    }
-
-    if (store.getState().dirtyDesign) {
-      const { designSystem, designVersion } = store.getState();
-      const result = await adapter.saveDesignSystem(designSystem, designVersion);
-      if (!result.success) {
-        store.getState().setSaveStatus(result.error === "versionConflict" ? "conflict" : "error");
-        return false;
-      }
-      store.getState().markDesignSaved(result.data.version, designSystem);
-    }
-
-    const done = !hasPendingChanges(store.getState());
-    store.getState().setSaveStatus(done ? "saved" : "unsaved");
-    return true;
-  }, [store, adapter]);
 
   const flush = useCallback(async (): Promise<boolean> => {
     if (timer.current) clearTimeout(timer.current);
-    // Wait for a save in flight, then save whatever is left.
-    if (running.current) await running.current;
-    running.current = drain();
-    const ok = await running.current;
-    running.current = null;
-    return ok && !hasPendingChanges(store.getState());
-  }, [drain, store]);
+    return save(adapter);
+  }, [save, adapter]);
 
   useEffect(
     () =>

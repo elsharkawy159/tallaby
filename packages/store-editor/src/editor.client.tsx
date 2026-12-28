@@ -60,6 +60,7 @@ import { PagesPanel, nameOf } from "./panels/pages-panel.client";
 import { railEnabled, versionHistory } from "./shell/capabilities.lib";
 import { VersionHistoryDialog } from "./shell/version-history-dialog.client";
 import { PrePublishDialog } from "./shell/pre-publish-dialog.client";
+import { answerLostRequests } from "./lib/lost-requests.lib";
 import { prePublishIssues, requestPublish, selectIssue, type PrePublishIssue } from "./lib/pre-publish.lib";
 import type { TemplateCardView } from "./templates.dto";
 import { useDeviceCommands } from "./state/use-device-commands.client";
@@ -133,8 +134,9 @@ export type EditorInitial = {
  * inspector (`shell/editor-assistant.client.tsx`).
  */
 export function StoreEditor({ initial, adapter, assistant }: { initial: EditorInitial; adapter: EditorAdapter; assistant?: EditorAssistant }) {
+  const safe = useMemo(() => answerLostRequests(adapter), [adapter]);
   return (
-    <EditorAdapterProvider adapter={adapter}>
+    <EditorAdapterProvider adapter={safe}>
       <EditorRoot initial={initial} assistant={assistant} />
     </EditorAdapterProvider>
   );
