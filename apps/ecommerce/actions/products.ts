@@ -69,8 +69,11 @@ export async function getProductBySlug(
   return { ...result, data: await withProductPageBundles(storeId, result.data, locale) }
 }
 
+/** Who chose to be anonymous has no name or photo on the page, nor in what the page is sent. */
+const withoutAnonymousName = <T extends { isAnonymous: boolean | null; user: unknown }>(row: T) => (row.isAnonymous ? { ...row, user: null } : row);
+
 const loadProductBySlug = createCachedQuery({
-  name: "ecommerce:products:by-slug:v3",
+  name: "ecommerce:products:by-slug:v4",
   ttl: cacheProfiles.detail,
   // One store's product: slugs repeat across sellers (and, after the catalog
   // split, across a seller's stores), so the store is in the key and in every
@@ -120,7 +123,22 @@ const loadProductBySlug = createCachedQuery({
             },
             // The seller's order (variants saved together share created_at, so position decides).
             productVariants: { orderBy: [asc(productVariants.position), asc(productVariants.createdAt), asc(productVariants.id)] },
+            // The page gets this whole answer: only what a review shows, never its buyer or order.
             reviews: {
+              columns: {
+                id: true,
+                source: true,
+                reviewerName: true,
+                rating: true,
+                title: true,
+                comment: true,
+                images: true,
+                isVerifiedPurchase: true,
+                isAnonymous: true,
+                helpfulCount: true,
+                unhelpfulCount: true,
+                createdAt: true,
+              },
               where: eq(reviews.status, "approved"),
               orderBy: [desc(reviews.helpfulCount), desc(reviews.createdAt)],
               with: {
@@ -130,9 +148,12 @@ const loadProductBySlug = createCachedQuery({
                     avatarUrl: true,
                   },
                 },
-                reviewVotes: true,
+                reviewVotes: { columns: { userId: true, isHelpful: true } },
                 reviewComments: {
-                  where: isNotNull(reviewComments.sellerId),
+                  columns: { id: true, comment: true, isAnonymous: true, createdAt: true },
+                  // One comment, the store's own reply first.
+                  where: eq(reviewComments.status, "approved"),
+                  orderBy: [sql`${reviewComments.sellerId} is null`, desc(reviewComments.createdAt)],
                   limit: 1,
                   with: {
                     user: {
@@ -146,11 +167,13 @@ const loadProductBySlug = createCachedQuery({
               },
             },
             productQuestions: {
+              columns: { id: true, question: true },
               where: eq(productQuestions.status, "approved"),
               limit: 5,
               orderBy: [desc(productQuestions.voteCount)],
               with: {
                 productAnswers: {
+                  columns: { id: true, answer: true },
                   where: eq(productAnswers.isVerified, true),
                   orderBy: [desc(productQuestions.voteCount)],
                   limit: 3,
@@ -208,6 +231,10 @@ const loadProductBySlug = createCachedQuery({
           success: true,
           data: {
             ...merged,
+            reviews: product.reviews.map((review) => ({
+              ...withoutAnonymousName(review),
+              reviewComments: review.reviewComments.map(withoutAnonymousName),
+            })),
             relatedProducts,
           },
         }

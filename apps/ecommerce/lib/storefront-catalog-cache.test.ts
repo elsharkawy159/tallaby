@@ -92,7 +92,7 @@ describe("getProductBySlug", () => {
     recorded.switchOn = true;
     await getProductBySlug(SELLER, STORE_A, "lamp", "ar");
     const query = recorded.queries[0]!;
-    expect(query.name).toBe("ecommerce:products:by-slug:v3");
+    expect(query.name).toBe("ecommerce:products:by-slug:v4");
     // Arabic and English never read the store default: its key part is empty.
     expect(query.args).toEqual([SELLER, STORE_A, "lamp", "ar", true, ""]);
     expect(query.tags).toEqual([productTags.seller(SELLER), productTags.store(SELLER, STORE_A), storeTags.catalog(SELLER, STORE_A)]);

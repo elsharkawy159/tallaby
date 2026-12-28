@@ -41,22 +41,8 @@ export type Product = MergedProduct<typeof products.$inferSelect> & {
     | "freeDelivery"
   > | null;
   productVariants?: Array<typeof productVariants.$inferSelect>;
-  reviews?: Array<
-    typeof reviews.$inferSelect & {
-      user: Pick<typeof users.$inferSelect, "fullName" | "avatarUrl"> | null;
-      reviewVotes?: Array<typeof reviewVotes.$inferSelect>;
-      reviewComments?: Array<
-        typeof reviewComments.$inferSelect & {
-          user: Pick<typeof users.$inferSelect, "fullName" | "avatarUrl"> | null;
-        }
-      >;
-    }
-  >;
-  productQuestions?: Array<
-    typeof productQuestions.$inferSelect & {
-      productAnswers?: Array<typeof productAnswers.$inferSelect>;
-    }
-  >;
+  reviews?: Review[];
+  productQuestions?: ProductQuestion[];
   relatedProducts?: Array<
     MergedProduct<typeof products.$inferSelect> & {
       brand: typeof brands.$inferSelect | null;
@@ -76,16 +62,31 @@ export type Product = MergedProduct<typeof products.$inferSelect> & {
   bundleItems?: BundleContentItem[];
 };
 
-export type Review = typeof reviews.$inferSelect & {
+/** A review as the page gets it: never who bought (`user` is null when anonymous) or which order. */
+export type Review = Pick<
+  typeof reviews.$inferSelect,
+  | "id"
+  | "source"
+  | "reviewerName"
+  | "rating"
+  | "title"
+  | "comment"
+  | "images"
+  | "isVerifiedPurchase"
+  | "isAnonymous"
+  | "helpfulCount"
+  | "unhelpfulCount"
+  | "createdAt"
+> & {
   user: Pick<typeof users.$inferSelect, "fullName" | "avatarUrl"> | null;
-  reviewVotes?: Array<typeof reviewVotes.$inferSelect>;
+  reviewVotes?: Array<Pick<typeof reviewVotes.$inferSelect, "userId" | "isHelpful">>;
   reviewComments?: Array<
-    typeof reviewComments.$inferSelect & {
+    Pick<typeof reviewComments.$inferSelect, "id" | "comment" | "isAnonymous" | "createdAt"> & {
       user: Pick<typeof users.$inferSelect, "fullName" | "avatarUrl"> | null;
     }
   >;
 };
 
-export type ProductQuestion = typeof productQuestions.$inferSelect & {
-  productAnswers?: Array<typeof productAnswers.$inferSelect>;
+export type ProductQuestion = Pick<typeof productQuestions.$inferSelect, "id" | "question"> & {
+  productAnswers?: Array<Pick<typeof productAnswers.$inferSelect, "id" | "answer">>;
 };

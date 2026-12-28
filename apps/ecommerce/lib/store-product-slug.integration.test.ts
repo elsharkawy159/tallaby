@@ -17,6 +17,9 @@ const cache = vi.hoisted(() => ({
   entries: new Map<string, { tags: string[]; value: unknown }>(),
   host: "",
 }));
+/** Who is signed in when a shopper's action runs. */
+const signedIn = vi.hoisted(() => ({ userId: null as string | null }));
+vi.mock("@/lib/get-current-user-id", () => ({ getCurrentUserId: async () => signedIn.userId }));
 
 vi.mock("next/cache", () => ({
   unstable_cache:
@@ -83,6 +86,7 @@ describe.skipIf(!TEST_DATABASE_URL)("store product slugs (integration)", { timeo
   const load = async () => ({
     ...(await import("@workspace/db")),
     ...(await import("@/actions/products")),
+    ...(await import("@/actions/reviews")),
     ...(await import("@/lib/products/product-list.server")),
     ...(await import("@/actions/i18n")),
     ...(await import("@/lib/product-translations")),
@@ -199,6 +203,51 @@ describe.skipIf(!TEST_DATABASE_URL)("store product slugs (integration)", { timeo
   it("a draft does not shadow the live product, and a seller's own duplicate goes to the oldest", async () => {
     expect(await open(sellerB, shadowed)).toBe(live);
     expect(await open(sellerB, dup)).toBe(dupOlder);
+  });
+
+  it("a review shows what it says, never its order, and an anonymous one has no name", async () => {
+    const { db, getProductBySlug, reviews, users, eq } = await load();
+    await db.update(users).set({ fullName: "Mona Adel" }).where(eq(users.id, sellerC));
+    const review = { userId: sellerC, productId: onlyAProduct, sellerId: sellerA, status: "approved", rating: 5 };
+    await db.insert(reviews).values([
+      { ...review, comment: "signed" },
+      { ...review, comment: "unsigned", isAnonymous: true },
+    ]);
+    const store = await storeOf(sellerA);
+    cache.entries.clear();
+    const result = await getProductBySlug(store.id, store.storeId, onlyA, "en");
+    const shown = (result.data as unknown as { reviews: Record<string, unknown>[] }).reviews;
+    const byComment = (comment: string) => shown.find((r) => r.comment === comment)!;
+    expect(byComment("signed")).toMatchObject({ rating: 5, user: { fullName: "Mona Adel" } });
+    expect(byComment("unsigned")).toMatchObject({ isAnonymous: true, user: null });
+    for (const r of shown) for (const key of ["userId", "orderId", "orderItemId"]) expect(r).not.toHaveProperty(key);
+    cache.entries.clear();
+  });
+
+  it("a shopper's comment on a review is never the store's reply, and the store's own comes first", async () => {
+    const { db, getProductBySlug, createReviewComment, reviewComments, reviews, eq } = await load();
+    const [review] = await db
+      .insert(reviews)
+      .values({ userId: sellerC, productId: arOnlyProduct, sellerId: sellerB, status: "approved", rating: 4 })
+      .returning({ id: reviews.id });
+    const shown = async () => {
+      cache.entries.clear();
+      const store = await storeOf(sellerB);
+      const result = await getProductBySlug(store.id, store.storeId, arOnly, "ar");
+      return (result.data as unknown as { reviews: { reviewComments: { comment: string; user: unknown }[] }[] }).reviews[0]!.reviewComments;
+    };
+
+    signedIn.userId = sellerC;
+    expect((await createReviewComment({ reviewId: review!.id, comment: "me too", isAnonymous: true })).success).toBe(true);
+    // The dashboard reads a comment with the seller's id as "replied".
+    expect(await db.select({ sellerId: reviewComments.sellerId }).from(reviewComments).where(eq(reviewComments.reviewId, review!.id))).toEqual([{ sellerId: null }]);
+    expect(await shown()).toMatchObject([{ comment: "me too", user: null }]);
+
+    signedIn.userId = sellerB;
+    await createReviewComment({ reviewId: review!.id, comment: "thank you", isAnonymous: false });
+    expect((await shown()).map((c) => c.comment)).toEqual(["thank you"]);
+    signedIn.userId = null;
+    cache.entries.clear();
   });
 
   it("the cache key and tags carry the seller and store, and a product change clears that seller only", async () => {

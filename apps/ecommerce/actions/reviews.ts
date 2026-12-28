@@ -496,7 +496,8 @@ export async function createReviewComment(
       .values({
         reviewId: validatedData.reviewId,
         userId,
-        sellerId: review.product?.sellerId || null,
+        // Set only on the store's own reply: the dashboard reads it as "replied".
+        sellerId: review.product?.sellerId === userId ? userId : null,
         comment: validatedData.comment,
         isAnonymous: validatedData.isAnonymous,
         status: "approved", // Comments can be auto-approved
