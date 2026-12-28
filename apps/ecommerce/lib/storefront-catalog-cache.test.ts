@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { categoryTags, productTags, reviewTags, storeTags } from "@workspace/cache";
 
 /**
@@ -47,6 +47,9 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: as
 const SELLER = "11111111-1111-4111-8111-111111111111";
 const STORE_A = "22222222-2222-4222-8222-222222222222";
 const STORE_B = "33333333-3333-4333-8333-333333333333";
+
+// The first load brings in every theme, which on a busy computer takes longer than a test may.
+beforeAll(() => import("@/lib/storefront.server"), 120_000);
 
 beforeEach(() => {
   recorded.queries.length = 0;
