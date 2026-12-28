@@ -8,6 +8,7 @@ import { appIconVersion, appShortName } from "@workspace/lib/stores/app";
 import {
   FACEBOOK_DOMAIN_VERIFICATION_RE,
   GOOGLE_SITE_VERIFICATION_RE,
+  applyTitleTemplate,
   effectiveTitleTemplate,
   readSeoKeywords,
   storeDefaultKeywords,
@@ -364,9 +365,9 @@ export { storeSeoFallback } from "@workspace/lib/stores";
  * renders them as escaped `<meta name="google-site-verification">` and
  * `<meta name="facebook-domain-verification">` tags.
  *
- * The fallback title is only `title.default` (pages with no title of their
- * own, like the home page): Next.js does not run a layout's template over its
- * own default, so the store name is never added twice. A seller who wrote a
+ * The fallback title is `title.absolute` (for pages with no title of their
+ * own, like the home page), not `title.default`: Next.js runs the parent
+ * (shop) layout's "%s | Tallaby.com" over a default, never over an absolute. A seller who wrote a
  * title template keeps the plain store name there, as before.
  */
 export function buildStoreMetadata(
@@ -383,7 +384,7 @@ export function buildStoreMetadata(
 
   return {
     // Other pages carry the store's name, not Tallaby's.
-    title: { default: title, template: storeTitleTemplate(seo, store.displayName) },
+    title: { absolute: title, template: storeTitleTemplate(seo, store.displayName) },
     description,
     metadataBase: new URL(url),
     alternates,
@@ -430,7 +431,9 @@ function storeHomeDefaults(store: StoreMetadataInput, locale: string, category: 
  * What the seller wrote in Website › Pages for the home page, on top of the
  * layout's metadata (which still gives its canonical and hreflang). Nothing
  * written means nothing changes. The store name isn't added to a title that
- * already has it.
+ * already has it. The title is always `absolute`: the home page sits in the
+ * store layout's own segment, so Next.js would give it the (shop) layout's
+ * "%s | Tallaby.com" template instead of the store's.
  */
 export function storeHomeMetadata(
   store: StoreMetadataInput,
@@ -445,7 +448,13 @@ export function storeHomeMetadata(
   const description = seo.description || defaults.description;
   const image: StoreShareImage = seo.ogImage ? { url: getPublicUrl(seo.ogImage, "sellers") } : storeShareImage(store);
   return {
-    ...(seo.title && { title: seo.title.includes(store.displayName) ? { absolute: seo.title } : seo.title }),
+    ...(seo.title && {
+      title: {
+        absolute: seo.title.includes(store.displayName)
+          ? seo.title
+          : applyTitleTemplate(storeTitleTemplate(store.seo, store.displayName), seo.title),
+      },
+    }),
     ...(seo.description && { description: seo.description }),
     openGraph: {
       type: "website",

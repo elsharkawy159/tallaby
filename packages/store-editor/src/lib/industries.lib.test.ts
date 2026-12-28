@@ -61,8 +61,8 @@ describe("industry SEO nouns (@workspace/lib/stores)", () => {
   it("use the goods noun instead of the display name", () => {
     for (const entry of STORE_CATEGORY_SEO_NOUNS) {
       const industry = STORE_INDUSTRIES.find((i) => i.id === entry.industryId)!;
-      expect(storeSeoFallback("Shop", industry.ar, "ar").title).toBe(`اشتري ${entry.ar} من Shop الآن | طلبي`);
-      expect(storeSeoFallback("Shop", industry.en, "en").title).toBe(`Buy ${entry.en} from Shop now | Tallaby`);
+      expect(storeSeoFallback("Shop", industry.ar, "ar").title).toBe(`اشتري ${entry.ar} من Shop الآن`);
+      expect(storeSeoFallback("Shop", industry.en, "en").title).toBe(`Buy ${entry.en} from Shop now`);
     }
     expect(STORE_CATEGORY_SEO_NOUNS.map((entry) => entry.industryId)).toContain("pets");
   });

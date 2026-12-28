@@ -73,19 +73,20 @@ export function storeCategorySeoNoun(category: string | null | undefined, locale
  * The store's title and description when the seller wrote none (ROADMAP.md
  * F-48a). Built at render time, so existing stores get it too. `category` is
  * the store's category label in the visitor's language, when it has one.
+ * Never names Tallaby: the store's search result is the seller's own.
  */
 export function storeSeoFallback(name: string, category: string | null | undefined, locale: SeoLocale): { title: string; description: string } {
   const label = storeCategorySeoNoun(category, locale);
   if (locale === "ar") {
     return {
-      title: label ? `اشتري ${label} من ${name} الآن | طلبي` : `تسوّق من ${name} الآن | طلبي`,
+      title: label ? `اشتري ${label} من ${name} الآن` : `تسوّق من ${name} الآن`,
       description: label
         ? `تصفح ${label} من ${name} واطلب أونلاين بخطوات بسيطة.`
         : `تصفح منتجات ${name} واطلب أونلاين بخطوات بسيطة.`,
     };
   }
   return {
-    title: label ? `Buy ${label} from ${name} now | Tallaby` : `Shop from ${name} now | Tallaby`,
+    title: label ? `Buy ${label} from ${name} now` : `Shop from ${name} now`,
     description: label
       ? `Browse ${label} from ${name} and order online in a few simple steps.`
       : `Browse ${name}'s products and order online in a few simple steps.`,
