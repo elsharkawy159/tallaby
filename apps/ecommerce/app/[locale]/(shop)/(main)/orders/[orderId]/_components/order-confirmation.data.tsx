@@ -16,6 +16,7 @@ import { whatsappNumber } from "@/app/[locale]/(shop)/storefront/[subdomain]/_co
 import { getStoreThankYouView } from "./store-thank-you.server";
 import { StoreThankYou } from "./store-thank-you";
 import { reorderAccess } from "@/lib/reorder/reorder.server";
+import { readableMessage } from "@/lib/server-message.lib";
 import { OrderReorderButton } from "./order-reorder-button";
 import { OrderEasykashVoucher } from "./order-easykash-voucher";
 
@@ -67,7 +68,7 @@ export async function OrderConfirmationData({
             {t("orderNotFound")}
           </h1>
           <p className="text-xs md:text-sm text-muted-foreground">
-            {result.error || t("orderNotFoundDescription")}
+            {readableMessage(result.error, t("orderNotFoundDescription"), locale)}
           </p>
         </div>
       </div>

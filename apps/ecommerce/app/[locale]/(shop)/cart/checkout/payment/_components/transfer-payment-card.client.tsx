@@ -18,6 +18,7 @@ import {
   type PaymentRecipientId,
 } from "@/lib/manual-payment-methods";
 import { PaymentProofPicker } from "./payment-proof-picker";
+import { useServerMessage } from "@/hooks/use-server-message";
 
 /** Outer frame of one way to pay; the open one is highlighted. */
 export function paymentOptionClass(open: boolean) {
@@ -122,6 +123,7 @@ export function TransferPaymentCard({
   const t = useTranslations("checkout");
   const tr = useTranslations("checkout.transfer");
   const tToast = useTranslations("toast");
+  const say = useServerMessage();
   const router = useRouter();
   const panelId = useId();
   const priceTag = usePriceTag(amount, currency);
@@ -155,7 +157,7 @@ export function TransferPaymentCard({
       if (result.success && result.data) {
         router.push(result.data.orderPagePath);
       } else {
-        toast.error(result.error || tToast("somethingWentWrong"));
+        toast.error(say(result.error, tToast("somethingWentWrong")));
       }
     });
   };

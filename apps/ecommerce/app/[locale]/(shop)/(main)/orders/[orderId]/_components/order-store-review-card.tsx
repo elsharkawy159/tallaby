@@ -11,6 +11,7 @@ import { useRouter } from "@/i18n/navigation";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import type { StoreSellerReview } from "./order-confirmation.types";
+import { useServerMessage } from "@/hooks/use-server-message";
 
 interface OrderStoreReviewCardProps {
   orderId: string;
@@ -22,6 +23,7 @@ export function OrderStoreReviewCard({
   seller,
 }: OrderStoreReviewCardProps) {
   const t = useTranslations("orders");
+  const say = useServerMessage();
   const [showForm, setShowForm] = useState(false);
   const [rating, setRating] = useState(seller.storeReview?.rating ?? 0);
   const [hoverRating, setHoverRating] = useState(0);
@@ -56,7 +58,7 @@ export function OrderStoreReviewCard({
             setShowForm(false);
             router.refresh();
           } else {
-            toast.error(result.error || t("reviewSubmitFailed"));
+            toast.error(say(result.error, t("reviewSubmitFailed")));
           }
         } else {
           const result = await createStoreReview({
@@ -71,7 +73,7 @@ export function OrderStoreReviewCard({
             toast.success(t("storeReviewSubmitted"));
             router.refresh();
           } else {
-            toast.error(result.error || t("reviewSubmitFailed"));
+            toast.error(say(result.error, t("reviewSubmitFailed")));
           }
         }
       } catch {

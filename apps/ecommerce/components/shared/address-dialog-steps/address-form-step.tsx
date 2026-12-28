@@ -21,6 +21,7 @@ import {
 } from "../../address/address.schema";
 import { addAddress, updateAddress } from "@/actions/customer";
 import { PlaceFormField } from "../../address/place-combobox";
+import { useServerMessage } from "@/hooks/use-server-message";
 
 export const ADDRESS_FORM_ID = "address-form-step";
 
@@ -75,6 +76,7 @@ export const AddressFormStep = forwardRef<
   ref
 ) {
   const t = useTranslations("addresses");
+  const say = useServerMessage();
   const [isPending, startTransition] = useTransition();
 
   const form = useForm<AddressData>({
@@ -114,7 +116,7 @@ export const AddressFormStep = forwardRef<
           form.reset();
           onSuccess?.(result.data as AddressData);
         } else {
-          toast.error(result.error || t("failedToSaveAddress"));
+          toast.error(say(result.error, t("failedToSaveAddress")));
 
           // Set server-side field errors if available
           if (result && typeof result === "object" && "error" in result) {

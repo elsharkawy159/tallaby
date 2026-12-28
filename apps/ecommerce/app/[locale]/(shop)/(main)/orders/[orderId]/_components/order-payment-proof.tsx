@@ -9,6 +9,7 @@ import { useRouter } from "@/i18n/navigation";
 import { reportManualPaymentSent } from "@/actions/order";
 import { compressImage } from "@/lib/compress-image.client";
 import { PaymentProofPicker } from "@/app/[locale]/(shop)/cart/checkout/payment/_components/payment-proof-picker";
+import { useServerMessage } from "@/hooks/use-server-message";
 
 /**
  * Order page, while a manual transfer waits for confirmation: attach (or
@@ -24,6 +25,7 @@ export function OrderPaymentProof({
   hasProof: boolean;
 }) {
   const t = useTranslations("checkout.transfer.proof");
+  const say = useServerMessage();
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -41,7 +43,7 @@ export function OrderPaymentProof({
         setFile(null);
         router.refresh();
       } else {
-        toast.error(result.error);
+        toast.error(say(result.error, t("uploadFailed")));
       }
     });
   };

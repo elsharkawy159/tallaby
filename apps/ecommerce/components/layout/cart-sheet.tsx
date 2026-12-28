@@ -25,6 +25,7 @@ import {
 } from "@/actions/cart";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
+import { useServerMessage } from "@/hooks/use-server-message";
 
 interface CartSheetProps {
   open: boolean;
@@ -51,6 +52,7 @@ export function CartSheet({
   const tToast = useTranslations("toast");
   const t = useTranslations("cart");
   const tCheckout = useTranslations("checkout.simpleForm");
+  const say = useServerMessage();
 
   const updateQuantity = async (itemId: string, quantity: number) => {
     setLoadingItems((prev) => new Set(prev).add(itemId));
@@ -80,7 +82,7 @@ export function CartSheet({
         router.refresh();
         toast.success(tToast("itemRemoved"));
       } else {
-        toast.error(result.error || tToast("failedToRemoveItem"));
+        toast.error(say(result.error, tToast("failedToRemoveItem")));
       }
     } catch (error) {
       toast.error(tToast("failedToRemoveItem"));

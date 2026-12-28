@@ -16,6 +16,7 @@ import { createClient } from "@/supabase/client";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import type { OrderItemReview } from "./order-confirmation.types";
+import { useServerMessage } from "@/hooks/use-server-message";
 
 interface OrderItemReviewFormProps {
   orderId: string;
@@ -41,6 +42,7 @@ export function OrderItemReviewForm({
   const t = useTranslations("orders");
   const tCommon = useTranslations("common");
   const tToast = useTranslations("toast");
+  const say = useServerMessage();
   const searchParams = useSearchParams();
   // The delivered email's stars link to `?review=<item>&rating=<n>`: start the form on that star.
   const emailRating =
@@ -214,7 +216,7 @@ export function OrderItemReviewForm({
             toast.success(t("reviewUpdated"));
             router.refresh();
           } else {
-            toast.error(result.error || t("reviewSubmitFailed"));
+            toast.error(say(result.error, t("reviewSubmitFailed")));
           }
           return;
         }
@@ -235,7 +237,7 @@ export function OrderItemReviewForm({
           toast.success(t("reviewSubmitted"));
           router.refresh();
         } else {
-          toast.error(result.error || t("reviewSubmitFailed"));
+          toast.error(say(result.error, t("reviewSubmitFailed")));
         }
       } catch (error) {
         console.error("Error submitting review:", error);

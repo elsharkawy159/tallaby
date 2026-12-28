@@ -24,6 +24,7 @@ import { forgotPasswordAction, signInAction, signUpUser } from "@/actions/auth";
 import { notifyAuthChanged, useAuthUser } from "@/lib/auth/use-auth-user";
 import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
+import { useServerMessage } from "@/hooks/use-server-message";
 
 // Sign In Form Component
 export function SignInForm({
@@ -40,6 +41,7 @@ export function SignInForm({
   const router = useRouter();
   const { applyUser } = useAuthUser();
   const t = useTranslations("auth");
+  const say = useServerMessage();
   const form = useForm<SignInFormData>({
     resolver: zodResolver(signInSchema),
     defaultValues: {
@@ -80,7 +82,7 @@ export function SignInForm({
             router.push(redirectTo || "/");
           }
         } else {
-          setErrorMessage(result.message || t("signInFailed"));
+          setErrorMessage(say(result.message, t("signInFailed"), { "Invalid login credentials": t("wrongCredentials") }));
         }
       } catch (error) {
         console.error("Sign in error:", error);
@@ -136,6 +138,7 @@ export function SignUpForm({
 }) {
   const [isPending, startTransition] = useTransition();
   const t = useTranslations("auth");
+  const say = useServerMessage();
 
   const form = useForm<SignUpFormData>({
     resolver: zodResolver(signUpSchema),
@@ -168,7 +171,7 @@ export function SignUpForm({
             notifyAuthChanged();
           }
         } else {
-          toast.error(result.error);
+          toast.error(say(result.error, t("signUpFailed"), { "User already registered": t("emailTaken") }));
         }
       } catch (error) {
         console.error("Sign up error:", error);
@@ -236,6 +239,7 @@ export function ForgotPasswordForm({
   const [isPending, startTransition] = useTransition();
   const t = useTranslations("auth");
   const tToast = useTranslations("toast");
+  const say = useServerMessage();
 
   const form = useForm<ForgotPasswordFormData>({
     resolver: zodResolver(forgotPasswordSchema),
@@ -250,11 +254,11 @@ export function ForgotPasswordForm({
         const result = await forgotPasswordAction(data);
 
         if (result.success) {
-          toast.success(result.message);
+          toast.success(t("resetSent"));
           form.reset();
           onSuccess();
         } else {
-          toast.error(result.message);
+          toast.error(say(result.message, tToast("forgotPasswordError")));
         }
       } catch (error) {
         console.error("Forgot password error:", error);

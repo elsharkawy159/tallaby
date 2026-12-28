@@ -16,6 +16,7 @@ import { trackCommerceEvent } from "@/lib/storefront-events.client";
 import { WISHLIST_ITEMS_QUERY_KEY } from "@/lib/wishlist/use-wishlist-items";
 import { useAuthUserContext } from "@/providers/auth-provider";
 import { notifyCartItemAdded, useCart } from "@/providers/cart-provider";
+import { useServerMessage } from "@/hooks/use-server-message";
 
 /**
  * Makes the buttons of code sections work (ROADMAP F-119b, code-blocks design
@@ -32,6 +33,7 @@ export function CodeActions() {
   const currency = useCurrencyCode();
   const tProduct = useTranslations("product");
   const tToast = useTranslations("toast");
+  const say = useServerMessage();
 
   // As the store's cart badge counts.
   const count = cartItems.filter((item) => !item.savedForLater).reduce((sum, item) => sum + item.quantity, 0);
@@ -54,7 +56,7 @@ export function CodeActions() {
       if (!entry && !(await getCodeProduct(productId))) return;
       const result = entry ? await removeFromWishlist(entry.id) : await addToWishlist({ productId });
       if (!result.success) {
-        toast.error(result.error || tToast(entry ? "failedToRemoveFromWishlist" : "failedToAddToWishlist"));
+        toast.error(say(result.error, tToast(entry ? "failedToRemoveFromWishlist" : "failedToAddToWishlist")));
         return;
       }
       await Promise.all([["code-wishlist"], WISHLIST_ITEMS_QUERY_KEY, ["wishlists"]].map((queryKey) => queryClient.invalidateQueries({ queryKey })));

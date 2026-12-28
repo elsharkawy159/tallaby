@@ -76,6 +76,7 @@ import {
   payoutStatusBadgeVariant,
   splitSignedAmount,
 } from "./wallet.lib";
+import { useServerMessage } from "@/hooks/use-server-message";
 import {
   cancelPayoutRequest,
   createPayoutRequest,
@@ -211,6 +212,7 @@ export function TopUpDialog({ disabled }: { disabled?: boolean }) {
   const tCheckout = useTranslations("checkout");
   const tToast = useTranslations("toast");
   const locale = useLocale();
+  const say = useServerMessage();
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [pendingTopUp, setPendingTopUp] = useState<PendingTopUp | null>(null);
@@ -233,7 +235,7 @@ export function TopUpDialog({ disabled }: { disabled?: boolean }) {
       const result = await createWalletTopUp(data);
 
       if (!result.success) {
-        toast.error(result.error || tToast("somethingWentWrong"));
+        toast.error(say(result.error, tToast("somethingWentWrong")));
         return;
       }
 
@@ -247,7 +249,7 @@ export function TopUpDialog({ disabled }: { disabled?: boolean }) {
     startTransition(async () => {
       const result = await reportManualTopUpSent(pendingTopUp.topUpId);
       if (!result.success) {
-        toast.error(result.error || tToast("somethingWentWrong"));
+        toast.error(say(result.error, tToast("somethingWentWrong")));
         return;
       }
 
@@ -518,6 +520,7 @@ export function PayoutRequestDialog({
 }) {
   const t = useTranslations("wallet");
   const tToast = useTranslations("toast");
+  const say = useServerMessage();
   const money = useMoney();
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -532,7 +535,7 @@ export function PayoutRequestDialog({
       const result = await createPayoutRequest(data);
 
       if (!result.success) {
-        toast.error(result.error || tToast("somethingWentWrong"));
+        toast.error(say(result.error, tToast("somethingWentWrong")));
         return;
       }
 
@@ -620,13 +623,14 @@ export function PayoutRequestList({
   const tToast = useTranslations("toast");
   const money = useMoney();
   const locale = useLocale();
+  const say = useServerMessage();
   const [isPending, startTransition] = useTransition();
 
   const handleCancel = (id: string) => {
     startTransition(async () => {
       const result = await cancelPayoutRequest(id);
       if (!result.success) {
-        toast.error(result.error || tToast("somethingWentWrong"));
+        toast.error(say(result.error, tToast("somethingWentWrong")));
         return;
       }
       toast.success(t("payoutCancelled"));

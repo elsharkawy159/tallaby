@@ -171,6 +171,10 @@
     "myOrders": "& orders"
   },
   "auth": {
+    "wrongCredentials": "The email or password is wrong.",
+    "signUpFailed": "We couldn't create your account. Check your details and try again.",
+    "emailTaken": "This email already has an account. Sign in instead.",
+    "resetSent": "We sent the steps to reset your password to your email.",
     "signIn": "Sign In",
     "signUp": "Sign Up",
     "createAccount": "Create Account",
@@ -1790,6 +1794,7 @@
     }
   },
   "toast": {
+    "notEnoughStock": "There isn't enough stock for that many.",
     "signInToWishlist": "Sign in to save to your wishlist",
     "questionSubmitted": "Your question has been submitted and is pending approval",
     "failedToSubmitQuestion": "Failed to submit question",

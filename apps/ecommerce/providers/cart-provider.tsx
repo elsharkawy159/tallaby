@@ -13,6 +13,7 @@ import {
 } from "@/actions/cart";
 import type { CartState } from "@/types/cart";
 import type { CustomerInputError, CustomerInputValue } from "@workspace/lib/products/customer-fields";
+import { useServerMessage } from "@/hooks/use-server-message";
 
 const CartContext = createContext<CartState | undefined>(undefined);
 
@@ -42,6 +43,9 @@ export function onCartItemAdded(handler: () => void): () => void {
  * after an add (a store's cart sheet opens): the toast would only repeat it
  * (owner, 2026-11-12). tallaby.com's shop has no sheet, so it keeps the toast.
  */
+/** The cart actions' two "not enough in stock" answers, in the page's own words. */
+const stockMessages = (text: string) => ({ "Insufficient stock": text, "Insufficient stock for selected variant": text });
+
 function addedToastText(text: string): string | null {
   return addedListeners > 0 ? null : text;
 }
@@ -49,6 +53,7 @@ function addedToastText(text: string): string | null {
 export function CartProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const tToast = useTranslations("toast");
+  const say = useServerMessage();
 
   // Individual item loading states
   const [loadingItems, setLoadingItems] = useState<Set<string>>(new Set());
@@ -133,7 +138,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           metaEventId: result.metaEventId as string | undefined,
         };
       }
-      toast.error(result.error || errorMsg);
+      toast.error(say(result.error, errorMsg, stockMessages(tToast("notEnoughStock"))));
       return {
         success: false as const,
         message: result.error,
@@ -189,7 +194,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           customerInputs: p.customerInputs,
         });
         if (!result.success) {
-          toast.error(result.error || tToast("failedToAddItem"));
+          toast.error(say(result.error, tToast("failedToAddItem"), stockMessages(tToast("notEnoughStock"))));
           customerInputErrors = "customerInputErrors" in result ? (result.customerInputErrors as CustomerInputError[] | undefined) : undefined;
           break;
         }

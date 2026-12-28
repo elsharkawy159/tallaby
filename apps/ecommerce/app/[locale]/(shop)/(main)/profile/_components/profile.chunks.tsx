@@ -78,6 +78,7 @@ import {
 } from "./profile.lib";
 
 import type { UserAddress } from "./profile.types";
+import { useServerMessage } from "@/hooks/use-server-message";
 import { Input } from "@workspace/ui/components/input";
 import { Switch } from "@workspace/ui/components/switch";
 import { Select, SelectItem } from "@workspace/ui/components/select";
@@ -426,6 +427,7 @@ export function ProfileForm({
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
   const locale = useLocale();
+  const say = useServerMessage();
 
   // Function to switch locale (same as LanguageSwitcher)
   const switchLocale = (newLocale: string) => {
@@ -547,7 +549,7 @@ export function ProfileForm({
           const newUserData = getUserData();
           form.reset(newUserData);
         } else {
-          toast.error(result.message || tAuth("somethingWentWrong"));
+          toast.error(say(result.message, tAuth("somethingWentWrong")));
 
           // Set server-side field errors
           if (result.errors) {
@@ -689,6 +691,7 @@ export function ReferralSection({
   const tCommon = useTranslations("common");
   const tAuth = useTranslations("auth");
   const tToast = useTranslations("toast");
+  const say = useServerMessage();
   const queryClient = useQueryClient();
   const [isGenerating, setIsGenerating] = useState(false);
   const [isApplying, startApplyTransition] = useTransition();
@@ -707,7 +710,7 @@ export function ReferralSection({
 
       if (result.success) {
         toast.success(
-          result.message || tToast("referralCodeGeneratedSuccessfully")
+          say(result.message, tToast("referralCodeGeneratedSuccessfully"))
         );
         if (result.data?.referralCode) {
           setReferralCode(result.data.referralCode);
@@ -722,7 +725,7 @@ export function ReferralSection({
         // Refresh the page to get updated user data
         window.location.reload();
       } else {
-        toast.error(result.message || t("failedToGenerateReferralCode"));
+        toast.error(say(result.message, t("failedToGenerateReferralCode")));
       }
     } catch (error) {
       console.error("Generate referral code error:", error);
@@ -743,7 +746,7 @@ export function ReferralSection({
         const result = await applyReferralCode(code);
 
         if (result.success) {
-          toast.success(result.message || t("referralCodeApplied"));
+          toast.success(say(result.message, t("referralCodeApplied")));
           setShowInput(false);
           setReferralCode("");
 
@@ -756,7 +759,7 @@ export function ReferralSection({
           // Refresh the page to get updated user data
           window.location.reload();
         } else {
-          toast.error(result.message || t("failedToApplyReferralCode"));
+          toast.error(say(result.message, t("failedToApplyReferralCode")));
         }
       } catch (error) {
         console.error("Apply referral code error:", error);

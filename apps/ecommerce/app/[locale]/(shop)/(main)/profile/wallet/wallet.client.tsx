@@ -18,9 +18,12 @@ import type {
   WalletOverview,
   WalletTransactionView,
 } from "./_components/wallet.types";
+import { useServerMessage } from "@/hooks/use-server-message";
 
 export function WalletClient({ overview }: { overview: WalletOverview }) {
   const t = useTranslations("wallet");
+  const tToast = useTranslations("toast");
+  const say = useServerMessage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isLoadingMore, startLoadingMore] = useTransition();
@@ -58,7 +61,7 @@ export function WalletClient({ overview }: { overview: WalletOverview }) {
       });
 
       if (!result.success) {
-        toast.error(result.error);
+        toast.error(say(result.error, tToast("somethingWentWrong")));
         return;
       }
 

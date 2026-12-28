@@ -26,6 +26,7 @@ import {
   deleteAddress,
   setDefaultAddress,
 } from "@/actions/customer";
+import { useServerMessage } from "@/hooks/use-server-message";
 
 type DialogStep = "list" | "map" | "form";
 
@@ -47,6 +48,7 @@ export const AddressDialog = ({
   initialStep = "list",
 }: AddressDialogProps) => {
   const t = useTranslations("addresses");
+  const say = useServerMessage();
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [currentStep, setCurrentStep] = useState<DialogStep>("list");
@@ -181,7 +183,7 @@ export const AddressDialog = ({
         await loadAddresses();
         router.refresh();
       } else {
-        toast.error(result.error || t("failedToDeleteAddress"));
+        toast.error(say(result.error, t("failedToDeleteAddress")));
       }
     } catch (error) {
       console.error("Delete error:", error);
@@ -198,7 +200,7 @@ export const AddressDialog = ({
         await loadAddresses();
         router.refresh();
       } else {
-        toast.error(result.error || t("failedToSetDefault"));
+        toast.error(say(result.error, t("failedToSetDefault")));
       }
     } catch (error) {
       console.error("Set default error:", error);

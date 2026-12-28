@@ -12,6 +12,7 @@ import {
   removeFromWishlist as removeFromWishlistAction,
 } from "@/actions/wishlist";
 import { useWishlistItems } from "@/lib/wishlist/use-wishlist-items";
+import { useServerMessage } from "@/hooks/use-server-message";
 
 // 🔑 Centralized size styles
 const sizeStyles = {
@@ -53,6 +54,7 @@ export const WishlistButton = ({
 }) => {
   const [isLoading, setIsLoading] = useState(false);
   const tToast = useTranslations("toast");
+  const say = useServerMessage();
 
   // Membership is resolved on the client so the surrounding page markup stays
   // user-agnostic and prerenderable. Callers that already know the answer
@@ -87,7 +89,7 @@ export const WishlistButton = ({
           await invalidate();
           toast.success(tToast("removedFromWishlist"));
         } else {
-          toast.error(result.error || tToast("failedToRemoveFromWishlist"));
+          toast.error(say(result.error, tToast("failedToRemoveFromWishlist")));
         }
       } else {
         const result = await addToWishlistAction({ productId });
@@ -99,7 +101,7 @@ export const WishlistButton = ({
           await invalidate();
           toast.success(tToast("addedToWishlist"));
         } else {
-          toast.error(result.error || tToast("failedToAddToWishlist"));
+          toast.error(say(result.error, tToast("failedToAddToWishlist")));
         }
       }
       onSuccess?.();

@@ -19,6 +19,7 @@ import {
 } from "@workspace/ui/components/alert-dialog";
 import { cancelOrder } from "@/actions/order";
 import { isCancelOrderEnabled } from "./order-confirmation.lib";
+import { useServerMessage } from "@/hooks/use-server-message";
 
 interface OrderCancelButtonProps {
   orderId: string;
@@ -34,6 +35,7 @@ export function OrderCancelButton({
 }: OrderCancelButtonProps) {
   const t = useTranslations("orders");
   const tToast = useTranslations("toast");
+  const say = useServerMessage();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -48,7 +50,7 @@ export function OrderCancelButton({
       const result = await cancelOrder(orderId, undefined, accessToken);
 
       if (!result.success) {
-        toast.error(result.error || tToast("failedToCancelOrder"));
+        toast.error(say(result.error, tToast("failedToCancelOrder")));
         return;
       }
 

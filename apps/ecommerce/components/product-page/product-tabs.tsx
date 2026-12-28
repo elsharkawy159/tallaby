@@ -41,6 +41,7 @@ import {
 import { Dialog, DialogContent } from "@workspace/ui/components/dialog";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
+import { useServerMessage } from "@/hooks/use-server-message";
 
 // Zod schema for question form
 const questionFormSchema = z.object({
@@ -74,6 +75,7 @@ export const ProductTabs = ({ product, user }: ProductTabsProps) => {
   const t = useTranslations("product");
   const tCommon = useTranslations("common");
   const tToast = useTranslations("toast");
+  const say = useServerMessage();
   const [expandedQuestions, setExpandedQuestions] = useState<Set<string>>(
     new Set(),
   );
@@ -191,7 +193,7 @@ export const ProductTabs = ({ product, user }: ProductTabsProps) => {
           // Refresh the page to show the new question (after moderation)
           router.refresh();
         } else {
-          toast.error(result.error || tToast("failedToSubmitQuestion"));
+          toast.error(say(result.error, tToast("failedToSubmitQuestion")));
         }
       } catch (error) {
         console.error("Error submitting question:", error);
@@ -213,7 +215,7 @@ export const ProductTabs = ({ product, user }: ProductTabsProps) => {
         if (result.success) {
           router.refresh();
         } else {
-          toast.error(result.error || tToast("failedToVote"));
+          toast.error(say(result.error, tToast("failedToVote")));
         }
       } catch (error) {
         console.error("Error voting on review:", error);
@@ -275,7 +277,7 @@ export const ProductTabs = ({ product, user }: ProductTabsProps) => {
           toast.success(t("commentAddedSuccessfully"));
           router.refresh();
         } else {
-          toast.error(result.error || t("failedToAddComment"));
+          toast.error(say(result.error, t("failedToAddComment")));
         }
       } catch (error) {
         console.error("Error submitting comment:", error);
