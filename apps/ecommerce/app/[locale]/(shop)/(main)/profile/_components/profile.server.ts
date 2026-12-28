@@ -3,7 +3,7 @@
 import bcrypt from "bcryptjs";
 import { createClient } from "@/supabase/server";
 import { db, eq, desc, and, sql } from "@workspace/db";
-import { userAddresses, wishlists, users, orders } from "@workspace/db";
+import { userAddresses, userPoints, wishlists, users, orders } from "@workspace/db";
 import { revalidatePath } from "next/cache";
 import {
   getCurrentUserId,
@@ -703,25 +703,19 @@ export const generateUserReferralCode = async (): Promise<ActionResult> => {
 /* Get user's total points from database */
 export const getUserPoints = async (): Promise<number | null> => {
   try {
-    const supabase = await createClient();
     const user = await getAuthUser();
 
     if (!user) {
       return null;
     }
 
-    const { data, error } = await supabase
-      .from("user_points")
-      .select("total_points")
-      .eq("user_id", user.id)
-      .maybeSingle();
+    const [balance] = await db
+      .select({ totalPoints: userPoints.totalPoints })
+      .from(userPoints)
+      .where(eq(userPoints.userId, user.id));
 
-    if (error || !data) {
-      // If no record exists, return 0 instead of null
-      return 0;
-    }
-
-    return data.total_points ?? 0;
+    // If no record exists, return 0 instead of null
+    return balance?.totalPoints ?? 0;
   } catch (error) {
     console.error("Get user points error:", error);
     return 0;
