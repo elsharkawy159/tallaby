@@ -137,6 +137,9 @@
     "minRead": "{minutes} min read",
     "allQuestions": "All questions",
     "seeAllQuestions": "See all questions",
+    "pageErrorTitle": "This page couldn't open",
+    "pageErrorBody": "Something went wrong on our side. Please try again in a moment.",
+    "pageErrorCta": "Try again",
     "email": "Email"
   },
   "navigation": {
@@ -2232,6 +2235,7 @@
     "hidePassword": "Hide password",
     "phone": "Mobile number",
     "phoneHint": "So our team can reach you on WhatsApp.",
+    "phoneCountry": "Country code",
     "submit": "Create My Store",
     "creating": "Creating…",
     "doneTitle": "Your store is created",
@@ -2255,7 +2259,8 @@
     "errors": {
       "invalidInput": "Check the details and try again.",
       "invalidSubdomain": "Choose a valid store link.",
-      "phoneInvalid": "Enter a valid Egyptian mobile number.",
+      "phoneInvalid": "Enter a valid mobile number for the chosen country.",
+      "connection": "We couldn't reach Tallaby. Check your internet and try again.",
       "subdomainTaken": "This link was just taken. Pick another one.",
       "emailTaken": "This email already has an account. <login>Log in</login> instead.",
       "rateLimited": "Too many attempts. Wait a few minutes and try again.",

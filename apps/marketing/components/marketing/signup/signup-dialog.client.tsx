@@ -9,12 +9,19 @@ import { cn } from "@workspace/ui/lib/utils";
 import { Link } from "@/i18n/navigation";
 import { DASHBOARD_URL, LOGIN_URL, STORE_ROOT_DOMAIN, hasArabic, slugify } from "@/lib/marketing/site.lib";
 import { CtaButton } from "@/components/marketing/site/cta-button";
+import { answerOr } from "@/lib/answer-or.lib";
 import { trackSignupComplete } from "@/lib/meta/meta.client";
 import { useSlugCheck, type SlugState } from "./slug-check.client";
 import { resendSignupConfirmation, signUpWithEmail, startGoogleSignup } from "./signup.server";
-import { EGYPT_MOBILE, type SignupErrorKey, type SignupIntakeRef, type SignupResult } from "./signup.dto";
+import type { SignupErrorKey, SignupIntakeRef, SignupResult } from "./signup.dto";
 import { PRO_PLAN_PATH, type SignupPlanHint } from "./signup-hint.lib";
 import { isEmailError, isSignupEmail, type SignupStage } from "./signup-step.lib";
+
+const loadPhone = () => import("./signup-phone.client");
+const SignupPhone = React.lazy(loadPhone);
+
+/** The server couldn't be reached. */
+const LOST: SignupResult = { status: "error", error: "connection" };
 
 /**
  * `intake`: the hero composer's saved brief (F-82d), claimed by the new account.
@@ -128,6 +135,7 @@ function SignupForm({
   const [slug, setSlug] = React.useState(initialSlug);
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  /** Its stored form; empty until it is a full, valid number. */
   const [phone, setPhone] = React.useState("");
   const [showPassword, setShowPassword] = React.useState(false);
   const [touched, setTouched] = React.useState(false);
@@ -147,6 +155,9 @@ function SignupForm({
     focusAfter.current = null;
   }, [stage, step.kind]);
 
+  // Ready by the step that shows it.
+  React.useEffect(() => void loadPhone().catch(() => {}), []);
+
   const goTo = (next: SignupStage, focus: React.RefObject<HTMLInputElement | null>) => {
     if (next === stage) {
       focus.current?.focus();
@@ -159,7 +170,7 @@ function SignupForm({
   const slugStatus = slugState.kind === "result" ? slugState.result.status : null;
   const slugOk = slugStatus === "available" || slugStatus === "unknown";
   const slugBad = slugState.kind === "local" || (slugState.kind === "result" && !slugOk);
-  const phoneOk = EGYPT_MOBILE.test(phone.replace(/[\s-]/g, ""));
+  const phoneOk = phone !== "";
   const emailOk = isSignupEmail(email);
   const busy = pending || googlePending;
 
@@ -215,7 +226,7 @@ function SignupForm({
     setFormError(null);
     if (!formValid()) return;
     startTransition(async () => {
-      handleResult(await signUpWithEmail({ subdomain: slug, phone, email: email.trim(), password }, intake, plan));
+      handleResult(await answerOr(signUpWithEmail({ subdomain: slug, phone, email: email.trim(), password }, intake, plan), LOST));
     });
   };
 
@@ -241,7 +252,7 @@ function SignupForm({
     }
     setGooglePending(true);
     // The server checks both again; an address alone only pre-fills the dashboard's store step.
-    const result = await startGoogleSignup(slug ? { subdomain: slug, phone: phoneOk ? phone : "" } : null, intake, plan);
+    const result = await answerOr(startGoogleSignup(slug ? { subdomain: slug, phone } : null, intake, plan), LOST);
     if (result.status !== "ok") {
       setGooglePending(false);
       handleResult(result);
@@ -396,22 +407,18 @@ function SignupForm({
       <FieldLabel htmlFor="signup-phone" className="mt-1.5">
         {t("phone")}
       </FieldLabel>
-      <div className={cn(inputBox, touched && !phoneOk ? "border-destructive" : "border-neutral-200 dark:border-line")}>
-        <input
+      <React.Suspense fallback={<div className={cn(inputBox, "border-neutral-200 dark:border-line")} />}>
+        <SignupPhone
           ref={phoneRef}
           id="signup-phone"
-          type="tel"
-          dir="ltr"
-          inputMode="tel"
-          autoComplete="tel"
-          placeholder="01xxxxxxxxx"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
+          defaultValue={phone}
+          onValueChange={setPhone}
           aria-describedby="signup-phone-hint"
           aria-invalid={(touched && !phoneOk) || undefined}
-          className={cn(inputEl, "font-latin")}
+          className={cn(inputBox, touched && !phoneOk ? "border-destructive" : "border-neutral-200 dark:border-line")}
+          inputClassName={cn(inputEl, "font-latin")}
         />
-      </div>
+      </React.Suspense>
       <Hint id="signup-phone-hint" tone={touched && !phoneOk ? "bad" : "muted"}>
         {touched && !phoneOk ? t("errors.phoneInvalid") : t("phoneHint")}
       </Hint>
@@ -572,7 +579,7 @@ function ConfirmEmailStep({ email, onChangeEmail }: { email: string; onChangeEma
   const resend = () => {
     setStatus(null);
     startTransition(async () => {
-      const { error } = await resendSignupConfirmation(email);
+      const { error } = await answerOr(resendSignupConfirmation(email), { error: "connection" as const });
       if (error) {
         setStatus({ tone: "bad", text: t(`errors.${error}`) });
         return;

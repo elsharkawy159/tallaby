@@ -4,6 +4,7 @@ import * as React from "react";
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { CtaButton } from "@/components/marketing/site/cta-button";
+import { answerOr } from "@/lib/answer-or.lib";
 import { subscribeToNewsletter } from "./newsletter.server";
 
 type Status = { kind: "idle" } | { kind: "done" } | { kind: "error"; message: string };
@@ -21,11 +22,12 @@ export function NewsletterForm() {
     const form = e.currentTarget;
     const data = new FormData(form);
     startTransition(async () => {
-      const result = await subscribeToNewsletter({
+      const sent = subscribeToNewsletter({
         email: String(data.get("email") ?? ""),
         locale: locale === "en" ? "en" : "ar",
         website: String(data.get("website") ?? ""),
       });
+      const result = await answerOr(sent, { ok: false, error: "generic" });
       if (result.ok) {
         form.reset();
         setStatus({ kind: "done" });

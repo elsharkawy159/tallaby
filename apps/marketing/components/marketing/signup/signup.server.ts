@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { signupEventId } from "@workspace/lib/integrations";
 import { REFERRAL_COOKIE, normalizeReferralCode } from "@workspace/lib/referrals";
 import { signupInputSchema } from "@workspace/lib/sellers";
+import { parseSellerPhone } from "@workspace/lib/sellers/phone";
 import { checkStoreSubdomain } from "@workspace/lib/stores/server";
 import { isStoreBuildIntakeOpen } from "@workspace/lib/store-builds/server";
 import { createSharedRateLimiter } from "@workspace/redis";
@@ -41,11 +42,11 @@ async function clientKey(): Promise<string> {
 }
 
 async function checkChoice(input: StoreChoiceInput) {
-  const parsed = signupInputSchema.safeParse(input);
-  if (!parsed.success) {
-    const phoneBad = parsed.error.issues.some((i) => i.path[0] === "phone");
-    return { ok: false as const, error: (phoneBad ? "phoneInvalid" : "invalidSubdomain") as SignupErrorKey };
-  }
+  // From any country, as on the dashboard's signup.
+  const phone = parseSellerPhone(input.phone);
+  if (!phone) return { ok: false as const, error: "phoneInvalid" as SignupErrorKey };
+  const parsed = signupInputSchema.safeParse({ ...input, phone: phone.value });
+  if (!parsed.success) return { ok: false as const, error: "invalidSubdomain" as SignupErrorKey };
   const check = await checkStoreSubdomain(NO_SELLER, parsed.data.subdomain);
   if (check.status !== "available") {
     return { ok: false as const, error: (check.status === "taken" ? "subdomainTaken" : "invalidSubdomain") as SignupErrorKey };

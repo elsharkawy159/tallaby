@@ -1,8 +1,5 @@
 import { z } from "zod";
 
-/** Same rule as the dashboard signup (`EGYPT_MOBILE` in signup.client.tsx). */
-export const EGYPT_MOBILE = /^(?:\+20|0020|0)?1[0125]\d{8}$/;
-
 export const emailSignupSchema = z.object({
   subdomain: z.string(),
   phone: z.string(),
@@ -23,6 +20,7 @@ export type SignupErrorKey =
   | "emailTaken"
   | "rateLimited"
   | "googleNeedsStore"
+  | "connection"
   | "generic";
 
 export type SignupResult =

@@ -10,6 +10,7 @@ import { ToggleGroup, ToggleGroupItem } from "@workspace/ui/components/toggle-gr
 import { cn } from "@workspace/ui/lib/utils";
 import { ChoiceGroup } from "@/components/marketing/site/choice-group.client";
 import { CtaButton } from "@/components/marketing/site/cta-button";
+import { answerOr } from "@/lib/answer-or.lib";
 import { STORE_ROOT_DOMAIN, slugify } from "@/lib/marketing/site.lib";
 import { CONTACT_ROLES, type ContactRole } from "./contact.dto";
 import { submitContactMessage } from "./contact.server";
@@ -63,7 +64,7 @@ export function ContactForm() {
     }
 
     startTransition(async () => {
-      const result = await submitContactMessage({
+      const sending = submitContactMessage({
         role,
         topic: topics[Number(topic)] ?? topics[0]!,
         fullName,
@@ -71,6 +72,7 @@ export function ContactForm() {
         message,
         storeLink: role === "seller" && storeLink ? storeLink : undefined,
       });
+      const result = await answerOr(sending, { ok: false, error: "generic" });
       if (result.ok) setSent(true);
       else setErrors({ form: result.error === "rateLimited" ? t("errRate") : t("errGeneric") });
     });
