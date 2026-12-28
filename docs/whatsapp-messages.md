@@ -910,7 +910,7 @@ Prefilled text in a wa.me link; the sender can still edit it before sending.
 
 - **From → to:** Seller → Shopper
 - **Where:** Dashboard › Orders: the WhatsApp confirm button on a new order (order card, order details, quick actions).
-- **Source:** `apps/dashboard/app/[locale]/(main)/orders/order-confirm.lib.ts:42`
+- **Source:** `apps/dashboard/app/[locale]/(main)/orders/order-confirm.lib.ts:43`
 - **Note:** The default. A store can save its own text in Settings › Protection (`stores.settings.orderConfirm.template`, same `{placeholders}`).
 
 Arabic:
@@ -933,6 +933,7 @@ Arabic:
 
 *عنوان التوصيل:*
 شارع إحسان عبد القدوس , مصر الجديدة، القاهرة
+رقم الهاتف: 01012345678
 
 من فضلك أكد الطلب بالرد بكلمة *نعم*
 ```
@@ -957,6 +958,7 @@ Total: *450.00 EGP*
 
 *Delivery address:*
 Ihsan Abdel Quddous St , Heliopolis, Cairo
+Mobile: 01012345678
 
 Please confirm the order by replying *Yes*
 ```
@@ -966,7 +968,7 @@ Please confirm the order by replying *Yes*
 
 - **From → to:** Seller → Shopper
 - **Where:** Dashboard › Orders: the WhatsApp button on an order past “new”.
-- **Source:** `apps/dashboard/app/[locale]/(main)/orders/order-confirm.lib.ts:31`
+- **Source:** `apps/dashboard/app/[locale]/(main)/orders/order-confirm.lib.ts:32`
 
 Arabic:
 
@@ -988,6 +990,7 @@ Arabic:
 
 *عنوان التوصيل:*
 شارع إحسان عبد القدوس , مصر الجديدة، القاهرة
+رقم الهاتف: 01012345678
 ```
 
 English:
@@ -1010,6 +1013,7 @@ Total: *450.00 EGP*
 
 *Delivery address:*
 Ihsan Abdel Quddous St , Heliopolis, Cairo
+Mobile: 01012345678
 ```
 
 ### Order chat (fallback)
@@ -1132,7 +1136,7 @@ Hi Rose Shop, I placed order #TB-10234 and would like to confirm it.
 
 - **From → to:** Shopper → Anyone
 - **Where:** Store website › catalog page (`/catalog/<token>`): Share › WhatsApp.
-- **Source:** `apps/ecommerce/app/[locale]/(shop)/storefront/[subdomain]/catalog/[token]/page.tsx:99`
+- **Source:** `apps/ecommerce/app/[locale]/(shop)/storefront/[subdomain]/catalog/[token]/page.tsx:102`
 
 Arabic:
 

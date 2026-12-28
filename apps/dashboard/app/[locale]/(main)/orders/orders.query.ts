@@ -362,6 +362,7 @@ export async function loadSellerOrders(
         ? {
             order: {
               customerName: resolveCustomerName(o, ""),
+              customerPhone,
               orderNumber: o.orderNumber,
               subtotal: o.subtotal ?? "0",
               shippingCost: o.shippingCost ?? "0",

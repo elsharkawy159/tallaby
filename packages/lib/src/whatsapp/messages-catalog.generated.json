@@ -548,11 +548,11 @@
         {
           "label": null,
           "ar": {
-            "text": "*متجر الورد*\n\nمرحباً *منى*\n\nتفاصيل طلبك رقم #TB-10234\n\nالمنتجات المطلوبة:\n- مج حراري استانلس - وردي x1\n- شنطة قماش x2\n\n*ملخص الفاتورة:*\nالمجموع الفرعي: 390.00 EGP\nرسوم التوصيل: 60.00 EGP\nالإجمالي: *450.00 EGP*\n\n*عنوان التوصيل:*\nشارع إحسان عبد القدوس , مصر الجديدة، القاهرة\n\nمن فضلك أكد الطلب بالرد بكلمة *نعم*",
+            "text": "*متجر الورد*\n\nمرحباً *منى*\n\nتفاصيل طلبك رقم #TB-10234\n\nالمنتجات المطلوبة:\n- مج حراري استانلس - وردي x1\n- شنطة قماش x2\n\n*ملخص الفاتورة:*\nالمجموع الفرعي: 390.00 EGP\nرسوم التوصيل: 60.00 EGP\nالإجمالي: *450.00 EGP*\n\n*عنوان التوصيل:*\nشارع إحسان عبد القدوس , مصر الجديدة، القاهرة\nرقم الهاتف: 01012345678\n\nمن فضلك أكد الطلب بالرد بكلمة *نعم*",
             "buttons": []
           },
           "en": {
-            "text": "*Rose Shop*\n\nHello *Mona*\n\nYour order #TB-10234 details\n\nItems:\n- Stainless travel mug - Pink x1\n- Canvas tote bag x2\n\n*Invoice summary:*\nSubtotal: 390.00 EGP\nDelivery fee: 60.00 EGP\nTotal: *450.00 EGP*\n\n*Delivery address:*\nIhsan Abdel Quddous St , Heliopolis, Cairo\n\nPlease confirm the order by replying *Yes*",
+            "text": "*Rose Shop*\n\nHello *Mona*\n\nYour order #TB-10234 details\n\nItems:\n- Stainless travel mug - Pink x1\n- Canvas tote bag x2\n\n*Invoice summary:*\nSubtotal: 390.00 EGP\nDelivery fee: 60.00 EGP\nTotal: *450.00 EGP*\n\n*Delivery address:*\nIhsan Abdel Quddous St , Heliopolis, Cairo\nMobile: 01012345678\n\nPlease confirm the order by replying *Yes*",
             "buttons": []
           }
         }
@@ -572,11 +572,11 @@
         {
           "label": null,
           "ar": {
-            "text": "*متجر الورد*\n\nمرحباً *منى*\n\nتفاصيل طلبك رقم #TB-10234\n\nالمنتجات المطلوبة:\n- مج حراري استانلس - وردي x1\n- شنطة قماش x2\n\n*ملخص الفاتورة:*\nالمجموع الفرعي: 390.00 EGP\nرسوم التوصيل: 60.00 EGP\nالإجمالي: *450.00 EGP*\n\n*عنوان التوصيل:*\nشارع إحسان عبد القدوس , مصر الجديدة، القاهرة",
+            "text": "*متجر الورد*\n\nمرحباً *منى*\n\nتفاصيل طلبك رقم #TB-10234\n\nالمنتجات المطلوبة:\n- مج حراري استانلس - وردي x1\n- شنطة قماش x2\n\n*ملخص الفاتورة:*\nالمجموع الفرعي: 390.00 EGP\nرسوم التوصيل: 60.00 EGP\nالإجمالي: *450.00 EGP*\n\n*عنوان التوصيل:*\nشارع إحسان عبد القدوس , مصر الجديدة، القاهرة\nرقم الهاتف: 01012345678",
             "buttons": []
           },
           "en": {
-            "text": "*Rose Shop*\n\nHello *Mona*\n\nYour order #TB-10234 details\n\nItems:\n- Stainless travel mug - Pink x1\n- Canvas tote bag x2\n\n*Invoice summary:*\nSubtotal: 390.00 EGP\nDelivery fee: 60.00 EGP\nTotal: *450.00 EGP*\n\n*Delivery address:*\nIhsan Abdel Quddous St , Heliopolis, Cairo",
+            "text": "*Rose Shop*\n\nHello *Mona*\n\nYour order #TB-10234 details\n\nItems:\n- Stainless travel mug - Pink x1\n- Canvas tote bag x2\n\n*Invoice summary:*\nSubtotal: 390.00 EGP\nDelivery fee: 60.00 EGP\nTotal: *450.00 EGP*\n\n*Delivery address:*\nIhsan Abdel Quddous St , Heliopolis, Cairo\nMobile: 01012345678",
             "buttons": []
           }
         }

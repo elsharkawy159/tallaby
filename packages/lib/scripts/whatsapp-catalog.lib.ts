@@ -214,6 +214,7 @@ const LEAD_ITEMS: Record<Locale, { title: string }[]> = {
 const ORDER_SAMPLE: Record<Locale, OrderConfirmSource> = {
   ar: {
     customerName: CUSTOMER.ar,
+    customerPhone: SAMPLE_PHONE,
     orderNumber: ORDER_NUMBER,
     subtotal: "390",
     shippingCost: "60",
@@ -228,6 +229,7 @@ const ORDER_SAMPLE: Record<Locale, OrderConfirmSource> = {
   },
   en: {
     customerName: CUSTOMER.en,
+    customerPhone: SAMPLE_PHONE,
     orderNumber: ORDER_NUMBER,
     subtotal: "390",
     shippingCost: "60",

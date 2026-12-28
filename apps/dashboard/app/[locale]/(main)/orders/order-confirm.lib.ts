@@ -18,6 +18,7 @@ export const ORDER_CONFIRM_PLACEHOLDERS = [
   "discount_line",
   "total",
   "address",
+  "phone",
   "store",
 ] as const;
 export const ORDER_CONFIRM_TEMPLATE_MAX = 1000;
@@ -29,8 +30,8 @@ export const UNCONFIRMED_AFTER_HOURS = 24;
  * longer needs confirming. `{discount_line}` is a whole line, or nothing.
  */
 export const ORDER_DETAILS_DEFAULTS = {
-  ar: "*{store}*\n\nمرحباً *{name}*\n\nتفاصيل طلبك رقم #{number}\n\nالمنتجات المطلوبة:\n{items}\n\n*ملخص الفاتورة:*\nالمجموع الفرعي: {subtotal}\nرسوم التوصيل: {shipping}\n{discount_line}الإجمالي: *{total}*\n\n*عنوان التوصيل:*\n{address}",
-  en: "*{store}*\n\nHello *{name}*\n\nYour order #{number} details\n\nItems:\n{items}\n\n*Invoice summary:*\nSubtotal: {subtotal}\nDelivery fee: {shipping}\n{discount_line}Total: *{total}*\n\n*Delivery address:*\n{address}",
+  ar: "*{store}*\n\nمرحباً *{name}*\n\nتفاصيل طلبك رقم #{number}\n\nالمنتجات المطلوبة:\n{items}\n\n*ملخص الفاتورة:*\nالمجموع الفرعي: {subtotal}\nرسوم التوصيل: {shipping}\n{discount_line}الإجمالي: *{total}*\n\n*عنوان التوصيل:*\n{address}\nرقم الهاتف: {phone}",
+  en: "*{store}*\n\nHello *{name}*\n\nYour order #{number} details\n\nItems:\n{items}\n\n*Invoice summary:*\nSubtotal: {subtotal}\nDelivery fee: {shipping}\n{discount_line}Total: *{total}*\n\n*Delivery address:*\n{address}\nMobile: {phone}",
 } as const;
 
 const ORDER_CONFIRM_REQUEST = {
@@ -48,6 +49,7 @@ export type OrderConfirmLocale = keyof typeof ORDER_DETAILS_DEFAULTS;
 
 export interface OrderConfirmSource {
   customerName: string;
+  customerPhone: string;
   orderNumber: string;
   subtotal: string;
   shippingCost: string;
@@ -88,6 +90,8 @@ export function renderOrderConfirmMessage(
         : "",
     total: money(order.totalAmount, order.currency),
     address: order.address ? [order.address.line, order.address.area].filter(Boolean).join(" , ") || "—" : "—",
+    // The left-to-right mark keeps the "+" before the digits in Arabic text.
+    phone: order.customerPhone.replace(/^\+/, "\u200e+"),
     store: storeName,
   };
   return (template ?? ORDER_CONFIRM_DEFAULTS[locale]).replace(/\{(\w+)\}/g, (match, key: string) =>

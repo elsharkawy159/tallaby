@@ -45,6 +45,7 @@ export function OrderConfirmTemplateSettings({
     locale,
     order: {
       customerName: t("sample.name"),
+      customerPhone: "01012345678",
       orderNumber: "1042",
       subtotal: "320",
       shippingCost: "35",

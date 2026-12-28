@@ -11,6 +11,7 @@ import {
 
 const order = {
   customerName: "منى",
+  customerPhone: "01012345678",
   orderNumber: "1042",
   subtotal: "330.5",
   shippingCost: "25",
@@ -28,6 +29,7 @@ describe("renderOrderConfirmMessage", () => {
     const text = renderOrderConfirmMessage(null, {
       order: {
         customerName: "  Tamer Sarhan ",
+        customerPhone: "01098765432",
         orderNumber: "ORD-261001-5D1B72",
         subtotal: "1750",
         shippingCost: "75",
@@ -58,6 +60,7 @@ describe("renderOrderConfirmMessage", () => {
         "",
         "*عنوان التوصيل:*",
         "منيا القمح , الشرقية",
+        "رقم الهاتف: 01098765432",
         "",
         "من فضلك أكد الطلب بالرد بكلمة *نعم*",
       ].join("\n"),
@@ -114,6 +117,13 @@ describe("renderOrderConfirmMessage", () => {
   });
 });
 
+it("fills {phone} in a store's own template and keeps the + before the digits", () => {
+  const render = (customerPhone: string) =>
+    renderOrderConfirmMessage("{phone}", { order: { ...order, customerPhone }, storeName: "S", locale: "ar" });
+  expect(render("01012345678")).toBe("01012345678");
+  expect(render("+201012345678")).toBe("\u200e+201012345678");
+});
+
 describe("parseOrderConfirmTemplate", () => {
   it("reads a saved template and ignores anything else", () => {
     expect(parseOrderConfirmTemplate({ orderConfirm: { template: " Hi {name} " } })).toBe("Hi {name}");
@@ -155,7 +165,8 @@ describe("renderOrderDetailsMessage", () => {
       const confirm = renderOrderConfirmMessage(null, { order, storeName: "S", locale });
       expect(confirm.startsWith(`${details}\n\n`)).toBe(true);
       expect(details).not.toMatch(/نعم|Yes/);
-      expect(details.endsWith("12 شارع النصر , مدينة نصر, القاهرة")).toBe(true);
+      const phoneLabel = locale === "ar" ? "رقم الهاتف" : "Mobile";
+      expect(details.endsWith(`12 شارع النصر , مدينة نصر, القاهرة\n${phoneLabel}: 01012345678`)).toBe(true);
     }
   });
 
