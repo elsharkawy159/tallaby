@@ -67,6 +67,8 @@ export type AiMeter = {
   }): Promise<T>;
   readonly calls: number;
   readonly cachedCalls: number;
+  /** The model that answered last; null before any answer. */
+  readonly modelId: string | null;
   /** Gives every claimed point back, once (idempotent). */
   refund(): Promise<void>;
   /** Refunds when nothing changed or every call came from the cache; returns the points kept. */
@@ -114,6 +116,7 @@ export function createAiMeter(init: AiMeterInit, overrides: Partial<AiMeterDeps>
   let billingLive = false;
   let calls = 0;
   let cachedCalls = 0;
+  let lastModel: string | null = null;
   let kept = 0;
   let references: string[] = [];
 
@@ -190,8 +193,10 @@ export function createAiMeter(init: AiMeterInit, overrides: Partial<AiMeterDeps>
 
     async model({ schema, system, text, images = [], maxOutputTokens, feature, tier = "fast", onPartial }) {
       calls += 1;
-      const { object, cached } = await deps.streamStructured({
+      const { object, cached, modelId } = await deps.streamStructured({
         feature: feature ?? init.feature,
+        // The surface logs the whole turn (0225): the seller's message and the final reply, not each call.
+        messageLog: false,
         refId: storeId,
         sellerId,
         tier,
@@ -206,6 +211,7 @@ export function createAiMeter(init: AiMeterInit, overrides: Partial<AiMeterDeps>
         ...(init.abortSignal ? { abortSignal: init.abortSignal } : {}),
       });
       if (cached) cachedCalls += 1;
+      lastModel = modelId ?? null;
       return object as never;
     },
 
@@ -214,6 +220,9 @@ export function createAiMeter(init: AiMeterInit, overrides: Partial<AiMeterDeps>
     },
     get cachedCalls() {
       return cachedCalls;
+    },
+    get modelId() {
+      return lastModel;
     },
 
     refund,

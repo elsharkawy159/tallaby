@@ -191,6 +191,8 @@ export type EditorAgentTurnView = {
   escalate?: { points: number };
   /** Places the seller wants a photo in, with photos to tap (F-142). */
   photos?: AiPhotoCard;
+  /** The AI message log's row (0225), for Like or Dislike. */
+  messageId?: string;
 };
 
 /**

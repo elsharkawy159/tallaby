@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl"
 import { Sparkles, Undo2, X } from "lucide-react"
+import { AiFeedback } from "@workspace/store-editor/ai-chat"
 import { IconButton, SellerButton } from "@/components/seller-ui"
 import { FlowOrb } from "../add-flow.client"
 import type { AutofillReview } from "./use-ai-autofill"
@@ -51,6 +52,7 @@ export function AiFillBanner ({
           {warning}
         </p>
       ))}
+      {review.feedbackId && <AiFeedback messageId={review.feedbackId} />}
     </div>
   )
 }

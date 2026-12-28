@@ -7,8 +7,6 @@ import { MATE_LIMITS, type MateErrorCode, type MateHistoryItem, type MateLink } 
  * next question. Pure, except the storage helpers, which never throw.
  */
 
-export type MateFeedbackValue = -1 | 0 | 1;
-
 export type MateChatMessage =
   | { id: string; role: "user"; text: string }
   | {
@@ -17,13 +15,14 @@ export type MateChatMessage =
       /** Markdown, shown through mate-markdown.lib.ts only. */
       text: string;
       links: MateLink[];
-      /** For 👍/👎; null hides them (ready answers, unlogged questions). */
+      /** The logged question, for 👍/👎; null for ready answers and unlogged questions. */
       questionId: string | null;
       needsHuman: boolean;
       /** The seller asked to reach our team: the WhatsApp button shows under the reply. */
       showWhatsApp?: boolean;
       health?: StoreHealth;
-      feedback?: MateFeedbackValue;
+      /** This answer asks "Did this help?" (F-187): some answers only, once. Not kept after a reload. */
+      asksFeedback?: boolean;
     }
   /** A failed question: the copy comes from `mate.panel.errors.<code>`. */
   | { id: string; role: "error"; code: MateErrorCode | "network"; question: string };
@@ -111,7 +110,7 @@ export function saveMateChat(storage: Pick<Storage, "setItem" | "removeItem"> | 
   try {
     if (!storage) return;
     if (!messages.length) storage.removeItem(MATE_CHAT_STORAGE_KEY);
-    else storage.setItem(MATE_CHAT_STORAGE_KEY, JSON.stringify(capMateMessages(messages)));
+    else storage.setItem(MATE_CHAT_STORAGE_KEY, JSON.stringify(capMateMessages(messages).map(({ asksFeedback: _asks, ...message }: MateChatMessage & { asksFeedback?: boolean }) => message)));
   } catch {
     // Private mode or a full quota: the chat just isn't kept.
   }

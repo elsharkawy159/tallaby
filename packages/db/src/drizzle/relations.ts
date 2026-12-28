@@ -7,7 +7,7 @@ import { productBundleItems } from "./schema";
 import { storeSizeCharts, storeSizeChartTargets } from "./schema";
 import { productAiPrompts } from "./schema";
 import { sellerImageImports, storeWebhooks, storeWebhookEvents } from "./schema";
-import { mateQuestions } from "./schema";
+import { aiMessages, mateQuestions } from "./schema";
 import { storefrontUiLanguages } from "./schema";
 import { storeStaff, sellerAuditLog, registeredDomains, domainOrders } from "./schema";
 import { storeShippingRules } from "./schema";
@@ -1276,6 +1276,11 @@ export const aiUsageLogsRelations = relations(aiUsageLogs, ({one}) => ({
 		fields: [aiUsageLogs.sellerId],
 		references: [sellers.id]
 	}),
+}));
+
+export const aiMessagesRelations = relations(aiMessages, ({one}) => ({
+	seller: one(sellers, { fields: [aiMessages.sellerId], references: [sellers.id] }),
+	store: one(stores, { fields: [aiMessages.storeId], references: [stores.id] }),
 }));
 
 export const featureRequestsRelations = relations(featureRequests, ({one, many}) => ({

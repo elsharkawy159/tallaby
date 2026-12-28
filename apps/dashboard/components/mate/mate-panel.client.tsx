@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from "react";
 import { ArrowUp, BookOpen, SquarePen, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { claimAiFeedback } from "@workspace/store-editor/lib/ai-feedback.lib";
 import { docsUrl } from "@workspace/lib/docs/docs-links";
 import { pageDocsPath } from "@/lib/docs/page-help.lib";
 import { DRAWER_SWIPE_IGNORE, useDrawerSwipe } from "@/components/dashboard/use-drawer-swipe.client";
 import { usePathname } from "@/i18n/navigation";
 import { AI_POINTS_ADDED_EVENT, askForAiPoints } from "@/lib/billing/ai-points.lib";
-import { MATE_LIMITS, type MateErrorCode, type MateFeedbackResponse, type MateLocale, type MateResponse } from "@/lib/mate/mate.dto";
+import { MATE_LIMITS, type MateErrorCode, type MateLocale, type MateResponse } from "@/lib/mate/mate.dto";
 import { cn } from "@/lib/utils";
 import { useSidebarStore } from "@/stores/sidebar.store";
 import {
@@ -19,7 +20,6 @@ import {
   newMateMessageId,
   saveMateChat,
   type MateChatMessage,
-  type MateFeedbackValue,
 } from "./mate-chat.lib";
 import { MateMessages } from "./mate-messages.client";
 import { mateReadyLinks, mateReadyQuestionsFor, type MateReadyQuestion } from "./mate-ready-questions.lib";
@@ -226,6 +226,7 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
           text: data.answer,
           links: data.links,
           questionId: data.questionId,
+          ...(claimAiFeedback(data.questionId) && { asksFeedback: true }),
           needsHuman: data.needsHuman,
           ...(data.showWhatsApp && { showWhatsApp: true }),
           ...(data.health && { health: data.health }),
@@ -262,6 +263,7 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
           text: data.answer,
           links: data.links,
           questionId: data.questionId,
+          ...(claimAiFeedback(data.questionId) && { asksFeedback: true }),
           needsHuman: false,
           ...(data.health && { health: data.health }),
         });
@@ -294,25 +296,6 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
         needsHuman: false,
       },
     );
-  };
-
-  const sendFeedback = (messageId: string, value: MateFeedbackValue) => {
-    const target = messages.find((message) => message.id === messageId);
-    if (!target || target.role !== "mate" || !target.questionId) return;
-    const previous = target.feedback;
-    const set = (feedback: MateFeedbackValue | undefined) =>
-      setMessages((current) => current.map((message) => (message.id === messageId && message.role === "mate" ? { ...message, feedback } : message)));
-    set(value);
-    void fetch("/api/mate/feedback", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ questionId: target.questionId, value }),
-    })
-      .then((response) => response.json() as Promise<MateFeedbackResponse>)
-      .then((result) => {
-        if (!result.ok) set(previous);
-      })
-      .catch(() => set(previous));
   };
 
   const newChat = () => {
@@ -449,7 +432,6 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
               revealingId={revealingId}
               onRevealStep={followReveal}
               onRevealDone={endReveal}
-              onFeedback={sendFeedback}
               onNavigate={onNavigate}
             />
           )}

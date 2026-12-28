@@ -525,6 +525,8 @@ export type BuilderView = {
   fileProblems: BuilderFileProblem[];
   /** v2: "show 3 more" has more to show. */
   moreTemplates: boolean;
+  /** The agent's reply to this message in the AI message log (0225), for Like or Dislike. */
+  messageId?: string;
 };
 
 export type BuilderFileProblem = {

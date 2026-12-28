@@ -43,7 +43,7 @@ export function useIdeAi(ai: IdeAi | undefined, ide: IdeStore, uiLocale: string)
   useEffect(() => {
     current.current = { mode, uiLocale };
   }, [mode, uiLocale]);
-  const [chat] = useState(() => (ai ? createAiChatStore<IdeAiTurnView>({ transport: ideAiTransport(ai, ide, () => current.current), beforeTurn: ideAiBeforeTurn(ide), onResult: (view) => ({ text: view.reply, creditsUsed: view.creditsUsed }) }) : null));
+  const [chat] = useState(() => (ai ? createAiChatStore<IdeAiTurnView>({ transport: ideAiTransport(ai, ide, () => current.current), beforeTurn: ideAiBeforeTurn(ide), onResult: (view) => ({ text: view.reply, creditsUsed: view.creditsUsed, messageId: view.messageId }) }) : null));
   const [decisions, setDecisions] = useState<Record<string, Decision>>({});
 
   const fix = useCallback(

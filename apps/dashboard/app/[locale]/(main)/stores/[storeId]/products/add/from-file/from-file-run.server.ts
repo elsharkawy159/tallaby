@@ -534,6 +534,7 @@ export async function runBulkBatch(sellerId: string, input: AddBatchInput, optio
             feature: BULK_FEATURES.copy,
             sellerId,
             refId: options.refId ?? null,
+            messageLog: { storeId: options.storeId },
             tier: "fast",
             schema: bulkCopyOutputSchema,
             system: BULK_COPY_RULES,

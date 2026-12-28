@@ -1027,6 +1027,12 @@
       "emptyTitle": "What do you want to change?",
       "suggestionsLabel": "Suggestions",
       "jumpToLatest": "Go to the newest message",
+      "feedback": {
+        "question": "Did this help?",
+        "like": "Yes, it helped",
+        "dislike": "No, it didn't help",
+        "thanks": "Thanks for telling us."
+      },
       "photos": {
         "title": "Photos to choose from",
         "categoryLive": "A category photo shows to your visitors as soon as you choose it.",

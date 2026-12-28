@@ -66,10 +66,12 @@ export async function POST(request: NextRequest) {
   // The store comes from the session seller; requireStore refuses a foreign or read-only one.
   // A manager of a shared store (store.settings, F-09d) uses the OWNER's credits and daily cap.
   let sellerId: string;
+  let storeId: string;
   let isStaff: boolean;
   try {
     const access = await requireStoreOrStaff(String(body?.storeId ?? ""), "store.settings", { forWrite: true });
     sellerId = access.seller.sellerId;
+    storeId = access.store.id;
     isStaff = access.actor.kind === "staff";
   } catch (error) {
     if (!isAccessError(error)) throw error;
@@ -123,7 +125,7 @@ export async function POST(request: NextRequest) {
   };
 
   try {
-    const { zones, cached } = await proposeZones(sellerId, text);
+    const { zones, cached } = await proposeZones(sellerId, text, { storeId });
     // No zones means the seller got nothing for the credit.
     if (cached || !zones.length) await giveBack();
     if (!zones.length) return fail("noZones");

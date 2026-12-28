@@ -229,6 +229,8 @@ export type ProductAutofillResult = {
   remainingToday: number
   /** AI credits left on the account, once credits are on (F-57). */
   creditsRemaining?: number
+  /** The logged answer (0225), for Like or Dislike. */
+  messageId?: string
 }
 
 export type ProductAutofillResponse =

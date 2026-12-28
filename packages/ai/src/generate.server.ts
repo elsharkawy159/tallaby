@@ -4,6 +4,7 @@ import { z } from "zod"
 import { modelCallSettings, type MediaResolution, type ThinkingLevel } from "./call-settings"
 import { resolveModelChain } from "./choice.server"
 import { haikuSchema, isSchemaTooBig } from "./haiku-schema"
+import { logAiMessage } from "./messages.server"
 import { CLAUDE_HAIKU, type ModelTier } from "./models"
 import { costMicroUsd } from "./pricing"
 import { languageModel } from "./providers.server"
@@ -34,6 +35,13 @@ export type GenerateStructuredOptions<TSchema extends z.ZodType> = {
    * summed per build. Not part of the result-cache key.
    */
   refId?: string | null
+  /**
+   * The text log for Admin › AI › Messages (0225). By default the call is
+   * logged with its text parts as the request. `request`: the seller's own
+   * words instead; `storeId`: the checked store it was for. `false`: a caller
+   * that logs the whole turn itself (the editor chats, Mate).
+   */
+  messageLog?: { request?: string; storeId?: string | null } | false
   tier: ModelTier
   schema: TSchema
   system: string
@@ -303,6 +311,8 @@ type StructuredResult<TSchema extends z.ZodType> = {
   usage: CallUsage
   modelId: string
   cached?: boolean
+  /** The logged message (0225), for the seller's Like or Dislike. Absent when it wasn't logged. */
+  messageId?: string
 }
 
 export function generateStructured<TSchema extends z.ZodType>(
@@ -322,7 +332,46 @@ export function streamStructured<TSchema extends z.ZodType>(
   return run(options, true)
 }
 
+/** One text-log row for the whole call, however many models were tried. */
+function logMessage(
+  options: GenerateStructuredOptions<z.ZodType>,
+  outcome: { result: { object: unknown; modelId: string; cached?: boolean } } | { error: unknown },
+): Promise<string | null> {
+  const log = options.messageLog
+  if (log === false) return Promise.resolve(null)
+  const answer = "result" in outcome ? outcome.result : null
+  return logAiMessage({
+    sellerId: options.sellerId,
+    storeId: log?.storeId ?? null,
+    feature: options.feature,
+    refId: options.refId ?? null,
+    model: answer?.modelId ?? null,
+    status: answer ? "ok" : "error",
+    errorCode: "error" in outcome ? errorCode(outcome.error) : null,
+    request: log?.request ?? options.content.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n\n"),
+    response: answer ? JSON.stringify(answer.object) : null,
+    mediaCount: options.content.filter((part) => part.type !== "text").length,
+    cached: Boolean(answer?.cached),
+  })
+}
+
 async function run<TSchema extends z.ZodType>(
+  options: StreamStructuredOptions<TSchema>,
+  stream: boolean,
+): Promise<StructuredResult<TSchema>> {
+  let result: StructuredResult<TSchema>
+  try {
+    result = await runChain(options, stream)
+  } catch (error) {
+    // Stopped by the seller: there is no answer to read.
+    if (!options.abortSignal?.aborted) await logMessage(options, { error })
+    throw error
+  }
+  const messageId = await logMessage(options, { result })
+  return messageId ? { ...result, messageId } : result
+}
+
+async function runChain<TSchema extends z.ZodType>(
   options: StreamStructuredOptions<TSchema>,
   stream: boolean,
 ): Promise<StructuredResult<TSchema>> {

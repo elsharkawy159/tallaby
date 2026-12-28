@@ -5,6 +5,7 @@ import { useForm, useWatch, type UseFormReturn } from "react-hook-form"
 import { useDropzone } from "react-dropzone"
 import { useTranslations } from "next-intl"
 import { toast } from "sonner"
+import { claimAiFeedback } from "@workspace/store-editor/lib/ai-feedback.lib"
 import { askForAiPoints } from "@/lib/billing/ai-points.lib"
 import { getPublicUrl } from "@/lib/utils"
 import { uploadProductImage } from "@/components/inputs/use-seller-upload"
@@ -62,6 +63,8 @@ export type AutofillReview = {
   missing: MissingField[]
   warnings: string[]
   undo: AutofillChange[]
+  /** The logged answer, when this fill asks "Did this help?" (F-187). */
+  feedbackId?: string
 }
 
 /** What the stage shows as the run moves on; each step only reports what really happened. */
@@ -271,7 +274,7 @@ export function useAiAutofill ({
         return
       }
 
-      const { output, remainingToday, creditsRemaining } = response.result
+      const { output, remainingToday, creditsRemaining, messageId } = response.result
       setRemaining(remainingToday)
 
       // existingImages stops the import builder from fetching remote images.
@@ -346,6 +349,7 @@ export function useAiAutofill ({
         missing: isEdit ? [] : missing,
         warnings: output.warnings,
         undo,
+        ...(claimAiFeedback(messageId) && { feedbackId: messageId }),
       }
       setReview(nextReview)
       if (changes.length) onAppliedChange?.(1)

@@ -144,6 +144,7 @@ export async function translateSiteWithAi(storeId: string): Promise<EditorResult
       const { object, cached } = await generateStructured({
         feature: SITE_TRANSLATE_FEATURE,
         refId: ownStoreId,
+        messageLog: { storeId: ownStoreId },
         sellerId,
         tier: "fast",
         schema: siteTranslateOutputSchema,

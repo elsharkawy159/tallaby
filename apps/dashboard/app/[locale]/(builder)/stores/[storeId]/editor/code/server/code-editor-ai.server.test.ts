@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   generateStructured: vi.fn(),
   checkDailyCap: vi.fn(),
   checkDailySpend: vi.fn(),
+  logAiMessage: vi.fn(async (_row: unknown): Promise<string | null> => null),
   logAiUsage: vi.fn(),
   claimAiCredits: vi.fn(),
   refundAiCredit: vi.fn(),
@@ -41,6 +42,7 @@ vi.mock("@workspace/ai", () => ({
   generateStructured: mocks.generateStructured,
   streamStructured: mocks.generateStructured,
   logAiUsage: mocks.logAiUsage,
+  logAiMessage: mocks.logAiMessage,
   modelIdForTier: () => "model",
   smartTierAvailable: mocks.smartTierAvailable,
 }));
@@ -155,6 +157,14 @@ describe("codeEditorAiTurn", () => {
     expect(call.system).toContain("update_code_section");
     expect(call.system).not.toContain("add_code_section");
     expect(call.system).not.toContain("remove_section");
+  });
+
+  it("logs the turn once, for the session's seller and store, and returns the row's id", async () => {
+    mocks.logAiMessage.mockClear();
+    mocks.logAiMessage.mockResolvedValueOnce("row-1");
+    expect(await codeEditorAiTurn(STORE_ID, input())).toMatchObject({ success: true, data: { messageId: "row-1" } });
+    expect(mocks.logAiMessage).toHaveBeenCalledTimes(1);
+    expect(mocks.logAiMessage).toHaveBeenCalledWith(expect.objectContaining({ feature: "code_editor_ai", storeId: STORE_ID, status: "ok", request: input().message, response: `صغّرت العنوان\n\n${NEW_FILE}` }));
   });
 
   it("passes the look check for the session's store, and its problems start the one retry (F-142h)", async () => {

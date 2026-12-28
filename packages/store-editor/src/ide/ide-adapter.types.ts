@@ -28,6 +28,8 @@ export type IdeAiView = {
   rejected: { code: string }[];
   /** Set when the code was refused and a retry with the stronger AI is offered, at this price in points (F-142i). */
   escalate?: { points: number };
+  /** The AI message log's row (0225), for Like or Dislike. */
+  messageId?: string;
 };
 
 export type IdeAiMode = "change" | "explain" | "fix";

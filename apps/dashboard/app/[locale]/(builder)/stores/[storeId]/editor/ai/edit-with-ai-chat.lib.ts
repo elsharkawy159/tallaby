@@ -586,7 +586,7 @@ export function createEditWithAiChat(deps: ChatDeps) {
         undoMarker = outcome.undoMarker;
       }
       if (typeof turn.creditsRemaining === "number") deps.onCredits?.(turn.creditsRemaining);
-      return { text: turn.reply, creditsUsed: turn.creditsUsed, suggestions: turn.suggestions, ...(undoMarker && { undoMarker }) };
+      return { text: turn.reply, creditsUsed: turn.creditsUsed, suggestions: turn.suggestions, messageId: turn.messageId, ...(undoMarker && { undoMarker }) };
     },
     canUndo: (marker) => typeof marker === "object" && marker !== null && deps.canUndo(marker),
     undo: (marker) => {

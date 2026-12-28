@@ -128,6 +128,7 @@ export async function writeSeoWithAi(storeId: string, target: AiSeoTarget): Prom
     const { object, cached } = await generateStructured({
       feature: AI_SEO_FEATURE,
       refId: store.id,
+      messageLog: { storeId: store.id },
       sellerId,
       tier: "fast",
       schema: aiSeoOutputSchema,

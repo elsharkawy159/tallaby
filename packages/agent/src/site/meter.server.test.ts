@@ -273,6 +273,7 @@ describe("model", () => {
     expect(out).toEqual({ a: 1 });
     expect(deps.streamStructured).toHaveBeenCalledWith({
       feature: FEATURE,
+      messageLog: false,
       refId: "st1",
       sellerId: "s1",
       tier: "fast",

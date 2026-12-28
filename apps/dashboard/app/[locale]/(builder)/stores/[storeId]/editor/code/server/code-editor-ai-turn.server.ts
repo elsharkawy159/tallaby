@@ -7,6 +7,7 @@ import { codeSectionNode, MAX_CODE_PROMPT_BYTES, type SectionOpName } from "@wor
 import { siteOutline } from "@workspace/store-sections/agent-server";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
 import { isAccessError } from "@/lib/auth/require-seller.server";
+import { turnText, withTurnLog, type LoggedTurn } from "@/lib/ai-messages/log-turn.server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createSharedRateLimiter } from "@workspace/redis";
 import { agentLookCheck } from "../../server/agent-look.server";
@@ -48,7 +49,12 @@ const CHANGE_OPS: readonly SectionOpName[] = SURFACE.allowedOps ?? [];
 
 const fail = (error: CodeEditorAiError): CodeEditorAiResult => ({ success: false, error });
 
+/** The turn, saved in the AI message log (0225): the reply, then the file it proposed. */
 export async function runCodeEditorAiSurface(storeId: string, input: unknown, emit: Emit, abortSignal?: AbortSignal): Promise<CodeEditorAiResult> {
+  return withTurnLog(SURFACE.feature, input, (log) => runTurn(storeId, input, emit, abortSignal, log), (view) => [turnText(view.reply, []), view.file].filter(Boolean).join("\n\n"));
+}
+
+async function runTurn(storeId: string, input: unknown, emit: Emit, abortSignal: AbortSignal | undefined, log: LoggedTurn): Promise<CodeEditorAiResult> {
   let sellerId: string;
   let ownStoreId: string;
   try {
@@ -61,6 +67,7 @@ export async function runCodeEditorAiSurface(storeId: string, input: unknown, em
   }
 
   const meter = createAiMeter({ sellerId, storeId: ownStoreId, feature: SURFACE.feature, dailyLimitEnv: SURFACE.dailyLimitEnv, ...(abortSignal && { abortSignal }) });
+  Object.assign(log, { sellerId, storeId: ownStoreId, model: () => meter.modelId } satisfies LoggedTurn);
 
   try {
     if (!(await codeEditorAiSwitchedOn(sellerId))) return fail("notFound");

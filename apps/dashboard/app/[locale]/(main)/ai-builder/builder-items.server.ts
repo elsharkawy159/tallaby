@@ -287,6 +287,7 @@ async function applyChecks(ctx: RunContext, build: BuildRow, items: ReadonlyMap<
         feature: BUILDER_FEATURES.review,
         sellerId: ctx.sellerId,
         refId: build.id,
+        messageLog: { storeId: build.storeId },
         tier: "fast",
         schema: builderReviewOutputSchema,
         system: REVIEW_SYSTEM_RULES,

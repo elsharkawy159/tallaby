@@ -161,7 +161,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const { output, cached } = await autofillProduct(taxonomy, input)
+    const { output, cached, messageId } = await autofillProduct(taxonomy, input)
     if (cached) await giveBack()
     // For Admin's product page (0181): the text and file counts only. Best-effort, never throws.
     await recordAutofillPrompt({
@@ -182,6 +182,7 @@ export async function POST(request: NextRequest) {
         output,
         remainingToday: Math.max(0, cap.remaining - (cached ? 0 : 1)),
         ...(credits && { creditsRemaining: credits.total }),
+        ...(messageId && { messageId }),
       },
     })
   } catch (error) {

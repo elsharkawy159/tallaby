@@ -245,6 +245,7 @@ async function generateSiteCopy(ctx: RunContext, build: BuildRow): Promise<{ val
     feature: BUILDER_FEATURES.siteCopy,
     sellerId: ctx.sellerId,
     refId: build.id,
+    messageLog: { storeId: build.storeId },
     tier: "fast",
     schema: builderSiteCopyOutputSchema,
     system: SITE_COPY_SYSTEM_RULES,
@@ -520,7 +521,7 @@ async function specFor(ctx: RunContext, build: BuildRow, key: string, items: Rea
       return {
         feature: BUILDER_FEATURES.shipping,
         generate: async () => {
-          const { zones, cached } = await proposeZones(ctx.sellerId, text, { feature: BUILDER_FEATURES.shipping, refId: build.id });
+          const { zones, cached } = await proposeZones(ctx.sellerId, text, { feature: BUILDER_FEATURES.shipping, refId: build.id, storeId: build.storeId ?? undefined });
           return { value: zones, cached };
         },
         apply: async (generated) => saveZones(ctx, (await requireStoreOf(ctx, build)).id, generated as ProposedZone[]),
@@ -539,6 +540,7 @@ async function specFor(ctx: RunContext, build: BuildRow, key: string, items: Rea
           feature: BUILDER_FEATURES.policies,
           sellerId: ctx.sellerId,
           refId: build.id,
+          messageLog: { storeId: build.storeId },
           tier: "fast",
           schema: builderPolicyOutputSchema,
           system: POLICY_SYSTEM_RULES,
@@ -561,6 +563,7 @@ async function specFor(ctx: RunContext, build: BuildRow, key: string, items: Rea
         feature: BUILDER_FEATURES.review,
         sellerId: ctx.sellerId,
         refId: build.id,
+        messageLog: { storeId: build.storeId },
         tier: "fast",
         schema: builderReviewOutputSchema,
         system: REVIEW_SYSTEM_RULES,

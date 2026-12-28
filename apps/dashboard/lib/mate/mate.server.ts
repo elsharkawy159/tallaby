@@ -232,6 +232,8 @@ async function answerWithAi(
   try {
     const result = await generateStructured({
       feature: MATE_FEATURE,
+      // Mate has its own log (0204 mate_questions).
+      messageLog: false,
       sellerId,
       tier: "fast",
       schema: mateOutputSchema,

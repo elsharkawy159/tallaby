@@ -7,6 +7,7 @@ import { validatePageContent, type SectionInstance, type SiteLocale } from "@wor
 import { buildAgentContent } from "@workspace/store-sections/agent-server";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
 import { isAccessError } from "@/lib/auth/require-seller.server";
+import { turnText, withTurnLog, type LoggedTurn } from "@/lib/ai-messages/log-turn.server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createSharedRateLimiter } from "@workspace/redis";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
@@ -58,7 +59,12 @@ async function loadStoreLocales(sellerId: string, storeId: string): Promise<{ de
   return { defaultLocale, locales: locales.length ? locales : [defaultLocale] };
 }
 
+/** The turn, saved in the AI message log (0225). */
 export async function runEditorAgentSurface(storeId: string, input: unknown, emit: Emit, abortSignal?: AbortSignal): Promise<EditorResult<EditorAgentTurnView>> {
+  return withTurnLog(SURFACE.feature, input, (log) => runTurn(storeId, input, emit, abortSignal, log), (view) => turnText(view.reply, view.applied));
+}
+
+async function runTurn(storeId: string, input: unknown, emit: Emit, abortSignal: AbortSignal | undefined, log: LoggedTurn): Promise<EditorResult<EditorAgentTurnView>> {
   let sellerId: string;
   let ownStoreId: string;
   let permissions: Parameters<typeof photoCard>[0]["permissions"];
@@ -73,6 +79,7 @@ export async function runEditorAgentSurface(storeId: string, input: unknown, emi
   }
 
   const meter = createAiMeter({ sellerId, storeId: ownStoreId, feature: SURFACE.feature, dailyLimitEnv: SURFACE.dailyLimitEnv, ...(abortSignal && { abortSignal }) });
+  Object.assign(log, { sellerId, storeId: ownStoreId, model: () => meter.modelId } satisfies LoggedTurn);
 
   try {
     // The platform kill switch (F-83c): a missing row means off.

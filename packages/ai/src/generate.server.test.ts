@@ -7,6 +7,13 @@ import type { AiChoice } from "./choice"
 
 const logs: Array<Record<string, unknown>> = []
 vi.mock("./usage.server", () => ({ logAiUsage: async (row: Record<string, unknown>) => void logs.push(row) }))
+const messages: Array<Record<string, unknown>> = []
+vi.mock("./messages.server", () => ({
+  logAiMessage: async (row: Record<string, unknown>) => {
+    messages.push(row)
+    return "message-1"
+  },
+}))
 vi.mock("./providers.server", () => ({ languageModel: () => { throw new Error("no real model in tests") } }))
 let choice: AiChoice = "gemini"
 vi.mock("./choice.server", async () => {
@@ -54,6 +61,45 @@ const base = {
   system: "rules",
   content: [{ type: "text" as const, text: "a red mug" }],
 }
+
+describe("the message log", () => {
+  beforeEach(() => {
+    messages.length = 0
+    clearResultCache()
+    delete process.env.AI_MODEL_SMART
+    delete process.env.AI_MODEL_FALLBACKS
+    choice = "gemini"
+  })
+  const good = () => new MockLanguageModelV4({ doGenerate: async () => result('{"title":"Mug"}') })
+  const bad = () => new MockLanguageModelV4({ doGenerate: async () => { throw new Error("boom") } })
+
+  it("logs the answer once, with files counted and never saved", async () => {
+    const content = [...base.content, { type: "image" as const, data: new Uint8Array([1, 2]), mediaType: "image/png" }]
+    const { messageId } = await generateStructured({ ...base, content, tier: "fast", model: good })
+    expect(messageId).toBe("message-1")
+    expect(messages).toEqual([expect.objectContaining({ sellerId: "seller-1", status: "ok", request: "a red mug", response: '{"title":"Mug"}', mediaCount: 1, cached: false })])
+    expect(JSON.stringify(messages)).not.toContain("rules")
+  })
+
+  it("uses the seller's own words and the store when given, and marks a cached answer", async () => {
+    const options = { ...base, tier: "fast" as const, model: good, cacheMs: 60_000, messageLog: { request: "my words", storeId: "store-1" } }
+    await generateStructured(options)
+    await generateStructured(options)
+    expect(messages.map((m) => [m.request, m.storeId, m.cached])).toEqual([["my words", "store-1", false], ["my words", "store-1", true]])
+  })
+
+  it("logs one failed row after every model failed, and nothing when told not to or when stopped", async () => {
+    await expect(generateStructured({ ...base, tier: "fast", model: bad })).rejects.toThrow()
+    expect(messages).toEqual([expect.objectContaining({ status: "error", response: null, model: null })])
+    messages.length = 0
+    const off = await generateStructured({ ...base, tier: "fast", model: good, messageLog: false })
+    expect(off).not.toHaveProperty("messageId")
+    const stopped = new AbortController()
+    stopped.abort()
+    await expect(generateStructured({ ...base, tier: "fast", model: good, abortSignal: stopped.signal })).rejects.toThrow()
+    expect(messages).toEqual([])
+  })
+})
 
 describe("generateStructured", () => {
   beforeEach(() => {

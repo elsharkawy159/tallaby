@@ -4158,6 +4158,41 @@ export const aiUsageLogs = pgTable("ai_usage_logs", {
 	check("ai_usage_logs_status_check", sql`status IN ('ok', 'error', 'blocked')`),
 ]);
 
+/**
+ * What sellers ask the AI and what it answers (0225, ROADMAP.md F-187), for
+ * Admin › AI › Messages. Text only (photos and PDFs are counted), kept 90
+ * days. Mate keeps its own log (`mate_questions`). Server-only: RLS on, no policies.
+ */
+export const aiMessages = pgTable("ai_messages", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	sellerId: uuid("seller_id").notNull(),
+	storeId: uuid("store_id"),
+	feature: text().notNull(),
+	refId: uuid("ref_id"),
+	model: text(),
+	/** ok | error */
+	status: text().default('ok').notNull(),
+	errorCode: text("error_code"),
+	request: text().notNull(),
+	response: text(),
+	mediaCount: integer("media_count").default(0).notNull(),
+	cached: boolean().default(false).notNull(),
+	/** -1, 0 or 1. */
+	feedback: smallint().default(0).notNull(),
+	feedbackAt: timestamp("feedback_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("ai_messages_created_idx").using("btree", table.createdAt),
+	index("ai_messages_seller_created_idx").using("btree", table.sellerId, table.createdAt),
+	index("ai_messages_store_idx").using("btree", table.storeId),
+	foreignKey({ columns: [table.sellerId], foreignColumns: [sellers.id], name: "ai_messages_seller_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "ai_messages_store_id_fkey" }).onDelete("set null"),
+	check("ai_messages_status_check", sql`status IN ('ok', 'error')`),
+	check("ai_messages_feedback_check", sql`feedback IN (-1, 0, 1)`),
+	check("ai_messages_media_count_check", sql`media_count >= 0`),
+	check("ai_messages_text_length", sql`char_length(request) <= 4000 AND (response IS NULL OR char_length(response) <= 8000)`),
+]);
+
 /** 0115: public seller roadmap cards (team items and seller suggestions). Server-only. */
 export const featureRequests = pgTable("feature_requests", {
 	id: uuid().defaultRandom().primaryKey().notNull(),

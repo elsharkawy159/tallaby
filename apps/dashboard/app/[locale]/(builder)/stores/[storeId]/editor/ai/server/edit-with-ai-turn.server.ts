@@ -18,6 +18,7 @@ import {
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
 import type { StaffPermission } from "@workspace/lib/staff";
 import { isAccessError } from "@/lib/auth/require-seller.server";
+import { turnText, withTurnLog, type LoggedTurn } from "@/lib/ai-messages/log-turn.server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { createSharedRateLimiter } from "@workspace/redis";
@@ -184,7 +185,12 @@ async function siteTranslateOffer(sellerId: string, storeId: string): Promise<{ 
 }
 
 
+/** The turn, saved in the AI message log (0225): the reply, what it changed and the changes it asked to confirm. */
 export async function runEditWithAiSurface(storeId: string, input: unknown, emit: Emit, abortSignal?: AbortSignal): Promise<EditWithAiResult<EditWithAiTurnView>> {
+  return withTurnLog(SURFACE.feature, input, (log) => runTurn(storeId, input, emit, abortSignal, log), (view) => turnText(view.reply, [...(view.siteChanges?.applied ?? []), ...view.proposals.map((p) => p.tool)]));
+}
+
+async function runTurn(storeId: string, input: unknown, emit: Emit, abortSignal: AbortSignal | undefined, log: LoggedTurn): Promise<EditWithAiResult<EditWithAiTurnView>> {
   const who = await access(storeId);
   if (typeof who === "string") return fail(who);
   const { sellerId } = who;
@@ -192,6 +198,9 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
 
   // Model calls a day for this feature (router + edit); x10 on Pro.
   const meter = createAiMeter({ sellerId, storeId: ownStoreId, feature: SURFACE.feature, dailyLimitEnv: SURFACE.dailyLimitEnv, ...(abortSignal && { abortSignal }) });
+  /** A store-data turn runs on the agent core, not through the meter. */
+  let agentModel: string | null = null;
+  Object.assign(log, { sellerId, storeId: ownStoreId, model: () => agentModel ?? meter.modelId } satisfies LoggedTurn);
 
   try {
     if (!(await switchOn())) return fail("notFound");
@@ -200,6 +209,7 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
     const parsed = editWithAiInputSchema.safeParse(input);
     if (!parsed.success) return fail("invalidInput");
     const turn = parsed.data;
+    log.mediaCount = turn.attachments.length;
 
     const verified = turn.attachments.length ? await verifyEditWithAiAttachments(sellerId, ownStoreId, turn.attachments) : { ok: true as const, images: [], files: [], recorded: false };
     if (!verified.ok) return fail("attachmentInvalid");
@@ -402,6 +412,9 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
         currency: parseStoreCurrency(row.settings).currency,
         meter,
         abortSignal,
+        onModel: (modelId) => {
+          agentModel = modelId;
+        },
       });
       if (!answered.success) return answered;
       const data = await withCredits(answered.data);
@@ -576,6 +589,8 @@ async function storeTurn(input: {
   currency: string;
   meter: AiMeter;
   abortSignal?: AbortSignal;
+  /** The model that answered, for the message log. */
+  onModel: (modelId: string | null) => void;
 }): Promise<EditWithAiResult<EditWithAiTurnView>> {
   const { sellerId, storeId } = input.who;
   const feature = `agent_${input.route}` as const;
@@ -597,6 +612,7 @@ async function storeTurn(input: {
       message: input.message,
       stateSummary: storeTurnSummary({ route: input.route, images: input.images, currency: input.currency, publishProducts, history: input.history }),
     }, input.abortSignal ? { abortSignal: input.abortSignal } : {});
+    input.onModel(result.modelId ?? null);
     // Stopped: the seller never sees the answer or its cards, so the skill price goes back.
     if (input.abortSignal?.aborted) {
       await refund();

@@ -79,6 +79,7 @@ export async function adminAutofillProduct(
     feature: ADMIN_AUTOFILL_FEATURE,
     sellerId: access.store.sellerId,
     refId: access.adminId,
+    messageLog: { request: input.text, storeId: access.store.id },
     schema: productAutofillOutputSchema,
     system: AUTOFILL_SYSTEM_RULES,
     content,

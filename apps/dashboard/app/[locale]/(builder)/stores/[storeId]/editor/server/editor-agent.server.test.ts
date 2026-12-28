@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   generateStructured: vi.fn(),
   checkDailyCap: vi.fn(),
   checkDailySpend: vi.fn(),
+  logAiMessage: vi.fn(async (_row: unknown): Promise<string | null> => null),
   logAiUsage: vi.fn(),
   claimAiCredits: vi.fn(),
   refundAiCredit: vi.fn(),
@@ -40,6 +41,7 @@ vi.mock("@workspace/ai", () => ({
   generateStructured: mocks.generateStructured,
   streamStructured: mocks.generateStructured,
   logAiUsage: mocks.logAiUsage,
+  logAiMessage: mocks.logAiMessage,
   modelIdForTier: () => "model",
   smartTierAvailable: mocks.smartTierAvailable,
 }));

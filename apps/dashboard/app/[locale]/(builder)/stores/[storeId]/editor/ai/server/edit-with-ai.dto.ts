@@ -201,6 +201,8 @@ export type EditWithAiCard =
 
 export type EditWithAiTurnView = {
   reply: string;
+  /** The AI message log's row (0225), for Like or Dislike. */
+  messageId?: string;
   route: EditWithAiRoute;
   /**
    * A site turn's changes for the editor to apply to its drafts as one undo

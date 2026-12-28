@@ -1027,6 +1027,12 @@
       "emptyTitle": "ماذا تريد أن تغيّر؟",
       "suggestionsLabel": "اقتراحات",
       "jumpToLatest": "انتقل إلى آخر رسالة",
+      "feedback": {
+        "question": "هل ساعدك هذا؟",
+        "like": "نعم، ساعدني",
+        "dislike": "لا، لم يساعدني",
+        "thanks": "شكرًا لرأيك."
+      },
       "photos": {
         "title": "صور للاختيار",
         "categoryLive": "صورة القسم تظهر لزوارك فور اختيارها.",

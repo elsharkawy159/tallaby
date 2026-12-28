@@ -4,6 +4,7 @@ import { Check, ChevronDown, Loader2, TriangleAlert } from "lucide-react";
 import Image from "next/image";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { AiFeedback } from "@workspace/store-editor/ai-chat";
 import { cn } from "@/lib/utils";
 import type { BuilderMessage, BuilderView } from "@/app/[locale]/(main)/ai-builder/builder.dto";
 import { revealSteps } from "./workspace.lib";
@@ -93,6 +94,7 @@ export function ChatThread({
   view,
   revealFrom,
   sellerLabel,
+  feedbackId,
   extra,
   onReply,
   busy,
@@ -102,6 +104,8 @@ export function ChatThread({
   revealFrom: number;
   /** The text of a seller bubble saved as `card:…` or `chip:…`. */
   sellerLabel: (text: string) => string;
+  /** The newest reply's log row, when it asks "Did this help?". */
+  feedbackId?: string | null;
   /** Rows after the messages (reading the file, the card, the progress). */
   extra?: ReactNode;
   /** An answer tapped under the agent's question. Left out: no answers to tap. */
@@ -183,6 +187,11 @@ export function ChatThread({
           </MessageWithActivity>
         );
       })}
+      {feedbackId && (
+        <li className="-mt-3 ms-10">
+          <AiFeedback key={feedbackId} messageId={feedbackId} />
+        </li>
+      )}
       {extra}
     </ol>
   );

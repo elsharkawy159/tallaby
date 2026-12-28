@@ -184,6 +184,7 @@ async function runIntakeReading(build: BuildRow, state: BuilderState, extras: In
       feature: BUILDER_FEATURES.intake,
       sellerId: build.sellerId,
       refId: build.id,
+      messageLog: { storeId: build.storeId },
       tier: "fast",
       schema: shots.length ? builderIntakeWithShotsOutputSchema : askMapping ? builderIntakeWithMappingOutputSchema : builderIntakeOutputSchema,
       system: shots.length ? INTAKE_SHOTS_RULES : INTAKE_SYSTEM_RULES,
@@ -521,7 +522,7 @@ export async function answerCard(ctx: ChatContext, build: BuildRow, answers: Rec
  * says it did what it didn't. `text` null: the seller has just sent the form.
  * The state is returned, not saved; without the model nothing is lost.
  */
-async function runSetupAgent(build: BuildRow, state: BuilderState, text: string | null): Promise<{ state: BuilderState; turns: number; notice: BuilderErrorCode | null }> {
+async function runSetupAgent(build: BuildRow, state: BuilderState, text: string | null): Promise<{ state: BuilderState; turns: number; notice: BuilderErrorCode | null; messageId?: string }> {
   let next = state;
   let turns = build.chatTurns;
   let refused: string[] = [];
@@ -532,10 +533,12 @@ async function runSetupAgent(build: BuildRow, state: BuilderState, text: string 
     const gate = await checkModelCall(build, BUILDER_FEATURES.chat);
     if (!gate.ok) return stop(gateError(gate));
     try {
-      const { object, cached } = await generateStructured({
+      const { object, cached, messageId } = await generateStructured({
         feature: BUILDER_FEATURES.chat,
         sellerId: build.sellerId,
         refId: build.id,
+        // The seller's own words; the opening line has none, so its request text is logged.
+        messageLog: { storeId: build.storeId, ...(text !== null && { request: text }) },
         tier: "fast",
         schema: setupAgentOutputSchema,
         system: SETUP_AGENT_RULES,
@@ -552,7 +555,7 @@ async function runSetupAgent(build: BuildRow, state: BuilderState, text: string 
       if (refused.length && call === 0) continue;
       const said = refused.length && !object.question ? null : agentMessage(next, object, refused.length > 0);
       if (!said && text === null) return { state: next, turns, notice: null };
-      return { state: said?.state ?? withAgentLine(next, refused.length ? "v2.agent.refused" : "v2.agent.done"), turns, notice: null };
+      return { state: said?.state ?? withAgentLine(next, refused.length ? "v2.agent.refused" : "v2.agent.done"), turns, notice: null, ...(messageId && { messageId }) };
     } catch (error) {
       console.error("[ai-builder] setup agent failed", error instanceof Error ? error.message : error);
       turns += 1;
@@ -574,7 +577,7 @@ export async function editText(ctx: ChatContext, build: BuildRow, text: string):
   const turn = await runSetupAgent(build, withSellerMessage(build.state, typed), typed);
   const state = settle(turn.state, build.id);
   await saveBuild(ctx.sellerId, build.id, { state, chatTurns: turn.turns });
-  return { view: toView({ ...build, state, chatTurns: turn.turns }, turn.notice) };
+  return { view: { ...toView({ ...build, state, chatTurns: turn.turns }, turn.notice), ...(turn.messageId && { messageId: turn.messageId }) } };
 }
 
 /** The logo's main colours, read in the browser: they become the colour choices. */

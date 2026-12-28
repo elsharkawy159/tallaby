@@ -27,6 +27,8 @@ export type AiChatResult<TView> = {
   creditsUsed?: number;
   /** Follow-up requests to tap, shown under the newest reply. */
   suggestions?: string[];
+  /** The reply's row in the host's AI message log: the reply may then ask for a Like or Dislike. */
+  messageId?: string;
 };
 
 export type AiChatConfig<TView> = {
@@ -86,6 +88,8 @@ export type AiChatAssistantMessage<TView> = {
   /** Not persisted. */
   undoMarker?: unknown;
   suggestions?: string[];
+  /** Set when this reply asks "Did this help?" (its log row). Not persisted, so it never asks again after a reload. */
+  feedbackId?: string;
 };
 
 export type AiChatMessage<TView> =

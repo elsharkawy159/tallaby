@@ -143,6 +143,7 @@ export function AiChat<TView>({
                   renderUserExtra={renderUserExtra}
                   creditsHref={creditsHref}
                   errorText={errorText}
+                  newest={message === last}
                   {...(!readOnly && retryable && { retryable, onRetry: retry })}
                 />
               ))}

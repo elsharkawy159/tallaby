@@ -35,7 +35,7 @@ const OLD_ADDRESSES = [
   "/", "/analytics", "/sellers", "/customers", "/seller-notifications", "/stores", "/domains", "/integrations", "/app-requests",
   "/theme-requests", "/media-buyers", "/products", "/categories", "/brands", "/orders", "/pending-carts", "/coupons", "/wallets",
   "/store-top-ups", "/tallaby-pay", "/referrals", "/payments", "/billing", "/whatsapp", "/fulfillment", "/shipping", "/ad-requests",
-  "/ai-usage", "/mate-questions", "/blog", "/roadmap", "/audit", "/system", "/settings", "/affiliate", "/integration-errors",
+  "/ai-usage", "/ai-messages", "/mate-questions", "/blog", "/roadmap", "/audit", "/system", "/settings", "/affiliate", "/integration-errors",
 ];
 
 describe("the menu", () => {
@@ -111,6 +111,7 @@ describe("active link", () => {
       "/integrations": "apps",
       "/app-requests": "apps",
       "/freelancers": "marketing",
+      "/ai-messages": "ai",
       "/mate-questions": "ai",
       "/theme-requests/1": "roadmap",
       "/brands": "categories",
@@ -136,7 +137,7 @@ describe("shared tab bars", () => {
     ["/shipping", "/fulfillment"],
     ["/integrations", "/app-requests"],
     ["/ad-requests", "/freelancers"],
-    ["/ai-usage", "/mate-questions"],
+    ["/ai-usage", "/ai-messages", "/mate-questions"],
     ["/roadmap", "/theme-requests"],
   ];
 

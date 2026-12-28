@@ -44,7 +44,14 @@ export function aiUsageRangeStart(range: AiUsageRange, now = new Date()): Date |
 
 /** The AI features that log usage; an unknown one shows its raw key. */
 export const AI_FEATURE_LABELS: Record<string, string> = {
+  edit_with_ai: "Edit with AI (chat)",
+  editor_agent: "Editor sidebar AI",
+  code_editor_ai: "Code editor AI",
+  site_translate: "Website translation",
+  seo_write: "SEO texts",
+  mate: "Tallaby Mate",
   product_autofill: "Product autofill",
+  admin_product_autofill: "Product autofill (by Admin)",
   product_bulk_map: "Bulk products: columns",
   product_bulk_pdf: "Bulk products: PDF reading",
   product_bulk_copy: "Bulk products: copy",

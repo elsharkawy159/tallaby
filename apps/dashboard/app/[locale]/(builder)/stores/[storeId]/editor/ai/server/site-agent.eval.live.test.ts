@@ -119,6 +119,7 @@ vi.mock("@workspace/ai", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@workspace/ai")>();
   return {
     ...actual,
+    logAiMessage: async () => null,
     checkDailyCap: async (_sellerId: string, _feature: string, limit: number) => ({ used: 0, limit, remaining: Math.max(limit, 1), allowed: true }),
     checkDailySpend: async (_sellerId: string, capMicroUsd: number) => ({ spentMicroUsd: 0, capMicroUsd, allowed: true }),
     // The meter's blocked rows and the store agent's loop log here.

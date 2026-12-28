@@ -13,6 +13,7 @@
  */
 import { createStore } from "zustand/vanilla";
 import { AGENT_MAX_HISTORY, AGENT_MAX_HISTORY_TEXT, AGENT_MAX_MESSAGE } from "../lib/editor-agent.lib";
+import { claimAiFeedback } from "../lib/ai-feedback.lib";
 import {
   AI_STEP_KEYS,
   type AiChatAssistantMessage,
@@ -126,7 +127,7 @@ export function createAiChatStore<TView>(config: AiChatConfig<TView>): AiChatSto
         .slice(-AI_CHAT_MAX_MESSAGES)
         .map((m) => {
           if (m.role !== "assistant") return m;
-          const { undoMarker: _marker, ...rest } = m;
+          const { undoMarker: _marker, feedbackId: _feedback, ...rest } = m;
           return rest;
         });
       try {
@@ -220,6 +221,7 @@ export function createAiChatStore<TView>(config: AiChatConfig<TView>): AiChatSto
     let applying: Promise<void> | null = null;
 
     const finish = (result: AiChatResult<TView>, view: TView) => {
+      const asks = claimAiFeedback(result.messageId);
       patchAssistant(bubbleId, (m) => ({
         ...m,
         status: "done",
@@ -229,6 +231,7 @@ export function createAiChatStore<TView>(config: AiChatConfig<TView>): AiChatSto
         ...(typeof result.creditsUsed === "number" && { creditsUsed: result.creditsUsed }),
         ...(result.undoMarker !== undefined && result.undoMarker !== null && { undoMarker: result.undoMarker }),
         suggestions: cleanAiSuggestions(result.suggestions),
+        ...(asks && { feedbackId: result.messageId }),
       }));
       store.setState({ pending: false });
     };

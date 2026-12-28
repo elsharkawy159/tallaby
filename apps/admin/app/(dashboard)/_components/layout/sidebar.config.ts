@@ -198,6 +198,7 @@ export const sidebarSections: SidebarSection[] = [
         icon: Sparkles,
         pages: [
           { href: "/ai-usage", title: "AI usage", tab: "Usage", keywords: "tokens cost" },
+          { href: "/ai-messages", title: "AI messages", tab: "Messages", keywords: "chat answers like dislike feedback" },
           { href: "/mate-questions", title: "Mate questions", keywords: "ai help chat" },
         ],
       },

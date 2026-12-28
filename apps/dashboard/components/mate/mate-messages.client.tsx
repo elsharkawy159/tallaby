@@ -1,14 +1,15 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, Check, Copy, MessageCircle, ThumbsDown, ThumbsUp } from "lucide-react";
+import { ArrowUpRight, Check, Copy, MessageCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { AiFeedback } from "@workspace/store-editor/ai-chat";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
 import { Link } from "@/i18n/navigation";
 import { getSupportWhatsAppUrl } from "@/lib/constants";
 import type { MateLink } from "@/lib/mate/mate.dto";
 import { cn } from "@/lib/utils";
-import type { MateChatMessage, MateFeedbackValue } from "./mate-chat.lib";
+import type { MateChatMessage } from "./mate-chat.lib";
 import { MateHealthCard } from "./mate-health-card.client";
 import { MateMark } from "./mate-mark";
 import { countMateWords, parseMateMarkdown, sliceMateBlocks, type MateBlock, type MateLine } from "./mate-markdown.lib";
@@ -216,31 +217,18 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
-function FeedbackButtons({ value, onChange }: { value: MateFeedbackValue | undefined; onChange: (value: MateFeedbackValue) => void }) {
-  const t = useTranslations("mate.panel");
-  const button = (target: 1 | -1) => {
-    const pressed = value === target;
-    const Icon = target === 1 ? ThumbsUp : ThumbsDown;
-    return (
-      <button
-        type="button"
-        aria-pressed={pressed}
-        aria-label={t(target === 1 ? "helpful" : "notHelpful")}
-        title={t(target === 1 ? "helpful" : "notHelpful")}
-        onClick={() => onChange(pressed ? 0 : target)}
-        className={cn(ICON_BUTTON, pressed && "bg-(--s-hover) text-(--s-primary) hover:text-(--s-primary)")}
-      >
-        <Icon aria-hidden className="size-3.5" />
-      </button>
-    );
-  };
-  return (
-    <>
-      {button(1)}
-      {button(-1)}
-      {value ? <span className="ms-1 text-xs text-(--s-subtle)">{t("feedbackThanks")}</span> : null}
-    </>
-  );
+/** Mate's own log takes the rating (0204 `mate_questions`), not the AI message log. */
+async function sendMateFeedback(questionId: string, value: 1 | -1): Promise<boolean> {
+  try {
+    const response = await fetch("/api/mate/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ questionId, value }),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
 }
 
 export function MateMessages({
@@ -249,7 +237,6 @@ export function MateMessages({
   revealingId,
   onRevealStep,
   onRevealDone,
-  onFeedback,
   onNavigate,
 }: {
   messages: MateChatMessage[];
@@ -258,7 +245,6 @@ export function MateMessages({
   revealingId: string | null;
   onRevealStep: () => void;
   onRevealDone: () => void;
-  onFeedback: (messageId: string, value: MateFeedbackValue) => void;
   onNavigate: () => void;
 }) {
   const t = useTranslations("mate.panel");
@@ -326,14 +312,14 @@ export function MateMessages({
                     <div
                       className={cn(
                         "mt-2 -ms-1.5 flex items-center gap-0.5 transition-opacity duration-150",
-                        // Once rated, the row stays, so the choice and the thanks stay in view.
-                        !message.feedback &&
-                          "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/answer:opacity-100 [@media(hover:hover)]:group-focus-within/answer:opacity-100",
+                        "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/answer:opacity-100 [@media(hover:hover)]:group-focus-within/answer:opacity-100",
                       )}
                     >
                       <CopyButton text={message.text} />
-                      {message.questionId && <FeedbackButtons value={message.feedback} onChange={(value) => onFeedback(message.id, value)} />}
                     </div>
+                    {message.asksFeedback && message.questionId && message === last && (
+                      <AiFeedback messageId={message.questionId} send={sendMateFeedback} className="mt-1" />
+                    )}
                   </>
                 )}
               </div>

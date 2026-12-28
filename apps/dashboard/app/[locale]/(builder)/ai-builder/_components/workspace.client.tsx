@@ -24,6 +24,7 @@ import {
   type BuilderReview,
   type BuilderView,
 } from "@/app/[locale]/(main)/ai-builder/builder.dto";
+import { claimAiFeedback } from "@workspace/store-editor/lib/ai-feedback.lib";
 import { ActivityRow, AssistantMessage, ChatThread } from "./chat-thread.client";
 import { BuildProgressCard, FileDropCard, FileFixCard, SummaryCard } from "./cards.client";
 import { Composer, type Attachments } from "./composer.client";
@@ -110,6 +111,8 @@ export function BuilderWorkspace({
   const scroller = useRef<HTMLDivElement>(null);
   const composerInput = useRef<HTMLTextAreaElement>(null);
   const [lastBody, setLastBody] = useState<unknown>(null);
+  /** The agent's newest reply, when it asks "Did this help?" (F-187). */
+  const [feedbackId, setFeedbackId] = useState<string | null>(null);
 
   /** A new view from the server: messages after the ones already shown reveal. */
   const viewRef = useRef(initialView);
@@ -134,8 +137,11 @@ export function BuilderWorkspace({
         if (!quiet) setBusy(true);
         setError(null);
         setLastBody(body);
+        setFeedbackId(null);
         const result = await postJson<BuilderChatResponse>("/api/ai/store-builder/chat", body);
         if (result.ok) {
+          const { messageId } = result.view;
+          if (claimAiFeedback(messageId)) setFeedbackId(messageId);
           setView(result.view);
           setError(result.view.notice);
         } else {
@@ -713,7 +719,7 @@ export function BuilderWorkspace({
                   }
                 />
               ) : (
-                <ChatThread view={view} revealFrom={revealFrom} sellerLabel={sellerLabel} extra={extra} busy={busy} onReply={collecting ? (option) => void send({ action: "edit", text: option }) : undefined} />
+                <ChatThread view={view} revealFrom={revealFrom} sellerLabel={sellerLabel} feedbackId={feedbackId} extra={extra} busy={busy} onReply={collecting ? (option) => void send({ action: "edit", text: option }) : undefined} />
               )}
             </div>
           </div>

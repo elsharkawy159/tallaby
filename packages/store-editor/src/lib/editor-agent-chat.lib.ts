@@ -167,7 +167,7 @@ export function agentChatConfig(editor: EditorStore, context: () => AgentDockCon
     onResult: (view) => {
       const outcome = applyAgentTurn(editor, view.request, view.turn, sinks.get(view) ?? null);
       view.outcome = { applied: outcome.applied, stale: outcome.stale };
-      return { text: view.turn.reply, creditsUsed: view.turn.creditsUsed, undoMarker: outcome.undoMarker };
+      return { text: view.turn.reply, creditsUsed: view.turn.creditsUsed, undoMarker: outcome.undoMarker, messageId: view.turn.messageId };
     },
     canUndo: (marker) => marker !== null && editor.getState().past.at(-1) === marker,
     undo: (marker) => {

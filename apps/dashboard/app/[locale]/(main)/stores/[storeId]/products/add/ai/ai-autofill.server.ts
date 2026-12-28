@@ -25,6 +25,8 @@ export type AutofillRun = {
   output: ProductAutofillOutput
   /** True when the answer came from the result cache (no model call, not counted toward the cap). */
   cached: boolean
+  /** The logged answer (0225), for Like or Dislike. */
+  messageId?: string
 }
 
 export async function autofillProduct(
@@ -58,9 +60,11 @@ export async function autofillProduct(
     ...(input.pdf ? [{ type: "file" as const, data: input.pdf.data, mediaType: input.pdf.mediaType }] : []),
   ]
 
-  const { object, cached } = await generateStructured({
+  const { object, cached, messageId } = await generateStructured({
     feature: options.feature ?? AUTOFILL_FEATURE,
     refId: options.refId,
+    // The seller's own words, not the whole prompt; a fill from photos alone says so in the media count.
+    messageLog: { request: input.text, storeId: taxonomy.storeId },
     sellerId,
     // Fast tier, medium media resolution, minimal thinking, 10-minute result cache (shared with Admin).
     ...AUTOFILL_CALL_OPTIONS,
@@ -71,6 +75,7 @@ export async function autofillProduct(
 
   return {
     cached: Boolean(cached),
+    ...(messageId && { messageId }),
     output: cleanAutofillOutput(object, {
       // In edit mode the current price and stock are the seller's own figures.
       sellerText: input.current ? `${input.text}\n${input.current}` : input.text,

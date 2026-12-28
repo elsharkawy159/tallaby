@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Check, History, RotateCcw, Undo2 } from "lucide-react";
 import { cn } from "@workspace/ui/lib/utils";
+import { AiFeedback } from "./ai-feedback.client";
 import type { AiChatAssistantMessage, AiChatMessage, AiChatStore } from "./ai-chat.types";
 
 /** Error keys with their own text in `storeEditor.aiChat.errors`; anything else is the generic text. */
@@ -38,9 +39,11 @@ export type AiChatMessageProps<TView> = {
   /** With `onRetry`: the error keys that offer "Try again". */
   retryable?: (error: string) => boolean;
   onRetry?: () => void;
+  /** The newest message: only it can ask for a Like or Dislike. */
+  newest?: boolean;
 };
 
-export function AiChatMessageView<TView>({ message, chat, renderExtra, renderUserExtra, creditsHref, errorText, retryable, onRetry }: AiChatMessageProps<TView>) {
+export function AiChatMessageView<TView>({ message, chat, renderExtra, renderUserExtra, creditsHref, errorText, retryable, onRetry, newest }: AiChatMessageProps<TView>) {
   const t = useTranslations("storeEditor.aiChat");
 
   if (message.role === "user") {
@@ -84,7 +87,7 @@ export function AiChatMessageView<TView>({ message, chat, renderExtra, renderUse
     );
   }
 
-  return message.status === "streaming" ? <StreamingReply message={message} /> : <FinishedReply message={message} chat={chat} renderExtra={renderExtra} />;
+  return message.status === "streaming" ? <StreamingReply message={message} /> : <FinishedReply message={message} chat={chat} renderExtra={renderExtra} newest={newest} />;
 }
 
 /**
@@ -121,10 +124,12 @@ function FinishedReply<TView>({
   message,
   chat,
   renderExtra,
+  newest = false,
 }: {
   message: AiChatAssistantMessage<TView>;
   chat: AiChatMessageProps<TView>["chat"];
   renderExtra?: (view: TView) => ReactNode;
+  newest?: boolean;
 }) {
   const t = useTranslations("storeEditor.aiChat");
   const stopped = message.status === "stopped";
@@ -168,6 +173,7 @@ function FinishedReply<TView>({
           )}
         </div>
       )}
+      {!stopped && newest && message.feedbackId && <AiFeedback messageId={message.feedbackId} />}
     </li>
   );
 }

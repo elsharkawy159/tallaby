@@ -15,6 +15,7 @@ Every AI feature (the product autofill today; field helpers, bulk products, cred
 | `pricing.ts` | Prices per 1M tokens and `costMicroUsd` (integer micro-USD). |
 | `generate.server.ts` | `generateStructured`: one zod-typed call, an `ai_usage_logs` row per attempt (success or failure), the model chain inside one time budget. |
 | `result-cache.server.ts` | The short-lived result cache behind the `cacheMs` option. |
+| `messages.server.ts` | `logAiMessage`: the text log for Admin › AI › Messages (`ai_messages`, 0225): request, answer, Like or Dislike. |
 | `usage.server.ts` | `logAiUsage`, `checkDailyCap` (per Cairo day: answers, and failed calls that were billed). |
 
 `generateStructured` options that control cost:
@@ -23,6 +24,12 @@ Every AI feature (the product autofill today; field helpers, bulk products, cred
 - `mediaResolution`: `"low"` | `"medium"` (default) | `"high"`. Tokens per image and per PDF page.
 - `cacheMs`: keep the answer this long and return it free for the same seller, feature and input. `0` (default) = off.
 - `maxOutputTokens`, `budgetMs`.
+
+**The text log (ROADMAP.md F-187).** `generateStructured` saves each call's request and answer by itself: text only (files are counted), cut to 4,000 and 8,000 characters, kept 90 days, and a failed save never fails the call.
+
+- `messageLog: { request, storeId }`: the seller's own words instead of the whole prompt, and the checked store.
+- `messageLog: false`: the caller logs the whole turn itself. The editor chats do (`withTurnLog` in `apps/dashboard/lib/ai-messages`), and Mate has its own table.
+- The returned `messageId` goes to the browser for "Did this help?": call `claimAiFeedback(messageId)` once when the reply arrives, and render `<AiFeedback>` only when it says yes (about one reply in three, at most once a day per browser).
 
 When the first (cheapest) model is overloaded (`busy`), it is retried once after 2 s before the chain moves to the next model.
 
@@ -54,6 +61,7 @@ Measured on the autofill (production `ai_usage_logs` and live calls, 2026-10-29)
 - [ ] `cacheMs` set when the same input can be sent twice.
 - [ ] Fixed rules in `system`, per-call data in the content.
 - [ ] Output schema has only used fields, with limits, cleaned again in code.
+- [ ] `messageLog` gives the seller's own words and the store; the feature has a label in Admin's `AI_FEATURE_LABELS`.
 - [ ] Live run with tokens and cost per call logged in `PLAN.md` §23.
 
 ## 4. Product autofill numbers (2026-10-29)
