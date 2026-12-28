@@ -2,7 +2,7 @@
 title: AI credits
 description: How many credits Tallaby's AI tools use, how many you get each week, when they reset and how to buy more.
 order: 60
-updated: 2026-12-22
+updated: 2026-12-28
 sources:
   - packages/lib/src/billing/ai-credits.lib.ts
   - packages/lib/src/billing/ai-credit-costs.lib.ts
@@ -54,8 +54,8 @@ Every Saturday at 12:00 AM Cairo time, on every plan, and what's left doesn't ca
 ## Buy more
 
 1. In **Plan & usage**, scroll to **AI credits**.
-2. Choose how many. 100 credits cost EGP 50, and you see the price before you buy.
-3. Press the buy button, and it's paid from your [wallet](/payments/wallet).
+2. Press **Buy AI credit**, then choose how many. 100 credits cost EGP 50, and you see the price before you buy.
+3. Press **Buy now**, and it's paid from your [wallet](/payments/wallet).
 
 ## If a tool stops
 

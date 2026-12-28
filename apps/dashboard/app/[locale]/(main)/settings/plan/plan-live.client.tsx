@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { Link } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { LoaderCircle, Minus, Plus } from "lucide-react";
+import { ChevronDown, LoaderCircle, Minus, Plus } from "lucide-react";
 import {
   CREDIT_PACK_CREDITS,
   CREDIT_PACK_PIASTRES,
@@ -22,6 +22,7 @@ import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.c
 import { Note, PageContainer, PageHeader, SellerButton, SellerCard } from "@/components/seller-ui";
 import { formatDate, formatNumber, formatPiastres } from "@/lib/i18n/format";
 import { aiCreditsReset } from "@/lib/billing/ai-credits-reset.lib";
+import { cn } from "@/lib/utils";
 import { PlanCard, PlanIntervalSwitch, type ConfirmableAction } from "./plan-cards.client";
 import { PAID_NAMES, buildPlanPage, planErrorView, spendablePiastres, type PlanCardAction, type PlanSellerState, type TopUpPrompt } from "./plan.lib";
 import { buyCreditPacksAction, schedulePlanAction, startPlanAction, undoPlanChangeAction, type PlanActionState } from "./plan.server";
@@ -54,6 +55,8 @@ export function PlanLive(props: PlanLiveProps) {
   const [confirm, setConfirm] = useState<ConfirmableAction | null>(null);
   const [shortfall, setShortfall] = useState<TopUpPrompt | null>(null);
   const [packs, setPacks] = useState(1);
+  const [buyOpen, setBuyOpen] = useState(false);
+  const buyPanelId = useId();
 
   const model = buildPlanPage(planState, { interval, locale, walletPiastres, overdraftPiastres });
   const paid = model.current !== "free";
@@ -227,45 +230,65 @@ export function PlanLive(props: PlanLiveProps) {
           </Note>
         )}
 
-        <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-(--s-line-soft) pt-5">
-          <div className="inline-flex h-(--s-h-lg) items-stretch overflow-hidden rounded-(--s-r-field) border-[1.5px] border-(--s-field) bg-(--s-surface)">
-            <button
-              type="button"
-              aria-label={t("fewerPacks")}
-              disabled={packs <= 1}
-              onClick={() => setPacks((n) => Math.max(1, n - 1))}
-              className="grid w-11 cursor-pointer place-items-center text-(--s-primary) transition-colors duration-150 hover:bg-(--s-hover) disabled:pointer-events-none disabled:opacity-40"
-            >
-              <Minus className="size-4" aria-hidden />
-            </button>
-            <span className="grid min-w-20 place-items-center text-center text-[13px] font-bold text-(--s-ink) tabular-nums">
-              {t("creditsCount", { count: packs * CREDIT_PACK_CREDITS })}
-            </span>
-            <button
-              type="button"
-              aria-label={t("morePacks")}
-              disabled={packs >= 20}
-              onClick={() => setPacks((n) => Math.min(20, n + 1))}
-              className="grid w-11 cursor-pointer place-items-center text-(--s-primary) transition-colors duration-150 hover:bg-(--s-hover) disabled:pointer-events-none disabled:opacity-40"
-            >
-              <Plus className="size-4" aria-hidden />
-            </button>
+        <div className="mt-5 border-t border-(--s-line-soft) pt-5">
+          <SellerButton
+            type="button"
+            variant="outline"
+            aria-expanded={buyOpen}
+            aria-controls={buyPanelId}
+            onClick={() => setBuyOpen((open) => !open)}
+          >
+            {t("buyCredits")}
+            <ChevronDown
+              className={cn("transition-transform duration-200 motion-reduce:transition-none", buyOpen && "rotate-180")}
+              aria-hidden
+            />
+          </SellerButton>
+          <div id={buyPanelId} hidden={!buyOpen} className="mt-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="inline-flex h-(--s-h-lg) items-stretch overflow-hidden rounded-(--s-r-field) border-[1.5px] border-(--s-field) bg-(--s-surface)">
+                <button
+                  type="button"
+                  aria-label={t("fewerPacks")}
+                  disabled={packs <= 1}
+                  onClick={() => setPacks((n) => Math.max(1, n - 1))}
+                  className="grid w-11 cursor-pointer place-items-center text-(--s-primary) transition-colors duration-150 hover:bg-(--s-hover) disabled:pointer-events-none disabled:opacity-40"
+                >
+                  <Minus className="size-4" aria-hidden />
+                </button>
+                <span className="grid min-w-20 place-items-center text-center text-[13px] font-bold text-(--s-ink) tabular-nums">
+                  {t("creditsCount", { count: packs * CREDIT_PACK_CREDITS })}
+                </span>
+                <button
+                  type="button"
+                  aria-label={t("morePacks")}
+                  disabled={packs >= 20}
+                  onClick={() => setPacks((n) => Math.min(20, n + 1))}
+                  className="grid w-11 cursor-pointer place-items-center text-(--s-primary) transition-colors duration-150 hover:bg-(--s-hover) disabled:pointer-events-none disabled:opacity-40"
+                >
+                  <Plus className="size-4" aria-hidden />
+                </button>
+              </div>
+              <span className="text-[15px] font-bold text-(--s-ink) tabular-nums" aria-live="polite">
+                {egp(packCost)}
+              </span>
+              {canAffordPacks ? (
+                <SellerButton
+                  variant="outline"
+                  disabled={isPending}
+                  onClick={() => act(() => buyCreditPacksAction(packs), t("bought", { count: packs * CREDIT_PACK_CREDITS }))}
+                >
+                  {isPending && <LoaderCircle className="animate-spin" aria-hidden />}
+                  {t("buy")}
+                </SellerButton>
+              ) : (
+                <SellerButton asChild variant="outline">
+                  <Link href="/wallet?topup=1">{t("topUpFirst")}</Link>
+                </SellerButton>
+              )}
+              <span className="text-xs text-(--s-subtle)">{t("buyNote")}</span>
+            </div>
           </div>
-          {canAffordPacks ? (
-            <SellerButton
-              variant="outline"
-              disabled={isPending}
-              onClick={() => act(() => buyCreditPacksAction(packs), t("bought", { count: packs * CREDIT_PACK_CREDITS }))}
-            >
-              {isPending && <LoaderCircle className="animate-spin" aria-hidden />}
-              {t("buy", { amount: egp(packCost) })}
-            </SellerButton>
-          ) : (
-            <SellerButton asChild variant="outline">
-              <Link href="/wallet?topup=1">{t("topUpFirst")}</Link>
-            </SellerButton>
-          )}
-          <span className="text-xs text-(--s-subtle)">{t("buyNote")}</span>
         </div>
       </SellerCard>
 

@@ -64,7 +64,8 @@ describe("PlanLive prices in EGP (paid from the EGP wallet)", () => {
     expect(html).toContain("499 جنيه شهريًا");
     expect(html).toContain("1,499 جنيه شهريًا");
     expect(html).toContain("2 جنيه لكل طلب");
-    expect(html).toContain("اشترِ بـ50 جنيه");
+    expect(html).toContain("50 جنيه</span>");
+    expect(html).toContain("اشترِ الآن");
     expect(html).not.toContain("$");
     expect(html).not.toContain("USD");
     expect(html).not.toContain("يُخصم 499"); // the old per-card "your wallet pays" line is gone
@@ -120,6 +121,24 @@ describe("PlanLive weekly AI credits", () => {
   it("shows no reset line while AI is stopped", () => {
     const stopped = { ...base.credits, total: 0, monthlyAllowance: 0, monthlyRemaining: 0, stopped: true };
     expect(render({ credits: stopped })).not.toContain("يتجدد بعد");
+  });
+});
+
+describe("PlanLive buying AI credits", () => {
+  it("keeps the amount and price closed behind the buy button", () => {
+    const html = render({ walletBalance: 5000 });
+    const id = html.match(/aria-expanded="false" aria-controls="([^"]+)"[^>]*>شراء رصيد الذكاء الاصطناعي/)?.[1];
+    expect(id).toBeTruthy();
+    const panel = html.slice(html.indexOf(`<div id="${id}" hidden=""`));
+    expect(panel).toContain("100 رصيد");
+    expect(panel).toContain("50 جنيه</span>");
+  });
+
+  it("shows the price to a seller whose wallet can't pay it", () => {
+    const html = render({ walletBalance: 0 });
+    expect(html).toContain("50 جنيه</span>");
+    expect(html).not.toContain("اشترِ الآن");
+    expect(html).toContain('href="/wallet?topup=1"');
   });
 });
 
