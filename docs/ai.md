@@ -1,8 +1,10 @@
 # AI in Tallaby: how it works and the cost rules
 
-Every AI feature (the product autofill today; field helpers, bulk products, credits and the store agent later: `PLAN.md` §22 AI-2 … AI-5) goes through `packages/ai` and follows the cost rules below. Read this before adding or changing an AI call.
+Every AI feature goes through `packages/ai` and follows the cost rules below. Read this before adding or changing an AI call.
 
-**Planned (owner, 2026-11-03; not live):** monthly AI credits replace today's free daily cap: 100 on Free, 2,000 on Pro, shared by the seller account; each action costs its price in `AI_CREDIT_COSTS` (`@workspace/lib/billing/credit-costs`, F-136: 1 point covers up to $0.003 of p90 model cost, so most actions are 1 and bigger ones 2–3), with extra packs from the wallet (`ROADMAP.md` F-57). Before pricing a new action, measure its p90 cost and add it to the table (`docs/plans/ai-credit-costs.md`). The AI Store Builder needs a cost study first (F-54a).
+**Points (live).** Every AI action costs points, shared by all the seller's stores and refilled every Saturday at 00:00 Cairo; nothing carries over. Each plan's allowance is `aiCreditsWeekly` in `packages/lib/src/plans`; a Free seller who hasn't topped up yet gets `AI_CREDITS_WEEKLY_NOT_ACTIVATED`, and none once the trial is over. Extra points are bought from the wallet. What each action costs is `AI_CREDIT_COSTS` in `packages/lib/src/billing/ai-credit-costs.lib.ts` (F-136: 1 point covers up to $0.003 of p90 model cost). Before pricing a new action, measure its p90 cost and add it to the table (`docs/plans/ai-credit-costs.md`).
+
+**What it really costs (production, 45 days to 2026-12-27):** about $2.55 for all AI together. Autofill: 780 answers for 206 sellers, $1.77. Mate: 50 answers for 15 sellers, $0.037. No seller passed $0.09 in a day.
 
 ## 1. The building blocks (`packages/ai`)
 

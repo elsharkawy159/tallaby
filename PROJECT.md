@@ -1,157 +1,122 @@
 # Tallaby (طلبي) — Technical Project Overview
 
-> Last reviewed against the code: 2026-10-17.
-> Labels: **[Current]** = exists in the repository; **[Planned]** = in [`PLAN.md`](PLAN.md), not built yet.
-> Product view: [`PROJECT_DESCRIPTION.md`](PROJECT_DESCRIPTION.md). Working rules: [`CLAUDE.md`](CLAUDE.md).
+> Last reviewed against the code and production: 2026-12-28.
+> This page is the map: what exists and where. It names files instead of repeating numbers, because prices, limits and counts change.
+> Product view: [`PROJECT_DESCRIPTION.md`](PROJECT_DESCRIPTION.md). Working rules: [`CLAUDE.md`](CLAUDE.md). What is planned: [`PLAN.md`](PLAN.md) and [`ROADMAP.md`](ROADMAP.md).
 
 ## 1. What the system is
 
-**[Current]** Tallaby is an Egyptian multi-vendor commerce platform with three parts:
+Tallaby is a store builder for small sellers, Arabic first. A seller signs up, designs a store, adds products and takes orders. Parts:
 
-- a marketplace at `www.tallaby.com`;
-- an independent storefront for every seller at `{subdomain}.tallaby.com` or on the seller's own domain;
-- a seller dashboard, an admin panel, and a shipping/rider app.
+- **Stores** at `{subdomain}.mytallaby.com` or on the seller's own domain. The old `{subdomain}.tallaby.com` addresses redirect.
+- **The seller dashboard** at `dashboard.tallaby.com`, with the website editor, the AI builder, apps, wallet and reports.
+- **tallaby.com**: the marketing site, blog and changelog, with `docs.`, `themes.` and `apps.tallaby.com`.
+- **Tallaby Souq** (`souq.tallaby.com`): a marketplace of the stores that chose to be listed.
+- **`account.tallaby.com`**: customer pages shared by every store (sign-in, orders, profile).
+- **Freelancers** (`freelancers.tallaby.com`), the **admin panel**, the **riders' app**, and the **API** (REST, webhooks and MCP) at `api.` and `mcp.tallaby.com`.
 
-**[Planned]** Tallaby becomes a seller SaaS. Sellers sign up in under a minute, design their storefront with a visual builder and templates, connect marketing apps, and pay a flat EGP 5 platform fee per delivered order after a 7-day free trial. The marketplace keeps working alongside this. **Pricing is changing (owner, 2026-11-03, not live):** Free and Pro plans and a USD seller wallet; see §8.
+`packages/lib/src/storefront/platform-hosts.lib.ts` lists the platform's own addresses.
 
 ## 2. Monorepo
 
-**[Current]** pnpm 10.4.1 workspaces with Turborepo. Node `>=20`.
+pnpm workspaces with Turborepo. Node 20 or newer (CI and the images use 24).
 
 | Path | Kind | Responsibility |
 |---|---|---|
-| `apps/ecommerce` | Next.js 16.3.3 | Marketplace, seller storefronts (host-routed), cart and checkout, `/sell` landing page, legacy seller signup wizard (`/onboarding`), Meta Pixel and CAPI, custom-domain cron |
-| `apps/marketing` | Next.js 16.3.3 | tallaby.com / www marketing site, split out of ecommerce 2026-11-19 (seller signup, blog, sitemap), the public docs on docs.tallaby.com the theme store on themes.tallaby.com (`tallaby.com/templates` redirects there), and the app store on apps.tallaby.com (F-124). A copy: ecommerce still serves tallaby.com until the DNS switch (`docs/plans/hetzner-migration.md`, "Marketing split") |
-| `apps/dashboard` | Next.js 16.3.3 | Seller dashboard: products, orders, shipping, financial, coupons, reviews, ad requests, settings (subdomain, custom domain), fulfillment view |
-| `apps/admin` | Next.js 16.3.3 | Platform operations: sellers, products, orders, payments, wallets, fulfillment plans, affiliates, external orders, analytics (from the database) |
-| `apps/shipping` | Next.js 16.3.3 | Dispatch admin and rider app (cash-on-delivery collection, shipment status → delivery credit) |
-| `apps/backend` | Hono on Vercel | Paymob and Kashier webhooks, wallet top-up webhook, transactional email (Resend) |
-| `packages/db` | Drizzle 0.45.1 | `schema.ts`, `relations.ts`, Supabase clients, primitives for stock, coupons, wallets and affiliates |
-| `packages/lib` | TS | Order placement, payments, shipping rates, fulfillment, storefront host/domain rules, Paymob, Kashier |
-| `packages/cache` | TS | Cache-tag registry, `createCachedQuery`, cross-app invalidation |
-| `packages/ui` | React | Shared shadcn/Radix components |
-| `packages/emails`, `packages/tiptap` | React | Email templates, rich-text editor |
-| `packages/store-sections` | React | Site-config schema, section registry and renderer, element-tree designs, the Tallaby Classic template |
-| `packages/store-editor` | React | The website builder UI and logic, shared by the dashboard and the admin app through an `EditorAdapter` |
+| `apps/ecommerce` | Next.js | Every store's website (by host), cart, checkout, customer accounts, Souq, clock-job routes |
+| `apps/dashboard` | Next.js | The seller dashboard, the website editor and the AI builder |
+| `apps/marketing` | Next.js | tallaby.com, sign-up, blog, changelog, public docs, theme store, app store |
+| `apps/admin` | Next.js | Tallaby's own team: sellers, orders, payments, AI, switches |
+| `apps/shipping` | Next.js | Riders and dispatch |
+| `apps/freelancers` | Next.js | Freelancers' profiles and services |
+| `apps/backend` | Hono | Payment webhooks, email sending, REST API, MCP server; `src/worker` is the BullMQ worker, a second container from the same code |
+| `packages/db` | Drizzle | `schema.ts`, `relations.ts`, migrations, connection settings, stock, wallet and outbox primitives |
+| `packages/lib` | TS | The business rules: orders, billing, payments, shipping, stores, products, domains, WhatsApp |
+| `packages/store-sections` | React, Liquid | The section kit, themes and the store renderer |
+| `packages/store-editor` | React | The website editor, shared by the dashboard and the admin app |
+| `packages/agent` | TS | The AI agent's skills and typed tools (chat, editor, MCP) |
+| `packages/ai` | TS | Every model call: tiers, prices, logs and caps ([`docs/ai.md`](docs/ai.md)) |
+| `packages/apps` | TS | The app centre's registry |
+| `packages/cache`, `packages/redis` | TS | Cached reads with tags and the broadcast between apps; shared rate limits |
+| `packages/ui`, `packages/emails`, `packages/tiptap`, `packages/motion` | React | Shared components, email templates, rich text, scroll animations |
 
+**Website editor.** `packages/store-editor` reaches data, saving, publishing, media and links only through an `EditorAdapter` and a set of capabilities each host turns on or off. The seller's host is `apps/dashboard/app/[locale]/(builder)/stores/[storeId]/editor`; the admin app has the others.
 
-**Website editor.** The editor lives in `packages/store-editor`, not in an app. It reaches data, saving, publishing, media and links only through an `EditorAdapter` plus a set of capabilities (for example revisions, media library, design system) that each host turns on or off. Four hosts supply an adapter: the seller dashboard (`apps/dashboard/app/(builder)/stores/[storeId]/editor`), and in `apps/admin` the store editor (`app/(builder)/stores/[storeId]/editor`), the library-section editor (`/sections`, `/sections/[id]/editor`) and the template editor (`/templates/[id]/editor`). Admin writes to a store's site are audited and mark the site as edited by an admin, which shows an "admin updated" notice inside the seller's open editor (on the 30-second or window-focus check, or on a save conflict) and stops autosave until the seller reloads. **Templates and library sections are mastered in the database** (`templates`/`template_versions` with drafts and meta, `library_sections`); the code under `packages/store-sections` is only an insert-only seed, so a deploy never overwrites an admin edit. New stores take the database default template.
+Commands: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and per package `pnpm --filter <name> <script>`. CI runs types, lint, unit tests and every database suite on each push (`.github/workflows/test.yml`). There is no E2E runner.
 
-Commands: `pnpm lint`, `pnpm typecheck`, `pnpm test` (Vitest), `pnpm build`, and per package `pnpm --filter <name> <script>`. The repository has no E2E runner and no CI configuration.
+**Careful:** the `.env` files of the apps point at the production database, so a local `next dev` reads and writes live data. Tests are safe: they refuse any database but staging and a local `tallaby_test` ([`docs/ops/test-database.md`](docs/ops/test-database.md)).
 
-## 3. Technology stack [Current]
+## 3. Technology stack
 
 | Area | Technology |
 |---|---|
-| Web framework | Next.js 16.3.3 App Router, React 19.2.8, Server Components, Server Actions, `proxy.ts` (replaces `middleware.ts`) |
+| Web framework | Next.js 16 App Router, React 19, Server Components, Server Actions, Cache Components, `proxy.ts` (replaces `middleware.ts`) |
 | Language | TypeScript (strict) |
-| Styling | Tailwind CSS 4, shadcn/ui, CSS modules for the storefront |
-| Data | Supabase Postgres (eu-central-1), Drizzle ORM. Hand-written idempotent SQL migrations in `packages/db/migrations/` (latest `0087`) |
-| Auth | Supabase Auth (email/password, Google OAuth). Cookies are scoped to `.${NEXT_PUBLIC_ROOT_DOMAIN}`. Auth handoff codes carry sessions to custom domains |
-| i18n | next-intl, Arabic default plus English (ecommerce, dashboard, shipping) |
-| State | Zustand, TanStack Query, react-hook-form with Zod |
-| Payments | Paymob (intention + HMAC webhook), Kashier, cash on delivery, user wallet. The `stripe` package is installed but not active |
-| Caching | Next Data Cache through `@workspace/cache`. Upstash Redis env vars are declared in `turbo.json`, but no Redis client is used in app code |
-| Email | Resend through the Hono backend, with delivery tracking in `email_deliveries` |
-| Hosting | Vercel (one project per app; wildcard and custom domains on ecommerce) |
+| Styling | Tailwind CSS 4, shadcn/ui; Liquid and scoped CSS in store sections |
+| Data | Supabase Postgres (eu-central-1) through its transaction pooler, Drizzle ORM. Hand-written SQL migrations in `packages/db/migrations/`; what is applied where: [`docs/ops/migrations-log.md`](docs/ops/migrations-log.md) |
+| Auth | Supabase Auth (email and password, Google). `auth_handoff_codes` carries a customer's session to a store's own domain |
+| i18n | next-intl, Arabic default plus English. A store can offer more languages (F-144) |
+| Payments | A seller's own Kashier, Paymob or EasyKash account, Tallaby Pay (EasyKash), InstaPay and wallet transfers with a photo of the payment, cash on delivery |
+| Background work | `job_outbox` (saved with the order) and BullMQ on Redis ([`docs/ops/jobs-runbook.md`](docs/ops/jobs-runbook.md)) |
+| Caching | Next's data cache through `@workspace/cache` ([`docs/caching-and-data-fetching.md`](docs/caching-and-data-fetching.md)) |
+| Email, messages | Resend, WhatsApp (Meta or Twilio), web push |
+| AI | Gemini first, Claude Haiku as a fallback, through `packages/ai` |
+| Hosting | Coolify on Hetzner, behind Cloudflare. GitHub builds an image per app on each push to `main` |
 
-## 4. Domain model [Current]
+## 4. Domain model
 
-- **Users and tenancy.** Each `users` row (role enum: customer, seller, admin, support, driver, marketing) can have at most one `sellers` row, with `sellers.id = users.id`. **Today the seller row is also the tenant (one storefront per seller).** Dashboard access is decided by `sellers.status` (`apps/dashboard/lib/auth/seller-access.ts`).
-- **Storefront identity.**
-  - `sellers.slug` is used by the marketplace store page.
-  - `sellers.subdomain` is unique, format-checked and reserved-word protected, and is filled by a trigger (`0044`).
-  - `seller_subdomain_redirects` keeps old subdomains working.
-  - `seller_custom_domains` tracks custom domains, verified through Vercel (`0048`).
-  - `auth_handoff_codes` carries sessions to custom domains.
-- **Catalog.** `products` (has `seller_id`; `status` is draft/pending/active/rejected; `price` is jsonb; physical or digital), `product_variants`, `product_translations`, `categories`, `brands`, digital-product tables.
-- **Carts and orders.**
-  - `carts.store_seller_id` is NULL for the marketplace cart and set for a storefront cart (`0045`).
-  - `orders` has `order_source` (website / external / storefront), `status`, `payment_status` and a `discounts` jsonb.
-  - `order_items` stores per-line `commission_amount`, `commission_rate`, `seller_earning` and `metadata`.
-- **Money.**
-  - Seller ledger: `seller_wallet`, `wallet_transactions` and `sellers.wallet_balance`. The seller is credited the net earning on delivery.
-  - User wallet: `user_wallets` and an append-only ledger (`docs/wallet.md`).
-  - `seller_payouts` / `seller_payout_items`.
-  - `affiliates` / `affiliate_commissions`.
-- **Shipping.** `shipments`, `shipment_batches`, `deliveries`, `seller_riders`, `shipping_providers`, plus governorate rate logic in `packages/lib/src/shipping`.
-- **Fulfillment.** `fulfillment_plans`, `seller_fulfillment_profiles`, `seller_fulfillment_services` (requested vs active), `seller_fulfillment_agreements` (`docs/fulfillment.md`).
+- **Account and tenant.** `sellers` (`sellers.id = users.id`) is the account: plan, wallet, trial, legal data. **`stores` is the tenant.** A seller can own several stores, up to the plan's limit (`packages/lib/src/plans`). Dashboard access: `apps/dashboard/lib/auth/require-seller.server.ts`.
+- **Staff.** `store_staff` gives a person a role in one store. `packages/lib/src/staff` lists what each role may do.
+- **Store identity.** `stores.subdomain`, `seller_subdomain_redirects`, `seller_custom_domains` (provider `cloudflare`, older rows `vercel`), `domain_orders` and `registered_domains` (domains bought in Tallaby).
+- **Website.** `store_pages` and `store_design_systems` hold the drafts; publishing writes a snapshot to `store_site_revisions`, and visitors only see that. `templates` ship with the code, not the database.
+- **Catalog.** Products belong to one store (`products.store_id`), with variants, translations, bundles, offers, size charts, costs (`product_costs`) and digital files.
+- **Carts and orders.** `carts.store_id` is NULL for Souq. `packages/lib/src/orders/place-order.ts` is the only way a shopper's order is made. `orders.order_source` tells where an order came from.
+- **Money.** The seller's **store wallet** is `seller_wallet` with the ledger `wallet_transactions` (written only by `postStoreWalletEntry`); customers have `user_wallets`; Tallaby Pay has its own `tallaby_pay_*` ledger. The three never mix.
+- **Shipping.** `store_shipping_zones`, `store_shipping_rules`, `shipments` and carriers (Bosta), `seller_riders`.
+- **Platform switches.** `platform_switches`, changed in Admin, turn features on without a deploy (`packages/lib/src/stores/platform-switches.lib.ts`).
 
-**[Planned]** Multi-store, decided by the owner on 2026-10-17:
+## 5. Request routing
 
-- `sellers` becomes the **account**: new columns `plan` (default `free`), `plan_started_at`, `plan_expires_at`, and the fee and trial columns.
-- A new **`stores`** table is the **tenant**. A seller can own up to `plan.maxStores` stores: **3 on Free**, and everyone is Free for now. **[Planned, owner 2026-11-03]** Pro adds 2,000 AI credits and no order fee at $29 a month; the store limit and other settings stay the same on both plans (`ROADMAP.md` F-55).
-- A backfill creates one primary store per existing seller. Legacy columns (`sellers.subdomain`, `carts.store_seller_id`, seller-keyed custom domains and redirects) are kept and mirrored.
-- Per-store tables, mirroring the Valorcy reference so its builder code ports: `store_design_systems`, `store_pages` (drafts), `store_site_revisions` (immutable publish snapshots), `store_forms` + `store_form_submissions`, `cms_collections` / `cms_items` / `cms_item_revisions`, `saved_blocks`, `store_integrations`, `store_products` (catalog selection).
-- Global and account tables: `templates` / `template_versions` / `template_installs` (global), `media_folders` / `media_assets` (seller library, optional `store_id`), Storage bucket `store-media`, `seller_wallet_top_ups`.
-- `carts.store_id` and `orders.store_id` are added.
-- The seller ledger becomes the store wallet: one per account, entries tagged with `store_id`.
+`apps/ecommerce/proxy.ts` decides by host:
 
-No organizations or memberships tables. See `PLAN.md` §11, including Supabase readiness (§11.11).
+1. **A store's subdomain or own domain** is rewritten to `/{locale}/storefront/{subdomain}/…`. With an active own domain, the subdomain redirects there.
+2. **`account.`, `preview.` and `souq.`** serve only their own pages (`lib/platform-site-routing.ts`, `lib/souq-routing.ts`).
+3. **An unknown host** is looked up as a custom domain, else 404.
 
-## 5. Request routing [Current]
+The store always comes from the request's host, never from an id the browser sends.
 
-`apps/ecommerce/proxy.ts`:
+## 6. Sections and themes
 
-1. **`{sub}.tallaby.com`.** If the store has an active custom domain, redirect there with a 308. Otherwise rewrite to `/{locale}/storefront/{sub}/…` (home, `/cart`, `/products/{slug}`). Checkout, auth, orders, profile, payment and policy pages pass through. Every other path redirects to the marketplace.
-2. **Unknown host.** Look it up as an active custom domain, then route it like a storefront. If there is no match, return 404.
-3. **Marketplace host.** next-intl routing. The internal `/storefront/*` paths return 404.
+Every new section is a Liquid kit section (CLAUDE.md rule 17). See [`docs/section-rules.md`](docs/section-rules.md), [`docs/template-rules.md`](docs/template-rules.md) and [`docs/website-builder.md`](docs/website-builder.md). The builder's reference project is Valorcy, read-only (rule 11).
 
-Cart, checkout and coupon lookups are scoped by host through `activeCartWhere(userId, storeSellerId)` in `apps/ecommerce/lib/storefront.server.ts`.
+## 7. Authentication and tenant isolation
 
-**[Planned]**
-- Storefront pages render the seller's published builder revision when one exists. Otherwise the existing default pages render unchanged.
-- `robots.txt` and the sitemap become host-aware.
-- The marketplace pixel is kept off storefront hosts.
-- New sellers' storefronts are live from signup with the default theme and an empty-catalog state until they add products.
-- Later (Phase 10, after the Fulfillment work): `tallaby.com` becomes the seller landing page and the marketplace moves to `store.tallaby.com`. `store` is already a reserved subdomain.
+- Server code connects as the database owner through Drizzle, which bypasses row security, so **every query must filter by the session's seller and the store**.
+- Every exported function in a `"use server"` file can be called by anyone, with any input. Start with `requireSeller`, `requireStore`, `requireStoreAccess` (staff) or `requireOrdersSeller`.
+- New server-only tables enable row security with no policies.
+- The service-role key is used only in server code. Integration secrets are encrypted in the application.
+- A roles check reads `users.role`, never the sign-in data, which a user can edit.
+- Previews use signed, short-lived tokens with `no-store` and `noindex`.
 
-## 6. Website builder integration strategy [Planned]
+## 8. Pricing and fees
 
-- **Reference.** Valorcy (valorcy.com), the owner's own project: GitHub `elsharkawy159/saas`, local `D:\programming projects\saas\apps\dashboard` (read-only). It is also the reference for forms, templates/themes and the media library. A partial copy is untracked in `apps/dashboard/{app/(builder),components/*}` and is identical to the reference. It does not compile in Tallaby yet: about 120 missing local modules (present in the reference, e.g. `lib/builder`) and 12 missing npm packages, and it targets Valorcy's database schema.
-- **Reused.** Editor shell, canvas, panels, drag-and-drop (`@dnd-kit/*`), Zustand + zundo undo/redo, autosave with version conflicts, and the section contract (`defineSection`, schema-first props, `migrateProps`).
-- **Excluded.** AI generation, Valorcy CMS, plans and billing, multi-project browser, `customCode` HTML nodes, and non-commerce section verticals.
-- **Default template.** The existing storefront (`apps/ecommerce/app/[locale]/storefront/[subdomain]/`) becomes the "Tallaby Classic" template with no visual change.
-- **Storage.** Drafts are saved per page with optimistic version checks. Publishing writes an immutable full-site snapshot and moves a pointer to it in one transaction.
+Plans, the order fee, top-ups and the trial are in code, in EGP: `packages/lib/src/plans`, `packages/lib/src/billing/egp-prices.lib.ts` and `packages/lib/src/orders/platform-fee.lib.ts`. The decisions behind them: [`docs/plans/egp-pricing.md`](docs/plans/egp-pricing.md) and [`docs/seller-top-up-rules.md`](docs/seller-top-up-rules.md).
 
-## 7. Authentication and tenant isolation principles
-
-- **[Current]**
-  - Server code connects as the database owner through Drizzle, which bypasses RLS, so **every query must filter by the session's seller**.
-  - New server-only tables enable RLS with no policies, following the pattern of `0044` and `0048`.
-  - The Supabase service-role key is used only in server code.
-- **[Planned]**
-  - A `requireSeller()` helper for every dashboard mutation.
-  - No client-supplied seller IDs.
-  - Public storefront code reads only published revisions.
-  - Previews use HMAC-signed, short-lived tokens with `no-store` and `noindex`.
-  - Cache keys and tags always include the seller ID.
-  - Integration secrets are encrypted with AES-256-GCM in the application.
-  - Integration scripts come only from fixed templates, never from seller-supplied JavaScript.
-  - Isolation tests are required (`PLAN.md` §17).
-
-## 8. Commission and trial model
-
-- **[Current, owner decision 2026-10-18]** Tallaby's only profit from an order is a **flat EGP 5 per seller per order** (fee plan `flat_5`, `packages/lib/src/orders/platform-fee.lib.ts`). No percentage. Shipping does not change it; it is only capped at the seller's line total for orders under EGP 5. `placeOrderFromCart` computes it in integer piastres and snapshots it per line (`order_items.commission_amount`, `metadata.platformFee`). Orders placed earlier keep their old snapshots (5% or 2%/min 5).
-- **[Current, owner decision 2026-10-31]** The fee is **taken from the seller's store wallet when the order is created** (card orders: when paid), as a `fee` entry of −5.00, and is kept if the order is later cancelled or refused. An order that looks fake or duplicated is held and pays only if delivered (`packages/lib/src/orders/fee-hold.server.ts`). The wallet may go below zero: at 0 the balance becomes −5, then −10, and so on. Fees are never refused.
-- **[Current]** **7-day free trial** for every seller account, counted from the `created_at` of the seller's **first store** (0067: a `stores` insert trigger writes `sellers.fee_trial_started_at/ends_at` once). An order **placed** before `fee_trial_ends_at` pays no fee, even if it is delivered later; orders placed from day 8 pay EGP 5. A second or third store does not restart the trial. 0067 applied this rule to all existing sellers too (running 30-day trials end on their first store's day 7).
-- **[Current]** When the store wallet is negative, the dashboard opens a pop-up once per browser session (`components/layout/negative-wallet-dialog.client.tsx`) with the balance and a **Top up now** button to `/wallet?topup=1`, which opens the top-up dialog.
-- **[Planned, owner-approved 2026-11-03; replaces the fee, gift and wallet currency above when live]** **Free:** $0.03 per order, 100 AI credits and 500 campaign emails a month. **Pro:** $29 a month from the wallet, no order fee, 2,000 AI credits and 10,000 campaign emails a month. Campaigns can be sent after the first top-up. Extra emails cost $1.50 per 1,000 from the wallet. The seller store wallet moves to USD, with $5–$1,000 top-ups paid in EGP at a daily rate plus margin, and old balances converted once at the market rate. New sellers get no welcome gift. Orders, prices and customer wallets stay in EGP. See `PLAN.md` §13.1 and `ROADMAP.md` F-55, F-56, F-57.
-- **[Planned, owner-approved]**
-  - **Store wallet:** the existing `seller_wallet` / `wallet_transactions` are upgraded into one signed ledger per seller (can be negative). It has append-only entries with unique references and a single posting primitive. Entries cover earnings (`sale`), platform fees (`fee`), Kashier top-ups (`top_up`), paid services such as product ads and themes (`service_charge`), payouts and admin adjustments. Refunds are deferred.
-  - Kashier is the first provider for new payment work. See `PLAN.md` §13.
+- Free pays a flat fee per order from the store wallet; paid plans pay none. No percentage of a sale, ever.
+- The fee is taken when the order is created. An order that looks fake is held and pays only if it is delivered (`orders/fee-hold.server.ts`).
+- AI actions cost points, refilled every week by plan ([`docs/ai.md`](docs/ai.md)).
 
 ## 9. Fulfillment boundaries
 
-- **[Current]** Fulfillment is optional by design. Sellers' requests write only `requested_*`. Admin activation is the only path to `active_*`. A missing row means the seller handles everything, with Tallaby standard delivery as the baseline.
-- **[Planned]** Signup no longer collects fulfillment choices. Sellers request services from the dashboard later. Fulfillment billing stays separate from the platform fee.
+Fulfillment is optional. A seller's request writes only `requested_*`; only an admin's activation sets `active_*`. A missing row means the seller handles everything ([`docs/fulfillment.md`](docs/fulfillment.md)).
 
 ## 10. Architectural constraints
 
-1. Do not run `drizzle-kit generate`. The journal stops at `0033`. Write SQL migrations by hand, make them idempotent, and update `schema.ts` to match.
-2. The marketplace, checkout, wallets, shipping and fulfillment must keep their current behaviour unless a change is explicitly approved.
-3. The three Next.js apps have separate caches. Use `@workspace/cache` tags and the broadcast, never path purges across all stores.
-4. Private data (carts, orders, wallets, drafts, integration secrets) is never cached.
-5. Do not add to `apps/dashboard/actions/products.ts` (about 1,700 lines). Use colocated feature files instead.
-6. Arabic is the default locale. Every new UI string goes in both `ar.json` and `en.json`. The Arabic brand name is **طلبي**.
-7. Before writing Next.js code, read `node_modules/next/dist/docs/`, as each app's `AGENTS.md` instructs.
+1. Never run `drizzle-kit generate`. Write migrations by hand, idempotent, and mirror them in `schema.ts`.
+2. Checkout, wallets, shipping and fulfillment keep their behaviour unless a change is approved.
+3. Each app is its own process with its own cache. Use `@workspace/cache` tags and the broadcast, never path purges across all stores.
+4. Carts, orders, wallets, drafts and secrets are never cached.
+5. One connection carries one query at a time (`packages/db/src/drizzle/one-query-per-connection.ts`): without it the pooler loses or mixes up answers, which took every store down on 2026-12-28.
+6. Don't add to `apps/dashboard/actions/products.ts`. Use feature files.
+7. Arabic is the default locale. Every new string goes in both `ar.json` and `en.json`.
+8. Before writing Next.js code, read `node_modules/next/dist/docs/`, as each app's `AGENTS.md` says.
