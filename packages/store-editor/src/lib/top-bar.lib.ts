@@ -15,7 +15,8 @@
  * - The section's own custom CSS goes onto the row (scoped to the row instead
  *   of the section wrapper that held only that root).
  *
- * Only element-tree sections move, and only when nothing visible would be
+ * Only a thin bar moves (`isThinBar`): the header follows the shopper down
+ * every page, so a hero in it would cover the page. And only when nothing visible would be
  * lost: section-level colours, background, width or padding (the section
  * shell, `style.parts`, device styles) have no place on a row, so such a
  * section is refused. "Move to page" takes any top row back (a marked row,
@@ -31,6 +32,7 @@ import {
   type TopBarOrigin,
 } from "@workspace/store-sections";
 import { findNode, findPath, insertNode, normalizeBreakpointStyles, normalizeSectionBreakpointStyle, normalizeSectionStyle } from "@workspace/store-sections/render";
+import { isThinBar } from "./thin-bar.lib";
 
 const CUSTOM = "custom-section";
 /** The custom section's version (sections/custom.tsx); a moved-back row is one again. */
@@ -95,7 +97,7 @@ function rowOf(section: SectionInstance): ComponentNode | null {
 /** The header with the section as its first row (no save check; see `sectionToTopBar`). */
 function buildTopBar(section: SectionInstance, header: SectionInstance | null | undefined): SectionInstance | null {
   const root = headerRoot(header);
-  if (!header || !root || section.sectionId !== CUSTOM || !onlyTree(section)) return null;
+  if (!header || !root || section.sectionId !== CUSTOM || !isThinBar(section.componentTree) || !onlyTree(section)) return null;
   const row = rowOf(section);
   if (!row) return null;
   const taken = treeIds(header.componentTree ?? []);
@@ -108,7 +110,7 @@ function buildTopBar(section: SectionInstance, header: SectionInstance | null | 
 /**
  * The header with `section` as its new first row, or null when it can't go
  * there: no header (or one without a root section), not an element-tree
- * section, section-level styles that would be lost, an element id the header
+ * section, not a thin bar, section-level styles that would be lost, an element id the header
  * already uses, over the header's element or depth limits, or a header the
  * chrome save would refuse (the same check `saveStoreChrome` runs, without
  * the server's CSS parser), so the page never loses a section the header

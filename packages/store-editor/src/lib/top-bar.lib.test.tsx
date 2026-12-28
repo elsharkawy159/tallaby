@@ -15,6 +15,7 @@ import {
 import { applySectionOps, codeSectionInstance } from "@workspace/store-sections/agent";
 import { SITE_ROOT_CLASS, SectionRenderer, collectPageCss, codeCssTargets, findNode, getDesign, instantiateDesign, storeSectionRegistry, type RenderContext } from "@workspace/store-sections/render";
 import { createEditorStore } from "../state/editor.store";
+import { LIQUID_LIBRARY, libraryEntryInstance } from "@workspace/store-sections/liquid-library";
 import { starterCodeProps } from "../code/code-file.lib";
 import { createEditorCommands } from "./editor-commands.lib";
 import { canMoveAboveHeader, sectionToTopBar, topBarRowIds, topBarRowOf, topBarToSection } from "./top-bar.lib";
@@ -73,7 +74,9 @@ describe("moving a section above the header", () => {
   });
 
   it("moves a code section, which still finds its CSS and code in the header", () => {
-    const made = codeSectionInstance(starterCodeProps(), { sectionId: "s-code", codeNodeId: "n-code", makeNodeId: () => `n-${n++}` })!;
+    const strip = libraryEntryInstance(LIQUID_LIBRARY.find((e) => e.id === "promo-ticker")!, { id: "s", defaultLocale: "ar" });
+    const props = strip.componentTree![0]!.children[0]!.props;
+    const made = codeSectionInstance(props, { sectionId: "s-code", codeNodeId: "n-code", makeNodeId: () => `n-${n++}` })!;
     const next = sectionToTopBar(made.instance, classicHeader())!;
     expect(findNode(rootOf(next).children[0]!.children, "n-code")?.type).toBe("code");
     // Its CSS is scoped by its node id, so it applies wherever the node is drawn (the header too).
@@ -99,6 +102,16 @@ describe("moving a section above the header", () => {
     const header = classicHeader();
     const clash = { ...marquee(), componentTree: [{ ...marquee().componentTree![0]!, id: rootOf(header).children[0]!.id }] };
     expect(canMoveAboveHeader(clash, header)).toBe(false);
+  });
+
+  it("refuses a hero and any other tall section, code or elements", () => {
+    const hero = libraryEntryInstance(LIQUID_LIBRARY.find((e) => e.category === "hero")!, { id: "s-hero", defaultLocale: "ar" });
+    expect(canMoveAboveHeader(hero, classicHeader())).toBe(false);
+    expect(sectionToTopBar(hero, classicHeader())).toBeNull();
+    const carousel = instantiateDesign(getDesign("hero-carousel")!, { id: "s-carousel" });
+    expect(sectionToTopBar(carousel, classicHeader())).toBeNull();
+    const starter = codeSectionInstance(starterCodeProps(), { sectionId: "s-code", codeNodeId: "n-code", makeNodeId: () => `n-${n++}` })!;
+    expect(sectionToTopBar(starter.instance, classicHeader())).toBeNull();
   });
 
   it("passes the chrome save's validation and survives sanitizing unchanged", () => {

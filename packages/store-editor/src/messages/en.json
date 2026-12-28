@@ -1174,8 +1174,8 @@
       "moveAbove": "Move above header (all pages)",
       "moveToPage": "Move to page",
       "dropZone": "Above header (all pages)",
-      "unavailable": "Only sections made of elements, with no section background or colours, can go above the header.",
-      "refused": "This section couldn't move above the header. Remove its section background or colours, or make it smaller, then try again.",
+      "unavailable": "Only a thin bar can go above the header: up to two lines of text, with no photos and no section background or colours.",
+      "refused": "This section couldn't move above the header. Only a thin bar fits there: up to two lines of text, with no photos and no section background or colours.",
       "pageFull": "This page already has the most sections it can hold, so the row stays in the header."
     },
     "code": {
