@@ -1,3 +1,4 @@
+import { resolveTitle } from "next/dist/lib/metadata/resolvers/resolve-title";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_STORE_SEO } from "@workspace/lib/stores";
 import { NO_SHOP_FILTERS } from "@/lib/store-site/shop-filters.lib";
@@ -54,28 +55,28 @@ describe("buildStoreMetadata verification", () => {
 
 describe("storeSeoFallback", () => {
   it("uses the category label in both languages", () => {
-    expect(storeSeoFallback("Shop", "Fashion", "en").title).toBe("Buy Fashion from Shop now | Tallaby");
-    expect(storeSeoFallback("شوب", "أزياء", "ar").title).toBe("اشتري أزياء من شوب الآن | طلبي");
+    expect(storeSeoFallback("Shop", "Fashion", "en").title).toBe("Buy Fashion from Shop now");
+    expect(storeSeoFallback("شوب", "أزياء", "ar").title).toBe("اشتري أزياء من شوب الآن");
     expect(storeSeoFallback("Shop", "Fashion", "en").description).toContain("Fashion from Shop");
     expect(storeSeoFallback("شوب", "أزياء", "ar").description).toContain("أزياء من شوب");
   });
 
   it("names the goods of industries whose name is not a product (pets, kids…)", () => {
-    expect(storeSeoFallback("Pawsandclaws", "حيوانات أليفة", "ar").title).toBe("اشتري مستلزمات الحيوانات الأليفة من Pawsandclaws الآن | طلبي");
-    expect(storeSeoFallback("Pawsandclaws", "Pets", "en").title).toBe("Buy Pet Supplies from Pawsandclaws now | Tallaby");
+    expect(storeSeoFallback("Pawsandclaws", "حيوانات أليفة", "ar").title).toBe("اشتري مستلزمات الحيوانات الأليفة من Pawsandclaws الآن");
+    expect(storeSeoFallback("Pawsandclaws", "Pets", "en").title).toBe("Buy Pet Supplies from Pawsandclaws now");
     expect(storeSeoFallback("Pawsandclaws", "Pets", "en").description).toBe("Browse Pet Supplies from Pawsandclaws and order online in a few simple steps.");
-    expect(storeSeoFallback("شوب", "أطفال وألعاب", "ar").title).toBe("اشتري ألعاب ومستلزمات أطفال من شوب الآن | طلبي");
+    expect(storeSeoFallback("شوب", "أطفال وألعاب", "ar").title).toBe("اشتري ألعاب ومستلزمات أطفال من شوب الآن");
     // The category in the other language still gives the visitor's language.
-    expect(storeSeoFallback("Shop", "حيوانات أليفة", "en").title).toBe("Buy Pet Supplies from Shop now | Tallaby");
-    expect(storeSeoFallback("Shop", "  pets ", "ar").title).toBe("اشتري مستلزمات الحيوانات الأليفة من Shop الآن | طلبي");
+    expect(storeSeoFallback("Shop", "حيوانات أليفة", "en").title).toBe("Buy Pet Supplies from Shop now");
+    expect(storeSeoFallback("Shop", "  pets ", "ar").title).toBe("اشتري مستلزمات الحيوانات الأليفة من Shop الآن");
     // Other categories are used as written.
-    expect(storeSeoFallback("Shop", "Electronics", "en").title).toBe("Buy Electronics from Shop now | Tallaby");
+    expect(storeSeoFallback("Shop", "Electronics", "en").title).toBe("Buy Electronics from Shop now");
   });
 
   it("has a sensible phrase without a category", () => {
     for (const category of [null, undefined, "  "]) {
-      expect(storeSeoFallback("Shop", category, "en").title).toBe("Shop from Shop now | Tallaby");
-      expect(storeSeoFallback("شوب", category, "ar").title).toBe("تسوّق من شوب الآن | طلبي");
+      expect(storeSeoFallback("Shop", category, "en").title).toBe("Shop from Shop now");
+      expect(storeSeoFallback("شوب", category, "ar").title).toBe("تسوّق من شوب الآن");
     }
     expect(storeSeoFallback("Shop", null, "en").description).toContain("Shop's products");
     expect(storeSeoFallback("شوب", null, "ar").description).toContain("منتجات شوب");
@@ -83,26 +84,26 @@ describe("storeSeoFallback", () => {
 });
 
 describe("buildStoreMetadata title and description", () => {
-  const title = (meta: ReturnType<typeof buildStoreMetadata>) => meta.title as { default: string; template: string };
+  const title = (meta: ReturnType<typeof buildStoreMetadata>) => meta.title as { absolute: string; template: string };
 
   it("falls back when the seller wrote nothing, and the store name appears once", () => {
     const meta = buildStoreMetadata(store({}), "en", { indexable: true, category: "Fashion" });
-    expect(title(meta).default).toBe("Buy Fashion from Shop now | Tallaby");
-    // Next.js runs the template over child pages' titles only, never over the default.
+    expect(title(meta).absolute).toBe("Buy Fashion from Shop now");
+    // Next.js runs the template over child pages' titles only, never over this one.
     expect(title(meta).template).toBe("%s | Shop");
     expect(meta.description).toBe("Browse Fashion from Shop and order online in a few simple steps.");
-    expect(meta.openGraph?.title).toBe("Buy Fashion from Shop now | Tallaby");
+    expect(meta.openGraph?.title).toBe("Buy Fashion from Shop now");
   });
 
   it("uses the Arabic wording on the Arabic site", () => {
     const meta = buildStoreMetadata(store({}), "ar", { indexable: true, category: "أزياء" });
-    expect(title(meta).default).toBe("اشتري أزياء من Shop الآن | طلبي");
+    expect(title(meta).absolute).toBe("اشتري أزياء من Shop الآن");
   });
 
   it("the seller's own text always wins", () => {
     const written = buildStoreMetadata(store({ description: "My words", titleTemplate: "%s - Mine" }), "en", { indexable: true, category: "Fashion" });
     expect(written.description).toBe("My words");
-    expect(title(written)).toEqual({ default: "Shop", template: "%s - Mine" });
+    expect(title(written)).toEqual({ absolute: "Shop", template: "%s - Mine" });
     const bio = buildStoreMetadata({ ...store({}), description: "About us" }, "en", { indexable: true });
     expect(bio.description).toBe("About us");
     const storeBio = buildStoreMetadata({ ...store({}), storeDescription: "Store text" }, "en", { indexable: true });
@@ -293,7 +294,7 @@ describe("storeHomeMetadata", () => {
 
   it("uses the seller's text and keeps the rest of the home page's values", () => {
     const meta = storeHomeMetadata(store({}), "ar", { title: "Best mugs", description: "Mugs in Cairo" });
-    expect(meta.title).toBe("Best mugs");
+    expect(meta.title).toEqual({ absolute: "Best mugs | Shop" });
     expect(meta.description).toBe("Mugs in Cairo");
     expect(meta.openGraph).toMatchObject({ url: "https://shop.com", title: "Best mugs", description: "Mugs in Cairo" });
     expect("robots" in meta).toBe(false);
@@ -305,6 +306,24 @@ describe("storeHomeMetadata", () => {
     const hidden = storeHomeMetadata(store({}), "ar", { noindex: true });
     expect(hidden.robots).toEqual(STORE_NOINDEX);
     expect("title" in hidden).toBe(false);
+  });
+});
+
+describe("store titles as Next.js renders them", () => {
+  // The (shop) layout above every store: its template must never reach a store's home page.
+  const SHOP_TEMPLATE = "%s | Tallaby.com";
+  const rendered = (title: unknown) => resolveTitle(title as Parameters<typeof resolveTitle>[0], SHOP_TEMPLATE).absolute;
+
+  it("never adds Tallaby to the store's default or written home title", () => {
+    for (const locale of ["ar", "en"]) {
+      for (const seo of [{}, { titleTemplate: "%s - Mine" }]) {
+        const meta = buildStoreMetadata(store(seo), locale, { indexable: true, category: "Fashion" });
+        expect(`${rendered(meta.title)} ${meta.description}`).not.toMatch(/tallaby|طلبي/i);
+      }
+    }
+    expect(rendered(storeHomeMetadata(store({}), "ar", { title: "Best mugs" }).title)).toBe("Best mugs | Shop");
+    expect(rendered(storeHomeMetadata(store({ titleTemplate: "%s - Mine" }), "ar", { title: "Best mugs" }).title)).toBe("Best mugs - Mine");
+    expect(rendered(storeHomeMetadata(store({}), "ar", { title: "Shop for mugs" }).title)).toBe("Shop for mugs");
   });
 });
 

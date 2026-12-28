@@ -222,7 +222,7 @@ describe("SEO defaults shared by the dashboard and the storefront", () => {
 
   it("uses the store's own text first, then its description, then the F-48a fallback", () => {
     const ar = storeSeoDefaults(store, {}, "ar");
-    expect(ar.homeTitle).toBe("اشتري حقائب من Sara الآن | طلبي");
+    expect(ar.homeTitle).toBe("اشتري حقائب من Sara الآن");
     expect(ar.titleTemplate).toBe("%s | Sara");
     expect(ar.description).toBe("تصفح حقائب من Sara واطلب أونلاين بخطوات بسيطة.");
     expect(ar.keywords).toEqual(["Sara", "حقائب", "Bags"]);
@@ -237,10 +237,10 @@ describe("SEO defaults shared by the dashboard and the storefront", () => {
   it("uses an industry's goods noun in the home title and description, not in the keywords", () => {
     const pets = { name: "Pawsandclaws", description: null, storeCategory: "Pets", storeCategoryAr: "حيوانات أليفة" };
     const ar = storeSeoDefaults(pets, {}, "ar");
-    expect(ar.homeTitle).toBe("اشتري مستلزمات الحيوانات الأليفة من Pawsandclaws الآن | طلبي");
+    expect(ar.homeTitle).toBe("اشتري مستلزمات الحيوانات الأليفة من Pawsandclaws الآن");
     expect(ar.description).toBe("تصفح مستلزمات الحيوانات الأليفة من Pawsandclaws واطلب أونلاين بخطوات بسيطة.");
     expect(ar.keywords).toEqual(["Pawsandclaws", "حيوانات أليفة", "Pets"]);
-    expect(storeSeoDefaults(pets, {}, "en").homeTitle).toBe("Buy Pet Supplies from Pawsandclaws now | Tallaby");
+    expect(storeSeoDefaults(pets, {}, "en").homeTitle).toBe("Buy Pet Supplies from Pawsandclaws now");
   });
 
   it("ignores a broken title template", () => {
@@ -260,7 +260,7 @@ describe("SEO defaults shared by the dashboard and the storefront", () => {
   });
 
   it("shows a page's search title as the storefront renders it", () => {
-    const base = { storeName: "Sara", template: "%s | Sara", homeDefault: "Shop from Sara now | Tallaby" };
+    const base = { storeName: "Sara", template: "%s | Sara", homeDefault: "Shop from Sara now" };
     expect(pageSearchTitle({ ...base, isHome: false, title: "", pageName: "About" })).toBe("About | Sara");
     expect(pageSearchTitle({ ...base, isHome: false, title: "Our story", pageName: "About" })).toBe("Our story | Sara");
     expect(pageSearchTitle({ ...base, isHome: true, title: "", pageName: "Home" })).toBe(base.homeDefault);
