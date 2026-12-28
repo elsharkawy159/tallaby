@@ -75,6 +75,8 @@ export function orderExportRow(
     paymentMethod: order.paymentMethod,
     paymentStatus: order.paymentStatus,
     totalAmount: order.totalAmount,
+    depositAmount: order.deposit?.amount,
+    depositStatus: order.deposit?.status,
   });
   return {
     orderNumber: order.orderNumber,

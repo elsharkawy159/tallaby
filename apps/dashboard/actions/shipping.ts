@@ -20,6 +20,7 @@ import {
 } from "@workspace/db";
 import { getServiceClient } from "@workspace/db/supabase/service";
 import { TALLABY_SERVICES_ENABLED } from "@workspace/lib/fulfillment";
+import { cashDuePiastres } from "@workspace/lib/orders/cod-deposit";
 import { isOrderMoneyIn } from "@workspace/lib/store-api/order-flow";
 import {
   isAccessError,
@@ -265,7 +266,11 @@ export async function getShippingOverview(storeId?: string): Promise<ActionResul
           )}) or ${shipments.id} is not null)`
         )
       )
-      .orderBy(desc(orders.createdAt))
+      // Open deliveries first: finished orders never push one out of the list.
+      .orderBy(
+        sql`(${orders.status} IN ('delivered', 'returned', 'cancelled') OR coalesce(${shipments.status} IN ('delivered', 'returned', 'cancelled'), false))`,
+        desc(orders.createdAt)
+      )
       .limit(300);
 
     const ids = eligible.map((e) => e.id);
@@ -281,6 +286,8 @@ export async function getShippingOverview(storeId?: string): Promise<ActionResul
               orderNumber: true,
               status: true,
               totalAmount: true,
+              depositAmount: true,
+              depositStatus: true,
               currency: true,
               paymentMethod: true,
               paymentStatus: true,
@@ -360,7 +367,8 @@ export async function getShippingOverview(storeId?: string): Promise<ActionResul
         total,
         paymentMethod: o.paymentMethod ?? null,
         paymentStatus: o.paymentStatus ?? null,
-        codDue: isSettled(o.paymentStatus) ? 0 : Number(o.totalAmount ?? total),
+        // The rest once the deposit is paid (F-21), as on the order and its papers.
+        codDue: isSettled(o.paymentStatus) ? 0 : cashDuePiastres({ ...o, totalAmount: o.totalAmount ?? total }) / 100,
         currency: o.currency ?? "EGP",
         assignedAt: shipment?.assignedAt ?? null,
         deliveredAt: shipment?.deliveredAt ?? null,

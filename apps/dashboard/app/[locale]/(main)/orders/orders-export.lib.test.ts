@@ -78,6 +78,12 @@ describe("orders export", () => {
     });
   });
 
+  it("collects the rest once the deposit is paid, and the total until then", () => {
+    const deposit = { amount: "100.00", remainder: "250.00", percent: null, status: "paid" } as SellerOrderRow["deposit"];
+    expect(orderExportRow(order({ deposit }), labels).collect).toBe(250);
+    expect(orderExportRow(order({ deposit: { ...deposit!, status: "reported" } }), labels).collect).toBe(350);
+  });
+
   it("collects nothing once paid or not cash on delivery", () => {
     expect(orderExportRow(order({ paymentStatus: "collected" }), labels).collect).toBe(0);
     expect(orderExportRow(order({ paymentMethod: "instapay" }), labels).collect).toBe(0);
