@@ -1131,9 +1131,10 @@ export async function createProduct(
   /**
    * Stock history label (0125): the bulk imports below pass "import".
    * `willHide`: the caller hides the product right after (an import that keeps
-   * it as a draft), so it must not put a new store live.
+   * it as a draft), so it must not put a new store live. `productId`: the id
+   * the form gives its product, so the same form never makes two.
    */
-  options?: { stockReason?: "import"; willHide?: boolean }
+  options?: { stockReason?: "import"; willHide?: boolean; productId?: string }
 ) {
   return createProductInStore(storeId, data, options, undefined);
 }
@@ -1146,7 +1147,7 @@ export async function createProduct(
 async function createProductInStore(
   storeId: string,
   data: CreateProductLegacy | CreateProductNew,
-  options: { stockReason?: "import"; willHide?: boolean } | undefined,
+  options: { stockReason?: "import"; willHide?: boolean; productId?: string } | undefined,
   preloadedRule: PriceRoundingRule | null | undefined
 ) {
   try {
@@ -1175,6 +1176,7 @@ async function createProductInStore(
     const columns = productCreateColumns(rest);
     const productPayload = {
       ...columns,
+      ...(options?.productId && { id: options.productId }),
       sku,
       // How it was added (0199), for Admin only. Set here, not in the picked columns, so a bad value never reaches the check.
       addedVia: parseProductAddedVia(rest.addedVia) ?? "manual",

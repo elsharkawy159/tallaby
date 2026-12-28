@@ -1,9 +1,10 @@
 "use server";
 
 import { createProduct, updateProduct } from "@/actions/products";
-import { requireProductStore } from "@/lib/products/product-store.server";
+import { requireProductStore, requireStoreProduct } from "@/lib/products/product-store.server";
 import { productMissingWeight, WEIGHT_REQUIRED } from "@/lib/products/product-weight.lib";
 import { storeRequiresProductWeight } from "@workspace/lib/products/weight/server";
+import { PRODUCT_ALREADY_CREATED } from "./add-product.lib";
 
 /**
  * The product form's save (ROADMAP.md F-150f): createProduct / updateProduct,
@@ -35,12 +36,25 @@ async function blockedForWeight(storeId: string, payload: unknown, edit: boolean
   return storeRequiresProductWeight(ctx.seller.sellerId, ctx.store.id);
 }
 
+/**
+ * `productId` is made once per open form. When the answer to the first press is
+ * lost, the next press asks for the same id: the database refuses a second
+ * product, and the form saves into the one that is there.
+ */
 export async function createProductFromForm(
   storeId: string,
   data: Parameters<typeof createProduct>[1],
-): Promise<Awaited<ReturnType<typeof createProduct>> | WeightRequired> {
+  productId?: string,
+): Promise<Awaited<ReturnType<typeof createProduct>> | WeightRequired | { success: false; error: typeof PRODUCT_ALREADY_CREATED }> {
   if (await blockedForWeight(storeId, data, false)) return weightRequired;
-  return createProduct(storeId, data);
+  if (!productId) return createProduct(storeId, data);
+  const created = await createProduct(storeId, data, { productId });
+  if (created.success) return created;
+  const isMade = await requireStoreProduct(storeId, productId, { staff: "products.manage" }).then(
+    () => true,
+    () => false,
+  );
+  return isMade ? { success: false, error: PRODUCT_ALREADY_CREATED } : created;
 }
 
 export async function updateProductFromForm(

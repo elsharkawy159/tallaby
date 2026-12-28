@@ -4,11 +4,15 @@ const mocks = vi.hoisted(() => ({
   createProduct: vi.fn(),
   updateProduct: vi.fn(),
   requireProductStore: vi.fn(),
+  requireStoreProduct: vi.fn(),
   storeRequiresProductWeight: vi.fn(),
 }));
 
 vi.mock("@/actions/products", () => ({ createProduct: mocks.createProduct, updateProduct: mocks.updateProduct }));
-vi.mock("@/lib/products/product-store.server", () => ({ requireProductStore: mocks.requireProductStore }));
+vi.mock("@/lib/products/product-store.server", () => ({
+  requireProductStore: mocks.requireProductStore,
+  requireStoreProduct: mocks.requireStoreProduct,
+}));
 vi.mock("@workspace/lib/products/weight/server", () => ({ storeRequiresProductWeight: mocks.storeRequiresProductWeight }));
 
 import { createProductFromForm, updateProductFromForm } from "./product-save.server";
@@ -60,5 +64,32 @@ describe("product form save and weight (F-150f)", () => {
     mocks.createProduct.mockResolvedValue({ success: false, error: "Unauthorized" });
     expect(await createProductFromForm(STORE, noWeight)).toEqual({ success: false, error: "Unauthorized" });
     expect(mocks.storeRequiresProductWeight).not.toHaveBeenCalled();
+  });
+});
+
+describe("pressing Publish again after a lost answer", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.requireProductStore.mockResolvedValue({ seller: { sellerId: SELLER }, store: { id: STORE } });
+  });
+
+  it("creates the product under the form's own id", async () => {
+    mocks.createProduct.mockResolvedValue({ success: true, data: { id: PRODUCT } });
+    expect(await createProductFromForm(STORE, withWeight, PRODUCT)).toEqual({ success: true, data: { id: PRODUCT } });
+    expect(mocks.createProduct).toHaveBeenCalledWith(STORE, withWeight, { productId: PRODUCT });
+    expect(mocks.requireStoreProduct).not.toHaveBeenCalled();
+  });
+
+  it("says so when the first press already made it, so the form saves into that one", async () => {
+    mocks.createProduct.mockResolvedValue({ success: false, error: "duplicate key" });
+    mocks.requireStoreProduct.mockResolvedValue({});
+    expect(await createProductFromForm(STORE, withWeight, PRODUCT)).toEqual({ success: false, error: "already_created" });
+    expect(mocks.requireStoreProduct).toHaveBeenCalledWith(STORE, PRODUCT, { staff: "products.manage" });
+  });
+
+  it("keeps the real error when nothing was made", async () => {
+    mocks.createProduct.mockResolvedValue({ success: false, error: "SKU exists" });
+    mocks.requireStoreProduct.mockRejectedValue(new Error("not_found"));
+    expect(await createProductFromForm(STORE, withWeight, PRODUCT)).toEqual({ success: false, error: "SKU exists" });
   });
 });

@@ -434,3 +434,6 @@ export function searchCategoriesByProductName(
     (match) => match.category
   );
 }
+
+/** `createProductFromForm`: an earlier press of this form already made its product. */
+export const PRODUCT_ALREADY_CREATED = "already_created";

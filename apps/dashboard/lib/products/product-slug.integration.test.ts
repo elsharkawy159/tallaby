@@ -226,6 +226,16 @@ describe.skipIf(!TEST_DATABASE_URL)("product slugs per seller (integration)", { 
     expect(slugs.map((row) => row.en).sort()).toEqual([slug, `${slug}-2`, `${slug}-3`]);
   });
 
+  it("one form makes one product, however many times its seller presses Publish", async () => {
+    const { createProduct } = await load();
+    session.sellerId = sellerB;
+    const productId = randomUUID();
+    const press = () => createProduct(session.stores[sellerB]!, form("Pressed", `pressed-${run}`) as never, { productId });
+    const results = [...(await Promise.all([press(), press()])), await press()];
+    expect(results.filter((result) => result.success).map((result) => result.data!.id)).toEqual([productId]);
+    expect((await slugsOf(productId)).en).toBe(`pressed-${run}`);
+  });
+
   it("does not let one seller edit another seller's product", async () => {
     const { updateProduct } = await load();
     const slug = `foreign-${run}`;

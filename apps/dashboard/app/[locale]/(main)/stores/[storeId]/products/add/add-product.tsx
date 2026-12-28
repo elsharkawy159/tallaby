@@ -44,6 +44,7 @@ import {
   type SupportedLocale,
 } from "./add-product.schema";
 import {
+  PRODUCT_ALREADY_CREATED,
   PRODUCT_SECTIONS,
   getFirstInvalidSection,
   getSectionProgress,
@@ -394,16 +395,35 @@ function AddProductForm({
     scrollToSection("sec-shipping");
   };
 
+  /** What updateProductFromForm takes: the same payload, with these two as text. */
+  const toUpdatePayload = (payload: ReturnType<typeof toPayload>["payload"], data: AddProductFormData) =>
+    ({
+      ...payload,
+      quantity: String(data.quantity),
+      handlingTime: String(data.handlingTime),
+    }) as unknown as Parameters<typeof updateProductFromForm>[2];
+
+  /** The new product's id, made once: pressing Publish again after a lost answer never makes a second product. */
+  const newProductId = useRef<string>(undefined);
+
   const handleSubmit = (data: AddProductFormData) => {
     if (weightRequired && productMissingWeight(data)) return showWeightRequired();
     if (edit) return handleUpdate(edit.productId, data);
     startTransition(async () => {
       try {
         const { payload, taxonomy } = toPayload(data);
-        const result = await createProductFromForm(
+        const productId = (newProductId.current ??= crypto.randomUUID());
+        const created = await createProductFromForm(
           productStoreId,
           { ...payload, addedVia: data.addedVia } as Parameters<typeof createProductFromForm>[1],
+          productId,
         );
+        let result: typeof created | Awaited<ReturnType<typeof updateProductFromForm>> = created;
+        if (!created.success && created.error === PRODUCT_ALREADY_CREATED) {
+          const { sku, ...changes } = toUpdatePayload(payload, data);
+          // Without a SKU in the form, the product keeps the one the first press gave it.
+          result = await updateProductFromForm(productStoreId, productId, sku?.trim() ? { ...changes, sku } : changes);
+        }
         if (!result.success && result.error === WEIGHT_REQUIRED) return showWeightRequired();
 
         if (result.success) {
@@ -443,11 +463,7 @@ function AddProductForm({
     startTransition(async () => {
       try {
         const { payload, taxonomy } = toPayload(data);
-        const result = await updateProductFromForm(productStoreId, productId, {
-          ...payload,
-          quantity: String(data.quantity),
-          handlingTime: String(data.handlingTime),
-        } as unknown as Parameters<typeof updateProductFromForm>[2]);
+        const result = await updateProductFromForm(productStoreId, productId, toUpdatePayload(payload, data));
         if (!result.success && result.error === WEIGHT_REQUIRED) return showWeightRequired();
 
         if (result.success) {
@@ -517,6 +533,7 @@ function AddProductForm({
   /** "Clear": forget the stored draft and empty the form. */
   const clearDraft = () => {
     draft.clear();
+    newProductId.current = undefined;
     form.reset(defaultValues as any);
     aiFills.current = 0;
     setAiReview(null);
