@@ -46,12 +46,9 @@ const IO_CARD =
 
 export function ImportExportButton({
   filters,
-  total,
 }: {
   /** What the page currently shows (tab, search and category applied). */
   filters: ProductsListFilters;
-  /** How many products those filters match, across all pages. */
-  total: number;
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -155,16 +152,15 @@ export function ImportExportButton({
   /** Exports what the page currently shows: filters applied, all pages. */
   const handleExport = () => {
     setMenuOpen(false);
-    if (total === 0) {
-      toast.error(t("nothingToExport"));
-      return;
-    }
-
     startTransition(async () => {
       try {
         const res = await exportFilteredProductsAction(productStoreId, filters);
         if (!res.success) {
           toast.error(t("exportFailed"));
+          return;
+        }
+        if (res.products.length === 0) {
+          toast.error(t("nothingToExport"));
           return;
         }
         await downloadXlsx(productsToExcelRows(res.products), {

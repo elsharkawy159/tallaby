@@ -1,30 +1,25 @@
 "use client";
 
 import { Link, useRouter } from "@/i18n/navigation";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { toast } from "sonner";
 import { announceStoreLive } from "@/app/[locale]/(main)/_components/store-live.lib";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import {
-  CheckCheck,
-  ChevronLeft,
-  ChevronRight,
   Eye,
   EyeOff,
   LayoutGrid,
   List,
-  PackagePlus,
   PencilLine,
   PlusIcon,
   Search,
-  SearchX,
   Share2,
   Trash2,
   Weight,
   X,
 } from "lucide-react";
-import { EmptyState, PageHeader, SellerButton } from "@/components/seller-ui";
+import { SellerButton } from "@/components/seller-ui";
 import {
   Select,
   SelectContent,
@@ -36,20 +31,14 @@ import { cn } from "@workspace/ui/lib/utils";
 import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.client";
 import { BulkEditDialog, BulkEditUndoBar, type BulkEditUndo } from "../bulk-edit/bulk-edit.client";
 import { ShareCatalogDialog } from "@/app/[locale]/(main)/marketing/catalog/catalog-share.client";
-import { formatNumber } from "@/lib/i18n/format";
 import { runOnProducts } from "@/lib/products/run-on-products.lib";
 import { ImportExportButton } from "./import-export-button.client";
-import { ProductCard, ProductPhoneRow } from "./product-card.client";
-import { VendorProductsTable } from "./vendor-products-table.client";
 import { SetWeightDialog } from "./set-weight-dialog.client";
 import { bulkSetPublishedAction, listFilteredProductIdsAction } from "./products-list.server";
-import type { ProductsCategoryOption } from "./products-list.query";
 import {
-  PRODUCTS_PAGE_SIZES,
   PRODUCTS_PAGE_SIZE_COOKIE,
   PRODUCTS_SORTS,
   PRODUCTS_TABS,
-  pageList,
   productsListHref,
   type ProductsListFilters,
   type ProductsSort,
@@ -58,7 +47,28 @@ import {
 } from "./products-view.lib";
 import { useProductStoreId, useProductsHref } from "./product-store.client";
 import { useTrashProducts } from "./use-trash-products.client";
-import { FIRST_PRODUCT_PATH } from "@/lib/products/product-routes.lib";
+import {
+  PRODUCTS_SEARCH_BOX,
+  PRODUCTS_TABS_ROW,
+  PRODUCTS_TOOLBAR,
+  ProductsGridSkeleton,
+  ProductsHeader,
+  ProductsTabBadge,
+  productsTabClass,
+} from "./products-frame";
+import {
+  CategorySelect,
+  LoadedCategorySelect,
+  PILL_SELECT,
+  ProductsResults,
+  ProductsTabCount,
+  ProductsTotal,
+  SelectAllFiltered,
+  TabWhenAny,
+  type ProductsCategories,
+  type ProductsCounts,
+  type ProductsList,
+} from "./vendor-products-results.client";
 
 export type VendorProduct = {
   id: string;
@@ -97,41 +107,28 @@ function readSavedView(): ProductsViewMode | null {
 
 const VIEW_STORAGE_KEY = "tl-prod-view";
 const SEARCH_DEBOUNCE_MS = 300;
-const ALL_CATEGORIES = "__all__";
-
-const tabCountStyles: Partial<Record<ProductsTab, string>> = {
-  lowStock: "bg-accent-soft text-accent-ink",
-  outOfStock: "bg-destructive-soft text-destructive",
-};
-
-const PILL_SELECT =
-  "h-(--s-h-control) w-auto min-w-0 rounded-full border-[1.5px] border-(--s-field) bg-(--s-surface) px-3.5 text-[13px] font-semibold text-(--s-body) shadow-none max-[720px]:flex-1";
-const PAGE_BUTTON =
-  "grid h-(--s-h-md) min-w-10 cursor-pointer place-items-center rounded-xl border border-(--s-field) bg-(--s-surface) px-2.5 font-montserrat text-[13px] font-bold tabular-nums text-(--s-body) transition-colors duration-150 hover:border-(--s-outline-hover) disabled:cursor-not-allowed disabled:opacity-40";
 const BULK_BUTTON =
   "inline-flex h-(--s-h-sm) shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-[#c6d8dc] transition-colors duration-150 hover:bg-white/10 hover:text-white disabled:opacity-50 max-[600px]:h-10 [&_svg]:size-[15px]";
 
+/**
+ * The live products page. `filters` come from the URL, so the title, tabs and
+ * toolbar work at once; the promises are the database reads
+ * (vendor-products.data.tsx), each filling its own place when it is ready.
+ */
 export function VendorProductsSection({
-  products,
-  total,
+  filters,
   counts,
   categories,
-  filters,
-  pages,
+  list,
 }: {
-  /** One page of the filtered list. */
-  products: VendorProduct[];
-  /** How many products match the filters, across all pages. */
-  total: number;
-  counts: Record<ProductsTab, number>;
-  categories: ProductsCategoryOption[];
   filters: ProductsListFilters;
-  pages: number;
+  counts: ProductsCounts;
+  categories: ProductsCategories;
+  list: ProductsList;
 }) {
   const t = useTranslations("products.list");
   const productStoreId = useProductStoreId();
   const productsHref = useProductsHref();
-  const locale = useLocale();
   const router = useRouter();
 
   // The saved view is read after hydration, so the server and first client render agree.
@@ -210,14 +207,6 @@ export function VendorProductsSection({
     applyFilter({ tab: "all", q: "", category: "" });
   };
 
-  const toggleSelected = (id: string, on: boolean) =>
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (on) next.add(id);
-      else next.delete(id);
-      return next;
-    });
-
   const goToPage = (next: number) => {
     navigate({ page: next });
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -271,25 +260,37 @@ export function VendorProductsSection({
     });
   };
 
-  const currentPage = filters.page;
-  const rangeFrom = total ? (currentPage - 1) * filters.size + 1 : 0;
-  const rangeTo = Math.min(currentPage * filters.size, total);
+  const tabButton = (key: ProductsTab) => {
+    const on = filters.tab === key;
+    return (
+      <button
+        key={key}
+        type="button"
+        role="tab"
+        aria-selected={on}
+        onClick={() => applyFilter({ tab: key })}
+        className={productsTabClass(on)}
+      >
+        {t(`tabs.${key}`)}
+        <Suspense fallback={<ProductsTabBadge tab={key} on={on} />}>
+          <ProductsTabCount counts={counts} tab={key} on={on} />
+        </Suspense>
+      </button>
+    );
+  };
+  const categoryFilter = { value: filters.category, onChange: (category: string) => applyFilter({ category }) };
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader
-        title={
-          <span className="flex items-center gap-2.5">
-            {t("pageTitle")}
-            <span className="rounded-full bg-primary-soft px-2.5 py-0.5 font-montserrat text-sm font-bold tabular-nums text-primary-ink">
-              {formatNumber(counts.all, locale)}
-            </span>
-          </span>
+      <ProductsHeader
+        count={
+          <Suspense fallback={null}>
+            <ProductsTotal counts={counts} />
+          </Suspense>
         }
-        description={t("pageSubtitle")}
         actions={
           <>
-            <ImportExportButton filters={filters} total={total} />
+            <ImportExportButton filters={filters} />
             <SellerButton asChild>
               <Link href={productsHref("/add")} data-sui-button="amber">
                 <PlusIcon aria-hidden="true" />
@@ -301,47 +302,24 @@ export function VendorProductsSection({
       />
 
       {/* Status tabs */}
-      <div
-        className="-mx-1 flex gap-1.5 overflow-x-auto px-1 [scrollbar-width:none]"
-        role="tablist"
-        aria-label={t("columns.status")}
-      >
-        {PRODUCTS_TABS.map((key) => {
-          const on = filters.tab === key;
-          // Bundles (F-07f): a tab only for a store that has one (or while it is open).
-          if (key === "bundles" && !on && counts.bundles === 0) return null;
-          // No weight (F-150f): only while some products have none (or while it is open).
-          if (key === "noWeight" && !on && counts.noWeight === 0) return null;
-          return (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={on}
-              onClick={() => applyFilter({ tab: key })}
-              className={cn(
-                "inline-flex h-(--s-h-md) shrink-0 cursor-pointer items-center gap-2 rounded-full border border-(--s-field) bg-(--s-surface) px-4 text-(length:--s-fs-md) font-semibold text-(--s-body) transition-colors duration-150 hover:border-(--s-outline-hover)",
-                on && "border-(--s-solid) bg-(--s-solid) text-(--s-solid-fg) hover:border-(--s-solid)",
-              )}
-            >
-              {t(`tabs.${key}`)}
-              <em
-                className={cn(
-                  "grid h-5 min-w-[22px] place-items-center rounded-full bg-(--s-fill) px-1.5 font-montserrat text-[11px] font-bold not-italic tabular-nums text-(--s-muted)",
-                  counts[key] > 0 && tabCountStyles[key],
-                  on && "bg-white/20 text-(--s-solid-fg)",
-                )}
-              >
-                {formatNumber(counts[key], locale)}
-              </em>
-            </button>
-          );
-        })}
+      <div className={PRODUCTS_TABS_ROW} role="tablist" aria-label={t("columns.status")}>
+        {PRODUCTS_TABS.map((key) =>
+          // Bundles (F-07f) and No weight (F-150f): only while the store has some, or while the tab is open.
+          (key === "bundles" || key === "noWeight") && filters.tab !== key ? (
+            <Suspense key={key} fallback={null}>
+              <TabWhenAny counts={counts} tab={key}>
+                {tabButton(key)}
+              </TabWhenAny>
+            </Suspense>
+          ) : (
+            tabButton(key)
+          ),
+        )}
       </div>
 
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="flex h-(--s-h-control) min-w-0 flex-[1_1_260px] items-center gap-2 rounded-full border-[1.5px] border-(--s-field) bg-(--s-surface) px-3.5 text-(--s-subtle) transition-colors duration-150 focus-within:border-(--s-primary) max-[720px]:basis-full min-[721px]:max-w-[420px]">
+      <div className={PRODUCTS_TOOLBAR}>
+        <label className={PRODUCTS_SEARCH_BOX}>
           <Search className="size-4 shrink-0" aria-hidden="true" />
           <input
             type="search"
@@ -352,22 +330,9 @@ export function VendorProductsSection({
             className="min-w-0 flex-1 bg-transparent text-(length:--s-fs-md) text-(--s-text) outline-none placeholder:text-(--s-placeholder)"
           />
         </label>
-        <Select
-          value={filters.category || ALL_CATEGORIES}
-          onValueChange={(value) => applyFilter({ category: value === ALL_CATEGORIES ? "" : value })}
-        >
-          <SelectTrigger className={PILL_SELECT} aria-label={t("category")}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL_CATEGORIES}>{t("allCategories")}</SelectItem>
-            {categories.map((c) => (
-              <SelectItem key={c.id} value={c.id}>
-                {c.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <Suspense fallback={<CategorySelect {...categoryFilter} options={null} />}>
+          <LoadedCategorySelect {...categoryFilter} categories={categories} />
+        </Suspense>
         <Select
           value={filters.sort}
           onValueChange={(value) => navigate({ sort: value as ProductsSort, page: 1 })}
@@ -414,154 +379,21 @@ export function VendorProductsSection({
 
       {bulkUndo && <BulkEditUndoBar undo={bulkUndo} onClear={clearBulkUndo} />}
 
-      {/* Products */}
-      {products.length === 0 ? (
-        counts.all === 0 ? (
-          <EmptyState
-            icon={PackagePlus}
-            image="/illustrations/empty/products.png"
-            title={t("noProductsTitle")}
-            description={t("noProductsDescription")}
-            action={
-              <SellerButton asChild size="sm">
-                {/* The first product opens in the same mode as the home setup card: AI when available (F-145a). */}
-                <Link href={productsHref(FIRST_PRODUCT_PATH)}>
-                  <PlusIcon aria-hidden="true" />
-                  {t("addNew")}
-                </Link>
-              </SellerButton>
-            }
-          />
-        ) : (
-          <EmptyState
-            icon={SearchX}
-            title={t("emptyTitle")}
-            description={t("emptyDescription")}
-            action={
-              <SellerButton variant="outline" size="sm" onClick={clearFilters}>
-                {t("clearFilters")}
-              </SellerButton>
-            }
-          />
-        )
-      ) : (
-        <>
-          {view === "table" ? (
-            <>
-              <div className="max-[720px]:hidden">
-                <VendorProductsTable
-                  products={products}
-                  rowIndexOffset={rangeFrom - 1}
-                  onDelete={setDeleting}
-                  selectedIds={selected}
-                  onSelectedIdsChange={setSelected}
-                />
-              </div>
-              {/* A phone gets rows, never a table to scroll sideways. */}
-              <ul className="flex flex-col overflow-hidden rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface) min-[721px]:hidden">
-                {products.map((product) => (
-                  <ProductPhoneRow
-                    key={product.id}
-                    product={product}
-                    selected={selected.has(product.id)}
-                    onSelectedChange={(on) => toggleSelected(product.id, on)}
-                    onDelete={setDeleting}
-                  />
-                ))}
-              </ul>
-            </>
-          ) : (
-            <div
-              aria-busy={isNavigating}
-              className={cn(
-                "grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-3.5 transition-opacity max-[720px]:grid-cols-2 max-[720px]:gap-2.5",
-                isNavigating && "opacity-60",
-              )}
-            >
-              {products.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  selected={selected.has(product.id)}
-                  selecting={selected.size > 0}
-                  onSelectedChange={(on) => toggleSelected(product.id, on)}
-                  onDelete={setDeleting}
-                />
-              ))}
-            </div>
-          )}
-
-          <div className="flex flex-wrap items-center justify-between gap-3 text-[13px] text-(--s-muted)">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="font-montserrat tabular-nums">
-                {t("range", {
-                  from: formatNumber(rangeFrom, locale),
-                  to: formatNumber(rangeTo, locale),
-                  total: formatNumber(total, locale),
-                })}
-              </span>
-              <div className="flex items-center gap-2">
-                <span>{t("perPage")}</span>
-                <Select value={String(filters.size)} onValueChange={(value) => changePageSize(Number(value))}>
-                  <SelectTrigger className="h-(--s-h-md) w-20 rounded-full border-(--s-field) bg-(--s-surface)" aria-label={t("perPage")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PRODUCTS_PAGE_SIZES.map((size) => (
-                      <SelectItem key={size} value={String(size)}>
-                        {formatNumber(size, locale)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            {pages > 1 && (
-              <nav className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  className={PAGE_BUTTON}
-                  disabled={currentPage === 1}
-                  onClick={() => goToPage(currentPage - 1)}
-                  aria-label={t("previousPage")}
-                >
-                  <ChevronRight className="size-4 ltr:rotate-180" />
-                </button>
-                {pageList(currentPage, pages).map((p, i) =>
-                  p === "gap" ? (
-                    <span key={`gap-${i}`} className="grid h-(--s-h-md) min-w-6 place-items-center">
-                      …
-                    </span>
-                  ) : (
-                    <button
-                      key={p}
-                      type="button"
-                      className={cn(
-                        PAGE_BUTTON,
-                        p === currentPage && "border-(--s-solid) bg-(--s-solid) text-(--s-solid-fg) hover:border-(--s-solid)",
-                      )}
-                      onClick={() => goToPage(p)}
-                      aria-label={t("pageN", { page: p })}
-                      aria-current={p === currentPage ? "page" : undefined}
-                    >
-                      {formatNumber(p, locale)}
-                    </button>
-                  ),
-                )}
-                <button
-                  type="button"
-                  className={PAGE_BUTTON}
-                  disabled={currentPage === pages}
-                  onClick={() => goToPage(currentPage + 1)}
-                  aria-label={t("nextPage")}
-                >
-                  <ChevronLeft className="size-4 ltr:rotate-180" />
-                </button>
-              </nav>
-            )}
-          </div>
-        </>
-      )}
+      <Suspense fallback={<ProductsGridSkeleton />}>
+        <ProductsResults
+          list={list}
+          counts={counts}
+          size={filters.size}
+          view={view}
+          selected={selected}
+          onSelectedIdsChange={setSelected}
+          onDelete={setDeleting}
+          onClearFilters={clearFilters}
+          onPage={goToPage}
+          onPageSize={changePageSize}
+          isNavigating={isNavigating}
+        />
+      </Suspense>
 
       {/* Bulk actions float over both views, like the design's selection bar. */}
       {selected.size > 0 && (
@@ -573,12 +405,9 @@ export function VendorProductsSection({
           <span className="px-3 text-(length:--s-fs-md) font-bold" role="status">
             {bulkDone === null ? t("selected", { count: selected.size }) : t("bulkProgress", { done: bulkDone, total: selected.size })}
           </span>
-          {selected.size < total && (
-            <button type="button" className={BULK_BUTTON} disabled={isPending} onClick={selectAllFiltered}>
-              <CheckCheck aria-hidden />
-              {t("selectAllFiltered", { count: total })}
-            </button>
-          )}
+          <Suspense fallback={null}>
+            <SelectAllFiltered list={list} selected={selected.size} className={BULK_BUTTON} disabled={isPending} onClick={selectAllFiltered} />
+          </Suspense>
           {(
             [
               [PencilLine, t("bulkEdit"), () => setBulkEditing(true)],
