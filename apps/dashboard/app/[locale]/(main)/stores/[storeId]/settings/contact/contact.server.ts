@@ -20,8 +20,9 @@ export async function handleUpdateSellerProfile(input: unknown) {
     const data = sellerProfileSchema.parse(input);
     const res = await updateSellerProfile({
       businessName: data.businessName,
-      supportEmail: data.supportEmail || undefined,
-      supportPhone: data.supportPhone || undefined,
+      // Empty clears it.
+      supportEmail: data.supportEmail,
+      supportPhone: data.supportPhone,
     });
     if (!res.success) {
       return {

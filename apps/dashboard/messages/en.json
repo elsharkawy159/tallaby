@@ -775,6 +775,9 @@
       "orders": "{count, plural, one {# order} other {# orders}}",
       "share": "{value} of sales",
       "methods": {
+        "online_payment": "Online payment",
+        "tallaby_pay": "Tallaby Pay",
+        "seller_collected": "Paid to you directly",
         "cod": "Cash on delivery",
         "wallet": "Wallet",
         "card": "Card",
@@ -3057,7 +3060,7 @@
       },
       "contact": {
         "title": "Contact & support",
-        "description": "We use these to reach you about your account."
+        "description": "We use these to reach you, and your main store shows them to customers."
       }
     },
     "identity": {
@@ -3441,6 +3444,8 @@
       "sourceSouq": "Tallaby Souq (the shopper came from souq.tallaby.com)",
       "paymentMethod": "Payment method",
       "paymentMethods": {
+        "online_payment": "Online payment",
+        "tallaby_pay": "Tallaby Pay",
         "seller_collected": "Paid to you directly",
         "cod": "Cash on delivery",
         "cash_on_delivery": "Cash on delivery",

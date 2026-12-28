@@ -2,7 +2,7 @@
 title: Digital products
 description: Sell files customers download from your Tallaby store, such as books and designs: adding files, payment and the download link.
 order: 80
-updated: 2026-12-03
+updated: 2026-12-28
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/_digital/digital-files.lib.ts
   - packages/lib/src/digital/access.lib.ts
@@ -29,7 +29,7 @@ Cash on delivery doesn't work when the cart has a digital product, so turn on [a
 
 ## The download link
 
-Customers get the link by email if they gave one, and you can send it on WhatsApp from the order. It works once, within 7 days. If a customer needs it again, press **New link**.
+Customers get the link by email if they gave one, and you can send it on WhatsApp from the order. It works once, within 7 days. If a customer needs it again, press **New link**. If you cancel, return or refund the order, the link stops.
 
 ## What next
 

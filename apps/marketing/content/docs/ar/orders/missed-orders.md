@@ -3,7 +3,7 @@ title: طلبات لم تكتمل
 description: تواصل مع من كتب عنوانه أو ملأ سلته في متجرك على طلبي ولم يطلب، وساعده على إكمال الطلب.
 order: 40
 group: الطلبات والعملاء
-updated: 2026-12-03
+updated: 2026-12-28
 sources:
   - apps/dashboard/app/[locale]/(main)/orders/missed/page.tsx
   - apps/dashboard/app/[locale]/(main)/orders/pending-carts/pending-carts.lib.ts
@@ -27,7 +27,7 @@ sources:
 
 ## متى يختفي الاسم؟
 
-عندما يطلب العميل، أو بعد 30 يومًا.
+عندما يطلب العميل، أو بعد 30 يومًا من آخر محاولة له.
 
 ## لماذا يغادر العملاء؟
 

@@ -775,6 +775,9 @@
       "orders": "{count, plural, zero {# طلب} one {طلب واحد} two {طلبين} few {# طلبات} many {# طلبًا} other {# طلب}}",
       "share": "{value} من المبيعات",
       "methods": {
+        "online_payment": "دفع أونلاين",
+        "tallaby_pay": "طلبي باي",
+        "seller_collected": "دُفع لك مباشرة",
         "cod": "الدفع عند الاستلام",
         "wallet": "المحفظة",
         "card": "بطاقة",
@@ -3057,7 +3060,7 @@
       },
       "contact": {
         "title": "التواصل والدعم",
-        "description": "نستخدم هذه البيانات للتواصل معك بخصوص حسابك."
+        "description": "نتواصل معك عليها، وتظهر لعملائك في متجرك الرئيسي."
       }
     },
     "identity": {
@@ -3441,6 +3444,8 @@
       "sourceSouq": "سوق طلبي (جاء المشتري من souq.tallaby.com)",
       "paymentMethod": "طريقة الدفع",
       "paymentMethods": {
+        "online_payment": "دفع أونلاين",
+        "tallaby_pay": "طلبي باي",
         "seller_collected": "دُفع لك مباشرة",
         "cod": "الدفع عند الاستلام",
         "cash_on_delivery": "الدفع عند الاستلام",

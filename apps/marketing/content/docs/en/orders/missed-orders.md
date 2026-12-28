@@ -3,7 +3,7 @@ title: Not completed and pending carts
 description: Contact people who entered their address or filled a cart in your Tallaby store but didn't order, and help them finish.
 order: 40
 group: Orders and customers
-updated: 2026-12-13
+updated: 2026-12-28
 sources:
   - apps/dashboard/app/[locale]/(main)/orders/missed/page.tsx
   - apps/dashboard/app/[locale]/(main)/orders/pending-carts/pending-carts.lib.ts
@@ -27,7 +27,7 @@ These people added products to the cart but didn't get as far as an address. Ope
 
 ## When does a name leave the list?
 
-When the customer orders, or after 30 days.
+When the customer orders, or 30 days after they last tried.
 
 ## Why do customers leave?
 

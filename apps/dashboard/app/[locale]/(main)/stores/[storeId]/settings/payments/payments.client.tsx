@@ -435,8 +435,8 @@ export function MethodSheet({
   const maxValid = codSettingsSchema.shape.maxOrder.safeParse(maxValue).success;
   const hint = kind === "wallet" && values.phone ? operatorHint(values.phone) : null;
   const hintMismatch = kind === "wallet" && hint && hint !== methodKey;
-  // Saving details turns the method on; it can be switched off from the list.
-  const enabled = methodKey === "cod" ? (entry?.enabled ?? true) : true;
+  // The first save turns the method on ("Save and turn on"); an edit leaves it as it is.
+  const enabled = setUp ? (entry?.enabled ?? true) : true;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
