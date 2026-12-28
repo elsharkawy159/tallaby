@@ -5067,3 +5067,11 @@ Search Console (domain property `tallaby.com`, read in the owner's browser): 16 
 - **Measured** (local production builds, 300 products, a 40 ms database round trip; not production): opening Products from the menu, title 1,463 → about 107 ms, rows 1,463 → 693 ms; changing a tab, about 965 → 617 ms. The loader alone: 874 → 501 ms (about 7 waits → 4).
 - **Checked in the browser:** Arabic, English, 360 and 1440 px, dark mode, tabs, paging, search, clear filters, select all, a store of someone else (404). New: `vendor-products.data.test.ts`.
 - **Open:** the same for Orders and Home. Seen on the old build too: every dashboard route logs "unstable value `Date.now()` while prerendering" from the main layout.
+
+### 2026-12-28 — All stores down until 02:30 Cairo: cause proven, hotfix waiting for the push (no migration)
+
+- **Incident:** 00:27:32–00:27:47Z, a burst of `08P01 invalid frontend message type` in Supabase; every store page hung; 00:30:47Z the storefront logged `[self-probe] … did not answer 3 times in a row; exiting so the container restarts` and came back. The same log line is there at least 14 times between 2026-12-27 16:20Z and 2026-12-28 05:14Z.
+- **Cause:** postgres-js sent a second query on a connection that still owed an answer, and the pooler lost or mixed them (`one-query-per-connection.ts` has the whole story). Fixed in `555808490`, which was on local `main` only: the live storefront was `9757eef2f`.
+- **Not the cause:** Postgres (up since 2026-11-30, 41 of 90 connections, no lock waits, no 5xx at Supabase's edge), the server, Cloudflare (it passes store pages through uncached).
+- **Hotfix:** the same five files alone on top of `origin/main`, because the two branches have diverged and conflict. After it is live, check that new `08P01` errors and `[self-probe]` lines stop. The worker needs its own image run and Redeploy.
+- **Open:** `uptime.yml` asks for a run every 30 minutes, but GitHub ran it every 4 to 7 hours, so it missed all of these.
