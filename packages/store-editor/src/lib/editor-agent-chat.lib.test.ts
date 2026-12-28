@@ -263,6 +263,44 @@ describe("agent chat turns", () => {
     expect(node.props).toEqual(hostProps);
   });
 
+  it("keeps what the seller typed in the same section while the AI was working", async () => {
+    const { store, send, sections, mention } = setup();
+    // A code section with two texts, saved in the draft.
+    const file = joinSectionFile({
+      source: "<h2>{{ section.settings.title }}</h2><p>{{ section.settings.body }}</p>",
+      css: "",
+      schema: { name: "Story", settings: [{ type: "text", id: "title", label: "Title", default: "Old title" }, { type: "text", id: "body", label: "Body", default: "Old body" }] },
+    });
+    const add = normalise({ sections: sections() }, [{ op: "add_code_section", after: "end", file, name: "Story" }], { kind: "page" });
+    const { newNodeId: nodeId, newSectionId: sectionId } = add[0] as { newNodeId: string; newSectionId: string };
+    const target = { kind: "page" as const, sectionId };
+    const change = (list: SectionInstance[], values: Record<string, string>) =>
+      applySectionOps({ sections: list }, [{ op: "set_section_settings", sectionId, values }], { target, defaultLocale: "ar", allowCode: true }).content.sections;
+    const { content } = applySectionOps({ sections: sections() }, add, { target: { kind: "page" }, defaultLocale: "ar", allowCode: true });
+    store.getState().editPage(PAGE_ID, () => content);
+    store.getState().select({ target: "page", sectionId });
+    const props = (list: SectionInstance[]) => findNode(list.find((s) => s.id === sectionId)!.componentTree!, nodeId)!.props;
+
+    const previewStore = createCodePreviewStore();
+    const previewTarget = { locale: "ar" as const, pageId: PAGE_ID };
+    const runner = createCodePreviewRunner({ preview: vi.fn(), store: previewStore });
+    await send("change the title", {
+      mention: mention(),
+      preview: { runner, target: previewTarget },
+      turn: async ({ section }) => {
+        // The seller types in the body before the answer is back.
+        store.getState().editPage(PAGE_ID, (page) => ({ ...page, sections: change(page.sections, { body: "Typed by the seller" }) }));
+        const sent = [section as SectionInstance];
+        const ops = normalise({ sections: sent }, [{ op: "set_section_settings", sectionId, values: { title: "AI title" } }], target);
+        return { success: true, data: view({ ops, applied: ["Changed the title"], previews: { [nodeId]: { html: "<h2>AI title</h2><p>Old body</p>", css: "", props: props(change(sent, { title: "AI title" })) } } }) };
+      },
+    });
+
+    expect(props(sections()).settings).toEqual(props(change(content.sections, { title: "AI title", body: "Typed by the seller" })).settings);
+    // The canvas draws both changes itself: the host's picture has the old body.
+    expect(previewStore.getState().entries[nodeId]).toBeUndefined();
+  });
+
   it("ignores a stopped turn's late answer", async () => {
     const { chat, send, messages, sections } = setup();
     const before = structuredClone(sections());

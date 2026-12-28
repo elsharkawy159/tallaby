@@ -218,12 +218,17 @@ export function agentChatOf(editor: EditorStore): AgentChat {
   return chat;
 }
 
-/** The code elements' props as the host normalised them (what the Code tab stores too). */
-function withPreviewProps(sections: SectionInstance[], applied: readonly AppliedOp[], previews: EditorAgentTurnView["previews"]): SectionInstance[] {
+/**
+ * The new code elements' props as the host normalised them (what the Code tab
+ * stores too). An element that was already there keeps the ops' own result:
+ * the host worked on the copy sent with the message, without what the seller
+ * typed while waiting.
+ */
+function withPreviewProps(before: readonly SectionInstance[], sections: SectionInstance[], applied: readonly AppliedOp[], previews: EditorAgentTurnView["previews"]): SectionInstance[] {
   let next = sections;
   for (const { sectionId, codeNodeId } of applied) {
     const preview = codeNodeId ? previews[codeNodeId] : undefined;
-    if (!codeNodeId || !preview) continue;
+    if (!codeNodeId || !preview || before.some((section) => findNode(section.componentTree ?? [], codeNodeId))) continue;
     next = next.map((section) => {
       if (section.id !== sectionId) return section;
       const node = findNode(section.componentTree ?? [], codeNodeId);
@@ -261,7 +266,7 @@ export function applyAgentTurn(
   }
   const result = applySectionOps({ sections: before }, view.ops, opts);
   if (!result.applied.length) return { applied: [], undoMarker: null, stale: true };
-  const sections = withPreviewProps(result.content.sections, result.applied, view.previews);
+  const sections = withPreviewProps(before, result.content.sections, result.applied, view.previews);
 
   if (chrome) s.editChrome(chrome, sections[0] ?? null);
   else s.editPage(request.pageId, (content) => ({ ...content, sections }));
@@ -279,6 +284,8 @@ export function applyAgentTurn(
       const rendered = codeNodeId ? view.previews[codeNodeId] : undefined;
       const node = codeNodeId ? findNode(sections.find((x) => x.id === sectionId)?.componentTree ?? [], codeNodeId) : null;
       if (!rendered || !node || (!rendered.html && !rendered.tree)) continue;
+      // Drawn without what the seller typed meanwhile: the canvas asks for its own.
+      if (JSON.stringify(node.props) !== JSON.stringify(rendered.props)) continue;
       preview.runner.seed(codePreviewInput(node, preview.target), rendered);
     }
   }
