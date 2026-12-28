@@ -1,22 +1,20 @@
 import { ImageResponse } from "next/og";
+import { fetchPublicImage } from "@workspace/lib/agents/server";
 import { appInitials, STORE_APP_ICON_SIZES, type StoreAppIconSize } from "@workspace/lib/stores/app";
 import { getPublicUrl } from "@workspace/ui/lib/utils";
 import { getRequestStoreApp } from "@/lib/store-app.server";
 
-/** Formats ImageResponse (satori) can draw; .ico and .webp fall through to the next image. */
-const DRAWABLE = new Set(["image/png", "image/jpeg", "image/gif", "image/svg+xml"]);
 const MAX_BYTES = 2 * 1024 * 1024;
 
-/** The image as a data URI when it can be drawn, else null. */
+/**
+ * The image as a data URI when it can be drawn, else null. ImageResponse (satori) can't draw
+ * WebP, so that falls through to the next image. The seller may have saved any link, hence the
+ * guarded fetch: it never reaches our own network.
+ */
 async function drawableImage(path: string): Promise<string | null> {
   try {
-    const url = /^https?:\/\//.test(path) ? path : getPublicUrl(path, "sellers");
-    const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
-    const type = res.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() ?? "";
-    if (!res.ok || !DRAWABLE.has(type)) return null;
-    const bytes = await res.arrayBuffer();
-    if (bytes.byteLength > MAX_BYTES) return null;
-    return `data:${type};base64,${Buffer.from(bytes).toString("base64")}`;
+    const { bytes, mime } = await fetchPublicImage(getPublicUrl(path, "sellers"), { maxBytes: MAX_BYTES, timeoutMs: 5000 });
+    return mime === "image/webp" ? null : `data:${mime};base64,${Buffer.from(bytes).toString("base64")}`;
   } catch {
     return null;
   }
