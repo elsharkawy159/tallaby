@@ -17,6 +17,7 @@ import {
   inArray,
   isNull,
   ne,
+  not,
   or,
   sql,
 } from "@workspace/db";
@@ -42,9 +43,15 @@ type Database = typeof defaultDb;
  * may open it signed in to another account or none.
  */
 
-/** A link that can still download, in SQL. Same rule as isDigitalLinkUsable. */
+/** The buyer gave the order back or never kept it: its links stop, and work again if the order is reopened. */
+const orderClosed = sql`exists (
+  select 1 from orders o where o.id = ${digitalOrders.orderId}
+     and (o.status in ('cancelled', 'refund_requested', 'refunded', 'returned') or o.payment_status = 'refunded'))`;
+
+/** A link that can still download, in SQL. Same rule as isDigitalLinkUsable, on an order that still stands. */
 function usableLinkWhere() {
   return and(
+    not(orderClosed),
     inArray(digitalOrders.fulfillmentStatus, [...USABLE_DIGITAL_STATUSES]),
     sql`(coalesce(${digitalOrders.maxDownloads}, 0) <= 0 OR coalesce(${digitalOrders.downloadCount}, 0) < ${digitalOrders.maxDownloads})`,
     or(isNull(digitalOrders.expiresAt), gt(digitalOrders.expiresAt, sql`now()`)),
@@ -218,7 +225,7 @@ export type ReissueDigitalAccessResult =
  * a fresh token, one download, 7 more days. The old link stops working at
  * once. Only the seller of that order line can do it (CLAUDE.md rule 5): the
  * row is matched through `order_items.seller_id`, never a client-sent owner.
- * A revoked grant stays revoked.
+ * A revoked grant stays revoked, and a cancelled, returned or refunded order gets no new link.
  */
 export async function reissueDigitalAccess(
   digitalOrderId: string,
@@ -241,6 +248,7 @@ export async function reissueDigitalAccess(
       and(
         eq(digitalOrders.id, digitalOrderId),
         ne(digitalOrders.fulfillmentStatus, "revoked"),
+        not(orderClosed),
         sql`exists (select 1 from order_items oi where oi.id = ${digitalOrders.orderItemId} and oi.seller_id = ${actor.sellerId})`,
       ),
     )
@@ -249,12 +257,12 @@ export async function reissueDigitalAccess(
   if (!row) {
     // Tell "revoked" apart only for the seller's own row; anything else is not found.
     const [own] = await database
-      .select({ status: digitalOrders.fulfillmentStatus })
+      .select({ id: digitalOrders.id })
       .from(digitalOrders)
       .innerJoin(orderItems, eq(orderItems.id, digitalOrders.orderItemId))
       .where(and(eq(digitalOrders.id, digitalOrderId), eq(orderItems.sellerId, actor.sellerId)))
       .limit(1);
-    return { success: false, error: own?.status === "revoked" ? "revoked" : "not_found" };
+    return { success: false, error: own ? "revoked" : "not_found" };
   }
 
   await database.insert(digitalAccessLogs).values({

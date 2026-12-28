@@ -160,6 +160,22 @@ describe.skipIf(!TEST_DATABASE_URL)("digital download link (integration)", { tim
     expect(await access.consumeDigitalDownload(link!.download_token)).toEqual({ ok: false, reason: "unavailable" });
   });
 
+  it("stops working once the order is cancelled, returned or refunded, and works again if it isn't", async () => {
+    const { orderId, sellerId } = await paidDigitalOrder();
+    await fulfillment.fulfillDigitalOrderItems(orderId, { notify: false });
+    const [link] = await linksOf(orderId);
+    const set = (status: string, payment: string) => db.execute(sql`UPDATE orders SET status = ${status}, payment_status = ${payment} WHERE id = ${orderId}`);
+
+    for (const [status, payment] of [["cancelled", "paid"], ["returned", "paid"], ["refunded", "refunded"], ["confirmed", "refunded"]] as const) {
+      await set(status, payment);
+      expect(await access.getDigitalDownloadView(link!.download_token)).toBeNull();
+      expect(await access.consumeDigitalDownload(link!.download_token)).toEqual({ ok: false, reason: "unavailable" });
+      expect(await access.reissueDigitalAccess(link!.id, { sellerId })).toEqual({ success: false, error: "revoked" });
+    }
+    await set("confirmed", "paid");
+    expect((await access.consumeDigitalDownload(link!.download_token)).ok).toBe(true);
+  });
+
   it("issues a new link for the line's own seller only, and the old link stops working", async () => {
     const { orderId, sellerId } = await paidDigitalOrder();
     await fulfillment.fulfillDigitalOrderItems(orderId, { notify: false });
