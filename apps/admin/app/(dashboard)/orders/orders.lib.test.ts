@@ -38,10 +38,13 @@ describe("ordersCsv", () => {
       "Items Count": 2,
       "Created At": "12/25/2026",
     };
-    expect(ordersCsv([row]).split("\n")).toEqual([
-      "Order Number,Customer Name,Customer Email,Total Amount,Status,Payment Status,Items Count,Created At",
-      '"TL-1","Omar ""Mizo""","","250.00","pending","pending","2","12/25/2026"',
-    ]);
+    // Starts with a BOM, so Excel shows Arabic names.
+    expect(ordersCsv([row])).toBe(
+      "\uFEFFOrder Number,Customer Name,Customer Email,Total Amount,Status,Payment Status,Items Count,Created At\r\n" +
+        'TL-1,"Omar ""Mizo""",,250.00,pending,pending,2,12/25/2026\r\n',
+    );
+    // A shopper's name is text, never a formula the sheet runs.
+    expect(ordersCsv([{ ...row, "Customer Name": '=HYPERLINK("https://example.test")' }])).toContain(`"'=HYPERLINK(""https://example.test"")"`);
   });
 });
 

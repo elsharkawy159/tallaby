@@ -364,6 +364,14 @@ function mergeVariantPrice(existing: unknown, finalPrice: number) {
   };
 }
 
+const IN_TRASH = "This product is in the seller's trash. Only the seller can restore it.";
+
+/** A trashed product (0123) is deleted later whatever its status, and shops only read the status. */
+async function isInTrash(productId: string) {
+  const row = await db.query.products.findFirst({ where: eq(products.id, productId), columns: { deletedAt: true } });
+  return Boolean(row?.deletedAt);
+}
+
 export async function updateProduct(productId: string, data: UpdateProductInput) {
   try {
     const admin = await validateAdminAccess("canManageProducts");
@@ -372,6 +380,8 @@ export async function updateProduct(productId: string, data: UpdateProductInput)
     if (!before) {
       return { success: false, error: "Product not found" };
     }
+
+    if (await isInTrash(productId)) return { success: false, error: IN_TRASH };
 
     const productUpdate: Record<string, unknown> = {
       updatedAt: new Date().toISOString(),
@@ -635,6 +645,8 @@ export async function updateProductStatus(
     if (!before) {
       return { success: false, error: "Product not found" };
     }
+
+    if (await isInTrash(productId)) return { success: false, error: IN_TRASH };
 
     const updatedProduct = await db.transaction(async (tx) => {
       const [previous] = await tx

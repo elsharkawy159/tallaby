@@ -1,4 +1,5 @@
 import { realEmail, realName } from "@workspace/lib/customers";
+import { toCsv } from "@workspace/lib/store-forms";
 import { TOP_UP_PROVIDER_LABELS } from "../wallets/store-wallets.lib";
 import type { Order } from "./orders.types";
 
@@ -73,15 +74,10 @@ const EXPORT_COLUMNS = [
   "Created At",
 ] as const;
 
-/** The orders export as CSV text; guests' made-up emails are left empty. */
+/** The orders export as CSV text (`toCsv`: a shopper's text is never a formula); guests' made-up emails are left empty. */
 export function ordersCsv(rows: OrdersExportRow[]): string {
-  const cell = (value: string | number | null) => `"${String(value ?? "").replaceAll('"', '""')}"`;
-  return [
-    EXPORT_COLUMNS.join(","),
-    ...rows.map((row) =>
-      EXPORT_COLUMNS.map((column) =>
-        cell(column === "Customer Email" ? realEmail(row[column] as string | null) : row[column]),
-      ).join(","),
-    ),
-  ].join("\n");
+  return toCsv(
+    EXPORT_COLUMNS,
+    rows.map((row) => EXPORT_COLUMNS.map((column) => (column === "Customer Email" ? realEmail(row[column] as string | null) : row[column]))),
+  );
 }

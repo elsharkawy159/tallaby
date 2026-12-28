@@ -102,6 +102,17 @@ describe.skipIf(!TEST_DATABASE_URL)("admin product slug (integration)", { timeou
     expect(result).toMatchObject({ success: true, slug });
   });
 
+  it("never puts a product in the seller's trash back on sale", async () => {
+    const { db, eq, products, updateProduct, updateProductStatus } = await load();
+    await db.update(products).set({ status: "draft", trashedStatus: "active", deletedAt: new Date().toISOString() }).where(eq(products.id, productA2));
+    const refused = { success: false, error: "This product is in the seller's trash. Only the seller can restore it." };
+    expect(await updateProductStatus(productA2, "active")).toEqual(refused);
+    expect(await updateProduct(productA2, { status: "active" } as never)).toEqual(refused);
+    const [row] = await db.select({ status: products.status }).from(products).where(eq(products.id, productA2));
+    expect(row?.status).toBe("draft");
+    await db.update(products).set({ status: "active", trashedStatus: null, deletedAt: null }).where(eq(products.id, productA2));
+  });
+
   it("keeps a slug the product already has", async () => {
     const { updateProduct } = await load();
     const result = await updateProduct(productA1, { slug } as never);
