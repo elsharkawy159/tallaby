@@ -20,11 +20,25 @@ export function useSheetSwipe<T extends HTMLElement>(ref?: React.Ref<T>, onClose
     close.current = onClose
   })
   const custom = Boolean(onClose)
-  const detach = React.useRef<(() => void) | null>(null)
+  const current = React.useRef<T | null>(null)
+  const attached = React.useRef<{ node: T; custom: boolean; detach: () => void } | null>(null)
   return React.useCallback(
     (node: T | null) => {
-      detach.current?.()
-      detach.current = node ? attachSheetSwipe(node, custom ? () => close.current?.() : undefined) : null
+      current.current = node
+      const release = () => {
+        attached.current?.detach()
+        attached.current = null
+      }
+      if (!node) {
+        // Radix hands the same element over again on every render (null, then the
+        // element). Letting go then would drop a pull or a spring-back half way.
+        queueMicrotask(() => {
+          if (!current.current) release()
+        })
+      } else if (attached.current?.node !== node || attached.current.custom !== custom) {
+        release()
+        attached.current = { node, custom, detach: attachSheetSwipe(node, custom ? () => close.current?.() : undefined) }
+      }
       assignRef(ref, node)
     },
     [ref, custom]
