@@ -9,6 +9,7 @@ import type { DesignSystem } from "@workspace/store-sections";
 import { MOTION_INTENSITIES } from "@workspace/store-sections/config";
 import { ARABIC_STORE_FONTS, FONT_PAIRINGS, storeFontFamily } from "@workspace/store-sections/fonts";
 import { ANIMATION_DEFAULTS, ANIMATION_SPEEDS } from "@workspace/store-sections/render";
+import { MotionPicker } from "../inspector/controls/motion-picker.client";
 import { Segmented } from "../inspector/controls/style-controls.client";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@workspace/ui/components/accordion";
 import {
@@ -297,19 +298,12 @@ export function BrandPanel({ store, storeId, readOnly }: { store: EditorStore; s
                     {key === "reveal" && revealOn && (
                       <div className="mt-2 space-y-3 border-s-2 ps-3">
                         <div className="space-y-1">
-                          <Label htmlFor="brand-motion-default">{t("defaultAnimation")}</Label>
-                          <Select value={ds.motion?.default ?? "auto"} onValueChange={(next) => setMotionChoice("default", next, "auto")}>
-                            <SelectTrigger id="brand-motion-default" size="sm" className="w-full">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {ANIMATION_DEFAULTS.map((value) => (
-                                <SelectItem key={value} value={value}>
-                                  {t(`animations.${value}`)}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                          <MotionPicker
+                            label={t("defaultAnimation")}
+                            value={ds.motion?.default ?? "auto"}
+                            onChange={(next) => setMotionChoice("default", next, "auto")}
+                            options={ANIMATION_DEFAULTS.map((value) => ({ value, label: t(`animations.${value}`) }))}
+                          />
                           <p className="text-xs text-muted-foreground">{t("defaultAnimationHint")}</p>
                         </div>
                         <div className="space-y-1">

@@ -5,10 +5,9 @@ import { X } from "lucide-react";
 import { SHELL_ANIMATIONS, SHELL_PADDINGS, SHELL_SCHEMES, SHELL_WIDTHS, ANCHOR_RE, type SectionShellStyle } from "@workspace/store-sections/render";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
-import { Label } from "@workspace/ui/components/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select";
 import { cn } from "@workspace/ui/lib/utils";
 import { MediaPicker } from "../../media/media-picker.client";
+import { MotionPicker } from "./motion-picker.client";
 import { ControlRow, NumberControl, Segmented } from "./style-controls.client";
 
 type ScrollEffectChoice = NonNullable<SectionShellStyle["scrollEffect"]>;
@@ -112,49 +111,25 @@ export function SectionShellControls({
 
       {/* Motion is on by default (docs/section-rules.md §6.6): Inherit (the site default) stores nothing. */}
       <div className="space-y-1">
-        <Label htmlFor="shell-animate" className="text-xs font-medium">
-          {t("animate")}
-        </Label>
-        <Select
+        <MotionPicker
+          label={t("animate")}
           value={value.animation ?? "inherit"}
           disabled={readOnly}
-          onValueChange={(next) => onChange({ animation: next === "inherit" ? undefined : (next as SectionShellStyle["animation"]) })}
-        >
-          <SelectTrigger id="shell-animate" size="sm" className="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {SHELL_ANIMATIONS.map((animation) => (
-              <SelectItem key={animation} value={animation}>
-                {t(`animations.${animation}`)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          onChange={(next) => onChange({ animation: next === "inherit" ? undefined : next })}
+          options={SHELL_ANIMATIONS.map((animation) => ({ value: animation, label: t(`animations.${animation}`) }))}
+        />
         <p className="text-xs text-muted-foreground">{t("animateHint")}</p>
       </div>
       {/* Motion v2 Scroll effect (docs/motion-v2-plan.md §5.7): None stores nothing. */}
       {effects.length > 0 && (
         <div className="space-y-1">
-          <Label htmlFor="shell-scroll-effect" className="text-xs font-medium">
-            {t("scrollEffect")}
-          </Label>
-          <Select
+          <MotionPicker
+            label={t("scrollEffect")}
             value={value.scrollEffect ?? "none"}
             disabled={readOnly}
-            onValueChange={(next) => onChange({ scrollEffect: next === "none" ? undefined : (next as ScrollEffectChoice) })}
-          >
-            <SelectTrigger id="shell-scroll-effect" size="sm" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {(["none", ...effects] as const).map((effect) => (
-                <SelectItem key={effect} value={effect}>
-                  {t(`scrollEffects.${effect}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            onChange={(next) => onChange({ scrollEffect: next === "none" ? undefined : next })}
+            options={(["none", ...effects] as const).map((effect) => ({ value: effect, label: t(`scrollEffects.${effect}`) }))}
+          />
           <p className="text-xs text-muted-foreground">{t("scrollEffectHint")}</p>
         </div>
       )}

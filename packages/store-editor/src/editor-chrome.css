@@ -386,3 +386,148 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+/*
+ * Motion previews (inspector/controls/motion-picker.client.tsx): a tiny page that
+ * plays one animation on a loop. `--ed-x` is the reading start's side (-1 left, 1 right).
+ * The names mirror packages/motion presets and the shell's scroll effects.
+ */
+.ed-motion {
+  --ed-x: -1;
+  position: relative;
+  display: grid;
+  height: 56px;
+  padding: 8px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--muted);
+}
+[dir="rtl"] .ed-motion {
+  --ed-x: 1;
+}
+.ed-motion > i {
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--primary) 45%, transparent);
+  animation: 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite both;
+}
+.ed-motion[data-kind="scene"] {
+  grid-template: 1fr 1fr / 2fr 3fr;
+  gap: 0 8px;
+}
+.ed-motion[data-kind="scene"] > i:first-child {
+  grid-row: span 2;
+  background: var(--primary);
+}
+.ed-motion[data-kind="scene"] > i:nth-child(2) {
+  align-self: end;
+  height: 7px;
+  margin-bottom: 4px;
+}
+.ed-motion[data-kind="scene"] > i:nth-child(3) {
+  width: 65%;
+  height: 5px;
+  margin-top: 4px;
+}
+.ed-motion[data-kind="cards"] {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.ed-motion[data-motion="horizontal"] {
+  grid-template-columns: repeat(4, 40%);
+}
+.ed-motion[data-kind="words"] {
+  grid-template-columns: 3fr 2fr 4fr 2fr 3fr;
+  gap: 5px;
+  align-items: center;
+}
+.ed-motion[data-kind="words"] > i {
+  height: 8px;
+}
+.ed-motion:is([data-motion="stagger"], [data-motion="words"]) > i {
+  &:nth-child(2) { animation-delay: 0.12s; }
+  &:nth-child(3) { animation-delay: 0.24s; }
+  &:nth-child(4) { animation-delay: 0.36s; }
+  &:nth-child(5) { animation-delay: 0.48s; }
+}
+.ed-motion[data-motion="inherit"] > i {
+  opacity: 0.25;
+}
+.ed-motion[data-motion="fade"] > i { animation-name: ed-motion-fade; }
+.ed-motion:is([data-motion="fade-up"], [data-motion="stagger"], [data-motion="words"], [data-motion="auto"], [data-motion="wipe"]) > i { animation-name: ed-motion-up; }
+.ed-motion[data-motion="slide-start"] > i { animation-name: ed-motion-start; }
+.ed-motion[data-motion="slide-end"] > i { animation-name: ed-motion-end; }
+.ed-motion[data-motion="zoom-in"] > i,
+.ed-motion[data-motion="auto"] > i:first-child { animation-name: ed-motion-zoom; }
+.ed-motion[data-motion="wipe"] > i:first-child { animation-name: ed-motion-wipe; }
+[dir="rtl"] .ed-motion[data-motion="wipe"] > i:first-child { animation-name: ed-motion-wipe-rtl; }
+/* Scroll effects follow the scroll both ways, so they go back and forth. */
+.ed-motion:is([data-motion="parallax"], [data-motion="zoom"], [data-motion="fade-exit"], [data-motion="reveal-scrub"], [data-motion="horizontal"]) > i {
+  animation-duration: 1.8s;
+  animation-timing-function: ease-in-out;
+  animation-direction: alternate;
+}
+.ed-motion[data-motion="parallax"] > i:first-child { animation-name: ed-motion-drift; }
+.ed-motion[data-motion="zoom"] > i:first-child { animation-name: ed-motion-grow; }
+.ed-motion[data-motion="fade-exit"] > i:not(:first-child) { animation-name: ed-motion-exit; }
+.ed-motion[data-motion="reveal-scrub"] > i { animation-name: ed-motion-scrub; }
+.ed-motion[data-motion="horizontal"] > i { animation-name: ed-motion-row; }
+
+/* Entrances: in, hold, out, a short pause, again. */
+@keyframes ed-motion-fade {
+  0%, 100% { opacity: 0; }
+  35%, 85% { opacity: 1; }
+}
+@keyframes ed-motion-up {
+  0% { opacity: 0; transform: translateY(14px); }
+  35%, 85% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@keyframes ed-motion-start {
+  0% { opacity: 0; transform: translateX(calc(var(--ed-x) * 24px)); }
+  35%, 85% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@keyframes ed-motion-end {
+  0% { opacity: 0; transform: translateX(calc(var(--ed-x) * -24px)); }
+  35%, 85% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@keyframes ed-motion-zoom {
+  0% { opacity: 0; transform: scale(0.75); }
+  35%, 85% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@keyframes ed-motion-wipe {
+  0% { clip-path: inset(0 100% 0 0); }
+  35%, 85% { opacity: 1; clip-path: inset(0); }
+  100% { opacity: 0; clip-path: inset(0); }
+}
+@keyframes ed-motion-wipe-rtl {
+  0% { clip-path: inset(0 0 0 100%); }
+  35%, 85% { opacity: 1; clip-path: inset(0); }
+  100% { opacity: 0; clip-path: inset(0); }
+}
+@keyframes ed-motion-drift {
+  from { transform: translateY(-6px); }
+  to { transform: translateY(6px); }
+}
+@keyframes ed-motion-grow {
+  to { transform: scale(1.18); }
+}
+@keyframes ed-motion-exit {
+  30% { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-10px); }
+}
+@keyframes ed-motion-scrub {
+  from { opacity: 0.2; transform: translateY(18px); }
+  80%, to { opacity: 1; transform: none; }
+}
+@keyframes ed-motion-row {
+  15% { transform: none; }
+  85%, to { transform: translateX(calc(var(--ed-x) * 175%)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ed-motion > i {
+    animation: none !important;
+  }
+}
