@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { APPS } from "@workspace/apps";
 import { appCanRemove, appEntry, appPrimaryAction, appState, isAppCenterListed, type AppCenterStoreState } from "./app-center.lib";
-import { isMovedApp, movedAppHref } from "./moved-apps.lib";
 
 const EMPTY: AppCenterStoreState = { integrations: [], installs: [], requests: [], googleSheetsEnabled: true, billingLive: true };
 
@@ -128,12 +127,18 @@ describe("App Center list", () => {
   });
 });
 
-describe("settings that were apps (F-192)", () => {
-  it("leaves Connect AI and API keys out of the App Center and knows their settings page", () => {
-    for (const [id, page] of [["ai_assistants", "connect-ai"], ["developer_api", "api-keys"]] as const) {
-      expect(isAppCenterListed(entry(id).manifest), id).toBe(false);
-      expect(movedAppHref("s1", id)).toBe(`/stores/s1/settings/${page}`);
-    }
-    expect(isMovedApp("size_chart")).toBe(false);
+describe("features that were apps (F-192, F-193)", () => {
+  it("lists only real add-ons in the App Center", () => {
+    const listed = APPS.filter(isAppCenterListed).map((app) => app.id);
+    expect([...listed].sort()).toEqual([
+      "cart_reminders_email",
+      "cart_reminders_whatsapp",
+      "customer_notifications",
+      "google_sheets",
+      "remove_branding",
+      "shopify_import",
+      "whatsapp",
+      "whatsapp_button",
+    ]);
   });
 });

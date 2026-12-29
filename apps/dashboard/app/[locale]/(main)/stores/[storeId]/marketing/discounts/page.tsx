@@ -4,6 +4,7 @@ import { Skeleton } from "@workspace/ui/components/skeleton";
 import { PageContainer, PageHeader } from "@/components/seller-ui";
 import { loadStorePageAccessFor } from "@/lib/stores/store-page.server";
 import { DiscountRulesData } from "@/app/[locale]/(main)/marketing/discounts/discount-rules.data";
+import { BackToList } from "../back-link";
 
 export const instant = true;
 
@@ -14,12 +15,24 @@ export default function StoreDiscountRulesPage({ params }: Props) {
   const t = useTranslations("discountRules");
   return (
     <PageContainer narrow>
-      <PageHeader title={t("title")} description={t("description")} />
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={
+          <Suspense>
+            <BackToTools params={params} />
+          </Suspense>
+        }
+      />
       <Suspense fallback={<Skeleton className="h-48 rounded-(--s-r-card)" />}>
         <DiscountRulesContent params={params} />
       </Suspense>
     </PageContainer>
   );
+}
+
+async function BackToTools({ params }: Props) {
+  return <BackToList storeId={(await params).storeId} list="tools" />;
 }
 
 async function DiscountRulesContent({ params }: Props) {

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { APPS, getAppBySlug } from "@workspace/apps";
 import { LEGACY_APP_ROUTES, slugOfAppPath } from "./legacy-routes.lib";
-import { isMovedApp, movedAppHref } from "./moved-apps.lib";
+import { appHomeHref } from "./app-home.lib";
 
 describe("old app URLs (F-93)", () => {
-  it("send every old app page to a real App Center app, or to the settings page it became (F-192)", () => {
-    const moved = APPS.flatMap((app) => (isMovedApp(app.id) ? [movedAppHref("[storeId]", app.id)] : []));
+  it("send every old app page to a real App Center app, or to its page in the dashboard (F-192, F-193)", () => {
+    const moved = APPS.flatMap((app) => appHomeHref("[storeId]", app) ?? []);
     for (const route of LEGACY_APP_ROUTES) {
       if (moved.includes(route.to)) continue;
       const slug = slugOfAppPath(route.to);
@@ -26,9 +26,9 @@ describe("old app URLs (F-93)", () => {
     expect(getAppBySlug("google-sheets")?.settingsRoute).toBe("google_sheets");
   });
 
-  it("sends the old Store settings › Sales pop-up page to its app (owner, 2026-11-27)", () => {
+  it("sends the old Store settings › Sales pop-up page to the marketing tool (F-193)", () => {
     const route = LEGACY_APP_ROUTES.find((r) => r.from === "/stores/[storeId]/settings/sales-popup");
-    expect(route).toMatchObject({ to: "/stores/[storeId]/apps/sales-popup/settings", how: "redirect" });
+    expect(route).toMatchObject({ to: "/stores/[storeId]/marketing/tools/sales-popup", how: "redirect" });
     expect(getAppBySlug("sales-popup")?.settingsRoute).toBe("sales_popup");
   });
 

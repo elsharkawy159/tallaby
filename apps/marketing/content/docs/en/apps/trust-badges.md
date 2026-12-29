@@ -3,7 +3,7 @@ title: Trust badges
 description: Show up to four short promises with icons under the buy buttons of your Tallaby store, such as pay on delivery or exchanges.
 order: 32
 group: Store website
-updated: 2026-12-26
+updated: 2026-12-29
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/trust-badges/trust-badges.client.tsx
   - packages/lib/src/stores/trust-badges.lib.ts
@@ -13,7 +13,7 @@ Trust badges in Tallaby are short lines with icons under the buy buttons on ever
 
 ## Add the badges
 
-1. Open **Apps › Trust badges** and press **Install**, then **Open settings**.
+1. Open **Marketing › Marketing tools**, turn on **Trust badges**, then press **Settings**.
 2. Under **Add a line**, press a ready line, or **Write your own**.
 3. Choose the icon, and edit the text in Arabic and English. Each text is up to 40 letters.
 4. Check the preview, then press **Save changes**.
@@ -35,4 +35,4 @@ Turn off **Show trust badges** at the top of the settings. Your lines stay saved
 
 - [Your store's policies](/settings/policies)
 - [Reviews and questions](/products/reviews)
-- [All apps](/apps/overview)
+- [All marketing tools](/marketing/offers-and-coupons)

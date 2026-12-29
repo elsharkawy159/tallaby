@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -34,9 +34,9 @@ import { useAppPriceLabel } from "./app-install.client";
 import type { AppBadge, AppState, AppTab } from "./app-center.lib";
 
 /**
- * The App Center (ROADMAP.md F-93): every app and integration in the
- * registry (`@workspace/apps`), searchable, by category, with an Installed
- * tab. A card opens the app's page; its settings live under it. The tab,
+ * The App Center (ROADMAP.md F-93): the add-ons of the registry
+ * (`@workspace/apps`), searchable, by category, with an Installed tab. What is
+ * part of the dashboard has its own page there instead (F-193). A card opens the app's page; its settings live under it. The tab,
  * category and search are in the URL, so Back returns to the same list.
  */
 
@@ -57,13 +57,6 @@ const GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap
 export type AppCenterItem = { id: AppId; state: AppState };
 
 export type AppCenterStore = { name: string; logoUrl: string | null; hostname: string; siteStatus: string };
-
-/**
- * The sidebar's Marketing › Sales apps opens `…/apps#sales` (owner, 2026-12-13): the
- * marketing section of the grouped list carries this id. There is no "sales" category.
- */
-const SALES_SECTION_ID = "sales";
-const SALES_CATEGORY: AppCategory = "marketing";
 
 const isCategory = (value: string | null): value is AppCategory => (APP_CATEGORIES as readonly string[]).includes(value ?? "");
 
@@ -99,17 +92,6 @@ export function AppCenter({ storeId, store, items, readOnly }: { storeId: string
 
   const counts = new Map<AppCategory, number>(APP_CATEGORIES.map((c) => [c, inTab.filter((row) => row.manifest.category === c).length]));
   const categoryTabs = [{ key: "all" as const, count: inTab.length }, ...APP_CATEGORIES.filter((c) => (counts.get(c) ?? 0) > 0).map((c) => ({ key: c, count: counts.get(c) ?? 0 }))];
-
-  // `#sales` on a first load or a hash change: the section streams in after the page, so scroll once it exists.
-  useEffect(() => {
-    const toSales = () => {
-      if (window.location.hash !== `#${SALES_SECTION_ID}`) return;
-      requestAnimationFrame(() => document.getElementById(SALES_SECTION_ID)?.scrollIntoView({ block: "start" }));
-    };
-    toSales();
-    window.addEventListener("hashchange", toSales);
-    return () => window.removeEventListener("hashchange", toSales);
-  }, []);
 
   const card = (row: (typeof rows)[number]) => <AppCard key={row.id} storeId={storeId} id={row.id} state={row.state} />;
 
@@ -234,7 +216,6 @@ export function AppCenter({ storeId, store, items, readOnly }: { storeId: string
             return (
               <section
                 key={group}
-                id={group === SALES_CATEGORY ? SALES_SECTION_ID : undefined}
                 aria-labelledby={`apps-${group}`}
                 className="scroll-mt-24"
               >

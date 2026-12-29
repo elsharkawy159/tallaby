@@ -3,7 +3,7 @@ title: Quantity offers
 description: Lower a product's price when a customer buys more of it, such as 2 for 10% off and 3 for 20% off.
 order: 40
 group: Offers and discounts
-updated: 2026-12-03
+updated: 2026-12-29
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/[productId]/edit/quantity-offers.client.tsx
   - packages/lib/src/orders/quantity-offers.lib.ts
@@ -41,6 +41,8 @@ The discount covers every unit, not only the extra ones.
 - If the product has an automatic discount too, the customer gets [only the bigger one](/marketing/offers-and-coupons).
 
 Turn a tier off with the switch next to it, or remove it, then save.
+
+To stop every quantity offer in your store at once, turn off **Quantity offers** in **Marketing › Marketing tools**. Your tiers stay saved.
 
 ## When to use something else
 

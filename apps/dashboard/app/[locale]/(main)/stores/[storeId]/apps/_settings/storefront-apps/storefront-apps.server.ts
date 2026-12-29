@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { applyInvalidation, invalidateStorefront } from "@workspace/cache";
 import { and, db, eq, sql, stores } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
@@ -10,6 +9,7 @@ import { TRUST_BADGES_APP, normalizeTrustBadgesInput, type StoreTrustBadges } fr
 import { isAccessError } from "@/lib/auth/require-seller.server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { revalidateAppHome } from "../../app-home.server";
 import { afterAppChange, appsSaveLimiter } from "../../apps-action.lib";
 
 /**
@@ -47,7 +47,7 @@ async function saveSettings<T extends object>(storeId: string, app: StorefrontAp
         updatedAt: sql`now()`,
       })
       .where(and(eq(stores.id, store.id), eq(stores.sellerId, seller.sellerId)));
-    revalidateDashboardPath(`/stores/${store.id}/apps/${app.replaceAll("_", "-")}/settings`);
+    revalidateAppHome(store.id, app);
     await applyInvalidation(invalidateStorefront([store.subdomain]), { from: "dashboard", mode: "action" });
     return { success: true, settings };
   } catch (error) {

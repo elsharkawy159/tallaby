@@ -1,12 +1,12 @@
 "use server";
 
-import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { applyInvalidation, invalidateStorefront } from "@workspace/cache";
 import { priceRoundingSchema } from "@workspace/lib/products/price-rounding";
 import { setStorePriceRounding } from "@workspace/lib/stores/server";
 import { isAccessError } from "@/lib/auth/require-seller.server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { revalidateAppHome } from "../apps/app-home.server";
 import type { PriceRoundingSaveResult } from "./price-rounding.dto";
 
 const saveLimiter = createRateLimiter({ limit: 30, windowMs: 10 * 60_000 });
@@ -34,7 +34,7 @@ export async function saveStorePriceRounding(storeId: string, input: unknown): P
       return { success: false, error: result.error === "store_read_only" ? "readOnly" : result.error === "not_found" ? "notFound" : "invalidInput" };
     }
 
-    revalidateDashboardPath(`/stores/${store.id}/apps/price-rounding/settings`);
+    revalidateAppHome(store.id, "price_rounding");
     await applyInvalidation(invalidateStorefront([store.subdomain]), { from: "dashboard", mode: "action" });
     return { success: true, rule: result.data };
   } catch (error) {

@@ -48,14 +48,11 @@ export type NavKey =| "dashboard"| "orders"| "products"
   | "blogCategories"
   | "forms"
   | "mediaLibrary"
-  // Tracking tools (F-120)
-  | "trackingTools"
-  | "pixelSettings"
-  | "googleAnalyticsSettings"
-  | "searchConsoleSettings"
+  // Marketing tools, Tracking & pixels (F-193)
+  | "marketingTools"
+  | "tracking"
   | "marketing"
   | "apps"
-  | "salesApps"
   | "finance"
   | "settingsGroup"
   | "storeSettings"
@@ -104,8 +101,7 @@ export type NavKey =| "dashboard"| "orders"| "products"
   | "sectionAccount"
   // Sidebar v2 (F-145b)
   | "customersGroup"
-  | "insights"
-  | "offers";
+  | "insights";
 
 /** True for store-scoped route patterns such as `/stores/[storeId]/settings`. */
 export const isStoreScopedHref = (href: string) => href.includes("[storeId]");

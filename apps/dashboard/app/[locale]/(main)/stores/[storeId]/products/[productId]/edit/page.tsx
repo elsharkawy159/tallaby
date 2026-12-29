@@ -7,6 +7,9 @@ import { loadBundle } from "./bundle.server";
 import { QuantityOffersSection } from "./quantity-offers.client";
 import { listQuantityOffers } from "./quantity-offers.server";
 import { notFound } from "next/navigation";
+import { parseStoreOfferSwitches } from "@workspace/lib/stores/offer-switches";
+import { getStore } from "@workspace/lib/stores/server";
+import { OfferOffNote } from "../../../marketing/tools/offer-off-note";
 import { redirect } from "@/i18n/navigation";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -119,10 +122,11 @@ async function EditProductPageContent({
   const slug = defaultValues.localized?.en?.slug?.trim() || null;
   const storeLinks = await loadProductStoreLinks([{ id: productId, slug }], store.id);
 
-  const [crossSells, quantityOffers, bundle] = await Promise.all([
+  const [crossSells, quantityOffers, bundle, storeRow] = await Promise.all([
     listCrossSells(store.id, productId),
     listQuantityOffers(store.id, productId),
     loadBundle(store.id, productId),
+    getStore(sellerId, store.id),
   ]);
 
   return (
@@ -140,6 +144,7 @@ async function EditProductPageContent({
       viewStats={viewStats}
     >
       <BundleSection productId={productId} initial={bundle} />
+      {quantityOffers.length > 0 && !parseStoreOfferSwitches(storeRow?.settings).quantityOffers && <OfferOffNote storeId={store.id} tool="quantityOffers" />}
       <QuantityOffersSection productId={productId} initial={quantityOffers} />
       <CrossSellSection productId={productId} initial={crossSells} />
     </EditProduct>

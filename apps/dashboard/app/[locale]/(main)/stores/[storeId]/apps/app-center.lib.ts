@@ -1,4 +1,4 @@
-import { getApp, type AppCategory, type AppManifest } from "@workspace/apps";
+import { getApp, isBuiltInApp, type AppCategory, type AppManifest } from "@workspace/apps";
 import { isPaidAppPricing } from "@workspace/lib/billing/app-pricing";
 import { cartReminderChannelOf, type CartReminderApp } from "@workspace/lib/cart-reminders";
 import {
@@ -11,7 +11,6 @@ import {
   storeAppProvider,
   type StoreApp,
 } from "@workspace/lib/integrations";
-import { isMovedApp } from "./moved-apps.lib";
 
 /**
  * One store's state for every App Center app (ROADMAP.md F-93). Pure: the
@@ -180,9 +179,9 @@ export function appCanRemove(manifest: AppManifest, state: AppState): boolean {
  */
 const UNLISTED_CATEGORIES: ReadonlySet<AppCategory> = new Set<AppCategory>(["shipping", "payments"]);
 
-/** Whether the App Center list (and the "Other apps" carousel) shows this app. */
-export function isAppCenterListed(manifest: Pick<AppManifest, "id" | "category" | "hidden">): boolean {
-  return !manifest.hidden && !isMovedApp(manifest.id) && !UNLISTED_CATEGORIES.has(manifest.category);
+/** Whether the App Center list (and the "Other apps" carousel) shows this app: a real add-on (F-193), not a feature with a home in the dashboard. */
+export function isAppCenterListed(manifest: Pick<AppManifest, "id" | "category" | "hidden" | "opens">): boolean {
+  return !manifest.hidden && !isBuiltInApp(manifest) && !UNLISTED_CATEGORIES.has(manifest.category);
 }
 
 /** Both views of one app; null for an unknown id. */

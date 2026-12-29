@@ -3,10 +3,10 @@ title: Tracking and pixels
 description: Connect Meta, TikTok, Snapchat, Google Analytics and Google Tag Manager to your store, and see which events each one gets.
 order: 7
 group: Your data
-updated: 2026-12-16
+updated: 2026-12-29
 sources:
-  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/tracking/page.tsx
-  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/tracking/pixels/pixels.client.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/marketing/tracking/page.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/marketing/tracking/pixels.client.tsx
   - packages/lib/src/integrations/registry.ts
   - packages/lib/src/integrations/validate.ts
   - packages/lib/src/integrations/meta-tracking.lib.ts
@@ -19,11 +19,11 @@ For tracking in Tallaby you paste an id, and your store sends visits and sales t
 
 ## Connect
 
-1. Open **Store settings › Tracking & pixels**.
+1. Open **Marketing › Tracking & pixels**.
 2. For Facebook, TikTok or Snapchat, paste the id under the platform and press **Add**. You can add up to 10 pixels per platform.
-3. For Google Analytics, Google Tag Manager or the Meta Conversions API, open it from the **Tracking tools** list on the same page and paste your id.
+3. For Google Analytics, Google Tag Manager or the Meta Conversions API, open it from the **More tracking tools** list on the same page and paste your id.
 
-Each tool is also in the **Apps**. Tracking starts once your store is published.
+Tracking starts once your store is published.
 
 | Tool | What to paste | Where to find it |
 | --- | --- | --- |
@@ -48,19 +48,19 @@ Visits to pages are sent too. Events carry the product ids, the value and the cu
 
 ## More for Meta
 
-- **Choose the events.** In the Meta Pixel app, switch each event on or off. `Lead`, for a shopper who wrote an address but didn't order, starts off.
+- **Choose the events.** Press **Choose events and verify your domain** under your Facebook pixel, then switch each event on or off. `Lead`, for a shopper who wrote an address but didn't order, starts off.
 - **Meta Conversions API** sends the purchase from our servers too, so it arrives even when the browser blocks the pixel. Meta counts the two as one. With several pixels, it goes to the one marked **Main** only.
 - **Send Purchase when delivered.** With the Conversions API connected, refused and cancelled orders then never count as sales.
 - **Domain verification.** Paste the tag Meta gives you. It needs your own domain, not a `mytallaby.com` address.
 
 ## Google Tag Manager
 
-Use it when you need a tag that isn't in Apps. The store puts the Google events above in the data layer, with an `ecommerce` object that has `items`, `value` and `currency`, and `transaction_id` for a purchase.
+Use it when you need a tag that isn't on this page. The store puts the Google events above in the data layer, with an `ecommerce` object that has `items`, `value` and `currency`, and `transaction_id` for a purchase.
 
 > [!WARNING]
 > Tag Manager runs whatever you add to your container. You are responsible for those tags and for any visitor consent they need.
 
-Choose one way for Google Analytics. With its app connected here and a Google Analytics tag in your container too, every event is counted twice.
+Choose one way for Google Analytics. With it connected here and a Google Analytics tag in your container too, every event is counted twice.
 
 ## Privacy
 

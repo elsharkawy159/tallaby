@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { LayoutGrid, Store } from "lucide-react";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { getLocale, getTranslations } from "next-intl/server";
-import { appPaths, getAppBySlug, localize } from "@workspace/apps";
+import { appPaths, getAppBySlug, isBuiltInApp, localize } from "@workspace/apps";
 import { getStoreApp } from "@workspace/lib/integrations";
 import { storeHostname } from "@workspace/lib/storefront";
 import { appsOrigin } from "@workspace/lib/storefront/platform-hosts";
@@ -17,6 +17,7 @@ import { withQuery } from "@/lib/auth/after-signup.lib";
 import { getSellerStores } from "@/lib/stores/current-store.server";
 import { SignupPixelData } from "../../(main)/_components/signup-pixel.data";
 import { loadAppCenterPage } from "../../(main)/stores/[storeId]/apps/app-center.data";
+import { appHomeHref } from "../../(main)/stores/[storeId]/apps/app-home.lib";
 import { appPrimaryAction, appState } from "../../(main)/stores/[storeId]/apps/app-center.lib";
 import { AppLogo } from "../../(main)/stores/[storeId]/apps/app-logo";
 import { InstallApp } from "./install-app.client";
@@ -97,9 +98,9 @@ async function InstallAppContent({ searchParams }: { searchParams: Promise<Recor
         name: store.name,
         host: storeHostname(store.subdomain),
         writable: !readOnly,
-        offer: installOffer(appPrimaryAction(manifest, current), { installMode: manifest.installMode, connected: current.connected }),
+        offer: installOffer(appPrimaryAction(manifest, current), { installMode: manifest.installMode, builtIn: isBuiltInApp(manifest), connected: current.connected }),
         freeWithPro: current.freeWithPro,
-        settingsHref: manifest.settingsRoute ? appPaths.settings(store.id, manifest) : null,
+        settingsHref: appHomeHref(store.id, manifest) ?? (manifest.settingsRoute ? appPaths.settings(store.id, manifest) : null),
       };
     }),
   );

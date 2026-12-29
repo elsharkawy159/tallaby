@@ -70,7 +70,7 @@ describe("storeSettingsMenu in a store shared with the user (F-09d)", () => {
 
   it("lists the store pages to a manager and never an owner-only one", () => {
     const manager = keys(permissionsForRole("manager"));
-    expect(manager).toEqual(["general", "languages", "checkout", "delivery", "protection", "souq", "seo", "social", "tracking", "storeApp", "trash"]);
+    expect(manager).toEqual(["general", "languages", "checkout", "priceRounding", "delivery", "protection", "souq", "seo", "social", "topLoader", "storeApp", "trash"]);
     for (const key of OWNER_ONLY) expect(manager).not.toContain(key);
   });
 

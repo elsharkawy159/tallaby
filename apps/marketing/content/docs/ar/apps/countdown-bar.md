@@ -3,7 +3,7 @@ title: شريط العد التنازلي
 description: أضف شريطًا أعلى متجرك على طلبي برسالة عرضك والوقت المتبقي على نهايته.
 order: 34
 group: موقع المتجر
-updated: 2026-12-26
+updated: 2026-12-29
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/countdown-bar/countdown-bar.client.tsx
   - packages/lib/src/stores/countdown-bar.lib.ts
@@ -13,7 +13,7 @@ sources:
 
 ## أضف الشريط
 
-1. افتح **التطبيقات › شريط العد التنازلي** واضغط **ثبّت**، ثم **افتح الإعدادات**.
+1. افتح **التسويق › أدوات التسويق**، وشغّل **شريط العد التنازلي**، ثم اضغط **الإعدادات**.
 2. اكتب الرسالة بالعربية والإنجليزية، مثل «ينتهي العرض خلال».
 3. تحت **نهاية العرض** اختر اليوم والساعة.
 4. أضف **صفحة يفتحها الشريط** إذا أردت، مثل `/products`.
@@ -34,6 +34,5 @@ sources:
 
 ## الخطوة التالية
 
-- [أي عرض تختار؟](/marketing/offers-and-coupons)
 - [شارات الثقة](/apps/trust-badges)
-- [كل التطبيقات](/apps/overview)
+- [كل أدوات التسويق](/marketing/offers-and-coupons)

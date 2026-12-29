@@ -14,8 +14,8 @@ import { docsOrigin } from "../storefront/platform-hosts.lib";
  * entry and that every entry points at a page in both languages.
  */
 export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
-  // Store settings pages that moved in F-145c (Domain, Delivery prices, SEO, Social links,
-  // Tracking & pixels). Listed first: Mate's "Open the page" takes the first route of a docs page.
+  // Store settings pages that moved in F-145c (Domain, Delivery prices, SEO, Social links)
+  // and in F-193 (Tracking & pixels, the marketing tools). Listed first: Mate's "Open the page" takes the first route of a docs page.
   "/stores/[storeId]/settings/domain": "/start/custom-domain",
   "/stores/[storeId]/settings/delivery": "/orders/shipping",
   "/stores/[storeId]/settings/delivery#free-shipping": "/marketing/free-shipping-and-minimum-order",
@@ -23,7 +23,25 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "/stores/[storeId]/settings/delivery#shipping-rules": "/orders/shipping-rules",
   "/stores/[storeId]/settings/seo": "/content/seo",
   "/stores/[storeId]/settings/social": "/content/social-links",
-  "/stores/[storeId]/settings/tracking": "/connect/tracking",
+  "/stores/[storeId]/marketing/tracking": "/connect/tracking",
+  "/stores/[storeId]/marketing/tracking/meta-pixel": "/connect/tracking",
+  "/stores/[storeId]/marketing/tracking/tiktok-pixel": "/connect/tracking",
+  "/stores/[storeId]/marketing/tracking/snapchat-pixel": "/connect/tracking",
+  "/stores/[storeId]/marketing/tracking/meta-capi": "/connect/tracking#more-for-meta",
+  "/stores/[storeId]/marketing/tracking/google-analytics": "/connect/tracking",
+  "/stores/[storeId]/marketing/tracking/google-tag-manager": "/connect/tracking#google-tag-manager",
+  "/stores/[storeId]/marketing/tracking/google-search-console": "/marketing/google-search-console",
+  "/stores/[storeId]/marketing/tracking/product-feeds": "/connect/product-feeds",
+  "/stores/[storeId]/marketing/tools": "/marketing/offers-and-coupons",
+  "/stores/[storeId]/marketing/tools/cross-sell": "/marketing/cross-sell",
+  "/stores/[storeId]/marketing/tools/downsell": "/marketing/downsell",
+  "/stores/[storeId]/marketing/tools/sales-popup": "/marketing/sales-popup",
+  "/stores/[storeId]/marketing/tools/countdown-bar": "/apps/countdown-bar",
+  "/stores/[storeId]/marketing/tools/trust-badges": "/apps/trust-badges",
+  "/stores/[storeId]/marketing/tools/size-chart": "/apps/size-chart",
+  "/stores/[storeId]/marketing/tools/qr-codes": "/apps/qr-codes",
+  "/stores/[storeId]/settings/price-rounding": "/apps/round-prices",
+  "/stores/[storeId]/settings/top-loader": "/apps/top-loader",
 
   // Home, the store list and the website's address.
   "/": "/start/dashboard-tour",
@@ -135,15 +153,15 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "/marketing/subscribers": "/marketing/subscribers",
   "/marketing/emails": "/marketing/email-campaigns",
   "/marketing/catalog": "/marketing/shareable-catalog",
+  // Old addresses (redirect to marketing/tools); kept while the redirect pages exist.
   "/stores/[storeId]/offers": "/marketing/offers-and-coupons",
-  // Marketing › Sales apps: the App Center's marketing section (owner, 2026-12-13).
-  "/stores/[storeId]/apps#sales": "/marketing/offers-and-coupons",
   "/stores/[storeId]/apps/downsell": "/marketing/downsell",
   "/stores/[storeId]/apps/cross-sell": "/marketing/cross-sell",
   "/stores/[storeId]/apps/sales-popup": "/marketing/sales-popup",
   "/stores/[storeId]/settings/sales-popup": "/marketing/sales-popup",
 
-  // Tracking tools: old addresses (redirect to settings/tracking and the App Center apps).
+  // Tracking tools: old addresses (redirect to marketing/tracking).
+  "/stores/[storeId]/settings/tracking": "/connect/tracking",
   "/stores/[storeId]/tracking/pixels": "/connect/tracking",
   "/stores/[storeId]/tracking/google-analytics": "/connect/tracking",
   "/stores/[storeId]/tracking/search-console": "/marketing/google-search-console",

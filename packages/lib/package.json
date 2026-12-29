@@ -823,6 +823,10 @@
       "types": "./src/stores/sales-popup.server.ts",
       "default": "./src/stores/sales-popup.server.ts"
     },
+    "./stores/offer-switches": {
+      "types": "./src/stores/offer-switches.lib.ts",
+      "default": "./src/stores/offer-switches.lib.ts"
+    },
     "./stores/top-loader": {
       "types": "./src/stores/top-loader.lib.ts",
       "default": "./src/stores/top-loader.lib.ts"

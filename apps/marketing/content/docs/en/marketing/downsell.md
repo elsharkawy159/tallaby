@@ -3,7 +3,7 @@ title: Downsell
 description: Offer a cheaper product or a coupon to someone who tries to leave checkout without ordering.
 order: 60
 group: Offers and discounts
-updated: 2026-12-13
+updated: 2026-12-29
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/downsell/downsell.client.tsx
   - packages/lib/src/downsell/downsell.lib.ts
@@ -14,8 +14,8 @@ Downsell in Tallaby shows a customer one offer if they try to leave checkout wit
 
 ## Turn it on and add an offer
 
-1. Open **Apps › Downsell** and press **Install**.
-2. Press **Open settings**, then **Add offer**.
+1. Open **Marketing › Marketing tools** and turn on **Downsell**.
+2. Press **Settings**, then **Add offer**.
 3. Under **Product**, choose the product that is in the customer's cart.
 4. Under **Offer**, choose **Cheaper product** or **Coupon**.
 5. Choose the cheaper product or the coupon, then press **Save offer**.
@@ -35,7 +35,7 @@ Downsell in Tallaby shows a customer one offer if they try to leave checkout wit
 
 - If the other product is no longer cheaper, or your store no longer shows it.
 - If the coupon has ended or is off.
-- If you turned the app off in its settings. Your offers stay saved.
+- If you turned it off in **Marketing tools**. Your offers stay saved.
 
 You can add one offer per product, and up to 200 offers in a store.
 
@@ -43,4 +43,4 @@ You can add one offer per product, and up to 200 offers in a store.
 
 - [Create a coupon](/marketing/coupons)
 - [Cross-selling](/marketing/cross-sell)
-- [Install or remove an app](/apps/overview)
+- [Which offer should you use?](/marketing/offers-and-coupons)

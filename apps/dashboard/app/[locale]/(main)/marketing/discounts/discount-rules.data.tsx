@@ -1,11 +1,13 @@
 import { getLocale } from "next-intl/server";
 import { parseStoreCurrency } from "@workspace/lib";
+import { parseStoreOfferSwitches } from "@workspace/lib/stores/offer-switches";
 import { getStore } from "@workspace/lib/stores/server";
 import { asc, db, sellerProductCategories } from "@workspace/db";
 import { taxonomyInStore } from "@workspace/lib/stores/scope/server";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { requireSellerOrStaff } from "@/lib/auth/store-or-staff.server";
 import { ProductStoreProvider } from "@/app/[locale]/(main)/stores/[storeId]/products/_components/product-store.client";
+import { OfferOffNote } from "@/app/[locale]/(main)/stores/[storeId]/marketing/tools/offer-off-note";
 import { DiscountRulesView } from "./discount-rules.client";
 import { listDiscountRules } from "./discount-rules.server";
 import { labelStoreCategories } from "@/lib/stores/category-labels.lib";
@@ -41,6 +43,7 @@ export async function DiscountRulesData({ storeId }: { storeId: string }) {
 
   return (
     <>
+      {!parseStoreOfferSwitches(storeRow?.settings).automaticDiscounts && <OfferOffNote storeId={storeId} tool="automaticDiscounts" />}
       {/* The gift product picker lists this store's products (F-87c); the save checks them again. */}
       <ProductStoreProvider storeId={storeId}>
         <DiscountRulesView

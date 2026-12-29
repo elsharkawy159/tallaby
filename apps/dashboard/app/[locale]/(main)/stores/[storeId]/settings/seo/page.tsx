@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { ChevronRight } from "lucide-react";
-import { appPaths, getApp } from "@workspace/apps";
+import { getApp } from "@workspace/apps";
 import { parseStoreSeo, storeSeoDefaults } from "@workspace/lib/stores";
 import { storeHostname, storeUrl } from "@workspace/lib/storefront";
 import { Link } from "@/i18n/navigation";
@@ -15,6 +15,7 @@ import { loadNoindexReasons, loadSeoDefaults, loadSeoPages } from "../../website
 import { toSeoFormValues } from "../../website/seo/seo.dto";
 import { StoreSeoForm } from "../../website/seo/seo-form.client";
 import { SettingsHeader } from "../settings-header";
+import { appHomeHref } from "../../apps/app-home.lib";
 
 export const instant = true;
 
@@ -101,7 +102,7 @@ async function StoreSeoContent({ params }: { params: Promise<{ storeId: string }
 
       {searchConsole && (
         <Link
-          href={appPaths.settings(store.id, searchConsole)}
+          href={appHomeHref(store.id, searchConsole)!}
           className="flex items-center gap-3 rounded-[18px] border border-(--s-line) bg-(--s-surface) px-4 py-3 text-[13px] text-(--s-muted) hover:border-(--s-primary)"
         >
           <span className="min-w-0 flex-1">

@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import { redirect } from "@/i18n/navigation";
 import { getLocale } from "next-intl/server";
 import { appPaths, getAppBySlug } from "@workspace/apps";
+import { AppScreen } from "../../_settings/app-screen.data";
 import { loadAppCenterPage } from "../../app-center.data";
-import { APP_SETTINGS_SCREENS } from "../../_settings/settings-routes.data";
-import { isMovedApp, movedAppHref } from "../../moved-apps.lib";
+import { appHomeHref } from "../../app-home.lib";
 import { staffMayUseApp } from "../../app-staff.lib";
 
 export const instant = true;
@@ -28,12 +28,12 @@ async function AppSettingsPageContent({ params }: { params: Promise<{ storeId: s
   const { storeId, slug } = await params;
   const manifest = getAppBySlug(slug);
   if (!manifest) notFound();
-  const { store, state, readOnly, staff } = await loadAppCenterPage(storeId);
+  const { store, staff } = await loadAppCenterPage(storeId);
   // Owner-only and paid apps (payments, API keys, AI connections …) are a 404 for staff (F-09d, app-staff.lib.ts).
   if (staff && !staffMayUseApp(manifest)) notFound();
-  const route = manifest.settingsRoute;
-  if (!route) redirect({ href: appPaths.detail(store.id, manifest), locale: await getLocale() });
-  if (isMovedApp(route)) redirect({ href: movedAppHref(store.id, route), locale: await getLocale() });
+  // A built-in feature lives in the dashboard itself (F-192, F-193); an app with no settings has only its page.
+  const elsewhere = appHomeHref(store.id, manifest) ?? (manifest.settingsRoute ? null : appPaths.detail(store.id, manifest));
+  if (elsewhere) redirect({ href: elsewhere, locale: await getLocale() });
 
-  return <div className="flex flex-col gap-5">{await APP_SETTINGS_SCREENS[route]({ store, manifest, state, readOnly, staff })}</div>;
+  return <AppScreen storeId={store.id} manifest={manifest} />;
 }

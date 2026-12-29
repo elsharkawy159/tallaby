@@ -1,7 +1,7 @@
 "use server";
 
 import { cacheProfiles, createCachedQuery, productTags, storeTags } from "@workspace/cache";
-import { and, asc, cartItems, couponUsage, coupons, db, eq, inArray, isNull, productQuantityOffers, products, productTranslations, productVariants, sql } from "@workspace/db";
+import { and, asc, cartItems, couponUsage, coupons, db, eq, inArray, isNull, productQuantityOffers, products, productTranslations, productVariants, sql, stores } from "@workspace/db";
 import { giftRuleReached, isRuleLive } from "@workspace/lib/orders/automatic-discounts";
 import { isCouponAllowedOnChannel, isLineEligibleForCoupon } from "@workspace/lib/orders/coupon-scope";
 import { giftUnitAvailable, removeInvalidCartGifts, storeCartDiscounts } from "@workspace/lib/orders/line-discounts/server";
@@ -14,6 +14,7 @@ import { touchCartActivity } from "@/lib/cart-activity.server";
 import { getCurrentUserId } from "@/lib/get-current-user-id";
 import { activeCartWhere, getCartScope } from "@/lib/storefront.server";
 import { isSwitchOn } from "@/lib/platform-switches.server";
+import { parseStoreOfferSwitches } from "@workspace/lib/stores/offer-switches";
 import { couponInStore, productShownInStore } from "@workspace/lib/stores/scope/server";
 
 export type QuantityTierCard = {
@@ -24,11 +25,12 @@ export type QuantityTierCard = {
 
 /**
  * The active tiers a product page shows, only for a product this store shows
- * (`productInStore`, scope `shown`). Per store and catalog mode (F-87c). A
- * preview: the checkout reads them fresh.
+ * (`productInStore`, scope `shown`). Per store and catalog mode (F-87c). None
+ * while the store's quantity offers are off (F-193). A preview: the checkout
+ * reads them fresh.
  */
 const loadTiers = createCachedQuery({
-  name: "storefront:quantity-offers:v2",
+  name: "storefront:quantity-offers:v3",
   ttl: cacheProfiles.listing,
   tags: (sellerId: string, storeId: string, productId: string, _catalogSplit: boolean) => [
     productTags.quantityOffers(sellerId, productId),
@@ -36,6 +38,8 @@ const loadTiers = createCachedQuery({
     storeTags.catalog(sellerId, storeId),
   ],
   query: async (sellerId: string, storeId: string, productId: string, catalogSplit: boolean): Promise<QuantityTierCard[]> => {
+    const [store] = await db.select({ settings: stores.settings }).from(stores).where(eq(stores.id, storeId)).limit(1);
+    if (!parseStoreOfferSwitches(store?.settings).quantityOffers) return [];
     const rows = await db
       .select({ minQuantity: productQuantityOffers.minQuantity, discountType: productQuantityOffers.discountType, discountValue: productQuantityOffers.discountValue })
       .from(productQuantityOffers)

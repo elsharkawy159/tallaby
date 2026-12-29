@@ -3,7 +3,7 @@ title: Top loader
 description: Change the color of the thin bar that shows at the top of your store while the next page opens, or turn it off.
 order: 60
 group: Store website
-updated: 2026-12-13
+updated: 2026-12-29
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/top-loader/top-loader.client.tsx
   - packages/apps/src/manifests/top-loader.ts
@@ -13,7 +13,7 @@ The top loader in Tallaby is a thin bar at the top of your store website. It sho
 
 ## Change the color or turn it off
 
-1. Open **Apps › Top loader**, then **Open settings**.
+1. Open **Store settings › Top loader**.
 2. To change the color, choose **Custom colour** and enter its code, such as `#145163`.
 3. To stop it, turn off the switch at the top of the page.
 4. Check it under **How it looks**, then press **Save changes**.
@@ -36,4 +36,4 @@ No. The bar tells visitors that the page is opening, and doesn't change how fast
 ## What next
 
 - [Brand & style](/design/design-system)
-- [All apps](/apps/overview)
+- [Store settings](/settings/general)

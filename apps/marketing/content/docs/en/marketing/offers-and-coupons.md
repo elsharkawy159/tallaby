@@ -3,13 +3,13 @@ title: Which offer should you use?
 description: How coupons, automatic discounts, quantity offers, bundles and cross-selling differ in Tallaby, and how they add up in the cart.
 order: 10
 group: Offers and discounts
-updated: 2026-12-13
+updated: 2026-12-29
 sources:
   - packages/lib/src/orders/line-discounts.lib.ts
   - packages/lib/src/orders/automatic-discounts.lib.ts
   - apps/dashboard/app/[locale]/(main)/coupons/page.tsx
   - apps/dashboard/app/[locale]/(main)/marketing/discounts/page.tsx
-  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/offers/offers.lib.ts
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/marketing/tools/marketing-tools.lib.ts
 ---
 
 In Tallaby, use a coupon if you want a code customers type, and an automatic discount if you want one that applies on its own. For an offer on one product, use quantity offers, a bundle or cross-selling.
@@ -29,9 +29,13 @@ In Tallaby, use a coupon if you want a code customers type, and an automatic dis
 
 You cover the cost of every discount.
 
-## Find your offers in one place
+## Turn your tools on in one place
 
-Open **Marketing** › **Offers**. It lists cross-selling, downsell, quantity offers, bundles, the sales pop-up and free shipping. Each one shows if it's on, and opens its own settings.
+Open **Marketing › Marketing tools**. It lists every tool that helps you sell more: cross-selling, downsell, bundles, quantity offers, automatic discounts, free delivery, the sales pop-up, the countdown bar, trust badges, the size chart and QR codes.
+
+- Turn a tool on or off with its switch. Your offers and settings stay saved while it's off.
+- Press **Settings** to set it up.
+- Bundles, free delivery and QR codes have no switch: you set them on their own pages.
 
 ## What if offers overlap?
 

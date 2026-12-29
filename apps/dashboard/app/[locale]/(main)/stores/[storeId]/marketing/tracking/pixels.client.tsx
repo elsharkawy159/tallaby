@@ -10,7 +10,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.client";
 import { Field, IconButton, Note, SectionCard, SellerButton, Tag, TextInput } from "@/components/seller-ui";
 import { AppLogo } from "../../apps/app-logo";
-import { saveStorePixels } from "../tracking.server";
+import { saveStorePixels } from "../../tracking/tracking.server";
 
 export function PixelSettings({
   storeId,

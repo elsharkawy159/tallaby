@@ -462,7 +462,6 @@
     "settings": "Business & account",
     "fulfillment": "Fulfillment setup",
     "financial": "Financial Dashboard",
-    "trackingTools": "Tracking tools",
     "pixelSettings": "Pixels",
     "googleAnalyticsSettings": "Google Analytics 4",
     "searchConsoleSettings": "Google Search Console",
@@ -517,7 +516,6 @@
     "mediaLibrary": "Media library",
     "domain": "Domain",
     "apps": "Apps",
-    "salesApps": "Sales apps",
     "storeAnalytics": "Statistics",
     "roadmap": "Suggest a feature",
     "finance": "Wallet",
@@ -579,7 +577,6 @@
     "transactions": "Wallet activity",
     "customersGroup": "Customers",
     "insights": "Reports",
-    "offers": "Offers",
     "accountMenu": "Account menu",
     "opensNewTab": "Opens in a new tab",
     "switchTo": "Switch to",
@@ -588,7 +585,9 @@
     "upgradeCta": "Compare plans",
     "upgradeHide": "Hide for 2 weeks",
     "trialDaysLeft": "{days, plural, one {# day left} other {# days left}}",
-    "deleteAccount": "Delete account"
+    "deleteAccount": "Delete account",
+    "marketingTools": "Marketing tools",
+    "tracking": "Tracking & pixels"
   },
   "errorPages": {
     "notFoundTitle": "This page doesn't exist",
@@ -643,13 +642,6 @@
     "performanceInsights": "Track your store performance and insights"
   },
   "trackingTools": {
-    "settings": {
-      "title": "Tracking & pixels",
-      "description": "See where your visitors come from and which ads bring you orders.",
-      "appsTitle": "Tracking tools",
-      "appsDescription": "Each tool is an app in Apps. Open one to connect it or change it.",
-      "notConnected": "Not connected"
-    },
     "pixels": {
       "title": "Pixels",
       "description": "See which ads bring you visits and orders.",
@@ -685,6 +677,13 @@
     },
     "searchConsole": {
       "title": "Google Search Console"
+    },
+    "page": {
+      "title": "Tracking & pixels",
+      "description": "See where your visitors come from and which ads bring you orders.",
+      "otherTitle": "More tracking tools",
+      "otherDescription": "Open one to connect it or change it.",
+      "notConnected": "Not connected"
     }
   },
   "marketing": {
@@ -2278,7 +2277,7 @@
       "priceSaved": "Will be saved as {amount} after rounding.",
       "salePriceSaved": "The sale price will be saved as {amount} after rounding.",
       "discountDropped": "After rounding, the sale price is no longer lower than the price, so the discount will be removed and the price saved as {amount}.",
-      "settingsLink": "Change rounding in Apps"
+      "settingsLink": "Change rounding in Store settings"
     },
     "variantPricing": {
       "usesMainPrice": "Uses main product price",
@@ -5085,7 +5084,6 @@
     "domain": "Domain",
     "seo": "SEO",
     "social": "Social links",
-    "tracking": "Tracking & pixels",
     "storeApp": "Store app",
     "phoneAlerts": "Phone alerts",
     "trash": "Trash",
@@ -5102,16 +5100,19 @@
       "domain": "Your store's Tallaby address and your own custom domain.",
       "seo": "How your store looks on Google and when its link is shared. Empty fields use a good default.",
       "social": "Your accounts, shown as icons in your store's header and footer.",
-      "tracking": "See where your visitors come from and which ads bring you orders.",
       "storeApp": "Let customers install your store on their phones.",
       "phoneAlerts": "Get a notification on this phone or computer for every new order and every update, even when the dashboard is closed.",
       "trash": "Deleted products wait here for 30 days. Restore one to bring it back as it was, or delete it for good.",
       "connectAi": "Run your store by chatting with Claude, ChatGPT, Cursor and other AI tools.",
-      "apiKeys": "Let your own code read and change your store."
+      "apiKeys": "Let your own code read and change your store.",
+      "priceRounding": "Round your product prices to easy numbers, like 1,213 to 1,220.",
+      "topLoader": "A thin bar at the top of your store while the next page loads."
     },
     "all": "All settings",
     "connectAi": "Connect AI",
-    "apiKeys": "API keys & webhooks"
+    "apiKeys": "API keys & webhooks",
+    "priceRounding": "Round prices",
+    "topLoader": "Top loader"
   },
   "storeSettings": {
     "save": "Save changes",
@@ -6859,7 +6860,7 @@
   },
   "appCenter": {
     "title": "Apps",
-    "description": "Every app and integration for this store, in one place: shipping, payments, ads tracking and tools for your product pages.",
+    "description": "Extra features for your store. Add only what you need.",
     "search": "Search apps and integrations",
     "tabs": {
       "all": "All",
@@ -8029,7 +8030,7 @@
       "description": "How your store looks on Google and when its link is shared. Empty fields use a good default.",
       "searchConsole": {
         "title": "Google Search Console",
-        "description": "Verify your store and submit its sitemap in Apps."
+        "description": "Verify your store and submit its sitemap in Tracking & pixels."
       }
     }
   },
@@ -9674,21 +9675,6 @@
       }
     }
   },
-  "offersPage": {
-    "title": "Offers",
-    "description": "All your offer tools in one place. Open one to set it up.",
-    "on": "On",
-    "off": "Off",
-    "open": "Open",
-    "items": {
-      "crossSell": "Offer another product at a discount, under the product and in the cart.",
-      "downsell": "A last offer for shoppers who leave checkout.",
-      "quantityOffers": "A lower price for buying more. Set it on each product's page.",
-      "bundles": "Several products at one price.",
-      "salesPopup": "Small notes about recent orders for your visitors.",
-      "freeShipping": "Free delivery over an amount, or a minimum order."
-    }
-  },
   "storeAnalytics": {
     "title": "Statistics",
     "description": "How many people visit {store}'s website.",
@@ -10155,11 +10141,6 @@
         "settings": "Open Settings and choose how it works.",
         "thisStore": "It works on {store} only."
       },
-      "feature": {
-        "included": "It comes with your store. Nothing to install.",
-        "where": "Find it in your dashboard: {where}.",
-        "open": "Open it from the Settings tab."
-      },
       "install": {
         "press": "Press Install.",
         "settings": "Open Settings and set it up.",
@@ -10195,144 +10176,6 @@
       "all": "All apps",
       "previous": "Previous",
       "next": "Next"
-    }
-  },
-  "featurePageApp": {
-    "title": "Where to find it",
-    "open": "Open",
-    "pages": {
-      "coupons": {
-        "where": "Marketing › Coupons",
-        "how": "Add a coupon, choose its discount, and turn on the pop-up or the cart display if you want."
-      },
-      "automatic_discounts": {
-        "where": "Marketing › Automatic discounts",
-        "how": "Pick this store, add a discount, and choose what it applies to."
-      },
-      "quantity_offers": {
-        "where": "Products › edit a product › Quantity offers",
-        "how": "Open a product, go to Quantity offers, and add a discount for each quantity."
-      },
-      "bundles": {
-        "where": "Products › edit a product › Product bundle",
-        "how": "Open the product you want as a bundle, turn on \"This product is a bundle\", add its products and how many of each, then save."
-      },
-      "email_campaigns": {
-        "where": "Marketing › Email campaigns",
-        "how": "Write your email, check the preview, and send it to your customers and subscribers."
-      },
-      "catalog_share": {
-        "where": "Marketing › Shareable catalog",
-        "how": "Choose the store and the products, then copy the link or open the print page."
-      },
-      "order_protection": {
-        "where": "Store settings › Order protection",
-        "how": "Add blocked numbers, set the order limits, edit the WhatsApp confirmation message, and choose whether to take orders from your countries only."
-      },
-      "missed_orders": {
-        "where": "Orders › Not completed",
-        "how": "Open the list and message each customer on WhatsApp or call them."
-      },
-      "store_app": {
-        "where": "Store settings › Store app",
-        "how": "Check the app name and icon, then share your store link: customers can install it from their phone's browser."
-      },
-      "languages": {
-        "where": "Store settings › Languages",
-        "how": "Choose the languages your store shows in and its main language, then save."
-      },
-      "shoppable_gallery": {
-        "where": "Online store › Edit store design › Sections › Gallery",
-        "how": "Add the Shoppable photo section, pick its photo and products, then publish your website."
-      },
-      "min_order": {
-        "where": "Store settings › Checkout & thank you › Minimum order",
-        "how": "Turn on the minimum, set the amount, then save. For free delivery above an amount, open the Shipping page."
-      },
-      "customers": {
-        "where": "Orders › Customers",
-        "how": "Open a customer to see their orders, add a note or tag, or block their number. Press Export to download the list."
-      },
-      "inventory": {
-        "where": "Products › Inventory",
-        "how": "Type the number of new units next to a product and press Add. Press History to see why stock changed."
-      },
-      "cod_deposit": {
-        "where": "Store settings › Payment methods › Deposit",
-        "how": "Turn on the deposit, choose a share or a fixed amount, the places and the order total, then save."
-      },
-      "reviews": {
-        "where": "Customers › Reviews & questions",
-        "how": "Answer your customers' questions and follow their reviews. To add a review you got elsewhere, open the product."
-      },
-      "tallaby_souq": {
-        "where": "Store settings › Tallaby Souq",
-        "how": "Check whether your store is listed, then turn off any product you don't want on Tallaby Souq."
-      },
-      "custom_domain": {
-        "where": "Store settings › Domain",
-        "how": "Type your domain, add the records shown at your domain company, then press Check now."
-      },
-      "customer_requirements": {
-        "where": "Products › edit a product › Customer requirements",
-        "how": "Open a product, go to Customer requirements, add a text, photo or list field, then save."
-      },
-      "newsletter_subscribers": {
-        "where": "Customers › Newsletter subscribers",
-        "how": "See who signed up, search the list, export it, or unsubscribe anyone who asks."
-      },
-      "forms": {
-        "where": "Online store › Forms",
-        "how": "Make a form or start from a ready-made one, press Add to page, then publish your website."
-      },
-      "blog": {
-        "where": "Online store › Blog",
-        "how": "Press New post, write the title and article, choose its visibility, then save."
-      },
-      "checkout_form": {
-        "where": "Store settings › Checkout & thank you",
-        "how": "Set each field to hidden, optional or required, put them in order, then save."
-      },
-      "store_seo": {
-        "where": "Store settings › SEO",
-        "how": "Write the title and description, upload the share image, check the preview, then save."
-      },
-      "free_shipping": {
-        "where": "Store settings › Delivery prices › Free delivery",
-        "how": "Turn on free delivery, enter the amount or choose every order, then save."
-      },
-      "delivery_rules": {
-        "where": "Store settings › Delivery prices › Price rules",
-        "how": "Press Add rule or use a ready rule, choose the condition and the change, then save."
-      },
-      "own_riders": {
-        "where": "Orders › Your own riders",
-        "how": "Choose Ship it yourself in Delivery prices, then add a rider and assign them orders."
-      },
-      "pre_order": {
-        "where": "Products › edit a product › Inventory & variants",
-        "how": "Open the product, turn on Pre-order, set when it arrives if you want, then save."
-      },
-      "digital_products": {
-        "where": "Products › Add new product",
-        "how": "Choose Digital in Basic information, add the files, complete the price and photo, then publish."
-      },
-      "staff": {
-        "where": "Store settings › Staff",
-        "how": "Type their email, pick a role, then press Add."
-      },
-      "phone_alerts": {
-        "where": "Store settings › Phone alerts",
-        "how": "Open the page on your phone, press Turn on alerts, then agree when the browser asks."
-      },
-      "store_visits": {
-        "where": "Insights › Store visits",
-        "how": "Open the page and choose the period."
-      },
-      "product_import": {
-        "where": "Products › Import / Export › Import Products",
-        "how": "Upload the file, check which column holds what, then press Add all products."
-      }
     }
   },
   "storePriceRounding": {
@@ -12439,6 +12282,83 @@
       "wrongCode": "Wrong code.",
       "tooManyTries": "Too many wrong tries. Send a new code.",
       "generic": "Something went wrong. Try again."
+    }
+  },
+  "marketingTools": {
+    "title": "Marketing tools",
+    "description": "Turn on the tools that help you sell more, and set each one up from here.",
+    "on": "On in your store",
+    "off": "Off",
+    "settings": "Settings",
+    "settingsOf": "Settings: {name}",
+    "open": "Open",
+    "openOf": "Open {name}",
+    "turnedOn": "{name} is on.",
+    "turnedOff": "{name} is off.",
+    "offNote": "{name} are off in your store, so customers don't see them. <link>Turn them on in Marketing tools</link>.",
+    "filter": {
+      "label": "Filter the tools",
+      "all": "All",
+      "on": "On",
+      "off": "Off"
+    },
+    "empty": {
+      "on": "No tools are on yet",
+      "off": "Every tool is on"
+    },
+    "errors": {
+      "readOnly": "This store can't be changed right now.",
+      "notFound": "We couldn't find this store or tool. Refresh the page.",
+      "rateLimited": "Too many changes. Wait a few minutes and try again.",
+      "generic": "Something went wrong. Try again."
+    },
+    "tools": {
+      "crossSell": {
+        "name": "Cross-selling",
+        "description": "Offer another product at a discount, under the product and in the cart."
+      },
+      "downsell": {
+        "name": "Downsell",
+        "description": "A last offer for shoppers who leave checkout."
+      },
+      "bundles": {
+        "name": "Product bundles",
+        "description": "Several products at one price.",
+        "state": "Set on each product"
+      },
+      "quantityOffers": {
+        "name": "Quantity offers",
+        "description": "A lower price for buying more. Set it on each product's page."
+      },
+      "automaticDiscounts": {
+        "name": "Automatic discounts",
+        "description": "A discount on all or part of your store, with no code."
+      },
+      "freeDelivery": {
+        "name": "Free delivery",
+        "description": "Free delivery on orders over an amount you set."
+      },
+      "salesPopup": {
+        "name": "Sales pop-up",
+        "description": "Small notes about recent orders for your visitors."
+      },
+      "countdownBar": {
+        "name": "Countdown bar",
+        "description": "A bar at the top of your store that counts down to the end of an offer."
+      },
+      "trustBadges": {
+        "name": "Trust badges",
+        "description": "Payment, delivery and returns icons under the buy button."
+      },
+      "sizeChart": {
+        "name": "Size chart",
+        "description": "Helps shoppers pick their size."
+      },
+      "qrCodes": {
+        "name": "QR codes",
+        "description": "A code you print that opens your store or one product.",
+        "state": "Always available"
+      }
     }
   }
 }

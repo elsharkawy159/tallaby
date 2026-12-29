@@ -4,6 +4,7 @@ import { getApp } from "@workspace/apps";
 import { isAccessError, resolveStaffStore } from "@/lib/auth/require-seller.server";
 import { requireProductStore, type ProductStoreContext } from "@/lib/products/product-store.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { revalidateAppHome } from "./app-home.server";
 import type { StoreAppsResult } from "./apps.dto";
 
 /** Shared by the Apps server actions (PLAN.md §9, P7-02 … P7-07). */
@@ -29,7 +30,8 @@ export function appsAccessError(error: unknown): StoreAppsResult<never> | null {
 /**
  * Invalidates that store's integrations tag only (plus its size-chart tag when
  * the Size chart app changed: product pages read both) and refreshes the App
- * Center list and, when `appKey` names an app, that app's pages (F-93).
+ * Center list and, when `appKey` names an app, that app's pages (F-93)
+ * and, for a built-in feature, its own page (F-193).
  */
 export async function afterAppChange(sellerId: string, storeId: string, appKey?: string): Promise<void> {
   await applyInvalidation(invalidateStoreIntegrations(sellerId, storeId), { from: "dashboard", mode: "action" });
@@ -39,5 +41,6 @@ export async function afterAppChange(sellerId: string, storeId: string, appKey?:
   if (app) {
     revalidateDashboardPath(`/stores/${storeId}/apps/${app.slug}`);
     revalidateDashboardPath(`/stores/${storeId}/apps/${app.slug}/settings`);
+    revalidateAppHome(storeId, app.id);
   }
 }

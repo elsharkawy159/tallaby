@@ -66,11 +66,9 @@ async function AppHeader({ params }: { params: AppParams }) {
   if (staff && !staffMayUseApp(manifest)) notFound();
   const current = appState(getStoreApp(manifest.id)!, state);
   const developer = localize(APP_DEVELOPERS[manifest.developer].name, locale);
-  // F-145f: the dashboard section the app lives in, e.g. Marketing › Offers.
+  // F-145f: the settings page the app is also set up from, e.g. Store settings › Payment methods.
   const section = appSection(manifest, store.id);
-  const sectionLabel = section
-    ? `${tNav(section.section)} › ${section.page === "offers" ? tNav("offers") : tSettings(section.page)}`
-    : null;
+  const sectionLabel = section ? `${tNav("settingsGroup")} › ${tSettings(section.page)}` : null;
 
   return (
     <>

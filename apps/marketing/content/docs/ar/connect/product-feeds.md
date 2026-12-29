@@ -3,7 +3,7 @@ title: كتالوج المنتجات
 description: رابط واحد بكل منتجاتك لكتالوجات ميتا وGoogle Merchant Center وتيك توك، وخطوات كل منصة، وما في الملف.
 order: 5
 group: بياناتك
-updated: 2026-12-16
+updated: 2026-12-29
 sources:
   - apps/ecommerce/app/api/feeds/[file]/route.ts
   - apps/ecommerce/lib/product-feed/product-feed.lib.ts
@@ -15,7 +15,7 @@ sources:
 
 ## أين تجد الرابط
 
-افتح **التطبيقات › كتالوج الإعلانات (Product feed)** وانسخ **رابط الكتالوج**. شكله هكذا، وضع عنوان متجرك مكان `YOUR-STORE`:
+افتح **التسويق › التتبع والبيكسل**، واختر **كتالوج الإعلانات (Product feed)** وانسخ **رابط الكتالوج**. شكله هكذا، وضع عنوان متجرك مكان `YOUR-STORE`:
 
 ```text
 https://YOUR-STORE/api/feeds/products.xml

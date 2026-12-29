@@ -3,7 +3,7 @@ title: عروض الكمية
 description: اخفض سعر المنتج عندما يشتري العميل كمية أكبر، مثل قطعتين بخصم 10% و3 قطع بخصم 20%.
 order: 40
 group: العروض والخصومات
-updated: 2026-12-03
+updated: 2026-12-29
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/[productId]/edit/quantity-offers.client.tsx
   - packages/lib/src/orders/quantity-offers.lib.ts
@@ -41,6 +41,8 @@ sources:
 - إذا كان على المنتج خصم تلقائي أيضًا، يحصل العميل على [الأكبر فقط](/marketing/offers-and-coupons).
 
 أوقف أي شريحة من الزر بجانبها، أو احذفها، ثم احفظ.
+
+لإيقاف كل عروض الكمية في متجرك مرة واحدة، أوقف **عروض الكمية** من **التسويق › أدوات التسويق**. تبقى عروضك محفوظة.
 
 ## متى تستخدم غيرها؟
 

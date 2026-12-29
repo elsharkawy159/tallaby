@@ -3,17 +3,17 @@ title: QR codes
 description: Make a QR code that opens your store, a page or a product, and download it as an image to print on packaging or in your shop.
 order: 50
 group: Store website
-updated: 2026-12-13
+updated: 2026-12-29
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/qr-codes/qr-codes.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/qr-codes/qr-codes.data.tsx
 ---
 
-The QR codes app in Tallaby makes a code that opens your store, one of its pages or a product when a customer scans it with their phone's camera. There's nothing to install.
+The QR codes tool in Tallaby makes a code that opens your store, one of its pages or a product when a customer scans it with their phone's camera. There's nothing to install.
 
 ## Make a code
 
-1. Open **Apps › QR codes**, then **Open settings**.
+1. Open **Marketing › Marketing tools**, then **Open** on **QR codes**.
 2. Under **QR destination**, choose **Store homepage**, **Store page** or **Product**.
 3. Choose the page or the product.
 4. Check the **Link opened by the code**.
@@ -45,4 +45,4 @@ The QR codes app in Tallaby makes a code that opens your store, one of its pages
 
 - [Shareable catalog](/marketing/shareable-catalog)
 - [Website pages](/content/pages)
-- [All apps](/apps/overview)
+- [All marketing tools](/marketing/offers-and-coupons)

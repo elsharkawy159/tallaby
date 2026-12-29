@@ -3,10 +3,10 @@ title: التتبع والبكسل
 description: اربط ميتا وتيك توك وسناب شات وGoogle Analytics وGoogle Tag Manager بمتجرك، واعرف الأحداث التي تصل إلى كل منها.
 order: 7
 group: بياناتك
-updated: 2026-12-16
+updated: 2026-12-29
 sources:
-  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/tracking/page.tsx
-  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/tracking/pixels/pixels.client.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/marketing/tracking/page.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/marketing/tracking/pixels.client.tsx
   - packages/lib/src/integrations/registry.ts
   - packages/lib/src/integrations/validate.ts
   - packages/lib/src/integrations/meta-tracking.lib.ts
@@ -19,11 +19,11 @@ sources:
 
 ## الربط
 
-1. افتح **إعدادات المتجر › التتبع والبيكسل**.
+1. افتح **التسويق › التتبع والبيكسل**.
 2. لفيسبوك أو تيك توك أو سناب شات الصق المعرّف تحت المنصة واضغط **إضافة**. يمكنك إضافة حتى 10 بيكسلات لكل منصة.
-3. لتحليلات جوجل أو Google Tag Manager أو Meta Conversions API افتحها من قائمة **أدوات التتبع** في الصفحة نفسها والصق المعرّف.
+3. لتحليلات جوجل أو Google Tag Manager أو Meta Conversions API افتحها من قائمة **أدوات تتبع أخرى** في الصفحة نفسها والصق المعرّف.
 
-تجد كل أداة أيضًا في **التطبيقات**. يبدأ التتبع بعد نشر متجرك.
+يبدأ التتبع بعد نشر متجرك.
 
 | الأداة | ما تلصقه | أين تجده |
 | --- | --- | --- |
@@ -48,19 +48,19 @@ sources:
 
 ## المزيد مع ميتا
 
-- **اختر الأحداث.** في تطبيق Meta Pixel شغّل كل حدث أو أوقفه. ويبدأ `Lead` متوقفًا، وهو لمن كتب عنوانه ولم يطلب.
+- **اختر الأحداث.** اضغط **اختيار الأحداث وتأكيد النطاق** تحت بيكسل فيسبوك، ثم شغّل كل حدث أو أوقفه. ويبدأ `Lead` متوقفًا، وهو لمن كتب عنوانه ولم يطلب.
 - **Meta Conversions API** يرسل الشراء من خوادمنا أيضًا، فيصل حتى إذا حجب المتصفح البكسل. وتحسبهما ميتا مرة واحدة. إذا أضفت أكثر من بيكسل فيصل إلى **الأساسي** فقط.
 - **إرسال الشراء عند التوصيل.** مع ربط Conversions API لا تُحسب الطلبات المرفوضة والملغاة مبيعات.
 - **توثيق النطاق.** الصق العلامة التي تعطيك إياها ميتا. يحتاج ذلك إلى نطاق خاص بك، وليس عنوان `mytallaby.com`.
 
 ## Google Tag Manager
 
-استخدمه إذا احتجت إلى وسم ليس في صفحة التطبيقات. يضع المتجر أحداث Google المذكورة أعلاه في طبقة البيانات (data layer)، ومعها كائن `ecommerce` فيه `items` و`value` و`currency`، و`transaction_id` مع الشراء.
+استخدمه إذا احتجت إلى وسم ليس في هذه الصفحة. يضع المتجر أحداث Google المذكورة أعلاه في طبقة البيانات (data layer)، ومعها كائن `ecommerce` فيه `items` و`value` و`currency`، و`transaction_id` مع الشراء.
 
 > [!WARNING]
 > يشغّل Tag Manager كل ما تضيفه إلى الحاوية. أنت مسؤول عن هذه الوسوم وعن أي موافقة يحتاجها زوار متجرك.
 
-اختر طريقة واحدة مع Google Analytics. إذا ربطت تطبيقه هنا ووضعت وسمه في الحاوية أيضًا حُسب كل حدث مرتين.
+اختر طريقة واحدة مع Google Analytics. إذا ربطته هنا ووضعت وسمه في الحاوية أيضًا حُسب كل حدث مرتين.
 
 ## الخصوصية
 

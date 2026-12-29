@@ -3,18 +3,18 @@ title: Size chart
 description: Add a “Find my size” button to product pages, so shoppers enter their measurements and see the right size before they order.
 order: 20
 group: Store website
-updated: 2026-12-13
+updated: 2026-12-29
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/size-chart/size-chart.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/size-chart/size-chart-editor.client.tsx
   - packages/lib/src/size-charts/size-chart.lib.ts
 ---
 
-The Size chart app in Tallaby adds a “Find my size” button to the product page. Shoppers enter their height and weight, or their foot length, and see the size closest to them.
+The size chart in Tallaby adds a “Find my size” button to the product page. Shoppers enter their height and weight, or their foot length, and see the size closest to them.
 
 ## Add a chart
 
-1. Open **Apps › Size chart** and press **Install**, then **Open settings**.
+1. Open **Marketing › Marketing tools**, turn on **Size chart**, then press **Settings**.
 2. Press **New size chart**.
 3. Choose a ready-made chart: T-shirts & tops, pants & jeans, shoes or dresses. Or start from a **Blank chart**.
 4. Change the numbers to fit your products. Each size has a from and a to for every measurement.
@@ -41,10 +41,10 @@ The button shows only on products a chart is applied to.
 
 ## Limits
 
-Up to 20 charts in a store, and 30 sizes and 8 measurements in a chart. If you turn the app off, the button disappears and your charts stay saved.
+Up to 20 charts in a store, and 30 sizes and 8 measurements in a chart. If you turn it off, the button disappears and your charts stay saved.
 
 ## What next
 
 - [Product options and sizes](/products/options)
 - [Product categories](/products/categories)
-- [All apps](/apps/overview)
+- [All marketing tools](/marketing/offers-and-coupons)

@@ -448,6 +448,54 @@ describe.skipIf(!TEST_DATABASE_URL)("store offers at checkout (integration)", { 
     });
   });
 
+  describe("Marketing tools switches (F-193)", () => {
+    async function setSwitches(offerSwitches: Record<string, boolean>) {
+      const { db, sql } = await load();
+      await db.execute(sql`UPDATE stores SET settings = coalesce(settings, '{}'::jsonb) || jsonb_build_object('offerSwitches', ${JSON.stringify(offerSwitches)}::jsonb) WHERE id = ${storeId}`);
+    }
+    async function addRule(extra: Record<string, unknown>) {
+      const { db, storeDiscountRules } = await load();
+      const [row] = await db
+        .insert(storeDiscountRules)
+        .values({ sellerId, storeId, name: "Sale", startsAt: new Date(Date.now() - 3_600_000).toISOString(), ...extra } as never)
+        .returning({ id: storeDiscountRules.id });
+      return row!.id;
+    }
+
+    afterEach(async () => {
+      const { db, sql } = await load();
+      await db.execute(sql`UPDATE stores SET settings = settings - 'offerSwitches' WHERE id = ${storeId}`);
+      await db.execute(sql`DELETE FROM store_discount_rules WHERE store_id = ${storeId}`);
+    });
+
+    it("takes nothing off for a tool that is off, and leaves the other one on", async () => {
+      const productId = await addProduct("switch", 100);
+      await addTier(productId, 2, "10.00");
+      await addRule({ ruleType: "percent_off", discountPercent: "5.00" });
+      const off = async () => Number((await place([{ productId, price: "100.00", quantity: 2 }])).line(productId).discountAmount);
+      expect(await off()).toBe(20);
+      await setSwitches({ quantityOffers: false });
+      expect(await off()).toBe(10);
+      await setSwitches({ quantityOffers: false, automaticDiscounts: false });
+      expect(await off()).toBe(0);
+      await setSwitches({ automaticDiscounts: false });
+      expect(await off()).toBe(20);
+    });
+
+    it("drops a free gift from the order while automatic discounts are off", async () => {
+      const productId = await addProduct("switch-paid", 400);
+      const giftId = await addProduct("switch-gift", 90);
+      const giftRuleId = await addRule({ ruleType: "free_gift", minSubtotal: "300.00", giftProductIds: [giftId] });
+      await setSwitches({ automaticDiscounts: false });
+      const placed = await place([
+        { productId, price: "400.00", quantity: 1 },
+        { productId: giftId, price: "0.00", quantity: 1, giftRuleId },
+      ]);
+      expect(placed.items.map((item) => item.productId)).toEqual([productId]);
+      expect(Number(placed.line(productId).total)).toBe(400);
+    });
+  });
+
   describe("free gifts", () => {
     async function addGiftRule(giftProductIds: string[], minSubtotal = "300.00") {
       const { db, storeDiscountRules } = await load();

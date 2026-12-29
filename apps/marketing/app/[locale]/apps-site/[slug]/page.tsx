@@ -3,7 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { BookOpen, Check } from "lucide-react";
-import { localize } from "@workspace/apps";
+import { isBuiltInApp, localize } from "@workspace/apps";
 import { DOCS_LINKS, docsUrl } from "@workspace/lib/docs/docs-links";
 import { cn } from "@workspace/ui/lib/utils";
 import { AppLogo } from "@/components/apps-site/app-logo";
@@ -63,8 +63,9 @@ export default async function AppPage({ params }: Props) {
   const name = localize(app.name, locale);
   const vendor = localize(app.vendor, locale);
   const category = { name: t(`categories.${app.category}.name`), path: categoryPath(app.category) };
-  // The way in, as the manifest says; an app that isn't open has none, or can be asked for.
-  const mode = listed.availability === "open" ? app.installMode : listed.availability;
+  // The way in: a part of the dashboard comes with every store (F-193), an add-on goes in as its manifest
+  // says; an app that isn't open has none, or can be asked for.
+  const mode = listed.availability !== "open" ? listed.availability : isBuiltInApp(app) ? "builtin" : app.installMode;
   const guide = listed.availability === "open" ? DOCS_LINKS[`app:${app.id}`] : undefined;
 
   const action = (className?: string) =>

@@ -3,7 +3,7 @@ title: Google Search Console
 description: Verify your store in Google Search Console and submit its sitemap, so Google finds your pages and products faster.
 order: 120
 group: Tracking
-updated: 2026-12-16
+updated: 2026-12-29
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/search-console.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/search-console.lib.ts
@@ -16,7 +16,7 @@ To connect your Tallaby store to Google Search Console, you paste a verification
 
 You need one [wallet top-up](/payments/wallet) first. Until then, the page asks you to top up.
 
-1. Open **Store settings › Tracking & pixels**, choose **Google Search Console**, and copy the **Store address**.
+1. Open **Marketing › Tracking & pixels**, choose **Google Search Console**, and copy the **Store address**.
 2. Press **Open Search Console** and sign in with a Google account.
 3. Add a **URL prefix** property and paste your store's address.
 4. Choose the **HTML tag** method, and copy the tag.

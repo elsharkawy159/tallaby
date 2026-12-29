@@ -39,6 +39,7 @@ export const STORE_SECTIONS = [
   // Old Insights addresses, redirect pages (F-191).
   "insights",
   "marketing",
+  // Old address, a redirect page (F-193).
   "offers",
   "orders",
   "products",
@@ -69,6 +70,7 @@ export const STORE_SETTINGS_PAGES = [
   "notifications",
   "payments",
   "policies",
+  "price-rounding",
   "protection",
   "sales-popup",
   "seo",
@@ -76,6 +78,8 @@ export const STORE_SETTINGS_PAGES = [
   "souq",
   // Owner only: the store's staff (F-09c).
   "staff",
+  "top-loader",
+  // Old address, a redirect page (F-193).
   "tracking",
   "trash",
 ] as const;

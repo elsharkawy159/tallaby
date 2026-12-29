@@ -28,9 +28,11 @@ export type InstallOffer = "install" | "top_up" | "connect" | "open" | "added" |
 /** From the App Center's own main button (`appPrimaryAction`), so the pop-up and the app's page never disagree. */
 export function installOffer(
   action: "settings" | "install" | "top_up" | "remove" | "request" | "requested" | "none",
-  app: { installMode: "toggle" | "connect" | "request" | "builtin"; connected: boolean },
+  app: { installMode: "toggle" | "connect" | "request" | "builtin"; builtIn?: boolean; connected: boolean },
 ): InstallOffer {
   if (action === "none") return "unavailable";
+  // Part of the dashboard, not an add-on (F-193): nothing to install.
+  if (app.builtIn) return "open";
   if (action === "remove") return "added";
   if (action !== "settings") return action;
   if (app.installMode === "builtin") return "open";

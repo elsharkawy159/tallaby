@@ -12,7 +12,7 @@ sources:
   - ROADMAP.md
 ---
 
-You can connect a Tallaby store to AI assistants, ad platforms, Google tools and spreadsheets. Most connections are in **Apps** in the dashboard, AI assistants and the API are in **Store settings**, and each one belongs to one store.
+You can connect a Tallaby store to AI assistants, ad platforms, Google tools and spreadsheets. Ad platforms and Google Analytics are in **Marketing › Tracking & pixels**, Google Sheets is in **Apps**, AI assistants and the API are in **Store settings**, and each one belongs to one store.
 
 ## What you can connect now
 

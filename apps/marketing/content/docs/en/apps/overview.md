@@ -2,7 +2,7 @@
 title: Install and manage apps
 description: Find an app for your store, install or connect it, see what it costs before you turn it on, remove it, and find each app's guide.
 order: 10
-updated: 2026-12-26
+updated: 2026-12-29
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/app-center.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/[slug]/app-actions.client.tsx
@@ -12,12 +12,12 @@ sources:
   - packages/lib/src/billing/app-billing.server.ts
 ---
 
-**Apps** in Tallaby holds everything you can add to your store: shipping, payments, ad tracking and marketing tools. Each app works only in the store you chose it for.
+**Apps** in Tallaby holds extra features you can add to your store, such as order messages, a WhatsApp button and Google Sheets. Each app works only in the store you chose it for.
 
 ## Install an app
 
 1. Open **Apps** from the side menu.
-2. Search by name, or choose a category such as **Shipping** or **Payments**.
+2. Search by name, or choose a category.
 3. Open the app and read **What it does** and its **Price**.
 4. Press its button, then **Open settings** if it has any.
 
@@ -26,7 +26,7 @@ You can also start from [apps.tallaby.com](https://apps.tallaby.com/en): open an
 | What you see | What it means |
 | --- | --- |
 | **Install** | It works once it's installed |
-| **Connect** | It needs your account with another company, such as Bosta or Paymob |
+| **Connect** | It needs your account with another company, such as Google |
 | **Open settings** | Your store already has it |
 | **Request it** or **Coming soon** | It isn't available yet. Press **Request it** to tell us you want it |
 
@@ -52,9 +52,17 @@ Open the app's page and press **Remove**, or disconnect it in its settings.
 
 If your wallet can't pay for a renewal, you get a message in the dashboard and have 3 days to top up before the app stops.
 
-## Where is each app's guide?
+## Where are the other tools?
 
-| App | Guide |
+These come with every store, so they aren't in **Apps**:
+
+- **Marketing › Marketing tools:** offers, discounts, pop-ups, the size chart and QR codes.
+- **Marketing › Tracking & pixels:** pixels, Google Analytics, Search Console and product feeds.
+- **Store settings:** payment methods, delivery, round prices, Connect AI and API keys.
+
+## Where is each guide?
+
+| Tool | Guide |
 | --- | --- |
 | Order messages to customers | [WhatsApp](/apps/whatsapp-order-notifications) and [email](/apps/order-notifications) |
 | Payment gateways and Tallaby Pay | [Payment methods](/payments/payment-methods) |

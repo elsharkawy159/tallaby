@@ -5,11 +5,10 @@ import type { AppManifest } from "@workspace/apps";
  * page should tell the seller everything in a glance). Pure: the keys map to
  * `appDetail.start.<kind>.<step>` strings in both locales.
  */
-export type AppStartKind = "builtin" | "feature" | "install" | "installPaid" | "installUsage" | "connect" | "request" | "soon";
+export type AppStartKind = "builtin" | "install" | "installPaid" | "installUsage" | "connect" | "request" | "soon";
 
 export const APP_START_STEPS: Record<AppStartKind, readonly string[]> = {
   builtin: ["included", "settings", "thisStore"],
-  feature: ["included", "where", "open"],
   install: ["press", "settings", "remove"],
   installPaid: ["pressPaid", "settings", "remove"],
   // Charged as it is used (F-158): installing costs nothing.
@@ -20,12 +19,11 @@ export const APP_START_STEPS: Record<AppStartKind, readonly string[]> = {
 };
 
 export function appStartKind(
-  manifest: Pick<AppManifest, "installMode" | "settingsRoute" | "pricing" | "orderStatusPiastres">,
+  manifest: Pick<AppManifest, "installMode" | "pricing" | "orderStatusPiastres">,
   state: { available: boolean; requestable: boolean; installed?: boolean },
 ): AppStartKind {
   if (state.requestable || manifest.installMode === "request") return "request";
   if (!state.available) return "soon";
-  if (manifest.settingsRoute === "feature_page") return "feature";
   // The order message apps are installed on every store (F-127).
   if (manifest.installMode === "builtin" || (manifest.orderStatusPiastres && state.installed)) return "builtin";
   if (manifest.installMode === "connect") return "connect";

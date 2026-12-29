@@ -29,10 +29,10 @@ The top part is about your store:
 | **Orders** | All orders, not completed, pending carts, delivery tracking and your own riders |
 | **Products** | All products, categories, brands and inventory |
 | **Customers** | Customers, reviews and questions, and newsletter subscribers |
-| **Marketing** | Coupons, automatic discounts, offers, email campaigns and **Sales apps** (the App Center's marketing apps) |
+| **Marketing** | **Marketing tools** (offers, discounts and pop-ups), coupons, email campaigns, and tracking and pixels |
 | **Reports** | Overview, statistics and, if you use Tallaby Pay, its earnings |
 | **Online store** | Your website: design, themes, brand and style, header and footer, blog, forms and media |
-| **Apps** | Apps you can add to your store |
+| **Apps** | Extra features you can add to your store |
 | **Store settings** | Your plan, payments, checkout, delivery prices, domain and the rest of your store's settings. **Delete account** is in the store list at the top of the side menu |
 
 Under it is your account: **Wallet** with its balance (and the days left in your free trial), **Earn with Tallaby**, **Help & Support** and **Suggest a feature**.

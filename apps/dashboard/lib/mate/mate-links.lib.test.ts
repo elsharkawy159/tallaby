@@ -36,11 +36,11 @@ describe("pageHrefForDocsPath", () => {
     expect(pageHrefForDocsPath("/connect/tracking", { currentRoute: "/stores/[storeId]/tracking/google-analytics", storeId: STORE })).toBe(
       `/stores/${STORE}/tracking/google-analytics`,
     );
-    expect(pageHrefForDocsPath("/connect/tracking", { currentRoute: "/", storeId: STORE })).toBe(`/stores/${STORE}/settings/tracking`);
+    expect(pageHrefForDocsPath("/connect/tracking", { currentRoute: "/", storeId: STORE })).toBe(`/stores/${STORE}/marketing/tracking`);
   });
 
   it("never uses app: keys or #section keys, and knows nothing of unknown guides", () => {
-    expect(pageHrefForDocsPath("/apps/size-chart", { currentRoute: "/", storeId: STORE })).toBeNull();
+    expect(pageHrefForDocsPath("/apps/whatsapp-button", { currentRoute: "/", storeId: STORE })).toBeNull();
     expect(pageHrefForDocsPath("/marketing/free-shipping-and-minimum-order", { currentRoute: "/", storeId: STORE })).toBeNull();
     expect(pageHrefForDocsPath("/nope/nope", { currentRoute: "/", storeId: STORE })).toBeNull();
   });
@@ -49,12 +49,12 @@ describe("pageHrefForDocsPath", () => {
 describe("buildMateLinks", () => {
   it("builds a page link and a guide link in the seller's language", () => {
     const titleFor = (path: string) => (path === "/marketing/coupons" ? "الكوبونات" : null);
-    const links = buildMateLinks({ docPaths: ["/marketing/coupons", "/apps/size-chart"], locale: "ar", pagePath: `/ar/stores/${STORE}`, storeId: STORE, titleFor });
+    const links = buildMateLinks({ docPaths: ["/marketing/coupons", "/apps/whatsapp-button"], locale: "ar", pagePath: `/ar/stores/${STORE}`, storeId: STORE, titleFor });
     expect(links).toHaveLength(3);
     expect(links[0]).toEqual({ kind: "page", href: `/stores/${STORE}/coupons`, docsPath: "/marketing/coupons" });
     expect(links[1]).toMatchObject({ kind: "docs", title: "الكوبونات" });
     expect(links[1]!.href).toMatch(/^https?:\/\/docs\.[^/]+\/ar\/marketing\/coupons$/);
-    expect(links[2]!.href).toMatch(/\/ar\/apps\/size-chart$/);
+    expect(links[2]!.href).toMatch(/\/ar\/apps\/whatsapp-button$/);
     // No title found: the link has none, and the panel falls back.
     expect(links[2]).not.toHaveProperty("title");
     const en = buildMateLinks({ docPaths: ["/marketing/coupons"], locale: "en", pagePath: "/en", storeId: null, titleFor: () => "  Coupons " });

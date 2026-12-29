@@ -1,7 +1,7 @@
 # Seller dashboard upgrade: design and phases
 
 Owner request, 2026-12-29. Roadmap ids F-190 to F-201.
-Status: **approved by the owner 2026-12-29, with all four recommendations in §6. Phases 0, 1 and 2 are built, not deployed; Phase 2 waits for the owner's review.**
+Status: **approved by the owner 2026-12-29, with all four recommendations in §6. Phases 0 to 3 are built, not deployed; Phase 3 waits for the owner's review.**
 
 ## 1. Goal
 
@@ -125,6 +125,8 @@ Built 2026-12-29. No migration: `stores.deleted_at` was already there. A deleted
 - **App Center** keeps payments, delivery companies, Google Sheets, Shopify import, WhatsApp, customer notifications, the WhatsApp button, Remove branding and "coming soon". That is about 20 cards instead of 73. Everything removed has a home in the dashboard first.
 - Each tool keeps its saved on/off state, so nothing switches off on a live store.
 - Public pages on apps.tallaby.com stay, marked "Built in", so Google links don't break.
+
+Built 2026-12-29. No migration: quantity offers and automatic discounts got a store switch in `stores.settings.offerSwitches`, on unless turned off. Bundles and QR codes have no switch, and free delivery follows its amount. Payment and delivery companies stay out of the App Center (owner, 2026-12-02), so it lists eight add-ons. Round prices and Top loader moved to Store settings.
 
 ### Phase 4 · Checkout and thank-you (F-194)
 *Touches checkout. Migration: delivery method on orders.*

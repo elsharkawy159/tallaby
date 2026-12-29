@@ -3,7 +3,7 @@ title: Countdown bar
 description: Add a bar at the top of your Tallaby store with your offer's message and the time left until it ends.
 order: 34
 group: Store website
-updated: 2026-12-26
+updated: 2026-12-29
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/countdown-bar/countdown-bar.client.tsx
   - packages/lib/src/stores/countdown-bar.lib.ts
@@ -13,7 +13,7 @@ The countdown bar in Tallaby shows your offer's message and the time left until 
 
 ## Add the bar
 
-1. Open **Apps › Countdown bar** and press **Install**, then **Open settings**.
+1. Open **Marketing › Marketing tools**, turn on **Countdown bar**, then press **Settings**.
 2. Write the message in Arabic and English, such as “Sale ends in”.
 3. Under **Offer ends**, choose the day and time.
 4. If you want, add a **Page the bar opens**, such as `/products`.
@@ -34,6 +34,5 @@ Above the header on your store's pages. It doesn't show at checkout, or on order
 
 ## What next
 
-- [Which offer should you use?](/marketing/offers-and-coupons)
 - [Trust badges](/apps/trust-badges)
-- [All apps](/apps/overview)
+- [All marketing tools](/marketing/offers-and-coupons)

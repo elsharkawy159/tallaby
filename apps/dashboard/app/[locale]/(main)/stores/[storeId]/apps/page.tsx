@@ -14,8 +14,7 @@ import { staffMayUseApp } from "./app-staff.lib";
 export const instant = true;
 
 /**
- * Store › App Center (ROADMAP.md F-93): every app and integration from the
- * registry, with this store's install state. Per store (rule 5): the state
+ * Store › App Center (ROADMAP.md F-93): the add-ons of the registry (F-193), with this store's install state. Per store (rule 5): the state
  * comes from this store's rows only and is never cached (rule 8).
  */
 export default function StoreAppCenterPage({ params, searchParams }: Props) {

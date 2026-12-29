@@ -1,9 +1,9 @@
 import type { LucideIcon } from "lucide-react";
 import type { StaffPermission } from "@workspace/lib/staff";
 import {
-  Activity,
   Bell,
   Bot,
+  Calculator,
   ClipboardCheck,
   CreditCard,
   FileCheck,
@@ -12,6 +12,7 @@ import {
   Headphones,
   KeyRound,
   Languages,
+  LoaderCircle,
   SearchCheck,
   Share2,
   ShieldCheck,
@@ -39,7 +40,8 @@ export type StoreSettingsMenuKey =
   | "domain"
   | "seo"
   | "social"
-  | "tracking"
+  | "priceRounding"
+  | "topLoader"
   | "storeApp"
   | "phoneAlerts"
   | "connectAi"
@@ -91,6 +93,7 @@ export const STORE_SETTINGS_MENU: StoreSettingsMenuGroup[] = [
     items: [
       { key: "payments", path: "/payments", icon: CreditCard },
       { key: "checkout", path: "/checkout", icon: ClipboardCheck, staff: "store.settings" },
+      { key: "priceRounding", path: "/price-rounding", icon: Calculator, staff: "integrations.manage" },
       { key: "delivery", path: "/delivery", icon: Truck, staff: "store.settings" },
       { key: "protection", path: "/protection", icon: ShieldCheck, staff: "store.settings" },
       // Tallaby Souq: the per-product listing switch (F-118f).
@@ -103,7 +106,8 @@ export const STORE_SETTINGS_MENU: StoreSettingsMenuGroup[] = [
       { key: "domain", path: "/domain", icon: Globe },
       { key: "seo", path: "/seo", icon: SearchCheck, staff: "store.settings" },
       { key: "social", path: "/social", icon: Share2, staff: "store.settings" },
-      { key: "tracking", path: "/tracking", icon: Activity, staff: "integrations.manage" },
+      // An app until F-193, like Round prices.
+      { key: "topLoader", path: "/top-loader", icon: LoaderCircle, staff: "integrations.manage" },
       { key: "storeApp", path: "/app", icon: Smartphone, staff: "store.settings" },
     ],
   },

@@ -168,19 +168,17 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
     kind: "group",
     key: "marketing",
     icon: Megaphone,
-    // Staff tags (F-09d): marketing.manage (manager); the App Center is integrations.manage.
+    // Staff tags (F-09d): marketing.manage (manager); tracking is integrations.manage, like the App Center.
     items: [
+      // Cross-sell, downsell, bundles, discounts, pop-ups and the rest, each with its switch (F-193).
+      { key: "marketingTools", href: "/stores/[storeId]/marketing/tools", status: "live", staff: "marketing.manage" },
       { key: "coupons", href: "/stores/[storeId]/coupons", status: "live", staff: "marketing.manage" },
-      // Store-wide discounts with no code (F-13a).
-      { key: "automaticDiscounts", href: "/stores/[storeId]/marketing/discounts", status: "live", staff: "marketing.manage" },
-      // Cross-sell, downsell, quantity offers, bundles, sales pop-up and free shipping on one page (F-145f).
-      { key: "offers", href: "/stores/[storeId]/offers", status: "live", staff: "marketing.manage" },
       // Store email campaigns + win-back (F-16a, F-16e). Buying email credits stays owner only.
       { key: "emailCampaigns", href: "/stores/[storeId]/marketing/emails", status: "live", staff: "marketing.manage" },
       // Hidden: hardly anyone used it (owner, 2026-12-29, F-190). The page still opens from old links, and Products › Share catalog stays.
       // { key: "catalogShare", href: "/stores/[storeId]/marketing/catalog", status: "live", staff: "marketing.manage" },
-      // The App Center's marketing apps (offers, pop-ups, coupons): its `#sales` section (owner, 2026-12-13).
-      { key: "salesApps", href: "/stores/[storeId]/apps#sales", status: "live", staff: "integrations.manage" },
+      // Pixels, Google Analytics, Search Console and product feeds (F-193; Store settings until then).
+      { key: "tracking", href: "/stores/[storeId]/marketing/tracking", status: "live", staff: "integrations.manage" },
     ],
   },
   // Reports (F-191; was Insights, F-145). Products, Sales channels and Expenses join when their pages are ready.

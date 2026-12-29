@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { CreditCard, PackagePlus, ShoppingCart, TrendingUp } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { LEAD_RETENTION_DAYS } from "@workspace/lib/checkout-leads";
-import { appPaths, getApp } from "@workspace/apps";
+import { getApp } from "@workspace/apps";
 import { StatItem, StatStrip } from "@/components/seller-ui";
 import { cairoToday } from "@/lib/analytics/cairo-days.lib";
 import { formatNumber } from "@/lib/i18n/format";
@@ -10,6 +10,7 @@ import { getHomeChannelStores, getHomeTrafficFor, getStoreActivity, getStoreFunn
 import { homeAccountHref } from "./home-links.server";
 import { homeRangeBounds, type HomeChannel, type HomeRange } from "./home.shared";
 import { firstKeptDay, share } from "./home-trends.lib";
+import { appHomeHref } from "@/app/[locale]/(main)/stores/[storeId]/apps/app-home.lib";
 
 type Props = { range: HomeRange; channel: HomeChannel };
 
@@ -63,7 +64,7 @@ export async function StoreActivityData({ range, channel = "all" }: { range: Hom
         </Suspense>
       )}
       <StatItem
-        href={analyticsStoreId && crossSellApp ? appPaths.settings(analyticsStoreId, crossSellApp) : undefined}
+        href={analyticsStoreId && crossSellApp ? (appHomeHref(analyticsStoreId, crossSellApp) ?? undefined) : undefined}
         icon={PackagePlus}
         label={t("crossSells")}
         value={num(activity.crossSells)}

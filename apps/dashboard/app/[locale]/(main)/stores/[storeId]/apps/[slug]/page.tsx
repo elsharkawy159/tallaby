@@ -12,7 +12,7 @@ import { AppActions, AppPrice, PackPrice } from "./app-actions.client";
 import { AppPaymentMethods } from "./app-payment-methods";
 import { loadAppCenterPage } from "../app-center.data";
 import { appCanRemove, appPrimaryAction, appState, isAppCenterListed } from "../app-center.lib";
-import { isMovedApp, movedAppHref } from "../moved-apps.lib";
+import { appHomeHref } from "../app-home.lib";
 import { appStartKind, appStartSteps } from "./app-start.lib";
 import { OtherApps, type OtherApp } from "./other-apps.client";
 import { pickOtherApps } from "./other-apps.lib";
@@ -37,17 +37,18 @@ async function AppDetailPageContent({ params }: { params: Promise<{ storeId: str
   const { storeId, slug } = await params;
   const manifest = getAppBySlug(slug);
   if (!manifest) notFound();
-  const [{ store, state, readOnly, staff }, locale, t, tApps, tStart, tFeature] = await Promise.all([
+  const [{ store, state, readOnly, staff }, locale, t, tApps, tStart] = await Promise.all([
     loadAppCenterPage(storeId),
     getLocale(),
     getTranslations("appCenter"),
     getTranslations("storeApps"),
     getTranslations("appDetail"),
-    getTranslations("featurePageApp"),
   ]);
   // Owner-only and paid apps are not shown to staff (F-09d, app-staff.lib.ts).
   if (staff && !staffMayUseApp(manifest)) notFound();
-  if (isMovedApp(manifest.id)) redirect({ href: movedAppHref(store.id, manifest.id), locale });
+  // A built-in feature lives in the dashboard itself (F-192, F-193).
+  const home = appHomeHref(store.id, manifest);
+  if (home) redirect({ href: home, locale });
   const app = getStoreApp(manifest.id)!;
   const current = appState(app, state);
   const vendor = localize(manifest.vendor, locale);
@@ -125,7 +126,6 @@ async function AppDetailPageContent({ params }: { params: Promise<{ storeId: str
                 {tStart(`start.${startKind}.${step}`, {
                   app: name,
                   vendor,
-                  where: manifest.opens ? tFeature(`pages.${manifest.opens}.where`) : "",
                   store: store.name,
                 })}
               </li>

@@ -26,7 +26,7 @@ export function OrdersGrowthGuide({ storeId, storeUrl }: OrdersGrowthGuideProps)
   const steps = (
     [
       { key: "share", href: null },
-      { key: "pixel", href: `/stores/${storeId}/apps/meta-pixel` },
+      { key: "pixel", href: `/stores/${storeId}/marketing/tracking` },
       // Hidden with Marketing › Share catalog (F-190).
       // { key: "catalog", href: `/stores/${storeId}/marketing/catalog` },
       { key: "coupon", href: `/stores/${storeId}/coupons` },

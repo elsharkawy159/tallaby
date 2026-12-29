@@ -3,7 +3,7 @@ title: Google Search Console
 description: أكّد ملكية متجرك في Google Search Console وأرسل خريطة الموقع، ليجد جوجل صفحاتك ومنتجاتك أسرع.
 order: 120
 group: التتبع
-updated: 2026-12-16
+updated: 2026-12-29
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/search-console.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/search-console.lib.ts
@@ -16,7 +16,7 @@ sources:
 
 تحتاج أولًا إلى [شحن محفظتك](/payments/wallet) مرة واحدة. قبلها تطلب منك الصفحة الشحن.
 
-1. افتح **إعدادات المتجر › التتبع والبيكسل**، واختر **Google Search Console**، وانسخ **عنوان المتجر**.
+1. افتح **التسويق › التتبع والبيكسل**، واختر **Google Search Console**، وانسخ **عنوان المتجر**.
 2. اضغط **فتح Search Console** وسجّل الدخول بحساب Google.
 3. أضف موقعًا بطريقة **URL prefix** والصق عنوان متجرك.
 4. اختر طريقة التحقق **HTML tag**، وانسخ العلامة.

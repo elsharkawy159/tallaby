@@ -113,7 +113,7 @@ describe("SIDEBAR_CONFIG", () => {
     expect(groupItems("products")).toEqual([P, `${P}/categories`, `${P}/brands`, `${P}/inventory`]);
     // Reviews, subscribers, coupons, marketing and reports followed in F-145d part 2; statements were merged into Reports (2026-12-14).
     expect(groupItems("customersGroup")).toEqual([`${S}/customers`, `${S}/reviews`, `${S}/subscribers`]);
-    expect(groupItems("marketing")).toEqual([`${S}/coupons`, `${S}/marketing/discounts`, `${S}/offers`, `${S}/marketing/emails`, `${S}/apps#sales`]);
+    expect(groupItems("marketing")).toEqual([`${S}/marketing/tools`, `${S}/coupons`, `${S}/marketing/emails`, `${S}/marketing/tracking`]);
     expect(groupItems("insights")).toEqual([`${S}/reports`, `${S}/reports/statistics`, `${S}/earnings`]);
     expect(groupItems("websiteContent")).toEqual([
       `${S}/website`,
@@ -127,28 +127,17 @@ describe("SIDEBAR_CONFIG", () => {
     ]);
   });
 
-  it("points Offers at the Offers page (F-145f)", () => {
-    const marketing = resolvedAll.find((e) => e.kind === "group" && e.key === "marketing") as ResolvedGroup;
-    expect(marketing.items.find((i) => i.key === "offers")?.href).toBe(`${S}/offers`);
-    expect(findActiveHref(resolvedAll, `${S}/offers`)).toBe(`${S}/offers`);
-    // The offer apps' own pages light the App Center; their header links back to Offers.
-    for (const slug of ["cross-sell", "downsell", "sales-popup"]) {
-      expect(findActiveHref(resolvedAll, `${S}/apps/${slug}/settings`), slug).toBe(`${S}/apps`);
+  it("keeps Marketing tools and Tracking lit on their tools' own pages (F-193)", () => {
+    for (const [path, active] of [
+      ["marketing/tools", "marketing/tools"],
+      ["marketing/tools/cross-sell", "marketing/tools"],
+      ["marketing/tracking/meta-pixel", "marketing/tracking"],
+    ] as const) {
+      expect(findActiveHref(resolvedAll, `${S}/${path}`), path).toBe(`${S}/${active}`);
     }
-  });
-
-  it("ends Marketing with Sales apps, the App Center's #sales section (owner, 2026-12-13)", () => {
-    const marketing = resolvedAll.find((e) => e.kind === "group" && e.key === "marketing") as ResolvedGroup;
-    expect(marketing.items.at(-1)).toMatchObject({ key: "salesApps", href: `${S}/apps#sales` });
     // Hidden with no store, like every store page.
     const noStore = resolveSidebar(SIDEBAR_CONFIG, { storeId: null, features: ALL_FEATURES });
-    expect(allLinks(noStore).some((l) => l.key === "salesApps")).toBe(false);
-    // On the App Center (and its app pages) Apps is the one active link, so Marketing stays closed.
-    for (const path of [`${S}/apps`, `${S}/apps/downsell/settings`]) {
-      expect(findActiveHref(resolvedAll, path), path).toBe(`${S}/apps`);
-      const open = resolvedAll.filter((e): e is ResolvedGroup => e.kind === "group" && isGroupActive(e, findActiveHref(resolvedAll, path)));
-      expect(open, path).toEqual([]);
-    }
+    expect(allLinks(noStore).some((l) => l.key === "marketingTools" || l.key === "tracking")).toBe(false);
   });
 
   it("moves the set-once pages out of the menu (they live in the Store settings hub)", () => {
@@ -358,7 +347,7 @@ describe("resolveSidebar", () => {
     expect(group("ordersGroup")).toMatchObject({ countKey: "orders" });
     expect(group("products").countKey).toBeUndefined();
     expect(group("customersGroup")).toMatchObject({ href: `${S}/customers`, countKey: undefined });
-    expect(group("marketing")).toMatchObject({ href: `${S}/coupons` });
+    expect(group("marketing")).toMatchObject({ href: `${S}/marketing/tools` });
     expect(group("insights")).toMatchObject({ href: `${S}/reports` });
   });
 
@@ -552,10 +541,9 @@ describe("resolveSidebar in a store shared with the user (F-09c)", () => {
     const opened = [
       `/stores/${SHARED}/subscribers`,
       `/stores/${SHARED}/coupons`,
-      `/stores/${SHARED}/marketing/discounts`,
-      `/stores/${SHARED}/offers`,
+      `/stores/${SHARED}/marketing/tools`,
       `/stores/${SHARED}/marketing/emails`,
-      `/stores/${SHARED}/apps#sales`,
+      `/stores/${SHARED}/marketing/tracking`,
       `/stores/${SHARED}/reports`,
       `/stores/${SHARED}/reports/statistics`,
       `/stores/${SHARED}/apps`,

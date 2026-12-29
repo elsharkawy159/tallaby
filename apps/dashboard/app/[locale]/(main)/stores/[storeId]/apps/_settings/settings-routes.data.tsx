@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { getLocale } from "next-intl/server";
-import { appPaths, type AppManifest, type AppSettingsRoute } from "@workspace/apps";
+import { appPaths, builtInArea, type AppManifest, type AppSettingsRoute } from "@workspace/apps";
 import { asc, db, sellerProductCategories } from "@workspace/db";
 import { DEFAULT_CURRENCY, parseStoreCurrency } from "@workspace/lib";
 import { loadOrderLock } from "@/lib/auth/require-seller.server";
@@ -32,11 +32,11 @@ import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { StoreGatewaysCard } from "../../settings/payments/gateways.client";
 import { StoreSalesPopupSettings } from "../../settings/sales-popup/sales-popup.client";
 import type { AppCenterStoreState } from "../app-center.lib";
+import { trackingHref } from "../app-home.lib";
 import type { AppCategoryOption } from "../apps.types";
 import { labelStoreCategories } from "@/lib/stores/category-labels.lib";
 import { ProductFeeds } from "../product-feeds.client";
 import { storeFeedUrls } from "../product-feeds.lib";
-import type { MovedApp } from "../moved-apps.lib";
 import { SearchConsoleApp } from "../search-console.client";
 import { searchConsoleUrls } from "../search-console.lib";
 import { BostaApp } from "./bosta/bosta.client";
@@ -45,7 +45,6 @@ import { CrossSellApp } from "./cross-sell/cross-sell.client";
 import { DownsellApp } from "./downsell/downsell.client";
 import { IntegrationSettings } from "./integration-settings.client";
 import { PriceRoundingApp } from "./price-rounding/price-rounding.client";
-import { FeaturePageApp } from "./feature-page/feature-page";
 import { StoreQrCodesScreen } from "./qr-codes/qr-codes.data";
 import { SizeChartApp } from "./size-chart/size-chart.client";
 import { COUNTDOWN_BAR_APP, parseStoreCountdownBar } from "@workspace/lib/stores/countdown-bar";
@@ -62,8 +61,8 @@ import { staffMayConnectProvider } from "../app-staff.lib";
 
 /**
  * Every `settingsRoute` key of the registry (@workspace/apps) mapped to the
- * EXISTING settings screen it renders at `/stores/:storeId/apps/:slug/settings`
- * (ROADMAP.md F-93). Typed `Record<AppSettingsRoute, …>`: a new key in the
+ * EXISTING settings screen it renders (ROADMAP.md F-93), in the App Center or, for a
+ * built-in feature, on its own page in the dashboard (F-193, app-home.lib.ts). Typed `Record<AppSettingsRoute, …>`: a new key in the
  * registry does not compile until it has a screen here. Each loader reads
  * only the checked store (`ctx.store`, from loadAppCenterPage, rule 5): the
  * owner's, or one shared with a manager, who never reaches an owner-only or
@@ -111,12 +110,20 @@ async function integration({ store, manifest, state, readOnly, staff = false }: 
       readOnly={readOnly}
       googleSheetsEnabled={state.googleSheetsEnabled}
       canConnect={!staff || staffMayConnectProvider(provider)}
-      detailHref={appPaths.detail(store.id, manifest)}
+      detailHref={builtInArea(manifest.id) === "tracking" ? trackingHref(store.id) : appPaths.detail(store.id, manifest)}
     />
   );
 }
 
-export const APP_SETTINGS_SCREENS: Record<Exclude<AppSettingsRoute, MovedApp>, (ctx: AppSettingsContext) => Promise<ReactNode>> = {
+/** Routes whose feature has a page of its own elsewhere (app-home.lib.ts), so no screen here. */
+type RouteWithOwnPage = "ai_assistants" | "developer_api" | "feature_page";
+type SettingsScreenRoute = Exclude<AppSettingsRoute, RouteWithOwnPage>;
+
+export function hasSettingsScreen(route: AppSettingsRoute): route is SettingsScreenRoute {
+  return Object.hasOwn(APP_SETTINGS_SCREENS, route);
+}
+
+export const APP_SETTINGS_SCREENS: Record<SettingsScreenRoute, (ctx: AppSettingsContext) => Promise<ReactNode>> = {
   identifier: integration,
   meta_capi: integration,
   google_sheets: integration,
@@ -263,9 +270,6 @@ export const APP_SETTINGS_SCREENS: Record<Exclude<AppSettingsRoute, MovedApp>, (
       />
     );
   },
-
-  // Features with their own page (coupons, automatic discounts …), listed as apps too (owner, 2026-11-27).
-  feature_page: async ({ store, manifest }) => (manifest.opens ? <FeaturePageApp storeId={store.id} page={manifest.opens} /> : null),
 
   sales_popup: async ({ store, readOnly }) => (
     <StoreSalesPopupSettings storeId={store.id} siteUrl={storeUrl(store.subdomain, null)} initial={parseStoreSalesPopup(store.settings)} readOnly={readOnly} />

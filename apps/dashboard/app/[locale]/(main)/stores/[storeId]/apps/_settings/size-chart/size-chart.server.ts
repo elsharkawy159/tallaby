@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { applyInvalidation, invalidateStoreIntegrations, invalidateStoreSizeCharts } from "@workspace/cache";
 import { logServerError } from "@workspace/db/log";
 import { installStoreApp, uninstallStoreApp } from "@workspace/lib/billing/apps";
@@ -13,6 +12,7 @@ import {
   updateStoreSizeChart,
 } from "@workspace/lib/size-charts/server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
+import { revalidateAppHome } from "../../app-home.server";
 import { appsAccessError, appsSaveLimiter, requireProductStoreForApp } from "../../apps-action.lib";
 import type { SizeChartActionResult } from "./size-chart.dto";
 
@@ -27,9 +27,7 @@ import type { SizeChartActionResult } from "./size-chart.dto";
 async function afterChange(sellerId: string, storeId: string, app = false) {
   await applyInvalidation(invalidateStoreSizeCharts(sellerId, storeId), { from: "dashboard", mode: "action" });
   if (app) await applyInvalidation(invalidateStoreIntegrations(sellerId, storeId), { from: "dashboard", mode: "action" });
-  revalidateDashboardPath(`/stores/${storeId}/apps/size-chart`);
-  revalidateDashboardPath(`/stores/${storeId}/apps/size-chart/settings`);
-  if (app) revalidateDashboardPath(`/stores/${storeId}/apps`);
+  revalidateAppHome(storeId, "size_chart");
 }
 
 function failure(error: unknown, what: string, storeId: unknown): SizeChartActionResult<never> {

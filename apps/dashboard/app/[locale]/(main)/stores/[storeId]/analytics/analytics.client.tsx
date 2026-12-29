@@ -57,7 +57,7 @@ export function StoreViews({
           // One next action (F-145a): count visits with Google Analytics meanwhile.
           action={
             <SellerButton asChild size="sm" variant="outline">
-              <Link href={`/stores/${encodeURIComponent(storeId)}/apps/google-analytics/settings`}>{t("connectGoogleAnalytics")}</Link>
+              <Link href={`/stores/${encodeURIComponent(storeId)}/marketing/tracking/google-analytics`}>{t("connectGoogleAnalytics")}</Link>
             </SellerButton>
           }
         />

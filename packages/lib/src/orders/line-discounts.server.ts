@@ -2,6 +2,7 @@ import { and, cartItems, db, eq, inArray, productQuantityOffers, products, produ
 import type { OrderDiscountLine } from "@workspace/db";
 import { loadCategoryChains } from "../store-sites/category-tree.server";
 import { storeSellsProduct } from "../stores/catalog.server";
+import { parseStoreOfferSwitches } from "../stores/offer-switches.lib";
 import { applyDiscountRules, invalidGiftLineIndexes, type DiscountRule, type GiftSnapshot } from "./automatic-discounts.lib";
 import { crossSellForCart } from "./cross-sell.server";
 import { lineOfferDiscountLines, pickBestLineOffers, type LineOffer } from "./line-discounts.lib";
@@ -118,7 +119,7 @@ export async function storeCartDiscounts(
   const paidItems = paid.map(({ item }) => item);
   const productIds = [...new Set(paidItems.map((item) => item.productId))];
   const [[store], tierRows, crossSell, ruleRows] = await Promise.all([
-    db.select({ sellerId: stores.sellerId }).from(stores).where(eq(stores.id, storeId)).limit(1),
+    db.select({ sellerId: stores.sellerId, settings: stores.settings }).from(stores).where(eq(stores.id, storeId)).limit(1),
     productIds.length > 0 ? db.select().from(productQuantityOffers).where(inArray(productQuantityOffers.productId, productIds)) : [],
     crossSellForCart(storeId, paidItems),
     db
@@ -127,7 +128,9 @@ export async function storeCartDiscounts(
       .where(and(eq(storeDiscountRules.storeId, storeId), eq(storeDiscountRules.isActive, true))),
   ]);
   const sellerId = store?.sellerId ?? null;
-  const rules = ruleRows.map(toDiscountRule);
+  // The seller's Marketing tools switches (F-193): a tool that is off takes nothing off, and its gifts drop out.
+  const switches = parseStoreOfferSwitches(store?.settings);
+  const rules = switches.automaticDiscounts ? ruleRows.map(toDiscountRule) : [];
 
   // The seller's own category of each product and every category it sits in
   // (0171, 0201), only when a rule needs it. Two queries, however many products.
@@ -148,7 +151,7 @@ export async function storeCartDiscounts(
   const unitPiastres = paidItems.map((item) => Math.round(Number(item.price) * 100));
   const tiers = applyQuantityOffers(
     paidItems.map((item, index) => ({ productId: item.productId, quantity: item.quantity, unitPiastres: unitPiastres[index]! })),
-    tierRows.map(toTier),
+    switches.quantityOffers ? tierRows.map(toTier) : [],
     sellerId,
   );
   const automatic = applyDiscountRules(

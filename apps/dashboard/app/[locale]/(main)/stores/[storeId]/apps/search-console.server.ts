@@ -1,10 +1,10 @@
 "use server";
 
-import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { applyInvalidation, invalidateStorefront } from "@workspace/cache";
 import { updateStoreGoogleSiteVerification } from "@workspace/lib/stores/server";
 import { loadOrderLock } from "@/lib/auth/require-seller.server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
+import { revalidateAppHome } from "./app-home.server";
 import { appsAccessError, appsSaveLimiter } from "./apps-action.lib";
 import type { StoreAppsResult } from "./apps.dto";
 
@@ -34,8 +34,7 @@ export async function saveSearchConsoleVerification(
     }
     // The storefront layout reads stores.seo from the store profile cache.
     await applyInvalidation(invalidateStorefront([store.subdomain]), { from: "dashboard", mode: "action" });
-    revalidateDashboardPath(`/stores/${store.id}/apps/google-search-console/settings`);
-    revalidateDashboardPath(`/stores/${store.id}/settings/tracking`);
+    revalidateAppHome(store.id, "google_search_console");
     return { success: true, data: result.data };
   } catch (error) {
     const denied = appsAccessError(error);

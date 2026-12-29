@@ -1,12 +1,12 @@
 "use server";
 
-import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { applyInvalidation, invalidateStorefront } from "@workspace/cache";
 import { and, db, eq, sql, stores } from "@workspace/db";
 import { normalizeTopLoaderInput, type StoreTopLoaderSettings } from "@workspace/lib/stores/top-loader";
 import { isAccessError } from "@/lib/auth/require-seller.server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { revalidateAppHome } from "../../app-home.server";
 
 /**
  * Store › Apps › Top loader (owner, 2026-11-27). storeId is explicit and
@@ -35,7 +35,7 @@ export async function saveStoreTopLoader(storeId: string, input: unknown): Promi
       })
       .where(and(eq(stores.id, store.id), eq(stores.sellerId, seller.sellerId)));
 
-    revalidateDashboardPath(`/stores/${store.id}/apps/top-loader/settings`);
+    revalidateAppHome(store.id, "top_loader");
     await applyInvalidation(invalidateStorefront([store.subdomain]), { from: "dashboard", mode: "action" });
     return { success: true, settings };
   } catch (error) {

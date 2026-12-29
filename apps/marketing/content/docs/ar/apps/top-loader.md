@@ -3,7 +3,7 @@ title: شريط التحميل
 description: غيّر لون الشريط الرفيع الذي يظهر أعلى متجرك أثناء فتح الصفحة التالية، أو أوقفه.
 order: 60
 group: موقع المتجر
-updated: 2026-12-13
+updated: 2026-12-29
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/top-loader/top-loader.client.tsx
   - packages/apps/src/manifests/top-loader.ts
@@ -13,7 +13,7 @@ sources:
 
 ## غيّر اللون أو أوقفه
 
-1. افتح **التطبيقات › شريط التحميل**، ثم **افتح الإعدادات**.
+1. افتح **إعدادات المتجر › شريط التحميل**.
 2. لتغيير اللون اختر **لون آخر** واكتب رمزه، مثل `#145163`.
 3. لإيقافه أغلق الزر أعلى الصفحة.
 4. راجع شكله تحت **شكله على موقعك**، ثم اضغط **حفظ التغييرات**.
@@ -36,4 +36,4 @@ sources:
 ## الخطوة التالية
 
 - [الهوية والألوان](/design/design-system)
-- [كل التطبيقات](/apps/overview)
+- [إعدادات المتجر](/settings/general)

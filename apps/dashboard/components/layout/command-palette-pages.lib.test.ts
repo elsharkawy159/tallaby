@@ -33,19 +33,19 @@ describe("buildPalettePages", () => {
     for (const group of storeSettingsMenu(STORE, { phoneAlerts: true })) {
       for (const item of group.items) expect(listed.has(item.href), item.href).toBe(true);
     }
-    for (const path of ["/payments", "/delivery", "/domain", "/seo", "/social", "/tracking", "/app", "/souq", "/trash", "#languages"]) {
+    for (const path of ["/payments", "/delivery", "/domain", "/seo", "/social", "/price-rounding", "/top-loader", "/app", "/souq", "/trash", "#languages"]) {
       expect(listed.has(`${S}/settings${path}`), path).toBe(true);
     }
   });
 
   it("lists the pages that open from another page", () => {
-    expect(hrefs(pages)).toEqual(expect.arrayContaining(["/wallet", "/wallet/transactions", "/stores", "/settings/plan", "/earn", "/freelancers", "/help", `${S}/offers`, `${S}/apps`, `${S}/website/blog/categories`]));
+    expect(hrefs(pages)).toEqual(expect.arrayContaining(["/wallet", "/wallet/transactions", "/stores", "/settings/plan", "/earn", "/freelancers", "/help", `${S}/marketing/discounts`, `${S}/apps`, `${S}/website/blog/categories`]));
   });
 
-  it("lists Sales apps and Delete account once each, found by their words", () => {
+  it("lists Marketing tools and Delete account once each, found by their words", () => {
     expect(pages.filter((p) => p.href === "/settings/account/delete").map((p) => p.label)).toEqual([{ ns: "nav", key: "deleteAccount" }]);
-    expect(pages.filter((p) => p.href === `${S}/apps#sales`).map((p) => p.label)).toEqual([{ ns: "nav", key: "salesApps" }]);
-    for (const word of ["sales", "بيع", "مبيعات"]) expect(findsBy(pages, word).map((p) => p.label.key), word).toContain("salesApps");
+    expect(pages.filter((p) => p.href === `${S}/marketing/tools`).map((p) => p.label)).toEqual([{ ns: "nav", key: "marketingTools" }]);
+    for (const word of ["sales", "بيع", "مبيعات"]) expect(findsBy(pages, word).map((p) => p.label.key), word).toContain("marketingTools");
     expect(findsBy(pages, "حذف الحساب").map((p) => p.label.key)).toContain("deleteAccount");
   });
 
@@ -110,8 +110,8 @@ describe("STORE_SETTINGS_MENU", () => {
   it("keeps the approved hub order (docs/dashboard-ux-map.md §9.2)", () => {
     expect(STORE_SETTINGS_MENU.map((g) => [g.key, g.items.map((i) => i.key)])).toEqual([
       ["store", ["general", "plan", "contact", "policies", "languages", "staff"]],
-      ["selling", ["payments", "checkout", "delivery", "protection", "souq"]],
-      ["online", ["domain", "seo", "social", "tracking", "storeApp"]],
+      ["selling", ["payments", "checkout", "priceRounding", "delivery", "protection", "souq"]],
+      ["online", ["domain", "seo", "social", "topLoader", "storeApp"]],
       ["developers", ["connectAi", "apiKeys"]],
       ["other", ["phoneAlerts", "trash"]],
     ]);
