@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
-import { accountOwnRoute, isPlatformSitePath, platformSiteOf, strayPlatformResponse } from "./platform-site-routing";
+import { accountOwnRoute, isPlatformSitePath, noStoreResponse, platformSiteOf, strayPlatformResponse } from "./platform-site-routing";
 
 // The proxy's database lookups and Supabase session refresh are not what these tests cover.
 vi.mock("@/lib/custom-domain-lookup", () => ({
@@ -143,6 +143,42 @@ describe("tallaby.com addresses with no site here", () => {
   it("is what the proxy does", async () => {
     expect(await shape("shop.tallaby.com", "/pricing")).toMatchObject({ status: 307, location: `${MARKETING}/`, rewrite: null });
     expect((await shape("tallaby.com", "/storefront/x")).rewrite).toBeNull();
+  });
+});
+
+describe("the store domain itself (F-185c)", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_STORE_ROOT_DOMAIN", "mytallaby.com");
+  });
+
+  it("answers a noindex 404 on the root, www. and every name that is no store", async () => {
+    for (const host of ["mytallaby.com", "www.mytallaby.com", "shop.mytallaby.com", "a.b.mytallaby.com", "MyTallaby.com:443"]) {
+      for (const path of ["/", "/en", "/auth", "/robots.txt", "/sitemap.xml", "/favicon.ico"]) {
+        expect(await shape(host, path), `${host}${path}`).toEqual({
+          status: 404,
+          location: null,
+          rewrite: null,
+          next: null,
+          robots: "noindex, nofollow",
+        });
+      }
+    }
+  });
+
+  it("leaves stores, the stores sitemap, tallaby.com and sellers' domains alone", async () => {
+    expect((await shape("sara.mytallaby.com", "/")).rewrite).toContain("/ar/storefront/sara");
+    expect((await shape("stores.mytallaby.com", "/sitemap.xml")).rewrite).toBe("/api/stores-sitemap");
+    for (const host of ["sara.mytallaby.com", "tallaby.com", "account.tallaby.com", "souq.tallaby.com", "faster-eg.com", "notmytallaby.com", "127.0.0.1:3000", "localhost:3000", null]) {
+      expect(noStoreResponse(host), String(host)).toBeNull();
+    }
+  });
+
+  it("does nothing while stores live on tallaby.com, or in local development", () => {
+    vi.stubEnv("NEXT_PUBLIC_STORE_ROOT_DOMAIN", "");
+    for (const host of ["tallaby.com", "www.tallaby.com", "shop.tallaby.com"]) expect(noStoreResponse(host), host).toBeNull();
+    vi.stubEnv("NEXT_PUBLIC_STORE_ROOT_DOMAIN", "mytallaby.com");
+    vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "localhost:3000");
+    expect(noStoreResponse("localhost:3000")).toBeNull();
   });
 });
 

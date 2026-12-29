@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { hostnameOf, isLocalStorefrontRoot, storefrontRootDomain, storeSubdomainFromHost } from "@workspace/lib/storefront";
+import { hostnameOf, isLocalStorefrontRoot, storefrontRootDomain, storeRootDomain, storeSubdomainFromHost } from "@workspace/lib/storefront";
 import { isAccountHost, isTemplatePreviewHost } from "@workspace/lib/storefront/platform-hosts";
 import { routing } from "@/i18n/routing";
 
@@ -88,6 +88,32 @@ export function strayPlatformResponse(host: string | null | undefined, marketing
     });
   }
   return NextResponse.redirect(`${marketingOrigin}/`, { status: 307, headers });
+}
+
+const NO_STORE_PAGE = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>404</title></head>
+<body style="display:grid;place-items:center;min-height:100vh;margin:0;padding:2rem;box-sizing:border-box;font-family:system-ui,sans-serif;text-align:center">
+<main><h1 style="font-size:1.5rem">لا يوجد متجر على هذا العنوان</h1><p lang="en" dir="ltr">There is no store at this address.</p></main>
+</body>
+</html>`;
+
+/**
+ * The store domain without a store (ROADMAP.md F-185c; owner, 2026-12-29):
+ * `mytallaby.com`, `www.` and reserved names (`shop.mytallaby.com`) have no
+ * pages, so search engines find only the stores there. A 404 for every path.
+ * Null for a store address (known or not), for every other host, and while
+ * stores live on the platform root. The stores sitemap is answered before it.
+ */
+export function noStoreResponse(host: string | null | undefined): NextResponse | null {
+  const hostname = hostnameOf(host);
+  const root = hostnameOf(storeRootDomain());
+  if (isLocalStorefrontRoot() || root === hostnameOf(storefrontRootDomain())) return null;
+  if ((hostname !== root && !hostname.endsWith(`.${root}`)) || storeSubdomainFromHost(host)) return null;
+  return new NextResponse(NO_STORE_PAGE, {
+    status: 404,
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": PLATFORM_SITE_ROBOTS },
+  });
 }
 
 /** Adds the noindex header to a response from a reserved subdomain. */

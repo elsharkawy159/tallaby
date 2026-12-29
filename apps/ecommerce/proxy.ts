@@ -13,7 +13,7 @@ import { STORE_PREVIEW_COOKIE } from "@workspace/lib/store-sites/preview";
 import { REFERRAL_COOKIE, referralCookieOptions, referralCookieToSet } from "@workspace/lib/referrals";
 import { routing } from "@/i18n/routing";
 import { SITE_URL } from "@/lib/marketing/site.lib";
-import { accountOwnRoute, markPlatformSite, platformSiteOf, platformSiteRedirect, strayPlatformResponse } from "@/lib/platform-site-routing";
+import { accountOwnRoute, markPlatformSite, noStoreResponse, platformSiteOf, platformSiteRedirect, strayPlatformResponse } from "@/lib/platform-site-routing";
 import {
   hasExtraStoreLanguage,
   isCrawlFilePath,
@@ -128,14 +128,17 @@ export async function proxy(request: NextRequest) {
   if (isApiPath(request.nextUrl.pathname)) return NextResponse.next();
 
   const requestHost = request.headers.get("host");
+  // One sitemap for every store (F-185), on a reserved name of the store domain.
+  if (isStoresIndexRequest(requestHost, request.nextUrl.pathname)) {
+    return NextResponse.rewrite(new URL(STORES_INDEX_ROUTE, request.url));
+  }
+  // The rest of the store domain that is no store, mytallaby.com itself included: 404 (F-185c).
+  const noStore = noStoreResponse(requestHost);
+  if (noStore) return noStore;
   // A store's /favicon.ico (crawlers ask for it whatever the page says) is the store's own icon, never Tallaby's.
   if (request.nextUrl.pathname === "/favicon.ico") {
     const onStore = Boolean(storeSubdomainFromHost(requestHost)) || !isPlatformHost(requestHost);
     return onStore ? NextResponse.rewrite(new URL("/app-icon/192.png", request.url)) : NextResponse.next();
-  }
-  // One sitemap for every store (F-185), on a reserved name of the store domain.
-  if (isStoresIndexRequest(requestHost, request.nextUrl.pathname)) {
-    return NextResponse.rewrite(new URL(STORES_INDEX_ROUTE, request.url));
   }
 
   // Tallaby Souq (F-118c): souk.<root> only redirects; souq.<root> has its own routing.
