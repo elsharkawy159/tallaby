@@ -8,6 +8,12 @@
       "port": 3002
     },
     {
+      "name": "talent",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "talent", "dev"],
+      "port": 3005
+    },
+    {
       "name": "ecommerce-staging",
       "runtimeExecutable": "C:/Program Files/Git/bin/bash.exe",
       "runtimeArgs": ["C:/Users/elsha/AppData/Local/Temp/claude/F--Programming-Projects-tallaby/e77464a6-bcb4-4d60-9177-f5f43b6860e3/scratchpad/ecommerce-staging.sh"],

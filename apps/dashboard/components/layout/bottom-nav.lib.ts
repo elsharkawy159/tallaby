@@ -24,7 +24,7 @@ const KEYS: BottomNavKey[] = ["dashboard", "ordersGroup", "products"];
  * group then still belongs to that group, not to Products or Orders.
  */
 export function bottomNavEntries(storeId: string | null): ResolvedEntry[] {
-  return resolveSidebar(SIDEBAR_CONFIG, { storeId, features: { storeBuilder: true, selfDelivery: true } });
+  return resolveSidebar(SIDEBAR_CONFIG, { storeId, features: { storeBuilder: true, selfDelivery: true, talent: true } });
 }
 
 /** Home, Orders and Products with the sidebar's own hrefs (Products is store-scoped, /products with no store). */

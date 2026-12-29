@@ -102,12 +102,12 @@ export async function HeaderData() {
         setupNextStep={null}
         userId={null}
         pushPublicKey={null}
-        paletteFeatures={{ selfDelivery: false, tallabyPayEarnings: false, storeBuilder: false, phoneAlerts: false }}
+        paletteFeatures={{ selfDelivery: false, tallabyPayEarnings: false, storeBuilder: false, talent: false, phoneAlerts: false }}
       />
     );
   }
   const storesRead = getSellerStores();
-  const [storeLink, { selected }, setupNextStep, selfDelivery, tallabyPayEarnings] = await Promise.all([
+  const [storeLink, { selected }, setupNextStep, selfDelivery, tallabyPayEarnings, talent] = await Promise.all([
     getSelectedStoreLink().catch(() => null),
     storesRead,
     loadSetupNextStep(user.id).catch(() => null),
@@ -121,6 +121,8 @@ export async function HeaderData() {
       ({ selected: store }) => (store ? storeHasTallabyPayOn(user.id, store.id).catch(() => false) : false),
       () => false,
     ),
+    // Freelancers, listed only when the sidebar lists it (memoized: the sidebar reads it too).
+    readRenderSwitch("talent_open").catch(() => false),
   ]);
   // The public VAPID key (safe for the browser), or null while phone alerts are off.
   const pushPublicKey = getVapidPublicKey();
@@ -135,6 +137,7 @@ export async function HeaderData() {
         paletteFeatures={{
           selfDelivery,
           tallabyPayEarnings,
+          talent,
           storeBuilder: storeBuilderEnabled(user.id),
           // Phone alerts is in the settings menu only while push is set up; the palette follows it.
           phoneAlerts: pushPublicKey !== null,

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { createElement } from "react";
 import { db, sql } from "@workspace/db";
 import { FREELANCER_SERVICE_OUTCOMES, FreelancerServiceReviewedEmail, freelancerServiceReviewedSubject } from "@workspace/emails";
-import { freelancersOrigin } from "@workspace/lib/storefront/platform-hosts";
+import { talentOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { EMAIL_TYPES } from "../email-delivery";
 import { sendOnce, type SendOnceResult } from "./send-once";
 
@@ -37,7 +37,7 @@ export async function sendFreelancerServiceReviewed(input: { serviceId: string }
     referenceId: decisionReferenceId(input.serviceId, outcome, row.decided_at),
     recipient: row.email,
     subject: freelancerServiceReviewedSubject(outcome),
-    content: createElement(FreelancerServiceReviewedEmail, { outcome, title: row.title, reason: row.reason, servicesUrl: `${freelancersOrigin()}/services` }),
+    content: createElement(FreelancerServiceReviewedEmail, { outcome, title: row.title, reason: row.reason, servicesUrl: `${talentOrigin()}/dashboard/services` }),
     metadata: { outcome },
   });
 }

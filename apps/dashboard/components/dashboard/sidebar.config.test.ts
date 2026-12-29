@@ -53,7 +53,7 @@ const allLinks = (entries: readonly { kind: string }[]): AnyLink[] =>
 /** Top-level keys, with dividers shown as "|". */
 const topLevel = (entries: { kind: string; key?: string }[]) => entries.map((e) => (e.kind === "divider" ? "|" : e.key));
 
-const ALL_FEATURES = { storeBuilder: true, selfDelivery: true, tallabyPayEarnings: true };
+const ALL_FEATURES = { storeBuilder: true, selfDelivery: true, tallabyPayEarnings: true, talent: true };
 const resolvedAll = resolveSidebar(SIDEBAR_CONFIG, { storeId: STORE, features: ALL_FEATURES });
 const groupItems = (key: string, entries = resolvedAll) =>
   (entries.find((e) => e.kind === "group" && e.key === key) as ResolvedGroup | undefined)?.items.map((i) => i.href) ?? [];
@@ -95,6 +95,11 @@ describe("SIDEBAR_CONFIG", () => {
   it("marks Freelancers as New and nothing else", () => {
     const flagged = allLinks(resolvedAll).filter((l) => (l as ResolvedLink).badge === "new");
     expect(flagged.map((l) => l.key)).toEqual(["freelancers"]);
+  });
+
+  it("lists Freelancers only once it is open (F-189)", () => {
+    const listed = resolveSidebar(SIDEBAR_CONFIG, { storeId: null, features: { ...ALL_FEATURES, talent: false } });
+    expect(allLinks(listed).map((l) => l.href)).not.toContain("/freelancers");
   });
 
   it("has the New label in both languages", () => {
@@ -166,7 +171,7 @@ describe("SIDEBAR_CONFIG", () => {
   });
 
   it("keeps every other page reachable", () => {
-    const hrefs = allLinks(resolveSidebar(SIDEBAR_CONFIG, { storeId: STORE, features: {} })).map((l) => l.href);
+    const hrefs = allLinks(resolveSidebar(SIDEBAR_CONFIG, { storeId: STORE, features: { talent: true } })).map((l) => l.href);
     for (const href of ["/", `${S}/orders`, `${S}/orders/delivery`, `${S}/customers`, P, `${P}/categories`, `${P}/brands`, `${S}/reviews`, `${S}/coupons`, `${S}/subscribers`, `${S}/marketing/emails`, `${S}/marketing/catalog`, `${S}/insights/reports`, `${S}/insights/visits`, "/wallet", "/settings/plan", "/help", "/earn", "/freelancers", "/roadmap"]) {
       expect(hrefs, href).toContain(href);
     }
@@ -213,7 +218,7 @@ describe("SIDEBAR_CONFIG", () => {
   });
 
   it("keeps only account-wide pages for a seller with no store", () => {
-    const entries = resolveSidebar(SIDEBAR_CONFIG, { storeId: null, features: { storeBuilder: true } });
+    const entries = resolveSidebar(SIDEBAR_CONFIG, { storeId: null, features: { storeBuilder: true, talent: true } });
     expect(topLevel(entries)).toEqual([
       "dashboard",
       "ordersGroup",
@@ -455,7 +460,7 @@ describe("Products under their store (F-87c slice 2)", () => {
 
 describe("resolveSidebar in a store shared with the user (F-09c)", () => {
   const SHARED = "99999999-9999-4999-8999-999999999999";
-  const allOn = { storeBuilder: true, tallabyPayEarnings: true, selfDelivery: true };
+  const allOn = { storeBuilder: true, tallabyPayEarnings: true, selfDelivery: true, talent: true };
   const hrefs = (entries: ReturnType<typeof resolveSidebar>) =>
     entries.flatMap((e) => (e.kind === "link" ? [e.href] : e.kind === "group" ? e.items.map((i) => i.href) : []));
 

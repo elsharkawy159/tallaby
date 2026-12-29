@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { FREELANCER_SERVICE_OUTCOMES, FreelancerServiceReviewedEmail, freelancerServiceReviewedSubject } from "./FreelancerServiceReviewedEmail.js";
 
-const base = { title: "Meta ads", servicesUrl: "https://freelancers.tallaby.com/services" };
+const base = { title: "Meta ads", servicesUrl: "https://talent.tallaby.com/dashboard/services" };
 
 describe("freelancer service reviewed email", () => {
   it.each(FREELANCER_SERVICE_OUTCOMES)("%s: names the service in both languages and links to the services page", async (outcome) => {

@@ -1,0 +1,71 @@
+# Put talent.tallaby.com live
+
+`apps/talent` (Tallaby Talent, ROADMAP.md F-189, first built as freelancers.tallaby.com in F-182) is an app of its own with its own image. Do this once, in this order.
+
+## 1. Database, before the push
+
+- `0223` is on production since 2026-12-27.
+- `0226` reserves the name `talent`, so no store can take it. It needs the owner's approval, and a rolled-back dry run first. If a store already uses the name, it stops and changes nothing.
+
+## 2. Supabase
+
+Authentication › URL Configuration › Redirect URLs › add `https://talent.tallaby.com/**`. Without it the links in emails and Google sign-in open the wrong site. Google itself needs no change.
+
+## 3. Push
+
+One push of `main` is enough. Freelancers stays out of the seller menu until step 7.
+
+The `talent-image` workflow builds `ghcr.io/elsharkawy159/tallaby-talent:main`. It uses the dashboard's three public values (`DASHBOARD_NEXT_PUBLIC_SUPABASE_URL`, `…_SUPABASE_ANON_KEY`, `…_ROOT_DOMAIN`), so there are no new ones to add. The redeploy step is skipped until step 5.
+
+**Do step 4 straight after.** This push also puts the "Work as a freelancer" link in the tallaby.com footer, sends the old `/media-buyers` page to `talent.tallaby.com/join`, takes Media Buyers out of the seller menu and publishes the Freelancers help page. Until step 4 is done, talent.tallaby.com opens the storefront instead. Set the domain only after the storefront is deployed too: it must know that `talent` is not a store's name.
+
+## 4. Coolify, right after the image is built
+
+New app `tallaby-talent` in the "Tallaby" project, from the image above, port 3000. Copy the network and restart settings of `tallaby-dashboard`.
+
+**Environment** (runtime), all with the same values as `tallaby-dashboard` (`REDIS_CACHE_URL` is `{{project.REDIS_CACHE_URL}}`):
+
+| Name | For |
+|---|---|
+| `DATABASE_URL` | the database |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | sign-in |
+| `NEXT_PUBLIC_ROOT_DOMAIN` | the shared session cookie |
+| `SUPABASE_SERVICE_ROLE_KEY` | picture uploads |
+| `REDIS_CACHE_URL`, `REVALIDATE_SECRET` | shared limits on sign-in and uploads |
+| `TRUST_CLOUDFLARE_HEADERS` = `1` | the visitor's real address, for those limits |
+
+**Healthcheck:** type Container command, `node /app/healthcheck.mjs`, interval 5, timeout 5, retries 24, start period 10, then **Enable**.
+
+**Storage:** a volume at `/app/apps/talent/.next/cache/images`, so resized pictures survive a deploy.
+
+**Domain, last:** `https://talent.tallaby.com`. The `*` record in Cloudflare already points here, and an app's own domain wins over the storefront's catch-all. Until this is set, the address opens the storefront.
+
+## 5. GitHub
+
+Settings › Secrets and variables › Actions:
+
+- variable `COOLIFY_TALENT_APP_UUID`: the app's id in Coolify
+- secret `COOLIFY_TALENT_DEPLOY_TOKEN`: a Coolify token with Deploy + Read
+
+From then on every push that touches the app redeploys it.
+
+## 6. Check it
+
+1. `https://talent.tallaby.com/api/health` answers `{"ok":true}`, and `https://talent.tallaby.com/join` opens without signing in.
+2. Sign up with a new email, confirm it, and add a service with a picture.
+3. Approve the service in **Admin › Freelancers**. The email arrives.
+4. Open `/freelancers` in a seller dashboard and tap WhatsApp.
+5. Turn on the talent line in `.github/workflows/uptime.yml`.
+
+## 7. Open it to sellers
+
+When some services are approved, turn on the `talent_open` switch (a `platform_switches` row, like the others). Sellers then see Freelancers in their menu, within a minute.
+
+The same day:
+
+- **The Media Buyers announcement.** `apps/marketing/content/changelog/{ar,en}/media-buyers.md` invites people to a page that is gone. The owner decides: delete it, or leave it as history.
+- **The Freelancers announcement.** Write its changelog entry (CLAUDE.md rule 24).
+
+## Undo
+
+Turn `talent_open` off to hide the menu link. Remove the domain in Coolify to close the site. The tables can stay.

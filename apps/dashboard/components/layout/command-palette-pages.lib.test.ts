@@ -7,7 +7,7 @@ import { buildPalettePages, type PaletteFeatures, type PalettePage } from "./com
 
 const STORE = "33333333-3333-4333-8333-333333333333";
 const S = `/stores/${STORE}`;
-const ALL: PaletteFeatures = { storeBuilder: true, selfDelivery: true, tallabyPayEarnings: true, phoneAlerts: true };
+const ALL: PaletteFeatures = { storeBuilder: true, selfDelivery: true, tallabyPayEarnings: true, talent: true, phoneAlerts: true };
 
 const hrefs = (pages: PalettePage[]) => pages.map((p) => p.href);
 const sidebarHrefs = (entries: ResolvedEntry[]) =>
@@ -62,6 +62,10 @@ describe("buildPalettePages", () => {
     expect(listed).not.toContain(`${S}/orders/riders`);
     expect(listed).not.toContain(`${S}/earnings`);
     expect(hrefs(pages)).toEqual(expect.arrayContaining([`${S}/orders/riders`, `${S}/earnings`]));
+  });
+
+  it("hides Freelancers until it is open", () => {
+    expect(hrefs(buildPalettePages({ storeId: STORE, features: { ...ALL, talent: false } }))).not.toContain("/freelancers");
   });
 
   it("hides the Online store pages without the store builder, and Phone alerts until push is set up", () => {

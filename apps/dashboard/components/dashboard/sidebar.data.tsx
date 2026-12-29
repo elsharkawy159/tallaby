@@ -17,6 +17,7 @@ import { storeShipsItself } from "./self-delivery.server";
 import { loadAccountNav } from "./account-nav.server";
 import { getVapidPublicKey } from "@/lib/push/push-alerts.server";
 import { getSelectedSharedStore, getSharedStores, type SharedStore } from "@/lib/staff/memberships.server";
+import { readRenderSwitch } from "@/lib/stores/platform-switches.server";
 import { EMPTY_ACCOUNT_NAV } from "./account-nav.lib";
 import { EMPTY_SIDEBAR_COUNTS } from "./sidebar.types";
 
@@ -26,7 +27,7 @@ export async function SidebarData() {
   // The lock and the Tallaby Pay read start as soon as their inputs resolve, alongside the rest.
   const sellerRead = requireSeller();
   const storesRead = getSellerStores();
-  const [[seller, counts, { stores, selected, maxStores }, user, lock, tallabyPayEarnings, storeLink, selfDelivery, account, sellerRow, cookieStore], shared, selectedShared] = await Promise.all([Promise.all([
+  const [[seller, counts, { stores, selected, maxStores }, user, lock, tallabyPayEarnings, storeLink, selfDelivery, talent, account, sellerRow, cookieStore], shared, selectedShared] = await Promise.all([Promise.all([
     sellerRead,
     getSidebarCounts(),
     storesRead,
@@ -41,6 +42,8 @@ export async function SidebarData() {
     getSelectedStoreLink().catch(() => null),
     // Riders shows only while the selected store ships its orders itself (storeShipsItself).
     Promise.all([sellerRead, storesRead]).then(([s, { selected: store }]) => storeShipsItself(s.sellerId, store?.id ?? null)),
+    // Freelancers shows once the owner opens it (F-189); a failed read just hides the link.
+    readRenderSwitch("talent_open").catch(() => false),
     // The account block's Wallet: balance and the trial's days left (per-request memo; the More sheet reads it too).
     sellerRead.then((s) => loadAccountNav(s.sellerId)),
     // "Upgrade to Plus" shows only on Free: the plan dates come from the seller row requireSeller already read (per-request memo).
@@ -88,7 +91,7 @@ export async function SidebarData() {
       // The drawer's Store settings panel lists Phone alerts only while push is set up, like the settings menu.
       phoneAlerts={getVapidPublicKey() !== null}
       showUpgrade={!upgradeHidden && (sellerRow ? effectivePlanId(sellerRow) === "free" : false)}
-      features={{ storeBuilder: storeBuilderEnabled(seller.sellerId), tallabyPayEarnings, selfDelivery }}
+      features={{ storeBuilder: storeBuilderEnabled(seller.sellerId), tallabyPayEarnings, selfDelivery, talent }}
     />
   );
 }

@@ -1,8 +1,8 @@
 import { SearchX, UsersRound } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { FREELANCER_CATEGORIES } from "@workspace/lib/freelancers";
 import { countFreelancerServices, listFreelancerServices } from "@workspace/lib/freelancers/server";
-import { freelancersOrigin } from "@workspace/lib/storefront/platform-hosts";
+import { talentOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { EmptyState, Note, PageHeader, SellerButton, SellerCard } from "@/components/seller-ui";
 import { Link } from "@/i18n/navigation";
 import { ChipLink } from "../orders/orders-ui";
@@ -15,7 +15,8 @@ import { freelancersHref, parseFreelancerFilters } from "./freelancers.lib";
 export async function FreelancersSection({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [params] = await Promise.all([searchParams, freelancersSellerId()]);
   const filters = parseFreelancerFilters(params);
-  const [t, { cards, hasMore }, counts] = await Promise.all([
+  const [locale, t, { cards, hasMore }, counts] = await Promise.all([
+    getLocale(),
     getTranslations("freelancers"),
     listFreelancerServices(filters),
     countFreelancerServices(filters.q),
@@ -32,7 +33,7 @@ export async function FreelancersSection({ searchParams }: { searchParams: Promi
         description={t("description")}
         actions={
           <SellerButton variant="outline" asChild>
-            <a href={freelancersOrigin()} target="_blank" rel="noopener">
+            <a href={`${talentOrigin()}${locale === "ar" ? "" : `/${locale}`}/join`} target="_blank" rel="noopener">
               {t("join")}
             </a>
           </SellerButton>

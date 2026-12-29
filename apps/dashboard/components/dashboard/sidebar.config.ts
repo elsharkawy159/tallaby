@@ -37,7 +37,7 @@ import type { SidebarCounts } from "./sidebar.types";
  */
 
 export type NavStatus = "live" | "soon" | "planned";
-export type NavFeature = "storeBuilder" | "tallabyPayEarnings" | "selfDelivery";
+export type NavFeature = "storeBuilder" | "tallabyPayEarnings" | "selfDelivery" | "talent";
 
 export type NavLinkConfig = {
   key: NavKey;
@@ -232,8 +232,8 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
   { kind: "link", key: "planUsage", href: "/settings/plan", icon: Gem, status: "live" },
   // Affiliate program (F-37): referral link, rewards, withdrawals.
   { kind: "link", key: "earn", href: "/earn", icon: HandCoins, status: "live" },
-  // Approved services a seller can contact a freelancer about (F-182).
-  { kind: "link", key: "freelancers", href: "/freelancers", icon: Handshake, status: "live", badge: "new" },
+  // Approved services a seller can contact a freelancer about (F-182). Listed once `talent_open` is on (F-189).
+  { kind: "link", key: "freelancers", href: "/freelancers", icon: Handshake, status: "live", badge: "new", feature: "talent" },
   { kind: "link", key: "help", href: "/help", icon: CircleHelp, status: "live" },
   // The public roadmap is outside the dashboard frame (anyone can open it, signed in or not; the
   // (main) layout would send a visitor to sign up), so it opens in a new tab.

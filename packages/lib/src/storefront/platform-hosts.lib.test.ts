@@ -3,7 +3,7 @@ import {
   accountOrigin,
   appsOrigin,
   docsOrigin,
-  freelancersOrigin,
+  talentOrigin,
   isAccountHost,
   isAppsHost,
   isDocsHost,
@@ -163,17 +163,17 @@ describe("apps host (F-124)", () => {
   });
 });
 
-describe("freelancers site (F-182)", () => {
+describe("Tallaby Talent (F-189)", () => {
   it("is never a store", () => {
     vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "tallaby.com");
-    expect(storeSubdomainFromHost("freelancers.tallaby.com")).toBeNull();
-    expect(isPlatformHost("freelancers.tallaby.com")).toBe(true);
+    expect(storeSubdomainFromHost("talent.tallaby.com")).toBeNull();
+    expect(isPlatformHost("talent.tallaby.com")).toBe(true);
   });
 
   it("builds the origin from the root, on its own app's port in development", () => {
     vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "https://www.tallaby.com/");
-    expect(freelancersOrigin()).toBe("https://freelancers.tallaby.com");
+    expect(talentOrigin()).toBe("https://talent.tallaby.com");
     vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "localhost:3000");
-    expect(freelancersOrigin()).toBe("http://localhost:3005");
+    expect(talentOrigin()).toBe("http://localhost:3005");
   });
 });

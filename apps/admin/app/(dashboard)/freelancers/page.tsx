@@ -51,7 +51,7 @@ interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-/** Freelancers on freelancers.tallaby.com (ROADMAP.md F-182, 0223): services to approve, people, ratings and reports. */
+/** Freelancers on talent.tallaby.com (ROADMAP.md F-182, 0223): services to approve, people, ratings and reports. */
 export default function FreelancersPage({ searchParams }: PageProps) {
   return (
     <AdminPage

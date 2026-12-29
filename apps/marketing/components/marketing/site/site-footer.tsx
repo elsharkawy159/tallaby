@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { freelancersOrigin } from "@workspace/lib/storefront/platform-hosts";
+import { talentOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { Link } from "@/i18n/navigation";
 import { type PaymentMethod, PaymentMethodIcons } from "@/components/layout/payment-method-icons";
 import { CookieSettingsButton } from "@/components/layout/tracking-consent-banner.client";
@@ -48,7 +48,7 @@ export async function SiteFooter() {
         { href: "/affiliates", label: t("affiliates") },
         { href: "/blog", label: t("blog") },
         { href: "/changelog", label: t("changelog") },
-        { href: `${freelancersOrigin()}${locale === "ar" ? "" : `/${locale}`}/signup`, label: t("freelancers"), external: true },
+        { href: `${talentOrigin()}${locale === "ar" ? "" : `/${locale}`}/join`, label: t("freelancers"), external: true },
       ],
     },
     {

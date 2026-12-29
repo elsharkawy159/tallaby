@@ -24,10 +24,10 @@ import { hostnameOf, isLocalStorefrontRoot, storefrontRootDomain } from "./index
  * - `apps.<root>`: the app store (ROADMAP.md F-124,
  *   docs/superpowers/specs/2026-12-03-app-store-design.md).
  *
- * And one is an app of its own, apps/freelancers:
+ * And one is an app of its own, apps/talent:
  *
- * - `freelancers.<root>`: where freelancers manage their profile and services
- *   (ROADMAP.md F-182, docs/superpowers/specs/2026-12-27-freelancers-design.md).
+ * - `talent.<root>`: Tallaby Talent, where freelancers manage their profile and
+ *   services (ROADMAP.md F-189, docs/superpowers/specs/2026-12-29-tallaby-talent-design.md).
  *
  * All these names are in RESERVED_SUBDOMAINS, so they are never a store.
  * `<root>` is NEXT_PUBLIC_ROOT_DOMAIN (`tallaby.com`; `localhost:3000` in
@@ -42,11 +42,11 @@ export const SOUQ_ALIAS_SUBDOMAIN = "souk";
 export const DOCS_SUBDOMAIN = "docs";
 export const THEMES_SUBDOMAIN = "themes";
 export const APPS_SUBDOMAIN = "apps";
-export const FREELANCERS_SUBDOMAIN = "freelancers";
+export const TALENT_SUBDOMAIN = "talent";
 
 /** apps/marketing's `next dev` port: the local root (`localhost:3000`) is the storefront app. */
 const LOCAL_MARKETING_PORT = 3004;
-const LOCAL_FREELANCERS_PORT = 3005;
+const LOCAL_TALENT_PORT = 3005;
 
 function platformOrigin(subdomain: string): string {
   return `${isLocalStorefrontRoot() ? "http" : "https"}://${subdomain}.${storefrontRootDomain()}`;
@@ -131,7 +131,7 @@ export function isAppsHost(host: string | null | undefined): boolean {
   return isPlatformSubdomainHost(host, APPS_SUBDOMAIN);
 }
 
-/** `https://freelancers.tallaby.com` (no trailing slash). In development, plain localhost, so the session cookie is shared with the dashboard. */
-export function freelancersOrigin(): string {
-  return isLocalStorefrontRoot() ? `http://localhost:${LOCAL_FREELANCERS_PORT}` : platformOrigin(FREELANCERS_SUBDOMAIN);
+/** `https://talent.tallaby.com` (no trailing slash). In development, plain localhost, so the session cookie is shared with the dashboard. */
+export function talentOrigin(): string {
+  return isLocalStorefrontRoot() ? `http://localhost:${LOCAL_TALENT_PORT}` : platformOrigin(TALENT_SUBDOMAIN);
 }
