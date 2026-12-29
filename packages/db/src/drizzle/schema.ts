@@ -3497,6 +3497,9 @@ export const freelancers = pgTable("freelancers", {
 	isAvailable: boolean("is_available").default(true).notNull(),
 	/** Deleting clears the personal data and keeps the row, so an admin pause can't be escaped. */
 	deletedAt: timestamp("deleted_at", { withTimezone: true, mode: 'string' }),
+	/** Every review that shows, with or without a service (0231). */
+	ratingCount: integer("rating_count").default(0).notNull(),
+	ratingSum: integer("rating_sum").default(0).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
@@ -3822,6 +3825,8 @@ export const talentFiles = pgTable("talent_files", {
 	messageId: uuid("message_id").references(() => talentMessages.id, { onDelete: "cascade" }),
 	jobId: uuid("job_id").references(() => talentJobs.id, { onDelete: "cascade" }),
 	proposalId: uuid("proposal_id").references(() => talentProposals.id, { onDelete: "cascade" }),
+	/** Delivered work (0231). */
+	projectEventId: uuid("project_event_id").references(() => talentProjectEvents.id, { onDelete: "cascade" }),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	uniqueIndex("talent_files_path_idx").using("btree", table.path),
@@ -3829,12 +3834,120 @@ export const talentFiles = pgTable("talent_files", {
 	index("talent_files_message_idx").using("btree", table.messageId).where(sql`message_id IS NOT NULL`),
 	index("talent_files_job_idx").using("btree", table.jobId).where(sql`job_id IS NOT NULL`),
 	index("talent_files_proposal_idx").using("btree", table.proposalId).where(sql`proposal_id IS NOT NULL`),
-	index("talent_files_loose_idx").using("btree", table.createdAt).where(sql`message_id IS NULL AND job_id IS NULL AND proposal_id IS NULL`),
+	index("talent_files_loose_idx").using("btree", table.createdAt).where(sql`message_id IS NULL AND job_id IS NULL AND proposal_id IS NULL AND project_event_id IS NULL`),
+	index("talent_files_project_event_idx").using("btree", table.projectEventId).where(sql`project_event_id IS NOT NULL`),
 	check("talent_files_name_check", sql`char_length(name) BETWEEN 1 AND 120`),
 	check("talent_files_type_check", sql`type IN ('image/jpeg', 'image/png', 'image/webp', 'application/pdf')`),
 	check("talent_files_size_check", sql`size BETWEEN 1 AND 10485760`),
-	check("talent_files_place_check", sql`num_nonnulls(message_id, job_id, proposal_id) <= 1`),
-	check("talent_files_checked_check", sql`checked_at IS NOT NULL OR num_nonnulls(message_id, job_id, proposal_id) = 0`),
+	check("talent_files_place_check", sql`num_nonnulls(message_id, job_id, proposal_id, project_event_id) <= 1`),
+	check("talent_files_checked_check", sql`checked_at IS NOT NULL OR num_nonnulls(message_id, job_id, proposal_id, project_event_id) = 0`),
+]);
+
+/** A client asks for a service (0231): the card of one chat message, which holds the text and files. */
+export const talentServiceRequests = pgTable("talent_service_requests", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	messageId: uuid("message_id").notNull().references(() => talentMessages.id, { onDelete: "cascade" }),
+	clientId: uuid("client_id").notNull(),
+	freelancerId: uuid("freelancer_id").notNull().references(() => freelancers.userId, { onDelete: "cascade" }),
+	serviceId: uuid("service_id").notNull().references(() => freelancerServices.id, { onDelete: "cascade" }),
+	budget: numeric({ precision: 10, scale: 2 }),
+	currency: text().default('EGP').notNull(),
+	/** open | accepted (a quote that answers it was) | declined | cancelled */
+	status: text().default('open').notNull(),
+	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("talent_service_requests_message_idx").using("btree", table.messageId),
+	uniqueIndex("talent_service_requests_open_idx").using("btree", table.clientId, table.serviceId).where(sql`status = 'open'`),
+	index("talent_service_requests_freelancer_idx").using("btree", table.freelancerId, table.createdAt.desc()),
+	index("talent_service_requests_service_idx").using("btree", table.serviceId),
+	check("talent_service_requests_budget_check", sql`budget > 0`),
+	check("talent_service_requests_currency_check", sql`currency IN ('EGP', 'SAR', 'AED', 'USD')`),
+	check("talent_service_requests_status_check", sql`status IN ('open', 'accepted', 'declined', 'cancelled')`),
+	check("talent_service_requests_not_yourself_check", sql`client_id <> freelancer_id`),
+]);
+
+/** A price from a freelancer in a conversation (0231): the card of one message, which says what is included. */
+export const talentQuotes = pgTable("talent_quotes", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	messageId: uuid("message_id").notNull().references(() => talentMessages.id, { onDelete: "cascade" }),
+	freelancerId: uuid("freelancer_id").notNull().references(() => freelancers.userId, { onDelete: "cascade" }),
+	clientId: uuid("client_id").notNull(),
+	/** The request it answers */
+	requestId: uuid("request_id").references(() => talentServiceRequests.id, { onDelete: "set null" }),
+	title: text().notNull(),
+	price: numeric({ precision: 10, scale: 2 }).notNull(),
+	currency: text().default('EGP').notNull(),
+	deliveryDays: integer("delivery_days").notNull(),
+	validUntil: date("valid_until", { mode: 'string' }),
+	/** sent | accepted | declined | withdrawn */
+	status: text().default('sent').notNull(),
+	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("talent_quotes_message_idx").using("btree", table.messageId),
+	uniqueIndex("talent_quotes_request_idx").using("btree", table.requestId).where(sql`status IN ('sent', 'accepted')`),
+	index("talent_quotes_freelancer_idx").using("btree", table.freelancerId),
+	index("talent_quotes_client_idx").using("btree", table.clientId),
+	check("talent_quotes_title_check", sql`char_length(title) BETWEEN 5 AND 100`),
+	check("talent_quotes_price_check", sql`price > 0`),
+	check("talent_quotes_currency_check", sql`currency IN ('EGP', 'SAR', 'AED', 'USD')`),
+	check("talent_quotes_delivery_check", sql`delivery_days BETWEEN 1 AND 365`),
+	check("talent_quotes_status_check", sql`status IN ('sent', 'accepted', 'declined', 'withdrawn')`),
+	check("talent_quotes_not_yourself_check", sql`client_id <> freelancer_id`),
+]);
+
+/** Work two people agreed on (0231). Tallaby takes no payment, so nothing here says "paid". */
+export const talentProjects = pgTable("talent_projects", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	clientId: uuid("client_id").notNull(),
+	freelancerId: uuid("freelancer_id").notNull().references(() => freelancers.userId, { onDelete: "cascade" }),
+	/** What was accepted: one of the two */
+	proposalId: uuid("proposal_id").references(() => talentProposals.id, { onDelete: "set null" }),
+	quoteId: uuid("quote_id").references(() => talentQuotes.id, { onDelete: "set null" }),
+	jobId: uuid("job_id").references(() => talentJobs.id, { onDelete: "set null" }),
+	serviceId: uuid("service_id").references(() => freelancerServices.id, { onDelete: "set null" }),
+	title: text().notNull(),
+	description: text().notNull(),
+	price: numeric({ precision: 10, scale: 2 }).notNull(),
+	currency: text().notNull(),
+	dueOn: date("due_on", { mode: 'string' }).notNull(),
+	/** pending | in_progress | delivered | revision_requested | completed | cancelled */
+	status: text().default('pending').notNull(),
+	completedAt: timestamp("completed_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("talent_projects_proposal_idx").using("btree", table.proposalId),
+	uniqueIndex("talent_projects_quote_idx").using("btree", table.quoteId),
+	index("talent_projects_client_idx").using("btree", table.clientId, table.updatedAt.desc()),
+	index("talent_projects_freelancer_idx").using("btree", table.freelancerId, table.updatedAt.desc()),
+	index("talent_projects_job_idx").using("btree", table.jobId).where(sql`job_id IS NOT NULL`),
+	index("talent_projects_service_idx").using("btree", table.serviceId).where(sql`service_id IS NOT NULL`),
+	check("talent_projects_title_check", sql`char_length(title) BETWEEN 1 AND 100`),
+	check("talent_projects_description_check", sql`char_length(description) <= 5000`),
+	check("talent_projects_price_check", sql`price > 0`),
+	check("talent_projects_currency_check", sql`currency IN ('EGP', 'SAR', 'AED', 'USD')`),
+	check("talent_projects_status_check", sql`status IN ('pending', 'in_progress', 'delivered', 'revision_requested', 'completed', 'cancelled')`),
+	check("talent_projects_source_check", sql`num_nonnulls(proposal_id, quote_id) <= 1`),
+	check("talent_projects_not_yourself_check", sql`client_id <> freelancer_id`),
+]);
+
+/** What happened in a project, and who did it (0231). */
+export const talentProjectEvents = pgTable("talent_project_events", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	projectId: uuid("project_id").notNull().references(() => talentProjects.id, { onDelete: "cascade" }),
+	/** work | hire */
+	side: text().notNull(),
+	/** created | started | delivered | revision_requested | completed | cancelled */
+	kind: text().notNull(),
+	note: text().default('').notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("talent_project_events_project_idx").using("btree", table.projectId, table.createdAt),
+	check("talent_project_events_side_check", sql`side IN ('work', 'hire')`),
+	check("talent_project_events_kind_check", sql`kind IN ('created', 'started', 'delivered', 'revision_requested', 'completed', 'cancelled')`),
+	check("talent_project_events_note_check", sql`char_length(note) <= 3000`),
 ]);
 
 /** Reported conversations (0230): the only way Admin gets to read one. */
@@ -3926,7 +4039,12 @@ export const freelancerEvents = pgTable("freelancer_events", {
 /** A seller's rating of a service (0223), one per seller. The service row keeps the count, sum and score. */
 export const freelancerRatings = pgTable("freelancer_ratings", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
-	serviceId: uuid("service_id").notNull().references(() => freelancerServices.id, { onDelete: "cascade" }),
+	freelancerId: uuid("freelancer_id").notNull().references(() => freelancers.userId, { onDelete: "cascade" }),
+	/** Null for a project that came from a job (0231) */
+	serviceId: uuid("service_id").references(() => freelancerServices.id, { onDelete: "cascade" }),
+	/** The completed project it is about, and its client (0231) */
+	projectId: uuid("project_id").references(() => talentProjects.id, { onDelete: "set null" }),
+	clientId: uuid("client_id"),
 	sellerId: uuid("seller_id").references(() => sellers.id, { onDelete: "set null" }),
 	storeId: uuid("store_id").references(() => stores.id, { onDelete: "set null" }),
 	stars: integer().notNull(),
@@ -3934,9 +4052,21 @@ export const freelancerRatings = pgTable("freelancer_ratings", {
 	hiddenAt: timestamp("hidden_at", { withTimezone: true, mode: 'string' }),
 	hiddenBy: uuid("hidden_by").references(() => users.id, { onDelete: "set null" }),
 	hiddenReason: text("hidden_reason"),
+	/** The freelancer's answer, and their report of the review (0231) */
+	reply: text(),
+	repliedAt: timestamp("replied_at", { withTimezone: true, mode: 'string' }),
+	reportedAt: timestamp("reported_at", { withTimezone: true, mode: 'string' }),
+	reportReason: text("report_reason"),
+	reportResolvedAt: timestamp("report_resolved_at", { withTimezone: true, mode: 'string' }),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	uniqueIndex("freelancer_ratings_project_idx").using("btree", table.projectId),
+	index("freelancer_ratings_freelancer_idx").using("btree", table.freelancerId, table.createdAt.desc()),
+	index("freelancer_ratings_client_idx").using("btree", table.clientId).where(sql`client_id IS NOT NULL`),
+	index("freelancer_ratings_reported_idx").using("btree", table.reportedAt).where(sql`reported_at IS NOT NULL AND report_resolved_at IS NULL`),
+	check("freelancer_ratings_reply_check", sql`char_length(reply) BETWEEN 1 AND 500`),
+	check("freelancer_ratings_report_reason_check", sql`char_length(report_reason) BETWEEN 3 AND 500`),
 	uniqueIndex("freelancer_ratings_one_per_seller_idx").using("btree", table.serviceId, table.sellerId),
 	index("freelancer_ratings_seller_idx").using("btree", table.sellerId),
 	index("freelancer_ratings_created_idx").using("btree", table.createdAt.desc()),

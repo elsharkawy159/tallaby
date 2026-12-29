@@ -163,7 +163,12 @@ async function Proposal({ proposal, job }: { proposal: JobProposal; job: OwnJob 
         <div className="flex flex-col items-start gap-2 border-t border-(--s-line-soft) pt-4">
           <p className="text-[13px] text-(--s-muted)">{t("clientAcceptedNote")}</p>
           <div className="flex flex-wrap gap-2">
-            <ChatLink about={{ kind: "proposal", id: proposal.id }} variant="solid" size="sm">
+            {proposal.projectId && (
+              <Button asChild variant="solid" size="sm">
+                <Link href={`/dashboard/projects/${proposal.projectId}`}>{t("project")}</Link>
+              </Button>
+            )}
+            <ChatLink about={{ kind: "proposal", id: proposal.id }} variant={proposal.projectId ? "mini" : "solid"} size="sm">
               {t("chat")}
             </ChatLink>
             <WhatsappForm about="proposal" id={proposal.id} size="sm" message={t("clientMessage", { name: freelancer.name, title: job.title })} label={t("clientWhatsapp")} />

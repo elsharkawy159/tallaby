@@ -10,6 +10,7 @@
 - `0228` adds clients and saved items. Same approval, after `0227` and **before** the push. Only the Talent site reads it.
 - `0229` adds jobs, proposals and the refused texts. Same approval, after `0228` and **before** the push: the Talent site and Admin read its settings columns as soon as they deploy.
 - `0230` adds chat, private files and notifications, with the private bucket `talent-files`. Same approval, after `0229` and **before** the push: the Talent site, Admin and the backend read its tables.
+- `0231` adds service requests, quotes, projects and reviews. Same approval, after `0230` and **before** the push: the Talent site, the seller dashboard, Admin and the backend read its columns.
 
 ## 2. Supabase
 
@@ -63,8 +64,9 @@ From then on every push that touches the app redeploys it.
 3. Approve the service in **Admin › Freelancers**. The email arrives. The service now opens at its public address without signing in, and `/sitemap.xml` lists it.
 4. With another email, choose "I want to hire" and save that service. It appears under Saved.
 5. With the second email, write to the freelancer from the service's page. Keep both conversations open in two browsers: a reply shows within a second or two. If it takes about 5 seconds, `/api/stream` is held back by a proxy; chat still works, because the page then asks by itself. Send a phone number: it is refused. Send a PDF: it downloads. Leave a message unread for 10 minutes: the email arrives.
-6. Open `/freelancers` in a seller dashboard and tap WhatsApp.
-7. Turn on the talent line in `.github/workflows/uptime.yml`.
+6. With the second email, tap "Request this service". As the freelancer, answer with a quote. Accept it, start the work, deliver a PDF, confirm it and leave a review. The emails arrive, and the review shows on the service's page.
+7. Open `/freelancers` in a seller dashboard and tap WhatsApp.
+8. Turn on the talent line in `.github/workflows/uptime.yml`.
 
 At three live services the home page `/` changes by itself from the freelancers page to the marketplace. `/join` stays the link to share with freelancers.
 

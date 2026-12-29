@@ -168,6 +168,7 @@ export const ADMIN_AUDIT_ACTIONS = [
   "unhide_freelancer_work",
   "hide_freelancer_rating",
   "unhide_freelancer_rating",
+  "keep_freelancer_rating",
   "resolve_freelancer_report",
   // Categories and settings of Tallaby Talent (0227, F-189b; the action check is a pattern, no migration)
   "create_talent_category",

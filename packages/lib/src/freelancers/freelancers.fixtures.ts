@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { db, eq, freelancers, freelancerServices, inArray, sellers, stores, users } from "@workspace/db";
+import { db, eq, freelancers, freelancerServices, inArray, sellers, sql, stores, users } from "@workspace/db";
 import { afterAll } from "vitest";
 import { createAuthUsers } from "../../../db/src/testing/auth-users";
 import { ratingScore, type FreelancerServiceInput } from "./freelancers.lib";
@@ -66,7 +66,7 @@ export const serviceInput = (userId: string, change: Partial<FreelancerServiceIn
   ...change,
 });
 
-/** A service sellers can see, straight in the table. */
+/** A service sellers can see, straight in the table. Its ratings count for the freelancer too. */
 export async function liveService(freelancerId: string, change: Partial<typeof freelancerServices.$inferInsert> = {}): Promise<string> {
   const [row] = await db
     .insert(freelancerServices)
@@ -82,6 +82,8 @@ export async function liveService(freelancerId: string, change: Partial<typeof f
       ...change,
     })
     .returning({ id: freelancerServices.id });
+  const { ratingCount = 0, ratingSum = 0 } = change;
+  if (ratingCount) await db.update(freelancers).set({ ratingCount: sql`${freelancers.ratingCount} + ${ratingCount}`, ratingSum: sql`${freelancers.ratingSum} + ${ratingSum}` }).where(eq(freelancers.userId, freelancerId));
   return row!.id;
 }
 

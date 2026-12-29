@@ -3,13 +3,14 @@ import { ArrowLeft, Check, Eye, ListChecks, MailOpen, MessageCircle, Plus, Star,
 import { getLocale, getTranslations } from "next-intl/server";
 import { ratingAverage } from "@workspace/lib/freelancers";
 import { getFreelancerOverview, listInvitedJobs, listOwnServices, listOwnWorks, type FreelancerOverview } from "@workspace/lib/freelancers/server";
-import { Stars } from "@/components/stars";
+import { Reviews } from "@/components/reviews";
 import { Button, Card, EmptyState, KpiCard, KpiGrid, Note, SectionCard } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { requireFreelancer } from "@/lib/auth/session.server";
-import { formatDate, formatNumber } from "@/lib/i18n/format.lib";
+import { formatNumber } from "@/lib/i18n/format.lib";
 import { profileSteps } from "@/lib/profile-steps.lib";
 import { getSettings } from "@/lib/talent.server";
+import { OpenWork } from "./projects/projects.data";
 
 const ownServices = cache(listOwnServices);
 
@@ -53,6 +54,7 @@ export async function OverviewData() {
         </Note>
       )}
       {steps.some((step) => !step.done) && <ProfileSteps steps={steps} />}
+      <OpenWork />
       <section aria-labelledby="numbers" className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <h2 id="numbers" className="text-(length:--s-fs-section) font-bold text-(--s-ink)">
@@ -69,7 +71,7 @@ export async function OverviewData() {
           <KpiCard label={t("rating")} icon={Star} tone="accent" value={average === null ? "—" : average.toFixed(1)} />
         </KpiGrid>
       </section>
-      <LatestRatings latest={latest} count={rating.count} locale={locale} />
+      <LatestRatings latest={latest} count={rating.count} freelancer={freelancer.displayName} />
     </>
   );
 }
@@ -107,7 +109,7 @@ async function ProfileSteps({ steps }: { steps: ReturnType<typeof profileSteps> 
   );
 }
 
-async function LatestRatings({ latest, count, locale }: { latest: FreelancerOverview["latest"]; count: number; locale: string }) {
+async function LatestRatings({ latest, count, freelancer }: { latest: FreelancerOverview["latest"]; count: number; freelancer: string }) {
   const [t, tServices] = await Promise.all([getTranslations("overview"), getTranslations("services")]);
   if (latest.length === 0) {
     return (
@@ -118,31 +120,7 @@ async function LatestRatings({ latest, count, locale }: { latest: FreelancerOver
   }
   return (
     <SectionCard icon={Star} tone="accent" title={t("latest")} description={tServices("ratings", { count })}>
-      <ul className="flex flex-col divide-y divide-(--s-line-soft)">
-        {latest.map((rating) => (
-          <li key={rating.id} className="flex flex-col gap-1 py-3.5 first:pt-0 last:pb-0">
-            <div className="flex items-center justify-between gap-3">
-              <b className="min-w-0 truncate text-[13px] font-bold text-(--s-ink)">
-                <bdi>{rating.storeName ?? t("closedStore")}</bdi>
-              </b>
-              <time dateTime={rating.createdAt} className="shrink-0 text-xs text-(--s-subtle)">
-                {formatDate(rating.createdAt, locale)}
-              </time>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <Stars value={rating.stars} />
-              <span dir="auto" className="min-w-0 truncate text-xs text-(--s-subtle)">
-                {rating.serviceTitle}
-              </span>
-            </div>
-            {rating.comment && (
-              <p dir="auto" className="text-[13px] leading-[1.8] [overflow-wrap:anywhere] whitespace-pre-line text-(--s-text)">
-                {rating.comment}
-              </p>
-            )}
-          </li>
-        ))}
-      </ul>
+      <Reviews reviews={latest} freelancer={freelancer} />
     </SectionCard>
   );
 }

@@ -9,12 +9,11 @@ import { ContactBox, Crumbs, DETAIL_HEADING, JsonLd, Pictures, Prose } from "@/c
 import { ServiceGrid } from "@/components/public/list-parts";
 import { SaveButton } from "@/components/public/save-button.client";
 import { Rating } from "@/components/service-card";
-import { Stars } from "@/components/stars";
+import { Reviews } from "@/components/reviews";
 import { Card } from "@/components/ui";
 import { Avatar } from "@/components/ui/avatar";
 import { Link } from "@/i18n/navigation";
 import { resolveLocale } from "@/i18n/routing";
-import { formatDate } from "@/lib/i18n/format.lib";
 import { excerpt, pageLanguages, publicMetadata } from "@/lib/public/public.lib";
 import { getSavedIds } from "@/lib/saved.server";
 import { getCategories } from "@/lib/talent.server";
@@ -98,6 +97,7 @@ export default async function ServicePage({ params }: Props) {
             )}
             <ContactBox
               chat={{ kind: "service", id: service.id }}
+              request={service.id}
               path={`/freelancers/services/${service.id}`}
               save={<SaveButton wide kind="service" id={service.id} name={service.title} saved={saved && saved.has(service.id)} page={`/services/${service.shortId}`} />}
             />
@@ -139,7 +139,12 @@ export default async function ServicePage({ params }: Props) {
               </div>
             </section>
           )}
-          {service.ratings.length > 0 && <Ratings ratings={service.ratings} locale={locale} />}
+          {service.ratings.length > 0 && (
+            <section className="flex flex-col gap-4">
+              <h2 className={DETAIL_HEADING}>{t("service.ratings")}</h2>
+              <Reviews reviews={service.ratings} freelancer={freelancer.name} />
+            </section>
+          )}
         </div>
       </div>
 
@@ -150,30 +155,5 @@ export default async function ServicePage({ params }: Props) {
         </section>
       )}
     </>
-  );
-}
-
-async function Ratings({ ratings, locale }: { ratings: PublicService["ratings"]; locale: string }) {
-  const [t, tOverview] = await Promise.all([getTranslations("public.service"), getTranslations("overview")]);
-  return (
-    <section>
-      <h2 className={DETAIL_HEADING}>{t("ratings")}</h2>
-      <ul className="mt-1 divide-y divide-(--s-line)">
-        {ratings.map((rating) => (
-          <li key={rating.id} className="flex flex-col gap-1.5 py-4">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <b className="text-sm font-bold text-(--s-ink)">
-                <bdi>{rating.storeName ?? tOverview("closedStore")}</bdi>
-              </b>
-              <Stars value={rating.stars} />
-              <time dateTime={rating.createdAt} className="text-xs text-(--s-subtle)">
-                {formatDate(rating.createdAt, locale)}
-              </time>
-            </div>
-            {rating.comment && <Prose>{rating.comment}</Prose>}
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }

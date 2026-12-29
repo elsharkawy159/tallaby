@@ -135,7 +135,7 @@ export async function endWaitingProposals(tx: Tx, jobId: string): Promise<void> 
   for (const { id } of ended) await dropBlocked(tx, { proposalId: id });
 }
 
-/** Pause, open again, close, complete or cancel. Accepting a proposal is the only way to `in_progress`. */
+/** Pause, open again or close. Accepting a proposal starts the work, and the project completes or cancels the job. */
 export async function setTalentJobStatus(clientId: string, id: string, to: JobStatus): Promise<OwnResult> {
   if (!isUuid(id)) return fail("not_found");
   return db.transaction(async (tx): Promise<OwnResult> => {

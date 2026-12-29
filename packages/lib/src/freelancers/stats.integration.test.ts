@@ -92,7 +92,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("a freelancer's numbers (databas
     const theirs = await liveService(other);
     await event(other, "2026-03-10", theirs, a);
     await event(other, "2026-03-10", theirs, a, "whatsapp");
-    await db.insert(freelancerRatings).values({ serviceId: theirs, sellerId: a.id, storeId: a.storeId, stars: 1 });
+    await db.insert(freelancerRatings).values({ freelancerId: other, serviceId: theirs, sellerId: a.id, storeId: a.storeId, stars: 1 });
     const mine = await getFreelancerAnalytics(me, 30, NOW);
     expect(mine.current).toEqual({ profileViews: 0, serviceViews: 0, contacts: 0, contactRate: null });
     expect(mine.services).toEqual([]);
@@ -106,17 +106,17 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("a freelancer's numbers (databas
     await event(me, "2026-02-10", service, a);
     await event(me, "2026-02-09", service, a);
     await db.insert(freelancerRatings).values([
-      { serviceId: service, sellerId: a.id, storeId: a.storeId, stars: 5, comment: "Great", createdAt: "2026-03-01T10:00:00Z" },
-      { serviceId: service, sellerId: b.id, storeId: b.storeId, stars: 4, createdAt: "2026-03-02T10:00:00Z" },
-      { serviceId: gone, sellerId: a.id, storeId: a.storeId, stars: 1, comment: "Hidden", hiddenAt: new Date().toISOString() },
+      { freelancerId: me, serviceId: service, sellerId: a.id, storeId: a.storeId, stars: 5, comment: "Great", createdAt: "2026-03-01T10:00:00Z" },
+      { freelancerId: me, serviceId: service, sellerId: b.id, storeId: b.storeId, stars: 4, createdAt: "2026-03-02T10:00:00Z" },
+      { freelancerId: me, serviceId: gone, sellerId: a.id, storeId: a.storeId, stars: 1, comment: "Hidden", hiddenAt: new Date().toISOString() },
     ]);
     const overview = await getFreelancerOverview(me, NOW);
     expect(overview.totals.serviceViews).toBe(1);
     // The same rule as the profile sellers see: a deleted service still counts.
     expect(overview.rating).toEqual({ count: 3, sum: 10 });
     expect(overview.latest).toEqual([
-      expect.objectContaining({ stars: 4, comment: null, storeName: "Second Store", serviceTitle: "Rated service" }),
-      expect.objectContaining({ stars: 5, comment: "Great", storeName: "First Store", serviceTitle: "Rated service" }),
+      expect.objectContaining({ stars: 4, comment: null, name: "Second Store", about: "Rated service" }),
+      expect.objectContaining({ stars: 5, comment: "Great", name: "First Store", about: "Rated service" }),
     ]);
     await db.delete(freelancerServices).where(eq(freelancerServices.id, gone));
   });

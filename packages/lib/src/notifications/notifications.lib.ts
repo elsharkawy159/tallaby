@@ -46,6 +46,8 @@ export const ADMIN_NOTIFICATION_TYPES = [
   "talent_sending_paused",
   // Someone reported a Talent conversation (0230, F-189e; written by a trigger): `data` = { name }, the reporter's
   "talent_chat_reported",
+  // A freelancer reported a review of their work (0231, F-189f; written by a trigger): `data` = { name }, the freelancer's
+  "talent_review_reported",
   // Buy a domain (0222, F-133): an order stuck over an hour (`data` = { orderId, domain, status }), our name.com credit
   // below the floor (`data` = { balanceCents }), or a registry notice from a name.com webhook (`data` = { eventName, domain })
   "domain_order_stuck",
@@ -217,6 +219,8 @@ export function adminNotificationHref(
       return "/freelancers?tab=refused";
     case "talent_chat_reported":
       return "/freelancers?tab=chats";
+    case "talent_review_reported":
+      return "/freelancers?tab=ratings";
     case "tallaby_pay_payout_requested":
       return "/tallaby-pay/payouts";
     case "tallaby_pay_kyc_submitted":

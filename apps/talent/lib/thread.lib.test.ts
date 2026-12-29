@@ -3,7 +3,7 @@ import type { ChatMessage, ChatState } from "@workspace/lib/freelancers/server";
 import { aboutAt, lastSeq, lastTheirs, mergeMessages, withNews, withOlder } from "./thread.lib";
 
 const message = (seq: number, change: Partial<ChatMessage> = {}): ChatMessage => ({ id: `m${seq}`, seq, mine: false, body: "", at: "2026-12-29T10:00:00Z", files: [], about: null, ...change });
-const state = (seqs: number[], change: Partial<ChatState> = {}): ChatState => ({ id: "c", person: { id: "p", name: "Mona", photoPath: null, username: null }, stopped: null, deal: false, otherRead: 0, more: false, messages: seqs.map((seq) => message(seq)), ...change });
+const state = (seqs: number[], change: Partial<ChatState> = {}): ChatState => ({ id: "c", person: { id: "p", name: "Mona", photoPath: null, username: null }, stopped: null, deal: false, cards: [], canQuote: false, otherRead: 0, more: false, messages: seqs.map((seq) => message(seq)), ...change });
 
 describe("a conversation on the page", () => {
   it("keeps each message once and in order", () => {

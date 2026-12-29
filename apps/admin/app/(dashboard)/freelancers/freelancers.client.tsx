@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@workspace/ui/components/button";
 import { FREELANCER_REASON_MAX, FREELANCER_REASON_MIN } from "@workspace/lib/freelancers";
 import { FormAction, type FormActionField } from "@/components/admin-ui";
-import { decideServiceAction, decideTalentReviewAction, liftPauseAction, removeJobAction, resolveReportAction, setPausedAction, setRatingHiddenAction, setWorkHiddenAction, takeDownServiceAction } from "./freelancers.server";
+import { decideServiceAction, decideTalentReviewAction, keepRatingAction, liftPauseAction, removeJobAction, resolveReportAction, setPausedAction, setRatingHiddenAction, setWorkHiddenAction, takeDownServiceAction } from "./freelancers.server";
 
 const reasonField = (label: string, placeholder: string): FormActionField[] => [
   { name: "reason", label, multiline: true, min: FREELANCER_REASON_MIN, max: FREELANCER_REASON_MAX, placeholder },
@@ -104,9 +104,9 @@ export function WorkVisibility({ workId, hidden }: { workId: string; hidden: boo
   return <RunButton run={() => setWorkHiddenAction({ workId, hidden: !hidden })}>{hidden ? "Show" : "Hide"}</RunButton>;
 }
 
-export function RatingVisibility({ ratingId, hidden }: { ratingId: string; hidden: boolean }) {
+export function RatingVisibility({ ratingId, hidden, reported }: { ratingId: string; hidden: boolean; reported: boolean }) {
   if (hidden) return <RunButton run={() => setRatingHiddenAction({ ratingId, hidden: false })}>Show</RunButton>;
-  return (
+  const hide = (
     <FormAction
       label="Hide"
       title="Hide this rating?"
@@ -116,6 +116,14 @@ export function RatingVisibility({ ratingId, hidden }: { ratingId: string; hidde
       destructive
       run={({ reason }) => setRatingHiddenAction({ ratingId, hidden: true, reason })}
     />
+  );
+  return reported ? (
+    <div className="flex flex-wrap gap-2">
+      <RunButton run={() => keepRatingAction({ ratingId })}>Keep</RunButton>
+      {hide}
+    </div>
+  ) : (
+    hide
   );
 }
 

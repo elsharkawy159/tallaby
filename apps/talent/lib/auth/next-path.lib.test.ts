@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { nextPath, signInHref } from "./next-path.lib";
 
 describe("nextPath", () => {
-  it.each(["/dashboard", "/dashboard/saved", "/welcome", "/welcome?as=work", "/welcome?as=hire", "/reset-password", "/services/0123456789", "/jobs/0123456789", "/dashboard/jobs/new", "/dashboard/proposals", "/freelancers/mona-adel", "/chat/freelancer/f9de6575-0000-4000-8000-000000000001", "/dashboard/messages/f9de6575-0000-4000-8000-000000000001"])("keeps %s", (value) => {
+  it.each(["/dashboard", "/dashboard/saved", "/welcome", "/welcome?as=work", "/welcome?as=hire", "/reset-password", "/services/0123456789", "/jobs/0123456789", "/dashboard/jobs/new", "/dashboard/proposals", "/freelancers/mona-adel", "/chat/freelancer/f9de6575-0000-4000-8000-000000000001", "/dashboard/messages/f9de6575-0000-4000-8000-000000000001", "/dashboard/projects", "/dashboard/projects/f9de6575-0000-4000-8000-000000000001", "/request/f9de6575-0000-4000-8000-000000000001"])("keeps %s", (value) => {
     expect(nextPath(value)).toBe(value);
   });
 
@@ -21,6 +21,7 @@ describe("nextPath", () => {
     "/jobs/new",
     "/chat/admin/f9de6575-0000-4000-8000-000000000001",
     "/chat/freelancer/x",
+    "/request/x",
     "/dashboard/messages/f9de6575-0000-4000-8000-000000000001/..",
     "/welcome?as=admin",
     "/reset-password?x=1",

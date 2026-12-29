@@ -95,7 +95,7 @@ export async function JobButtons({ job }: { job: OwnJob }) {
   const [t, tCommon] = await Promise.all([getTranslations("jobs"), getTranslations("common")]);
   // Opening again needs a new last day first.
   const moves = jobMoves(job.status).filter((to) => !(to === "open" && job.ended));
-  const asked = (to: JobStatus) => (to === "closed" || to === "cancelled" || to === "completed" ? { title: t(`moves.${to}.title`), body: t(`moves.${to}.body`), submit: t(`moves.${to}.confirm`), danger: to !== "completed" } : undefined);
+  const asked = (to: JobStatus) => (to === "closed" ? { title: t("moves.closed.title"), body: t("moves.closed.body"), submit: t("moves.closed.confirm"), danger: true } : undefined);
   return (
     <>
       {job.status === "open" && !job.ended && (

@@ -14,6 +14,9 @@ const TYPES: Record<TalentEmailEvent, EmailType> = {
   job_invitation: EMAIL_TYPES.talentJobInvitation,
   text_reviewed: EMAIL_TYPES.talentTextReviewed,
   job_removed: EMAIL_TYPES.talentJobRemoved,
+  quote_accepted: EMAIL_TYPES.talentQuoteAccepted,
+  project_step: EMAIL_TYPES.talentProjectStep,
+  review_received: EMAIL_TYPES.talentReviewReceived,
 };
 
 /** Who gets it and what it says, from the row as it is now. Nothing when the event isn't true (any more). */
@@ -42,11 +45,28 @@ const QUERIES: Record<TalentEmailEvent, (id: string) => ReturnType<typeof sql>> 
     SELECT trim(au.email) AS email, 'job_removed' AS kind, j.title, NULL AS name, j.admin_reason AS reason, '/dashboard/jobs/' || j.id AS path
       FROM talent_jobs j JOIN auth.users au ON au.id = j.client_id
      WHERE j.id = ${id}::uuid AND j.status = 'removed'`,
+  quote_accepted: (id) => sql`
+    SELECT trim(au.email) AS email, 'quote_accepted' AS kind, p.title, c.display_name AS name, NULL AS reason, '/dashboard/projects/' || p.id AS path
+      FROM talent_projects p JOIN auth.users au ON au.id = p.freelancer_id JOIN talent_clients c ON c.user_id = p.client_id
+     WHERE p.quote_id = ${id}::uuid`,
+  // To the one who didn't take the step. Starting the work is only in the bell.
+  project_step: (id) => sql`
+    SELECT trim(au.email) AS email,
+           CASE e.kind WHEN 'delivered' THEN 'work_delivered' WHEN 'revision_requested' THEN 'changes_requested' WHEN 'completed' THEN 'work_completed' ELSE 'project_cancelled' END AS kind,
+           p.title, CASE e.side WHEN 'hire' THEN c.display_name ELSE f.display_name END AS name, NULL AS reason, '/dashboard/projects/' || p.id AS path
+      FROM talent_project_events e JOIN talent_projects p ON p.id = e.project_id
+      JOIN auth.users au ON au.id = CASE e.side WHEN 'hire' THEN p.freelancer_id ELSE p.client_id END
+      LEFT JOIN talent_clients c ON c.user_id = p.client_id LEFT JOIN freelancers f ON f.user_id = p.freelancer_id
+     WHERE e.id = ${id}::uuid AND e.kind IN ('delivered', 'revision_requested', 'completed', 'cancelled')`,
+  review_received: (id) => sql`
+    SELECT trim(au.email) AS email, 'review_received' AS kind, p.title, c.display_name AS name, NULL AS reason, '/dashboard/projects/' || p.id AS path
+      FROM freelancer_ratings r JOIN talent_projects p ON p.id = r.project_id JOIN auth.users au ON au.id = r.freelancer_id LEFT JOIN talent_clients c ON c.user_id = r.client_id
+     WHERE r.id = ${id}::uuid AND r.hidden_at IS NULL`,
 };
 
 /**
- * Tells one side of a job what the other side or our team did (ROADMAP.md
- * F-189d, 0229). The caller posts only the event and an id; the address, the
+ * Tells one side of a job or a project what the other side or our team did (ROADMAP.md
+ * F-189d, F-189f). The caller posts only the event and an id; the address, the
  * names and the reason are read from the database here. Each event mails once.
  */
 export async function sendTalentEmail({ event, id }: { event: TalentEmailEvent; id: string }): Promise<SendOnceResult> {

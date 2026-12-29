@@ -1,4 +1,4 @@
-import { and, count, db, eq, freelancers, gt, inArray, isNull, sql, talentBlockedTexts, talentJobs, talentProposals } from "@workspace/db";
+import { and, count, db, eq, freelancers, gt, inArray, isNull, sql, talentBlockedTexts, talentJobs, talentProposals, users } from "@workspace/db";
 import type { SQL } from "drizzle-orm";
 import { isUuid } from "./freelancers.lib";
 import { TALENT_PAUSE_HOURS } from "./jobs.lib";
@@ -22,6 +22,12 @@ const LAST_DAY = sql`now() - interval '24 hours'`;
 
 /** One person's jobs and proposals are saved one after another, so the limits hold under a double tap. Take it before any row lock. */
 export const lockTalentUser = (tx: Tx, userId: string) => tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`talent:${userId}`}, 0))`);
+
+/** Admin suspended the account, or it is gone. */
+export async function isSuspended(q: Q, userId: string): Promise<boolean> {
+  const [account] = await q.select({ suspended: users.isSuspended }).from(users).where(eq(users.id, userId));
+  return !account || Boolean(account.suspended);
+}
 
 /** When this person can send again, or null when they can now. */
 export async function talentPausedUntil(userId: string, q: Q = db): Promise<string | null> {

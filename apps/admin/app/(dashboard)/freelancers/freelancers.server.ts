@@ -13,6 +13,7 @@ import {
   saveTalentCategory,
   saveTalentSettings,
   setFreelancerPaused,
+  keepFreelancerRating,
   setFreelancerRatingHidden,
   setFreelancerWorkHidden,
   takeDownFreelancerService,
@@ -115,6 +116,10 @@ export async function setRatingHiddenAction(input: { ratingId: string; hidden: b
     (adminId) => setFreelancerRatingHidden(adminId, String(input?.ratingId ?? ""), hidden, input?.reason),
     () => (hidden ? "Rating hidden." : "Rating shown."),
   );
+}
+
+export async function keepRatingAction(input: { ratingId: string }): Promise<ActionResult> {
+  return run("freelancer rating report", (adminId) => keepFreelancerRating(adminId, String(input?.ratingId ?? "")), () => "Rating kept.");
 }
 
 export async function resolveReportAction(input: { reportId: string }): Promise<ActionResult> {

@@ -1,17 +1,15 @@
 import { randomUUID } from "node:crypto";
-import { db, eq, freelancerEvents, freelancerRatings, freelancerReports, freelancers, freelancerServices, sellerAccountDeletions, sellers, stores, users } from "@workspace/db";
+import { db, eq, freelancerEvents, freelancerRatings, freelancerReports, freelancers, sellerAccountDeletions, sellers, users } from "@workspace/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { liveService, newFreelancer, newSeller, serviceRow } from "./freelancers.fixtures";
 import {
   contactFreelancer,
   countFreelancerServices,
-  deleteFreelancerRating,
   getFreelancerProfile,
   getFreelancerService,
   listFreelancerServices,
   recordFreelancerView,
   reportFreelancer,
-  saveFreelancerRating,
 } from "./seller.server";
 
 // A word only this run's services hold, so other rows in the database don't matter.
@@ -57,10 +55,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("freelancers for sellers (databa
     });
 
     it("refuses the page and the contact of every other one", async () => {
-      expect(await getFreelancerService(seller.id, live)).not.toBeNull();
+      expect(await getFreelancerService(live)).not.toBeNull();
       for (const [name, id] of Object.entries(hidden)) {
         const { freelancerId } = await serviceRow(id);
-        expect(await getFreelancerService(seller.id, id), name).toBeNull();
+        expect(await getFreelancerService(id), name).toBeNull();
         expect(await contactFreelancer(seller.id, { freelancerId, serviceId: id, channel: "whatsapp", message: "" }), name).toEqual({ success: false, error: "not_found" });
       }
       for (const key of ["paused", "suspended", "closing", "deleted"] as const) {
@@ -70,12 +68,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("freelancers for sellers (databa
     });
 
     it("never shows an edit that waits for review", async () => {
-      expect(JSON.stringify([await list(), await getFreelancerService(seller.id, live), await getFreelancerProfile(freelancer.ok)])).not.toContain("Secret new title");
+      expect(JSON.stringify([await list(), await getFreelancerService(live), await getFreelancerProfile(freelancer.ok)])).not.toContain("Secret new title");
     });
 
     it("says which ways exist, never the details", async () => {
       await db.update(freelancers).set({ phone: "+201111111111", telegram: "secret_name", contactEmail: "secret@example.test" }).where(eq(freelancers.userId, freelancer.ok));
-      const detail = await getFreelancerService(seller.id, live);
+      const detail = await getFreelancerService(live);
       const profile = await getFreelancerProfile(freelancer.ok);
       expect(detail!.channels).toEqual(["whatsapp", "phone", "telegram", "email"]);
       expect(profile!.channels).toEqual(["whatsapp", "phone", "telegram", "email"]);
@@ -164,91 +162,18 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("freelancers for sellers (databa
   });
 
   describe("ratings", () => {
-    const rate = (sellerId: string, serviceId: string, storeId: string, stars = 5, comment = "") => saveFreelancerRating(sellerId, { serviceId, storeId, stars, comment });
-    const contact = (sellerId: string, freelancerId: string, serviceId: string | null, channel: "whatsapp" | "phone" = "whatsapp") =>
-      contactFreelancer(sellerId, { freelancerId, serviceId, channel, message: "" });
-
-    it("needs a WhatsApp contact on that service, not a call or the profile's button", async () => {
-      const me = await newFreelancer();
-      await db.update(freelancers).set({ phone: "+201111111111" }).where(eq(freelancers.userId, me));
-      const service = await liveService(me);
-      const other = await liveService(me);
-      const buyer = await newSeller();
-      await contact(buyer.id, me, service, "phone");
-      await contact(buyer.id, me, null);
-      await contact(buyer.id, me, other);
-      expect(await rate(buyer.id, service, buyer.storeId)).toEqual({ success: false, error: "contact_first" });
-      expect((await getFreelancerService(buyer.id, service))!.rateState).toBe("contact_first");
-      await contact(buyer.id, me, service);
-      expect((await getFreelancerService(buyer.id, service))!.rateState).toBe("can_rate");
-      expect(await rate(buyer.id, service, buyer.storeId)).toEqual({ success: true });
-    });
-
-    it("needs a store that was published, and is the seller's own", async () => {
-      const me = await newFreelancer();
-      const service = await liveService(me);
-      const buyer = await newSeller({ published: false });
-      await contact(buyer.id, me, service);
-      expect(await rate(buyer.id, service, buyer.storeId)).toEqual({ success: false, error: "publish_first" });
-      expect((await getFreelancerService(buyer.id, service))!.rateState).toBe("publish_first");
-      await db.update(stores).set({ firstPublishedAt: new Date().toISOString() }).where(eq(stores.id, buyer.storeId));
-      expect(await rate(buyer.id, service, seller.storeId)).toEqual({ success: false, error: "invalid_input" });
-      expect(await rate(buyer.id, service, buyer.storeId)).toEqual({ success: true });
-      await db.update(stores).set({ deletedAt: new Date().toISOString() }).where(eq(stores.id, buyer.storeId));
-      expect(await rate(buyer.id, service, buyer.storeId, 1)).toEqual({ success: false, error: "publish_first" });
-    });
-
-    it("refuses the freelancer's own service", async () => {
-      const both = await newSeller();
-      await db.insert(freelancers).values({ userId: both.id, displayName: "Seller and freelancer", whatsapp: "+201012345678" });
-      const service = await liveService(both.id);
-      await contact(both.id, both.id, service);
-      expect(await rate(both.id, service, both.storeId)).toEqual({ success: false, error: "own_service" });
-      expect((await getFreelancerService(both.id, service))!.rateState).toBe("own_service");
-      await db.delete(freelancerServices).where(eq(freelancerServices.freelancerId, both.id));
-      await db.delete(freelancers).where(eq(freelancers.userId, both.id));
-    });
-
-    it("keeps one rating per seller, and the score follows every change", async () => {
-      const me = await newFreelancer();
-      const service = await liveService(me);
-      const second = await newSeller({ name: "Second Store" });
-      for (const buyer of [seller, second]) await contact(buyer.id, me, service);
-      await rate(seller.id, service, seller.storeId, 5);
-      await rate(seller.id, service, seller.storeId, 3, "Slow answers");
-      await rate(second.id, service, second.storeId, 5, "Great");
-      expect(await serviceRow(service)).toMatchObject({ ratingCount: 2, ratingSum: 8, ratingScore: "3.6429" });
-      const detail = await getFreelancerService(seller.id, service);
-      expect(detail).toMatchObject({ ratingAverage: 4, ratingCount: 2, myRating: { stars: 3, comment: "Slow answers", storeId: seller.storeId, hidden: false } });
-      expect(detail!.ratings.map((rating) => [rating.storeName, rating.stars])).toEqual([["Second Store", 5], ["Test Store", 3]]);
-      expect(await deleteFreelancerRating(seller.id, service)).toEqual({ success: true });
-      expect(await serviceRow(service)).toMatchObject({ ratingCount: 1, ratingSum: 5, ratingScore: "3.7500" });
-    });
-
-    it("a rating Admin hid can't be brought back by its seller", async () => {
-      const me = await newFreelancer();
-      const service = await liveService(me);
-      await contact(seller.id, me, service);
-      await rate(seller.id, service, seller.storeId, 1, "Spam text");
-      await db.update(freelancerRatings).set({ hiddenAt: new Date().toISOString() }).where(eq(freelancerRatings.serviceId, service));
-      expect(await rate(seller.id, service, seller.storeId, 1)).toEqual({ success: false, error: "rating_hidden" });
-      expect(await deleteFreelancerRating(seller.id, service)).toEqual({ success: false, error: "rating_hidden" });
-      const detail = await getFreelancerService((await newSeller()).id, service);
-      expect(detail!.ratings).toEqual([]);
-    });
-
     it("keeps the score and the numbers when seller accounts are purged", async () => {
       const me = await newFreelancer();
-      const service = await liveService(me);
+      const service = await liveService(me, { ratingCount: 2, ratingSum: 8 });
       const gone = [await newSeller(), await newSeller()];
       for (const buyer of gone) {
-        await contact(buyer.id, me, service);
-        await rate(buyer.id, service, buyer.storeId, 4);
+        await contactFreelancer(buyer.id, { freelancerId: me, serviceId: service, channel: "whatsapp", message: "" });
+        await db.insert(freelancerRatings).values({ freelancerId: me, serviceId: service, sellerId: buyer.id, storeId: buyer.storeId, stars: 4 });
       }
       for (const buyer of gone) await db.delete(sellers).where(eq(sellers.id, buyer.id));
       expect(await serviceRow(service)).toMatchObject({ ratingCount: 2, ratingSum: 8 });
       expect((await eventsOf(me)).map((event) => event.sellerId)).toEqual([null, null]);
-      expect((await getFreelancerService(seller.id, service))!.ratings).toHaveLength(2);
+      expect((await getFreelancerService(service))!.ratings).toHaveLength(2);
     });
 
     it("the freelancer's own average keeps counting a deleted service", async () => {

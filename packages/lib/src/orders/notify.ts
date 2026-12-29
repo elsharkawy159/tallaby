@@ -135,8 +135,8 @@ export async function sendFreelancerServiceReviewedEmail(serviceId: string): Pro
   return postEmail('freelancer-service-reviewed', { serviceId })
 }
 
-/** What can happen to a job or a proposal on talent.tallaby.com that the other side is told about. */
-export const TALENT_EMAIL_EVENTS = ['proposal_received', 'proposal_decided', 'job_invitation', 'text_reviewed', 'job_removed'] as const
+/** What can happen to a job, a proposal or a project on talent.tallaby.com that the other side is told about. */
+export const TALENT_EMAIL_EVENTS = ['proposal_received', 'proposal_decided', 'job_invitation', 'text_reviewed', 'job_removed', 'quote_accepted', 'project_step', 'review_received'] as const
 export type TalentEmailEvent = (typeof TALENT_EMAIL_EVENTS)[number]
 
 /**

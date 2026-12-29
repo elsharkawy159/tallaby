@@ -7,6 +7,7 @@ import { CHAT_PAGE_SIZE, freelancerImageUrl, isTalentImage, talentFileUrl } from
 import type { ChatMessage, ChatState } from "@workspace/lib/freelancers/server";
 import { cn } from "@workspace/ui/lib/utils";
 import { readChat } from "@/actions/chat";
+import { QuoteDialog, type QuoteStart } from "@/components/deals/quote-dialog.client";
 import { FileList } from "@/components/file-list";
 import { Button, IconButton } from "@/components/ui";
 import { Avatar } from "@/components/ui/avatar";
@@ -16,13 +17,16 @@ import { readPrivate, useLive } from "@/lib/live.client";
 import { aboutAt, lastSeq, lastTheirs, withNews, withOlder } from "@/lib/thread.lib";
 import { ChatMenu } from "./chat-menu.client";
 import { Composer } from "./composer.client";
+import { DealCard } from "./deal-card.client";
 
 /** One conversation, kept up to date while it is on the screen. */
 export function Thread({ first }: { first: ChatState }) {
   const t = useTranslations("chat");
+  const tDeals = useTranslations("deals");
   const locale = useLocale();
   const [chat, setChat] = useState(first);
   const [loading, setLoading] = useState(false);
+  const [quoting, setQuoting] = useState<QuoteStart | null>(null);
   // What the checks between two renders work from.
   const now = useRef(first);
   const read = useRef(0);
@@ -62,6 +66,7 @@ export function Thread({ first }: { first: ChatState }) {
 
   const { person, messages, stopped } = chat;
   const name = person.name ?? t("someone");
+  const cards = new Map(chat.cards.map((card) => [card.messageId, card]));
   const lastMine = messages.findLast(({ mine }) => mine);
   return (
     <section aria-label={t("with", { name })} className="flex h-full min-h-0 flex-col">
@@ -98,7 +103,9 @@ export function Thread({ first }: { first: ChatState }) {
             return (
               <Fragment key={message.id}>
                 {(!before || formatDate(before.at, locale) !== date) && <p className="my-3 text-center text-[11.5px] font-semibold text-(--s-subtle)">{date}</p>}
-                <Bubble message={message} about={aboutAt(messages, index)} gap={before !== undefined && before.mine !== message.mine} locale={locale} />
+                <Bubble message={message} about={aboutAt(messages, index)} gap={before !== undefined && before.mine !== message.mine} locale={locale}>
+                  {cards.has(message.id) && <DealCard card={cards.get(message.id)!} body={message.body} locked={stopped !== null} onQuote={setQuoting} onChange={() => void check()} />}
+                </Bubble>
               </Fragment>
             );
           })}
@@ -111,17 +118,40 @@ export function Thread({ first }: { first: ChatState }) {
         </div>
       </div>
 
-      {stopped ? <p className="border-t border-(--s-line) bg-(--s-surface) px-4 py-5 text-center text-[13px] text-(--s-muted)">{t(`stopped.${stopped}`)}</p> : <Composer to={{ conversationId: chat.id }} deal={chat.deal} onSent={() => void check()} />}
+      {stopped ? <p className="border-t border-(--s-line) bg-(--s-surface) px-4 py-5 text-center text-[13px] text-(--s-muted)">{t(`stopped.${stopped}`)}</p> : (
+        <Composer
+          to={{ conversationId: chat.id }}
+          deal={chat.deal}
+          onSent={() => void check()}
+          extra={
+            chat.canQuote && (
+              <Button variant="mini" size="sm" onClick={() => setQuoting({ requestId: null, title: "", currency: "EGP" })}>
+                {tDeals("quote.send")}
+              </Button>
+            )
+          }
+        />
+      )}
+      <QuoteDialog
+        conversationId={chat.id}
+        start={quoting}
+        onClose={() => setQuoting(null)}
+        onSent={() => {
+          setQuoting(null);
+          void check();
+        }}
+      />
     </section>
   );
 }
 
-function Bubble({ message, about, gap, locale }: { message: ChatMessage; about: ChatMessage["about"]; gap: boolean; locale: string }) {
+/** `children` is the card of a request or a quote. It shows the message's text itself. */
+function Bubble({ message, about, gap, locale, children }: { message: ChatMessage; about: ChatMessage["about"]; gap: boolean; locale: string; children: React.ReactNode }) {
   const t = useTranslations("chat");
   const { mine, body, files, at } = message;
   const pictures = files.filter(isTalentImage);
   return (
-    <article className={cn("flex max-w-[82%] flex-col gap-1.5", mine ? "items-end self-end" : "items-start self-start", gap && "mt-2")}>
+    <article className={cn("flex flex-col gap-1.5", children ? "w-full" : "max-w-[82%]", mine ? "items-end self-end" : "items-start self-start", gap && "mt-2")}>
       <span className="sr-only">{t(mine ? "fromYou" : "fromThem")}</span>
       {about && (
         <p className="max-w-full truncate text-xs text-(--s-subtle)">
@@ -135,6 +165,7 @@ function Bubble({ message, about, gap, locale }: { message: ChatMessage; about: 
           )}
         </p>
       )}
+      {children}
       {pictures.map((picture) => (
         <a key={picture.id} href={talentFileUrl(picture.id)} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-2xl border border-(--s-line) bg-(--s-tint)">
           {/* A private picture: next/image would need a public address. */}
@@ -143,7 +174,7 @@ function Bubble({ message, about, gap, locale }: { message: ChatMessage; about: 
         </a>
       ))}
       <FileList files={files.filter((file) => !isTalentImage(file))} className={mine ? "justify-end" : undefined} />
-      {body && (
+      {body && !children && (
         <p dir="auto" className={cn("max-w-full rounded-2xl px-3.5 py-2 text-sm leading-[1.7] [overflow-wrap:anywhere] whitespace-pre-wrap", mine ? "rounded-ee-md bg-primary text-primary-foreground" : "rounded-es-md border border-(--s-line) bg-(--s-surface) text-(--s-text)")}>
           {body}
         </p>

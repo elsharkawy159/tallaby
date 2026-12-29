@@ -1,7 +1,7 @@
-import { and, between, db, desc, eq, freelancerEvents, freelancerRatings, freelancerServices, isNull, sql, stores } from "@workspace/db";
+import { and, between, db, eq, freelancerEvents, freelancerRatings, freelancers, freelancerServices, sql } from "@workspace/db";
 import { cairoToday } from "../products/preorder.lib";
 import { FREELANCER_CHANNELS, type FreelancerChannel, type FreelancerPeriod } from "./freelancers.lib";
-import { freelancerRatingTotal, type FreelancerRating } from "./seller.server";
+import { shownRatings, type FreelancerRating } from "./seller.server";
 
 /**
  * A freelancer's own numbers (ROADMAP.md F-182, 0223). Server-only. `userId`
@@ -102,29 +102,15 @@ export type FreelancerOverview = {
   /** All time, the same figure sellers see on the profile. */
   rating: { count: number; sum: number };
   /** The newest ratings, without the ones Admin hid. */
-  latest: (FreelancerRating & { serviceTitle: string })[];
+  latest: (FreelancerRating & { about: string | null })[];
 };
 
 export async function getFreelancerOverview(userId: string, now: Date = new Date()): Promise<FreelancerOverview> {
   const today = cairoToday(now);
-  const [rows, rating, latest] = await Promise.all([
+  const [rows, [rating], latest] = await Promise.all([
     dayRows(userId, addDays(today, -29), today),
-    freelancerRatingTotal(userId),
-    db
-      .select({
-        id: freelancerRatings.id,
-        stars: freelancerRatings.stars,
-        comment: freelancerRatings.comment,
-        storeName: stores.name,
-        createdAt: freelancerRatings.createdAt,
-        serviceTitle: freelancerServices.title,
-      })
-      .from(freelancerRatings)
-      .innerJoin(freelancerServices, eq(freelancerServices.id, freelancerRatings.serviceId))
-      .leftJoin(stores, eq(stores.id, freelancerRatings.storeId))
-      .where(and(eq(freelancerServices.freelancerId, userId), isNull(freelancerRatings.hiddenAt)))
-      .orderBy(desc(freelancerRatings.createdAt), freelancerRatings.id)
-      .limit(5),
+    db.select({ count: freelancers.ratingCount, sum: freelancers.ratingSum }).from(freelancers).where(eq(freelancers.userId, userId)),
+    shownRatings(eq(freelancerRatings.freelancerId, userId), 5),
   ]);
-  return { totals: totalsOf(rows), rating, latest };
+  return { totals: totalsOf(rows), rating: rating ?? { count: 0, sum: 0 }, latest };
 }

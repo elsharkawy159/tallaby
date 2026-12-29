@@ -6,13 +6,13 @@ import { TALENT_EMAIL_KINDS, TalentEmail, talentEmailSubject } from "./TalentEma
 const base = { title: "Shoot 20 products", name: "Nour", url: "https://talent.tallaby.com/dashboard/proposals" };
 
 describe("talent email", () => {
-  it.each(TALENT_EMAIL_KINDS.filter((kind) => kind !== "message_unread"))("%s: names the job in both languages and links to its page", async (kind) => {
+  it.each(TALENT_EMAIL_KINDS.filter((kind) => kind !== "message_unread"))("%s: names the job or project in both languages and links to its page", async (kind) => {
     const out = await render(createElement(TalentEmail, { ...base, kind, reason: null }));
     expect(out.split(base.title).length - 1).toBeGreaterThanOrEqual(2);
     expect(out).toContain(base.url);
   });
 
-  it.each(["proposal_received", "proposal_accepted", "job_invitation", "message_unread"] as const)("%s names the other person", async (kind) => {
+  it.each(["proposal_received", "proposal_accepted", "job_invitation", "quote_accepted", "work_delivered", "changes_requested", "work_completed", "project_cancelled", "review_received", "message_unread"] as const)("%s names the other person", async (kind) => {
     expect(await render(createElement(TalentEmail, { ...base, kind, reason: null }))).toContain("Nour");
   });
 

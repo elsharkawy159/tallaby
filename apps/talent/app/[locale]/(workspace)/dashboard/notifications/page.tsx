@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Bell, BriefcaseBusiness, CircleX, FileText, MailOpen, ShieldAlert, ShieldCheck, type LucideIcon } from "lucide-react";
+import { Bell, BriefcaseBusiness, CircleCheck, CircleX, FileText, Handshake, Inbox, MailOpen, MessageSquareReply, PackageCheck, Play, ReceiptText, RotateCcw, ShieldAlert, ShieldCheck, Star, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { talentBellHref, type TalentBell } from "@workspace/lib/freelancers";
@@ -26,6 +26,18 @@ const LOOKS: Record<TalentBell, { icon: LucideIcon; tone: Tone }> = {
   proposal_allowed: { icon: ShieldCheck, tone: "success" },
   text_refused: { icon: ShieldAlert, tone: "danger" },
   job_removed: { icon: CircleX, tone: "danger" },
+  request_received: { icon: Inbox, tone: "primary" },
+  request_declined: { icon: CircleX, tone: "neutral" },
+  quote_received: { icon: ReceiptText, tone: "primary" },
+  quote_accepted: { icon: Handshake, tone: "success" },
+  quote_declined: { icon: CircleX, tone: "neutral" },
+  project_started: { icon: Play, tone: "primary" },
+  project_delivered: { icon: PackageCheck, tone: "success" },
+  project_revision: { icon: RotateCcw, tone: "accent" },
+  project_completed: { icon: CircleCheck, tone: "success" },
+  project_cancelled: { icon: CircleX, tone: "neutral" },
+  review_received: { icon: Star, tone: "accent" },
+  review_answered: { icon: MessageSquareReply, tone: "primary" },
 };
 
 export default async function NotificationsPage() {

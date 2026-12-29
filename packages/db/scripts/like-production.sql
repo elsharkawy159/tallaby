@@ -297,6 +297,10 @@ ALTER TABLE public.talent_jobs ADD FOREIGN KEY (client_id) REFERENCES auth.users
 ALTER TABLE public.talent_messages ADD FOREIGN KEY (sender_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 ALTER TABLE public.talent_notifications ADD FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 ALTER TABLE public.talent_preferences ADD FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.talent_projects ADD FOREIGN KEY (client_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.talent_quotes ADD FOREIGN KEY (client_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.talent_service_requests ADD FOREIGN KEY (client_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.freelancer_ratings ADD FOREIGN KEY (client_id) REFERENCES auth.users(id) ON DELETE SET NULL;
 ALTER TABLE public.talent_saved ADD FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 ALTER TABLE public.ai_credit_ledger

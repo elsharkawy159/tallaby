@@ -19,6 +19,7 @@ vi.mock("@workspace/db/supabase/service", () => ({
 
 import { imageOf, liveService, newAdmin, newFreelancer, newSeller, serviceInput, serviceRow } from "../freelancers/freelancers.fixtures";
 import { deleteOwnFreelancer, deleteOwnService, getOwnFreelancer, getOwnService, listOwnWorks, saveOwnService, saveOwnWork, setOwnFreelancerPaused } from "../freelancers/own.server";
+import { reportTalentReview } from "../freelancers/reviews.server";
 import { getFreelancerProfile, getFreelancerService, listFreelancerServices } from "../freelancers/seller.server";
 import {
   decideFreelancerService,
@@ -29,6 +30,7 @@ import {
   resolveFreelancerReport,
   setFreelancerPaused,
   setFreelancerRatingHidden,
+  keepFreelancerRating,
   setFreelancerWorkHidden,
   takeDownFreelancerService,
 } from "./freelancers-admin.server";
@@ -49,7 +51,7 @@ const sent = async (userId: string, change = {}) => {
   return id;
 };
 const rate = async (serviceId: string, seller: { id: string; storeId: string }, stars: number, comment: string | null = null) =>
-  (await db.insert(freelancerRatings).values({ serviceId, sellerId: seller.id, storeId: seller.storeId, stars, comment }).returning({ id: freelancerRatings.id }))[0]!.id;
+  (await db.insert(freelancerRatings).values({ freelancerId: (await serviceRow(serviceId)).freelancerId, serviceId, sellerId: seller.id, storeId: seller.storeId, stars, comment }).returning({ id: freelancerRatings.id }))[0]!.id;
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)("Admin decides about freelancers (database)", { timeout: 60_000 }, () => {
   let admin = "";
@@ -311,13 +313,33 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Admin decides about freelancers
       expect(rows.every((row) => row.stars === 2)).toBe(true);
       expect(rows.find((row) => row.id === mine)).toMatchObject({
         comment: "Slow",
-        storeName: "Nour Shop",
+        from: "Nour Shop",
+        report: null,
         seller: { id: seller.id, name: "Nour Shop", orders: 0 },
-        service: { id, title: "Rated service here" },
+        about: "Rated service here",
         freelancer: { id: me, name: "Rated Freelancer" },
         hiddenAt: null,
       });
     });
+  });
+
+  it("keeps or hides a review its freelancer reported, once", async () => {
+    const me = await newFreelancer({ name: "Reporting One" });
+    const id = await liveService(me);
+    const [kept, hidden] = [await rate(id, await newSeller(), 1, "Rude"), await rate(id, await newSeller(), 1, "Fake")];
+    const open = async () => (await listFreelancerRatingsAdmin({ stars: 1, page: 1 })).rows.filter((row) => row.freelancer.id === me && row.report).map((row) => row.id);
+    expect(await keepFreelancerRating(admin, kept)).toEqual({ success: false, error: "changed" });
+    for (const review of [kept, hidden]) expect(await reportTalentReview(me, review, "Never my client")).toEqual({ success: true });
+    expect((await open()).sort()).toEqual([kept, hidden].sort());
+    expect(await keepFreelancerRating(me, kept)).toEqual({ success: false, error: "not_admin" });
+    expect(await keepFreelancerRating(admin, kept)).toEqual({ success: true });
+    expect(await keepFreelancerRating(admin, kept)).toEqual({ success: false, error: "changed" });
+    await setFreelancerRatingHidden(admin, hidden, true, "Fake account.");
+    expect(await open()).toEqual([]);
+    // Showing it again doesn't open the answered report.
+    await setFreelancerRatingHidden(admin, hidden, false);
+    expect(await open()).toEqual([]);
+    expect((await audit(kept)).map((row) => row.action)).toEqual(["keep_freelancer_rating"]);
   });
 
   describe("reports", () => {

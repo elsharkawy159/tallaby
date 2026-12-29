@@ -9,13 +9,13 @@ import { StarRating } from "../../../_components/home-ui";
 import { freelancerLinkPath } from "../../freelancer-link.lib";
 import { freelancersSellerId } from "../../freelancers-session.server";
 import { FreelancerPhoto, ServiceGrid, ServicePrice, ServiceRating } from "../../freelancers-ui";
-import { ContactButtons, Gallery, RateService, ReportFreelancer } from "../../freelancers.client";
+import { ContactButtons, Gallery, ReportFreelancer } from "../../freelancers.client";
 import { BackToFreelancers, DealNote, FreelancerCard } from "../../freelancer-details";
 
 export async function ServiceSection({ params }: { params: Promise<{ serviceId: string }> }) {
   const { serviceId } = await params;
   const sellerId = await freelancersSellerId(freelancerLinkPath(`/freelancers/services/${serviceId}`));
-  const service = await getFreelancerService(sellerId, serviceId);
+  const service = await getFreelancerService(serviceId);
   if (!service) notFound();
   const { freelancer } = service;
   after(() => recordFreelancerView(sellerId, { freelancerId: freelancer.id, serviceId: service.id }));
@@ -115,16 +115,15 @@ async function Ratings({ service }: { service: FreelancerServiceDetail }) {
         id="ratings"
         title={t("rate.heading")}
         description={service.ratings.length > 0 ? <ServiceRating count={service.ratingCount} average={service.ratingAverage} empty="" /> : t("rate.none")}
-        action={<RateService serviceId={service.id} state={service.rateState} stores={service.myStores} mine={service.myRating} />}
       />
       <ul className="flex flex-col divide-y divide-(--s-line-soft) px-(--s-pad-card) pb-(--s-pad-card) max-[600px]:px-4">
         {service.ratings.map((rating) => (
           <li key={rating.id} className="flex gap-3 py-3.5 last:pb-0">
-            <FreelancerPhoto name={rating.storeName ?? "?"} path={null} className="size-9 text-xs" />
+            <FreelancerPhoto name={rating.name ?? "?"} path={null} className="size-9 text-xs" />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center justify-between gap-x-3">
                 <b className="min-w-0 truncate text-[13px] font-bold text-(--s-ink)">
-                  <bdi>{rating.storeName ?? t("rate.closedStore")}</bdi>
+                  <bdi>{rating.name ?? t("rate.closedAccount")}</bdi>
                 </b>
                 <span className="text-xs text-(--s-subtle)">{formatDate(rating.createdAt, locale)}</span>
               </div>
@@ -133,6 +132,14 @@ async function Ratings({ service }: { service: FreelancerServiceDetail }) {
                 <p dir="auto" className="mt-1 whitespace-pre-line text-[13px] leading-[1.8] text-(--s-text) [overflow-wrap:anywhere]">
                   {rating.comment}
                 </p>
+              )}
+              {rating.reply && (
+                <div className="mt-2 border-s-2 border-(--s-line) ps-3 text-[13px] leading-[1.8]">
+                  <b className="font-bold text-(--s-ink)">{t("rate.reply", { name: service.freelancer.name })}</b>
+                  <p dir="auto" className="whitespace-pre-line text-(--s-text) [overflow-wrap:anywhere]">
+                    {rating.reply}
+                  </p>
+                </div>
               )}
             </div>
           </li>

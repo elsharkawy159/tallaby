@@ -577,7 +577,7 @@ function Rows({ title, none, children }: { title: string; none: string; children
 
 const RATING_COLUMNS: AdminTableColumn[] = [
   { id: "rating", header: "Rating" },
-  { id: "service", header: "Service" },
+  { id: "service", header: "Project or service" },
   { id: "from", header: "From" },
   { id: "date", header: "Date" },
   { id: "action", header: "Action" },
@@ -606,8 +606,19 @@ function ratingCells(row: AdminFreelancerRating) {
         <div className="flex flex-wrap items-center gap-2 font-semibold">
           {row.stars === 1 ? "1 star" : `${row.stars} stars`}
           {hidden && <Pill>Hidden</Pill>}
+          {row.report && <Pill tone="warning">Reported</Pill>}
         </div>
         {row.comment && <Text>{row.comment}</Text>}
+        {row.reply && (
+          <p className="text-xs text-muted-foreground">
+            Reply: <bdi>{row.reply}</bdi>
+          </p>
+        )}
+        {row.report && (
+          <p className="text-xs text-muted-foreground">
+            Reported because: <bdi>{row.report}</bdi>
+          </p>
+        )}
         {hidden && row.hiddenReason && (
           <p className="text-xs text-muted-foreground">
             Hidden because: <bdi>{row.hiddenReason}</bdi>
@@ -617,13 +628,13 @@ function ratingCells(row: AdminFreelancerRating) {
     ),
     service: (
       <div className="min-w-0 sm:max-w-[220px]">
-        <NameLink name={row.service.title} />
+        <NameLink name={row.about ?? "Deleted project"} />
         <NameLink name={row.freelancer.name} className="text-xs text-muted-foreground" />
       </div>
     ),
     from: (
       <div className="min-w-0 sm:max-w-[220px]">
-        {row.seller ? <NameLink href={`/sellers/${row.seller.id}`} name={row.storeName ?? (row.seller.name || "Seller with no name")} /> : <span>{row.storeName ?? "Deleted seller"}</span>}
+        {row.seller ? <NameLink href={`/sellers/${row.seller.id}`} name={row.from ?? (row.seller.name || "Seller with no name")} /> : <span>{row.from ?? "Deleted account"}</span>}
         {row.seller && (
           <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
             Joined {date(row.seller.since)}, {number(row.seller.orders)} {row.seller.orders === 1 ? "order" : "orders"}
@@ -633,7 +644,7 @@ function ratingCells(row: AdminFreelancerRating) {
       </div>
     ),
     date: <span className="whitespace-nowrap">{dateTime(row.createdAt)}</span>,
-    action: <RatingVisibility ratingId={row.id} hidden={hidden} />,
+    action: <RatingVisibility ratingId={row.id} hidden={hidden} reported={row.report !== null} />,
   };
 }
 

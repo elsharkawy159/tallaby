@@ -73,8 +73,13 @@ export async function ProposalSummary({ proposal, full = false }: { proposal: Ow
             <Link href={`${href}#proposal`}>{t("open")}</Link>
           </Button>
         )}
+        {proposal.projectId && (
+          <Button asChild variant="solid" size="sm">
+            <Link href={`/dashboard/projects/${proposal.projectId}`}>{t("project")}</Link>
+          </Button>
+        )}
         {(status === "shortlisted" || status === "accepted") && (
-          <ChatLink about={{ kind: "proposal", id: proposal.id }} variant="solid" size="sm">
+          <ChatLink about={{ kind: "proposal", id: proposal.id }} variant={proposal.projectId ? "mini" : "solid"} size="sm">
             {t("chat")}
           </ChatLink>
         )}

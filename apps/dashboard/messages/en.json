@@ -9840,22 +9840,9 @@
     "rate": {
       "heading": "Ratings",
       "none": "No ratings yet.",
-      "closedStore": "Closed store",
-      "button": "Rate this service",
-      "change": "Change your rating",
-      "title": "Rate this service",
-      "description": "Other sellers see it with your store's name.",
-      "stars": "Number of stars",
-      "star": "{count, plural, one {# star} other {# stars}}",
-      "store": "As the store",
-      "comment": "Comment (optional)",
-      "commentPlaceholder": "How did it go?",
-      "save": "Save rating",
-      "delete": "Delete rating",
-      "cancel": "Cancel",
-      "contactFirst": "Message them on WhatsApp first, then you can rate.",
-      "publishFirst": "Publish your store first, then you can rate.",
-      "hidden": "The Tallaby team hid your rating."
+      "closedAccount": "Closed account",
+      "reply": "{name} replied",
+      "star": "{count, plural, one {# star} other {# stars}}"
     },
     "report": {
       "button": "Report",
@@ -9866,17 +9853,11 @@
       "submit": "Send report"
     },
     "messages": {
-      "ratingSaved": "Your rating is saved. Thank you.",
-      "ratingDeleted": "Your rating is deleted.",
       "reported": "Your report is sent. Thank you.",
       "alreadyReported": "We already have your report and are reviewing it.",
       "invalidInput": "Check what you wrote, then try again.",
       "notFound": "This service is no longer available.",
       "busy": "Too many tries. Try again in a bit.",
-      "ownService": "This is your own service, so you can't rate it.",
-      "contactFirst": "Message them on WhatsApp first, then you can rate.",
-      "publishFirst": "Publish your store first, then you can rate.",
-      "ratingHidden": "The Tallaby team hid your rating.",
       "suspended": "Your account can't do this right now.",
       "generic": "Something went wrong. Try again."
     }

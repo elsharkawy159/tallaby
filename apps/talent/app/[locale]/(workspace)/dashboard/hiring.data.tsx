@@ -7,6 +7,7 @@ import { Button, Note, SectionCard } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { requireMember } from "@/lib/auth/session.server";
 import { JobRows } from "./jobs/jobs.data";
+import { OpenWork } from "./projects/projects.data";
 
 const LATEST_JOBS = 3;
 
@@ -45,6 +46,7 @@ export async function HiringOverview() {
           <JobRows jobs={jobs.slice(0, LATEST_JOBS)} />
         </section>
       )}
+      <OpenWork />
       <SectionCard title={t("search")} description={t("searchBody")}>
         <SearchForm path="/services" placeholder={tPublic("services.search")} />
       </SectionCard>

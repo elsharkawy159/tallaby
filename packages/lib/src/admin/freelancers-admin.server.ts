@@ -17,6 +17,8 @@ import {
   sellers,
   sql,
   stores,
+  talentClients,
+  talentProjects,
   users,
 } from "@workspace/db";
 import {
@@ -29,7 +31,7 @@ import {
   type ServiceState,
 } from "../freelancers/freelancers.lib";
 import { locked, serviceImages, waitingContent, type ServiceRow, type Tx } from "../freelancers/lock.server";
-import { recomputeServiceRating } from "../freelancers/seller.server";
+import { holdRated, recountRatings } from "../freelancers/reviews.server";
 import { escapeLikePattern, normalizeArabicSearch } from "../souq/souq-search.lib";
 import { souqNormalizedSql } from "../souq/souq-sql.server";
 import { reasonOrDefault, type AdminAuditAction } from "./admin.lib";
@@ -265,9 +267,12 @@ export async function setFreelancerWorkHidden(adminId: string, workId: string, h
   );
 }
 
+/** A freelancer's report of a rating that nobody answered. */
+export const RATING_REPORT_WAITING = sql`reported_at IS NOT NULL AND report_resolved_at IS NULL`;
+
 /* ── Ratings ───────────────────────────────────────────────────────────── */
 
-/** Hides a rating (with a reason) or shows it again. The service's score follows in the same transaction. */
+/** Hides a rating (with a reason) or shows it again. The scores follow in the same transaction, and a waiting report of it is answered. */
 export async function setFreelancerRatingHidden(adminId: string, ratingId: string, hidden: boolean, reason?: string | null): Promise<FreelancerSwitch> {
   const why = hidden ? readReason(reason) : null;
   if (hidden && !why) return fail("reason_required");
@@ -276,27 +281,25 @@ export async function setFreelancerRatingHidden(adminId: string, ratingId: strin
     db.transaction(async (tx): Promise<FreelancerSwitch> => {
       await assertAdminActor(tx, adminId);
       const mine = eq(freelancerRatings.id, ratingId);
-      // The service row first, as a seller's own rating does: no two of them count at the same time.
-      const [service] = await tx
-        .select({ id: freelancerServices.id })
-        .from(freelancerServices)
-        .where(inArray(freelancerServices.id, tx.select({ id: freelancerRatings.serviceId }).from(freelancerRatings).where(mine)))
-        .for("update");
+      // What it counts in first, as the client's own review does: no two of them count at the same time.
+      const [rated] = await tx.select({ freelancerId: freelancerRatings.freelancerId, serviceId: freelancerRatings.serviceId }).from(freelancerRatings).where(mine);
+      if (!rated) return fail("not_found");
+      await holdRated(tx, rated);
       const [row] = await tx.select({ stars: freelancerRatings.stars, comment: freelancerRatings.comment, hiddenAt: freelancerRatings.hiddenAt }).from(freelancerRatings).where(mine);
-      if (!service || !row) return fail("not_found");
+      if (!row) return fail("not_found");
       if ((row.hiddenAt !== null) === hidden) return { success: true, changed: false };
       await tx
         .update(freelancerRatings)
-        .set({ hiddenAt: hidden ? now() : null, hiddenBy: hidden ? adminId : null, hiddenReason: why })
+        .set({ hiddenAt: hidden ? now() : null, hiddenBy: hidden ? adminId : null, hiddenReason: why, ...(hidden && { reportResolvedAt: sql`CASE WHEN ${freelancerRatings.reportedAt} IS NOT NULL THEN coalesce(${freelancerRatings.reportResolvedAt}, now()) END` }) })
         .where(mine);
-      await recomputeServiceRating(tx, service.id);
+      await recountRatings(tx, rated);
       const { stars, comment } = row;
       await record(tx, adminId, {
         action: hidden ? "hide_freelancer_rating" : "unhide_freelancer_rating",
         target: "rating",
         id: ratingId,
-        before: { serviceId: service.id, stars, comment, hidden: !hidden },
-        after: { serviceId: service.id, stars, comment, hidden },
+        before: { ...rated, stars, comment, hidden: !hidden },
+        after: { ...rated, stars, comment, hidden },
         reason: why,
       });
       return { success: true, changed: true };
@@ -304,7 +307,27 @@ export async function setFreelancerRatingHidden(adminId: string, ratingId: strin
   );
 }
 
+/** The freelancer reported a rating, and it stays. */
+export async function keepFreelancerRating(adminId: string, ratingId: string): Promise<FreelancerDecision> {
+  if (!isUuid(ratingId)) return fail("not_found");
+  return asAdmin(() =>
+    db.transaction(async (tx): Promise<FreelancerDecision> => {
+      await assertAdminActor(tx, adminId);
+      const [row] = await tx
+        .update(freelancerRatings)
+        .set({ reportResolvedAt: now() })
+        .where(and(eq(freelancerRatings.id, ratingId), RATING_REPORT_WAITING))
+        .returning({ stars: freelancerRatings.stars, comment: freelancerRatings.comment, reason: freelancerRatings.reportReason });
+      if (!row) return fail("changed");
+      await record(tx, adminId, { action: "keep_freelancer_rating", target: "rating", id: ratingId, before: { reported: true, reason: row.reason }, after: { stars: row.stars, comment: row.comment, kept: true } });
+      return { success: true };
+    }),
+  );
+}
+
 const offsetOf = (page: number) => (Math.max(Math.trunc(page) || 1, 1) - 1) * ADMIN_LIST_PAGE_SIZE;
+
+const ratingWaits = sql`(${freelancerRatings.reportedAt} IS NOT NULL AND ${freelancerRatings.reportResolvedAt} IS NULL)`;
 
 const sellerName = sql<string>`coalesce(nullif(${sellers.displayName}, ''), ${sellers.businessName}, '')`;
 
@@ -315,14 +338,19 @@ export type AdminFreelancerRating = {
   createdAt: string;
   hiddenAt: string | null;
   hiddenReason: string | null;
-  storeName: string | null;
-  /** Null once the seller account is gone. A new account without orders is worth a look. */
+  /** The client's name on Talent, or the store that rated. */
+  from: string | null;
+  reply: string | null;
+  /** Why the freelancer reported it, while it waits for us. */
+  report: string | null;
+  /** Null for a client who isn't a seller, and once the account is gone. A new account without orders is worth a look. */
   seller: { id: string; name: string; since: string; orders: number } | null;
-  service: { id: string; title: string };
+  /** The project or the service. */
+  about: string | null;
   freelancer: { id: string; name: string };
 };
 
-/** Newest first; `stars` keeps only the ratings with that many. */
+/** Reported ones first, then the newest; `stars` keeps only the ratings with that many. */
 export async function listFreelancerRatingsAdmin(filters: { stars: number | null; page: number }): Promise<{ rows: AdminFreelancerRating[]; total: number }> {
   const where = filters.stars ? eq(freelancerRatings.stars, filters.stars) : undefined;
   const [rows, total] = await Promise.all([
@@ -334,21 +362,25 @@ export async function listFreelancerRatingsAdmin(filters: { stars: number | null
         createdAt: freelancerRatings.createdAt,
         hiddenAt: freelancerRatings.hiddenAt,
         hiddenReason: freelancerRatings.hiddenReason,
-        storeName: stores.name,
+        from: sql<string | null>`coalesce(${talentClients.displayName}, ${stores.name})`,
+        reply: freelancerRatings.reply,
+        report: sql<string | null>`CASE WHEN ${ratingWaits} THEN ${freelancerRatings.reportReason} END`,
         sellerId: sellers.id,
         sellerName,
         sellerSince: sellers.createdAt,
-        orders: sql<number>`(SELECT count(*)::int FROM orders o JOIN stores os ON os.id = o.store_id WHERE os.seller_id = ${freelancerRatings.sellerId} AND ${COUNTED_ORDER})`,
-        service: { id: freelancerServices.id, title: freelancerServices.title },
+        orders: sql<number>`(SELECT count(*)::int FROM orders o JOIN stores os ON os.id = o.store_id WHERE os.seller_id = ${sellers.id} AND ${COUNTED_ORDER})`,
+        about: sql<string | null>`coalesce(${talentProjects.title}, ${freelancerServices.title})`,
         freelancer: { id: freelancers.userId, name: freelancers.displayName },
       })
       .from(freelancerRatings)
-      .innerJoin(freelancerServices, eq(freelancerServices.id, freelancerRatings.serviceId))
-      .innerJoin(freelancers, eq(freelancers.userId, freelancerServices.freelancerId))
-      .leftJoin(sellers, eq(sellers.id, freelancerRatings.sellerId))
+      .innerJoin(freelancers, eq(freelancers.userId, freelancerRatings.freelancerId))
+      .leftJoin(freelancerServices, eq(freelancerServices.id, freelancerRatings.serviceId))
+      .leftJoin(talentProjects, eq(talentProjects.id, freelancerRatings.projectId))
+      .leftJoin(talentClients, eq(talentClients.userId, freelancerRatings.clientId))
+      .leftJoin(sellers, sql`${sellers.id} = coalesce(${freelancerRatings.sellerId}, ${freelancerRatings.clientId})`)
       .leftJoin(stores, eq(stores.id, freelancerRatings.storeId))
       .where(where)
-      .orderBy(desc(freelancerRatings.createdAt), freelancerRatings.id)
+      .orderBy(desc(ratingWaits), desc(freelancerRatings.createdAt), freelancerRatings.id)
       .limit(ADMIN_LIST_PAGE_SIZE)
       .offset(offsetOf(filters.page)),
     db.$count(freelancerRatings, where),

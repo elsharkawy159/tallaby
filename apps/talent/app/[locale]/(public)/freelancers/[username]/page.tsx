@@ -11,11 +11,12 @@ import { ContactBox, DETAIL_HEADING, JsonLd, Pictures, Prose } from "@/component
 import { InviteBox } from "@/components/public/invite-box";
 import { ServiceGrid } from "@/components/public/list-parts";
 import { SaveButton } from "@/components/public/save-button.client";
+import { Reviews } from "@/components/reviews";
 import { Rating } from "@/components/service-card";
 import { Card } from "@/components/ui";
 import { Avatar } from "@/components/ui/avatar";
 import { resolveLocale } from "@/i18n/routing";
-import { formatMonth } from "@/lib/i18n/format.lib";
+import { formatMonth, formatNumber } from "@/lib/i18n/format.lib";
 import { excerpt, pageLanguages, publicMetadata } from "@/lib/public/public.lib";
 import { getSavedIds } from "@/lib/saved.server";
 import { getCategories } from "@/lib/talent.server";
@@ -51,6 +52,7 @@ export default async function FreelancerPage({ params }: Props) {
   const facts = [
     { label: t("profile.place"), value: [freelancer.city, country].filter(Boolean).join(t("comma")) },
     { label: t("profile.languages"), value: FREELANCER_LANGUAGES.filter((code) => freelancer.languages.includes(code)).map((code) => tLanguages(code)).join(t("comma")) },
+    { label: t("profile.completed"), value: freelancer.completedProjects > 0 && formatNumber(freelancer.completedProjects, locale) },
     { label: t("profile.since"), value: formatMonth(freelancer.memberSince, locale) },
   ].filter(({ value }) => value);
 
@@ -128,6 +130,12 @@ export default async function FreelancerPage({ params }: Props) {
                   </li>
                 ))}
               </ul>
+            </section>
+          )}
+          {freelancer.ratings.length > 0 && (
+            <section className="flex flex-col gap-4">
+              <h2 className={DETAIL_HEADING}>{t("service.ratings")}</h2>
+              <Reviews reviews={freelancer.ratings} freelancer={freelancer.name} />
             </section>
           )}
         </div>

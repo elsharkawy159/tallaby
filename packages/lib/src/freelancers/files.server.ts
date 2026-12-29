@@ -13,7 +13,7 @@ import { talentSettings } from "./settings.server";
  * Private files on talent.tallaby.com (ROADMAP.md F-189e, 0230). Server-only.
  * The bucket has no policies: a browser uploads only to an address signed here,
  * and reads only through a 5-minute link `openTalentFile` gives. A file belongs
- * to nothing until a message, a job or a proposal takes it, and nothing takes
+ * to nothing until a message, a job, a proposal or a delivery takes it, and nothing takes
  * one the server hasn't read. It can't read text inside a picture or a PDF.
  */
 
@@ -88,9 +88,16 @@ async function readStart(path: string): Promise<{ head: Uint8Array; size: number
 
 /* ── Where a file belongs ──────────────────────────────────────────────── */
 
-type Place = { messageId: string } | { jobId: string } | { proposalId: string };
-const at = (place: Place): SQL => ("messageId" in place ? eq(talentFiles.messageId, place.messageId) : "jobId" in place ? eq(talentFiles.jobId, place.jobId) : eq(talentFiles.proposalId, place.proposalId));
-const loose = and(isNull(talentFiles.messageId), isNull(talentFiles.jobId), isNull(talentFiles.proposalId))!;
+type Place = { messageId: string } | { jobId: string } | { proposalId: string } | { projectEventId: string };
+const at = (place: Place): SQL =>
+  "messageId" in place
+    ? eq(talentFiles.messageId, place.messageId)
+    : "jobId" in place
+      ? eq(talentFiles.jobId, place.jobId)
+      : "proposalId" in place
+        ? eq(talentFiles.proposalId, place.proposalId)
+        : eq(talentFiles.projectEventId, place.projectEventId);
+const loose = and(isNull(talentFiles.messageId), isNull(talentFiles.jobId), isNull(talentFiles.proposalId), isNull(talentFiles.projectEventId))!;
 
 /** Every one is this person's, was read, and is free or already here. Holds them until the end of the transaction. */
 export async function canUseFiles(tx: Tx, ownerId: string, ids: string[], place: Place | null): Promise<boolean> {
@@ -112,10 +119,10 @@ export async function putFiles(tx: Tx, ownerId: string, ids: string[], place: Pl
 const columns = { id: talentFiles.id, name: talentFiles.name, type: talentFiles.type, size: talentFiles.size };
 
 /** Names only. The caller has checked that the person may see the place. */
-export async function filesIn(kind: "message" | "job" | "proposal", ids: string[]): Promise<Map<string, TalentFile[]>> {
+export async function filesIn(kind: "message" | "job" | "proposal" | "projectEvent", ids: string[]): Promise<Map<string, TalentFile[]>> {
   const found = new Map<string, TalentFile[]>();
   if (ids.length === 0) return found;
-  const column = { message: talentFiles.messageId, job: talentFiles.jobId, proposal: talentFiles.proposalId }[kind];
+  const column = { message: talentFiles.messageId, job: talentFiles.jobId, proposal: talentFiles.proposalId, projectEvent: talentFiles.projectEventId }[kind];
   const rows = await db.select({ ...columns, place: column }).from(talentFiles).where(inArray(column, ids)).orderBy(asc(talentFiles.createdAt), asc(talentFiles.id));
   for (const { place, ...file } of rows) found.set(place!, [...(found.get(place!) ?? []), file as TalentFile]);
   return found;
@@ -126,13 +133,14 @@ export async function filesIn(kind: "message" | "job" | "proposal", ids: string[
 /**
  * Who may open it: its owner; the two people of its conversation; for a job, any
  * signed-in person while it is open, then whoever sent a proposal; for a
- * proposal, the client it reached.
+ * proposal, the client it reached; for a delivery, the two people of the project.
  */
 const mayOpen = (userId: string) => sql`(
   ${talentFiles.ownerId} = ${userId}
   OR EXISTS (SELECT 1 FROM talent_messages tm JOIN talent_conversation_members tcm ON tcm.conversation_id = tm.conversation_id WHERE tm.id = ${talentFiles.messageId} AND tcm.user_id = ${userId})
   OR EXISTS (SELECT 1 FROM talent_proposals tp WHERE tp.id = ${talentFiles.proposalId} AND tp.client_id = ${userId} AND tp.status IN ('submitted', 'shortlisted', 'accepted', 'rejected'))
   OR EXISTS (SELECT 1 FROM talent_proposals tp WHERE tp.job_id = ${talentFiles.jobId} AND tp.freelancer_id = ${userId} AND tp.submitted_at IS NOT NULL AND ${talentJobs.status} <> 'removed')
+  OR EXISTS (SELECT 1 FROM talent_project_events te JOIN talent_projects tj ON tj.id = te.project_id WHERE te.id = ${talentFiles.projectEventId} AND ${userId} IN (tj.client_id, tj.freelancer_id))
   OR (${talentClients.userId} IS NOT NULL AND ${visibleJob})
 )`;
 

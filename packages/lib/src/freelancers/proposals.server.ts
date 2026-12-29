@@ -1,4 +1,4 @@
-import { and, db, desc, eq, freelancers, inArray, or, sql, talentClients, talentJobs, talentProposals } from "@workspace/db";
+import { and, db, desc, eq, freelancers, inArray, or, sql, talentClients, talentJobs, talentProjects, talentProposals } from "@workspace/db";
 import { dropBlocked, freelancerProblem, lockTalentUser, recordBlocked, talentActionProblem } from "./blocked.server";
 import { ringTalentBell } from "./bell.server";
 import type { TalentFile } from "./chat.lib";
@@ -7,6 +7,7 @@ import { canUseFiles, filesIn, putFiles } from "./files.server";
 import { CONTACT_MESSAGE_MAX, contactUrl, isUuid, ratingAverage, type FreelancerCurrency } from "./freelancers.lib";
 import { ACTIVE_PROPOSAL, talentProposalSchema, talentToday, WAITING_PROPOSAL, type JobStatus, type Milestone, type ProposalStatus } from "./jobs.lib";
 import { endWaitingProposals, visibleJob } from "./jobs.server";
+import { createProject } from "./projects.server";
 import type { Tx } from "./lock.server";
 import { fail, type OwnResult } from "./own.server";
 import { visibleFreelancer } from "./seller.server";
@@ -104,8 +105,9 @@ async function holdProposal(tx: Tx, id: string, mine: ReturnType<typeof eq>): Pr
   return job && proposal ? { job, proposal } : null;
 }
 
-type Offer = { id: string; letter: string; price: string; currency: FreelancerCurrency; deliveryDays: number; milestones: Milestone[]; validUntil: string | null; status: ProposalStatus; /** The client can no longer accept it. */ late: boolean; submittedAt: string | null; files: TalentFile[] };
-const offerOf = (row: ProposalRow, files: Map<string, TalentFile[]>): Offer => ({
+type Offer = { id: string; letter: string; price: string; currency: FreelancerCurrency; deliveryDays: number; milestones: Milestone[]; validUntil: string | null; status: ProposalStatus; /** The client can no longer accept it. */ late: boolean; submittedAt: string | null; files: TalentFile[]; /** What an accepted one became. */ projectId: string | null };
+const offerOf = (row: ProposalRow, files: Map<string, TalentFile[]>, projectId: string | null): Offer => ({
+  projectId,
   id: row.id,
   files: files.get(row.id) ?? [],
   letter: row.letter,
@@ -121,11 +123,11 @@ const offerOf = (row: ProposalRow, files: Map<string, TalentFile[]>): Offer => (
 
 export type OwnProposal = Offer & { adminReason: string | null; createdAt: string; job: { id: string; title: string; shortId: string; status: JobStatus; /** Its page opens. */ open: boolean; client: string | null; /** The agreed client can be reached on WhatsApp. */ whatsapp: boolean } };
 
-const ownColumns = { row: talentProposals, title: talentJobs.title, shortId: talentJobs.shortId, jobStatus: talentJobs.status, open: sql<boolean>`${talentClients.userId} IS NOT NULL AND ${visibleJob}`, whatsapp: sql<boolean>`${talentJobs.whatsapp} IS NOT NULL`, client: talentClients.displayName };
+const ownColumns = { row: talentProposals, projectId: talentProjects.id, title: talentJobs.title, shortId: talentJobs.shortId, jobStatus: talentJobs.status, open: sql<boolean>`${talentClients.userId} IS NOT NULL AND ${visibleJob}`, whatsapp: sql<boolean>`${talentJobs.whatsapp} IS NOT NULL`, client: talentClients.displayName };
 const ownProposals = (where: ReturnType<typeof and>) =>
-  db.select(ownColumns).from(talentProposals).innerJoin(talentJobs, eq(talentJobs.id, talentProposals.jobId)).leftJoin(talentClients, eq(talentClients.userId, talentProposals.clientId)).where(where).orderBy(desc(talentProposals.createdAt)).limit(200);
-const ownOf = ({ row, title, shortId, jobStatus, open, whatsapp, client }: Awaited<ReturnType<typeof ownProposals>>[number], files: Map<string, TalentFile[]>): OwnProposal => ({
-  ...offerOf(row, files),
+  db.select(ownColumns).from(talentProposals).innerJoin(talentJobs, eq(talentJobs.id, talentProposals.jobId)).leftJoin(talentClients, eq(talentClients.userId, talentProposals.clientId)).leftJoin(talentProjects, eq(talentProjects.proposalId, talentProposals.id)).where(where).orderBy(desc(talentProposals.createdAt)).limit(200);
+const ownOf = ({ row, projectId, title, shortId, jobStatus, open, whatsapp, client }: Awaited<ReturnType<typeof ownProposals>>[number], files: Map<string, TalentFile[]>): OwnProposal => ({
+  ...offerOf(row, files, projectId),
   adminReason: row.adminReason,
   createdAt: row.createdAt,
   job: { id: row.jobId, title, shortId, status: jobStatus as JobStatus, open, client, whatsapp: row.status === "accepted" && whatsapp },
@@ -152,22 +154,23 @@ export type JobProposal = Offer & {
 /** What reached the client, the shortlisted first. Refused texts and people who are paused or suspended are not in it. */
 export async function listJobProposals(clientId: string, jobId: string): Promise<JobProposal[]> {
   if (!isUuid(jobId)) return [];
-  const total = (column: "rating_count" | "rating_sum") => sql<number>`(SELECT coalesce(sum(s.${sql.raw(column)}), 0)::int FROM freelancer_services s WHERE s.freelancer_id = ${freelancers.userId})`;
   const rows = await db
     .select({
       row: talentProposals,
+      projectId: talentProjects.id,
       username: freelancers.username,
       name: freelancers.displayName,
       photoPath: freelancers.photoPath,
       jobTitle: freelancers.jobTitle,
       country: freelancers.country,
       city: freelancers.city,
-      ratingCount: total("rating_count"),
-      ratingSum: total("rating_sum"),
+      ratingCount: freelancers.ratingCount,
+      ratingSum: freelancers.ratingSum,
       open: sql<boolean>`${visibleFreelancer}`,
     })
     .from(talentProposals)
     .innerJoin(freelancers, eq(freelancers.userId, talentProposals.freelancerId))
+    .leftJoin(talentProjects, eq(talentProjects.proposalId, talentProposals.id))
     .where(
       and(
         eq(talentProposals.clientId, clientId),
@@ -178,7 +181,7 @@ export async function listJobProposals(clientId: string, jobId: string): Promise
     .orderBy(sql`array_position(ARRAY['accepted', 'shortlisted', 'submitted', 'rejected'], ${talentProposals.status})`, desc(talentProposals.submittedAt), talentProposals.id)
     .limit(500);
   const files = await filesIn("proposal", rows.map(({ row }) => row.id));
-  return rows.map(({ row, ratingSum, ...person }) => ({ ...offerOf(row, files), freelancer: { id: row.freelancerId, ...person, ratingAverage: ratingAverage(person.ratingCount, ratingSum) } }));
+  return rows.map(({ row, projectId, ratingSum, ...person }) => ({ ...offerOf(row, files, projectId), freelancer: { id: row.freelancerId, ...person, ratingAverage: ratingAverage(person.ratingCount, ratingSum) } }));
 }
 
 const stillThere = async (tx: Tx, freelancerId: string) => (await tx.select({ id: freelancers.userId }).from(freelancers).where(and(eq(freelancers.userId, freelancerId), visibleFreelancer))).length > 0;
@@ -194,10 +197,10 @@ export async function shortlistTalentProposal(clientId: string, id: string, shor
   return moved.length > 0 ? { success: true } : fail("not_found");
 }
 
-/** Accepting starts the work and ends the other offers. Two at once accept one: the job's row is held. */
-export async function decideTalentProposal(clientId: string, id: string, accept: boolean): Promise<OwnResult> {
+/** Accepting makes the project and ends the other offers. Two at once accept one: the job's row is held. */
+export async function decideTalentProposal(clientId: string, id: string, accept: boolean): Promise<OwnResult<{ projectId: string | null }>> {
   if (!isUuid(id)) return fail("not_found");
-  return db.transaction(async (tx): Promise<OwnResult> => {
+  return db.transaction(async (tx): Promise<OwnResult<{ projectId: string | null }>> => {
     const held = await holdProposal(tx, id, eq(talentProposals.clientId, clientId));
     if (!held || !WAITING_PROPOSAL.includes(held.proposal.status as ProposalStatus)) return fail("not_found");
     const { proposal, job } = held;
@@ -207,13 +210,16 @@ export async function decideTalentProposal(clientId: string, id: string, accept:
       if (isLate(proposal)) return fail("offer_ended");
     }
     await tx.update(talentProposals).set({ status: accept ? "accepted" : "rejected", decidedAt: now(), updatedAt: now() }).where(eq(talentProposals.id, id));
+    let projectId: string | null = null;
     if (accept) {
+      const { freelancerId, price, currency, deliveryDays } = proposal;
+      projectId = await createProject(tx, { clientId, freelancerId, proposalId: id, jobId: job.id, title: job.title, description: job.description, price, currency, deliveryDays });
       await tx.update(talentJobs).set({ status: "in_progress", updatedAt: now() }).where(eq(talentJobs.id, job.id));
       await endWaitingProposals(tx, job.id);
     }
     const [client] = await tx.select({ name: talentClients.displayName }).from(talentClients).where(eq(talentClients.userId, clientId));
-    await ringTalentBell(tx, proposal.freelancerId, accept ? "proposal_accepted" : "proposal_rejected", id, { title: job.title, name: client?.name });
-    return { success: true };
+    await ringTalentBell(tx, proposal.freelancerId, accept ? "proposal_accepted" : "proposal_rejected", id, { title: job.title, name: client?.name, ref: projectId ?? undefined });
+    return { success: true, projectId };
   });
 }
 

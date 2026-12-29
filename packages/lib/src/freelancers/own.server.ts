@@ -17,7 +17,9 @@ import {
   type ServiceContent,
   type ServiceState,
 } from "./freelancers.lib";
+import { endWaitingDeals } from "./deals.server";
 import { removeFreelancerFolder } from "./images.server";
+import { cancelOpenProjects } from "./projects.server";
 import { isUsableCategory, talentSettings } from "./settings.server";
 import { checkTalentFields, type TalentFieldProblem } from "./text-check.lib";
 import { locked, ownServices, serviceImages, waitingContent, workImages, type ServiceRow, type Tx, type WorkRow } from "./lock.server";
@@ -31,7 +33,7 @@ import { locked, ownServices, serviceImages, waitingContent, workImages, type Se
 
 type FreelancerRow = typeof freelancers.$inferSelect;
 
-export type OwnError = "invalid_input" | "invalid_image" | "not_found" | "limit_reached" | "profile_incomplete" | "paused_by_admin" | "username_taken" | "text_blocked" | "sending_paused" | "daily_limit" | "own_job" | "already_sent" | "offer_ended" | "job_date_passed" | "profile_paused" | "file_missing" | "client_needed" | "person_blocked" | "chat_blocked" | "chat_closed" | "chat_limit";
+export type OwnError = "invalid_input" | "invalid_image" | "not_found" | "limit_reached" | "profile_incomplete" | "paused_by_admin" | "username_taken" | "text_blocked" | "sending_paused" | "daily_limit" | "own_job" | "already_sent" | "offer_ended" | "job_date_passed" | "profile_paused" | "file_missing" | "client_needed" | "person_blocked" | "chat_blocked" | "chat_closed" | "chat_limit" | "already_requested" | "deal_changed" | "project_changed" | "rating_hidden" | "review_answered";
 /** `problem` says which text the automatic check refused, with `text_blocked`. */
 export type OwnResult<T = unknown> = ({ success: true } & T) | { success: false; error: OwnError; problem?: TalentFieldProblem };
 
@@ -146,6 +148,8 @@ export async function deleteOwnFreelancer(userId: string): Promise<OwnResult> {
     if (!me) return fail("not_found");
     await tx.delete(freelancerPortfolioItems).where(eq(freelancerPortfolioItems.freelancerId, userId));
     await tx.update(freelancerServices).set(removedService()).where(ownServices(userId));
+    await endWaitingDeals(tx, userId, "work");
+    await cancelOpenProjects(tx, userId, "work");
     // Offers nobody accepted go too. An accepted one is the client's record as well.
     await tx
       .update(talentProposals)

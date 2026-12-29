@@ -269,3 +269,15 @@ Each step is usable on its own, passes its checks, and gets its own commits and 
 - **Block** stops messages, proposals and invitations both ways. **Report** goes to Admin › Freelancers › Reported chats: Admin can open a conversation only while its report is open, each opening is an audit row, and Admin can stop the conversation.
 - **Bell and emails:** the bell covers proposals, answers, invitations and our decisions. One email when a message is unread for 10 minutes, at most one an hour for each conversation, never with the message; the person can turn it off.
 - **Left for step 6:** quotations, service requests, projects and reviews (`0231`).
+
+## Step 6 as built (2026-12-29)
+
+- **Service request:** "Request this service" on a service's page (`/request/<service id>`). It arrives as a card in the conversation, with what the client needs, an optional budget and files. One open request for each client and service. The freelancer answers with a quote or declines; there is no plain "accept", so work always has a price and a time.
+- **Quote:** a freelancer sends one in any of their conversations with a client: title, what it includes, price, days, an optional last day. A new quote for the same request withdraws the one before. Requests and quotes pass the same check as messages.
+- **Project** ("اتفاق" in Arabic, because "مشروع" is a job): made in the same transaction as an accepted proposal or quote, one for each. Not started, in progress, delivered, changes requested, completed, cancelled. Only the client completes it. Both can cancel, but the freelancer can't after delivering, so nobody escapes a review. A job ends with its project. Every step is in the history, with a note and files. Nothing says "paid".
+- **Contact details** are allowed while the two have a project that isn't cancelled; blocked words stay refused.
+- **Review:** only the client of a completed project, one for each project, with stars and an optional comment. It can change until the freelancer answers. The freelancer has one public answer, can edit it, and can report the review; Admin hides or keeps it. Both texts refuse contact details. Freelancers don't review clients.
+- **The old rating is gone:** a seller no longer rates a service after a WhatsApp tap. The seller dashboard only shows reviews.
+- **Leaving a side** ends its waiting requests and quotes and cancels unfinished projects. Delivered work stays, so the client can still confirm and review it.
+- **Emails:** quote accepted, work delivered, changes requested, completed, cancelled, new review. Requests, new quotes and the start of work are in the bell, and an unread one is emailed like any message.
+- **Left for step 7:** the way in from the seller dashboard, Admin pages for jobs and projects, and the marketplace numbers.

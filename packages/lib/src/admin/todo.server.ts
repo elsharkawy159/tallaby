@@ -10,7 +10,7 @@ import type { SQL } from "drizzle-orm";
 import { OPEN_FULFILLMENT_STATUSES } from "../fulfillment/queue";
 import { MANUAL_TOP_UP_METHODS } from "../store-wallet/top-up.lib";
 import { TALLABY_PAY_WAITING } from "../tallaby-pay/admin.server";
-import { FREELANCER_SERVICE_SINCE, FREELANCER_SERVICE_WAITING } from "./freelancers-admin.server";
+import { FREELANCER_SERVICE_SINCE, FREELANCER_SERVICE_WAITING, RATING_REPORT_WAITING } from "./freelancers-admin.server";
 import type { Queryable } from "./guard.server";
 import { TALENT_REVIEW_WAITING } from "./talent-jobs-admin.server";
 import type { TodoItem, TodoType } from "./todo.lib";
@@ -70,6 +70,9 @@ const SOURCES: Record<TodoType, SQL> = {
   talent_chat_report: sql`
     SELECT id::text AS id, NULL::uuid AS seller_id, NULL::uuid AS store_id, created_at AS since, '{}'::jsonb AS data
     FROM talent_chat_reports WHERE resolved_at IS NULL`,
+  talent_review_report: sql`
+    SELECT id::text AS id, NULL::uuid AS seller_id, NULL::uuid AS store_id, reported_at AS since, '{}'::jsonb AS data
+    FROM freelancer_ratings WHERE ${RATING_REPORT_WAITING}`,
   ad_request: sql`
     SELECT id::text AS id, seller_id, NULL::uuid AS store_id, created_at AS since, jsonb_build_object('amount', amount::text) AS data
     FROM ad_campaign_requests WHERE status = 'pending'`,

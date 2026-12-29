@@ -230,7 +230,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("jobs and proposals", () => {
       expect((await getOwnProposal(late, job.id))?.status).toBe("expired");
       expect(await jobStatus(job.id)).toBe("in_progress");
       expect(await getPublicJob(job.slug)).toBeNull();
-      expect(await setTalentJobStatus(client, job.id, "completed")).toMatchObject({ success: true });
+      // Its project ends it, not the job's own buttons.
+      expect(await setTalentJobStatus(client, job.id, "cancelled")).toMatchObject({ success: false });
     });
 
     it("is only the client's to do", async () => {

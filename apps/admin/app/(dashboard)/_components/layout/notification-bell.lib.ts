@@ -150,6 +150,11 @@ export function describeAdminNotification(n: Pick<NotificationItem, 'type' | 'da
         title: 'Conversation reported',
         body: `${notificationText(n.data, 'name') || 'Someone'} reported a conversation on Tallaby Talent.`,
       }
+    case 'talent_review_reported':
+      return {
+        title: 'Review reported',
+        body: `${notificationText(n.data, 'name') || 'Someone'} reported a review on Tallaby Talent.`,
+      }
     case 'domain_order_stuck': {
       const domain = notificationText(n.data, 'domain')
       return {

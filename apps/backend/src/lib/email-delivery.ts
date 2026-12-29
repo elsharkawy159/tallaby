@@ -65,6 +65,10 @@ export const EMAIL_TYPES = {
   talentJobInvitation: "talent_job_invitation",
   talentTextReviewed: "talent_text_reviewed",
   talentJobRemoved: "talent_job_removed",
+  /** Quotes, projects and reviews there (F-189f, 0231). reference_id = the quote, the project event or the review. */
+  talentQuoteAccepted: "talent_quote_accepted",
+  talentProjectStep: "talent_project_step",
+  talentReviewReceived: "talent_review_received",
   /** reference_id = a uuid derived from (conversation, person, last message): one email per unread message (F-189e, 0230). */
   talentMessageUnread: "talent_message_unread",
 } as const;

@@ -58,7 +58,6 @@ export const WORK_LINK_MAX = 300;
 export const FREELANCER_MAX_IMAGES = 8;
 export const FREELANCER_REASON_MIN = 3;
 export const FREELANCER_REASON_MAX = 500;
-export const RATING_COMMENT_MAX = 500;
 export const CONTACT_MESSAGE_MAX = 1000;
 
 export const FREELANCER_BUCKET = "freelancers";
@@ -336,14 +335,6 @@ export const freelancerWorkSchema = z.object({
 export type FreelancerWorkInput = z.input<typeof freelancerWorkSchema>;
 
 export const freelancerReasonSchema = text(FREELANCER_REASON_MIN, FREELANCER_REASON_MAX);
-
-export const freelancerRatingSchema = z.object({
-  serviceId: z.string().regex(UUID_RE),
-  storeId: z.string().regex(UUID_RE),
-  stars: z.number().int().min(1).max(5),
-  comment: text(0, RATING_COMMENT_MAX).transform((value) => value || null),
-});
-export type FreelancerRatingInput = z.input<typeof freelancerRatingSchema>;
 
 /* ── A service's review ────────────────────────────────────────────────── */
 

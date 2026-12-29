@@ -186,6 +186,7 @@
     "proposalsShort": "Proposals",
     "messages": "Messages",
     "notifications": "Notifications",
+    "projects": "Projects",
     "unread": "{count} new"
   },
   "paused": {
@@ -383,7 +384,12 @@
     "person_blocked": "You blocked this person. Unblock them first.",
     "chat_blocked": "You can't contact this person.",
     "chat_closed": "Tallaby stopped this conversation.",
-    "chat_limit": "You started many conversations today. Try again tomorrow. You can still answer the ones you have."
+    "chat_limit": "You started many conversations today. Try again tomorrow. You can still answer the ones you have.",
+    "already_requested": "You already asked for this service. Your request is open in Messages.",
+    "deal_changed": "This request or quote has changed. Refresh to see where it stands.",
+    "project_changed": "The project has moved on. Refresh the page.",
+    "rating_hidden": "Tallaby hid this review, so it can't be changed.",
+    "review_answered": "The freelancer answered your review, so it can't be changed."
   },
   "uploads": {
     "pick": "Pick a picture",
@@ -411,8 +417,7 @@
     "rating": "Average rating",
     "latest": "Latest ratings",
     "noRatings": "No ratings yet",
-    "noRatingsBody": "Sellers can rate a service after they message you on WhatsApp.",
-    "closedStore": "Closed store",
+    "noRatingsBody": "Clients rate you after they confirm the work is done.",
     "stars": "{count, plural, one {# star} other {# stars}}",
     "steps": {
       "title": "Finish your profile",
@@ -675,7 +680,11 @@
       "faqs": "Questions and answers",
       "letter": "Message",
       "milestones": "Steps",
-      "message": "Message"
+      "message": "Message",
+      "details": "Details",
+      "note": "Message",
+      "comment": "Your comment",
+      "reply": "Your answer"
     }
   },
   "languages": {
@@ -760,10 +769,12 @@
       "openWork": "Open the work",
       "place": "Location",
       "languages": "Languages",
-      "since": "Member since"
+      "since": "Member since",
+      "completed": "Completed on Tallaby"
     },
     "contact": {
       "button": "WhatsApp for Tallaby sellers",
+      "request": "Request this service",
       "account": "Chat on Tallaby is free and needs no store. WhatsApp opens from your store's dashboard.",
       "deal": "You agree with the freelancer and pay them directly. Tallaby doesn't collect or guarantee payment.",
       "chat": "Chat on Tallaby"
@@ -933,20 +944,6 @@
         "title": "Close this job?",
         "body": "The job is hidden, and proposals waiting for your answer end. It can't be opened again.",
         "confirm": "Yes, close it"
-      },
-      "completed": {
-        "button": "Work is done",
-        "done": "Done. The job is completed.",
-        "title": "Did you get all the work?",
-        "body": "We mark the job as completed. This can't be undone.",
-        "confirm": "Yes, it's done"
-      },
-      "cancelled": {
-        "button": "Cancel the deal",
-        "done": "The deal is cancelled.",
-        "title": "Cancel the deal?",
-        "body": "Agree with the freelancer first. This can't be undone.",
-        "confirm": "Yes, cancel it"
       }
     },
     "newTitle": "New job",
@@ -1015,8 +1012,8 @@
       "in_review": "Our team is looking at the text before the client gets it.",
       "expired": "The job ended before this proposal was accepted.",
       "accepted": "You have a deal. The client can now reach you on WhatsApp. Payment is directly between you and {client}.",
-      "completed": "The client marked the work as done.",
-      "cancelled": "The client cancelled the deal."
+      "completed": "The client confirmed the work is done.",
+      "cancelled": "The deal was cancelled."
     },
     "someone": "the client",
     "open": "Open the proposal",
@@ -1087,7 +1084,8 @@
     "clientAcceptedNote": "Write down the work and the payment dates before you start. Payment is directly between you, and Tallaby doesn't guarantee it.",
     "clientWhatsapp": "Message on WhatsApp",
     "clientMessage": "Hi {name}, I accepted your proposal for \"{title}\" on Tallaby.",
-    "chat": "Chat"
+    "chat": "Chat",
+    "project": "Open project"
   },
   "files": {
     "title": "Files",
@@ -1125,7 +1123,7 @@
     "write": "Write a message",
     "send": "Send",
     "notSent": "Not sent",
-    "checkNote": "Phone numbers, links and emails aren't sent before a proposal between you is accepted.",
+    "checkNote": "Phone numbers, links and emails aren't sent before a proposal or a quote between you is accepted.",
     "dealNote": "You agreed to work together, so you can share contact details. You pay each other directly. Tallaby doesn't collect or guarantee payment.",
     "more": "Conversation options",
     "block": "Block",
@@ -1163,7 +1161,7 @@
   },
   "bell": {
     "title": "Notifications",
-    "description": "Your proposals, jobs and invitations.",
+    "description": "Your proposals, jobs and projects.",
     "emptyTitle": "No notifications yet",
     "emptyBody": "We tell you here when a proposal, an invitation or an answer arrives.",
     "types": {
@@ -1174,7 +1172,218 @@
       "job_allowed": "We looked at your job \"{title}\" and published it.",
       "proposal_allowed": "We looked at your proposal for \"{title}\" and allowed the text.",
       "text_refused": "We looked at the text in \"{title}\". It needs a change.",
-      "job_removed": "Tallaby removed your job \"{title}\"."
+      "job_removed": "Tallaby removed your job \"{title}\".",
+      "request_received": "{name} asked for your service \"{title}\".",
+      "request_declined": "{name} can't take your request \"{title}\".",
+      "quote_received": "{name} sent you a quote: \"{title}\".",
+      "quote_accepted": "{name} accepted your quote \"{title}\".",
+      "quote_declined": "{name} declined your quote \"{title}\".",
+      "project_started": "{name} started work on \"{title}\".",
+      "project_delivered": "{name} delivered \"{title}\". Take a look.",
+      "project_revision": "{name} asked for changes in \"{title}\".",
+      "project_completed": "{name} confirmed that \"{title}\" is done.",
+      "project_cancelled": "{name} cancelled \"{title}\".",
+      "review_received": "{name} rated your work on \"{title}\".",
+      "review_answered": "{name} answered your review of \"{title}\"."
+    }
+  },
+  "deals": {
+    "title": "Projects",
+    "description": "The work you agreed on, and what waits for an answer.",
+    "one": "Project",
+    "all": "Show all",
+    "none": "No open work right now.",
+    "emptyTitle": "No projects yet",
+    "emptyBody": "A project starts when a client accepts a proposal or a quote.",
+    "waiting": "Waiting for an answer",
+    "openProjects": "Open",
+    "endedProjects": "Ended",
+    "open": "Open project",
+    "with": "With {name}",
+    "due": "Due {date}",
+    "wasDue": "Was due {date}",
+    "theClient": "Client",
+    "theFreelancer": "Freelancer",
+    "price": "Agreed price",
+    "dueOn": "Delivery date",
+    "agreedOn": "Agreed on",
+    "messages": "Messages",
+    "history": "What happened so far",
+    "scope": "What was agreed",
+    "direct": "The client pays the freelancer directly. Tallaby doesn't collect or guarantee payment.",
+    "waits": {
+      "request_mine": "{name} asked for this service. Send a quote.",
+      "request_theirs": "Waiting for a quote from {name}.",
+      "quote_mine": "A quote from {name}. Accept or decline it.",
+      "quote_theirs": "Waiting for {name} to answer your quote."
+    },
+    "states": {
+      "pending": "Not started",
+      "in_progress": "In progress",
+      "delivered": "Delivered",
+      "revision_requested": "Changes requested",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "next": {
+      "hire": {
+        "pending": "You have a deal. {name} still has to start the work.",
+        "in_progress": "{name} is working on it. We tell you when it's delivered.",
+        "delivered": "{name} delivered the work. Look at it, then confirm it or ask for changes.",
+        "revision_requested": "You asked for changes. {name} has to deliver again.",
+        "completed": "You confirmed that the work is done.",
+        "cancelled": "This project was cancelled."
+      },
+      "work": {
+        "pending": "{name} accepted your offer. Settle the details, then start.",
+        "in_progress": "Deliver the work here when it's ready.",
+        "delivered": "You delivered the work. {name} has to confirm it.",
+        "revision_requested": "{name} asked for changes. You'll find them below.",
+        "completed": "{name} confirmed that the work is done.",
+        "cancelled": "This project was cancelled."
+      }
+    },
+    "events": {
+      "created_me": "You accepted the offer",
+      "created_them": "{name} accepted the offer",
+      "started_me": "You started the work",
+      "started_them": "{name} started the work",
+      "delivered_me": "You delivered the work",
+      "delivered_them": "{name} delivered the work",
+      "revision_requested_me": "You asked for changes",
+      "revision_requested_them": "{name} asked for changes",
+      "completed_me": "You confirmed the work is done",
+      "completed_them": "{name} confirmed the work is done",
+      "cancelled_me": "You cancelled the project",
+      "cancelled_them": "{name} cancelled the project"
+    },
+    "moves": {
+      "in_progress": {
+        "button": "Start work",
+        "done": "The work started. We told the client."
+      },
+      "delivered": {
+        "button": "Deliver work",
+        "title": "Deliver work",
+        "body": "Tell the client what you deliver, or add the files.",
+        "note": "Message with the delivery",
+        "confirm": "Deliver",
+        "done": "Delivered. We told the client."
+      },
+      "revision_requested": {
+        "button": "Ask for changes",
+        "title": "Ask for changes",
+        "body": "Say clearly what should change.",
+        "note": "What should change?",
+        "confirm": "Send",
+        "done": "We sent it to the freelancer."
+      },
+      "completed": {
+        "button": "Confirm it's done",
+        "title": "Did you get all the work?",
+        "body": "We mark the work as completed, then you can rate the freelancer. This can't be undone.",
+        "confirm": "Yes, it's done",
+        "done": "Done. You can rate the freelancer now."
+      },
+      "cancelled": {
+        "button": "Cancel project",
+        "title": "Cancel this project?",
+        "body": "Talk to {name} first. This can't be undone.",
+        "confirm": "Yes, cancel it",
+        "done": "The project is cancelled."
+      }
+    },
+    "request": {
+      "label": "Service request",
+      "title": "Request this service",
+      "of": "{title}, by {name}",
+      "details": "What do you need?",
+      "detailsNote": "Leave out phone numbers, emails and links.",
+      "detailsPlaceholder": "Example: 20 photos of kids' clothes on a white background",
+      "budget": "Your budget",
+      "amount": "Budget",
+      "noBudget": "Not set",
+      "next": "The freelancer answers with a quote you can accept or decline.",
+      "send": "Send request",
+      "notSent": "Request not sent",
+      "cantTitle": "This service can't be requested",
+      "cantBody": "It may no longer be available, or it's your own.",
+      "cantAction": "Browse services",
+      "states": {
+        "open": "Waiting",
+        "quoted": "Quoted",
+        "accepted": "Agreed",
+        "declined": "Declined",
+        "cancelled": "Cancelled"
+      },
+      "cancel": "Cancel request",
+      "cancelTitle": "Cancel this request?",
+      "cancelBody": "The request and any quote for it end. You can request the service again.",
+      "cancelConfirm": "Yes, cancel it",
+      "cancelledToast": "The request is cancelled.",
+      "decline": "Decline",
+      "declineTitle": "Decline this request?",
+      "declineBody": "We tell the client you can't take it.",
+      "declineConfirm": "Yes, decline it",
+      "declinedToast": "We told the client."
+    },
+    "quote": {
+      "label": "Quote",
+      "new": "New quote",
+      "newBody": "The client gets it in this conversation. A project starts if they accept.",
+      "title": "Title",
+      "details": "What does the price include?",
+      "detailsPlaceholder": "What you'll deliver, and how many changes are included",
+      "send": "Send a quote",
+      "sentToast": "The client has your quote.",
+      "states": {
+        "sent": "Waiting",
+        "accepted": "Accepted",
+        "declined": "Declined",
+        "withdrawn": "Withdrawn",
+        "late": "No longer valid"
+      },
+      "withdraw": "Withdraw",
+      "withdrawTitle": "Withdraw this quote?",
+      "withdrawBody": "The client can't accept it any more. You can send another one.",
+      "withdrawConfirm": "Yes, withdraw it",
+      "withdrawnToast": "The quote is withdrawn.",
+      "accept": "Accept",
+      "acceptTitle": "Accept this quote?",
+      "acceptBody": "A project starts with this price and time. You pay the freelancer directly. Tallaby doesn't collect or guarantee payment.",
+      "acceptConfirm": "Yes, accept it",
+      "acceptedToast": "You accepted the quote. The project is set.",
+      "decline": "Decline",
+      "declineTitle": "Decline this quote?",
+      "declineBody": "We tell the freelancer. They can send another one.",
+      "declineConfirm": "Yes, decline it",
+      "declinedToast": "The quote is declined."
+    },
+    "review": {
+      "title": "How was working with {name}?",
+      "body": "Everyone sees your rating and name on the freelancer's page.",
+      "yours": "Your review",
+      "theirs": "{name}'s review",
+      "write": "Rate the freelancer",
+      "stars": "Stars",
+      "comment": "Your comment",
+      "commentNote": "Leave out phone numbers, emails and links.",
+      "submit": "Post review",
+      "change": "Save changes",
+      "savedToast": "Your review is posted.",
+      "closed": "Closed account",
+      "replied": "{name} answered",
+      "reply": "Your answer",
+      "replyNote": "Everyone sees it under the review.",
+      "replySubmit": "Post answer",
+      "replyChange": "Change answer",
+      "replyToast": "Your answer is posted.",
+      "hidden": "Tallaby hid this review.",
+      "report": "Report review",
+      "reportTitle": "Report this review",
+      "reportBody": "Our team looks at it. It keeps showing until we decide.",
+      "reportReason": "What's wrong with it?",
+      "reported": "You reported this review."
     }
   }
 }

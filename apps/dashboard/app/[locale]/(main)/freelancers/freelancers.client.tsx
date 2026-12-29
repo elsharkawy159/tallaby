@@ -3,17 +3,16 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Flag, LoaderCircle, Mail, MessageCircle, Phone, Send, Star, Trash2 } from "lucide-react";
-import { FREELANCER_REASON_MAX, FREELANCER_REASON_MIN, freelancerImageUrl, RATING_COMMENT_MAX, type FreelancerChannel } from "@workspace/lib/freelancers";
-import type { FreelancerPublicProfile, FreelancerServiceDetail } from "@workspace/lib/freelancers/server";
+import { Flag, LoaderCircle, Mail, MessageCircle, Phone, Send } from "lucide-react";
+import { FREELANCER_REASON_MAX, FREELANCER_REASON_MIN, freelancerImageUrl, type FreelancerChannel } from "@workspace/lib/freelancers";
+import type { FreelancerPublicProfile } from "@workspace/lib/freelancers/server";
 import { RemoteImage } from "@/components/media/remote-image";
-import { Field, Modal, NativeSelect, SellerButton, TextArea } from "@/components/seller-ui";
+import { Field, Modal, SellerButton, TextArea } from "@/components/seller-ui";
 import { useTransition } from "@/hooks/use-transition";
 import { useRouter } from "@/i18n/navigation";
-import { cn } from "@/lib/utils";
 import { SearchPill } from "../orders/orders-ui";
 import { contactText, freelancersHref, type FreelancerFilters } from "./freelancers.lib";
-import { deleteRatingAction, rateServiceAction, reportFreelancerAction, revealContactAction } from "./freelancers.server";
+import { reportFreelancerAction, revealContactAction } from "./freelancers.server";
 
 /* The parts of the Freelancers pages a seller types in or presses (ROADMAP.md F-182). */
 
@@ -73,21 +72,8 @@ export function ContactButtons({
   message: string;
 }) {
   const t = useTranslations("freelancers");
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [shown, setShown] = useState<string[]>([]);
-  const opened = useRef(false);
-
-  // A WhatsApp contact unlocks rating, so the page is read again when the seller comes back to it.
-  useEffect(() => {
-    const onFocus = () => {
-      if (!opened.current) return;
-      opened.current = false;
-      router.refresh();
-    };
-    window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
-  }, [router]);
 
   const reveal = (channel: "phone" | "email") =>
     startTransition(async () => {
@@ -101,7 +87,7 @@ export function ContactButtons({
     });
 
   const form = (channel: "whatsapp" | "telegram", button: React.ReactNode) => (
-    <form key={channel} action="/api/freelancers/contact" method="post" target="_blank" onSubmit={() => (opened.current = true)} className="contents">
+    <form key={channel} action="/api/freelancers/contact" method="post" target="_blank" className="contents">
       <input type="hidden" name="channel" value={channel} />
       <input type="hidden" name="freelancerId" value={freelancerId} />
       {serviceId && <input type="hidden" name="serviceId" value={serviceId} />}
@@ -233,111 +219,6 @@ export function Works({ works }: { works: FreelancerPublicProfile["works"] }) {
         )}
       </Modal>
     </>
-  );
-}
-
-const STARS = [1, 2, 3, 4, 5] as const;
-
-/** "Rate this service", or the one line that says what is missing. */
-export function RateService({
-  serviceId,
-  state,
-  stores,
-  mine,
-}: {
-  serviceId: string;
-  state: FreelancerServiceDetail["rateState"];
-  stores: FreelancerServiceDetail["myStores"];
-  mine: FreelancerServiceDetail["myRating"];
-}) {
-  const t = useTranslations("freelancers.rate");
-  const [open, setOpen] = useState(false);
-  if (state === "own_service") return null;
-  const missing = mine?.hidden ? "hidden" : state === "contact_first" ? "contactFirst" : state === "publish_first" ? "publishFirst" : null;
-  if (missing) return <span className="max-w-[55%] text-pretty text-end text-[12.5px] leading-[1.7] text-(--s-subtle)">{t(missing)}</span>;
-  return (
-    <>
-      <SellerButton variant="solid" size="sm" onClick={() => setOpen(true)}>
-        <Star aria-hidden />
-        {t(mine ? "change" : "button")}
-      </SellerButton>
-      <Modal open={open} onOpenChange={setOpen} title={t("title")} description={t("description")}>
-        {/* Unmounted while closed, so it always opens with the saved rating. */}
-        <RatingForm serviceId={serviceId} stores={stores} mine={mine} onDone={() => setOpen(false)} />
-      </Modal>
-    </>
-  );
-}
-
-function RatingForm({ serviceId, stores, mine, onDone }: { serviceId: string; stores: { id: string; name: string }[]; mine: FreelancerServiceDetail["myRating"]; onDone: () => void }) {
-  const t = useTranslations("freelancers.rate");
-  const tMessages = useTranslations("freelancers.messages");
-  const [stars, setStars] = useState(mine?.stars ?? 0);
-  const [comment, setComment] = useState(mine?.comment ?? "");
-  const [storeId, setStoreId] = useState(stores.find((store) => store.id === mine?.storeId)?.id ?? stores[0]!.id);
-  const [pending, startTransition] = useTransition();
-  const id = useId();
-
-  const run = (action: () => ReturnType<typeof rateServiceAction>) =>
-    startTransition(async () => {
-      const result = await action();
-      if (!result.success) {
-        toast.error(tMessages(result.messageKey));
-        return;
-      }
-      toast.success(tMessages(result.messageKey));
-      onDone();
-    });
-
-  return (
-    <form
-      className="flex flex-col gap-4"
-      onSubmit={(e) => {
-        e.preventDefault();
-        run(() => rateServiceAction({ serviceId, storeId, stars, comment }));
-      }}
-    >
-      <fieldset className="flex justify-center gap-1">
-        <legend className="sr-only">{t("stars")}</legend>
-        {STARS.map((value) => (
-          <label key={value} className="grid size-11 cursor-pointer place-items-center rounded-full has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-(--s-primary)">
-            <input type="radio" name={`${id}-stars`} value={value} checked={stars === value} onChange={() => setStars(value)} required className="sr-only" />
-            <Star aria-hidden className={cn("size-8 transition-colors duration-150", value <= stars ? "fill-current text-accent" : "text-(--s-field-strong)")} />
-            <span className="sr-only">{t("star", { count: value })}</span>
-          </label>
-        ))}
-      </fieldset>
-      {stores.length > 1 && (
-        <Field label={t("store")} htmlFor={`${id}-store`}>
-          <NativeSelect id={`${id}-store`} value={storeId} onChange={(e) => setStoreId(e.target.value)}>
-            {stores.map((store) => (
-              <option key={store.id} value={store.id}>
-                {store.name}
-              </option>
-            ))}
-          </NativeSelect>
-        </Field>
-      )}
-      <Field label={t("comment")} htmlFor={`${id}-comment`}>
-        <TextArea id={`${id}-comment`} value={comment} onChange={(e) => setComment(e.target.value)} maxLength={RATING_COMMENT_MAX} rows={3} placeholder={t("commentPlaceholder")} />
-      </Field>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {mine ? (
-          <SellerButton variant="mini" onClick={() => run(() => deleteRatingAction(serviceId))} disabled={pending}>
-            <Trash2 aria-hidden />
-            {t("delete")}
-          </SellerButton>
-        ) : (
-          <SellerButton variant="outline" onClick={onDone} disabled={pending}>
-            {t("cancel")}
-          </SellerButton>
-        )}
-        <SellerButton type="submit" variant="solid" disabled={pending || stars === 0}>
-          {pending && <LoaderCircle className="animate-spin" aria-hidden />}
-          {t("save")}
-        </SellerButton>
-      </div>
-    </form>
   );
 }
 

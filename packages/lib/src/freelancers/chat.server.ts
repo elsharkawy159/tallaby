@@ -1,8 +1,10 @@
 import { and, asc, count, db, desc, eq, freelancers, freelancerServices, gt, inArray, isNull, lt, ne, or, sql, talentChatReports, talentClients, talentConversationMembers as members, talentConversations as conversations, talentMessages as messages, talentProposals, users } from "@workspace/db";
 import { alias } from "drizzle-orm/pg-core";
+import type { z } from "zod";
 import { escapeLikePattern } from "../souq/souq-search.lib";
 import { freelancerProblem, lockTalentUser, recordBlocked, talentPausedUntil } from "./blocked.server";
 import { CHAT_MAX_NEW_PER_DAY, CHAT_PAGE_SIZE, CHAT_SPLIT_MINUTES, chatReportSchema, talentMessageSchema, type ChatAbout, type TalentFile } from "./chat.lib";
+import { cardsIn, type ChatCard } from "./deals.server";
 import { canUseFiles, filesIn, putFiles } from "./files.server";
 import { isUuid, serviceSlug } from "./freelancers.lib";
 import { jobSlug } from "./jobs.lib";
@@ -20,7 +22,7 @@ import { checkTalentText, type TalentTextProblem } from "./text-check.lib";
  * doesn't exist give the same answer.
  *
  * A pair has one conversation, whatever started it. Contact details are refused
- * until a proposal between the two is accepted; bad words always are. A refused
+ * until a proposal or a quote between the two is accepted; bad words always are. A refused
  * message isn't kept: it stays in the sender's box.
  *
  * Locks are taken in one order: the person, then the conversation.
@@ -78,7 +80,7 @@ async function isOpenJob(q: Q, id: string): Promise<boolean> {
 }
 
 /** Why this person can't write as this side, or null. A freelancer who paused the profile may still answer. */
-async function senderProblem(q: Q, userId: string, side: ChatSide): Promise<Parameters<typeof fail>[0] | null> {
+export async function senderProblem(q: Q, userId: string, side: ChatSide): Promise<Parameters<typeof fail>[0] | null> {
   const [account] = await q.select({ suspended: users.isSuspended }).from(users).where(eq(users.id, userId));
   if (!account || account.suspended) return "not_found";
   if (side === "hire") {
@@ -93,8 +95,8 @@ async function senderProblem(q: Q, userId: string, side: ChatSide): Promise<Para
 async function hasDeal(q: Q, a: string, b: string): Promise<boolean> {
   const rows = [
     ...((await q.execute(sql`
-      SELECT 1 FROM talent_proposals p JOIN talent_jobs j ON j.id = p.job_id
-       WHERE p.status = 'accepted' AND j.status IN ('in_progress', 'completed')
+      SELECT 1 FROM talent_projects p
+       WHERE p.status <> 'cancelled'
          AND ((p.client_id = ${a} AND p.freelancer_id = ${b}) OR (p.client_id = ${b} AND p.freelancer_id = ${a}))
        LIMIT 1`)) as Iterable<unknown>),
   ];
@@ -110,6 +112,12 @@ export async function isBlockedPair(q: Q, a: string, b: string): Promise<boolean
     .where(and(pairIs(a, b), sql`${members.blockedAt} IS NOT NULL`))
     .limit(1);
   return row !== undefined;
+}
+
+/** One blocked the other, or Admin stopped their conversation. */
+export async function isStoppedPair(q: Q, a: string, b: string): Promise<boolean> {
+  const [closed] = await q.select({ id: conversations.id }).from(conversations).where(and(pairIs(a, b), sql`${conversations.closedAt} IS NOT NULL`));
+  return closed !== undefined || isBlockedPair(q, a, b);
 }
 
 /** What the page to write a first message shows, or the conversation the two already have. */
@@ -136,11 +144,24 @@ function messageProblem(body: string, recent: string[], deal: boolean, blockedWo
   return checkTalentText(body, blockedWords) ?? (recent.length > 0 ? checkTalentText([...recent, body].join("\n"), [], "contact") : null);
 }
 
-/** Checks a message and delivers it in the same transaction. Sending the same `id` again delivers it once. */
+/** A request or a quote that travels with a message. */
+type Card = {
+  /** What the sender has to be: a request comes from a client, a quote from a freelancer. */
+  side: ChatSide;
+  /** Its own short text, checked like the message. */
+  title?: string;
+  /** Says why it can't be sent, or answers with what to write once the message is saved. `side` is the sender's in the conversation. */
+  prepare: (tx: Tx, chat: { otherId: string; side: ChatSide }) => Promise<Parameters<typeof fail>[0] | (() => Promise<void>)>;
+};
+
 export async function sendTalentMessage(userId: string, input: unknown): Promise<OwnResult<{ conversationId: string; otherId: string }>> {
   const parsed = talentMessageSchema.safeParse(input);
-  if (!parsed.success) return fail("invalid_input");
-  const { id, conversationId, about, body, fileIds } = parsed.data;
+  return parsed.success ? deliverMessage(userId, parsed.data) : fail("invalid_input");
+}
+
+/** Checks a message and delivers it in the same transaction. Sending the same `id` again delivers it once. */
+export async function deliverMessage(userId: string, message: z.output<typeof talentMessageSchema>, card?: Card): Promise<OwnResult<{ conversationId: string; otherId: string }>> {
+  const { id, conversationId, about, body, fileIds } = message;
   return db.transaction(async (tx): Promise<OwnResult<{ conversationId: string; otherId: string }>> => {
     await lockTalentUser(tx, userId);
     const [again] = await tx
@@ -186,24 +207,30 @@ export async function sendTalentMessage(userId: string, input: unknown): Promise
       const [started] = await tx.select({ count: count() }).from(messages).where(and(eq(messages.senderId, userId), eq(messages.seq, 1), gt(messages.createdAt, sql`now() - interval '24 hours'`)));
       if ((started?.count ?? 0) >= CHAT_MAX_NEW_PER_DAY) return fail("chat_limit");
     }
-    const refused = await senderProblem(tx, userId, side);
+    const refused = (await senderProblem(tx, userId, side)) ?? (card && card.side !== side ? await senderProblem(tx, userId, card.side) : null);
     if (refused) return fail(refused);
     if (await talentPausedUntil(userId, tx)) return fail("sending_paused");
 
     const settings = await talentSettings(tx);
-    const problem = messageProblem(body, recent, await hasDeal(tx, userId, otherId), settings.blockedWords);
+    const deal = await hasDeal(tx, userId, otherId);
+    const inTitle = card?.title ? messageProblem(card.title, [], deal, settings.blockedWords) : null;
+    const problem = inTitle ?? messageProblem(body, recent, deal, settings.blockedWords);
     if (problem) {
-      const field = { field: "message", ...problem };
+      const field = { field: inTitle ? "title" : "message", ...problem };
       await recordBlocked(tx, userId, field, null, settings);
       return { success: false, error: "text_blocked", problem: field };
     }
     if (!(await canUseFiles(tx, userId, fileIds, null))) return fail("file_missing");
+
+    const attach = await card?.prepare(tx, { otherId, side });
+    if (typeof attach === "string") return fail(attach);
 
     const target = chat ?? (await openPair(tx, userId, otherId, side));
     if (!target) return fail("chat_blocked");
     const seq = target.lastSeq + 1;
     await tx.insert(messages).values({ id, conversationId: target.id, senderId: userId, seq, body, ...context });
     await putFiles(tx, userId, fileIds, { messageId: id });
+    await attach?.();
     await tx.update(conversations).set({ lastSeq: seq, lastMessageAt: sql`now()` }).where(eq(conversations.id, target.id));
     // Someone who answers has read what came before.
     await tx.update(members).set({ readSeq: seq }).where(and(eq(members.conversationId, target.id), eq(members.userId, userId)));
@@ -244,7 +271,7 @@ const personFrom = (id: string, side: ChatSide, row: PersonRow): ChatPerson => {
   return side === "work" ? { id, name: freelancer, photoPath: row.gone ? null : row.photoPath, username: row.open ? row.username : null } : { id, name: row.client, photoPath: null, username: null };
 };
 
-async function personOf(id: string, side: ChatSide): Promise<ChatPerson> {
+export async function personOf(id: string, side: ChatSide): Promise<ChatPerson> {
   const [row] = await db.select(personColumns).from(users).leftJoin(freelancers, eq(freelancers.userId, users.id)).leftJoin(talentClients, eq(talentClients.userId, users.id)).where(eq(users.id, id));
   return row ? personFrom(id, side, row) : { id, name: null, photoPath: null, username: null };
 }
@@ -322,6 +349,10 @@ export type ChatState = {
   /** The other person has read up to this message. */
   otherRead: number;
   messages: ChatMessage[];
+  /** Requests and quotes, by the message that carries them. Read whole each time: an answer changes an old one. */
+  cards: ChatCard[];
+  /** The reader is its freelancer and may send a quote. */
+  canQuote: boolean;
   /** Older messages exist before the first one here. */
   more: boolean;
 };
@@ -343,13 +374,14 @@ export async function getTalentChat(userId: string, conversationId: string, rang
   if (!chat) return null;
   const { closedAt, myBlock, otherId, side, otherBlock, otherRead, ...person } = chat;
   const forward = range.after !== undefined;
-  const [rows, deal] = await Promise.all([
+  const [rows, deal, cards] = await Promise.all([
     db.query.talentMessages.findMany({
       where: and(eq(messages.conversationId, conversationId), forward ? gt(messages.seq, range.after!) : range.before !== undefined ? lt(messages.seq, range.before) : undefined),
       orderBy: forward ? asc(messages.seq) : desc(messages.seq),
       limit: CHAT_PAGE_SIZE + 1,
     }),
     hasDeal(db, userId, otherId),
+    cardsIn(userId, conversationId),
   ]);
   const page = rows.slice(0, CHAT_PAGE_SIZE);
   if (!forward) page.reverse();
@@ -360,6 +392,8 @@ export async function getTalentChat(userId: string, conversationId: string, rang
     deal,
     otherRead,
     messages: await withDetails(userId, page),
+    cards,
+    canQuote: side === "hire",
     more: !forward && rows.length > CHAT_PAGE_SIZE,
   };
 }

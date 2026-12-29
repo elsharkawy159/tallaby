@@ -10,12 +10,13 @@ import {
   freelancerReports,
   freelancers,
   freelancerServices,
-  isNotNull,
   isNull,
   lte,
   ne,
   sql,
   stores,
+  talentClients,
+  talentProjects,
 } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import { escapeLikePattern, normalizeArabicSearch } from "../souq/souq-search.lib";
@@ -24,11 +25,8 @@ import {
   CONTACT_MESSAGE_MAX,
   contactUrl,
   FREELANCER_CHANNELS,
-  freelancerRatingSchema,
   freelancerReasonSchema,
   isUuid,
-  RATING_PRIOR_COUNT,
-  RATING_PRIOR_STARS,
   ratingAverage,
   type FreelancerCategory,
   type FreelancerChannel,
@@ -41,8 +39,6 @@ import {
  * this module only inside the address `contactFreelancer` returns; pages get
  * the list of ways that exist.
  */
-
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /* ── Who and what sellers can see ──────────────────────────────────────── */
 
@@ -181,7 +177,8 @@ export type FreelancerSummary = {
   languages: string[];
   isAvailable: boolean;
   memberSince: string;
-  /** Across all their services, deleted ones included: adding a bad one again doesn't clean the record. */
+  completedProjects: number;
+  /** Every review, of deleted services too: starting again doesn't clean the record. */
   ratingCount: number;
   ratingAverage: number | null;
 };
@@ -204,6 +201,8 @@ const freelancerColumns = {
   phone: freelancers.phone,
   telegram: freelancers.telegram,
   contactEmail: freelancers.contactEmail,
+  ratingCount: freelancers.ratingCount,
+  ratingSum: freelancers.ratingSum,
 };
 const freelancerDetails = () => db.select(freelancerColumns).from(freelancers).$dynamic();
 type FreelancerDetails = Awaited<ReturnType<typeof freelancerDetails>>[number];
@@ -212,22 +211,35 @@ const contactValue = (row: Pick<FreelancerDetails, "whatsapp" | "phone" | "teleg
   channel === "email" ? row.contactEmail : row[channel];
 const channelsOf = (row: FreelancerDetails) => FREELANCER_CHANNELS.filter((channel) => contactValue(row, channel));
 
-/** Across all their services, deleted ones included. */
-export async function freelancerRatingTotal(freelancerId: string): Promise<{ count: number; sum: number }> {
-  const [total] = await db
-    .select({ count: sql<number>`coalesce(sum(${freelancerServices.ratingCount}), 0)::int`, sum: sql<number>`coalesce(sum(${freelancerServices.ratingSum}), 0)::int` })
-    .from(freelancerServices)
-    .where(eq(freelancerServices.freelancerId, freelancerId));
-  return total!;
+async function summaryOf({ id, username, name, photoPath, jobTitle, country, city, languages, isAvailable, memberSince, ratingCount, ratingSum }: FreelancerDetails): Promise<FreelancerSummary> {
+  const completedProjects = await db.$count(talentProjects, and(eq(talentProjects.freelancerId, id), eq(talentProjects.status, "completed")));
+  return { id, username, name, photoPath, jobTitle, country, city, languages, isAvailable, memberSince, completedProjects, ratingCount, ratingAverage: ratingAverage(ratingCount, ratingSum) };
 }
 
-async function summaryOf({ id, username, name, photoPath, jobTitle, country, city, languages, isAvailable, memberSince }: FreelancerDetails): Promise<FreelancerSummary> {
-  const { count, sum } = await freelancerRatingTotal(id);
-  return { id, username, name, photoPath, jobTitle, country, city, languages, isAvailable, memberSince, ratingCount: count, ratingAverage: ratingAverage(count, sum) };
-}
+export type FreelancerRating = { id: string; stars: number; comment: string | null; /** Who wrote it. Null for a closed account. */ name: string | null; /** The freelancer's answer. */ reply: string | null; createdAt: string };
 
-export type RateState = "can_rate" | "contact_first" | "publish_first" | "own_service";
-export type FreelancerRating = { id: string; stars: number; comment: string | null; storeName: string | null; createdAt: string };
+/** The newest reviews that show. */
+export function shownRatings(where: SQL, limit: number): Promise<(FreelancerRating & { about: string | null })[]> {
+  return db
+    .select({
+      id: freelancerRatings.id,
+      stars: freelancerRatings.stars,
+      comment: freelancerRatings.comment,
+      name: sql<string | null>`coalesce(${talentClients.displayName}, ${stores.name})`,
+      reply: freelancerRatings.reply,
+      createdAt: freelancerRatings.createdAt,
+      about: sql<string | null>`coalesce(${talentProjects.title}, ${freelancerServices.title})`,
+    })
+    .from(freelancerRatings)
+    .leftJoin(talentClients, eq(talentClients.userId, freelancerRatings.clientId))
+    .leftJoin(stores, eq(stores.id, freelancerRatings.storeId))
+    .leftJoin(talentProjects, eq(talentProjects.id, freelancerRatings.projectId))
+    .leftJoin(freelancerServices, eq(freelancerServices.id, freelancerRatings.serviceId))
+    .where(and(where, isNull(freelancerRatings.hiddenAt)))
+    .orderBy(desc(freelancerRatings.createdAt), freelancerRatings.id)
+    .limit(limit);
+}
+const RATINGS_SHOWN = 20;
 
 /** What anyone may see of a live service. */
 export type PublicService = Omit<FreelancerServiceCard, "freelancer"> & {
@@ -242,29 +254,7 @@ export type PublicService = Omit<FreelancerServiceCard, "freelancer"> & {
   similar: FreelancerServiceCard[];
 };
 
-export type FreelancerServiceDetail = PublicService & {
-  channels: FreelancerChannel[];
-  myRating: { stars: number; comment: string | null; storeId: string | null; hidden: boolean } | null;
-  rateState: RateState;
-  /** The seller's published stores, to rate as. */
-  myStores: { id: string; name: string }[];
-};
-
-const publishedStores = (q: Tx | typeof db, sellerId: string) =>
-  q
-    .select({ id: stores.id, name: stores.name })
-    .from(stores)
-    .where(and(eq(stores.sellerId, sellerId), isNotNull(stores.firstPublishedAt), isNull(stores.deletedAt)))
-    .orderBy(stores.createdAt);
-
-async function contactedOnWhatsapp(q: Tx | typeof db, sellerId: string, serviceId: string): Promise<boolean> {
-  const [event] = await q
-    .select({ id: freelancerEvents.id })
-    .from(freelancerEvents)
-    .where(and(eq(freelancerEvents.sellerId, sellerId), eq(freelancerEvents.serviceId, serviceId), eq(freelancerEvents.channel, "whatsapp")))
-    .limit(1);
-  return Boolean(event);
-}
+export type FreelancerServiceDetail = PublicService & { channels: FreelancerChannel[] };
 
 /** A live service, with the ways to reach its freelancer: `channels` is for signed-in sellers only. */
 export async function loadLiveService(where: SQL): Promise<{ service: PublicService; channels: FreelancerChannel[] } | null> {
@@ -277,13 +267,7 @@ export async function loadLiveService(where: SQL): Promise<{ service: PublicServ
   const { service, freelancer } = row;
   const [summary, ratings, similar] = await Promise.all([
     summaryOf(freelancer),
-    db
-      .select({ id: freelancerRatings.id, stars: freelancerRatings.stars, comment: freelancerRatings.comment, storeName: stores.name, createdAt: freelancerRatings.createdAt })
-      .from(freelancerRatings)
-      .leftJoin(stores, eq(stores.id, freelancerRatings.storeId))
-      .where(and(eq(freelancerRatings.serviceId, service.id), isNull(freelancerRatings.hiddenAt)))
-      .orderBy(desc(freelancerRatings.createdAt), freelancerRatings.id)
-      .limit(20),
+    shownRatings(eq(freelancerRatings.serviceId, service.id), RATINGS_SHOWN),
     serviceCards(and(eq(freelancerServices.category, service.category), ne(freelancerServices.id, service.id)), byTop, 3),
   ]);
   return {
@@ -310,25 +294,10 @@ export async function loadLiveService(where: SQL): Promise<{ service: PublicServ
   };
 }
 
-export async function getFreelancerService(sellerId: string, serviceId: string): Promise<FreelancerServiceDetail | null> {
+export async function getFreelancerService(serviceId: string): Promise<FreelancerServiceDetail | null> {
   if (!isUuid(serviceId)) return null;
-  const [live, mine, contacted, myStores] = await Promise.all([
-    loadLiveService(eq(freelancerServices.id, serviceId)),
-    db
-      .select({ stars: freelancerRatings.stars, comment: freelancerRatings.comment, storeId: freelancerRatings.storeId, hidden: sql<boolean>`${freelancerRatings.hiddenAt} IS NOT NULL` })
-      .from(freelancerRatings)
-      .where(and(eq(freelancerRatings.serviceId, serviceId), eq(freelancerRatings.sellerId, sellerId))),
-    contactedOnWhatsapp(db, sellerId, serviceId),
-    publishedStores(db, sellerId),
-  ]);
-  if (!live) return null;
-  return {
-    ...live.service,
-    channels: live.channels,
-    myRating: mine[0] ?? null,
-    rateState: live.service.freelancer.id === sellerId ? "own_service" : !contacted ? "contact_first" : myStores.length === 0 ? "publish_first" : "can_rate",
-    myStores,
-  };
+  const live = await loadLiveService(eq(freelancerServices.id, serviceId));
+  return live && { ...live.service, channels: live.channels };
 }
 
 /** What anyone may see of a freelancer. */
@@ -337,6 +306,8 @@ export type PublicFreelancer = FreelancerSummary & {
   skills: string[];
   coverPath: string | null;
   services: FreelancerServiceCard[];
+  /** Newest first, at most 20, without the ones Admin hid. `about` is the project or the service. */
+  ratings: (FreelancerRating & { about: string | null })[];
   works: { id: string; title: string; link: string | null; description: string; coverPath: string; imagePaths: string[] }[];
 };
 export type FreelancerPublicProfile = PublicFreelancer & { channels: FreelancerChannel[] };
@@ -347,8 +318,9 @@ export async function loadLiveFreelancer(where: SQL): Promise<{ freelancer: Publ
   if (!row) return null;
   const services = await serviceCards(eq(freelancerServices.freelancerId, row.id), byTop, 50);
   if (services.length === 0) return null;
-  const [summary, works] = await Promise.all([
+  const [summary, ratings, works] = await Promise.all([
     summaryOf(row),
+    shownRatings(eq(freelancerRatings.freelancerId, row.id), RATINGS_SHOWN),
     db
       .select({
         id: freelancerPortfolioItems.id,
@@ -362,7 +334,7 @@ export async function loadLiveFreelancer(where: SQL): Promise<{ freelancer: Publ
       .where(and(eq(freelancerPortfolioItems.freelancerId, row.id), isNull(freelancerPortfolioItems.hiddenAt)))
       .orderBy(freelancerPortfolioItems.position, freelancerPortfolioItems.createdAt),
   ]);
-  return { channels: channelsOf(row), freelancer: { ...summary, bio: row.bio, skills: row.skills, coverPath: row.coverPath, services, works } };
+  return { channels: channelsOf(row), freelancer: { ...summary, bio: row.bio, skills: row.skills, coverPath: row.coverPath, services, ratings, works } };
 }
 
 export async function getFreelancerProfile(freelancerId: string): Promise<FreelancerPublicProfile | null> {
@@ -416,74 +388,6 @@ export async function contactFreelancer(sellerId: string, input: Target & { chan
     logServerError("freelancers", "contact not recorded", { sellerId, freelancerId, serviceId, channel }, error);
   }
   return { success: true, url: contactUrl(channel, value, message.slice(0, CONTACT_MESSAGE_MAX)) };
-}
-
-/* ── Ratings ───────────────────────────────────────────────────────────── */
-
-export type RatingError = "invalid_input" | "not_found" | "own_service" | "contact_first" | "publish_first" | "rating_hidden";
-export type RatingResult = { success: true } | { success: false; error: RatingError };
-
-const refuse = (error: RatingError) => ({ success: false, error }) as const;
-
-/** Counts the ratings that show again. Call it in the transaction that changed one, with the service row locked. */
-export async function recomputeServiceRating(tx: Tx, serviceId: string): Promise<void> {
-  await tx.execute(sql`
-    UPDATE freelancer_services s
-    SET rating_count = r.count, rating_sum = r.sum,
-      rating_score = (${RATING_PRIOR_COUNT * RATING_PRIOR_STARS}::numeric + r.sum) / (${RATING_PRIOR_COUNT}::int + r.count)
-    FROM (
-      SELECT count(*)::int AS count, coalesce(sum(stars), 0)::int AS sum
-      FROM freelancer_ratings WHERE service_id = ${serviceId} AND hidden_at IS NULL
-    ) r
-    WHERE s.id = ${serviceId}`);
-}
-
-const ratingBy = (sellerId: string, serviceId: string) => and(eq(freelancerRatings.serviceId, serviceId), eq(freelancerRatings.sellerId, sellerId));
-
-/** Adds or changes the seller's rating of a service they contacted on WhatsApp, as one of their published stores. */
-export async function saveFreelancerRating(sellerId: string, input: unknown): Promise<RatingResult> {
-  const parsed = freelancerRatingSchema.safeParse(input);
-  if (!parsed.success) return refuse("invalid_input");
-  const { serviceId, storeId, stars, comment } = parsed.data;
-  return db.transaction(async (tx) => {
-    const [service] = await tx
-      .select({ freelancerId: freelancerServices.freelancerId })
-      .from(freelancerServices)
-      .innerJoin(freelancers, eq(freelancers.userId, freelancerServices.freelancerId))
-      .where(and(visibleService, eq(freelancerServices.id, serviceId)))
-      .for("update", { of: freelancerServices });
-    if (!service) return refuse("not_found");
-    if (service.freelancerId === sellerId) return refuse("own_service");
-    if (!(await contactedOnWhatsapp(tx, sellerId, serviceId))) return refuse("contact_first");
-    const mine = await publishedStores(tx, sellerId);
-    if (mine.length === 0) return refuse("publish_first");
-    if (!mine.some((store) => store.id === storeId)) return refuse("invalid_input");
-    const [before] = await tx.select({ hiddenAt: freelancerRatings.hiddenAt }).from(freelancerRatings).where(ratingBy(sellerId, serviceId));
-    if (before?.hiddenAt) return refuse("rating_hidden");
-    await tx
-      .insert(freelancerRatings)
-      .values({ serviceId, sellerId, storeId, stars, comment })
-      .onConflictDoUpdate({
-        target: [freelancerRatings.serviceId, freelancerRatings.sellerId],
-        set: { storeId, stars, comment, updatedAt: new Date().toISOString() },
-      });
-    await recomputeServiceRating(tx, serviceId);
-    return { success: true };
-  });
-}
-
-/** Removes the seller's own rating. One Admin hid stays, or a new one could replace it. */
-export async function deleteFreelancerRating(sellerId: string, serviceId: string): Promise<RatingResult> {
-  if (!isUuid(serviceId)) return refuse("not_found");
-  return db.transaction(async (tx) => {
-    await tx.select({ id: freelancerServices.id }).from(freelancerServices).where(eq(freelancerServices.id, serviceId)).for("update");
-    const [mine] = await tx.select({ hiddenAt: freelancerRatings.hiddenAt }).from(freelancerRatings).where(ratingBy(sellerId, serviceId));
-    if (!mine) return refuse("not_found");
-    if (mine.hiddenAt) return refuse("rating_hidden");
-    await tx.delete(freelancerRatings).where(ratingBy(sellerId, serviceId));
-    await recomputeServiceRating(tx, serviceId);
-    return { success: true };
-  });
 }
 
 /* ── Reports ───────────────────────────────────────────────────────────── */

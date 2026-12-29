@@ -75,16 +75,6 @@ export async function listPublicFreelancers(filters: {
 
 /** People with at least one live service, as cards. `where` reads `freelancers`; `sort` can be an order of the caller's own. */
 export async function freelancerCards({ where, category = null, minStars, sort, limit }: { where: SQL | undefined; category?: FreelancerCategory | null; minStars?: number | null; sort: "top" | "new" | SQL; limit: number }): Promise<PublicFreelancerCard[]> {
-  // Ratings count over every service, deleted ones too: starting again doesn't clean the record.
-  const total = db
-    .select({
-      freelancerId: freelancerServices.freelancerId,
-      count: sql<number>`sum(${freelancerServices.ratingCount})::int`.as("rating_count"),
-      sum: sql<number>`sum(${freelancerServices.ratingSum})::int`.as("rating_sum"),
-    })
-    .from(freelancerServices)
-    .groupBy(freelancerServices.freelancerId)
-    .as("total");
   const live = db
     .select({ freelancerId: freelancerServices.freelancerId, services: sql<number>`count(*)::int`.as("services"), newest: sql<string>`max(${freelancerServices.approvedAt})`.as("newest") })
     .from(freelancerServices)
@@ -92,7 +82,7 @@ export async function freelancerCards({ where, category = null, minStars, sort, 
     .where(and(visibleService, category ? inCategory(category) : undefined))
     .groupBy(freelancerServices.freelancerId)
     .as("live");
-  const score = sql`(${RATING_PRIOR_COUNT * RATING_PRIOR_STARS}::numeric + ${total.sum}) / (${RATING_PRIOR_COUNT}::int + ${total.count})`;
+  const score = sql`(${RATING_PRIOR_COUNT * RATING_PRIOR_STARS}::numeric + ${freelancers.ratingSum}) / (${RATING_PRIOR_COUNT}::int + ${freelancers.ratingCount})`;
   const rows = await db
     .select({
       id: freelancers.userId,
@@ -105,14 +95,13 @@ export async function freelancerCards({ where, category = null, minStars, sort, 
       skills: freelancers.skills,
       isAvailable: freelancers.isAvailable,
       services: live.services,
-      ratingCount: total.count,
-      ratingSum: total.sum,
+      ratingCount: freelancers.ratingCount,
+      ratingSum: freelancers.ratingSum,
     })
     .from(freelancers)
     .innerJoin(live, eq(live.freelancerId, freelancers.userId))
-    .innerJoin(total, eq(total.freelancerId, freelancers.userId))
-    .where(and(where, minStars ? hasStars(total.count, total.sum, minStars) : undefined))
-    .orderBy(...(sort === "new" ? [desc(freelancers.createdAt)] : sort === "top" ? [desc(score), desc(total.count), desc(live.newest)] : [sort]), freelancers.userId)
+    .where(and(where, minStars ? hasStars(freelancers.ratingCount, freelancers.ratingSum, minStars) : undefined))
+    .orderBy(...(sort === "new" ? [desc(freelancers.createdAt)] : sort === "top" ? [desc(score), desc(freelancers.ratingCount), desc(live.newest)] : [sort]), freelancers.userId)
     .limit(limit);
   return rows.map(({ ratingSum, ...row }) => ({ ...row, ratingAverage: ratingAverage(row.ratingCount, ratingSum) }));
 }

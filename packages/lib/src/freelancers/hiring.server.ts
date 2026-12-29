@@ -1,8 +1,10 @@
 import { and, count, db, desc, eq, freelancers, freelancerServices, sql, talentClients, talentSaved } from "@workspace/db";
 import { isUuid, TALENT_SAVED_KINDS, TALENT_SAVED_MAX, talentClientSchema, type TalentSavedKind } from "./freelancers.lib";
 import { lockTalentUser } from "./blocked.server";
+import { endWaitingDeals } from "./deals.server";
 import { closeClientJobs } from "./jobs.server";
 import { blockedText, fail, type OwnResult } from "./own.server";
+import { cancelOpenProjects } from "./projects.server";
 import { freelancerCards, type PublicFreelancerCard } from "./public.server";
 import { serviceCards, visibleFreelancer, visibleService, type FreelancerServiceCard } from "./seller.server";
 
@@ -37,11 +39,13 @@ export async function saveTalentClient(userId: string, input: unknown): Promise<
   return { success: true };
 }
 
-/** The name and everything saved, and it closes the open jobs. The account, a freelancer profile and a store stay. */
+/** The name and everything saved, and it closes the open jobs and unfinished projects. The account, a freelancer profile and a store stay. */
 export async function deleteTalentClient(userId: string): Promise<OwnResult> {
   await db.transaction(async (tx) => {
     await lockTalentUser(tx, userId);
     await closeClientJobs(tx, userId);
+    await endWaitingDeals(tx, userId, "hire");
+    await cancelOpenProjects(tx, userId, "hire");
     await tx.delete(talentSaved).where(eq(talentSaved.userId, userId));
     await tx.delete(talentClients).where(eq(talentClients.userId, userId));
   });

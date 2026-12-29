@@ -7,7 +7,6 @@ import {
   freelancerPhone,
   freelancerPrice,
   freelancerProfileSchema,
-  freelancerRatingSchema,
   freelancerReasonSchema,
   freelancerServiceSchema,
   freelancerWelcomeSchema,
@@ -238,14 +237,7 @@ describe("freelancerWorkSchema", () => {
   });
 });
 
-describe("ratings and reasons", () => {
-  it("takes whole stars from 1 to 5", () => {
-    const rating = { serviceId: FILE, storeId: OTHER, stars: 5, comment: " " };
-    expect(freelancerRatingSchema.parse(rating)).toEqual({ serviceId: FILE, storeId: OTHER, stars: 5, comment: null });
-    for (const stars of [0, 6, 4.5, "5"]) expect(freelancerRatingSchema.safeParse({ ...rating, stars }).success).toBe(false);
-    expect(freelancerRatingSchema.safeParse({ ...rating, comment: "x".repeat(501) }).success).toBe(false);
-  });
-
+describe("reasons", () => {
   it("needs a real reason", () => {
     expect(freelancerReasonSchema.parse("  Blurry cover ")).toBe("Blurry cover");
     expect(freelancerReasonSchema.safeParse(" . ").success).toBe(false);

@@ -11,24 +11,24 @@ import { FileButton, PickedFiles, useFileProblem } from "@/components/file-picke
 import { Button } from "@/components/ui";
 import { fieldClass } from "@/components/ui/fields";
 import { useFiles } from "@/lib/use-files.client";
+import { useMessageId } from "@/lib/use-message-id.client";
 import { useServerAction } from "@/lib/use-server-action.client";
 
 /**
  * Writes one message. It is checked before it is delivered, so the text stays
  * in the box until the server took it: a refused one is there to fix.
  */
-export function Composer({ to, deal, autoFocus, onSent }: { to: { conversationId: string } | { about: ChatAbout }; /** The two agreed on work, so contact details may be sent. */ deal: boolean; autoFocus?: boolean; onSent: (conversationId: string) => void }) {
+export function Composer({ to, deal, autoFocus, extra, onSent }: { to: { conversationId: string } | { about: ChatAbout }; /** The two agreed on work, so contact details may be sent. */ deal: boolean; autoFocus?: boolean; /** Another thing to send, under the box. */ extra?: React.ReactNode; onSent: (conversationId: string) => void }) {
   const t = useTranslations("chat");
   const id = useId();
   const [body, setBody] = useState("");
   const files = useFiles([], TALENT_MAX_FILES);
   const fileProblem = useFileProblem(files);
   const box = useRef<HTMLTextAreaElement>(null);
-  // The same message keeps its id, so sending again after a lost answer delivers it once.
-  const attempt = useRef({ id: "", what: "" });
+  const messageId = useMessageId();
   const { pending, result, run, reset } = useServerAction(sendMessage, { error: "generic" }, (answer) => {
     if (answer.error !== null) return box.current?.focus();
-    attempt.current = { id: "", what: "" };
+    messageId(null);
     setBody("");
     files.clear();
     box.current?.focus();
@@ -38,9 +38,7 @@ export function Composer({ to, deal, autoFocus, onSent }: { to: { conversationId
 
   const send = () => {
     if (empty || pending || files.uploading) return;
-    const what = JSON.stringify([body, files.ids]);
-    if (attempt.current.what !== what) attempt.current = { id: crypto.randomUUID(), what };
-    run({ id: attempt.current.id, conversationId: null, about: null, ...to, body, fileIds: files.ids });
+    run({ id: messageId([body, files.ids]), conversationId: null, about: null, ...to, body, fileIds: files.ids });
   };
 
   return (
@@ -92,9 +90,12 @@ export function Composer({ to, deal, autoFocus, onSent }: { to: { conversationId
           <SendHorizontal aria-hidden className="rtl:-scale-x-100" />
         </Button>
       </div>
-      <p id={`${id}-note`} className="text-[11.5px] leading-[1.6] text-pretty text-(--s-subtle)">
-        {t(deal ? "dealNote" : "checkNote")}
-      </p>
+      <div className="flex items-center justify-between gap-3">
+        <p id={`${id}-note`} className="text-[11.5px] leading-[1.6] text-pretty text-(--s-subtle)">
+          {t(deal ? "dealNote" : "checkNote")}
+        </p>
+        {extra}
+      </div>
     </form>
   );
 }

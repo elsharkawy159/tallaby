@@ -43,7 +43,7 @@ describe("a job", () => {
 
   it("starts work only through an accepted proposal, and an ended one stays ended", () => {
     for (const status of ["draft", "needs_changes", "in_review", "open", "paused"] as const) expect(jobMoves(status)).not.toContain("in_progress");
-    for (const status of ["completed", "closed", "cancelled", "removed"] as const) expect(jobMoves(status)).toEqual([]);
+    for (const status of ["in_progress", "completed", "closed", "cancelled", "removed"] as const) expect(jobMoves(status)).toEqual([]);
     expect(jobMoves("in_review")).not.toContain("open");
   });
 

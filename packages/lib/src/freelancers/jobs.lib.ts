@@ -46,14 +46,13 @@ export const WAITING_PROPOSAL: readonly ProposalStatus[] = ["submitted", "shortl
 /** Not ended. The database allows one of these per freelancer and job. */
 export const ACTIVE_PROPOSAL: readonly ProposalStatus[] = ["needs_changes", "in_review", "submitted", "shortlisted", "accepted"];
 
-/** What a client can do with a job, by its status. Accepting a proposal is what starts the work. */
+/** What a client can do with a job, by its status. Accepting a proposal starts the work, and its project ends it. */
 const MOVES: Partial<Record<JobStatus, readonly JobStatus[]>> = {
   draft: ["closed"],
   needs_changes: ["closed"],
   in_review: ["closed"],
   open: ["paused", "closed"],
   paused: ["open", "closed"],
-  in_progress: ["completed", "cancelled"],
 };
 export const jobMoves = (status: JobStatus): readonly JobStatus[] => MOVES[status] ?? [];
 
@@ -75,7 +74,7 @@ export function jobBudget({ budgetType, budgetMin, budgetMax, currency }: Budget
 const { text, price, phone, skills } = talentFields;
 const days = z.number().int().min(1).max(JOB_DAYS_MAX);
 /** A real calendar day. `2026-02-31` is refused. */
-const day = z.string().refine((value) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && addDays(value, 0) === value);
+export const calendarDay = z.string().refine((value) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && addDays(value, 0) === value);
 const piastres = (amount: string) => Math.round(Number(amount) * 100);
 
 export const talentJobSchema = z
@@ -92,7 +91,7 @@ export const talentJobSchema = z
     experience: z.enum(JOB_LEVELS),
     workPlace: z.enum(JOB_PLACES),
     city: text(0, FREELANCER_CITY_MAX),
-    applyUntil: day,
+    applyUntil: calendarDay,
     /** Null: off. */
     whatsapp: phone.nullable(),
     storeId: z.string().refine(isUuid).nullable(),
@@ -116,7 +115,7 @@ export const talentProposalSchema = z
     currency: z.enum(FREELANCER_CURRENCIES),
     deliveryDays: days,
     milestones: z.array(z.object({ title: text(2, MILESTONE_TITLE_MAX), amount: price.refine((value) => value !== null).transform((value) => value ?? "") })).max(PROPOSAL_MAX_MILESTONES),
-    validUntil: z.union([z.literal("").transform(() => null), day]).nullable(),
+    validUntil: z.union([z.literal("").transform(() => null), calendarDay]).nullable(),
     fileIds: talentFileIds.default([]),
   })
   // Steps that don't add up to the price would leave two prices to argue about.

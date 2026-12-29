@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { db, eq, freelancers, sql, talentBlockedTexts, talentClients, talentInvitations, talentJobs, talentProposals, users } from "@workspace/db";
+import { db, eq, freelancers, freelancerRatings, sql, talentBlockedTexts, talentClients, talentInvitations, talentJobs, talentProjectEvents, talentProjects, talentProposals, users } from "@workspace/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Only the last step leaves our database: it records what would be sent.
@@ -75,5 +75,28 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("talent emails (database)", { ti
       [login(person), "text_refused", "Leave the number out."],
       [login(client), "job_removed", "Not a real job"],
     ]);
+  });
+
+  it("tells the other side about each step of a project, and the freelancer about a review", async () => {
+    const [project, delivered, revision, started, review] = [randomUUID(), randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+    await db.insert(talentProjects).values({ id: project, proposalId: proposal, jobId: job, clientId: client, freelancerId: person, title: "Shoot 20 products", description: "Twenty pictures on white.", price: "500", currency: "EGP", dueOn: "2099-01-01", status: "completed", completedAt: new Date().toISOString() });
+    await db.insert(talentProjectEvents).values([
+      { id: started, projectId: project, side: "work", kind: "started" },
+      { id: delivered, projectId: project, side: "work", kind: "delivered", note: "Call 01012345678" },
+      { id: revision, projectId: project, side: "hire", kind: "revision_requested", note: "Brighter, please" },
+    ]);
+    await db.insert(freelancerRatings).values({ id: review, freelancerId: person, clientId: client, projectId: project, stars: 5 });
+    expect(await sendTalentEmail({ event: "project_step", id: started })).toEqual(skipped);
+    await sendTalentEmail({ event: "project_step", id: delivered });
+    await sendTalentEmail({ event: "project_step", id: revision });
+    await sendTalentEmail({ event: "review_received", id: review });
+    expect(outbox.map(({ recipient, content }) => [recipient, content.props.kind, content.props.name])).toEqual([
+      [login(client), "work_delivered", "Mona"],
+      [login(person), "changes_requested", "Nour"],
+      [login(person), "review_received", "Nour"],
+    ]);
+    expect(JSON.stringify(outbox)).not.toContain("01012345678");
+    // Accepted through a proposal, so no quote was.
+    expect(await sendTalentEmail({ event: "quote_accepted", id: randomUUID() })).toEqual(skipped);
   });
 });

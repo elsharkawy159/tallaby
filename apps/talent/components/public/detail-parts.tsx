@@ -21,11 +21,19 @@ export function JsonLd({ data }: { data: object }) {
  * second button opens the same service or profile in the seller dashboard, which
  * shows it to signed-in sellers only (design §5). `path` is that page.
  */
-export async function ContactBox({ chat, path, save }: { chat: ChatAbout; path: string; /** The save button. */ save: React.ReactNode }) {
+export async function ContactBox({ chat, path, request, save }: { chat: ChatAbout; path: string; /** The service that can be asked for. */ request?: string; /** The save button. */ save: React.ReactNode }) {
   const [t, locale] = await Promise.all([getTranslations("public.contact"), getLocale()]);
   return (
     <div className="flex flex-col gap-3">
-      <ChatLink about={chat} size="wide">
+      {request && (
+        <Button asChild size="wide">
+          {/* Not prefetched: signed out, it leads to the sign-in page. */}
+          <Link href={`/request/${request}`} prefetch={false} rel="nofollow">
+            {t("request")}
+          </Link>
+        </Button>
+      )}
+      <ChatLink about={chat} {...(request ? { variant: "outline" } : { size: "wide" })}>
         {t("chat")}
       </ChatLink>
       <Button asChild variant="outline">
