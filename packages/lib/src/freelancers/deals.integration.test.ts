@@ -2,13 +2,14 @@ import { randomUUID } from "node:crypto";
 import { count, db, eq, freelancerRatings, freelancers, talentConversations, talentFiles, talentJobs, talentMessages, talentProjects, talentQuotes, talentServiceRequests, talentSettings, users } from "@workspace/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { setFreelancerRatingHidden } from "../admin/freelancers-admin.server";
+import { getTalentNumbers, listTalentProjectsAdmin } from "../admin/talent-projects-admin.server";
 import { listTalentNotifications } from "./bell.server";
 import { getTalentChat, sendTalentMessage, setChatBlocked } from "./chat.server";
 import { decideTalentQuote, endTalentRequest, listWaitingDeals, requestTalentService, sendTalentQuote, withdrawTalentQuote } from "./deals.server";
 import type { ProjectStatus, TalentQuoteInput, TalentRequestInput } from "./deals.lib";
 import { openTalentFile } from "./files.server";
 import { liveService, newAdmin, newFreelancer, newPerson, serviceRow } from "./freelancers.fixtures";
-import { deleteTalentClient, saveTalentClient } from "./hiring.server";
+import { deleteTalentClient, getHiringSummary, saveTalentClient } from "./hiring.server";
 import { addDays, talentToday } from "./jobs.lib";
 import { saveTalentJob } from "./jobs.server";
 import { deleteOwnFreelancer } from "./own.server";
@@ -220,6 +221,47 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("deals", { timeout: 60_000 }, ()
       await deleteTalentClient(buyer);
       expect([await projectStatus(open), await projectStatus(delivered)]).toEqual(["cancelled", "delivered"]);
       expect(await getTalentProject(mona, open)).toMatchObject({ person: { name: null } });
+    });
+  });
+
+  describe("what the seller dashboard and Admin read", () => {
+    it("a client's summary is their own hiring only", async () => {
+      const [buyer, lina] = [await newClient("Hoda"), await newFreelancer({ name: "Lina" })];
+      expect(await getHiringSummary(buyer)).toEqual({ started: true, jobs: 0, offers: 0, projects: 0, delivered: 0, unread: 0 });
+      const id = await agreed(buyer, lina);
+      await move(lina, id, "in_progress");
+      await move(lina, id, "delivered", "Done");
+      const summary = await getHiringSummary(buyer);
+      expect(summary).toMatchObject({ projects: 1, delivered: 1, unread: 1 });
+      expect(await getHiringSummary(lina)).toMatchObject({ started: false, projects: 0, delivered: 0 });
+      await move(buyer, id, "completed");
+      expect(await getHiringSummary(buyer)).toMatchObject({ projects: 0, delivered: 0 });
+    });
+
+    it("Admin finds a project by its people, and sees when it is late", async () => {
+      const [buyer, lina] = [await newClient("Hoda Admin_1"), await newFreelancer({ name: "Lina" })];
+      const id = await agreed(buyer, lina);
+      const find = (view: "open" | "completed" | "cancelled", q = "admin_1") => listTalentProjectsAdmin({ q, view, page: 1 });
+      expect(await find("open")).toMatchObject({ total: 1, rows: [{ id, client: "Hoda Admin_1", freelancer: "Lina", from: "quote", price: "2500.00", status: "pending", late: false }] });
+      expect((await find("open", "admin%1")).total).toBe(0);
+      await db.update(talentProjects).set({ dueOn: addDays(talentToday(), -1) }).where(eq(talentProjects.id, id));
+      expect((await find("open")).rows[0]!.late).toBe(true);
+      await move(buyer, id, "cancelled");
+      expect((await find("open")).total).toBe(0);
+      expect((await find("cancelled")).rows[0]).toMatchObject({ id, late: false });
+    });
+
+    it("the numbers follow what happened, now and in the last 30 days", async () => {
+      const before = await getTalentNumbers();
+      const id = await finished(await newClient("Hoda"), await newFreelancer({ name: "Lina" }));
+      const after = await getTalentNumbers();
+      for (const key of ["freelancers", "clients", "conversations", "requests", "quotes", "acceptedQuotes", "projects", "completedProjects"] as const)
+        expect([key, after.counts[key].total - before.counts[key].total, after.counts[key].recent - before.counts[key].recent]).toEqual([key, 1, 1]);
+      expect(after.counts.acceptedProposals).toEqual(before.counts.acceptedProposals);
+      expect(after.now).toEqual({ ...before.now, liveServices: before.now.liveServices + 1 });
+      await db.update(talentProjects).set({ completedAt: "2026-01-01T00:00:00Z" }).where(eq(talentProjects.id, id));
+      const old = (await getTalentNumbers()).counts.completedProjects;
+      expect(old).toEqual({ total: after.counts.completedProjects.total, recent: after.counts.completedProjects.recent - 1 });
     });
   });
 

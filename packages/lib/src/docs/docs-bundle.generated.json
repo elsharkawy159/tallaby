@@ -1,5 +1,5 @@
 {
- "version": "a1d66dbc45cb18d9c33c322f161cfe176a9f2312029e1f60d13da69b5f74a644",
+ "version": "62b15a242d573d0b13454226ccef51f9459a9fa14a940c801caaf57a1e01367d",
  "pages": {
   "ar": [
    {
@@ -2094,7 +2094,7 @@
     "path": "/marketing/freelancers",
     "section": "marketing",
     "title": "المستقلون",
-    "description": "اختر من يساعدك في التصميم أو الإعلانات أو تجهيز المتجر، وتواصل معه عبر واتساب.",
+    "description": "اختر من يساعدك في التصميم أو الإعلانات أو تجهيز المتجر، أو انشر مشروعًا لتصلك العروض.",
     "headings": [
      {
       "id": "find-a-service",
@@ -2105,16 +2105,16 @@
       "text": "تواصل مع صاحب الخدمة"
      },
      {
+      "id": "post-a-job",
+      "text": "انشر مشروعًا"
+     },
+     {
       "id": "before-you-pay",
       "text": "قبل أن تدفع"
      },
      {
       "id": "how-services-are-reviewed",
       "text": "كيف تُراجَع الخدمات"
-     },
-     {
-      "id": "rate-a-service",
-      "text": "قيّم الخدمة"
      },
      {
       "id": "report-a-problem",
@@ -2125,7 +2125,7 @@
       "text": "الخطوة التالية"
      }
     ],
-    "body": "المستقلون أشخاص يقدمون خدمات للمتاجر، مثل التصميم والإعلانات وتصوير المنتجات. افتح **المستقلون** في القائمة الجانبية، واختر خدمة، وتواصل مع صاحبها بنفسك.\n\nيرى هذه الصفحة صاحب المتجر فقط، ولا تظهر لأعضاء الفريق.\n\n## ابحث عن خدمة\n\n- اكتب اسم الخدمة أو الشخص في البحث.\n- اختر تصنيفًا، مثل **الإعلانات الممولة** أو **التصميم**.\n- الخدمات الأعلى تقييمًا تظهر أولًا. اختر **الأحدث** لترى الخدمات الجديدة.\n\nتعرض كل بطاقة السعر والتقييم وصاحب الخدمة. افتحها لتقرأ التفاصيل، ثم اضغط **عرض الملف الشخصي** لترى أعماله السابقة وكل خدماته.\n\n## تواصل مع صاحب الخدمة\n\nاضغط **تواصل عبر واتساب**. يفتح واتساب برسالة جاهزة فيها اسم الخدمة، ويمكنك تعديلها قبل الإرسال. وقد تجد أيضًا **اتصال** أو **تيليجرام** أو **البريد**.\n\n## قبل أن تدفع\n\nطلبي ليست طرفًا في الاتفاق، ولا يمر الدفع من خلالها. راجع الأعمال السابقة، واتفق على السعر والموعد كتابةً قبل أن تدفع.\n\n## كيف تُراجَع الخدمات\n\nيراجع فريق طلبي كل خدمة قبل أن تظهر، ويراجعها من جديد بعد تعديلها. المراجعة ليست وعدًا بالنتيجة.\n\n## قيّم الخدمة\n\n1. تواصل عبر واتساب من صفحة الخدمة أولًا.\n2. اضغط **قيّم الخدمة** واختر عدد النجوم.\n3. اكتب تعليقًا إن أردت، ثم اضغط **حفظ التقييم**.\n\nيجب أن يكون متجرك قد نُشر مرة واحدة على الأقل. لك تقييم واحد لكل خدمة، ويظهر باسم متجرك، ويمكنك تعديله أو حذفه.\n\n## بلّغ عن مشكلة\n\nاضغط **إبلاغ** واكتب ما حدث. يراجع فريق طلبي البلاغ، ويمكنه إيقاف الملف.\n\n## الخطوة التالية\n\n- [التتبع والبيكسل](/connect/tracking)\n- [المساعدة وأفكار الميزات](/settings/help-and-ideas)"
+    "body": "المستقلون أشخاص يقدمون خدمات للمتاجر، مثل التصميم والإعلانات وتصوير المنتجات. افتح **المستقلون** في القائمة الجانبية، واختر خدمة، وتواصل مع صاحبها بنفسك.\n\nيرى هذه الصفحة صاحب المتجر فقط، ولا تظهر لأعضاء الفريق.\n\n## ابحث عن خدمة\n\n- اكتب اسم الخدمة أو الشخص في البحث.\n- اختر تصنيفًا، مثل **الإعلانات الممولة** أو **التصميم**.\n- الخدمات الأعلى تقييمًا تظهر أولًا. اختر **الأحدث** لترى الخدمات الجديدة.\n\nتعرض كل بطاقة السعر والتقييم وصاحب الخدمة. افتحها لتقرأ التفاصيل، ثم اضغط **عرض الملف الشخصي** لترى أعماله السابقة وكل خدماته.\n\n## تواصل مع صاحب الخدمة\n\n- **اطلب الخدمة**: ترسل ما تحتاجه، ويرد عليك المستقل بعرض سعر.\n- **المراسلة على طلبي**: تفتح محادثة معه.\n- **تواصل عبر واتساب**: يفتح واتساب برسالة جاهزة، إذا كان المستقل قد فعّله. وقد تجد أيضًا **اتصال** أو **تيليجرام** أو **البريد**.\n\nتفتح الطلبات والمحادثات في موقع طلبي للمستقلين بحسابك نفسه. في المرة الأولى يطلب منك الاسم الذي سيراه المستقلون.\n\n## انشر مشروعًا\n\n1. اضغط **انشر مشروعًا** في صفحة المستقلين.\n2. اكتب ما تحتاجه وميزانيتك.\n3. يرسل لك المستقلون عروضهم. افتح **مشاريعي** لتقارن بينها وتقبل أحدها.\n\nتعرض **الرسائل** و**الاتفاقات** في الصفحة نفسها كل جديد. عند تسليم العمل، افتح الاتفاق لتؤكد الاستلام أو تطلب تعديلات. وبعد التأكيد يمكنك كتابة تقييم.\n\n## قبل أن تدفع\n\nطلبي ليست طرفًا في الاتفاق، ولا يمر الدفع من خلالها. راجع الأعمال السابقة، واتفق على السعر والموعد كتابةً قبل أن تدفع.\n\n## كيف تُراجَع الخدمات\n\nيراجع فريق طلبي كل خدمة قبل أن تظهر، ويراجعها من جديد بعد تعديلها. المراجعة ليست وعدًا بالنتيجة.\n\n## بلّغ عن مشكلة\n\nاضغط **إبلاغ** واكتب ما حدث. يراجع فريق طلبي البلاغ، ويمكنه إيقاف الملف.\n\n## الخطوة التالية\n\n- [التتبع والبيكسل](/connect/tracking)\n- [المساعدة وأفكار الميزات](/settings/help-and-ideas)"
    },
    {
     "path": "/marketing/shareable-catalog",
@@ -6394,7 +6394,7 @@
     "path": "/marketing/freelancers",
     "section": "marketing",
     "title": "Freelancers",
-    "description": "Find someone to help with design, ads or your store setup, and message them on WhatsApp.",
+    "description": "Find someone to help with design, ads or your store setup, or post a job and get offers.",
     "headings": [
      {
       "id": "find-a-service",
@@ -6405,16 +6405,16 @@
       "text": "Contact a freelancer"
      },
      {
+      "id": "post-a-job",
+      "text": "Post a job"
+     },
+     {
       "id": "before-you-pay",
       "text": "Before you pay"
      },
      {
       "id": "how-services-are-reviewed",
       "text": "How services are reviewed"
-     },
-     {
-      "id": "rate-a-service",
-      "text": "Rate a service"
      },
      {
       "id": "report-a-problem",
@@ -6425,7 +6425,7 @@
       "text": "What next"
      }
     ],
-    "body": "Freelancers are people who offer services to stores, such as design, ads and product photos. Open **Freelancers** in the side menu, pick a service, and contact the person yourself.\n\nOnly the store owner sees this page. Team members don't.\n\n## Find a service\n\n- Type the name of a service or a person in the search.\n- Pick a category, such as **Paid ads** or **Design**.\n- The top rated services come first. Pick **Newest** to see new ones.\n\nEach card shows the price, the rating and who offers it. Open it to read the details, then press **View profile** to see their earlier work and all their services.\n\n## Contact a freelancer\n\nPress **Message on WhatsApp**. WhatsApp opens with a ready message that names the service, and you can change it before you send it. You may also see **Call**, **Telegram** or **Email**.\n\n## Before you pay\n\nTallaby is not part of the deal, and no payment goes through it. Check their earlier work, and agree on the price and the date in writing before you pay.\n\n## How services are reviewed\n\nThe Tallaby team reviews each service before it shows here, and reviews it again after an edit. A reviewed service is not a promise of results.\n\n## Rate a service\n\n1. Message the freelancer on WhatsApp from the service's page first.\n2. Press **Rate this service** and pick the number of stars.\n3. Write a comment if you like, then press **Save rating**.\n\nYour store must have been published at least once. You have one rating per service. It shows with your store's name, and you can change or delete it.\n\n## Report a problem\n\nPress **Report** and write what happened. The Tallaby team reviews it and can pause the profile.\n\n## What next\n\n- [Tracking and pixels](/connect/tracking)\n- [Help and feature ideas](/settings/help-and-ideas)"
+    "body": "Freelancers are people who offer services to stores, such as design, ads and product photos. Open **Freelancers** in the side menu, pick a service, and contact the person yourself.\n\nOnly the store owner sees this page. Team members don't.\n\n## Find a service\n\n- Type the name of a service or a person in the search.\n- Pick a category, such as **Paid ads** or **Design**.\n- The top rated services come first. Pick **Newest** to see new ones.\n\nEach card shows the price, the rating and who offers it. Open it to read the details, then press **View profile** to see their earlier work and all their services.\n\n## Contact a freelancer\n\n- **Request this service** sends what you need, and the freelancer answers with a price.\n- **Message on Tallaby** opens a chat with them.\n- **Message on WhatsApp** opens WhatsApp with a ready message, if they turned it on. You may also see **Call**, **Telegram** or **Email**.\n\nRequests and chat open on Tallaby Talent, our website for freelancers, with your same account. The first time, it asks for the name freelancers will see.\n\n## Post a job\n\n1. Press **Post a job** on the Freelancers page.\n2. Write what you need and your budget.\n3. Freelancers send you their offers. Open **My jobs** to compare them and accept one.\n\n**Messages** and **Projects** on the same page show what is new. When the work is delivered, open the project to confirm it or ask for changes. After you confirm, you can write a review.\n\n## Before you pay\n\nTallaby is not part of the deal, and no payment goes through it. Check their earlier work, and agree on the price and the date in writing before you pay.\n\n## How services are reviewed\n\nThe Tallaby team reviews each service before it shows here, and reviews it again after an edit. A reviewed service is not a promise of results.\n\n## Report a problem\n\nPress **Report** and write what happened. The Tallaby team reviews it and can pause the profile.\n\n## What next\n\n- [Tracking and pixels](/connect/tracking)\n- [Help and feature ideas](/settings/help-and-ideas)"
    },
    {
     "path": "/marketing/shareable-catalog",

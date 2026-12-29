@@ -1,11 +1,12 @@
 ---
 title: Freelancers
-description: Find someone to help with design, ads or your store setup, and message them on WhatsApp.
+description: Find someone to help with design, ads or your store setup, or post a job and get offers.
 order: 110
 group: Reaching customers
-updated: 2026-12-27
+updated: 2026-12-29
 sources:
   - apps/dashboard/app/[locale]/(main)/freelancers/freelancers.data.tsx
+  - apps/dashboard/app/[locale]/(main)/freelancers/hiring.data.tsx
   - packages/lib/src/freelancers/seller.server.ts
 ---
 
@@ -23,7 +24,19 @@ Each card shows the price, the rating and who offers it. Open it to read the det
 
 ## Contact a freelancer
 
-Press **Message on WhatsApp**. WhatsApp opens with a ready message that names the service, and you can change it before you send it. You may also see **Call**, **Telegram** or **Email**.
+- **Request this service** sends what you need, and the freelancer answers with a price.
+- **Message on Tallaby** opens a chat with them.
+- **Message on WhatsApp** opens WhatsApp with a ready message, if they turned it on. You may also see **Call**, **Telegram** or **Email**.
+
+Requests and chat open on Tallaby Talent, our website for freelancers, with your same account. The first time, it asks for the name freelancers will see.
+
+## Post a job
+
+1. Press **Post a job** on the Freelancers page.
+2. Write what you need and your budget.
+3. Freelancers send you their offers. Open **My jobs** to compare them and accept one.
+
+**Messages** and **Projects** on the same page show what is new. When the work is delivered, open the project to confirm it or ask for changes. After you confirm, you can write a review.
 
 ## Before you pay
 
@@ -32,14 +45,6 @@ Tallaby is not part of the deal, and no payment goes through it. Check their ear
 ## How services are reviewed
 
 The Tallaby team reviews each service before it shows here, and reviews it again after an edit. A reviewed service is not a promise of results.
-
-## Rate a service
-
-1. Message the freelancer on WhatsApp from the service's page first.
-2. Press **Rate this service** and pick the number of stars.
-3. Write a comment if you like, then press **Save rating**.
-
-Your store must have been published at least once. You have one rating per service. It shows with your store's name, and you can change or delete it.
 
 ## Report a problem
 

@@ -12,10 +12,13 @@ function CardsSkeleton() {
   );
 }
 
+export const HiringSkeleton = () => <Skeleton className="h-[150px] w-full rounded-(--s-r-card) max-[600px]:h-[300px]" />;
+
 export function FreelancersSkeleton() {
   return (
     <>
       <Skeleton className="h-14 w-full max-w-md rounded-(--s-r-row)" />
+      <HiringSkeleton />
       <Skeleton className="h-(--s-h-control) w-full rounded-full" />
       <CardsSkeleton />
     </>

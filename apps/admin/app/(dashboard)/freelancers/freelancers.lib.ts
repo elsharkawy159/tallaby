@@ -1,20 +1,22 @@
 import { sameServiceContent, type ServiceContent, type ServiceState } from "@workspace/lib/freelancers";
-import type { JobStatus, TalentTextKind } from "@workspace/lib/freelancers";
+import type { JobStatus, ProjectStatus, TalentTextKind } from "@workspace/lib/freelancers";
 import type { PillTone } from "@/components/admin-ui";
 
 /** Admin › Freelancers (ROADMAP.md F-182): tabs and labels. Pure. */
 
-export const TABS = ["review", "refused", "jobs", "freelancers", "ratings", "reports", "chats", "categories", "settings"] as const;
+export const TABS = ["review", "refused", "jobs", "projects", "freelancers", "ratings", "reports", "chats", "numbers", "categories", "settings"] as const;
 export type FreelancersTab = (typeof TABS)[number];
 
 export const TAB_LABELS: Record<FreelancersTab, string> = {
   review: "To review",
   refused: "Refused texts",
   jobs: "Jobs",
+  projects: "Projects",
   freelancers: "Freelancers",
   ratings: "Ratings",
   reports: "Reports",
   chats: "Reported chats",
+  numbers: "Numbers",
   categories: "Categories",
   settings: "Settings",
 };
@@ -42,6 +44,15 @@ export const JOB_STATES: Record<JobStatus, { label: string; tone: PillTone }> = 
   closed: { label: "Closed", tone: "neutral" },
   cancelled: { label: "Cancelled", tone: "neutral" },
   removed: { label: "Removed", tone: "danger" },
+};
+
+export const PROJECT_STATES: Record<ProjectStatus, { label: string; tone: PillTone }> = {
+  pending: { label: "Not started", tone: "neutral" },
+  in_progress: { label: "In progress", tone: "primary" },
+  delivered: { label: "Delivered", tone: "warning" },
+  revision_requested: { label: "Changes requested", tone: "warning" },
+  completed: { label: "Completed", tone: "success" },
+  cancelled: { label: "Cancelled", tone: "neutral" },
 };
 
 export type ChangedPart = "title" | "category" | "description" | "questions" | "pictures";

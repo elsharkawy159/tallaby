@@ -65,7 +65,7 @@ From then on every push that touches the app redeploys it.
 4. With another email, choose "I want to hire" and save that service. It appears under Saved.
 5. With the second email, write to the freelancer from the service's page. Keep both conversations open in two browsers: a reply shows within a second or two. If it takes about 5 seconds, `/api/stream` is held back by a proxy; chat still works, because the page then asks by itself. Send a phone number: it is refused. Send a PDF: it downloads. Leave a message unread for 10 minutes: the email arrives.
 6. With the second email, tap "Request this service". As the freelancer, answer with a quote. Accept it, start the work, deliver a PDF, confirm it and leave a review. The emails arrive, and the review shows on the service's page.
-7. Open `/freelancers` in a seller dashboard and tap WhatsApp.
+7. Open `/freelancers` in a seller dashboard and tap WhatsApp. Then tap "Post a job" and "Message on Tallaby" on a service: both open talent.tallaby.com already signed in. After that, **Admin › Freelancers › Projects** and **Numbers** show the work from step 6.
 8. Turn on the talent line in `.github/workflows/uptime.yml`.
 
 At three live services the home page `/` changes by itself from the freelancers page to the marketplace. `/join` stays the link to share with freelancers.

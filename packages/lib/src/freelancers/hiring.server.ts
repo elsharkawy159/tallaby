@@ -1,6 +1,7 @@
-import { and, count, db, desc, eq, freelancers, freelancerServices, sql, talentClients, talentSaved } from "@workspace/db";
+import { and, count, db, desc, eq, freelancers, freelancerServices, sql, talentClients, talentJobs, talentProjects, talentProposals, talentSaved } from "@workspace/db";
 import { isUuid, TALENT_SAVED_KINDS, TALENT_SAVED_MAX, talentClientSchema, type TalentSavedKind } from "./freelancers.lib";
 import { lockTalentUser } from "./blocked.server";
+import { countUnreadChats } from "./chat.server";
 import { endWaitingDeals } from "./deals.server";
 import { closeClientJobs } from "./jobs.server";
 import { blockedText, fail, type OwnResult } from "./own.server";
@@ -50,6 +51,40 @@ export async function deleteTalentClient(userId: string): Promise<OwnResult> {
     await tx.delete(talentClients).where(eq(talentClients.userId, userId));
   });
   return { success: true };
+}
+
+export type HiringSummary = {
+  /** They hired before, or gave their name to. Without it their pages there ask for it first. */
+  started: boolean;
+  /** Their jobs people can apply to, or paused by them. */
+  jobs: number;
+  /** Offers on those that nobody answered. */
+  offers: number;
+  /** Work that isn't finished or cancelled. */
+  projects: number;
+  /** Delivered, so they have to confirm it. */
+  delivered: number;
+  /** Conversations with something new. */
+  unread: number;
+};
+
+/** What a seller has going on at talent.tallaby.com, for the seller dashboard. */
+export async function getHiringSummary(userId: string): Promise<HiringSummary> {
+  const [client, [jobs], [offers], [projects], unread] = await Promise.all([
+    getTalentClient(userId),
+    db.select({ count: count() }).from(talentJobs).where(and(eq(talentJobs.clientId, userId), sql`${talentJobs.status} IN ('open', 'paused')`)),
+    db
+      .select({ count: count() })
+      .from(talentProposals)
+      .innerJoin(talentJobs, eq(talentJobs.id, talentProposals.jobId))
+      .where(and(eq(talentJobs.clientId, userId), sql`${talentJobs.status} IN ('open', 'paused')`, eq(talentProposals.status, "submitted"))),
+    db
+      .select({ open: sql<number>`(count(*) FILTER (WHERE ${talentProjects.status} NOT IN ('completed', 'cancelled')))::int`, delivered: sql<number>`(count(*) FILTER (WHERE ${talentProjects.status} = 'delivered'))::int` })
+      .from(talentProjects)
+      .where(eq(talentProjects.clientId, userId)),
+    countUnreadChats(userId),
+  ]);
+  return { started: client !== null, jobs: jobs!.count, offers: offers!.count, projects: projects!.open, delivered: projects!.delivered, unread };
 }
 
 /* ── Saved ─────────────────────────────────────────────────────────────── */

@@ -281,3 +281,10 @@ Each step is usable on its own, passes its checks, and gets its own commits and 
 - **Leaving a side** ends its waiting requests and quotes and cancels unfinished projects. Delivered work stays, so the client can still confirm and review it.
 - **Emails:** quote accepted, work delivered, changes requested, completed, cancelled, new review. Requests, new quotes and the start of work are in the bell, and an unread one is emailed like any message.
 - **Left for step 7:** the way in from the seller dashboard, Admin pages for jobs and projects, and the marketplace numbers.
+
+## Step 7 as built (2026-12-29)
+
+- **Seller dashboard › Freelancers:** a card with "Post a job", My jobs, Messages and Projects, with what is new in each. Service and profile pages have "Request this service" and "Message on Tallaby". All of it opens on talent.tallaby.com with the same account, so jobs and chat exist once. A seller who never hired goes straight to the step that asks for a name.
+- **Admin › Freelancers › Projects:** search and state, with "Late" after the agreed day. Read only. Notes and files stay private, and nothing says whether a price was paid.
+- **Admin › Freelancers › Numbers:** what is live now, and totals with the last 30 days.
+- **Not built:** Tallaby Expert and the other earned badges. They need new columns, so a new migration.

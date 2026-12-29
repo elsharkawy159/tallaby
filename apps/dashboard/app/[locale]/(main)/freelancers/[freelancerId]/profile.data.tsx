@@ -9,6 +9,7 @@ import { freelancersSellerId } from "../freelancers-session.server";
 import { FreelancerPhoto, ServiceGrid, ServiceRating } from "../freelancers-ui";
 import { ContactButtons, ReportFreelancer, Works } from "../freelancers.client";
 import { BackToFreelancers, DealNote, FreelancerFacts } from "../freelancer-details";
+import { TalentButtons } from "../talent-links";
 
 export async function ProfileSection({ params }: { params: Promise<{ freelancerId: string }> }) {
   const { freelancerId } = await params;
@@ -55,6 +56,7 @@ export async function ProfileSection({ params }: { params: Promise<{ freelancerI
         </SellerCard>
         <div className="flex flex-col gap-3.5">
           <SellerCard aria-label={t("contact.title")} className="flex flex-col gap-3.5 p-(--s-pad-card)">
+            {profile.id !== sellerId && <TalentButtons freelancerId={profile.id} serviceId={null} />}
             <ContactButtons freelancerId={profile.id} serviceId={null} channels={profile.channels} message={t("contact.profileMessage", { name: profile.name })} />
             <DealNote />
           </SellerCard>

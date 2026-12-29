@@ -9855,7 +9855,7 @@
   "freelancers": {
     "metaTitle": "Freelancers",
     "title": "Freelancers",
-    "description": "People who can help with your store. Pick a service and message them on WhatsApp.",
+    "description": "People who can help with your store. Pick a service, or post a job and get offers.",
     "join": "Work as a freelancer",
     "back": "All services",
     "search": "Search for a service or name",
@@ -9865,6 +9865,26 @@
       "label": "Order",
       "top": "Top rated",
       "new": "Newest"
+    },
+    "hiring": {
+      "title": "Your work with freelancers",
+      "description": "Post what you need, and freelancers send you their offers. It opens on Tallaby Talent with this same account.",
+      "post": "Post a job",
+      "jobs": {
+        "title": "My jobs",
+        "none": "No new offers",
+        "news": "{count, plural, one {# new offer} other {# new offers}}"
+      },
+      "messages": {
+        "title": "Messages",
+        "none": "No new messages",
+        "news": "{count, plural, one {# unread conversation} other {# unread conversations}}"
+      },
+      "projects": {
+        "title": "Projects",
+        "none": "Nothing to confirm",
+        "news": "{count, plural, one {# delivery to confirm} other {# deliveries to confirm}}"
+      }
     },
     "loadMore": "Show more",
     "clearFilters": "Show all services",
@@ -9907,6 +9927,8 @@
     },
     "contact": {
       "title": "Contact",
+      "request": "Request this service",
+      "chat": "Message on Tallaby",
       "whatsapp": "Message on WhatsApp",
       "phone": "Call",
       "telegram": "Telegram",

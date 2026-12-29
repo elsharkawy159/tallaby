@@ -8,11 +8,16 @@ import {
   listFreelancersAdmin,
   listTalentChatReports,
   listTalentJobsAdmin,
+  getTalentNumbers,
   listTalentPauses,
+  listTalentProjectsAdmin,
   listTalentReviews,
   ADMIN_JOB_VIEWS,
+  ADMIN_PROJECT_VIEWS,
+  TALENT_NUMBERS_DAYS,
   type AdminChatReport,
   type AdminTalentJob,
+  type AdminTalentProject,
   type AdminTalentReview,
   type AdminFreelancerRating,
   type AdminFreelancerReport,
@@ -36,6 +41,9 @@ import {
   Pill,
   ReviewCard,
   ReviewGrid,
+  StatCard,
+  StatGrid,
+  StatGridSkeleton,
   StatusBadge,
   UrlTabs,
   ago,
@@ -53,7 +61,7 @@ import { getTodoCounts } from "../todo/todo.server";
 import { ReportedChat } from "./reported-chat.client";
 import { LiftPause, PauseAction, RatingVisibility, RemoveJob, ResolveReport, ResumeAction, ReviewActions, TakeDownAction, TalentReviewActions, WorkVisibility } from "./freelancers.client";
 import { CategoryEditor, SettingsForm } from "./talent-settings.client";
-import { JOB_STATES, REFUSED_KINDS, SERVICE_STATES, TABS, TAB_LABELS, changedParts, isNewAccount, type FreelancersTab } from "./freelancers.lib";
+import { JOB_STATES, PROJECT_STATES, REFUSED_KINDS, SERVICE_STATES, TABS, TAB_LABELS, changedParts, isNewAccount, type FreelancersTab } from "./freelancers.lib";
 
 export const metadata = pageMetadata("/freelancers");
 export const instant = true;
@@ -80,7 +88,7 @@ const STATUSES = ["active", "paused"] as const;
 const STARS = ["5", "4", "3", "2", "1"] as const;
 const REPORT_VIEWS = ["open", "resolved"] as const;
 
-/** URL params: `tab` (the services to review without it), `page`; `q` and `status` (freelancers), `stars` (ratings), `view` (reports and reported chats), `jobs` (jobs, with `q`). */
+/** URL params: `tab` (the services to review without it), `page`; `q` and `status` (freelancers), `stars` (ratings), `view` (reports and reported chats), `jobs` and `projects` (which ones, with `q`). */
 async function FreelancersContent({ searchParams }: PageProps) {
   if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
   const params = await searchParams;
@@ -90,6 +98,7 @@ async function FreelancersContent({ searchParams }: PageProps) {
   const stars = pickEnum(params.stars, STARS);
   const view = pickEnum(params.view, REPORT_VIEWS) ?? "open";
   const jobs = pickEnum(params.jobs, ADMIN_JOB_VIEWS) ?? "open";
+  const projects = pickEnum(params.projects, ADMIN_PROJECT_VIEWS) ?? "open";
   const counts = await getTodoCounts();
   const waiting: Partial<Record<FreelancersTab, number>> = { review: counts.freelancer_service ?? 0, refused: counts.talent_review ?? 0, reports: counts.freelancer_report ?? 0, chats: counts.talent_chat_report ?? 0 };
   return (
@@ -129,6 +138,24 @@ async function FreelancersContent({ searchParams }: PageProps) {
           ]}
         />
       )}
+      {tab === "projects" && (
+        <FilterBar
+          search={{ placeholder: "Title, client or freelancer", param: "q" }}
+          filters={[
+            {
+              id: "projects",
+              title: "Projects",
+              type: "select",
+              defaultValue: "open",
+              options: [
+                { value: "open", label: "Open" },
+                { value: "completed", label: "Completed" },
+                { value: "cancelled", label: "Cancelled" },
+              ],
+            },
+          ]}
+        />
+      )}
       {tab === "ratings" && (
         <FilterBar filters={[{ id: "stars", title: "Stars", type: "select", options: STARS.map((value) => ({ value, label: value === "1" ? "1 star" : `${value} stars` })) }]} />
       )}
@@ -148,10 +175,12 @@ async function FreelancersContent({ searchParams }: PageProps) {
           ]}
         />
       )}
-      <Suspense key={[tab, q, status, stars, view, jobs, page].join("|")} fallback={<PageSkeleton />}>
+      <Suspense key={[tab, q, status, stars, view, jobs, projects, page].join("|")} fallback={tab === "numbers" ? <StatGridSkeleton cards={8} /> : <PageSkeleton />}>
         {tab === "review" && <ReviewList />}
         {tab === "refused" && <RefusedList />}
         {tab === "jobs" && <JobList q={q ?? ""} view={jobs} page={page} />}
+        {tab === "projects" && <ProjectList q={q ?? ""} view={projects} page={page} />}
+        {tab === "numbers" && <Numbers />}
         {tab === "freelancers" && <PeopleList q={q ?? ""} status={status} page={page} />}
         {tab === "ratings" && <RatingsList stars={stars} page={page} />}
         {tab === "reports" && <ReportsList view={view} />}
@@ -467,6 +496,113 @@ function jobCells(row: AdminTalentJob) {
     until: <span className="whitespace-nowrap">{date(row.applyUntil)}</span>,
     action: open ? <RemoveJob jobId={row.id} title={row.title} /> : null,
   };
+}
+
+/* ── Projects and numbers (F-189g) ─────────────────────────────────────── */
+
+const PROJECT_COLUMNS: AdminTableColumn[] = [
+  { id: "project", header: "Project" },
+  { id: "client", header: "Client" },
+  { id: "freelancer", header: "Freelancer" },
+  { id: "price", header: "Agreed price" },
+  { id: "due", header: "Delivery date" },
+  { id: "updated", header: "Last change" },
+];
+
+async function ProjectList({ q, view, page }: { q: string; view: (typeof ADMIN_PROJECT_VIEWS)[number]; page: number }) {
+  if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
+  const data = await load("talent projects", () => listTalentProjectsAdmin({ q, view, page }));
+  if (!data) return <LoadError message="The projects could not be loaded." />;
+  return (
+    <>
+      <p className="max-w-prose text-sm text-muted-foreground">
+        Work agreed on talent.tallaby.com. People pay each other directly, so nothing here says whether a price was paid. Their notes and files are private.
+      </p>
+      {data.rows.length === 0 ? (
+        <Empty title={page > 1 ? "Nothing on this page." : q ? "No project matches." : "No projects here."} />
+      ) : (
+        <Panel>
+          <PanelBody className="px-2 pt-2 sm:px-2">
+            <AdminTable columns={PROJECT_COLUMNS} rows={data.rows.map((row) => ({ id: row.id, cells: projectCells(row) }))} />
+            <AdminPager page={page} pages={pageCount(data.total)} href={(to) => buildHref("/freelancers", { tab: "projects", q, projects: view === "open" ? null : view, page: to > 1 ? to : null })} />
+          </PanelBody>
+        </Panel>
+      )}
+    </>
+  );
+}
+
+function projectCells(row: AdminTalentProject) {
+  const state = PROJECT_STATES[row.status];
+  return {
+    project: (
+      <div className="min-w-0 sm:max-w-[320px]">
+        <NameLink name={row.title} />
+        <div className="mt-0.5 flex flex-wrap items-center gap-1">
+          <Pill tone={state.tone}>{state.label}</Pill>
+          {row.late && <Pill tone="danger">Late</Pill>}
+          <Pill>{row.from === "job" ? "From a job" : "From a quote"}</Pill>
+        </div>
+      </div>
+    ),
+    client: <bdi>{row.client ?? "Someone who left"}</bdi>,
+    freelancer: <bdi>{row.freelancer ?? "Someone who left"}</bdi>,
+    price: <span className="whitespace-nowrap">{freelancerPrice(row.price, row.currency, "en")}</span>,
+    due: <span className="whitespace-nowrap">{date(row.dueOn)}</span>,
+    updated: (
+      <span className="whitespace-nowrap" title={dateTime(row.updatedAt)}>
+        {ago(row.updatedAt)}
+      </span>
+    ),
+  };
+}
+
+async function Numbers() {
+  if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
+  const data = await load("talent numbers", getTalentNumbers);
+  if (!data) return <LoadError message="The numbers could not be loaded." />;
+  const { now, counts } = data;
+  const card = (label: string, key: keyof typeof counts, href?: string) => (
+    <StatCard key={key} label={label} value={counts[key].total} hint={`${number(counts[key].recent)} in the last ${TALENT_NUMBERS_DAYS} days`} href={href} />
+  );
+  return (
+    <>
+      <NumberGroup title="Now">
+        <StatCard label="Live services" value={now.liveServices} />
+        <StatCard label="Open jobs" value={now.openJobs} href="/freelancers?tab=jobs" />
+        <StatCard label="Open projects" value={now.openProjects} href="/freelancers?tab=projects" />
+      </NumberGroup>
+      <NumberGroup title="People">
+        {card("Freelancers", "freelancers", "/freelancers?tab=freelancers")}
+        {card("Clients", "clients")}
+        {card("Conversations", "conversations")}
+        {card("Contacts from the seller dashboard", "contacts")}
+      </NumberGroup>
+      <NumberGroup title="Jobs and services">
+        {card("Jobs posted", "jobs")}
+        {card("Proposals sent", "proposals")}
+        {card("Proposals accepted", "acceptedProposals")}
+        {card("Service requests", "requests")}
+        {card("Quotes sent", "quotes")}
+        {card("Quotes accepted", "acceptedQuotes")}
+      </NumberGroup>
+      <NumberGroup title="Work">
+        {card("Projects started", "projects")}
+        {card("Projects completed", "completedProjects", "/freelancers?tab=projects&projects=completed")}
+        {card("Reviews", "reviews", "/freelancers?tab=ratings")}
+        {card("Texts refused by the check", "refusedTexts", "/freelancers?tab=refused")}
+      </NumberGroup>
+    </>
+  );
+}
+
+function NumberGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <h2 className="text-sm font-semibold">{title}</h2>
+      <StatGrid>{children}</StatGrid>
+    </section>
+  );
 }
 
 /* ── Freelancers ───────────────────────────────────────────────────────── */

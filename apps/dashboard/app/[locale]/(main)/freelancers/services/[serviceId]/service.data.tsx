@@ -11,6 +11,7 @@ import { freelancersSellerId } from "../../freelancers-session.server";
 import { FreelancerPhoto, ServiceGrid, ServicePrice, ServiceRating } from "../../freelancers-ui";
 import { ContactButtons, Gallery, ReportFreelancer } from "../../freelancers.client";
 import { BackToFreelancers, DealNote, FreelancerCard } from "../../freelancer-details";
+import { TalentButtons } from "../../talent-links";
 
 export async function ServiceSection({ params }: { params: Promise<{ serviceId: string }> }) {
   const { serviceId } = await params;
@@ -58,6 +59,7 @@ export async function ServiceSection({ params }: { params: Promise<{ serviceId: 
                 ))}
               </dl>
             )}
+            {freelancer.id !== sellerId && <TalentButtons freelancerId={freelancer.id} serviceId={service.id} />}
             <ContactButtons
               freelancerId={freelancer.id}
               serviceId={service.id}

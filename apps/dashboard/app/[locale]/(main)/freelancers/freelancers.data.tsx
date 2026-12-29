@@ -1,8 +1,8 @@
+import { Suspense } from "react";
 import { SearchX, UsersRound } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { talentCategoryName, talentCategoryNames } from "@workspace/lib/freelancers";
 import { countFreelancerServices, listFreelancerServices, listTalentCategories } from "@workspace/lib/freelancers/server";
-import { talentOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { EmptyState, Note, PageHeader, SellerButton, SellerCard } from "@/components/seller-ui";
 import { Link } from "@/i18n/navigation";
 import { ChipLink } from "../orders/orders-ui";
@@ -10,6 +10,9 @@ import { freelancersSellerId } from "./freelancers-session.server";
 import { ServiceGrid } from "./freelancers-ui";
 import { FreelancerSearch } from "./freelancers.client";
 import { freelancersHref, parseFreelancerFilters } from "./freelancers.lib";
+import { HiringSkeleton } from "./freelancers.skeletons";
+import { HiringCard } from "./hiring.data";
+import { talentHref } from "./talent-links";
 
 /** The list is the same for every seller but changes with each rating, so it is read fresh. */
 export async function FreelancersSection({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -36,13 +39,17 @@ export async function FreelancersSection({ searchParams }: { searchParams: Promi
         description={t("description")}
         actions={
           <SellerButton variant="outline" asChild>
-            <a href={`${talentOrigin()}${locale === "ar" ? "" : `/${locale}`}/join`} target="_blank" rel="noopener">
+            <a href={talentHref("/join", locale)} target="_blank" rel="noopener">
               {t("join")}
             </a>
           </SellerButton>
         }
       />
       {notice && <Note tone="amber">{t(`notice.${notice}`)}</Note>}
+
+      <Suspense fallback={<HiringSkeleton />}>
+        <HiringCard />
+      </Suspense>
 
       {(total > 0 || filtered) && (
         <div className="flex flex-col gap-3">
