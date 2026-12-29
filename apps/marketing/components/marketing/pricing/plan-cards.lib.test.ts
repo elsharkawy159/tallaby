@@ -5,12 +5,12 @@ import { PLAN_CARD_IDS, formatPlanAmount, paidPlanPrice, planCardLimits } from "
 describe("paidPlanPrice", () => {
   it("is the monthly price in EGP, per month, on monthly billing", () => {
     expect(paidPlanPrice("basic", "monthly")).toEqual({ total: 499, perMonth: 499 });
-    expect(paidPlanPrice("pro", "monthly")).toEqual({ total: 1499, perMonth: 1499 });
+    expect(paidPlanPrice("pro", "monthly")).toEqual({ total: 1199, perMonth: 1199 });
   });
 
   it("charges 10 months for a year, with the per-month equivalent", () => {
     expect(paidPlanPrice("basic", "yearly")).toEqual({ total: 4990, perMonth: 416 });
-    expect(paidPlanPrice("pro", "yearly")).toEqual({ total: 14_990, perMonth: 1249 });
+    expect(paidPlanPrice("pro", "yearly")).toEqual({ total: 11_990, perMonth: 999 });
   });
 });
 

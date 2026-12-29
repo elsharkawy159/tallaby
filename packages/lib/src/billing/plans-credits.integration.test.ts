@@ -81,10 +81,10 @@ describe.skipIf(!TEST_DATABASE_URL)("plans and credits (integration)", { timeout
     const end = new Date(Date.now() - 3_600_000).toISOString();
     await setPro(end);
     expect(await renewOnePlan(sellerId)).toBe("renewed");
-    expect(await balance()).toBe(501); // Pro is EGP 1,499 a month
+    expect(await balance()).toBe(801); // Pro is EGP 1,199 a month
     expect(new Date((await plan()).planExpiresAt!).getTime()).toBeGreaterThan(Date.now());
     expect(await renewOnePlan(sellerId)).toBe("skipped");
-    expect(await balance()).toBe(501);
+    expect(await balance()).toBe(801);
   });
 
   it("gives 3 days' grace, recovers when topped up, and ends after grace", async () => {
@@ -100,7 +100,7 @@ describe.skipIf(!TEST_DATABASE_URL)("plans and credits (integration)", { timeout
     await setBalance("2000.00");
     expect(await renewOnePlan(sellerId)).toBe("renewed");
     expect((await plan()).planGraceUntil).toBeNull();
-    expect(await balance()).toBe(501);
+    expect(await balance()).toBe(801);
 
     await setBalance("1.00");
     await setPro(end, { planGraceUntil: new Date(Date.now() - 1000).toISOString() });

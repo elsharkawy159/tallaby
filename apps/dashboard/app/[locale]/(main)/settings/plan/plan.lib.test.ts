@@ -45,20 +45,20 @@ describe("plan card prices", () => {
     expect(basic.perMonthText).toBe("416 EGP");
   });
 
-  it("monthly Basic and Pro show EGP 499 and 1,499, no per-month line", () => {
+  it("monthly Basic and Pro show EGP 499 and 1,199, no per-month line", () => {
     expect(card(FREE, "basic").priceText).toBe("499 EGP");
     const pro = card(FREE, "pro");
-    expect(pro.priceText).toBe("1,499 EGP");
+    expect(pro.priceText).toBe("1,199 EGP");
     expect(pro.perMonthText).toBeNull();
   });
 
-  it("yearly Pro shows 14,990 EGP, and Free shows 0", () => {
-    expect(card(FREE, "pro", { interval: "yearly" }).priceText).toBe("14,990 EGP");
+  it("yearly Pro shows 11,990 EGP, and Free shows 0", () => {
+    expect(card(FREE, "pro", { interval: "yearly" }).priceText).toBe("11,990 EGP");
     expect(card(FREE, "free").priceText).toBe("0 EGP");
   });
 
   it("writes the price in Arabic with جنيه", () => {
-    expect(card(FREE, "pro", { locale: "ar", interval: "yearly" }).priceText).toBe("14,990 جنيه");
+    expect(card(FREE, "pro", { locale: "ar", interval: "yearly" }).priceText).toBe("11,990 جنيه");
   });
 
   it("takes the card limits from PLANS", () => {
@@ -93,7 +93,7 @@ describe("plan card actions", () => {
   });
 
   it("Basic to Pro is upgrade", () => {
-    expect(card(paid("basic", "monthly"), "pro").action).toMatchObject({ kind: "upgrade", plan: "pro", chargePiastres: 149_900 });
+    expect(card(paid("basic", "monthly"), "pro").action).toMatchObject({ kind: "upgrade", plan: "pro", chargePiastres: 119_900 });
   });
 
   it("Basic yearly to Pro monthly offers nothing (a prepaid year is never thrown away; Pro yearly is the upgrade)", () => {
@@ -156,7 +156,7 @@ describe("plan card actions", () => {
 describe("wallet shortfall", () => {
   it("a start the wallet can't pay shows the top-up prompt with the missing EGP", () => {
     const action = card(FREE, "pro", { walletPiastres: 100_000 }).action;
-    expect(action).toMatchObject({ kind: "start", topUp: { missingPiastres: 49_900, missingText: "499 EGP" } });
+    expect(action).toMatchObject({ kind: "start", topUp: { missingPiastres: 19_900, missingText: "199 EGP" } });
   });
 
   it("insufficient_balance from the server maps to the top-up prompt", () => {
@@ -184,13 +184,13 @@ describe("wallet shortfall", () => {
     expect(card(FREE, "basic", { walletPiastres: 49_900 }).action).toMatchObject({ kind: "start", topUp: null });
   });
 
-  it("yearly Pro with EGP 10,000 misses EGP 4,990", () => {
-    expect(card(FREE, "pro", { interval: "yearly", walletPiastres: 1_000_000 }).action).toMatchObject({ topUp: { missingPiastres: 499_000, missingText: "4,990 EGP" } });
+  it("yearly Pro with EGP 10,000 misses EGP 1,990", () => {
+    expect(card(FREE, "pro", { interval: "yearly", walletPiastres: 1_000_000 }).action).toMatchObject({ topUp: { missingPiastres: 199_000, missingText: "1,990 EGP" } });
   });
 
   it("an Admin-set overdraft counts, as the server's negative limit does", () => {
     expect(card(FREE, "basic", { walletPiastres: -5_000, overdraftPiastres: 60_000 }).action).toMatchObject({ kind: "start", topUp: null });
-    expect(card(FREE, "pro", { walletPiastres: 0, overdraftPiastres: 100_000 }).action).toMatchObject({ topUp: { missingPiastres: 49_900 } });
+    expect(card(FREE, "pro", { walletPiastres: 0, overdraftPiastres: 100_000 }).action).toMatchObject({ topUp: { missingPiastres: 19_900 } });
     expect(spendablePiastres(-5_000, 20_000)).toBe(15_000);
     expect(spendablePiastres(10_000)).toBe(10_000);
   });

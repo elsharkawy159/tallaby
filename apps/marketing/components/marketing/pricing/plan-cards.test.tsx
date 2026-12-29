@@ -37,7 +37,7 @@ describe("pricing cards", () => {
     expect(cards.filter((card) => card.includes(labels.basicRibbon))).toEqual([cards[1]]);
     expect(cards[1]!.replace(/<[^>]+>/g, "")).toContain(labels.featureSetup);
     expect(cards[1]).toContain(">499<");
-    expect(cards[2]).toContain(">1,499<");
+    expect(cards[2]).toContain(">1,199<");
     // The unlimited line leads every card; Free lists no store count, paid cards do.
     const lines = cards.map((card) => [...card.matchAll(/<li\b[^>]*>(.*?)<\/li>/g)].map(([, value]) => value!.replace(/<[^>]+>/g, "")));
     expect(lines[0]![0]).toBe(labels.featureUnlimited);

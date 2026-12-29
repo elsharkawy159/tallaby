@@ -2160,7 +2160,7 @@
     },
     "affiliates": {
       "title": "Affiliate program",
-      "description": "Share your referral link and earn EGP 100 for every seller who signs up through it and tops up EGP 200, paid in cash to your bank account or Vodafone Cash."
+      "description": "Share your referral link and earn 20% of everything a seller who signs up through it pays for a year, in cash to your bank account or Vodafone Cash."
     },
     "followUs": {
       "title": "Follow us",
@@ -3081,15 +3081,14 @@
   "affiliates": {
     "hero": {
       "eyebrow": "Affiliate program",
-      "title": "Earn <em>EGP 100</em> for every seller you bring who tops up EGP 200",
-      "lead": "Share your link with your referral code. Every seller who signs up through it and tops up their store wallet with EGP 200 or more earns you EGP 100, once per seller, in cash, not wallet credit.",
+      "title": "Earn <em>20%</em> of what every seller you bring pays, for a year",
+      "lead": "Share your link. Whenever a seller who signed up through it pays Tallaby, a wallet top-up or a monthly plan, 20% is yours in cash.",
       "getLink": "Get your link",
       "howLink": "How it works"
     },
     "card": {
-      "rate": "100",
-      "rateLabel": "EGP for every seller who tops up EGP 200",
-      "lifetime": "Once per seller, even over several top-ups",
+      "rateLabel": "of every payment the seller makes",
+      "lifetime": "For one year from each seller's signup",
       "cash": "Cash to a bank account or Vodafone Cash",
       "minimum": "Withdraw from EGP 500"
     },
@@ -3106,8 +3105,8 @@
           "body": "Copy it or share it on WhatsApp and Facebook with anyone who wants to start an online store. Whoever opens your link and signs up within 60 days counts for you."
         },
         {
-          "title": "Earn EGP 100 per seller",
-          "body": "Once a seller you brought has topped up their store wallet with EGP 200 or more in total, EGP 100 is credited to you, once for that seller."
+          "title": "Earn 20% of every payment",
+          "body": "Each time the seller tops up or pays for a plan in their first year, 20% of the amount is credited to you right away."
         },
         {
           "title": "Withdraw in cash",
@@ -3117,10 +3116,10 @@
     },
     "example": {
       "kicker": "Example",
-      "title": "A top-up of EGP 200 = EGP 100 for you",
-      "body": "A seller who signed up through your link tops up their store wallet with EGP 200, or EGP 100 and then EGP 100? You earn EGP 100 right away. Bring five such sellers and you can withdraw EGP 500.",
-      "topUp": "Seller's top-ups",
-      "commission": "Your reward",
+      "title": "The seller pays EGP 1,000 = EGP 200 for you",
+      "body": "A seller who signed up through your link pays EGP 1,000, as a top-up or for a plan? You earn EGP 200 right away, and again on every payment for a year.",
+      "topUp": "Seller pays",
+      "commission": "Your commission",
       "currency": "EGP"
     },
     "terms": {
@@ -3128,13 +3127,13 @@
       "title": "The program's terms, plainly",
       "items": [
         "Joining is free for every Tallaby seller account, and you don't need to top up your wallet to join or to withdraw your earnings.",
-        "You earn EGP 100 once for every seller who signs up through your link and whose store-wallet top-ups reach EGP 200 in total.",
-        "The reward is per seller, not per store: a seller who opens 3 stores still earns you EGP 100 once.",
+        "You earn 20% of everything a seller who signed up through your link pays Tallaby, top-ups or plans, for one year from their signup.",
+        "Commission is counted once, on the money actually paid: if a seller tops up and then pays for a plan from their wallet, you earn on the top-up only.",
         "Your earnings are paid in cash to a bank account or Vodafone Cash, never as credit in your store wallet.",
         "You can withdraw once your balance reaches EGP 500, with no waiting period. Each request covers your whole balance, and you can have one open request at a time.",
         "Your link is remembered for 60 days, and the first link a person opens is the one that counts. The referrer can't change after signup, and you can't refer yourself.",
-        "Percentage commissions you earned before 2026-11-12 stay in your balance and can be withdrawn.",
-        "Tallaby cancels rewards from fake accounts and self-referrals."
+        "What you earned under the earlier program stays in your balance and can be withdrawn.",
+        "Tallaby cancels commissions from fake accounts and self-referrals."
       ]
     },
     "faq": {
@@ -3147,15 +3146,19 @@
         },
         {
           "q": "Do I need to top up my wallet to join or withdraw?",
-          "a": "No. Joining and withdrawing need no top-up from you. The only top-up that counts is the one by the seller who signed up through your link: EGP 200 or more."
+          "a": "No. Joining and withdrawing need no top-up from you. You earn from what the sellers who signed up through your link pay."
         },
         {
-          "q": "When do I earn the EGP 100?",
-          "a": "As soon as a seller who signed up through your link has successfully topped up their store wallet with EGP 200 or more, in one top-up or several. You earn it once per seller."
+          "q": "When do I earn the 20%?",
+          "a": "As soon as each of the seller's payments succeeds, or once the Tallaby team has reviewed their manual transfer. This goes on for one year from their signup."
+        },
+        {
+          "q": "Do I earn on both the top-up and the plan?",
+          "a": "You earn once on each amount the seller pays. Plans are taken from their wallet, so if you already earned on the top-up, the plan isn't counted again. If they pay for the plan directly, you earn 20% of that."
         },
         {
           "q": "When can I withdraw?",
-          "a": "Whenever your available balance is EGP 500 or more, for example after five sellers who each topped up EGP 200. There is no referral or store count to reach."
+          "a": "Whenever your available balance is EGP 500 or more, for example once the sellers you brought have paid EGP 2,500. There is no referral or store count to reach."
         },
         {
           "q": "How do I get paid?",
@@ -3163,11 +3166,11 @@
         },
         {
           "q": "Do I see the details of the sellers I referred?",
-          "a": "You see the store name, signup date, number of stores, total topped up and your reward from it, never their phone number or email."
+          "a": "You see the store name, signup date, number of stores, total topped up and your commission from it, never their phone number or email."
         },
         {
           "q": "Does a seller I referred pay more?",
-          "a": "No. They pay Tallaby's usual prices like every seller; Tallaby pays your reward."
+          "a": "No. They pay Tallaby's usual prices like every seller; Tallaby pays your commission."
         }
       ]
     },

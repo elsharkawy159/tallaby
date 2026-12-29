@@ -3,7 +3,7 @@
  *
  * Admins see every referrer, pay or reject withdrawal requests (with the
  * transfer reference or a reason), reverse a fake referred account's
- * commissions (the EGP 100 sign-up bonus too, 0168) and re-lock a referrer
+ * commissions (an older EGP 100 sign-up bonus too, 0168) and re-lock a referrer
  * (dormant: withdrawals need no unlock since 2026-11-12). Each change is status-guarded, runs in
  * one transaction and writes admin_audit_log. No wallet is touched.
  */
@@ -313,7 +313,7 @@ const reverseSchema = z.object({ referredSellerId: z.uuid(), reason });
 
 /**
  * A referred account is fake: reverses all its earned commissions and marks it
- * excluded, so it stops counting for its referrer (and can never earn the sign-up bonus).
+ * excluded, so it stops counting for its referrer (and earns that referrer nothing more).
  */
 export async function reverseReferralCommissions(actorId: string, input: unknown, q: Queryable = db) {
   const parsed = reverseSchema.safeParse(input);

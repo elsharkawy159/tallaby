@@ -8,7 +8,7 @@ export default function SellerStoreOfflineSoon() {
     storeCount: 1,
     walletUrl: "https://dashboard.tallaby.com/wallet",
     orderFee: "2 جنيه",
-    minTopUp: "200 جنيه",
+    minTopUp: "300 جنيه",
     feeOnDelivery: false,
   });
 }

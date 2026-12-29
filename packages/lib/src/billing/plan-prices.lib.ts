@@ -2,15 +2,15 @@
  * Plan prices (Basic plan design,
  * docs/superpowers/specs/2026-12-19-growth-plan-localized-pricing-design.md;
  * EGP pricing, docs/plans/egp-pricing.md). EGP is the price: Basic EGP 499 and
- * Pro EGP 1,499 a month, yearly = 10 months, held in integer piastres
+ * Pro EGP 1,199 a month, yearly = 10 months, held in integer piastres
  * (`planPiastres`). Pure.
  */
 
 export type PaidPlanId = "basic" | "pro";
 export type PlanInterval = "monthly" | "yearly";
 
-/** Monthly price in piastres (1 EGP = 100): Basic EGP 499, Pro EGP 1,499 (owner, 2026-12-22). */
-export const PLAN_MONTHLY_PIASTRES: Record<PaidPlanId, number> = { basic: 49_900, pro: 149_900 };
+/** Monthly price in piastres (1 EGP = 100): Basic EGP 499, Pro EGP 1,199 (owner, 2026-12-29; Pro was EGP 1,499). */
+export const PLAN_MONTHLY_PIASTRES: Record<PaidPlanId, number> = { basic: 49_900, pro: 119_900 };
 
 /** Yearly costs this many months. */
 const YEARLY_MONTHS = 10;

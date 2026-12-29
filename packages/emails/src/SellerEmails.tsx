@@ -499,7 +499,7 @@ export interface SellerStoreCreatedEmailProps extends SellerEmailProps {
   storeUrl: string;
   /** Hostname for display, e.g. "faster.tallaby.com". */
   storeHost: string;
-  /** The seller isn't activated: the days left of the trial and the smallest top-up, formatted by the sender ("200 جنيه"). */
+  /** The seller isn't activated: the days left of the trial and the smallest top-up, formatted by the sender ("300 جنيه"). */
   trial?: { days: number; minTopUp: string } | null | undefined;
   links: { addProduct: string; design: string; help: string };
 }

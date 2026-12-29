@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { logServerError } from "@workspace/db/log";
-import { REFERRAL_QUALIFYING_TOP_UP_PIASTRES } from "@workspace/lib/billing";
-import { REFERRAL_MIN_PAYOUT_PIASTRES, REFERRAL_SIGNUP_BONUS_PIASTRES } from "@workspace/lib/referrals";
+import { REFERRAL_EARN_MONTHS, REFERRAL_MIN_PAYOUT_PIASTRES, REFERRAL_RATE_PERCENT } from "@workspace/lib/referrals";
 import {
   listReferralPayoutsForAdmin,
   listReferrersForAdmin,
@@ -54,9 +53,8 @@ export default function ReferralsPage({ searchParams }: PageProps) {
       title={menuPage("/referrals").title}
       description={
         <>
-          Sellers earn {money(REFERRAL_SIGNUP_BONUS_PIASTRES / 100)} once for each seller they refer whose store top-ups reach{" "}
-          {money(REFERRAL_QUALIFYING_TOP_UP_PIASTRES / 100)} (since 2026-11-12; earlier 20-25% commissions stay in their balance), paid in
-          cash. They can ask for a withdrawal (whole balance, at least {money(REFERRAL_MIN_PAYOUT_PIASTRES / 100)}) at any time. Send the money, then mark the request
+          Sellers earn {REFERRAL_RATE_PERCENT}% of every store top-up by each seller they refer, for {REFERRAL_EARN_MONTHS} months from that
+          seller&apos;s sign-up (since 2026-12-29; earlier EGP 100 rewards stay in their balance). A plan paid from the wallet is not counted again. Paid in cash. They can ask for a withdrawal (whole balance, at least {money(REFERRAL_MIN_PAYOUT_PIASTRES / 100)}) at any time. Send the money, then mark the request
           paid with the transfer reference.
         </>
       }

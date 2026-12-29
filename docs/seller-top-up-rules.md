@@ -1,6 +1,6 @@
 # Seller top-up rules
 
-Owner decision, 2026-11-17, updated 2026-12-22 (EGP wallet: every seller, new or older, tops up at
+Owner decision, 2026-11-17, updated 2026-12-29 (the smallest top-up is EGP 300, it was EGP 200), 2026-12-22 (EGP wallet: every seller, new or older, tops up at
 least EGP 200 within 3 days of creating the store), 2026-12-01 (orders are no longer
 hidden) and 2026-12-03 (3-day trial, the emails, Google Search Console). This file is the source of truth for what a seller gets before
 their first top-up and what happens when the trial ends. It replaces
@@ -14,8 +14,8 @@ to EGP on 2026-12-22, `docs/plans/egp-pricing.md`). They change no money or
 ledger logic.
 
 **The rule since 2026-12-22 (owner):** every seller, new and older, must top up
-at least **EGP 200** within **3 days of creating the store** to keep taking
-orders. EGP 200 covers 100 Free orders at EGP 2. The smallest top-up is EGP 200,
+at least **EGP 300** (EGP 200 until 2026-12-29) within **3 days of creating the store** to keep taking
+orders. EGP 300 covers 150 Free orders at EGP 2. The smallest top-up is EGP 300,
 the largest EGP 20,000, with no VAT. Basic and Pro pay no order fee. A balance
 held in US dollars before 2026-12-22 was converted to EGP at that day's rate.
 
@@ -24,7 +24,7 @@ held in US dollars before 2026-12-22 was converted to EGP at that day's rate.
 A seller is **activated** as soon as one of these is true, and stays activated
 for good:
 
-- one approved wallet top-up of at least EGP 200 (online or manual);
+- one approved wallet top-up of at least EGP 300 (online or manual);
 - the store wallet balance was ever above zero, which includes balance an admin
   adds by hand from the Admin project;
 - an active paid plan (Basic or Pro).
@@ -43,7 +43,7 @@ The three cohorts that used to differ (14 days before 2026-11-16, 7 days until
 `packages/lib/src/billing/order-lock.lib.ts` are all 3, and the two dates
 (`SHORT_GRACE_FROM`, `NEW_GRACE_FROM`) stay only so no import breaks. A seller
 whose 3 days already ran out before 2026-12-22 and who never topped up is offline
-until one top-up of EGP 200 or more.
+until one top-up of EGP 300 or more.
 
 The trial ends on its last day only. The number of orders received does not
 shorten it.
@@ -71,7 +71,7 @@ activated or a manual top-up is in review.
 
 | When (3-day trial) | Email |
 |---|---|
-| Store created | "Your store is ready", with the free days and the first top-up (EGP 200) |
+| Store created | "Your store is ready", with the free days and the first top-up (EGP 300) |
 | 24 hours after sign-up | Finish your store, only while it isn't set up |
 | 24 hours before the trial ends (48 hours after sign-up) | Your store goes offline within 24 hours |
 | The trial ended (72 hours) | Your store is offline |

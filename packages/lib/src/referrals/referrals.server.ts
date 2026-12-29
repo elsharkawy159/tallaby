@@ -3,15 +3,16 @@
  *
  * - `postReferralCommission` runs inside the transaction that marks a store
  *   top-up succeeded (Kashier webhook and admin-approved manual top-up), so a
- *   reward is never missed and never doubled: the EGP 100 sign-up bonus is one
- *   row per referred seller (0168 partial unique index), the dormant percent
- *   commission one row per top-up (unique `top_up_id`).
+ *   reward is never missed and never doubled: the 20 % commission is one row
+ *   per top-up (unique `top_up_id`), the switched-off sign-up bonus one row per
+ *   referred seller (0168 partial unique index).
  * - Seller-facing reads and the withdrawal request always take the seller id
  *   from the session (requireSeller), never from the client.
  * - Nothing here touches a wallet table.
  */
 import { and, db, eq, isNull, referralCommissions, referralPayouts, sellers, sellerNotifications, sql } from "@workspace/db";
 import {
+  REFERRAL_EARN_MONTHS,
   REFERRAL_PROGRAM,
   REFERRAL_SIGNUP_BONUS_PIASTRES,
   availablePiastres,
@@ -30,7 +31,6 @@ import {
   type ReferralProgram,
   type WithdrawBlockReason,
 } from "./referrals.lib";
-import { REFERRAL_QUALIFYING_TOP_UP_PIASTRES } from "../billing/egp-prices.lib";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Queryable = Tx | typeof db;
@@ -82,9 +82,11 @@ export type SucceededTopUp = {
 /**
  * The referrer's reward for a top-up that was just marked succeeded in `tx`.
  * No-op for sellers nobody referred or an admin excluded as fake.
- * - `signup_bonus` (live since 2026-11-12): EGP 100 once, when this top-up takes
- *   the referred seller's succeeded top-ups from below EGP 200 to EGP 200 or more.
- * - `percent` (switched off): REFERRAL_RATE_PERCENT of this top-up.
+ * - `percent` (live since 2026-12-29): REFERRAL_RATE_PERCENT of this top-up, when it was
+ *   started within REFERRAL_EARN_MONTHS of the seller's sign-up. A transfer sent in time still
+ *   earns when an admin approves it later.
+ * - `signup_bonus` (switched off): EGP 100 once, when this top-up takes the referred
+ *   seller's succeeded top-ups from below EGP 200 to EGP 200 or more.
  * Idempotent: a repeated event finds the row and posts nothing.
  */
 export async function postReferralCommission(
@@ -93,13 +95,19 @@ export async function postReferralCommission(
   program: ReferralProgram = REFERRAL_PROGRAM,
 ): Promise<{ posted: boolean }> {
   const [seller] = await tx
-    .select({ referrerId: sellers.referredBySellerId, excludedAt: sellers.referralExcludedAt })
+    .select({
+      referrerId: sellers.referredBySellerId,
+      excludedAt: sellers.referralExcludedAt,
+      inEarningPeriod: sql<boolean>`coalesce((SELECT t.created_at FROM seller_wallet_top_ups t WHERE t.id = ${topUp.id})
+        < coalesce(${sellers.referredAt}, ${sellers.createdAt}) + make_interval(months => ${REFERRAL_EARN_MONTHS}::int), false)`,
+    })
     .from(sellers)
     .where(eq(sellers.id, topUp.sellerId))
     .limit(1);
   const referrerId = seller?.referrerId;
   // An account an admin excluded as fake earns its referrer nothing more.
   if (!referrerId || seller.excludedAt) return { posted: false };
+  if (program === "percent" && !seller.inEarningPeriod) return { posted: false };
 
   const amount =
     program === "percent" ? fromPiastres(commissionPiastres(topUp.amount)) : await signupBonusAmount(tx, topUp);
@@ -184,7 +192,7 @@ async function notifyCommissionEarned(tx: Tx, referrerId: string, amount: string
 /**
  * A referred seller's succeeded top-ups in EGP, as numeric SQL: EGP credits as they
  * are, USD credits (history) at `egp_conversion_rate` (a NULL rate leaves them out of the sum, so no bonus is guessed
- * from them). The qualifying test uses this. `alias` is a fixed sellers alias written in code, never input.
+ * from them). `alias` is a fixed sellers alias written in code, never input.
  */
 export function toppedUpEgpSql(alias: "r") {
   return sql.raw(`(SELECT round(coalesce(sum(CASE WHEN t.credit_currency = 'USD' AND t.credit_amount IS NOT NULL
@@ -194,14 +202,14 @@ export function toppedUpEgpSql(alias: "r") {
 }
 
 /**
- * Sellers who signed up through the referrer's link, and those whose top-ups
- * reached EGP 200, both without accounts an admin marked fake.
+ * Sellers who signed up through the referrer's link, and those who have paid
+ * (any succeeded top-up), both without accounts an admin marked fake.
  */
 export async function getReferralCounts(q: Queryable, referrerId: string): Promise<{ referred: number; qualified: number }> {
   const result = await q.execute<{ referred: number; qualified: number }>(sql`
     SELECT
       count(*)::int AS referred,
-      (count(*) FILTER (WHERE ${toppedUpEgpSql("r")} * 100 >= ${REFERRAL_QUALIFYING_TOP_UP_PIASTRES}))::int AS qualified
+      (count(*) FILTER (WHERE EXISTS (SELECT 1 FROM seller_wallet_top_ups t WHERE t.seller_id = r.id AND t.status = 'succeeded')))::int AS qualified
     FROM sellers r
     WHERE r.referred_by_seller_id = ${referrerId} AND r.referral_excluded_at IS NULL
   `);
@@ -237,9 +245,7 @@ export type ReferralRow = {
   stores: number;
   /** EGP of succeeded top-ups: EGP credits as they are, old USD credits at `egp_conversion_rate` (what /earn shows). */
   toppedUpEgp: string;
-  /** Reached EGP 200 (the bonus line; paid by percentage when that was before 2026-11-12). */
-  qualified: boolean;
-  /** EGP earned from this seller: the bonus, plus any older percent commissions. */
+  /** EGP earned from this seller: the 20 %, plus an older bonus or older commissions. */
   commission: string;
 };
 
@@ -261,8 +267,6 @@ export type ReferralOverview = {
   paid: string;
   available: string;
   counts: { referred: number; qualified: number };
-  /** The EGP per qualified seller ("100.00"). */
-  bonus: string;
   blockReason: WithdrawBlockReason | null;
   openPayout: ReferralPayoutView | null;
   payouts: ReferralPayoutView[];
@@ -338,7 +342,6 @@ export async function getReferralOverview(sellerId: string, q: Queryable = db): 
     paid: fromPiastres(money.paid),
     available: fromPiastres(money.available),
     counts,
-    bonus: fromPiastres(REFERRAL_SIGNUP_BONUS_PIASTRES),
     blockReason: withdrawBlockReason({
       available: money.available,
       hasOpenRequest: Boolean(openPayout),
@@ -352,7 +355,6 @@ export async function getReferralOverview(sellerId: string, q: Queryable = db): 
         signedUpAt: r.signed_up_at,
         stores: Number(r.stores),
         toppedUpEgp: fromPiastres(toPiastres(r.topped_up_egp)),
-        qualified: toPiastres(r.topped_up_egp) >= REFERRAL_QUALIFYING_TOP_UP_PIASTRES,
         commission: fromPiastres(toPiastres(r.commission)),
       }),
     ),

@@ -117,7 +117,7 @@ export interface SellerStoreOfflineEmailProps {
   walletUrl: string;
   /** The Free plan's per-order fee, formatted by the sender ("2 جنيه", "EGP 2"). */
   orderFee: string;
-  /** The smallest top-up, formatted by the sender ("200 جنيه", "EGP 200"). */
+  /** The smallest top-up, formatted by the sender ("300 جنيه", "EGP 300"). */
   minTopUp: string;
   /** The `fee_on_delivery` switch: the fee is taken on delivery, not when the order is placed. */
   feeOnDelivery: boolean;

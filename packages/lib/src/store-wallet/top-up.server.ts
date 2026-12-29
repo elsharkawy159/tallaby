@@ -42,7 +42,7 @@ const PAYMOB_TOP_UP_EXPIRATION_SECONDS = 24 * 60 * 60;
 export type StartTopUpError = "invalid" | "too_small" | "too_large" | "not_configured" | "provider_error";
 
 /**
- * The row values for a top-up of this seller-entered EGP amount: EGP 200 to EGP 20,000, no
+ * The row values for a top-up of this seller-entered EGP amount: EGP 300 to EGP 20,000, no
  * VAT, no USD credit (the wallet is EGP since 0217). Pure after parsing; it reads nothing.
  */
 async function resolveTopUpValues(raw: unknown, minPiastres?: number): Promise<
@@ -297,7 +297,7 @@ export async function applyStoreTopUpWebhook(input: {
           updatedAt: sql`now()`,
         })
         .where(pending);
-      // The referrer's reward (F-37: EGP 100 when the EGP 200 line is crossed), in this transaction: never missed, never doubled.
+      // The referrer's 20 % (F-37), in this transaction: never missed, never doubled. A plan bought from the wallet later earns nothing more.
       await postReferralCommission(tx, { id: topUp.id, sellerId: topUp.sellerId, amount: topUpCommissionBase(topUp), credit });
       return "credited";
     } catch (error) {

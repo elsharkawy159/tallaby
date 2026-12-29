@@ -9,7 +9,7 @@ const base: SellerStoreOfflineEmailProps = {
   storeCount: 1,
   walletUrl: "https://dashboard.tallaby.com/wallet",
   orderFee: "2 جنيه",
-  minTopUp: "200 جنيه",
+  minTopUp: "300 جنيه",
   feeOnDelivery: false,
 };
 
@@ -21,7 +21,7 @@ describe("seller trial emails", () => {
     expect(out).toMatch(/<html[^>]*dir="rtl"/);
     expect(out).toContain("متجر النور");
     expect(out).toContain(`href="${base.walletUrl}"`);
-    expect(out).toContain("200 جنيه");
+    expect(out).toContain("300 جنيه");
     expect(out).toContain("2 جنيه");
     expect(out).not.toMatch(/$d/);
     expect(out).toContain("لا تنتهي صلاحيته");

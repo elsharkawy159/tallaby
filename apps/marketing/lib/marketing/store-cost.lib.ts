@@ -74,7 +74,7 @@ export function calculateStoreCost(input: StoreCostInput): StoreCostResult {
     };
   };
 
-  // The wallet is charged in piastres (EGP 2 an order on Free, EGP 1,499 a month on Pro).
+  // The wallet is charged in piastres (EGP 2 an order on Free, EGP 1,199 a month on Pro).
   const freePlatform = orders * FREE_ORDER_FEE_PIASTRES;
   const proPlatform = PRO_MONTHLY_PIASTRES;
   const free = plan(freePlatform);

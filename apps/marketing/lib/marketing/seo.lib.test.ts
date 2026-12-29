@@ -130,7 +130,7 @@ describe("structured data", () => {
       priceCurrency: "EGP",
       referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitText: "order" },
     });
-    expect([pro.name, pro.price, pro.priceCurrency]).toEqual(["Pro", "1499", "EGP"]);
+    expect([pro.name, pro.price, pro.priceCurrency]).toEqual(["Pro", "1199", "EGP"]);
     expect(pro.priceSpecification).toMatchObject({ price: String(PRO_MONTHLY_PIASTRES / 100), priceCurrency: "EGP", billingDuration: "P1M" });
   });
 

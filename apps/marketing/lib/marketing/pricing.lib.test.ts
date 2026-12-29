@@ -7,10 +7,10 @@ describe("PLAN_PRICES", () => {
   it("matches the agreed EGP prices, in piastres", () => {
     expect(PLAN_PRICES.free).toEqual({ orderFeePiastres: 200, aiCredits: 120, emails: 500 });
     expect(PLAN_PRICES.basic).toEqual({ monthlyPiastres: 49_900, aiCredits: 600, emails: 3000 });
-    expect(PLAN_PRICES.pro).toEqual({ monthlyPiastres: 149_900, aiCredits: 2000, emails: 10_000 });
+    expect(PLAN_PRICES.pro).toEqual({ monthlyPiastres: 119_900, aiCredits: 2000, emails: 10_000 });
     expect(PLAN_PRICES.emailPack).toEqual({ emails: 1000, piastres: 8000 });
     expect(PLAN_PRICES.creditPack).toEqual({ credits: 100, piastres: 5000 });
-    expect(PLAN_PRICES.topUp).toEqual({ minPiastres: 20_000, maxPiastres: 2_000_000 });
+    expect(PLAN_PRICES.topUp).toEqual({ minPiastres: 30_000, maxPiastres: 2_000_000 });
   });
 });
 
@@ -20,16 +20,16 @@ describe("formatEgpPrice", () => {
     expect(formatEgpPrice(49_900, "en")).toBe("499 EGP");
     expect(formatEgpPrice(2_000_000, "en")).toBe("20,000 EGP");
     expect(formatEgpPrice(150, "en")).toBe("1.5 EGP");
-    expect(formatEgpPrice(149_900, "ar")).toBe("⁦1,499⁩ جنيه");
+    expect(formatEgpPrice(119_900, "ar")).toBe("⁦1,199⁩ جنيه");
   });
 });
 
 describe("marketingPriceVars", () => {
   it("fills our price tokens in exact EGP, whatever the rate", () => {
     for (const rate of [47, 50, 53.9007]) {
-      expect(marketingPriceVars(rate, "en")).toMatchObject({ orderFee: "2 EGP", basic: "499 EGP", pro: "1,499 EGP", topUpMin: "200 EGP", topUpMax: "20,000 EGP", freeAtVolume: "1,000 EGP" });
+      expect(marketingPriceVars(rate, "en")).toMatchObject({ orderFee: "2 EGP", basic: "499 EGP", pro: "1,199 EGP", topUpMin: "300 EGP", topUpMax: "20,000 EGP", freeAtVolume: "1,000 EGP" });
     }
-    expect(marketingPriceVars(53.9007, "ar").pro).toBe("⁦1,499⁩ جنيه");
+    expect(marketingPriceVars(53.9007, "ar").pro).toBe("⁦1,199⁩ جنيه");
     expect(marketingPriceVars(53.9007, "ar", { isolate: false }).basic).toBe("499 جنيه");
   });
 
@@ -66,10 +66,10 @@ describe("marketingPriceVars", () => {
 
 describe("proBreakEvenOrders", () => {
   it("is where the order fees reach Pro's price", () => {
-    expect(proBreakEvenOrders()).toBe(750);
+    expect(proBreakEvenOrders()).toBe(600);
   });
   it("is shown rounded up to a clean hundred", () => {
-    expect(proBreakEvenOrdersShown()).toBe(800);
+    expect(proBreakEvenOrdersShown()).toBe(600);
   });
 });
 
@@ -93,7 +93,7 @@ describe("estimatePlans", () => {
     expect(estimatePlans({ orders: 100 })).toEqual({
       freePiastres: 20_000,
       basicPiastres: 49_900,
-      proPiastres: 149_900,
+      proPiastres: 119_900,
       cheaper: "free",
       savingPiastres: 29_900,
     });
@@ -107,7 +107,7 @@ describe("estimatePlans", () => {
   });
 
   it("counts only orders: emails and packs are not in the estimate", () => {
-    expect(estimatePlans({ orders: 0 })).toEqual({ freePiastres: 0, basicPiastres: 49_900, proPiastres: 149_900, cheaper: "free", savingPiastres: 49_900 });
+    expect(estimatePlans({ orders: 0 })).toEqual({ freePiastres: 0, basicPiastres: 49_900, proPiastres: 119_900, cheaper: "free", savingPiastres: 49_900 });
   });
 
   it("treats a negative order count as none", () => {

@@ -1,6 +1,6 @@
 ---
 title: Affiliate program
-description: Invite sellers to Tallaby with your link, earn a cash reward for each one who tops up, and see how to withdraw it.
+description: Invite sellers to Tallaby with your link, earn 20% of everything they pay for a year, and see how to withdraw it.
 order: 80
 updated: 2026-12-22
 sources:
@@ -8,7 +8,7 @@ sources:
   - packages/lib/src/referrals/index.ts
 ---
 
-Tallaby's affiliate program gives you a cash reward for every seller who creates a store from your link and tops up their wallet. Find it under **Affiliate program** in the side menu.
+Tallaby's affiliate program gives you 20% of everything a seller who creates a store from your link pays Tallaby, for one year from the day they sign up. Find it under **Affiliate program** in the side menu.
 
 ## Share your link
 
@@ -19,7 +19,11 @@ Anyone who creates a store within 60 days of opening it counts for you.
 
 ## When do you earn?
 
-When a seller's wallet top-ups reach EGP 200 in total, in one go or several. You get the reward once per seller, and the page shows the current amount.
+Each time the seller pays: when they top up their wallet on the free plan, or pay for Basic or Pro. If they pay EGP 1,000, you earn EGP 200.
+
+The 20% is counted once, on the money actually paid. Plans are taken from the wallet, so if you earned on the top-up, the plan isn't counted again.
+
+If the seller pays by manual transfer, your commission is added once the Tallaby team has reviewed it. What you earned under the earlier program stays in your balance.
 
 ## Withdraw your rewards
 
@@ -27,7 +31,7 @@ When a seller's wallet top-ups reach EGP 200 in total, in one go or several. You
 2. Choose bank transfer or Vodafone Cash and enter the details.
 3. Press **Send request**. The Tallaby team pays the whole available amount in cash.
 
-The reward doesn't go into your store wallet.
+Your earnings don't go into your store wallet.
 
 ## If a seller you invited doesn't show
 

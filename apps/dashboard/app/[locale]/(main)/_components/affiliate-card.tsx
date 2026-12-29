@@ -1,27 +1,17 @@
 import { HandCoins } from "lucide-react";
-import { getLocale, getTranslations } from "next-intl/server";
-import { REFERRAL_QUALIFYING_TOP_UP_PIASTRES } from "@workspace/lib/billing";
-import { REFERRAL_SIGNUP_BONUS_PIASTRES, fromPiastres } from "@workspace/lib/referrals";
+import { getTranslations } from "next-intl/server";
+import { REFERRAL_RATE_PERCENT } from "@workspace/lib/referrals";
 import { Link } from "@/i18n/navigation";
 import { SellerButton } from "@/components/seller-ui";
-import { formatMoney } from "@/lib/i18n/format";
 
 /**
  * The affiliate program on the home page (ROADMAP.md F-37h, owner 2026-11-16):
- * EGP 100 per invited seller who tops up EGP 200, linking to /earn. Same dark teal
- * and amber as the /earn hero. Amounts come from the referral rules, never typed.
+ * 20 % of what each invited seller pays for a year (owner, 2026-12-29), linking to /earn. Same dark teal
+ * and amber as the /earn hero. The rate comes from the referral rules, never typed.
  */
 export async function AffiliateCard() {
-  const [t, locale] = await Promise.all([
-    getTranslations("home.affiliate"),
-    getLocale(),
-  ]);
-  const bonusAmount = Math.round(REFERRAL_SIGNUP_BONUS_PIASTRES / 100);
-  const bonus = formatMoney(
-    fromPiastres(REFERRAL_SIGNUP_BONUS_PIASTRES),
-    locale,
-  );
-  const topUp = formatMoney(fromPiastres(REFERRAL_QUALIFYING_TOP_UP_PIASTRES), locale);
+  const t = await getTranslations("home.affiliate");
+  const rate = `${REFERRAL_RATE_PERCENT}%`;
 
   return (
     // Always dark, in both themes, like the /earn hero.
@@ -41,7 +31,7 @@ export async function AffiliateCard() {
           dir="ltr"
           className="block font-montserrat text-lg font-extrabold leading-none text-(--tallaby-amber-600)"
         >
-          {bonusAmount} {t("unit")}
+          {rate}
         </b>
       </div>
       <div className="relative min-w-0">
@@ -49,7 +39,7 @@ export async function AffiliateCard() {
           {t("title")}
         </h2>
         <p className="text-pretty text-[13px] text-[#c6d8dc]">
-          {t("description", { bonus, topUp })}
+          {t("description", { rate })}
         </p>
       </div>
       <SellerButton

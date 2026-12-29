@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createAuthUsers } from "../../../db/src/testing/auth-users";
 import * as DB_SCHEMA from "@workspace/db/schema";
 
@@ -11,6 +11,12 @@ import * as DB_SCHEMA from "@workspace/db/schema";
  * Skipped when TEST_DATABASE_URL is unset.
  */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
+
+// Plans can be bought only while billing is live; the real switch is never touched.
+vi.mock("../billing/billing.server", async (original) => {
+  const actual = await original<typeof import("../billing/billing.server")>();
+  return { ...actual, getBillingState: async () => ({ ...(await actual.getBillingState()), billingLive: true }) };
+});
 
 type ServerModule = typeof import("./referrals.server");
 type TopUpModule = typeof import("../store-wallet/top-up.server");
@@ -28,7 +34,7 @@ describe.skipIf(!TEST_DATABASE_URL)("affiliate program (integration)", { timeout
   let ensure: EnsureModule;
   let app: AppDbModule;
 
-  async function makeSeller(opts: { phone?: string; referrer?: string; status?: "approved" | "suspended" } = {}) {
+  async function makeSeller(opts: { phone?: string; referrer?: string; status?: "approved" | "suspended"; signedUpAt?: Date } = {}) {
     const id = randomUUID();
     const sub = `rf-${tag}-${created.length}`;
     await createAuthUsers(id);
@@ -39,9 +45,10 @@ describe.skipIf(!TEST_DATABASE_URL)("affiliate program (integration)", { timeout
     const phone = opts.phone ?? `010${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
     await db.execute(sql`
       INSERT INTO sellers (id, business_name, display_name, slug, subdomain,
-        support_email, support_phone, status, referred_by_seller_id)
+        support_email, support_phone, status, referred_by_seller_id, referred_at)
       VALUES (${id}, ${sub}, ${sub}, ${sub}, ${sub},
-        ${`${sub}@example.com`}, ${phone}, ${opts.status ?? "approved"}, ${opts.referrer ?? null})
+        ${`${sub}@example.com`}, ${phone}, ${opts.status ?? "approved"}, ${opts.referrer ?? null},
+        ${opts.referrer ? (opts.signedUpAt ?? new Date()).toISOString() : null})
     `);
     return id;
   }
@@ -51,7 +58,7 @@ describe.skipIf(!TEST_DATABASE_URL)("affiliate program (integration)", { timeout
    * a test database may differ), then the referral hook exactly as both
    * success paths call it. The wallet is EGP since 0217, so the credit is the EGP paid.
    */
-  async function succeeded(sellerId: string, opts: { egp: string }, program?: "percent" | "signup_bonus") {
+  async function succeeded(sellerId: string, opts: { egp: string; paidAt?: Date }, program?: "percent" | "signup_bonus") {
     const [row] = await db
       .insert(s.sellerWalletTopUps)
       .values({
@@ -59,6 +66,7 @@ describe.skipIf(!TEST_DATABASE_URL)("affiliate program (integration)", { timeout
         amount: opts.egp,
         provider: "kashier",
         status: "succeeded",
+        ...(opts.paidAt ? { createdAt: opts.paidAt.toISOString() } : {}),
       })
       .returning({ id: s.sellerWalletTopUps.id });
     const topUp = {
@@ -95,16 +103,59 @@ describe.skipIf(!TEST_DATABASE_URL)("affiliate program (integration)", { timeout
     await client.end();
   }, 120_000);
 
-  it("pays EGP 100 once, on the top-up that takes the seller to EGP 200, however often it repeats", async () => {
+  /** `days` before now. */
+  const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
+
+  it("pays 20 % of every top-up, once each, however often the event repeats", async () => {
     const referrer = await makeSeller();
     const referred = await makeSeller({ referrer });
-    expect((await succeeded(referred, { egp: "110.00" })).result).toEqual({ posted: false });
-    const crossing = await succeeded(referred, { egp: "90.00" });
+    const first = await succeeded(referred, { egp: "300.00" });
+    expect(first.result).toEqual({ posted: true });
+    // Kashier repeats the event, twice at once.
+    await Promise.all([first.post(), first.post()]);
+    expect((await succeeded(referred, { egp: "1199.00" })).result).toEqual({ posted: true });
+    const rows = await commissions(referrer);
+    expect(rows.map((r) => [r.kind, r.amount, r.topUpAmount]).sort()).toEqual([
+      ["percent", "239.80", "1199.00"],
+      ["percent", "60.00", "300.00"],
+    ]);
+  });
+
+  it("stops one year after the sign-up, by the day the payment was started", async () => {
+    const referrer = await makeSeller();
+    const old = await makeSeller({ referrer, signedUpAt: daysAgo(370) });
+    expect((await succeeded(old, { egp: "300.00" })).result).toEqual({ posted: false });
+    // Sent inside the year, approved by an admin after it: still earns.
+    expect((await succeeded(old, { egp: "300.00", paidAt: daysAgo(10) })).result).toEqual({ posted: true });
+    const recent = await makeSeller({ referrer, signedUpAt: daysAgo(360) });
+    expect((await succeeded(recent, { egp: "300.00" })).result).toEqual({ posted: true });
+    expect(await commissions(referrer)).toHaveLength(2);
+  });
+
+  it("counts a wallet-paid plan once: on the top-up, never again on the subscription", async () => {
+    const { startPaidPlan } = await import("../billing/plan-billing.server");
+    const referrer = await makeSeller();
+    const referred = await makeSeller({ referrer });
+    await succeeded(referred, { egp: "1500.00" });
+    await db.execute(sql`
+      INSERT INTO seller_wallet (seller_id, balance, currency) VALUES (${referred}, 1500, 'EGP')
+      ON CONFLICT (seller_id) DO UPDATE SET balance = 1500, currency = 'EGP'`);
+    expect(await startPaidPlan(referred, referred, "pro", "monthly")).toEqual({ success: true });
+    const rows = await commissions(referrer);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ kind: "percent", amount: "300.00", topUpAmount: "1500.00" });
+  });
+
+  it("keeps the switched-off bonus working: EGP 100 once, on the top-up that reaches EGP 200", async () => {
+    const referrer = await makeSeller();
+    const referred = await makeSeller({ referrer });
+    expect((await succeeded(referred, { egp: "110.00" }, "signup_bonus")).result).toEqual({ posted: false });
+    const crossing = await succeeded(referred, { egp: "90.00" }, "signup_bonus");
     expect(crossing.result).toEqual({ posted: true });
     // Kashier repeats the event, twice at once.
     await Promise.all([crossing.post(), crossing.post()]);
     // A later top-up earns nothing more.
-    expect((await succeeded(referred, { egp: "550.00" })).result).toEqual({ posted: false });
+    expect((await succeeded(referred, { egp: "550.00" }, "signup_bonus")).result).toEqual({ posted: false });
     const rows = await commissions(referrer);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
@@ -116,24 +167,15 @@ describe.skipIf(!TEST_DATABASE_URL)("affiliate program (integration)", { timeout
     });
   });
 
-  it("pays no bonus to a seller already at EGP 200 before (paid by percentage then)", async () => {
+  it("adds the 20 % for a seller who already earned the referrer the old EGP 100", async () => {
     const referrer = await makeSeller();
     const referred = await makeSeller({ referrer });
-    await succeeded(referred, { egp: "300.00" }, "percent");
-    expect((await succeeded(referred, { egp: "300.00" })).result).toEqual({ posted: false });
-    const rows = await commissions(referrer);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ kind: "percent", amount: "75.00" });
-  });
-
-  it("keeps the percent path dormant but working, once per top-up", async () => {
-    const referrer = await makeSeller();
-    const referred = await makeSeller({ referrer });
-    const first = await succeeded(referred, { egp: "150.00" }, "percent");
-    await Promise.all([first.post(), first.post()]);
-    const rows = await commissions(referrer);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ kind: "percent", amount: "37.50", topUpAmount: "150.00" });
+    await succeeded(referred, { egp: "300.00" }, "signup_bonus");
+    expect((await succeeded(referred, { egp: "500.00" })).result).toEqual({ posted: true });
+    expect((await commissions(referrer)).map((r) => [r.kind, r.amount]).sort()).toEqual([
+      ["percent", "100.00"],
+      ["signup_bonus", "100.00"],
+    ]);
   });
 
   it("posts nothing for unreferred sellers or failed top-ups", async () => {
@@ -149,7 +191,7 @@ describe.skipIf(!TEST_DATABASE_URL)("affiliate program (integration)", { timeout
     expect(await commissions(referrer)).toHaveLength(0);
   });
 
-  it("never pays the bonus for an account an admin excluded as fake", async () => {
+  it("pays nothing for an account an admin excluded as fake", async () => {
     const referrer = await makeSeller();
     const referred = await makeSeller({ referrer });
     await db.update(s.sellers).set({ referralExcludedAt: new Date().toISOString() }).where(eq(s.sellers.id, referred));
@@ -189,13 +231,13 @@ describe.skipIf(!TEST_DATABASE_URL)("affiliate program (integration)", { timeout
     expect(ex!.by).toBeNull();
   });
 
-  it("needs no referral count to withdraw, pays out the whole balance once, and counts who qualified", async () => {
+  it("needs no referral count to withdraw, pays out the whole balance once, and counts who paid", async () => {
     const referrer = await makeSeller();
     expect(await ref.requestReferralPayout(referrer, destination)).toEqual({ success: false, error: "below_minimum" });
 
     for (let i = 0; i < 5; i++) {
       const referred = await makeSeller({ referrer });
-      await succeeded(referred, { egp: "300.00" });
+      await succeeded(referred, { egp: "500.00" }); // earns EGP 100
     }
     await makeSeller({ referrer }); // signed up, never topped up
     expect(await ref.getReferralCounts(db, referrer)).toEqual({ referred: 6, qualified: 5 });
@@ -210,17 +252,17 @@ describe.skipIf(!TEST_DATABASE_URL)("affiliate program (integration)", { timeout
     expect(open).toHaveLength(1);
 
     const overview = await ref.getReferralOverview(referrer);
-    expect(overview).toMatchObject({ earned: "500.00", available: "0.00", bonus: "100.00", blockReason: "open_request" });
+    expect(overview).toMatchObject({ earned: "500.00", available: "0.00", blockReason: "open_request" });
     expect(overview!.counts).toEqual({ referred: 6, qualified: 5 });
-    expect(overview!.referrals.filter((r) => r.qualified)).toHaveLength(5);
+    expect(overview!.referrals.filter((r) => r.commission === "100.00")).toHaveLength(5);
     expect(overview!.openPayout!.destination).toBe("•••••••5678");
   });
 
   it("refuses a withdrawal under EGP 500 or from a suspended referrer", async () => {
     const referrer = await makeSeller();
-    for (let i = 0; i < 4; i++) await succeeded(await makeSeller({ referrer }), { egp: "300.00" }); // EGP 400
+    for (let i = 0; i < 4; i++) await succeeded(await makeSeller({ referrer }), { egp: "500.00" }); // EGP 400
     expect(await ref.requestReferralPayout(referrer, destination)).toEqual({ success: false, error: "below_minimum" });
-    await succeeded(await makeSeller({ referrer }), { egp: "300.00" }); // EGP 500
+    await succeeded(await makeSeller({ referrer }), { egp: "500.00" }); // EGP 500
     await db.update(s.sellers).set({ status: "suspended" }).where(eq(s.sellers.id, referrer));
     expect(await ref.requestReferralPayout(referrer, destination)).toEqual({ success: false, error: "suspended" });
   });

@@ -36,18 +36,18 @@ describe("decideStart", () => {
     });
   });
 
-  it("charges yearly Pro EGP 14,990 (10 months) and ends one year later", () => {
+  it("charges yearly Pro EGP 11,990 (10 months) and ends one year later", () => {
     const d = decideStart(free, "pro", "yearly", NOW);
-    expect(d).toMatchObject({ ok: true, chargePiastres: 1_499_000, expiresAt: new Date("2027-12-19T10:00:00.000Z") });
+    expect(d).toMatchObject({ ok: true, chargePiastres: 1_199_000, expiresAt: new Date("2027-12-19T10:00:00.000Z") });
   });
 
-  it("upgrades Basic to Pro with the full EGP 1,499 and a new period from now, no credit", () => {
+  it("upgrades Basic to Pro with the full EGP 1,199 and a new period from now, no credit", () => {
     const d = decideStart(paid("basic"), "pro", "monthly", NOW);
-    expect(d).toMatchObject({ ok: true, plan: "pro", chargePiastres: 149_900, periodStart: NOW, expiresAt: new Date("2027-01-19T10:00:00.000Z") });
+    expect(d).toMatchObject({ ok: true, plan: "pro", chargePiastres: 119_900, periodStart: NOW, expiresAt: new Date("2027-01-19T10:00:00.000Z") });
   });
 
   it("upgrades monthly to yearly on the same plan", () => {
-    expect(decideStart(paid("pro"), "pro", "yearly", NOW)).toMatchObject({ ok: true, chargePiastres: 1_499_000 });
+    expect(decideStart(paid("pro"), "pro", "yearly", NOW)).toMatchObject({ ok: true, chargePiastres: 1_199_000 });
   });
 
   it("refuses the same plan and interval while it is active", () => {
@@ -64,7 +64,7 @@ describe("decideStart", () => {
     expect(decideStart(paid("pro"), "basic", "yearly", NOW)).toEqual({ ok: false, error: "not_upgrade" });
     // A higher plan on a shorter interval would throw away a prepaid year.
     expect(decideStart(paid("basic", { planInterval: "yearly" }), "pro", "monthly", NOW)).toEqual({ ok: false, error: "not_upgrade" });
-    expect(decideStart(paid("basic", { planInterval: "yearly" }), "pro", "yearly", NOW)).toMatchObject({ ok: true, chargePiastres: 1_499_000 });
+    expect(decideStart(paid("basic", { planInterval: "yearly" }), "pro", "yearly", NOW)).toMatchObject({ ok: true, chargePiastres: 1_199_000 });
   });
 
   it("keeping the current plan after a scheduled change clears the schedule, with no charge", () => {
@@ -86,7 +86,7 @@ describe("decideStart", () => {
 
   it("lets an admin-granted seller upgrade by paying", () => {
     const granted = paid("basic", { planAdminGranted: true, planExpiresAt: null });
-    expect(decideStart(granted, "pro", "monthly", NOW)).toMatchObject({ ok: true, chargePiastres: 149_900 });
+    expect(decideStart(granted, "pro", "monthly", NOW)).toMatchObject({ ok: true, chargePiastres: 119_900 });
   });
 });
 
@@ -151,16 +151,16 @@ describe("decideRenewal", () => {
       kind: "charge",
       plan: "pro",
       interval: "monthly",
-      chargePiastres: 149_900,
+      chargePiastres: 119_900,
       periodStart: new Date("2026-12-19T09:00:00.000Z"),
       expiresAt: new Date("2027-01-19T09:00:00.000Z"),
     });
   });
 
-  it("renews a yearly Pro for EGP 14,990 and one more year", () => {
+  it("renews a yearly Pro for EGP 11,990 and one more year", () => {
     expect(decideRenewal(due("pro", { planInterval: "yearly" }), NOW)).toMatchObject({
       kind: "charge",
-      chargePiastres: 1_499_000,
+      chargePiastres: 1_199_000,
       expiresAt: new Date("2027-12-19T09:00:00.000Z"),
     });
   });

@@ -2,7 +2,7 @@
 title: Free, Basic and Pro plans
 description: Compare Tallaby's three plans: the price, order fee, stores, AI credits and limits, yearly billing, and how to change or cancel a plan.
 order: 50
-updated: 2026-12-24
+updated: 2026-12-29
 sources:
   - packages/lib/src/plans/index.ts
   - packages/lib/src/billing/billing.lib.ts
@@ -16,8 +16,8 @@ Tallaby has three plans: Free, with no subscription and a small fee per order, a
 
 | | Free | Basic | Pro |
 | --- | --- | --- | --- |
-| Monthly price | None | EGP 499 | EGP 1,499 |
-| Yearly price | None | EGP 4,990 | EGP 14,990 |
+| Monthly price | None | EGP 499 | EGP 1,199 |
+| Yearly price | None | EGP 4,990 | EGP 11,990 |
 | Fee per order | EGP 2 | None | None |
 | Stores | 1 | Up to 5 | Up to 10 |
 | Store languages | 2 | 3 | No limit |
@@ -36,7 +36,7 @@ Plan prices and your wallet are in Egyptian pounds (EGP). The wallet is charged 
 
 ## Pay yearly
 
-A year costs the same as 10 months, so you get 2 months free: EGP 4,990 for Basic (about EGP 416 a month) or EGP 14,990 for Pro, taken from your wallet at once.
+A year costs the same as 10 months, so you get 2 months free: EGP 4,990 for Basic (about EGP 416 a month) or EGP 11,990 for Pro, taken from your wallet at once.
 
 ## AI credits renew every week
 

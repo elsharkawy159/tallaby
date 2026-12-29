@@ -106,7 +106,7 @@ export async function reviewManualStoreTopUp(
         .update(sellerWalletTopUps)
         .set({ status: "succeeded", transactionId: entry.entryId, updatedAt: sql`now()` })
         .where(stillPending);
-      // The referrer's reward (F-37: EGP 100 when the EGP 200 line is crossed), in this transaction.
+      // The referrer's reward (F-37: 20 % for the first year), in this transaction.
       await postReferralCommission(tx, { id: topUp.id, sellerId: topUp.sellerId, amount: topUpCommissionBase(topUp), credit });
       await writeAdminAudit(tx, {
         actorId,
