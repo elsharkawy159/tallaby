@@ -4,6 +4,7 @@ import { defineApp } from "../manifest";
  * A feature with its own dashboard page, listed in the App Center too so
  * sellers find it there (owner, 2026-11-27). The page stays where it is; the
  * app screen says where it is and opens it (`settingsRoute: "feature_page"`).
+ * Hidden with its menu entry: hardly anyone used it (owner, 2026-12-29, F-190).
  */
 export default defineApp({
   id: "catalog_share",
@@ -27,6 +28,7 @@ export default defineApp({
   plans: ["free", "pro"],
   developer: "tallaby",
   status: "live",
+  hidden: true,
   installMode: "builtin",
   settingsRoute: "feature_page",
   opens: "catalog_share",

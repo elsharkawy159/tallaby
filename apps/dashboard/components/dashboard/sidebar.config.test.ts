@@ -113,7 +113,7 @@ describe("SIDEBAR_CONFIG", () => {
     expect(groupItems("products")).toEqual([P, `${P}/categories`, `${P}/brands`, `${P}/inventory`]);
     // Reviews, subscribers, coupons, marketing and reports followed in F-145d part 2; statements were merged into Reports (2026-12-14).
     expect(groupItems("customersGroup")).toEqual([`${S}/customers`, `${S}/reviews`, `${S}/subscribers`]);
-    expect(groupItems("marketing")).toEqual([`${S}/coupons`, `${S}/marketing/discounts`, `${S}/offers`, `${S}/marketing/emails`, `${S}/marketing/catalog`, `${S}/apps#sales`]);
+    expect(groupItems("marketing")).toEqual([`${S}/coupons`, `${S}/marketing/discounts`, `${S}/offers`, `${S}/marketing/emails`, `${S}/apps#sales`]);
     expect(groupItems("insights")).toEqual([`${S}/insights/reports`, `${S}/insights/visits`, `${S}/earnings`]);
     expect(groupItems("websiteContent")).toEqual([
       `${S}/website`,
@@ -172,7 +172,7 @@ describe("SIDEBAR_CONFIG", () => {
 
   it("keeps every other page reachable", () => {
     const hrefs = allLinks(resolveSidebar(SIDEBAR_CONFIG, { storeId: STORE, features: { talent: true } })).map((l) => l.href);
-    for (const href of ["/", `${S}/orders`, `${S}/orders/delivery`, `${S}/customers`, P, `${P}/categories`, `${P}/brands`, `${S}/reviews`, `${S}/coupons`, `${S}/subscribers`, `${S}/marketing/emails`, `${S}/marketing/catalog`, `${S}/insights/reports`, `${S}/insights/visits`, "/wallet", "/settings/plan", "/help", "/earn", "/freelancers", "/roadmap"]) {
+    for (const href of ["/", `${S}/orders`, `${S}/orders/delivery`, `${S}/customers`, P, `${P}/categories`, `${P}/brands`, `${S}/reviews`, `${S}/coupons`, `${S}/subscribers`, `${S}/marketing/emails`, `${S}/insights/reports`, `${S}/insights/visits`, "/wallet", "/settings/plan", "/help", "/earn", "/freelancers", "/roadmap"]) {
       expect(hrefs, href).toContain(href);
     }
   });
@@ -549,7 +549,6 @@ describe("resolveSidebar in a store shared with the user (F-09c)", () => {
       `/stores/${SHARED}/marketing/discounts`,
       `/stores/${SHARED}/offers`,
       `/stores/${SHARED}/marketing/emails`,
-      `/stores/${SHARED}/marketing/catalog`,
       `/stores/${SHARED}/apps#sales`,
       `/stores/${SHARED}/insights/reports`,
       `/stores/${SHARED}/insights/visits`,

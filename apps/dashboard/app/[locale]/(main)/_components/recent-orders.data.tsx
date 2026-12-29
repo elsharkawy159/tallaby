@@ -78,10 +78,10 @@ export async function RecentOrdersData() {
           image="/illustrations/empty/orders.png"
           title={t("emptyTitle")}
           description={t("emptyDescription")}
-          // No orders means nobody to email yet, so this opens the shareable catalog (F-65a).
+          // No orders means nobody to email yet, so this opens coupons (F-65a, F-190).
           action={
             <SellerButton asChild variant="outline" size="sm">
-              <Link href={storePageHref(selected?.id, "/marketing/catalog")}>
+              <Link href={storePageHref(selected?.id, "/coupons")}>
                 <Megaphone aria-hidden />
                 {t("promote")}
               </Link>

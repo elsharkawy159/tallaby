@@ -19,6 +19,7 @@ vi.mock("@/supabase/client", () => ({ createClient: () => ({}), supabase: {} }))
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }: { href: string; children: ReactNode }) => createElement("a", { href, ...rest }, children),
   useRouter: () => ({ push: vi.fn() }),
+  getPathname: ({ href, locale }: { href: string; locale: string }) => (locale === "ar" ? href : `/${locale}${href}`),
 }));
 
 const { ConfirmCard, ErrorText, ImportCard, ReplyExtra } = await import("./edit-with-ai-messages.client");

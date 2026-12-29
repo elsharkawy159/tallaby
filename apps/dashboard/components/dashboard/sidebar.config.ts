@@ -175,8 +175,8 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
       { key: "offers", href: "/stores/[storeId]/offers", status: "live", staff: "marketing.manage" },
       // Store email campaigns + win-back (F-16a, F-16e). Buying email credits stays owner only.
       { key: "emailCampaigns", href: "/stores/[storeId]/marketing/emails", status: "live", staff: "marketing.manage" },
-      // Shareable product catalog link / PDF for WhatsApp (F-11c).
-      { key: "catalogShare", href: "/stores/[storeId]/marketing/catalog", status: "live", staff: "marketing.manage" },
+      // Hidden: hardly anyone used it (owner, 2026-12-29, F-190). The page still opens from old links, and Products › Share catalog stays.
+      // { key: "catalogShare", href: "/stores/[storeId]/marketing/catalog", status: "live", staff: "marketing.manage" },
       // The App Center's marketing apps (offers, pop-ups, coupons): its `#sales` section (owner, 2026-12-13).
       { key: "salesApps", href: "/stores/[storeId]/apps#sales", status: "live", staff: "integrations.manage" },
     ],

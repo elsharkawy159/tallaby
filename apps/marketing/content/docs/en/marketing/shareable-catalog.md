@@ -3,7 +3,7 @@ title: Shareable catalog
 description: Make a link or a PDF of products you choose, with prices and order buttons, and send it to customers on WhatsApp.
 order: 110
 group: Reaching customers
-updated: 2026-12-13
+updated: 2026-12-29
 sources:
   - apps/dashboard/app/[locale]/(main)/marketing/catalog/catalog-share.client.tsx
   - apps/dashboard/app/[locale]/(main)/marketing/catalog/catalog-share.server.ts
@@ -14,15 +14,13 @@ A shareable catalog in Tallaby is a page of products you choose, each with its p
 
 ## Make a catalog
 
-1. Open **Marketing › Shareable catalog** and choose the store.
-2. Under **Show**, choose **One category** or **Newest products**.
+1. Open **Products › All products** and tick the products you want.
+2. Press **Share catalog**.
 3. Write a **Title** if you want, such as “New summer collection”.
 4. Press **Create link**.
 5. Press **Send on WhatsApp**, **Copy link** or **Save as PDF**.
 
 If your store has two languages, there's a button to copy the link in the other one.
-
-To pick certain products, open **Products › All products**, tick them, then press **Share catalog**.
 
 ## The link or the PDF?
 

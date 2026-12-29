@@ -1,7 +1,7 @@
 # Seller dashboard upgrade: design and phases
 
 Owner request, 2026-12-29. Roadmap ids F-190 to F-201.
-Status: **waiting for the owner's review. Nothing is built.**
+Status: **approved by the owner 2026-12-29, with all four recommendations in §6. Phase 0 is built and waits for the owner's review; not deployed.**
 
 ## 1. Goal
 
@@ -90,6 +90,8 @@ Every page: `PageContainer` (one width, 1360px) → `PageHeader` (title, subtitl
 
 **Done when:** each bug has a test that failed before the fix, where it can be tested.
 
+**Built as:** the cross-sell dialog asks for the product's details; its options stay in the offer's own list. "Order again" (both kinds) brings back what the shopper filled before. A downsell that needs details opens the product's page, as one with options does. The wishlist has no button that adds to the cart, so nothing changed there. The old Catalog address still opens; Products › Share catalog stays.
+
 ### Phase 1 · Frame and navigation (F-191)
 *No migration. Starts with a clickable mockup of three screens for your OK: the main sidebar with a list page, Settings › General, and Marketing tools.*
 
@@ -97,6 +99,7 @@ Every page: `PageContainer` (one width, 1360px) → `PageHeader` (title, subtitl
 - Settings menu in the sidebar with a back button; the list beside the page goes away.
 - Reports, Marketing and Settings groups as in §4. Old addresses redirect. A menu item appears only when its page works.
 - Desktop text sizes: see decision 1.
+- **Animation picker in the website editor** (left out of the first plan by mistake): the dropdown becomes a grid of small moving previews, for a section and for the whole site.
 
 **Done when:** a script checks the title and "How to use" sit at the same position on every main page, in Arabic and English.
 
