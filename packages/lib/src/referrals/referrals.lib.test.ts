@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   REFERRAL_CODE_RE,
+  REFERRAL_EARN_MONTHS,
   REFERRAL_PROGRAM,
+  REFERRAL_RATE_PERCENT,
   REFERRAL_SIGNUP_BONUS_PIASTRES,
   availablePiastres,
   commissionPiastres,
@@ -28,11 +30,13 @@ describe("money", () => {
     expect(fromPiastres(5)).toBe("0.05");
   });
 
-  it("takes 25 % of a top-up, rounded down to the piastre", () => {
-    expect(commissionPiastres("100.00")).toBe(2500);
-    expect(commissionPiastres("0.03")).toBe(0);
-    expect(commissionPiastres("99.99")).toBe(2499);
-    expect(commissionPiastres("1234.56")).toBe(30864);
+  it("takes 20 % of a top-up, rounded down to the piastre", () => {
+    expect(commissionPiastres("100.00")).toBe(2000);
+    expect(commissionPiastres("0.04")).toBe(0);
+    expect(commissionPiastres("99.99")).toBe(1999);
+    expect(commissionPiastres("1234.56")).toBe(24691);
+    // Pro for a month, paid on the payment page: EGP 239.80.
+    expect(commissionPiastres("1199.00")).toBe(23980);
   });
 
   it("subtracts requested and paid payouts from earned", () => {
@@ -41,9 +45,16 @@ describe("money", () => {
   });
 });
 
-describe("sign-up bonus program (owner, 2026-11-12)", () => {
-  it("is the live program; the percent path stays in code, switched off", () => {
-    expect(REFERRAL_PROGRAM).toBe("signup_bonus");
+describe("live program (owner, 2026-12-29)", () => {
+  it("pays 20 % for one year; the EGP 100 bonus stays in code, switched off", () => {
+    expect(REFERRAL_PROGRAM).toBe("percent");
+    expect(REFERRAL_RATE_PERCENT).toBe(20);
+    expect(REFERRAL_EARN_MONTHS).toBe(12);
+  });
+});
+
+describe("sign-up bonus program (switched off since 2026-12-29)", () => {
+  it("was EGP 100", () => {
     expect(REFERRAL_SIGNUP_BONUS_PIASTRES).toBe(10_000);
   });
 

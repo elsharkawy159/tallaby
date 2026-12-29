@@ -2,10 +2,13 @@
  * Pure rules for the Tallaby affiliate program (ROADMAP.md F-37, 0117).
  * No DB imports, safe on the client.
  *
- * A seller shares `tallaby.com/?ref=<code>`. Since 2026-11-12 (owner) every
- * seller who signs up through it earns the referrer EGP 100 once, when their
- * succeeded store-wallet top-ups first add up to EGP 200 or more (0168; it was $5 until the EGP wallet). The older
- * program, 25 % of each succeeded top-up, stays in code behind
+ * A seller shares `tallaby.com/?ref=<code>`. Since 2026-12-29 (owner) the
+ * referrer earns 20 % of everything a seller who signed up through it pays
+ * Tallaby, for one year from that sign-up. All of a seller's money comes in as
+ * a store-wallet top-up (a plan bought on the payment page is one too) and
+ * plans, fees and packs are then taken from the wallet, so the 20 % is worked
+ * out on each succeeded top-up and never again on what the wallet spends.
+ * The program before it, EGP 100 once per seller (0168), stays in code behind
  * `REFERRAL_PROGRAM` and earns nothing while it is off. Paid in cash by an
  * admin. Its own ledger: no wallet balance ever changes.
  * Money is integer piastres (EGP) here, and US cents only for history; the DB stores numeric(10,2).
@@ -26,14 +29,16 @@ export function normalizeEgyptianPhone(input: string): string {
 
 export type ReferralProgram = "percent" | "signup_bonus";
 /**
- * The live program (owner, 2026-11-12): `signup_bonus`. Set it back to
- * `percent` to pay REFERRAL_RATE_PERCENT of every top-up again.
+ * The live program (owner, 2026-12-29): `percent`. `signup_bonus` (2026-11-12
+ * to 2026-12-29) paid EGP 100 once per referred seller.
  */
-export const REFERRAL_PROGRAM: ReferralProgram = "signup_bonus";
+export const REFERRAL_PROGRAM: ReferralProgram = "percent";
 
-/** The dormant percent program's rate (25 % since 2026-11-12, 20 % before). */
-export const REFERRAL_RATE_PERCENT = 25;
-/** EGP 100 per referred seller account, once (owner, 2026-11-12). */
+/** The referrer's share of each succeeded top-up (owner, 2026-12-29). */
+export const REFERRAL_RATE_PERCENT = 20;
+/** How long a referred seller's payments earn, counted from their sign-up: one year. */
+export const REFERRAL_EARN_MONTHS = 12;
+/** The switched-off bonus: EGP 100 per referred seller account, once (owner, 2026-11-12). */
 export const REFERRAL_SIGNUP_BONUS_PIASTRES = 10_000;
 /** EGP 500, the smallest withdrawal (owner, 2026-10-29). No referral count is needed since 2026-11-12. */
 export const REFERRAL_MIN_PAYOUT_PIASTRES = 50_000;
@@ -56,7 +61,7 @@ export function fromPiastres(piastres: number): string {
   return `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
 }
 
-/** 25 % of a top-up, rounded down to the piastre (the dormant percent program). */
+/** 20 % of a top-up, rounded down to the piastre. */
 export function commissionPiastres(topUpAmount: string): number {
   return Math.floor((toPiastres(topUpAmount) * REFERRAL_RATE_PERCENT) / 100);
 }

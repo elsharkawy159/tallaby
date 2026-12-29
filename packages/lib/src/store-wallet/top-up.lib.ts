@@ -5,7 +5,7 @@ import { z } from "zod";
 import { TOP_UP_MAX_PIASTRES, TOP_UP_MIN_PIASTRES } from "../billing/egp-prices.lib";
 import { EGYPT_MOBILE_REGEX } from "../fulfillment/validate";
 
-/** EGP 200 to EGP 20,000 per top-up (owner, 2026-12-22; it was EGP 100 before). The constants live in egp-prices.lib. */
+/** EGP 300 to EGP 20,000 per top-up (owner, 2026-12-29; it was EGP 200 before). The constants live in egp-prices.lib. */
 export const STORE_TOP_UP_MIN_EGP = TOP_UP_MIN_PIASTRES / 100;
 export const STORE_TOP_UP_MIN_PIASTRES = TOP_UP_MIN_PIASTRES;
 export const STORE_TOP_UP_MAX_PIASTRES = TOP_UP_MAX_PIASTRES;

@@ -64,17 +64,17 @@ describe.skipIf(!TEST_DATABASE_URL)("manual store top-ups (integration)", { time
 
   it("records a pending request and credits nothing", async () => {
     const result = await submit(
-      { sellerId, actorId: sellerId, data: { method: "vodafone_cash", amount: "250", proofPath: proof(), senderPhone: "01012345678" } },
+      { sellerId, actorId: sellerId, data: { method: "vodafone_cash", amount: "350", proofPath: proof(), senderPhone: "01012345678" } },
       db,
     );
-    expect(result).toMatchObject({ success: true, amount: "250.00" });
+    expect(result).toMatchObject({ success: true, amount: "350.00" });
     if (!result.success) return;
-    expect(await row(result.topUpId)).toMatchObject({ status: "pending", provider: "vodafone_cash", amount: "250.00" });
+    expect(await row(result.topUpId)).toMatchObject({ status: "pending", provider: "vodafone_cash", amount: "350.00" });
     expect(await balance()).toBe("0");
   });
 
-  it("refuses another seller's receipt, a reused receipt and amounts under EGP 200", async () => {
-    const data = { method: "instapay", amount: "200", proofPath: proof(otherSeller) };
+  it("refuses another seller's receipt, a reused receipt and amounts under EGP 300", async () => {
+    const data = { method: "instapay", amount: "300", proofPath: proof(otherSeller) };
     expect(await submit({ sellerId, actorId: sellerId, data }, db)).toEqual({ success: false, error: "invalid_proof" });
     const path = proof();
     expect((await submit({ sellerId, actorId: sellerId, data: { ...data, proofPath: path } }, db)).success).toBe(true);
@@ -82,14 +82,14 @@ describe.skipIf(!TEST_DATABASE_URL)("manual store top-ups (integration)", { time
       success: false,
       error: "invalid_proof",
     });
-    expect(await submit({ sellerId, actorId: sellerId, data: { ...data, amount: "199", proofPath: proof() } }, db)).toEqual({
+    expect(await submit({ sellerId, actorId: sellerId, data: { ...data, amount: "299", proofPath: proof() } }, db)).toEqual({
       success: false,
       error: "too_small",
     });
   });
 
   it(`caps open requests at ${MAX_OPEN_MANUAL_TOP_UPS}`, async () => {
-    const data = () => ({ method: "instapay", amount: "200", proofPath: proof() });
+    const data = () => ({ method: "instapay", amount: "300", proofPath: proof() });
     // Two are already open from the tests above.
     expect((await submit({ sellerId, actorId: sellerId, data: data() }, db)).success).toBe(true);
     expect(await submit({ sellerId, actorId: sellerId, data: data() }, db)).toEqual({ success: false, error: "too_many_open" });
@@ -105,11 +105,11 @@ describe.skipIf(!TEST_DATABASE_URL)("manual store top-ups (integration)", { time
     expect(await review(sellerId, { topUpId: id, decision: "approve" }, db)).toEqual({ success: false, error: "not_admin" });
     expect(await review(adminId, { topUpId: id, decision: "approve" }, db)).toEqual({
       success: true,
-      data: { status: "approved", balanceAfter: "250.00", currency: "EGP" },
+      data: { status: "approved", balanceAfter: "350.00", currency: "EGP" },
     });
-    expect(await balance()).toBe("250.00");
+    expect(await balance()).toBe("350.00");
     expect(await review(adminId, { topUpId: id, decision: "approve" }, db)).toEqual({ success: false, error: "already_reviewed" });
-    expect(await balance()).toBe("250.00");
+    expect(await balance()).toBe("350.00");
     expect(await row(id)).toMatchObject({ status: "succeeded" });
 
     const audit = await db
@@ -131,6 +131,6 @@ describe.skipIf(!TEST_DATABASE_URL)("manual store top-ups (integration)", { time
       data: { status: "rejected" },
     });
     expect(await row(id)).toMatchObject({ status: "failed", failureReason: "No transfer received" });
-    expect(await balance()).toBe("250.00");
+    expect(await balance()).toBe("350.00");
   });
 });

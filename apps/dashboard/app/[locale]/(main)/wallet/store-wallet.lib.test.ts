@@ -44,7 +44,7 @@ describe("ordersCovered", () => {
 
 describe("EGP presets", () => {
   it("are the owner's five amounts, all valid top-ups, and the default and popular cards are among them", () => {
-    expect(TOP_UP_PRESETS).toEqual([200, 500, 1000, 2000, 5000]);
+    expect(TOP_UP_PRESETS).toEqual([300, 500, 1000, 2000, 5000]);
     for (const preset of TOP_UP_PRESETS) {
       expect(parseStoreTopUpAmount(String(preset))).toEqual({ success: true, piastres: preset * 100, amount: preset.toFixed(2) });
     }
@@ -56,9 +56,9 @@ describe("EGP presets", () => {
 describe("stepTopUpAmount", () => {
   it("moves by the step within the limits", () => {
     expect(stepTopUpAmount(250, 50)).toBe(300);
-    // The minimum top-up is EGP 200 (owner, 2026-12-22).
-    expect(stepTopUpAmount(200, -50)).toBe(200);
+    // The minimum top-up is EGP 300 (owner, 2026-12-29).
+    expect(stepTopUpAmount(300, -50)).toBe(300);
     expect(stepTopUpAmount(19_980, 50)).toBe(20_000);
-    expect(stepTopUpAmount(0, 50)).toBe(200);
+    expect(stepTopUpAmount(0, 50)).toBe(300);
   });
 });

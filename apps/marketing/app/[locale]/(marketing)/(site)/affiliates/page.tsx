@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ArrowUpRight, Banknote, Check, Link2, Share2, UserCheck, Wallet } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { REFERRAL_QUALIFYING_TOP_UP_PIASTRES } from "@workspace/lib/billing";
+import { REFERRAL_RATE_PERCENT, commissionPiastres } from "@workspace/lib/referrals";
 import { CtaBand } from "@/components/marketing/site/cta-band";
 import { CtaButton } from "@/components/marketing/site/cta-button";
 import { FaqAccordion, type FaqEntry } from "@/components/marketing/site/faq-accordion";
@@ -15,7 +15,7 @@ import { DASHBOARD_URL } from "@/lib/marketing/site.lib";
 
 /**
  * The Tallaby affiliate program on tallaby.com (ROADMAP.md F-37g): how it
- * works and its terms, as approved in F-37a
+ * works and its terms (20 % for a year since 2026-12-29, F-37i), first approved in F-37a
  * (docs/superpowers/specs/2026-10-29-affiliate-program-design.md). Sellers
  * get their link on the dashboard's "Affiliate program" page (`/earn`).
  */
@@ -27,6 +27,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 /** The dashboard page with the seller's link (sign-in first when signed out). */
 const EARN_URL = `${DASHBOARD_URL}earn`;
+
+/** The example on the page: what the referred seller pays, in EGP. The copy names the same amount. */
+const EXAMPLE_EGP = 1000;
 
 const STEP_ICONS = [Link2, Share2, UserCheck, Banknote];
 
@@ -67,7 +70,7 @@ export default async function AffiliatesPage() {
         lead={t("hero.lead")}
         aside={
           <div className="rounded-3xl border border-white/15 bg-white/5 p-6 text-white sm:p-8">
-            <Num className="block text-[72px] leading-none font-extrabold tracking-[-0.03em] text-amber-300">{t("card.rate")}</Num>
+            <Num className="block text-[72px] leading-none font-extrabold tracking-[-0.03em] text-amber-300">{REFERRAL_RATE_PERCENT}%</Num>
             <p className="mt-2 text-base font-semibold text-mist">{t("card.rateLabel")}</p>
             <ul className="m-0 mt-6 grid list-none gap-3 p-0 text-[15px]">
               {card.map((item) => (
@@ -123,8 +126,8 @@ export default async function AffiliatesPage() {
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               {[
-                { label: t("example.topUp"), value: String(REFERRAL_QUALIFYING_TOP_UP_PIASTRES / 100), unit: t("example.currency") },
-                { label: t("example.commission"), value: "100", unit: t("example.currency"), accent: true },
+                { label: t("example.topUp"), value: EXAMPLE_EGP.toLocaleString("en-US"), unit: t("example.currency") },
+                { label: t("example.commission"), value: String(commissionPiastres(String(EXAMPLE_EGP)) / 100), unit: t("example.currency"), accent: true },
               ].map((item) => (
                 <div key={item.label} className="grid gap-1 rounded-[14px] bg-white/5 p-4">
                   <span className="text-[13px] text-mist">{item.label}</span>

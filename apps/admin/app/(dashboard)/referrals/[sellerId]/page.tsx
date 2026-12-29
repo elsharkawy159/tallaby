@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { logServerError } from "@workspace/db/log";
 import { isUuid } from "@workspace/lib/admin";
-import { REFERRAL_QUALIFYING_TOP_UP_PIASTRES } from "@workspace/lib/billing";
 import { getReferrerDetailForAdmin, type AdminReferredRow } from "@workspace/lib/admin/server";
 import {
   AdminPage,
@@ -87,7 +86,7 @@ async function ReferrerContent({ params }: PageProps) {
     >
       <StatGrid>
         <StatCard label="Referred" value={detail.counts.referred} />
-        <StatCard label={`Reached ${money(REFERRAL_QUALIFYING_TOP_UP_PIASTRES / 100)}`} value={detail.counts.qualified} />
+        <StatCard label="Topped up" value={detail.counts.qualified} />
       </StatGrid>
       <Panel>
         <PanelHeader title="Referred sellers" />

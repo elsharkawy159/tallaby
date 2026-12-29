@@ -62,7 +62,7 @@ describe("PlanLive prices in EGP (paid from the EGP wallet)", () => {
   it("shows the plan prices, the order fee and the credit pack in EGP, and no dollars", () => {
     const html = render({ walletBalance: 5000 });
     expect(html).toContain("499 جنيه شهريًا");
-    expect(html).toContain("1,499 جنيه شهريًا");
+    expect(html).toContain("1,199 جنيه شهريًا");
     expect(html).toContain("2 جنيه لكل طلب");
     expect(html).toContain("50 جنيه</span>");
     expect(html).toContain("اشترِ الآن");
@@ -74,7 +74,7 @@ describe("PlanLive prices in EGP (paid from the EGP wallet)", () => {
   it("shows the yearly price and the monthly equivalent", () => {
     const html = render({ planState: { ...FREE_STATE, planInterval: "yearly" }, walletBalance: 5000 });
     expect(html).toContain("4,990 جنيه سنويًا");
-    expect(html).toContain("14,990 جنيه سنويًا");
+    expect(html).toContain("11,990 جنيه سنويًا");
     expect(html).toContain("حوالي 416 جنيه شهريًا");
   });
 
@@ -148,7 +148,7 @@ describe("PlanLive plans", () => {
   it("shows Free, Basic and Pro with their EGP prices", () => {
     const html = render({ walletBalance: 5000 });
     expect(html).toContain("499 جنيه شهريًا");
-    expect(html).toContain("1,499 جنيه شهريًا");
+    expect(html).toContain("1,199 جنيه شهريًا");
     expect(html).toContain("اختر Basic");
     expect(html).toContain("اختر Pro");
     expect(html).toContain("شهران مجانًا");
@@ -198,6 +198,6 @@ describe("PlanLive plans", () => {
   it("asks for the missing EGP when the wallet can't pay", () => {
     const html = render({ walletBalance: 4 });
     expect(html).toContain("أضف 495 جنيه إلى محفظتك لتدفع هذه الباقة.");
-    expect(html).toContain("أضف 1,495 جنيه إلى محفظتك لتدفع هذه الباقة.");
+    expect(html).toContain("أضف 1,195 جنيه إلى محفظتك لتدفع هذه الباقة.");
   });
 });

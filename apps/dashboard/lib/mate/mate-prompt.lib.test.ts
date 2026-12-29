@@ -54,7 +54,7 @@ describe("planFactsText", () => {
     const text = planFactsText();
     expect(text).toContain("Free plan: no monthly price; EGP 2 per order");
     expect(text).toContain("Basic plan: EGP 499 a month or EGP 4,990 a year (a year costs 10 months)");
-    expect(text).toContain("Pro plan: EGP 1,499 a month or EGP 14,990 a year");
+    expect(text).toContain("Pro plan: EGP 1,199 a month or EGP 11,990 a year");
     expect(text).toContain("100 for EGP 50 from the wallet");
     expect(text).not.toContain("$");
   });

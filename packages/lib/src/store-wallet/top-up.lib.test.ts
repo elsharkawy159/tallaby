@@ -39,19 +39,19 @@ describe("store top-up reference", () => {
   });
 });
 
-describe("parseStoreTopUpAmount (EGP 200 to 20,000, owner 2026-12-22)", () => {
-  it("accepts EGP 200 to 20,000 with up to 2 decimals", () => {
-    expect(parseStoreTopUpAmount("200")).toEqual({ success: true, piastres: 20_000, amount: "200.00" });
+describe("parseStoreTopUpAmount (EGP 300 to 20,000, owner 2026-12-29)", () => {
+  it("accepts EGP 300 to 20,000 with up to 2 decimals", () => {
+    expect(parseStoreTopUpAmount("300")).toEqual({ success: true, piastres: 30_000, amount: "300.00" });
     expect(parseStoreTopUpAmount(" 1250,5 ")).toEqual({ success: true, piastres: 125_050, amount: "1250.50" });
     expect(parseStoreTopUpAmount(20_000)).toEqual({ success: true, piastres: 2_000_000, amount: "20000.00" });
-    expect(STORE_TOP_UP_MIN_PIASTRES).toBe(20_000);
-    expect(STORE_TOP_UP_MIN_EGP).toBe(200);
+    expect(STORE_TOP_UP_MIN_PIASTRES).toBe(30_000);
+    expect(STORE_TOP_UP_MIN_EGP).toBe(300);
     expect(STORE_TOP_UP_MAX_PIASTRES).toBe(2_000_000);
   });
 
   it("refuses amounts outside the limits or badly formed", () => {
-    expect(parseStoreTopUpAmount("199.99")).toEqual({ success: false, error: "too_small" });
-    expect(parseStoreTopUpAmount("100")).toEqual({ success: false, error: "too_small" });
+    expect(parseStoreTopUpAmount("299.99")).toEqual({ success: false, error: "too_small" });
+    expect(parseStoreTopUpAmount("200")).toEqual({ success: false, error: "too_small" });
     expect(parseStoreTopUpAmount("20000.01")).toEqual({ success: false, error: "too_large" });
     for (const bad of ["", "-100", "1e3", "12.345", "abc", null, undefined, {}]) {
       expect(parseStoreTopUpAmount(bad)).toEqual({ success: false, error: "invalid" });

@@ -24,7 +24,7 @@ const PLACEHOLDER_ROWS = ["w-3/4", "w-2/3", "w-4/5", "w-1/2", "w-3/5", "w-2/3"];
  * sent to the browser.
  */
 /**
- * The title names the smallest top-up ("EGP 200"; the banner says why and how
+ * The title names the smallest top-up ("EGP 300"; the banner says why and how
  * much in one glance); the offline and review titles name no amount.
  */
 async function lockTitle(lock: OrderLock) {

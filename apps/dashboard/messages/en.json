@@ -1679,8 +1679,7 @@
     },
     "affiliate": {
       "title": "Earn with Tallaby",
-      "description": "Earn {bonus} for every seller you invite who tops up {topUp}.",
-      "unit": "EGP",
+      "description": "Earn {rate} of everything each seller you invite pays, for a year.",
       "cta": "Get your link"
     }
   },
@@ -9953,7 +9952,7 @@
   "earn": {
     "metaTitle": "Earn with Tallaby",
     "title": "Earn with Tallaby",
-    "intro": "Share your link with your referral code. You earn {bonus} for every seller who signs up through it and tops up their wallet with {topUp} or more. Paid in cash (bank or Vodafone Cash), not as wallet credit.",
+    "intro": "Share your link and earn {rate} of everything each seller who signs up through it pays, top-ups or plans, for one year from their signup. Paid in cash (bank or Vodafone Cash), not as wallet credit.",
     "stats": {
       "earned": "Total earned",
       "available": "Available to withdraw",
@@ -9972,8 +9971,8 @@
     "progress": {
       "title": "Sellers you referred",
       "referred": "Signed up through your link: {count}",
-      "qualified": "Topped up {topUp} or more: {count}",
-      "rule": "You earn {bonus} once for every seller whose wallet top-ups reach {topUp} in total, even over several top-ups. Earlier percentage commissions stay in your balance."
+      "qualified": "Topped up or subscribed: {count}",
+      "rule": "The {rate} is counted once, on the money actually paid. A plan taken from the wallet isn't counted again after the top-up. What you earned under the earlier program stays in your balance."
     },
     "referrals": {
       "title": "Your referrals",
@@ -9982,8 +9981,7 @@
       "signedUp": "Signed up",
       "stores": "Stores",
       "toppedUp": "Topped up",
-      "qualified": "Qualified",
-      "commission": "Your reward",
+      "commission": "Your commission",
       "unnamed": "New store"
     },
     "withdraw": {
@@ -11031,7 +11029,7 @@
     "shareOn": "Share on:",
     "codeCopied": "Code copied",
     "copyCode": "Copy code",
-    "perTopUp": "EGP per seller",
+    "perPayment": "of every payment",
     "howTitle": "How you earn",
     "how": {
       "share": {
@@ -11039,12 +11037,12 @@
         "body": "Send it to anyone who sells online or wants to start."
       },
       "topUp": {
-        "title": "They create a store and top up",
-        "body": "A seller counts for you once their wallet top-ups reach {topUp}, in one top-up or several."
+        "title": "They create a store and pay Tallaby",
+        "body": "They top up their wallet on the free plan, or subscribe to Basic or Pro."
       },
       "earn": {
-        "title": "You earn your reward",
-        "body": "You get {bonus} once for every such seller, paid to you in cash."
+        "title": "You earn {rate} of every payment",
+        "body": "It's added with each payment for one year from their signup, and paid to you in cash."
       }
     },
     "appsTitle": "Apps and connections",

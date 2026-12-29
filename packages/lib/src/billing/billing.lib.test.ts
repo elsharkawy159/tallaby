@@ -220,21 +220,21 @@ describe("addPeriod", () => {
 describe("EGP prices in piastres (docs/plans/egp-pricing.md)", () => {
   it("fixes the Free fee, the top-up range and the presets", () => {
     expect(FREE_ORDER_FEE_PIASTRES).toBe(200);
-    expect(TOP_UP_MIN_PIASTRES).toBe(20_000);
+    expect(TOP_UP_MIN_PIASTRES).toBe(30_000);
     expect(TOP_UP_MAX_PIASTRES).toBe(2_000_000);
-    expect(TOP_UP_PRESETS_PIASTRES).toEqual([20_000, 50_000, 100_000, 200_000, 500_000]);
+    expect(TOP_UP_PRESETS_PIASTRES).toEqual([30_000, 50_000, 100_000, 200_000, 500_000]);
     expect(TOP_UP_PRESETS_PIASTRES.every((amount) => amount >= TOP_UP_MIN_PIASTRES && amount <= TOP_UP_MAX_PIASTRES)).toBe(true);
-    // The minimum covers 100 Free orders.
-    expect(TOP_UP_MIN_PIASTRES / FREE_ORDER_FEE_PIASTRES).toBe(100);
+    // The minimum covers 150 Free orders.
+    expect(TOP_UP_MIN_PIASTRES / FREE_ORDER_FEE_PIASTRES).toBe(150);
   });
 
   it("prices the plans, and a year at 10 months", () => {
     expect(BASIC_MONTHLY_PIASTRES).toBe(49_900);
-    expect(PRO_MONTHLY_PIASTRES).toBe(149_900);
+    expect(PRO_MONTHLY_PIASTRES).toBe(119_900);
     expect(planPiastres("basic", "monthly")).toBe(49_900);
     expect(planPiastres("basic", "yearly")).toBe(499_000);
-    expect(planPiastres("pro", "monthly")).toBe(149_900);
-    expect(planPiastres("pro", "yearly")).toBe(1_499_000);
+    expect(planPiastres("pro", "monthly")).toBe(119_900);
+    expect(planPiastres("pro", "yearly")).toBe(1_199_000);
   });
 
   it("prices packs, the affiliate threshold and the paid apps", () => {

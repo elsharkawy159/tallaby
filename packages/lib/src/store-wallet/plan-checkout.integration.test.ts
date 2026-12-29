@@ -94,8 +94,8 @@ describe.skipIf(!TEST_DATABASE_URL)("plan checkout (integration)", { timeout: 12
     await (await load()).endProPlan(sellerId);
     await setWallet({ balance: "-50" });
     const owed = await open("pro");
-    expect((await topUp(owed)).amount).toBe("1549.00");
-    await pay(owed, 1549);
+    expect((await topUp(owed)).amount).toBe("1249.00");
+    await pay(owed, 1249);
     expect(await state()).toMatchObject({ plan: "pro", balance: 0 });
   });
 
@@ -131,7 +131,7 @@ describe.skipIf(!TEST_DATABASE_URL)("plan checkout (integration)", { timeout: 12
   });
 
   it("refuses a move down, the current plan and a frozen wallet before any payment page", async () => {
-    await pay(await open("pro"), 1499);
+    await pay(await open("pro"), 1199);
     expect(await checkout("basic")).toEqual({ success: false, error: "not_upgrade" });
     expect(await checkout("pro")).toEqual({ success: false, error: "already_on_plan" });
     await (await load()).endProPlan(sellerId);

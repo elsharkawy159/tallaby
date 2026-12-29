@@ -57,7 +57,7 @@ export async function SidebarData() {
   ]);
   const upgradeHidden = cookieStore.get(UPGRADE_CARD_COOKIE)?.value === "1";
   const ordersLocked = lock.ordersLocked;
-  // "EGP 200", like the orders-lock banner.
+  // "EGP 300", like the orders-lock banner.
   const minTopUp = ordersLocked
     ? formatPiastres(TOP_UP_MIN_PIASTRES, await getLocale())
     : null;

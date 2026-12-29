@@ -6,10 +6,10 @@ import {
   EMAIL_PACK_PIASTRES,
   FREE_ORDER_FEE_PIASTRES,
   PRO_MONTHLY_PIASTRES,
-  REFERRAL_QUALIFYING_TOP_UP_PIASTRES,
   TOP_UP_MAX_PIASTRES,
   TOP_UP_MIN_PIASTRES,
 } from "@workspace/lib/billing";
+import { REFERRAL_EARN_MONTHS, REFERRAL_RATE_PERCENT } from "@workspace/lib/referrals";
 import { RATE_STALE_HOURS, isRateStale, rateAgeHours } from "@workspace/lib/admin";
 import {
   AdminPage,
@@ -176,7 +176,9 @@ async function BillingContent() {
                 </Line>
                 <Line label="AI credits pack">{price(CREDIT_PACK_PIASTRES)}</Line>
                 <Line label="1,000 campaign emails">{price(EMAIL_PACK_PIASTRES)}</Line>
-                <Line label="Affiliate bonus from a top-up of">{price(REFERRAL_QUALIFYING_TOP_UP_PIASTRES)}</Line>
+                <Line label="Affiliate commission" hint={`On each top-up, for ${REFERRAL_EARN_MONTHS} months from the seller's sign-up.`}>
+                  {REFERRAL_RATE_PERCENT}%
+                </Line>
               </dl>
             </PanelBody>
           </Panel>
