@@ -3,20 +3,18 @@ import { storeProfilePaymentMethods } from "@workspace/lib/payments/store-method
 import { getStorefrontGateway } from "@workspace/lib/payments/store-gateways/server";
 import { storePreviewSecret } from "@workspace/lib/store-sites/preview";
 import { getStorePreviewProduct } from "@workspace/lib/store-sites/preview-product";
-import { getStoreForEditor, getStoreSiteStatus, getStoreTemplateLibraryKeys, listStoreTemplates } from "@workspace/lib/store-sites/server";
+import { getStoreForEditor, getStoreSiteStatus, getStoreTemplateLibraryKeys } from "@workspace/lib/store-sites/server";
 import { storeUrl } from "@workspace/lib/storefront";
 import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
 import { publicStoreSocialLinks } from "@workspace/lib/stores";
 import { parseStoreHeroBanners } from "@workspace/lib/stores/hero-banners";
 import type { StoreRow } from "@workspace/lib/stores/server";
 import type { EditorInitial } from "@workspace/store-editor/editor.client";
-import { findIndustry, templatesForIndustry } from "@workspace/store-editor/lib/industries.lib";
 import { designSystemSchema, preferTemplatePresets, sectionInstanceSchema, type SiteLocale } from "@workspace/store-sections";
 import { getLibraryEntry, libraryCards } from "@workspace/store-sections/liquid-library";
 import { withStoreHeroBanners } from "@workspace/store-sections/render";
 import { storeFontVariables } from "@/app/[locale]/(main)/stores/[storeId]/website/_components/store-fonts";
-import { toTemplateCardViews } from "@/app/[locale]/(main)/stores/[storeId]/website/templates/templates.lib";
-import { loadCachedTemplateCards, loadCachedTemplateConfig } from "@/lib/store-templates.data";
+import { loadCachedTemplateConfig } from "@/lib/store-templates.data";
 import { DRAG_DROP_AI_AVAILABLE } from "../editor-entry.lib";
 import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { loadEditorSnapshot } from "./editor.data";
@@ -58,11 +56,12 @@ export type EditorInitialLoad = {
  * store has no site to edit. Never cached (drafts).
  */
 export async function loadEditorInitial(store: StoreRow): Promise<EditorInitialLoad | null> {
-  const [editor, status, catalog, gallery, presets, customDomain, previewProduct, codeSections, editorAgent, codeBlocks, liquidLibrarySwitch] = await Promise.all([
+  const [editor, status, catalog, templateKeys, presets, customDomain, previewProduct, codeSections, editorAgent, codeBlocks, liquidLibrarySwitch] = await Promise.all([
     getStoreForEditor(store.sellerId, store.id),
     getStoreSiteStatus(store.sellerId, store.id),
     loadEditorSnapshot(store.sellerId, store.id),
-    listStoreTemplates(store.sellerId, store.id, undefined, loadCachedTemplateCards),
+    // Add › Sections lists the designs of the store's template first in each category.
+    getStoreTemplateLibraryKeys(store.sellerId, store.id, store.templateKey ?? "", undefined, loadCachedTemplateConfig).catch(() => []),
     loadLibraryPresets(),
     findActiveCustomDomainForSubdomain(store.subdomain),
     // The product page canvas's product: the newest the store shows (uncached, store-checked).
@@ -80,15 +79,6 @@ export async function loadEditorInitial(store: StoreRow): Promise<EditorInitialL
   // The store's live address: its active custom domain, else its subdomain.
   const liveUrl = storeUrl(store.subdomain, customDomain);
   if (!editor) return null;
-  // Add › Sections lists the designs of the store's template first in each category.
-  const templateKeys = await getStoreTemplateLibraryKeys(store.sellerId, store.id, gallery?.currentKey ?? "", undefined, loadCachedTemplateConfig).catch(() => []);
-  // Add › Templates lists the store's industry only (owner request 2026-10-29).
-  const storeCategory = { en: store.storeCategory, ar: store.storeCategoryAr };
-  const industry = findIndustry(storeCategory);
-  // No "current" template until the seller picks one (the new-store Classic drafts are a placeholder).
-  const templatesCurrentKey = gallery?.templateChosen ? gallery.currentKey : "";
-  // The last added or updated first (owner, 2026-12-08: always sort the themes by most updated).
-  const templateItems = toTemplateCardViews(gallery?.templates ?? []);
 
   const header = sectionInstanceSchema.safeParse(editor.store.sharedHeader);
   const footer = sectionInstanceSchema.safeParse(editor.store.sharedFooter);
@@ -140,7 +130,6 @@ export async function loadEditorInitial(store: StoreRow): Promise<EditorInitialL
     isLive: Boolean(status?.isLive),
     hasUnpublishedChanges: status?.hasUnpublishedChanges ?? true,
     previewEnabled: storePreviewSecret() !== null,
-    templates: { currentKey: templatesCurrentKey, items: templatesForIndustry(templateItems, industry?.id, templatesCurrentKey) },
     fontClassName: storeFontVariables,
     category: { en: store.storeCategory ?? null, ar: store.storeCategoryAr ?? null },
     presets: presets && preferTemplatePresets(presets, templateKeys),

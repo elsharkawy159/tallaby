@@ -25,6 +25,11 @@ export function addTabs(capabilities: EditorCapabilities): readonly AddTab[] {
   return capabilities.templates ? ["elements", "sections", "templates"] : ["elements", "sections"];
 }
 
+/** The Add tab a new page opens on: its page designs, or Sections where the host has no Themes tab. */
+export function newPageAddTab(capabilities: EditorCapabilities): AddTab {
+  return capabilities.templates ? "templates" : "sections";
+}
+
 /**
  * Version history (F-147f): the host's published versions, or null when it has
  * none to offer. Only a whole site has versions (not a template or a section),

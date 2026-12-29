@@ -22,6 +22,7 @@ import { hasDeviceOverrides, readOwnStyle, type StyleTarget } from "../lib/edito
 import { nodeLabel, renameNode, sameRef, withTree } from "../lib/editor-selection.lib";
 import { topBarRowIds } from "../lib/top-bar.lib";
 import type { EditorStore, SectionRef, Selection } from "../state/editor.store";
+import { PanelScroll } from "../shell/panel-scroll";
 
 const pick = (value: { ar: string; en: string }, locale: string) => (locale === "en" ? value.en : value.ar) || value.ar;
 
@@ -145,7 +146,7 @@ export function LayersPanel({
   };
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto p-2.5">
+    <PanelScroll className="p-2.5">
       <div role="tree" aria-label={t("title")} className="space-y-0.5">
         <div className="relative">
           {header && keepsChrome && <AboveHeaderDropRow label={tTopBar("dropZone")} />}
@@ -235,7 +236,7 @@ export function LayersPanel({
         {chromeRow("footer", footer)}
       </div>
       {page.content.sections.length === 0 && <p className="px-2 py-6 text-center text-sm text-muted-foreground">{t("empty")}</p>}
-    </div>
+    </PanelScroll>
   );
 }
 

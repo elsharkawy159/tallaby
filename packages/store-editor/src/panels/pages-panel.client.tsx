@@ -23,6 +23,7 @@ import { cn } from "@workspace/ui/lib/utils";
 import { useEditorAdapter } from "../adapter.client";
 import { PasteNewPage } from "../blocks/code-blocks-entries.client";
 import { BUILT_IN_PAGE_NAMES, missingBuiltInPages, pagesPanelOrder } from "../lib/editor-pages.lib";
+import { newPageAddTab } from "../shell/capabilities.lib";
 import type { EditorPage, EditorStore } from "../state/editor.store";
 
 export const nameOf = (value: { ar?: string; en?: string }, locale: string) => (locale === "en" ? value.en || value.ar : value.ar || value.en) || "";
@@ -51,11 +52,8 @@ export function PagesPanel({ store, uiLocale }: { store: EditorStore; uiLocale: 
     // The list as it is now: pages edited or saved during the request keep their text and version.
     state.setPages([...store.getState().pages, { id: result.data.id, slug: result.data.slug, isHome: false, name: pageName, seo: {}, showInNav: true, content: { sections: [] }, version: 1 }]);
     state.setActivePage(result.data.id);
-    // A new page starts by choosing a design: Add › Templates, filtered to this page.
-    if (capabilities.templates) {
-      state.setAddTab("templates");
-      state.setRail("add");
-    }
+    state.setAddTab(newPageAddTab(capabilities));
+    state.setRail("add");
     return true;
   };
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronDown, Clock, Flame, Search } from "lucide-react";
 import { useDraggable } from "@dnd-kit/core";
@@ -25,7 +25,6 @@ import type { PreviewCatalog } from "../../preview/site-preview.client";
 import { ELEMENT_ICONS, PRESET_ICONS } from "../../lib/editor-icons.lib";
 import { matchesSearch, mostUsedItems, recentItems, recordUse, type PaletteKey } from "../../lib/editor-palette.lib";
 import type { EditorStore } from "../../state/editor.store";
-import { PageTemplatesTab } from "./page-templates.client";
 import { PalettePreview, elementPreview, presetPreview } from "./element-previews.client";
 import { SectionLibrary } from "./section-library.client";
 import type { TemplatePreviewHost } from "./template-preview-dialog.client";
@@ -34,6 +33,9 @@ import { addTabs } from "../../shell/capabilities.lib";
 import { CodeSectionEntry, codeSectionMatches } from "./code-section-entry.client";
 import { PasteCodeEntry } from "../../blocks/code-blocks-entries.client";
 import { offeredElementGroups, offeredPaletteTypes, offersProductParts } from "../../lib/editor-pages.lib";
+
+/** Only hosts with themes (Admin) load it. */
+const PageTemplatesTab = lazy(() => import("./page-templates.client").then((module) => ({ default: module.PageTemplatesTab })));
 
 const pick = (value: { ar: string; en: string }, locale: string) => (locale === "en" ? value.en : value.ar) || value.ar;
 
@@ -59,7 +61,8 @@ export function AddPanel({
   commands: EditorCommands;
   uiLocale: string;
   preview: SectionPreviewHost;
-  templates: { currentKey: string; items: TemplateCardView[] };
+  /** Only where the host has a Themes tab (`capabilities.templates`). */
+  templates?: { currentKey: string; items: TemplateCardView[] };
   templateHost: TemplatePreviewHost;
 }) {
   const t = useTranslations("storeEditor.add");
@@ -91,8 +94,10 @@ export function AddPanel({
       {tab !== "templates" && <PasteCodeEntry />}
       {tab === "elements" && <ElementsTab commands={commands} uiLocale={uiLocale} productParts={productParts} />}
       {tab === "sections" && (sectionsTab ?? <SectionLibrary store={store} commands={commands} uiLocale={uiLocale} preview={preview} />)}
-      {tab === "templates" && capabilities.templates && (
-        <PageTemplatesTab store={store} commands={commands} uiLocale={uiLocale} templates={templates.items} currentKey={templates.currentKey} host={templateHost} />
+      {tab === "templates" && capabilities.templates && templates && (
+        <Suspense fallback={null}>
+          <PageTemplatesTab store={store} commands={commands} uiLocale={uiLocale} templates={templates.items} currentKey={templates.currentKey} host={templateHost} />
+        </Suspense>
       )}
     </div>
   );

@@ -2,11 +2,11 @@
 
 import { Eye, ImageIcon, Megaphone, MessageCircleQuestion, Palette, Sparkles, Star, Trash2, Type, Wand2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent, type RefObject } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useStore } from "zustand";
 import { AiChat, AiChatEscalateButton } from "@workspace/store-editor/ai-chat";
 import type { EditorAssistantApi } from "@workspace/store-editor/editor.client";
-import { Link } from "@/i18n/navigation";
+import { getPathname, Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { sellerPhotoHost } from "../ai-photos.client";
 import { canRetryError, pastedFiles, type EditWithAiChat } from "./edit-with-ai-chat.lib";
@@ -42,6 +42,7 @@ export function EditWithAiPanel({
   /** The translate card's button (the editor's AI translation). */
   onTranslateSite?: () => Promise<TranslateOutcome>;
 }) {
+  const locale = useLocale();
   const t = useTranslations("editWithAi");
   const tAgent = useTranslations("storeEditor.agent");
   const { attachments, waitingUploads } = useStore(chat.composer);
@@ -143,7 +144,7 @@ export function EditWithAiPanel({
       <div className="mx-auto flex min-h-0 w-full max-w-[720px] flex-1 flex-col">
         <AiChat
           store={chat.chat}
-          creditsHref={CREDITS_HREF}
+          creditsHref={getPathname({ href: CREDITS_HREF, locale })}
           readOnly={readOnly}
           placeholder={api.mention ? tAgent("placeholderMention", { name: api.mention.label }) : t("composer.placeholder")}
           emptyState={<EmptyIntro api={api} onPick={pick} />}

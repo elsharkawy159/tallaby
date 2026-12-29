@@ -25,6 +25,7 @@ import { sectionScrollTargets } from "../lib/editor-motion.lib";
 import { isProductPage } from "@workspace/store-sections";
 import { nameOf } from "../panels/pages-panel.client";
 import { useEditorAdapter } from "../adapter.client";
+import { PanelScroll } from "../shell/panel-scroll";
 import { CodeNodeInspector, LiquidSectionInspector } from "../code/code-inspector.client";
 import { codeSectionNode } from "@workspace/store-sections/agent";
 import { isSectionOnly } from "../lib/section-only.lib";
@@ -236,7 +237,7 @@ export function EditorSidebar({
       )}
 
       <LinkPagesProvider pages={pages}>
-        <div className="min-h-0 flex-1 overflow-y-auto p-3.5">
+        <PanelScroll className="p-3.5">
           {olderSection && (
             <p role="note" className="mb-3 rounded-xl bg-(--s-tint) p-2.5 text-xs text-(--s-muted)">
               {t("olderSection")}
@@ -374,7 +375,7 @@ export function EditorSidebar({
               shell={shell}
             />
           )}
-        </div>
+        </PanelScroll>
       </LinkPagesProvider>
       <AgentDock store={store} uiLocale={uiLocale} storeId={storeId} readOnly={readOnly} />
     </div>

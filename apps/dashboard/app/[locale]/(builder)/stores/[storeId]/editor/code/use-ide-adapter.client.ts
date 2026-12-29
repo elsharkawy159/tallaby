@@ -1,11 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
-import { useLocale } from "next-intl";
 import { streamAiTurn } from "@workspace/store-editor/ai-chat";
 import type { IdeAdapter, IdeAiExtra, IdeAiView } from "@workspace/store-editor/ide/ide-adapter.types";
 import { resolveEditorLinks } from "@workspace/store-editor/lib/editor-links.lib";
-import { getPathname } from "@/i18n/navigation";
 import { useSellerEditorAdapter } from "../seller-adapter.client";
 import { addSection, exportTheme, hideSection, importTheme, loadFiles, moveSection, previewCard, removeSection, replacePart, restorePart, saveFile, savePage, saveValues, undoImport } from "./server/code-editor.server";
 
@@ -18,12 +16,8 @@ import { addSection, exportTheme, hideSection, importTheme, loadFiles, moveSecti
  * it again) the Code Editor gets its AI panel over the same-origin stream route.
  */
 export function useIdeAdapter(storeId: string, { ai = false }: { ai?: boolean } = {}) {
-  const locale = useLocale();
   const seller = useSellerEditorAdapter(storeId, undefined, true, false, false, true);
-  const links = useMemo(
-    () => resolveEditorLinks(storeId, { ...seller.links, back: getPathname({ href: `/stores/${encodeURIComponent(storeId)}/website`, locale }) }),
-    [storeId, seller.links, locale],
-  );
+  const links = useMemo(() => resolveEditorLinks(storeId, seller.links), [storeId, seller.links]);
   const adapter = useMemo<IdeAdapter>(
     () => ({
       load: () => loadFiles(storeId),

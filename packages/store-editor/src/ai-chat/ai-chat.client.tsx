@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ArrowDown } from "lucide-react";
 import { useStore } from "zustand";
 import { cn } from "@workspace/ui/lib/utils";
+import { PanelScroll } from "../shell/panel-scroll";
 import { AiChatComposer } from "./ai-chat-composer.client";
 import { AiChatMessageView } from "./ai-chat-message.client";
 import { activeAiSuggestions } from "./ai-chat.store";
@@ -128,7 +129,7 @@ export function AiChat<TView>({
       }}
     >
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <div ref={list} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3">
+        <PanelScroll ref={list} onScroll={onScroll} className="overscroll-contain px-3 py-3">
           {messages.length === 0 ? (
             (emptyState ?? <AiChatEmpty suggestions={suggestions ?? []} onPick={pick} disabled={readOnly} />)
           ) : (
@@ -150,7 +151,7 @@ export function AiChat<TView>({
             </ol>
           )}
           {followUps.length > 0 && !readOnly && <SuggestionChips items={followUps} onPick={(text) => send(text)} className="mt-3" />}
-        </div>
+        </PanelScroll>
         {away && messages.length > 0 && (
           <button
             type="button"

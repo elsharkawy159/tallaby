@@ -44,6 +44,7 @@ import {
 } from "../lib/design.lib";
 import type { EditorStore } from "../state/editor.store";
 import { useEditorLinks } from "../adapter.client";
+import { PanelScroll } from "../shell/panel-scroll";
 
 const CLASSIC = { primary: "#145163", secondary: "#f2f5f4", accent: "#fdad28", background: "#ffffff", foreground: "#10242b" };
 const EMPTY: DesignSystem = { colors: {}, typography: {}, spacing: {} };
@@ -105,7 +106,7 @@ export function BrandPanel({ store, storeId, readOnly }: { store: EditorStore; s
         </Button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <PanelScroll>
         <Accordion type="multiple" defaultValue={["themes", "colors"]} className="w-full px-3 pb-4">
           <AccordionItem value="themes">
             <AccordionTrigger className={TRIGGER}>{t("themes")}</AccordionTrigger>
@@ -353,7 +354,7 @@ export function BrandPanel({ store, storeId, readOnly }: { store: EditorStore; s
             </AccordionItem>
           )}
         </Accordion>
-      </div>
+      </PanelScroll>
 
       <p className="shrink-0 border-t px-3 py-2.5 text-[11px] text-muted-foreground">{t("draftNote")}</p>
 

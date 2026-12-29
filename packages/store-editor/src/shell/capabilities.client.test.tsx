@@ -5,7 +5,7 @@ import { EditorAdapterProvider } from "../adapter.client";
 import type { EditorAdapter, EditorCapabilities } from "../adapter.types";
 import en from "../messages/en.json";
 import { createEditorStore } from "../state/editor.store";
-import { addTabs, mediaTabs, railEnabled } from "./capabilities.lib";
+import { addTabs, mediaTabs, railEnabled, newPageAddTab } from "./capabilities.lib";
 import { EditorRail } from "./editor-rail.client";
 
 const ALL: EditorCapabilities = {
@@ -85,5 +85,10 @@ describe("Add panel tabs", () => {
   it("shows Templates only when the host has templates", () => {
     expect(addTabs(ALL)).toEqual(["elements", "sections", "templates"]);
     expect(addTabs(SECTION_EDITING)).toEqual(["elements", "sections"]);
+  });
+
+  it("opens a new page on its designs, or on Sections without a Themes tab", () => {
+    expect(newPageAddTab(ALL)).toBe("templates");
+    expect(newPageAddTab({ ...ALL, templates: false })).toBe("sections");
   });
 });

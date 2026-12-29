@@ -102,8 +102,8 @@ export type EditorInitial = {
   hasUnpublishedChanges: boolean;
   /** STORE_PREVIEW_SECRET is configured (P4-08). */
   previewEnabled: boolean;
-  /** Add › Templates: the gallery and this store's current template. */
-  templates: { currentKey: string; items: TemplateCardView[] };
+  /** Add › Themes: the gallery and this store's current template. Left out where the host has no Themes tab. */
+  templates?: { currentKey: string; items: TemplateCardView[] };
   /** Class names defining the store font variables (website/_components/store-fonts.ts). */
   fontClassName: string;
   /** Store category from Store settings › General (Explore tab searches). */

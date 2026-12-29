@@ -2,14 +2,13 @@
 
 import { useMemo } from "react";
 import { useLocale } from "next-intl";
-import { getPathname, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { askForAiPoints } from "@/lib/billing/ai-points.lib";
 import { TOP_UP_TO_GO_ONLINE_HREF } from "@/lib/billing/top-up-to-go-online.lib";
 import type { EditorAdapter, EditorAgentTurnExtra, EditorAgentTurnView, EditorCapabilities } from "@workspace/store-editor";
 import { streamAiTurn } from "@workspace/store-editor/ai-chat";
 import { sellerMediaAdapter } from "@/components/media/media-adapter.client";
 import { createFormFromTemplate } from "@/app/[locale]/(main)/stores/[storeId]/website/forms/forms.server";
-import { applyTemplate, templatePreview, undoTemplate } from "@/app/[locale]/(main)/stores/[storeId]/website/templates/templates.server";
 import {
   createPage,
   deletePage,
@@ -40,12 +39,13 @@ import { sellerPhotoHost } from "./ai-photos.client";
 import { translateSiteWithAi } from "./server/ai-translate.server";
 import { requestWelcomeGiftCheck } from "@/components/layout/welcome-gift.lib";
 import { usePublishNeedsProductToast } from "@/lib/stores/publish-needs-product.client";
-import { aiEditorHref, blocksEditorHref, codeEditorHref, DRAG_DROP_AI_AVAILABLE, manualEditorHref, UI_BLOCKS_AVAILABLE } from "./editor-entry.lib";
+import { DRAG_DROP_AI_AVAILABLE } from "./editor-entry.lib";
+import { sellerEditorLinks } from "./seller-editor-links.lib";
 
-/** The seller's editor has everything. */
+/** The seller's editor has everything but the Themes tab: sellers pick a theme on Store design › Themes (owner, 2026-12-29, F-190). */
 const SELLER_CAPABILITIES: EditorCapabilities = {
   pages: true,
-  templates: true,
+  templates: false,
   forms: true,
   explore: true,
   mediaLibrary: true,
@@ -91,13 +91,7 @@ export function useSellerEditorAdapter(
   return useMemo<EditorAdapter>(
     () => ({
       capabilities: merged,
-      links: {
-        aiEditor: aiEditor ? getPathname({ href: aiEditorHref(storeId), locale }) : null,
-        manualEditor: aiEditor || codeBlocks ? getPathname({ href: manualEditorHref(storeId), locale }) : null,
-        // UI Blocks is hidden for now (owner, 2026-12-15, F-146g).
-        blocksEditor: codeBlocks && UI_BLOCKS_AVAILABLE ? getPathname({ href: blocksEditorHref(storeId), locale }) : null,
-        codeEditor: codeBlocks ? getPathname({ href: codeEditorHref(storeId), locale }) : null,
-      },
+      links: sellerEditorLinks(storeId, locale, { aiEditor, codeBlocks }),
       saveDraft: (pageId, content, clientVersion) => saveDraft(storeId, pageId, content, clientVersion),
       saveDesignSystem: (designSystem, clientVersion) => saveDesignSystem(storeId, designSystem, clientVersion),
       saveChrome: (part, instance, clientVersion) => saveChrome(storeId, part, instance, clientVersion),
@@ -145,11 +139,6 @@ export function useSellerEditorAdapter(
       unpublish: () => unpublish(storeId),
       siteStatus: () => siteStatus(storeId),
       previewLink: () => previewLink(storeId),
-      templates: {
-        apply: (key, editionId) => applyTemplate(storeId, key, editionId),
-        preview: (key, editionId) => templatePreview(storeId, key, editionId),
-        undo: () => undoTemplate(storeId),
-      },
       forms: {
         list: () => listForms(storeId),
         createFromTemplate: (templateId) => createFormFromTemplate(storeId, templateId),
