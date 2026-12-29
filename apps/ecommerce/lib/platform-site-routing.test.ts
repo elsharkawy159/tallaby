@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import { NextRequest, NextResponse } from "next/server";
+import { WHOLE_PAGE_AGENT } from "./storefront-routing";
 import { accountOwnRoute, isPlatformSitePath, noStoreResponse, platformSiteOf, strayPlatformResponse } from "./platform-site-routing";
+
+/** Every store here sells "bag" and "rose" only. */
+const storeProductAt = vi.hoisted(() => vi.fn(async (key: string) => (/\/(?:bag|rose)$/.test(key) ? true : null)));
 
 // The proxy's database lookups and Supabase session refresh are not what these tests cover.
 vi.mock("@/lib/custom-domain-lookup", () => ({
@@ -14,6 +19,7 @@ vi.mock("@/lib/custom-domain-lookup", () => ({
         ? { subdomain: "ward", customDomain: "www.ward-eg.com", defaultLocale: "ar", locales: ["ar", "en"] }
         : null,
   ),
+  storeProductAt,
 }));
 vi.mock("@/supabase/middleware", () => ({
   updateSession: vi.fn(async (_request: NextRequest, response: NextResponse) => response),
@@ -143,6 +149,52 @@ describe("tallaby.com addresses with no site here", () => {
   it("is what the proxy does", async () => {
     expect(await shape("shop.tallaby.com", "/pricing")).toMatchObject({ status: 307, location: `${MARKETING}/`, rewrite: null });
     expect((await shape("tallaby.com", "/storefront/x")).rewrite).toBeNull();
+  });
+});
+
+describe("a store product that doesn't exist (F-185e)", () => {
+  const BROWSER = "Mozilla/5.0 Chrome/140";
+  /** The user agent the page is given: the marker makes Next.js send the page whole, with its own status. */
+  const agentFor = async (host: string, path: string, headers: Record<string, string> = {}, method = "GET") => {
+    const request = new NextRequest(new URL(`http://${host}${path}`), { method, headers: { host, "user-agent": BROWSER, ...headers } });
+    const response = await proxy(request);
+    expect(response.headers.get("x-middleware-rewrite")).toContain("/storefront/");
+    return response.headers.get("x-middleware-request-user-agent");
+  };
+
+  beforeEach(() => {
+    storeProductAt.mockClear();
+  });
+
+  it("sends the page whole, on a subdomain and a seller's own domain, in either language", async () => {
+    for (const [host, path, key] of [
+      ["sara.tallaby.com", "/products/gone", "sara/ar/gone"],
+      ["sara.tallaby.com", "/products/gone/?utm_source=fb", "sara/ar/gone"],
+      ["faster-eg.com", "/en/products/gone", "faster/en/gone"],
+      ["sara.tallaby.com", "/products/%D9%85%D8%B5", "sara/ar/%D9%85%D8%B5"],
+      ["sara.tallaby.com", "/products/%E0%A4%A", "sara/ar/%E0%A4%A"],
+    ] as const) {
+      expect(await agentFor(host, path), `${host}${path}`).toBe(`${BROWSER} ${WHOLE_PAGE_AGENT}`);
+      expect(storeProductAt).toHaveBeenLastCalledWith(key);
+    }
+    expect(await agentFor("sara.tallaby.com", "/products/gone", {}, "HEAD")).toContain(WHOLE_PAGE_AGENT);
+  });
+
+  it("leaves a real product as it was", async () => {
+    expect(await agentFor("faster-eg.com", "/products/bag")).toBe(BROWSER);
+  });
+
+  it("looks nothing up for other pages, moves inside the store and posts", async () => {
+    expect(await agentFor("sara.tallaby.com", "/")).toBe(BROWSER);
+    expect(await agentFor("sara.tallaby.com", "/products?q=gone")).toBe(BROWSER);
+    expect(await agentFor("sara.tallaby.com", "/products/gone", { "sec-fetch-dest": "empty" })).toBe(BROWSER);
+    expect(await agentFor("sara.tallaby.com", "/products/gone", {}, "POST")).toBe(BROWSER);
+    expect(storeProductAt).not.toHaveBeenCalled();
+  });
+
+  it("the marker is one next.config.mjs sends whole", () => {
+    const config = readFileSync(new URL("../next.config.mjs", import.meta.url), "utf8");
+    expect(/htmlLimitedBots:\s*\/(.+)\/i,/.exec(config)?.[1]?.split("|")).toContain(WHOLE_PAGE_AGENT);
   });
 });
 

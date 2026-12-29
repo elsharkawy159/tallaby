@@ -49,9 +49,10 @@ const nextConfig = {
   // plus TelegramBot, Facebot, meta-externalagent, Pinterest, Viber, Snapchat, Embedly, Iframely, Mastodon,
   // and Googlebot: these bots get the whole page before the first byte, so an unknown store or page
   // still answers a real 404 and a moved product a real 307. With Cache Components a streamed page
-  // starts with 200 (docs: file-conventions/loading.md "Status codes"); visitors get that.
+  // starts with 200 (docs: file-conventions/loading.md "Status codes"); visitors get that, except
+  // for a missing store product, which proxy.ts marks "tallaby-whole-page" (WHOLE_PAGE_AGENT).
   htmlLimitedBots:
-    /Googlebot|[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight|TelegramBot|Facebot|meta-externalagent|Pinterest|Viber|Snapchat|Embedly|Iframely|Mastodon/i,
+    /tallaby-whole-page|Googlebot|[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight|TelegramBot|Facebot|meta-externalagent|Pinterest|Viber|Snapchat|Embedly|Iframely|Mastodon/i,
   // Baseline headers for every host. No X-Frame-Options / frame-ancestors:
   // the dashboard editor and site preview embed storefronts in iframes.
   async headers() {

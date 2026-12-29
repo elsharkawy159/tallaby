@@ -13,6 +13,7 @@ const recorded = vi.hoisted(() => ({
   unstable: [] as { keyParts: string[]; tags: string[] }[],
   switchOn: false,
   switchReads: 0,
+  failNext: false,
 }));
 
 vi.mock("@workspace/cache", async (original) => {
@@ -23,6 +24,7 @@ vi.mock("@workspace/cache", async (original) => {
       (cfg: { name: string; tags: (...args: unknown[]) => readonly string[] }) =>
       async (...args: unknown[]) => {
         recorded.queries.push({ name: cfg.name, args, tags: [...cfg.tags(...args)] });
+        if (recorded.failNext) throw new Error("db down");
         return { success: true, data: [], totalCount: 0 };
       },
   };
@@ -56,6 +58,7 @@ beforeEach(() => {
   recorded.unstable.length = 0;
   recorded.switchOn = false;
   recorded.switchReads = 0;
+  recorded.failNext = false;
 });
 
 describe("getProducts on a store host", { timeout: 30_000 }, () => {
@@ -99,6 +102,12 @@ describe("getProductBySlug", () => {
     // Arabic and English never read the store default: its key part is empty.
     expect(query.args).toEqual([SELLER, STORE_A, "lamp", "ar", true, ""]);
     expect(query.tags).toEqual([productTags.seller(SELLER), productTags.store(SELLER, STORE_A), storeTags.catalog(SELLER, STORE_A)]);
+  });
+
+  it("a failed read is never \"not found\", which the product page answers with a 404 (F-185e)", async () => {
+    const { getProductBySlug } = await import("@/actions/products");
+    recorded.failNext = true;
+    expect(await getProductBySlug(SELLER, STORE_A, "lamp", "ar")).toEqual({ success: false, error: "Failed to fetch product" });
   });
 
   it("a store language (F-144a) has the store default in its key", async () => {

@@ -21,12 +21,15 @@ import {
   routeStoreCrawlFile,
   routeStorefrontRequest,
   storeLocalesOf,
+  storeProductOf,
+  type StoreLocales,
 } from "@/lib/storefront-routing";
 import { isInternalSouqPath, routeSouqRequest } from "@/lib/souq-routing";
 import {
   readyStoreLanguages,
   storeHostForCustomDomain,
   storeHostForSubdomain,
+  storeProductAt,
   type StoreHostInfo,
 } from "@/lib/custom-domain-lookup";
 import { isStoresIndexRequest, STORES_INDEX_ROUTE } from "@/lib/sitemap/stores-index.lib";
@@ -43,6 +46,19 @@ const handleI18nRouting = createMiddleware(routing);
  */
 async function storeLocalesForHost(storeHost: StoreHostInfo | null) {
   return storeLocalesOf(storeHost, hasExtraStoreLanguage(storeHost) ? await readyStoreLanguages() : undefined);
+}
+
+/**
+ * The storefront response for one store. A page load of a product the store
+ * doesn't have (deleted, hidden, a wrong link) is sent whole, so everyone gets
+ * a real 404 and not only search engines (F-185e; owner, 2026-12-29). Moving
+ * between pages inside the store (`fetch`) shows no status, so it isn't looked up.
+ */
+async function routeStorePage(request: NextRequest, subdomain: string, locales: StoreLocales): Promise<NextResponse | null> {
+  const pageLoad = (request.method === "GET" || request.method === "HEAD") && request.headers.get("sec-fetch-dest") !== "empty";
+  const product = pageLoad ? storeProductOf(request.nextUrl.pathname, locales) : null;
+  const wholePage = product !== null && !(await storeProductAt(`${subdomain}/${product.locale}/${product.slug}`));
+  return routeStorefrontRequest(request, subdomain, locales, { wholePage });
 }
 
 /**
@@ -178,7 +194,7 @@ async function routeRequest(request: NextRequest) {
     // The store's own robots.txt / sitemap.xml (P5-04); no session needed.
     const crawlFile = routeStoreCrawlFile(request, storeSubdomain);
     if (crawlFile) return crawlFile;
-    const storefront = routeStorefrontRequest(request, storeSubdomain, await storeLocalesForHost(storeHost));
+    const storefront = await routeStorePage(request, storeSubdomain, await storeLocalesForHost(storeHost));
     if (storefront) return markStorePreview(request, await updateSession(request, storefront));
   } else if (!isPlatformHost(host)) {
     // A seller's own domain (faster-eg.com). Vercel only routes domains we
@@ -194,7 +210,7 @@ async function routeRequest(request: NextRequest) {
     const subdomain = storeHost.subdomain;
     const crawlFile = routeStoreCrawlFile(request, subdomain);
     if (crawlFile) return crawlFile;
-    const storefront = routeStorefrontRequest(request, subdomain, await storeLocalesForHost(storeHost));
+    const storefront = await routeStorePage(request, subdomain, await storeLocalesForHost(storeHost));
     if (storefront) return markStorePreview(request, await updateSession(request, storefront));
   } else if (isInternalStorefrontPath(request.nextUrl.pathname) || isInternalSouqPath(request.nextUrl.pathname)) {
     // Storefront pages only exist on their own subdomain, where the cart is

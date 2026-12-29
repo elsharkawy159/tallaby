@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { parseProductPageOptions } from "@workspace/lib/products/page-options";
 import { cacheProfiles, createCachedQuery, productTags, storeTags } from "@workspace/cache";
-import { redirect } from "next/navigation";
-import { storeLocalePath, storeUrl } from "@workspace/lib/storefront";
+import { notFound } from "next/navigation";
+import { storeUrl } from "@workspace/lib/storefront";
 import { getTranslations } from "next-intl/server";
 import { ChevronLeft } from "lucide-react";
 import { productPageOf } from "@workspace/store-sections/config";
@@ -93,8 +93,10 @@ async function loadStoreProductPaths(
  * host), as slugs repeat across sellers, and `getProductBySlug` returns only a
  * product the store shows (`productInStore`, scope `shown`: its picks in
  * selected catalog mode (D24), its own products after the catalog split). A slug
- * the store doesn't show (an old link, another seller's or store's product)
- * sends the shopper to the store's home, never to tallaby.com (owner, 2026-11-03).
+ * the store doesn't show (an old link, another seller's or store's product) is
+ * the store's own 404 (owner, 2026-12-29; F-185e), with a real 404 status for
+ * everyone (proxy.ts). A failed read is an error, never a 404: Google drops a
+ * product that answers 404.
  */
 async function resolveStoreProduct(locale: string, subdomain: string, slug: string) {
   const store = await resolveStorefront(subdomain);
@@ -102,9 +104,8 @@ async function resolveStoreProduct(locale: string, subdomain: string, slug: stri
   const result = await getProductBySlug(store.id, store.storeId, slug, locale, store.defaultLocale);
   const product = result.success ? (result.data as Product | undefined) : undefined;
 
-  // The store's home in this language ("/" in its default language).
-  if (!product) redirect(storeLocalePath(locale, "/", store.defaultLocale));
-  if (product.sellerId !== store.id) redirect(storeLocalePath(locale, "/", store.defaultLocale));
+  if (!result.success && result.error !== "Product not found") throw new Error(`Store product read failed: ${result.error}`);
+  if (!product || product.sellerId !== store.id) notFound();
   return { store, product };
 }
 

@@ -11,6 +11,7 @@ import {
   findStoreHostBySubdomain,
   type StoreHostInfo,
 } from "@workspace/lib/storefront/server";
+import { storeShowsProduct } from "./store-product-exists.server";
 
 const HIT_TTL_MS = 60_000;
 const MISS_TTL_MS = 30_000;
@@ -75,6 +76,17 @@ export const storeHostForSubdomain = memo(findStoreHostBySubdomain);
 
 /** `faster-eg.com` → its store ("faster" and its languages), for an active custom domain of an approved store. */
 export const storeHostForCustomDomain = memo(findStoreHostByCustomDomain);
+
+/**
+ * Whether the store shows a product at this address, keyed
+ * `{subdomain}/{locale}/{slug}` (lib/store-product-exists.server.ts). Only a
+ * hint for how the page is sent: the page itself decides what it shows, so a
+ * stale or failed answer never hides a product.
+ */
+export const storeProductAt = memo(async (key: string) => {
+  const [subdomain = "", locale = "", slug = ""] = key.split("/");
+  return (await storeShowsProduct(subdomain, locale, slug)) || null;
+});
 
 const READY_TTL_MS = 60_000;
 let readyLanguages: { value: ReadonlySet<string>; expires: number } | null = null;

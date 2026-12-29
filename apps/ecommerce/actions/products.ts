@@ -63,7 +63,12 @@ export async function getProductBySlug(
   const catalogSplit = await isSwitchOn("stores_catalog_split")
   // Arabic and English never read the store default: their key part stays empty.
   const chainDefault = locale === "ar" || locale === "en" ? "" : (storeDefault ?? "")
-  const result = await loadProductBySlug(sellerId, storeId, slug, locale, catalogSplit, chainDefault)
+  let result: Awaited<ReturnType<typeof loadProductBySlug>>
+  try {
+    result = await loadProductBySlug(sellerId, storeId, slug, locale, catalogSplit, chainDefault)
+  } catch {
+    return { success: false as const, error: "Failed to fetch product" }
+  }
   // Bundles (0188, F-07f): live stock and the "What's in the bundle" items, after the cached read.
   if (!result.success || !result.data) return result
   return { ...result, data: await withProductPageBundles(storeId, result.data, locale) }
@@ -102,7 +107,7 @@ const loadProductBySlug = createCachedQuery({
             eq(products.id, productId),
             eq(products.sellerId, sellerId),
             eq(products.status, "active"),
-            // A slug of a product this store doesn't show opens nothing (the page sends the shopper home).
+            // A slug of a product this store doesn't show opens nothing (the page answers 404).
             shown,
           ),
           with: {
@@ -240,7 +245,8 @@ const loadProductBySlug = createCachedQuery({
         }
       } catch (error) {
         console.error("Error fetching product:", error)
-        return { success: false, error: "Failed to fetch product" }
+        // Thrown, so a database failure is never cached as an answer (getProductBySlug catches it).
+        throw error
       }
   },
 });

@@ -1,5 +1,5 @@
 {
- "version": "414592bf8aad2c44fbe1899675e67d2d56161ec1254d6d0ac2772e78b3f3fa16",
+ "version": "237da9de2c26044dff22327a2805a99695c7e7aea44861b274d168fd09893611",
  "pages": {
   "ar": [
    {
@@ -583,7 +583,7 @@
       "text": "الخطوة التالية"
      }
     ],
-    "body": "عندما تحذف منتجًا من متجرك على طلبي، يبقى 30 يومًا في سلة المحذوفات ويمكنك استرجاعه كما كان. بعدها يُحذف نهائيًا.\n\n## احذف منتجًا\n\nفي صفحة **المنتجات** افتح إجراءات المنتج واختر **حذف**. يختفي من متجرك فورًا. وإذا أردت إخفاءه فقط، فحوّله إلى مسودة بدل حذفه.\n\n## استرجعه\n\n1. افتح **إعدادات المتجر › سلة المحذوفات**.\n2. اضغط **استرجاع** بجانب المنتج، أو حدد عدة منتجات واسترجعها معًا.\n\nترى بجانب كل منتج كم يومًا تبقى له.\n\n## احذفه نهائيًا\n\nاضغط **حذف نهائي** وأكّد. لا يمكن التراجع. الطلبات السابقة تحتفظ ببيانات المنتج.\n\n## الخطوة التالية\n\n- [إضافة منتج](/products/add-products)\n- [تعديل منتجات كثيرة معًا](/products/edit-many-products)"
+    "body": "عندما تحذف منتجًا من متجرك على طلبي، يبقى 30 يومًا في سلة المحذوفات ويمكنك استرجاعه كما كان. بعدها يُحذف نهائيًا.\n\n## احذف منتجًا\n\nفي صفحة **المنتجات** افتح إجراءات المنتج واختر **حذف**. يختفي من متجرك فورًا، ويفتح رابطه القديم صفحة «هذه الصفحة غير موجودة» في متجرك. وإذا أردت إخفاءه فقط، فحوّله إلى مسودة بدل حذفه.\n\n## استرجعه\n\n1. افتح **إعدادات المتجر › سلة المحذوفات**.\n2. اضغط **استرجاع** بجانب المنتج، أو حدد عدة منتجات واسترجعها معًا.\n\nترى بجانب كل منتج كم يومًا تبقى له.\n\n## احذفه نهائيًا\n\nاضغط **حذف نهائي** وأكّد. لا يمكن التراجع. الطلبات السابقة تحتفظ ببيانات المنتج.\n\n## الخطوة التالية\n\n- [إضافة منتج](/products/add-products)\n- [تعديل منتجات كثيرة معًا](/products/edit-many-products)"
    },
    {
     "path": "/orders/manage-orders",
@@ -4903,7 +4903,7 @@
       "text": "What next"
      }
     ],
-    "body": "When you delete a product from your Tallaby store, it stays in Trash for 30 days and you can restore it as it was. After that it's gone for good.\n\n## Delete a product\n\nOn the **Products** page, open the product's actions and choose **Delete**. It leaves your store right away. If you only want to hide it, move it to draft instead.\n\n## Restore it\n\n1. Open **Store settings › Trash**.\n2. Press **Restore** next to the product, or select several and restore them together.\n\nYou see how many days each product has left.\n\n## Delete it for good\n\nPress **Delete forever** and confirm. This can't be undone. Past orders keep the product's details.\n\n## What next\n\n- [Add a product](/products/add-products)\n- [Edit many products at once](/products/edit-many-products)"
+    "body": "When you delete a product from your Tallaby store, it stays in Trash for 30 days and you can restore it as it was. After that it's gone for good.\n\n## Delete a product\n\nOn the **Products** page, open the product's actions and choose **Delete**. It leaves your store right away, and its old link shows a \"This page isn't here\" page in your store. If you only want to hide it, move it to draft instead.\n\n## Restore it\n\n1. Open **Store settings › Trash**.\n2. Press **Restore** next to the product, or select several and restore them together.\n\nYou see how many days each product has left.\n\n## Delete it for good\n\nPress **Delete forever** and confirm. This can't be undone. Past orders keep the product's details.\n\n## What next\n\n- [Add a product](/products/add-products)\n- [Edit many products at once](/products/edit-many-products)"
    },
    {
     "path": "/orders/manage-orders",

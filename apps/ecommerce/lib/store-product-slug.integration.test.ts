@@ -205,6 +205,26 @@ describe.skipIf(!TEST_DATABASE_URL)("store product slugs (integration)", { timeo
     expect(await open(sellerB, dup)).toBe(dupOlder);
   });
 
+  it("the proxy's lookup agrees with the page: other stores' products, drafts and unknown slugs don't exist (F-185e)", async () => {
+    const { storeShowsProduct } = await import("@/lib/store-product-exists.server");
+    for (const [sellerId, slug, locale] of [
+      [sellerA, shared, "ar"],
+      [sellerA, onlyA, "en"],
+      [sellerB, onlyA, "en"],
+      [sellerB, arOnly, "ar"],
+      [sellerB, arOnly, "en"],
+      [sellerC, shared, "ar"],
+      [sellerA, `gone-${run}`, "ar"],
+    ] as const) {
+      expect(await storeShowsProduct(subOf(sellerId), locale, slug), `${subOf(sellerId)} ${locale} ${slug}`).toBe(
+        (await open(sellerId, slug, locale)) !== null,
+      );
+    }
+    expect(await storeShowsProduct(subOf(sellerA), "en", onlyA)).toBe(true);
+    expect(await storeShowsProduct(subOf(sellerB), "en", onlyA)).toBe(false);
+    expect(await storeShowsProduct("no-such-store", "en", onlyA)).toBe(false);
+  });
+
   it("a review shows what it says, never its order, and an anonymous one has no name", async () => {
     const { db, getProductBySlug, reviews, users, eq } = await load();
     await db.update(users).set({ fullName: "Mona Adel" }).where(eq(users.id, sellerC));

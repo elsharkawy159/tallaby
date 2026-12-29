@@ -188,15 +188,40 @@ export function storeLocaleDecision(pathname: string, store: StoreLocales): Stor
   return { action: "serve", locale: prefix, path };
 }
 
+/** One product page of the store: `/products/{slug}`. */
+const PRODUCT_PATH = /^\/products\/([^/]+)\/?$/;
+
+/**
+ * The product and language a store-host path opens, or null for any other
+ * path. The slug stays as the address has it, so an encoded one (Arabic
+ * letters; stored slugs are plain) reads as no product.
+ */
+export function storeProductOf(pathname: string, store: StoreLocales): { locale: StoreLanguage; slug: string } | null {
+  const decision = storeLocaleDecision(pathname, store);
+  const slug = decision.action === "serve" ? PRODUCT_PATH.exec(decision.path)?.[1] : undefined;
+  return decision.action === "serve" && slug ? { locale: decision.locale, slug } : null;
+}
+
+/**
+ * Added to the user agent the page sees, never to what the visitor sent. It is
+ * in `htmlLimitedBots` (next.config.mjs), so Next.js finishes the page before
+ * the first byte, as for Googlebot. Otherwise the shell goes out first with
+ * 200, and a later `notFound()` can't change it (Next.js docs: loading.md
+ * "Status codes"); a status on the rewrite itself is ignored.
+ */
+export const WHOLE_PAGE_AGENT = "tallaby-whole-page";
+
 /**
  * The storefront response for a store-host request, or null when the path
  * should go through the regular i18n routing (PASS_THROUGH on an
- * Arabic-default store, exactly as before).
+ * Arabic-default store, exactly as before). `wholePage`: send the page only
+ * once it is complete, so its own 404 is a real one (WHOLE_PAGE_AGENT).
  */
 export function routeStorefrontRequest(
   request: NextRequest,
   subdomain: string,
   store: StoreLocales = DEFAULT_STORE_LOCALES,
+  { wholePage = false }: { wholePage?: boolean } = {},
 ): NextResponse | null {
   const { pathname, search } = request.nextUrl;
   const decision = storeLocaleDecision(pathname, store);
@@ -224,12 +249,13 @@ export function routeStorefrontRequest(
     // Server actions resolve their locale from this header (see i18n/request.ts).
     const headers = new Headers(request.headers);
     headers.set("X-NEXT-INTL-LOCALE", locale);
+    if (wholePage) headers.set("user-agent", `${headers.get("user-agent") ?? ""} ${WHOLE_PAGE_AGENT}`.trim());
     return NextResponse.rewrite(url, { request: { headers } });
   };
 
   if (path === "/") return rewrite("");
   if (path === "/cart") return rewrite("/cart");
-  if (/^\/products\/[^/]+\/?$/.test(path)) return rewrite(path.replace(/\/$/, ""));
+  if (PRODUCT_PATH.test(path)) return rewrite(path.replace(/\/$/, ""));
   // Tallaby Souq's cart handoff (F-118e): the store's own route, before CMS items take /{collection}/{item}.
   if (path === "/souq/add" || path === "/souq/add/") return rewrite("/souq/add");
 

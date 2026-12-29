@@ -312,7 +312,7 @@ The reports say these were never seen in a browser, and the checks above don't c
 
 **For the owner to decide or know:**
 
-- **Removed products go to the store's home.** This is by design (your choice, 2026-11-03), so it isn't a redirect bug.
+- **Removed products show the store's "not found" page, with a real 404.** This is by design (your choice, 2026-12-29; before that they went to the store's home).
 - **The fee is taken on orders a locked seller can't see,** and a shipped-order email can still reach their customer. Your rule, but check you're happy with it during B4.
 - **Location button:** it uses a free public map service (Nominatim). Its limits weren't checked for launch traffic.
 
