@@ -41,7 +41,7 @@ async function route(request: NextRequest): Promise<NextResponse> {
     return redirect;
   }
 
-  // The (main) layout can't see the URL: its gate keeps the theme (or the app) when it sends an account with no store to /signup.
+  // The (main) layout can't see the URL: its gate keeps the theme (or the app, or the freelancer) when it sends an account with no store to /signup.
   const link = requestedLink(request.nextUrl);
   if (link) request.headers.set(AFTER_SIGNUP_HEADER, link);
   else request.headers.delete(AFTER_SIGNUP_HEADER);

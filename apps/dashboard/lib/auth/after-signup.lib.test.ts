@@ -67,6 +67,35 @@ describe("afterSignupPath", () => {
     }
   });
 
+  it("allows a freelancer's profile or service, only in its canonical form", () => {
+    expect(afterSignupPath(`/freelancers/${ID}`)).toBe(`/freelancers/${ID}`);
+    expect(afterSignupPath(`/freelancers/services/${ID}`)).toBe(`/freelancers/services/${ID}`);
+    expect(withQuery(`/freelancers/${ID}`, { welcome: "1", signup: "google" })).toBe(`/freelancers/${ID}?welcome=1&signup=google`);
+    for (const bad of [
+      "/freelancers",
+      "/freelancers/",
+      "/freelancers/services",
+      "/freelancers/services/",
+      "/freelancers/nope",
+      "/freelancers/services/nope",
+      `/freelancers/other/${ID}`,
+      `/freelancers/${ID}/`,
+      `/freelancers/${ID}/x`,
+      `/freelancers/${ID}/../../wallet`,
+      `/freelancers/${ID}?next=//evil.com`,
+      `/freelancers/${ID}#x`,
+      `/freelancers/${ID}\n`,
+      `/freelancers/${ID.toUpperCase()}`,
+      `/freelancers/%2F%2Fevil.com`,
+      `/en/freelancers/${ID}`,
+      `//freelancers/${ID}`,
+      `/\\freelancers/${ID}`,
+      `https://evil.com/freelancers/${ID}`,
+    ]) {
+      expect(afterSignupPath(bad), bad).toBeNull();
+    }
+  });
+
   it("refuses everything else", () => {
     for (const bad of [
       undefined,
@@ -96,6 +125,9 @@ describe("afterSignupPath", () => {
     const theme = "/themes/use?theme=vella&edition=abayas";
     const readTheme = new URLSearchParams(`next=${encodeURIComponent(theme)}`).get("next");
     expect(afterSignupPath(safeNextPath(readTheme))).toBe(theme);
+    const service = `/freelancers/services/${ID}`;
+    const readService = new URLSearchParams(`next=${encodeURIComponent(service)}`).get("next");
+    expect(afterSignupPath(safeNextPath(readService))).toBe(service);
   });
 });
 

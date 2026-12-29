@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { PageContainer } from "@/components/seller-ui";
 import { DetailSkeleton } from "../../freelancers.skeletons";
+import { NewSeller, type NewSellerParams } from "../../new-seller.data";
 import { ServiceSection } from "./service.data";
 
 export const instant = true;
@@ -13,11 +14,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** One approved service: pictures, price, contact and ratings (ROADMAP.md F-182). */
-export default function FreelancerServicePage({ params }: { params: Promise<{ serviceId: string }> }) {
+export default function FreelancerServicePage({ params, searchParams }: { params: Promise<{ serviceId: string }>; searchParams: NewSellerParams }) {
   return (
     <PageContainer>
       <Suspense fallback={<DetailSkeleton />}>
         <ServiceSection params={params} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <NewSeller searchParams={searchParams} />
       </Suspense>
     </PageContainer>
   );

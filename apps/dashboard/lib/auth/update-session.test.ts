@@ -71,6 +71,20 @@ describe("updateSession", () => {
     expect(await next("/themes/other?theme=vella")).toEqual(["/login", null]);
   });
 
+  it("keeps a freelancer or service page through the login, and nothing else under /freelancers", async () => {
+    getClaims.mockResolvedValue({ data: null, error: null });
+    const id = "4b6f2a1e-8c3d-4e5f-9a0b-1c2d3e4f5a6b";
+    const next = async (path: string) => {
+      const url = new URL((await run(path)).location!);
+      return [url.pathname, url.searchParams.get("next")];
+    };
+    expect(await next(`/freelancers/${id}`)).toEqual(["/login", `/freelancers/${id}`]);
+    expect(await next(`/en/freelancers/services/${id}?utm_source=x`)).toEqual(["/en/login", `/freelancers/services/${id}`]);
+    for (const path of ["/freelancers", "/freelancers?q=logo", "/freelancers/nope", `/freelancers/${id}/x`, "/freelancers/%2F%2Fevil.com"]) {
+      expect(await next(path), path).toEqual(["/login", null]);
+    }
+  });
+
   it("leaves public paths open when signed out", async () => {
     getClaims.mockResolvedValue({ data: null, error: null });
     for (const path of ["/login", "/signup", "/signup/seller", "/roadmap", "/.well-known/oauth-authorization-server"]) {

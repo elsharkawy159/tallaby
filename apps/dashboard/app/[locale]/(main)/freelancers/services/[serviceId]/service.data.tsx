@@ -6,13 +6,15 @@ import { getFreelancerService, listTalentCategories, recordFreelancerView, type 
 import { SellerCard, SellerCardHeader, Tag } from "@/components/seller-ui";
 import { formatDate } from "@/lib/i18n/format";
 import { StarRating } from "../../../_components/home-ui";
+import { freelancerLinkPath } from "../../freelancer-link.lib";
 import { freelancersSellerId } from "../../freelancers-session.server";
 import { FreelancerPhoto, ServiceGrid, ServicePrice, ServiceRating } from "../../freelancers-ui";
 import { ContactButtons, Gallery, RateService, ReportFreelancer } from "../../freelancers.client";
 import { BackToFreelancers, DealNote, FreelancerCard } from "../../freelancer-details";
 
 export async function ServiceSection({ params }: { params: Promise<{ serviceId: string }> }) {
-  const [{ serviceId }, sellerId] = await Promise.all([params, freelancersSellerId()]);
+  const { serviceId } = await params;
+  const sellerId = await freelancersSellerId(freelancerLinkPath(`/freelancers/services/${serviceId}`));
   const service = await getFreelancerService(sellerId, serviceId);
   if (!service) notFound();
   const { freelancer } = service;

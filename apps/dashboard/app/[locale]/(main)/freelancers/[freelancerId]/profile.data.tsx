@@ -4,13 +4,15 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { talentCategoryNames } from "@workspace/lib/freelancers";
 import { getFreelancerProfile, listTalentCategories, recordFreelancerView } from "@workspace/lib/freelancers/server";
 import { SellerCard, SellerCardHeader, Tag } from "@/components/seller-ui";
+import { freelancerLinkPath } from "../freelancer-link.lib";
 import { freelancersSellerId } from "../freelancers-session.server";
 import { FreelancerPhoto, ServiceGrid, ServiceRating } from "../freelancers-ui";
 import { ContactButtons, ReportFreelancer, Works } from "../freelancers.client";
 import { BackToFreelancers, DealNote, FreelancerFacts } from "../freelancer-details";
 
 export async function ProfileSection({ params }: { params: Promise<{ freelancerId: string }> }) {
-  const [{ freelancerId }, sellerId] = await Promise.all([params, freelancersSellerId()]);
+  const { freelancerId } = await params;
+  const sellerId = await freelancersSellerId(freelancerLinkPath(`/freelancers/${freelancerId}`));
   const profile = await getFreelancerProfile(freelancerId);
   if (!profile) notFound();
   after(() => recordFreelancerView(sellerId, { freelancerId: profile.id, serviceId: null }));

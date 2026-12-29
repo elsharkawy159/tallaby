@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { afterSignupPath } from "@/lib/auth/after-signup.lib";
+import { freelancerLinkPath, type FreelancerLinkPath } from "@/app/[locale]/(main)/freelancers/freelancer-link.lib";
 import { themeLinkPath, USE_THEME_PATH, type ThemeLinkPath } from "@/app/[locale]/(main)/themes/use/use-theme.lib";
 import { INSTALL_APP_PATH, installLinkPath, type InstallLinkPath } from "@/app/[locale]/apps/install/install-app.lib";
 import { routing } from "@/i18n/routing";
@@ -22,14 +23,14 @@ function splitLocalePrefix(pathname: string): { prefix: string; path: string } {
 }
 
 /**
- * The canonical "use this theme" (themes.tallaby.com, F-122c) or "install this
- * app" (apps.tallaby.com, F-124) link this URL asks for, without the locale or
+ * The canonical "use this theme" (themes.tallaby.com, F-122c), "install this
+ * app" (apps.tallaby.com, F-124) or freelancer (talent.tallaby.com, F-189b) link this URL asks for, without the locale or
  * the rest of its query, or null.
  */
-export function requestedLink(url: { pathname: string; searchParams: URLSearchParams }): ThemeLinkPath | InstallLinkPath | null {
+export function requestedLink(url: { pathname: string; searchParams: URLSearchParams }): ThemeLinkPath | InstallLinkPath | FreelancerLinkPath | null {
   const { path } = splitLocalePrefix(url.pathname);
   if (path === INSTALL_APP_PATH) return installLinkPath({ app: url.searchParams.get("app") });
-  if (path !== USE_THEME_PATH) return null;
+  if (path !== USE_THEME_PATH) return freelancerLinkPath(path);
   return themeLinkPath({ theme: url.searchParams.get("theme"), edition: url.searchParams.get("edition") });
 }
 
@@ -120,7 +121,7 @@ export async function updateSession(request: NextRequest, response: NextResponse
     // The AI Store Builder's link (F-54): back to the chat after signing in.
     // A hero intake (F-82d) keeps its id; anything else in the query is dropped.
     if (path === "/ai-builder") login.searchParams.set("next", afterSignupPath(`${path}${url.search}`) ?? path);
-    // A theme or an app picked on themes. or apps.tallaby.com (F-122c, F-124): back to it after signing in or signing up.
+    // A theme, an app or a freelancer picked on themes., apps. or talent.tallaby.com (F-122c, F-124, F-189b): back to it after signing in or signing up.
     const link = requestedLink(url);
     if (link) login.searchParams.set("next", link);
     return NextResponse.redirect(login);
