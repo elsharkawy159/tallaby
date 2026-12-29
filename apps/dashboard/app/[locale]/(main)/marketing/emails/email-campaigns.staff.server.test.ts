@@ -3,7 +3,7 @@ import { asStaff, defaultWorld, OWNER, OWNER_STORE_2, STAFF, STORE, staffWorldMo
 
 /**
  * Marketing › Email campaigns for staff of a shared store (F-09d): every store
- * action needs marketing.manage and runs in the OWNER's account (sending
+ * action needs marketing.view and runs in the OWNER's account (sending
  * spends the owner's emails, the actor is recorded on new drafts). Buying
  * emails takes wallet money: owner only, for every staff role, manager too.
  * The campaigns lib is faked; each call must carry the owner and the checked store.

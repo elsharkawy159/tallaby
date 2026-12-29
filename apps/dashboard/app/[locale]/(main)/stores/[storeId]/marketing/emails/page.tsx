@@ -1,3 +1,4 @@
+import { AccessProvider } from "@/lib/auth/can.client";
 import { Suspense } from "react";
 import { useTranslations } from "next-intl";
 import { Skeleton } from "@workspace/ui/components/skeleton";
@@ -30,6 +31,10 @@ export default function StoreEmailCampaignsPage({ params }: Props) {
 
 async function EmailCampaignsContent({ params }: Props) {
   // A missing, deleted or foreign store is a 404 (rule 5), before any campaign is read.
-  const { store } = await loadStorePageAccessFor((await params).storeId, "marketing.manage");
-  return <EmailCampaignsData storeId={store.id} />;
+  const { actor, store } = await loadStorePageAccessFor((await params).storeId, "marketing.view");
+  return (
+    <AccessProvider permissions={actor.permissions}>
+      <EmailCampaignsData storeId={store.id} />
+    </AccessProvider>
+  );
 }

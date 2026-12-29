@@ -37,9 +37,9 @@ export async function POST(request: NextRequest) {
     }
 
     // The products bucket has no write policies (0153): a signed-in seller (or, with the
-    // page's store, its staff with products.manage, F-09d) only, then the service role.
+    // page's store, its staff with products.write, F-09d) only, then the service role.
     try {
-      await requireProductSeller(parsed.data.storeId, "products.manage", { forWrite: true });
+      await requireProductSeller(parsed.data.storeId, "products.write", { forWrite: true });
     } catch (error) {
       if (isAccessError(error)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
       throw error;

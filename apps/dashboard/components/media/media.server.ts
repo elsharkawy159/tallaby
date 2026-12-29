@@ -1,5 +1,6 @@
 "use server";
 
+import type { StaffPermission } from "@workspace/lib/staff";
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { getServiceClient } from "@workspace/db/supabase/service";
 import { db, and, eq, mediaFolders } from "@workspace/db";
@@ -31,7 +32,7 @@ import { MEDIA_ERRORS, type MediaAssetView, type MediaErrorKey, type MediaFolder
  * (bucket policy), and recordUpload checks the path, size and type before
  * the media_assets row exists.
  *
- * Staff of a shared store (F-09d) need `media.manage`. They work in the
+ * Staff of a shared store (F-09d) need the matching `media.*` switch (F-196). They work in the
  * OWNER's library for that one store: they see the owner's shared items but
  * never add, change or delete a shared item or folder (it is on the owner's
  * other stores too), and Storage objects they remove go through the service
@@ -48,9 +49,11 @@ function fail<T>(error: string): MediaResult<T> {
   return { success: false, error: MEDIA_ERRORS[error] ?? (error as MediaErrorKey) ?? "generic" };
 }
 
-async function withStore<T>(storeId: string, forWrite: boolean, run: (access: Access) => Promise<MediaResult<T>>): Promise<MediaResult<T>> {
+type MediaPermission = Extract<StaffPermission, `media.${string}`>;
+
+async function withStore<T>(storeId: string, permission: MediaPermission, run: (access: Access) => Promise<MediaResult<T>>): Promise<MediaResult<T>> {
   try {
-    const access = await requireStoreOrStaff(String(storeId), "media.manage", { forWrite });
+    const access = await requireStoreOrStaff(String(storeId), permission, { forWrite: permission !== "media.view" });
     return await run(access);
   } catch (error) {
     if (isAccessError(error)) return fail(error.code === "store_read_only" ? "readOnly" : "notFound");
@@ -106,7 +109,7 @@ async function staffMayChangeFolder(access: Access, folderId: string): Promise<b
 const refresh = (storeId: string) => revalidateDashboardPath(`/stores/${storeId}/website/media`);
 
 export async function listMedia(storeId: string, query: { folderId?: string | null; scope?: "all" | "store" | "shared" } = {}) {
-  return withStore<MediaLibraryView>(storeId, false, async ({ seller, store }) => {
+  return withStore<MediaLibraryView>(storeId, "media.view", async ({ seller, store }) => {
     const library = await listMediaLibrary(seller.sellerId, store.id, query);
     if (!library) return fail("notFound");
     const usage = await countMediaUsage(seller.sellerId, store.id, library.assets.map((a) => a.storagePath));
@@ -119,7 +122,7 @@ export async function listMedia(storeId: string, query: { folderId?: string | nu
 
 /** Fresh object paths for a batch of uploads: '{seller}/{store|shared}/{uuid}.{ext}'. */
 export async function createUploadPaths(storeId: string, input: { shared: boolean; types: string[] }) {
-  return withStore<string[]>(storeId, true, async ({ actor, seller, store }) => {
+  return withStore<string[]>(storeId, "media.add", async ({ actor, seller, store }) => {
     const types = Array.isArray(input?.types) ? input.types : [];
     if (!types.length || types.length > MAX_BATCH || typeof input.shared !== "boolean") return fail("invalidInput");
     if (!types.every(isMediaMimeType)) return fail("invalidType");
@@ -136,7 +139,7 @@ export async function recordUpload(
   storeId: string,
   input: { storagePath: string; filename: string; width?: number | null; height?: number | null; folderId?: string | null },
 ) {
-  return withStore<MediaAssetView>(storeId, true, async (access) => {
+  return withStore<MediaAssetView>(storeId, "media.add", async (access) => {
     const { actor, seller, store } = access;
     if (!uploadLimiter.check(`media:${seller.sellerId}`)) return fail("rateLimited");
     // Staff: only an object of this store's own folder (never a shared one, F-09d).
@@ -154,7 +157,7 @@ export async function recordUpload(
 }
 
 export async function updateMedia(storeId: string, assetId: string, input: { altText?: { ar?: string; en?: string }; folderId?: string | null }) {
-  return withStore<MediaAssetView>(storeId, true, async (access) => {
+  return withStore<MediaAssetView>(storeId, "media.edit", async (access) => {
     const { seller, store } = access;
     if (!(await staffMayChangeAsset(access, assetId))) return fail("notFound");
     const result = await updateMediaAsset(seller.sellerId, store.id, String(assetId), input);
@@ -167,7 +170,7 @@ export async function updateMedia(storeId: string, assetId: string, input: { alt
 
 /** Deletes the Storage object and the row together (the row stays if Storage fails). */
 export async function deleteMedia(storeId: string, assetId: string) {
-  return withStore<null>(storeId, true, async (access) => {
+  return withStore<null>(storeId, "media.delete", async (access) => {
     const { seller, store } = access;
     if (!(await staffMayChangeAsset(access, assetId))) return fail("notFound");
     try {
@@ -183,7 +186,7 @@ export async function deleteMedia(storeId: string, assetId: string) {
 }
 
 export async function createFolder(storeId: string, input: { name: string; parentId?: string | null; shared: boolean }) {
-  return withStore<MediaFolderView>(storeId, true, async ({ actor, seller, store }) => {
+  return withStore<MediaFolderView>(storeId, "media.add", async ({ actor, seller, store }) => {
     if (input?.shared === true && actor.kind === "staff") return fail("notFound");
     const result = await createMediaFolder(seller.sellerId, store.id, input);
     if (!result.success) return fail(result.error);
@@ -193,7 +196,7 @@ export async function createFolder(storeId: string, input: { name: string; paren
 }
 
 export async function renameFolder(storeId: string, folderId: string, name: string) {
-  return withStore<MediaFolderView>(storeId, true, async (access) => {
+  return withStore<MediaFolderView>(storeId, "media.edit", async (access) => {
     const { seller, store } = access;
     if (!(await staffMayChangeFolder(access, folderId))) return fail("notFound");
     const result = await renameMediaFolder(seller.sellerId, store.id, String(folderId), String(name ?? ""));
@@ -204,7 +207,7 @@ export async function renameFolder(storeId: string, folderId: string, name: stri
 }
 
 export async function deleteFolder(storeId: string, folderId: string) {
-  return withStore<null>(storeId, true, async (access) => {
+  return withStore<null>(storeId, "media.delete", async (access) => {
     const { seller, store } = access;
     if (!(await staffMayChangeFolder(access, folderId))) return fail("notFound");
     const result = await deleteMediaFolder(seller.sellerId, store.id, String(folderId));

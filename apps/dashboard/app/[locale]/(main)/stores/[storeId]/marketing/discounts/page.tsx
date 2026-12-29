@@ -1,3 +1,4 @@
+import { AccessProvider } from "@/lib/auth/can.client";
 import { Suspense } from "react";
 import { useTranslations } from "next-intl";
 import { Skeleton } from "@workspace/ui/components/skeleton";
@@ -37,6 +38,10 @@ async function BackToTools({ params }: Props) {
 
 async function DiscountRulesContent({ params }: Props) {
   // A missing, deleted or foreign store is a 404 (rule 5), before any rule is read.
-  const { store } = await loadStorePageAccessFor((await params).storeId, "marketing.manage");
-  return <DiscountRulesData storeId={store.id} />;
+  const { actor, store } = await loadStorePageAccessFor((await params).storeId, "marketing.view");
+  return (
+    <AccessProvider permissions={actor.permissions}>
+      <DiscountRulesData storeId={store.id} />
+    </AccessProvider>
+  );
 }

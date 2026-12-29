@@ -4,7 +4,7 @@ import { and, db, eq, isNull, sellers, stores } from "@workspace/db";
 import { getSessionUser, getVerifiedSessionUser } from "./session.server";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { loadBillingState } from "@/lib/billing/billing-state.server";
-import { permissionsForRole, STAFF_PERMISSIONS, type StaffPermission, type StaffRole } from "@workspace/lib/staff";
+import { STAFF_PERMISSIONS, type StaffPermission, type StaffRole } from "@workspace/lib/staff";
 import { loadActiveMembership } from "@/lib/staff/memberships.server";
 import { loadActorStanding } from "@/lib/staff/actor-standing.server";
 import { loadOrderStores } from "./order-stores.server";
@@ -139,7 +139,7 @@ export async function requireStore(
 
 // ── Per-store staff (ROADMAP.md F-09c) ─────────────────────────────────────
 
-/** Who is acting in the store: its owner (every permission) or a staff member (the role's). */
+/** Who is acting in the store: its owner (every permission) or a staff member (the role's, or their own switches). */
 export type StoreActor = {
   /** The signed-in user: goes into every actor and audit column. */
   userId: string;
@@ -209,12 +209,12 @@ export async function requireStoreAccess(
   const [owner, row] = await Promise.all([loadSeller(membership!.sellerId), loadStore(membership!.sellerId, storeId)]);
   if (!owner || !row) throw new AccessError("not_found");
   const ownerStatus = owner.status ?? "pending";
-  const recheck = checkStaffStoreAccess({ role: membership!.role, ownerStatus, storeStatus: row.status }, permission, options);
+  const recheck = checkStaffStoreAccess({ role: membership!.role, permissions: membership!.permissions, ownerStatus, storeStatus: row.status }, permission, options);
   if (!recheck.ok) throw new AccessError(recheck.code);
 
   const { deletedAt: _deletedAt, ...store } = row;
   return {
-    actor: { userId, kind: "staff", role: membership!.role, permissions: permissionsForRole(membership!.role) },
+    actor: { userId, kind: "staff", role: membership!.role, permissions: membership!.permissions },
     seller: { userId, sellerId: owner.id, status: ownerStatus, plan: owner.plan, maxStoresOverride: owner.maxStoresOverride },
     store,
   };

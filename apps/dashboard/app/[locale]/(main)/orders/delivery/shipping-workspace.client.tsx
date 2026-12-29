@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/lib/auth/can.client";
 import { useMemo, useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -149,7 +150,9 @@ export function ShippingWorkspace({
   };
 
   /** The moves for the chosen orders; the server re-checks every order and skips the ones that can't move. */
+  const canManage = useCan()("orders.manage");
   const bulkButtons = (picked: ShippingOrderRow[]) => {
+    if (!canManage) return null;
     const selected = picked.filter((r) => r.editable && r.status === "pending");
     const toOut = picked.filter((r) => r.editable && r.status === "assigned");
     const toDelivered = picked.filter((r) => r.editable && r.status === "out_for_delivery");

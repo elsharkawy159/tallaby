@@ -73,7 +73,7 @@ export async function getSellerCouponsPage(storeId: string): Promise<SellerCoupo
   // A store shared with the session user (F-09d, marketing.manage); null runs the owner code below.
   let shared: StoreAccessContext | null;
   try {
-    shared = await resolveCouponStore(storeId);
+    shared = await resolveCouponStore(storeId, "marketing.view");
   } catch (error) {
     if (isAccessError(error)) return { coupons: [], storeHost: null, productStoreId: null, stores: [] };
     throw error;
@@ -188,7 +188,7 @@ export async function searchCouponProducts(input: {
 }): Promise<CouponProductOption[]> {
   let scope: Awaited<ReturnType<typeof requireProductStore>>;
   try {
-    scope = await requireProductStore(input?.storeId, { read: true, staff: "products.view" });
+    scope = await requireProductStore(input?.storeId, { read: true, staff: "products.lookup" });
   } catch (error) {
     if (isAccessError(error)) return [];
     throw error;
@@ -271,11 +271,11 @@ export async function saveSellerCoupon(
 ): Promise<
   { success: true; data: SellerCouponRow } | { success: false; error: SaveCouponError }
 > {
-  // A store shared with the session user (F-09d, marketing.manage): that store only, in the owner's account.
+  // A store shared with the session user (F-09d, F-196): that store only, in the owner's account.
   // "All stores" (null) is never a staff target, so it runs the owner code below.
   let shared: StoreAccessContext | null = null;
   try {
-    if (typeof storeId === "string") shared = await resolveCouponStore(storeId, { forWrite: true });
+    if (typeof storeId === "string") shared = await resolveCouponStore(storeId, couponId ? "marketing.edit" : "marketing.add", { forWrite: true });
   } catch (error) {
     if (isAccessError(error)) return { success: false, error: "invalid_store" };
     throw error;
@@ -342,9 +342,9 @@ async function saveStaffCoupon(
 }
 
 /** The staff access for a coupon given by id (F-09d): null runs the owner code; `false` is a refusal. */
-async function couponStaff(couponId: unknown): Promise<StoreAccessContext | null | false> {
+async function couponStaff(couponId: unknown, permission: "marketing.edit" | "marketing.delete"): Promise<StoreAccessContext | null | false> {
   try {
-    return await resolveCouponById(couponId);
+    return await resolveCouponById(couponId, permission);
   } catch (error) {
     if (isAccessError(error)) return false;
     throw error;
@@ -355,7 +355,7 @@ export async function setSellerCouponActive(
   couponId: string,
   isActive: boolean
 ): Promise<{ success: boolean }> {
-  const shared = await couponStaff(couponId);
+  const shared = await couponStaff(couponId, "marketing.edit");
   if (shared === false) return { success: false };
   if (shared) {
     const ok = await setCouponActive({
@@ -382,7 +382,7 @@ export async function setSellerCouponActive(
 export async function deleteSellerCoupon(
   couponId: string
 ): Promise<{ success: boolean; archived?: boolean }> {
-  const shared = await couponStaff(couponId);
+  const shared = await couponStaff(couponId, "marketing.delete");
   if (shared === false) return { success: false };
   if (shared) {
     const outcome = await deleteCoupon({ sellerId: shared.seller.sellerId, couponId, where: eq(coupons.storeId, shared.store.id) });

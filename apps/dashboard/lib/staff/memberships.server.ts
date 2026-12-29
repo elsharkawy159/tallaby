@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
-import type { StaffRole } from "@workspace/lib/staff";
+import type { StaffPermission, StaffRole } from "@workspace/lib/staff";
 import type { ActiveMembership } from "@workspace/lib/staff";
 import {
   getActiveMembership,
@@ -55,6 +55,7 @@ export type SharedStore = {
   /** stores.status: active | archived | suspended */
   status: string;
   role: StaffRole;
+  permissions: readonly StaffPermission[];
   /** The website builder is rolled out to the store's owner (STORE_BUILDER_SELLER_IDS), for the Website menu (F-09d). */
   storeBuilder: boolean;
 };
@@ -88,6 +89,7 @@ export const getSharedStores = cache(async (): Promise<SharedStore[]> => {
         subdomain: row.subdomain,
         status: row.storeStatus,
         role: row.role,
+        permissions: row.permissions,
         storeBuilder: storeBuilderEnabled(row.ownerSellerId),
       }));
   } catch (error) {

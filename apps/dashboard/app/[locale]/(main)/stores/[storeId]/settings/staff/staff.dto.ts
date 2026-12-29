@@ -1,22 +1,25 @@
 import { z } from "zod";
-import { STAFF_EMAIL_MAX_LENGTH, STAFF_ROLES, type StaffErrorCode, type StaffRole } from "@workspace/lib/staff";
+import { STAFF_EMAIL_MAX_LENGTH, STAFF_ROLES, type StaffErrorCode, type StaffRole, type StaffSwitch } from "@workspace/lib/staff";
 
 /**
- * Store settings › Staff (ROADMAP.md F-09c): the owner's inputs. The store
+ * Store settings › Team members (ROADMAP.md F-09c, F-196): the owner's inputs. The store
  * comes as its own argument and is checked against the session (requireStore);
  * the email is normalised and re-checked by @workspace/lib/staff, and every id
  * is re-checked against that store in SQL. Never a seller id from the client.
  */
 export const staffRoleSchema = z.enum(STAFF_ROLES);
+/** Omitted: the role's own. The service keeps only the keys it knows; at least one. */
+const switchesSchema = z.array(z.string().max(40)).min(1).max(60).optional();
 
 export const addStaffInputSchema = z
   .object({
     email: z.string().trim().min(3).max(STAFF_EMAIL_MAX_LENGTH),
     role: staffRoleSchema,
+    switches: switchesSchema,
   })
   .strict();
 
-export const changeStaffRoleInputSchema = z.object({ staffId: z.string().uuid(), role: staffRoleSchema }).strict();
+export const changeStaffAccessInputSchema = z.object({ staffId: z.string().uuid(), role: staffRoleSchema, switches: switchesSchema }).strict();
 
 export const removeStaffInputSchema = z.object({ staffId: z.string().uuid() }).strict();
 
@@ -59,5 +62,8 @@ export type StaffMemberView = {
   email: string;
   name: string | null;
   role: StaffRole;
+  switches: readonly StaffSwitch[];
+  /** The owner changed this person's switches. */
+  custom: boolean;
   status: "pending" | "active";
 };

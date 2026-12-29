@@ -2,7 +2,7 @@
 title: Edit your website with AI
 description: Write what you want to change and see it change on your store. How to pick a section, use photos, undo and publish.
 order: 25
-updated: 2026-12-25
+updated: 2026-12-30
 sources:
   - apps/dashboard/app/[locale]/(builder)/stores/[storeId]/editor/ai/edit-with-ai-panel.client.tsx
   - apps/dashboard/app/[locale]/(builder)/stores/[storeId]/editor/ai/server/edit-with-ai-turn.server.ts
@@ -68,7 +68,7 @@ Press **Publish** at the top when you like what you see.
 - **The AI couldn't finish:** press **Try again**. You don't need to write the message again.
 - **It changed the wrong part:** press **Undo**, click the right part, and send again.
 - **You're out of credits:** see [AI credits](/payments/ai-credits). A message that changes nothing is free.
-- **You work in someone else's store:** you can change the website. Products and settings need a role that allows them. See [Staff](/settings/staff).
+- **You work in someone else's store:** you can change the website. Products and settings need the owner to allow them. See [Team members](/settings/staff).
 
 ## What next
 

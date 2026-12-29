@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/lib/auth/can.client";
 import { use, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { CheckCheck, ChevronLeft, ChevronRight, PackagePlus, PlusIcon, SearchX } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -177,6 +178,7 @@ export function ProductsResults({
         title={t("noProductsTitle")}
         description={t("noProductsDescription")}
         action={
+          <Can to="products.add">
           <SellerButton asChild size="sm">
             {/* The first product opens in the same mode as the home setup card: AI when available (F-145a). */}
             <Link href={productsHref(FIRST_PRODUCT_PATH)}>
@@ -184,6 +186,7 @@ export function ProductsResults({
               {t("addNew")}
             </Link>
           </SellerButton>
+          </Can>
         }
       />
     ) : (

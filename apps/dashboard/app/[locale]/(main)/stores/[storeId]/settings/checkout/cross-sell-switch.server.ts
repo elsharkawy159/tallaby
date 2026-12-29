@@ -9,7 +9,7 @@ import { revalidateAppHome } from "../../apps/app-home.server";
 /** The store-wide cross-sell switch (ROADMAP.md F-32c), on the Cross-selling app page since 2026-11-27. On by default. */
 export async function saveStoreCrossSell(storeId: string, enabled: boolean): Promise<{ success: boolean }> {
   try {
-    const { seller, store } = await requireStoreOrStaff(String(storeId), "marketing.manage", { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "marketing.edit", { forWrite: true });
     await db
       .update(stores)
       .set({ crossSellEnabled: enabled === true, updatedAt: new Date().toISOString() })

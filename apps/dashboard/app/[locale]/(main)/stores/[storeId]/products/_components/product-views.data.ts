@@ -38,7 +38,7 @@ export async function loadProductViewStats(storeId: string | null, productIds?: 
   try {
     const { sellerId, inStore, staffStore } = await (storeId === null
       ? requireSeller().then((seller) => ({ sellerId: seller.sellerId, inStore: undefined, staffStore: null }))
-      : requireProductStore(storeId, { read: true, staff: "products.view" }).then((ctx) => ({
+      : requireProductStore(storeId, { read: true, staff: "products.lookup" }).then((ctx) => ({
           sellerId: ctx.seller.sellerId,
           inStore: ctx.inStore,
           staffStore: ctx.actor.kind === "staff" ? { id: ctx.store.id, ordersVisible: ctx.actor.permissions.includes("orders.view") } : null,

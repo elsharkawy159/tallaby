@@ -55,7 +55,7 @@ describe("POST /api/ai/feedback", () => {
   it("asks staff for the permission of the tool", async () => {
     mocks.rows = [{ sellerId: "s1", storeId: "st1", feature: "product_autofill" }];
     await post({ messageId: ID, value: 1 });
-    expect(mocks.access).toHaveBeenCalledWith("st1", "products.manage");
+    expect(mocks.access).toHaveBeenCalledWith("st1", "products.write");
   });
 
   it("refuses another site and a bad body", async () => {

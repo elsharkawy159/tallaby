@@ -39,7 +39,7 @@ export default function StoreCatalogSharePage({ params }: Props) {
 
 async function CatalogShareContent({ params }: Props) {
   // A missing, deleted or foreign store is a 404 (rule 5); the share actions check the store again.
-  const { store } = await loadStorePageAccessFor((await params).storeId, "marketing.manage");
+  const { store } = await loadStorePageAccessFor((await params).storeId, "marketing.view");
   return (
     <ProductStoreProvider storeId={store.id}>
       {/* A new store is a new form (its categories, no stale link). */}

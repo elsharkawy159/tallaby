@@ -1,3 +1,4 @@
+import { AccessProvider } from "@/lib/auth/can.client";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -41,7 +42,7 @@ export default function ProductInventoryPage({ params, searchParams }: Props) {
 
 async function ProductInventoryContent({ params, searchParams }: Props) {
   // The URL store's stock only (F-87c slice 2); a foreign or forged store is a 404.
-  const { seller, inStore } = await loadProductStorePage((await params).storeId, "products.manage");
+  const { actor, seller, inStore } = await loadProductStorePage((await params).storeId, "products.view");
   const locale = (await getLocale()) === "en" ? "en" : "ar";
   const productId = selectedProductParam((await searchParams).product);
 
@@ -50,5 +51,9 @@ async function ProductInventoryContent({ params, searchParams }: Props) {
     productId ? getProductInventory(seller.sellerId, inStore, seller.userId, productId, locale) : Promise.resolve(null),
   ]);
 
-  return <InventoryPage lowStock={lowStock} selected={selected} />;
+  return (
+    <AccessProvider permissions={actor.permissions}>
+      <InventoryPage lowStock={lowStock} selected={selected} />
+    </AccessProvider>
+  );
 }

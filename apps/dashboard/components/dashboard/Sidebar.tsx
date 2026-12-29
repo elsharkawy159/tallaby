@@ -43,7 +43,7 @@ import {
   type ResolvedGroup,
   type ResolvedLink,
 } from "./sidebar.config";
-import { permissionsForRole, type StaffPermission } from "@workspace/lib/staff";
+import type { StaffPermission } from "@workspace/lib/staff";
 import { StoreSwitcher, type SharedSwitcherStore, type SwitcherStore } from "./store-switcher.client";
 import {
   CopyPageLinkButton,
@@ -165,16 +165,16 @@ export const Sidebar = ({
   const currentShared = stores.some((s) => s.id === currentStoreId)
     ? null
     : (shared.find((s) => s.id === currentStoreId) ?? null);
-  const sharedRole = currentShared?.role ?? null;
+  const sharedPermissions = currentShared?.permissions ?? null;
   const entries = useMemo(
     () =>
       resolveSidebar(SIDEBAR_CONFIG, {
         storeId: currentStoreId,
         // A shared store's menu: only the Website group's rollout, which is its owner's (F-09d).
-        features: sharedRole ? { storeBuilder: currentShared?.storeBuilder === true } : features,
-        staff: sharedRole ? { permissions: permissionsForRole(sharedRole) } : null,
+        features: sharedPermissions ? { storeBuilder: currentShared?.storeBuilder === true } : features,
+        staff: sharedPermissions ? { permissions: sharedPermissions } : null,
       }),
-    [currentStoreId, features, sharedRole, currentShared?.storeBuilder],
+    [currentStoreId, features, sharedPermissions, currentShared?.storeBuilder],
   );
   // The eye opens the seller's own selected store; not shown on a shared one.
   const eyeHref = currentShared ? null : storeHref;
@@ -197,7 +197,7 @@ export const Sidebar = ({
     if (isMobileOpen) setDrawerPanel(followPage);
   }
   // In a shared store the panel lists only the pages the role may open (F-09d).
-  const settingsStaff = sharedRole ? { permissions: permissionsForRole(sharedRole) } : null;
+  const settingsStaff = sharedPermissions ? { permissions: sharedPermissions } : null;
   const desktopNav: SettingsNav = {
     ...panel,
     phoneAlerts,
@@ -214,8 +214,8 @@ export const Sidebar = ({
 
   const content = {
     // In a shared store the seller's own counts and lock banner are not that store's (F-09d).
-    ordersLocked: sharedRole ? false : ordersLocked,
-    counts: sharedRole ? EMPTY_SIDEBAR_COUNTS : counts,
+    ordersLocked: sharedPermissions ? false : ordersLocked,
+    counts: sharedPermissions ? EMPTY_SIDEBAR_COUNTS : counts,
     account,
     entries,
     stores,

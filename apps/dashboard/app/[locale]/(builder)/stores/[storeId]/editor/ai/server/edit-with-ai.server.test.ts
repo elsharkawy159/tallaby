@@ -349,7 +349,7 @@ describe("editWithAiTurn", () => {
     });
 
     it("staff who can't change categories get no card and pay nothing", async () => {
-      mocks.resolveStaffStore.mockImplementation(async () => ({ actor: { userId: "staff-1", kind: "staff", role: "website", permissions: ["website.manage", "media.manage"] }, seller: { sellerId: "owner-1", userId: "staff-1" }, store: { id: STORE_ID, name: "x" } }));
+      mocks.resolveStaffStore.mockImplementation(async () => ({ actor: { userId: "staff-1", kind: "staff", role: "website", permissions: ["website.manage", "media.add"] }, seller: { sellerId: "owner-1", userId: "staff-1" }, store: { id: STORE_ID, name: "x" } }));
       expect(await ask()).toMatchObject({ success: true, data: { cards: [], creditsUsed: 0, reply: expect.stringContaining("صاحب المتجر") } });
       expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
       mocks.resolveStaffStore.mockImplementation(async () => null);
@@ -372,7 +372,7 @@ describe("editWithAiTurn", () => {
     afterEach(() => mocks.resolveStaffStore.mockImplementation(async () => null));
 
     it("edits the website on the owner's account", async () => {
-      staff(["website.manage", "media.manage"]);
+      staff(["website.manage", "media.add"]);
       mocks.generateStructured.mockResolvedValue(editAnswer([{ op: "set_text", sectionId: "s-hero", nodeId: "n-title", prop: "text", ar: "أهلا", en: "Hi" }]));
       expect(await editWithAiTurn(STORE_ID, input({ message: "change the hero text", attachments: [] }))).toMatchObject({ success: true, data: { creditsUsed: 1 } });
       expect(mocks.resolveStaffStore).toHaveBeenCalledWith(STORE_ID, "website.manage", { forWrite: true });
@@ -382,7 +382,7 @@ describe("editWithAiTurn", () => {
     });
 
     it("can't ask for products, settings or shipping without that permission: no model call, no charge", async () => {
-      staff(["website.manage", "media.manage"]);
+      staff(["website.manage", "media.add"]);
       for (const message of ["add product shirt price 200", "set my whatsapp number to 01000000000", "shipping to cairo 50"]) {
         const result = await editWithAiTurn(STORE_ID, input({ message, attachments: [] }));
         expect(result, message).toMatchObject({ success: true, data: { route: "help", proposals: [], creditsUsed: 0, reply: expect.stringContaining("Ask the store owner") } });
@@ -396,7 +396,7 @@ describe("editWithAiTurn", () => {
     });
 
     it("confirms, cancels and uploads only what the role may change", async () => {
-      staff(["website.manage", "media.manage"]);
+      staff(["website.manage", "media.add"]);
       const id = "act_abcdefghijklmnopqrstuvwx";
       for (const skill of ["products", "settings", "shipping", "unknown"]) {
         mocks.pendingActionOf.mockResolvedValue({ skill, publishes: false });
@@ -416,7 +416,7 @@ describe("editWithAiTurn", () => {
     });
 
     it("a manager's product permission is enough", async () => {
-      staff(["website.manage", "products.manage"]);
+      staff(["website.manage", "products.add", "products.edit", "products.delete"]);
       mocks.runStoreAgentTurn.mockResolvedValue({ text: "ok", proposals: [], rejected: [], steps: 1 });
       expect(await editWithAiTurn(STORE_ID, input({ message: "add product shirt price 200", attachments: [] }))).toMatchObject({ success: true, data: { route: "products" } });
     });

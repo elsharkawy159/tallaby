@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { asStaff, defaultWorld, OTHER_STORE, OWNER, OWNER_STORE_2, STORE, staffWorldModule, type World } from "@/lib/auth/staff-world.fixture";
+import { asStaff, asStaffWith, defaultWorld, OTHER_STORE, OWNER, OWNER_STORE_2, STORE, staffWorldModule, type World } from "@/lib/auth/staff-world.fixture";
 
 /**
- * The media library for staff of a shared store (F-09d): media.manage (the
+ * The media library for staff of a shared store (F-09d): media.add (the
  * website and products roles). Every call carries the OWNER's account and the
  * checked store (the media lib scopes by both in SQL); staff never write the
  * owner's shared library, and Storage objects they remove go through the
@@ -71,7 +71,7 @@ describe("the owner", () => {
   });
 });
 
-describe.each(["website", "products"])("a %s member of THIS store (media.manage)", (role) => {
+describe.each(["website", "products"])("a %s member of THIS store (media.*)", (role) => {
   beforeEach(() => asStaff(world, role));
 
   it("lists and uploads into the owner's folder for this store only", async () => {
@@ -134,4 +134,25 @@ describe("the orders role, other stores, removed members", () => {
     }
     expect(mocks.listMediaLibrary).not.toHaveBeenCalled();
   });
+});
+
+it("each switch opens only its own action (F-196)", async () => {
+  mocks.getMediaAsset.mockResolvedValue(assetRow(STORE));
+  mocks.updateMediaAsset.mockResolvedValue({ success: true, data: assetRow(STORE) });
+  const run = async () => ({
+    view: (await listMedia(STORE)).success,
+    add: (await createUploadPaths(STORE, { shared: false, types: ["image/png"] })).success,
+    edit: (await updateMedia(STORE, ASSET, {} as never)).success,
+    delete: (await deleteMedia(STORE, ASSET)).success,
+  });
+  asStaffWith(world, ["media.view"]);
+  expect(await run()).toEqual({ view: true, add: false, edit: false, delete: false });
+  asStaffWith(world, ["media.view", "media.add"]);
+  expect(await run()).toEqual({ view: true, add: true, edit: false, delete: false });
+  asStaffWith(world, ["media.view", "media.edit"]);
+  expect(await run()).toEqual({ view: true, add: false, edit: true, delete: false });
+  asStaffWith(world, ["media.view", "media.delete"]);
+  expect(await run()).toEqual({ view: true, add: false, edit: false, delete: true });
+  asStaffWith(world, ["products.view"]);
+  expect((await listMedia(STORE)).success).toBe(false);
 });

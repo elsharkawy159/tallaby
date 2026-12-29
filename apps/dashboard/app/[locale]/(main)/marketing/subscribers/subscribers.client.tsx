@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/lib/auth/can.client";
 import { useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
@@ -43,6 +44,8 @@ type Props = {
 
 /** Marketing › Subscribers: status tabs, search, the table with bulk actions, paging and export. */
 export function SubscribersView({ storeId, status, query, page, pageSize, result }: Props) {
+  const can = useCan();
+  const canEdit = can("marketing.edit");
   const t = useTranslations("subscribers");
   const locale = useLocale();
   const pathname = usePathname();
@@ -165,22 +168,24 @@ export function SubscribersView({ storeId, status, query, page, pageSize, result
       {selected.size > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-(--s-r-row) border border-(--s-line) bg-(--s-tint) p-2.5 text-[13px]">
           <span className="px-1 font-bold text-(--s-text)">{t("bulk.selected", { count: selected.size })}</span>
-          {selectedRows.some((r) => r.status === "subscribed") && (
+          {canEdit && selectedRows.some((r) => r.status === "subscribed") && (
             <SellerButton type="button" size="xs" variant="mini" disabled={pending} onClick={() => run("unsubscribe", ids)}>
               <MailX aria-hidden />
               {t("actions.unsubscribe")}
             </SellerButton>
           )}
-          {selectedRows.some((r) => r.status === "unsubscribed") && (
+          {canEdit && selectedRows.some((r) => r.status === "unsubscribed") && (
             <SellerButton type="button" size="xs" variant="mini" disabled={pending} onClick={() => run("resubscribe", ids)}>
               <Undo2 aria-hidden />
               {t("actions.resubscribe")}
             </SellerButton>
           )}
-          <SellerButton type="button" size="xs" variant="danger" disabled={pending} onClick={() => setConfirmDelete(true)}>
-            <Trash2 aria-hidden />
-            {t("actions.delete")}
-          </SellerButton>
+          {can("marketing.delete") && (
+            <SellerButton type="button" size="xs" variant="danger" disabled={pending} onClick={() => setConfirmDelete(true)}>
+              <Trash2 aria-hidden />
+              {t("actions.delete")}
+            </SellerButton>
+          )}
           <SellerButton type="button" size="xs" variant="mini" disabled={pending} onClick={() => setSelected(new Set())}>
             {t("bulk.clear")}
           </SellerButton>
@@ -243,15 +248,17 @@ export function SubscribersView({ storeId, status, query, page, pageSize, result
                 <StatusBadge tone={s.status === "subscribed" ? "success" : "muted"}>
                   {s.status === "subscribed" ? t("status.subscribed") : t("status.unsubscribed")}
                 </StatusBadge>
-                <SellerButton
-                  type="button"
-                  size="xs"
-                  variant="mini"
-                  disabled={pending}
-                  onClick={() => run(s.status === "subscribed" ? "unsubscribe" : "resubscribe", [s.id])}
-                >
-                  {s.status === "subscribed" ? t("actions.unsubscribe") : t("actions.resubscribe")}
-                </SellerButton>
+                {canEdit && (
+                  <SellerButton
+                    type="button"
+                    size="xs"
+                    variant="mini"
+                    disabled={pending}
+                    onClick={() => run(s.status === "subscribed" ? "unsubscribe" : "resubscribe", [s.id])}
+                  >
+                    {s.status === "subscribed" ? t("actions.unsubscribe") : t("actions.resubscribe")}
+                  </SellerButton>
+                )}
               </div>
             </li>
           ))}

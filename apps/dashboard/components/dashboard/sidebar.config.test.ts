@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { permissionsForRole } from "@workspace/lib/staff";
+import { permissionsFor } from "@workspace/lib/staff";
 import { LayoutDashboard } from "lucide-react";
 import ar from "../../messages/ar.json";
 import en from "../../messages/en.json";
@@ -466,7 +466,7 @@ describe("resolveSidebar in a store shared with the user (F-09c)", () => {
   });
 
   it("opens the Website group to the website role, Media alone to the products role (F-09d)", () => {
-    const website = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: ["website.manage", "website.publish", "media.manage", "products.view"] } }));
+    const website = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: ["website.manage", "website.publish", "media.view", "products.lookup"] } }));
     expect(website).toEqual([
       `/stores/${SHARED}/team-access`,
       `/stores/${SHARED}/website`,
@@ -478,12 +478,12 @@ describe("resolveSidebar in a store shared with the user (F-09c)", () => {
       `/stores/${SHARED}/website/forms`,
       `/stores/${SHARED}/website/media`,
     ]);
-    const products = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: ["products.view", "products.manage", "media.manage"] } }));
+    const products = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: ["products.view", "products.add", "products.edit", "products.delete", "media.view"] } }));
     expect(products.filter((href) => href.includes("/website") || href.endsWith("/editor"))).toEqual([`/stores/${SHARED}/website/media`]);
     // The orders role sees nothing of the website; nobody sees it while the owner is outside the builder rollout.
     const orders = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: ["orders.view", "customers.view"] } }));
     expect(orders.some((href) => href.includes("/website") || href.endsWith("/editor"))).toBe(false);
-    const off = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: { storeBuilder: false }, staff: { permissions: ["website.manage", "media.manage"] } }));
+    const off = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: { storeBuilder: false }, staff: { permissions: ["website.manage", "media.view"] } }));
     expect(off.some((href) => href.includes("/website") || href.endsWith("/editor"))).toBe(false);
   });
 
@@ -491,7 +491,7 @@ describe("resolveSidebar in a store shared with the user (F-09c)", () => {
     const entries = resolveSidebar(SIDEBAR_CONFIG, {
       storeId: SHARED,
       features: allOn,
-      staff: { permissions: ["orders.view", "orders.manage", "customers.view", "customers.manage", "products.view"] },
+      staff: { permissions: permissionsFor("orders") },
     });
     expect(hrefs(entries)).toEqual([
       `/stores/${SHARED}/team-access`,
@@ -503,15 +503,29 @@ describe("resolveSidebar in a store shared with the user (F-09c)", () => {
     ]);
   });
 
+  it("shows a media buyer Marketing with tracking, Reports and Media, and nothing else of the store (F-196)", () => {
+    const all = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: permissionsFor("media_buyer") } }));
+    expect(all).toContain(`/stores/${SHARED}/marketing/tools`);
+    expect(all).toContain(`/stores/${SHARED}/marketing/tracking`);
+    expect(all).toContain(`/stores/${SHARED}/website/media`);
+    expect(all.some((href) => /\/(orders|products|customers|apps)(\/|$)/.test(href))).toBe(false);
+  });
+
+  it("follows one person's own switches (F-196)", () => {
+    const only = (...switches: string[]) => hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: permissionsFor("manager", switches) } }));
+    expect(only("tracking.manage")).toEqual([`/stores/${SHARED}/team-access`, `/stores/${SHARED}/marketing/tracking`]);
+    expect(only("integrations.manage")).toEqual([`/stores/${SHARED}/team-access`, `/stores/${SHARED}/apps`]);
+  });
+
   it("hides Orders and Customers from the products and website roles (F-09d)", () => {
-    for (const permissions of [["products.view", "products.manage", "media.manage"], ["website.manage", "website.publish", "media.manage", "products.view"]] as const) {
+    for (const permissions of [["products.view", "products.add", "products.edit", "products.delete", "media.view"], ["website.manage", "website.publish", "media.view", "products.lookup"]] as const) {
       const all = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions } }));
       expect(all.some((href) => href.includes("/orders") || href.endsWith("/customers"))).toBe(false);
     }
   });
 
   it("opens Products, its pages and Reviews to the products role only (F-09d)", () => {
-    const products = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: ["products.view", "products.manage", "media.manage"] } }));
+    const products = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: ["products.view", "products.add", "products.edit", "products.delete", "media.view"] } }));
     expect(products).toEqual([
       `/stores/${SHARED}/team-access`,
       `/stores/${SHARED}/products`,
@@ -519,16 +533,16 @@ describe("resolveSidebar in a store shared with the user (F-09c)", () => {
       `/stores/${SHARED}/products/brands`,
       `/stores/${SHARED}/products/inventory`,
       `/stores/${SHARED}/reviews`,
-      // media.manage (F-09d): the media library, nothing else of the website.
+      // media.view (F-09d): the media library, nothing else of the website.
       `/stores/${SHARED}/website/media`,
     ]);
     // products.view alone (the orders and website roles) opens no Products page: they have no read-only mode.
-    const viewOnly = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: ["website.manage", "website.publish", "media.manage", "products.view"] } }));
+    const viewOnly = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: ["website.manage", "website.publish", "media.view", "products.lookup"] } }));
     expect(viewOnly.some((href) => href.includes("/products") || href.endsWith("/reviews"))).toBe(false);
   });
 
   it("never shows wallet, plan, earnings, affiliate, riders or the account block to a manager (F-09d)", () => {
-    const entries = resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: permissionsForRole("manager") } });
+    const entries = resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: permissionsFor("manager") } });
     const all = hrefs(entries);
     for (const ownerOnly of ["/wallet", "/settings/plan", "/earn", "/freelancers", "/help", "/roadmap", `/stores/${SHARED}/earnings`, `/stores/${SHARED}/orders/riders`]) {
       expect(all).not.toContain(ownerOnly);
@@ -537,7 +551,7 @@ describe("resolveSidebar in a store shared with the user (F-09c)", () => {
   });
 
   it("opens marketing, reports, the App Center and Store settings to the manager only (F-09d)", () => {
-    const manager = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: permissionsForRole("manager") } }));
+    const manager = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: permissionsFor("manager") } }));
     const opened = [
       `/stores/${SHARED}/subscribers`,
       `/stores/${SHARED}/coupons`,
@@ -551,7 +565,7 @@ describe("resolveSidebar in a store shared with the user (F-09c)", () => {
     ];
     for (const href of opened) expect(manager).toContain(href);
     for (const role of ["orders", "products", "website"] as const) {
-      const all = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: permissionsForRole(role) } }));
+      const all = hrefs(resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: permissionsFor(role) } }));
       for (const href of opened) expect(all).not.toContain(href);
     }
   });

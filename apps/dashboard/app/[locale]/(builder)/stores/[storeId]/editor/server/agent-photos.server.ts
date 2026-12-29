@@ -20,9 +20,9 @@ export const PHOTOS_PER_PLACE = 6;
 const SEARCH_TIMEOUT_MS = 4_000;
 
 /** Changing a category's photo is an edit of the store's categories (the Categories page's own permission). */
-export const CATEGORY_PHOTO_PERMISSION: StaffPermission = "products.manage";
+export const CATEGORY_PHOTO_PERMISSION: StaffPermission = "products.edit";
 /** Copying a stock photo into the store's media (the Explore tab's own permission). */
-const STOCK_PHOTO_PERMISSION: StaffPermission = "media.manage";
+const STOCK_PHOTO_PERMISSION: StaffPermission = "media.add";
 
 /**
  * This store's categories that these sections draw, in the order they show,

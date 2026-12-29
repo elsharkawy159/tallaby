@@ -50,7 +50,7 @@ vi.mock("@/lib/auth/seller-access", () => ({ getSellerAccess: async () => ({ all
 vi.mock("@/lib/products/category-kind.server", () => ({ assertCategoryKindForProduct: vi.fn() }));
 vi.mock("@/lib/products/product-store.server", () => ({
   assertProductTaxonomyInStore: vi.fn(),
-  requireProductStore: vi.fn(),
+  requireProductStore: async () => ({ actor: { kind: "owner", permissions: ["products.edit"] }, seller: { sellerId: SELLER, userId: SELLER }, store: { id: STORE } }),
   requireStoreProduct: async () => ({ seller: { sellerId: SELLER, userId: SELLER }, store: { id: STORE } }),
 }));
 vi.mock("@/lib/stores/auto-publish-store.server", () => ({ autoPublishStoreIfReady: vi.fn() }));

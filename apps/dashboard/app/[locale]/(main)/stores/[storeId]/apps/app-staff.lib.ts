@@ -1,4 +1,5 @@
-import { APPS, getApp, type AppManifest } from "@workspace/apps";
+import { APPS, builtInArea, getApp, type AppManifest } from "@workspace/apps";
+import type { StaffPermission } from "@workspace/lib/staff";
 
 /**
  * Which App Center apps a staff member of a shared store may open (ROADMAP.md
@@ -24,7 +25,17 @@ export function isOwnerOnlyApp(app: Pick<AppManifest, "id" | "mechanism">): bool
   return app.mechanism === "gateway" || OWNER_ONLY_APPS.has(app.id);
 }
 
-/** Whether a staff member with integrations.manage may see and set up this app. */
+/**
+ * What a staff member needs to set up this app (F-196): a marketing tool goes
+ * with Marketing, a tracking tool with Tracking, anything else with Apps.
+ */
+export function appPermission(app: Pick<AppManifest, "id">): StaffPermission {
+  const area = builtInArea(app.id);
+  if (area === "tools") return "marketing.edit";
+  return area === "tracking" ? "tracking.manage" : "integrations.manage";
+}
+
+/** Whether a staff member with that permission may see and set up this app. */
 export function staffMayUseApp(app: Pick<AppManifest, "id" | "mechanism" | "pricing" | "orderStatusPiastres">): boolean {
   return !isOwnerOnlyApp(app) && app.pricing.model === "free" && app.orderStatusPiastres === undefined;
 }
@@ -49,6 +60,10 @@ export function staffMayConnectProvider(provider: string): boolean {
  * names (or a payment gateway's) is the owner's.
  */
 export function staffMayUseProvider(provider: string): boolean {
-  const app = APPS.find((a) => a.internal.provider === provider) ?? getApp(provider);
-  return app !== null && app !== undefined && staffMayUseApp(app);
+  const app = providerApp(provider);
+  return app !== null && staffMayUseApp(app);
 }
+
+/** The app that keeps its connection under this provider, or null. */
+export const providerApp = (provider: string): AppManifest | null =>
+  APPS.find((a) => a.internal.provider === provider) ?? getApp(provider) ?? null;

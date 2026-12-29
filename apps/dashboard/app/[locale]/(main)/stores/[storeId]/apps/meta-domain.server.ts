@@ -17,7 +17,7 @@ export async function saveMetaDomainVerification(
   token: string,
 ): Promise<StoreAppsResult<{ token: string | null }>> {
   try {
-    const { seller, store } = await requireStoreOrStaff(String(storeId), "integrations.manage", { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "tracking.manage", { forWrite: true });
     if (!appsSaveLimiter.check(`apps:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const result = await updateStoreFacebookDomainVerification(seller.sellerId, store.id, String(token ?? ""));

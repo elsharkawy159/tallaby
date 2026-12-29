@@ -17,13 +17,13 @@ import { customDomainPublicHostSql } from "@workspace/lib/storefront/server";
 export async function StoresData({ openCreate }: { openCreate: boolean }) {
   // Stores shared with the user (F-09c): listed apart, never mixed with the seller's own.
   const sharedStores = await getSharedStores();
-  const shared: SharedStoreCardData[] = sharedStores.map(({ id, name, subdomain, status, role }) => ({
+  const shared: SharedStoreCardData[] = sharedStores.map(({ id, name, subdomain, status, role, permissions }) => ({
     id,
     name,
     subdomain,
     status,
     role,
-    href: staffLandingPath(id, role),
+    href: staffLandingPath(id, permissions),
   }));
   // A user with no seller account and shared stores sees only those (the shell lets them in).
   try {

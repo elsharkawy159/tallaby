@@ -16,7 +16,7 @@
 import { and, asc, db, eq, inArray, isNull, sql, sellers, stores, storeStaff, users } from "@workspace/db";
 import { getPlanLimits } from "../plans";
 import { writeSellerAudit } from "./audit.server";
-import { isStaffRole, type StaffRole } from "./permissions";
+import { customSwitches, isStaffRole, memberSwitches, permissionsFor, type StaffRole, type StaffSwitch } from "./permissions";
 import {
   type ActiveMembership,
   fitsStaffSeats,
@@ -129,6 +129,7 @@ export async function listStoreStaff(ownerSellerId: string, storeId: string): Pr
       storeId: storeStaff.storeId,
       email: storeStaff.email,
       role: storeStaff.role,
+      permissions: storeStaff.permissions,
       status: storeStaff.status,
       userId: storeStaff.userId,
       name: users.fullName,
@@ -140,9 +141,16 @@ export async function listStoreStaff(ownerSellerId: string, storeId: string): Pr
     .where(and(eq(storeStaff.sellerId, ownerSellerId), eq(storeStaff.storeId, storeId), isOpen))
     .orderBy(asc(storeStaff.createdAt), asc(storeStaff.id));
   const members: StoreStaffMember[] = [];
-  for (const row of rows) {
+  for (const { permissions, ...row } of rows) {
     if (!isStaffRole(row.role) || (row.status !== "pending" && row.status !== "active")) continue;
-    members.push({ ...row, role: row.role, status: row.status, name: row.name?.trim() || null });
+    members.push({
+      ...row,
+      role: row.role,
+      status: row.status,
+      switches: memberSwitches(row.role, permissions),
+      custom: permissions !== null,
+      name: row.name?.trim() || null,
+    });
   }
   return { ok: true, members };
 }
@@ -172,7 +180,7 @@ export async function getStaffSeatUsage(ownerSellerId: string, plan: string | nu
   return { used: (await seatUsage(db, ownerSellerId)).used, max };
 }
 
-// ── Owner: add, change role, remove ────────────────────────────────────────
+// ── Owner: add, change access, remove ────────────────────────────────────────
 
 export type AddStoreStaffInput = {
   ownerSellerId: string;
@@ -180,6 +188,8 @@ export type AddStoreStaffInput = {
   storeId: string;
   email: string;
   role: string;
+  /** The switches the owner chose; omitted: the role's. Unknown keys are dropped. */
+  switches?: readonly unknown[] | undefined;
   /** The plan that applies right now (`effectivePlanId(seller)`). */
   plan: string | null | undefined;
 };
@@ -201,6 +211,7 @@ export async function addStoreStaff(input: AddStoreStaffInput): Promise<StaffRes
   if (!email) return { ok: false, code: "invalid_email" };
   if (!isStaffRole(input.role)) return { ok: false, code: "invalid_role" };
   const role: StaffRole = input.role;
+  const permissions = input.switches ? customSwitches(role, input.switches) : null;
   const maxStaff = getPlanLimits(input.plan).maxStaff;
 
   return db.transaction(async (tx): Promise<StaffResult<{ member: StoreStaffMember; notify: boolean }>> => {
@@ -237,6 +248,7 @@ export async function addStoreStaff(input: AddStoreStaffInput): Promise<StaffRes
         storeId,
         email,
         role,
+        permissions,
         userId,
         status: userId ? "active" : "pending",
         addedBy: actorUserId,
@@ -256,7 +268,7 @@ export async function addStoreStaff(input: AddStoreStaffInput): Promise<StaffRes
       action: "staff.added",
       targetType: "store_staff",
       targetId: row.id,
-      metadata: { email, role, status },
+      metadata: { email, role, status, ...(permissions && { switches: permissions }) },
     });
 
     let name: string | null = null;
@@ -266,7 +278,7 @@ export async function addStoreStaff(input: AddStoreStaffInput): Promise<StaffRes
     }
     return {
       ok: true,
-      member: { id: row.id, storeId, email, role, status, userId, name, createdAt: row.createdAt, linkedAt: row.linkedAt },
+      member: { id: row.id, storeId, email, role, switches: memberSwitches(role, permissions), custom: permissions !== null, status, userId, name, createdAt: row.createdAt, linkedAt: row.linkedAt },
       notify: !recent.sameEmail,
     };
   });
@@ -275,12 +287,12 @@ export async function addStoreStaff(input: AddStoreStaffInput): Promise<StaffRes
 type OwnerRowInput = { ownerSellerId: string; actorUserId: string; storeId: string; staffId: string };
 
 /** The open row of this owner's live store, locked for the change. */
-type OwnerRow = { id: string; email: string; role: string; status: string };
+type OwnerRow = { id: string; email: string; role: string; permissions: string[] | null; status: string };
 
 async function lockOwnerRow(tx: Tx, { ownerSellerId, storeId, staffId }: OwnerRowInput): Promise<{ row: OwnerRow } | { code: "store_not_found" | "not_found" }> {
   if (!(await ownedStore(tx, ownerSellerId, storeId))) return { code: "store_not_found" };
   const [row] = await tx
-    .select({ id: storeStaff.id, email: storeStaff.email, role: storeStaff.role, status: storeStaff.status })
+    .select({ id: storeStaff.id, email: storeStaff.email, role: storeStaff.role, permissions: storeStaff.permissions, status: storeStaff.status })
     .from(storeStaff)
     .where(and(eq(storeStaff.id, staffId), eq(storeStaff.sellerId, ownerSellerId), eq(storeStaff.storeId, storeId), isOpen))
     .for("update")
@@ -288,21 +300,28 @@ async function lockOwnerRow(tx: Tx, { ownerSellerId, storeId, staffId }: OwnerRo
   return row ? { row } : { code: "not_found" };
 }
 
-/** Changes a member's role. `changed: false` when it already was that role (no audit row). */
-export async function updateStoreStaffRole(input: OwnerRowInput & { role: string }): Promise<StaffResult<{ changed: boolean }>> {
+const sameSwitches = (a: readonly string[] | null, b: readonly StaffSwitch[] | null) =>
+  a === null || b === null ? a === b : a.length === b.length && b.every((key) => a.includes(key));
+
+/**
+ * Changes a member's role and switches. Without `switches` they get the new
+ * role's own. `changed: false` when nothing is different (no audit row).
+ */
+export async function updateStoreStaffAccess(input: OwnerRowInput & { role: string; switches?: readonly unknown[] | undefined }): Promise<StaffResult<{ changed: boolean }>> {
   if (!isUuid(input.ownerSellerId) || !isUuid(input.actorUserId) || !isUuid(input.storeId)) return { ok: false, code: "store_not_found" };
   if (!isUuid(input.staffId)) return { ok: false, code: "not_found" };
   if (!isStaffRole(input.role)) return { ok: false, code: "invalid_role" };
   const role: StaffRole = input.role;
+  const permissions = input.switches ? customSwitches(role, input.switches) : null;
 
   return db.transaction(async (tx): Promise<StaffResult<{ changed: boolean }>> => {
     const found = await lockOwnerRow(tx, input);
     if (!("row" in found)) return { ok: false, code: found.code };
     const { row } = found;
-    if (row.role === role) return { ok: true, changed: false };
+    if (row.role === role && sameSwitches(row.permissions, permissions)) return { ok: true, changed: false };
     await tx
       .update(storeStaff)
-      .set({ role })
+      .set({ role, permissions })
       .where(and(eq(storeStaff.id, row.id), eq(storeStaff.sellerId, input.ownerSellerId), eq(storeStaff.storeId, input.storeId)));
     await writeSellerAudit(tx, {
       sellerId: input.ownerSellerId,
@@ -312,7 +331,7 @@ export async function updateStoreStaffRole(input: OwnerRowInput & { role: string
       action: "staff.role_changed",
       targetType: "store_staff",
       targetId: row.id,
-      metadata: { email: row.email, before: row.role, after: role },
+      metadata: { email: row.email, before: row.role, after: role, switchesBefore: row.permissions, switchesAfter: permissions },
     });
     return { ok: true, changed: true };
   });
@@ -455,6 +474,7 @@ export async function listMembershipsForUser(userId: string): Promise<StaffMembe
       subdomain: stores.subdomain,
       storeStatus: stores.status,
       role: storeStaff.role,
+      permissions: storeStaff.permissions,
       ownerSellerId: storeStaff.sellerId,
       ownerStatus: sellers.status,
     })
@@ -465,7 +485,7 @@ export async function listMembershipsForUser(userId: string): Promise<StaffMembe
     .orderBy(asc(stores.name), asc(stores.id))
     .limit(MAX_SHARED_STORES_PER_MEMBER * 2);
   const memberships: StaffMembership[] = [];
-  for (const row of rows) if (isStaffRole(row.role)) memberships.push({ ...row, role: row.role, ownerStatus: row.ownerStatus ?? null });
+  for (const row of rows) if (isStaffRole(row.role)) memberships.push({ ...row, role: row.role, permissions: permissionsFor(row.role, row.permissions), ownerStatus: row.ownerStatus ?? null });
   return memberships;
 }
 
@@ -480,6 +500,7 @@ export async function getActiveMembership(userId: string, storeId: string): Prom
     .select({
       id: storeStaff.id,
       role: storeStaff.role,
+      permissions: storeStaff.permissions,
       sellerId: storeStaff.sellerId,
       storeStatus: stores.status,
       ownerStatus: sellers.status,
@@ -490,5 +511,5 @@ export async function getActiveMembership(userId: string, storeId: string): Prom
     .where(and(eq(storeStaff.userId, userId), eq(storeStaff.storeId, storeId), eq(storeStaff.status, "active")))
     .limit(1);
   if (!row || !isStaffRole(row.role)) return null;
-  return { ...row, role: row.role, ownerStatus: row.ownerStatus ?? null };
+  return { ...row, role: row.role, permissions: permissionsFor(row.role, row.permissions), ownerStatus: row.ownerStatus ?? null };
 }

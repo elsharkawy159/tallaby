@@ -140,14 +140,14 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
     overviewKey: "manageProducts",
     noStoreHref: "/products",
     exact: true,
-    // Staff tags (F-09d): the Products pages have no read-only mode, so they need products.manage.
-    staff: "products.manage",
+    // Staff tags (F-09d): the Products pages have no read-only mode, so they need products.view.
+    staff: "products.view",
     items: [
       // Adding a product opens from All products, so it has no link here (owner, 2026-12-04).
-      { key: "sellerCategories", href: "/stores/[storeId]/products/categories", status: "live", staff: "products.manage" },
-      { key: "sellerBrands", href: "/stores/[storeId]/products/brands", status: "live", staff: "products.manage" },
+      { key: "sellerCategories", href: "/stores/[storeId]/products/categories", status: "live", staff: "products.view" },
+      { key: "sellerBrands", href: "/stores/[storeId]/products/brands", status: "live", staff: "products.view" },
       // Low stock, quick restock and stock history (0125, F-10).
-      { key: "inventory", href: "/stores/[storeId]/products/inventory", status: "live", staff: "products.manage" },
+      { key: "inventory", href: "/stores/[storeId]/products/inventory", status: "live", staff: "products.view" },
     ],
   },
   // Customers as their own section (owner, 2026-12-13).
@@ -158,27 +158,27 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
     items: [
       // Customers of a store, grouped from its orders by phone (F-01).
       { key: "customers", href: "/stores/[storeId]/customers", status: "live", staff: "customers.view" },
-      // Reviews and questions: answering is product work (products.manage, F-09d).
-      { key: "reviews", href: "/stores/[storeId]/reviews", status: "live", staff: "products.manage" },
-      // Newsletter sign-ups from the store's sign-up forms (F-16d): marketing.manage, and the page also needs customers.view (F-09d).
-      { key: "subscribers", href: "/stores/[storeId]/subscribers", status: "live", staff: "marketing.manage" },
+      // Reviews and questions: answering is product work (products.view, F-09d).
+      { key: "reviews", href: "/stores/[storeId]/reviews", status: "live", staff: "products.view" },
+      // Newsletter sign-ups from the store's sign-up forms (F-16d): marketing.view, and the page also needs customers.view (F-09d).
+      { key: "subscribers", href: "/stores/[storeId]/subscribers", status: "live", staff: "marketing.view" },
     ],
   },
   {
     kind: "group",
     key: "marketing",
     icon: Megaphone,
-    // Staff tags (F-09d): marketing.manage (manager); tracking is integrations.manage, like the App Center.
+    // Staff tags (F-09d): marketing.view (manager, media buyer); tracking has its own switch, tracking.manage (F-196).
     items: [
       // Cross-sell, downsell, bundles, discounts, pop-ups and the rest, each with its switch (F-193).
-      { key: "marketingTools", href: "/stores/[storeId]/marketing/tools", status: "live", staff: "marketing.manage" },
-      { key: "coupons", href: "/stores/[storeId]/coupons", status: "live", staff: "marketing.manage" },
+      { key: "marketingTools", href: "/stores/[storeId]/marketing/tools", status: "live", staff: "marketing.view" },
+      { key: "coupons", href: "/stores/[storeId]/coupons", status: "live", staff: "marketing.view" },
       // Store email campaigns + win-back (F-16a, F-16e). Buying email credits stays owner only.
-      { key: "emailCampaigns", href: "/stores/[storeId]/marketing/emails", status: "live", staff: "marketing.manage" },
+      { key: "emailCampaigns", href: "/stores/[storeId]/marketing/emails", status: "live", staff: "marketing.view" },
       // Hidden: hardly anyone used it (owner, 2026-12-29, F-190). The page still opens from old links, and Products › Share catalog stays.
-      // { key: "catalogShare", href: "/stores/[storeId]/marketing/catalog", status: "live", staff: "marketing.manage" },
+      // { key: "catalogShare", href: "/stores/[storeId]/marketing/catalog", status: "live", staff: "marketing.view" },
       // Pixels, Google Analytics, Search Console and product feeds (F-193; Store settings until then).
-      { key: "tracking", href: "/stores/[storeId]/marketing/tracking", status: "live", staff: "integrations.manage" },
+      { key: "tracking", href: "/stores/[storeId]/marketing/tracking", status: "live", staff: "tracking.manage" },
     ],
   },
   // Reports (F-191; was Insights, F-145). Products, Sales channels and Expenses join when their pages are ready.
@@ -203,7 +203,7 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
     href: "/stores/[storeId]/website",
     overviewKey: "websiteOverview",
     exact: true,
-    // Staff tags (F-09d): each page checks website.manage; the media library media.manage (products staff too).
+    // Staff tags (F-09d): each page checks website.manage; the media library media.view (products staff too).
     staff: "website.manage",
     items: [
       { key: "websiteBuilder", href: "/stores/[storeId]/editor", status: "live", staff: "website.manage" },
@@ -215,7 +215,7 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
       { key: "blog", href: "/stores/[storeId]/website/blog", status: "live", staff: "website.manage" },
       // The submissions inbox on it shows only with customers.view.
       { key: "forms", href: "/stores/[storeId]/website/forms", countKey: "forms", status: "live", staff: "website.manage" },
-      { key: "mediaLibrary", href: "/stores/[storeId]/website/media", status: "live", staff: "media.manage" },
+      { key: "mediaLibrary", href: "/stores/[storeId]/website/media", status: "live", staff: "media.view" },
     ],
   },
   // Connect or buy the store's own domain (owner, 2026-12-27, F-133). Owner only, like the page.

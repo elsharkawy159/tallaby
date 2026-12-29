@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/lib/auth/can.client";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, ChevronRight, Ellipsis, FolderInput, GripVertical, ListOrdered, Pencil, Plus, Trash2 } from "lucide-react";
@@ -347,12 +348,20 @@ function RowActions({ row: { item, depth }, name, onAction }: { row: Row; name: 
   const tOrder = useTranslations("categoryOrder");
   // The menu is made on its first use: a thousand closed ones would slow the page.
   const [menuUsed, setMenuUsed] = useState(false);
+  const can = useCan();
+  const canEdit = can("products.edit");
+  const canDelete = can("products.delete");
   const canAddInside = depth + 1 < MAX_CATEGORY_DEPTH;
   const buttons: { action: CategoryAction; label: string; icon: typeof Plus }[] = [
-    ...(canAddInside ? [{ action: "addInside" as const, label: t("tree.addInside"), icon: Plus }] : []),
-    { action: "edit", label: t("edit"), icon: Pencil },
-    { action: "arrange", label: tOrder("open"), icon: ListOrdered },
+    ...(canAddInside && can("products.add") ? [{ action: "addInside" as const, label: t("tree.addInside"), icon: Plus }] : []),
+    ...(canEdit
+      ? [
+          { action: "edit" as const, label: t("edit"), icon: Pencil },
+          { action: "arrange" as const, label: tOrder("open"), icon: ListOrdered },
+        ]
+      : []),
   ];
+  if (buttons.length === 0 && !canDelete) return null;
   return (
     <span className="flex shrink-0 items-center">
       {buttons.map(({ action, label, icon: Icon }) => (
@@ -380,12 +389,14 @@ function RowActions({ row: { item, depth }, name, onAction }: { row: Row; name: 
                 {label}
               </DropdownMenuItem>
             ))}
-            {item.ownProductCount > 0 && (
+            {canEdit && item.ownProductCount > 0 && (
               <DropdownMenuItem onSelect={() => onAction("products", item)}>
                 <FolderInput />
                 {t("tree.moveProducts")}
               </DropdownMenuItem>
             )}
+            {canEdit && (
+              <>
             <DropdownMenuItem onSelect={() => onAction("up", item)}>
               <ArrowUp />
               {t("tree.moveUp")}
@@ -394,11 +405,15 @@ function RowActions({ row: { item, depth }, name, onAction }: { row: Row; name: 
               <ArrowDown />
               {t("tree.moveDown")}
             </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={() => onAction("delete", item)}>
-              <Trash2 />
-              {t("delete")}
-            </DropdownMenuItem>
+              </>
+            )}
+            {canEdit && canDelete && <DropdownMenuSeparator />}
+            {canDelete && (
+              <DropdownMenuItem variant="destructive" onSelect={() => onAction("delete", item)}>
+                <Trash2 />
+                {t("delete")}
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       )}

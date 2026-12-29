@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/lib/auth/can.client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDropzone, type FileRejection } from "react-dropzone";
 import { toast } from "sonner";
@@ -44,6 +45,7 @@ export function useProductImageDrop({
   const t = useTranslations("products.imageUpload");
   const productStoreId = useProductStoreId();
   const router = useRouter();
+  const canEdit = useCan()("products.edit");
 
   const uploadOne = useCallback(
     async (file: File): Promise<string | null> => {
@@ -117,7 +119,7 @@ export function useProductImageDrop({
     accept: PRODUCT_IMAGE_ACCEPT,
     onDrop,
     onDropRejected,
-    disabled: isUploading,
+    disabled: isUploading || !canEdit,
     multiple: true,
     noClick,
     noKeyboard,

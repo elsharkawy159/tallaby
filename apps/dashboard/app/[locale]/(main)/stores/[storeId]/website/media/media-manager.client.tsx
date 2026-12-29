@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/lib/auth/can.client";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { useLocale, useTranslations } from "next-intl";
@@ -70,6 +71,11 @@ const MAX_FILES = 20;
  * website editor keep that one), so every call stays store-scoped on the server.
  */
 export function MediaManager({ initial, readOnly, children }: { initial: MediaLibraryView; readOnly: boolean; children?: ReactNode }) {
+  const can = useCan();
+  const canAdd = !readOnly && can("media.add");
+  const canEdit = !readOnly && can("media.edit");
+  const canDelete = !readOnly && can("media.delete");
+  const canSelect = canEdit || canDelete;
   const media = useEditorAdapter().media;
   const t = useTranslations("mediaLibrary");
   const tw = useTranslations("sellerWebsite.media");
@@ -222,7 +228,7 @@ export function MediaManager({ initial, readOnly, children }: { initial: MediaLi
         title={t("title")}
         description={t("description")}
         actions={
-          !readOnly && (
+          canAdd && (
             <SellerButton asChild>
               <label className="cursor-pointer has-focus-visible:outline-[3px] has-focus-visible:outline-offset-2 has-focus-visible:outline-(--s-focus)">
                 {isUploading ? <LoaderCircle className="animate-spin" aria-hidden /> : <Upload aria-hidden />}
@@ -272,17 +278,17 @@ export function MediaManager({ initial, readOnly, children }: { initial: MediaLi
         </label>
         {loading && <LoaderCircle className="size-4 animate-spin text-(--s-subtle)" aria-label={t("loading")} />}
         <div className="ms-auto flex flex-wrap items-center gap-2 max-[600px]:ms-0 max-[600px]:w-full">
-          {!readOnly && (
-            <>
-              <SellerButton variant="mini" size="sm" aria-pressed={selectMode} className="aria-pressed:border-(--s-primary)" onClick={() => (selectMode ? clearSelection() : setSelecting(true))}>
-                <SquareCheck aria-hidden />
-                {tw("select")}
-              </SellerButton>
-              <SellerButton variant="mini" size="sm" onClick={() => setFolderDialog({})}>
-                <FolderPlus aria-hidden />
-                {t("newFolder")}
-              </SellerButton>
-            </>
+          {canSelect && (
+            <SellerButton variant="mini" size="sm" aria-pressed={selectMode} className="aria-pressed:border-(--s-primary)" onClick={() => (selectMode ? clearSelection() : setSelecting(true))}>
+              <SquareCheck aria-hidden />
+              {tw("select")}
+            </SellerButton>
+          )}
+          {canAdd && (
+            <SellerButton variant="mini" size="sm" onClick={() => setFolderDialog({})}>
+              <FolderPlus aria-hidden />
+              {t("newFolder")}
+            </SellerButton>
           )}
           <Segmented
             label={t("viewLabel")}
@@ -334,14 +340,18 @@ export function MediaManager({ initial, readOnly, children }: { initial: MediaLi
                   </button>
                 </span>
               ))}
-              {currentFolder && !readOnly && (
+              {currentFolder && canSelect && (
                 <span className="ms-1 flex items-center gap-0.5">
-                  <IconButton onClick={() => setFolderDialog({ folder: currentFolder })} aria-label={t("renameFolder")} title={t("renameFolder")} className="size-8">
-                    <Pencil className="!size-3.5" aria-hidden />
-                  </IconButton>
-                  <IconButton onClick={() => setDeletingFolder(currentFolder)} aria-label={t("deleteFolder")} title={t("deleteFolder")} className="size-8">
-                    <Trash2 className="!size-3.5" aria-hidden />
-                  </IconButton>
+                  {canEdit && (
+                    <IconButton onClick={() => setFolderDialog({ folder: currentFolder })} aria-label={t("renameFolder")} title={t("renameFolder")} className="size-8">
+                      <Pencil className="!size-3.5" aria-hidden />
+                    </IconButton>
+                  )}
+                  {canDelete && (
+                    <IconButton onClick={() => setDeletingFolder(currentFolder)} aria-label={t("deleteFolder")} title={t("deleteFolder")} className="size-8">
+                      <Trash2 className="!size-3.5" aria-hidden />
+                    </IconButton>
+                  )}
                 </span>
               )}
             </nav>
@@ -360,7 +370,7 @@ export function MediaManager({ initial, readOnly, children }: { initial: MediaLi
         </div>
       )}
 
-      {!readOnly && (
+      {canAdd && (
         <DropZone
           className="sui-rise"
           icon={ImageUp}
@@ -376,7 +386,7 @@ export function MediaManager({ initial, readOnly, children }: { initial: MediaLi
           onFiles={onFiles}
         />
       )}
-      {!readOnly &&
+      {canAdd &&
         (currentFolder ? (
           <p className="-mt-2.5 text-xs text-(--s-faint)">{t(targetShared ? "uploadIntoShared" : "uploadIntoStore")}</p>
         ) : (
@@ -439,7 +449,7 @@ export function MediaManager({ initial, readOnly, children }: { initial: MediaLi
                   <Globe className="size-[13px]" aria-label={t("badge.shared")} />
                 </span>
               )}
-              {!readOnly && (
+              {canSelect && (
                 <SelectBox
                   checked={selected.has(asset.id)}
                   label={tw("selectOne", { name: asset.filename })}
@@ -454,7 +464,7 @@ export function MediaManager({ initial, readOnly, children }: { initial: MediaLi
         <ul className="flex flex-col overflow-hidden rounded-[18px] border border-(--s-line) bg-(--s-surface)">
           {assets.map((asset) => (
             <li key={asset.id} className="flex items-center gap-3 px-3 py-2 transition-colors duration-150 hover:bg-(--s-tint) [&+&]:border-t [&+&]:border-(--s-line-soft)">
-              {!readOnly && <SelectBox checked={selected.has(asset.id)} label={tw("selectOne", { name: asset.filename })} onToggle={() => toggle(asset.id)} />}
+              {canSelect && <SelectBox checked={selected.has(asset.id)} label={tw("selectOne", { name: asset.filename })} onToggle={() => toggle(asset.id)} />}
               <button type="button" className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-start" onClick={() => (selectMode ? toggle(asset.id) : setDetails(asset))}>
                 <RemoteImage src={asset.url} alt="" width={48} height={48} className="size-12 shrink-0 rounded-[10px] bg-(--s-fill) object-cover" />
                 <span className="min-w-0 flex-1">
@@ -491,8 +501,8 @@ export function MediaManager({ initial, readOnly, children }: { initial: MediaLi
       >
         <b className="me-1.5 whitespace-nowrap text-(length:--s-fs-md) font-bold">{tw("selectedCount", { count: selected.size })}</b>
         <BulkButton icon={Copy} label={t("copyUrl")} onClick={() => void copyLinks()} disabled={bulkBusy} />
-        <BulkButton icon={FolderInput} label={tw("move")} onClick={() => setMoving(true)} disabled={bulkBusy || moveTargets.length === 0} />
-        <BulkButton icon={Trash2} label={t("delete")} danger onClick={() => setConfirmBulkDelete(true)} disabled={bulkBusy} />
+        {canEdit && <BulkButton icon={FolderInput} label={tw("move")} onClick={() => setMoving(true)} disabled={bulkBusy || moveTargets.length === 0} />}
+        {canDelete && <BulkButton icon={Trash2} label={t("delete")} danger onClick={() => setConfirmBulkDelete(true)} disabled={bulkBusy} />}
         <button type="button" aria-label={tw("clearSelection")} onClick={clearSelection} className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-[#c6d8dc] hover:bg-white/10 hover:text-white max-[600px]:size-10">
           <X className="size-[15px]" aria-hidden />
         </button>
@@ -651,6 +661,9 @@ function AssetDetails({
   onDeleted: (id: string) => void;
   showError: (error: MediaErrorKey) => void;
 }) {
+  const can = useCan();
+  const canEdit = !readOnly && can("media.edit");
+  const canDelete = !readOnly && can("media.delete");
   const media = useEditorAdapter().media;
   const t = useTranslations("mediaLibrary");
   const tw = useTranslations("sellerWebsite.media");
@@ -707,7 +720,7 @@ function AssetDetails({
 
   return (
     <>
-      <fieldset disabled={readOnly || pending} className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-auto p-4">
+      <fieldset disabled={!canEdit || pending} className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-auto p-4">
         <div className="relative aspect-square shrink-0 overflow-hidden rounded-[18px] border border-(--s-line) bg-(--s-fill)">
           <RemoteImage src={asset.url} alt={mediaAlt(asset.altText, locale)} fill sizes="400px" className="object-contain" />
         </div>
@@ -745,16 +758,20 @@ function AssetDetails({
           </NativeSelect>
         </Field>
       </fieldset>
-      {!readOnly && (
+      {(canEdit || canDelete) && (
         <div className="flex gap-2 border-t border-(--s-line-soft) p-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
-          <SellerButton variant="solid" size="sm" className="flex-1" onClick={save} disabled={pending}>
-            {pending && <LoaderCircle className="animate-spin" aria-hidden />}
-            {t("save")}
-          </SellerButton>
-          <SellerButton variant="outline" size="sm" className="text-destructive [&_svg]:text-destructive" onClick={() => setConfirmDelete(true)} disabled={pending}>
-            <Trash2 aria-hidden />
-            {t("delete")}
-          </SellerButton>
+          {canEdit && (
+            <SellerButton variant="solid" size="sm" className="flex-1" onClick={save} disabled={pending}>
+              {pending && <LoaderCircle className="animate-spin" aria-hidden />}
+              {t("save")}
+            </SellerButton>
+          )}
+          {canDelete && (
+            <SellerButton variant="outline" size="sm" className="text-destructive [&_svg]:text-destructive" onClick={() => setConfirmDelete(true)} disabled={pending}>
+              <Trash2 aria-hidden />
+              {t("delete")}
+            </SellerButton>
+          )}
         </div>
       )}
 

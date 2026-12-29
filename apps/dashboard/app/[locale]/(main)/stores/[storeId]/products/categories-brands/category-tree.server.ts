@@ -36,7 +36,7 @@ async function afterChange(ctx: TaxonomyContext) {
 /** The page's tree as it is now: read after a change that moves counts around, or when the page's copy is out of date. */
 export async function loadCategoryTree(storeId: string): Promise<TaxonomyResult<CategoryTreeData>> {
   try {
-    const ctx = await requireTaxonomyStore(storeId, { read: true });
+    const ctx = await requireTaxonomyStore(storeId, "products.lookup");
     const [items, noCategoryCount] = await Promise.all([loadSellerTaxonomyList(ctx.scope, "category"), countProductsWithoutCategory(ctx)]);
     return { success: true, data: { items, noCategoryCount } };
   } catch (error) {
@@ -51,7 +51,7 @@ export async function loadCategoryTree(storeId: string): Promise<TaxonomyResult<
  */
 export async function moveCategory(storeId: string, input: unknown): Promise<TaxonomyResult> {
   try {
-    const ctx = await requireTaxonomyStore(storeId);
+    const ctx = await requireTaxonomyStore(storeId, "products.edit");
     const parsed = moveCategorySchema.safeParse(input);
     if (!parsed.success) return { success: false, error: "invalidInput" };
     const { id, parentId, orderedIds } = parsed.data;
@@ -105,7 +105,7 @@ export async function moveCategory(storeId: string, input: unknown): Promise<Tax
  */
 export async function addCategoriesBulk(storeId: string, input: unknown): Promise<TaxonomyResult<{ added: number }>> {
   try {
-    const ctx = await requireTaxonomyStore(storeId);
+    const ctx = await requireTaxonomyStore(storeId, "products.add");
     const parsed = addCategoriesBulkSchema.safeParse(input);
     if (!parsed.success) return { success: false, error: "invalidInput" };
     const parentId = parsed.data.parentId ?? null;

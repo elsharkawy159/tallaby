@@ -22,7 +22,7 @@ export async function saveSearchConsoleVerification(
   token: string,
 ): Promise<StoreAppsResult<{ token: string | null }>> {
   try {
-    const { seller, store } = await requireStoreOrStaff(String(storeId), "integrations.manage", { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "tracking.manage", { forWrite: true });
     if (!appsSaveLimiter.check(`apps:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const code = String(token ?? "").trim();

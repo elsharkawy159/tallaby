@@ -6530,8 +6530,10 @@ export const storeStaff = pgTable("store_staff", {
 	email: text().notNull(),
 	/** NULL until the email's confirmed user is linked. */
 	userId: uuid("user_id"),
-	/** 'manager' | 'orders' | 'products' | 'website' */
+	/** 'manager' | 'orders' | 'products' | 'website' | 'media_buyer' */
 	role: text().notNull(),
+	/** The switches the owner chose for this person (0234, F-196); NULL = the role's. */
+	permissions: text().array(),
 	/** 'pending' | 'active' | 'removed' | 'left' */
 	status: text().default('pending').notNull(),
 	addedBy: uuid("added_by"),
@@ -6552,7 +6554,8 @@ export const storeStaff = pgTable("store_staff", {
 	foreignKey({ columns: [table.addedBy], foreignColumns: [users.id], name: "store_staff_added_by_fkey" }).onDelete("set null"),
 	foreignKey({ columns: [table.endedBy], foreignColumns: [users.id], name: "store_staff_ended_by_fkey" }).onDelete("set null"),
 	check("store_staff_email_check", sql`email = lower(email) AND char_length(email) BETWEEN 3 AND 254`),
-	check("store_staff_role_check", sql`role IN ('manager', 'orders', 'products', 'website')`),
+	check("store_staff_role_check", sql`role IN ('manager', 'orders', 'products', 'website', 'media_buyer')`),
+	check("store_staff_permissions_size", sql`permissions IS NULL OR cardinality(permissions) <= 60`),
 	check("store_staff_status_check", sql`status IN ('pending', 'active', 'removed', 'left')`),
 	check("store_staff_active_has_user", sql`status <> 'active' OR user_id IS NOT NULL`),
 	check("store_staff_not_owner", sql`user_id IS NULL OR user_id <> seller_id`),

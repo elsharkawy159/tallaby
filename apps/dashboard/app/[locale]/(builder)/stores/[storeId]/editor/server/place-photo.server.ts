@@ -51,7 +51,7 @@ export async function placeAiPhoto(storeId: string, input: unknown): Promise<Pla
     // The category first, with the Categories page's own check: nothing is copied for one this person can't change.
     let taxonomy: TaxonomyContext | null = null;
     if (categoryId) {
-      taxonomy = await requireTaxonomyStore(store.id);
+      taxonomy = await requireTaxonomyStore(store.id, "products.edit");
       const [row] = await db
         .select({ id: sellerProductCategories.id })
         .from(sellerProductCategories)

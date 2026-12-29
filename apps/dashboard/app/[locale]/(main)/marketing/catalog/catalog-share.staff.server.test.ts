@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { asStaff, defaultWorld, OWNER, OWNER_STORE_2, STORE, staffWorldModule, type World } from "@/lib/auth/staff-world.fixture";
 
 /**
- * Share catalog for staff of a shared store (F-09d, marketing.manage): reads
+ * Share catalog for staff of a shared store (F-09d, marketing.*): reads
  * and signs in the OWNER's account for that store only; the store list holds
  * only that store. Other roles, stores and removed members get nothing.
  */

@@ -4,7 +4,7 @@ import { createAuthUsers } from "../../../db/src/testing/auth-users";
 
 /**
  * Per-store staff (ROADMAP.md F-09b) against a real Postgres with 0212
- * applied. Throwaway sellers; runs only when TEST_DATABASE_URL is set, never
+ * and 0234 applied. Throwaway sellers; runs only when TEST_DATABASE_URL is set, never
  * point it at production.
  */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
@@ -92,7 +92,7 @@ describe.skipIf(!TEST_DATABASE_URL)("store staff (integration)", { timeout: 120_
   });
 
   it("refuses a store of another seller, everywhere", async () => {
-    const { addStoreStaff, listStoreStaff, removeStoreStaff, updateStoreStaffRole, db, sql } = await load();
+    const { addStoreStaff, listStoreStaff, removeStoreStaff, updateStoreStaffAccess, db, sql } = await load();
     expect(await addStoreStaff({ ownerSellerId: ownerA, actorUserId: ownerA, storeId: storeB, email: freshEmail(), role: "orders", plan: "pro" })).toEqual({ ok: false, code: "store_not_found" });
     expect(await listStoreStaff(ownerA, storeB)).toEqual({ ok: false, code: "store_not_found" });
 
@@ -102,7 +102,7 @@ describe.skipIf(!TEST_DATABASE_URL)("store staff (integration)", { timeout: 120_
     // Seller A names B's row through A's own store, or B's store: nothing changes.
     expect(await removeStoreStaff({ ownerSellerId: ownerA, actorUserId: ownerA, storeId: storeA1, staffId: added.member.id })).toEqual({ ok: false, code: "not_found" });
     expect(await removeStoreStaff({ ownerSellerId: ownerA, actorUserId: ownerA, storeId: storeB, staffId: added.member.id })).toEqual({ ok: false, code: "store_not_found" });
-    expect(await updateStoreStaffRole({ ownerSellerId: ownerA, actorUserId: ownerA, storeId: storeB, staffId: added.member.id, role: "manager" })).toEqual({ ok: false, code: "store_not_found" });
+    expect(await updateStoreStaffAccess({ ownerSellerId: ownerA, actorUserId: ownerA, storeId: storeB, staffId: added.member.id, role: "manager" })).toEqual({ ok: false, code: "store_not_found" });
     const [row] = [...(await db.execute(sql`SELECT status, role FROM store_staff WHERE id = ${added.member.id}`))] as Array<{ status: string; role: string }>;
     expect(row).toEqual({ status: "pending", role: "orders" });
 
@@ -150,18 +150,18 @@ describe.skipIf(!TEST_DATABASE_URL)("store staff (integration)", { timeout: 120_
   });
 
   it("changes a role, removes and lets the member leave", async () => {
-    const { addStoreStaff, updateStoreStaffRole, removeStoreStaff, leaveStore, getActiveMembership, listStoreStaff } = await load();
+    const { addStoreStaff, updateStoreStaffAccess, removeStoreStaff, leaveStore, getActiveMembership, listStoreStaff } = await load();
     const added = await addStoreStaff({ ownerSellerId: ownerA, actorUserId: ownerA, storeId: storeA2, email: emailOf(member), role: "products", plan: "pro" });
     expect(added.ok).toBe(true);
     if (!added.ok) return;
     const owner = { ownerSellerId: ownerA, actorUserId: ownerA, storeId: storeA2, staffId: added.member.id };
 
-    expect(await updateStoreStaffRole({ ...owner, role: "manager" })).toEqual({ ok: true, changed: true });
-    expect(await updateStoreStaffRole({ ...owner, role: "manager" })).toEqual({ ok: true, changed: false });
-    expect(await updateStoreStaffRole({ ...owner, role: "owner" })).toEqual({ ok: false, code: "invalid_role" });
+    expect(await updateStoreStaffAccess({ ...owner, role: "manager" })).toEqual({ ok: true, changed: true });
+    expect(await updateStoreStaffAccess({ ...owner, role: "manager" })).toEqual({ ok: true, changed: false });
+    expect(await updateStoreStaffAccess({ ...owner, role: "owner" })).toEqual({ ok: false, code: "invalid_role" });
     expect(await getActiveMembership(member, storeA2)).toMatchObject({ role: "manager" });
     const changed = (await auditFor(added.member.id)).find((a) => a.action === "staff.role_changed");
-    expect(changed?.metadata).toEqual({ email: emailOf(member), before: "products", after: "manager" });
+    expect(changed?.metadata).toEqual({ email: emailOf(member), before: "products", after: "manager", switchesBefore: null, switchesAfter: null });
 
     expect(await removeStoreStaff(owner)).toEqual({ ok: true });
     expect(await removeStoreStaff(owner)).toEqual({ ok: false, code: "not_found" });
@@ -175,6 +175,34 @@ describe.skipIf(!TEST_DATABASE_URL)("store staff (integration)", { timeout: 120_
     expect(await leaveStore(member, storeA1)).toEqual({ ok: false, code: "not_found" });
     expect(await getActiveMembership(member, storeA1)).toBeNull();
     expect((await listMembershipsForUserIds(member)).sort()).toEqual([storeA2].sort());
+  });
+
+  it("saves a person's own switches, and a new role goes back to the role's (F-196)", async () => {
+    const { addStoreStaff, updateStoreStaffAccess, getActiveMembership, listStoreStaff, db, sql } = await load();
+    const { permissionsFor, ROLE_SWITCHES } = await import("./permissions");
+    const storeE = await newStore(ownerB, "E");
+    const added = await addStoreStaff({ ownerSellerId: ownerB, actorUserId: ownerB, storeId: storeE, email: emailOf(member), role: "orders", switches: ["orders.refund", "wallet.view"], plan: "pro" });
+    expect(added.ok).toBe(true);
+    if (!added.ok) return;
+    const saved = async () => [...(await db.execute(sql`SELECT role, to_jsonb(permissions) AS permissions FROM store_staff WHERE id = ${added.member.id}`))][0];
+    // The keys it needs come with it; an unknown key is dropped.
+    expect(await saved()).toEqual({ role: "orders", permissions: ["orders.view", "orders.manage", "orders.refund"] });
+    expect((await getActiveMembership(member, storeE))?.permissions).toEqual(permissionsFor("orders", ["orders.view", "orders.manage", "orders.refund"]));
+    const listed = await listStoreStaff(ownerB, storeE);
+    expect(listed.ok && listed.members[0]).toMatchObject({ custom: true, switches: ["orders.view", "orders.manage", "orders.refund"] });
+
+    const owner = { ownerSellerId: ownerB, actorUserId: ownerB, storeId: storeE, staffId: added.member.id };
+    // The role's own list is saved as "no switches of their own".
+    expect(await updateStoreStaffAccess({ ...owner, role: "orders", switches: [...ROLE_SWITCHES.orders] })).toEqual({ ok: true, changed: true });
+    expect(await saved()).toEqual({ role: "orders", permissions: null });
+    expect(await updateStoreStaffAccess({ ...owner, role: "media_buyer", switches: ["reports.view"] })).toEqual({ ok: true, changed: true });
+    expect((await getActiveMembership(member, storeE))?.permissions).toEqual(["reports.view"]);
+    expect(await updateStoreStaffAccess({ ...owner, role: "website" })).toEqual({ ok: true, changed: true });
+    expect(await saved()).toEqual({ role: "website", permissions: null });
+    expect((await getActiveMembership(member, storeE))?.permissions).toEqual(permissionsFor("website"));
+
+    // Another seller can't change them.
+    expect(await updateStoreStaffAccess({ ...owner, ownerSellerId: ownerA, actorUserId: ownerA, role: "manager" })).toEqual({ ok: false, code: "store_not_found" });
   });
 
   it("lets only one of two simultaneous adds of the same email through", async () => {

@@ -1,3 +1,4 @@
+import { AccessProvider } from "@/lib/auth/can.client";
 import { Suspense } from "react";
 import { PageContainer } from "@/components/seller-ui";
 import { loadStorePageAccessFor } from "@/lib/stores/store-page.server";
@@ -21,6 +22,10 @@ export default function StoreCouponsPage({ params }: Props) {
 
 async function CouponsContent({ params }: Props) {
   // A missing, deleted or foreign store is a 404 (rule 5), before any coupon is read.
-  const { store } = await loadStorePageAccessFor((await params).storeId, "marketing.manage");
-  return <CouponsData storeId={store.id} />;
+  const { actor, store } = await loadStorePageAccessFor((await params).storeId, "marketing.view");
+  return (
+    <AccessProvider permissions={actor.permissions}>
+      <CouponsData storeId={store.id} />
+    </AccessProvider>
+  );
 }

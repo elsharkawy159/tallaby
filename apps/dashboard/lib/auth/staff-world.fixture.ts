@@ -5,7 +5,7 @@
  * the real helpers are tested against a fake database in
  * `order-access.server.test.ts` with the same cases. Never imported by app code.
  */
-import { permissionsForRole, STAFF_PERMISSIONS, type StaffPermission } from "@workspace/lib/staff";
+import { permissionsFor, STAFF_PERMISSIONS, type StaffPermission } from "@workspace/lib/staff";
 import { checkStaffStoreAccess, type AccessCode, type AccessOptions } from "./access.lib";
 
 export const OWNER = "11111111-1111-4111-8111-111111111111";
@@ -32,7 +32,7 @@ export type World = {
   sellers: string[];
   stores: { id: string; sellerId: string }[];
   orders: { id: string; storeId: string | null }[];
-  memberships: { userId: string; storeId: string; role: string; status: string }[];
+  memberships: { userId: string; storeId: string; role: string; status: string; switches?: string[] | null }[];
   /** Owners whose sellers.status is `restricted` (they and their staff may not publish). */
   restrictedOwners?: string[];
   /** Every guard call: what was asked for. */
@@ -79,13 +79,13 @@ export function staffWorldModule(get: () => World) {
     const m = w.memberships.find((x) => x.userId === userId && x.storeId === storeId && x.status === "active");
     const ownerStatus = store && w.restrictedOwners?.includes(store.sellerId) ? "restricted" : "approved";
     const result = checkStaffStoreAccess(
-      m && store ? { role: m.role, ownerStatus, storeStatus: "active" } : null,
+      m && store ? { role: m.role, permissions: permissionsFor(m.role, m.switches), ownerStatus, storeStatus: "active" } : null,
       permission,
       options,
     );
     if (!result.ok) throw new AccessError(result.code);
     return {
-      actor: { userId, kind: "staff" as const, role: m!.role, permissions: permissionsForRole(m!.role) },
+      actor: { userId, kind: "staff" as const, role: m!.role, permissions: permissionsFor(m!.role, m!.switches) },
       seller: sellerCtx(userId, store!.sellerId),
       store: storeCtx(store!.id, store!.sellerId),
     };
@@ -195,4 +195,10 @@ export function staffWorldModule(get: () => World) {
 export function asStaff(world: World, role: string, storeId = STORE, status = "active") {
   world.session = STAFF;
   world.memberships = [{ userId: STAFF, storeId, role, status }];
+}
+
+/** `asStaff` with the owner's own switches for this person (F-196) instead of a role's. */
+export function asStaffWith(world: World, switches: string[], storeId = STORE) {
+  world.session = STAFF;
+  world.memberships = [{ userId: STAFF, storeId, role: "orders", status: "active", switches }];
 }

@@ -36,7 +36,7 @@ type Access = Awaited<ReturnType<typeof requireStoreOrStaff>>;
 export async function setMarketingTool(storeId: string, tool: SwitchableTool, on: boolean): Promise<MarketingToolResult> {
   if (!isSwitchableTool(tool)) return { success: false, error: "notFound" };
   try {
-    const access = await requireStoreOrStaff(String(storeId), "marketing.manage", { forWrite: true });
+    const access = await requireStoreOrStaff(String(storeId), "marketing.edit", { forWrite: true });
     if (!limiter.check(`marketing-tools:${access.seller.sellerId}`)) return { success: false, error: "rateLimited" };
     const result = await SWITCHES[tool](access, on === true);
     // Already off (another tab) is what the seller asked for.

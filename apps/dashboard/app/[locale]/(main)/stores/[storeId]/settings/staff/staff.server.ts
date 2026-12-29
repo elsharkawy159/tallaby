@@ -4,14 +4,14 @@ import { getLocale } from "next-intl/server";
 import { effectivePlanId } from "@workspace/lib/billing";
 import { sendStoreStaffAddedEmail } from "@workspace/lib/orders";
 import type { StoreStaffMember } from "@workspace/lib/staff";
-import { addStoreStaff, removeStoreStaff, updateStoreStaffRole } from "@workspace/lib/staff/server";
+import { addStoreStaff, removeStoreStaff, updateStoreStaffAccess } from "@workspace/lib/staff/server";
 import { isAccessError, loadSeller, requireStore } from "@/lib/auth/require-seller.server";
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { isStaffTableMissing, pgCode } from "@/lib/staff/staff-access.lib";
 import {
   addStaffInputSchema,
-  changeStaffRoleInputSchema,
+  changeStaffAccessInputSchema,
   removeStaffInputSchema,
   type StaffActionError,
   type StaffActionResult,
@@ -20,12 +20,12 @@ import {
 } from "./staff.dto";
 
 /**
- * Store settings › Staff (ROADMAP.md F-09c,
+ * Store settings › Team members (ROADMAP.md F-09c, F-196,
  * docs/superpowers/specs/2026-10-30-staff-accounts-design.md §0). OWNER ONLY:
  * every action runs `requireStore(storeId, …)`, which accepts only the
  * session seller's own (not deleted) store, so a staff member (of this store
  * or any other) gets "not found", like a stranger. Adding needs an active
- * store (`forWrite`); changing a role and removing also work in an archived
+ * store (`forWrite`); changing access and removing also work in an archived
  * or suspended store, so the owner can always take access away (staff can't
  * open such a store anyway: checkStaffStoreAccess). The owner account and the actor
  * come from the session, never from the client; the service re-checks the
@@ -46,7 +46,7 @@ function failure(error: unknown, what: string): { success: false; error: StaffAc
 }
 
 function view(member: StoreStaffMember): StaffMemberView {
-  return { id: member.id, email: member.email, name: member.name, role: member.role, status: member.status };
+  return { id: member.id, email: member.email, name: member.name, role: member.role, switches: member.switches, custom: member.custom, status: member.status };
 }
 
 export async function addStaffMemberAction(storeId: string, input: unknown): Promise<StaffActionResult<{ member: StaffMemberView }>> {
@@ -54,7 +54,7 @@ export async function addStaffMemberAction(storeId: string, input: unknown): Pro
     const { seller, store } = await requireStore(String(storeId), { forWrite: true });
     const parsed = addStaffInputSchema.safeParse(input);
     if (!parsed.success) {
-      const roleBad = parsed.error.issues.some((issue) => issue.path[0] === "role");
+      const roleBad = parsed.error.issues.some((issue) => issue.path[0] === "role" || issue.path[0] === "switches");
       return fail(roleBad ? "invalidRole" : "invalidEmail");
     }
     if (!limiter.check(`store-staff:${seller.sellerId}`)) return fail("rateLimited");
@@ -68,6 +68,7 @@ export async function addStaffMemberAction(storeId: string, input: unknown): Pro
       storeId: store.id,
       email: parsed.data.email,
       role: parsed.data.role,
+      switches: parsed.data.switches,
       plan,
     });
     if (!result.ok) return fail(staffErrorKey(result.code));
@@ -88,25 +89,26 @@ export async function addStaffMemberAction(storeId: string, input: unknown): Pro
   }
 }
 
-export async function changeStaffRoleAction(storeId: string, input: unknown): Promise<StaffActionResult<{ changed: boolean }>> {
+export async function changeStaffAccessAction(storeId: string, input: unknown): Promise<StaffActionResult<{ changed: boolean }>> {
   try {
-    // No forWrite: the owner may change roles in an archived or suspended store too.
+    // No forWrite: the owner may change access in an archived or suspended store too.
     const { seller, store } = await requireStore(String(storeId));
-    const parsed = changeStaffRoleInputSchema.safeParse(input);
+    const parsed = changeStaffAccessInputSchema.safeParse(input);
     if (!parsed.success) return fail("invalidRole");
     if (!limiter.check(`store-staff:${seller.sellerId}`)) return fail("rateLimited");
-    const result = await updateStoreStaffRole({
+    const result = await updateStoreStaffAccess({
       ownerSellerId: seller.sellerId,
       actorUserId: seller.userId,
       storeId: store.id,
       staffId: parsed.data.staffId,
       role: parsed.data.role,
+      switches: parsed.data.switches,
     });
     if (!result.ok) return fail(staffErrorKey(result.code));
     revalidateDashboardPath(`/stores/${store.id}/settings/staff`);
     return { success: true, changed: result.changed };
   } catch (error) {
-    return failure(error, "change role");
+    return failure(error, "change access");
   }
 }
 

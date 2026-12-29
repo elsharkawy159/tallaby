@@ -8,7 +8,7 @@ import { Block, Cta, emailFrame, EmailShell, H1, Lead, Pill, SellerHelpLine, Tex
  * email (confirmed). One email per staff row; the backend re-reads the row.
  */
 
-export type StoreStaffEmailRole = "manager" | "orders" | "products" | "website";
+export type StoreStaffEmailRole = "manager" | "orders" | "products" | "website" | "media_buyer";
 
 const copy: Record<
   EmailLocale,
@@ -33,7 +33,7 @@ const copy: Record<
     noAccount: "ليس لديك حساب في طلبي؟ أنشئ حسابًا بهذا البريد نفسه وأكّده.",
     cta: "افتح لوحة التحكم",
     notYou: "لا تعرف هذا المتجر؟ تجاهل هذه الرسالة، ولن يتغير شيء.",
-    roles: { manager: "مدير المتجر", orders: "مسؤول الطلبات", products: "مسؤول المنتجات", website: "مسؤول الموقع" },
+    roles: { manager: "مدير المتجر", orders: "مسؤول الطلبات", products: "مسؤول المنتجات", website: "مسؤول الموقع", media_buyer: "مسؤول الإعلانات" },
   },
   en: {
     subject: (store) => `${store} added you to its team on Tallaby`,
@@ -44,7 +44,7 @@ const copy: Record<
     noAccount: "No Tallaby account yet? Create one with this same email and confirm it.",
     cta: "Open the dashboard",
     notYou: "Don't know this store? Ignore this email and nothing changes.",
-    roles: { manager: "Store manager", orders: "Orders staff", products: "Products staff", website: "Website staff" },
+    roles: { manager: "Store manager", orders: "Orders", products: "Products", website: "Website", media_buyer: "Media buyer" },
   },
 };
 

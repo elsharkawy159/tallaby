@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/lib/auth/can.client";
 import { useMemo, useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import Image from "next/image";
@@ -95,6 +96,10 @@ export function BrandManager({ initialItems }: { initialItems: SellerTaxonomyIte
     });
   };
 
+  const can = useCan();
+  const canAdd = can("products.add");
+  const canEdit = can("products.edit");
+
   return (
     <div className="flex flex-col gap-(--s-gap-page) max-[600px]:gap-3.5">
       <TaxonomyHeader kind="brand" count={items.length} />
@@ -105,7 +110,7 @@ export function BrandManager({ initialItems }: { initialItems: SellerTaxonomyIte
         description={t("brands.description")}
         action={
           <div className="flex flex-wrap gap-2">
-            {items.length > 1 && (
+            {canEdit && items.length > 1 && (
               <Button
                 type="button"
                 size="sm"
@@ -118,16 +123,18 @@ export function BrandManager({ initialItems }: { initialItems: SellerTaxonomyIte
                 {t("sortAz")}
               </Button>
             )}
-            <Button
-              type="button"
-              size="sm"
-              className={SMALL_BUTTON_CLASS}
-              onClick={() => setAdding(true)}
-              disabled={items.length >= TAXONOMY_MAX_ITEMS.brand}
-            >
-              <Plus className="size-4" />
-              {t("brands.add")}
-            </Button>
+            {canAdd && (
+              <Button
+                type="button"
+                size="sm"
+                className={SMALL_BUTTON_CLASS}
+                onClick={() => setAdding(true)}
+                disabled={items.length >= TAXONOMY_MAX_ITEMS.brand}
+              >
+                <Plus className="size-4" />
+                {t("brands.add")}
+              </Button>
+            )}
           </div>
         }
       >
@@ -135,10 +142,12 @@ export function BrandManager({ initialItems }: { initialItems: SellerTaxonomyIte
           <div className="flex flex-col items-center gap-3 py-8 text-center">
             <Image src="/illustrations/empty/brands.png" alt="" aria-hidden width={120} height={120} className="size-[120px] select-none" />
             <p className="max-w-sm text-sm text-muted-foreground text-pretty">{t("brands.empty")}</p>
-            <Button type="button" variant="outline" className={BUTTON_CLASS} onClick={() => setAdding(true)}>
-              <Plus className="size-4" />
-              {t("brands.add")}
-            </Button>
+            {canAdd && (
+              <Button type="button" variant="outline" className={BUTTON_CLASS} onClick={() => setAdding(true)}>
+                <Plus className="size-4" />
+                {t("brands.add")}
+              </Button>
+            )}
           </div>
         ) : (
           <div className="space-y-3">
@@ -153,7 +162,7 @@ export function BrandManager({ initialItems }: { initialItems: SellerTaxonomyIte
                 />
               </div>
             )}
-            {items.length > 1 && <FieldHint>{filtering ? t("filteringHint") : t("reorderHint")}</FieldHint>}
+            {canEdit && items.length > 1 && <FieldHint>{filtering ? t("filteringHint") : t("reorderHint")}</FieldHint>}
             <DndContext id="taxonomy-brand" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
               <SortableContext items={shown.map((i) => i.id)} strategy={verticalListSortingStrategy}>
                 <ul className="divide-y divide-(--s-line-soft) overflow-hidden rounded-(--s-r-row) border border-(--s-line) bg-(--s-surface)">
@@ -161,7 +170,7 @@ export function BrandManager({ initialItems }: { initialItems: SellerTaxonomyIte
                     <SortableRow
                       key={item.id}
                       id={item.id}
-                      disabled={filtering || isOrdering || items.length < 2}
+                      disabled={!canEdit || filtering || isOrdering || items.length < 2}
                       handleLabel={t("dragHandle", { name: taxonomyLabel(item, locale) })}
                     >
                       <ItemImage kind="brand" item={item} />
@@ -174,19 +183,23 @@ export function BrandManager({ initialItems }: { initialItems: SellerTaxonomyIte
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-3 max-[480px]:w-full max-[480px]:justify-end">
-                        <Button type="button" variant="ghost" size="icon" onClick={() => setEditing(item)} aria-label={t("edit")}>
-                          <Pencil className="size-4" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="text-destructive hover:text-destructive"
-                          onClick={() => setRemoving(item)}
-                          aria-label={t("delete")}
-                        >
-                          <Trash2 className="size-4" />
-                        </Button>
+                        {canEdit && (
+                          <Button type="button" variant="ghost" size="icon" onClick={() => setEditing(item)} aria-label={t("edit")}>
+                            <Pencil className="size-4" />
+                          </Button>
+                        )}
+                        {can("products.delete") && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="text-destructive hover:text-destructive"
+                            onClick={() => setRemoving(item)}
+                            aria-label={t("delete")}
+                          >
+                            <Trash2 className="size-4" />
+                          </Button>
+                        )}
                       </div>
                     </SortableRow>
                   ))}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/lib/auth/can.client";
 import { useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { useRouter } from "@/i18n/navigation";
@@ -32,7 +33,8 @@ export function BostaBulkBar({ storeId, orders }: { storeId: string; orders: Ord
   const [isPending, startTransition] = useTransition();
 
   const mine = orders.filter((o) => o.storeId === storeId && o.bostaConnected);
-  const toShip = mine.filter(canShipWithBosta);
+  const canManage = useCan()("orders.manage");
+  const toShip = canManage ? mine.filter(canShipWithBosta) : [];
   const printable = mine.filter((o) => o.bosta?.trackingNumber && o.flow.stage === "to_ship").slice(0, LABELS_MAX);
   if (toShip.length === 0 && printable.length === 0) return null;
 

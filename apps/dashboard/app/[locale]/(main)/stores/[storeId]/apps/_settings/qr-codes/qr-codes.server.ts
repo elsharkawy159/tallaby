@@ -8,8 +8,8 @@ import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 
 export async function searchQrProducts(storeId: string, query: string) {
-  // The owner, or a manager of this shared store (integrations.manage, F-09d).
-  const { seller, store } = await requireStoreOrStaff(storeId, "integrations.manage");
+  // The owner, or a manager of this shared store (marketing.view, F-09d).
+  const { seller, store } = await requireStoreOrStaff(storeId, "marketing.view");
   if (seller.status !== "approved" || store.status !== "active") return [];
   const [liveStore] = await db.select({ defaultLocale: stores.defaultLocale }).from(stores).where(and(
     eq(stores.id, store.id),

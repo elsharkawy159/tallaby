@@ -13,7 +13,7 @@ import { and, db, eq, inArray, notInArray, products, reviews } from "@workspace/
 import { syncProductRating } from "@workspace/db/reviews";
 import { isOwnProductVideoPath, parseProductVideos } from "@workspace/lib/products/product-videos";
 import { isAccessError } from "@/lib/auth/require-seller.server";
-import { requireProductStore } from "@/lib/products/product-store.server";
+import { requireProductExtras } from "@/lib/products/product-extras.server";
 import { productSocialProofSchema, type SocialProofResult } from "./social-proof.dto";
 
 /**
@@ -59,7 +59,7 @@ async function productPageInvalidation(productId: string, sellerId: string, stat
  */
 export async function saveProductSocialProof(storeId: string, productId: string, input: unknown): Promise<SocialProofResult> {
   try {
-    const { seller, inStore } = await requireProductStore(storeId, { staff: "products.manage" });
+    const { seller, inStore } = await requireProductExtras(storeId, productId);
     const parsed = productSocialProofSchema.safeParse(input);
     if (!parsed.success || typeof productId !== "string") return { success: false, error: "invalidInput" };
     const { showLiveViews, trackStock, showLowStockBadge, lowStockThreshold, minOrderQuantity, hideWhenOutOfStock, preorderEnabled, preorderShipsAt, preorderShipsInDays, videos, pageOptions, directCheckout, hideFromListings, reviews: list } = parsed.data;

@@ -28,7 +28,7 @@ export async function getSellerReviews(params?: {
       throw new Error("Unauthorized");
     }
 
-    const shared = params?.storeId ? await resolveStaffStore(params.storeId, "products.view") : null;
+    const shared = params?.storeId ? await resolveStaffStore(params.storeId, "products.lookup") : null;
     const sellerId = shared ? shared.seller.sellerId : session.user.id;
     const conditions = [eq(reviews.sellerId, sellerId)];
 

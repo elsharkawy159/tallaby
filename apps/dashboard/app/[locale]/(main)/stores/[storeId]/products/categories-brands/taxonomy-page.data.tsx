@@ -1,3 +1,4 @@
+import { AccessProvider } from "@/lib/auth/can.client";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
@@ -45,12 +46,16 @@ export function TaxonomyPage({ kind, params }: { kind: TaxonomyKind; params: Sto
  * same store id back with every action, and the server checks it again.
  */
 async function TaxonomyContent({ kind, params }: { kind: TaxonomyKind; params: StoreParams }) {
-  const ctx = await loadProductStorePage((await params).storeId, "products.manage");
+  const ctx = await loadProductStorePage((await params).storeId, "products.view");
   const scope = taxonomyScopeOf(ctx);
   const [items, noCategoryCount] = await Promise.all([
     loadSellerTaxonomyList(scope, kind),
     kind === "category" ? countProductsWithoutCategory({ scope, inStore: ctx.inStore }) : 0,
   ]);
 
-  return kind === "category" ? <CategoryManager initial={{ items, noCategoryCount }} /> : <BrandManager initialItems={items} />;
+  return (
+    <AccessProvider permissions={ctx.actor.permissions}>
+      {kind === "category" ? <CategoryManager initial={{ items, noCategoryCount }} /> : <BrandManager initialItems={items} />}
+    </AccessProvider>
+  );
 }

@@ -21,7 +21,7 @@ import {
 
 /**
  * AI product autofill (PLAN.md AI-1): photos, a PDF and/or text → form values. Never saves.
- * Staff (F-09d): a member of the page's shared store with products.manage uses
+ * Staff (F-09d): a member of the page's shared store with products.write uses
  * it with the OWNER's account: the owner's credits, under the owner's daily cap.
  */
 
@@ -105,7 +105,7 @@ export async function POST(request: NextRequest) {
   let storeId: string
   let isStaff = false
   try {
-    const productStore = await requireProductStore(form.get("storeId"), { read: true, staff: "products.manage" })
+    const productStore = await requireProductStore(form.get("storeId"), { read: true, staff: "products.write" })
     storeId = productStore.store.id
     taxonomy = taxonomyScopeOf(productStore)
     // Staff spend the store owner's credits; the owner's own id is unchanged.

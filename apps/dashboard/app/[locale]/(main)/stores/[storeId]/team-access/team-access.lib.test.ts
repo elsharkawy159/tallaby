@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { permissionsForRole } from "@workspace/lib/staff";
+import { permissionsFor } from "@workspace/lib/staff";
 import { staffAreaLinks } from "./team-access.lib";
 
 const STORE = "11111111-1111-4111-8111-111111111111";
-const keys = (role: Parameters<typeof permissionsForRole>[0], storeBuilder = true) =>
-  staffAreaLinks(STORE, permissionsForRole(role), storeBuilder).map((l) => l.key);
+const keys = (role: Parameters<typeof permissionsFor>[0], storeBuilder = true) =>
+  staffAreaLinks(STORE, permissionsFor(role), storeBuilder).map((l) => l.key);
 
 describe("staffAreaLinks (the shared store's Your access page)", () => {
   it("lists only the areas the role opens, never this page or an owner-only one", () => {
@@ -19,10 +19,10 @@ describe("staffAreaLinks (the shared store's Your access page)", () => {
   });
 
   it("points each area at a page of this store", () => {
-    for (const link of staffAreaLinks(STORE, permissionsForRole("manager"), true)) {
+    for (const link of staffAreaLinks(STORE, permissionsFor("manager"), true)) {
       expect(link.href.startsWith(`/stores/${STORE}/`)).toBe(true);
     }
-    expect(staffAreaLinks(STORE, permissionsForRole("orders"), true)[0]?.href).toBe(`/stores/${STORE}/orders`);
+    expect(staffAreaLinks(STORE, permissionsFor("orders"), true)[0]?.href).toBe(`/stores/${STORE}/orders`);
   });
 
   it("drops the website area while the store builder is off for the owner", () => {

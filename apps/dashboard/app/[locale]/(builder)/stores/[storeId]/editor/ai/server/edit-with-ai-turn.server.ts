@@ -134,19 +134,20 @@ export async function access(storeId: unknown): Promise<Access | EditWithAiError
  * dashboard page (F-09d). The website's own skills (theme, brand, pages) need
  * nothing more; a skill that isn't listed is refused to staff.
  */
-const SKILL_PERMISSIONS: Record<string, StaffPermission> = {
-  products: "products.manage",
-  settings: "store.settings",
-  shipping: "store.settings",
-  design: "website.manage",
-  brand: "website.manage",
-  pages: "website.manage",
+const SKILL_PERMISSIONS: Record<string, readonly StaffPermission[]> = {
+  // It adds, changes and deletes products.
+  products: ["products.add", "products.edit", "products.delete"],
+  settings: ["store.settings"],
+  shipping: ["store.settings"],
+  design: ["website.manage"],
+  brand: ["website.manage"],
+  pages: ["website.manage"],
 };
 
-/** Whether this person's role may use a skill in this store (the owner has every permission). Deny by default. */
+/** Whether this person may use a skill in this store (the owner has every permission). Deny by default. */
 export const canUseSkill = (who: Pick<Access, "permissions">, skill: string): boolean => {
   const needed = Object.hasOwn(SKILL_PERMISSIONS, skill) ? SKILL_PERMISSIONS[skill] : undefined;
-  return needed !== undefined && who.permissions.includes(needed);
+  return needed !== undefined && needed.every((permission) => who.permissions.includes(permission));
 };
 
 /**

@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/lib/auth/can.client";
 import { useEffect, useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { useRouter } from "@/i18n/navigation";
@@ -160,10 +161,12 @@ export function DigitalDeliveryPanel({ order }: { order: SellerOrderRow }) {
       {view.stage === "awaiting_payment" && (
         <>
           <p className="text-xs leading-relaxed text-(--s-muted)">{t("awaitingPayment")}</p>
-          <SellerButton size="sm" variant="solid" disabled={pending} onClick={() => setConfirm({ kind: "payment" })}>
-            {busy ?? <Check aria-hidden />}
-            {t("paymentReceived")}
-          </SellerButton>
+          <Can to="orders.refund">
+            <SellerButton size="sm" variant="solid" disabled={pending} onClick={() => setConfirm({ kind: "payment" })}>
+              {busy ?? <Check aria-hidden />}
+              {t("paymentReceived")}
+            </SellerButton>
+          </Can>
         </>
       )}
       {view.stage === "awaiting_online_payment" && <p className="text-xs leading-relaxed text-(--s-muted)">{t("awaitingOnline")}</p>}
@@ -171,10 +174,12 @@ export function DigitalDeliveryPanel({ order }: { order: SellerOrderRow }) {
       {view.stage === "missing_links" && (
         <>
           <p className="text-xs leading-relaxed text-(--s-muted)">{t("missingLinks")}</p>
-          <SellerButton size="sm" variant="solid" disabled={pending} onClick={createLinks}>
-            {busy ?? <RefreshCw aria-hidden />}
-            {t("createLinks")}
-          </SellerButton>
+          <Can to="orders.manage">
+            <SellerButton size="sm" variant="solid" disabled={pending} onClick={createLinks}>
+              {busy ?? <RefreshCw aria-hidden />}
+              {t("createLinks")}
+            </SellerButton>
+          </Can>
         </>
       )}
       {view.undeliverableLines > 0 && <Note tone="amber">{t("undeliverable")}</Note>}

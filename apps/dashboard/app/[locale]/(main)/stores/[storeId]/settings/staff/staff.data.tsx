@@ -9,7 +9,7 @@ import { StaffManager } from "./staff.client";
 import type { StaffMemberView } from "./staff.dto";
 
 /**
- * Store settings › Staff (ROADMAP.md F-09c): the store's members and the
+ * Store settings › Team members (ROADMAP.md F-09c): the store's members and the
  * account's seats. Owner only: loadStorePageAccess is requireStore's page
  * variant, so a staff member or anyone else gets a 404. Never cached (rule 8).
  * Until migration 0212 is applied the page says it isn't available yet.
@@ -25,7 +25,7 @@ export async function StaffData({ storeId }: { storeId: string }) {
     const account = await loadSeller(store.sellerId);
     const plan = account ? effectivePlanId(account) : "free";
     const [list, usage] = await Promise.all([listStoreStaff(store.sellerId, store.id), getStaffSeatUsage(store.sellerId, plan)]);
-    members = list.ok ? list.members.map(({ id, email, name, role, status }) => ({ id, email, name, role, status })) : [];
+    members = list.ok ? list.members.map(({ id, email, name, role, switches, custom, status }) => ({ id, email, name, role, switches, custom, status })) : [];
     seats = usage;
   } catch (error) {
     if (!isStaffTableMissing(error)) throw error;

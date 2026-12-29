@@ -199,6 +199,16 @@ Built 2026-12-29. A pickup customer gets the order-received and cancelled WhatsA
 
 **Done when:** tests prove each switch is enforced on the server, not only hidden on the page.
 
+#### Phase 6 build brief
+
+- **Rules in one file:** `packages/lib/src/staff/permissions.ts` holds the switches, what each needs, what each role starts with, and the table the page shows. `permissionsFor(role, own switches)` is the only way to know what someone may do.
+- **Saved** in `store_staff.permissions` (`0234`). NULL means the role decides, so today's members keep their access; a list equal to the role's is saved as NULL. A new role without switches goes back to that role's own.
+- **Server:** `requireStoreAccess` and its helpers read the member's own permissions. Every action asks for its own switch: `products.manage`, `marketing.manage` and `media.manage` are gone, split into view, add, edit and delete.
+- **Adding without editing:** the product form saves cost, files, fields and page options after the product. `requireProductExtras` lets someone who may only add do that for a product made in the last 30 minutes.
+- **Never shown:** `products.lookup` (picking a product inside orders, coupons or the editor) and `products.write` (add or edit).
+- **Buttons:** `AccessProvider`, `useCan` and `<Can>` (`apps/dashboard/lib/auth/can.client.tsx`) hide what the server would refuse. Presentation only.
+- **Out of scope:** an invite link to accept, and roles the seller names.
+
 ### Phase 7 · Reports (F-197)
 *Migration: expenses.*
 

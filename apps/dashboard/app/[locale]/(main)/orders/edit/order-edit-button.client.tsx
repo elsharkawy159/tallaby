@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/lib/auth/can.client";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { Pencil } from "lucide-react";
@@ -16,7 +17,8 @@ const canEditOrder = ({ flow, isTest }: SellerOrderRow) => !isTest && (flow.read
 export function OrderEditButton({ order }: { order: SellerOrderRow }) {
   const t = useTranslations("orders.edit");
   const [open, setOpen] = useState(false);
-  if (!canEditOrder(order)) return null;
+  const canManage = useCan()("orders.manage");
+  if (!canManage || !canEditOrder(order)) return null;
   return (
     <>
       <SellerButton variant="outline" size="xs" onClick={() => setOpen(true)}>

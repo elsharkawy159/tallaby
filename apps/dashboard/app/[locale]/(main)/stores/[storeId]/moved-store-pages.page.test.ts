@@ -30,7 +30,7 @@ vi.mock("@/lib/stores/store-page.server", () => {
   return {
     loadStorePageAccess,
     loadStorePageAccessFor: async (storeId: string) => ({
-      actor: { kind: "owner", permissions: ["customers.view", "marketing.manage", "products.manage"] },
+      actor: { kind: "owner", permissions: ["customers.view", "marketing.view", "products.edit"] },
       store: await loadStorePageAccess(storeId),
     }),
   };
@@ -69,6 +69,9 @@ async function renderContent(Page: Page, searchParams: Record<string, string> = 
   return (content.type as (props: unknown) => Promise<Element>)(content.props);
 }
 
+/** The page's data component, inside the provider that knows what the person may do (F-196). */
+const dataOf = (element: Element) => element.props.children as Element;
+
 const PAGES: [string, () => Promise<{ default: Page }>][] = [
   ["coupons", () => import("./coupons/page") as Promise<{ default: Page }>],
   ["discounts", () => import("./marketing/discounts/page") as Promise<{ default: Page }>],
@@ -93,12 +96,12 @@ describe("pages moved under the store (F-145d part 2)", () => {
   it.each(PAGES)("%s loads the store in the address", async (_name, load) => {
     const { default: Page } = await load();
     const element = await renderContent(Page, { store: "33333333-3333-4333-8333-333333333333", page: "2" });
-    expect(element.props.storeId).toBe(STORE);
+    expect(dataOf(element).props.storeId).toBe(STORE);
   });
 
   it("keeps the subscribers query (search, status, page)", async () => {
     const { default: Page } = await import("./subscribers/page");
     const element = await renderContent(Page as Page, { q: "mona", status: "active", page: "2" });
-    expect(element.props).toMatchObject({ storeId: STORE, query: "mona", status: "active", page: "2" });
+    expect(dataOf(element).props).toMatchObject({ storeId: STORE, query: "mona", status: "active", page: "2" });
   });
 });

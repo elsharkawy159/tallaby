@@ -1,3 +1,4 @@
+import { STAFF_PERMISSIONS } from "@workspace/lib/staff";
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -174,7 +175,7 @@ const aiSource = await import("./add/ai/ai-source.server");
 const coupons = await import("@/actions/coupons");
 
 const MARKER = "STORE_SCOPE_MARKER";
-const allowed = () => ({ seller: SELLER, store: { id: STORE }, catalogSplit: false, inStore: sql.raw(`${MARKER} = ${MARKER}`) });
+const allowed = () => ({ actor: { kind: "owner", permissions: STAFF_PERMISSIONS }, seller: SELLER, store: { id: STORE }, catalogSplit: false, inStore: sql.raw(`${MARKER} = ${MARKER}`) });
 const refuse = (code = "not_found") => {
   const error = new AccessError(code);
   mocks.requireProductStore.mockRejectedValue(error);
@@ -195,7 +196,7 @@ describe("quantity offers (F-07b)", () => {
   it("checks the named store and product, and refuses without touching the database", async () => {
     refuse();
     expect(await quantityOffers.saveQuantityOffers({ storeId: OTHER, productId: PRODUCT, tiers })).toEqual({ success: false, error: "notFound" });
-    expect(mocks.requireStoreProduct).toHaveBeenCalledWith(OTHER, PRODUCT, { staff: "products.manage" });
+    expect(mocks.requireStoreProduct).toHaveBeenCalledWith(OTHER, PRODUCT, { staff: "products.edit" });
     expect(fake.state.calls).toEqual([]);
     expect(await quantityOffers.listQuantityOffers(OTHER, PRODUCT)).toEqual([]);
     expect(fake.state.calls).toEqual([]);
@@ -224,7 +225,7 @@ describe("cross-sells (F-32c)", () => {
   it("needs both products in the store: an offered product from another store is notFound", async () => {
     fake.state.results.select.push([{ id: PRODUCT }]); // only one of the two is in the store
     expect(await crossSell.addCrossSell(offer)).toEqual({ success: false, error: "notFound" });
-    expect(mocks.requireStoreProduct).toHaveBeenCalledWith(STORE, PRODUCT, { staff: "products.manage" });
+    expect(mocks.requireStoreProduct).toHaveBeenCalledWith(STORE, PRODUCT, { staff: "products.edit" });
     expect(productWheres()[0]).toContain(MARKER);
     expect(fake.state.calls).not.toContain("insert");
   });
@@ -232,7 +233,7 @@ describe("cross-sells (F-32c)", () => {
   it("changes an offer only through its checked product", async () => {
     fake.state.results.update.push([]);
     expect(await crossSell.setCrossSellActive({ storeId: STORE, id: ROW, productId: PRODUCT, isActive: false })).toEqual({ success: false, error: "notFound" });
-    expect(mocks.requireStoreProduct).toHaveBeenCalledWith(STORE, PRODUCT, { staff: "products.manage" });
+    expect(mocks.requireStoreProduct).toHaveBeenCalledWith(STORE, PRODUCT, { staff: "products.edit" });
     expect(productWheres()[0]).toMatch(/"product_cross_sells"\."product_id" = \$/);
   });
 });
@@ -251,7 +252,7 @@ describe("inventory restock (F-10c)", () => {
   it("finds the product only inside the store", async () => {
     fake.state.results.select.push([]);
     expect(await inventory.restockAction(STORE, input)).toEqual({ success: false, error: "notFound" });
-    expect(mocks.requireProductStore).toHaveBeenCalledWith(STORE, { staff: "products.manage" });
+    expect(mocks.requireProductStore).toHaveBeenCalledWith(STORE, { staff: "products.edit" });
     expect(productWheres()[0]).toContain(MARKER);
     expect(fake.state.calls).not.toContain("update");
   });
@@ -292,7 +293,7 @@ describe("product cost (0224)", () => {
   it("saves only for a product inside the store", async () => {
     fake.state.results.select.push([]);
     expect(await productCost.saveProductCost(STORE, PRODUCT, 40)).toEqual({ success: false, error: "notFound" });
-    expect(mocks.requireProductStore).toHaveBeenCalledWith(STORE, { staff: "products.manage" });
+    expect(mocks.requireProductStore).toHaveBeenCalledWith(STORE, { staff: "products.write" });
     expect(productWheres()[0]).toContain(MARKER);
     expect(fake.state.calls).not.toContain("insert");
   });
@@ -340,7 +341,7 @@ describe("coupon product targets (F-87c, per-store coupons are F-87k)", () => {
     // The chosen products and the newest ones (a text search adds a subquery the fake db can't render).
     await coupons.searchCouponProducts({ storeId: STORE, query: "", selectedIds: [PRODUCT] });
     expect(fake.state.wheres).toHaveLength(2);
-    expect(mocks.requireProductStore).toHaveBeenCalledWith(STORE, { read: true, staff: "products.view" });
+    expect(mocks.requireProductStore).toHaveBeenCalledWith(STORE, { read: true, staff: "products.lookup" });
     expect(productWheres().every((where) => where.includes(MARKER))).toBe(true);
   });
 

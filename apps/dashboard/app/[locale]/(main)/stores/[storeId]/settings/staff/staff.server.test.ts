@@ -4,7 +4,7 @@ const mocks = vi.hoisted(() => ({
   requireStore: vi.fn(),
   loadSeller: vi.fn(),
   addStoreStaff: vi.fn(),
-  updateStoreStaffRole: vi.fn(),
+  updateStoreStaffAccess: vi.fn(),
   removeStoreStaff: vi.fn(),
   sendStoreStaffAddedEmail: vi.fn(),
   check: vi.fn(),
@@ -23,7 +23,7 @@ vi.mock("@/lib/auth/require-seller.server", () => ({
 }));
 vi.mock("@workspace/lib/staff/server", () => ({
   addStoreStaff: mocks.addStoreStaff,
-  updateStoreStaffRole: mocks.updateStoreStaffRole,
+  updateStoreStaffAccess: mocks.updateStoreStaffAccess,
   removeStoreStaff: mocks.removeStoreStaff,
 }));
 vi.mock("@workspace/lib/orders", () => ({ sendStoreStaffAddedEmail: mocks.sendStoreStaffAddedEmail }));
@@ -38,14 +38,14 @@ const STORE = "22222222-2222-4222-8222-222222222222";
 const STAFF_ID = "33333333-3333-4333-8333-333333333333";
 const OTHER_SELLER = "44444444-4444-4444-8444-444444444444";
 
-const member = { id: STAFF_ID, storeId: STORE, email: "a@b.co", role: "orders", status: "pending", userId: null, name: null, createdAt: "", linkedAt: null };
+const member = { id: STAFF_ID, storeId: STORE, email: "a@b.co", role: "orders", switches: ["orders.view"], custom: true, status: "pending", userId: null, name: null, createdAt: "", linkedAt: null };
 
 const CALLS: [string, () => Promise<unknown>][] = [
   ["add", () => actions.addStaffMemberAction(STORE, { email: "a@b.co", role: "orders" })],
-  ["changeRole", () => actions.changeStaffRoleAction(STORE, { staffId: STAFF_ID, role: "website" })],
+  ["changeRole", () => actions.changeStaffAccessAction(STORE, { staffId: STAFF_ID, role: "website" })],
   ["remove", () => actions.removeStaffMemberAction(STORE, { staffId: STAFF_ID })],
 ];
-const services = () => [mocks.addStoreStaff, mocks.updateStoreStaffRole, mocks.removeStoreStaff, mocks.sendStoreStaffAddedEmail];
+const services = () => [mocks.addStoreStaff, mocks.updateStoreStaffAccess, mocks.removeStoreStaff, mocks.sendStoreStaffAddedEmail];
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -53,7 +53,7 @@ beforeEach(() => {
   mocks.loadSeller.mockResolvedValue({ id: OWNER, plan: "free", planExpiresAt: null, planGraceUntil: null });
   mocks.check.mockReturnValue(true);
   mocks.addStoreStaff.mockResolvedValue({ ok: true, member, notify: true });
-  mocks.updateStoreStaffRole.mockResolvedValue({ ok: true, changed: true });
+  mocks.updateStoreStaffAccess.mockResolvedValue({ ok: true, changed: true });
   mocks.removeStoreStaff.mockResolvedValue({ ok: true });
   mocks.sendStoreStaffAddedEmail.mockResolvedValue({ success: true });
 });
@@ -76,7 +76,7 @@ describe("every Staff action is owner only", () => {
     });
     expect(await actions.removeStaffMemberAction(STORE, { staffId: STAFF_ID })).toEqual({ success: true });
     expect(mocks.removeStoreStaff).toHaveBeenCalledWith({ ownerSellerId: OWNER, actorUserId: OWNER, storeId: STORE, staffId: STAFF_ID });
-    expect(await actions.changeStaffRoleAction(STORE, { staffId: STAFF_ID, role: "website" })).toEqual({ success: true, changed: true });
+    expect(await actions.changeStaffAccessAction(STORE, { staffId: STAFF_ID, role: "website" })).toEqual({ success: true, changed: true });
     expect(await actions.addStaffMemberAction(STORE, { email: "a@b.co", role: "orders" })).toEqual({ success: false, error: "readOnly" });
     expect(mocks.addStoreStaff).not.toHaveBeenCalled();
   });
@@ -100,7 +100,7 @@ describe("every Staff action is owner only", () => {
   });
 
   it.each(CALLS)("%s says unavailable while 0212 isn't applied", async (_name, call) => {
-    for (const service of [mocks.addStoreStaff, mocks.updateStoreStaffRole, mocks.removeStoreStaff]) {
+    for (const service of [mocks.addStoreStaff, mocks.updateStoreStaffAccess, mocks.removeStoreStaff]) {
       service.mockRejectedValueOnce(Object.assign(new Error("relation does not exist"), { code: "42P01" }));
     }
     expect(await call()).toEqual({ success: false, error: "unavailable" });
@@ -128,22 +128,31 @@ describe("never trusts a client seller id", () => {
       storeId: STORE,
       email: "a@b.co",
       role: "orders",
+      switches: undefined,
       plan: "free",
     });
   });
 
   it("role change and removal use the session's account and the checked store", async () => {
-    await actions.changeStaffRoleAction(STORE, { staffId: STAFF_ID, role: "website" });
-    expect(mocks.updateStoreStaffRole).toHaveBeenCalledWith({ ownerSellerId: OWNER, actorUserId: OWNER, storeId: STORE, staffId: STAFF_ID, role: "website" });
+    await actions.changeStaffAccessAction(STORE, { staffId: STAFF_ID, role: "website" });
+    expect(mocks.updateStoreStaffAccess).toHaveBeenCalledWith({ ownerSellerId: OWNER, actorUserId: OWNER, storeId: STORE, staffId: STAFF_ID, role: "website" });
     await actions.removeStaffMemberAction(STORE, { staffId: STAFF_ID });
     expect(mocks.removeStoreStaff).toHaveBeenCalledWith({ ownerSellerId: OWNER, actorUserId: OWNER, storeId: STORE, staffId: STAFF_ID });
   });
 
+  it("passes a person's own switches on, for a new and a current member (F-196)", async () => {
+    const switches = ["orders.view", "reports.view"];
+    await actions.addStaffMemberAction(STORE, { email: "a@b.co", role: "orders", switches });
+    expect(mocks.addStoreStaff).toHaveBeenCalledWith(expect.objectContaining({ role: "orders", switches }));
+    await actions.changeStaffAccessAction(STORE, { staffId: STAFF_ID, role: "orders", switches });
+    expect(mocks.updateStoreStaffAccess).toHaveBeenCalledWith({ ownerSellerId: OWNER, actorUserId: OWNER, storeId: STORE, staffId: STAFF_ID, role: "orders", switches });
+  });
+
   it("refuses a bad staff id or role before any write", async () => {
-    expect(await actions.changeStaffRoleAction(STORE, { staffId: "x", role: "website" })).toEqual({ success: false, error: "invalidRole" });
-    expect(await actions.changeStaffRoleAction(STORE, { staffId: STAFF_ID, role: "owner" })).toEqual({ success: false, error: "invalidRole" });
+    expect(await actions.changeStaffAccessAction(STORE, { staffId: "x", role: "website" })).toEqual({ success: false, error: "invalidRole" });
+    expect(await actions.changeStaffAccessAction(STORE, { staffId: STAFF_ID, role: "owner" })).toEqual({ success: false, error: "invalidRole" });
     expect(await actions.removeStaffMemberAction(STORE, { staffId: STAFF_ID, sellerId: OTHER_SELLER })).toEqual({ success: false, error: "notFound" });
-    expect(mocks.updateStoreStaffRole).not.toHaveBeenCalled();
+    expect(mocks.updateStoreStaffAccess).not.toHaveBeenCalled();
     expect(mocks.removeStoreStaff).not.toHaveBeenCalled();
   });
 });
@@ -168,7 +177,7 @@ describe("add", () => {
   it("sends the member email for the new row, and a failed email never fails the add", async () => {
     mocks.sendStoreStaffAddedEmail.mockRejectedValueOnce(new Error("down"));
     const result = await actions.addStaffMemberAction(STORE, { email: "a@b.co", role: "orders" });
-    expect(result).toEqual({ success: true, member: { id: STAFF_ID, email: "a@b.co", name: null, role: "orders", status: "pending" } });
+    expect(result).toEqual({ success: true, member: { id: STAFF_ID, email: "a@b.co", name: null, role: "orders", switches: ["orders.view"], custom: true, status: "pending" } });
     expect(mocks.sendStoreStaffAddedEmail).toHaveBeenCalledWith({ staffId: STAFF_ID, locale: "ar" });
   });
 

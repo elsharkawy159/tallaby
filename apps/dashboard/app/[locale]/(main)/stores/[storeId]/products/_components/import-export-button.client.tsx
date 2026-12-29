@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/lib/auth/can.client";
 import { useRef, useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -219,31 +220,39 @@ export function ImportExportButton({
 
       <Modal open={menuOpen} onOpenChange={setMenuOpen} title={t("trigger")} description={t("modalBody")} width={520}>
         <div className="grid grid-cols-2 gap-2.5 max-[480px]:grid-cols-1">
-          <Link href={productsHref("/add/from-file")} className={IO_CARD}>
-            <IconTile icon={Sparkles} tone="accent" />
-            <b className="text-sm font-bold text-(--s-ink)">{tBulk("title")}</b>
-            <small className="text-xs leading-[1.6] text-(--s-subtle)">{tBulk("entryBody")}</small>
-          </Link>
-          <button type="button" className={IO_CARD} onClick={handleImportClick}>
-            <IconTile icon={Upload} tone="primary" />
-            <b className="text-sm font-bold text-(--s-ink)">{t("import")}</b>
-            <small className="text-xs leading-[1.6] text-(--s-subtle)">{t("importBody")}</small>
-          </button>
+          <Can to="products.add">
+            <Link href={productsHref("/add/from-file")} className={IO_CARD}>
+              <IconTile icon={Sparkles} tone="accent" />
+              <b className="text-sm font-bold text-(--s-ink)">{tBulk("title")}</b>
+              <small className="text-xs leading-[1.6] text-(--s-subtle)">{tBulk("entryBody")}</small>
+            </Link>
+          </Can>
+          <Can to="products.add">
+            <button type="button" className={IO_CARD} onClick={handleImportClick}>
+              <IconTile icon={Upload} tone="primary" />
+              <b className="text-sm font-bold text-(--s-ink)">{t("import")}</b>
+              <small className="text-xs leading-[1.6] text-(--s-subtle)">{t("importBody")}</small>
+            </button>
+          </Can>
           <button type="button" className={IO_CARD} onClick={handleExport}>
             <IconTile icon={Download} tone="primary" />
             <b className="text-sm font-bold text-(--s-ink)">{t("export")}</b>
             <small className="text-xs leading-[1.6] text-(--s-subtle)">{t("exportBody")}</small>
           </button>
-          <button type="button" className={IO_CARD} onClick={handleOpenUpdate}>
-            <IconTile icon={RefreshCw} tone="primary" />
-            <b className="text-sm font-bold text-(--s-ink)">{t("updateFromExcel")}</b>
-            <small className="text-xs leading-[1.6] text-(--s-subtle)">{t("updateBody")}</small>
-          </button>
-          <button type="button" className={IO_CARD} onClick={handleDownloadTemplate}>
-            <IconTile icon={FileSpreadsheet} tone="neutral" />
-            <b className="text-sm font-bold text-(--s-ink)">{t("downloadTemplate")}</b>
-            <small className="text-xs leading-[1.6] text-(--s-subtle)">{t("templateBody")}</small>
-          </button>
+          <Can to="products.edit">
+            <button type="button" className={IO_CARD} onClick={handleOpenUpdate}>
+              <IconTile icon={RefreshCw} tone="primary" />
+              <b className="text-sm font-bold text-(--s-ink)">{t("updateFromExcel")}</b>
+              <small className="text-xs leading-[1.6] text-(--s-subtle)">{t("updateBody")}</small>
+            </button>
+          </Can>
+          <Can to="products.add">
+            <button type="button" className={IO_CARD} onClick={handleDownloadTemplate}>
+              <IconTile icon={FileSpreadsheet} tone="neutral" />
+              <b className="text-sm font-bold text-(--s-ink)">{t("downloadTemplate")}</b>
+              <small className="text-xs leading-[1.6] text-(--s-subtle)">{t("templateBody")}</small>
+            </button>
+          </Can>
         </div>
       </Modal>
 

@@ -54,11 +54,11 @@ function failure(error: unknown, label: string): { success: false; error: PriceR
 }
 
 /**
- * The store and its product condition. Staff of a shared store need products.manage (prices
+ * The store and its product condition. Staff of a shared store need products.edit (prices
  * change) AND store.settings (the saved rule): the manager (F-09d). The owner, as before.
  */
 async function requireRoundingStore(storeId: unknown) {
-  const ctx = await requireProductStore(storeId, { forWrite: true, staff: "products.manage" });
+  const ctx = await requireProductStore(storeId, { forWrite: true, staff: "products.edit" });
   if (!ctx.actor.permissions.includes("store.settings")) throw new AccessError("forbidden");
   return ctx;
 }

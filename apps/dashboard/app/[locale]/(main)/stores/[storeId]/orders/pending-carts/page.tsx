@@ -1,3 +1,4 @@
+import { AccessProvider } from "@/lib/auth/can.client";
 import { Suspense } from "react";
 import { loadOrderLock } from "@/lib/auth/require-seller.server";
 import { loadStorePageAccessFor } from "@/lib/stores/store-page.server";
@@ -35,10 +36,12 @@ async function PendingCartsContent({ params, searchParams }: Props) {
   if (lock.ordersLocked) return actor.kind === "staff" ? <StaffOrdersLocked /> : <OrdersLocked lock={lock} />;
   const query = await searchParams;
   return (
-    <OrdersPageFrame>
-      <Suspense fallback={<ListPageSkeleton />}>
-        <PendingCartsData storeId={store.id} searchParams={query} />
-      </Suspense>
-    </OrdersPageFrame>
+    <AccessProvider permissions={actor.permissions}>
+      <OrdersPageFrame>
+        <Suspense fallback={<ListPageSkeleton />}>
+          <PendingCartsData storeId={store.id} searchParams={query} />
+        </Suspense>
+      </OrdersPageFrame>
+    </AccessProvider>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/lib/auth/can.client";
 import { useTransition } from "@/hooks/use-transition";
 import { useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -75,18 +76,20 @@ export function OrderDepositCard({ order }: { order: SellerOrderRow }) {
       {open && (
         <>
           <p className="text-xs leading-relaxed text-(--s-muted)">{t(deposit.status === "reported" ? "checkHint" : "awaitingHint")}</p>
-          <div className="flex flex-wrap gap-2">
-            <SellerButton size="sm" className="flex-1" disabled={pending} onClick={() => decide("received")}>
-              {pending ? <LoaderCircle className="animate-spin" aria-hidden /> : <Check aria-hidden />}
-              {t("received")}
-            </SellerButton>
-            {deposit.status === "reported" && (
-              <SellerButton size="sm" variant="outline" className="flex-1" disabled={pending} onClick={() => decide("not_received")}>
-                <X aria-hidden />
-                {t("notReceived")}
+          <Can to="orders.refund">
+            <div className="flex flex-wrap gap-2">
+              <SellerButton size="sm" className="flex-1" disabled={pending} onClick={() => decide("received")}>
+                {pending ? <LoaderCircle className="animate-spin" aria-hidden /> : <Check aria-hidden />}
+                {t("received")}
               </SellerButton>
-            )}
-          </div>
+              {deposit.status === "reported" && (
+                <SellerButton size="sm" variant="outline" className="flex-1" disabled={pending} onClick={() => decide("not_received")}>
+                  <X aria-hidden />
+                  {t("notReceived")}
+                </SellerButton>
+              )}
+            </div>
+          </Can>
         </>
       )}
     </div>

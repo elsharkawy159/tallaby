@@ -102,7 +102,7 @@ const { saveStoreSocial } = await import("../website/social/social.server");
 const { previewStorePriceRounding, applyStorePriceRounding } = await import("./price-rounding-apply.server");
 const { saveStorePaymentMethod, saveDefaultPaymentMethod, saveCodDeposit } = await import("./payments/payments.server");
 const { turnOnTallabyPay, turnOffTallabyPay, connectGateway, disconnectGateway } = await import("./payments/gateways.server");
-const { addStaffMemberAction, changeStaffRoleAction, removeStaffMemberAction } = await import("./staff/staff.server");
+const { addStaffMemberAction, changeStaffAccessAction, removeStaffMemberAction } = await import("./staff/staff.server");
 
 type Result = { success: boolean; error?: string };
 const DENIED = new Set(["notFound", "forbidden", "unauthorized", "ownerOnly", undefined]);
@@ -139,7 +139,7 @@ const OWNER_ONLY_ACTIONS: [string, (storeId: string) => Promise<Result>][] = [
   ["turnOnTallabyPay", (s) => turnOnTallabyPay(s, true)],
   ["turnOffTallabyPay", (s) => turnOffTallabyPay(s)],
   ["addStaffMemberAction", (s) => addStaffMemberAction(s, { email: "x@example.test", role: "orders" })],
-  ["changeStaffRoleAction", (s) => changeStaffRoleAction(s, { id: "77777777-7777-4777-8777-777777777777", role: "manager" })],
+  ["changeStaffAccessAction", (s) => changeStaffAccessAction(s, { id: "77777777-7777-4777-8777-777777777777", role: "manager" })],
   ["removeStaffMemberAction", (s) => removeStaffMemberAction(s, { id: "77777777-7777-4777-8777-777777777777" })],
 ];
 
@@ -226,7 +226,7 @@ describe("owner-only store settings (F-09d part 4)", () => {
 });
 
 describe("rounding existing prices (F-09d part 4)", () => {
-  // Prices change (products.manage) by the saved rule (store.settings): the manager only.
+  // Prices change (products.edit) by the saved rule (store.settings): the manager only.
   for (const [name, run] of [
     ["previewStorePriceRounding", previewStorePriceRounding],
     ["applyStorePriceRounding", applyStorePriceRounding],

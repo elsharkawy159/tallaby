@@ -26,7 +26,7 @@ import {
  * token (`@workspace/lib/catalog-share`), nothing is stored: no migration.
  *
  * Staff (F-09d): with a store shared with the session user whose role has
- * marketing.manage, the actions read and sign in the OWNER's account, for that
+ * marketing.view, the actions read and sign in the OWNER's account, for that
  * store only (requireSellerOrStaff); everyone else exactly as before.
  */
 
@@ -39,7 +39,7 @@ const ownActiveStore = (sellerId: string, storeId: string) =>
  */
 export async function listCatalogShareStoresAction(storeId?: string): Promise<CatalogShareStore[]> {
   try {
-    const { seller, shared } = await requireSellerOrStaff(storeId, "marketing.manage");
+    const { seller, shared } = await requireSellerOrStaff(storeId, "marketing.view");
     const { sellerId } = seller;
     const rows = await db
       .select({ id: stores.id, name: stores.name, siteStatus: stores.siteStatus, catalogMode: stores.catalogMode })
@@ -65,7 +65,7 @@ export async function listCatalogShareStoresAction(storeId?: string): Promise<Ca
 /** The store's categories as its website groups them (same keys as the store's catalog filter). */
 export async function listCatalogShareCategoriesAction(storeId: string): Promise<CatalogShareCategory[]> {
   try {
-    const { sellerId } = (await requireSellerOrStaff(storeId, "marketing.manage")).seller;
+    const { sellerId } = (await requireSellerOrStaff(storeId, "marketing.view")).seller;
     const [store] = await db
       .select({ id: stores.id, catalogMode: stores.catalogMode })
       .from(stores)
@@ -93,7 +93,7 @@ export async function createCatalogLinkAction(input: unknown): Promise<CatalogLi
   if (!parsed.success) return { success: false, error: "invalid" };
   try {
     const { storeId, source } = parsed.data;
-    const { sellerId } = (await requireSellerOrStaff(storeId, "marketing.manage")).seller;
+    const { sellerId } = (await requireSellerOrStaff(storeId, "marketing.add")).seller;
     const [store] = await db
       .select({
         id: stores.id,

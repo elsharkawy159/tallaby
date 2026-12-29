@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/lib/auth/can.client";
 import { useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { useRouter } from "@/i18n/navigation";
@@ -22,7 +23,8 @@ export function BlockCustomerButton({ order }: { order: SellerOrderRow }) {
   const [blocked, setBlocked] = useState(order.customerBlocked);
   const [isPending, startTransition] = useTransition();
 
-  if (!order.storeId || !order.customerPhone) return null;
+  const canManage = useCan()("customers.manage");
+  if (!canManage || !order.storeId || !order.customerPhone) return null;
   const storeId = order.storeId;
   const phone = order.customerPhone;
 

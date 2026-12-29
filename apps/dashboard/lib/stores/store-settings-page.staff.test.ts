@@ -35,7 +35,7 @@ beforeEach(() => {
 
 describe("loadStoreSettingsPage", () => {
   it("gives the owner every settings page, owner-only ones included", async () => {
-    for (const permission of ["store.settings", "integrations.manage", "products.manage", "owner"] as const) {
+    for (const permission of ["store.settings", "integrations.manage", "products.delete", "owner"] as const) {
       const page = await loadStoreSettingsPage(STORE, permission);
       expect(page.store).toMatchObject({ id: STORE, sellerId: OWNER });
       expect(page.actor.kind).toBe("owner");
@@ -62,7 +62,7 @@ describe("loadStoreSettingsPage", () => {
       await expect(loadStoreSettingsPage(STORE, "store.settings"), role).rejects.toThrow("NOT_FOUND");
     }
     asStaff(world, "products");
-    await expect(loadStoreSettingsPage(STORE, "products.manage")).resolves.toMatchObject({ store: { id: STORE } });
+    await expect(loadStoreSettingsPage(STORE, "products.delete")).resolves.toMatchObject({ store: { id: STORE } });
     asStaff(world, "manager", OWNER_STORE_2);
     await expect(loadStoreSettingsPage(STORE, "store.settings")).rejects.toThrow("NOT_FOUND");
     asStaff(world, "manager", STORE, "removed");

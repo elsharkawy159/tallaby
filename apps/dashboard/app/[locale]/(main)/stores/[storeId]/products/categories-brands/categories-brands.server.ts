@@ -1,5 +1,7 @@
 "use server";
 
+import { taxonomyScopeOf } from "@/lib/products/product-store.server";
+import { requireProductExtras } from "@/lib/products/product-extras.server";
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import {
   and,
@@ -101,7 +103,7 @@ export async function searchTaxonomyPack(
   storeId?: string,
 ): Promise<TaxonomyResult<PackSuggestion[]>> {
   try {
-    await requireProductSeller(storeId, "products.manage");
+    await requireProductSeller(storeId, "products.write");
     const term = typeof query === "string" ? query.trim().slice(0, 80) : "";
     if (!isKind(kind) || !term) return { success: true, data: [] };
     const pattern = `%${escapeLike(term)}%`;
@@ -142,7 +144,7 @@ export async function searchTaxonomyPack(
 /** Add to the store's list: a pack item (copied in) or the seller's own name. */
 export async function addTaxonomyItem(storeId: string, kind: TaxonomyKind, input: unknown): Promise<TaxonomyResult<SellerTaxonomyItem>> {
   try {
-    return await addItem(await requireTaxonomyStore(storeId), kind, input);
+    return await addItem(await requireTaxonomyStore(storeId, "products.add"), kind, input);
   } catch (error) {
     return taxonomyFailure(error, "add", { parentGuard: true });
   }
@@ -209,7 +211,7 @@ async function addItem(ctx: TaxonomyContext, kind: TaxonomyKind, input: unknown)
  */
 export async function ensureTaxonomyItem(storeId: string, kind: TaxonomyKind, input: unknown): Promise<TaxonomyResult<SellerTaxonomyOption>> {
   try {
-    const ctx = await requireTaxonomyStore(storeId);
+    const ctx = await requireTaxonomyStore(storeId, "products.write");
     const parsed = ensureTaxonomyItemSchema.safeParse(input);
     if (!isKind(kind) || !parsed.success) return { success: false, error: "invalidInput" };
     const sourceId = "sourceId" in parsed.data ? parsed.data.sourceId : null;
@@ -293,7 +295,7 @@ async function loadPackItem(kind: TaxonomyKind, id: string) {
 /** Rename an item in the store's list, set or remove its image, and (categories) put it in another category or none and write its page's texts. */
 export async function updateTaxonomyItem(storeId: string, kind: TaxonomyKind, id: string, input: unknown): Promise<TaxonomyResult> {
   try {
-    const ctx = await requireTaxonomyStore(storeId);
+    const ctx = await requireTaxonomyStore(storeId, "products.edit");
     const { scope } = ctx;
     const parsed = updateTaxonomyItemSchema.safeParse(input);
     if (!isKind(kind) || !parsed.success || typeof id !== "string") return { success: false, error: "invalidInput" };
@@ -356,7 +358,7 @@ export async function updateTaxonomyItem(storeId: string, kind: TaxonomyKind, id
  */
 export async function deleteTaxonomyItem(storeId: string, kind: TaxonomyKind, id: string, choices?: unknown): Promise<TaxonomyResult> {
   try {
-    const ctx = await requireTaxonomyStore(storeId);
+    const ctx = await requireTaxonomyStore(storeId, "products.delete");
     if (!isKind(kind) || typeof id !== "string") return { success: false, error: "invalidInput" };
     if (kind === "category") {
       const parsed = deleteCategorySchema.safeParse(choices ?? {});
@@ -385,7 +387,7 @@ export async function deleteTaxonomyItem(storeId: string, kind: TaxonomyKind, id
  */
 export async function reorderTaxonomyItems(storeId: string, kind: TaxonomyKind, ids: unknown): Promise<TaxonomyResult> {
   try {
-    const ctx = await requireTaxonomyStore(storeId);
+    const ctx = await requireTaxonomyStore(storeId, "products.edit");
     const parsed = reorderTaxonomySchema.safeParse(ids);
     if (!isKind(kind) || !parsed.success) return { success: false, error: "invalidInput" };
     const order = parsed.data;
@@ -432,7 +434,9 @@ export async function reorderTaxonomyItems(storeId: string, kind: TaxonomyKind, 
  */
 export async function setProductSellerTaxonomy(storeId: string, productId: string, input: unknown): Promise<TaxonomyResult> {
   try {
-    const ctx = await requireTaxonomyStore(storeId);
+    // Part of adding a product too (requireProductExtras).
+    const extras = await requireProductExtras(storeId, productId);
+    const ctx: TaxonomyContext = { scope: taxonomyScopeOf(extras), storeId: extras.store.id, inStore: extras.inStore };
     const { scope } = ctx;
     const parsed = productTaxonomySchema.safeParse(input);
     if (!parsed.success || typeof productId !== "string") return { success: false, error: "invalidInput" };

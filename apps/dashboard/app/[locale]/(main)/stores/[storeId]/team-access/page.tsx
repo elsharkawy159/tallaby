@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { ChevronRight, Users } from "lucide-react";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { Link } from "@/i18n/navigation";
+import { customSwitches, isStaffRole } from "@workspace/lib/staff";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { PageContainer, PageHeader, Row, Rows, SectionCard } from "@/components/seller-ui";
 import { loadStorePageFor } from "@/lib/stores/store-page.server";
@@ -42,12 +43,13 @@ async function TeamAccessContent({ params }: { params: Promise<{ storeId: string
     getTranslations("nav"),
   ]);
   const role = actor.role;
+  const custom = isStaffRole(role) && customSwitches(role, actor.permissions) !== null;
   // The owner sees the page as staff do, without the links (their sidebar has everything).
   const areas = role ? staffAreaLinks(store.id, actor.permissions, storeBuilderEnabled(seller.sellerId)) : [];
   return (
     <>
       <PageHeader title={<bdi>{store.name}</bdi>} description={role ? t("sharedAs", { role: tRoles(role) }) : t("ownerView")} />
-      <SectionCard icon={Users} title={t("title")} description={role ? tHints(role) : t("ownerHint")}>
+      <SectionCard icon={Users} title={t("title")} description={role ? (custom ? t("customHint") : tHints(role)) : t("ownerHint")}>
         {areas.length > 0 && (
           <Rows aria-label={t("areas")}>
             {areas.map(({ key, href, icon: Icon }) => (

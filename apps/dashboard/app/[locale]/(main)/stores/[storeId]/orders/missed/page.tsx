@@ -1,3 +1,4 @@
+import { AccessProvider } from "@/lib/auth/can.client";
 import { Suspense } from "react";
 import { loadOrderLock } from "@/lib/auth/require-seller.server";
 import { loadStorePageAccessFor } from "@/lib/stores/store-page.server";
@@ -34,10 +35,12 @@ async function MissedOrdersContent({ params, searchParams }: Props) {
   if (lock.ordersLocked) return actor.kind === "staff" ? <StaffOrdersLocked /> : <OrdersLocked lock={lock} />;
   const query = await searchParams;
   return (
-    <PageContainer data-clarity-mask="true">
-      <Suspense fallback={<ListPageSkeleton />}>
-        <MissedOrdersData storeId={store.id} range={parseLeadRange(query.range)} status={parseLeadStatus(query.status)} />
-      </Suspense>
-    </PageContainer>
+    <AccessProvider permissions={actor.permissions}>
+      <PageContainer data-clarity-mask="true">
+        <Suspense fallback={<ListPageSkeleton />}>
+          <MissedOrdersData storeId={store.id} range={parseLeadRange(query.range)} status={parseLeadStatus(query.status)} />
+        </Suspense>
+      </PageContainer>
+    </AccessProvider>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Can, useCan } from "@/lib/auth/can.client";
 import { useEffect, useMemo, useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { useSearchParams } from "next/navigation";
@@ -126,10 +127,12 @@ export function CouponsView({ coupons: initialCoupons, storeHost, stores }: Sell
             title={t("empty.title")}
             description={t("empty.body")}
             action={
-              <SellerButton onClick={() => openEditor(null)}>
-                <Plus aria-hidden />
-                {t("empty.action")}
-              </SellerButton>
+              <Can to="marketing.add">
+                <SellerButton onClick={() => openEditor(null)}>
+                  <Plus aria-hidden />
+                  {t("empty.action")}
+                </SellerButton>
+              </Can>
             }
           />
         </SellerCard>
@@ -144,10 +147,12 @@ export function CouponsView({ coupons: initialCoupons, storeHost, stores }: Sell
         title={t("title")}
         description={t("intro")}
         actions={
-          <SellerButton onClick={() => openEditor(null)}>
-            <Plus aria-hidden />
-            {t("create")}
-          </SellerButton>
+          <Can to="marketing.add">
+            <SellerButton onClick={() => openEditor(null)}>
+              <Plus aria-hidden />
+              {t("create")}
+            </SellerButton>
+          </Can>
         }
       />
       <MixedCurrencyNote />
@@ -210,6 +215,7 @@ function CouponRow({
   onDelete: () => void;
   onActiveChange: (isActive: boolean) => void;
 }) {
+  const canEdit = useCan()("marketing.edit");
   const t = useTranslations("coupons");
   const locale = useLocale();
   const { unit } = useAccountMoney();
@@ -317,7 +323,7 @@ function CouponRow({
         <Toggle
           checked={coupon.isActive}
           onCheckedChange={toggle}
-          disabled={isToggling}
+          disabled={isToggling || !canEdit}
           aria-label={t("row.toggle")}
         />
         <DropdownMenu>
@@ -327,19 +333,23 @@ function CouponRow({
             </IconButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={onEdit}>
-              <Pencil className="size-4" aria-hidden />
-              {t("row.edit")}
-            </DropdownMenuItem>
+            <Can to="marketing.edit">
+              <DropdownMenuItem onClick={onEdit}>
+                <Pencil className="size-4" aria-hidden />
+                {t("row.edit")}
+              </DropdownMenuItem>
+            </Can>
             <DropdownMenuItem onClick={copyCode}>
               <Copy className="size-4" aria-hidden />
               {t("row.copy")}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onClick={onDelete}>
-              <Trash2 className="size-4" aria-hidden />
-              {t("row.delete")}
-            </DropdownMenuItem>
+            <Can to="marketing.delete">
+              <DropdownMenuItem variant="destructive" onClick={onDelete}>
+                <Trash2 className="size-4" aria-hidden />
+                {t("row.delete")}
+              </DropdownMenuItem>
+            </Can>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

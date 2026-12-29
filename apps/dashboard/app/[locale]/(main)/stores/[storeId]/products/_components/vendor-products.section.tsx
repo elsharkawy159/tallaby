@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/lib/auth/can.client";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Suspense, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useTransition } from "@/hooks/use-transition";
@@ -291,12 +292,14 @@ export function VendorProductsSection({
         actions={
           <>
             <ImportExportButton filters={filters} />
-            <SellerButton asChild>
-              <Link href={productsHref("/add")} data-sui-button="amber">
-                <PlusIcon aria-hidden="true" />
-                {t("addNew")}
-              </Link>
-            </SellerButton>
+            <Can to="products.add">
+              <SellerButton asChild>
+                <Link href={productsHref("/add")} data-sui-button="amber">
+                  <PlusIcon aria-hidden="true" />
+                  {t("addNew")}
+                </Link>
+              </SellerButton>
+            </Can>
           </>
         }
       />
@@ -410,22 +413,26 @@ export function VendorProductsSection({
           </Suspense>
           {(
             [
-              [PencilLine, t("bulkEdit"), () => setBulkEditing(true)],
-              [Weight, t("setWeight.button"), () => setSettingWeight(true)],
-              [Share2, t("shareCatalog"), () => setSharing(true)],
-              [Eye, t("bulkPublish"), () => bulkPublish(true)],
-              [EyeOff, t("bulkDraft"), () => bulkPublish(false)],
+              ["products.edit", PencilLine, t("bulkEdit"), () => setBulkEditing(true)],
+              ["products.edit", Weight, t("setWeight.button"), () => setSettingWeight(true)],
+              ["marketing.add", Share2, t("shareCatalog"), () => setSharing(true)],
+              ["products.edit", Eye, t("bulkPublish"), () => bulkPublish(true)],
+              ["products.edit", EyeOff, t("bulkDraft"), () => bulkPublish(false)],
             ] as const
-          ).map(([Icon, label, onClick]) => (
-            <button key={label} type="button" className={BULK_BUTTON} disabled={isPending} onClick={onClick}>
-              <Icon aria-hidden />
-              {label}
-            </button>
+          ).map(([permission, Icon, label, onClick]) => (
+            <Can key={label} to={permission}>
+              <button type="button" className={BULK_BUTTON} disabled={isPending} onClick={onClick}>
+                <Icon aria-hidden />
+                {label}
+              </button>
+            </Can>
           ))}
-          <button type="button" className={cn(BULK_BUTTON, "text-[#fca5a5]")} disabled={isPending} onClick={() => setBulkDeleting(true)}>
-            <Trash2 aria-hidden />
-            {t("delete")}
-          </button>
+          <Can to="products.delete">
+            <button type="button" className={cn(BULK_BUTTON, "text-[#fca5a5]")} disabled={isPending} onClick={() => setBulkDeleting(true)}>
+              <Trash2 aria-hidden />
+              {t("delete")}
+            </button>
+          </Can>
           <button type="button" className={BULK_BUTTON} disabled={isPending} onClick={() => setSelected(new Set())} aria-label={t("clearSelection")}>
             <X aria-hidden />
           </button>

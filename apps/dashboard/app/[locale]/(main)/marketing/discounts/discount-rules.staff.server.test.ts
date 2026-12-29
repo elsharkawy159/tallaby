@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { asStaff, defaultWorld, OWNER, OWNER_STORE_2, STORE, staffWorldModule, type World } from "@/lib/auth/staff-world.fixture";
 
 /**
- * Automatic discounts for staff of a shared store (F-09d, marketing.manage):
+ * Automatic discounts for staff of a shared store (F-09d, marketing.*):
  * every write filters by the OWNER's account AND the checked store in SQL.
  */
 

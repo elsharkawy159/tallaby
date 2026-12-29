@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/lib/auth/can.client";
 import { useEffect, useMemo, useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { useRouter } from "@/i18n/navigation";
@@ -115,7 +116,8 @@ export function useBostaErrorText() {
 export function ShipWithBostaButton({ order, className }: { order: SellerOrderRow; className?: string }) {
   const t = useTranslations("orders.bosta");
   const [open, setOpen] = useState(false);
-  if (!canShipWithBosta(order) || !order.storeId) return null;
+  const canManage = useCan()("orders.manage");
+  if (!canManage || !canShipWithBosta(order) || !order.storeId) return null;
   const retry = Boolean(order.bosta?.lastError);
   return (
     <>

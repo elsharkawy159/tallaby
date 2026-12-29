@@ -57,7 +57,7 @@ export async function loadProductLinkStores(preferStoreId: string | null = null)
   ownStores.catch(() => {});
 
   type Candidate = { id: string; subdomain: string; status: string | null };
-  const shared = preferStoreId ? await resolveStaffStore(preferStoreId, "products.view") : null;
+  const shared = preferStoreId ? await resolveStaffStore(preferStoreId, "products.lookup") : null;
   let sellerId: string;
   let candidates: Candidate[];
   if (shared) {

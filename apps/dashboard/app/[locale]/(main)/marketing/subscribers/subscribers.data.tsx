@@ -17,7 +17,7 @@ export async function SubscribersData(props: {
 }) {
   // A store shared with the session user (F-09d): the OWNER's account, that store only, and the role
   // also needs customers.view (personal data, T9); the page checked both.
-  const { seller, shared } = await requireSellerOrStaff(props.storeId, "marketing.manage");
+  const { seller, shared } = await requireSellerOrStaff(props.storeId, "marketing.view");
   const store = shared
     ? shared.actor.permissions.includes("customers.view")
       ? shared.store

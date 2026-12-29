@@ -11,6 +11,7 @@ import { getWhatsAppGlobalSettings, isStoreWhatsAppOn } from "@workspace/lib/wha
 import { loadSeller } from "@/lib/auth/require-seller.server";
 import { isGoogleSheetsConfigured } from "@/lib/integrations/google-oauth.server";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
+import type { StaffPermission } from "@workspace/lib/staff";
 import { loadStorePageFor } from "@/lib/stores/store-page.server";
 import { getStoreWalletBalance } from "../../../wallet/store-wallet.server";
 import type { AppCenterStoreState } from "./app-center.lib";
@@ -67,13 +68,14 @@ export async function loadAppCenterState(
 /**
  * The store and its App Center state, once per request: the app layout and
  * its pages both call this (React `cache`, keyed by the store id string).
- * The owner, or a staff member of this shared store with integrations.manage
- * (F-09d; any other role or store is a 404). `staff` is true for the latter:
+ * The owner, or a staff member of this shared store with `view` (F-09d, F-196;
+ * anyone else or any other store is a 404), and read only for one without
+ * `edit`. `staff` is true for a staff member:
  * the pages then leave out and 404 the owner-only and paid apps (app-staff.lib.ts).
  */
-export const loadAppCenterPage = cache(async (storeId: string) => {
-  const { actor, store } = await loadStorePageFor(storeId, "integrations.manage");
+export const loadAppCenterPage = cache(async (storeId: string, view: StaffPermission = "integrations.manage", edit: StaffPermission = view) => {
+  const { actor, store } = await loadStorePageFor(storeId, view);
   const staff = actor.kind === "staff";
   const state = await loadAppCenterState(store, { staff });
-  return { store, state, readOnly: store.status !== "active", staff };
+  return { store, state, readOnly: store.status !== "active" || !actor.permissions.includes(edit), staff };
 });

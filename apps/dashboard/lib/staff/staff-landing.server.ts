@@ -12,5 +12,5 @@ export async function staffOnlyLandingHref(): Promise<string | null> {
   if (!(await loadShellStaffOnly())) return null;
   const [shared, selected] = await Promise.all([getSharedStores(), getSelectedSharedStore()]);
   const store = selected ?? shared.find((s) => s.status !== "archived") ?? shared[0];
-  return store ? staffLandingPath(store.id, store.role) : null;
+  return store ? staffLandingPath(store.id, store.permissions) : null;
 }

@@ -35,7 +35,7 @@ vi.mock("@/lib/auth/require-seller.server", () => ({ isAccessError: () => false 
 vi.mock("@/lib/products/price-rounding.server", () => ({ loadProductStoreRounding: async () => null }));
 vi.mock("@/lib/products/product-store.server", () => ({
   // The owner: every permission (rounding prices also checks store.settings, F-09d).
-  requireProductStore: async () => ({ actor: { kind: "owner", permissions: ["products.manage", "store.settings"] }, seller: { sellerId: SELLER, userId: SELLER, status: "approved" }, store: { id: STORE }, inStore: undefined }),
+  requireProductStore: async () => ({ actor: { kind: "owner", permissions: ["products.edit", "store.settings"] }, seller: { sellerId: SELLER, userId: SELLER, status: "approved" }, store: { id: STORE }, inStore: undefined }),
 }));
 vi.mock("@/lib/stores/auto-publish-store.server", () => ({ autoPublishStoreIfReady: vi.fn() }));
 

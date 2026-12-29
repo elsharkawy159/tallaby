@@ -43,7 +43,7 @@ const PRODUCT_LIMIT = 15;
 /** Null: the search failed, which isn't "no products". */
 export async function searchManualOrderProducts(storeId: string, query: string): Promise<ManualProductOption[] | null> {
   try {
-    const { seller, store } = await requireOrdersStoreAccess(String(storeId), "orders.manage");
+    const { seller, store } = await requireOrdersStoreAccess(String(storeId), "orders.add");
     const [locale, catalogSplit] = await Promise.all([getLocale(), isSwitchOn("stores_catalog_split")]);
     const text = String(query ?? "").trim().slice(0, 100);
     const pattern = `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -143,7 +143,7 @@ export type ManualPreviewResult = { success: true; totals: ManualOrderTotals } |
 
 export async function previewManualOrderAction(storeId: string, input: unknown): Promise<ManualPreviewResult> {
   try {
-    const { seller, store } = await requireOrdersStoreAccess(String(storeId), "orders.manage");
+    const { seller, store } = await requireOrdersStoreAccess(String(storeId), "orders.add");
     const parsed = manualOrderInputSchema.safeParse(input);
     if (!parsed.success) return { success: false, error: "invalid" };
     return await previewManualOrder({ sellerId: seller.sellerId, actorId: seller.userId, storeId: store.id }, parsed.data);
@@ -159,7 +159,7 @@ export type ManualCreateResult =
 
 export async function createManualOrderAction(storeId: string, input: unknown): Promise<ManualCreateResult> {
   try {
-    const { seller, store } = await requireOrdersStoreAccess(String(storeId), "orders.manage", { forWrite: true });
+    const { seller, store } = await requireOrdersStoreAccess(String(storeId), "orders.add", { forWrite: true });
     const parsed = manualOrderInputSchema.safeParse(input);
     if (!parsed.success) return { success: false, error: "invalid" };
 

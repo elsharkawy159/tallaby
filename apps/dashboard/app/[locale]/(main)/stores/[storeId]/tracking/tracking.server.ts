@@ -28,7 +28,7 @@ export async function saveStorePixels(
   ids: string[],
 ): Promise<StoreAppsResult<StoreIntegrationSummary | null>> {
   try {
-    const { seller, store } = await requireStoreOrStaff(String(storeId), "integrations.manage", { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "tracking.manage", { forWrite: true });
     if (!appsSaveLimiter.check(`apps:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
     if (!isPixelProvider(provider) || !Array.isArray(ids)) return { success: false, error: "notAvailable" };
 

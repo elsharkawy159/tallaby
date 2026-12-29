@@ -50,7 +50,7 @@ beforeEach(() => {
 
 describe("the owner path is unchanged", () => {
   it("checks the owner's own store with requireStore and acts as the owner", async () => {
-    const ctx = await requireProductStore(STORE, { staff: "products.manage" });
+    const ctx = await requireProductStore(STORE, { staff: "products.edit" });
     expect(ctx).toMatchObject({ seller: { sellerId: OWNER, userId: OWNER }, store: { id: STORE }, inStore: `IN:${STORE}` });
     expect(ctx.actor).toMatchObject({ kind: "owner", userId: OWNER });
   });
@@ -67,23 +67,23 @@ describe("a products member of THIS store", () => {
   beforeEach(() => asStaff(world, "products"));
 
   it("works with the OWNER's account; the actor is the member", async () => {
-    const ctx = await requireProductStore(STORE, { staff: "products.manage" });
+    const ctx = await requireProductStore(STORE, { staff: "products.edit" });
     expect(ctx.seller).toMatchObject({ sellerId: OWNER, userId: STAFF });
     expect(ctx.actor).toMatchObject({ kind: "staff", role: "products", userId: STAFF });
     expect(ctx.inStore).toBe(`IN:${STORE}`);
     // After the split a write is a write to the store (forWrite reaches the staff check).
-    expect(world.calls.at(-1)).toMatchObject({ fn: "resolveStaffStore", target: STORE, permission: "products.manage", options: { forWrite: true } });
+    expect(world.calls.at(-1)).toMatchObject({ fn: "resolveStaffStore", target: STORE, permission: "products.edit", options: { forWrite: true } });
   });
 
   it("opens the Products pages", async () => {
-    const ctx = await loadProductStorePage(STORE, "products.manage");
+    const ctx = await loadProductStorePage(STORE, "products.edit");
     expect(ctx.seller.sellerId).toBe(OWNER);
   });
 
   it("reaches a product of this store, never one of the owner's other store", async () => {
-    expect(await codeOf(() => requireStoreProduct(STORE, PRODUCT, { staff: "products.manage" }))).toBe("ok");
-    expect(await codeOf(() => requireStoreProduct(STORE, PRODUCT_OTHER_STORE, { staff: "products.manage" }))).toBe("not_found");
-    expect(await codeOf(() => requireStoreProduct(OWNER_STORE_2, PRODUCT_OTHER_STORE, { staff: "products.manage" }))).toBe("not_found");
+    expect(await codeOf(() => requireStoreProduct(STORE, PRODUCT, { staff: "products.edit" }))).toBe("ok");
+    expect(await codeOf(() => requireStoreProduct(STORE, PRODUCT_OTHER_STORE, { staff: "products.edit" }))).toBe("not_found");
+    expect(await codeOf(() => requireStoreProduct(OWNER_STORE_2, PRODUCT_OTHER_STORE, { staff: "products.edit" }))).toBe("not_found");
   });
 
   it("may not delete forever (products.purge is the manager's)", async () => {
@@ -93,21 +93,21 @@ describe("a products member of THIS store", () => {
   });
 
   it("gets the owner's account for per-account product actions given the page's store", async () => {
-    expect(await requireProductSeller(STORE, "products.manage")).toMatchObject({ sellerId: OWNER, userId: STAFF });
+    expect(await requireProductSeller(STORE, "products.edit")).toMatchObject({ sellerId: OWNER, userId: STAFF });
     // No store: their own seller account only (they have none here).
-    expect(await codeOf(() => requireProductSeller(undefined, "products.manage"))).toBe("no_seller");
+    expect(await codeOf(() => requireProductSeller(undefined, "products.edit"))).toBe("no_seller");
   });
 });
 
-describe("the orders and website roles (products.view only)", () => {
+describe("the orders and website roles (products.lookup only)", () => {
   for (const role of ["orders", "website"]) {
     it(`${role}: reads are allowed, writes and the Products pages are not`, async () => {
       asStaff(world, role);
-      expect((await requireProductStore(STORE, { read: true, staff: "products.view" })).seller.sellerId).toBe(OWNER);
-      expect(await codeOf(() => requireProductStore(STORE, { staff: "products.manage" }))).toBe("forbidden");
-      expect(await codeOf(() => requireStoreProduct(STORE, PRODUCT, { staff: "products.manage" }))).toBe("forbidden");
-      expect(await codeOf(() => loadProductStorePage(STORE, "products.manage"))).toBe("NEXT_NOT_FOUND");
-      expect(await codeOf(() => requireProductSeller(STORE, "products.manage"))).toBe("forbidden");
+      expect((await requireProductStore(STORE, { read: true, staff: "products.lookup" })).seller.sellerId).toBe(OWNER);
+      expect(await codeOf(() => requireProductStore(STORE, { staff: "products.edit" }))).toBe("forbidden");
+      expect(await codeOf(() => requireStoreProduct(STORE, PRODUCT, { staff: "products.edit" }))).toBe("forbidden");
+      expect(await codeOf(() => loadProductStorePage(STORE, "products.edit"))).toBe("NEXT_NOT_FOUND");
+      expect(await codeOf(() => requireProductSeller(STORE, "products.edit"))).toBe("forbidden");
     });
   }
 });
@@ -115,14 +115,14 @@ describe("the orders and website roles (products.view only)", () => {
 describe("staff of ANOTHER store, removed members and other sellers' stores", () => {
   it("is not_found everywhere", async () => {
     asStaff(world, "products", OWNER_STORE_2);
-    expect(await codeOf(() => requireProductStore(STORE, { staff: "products.manage" }))).toBe("not_found");
-    expect(await codeOf(() => loadProductStorePage(STORE, "products.manage"))).toBe("NEXT_NOT_FOUND");
+    expect(await codeOf(() => requireProductStore(STORE, { staff: "products.edit" }))).toBe("not_found");
+    expect(await codeOf(() => loadProductStorePage(STORE, "products.edit"))).toBe("NEXT_NOT_FOUND");
     for (const status of ["removed", "left"]) {
       asStaff(world, "products", STORE, status);
       expect(await codeOf(() => requireProductStore(STORE, { read: true, staff: "products.view" }))).toBe("not_found");
-      expect(await codeOf(() => requireProductSeller(STORE, "products.manage"))).toBe("not_found");
+      expect(await codeOf(() => requireProductSeller(STORE, "products.edit"))).toBe("not_found");
     }
     asStaff(world, "products");
-    expect(await codeOf(() => requireProductStore(OTHER_STORE, { staff: "products.manage" }))).toBe("not_found");
+    expect(await codeOf(() => requireProductStore(OTHER_STORE, { staff: "products.edit" }))).toBe("not_found");
   });
 });

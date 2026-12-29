@@ -6,7 +6,7 @@ import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ChevronsUpDown, ExternalLink, Plus, Store, Users } from "lucide-react";
-import type { StaffRole } from "@workspace/lib/staff";
+import type { StaffPermission, StaffRole } from "@workspace/lib/staff";
 import { storeHostname } from "@workspace/lib/storefront";
 import { staffLandingPath } from "@/lib/staff/staff-access.lib";
 import { AnchoredSheet } from "@/components/seller-ui";
@@ -33,6 +33,7 @@ export type SharedSwitcherStore = {
   subdomain: string;
   status: string;
   role: StaffRole;
+  permissions: readonly StaffPermission[];
   /** The Website menu shows for this store (the builder is rolled out to its owner, F-09d). */
   storeBuilder?: boolean;
 };
@@ -159,7 +160,7 @@ export function StoreSwitcher({
     startTransition(async () => {
       const result = await selectStore(store.id);
       if (!result.success) return notSwitched();
-      router.push(staffLandingPath(store.id, store.role));
+      router.push(staffLandingPath(store.id, store.permissions));
     });
   };
 

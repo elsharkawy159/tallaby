@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/lib/auth/can.client";
 import { useCallback, useMemo, useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import Image from "next/image";
@@ -125,7 +126,9 @@ export function CategoryManager({ initial }: { initial: CategoryTreeData }) {
   );
 
   const full = items.length >= TAXONOMY_MAX_ITEMS.category;
-  const addButtons = (size: string, variant?: "outline") => (
+  const can = useCan();
+  const canEdit = can("products.edit");
+  const addButtons = (size: string, variant?: "outline") => can("products.add") && (
     <>
       <Button type="button" variant="neutral" className={size} onClick={() => setDialog({ kind: "paste" })} disabled={full}>
         <ListPlus className="size-4" />
@@ -143,7 +146,7 @@ export function CategoryManager({ initial }: { initial: CategoryTreeData }) {
     <div className="flex flex-col gap-(--s-gap-page) max-[600px]:gap-3.5">
       <TaxonomyHeader kind="category" count={items.length} />
 
-      {noCategoryCount > 0 && items.length > 0 && (
+      {canEdit && noCategoryCount > 0 && items.length > 0 && (
         <section className="flex flex-wrap items-center gap-3 rounded-(--s-r-row) bg-accent-soft px-4 py-3 text-accent-ink">
           <PackageOpen aria-hidden className="size-5 shrink-0" />
           <p className="min-w-0 flex-1 basis-48 text-sm font-bold">{t("products.noCategory", { count: noCategoryCount })}</p>
@@ -182,17 +185,19 @@ export function CategoryManager({ initial }: { initial: CategoryTreeData }) {
             )}
             {items.length > 1 && (
               <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
-                <FieldHint className="min-w-0 flex-1 basis-56">{filtering ? t("tree.filteringHint") : t("tree.dragHint")}</FieldHint>
+                <FieldHint className="min-w-0 flex-1 basis-56">{filtering ? t("tree.filteringHint") : canEdit && t("tree.dragHint")}</FieldHint>
                 {!filtering && holders.size > 0 && (
                   <TextAction onClick={() => setOpen(allOpen ? new Set() : new Set(holders))}>
                     {allOpen ? <ChevronsDownUp aria-hidden /> : <ChevronsUpDown aria-hidden />}
                     {t(allOpen ? "tree.closeAll" : "tree.openAll")}
                   </TextAction>
                 )}
-                <TextAction onClick={() => setDialog({ kind: "sort" })} disabled={isSaving}>
-                  <ArrowDownAZ aria-hidden />
-                  {t("sortAz")}
-                </TextAction>
+                {canEdit && (
+                  <TextAction onClick={() => setDialog({ kind: "sort" })} disabled={isSaving}>
+                    <ArrowDownAZ aria-hidden />
+                    {t("sortAz")}
+                  </TextAction>
+                )}
               </div>
             )}
             {filtering ? (
@@ -204,7 +209,7 @@ export function CategoryManager({ initial }: { initial: CategoryTreeData }) {
                 onToggle={toggle}
                 onMove={onMove}
                 onAction={onAction}
-                disabled={isSaving || items.length < 2}
+                disabled={!canEdit || isSaving || items.length < 2}
               />
             )}
           </div>

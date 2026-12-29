@@ -1,3 +1,4 @@
+import { permissionsFor } from "@workspace/lib/staff";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /*
@@ -64,7 +65,7 @@ vi.mock("@/lib/staff/memberships.server", () => ({
     if (!m) return null;
     const store = state.rows.stores.find((s) => s.id === storeId);
     const owner = state.rows.sellers.find((s) => s.id === store?.sellerId);
-    return { id: "m", role: m.role, sellerId: store?.sellerId, storeStatus: store?.status, ownerStatus: owner?.status ?? null };
+    return { id: "m", role: m.role, permissions: permissionsFor(m.role), sellerId: store?.sellerId, storeStatus: store?.status, ownerStatus: owner?.status ?? null };
   },
 }));
 // The staff member's own standing: blocked only when listed in state.blockedActors.
@@ -295,26 +296,26 @@ describe("a staff member who also has their own seller account", () => {
 describe("resolveStaffStore (F-09d, products): resolveSharedStore without the order lock", () => {
   it("is null for the owner's own store and for a non-uuid id, so the owner code runs unchanged", async () => {
     state.sessionUserId = OWNER;
-    expect(await resolveStaffStore(STORE, "products.manage")).toBeNull();
-    expect(await resolveStaffStore("nope", "products.manage")).toBeNull();
+    expect(await resolveStaffStore(STORE, "products.edit")).toBeNull();
+    expect(await resolveStaffStore("nope", "products.edit")).toBeNull();
   });
 
   it("gives a products member of THIS store the owner's account and themself as actor, even while orders are locked", async () => {
     state.sessionUserId = STAFF;
     state.ordersLocked = true;
     member("products");
-    const shared = await resolveStaffStore(STORE, "products.manage");
+    const shared = await resolveStaffStore(STORE, "products.edit");
     expect(shared?.seller).toMatchObject({ sellerId: OWNER, userId: STAFF });
     expect(shared?.actor).toMatchObject({ kind: "staff", role: "products", userId: STAFF });
     expect(shared?.store.id).toBe(STORE);
   });
 
-  it("refuses a role without the permission: orders and website may view, never manage or purge", async () => {
+  it("refuses a role without the permission: orders and website may look products up, never open, edit or purge them", async () => {
     state.sessionUserId = STAFF;
     for (const role of ["orders", "website"]) {
       member(role);
-      expect((await resolveStaffStore(STORE, "products.view"))?.seller.sellerId).toBe(OWNER);
-      expect(await codeOf(() => resolveStaffStore(STORE, "products.manage"))).toBe("forbidden");
+      expect((await resolveStaffStore(STORE, "products.lookup"))?.seller.sellerId).toBe(OWNER);
+      expect(await codeOf(() => resolveStaffStore(STORE, "products.edit"))).toBe("forbidden");
     }
     member("products");
     expect(await codeOf(() => resolveStaffStore(STORE, "products.purge"))).toBe("forbidden");

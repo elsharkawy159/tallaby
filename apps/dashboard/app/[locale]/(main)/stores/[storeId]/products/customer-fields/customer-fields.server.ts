@@ -10,7 +10,7 @@ import {
 import { and, db, eq, productTranslations, products } from "@workspace/db";
 import { customerFieldsSchema } from "@workspace/lib/products/customer-fields";
 import { isAccessError } from "@/lib/auth/require-seller.server";
-import { requireProductStore } from "@/lib/products/product-store.server";
+import { requireProductExtras } from "@/lib/products/product-extras.server";
 
 export type CustomerFieldsSaveResult = { success: true } | { success: false; error: "invalidInput" | "notFound" | "readOnly" | "generic" };
 
@@ -26,7 +26,7 @@ export type CustomerFieldsSaveResult = { success: true } | { success: false; err
  */
 export async function saveProductCustomerFields(storeId: string, productId: string, input: unknown): Promise<CustomerFieldsSaveResult> {
   try {
-    const { seller, inStore } = await requireProductStore(storeId, { staff: "products.manage" });
+    const { seller, inStore } = await requireProductExtras(storeId, productId);
     const parsed = customerFieldsSchema.safeParse(input);
     if (!parsed.success || typeof productId !== "string") return { success: false, error: "invalidInput" };
     const customerFields = parsed.data.length ? parsed.data : null;

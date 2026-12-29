@@ -25,6 +25,6 @@ export default function FromFilePage({ params }: { params: Promise<{ storeId: st
 }
 
 async function FromFilePageContent({ params }: { params: Promise<{ storeId: string }> }) {
-  await loadProductStorePage((await params).storeId, "products.manage");
+  await loadProductStorePage((await params).storeId, "products.add");
   return <FromFile aiEnabled={aiConfigured()} />;
 }

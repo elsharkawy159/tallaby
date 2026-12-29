@@ -1,3 +1,4 @@
+import { AccessProvider } from "@/lib/auth/can.client";
 import { Suspense } from "react";
 import { loadOrderLock } from "@/lib/auth/require-seller.server";
 import { loadStorePageAccessFor } from "@/lib/stores/store-page.server";
@@ -32,10 +33,12 @@ async function DeliveryContent({ params }: Props) {
   const lock = await loadOrderLock(seller.sellerId);
   if (lock.ordersLocked) return actor.kind === "staff" ? <StaffOrdersLocked /> : <OrdersLocked lock={lock} />;
   return (
-    <PageContainer>
-      <Suspense fallback={<ShippingSkeleton />}>
-        <ShippingData storeId={store.id} />
-      </Suspense>
-    </PageContainer>
+    <AccessProvider permissions={actor.permissions}>
+      <PageContainer>
+        <Suspense fallback={<ShippingSkeleton />}>
+          <ShippingData storeId={store.id} />
+        </Suspense>
+      </PageContainer>
+    </AccessProvider>
   );
 }

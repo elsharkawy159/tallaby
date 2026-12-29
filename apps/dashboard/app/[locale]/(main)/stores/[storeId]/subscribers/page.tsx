@@ -1,3 +1,4 @@
+import { AccessProvider } from "@/lib/auth/can.client";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -26,10 +27,14 @@ export default function StoreSubscribersPage({ params, searchParams }: Props) {
 
 async function SubscribersContent({ params, searchParams }: Props) {
   // A missing, deleted or foreign store is a 404 (rule 5), before any sign-up is read. Staff (F-09d):
-  // marketing.manage, and customers.view since sign-ups are personal data (T9).
-  const { actor, store } = await loadStorePageAccessFor((await params).storeId, "marketing.manage");
+  // marketing.view, and customers.view since sign-ups are personal data (T9).
+  const { actor, store } = await loadStorePageAccessFor((await params).storeId, "marketing.view");
   if (!actor.permissions.includes("customers.view")) notFound();
   const query = await searchParams;
   const one = (value: unknown) => (typeof value === "string" ? value : null);
-  return <SubscribersData storeId={store.id} query={one(query.q)} status={one(query.status)} page={one(query.page)} />;
+  return (
+    <AccessProvider permissions={actor.permissions}>
+      <SubscribersData storeId={store.id} query={one(query.q)} status={one(query.status)} page={one(query.page)} />
+    </AccessProvider>
+  );
 }

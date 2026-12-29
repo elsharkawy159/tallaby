@@ -26,7 +26,7 @@ export default function AddProductPage({ params }: { params: Promise<{ storeId: 
 
 async function AddProductPageContent({ params }: { params: Promise<{ storeId: string }> }) {
   // The URL store, checked against the session (F-87c); the form saves into it.
-  const access = await loadProductStorePage((await params).storeId, "products.manage");
+  const access = await loadProductStorePage((await params).storeId, "products.add");
   const { seller } = access;
   const [categories, sellerPricing, sellerTaxonomy, linkHost, priceRounding, weightRequired] = await Promise.all([
     getAllCategories(),

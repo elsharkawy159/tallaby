@@ -15,7 +15,7 @@ import { afterAppChange, appsSaveLimiter } from "../../apps-action.lib";
 /**
  * Store › Apps › Trust badges and Countdown bar (F-124j, F-124k). storeId is
  * explicit and re-checked with requireStoreOrStaff (owner, or
- * integrations.manage staff, F-09d); input is cleaned again on the server and
+ * marketing.edit staff, F-09d); input is cleaned again on the server and
  * saved under the app's own key of `stores.settings` (other keys kept).
  * Saving works while the app is not installed; the storefront shows nothing
  * until it is. The storefront profile carrying the settings is cached, so the
@@ -38,7 +38,7 @@ function failure(error: unknown, storeId: string, app: StorefrontApp): Failure {
 
 async function saveSettings<T extends object>(storeId: string, app: StorefrontApp, settings: T): Promise<{ success: true; settings: T } | Failure> {
   try {
-    const { seller, store } = await requireStoreOrStaff(storeId, "integrations.manage", { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(storeId, "marketing.edit", { forWrite: true });
     if (!saveLimiter.check(`store-${app}:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
     await db
       .update(stores)
@@ -72,7 +72,7 @@ export async function saveStoreCountdownBar(
 export async function setStorefrontAppInstalled(storeId: string, app: StorefrontApp, installed: boolean): Promise<{ success: true } | Failure> {
   if (!Object.hasOwn(SETTINGS_KEY, app)) return { success: false, error: "notFound" };
   try {
-    const { seller, store } = await requireStoreOrStaff(String(storeId), "integrations.manage", { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "marketing.edit", { forWrite: true });
     if (!appsSaveLimiter.check(`apps:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
     const target = { sellerId: seller.sellerId, storeId: store.id, appKey: app };
     if (installed === true) {

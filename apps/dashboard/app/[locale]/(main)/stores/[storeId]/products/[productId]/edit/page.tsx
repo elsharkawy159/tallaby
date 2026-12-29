@@ -64,7 +64,7 @@ async function EditProductPageContent({
   // A mistyped or old link: show the 404 instead of a uuid cast error (500) from the queries below.
   if (!UUID.test(productId)) notFound();
   // The URL store, checked against the session (a foreign or forged one is a 404); a product outside it is a 404 too (F-87c).
-  const access = await loadProductStorePage(storeId, "products.manage");
+  const access = await loadProductStorePage(storeId, "products.edit");
   const { store } = access;
   const sellerId = access.seller.sellerId;
   const [productResult, categoriesRes, pricing, sellerTaxonomy, linkHost, socialProof, priceRounding, weightRequired, cost] =

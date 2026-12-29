@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/lib/auth/can.client";
 import { useEffect, useMemo, useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -144,6 +145,10 @@ const toContent = (d: Draft) => ({
 
 /** Marketing › Email campaigns: stats, campaign list and composer, win-back card. */
 export function EmailCampaignsView({ storeId, storeName, storeLive, limits, allowance, winbackPaused, canBuy = true, data }: Props) {
+  const can = useCan();
+  const canEdit = can("marketing.edit");
+  // A new campaign is written in the same form as an edit.
+  const canCreate = canEdit && can("marketing.add");
   const t = useTranslations("emailCampaigns");
   const locale = useLocale();
   const router = useRouter();
@@ -252,7 +257,7 @@ export function EmailCampaignsView({ storeId, storeName, storeLive, limits, allo
           title={t("list.title")}
           description={t("list.limits", { recipients: formatNumber(limits.maxRecipients, locale), perDay: formatNumber(limits.campaignsPerDay, locale) })}
           action={
-            data.campaigns.length > 0 ? (
+            canCreate && data.campaigns.length > 0 ? (
               <SellerButton type="button" size="sm" disabled={pending || locked} onClick={newCampaign}>
                 {pending ? <LoaderCircle className="animate-spin" aria-hidden /> : <Plus aria-hidden />}
                 {t("list.new")}
@@ -273,10 +278,12 @@ export function EmailCampaignsView({ storeId, storeName, storeLive, limits, allo
                 </ol>
               }
               action={
-                <SellerButton type="button" disabled={pending || locked} onClick={newCampaign}>
-                  {pending ? <LoaderCircle className="animate-spin" aria-hidden /> : <Plus aria-hidden />}
-                  {t("list.emptyAction")}
-                </SellerButton>
+                canCreate && (
+                  <SellerButton type="button" disabled={pending || locked} onClick={newCampaign}>
+                    {pending ? <LoaderCircle className="animate-spin" aria-hidden /> : <Plus aria-hidden />}
+                    {t("list.emptyAction")}
+                  </SellerButton>
+                )
               }
             />
           ) : (
@@ -319,15 +326,19 @@ export function EmailCampaignsView({ storeId, storeName, storeLive, limits, allo
                     <>
                       {c.status === "draft" && (
                         <>
-                          <IconButton aria-label={t("actions.edit")} disabled={locked} onClick={() => setEditingId(c.id)}>
-                            <Pencil aria-hidden />
-                          </IconButton>
-                          <IconButton aria-label={t("actions.delete")} onClick={() => setConfirm({ kind: "delete", id: c.id })}>
-                            <Trash2 aria-hidden />
-                          </IconButton>
+                          {canEdit && (
+                            <IconButton aria-label={t("actions.edit")} disabled={locked} onClick={() => setEditingId(c.id)}>
+                              <Pencil aria-hidden />
+                            </IconButton>
+                          )}
+                          {can("marketing.delete") && (
+                            <IconButton aria-label={t("actions.delete")} onClick={() => setConfirm({ kind: "delete", id: c.id })}>
+                              <Trash2 aria-hidden />
+                            </IconButton>
+                          )}
                         </>
                       )}
-                      {(c.status === "scheduled" || c.status === "sending") && (
+                      {canEdit && (c.status === "scheduled" || c.status === "sending") && (
                         <SellerButton type="button" size="xs" variant="mini" onClick={() => setConfirm({ kind: "cancel", id: c.id })}>
                           <Ban aria-hidden />
                           {t("actions.cancel")}
@@ -342,7 +353,7 @@ export function EmailCampaignsView({ storeId, storeName, storeLive, limits, allo
         </SectionCard>
       )}
 
-      {!editing && data.winback && (
+      {canEdit && !editing && data.winback && (
         <WinbackCard storeId={storeId} winback={data.winback} limits={limits} paused={winbackPaused} locked={locked} onPreview={setPreview} />
       )}
 

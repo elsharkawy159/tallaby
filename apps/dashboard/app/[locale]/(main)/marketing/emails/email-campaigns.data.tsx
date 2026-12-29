@@ -21,8 +21,8 @@ import { EmailCampaignsView } from "./email-campaigns.client";
  * fresh on every request (personal data; counts only, never addresses).
  */
 export async function EmailCampaignsData({ storeId }: { storeId: string }) {
-  // A store shared with the session user (F-09d, marketing.manage): the OWNER's account and that store only.
-  const [{ seller, shared }, locale] = await Promise.all([requireSellerOrStaff(storeId, "marketing.manage"), getLocale()]);
+  // A store shared with the session user (F-09d, marketing.view): the OWNER's account and that store only.
+  const [{ seller, shared }, locale] = await Promise.all([requireSellerOrStaff(storeId, "marketing.view"), getLocale()]);
   const store = shared
     ? await getStore(seller.sellerId, shared.store.id)
     : // Only one of the seller's own stores (the page checked it; this list is the seller's).

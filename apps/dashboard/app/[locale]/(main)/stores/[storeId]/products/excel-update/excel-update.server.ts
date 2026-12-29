@@ -328,7 +328,7 @@ async function afterWrite(edits: { row: LoadedProduct; before: ProductWrite; aft
 /** Applies the sheet in one transaction (rows locked, re-planned) and clears caches. */
 export async function applyExcelUpdateAction(storeId: string, formData: FormData): Promise<ExcelApplyResult> {
   try {
-    const productStore = await requireProductStore(storeId, { staff: "products.manage" });
+    const productStore = await requireProductStore(storeId, { staff: "products.edit" });
     const { seller, store, inStore } = productStore;
     const sheet = await readSheet(formData);
     if (!sheet.ok) return { success: false, error: sheet.error };

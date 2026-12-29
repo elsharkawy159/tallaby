@@ -15,7 +15,7 @@ const asks = [
   { slot: { kind: "node" as const, sectionId: "s-1", nodeId: "n-1" }, label: "Hero", query: "leather bag" },
 ];
 const attached = [{ path: "s/t/a.jpg", src: "https://x.supabase.co/storage/v1/object/public/store-media/s/t/a.jpg", label: "photo 1" }];
-const all = ["website.manage", "media.manage", "products.manage"] as const;
+const all = ["website.manage", "media.add", "products.edit"] as const;
 const card = (extra: Partial<Parameters<typeof photoCard>[0]> = {}) => photoCard({ sellerId: "seller", storeId: "store", asks, part: "page", pageId: null, attached: [], permissions: all, ...extra });
 
 beforeEach(() => {
@@ -63,7 +63,7 @@ describe("photoCard", () => {
   });
 
   it("keeps to the role: no category places, no stock photos", async () => {
-    expect((await card({ permissions: ["website.manage", "media.manage"] }))!.places.map((p) => p.label)).toEqual(["Hero"]);
+    expect((await card({ permissions: ["website.manage", "media.add"] }))!.places.map((p) => p.label)).toEqual(["Hero"]);
     expect((await card({ permissions: ["website.manage"] }))!.places[0]!.photos).toEqual([]);
     expect(await card({ asks: [asks[0]!], permissions: ["website.manage"] })).toBeNull();
   });

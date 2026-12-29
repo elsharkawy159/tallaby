@@ -1,3 +1,4 @@
+import { AccessProvider } from "@/lib/auth/can.client";
 import { Suspense } from "react";
 import { CardGridSkeleton, PageHeaderSkeleton } from "@/app/[locale]/(main)/_components/page.skeletons";
 import type { Metadata } from "next";
@@ -36,17 +37,19 @@ export default function StoreMediaPage({ params }: { params: Promise<{ storeId: 
 
 async function StoreMediaPageContent({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
-  // Staff of a shared store need media.manage (website and products roles, F-09d).
-  const { store } = await loadStorePageFor(storeId, "media.manage");
+  // Staff of a shared store need media.view (website and products roles, F-09d).
+  const { actor, store } = await loadStorePageFor(storeId, "media.view");
   if (!storeBuilderEnabled(store.sellerId)) notFound();
   const library = await loadMediaLibrary(store.sellerId, store.id);
   if (!library) notFound();
 
   return (
+    <AccessProvider permissions={actor.permissions}>
     <MediaAdapterProvider storeId={store.id}>
       <MediaManager initial={library} readOnly={store.status !== "active"}>
         <SiteOfflineNote storeId={store.id} siteStatus={store.siteStatus} />
       </MediaManager>
     </MediaAdapterProvider>
+    </AccessProvider>
   );
 }

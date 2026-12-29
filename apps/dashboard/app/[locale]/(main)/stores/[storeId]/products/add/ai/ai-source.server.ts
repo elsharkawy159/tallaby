@@ -3,7 +3,7 @@
 import { countAiUsageSince } from "@workspace/ai"
 import { and, db, eq, products, sql } from "@workspace/db"
 import { linkAutofillPrompts } from "@workspace/lib/products/ai-prompts/server"
-import { requireProductStore } from "@/lib/products/product-store.server"
+import { requireProductExtras } from "@/lib/products/product-extras.server"
 import { AUTOFILL_FEATURE } from "./ai-autofill.dto"
 
 /** The AI fill must have happened recently: the form is filled and saved in one sitting. */
@@ -22,7 +22,7 @@ const RECENT_AUTOFILL_MS = 24 * 60 * 60 * 1000
 export async function markProductAiAssisted(storeId: string, productId: string, mode: "add" | "edit"): Promise<{ success: boolean }> {
   try {
     if (typeof productId !== "string" || (mode !== "add" && mode !== "edit")) return { success: false }
-    const { seller, store, inStore } = await requireProductStore(storeId, { staff: "products.manage" })
+    const { seller, store, inStore } = await requireProductExtras(storeId, productId)
     const used = await countAiUsageSince(seller.sellerId, AUTOFILL_FEATURE, new Date(Date.now() - RECENT_AUTOFILL_MS))
     if (used === 0) return { success: false }
 

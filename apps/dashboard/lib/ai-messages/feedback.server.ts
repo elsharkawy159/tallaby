@@ -5,7 +5,7 @@ import { isAccessError } from "@/lib/auth/require-seller.server";
 
 /** What a staff member needs to have used the tool; the website's tools for anything else. */
 const FEATURE_PERMISSIONS: Record<string, StaffPermission> = {
-  product_autofill: "products.manage",
+  product_autofill: "products.write",
 };
 
 /**

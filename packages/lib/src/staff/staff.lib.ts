@@ -1,7 +1,7 @@
 /**
  * Pure helpers of per-store staff (ROADMAP.md F-09b). Edge-safe.
  */
-import type { StaffRole } from "./permissions";
+import type { StaffPermission, StaffRole, StaffSwitch } from "./permissions";
 
 export const STAFF_EMAIL_MAX_LENGTH = 254;
 
@@ -66,6 +66,10 @@ export type StoreStaffMember = {
   storeId: string;
   email: string;
   role: StaffRole;
+  /** What is on for this person: their own switches, or the role's. */
+  switches: readonly StaffSwitch[];
+  /** The owner changed the switches: they no longer follow the role. */
+  custom: boolean;
   status: "pending" | "active";
   userId: string | null;
   /** The linked user's name, when they have one. */
@@ -81,6 +85,7 @@ export type StaffMembership = {
   /** stores.status: active | archived | suspended */
   storeStatus: string;
   role: StaffRole;
+  permissions: readonly StaffPermission[];
   ownerSellerId: string;
   /** sellers.status of the owner: pending | approved | suspended | restricted */
   ownerStatus: string | null;
@@ -89,6 +94,7 @@ export type StaffMembership = {
 export type ActiveMembership = {
   id: string;
   role: StaffRole;
+  permissions: readonly StaffPermission[];
   /** The store owner's seller id. */
   sellerId: string;
   storeStatus: string;

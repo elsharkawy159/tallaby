@@ -1,3 +1,4 @@
+import { AccessProvider } from "@/lib/auth/can.client";
 import { Suspense } from "react";
 import { useTranslations } from "next-intl";
 import { PageContainer, PageHeader } from "@/components/seller-ui";
@@ -24,7 +25,11 @@ export default function StoreReviewsPage({ params }: Props) {
 
 async function ReviewsContent({ params }: Props) {
   // A missing, deleted or foreign store is a 404 (rule 5), before any review is read.
-  // Staff with products.manage may answer here too (F-09d); the page has no read-only mode.
-  const { actor, store } = await loadStorePageAccessFor((await params).storeId, "products.manage");
-  return <VendorReviewsData storeId={store.id} showEmails={actor.permissions.includes("customers.view")} />;
+  // Staff with products.view read here (F-09d); answering needs products.edit.
+  const { actor, store } = await loadStorePageAccessFor((await params).storeId, "products.view");
+  return (
+    <AccessProvider permissions={actor.permissions}>
+      <VendorReviewsData storeId={store.id} showEmails={actor.permissions.includes("customers.view")} />
+    </AccessProvider>
+  );
 }

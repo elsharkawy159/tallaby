@@ -1,29 +1,21 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
+import dynamic from "next/dynamic";
 import { useTransition } from "@/hooks/use-transition";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Trash2, UserPlus, Users } from "lucide-react";
-import { STAFF_ROLES, type StaffRole } from "@workspace/lib/staff";
-import {
-  Field,
-  IconButton,
-  Modal,
-  NativeSelect,
-  Note,
-  Row,
-  Rows,
-  SectionCard,
-  SellerButton,
-  StatusBadge,
-  TextInput,
-} from "@/components/seller-ui";
+import { SlidersHorizontal, Trash2, UserPlus, Users } from "lucide-react";
+import { EmptyState, IconButton, Modal, Note, Row, Rows, SectionCard, SellerButton, StatusBadge, Tag } from "@/components/seller-ui";
 import { useRouter } from "@/i18n/navigation";
-import { addStaffMemberAction, changeStaffRoleAction, removeStaffMemberAction } from "./staff.server";
+import type { MemberAccess } from "./access-fields.client";
+import { addStaffMemberAction, changeStaffAccessAction, removeStaffMemberAction } from "./staff.server";
 import type { StaffActionError, StaffMemberView } from "./staff.dto";
 
-/** Store settings › Staff (ROADMAP.md F-09c): add by email and role, change a role, remove. Owner only. */
+/** The form loads on the first press: most visits only read the list. */
+const MemberDialog = dynamic(() => import("./member-dialog.client").then((module) => module.MemberDialog), { ssr: false });
+
+/** Store settings › Team members (ROADMAP.md F-09c, F-196): invite by email, change what a person can do, remove. Owner only. */
 export function StaffManager({
   storeId,
   readOnly,
@@ -31,45 +23,34 @@ export function StaffManager({
   seats,
 }: {
   storeId: string;
-  /** An archived or suspended store: no one can be added (roles and removals still work). */
+  /** An archived or suspended store: no one can be added (changes and removals still work). */
   readOnly: boolean;
   members: StaffMemberView[];
   seats: { used: number; max: number };
 }) {
   const t = useTranslations("storeStaff");
   const tRoles = useTranslations("staffRoles");
-  const tHints = useTranslations("staffRoleHints");
   const router = useRouter();
-  const ids = useId();
-  const [email, setEmail] = useState("");
-  const [role, setRole] = useState<StaffRole>("orders");
+  const [editing, setEditing] = useState<StaffMemberView | "new" | null>(null);
   const [removing, setRemoving] = useState<StaffMemberView | null>(null);
   const [isPending, startTransition] = useTransition();
-  const showError = (error: StaffActionError) => toast.error(t(`errors.${error}`, { max: seats.max }));
+  const showError = (error: StaffActionError): void => {
+    toast.error(t(`errors.${error}`, { max: seats.max }));
+  };
   const full = seats.used >= seats.max;
 
-  const add = (event: React.FormEvent) => {
-    event.preventDefault();
+  const save = (member: StaffMemberView | null, { email, role, switches }: MemberAccess & { email: string }) =>
     startTransition(async () => {
-      const result = await addStaffMemberAction(storeId, { email, role });
-      if (!result.success) {
-        showError(result.error);
-        return;
+      if (member) {
+        const result = await changeStaffAccessAction(storeId, { staffId: member.id, role, switches });
+        if (!result.success) return showError(result.error);
+        if (result.changed) toast.success(t("accessChanged"));
+      } else {
+        const result = await addStaffMemberAction(storeId, { email, role, switches });
+        if (!result.success) return showError(result.error);
+        toast.success(result.member.status === "active" ? t("addedActive") : t("addedPending"));
       }
-      toast.success(result.member.status === "active" ? t("addedActive") : t("addedPending"));
-      setEmail("");
-      router.refresh();
-    });
-  };
-
-  const changeRole = (member: StaffMemberView, next: StaffRole) =>
-    startTransition(async () => {
-      const result = await changeStaffRoleAction(storeId, { staffId: member.id, role: next });
-      if (!result.success) {
-        showError(result.error);
-        return;
-      }
-      if (result.changed) toast.success(t("roleChanged"));
+      setEditing(null);
       router.refresh();
     });
 
@@ -77,66 +58,26 @@ export function StaffManager({
     startTransition(async () => {
       const result = await removeStaffMemberAction(storeId, { staffId: member.id });
       setRemoving(null);
-      if (!result.success) {
-        showError(result.error);
-        return;
-      }
+      if (!result.success) return showError(result.error);
       toast.success(t("removed"));
       router.refresh();
     });
 
+  const inviteButton = (
+    <SellerButton type="button" disabled={readOnly || full || isPending} onClick={() => setEditing("new")}>
+      <UserPlus aria-hidden />
+      {t("invite")}
+    </SellerButton>
+  );
+
   return (
     <>
-      <SectionCard
-        icon={Users}
-        title={t("seats", { used: seats.used, max: seats.max })}
-      >
+      <SectionCard icon={Users} title={t("seats", { used: seats.used, max: seats.max })} action={members.length > 0 ? inviteButton : undefined}>
         {readOnly && <Note tone="amber">{t("readOnly")}</Note>}
-
-        <form onSubmit={add} className="flex flex-col gap-3">
-          <div className="grid grid-cols-[minmax(0,1fr)_220px] gap-3 max-[720px]:grid-cols-1">
-            <Field label={t("email")} htmlFor={`${ids}-email`}>
-              <TextInput
-                id={`${ids}-email`}
-                type="email"
-                inputMode="email"
-                autoComplete="off"
-                dir="ltr"
-                required
-                maxLength={254}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={t("emailPlaceholder")}
-                disabled={readOnly || isPending}
-              />
-            </Field>
-            <Field label={t("role")} htmlFor={`${ids}-role`}>
-              <NativeSelect
-                id={`${ids}-role`}
-                value={role}
-                onChange={(e) => setRole(e.target.value as StaffRole)}
-                disabled={readOnly || isPending}
-              >
-                {STAFF_ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    {tRoles(r)}
-                  </option>
-                ))}
-              </NativeSelect>
-            </Field>
-          </div>
-          <p className="text-pretty text-xs text-(--s-subtle)">{tHints(role)}</p>
-          {full && <Note tone="amber">{t("seatsFull", { max: seats.max })}</Note>}
-          <div>
-            <SellerButton type="submit" disabled={readOnly || isPending || email.trim() === ""}>
-              <UserPlus aria-hidden />
-              {t("add")}
-            </SellerButton>
-          </div>
-        </form>
+        {full && !readOnly && <Note tone="amber">{t("seatsFull", { max: seats.max })}</Note>}
 
         {members.length === 0 ? (
-          <p className="text-sm text-(--s-subtle)">{t("empty")}</p>
+          <EmptyState icon={Users} title={t("empty")} description={t("emptyHint")} action={inviteButton} />
         ) : (
           <Rows>
             {members.map((member) => (
@@ -144,38 +85,28 @@ export function StaffManager({
                 key={member.id}
                 title={
                   <>
-                    <bdi>{member.name ?? member.email}</bdi>
-                    {member.status === "pending" ? (
-                      <StatusBadge tone="warning">{t("pending")}</StatusBadge>
-                    ) : (
-                      <StatusBadge tone="success">{t("active")}</StatusBadge>
-                    )}
+                    <bdi className="min-w-0 truncate">{member.name ?? member.email}</bdi>
+                    <StatusBadge tone={member.status === "pending" ? "warning" : "success"}>{t(member.status)}</StatusBadge>
                   </>
                 }
-                description={member.name ? <bdi dir="ltr">{member.email}</bdi> : undefined}
+                description={
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    {tRoles(member.role)}
+                    {member.custom && <Tag tone="info">{t("access.custom")}</Tag>}
+                    {member.name && (
+                      <bdi dir="ltr" className="min-w-0 truncate">
+                        {member.email}
+                      </bdi>
+                    )}
+                  </span>
+                }
                 end={
                   <>
-                    <NativeSelect
-                      aria-label={t("roleOf", { email: member.email })}
-                      value={member.role}
-                      onChange={(e) => changeRole(member, e.target.value as StaffRole)}
-                      disabled={isPending}
-                      className="h-(--s-h-md) w-[170px] max-[600px]:w-[130px]"
-                    >
-                      {STAFF_ROLES.map((r) => (
-                        <option key={r} value={r}>
-                          {tRoles(r)}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                    <IconButton
-                      type="button"
-                      aria-label={t("removeOf", { email: member.email })}
-                      title={t("remove")}
-                      onClick={() => setRemoving(member)}
-                      disabled={isPending}
-                    >
-                      <Trash2 />
+                    <IconButton type="button" aria-label={t("editOf", { email: member.email })} title={t("editTitle")} onClick={() => setEditing(member)} disabled={isPending}>
+                      <SlidersHorizontal aria-hidden />
+                    </IconButton>
+                    <IconButton type="button" aria-label={t("removeOf", { email: member.email })} title={t("remove")} onClick={() => setRemoving(member)} disabled={isPending}>
+                      <Trash2 aria-hidden />
                     </IconButton>
                   </>
                 }
@@ -184,6 +115,15 @@ export function StaffManager({
           </Rows>
         )}
       </SectionCard>
+
+      {editing && (
+        <MemberDialog
+          member={editing === "new" ? null : editing}
+          pending={isPending}
+          onSubmit={(value) => save(editing === "new" ? null : editing, value)}
+          onClose={() => setEditing(null)}
+        />
+      )}
 
       <Modal
         open={removing !== null}

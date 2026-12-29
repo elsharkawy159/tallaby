@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/lib/auth/can.client";
 import { useEffect, useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { useRouter } from "@/i18n/navigation";
@@ -45,11 +46,12 @@ function useProductPublish(productId: string, status: ProductStatus) {
     setCurrentStatus(status);
   }, [status]);
 
+  const canEdit = useCan()("products.edit");
   const isPublished = currentStatus === "active";
   const canToggle = currentStatus !== "rejected";
 
   const setPublished = (checked: boolean) => {
-    if (!canToggle || isPending) return;
+    if (!canToggle || !canEdit || isPending) return;
 
     const previousStatus = currentStatus;
     setCurrentStatus(checked ? "active" : "draft");
@@ -71,7 +73,7 @@ function useProductPublish(productId: string, status: ProductStatus) {
     }, () => setCurrentStatus(previousStatus));
   };
 
-  return { currentStatus, isPublished, canToggle, isPending, setPublished };
+  return { currentStatus, isPublished, canToggle, disabled: !canToggle || !canEdit || isPending, setPublished };
 }
 
 export function ProductStatusCell({
@@ -80,7 +82,7 @@ export function ProductStatusCell({
 }: ProductStatusCellProps) {
   const t = useTranslations("products.publish");
   const tStatus = useTranslations("status");
-  const { currentStatus, isPublished, canToggle, isPending, setPublished } =
+  const { currentStatus, isPublished, canToggle, disabled, setPublished } =
     useProductPublish(productId, status);
 
   return (
@@ -92,7 +94,7 @@ export function ProductStatusCell({
               <Switch
                 checked={isPublished}
                 onCheckedChange={setPublished}
-                disabled={!canToggle || isPending}
+                disabled={disabled}
                 aria-label={isPublished ? t("unpublishProduct") : t("publishProduct")}
               />
             </span>
@@ -121,7 +123,7 @@ export function ProductPublishSwitch({
 }: ProductStatusCellProps & { showLabel?: boolean }) {
   const t = useTranslations("products.publish");
   const tStatus = useTranslations("status");
-  const { currentStatus, isPublished, canToggle, isPending, setPublished } =
+  const { currentStatus, isPublished, canToggle, disabled, setPublished } =
     useProductPublish(productId, status);
 
   const label = canToggle
@@ -142,7 +144,7 @@ export function ProductPublishSwitch({
         size="sm"
         checked={isPublished}
         onCheckedChange={setPublished}
-        disabled={!canToggle || isPending}
+        disabled={disabled}
         className="data-[state=checked]:bg-success disabled:opacity-60"
         aria-label={isPublished ? t("unpublishProduct") : t("publishProduct")}
       />

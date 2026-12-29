@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title"), description: t("description") };
 }
 
-/** Store settings › Staff (ROADMAP.md F-09c): who helps run this store, and what each person can do. Owner only. */
+/** Store settings › Team members (ROADMAP.md F-09c, F-196): who helps run this store, and what each person can do. Owner only. */
 export default function StoreStaffPage({ params }: { params: Promise<{ storeId: string }> }) {
   return (
     <>

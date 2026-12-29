@@ -4,7 +4,7 @@ import { canPlaceCategory } from "@workspace/lib/store-sites/category-tree";
 import { taxonomyInStore, type TaxonomyScope } from "@workspace/lib/stores/scope/server";
 import type { SQL } from "drizzle-orm";
 import { isAccessError } from "@/lib/auth/require-seller.server";
-import { requireProductStore, taxonomyScopeOf } from "@/lib/products/product-store.server";
+import { requireProductStore, taxonomyScopeOf, type ProductPermission } from "@/lib/products/product-store.server";
 import type { TaxonomyErrorKey, TaxonomyKind } from "./categories-brands.dto";
 import { isCheckViolation, isUniqueViolation } from "./categories-brands.lib";
 
@@ -20,9 +20,9 @@ type Queryable = Pick<Tx, "select">;
 /** The checked store of a taxonomy action; `inStore` is the matching condition on `products`. */
 export type TaxonomyContext = { scope: TaxonomyScope; storeId: string; inStore: SQL };
 
-/** The session seller's own store (`requireProductStore`): a foreign, deleted or forged id is "not found". */
-export async function requireTaxonomyStore(storeId: unknown, options: { read?: boolean } = {}): Promise<TaxonomyContext> {
-  const ctx = options.read ? await requireProductStore(storeId, { read: true, staff: "products.view" }) : await requireProductStore(storeId, { staff: "products.manage" });
+/** The session seller's own store, or a shared one with `permission` (`requireProductStore`): a foreign, deleted or forged id is "not found". */
+export async function requireTaxonomyStore(storeId: unknown, permission: ProductPermission): Promise<TaxonomyContext> {
+  const ctx = await requireProductStore(storeId, { read: permission === "products.lookup", staff: permission });
   return { scope: taxonomyScopeOf(ctx), storeId: ctx.store.id, inStore: ctx.inStore };
 }
 

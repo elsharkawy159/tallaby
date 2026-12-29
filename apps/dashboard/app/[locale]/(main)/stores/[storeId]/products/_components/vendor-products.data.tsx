@@ -1,3 +1,4 @@
+import { AccessProvider } from "@/lib/auth/can.client";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { getLocale } from "next-intl/server";
@@ -20,10 +21,10 @@ async function loadListScope(storeId: string | null) {
   if (storeId === null) {
     const { sellerId } = await requireSeller();
     // No store yet: the account catalog and the seller's own category list.
-    return { sellerId, inStore: undefined, taxonomy: { sellerId, storeId: null, catalogSplit: false } satisfies TaxonomyScope };
+    return { sellerId, inStore: undefined, permissions: null, taxonomy: { sellerId, storeId: null, catalogSplit: false } satisfies TaxonomyScope };
   }
-  const ctx = await loadProductStorePage(storeId, "products.manage");
-  return { sellerId: ctx.seller.sellerId, inStore: ctx.inStore, taxonomy: taxonomyScopeOf(ctx) };
+  const ctx = await loadProductStorePage(storeId, "products.view");
+  return { sellerId: ctx.seller.sellerId, inStore: ctx.inStore, permissions: ctx.actor.permissions, taxonomy: taxonomyScopeOf(ctx) };
 }
 
 /**
@@ -66,7 +67,7 @@ export async function VendorProductsData({
   const viewStats = page.then(({ products }) => loadProductViewStats(storeId, products.map((p) => p.id)));
 
   return (
-    <>
+    <AccessProvider permissions={orNull(scope.then((s) => s.permissions))}>
       <ProductViewsProvider stats={orNull(viewStats)}>
         <VendorProductsSection
           filters={filters}
@@ -78,7 +79,7 @@ export async function VendorProductsData({
       <Suspense fallback={null}>
         <ReadErrors reads={[list, counts, categories]} />
       </Suspense>
-    </>
+    </AccessProvider>
   );
 }
 

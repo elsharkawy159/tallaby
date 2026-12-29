@@ -1,3 +1,4 @@
+import { permissionsFor } from "@workspace/lib/staff";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /*
@@ -98,7 +99,7 @@ const storeRow = (id: string, sellerId: string, over: Row = {}) => ({
   deletedAt: null,
   ...over,
 });
-const membership = (over: Row = {}) => ({ id: "m1", role: "orders", sellerId: OWNER, storeStatus: "active", ownerStatus: "approved", ...over });
+const membership = (over: Row = {}) => ({ id: "m1", role: "orders", permissions: permissionsFor(over.role ?? "orders"), sellerId: OWNER, storeStatus: "active", ownerStatus: "approved", ...over });
 
 async function codeOf(run: () => Promise<unknown>): Promise<string> {
   try {
@@ -154,7 +155,7 @@ describe("requireStoreAccess: staff", () => {
       userId: STAFF,
       kind: "staff",
       role: "orders",
-      permissions: ["orders.view", "orders.manage", "customers.view", "customers.manage", "products.view"],
+      permissions: permissionsFor("orders"),
     });
     // seller.userId is the ACTOR; seller.sellerId and the rest are the owner's account.
     expect(result.seller).toEqual({ userId: STAFF, sellerId: OWNER, status: "approved", plan: "pro", maxStoresOverride: null });
@@ -165,6 +166,13 @@ describe("requireStoreAccess: staff", () => {
     state.loadActiveMembership.mockResolvedValue(membership({ role: "products" }));
     expect(await codeOf(() => requireStoreAccess(STORE, "orders.view"))).toBe("forbidden");
     expect(await codeOf(() => requireStoreAccess(STORE, "member"))).toBe("ok");
+  });
+
+  it("follows the person's own switches, not the role (F-196)", async () => {
+    state.sessionUserId = STAFF;
+    state.loadActiveMembership.mockResolvedValue(membership({ role: "manager", permissions: permissionsFor("manager", ["orders.view"]) }));
+    expect(await codeOf(() => requireStoreAccess(STORE, "orders.view"))).toBe("ok");
+    expect(await codeOf(() => requireStoreAccess(STORE, "orders.manage"))).toBe("forbidden");
   });
 
   it("gives not_found with no membership: removed, left, another store, or a foreign store", async () => {

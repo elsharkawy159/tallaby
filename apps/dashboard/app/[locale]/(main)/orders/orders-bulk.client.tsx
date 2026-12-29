@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/lib/auth/can.client";
 import { useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { useRouter } from "@/i18n/navigation";
@@ -39,9 +40,10 @@ export function OrdersBulkBar({ orders, onClear }: { orders: OrderSummary[]; onC
   const [confirming, setConfirming] = useState<BulkOrderAction | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [isPending, startTransition] = useTransition();
+  const canManage = useCan()("orders.manage");
   if (orders.length === 0) return null;
 
-  const actions = bulkActionCounts(orders);
+  const actions = canManage ? bulkActionCounts(orders) : [];
   const targets = confirming ? bulkTargets(orders, confirming) : [];
 
   /** The connection dropped part way: show which orders did move. */

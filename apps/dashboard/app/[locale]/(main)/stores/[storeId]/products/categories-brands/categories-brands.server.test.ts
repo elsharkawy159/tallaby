@@ -1,3 +1,4 @@
+import { STAFF_PERMISSIONS } from "@workspace/lib/staff";
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -112,7 +113,7 @@ const { sql } = await import("drizzle-orm");
 const actions = await import("./categories-brands.server");
 
 const MARKER = "PRODUCT_IN_STORE_MARKER";
-const allowed = (catalogSplit: boolean) => ({ seller: SELLER, store: { id: STORE }, catalogSplit, inStore: sql.raw(`${MARKER} = ${MARKER}`) });
+const allowed = (catalogSplit: boolean) => ({ actor: { kind: "owner", permissions: STAFF_PERMISSIONS }, seller: SELLER, store: { id: STORE }, catalogSplit, inStore: sql.raw(`${MARKER} = ${MARKER}`) });
 const wheres = () => fake.state.wheres.map(render);
 
 beforeEach(() => {
@@ -131,7 +132,10 @@ describe("a refused store (foreign, deleted, forged)", () => {
     expect(await actions.deleteTaxonomyItem(OTHER, "brand", ITEM)).toEqual(notFound);
     expect(await actions.reorderTaxonomyItems(OTHER, "category", [ITEM])).toEqual(notFound);
     expect(await actions.setProductSellerTaxonomy(OTHER, PRODUCT, { sellerCategoryId: ITEM, sellerBrandId: null })).toEqual(notFound);
-    expect(mocks.requireProductStore).toHaveBeenCalledWith(OTHER, { staff: "products.manage" });
+    // Each action asks for its own switch (F-196).
+    expect(mocks.requireProductStore.mock.calls.map(([storeId, options]) => [storeId, options.staff])).toEqual(
+      ["products.add", "products.write", "products.edit", "products.delete", "products.edit", "products.write"].map((staff) => [OTHER, staff]),
+    );
     expect(fake.state.calls).toEqual([]);
   });
 

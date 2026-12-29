@@ -84,7 +84,7 @@ describe("pressing Publish again after a lost answer", () => {
     mocks.createProduct.mockResolvedValue({ success: false, error: "duplicate key" });
     mocks.requireStoreProduct.mockResolvedValue({});
     expect(await createProductFromForm(STORE, withWeight, PRODUCT)).toEqual({ success: false, error: "already_created" });
-    expect(mocks.requireStoreProduct).toHaveBeenCalledWith(STORE, PRODUCT, { staff: "products.manage" });
+    expect(mocks.requireStoreProduct).toHaveBeenCalledWith(STORE, PRODUCT, { staff: "products.add" });
   });
 
   it("keeps the real error when nothing was made", async () => {

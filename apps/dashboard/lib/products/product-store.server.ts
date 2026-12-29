@@ -48,7 +48,7 @@ import { isSwitchOn } from "@/lib/stores/platform-switches.server";
  */
 
 /** The permissions a products entry point may ask for (F-09d). */
-export type ProductPermission = Extract<StaffPermission, "products.view" | "products.manage" | "products.purge">;
+export type ProductPermission = Extract<StaffPermission, `products.${string}`>;
 
 export type ProductStoreContext = {
   /** Who acts: the owner (every permission) or a staff member of the store (F-09d). */

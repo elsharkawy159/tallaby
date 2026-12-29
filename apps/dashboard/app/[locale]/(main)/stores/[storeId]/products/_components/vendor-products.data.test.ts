@@ -1,3 +1,4 @@
+import { STAFF_PERMISSIONS } from "@workspace/lib/staff";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
 
@@ -62,7 +63,7 @@ async function render(storeId: string | null = "store-1") {
 }
 
 const listReads = [mocks.listSellerProductsPage, mocks.countSellerProductsByTab, mocks.listSellerProductCategories];
-const ctx = { seller: { sellerId: "seller-1" }, store: { id: "store-1" }, inStore: "in-store-1" };
+const ctx = { actor: { kind: "owner", permissions: STAFF_PERMISSIONS }, seller: { sellerId: "seller-1" }, store: { id: "store-1" }, inStore: "in-store-1" };
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -93,7 +94,7 @@ describe("VendorProductsData", () => {
   it("reads with the checked account and store, and adds each product's store link", async () => {
     const { section } = await render();
     expect((await section.list)?.products.map((p) => p.storeUrl)).toEqual(["https://shop.example/one", null]);
-    expect(mocks.loadProductStorePage).toHaveBeenCalledWith("store-1", "products.manage");
+    expect(mocks.loadProductStorePage).toHaveBeenCalledWith("store-1", "products.view");
     expect(mocks.listSellerProductsPage.mock.calls[0]!.slice(0, 2)).toEqual(["seller-1", "in-store-1"]);
     expect(mocks.countSellerProductsByTab).toHaveBeenCalledWith("seller-1", "in-store-1");
     expect(mocks.listSellerProductCategories).toHaveBeenCalledWith({ sellerId: "seller-1", storeId: "store-1" }, "in-store-1", "ar");

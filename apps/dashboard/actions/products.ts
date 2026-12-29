@@ -1,5 +1,6 @@
 "use server";
 
+import { requireProductExtras } from "@/lib/products/product-extras.server";
 import {
   products,
   productVariants,
@@ -782,7 +783,7 @@ export async function bulkInsertProductsAction(storeId: string, records: ParsedB
 
     // A staff member of this shared store imports into the OWNER's account (F-09d);
     // createProductInStore checks the store again for each row. The owner's own id otherwise.
-    const { sellerId } = await requireProductSeller(storeId, "products.manage");
+    const { sellerId } = await requireProductSeller(storeId, "products.add");
     const priceRounding = await loadStorePriceRounding(sellerId, storeId);
     for (const rec of records) {
       try {
@@ -907,7 +908,7 @@ export async function bulkCreateProductsAction(
     };
 
     // A staff member of this shared store creates in the OWNER's account (F-09d), as bulkInsertProductsAction.
-    const { sellerId } = await requireProductSeller(storeId, "products.manage");
+    const { sellerId } = await requireProductSeller(storeId, "products.add");
     const priceRounding = await loadStorePriceRounding(sellerId, storeId);
     for (let index = 0; index < products.length; index++) {
       const product = products[index];
@@ -954,7 +955,7 @@ export async function bulkCreateProductsAction(
 /** One product of the store `storeId` (checked against the session, F-87c slice 2); outside it: "Product not found". */
 export async function getProduct(storeId: string, productId: string) {
   try {
-    const { seller, inStore } = await requireProductStore(storeId, { read: true, staff: "products.view" });
+    const { seller, inStore } = await requireProductStore(storeId, { read: true, staff: "products.lookup" });
 
     const product = await db.query.products.findFirst({
       where: and(
@@ -1155,7 +1156,7 @@ async function createProductInStore(
     if (!session?.user?.id) {
       throw new Error("Unauthorized");
     }
-    const productStore = await requireProductStore(storeId, { staff: "products.manage" });
+    const productStore = await requireProductStore(storeId, { staff: "products.add" });
     const { store } = productStore;
     // F-09d: the store OWNER's account for every row; the signed-in user (the owner or staff) for the stock history.
     const sellerId = productStore.seller.sellerId;
@@ -1432,7 +1433,7 @@ export async function updateProduct(
       throw new Error("Unauthorized");
     }
 
-    const productStore = await requireStoreProduct(storeId, productId, { staff: "products.manage" });
+    const productStore = await requireStoreProduct(storeId, productId, { staff: "products.edit" });
     // F-09d: the store OWNER's account for every row; the signed-in user for the stock history.
     const sellerId = productStore.seller.sellerId;
     const actorId = productStore.seller.userId;
@@ -1694,7 +1695,9 @@ export async function setProductPublished(storeId: string, productId: string, pu
     if (!session?.user?.id) {
       throw new Error("Unauthorized");
     }
-    const productStore = await requireStoreProduct(storeId, productId, { staff: "products.manage" });
+    // Hiding a product that was just added is part of adding it.
+    await requireProductExtras(storeId, productId);
+    const productStore = await requireStoreProduct(storeId, productId, { staff: "products.write" });
     // F-09d: the store OWNER's account, and only a product of this store.
     const sellerId = productStore.seller.sellerId;
     const { inStore } = productStore;
@@ -1865,7 +1868,7 @@ export async function answerProductQuestion(data: {
     }
 
     // The store must be the session seller's (a foreign or forged one is not_found).
-    const { inStore, seller } = await requireProductStore(data.storeId, { staff: "products.manage" });
+    const { inStore, seller } = await requireProductStore(data.storeId, { staff: "products.edit" });
 
     // Verify the question exists and belongs to a product of this seller in that store
     const questionRow = await db
@@ -1930,7 +1933,7 @@ export async function updateProductAnswer(data: {
     if (!session?.user?.id) {
       throw new Error("Unauthorized");
     }
-    const { inStore, seller } = await requireProductStore(data.storeId, { staff: "products.manage" });
+    const { inStore, seller } = await requireProductStore(data.storeId, { staff: "products.edit" });
     const storeQuestions = db
       .select({ id: productQuestions.id })
       .from(productQuestions)
@@ -2150,7 +2153,7 @@ export async function getSellerQuestions(params?: {
       throw new Error("Unauthorized");
     }
     // With a store, a staff member of that shared store reads the OWNER's questions there (F-09d).
-    const scope = params?.storeId ? await requireProductStore(params.storeId, { read: true, staff: "products.view" }) : null;
+    const scope = params?.storeId ? await requireProductStore(params.storeId, { read: true, staff: "products.lookup" }) : null;
     const inStore = scope?.inStore;
     const sellerId = scope ? scope.seller.sellerId : session.user.id;
 

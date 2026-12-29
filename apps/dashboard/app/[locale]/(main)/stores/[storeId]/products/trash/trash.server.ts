@@ -37,7 +37,7 @@ function failure(error: unknown, label: string): TrashActionResult {
 /** Delete → Trash (row action and bulk delete on Products). */
 export async function trashProductsAction(storeId: unknown, ids: unknown): Promise<TrashActionResult> {
   try {
-    const { seller, inStore } = await requireProductStore(storeId, { staff: "products.manage" });
+    const { seller, inStore } = await requireProductStore(storeId, { staff: "products.delete" });
     const { trashed, invalidation } = await trashProducts(seller.sellerId, seller.userId, ids, { inStore });
     await applyInvalidation(invalidation, { from: "dashboard", mode: "action" });
     revalidateDashboardPath(STORE_PRODUCTS_PATTERN, "layout");
@@ -50,7 +50,7 @@ export async function trashProductsAction(storeId: unknown, ids: unknown): Promi
 
 export async function restoreProductsAction(storeId: unknown, ids: unknown): Promise<TrashActionResult> {
   try {
-    const { seller, store, inStore } = await requireProductStore(storeId, { staff: "products.manage" });
+    const { seller, store, inStore } = await requireProductStore(storeId, { staff: "products.delete" });
     // Same rule as the Publish switch: only approved sellers make products live.
     const { restored, wentLive, invalidation } = await restoreProducts(seller.sellerId, ids, { canPublish: seller.status === "approved", inStore });
     await applyInvalidation(invalidation, { from: "dashboard", mode: "action" });

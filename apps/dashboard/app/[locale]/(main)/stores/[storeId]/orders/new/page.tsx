@@ -27,9 +27,9 @@ export default function StoreNewManualOrderPage({ params }: Props) {
 }
 
 async function NewManualOrderContent({ params }: Props) {
-  // The owner, or staff whose role has orders.manage (F-09d); a missing, deleted or foreign store is a 404 (rule 5).
+  // The owner, or staff whose role has orders.add (F-09d); a missing, deleted or foreign store is a 404 (rule 5).
   // `seller` is the owner's account.
-  const { actor, seller, store } = await loadStorePageAccessFor((await params).storeId, "orders.manage");
+  const { actor, seller, store } = await loadStorePageAccessFor((await params).storeId, "orders.add");
   const lock = await loadOrderLock(seller.sellerId);
   if (lock.ordersLocked) return actor.kind === "staff" ? <StaffOrdersLocked /> : <OrdersLocked lock={lock} />;
 

@@ -23,7 +23,7 @@ export type StoreSalesPopupResult =
 
 export async function saveStoreSalesPopup(storeId: string, input: unknown): Promise<StoreSalesPopupResult> {
   try {
-    const { seller, store } = await requireStoreOrStaff(String(storeId), "store.settings", { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(storeId), "marketing.edit", { forWrite: true });
     if (!saveLimiter.check(`store-sales-popup:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const settings = normalizeSalesPopupInput(input);

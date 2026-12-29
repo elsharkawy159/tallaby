@@ -1,5 +1,6 @@
 "use client";
 
+import { Can, useCan } from "@/lib/auth/can.client";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -102,6 +103,10 @@ export function ProductActionsMenu({
 }) {
   const t = useTranslations("products.list");
   const productsHref = useProductsHref();
+  const can = useCan();
+  const canEdit = can("products.edit");
+  const canDelete = can("products.delete");
+  if (!product.storeUrl && !canEdit && !canDelete) return null;
 
   return (
     <DropdownMenu>
@@ -124,19 +129,43 @@ export function ProductActionsMenu({
             </a>
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem asChild>
-          <Link href={productsHref(`/${product.id}/edit`)}>
-            <Pencil />
-            {t("edit")}
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive" onSelect={() => onDelete(product)}>
-          <Trash2 />
-          {t("delete")}
-        </DropdownMenuItem>
+        {canEdit && (
+          <DropdownMenuItem asChild>
+            <Link href={productsHref(`/${product.id}/edit`)}>
+              <Pencil />
+              {t("edit")}
+            </Link>
+          </DropdownMenuItem>
+        )}
+        {canDelete && (
+          <>
+            {(canEdit || product.storeUrl) && <DropdownMenuSeparator />}
+            <DropdownMenuItem variant="destructive" onSelect={() => onDelete(product)}>
+              <Trash2 />
+              {t("delete")}
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/** A link to the product's edit page; its page in the store, or plain text, for someone who can't edit it. */
+function ProductLink({ product, children, ...props }: { product: VendorProduct } & Omit<React.ComponentProps<"a">, "href">) {
+  const editHref = useProductsHref()(`/${product.id}/edit`);
+  if (useCan()("products.edit")) {
+    return (
+      <Link href={editHref} {...props}>
+        {children}
+      </Link>
+    );
+  }
+  if (!product.storeUrl) return <span className={props.className}>{children}</span>;
+  return (
+    <a href={product.storeUrl} target="_blank" rel="noopener noreferrer" {...props}>
+      {children}
+    </a>
   );
 }
 
@@ -182,7 +211,7 @@ export function ProductCard({
     >
       <input {...getInputProps()} />
       <div className="relative aspect-[1/1.02] border-b border-(--s-line-soft) bg-(--s-surface)">
-        <Link href={editHref} className="absolute inset-0 grid place-items-center" tabIndex={-1} aria-hidden>
+        <ProductLink product={product} className="absolute inset-0 grid place-items-center" tabIndex={-1} aria-hidden>
           {image ? (
             <Image
               src={image}
@@ -198,7 +227,7 @@ export function ProductCard({
               <span className="text-[11px] text-(--s-faint) opacity-80">{t("dropPhotosHint")}</span>
             </span>
           )}
-        </Link>
+        </ProductLink>
 
         {discount > 0 && (
           <div className="pointer-events-none absolute end-2.5 top-2.5">
@@ -257,21 +286,23 @@ export function ProductCard({
       <div className="flex flex-1 flex-col gap-1 p-3 pb-3 min-[721px]:px-3.5">
         <span className="truncate text-xs text-(--s-faint)">{product.category?.name || "—"}</span>
         <h3 className="m-0 line-clamp-2 min-h-[44px] text-sm font-bold leading-[1.55] text-(--s-text) max-[720px]:text-[13px]">
-          <Link href={editHref} title={product.title} className="hover:text-(--s-link)">
+          <ProductLink product={product} title={product.title} className="hover:text-(--s-link)">
             {product.title}
-          </Link>
+          </ProductLink>
         </h3>
         <ProductPrice product={product} />
 
         <div className="mt-2 flex items-center justify-between gap-1.5 border-t border-(--s-line-soft) pt-3">
           <ProductPublishSwitch productId={product.id} status={product.status} />
           <div className="flex items-center gap-1">
-            <SellerButton asChild variant="mini" size="xs" className="rounded-[10px] px-2.5">
-              <Link href={editHref}>
-                <Pencil className="max-[720px]:hidden" aria-hidden />
-                {t("edit")}
-              </Link>
-            </SellerButton>
+            <Can to="products.edit">
+              <SellerButton asChild variant="mini" size="xs" className="rounded-[10px] px-2.5">
+                <Link href={editHref}>
+                  <Pencil className="max-[720px]:hidden" aria-hidden />
+                  {t("edit")}
+                </Link>
+              </SellerButton>
+            </Can>
             <ProductActionsMenu product={product} onDelete={onDelete} />
           </div>
         </div>
@@ -293,7 +324,6 @@ export function ProductPhoneRow({
   onDelete: (product: VendorProduct) => void;
 }) {
   const t = useTranslations("products.list");
-  const editHref = useProductsHref()(`/${product.id}/edit`);
   const image = product.images?.[0] ? getPublicUrl(product.images[0], "products") : "";
 
   return (
@@ -306,13 +336,13 @@ export function ProductPhoneRow({
           className="size-[22px] rounded-[7px] border-[1.5px] border-(--s-field-strong) bg-(--s-surface) shadow-none"
         />
       </label>
-      <Link href={editHref} tabIndex={-1} aria-hidden className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-(--s-line) bg-(--s-fill)">
+      <ProductLink product={product} tabIndex={-1} aria-hidden className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-(--s-line) bg-(--s-fill)">
         {image ? <Image src={image} alt="" fill sizes="48px" className="object-contain p-1" /> : null}
-      </Link>
+      </ProductLink>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <Link href={editHref} className="truncate text-(length:--s-fs-md) font-bold text-(--s-text)">
+        <ProductLink product={product} className="truncate text-(length:--s-fs-md) font-bold text-(--s-text)">
           {product.title}
-        </Link>
+        </ProductLink>
         <span className="flex flex-wrap items-center justify-between gap-2">
           <ProductPrice product={product} />
           <StockBadge quantity={product.quantity} trackStock={product.trackStock} isBundle={product.isBundle} />

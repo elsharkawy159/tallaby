@@ -53,8 +53,8 @@ export default function TrackingPage({ params }: { params: Params }) {
 }
 
 async function TrackingContent({ params }: { params: Params }) {
-  // The session seller's store, or a shared one for integrations.manage (F-09d), or a 404 (rule 5).
-  const { store } = await loadStorePageFor((await params).storeId, "integrations.manage");
+  // The session seller's store, or a shared one for tracking.manage (F-09d), or a 404 (rule 5).
+  const { store } = await loadStorePageFor((await params).storeId, "tracking.manage");
   const integrations = await listStoreIntegrations(store.sellerId, store.id);
   if (!integrations) notFound();
   const [t, tApps, locale] = await Promise.all([getTranslations("trackingTools.page"), getTranslations("storeApps"), getLocale()]);

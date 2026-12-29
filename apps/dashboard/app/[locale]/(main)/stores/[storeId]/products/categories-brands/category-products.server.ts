@@ -23,7 +23,7 @@ import { TaxonomyError, invalidateTaxonomy, requireTaxonomyStore, taxonomyFailur
 /** One page of products, newest first, searched by name or SKU. */
 export async function listCategoryProducts(storeId: string, input: unknown): Promise<TaxonomyResult<CategoryProductsPage>> {
   try {
-    const ctx = await requireTaxonomyStore(storeId, { read: true });
+    const ctx = await requireTaxonomyStore(storeId, "products.lookup");
     const parsed = listCategoryProductsSchema.safeParse(input);
     if (!parsed.success) return { success: false, error: "invalidInput" };
     const { categoryId, query, page } = parsed.data;
@@ -83,7 +83,7 @@ export async function listCategoryProducts(storeId: string, input: unknown): Pro
 /** Gives the picked products one category, or none. All of them or, when one isn't in this store (or is in Trash), none. */
 export async function moveProductsToCategory(storeId: string, input: unknown): Promise<TaxonomyResult<{ moved: number }>> {
   try {
-    const ctx = await requireTaxonomyStore(storeId);
+    const ctx = await requireTaxonomyStore(storeId, "products.edit");
     const parsed = moveProductsSchema.safeParse(input);
     if (!parsed.success) return { success: false, error: "invalidInput" };
     const ids = [...new Set(parsed.data.productIds)];

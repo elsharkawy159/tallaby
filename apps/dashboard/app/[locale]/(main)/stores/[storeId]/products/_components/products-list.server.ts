@@ -77,7 +77,7 @@ export async function bulkSetPublishedAction(
 ): Promise<{ success: true; done: number; failed: number; live?: LiveSite } | { success: false }> {
   try {
     // The store is the page's, checked against the session (F-87c); only its products are touched.
-    const { seller, store, inStore } = await requireProductStore(storeId, { staff: "products.manage" });
+    const { seller, store, inStore } = await requireProductStore(storeId, { staff: "products.edit" });
     const wanted = Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string").slice(0, MAX_BULK_PUBLISH) : [];
     const own = await loadOwnProductStatuses(seller.sellerId, wanted, inStore);
     const candidates = own.filter((p) => p.status !== "rejected" && (p.status === "active") !== published);
@@ -116,7 +116,7 @@ export async function bulkSetWeightAction(
   grams: unknown,
 ): Promise<{ success: true; updated: number } | { success: false; error?: "too_many" | "invalid_weight" }> {
   try {
-    const { seller, store, inStore } = await requireProductStore(storeId, { staff: "products.manage" });
+    const { seller, store, inStore } = await requireProductStore(storeId, { staff: "products.edit" });
     const wanted = Array.isArray(ids) ? [...new Set(ids.filter((id): id is string => typeof id === "string"))] : [];
     if (wanted.length > MAX_SET_WEIGHT_PRODUCTS) return { success: false, error: "too_many" };
     if (typeof grams !== "number" || !Number.isInteger(grams) || grams < 1 || grams > MAX_PRODUCT_WEIGHT_GRAMS) {

@@ -3,7 +3,7 @@ import { asStaff, defaultWorld, OWNER, OWNER_STORE_2, STORE, staffWorldModule, t
 
 /**
  * Subscribers for staff of a shared store (F-09d): sign-ups are personal data,
- * so a role needs marketing.manage AND customers.view (only the manager has
+ * so a role needs marketing.view AND customers.view (only the manager has
  * both). Every call carries the OWNER's account and the checked store.
  */
 
@@ -42,9 +42,9 @@ it("a manager of THIS store marks, deletes and exports in the owner's account", 
   expect(lib.listAllStoreSubscribers).toHaveBeenCalledWith(OWNER, STORE, expect.anything());
 });
 
-it("refuses roles without marketing.manage + customers.view, another store and a removed member", async () => {
+it("refuses roles without marketing.view + customers.view, another store and a removed member", async () => {
   const cases: [string, string, string][] = [
-    ["orders", STORE, "active"], // customers.view but no marketing.manage
+    ["orders", STORE, "active"], // customers.view but no marketing.view
     ["products", STORE, "active"],
     ["website", STORE, "active"],
     ["manager", OWNER_STORE_2, "active"],

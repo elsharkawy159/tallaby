@@ -54,9 +54,11 @@ vi.mock("@/lib/i18n/revalidate-dashboard-path.server", () => ({ revalidateDashbo
 vi.mock("@/lib/auth/seller-access", () => ({ getSellerAccess: mocks.getSellerAccess }));
 vi.mock("@/lib/products/product-store.server", () => ({
   assertProductTaxonomyInStore: vi.fn(),
-  requireProductStore: vi.fn(),
+  requireProductStore: async () => ({ actor: { permissions: ["products.edit"] } }),
   requireStoreProduct: mocks.requireStoreProduct,
 }));
+// The person's right to edit it is tested in product-extras.server.test.ts.
+vi.mock("@/lib/products/product-extras.server", () => ({ requireProductExtras: vi.fn() }));
 vi.mock("@/lib/stores/auto-publish-store.server", () => ({ autoPublishStoreIfReady: mocks.autoPublishStoreIfReady }));
 
 import { setProductPublished } from "@/actions/products";
@@ -113,7 +115,7 @@ describe("setProductPublished and the store going live", () => {
     mocks.requireStoreProduct.mockResolvedValue({ seller: { sellerId: SELLER, userId: STAFF }, store: { id: STORE }, inStore: "IN" });
 
     expect(await setProductPublished(STORE, PRODUCT, true)).toMatchObject({ success: true });
-    expect(mocks.requireStoreProduct).toHaveBeenCalledWith(STORE, PRODUCT, { staff: "products.manage" });
+    expect(mocks.requireStoreProduct).toHaveBeenCalledWith(STORE, PRODUCT, { staff: "products.write" });
     // The owner's account decides whether products may go live, never the member's.
     expect(mocks.getSellerAccess).toHaveBeenCalledWith(SELLER);
     expect(mocks.autoPublishStoreIfReady).toHaveBeenCalledExactlyOnceWith(SELLER, STORE, STAFF);

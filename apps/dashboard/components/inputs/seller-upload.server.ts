@@ -51,7 +51,7 @@ export async function createSellersBucketUploadUrl(
   fileName: string,
   /**
    * The Products page's store (category and brand images, F-09d): a staff
-   * member of that shared store with products.manage uploads into the OWNER's
+   * member of that shared store with products.write uploads into the OWNER's
    * folder. Omitted: the session seller's own folder, as before.
    */
   productsStoreId?: string,
@@ -65,7 +65,7 @@ export async function createSellersBucketUploadUrl(
   try {
     const seller = websiteStoreId
       ? (await requireSellerOrStaff(websiteStoreId, "website.manage", { forWrite: true })).seller
-      : await requireProductSeller(productsStoreId, "products.manage", { forWrite: true });
+      : await requireProductSeller(productsStoreId, "products.write", { forWrite: true });
     if (!SELLERS_BUCKET_FOLDERS.has(String(folder)) || !SELLERS_FILE_NAME_RE.test(String(fileName))) {
       return { success: false, error: "invalidPath" };
     }
@@ -91,7 +91,7 @@ export async function createSellersBucketUploadUrl(
  * has no write policies (0153), so the browser can only write the exact path
  * the server signed here. Older flat `<YYYY-MM-DD>/<file>` paths stay readable.
  * `storeId` (the Products page's store, F-09d): a staff member of that shared
- * store with products.manage gets a path in the OWNER's folder, built here.
+ * store with products.write gets a path in the OWNER's folder, built here.
  * `websiteStoreId` (a Website › Design banner video, F-09d): the same with
  * website.manage.
  */
@@ -99,7 +99,7 @@ export async function createProductImageUploadUrl(fileName: string, storeId?: st
   try {
     const seller = websiteStoreId
       ? (await requireSellerOrStaff(websiteStoreId, "website.manage", { forWrite: true })).seller
-      : await requireProductSeller(storeId, "products.manage", { forWrite: true });
+      : await requireProductSeller(storeId, "products.write", { forWrite: true });
     if (!SELLERS_FILE_NAME_RE.test(String(fileName))) return { success: false, error: "invalidPath" };
     if (!limiter.check(`upload:${seller.sellerId}`)) return { success: false, error: "notAllowed" };
 
@@ -151,14 +151,14 @@ export async function createSellerUploadUrl(
   path: string,
   /**
    * The store page's store (Website › Media, the editor, F-09d): a staff member
-   * of that shared store with media.manage may sign a `store-media` path of the
+   * of that shared store with media.add may sign a `store-media` path of the
    * OWNER's folder for that store only (never shared, never another bucket).
    * Omitted, or the session seller's own store: exactly as before.
    */
   mediaStoreId?: string,
 ): Promise<SignedUploadResult> {
   try {
-    const { seller, shared } = await requireSellerOrStaff(mediaStoreId, "media.manage", { forWrite: true });
+    const { seller, shared } = await requireSellerOrStaff(mediaStoreId, "media.add", { forWrite: true });
     if (shared && (String(bucket) !== MEDIA_BUCKET || parseMediaPath(String(path))?.storeId !== shared.store.id.toLowerCase())) {
       return { success: false, error: "invalidPath" };
     }

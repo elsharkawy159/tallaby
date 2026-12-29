@@ -11,7 +11,7 @@ import { StoreQrCodes } from "./qr-codes.client";
 export async function StoreQrCodesScreen({ store }: { store: StoreRow }) {
   // The App Center already authorizes the store before invoking this loader. A manager of this
   // shared store (F-09d) gets the OWNER's account here; the owner, exactly requireSeller().
-  const { seller } = await requireSellerOrStaff(store.id, "integrations.manage");
+  const { seller } = await requireSellerOrStaff(store.id, "marketing.view");
   const published = seller.status === "approved" && isStoreSiteLive(store);
   const offline = published && (await loadOrderLock(seller.sellerId)).storeOffline;
   if (!published || offline) return <StoreQrCodes storeId={store.id} baseUrl={null} pages={[]} />;

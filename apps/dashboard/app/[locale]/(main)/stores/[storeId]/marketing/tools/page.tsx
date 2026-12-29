@@ -39,8 +39,8 @@ export default function MarketingToolsPage({ params }: { params: Params }) {
 }
 
 async function MarketingToolsContent({ params }: { params: Params }) {
-  // The session seller's store, or a shared one for marketing.manage (F-09d), or a 404 (rule 5); the reads below filter by its owner and id.
-  const { store } = await loadStorePageFor((await params).storeId, "marketing.manage");
+  // The session seller's store, or a shared one for marketing.view (F-09d), or a 404 (rule 5); the reads below filter by its owner and id.
+  const { actor, store } = await loadStorePageFor((await params).storeId, "marketing.view");
   const [installs, shipping] = await Promise.all([listStoreAppInstalls(store.sellerId, store.id), getStoreShipping(store.sellerId, store.id)]);
   const installed = (appKey: string) => installs.some((install) => install.appKey === appKey);
   const tools = marketingToolCards(store.id, {
@@ -54,5 +54,5 @@ async function MarketingToolsContent({ params }: { params: Params }) {
     trustBadges: installed(TRUST_BADGES_APP),
     sizeChart: installed(SIZE_CHART_APP),
   });
-  return <MarketingTools storeId={store.id} tools={tools} readOnly={store.status !== "active"} />;
+  return <MarketingTools storeId={store.id} tools={tools} readOnly={store.status !== "active" || !actor.permissions.includes("marketing.edit")} />;
 }

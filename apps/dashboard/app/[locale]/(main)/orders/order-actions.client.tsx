@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/lib/auth/can.client";
 import { useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { useRouter } from "@/i18n/navigation";
@@ -50,6 +51,7 @@ export function OrderActions({
 }) {
   const t = useTranslations("orders.actions");
   const tBosta = useTranslations("orders.bosta");
+  const canManage = useCan()("orders.manage");
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [confirming, setConfirming] = useState<ConfirmedAction | null>(null);
@@ -61,7 +63,7 @@ export function OrderActions({
   const [short, setShort] = useState<{ action: SellerOrderAction; items: StockShortage[] } | null>(null);
 
   const { primary, actions, corrections } = order.flow;
-  if (!primary && corrections.length === 0 && !order.canRestockReturn) return null;
+  if (!canManage || (!primary && corrections.length === 0 && !order.canRestockReturn)) return null;
   const secondary = actions.filter((a) => a !== primary);
   const word = (key: string, values?: Record<string, string>) => orderWord(t, order.pickup, key, values);
 

@@ -29,7 +29,7 @@ async function blockedForWeight(storeId: string, payload: unknown, edit: boolean
   if (!productMissingWeight(payload)) return false;
   let ctx: Awaited<ReturnType<typeof requireProductStore>>;
   try {
-    ctx = await requireProductStore(storeId, { staff: "products.manage" });
+    ctx = await requireProductStore(storeId, { staff: "products.write" });
   } catch {
     return false;
   }
@@ -50,7 +50,7 @@ export async function createProductFromForm(
   if (!productId) return createProduct(storeId, data);
   const created = await createProduct(storeId, data, { productId });
   if (created.success) return created;
-  const isMade = await requireStoreProduct(storeId, productId, { staff: "products.manage" }).then(
+  const isMade = await requireStoreProduct(storeId, productId, { staff: "products.add" }).then(
     () => true,
     () => false,
   );

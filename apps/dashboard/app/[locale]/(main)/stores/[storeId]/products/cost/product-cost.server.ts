@@ -1,7 +1,7 @@
 "use server";
 
 import { isAccessError } from "@/lib/auth/require-seller.server";
-import { requireProductStore } from "@/lib/products/product-store.server";
+import { requireProductExtras } from "@/lib/products/product-extras.server";
 import { productCostCurrency } from "./product-cost.data";
 import { productCostSchema } from "./product-cost.dto";
 import { writeProductCost } from "./product-cost.query";
@@ -16,7 +16,7 @@ export type ProductCostSaveResult = { success: true } | { success: false; error:
  */
 export async function saveProductCost(storeId: string, productId: string, input: unknown): Promise<ProductCostSaveResult> {
   try {
-    const { seller, store, inStore } = await requireProductStore(storeId, { staff: "products.manage" });
+    const { seller, store, inStore } = await requireProductExtras(storeId, productId);
     const parsed = productCostSchema.safeParse(input);
     if (!parsed.success || typeof productId !== "string") return { success: false, error: "invalidInput" };
 

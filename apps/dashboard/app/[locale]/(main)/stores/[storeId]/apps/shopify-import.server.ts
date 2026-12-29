@@ -91,12 +91,12 @@ function todayFolder(): string {
 
 /**
  * The owner: exactly `requireStore(storeId, { forWrite: true })`. A staff member
- * of this shared store needs integrations.manage AND products.manage, since an
+ * of this shared store needs integrations.manage AND products.add, since an
  * import writes products (the manager, F-09d); the OWNER's account is used.
  */
 async function requireShopifyStore(storeId: string) {
   const access = await requireStoreOrStaff(storeId, "integrations.manage", { forWrite: true });
-  if (access.actor.kind === "staff" && !access.actor.permissions.includes("products.manage")) throw new AccessError("forbidden");
+  if (access.actor.kind === "staff" && !access.actor.permissions.includes("products.add")) throw new AccessError("forbidden");
   return access;
 }
 

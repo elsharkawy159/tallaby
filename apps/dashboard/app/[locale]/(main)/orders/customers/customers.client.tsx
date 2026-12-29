@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/lib/auth/can.client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
@@ -427,6 +428,7 @@ function CustomerSheet({
   onNoteSaved: (value: CustomerNote) => void;
   onClose: () => void;
 }) {
+  const canManage = useCan()("customers.manage");
   const t = useTranslations("customers");
   const tErrors = useTranslations("blockedCustomers.errors");
   const tCommon = useTranslations("common");
@@ -518,16 +520,18 @@ function CustomerSheet({
                   {t("call")}
                 </a>
               </SellerButton>
-              <SellerButton
-                variant="mini"
-                size="sm"
-                className={cn("flex-1", !isBlocked && "border-destructive/40 text-destructive [&_svg]:text-destructive")}
-                disabled={blocking}
-                onClick={toggleBlock}
-              >
-                {blocking ? <LoaderCircle className="animate-spin" aria-hidden /> : isBlocked ? <ShieldCheck aria-hidden /> : <Ban aria-hidden />}
-                {isBlocked ? t("unblock") : t("block")}
-              </SellerButton>
+              {canManage && (
+                <SellerButton
+                  variant="mini"
+                  size="sm"
+                  className={cn("flex-1", !isBlocked && "border-destructive/40 text-destructive [&_svg]:text-destructive")}
+                  disabled={blocking}
+                  onClick={toggleBlock}
+                >
+                  {blocking ? <LoaderCircle className="animate-spin" aria-hidden /> : isBlocked ? <ShieldCheck aria-hidden /> : <Ban aria-hidden />}
+                  {isBlocked ? t("unblock") : t("block")}
+                </SellerButton>
+              )}
             </div>
           )}
 
@@ -582,6 +586,7 @@ function CustomerSheet({
 
 /** Order messages to this customer, by email and WhatsApp (F-127). On by default; saves on the click. */
 function MessagesSwitch({ storeId, customerKey, muted }: { storeId: string; customerKey: string; muted: boolean }) {
+  const canManage = useCan()("customers.manage");
   const t = useTranslations("customers.messages");
   const router = useRouter();
   const [on, setOn] = useState(!muted);
@@ -607,7 +612,7 @@ function MessagesSwitch({ storeId, customerKey, muted }: { storeId: string; cust
         </h3>
         <p className="text-pretty text-xs text-(--s-subtle)">{on ? t("on") : t("off")}</p>
       </div>
-      <Toggle aria-labelledby="customer-messages-title" checked={on} disabled={saving} onCheckedChange={change} />
+      <Toggle aria-labelledby="customer-messages-title" checked={on} disabled={saving || !canManage} onCheckedChange={change} />
     </section>
   );
 }
@@ -626,6 +631,7 @@ function NoteEditor({
   tagSuggestions: string[];
   onSaved: (value: CustomerNote) => void;
 }) {
+  const canManage = useCan()("customers.manage");
   const t = useTranslations("customers.notes");
   const [text, setText] = useState(note?.note ?? "");
   const [tags, setTags] = useState<string[]>(note?.tags ?? []);
@@ -727,7 +733,7 @@ function NoteEditor({
         />
       </Field>
 
-      <div className="flex justify-end">
+      <div className="flex justify-end" hidden={!canManage}>
         <SellerButton variant="solid" size="sm" disabled={!dirty || saving} onClick={save}>
           {saving && <LoaderCircle className="animate-spin" aria-hidden />}
           {t("save")}

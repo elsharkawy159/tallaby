@@ -15,11 +15,11 @@ export const appsSaveLimiter = createRateLimiter({ limit: 30, windowMs: 10 * 60_
  * `requireProductStore` for an app action that writes product-linked data of
  * the store (size chart targets, downsell offers). The owner: exactly
  * `requireProductStore(storeId)`. A staff member of this shared store needs
- * integrations.manage (the manager, F-09d) and gets the OWNER's account.
+ * marketing.edit (F-196: they are marketing tools) and gets the OWNER's account.
  */
 export async function requireProductStoreForApp(storeId: string): Promise<ProductStoreContext> {
-  const shared = await resolveStaffStore(storeId, "integrations.manage", { forWrite: true });
-  return shared ? requireProductStore(storeId, { staff: "products.manage" }) : requireProductStore(storeId);
+  const shared = await resolveStaffStore(storeId, "marketing.edit", { forWrite: true });
+  return shared ? requireProductStore(storeId, { staff: "products.lookup" }) : requireProductStore(storeId);
 }
 
 export function appsAccessError(error: unknown): StoreAppsResult<never> | null {

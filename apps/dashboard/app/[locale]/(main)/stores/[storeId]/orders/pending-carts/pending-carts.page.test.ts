@@ -77,7 +77,8 @@ describe("Pending carts page", () => {
     state.locked = false;
     const element = await renderContent(Promise.resolve({ store: "abc", page: "2" }));
     const { PendingCartsData } = await import("@/app/[locale]/(main)/orders/pending-carts/pending-carts.data");
-    const suspense = element.props.children;
+    // Inside the provider that knows what the person may do (F-196).
+    const suspense = element.props.children.props.children;
     expect(suspense.props.children.type).toBe(PendingCartsData);
     // The store comes from the checked address, never from `?store=`.
     expect(suspense.props.children.props.storeId).toBe(STORE);

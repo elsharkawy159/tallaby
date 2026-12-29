@@ -128,7 +128,7 @@ export const STORE_SETTINGS_MENU: StoreSettingsMenuGroup[] = [
     items: [
       { key: "phoneAlerts", path: "/notifications", icon: Bell, requiresPhoneAlerts: true },
       // Deleted products wait here 30 days (0123, F-35; moved from Products, owner 2026-11-27).
-      { key: "trash", path: "/trash", icon: Trash2, staff: "products.manage" },
+      { key: "trash", path: "/trash", icon: Trash2, staff: "products.delete" },
     ],
   },
 ];

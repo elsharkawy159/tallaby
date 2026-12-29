@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/lib/auth/can.client";
 import { useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import Image from "next/image";
@@ -127,29 +128,31 @@ function LineRow({ line, showHistoryLink }: { line: InventoryLine; showHistoryLi
           )}
         </div>
       </div>
-      <form
-        className="flex items-center gap-2 max-[720px]:w-full"
-        onSubmit={(e) => {
-          e.preventDefault();
-          restock();
-        }}
-      >
-        <TextInput
-          inputMode="numeric"
-          min={1}
-          max={MAX_RESTOCK}
-          step={1}
-          value={amount}
-          onChange={(e) => setAmount(toAsciiDigits(e.target.value).replace(/\D/g, ""))}
-          placeholder={t("addPlaceholder")}
-          aria-label={t("addLabel", { title })}
-          className="h-(--s-h-md) w-24 font-montserrat tabular-nums max-[720px]:flex-1"
-        />
-        <SellerButton type="submit" variant="mini" size="sm" className="h-(--s-h-md)" disabled={!valid || isPending}>
-          <PackagePlus aria-hidden />
-          {t("restock")}
-        </SellerButton>
-      </form>
+      <Can to="products.edit">
+        <form
+          className="flex items-center gap-2 max-[720px]:w-full"
+          onSubmit={(e) => {
+            e.preventDefault();
+            restock();
+          }}
+        >
+          <TextInput
+            inputMode="numeric"
+            min={1}
+            max={MAX_RESTOCK}
+            step={1}
+            value={amount}
+            onChange={(e) => setAmount(toAsciiDigits(e.target.value).replace(/\D/g, ""))}
+            placeholder={t("addPlaceholder")}
+            aria-label={t("addLabel", { title })}
+            className="h-(--s-h-md) w-24 font-montserrat tabular-nums max-[720px]:flex-1"
+          />
+          <SellerButton type="submit" variant="mini" size="sm" className="h-(--s-h-md)" disabled={!valid || isPending}>
+            <PackagePlus aria-hidden />
+            {t("restock")}
+          </SellerButton>
+        </form>
+      </Can>
     </Row>
   );
 }
@@ -166,12 +169,14 @@ function ProductHistory({ product }: { product: ProductInventory }) {
           <p className="text-xs text-(--s-subtle)">{t("historyFor")}</p>
           <h2 className="truncate text-(length:--s-fs-section) font-bold text-(--s-ink)">{title}</h2>
         </div>
-        <SellerButton asChild variant="mini" size="sm">
-          <Link href={productsHref(`/${encodeURIComponent(product.productId)}/edit`)}>
-            <Pencil aria-hidden />
-            {t("editProduct")}
-          </Link>
-        </SellerButton>
+        <Can to="products.edit">
+          <SellerButton asChild variant="mini" size="sm">
+            <Link href={productsHref(`/${encodeURIComponent(product.productId)}/edit`)}>
+              <Pencil aria-hidden />
+              {t("editProduct")}
+            </Link>
+          </SellerButton>
+        </Can>
         <SellerButton asChild variant="mini" size="sm" className="w-9 px-0 max-[600px]:w-10">
           <Link href={productsHref("/inventory")} aria-label={t("closeHistory")}>
             <X aria-hidden />

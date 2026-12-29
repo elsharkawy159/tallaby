@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/lib/auth/can.client";
 import { useTransition } from "@/hooks/use-transition";
 import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
@@ -44,7 +45,8 @@ export function WassalhaExportButton({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const ids = orders.filter(canExportForWassalha).map((o) => o.id);
-  if (ids.length === 0) return null;
+  const canManage = useCan()("orders.manage");
+  if (!canManage || ids.length === 0) return null;
   const again = ids.length === 1 && orders.find((o) => o.id === ids[0])?.wassalhaExported;
 
   const run = () =>

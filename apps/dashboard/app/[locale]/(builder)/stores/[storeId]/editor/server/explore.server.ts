@@ -46,7 +46,7 @@ async function guard<T>(run: () => Promise<ExploreResult<T>>): Promise<ExploreRe
 
 export async function searchStockPhotos(storeId: string, query: string, page = 1): Promise<ExploreResult<StockPhotoPage>> {
   return guard(async () => {
-    const { seller } = await requireStoreOrStaff(String(storeId), "media.manage");
+    const { seller } = await requireStoreOrStaff(String(storeId), "media.view");
     const q = cleanQuery(query);
     const n = Number(page);
     if (!q || !Number.isInteger(n) || n < 1 || n > 50) return { success: false, error: "invalidInput" };
@@ -58,7 +58,7 @@ export async function searchStockPhotos(storeId: string, query: string, page = 1
 /** Copies a Pexels photo into this store's media library and returns the asset. */
 export async function importStockPhoto(storeId: string, photoId: string): Promise<ExploreResult<MediaAssetView>> {
   return guard(async () => {
-    const { actor, seller, store } = await requireStoreOrStaff(String(storeId), "media.manage", { forWrite: true });
+    const { actor, seller, store } = await requireStoreOrStaff(String(storeId), "media.add", { forWrite: true });
     const id = String(photoId);
     if (!PHOTO_ID_RE.test(id)) return { success: false, error: "invalidInput" };
     if (!importLimiter.check(`explore-import:${seller.sellerId}`)) return { success: false, error: "rateLimited" };

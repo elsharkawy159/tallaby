@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/lib/auth/can.client";
 import { useMemo, useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { useSearchParams } from "next/navigation";
@@ -74,10 +75,12 @@ export function MissedOrdersView({ storeMoney, leads, stores, storeId, range, st
               </ChipLink>
             ))}
           </nav>
-          <SellerButton variant="outline" size="sm" className="ms-auto max-[720px]:ms-0 max-[720px]:w-full" onClick={() => setEditing(true)}>
-            <Pencil aria-hidden />
-            {t("template.edit")}
-          </SellerButton>
+          <Can to="orders.manage">
+            <SellerButton variant="outline" size="sm" className="ms-auto max-[720px]:ms-0 max-[720px]:w-full" onClick={() => setEditing(true)}>
+              <Pencil aria-hidden />
+              {t("template.edit")}
+            </SellerButton>
+          </Can>
         </div>
       </div>
 
@@ -229,17 +232,19 @@ function LeadCard({ lead, money, showStore }: { lead: CheckoutLeadRow; money?: M
             {t("call")}
           </a>
         </SellerButton>
-        {lead.contactedAt ? (
-          <SellerButton variant="mini" size="sm" className="flex-1" disabled={pending} onClick={() => toggleContacted(false)}>
-            <Undo2 aria-hidden />
-            {t("unmark")}
-          </SellerButton>
-        ) : (
-          <SellerButton variant="mini" size="sm" className="flex-1" disabled={pending} onClick={() => toggleContacted(true)}>
-            <Check aria-hidden />
-            {t("markContacted")}
-          </SellerButton>
-        )}
+        <Can to="orders.manage">
+          {lead.contactedAt ? (
+            <SellerButton variant="mini" size="sm" className="flex-1" disabled={pending} onClick={() => toggleContacted(false)}>
+              <Undo2 aria-hidden />
+              {t("unmark")}
+            </SellerButton>
+          ) : (
+            <SellerButton variant="mini" size="sm" className="flex-1" disabled={pending} onClick={() => toggleContacted(true)}>
+              <Check aria-hidden />
+              {t("markContacted")}
+            </SellerButton>
+          )}
+        </Can>
       </div>
     </SellerCard>
   );

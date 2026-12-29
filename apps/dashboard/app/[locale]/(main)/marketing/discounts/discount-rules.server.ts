@@ -26,7 +26,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export type RuleResult = { success: true; rules: DiscountRule[] } | { success: false; error: DiscountRuleError | "notFound" | "rateLimited" | "generic" };
 
 export async function listDiscountRules(storeId: string): Promise<DiscountRule[]> {
-  const { store, seller } = await requireStoreOrStaff(storeId, "marketing.manage");
+  const { store, seller } = await requireStoreOrStaff(storeId, "marketing.view");
   const rows = await db
     .select()
     .from(storeDiscountRules)
@@ -48,7 +48,7 @@ async function after(storeId: string): Promise<RuleResult> {
 
 export async function saveDiscountRule(input: { storeId: string; id?: string | null; rule: Record<string, unknown> }): Promise<RuleResult> {
   try {
-    const { actor, seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.manage", { forWrite: true });
+    const { actor, seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), input?.id ? "marketing.edit" : "marketing.add", { forWrite: true });
     if (!limiter.check(`discount-rules:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const parsed = parseDiscountRule(input?.rule, new Date());
@@ -105,7 +105,7 @@ export async function saveDiscountRule(input: { storeId: string; id?: string | n
 
 export async function setDiscountRuleActive(input: { storeId: string; id: string; isActive: boolean }): Promise<RuleResult> {
   try {
-    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.manage", { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.edit", { forWrite: true });
     if (!UUID.test(String(input?.id))) return { success: false, error: "notFound" };
     const updated = await db
       .update(storeDiscountRules)
@@ -121,7 +121,7 @@ export async function setDiscountRuleActive(input: { storeId: string; id: string
 
 export async function deleteDiscountRule(input: { storeId: string; id: string }): Promise<RuleResult> {
   try {
-    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.manage", { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.delete", { forWrite: true });
     if (!UUID.test(String(input?.id))) return { success: false, error: "notFound" };
     await db
       .delete(storeDiscountRules)

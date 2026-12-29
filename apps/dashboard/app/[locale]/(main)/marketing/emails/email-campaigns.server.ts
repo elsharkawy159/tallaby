@@ -43,7 +43,7 @@ import type { CampaignActionError, CampaignActionResult } from "./email-campaign
  * Never cached; never logs an email address.
  *
  * Staff (F-09d): a store shared with the session user, whose role has
- * marketing.manage, uses every store action in the OWNER's account (sending
+ * marketing.edit, uses every store action in the OWNER's account (sending
  * spends the owner's monthly and bought emails; test emails go to the owner).
  * Buying emails takes money from the wallet: owner only (buyEmails reads the
  * session's own account and never takes a store).
@@ -84,7 +84,7 @@ function parseContent(input: unknown): { ok: true; value: CampaignContent } | { 
 
 export async function createCampaign(input: { storeId: string }): Promise<CampaignActionResult<{ id: string }>> {
   try {
-    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.manage", { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.add", { forWrite: true });
     if (!(await getOrderLock(seller.sellerId)).activated) return fail("activationRequired");
     const id = await createCampaignDraft(seller.sellerId, store.id, seller.userId);
     if (!id) return fail("notFound");
@@ -97,7 +97,7 @@ export async function createCampaign(input: { storeId: string }): Promise<Campai
 
 export async function saveCampaign(input: { storeId: string; campaignId: string; content: unknown }): Promise<CampaignActionResult> {
   try {
-    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.manage", { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.edit", { forWrite: true });
     if (!(await getOrderLock(seller.sellerId)).activated) return fail("activationRequired");
     const content = parseContent(input?.content);
     if (!content.ok) return fail(content.error);
@@ -112,7 +112,7 @@ export async function saveCampaign(input: { storeId: string; campaignId: string;
 
 export async function deleteCampaign(input: { storeId: string; campaignId: string }): Promise<CampaignActionResult> {
   try {
-    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.manage", { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.delete", { forWrite: true });
     const ok = await deleteCampaignDraft(seller.sellerId, store.id, String(input?.campaignId ?? ""));
     if (!ok) return fail("notDraft");
     revalidateDashboardPath(PATH, "page");
@@ -129,7 +129,7 @@ export async function previewAudience(input: {
   inactiveDays?: number | null;
 }): Promise<CampaignActionResult<AudiencePreview>> {
   try {
-    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.manage");
+    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.view");
     // The count is this store's customers, which follows from orders (ROADMAP.md F-68).
     if (!(await getOrderLock(seller.sellerId)).activated) return fail("activationRequired");
     const audience = parseCampaignAudience(input?.audience);
@@ -172,7 +172,7 @@ export async function sendCampaign(input: {
   scheduledAt?: string | null;
 }): Promise<CampaignActionResult<{ recipients: number; scheduled: boolean }>> {
   try {
-    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.manage", { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.edit", { forWrite: true });
     const allowance = await getEmailAllowance(seller.sellerId);
     if (allowance.locked) return fail("activationRequired");
     const campaignId = String(input?.campaignId ?? "");
@@ -208,7 +208,7 @@ export async function sendCampaign(input: {
 
 export async function cancelCampaignAction(input: { storeId: string; campaignId: string }): Promise<CampaignActionResult> {
   try {
-    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.manage", { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.edit", { forWrite: true });
     const ok = await cancelCampaign(seller.sellerId, store.id, String(input?.campaignId ?? ""));
     if (!ok) return fail("notFound");
     revalidateDashboardPath(PATH, "page");
@@ -221,7 +221,7 @@ export async function cancelCampaignAction(input: { storeId: string; campaignId:
 /** Sends the composer's current content to the seller's own email (per-campaign and per-store caps). */
 export async function sendCampaignTest(input: { storeId: string; campaignId: string; content: unknown }): Promise<CampaignActionResult> {
   try {
-    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.manage", { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.edit", { forWrite: true });
     if (!(await getOrderLock(seller.sellerId)).activated) return fail("activationRequired");
     const campaignId = String(input?.campaignId ?? "");
     const content = parseContent(input?.content);
@@ -256,7 +256,7 @@ export async function previewCampaignEmail(input: {
   content: unknown;
 }): Promise<CampaignActionResult<{ subject: string; html: string }>> {
   try {
-    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.manage");
+    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.view");
     const kind = input?.kind === "winback" ? "winback" : "campaign";
     const content = parseContent(input?.content);
     if (!content.ok) return fail(content.error);
@@ -275,7 +275,7 @@ export async function previewCampaignEmail(input: {
 
 export async function saveWinback(input: { storeId: string; settings: unknown }): Promise<CampaignActionResult> {
   try {
-    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.manage", { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.edit", { forWrite: true });
     const parsed = parseWinbackInput(input?.settings);
     if (!parsed.ok) return fail(parsed.error);
     // Turning it off stays possible; turning it on waits for activation.
@@ -290,7 +290,7 @@ export async function saveWinback(input: { storeId: string; settings: unknown })
 
 export async function sendWinbackTest(input: { storeId: string; settings: unknown }): Promise<CampaignActionResult> {
   try {
-    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.manage", { forWrite: true });
+    const { seller, store } = await requireStoreOrStaff(String(input?.storeId ?? ""), "marketing.edit", { forWrite: true });
     if (!(await getOrderLock(seller.sellerId)).activated) return fail("activationRequired");
     const parsed = parseWinbackInput(input?.settings);
     if (!parsed.ok) return fail(parsed.error);

@@ -14,7 +14,7 @@ import { setStoreWhatsAppEnabled } from "@workspace/lib/whatsapp/store/server";
 import { getApp } from "@workspace/apps";
 import { requireStore } from "@/lib/auth/require-seller.server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
-import { staffMayUseApp, staffMayUseProvider } from "./app-staff.lib";
+import { appPermission, providerApp, staffMayUseApp } from "./app-staff.lib";
 import { afterAppChange, appsAccessError, appsSaveLimiter } from "./apps-action.lib";
 import type { StoreAppsErrorKey, StoreAppsResult } from "./apps.dto";
 
@@ -37,14 +37,15 @@ import type { StoreAppsErrorKey, StoreAppsResult } from "./apps.dto";
 async function requireInstallAccess(storeId: string, appKey: string) {
   const app = getApp(appKey);
   return app && staffMayUseApp(app)
-    ? requireStoreOrStaff(storeId, "integrations.manage", { forWrite: true })
+    ? requireStoreOrStaff(storeId, appPermission(app), { forWrite: true })
     : requireStore(storeId, { forWrite: true });
 }
 
 /** `requireInstallAccess` for a connection: staff only for a provider of an app they may use (never a payment gateway). */
 async function requireProviderAccess(storeId: string, provider: string) {
-  return staffMayUseProvider(provider)
-    ? requireStoreOrStaff(storeId, "integrations.manage", { forWrite: true })
+  const app = providerApp(provider);
+  return app && staffMayUseApp(app)
+    ? requireStoreOrStaff(storeId, appPermission(app), { forWrite: true })
     : requireStore(storeId, { forWrite: true });
 }
 

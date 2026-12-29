@@ -1,10 +1,11 @@
 ---
-title: Staff
-description: Add people to help run your Tallaby store by email, give each one a role, and remove them at any time.
+title: Team members
+description: Invite people to help run your Tallaby store, give each one a role, and choose what they can view, add, edit or delete.
 order: 35
-updated: 2026-12-28
+updated: 2026-12-30
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/staff/staff.client.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/staff/access-fields.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/staff/staff.server.ts
   - apps/dashboard/app/[locale]/(main)/stores/shared-stores.client.tsx
   - apps/dashboard/components/dashboard/store-switcher.client.tsx
@@ -15,38 +16,50 @@ sources:
   - packages/lib/src/plans/index.ts
 ---
 
-Staff lets other people help run your Tallaby store, each with their own sign-in. Add them by email and pick a role. They see only what their role allows.
+Team members help you run your Tallaby store, each with their own sign-in. Invite them by email, pick a role, and change any switch for one person.
 
 ## Add a person
 
-1. Open **Store settings › Staff**.
-2. Type their **Email** and pick a **Role**.
-3. Press **Add**.
+1. Open **Store settings › Team members**.
+2. Press **Invite member**, type their **Email** and pick a **Role**.
+3. Change the switches if you need to, then press **Send invite**.
 
-There's no invite link to accept. If they already have a Tallaby account with that email, they can open the store right away. If not, they show as **Waiting to sign in** until they sign in to Tallaby with that email and confirm it. We also email them to tell them they were added.
+We email them, and there's no link to accept. If they already have a Tallaby account with that email, they can open the store right away. If not, they show as **Waiting to sign in** until they sign in to Tallaby with that email and confirm it.
 
-Each store has its own staff. To add someone to two stores, add them in each one. You can add up to 20 people a day.
+Each store has its own team. To add someone to two stores, add them in each one. You can add up to 20 people a day.
 
 ## Roles
 
 - **Store manager:** orders, customers, products, marketing, the website, reports, the App Center and most store settings. Can cancel a paid order and delete products forever.
-- **Orders staff:** orders, delivery, customers and the **Not completed** list. Can see products. Can't cancel a paid order.
-- **Products staff:** products, stock, categories, brands, reviews and photos.
-- **Website staff:** the website, its pages and photos. Can publish it, and change the logo and tab icon. Can't delete a form that has messages from customers.
+- **Orders:** orders, delivery, customers and the **Not completed** list. Can't cancel a paid order.
+- **Products:** products, stock, categories, brands, reviews and photos.
+- **Website:** the website, its pages and photos. Can publish it, and change the logo and tab icon. Can't delete a form that has messages from customers.
 
-To change a role, pick a new one next to the person's name. It applies at once.
+- **Media buyer:** marketing, tracking and pixels, and reports. Can see and add photos.
+
+## Choose what one person can do
+
+A role is only a start. To change one person:
+
+1. Press **Edit access** next to their name.
+2. Turn **View**, **Add**, **Edit** or **Delete** on or off for each part of the store.
+3. Press **Save**. It applies at once.
+
+Some switches need another one. Turning on **Edit** for products also turns on **View**.
+
+Someone whose switches differ from their role shows as **Custom**. **Role settings** puts the role's switches back, and so does picking another role.
 
 ## What stays with you
 
-Only the store owner can open: the wallet and top-ups, earnings and payouts, plan and usage, payment methods, the domain, contact details, policies, phone alerts, staff, the Developer API and AI assistants, paid apps, and archiving or deleting the store.
+Only the store owner can open: the wallet and top-ups, earnings and payouts, plan and usage, payment methods, the domain, contact details, policies, phone alerts, team members, the Developer API and AI assistants, paid apps, and archiving or deleting the store.
 
-Only you can connect Google Sheets. AI and email campaign credits your staff use come from your account.
+Only you can connect Google Sheets. AI and email campaign credits your team uses come from your account.
 
 ## Seats
 
-- **Starter:** 2 people.
+- **Starter:** 3 people.
 - **Basic:** 5 people.
-- **Pro:** 10 people.
+- **Pro:** 15 people.
 
 A seat is one person across all your stores, so the same email in two stores takes one seat. People still waiting to sign in count too. If you move to a smaller plan, nobody is removed; you just can't add more until you're under the limit.
 
@@ -54,11 +67,11 @@ A seat is one person across all your stores, so the same email in two stores tak
 
 Press the bin next to their name, then **Remove**. They lose access to the store right away.
 
-If you archive the store, or it is paused, your staff can't open it. You can still change roles and remove people there.
+If you archive the store, or it is paused, your team can't open it. You can still change access and remove people there.
 
 ## If someone added you
 
-The store shows in your store switcher and in **My stores**, under **Shared with you**, with your role. Open it to see the pages your role allows.
+The store shows in your store switcher and in **My stores**, under **Shared with you**, with your role. Open it to see the pages the owner opened for you.
 
 To stop helping, open **My stores**, then **Leave** next to the store. You lose access at once, and the owner can add you again.
 

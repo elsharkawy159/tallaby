@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/lib/auth/can.client";
 import { useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { toast } from "sonner";
@@ -37,6 +38,9 @@ export function StatusActions({ row, onAssign }: Props) {
   const [confirming, setConfirming] = useState<ConfirmedMove | null>(null);
   const [isPending, startTransition] = useTransition();
 
+  const canManage = useCan()("orders.manage");
+
+  if (!canManage) return null;
   if (!row.editable) {
     return <span className="text-xs text-(--s-subtle)">{t("handledByTallaby")}</span>;
   }

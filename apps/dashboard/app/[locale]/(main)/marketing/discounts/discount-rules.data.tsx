@@ -18,9 +18,9 @@ import { labelStoreCategories } from "@/lib/stores/category-labels.lib";
  * session seller's own. Saves still name their store and check it on the server.
  */
 export async function DiscountRulesData({ storeId }: { storeId: string }) {
-  // A store shared with the session user (F-09d, marketing.manage) reads in the OWNER's account.
+  // A store shared with the session user (F-09d, marketing.view) reads in the OWNER's account.
   const [{ seller }, locale, catalogSplit] = await Promise.all([
-    requireSellerOrStaff(storeId, "marketing.manage"),
+    requireSellerOrStaff(storeId, "marketing.view"),
     getLocale(),
     isSwitchOn("stores_catalog_split"),
   ]);

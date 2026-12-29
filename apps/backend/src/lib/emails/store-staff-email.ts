@@ -5,7 +5,7 @@ import { EMAIL_TYPES } from "../email-delivery";
 import { DASHBOARD_URL, joinUrl } from "./format";
 import { sendOnce, type SendOnceResult } from "./send-once";
 
-const ROLES: readonly StoreStaffEmailRole[] = ["manager", "orders", "products", "website"];
+const ROLES: readonly StoreStaffEmailRole[] = ["manager", "orders", "products", "website", "media_buyer"];
 
 /**
  * "<store> added you to its team" (ROADMAP.md F-09c, 0212). The dashboard

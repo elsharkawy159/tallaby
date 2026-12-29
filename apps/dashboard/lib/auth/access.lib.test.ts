@@ -1,3 +1,4 @@
+import { permissionsFor } from "@workspace/lib/staff";
 import { describe, expect, it } from "vitest";
 import {
   checkSellerAccess,
@@ -119,9 +120,16 @@ describe("isUuid", () => {
 describe("checkStaffStoreAccess (F-09c)", () => {
   const member = (over: Partial<StaffStoreRecord> = {}): StaffStoreRecord => ({
     role: "orders",
+    permissions: permissionsFor(over.role ?? "orders"),
     ownerStatus: "approved",
     storeStatus: "active",
     ...over,
+  });
+
+  it("follows the person's own switches, not the role (F-196)", () => {
+    const own = member({ role: "manager", permissions: permissionsFor("manager", ["orders.view"]) });
+    expect(checkStaffStoreAccess(own, "orders.view", {})).toEqual({ ok: true });
+    expect(checkStaffStoreAccess(own, "orders.manage", {})).toEqual({ ok: false, code: "forbidden" });
   });
 
   it("refuses no membership as not_found (never forbidden, never reveals the store)", () => {
@@ -140,13 +148,13 @@ describe("checkStaffStoreAccess (F-09c)", () => {
     ["orders", "orders.manage", true],
     ["orders", "customers.view", true],
     ["orders", "orders.refund", false],
-    ["orders", "products.manage", false],
+    ["orders", "products.edit", false],
     ["orders", "website.manage", false],
-    ["products", "products.manage", true],
+    ["products", "products.edit", true],
     ["products", "customers.view", false],
     ["products", "orders.view", false],
     ["website", "website.publish", true],
-    ["website", "products.manage", false],
+    ["website", "products.edit", false],
     ["website", "orders.view", false],
   ] as const)("%s × %s → %s", (role, permission, allowed) => {
     expect(checkStaffStoreAccess(member({ role }), permission, {})).toEqual(

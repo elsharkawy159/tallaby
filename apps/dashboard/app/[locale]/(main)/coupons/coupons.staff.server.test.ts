@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { asStaff, defaultWorld, OTHER_STORE, OWNER, OWNER_STORE_2, STORE, staffWorldModule, type World } from "@/lib/auth/staff-world.fixture";
+import { asStaff, asStaffWith, defaultWorld, OTHER_STORE, OWNER, OWNER_STORE_2, STORE, staffWorldModule, type World } from "@/lib/auth/staff-world.fixture";
 
 /**
- * Coupons for staff of a shared store (F-09d, marketing.manage). A coupon
+ * Coupons for staff of a shared store (F-09d, marketing.*). A coupon
  * given by id has its store read in SQL; staff act only on that store's own
  * coupons (never "All stores" ones), in the OWNER's account. The coupon rules
  * lib is faked; its `where` must pin the store.
@@ -138,4 +138,20 @@ it("refuses other roles, another store and a removed member", async () => {
   expect(lib.saveCoupon).not.toHaveBeenCalled();
   expect(lib.setCouponActive).not.toHaveBeenCalled();
   expect(lib.deleteCoupon).not.toHaveBeenCalled();
+});
+
+it("each switch opens only its own action (F-196)", async () => {
+  const run = async () => ({
+    add: (await saveSellerCoupon(STORE, INPUT)).success,
+    edit: (await setSellerCouponActive(COUPON, false)).success,
+    delete: (await deleteSellerCoupon(COUPON)).success,
+  });
+  asStaffWith(world, ["marketing.view"]);
+  expect(await run()).toEqual({ add: false, edit: false, delete: false });
+  asStaffWith(world, ["marketing.view", "marketing.add"]);
+  expect(await run()).toEqual({ add: true, edit: false, delete: false });
+  asStaffWith(world, ["marketing.view", "marketing.edit"]);
+  expect(await run()).toEqual({ add: false, edit: true, delete: false });
+  asStaffWith(world, ["marketing.view", "marketing.delete"]);
+  expect(await run()).toEqual({ add: false, edit: false, delete: true });
 });

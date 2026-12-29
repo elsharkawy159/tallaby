@@ -23,6 +23,7 @@ import { getServiceClient } from "@workspace/db/supabase/service";
 import { parsePriceJson } from "@workspace/lib";
 import { CATEGORY_KIND_MISMATCH, categoryMatchesProductType } from "@workspace/lib/products/category-kind";
 import { isAccessError } from "@/lib/auth/require-seller.server";
+import { requireProductExtras } from "@/lib/products/product-extras.server";
 import { requireProductStore } from "@/lib/products/product-store.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import {
@@ -65,7 +66,7 @@ function accessError(error: unknown): "readOnly" | "notFound" | null {
  */
 export async function createDigitalFileUploadUrl(storeId: string, file: { name: string; size: number }): Promise<DigitalUploadUrlResult> {
   try {
-    const { seller, store } = await requireProductStore(storeId, { staff: "products.manage" });
+    const { seller, store } = await requireProductStore(storeId, { staff: "products.write" });
     const name = String(file?.name ?? "");
     const size = Number(file?.size);
     if (name.length > 255 || digitalFileProblem({ name, size })) return { success: false, error: "invalidFile" };
@@ -178,7 +179,7 @@ type Outcome =
  */
 export async function saveProductDigital(storeId: string, productId: string, input: unknown): Promise<SaveProductDigitalResult> {
   try {
-    const { seller, store, inStore } = await requireProductStore(storeId, { staff: "products.manage" });
+    const { seller, store, inStore } = await requireProductExtras(storeId, productId);
     const parsed = productDigitalInputSchema.safeParse(input);
     if (!parsed.success || typeof productId !== "string" || !UUID_RE.test(productId)) return { success: false, error: "invalidInput" };
     const sellerId = seller.sellerId;

@@ -4,9 +4,9 @@ import { asStaff, defaultWorld, OWNER, OWNER_STORE_2, STORE, staffWorldModule, t
 /**
  * Product photo and category image upload signing for staff (F-09d, threat
  * T13): the path is always built on the server from the store OWNER's id, and
- * only for a member of that store with products.manage. Website images
+ * only for a member of that store with products.edit. Website images
  * (logo, tab icon, banners, store media; F-09d website area): website.manage
- * or media.manage, the same way.
+ * or media.add, the same way.
  */
 
 let world: World = defaultWorld();
@@ -124,7 +124,7 @@ describe("store media (store-media bucket)", () => {
     expect(await createSellerUploadUrl("store-media", `${OWNER}/shared/0f0f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f.png`, STORE)).toEqual({ success: true, token: "t" });
   });
 
-  it("a media.manage member: only a path of the owner's folder for THIS store", async () => {
+  it("a media.add member: only a path of the owner's folder for THIS store", async () => {
     for (const role of ["website", "products"]) {
       asStaff(world, role);
       expect(await createSellerUploadUrl("store-media", media(STORE), STORE)).toEqual({ success: true, token: "t" });

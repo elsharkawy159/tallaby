@@ -13,7 +13,7 @@ import { extractPdfRows } from "@/app/[locale]/(main)/stores/[storeId]/products/
  * that arrive, so a page batch can't be larger than it says.
  *
  * Staff (F-09d): with the page's `storeId`, a member of that shared store
- * with products.manage reads with the OWNER's account (credits and daily cap).
+ * with products.add reads with the OWNER's account (credits and daily cap).
  */
 
 export const maxDuration = 60;
@@ -84,7 +84,7 @@ export async function POST(request: NextRequest) {
   const storeId = form.get("storeId");
   if (storeId) {
     try {
-      sellerId = (await requireProductSeller(storeId, "products.manage", { forWrite: true })).sellerId;
+      sellerId = (await requireProductSeller(storeId, "products.add", { forWrite: true })).sellerId;
     } catch (error) {
       if (isAccessError(error)) return fail("unauthorized");
       throw error;

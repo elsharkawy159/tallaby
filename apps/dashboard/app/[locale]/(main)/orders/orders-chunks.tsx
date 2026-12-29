@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/lib/auth/can.client";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import type { RowSelectionState } from "@tanstack/react-table";
@@ -432,14 +433,20 @@ export function VendorOrdersTable({
           <>
             <ExportOrdersButton filters={filters} count={total} />
             {storeChannel && shipQueue.wassalha && <WassalhaExportButton storeId={filters.channel} orders={shipQueue.orders} showCount />}
-            {storeChannel && shipQueue.wassalha && <WassalhaTrackingUpload storeId={filters.channel} />}
+            {storeChannel && shipQueue.wassalha && (
+              <Can to="orders.manage">
+                <WassalhaTrackingUpload storeId={filters.channel} />
+              </Can>
+            )}
             <PrintOrdersButton orderIds={printIds} total={total} showCount />
-            <SellerButton asChild>
-              <Link href={storePageHref(storeChannel ? filters.channel : null, "/orders/new")}>
-                <Plus aria-hidden />
-                {t("createOrder")}
-              </Link>
-            </SellerButton>
+            <Can to="orders.add">
+              <SellerButton asChild>
+                <Link href={storePageHref(storeChannel ? filters.channel : null, "/orders/new")}>
+                  <Plus aria-hidden />
+                  {t("createOrder")}
+                </Link>
+              </SellerButton>
+            </Can>
           </>
         }
       />

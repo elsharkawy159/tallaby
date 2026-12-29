@@ -3,7 +3,7 @@
  * CLAUDE.md rule 5). No I/O: `require-seller.server.ts` loads the rows and
  * calls these. Kept separate so every rule is unit-tested.
  */
-import { isStaffRole, roleHas, type StaffPermission } from "@workspace/lib/staff";
+import { isStaffRole, type StaffPermission } from "@workspace/lib/staff";
 
 export type AccessCode =
   | "unauthorized"      // no session
@@ -13,7 +13,7 @@ export type AccessCode =
   | "store_read_only"   // archived or admin-suspended store
   | "publish_blocked"   // restricted seller trying to publish (A5)
   | "orders_locked"     // not activated and the grace window is over, so orders stay hidden (F-68, F-84)
-  | "forbidden";        // a staff member of this store whose role lacks the permission (F-09c)
+  | "forbidden";        // a staff member of this store without the permission (F-09c)
 
 export type AccessResult = { ok: true } | { ok: false; code: AccessCode };
 
@@ -65,12 +65,14 @@ export function checkStoreAccess(
  *   read-only view through checkStoreAccess).
  * - The owner is pending or suspended → `seller_blocked`, as for the owner
  *   (a blocked owner blocks their staff in that store too).
- * - The role lacks the permission → `forbidden`. `"member"` asks only for an
+ * - The member lacks the permission (their role's, or their own switches, F-196) → `forbidden`. `"member"` asks only for an
  *   active membership (the shared store's landing page).
  * - Publishing while the owner is restricted → `publish_blocked`, as for the owner.
  */
 export type StaffStoreRecord = {
   role: string;
+  /** What this member may do here: `permissionsFor(role, their switches)`. */
+  permissions: readonly StaffPermission[];
   /** sellers.status of the store's owner; null when the owner row is missing. */
   ownerStatus: string | null;
   /** stores.status: active | archived | suspended */
@@ -86,7 +88,7 @@ export function checkStaffStoreAccess(
   if (membership.storeStatus !== "active") return { ok: false, code: "not_found" };
   const owner = checkSellerAccess(membership.ownerStatus, options);
   if (!owner.ok) return owner.code === "no_seller" ? { ok: false, code: "not_found" } : owner;
-  if (permission !== "member" && !roleHas(membership.role, permission)) return { ok: false, code: "forbidden" };
+  if (permission !== "member" && !membership.permissions.includes(permission)) return { ok: false, code: "forbidden" };
   if (options.forPublish && membership.ownerStatus !== "approved") return { ok: false, code: "publish_blocked" };
   return { ok: true };
 }

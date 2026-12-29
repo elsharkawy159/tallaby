@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/lib/auth/can.client";
 import { useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
@@ -107,6 +108,9 @@ export function DiscountRulesView({
   initial: DiscountRule[];
   categories: { id: string; name: string }[];
 }) {
+  const can = useCan();
+  const canAdd = can("marketing.add");
+  const canEdit = can("marketing.edit");
   const t = useTranslations("discountRules");
   const format = useFormatter();
   const locale = useLocale();
@@ -289,7 +293,7 @@ export function DiscountRulesView({
         icon={BadgePercent}
         title={t("title")}
         action={
-          !draft && rules.length > 0 ? (
+          !draft && canAdd && rules.length > 0 ? (
             <SellerButton type="button" size="sm" onClick={() => setDraft(EMPTY)}>
               <Plus aria-hidden />
               {t("add")}
@@ -302,7 +306,7 @@ export function DiscountRulesView({
             image="/illustrations/empty/discounts.png"
             title={t("empty")}
             action={
-              !draft ? (
+              !draft && canAdd ? (
                 <SellerButton type="button" onClick={() => setDraft(EMPTY)}>
                   <Plus aria-hidden />
                   {t("add")}
@@ -333,15 +337,19 @@ export function DiscountRulesView({
                       <Toggle
                         aria-label={t("active")}
                         checked={rule.isActive}
-                        disabled={pending}
+                        disabled={pending || !canEdit}
                         onCheckedChange={(isActive) => run(() => setDiscountRuleActive({ storeId, id: rule.id, isActive }))}
                       />
-                      <IconButton aria-label={t("edit")} onClick={() => setDraft(toDraft(rule))}>
-                        <Pencil aria-hidden />
-                      </IconButton>
-                      <IconButton aria-label={t("remove")} disabled={pending} onClick={() => setToRemove(rule)}>
-                        <Trash2 aria-hidden />
-                      </IconButton>
+                      {canEdit && (
+                        <IconButton aria-label={t("edit")} onClick={() => setDraft(toDraft(rule))}>
+                          <Pencil aria-hidden />
+                        </IconButton>
+                      )}
+                      {can("marketing.delete") && (
+                        <IconButton aria-label={t("remove")} disabled={pending} onClick={() => setToRemove(rule)}>
+                          <Trash2 aria-hidden />
+                        </IconButton>
+                      )}
                     </>
                   }
                 />

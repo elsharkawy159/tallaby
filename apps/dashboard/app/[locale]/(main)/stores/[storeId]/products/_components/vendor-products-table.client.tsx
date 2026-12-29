@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/lib/auth/can.client";
 import { useEffect, useMemo, useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
 import { Star } from "lucide-react";
@@ -84,6 +85,7 @@ export function VendorProductsTable({
     useProductColumnsStore();
   const t = useTranslations("products.list");
   const trash = useTrashProducts();
+  const canDelete = useCan()("products.delete");
   const locale = useLocale();
   const viewsLabel = useProductViewsColumnLabel();
   const tableLabels = useTableSectionLabels();
@@ -269,7 +271,7 @@ export function VendorProductsTable({
       hideSearch
       externalPaging={{ rowIndexOffset }}
       buttons={(table) => <ManageColumnsDialog table={table} />}
-      onDeleteSelected={async (ids) => void (await trash(ids))}
+      onDeleteSelected={canDelete ? async (ids) => void (await trash(ids)) : undefined}
       labels={{
         ...tableLabels,
         confirmDescription: () => t("deleteDescription"),

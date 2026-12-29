@@ -7,6 +7,7 @@ import {
   listAllStoreSubscribers,
   setStoreSubscribersStatus,
 } from "@workspace/lib/store-forms/subscribers/server";
+import type { StaffPermission } from "@workspace/lib/staff";
 import { AccessError, isAccessError, type RequireSellerOptions } from "@/lib/auth/require-seller.server";
 import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
 
@@ -17,11 +18,11 @@ import { requireStoreOrStaff } from "@/lib/auth/store-or-staff.server";
  * the client only pick rows inside that store's sign-up forms. Never cached.
  *
  * Staff (F-09d): a store shared with the session user, in the OWNER's account,
- * for a role with marketing.manage AND customers.view (sign-ups are personal data, T9).
+ * with marketing.view (edit, delete for a change) AND customers.view (sign-ups are personal data, T9).
  */
 
-async function requireSubscribersStore(storeId: string, options: RequireSellerOptions = {}) {
-  const access = await requireStoreOrStaff(storeId, "marketing.manage", options);
+async function requireSubscribersStore(storeId: string, permission: StaffPermission, options: RequireSellerOptions = {}) {
+  const access = await requireStoreOrStaff(storeId, permission, options);
   if (!access.actor.permissions.includes("customers.view")) throw new AccessError("forbidden");
   return access;
 }
@@ -47,7 +48,7 @@ export async function setSubscribersStatus(input: {
   status: "subscribed" | "unsubscribed";
 }): Promise<SubscribersActionResult> {
   try {
-    const { seller, store } = await requireSubscribersStore(String(input?.storeId ?? ""), { forWrite: true });
+    const { seller, store } = await requireSubscribersStore(String(input?.storeId ?? ""), "marketing.edit", { forWrite: true });
     const status = input?.status === "subscribed" ? "subscribed" : "unsubscribed";
     const result = await setStoreSubscribersStatus(seller.sellerId, store.id, Array.isArray(input?.ids) ? input.ids : [], status);
     if (!result.success) return { success: false, error: "notFound" };
@@ -60,7 +61,7 @@ export async function setSubscribersStatus(input: {
 
 export async function deleteSubscribers(input: { storeId: string; ids: string[] }): Promise<SubscribersActionResult> {
   try {
-    const { seller, store } = await requireSubscribersStore(String(input?.storeId ?? ""), { forWrite: true });
+    const { seller, store } = await requireSubscribersStore(String(input?.storeId ?? ""), "marketing.delete", { forWrite: true });
     const result = await deleteStoreSubscribers(seller.sellerId, store.id, Array.isArray(input?.ids) ? input.ids : []);
     if (!result.success) return { success: false, error: "notFound" };
     revalidateDashboardPath(PATH, "page");
@@ -81,7 +82,7 @@ export async function exportSubscribers(input: {
   query?: string;
 }): Promise<ExportSubscribersResult> {
   try {
-    const { seller, store } = await requireSubscribersStore(String(input?.storeId ?? ""));
+    const { seller, store } = await requireSubscribersStore(String(input?.storeId ?? ""), "marketing.view");
     const rows = await listAllStoreSubscribers(seller.sellerId, store.id, {
       status: parseSubscriberFilter(input?.status),
       query: typeof input?.query === "string" ? input.query : null,

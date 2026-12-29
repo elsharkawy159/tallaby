@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/lib/auth/can.client";
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
@@ -253,6 +254,7 @@ export type VendorQuestionRow = {
 };
 
 export function VendorQASection({ questions, storeId }: { questions: VendorQuestionRow[]; storeId: string | null }) {
+  const canAnswer = useCan()("products.edit");
   const t = useTranslations("reviews.qa");
   const locale = useLocale();
   // Sort: unanswered first then latest by createdAt desc
@@ -318,7 +320,7 @@ export function VendorQASection({ questions, storeId }: { questions: VendorQuest
                     <p className="mt-2 text-[14px] font-bold text-(--s-text)">{q.question}</p>
                     {q.createdAt && <p className="text-xs text-(--s-subtle)">{formatDateTime(q.createdAt, locale)}</p>}
                   </div>
-                  {existing && !isEditing && (
+                  {canAnswer && existing && !isEditing && (
                     <SellerButton
                       variant="mini"
                       size="xs"
@@ -334,7 +336,7 @@ export function VendorQASection({ questions, storeId }: { questions: VendorQuest
 
                 {existing && !isEditing ? (
                   <p className="rounded-(--s-r-field) bg-(--s-tint) px-3 py-2.5 text-(length:--s-fs-md) leading-[1.7] text-(--s-body)">{existing.answer}</p>
-                ) : (
+                ) : canAnswer && (
                   <div className="flex flex-col gap-2">
                     <TextArea
                       placeholder={existing ? t("updatePlaceholder") : t("writePlaceholder")}
