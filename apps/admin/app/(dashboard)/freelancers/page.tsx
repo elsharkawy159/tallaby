@@ -100,7 +100,7 @@ async function FreelancersContent({ searchParams }: PageProps) {
   const jobs = pickEnum(params.jobs, ADMIN_JOB_VIEWS) ?? "open";
   const projects = pickEnum(params.projects, ADMIN_PROJECT_VIEWS) ?? "open";
   const counts = await getTodoCounts();
-  const waiting: Partial<Record<FreelancersTab, number>> = { review: counts.freelancer_service ?? 0, refused: counts.talent_review ?? 0, reports: counts.freelancer_report ?? 0, chats: counts.talent_chat_report ?? 0 };
+  const waiting: Partial<Record<FreelancersTab, number>> = { review: counts.freelancer_service ?? 0, refused: counts.talent_review ?? 0, reports: counts.freelancer_report ?? 0, chats: counts.talent_chat_report ?? 0, ratings: counts.talent_review_report ?? 0 };
   return (
     <>
       <UrlTabs baseHref="/freelancers" active={tab} tabs={TABS.map((key) => ({ key, label: TAB_LABELS[key], count: waiting[key] }))} />

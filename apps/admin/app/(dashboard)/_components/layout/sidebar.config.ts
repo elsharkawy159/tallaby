@@ -183,7 +183,7 @@ export const sidebarSections: SidebarSection[] = [
         icon: Megaphone,
         pages: [
           { href: "/ad-requests", title: "Ad campaigns", todo: ["ad_request"], keywords: "marketing ads" },
-          { href: "/freelancers", title: "Freelancers", todo: ["freelancer_service", "freelancer_report", "talent_review", "talent_chat_report"], keywords: "marketing jobs chats proposals services portfolio ratings reviews reports media buyers" },
+          { href: "/freelancers", title: "Freelancers", todo: ["freelancer_service", "freelancer_report", "talent_review", "talent_chat_report", "talent_review_report"], keywords: "marketing jobs chats proposals services portfolio ratings reviews reports media buyers" },
         ],
       },
     ],
