@@ -4,13 +4,7 @@
 
 ## 1. Database, before the push
 
-- `0223` is on production since 2026-12-27.
-- `0226` reserves the name `talent`, so no store can take it. It needs the owner's approval, and a rolled-back dry run first. If a store already uses the name, it stops and changes nothing.
-- `0227` adds the public addresses, categories and settings. It needs the owner's approval too, and must be applied **before** the push: the seller dashboard and Admin read its columns as soon as they deploy.
-- `0228` adds clients and saved items. Same approval, after `0227` and **before** the push. Only the Talent site reads it.
-- `0229` adds jobs, proposals and the refused texts. Same approval, after `0228` and **before** the push: the Talent site and Admin read its settings columns as soon as they deploy.
-- `0230` adds chat, private files and notifications, with the private bucket `talent-files`. Same approval, after `0229` and **before** the push: the Talent site, Admin and the backend read its tables.
-- `0231` adds service requests, quotes, projects and reviews. Same approval, after `0230` and **before** the push: the Talent site, the seller dashboard, Admin and the backend read its columns.
+Done: `0223` is on production since 2026-12-27, and `0226` to `0231` since 2026-12-29. They reserve the name `talent` and add every table, column and the private bucket `talent-files` that the Talent site, the seller dashboard, Admin and the backend read. Nothing is left to run for Talent.
 
 ## 2. Supabase
 
