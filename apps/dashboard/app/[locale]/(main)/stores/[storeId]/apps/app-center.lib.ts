@@ -1,5 +1,6 @@
 import { getApp, type AppCategory, type AppManifest } from "@workspace/apps";
 import { isPaidAppPricing } from "@workspace/lib/billing/app-pricing";
+import { cartReminderChannelOf, type CartReminderApp } from "@workspace/lib/cart-reminders";
 import {
   getStoreApp,
   isStoreAppDefaultInstalled,
@@ -36,6 +37,8 @@ export type AppCenterStoreState = {
   billingLive: boolean;
   /** The admin's WhatsApp switch (F-109, 0180). Off or unknown: the WhatsApp app is "Coming soon". */
   whatsappLive?: boolean;
+  /** The cart reminder apps whose Admin switch is on (F-158). Off or unknown: "Coming soon". */
+  cartReminders?: readonly CartReminderApp[];
   /** The seller's Pro plan is active (effectivePlanId is `pro`; Basic doesn't count): a free-with-Pro app costs nothing (F-110). */
   isPro?: boolean;
   /** The store wallet's balance in piastres, read fresh; null when unknown (the server then decides). */
@@ -86,7 +89,8 @@ export function appState(app: StoreApp, store: AppCenterStoreState): AppState {
     isStoreAppLive(app) &&
     (app.key !== "google_sheets" || store.googleSheetsEnabled) &&
     // WhatsApp ships dark (owner, 2026-11-26): coming soon until the admin turns it on.
-    (app.key !== "whatsapp" || store.whatsappLive === true);
+    (app.key !== "whatsapp" || store.whatsappLive === true) &&
+    (cartReminderChannelOf(app.key) === null || (store.cartReminders ?? []).some((key) => key === app.key));
   // A turned-off Tallaby Pay keeps its row as `disconnected` (F-100), so in-flight orders still settle.
   const connected = Boolean(row) && !(row?.provider === "tallaby_pay" && row.status === "disconnected");
   const failing = row?.status === "error";

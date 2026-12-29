@@ -2195,6 +2195,19 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-163c · P1** Five landing themes on the kit.
 - **F-163d · P1 · deps: owner** Release: upload the 147 pictures to `library-media/editions/`, add the five niches and the gallery rows, cards and share images, docs, changelog.
 
+### F-158 Cart reminder apps, on WhatsApp and by email — P1 · Owner request 2026-12-26
+
+**What:** two paid App Center apps that remind customers of an order they started and didn't finish, with a button that reopens their cart. EGP 6 per message on both, from the store wallet, no monthly fee. The seller picks when (1 to 24 hours), how many times (1 to 3) and the daily and overall limits. Design `docs/superpowers/specs/2026-12-27-cart-reminder-apps-design.md`, operations `docs/whatsapp.md` §12.
+**Status:** Deployed 2026-12-27 with migration `0221`, both Admin switches off, so sellers see "Coming soon" and nothing is sent. Not live: F-158f lists what is left. No public docs page or changelog until it is live.
+
+- **F-158a · P1** Data, rules and money: `0221`, `packages/lib/src/cart-reminders`, the two manifests, charge per message.
+- **F-158b · P1** WhatsApp: second number, marketing template, STOP for reminders only, charge on delivery.
+- **F-158c · P1** Email: `cart_reminder`, one-click unsubscribe, charge once sent.
+- **F-158d · P1** Storefront: signed cart link, honest lines at checkout, a guest's email kept on the lead.
+- **F-158e · P1** Seller settings and results; Admin switches, readiness and totals.
+- **F-158f · P1 · owner** Go live: ~~`0221`, deploy~~ (done 2026-12-27), redeploy `tallaby-worker` in Coolify, second number, template approval, Meta's rate, switches; then docs page and changelog.
+- **F-158g · P2** Later: WhatsApp outside Egypt, a coupon in the reminder.
+
 ### F-157 Kotshena theme and the "Digital products" industry — P1 · Owner request 2026-12-25
 
 **What:** a theme for stores that sell files (couples and friends games, PDFs, printables, planners, e-books), first made for the store `aw-store`, and a "Digital products" category for it in the theme library. The page is drawn like a pack of cards: a question card in the hero, and a deck the shopper turns over.
@@ -2261,6 +2274,8 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-26 | "make an application for abandoned cart reminder on WhatsApp … costed application, so … seller will pay for it. Seller will put options like limitations per day or limit overall … select to send automated message to the customer within specific interval per hour, per 2 hour, every 3 hour, every 6 hours, every 24 hours, every or after 12 hours … make it simple, and also you can decide the price of it … check to value price per message and add the margin as a profit for me" | F-158 (replaces the WhatsApp part of F-03e) | Approved 2026-12-27 ("Build the apps"); built the same day, not deployed |
+| 2026-12-26 | "another application which is by email. So we send an email to customers who abandoned his cart, same as WhatsApp but for email, and it has its own cost as well, which should be same cost as the WhatsApp application" | F-158 (replaces the paused free `abandoned_cart` email) | Approved and built with the WhatsApp app, not deployed |
 | 2026-12-24 | "analyze the current Website editor AI and find gaps to improve and to be more advanced, flexible, professional and also make the output to be responsive to all screens not only for mobile screen (for example creating new section) keep working without stop and tell me what you improved" | F-142 (AI quality; F-142h look check) | **Built** 2026-12-24 on `main`, not deployed; no migration; the AI chat is still off for sellers, so no docs page or changelog yet (§7) |
 | 2026-12-22 | "making our pricing depends on the customer location only, even the dashboard wallet … Paymob accepts EGP only … for now let's handle everything in EGP instead of dollars … Free 2 EGP per order, Basic 500 EGP, Pro 1500 EGP … Wallet in EGP, top-up in EGP, minimum top-up 200 EGP (good for 100 orders) … we setup our business payments in EGP, then handle other countries where needed, when I get a gateway that accepts international payment" (replaces the 2026-11-06 USD wallet; no `growth` plan: Free, Basic, Pro) | — (pricing back to EGP; no feature number yet) | **Built** 2026-12-22 (plan `docs/plans/egp-pricing.md`), not deployed, not applied: migration `0217` (dry run and verify scripts included) must be applied and `billing_switch_to_egp(rate)` run in one maintenance window together with the deploy, with the owner's approval; the terms clause needs the owner's approval; changelog entry the day it goes live |
 | 2026-12-13 | "For the عربون we have on cash payment method on dashboard, make it can be fixed amount not only %, find the best design to do that" | F-21e | **Built** 2026-12-13, not deployed; no migration (§7) |
@@ -2909,6 +2924,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-164b Listing pages and Google — 2026-12-26, not deployed
 - [ ] F-164c Cached store pages
 - [ ] F-164d Deploys without 502s
+- [x] F-158a Data, rules and money — 2026-12-27, deployed, switched off
+- [x] F-158b WhatsApp reminders — 2026-12-27, deployed, switched off
+- [x] F-158c Email reminders — 2026-12-27, deployed, switched off
+- [x] F-158d Cart link and checkout — 2026-12-27, deployed, switched off
+- [x] F-158e Seller settings, Admin tab — 2026-12-27, deployed, switched off
+- [ ] F-158f Go live (owner)
+- [ ] F-158g WhatsApp outside Egypt, coupon in the reminder
 - [x] F-157a Theme Kotshena — 2026-12-26, not deployed
 - [x] F-157b Industry "Digital products" — 2026-12-26, not deployed
 - [x] F-157c `aw-store` live — 2026-12-26
@@ -3473,6 +3495,17 @@ Owner decisions: EGP price = USD cost × 56 + EGP 150 (rounded up to EGP 50), se
 - **Undo:** once, within a day, and never over a newer edit. Its data sits in `agent_pending_actions.result`, so there is no migration.
 - **Research and plan:** `docs/superpowers/specs/2026-12-26-central-store-agent-design.md`.
 - **Left:** no live model run and no cost numbers yet (F-159g).
+
+### 2026-12-27 — F-158a–e Cart reminder apps on WhatsApp and by email (owner request; migration `0221`; deployed, switched off)
+
+- **Two paid apps:** `cart_reminders_whatsapp` and `cart_reminders_email`, EGP 6 per message, no monthly fee. WhatsApp is charged when it is delivered, email when it is sent. Both are off in Admin, so sellers see "Coming soon".
+- **Seller settings:** after 1, 2, 3, 6, 12 or 24 hours, 1 to 3 times per cart, a daily limit (20) and an optional overall limit, each with the most it can cost; results of the last 30 days.
+- **Sending:** every 10 minutes, 10:00 to 21:00 Cairo time, from open checkout leads. WhatsApp uses a second number (`TWILIO_WHATSAPP_REMINDER_FROM`) and goes to Egyptian numbers only.
+- **Checkout:** two lines say a reminder may be sent, and a guest's typed email is kept on the lead. It is left out of the ad audiences export.
+- **Review:** one critical finding (a corrected phone got a second reminder for the same cart) and nine smaller ones, all fixed with tests. `docs/whatsapp.md` §12 has the operations and the go-live order.
+- **Not tested:** a real WhatsApp message or email. **Failing before this work:** the marketing changelog test (F-151 has no entry), and some database tests of orders, stores, billing and Admin WhatsApp, which fail the same way on `main` with the local test database.
+- **Deployed 2026-12-27:** `0221` on production at 12:52Z, five apps by 13:00Z. The worker's image is built, but `tallaby-worker` runs the old one until someone redeploys it in Coolify: no reminder goes out before that.
+- **Left (owner, F-158f):** the worker's redeploy, the second number, the template's approval, Meta's Egypt marketing rate, the two switches; then the docs page and the changelog entry.
 
 ### 2026-12-25 — F-142y Editor AI: short replies, and photos to tap instead of instructions (owner request; no migration; not deployed)
 

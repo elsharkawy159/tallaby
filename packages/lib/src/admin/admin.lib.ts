@@ -125,6 +125,8 @@ export const ADMIN_AUDIT_ACTIONS = [
   "set_job_outbox",
   "set_ai_model",
   "submit_whatsapp_templates",
+  // Admin › WhatsApp › Cart reminders (F-158)
+  "set_cart_reminders",
   // Admin › Tallaby Souq (0195, F-118h; the action check is a pattern, no migration)
   "souq_hide_product",
   "souq_unhide_product",

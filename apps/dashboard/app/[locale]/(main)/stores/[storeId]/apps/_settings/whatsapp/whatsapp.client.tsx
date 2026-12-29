@@ -20,7 +20,7 @@ import {
   XCircle,
 } from "lucide-react";
 
-import { WHATSAPP_EVENTS, WHATSAPP_MESSAGE_STATUSES, WHATSAPP_STATUS_EVENTS, type WhatsAppEvent, type WhatsAppLocale } from "@workspace/lib/whatsapp/events";
+import { WHATSAPP_EVENTS, WHATSAPP_MESSAGE_STATUSES, WHATSAPP_STATUS_EVENTS, type WhatsAppEvent } from "@workspace/lib/whatsapp/events";
 import type {
   StoreWhatsAppMessageRow,
   StoreWhatsAppMessagesPage,
@@ -45,7 +45,7 @@ import { WHATSAPP_ORDER_STATUS_PIASTRES } from "@workspace/lib/billing";
 import { formatDateTime, formatNumber, formatPiastres } from "@/lib/i18n/format";
 import { OrderMessageSwitches } from "../order-messages/order-message-switches.client";
 import { loadWhatsAppMessages } from "./whatsapp.server";
-import { whatsAppEventPreview } from "./whatsapp-preview.lib";
+import { MessagePreview } from "./message-preview.client";
 import { storePageHref } from "@/lib/navigation/storeless-routes.lib";
 
 const STATUS_TONE: Record<string, BadgeTone> = {
@@ -98,7 +98,7 @@ export function WhatsAppApp({
         initial={overview.store}
         locked={comingSoon}
         readOnly={readOnly}
-        confirmationDetail={<EventPreview event="order_placed" storeName={storeName} />}
+        confirmationDetail={<MessagePreview event="order_placed" storeName={storeName} />}
         // Nothing to buy while Tallaby has every status message paused.
         statusesAvailable={WHATSAPP_STATUS_EVENTS.some((event) => sendable.has(event))}
         statuses={WHATSAPP_STATUS_EVENTS.map((event) => ({
@@ -110,7 +110,7 @@ export function WhatsAppApp({
             </span>
           ),
           description: t(`events.items.${event}.description`),
-          detail: <EventPreview event={event} storeName={storeName} />,
+          detail: <MessagePreview event={event} storeName={storeName} />,
         }))}
       />
 
@@ -133,36 +133,6 @@ export function WhatsAppApp({
       </section>
 
       <MessageHistory storeId={storeId} initial={initialMessages} />
-    </div>
-  );
-}
-
-/** "Preview" and, when open, the fixed Tallaby message in both languages with the store's name. */
-function EventPreview({ event, storeName }: { event: WhatsAppEvent; storeName: string }) {
-  const t = useTranslations("whatsappApp");
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="flex flex-col items-start gap-3">
-      <SellerButton size="xs" variant="mini" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Eye aria-hidden />
-        {open ? t("events.hidePreview") : t("events.preview")}
-      </SellerButton>
-      {open && (
-        <div className="grid w-full grid-cols-2 gap-3 max-[720px]:grid-cols-1">
-          {(["ar", "en"] as const satisfies readonly WhatsAppLocale[]).map((language) => (
-            <figure key={language} className="flex flex-col gap-1.5">
-              <figcaption className="text-xs font-semibold text-(--s-subtle)">{t(`events.previewLanguage.${language}`)}</figcaption>
-              <p
-                dir={language === "ar" ? "rtl" : "ltr"}
-                lang={language}
-                className="whitespace-pre-line rounded-2xl rounded-ss-sm bg-[#E7FFDB] px-3.5 py-2.5 text-[13px] leading-relaxed text-[#111B21] shadow-[0_1px_1px_rgb(0_0_0/0.08)]"
-              >
-                {whatsAppEventPreview(event, language, storeName)}
-              </p>
-            </figure>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

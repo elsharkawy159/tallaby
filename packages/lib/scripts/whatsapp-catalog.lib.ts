@@ -27,6 +27,7 @@ import {
   TEMPLATE_EXAMPLES,
   WHATSAPP_FOOTER,
   WHATSAPP_TEMPLATE_LIST,
+  WHATSAPP_CART_URL,
   WHATSAPP_TRACKING_URL,
   renderTemplatePreview,
   templateButtonLabels,
@@ -78,6 +79,9 @@ export const WHATSAPP_CATALOG_COMMAND = "pnpm --filter @workspace/lib whatsapp:c
 
 /** Twilio fee + Meta utility rate per message to an Egyptian number (docs/whatsapp.md D3). */
 const COST_TEMPLATE = "≈ $0.0086 (Twilio $0.005 + Meta utility $0.0036, Egypt)";
+/** Third-party rate for Meta marketing messages to Egypt; confirm it on Meta's own rate card (docs/whatsapp.md). */
+const COST_MARKETING = "≈ $0.0694 (Twilio $0.005 + Meta marketing $0.0644, Egypt)";
+const templateCost = (template: WhatsAppTemplate) => (template.category === "MARKETING" ? COST_MARKETING : COST_TEMPLATE);
 const COST_REPLY = "$0.005 (Twilio fee; Meta is free inside the 24 h window)";
 const COST_MANUAL = "Free (sent from the sender's own WhatsApp)";
 
@@ -133,6 +137,12 @@ export const WHATSAPP_TEMPLATE_TRIGGERS: Record<WhatsAppTemplateName, TemplateTr
       "Once ever per seller: their stores went offline because the trial ended without a top-up (hourly job, 10:00 to 21:00 Cairo, Arabic). See docs/whatsapp.md §11.",
     billing: "Tallaby pays.",
   },
+  tallaby_cart_reminder: {
+    recipient: "Shopper",
+    trigger:
+      "They reached checkout and left without ordering, in a store with the cart reminder app (1 to 3 per cart, 10:00 to 21:00 Cairo, Egyptian numbers, sent from the reminder number). See docs/whatsapp.md.",
+    billing: "The seller pays per delivered message.",
+  },
 };
 
 /** Every template uses the shared neutral sample (never a real seller's or customer's data). */
@@ -146,6 +156,7 @@ function templateButtonRows(template: WhatsAppTemplate, locale: Locale): string[
   const target = (i: number): string => {
     if (template.buttons === "confirm_cancel") return i === 0 ? "Quick reply: confirms the order" : "Quick reply: cancels the order";
     if (template.buttons === "track") return `URL: \`${WHATSAPP_TRACKING_URL}\` (signed order token)`;
+    if (template.buttons === "cart") return `URL: \`${WHATSAPP_CART_URL}\` (signed reminder token)`;
     return `URL: \`${i === 0 ? SELLER_TOP_UP_URL : SELLER_SUPPORT_URL}\``;
   };
   return ["| Button | Does |", "| ------ | ---- |", ...labels.map((label, i) => `| ${label} | ${target(i)} |`)];
@@ -162,6 +173,8 @@ const REPLY_TRIGGERS = {
   refused: "The shopper taps a button but the order can no longer change that way.",
   opted_out: "The shopper sends STOP, إيقاف, إلغاء الاشتراك or unsubscribe.",
   opted_in: "The shopper sends START, تفعيل or ابدأ after opting out.",
+  reminders_off: "The shopper sends STOP or إيقاف to the cart reminder number. Order messages go on.",
+  reminders_on: "The shopper sends START or تفعيل to the cart reminder number after stopping reminders.",
 } as const satisfies Record<WhatsAppReplyKind, string>;
 
 const REPLY_KINDS = Object.keys(REPLY_TRIGGERS) as WhatsAppReplyKind[];
@@ -645,7 +658,7 @@ export function buildWhatsAppCatalog(app: AppMessageBuilders): string {
   );
   for (const template of WHATSAPP_TEMPLATE_LIST) {
     const info = WHATSAPP_TEMPLATE_TRIGGERS[template.name as WhatsAppTemplateName];
-    push(`| [\`${template.name}\`](#${template.name}) | Automated template | ${info.recipient} | ${info.trigger} | ${COST_TEMPLATE} |`);
+    push(`| [\`${template.name}\`](#${template.name}) | Automated template | ${info.recipient} | ${info.trigger} | ${templateCost(template)} |`);
   }
   for (const kind of REPLY_KINDS) {
     push(`| [Reply: \`${kind}\`](#reply-${kind}) | Automated reply | Shopper | ${REPLY_TRIGGERS[kind]} | ${COST_REPLY} |`);
@@ -747,6 +760,7 @@ function templateButtons(template: WhatsAppTemplate, locale: Locale): WhatsAppCa
   return templateButtonLabels(template, locale).map((label, i): WhatsAppCatalogButton => {
     if (template.buttons === "confirm_cancel") return { kind: "quick_reply", label };
     if (template.buttons === "track") return { kind: "url", label, url: SAMPLE_TRACKING_URL };
+    if (template.buttons === "cart") return { kind: "url", label, url: WHATSAPP_CART_URL.replace("{{1}}", "sample-token") };
     return { kind: "url", label, url: i === 0 ? SELLER_TOP_UP_URL : SELLER_SUPPORT_URL };
   });
 }
@@ -776,7 +790,7 @@ export function buildWhatsAppCatalogData(app: AppMessageBuilders): WhatsAppCatal
       recipient: info.recipient,
       sender: TALLABY_SENDER,
       trigger: info.trigger,
-      cost: `${COST_TEMPLATE}. ${info.billing}`,
+      cost: `${templateCost(template)}. ${info.billing}`,
       source: "packages/lib/src/whatsapp/templates.lib.ts",
       variants: [variant],
     });

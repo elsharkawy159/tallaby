@@ -32,23 +32,30 @@ export type TwilioWebhookCheck =
 
 /**
  * Signature first (403 when missing or wrong), then ownership: another
- * account's `AccountSid`, or an inbound message to another number, is ignored
- * (the route answers 200/204 with no work).
+ * account's `AccountSid`, or an inbound message to a number that is neither the
+ * main nor the reminder one, is ignored (the route answers 200/204 with no work).
  */
 export function checkTwilioWebhook(input: {
   kind: TwilioWebhookKind;
   url: string;
   params: ReadonlyArray<readonly [string, string]>;
   signature: string | null | undefined;
-  config: Pick<TwilioConfig, "accountSid" | "authToken" | "from">;
+  config: Pick<TwilioConfig, "accountSid" | "authToken" | "from" | "reminderFrom">;
 }): TwilioWebhookCheck {
   const { kind, url, params, signature, config } = input;
   if (!verifyTwilioSignature(url, params, signature, config.authToken)) return { ok: false, status: 403 };
   const fields: Record<string, string> = {};
   for (const [key, value] of params) fields[key] = value;
   if (fields.AccountSid !== config.accountSid) return { ok: false, status: "ignore" };
-  if (kind === "inbound" && fields.To !== `whatsapp:${config.from}`) return { ok: false, status: "ignore" };
+  if (kind === "inbound" && fields.To !== `whatsapp:${config.from}` && !isTwilioReminderInbound(fields, config)) {
+    return { ok: false, status: "ignore" };
+  }
   return { ok: true, fields };
+}
+
+/** Whether an inbound message was sent to the cart reminder number (F-158). */
+export function isTwilioReminderInbound(fields: Record<string, string>, config: Pick<TwilioConfig, "reminderFrom">): boolean {
+  return config.reminderFrom !== null && fields.To === `whatsapp:${config.reminderFrom}`;
 }
 
 function field(fields: Record<string, string>, key: string): string | null {

@@ -11,6 +11,7 @@ import { internal as whatsAppRoutes, webhook as whatsAppWebhookRoutes } from "..
 import { twilioWhatsAppWebhook } from "../routes/twilio-whatsapp";
 import { internalApiAuth } from "../lib/middleware";
 import statusRoutes from "../routes/status";
+import cartReminderRoutes from "../routes/cart-reminders";
 
 export const app = new Hono().basePath("/api");
 app.use("/*", cors());
@@ -60,4 +61,5 @@ app.route("/webhooks/tallaby-pay", tallabyPayWebhookRoutes);
 app.route("/webhooks/whatsapp", whatsAppWebhookRoutes);
 app.route("/webhooks/twilio/whatsapp", twilioWhatsAppWebhook);
 app.route("/whatsapp", whatsAppRoutes);
+app.route("/cart-reminders", cartReminderRoutes);
 app.route("/webhooks", webhookRoutes);

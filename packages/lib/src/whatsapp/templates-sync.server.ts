@@ -288,7 +288,7 @@ async function submitTwilioTemplates(config: TwilioConfig): Promise<TemplateSubm
         });
       }
       if (!contentSid) continue;
-      const approval = await requestTwilioApproval(config, contentSid, template.name);
+      const approval = await requestTwilioApproval(config, contentSid, template.name, template.category);
       if (!approval.ok) {
         failed.push({ name: template.name, language, error: approval.error.title ?? "twilio_error" });
         continue;

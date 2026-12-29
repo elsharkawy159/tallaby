@@ -51,6 +51,10 @@ export const PLATFORM_SWITCHES = [
   // Freelancers in the seller menu (F-189): off until talent.tallaby.com has approved services. The page itself opens by
   // address either way. A missing row reads as off, so it needs no migration.
   "talent_open",
+  // The two paid cart reminder apps (F-158): "Coming soon" in the App Center, no install and no message until the owner
+  // turns one on in Admin › WhatsApp › Cart reminders. Need 0221. A missing row reads as off, so they need no migration.
+  "cart_reminders_whatsapp",
+  "cart_reminders_email",
 ] as const;
 
 export type PlatformSwitchKey = (typeof PLATFORM_SWITCHES)[number];

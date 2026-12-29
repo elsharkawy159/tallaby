@@ -70,6 +70,8 @@ export const EMAIL_RULES = {
   // Campaigns a seller sends, and their test sends
   store_campaign: "manual",
   store_campaign_test: "manual",
+  // The paid cart reminder app (F-158): only stores that added it, each email charged by its own code
+  cart_reminder: "manual",
   // Other sellers' mail
   seller_new_order: "paused",
   seller_order_cancelled: "paused",

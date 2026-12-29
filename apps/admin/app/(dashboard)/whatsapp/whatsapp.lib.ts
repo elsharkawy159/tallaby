@@ -1,4 +1,6 @@
 /** Display helpers of Admin › WhatsApp (F-109). Pure, used by the page and the client parts. */
+import type { CartReminderChannel } from "@workspace/lib/cart-reminders";
+import type { CartReminderSwitchError } from "@workspace/lib/cart-reminders/admin";
 import { META_RATE_MAX_MICROS, WHATSAPP_PROVIDERS, type WhatsAppAdminSettings, type WhatsAppProvider } from "@workspace/lib/whatsapp/admin";
 
 export const WHATSAPP_TABS = [
@@ -8,6 +10,7 @@ export const WHATSAPP_TABS = [
   { key: "usage", label: "Usage" },
   { key: "sellers", label: "Messages to sellers" },
   { key: "failed", label: "Failed messages" },
+  { key: "reminders", label: "Cart reminders" },
 ] as const;
 
 export type WhatsAppTab = (typeof WHATSAPP_TABS)[number]["key"];
@@ -24,6 +27,7 @@ export const EVENT_LABELS: Record<string, string> = {
   order_delivered: "Order delivered",
   order_cancelled: "Order cancelled",
   seller_store_offline: "Store offline (to seller)",
+  cart_reminder: "Cart reminder",
   reply: "Reply",
 };
 
@@ -39,6 +43,18 @@ export const BACKEND_ERROR_MESSAGES: Record<"not_configured" | "not_ready" | "fa
   not_ready: "The backend isn't ready for WhatsApp yet (its endpoint is missing). Deploy the backend first.",
   failed: "The backend returned an error. Check its logs.",
   timeout: "The backend took too long to answer. Try again.",
+};
+
+/** The two cart reminder apps (F-158). */
+export const REMINDER_LABELS: Record<CartReminderChannel, string> = { whatsapp: "Cart reminders on WhatsApp", email: "Cart reminders by email" };
+
+export const REMINDER_ERROR_MESSAGES: Record<CartReminderSwitchError, string> = {
+  not_admin: "You don't have permission to do this.",
+  not_ready: "Database migration 0221 not applied.",
+  whatsapp_off: "Turn WhatsApp on first, with Twilio as the provider.",
+  backend: "The backend didn't say whether the reminder number is set. Try again.",
+  no_reminder_number: "Set TWILIO_WHATSAPP_REMINDER_FROM on the backend first: reminders need their own number.",
+  template_not_approved: "The tallaby_cart_reminder template isn't approved yet. Submit and sync it in Templates.",
 };
 
 export const PROVIDER_LABELS: Record<WhatsAppProvider, string> = { meta: "Meta (Cloud API)", twilio: "Twilio" };

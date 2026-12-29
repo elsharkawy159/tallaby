@@ -9,7 +9,7 @@
 import type { TwilioConfig } from "./config.server";
 import { GRAPH_TIMEOUT_MS, networkStage, type GraphError, type GraphResult } from "./graph.server";
 import { maskPhone } from "./phone.lib";
-import type { TwilioContentDefinition } from "./templates.lib";
+import type { TwilioContentDefinition, WhatsAppTemplate } from "./templates.lib";
 
 export const TWILIO_API_BASE = "https://api.twilio.com/2010-04-01";
 export const TWILIO_CONTENT_BASE = "https://content.twilio.com/v1";
@@ -145,11 +145,12 @@ function assertContentSid(contentSid: string): GraphError | null {
     : { network: null, httpStatus: null, code: null, title: "invalid_content_sid", detail: null };
 }
 
-/** `POST /v1/Content/{sid}/ApprovalRequests/whatsapp`: submit the content to WhatsApp as UTILITY. */
+/** `POST /v1/Content/{sid}/ApprovalRequests/whatsapp`: submit the content to WhatsApp in its category. */
 export async function requestTwilioApproval(
   config: TwilioConfig,
   contentSid: string,
-  name: string
+  name: string,
+  category: WhatsAppTemplate["category"]
 ): Promise<GraphResult<{ status: string | null }>> {
   const invalid = assertContentSid(contentSid);
   if (invalid) return { ok: false, error: invalid };
@@ -157,7 +158,7 @@ export async function requestTwilioApproval(
     config,
     "POST",
     `${TWILIO_CONTENT_BASE}/Content/${contentSid}/ApprovalRequests/whatsapp`,
-    { json: { name, category: "UTILITY" } }
+    { json: { name, category } }
   );
   if (!result.ok) return result;
   return { ok: true, data: { status: cap(result.data?.status, 30)?.toLowerCase() ?? null } };
@@ -187,8 +188,8 @@ export async function getTwilioApproval(
   };
 }
 
-/** The status (e.g. `ONLINE`) of the configured WhatsApp sender, or null on any problem. Never throws. */
-export async function getTwilioSenderStatus(config: TwilioConfig): Promise<string | null> {
+/** The status (e.g. `ONLINE`) of a WhatsApp sender, the main number unless told otherwise; null on any problem. Never throws. */
+export async function getTwilioSenderStatus(config: TwilioConfig, number: string = config.from): Promise<string | null> {
   try {
     const result = await twilioRequest<{ senders?: { sender_id?: unknown; status?: unknown }[] }>(
       config,
@@ -196,7 +197,7 @@ export async function getTwilioSenderStatus(config: TwilioConfig): Promise<strin
       `${TWILIO_MESSAGING_BASE}/Channels/Senders?Channel=whatsapp&PageSize=50`
     );
     if (!result.ok) return null;
-    const wanted = `whatsapp:${config.from}`;
+    const wanted = `whatsapp:${number}`;
     const sender = (result.data?.senders ?? []).find((s) => s?.sender_id === wanted);
     return cap(sender?.status, 50);
   } catch {

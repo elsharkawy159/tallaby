@@ -26,13 +26,18 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const rowsOf = (result: unknown) => [...(result as Iterable<Record<string, unknown>>)];
 const str = (value: unknown) => (value == null ? null : String(value));
 
-/** Missed-order leads (F-03) still open (no order), newest first. */
+/**
+ * Missed-order leads (F-03) still open (no order), newest first. The email is
+ * the shopper's account email only: checkout says a typed one is for the order
+ * and a reminder (F-158), so it never reaches an ad platform.
+ */
 async function loadLeadContacts(sellerId: string, storeId: string, q: Queryable): Promise<AudienceContact[]> {
   const rows = rowsOf(
     await q.execute(sql`
-      SELECT l.full_name, l.phone, l.email, l.city
+      SELECT l.full_name, l.phone, u.email, l.city
         FROM store_checkout_leads l
         JOIN stores st ON st.id = l.store_id AND st.seller_id = ${sellerId} AND st.deleted_at IS NULL
+        LEFT JOIN users u ON u.id = l.user_id AND u.is_guest = false AND lower(u.email) = lower(l.email)
        WHERE l.store_id = ${storeId} AND l.order_id IS NULL
        ORDER BY l.updated_at DESC
        LIMIT ${AUDIENCE_MAX_ROWS}

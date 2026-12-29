@@ -273,7 +273,9 @@ export type WhatsAppReplyKind =
   | "deposit_due"
   | "refused"
   | "opted_out"
-  | "opted_in";
+  | "opted_in"
+  | "reminders_off"
+  | "reminders_on";
 
 function oneLine(value: string | null | undefined, max: number): string {
   const clean = (value ?? "").replace(/\s+/g, " ").trim();
@@ -306,6 +308,10 @@ export function whatsAppReplyText(
         return "تم إيقاف رسائل طلبي على هذا الرقم. لن نرسل لك رسائل الطلبات بعد الآن. لتفعيلها مرة أخرى أرسل: تفعيل";
       case "opted_in":
         return "تم تفعيل رسائل الطلبات على هذا الرقم. لإيقافها أرسل: إيقاف";
+      case "reminders_off":
+        return "تم إيقاف رسائل التذكير على هذا الرقم. ستصلك رسائل طلباتك كالمعتاد. لتفعيل التذكير مرة أخرى أرسل: تفعيل";
+      case "reminders_on":
+        return "تم تفعيل رسائل التذكير على هذا الرقم. لإيقافها أرسل: إيقاف";
     }
   }
   switch (kind) {
@@ -325,5 +331,9 @@ export function whatsAppReplyText(
       return "You won't get Tallaby order messages on this number anymore. To turn them back on, reply START.";
     case "opted_in":
       return "Order messages are on again for this number. To stop them, reply STOP.";
+    case "reminders_off":
+      return "You won't get cart reminders on this number anymore. You will still get messages about your orders. To turn reminders back on, reply START.";
+    case "reminders_on":
+      return "Cart reminders are on again for this number. To stop them, reply STOP.";
   }
 }

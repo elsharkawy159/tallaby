@@ -5,6 +5,7 @@ import {
   desc,
   eq,
   gte,
+  ne,
   orders,
   sql,
   storeWhatsappSettings,
@@ -17,6 +18,7 @@ import type { SQL } from "drizzle-orm";
 import { isStatusPackOn, turnOffStatusPack, WHATSAPP_APP, type OrderMessageSettings } from "../order-messages/order-messages.server";
 import { assertStoreOwnedBy } from "../stores/store-scope.server";
 import {
+  CART_REMINDER_EVENT,
   WHATSAPP_EVENTS,
   WHATSAPP_MESSAGE_STATUSES,
   isWhatsAppEvent,
@@ -45,6 +47,8 @@ export { WHATSAPP_APP };
 
 export const WHATSAPP_MESSAGES_PAGE_SIZE = 50;
 const STATS_DAYS = 30;
+/** Cart reminders (F-158) are another app, with its own price and results. */
+const notCartReminder = ne(whatsappMessages.event, CART_REMINDER_EVENT);
 
 export type WhatsAppGlobalSettings = {
   enabled: boolean;
@@ -188,6 +192,7 @@ export async function getStoreWhatsAppOverview(sellerId: string, storeId: string
         and(
           eq(whatsappMessages.sellerId, sellerId),
           eq(whatsappMessages.storeId, storeId),
+          notCartReminder,
           gte(whatsappMessages.createdAt, since),
         ),
       )
@@ -236,7 +241,7 @@ export async function listStoreWhatsAppMessages(
   query: StoreWhatsAppMessagesQuery = {},
 ): Promise<StoreWhatsAppMessagesPage> {
   await assertStoreOwnedBy(sellerId, storeId);
-  const filters: SQL[] = [eq(whatsappMessages.sellerId, sellerId), eq(whatsappMessages.storeId, storeId)];
+  const filters: SQL[] = [eq(whatsappMessages.sellerId, sellerId), eq(whatsappMessages.storeId, storeId), notCartReminder];
   const status = query.status && (WHATSAPP_MESSAGE_STATUSES as readonly string[]).includes(query.status) ? query.status : null;
   const event = query.event && isWhatsAppEvent(query.event) ? query.event : null;
   if (status) filters.push(eq(whatsappMessages.status, status));

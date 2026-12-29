@@ -1,5 +1,6 @@
 // Read-only, for the Server Component page; deliberately not "use server".
 import { logServerError } from "@workspace/db/log";
+import { getCartRemindersAdmin } from "@workspace/lib/cart-reminders/admin";
 import {
   getWhatsAppAdminSettings,
   getWhatsAppConnection,
@@ -55,6 +56,8 @@ export const loadWhatsAppTemplates = () => load("templates", (id) => listWhatsAp
 
 export const loadWhatsAppUsage = (days: unknown, provider?: unknown) =>
   load("usage", (id) => getWhatsAppUsage(id, { days, provider }));
+
+export const loadCartReminders = () => load("cart reminders", (id) => getCartRemindersAdmin(id));
 
 export const loadFailedWhatsAppMessages = (page: unknown, code: unknown) =>
   load("failed messages", (id) => listFailedWhatsAppMessages(id, { page, code }));

@@ -2,10 +2,11 @@
  * Tallaby's WhatsApp message templates (ROADMAP.md F-109, docs/whatsapp.md
  * D2 and §2). Pure, safe on the client (the dashboard renders previews).
  *
- * The templates are Tallaby's, in code: utility category, Arabic and English,
- * NAMED body parameters, footer `Tallaby · طلبي`. Sellers choose events, never
- * text. Every message names the store as the seller and Tallaby (طلبي) as the
- * platform. No promotional text, so the templates stay utility.
+ * The templates are Tallaby's, in code: Arabic and English, NAMED body
+ * parameters, footer `Tallaby · طلبي`. Sellers choose events, never text. Every
+ * message names the store as the seller and Tallaby (طلبي) as the platform. No
+ * promotional text, so the templates stay utility. The one marketing template is
+ * the cart reminder (F-158): Meta puts abandoned carts in that category.
  *
  * An approved template's text can't be changed freely: when the copy changes,
  * add a new template with a `_v2` name instead of editing one in place.
@@ -29,6 +30,9 @@ export const WHATSAPP_FOOTER = "Tallaby · طلبي";
 /** Where a tracking button points; `{{1}}` is the signed order token (docs/whatsapp.md §4). */
 export const WHATSAPP_TRACKING_URL = "https://tallaby.com/wa/t/{{1}}";
 const TRACKING_URL_BASE = "https://tallaby.com/wa/t/";
+/** Where a cart reminder's button points; `{{1}}` is the signed reminder token (cart-reminders/cart-link.server.ts). */
+export const WHATSAPP_CART_URL = "https://tallaby.com/wa/c/{{1}}";
+const CART_URL_BASE = "https://tallaby.com/wa/c/";
 
 /**
  * The two static URL buttons of the store-offline seller message (F-138). Fixed
@@ -70,8 +74,14 @@ export const PARAM_MAX_LENGTH: Readonly<Record<TemplateParam, number>> = {
   address: 200,
 };
 
-/** `topup_support`: two static URL buttons, top up the wallet and contact support (F-138). */
-export type TemplateButtons = "none" | "confirm_cancel" | "track" | "topup_support";
+/**
+ * `track` and `cart`: one URL button with a signed token. `topup_support`: two
+ * static URL buttons, top up the wallet and contact support (F-138).
+ */
+export type TemplateButtons = "none" | "confirm_cancel" | "track" | "cart" | "topup_support";
+
+/** The URL a token button's token is added to; undefined for the other kinds. */
+const TOKEN_URL_BASES: Partial<Record<TemplateButtons, string>> = { track: TRACKING_URL_BASE, cart: CART_URL_BASE };
 
 export interface TemplateCopy {
   body: string;
@@ -85,7 +95,7 @@ export interface TemplateCopy {
 
 export interface WhatsAppTemplate {
   name: string;
-  category: "UTILITY";
+  category: "UTILITY" | "MARKETING";
   /** The named body parameters, in the order they appear in the body. */
   params: readonly TemplateParam[];
   buttons: TemplateButtons;
@@ -316,6 +326,33 @@ export const WHATSAPP_TEMPLATES = {
       },
     },
   },
+  // Paid cart reminder (F-158), from the reminder number: STOP there stops reminders only.
+  tallaby_cart_reminder: {
+    name: "tallaby_cart_reminder",
+    category: "MARKETING",
+    params: ["customer_name", "store_name", "items"],
+    buttons: "cart",
+    copy: {
+      ar: {
+        body:
+          "مرحبًا {{customer_name}} 👋\n\n" +
+          "لم يكتمل طلبك من متجر *{{store_name}}* على طلبي. هذه المنتجات التي اخترتها:\n" +
+          "{{items}}\n\n" +
+          "يمكنك إكمال طلبك من الزر بالأسفل.\n" +
+          "لإيقاف رسائل التذكير، أرسل: إيقاف",
+        urlButton: "إكمال الطلب",
+      },
+      en: {
+        body:
+          "Hi {{customer_name}} 👋\n\n" +
+          "Your order from *{{store_name}}* on Tallaby isn't finished yet. You chose:\n" +
+          "{{items}}\n\n" +
+          "You can finish it with the button below.\n" +
+          "To stop these reminders, send: STOP",
+        urlButton: "Finish order",
+      },
+    },
+  },
 } as const satisfies Record<string, WhatsAppTemplate>;
 
 export type WhatsAppTemplateName = keyof typeof WHATSAPP_TEMPLATES;
@@ -371,7 +408,7 @@ function fillBody(body: string, params: TemplateParams, only: readonly TemplateP
 export function templateButtonLabels(template: WhatsAppTemplate, locale: WhatsAppLocale): string[] {
   const copy = template.copy[locale];
   if (template.buttons === "confirm_cancel") return [...(copy.quickReplies ?? [])];
-  if (template.buttons === "track") return copy.urlButton ? [copy.urlButton] : [];
+  if (TOKEN_URL_BASES[template.buttons]) return copy.urlButton ? [copy.urlButton] : [];
   if (template.buttons === "topup_support") return [...(copy.urlButtons ?? [])];
   return [];
 }
@@ -390,8 +427,8 @@ export interface SendComponentsInput {
   params: TemplateParams;
   /** Signed quick-reply payloads (payload.lib.ts), required for confirm_cancel. */
   quickReplyPayloads?: { confirm: string; cancel: string };
-  /** The signed order token for the tracking URL's `{{1}}`, required for track. */
-  trackingToken?: string;
+  /** The signed token for the URL button's `{{1}}`: the order (track) or the reminder (cart). Required for both. */
+  linkToken?: string;
 }
 
 export type GraphTemplateComponent =
@@ -425,9 +462,9 @@ export function buildTemplateSendComponents(input: SendComponentsInput): GraphTe
       { type: "button", sub_type: "quick_reply", index: "0", parameters: [{ type: "payload", payload: payloads.confirm }] },
       { type: "button", sub_type: "quick_reply", index: "1", parameters: [{ type: "payload", payload: payloads.cancel }] }
     );
-  } else if (template.buttons === "track") {
-    const token = input.trackingToken;
-    if (!token || !TOKEN_RE.test(token)) throw new Error(`whatsapp: ${template.name} needs a URL-safe tracking token`);
+  } else if (TOKEN_URL_BASES[template.buttons]) {
+    const token = input.linkToken;
+    if (!token || !TOKEN_RE.test(token)) throw new Error(`whatsapp: ${template.name} needs a URL-safe link token`);
     components.push({ type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: token }] });
   }
   // topup_support: static URLs, nothing to send for the buttons.
@@ -470,7 +507,7 @@ export const TEMPLATE_EXAMPLES: Readonly<Record<WhatsAppLocale, Record<TemplateP
 export interface MetaTemplateDefinition {
   name: string;
   language: WhatsAppLocale;
-  category: "UTILITY";
+  category: WhatsAppTemplate["category"];
   parameter_format: "NAMED";
   components: Array<
     | { type: "BODY"; text: string; example: { body_text_named_params: { param_name: TemplateParam; example: string }[] } }
@@ -487,6 +524,7 @@ export interface MetaTemplateDefinition {
 export function toMetaTemplateDefinition(template: WhatsAppTemplate, language: WhatsAppLocale): MetaTemplateDefinition {
   const copy = template.copy[language];
   const examples = TEMPLATE_EXAMPLES[language];
+  const tokenUrlBase = TOKEN_URL_BASES[template.buttons];
   const components: MetaTemplateDefinition["components"] = [
     {
       type: "BODY",
@@ -497,10 +535,10 @@ export function toMetaTemplateDefinition(template: WhatsAppTemplate, language: W
   ];
   if (template.buttons === "confirm_cancel" && copy.quickReplies) {
     components.push({ type: "BUTTONS", buttons: copy.quickReplies.map((text) => ({ type: "QUICK_REPLY" as const, text })) });
-  } else if (template.buttons === "track" && copy.urlButton) {
+  } else if (tokenUrlBase && copy.urlButton) {
     components.push({
       type: "BUTTONS",
-      buttons: [{ type: "URL", text: copy.urlButton, url: WHATSAPP_TRACKING_URL, example: [`${TRACKING_URL_BASE}sample-token`] }],
+      buttons: [{ type: "URL", text: copy.urlButton, url: `${tokenUrlBase}{{1}}`, example: [`${tokenUrlBase}sample-token`] }],
     });
   } else if (template.buttons === "topup_support" && copy.urlButtons) {
     components.push({
@@ -521,7 +559,7 @@ export const TWILIO_LIMITS = { body: 1024, quickReplyTitle: 20, actionId: 200, u
 
 /**
  * Twilio variables are numbered: body params `"1"…"k"` in `template.params`
- * order, then the button variable (`confirm`/`cancel`, or the tracking `token`).
+ * order, then the button variable (`confirm`/`cancel`, or the link `token`).
  */
 export type TwilioVariableKeys = {
   params: Partial<Record<TemplateParam, string>>;
@@ -537,7 +575,7 @@ export function twilioVariableKeys(template: WhatsAppTemplate): TwilioVariableKe
   });
   const k = template.params.length;
   if (template.buttons === "confirm_cancel") return { params, confirm: String(k + 1), cancel: String(k + 2) };
-  if (template.buttons === "track") return { params, token: String(k + 1) };
+  if (TOKEN_URL_BASES[template.buttons]) return { params, token: String(k + 1) };
   return { params };
 }
 
@@ -561,9 +599,9 @@ export function buildTwilioContentVariables(input: SendComponentsInput): Record<
     if (!payloads?.confirm || !payloads.cancel) throw new Error(`whatsapp: ${template.name} needs quick-reply payloads`);
     vars[keys.confirm as string] = payloads.confirm;
     vars[keys.cancel as string] = payloads.cancel;
-  } else if (template.buttons === "track") {
-    const token = input.trackingToken;
-    if (!token || !TOKEN_RE.test(token)) throw new Error(`whatsapp: ${template.name} needs a URL-safe tracking token`);
+  } else if (TOKEN_URL_BASES[template.buttons]) {
+    const token = input.linkToken;
+    if (!token || !TOKEN_RE.test(token)) throw new Error(`whatsapp: ${template.name} needs a URL-safe link token`);
     vars[keys.token as string] = token;
   }
   return vars;
@@ -587,6 +625,7 @@ export function toTwilioContentDefinition(template: WhatsAppTemplate, language: 
   const copy = template.copy[language];
   const examples = TEMPLATE_EXAMPLES[language];
   const keys = twilioVariableKeys(template);
+  const tokenUrlBase = TOKEN_URL_BASES[template.buttons];
   const body = toTwilioBody(template, language);
   const variables: Record<string, string> = {};
   for (const name of template.params) variables[keys.params[name] as string] = examples[name];
@@ -601,11 +640,11 @@ export function toTwilioContentDefinition(template: WhatsAppTemplate, language: 
         { title: copy.quickReplies[1], id: `{{${keys.cancel}}}` },
       ],
     };
-  } else if (template.buttons === "track" && copy.urlButton && keys.token) {
+  } else if (tokenUrlBase && copy.urlButton && keys.token) {
     variables[keys.token] = "sample-token";
     types["twilio/call-to-action"] = {
       body,
-      actions: [{ type: "URL", title: copy.urlButton, url: `${TRACKING_URL_BASE}{{${keys.token}}}` }],
+      actions: [{ type: "URL", title: copy.urlButton, url: `${tokenUrlBase}{{${keys.token}}}` }],
     };
   } else if (template.buttons === "topup_support" && copy.urlButtons) {
     types["twilio/call-to-action"] = {

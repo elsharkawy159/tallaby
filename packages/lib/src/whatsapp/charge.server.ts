@@ -8,11 +8,13 @@
  *   number without WhatsApp costs the seller nothing. The wallet claim
  *   (`<store>:whatsapp:order:<order>`) makes it once per order, however many
  *   messages or repeated webhooks there are.
+ * - A cart reminder (F-158) is charged on its own delivery, per message.
  */
 import { and, db, eq, isNull, storeAppInstalls, whatsappMessages } from "@workspace/db";
 import { canPayStoreAppForOrder, chargeStoreAppsForOrder } from "../billing/app-billing.server";
+import { chargeDeliveredCartReminder } from "../cart-reminders/cart-reminders-send.server";
 import { WHATSAPP_APP } from "../order-messages/order-messages.lib";
-import { isWhatsAppStatusEvent } from "./events.lib";
+import { CART_REMINDER_EVENT, isWhatsAppStatusEvent } from "./events.lib";
 
 /** False when the seller's wallet can't pay: the pack then goes into its 3-day grace and the seller gets the bell. */
 export async function canPayWhatsAppStatus(order: { sellerId: string; storeId: string; orderId: string }): Promise<boolean> {
@@ -28,10 +30,13 @@ export async function chargeDeliveredWhatsAppStatus(messageId: string): Promise<
         sellerId: whatsappMessages.sellerId,
         storeId: whatsappMessages.storeId,
         orderId: whatsappMessages.orderId,
+        dedupeKey: whatsappMessages.dedupeKey,
+        createdAt: whatsappMessages.createdAt,
       })
       .from(whatsappMessages)
       .where(eq(whatsappMessages.id, messageId))
       .limit(1);
+    if (message?.event === CART_REMINDER_EVENT) return await chargeDeliveredCartReminder({ id: messageId, ...message });
     if (!message || !isWhatsAppStatusEvent(message.event)) return;
     const { sellerId, storeId, orderId } = message;
     if (!sellerId || !storeId || !orderId) return;

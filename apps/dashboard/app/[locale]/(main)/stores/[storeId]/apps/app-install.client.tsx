@@ -117,7 +117,7 @@ export function AppInstallDialog({
           ? target.installed
             ? target.pricing.model === "monthly"
               ? t("appInstall.removeBody")
-              : t("appInstall.removeBodyNow")
+              : t(target.pricing.model === "usage" ? "appInstall.removeBodyUsage" : "appInstall.removeBodyNow")
             : target.freeWithPro
               ? t("appInstall.freeWithProBody", { price: priceLabel(target.pricing) })
               : paid

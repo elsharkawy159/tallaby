@@ -86,6 +86,7 @@ export const AUDIT_ACTION_LABELS: Record<AdminAuditAction, string> = {
   set_job_outbox: "After-order work turned on or off",
   set_ai_model: "AI that answers sellers changed",
   submit_whatsapp_templates: "WhatsApp templates sent to Meta",
+  set_cart_reminders: "Cart reminders turned on or off",
   souq_hide_product: "Product hidden from Tallaby Souq",
   souq_unhide_product: "Product shown on Tallaby Souq again",
   souq_hide_store: "Store hidden from Tallaby Souq",

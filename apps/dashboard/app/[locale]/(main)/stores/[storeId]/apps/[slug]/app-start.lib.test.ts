@@ -10,6 +10,7 @@ describe("appStartKind", () => {
     expect(appStartKind({ installMode: "builtin", settingsRoute: "price_rounding", pricing: free }, on)).toBe("builtin");
     expect(appStartKind({ installMode: "toggle", settingsRoute: null, pricing: free }, on)).toBe("install");
     expect(appStartKind({ installMode: "toggle", settingsRoute: null, pricing: { model: "monthly", usdCents: 100, piastres: 5000 } }, on)).toBe("installPaid");
+    expect(appStartKind({ installMode: "toggle", settingsRoute: "cart_reminders", pricing: { model: "usage", usdCents: 12, piastres: 600, unit: "message" } }, on)).toBe("installUsage");
     expect(appStartKind({ installMode: "toggle", settingsRoute: "whatsapp", pricing: free, orderStatusPiastres: 400 }, { ...on, installed: true })).toBe("builtin");
     expect(appStartKind({ installMode: "toggle", settingsRoute: "whatsapp", pricing: free, orderStatusPiastres: 400 }, { ...on, installed: false })).toBe("install");
     expect(appStartKind({ installMode: "connect", settingsRoute: "identifier", pricing: free }, on)).toBe("connect");

@@ -183,6 +183,7 @@ The ecommerce app needs nothing new (the tracking route uses the existing order-
 | `TWILIO_AUTH_TOKEN` | 32+ chars (webhook signature, and send auth when no API key) |
 | `TWILIO_API_KEY_SID` and `TWILIO_API_KEY_SECRET` | Optional pair (`SK` + 32 hex, 32+ chars); both or neither |
 | `TWILIO_WHATSAPP_FROM` | Our sender in E.164, `+` and 8 to 15 digits |
+| `TWILIO_WHATSAPP_REMINDER_FROM` | Optional, same shape: the second sender, for cart reminders only (§12). Never the same number as the one above |
 | `TWILIO_MESSAGING_SERVICE_SID` | Optional, `MG` + 32 hex |
 | `TWILIO_WEBHOOK_BASE_URL` | Public `https://` origin of the backend (optional path, no query), trailing `/` stripped |
 
@@ -199,7 +200,7 @@ The ecommerce app needs nothing new (the tracking route uses the existing order-
 ## 9. Later (not built)
 
 - Per-store numbers (Tech Provider + Embedded Signup + App Review).
-- A pack price per country (F-127b). WhatsApp marketing broadcasts (F-16c) and abandoned-cart WhatsApp (F-03e), both marketing category with separate opt-in. OTP (F-02f) on authentication templates.
+- A pack price per country (F-127b). WhatsApp marketing broadcasts (F-16c), marketing category with separate opt-in. OTP (F-02f) on authentication templates.
 
 ## 10. Code
 
@@ -241,3 +242,30 @@ Messages to **sellers**, not shoppers. One so far: `seller_store_offline` (owner
 - **Template** `tallaby_seller_store_offline` (utility, Arabic for every seller, English defined too): one parameter `store_name` (the primary, else oldest, published store with an active product, max 60). Two static URL buttons, no variables: **اشحن المحفظة** → `https://dashboard.tallaby.com/wallet?topup=1&notice=store-offline` and **تواصل مع الدعم** → `https://tallaby.com/wa/support` (our own redirect, `apps/marketing/app/wa/support/route.ts`, to `https://wa.me/@tallaby`: a button URL is fixed at approval and Meta may refuse wa.me links). Twilio: `twilio/call-to-action` with two `URL` actions; Meta: a `BUTTONS` component with two URL buttons. The payload stores only `{ params: { store_name } }`.
 - **Rows:** `seller_id` set, `store_id` and `order_id` NULL, `price_usd_cents` 0 (Tallaby pays). No seller's store history or stats shows them (they filter `store_id`); Admin's usage, failed list and retry show them (event label "Store offline (to seller)"), and a retried row passes the send gates again. Admin › WhatsApp › Messages to sellers lists them all, with who got each one, its status and when it was sent, delivered and read (F-138d).
 
+## 12. Cart reminders (F-158)
+
+Two paid App Center apps: `cart_reminders_whatsapp` and `cart_reminders_email`. Design and rules:
+[`2026-12-27-cart-reminder-apps-design.md`](superpowers/specs/2026-12-27-cart-reminder-apps-design.md). Code: `packages/lib/src/cart-reminders/`.
+
+- **Source:** open checkout leads (`store_checkout_leads`). An order closes its lead by trigger, so nothing goes out after an order.
+- **Run:** `/api/cron/cart-reminders` (storefront app, every 10 minutes from `schedules.ts`) calls `POST /api/cart-reminders/run` on the backend.
+  It picks the carts that are due, writes a `store_cart_reminder_sends` row, and queues a `whatsapp_messages` row (event `cart_reminder`) or sends the email.
+  The limits are exact: one store's sends wait for each other on its install row.
+- **Dropped before it leaves:** the dispatcher asks everything again and marks the message `skipped`: `cart_closed` (ordered, or the shopper corrected their phone), `opted_out`, `outside_hours`, `insufficient_balance`, `too_late` (it waited 24 hours), `store_offline`, `app_removed`, `switched_off`. The cart gets its turn back, and the run plans it again once the reason is gone.
+- **Price:** EGP 6 per message (`CART_REMINDER_PRICE_PIASTRES`), charged through `postStoreWalletEntry`: WhatsApp on the first `delivered` or `read`, email after Resend accepted it. One claim per message, so a second callback charges nothing.
+- **Cost:** marketing category. `whatsapp_settings.meta_rate_micros.marketing` estimates it, like utility (§1a). **Check the Egypt marketing rate on Meta's own rate card before turning it on:** the $0.0644 used for the price came from another company's page.
+- **Second number:** `TWILIO_WHATSAPP_REMINDER_FROM`. Marketing messages get blocked and reported more, and that lowers the rating of the number that sends them, so order confirmations keep their own. Both numbers must be in the same WhatsApp Business Account, because the approved template belongs to that account. Without the second number no reminder is queued.
+- **STOP** sent to the reminder number stops only reminders (`whatsapp_contacts.marketing_opted_out_at`). STOP sent to the main number stops everything.
+- **Template:** `tallaby_cart_reminder`, category MARKETING, Arabic and English. Its button opens `https://tallaby.com/wa/c/<token>`, a signed reminder id valid 7 days, which goes to the store's cart and fills it only if it is empty. It never signs anyone in.
+- **Admin:** WhatsApp › Cart reminders has a switch for each app (`platform_switches`, off by default), what WhatsApp still needs, and 30-day totals. WhatsApp can't be turned on until its number and template are ready.
+
+**Go live, in this order:**
+
+1. Done 2026-12-27: `0221` on production and the deploy of the five apps. **Left:** redeploy `tallaby-worker` in Coolify. Its schedule starts the reminders, so none goes out before that.
+2. Email: turn it on in Admin › WhatsApp › Cart reminders.
+3. WhatsApp: register a second sender in Twilio, in the same WhatsApp Business Account, with the same inbound webhook as the first ([`whatsapp-twilio-setup.md`](whatsapp-twilio-setup.md)). Set `TWILIO_WHATSAPP_REMINDER_FROM` on the backend **and** the worker.
+4. Submit `tallaby_cart_reminder` in Admin › WhatsApp › Templates, wait for Meta's approval, then sync.
+5. Save the marketing rate in Admin › WhatsApp › Settings, then turn the WhatsApp app on.
+6. The same day: public docs page and its two rows in `docs-links.ts` (rule 22), changelog entry (rule 24), ROADMAP.md §2.1.
+
+**Undo:** turn the switches off. Waiting messages are dropped before they leave.

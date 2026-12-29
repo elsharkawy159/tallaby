@@ -54,6 +54,7 @@ Set these on the backend app only (names and shapes; values stay in the host's s
 - `TWILIO_AUTH_TOKEN` (32+ chars)
 - `TWILIO_API_KEY_SID` and `TWILIO_API_KEY_SECRET` (optional; both or neither)
 - `TWILIO_WHATSAPP_FROM` (the sender in E.164, e.g. `+20…`)
+- `TWILIO_WHATSAPP_REMINDER_FROM` (optional: the second sender, for cart reminders; [`whatsapp.md`](whatsapp.md) §12)
 - `TWILIO_MESSAGING_SERVICE_SID` (optional, `MG` + 32 hex)
 - `TWILIO_WEBHOOK_BASE_URL` (`https://api.tallaby.com`, no trailing slash)
 - `WHATSAPP_PAYLOAD_SECRET` (32+ chars; already set if Meta was ever configured)

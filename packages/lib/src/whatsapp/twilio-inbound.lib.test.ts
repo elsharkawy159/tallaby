@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   checkTwilioWebhook,
+  isTwilioReminderInbound,
   parseTwilioForm,
   parseTwilioInbound,
   parseTwilioStatus,
@@ -8,7 +9,7 @@ import {
 } from "./twilio-inbound.lib";
 import { twilioSignature } from "./signature.lib";
 
-const config = { accountSid: "AC" + "1".repeat(32), authToken: "t".repeat(32), from: "+15551234567" };
+const config = { accountSid: "AC" + "1".repeat(32), authToken: "t".repeat(32), from: "+15551234567", reminderFrom: "+15557654321" };
 const URL = "https://backend.example.com/api/webhooks/twilio/whatsapp";
 const sid = "SM" + "c".repeat(32);
 
@@ -34,6 +35,13 @@ describe("checkTwilioWebhook", () => {
   });
   it("ignores another account", () => {
     expect(signed("inbound", { ...base, AccountSid: "AC" + "2".repeat(32) })).toEqual({ ok: false, status: "ignore" });
+  });
+  it("accepts one written to the reminder number, and tells them apart", () => {
+    const reminder = { ...base, To: `whatsapp:${config.reminderFrom}` };
+    expect(signed("inbound", reminder).ok).toBe(true);
+    expect(isTwilioReminderInbound(reminder, config)).toBe(true);
+    expect(isTwilioReminderInbound(base, config)).toBe(false);
+    expect(isTwilioReminderInbound(reminder, { ...config, reminderFrom: null })).toBe(false);
   });
   it("ignores an inbound message to another number, but not a status callback", () => {
     const other = { ...base, To: "whatsapp:+15559999999" };

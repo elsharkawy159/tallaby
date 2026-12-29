@@ -151,12 +151,14 @@ describe("Content API", () => {
     expect(await createTwilioContent(config, {} as never)).toMatchObject({ ok: false });
   });
 
-  it("requests approval as UTILITY", async () => {
+  it("requests approval in the template's category", async () => {
     const fn = mockFetch(() => json({ status: "received" }, 201));
-    expect(await requestTwilioApproval(config, HX, "order_confirm")).toEqual({ ok: true, data: { status: "received" } });
+    expect(await requestTwilioApproval(config, HX, "order_confirm", "UTILITY")).toEqual({ ok: true, data: { status: "received" } });
     const [url, init] = fn.mock.calls[0]!;
     expect(String(url)).toBe(`https://content.twilio.com/v1/Content/${HX}/ApprovalRequests/whatsapp`);
     expect(JSON.parse(init?.body as string)).toEqual({ name: "order_confirm", category: "UTILITY" });
+    await requestTwilioApproval(config, HX, "cart", "MARKETING");
+    expect(JSON.parse(fn.mock.calls[1]![1]?.body as string)).toEqual({ name: "cart", category: "MARKETING" });
   });
 
   it("reads the approval state", async () => {

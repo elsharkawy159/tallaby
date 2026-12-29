@@ -6,7 +6,8 @@
  *
  * - Deduped by the inbound message id (`whatsapp_inbound` PK: Meta's wamid or
  *   Twilio's MessageSid), so a replay does nothing.
- * - STOP/إيقاف → global opt-out + a confirmation. START/تفعيل lifts it.
+ * - STOP/إيقاف → global opt-out + a confirmation. START/تفعيل lifts it. Sent to
+ *   the cart reminder number (F-158), both change reminders only.
  * - A signed button tap, bound to its message's id (the context: Meta's
  *   context wamid, Twilio's OriginalRepliedMessageSid) and recipient, confirms
  *   or cancels through the shared order functions, then a short reply and a
@@ -25,7 +26,7 @@ import {
 import type { CustomerOrderActionResult } from "../orders/customer-order-actions.lib";
 import { isWhatsAppLocale, replyDedupeKey, type WhatsAppLocale, type WhatsAppProvider } from "./events.lib";
 import { detectOptIn, detectOptOut, type InboundMessage } from "./inbound.lib";
-import { whatsAppReplyText, type WhatsAppReplyKind } from "./order-message.lib";
+import { isWhatsAppOptedOut, whatsAppReplyText, type WhatsAppReplyKind } from "./order-message.lib";
 import { verifyQuickReplyPayload } from "./payload.lib";
 import { getWhatsAppTemplate } from "./templates.lib";
 
@@ -42,6 +43,8 @@ export interface InboundContext {
   /** Meta's contacts[] wa_id ↔ user_id pairs of this delivery (empty for Twilio). */
   pairs: ReadonlyMap<string, string>;
   hooks: WebhookHooks;
+  /** Sent to the cart reminder number: STOP stops reminders only, and replies go back from there. */
+  toReminderNumber?: boolean;
 }
 
 async function lastLocaleFor(phone: string): Promise<WhatsAppLocale> {
@@ -56,7 +59,7 @@ async function lastLocaleFor(phone: string): Promise<WhatsAppLocale> {
 
 /** Queues a free-form reply to an inbound message (one per inbound wamid). Returns its id. */
 async function queueReply(
-  provider: WhatsAppProvider,
+  ctx: Pick<InboundContext, "provider" | "toReminderNumber">,
   inbound: InboundMessage,
   phone: string,
   locale: WhatsAppLocale,
@@ -74,9 +77,9 @@ async function queueReply(
       toPhone: phone,
       locale,
       kind: "text",
-      payload: { text, contextWamid: inbound.wamid },
+      payload: { text, contextWamid: inbound.wamid, ...(ctx.toReminderNumber ? { from: "reminder" } : {}) },
       priceUsdCents: 0,
-      provider,
+      provider: ctx.provider,
     })
     .onConflictDoNothing({ target: whatsappMessages.dedupeKey })
     .returning({ id: whatsappMessages.id });
@@ -225,7 +228,7 @@ async function handleButton(
     orderNumber: order?.orderNumber,
     storeName: order?.storeName,
   });
-  return queueReply(ctx.provider, inbound, message.toPhone, locale, text, ref);
+  return queueReply(ctx, inbound, message.toPhone, locale, text, ref);
 }
 
 /**
@@ -259,26 +262,32 @@ export async function handleWhatsAppInbound(
       await recordInbound(inbound.wamid, { action: "stop", result: "not_found" });
       return { duplicate: false, replyId: null };
     }
+    const reminders = ctx.toReminderNumber === true;
     await db
       .update(whatsappContacts)
-      .set({ optedOutAt: sql`now()`, updatedAt: sql`now()` })
+      .set({ ...(reminders ? { marketingOptedOutAt: sql`now()` } : { optedOutAt: sql`now()` }), updatedAt: sql`now()` })
       .where(eq(whatsappContacts.phone, senderPhone));
     await recordInbound(inbound.wamid, { action: "stop", result: "opted_out" });
     const locale = await lastLocaleFor(senderPhone);
-    return { duplicate: false, replyId: await queueReply(ctx.provider, inbound, senderPhone, locale, whatsAppReplyText("opted_out", locale)) };
+    const text = whatsAppReplyText(reminders ? "reminders_off" : "opted_out", locale);
+    return { duplicate: false, replyId: await queueReply(ctx, inbound, senderPhone, locale, text) };
   }
 
   // START after STOP. Nothing else lifts an opt-out (F-127), and it is ignored for a phone that never opted out.
   if (inbound.type === "text" && senderPhone && detectOptIn(inbound.text)) {
+    const reminders = ctx.toReminderNumber === true;
+    const stoppedAt = reminders ? whatsappContacts.marketingOptedOutAt : whatsappContacts.optedOutAt;
     const back = await db
       .update(whatsappContacts)
-      .set({ optedInAt: sql`now()`, optedOutAt: null, updatedAt: sql`now()` })
-      .where(and(eq(whatsappContacts.phone, senderPhone), isNotNull(whatsappContacts.optedOutAt)))
-      .returning({ phone: whatsappContacts.phone });
+      .set({ ...(reminders ? { marketingOptedOutAt: null } : { optedInAt: sql`now()`, optedOutAt: null }), updatedAt: sql`now()` })
+      .where(and(eq(whatsappContacts.phone, senderPhone), isNotNull(stoppedAt)))
+      .returning({ optedInAt: whatsappContacts.optedInAt, optedOutAt: whatsappContacts.optedOutAt });
     await recordInbound(inbound.wamid, { action: "other", result: "ignored" });
-    if (back.length === 0) return { duplicate: false, replyId: null };
+    // Someone who stopped every message keeps that, so "reminders are on" would be untrue.
+    if (!back[0] || (reminders && isWhatsAppOptedOut(back[0]))) return { duplicate: false, replyId: null };
     const locale = await lastLocaleFor(senderPhone);
-    return { duplicate: false, replyId: await queueReply(ctx.provider, inbound, senderPhone, locale, whatsAppReplyText("opted_in", locale)) };
+    const text = whatsAppReplyText(reminders ? "reminders_on" : "opted_in", locale);
+    return { duplicate: false, replyId: await queueReply(ctx, inbound, senderPhone, locale, text) };
   }
 
   if (inbound.type === "button" && inbound.button?.payload) {

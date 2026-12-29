@@ -37,8 +37,15 @@ export function isSellerWhatsAppEvent(value: unknown): value is SellerWhatsAppEv
   return typeof value === "string" && (SELLER_WHATSAPP_EVENTS as readonly string[]).includes(value);
 }
 
-/** `whatsapp_messages.event`: an order event, a seller event, or `reply` for a free in-session reply. */
-export type WhatsAppMessageEvent = WhatsAppEvent | SellerWhatsAppEvent | "reply";
+/**
+ * The paid cart reminder (F-158, `cart-reminders/`): to a shopper, about a cart
+ * with no order. Never in WHATSAPP_EVENTS, for the same reasons. Its rows have
+ * a store and no order, and it goes out from the reminder number.
+ */
+export const CART_REMINDER_EVENT = "cart_reminder" as const;
+
+/** `whatsapp_messages.event`: an order event, a seller event, a cart reminder, or `reply` for a free in-session reply. */
+export type WhatsAppMessageEvent = WhatsAppEvent | SellerWhatsAppEvent | typeof CART_REMINDER_EVENT | "reply";
 
 export const WHATSAPP_LOCALES = ["ar", "en"] as const;
 /** The WhatsApp senders (F-109f): Meta's Cloud API directly, or Twilio's WhatsApp channel. */

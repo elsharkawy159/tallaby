@@ -83,6 +83,8 @@ export const APP_IDS = [
   "product_import",
   "trust_badges",
   "countdown_bar",
+  "cart_reminders_whatsapp",
+  "cart_reminders_email",
 ] as const;
 export type AppId = (typeof APP_IDS)[number];
 
@@ -143,6 +145,8 @@ export const APP_SETTINGS_ROUTES = [
   "google_search_console",
   "whatsapp",
   "order_emails",
+  // Both cart reminder apps share one screen (F-158).
+  "cart_reminders",
   "cross_sell",
   "sales_popup",
   "downsell",
@@ -269,7 +273,7 @@ export const appPricingSchema = z.discriminatedUnion("model", [
     model: z.literal("usage"),
     usdCents: cents,
     piastres: piastres.optional(),
-    unit: z.enum(["action", "minute", "hour", "day"]),
+    unit: z.enum(["action", "message", "minute", "hour", "day"]),
   }),
 ]);
 export type AppManifestPricing = z.infer<typeof appPricingSchema>;

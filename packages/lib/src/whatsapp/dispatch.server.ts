@@ -33,8 +33,17 @@ import {
   type WhatsAppProviderConfigs,
 } from "./config.server";
 import { classifyGraphError, classifyTwilioError, sendErrorOutcome } from "./errors.lib";
-import { isSellerWhatsAppEvent, isWhatsAppEvent, isWhatsAppLocale, isWhatsAppProvider, isWhatsAppStatusEvent } from "./events.lib";
+import {
+  CART_REMINDER_EVENT,
+  isSellerWhatsAppEvent,
+  isWhatsAppEvent,
+  isWhatsAppLocale,
+  isWhatsAppProvider,
+  isWhatsAppStatusEvent,
+} from "./events.lib";
 import { sendWhatsAppMessage, type GraphError, type GraphMessageBody, type WhatsAppConfig } from "./graph.server";
+import { signCartReminderToken } from "../cart-reminders/cart-link.server";
+import { cartReminderMessageSkip } from "../cart-reminders/cart-reminders-send.server";
 import { isOrderCustomerMuted } from "../order-messages/order-messages.server";
 import { canPayWhatsAppStatus } from "./charge.server";
 import { isStaleConfirmation, isWhatsAppOptedOut, type WhatsAppGlobalSettings } from "./order-message.lib";
@@ -46,6 +55,7 @@ import {
   buildTwilioContentVariables,
   getWhatsAppTemplate,
   type TemplateParams,
+  type WhatsAppTemplate,
 } from "./templates.lib";
 import { resolveTwilioContent } from "./templates-sync.server";
 import { signWhatsAppTrackingToken } from "./tracking.server";
@@ -154,9 +164,18 @@ export async function claimWhatsAppMessages({ ids, limit }: { ids?: readonly str
   return keep;
 }
 
+/** The signed token of a template's link button: the order it tracks, or the cart it reopens. */
+function linkToken(template: WhatsAppTemplate, row: ClaimedMessage): string | undefined {
+  if (template.buttons === "track" && row.order_id) return signWhatsAppTrackingToken(row.order_id);
+  const sendId = row.payload?.sendId;
+  return template.buttons === "cart" && typeof sendId === "string" ? signCartReminderToken(sendId) : undefined;
+}
+
 /** The Graph body of a claimed row; throws when it can't be built (the row then fails). */
 export function buildWhatsAppSendBody(row: ClaimedMessage, config: WhatsAppConfig): GraphMessageBody {
   const payload = row.payload ?? {};
+  // Reminders have their own number, which only the Twilio env can hold.
+  if (row.event === CART_REMINDER_EVENT) throw new Error("whatsapp: cart reminders go out through Twilio only");
   if (row.kind === "text") {
     const text = typeof payload.text === "string" ? payload.text.slice(0, 4096) : "";
     if (!text) throw new Error("whatsapp: empty text");
@@ -185,7 +204,7 @@ export function buildWhatsAppSendBody(row: ClaimedMessage, config: WhatsAppConfi
             cancel: signQuickReplyPayload("cancel", row.id, config.payloadSecret),
           }
         : undefined,
-    trackingToken: template.buttons === "track" && row.order_id ? signWhatsAppTrackingToken(row.order_id) : undefined,
+    linkToken: linkToken(template, row),
   });
   return {
     messaging_product: "whatsapp",
@@ -201,13 +220,18 @@ export function buildWhatsAppSendBody(row: ClaimedMessage, config: WhatsAppConfi
  * The Twilio form of a claimed row (Messages API, form-encoded); throws when it
  * can't be built, like buildWhatsAppSendBody. A template needs its approved
  * content SID; a text reply goes as `Body` (Twilio has no reply context, so
- * `contextWamid` is ignored).
+ * `contextWamid` is ignored). A cart reminder, and the reply to someone who
+ * wrote to the reminder number, go out from that number and never from the main
+ * one.
  */
 export function buildTwilioSendForm(row: ClaimedMessage, config: TwilioConfig, contentSid: string | null): URLSearchParams {
   const payload = row.payload ?? {};
   const form = new URLSearchParams();
   form.set("To", `whatsapp:+${row.to_phone}`);
-  if (config.messagingServiceSid) form.set("MessagingServiceSid", config.messagingServiceSid);
+  if (row.event === CART_REMINDER_EVENT || payload.from === "reminder") {
+    if (!config.reminderFrom) throw new Error("whatsapp: the reminder number is not set");
+    form.set("From", `whatsapp:${config.reminderFrom}`);
+  } else if (config.messagingServiceSid) form.set("MessagingServiceSid", config.messagingServiceSid);
   else form.set("From", `whatsapp:${config.from}`);
   form.set("StatusCallback", twilioStatusCallbackUrl(config, row.id, row.attempts));
   if (row.kind === "text") {
@@ -230,7 +254,7 @@ export function buildTwilioSendForm(row: ClaimedMessage, config: TwilioConfig, c
             cancel: signQuickReplyPayload("cancel", row.id, config.payloadSecret),
           }
         : undefined,
-    trackingToken: template.buttons === "track" && row.order_id ? signWhatsAppTrackingToken(row.order_id) : undefined,
+    linkToken: linkToken(template, row),
   });
   form.set("ContentSid", contentSid);
   form.set("ContentVariables", JSON.stringify(variables));
@@ -242,6 +266,8 @@ export async function sendTimeSkip(row: ClaimedMessage, settings: WhatsAppGlobal
   if (row.kind !== "template") return null;
   // A message to a seller (F-138): no store or order, and not an order event switch.
   if (isSellerWhatsAppEvent(row.event)) return sellerOfflineSendTimeSkip(row);
+  // A paid cart reminder (F-158): its own switch, app, opt-outs and wallet check.
+  if (row.event === CART_REMINDER_EVENT) return cartReminderMessageSkip(row);
   if (!isWhatsAppEvent(row.event) || !settings.eventsEnabled.includes(row.event)) return "event_disabled";
   if (!row.store_id || !row.order_id) return "no_store";
   const store = await getStoreWhatsAppSettings(row.store_id, settings);

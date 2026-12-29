@@ -9,6 +9,8 @@ import automaticDiscounts from "./automatic-discounts";
 import quantityOffers from "./quantity-offers";
 import bundles from "./bundles";
 import emailCampaigns from "./email-campaigns";
+import cartRemindersEmail from "./cart-reminders-email";
+import cartRemindersWhatsapp from "./cart-reminders-whatsapp";
 import catalogShare from "./catalog-share";
 import orderProtection from "./order-protection";
 import missedOrders from "./missed-orders";
@@ -105,6 +107,9 @@ export const MANIFESTS = [
   automaticDiscounts,
   quantityOffers,
   bundles,
+  // Paid cart reminders (F-158, owner 2026-12-27).
+  cartRemindersWhatsapp,
+  cartRemindersEmail,
   emailCampaigns,
   newsletterSubscribers,
   reviews,

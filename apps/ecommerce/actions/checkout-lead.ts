@@ -3,6 +3,7 @@
 import { and, cartItems, db, eq, userAddresses, users } from "@workspace/db";
 import { saveStoreCheckoutLead } from "@workspace/lib/checkout-leads/server";
 import type { CheckoutLeadItem } from "@workspace/lib/checkout-leads";
+import { isRealEmail, parseOptionalOrderEmail } from "@workspace/lib/orders/notification-email";
 import { getLocale } from "next-intl/server";
 import { getCurrentUserId } from "@/lib/get-current-user-id";
 import { createRateLimiter } from "@workspace/lib/http/rate-limit";
@@ -15,7 +16,8 @@ import { mergeProductWithTranslation, pickTranslationFromArray, type ProductLoca
  * once the customer has a shipping address. Everything comes from the request
  * host and the session: the store from the host, the user and cart from the
  * session, the address only if it is that user's. The client sends only which
- * of its own addresses is selected. Never blocks or slows the checkout: every
+ * of its own addresses is selected, and the email it typed, which is used only
+ * when the account has no real one (F-158). Never blocks or slows the checkout: every
  * failure is swallowed.
  */
 
@@ -38,7 +40,10 @@ const firstImage = (images: unknown): string | null => {
  * sent only when the seller switched Lead on; `event_id` is per cart), or
  * null when no lead was saved.
  */
-export async function saveCheckoutLead(input: { addressId: string }): Promise<{ eventId: string; value: number; currency: string } | null> {
+export async function saveCheckoutLead(input: {
+  addressId: string;
+  email?: string | null;
+}): Promise<{ eventId: string; value: number; currency: string } | null> {
   try {
     const addressId = String(input?.addressId ?? "");
     if (!UUID_RE.test(addressId)) return null;
@@ -92,6 +97,8 @@ export async function saveCheckoutLead(input: { addressId: string }): Promise<{ 
 
     // The same quote the checkout shows for this address (store zones or Tallaby rates).
     const { shippingCost } = await getCheckoutShipping(cart.cartItems, address, scope);
+    const typed = parseOptionalOrderEmail(input.email);
+    const accountEmail = user && !user.isGuest && isRealEmail(user.email) ? user.email : null;
 
     const saved = await saveStoreCheckoutLead({
       storeId: scope.storeId,
@@ -100,8 +107,7 @@ export async function saveCheckoutLead(input: { addressId: string }): Promise<{ 
       cartId: cart.id,
       fullName: address.fullName ?? "",
       phone: address.phone ?? "",
-      // Guests carry a placeholder email; only a signed-in customer's is real.
-      email: user && !user.isGuest ? (user.email ?? null) : null,
+      email: accountEmail ?? (typed.ok ? typed.email : null),
       governorate: address.state ?? null,
       city: address.city ?? null,
       items,

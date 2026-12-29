@@ -114,6 +114,8 @@ export interface TransactionalCopy {
   };
   abandonedCart: {
     subject: string;
+    /** The store app's reminder (F-158) names the store: the address is Tallaby's. */
+    reminderSubject: string;
     preview: string;
     previewCoupon: string;
     eyebrow: string;
@@ -479,12 +481,13 @@ export const transactionalEn: TransactionalCopy = {
   },
   abandonedCart: {
     subject: "You left something in your cart",
+    reminderSubject: "Your order from {store} isn't finished yet",
     preview: "Your items are still waiting for you.",
     previewCoupon:
       "Your items are still waiting. Use code {code} for {discount} off.",
     eyebrow: "Your cart is waiting",
     heading: "Forgot something in your cart?",
-    lead: "We saved the items you added. Stock is limited, so complete your order before they sell out.",
+    lead: "We saved the items you chose. You can go back to your cart and finish your order.",
     subtotal: "Subtotal",
     discount: "Discount {code}",
     totalAfter: "Total after discount",
@@ -888,12 +891,13 @@ export const transactionalAr: TransactionalCopy = {
   },
   abandonedCart: {
     subject: "نسيت شيئًا في سلتك",
+    reminderSubject: "طلبك من {store} لم يكتمل بعد",
     preview: "منتجاتك ما زالت في انتظارك.",
     previewCoupon:
       "منتجاتك ما زالت في انتظارك. استخدم كود {code} لخصم {discount}.",
     eyebrow: "سلتك في انتظارك",
     heading: "نسيت شيئًا في سلتك؟",
-    lead: "احتفظنا لك بالمنتجات التي أضفتها. الكميات محدودة، أكمل طلبك قبل نفادها.",
+    lead: "احتفظنا لك بالمنتجات التي اخترتها. يمكنك العودة إلى سلتك وإكمال طلبك.",
     subtotal: "المجموع الفرعي",
     discount: "خصم {code}",
     totalAfter: "الإجمالي بعد الخصم",

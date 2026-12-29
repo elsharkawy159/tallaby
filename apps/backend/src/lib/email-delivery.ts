@@ -21,6 +21,8 @@ export const EMAIL_TYPES = {
   storeCampaign: "store_campaign",
   /** reference_id = store_winback_sends.id (F-16e, 0129). */
   storeWinback: "store_winback",
+  /** reference_id = store_cart_reminder_sends.id (F-158, 0221). */
+  cartReminder: "cart_reminder",
   /** Seller test send of a campaign/win-back draft: fresh reference id; metadata.storeId feeds the daily cap. */
   storeCampaignTest: "store_campaign_test",
   /**

@@ -35,7 +35,7 @@ export type SaveCheckoutLeadInput = {
   cartId: string;
   fullName: string;
   phone: string;
-  /** A signed-in customer's real email; null for guests. */
+  /** A signed-in customer's real email, or the one typed at checkout (F-158); null when there is none. */
   email: string | null;
   governorate: string | null;
   city: string | null;

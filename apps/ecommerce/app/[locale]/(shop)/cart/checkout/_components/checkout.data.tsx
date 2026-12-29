@@ -236,14 +236,17 @@ export const CheckoutData = ({
   // Store websites: once there is a shipping address, save it as a missed
   // order lead (F-03) so the seller can follow up if no order is placed.
   // The server takes the store from the host and the cart from the session.
+  // A valid email typed so far goes with it, for the store's email reminder (F-158).
   const isStorefront = Boolean(storePayments);
+  const typedEmail = orderEmailField ? parseOptionalOrderEmail(orderEmail) : null;
+  const leadEmail = typedEmail?.ok ? typedEmail.email : null;
   useEffect(() => {
     if (!isStorefront || !shippingAddressId) return;
     const timer = setTimeout(() => {
-      void saveCheckoutLead({ addressId: shippingAddressId }).then(trackStoreLead, () => {});
+      void saveCheckoutLead({ addressId: shippingAddressId, email: leadEmail }).then(trackStoreLead, () => {});
     }, 1000);
     return () => clearTimeout(timer);
-  }, [isStorefront, shippingAddressId, priceRevision]);
+  }, [isStorefront, shippingAddressId, priceRevision, leadEmail]);
 
   // Store websites: the seller's zones may not cover the chosen address.
   const storeShipping = summary.storeShipping ?? null;

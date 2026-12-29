@@ -34,6 +34,7 @@ vi.mock("@workspace/lib/order-messages/server", () => ({
   WHATSAPP_APP: "whatsapp",
 }));
 vi.mock("@workspace/lib/whatsapp/store/server", () => ({ getWhatsAppGlobalSettings: vi.fn(async () => ({ enabled: true })), isStoreWhatsAppOn: vi.fn(async () => true) }));
+vi.mock("@/lib/stores/platform-switches.server", () => ({ isSwitchOn: vi.fn(async (key: string) => key === "cart_reminders_email") }));
 vi.mock("@/lib/integrations/google-oauth.server", () => ({ isGoogleSheetsConfigured: () => true }));
 
 const { loadAppCenterPage } = await import("./app-center.data");
@@ -58,6 +59,8 @@ describe("loadAppCenterPage", () => {
     const { state, staff } = await loadAppCenterPage(STORE);
     expect(staff).toBe(false);
     expect(state.walletPiastres).toBe(1250);
+    // F-158: each cart reminder app by its own Admin switch.
+    expect(state.cartReminders).toEqual(["cart_reminders_email"]);
     expect(state.isPro).toBe(true);
   });
 
