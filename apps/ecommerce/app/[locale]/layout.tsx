@@ -38,6 +38,8 @@ export function generateStaticParams() {
 // from the group layouts.
 export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL || "http://localhost:3000"),
+  // public/, not app/favicon.ico: Next.js would add that one to every store's page, before the store's own.
+  icons: { icon: "/favicon.ico" },
 };
 
 type RootLayoutProps = {

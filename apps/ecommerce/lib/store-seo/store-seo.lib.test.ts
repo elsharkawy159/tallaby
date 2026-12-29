@@ -14,6 +14,7 @@ import {
   storeIndexLocales,
   storePageMetadata,
   storeSeoFallback,
+  storeShareImage,
   storeStructuredData,
   type StoreMetadataInput,
 } from "./store-seo.lib";
@@ -226,12 +227,16 @@ describe("store product page share card", () => {
     expect("other" in product({ price: { amount: 10, currency: "egp" } })).toBe(false);
   });
 
-  it("falls back to the store's logo, then to Tallaby's default card", () => {
+  it("falls back to the store's logo card, and to no image at all, never Tallaby's", () => {
     const logo = storePageMetadata({ ...store({}), logoUrl: "https://img/logo.png" }, "ar", { paths: "/products/x", title: "X", image: null });
-    expect(logo.openGraph?.images).toEqual([{ url: "https://img/logo.png" }]);
-    const none = product({ image: null, imageAlt: undefined });
-    expect(none.openGraph?.images).toEqual([{ url: "https://sandy.tallaby.com/og-image.jpg", width: 1200, height: 630, type: "image/jpeg" }]);
-    expect(product({ image: "", imageAlt: undefined }).openGraph?.images).toEqual(none.openGraph?.images);
+    expect(logo.openGraph?.images).toEqual([
+      { url: expect.stringMatching(/^https:\/\/shop\.com\/share-card\.jpg\?v=\w+$/), width: 1200, height: 630, type: "image/jpeg" },
+    ]);
+    for (const image of [null, ""]) {
+      const none = product({ image, imageAlt: undefined });
+      expect(none.openGraph).not.toHaveProperty("images");
+      expect(none.twitter).toEqual({ card: "summary" });
+    }
   });
 
   it("uses the store's X handle as twitter:site, never Tallaby's", () => {
@@ -241,7 +246,7 @@ describe("store product page share card", () => {
       "ar",
       { paths: "/products/x", title: "X" },
     );
-    expect(withX.twitter).toEqual({ card: "summary_large_image", site: "@SandyArt" });
+    expect(withX.twitter).toEqual({ card: "summary", site: "@SandyArt" });
   });
 
   it("keeps the share description to one short line", () => {
@@ -272,10 +277,18 @@ describe("buildStoreMetadata", () => {
     const meta = buildStoreMetadata(store({}), "ar", { indexable: true });
     // Tallaby's keywords never stay: the store's own (here its name, the default) replace them.
     expect(meta).toMatchObject({ keywords: ["Shop"], authors: null, creator: null, publisher: null, category: null });
-    // Tallaby's default card is the last share image, so the card is large; no Tallaby handle.
-    expect(meta.twitter).toEqual({ card: "summary_large_image" });
-    expect(JSON.stringify(meta.twitter)).not.toContain("tallaby");
-    expect(meta.openGraph?.images).toEqual([{ url: "https://shop.com/og-image.jpg", width: 1200, height: 630, type: "image/jpeg" }]);
+    expect(meta.twitter).toEqual({ card: "summary" });
+    expect(meta.openGraph).not.toHaveProperty("images");
+  });
+
+  it("names Tallaby nowhere on a new store, and gives it its own tab icon", () => {
+    for (const locale of ["ar", "en"]) {
+      const meta = buildStoreMetadata(store({}), locale, { indexable: true, category: "Fashion" });
+      expect(JSON.stringify(meta)).not.toMatch(/tallaby|طلبي|og-image|favicon\.ico/i);
+      expect(meta.icons).toMatchObject({ icon: expect.stringMatching(/^\/app-icon\/192\.png\?v=/) });
+    }
+    const withLogo = buildStoreMetadata({ ...store({}), logoUrl: "https://img/logo.png" }, "ar", { indexable: true });
+    expect(withLogo.icons).toMatchObject({ icon: "https://img/logo.png" });
   });
 
   it("gives /en its own Open Graph address, and adds no noindex to an indexable store", () => {
@@ -283,6 +296,23 @@ describe("buildStoreMetadata", () => {
     expect(meta.openGraph).toMatchObject({ url: "https://shop.com/en", locale: "en_US" });
     expect("robots" in meta).toBe(false);
     expect(buildStoreMetadata(store({}), "ar", { indexable: false }).robots).toEqual(STORE_NOINDEX);
+  });
+});
+
+describe("storeShareImage (owner, 2026-12-29)", () => {
+  const full = { ...store({ shareImageUrl: "https://img/seo.jpg" }), logoUrl: "https://img/logo.png", bannerUrl: "https://img/cover.jpg" };
+
+  it("uses the seller's SEO image, then the logo, then the cover, then nothing", () => {
+    expect(storeShareImage(full)).toEqual({ url: "https://img/seo.jpg" });
+    const noSeo = { ...full, seo: { ...DEFAULT_STORE_SEO } };
+    expect(storeShareImage(noSeo)?.url).toContain("https://shop.com/share-card.jpg?v=");
+    expect(storeShareImage({ ...noSeo, logoUrl: null })).toEqual({ url: "https://img/cover.jpg" });
+    expect(storeShareImage({ ...noSeo, logoUrl: null, bannerUrl: null })).toBeNull();
+  });
+
+  it("gives a new logo a new address, so apps don't keep the old picture", () => {
+    const noSeo = { ...full, seo: { ...DEFAULT_STORE_SEO } };
+    expect(storeShareImage({ ...noSeo, logoUrl: "https://img/logo-2.png" })?.url).not.toBe(storeShareImage(noSeo)?.url);
   });
 });
 

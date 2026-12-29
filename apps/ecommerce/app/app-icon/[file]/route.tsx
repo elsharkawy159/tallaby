@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { appInitials, STORE_APP_ICON_SIZES, type StoreAppIconSize } from "@workspace/lib/stores/app";
 import { getPublicUrl } from "@workspace/ui/lib/utils";
-import { getRequestStoreApp } from "@/lib/store-app.server";
+import { getRequestStoreBranding } from "@/lib/store-app.server";
 
 /** Formats ImageResponse (satori) can draw; .ico and .webp fall through to the next image. */
 const DRAWABLE = new Set(["image/png", "image/jpeg", "image/gif", "image/svg+xml"]);
@@ -27,7 +27,9 @@ async function drawableImage(path: string): Promise<string | null> {
  * the store host, square PNGs drawn from the store's favicon (else its logo)
  * on white; `?maskable=1` pads it for Android's round masks. A store with no
  * drawable image gets its initials (a bag for non-Latin names: the built-in
- * font has no Arabic). Not a store host → 404. The manifest adds `?v=` from
+ * font has no Arabic). It is also the tab icon of a store with neither, and
+ * /favicon.ico on a store host (proxy.ts), so it answers for an offline store
+ * too. Not a store host → 404. The manifest adds `?v=` from
  * the image and name, so a new favicon gets a new URL.
  */
 export async function GET(request: Request, { params }: { params: Promise<{ file: string }> }) {
@@ -35,9 +37,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ file
   const size = Number(/^(\d+)\.png$/.exec(file)?.[1]) as StoreAppIconSize;
   if (!STORE_APP_ICON_SIZES.includes(size)) return new Response("Not found", { status: 404 });
 
-  const app = await getRequestStoreApp();
-  if (!app) return new Response("Not found", { status: 404 });
-  const { store } = app;
+  const branding = await getRequestStoreBranding();
+  if (!branding) return new Response("Not found", { status: 404 });
+  const { store } = branding;
   const maskable = new URL(request.url).searchParams.get("maskable") === "1";
 
   let image: string | null = null;

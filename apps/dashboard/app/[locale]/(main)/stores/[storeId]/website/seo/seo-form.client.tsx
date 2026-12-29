@@ -39,6 +39,7 @@ function reasonHref(storeId: string, reason: NoindexReason): string {
 export function StoreSeoForm({
   storeId,
   storeName,
+  storeLogo,
   storeHost,
   initial,
   defaults,
@@ -47,6 +48,8 @@ export function StoreSeoForm({
 }: {
   storeId: string;
   storeName: string;
+  /** Shown in the share preview while there is no share image, as the storefront does. */
+  storeLogo: string | null;
   storeHost: string;
   initial: StoreSeoFormValues;
   /** What the storefront uses for an empty field, and the keyword suggestion. */
@@ -90,6 +93,7 @@ export function StoreSeoForm({
   const exampleTitle = applyTitleTemplate(template, t("preview.examplePage"));
   const description = values.description?.trim() ?? "";
   const shareImage = values.shareImageUrl ? storeLogoSrc(values.shareImageUrl) : null;
+  const logo = storeLogoSrc(storeLogo);
   const set = <K extends keyof StoreSeoFormValues>(key: K, value: StoreSeoFormValues[K]) =>
     form.setValue(key, value as never, { shouldDirty: true, shouldValidate: true });
 
@@ -269,8 +273,19 @@ export function StoreSeoForm({
             onFiles={onShareFile}
           />
           <div className="overflow-hidden rounded-2xl border border-(--s-line) bg-(--s-surface)">
-            <div className="relative grid aspect-[1200/630] place-items-center bg-(--s-primary) font-montserrat text-[28px] font-extrabold text-(--s-solid-fg)">
-              {shareImage ? <RemoteImage src={shareImage} alt="" fill sizes="240px" className="object-cover" /> : storeName.slice(0, 1).toUpperCase()}
+            <div
+              className={cn(
+                "relative grid aspect-[1200/630] place-items-center font-montserrat text-[28px] font-extrabold text-(--s-solid-fg)",
+                logo && !shareImage ? "bg-white" : "bg-(--s-primary)",
+              )}
+            >
+              {shareImage ? (
+                <RemoteImage src={shareImage} alt="" fill sizes="240px" className="object-cover" />
+              ) : logo ? (
+                <RemoteImage src={logo} alt="" fill sizes="240px" className="object-contain p-4" />
+              ) : (
+                storeName.slice(0, 1).toUpperCase()
+              )}
             </div>
             <div className="bg-(--s-fill) px-3 py-2.5">
               <small dir="ltr" className="block truncate text-start font-montserrat text-[11px] font-medium uppercase text-(--s-subtle) rtl:text-end">

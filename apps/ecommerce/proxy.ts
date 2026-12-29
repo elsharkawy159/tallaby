@@ -128,6 +128,11 @@ export async function proxy(request: NextRequest) {
   if (isApiPath(request.nextUrl.pathname)) return NextResponse.next();
 
   const requestHost = request.headers.get("host");
+  // A store's /favicon.ico (crawlers ask for it whatever the page says) is the store's own icon, never Tallaby's.
+  if (request.nextUrl.pathname === "/favicon.ico") {
+    const onStore = Boolean(storeSubdomainFromHost(requestHost)) || !isPlatformHost(requestHost);
+    return onStore ? NextResponse.rewrite(new URL("/app-icon/192.png", request.url)) : NextResponse.next();
+  }
   // One sitemap for every store (F-185), on a reserved name of the store domain.
   if (isStoresIndexRequest(requestHost, request.nextUrl.pathname)) {
     return NextResponse.rewrite(new URL(STORES_INDEX_ROUTE, request.url));
@@ -210,18 +215,18 @@ export const config = {
      * Match all request paths except for the ones starting with:
      * - _next/static (static files)
      * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
      * - api/ (route handlers under app/api/, including OAuth callback and
      *   server-to-server webhooks — locale routing must not intercept these
      *   or they 404 instead of running their handlers)
      * - manifest.webmanifest, store-sw.js
      *   (top-level files outside app/[locale]/ — locale routing must not
      *   intercept these or they 404 instead of returning their content)
+     * favicon.ico DOES run through the proxy: store hosts get their own icon.
      * robots.txt, sitemap.xml, sitemap.xsl and sitemaps/ DO run through the proxy: store
      * hosts get their own (P5-04, see isCrawlFilePath above).
      * Feel free to modify this pattern to include more paths.
      */
-    "/((?!api/|_next/static|_next/image|favicon.ico|manifest.webmanifest|store-sw.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!api/|_next/static|_next/image|manifest.webmanifest|store-sw.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
     /*
      * /api/* of an old store address (`faster.tallaby.com`) only, so the proxy
      * can redirect it to the store's new one (legacyStoreRedirect): payment

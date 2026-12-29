@@ -6,10 +6,24 @@ import NextTopLoader from "nextjs-toploader";
 import { getTranslations } from "next-intl/server";
 import { Toaster } from "@workspace/ui/components/sonner";
 import { routing } from "@/i18n/routing";
+import { requestStoreMetadata } from "@/lib/store-seo/shared-page-metadata.server";
 import { BASE_URL } from "@/lib/constants";
 import { buildLanguageAlternates, localizedUrl } from "@/lib/metadata";
 import { contentParams } from "@/lib/content-params";
 import { BaseMessagesProvider } from "@/components/layout/base-messages-provider";
+
+const ROBOTS: Metadata["robots"] = {
+  index: true,
+  follow: true,
+  googleBot: {
+    index: true,
+    follow: true,
+    "max-video-preview": -1,
+    "max-image-preview": "large",
+    "max-snippet": -1,
+  },
+};
+const MANIFEST = "/manifest.webmanifest";
 
 export async function generateMetadata({
   params,
@@ -17,6 +31,9 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
+  // On a store host nothing here names Tallaby: checkout, sign-in, orders and the account speak for the store.
+  const store = await requestStoreMetadata(locale);
+  if (store) return { ...store, robots: ROBOTS, manifest: MANIFEST };
   const t = await getTranslations({ locale, namespace: "metadata" });
   const contentValues = contentParams(locale);
 
@@ -32,17 +49,7 @@ export async function generateMetadata({
     authors: [{ name: "Tallaby.com" }],
     creator: "Tallaby.com",
     publisher: "Tallaby.com",
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: {
-        index: true,
-        follow: true,
-        "max-video-preview": -1,
-        "max-image-preview": "large",
-        "max-snippet": -1,
-      },
-    },
+    robots: ROBOTS,
     openGraph: {
       type: "website",
       locale: locale === "ar" ? "ar_EG" : "en_US",
@@ -59,11 +66,11 @@ export async function generateMetadata({
       title: t("twitterTitle"),
       description: t("twitterDescription", contentValues),
     },
-    // app/favicon.ico is served by the file convention; /favicon.png never existed.
     icons: {
+      icon: "/favicon.ico",
       apple: [{ url: "/logo/logo.png", sizes: "180x180" }],
     },
-    manifest: "/manifest.webmanifest",
+    manifest: MANIFEST,
     alternates: {
       canonical:
         locale === routing.defaultLocale ? BASE_URL : `${BASE_URL}/${locale}`,

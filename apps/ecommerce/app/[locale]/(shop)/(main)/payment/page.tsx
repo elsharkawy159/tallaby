@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { DynamicBreadcrumb } from "@/components/layout/dynamic-breadcrumb";
-import { generateStaticPageMetadata, type SeoLocale } from "@/lib/metadata";
+import { sharedPageMetadata } from "@/lib/store-seo/shared-page-metadata.server";
 import { Banknote, Wallet, Smartphone, CreditCard } from "lucide-react";
 
 export async function generateMetadata({
@@ -12,8 +12,8 @@ export async function generateMetadata({
   const { locale } = await params;
   const t = await getTranslations("pages.payment");
 
-  return generateStaticPageMetadata({
-    locale: locale as SeoLocale,
+  return sharedPageMetadata({
+    locale,
     path: "/payment",
     title: t("title"),
     description: t("description"),
