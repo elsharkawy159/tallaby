@@ -5,11 +5,18 @@ import { logServerError } from "@workspace/db/log";
 import {
   decideFreelancerService,
   resolveFreelancerReport,
+  saveTalentCategory,
+  saveTalentSettings,
   setFreelancerPaused,
   setFreelancerRatingHidden,
   setFreelancerWorkHidden,
   takeDownFreelancerService,
+  TALENT_BLOCKED_WORDS_MAX,
+  TALENT_MAX_SERVICES_LIMIT,
   type FreelancerAdminError,
+  type TalentAdminError,
+  type TalentCategoryInput,
+  type TalentSettingsInput,
 } from "@workspace/lib/admin/server";
 import { FREELANCER_REASON_MAX, FREELANCER_REASON_MIN } from "@workspace/lib/freelancers";
 import { sendFreelancerServiceReviewedEmail } from "@workspace/lib/orders";
@@ -21,13 +28,16 @@ import { validateAdminAccess } from "@/lib/auth/admin-auth";
  */
 
 type ActionResult = { success: true; message: string } | { success: false; error: string };
-type Outcome = { success: true; changed?: boolean; stillPaused?: true } | { success: false; error: FreelancerAdminError };
+type Outcome = { success: true; changed?: boolean; stillPaused?: true } | { success: false; error: FreelancerAdminError | TalentAdminError };
 
-const ERRORS: Record<FreelancerAdminError, string> = {
+const ERRORS: Record<FreelancerAdminError | TalentAdminError, string> = {
   not_admin: "You don't have permission to manage freelancers.",
   not_found: "This no longer exists. Reload the page.",
   changed: "This service changed since you opened it. Reload the page and look again.",
   reason_required: `Write a reason (${FREELANCER_REASON_MIN} to ${FREELANCER_REASON_MAX} characters).`,
+  invalid_input: "Check what you typed and try again.",
+  exists: "A category with this English name already exists.",
+  bad_parent: "Pick a main category that isn't inside another one. A category that has subcategories stays a main one.",
 };
 
 async function run(what: string, work: (adminId: string) => Promise<Outcome>, done: (result: Extract<Outcome, { success: true }>) => string | Promise<string>): Promise<ActionResult> {
@@ -100,4 +110,15 @@ export async function setRatingHiddenAction(input: { ratingId: string; hidden: b
 
 export async function resolveReportAction(input: { reportId: string }): Promise<ActionResult> {
   return run("freelancer report", (adminId) => resolveFreelancerReport(adminId, String(input?.reportId ?? "")), () => "Report resolved.");
+}
+
+/** `key` null adds a category. */
+export async function saveCategoryAction(key: string | null, input: TalentCategoryInput): Promise<ActionResult> {
+  return run("talent category", (adminId) => saveTalentCategory(adminId, key === null ? null : String(key), input), () => (key === null ? "Category added." : "Category saved."));
+}
+
+export async function saveSettingsAction(input: TalentSettingsInput): Promise<ActionResult> {
+  const result = await run("talent settings", (adminId) => saveTalentSettings(adminId, input), () => "Settings saved.");
+  if (result.success || result.error !== ERRORS.invalid_input) return result;
+  return { success: false, error: `Use 1 to ${TALENT_MAX_SERVICES_LIMIT} services, and up to ${TALENT_BLOCKED_WORDS_MAX} words of 2 to 60 characters.` };
 }

@@ -1,5 +1,5 @@
 import { and, db, eq, freelancerPortfolioItems, freelancers, freelancerServices, isNull, sql } from "@workspace/db";
-import type { ServiceContent } from "./freelancers.lib";
+import { serviceContentOf, type ServiceContent } from "./freelancers.lib";
 import { removeFreelancerImages } from "./images.server";
 
 /**
@@ -28,14 +28,14 @@ export async function locked<T>(userId: string, work: (tx: Tx, dropped: (paths: 
 
 /** Every picture the freelancer's profile, services (live and waiting text) and works still show. */
 async function usedImages(tx: Tx, userId: string): Promise<Set<string>> {
-  const [me] = await tx.select({ photo: freelancers.photoPath }).from(freelancers).where(eq(freelancers.userId, userId));
+  const [me] = await tx.select({ photo: freelancers.photoPath, cover: freelancers.coverPath }).from(freelancers).where(eq(freelancers.userId, userId));
   const services = await tx.select().from(freelancerServices).where(ownServices(userId));
   const works = await tx.select().from(freelancerPortfolioItems).where(eq(freelancerPortfolioItems.freelancerId, userId));
-  return new Set([me?.photo, ...services.flatMap(serviceImages), ...works.flatMap(workImages)].filter((path): path is string => Boolean(path)));
+  return new Set([me?.photo, me?.cover, ...services.flatMap(serviceImages), ...works.flatMap(workImages)].filter((path): path is string => Boolean(path)));
 }
 
 /** An edit of a live service that waits for Admin or was rejected. */
-export const waitingContent = (row: ServiceRow) => row.pendingChanges as ServiceContent | null;
+export const waitingContent = (row: ServiceRow) => (row.pendingChanges ? serviceContentOf(row.pendingChanges as ServiceContent) : null);
 export const serviceImages = (row: ServiceRow) => [row.coverPath, ...row.galleryPaths, waitingContent(row)?.coverPath ?? null, ...(waitingContent(row)?.galleryPaths ?? [])];
 export const workImages = (row: WorkRow) => [row.coverPath, ...row.imagePaths];
 export const ownServices = (userId: string) => and(eq(freelancerServices.freelancerId, userId), isNull(freelancerServices.deletedAt));

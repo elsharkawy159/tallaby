@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { ArrowLeft, Check, Eye, ListChecks, MessageCircle, Plus, Star, UserRound } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { FREELANCER_MAX_SERVICES, ratingAverage } from "@workspace/lib/freelancers";
+import { ratingAverage } from "@workspace/lib/freelancers";
 import { getFreelancerOverview, listOwnServices, listOwnWorks, type FreelancerOverview } from "@workspace/lib/freelancers/server";
 import { Stars } from "@/components/stars";
 import { Button, Card, EmptyState, KpiCard, KpiGrid, SectionCard } from "@/components/ui";
@@ -9,13 +9,15 @@ import { Link } from "@/i18n/navigation";
 import { requireFreelancer } from "@/lib/auth/session.server";
 import { formatDate, formatNumber } from "@/lib/i18n/format.lib";
 import { profileSteps } from "@/lib/profile-steps.lib";
+import { getSettings } from "@/lib/talent.server";
 
 const ownServices = cache(listOwnServices);
 
 /** "Add a service", while there is room for one. */
 export async function AddServiceAction() {
   const { userId } = await requireFreelancer();
-  if ((await ownServices(userId)).length >= FREELANCER_MAX_SERVICES) return null;
+  const [services, { maxServices }] = await Promise.all([ownServices(userId), getSettings()]);
+  if (services.length >= maxServices) return null;
   const t = await getTranslations("services");
   return (
     <Button asChild>

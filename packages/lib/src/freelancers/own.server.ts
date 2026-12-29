@@ -1,7 +1,7 @@
+import { randomBytes } from "node:crypto";
 import { and, asc, db, eq, freelancerPortfolioItems, freelancers, freelancerServices, isNull, sql } from "@workspace/db";
 import { PHONE_COUNTRIES } from "../sellers/seller-phone.lib";
 import {
-  FREELANCER_MAX_SERVICES,
   FREELANCER_MAX_WORKS,
   freelancerProfileSchema,
   freelancerServiceSchema,
@@ -12,11 +12,14 @@ import {
   sameServiceContent,
   serviceContentOf,
   serviceState,
+  usernameFrom,
   type FreelancerCurrency,
   type ServiceContent,
   type ServiceState,
 } from "./freelancers.lib";
 import { removeFreelancerFolder } from "./images.server";
+import { isUsableCategory, talentSettings } from "./settings.server";
+import { checkTalentFields, type TalentFieldProblem } from "./text-check.lib";
 import { locked, ownServices, serviceImages, waitingContent, workImages, type ServiceRow, type Tx, type WorkRow } from "./lock.server";
 
 /**
@@ -28,12 +31,26 @@ import { locked, ownServices, serviceImages, waitingContent, workImages, type Se
 
 type FreelancerRow = typeof freelancers.$inferSelect;
 
-export type OwnError = "invalid_input" | "invalid_image" | "not_found" | "limit_reached" | "profile_incomplete" | "paused_by_admin";
-export type OwnResult<T = unknown> = ({ success: true } & T) | { success: false; error: OwnError };
+export type OwnError = "invalid_input" | "invalid_image" | "not_found" | "limit_reached" | "profile_incomplete" | "paused_by_admin" | "username_taken" | "text_blocked";
+/** `problem` says which text the automatic check refused, with `text_blocked`. */
+export type OwnResult<T = unknown> = ({ success: true } & T) | { success: false; error: OwnError; problem?: TalentFieldProblem };
 
 const fail = (error: OwnError) => ({ success: false, error }) as const;
 const now = () => new Date().toISOString();
 const knownCountry = (country: string) => (PHONE_COUNTRIES as readonly string[]).includes(country);
+
+/** The automatic check (design §6). It runs before anything is saved. */
+async function blockedText(fields: Parameters<typeof checkTalentFields>[0]) {
+  const { blockedWords } = await talentSettings();
+  const problem = checkTalentFields(fields, blockedWords);
+  return problem && ({ success: false, error: "text_blocked", problem } as const);
+}
+
+/** A unique index refused the write. Drizzle wraps the driver's error. */
+const isDuplicate = (error: unknown): boolean => error instanceof Error && ((error as { code?: string }).code === "23505" || isDuplicate(error.cause));
+
+/** The table's own default: a name nobody picked. */
+const randomUsername = sql<string>`'user-' || substr(md5(gen_random_uuid()::text), 1, 10)`;
 
 async function activeRow(q: Tx | typeof db, userId: string): Promise<FreelancerRow | null> {
   const [row] = await q.select().from(freelancers).where(and(eq(freelancers.userId, userId), isNull(freelancers.deletedAt)));
@@ -44,7 +61,7 @@ async function activeRow(q: Tx | typeof db, userId: string): Promise<FreelancerR
 
 export type OwnFreelancer = Pick<
   FreelancerRow,
-  "userId" | "displayName" | "photoPath" | "jobTitle" | "country" | "bio" | "skills" | "whatsapp" | "phone" | "telegram" | "contactEmail" | "pauseReason" | "createdAt"
+  "userId" | "username" | "displayName" | "photoPath" | "coverPath" | "city" | "languages" | "isAvailable" | "jobTitle" | "country" | "bio" | "skills" | "whatsapp" | "phone" | "telegram" | "contactEmail" | "pauseReason" | "createdAt"
 > & { status: "active" | "paused"; pausedBy: "freelancer" | "admin" | null };
 
 /** The session user's profile, or null when they have none (or deleted it). */
@@ -62,12 +79,16 @@ export async function getOwnFreelancer(userId: string): Promise<OwnFreelancer | 
 export async function createFreelancer(userId: string, input: unknown): Promise<OwnResult> {
   const parsed = freelancerWelcomeSchema.safeParse(input);
   if (!isUuid(userId) || !parsed.success || !knownCountry(parsed.data.country)) return fail("invalid_input");
+  const { displayName, jobTitle } = parsed.data;
+  const blocked = await blockedText({ displayName, jobTitle });
+  if (blocked) return blocked;
+  const username = usernameFrom(displayName, randomBytes(3).toString("hex")) ?? randomUsername;
   await db
     .insert(freelancers)
-    .values({ userId, ...parsed.data })
+    .values({ userId, username, ...parsed.data })
     .onConflictDoUpdate({
       target: freelancers.userId,
-      set: { ...parsed.data, deletedAt: null, updatedAt: now() },
+      set: { ...parsed.data, username, deletedAt: null, updatedAt: now() },
       setWhere: sql`${freelancers.deletedAt} IS NOT NULL`,
     });
   return { success: true };
@@ -77,14 +98,27 @@ export async function saveFreelancerProfile(userId: string, input: unknown): Pro
   const parsed = freelancerProfileSchema.safeParse(input);
   if (!parsed.success || !knownCountry(parsed.data.country)) return fail("invalid_input");
   const profile = parsed.data;
-  if (profile.photoPath && !isOwnFreelancerImagePath(userId, profile.photoPath)) return fail("invalid_image");
-  return locked(userId, async (tx, dropped) => {
-    const before = await activeRow(tx, userId);
-    if (!before) return fail("not_found");
-    await tx.update(freelancers).set({ ...profile, updatedAt: now() }).where(eq(freelancers.userId, userId));
-    dropped([before.photoPath]);
-    return { success: true };
-  });
+  if (![profile.photoPath, profile.coverPath].every((path) => path === null || isOwnFreelancerImagePath(userId, path))) return fail("invalid_image");
+  const { displayName, jobTitle, city, bio, skills } = profile;
+  const blocked = await blockedText({ displayName, jobTitle, city, bio, skills });
+  if (blocked) return blocked;
+  try {
+    return await locked(userId, async (tx, dropped): Promise<OwnResult> => {
+      const before = await activeRow(tx, userId);
+      if (!before) return fail("not_found");
+      if (profile.username !== before.username) {
+        const refused = await blockedText({ username: profile.username });
+        if (refused) return refused;
+      }
+      await tx.update(freelancers).set({ ...profile, updatedAt: now() }).where(eq(freelancers.userId, userId));
+      dropped([before.photoPath, before.coverPath]);
+      return { success: true };
+    });
+  } catch (error) {
+    // The user name is the only thing in this row two people can both want.
+    if (isDuplicate(error)) return fail("username_taken");
+    throw error;
+  }
 }
 
 /** Hides or shows the whole profile. A pause Admin set can't be ended here. */
@@ -116,7 +150,12 @@ export async function deleteOwnFreelancer(userId: string): Promise<OwnResult> {
       .update(freelancers)
       .set({
         displayName: "",
+        username: randomUsername,
         photoPath: null,
+        coverPath: null,
+        city: "",
+        languages: [],
+        isAvailable: true,
         jobTitle: "",
         country: null,
         bio: "",
@@ -140,6 +179,8 @@ export async function deleteOwnFreelancer(userId: string): Promise<OwnResult> {
 
 export type OwnService = {
   id: string;
+  /** Ends its public address. */
+  shortId: string;
   state: ServiceState;
   /** What sellers see now, or would see once approved. */
   content: ServiceContent;
@@ -149,6 +190,8 @@ export type OwnService = {
   reason: string | null;
   priceFrom: string | null;
   currency: FreelancerCurrency;
+  deliveryDays: number | null;
+  revisions: number | null;
   isVisible: boolean;
   ratingCount: number;
   ratingSum: number;
@@ -157,12 +200,15 @@ export type OwnService = {
 
 const toOwnService = (row: ServiceRow): OwnService => ({
   id: row.id,
+  shortId: row.shortId,
   state: serviceState(row),
   content: serviceContentOf(row as ServiceContent),
   edit: waitingContent(row),
   reason: row.status === "approved" ? row.changesRejectReason : row.rejectReason,
   priceFrom: row.priceFrom,
   currency: row.currency as FreelancerCurrency,
+  deliveryDays: row.deliveryDays,
+  revisions: row.revisions,
   isVisible: row.isVisible,
   ratingCount: row.ratingCount,
   ratingSum: row.ratingSum,
@@ -194,9 +240,12 @@ export type SaveServiceResult = OwnResult<{ state: ServiceState; /** Admin has s
 export async function saveOwnService(userId: string, id: string, input: unknown): Promise<SaveServiceResult> {
   const parsed = freelancerServiceSchema.safeParse(input);
   if (!isUuid(id) || !parsed.success) return fail("invalid_input");
-  const { priceFrom, currency, isVisible } = parsed.data;
+  const { priceFrom, currency, deliveryDays, revisions, isVisible } = parsed.data;
   const content = serviceContentOf(parsed.data);
   if (![content.coverPath, ...content.galleryPaths].every((path) => isOwnFreelancerImagePath(userId, path))) return fail("invalid_image");
+  const blocked = await blockedText({ title: content.title, description: content.description, faqs: content.faqs.flatMap(({ q, a }) => [q, a]) });
+  if (blocked) return blocked;
+  const { maxServices } = await talentSettings();
 
   return locked(userId, async (tx, dropped): Promise<SaveServiceResult> => {
     const me = await activeRow(tx, userId);
@@ -205,10 +254,14 @@ export async function saveOwnService(userId: string, id: string, input: unknown)
     if (row && (row.freelancerId !== userId || row.deletedAt)) return fail("not_found");
     if (me.pausedBy === "admin") return fail("paused_by_admin");
 
-    const instant = { priceFrom, currency, isVisible, updatedAt: now() };
+    // A category Admin switched off stays on the services that have it.
+    const kept = row && [row.category, waitingContent(row)?.category].includes(content.category);
+    if (!kept && !(await isUsableCategory(tx, content.category))) return fail("invalid_input");
+
+    const instant = { priceFrom, currency, deliveryDays, revisions, isVisible, updatedAt: now() };
     if (!row) {
       if (!me.photoPath || !me.whatsapp) return fail("profile_incomplete");
-      if ((await tx.$count(freelancerServices, ownServices(userId))) >= FREELANCER_MAX_SERVICES) return fail("limit_reached");
+      if ((await tx.$count(freelancerServices, ownServices(userId))) >= maxServices) return fail("limit_reached");
       await tx.insert(freelancerServices).values({ id, freelancerId: userId, ...content, ...instant });
       return { success: true, state: "in_review", sent: true };
     }
@@ -300,7 +353,9 @@ export async function saveOwnWork(userId: string, id: string, input: unknown): P
   if (!isUuid(id) || !parsed.success) return fail("invalid_input");
   const work = parsed.data;
   if (![work.coverPath, ...work.imagePaths].every((path) => isOwnFreelancerImagePath(userId, path))) return fail("invalid_image");
-  return locked(userId, async (tx, dropped) => {
+  const blocked = await blockedText({ title: work.title, description: work.description });
+  if (blocked) return blocked;
+  return locked(userId, async (tx, dropped): Promise<OwnResult> => {
     if (!(await activeRow(tx, userId))) return fail("not_found");
     const [row] = await tx.select().from(freelancerPortfolioItems).where(eq(freelancerPortfolioItems.id, id)).for("update");
     if (row && row.freelancerId !== userId) return fail("not_found");

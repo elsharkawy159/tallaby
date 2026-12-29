@@ -11,8 +11,9 @@ import {
   type AdminFreelancerReview,
   type AdminFreelancerRow,
 } from "@workspace/lib/admin/server";
+import { listTalentCategories, talentSettings } from "@workspace/lib/freelancers/server";
 import { cn } from "@workspace/ui/lib/utils";
-import { contactUrl, freelancerImageUrl, freelancerPrice, ratingAverage, type ServiceContent } from "@workspace/lib/freelancers";
+import { contactUrl, freelancerImageUrl, freelancerPrice, ratingAverage, talentCategoryNames, type ServiceContent } from "@workspace/lib/freelancers";
 import {
   AdminPage,
   AdminTable,
@@ -42,7 +43,8 @@ import { AdminPager, buildHref } from "../_components/admin-pager";
 import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
 import { getTodoCounts } from "../todo/todo.server";
 import { PauseAction, RatingVisibility, ResolveReport, ResumeAction, ReviewActions, TakeDownAction, WorkVisibility } from "./freelancers.client";
-import { CATEGORY_LABELS, SERVICE_STATES, TABS, TAB_LABELS, changedParts, isNewAccount, type FreelancersTab } from "./freelancers.lib";
+import { CategoryEditor, SettingsForm } from "./talent-settings.client";
+import { SERVICE_STATES, TABS, TAB_LABELS, changedParts, isNewAccount, type FreelancersTab } from "./freelancers.lib";
 
 export const metadata = pageMetadata("/freelancers");
 export const instant = true;
@@ -56,7 +58,7 @@ export default function FreelancersPage({ searchParams }: PageProps) {
   return (
     <AdminPage
       title={menuPage("/freelancers").title}
-      description="People who sell services to our sellers. A service shows in the seller dashboard only after you approve it, and so does every later edit."
+      description="People who sell services to our sellers. A service shows on talent.tallaby.com and in the seller dashboard only after you approve it, and so does every later edit."
     >
       <Suspense fallback={<PageSkeleton />}>
         <FreelancersContent searchParams={searchParams} />
@@ -123,6 +125,8 @@ async function FreelancersContent({ searchParams }: PageProps) {
         {tab === "freelancers" && <PeopleList q={q ?? ""} status={status} page={page} />}
         {tab === "ratings" && <RatingsList stars={stars} page={page} />}
         {tab === "reports" && <ReportsList view={view} />}
+        {tab === "categories" && <CategoryList />}
+        {tab === "settings" && <Settings />}
       </Suspense>
     </>
   );
@@ -217,19 +221,20 @@ const accountWarning = ({ suspended, closing }: { suspended: boolean; closing: b
 
 async function ReviewList() {
   if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
-  const rows = await load("freelancer reviews", listFreelancerReviews);
+  const [rows, categories] = await Promise.all([load("freelancer reviews", listFreelancerReviews), load("talent categories", () => listTalentCategories())]);
+  const names = talentCategoryNames(categories ?? [], "en");
   if (!rows) return <LoadError message="The services could not be loaded." />;
   if (rows.length === 0) return <Empty title="No service is waiting for review." />;
   return (
     <ReviewGrid className="md:grid-cols-1 xl:grid-cols-2">
       {rows.map((row) => (
-        <ServiceReview key={row.id} row={row} />
+        <ServiceReview key={row.id} row={row} names={names} />
       ))}
     </ReviewGrid>
   );
 }
 
-function ServiceReview({ row }: { row: AdminFreelancerReview }) {
+function ServiceReview({ row, names }: { row: AdminFreelancerReview; /** Category names by key. */ names: Record<string, string> }) {
   const { freelancer, live, next } = row;
   const changed = changedParts(live, next);
   return (
@@ -271,18 +276,18 @@ function ServiceReview({ row }: { row: AdminFreelancerReview }) {
             {changed.length > 0 ? changed.join(", ") : "nothing"}
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Version label="Sellers see now" content={live} />
-            <Version label="After the edit" content={next} highlight />
+            <Version label="People see now" content={live} names={names} />
+            <Version label="After the edit" content={next} names={names} highlight />
           </div>
         </>
       ) : (
-        <Version content={next} />
+        <Version content={next} names={names} />
       )}
     </ReviewCard>
   );
 }
 
-function Version({ label, content, highlight = false }: { label?: string; content: ServiceContent; highlight?: boolean }) {
+function Version({ label, content, names, highlight = false }: { label?: string; content: ServiceContent; names: Record<string, string>; highlight?: boolean }) {
   const pictures = [content.coverPath, ...content.galleryPaths].filter((path): path is string => path !== null);
   return (
     <div className={cn("min-w-0 space-y-2", label && "rounded-lg border p-3", highlight && "border-primary")}>
@@ -290,7 +295,7 @@ function Version({ label, content, highlight = false }: { label?: string; conten
       <h3 dir="auto" className="text-left font-semibold [overflow-wrap:anywhere]">
         {content.title}
       </h3>
-      <Pill>{CATEGORY_LABELS[content.category] ?? content.category}</Pill>
+      <Pill>{names[content.category] ?? content.category}</Pill>
       {pictures.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {pictures.map((path) => (
@@ -299,6 +304,14 @@ function Version({ label, content, highlight = false }: { label?: string; conten
         </div>
       )}
       <Text>{content.description}</Text>
+      {content.faqs.map((faq, index) => (
+        <div key={index} className="border-t pt-2">
+          <p dir="auto" className="text-left text-sm font-semibold [overflow-wrap:anywhere]">
+            {faq.q}
+          </p>
+          <Text>{faq.a}</Text>
+        </div>
+      ))}
     </div>
   );
 }
@@ -510,5 +523,52 @@ function ReportCard({ row }: { row: AdminFreelancerReport }) {
     >
       <Text>{row.reason}</Text>
     </ReviewCard>
+  );
+}
+
+/* ── Categories and settings (F-189b, 0227) ────────────────────────────── */
+
+async function CategoryList() {
+  if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
+  const categories = await load("talent categories", () => listTalentCategories());
+  if (!categories) return <LoadError message="The categories could not be loaded." />;
+  const main = categories.filter((category) => category.parentKey === null);
+  return (
+    <Panel>
+      <PanelBody className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="max-w-prose text-sm text-muted-foreground">Freelancers pick one for each service. A category that is off can&apos;t be picked, but services that have it keep it. Its page address never changes.</p>
+          <CategoryEditor category={null} parents={main} nextPosition={Math.max(0, ...categories.map((category) => category.position)) + 1} />
+        </div>
+        <ul className="divide-y">
+          {categories.map((category) => (
+            <li key={category.key} className={cn("flex items-center justify-between gap-3 py-3", category.parentKey && "ps-6")}>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2 font-semibold">
+                  {category.nameEn}
+                  <bdi className="font-normal text-muted-foreground">{category.nameAr}</bdi>
+                  {!category.isActive && <Pill>Off</Pill>}
+                </div>
+                <span className="text-xs text-muted-foreground">/categories/{category.slug}</span>
+              </div>
+              <CategoryEditor category={category} parents={main.filter((one) => one.key !== category.key)} nextPosition={category.position} />
+            </li>
+          ))}
+        </ul>
+      </PanelBody>
+    </Panel>
+  );
+}
+
+async function Settings() {
+  if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
+  const settings = await load("talent settings", () => talentSettings());
+  if (!settings) return <LoadError message="The settings could not be loaded." />;
+  return (
+    <Panel>
+      <PanelBody>
+        <SettingsForm key={JSON.stringify(settings)} maxServices={settings.maxServices} blockedWords={settings.blockedWords.join("\n")} />
+      </PanelBody>
+    </Panel>
   );
 }

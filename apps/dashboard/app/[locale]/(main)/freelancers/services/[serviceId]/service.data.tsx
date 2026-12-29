@@ -1,7 +1,8 @@
 import { after } from "next/server";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { getFreelancerService, recordFreelancerView, type FreelancerServiceDetail } from "@workspace/lib/freelancers/server";
+import { talentCategoryNames } from "@workspace/lib/freelancers";
+import { getFreelancerService, listTalentCategories, recordFreelancerView, type FreelancerServiceDetail } from "@workspace/lib/freelancers/server";
 import { SellerCard, SellerCardHeader, Tag } from "@/components/seller-ui";
 import { formatDate } from "@/lib/i18n/format";
 import { StarRating } from "../../../_components/home-ui";
@@ -16,7 +17,12 @@ export async function ServiceSection({ params }: { params: Promise<{ serviceId: 
   if (!service) notFound();
   const { freelancer } = service;
   after(() => recordFreelancerView(sellerId, { freelancerId: freelancer.id, serviceId: service.id }));
-  const t = await getTranslations("freelancers");
+  const [t, locale, allCategories] = await Promise.all([getTranslations("freelancers"), getLocale(), listTalentCategories()]);
+  const categories = talentCategoryNames(allCategories, locale);
+  const facts = [
+    service.deliveryDays !== null && { label: t("service.delivery"), value: t("service.days", { days: service.deliveryDays }) },
+    service.revisions !== null && { label: t("service.revisions"), value: t("service.revisionsCount", { count: service.revisions }) },
+  ].filter((fact) => fact !== false);
   const pictures = [service.coverPath, ...service.galleryPaths].filter((path): path is string => Boolean(path));
 
   return (
@@ -27,7 +33,7 @@ export async function ServiceSection({ params }: { params: Promise<{ serviceId: 
           <bdi>{service.title}</bdi>
         </h1>
         <div className="flex flex-wrap items-center gap-2.5">
-          <Tag tone="info">{t(`categories.${service.category}`)}</Tag>
+          {categories[service.category] && <Tag tone="info">{categories[service.category]}</Tag>}
           <ServiceRating count={service.ratingCount} average={service.ratingAverage} empty={t("card.new")} />
         </div>
       </header>
@@ -40,6 +46,16 @@ export async function ServiceSection({ params }: { params: Promise<{ serviceId: 
             <b className="text-(length:--s-fs-head) font-bold text-(--s-ink)">
               <ServicePrice priceFrom={service.priceFrom} currency={service.currency} />
             </b>
+            {facts.length > 0 && (
+              <dl className="flex flex-col gap-1.5 text-[13px]">
+                {facts.map(({ label, value }) => (
+                  <div key={label} className="flex items-baseline justify-between gap-3">
+                    <dt className="text-(--s-muted)">{label}</dt>
+                    <dd className="font-semibold text-(--s-ink)">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
             <ContactButtons
               freelancerId={freelancer.id}
               serviceId={service.id}
@@ -56,6 +72,23 @@ export async function ServiceSection({ params }: { params: Promise<{ serviceId: 
           <p dir="auto" className="whitespace-pre-line p-(--s-pad-card) pt-2.5 text-[13.5px] max-[600px]:px-4 leading-[1.9] text-(--s-text) [overflow-wrap:anywhere]">
             {service.description}
           </p>
+          {service.faqs.length > 0 && (
+            <section className="flex flex-col gap-3 border-t border-(--s-line-soft) p-(--s-pad-card) max-[600px]:px-4">
+              <h3 className="text-(length:--s-fs-sub) font-bold text-(--s-ink)">{t("service.faqs")}</h3>
+              <dl className="flex flex-col gap-3 text-[13.5px] leading-[1.8] [overflow-wrap:anywhere]">
+                {service.faqs.map((faq, index) => (
+                  <div key={index}>
+                    <dt dir="auto" className="font-semibold text-(--s-ink)">
+                      {faq.q}
+                    </dt>
+                    <dd dir="auto" className="whitespace-pre-line text-(--s-text)">
+                      {faq.a}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
         </SellerCard>
         <Ratings service={service} />
       </div>
@@ -65,7 +98,7 @@ export async function ServiceSection({ params }: { params: Promise<{ serviceId: 
           <h2 id="similar" className="text-(length:--s-fs-section) font-bold text-(--s-ink)">
             {t("service.similar")}
           </h2>
-          <ServiceGrid cards={service.similar} />
+          <ServiceGrid cards={service.similar} categories={categories} />
         </section>
       )}
     </>

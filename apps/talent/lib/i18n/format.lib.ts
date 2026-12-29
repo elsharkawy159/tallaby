@@ -9,5 +9,8 @@ export const formatPercent = (share: number | null, locale: string) => (share ==
 /** "5 Mar" for a calendar day written as YYYY-MM-DD. */
 export const formatDay = (day: string, locale: string) => new Intl.DateTimeFormat(intlLocale(locale), { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
 
+/** "March 2027" */
+export const formatMonth = (at: string, locale: string) => new Intl.DateTimeFormat(intlLocale(locale), { month: "long", year: "numeric", timeZone: "Africa/Cairo" }).format(new Date(at));
+
 /** The Cairo date of a moment. */
 export const formatDate = (at: string, locale: string) => new Intl.DateTimeFormat(intlLocale(locale), { dateStyle: "medium", timeZone: "Africa/Cairo" }).format(new Date(at));

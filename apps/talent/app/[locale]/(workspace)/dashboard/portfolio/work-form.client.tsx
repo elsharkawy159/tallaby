@@ -68,7 +68,7 @@ export function WorkForm({ id: givenId, work }: { id: string; /** Null for a new
         </Field>
       </SectionCard>
 
-      <ActionErrorNote error={result?.error} />
+      <ActionErrorNote result={result} />
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={pending || uploading} aria-busy={pending} className="max-[600px]:w-full">
           {tCommon(pending ? "saving" : "save")}

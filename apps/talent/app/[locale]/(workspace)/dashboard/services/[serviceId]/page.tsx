@@ -7,6 +7,7 @@ import { getOwnService } from "@workspace/lib/freelancers/server";
 import { PageContainer, PageHeader } from "@/components/ui";
 import { CardsSkeleton } from "@/components/ui/cards-skeleton";
 import { requireFreelancer } from "@/lib/auth/session.server";
+import { categoryOptions } from "@/lib/talent.server";
 import { ServiceForm } from "../service-form.client";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -32,5 +33,6 @@ async function EditService({ params }: Props) {
   const [{ serviceId }, { userId, freelancer }] = await Promise.all([params, requireFreelancer()]);
   const service = await getOwnService(userId, serviceId);
   if (!service) notFound();
-  return <ServiceForm id={service.id} service={service} person={{ name: freelancer.displayName, photo: freelancerImageUrl(freelancer.photoPath) }} />;
+  const categories = await categoryOptions((service.edit ?? service.content).category);
+  return <ServiceForm id={service.id} service={service} categories={categories} person={{ name: freelancer.displayName, photo: freelancerImageUrl(freelancer.photoPath) }} />;
 }

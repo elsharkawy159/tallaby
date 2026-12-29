@@ -11,7 +11,7 @@ describe("parseFreelancerFilters", () => {
   });
 
   it("ignores what a hand-typed link gets wrong", () => {
-    expect(parseFreelancerFilters({ q: ["a", "b"], category: "cars", sort: "price", page: "-2" })).toEqual({ q: "a", category: null, sort: "top", page: 1 });
+    expect(parseFreelancerFilters({ q: ["a", "b"], category: "../cars", sort: "price", page: "-2" })).toEqual({ q: "a", category: null, sort: "top", page: 1 });
     expect(parseFreelancerFilters({ q: "x".repeat(500), page: "1e9" }).q).toHaveLength(100);
     expect(parseFreelancerFilters({ page: "abc" }).page).toBe(1);
   });

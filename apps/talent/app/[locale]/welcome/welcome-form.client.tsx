@@ -49,7 +49,7 @@ export function WelcomeForm({ countries, country }: { countries: CountryOption[]
       <Field label={t("whatsapp")} htmlFor={id("whatsapp")} note={t("whatsappNote")} error={phoneError}>
         <PhoneField id={id("whatsapp")} name="whatsapp" defaultCountry={picked} onValueChange={setWhatsapp} {...invalidProps(id("whatsapp"), phoneError)} />
       </Field>
-      <ActionErrorNote error={result?.error} />
+      <ActionErrorNote result={result} />
       <Button type="submit" size="wide" disabled={pending} aria-busy={pending}>
         {tWelcome("submit")}
       </Button>

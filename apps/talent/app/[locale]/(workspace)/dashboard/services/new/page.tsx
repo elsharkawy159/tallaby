@@ -3,11 +3,12 @@ import { Suspense } from "react";
 import { Package } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { FREELANCER_MAX_SERVICES, freelancerImageUrl } from "@workspace/lib/freelancers";
+import { freelancerImageUrl } from "@workspace/lib/freelancers";
 import { listOwnServices } from "@workspace/lib/freelancers/server";
 import { Card, EmptyState, PageContainer, PageHeader } from "@/components/ui";
 import { CardsSkeleton } from "@/components/ui/cards-skeleton";
 import { requireFreelancer } from "@/lib/auth/session.server";
+import { categoryOptions, getSettings } from "@/lib/talent.server";
 import { AddPhotoFirst } from "../services.data";
 import { ServiceForm } from "../service-form.client";
 
@@ -38,13 +39,14 @@ async function NewService() {
       </Card>
     );
   }
-  if ((await listOwnServices(userId)).length >= FREELANCER_MAX_SERVICES) {
+  const [services, { maxServices }, categories] = await Promise.all([listOwnServices(userId), getSettings(), categoryOptions(null)]);
+  if (services.length >= maxServices) {
     const t = await getTranslations("services");
     return (
       <Card>
-        <EmptyState icon={Package} title={t("used", { count: FREELANCER_MAX_SERVICES, max: FREELANCER_MAX_SERVICES })} description={t("full")} />
+        <EmptyState icon={Package} title={t("used", { count: services.length, max: maxServices })} description={t("full")} />
       </Card>
     );
   }
-  return <ServiceForm id={randomUUID()} service={null} person={{ name: freelancer.displayName, photo: freelancerImageUrl(freelancer.photoPath) }} />;
+  return <ServiceForm id={randomUUID()} service={null} categories={categories} person={{ name: freelancer.displayName, photo: freelancerImageUrl(freelancer.photoPath) }} />;
 }

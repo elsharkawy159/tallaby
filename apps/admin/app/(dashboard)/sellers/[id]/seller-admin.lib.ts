@@ -126,6 +126,9 @@ export const AUDIT_ACTION_LABELS: Record<AdminAuditAction, string> = {
   hide_freelancer_rating: "Freelancer rating hidden",
   unhide_freelancer_rating: "Freelancer rating shown again",
   resolve_freelancer_report: "Freelancer report resolved",
+  create_talent_category: "Freelancer category added",
+  update_talent_category: "Freelancer category changed",
+  update_talent_settings: "Freelancer settings changed",
 };
 
 export function auditActionLabel(action: string): string {

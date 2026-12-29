@@ -46,7 +46,7 @@ export function ServicePrice({ priceFrom, currency }: Pick<FreelancerServiceCard
   return priceFrom === null ? t("askPrice") : t("from", { price: freelancerPrice(priceFrom, currency, locale) });
 }
 
-function ServiceCardView({ card }: { card: FreelancerServiceCard }) {
+function ServiceCardView({ card, category }: { card: FreelancerServiceCard; category: string | undefined }) {
   const t = useTranslations("freelancers");
   const cover = freelancerImageUrl(card.coverPath);
   return (
@@ -55,9 +55,11 @@ function ServiceCardView({ card }: { card: FreelancerServiceCard }) {
         {cover ? <RemoteImage src={cover} alt="" fill sizes="(max-width: 600px) 100vw, (max-width: 1100px) 50vw, 340px" className="object-cover" /> : <ImageIcon aria-hidden className="size-7" />}
       </div>
       <div className="flex flex-1 flex-col gap-2.5 p-4">
-        <div>
-          <Tag tone="info">{t(`categories.${card.category}`)}</Tag>
-        </div>
+        {category && (
+          <div>
+            <Tag tone="info">{category}</Tag>
+          </div>
+        )}
         <Link
           href={`/freelancers/services/${card.id}`}
           className="line-clamp-2 text-(length:--s-fs-sub) font-bold leading-[1.6] text-(--s-ink) no-underline outline-none [overflow-wrap:anywhere] after:absolute after:inset-0"
@@ -81,12 +83,13 @@ function ServiceCardView({ card }: { card: FreelancerServiceCard }) {
   );
 }
 
-export function ServiceGrid({ cards }: { cards: FreelancerServiceCard[] }) {
+/** `categories` are the names by key (`talentCategoryNames`). */
+export function ServiceGrid({ cards, categories }: { cards: FreelancerServiceCard[]; categories: Record<string, string> }) {
   return (
     <ul className="grid grid-cols-3 gap-3.5 max-[1100px]:grid-cols-2 max-[600px]:grid-cols-1">
       {cards.map((card) => (
         <li key={card.id} className="flex min-w-0">
-          <ServiceCardView card={card} />
+          <ServiceCardView card={card} category={categories[card.category]} />
         </li>
       ))}
     </ul>

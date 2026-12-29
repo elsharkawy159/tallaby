@@ -1,7 +1,7 @@
 import { SearchX, UsersRound } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { FREELANCER_CATEGORIES } from "@workspace/lib/freelancers";
-import { countFreelancerServices, listFreelancerServices } from "@workspace/lib/freelancers/server";
+import { talentCategoryName, talentCategoryNames } from "@workspace/lib/freelancers";
+import { countFreelancerServices, listFreelancerServices, listTalentCategories } from "@workspace/lib/freelancers/server";
 import { talentOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { EmptyState, Note, PageHeader, SellerButton, SellerCard } from "@/components/seller-ui";
 import { Link } from "@/i18n/navigation";
@@ -15,13 +15,16 @@ import { freelancersHref, parseFreelancerFilters } from "./freelancers.lib";
 export async function FreelancersSection({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [params] = await Promise.all([searchParams, freelancersSellerId()]);
   const filters = parseFreelancerFilters(params);
-  const [locale, t, { cards, hasMore }, counts] = await Promise.all([
+  const [locale, t, { cards, hasMore }, counts, categories] = await Promise.all([
     getLocale(),
     getTranslations("freelancers"),
     listFreelancerServices(filters),
     countFreelancerServices(filters.q),
+    listTalentCategories(),
   ]);
-  const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
+  const total = Object.values(counts).reduce<number>((sum, count) => sum + (count ?? 0), 0);
+  // A main category finds its subcategories' services too, so it counts them.
+  const countOf = (key: string) => categories.filter((one) => one.key === key || one.parentKey === key).reduce((sum, one) => sum + (counts[one.key] ?? 0), 0);
   const filtered = Boolean(filters.q || filters.category);
   const first = { ...filters, page: 1 };
   const notice = params.notice === "busy" || params.notice === "gone" ? params.notice : null;
@@ -57,9 +60,9 @@ export async function FreelancersSection({ searchParams }: { searchParams: Promi
             <ChipLink href={freelancersHref({ ...first, category: null })} active={!filters.category}>
               {t("allCategories")} <Count value={total} />
             </ChipLink>
-            {FREELANCER_CATEGORIES.filter((key) => counts[key] || key === filters.category).map((key) => (
-              <ChipLink key={key} href={freelancersHref({ ...first, category: key })} active={key === filters.category}>
-                {t(`categories.${key}`)} <Count value={counts[key] ?? 0} />
+            {categories.filter(({ key }) => countOf(key) > 0 || key === filters.category).map((category) => (
+              <ChipLink key={category.key} href={freelancersHref({ ...first, category: category.key })} active={category.key === filters.category}>
+                {talentCategoryName(category, locale)} <Count value={countOf(category.key)} />
               </ChipLink>
             ))}
           </nav>
@@ -67,7 +70,7 @@ export async function FreelancersSection({ searchParams }: { searchParams: Promi
       )}
 
       {cards.length > 0 ? (
-        <ServiceGrid cards={cards} />
+        <ServiceGrid cards={cards} categories={talentCategoryNames(categories, locale)} />
       ) : (
         <SellerCard>
           <EmptyState

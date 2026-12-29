@@ -57,15 +57,15 @@ function Progress({ upload }: { upload: Upload }) {
   );
 }
 
-/** The wide picture of a service or a work. */
-export function CoverPicker({ uploads, ...input }: InputProps & { uploads: Uploads }) {
+/** The wide picture of a service or a work; `wide` is the strip on top of a profile. */
+export function CoverPicker({ uploads, wide = false, ...input }: InputProps & { uploads: Uploads; wide?: boolean }) {
   const t = useTranslations("uploads");
   const upload = uploads.uploads.at(-1);
   const src = uploadSrc(upload);
   return (
-    <div className={cn(boxClass, "aspect-[16/10] w-full max-w-[440px] rounded-(--s-r-card)", src && "border-solid border-(--s-line)")}>
+    <div className={cn(boxClass, wide ? "aspect-[4/1] min-h-28" : "aspect-[16/10] max-w-[440px]", "w-full rounded-(--s-r-card)", src && "border-solid border-(--s-line)")}>
       {src ? (
-        <Image src={src} alt="" fill sizes="440px" className="object-cover" />
+        <Image src={src} alt="" fill sizes={wide ? "(max-width: 860px) 100vw, 800px" : "440px"} className="object-cover" />
       ) : (
         <span className="flex flex-col items-center gap-1 px-4 text-center">
           <ImagePlus aria-hidden className="mb-1 size-6" />

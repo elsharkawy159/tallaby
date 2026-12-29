@@ -1,9 +1,11 @@
 import Image from "next/image";
 import { ImageIcon, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { ratingAverage, type FreelancerCategory } from "@workspace/lib/freelancers";
+import { ratingAverage } from "@workspace/lib/freelancers";
+import { cn } from "@workspace/ui/lib/utils";
 import { Card } from "@/components/ui";
 import { Avatar } from "@/components/ui/avatar";
+import { Link } from "@/i18n/navigation";
 
 /** Stars and how many sellers gave them, or "new". */
 export function Rating({ count, sum }: { count: number; sum: number }) {
@@ -19,7 +21,7 @@ export function Rating({ count, sum }: { count: number; sum: number }) {
   );
 }
 
-/** A service as sellers see it in the list. */
+/** A service as people see it in a list. */
 export function ServiceCard({
   title,
   category,
@@ -27,34 +29,45 @@ export function ServiceCard({
   person,
   price,
   rating,
+  href,
 }: {
   title: string;
-  category: FreelancerCategory | null;
+  /** Its name in the page's language. */
+  category: string | null;
   cover: string | null;
   person: { name: string; photo: string | null };
   /** Ready to read, "From 500 EGP". */
   price: string | null;
   rating: { count: number; sum: number };
+  /** Its page. A preview has none. */
+  href?: string;
 }) {
-  const t = useTranslations("categories");
   const tServices = useTranslations("services");
   return (
-    <Card className="overflow-hidden">
+    <Card className={cn("relative flex h-full flex-col overflow-hidden", href && "transition-shadow duration-150 hover:shadow-(--s-shadow-hover) has-[a:focus-visible]:border-(--s-primary)")}>
       <div className="relative grid aspect-[16/10] place-items-center bg-(--s-tint) text-(--s-faint)">
         {cover ? <Image src={cover} alt="" fill sizes="320px" className="object-cover" /> : <ImageIcon aria-hidden className="size-7" />}
       </div>
-      <div className="flex flex-col gap-2.5 p-(--s-pad-card)">
+      <div className="flex flex-1 flex-col gap-2.5 p-(--s-pad-card)">
         {category && (
           <div>
-            <span className="inline-flex h-6 items-center rounded-full bg-primary-soft px-2.5 text-xs font-semibold text-primary-ink">{t(category)}</span>
+            <span className="inline-flex h-6 items-center rounded-full bg-primary-soft px-2.5 text-xs font-semibold text-primary-ink">{category}</span>
           </div>
         )}
-        <b className="line-clamp-2 text-sm leading-[1.6] font-bold break-words text-(--s-ink)">{title || tServices("titleLabel")}</b>
+        <b className="line-clamp-2 text-sm leading-[1.6] font-bold break-words text-(--s-ink)">
+          {href ? (
+            <Link href={href} className="outline-none after:absolute after:inset-0">
+              <bdi>{title}</bdi>
+            </Link>
+          ) : (
+            title || tServices("titleLabel")
+          )}
+        </b>
         <div className="flex items-center gap-2">
           <Avatar name={person.name} src={person.photo} size={26} />
           <span className="min-w-0 truncate text-[13px] text-(--s-muted)">{person.name}</span>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-(--s-line-soft) pt-2.5">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-(--s-line-soft) pt-2.5">
           <Rating {...rating} />
           {price && <span className="text-[13px] font-bold text-(--s-ink)">{price}</span>}
         </div>

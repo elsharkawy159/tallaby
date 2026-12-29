@@ -71,7 +71,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("a freelancer's own profile and 
     it("refuses a country that isn't on the list and another freelancer's photo", async () => {
       const me = await newFreelancer();
       const other = await newFreelancer();
-      const profile = { ...welcome, photoPath: null, bio: "", skills: [], phone: "", telegram: "", contactEmail: "" };
+      const profile = { ...welcome, username: "ahmed-ali", city: "", languages: [], coverPath: null, isAvailable: true, photoPath: null, bio: "", skills: [], phone: "", telegram: "", contactEmail: "" };
       expect(await saveFreelancerProfile(me, { ...profile, country: "ZZ" })).toEqual({ success: false, error: "invalid_input" });
       expect(await saveFreelancerProfile(me, { ...profile, photoPath: imageOf(other) })).toEqual({ success: false, error: "invalid_image" });
     });
@@ -80,7 +80,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("a freelancer's own profile and 
       const me = await newFreelancer();
       const old = (await getOwnFreelancer(me))!.photoPath!;
       const photoPath = imageOf(me);
-      const saved = await saveFreelancerProfile(me, { ...welcome, photoPath, bio: "Hello", skills: ["Meta"], phone: "", telegram: "@ahmed_ads", contactEmail: "" });
+      const saved = await saveFreelancerProfile(me, { ...welcome, username: `ahmed-${me.slice(0, 8)}`, city: "", languages: [], coverPath: null, isAvailable: true, photoPath, bio: "Hello", skills: ["Meta"], phone: "", telegram: "@ahmed_ads", contactEmail: "" });
       expect(saved).toEqual({ success: true });
       expect(await getOwnFreelancer(me)).toMatchObject({ photoPath, telegram: "ahmed_ads", skills: ["Meta"] });
       expect(removed.paths).toEqual([old]);

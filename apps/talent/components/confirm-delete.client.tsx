@@ -38,7 +38,7 @@ export function ConfirmDelete({ id, name, remove, text }: Props) {
             <DialogTitle className="text-(length:--s-fs-head) font-bold text-(--s-ink)">{text.title}</DialogTitle>
             <DialogDescription className="text-[13px] leading-[1.7]">{text.body}</DialogDescription>
           </DialogHeader>
-          <ActionErrorNote error={result?.error} />
+          <ActionErrorNote result={result} />
           <DialogFooter>
             <Button variant="outline" disabled={pending} onClick={() => setOpen(false)}>
               {t("cancel")}

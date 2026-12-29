@@ -46,7 +46,7 @@ export function DeleteProfile() {
               <DialogDescription className="text-[13px] leading-[1.7]">{body}</DialogDescription>
             </DialogHeader>
             <TextInput autoFocus autoComplete="off" autoCapitalize="none" aria-label={body} value={typed} onChange={(event) => setTyped(event.target.value)} />
-            <ActionErrorNote error={result?.error} />
+            <ActionErrorNote result={result} />
             <DialogFooter>
               <Button variant="outline" disabled={pending} onClick={() => setOpen(false)}>
                 {tCommon("cancel")}

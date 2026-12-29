@@ -1,43 +1,33 @@
+import { Suspense } from "react";
 import { Check, ChevronDown, X } from "lucide-react";
+import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
-import { FREELANCER_CATEGORIES, FREELANCER_MAX_SERVICES, FREELANCER_MAX_WORKS } from "@workspace/lib/freelancers";
+import { logServerError } from "@workspace/db/log";
+import { FREELANCER_MAX_SERVICES, FREELANCER_MAX_WORKS, talentCategoryName } from "@workspace/lib/freelancers";
 import { cn } from "@workspace/ui/lib/utils";
 import { ServiceCard } from "@/components/service-card";
-import { Logo } from "@/components/shell/logo";
-import { LanguageSwitch, ThemeSwitch } from "@/components/shell/switches.client";
+import { SiteFooter, SiteHeader, WRAP } from "@/components/shell/site-chrome";
 import { Button } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
-import { localePath, resolveLocale } from "@/i18n/routing";
+import { getCategories, getSettings } from "@/lib/talent.server";
 
 const STEPS = ["signUp", "service", "review", "contact"] as const;
 const GET = ["profile", "services", "works", "numbers"] as const;
 const MONEY = ["commission", "direct", "notPart"] as const;
 const YES = ["clear", "real", "details"] as const;
 const NO = ["contact", "others", "promises"] as const;
-const FAQ = ["cost", "who", "see", "price", "store", "delete"] as const;
+const FAQ = ["cost", "who", "see", "contact", "price", "store", "delete"] as const;
 
-const WRAP = "mx-auto w-full max-w-[1120px] px-[clamp(18px,4vw,40px)]";
 const HEADING = "text-[clamp(24px,3vw,34px)] leading-[1.4] font-bold text-balance text-(--s-ink)";
 const BIG_BUTTON = "h-[52px] px-7 text-[15px]";
 
 /** Everything a freelancer asks before joining. Each line is true today: jobs, proposals and chat join it when they ship. */
 export async function Landing() {
-  const [t, tCategories, tCommon, locale] = await Promise.all([getTranslations("join"), getTranslations("categories"), getTranslations("common"), getLocale()]);
-  const tallaby = (path: string) => `https://tallaby.com${localePath(path, resolveLocale(locale))}`;
+  const t = await getTranslations("join");
 
   return (
     <div className="flex min-h-dvh flex-col [background:var(--s-wash),var(--background)]">
-      <header className={cn(WRAP, "flex h-[72px] items-center justify-between gap-2")}>
-        <Logo alt={tCommon("brand")} />
-        <div className="flex items-center">
-          <LanguageSwitch className="max-[420px]:px-1.5" />
-          {/* No room beside the Arabic "Sign in" on small phones; it is in Settings too. */}
-          <ThemeSwitch className="max-[420px]:hidden" />
-          <Button asChild variant="outline" size="sm" className="ms-1.5">
-            <Link href="/login">{t("signIn")}</Link>
-          </Button>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main className="flex-1">
         <section className={cn(WRAP, "grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-center gap-x-14 gap-y-12 pt-10 pb-20 max-[900px]:grid-cols-1 max-[900px]:pt-6 max-[900px]:pb-14")}>
@@ -76,7 +66,15 @@ export async function Landing() {
           <dl className="divide-y divide-(--s-line)">
             {GET.map((key) => (
               <div key={key} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-x-6 gap-y-1 py-5 first:pt-1 last:pb-0 max-[600px]:grid-cols-1">
-                <dt className="text-base font-bold text-(--s-ink)">{t(`get.${key}.title`, { services: FREELANCER_MAX_SERVICES, works: FREELANCER_MAX_WORKS })}</dt>
+                <dt className="text-base font-bold text-(--s-ink)">
+                  {key === "services" ? (
+                    <Suspense fallback={t("get.services.title", { services: FREELANCER_MAX_SERVICES })}>
+                      <ServicesTitle />
+                    </Suspense>
+                  ) : (
+                    t(`get.${key}.title`, { works: FREELANCER_MAX_WORKS })
+                  )}
+                </dt>
                 <dd className="text-[15px] leading-[1.8] text-pretty text-(--s-muted)">{t(`get.${key}.body`)}</dd>
               </div>
             ))}
@@ -97,17 +95,9 @@ export async function Landing() {
           </div>
         </section>
 
-        <section className={cn(WRAP, "pt-20 max-[600px]:pt-14")}>
-          <h2 className={HEADING}>{t("categories.title")}</h2>
-          <p className="mt-2 text-[15px] text-(--s-muted)">{t("categories.body")}</p>
-          <ul className="mt-6 flex flex-wrap gap-2.5">
-            {FREELANCER_CATEGORIES.map((key) => (
-              <li key={key} className="rounded-full border border-(--s-field-strong) bg-(--s-surface) px-4 py-2 text-sm font-semibold text-(--s-text)">
-                {tCategories(key)}
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Suspense fallback={<div className="h-[260px]" />}>
+          <Categories />
+        </Suspense>
 
         <section className={cn(WRAP, "py-20 max-[600px]:py-14")}>
           <h2 className={HEADING}>{t("review.title")}</h2>
@@ -148,20 +138,45 @@ export async function Landing() {
         </section>
       </main>
 
-      <footer className="border-t border-(--s-line)">
-        <div className={cn(WRAP, "flex flex-wrap gap-x-6 text-[13px] text-(--s-muted)")}>
-          {(["tallaby", "terms", "privacy"] as const).map((key) => (
-            <a key={key} href={tallaby(key === "tallaby" ? "/" : `/${key}`)} className="py-4 hover:text-(--s-ink) hover:underline">
-              {t(`footer.${key}`)}
-            </a>
-          ))}
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
 
-/** The card sellers really see, and the message WhatsApp opens with when they tap it. */
+/** Admin sets both, so they are read when the page is opened: the site is built without a database. The page to share must open even when the read fails. */
+async function readSettings<T>(what: string, read: () => Promise<T>): Promise<T | null> {
+  await connection();
+  return read().catch((error) => {
+    logServerError("freelancers", `landing ${what} failed`, {}, error);
+    return null;
+  });
+}
+
+async function ServicesTitle() {
+  const [t, settings] = await Promise.all([getTranslations("join"), readSettings("settings", getSettings)]);
+  return t("get.services.title", { services: settings?.maxServices ?? FREELANCER_MAX_SERVICES });
+}
+
+async function Categories() {
+  const [t, locale, categories] = await Promise.all([getTranslations("join.categories"), getLocale(), readSettings("categories", getCategories)]);
+  const main = categories?.filter((category) => category.isActive && category.parentKey === null) ?? [];
+  if (main.length === 0) return null;
+  return (
+    <section className={cn(WRAP, "pt-20 max-[600px]:pt-14")}>
+      <h2 className={HEADING}>{t("title")}</h2>
+      <p className="mt-2 text-[15px] text-(--s-muted)">{t("body")}</p>
+      <ul className="mt-6 flex flex-wrap gap-2.5">
+        {main.map((category) => (
+          <li key={category.key} className="rounded-full border border-(--s-field-strong) bg-(--s-surface) px-4 py-2 text-sm font-semibold text-(--s-text)">
+            {talentCategoryName(category, locale)}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** The card people really see, and the message WhatsApp opens with when they tap it. */
 async function Example() {
   const t = await getTranslations("join.example");
   const name = t("name");
@@ -169,7 +184,7 @@ async function Example() {
   return (
     <figure aria-label={t("label")} className="mx-auto w-full max-w-[400px]">
       <div className="w-[86%]">
-        <ServiceCard title={service} category="design" cover="/join/example-cover.svg" person={{ name, photo: null }} price={t("price")} rating={{ count: 0, sum: 0 }} />
+        <ServiceCard title={service} category={t("category")} cover="/join/example-cover.svg" person={{ name, photo: null }} price={t("price")} rating={{ count: 0, sum: 0 }} />
       </div>
       <div className="relative -mt-3 ms-auto w-[84%] rounded-[20px] rounded-se-[6px] border border-(--s-whatsapp-line) bg-(--s-whatsapp-soft) px-4 py-3.5 shadow-(--s-shadow-hover)">
         <b className="block text-xs font-bold text-(--s-whatsapp-sub)">{t("from")}</b>

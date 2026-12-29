@@ -1,7 +1,7 @@
 import Image from "next/image";
-import { Package, Pencil, UserRound } from "lucide-react";
+import { Eye, Package, Pencil, UserRound } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { FREELANCER_MAX_SERVICES, freelancerImageUrl, freelancerPrice, type ServiceState } from "@workspace/lib/freelancers";
+import { freelancerImageUrl, freelancerPrice, serviceSlug, talentCategoryNames, type ServiceState } from "@workspace/lib/freelancers";
 import { listOwnServices, type OwnService } from "@workspace/lib/freelancers/server";
 import { deleteService } from "@/actions/services";
 import { ConfirmDelete } from "@/components/confirm-delete.client";
@@ -10,13 +10,16 @@ import { Button, Card, EmptyState, StatusBadge, type BadgeTone } from "@/compone
 import { UsedBar } from "@/components/used-bar";
 import { Link } from "@/i18n/navigation";
 import { requireFreelancer } from "@/lib/auth/session.server";
+import { isShown } from "@/lib/public/public.lib";
+import { getCategories, getSettings } from "@/lib/talent.server";
 import { VisibleToggle } from "./visible-toggle.client";
 
 const TONES: Record<ServiceState, BadgeTone> = { in_review: "warning", live: "success", hidden: "muted", rejected: "danger", edit_in_review: "info", edit_rejected: "danger" };
 
 export async function ServicesData() {
   const { userId, freelancer } = await requireFreelancer();
-  const [t, services] = await Promise.all([getTranslations("services"), listOwnServices(userId)]);
+  const [t, locale, services, { maxServices }, categories] = await Promise.all([getTranslations("services"), getLocale(), listOwnServices(userId), getSettings(), getCategories()]);
+  const names = talentCategoryNames(categories, locale);
   if (services.length === 0) {
     return (
       <Card>
@@ -40,15 +43,15 @@ export async function ServicesData() {
   return (
     <>
       <UsedBar
-        used={t("used", { count: services.length, max: FREELANCER_MAX_SERVICES })}
-        full={services.length >= FREELANCER_MAX_SERVICES ? t("full") : null}
+        used={t("used", { count: services.length, max: maxServices })}
+        full={services.length >= maxServices ? t("full") : null}
         href="/dashboard/services/new"
         add={t("add")}
       />
       <ul className="flex flex-col gap-3">
         {services.map((service) => (
           <li key={service.id}>
-            <ServiceRow service={service} />
+            <ServiceRow service={service} category={names[service.content.category]} open={freelancer.status === "active" && isShown(service)} />
           </li>
         ))}
       </ul>
@@ -56,7 +59,7 @@ export async function ServicesData() {
   );
 }
 
-/** Sellers must see who is behind a service, so the photo comes before the first one. */
+/** People must see who is behind a service, so the photo comes before the first one. */
 export async function AddPhotoFirst() {
   const t = await getTranslations("services");
   return (
@@ -73,8 +76,8 @@ export async function AddPhotoFirst() {
   );
 }
 
-async function ServiceRow({ service }: { service: OwnService }) {
-  const [t, tCategories, tCommon, locale] = await Promise.all([getTranslations("services"), getTranslations("categories"), getTranslations("common"), getLocale()]);
+async function ServiceRow({ service, category, open }: { service: OwnService; category: string | undefined; /** Others can see it now. */ open: boolean }) {
+  const [t, tCommon, locale] = await Promise.all([getTranslations("services"), getTranslations("common"), getLocale()]);
   const { state, content, reason } = service;
   const cover = freelancerImageUrl(content.coverPath);
   const approved = state !== "in_review" && state !== "rejected";
@@ -87,7 +90,7 @@ async function ServiceRow({ service }: { service: OwnService }) {
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge tone={TONES[state]}>{t(`states.${state}`)}</StatusBadge>
-          <span className="text-xs text-(--s-subtle)">{tCategories(content.category)}</span>
+          <span className="text-xs text-(--s-subtle)">{category}</span>
         </div>
         <h2 className="text-sm leading-[1.6] font-bold break-words text-(--s-ink)">{content.title}</h2>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -99,7 +102,15 @@ async function ServiceRow({ service }: { service: OwnService }) {
       </div>
       <div className="flex shrink-0 items-center gap-2 self-center max-[600px]:self-stretch">
         {approved && <VisibleToggle id={service.id} visible={service.isVisible} />}
-        <Button asChild variant="mini" size="sm" className="max-[600px]:ms-auto">
+        {open && (
+          <Button asChild variant="mini" size="sm" className="max-[600px]:ms-auto">
+            <Link href={`/services/${serviceSlug(content.title, service.shortId)}`} target="_blank">
+              <Eye aria-hidden />
+              {t("view")}
+            </Link>
+          </Button>
+        )}
+        <Button asChild variant="mini" size="sm" className={open ? undefined : "max-[600px]:ms-auto"}>
           <Link href={`/dashboard/services/${service.id}`}>
             <Pencil aria-hidden />
             {tCommon("edit")}

@@ -9,22 +9,9 @@
 import { z } from "zod";
 import { normalizeSocialLink } from "@workspace/store-sections/social";
 
-/** In the order the pages list them. Names are in the apps' message files. */
-export const FREELANCER_CATEGORIES = [
-  "media_buying",
-  "marketing",
-  "landing_pages",
-  "store_setup",
-  "development",
-  "design",
-  "product_photos",
-  "video",
-  "ugc",
-  "page_moderation",
-  "business_advice",
-  "accounting",
-] as const;
-export type FreelancerCategory = (typeof FREELANCER_CATEGORIES)[number];
+/** A key of `talent_categories` (0227), which Admin manages. */
+export type FreelancerCategory = string;
+export type TalentCategory = { key: FreelancerCategory; nameAr: string; nameEn: string; slug: string; /** Null for a main category. */ parentKey: string | null; position: number; isActive: boolean };
 
 export const FREELANCER_CURRENCIES = ["EGP", "SAR", "AED", "USD"] as const;
 export type FreelancerCurrency = (typeof FREELANCER_CURRENCIES)[number];
@@ -37,10 +24,11 @@ export type FreelancerChannel = (typeof FREELANCER_CHANNELS)[number];
 export const FREELANCER_PERIODS = [7, 30, 90] as const;
 export type FreelancerPeriod = (typeof FREELANCER_PERIODS)[number];
 
+/** Until Admin changes it (`talent_settings`, 0227). */
 export const FREELANCER_MAX_SERVICES = 3;
 export const FREELANCER_MAX_WORKS = 6;
 
-/** Same caps as the 0223 CHECK constraints. */
+/** Same caps as the 0223 and 0227 CHECK constraints. */
 export const FREELANCER_NAME_MIN = 2;
 export const FREELANCER_NAME_MAX = 80;
 export const FREELANCER_JOB_MIN = 2;
@@ -49,6 +37,16 @@ export const FREELANCER_BIO_MAX = 4000;
 export const FREELANCER_MAX_SKILLS = 15;
 export const FREELANCER_SKILL_MAX = 30;
 export const FREELANCER_EMAIL_MAX = 254;
+export const FREELANCER_USERNAME_MIN = 3;
+export const FREELANCER_USERNAME_MAX = 30;
+export const FREELANCER_CITY_MAX = 60;
+/** Languages a freelancer can say they work in. Names come from the browser's own list. */
+export const FREELANCER_LANGUAGES = ["ar", "en", "fr", "de", "es", "it", "tr", "ru"] as const;
+export const SERVICE_DELIVERY_DAYS_MAX = 365;
+export const SERVICE_REVISIONS_MAX = 50;
+export const SERVICE_MAX_FAQS = 6;
+export const SERVICE_QUESTION_MAX = 150;
+export const SERVICE_ANSWER_MAX = 600;
 export const SERVICE_TITLE_MIN = 5;
 export const SERVICE_TITLE_MAX = 100;
 export const SERVICE_DESCRIPTION_MIN = 30;
@@ -73,12 +71,13 @@ const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const UUID_RE = new RegExp(`^${UUID}$`, "i");
 
 export const isUuid = (value: unknown): value is string => typeof value === "string" && UUID_RE.test(value);
-export const isFreelancerCategory = (value: unknown): value is FreelancerCategory => (FREELANCER_CATEGORIES as readonly unknown[]).includes(value);
+/** The shape of a category key. Whether it exists is the database's answer. */
+export const isFreelancerCategory = (value: unknown): value is FreelancerCategory => typeof value === "string" && /^[a-z][a-z_]{1,39}$/.test(value);
 export const isFreelancerChannel = (value: unknown): value is FreelancerChannel => (FREELANCER_CHANNELS as readonly unknown[]).includes(value);
 
 /* ── Text ──────────────────────────────────────────────────────────────── */
 
-const latinDigits = (text: string) => text.replace(/[٠-٩۰-۹]/g, (d) => String(d.charCodeAt(0) & 0xf));
+export const latinDigits = (text: string) => text.replace(/[٠-٩۰-۹]/g, (d) => String(d.charCodeAt(0) & 0xf));
 
 /** One line ending, no control characters (Postgres refuses NUL), no outer spaces. */
 // eslint-disable-next-line no-control-regex -- removing them is the point
@@ -104,6 +103,39 @@ const optional = (read: (value: string) => string | null) =>
       if (result === null) ctx.addIssue({ code: "custom", message: "invalid" });
       return result;
     });
+
+/* ── Categories and public addresses ───────────────────────────────────── */
+
+export const talentCategoryName = (category: Pick<TalentCategory, "nameAr" | "nameEn">, locale: string) => (locale.startsWith("ar") ? category.nameAr : category.nameEn);
+
+/** Names by key, for cards and labels. */
+export const talentCategoryNames = (categories: TalentCategory[], locale: string): Record<string, string> =>
+  Object.fromEntries(categories.map((category) => [category.key, talentCategoryName(category, locale)]));
+
+/** Main categories in order, each followed by its own. */
+export function sortTalentCategories(categories: TalentCategory[]): TalentCategory[] {
+  const order = (a: TalentCategory, b: TalentCategory) => a.position - b.position || a.key.localeCompare(b.key);
+  return categories
+    .filter((category) => category.parentKey === null)
+    .sort(order)
+    .flatMap((main) => [main, ...categories.filter((category) => category.parentKey === main.key).sort(order)]);
+}
+
+const slugOf = (value: string, pattern: RegExp, max: number) =>
+  [...value.normalize("NFKC").toLowerCase().replace(pattern, "-")].slice(0, max).join("").replace(/^-+|-+$/g, "");
+
+/** `/services/<this>`. It ends with the short id, which alone finds the service, so a new title never breaks a link. */
+export const serviceSlug = (title: string, shortId: string) => [slugOf(title.replace(/[\u064b-\u065f\u0640]/g, ""), /[^\p{L}\p{N}]+/gu, 60), shortId].filter(Boolean).join("-");
+export const serviceShortId = (slug: string): string | null => /(?:^|-)([0-9a-f]{10})$/.exec(slug)?.[1] ?? null;
+
+/** A first username from a Latin name, or null for one that has too few Latin letters. `suffix` keeps it free. */
+export function usernameFrom(name: string, suffix: string): string | null {
+  const base = slugOf(name.normalize("NFD").replace(/[\u0300-\u036f]/g, ""), /[^a-z0-9]+/g, 20);
+  return base.length >= 3 && !isReservedUsername(base) ? `${base}-${suffix}` : null;
+}
+
+/** Nobody can look like Tallaby. */
+const isReservedUsername = (username: string) => /tal+aby/.test(username.replaceAll("-", "")) || ["admin", "support", "help", "official", "talent"].includes(username);
 
 /* ── Contact details ───────────────────────────────────────────────────── */
 
@@ -150,8 +182,11 @@ function publicLink(raw: string): string | null {
   if (value.length > WORK_LINK_MAX || /\s/.test(value) || !URL.canParse(value)) return null;
   const url = new URL(value);
   if (url.protocol !== "https:" || url.username || url.password) return null;
-  return /^[^.].*\.[^.]+$/.test(url.hostname) ? url.href : null;
+  return /^[^.].*\.[^.]+$/.test(url.hostname) && !CHAT_HOSTS.test(url.hostname) ? url.href : null;
 }
+
+/** A link that opens a chat is a way of contact, not a past work. */
+const CHAT_HOSTS = /^(?:.+\.)?(?:wa\.me|wa\.link|whatsapp\.com|t\.me|telegram\.me|m\.me|ig\.me|signal\.me|messenger\.com)$/;
 
 /* ── Images ────────────────────────────────────────────────────────────── */
 
@@ -236,6 +271,15 @@ export type FreelancerWelcomeInput = z.input<typeof freelancerWelcomeSchema>;
 
 export const freelancerProfileSchema = freelancerWelcomeSchema.extend({
   photoPath: imagePath.nullable(),
+  username: z
+    .string()
+    .transform((value) => value.trim().toLowerCase())
+    .pipe(z.string().min(FREELANCER_USERNAME_MIN).max(FREELANCER_USERNAME_MAX).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/))
+    .refine((value) => !isReservedUsername(value)),
+  city: text(0, FREELANCER_CITY_MAX),
+  languages: z.array(z.enum(FREELANCER_LANGUAGES)).transform((codes) => FREELANCER_LANGUAGES.filter((code) => codes.includes(code))),
+  coverPath: imagePath.nullable(),
+  isAvailable: z.boolean(),
   bio: text(0, FREELANCER_BIO_MAX),
   skills: z
     .array(z.string().transform(cleanText))
@@ -252,11 +296,14 @@ export type FreelancerProfileInput = z.input<typeof freelancerProfileSchema>;
 
 export const freelancerServiceSchema = z.object({
   title: text(SERVICE_TITLE_MIN, SERVICE_TITLE_MAX),
-  category: z.enum(FREELANCER_CATEGORIES),
+  category: z.string().refine(isFreelancerCategory),
   description: text(SERVICE_DESCRIPTION_MIN, SERVICE_DESCRIPTION_MAX),
   coverPath: imagePath,
   galleryPaths: images,
   priceFrom: price,
+  deliveryDays: z.number().int().min(1).max(SERVICE_DELIVERY_DAYS_MAX).nullable(),
+  revisions: z.number().int().min(0).max(SERVICE_REVISIONS_MAX).nullable(),
+  faqs: z.array(z.object({ q: text(1, SERVICE_QUESTION_MAX), a: text(1, SERVICE_ANSWER_MAX) })).max(SERVICE_MAX_FAQS),
   currency: z.enum(FREELANCER_CURRENCIES),
   isVisible: z.boolean(),
 });
@@ -283,21 +330,24 @@ export type FreelancerRatingInput = z.input<typeof freelancerRatingSchema>;
 
 /* ── A service's review ────────────────────────────────────────────────── */
 
-/** The part of a service Admin reviews. Price, currency and visibility change at once. */
+/** The part of a service Admin reviews. Price, currency, delivery, revisions and visibility change at once. */
 export type ServiceContent = {
   title: string;
   category: FreelancerCategory;
   description: string;
   coverPath: string | null;
   galleryPaths: string[];
+  faqs: { q: string; a: string }[];
 };
 
-export const serviceContentOf = ({ title, category, description, coverPath, galleryPaths }: ServiceContent): ServiceContent => ({
+/** `faqs` may be missing in an edit that waited since before 0227, and Postgres gives its keys back in another order. */
+export const serviceContentOf = ({ title, category, description, coverPath, galleryPaths, faqs }: Omit<ServiceContent, "faqs"> & { faqs?: ServiceContent["faqs"] }): ServiceContent => ({
   title,
   category,
   description,
   coverPath,
   galleryPaths,
+  faqs: (faqs ?? []).map(({ q, a }) => ({ q, a })),
 });
 
 export const sameServiceContent = (a: ServiceContent, b: ServiceContent) => JSON.stringify(serviceContentOf(a)) === JSON.stringify(serviceContentOf(b));

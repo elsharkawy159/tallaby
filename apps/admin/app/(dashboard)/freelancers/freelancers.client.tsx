@@ -56,8 +56,8 @@ export function ReviewActions({ serviceId, version, title, edit }: { serviceId: 
         title={named("Reject", title)}
         description={
           edit
-            ? "Sellers keep seeing the current version. The freelancer gets your reason by email and can send the edit again."
-            : "Sellers won't see it. The freelancer gets your reason by email and can send it again."
+            ? "People keep seeing the current version. The freelancer gets your reason by email and can send the edit again."
+            : "It won't show. The freelancer gets your reason by email and can send it again."
         }
         fields={reasonField("Reason", "What to fix before sending it again")}
         confirmLabel="Reject and email"
@@ -73,7 +73,7 @@ export function TakeDownAction({ serviceId, title }: { serviceId: string; title:
     <FormAction
       label="Take down"
       title={named("Take down", title)}
-      description="Sellers stop seeing it at once. The freelancer gets your reason by email and can fix it and send it again."
+      description="People stop seeing it at once. The freelancer gets your reason by email and can fix it and send it again."
       fields={reasonField("Reason", "What is wrong with it")}
       confirmLabel="Take down and email"
       destructive
@@ -87,7 +87,7 @@ export function PauseAction({ userId, name, label = "Pause" }: { userId: string;
     <FormAction
       label={label}
       title={named("Pause", name)}
-      description="Sellers stop seeing the profile and all its services until you resume it. The freelancer sees your reason on their pages; no email is sent."
+      description="People stop seeing the profile and all its services until you resume it. The freelancer sees your reason on their pages; no email is sent."
       fields={reasonField("Reason", "Why the profile is paused")}
       confirmLabel="Pause"
       destructive
@@ -110,7 +110,7 @@ export function RatingVisibility({ ratingId, hidden }: { ratingId: string; hidde
     <FormAction
       label="Hide"
       title="Hide this rating?"
-      description="Sellers and the freelancer stop seeing it, and it no longer counts in the score. You can show it again."
+      description="People and the freelancer stop seeing it, and it no longer counts in the score. You can show it again."
       fields={reasonField("Reason (only admins see it)", "Why it can't be trusted")}
       confirmLabel="Hide rating"
       destructive

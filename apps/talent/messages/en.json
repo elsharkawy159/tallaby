@@ -19,9 +19,10 @@
     "add": "Add",
     "edit": "Edit",
     "delete": "Delete",
-    "visible": "Visible to sellers",
+    "visible": "Visible to everyone",
     "up": "Up",
-    "down": "Down"
+    "down": "Down",
+    "comma": ", "
   },
   "join": {
     "metaTitle": "Get clients from online stores | Tallaby Talent",
@@ -30,7 +31,7 @@
     "cta": "Create your profile",
     "hero": {
       "title": "Get clients from online stores. Free.",
-      "body": "Show your services to Tallaby sellers. They pick one in their store's dashboard, then message you on WhatsApp.",
+      "body": "Show your services on a public page of your own. Tallaby sellers find you there and in their dashboard, then message you on WhatsApp.",
       "note": "No subscription and no commission."
     },
     "example": {
@@ -40,7 +41,8 @@
       "service": "10 ad designs for your product",
       "price": "From EGP 500",
       "message": "Hi {name}, I saw your service \"{service}\" on Tallaby and I'd like to know more.",
-      "from": "A Tallaby seller"
+      "from": "A Tallaby seller",
+      "category": "Design"
     },
     "steps": {
       "title": "How it works",
@@ -64,8 +66,8 @@
     "get": {
       "title": "What you get",
       "profile": {
-        "title": "A profile",
-        "body": "Your photo, a few words about you, your skills and how to reach you."
+        "title": "A public page of your own",
+        "body": "Your photo, bio, skills and past work, at a link you can share anywhere."
       },
       "services": {
         "title": "Up to {services} services",
@@ -118,7 +120,7 @@
       },
       "see": {
         "q": "Who sees my services?",
-        "a": "Tallaby sellers, inside their store's dashboard. A service doesn't show before we approve it."
+        "a": "Anyone. They show on this site and in the dashboard of Tallaby stores, and can show on Google. A service doesn't show before we approve it."
       },
       "price": {
         "q": "Do I have to write a price?",
@@ -131,6 +133,10 @@
       "delete": {
         "q": "Can I stop or delete my profile?",
         "a": "Yes, from Settings at any time. Pausing hides your profile and services. Deleting removes your details and pictures for good."
+      },
+      "contact": {
+        "q": "Who sees my phone number?",
+        "a": "It isn't on your public page. Only a seller who is signed in to Tallaby and taps a contact button gets it."
       }
     },
     "end": {
@@ -158,8 +164,8 @@
     "signOut": "Sign out"
   },
   "paused": {
-    "self": "Your profile is paused. Sellers can't see you now.",
-    "admin": "We paused your profile. Sellers can't see you now. Reason: {reason}",
+    "self": "Your profile is paused. Nobody can see it now.",
+    "admin": "We paused your profile. Nobody can see it now. Reason: {reason}",
     "contact": "Contact us"
   },
   "auth": {
@@ -238,7 +244,7 @@
   },
   "fields": {
     "name": "Name",
-    "nameNote": "Your name or your team's, as sellers see it.",
+    "nameNote": "Your name or your team's, as everyone sees it.",
     "jobTitle": "Job title",
     "jobTitlePlaceholder": "Example: Graphic designer",
     "country": "Country",
@@ -267,7 +273,16 @@
     "priceNote": "Leave it empty if the price depends on the job.",
     "currency": "Currency",
     "link": "Link",
-    "linkNote": "Where the work is online, if it is."
+    "linkNote": "Where the work is online, if it is.",
+    "username": "User name",
+    "usernameNote": "It ends your page's link. English letters, numbers and dashes. If you change it, the old link stops working.",
+    "city": "City",
+    "languages": "Languages you work in",
+    "profileCover": "Cover picture",
+    "profileCoverNote": "A wide picture at the top of your page.",
+    "available": "Available for new work",
+    "deliveryDays": "Delivery time in days",
+    "revisions": "Number of revisions"
   },
   "invalid": {
     "displayName": "Use {min} to {max} characters.",
@@ -286,7 +301,12 @@
     "descriptionMax": "Use up to {max} characters.",
     "coverPath": "Pick a cover picture.",
     "priceFrom": "Use numbers only, like 1500.",
-    "link": "Enter a valid link that starts with https, or leave it empty."
+    "link": "Enter a valid link that starts with https and isn't a chat link, or leave it empty.",
+    "username": "Use {min} to {max} English letters, numbers or dashes. Some names are reserved.",
+    "city": "Use up to {max} characters.",
+    "deliveryDays": "Use a number of days from 1 to {max}, or leave it empty.",
+    "revisions": "Use a number from 0 to {max}, or leave it empty.",
+    "faqs": "Write both the question and its answer, or remove it."
   },
   "errors": {
     "invalid_input": "Check what you entered and try again.",
@@ -299,7 +319,9 @@
     "rate_limited": "Too many tries. Wait a little, then try again.",
     "generic": "Something went wrong. Try again.",
     "upload_limit": "You uploaded a lot of pictures today. Try again tomorrow.",
-    "upload_failed": "The picture didn't upload. Try again."
+    "upload_failed": "The picture didn't upload. Try again.",
+    "username_taken": "This user name is taken. Choose another one.",
+    "text_blocked": "The text has a word or contact detail that isn't allowed."
   },
   "uploads": {
     "pick": "Pick a picture",
@@ -370,27 +392,36 @@
   },
   "profile": {
     "title": "Profile",
-    "description": "What sellers see about you. Changes show as soon as you save.",
+    "description": "What everyone sees about you. Changes show as soon as you save.",
     "about": "About you",
     "contact": "Ways to contact you",
-    "contactDescription": "Sellers see a button for each one you add.",
-    "preview": "How sellers see you",
-    "saved": "Your profile is saved."
+    "contactDescription": "Only sellers signed in to Tallaby see these, as a button for each one.",
+    "preview": "How others see you",
+    "saved": "Your profile is saved.",
+    "link": {
+      "title": "Your public page",
+      "open": "Share it with anyone.",
+      "closed": "It opens to everyone once you have an approved, visible service.",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "copyFailed": "We couldn't copy the link. Select it and copy it.",
+      "view": "Open page"
+    }
   },
   "services": {
     "title": "Services",
-    "description": "We review each service before sellers see it.",
+    "description": "We review each service before it shows.",
     "used": "{count} of {max} services",
     "add": "Add a service",
     "emptyTitle": "No services yet",
-    "emptyBody": "Add your first service so sellers can find you.",
+    "emptyBody": "Add your first service so clients can find you.",
     "full": "You reached the limit. Delete a service to add another.",
     "photoTitle": "Add your photo first",
-    "photoBody": "Sellers see it beside each service.",
+    "photoBody": "It shows beside each service.",
     "photoAction": "Open my profile",
     "states": {
       "in_review": "In review",
-      "live": "Visible to sellers",
+      "live": "Visible to everyone",
       "hidden": "Hidden",
       "rejected": "Not approved",
       "edit_in_review": "Edit in review",
@@ -405,45 +436,54 @@
     "from": "From {price}",
     "ratings": "{count, plural, =0 {No ratings} one {# rating} other {# ratings}}",
     "deleteTitle": "Delete this service?",
-    "deleteBody": "Sellers won't see it any more. This can't be undone.",
+    "deleteBody": "Nobody will see it any more. This can't be undone.",
     "deleteConfirm": "Yes, delete it",
     "deleted": "The service is deleted.",
-    "shown": "Sellers can see this service now.",
+    "shown": "Everyone can see this service now.",
     "nowHidden": "The service is hidden now.",
     "newTitle": "New service",
-    "newDescription": "We review it first, then sellers see it.",
+    "newDescription": "We review it first, then everyone can see it.",
     "editTitle": "Edit service",
     "titleLabel": "Service title",
     "titlePlaceholder": "Example: 10 ad designs for your product",
-    "descriptionPlaceholder": "What does the seller get, and in how many days?",
-    "coverNote": "The first thing sellers see.",
-    "reviewNote": "Changes to the text or pictures need a review. Price and visibility change at once.",
-    "preview": "How sellers see it",
+    "descriptionPlaceholder": "What does the client get, and what do you need from them to start?",
+    "coverNote": "The first thing clients see.",
+    "reviewNote": "Changes to the text, pictures or questions need a review. Price, delivery, revisions and visibility change at once.",
+    "preview": "How others see it",
     "send": "Send for review",
     "sendAgain": "Send again",
-    "sent": "We got your service. We'll review it before sellers see it.",
+    "sent": "We got your service. We'll review it before it shows.",
     "editSent": "We got your edit. The current version stays until we approve it.",
     "saved": "The service is saved.",
     "about": "About the service",
     "pictures": "Pictures",
-    "priceAndVisibility": "Price and visibility"
+    "priceAndVisibility": "Price, delivery and visibility",
+    "view": "View",
+    "faqs": "Questions and answers",
+    "faqsNote": "Optional. Answer what clients ask before they message you.",
+    "question": "Question {number}",
+    "answer": "Answer to question {number}",
+    "questionPlaceholder": "Example: Do I get the source files?",
+    "answerPlaceholder": "Write the answer",
+    "addQuestion": "Add a question",
+    "removeQuestion": "Remove"
   },
   "portfolio": {
     "title": "Portfolio",
-    "description": "Your past work. Sellers see it in your profile at once.",
+    "description": "Your past work. It shows in your profile at once.",
     "used": "{count} of {max} works",
     "add": "Add a work",
     "emptyTitle": "No works yet",
-    "emptyBody": "Add something you made so sellers can see your level.",
+    "emptyBody": "Add something you made so clients can see your level.",
     "full": "You reached the limit. Delete a work to add another.",
     "hidden": "Hidden by Tallaby",
-    "hiddenNote": "Sellers can't see it. Contact us to ask why.",
+    "hiddenNote": "Nobody can see it. Contact us to ask why.",
     "deleteTitle": "Delete this work?",
-    "deleteBody": "Sellers won't see it any more. This can't be undone.",
+    "deleteBody": "Nobody will see it any more. This can't be undone.",
     "deleteConfirm": "Yes, delete it",
     "deleted": "The work is deleted.",
     "newTitle": "New work",
-    "newDescription": "Sellers see it as soon as you save.",
+    "newDescription": "It shows in your profile as soon as you save.",
     "editTitle": "Edit work",
     "titleLabel": "Work title",
     "titlePlaceholder": "Example: Ad campaign for a clothing store",
@@ -485,13 +525,13 @@
     },
     "pause": {
       "title": "Pause your profile",
-      "description": "Sellers can't see your profile or services until you resume. Nothing is deleted.",
-      "pausedDescription": "Your profile and services are hidden from sellers now.",
+      "description": "Nobody can see your profile or services until you resume. Nothing is deleted.",
+      "pausedDescription": "Your profile and services are hidden from everyone now.",
       "adminDescription": "Tallaby paused your profile. Contact us to resume it.",
       "pause": "Pause my profile",
       "resume": "Resume my profile",
       "pausedToast": "Your profile is paused.",
-      "resumedToast": "Sellers can see your profile again."
+      "resumedToast": "Everyone can see your profile again."
     },
     "delete": {
       "title": "Delete your freelancer profile",
@@ -509,20 +549,6 @@
     "errorTitle": "This page couldn't load",
     "errorBody": "Try again. If it keeps happening, contact us."
   },
-  "categories": {
-    "media_buying": "Paid ads",
-    "marketing": "Marketing",
-    "landing_pages": "Landing pages",
-    "store_setup": "Store setup",
-    "development": "Development",
-    "design": "Design",
-    "product_photos": "Product photos",
-    "video": "Video editing",
-    "ugc": "UGC",
-    "page_moderation": "Page moderation and replies",
-    "business_advice": "Business advice",
-    "accounting": "Accounting"
-  },
   "currencies": {
     "EGP": "Egyptian pound",
     "SAR": "Saudi riyal",
@@ -534,5 +560,113 @@
     "phone": "Phone",
     "telegram": "Telegram",
     "email": "Email"
+  },
+  "blocked": {
+    "title": "Not saved. Check: {field}",
+    "why": "Sellers reach you with the contact buttons in your profile.",
+    "kinds": {
+      "phone": "Remove the phone number:",
+      "email": "Remove the email:",
+      "link": "Remove the link:",
+      "handle": "Remove the account name:",
+      "word": "This word isn't allowed:"
+    },
+    "fields": {
+      "displayName": "Name",
+      "jobTitle": "Job title",
+      "city": "City",
+      "bio": "About you",
+      "skills": "Skills",
+      "username": "User name",
+      "title": "Title",
+      "description": "Description",
+      "faqs": "Questions and answers"
+    }
+  },
+  "languages": {
+    "ar": "Arabic",
+    "en": "English",
+    "fr": "French",
+    "de": "German",
+    "es": "Spanish",
+    "it": "Italian",
+    "tr": "Turkish",
+    "ru": "Russian"
+  },
+  "public": {
+    "comma": ", ",
+    "crumbs": "Where this page is",
+    "askPrice": "Price on request",
+    "available": "Available for new work",
+    "busy": "Not available now",
+    "servicesCount": "{count, plural, one {# service} other {# services}}",
+    "nav": {
+      "label": "Sections",
+      "services": "Services",
+      "freelancers": "Freelancers",
+      "join": "Join as a freelancer"
+    },
+    "list": {
+      "search": "Search",
+      "sort": "Order",
+      "top": "Top rated",
+      "new": "Newest",
+      "categories": "Categories",
+      "subcategories": "Subcategories",
+      "all": "All",
+      "more": "Show more",
+      "noneTitle": "Nothing found",
+      "noneBody": "Try another word or category.",
+      "clear": "Show everything",
+      "emptyTitle": "Nothing here yet",
+      "emptyBody": "Do you offer a service to stores? Add yours.",
+      "join": "Join as a freelancer"
+    },
+    "services": {
+      "title": "Services for your store",
+      "body": "Pick a service and agree with its freelancer directly. We review each service before it shows here.",
+      "search": "Search for a service or a freelancer",
+      "metaTitle": "Services for online stores",
+      "metaDescription": "Ads, design, photos and store setup by freelancers. Pick a service and agree the price directly, with no commission."
+    },
+    "freelancers": {
+      "title": "Freelancers who work with stores",
+      "body": "See their work and ratings, then contact the one who fits.",
+      "search": "Search by name, skill or city",
+      "metaTitle": "Freelancers for online stores",
+      "metaDescription": "Freelancers in ads, design, photos and store setup. See their work and ratings, and contact them directly."
+    },
+    "category": {
+      "body": "Pick a service and agree with its freelancer directly.",
+      "metaTitle": "{name}: services for stores",
+      "metaDescription": "{name} services by freelancers who work with online stores. Compare prices and ratings, and agree directly."
+    },
+    "service": {
+      "metaTitle": "{title} | {name}",
+      "about": "About the service",
+      "faqs": "Questions and answers",
+      "ratings": "Ratings",
+      "similar": "Similar services",
+      "delivery": "Delivery in",
+      "days": "{days, plural, one {# day} other {# days}}",
+      "revisions": "Revisions",
+      "revisionsCount": "{count, plural, =0 {No revisions} other {#}}"
+    },
+    "profile": {
+      "metaTitle": "{name} | {jobTitle}",
+      "metaDescription": "Services and past work by {name}, {jobTitle}, on Tallaby Talent.",
+      "about": "About",
+      "skills": "Skills",
+      "works": "Past work",
+      "openWork": "Open the work",
+      "place": "Location",
+      "languages": "Languages",
+      "since": "Member since"
+    },
+    "contact": {
+      "button": "Contact the freelancer",
+      "account": "Opens in your Tallaby store's dashboard. No store yet? Create one for free.",
+      "deal": "You agree with the freelancer and pay them directly. Tallaby doesn't collect or guarantee payment."
+    }
   }
 }

@@ -9781,20 +9781,6 @@
       "title": "لا توجد نتائج",
       "body": "جرّب كلمة أخرى أو تصنيفًا آخر."
     },
-    "categories": {
-      "media_buying": "الإعلانات الممولة",
-      "marketing": "التسويق",
-      "landing_pages": "صفحات الهبوط",
-      "store_setup": "تجهيز المتاجر",
-      "development": "البرمجة",
-      "design": "التصميم",
-      "product_photos": "تصوير المنتجات",
-      "video": "الفيديو والمونتاج",
-      "ugc": "محتوى UGC",
-      "page_moderation": "إدارة الصفحات والرد على العملاء",
-      "business_advice": "استشارات الأعمال",
-      "accounting": "المحاسبة"
-    },
     "card": {
       "new": "جديدة",
       "from": "يبدأ من {price}",
@@ -9802,6 +9788,11 @@
       "ratings": "{count, plural, zero {لا توجد تقييمات} one {تقييم واحد} two {تقييمان} few {# تقييمات} many {# تقييمًا} other {# تقييم}}"
     },
     "service": {
+      "delivery": "التسليم خلال",
+      "days": "{days, plural, zero {# يوم} one {يوم واحد} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}",
+      "revisions": "التعديلات",
+      "revisionsCount": "{count, plural, zero {بدون تعديلات} one {مرة واحدة} two {مرتان} few {# مرات} many {# مرة} other {# مرة}}",
+      "faqs": "أسئلة وأجوبة",
       "about": "عن الخدمة",
       "similar": "خدمات مشابهة"
     },

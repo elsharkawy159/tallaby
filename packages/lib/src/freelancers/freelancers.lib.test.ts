@@ -32,6 +32,9 @@ const service = {
   description: "I run your ads on Meta, test the pictures and send you a report every week.",
   coverPath: COVER,
   galleryPaths: [],
+  deliveryDays: null,
+  revisions: null,
+  faqs: [],
   priceFrom: null,
   currency: "EGP",
   isVisible: true,
@@ -162,6 +165,7 @@ describe("welcome and profile", () => {
   it("saves empty optional contacts as null and cleans the skills", () => {
     const profile = freelancerProfileSchema.parse({
       ...welcome,
+      username: " Ahmed-ALI ", city: "", languages: ["en", "ar", "en"], coverPath: null, isAvailable: true,
       photoPath: null,
       bio: "Line one\r\nLine two\u0000",
       skills: [" Meta ads ", "meta ADS", "", "TikTok"],
@@ -169,11 +173,11 @@ describe("welcome and profile", () => {
       telegram: " ",
       contactEmail: "",
     });
-    expect(profile).toMatchObject({ bio: "Line one\nLine two", skills: ["Meta ads", "TikTok"], phone: null, telegram: null, contactEmail: null });
+    expect(profile).toMatchObject({ username: "ahmed-ali", languages: ["ar", "en"], bio: "Line one\nLine two", skills: ["Meta ads", "TikTok"], phone: null, telegram: null, contactEmail: null });
   });
 
   it("refuses a wrong optional contact instead of dropping it", () => {
-    const base = { ...welcome, photoPath: null, bio: "", skills: [], phone: "", telegram: "", contactEmail: "" };
+    const base = { ...welcome, username: "ahmed-ali", city: "", languages: [], coverPath: null, isAvailable: true, photoPath: null, bio: "", skills: [], phone: "", telegram: "", contactEmail: "" };
     expect(freelancerProfileSchema.safeParse(base).success).toBe(true);
     for (const change of [{ phone: "12" }, { telegram: "@abc" }, { contactEmail: "nope" }, { skills: Array.from({ length: 16 }, (_, i) => `s${i}`) }, { skills: ["x".repeat(31)] }]) {
       expect(freelancerProfileSchema.safeParse({ ...base, ...change }).success).toBe(false);
@@ -190,7 +194,10 @@ describe("freelancerServiceSchema", () => {
 
   it.each([
     [{ title: "Ads" }],
-    [{ category: "gambling" }],
+    [{ category: "Not a key" }],
+    [{ deliveryDays: 0 }],
+    [{ revisions: 51 }],
+    [{ faqs: [{ q: "Question?", a: " " }] }],
     [{ description: "Too short" }],
     [{ description: "x".repeat(8001) }],
     [{ coverPath: null }],
@@ -208,8 +215,10 @@ describe("freelancerServiceSchema", () => {
   it("compares only the text and pictures Admin reviews", () => {
     const parsed = freelancerServiceSchema.parse(service);
     const content = serviceContentOf(parsed);
-    expect(Object.keys(content).sort()).toEqual(["category", "coverPath", "description", "galleryPaths", "title"]);
-    expect(sameServiceContent(content, serviceContentOf({ ...parsed, priceFrom: "10.00", isVisible: false }))).toBe(true);
+    expect(Object.keys(content).sort()).toEqual(["category", "coverPath", "description", "faqs", "galleryPaths", "title"]);
+    expect(sameServiceContent(content, serviceContentOf({ ...parsed, priceFrom: "10.00", deliveryDays: 3, isVisible: false }))).toBe(true);
+    // An edit that waited since before 0227 has no questions.
+    expect(sameServiceContent(content, serviceContentOf({ ...content, faqs: undefined }))).toBe(true);
     expect(sameServiceContent(content, { ...content, title: "Other title" })).toBe(false);
     expect(sameServiceContent(content, { ...content, galleryPaths: [COVER] })).toBe(false);
   });
@@ -224,7 +233,7 @@ describe("freelancerWorkSchema", () => {
     expect(freelancerWorkSchema.parse(work).link).toBeNull();
   });
 
-  it.each(["http://example.com", "javascript:alert(1)", "https://user:pass@example.com", "https://localhost", "not a link"])("refuses %j", (link) => {
+  it.each(["http://example.com", "javascript:alert(1)", "https://user:pass@example.com", "https://localhost", "not a link", "https://wa.me/201012345678", "https://api.whatsapp.com/send?phone=20101", "t.me/mona"])("refuses %j", (link) => {
     expect(freelancerWorkSchema.safeParse({ ...work, link }).success).toBe(false);
   });
 });

@@ -230,3 +230,11 @@ Each step is usable on its own, passes its checks, and gets its own commits and 
 - **Database:** someone else's job, proposal, conversation or file is never readable; two proposals at once leave one; two accepts at once make one project; the limits hold under parallel saves; a client account creates no store or wallet.
 - **Browser:** the prompt's 15 journeys as they become possible, in Arabic and English, 360 and 1440 px, light and dark. There is no E2E runner in the repo, so they are run by hand and logged in `PLAN.md` §23.
 - Types, lint and tests of every package touched, and a production build of the app.
+
+## Step 2 as built (2026-12-29)
+
+- `talent_clients` and `talent_saved` move to step 3, where they are first used. Category icons are left out.
+- The text check runs on the server when a freelancer saves a profile, service or work. A chat link can't be a work link. Asking for a review of a blocked text comes with proposals (step 4). It can't read text inside pictures.
+- Public pages: `/freelancers`, `/freelancers/[username]`, `/services`, `/services/[slug]`, `/categories/[slug]`. They are read fresh, so a paused profile is gone at once. The landing page stays at `/` and `/join`.
+- The contact button opens the same service or profile in the seller dashboard. No public page shows a number or says which contact ways exist.
+- Search engines get a profile only with a photo, a bio and a live service, and a category page only with three live services.

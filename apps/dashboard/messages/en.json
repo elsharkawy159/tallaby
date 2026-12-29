@@ -9781,20 +9781,6 @@
       "title": "No results",
       "body": "Try another word or category."
     },
-    "categories": {
-      "media_buying": "Paid ads",
-      "marketing": "Marketing",
-      "landing_pages": "Landing pages",
-      "store_setup": "Store setup",
-      "development": "Development",
-      "design": "Design",
-      "product_photos": "Product photos",
-      "video": "Video editing",
-      "ugc": "UGC",
-      "page_moderation": "Page moderation and replies",
-      "business_advice": "Business advice",
-      "accounting": "Accounting"
-    },
     "card": {
       "new": "New",
       "from": "From {price}",
@@ -9802,6 +9788,11 @@
       "ratings": "{count, plural, =0 {No ratings} one {# rating} other {# ratings}}"
     },
     "service": {
+      "delivery": "Delivery in",
+      "days": "{days, plural, one {# day} other {# days}}",
+      "revisions": "Revisions",
+      "revisionsCount": "{count, plural, =0 {No revisions} other {#}}",
+      "faqs": "Questions and answers",
       "about": "About the service",
       "similar": "Similar services"
     },

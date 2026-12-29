@@ -1,4 +1,4 @@
-import { pgTable, index, foreignKey, uuid, text, integer, jsonb, timestamp, numeric, varchar, smallint, unique, boolean, pgPolicy, uniqueIndex, real, bigint, date, check, pgView, pgEnum, primaryKey } from "drizzle-orm/pg-core"
+import { pgTable, index, foreignKey, uuid, text, integer, jsonb, timestamp, numeric, varchar, smallint, unique, boolean, pgPolicy, uniqueIndex, real, bigint, date, check, pgView, pgEnum, primaryKey, type AnyPgColumn } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 export const addressType = pgEnum("address_type", ['shipping', 'billing', 'both'])
@@ -3417,6 +3417,40 @@ export const mediaBuyerReports = pgTable("media_buyer_reports", {
 	check("media_buyer_reports_status_check", sql`status IN ('open', 'resolved')`),
 ]);
 
+/** Service categories on Tallaby Talent, managed in Admin (0227). `parentKey` makes a subcategory, one level deep. */
+export const talentCategories = pgTable("talent_categories", {
+	key: text().primaryKey().notNull(),
+	nameAr: text("name_ar").notNull(),
+	nameEn: text("name_en").notNull(),
+	slug: text().notNull(),
+	parentKey: text("parent_key").references((): AnyPgColumn => talentCategories.key, { onDelete: "restrict" }),
+	position: integer().default(0).notNull(),
+	/** Off: nobody can pick it for a service. Services that have it stay as they are. */
+	isActive: boolean("is_active").default(true).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("talent_categories_slug_idx").using("btree", table.slug),
+	check("talent_categories_key_check", sql`key ~ '^[a-z][a-z_]{1,39}$'`),
+	check("talent_categories_name_ar_check", sql`char_length(btrim(name_ar)) BETWEEN 2 AND 60`),
+	check("talent_categories_name_en_check", sql`char_length(btrim(name_en)) BETWEEN 2 AND 60`),
+	check("talent_categories_slug_check", sql`slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' AND char_length(slug) <= 60`),
+	check("talent_categories_not_own_parent_check", sql`parent_key IS DISTINCT FROM key`),
+]);
+
+/** One row: Tallaby Talent's limits and Admin's own blocked words (0227). */
+export const talentSettings = pgTable("talent_settings", {
+	id: boolean().primaryKey().default(true).notNull(),
+	maxServices: integer("max_services").default(3).notNull(),
+	/** Added to the list in packages/lib/src/freelancers/text-check.lib.ts */
+	blockedWords: text("blocked_words").array().default([]).notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, () => [
+	check("talent_settings_one_row_check", sql`id`),
+	check("talent_settings_max_services_check", sql`max_services BETWEEN 1 AND 20`),
+	check("talent_settings_blocked_words_check", sql`cardinality(blocked_words) <= 300`),
+]);
+
 /**
  * Freelancers (0223, ROADMAP.md F-182). Server-only. One profile per Supabase
  * auth user (`user_id` -> auth.users ON DELETE CASCADE; auth.users is not
@@ -3445,11 +3479,24 @@ export const freelancers = pgTable("freelancers", {
 	/** freelancer | admin: a freelancer can end only their own pause */
 	pausedBy: text("paused_by"),
 	pauseReason: text("pause_reason"),
+	/** The public address, talent.tallaby.com/freelancers/<username> (0227). Random until they pick one. */
+	username: text().default(sql`('user-' || substr(md5(gen_random_uuid()::text), 1, 10))`).notNull(),
+	city: text().default('').notNull(),
+	/** Two-letter codes (0227) */
+	languages: text().array().default([]).notNull(),
+	/** The wide picture on the public profile, same bucket as `photoPath` (0227) */
+	coverPath: text("cover_path"),
+	isAvailable: boolean("is_available").default(true).notNull(),
 	/** Deleting clears the personal data and keeps the row, so an admin pause can't be escaped. */
 	deletedAt: timestamp("deleted_at", { withTimezone: true, mode: 'string' }),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-}, () => [
+}, (table) => [
+	uniqueIndex("freelancers_username_idx").using("btree", table.username),
+	check("freelancers_username_check", sql`username ~ '^[a-z0-9]+(-[a-z0-9]+)*$' AND char_length(username) BETWEEN 3 AND 30`),
+	check("freelancers_city_check", sql`char_length(city) <= 60`),
+	check("freelancers_languages_check", sql`cardinality(languages) <= 8`),
+	check("freelancers_cover_path_check", sql`char_length(cover_path) <= 200`),
 	check("freelancers_photo_path_check", sql`char_length(photo_path) <= 200`),
 	check("freelancers_job_title_check", sql`char_length(job_title) <= 80`),
 	check("freelancers_country_check", sql`country ~ '^[A-Z]{2}$'`),
@@ -3471,7 +3518,7 @@ export const freelancerServices = pgTable("freelancer_services", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	freelancerId: uuid("freelancer_id").notNull().references(() => freelancers.userId, { onDelete: "cascade" }),
 	title: text().notNull(),
-	/** A key of FREELANCER_CATEGORIES */
+	/** A key of `talent_categories` */
 	category: text().notNull(),
 	description: text().notNull(),
 	coverPath: text("cover_path"),
@@ -3495,6 +3542,13 @@ export const freelancerServices = pgTable("freelancer_services", {
 	/** approved | rejected | changes_approved | changes_rejected | taken_down: what the email reads */
 	lastDecision: text("last_decision"),
 	lastDecisionAt: timestamp("last_decision_at", { withTimezone: true, mode: 'string' }),
+	/** Ends the public address, so a new title never breaks a link (0227) */
+	shortId: text("short_id").default(sql`substr(md5(gen_random_uuid()::text), 1, 10)`).notNull(),
+	deliveryDays: integer("delivery_days"),
+	/** 0 is none; null is not said */
+	revisions: integer(),
+	/** Questions and answers, reviewed like the description (0227) */
+	faqs: jsonb().$type<{ q: string; a: string }[]>().default([]).notNull(),
 	ratingCount: integer("rating_count").default(0).notNull(),
 	ratingSum: integer("rating_sum").default(0).notNull(),
 	/** What "top rated" sorts by (`ratingScore` in @workspace/lib/freelancers). */
@@ -3503,6 +3557,11 @@ export const freelancerServices = pgTable("freelancer_services", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	uniqueIndex("freelancer_services_short_id_idx").using("btree", table.shortId),
+	check("freelancer_services_short_id_check", sql`short_id ~ '^[0-9a-f]{10}$'`),
+	check("freelancer_services_delivery_days_check", sql`delivery_days BETWEEN 1 AND 365`),
+	check("freelancer_services_revisions_check", sql`revisions BETWEEN 0 AND 50`),
+	check("freelancer_services_faqs_check", sql`jsonb_typeof(faqs) = 'array' AND jsonb_array_length(faqs) <= 6`),
 	index("freelancer_services_freelancer_idx").using("btree", table.freelancerId),
 	index("freelancer_services_top_idx").using("btree", table.ratingScore.desc(), table.ratingCount.desc(), table.approvedAt.desc()).where(sql`status = 'approved' AND is_visible AND deleted_at IS NULL`),
 	check("freelancer_services_title_check", sql`char_length(btrim(title)) BETWEEN 5 AND 100`),

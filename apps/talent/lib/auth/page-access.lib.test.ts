@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { pageRedirect } from "./page-access.lib";
 
 describe("pageRedirect", () => {
-  it.each(["/", "/join"])("shows %s to everyone", (path) => {
+  it.each(["/", "/join", "/freelancers", "/freelancers/mona", "/services", "/services/logo-0123456789", "/categories/design"])("shows %s to everyone", (path) => {
     expect(pageRedirect(path, false)).toBeNull();
     expect(pageRedirect(path, true)).toBeNull();
   });
@@ -14,7 +14,7 @@ describe("pageRedirect", () => {
     }
   });
 
-  it.each(["/dashboard", "/dashboard/services", "/welcome", "/reset-password", "/join/x", "/joiner"])("asks for a sign-in on %s", (path) => {
+  it.each(["/dashboard", "/dashboard/services", "/welcome", "/reset-password", "/join/x", "/joiner", "/freelancersx", "/dashboard/freelancers"])("asks for a sign-in on %s", (path) => {
     expect(pageRedirect(path, false)).toBe("/login");
     expect(pageRedirect(path, true)).toBeNull();
   });

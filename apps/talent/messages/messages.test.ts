@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FREELANCER_CATEGORIES, FREELANCER_CHANNELS, FREELANCER_CURRENCIES } from "@workspace/lib/freelancers";
+import { FREELANCER_CHANNELS, FREELANCER_CURRENCIES, FREELANCER_LANGUAGES } from "@workspace/lib/freelancers";
 import ar from "./ar.json";
 import en from "./en.json";
 
@@ -26,8 +26,8 @@ describe("messages", () => {
   it.each([
     ["Arabic", ar],
     ["English", en],
-  ])("names every category, currency and contact way in %s", (_, messages) => {
-    expect(Object.keys(messages.categories)).toEqual([...FREELANCER_CATEGORIES]);
+  ])("names every language, currency and contact way in %s", (_, messages) => {
+    expect(Object.keys(messages.languages)).toEqual([...FREELANCER_LANGUAGES]);
     expect(Object.keys(messages.currencies)).toEqual([...FREELANCER_CURRENCIES]);
     expect(Object.keys(messages.channels)).toEqual([...FREELANCER_CHANNELS]);
   });

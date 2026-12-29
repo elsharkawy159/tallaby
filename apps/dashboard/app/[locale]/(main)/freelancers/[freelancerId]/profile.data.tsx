@@ -1,7 +1,8 @@
 import { after } from "next/server";
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
-import { getFreelancerProfile, recordFreelancerView } from "@workspace/lib/freelancers/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { talentCategoryNames } from "@workspace/lib/freelancers";
+import { getFreelancerProfile, listTalentCategories, recordFreelancerView } from "@workspace/lib/freelancers/server";
 import { SellerCard, SellerCardHeader, Tag } from "@/components/seller-ui";
 import { freelancersSellerId } from "../freelancers-session.server";
 import { FreelancerPhoto, ServiceGrid, ServiceRating } from "../freelancers-ui";
@@ -13,7 +14,7 @@ export async function ProfileSection({ params }: { params: Promise<{ freelancerI
   const profile = await getFreelancerProfile(freelancerId);
   if (!profile) notFound();
   after(() => recordFreelancerView(sellerId, { freelancerId: profile.id, serviceId: null }));
-  const t = await getTranslations("freelancers");
+  const [t, locale, categories] = await Promise.all([getTranslations("freelancers"), getLocale(), listTalentCategories()]);
 
   return (
     <>
@@ -63,7 +64,7 @@ export async function ProfileSection({ params }: { params: Promise<{ freelancerI
         <h2 id="services" className="text-(length:--s-fs-section) font-bold text-(--s-ink)">
           {t("profile.services")}
         </h2>
-        <ServiceGrid cards={profile.services} />
+        <ServiceGrid cards={profile.services} categories={talentCategoryNames(categories, locale)} />
       </section>
 
       {profile.works.length > 0 && (

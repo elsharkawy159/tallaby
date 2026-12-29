@@ -14,7 +14,7 @@ type Props = Readonly<{ children: React.ReactNode; params: Promise<{ locale: str
 
 export const generateStaticParams = () => routing.locales.map((locale) => ({ locale }));
 
-/** Not for search engines, unless a page says so: only the landing page does. */
+/** Not for search engines, unless a page says so: the landing page and the public ones do. */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
