@@ -4,6 +4,7 @@ import { useState } from "react";
 import { MailCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { resendConfirmation, signUp } from "@/actions/auth";
+import { AuthLink } from "@/components/auth/auth-link.client";
 import { AuthErrorNote } from "@/components/auth/auth-message.client";
 import { AUTH_LINK, AuthHeading } from "@/components/auth/auth-parts";
 import { GoogleSignIn } from "@/components/auth/google-sign-in.client";
@@ -11,6 +12,7 @@ import { ResendLink } from "@/components/auth/resend-link.client";
 import { Button, Field, TextInput } from "@/components/ui";
 import { PasswordInput } from "@/components/ui/password-input.client";
 import { Link } from "@/i18n/navigation";
+import { currentNext } from "@/lib/auth/current-next.client";
 import { useFields } from "@/lib/use-fields.client";
 import { onSubmitFields, useServerAction } from "@/lib/use-server-action.client";
 
@@ -21,14 +23,14 @@ export function SignUp({ legal }: { legal: React.ReactNode }) {
   const [email, setEmail] = useState("");
   const submit = onSubmitFields((field) => {
     setEmail(field("email").trim());
-    run({ email: field("email"), password: field("password") });
+    run({ email: field("email"), password: field("password"), next: currentNext() });
   });
 
   if (result && !result.error) {
     return (
       <>
         <AuthHeading icon={MailCheck} tone="success" title={t("signup.sentTitle")} subtitle={t.rich("signup.sent", { email: () => <bdi className="font-semibold text-(--s-text)">{email}</bdi> })} />
-        <ResendLink email={email} send={resendConfirmation} />
+        <ResendLink email={email} send={(address) => resendConfirmation(address, currentNext())} />
         <Link href="/login" className={`${AUTH_LINK} justify-center text-[13.5px]`}>
           {t("backToLogin")}
         </Link>
@@ -54,9 +56,7 @@ export function SignUp({ legal }: { legal: React.ReactNode }) {
       </form>
       <p className="text-center text-[13.5px] text-(--s-muted)">
         {t("signup.haveAccount")}{" "}
-        <Link href="/login" className={AUTH_LINK}>
-          {t("signup.logIn")}
-        </Link>
+        <AuthLink page="/login">{t("signup.logIn")}</AuthLink>
         <br />
         {t("sellerNote")}
       </p>

@@ -143,10 +143,11 @@ erDiagram
 | Migration | Adds | Step |
 | --- | --- | --- |
 | `0226` | Reserves `talent` (it stops if a store already uses the name) | 1 |
-| `0227` | `talent_categories` (Arabic and English names, slug, icon, order, parent; today's 12 keys kept), `talent_settings` (limits), `talent_clients`, `talent_saved`; username, city, languages, cover, availability on `freelancers`; slug, delivery days, revisions, FAQs on `freelancer_services` | 2 |
-| `0228` | `talent_jobs`, `talent_proposals`, `talent_invitations`, `talent_blocked_texts` | 4 |
-| `0229` | `talent_conversations`, `talent_messages`, `talent_blocks`, `talent_notifications`, private `talent-files` bucket | 5 |
-| `0230` | `talent_service_requests`, `talent_quotes`, `talent_projects`, `talent_project_events`; `project_id`, `client_id` and a reply on `freelancer_ratings`; `client_id` on `freelancer_events` | 6 |
+| `0227` | `talent_categories` (Arabic and English names, slug, icon, order, parent; today's 12 keys kept), `talent_settings` (limits); username, city, languages, cover, availability on `freelancers`; slug, delivery days, revisions, FAQs on `freelancer_services` | 2 |
+| `0228` | `talent_clients`, `talent_saved` | 3 |
+| `0229` | `talent_jobs`, `talent_proposals`, `talent_invitations`, `talent_blocked_texts` | 4 |
+| `0230` | `talent_conversations`, `talent_messages`, `talent_blocks`, `talent_notifications`, private `talent-files` bucket | 5 |
+| `0231` | `talent_service_requests`, `talent_quotes`, `talent_projects`, `talent_project_events`; `project_id`, `client_id` and a reply on `freelancer_ratings`; `client_id` on `freelancer_events` | 6 |
 
 All are additive. Numbers move if another task takes one first. Every table has RLS on and no policies, like F-182.
 
@@ -202,10 +203,10 @@ Each step is usable on its own, passes its checks, and gets its own commits and 
 | --- | --- | --- |
 | **1. Talent, and the page to share** | The app becomes `apps/talent` on talent.tallaby.com; workspace under `/dashboard`; the landing page; `0226`; new setup checklist | Medium |
 | **2. Public profiles and services** | The checks of §6 on profiles and services; usernames; Admin categories; public pages; `0227` | Large |
-| **3. Marketplace home and hiring side** | Clients without a store, filters, saved items, new home page | Medium |
-| **4. Jobs and proposals** | Post a job, WhatsApp switch, proposals **checked and sent automatically**, Admin review queue; `0228` | Large |
-| **5. Live chat** | Chat with the checks, files, block, report, bell, emails; `0229` | Large |
-| **6. Deals** | Requests, quotations, projects, reviews; `0230` | Large |
+| **3. Marketplace home and hiring side** | Clients without a store, filters, saved items, new home page; `0228` | Medium |
+| **4. Jobs and proposals** | Post a job, WhatsApp switch, proposals **checked and sent automatically**, Admin review queue; `0229` | Large |
+| **5. Live chat** | Chat with the checks, files, block, report, bell, emails; `0230` | Large |
+| **6. Deals** | Requests, quotations, projects, reviews; `0231` | Large |
 | **7. Dashboard and Admin** | Hire an Expert for sellers, Tallaby Expert and other earned badges, numbers | Medium |
 
 **Later:** agencies, credits, subscriptions, matching, temporary store access for freelancers.
@@ -238,3 +239,12 @@ Each step is usable on its own, passes its checks, and gets its own commits and 
 - Public pages: `/freelancers`, `/freelancers/[username]`, `/services`, `/services/[slug]`, `/categories/[slug]`. They are read fresh, so a paused profile is gone at once. The landing page stays at `/` and `/join`.
 - The contact button opens the same service or profile in the seller dashboard. No public page shows a number or says which contact ways exist.
 - Search engines get a profile only with a photo, a bio and a live service, and a category page only with three live services.
+
+## Step 3 as built (2026-12-29)
+
+- A client is a name and nothing else (`talent_clients`, `0228`), beside a freelancer profile if the account has one. It creates no seller and no store. `/welcome` asks "offer services or hire", and Settings adds or removes the other side.
+- The switch between the two sides is a cookie that only chooses what is shown. Every page checks the profile itself.
+- Anyone signed in can save up to 200 services and freelancers, client or not. Someone signed out signs in or up first, then returns to the service or profile. Only our own fixed pages, a service and a profile are allowed as return addresses.
+- Filters: services by highest starting price (in one currency), delivery time and rating; freelancers by language, country, rating and availability. A filtered list stays out of search engines.
+- `/` becomes the marketplace home by itself at three live services (`HOME_MIN_SERVICES`). Before that, or if the read fails, it is the landing page. `/join` stays the page to share.
+- **Limit until steps 4 and 5:** the contact button still opens the seller dashboard, so a client without a Tallaby store can browse and save, but must create a store to contact a freelancer. The home page and the client's overview say so.

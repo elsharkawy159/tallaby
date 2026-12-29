@@ -1,18 +1,20 @@
 import { getTranslations } from "next-intl/server";
 import { freelancerImageUrl } from "@workspace/lib/freelancers";
 import { Logo } from "@/components/shell/logo";
-import { BottomNav, SettingsLink, SidebarNav } from "@/components/shell/nav.client";
+import { BottomNav, SettingsLink, SidebarNav, SideSwitch } from "@/components/shell/nav.client";
 import { PausedBanner } from "@/components/shell/paused-banner";
 import { SignOutButton } from "@/components/shell/sign-out.client";
 import { LanguageSwitch, ThemeSwitch } from "@/components/shell/switches.client";
 import { Avatar } from "@/components/ui/avatar";
-import { requireFreelancer } from "@/lib/auth/session.server";
+import { requireMember } from "@/lib/auth/session.server";
 
-/** Waits for the session, so nobody without a profile sees the menu and the redirect is a real one. */
+/** Waits for the session, so nobody who is neither a freelancer nor a client sees the menu, and the redirect is a real one. */
 export const instant = false;
 
 export default async function WorkspaceLayout({ children }: { children: React.ReactNode }) {
-  const { freelancer } = await requireFreelancer();
+  const { freelancer, client, side } = await requireMember();
+  const shown = { sides: { work: freelancer !== null, hire: client !== null }, side };
+  const person = side === "hire" && client ? { name: client.displayName, photo: null, note: null } : { name: freelancer?.displayName ?? "", photo: freelancerImageUrl(freelancer?.photoPath ?? null), note: freelancer?.jobTitle };
   const t = await getTranslations("common");
   return (
     <div data-compact className="flex min-h-dvh">
@@ -20,13 +22,14 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
         <div className="flex h-[60px] shrink-0 items-center px-[18px]">
           <Logo alt={t("brand")} onDark />
         </div>
-        <SidebarNav />
+        <SidebarNav {...shown} />
         <div className="flex shrink-0 flex-col gap-2 border-t border-(--s-line-soft) p-3">
+          <SideSwitch {...shown} />
           <div className="flex items-center gap-2.5 px-1.5 py-1">
-            <Avatar name={freelancer.displayName} src={freelancerImageUrl(freelancer.photoPath)} size={34} />
+            <Avatar name={person.name} src={person.photo} size={34} />
             <div className="min-w-0 leading-tight">
-              <b className="block truncate text-[12.5px] font-bold text-(--s-ink)">{freelancer.displayName}</b>
-              <span className="block truncate text-[11px] text-(--s-subtle)">{freelancer.jobTitle}</span>
+              <b className="block truncate text-[12.5px] font-bold text-(--s-ink)">{person.name}</b>
+              {person.note && <span className="block truncate text-[11px] text-(--s-subtle)">{person.note}</span>}
             </div>
           </div>
           <div className="flex items-center justify-between">
@@ -47,7 +50,12 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
           </div>
         </header>
         <div className="flex min-w-0 flex-1 flex-col [background:var(--s-wash),var(--background)] min-[1021px]:my-1 min-[1021px]:me-1">
-          <PausedBanner freelancer={freelancer} />
+          {shown.sides.work && shown.sides.hire && (
+            <div className="flex justify-center border-b border-(--s-line) bg-(--s-surface) px-3 py-2 min-[1021px]:hidden">
+              <SideSwitch {...shown} />
+            </div>
+          )}
+          {freelancer && <PausedBanner freelancer={freelancer} />}
           <main className="min-w-0 flex-1 max-[1020px]:pb-[calc(72px+env(safe-area-inset-bottom))]">{children}</main>
         </div>
       </div>
@@ -57,7 +65,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
         data-dark-frame
         className="pointer-events-none fixed inset-y-1 start-(--s-w-sidebar) end-1 z-[35] rounded-3xl border border-(--s-line) shadow-[0_0_0_100vmax_var(--s-frame)] max-[1020px]:hidden"
       />
-      <BottomNav />
+      <BottomNav {...shown} />
     </div>
   );
 }

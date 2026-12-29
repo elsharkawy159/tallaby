@@ -30,6 +30,7 @@ export function ServiceCard({
   price,
   rating,
   href,
+  action,
 }: {
   title: string;
   /** Its name in the page's language. */
@@ -41,6 +42,8 @@ export function ServiceCard({
   rating: { count: number; sum: number };
   /** Its page. A preview has none. */
   href?: string;
+  /** A button in the corner of the picture. */
+  action?: React.ReactNode;
 }) {
   const tServices = useTranslations("services");
   return (
@@ -48,6 +51,7 @@ export function ServiceCard({
       <div className="relative grid aspect-[16/10] place-items-center bg-(--s-tint) text-(--s-faint)">
         {cover ? <Image src={cover} alt="" fill sizes="320px" className="object-cover" /> : <ImageIcon aria-hidden className="size-7" />}
       </div>
+      {action}
       <div className="flex flex-1 flex-col gap-2.5 p-(--s-pad-card)">
         {category && (
           <div>

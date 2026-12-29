@@ -8,7 +8,7 @@ const pageUrl = (locale: AppLocale) => `${talentOrigin()}${localePath("/join", l
 /** The page in each language, for hreflang and the sitemap. */
 export const landingLanguages = () => ({ ar: pageUrl("ar"), en: pageUrl("en"), "x-default": pageUrl("ar") });
 
-/** `/` shows the same page until the marketplace opens (F-189 step 3), so both name /join as the original. */
+/** `/` shows the same page until the marketplace has enough services (home.data.ts), so both name /join as the original. */
 export async function landingMetadata(locale: AppLocale): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: "join" });
   const title = t("metaTitle");

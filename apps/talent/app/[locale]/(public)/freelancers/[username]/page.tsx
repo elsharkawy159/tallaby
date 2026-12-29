@@ -9,12 +9,14 @@ import { getPublicFreelancer, type PublicFreelancer } from "@workspace/lib/freel
 import { placeLabel } from "@workspace/lib/places";
 import { ContactBox, DETAIL_HEADING, JsonLd, Pictures, Prose } from "@/components/public/detail-parts";
 import { ServiceGrid } from "@/components/public/list-parts";
+import { SaveButton } from "@/components/public/save-button.client";
 import { Rating } from "@/components/service-card";
 import { Card } from "@/components/ui";
 import { Avatar } from "@/components/ui/avatar";
 import { resolveLocale } from "@/i18n/routing";
 import { formatMonth } from "@/lib/i18n/format.lib";
 import { excerpt, pageLanguages, publicMetadata } from "@/lib/public/public.lib";
+import { getSavedIds } from "@/lib/saved.server";
 import { getCategories } from "@/lib/talent.server";
 
 /** Waits for the profile, so a missing one is a real 404. */
@@ -40,7 +42,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function FreelancerPage({ params }: Props) {
-  const [freelancer, t, tLanguages, locale, categories] = await Promise.all([params.then(({ username }) => readFreelancer(username)), getTranslations("public"), getTranslations("languages"), getLocale(), getCategories()]);
+  const [freelancer, t, tLanguages, locale, categories, saved] = await Promise.all([params.then(({ username }) => readFreelancer(username)), getTranslations("public"), getTranslations("languages"), getLocale(), getCategories(), getSavedIds()]);
   if (!freelancer) notFound();
   const photo = freelancerImageUrl(freelancer.photoPath);
   const cover = freelancerImageUrl(freelancer.coverPath);
@@ -101,7 +103,10 @@ export default async function FreelancerPage({ params }: Props) {
               </div>
             ))}
           </dl>
-          <ContactBox path={`/freelancers/${freelancer.id}`} />
+          <ContactBox
+            path={`/freelancers/${freelancer.id}`}
+            save={<SaveButton wide kind="freelancer" id={freelancer.id} name={freelancer.name} saved={saved && saved.has(freelancer.id)} page={`/freelancers/${freelancer.username}`} />}
+          />
         </Card>
         <div className="flex min-w-0 flex-col gap-9 min-[961px]:col-start-1 min-[961px]:row-start-1">
           {freelancer.bio && (

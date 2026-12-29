@@ -7,6 +7,7 @@
 - `0223` is on production since 2026-12-27.
 - `0226` reserves the name `talent`, so no store can take it. It needs the owner's approval, and a rolled-back dry run first. If a store already uses the name, it stops and changes nothing.
 - `0227` adds the public addresses, categories and settings. It needs the owner's approval too, and must be applied **before** the push: the seller dashboard and Admin read its columns as soon as they deploy.
+- `0228` adds clients and saved items. Same approval, after `0227` and **before** the push. Only the Talent site reads it.
 
 ## 2. Supabase
 
@@ -55,8 +56,11 @@ From then on every push that touches the app redeploys it.
 1. `https://talent.tallaby.com/api/health` answers `{"ok":true}`, and `https://talent.tallaby.com/join` opens without signing in.
 2. Sign up with a new email, confirm it, and add a service with a picture.
 3. Approve the service in **Admin › Freelancers**. The email arrives. The service now opens at its public address without signing in, and `/sitemap.xml` lists it.
-4. Open `/freelancers` in a seller dashboard and tap WhatsApp.
-5. Turn on the talent line in `.github/workflows/uptime.yml`.
+4. With another email, choose "I want to hire" and save that service. It appears under Saved.
+5. Open `/freelancers` in a seller dashboard and tap WhatsApp.
+6. Turn on the talent line in `.github/workflows/uptime.yml`.
+
+At three live services the home page `/` changes by itself from the freelancers page to the marketplace. `/join` stays the link to share with freelancers.
 
 ## 7. Open it to sellers
 

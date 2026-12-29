@@ -10,13 +10,14 @@ import { talentOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { createSharedRateLimiter } from "@workspace/redis";
 import { redirect } from "@/i18n/navigation";
 import { authError, isPassword, readEmail, type AuthError } from "@/lib/auth/auth.lib";
-import type { NextPath } from "@/lib/auth/next-path.lib";
+import { nextPath } from "@/lib/auth/next-path.lib";
 import { createClient } from "@/supabase/server";
 
 /**
- * Sign-in for freelancers, over the same Supabase accounts as the rest of
+ * Sign-in for freelancers and clients, over the same Supabase accounts as the rest of
  * Tallaby. Nothing here creates a seller, a store or a wallet. Errors come back
- * as keys: production replaces a thrown message with a generic one.
+ * as keys: production replaces a thrown message with a generic one. `next` is
+ * where the page was asked to lead; `nextPath` lets only our own pages through.
  */
 export type AuthResult = { error: AuthError } | { error: null };
 export type PasswordResult = { error: AuthError } | { error: null; othersSignedOut: boolean };
@@ -38,46 +39,47 @@ function failed(what: string, error: Parameters<typeof authError>[0]): AuthResul
   return refuse(key);
 }
 
-const callbackUrl = async (next: NextPath) => `${talentOrigin()}/api/auth/callback?${new URLSearchParams({ next, locale: await getLocale() })}`;
+const callbackUrl = async (next: string) => `${talentOrigin()}/api/auth/callback?${new URLSearchParams({ next, locale: await getLocale() })}`;
 const go = async (href: string) => redirect({ href, locale: await getLocale() });
 
-export async function logIn(input: { email: string; password: string }): Promise<AuthResult> {
+export async function logIn(input: { email: string; password: string; next?: string | null }): Promise<AuthResult> {
   const email = readEmail(input.email);
   if (!email) return refuse("invalid_email");
   const ip = await clientIp();
   if (!(await loginsPerAddress.consume(ip)).ok || !(await loginsPerAccount.consume(`${ip}:${email}`)).ok) return refuse("rate_limited");
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password: String(input.password) });
-  return error ? failed("login", error) : go("/dashboard");
+  return error ? failed("login", error) : go(nextPath(input.next));
 }
 
 /** Without email confirmation Supabase signs them in at once; with it, `error: null` means "check your email". */
-export async function signUp(input: { email: string; password: string }): Promise<AuthResult> {
+export async function signUp(input: { email: string; password: string; next?: string | null }): Promise<AuthResult> {
   const email = readEmail(input.email);
   if (!email) return refuse("invalid_email");
   if (!isPassword(input.password)) return refuse("password_short");
   if (!(await signUps.consume(await clientIp())).ok) return refuse("rate_limited");
+  const next = nextPath(input.next, "/welcome");
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({ email, password: input.password, options: { emailRedirectTo: await callbackUrl("/welcome") } });
+  const { data, error } = await supabase.auth.signUp({ email, password: input.password, options: { emailRedirectTo: await callbackUrl(next) } });
   if (error) return failed("sign-up", error);
   // Supabase answers for an existing email with a made-up user that has no identities.
   if (data.user?.identities?.length === 0) return refuse("email_taken");
-  return data.session ? go("/welcome") : { error: null };
+  return data.session ? go(next) : { error: null };
 }
 
-export async function resendConfirmation(input: string): Promise<AuthResult> {
+export async function resendConfirmation(input: string, next?: string | null): Promise<AuthResult> {
   const email = readEmail(input);
   if (!email) return refuse("invalid_email");
   if (!(await emails.consume(await clientIp())).ok) return refuse("rate_limited");
   const supabase = await createClient();
-  const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: await callbackUrl("/welcome") } });
+  const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: await callbackUrl(nextPath(next, "/welcome")) } });
   return error ? failed("resend", error) : { error: null };
 }
 
-export async function continueWithGoogle(): Promise<AuthResult> {
+export async function continueWithGoogle(next?: string | null): Promise<AuthResult> {
   if (!(await loginsPerAddress.consume(await clientIp())).ok) return refuse("rate_limited");
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: await callbackUrl("/dashboard"), skipBrowserRedirect: true } });
+  const { data, error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: await callbackUrl(nextPath(next)), skipBrowserRedirect: true } });
   if (error || !data.url) return failed("google", error ?? { message: "no address" });
   return redirectOut(data.url);
 }

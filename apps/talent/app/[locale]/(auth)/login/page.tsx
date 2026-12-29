@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { AUTH_LINK, AuthHeading } from "@/components/auth/auth-parts";
+import { AuthLink } from "@/components/auth/auth-link.client";
+import { AuthHeading } from "@/components/auth/auth-parts";
 import { GoogleSignIn } from "@/components/auth/google-sign-in.client";
 import { FreshPage } from "@/components/fresh-page.client";
 import { Note } from "@/components/ui";
-import { Link } from "@/i18n/navigation";
 import { AuthLegal } from "@/components/auth/auth-legal";
 import { LoginForm } from "./login-form.client";
 
@@ -42,9 +42,7 @@ export default async function LoginPage({ searchParams }: Props) {
       <LoginForm />
       <p className="text-center text-[13.5px] text-(--s-muted)">
         {t("login.noAccount")}{" "}
-        <Link href="/signup" className={AUTH_LINK}>
-          {t("login.signUp")}
-        </Link>
+        <AuthLink page="/signup">{t("login.signUp")}</AuthLink>
         <br />
         {t("sellerNote")}
       </p>

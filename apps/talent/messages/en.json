@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Tallaby Talent",
-    "description": "Show your services to Tallaby sellers. They contact you on WhatsApp."
+    "description": "Freelancers for online stores. Browse services, or show yours."
   },
   "common": {
     "brand": "Tallaby",
@@ -161,7 +161,20 @@
     "settings": "Settings",
     "profileShort": "Profile",
     "portfolioShort": "Works",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "browse": "Browse",
+    "dashboard": "My dashboard",
+    "saved": "Saved",
+    "browseServices": "Browse services",
+    "browseFreelancers": "Browse freelancers",
+    "browseFreelancersShort": "Freelancers",
+    "side": "What you are here for",
+    "work": "Freelancer",
+    "hire": "Client",
+    "add": {
+      "work": "Offer your services too",
+      "hire": "Hire freelancers too"
+    }
   },
   "paused": {
     "self": "Your profile is paused. Nobody can see it now.",
@@ -170,10 +183,10 @@
   },
   "auth": {
     "panel": {
-      "title": "Show your services to Tallaby sellers",
-      "browse": "Sellers browse services inside Tallaby and pick one.",
-      "direct": "They message you on WhatsApp. No middleman.",
-      "free": "Free. Price and payment are between you and the seller."
+      "title": "Freelancers and stores in one place",
+      "browse": "Browse services and past work, and save what you like.",
+      "direct": "You agree with each other directly. No middleman.",
+      "free": "Free, with no commission on the price you agree."
     },
     "email": "Email",
     "password": "Password",
@@ -190,7 +203,7 @@
     "backToLogin": "Back to sign in",
     "login": {
       "title": "Welcome back",
-      "subtitle": "Sign in to manage your profile and services.",
+      "subtitle": "Sign in with your Tallaby account.",
       "submit": "Sign in",
       "forgot": "Forgot your password?",
       "noAccount": "New here?",
@@ -237,10 +250,22 @@
     }
   },
   "welcome": {
-    "title": "Tell sellers who you are",
-    "subtitle": "You can change all of this later.",
+    "title": "What brings you here?",
+    "subtitle": "Pick one now. You can add the other later.",
     "submit": "Start",
-    "sellerNote": "This is a freelancer profile. If you have a Tallaby store, it stays as it is."
+    "sellerNote": "If you have a Tallaby store, it stays as it is.",
+    "work": {
+      "choice": "I offer services",
+      "choiceBody": "Create a profile and add services that stores can find.",
+      "title": "Tell sellers who you are",
+      "subtitle": "You can change all of this later."
+    },
+    "hire": {
+      "choice": "I want to hire",
+      "choiceBody": "Browse freelancers, and keep the ones you like in one list.",
+      "title": "What should we call you?",
+      "subtitle": "That is all we need. You can change it later."
+    }
   },
   "fields": {
     "name": "Name",
@@ -282,7 +307,8 @@
     "profileCoverNote": "A wide picture at the top of your page.",
     "available": "Available for new work",
     "deliveryDays": "Delivery time in days",
-    "revisions": "Number of revisions"
+    "revisions": "Number of revisions",
+    "clientNameNote": "Your name or your business name."
   },
   "invalid": {
     "displayName": "Use {min} to {max} characters.",
@@ -494,7 +520,7 @@
   },
   "settings": {
     "title": "Settings",
-    "description": "Your account, language and who can see you.",
+    "description": "Your account, language and profile.",
     "account": {
       "title": "Account",
       "description": "One account for every Tallaby site. If you have a store, signing out here signs you out of its dashboard too.",
@@ -541,6 +567,29 @@
       "confirmBody": "This can't be undone. Type \"{word}\" to confirm.",
       "word": "delete",
       "confirm": "Yes, delete my profile"
+    },
+    "client": {
+      "title": "Your name as a client",
+      "description": "How we greet you when you hire. It isn't public."
+    },
+    "add": {
+      "work": {
+        "title": "Do you offer services too?",
+        "description": "Add a freelancer profile to this account. What you saved stays."
+      },
+      "hire": {
+        "title": "Do you hire too?",
+        "description": "Add the hiring side to this account. Your freelancer profile stays as it is."
+      }
+    },
+    "stopHiring": {
+      "title": "Remove the hiring side",
+      "description": "We delete your client name and everything you saved. Your Tallaby account, your freelancer profile and your store stay as they are.",
+      "submit": "Remove it",
+      "confirmTitle": "Remove the hiring side?",
+      "confirmBody": "Your saved list can't be brought back. Type \"{word}\" to confirm.",
+      "word": "remove",
+      "confirm": "Yes, remove it"
     }
   },
   "errorPages": {
@@ -620,7 +669,10 @@
       "clear": "Show everything",
       "emptyTitle": "Nothing here yet",
       "emptyBody": "Do you offer a service to stores? Add yours.",
-      "join": "Join as a freelancer"
+      "join": "Join as a freelancer",
+      "filters": "Filters",
+      "filtersOn": "Filters ({count} on)",
+      "apply": "Show results"
     },
     "services": {
       "title": "Services for your store",
@@ -667,6 +719,68 @@
       "button": "Contact the freelancer",
       "account": "Opens in your Tallaby store's dashboard. No store yet? Create one for free.",
       "deal": "You agree with the freelancer and pay them directly. Tallaby doesn't collect or guarantee payment."
+    },
+    "filters": {
+      "any": "Any",
+      "price": "Highest starting price",
+      "currency": "Currency",
+      "days": "Delivery within",
+      "stars": "Rating",
+      "starsFrom": "{stars} stars or more",
+      "language": "Language",
+      "country": "Country",
+      "available": "Available now only"
+    },
+    "save": {
+      "label": "Save {name}",
+      "save": "Save for later",
+      "saved": "Saved",
+      "full": "Your saved list is full. Remove something first."
+    }
+  },
+  "hiring": {
+    "search": "What do you need?",
+    "searchBody": "Search the services freelancers offer to stores.",
+    "saved": "What you saved",
+    "allSaved": "Show all",
+    "contact": "You contact freelancers from your Tallaby store's dashboard. The contact button on each page takes you there, and creating a store is free."
+  },
+  "saved": {
+    "title": "Saved",
+    "description": "Services and freelancers you kept for later. Only you see this list.",
+    "services": "Services",
+    "freelancers": "Freelancers",
+    "emptyTitle": "Nothing saved yet",
+    "emptyBody": "Tap the heart on a service or a freelancer to find them here.",
+    "browse": "Browse services"
+  },
+  "home": {
+    "metaTitle": "Hire a freelancer for your store",
+    "metaDescription": "Ads, design, photos and store setup by freelancers who work with online stores. Compare work and prices, and agree directly.",
+    "title": "What does your store need?",
+    "body": "Pick a service and agree with its freelancer directly. No commission.",
+    "services": "Services you can ask for",
+    "allServices": "All services",
+    "people": "Meet the freelancers",
+    "allPeople": "All freelancers",
+    "steps": {
+      "title": "How to hire a freelancer",
+      "pick": {
+        "title": "Compare and save",
+        "body": "Look at the work, price and ratings. Save the ones you like to come back to them."
+      },
+      "contact": {
+        "title": "Contact the freelancer",
+        "body": "The contact button opens your Tallaby store's dashboard, where you can message them. No store yet? Create one for free."
+      },
+      "agree": {
+        "title": "Agree and pay directly",
+        "body": "Write down the price and delivery time before you start. Tallaby doesn't collect or guarantee payment."
+      }
+    },
+    "join": {
+      "title": "Do you offer a service to stores?",
+      "body": "Show it here for free, on a page of your own."
     }
   }
 }

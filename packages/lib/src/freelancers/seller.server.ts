@@ -1,4 +1,4 @@
-import type { SQL } from "drizzle-orm";
+import type { SQL, SQLWrapper } from "drizzle-orm";
 import {
   and,
   db,
@@ -12,6 +12,7 @@ import {
   freelancerServices,
   isNotNull,
   isNull,
+  lte,
   ne,
   sql,
   stores,
@@ -98,7 +99,7 @@ const cardColumns = {
   freelancerPhoto: freelancers.photoPath,
 };
 
-export async function serviceCards(where: SQL | undefined, order: typeof byTop | typeof byNew, limit: number): Promise<FreelancerServiceCard[]> {
+export async function serviceCards(where: SQL | undefined, order: (typeof byTop)[number][], limit: number): Promise<FreelancerServiceCard[]> {
   const rows = await db
     .select(cardColumns)
     .from(freelancerServices)
@@ -122,6 +123,9 @@ const MAX_PAGE = 20;
 export const inCategory = (key: FreelancerCategory) =>
   sql`(${freelancerServices.category} = ${key} OR ${freelancerServices.category} IN (SELECT key FROM talent_categories WHERE parent_key = ${key}))`;
 
+/** Rated, and at least this much with one decimal, as the page shows it. */
+export const hasStars = (count: SQLWrapper, sum: SQLWrapper, min: number) => sql`(${count} > 0 AND round(${sum}::numeric / nullif(${count}, 0), 1) >= ${min})`;
+
 export type FreelancerServiceSort = "top" | "new";
 
 /** Pages 1 to `page` together, so "load more" is one plain link. */
@@ -130,11 +134,22 @@ export async function listFreelancerServices(filters: {
   category: FreelancerCategory | null;
   sort: FreelancerServiceSort;
   page: number;
+  /** Up to this price, in this currency. Services without a price are left out then. */
+  maxPrice?: { amount: number; currency: FreelancerCurrency } | null;
+  /** Delivered within this many days, for services that say so. */
+  maxDays?: number | null;
+  minStars?: number | null;
 }): Promise<{ cards: FreelancerServiceCard[]; hasMore: boolean }> {
   const page = Math.min(Math.max(Math.trunc(filters.page) || 1, 1), MAX_PAGE);
   const size = page * FREELANCER_SERVICES_PAGE_SIZE;
   const rows = await serviceCards(
-    and(matchesService(filters.q), filters.category ? inCategory(filters.category) : undefined),
+    and(
+      matchesService(filters.q),
+      filters.category ? inCategory(filters.category) : undefined,
+      filters.maxPrice ? and(eq(freelancerServices.currency, filters.maxPrice.currency), lte(freelancerServices.priceFrom, String(filters.maxPrice.amount))) : undefined,
+      filters.maxDays ? lte(freelancerServices.deliveryDays, filters.maxDays) : undefined,
+      filters.minStars ? hasStars(freelancerServices.ratingCount, freelancerServices.ratingSum, filters.minStars) : undefined,
+    ),
     filters.sort === "new" ? byNew : byTop,
     size + 1,
   );

@@ -286,6 +286,8 @@ ALTER TABLE public.cart_items
   ADD FOREIGN KEY (cross_sell_id) REFERENCES public.product_cross_sells(id) ON DELETE SET NULL,
   ADD FOREIGN KEY (gift_rule_id) REFERENCES public.store_discount_rules(id) ON DELETE CASCADE;
 ALTER TABLE public.media_buyers ADD FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.talent_clients ADD FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.talent_saved ADD FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 ALTER TABLE public.ai_credit_ledger
   ADD CONSTRAINT ai_credit_ledger_kind_check CHECK (kind IN ('monthly_grant', 'purchase', 'use', 'refund', 'admin'));

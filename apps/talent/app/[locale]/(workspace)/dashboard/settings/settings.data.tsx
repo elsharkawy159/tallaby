@@ -1,21 +1,26 @@
-import { CirclePause, Languages, LockKeyhole, MonitorSmartphone, Trash2, UserRound } from "lucide-react";
+import { BriefcaseBusiness, CirclePause, Languages, LockKeyhole, MonitorSmartphone, Search, Trash2, UserRound } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { SUPPORT_WHATSAPP_URL } from "@workspace/lib/support/contact";
+import { stopHiring } from "@/actions/hiring";
+import { deleteProfile } from "@/actions/profile";
 import { PauseButton } from "@/components/shell/pause-button.client";
 import { SignOutButton } from "@/components/shell/sign-out.client";
 import { Button, Field, SectionCard, TextInput } from "@/components/ui";
-import { requireFreelancer } from "@/lib/auth/session.server";
-import { DeleteProfile } from "./delete-profile.client";
+import { Link } from "@/i18n/navigation";
+import { requireMember } from "@/lib/auth/session.server";
+import { ClientName } from "./client-name.client";
+import { ConfirmByWord } from "./confirm-by-word.client";
 import { LookSettings } from "./look-settings.client";
 import { PasswordForm } from "./password-form.client";
 import { SignOutOthers } from "./sign-out-others.client";
 
 /** Everything that depends on who is signed in. */
 export async function SettingsData() {
-  const { email, freelancer } = await requireFreelancer();
-  const [t, tPaused] = await Promise.all([getTranslations("settings"), getTranslations("paused")]);
-  const paused = freelancer.status === "paused";
-  const byAdmin = freelancer.pausedBy === "admin";
+  const { email, freelancer, client } = await requireMember();
+  const [t, tNav, tPaused] = await Promise.all([getTranslations("settings"), getTranslations("nav"), getTranslations("paused")]);
+  const paused = freelancer?.status === "paused";
+  const byAdmin = freelancer?.pausedBy === "admin";
+  const missing = !client ? "hire" : !freelancer ? "work" : null;
   return (
     <>
       <SectionCard icon={UserRound} title={t("account.title")} description={t("account.description")}>
@@ -24,6 +29,20 @@ export async function SettingsData() {
         </Field>
         <SignOutButton className="min-h-10 self-start rounded-full border-[1.5px] border-(--s-outline) px-4 text-(--s-ink) hover:border-(--s-outline-hover)" />
       </SectionCard>
+
+      {client && (
+        <SectionCard icon={Search} title={t("client.title")} description={t("client.description")}>
+          <ClientName name={client.displayName} />
+        </SectionCard>
+      )}
+
+      {missing && (
+        <SectionCard icon={missing === "hire" ? Search : BriefcaseBusiness} title={t(`add.${missing}.title`)} description={t(`add.${missing}.description`)}>
+          <Button asChild variant="outline" className="self-start">
+            <Link href={`/welcome?as=${missing}`}>{tNav(`add.${missing}`)}</Link>
+          </Button>
+        </SectionCard>
+      )}
 
       <SectionCard icon={Languages} title={t("look.title")} description={t("look.description")}>
         <LookSettings />
@@ -37,23 +56,33 @@ export async function SettingsData() {
         <SignOutOthers />
       </SectionCard>
 
-      <SectionCard icon={CirclePause} tone="accent" title={t("pause.title")} description={t(byAdmin ? "pause.adminDescription" : paused ? "pause.pausedDescription" : "pause.description")}>
-        {byAdmin ? (
-          <Button asChild variant="outline" className="self-start">
-            <a href={SUPPORT_WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
-              {tPaused("contact")}
-            </a>
-          </Button>
-        ) : (
-          <div>
-            <PauseButton paused={paused} variant={paused ? "solid" : "outline"} />
-          </div>
-        )}
-      </SectionCard>
+      {freelancer && (
+        <>
+          <SectionCard icon={CirclePause} tone="accent" title={t("pause.title")} description={t(byAdmin ? "pause.adminDescription" : paused ? "pause.pausedDescription" : "pause.description")}>
+            {byAdmin ? (
+              <Button asChild variant="outline" className="self-start">
+                <a href={SUPPORT_WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+                  {tPaused("contact")}
+                </a>
+              </Button>
+            ) : (
+              <div>
+                <PauseButton paused={paused} variant={paused ? "solid" : "outline"} />
+              </div>
+            )}
+          </SectionCard>
 
-      <SectionCard icon={Trash2} tone="danger" title={t("delete.title")} description={t("delete.description")}>
-        <DeleteProfile />
-      </SectionCard>
+          <SectionCard icon={Trash2} tone="danger" title={t("delete.title")} description={t("delete.description")}>
+            <ConfirmByWord what="delete" action={deleteProfile} />
+          </SectionCard>
+        </>
+      )}
+
+      {client && (
+        <SectionCard icon={Trash2} tone="danger" title={t("stopHiring.title")} description={t("stopHiring.description")}>
+          <ConfirmByWord what="stopHiring" action={stopHiring} />
+        </SectionCard>
+      )}
     </>
   );
 }

@@ -9,6 +9,7 @@ import { ResendLink } from "@/components/auth/resend-link.client";
 import { Button, Field, TextInput } from "@/components/ui";
 import { PasswordInput } from "@/components/ui/password-input.client";
 import { Link } from "@/i18n/navigation";
+import { currentNext } from "@/lib/auth/current-next.client";
 import { useFields } from "@/lib/use-fields.client";
 import { onSubmitFields, useServerAction } from "@/lib/use-server-action.client";
 
@@ -19,7 +20,7 @@ export function LoginForm() {
   const [tried, setTried] = useState("");
   const submit = onSubmitFields((field) => {
     setTried(field("email"));
-    run({ email: field("email"), password: field("password") });
+    run({ email: field("email"), password: field("password"), next: currentNext() });
   });
 
   return (
@@ -45,7 +46,7 @@ export function LoginForm() {
           {t("login.submit")}
         </Button>
       </form>
-      {result?.error === "not_confirmed" && <ResendLink key={tried} email={tried} send={resendConfirmation} />}
+      {result?.error === "not_confirmed" && <ResendLink key={tried} email={tried} send={(email) => resendConfirmation(email, currentNext())} />}
     </>
   );
 }

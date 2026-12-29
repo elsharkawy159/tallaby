@@ -20,7 +20,7 @@ export function JsonLd({ data }: { data: object }) {
  * button opens the same service or profile in the seller dashboard, which
  * shows it to signed-in sellers only (design §5). `path` is that page.
  */
-export async function ContactBox({ path }: { path: string }) {
+export async function ContactBox({ path, save }: { path: string; /** The save button. */ save: React.ReactNode }) {
   const [t, locale] = await Promise.all([getTranslations("public.contact"), getLocale()]);
   return (
     <div className="flex flex-col gap-3">
@@ -30,6 +30,7 @@ export async function ContactBox({ path }: { path: string }) {
           <ArrowUpRight aria-hidden className="rtl:-scale-x-100" />
         </a>
       </Button>
+      {save}
       <p className="text-center text-xs leading-[1.7] text-pretty text-(--s-subtle)">{t("account")}</p>
       <p className="flex items-start gap-2 border-t border-(--s-line-soft) pt-3 text-xs leading-[1.7] text-(--s-muted)">
         <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-(--s-subtle)" />

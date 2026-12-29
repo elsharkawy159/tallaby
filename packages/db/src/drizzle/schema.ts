@@ -3578,6 +3578,34 @@ export const freelancerServices = pgTable("freelancer_services", {
 	check("freelancer_services_last_decision_check", sql`last_decision IN ('approved', 'rejected', 'changes_approved', 'changes_rejected', 'taken_down')`),
 ]);
 
+/**
+ * People who hire on Tallaby Talent (0228), beside the freelancer profile if
+ * they have one. `user_id` -> auth.users ON DELETE CASCADE, like `freelancers`.
+ */
+export const talentClients = pgTable("talent_clients", {
+	userId: uuid("user_id").primaryKey().notNull(),
+	displayName: text("display_name").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, () => [
+	check("talent_clients_display_name_check", sql`char_length(btrim(display_name)) BETWEEN 2 AND 60`),
+]);
+
+/** A freelancer or a service someone saved (0228): one of the two. `user_id` -> auth.users ON DELETE CASCADE. */
+export const talentSaved = pgTable("talent_saved", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	freelancerId: uuid("freelancer_id").references(() => freelancers.userId, { onDelete: "cascade" }),
+	serviceId: uuid("service_id").references(() => freelancerServices.id, { onDelete: "cascade" }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("talent_saved_user_freelancer_idx").using("btree", table.userId, table.freelancerId).where(sql`freelancer_id IS NOT NULL`),
+	uniqueIndex("talent_saved_user_service_idx").using("btree", table.userId, table.serviceId).where(sql`service_id IS NOT NULL`),
+	index("talent_saved_freelancer_idx").using("btree", table.freelancerId).where(sql`freelancer_id IS NOT NULL`),
+	index("talent_saved_service_idx").using("btree", table.serviceId).where(sql`service_id IS NOT NULL`),
+	check("talent_saved_one_target_check", sql`num_nonnulls(freelancer_id, service_id) = 1`),
+]);
+
 /** A freelancer's past work (0223). Live at once; Admin can hide one. */
 export const freelancerPortfolioItems = pgTable("freelancer_portfolio_items", {
 	id: uuid().defaultRandom().primaryKey().notNull(),

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { localePath, LOCALE_COOKIE, routing, type AppLocale } from "@/i18n/routing";
+import { nextPath } from "@/lib/auth/next-path.lib";
 import { pageRedirect } from "@/lib/auth/page-access.lib";
 import { englishRedirect } from "@/lib/i18n/english-redirect.lib";
 import { refreshSession } from "@/supabase/proxy";
@@ -25,7 +26,9 @@ export async function proxy(request: NextRequest) {
   // Only page views are redirected: a form sent after the session ended must get its answer ("sign in again"), not vanish.
   if (!target || !["GET", "HEAD"].includes(request.method)) return response;
 
-  const redirect = NextResponse.redirect(new URL(localePath(target, locale), request.url));
+  // Someone who is already signed in goes on to where the sign-in page was leading.
+  const to = target === "/dashboard" ? nextPath(request.nextUrl.searchParams.get("next")) : target;
+  const redirect = NextResponse.redirect(new URL(localePath(to, locale), request.url));
   // A session refreshed on the way (or an ended one) must still reach the browser.
   for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
   return redirect;

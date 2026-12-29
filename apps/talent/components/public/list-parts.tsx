@@ -1,14 +1,16 @@
-import { Search, SearchX } from "lucide-react";
+import { ChevronDown, Search, SearchX, SlidersHorizontal } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { freelancerImageUrl, freelancerPrice, serviceSlug } from "@workspace/lib/freelancers";
+import { FREELANCER_CURRENCIES, freelancerImageUrl, freelancerPrice, serviceSlug, type FreelancerCurrency } from "@workspace/lib/freelancers";
 import type { FreelancerServiceCard } from "@workspace/lib/freelancers/server";
 import { cn } from "@workspace/ui/lib/utils";
 import { ServiceCard } from "@/components/service-card";
 import { Button, Card, EmptyState } from "@/components/ui";
-import { fieldClass } from "@/components/ui/fields";
+import { fieldClass, SelectInput, Toggle } from "@/components/ui/fields";
 import { Link } from "@/i18n/navigation";
 import { localePath, resolveLocale } from "@/i18n/routing";
-import { listHref, type ListFilters } from "@/lib/public/public.lib";
+import { listHref, MAX_PRICE, type ListFilters } from "@/lib/public/public.lib";
+import { getSavedIds } from "@/lib/saved.server";
+import { SaveButton } from "./save-button.client";
 
 /* What the public lists share. Links and a plain form, so they work before any script runs. */
 
@@ -36,23 +38,47 @@ export function Chip({ href, active, children }: { href: string; active: boolean
   );
 }
 
-/** Search and order. `path` is the list; the category stays when it is part of the filters. */
-export async function ListTools({ path, filters, placeholder }: { path: string; filters: ListFilters; placeholder: string }) {
+/** A search box that opens a list. `children` are more fields of the same form. */
+export async function SearchForm({ path, placeholder, q = "", large = false, className, children }: { path: string; placeholder: string; q?: string; large?: boolean; className?: string; children?: React.ReactNode }) {
   const [t, locale] = await Promise.all([getTranslations("public.list"), getLocale()]);
   return (
-    <div className="flex flex-wrap items-center gap-2.5">
-      <form role="search" action={localePath(path, resolveLocale(locale))} className="flex min-w-0 flex-1 basis-72 gap-2">
-        <label className="relative min-w-0 flex-1">
-          <span className="sr-only">{placeholder}</span>
-          <Search aria-hidden className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-(--s-subtle)" />
-          <input type="search" name="q" defaultValue={filters.q} maxLength={100} placeholder={placeholder} className={cn(fieldClass, "ps-10")} />
-        </label>
+    <form role="search" action={localePath(path, resolveLocale(locale))} className={cn("flex min-w-0 flex-wrap gap-2", className)}>
+      <label className="relative min-w-0 flex-1">
+        <span className="sr-only">{placeholder}</span>
+        <Search aria-hidden className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-(--s-subtle)" />
+        <input type="search" name="q" defaultValue={q} maxLength={100} placeholder={placeholder} className={cn(fieldClass, "ps-10", large && "h-[52px] text-base")} />
+      </label>
+      <Button type="submit" variant="solid" className={cn(large && "h-[52px] px-7 text-[15px]")}>
+        {t("search")}
+      </Button>
+      {children}
+    </form>
+  );
+}
+
+/** Search, filters and order. `path` is the list; the category stays when it is part of the filters. `children` are the list's own filters, `active` how many are on. */
+export async function ListTools({ path, filters, placeholder, active, children }: { path: string; filters: ListFilters; placeholder: string; active: number; children: React.ReactNode }) {
+  const t = await getTranslations("public.list");
+  return (
+    <div className="flex flex-wrap items-start gap-2.5">
+      <SearchForm path={path} placeholder={placeholder} q={filters.q} className="flex-1 basis-72">
         {filters.category && <input type="hidden" name="category" value={filters.category} />}
         {filters.sort === "new" && <input type="hidden" name="sort" value="new" />}
-        <Button type="submit" variant="solid">
-          {t("search")}
-        </Button>
-      </form>
+        {/* Someone can open it before the page is ready. */}
+        <details open={active > 0} suppressHydrationWarning className="group basis-full">
+          <summary className="inline-flex min-h-10 cursor-pointer list-none items-center gap-2 text-[13px] font-semibold text-(--s-link) [&::-webkit-details-marker]:hidden">
+            <SlidersHorizontal aria-hidden className="size-4" />
+            {active > 0 ? t("filtersOn", { count: active }) : t("filters")}
+            <ChevronDown aria-hidden className="size-4 transition-transform duration-150 group-open:rotate-180" />
+          </summary>
+          <div className="mt-1.5 flex flex-wrap items-end gap-3 max-[600px]:grid max-[600px]:grid-cols-2">
+            {children}
+            <Button type="submit" variant="outline">
+              {t("apply")}
+            </Button>
+          </div>
+        </details>
+      </SearchForm>
       <div role="group" aria-label={t("sort")} className="flex gap-1.5">
         {(["top", "new"] as const).map((sort) => (
           <Chip key={sort} href={listHref(path, { ...filters, sort, page: 1 })} active={filters.sort === sort}>
@@ -61,6 +87,50 @@ export async function ListTools({ path, filters, placeholder }: { path: string; 
         ))}
       </div>
     </div>
+  );
+}
+
+const FILTER_LABEL = "text-xs font-semibold text-(--s-muted)";
+
+/** One filter with a few answers. The empty one means any. */
+export function FilterSelect({ name, label, any, value, options }: { name: string; label: string; any: string; value: string; options: { value: string; label: string }[] }) {
+  return (
+    <label className="flex min-w-40 flex-col gap-1.5 max-[600px]:min-w-0">
+      <span className={FILTER_LABEL}>{label}</span>
+      {/* The key starts the box over when a link changes the filters. */}
+      <SelectInput key={value} name={name} defaultValue={value}>
+        <option value="">{any}</option>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </SelectInput>
+    </label>
+  );
+}
+
+export function FilterToggle({ name, label, checked }: { name: string; label: string; checked: boolean }) {
+  return <Toggle key={String(checked)} name={name} value="1" label={label} defaultChecked={checked} className="min-h-(--s-h-field) max-[600px]:col-span-2" />;
+}
+
+/** The most to pay, in one currency: prices in different ones can't be compared. */
+export async function PriceFilter({ price, currency }: { price: number; currency: FreelancerCurrency }) {
+  const [t, tCurrencies] = await Promise.all([getTranslations("public.filters"), getTranslations("currencies")]);
+  return (
+    <fieldset className="flex min-w-0 flex-col gap-1.5 max-[600px]:col-span-2">
+      <legend className={cn(FILTER_LABEL, "mb-1.5")}>{t("price")}</legend>
+      <div className="flex gap-2">
+        <input key={price} type="number" name="price" inputMode="numeric" min={1} max={MAX_PRICE} defaultValue={price || ""} aria-label={t("price")} dir="ltr" className={cn(fieldClass, "w-28 min-w-0 max-[600px]:flex-1 rtl:text-right")} />
+        <SelectInput key={currency} name="currency" defaultValue={currency} aria-label={t("currency")}>
+          {FREELANCER_CURRENCIES.map((code) => (
+            <option key={code} value={code}>
+              {tCurrencies(code)}
+            </option>
+          ))}
+        </SelectInput>
+      </div>
+    </fieldset>
   );
 }
 
@@ -105,13 +175,14 @@ export async function NothingHere({ filtered, clear }: { filtered: boolean; clea
 }
 
 export async function ServiceGrid({ cards, names }: { cards: FreelancerServiceCard[]; /** Category names by key. */ names: Record<string, string> }) {
-  const [t, tServices, locale] = await Promise.all([getTranslations("public"), getTranslations("services"), getLocale()]);
+  const [t, tServices, locale, saved] = await Promise.all([getTranslations("public"), getTranslations("services"), getLocale(), getSavedIds()]);
   return (
     <ul className="grid grid-cols-3 gap-4 max-[960px]:grid-cols-2 max-[600px]:grid-cols-1">
       {cards.map((card) => (
         <li key={card.id} className="min-w-0">
           <ServiceCard
             href={`/services/${serviceSlug(card.title, card.shortId)}`}
+            action={<SaveButton kind="service" id={card.id} name={card.title} saved={saved && saved.has(card.id)} page={`/services/${card.shortId}`} />}
             title={card.title}
             category={names[card.category] ?? null}
             cover={freelancerImageUrl(card.coverPath)}

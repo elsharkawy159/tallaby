@@ -13,7 +13,8 @@ const made: string[] = [];
 
 export const imageOf = (userId: string) => `${userId}/${randomUUID()}.webp`;
 
-async function person(): Promise<string> {
+/** An account that is nothing else yet. */
+export async function newPerson(): Promise<string> {
   const id = randomUUID();
   await createAuthUsers(id);
   await db.insert(users).values({ id, isGuest: false });
@@ -23,14 +24,14 @@ async function person(): Promise<string> {
 
 /** Someone who may decide in Admin. */
 export async function newAdmin(): Promise<string> {
-  const id = await person();
+  const id = await newPerson();
   await db.update(users).set({ role: "admin", isVerified: true }).where(eq(users.id, id));
   return id;
 }
 
 /** A freelancer who finished the first step. `photo: false` leaves the profile without one. */
 export async function newFreelancer({ name = "Test Freelancer", photo = true }: { name?: string; photo?: boolean } = {}): Promise<string> {
-  const id = await person();
+  const id = await newPerson();
   const result = await createFreelancer(id, { displayName: name, jobTitle: "Media buyer", country: "EG", whatsapp: "01012345678" });
   if (!result.success) throw new Error(result.error);
   if (photo) await db.update(freelancers).set({ photoPath: imageOf(id) }).where(eq(freelancers.userId, id));
@@ -39,7 +40,7 @@ export async function newFreelancer({ name = "Test Freelancer", photo = true }: 
 
 /** A seller with one store, published at least once unless `published: false`. */
 export async function newSeller({ published = true, name = "Test Store" }: { published?: boolean; name?: string } = {}): Promise<{ id: string; storeId: string }> {
-  const id = await person();
+  const id = await newPerson();
   const slug = `fl-${id.slice(0, 8)}`;
   await db.insert(sellers).values({ id, businessName: name, displayName: name, slug, subdomain: slug, supportEmail: "fl@example.test", status: "approved" });
   const [store] = await db.select({ id: stores.id }).from(stores).where(eq(stores.sellerId, id));

@@ -7,6 +7,7 @@ import { freelancerImageUrl, freelancerPrice, serviceSlug, talentCategoryName, t
 import { getPublicService, type PublicService } from "@workspace/lib/freelancers/server";
 import { ContactBox, Crumbs, DETAIL_HEADING, JsonLd, Pictures, Prose } from "@/components/public/detail-parts";
 import { ServiceGrid } from "@/components/public/list-parts";
+import { SaveButton } from "@/components/public/save-button.client";
 import { Rating } from "@/components/service-card";
 import { Stars } from "@/components/stars";
 import { Card } from "@/components/ui";
@@ -15,6 +16,7 @@ import { Link } from "@/i18n/navigation";
 import { resolveLocale } from "@/i18n/routing";
 import { formatDate } from "@/lib/i18n/format.lib";
 import { excerpt, pageLanguages, publicMetadata } from "@/lib/public/public.lib";
+import { getSavedIds } from "@/lib/saved.server";
 import { getCategories } from "@/lib/talent.server";
 
 /** Waits for the service, so a missing one is a real 404. */
@@ -39,7 +41,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ServicePage({ params }: Props) {
-  const [service, t, tServices, locale, categories] = await Promise.all([params.then(({ slug }) => readService(slug)), getTranslations("public"), getTranslations("services"), getLocale(), getCategories()]);
+  const [service, t, tServices, locale, categories, saved] = await Promise.all([params.then(({ slug }) => readService(slug)), getTranslations("public"), getTranslations("services"), getLocale(), getCategories(), getSavedIds()]);
   if (!service) notFound();
   const { freelancer } = service;
   const category = categories.find(({ key }) => key === service.category);
@@ -94,7 +96,10 @@ export default async function ServicePage({ params }: Props) {
                 ))}
               </dl>
             )}
-            <ContactBox path={`/freelancers/services/${service.id}`} />
+            <ContactBox
+              path={`/freelancers/services/${service.id}`}
+              save={<SaveButton wide kind="service" id={service.id} name={service.title} saved={saved && saved.has(service.id)} page={`/services/${service.shortId}`} />}
+            />
           </Card>
           <Card className="relative flex items-center gap-3.5 p-(--s-pad-card) transition-shadow duration-150 hover:shadow-(--s-shadow-hover) has-[a:focus-visible]:border-(--s-primary)">
             <Avatar name={freelancer.name} src={freelancerImageUrl(freelancer.photoPath)} size={52} />

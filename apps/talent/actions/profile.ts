@@ -7,10 +7,13 @@ import type { FreelancerProfileInput, FreelancerWelcomeInput } from "@workspace/
 import { redirect } from "@/i18n/navigation";
 import { ownAction } from "@/lib/own-action.server";
 import type { ActionResult } from "@/lib/own-action.types";
+import { rememberSide } from "@/lib/side.server";
 
 export async function createProfile(input: FreelancerWelcomeInput): Promise<ActionResult> {
   const result = await ownAction("welcome", (userId) => createFreelancer(userId, input));
-  return result.error ? result : redirect({ href: "/dashboard", locale: await getLocale() });
+  if (result.error) return result;
+  await rememberSide("work");
+  return redirect({ href: "/dashboard", locale: await getLocale() });
 }
 
 /** Sellers see it at once. The menu shows the name and photo, so the page refreshes. */

@@ -35,12 +35,12 @@ export type OwnError = "invalid_input" | "invalid_image" | "not_found" | "limit_
 /** `problem` says which text the automatic check refused, with `text_blocked`. */
 export type OwnResult<T = unknown> = ({ success: true } & T) | { success: false; error: OwnError; problem?: TalentFieldProblem };
 
-const fail = (error: OwnError) => ({ success: false, error }) as const;
+export const fail = (error: OwnError) => ({ success: false, error }) as const;
 const now = () => new Date().toISOString();
 const knownCountry = (country: string) => (PHONE_COUNTRIES as readonly string[]).includes(country);
 
 /** The automatic check (design §6). It runs before anything is saved. */
-async function blockedText(fields: Parameters<typeof checkTalentFields>[0]) {
+export async function blockedText(fields: Parameters<typeof checkTalentFields>[0]) {
   const { blockedWords } = await talentSettings();
   const problem = checkTalentFields(fields, blockedWords);
   return problem && ({ success: false, error: "text_blocked", problem } as const);

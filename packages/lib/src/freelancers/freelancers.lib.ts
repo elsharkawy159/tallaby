@@ -269,6 +269,16 @@ export const freelancerWelcomeSchema = z.object({
 });
 export type FreelancerWelcomeInput = z.input<typeof freelancerWelcomeSchema>;
 
+/** Someone who hires (0228). The name is all we ask: nothing else is used yet. */
+export const TALENT_CLIENT_NAME_MAX = 60;
+export const talentClientSchema = z.object({ displayName: text(FREELANCER_NAME_MIN, TALENT_CLIENT_NAME_MAX) });
+export type TalentClientInput = z.input<typeof talentClientSchema>;
+
+/** What a person can save for later: a freelancer by user id, or a service by id. */
+export const TALENT_SAVED_KINDS = ["freelancer", "service"] as const;
+export type TalentSavedKind = (typeof TALENT_SAVED_KINDS)[number];
+export const TALENT_SAVED_MAX = 200;
+
 export const freelancerProfileSchema = freelancerWelcomeSchema.extend({
   photoPath: imagePath.nullable(),
   username: z
