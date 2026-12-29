@@ -73,7 +73,7 @@ export async function StorefrontShell({
       <CurrencyLabelProvider label={store.currencyLabel} currency={store.currency}>
         <div className={cn(storefrontFont.variable, s.root)}>
           {preview && <StorePreviewBanner state={preview} />}
-          {shared ? <main className="flex-1">{children}</main> : <StoreOffline store={store} />}
+          <main className="flex-1">{shared ? children : <StoreOffline store={store} locale={locale} />}</main>
         </div>
       </CurrencyLabelProvider>
       </StoreDefaultLocaleProvider>

@@ -87,7 +87,8 @@ A WhatsApp message also goes once, ever, to a seller whose stores went offline t
 
 - **Every store of the seller goes offline**: all storefront routes show the
   store-offline page (noindex) and checkout refuses new orders, the same as an
-  unpublished store. Marketplace listings follow the same rule they follow for
+  unpublished store. A published store says "This website has expired" with a
+  sign-in for the owner (F-190); an unpublished one keeps the neutral message. Marketplace listings follow the same rule they follow for
   an unpublished store.
 - **AI stops**: 0 requests until the seller is activated.
 - Orders, customers and sales totals still show normally (owner, 2026-12-01);

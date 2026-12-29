@@ -5,6 +5,13 @@ import { cacheProfiles, createCachedQuery, productTags, storeTags } from "@works
 import { and, cartItems, carts, db, eq, inArray, isNull, or, productCrossSells, products, productTranslations, productVariants, stores } from "@workspace/db";
 import { getPriceFinal } from "@workspace/lib";
 import { crossSellUnitDiscountPiastres } from "@workspace/lib/orders/cross-sell";
+import {
+  hasRequiredCustomerFields,
+  parseCustomerFields,
+  type CustomerField,
+  type CustomerInputError,
+  type CustomerInputValue,
+} from "@workspace/lib/products/customer-fields";
 import { findStoreOffer } from "@workspace/lib/orders/cross-sell/server";
 import { getLocale } from "next-intl/server";
 import { addToCart } from "@/actions/cart";
@@ -28,6 +35,8 @@ export type CrossSellCard = {
   discountedPiastres: number;
   /** A bundle (0188, F-07f): its availability is checked live after the cached read. */
   bundle?: true;
+  /** The product's "Customer requirements" (F-91), only when one is required: the offer asks for them first. */
+  customerFields?: CustomerField[];
 };
 
 /**
@@ -38,7 +47,7 @@ export type CrossSellCard = {
  * database, never from this.
  */
 const loadOffers = createCachedQuery({
-  name: "storefront:cross-sell:v2",
+  name: "storefront:cross-sell:v3",
   ttl: cacheProfiles.listing,
   tags: (sellerId: string, storeId: string, mainProductIds: string[], _locale: string, _catalogSplit: boolean) => [
     storeTags.crossSells(sellerId, storeId),
@@ -104,6 +113,7 @@ const loadOffers = createCachedQuery({
       if (own.length === 0 && tracked && Number(product.quantity ?? 0) <= 0) continue;
       const translations = titles.filter((title) => title.productId === product.id);
       const title = (translations.find((t) => t.locale === locale) ?? translations[0])?.title ?? "";
+      const customerFields = parseCustomerFields(product.customerFields);
       const base = choices[0] ?? discounted(getPriceFinal(product.price));
       cards.push({
         offerId: row.id,
@@ -117,6 +127,7 @@ const loadOffers = createCachedQuery({
         unitPiastres: base.unitPiastres,
         discountedPiastres: base.discountedPiastres,
         ...(product.isBundle && { bundle: true as const }),
+        ...(hasRequiredCustomerFields(customerFields) && { customerFields }),
       });
     }
     return cards;
@@ -151,8 +162,13 @@ export async function getCrossSellOffers(mainProductIds: string[]): Promise<Cros
  * Adds the offer's product to this customer's cart and notes the offer on the
  * line. `addToCart` runs its normal stock and store checks, and the price stays
  * full: the discount is only ever computed at checkout, from the database.
+ * `customerInputs`: what the shopper filled for the product, checked by `addToCart`.
  */
-export async function addCrossSellToCart(offerId: string, variantId?: string): Promise<{ success: boolean; error?: string }> {
+export async function addCrossSellToCart(
+  offerId: string,
+  variantId?: string,
+  customerInputs?: CustomerInputValue[],
+): Promise<{ success: boolean; error?: string; customerInputErrors?: CustomerInputError[] }> {
   try {
     const store = await hostStore();
     const userId = await getCurrentUserId();
@@ -161,9 +177,13 @@ export async function addCrossSellToCart(offerId: string, variantId?: string): P
     if (!offer) return { success: false };
     const chosen = offer.offerVariantId ?? (typeof variantId === "string" ? variantId : undefined);
 
-    const result = await addToCart({ productId: offer.offerProductId, quantity: 1, variantId: chosen, exactQuantity: true });
+    const result = await addToCart({ productId: offer.offerProductId, quantity: 1, variantId: chosen, exactQuantity: true, customerInputs });
     if (!result.success || !("data" in result) || !result.data) {
-      return { success: false, error: "error" in result ? (result.error as string) : undefined };
+      return {
+        success: false,
+        error: "error" in result ? (result.error as string) : undefined,
+        customerInputErrors: "customerInputErrors" in result ? result.customerInputErrors : undefined,
+      };
     }
     await db
       .update(cartItems)

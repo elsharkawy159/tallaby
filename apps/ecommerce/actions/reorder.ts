@@ -21,7 +21,12 @@ export async function reorderAction(orderId: string): Promise<ReorderResult> {
     let added = 0;
     let failed = 0;
     for (const line of plan.lines) {
-      const result = await addToCart({ productId: line.productId, quantity: line.quantity, ...(line.variantId && { variantId: line.variantId }) });
+      const result = await addToCart({
+        productId: line.productId,
+        quantity: line.quantity,
+        ...(line.variantId && { variantId: line.variantId }),
+        ...(line.customerInputs && { customerInputs: line.customerInputs }),
+      });
       if (result.success) added += 1;
       else failed += 1;
     }

@@ -295,8 +295,8 @@ export function previewExtrasPiastres(fields: readonly CustomerField[], values: 
   return total;
 }
 
-/** The values a stored line was made from, to check them again. */
-function valuesOf(snapshot: CustomerInputsSnapshot): CustomerInputValue[] {
+/** The values a stored line was made from, to check them again or fill them in again. */
+export function customerInputValuesOf(snapshot: CustomerInputsSnapshot): CustomerInputValue[] {
   return snapshot.lines.map((line) => ({
     fieldId: line.fieldId,
     ...(line.text != null && { text: line.text }),
@@ -313,7 +313,7 @@ function valuesOf(snapshot: CustomerInputsSnapshot): CustomerInputValue[] {
  */
 export function recheckCustomerInputs(fields: readonly CustomerField[], stored: CustomerInputsSnapshot | null): CustomerInputsResult {
   if (!stored) return validateCustomerInputs(fields, [], { uploadPrefix: null });
-  const result = validateCustomerInputs(fields, valuesOf(stored), { uploadPrefix: null });
+  const result = validateCustomerInputs(fields, customerInputValuesOf(stored), { uploadPrefix: null });
   if (!result.ok) return result;
   if (result.extrasPiastres !== stored.extrasPiastres || (result.snapshot?.key ?? "") !== stored.key) {
     return { ok: false, errors: [{ fieldId: stored.lines[0]?.fieldId ?? "", code: "invalidOption" }] };

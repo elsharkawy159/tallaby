@@ -1,14 +1,20 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import { useFormatter, useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { crossSellUnitDiscountPiastres } from "@workspace/lib/orders/cross-sell";
+import type { CustomerInputError, CustomerInputValue } from "@workspace/lib/products/customer-fields";
 import { Button } from "@workspace/ui/components/button";
 import { cn } from "@/lib/utils";
 import { ImageWithFallback } from "@/components/shared/image-with-fallback";
 import { addCrossSellToCart, getCrossSellOffers, type CrossSellCard } from "@/actions/cross-sell";
 import { useCart } from "@/providers/cart-provider";
 import { useCurrencyCode } from "@/lib/currency-label.client";
+
+// Loaded only when a shopper adds an offer that needs details.
+const CrossSellInputsDialog = dynamic(() => import("./cross-sell-inputs-dialog.client").then((m) => m.CrossSellInputsDialog), { ssr: false });
 
 /**
  * "Frequently bought with" on a store's product page and in its cart (ROADMAP.md
@@ -66,6 +72,7 @@ function OfferRow({ offer }: { offer: CrossSellCard }) {
   const { refreshCart } = useCart();
   const [variantId, setVariantId] = useState(offer.variants[0]?.id);
   const [pending, startTransition] = useTransition();
+  const [asking, setAsking] = useState(false);
   const chosen = offer.variants.find((variant) => variant.id === variantId) ?? offer;
   const money = (piastres: number) => format.number(piastres / 100, { style: "currency", currency: currencyCode });
   const badge =
@@ -73,15 +80,27 @@ function OfferRow({ offer }: { offer: CrossSellCard }) {
       ? t("percentOff", { value: offer.discountValue })
       : t("amountOff", { value: money(Math.round(offer.discountValue * 100)) });
 
-  const add = () =>
-    startTransition(async () => {
-      const result = await addCrossSellToCart(offer.offerId, variantId);
-      if (result.success) {
+  const { customerFields } = offer;
+  /** Same sum as checkout: the discount is taken from the price with its extras. */
+  const priceWith = (extrasPiastres: number) => {
+    const unit = chosen.unitPiastres + extrasPiastres;
+    return money(unit - crossSellUnitDiscountPiastres(unit, offer.discountType, offer.discountValue));
+  };
+
+  const add = (inputs?: CustomerInputValue[]) =>
+    new Promise<{ added: boolean; refused: CustomerInputError[] }>((resolve) => {
+      startTransition(async () => {
+        const result = await addCrossSellToCart(offer.offerId, variantId, inputs).catch(() => ({ success: false, customerInputErrors: undefined }));
+        resolve({ added: result.success, refused: result.customerInputErrors ?? [] });
+        if (!result.success) {
+          // The dialog shows its own problems.
+          if (!inputs) toast.error(t("failed"));
+          return;
+        }
+        setAsking(false);
         toast.success(t("added"));
         await refreshCart();
-      } else {
-        toast.error(t("failed"));
-      }
+      });
     });
 
   return (
@@ -111,9 +130,21 @@ function OfferRow({ offer }: { offer: CrossSellCard }) {
           </select>
         )}
       </div>
-      <Button type="button" size="sm" variant="outline" disabled={pending} onClick={add}>
+      <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => (customerFields ? setAsking(true) : void add())}>
         {t("add")}
       </Button>
+      {asking && customerFields && (
+        <CrossSellInputsDialog
+          productId={offer.productId}
+          title={offer.title}
+          image={offer.image}
+          fields={customerFields}
+          price={priceWith}
+          pending={pending}
+          onAdd={add}
+          onClose={() => setAsking(false)}
+        />
+      )}
     </li>
   );
 }

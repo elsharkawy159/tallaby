@@ -77,7 +77,7 @@ export async function swapToDownsellProduct(lineId: string): Promise<{ success: 
     const found: LineOffer | null = await lineOffer(lineId);
     if (!found?.offer.offerProductId) return { success: false };
     const current = await getCheckoutDownsell();
-    if (current?.lineId !== found.line.id || current.offer.kind !== "product" || current.offer.hasVariants) return { success: false };
+    if (current?.lineId !== found.line.id || current.offer.kind !== "product" || current.offer.chooseOnPage) return { success: false };
 
     const added = await addToCart({ productId: found.offer.offerProductId, quantity: found.line.quantity });
     if (!added.success) return { success: false, error: "error" in added ? (added.error as string) : undefined };

@@ -5,6 +5,7 @@ import { productShownInStore } from "@workspace/lib/stores/scope/server";
 import { activeCartWhere, getCartScope, isRequestStoreOffline, type CartScope } from "@/lib/storefront.server";
 import { isSwitchOn } from "@/lib/platform-switches.server";
 import { buildReorderLines, reorderCartKey, type ReorderPlan, type ReorderProduct } from "./reorder.lib";
+import { parseCustomerInputsSnapshot } from "@workspace/lib/products/customer-fields";
 import { applyBundleAvailability } from "@workspace/lib/products/bundles/server";
 
 /**
@@ -33,7 +34,7 @@ export async function reorderAccess(orderId: string): Promise<Owned | null> {
 /** What "Order again" would put in the cart now. */
 export async function planReorder(orderId: string, { userId, scope }: Owned): Promise<ReorderPlan> {
   const items = await db
-    .select({ productId: orderItems.productId, variantId: orderItems.variantId, quantity: orderItems.quantity })
+    .select({ productId: orderItems.productId, variantId: orderItems.variantId, quantity: orderItems.quantity, customerInputs: orderItems.customerInputs })
     .from(orderItems)
     .where(and(eq(orderItems.orderId, orderId), eq(orderItems.sellerId, scope.sellerId)));
   const ids = [...new Set(items.map((item) => item.productId))];
@@ -85,5 +86,6 @@ export async function planReorder(orderId: string, { userId, scope }: Owned): Pr
     const key = reorderCartKey(line.productId, (line.variant as { id?: string } | null)?.id ?? null);
     inCart.set(key, (inCart.get(key) ?? 0) + (Number(line.quantity) || 0));
   }
-  return buildReorderLines(items, list, { sellerId: scope.sellerId, inCart });
+  const ordered = items.map((item) => ({ ...item, customerInputs: parseCustomerInputsSnapshot(item.customerInputs) }));
+  return buildReorderLines(ordered, list, { sellerId: scope.sellerId, inCart });
 }

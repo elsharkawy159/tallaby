@@ -20,6 +20,7 @@ import { getPriceFinal } from "../utils/parse-price-json";
 import { couponInStore, productInStore } from "../stores/store-scope.server";
 import { DOWNSELL_APP, DOWNSELL_LIMIT, isCheaperPrice, pickDownsellLine, type DownsellSaveInput } from "./downsell.lib";
 import { applyBundleAvailability } from "../products/bundles.server";
+import { hasRequiredCustomerFields, parseCustomerFields } from "../products/customer-fields.lib";
 
 /**
  * Downsell (ROADMAP.md F-116, 0185). Server-only. Callers pass the session's
@@ -254,12 +255,16 @@ export async function deleteProductDownsell(scope: Pick<Scope, "sellerId" | "sto
 // Storefront checkout
 // ---------------------------------------------------------------------------
 
-/** What the checkout shows. Never a coupon code: the server applies it. */
+/**
+ * What the checkout shows. Never a coupon code: the server applies it.
+ * `chooseOnPage`: the shopper must pick an option or fill in details first, so
+ * the offer opens the product's page instead of swapping at once.
+ */
 export type CheckoutDownsell = {
   lineId: string;
   mainTitle: string;
   offer:
-    | { kind: "product"; productId: string; title: string; image: string | null; slug: string | null; unitMinor: number; mainUnitMinor: number; hasVariants: boolean }
+    | { kind: "product"; productId: string; title: string; image: string | null; slug: string | null; unitMinor: number; mainUnitMinor: number; chooseOnPage: boolean }
     | { kind: "coupon"; name: string; discountType: string; discountValue: number };
 };
 
@@ -322,7 +327,7 @@ export async function findCheckoutDownsell(input: {
     const [offerRows, variants, couponRows] = await Promise.all([
       offerProductIds.length
         ? db
-            .select({ id: products.id, price: products.price, images: products.images, quantity: products.quantity, trackStock: products.trackStock, isBundle: products.isBundle })
+            .select({ id: products.id, price: products.price, images: products.images, quantity: products.quantity, trackStock: products.trackStock, isBundle: products.isBundle, customerFields: products.customerFields })
             .from(products)
             .where(
               and(
@@ -347,7 +352,7 @@ export async function findCheckoutDownsell(input: {
 
     // A bundle offer's stock is its items' (0188, F-07f).
     const offerProducts = await applyBundleAvailability(storeId, offerRows);
-    type Offer = { kind: "product"; unitMinor: number; id: string; image: string | null; hasVariants: boolean } | { kind: "coupon"; id: string; name: string; discountType: string; discountValue: number };
+    type Offer = { kind: "product"; unitMinor: number; id: string; image: string | null; chooseOnPage: boolean } | { kind: "coupon"; id: string; name: string; discountType: string; discountValue: number };
     const offers = new Map<string, Offer>();
     for (const row of rows) {
       if (row.offerProductId) {
@@ -362,7 +367,7 @@ export async function findCheckoutDownsell(input: {
           id: product.id,
           unitMinor: Math.round(getPriceFinal(product.price) * 100),
           image: (product.images as string[] | null)?.[0] ?? null,
-          hasVariants: own.length > 0,
+          chooseOnPage: own.length > 0 || hasRequiredCustomerFields(parseCustomerFields(product.customerFields)),
         });
       } else if (row.couponId) {
         const coupon = couponRows.find((c) => c.id === row.couponId);
@@ -387,7 +392,7 @@ export async function findCheckoutDownsell(input: {
               slug: titles.get(offer.id)?.slug ?? null,
               unitMinor: offer.unitMinor,
               mainUnitMinor: line.unitMinor,
-              hasVariants: offer.hasVariants,
+              chooseOnPage: offer.chooseOnPage,
             }
           : { kind: "coupon", name: offer.name, discountType: offer.discountType, discountValue: offer.discountValue },
     };

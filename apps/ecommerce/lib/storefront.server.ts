@@ -191,6 +191,16 @@ export async function isStorefrontOfflineForVisitors(
   return isStorefrontOffline(store) || (await isStoreBillingOffline(store));
 }
 
+/**
+ * Why an offline store is offline. Only for a store already known to be
+ * offline: then a published site is offline for billing ("expired"). An
+ * unpublished one stays "unpublished" whatever the billing says, because a
+ * top-up alone would not bring it back. Pure.
+ */
+export function storeOfflineReason(store: Pick<Storefront, "siteStatus">): "expired" | "unpublished" {
+  return isStorefrontOffline(store) ? "unpublished" : "expired";
+}
+
 export type Storefront = NonNullable<
   Awaited<ReturnType<typeof getStorefrontBySubdomain>>
 >;
@@ -432,10 +442,15 @@ export async function isCartStoreOffline(cartId: string): Promise<boolean> {
  * offline (checkout and other pass-through pages on a store host).
  */
 export async function isRequestStoreOffline(): Promise<boolean> {
+  return (await getRequestOfflineStore()) !== null;
+}
+
+/** The store of the current request's host when its website is offline, else null. */
+export async function getRequestOfflineStore(): Promise<Storefront | null> {
   const subdomain = await getRequestStoreSubdomain();
-  if (!subdomain) return false;
+  if (!subdomain) return null;
   const store = await getStorefrontBySubdomain(subdomain);
-  return store ? isStorefrontOfflineForVisitors(store) : false;
+  return store && (await isStorefrontOfflineForVisitors(store)) ? store : null;
 }
 
 /**

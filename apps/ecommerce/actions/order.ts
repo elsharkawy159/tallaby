@@ -3,6 +3,7 @@
 
 import { db } from "@workspace/db";
 import { isOnlineCardPaymentEnabled } from "@workspace/lib/payments";
+import { customerInputValuesOf, parseCustomerInputsSnapshot } from "@workspace/lib/products/customer-fields";
 import { ONLINE_CARD_PAYMENT_ENABLED } from "@/lib/constants";
 import {
   carts,
@@ -990,11 +991,14 @@ export async function reorderItems(orderId: string) {
 
     let addedCount = 0;
     for (const item of order.orderItems) {
+      // What the shopper filled for this product (F-91) goes with it; addToCart checks it again.
+      const inputs = parseCustomerInputsSnapshot(item.customerInputs);
       const result = await addToCart({
         productId: item.productId,
         quantity: item.quantity,
         variantId: item.variantId || undefined,
-      } as any);
+        ...(inputs && { customerInputs: customerInputValuesOf(inputs) }),
+      });
 
       if (result.success) {
         addedCount++;

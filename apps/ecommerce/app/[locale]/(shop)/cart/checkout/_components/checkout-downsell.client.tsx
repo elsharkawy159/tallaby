@@ -172,7 +172,7 @@ export function CheckoutDownsell({
                 </p>
               </div>
             </div>
-            {item.hasVariants ? (
+            {item.chooseOnPage ? (
               <Button asChild className="mt-4 h-11 w-full rounded-xl text-base font-semibold">
                 <Link href={`/products/${item.slug ?? item.productId}`}>{t("viewProduct")}</Link>
               </Button>

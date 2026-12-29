@@ -110,3 +110,36 @@ describe("buildReorderLines", () => {
     expect(plan.skipped).toEqual([]);
   });
 });
+
+describe("buildReorderLines with customer requirements (F-91)", () => {
+  const inputs = (name: string) => ({ key: name, extrasPiastres: 0, lines: [{ fieldId: "f1", type: "text" as const, label: { ar: "الاسم", en: "Name" }, text: name, extraPiastres: 0 }] });
+
+  it("brings back what the shopper filled, one line per different answer", () => {
+    const plan = buildReorderLines(
+      [
+        { productId: "a", variantId: null, quantity: 1, customerInputs: inputs("Mona") },
+        { productId: "a", variantId: null, quantity: 1, customerInputs: inputs("Ali") },
+        { productId: "a", variantId: null, quantity: 1, customerInputs: inputs("Ali") },
+      ],
+      [product({ id: "a" })],
+      { sellerId: seller },
+    );
+    expect(plan.lines.map((line) => [line.quantity, line.customerInputs])).toEqual([
+      [1, [{ fieldId: "f1", text: "Mona" }]],
+      [2, [{ fieldId: "f1", text: "Ali" }]],
+    ]);
+  });
+
+  it("shares the stock between those lines", () => {
+    const plan = buildReorderLines(
+      [
+        { productId: "a", variantId: null, quantity: 2, customerInputs: inputs("Mona") },
+        { productId: "a", variantId: null, quantity: 2, customerInputs: inputs("Ali") },
+      ],
+      [product({ id: "a", quantity: 3 })],
+      { sellerId: seller },
+    );
+    expect(plan.lines.map((line) => line.quantity)).toEqual([2, 1]);
+    expect(plan.capped).toBe(1);
+  });
+});

@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { toast } from "sonner";
 import { formatPriceMarked } from "@workspace/lib";
 import {
   CUSTOMER_UPLOAD_BUCKET,
@@ -16,7 +15,8 @@ import { createCustomerUploadUrl } from "@/actions/customer-upload";
 import { PriceText } from "@/components/storefront/price-text";
 import { useCurrencyLabel } from "@/lib/currency-label.client";
 import { cn } from "@/lib/utils";
-import { useProductPage, type CustomerInputsState } from "./product-page-provider.client";
+import type { CustomerInputsState } from "./customer-inputs.client";
+import { useProductPage } from "./product-page-provider.client";
 
 /**
  * "Customer requirements" (F-91) on the product page, right above the add
@@ -33,11 +33,22 @@ export function CustomerFieldsForm({ className }: { className?: string }) {
   return (
     <fieldset className={cn("grid min-w-0 gap-5 border-0 p-0", className)}>
       <legend className="mb-3 text-[15px] font-bold text-(--sf-ink,inherit)">{t("title")}</legend>
-      {customer.fields.map((field) => (
-        <FieldBlock key={field.id} field={field} productId={product.id} customer={customer} />
-      ))}
+      <FieldBlocks productId={product.id} customer={customer} />
     </fieldset>
   );
+}
+
+/** The same fields outside the product page (the cross-sell offer's dialog). */
+export function CustomerFields({ productId, customer }: { productId: string; customer: CustomerInputsState }) {
+  return (
+    <div className="grid min-w-0 gap-5">
+      <FieldBlocks productId={productId} customer={customer} />
+    </div>
+  );
+}
+
+function FieldBlocks({ productId, customer }: { productId: string; customer: CustomerInputsState }) {
+  return customer.fields.map((field) => <FieldBlock key={field.id} field={field} productId={productId} customer={customer} />);
 }
 
 function ExtraPrice({ amount }: { amount: number | null | undefined }) {
@@ -55,7 +66,7 @@ function FieldBlock({ field, productId, customer }: { field: CustomerField; prod
   const locale = useLocale();
   const t = useTranslations("customerFields");
   const error = customer.errors[field.id];
-  const labelId = `customer-field-${field.id}-label`;
+  const labelId = `${customer.domId(field.id)}-label`;
   const help = localizedText(field.help, locale);
   const errorText = error
     ? t(`errors.${error}`, {
@@ -64,7 +75,7 @@ function FieldBlock({ field, productId, customer }: { field: CustomerField; prod
     : null;
 
   return (
-    <div id={`customer-field-${field.id}`} className="grid min-w-0 gap-2" role="group" aria-labelledby={labelId}>
+    <div id={customer.domId(field.id)} className="grid min-w-0 gap-2" role="group" aria-labelledby={labelId}>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <span id={labelId} className="text-sm font-semibold text-(--sf-ink,inherit)">
           {localizedText(field.label, locale)}
@@ -209,7 +220,7 @@ function ImageInput({
     if (!chosen.length) return;
     for (const file of chosen) {
       if (!(file.type in CUSTOMER_UPLOAD_TYPES) || file.size > CUSTOMER_UPLOAD_MAX_BYTES) {
-        toast.error(t("errors.invalidFile"));
+        customer.notify(t("errors.invalidFile"));
         return;
       }
     }
@@ -223,12 +234,12 @@ function ImageInput({
       for (const file of chosen) {
         const signed = await createCustomerUploadUrl({ productId, mime: file.type, size: file.size });
         if (!signed.success) {
-          toast.error(t(signed.error === "rateLimited" ? "errors.rateLimited" : signed.error === "invalidFile" ? "errors.invalidFile" : "errors.uploadFailed"));
+          customer.notify(t(signed.error === "rateLimited" ? "errors.rateLimited" : signed.error === "invalidFile" ? "errors.invalidFile" : "errors.uploadFailed"));
           break;
         }
         const { error } = await supabase.storage.from(CUSTOMER_UPLOAD_BUCKET).uploadToSignedUrl(signed.path, signed.token, file, { contentType: file.type });
         if (error) {
-          toast.error(t("errors.uploadFailed"));
+          customer.notify(t("errors.uploadFailed"));
           break;
         }
         added.push(signed.path);
@@ -236,7 +247,7 @@ function ImageInput({
         made.current.push(urls[signed.path]!);
       }
     } catch {
-      toast.error(t("errors.uploadFailed"));
+      customer.notify(t("errors.uploadFailed"));
     } finally {
       if (added.length) {
         setPreviews((current) => ({ ...current, ...urls }));

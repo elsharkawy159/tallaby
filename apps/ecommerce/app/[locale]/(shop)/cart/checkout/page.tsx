@@ -8,12 +8,13 @@ import { generateNoIndexMetadata } from "@/lib/metadata";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { getAddresses } from "@/actions/customer";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { getUser } from "@/actions/auth";
 import { MetaInitiateCheckout } from "@/components/meta/meta-initiate-checkout.client";
 import { HostStoreTracking } from "@/components/storefront/host-store-tracking";
-import { BASE_URL, DEFAULT_CURRENCY } from "@/lib/constants";
-import { isRequestStoreOffline } from "@/lib/storefront.server";
+import { DEFAULT_CURRENCY } from "@/lib/constants";
+import { getRequestOfflineStore } from "@/lib/storefront.server";
+import { StoreOffline } from "@/app/[locale]/(shop)/storefront/[subdomain]/_components/store-offline";
 
 export const metadata: Metadata = generateNoIndexMetadata();
 
@@ -25,22 +26,8 @@ export default async function Checkout() {
   // Request-time work from here on (the offline check reads the clock: trial days).
   await connection();
   // On the host of a store whose website is offline: no checkout.
-  if (await isRequestStoreOffline()) {
-    const ts = await getTranslations("storefront");
-    return (
-      <div className="min-h-screen flex items-center justify-center px-6 text-center">
-        <div>
-          <h1 className="text-xl md:text-2xl font-bold mb-2">{ts("offlineTitle")}</h1>
-          <a
-            href={BASE_URL || "https://www.tallaby.com"}
-            className="mt-6 inline-flex h-11 items-center rounded-full bg-primary px-6 font-semibold text-primary-foreground"
-          >
-            {ts("offlineCta")}
-          </a>
-        </div>
-      </div>
-    );
-  }
+  const offlineStore = await getRequestOfflineStore();
+  if (offlineStore) return <StoreOffline store={offlineStore} locale={await getLocale()} />;
 
   const [result, addressesResult, user, t] = await Promise.all([
     getCheckoutData(),

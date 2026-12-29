@@ -14,8 +14,8 @@ import { getStorefrontSite } from "./preview.server";
  * activated (ROADMAP.md F-84, owner 2026-11-09; the private store of F-76 is gone),
  * with one exception: a seller who is still not activated when their trial days
  * run out (orderGraceDays: 14, 7 or 3) has every store offline the same
- * way (`isStoreBillingOffline`, owner 2026-11-17, docs/seller-top-up-rules.md). Shoppers see the same generic
- * offline page either way; nothing about billing is shown to them.
+ * way (`isStoreBillingOffline`, owner 2026-11-17, docs/seller-top-up-rules.md). That page says the website
+ * has expired and lets the owner sign in (F-190); it never mentions money.
  */
 
 /** Robots for an offline store: kept out of search entirely. */
