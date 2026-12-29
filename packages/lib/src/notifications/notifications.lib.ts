@@ -40,6 +40,10 @@ export const ADMIN_NOTIFICATION_TYPES = [
   // Freelancers (0223, F-182; written by triggers): a service waits for review (`data` = { serviceId, freelancerId, freelancerName, title, edit }) or a seller reported a freelancer (`data` = { freelancerName, sellerName })
   "freelancer_service_submitted",
   "freelancer_reported",
+  // Tallaby Talent (0229, F-189d; written by triggers): someone asked us to look at a refused job or proposal, or
+  // too many refused texts paused their sending (`data` = { name, about: job | proposal })
+  "talent_review_requested",
+  "talent_sending_paused",
   // Buy a domain (0222, F-133): an order stuck over an hour (`data` = { orderId, domain, status }), our name.com credit
   // below the floor (`data` = { balanceCents }), or a registry notice from a name.com webhook (`data` = { eventName, domain })
   "domain_order_stuck",
@@ -206,6 +210,9 @@ export function adminNotificationHref(
       return "/freelancers";
     case "freelancer_reported":
       return "/freelancers?tab=reports";
+    case "talent_review_requested":
+    case "talent_sending_paused":
+      return "/freelancers?tab=refused";
     case "tallaby_pay_payout_requested":
       return "/tallaby-pay/payouts";
     case "tallaby_pay_kyc_submitted":

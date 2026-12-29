@@ -8,6 +8,7 @@
 - `0226` reserves the name `talent`, so no store can take it. It needs the owner's approval, and a rolled-back dry run first. If a store already uses the name, it stops and changes nothing.
 - `0227` adds the public addresses, categories and settings. It needs the owner's approval too, and must be applied **before** the push: the seller dashboard and Admin read its columns as soon as they deploy.
 - `0228` adds clients and saved items. Same approval, after `0227` and **before** the push. Only the Talent site reads it.
+- `0229` adds jobs, proposals and the refused texts. Same approval, after `0228` and **before** the push: the Talent site and Admin read its settings columns as soon as they deploy.
 
 ## 2. Supabase
 
@@ -34,6 +35,7 @@ New app `tallaby-talent` in the "Tallaby" project, from the image above, port 30
 | `NEXT_PUBLIC_ROOT_DOMAIN` | the shared session cookie |
 | `SUPABASE_SERVICE_ROLE_KEY` | picture uploads |
 | `REDIS_CACHE_URL`, `REVALIDATE_SECRET` | shared limits on sign-in and uploads |
+| `BACKEND_API_URL`, `INTERNAL_API_SECRET` | emails about jobs and proposals; without both, none is sent |
 | `TRUST_CLOUDFLARE_HEADERS` = `1` | the visitor's real address, for those limits |
 
 **Healthcheck:** type Container command, `node /app/healthcheck.mjs`, interval 5, timeout 5, retries 24, start period 10, then **Enable**.

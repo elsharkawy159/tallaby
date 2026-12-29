@@ -13,11 +13,13 @@ export function pickSide(sides: Sides, picked: Side | null): Side | null {
   return sides.work ? "work" : sides.hire ? "hire" : null;
 }
 
-const WORK_PAGES = ["/dashboard/analytics", "/dashboard/profile", "/dashboard/services", "/dashboard/portfolio"];
+const WORK_PAGES = ["/dashboard/analytics", "/dashboard/profile", "/dashboard/services", "/dashboard/portfolio", "/dashboard/proposals"];
+const HIRE_PAGES = ["/dashboard/jobs", "/dashboard/saved"];
 
 /** A page that belongs to one side shows that side's menu, whatever was picked last. */
 export function sideOfPage(pathname: string, sides: Sides, picked: Side): Side {
-  if (sides.work && WORK_PAGES.some((page) => pathname === page || pathname.startsWith(`${page}/`))) return "work";
-  if (sides.hire && pathname === "/dashboard/saved") return "hire";
+  const isIn = (pages: string[]) => pages.some((page) => pathname === page || pathname.startsWith(`${page}/`));
+  if (sides.work && isIn(WORK_PAGES)) return "work";
+  if (sides.hire && isIn(HIRE_PAGES)) return "hire";
   return picked;
 }

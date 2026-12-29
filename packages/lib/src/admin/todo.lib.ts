@@ -14,6 +14,7 @@ export const TODO_TYPES = [
   "app_request",
   "freelancer_service",
   "freelancer_report",
+  "talent_review",
   "ad_request",
   "fulfillment",
   "domain",

@@ -12,7 +12,7 @@ import { Link } from "@/i18n/navigation";
 import { getCategories, getSettings } from "@/lib/talent.server";
 
 const STEPS = ["signUp", "service", "review", "contact"] as const;
-const GET = ["profile", "services", "works", "numbers"] as const;
+const GET = ["profile", "services", "jobs", "works", "numbers"] as const;
 const MONEY = ["commission", "direct", "notPart"] as const;
 const YES = ["clear", "real", "details"] as const;
 const NO = ["contact", "others", "promises"] as const;
@@ -21,7 +21,7 @@ const FAQ = ["cost", "who", "see", "contact", "price", "store", "delete"] as con
 const HEADING = "text-[clamp(24px,3vw,34px)] leading-[1.4] font-bold text-balance text-(--s-ink)";
 const BIG_BUTTON = "h-[52px] px-7 text-[15px]";
 
-/** Everything a freelancer asks before joining. Each line is true today: jobs, proposals and chat join it when they ship. */
+/** Everything a freelancer asks before joining. Each line is true today: chat joins it when it ships. */
 export async function Landing() {
   const t = await getTranslations("join");
 

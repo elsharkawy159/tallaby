@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@workspace/ui/components/button";
 import { FREELANCER_REASON_MAX, FREELANCER_REASON_MIN } from "@workspace/lib/freelancers";
 import { FormAction, type FormActionField } from "@/components/admin-ui";
-import { decideServiceAction, resolveReportAction, setPausedAction, setRatingHiddenAction, setWorkHiddenAction, takeDownServiceAction } from "./freelancers.server";
+import { decideServiceAction, decideTalentReviewAction, liftPauseAction, removeJobAction, resolveReportAction, setPausedAction, setRatingHiddenAction, setWorkHiddenAction, takeDownServiceAction } from "./freelancers.server";
 
 const reasonField = (label: string, placeholder: string): FormActionField[] => [
   { name: "reason", label, multiline: true, min: FREELANCER_REASON_MIN, max: FREELANCER_REASON_MAX, placeholder },
@@ -115,6 +115,44 @@ export function RatingVisibility({ ratingId, hidden }: { ratingId: string; hidde
       confirmLabel="Hide rating"
       destructive
       run={({ reason }) => setRatingHiddenAction({ ratingId, hidden: true, reason })}
+    />
+  );
+}
+
+/** A refused job or proposal its author asked us to look at (F-189d). */
+export function TalentReviewActions({ reviewId, about, title }: { reviewId: string; about: "job" | "proposal"; title: string }) {
+  return (
+    <>
+      <RunButton variant="default" run={() => decideTalentReviewAction({ reviewId, allow: true })}>
+        {about === "job" ? "Allow and post" : "Allow and send"}
+      </RunButton>
+      <FormAction
+        label="Refuse"
+        title={named(about === "job" ? "Refuse" : "Refuse the proposal for", title)}
+        description="Nobody else sees it. The author gets your reason by email, and can change the text and send it again."
+        fields={reasonField("Reason", "What to change before sending it again")}
+        confirmLabel="Refuse and email"
+        destructive
+        run={({ reason }) => decideTalentReviewAction({ reviewId, allow: false, reason })}
+      />
+    </>
+  );
+}
+
+export function LiftPause({ userId }: { userId: string }) {
+  return <RunButton run={() => liftPauseAction({ userId })}>End the pause</RunButton>;
+}
+
+export function RemoveJob({ jobId, title }: { jobId: string; title: string }) {
+  return (
+    <FormAction
+      label="Remove"
+      title={named("Remove", title)}
+      description="It leaves the site at once and the proposals waiting for an answer end. This can't be undone. The client gets your reason by email."
+      fields={reasonField("Reason", "What is wrong with it")}
+      confirmLabel="Remove and email"
+      destructive
+      run={({ reason = "" }) => removeJobAction({ jobId, reason })}
     />
   );
 }

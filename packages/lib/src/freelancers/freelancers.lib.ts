@@ -258,6 +258,19 @@ const price = optional((typed) => {
   return amount > 0 && amount < 10_000_000 ? amount.toFixed(2) : null;
 });
 
+/** Up to `max` skills, without repeats. */
+const skillList = (max: number) =>
+  z
+    .array(z.string().transform(cleanText))
+    .transform((skills) => {
+      const seen = new Set<string>();
+      return skills.filter((skill) => skill && !seen.has(skill.toLowerCase()) && seen.add(skill.toLowerCase()));
+    })
+    .pipe(z.array(text(1, FREELANCER_SKILL_MAX)).max(max));
+
+/** The field rules that jobs and proposals share (`jobs.lib.ts`). */
+export const talentFields = { text, price, phone: requiredPhone, skills: skillList };
+
 export const freelancerWelcomeSchema = z.object({
   displayName: text(FREELANCER_NAME_MIN, FREELANCER_NAME_MAX),
   jobTitle: text(FREELANCER_JOB_MIN, FREELANCER_JOB_MAX),
@@ -291,13 +304,7 @@ export const freelancerProfileSchema = freelancerWelcomeSchema.extend({
   coverPath: imagePath.nullable(),
   isAvailable: z.boolean(),
   bio: text(0, FREELANCER_BIO_MAX),
-  skills: z
-    .array(z.string().transform(cleanText))
-    .transform((skills) => {
-      const seen = new Set<string>();
-      return skills.filter((skill) => skill && !seen.has(skill.toLowerCase()) && seen.add(skill.toLowerCase()));
-    })
-    .pipe(z.array(text(1, FREELANCER_SKILL_MAX)).max(FREELANCER_MAX_SKILLS)),
+  skills: skillList(FREELANCER_MAX_SKILLS),
   phone: optional(freelancerPhone),
   telegram: optional(telegramName),
   contactEmail: optional(contactEmail),

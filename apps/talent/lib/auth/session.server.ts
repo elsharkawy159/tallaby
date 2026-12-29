@@ -54,6 +54,14 @@ export async function requireFreelancer(): Promise<Member & { freelancer: OwnFre
   return { ...member, freelancer };
 }
 
+/** The pages of the hiring side. A freelancer who doesn't hire yet is offered to. */
+export async function requireClient(): Promise<Member & { client: TalentClient }> {
+  const member = await requireMember();
+  const { client } = member;
+  if (!client) return redirect({ href: "/welcome?as=hire", locale: await getLocale() });
+  return { ...member, client };
+}
+
 /** For /welcome: which side is being added, or null while nothing is picked. A side the person has leads to the overview. */
 export async function requireNewSide(asked: Side | null): Promise<Side | null> {
   const user = await requireUser();

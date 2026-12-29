@@ -72,7 +72,7 @@ export function SidebarNav({ sides, side }: Shown) {
 }
 
 /** Names that fit a fifth of a small phone. */
-const SHORT = { portfolio: "portfolioShort", profile: "profileShort", browseServices: "services", browseFreelancers: "browseFreelancersShort" } as const;
+const SHORT = { jobs: "jobsShort", proposals: "proposalsShort", portfolio: "portfolioShort", profile: "profileShort", browseServices: "services", browseFreelancers: "browseFreelancersShort" } as const;
 
 /** Phones and tablets: the same places, at the bottom. */
 export function BottomNav({ sides, side }: Shown) {

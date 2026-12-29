@@ -9,7 +9,6 @@ import {
   FREELANCER_MAX_IMAGES,
   freelancerPrice,
   freelancerServiceSchema,
-  latinDigits,
   SERVICE_ANSWER_MAX,
   SERVICE_DELIVERY_DAYS_MAX,
   SERVICE_DESCRIPTION_MAX,
@@ -30,19 +29,15 @@ import { ServiceCard } from "@/components/service-card";
 import { Button, Field, FieldRow, invalidProps, Note, SectionCard, SelectInput, TextArea, TextInput, Toggle } from "@/components/ui";
 import { WithPreview } from "@/components/ui/with-preview";
 import { useRouter } from "@/i18n/navigation";
+import { typedNumber, typedPrice } from "@/lib/typed.lib";
 import { useFields } from "@/lib/use-fields.client";
 import { onSubmitFields, useServerAction } from "@/lib/use-server-action.client";
 import { useUploads } from "@/lib/use-uploads.client";
 
 export type CategoryOption = { key: FreelancerCategory; name: string };
 
-/** Null when empty. What isn't a number becomes NaN, which the schema refuses. */
-const typedNumber = (typed: string) => (typed.trim() ? Number(latinDigits(typed.trim())) : null);
-
 let added = 0;
 const newFaq = (faq = { q: "", a: "" }) => ({ ...faq, key: ++added });
-
-const typedPrice = (saved: string | null | undefined) => (saved ?? "").replace(/\.00$/, "");
 
 export function ServiceForm({ id: givenId, service, person, categories }: { id: string; /** Null for a new one. */ service: OwnService | null; person: { name: string; photo: string | null }; categories: CategoryOption[] }) {
   const t = useTranslations("fields");

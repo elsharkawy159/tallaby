@@ -1,10 +1,10 @@
 import { cache } from "react";
-import { ArrowLeft, Check, Eye, ListChecks, MessageCircle, Plus, Star, UserRound } from "lucide-react";
+import { ArrowLeft, Check, Eye, ListChecks, MailOpen, MessageCircle, Plus, Star, UserRound } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ratingAverage } from "@workspace/lib/freelancers";
-import { getFreelancerOverview, listOwnServices, listOwnWorks, type FreelancerOverview } from "@workspace/lib/freelancers/server";
+import { getFreelancerOverview, listInvitedJobs, listOwnServices, listOwnWorks, type FreelancerOverview } from "@workspace/lib/freelancers/server";
 import { Stars } from "@/components/stars";
-import { Button, Card, EmptyState, KpiCard, KpiGrid, SectionCard } from "@/components/ui";
+import { Button, Card, EmptyState, KpiCard, KpiGrid, Note, SectionCard } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { requireFreelancer } from "@/lib/auth/session.server";
 import { formatDate, formatNumber } from "@/lib/i18n/format.lib";
@@ -31,11 +31,12 @@ export async function AddServiceAction() {
 
 export async function OverviewData() {
   const { userId, freelancer } = await requireFreelancer();
-  const [t, locale, services, works, { totals, rating, latest }] = await Promise.all([
+  const [t, locale, services, works, invited, { totals, rating, latest }] = await Promise.all([
     getTranslations("overview"),
     getLocale(),
     ownServices(userId),
     listOwnWorks(userId),
+    listInvitedJobs(userId),
     getFreelancerOverview(userId),
   ]);
   const steps = profileSteps(freelancer, { services: services.length, works: works.length });
@@ -43,6 +44,14 @@ export async function OverviewData() {
 
   return (
     <>
+      {invited.length > 0 && (
+        <Note tone="info" icon={MailOpen}>
+          {t("invited", { count: invited.length })}{" "}
+          <Link href="/dashboard/proposals" className="font-bold underline underline-offset-4">
+            {t("seeInvited")}
+          </Link>
+        </Note>
+      )}
       {steps.some((step) => !step.done) && <ProfileSteps steps={steps} />}
       <section aria-labelledby="numbers" className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">

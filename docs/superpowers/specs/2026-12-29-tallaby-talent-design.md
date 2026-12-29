@@ -248,3 +248,14 @@ Each step is usable on its own, passes its checks, and gets its own commits and 
 - Filters: services by highest starting price (in one currency), delivery time and rating; freelancers by language, country, rating and availability. A filtered list stays out of search engines.
 - `/` becomes the marketplace home by itself at three live services (`HOME_MIN_SERVICES`). Before that, or if the read fails, it is the landing page. `/join` stays the page to share.
 - **Limit until steps 4 and 5:** the contact button still opens the seller dashboard, so a client without a Tallaby store can browse and save, but must create a store to contact a freelancer. The home page and the client's overview say so.
+
+## Step 4 as built (2026-12-29)
+
+- **Jobs:** `/jobs` and `/jobs/<title>-<short id>` are public; `/dashboard/jobs` is the client's side. A job that passes the automatic check goes live at once. It leaves the site after its "last day to apply" (at most 90 days ahead).
+- **Proposals:** sent from the job's page. One that passes reaches the client in the same transaction. A refused one is kept, only its author sees it, and "Ask for a review" puts it in Admin › Freelancers › Refused texts. An edit of a live job with a refused text isn't saved.
+- **Pauses:** 5 refused texts in 24 hours (a setting) stop posting and sending for 24 hours. Admin can end a pause.
+- **WhatsApp:** off unless the client turns it on. No page holds a number: the button posts to `/api/contact`, which checks the person, the job and a limit of 20 an hour. After a proposal is accepted, each side can open the other's.
+- **Accepting** moves the job to in progress and ends the other offers. The client marks it completed or cancelled. Nothing is ever called paid.
+- **A job's store** is a note for the client only. It gives a freelancer no access.
+- **Emails:** new proposal, the answer, an invitation, Admin's decision on a refused text, a removed job. Once each, never with a number.
+- **Left for step 5:** files on jobs and proposals (they need the private bucket) and chat. **Step 6:** projects and reviews.

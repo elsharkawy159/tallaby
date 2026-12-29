@@ -7,17 +7,17 @@ import { FREELANCER_MAX_SKILLS, FREELANCER_SKILL_MAX } from "@workspace/lib/free
 import { Button, TextInput } from "@/components/ui";
 import { addSkills } from "@/lib/skills.lib";
 
-type Props = { id: string; name: string; skills: string[]; onChange: (skills: string[]) => void; "aria-invalid"?: boolean; "aria-describedby"?: string };
+type Props = { id: string; name: string; skills: string[]; /** How many can be added. */ max?: number; onChange: (skills: string[]) => void; "aria-invalid"?: boolean; "aria-describedby"?: string };
 
 /** Skills one by one, or many at once with commas. Text left in the box counts when the person moves on. */
-export function SkillsInput({ skills, onChange, ...input }: Props) {
+export function SkillsInput({ skills, max = FREELANCER_MAX_SKILLS, onChange, ...input }: Props) {
   const t = useTranslations("fields");
   const tCommon = useTranslations("common");
   const [typed, setTyped] = useState("");
-  const full = skills.length >= FREELANCER_MAX_SKILLS;
+  const full = skills.length >= max;
   const take = () => {
     if (!typed.trim()) return;
-    onChange(addSkills(skills, typed));
+    onChange(addSkills(skills, typed, max));
     setTyped("");
   };
   return (

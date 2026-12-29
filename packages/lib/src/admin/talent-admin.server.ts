@@ -89,6 +89,10 @@ export async function saveTalentCategory(adminId: string, key: string | null, in
 
 const settingsSchema = z.object({
   maxServices: z.number().int().min(1).max(TALENT_MAX_SERVICES_LIMIT),
+  /** The same bounds as the 0229 CHECK constraints. */
+  maxProposalsPerDay: z.number().int().min(1).max(100),
+  maxOpenJobs: z.number().int().min(1).max(50),
+  maxBlockedPerDay: z.number().int().min(2).max(50),
   /** One word or phrase per line. */
   blockedWords: z
     .string()
@@ -104,7 +108,7 @@ export async function saveTalentSettings(adminId: string, input: unknown): Promi
   if (!parsed.success) return fail("invalid_input");
   return change(adminId, async (tx) => {
     const before = await talentSettings(tx);
-    const changed = changedFields(before, parsed.data, ["maxServices", "blockedWords"]);
+    const changed = changedFields(before, parsed.data, ["maxServices", "maxProposalsPerDay", "maxOpenJobs", "maxBlockedPerDay", "blockedWords"]);
     if (!changed) return { success: true, changed: false };
     await tx
       .insert(settingsTable)

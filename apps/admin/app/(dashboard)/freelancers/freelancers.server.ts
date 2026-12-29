@@ -4,6 +4,9 @@ import { revalidatePath } from "next/cache";
 import { logServerError } from "@workspace/db/log";
 import {
   decideFreelancerService,
+  decideTalentReview,
+  liftTalentPause,
+  removeTalentJob,
   resolveFreelancerReport,
   saveTalentCategory,
   saveTalentSettings,
@@ -16,10 +19,11 @@ import {
   type FreelancerAdminError,
   type TalentAdminError,
   type TalentCategoryInput,
+  type TalentJobsAdminError,
   type TalentSettingsInput,
 } from "@workspace/lib/admin/server";
 import { FREELANCER_REASON_MAX, FREELANCER_REASON_MIN } from "@workspace/lib/freelancers";
-import { sendFreelancerServiceReviewedEmail } from "@workspace/lib/orders";
+import { sendFreelancerServiceReviewedEmail, sendTalentEmail, type TalentEmailEvent } from "@workspace/lib/orders";
 import { validateAdminAccess } from "@/lib/auth/admin-auth";
 
 /**
@@ -28,12 +32,13 @@ import { validateAdminAccess } from "@/lib/auth/admin-auth";
  */
 
 type ActionResult = { success: true; message: string } | { success: false; error: string };
-type Outcome = { success: true; changed?: boolean; stillPaused?: true } | { success: false; error: FreelancerAdminError | TalentAdminError };
+type AnyError = FreelancerAdminError | TalentAdminError | TalentJobsAdminError;
+type Outcome = { success: true; changed?: boolean; stillPaused?: true; sentProposalId?: string | null } | { success: false; error: AnyError };
 
-const ERRORS: Record<FreelancerAdminError | TalentAdminError, string> = {
+const ERRORS: Record<AnyError, string> = {
   not_admin: "You don't have permission to manage freelancers.",
   not_found: "This no longer exists. Reload the page.",
-  changed: "This service changed since you opened it. Reload the page and look again.",
+  changed: "This changed since you opened it. Reload the page and look again.",
   reason_required: `Write a reason (${FREELANCER_REASON_MIN} to ${FREELANCER_REASON_MAX} characters).`,
   invalid_input: "Check what you typed and try again.",
   exists: "A category with this English name already exists.",
@@ -112,6 +117,42 @@ export async function resolveReportAction(input: { reportId: string }): Promise<
   return run("freelancer report", (adminId) => resolveFreelancerReport(adminId, String(input?.reportId ?? "")), () => "Report resolved.");
 }
 
+/** One email about a job or a proposal: best effort, after the change is saved. */
+async function talentEmailed(event: TalentEmailEvent, id: string): Promise<boolean> {
+  try {
+    const sent = await sendTalentEmail(event, id);
+    if (sent.success) return true;
+    logServerError("admin", "talent email failed", { event, id }, new Error(sent.error ?? "email failed"));
+  } catch (error) {
+    logServerError("admin", "talent email failed", { event, id }, error);
+  }
+  return false;
+}
+
+const withEmail = (said: string, sent: boolean) => `${said} ${sent ? "The author was emailed." : "The email to the author could not be sent."}`;
+
+export async function decideTalentReviewAction(input: { reviewId: string; allow: boolean; reason?: string }): Promise<ActionResult> {
+  const reviewId = String(input?.reviewId ?? "");
+  const allow = input?.allow === true;
+  return run(
+    "talent review",
+    (adminId) => decideTalentReview(adminId, { reviewId, allow, reason: input?.reason }),
+    async ({ sentProposalId }) => {
+      const [author] = await Promise.all([talentEmailed("text_reviewed", reviewId), sentProposalId && talentEmailed("proposal_received", sentProposalId)]);
+      return withEmail(!allow ? "Refused." : sentProposalId ? "Allowed. The client has the proposal." : "Allowed. The job is live.", author);
+    },
+  );
+}
+
+export async function liftPauseAction(input: { userId: string }): Promise<ActionResult> {
+  return run("talent pause", (adminId) => liftTalentPause(adminId, String(input?.userId ?? "")), () => "They can post and send again.");
+}
+
+export async function removeJobAction(input: { jobId: string; reason: string }): Promise<ActionResult> {
+  const jobId = String(input?.jobId ?? "");
+  return run("talent job removal", (adminId) => removeTalentJob(adminId, jobId, input?.reason), async () => withEmail("Job removed.", await talentEmailed("job_removed", jobId)));
+}
+
 /** `key` null adds a category. */
 export async function saveCategoryAction(key: string | null, input: TalentCategoryInput): Promise<ActionResult> {
   return run("talent category", (adminId) => saveTalentCategory(adminId, key === null ? null : String(key), input), () => (key === null ? "Category added." : "Category saved."));
@@ -120,5 +161,5 @@ export async function saveCategoryAction(key: string | null, input: TalentCatego
 export async function saveSettingsAction(input: TalentSettingsInput): Promise<ActionResult> {
   const result = await run("talent settings", (adminId) => saveTalentSettings(adminId, input), () => "Settings saved.");
   if (result.success || result.error !== ERRORS.invalid_input) return result;
-  return { success: false, error: `Use 1 to ${TALENT_MAX_SERVICES_LIMIT} services, and up to ${TALENT_BLOCKED_WORDS_MAX} words of 2 to 60 characters.` };
+  return { success: false, error: `Use 1 to ${TALENT_MAX_SERVICES_LIMIT} services, 1 to 100 proposals, 1 to 50 open jobs, 2 to 50 refused texts, and up to ${TALENT_BLOCKED_WORDS_MAX} words of 2 to 60 characters.` };
 }

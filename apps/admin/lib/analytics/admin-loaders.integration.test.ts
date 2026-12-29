@@ -241,6 +241,18 @@ describe.skipIf(!TEST_DATABASE_URL)("admin loaders (integration)", { timeout: 60
       "freelancer_report",
       d.db.insert(d.freelancerReports).values({ sellerId: seller, freelancerId: buyer, reason: "Did not answer" }).returning({ id: d.freelancerReports.id }),
     );
+    await d.db.insert(d.talentClients).values({ userId: buyer, displayName: "Mona" });
+    const [job] = await d.db
+      .insert(d.talentJobs)
+      .values({ clientId: buyer, title: "Product photos", category: "product_photos", budgetType: "open", description: "Ten photos of my product on a white background.", status: "in_review", applyUntil: "2099-01-01" })
+      .returning({ id: d.talentJobs.id });
+    await one(
+      "talent_review",
+      d.db
+        .insert(d.talentBlockedTexts)
+        .values({ userId: buyer, jobId: job!.id, field: "description", kind: "word", match: "word", reviewRequestedAt: "2026-01-05T10:00:00Z" })
+        .returning({ id: d.talentBlockedTexts.id }),
+    );
     await one(
       "ad_request",
       d.db

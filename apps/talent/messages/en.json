@@ -31,7 +31,7 @@
     "cta": "Create your profile",
     "hero": {
       "title": "Get clients from online stores. Free.",
-      "body": "Show your services on a public page of your own. Tallaby sellers find you there and in their dashboard, then message you on WhatsApp.",
+      "body": "Show your services on a public page of your own, and apply to the jobs clients post. Nobody stands between you.",
       "note": "No subscription and no commission."
     },
     "example": {
@@ -80,6 +80,10 @@
       "numbers": {
         "title": "Your numbers",
         "body": "How often sellers viewed your services, and how many contacted you."
+      },
+      "jobs": {
+        "title": "Jobs you can apply to",
+        "body": "See what clients need and send your proposal. Once it passes an automatic check, the client gets it right away."
       }
     },
     "categories": {
@@ -112,7 +116,7 @@
       "title": "Questions",
       "cost": {
         "q": "Is it free to join?",
-        "a": "Yes. Creating a profile, adding services and replying to sellers are all free."
+        "a": "Yes. Creating a profile, adding services, sending proposals and replying to clients are all free."
       },
       "who": {
         "q": "Who can join?",
@@ -136,7 +140,7 @@
       },
       "contact": {
         "q": "Who sees my phone number?",
-        "a": "It isn't on your public page. Only a seller who is signed in to Tallaby and taps a contact button gets it."
+        "a": "It isn't on your public page. Only a seller who is signed in to Tallaby and taps a contact button, or a client who accepted your proposal, gets it."
       }
     },
     "end": {
@@ -174,7 +178,12 @@
     "add": {
       "work": "Offer your services too",
       "hire": "Hire freelancers too"
-    }
+    },
+    "jobs": "My jobs",
+    "proposals": "My proposals",
+    "browseJobs": "Browse jobs",
+    "jobsShort": "Jobs",
+    "proposalsShort": "Proposals"
   },
   "paused": {
     "self": "Your profile is paused. Nobody can see it now.",
@@ -256,13 +265,13 @@
     "sellerNote": "If you have a Tallaby store, it stays as it is.",
     "work": {
       "choice": "I offer services",
-      "choiceBody": "Create a profile and add services that stores can find.",
+      "choiceBody": "Create a profile, add your services and apply to jobs.",
       "title": "Tell sellers who you are",
       "subtitle": "You can change all of this later."
     },
     "hire": {
       "choice": "I want to hire",
-      "choiceBody": "Browse freelancers, and keep the ones you like in one list.",
+      "choiceBody": "Post a job and get proposals, or browse freelancers.",
       "title": "What should we call you?",
       "subtitle": "That is all we need. You can change it later."
     }
@@ -308,7 +317,7 @@
     "available": "Available for new work",
     "deliveryDays": "Delivery time in days",
     "revisions": "Number of revisions",
-    "clientNameNote": "Your name or your business name."
+    "clientNameNote": "Your name or your business name. It shows on the jobs you post."
   },
   "invalid": {
     "displayName": "Use {min} to {max} characters.",
@@ -332,7 +341,16 @@
     "city": "Use up to {max} characters.",
     "deliveryDays": "Use a number of days from 1 to {max}, or leave it empty.",
     "revisions": "Use a number from 0 to {max}, or leave it empty.",
-    "faqs": "Write both the question and its answer, or remove it."
+    "faqs": "Write both the question and its answer, or remove it.",
+    "budgetMin": "Use numbers only, like 1500.",
+    "budgetMax": "Use a higher amount than the first one.",
+    "jobCity": "Enter the city, up to {max} characters.",
+    "applyUntil": "Pick a day within {max} days from today.",
+    "letter": "Use {min} to {max} characters.",
+    "price": "Use numbers only, like 1500.",
+    "workDays": "Use a number of days from 1 to {max}.",
+    "milestones": "Name each step and its amount. Together they must equal the price.",
+    "validUntil": "Pick today or a later day."
   },
   "errors": {
     "invalid_input": "Check what you entered and try again.",
@@ -347,7 +365,14 @@
     "upload_limit": "You uploaded a lot of pictures today. Try again tomorrow.",
     "upload_failed": "The picture didn't upload. Try again.",
     "username_taken": "This user name is taken. Choose another one.",
-    "text_blocked": "The text has a word or contact detail that isn't allowed."
+    "text_blocked": "The text has a word or contact detail that isn't allowed.",
+    "sending_paused": "Posting and sending are paused because too many texts were refused. Try again in 24 hours.",
+    "daily_limit": "You reached today's limit of proposals. Try again tomorrow.",
+    "own_job": "This is your own job.",
+    "already_sent": "You already sent a proposal for this job.",
+    "offer_ended": "This offer is no longer valid. Ask the freelancer for a new one.",
+    "job_date_passed": "The last day to apply passed. Edit the job and pick a new one.",
+    "profile_paused": "Your profile is paused. Resume it in Settings first."
   },
   "uploads": {
     "pick": "Pick a picture",
@@ -389,7 +414,9 @@
       "whatsapp": "Add your WhatsApp number",
       "service": "Add your first service",
       "work": "Add your first work"
-    }
+    },
+    "invited": "{count, plural, one {A client invited you to a job} other {You have # job invitations}}",
+    "seeInvited": "See invitations"
   },
   "analytics": {
     "title": "Analytics",
@@ -561,7 +588,7 @@
     },
     "delete": {
       "title": "Delete your freelancer profile",
-      "description": "We delete your details, pictures, works and services. Your Tallaby account, and your store if you have one, stay as they are.",
+      "description": "We delete your details, pictures, works and services, and withdraw proposals nobody accepted yet. Your Tallaby account, and your store if you have one, stay as they are.",
       "submit": "Delete my profile",
       "confirmTitle": "Delete your profile for good?",
       "confirmBody": "This can't be undone. Type \"{word}\" to confirm.",
@@ -570,7 +597,7 @@
     },
     "client": {
       "title": "Your name as a client",
-      "description": "How we greet you when you hire. It isn't public."
+      "description": "It shows on the jobs you post."
     },
     "add": {
       "work": {
@@ -584,7 +611,7 @@
     },
     "stopHiring": {
       "title": "Remove the hiring side",
-      "description": "We delete your client name and everything you saved. Your Tallaby account, your freelancer profile and your store stay as they are.",
+      "description": "We delete your client name and everything you saved, and close your open jobs. Your Tallaby account, your freelancer profile and your store stay as they are.",
       "submit": "Remove it",
       "confirmTitle": "Remove the hiring side?",
       "confirmBody": "Your saved list can't be brought back. Type \"{word}\" to confirm.",
@@ -629,7 +656,9 @@
       "username": "User name",
       "title": "Title",
       "description": "Description",
-      "faqs": "Questions and answers"
+      "faqs": "Questions and answers",
+      "letter": "Message",
+      "milestones": "Steps"
     }
   },
   "languages": {
@@ -653,7 +682,8 @@
       "label": "Sections",
       "services": "Services",
       "freelancers": "Freelancers",
-      "join": "Join as a freelancer"
+      "join": "Join as a freelancer",
+      "jobs": "Jobs"
     },
     "list": {
       "search": "Search",
@@ -717,7 +747,7 @@
     },
     "contact": {
       "button": "Contact the freelancer",
-      "account": "Opens in your Tallaby store's dashboard. No store yet? Create one for free.",
+      "account": "Opens in your Tallaby store's dashboard. No store? Post a job and invite the freelancer to it.",
       "deal": "You agree with the freelancer and pay them directly. Tallaby doesn't collect or guarantee payment."
     },
     "filters": {
@@ -736,6 +766,36 @@
       "save": "Save for later",
       "saved": "Saved",
       "full": "Your saved list is full. Remove something first."
+    },
+    "jobs": {
+      "title": "Jobs open for proposals",
+      "body": "Pick one that fits and send your proposal. You agree with the client and get paid directly, with no commission.",
+      "search": "Search for a job or a skill",
+      "category": "Category",
+      "sorts": {
+        "new": "Newest",
+        "ending": "Ending soon"
+      },
+      "emptyTitle": "No open jobs right now",
+      "emptyBody": "Do you need a freelancer? Post the first job.",
+      "notices": {
+        "busy": "You opened a lot of chats. Try again in an hour.",
+        "gone": "This chat can't be opened. The client may have closed the job or turned WhatsApp off."
+      },
+      "metaTitle": "Freelance jobs",
+      "metaDescription": "Open jobs in design, ads, photos and store setup. Send your proposal for free and agree with the client directly, with no commission."
+    },
+    "job": {
+      "metaTitle": "{title} | Freelance job",
+      "about": "What is needed",
+      "skills": "Skills needed"
+    },
+    "invite": {
+      "title": "Invite to your job",
+      "job": "Job",
+      "submit": "Send invitation",
+      "invited": "Already invited",
+      "done": "We sent the invitation to {name}."
     }
   },
   "hiring": {
@@ -743,7 +803,10 @@
     "searchBody": "Search the services freelancers offer to stores.",
     "saved": "What you saved",
     "allSaved": "Show all",
-    "contact": "You contact freelancers from your Tallaby store's dashboard. The contact button on each page takes you there, and creating a store is free."
+    "contact": "The contact button on a freelancer's page opens your Tallaby store's dashboard. No store? Post a job and invite the freelancer to it.",
+    "post": "Need something done?",
+    "postBody": "Say what you need, and freelancers send you their proposals.",
+    "jobs": "Your latest jobs"
   },
   "saved": {
     "title": "Saved",
@@ -770,8 +833,8 @@
         "body": "Look at the work, price and ratings. Save the ones you like to come back to them."
       },
       "contact": {
-        "title": "Contact the freelancer",
-        "body": "The contact button opens your Tallaby store's dashboard, where you can message them. No store yet? Create one for free."
+        "title": "Post a job or get in touch",
+        "body": "Say what you need and get proposals, or message a freelancer from your Tallaby store's dashboard."
       },
       "agree": {
         "title": "Agree and pay directly",
@@ -781,6 +844,230 @@
     "join": {
       "title": "Do you offer a service to stores?",
       "body": "Show it here for free, on a page of your own."
-    }
+    },
+    "post": "Or post a job and get proposals"
+  },
+  "refused": {
+    "title": "Nobody sees it yet. It needs a small change",
+    "refusedTitle": "Our team looked at it and didn't approve it",
+    "why": "Contact details aren't allowed in the text. You can reach each other directly once a proposal is accepted.",
+    "ask": "Ask for a review",
+    "askNote": "Is the text fine? Our team will look at it.",
+    "asked": "We got your request. We'll email you the result."
+  },
+  "jobs": {
+    "title": "My jobs",
+    "description": "Post what you need, then compare proposals and choose.",
+    "add": "Post a job",
+    "used": "{count} of {max} open jobs",
+    "full": "You reached the limit. Close a job to post another.",
+    "emptyTitle": "No jobs yet",
+    "emptyBody": "Say what you need, and freelancers send you their proposals.",
+    "view": "View",
+    "proposalsCount": "{count, plural, =0 {No proposals} one {# proposal} other {# proposals}}",
+    "until": "Apply by {date}",
+    "duration": "Expected time",
+    "level": "Experience",
+    "place": "Place of work",
+    "applyUntil": "Last day to apply",
+    "client": "Client",
+    "published": "Posted",
+    "budgets": {
+      "open": "Freelancers name a price",
+      "fixed": "One amount",
+      "range": "From one amount to another"
+    },
+    "levels": {
+      "any": "Any level",
+      "beginner": "Beginner",
+      "intermediate": "Intermediate",
+      "expert": "Expert"
+    },
+    "places": {
+      "remote": "Remote",
+      "on_site": "At a set place"
+    },
+    "states": {
+      "draft": "Draft",
+      "needs_changes": "Needs a change",
+      "in_review": "In review",
+      "open": "Open",
+      "paused": "Paused",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "closed": "Closed",
+      "cancelled": "Cancelled",
+      "removed": "Removed by Tallaby",
+      "ended": "Last day passed"
+    },
+    "moves": {
+      "paused": {
+        "button": "Pause",
+        "done": "The job is paused. You won't get new proposals."
+      },
+      "open": {
+        "button": "Open again",
+        "done": "The job is open again."
+      },
+      "closed": {
+        "button": "Close",
+        "done": "The job is closed.",
+        "title": "Close this job?",
+        "body": "The job is hidden, and proposals waiting for your answer end. It can't be opened again.",
+        "confirm": "Yes, close it"
+      },
+      "completed": {
+        "button": "Work is done",
+        "done": "Done. The job is completed.",
+        "title": "Did you get all the work?",
+        "body": "We mark the job as completed. This can't be undone.",
+        "confirm": "Yes, it's done"
+      },
+      "cancelled": {
+        "button": "Cancel the deal",
+        "done": "The deal is cancelled.",
+        "title": "Cancel the deal?",
+        "body": "Agree with the freelancer first. This can't be undone.",
+        "confirm": "Yes, cancel it"
+      }
+    },
+    "newTitle": "New job",
+    "newDescription": "It goes live at once after an automatic check of the text. Posting is free.",
+    "editTitle": "Edit job",
+    "about": "What do you need?",
+    "titleLabel": "Job title",
+    "titlePlaceholder": "Example: Photos of 20 products for a clothing store",
+    "descriptionPlaceholder": "What do you want to receive, and what do you already have?",
+    "descriptionNote": "Leave out phone numbers, emails and links.",
+    "skills": "Skills needed",
+    "budgetAndTime": "Budget and time",
+    "budget": "Budget",
+    "budgetAmount": "Amount",
+    "budgetFrom": "From",
+    "budgetTo": "To",
+    "durationDays": "Expected time in days",
+    "applyUntilNote": "The job is hidden after this day.",
+    "who": "Who fits?",
+    "store": "For which store?",
+    "storeNote": "Only you see this. Freelancers don't, and it gives them no access.",
+    "noStore": "No store",
+    "whatsappTitle": "WhatsApp",
+    "whatsappBody": "Off unless you turn it on. Proposals reach you here either way.",
+    "whatsappToggle": "Receive inquiries via WhatsApp",
+    "whatsappNote": "Any registered freelancer can message you directly. Your number isn't shown on the page, and you can turn this off at any time.",
+    "publish": "Post the job",
+    "saveDraft": "Save as draft",
+    "saved": "The job is saved.",
+    "savedDraft": "The draft is saved. Only you see it.",
+    "publishedToast": "Your job is live. We'll email you each proposal.",
+    "inReviewNote": "Our team is looking at the text. If you change it, we check it again and the review ends.",
+    "needsChangesNote": "Nobody sees it yet. Open Edit to see why.",
+    "removedTitle": "Tallaby removed this job",
+    "endedNote": "The last day to apply passed. You can still accept a proposal, or change the day to get more.",
+    "proposalsTitle": "Job proposals",
+    "noProposalsTitle": "No proposals yet",
+    "noProposalsBody": "We'll email you each one. You can also invite a freelancer from their page.",
+    "findPeople": "Browse freelancers",
+    "dealNote": "You agree with the freelancer and pay them directly. Tallaby doesn't collect or guarantee payment."
+  },
+  "proposals": {
+    "title": "My proposals",
+    "description": "What you sent to clients, and the jobs you were invited to.",
+    "browse": "Browse jobs",
+    "invitations": "You were invited to",
+    "emptyTitle": "No proposals sent yet",
+    "emptyBody": "Open a job that fits and tell the client how you would do it.",
+    "states": {
+      "needs_changes": "Needs a change",
+      "in_review": "In review",
+      "submitted": "With the client",
+      "shortlisted": "Shortlisted",
+      "accepted": "Accepted",
+      "rejected": "Not chosen",
+      "withdrawn": "Withdrawn",
+      "expired": "Ended"
+    },
+    "clientStates": {
+      "shortlisted": "Shortlisted",
+      "accepted": "Accepted",
+      "rejected": "Rejected"
+    },
+    "notes": {
+      "needs_changes": "The client didn't get it. Open it to see why.",
+      "in_review": "Our team is looking at the text before the client gets it.",
+      "expired": "The job ended before this proposal was accepted.",
+      "accepted": "You have a deal. The client can now reach you on WhatsApp. Payment is directly between you and {client}.",
+      "completed": "The client marked the work as done.",
+      "cancelled": "The client cancelled the deal."
+    },
+    "someone": "the client",
+    "open": "Open the proposal",
+    "withdraw": "Withdraw",
+    "withdrawn": "The proposal is withdrawn.",
+    "withdrawTitle": "Withdraw this proposal?",
+    "withdrawBody": "The client won't see it any more. You can send a new one while the job is open.",
+    "withdrawConfirm": "Yes, withdraw it",
+    "within": "Delivery in {days}",
+    "validTo": "Valid until {date}",
+    "send": "Send a proposal",
+    "yours": "Your proposal",
+    "signInBody": "Sign in, or create a free account.",
+    "signIn": "Sign in",
+    "ownTitle": "This is your job",
+    "ownBody": "This is how freelancers see it.",
+    "ownAction": "See proposals",
+    "profileBody": "You need a freelancer profile, so the client knows who you are.",
+    "profileAction": "Create your profile",
+    "photoBody": "Add your photo first, so the client knows who you are.",
+    "photoAction": "Open my profile",
+    "paused": "Your profile is paused. Resume it to send proposals.",
+    "pausedByAdmin": "Tallaby paused your profile. Contact us to resume it.",
+    "pausedAction": "Open Settings",
+    "invited": "{client} invited you to this job.",
+    "inReviewNote": "Our team is looking at the text. If you change it, we check it again and the review ends.",
+    "letter": "Your message to the client",
+    "letterNote": "Leave out phone numbers, emails and links, or the proposal won't be sent.",
+    "letterPlaceholder": "How will you do it, and what similar work have you done?",
+    "price": "Price",
+    "steps": "Work steps",
+    "stepsNote": "Split the price into steps if the job is large.",
+    "stepTitle": "Step {number}",
+    "stepAmount": "Amount of step {number}",
+    "stepPlaceholder": "Example: First concept",
+    "amount": "Amount",
+    "addStep": "Add a step",
+    "removeStep": "Remove step {number}",
+    "validUntil": "Valid until",
+    "validUntilNote": "It can't be accepted after this day.",
+    "deal": "You agree with the client, and they pay you directly. Tallaby doesn't collect or guarantee payment.",
+    "afterAccept": "If they accept, they can reach you on WhatsApp.",
+    "submit": "Send proposal",
+    "sendAgain": "Send again",
+    "sending": "Sending...",
+    "sent": "The client has your proposal.",
+    "notSent": "The client didn't get it. See why above the form.",
+    "whatsappNote": "A question before you send your proposal?",
+    "askWhatsapp": "Ask the client on WhatsApp",
+    "jobMessage": "Hi, I saw your job \"{title}\" on Tallaby and I have a question.",
+    "dealWhatsapp": "Client's WhatsApp",
+    "dealMessage": "Hi, you accepted my proposal for \"{title}\" on Tallaby. When do we start?",
+    "late": "This offer is no longer valid.",
+    "accept": "Accept",
+    "acceptTitle": "Accept {name}'s proposal?",
+    "acceptBody": "The work starts and the other proposals end. You pay the freelancer directly. Tallaby doesn't collect or guarantee payment.",
+    "acceptConfirm": "Yes, accept it",
+    "acceptedToast": "You accepted the proposal. Message the freelancer to start.",
+    "shortlist": "Shortlist",
+    "unshortlist": "Remove from shortlist",
+    "shortlistedToast": "Added to your shortlist.",
+    "unshortlistedToast": "Removed from your shortlist.",
+    "reject": "Reject",
+    "rejectTitle": "Reject this proposal?",
+    "rejectBody": "We tell the freelancer you didn't choose it. They can't send another one for this job.",
+    "rejectConfirm": "Yes, reject it",
+    "rejectedToast": "The proposal is rejected.",
+    "clientAcceptedNote": "Write down the work and the payment dates before you start. Payment is directly between you, and Tallaby doesn't guarantee it.",
+    "clientWhatsapp": "Message on WhatsApp",
+    "clientMessage": "Hi {name}, I accepted your proposal for \"{title}\" on Tallaby."
   }
 }

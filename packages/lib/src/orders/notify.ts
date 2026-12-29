@@ -135,6 +135,19 @@ export async function sendFreelancerServiceReviewedEmail(serviceId: string): Pro
   return postEmail('freelancer-service-reviewed', { serviceId })
 }
 
+/** What can happen to a job or a proposal on talent.tallaby.com that the other side is told about. */
+export const TALENT_EMAIL_EVENTS = ['proposal_received', 'proposal_decided', 'job_invitation', 'text_reviewed', 'job_removed'] as const
+export type TalentEmailEvent = (typeof TALENT_EMAIL_EVENTS)[number]
+
+/**
+ * One email per event (ROADMAP.md F-189d, 0229). `id` is the proposal, the
+ * invitation, the refused text or the job; the backend reads the rest itself.
+ * Best effort: a failure never undoes the change.
+ */
+export async function sendTalentEmail(event: TalentEmailEvent, id: string): Promise<EmailResult> {
+  return postEmail('talent', { event, id })
+}
+
 /** Seller onboarding mail for a new store. */
 export async function sendStoreCreatedEmail(storeId: string): Promise<EmailResult> {
   return postEmail('store-created', { storeId })

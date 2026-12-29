@@ -3,6 +3,7 @@ import { z } from "zod";
 import { sendEmail } from "../lib/resend";
 import { WelcomeEmail, getEmailMessages, resolveEmailLocale } from "@workspace/emails";
 import { decideEmail } from "@workspace/lib/emails/policy";
+import { TALENT_EMAIL_EVENTS } from "@workspace/lib/orders";
 import { isTestOrder } from "@workspace/lib/orders/test-order";
 import { sendDigitalDelivery, sendAbandonedCart, sendRefundIssued } from "../lib/emails/customer-emails";
 import { sendOrderConfirmation, sendOrderStatusEmails, sendSellerOrderPlaced } from "../lib/emails/order-event-emails";
@@ -18,6 +19,7 @@ import { sendSellerSetupReminder } from "../lib/emails/setup-reminder-email";
 import { sendSellerAccountDeletionCode } from "../lib/emails/account-deletion-code-email";
 import { sendStoreStaffAdded } from "../lib/emails/store-staff-email";
 import { sendFreelancerServiceReviewed } from "../lib/emails/freelancer-email";
+import { sendTalentEmail } from "../lib/emails/talent-email";
 import { sendSellerInsightsEmails } from "../lib/emails/seller-insights-email";
 import { sendBackInStock } from "../lib/emails/stock-alert-email";
 import {
@@ -251,6 +253,24 @@ app.post("/freelancer-service-reviewed", async (c) => {
   } catch (error) {
     console.error("Error sending freelancer service email:", error instanceof Error ? error.message : String(error));
     return c.json({ error: "Failed to send freelancer service email" }, 500);
+  }
+});
+
+const talentSchema = z.object({ event: z.enum(TALENT_EMAIL_EVENTS), id: z.string().uuid() });
+
+/** Jobs and proposals on talent.tallaby.com (F-189d, 0229): the other side's mail, once per event. */
+app.post("/talent", async (c) => {
+  const parsed = talentSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ error: "Invalid request" }, 400);
+  }
+  try {
+    const result = await sendTalentEmail(parsed.data);
+    if (result.status === "skipped" && result.reason === "not_found") return c.json({ error: "Event not found" }, 404);
+    return c.json({ success: true, result });
+  } catch (error) {
+    console.error("Error sending talent email:", error instanceof Error ? error.message : String(error));
+    return c.json({ error: "Failed to send talent email" }, 500);
   }
 });
 

@@ -2,7 +2,7 @@
 const PUBLIC_PAGES = ["/", "/join"];
 
 /** The lists anyone can browse, and every page under them. */
-const PUBLIC_SECTIONS = ["/freelancers", "/services", "/categories"];
+const PUBLIC_SECTIONS = ["/freelancers", "/services", "/categories", "/jobs"];
 
 /** Pages for people who aren't signed in. Everything else needs a session. */
 const SIGNED_OUT_PAGES = ["/login", "/signup", "/forgot-password"];

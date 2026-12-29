@@ -13,8 +13,8 @@ import { localePath, resolveLocale } from "@/i18n/routing";
 
 export const WRAP = "mx-auto w-full max-w-[1120px] px-[clamp(18px,4vw,40px)]";
 
-const NAV = ["services", "freelancers"] as const;
-const NAV_LINK = "inline-flex h-11 items-center rounded-[11px] px-3 whitespace-nowrap max-[400px]:px-2 text-sm font-semibold text-(--s-body) hover:bg-(--s-hover) hover:text-(--s-ink)";
+const NAV = ["services", "freelancers", "jobs"] as const;
+const NAV_LINK = "inline-flex h-11 items-center rounded-[11px] px-3 whitespace-nowrap max-[400px]:px-1.5 text-sm max-[400px]:text-[13px] font-semibold text-(--s-body) hover:bg-(--s-hover) hover:text-(--s-ink)";
 
 /** `browse` adds the lists. The page for freelancers leaves them out and keeps one thing to do. */
 const AccountLink = ({ href, children }: { href: string; children: React.ReactNode }) => (

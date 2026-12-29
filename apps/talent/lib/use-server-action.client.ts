@@ -28,8 +28,9 @@ export function useServerAction<Args extends unknown[], Result>(action: (...args
 }
 
 /** A form's submit handler with its text fields. */
-export const onSubmitFields = (submit: (field: (name: string) => string, form: HTMLFormElement) => void) => (event: React.FormEvent<HTMLFormElement>) => {
+export const onSubmitFields = (submit: (field: (name: string) => string, form: HTMLFormElement, /** The name of the button that was pressed. */ button: string | null) => void) => (event: React.FormEvent<HTMLFormElement>) => {
   event.preventDefault();
   const data = new FormData(event.currentTarget);
-  submit((name) => String(data.get(name) ?? ""), event.currentTarget);
+  const { submitter } = event.nativeEvent as SubmitEvent;
+  submit((name) => String(data.get(name) ?? ""), event.currentTarget, submitter?.getAttribute("name") ?? null);
 };

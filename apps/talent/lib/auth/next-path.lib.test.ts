@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { nextPath, signInHref } from "./next-path.lib";
 
 describe("nextPath", () => {
-  it.each(["/dashboard", "/dashboard/saved", "/welcome", "/welcome?as=work", "/welcome?as=hire", "/reset-password", "/services/0123456789", "/freelancers/mona-adel"])("keeps %s", (value) => {
+  it.each(["/dashboard", "/dashboard/saved", "/welcome", "/welcome?as=work", "/welcome?as=hire", "/reset-password", "/services/0123456789", "/jobs/0123456789", "/dashboard/jobs/new", "/dashboard/proposals", "/freelancers/mona-adel"])("keeps %s", (value) => {
     expect(nextPath(value)).toBe(value);
   });
 
@@ -17,6 +17,8 @@ describe("nextPath", () => {
     "https://evil.com",
     "@evil.com",
     "/dashboard/services",
+    "/dashboard/jobs/0123456789",
+    "/jobs/new",
     "/welcome?as=admin",
     "/reset-password?x=1",
     "/%2Fevil.com",

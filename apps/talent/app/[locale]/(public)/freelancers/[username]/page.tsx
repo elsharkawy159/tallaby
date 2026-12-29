@@ -8,6 +8,7 @@ import { FREELANCER_LANGUAGES, freelancerImageUrl, talentCategoryNames } from "@
 import { getPublicFreelancer, type PublicFreelancer } from "@workspace/lib/freelancers/server";
 import { placeLabel } from "@workspace/lib/places";
 import { ContactBox, DETAIL_HEADING, JsonLd, Pictures, Prose } from "@/components/public/detail-parts";
+import { InviteBox } from "@/components/public/invite-box";
 import { ServiceGrid } from "@/components/public/list-parts";
 import { SaveButton } from "@/components/public/save-button.client";
 import { Rating } from "@/components/service-card";
@@ -107,6 +108,7 @@ export default async function FreelancerPage({ params }: Props) {
             path={`/freelancers/${freelancer.id}`}
             save={<SaveButton wide kind="freelancer" id={freelancer.id} name={freelancer.name} saved={saved && saved.has(freelancer.id)} page={`/freelancers/${freelancer.username}`} />}
           />
+          <InviteBox freelancerId={freelancer.id} name={freelancer.name} />
         </Card>
         <div className="flex min-w-0 flex-col gap-9 min-[961px]:col-start-1 min-[961px]:row-start-1">
           {freelancer.bio && (

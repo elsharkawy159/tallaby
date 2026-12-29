@@ -25,6 +25,8 @@ describe("sides", () => {
   it("a page of one side shows that side", () => {
     expect(sideOfPage("/dashboard/services/new", both, "hire")).toBe("work");
     expect(sideOfPage("/dashboard/saved", both, "work")).toBe("hire");
+    expect(sideOfPage("/dashboard/jobs/new", both, "work")).toBe("hire");
+    expect(sideOfPage("/dashboard/proposals", both, "hire")).toBe("work");
     expect(sideOfPage("/dashboard/saved", work, "work")).toBe("work");
     expect(sideOfPage("/dashboard", both, "hire")).toBe("hire");
     expect(sideOfPage("/dashboard/settings", both, "work")).toBe("work");

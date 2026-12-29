@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { and, asc, db, eq, freelancerPortfolioItems, freelancers, freelancerServices, isNull, sql } from "@workspace/db";
+import { and, asc, db, eq, freelancerPortfolioItems, freelancers, freelancerServices, inArray, isNull, sql, talentProposals } from "@workspace/db";
 import { PHONE_COUNTRIES } from "../sellers/seller-phone.lib";
 import {
   FREELANCER_MAX_WORKS,
@@ -31,7 +31,7 @@ import { locked, ownServices, serviceImages, waitingContent, workImages, type Se
 
 type FreelancerRow = typeof freelancers.$inferSelect;
 
-export type OwnError = "invalid_input" | "invalid_image" | "not_found" | "limit_reached" | "profile_incomplete" | "paused_by_admin" | "username_taken" | "text_blocked";
+export type OwnError = "invalid_input" | "invalid_image" | "not_found" | "limit_reached" | "profile_incomplete" | "paused_by_admin" | "username_taken" | "text_blocked" | "sending_paused" | "daily_limit" | "own_job" | "already_sent" | "offer_ended" | "job_date_passed" | "profile_paused";
 /** `problem` says which text the automatic check refused, with `text_blocked`. */
 export type OwnResult<T = unknown> = ({ success: true } & T) | { success: false; error: OwnError; problem?: TalentFieldProblem };
 
@@ -146,6 +146,11 @@ export async function deleteOwnFreelancer(userId: string): Promise<OwnResult> {
     if (!me) return fail("not_found");
     await tx.delete(freelancerPortfolioItems).where(eq(freelancerPortfolioItems.freelancerId, userId));
     await tx.update(freelancerServices).set(removedService()).where(ownServices(userId));
+    // Offers nobody accepted go too. An accepted one is the client's record as well.
+    await tx
+      .update(talentProposals)
+      .set({ status: "withdrawn", decidedAt: now(), updatedAt: now() })
+      .where(and(eq(talentProposals.freelancerId, userId), inArray(talentProposals.status, ["needs_changes", "in_review", "submitted", "shortlisted"])));
     await tx
       .update(freelancers)
       .set({

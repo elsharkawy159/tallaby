@@ -12,6 +12,7 @@ import { MANUAL_TOP_UP_METHODS } from "../store-wallet/top-up.lib";
 import { TALLABY_PAY_WAITING } from "../tallaby-pay/admin.server";
 import { FREELANCER_SERVICE_SINCE, FREELANCER_SERVICE_WAITING } from "./freelancers-admin.server";
 import type { Queryable } from "./guard.server";
+import { TALENT_REVIEW_WAITING } from "./talent-jobs-admin.server";
 import type { TodoItem, TodoType } from "./todo.lib";
 
 const list = (values: readonly string[]) => sql.join(values.map((value) => sql`${value}`), sql`, `);
@@ -62,6 +63,10 @@ const SOURCES: Record<TodoType, SQL> = {
     SELECT r.id::text AS id, r.seller_id, NULL::uuid AS store_id, r.created_at AS since,
       jsonb_build_object('freelancer', (SELECT f.display_name FROM freelancers f WHERE f.user_id = r.freelancer_id)) AS data
     FROM freelancer_reports r WHERE r.status = 'open'`,
+  talent_review: sql`
+    SELECT id::text AS id, NULL::uuid AS seller_id, NULL::uuid AS store_id, review_requested_at AS since,
+      jsonb_build_object('about', CASE WHEN proposal_id IS NOT NULL THEN 'proposal' ELSE 'job' END) AS data
+    FROM talent_blocked_texts WHERE ${TALENT_REVIEW_WAITING}`,
   ad_request: sql`
     SELECT id::text AS id, seller_id, NULL::uuid AS store_id, created_at AS since, jsonb_build_object('amount', amount::text) AS data
     FROM ad_campaign_requests WHERE status = 'pending'`,

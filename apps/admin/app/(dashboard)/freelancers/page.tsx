@@ -6,6 +6,12 @@ import {
   listFreelancerReports,
   listFreelancerReviews,
   listFreelancersAdmin,
+  listTalentJobsAdmin,
+  listTalentPauses,
+  listTalentReviews,
+  ADMIN_JOB_VIEWS,
+  type AdminTalentJob,
+  type AdminTalentReview,
   type AdminFreelancerRating,
   type AdminFreelancerReport,
   type AdminFreelancerReview,
@@ -42,9 +48,9 @@ import { checkAdminPermission } from "@/lib/auth/admin-auth";
 import { AdminPager, buildHref } from "../_components/admin-pager";
 import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
 import { getTodoCounts } from "../todo/todo.server";
-import { PauseAction, RatingVisibility, ResolveReport, ResumeAction, ReviewActions, TakeDownAction, WorkVisibility } from "./freelancers.client";
+import { LiftPause, PauseAction, RatingVisibility, RemoveJob, ResolveReport, ResumeAction, ReviewActions, TakeDownAction, TalentReviewActions, WorkVisibility } from "./freelancers.client";
 import { CategoryEditor, SettingsForm } from "./talent-settings.client";
-import { SERVICE_STATES, TABS, TAB_LABELS, changedParts, isNewAccount, type FreelancersTab } from "./freelancers.lib";
+import { JOB_STATES, REFUSED_KINDS, SERVICE_STATES, TABS, TAB_LABELS, changedParts, isNewAccount, type FreelancersTab } from "./freelancers.lib";
 
 export const metadata = pageMetadata("/freelancers");
 export const instant = true;
@@ -71,7 +77,7 @@ const STATUSES = ["active", "paused"] as const;
 const STARS = ["5", "4", "3", "2", "1"] as const;
 const REPORT_VIEWS = ["open", "resolved"] as const;
 
-/** URL params: `tab` (the services to review without it), `page`; `q` and `status` (freelancers), `stars` (ratings), `view` (reports). */
+/** URL params: `tab` (the services to review without it), `page`; `q` and `status` (freelancers), `stars` (ratings), `view` (reports), `jobs` (jobs, with `q`). */
 async function FreelancersContent({ searchParams }: PageProps) {
   if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
   const params = await searchParams;
@@ -80,8 +86,9 @@ async function FreelancersContent({ searchParams }: PageProps) {
   const status = pickEnum(params.status, STATUSES);
   const stars = pickEnum(params.stars, STARS);
   const view = pickEnum(params.view, REPORT_VIEWS) ?? "open";
+  const jobs = pickEnum(params.jobs, ADMIN_JOB_VIEWS) ?? "open";
   const counts = await getTodoCounts();
-  const waiting: Partial<Record<FreelancersTab, number>> = { review: counts.freelancer_service ?? 0, reports: counts.freelancer_report ?? 0 };
+  const waiting: Partial<Record<FreelancersTab, number>> = { review: counts.freelancer_service ?? 0, refused: counts.talent_review ?? 0, reports: counts.freelancer_report ?? 0 };
   return (
     <>
       <UrlTabs baseHref="/freelancers" active={tab} tabs={TABS.map((key) => ({ key, label: TAB_LABELS[key], count: waiting[key] }))} />
@@ -96,6 +103,24 @@ async function FreelancersContent({ searchParams }: PageProps) {
               options: [
                 { value: "active", label: "Active" },
                 { value: "paused", label: "Paused" },
+              ],
+            },
+          ]}
+        />
+      )}
+      {tab === "jobs" && (
+        <FilterBar
+          search={{ placeholder: "Title, text or client", param: "q" }}
+          filters={[
+            {
+              id: "jobs",
+              title: "Jobs",
+              type: "select",
+              defaultValue: "open",
+              options: [
+                { value: "open", label: "Open and paused" },
+                { value: "ended", label: "Ended" },
+                { value: "removed", label: "Removed" },
               ],
             },
           ]}
@@ -120,8 +145,10 @@ async function FreelancersContent({ searchParams }: PageProps) {
           ]}
         />
       )}
-      <Suspense key={[tab, q, status, stars, view, page].join("|")} fallback={<PageSkeleton />}>
+      <Suspense key={[tab, q, status, stars, view, jobs, page].join("|")} fallback={<PageSkeleton />}>
         {tab === "review" && <ReviewList />}
+        {tab === "refused" && <RefusedList />}
+        {tab === "jobs" && <JobList q={q ?? ""} view={jobs} page={page} />}
         {tab === "freelancers" && <PeopleList q={q ?? ""} status={status} page={page} />}
         {tab === "ratings" && <RatingsList stars={stars} page={page} />}
         {tab === "reports" && <ReportsList view={view} />}
@@ -314,6 +341,128 @@ function Version({ label, content, names, highlight = false }: { label?: string;
       ))}
     </div>
   );
+}
+
+/* ── Refused texts and jobs (F-189d, 0229) ─────────────────────────────── */
+
+async function RefusedList() {
+  if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
+  const [reviews, pauses] = await Promise.all([load("talent reviews", listTalentReviews), load("talent pauses", listTalentPauses)]);
+  if (!reviews || !pauses) return <LoadError message="The refused texts could not be loaded." />;
+  return (
+    <>
+      <p className="max-w-prose text-sm text-muted-foreground">
+        The automatic check refuses phone numbers, emails, links, account names and blocked words. These authors say it was wrong. What passes the check is posted or sent without you.
+      </p>
+      {reviews.length === 0 ? (
+        <Empty title="Nobody is waiting for a review." />
+      ) : (
+        <ReviewGrid className="md:grid-cols-1 xl:grid-cols-2">
+          {reviews.map((row) => (
+            <RefusedText key={row.id} row={row} />
+          ))}
+        </ReviewGrid>
+      )}
+      {pauses.length > 0 && (
+        <Panel>
+          <PanelBody>
+            <Rows title="Paused for too many refused texts" none="">
+              {pauses.map((pause) => (
+                <li key={pause.userId} className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <NameLink name={pause.name} />
+                    <p className="text-xs text-muted-foreground">Until {dateTime(pause.until)}</p>
+                    <p dir="auto" className="text-left text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                      {pause.matches.join(", ")}
+                    </p>
+                  </div>
+                  <LiftPause userId={pause.userId} />
+                </li>
+              ))}
+            </Rows>
+          </PanelBody>
+        </Panel>
+      )}
+    </>
+  );
+}
+
+function RefusedText({ row }: { row: AdminTalentReview }) {
+  return (
+    <ReviewCard
+      title={<NameLink name={row.jobTitle} />}
+      subtitle={<span title={dateTime(row.since)}>Asked {ago(row.since)}</span>}
+      aside={<Pill>{row.about === "job" ? "Job" : "Proposal"}</Pill>}
+      facts={[
+        { label: "From", value: <bdi>{row.name}</bdi> },
+        {
+          label: "Refused for",
+          value: (
+            <>
+              {REFUSED_KINDS[row.kind]}: <bdi className="font-semibold">{row.match}</bdi>
+            </>
+          ),
+        },
+        ...(row.skills.length > 0 ? [{ label: "Skills", value: row.skills.join(", ") }] : []),
+        ...(row.milestones.length > 0 ? [{ label: "Steps", value: <bdi>{row.milestones.map((step) => step.title).join(", ")}</bdi> }] : []),
+      ]}
+      actions={<TalentReviewActions reviewId={row.id} about={row.about} title={row.jobTitle} />}
+    >
+      <Text>{row.text}</Text>
+    </ReviewCard>
+  );
+}
+
+const JOB_COLUMNS: AdminTableColumn[] = [
+  { id: "job", header: "Job" },
+  { id: "client", header: "Client" },
+  { id: "proposals", header: "Proposals" },
+  { id: "until", header: "Apply by" },
+  { id: "action", header: "Action" },
+];
+
+async function JobList({ q, view, page }: { q: string; view: (typeof ADMIN_JOB_VIEWS)[number]; page: number }) {
+  if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
+  const data = await load("talent jobs", () => listTalentJobsAdmin({ q, view, page }));
+  if (!data) return <LoadError message="The jobs could not be loaded." />;
+  if (data.rows.length === 0) return <Empty title={page > 1 ? "Nothing on this page." : q ? "No job matches." : "No jobs here."} />;
+  return (
+    <Panel>
+      <PanelBody className="px-2 pt-2 sm:px-2">
+        <AdminTable columns={JOB_COLUMNS} rows={data.rows.map((row) => ({ id: row.id, cells: jobCells(row) }))} />
+        <AdminPager page={page} pages={pageCount(data.total)} href={(to) => buildHref("/freelancers", { tab: "jobs", q, jobs: view === "open" ? null : view, page: to > 1 ? to : null })} />
+      </PanelBody>
+    </Panel>
+  );
+}
+
+function jobCells(row: AdminTalentJob) {
+  const state = JOB_STATES[row.status];
+  const open = row.status === "open" || row.status === "paused";
+  return {
+    job: (
+      <div className="min-w-0 sm:max-w-[360px]">
+        <NameLink name={row.title} />
+        <div className="mt-0.5 flex flex-wrap items-center gap-1">
+          <Pill tone={state.tone}>{state.label}</Pill>
+          {open && row.ended && <Pill>Last day passed</Pill>}
+        </div>
+        <details className="mt-1 text-sm">
+          <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Read it</summary>
+          <Text>{row.description}</Text>
+        </details>
+        {row.adminReason && (
+          <p className="text-xs text-muted-foreground">
+            Reason: <bdi>{row.adminReason}</bdi>
+          </p>
+        )}
+      </div>
+    ),
+    client: <bdi>{row.client ?? "Someone who left"}</bdi>,
+    proposals: number(row.proposals),
+    until: <span className="whitespace-nowrap">{date(row.applyUntil)}</span>,
+    action: open ? <RemoveJob jobId={row.id} title={row.title} /> : null,
+  };
 }
 
 /* ── Freelancers ───────────────────────────────────────────────────────── */
@@ -567,7 +716,7 @@ async function Settings() {
   return (
     <Panel>
       <PanelBody>
-        <SettingsForm key={JSON.stringify(settings)} maxServices={settings.maxServices} blockedWords={settings.blockedWords.join("\n")} />
+        <SettingsForm key={JSON.stringify(settings)} limits={settings} blockedWords={settings.blockedWords.join("\n")} />
       </PanelBody>
     </Panel>
   );

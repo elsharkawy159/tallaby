@@ -42,6 +42,12 @@ export const EMAIL_RULES = {
   store_staff_added: "keep",
   // Admin decided about a freelancer's service or its edit (F-182, 0223): one email per decision
   freelancer_service_reviewed: "keep",
+  // Jobs and proposals on talent.tallaby.com (F-189d, 0229): one email per event
+  talent_proposal_received: "keep",
+  talent_proposal_decided: "keep",
+  talent_job_invitation: "keep",
+  talent_text_reviewed: "keep",
+  talent_job_removed: "keep",
   // The buyer's download links after an online payment (F-108c): the purchase itself, never charged
   digital_delivery: "keep",
   // Store setup reminders, 24 hours and 7 days after signup (F-94; own claim table, 0170)

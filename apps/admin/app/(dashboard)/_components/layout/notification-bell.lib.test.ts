@@ -73,6 +73,17 @@ describe('describeAdminNotification (0176, Tallaby Pay)', () => {
   })
 })
 
+describe('describeAdminNotification (0229, jobs and proposals)', () => {
+  it('describes a review request and a sending pause', () => {
+    expect(describeAdminNotification({ type: 'talent_review_requested', data: { name: 'Mona', about: 'proposal' } })).toEqual({
+      title: 'Refused proposal to look at',
+      body: 'Mona says the automatic check was wrong.',
+    })
+    expect(describeAdminNotification({ type: 'talent_review_requested', data: {} }).title).toBe('Refused job to look at')
+    expect(describeAdminNotification({ type: 'talent_sending_paused', data: { name: 'Nour' } }).body).toBe('Nour had too many refused texts today.')
+  })
+})
+
 describe('describeAdminNotification (0223, freelancers)', () => {
   it('describes a new service and an edit of a live one', () => {
     const data = { freelancerName: 'Mona', title: 'Meta ads' }

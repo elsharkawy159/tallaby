@@ -23,19 +23,17 @@ import type { OwnFreelancer } from "@workspace/lib/freelancers/server";
 import { saveProfile } from "@/actions/profile";
 import { ActionErrorNote } from "@/components/action-error.client";
 import { CoverPicker, PhotoPicker, uploadSrc, useUploadProblem } from "@/components/image-picker.client";
+import { SkillsInput } from "@/components/skills-input.client";
 import { Button, Field, FieldRow, invalidProps, SectionCard, SelectInput, TextArea, TextInput, Toggle } from "@/components/ui";
 import { PhoneField } from "@/components/ui/phone-field.client";
 import { WithPreview } from "@/components/ui/with-preview";
 import type { CountryOption } from "@/lib/countries.server";
 import { addSkills } from "@/lib/skills.lib";
+import { phoneAnswer } from "@/lib/typed.lib";
 import { useFields } from "@/lib/use-fields.client";
 import { onSubmitFields, useServerAction } from "@/lib/use-server-action.client";
 import { useUploads } from "@/lib/use-uploads.client";
 import { FreelancerCard } from "./freelancer-card";
-import { SkillsInput } from "./skills-input.client";
-
-/** The number, "" when the field is empty, or a text the server refuses: a wrong number must never be dropped without a word. */
-const phoneAnswer = (typed: string, number: string) => number || (typed.trim() ? "?" : "");
 
 export function ProfileForm({ freelancer, countries }: { freelancer: OwnFreelancer; countries: CountryOption[] }) {
   const t = useTranslations("fields");

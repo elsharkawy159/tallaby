@@ -14,5 +14,6 @@ describe("addSkills", () => {
   it("stops at the limit", () => {
     const many = Array.from({ length: 20 }, (_, i) => `skill ${i}`).join(",");
     expect(addSkills([], many)).toHaveLength(FREELANCER_MAX_SKILLS);
+    expect(addSkills(["a"], many, 3)).toHaveLength(3);
   });
 });

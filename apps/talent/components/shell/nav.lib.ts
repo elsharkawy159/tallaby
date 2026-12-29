@@ -1,7 +1,7 @@
-import { ChartNoAxesColumn, Heart, House, Images, Package, Settings, UserRound, UsersRound, type LucideIcon } from "lucide-react";
+import { BriefcaseBusiness, ChartNoAxesColumn, FileText, Heart, House, Images, Package, Settings, UserRound, UsersRound, type LucideIcon } from "lucide-react";
 import type { Side } from "@/lib/side.lib";
 
-export type NavKey = "overview" | "analytics" | "profile" | "services" | "portfolio" | "settings" | "saved" | "browseServices" | "browseFreelancers";
+export type NavKey = "overview" | "analytics" | "profile" | "services" | "portfolio" | "settings" | "saved" | "browseServices" | "browseFreelancers" | "jobs" | "proposals" | "browseJobs";
 export type NavLink = { key: NavKey; href: string; icon: LucideIcon };
 
 const LINKS: Record<NavKey, NavLink> = {
@@ -12,6 +12,9 @@ const LINKS: Record<NavKey, NavLink> = {
   portfolio: { key: "portfolio", href: "/dashboard/portfolio", icon: Images },
   settings: { key: "settings", href: "/dashboard/settings", icon: Settings },
   saved: { key: "saved", href: "/dashboard/saved", icon: Heart },
+  jobs: { key: "jobs", href: "/dashboard/jobs", icon: BriefcaseBusiness },
+  proposals: { key: "proposals", href: "/dashboard/proposals", icon: FileText },
+  browseJobs: { key: "browseJobs", href: "/jobs", icon: BriefcaseBusiness },
   browseServices: { key: "browseServices", href: "/services", icon: Package },
   browseFreelancers: { key: "browseFreelancers", href: "/freelancers", icon: UsersRound },
 };
@@ -21,14 +24,14 @@ type Group = { title: "workspace" | "browse" | "account"; links: NavLink[] };
 const account: Group = { title: "account", links: [LINKS.settings] };
 
 export const SIDEBAR: Record<Side, Group[]> = {
-  work: [{ title: "workspace", links: [LINKS.overview, LINKS.analytics, LINKS.profile, LINKS.services, LINKS.portfolio] }, account],
-  hire: [{ title: "workspace", links: [LINKS.overview, LINKS.saved] }, { title: "browse", links: [LINKS.browseServices, LINKS.browseFreelancers] }, account],
+  work: [{ title: "workspace", links: [LINKS.overview, LINKS.analytics, LINKS.proposals, LINKS.profile, LINKS.services, LINKS.portfolio] }, { title: "browse", links: [LINKS.browseJobs] }, account],
+  hire: [{ title: "workspace", links: [LINKS.overview, LINKS.jobs, LINKS.saved] }, { title: "browse", links: [LINKS.browseServices, LINKS.browseFreelancers] }, account],
 };
 
-/** Phones: up to five places in the bottom bar. Settings sits in the top bar. */
+/** Phones: up to five places in the bottom bar. Settings sits in the top bar, and the numbers open from the overview. */
 export const BOTTOM_NAV: Record<Side, NavLink[]> = {
-  work: [LINKS.overview, LINKS.analytics, LINKS.services, LINKS.portfolio, LINKS.profile],
-  hire: [LINKS.overview, LINKS.saved, LINKS.browseServices, LINKS.browseFreelancers],
+  work: [LINKS.overview, LINKS.proposals, LINKS.services, LINKS.portfolio, LINKS.profile],
+  hire: [LINKS.overview, LINKS.jobs, LINKS.saved, LINKS.browseServices, LINKS.browseFreelancers],
 };
 
 /** A page belongs to a link when it is that page or one under it. The overview is only itself. */

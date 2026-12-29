@@ -11,7 +11,7 @@ import type { HomeData } from "./home.data";
 const STEPS = ["pick", "contact", "agree"] as const;
 const HEADING = "text-[clamp(22px,2.6vw,30px)] leading-[1.4] font-bold text-balance text-(--s-ink)";
 
-/** The marketplace home: a question, and the services that answer it. Each line is true today: jobs and chat join it when they ship. */
+/** The marketplace home: a question, and the services that answer it. Each line is true today: chat joins it when it ships. */
 export async function Home({ categories, names, services, people }: HomeData) {
   const [t, tPublic, locale] = await Promise.all([getTranslations("home"), getTranslations("public"), getLocale()]);
   return (
@@ -35,7 +35,10 @@ export async function Home({ categories, names, services, people }: HomeData) {
             ))}
           </ul>
           <SearchForm path="/services" placeholder={tPublic("services.search")} large className="mt-8 max-w-[640px]" />
-          <p className="mt-4 max-w-[560px] text-[15px] leading-[1.8] text-pretty text-(--s-muted)">{t("body")}</p>
+          <Link href="/dashboard/jobs/new" rel="nofollow" prefetch={false} className="mt-2 inline-flex min-h-11 items-center text-[15px] font-semibold text-(--s-link) underline-offset-4 hover:underline">
+            {t("post")}
+          </Link>
+          <p className="mt-2 max-w-[560px] text-[15px] leading-[1.8] text-pretty text-(--s-muted)">{t("body")}</p>
         </section>
 
         <Shelf title={t("services")} all={{ href: "/services", label: t("allServices") }}>

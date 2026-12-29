@@ -56,14 +56,40 @@ export async function SearchForm({ path, placeholder, q = "", large = false, cla
   );
 }
 
-/** Search, filters and order. `path` is the list; the category stays when it is part of the filters. `children` are the list's own filters, `active` how many are on. */
-export async function ListTools({ path, filters, placeholder, active, children }: { path: string; filters: ListFilters; placeholder: string; active: number; children: React.ReactNode }) {
+/** The tools of a list of services or people. The category stays when it is part of the filters. */
+export async function ListTools({ path, filters, ...tools }: { path: string; filters: ListFilters; placeholder: string; active: number; children: React.ReactNode }) {
+  const t = await getTranslations("public.list");
+  return (
+    <ToolBar
+      path={path}
+      q={filters.q}
+      kept={{ category: filters.category, sort: filters.sort === "new" ? "new" : "" }}
+      sorts={(["top", "new"] as const).map((sort) => ({ label: t(sort), href: listHref(path, { ...filters, sort, page: 1 }), active: filters.sort === sort }))}
+      {...tools}
+    />
+  );
+}
+
+type ToolBarProps = {
+  path: string;
+  q: string;
+  placeholder: string;
+  /** What the address keeps when the form is sent and has no field of its own. */
+  kept: Record<string, string>;
+  sorts: { label: string; href: string; active: boolean }[];
+  /** How many of the filters are on. */
+  active: number;
+  /** The list's own filters. */
+  children: React.ReactNode;
+};
+
+/** Search, filters and order. */
+export async function ToolBar({ path, q, placeholder, kept, sorts, active, children }: ToolBarProps) {
   const t = await getTranslations("public.list");
   return (
     <div className="flex flex-wrap items-start gap-2.5">
-      <SearchForm path={path} placeholder={placeholder} q={filters.q} className="flex-1 basis-72">
-        {filters.category && <input type="hidden" name="category" value={filters.category} />}
-        {filters.sort === "new" && <input type="hidden" name="sort" value="new" />}
+      <SearchForm path={path} placeholder={placeholder} q={q} className="flex-1 basis-72">
+        {Object.entries(kept).map(([name, value]) => value && <input key={name} type="hidden" name={name} value={value} />)}
         {/* Someone can open it before the page is ready. */}
         <details open={active > 0} suppressHydrationWarning className="group basis-full">
           <summary className="inline-flex min-h-10 cursor-pointer list-none items-center gap-2 text-[13px] font-semibold text-(--s-link) [&::-webkit-details-marker]:hidden">
@@ -80,9 +106,9 @@ export async function ListTools({ path, filters, placeholder, active, children }
         </details>
       </SearchForm>
       <div role="group" aria-label={t("sort")} className="flex gap-1.5">
-        {(["top", "new"] as const).map((sort) => (
-          <Chip key={sort} href={listHref(path, { ...filters, sort, page: 1 })} active={filters.sort === sort}>
-            {t(sort)}
+        {sorts.map(({ label, href, active: picked }) => (
+          <Chip key={href} href={href} active={picked}>
+            {label}
           </Chip>
         ))}
       </div>
@@ -155,18 +181,21 @@ export async function LoadMore({ href }: { href: string }) {
   );
 }
 
-/** Nothing found, or nothing there yet: then freelancers are invited. */
-export async function NothingHere({ filtered, clear }: { filtered: boolean; clear: string }) {
+type Empty = { title: string; body: string; href: string; action: string };
+
+/** Nothing found, or nothing there yet: then freelancers are invited, or whatever `empty` says. */
+export async function NothingHere({ filtered, clear, empty }: { filtered: boolean; clear: string; empty?: Empty }) {
   const t = await getTranslations("public.list");
+  const shown = filtered ? { title: t("noneTitle"), body: t("noneBody"), href: clear, action: t("clear") } : (empty ?? { title: t("emptyTitle"), body: t("emptyBody"), href: "/join", action: t("join") });
   return (
     <Card>
       <EmptyState
         icon={SearchX}
-        title={t(filtered ? "noneTitle" : "emptyTitle")}
-        description={t(filtered ? "noneBody" : "emptyBody")}
+        title={shown.title}
+        description={shown.body}
         action={
           <Button asChild variant="outline">
-            <Link href={filtered ? clear : "/join"}>{t(filtered ? "clear" : "join")}</Link>
+            <Link href={shown.href}>{shown.action}</Link>
           </Button>
         }
       />

@@ -3444,11 +3444,19 @@ export const talentSettings = pgTable("talent_settings", {
 	maxServices: integer("max_services").default(3).notNull(),
 	/** Added to the list in packages/lib/src/freelancers/text-check.lib.ts */
 	blockedWords: text("blocked_words").array().default([]).notNull(),
+	/** 0229 */
+	maxProposalsPerDay: integer("max_proposals_per_day").default(10).notNull(),
+	maxOpenJobs: integer("max_open_jobs").default(5).notNull(),
+	/** Refused texts in 24 hours before sending pauses for 24 hours. */
+	maxBlockedPerDay: integer("max_blocked_per_day").default(5).notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, () => [
 	check("talent_settings_one_row_check", sql`id`),
 	check("talent_settings_max_services_check", sql`max_services BETWEEN 1 AND 20`),
 	check("talent_settings_blocked_words_check", sql`cardinality(blocked_words) <= 300`),
+	check("talent_settings_max_proposals_check", sql`max_proposals_per_day BETWEEN 1 AND 100`),
+	check("talent_settings_max_open_jobs_check", sql`max_open_jobs BETWEEN 1 AND 50`),
+	check("talent_settings_max_blocked_check", sql`max_blocked_per_day BETWEEN 2 AND 50`),
 ]);
 
 /**
@@ -3604,6 +3612,146 @@ export const talentSaved = pgTable("talent_saved", {
 	index("talent_saved_freelancer_idx").using("btree", table.freelancerId).where(sql`freelancer_id IS NOT NULL`),
 	index("talent_saved_service_idx").using("btree", table.serviceId).where(sql`service_id IS NOT NULL`),
 	check("talent_saved_one_target_check", sql`num_nonnulls(freelancer_id, service_id) = 1`),
+]);
+
+/**
+ * What a client needs done, on talent.tallaby.com (0229). Server-only.
+ * `client_id` -> auth.users ON DELETE CASCADE. A trigger refuses a store that
+ * isn't the client's. `whatsapp` must never reach a page.
+ */
+export const talentJobs = pgTable("talent_jobs", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	/** Ends the public address, so a new title never breaks a link. */
+	shortId: text("short_id").default(sql`substr(md5(gen_random_uuid()::text), 1, 10)`).notNull(),
+	clientId: uuid("client_id").notNull(),
+	storeId: uuid("store_id").references(() => stores.id, { onDelete: "set null" }),
+	title: text().notNull(),
+	description: text().notNull(),
+	category: text().notNull().references(() => talentCategories.key, { onDelete: "restrict" }),
+	skills: text().array().default([]).notNull(),
+	/** open: freelancers name the price. fixed: `budgetMin` only. range: both. */
+	budgetType: text("budget_type").notNull(),
+	budgetMin: numeric("budget_min", { precision: 10, scale: 2 }),
+	budgetMax: numeric("budget_max", { precision: 10, scale: 2 }),
+	currency: text().default('EGP').notNull(),
+	durationDays: integer("duration_days"),
+	experience: text().default('any').notNull(),
+	workPlace: text("work_place").default('remote').notNull(),
+	city: text().default('').notNull(),
+	/** The last day to send a proposal, in Cairo time. */
+	applyUntil: date("apply_until").notNull(),
+	/** Null: off. */
+	whatsapp: text(),
+	whatsappOpens: integer("whatsapp_opens").default(0).notNull(),
+	status: text().default('draft').notNull(),
+	adminReason: text("admin_reason"),
+	openedAt: timestamp("opened_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("talent_jobs_short_id_idx").using("btree", table.shortId),
+	index("talent_jobs_client_idx").using("btree", table.clientId, table.createdAt.desc()),
+	index("talent_jobs_open_idx").using("btree", table.openedAt.desc()).where(sql`status = 'open'`),
+	index("talent_jobs_store_idx").using("btree", table.storeId).where(sql`store_id IS NOT NULL`),
+	unique("talent_jobs_id_client_key").on(table.id, table.clientId),
+	check("talent_jobs_short_id_check", sql`short_id ~ '^[0-9a-f]{10}$'`),
+	check("talent_jobs_title_check", sql`char_length(title) BETWEEN 5 AND 100`),
+	check("talent_jobs_description_check", sql`char_length(description) BETWEEN 30 AND 5000`),
+	check("talent_jobs_skills_check", sql`cardinality(skills) <= 10`),
+	check("talent_jobs_budget_type_check", sql`budget_type IN ('open', 'fixed', 'range')`),
+	check("talent_jobs_currency_check", sql`currency IN ('EGP', 'SAR', 'AED', 'USD')`),
+	check("talent_jobs_duration_check", sql`duration_days BETWEEN 1 AND 365`),
+	check("talent_jobs_experience_check", sql`experience IN ('any', 'beginner', 'intermediate', 'expert')`),
+	check("talent_jobs_work_place_check", sql`work_place IN ('remote', 'on_site')`),
+	check("talent_jobs_city_check", sql`char_length(city) <= 60`),
+	check("talent_jobs_whatsapp_check", sql`whatsapp ~ '^\\+[1-9][0-9]{7,14}$'`),
+	check("talent_jobs_status_check", sql`status IN ('draft', 'needs_changes', 'in_review', 'open', 'paused', 'in_progress', 'completed', 'closed', 'cancelled', 'removed')`),
+	check("talent_jobs_admin_reason_check", sql`char_length(admin_reason) <= 500`),
+	check("talent_jobs_budget_check", sql`CASE budget_type WHEN 'open' THEN budget_min IS NULL AND budget_max IS NULL WHEN 'fixed' THEN budget_min IS NOT NULL AND budget_min > 0 AND budget_max IS NULL ELSE budget_min IS NOT NULL AND budget_max IS NOT NULL AND budget_min > 0 AND budget_max > budget_min END`),
+]);
+
+/** A freelancer's offer for a job (0229). Server-only. One active one per freelancer and job, one accepted one per job. */
+export const talentProposals = pgTable("talent_proposals", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	jobId: uuid("job_id").notNull(),
+	clientId: uuid("client_id").notNull(),
+	freelancerId: uuid("freelancer_id").notNull().references(() => freelancers.userId, { onDelete: "cascade" }),
+	letter: text().notNull(),
+	price: numeric({ precision: 10, scale: 2 }).notNull(),
+	currency: text().default('EGP').notNull(),
+	deliveryDays: integer("delivery_days").notNull(),
+	/** [{ title, amount }] */
+	milestones: jsonb().default([]).notNull(),
+	/** The last day the client can accept it, in Cairo time. */
+	validUntil: date("valid_until"),
+	/** expired: the job ended without this one. */
+	status: text().notNull(),
+	adminReason: text("admin_reason"),
+	submittedAt: timestamp("submitted_at", { withTimezone: true, mode: 'string' }),
+	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({ columns: [table.jobId, table.clientId], foreignColumns: [talentJobs.id, talentJobs.clientId], name: "talent_proposals_job_fkey" }).onDelete("cascade"),
+	uniqueIndex("talent_proposals_one_active_idx").using("btree", table.jobId, table.freelancerId).where(sql`status IN ('needs_changes', 'in_review', 'submitted', 'shortlisted', 'accepted')`),
+	uniqueIndex("talent_proposals_one_accepted_idx").using("btree", table.jobId).where(sql`status = 'accepted'`),
+	index("talent_proposals_job_idx").using("btree", table.jobId, table.status),
+	index("talent_proposals_freelancer_idx").using("btree", table.freelancerId, table.createdAt.desc()),
+	check("talent_proposals_letter_check", sql`char_length(letter) BETWEEN 30 AND 3000`),
+	check("talent_proposals_price_check", sql`price > 0`),
+	check("talent_proposals_currency_check", sql`currency IN ('EGP', 'SAR', 'AED', 'USD')`),
+	check("talent_proposals_delivery_check", sql`delivery_days BETWEEN 1 AND 365`),
+	check("talent_proposals_milestones_check", sql`jsonb_typeof(milestones) = 'array' AND jsonb_array_length(milestones) <= 5`),
+	check("talent_proposals_status_check", sql`status IN ('needs_changes', 'in_review', 'submitted', 'shortlisted', 'accepted', 'rejected', 'withdrawn', 'expired')`),
+	check("talent_proposals_admin_reason_check", sql`char_length(admin_reason) <= 500`),
+	check("talent_proposals_not_own_job_check", sql`client_id <> freelancer_id`),
+]);
+
+/** A client asked a freelancer to look at a job (0229). Server-only. */
+export const talentInvitations = pgTable("talent_invitations", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	jobId: uuid("job_id").notNull(),
+	clientId: uuid("client_id").notNull(),
+	freelancerId: uuid("freelancer_id").notNull().references(() => freelancers.userId, { onDelete: "cascade" }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({ columns: [table.jobId, table.clientId], foreignColumns: [talentJobs.id, talentJobs.clientId], name: "talent_invitations_job_fkey" }).onDelete("cascade"),
+	uniqueIndex("talent_invitations_once_idx").using("btree", table.jobId, table.freelancerId),
+	index("talent_invitations_freelancer_idx").using("btree", table.freelancerId, table.createdAt.desc()),
+	check("talent_invitations_not_yourself_check", sql`client_id <> freelancer_id`),
+]);
+
+/**
+ * What the automatic check refused, the reviews people asked for and the
+ * sending pauses (0229). Server-only. `user_id` -> auth.users ON DELETE CASCADE.
+ */
+export const talentBlockedTexts = pgTable("talent_blocked_texts", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	jobId: uuid("job_id").references(() => talentJobs.id, { onDelete: "cascade" }),
+	proposalId: uuid("proposal_id").references(() => talentProposals.id, { onDelete: "cascade" }),
+	field: text().notNull(),
+	kind: text().notNull(),
+	match: text().notNull(),
+	reviewRequestedAt: timestamp("review_requested_at", { withTimezone: true, mode: 'string' }),
+	/** replaced: the person sent another text instead. */
+	decision: text(),
+	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }),
+	/** Set on the refusal that reached the daily limit. */
+	pausesUntil: timestamp("pauses_until", { withTimezone: true, mode: 'string' }),
+	liftedAt: timestamp("lifted_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("talent_blocked_texts_user_idx").using("btree", table.userId, table.createdAt.desc()),
+	index("talent_blocked_texts_job_idx").using("btree", table.jobId).where(sql`job_id IS NOT NULL`),
+	index("talent_blocked_texts_proposal_idx").using("btree", table.proposalId).where(sql`proposal_id IS NOT NULL`),
+	index("talent_blocked_texts_waiting_idx").using("btree", table.reviewRequestedAt).where(sql`review_requested_at IS NOT NULL AND decision IS NULL`),
+	index("talent_blocked_texts_pauses_idx").using("btree", table.pausesUntil).where(sql`pauses_until IS NOT NULL`),
+	check("talent_blocked_texts_field_check", sql`char_length(field) <= 40`),
+	check("talent_blocked_texts_kind_check", sql`kind IN ('phone', 'email', 'link', 'handle', 'word')`),
+	check("talent_blocked_texts_match_check", sql`char_length(match) <= 200`),
+	check("talent_blocked_texts_decision_check", sql`decision IN ('allowed', 'refused', 'replaced')`),
+	check("talent_blocked_texts_target_check", sql`num_nonnulls(job_id, proposal_id) <= 1`),
 ]);
 
 /** A freelancer's past work (0223). Live at once; Admin can hide one. */

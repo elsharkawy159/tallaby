@@ -173,6 +173,11 @@ export const ADMIN_AUDIT_ACTIONS = [
   "create_talent_category",
   "update_talent_category",
   "update_talent_settings",
+  // Jobs, proposals and refused texts of Tallaby Talent (0229, F-189d)
+  "allow_talent_text",
+  "refuse_talent_text",
+  "lift_talent_pause",
+  "remove_talent_job",
 ] as const;
 
 export type AdminAuditAction = (typeof ADMIN_AUDIT_ACTIONS)[number];

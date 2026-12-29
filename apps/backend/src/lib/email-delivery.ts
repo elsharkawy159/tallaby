@@ -59,6 +59,12 @@ export const EMAIL_TYPES = {
   storeStaffAdded: "store_staff_added",
   /** reference_id = a uuid derived from (service, decision, last_decision_at): one email per decision (F-182, 0223). */
   freelancerServiceReviewed: "freelancer_service_reviewed",
+  /** Jobs and proposals on talent.tallaby.com (F-189d, 0229). reference_id = the proposal, invitation, refused text or job: one email each. */
+  talentProposalReceived: "talent_proposal_received",
+  talentProposalDecided: "talent_proposal_decided",
+  talentJobInvitation: "talent_job_invitation",
+  talentTextReviewed: "talent_text_reviewed",
+  talentJobRemoved: "talent_job_removed",
 } as const;
 
 export type EmailType = (typeof EMAIL_TYPES)[keyof typeof EMAIL_TYPES];

@@ -108,21 +108,40 @@ export function CategoryEditor({ category, parents, nextPosition }: { category: 
   );
 }
 
-export function SettingsForm({ maxServices, blockedWords }: { maxServices: number; /** One per line. */ blockedWords: string }) {
+/** Bounds are the 0227 and 0229 CHECK constraints. */
+const LIMITS = [
+  { name: "maxServices", label: "Services per freelancer", min: 1, max: 20, note: "A lower number removes nothing. Freelancers above it just can't add more." },
+  { name: "maxProposalsPerDay", label: "Proposals per freelancer in 24 hours", min: 1, max: 100, note: "Withdrawn ones count too." },
+  { name: "maxOpenJobs", label: "Open jobs per client", min: 1, max: 50, note: "A lower number closes nothing." },
+  { name: "maxBlockedPerDay", label: "Refused texts in 24 hours before a pause", min: 2, max: 50, note: "Reaching it stops the person posting and sending for 24 hours. You can end the pause in Refused texts." },
+] as const;
+
+export function SettingsForm({ limits, blockedWords }: { limits: Record<(typeof LIMITS)[number]["name"], number>; /** One per line. */ blockedWords: string }) {
   const id = useId();
   const { pending, save } = useSave();
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    save(() => saveSettingsAction({ maxServices: Number(data.get("maxServices")), blockedWords: String(data.get("blockedWords") ?? "") }));
+    const limit = (name: keyof typeof limits) => Number(data.get(name));
+    save(() =>
+      saveSettingsAction({
+        maxServices: limit("maxServices"),
+        maxProposalsPerDay: limit("maxProposalsPerDay"),
+        maxOpenJobs: limit("maxOpenJobs"),
+        maxBlockedPerDay: limit("maxBlockedPerDay"),
+        blockedWords: String(data.get("blockedWords") ?? ""),
+      }),
+    );
   };
   return (
     <form onSubmit={submit} className="max-w-xl space-y-5">
-      <div className="space-y-1.5">
-        <Label htmlFor={`${id}max`}>Services per freelancer</Label>
-        <Input id={`${id}max`} name="maxServices" type="number" required min={1} max={20} defaultValue={maxServices} className="w-28" />
-        <p className="text-xs text-muted-foreground">A lower number removes nothing. Freelancers above it just can&apos;t add more.</p>
-      </div>
+      {LIMITS.map(({ name, label, min, max, note }) => (
+        <div key={name} className="space-y-1.5">
+          <Label htmlFor={`${id}${name}`}>{label}</Label>
+          <Input id={`${id}${name}`} name={name} type="number" required min={min} max={max} defaultValue={limits[name]} className="w-28" />
+          <p className="text-xs text-muted-foreground">{note}</p>
+        </div>
+      ))}
       <div className="space-y-1.5">
         <Label htmlFor={`${id}words`}>More blocked words</Label>
         <Textarea id={`${id}words`} name="blockedWords" dir="auto" rows={8} defaultValue={blockedWords} />

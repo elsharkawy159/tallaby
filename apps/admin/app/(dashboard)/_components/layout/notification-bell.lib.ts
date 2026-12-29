@@ -133,6 +133,18 @@ export function describeAdminNotification(n: Pick<NotificationItem, 'type' | 'da
         body: [name, seller && `by ${seller}`].filter(Boolean).join(' ') || 'A seller reported a freelancer.',
       }
     }
+    case 'talent_review_requested': {
+      const about = notificationText(n.data, 'about') === 'proposal' ? 'proposal' : 'job'
+      return {
+        title: `Refused ${about} to look at`,
+        body: `${notificationText(n.data, 'name') || 'Someone'} says the automatic check was wrong.`,
+      }
+    }
+    case 'talent_sending_paused':
+      return {
+        title: 'Posting and sending paused',
+        body: `${notificationText(n.data, 'name') || 'Someone'} had too many refused texts today.`,
+      }
     case 'domain_order_stuck': {
       const domain = notificationText(n.data, 'domain')
       return {

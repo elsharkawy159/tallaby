@@ -129,6 +129,10 @@ export const AUDIT_ACTION_LABELS: Record<AdminAuditAction, string> = {
   create_talent_category: "Freelancer category added",
   update_talent_category: "Freelancer category changed",
   update_talent_settings: "Freelancer settings changed",
+  allow_talent_text: "Refused text allowed",
+  refuse_talent_text: "Refused text not allowed",
+  lift_talent_pause: "Sending pause ended",
+  remove_talent_job: "Job removed",
 };
 
 export function auditActionLabel(action: string): string {

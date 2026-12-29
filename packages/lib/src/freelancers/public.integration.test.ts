@@ -35,6 +35,9 @@ const profile = (change: object = {}) => ({
 const usernameOf = async (id: string) => (await getOwnFreelancer(id))!.username;
 const TEST_KEYS = ["qa_main", "qa_sub", "qa_other"];
 
+/** The limits 0229 added, at their defaults. */
+const LIMITS = { maxProposalsPerDay: 10, maxOpenJobs: 5, maxBlockedPerDay: 5 };
+
 describe.skipIf(!process.env.TEST_DATABASE_URL)("public pages of Tallaby Talent (database)", { timeout: 60_000 }, () => {
   afterEach(async () => {
     await db.update(settingsTable).set({ maxServices: 3, blockedWords: [] });
@@ -97,7 +100,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("public pages of Tallaby Talent 
 
     it("uses Admin's words", async () => {
       const admin = await newAdmin();
-      expect(await saveTalentSettings(admin, { maxServices: 3, blockedWords: "guaranteed profit\n\n guaranteed  profit \nمقلد" })).toEqual({ success: true, changed: true });
+      expect(await saveTalentSettings(admin, { ...LIMITS, maxServices: 3, blockedWords: "guaranteed profit\n\n guaranteed  profit \nمقلد" })).toEqual({ success: true, changed: true });
       expect((await talentSettings()).blockedWords).toEqual(["guaranteed profit", "مقلد"]);
       const me = await newFreelancer();
       expect(await saveOwnService(me, randomUUID(), serviceInput(me, { title: "Guaranteed Profit in a week" }))).toMatchObject({ problem: { kind: "word", match: "Guaranteed Profit" } });
@@ -207,7 +210,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("public pages of Tallaby Talent 
 
     it("the limit follows the setting, also under two saves at once", async () => {
       const admin = await newAdmin();
-      expect(await saveTalentSettings(admin, { maxServices: 1, blockedWords: "" })).toEqual({ success: true, changed: true });
+      expect(await saveTalentSettings(admin, { ...LIMITS, maxServices: 1, blockedWords: "" })).toEqual({ success: true, changed: true });
       const me = await newFreelancer();
       const answers = await Promise.all([1, 2].map(() => saveOwnService(me, randomUUID(), serviceInput(me))));
       expect(answers.map((answer) => (answer.success ? "saved" : answer.error)).sort()).toEqual(["limit_reached", "saved"]);
@@ -216,7 +219,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("public pages of Tallaby Talent 
     it("only an admin", async () => {
       const me = await newFreelancer();
       expect(await saveTalentCategory(me, null, main)).toEqual({ success: false, error: "not_admin" });
-      expect(await saveTalentSettings(me, { maxServices: 9, blockedWords: "" })).toEqual({ success: false, error: "not_admin" });
+      expect(await saveTalentSettings(me, { ...LIMITS, maxServices: 9, blockedWords: "" })).toEqual({ success: false, error: "not_admin" });
     });
 
     it("an edit of the questions waits for Admin like the description", async () => {
