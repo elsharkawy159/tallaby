@@ -219,6 +219,17 @@ Built 2026-12-29. A pickup customer gets the order-received and cancelled WhatsA
 - **Expenses:** add with amount, date, category and note; monthly totals. Profit = sales − product cost − expenses.
 - Reports cover the selected store only. Some owners will see different numbers than today, because other stores are no longer mixed in.
 
+#### Phase 7 build brief
+
+- **One frame:** `reports/report-page.tsx` checks the store and the person, reads the period and draws the header. Each report is one server file beside it; only the chart and the expense form need JavaScript.
+- **Numbers:** sales are product lines of the store's orders, without cancelled and returned ones, in piastres. Every figure is compared with the same number of days before. Conversion = website orders ÷ visits, so manual orders don't raise it.
+- **Net profit** = sales − sales of products with no cost − product costs − expenses. Home uses the same sum. Shipping and Tallaby fees count only if the seller adds them as expenses.
+- **Channels** come from the first visit saved on the order. A paid ad counts as Ads only when its link says so (`utm_medium=paid`).
+- **Expenses:** table `store_expenses` (`0235`), never the wallet. Owner only, and open while orders are locked.
+- **Access:** `reports.view` for the first four; expenses and profit are refused on the server for team members.
+- **Cache:** sales sums for 5 minutes per seller and store; expenses never.
+- **Out of scope:** receipts, repeating expenses, and reports over several stores.
+
 ### Phase 8 · Email campaigns (F-198)
 *Migration: email design, and up to 10 products.*
 

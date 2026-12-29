@@ -1,37 +1,55 @@
 import { createCachedQuery, storeTags } from "@workspace/cache";
 import { db, products } from "@workspace/db";
-import { sql } from "drizzle-orm";
-import { UNPAID_ONLINE, loadBestSellers, productTitleSql, soldCte, toSoldProduct, type SoldProduct } from "@workspace/lib/analytics/store-sales/server";
+import { sql, type SQL } from "drizzle-orm";
+import { UNPAID_ONLINE, productTitleSql, soldCte, toSoldProduct, type SoldProduct } from "@workspace/lib/analytics/store-sales/server";
 import { productInStore } from "@workspace/lib/stores/scope/server";
-import { SOUQ_UTM_SOURCE } from "@workspace/lib/souq";
+import { addDays, isValidDay } from "@/lib/analytics/cairo-days.lib";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { productImageUrl } from "../_components/home.queries";
-import {
-  REPORT_PRODUCTS_MAX,
-  REPORT_TTL_SECONDS,
-  toInt,
-  type GovernorateRawRow,
-  type PaymentMethodRawRow,
-  type ReportProduct,
-} from "./reports.lib";
+import type { ChannelRawRow } from "./report-channels.lib";
+import { REPORT_PRODUCTS_PAGE, type ProductSort, type ProductView } from "./report-products.lib";
+import { NO_SALES, type DailySales, type SalesDay, type SalesNumbers } from "./report-series.lib";
+import { REPORT_TTL_SECONDS, toInt, type GovernorateRawRow, type PaymentMethodRawRow } from "./reports.lib";
 
 /**
- * Report queries for one store (ROADMAP.md F-15a). Server-only, never called
+ * Report queries for one store (ROADMAP.md F-15a, F-197). Server-only, never called
  * from the client. Callers pass the session's sellerId and a storeId that
  * requireStore() already checked; every query joins `stores` on that seller
- * again (CLAUDE.md rule 5), so a foreign store id just returns nothing.
+ * again (CLAUDE.md rule 5), so a foreign store id just returns nothing. Only this
+ * store's orders count, for its owner and its staff alike.
  *
  * An online order counts once it is paid (UNPAID_ONLINE), as on the home page.
  *
- * The result holds counts and sums only (no order, customer or address rows)
- * and is cached for REPORT_TTL_SECONDS per seller + store + period start +
- * locale under storeTags.reports. Money is integer piastres.
+ * The results hold counts and sums only (no order, customer or address rows)
+ * and are cached for REPORT_TTL_SECONDS per seller + store + period under
+ * storeTags.reports. Money is integer piastres, in the store's currency.
  */
+
+/** Cairo days, both included. */
+export type ReportPeriod = { start: string; end: string; days: number };
 
 /** Line items that never turned into revenue (same as the home page). */
 const NON_REVENUE = sql`('cancelled', 'refunded', 'returned')`;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** `column` falls on a Cairo day from `start` to `end`, both included. */
+const onDays = (column: SQL, start: string, end: string) => sql`${column} >= ((${start}::date)::timestamp AT TIME ZONE 'Africa/Cairo')
+       AND ${column} < ((${end}::date + 1)::timestamp AT TIME ZONE 'Africa/Cairo')`;
+
+/** This store's order lines (`oi`, `o`) that are a sale, in its currency. */
+const saleLines = (sellerId: string, storeId: string, currency: string, start: string, end: string) => sql`
+      FROM order_items oi
+      JOIN orders o ON o.id = oi.order_id
+      JOIN stores st ON st.id = o.store_id AND st.seller_id = ${sellerId}
+     WHERE o.store_id = ${storeId}::uuid
+       AND oi.seller_id = ${sellerId}
+       AND ${onDays(sql`oi.created_at`, start, end)}
+       AND oi.status NOT IN ${NON_REVENUE}
+       AND coalesce(oi.is_refunded, false) = false
+       AND coalesce(o.currency, 'EGP') = ${currency}
+       AND NOT o.is_test
+       AND NOT ${UNPAID_ONLINE}`;
 
 const rowsOf = (result: unknown): Record<string, unknown>[] =>
   (Array.isArray(result) ? result : ((result as { rows?: unknown[] }).rows ?? [...(result as Iterable<unknown>)])) as Record<
@@ -42,15 +60,10 @@ const rowsOf = (result: unknown): Record<string, unknown>[] =>
 export type StoreReportData = {
   /** Store orders placed in the period, grouped by the raw address governorate. */
   governorates: GovernorateRawRow[];
-  /** The seller's sales in the period by where the order came from. */
-  sources: { source: string; orders: number; revenuePiastres: number }[];
   /** This store's sales in the period by the raw `orders.payment_method` (folded by paymentMethodRows()). */
   paymentMethods: PaymentMethodRawRow[];
   /** Store checkouts that got an address but no order (store_checkout_leads, F-03). */
   abandonedCheckouts: number;
-  best: ReportProduct[];
-  /** Lowest sellers of the store's catalog (zero sales first); may include best sellers, see worstProducts(). */
-  worstCandidates: ReportProduct[];
 };
 
 /** Same outcome rules as the customers page (`orderOutcome`, @workspace/lib/customers). */
@@ -62,7 +75,7 @@ const OUTCOME = sql`CASE
   WHEN o.status IN ('cancelled', 'refunded', 'refund_requested') THEN 'cancelled'
   ELSE 'open' END`;
 
-async function governorates(sellerId: string, storeId: string, start: string): Promise<GovernorateRawRow[]> {
+async function governorates(sellerId: string, storeId: string, start: string, end: string): Promise<GovernorateRawRow[]> {
   const result = await db.execute(sql`
     SELECT a.state AS governorate,
            count(*)::int AS orders,
@@ -76,7 +89,7 @@ async function governorates(sellerId: string, storeId: string, start: string): P
          WHERE o.store_id = ${storeId}::uuid
            AND NOT o.is_test
            AND NOT ${UNPAID_ONLINE}
-           AND o.created_at >= ${start}::timestamptz
+           AND ${onDays(sql`o.created_at`, start, end)}
       ) x
       LEFT JOIN user_addresses a ON a.id = x.shipping_address_id
      GROUP BY a.state
@@ -90,59 +103,12 @@ async function governorates(sellerId: string, storeId: string, start: string): P
   }));
 }
 
-async function sources(sellerId: string, storeId: string, start: string, currency: string, storeOnly: boolean) {
-  // order_items.seller_id scopes every row to this seller, whatever the store.
-  // Only this store's currency: another store's sales in another currency can't share a chart.
-  // `storeOnly` (staff, F-09d): only this store's orders, never the owner's other stores or marketplace sales.
-  const result = await db.execute(sql`
-    SELECT CASE
-             WHEN o.order_source IN ('external', 'manual') THEN 'manual'
-             WHEN o.store_id = ${storeId}::uuid AND lower(btrim(o.metadata->'utm'->>'source')) = ${SOUQ_UTM_SOURCE} THEN 'souq'
-             WHEN o.store_id = ${storeId}::uuid THEN 'store'
-             WHEN o.store_id IS NOT NULL THEN 'otherStores'
-             ELSE 'marketplace'
-           END AS source,
-           -- F-170: where the seller took a manual order; sourceRows() drops an unknown value.
-           CASE WHEN o.order_source IN ('external', 'manual') THEN o.metadata->'manualOrder'->>'cameFrom' END AS came_from,
-           count(DISTINCT oi.order_id)::int AS orders,
-           coalesce(sum((oi.total * 100)::bigint), 0)::text AS revenue_piastres
-      FROM order_items oi
-      JOIN orders o ON o.id = oi.order_id
-     WHERE oi.seller_id = ${sellerId}
-       AND oi.created_at >= ${start}::timestamptz
-       AND oi.status NOT IN ${NON_REVENUE}
-       AND coalesce(oi.is_refunded, false) = false
-       AND coalesce(o.currency, 'EGP') = ${currency}
-       AND NOT o.is_test
-       AND NOT ${UNPAID_ONLINE}
-       ${storeOnly ? sql`AND o.store_id = ${storeId}::uuid` : sql``}
-     GROUP BY 1, 2
-  `);
-  return rowsOf(result).map((r) => ({
-    source: String(r.source),
-    cameFrom: r.came_from == null ? null : String(r.came_from),
-    orders: toInt(r.orders),
-    revenuePiastres: toInt(r.revenue_piastres),
-  }));
-}
-
-async function paymentMethods(sellerId: string, storeId: string, start: string, currency: string): Promise<PaymentMethodRawRow[]> {
-  // The same sales as sources(), but only this store's orders (its row joined on the seller, CLAUDE.md rule 5).
+async function paymentMethods(sellerId: string, storeId: string, start: string, end: string, currency: string): Promise<PaymentMethodRawRow[]> {
   const result = await db.execute(sql`
     SELECT o.payment_method AS method,
            count(DISTINCT oi.order_id)::int AS orders,
            coalesce(sum((oi.total * 100)::bigint), 0)::text AS revenue_piastres
-      FROM order_items oi
-      JOIN orders o ON o.id = oi.order_id
-      JOIN stores st ON st.id = o.store_id AND st.seller_id = ${sellerId}
-     WHERE o.store_id = ${storeId}::uuid
-       AND oi.seller_id = ${sellerId}
-       AND oi.created_at >= ${start}::timestamptz
-       AND oi.status NOT IN ${NON_REVENUE}
-       AND coalesce(oi.is_refunded, false) = false
-       AND coalesce(o.currency, 'EGP') = ${currency}
-       AND NOT o.is_test
-       AND NOT ${UNPAID_ONLINE}
+    ${saleLines(sellerId, storeId, currency, start, end)}
      GROUP BY o.payment_method
   `);
   return rowsOf(result).map((r) => ({
@@ -152,7 +118,7 @@ async function paymentMethods(sellerId: string, storeId: string, start: string, 
   }));
 }
 
-async function abandonedCheckouts(sellerId: string, storeId: string, start: string): Promise<number> {
+async function abandonedCheckouts(sellerId: string, storeId: string, start: string, end: string): Promise<number> {
   const result = await db.execute(sql`
     SELECT count(*)::int AS n
       FROM store_checkout_leads l
@@ -160,86 +126,236 @@ async function abandonedCheckouts(sellerId: string, storeId: string, start: stri
      WHERE l.store_id = ${storeId}::uuid
        AND l.seller_id = ${sellerId}
        AND l.order_id IS NULL
-       AND l.created_at >= ${start}::timestamptz
+       AND ${onDays(sql`l.created_at`, start, end)}
   `);
   return toInt(rowsOf(result)[0]?.n);
 }
 
-const toProduct = (product: SoldProduct): ReportProduct => ({ ...product, image: productImageUrl(product.image) });
-
-async function worstCandidates(sellerId: string, storeId: string, start: string, locale: string, currency: string, catalogSplit: boolean): Promise<ReportProduct[]> {
-  // Active, not trashed products this store shows, fewest sales first. "Shows" is the shared
-  // `productInStore` rule, scope `shown` (F-87c): before the split catalog 'all' or its selection,
-  // after it the store's own products. On the bare products table, as the query aliases it `p`.
-  const shown = productInStore(storeId, { catalogSplit, scope: "shown" });
-  const result = await db.execute(sql`
-    WITH ${soldCte({ sellerId, storeId, start: sql`${start}::timestamptz`, currency })}
-    SELECT p.id, ${productTitleSql(locale)} AS title, p.images->>0 AS image,
-           coalesce(s.units, 0) AS units, coalesce(s.orders, 0) AS orders, coalesce(s.piastres, 0)::text AS piastres
-      FROM products p
-      JOIN stores st ON st.id = ${storeId}::uuid AND st.seller_id = ${sellerId}
-      LEFT JOIN sold s ON s.product_id = p.id
-     WHERE p.seller_id = ${sellerId}
-       AND p.status = 'active'
-       AND p.deleted_at IS NULL
-       AND EXISTS (SELECT 1 FROM ${products} WHERE ${products.id} = p.id AND ${shown})
-     ORDER BY coalesce(s.units, 0) ASC, coalesce(s.piastres, 0) ASC, p.created_at ASC
-     LIMIT ${REPORT_PRODUCTS_MAX * 2}
-  `);
-  return rowsOf(result).map((row) => toProduct(toSoldProduct(row)));
-}
-
-async function loadStoreReport(
-  sellerId: string,
-  storeId: string,
-  start: string,
-  locale: string,
-  currency: string,
-  catalogSplit: boolean,
-  storeOnly: boolean,
-): Promise<StoreReportData> {
-  const [govs, srcs, methods, abandoned, best, worst] = await Promise.all([
-    governorates(sellerId, storeId, start),
-    sources(sellerId, storeId, start, currency, storeOnly),
-    paymentMethods(sellerId, storeId, start, currency),
-    abandonedCheckouts(sellerId, storeId, start),
-    loadBestSellers({ sellerId, storeId, start: sql`${start}::timestamptz`, currency }, locale, REPORT_PRODUCTS_MAX).then((rows) => rows.map(toProduct)),
-    worstCandidates(sellerId, storeId, start, locale, currency, catalogSplit),
-  ]);
-  return { governorates: govs, sources: srcs, paymentMethods: methods, abandonedCheckouts: abandoned, best, worstCandidates: worst };
-}
+/** False for ids or days that can't be right, before any query. */
+const validScope = (sellerId: string, storeId: string, { start, end }: Pick<ReportPeriod, "start" | "end">) =>
+  UUID_RE.test(sellerId) && UUID_RE.test(storeId) && isValidDay(start) && isValidDay(end);
 
 const getCachedStoreReport = createCachedQuery({
-  // v4: sources gained cameFrom (F-170). v3: the cached shape gained paymentMethods.
-  name: "dashboard:store-report:v4",
+  // v5: a period with an end; sources and products moved to queries of their own.
+  name: "dashboard:store-report:v5",
   ttl: REPORT_TTL_SECONDS,
-  // The switch is part of the key: flipping it never serves a report built on the other rule.
-  // `storeOnly` is part of the key too: a staff report never shares an entry with the owner's.
-  tags: (sellerId: string, storeId: string, _start: string, _locale: string, _currency: string, _catalogSplit: boolean, _storeOnly: boolean) => [
-    storeTags.reports(sellerId, storeId),
-  ],
-  query: loadStoreReport,
+  tags: (sellerId: string, storeId: string, _start: string, _end: string, _currency: string) => [storeTags.reports(sellerId, storeId)],
+  query: async (sellerId: string, storeId: string, start: string, end: string, currency: string): Promise<StoreReportData> => {
+    const [govs, methods, abandoned] = await Promise.all([
+      governorates(sellerId, storeId, start, end),
+      paymentMethods(sellerId, storeId, start, end, currency),
+      abandonedCheckouts(sellerId, storeId, start, end),
+    ]);
+    return { governorates: govs, paymentMethods: methods, abandonedCheckouts: abandoned };
+  },
 });
 
+/** Overview's breakdown: how orders ended, how they were paid and the checkouts left behind. */
+export async function getStoreReport(sellerId: string, storeId: string, period: ReportPeriod, currency: string): Promise<StoreReportData | null> {
+  return validScope(sellerId, storeId, period) ? getCachedStoreReport(sellerId, storeId, period.start, period.end, currency) : null;
+}
+
+const toSales = (r: Record<string, unknown> | undefined): SalesNumbers =>
+  r ? { revenuePiastres: toInt(r.revenue_piastres), orders: toInt(r.orders), webOrders: toInt(r.web_orders), units: toInt(r.units) } : NO_SALES;
+
+const getCachedDailySales = createCachedQuery({
+  name: "dashboard:report-daily-sales:v1",
+  ttl: REPORT_TTL_SECONDS,
+  tags: (sellerId: string, storeId: string, _previousStart: string, _start: string, _end: string, _currency: string) => [storeTags.reports(sellerId, storeId)],
+  query: async (sellerId: string, storeId: string, previousStart: string, start: string, end: string, currency: string): Promise<DailySales> => {
+    // One read for both periods; the rows with no day are each period's totals.
+    const result = await db.execute(sql`
+      WITH lines AS (
+        SELECT (oi.created_at AT TIME ZONE 'Africa/Cairo')::date AS day,
+               ((oi.created_at AT TIME ZONE 'Africa/Cairo')::date >= ${start}::date) AS is_current,
+               oi.order_id, oi.quantity, (oi.total * 100)::bigint AS piastres,
+               (o.order_source IN ('external', 'manual')) IS TRUE AS manual
+        ${saleLines(sellerId, storeId, currency, previousStart, end)}
+      )
+      SELECT l.is_current, l.day::text AS day,
+             count(DISTINCT l.order_id)::int AS orders,
+             (count(DISTINCT l.order_id) FILTER (WHERE NOT l.manual))::int AS web_orders,
+             coalesce(sum(l.quantity), 0)::int AS units,
+             coalesce(sum(l.piastres), 0)::text AS revenue_piastres
+        FROM lines l
+       GROUP BY GROUPING SETS ((l.is_current, l.day), (l.is_current))
+       ORDER BY l.day NULLS LAST
+    `);
+    const rows = rowsOf(result);
+    const read = (current: boolean) => {
+      const mine = rows.filter((r) => r.is_current === current);
+      const days = mine.filter((r) => r.day != null).map((r): SalesDay => ({ day: String(r.day), ...toSales(r) }));
+      return { days, totals: toSales(mine.find((r) => r.day == null)) };
+    };
+    const now = read(true);
+    const before = read(false);
+    return { days: now.days, previousDays: before.days, totals: now.totals, previousTotals: before.totals };
+  },
+});
+
+/** Sales, orders and pieces per Cairo day, for the period and the one of the same length right before it. */
+export async function getDailySales(sellerId: string, storeId: string, period: ReportPeriod, currency: string): Promise<DailySales | null> {
+  if (!validScope(sellerId, storeId, period)) return null;
+  return getCachedDailySales(sellerId, storeId, addDays(period.start, -period.days), period.start, period.end, currency);
+}
+
+const getCachedChannels = createCachedQuery({
+  name: "dashboard:report-channels:v1",
+  ttl: REPORT_TTL_SECONDS,
+  tags: (sellerId: string, storeId: string, _start: string, _end: string, _currency: string) => [storeTags.reports(sellerId, storeId)],
+  query: async (sellerId: string, storeId: string, start: string, end: string, currency: string): Promise<ChannelRawRow[]> => {
+    const result = await db.execute(sql`
+      SELECT (o.order_source IN ('external', 'manual')) IS TRUE AS manual,
+             o.metadata->'manualOrder'->>'cameFrom' AS came_from,
+             o.metadata->'utm'->>'source' AS source,
+             o.metadata->'utm'->>'medium' AS medium,
+             o.metadata->'utm'->>'referrerHost' AS referrer_host,
+             o.metadata->'utm'->>'clickIds' AS click_ids,
+             count(DISTINCT oi.order_id)::int AS orders,
+             coalesce(sum((oi.total * 100)::bigint), 0)::text AS revenue_piastres
+      ${saleLines(sellerId, storeId, currency, start, end)}
+       GROUP BY 1, 2, 3, 4, 5, 6
+    `);
+    const text = (value: unknown) => (value == null ? null : String(value));
+    return rowsOf(result).map((r) => ({
+      manual: r.manual === true,
+      cameFrom: text(r.came_from),
+      source: text(r.source),
+      medium: text(r.medium),
+      referrerHost: text(r.referrer_host),
+      // The JSON list as text ('["gclid"]'); the ids are plain words.
+      clickIds: text(r.click_ids)?.match(/[a-z]+/g) ?? [],
+      orders: toInt(r.orders),
+      revenuePiastres: toInt(r.revenue_piastres),
+    }));
+  },
+});
+
+/** The period's sales by where the shopper first came from, still raw: channelRows() names them. */
+export async function getSalesByChannel(sellerId: string, storeId: string, period: ReportPeriod, currency: string): Promise<ChannelRawRow[] | null> {
+  return validScope(sellerId, storeId, period) ? getCachedChannels(sellerId, storeId, period.start, period.end, currency) : null;
+}
+
+export type ReportProduct = SoldProduct & {
+  /** In the Trash: its sales still count, its page doesn't open. */
+  deleted: boolean;
+};
+export type ProductsReport = {
+  rows: ReportProduct[];
+  /** Products in the list, over every page. */
+  total: number;
+};
+export type ProductCounts = {
+  sold: number;
+  /** Products the store shows that sold nothing. */
+  unsold: number;
+};
+
+const SORT_COLUMN: Record<ProductSort, SQL> = {
+  sales: sql`coalesce(s.piastres, 0)`,
+  units: sql`coalesce(s.units, 0)`,
+  orders: sql`coalesce(s.orders, 0)`,
+};
+
+const soldIn = (sellerId: string, storeId: string, start: string, end: string, currency: string) =>
+  soldCte({
+    sellerId,
+    storeId,
+    start: sql`((${start}::date)::timestamp AT TIME ZONE 'Africa/Cairo')`,
+    end: sql`((${end}::date + 1)::timestamp AT TIME ZONE 'Africa/Cairo')`,
+    currency,
+  });
+
 /**
- * One store's report from `start` (Cairo midnight, reportPeriod()) to now.
- * `storeId` must already be checked with requireStore() for this seller (or
- * requireOrdersStoreAccess for a staff member, with `storeOnly`).
+ * Active, not trashed products this store shows: the shared `productInStore` rule, scope `shown`
+ * (F-87c), on the bare products table, as the queries alias it `p`.
  */
-export async function getStoreReport(
+const shownInStore = (sellerId: string, storeId: string, catalogSplit: boolean) => sql`p.seller_id = ${sellerId}
+         AND p.status = 'active'
+         AND p.deleted_at IS NULL
+         AND EXISTS (SELECT 1 FROM ${products} WHERE ${products.id} = p.id AND ${productInStore(storeId, { catalogSplit, scope: "shown" })})`;
+
+const getCachedProducts = createCachedQuery({
+  name: "dashboard:report-products:v1",
+  ttl: REPORT_TTL_SECONDS,
+  tags: (sellerId: string, storeId: string, _start: string, _end: string, _currency: string, _locale: string, _view: ProductView, _sort: ProductSort, _page: number, _catalogSplit: boolean) => [storeTags.reports(sellerId, storeId)],
+  query: async (
+    sellerId: string,
+    storeId: string,
+    start: string,
+    end: string,
+    currency: string,
+    locale: string,
+    view: ProductView,
+    sort: ProductSort,
+    page: number,
+    /** Part of the key: flipping the switch never serves a list built on the other rule. */
+    catalogSplit: boolean,
+  ): Promise<ProductsReport> => {
+    // Best: everything sold, trashed products too. Weakest: what the store shows now, no sales first.
+    const rows =
+      view === "best"
+        ? sql`FROM sold s JOIN products p ON p.id = s.product_id AND p.seller_id = ${sellerId}
+              JOIN stores st ON st.id = ${storeId}::uuid AND st.seller_id = ${sellerId}`
+        : sql`FROM products p LEFT JOIN sold s ON s.product_id = p.id
+              JOIN stores st ON st.id = ${storeId}::uuid AND st.seller_id = ${sellerId}
+             WHERE ${shownInStore(sellerId, storeId, catalogSplit)}`;
+    const direction = view === "best" ? sql`DESC` : sql`ASC`;
+    const result = await db.execute(sql`
+      WITH ${soldIn(sellerId, storeId, start, end, currency)}
+      SELECT p.id, ${productTitleSql(locale)} AS title, p.images->>0 AS image, (p.deleted_at IS NOT NULL) AS deleted,
+             coalesce(s.units, 0) AS units, coalesce(s.orders, 0) AS orders, coalesce(s.piastres, 0)::text AS piastres,
+             count(*) OVER ()::int AS total
+        ${rows}
+       ORDER BY ${SORT_COLUMN[sort]} ${direction}, coalesce(s.piastres, 0) ${direction}, p.created_at ASC, p.id
+       LIMIT ${REPORT_PRODUCTS_PAGE} OFFSET ${(page - 1) * REPORT_PRODUCTS_PAGE}
+    `);
+    const list = rowsOf(result);
+    return {
+      rows: list.map((r) => {
+        const product = toSoldProduct(r);
+        return { ...product, image: productImageUrl(product.image), deleted: r.deleted === true };
+      }),
+      total: toInt(list[0]?.total),
+    };
+  },
+});
+
+export async function getProductsReport(
   sellerId: string,
   storeId: string,
-  start: string,
-  locale: string,
-  /** The store's currency: the report's money counts only orders in it. */
+  period: ReportPeriod,
   currency: string,
-  /**
-   * A staff member's report (F-09d): sales by source count only this store's
-   * orders, so no figure of the owner's other stores or marketplace leaks (T3).
-   */
-  options: { storeOnly?: boolean } = {},
-): Promise<StoreReportData | null> {
-  if (!UUID_RE.test(sellerId) || !UUID_RE.test(storeId) || Number.isNaN(Date.parse(start))) return null;
+  { locale, view, sort, page }: { locale: string; view: ProductView; sort: ProductSort; page: number },
+): Promise<ProductsReport | null> {
+  if (!validScope(sellerId, storeId, period)) return null;
   const catalogSplit = await isSwitchOn("stores_catalog_split");
-  return getCachedStoreReport(sellerId, storeId, start, locale.startsWith("ar") ? "ar" : "en", currency, catalogSplit, options.storeOnly === true);
+  const load = (n: number) =>
+    getCachedProducts(sellerId, storeId, period.start, period.end, currency, locale.startsWith("ar") ? "ar" : "en", view, sort, n, catalogSplit);
+  const report = await load(page);
+  // A page past the end (an old link, a shorter period) shows the first one.
+  return report.rows.length === 0 && page > 1 ? load(1) : report;
+}
+
+const getCachedProductCounts = createCachedQuery({
+  name: "dashboard:report-product-counts:v1",
+  ttl: REPORT_TTL_SECONDS,
+  tags: (sellerId: string, storeId: string, _start: string, _end: string, _currency: string, _catalogSplit: boolean) => [storeTags.reports(sellerId, storeId)],
+  query: async (sellerId: string, storeId: string, start: string, end: string, currency: string, catalogSplit: boolean): Promise<ProductCounts> => {
+    const result = await db.execute(sql`
+      WITH ${soldIn(sellerId, storeId, start, end, currency)}
+      SELECT (SELECT count(*)::int FROM sold) AS sold,
+             (SELECT count(*)::int FROM products p
+               JOIN stores st ON st.id = ${storeId}::uuid AND st.seller_id = ${sellerId}
+              WHERE ${shownInStore(sellerId, storeId, catalogSplit)}
+                AND NOT EXISTS (SELECT 1 FROM sold s WHERE s.product_id = p.id)) AS unsold
+    `);
+    const [row] = rowsOf(result);
+    return { sold: toInt(row?.sold), unsold: toInt(row?.unsold) };
+  },
+});
+
+export async function getProductCounts(sellerId: string, storeId: string, period: ReportPeriod, currency: string): Promise<ProductCounts | null> {
+  if (!validScope(sellerId, storeId, period)) return null;
+  return getCachedProductCounts(sellerId, storeId, period.start, period.end, currency, await isSwitchOn("stores_catalog_split"));
 }

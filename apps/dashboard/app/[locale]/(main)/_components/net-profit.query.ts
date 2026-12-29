@@ -5,7 +5,8 @@ import type { HomeChannel } from "./home.shared";
 
 /**
  * Home › net profit (0224, ROADMAP.md F-183b): what the seller's lines sold for, after their
- * discounts, minus what the products cost. Shipping, ads and Tallaby fees aren't taken off.
+ * discounts, minus what the products cost. The seller's own expenses come off after it
+ * (getNetProfit, 0235); shipping and Tallaby fees aren't taken off.
  * Server-only; the lines are the Sales card's (getSalesOverview), in one currency.
  */
 
@@ -15,11 +16,15 @@ export type NetProfit = {
   counted: number;
   /** Products sold with no cost: left out, never counted as free. */
   missingProducts: number;
+  /** What the products behind `profit` cost. */
+  costs: number;
+  /** What the products with no cost sold for: not in `profit`. */
+  uncostedSales: number;
 };
 
-export const EMPTY_NET_PROFIT: NetProfit = { profit: 0, counted: 0, missingProducts: 0 };
+export const EMPTY_NET_PROFIT: NetProfit = { profit: 0, counted: 0, missingProducts: 0, costs: 0, uncostedSales: 0 };
 
-type Row = { profit: number; counted: number; missing_products: number };
+type Row = { profit: number; counted: number; missing_products: number; costs: number; uncosted_sales: number };
 
 /** `start` and `end` are Cairo days, both included. `channel` was checked against the seller's stores (resolveHomeChannel). */
 export async function loadNetProfit(
@@ -48,7 +53,9 @@ export async function loadNetProfit(
     )
     SELECT coalesce(sum(l.total - l.quantity * c.cost), 0)::float8 AS profit,
            count(c.cost)::int AS counted,
-           (count(DISTINCT l.product_id) FILTER (WHERE c.cost IS NULL))::int AS missing_products
+           (count(DISTINCT l.product_id) FILTER (WHERE c.cost IS NULL))::int AS missing_products,
+           coalesce(sum(l.quantity * c.cost), 0)::float8 AS costs,
+           coalesce(sum(l.total) FILTER (WHERE c.cost IS NULL), 0)::float8 AS uncosted_sales
       FROM lines l
       -- The cost of the order's day; an order older than the first cost takes the first one. An emptied
       -- cost counts only while it is the newest: once a cost is entered again, no order is left without one.
@@ -66,5 +73,11 @@ export async function loadNetProfit(
 
   const [row] = [...(result as unknown as Iterable<Row>)];
   if (!row) return EMPTY_NET_PROFIT;
-  return { profit: Number(row.profit), counted: Number(row.counted), missingProducts: Number(row.missing_products) };
+  return {
+    profit: Number(row.profit),
+    counted: Number(row.counted),
+    missingProducts: Number(row.missing_products),
+    costs: Number(row.costs),
+    uncostedSales: Number(row.uncosted_sales),
+  };
 }

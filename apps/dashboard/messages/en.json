@@ -517,6 +517,9 @@
     "domain": "Domain",
     "apps": "Apps",
     "storeAnalytics": "Statistics",
+    "reportProducts": "Products",
+    "reportChannels": "Sales channels",
+    "reportExpenses": "Expenses",
     "roadmap": "Suggest a feature",
     "finance": "Wallet",
     "fulfillmentShipping": "Store settings",
@@ -730,51 +733,183 @@
     "usage": "Usage"
   },
   "reports": {
-    "title": "Overview",
-    "subtitle": "How your store performs: from visit to delivery, sales by source, refusals by governorate, and best and worst products.",
-    "store": "Store",
-    "period": "Period",
-    "days": "Last {count} days",
-    "currency": "EGP",
-    "kpi": {
-      "revenue": "Store sales",
+    "pages": {
+      "overview": {
+        "title": "Overview",
+        "description": "How your store is doing, in one place."
+      },
+      "statistics": {
+        "title": "Statistics",
+        "description": "One number, day by day."
+      },
+      "products": {
+        "title": "Products report",
+        "description": "What sells in your store, and what doesn't."
+      },
+      "channels": {
+        "title": "Sales channels",
+        "description": "Where your orders come from."
+      },
+      "expenses": {
+        "title": "Expenses",
+        "description": "Add what you spend to see your real profit."
+      }
+    },
+    "metrics": {
+      "sales": "Sales",
       "orders": "Orders",
       "aov": "Average order value",
+      "units": "Items sold",
+      "visits": "Visits",
+      "conversion": "Conversion rate",
+      "views": "Views",
+      "visitors": "Visitors"
+    },
+    "metricHints": {
+      "sales": "The value of products sold, without cancelled and returned ones",
+      "orders": "Orders with products sold",
+      "aov": "Sales ÷ number of orders",
+      "units": "How many items were sold",
+      "visits": "Each time someone came to your website",
+      "conversion": "Website orders ÷ visits",
+      "views": "Pages opened on your website",
+      "visitors": "Different people who visited"
+    },
+    "vsPrevious": "vs the period before",
+    "trafficUnavailable": "Visits aren't available right now",
+    "orderCount": "{count, plural, one {# order} other {# orders}}",
+    "share": "{value} of sales",
+    "trend": {
+      "title": "Sales per day",
+      "more": "All numbers",
+      "current": "This period",
+      "previous": "Period before"
+    },
+    "profit": {
+      "title": "Net profit",
+      "description": "How it adds up in this period",
+      "net": "Net profit",
+      "hint": "After costs and expenses",
+      "noCosts": "Add your product costs to see it",
+      "sales": "Sales",
+      "uncosted": "Sales of products with no cost",
+      "costs": "Product costs",
+      "expenses": "Expenses",
+      "addExpense": "Expenses",
+      "missing": "{count, plural, one {# sold product has no cost, so its profit isn't counted.} other {# sold products have no cost, so their profit isn't counted.}} <link>Add costs</link>",
+      "note": "Shipping and Tallaby fees aren't included unless you add them as expenses.",
+      "expensesNote": "Expenses come off net profit here and on Home. They don't touch your wallet."
+    },
+    "outcomes": {
+      "title": "How orders ended",
+      "description": "Out of this period's orders",
       "deliveryRate": "Delivery rate",
       "refusalRate": "Refusal rate",
       "cancelRate": "Cancel rate"
     },
+    "statistics": {
+      "pick": "Pick a number",
+      "day": "Day",
+      "previousDay": "Compared with",
+      "previousValue": "Its value",
+      "daysTitle": "Day by day",
+      "download": "Download CSV",
+      "locked": "Sales numbers show after your first wallet top-up."
+    },
+    "products": {
+      "pick": "Product order",
+      "best": "Best sellers",
+      "weakest": "Weakest sellers",
+      "bestDescription": "Everything sold in this period",
+      "weakestDescription": "Products your store shows now, least sold first",
+      "bestEmpty": "No sales in this period",
+      "weakestEmpty": "Your store shows no products",
+      "emptyDescription": "Try a longer period or add products to the store.",
+      "sold": "Products sold",
+      "unsold": "Products not sold",
+      "sortBy": "Sort by",
+      "product": "Product",
+      "deleted": "In the Trash"
+    },
+    "channels": {
+      "title": "Sales by channel",
+      "description": "Where the customer first came from before ordering",
+      "emptyTitle": "No sales in this period",
+      "emptyDescription": "Share your store link on your accounts to get orders.",
+      "emptyAction": "Social links",
+      "note": "Facebook and Instagram ads count as Ads when their link has utm_medium=paid. Without it they count as Social media.",
+      "names": {
+        "direct": "Direct",
+        "social": "Social media",
+        "ads": "Ads",
+        "search": "Search engines",
+        "email": "Email",
+        "otherSites": "Other websites",
+        "souq": "Tallaby Souq",
+        "manual": "Manual orders"
+      }
+    },
+    "expenses": {
+      "add": "Add expense",
+      "edit": "Edit expense",
+      "editOf": "Edit {name}",
+      "delete": "Delete",
+      "deleteOf": "Delete {name}",
+      "deleteTitle": "Delete this expense?",
+      "save": "Save",
+      "added": "Expense added",
+      "saved": "Expense saved",
+      "deleted": "Expense deleted",
+      "total": "Total expenses",
+      "noneInPeriod": "No expenses in this period.",
+      "months": "Last 6 months",
+      "list": "All expenses",
+      "listDescription": "In the chosen period",
+      "emptyTitle": "No expenses in this period",
+      "emptyDescription": "Add ads, shipping and salaries to see your real profit.",
+      "share": "{value} of expenses",
+      "readOnly": "This store is read-only.",
+      "amount": "Amount",
+      "date": "Date",
+      "category": "Type",
+      "note": "Note",
+      "optional": "Optional",
+      "categories": {
+        "ads": "Ads",
+        "shipping": "Shipping",
+        "packaging": "Packaging",
+        "salaries": "Salaries",
+        "rent": "Rent",
+        "tools": "Tools and subscriptions",
+        "other": "Other"
+      },
+      "errors": {
+        "amount": "Enter an amount above zero.",
+        "date": "Pick a valid date, not after today.",
+        "category": "Pick a type.",
+        "note": "The note is too long.",
+        "notFound": "Not found. Refresh and try again.",
+        "readOnly": "This store is read-only.",
+        "rateLimited": "Too many changes. Try again in a few minutes.",
+        "generic": "Something went wrong. Try again."
+      }
+    },
     "funnel": {
       "title": "Conversion funnel",
       "description": "Visits → checkouts started → orders → delivered",
-      "viewAnalytics": "Store views",
       "views": "Visits",
       "checkouts": "Checkouts started",
       "orders": "Orders",
       "delivered": "Delivered",
-      "ofPrevious": "{percent} of the step before",
-      "viewsNote": "Visits come from Google Analytics and refresh every hour. Checkouts started = orders + checkouts that were not completed.",
+      "viewsNote": "Visits come from Google Analytics and refresh every few minutes. Checkouts started = orders + checkouts that were not completed.",
       "noViews": "Visits are not available yet, so the funnel starts at checkouts.",
       "viewsUnavailable": "We couldn't load visits right now. Try again in a bit.",
       "leadsRetention": "Checkouts that were not completed are kept for {days} days only."
-    },
-    "sources": {
-      "title": "Sales by source",
-      "description": "Your sales in this period by where the order was placed",
-      "store": "This store's website",
-      "otherStores": "Your other stores",
-      "souq": "Tallaby Souq",
-      "marketplace": "tallaby.com",
-      "manual": "Manual orders",
-      "orders": "{count, plural, =0 {No orders} one {# order} other {# orders}}",
-      "currency": "EGP"
     },
     "paymentMethods": {
       "title": "Sales by payment method",
       "description": "How customers paid for this store's sales in this period",
       "empty": "No sales in this period",
-      "orders": "{count, plural, one {# order} other {# orders}}",
-      "share": "{value} of sales",
       "methods": {
         "online_payment": "Online payment",
         "tallaby_pay": "Tallaby Pay",
@@ -807,26 +942,11 @@
       "emptyDescription": "Once your store website gets orders, they show up here by governorate.",
       "note": "Refusal rate = refused ÷ (delivered + refused). Cancel rate = cancelled ÷ all orders."
     },
-    "products": {
-      "bestTitle": "Best sellers",
-      "bestDescription": "Top products by sales on the store website",
-      "bestEmpty": "No sales in this period",
-      "worstTitle": "Weakest sellers",
-      "worstDescription": "Products the store shows that sell the least",
-      "worstEmpty": "No other products to show here",
-      "emptyDescription": "Try a longer period or add products to the store.",
-      "units": "{count, plural, =0 {Not sold} one {# sold} other {# sold}}"
-    },
-    "exportReport": "Export Report",
-    "last7days": "Last 7 Days",
-    "last30days": "Last 30 Days",
-    "last3months": "Last 3 Months",
-    "last6months": "Last 6 Months",
-    "lastyear": "Last Year",
-    "revenueOrdersTrend": "Revenue & Orders Trend",
-    "weeklyPerformance": "Weekly Performance",
-    "categoryPerformance": "Category Performance Analysis",
-    "salesDistribution": "Sales Distribution"
+    "pager": {
+      "range": "Showing {from}–{to} of {total}",
+      "previous": "Previous",
+      "next": "Next"
+    }
   },
   "sidebar": {
     "premiumElectronicsStore": "Premium Electronics Store",
@@ -1609,7 +1729,7 @@
     "metrics": {
       "label": "More metrics",
       "netProfit": "Net profit",
-      "netProfitHint": "After product costs",
+      "netProfitHint": "After product costs and expenses",
       "netProfitNoCosts": "Add your product costs to see it",
       "netProfitMissing": "{count, plural, one {# product with no cost, not counted} other {# products with no cost, not counted}}",
       "aov": "Average order value",
@@ -5325,10 +5445,22 @@
     "shopFilters": {
       "title": "Products page filters",
       "description": "Let shoppers narrow your products by price, color and size.",
-      "auto": { "title": "Theme default", "description": "Fits your theme." },
-      "side": { "title": "Side column", "description": "Filters beside the products." },
-      "top": { "title": "Top bar", "description": "Filters above the products." },
-      "off": { "title": "Off", "description": "No filters." }
+      "auto": {
+        "title": "Theme default",
+        "description": "Fits your theme."
+      },
+      "side": {
+        "title": "Side column",
+        "description": "Filters beside the products."
+      },
+      "top": {
+        "title": "Top bar",
+        "description": "Filters above the products."
+      },
+      "off": {
+        "title": "Off",
+        "description": "No filters."
+      }
     },
     "address": {
       "title": "Store address",
@@ -5625,7 +5757,10 @@
       "pausedTag": "Paused",
       "percentLabel": "Deposit share of the order total",
       "kindLabel": "How much is the deposit?",
-      "kind": { "percent": "Share of the total", "amount": "Fixed amount" },
+      "kind": {
+        "percent": "Share of the total",
+        "amount": "Fixed amount"
+      },
       "amountHelp": "The customer pays this amount first on every cash on delivery order.",
       "amountError": "Enter a whole amount above zero.",
       "needsCod": "Turn on cash on delivery to ask for a deposit.",
@@ -9805,20 +9940,8 @@
     }
   },
   "storeAnalytics": {
-    "title": "Statistics",
-    "description": "How many people visit {store}'s website.",
-    "rangeLabel": "Period",
-    "range": "Last {days} days",
     "refresh": "Refresh",
     "updated": "Updated {time}",
-    "views": "Views",
-    "viewsHint": "Pages opened on your website",
-    "visitors": "Visitors",
-    "visitorsHint": "Different people who visited",
-    "chartTitle": "Views per day",
-    "chartDescription": "Views and visitors for each day",
-    "emptyTitle": "No views yet",
-    "emptyDescription": "Share your store link to bring your first visitors.",
     "offline": "Your website isn't published, so visitors can't see it and no views are counted. Publish it from Online store › Overview.",
     "delayNote": "New visits can take a few hours to show up. The numbers update by themselves every few minutes.",
     "notConfiguredTitle": "Store views are coming soon",
@@ -11456,8 +11579,14 @@
   "agent": {
     "card": {
       "brand": {
-        "logo": { "title": "Set the store logo", "trim": "The plain border around it is cut off." },
-        "favicon": { "title": "Set the browser tab icon", "fromLogo": "Made from your current logo." },
+        "logo": {
+          "title": "Set the store logo",
+          "trim": "The plain border around it is cut off."
+        },
+        "favicon": {
+          "title": "Set the browser tab icon",
+          "fromLogo": "Made from your current logo."
+        },
         "banner": {
           "add": "Add a banner at place {position}",
           "replace": "Replace banner {position}",
@@ -11512,51 +11641,51 @@
           "title": "Change the fonts: {heading} for headings, {body} for text"
         },
         "palette": {
-            "title": "Change the colours"
+          "title": "Change the colours"
+        },
+        "typography": {
+          "title": "Change the text sizes and fonts"
+        },
+        "layout": {
+          "title": "Change the layout"
+        },
+        "motion": {
+          "title": "Change the animations"
+        },
+        "change": {
+          "colors": {
+            "primary": "Main colour: {before} → {after}",
+            "secondary": "Second colour: {before} → {after}",
+            "background": "Background: {before} → {after}",
+            "foreground": "Text colour: {before} → {after}",
+            "muted": "Soft colour: {before} → {after}",
+            "border": "Border colour: {before} → {after}",
+            "accent": "Accent colour: {before} → {after}"
           },
           "typography": {
-            "title": "Change the text sizes and fonts"
+            "baseFontSize": "Text size: {before} → {after}",
+            "scaleRatio": "Heading scale: {before} → {after}",
+            "headingFontEn": "English heading font: {before} → {after}",
+            "bodyFontEn": "English text font: {before} → {after}"
           },
           "layout": {
-            "title": "Change the layout"
+            "borderRadius": "Corner radius: {before} → {after}",
+            "containerMaxWidth": "Page width: {before} → {after}",
+            "sectionPaddingY": "Section spacing: {before} → {after}"
+          },
+          "productStage": {
+            "ratio": "Photo shape: {before} → {after}",
+            "fit": "Photo fit: {before} → {after}",
+            "background": "Photo background: {before} → {after}",
+            "padding": "Photo padding: {before} → {after}"
           },
           "motion": {
-            "title": "Change the animations"
-          },
-          "change": {
-            "colors": {
-              "primary": "Main colour: {before} → {after}",
-              "secondary": "Second colour: {before} → {after}",
-              "background": "Background: {before} → {after}",
-              "foreground": "Text colour: {before} → {after}",
-              "muted": "Soft colour: {before} → {after}",
-              "border": "Border colour: {before} → {after}",
-              "accent": "Accent colour: {before} → {after}"
-            },
-            "typography": {
-              "baseFontSize": "Text size: {before} → {after}",
-              "scaleRatio": "Heading scale: {before} → {after}",
-              "headingFontEn": "English heading font: {before} → {after}",
-              "bodyFontEn": "English text font: {before} → {after}"
-            },
-            "layout": {
-              "borderRadius": "Corner radius: {before} → {after}",
-              "containerMaxWidth": "Page width: {before} → {after}",
-              "sectionPaddingY": "Section spacing: {before} → {after}"
-            },
-            "productStage": {
-              "ratio": "Photo shape: {before} → {after}",
-              "fit": "Photo fit: {before} → {after}",
-              "background": "Photo background: {before} → {after}",
-              "padding": "Photo padding: {before} → {after}"
-            },
-            "motion": {
-              "reveal": "Show on scroll: {before} → {after}",
-              "hoverZoom": "Zoom on hover: {before} → {after}",
-              "speed": "Speed: {before} → {after}",
-              "intensity": "Intensity: {before} → {after}"
-            }
-          },
+            "reveal": "Show on scroll: {before} → {after}",
+            "hoverZoom": "Zoom on hover: {before} → {after}",
+            "speed": "Speed: {before} → {after}",
+            "intensity": "Intensity: {before} → {after}"
+          }
+        },
         "lowContrast": "Hard to read: text {foreground} on {background} has contrast {ratio}, below {min}.",
         "draftOnly": "Saved to your draft. Shoppers see it after you publish."
       },

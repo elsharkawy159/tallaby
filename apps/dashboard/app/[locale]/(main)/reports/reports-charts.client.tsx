@@ -1,7 +1,7 @@
 "use client";
 
-import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import type { FunnelStep, SourceRow } from "./reports.lib";
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import type { FunnelStep } from "./reports.lib";
 import type { GovernorateChartRow } from "./reports.client";
 
 /*
@@ -48,35 +48,6 @@ export function FunnelBars({
           ))}
         </Bar>
       </BarChart>
-    </ResponsiveContainer>
-  );
-}
-
-export function SourcesDonut({
-  data,
-  colors,
-  tooltip,
-}: {
-  data: SourceRow[];
-  colors: Record<SourceRow["source"], string>;
-  tooltip: (row: SourceRow) => React.ReactNode;
-}) {
-  return (
-    <ResponsiveContainer width="100%" height="100%">
-      <PieChart>
-        <Pie data={data} dataKey="revenuePiastres" nameKey="source" innerRadius={52} outerRadius={80} paddingAngle={2} stroke="none">
-          {data.map((r) => (
-            <Cell key={r.source} fill={colors[r.source]} />
-          ))}
-        </Pie>
-        <Tooltip
-          content={({ active, payload }) => {
-            const row = payload?.[0]?.payload as SourceRow | undefined;
-            if (!active || !row) return null;
-            return tooltip(row);
-          }}
-        />
-      </PieChart>
     </ResponsiveContainer>
   );
 }

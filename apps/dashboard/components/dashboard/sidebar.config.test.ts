@@ -114,7 +114,7 @@ describe("SIDEBAR_CONFIG", () => {
     // Reviews, subscribers, coupons, marketing and reports followed in F-145d part 2; statements were merged into Reports (2026-12-14).
     expect(groupItems("customersGroup")).toEqual([`${S}/customers`, `${S}/reviews`, `${S}/subscribers`]);
     expect(groupItems("marketing")).toEqual([`${S}/marketing/tools`, `${S}/coupons`, `${S}/marketing/emails`, `${S}/marketing/tracking`]);
-    expect(groupItems("insights")).toEqual([`${S}/reports`, `${S}/reports/statistics`, `${S}/earnings`]);
+    expect(groupItems("insights")).toEqual([`${S}/reports`, `${S}/reports/statistics`, `${S}/reports/products`, `${S}/reports/channels`, `${S}/reports/expenses`, `${S}/earnings`]);
     expect(groupItems("websiteContent")).toEqual([
       `${S}/website`,
       `${S}/editor`,
@@ -181,7 +181,7 @@ describe("SIDEBAR_CONFIG", () => {
   it("shows Tallaby Pay earnings in Insights only for a store with Tallaby Pay on", () => {
     const insights = (features: { tallabyPayEarnings?: boolean }) => groupItems("insights", resolveSidebar(SIDEBAR_CONFIG, { storeId: STORE, features }));
     expect(insights({ tallabyPayEarnings: true })).toContain(`${S}/earnings`);
-    expect(insights({})).toEqual([`${S}/reports`, `${S}/reports/statistics`]);
+    expect(insights({})).not.toContain(`${S}/earnings`);
   });
 
   it("names each overview page, listed once as the group's first item (owner, 2026-11-27)", () => {
@@ -508,7 +508,7 @@ describe("resolveSidebar in a store shared with the user (F-09c)", () => {
     expect(all).toContain(`/stores/${SHARED}/marketing/tools`);
     expect(all).toContain(`/stores/${SHARED}/marketing/tracking`);
     expect(all).toContain(`/stores/${SHARED}/website/media`);
-    expect(all.some((href) => /\/(orders|products|customers|apps)(\/|$)/.test(href))).toBe(false);
+    expect(all.some((href) => /^\/stores\/[^/]+\/(orders|products|customers|apps)(\/|$)/.test(href))).toBe(false);
   });
 
   it("follows one person's own switches (F-196)", () => {
@@ -544,7 +544,7 @@ describe("resolveSidebar in a store shared with the user (F-09c)", () => {
   it("never shows wallet, plan, earnings, affiliate, riders or the account block to a manager (F-09d)", () => {
     const entries = resolveSidebar(SIDEBAR_CONFIG, { storeId: SHARED, features: allOn, staff: { permissions: permissionsFor("manager") } });
     const all = hrefs(entries);
-    for (const ownerOnly of ["/wallet", "/settings/plan", "/earn", "/freelancers", "/help", "/roadmap", `/stores/${SHARED}/earnings`, `/stores/${SHARED}/orders/riders`]) {
+    for (const ownerOnly of ["/wallet", "/settings/plan", "/earn", "/freelancers", "/help", "/roadmap", `/stores/${SHARED}/earnings`, `/stores/${SHARED}/reports/expenses`, `/stores/${SHARED}/orders/riders`]) {
       expect(all).not.toContain(ownerOnly);
     }
     expect(entries.some((e) => e.kind === "divider")).toBe(false);
@@ -560,6 +560,8 @@ describe("resolveSidebar in a store shared with the user (F-09c)", () => {
       `/stores/${SHARED}/marketing/tracking`,
       `/stores/${SHARED}/reports`,
       `/stores/${SHARED}/reports/statistics`,
+      `/stores/${SHARED}/reports/products`,
+      `/stores/${SHARED}/reports/channels`,
       `/stores/${SHARED}/apps`,
       `/stores/${SHARED}/settings`,
     ];

@@ -1,0 +1,105 @@
+import type { ReactElement } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { asStaff, defaultWorld, OWNER, OWNER_STORE_2, STORE, staffWorldModule, type World } from "@/lib/auth/staff-world.fixture";
+
+/**
+ * Who may open a Reports page (F-09d, F-68, F-197): the store check comes before anything is read, the
+ * OWNER's order lock decides, and Expenses is the owner's only.
+ */
+let world: World = defaultWorld();
+const state = vi.hoisted(() => ({ locked: false, lockFor: [] as string[] }));
+
+vi.mock("@/lib/auth/require-seller.server", () => ({
+  ...staffWorldModule(() => world),
+  loadOrderLock: async (sellerId: string) => {
+    state.lockFor.push(sellerId);
+    return { activated: !state.locked, ordersLocked: state.locked, firstOrderId: null, pendingReview: false, grace: null };
+  },
+}));
+vi.mock("next/navigation", () => ({
+  notFound: () => {
+    throw new Error("NEXT_NOT_FOUND");
+  },
+}));
+vi.mock("@/i18n/navigation", () => ({ Link: () => null, redirect: vi.fn() }));
+vi.mock("@workspace/lib/stores/server", () => ({ getStore: vi.fn() }));
+vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+vi.mock("next-intl/server", () => ({ getLocale: async () => "en", getTranslations: async () => (key: string) => key }));
+vi.mock("@/lib/stores/account-money.server", () => ({ loadStoreMoney: async () => ({ [STORE]: { currency: "SAR", label: undefined } }) }));
+vi.mock("@/components/money", () => ({ MoneyText: () => null }));
+vi.mock("@/components/orders/orders-locked", () => ({ OrdersLocked: () => null, StaffOrdersLocked: () => null }));
+vi.mock("@/components/seller-ui", () => ({ PageContainer: () => null, PageHeader: () => null, SellerCard: () => null, SellerCardHeader: () => null }));
+vi.mock("../_components/home-range.client", () => ({ HomeRangeProvider: () => null, RangePending: () => null, RangeSelect: () => null }));
+
+const { ReportPageContent } = await import("./report-page");
+const { OrdersLocked, StaffOrdersLocked } = await import("@/components/orders/orders-locked");
+const { HomeRangeProvider } = await import("../_components/home-range.client");
+
+const children = vi.fn(() => null);
+const open = (over: Partial<Parameters<typeof ReportPageContent>[0]> = {}, storeId = STORE) =>
+  ReportPageContent({
+    name: "overview",
+    params: Promise.resolve({ storeId }),
+    searchParams: Promise.resolve({ store: "other", range: "7" }),
+    children,
+    ...over,
+  }) as Promise<ReactElement>;
+
+beforeEach(() => {
+  world = defaultWorld();
+  state.locked = false;
+  state.lockFor = [];
+  children.mockClear();
+});
+
+const REFUSED = [
+  ["orders", STORE, "active"],
+  ["products", STORE, "active"],
+  ["website", STORE, "active"],
+  ["manager", OWNER_STORE_2, "active"],
+  ["manager", STORE, "removed"],
+] as const;
+
+describe("Reports access", () => {
+  it("gives the owner and a manager the store in the address, in the owner's account and the store's currency", async () => {
+    for (const staff of [false, true]) {
+      if (staff) asStaff(world, "manager");
+      expect((await open()).type).toBe(HomeRangeProvider);
+      const [context] = children.mock.lastCall as unknown as [Record<string, unknown>];
+      expect(context).toMatchObject({ sellerId: OWNER, store: { id: STORE }, isOwner: !staff, currency: "SAR", period: { days: 7 } });
+    }
+    expect(state.lockFor).toEqual([OWNER, OWNER]);
+  });
+
+  it("is a 404 for other roles, another store and a removed member, before the lock is read", async () => {
+    for (const [role, store, status] of REFUSED) {
+      asStaff(world, role, store, status);
+      await expect(open()).rejects.toThrow("NEXT_NOT_FOUND");
+    }
+    expect(state.lockFor).toEqual([]);
+    expect(children).not.toHaveBeenCalled();
+  });
+
+  it("shows a locked owner the top-up screen and staff a note, and reads no report", async () => {
+    state.locked = true;
+    expect((await open()).type).toBe(OrdersLocked);
+    asStaff(world, "manager");
+    expect((await open()).type).toBe(StaffOrdersLocked);
+    expect(children).not.toHaveBeenCalled();
+  });
+
+  it("tells a page that opens locked, so it can hide the sales", async () => {
+    state.locked = true;
+    await open({ opensLocked: true });
+    expect(children).toHaveBeenCalledWith(expect.objectContaining({ salesLocked: true }));
+  });
+
+  it("keeps an owner's page from every team member, a manager too", async () => {
+    await open({ ownerOnly: true });
+    expect(children).toHaveBeenCalledWith(expect.objectContaining({ isOwner: true }));
+    children.mockClear();
+    asStaff(world, "manager");
+    await expect(open({ ownerOnly: true })).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(children).not.toHaveBeenCalled();
+  });
+});

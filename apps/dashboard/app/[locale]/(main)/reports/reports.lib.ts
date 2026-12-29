@@ -1,4 +1,3 @@
-import { MANUAL_CAME_FROM, type ManualCameFrom } from "@workspace/lib/orders/manual";
 import { getGovernorateLabel, normalizeGovernorate } from "@workspace/lib/shipping";
 
 /**
@@ -6,71 +5,8 @@ import { getGovernorateLabel, normalizeGovernorate } from "@workspace/lib/shippi
  * page and their tests. No server imports here. Money is integer piastres.
  */
 
-export const REPORT_RANGES = [7, 30, 90] as const;
-export type ReportRange = (typeof REPORT_RANGES)[number];
-export const DEFAULT_REPORT_RANGE: ReportRange = 30;
-
-/** Reports count days on the Cairo calendar, like the home page and GA4. */
-export const REPORT_TIME_ZONE = "Africa/Cairo";
-
-/** Aggregates only (counts and sums), cached briefly per seller + store + range. */
+/** Aggregates only (counts and sums), cached briefly per seller + store + period. */
 export const REPORT_TTL_SECONDS = 300;
-
-/** Products shown in the best and in the worst list. */
-export const REPORT_PRODUCTS_MAX = 5;
-
-export function parseReportRange(value: string | string[] | undefined): ReportRange {
-  const n = Number(Array.isArray(value) ? value[0] : value);
-  return (REPORT_RANGES as readonly number[]).includes(n) ? (n as ReportRange) : DEFAULT_REPORT_RANGE;
-}
-
-// ---------------------------------------------------------------------------
-// Cairo date range
-// ---------------------------------------------------------------------------
-
-/** `YYYY-MM-DD` of `date` in `timeZone`. */
-export function dayIn(date: Date, timeZone: string = REPORT_TIME_ZONE): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
-}
-
-/** Wall-clock minus UTC (ms) of `timeZone` at `instant`. */
-function zoneOffsetMs(instant: number, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).formatToParts(new Date(instant));
-  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
-  const wall = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour") % 24, get("minute"), get("second"));
-  return wall - Math.floor(instant / 1000) * 1000;
-}
-
-/** The instant local midnight of `day` (`YYYY-MM-DD`) happens in `timeZone` (DST-safe). */
-export function zonedMidnight(day: string, timeZone: string = REPORT_TIME_ZONE): Date {
-  const [y, m, d] = day.split("-").map(Number);
-  const guess = Date.UTC(y!, m! - 1, d!);
-  let utc = guess - zoneOffsetMs(guess, timeZone);
-  const second = guess - zoneOffsetMs(utc, timeZone);
-  if (second !== utc) utc = second;
-  return new Date(utc);
-}
-
-/**
- * The report period: the last `days` Cairo calendar days, today included.
- * `start` is Cairo midnight of the first day (ISO, UTC). It only changes at
- * Cairo midnight, so it is a stable part of the cache key.
- */
-export function reportPeriod(days: number, now: Date = new Date(), timeZone: string = REPORT_TIME_ZONE) {
-  const today = dayIn(now, timeZone);
-  const t = Date.parse(`${today}T00:00:00Z`);
-  const firstDay = new Date(t - (days - 1) * 86_400_000).toISOString().slice(0, 10);
-  return { firstDay, today, start: zonedMidnight(firstDay, timeZone).toISOString() };
-}
 
 // ---------------------------------------------------------------------------
 // Rates
@@ -168,43 +104,6 @@ export function sumOutcomes(rows: OutcomeCounts[]): OutcomeCounts {
 }
 
 // ---------------------------------------------------------------------------
-// Sales by source
-// ---------------------------------------------------------------------------
-
-/** This store's website, its orders from Tallaby Souq (F-118h), the seller's other stores, the Tallaby marketplace, orders added by hand. */
-export const REPORT_SOURCES = ["store", "souq", "otherStores", "marketplace", "manual"] as const;
-export type ReportSource = (typeof REPORT_SOURCES)[number];
-
-type SourceSales = { orders: number; revenuePiastres: number; share: number | null };
-export type CameFromRow = SourceSales & { from: ManualCameFrom };
-/** `cameFrom`: the manual orders split by where the seller took them (F-170); those that don't say are only in the row's own numbers. */
-export type SourceRow = SourceSales & { source: ReportSource; cameFrom?: CameFromRow[] };
-
-/** Every source in a fixed order (zeros kept so the legend never jumps); share is of revenue. */
-export function sourceRows(raw: { source: string; cameFrom?: string | null; orders: unknown; revenuePiastres: unknown }[]): SourceRow[] {
-  const bySource = new Map<ReportSource, { orders: number; revenuePiastres: number }>();
-  const byFrom = new Map<string, { orders: number; revenuePiastres: number }>();
-  for (const r of raw) {
-    if (!(REPORT_SOURCES as readonly string[]).includes(r.source)) continue;
-    const key = r.source as ReportSource;
-    const acc = bySource.get(key) ?? { orders: 0, revenuePiastres: 0 };
-    acc.orders += toInt(r.orders);
-    acc.revenuePiastres += toInt(r.revenuePiastres);
-    bySource.set(key, acc);
-    if (key === "manual" && r.cameFrom) byFrom.set(r.cameFrom, { orders: toInt(r.orders), revenuePiastres: toInt(r.revenuePiastres) });
-  }
-  const total = [...bySource.values()].reduce((sum, r) => sum + r.revenuePiastres, 0);
-  const cameFrom = MANUAL_CAME_FROM.flatMap((from) => {
-    const r = byFrom.get(from);
-    return r ? [{ from, ...r, share: rate(r.revenuePiastres, total) }] : [];
-  });
-  return REPORT_SOURCES.map((source) => {
-    const r = bySource.get(source) ?? { orders: 0, revenuePiastres: 0 };
-    return { source, ...r, share: rate(r.revenuePiastres, total), ...(source === "manual" && cameFrom.length > 0 && { cameFrom }) };
-  }).filter((r) => (r.source !== "manual" && r.source !== "souq") || r.orders > 0);
-}
-
-// ---------------------------------------------------------------------------
 // Sales by payment method (moved from the removed /financial page, 2026-12-14)
 // ---------------------------------------------------------------------------
 
@@ -295,29 +194,7 @@ export function funnelSteps(input: {
   }));
 }
 
-// ---------------------------------------------------------------------------
-// Products
-// ---------------------------------------------------------------------------
-
-export type ReportProduct = {
-  productId: string;
-  title: string;
-  image: string | null;
-  units: number;
-  orders: number;
-  revenuePiastres: number;
-};
-
-/** The worst list leaves out products already in the best list (small catalogs). */
-export function worstProducts(candidates: ReportProduct[], best: ReportProduct[], max = REPORT_PRODUCTS_MAX): ReportProduct[] {
-  const bestIds = new Set(best.map((p) => p.productId));
-  return candidates.filter((p) => !bestIds.has(p.productId)).slice(0, max);
-}
-
 /** Average order value in piastres (integer), null without orders. */
 export function averageOrderPiastres(revenuePiastres: number, orders: number): number | null {
   return orders > 0 ? Math.round(revenuePiastres / orders) : null;
 }
-
-/** Piastres to pounds for display only. */
-export const piastresToPounds = (piastres: number) => piastres / 100;

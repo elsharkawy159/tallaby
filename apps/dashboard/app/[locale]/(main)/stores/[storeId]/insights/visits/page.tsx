@@ -11,5 +11,5 @@ export default async function InsightsRedirect({
   params: Promise<{ storeId: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  return redirectToStorePage(params, searchParams, "reports/statistics");
+  return redirectToStorePage(params, searchParams.then((query) => ({ metric: "visits", ...query })), "reports/statistics");
 }

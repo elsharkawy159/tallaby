@@ -517,6 +517,9 @@
     "domain": "الدومين",
     "apps": "التطبيقات",
     "storeAnalytics": "الإحصائيات",
+    "reportProducts": "المنتجات",
+    "reportChannels": "قنوات البيع",
+    "reportExpenses": "المصروفات",
     "roadmap": "اقترح ميزة",
     "finance": "المحفظة",
     "fulfillmentShipping": "إعدادات المتجر",
@@ -730,51 +733,183 @@
     "usage": "الاستخدام"
   },
   "reports": {
-    "title": "نظرة عامة",
-    "subtitle": "أداء متجرك: من الزيارة حتى التسليم، ومصادر المبيعات، والرفض حسب المحافظة، وأفضل المنتجات وأضعفها.",
-    "store": "المتجر",
-    "period": "الفترة",
-    "days": "{count, plural, few {آخر # أيام} other {آخر # يوم}}",
-    "currency": "جنيه",
-    "kpi": {
-      "revenue": "مبيعات المتجر",
+    "pages": {
+      "overview": {
+        "title": "نظرة عامة",
+        "description": "أداء متجرك في مكان واحد."
+      },
+      "statistics": {
+        "title": "الإحصائيات",
+        "description": "رقم واحد يومًا بيوم."
+      },
+      "products": {
+        "title": "تقرير المنتجات",
+        "description": "ما يُباع في متجرك وما لا يُباع."
+      },
+      "channels": {
+        "title": "قنوات البيع",
+        "description": "من أين تأتي طلباتك."
+      },
+      "expenses": {
+        "title": "المصروفات",
+        "description": "سجّل ما تنفقه لتعرف صافي ربحك."
+      }
+    },
+    "metrics": {
+      "sales": "المبيعات",
       "orders": "الطلبات",
       "aov": "متوسط قيمة الطلب",
+      "units": "القطع المبيعة",
+      "visits": "الزيارات",
+      "conversion": "معدل التحويل",
+      "views": "المشاهدات",
+      "visitors": "الزوار"
+    },
+    "metricHints": {
+      "sales": "قيمة المنتجات المبيعة، دون الملغاة والمرتجعة",
+      "orders": "الطلبات التي بيعت فيها منتجات",
+      "aov": "المبيعات ÷ عدد الطلبات",
+      "units": "عدد القطع التي بيعت",
+      "visits": "كل مرة دخل فيها أحد موقعك",
+      "conversion": "طلبات الموقع ÷ الزيارات",
+      "views": "الصفحات التي فُتحت في موقعك",
+      "visitors": "عدد الأشخاص المختلفين الذين زاروا الموقع"
+    },
+    "vsPrevious": "مقارنة بالفترة السابقة",
+    "trafficUnavailable": "الزيارات غير متاحة الآن",
+    "orderCount": "{count, plural, zero {# طلب} one {طلب واحد} two {طلبان} few {# طلبات} many {# طلبًا} other {# طلب}}",
+    "share": "{value} من المبيعات",
+    "trend": {
+      "title": "المبيعات يوميًا",
+      "more": "كل الأرقام",
+      "current": "هذه الفترة",
+      "previous": "الفترة السابقة"
+    },
+    "profit": {
+      "title": "صافي الربح",
+      "description": "كيف حُسب في هذه الفترة",
+      "net": "صافي الربح",
+      "hint": "بعد التكلفة والمصروفات",
+      "noCosts": "أضف تكلفة منتجاتك لعرضه",
+      "sales": "المبيعات",
+      "uncosted": "مبيعات منتجات بلا تكلفة",
+      "costs": "تكلفة المنتجات",
+      "expenses": "المصروفات",
+      "addExpense": "المصروفات",
+      "missing": "{count, plural, one {منتج واحد مبيع بلا تكلفة، فلم يُحسب ربحه.} two {منتجان مبيعان بلا تكلفة، فلم يُحسب ربحهما.} few {# منتجات مبيعة بلا تكلفة، فلم يُحسب ربحها.} many {# منتجًا مبيعًا بلا تكلفة، فلم يُحسب ربحها.} other {# منتج مبيع بلا تكلفة، فلم يُحسب ربحها.}} <link>أضف التكلفة</link>",
+      "note": "لا يشمل رسوم الشحن ورسوم طلبي، إلا إذا أضفتها إلى المصروفات.",
+      "expensesNote": "تُخصم المصروفات من صافي الربح هنا وفي الرئيسية. لا تؤثر في محفظتك."
+    },
+    "outcomes": {
+      "title": "كيف انتهت الطلبات",
+      "description": "من طلبات هذه الفترة",
       "deliveryRate": "نسبة التسليم",
       "refusalRate": "نسبة الرفض",
       "cancelRate": "نسبة الإلغاء"
     },
+    "statistics": {
+      "pick": "اختر الرقم",
+      "day": "اليوم",
+      "previousDay": "اليوم المقابل",
+      "previousValue": "القيمة المقابلة",
+      "daysTitle": "يومًا بيوم",
+      "download": "تنزيل CSV",
+      "locked": "تظهر أرقام المبيعات بعد أول شحن لمحفظتك."
+    },
+    "products": {
+      "pick": "ترتيب المنتجات",
+      "best": "الأكثر مبيعًا",
+      "weakest": "الأقل مبيعًا",
+      "bestDescription": "كل ما بيع في هذه الفترة",
+      "weakestDescription": "منتجات معروضة الآن، والأقل مبيعًا أولًا",
+      "bestEmpty": "لا توجد مبيعات في هذه الفترة",
+      "weakestEmpty": "لا توجد منتجات معروضة",
+      "emptyDescription": "جرّب فترة أطول أو أضف منتجات إلى المتجر.",
+      "sold": "منتجات بيعت",
+      "unsold": "منتجات لم تُبع",
+      "sortBy": "رتّب حسب",
+      "product": "المنتج",
+      "deleted": "في سلة المحذوفات"
+    },
+    "channels": {
+      "title": "المبيعات حسب القناة",
+      "description": "أول مكان جاء منه العميل قبل الطلب",
+      "emptyTitle": "لا توجد مبيعات في هذه الفترة",
+      "emptyDescription": "شارك رابط متجرك على حساباتك لتصلك الطلبات.",
+      "emptyAction": "روابط التواصل",
+      "note": "تُحسب إعلانات فيسبوك وإنستجرام ضمن الإعلانات إذا كان في رابطها utm_medium=paid، وإلا فهي ضمن التواصل الاجتماعي.",
+      "names": {
+        "direct": "زيارة مباشرة",
+        "social": "التواصل الاجتماعي",
+        "ads": "الإعلانات",
+        "search": "محركات البحث",
+        "email": "البريد الإلكتروني",
+        "otherSites": "مواقع أخرى",
+        "souq": "سوق طلبي",
+        "manual": "طلبات يدوية"
+      }
+    },
+    "expenses": {
+      "add": "أضف مصروفًا",
+      "edit": "تعديل المصروف",
+      "editOf": "تعديل {name}",
+      "delete": "حذف",
+      "deleteOf": "حذف {name}",
+      "deleteTitle": "حذف هذا المصروف؟",
+      "save": "حفظ",
+      "added": "أُضيف المصروف",
+      "saved": "حُفظ المصروف",
+      "deleted": "حُذف المصروف",
+      "total": "إجمالي المصروفات",
+      "noneInPeriod": "لا توجد مصروفات في هذه الفترة.",
+      "months": "آخر 6 أشهر",
+      "list": "كل المصروفات",
+      "listDescription": "في الفترة المختارة",
+      "emptyTitle": "لا توجد مصروفات في هذه الفترة",
+      "emptyDescription": "أضف الإعلانات والشحن والرواتب لترى ربحك الحقيقي.",
+      "share": "{value} من المصروفات",
+      "readOnly": "هذا المتجر للقراءة فقط.",
+      "amount": "المبلغ",
+      "date": "التاريخ",
+      "category": "النوع",
+      "note": "ملاحظة",
+      "optional": "اختياري",
+      "categories": {
+        "ads": "إعلانات",
+        "shipping": "شحن",
+        "packaging": "تغليف",
+        "salaries": "رواتب",
+        "rent": "إيجار",
+        "tools": "أدوات واشتراكات",
+        "other": "أخرى"
+      },
+      "errors": {
+        "amount": "اكتب مبلغًا أكبر من صفر.",
+        "date": "اختر تاريخًا صحيحًا، ليس بعد اليوم.",
+        "category": "اختر نوع المصروف.",
+        "note": "الملاحظة طويلة جدًا.",
+        "notFound": "غير موجود. حدّث الصفحة وحاول مرة أخرى.",
+        "readOnly": "هذا المتجر للقراءة فقط.",
+        "rateLimited": "تغييرات كثيرة. حاول بعد دقائق.",
+        "generic": "حدث خطأ ما. حاول مرة أخرى."
+      }
+    },
     "funnel": {
       "title": "مسار الشراء",
       "description": "الزيارات ← بدأ الدفع ← الطلبات ← تم التسليم",
-      "viewAnalytics": "زيارات المتجر",
       "views": "الزيارات",
       "checkouts": "بدأ الدفع",
       "orders": "الطلبات",
       "delivered": "تم التسليم",
-      "ofPrevious": "{percent} من الخطوة السابقة",
-      "viewsNote": "الزيارات من Google Analytics وتُحدَّث كل ساعة. بدأ الدفع = الطلبات + الطلبات غير المكتملة.",
+      "viewsNote": "الزيارات من Google Analytics وتُحدَّث كل بضع دقائق. بدأ الدفع = الطلبات + الطلبات غير المكتملة.",
       "noViews": "الزيارات غير متاحة بعد، لذا يبدأ المسار من بدأ الدفع.",
       "viewsUnavailable": "تعذر جلب الزيارات الآن، حاول مجددًا بعد قليل.",
       "leadsRetention": "تُحفظ الطلبات غير المكتملة {days} يومًا فقط."
-    },
-    "sources": {
-      "title": "المبيعات حسب المصدر",
-      "description": "مبيعاتك في هذه الفترة حسب مكان الطلب",
-      "store": "موقع هذا المتجر",
-      "otherStores": "متاجرك الأخرى",
-      "souq": "سوق طلبي",
-      "marketplace": "tallaby.com",
-      "manual": "طلبات يدوية",
-      "orders": "{count, plural, =0 {لا توجد طلبات} one {طلب واحد} two {طلبان} few {# طلبات} other {# طلب}}",
-      "currency": "جنيه"
     },
     "paymentMethods": {
       "title": "المبيعات حسب طريقة الدفع",
       "description": "كيف دفع العملاء في مبيعات هذا المتجر خلال هذه الفترة",
       "empty": "لا توجد مبيعات في هذه الفترة",
-      "orders": "{count, plural, zero {# طلب} one {طلب واحد} two {طلبين} few {# طلبات} many {# طلبًا} other {# طلب}}",
-      "share": "{value} من المبيعات",
       "methods": {
         "online_payment": "دفع أونلاين",
         "tallaby_pay": "طلبي باي",
@@ -807,26 +942,11 @@
       "emptyDescription": "فور وصول طلبات إلى موقع متجرك ستظهر هنا حسب المحافظة.",
       "note": "نسبة الرفض = المرفوضة ÷ (المسلَّمة + المرفوضة). نسبة الإلغاء = الملغاة ÷ كل الطلبات."
     },
-    "products": {
-      "bestTitle": "الأكثر مبيعًا",
-      "bestDescription": "أعلى المنتجات مبيعًا على موقع المتجر",
-      "bestEmpty": "لا توجد مبيعات في هذه الفترة",
-      "worstTitle": "الأضعف مبيعًا",
-      "worstDescription": "منتجات معروضة في المتجر وأقلها مبيعًا",
-      "worstEmpty": "لا توجد منتجات أخرى تظهر هنا",
-      "emptyDescription": "جرّب فترة أطول أو أضف منتجات إلى المتجر.",
-      "units": "{count, plural, =0 {لم تُبع أي قطعة} one {بيعت قطعة واحدة} two {بيعت قطعتان} few {بيعت # قطع} other {بيعت # قطعة}}"
-    },
-    "exportReport": "تصدير التقرير",
-    "last7days": "آخر 7 أيام",
-    "last30days": "آخر 30 يومًا",
-    "last3months": "آخر 3 أشهر",
-    "last6months": "آخر 6 أشهر",
-    "lastyear": "العام الماضي",
-    "revenueOrdersTrend": "اتجاه الإيرادات والطلبات",
-    "weeklyPerformance": "الأداء الأسبوعي",
-    "categoryPerformance": "تحليل أداء الفئات",
-    "salesDistribution": "توزيع المبيعات"
+    "pager": {
+      "range": "عرض {from}–{to} من {total}",
+      "previous": "السابق",
+      "next": "التالي"
+    }
   },
   "sidebar": {
     "premiumElectronicsStore": "متجر الإلكترونيات المتميز",
@@ -1609,7 +1729,7 @@
     "metrics": {
       "label": "مؤشرات إضافية",
       "netProfit": "صافي الربح",
-      "netProfitHint": "بعد خصم تكلفة المنتجات",
+      "netProfitHint": "بعد تكلفة المنتجات والمصروفات",
       "netProfitNoCosts": "أضف تكلفة منتجاتك لعرضه",
       "netProfitMissing": "{count, plural, one {منتج واحد بلا تكلفة لم يُحسب} two {منتجان بلا تكلفة لم يُحسبا} few {# منتجات بلا تكلفة لم تُحسب} many {# منتجًا بلا تكلفة لم يُحسب} other {# منتج بلا تكلفة لم يُحسب}}",
       "aov": "متوسط قيمة الطلب",
@@ -5325,10 +5445,22 @@
     "shopFilters": {
       "title": "فلاتر صفحة المنتجات",
       "description": "ليصل عملاؤك إلى المنتج حسب السعر واللون والمقاس.",
-      "auto": { "title": "حسب القالب", "description": "يناسب قالب متجرك." },
-      "side": { "title": "عمود جانبي", "description": "الفلاتر بجانب المنتجات." },
-      "top": { "title": "شريط علوي", "description": "الفلاتر فوق المنتجات." },
-      "off": { "title": "إيقاف", "description": "بدون فلاتر." }
+      "auto": {
+        "title": "حسب القالب",
+        "description": "يناسب قالب متجرك."
+      },
+      "side": {
+        "title": "عمود جانبي",
+        "description": "الفلاتر بجانب المنتجات."
+      },
+      "top": {
+        "title": "شريط علوي",
+        "description": "الفلاتر فوق المنتجات."
+      },
+      "off": {
+        "title": "إيقاف",
+        "description": "بدون فلاتر."
+      }
     },
     "address": {
       "title": "عنوان المتجر",
@@ -5625,7 +5757,10 @@
       "pausedTag": "متوقف",
       "percentLabel": "نسبة العربون من إجمالي الطلب",
       "kindLabel": "قيمة العربون",
-      "kind": { "percent": "نسبة من الإجمالي", "amount": "مبلغ ثابت" },
+      "kind": {
+        "percent": "نسبة من الإجمالي",
+        "amount": "مبلغ ثابت"
+      },
       "amountHelp": "يدفع العميل هذا المبلغ أولًا على كل طلب دفع عند الاستلام.",
       "amountError": "اكتب مبلغًا صحيحًا أكبر من صفر.",
       "needsCod": "فعّل الدفع عند الاستلام لتطلب عربونًا.",
@@ -9805,20 +9940,8 @@
     }
   },
   "storeAnalytics": {
-    "title": "الإحصائيات",
-    "description": "عدد من يزورون موقع {store}.",
-    "rangeLabel": "المدة",
-    "range": "آخر {days} يومًا",
     "refresh": "تحديث",
     "updated": "آخر تحديث {time}",
-    "views": "المشاهدات",
-    "viewsHint": "الصفحات التي فُتحت في موقعك",
-    "visitors": "الزوار",
-    "visitorsHint": "عدد الأشخاص المختلفين الذين زاروا الموقع",
-    "chartTitle": "المشاهدات يوميًا",
-    "chartDescription": "المشاهدات والزوار لكل يوم",
-    "emptyTitle": "لا توجد زيارات بعد",
-    "emptyDescription": "شارك رابط متجرك ليصلك أول الزوار.",
     "offline": "موقعك غير منشور، لذا لا يمكن للزوار رؤيته ولا تُحتسب أي زيارات. انشره من المتجر الإلكتروني › نظرة عامة.",
     "delayNote": "قد تستغرق الزيارات الجديدة بضع ساعات لتظهر. تتحدث الأرقام تلقائيًا كل بضع دقائق.",
     "notConfiguredTitle": "زيارات المتجر قريبًا",
@@ -11456,8 +11579,14 @@
   "agent": {
     "card": {
       "brand": {
-        "logo": { "title": "تغيير لوجو المتجر", "trim": "نقص الحواف الفارغة حوله." },
-        "favicon": { "title": "تغيير أيقونة المتجر في المتصفح", "fromLogo": "مأخوذة من اللوجو الحالي." },
+        "logo": {
+          "title": "تغيير لوجو المتجر",
+          "trim": "نقص الحواف الفارغة حوله."
+        },
+        "favicon": {
+          "title": "تغيير أيقونة المتجر في المتصفح",
+          "fromLogo": "مأخوذة من اللوجو الحالي."
+        },
         "banner": {
           "add": "إضافة بانر في المكان {position}",
           "replace": "تغيير البانر رقم {position}",
@@ -11512,51 +11641,51 @@
           "title": "تغيير الخطوط: {heading} للعناوين، و{body} للنصوص"
         },
         "palette": {
-            "title": "تغيير الألوان"
+          "title": "تغيير الألوان"
+        },
+        "typography": {
+          "title": "تغيير حجم النص والخطوط"
+        },
+        "layout": {
+          "title": "تغيير الشكل العام"
+        },
+        "motion": {
+          "title": "تغيير الحركة"
+        },
+        "change": {
+          "colors": {
+            "primary": "اللون الأساسي: {before} ← {after}",
+            "secondary": "اللون الثاني: {before} ← {after}",
+            "background": "الخلفية: {before} ← {after}",
+            "foreground": "لون النص: {before} ← {after}",
+            "muted": "اللون الهادئ: {before} ← {after}",
+            "border": "لون الإطار: {before} ← {after}",
+            "accent": "لون التمييز: {before} ← {after}"
           },
           "typography": {
-            "title": "تغيير حجم النص والخطوط"
+            "baseFontSize": "حجم النص: {before} ← {after}",
+            "scaleRatio": "حجم العناوين: {before} ← {after}",
+            "headingFontEn": "خط العناوين بالإنجليزية: {before} ← {after}",
+            "bodyFontEn": "خط النص بالإنجليزية: {before} ← {after}"
           },
           "layout": {
-            "title": "تغيير الشكل العام"
+            "borderRadius": "استدارة الزوايا: {before} ← {after}",
+            "containerMaxWidth": "عرض الصفحة: {before} ← {after}",
+            "sectionPaddingY": "المسافة بين الأقسام: {before} ← {after}"
+          },
+          "productStage": {
+            "ratio": "شكل الصورة: {before} ← {after}",
+            "fit": "ضبط الصورة: {before} ← {after}",
+            "background": "خلفية الصورة: {before} ← {after}",
+            "padding": "هامش الصورة: {before} ← {after}"
           },
           "motion": {
-            "title": "تغيير الحركة"
-          },
-          "change": {
-            "colors": {
-              "primary": "اللون الأساسي: {before} ← {after}",
-              "secondary": "اللون الثاني: {before} ← {after}",
-              "background": "الخلفية: {before} ← {after}",
-              "foreground": "لون النص: {before} ← {after}",
-              "muted": "اللون الهادئ: {before} ← {after}",
-              "border": "لون الإطار: {before} ← {after}",
-              "accent": "لون التمييز: {before} ← {after}"
-            },
-            "typography": {
-              "baseFontSize": "حجم النص: {before} ← {after}",
-              "scaleRatio": "حجم العناوين: {before} ← {after}",
-              "headingFontEn": "خط العناوين بالإنجليزية: {before} ← {after}",
-              "bodyFontEn": "خط النص بالإنجليزية: {before} ← {after}"
-            },
-            "layout": {
-              "borderRadius": "استدارة الزوايا: {before} ← {after}",
-              "containerMaxWidth": "عرض الصفحة: {before} ← {after}",
-              "sectionPaddingY": "المسافة بين الأقسام: {before} ← {after}"
-            },
-            "productStage": {
-              "ratio": "شكل الصورة: {before} ← {after}",
-              "fit": "ضبط الصورة: {before} ← {after}",
-              "background": "خلفية الصورة: {before} ← {after}",
-              "padding": "هامش الصورة: {before} ← {after}"
-            },
-            "motion": {
-              "reveal": "الظهور عند التمرير: {before} ← {after}",
-              "hoverZoom": "تكبير عند المرور: {before} ← {after}",
-              "speed": "السرعة: {before} ← {after}",
-              "intensity": "القوة: {before} ← {after}"
-            }
-          },
+            "reveal": "الظهور عند التمرير: {before} ← {after}",
+            "hoverZoom": "تكبير عند المرور: {before} ← {after}",
+            "speed": "السرعة: {before} ← {after}",
+            "intensity": "القوة: {before} ← {after}"
+          }
+        },
         "lowContrast": "صعب القراءة: النص {foreground} على {background} تباينه {ratio}، أقل من {min}.",
         "draftOnly": "يُحفظ في المسودة. يراه العملاء بعد النشر."
       },

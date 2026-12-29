@@ -75,7 +75,7 @@ async function VisitCards({ range, channel }: { range: HomeRange; channel: HomeC
   ]);
 
   const num = (value: number, digits = 0) => formatNumber(value, locale, { maximumFractionDigits: digits });
-  const analyticsHref = analyticsStoreId ? `/stores/${analyticsStoreId}/reports/statistics` : "/stores";
+  const analyticsHref = (metric: "visits" | "conversion") => (analyticsStoreId ? `/stores/${analyticsStoreId}/reports/statistics?metric=${metric}` : "/stores");
   const visits = traffic?.visits ?? 0;
   const hasVisits = visits > 0 || (traffic?.previousVisits ?? 0) > 0;
   const conversion = visits > 0 ? (funnel.orders / visits) * 100 : null;
@@ -87,7 +87,7 @@ async function VisitCards({ range, channel }: { range: HomeRange; channel: HomeC
   return (
     <>
       <KpiCard
-        href={analyticsHref}
+        href={analyticsHref("visits")}
         label={t("visits")}
         icon={Eye}
         value={traffic ? num(visits) : "—"}
@@ -96,7 +96,7 @@ async function VisitCards({ range, channel }: { range: HomeRange; channel: HomeC
         delta={hasVisits ? percentChange(visits, traffic?.previousVisits ?? 0) : null}
       />
       <KpiCard
-        href={analyticsHref}
+        href={analyticsHref("conversion")}
         label={t("conversion")}
         icon={Percent}
         value={conversion === null ? "—" : num(conversion, 1)}
@@ -211,7 +211,7 @@ export async function HomeLockedMetricsData({ range, channel = "all" }: { range:
         note={t("ordersLockedHint")}
       />
       <StatItem
-        href={analyticsStoreId ? `/stores/${analyticsStoreId}/reports/statistics` : "/stores"}
+        href={analyticsStoreId ? `/stores/${analyticsStoreId}/reports/statistics?metric=visits` : "/stores"}
         icon={Eye}
         label={t("visits")}
         value={traffic ? formatNumber(traffic.visits, locale) : "—"}

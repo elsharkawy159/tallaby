@@ -39,7 +39,7 @@ export async function TrafficSourcesData({ range, channel = "all" }: { range: Ho
         description={t("description")}
         action={
           analyticsStoreId && storeIds.length > 0 ? (
-            <HeaderLink href={`/stores/${analyticsStoreId}/reports/statistics`}>{t("viewAll")}</HeaderLink>
+            <HeaderLink href={`/stores/${analyticsStoreId}/reports/statistics?metric=visits`}>{t("viewAll")}</HeaderLink>
           ) : undefined
         }
       />

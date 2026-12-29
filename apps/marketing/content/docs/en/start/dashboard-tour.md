@@ -2,7 +2,7 @@
 title: Dashboard tour
 description: Where everything is in the Tallaby dashboard: home, side menu, search and notifications, and how to install it on your phone.
 order: 20
-updated: 2026-12-29
+updated: 2026-12-30
 sources:
   - apps/dashboard/components/dashboard/sidebar.config.ts
   - apps/dashboard/app/[locale]/(main)/(home)/page.tsx
@@ -30,7 +30,7 @@ The top part is about your store:
 | **Products** | All products, categories, brands and inventory |
 | **Customers** | Customers, reviews and questions, and newsletter subscribers |
 | **Marketing** | **Marketing tools** (offers, discounts and pop-ups), coupons, email campaigns, and tracking and pixels |
-| **Reports** | Overview, statistics and, if you use Tallaby Pay, its earnings |
+| **Reports** | Overview, statistics, products, sales channels, expenses and, if you use Tallaby Pay, its earnings |
 | **Online store** | Your website: design, themes, brand and style, header and footer, blog, forms and media |
 | **Apps** | Extra features you can add to your store |
 | **Store settings** | Your plan, payments, checkout, delivery prices, domain and the rest of your store's settings. **Delete account** is in the store list at the top of the side menu |
@@ -41,8 +41,13 @@ If you have more than one store, switch between them at the top of the menu. Pag
 
 ## Reports
 
-- **Overview**: one store's sales by source and by payment method, refused orders by area, and its best and weakest products, for 7, 30 or 90 days.
-- **Statistics**: how many people visited your store's website.
+Reports show the selected store only. Pick the last 7, 30 or 90 days, or choose your own dates.
+
+- **Overview**: sales, orders, visits and conversion rate compared with the period before, payment methods, and refused orders by governorate.
+- **Statistics**: one number day by day, such as sales or visits. You can download it as a CSV file.
+- **Products**: your best and weakest sellers.
+- **Sales channels**: where your orders come from, such as social media, ads and manual orders.
+- **Expenses**: add what you spend on ads, salaries and more. **Net profit** = sales − product costs − expenses, and a product with no cost isn't counted. Only the store owner sees expenses and net profit.
 - Your wallet balance is on **Wallet**, and its full history on **Wallet activity**.
 
 ## Search and notifications

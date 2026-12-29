@@ -181,7 +181,7 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
       { key: "tracking", href: "/stores/[storeId]/marketing/tracking", status: "live", staff: "tracking.manage" },
     ],
   },
-  // Reports (F-191; was Insights, F-145). Products, Sales channels and Expenses join when their pages are ready.
+  // Reports (F-191; was Insights, F-145). Expenses, like product costs, are the owner's only.
   {
     kind: "group",
     key: "insights",
@@ -190,6 +190,9 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
       // Staff tags (F-09d): reports.view (manager), with no wallet, fee or payout figure.
       { key: "reports", href: "/stores/[storeId]/reports", status: "live", staff: "reports.view" },
       { key: "storeAnalytics", href: "/stores/[storeId]/reports/statistics", status: "live", staff: "reports.view" },
+      { key: "reportProducts", href: "/stores/[storeId]/reports/products", status: "live", staff: "reports.view" },
+      { key: "reportChannels", href: "/stores/[storeId]/reports/channels", status: "live", staff: "reports.view" },
+      { key: "reportExpenses", href: "/stores/[storeId]/reports/expenses", status: "live" },
       // The selected store's Tallaby Pay earnings (F-100f): only while the store has Tallaby Pay on. Owner only.
       { key: "tallabyPayEarnings", href: "/stores/[storeId]/earnings", status: "live", feature: "tallabyPayEarnings" },
     ],

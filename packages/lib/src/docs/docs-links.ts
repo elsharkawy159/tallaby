@@ -94,6 +94,9 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   // statements) was merged into Reports (2026-12-14) and is a redirect page too.
   "/stores/[storeId]/reports": "/start/dashboard-tour#reports",
   "/stores/[storeId]/reports/statistics": "/start/dashboard-tour#reports",
+  "/stores/[storeId]/reports/products": "/start/dashboard-tour#reports",
+  "/stores/[storeId]/reports/channels": "/start/dashboard-tour#reports",
+  "/stores/[storeId]/reports/expenses": "/start/dashboard-tour#reports",
   "/financial": "/start/dashboard-tour#reports",
   "/reports": "/start/dashboard-tour#reports",
   "/stores/[storeId]/analytics": "/start/dashboard-tour#reports",

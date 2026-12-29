@@ -16,6 +16,7 @@ import { loadAccountMoney, loadStoreMoney } from "@/lib/stores/account-money.ser
 import { countOrdersAwaitingPrep } from "../orders/orders-list.query";
 import { EMPTY_STORE_ACTIVITY, loadStoreActivity, type StoreActivity } from "./store-activity.query";
 import { EMPTY_NET_PROFIT, loadNetProfit, type NetProfit } from "./net-profit.query";
+import { sumExpenses } from "../stores/[storeId]/reports/expenses/expenses.query";
 
 /**
  * Read-only loaders for the dashboard home. Kept out of `actions/` on purpose:
@@ -561,12 +562,22 @@ export const getStoreActivity = cache(async (range: HomeRange, channel: HomeChan
   return sellerId ? loadStoreActivity(sellerId, storeIds, homeRangeBounds(range)) : EMPTY_STORE_ACTIVITY;
 });
 
-/** Net profit on the sales the Sales card shows: the same lines, in the currency it leads with. */
-export const getNetProfit = cache(async (range: HomeRange, channel: HomeChannel = "all"): Promise<NetProfit> => {
+/**
+ * Net profit on the sales the Sales card shows: the same lines, in the currency it leads with, less
+ * what the seller spent in the period (Reports › Expenses, 0235; every store's for "all").
+ */
+export const getNetProfit = cache(async (range: HomeRange, channel: HomeChannel = "all"): Promise<NetProfit & { expenses: number }> => {
   const sellerId = await getHomeSellerId();
-  if (!sellerId) return EMPTY_NET_PROFIT;
+  if (!sellerId) return { ...EMPTY_NET_PROFIT, expenses: 0 };
   const { currency } = await getSalesOverview(range, channel);
-  return loadNetProfit(sellerId, channel, homeRangeBounds(range), currency);
+  const bounds = homeRangeBounds(range);
+  const [net, piastres] = await Promise.all([
+    loadNetProfit(sellerId, channel, bounds, currency),
+    // Expenses belong to a store: none are tallaby.com's.
+    channel === "marketplace" ? 0 : sumExpenses({ sellerId, storeId: channel === "all" ? null : channel }, bounds, currency),
+  ]);
+  const expenses = piastres / 100;
+  return { ...net, profit: Math.round((net.profit - expenses) * 100) / 100, expenses };
 });
 
 /** Customers whose first order from this seller (in the channel) falls in the range. */

@@ -5679,6 +5679,31 @@ export const productCosts = pgTable("product_costs", {
 	check("product_costs_currency_check", sql`currency ~ '^[A-Z]{3}$'`),
 ]);
 
+/** What a store spends besides its product costs, typed in by its owner (0235, F-197). Server-only: RLS on, no policies. */
+export const storeExpenses = pgTable("store_expenses", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	sellerId: uuid("seller_id").notNull(),
+	storeId: uuid("store_id").notNull(),
+	/** A Cairo day. */
+	spentOn: date("spent_on", { mode: "string" }).notNull(),
+	category: text().$type<'ads' | 'shipping' | 'packaging' | 'salaries' | 'rent' | 'tools' | 'other'>().notNull(),
+	amount: numeric({ precision: 10, scale: 2 }).notNull(),
+	/** The store's currency when it was saved. */
+	currency: text().notNull(),
+	note: text(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("store_expenses_store_day_idx").using("btree", table.storeId.asc().nullsLast().op("uuid_ops"), table.spentOn.desc().nullsFirst().op("date_ops")),
+	index("store_expenses_seller_day_idx").using("btree", table.sellerId.asc().nullsLast().op("uuid_ops"), table.spentOn.desc().nullsFirst().op("date_ops")),
+	foreignKey({ columns: [table.sellerId], foreignColumns: [sellers.id], name: "store_expenses_seller_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "store_expenses_store_id_fkey" }).onDelete("cascade"),
+	check("store_expenses_amount_check", sql`amount > 0`),
+	check("store_expenses_currency_check", sql`currency ~ '^[A-Z]{3}$'`),
+	check("store_expenses_category_check", sql`category IN ('ads', 'shipping', 'packaging', 'salaries', 'rent', 'tools', 'other')`),
+	check("store_expenses_note_check", sql`char_length(note) <= 200`),
+]);
+
 /** Cross-sell offers (0145, ROADMAP.md F-32). Server-only: RLS on, no policies. */
 export const productCrossSells = pgTable("product_cross_sells", {
 	id: uuid().defaultRandom().primaryKey().notNull(),

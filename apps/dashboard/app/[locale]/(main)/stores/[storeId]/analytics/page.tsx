@@ -11,5 +11,6 @@ type Props = { params: Promise<{ storeId: string }>; searchParams: Promise<Recor
  * emails already sent link here). The new page checks the store against the session.
  */
 export default async function LegacyStoreAnalyticsPage({ params, searchParams }: Props) {
-  return redirectToStorePage(params, searchParams, "reports/statistics");
+  // It was the visits page: open that number.
+  return redirectToStorePage(params, searchParams.then((query) => ({ metric: "visits", ...query })), "reports/statistics");
 }

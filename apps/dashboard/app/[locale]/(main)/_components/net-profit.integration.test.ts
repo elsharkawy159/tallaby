@@ -129,8 +129,8 @@ describe.skipIf(!TEST_DATABASE_URL)("product cost and net profit (integration)",
     await order(DAY_11, [{ product: mug, total: 180, quantity: 2 }]);
     await order(DAY_12, [{ product: mug, total: 100 }]);
     // 100-30, 180-2×30, 100-50
-    expect(await profit()).toEqual({ profit: 240, counted: 3, missingProducts: 0 });
-    expect(await profit("all", "EGP", sellerId, { start: "2026-01-10", end: "2026-01-10" })).toEqual({ profit: 70, counted: 1, missingProducts: 0 });
+    expect(await profit()).toMatchObject({ profit: 240, counted: 3, missingProducts: 0 });
+    expect(await profit("all", "EGP", sellerId, { start: "2026-01-10", end: "2026-01-10" })).toMatchObject({ profit: 70, counted: 1, missingProducts: 0 });
   });
 
   it("can be a loss, takes a cost of 0, and keeps piastres exact", async () => {
@@ -141,7 +141,7 @@ describe.skipIf(!TEST_DATABASE_URL)("product cost and net profit (integration)",
     await setCost(gift, 20.25, "2026-01-01");
     await order(DAY_11, [{ product: loss, total: 50.3, quantity: 3 }, { product: free, total: 10 }, { product: gift, total: 0 }]);
     // 50.3 - 300.3 + 10 - 20.25: a free gift still costs the seller.
-    expect(await profit()).toEqual({ profit: -260.25, counted: 3, missingProducts: 0 });
+    expect(await profit()).toMatchObject({ profit: -260.25, counted: 3, missingProducts: 0 });
   });
 
   it("leaves out products with no cost and says how many", async () => {
@@ -151,7 +151,7 @@ describe.skipIf(!TEST_DATABASE_URL)("product cost and net profit (integration)",
     await setCost(emptied, 40, "2026-01-01");
     await setCost(emptied, null, "2026-01-11");
     await order(DAY_11, [{ product: priced, total: 100 }, { product: never, total: 500 }, { product: never, total: 500 }, { product: emptied, total: 500 }]);
-    expect(await profit()).toEqual({ profit: 60, counted: 1, missingProducts: 2 });
+    expect(await profit()).toMatchObject({ profit: 60, counted: 1, missingProducts: 2 });
   });
 
   it("closes the gap once an emptied cost is entered again", async () => {
@@ -167,7 +167,7 @@ describe.skipIf(!TEST_DATABASE_URL)("product cost and net profit (integration)",
     await setCost(late, 20, "2026-01-12");
     await order(DAY_11, [{ product: back, total: 100 }, { product: late, total: 100 }]);
     // 100-30 (the cost before the gap) + 100-20 (the first cost)
-    expect(await profit()).toEqual({ profit: 150, counted: 2, missingProducts: 0 });
+    expect(await profit()).toMatchObject({ profit: 150, counted: 2, missingProducts: 0 });
   });
 
   it("counts the orders the Sales card counts, by store and currency", async () => {
@@ -191,7 +191,7 @@ describe.skipIf(!TEST_DATABASE_URL)("product cost and net profit (integration)",
     expect((await profit(storeA)).profit).toBe(90);
     expect((await profit(storeB)).profit).toBe(190);
     expect((await profit("marketplace")).profit).toBe(390);
-    expect(await profit("all", "SAR")).toEqual({ profit: 0, counted: 0, missingProducts: 1 });
+    expect(await profit("all", "SAR")).toMatchObject({ profit: 0, counted: 0, missingProducts: 1 });
   });
 
   it("keeps one row a day, and writes nothing when the cost is the same", async () => {
@@ -230,8 +230,8 @@ describe.skipIf(!TEST_DATABASE_URL)("product cost and net profit (integration)",
     expect(await setCost(mug, 1, "2026-01-02", { store: storeB })).toBe(false);
     expect(await costRows(mug)).toEqual([{ day: "2026-01-01", cost: 40, currency: "EGP" }]);
     expect(await readProductCost({ sellerId: otherSellerId, productId: mug, inStore: sql`${products.storeId} = ${storeA}::uuid` }, "EGP")).toBeNull();
-    expect(await profit("all", "EGP", otherSellerId)).toEqual({ profit: 0, counted: 0, missingProducts: 0 });
-    expect(await profit(storeA, "EGP", otherSellerId)).toEqual({ profit: 0, counted: 0, missingProducts: 0 });
+    expect(await profit("all", "EGP", otherSellerId)).toMatchObject({ profit: 0, counted: 0, missingProducts: 0 });
+    expect(await profit(storeA, "EGP", otherSellerId)).toMatchObject({ profit: 0, counted: 0, missingProducts: 0 });
   });
 
   it("is hidden from shoppers and signed-in users of the public API", async () => {

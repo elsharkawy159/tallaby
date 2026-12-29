@@ -90,6 +90,10 @@ export type NavKey =| "dashboard"| "orders"| "products"
   | "tallabySouq"
   | "inventory"
   | "storeAnalytics"
+  // Reports pages (F-197)
+  | "reportProducts"
+  | "reportChannels"
+  | "reportExpenses"
   | "roadmap"
   // Affiliate program (F-37)
   | "earn"
