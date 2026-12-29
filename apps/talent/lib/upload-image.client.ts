@@ -14,7 +14,7 @@ export async function uploadImage(file: File, kind: PhotoKind, onProgress: (rati
   try {
     const signed = await signImage({ type: photo.type, size: photo.size });
     if (signed.error) return { problem: signed.error };
-    await put(signed.path, signed.token, photo, onProgress);
+    await put(FREELANCER_BUCKET, signed.path, signed.token, photo, onProgress);
     return { path: signed.path };
   } catch {
     return { problem: "upload_failed" };
@@ -22,7 +22,7 @@ export async function uploadImage(file: File, kind: PhotoKind, onProgress: (rati
 }
 
 /** The request of supabase-js `uploadToSignedUrl`, with XHR because fetch can't report progress. The anon key is public. */
-function put(path: string, token: string, file: File, onProgress: (ratio: number) => void): Promise<void> {
+export function put(bucket: string, path: string, token: string, file: File, onProgress: (ratio: number) => void): Promise<void> {
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
   const body = new FormData();
   // A stored picture never changes: a new one gets a new name.
@@ -30,7 +30,7 @@ function put(path: string, token: string, file: File, onProgress: (ratio: number
   body.append("", file);
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("PUT", `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/upload/sign/${FREELANCER_BUCKET}/${path}?token=${encodeURIComponent(token)}`);
+    xhr.open("PUT", `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/upload/sign/${bucket}/${path}?token=${encodeURIComponent(token)}`);
     xhr.setRequestHeader("apikey", key);
     xhr.setRequestHeader("authorization", `Bearer ${key}`);
     xhr.upload.onprogress = (event) => event.lengthComputable && onProgress(event.loaded / event.total);

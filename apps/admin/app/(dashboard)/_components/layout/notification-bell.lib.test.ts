@@ -80,6 +80,7 @@ describe('describeAdminNotification (0229, jobs and proposals)', () => {
       body: 'Mona says the automatic check was wrong.',
     })
     expect(describeAdminNotification({ type: 'talent_review_requested', data: {} }).title).toBe('Refused job to look at')
+    expect(describeAdminNotification({ type: 'talent_chat_reported', data: { name: 'Mona' } }).body).toBe('Mona reported a conversation on Tallaby Talent.')
     expect(describeAdminNotification({ type: 'talent_sending_paused', data: { name: 'Nour' } }).body).toBe('Nour had too many refused texts today.')
   })
 })

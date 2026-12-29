@@ -1,5 +1,9 @@
 import { and, db, desc, eq, freelancers, inArray, or, sql, talentClients, talentJobs, talentProposals } from "@workspace/db";
 import { dropBlocked, freelancerProblem, lockTalentUser, recordBlocked, talentActionProblem } from "./blocked.server";
+import { ringTalentBell } from "./bell.server";
+import type { TalentFile } from "./chat.lib";
+import { isBlockedPair } from "./chat.server";
+import { canUseFiles, filesIn, putFiles } from "./files.server";
 import { CONTACT_MESSAGE_MAX, contactUrl, isUuid, ratingAverage, type FreelancerCurrency } from "./freelancers.lib";
 import { ACTIVE_PROPOSAL, talentProposalSchema, talentToday, WAITING_PROPOSAL, type JobStatus, type Milestone, type ProposalStatus } from "./jobs.lib";
 import { endWaitingProposals, visibleJob } from "./jobs.server";
@@ -21,13 +25,14 @@ import { checkTalentFields } from "./text-check.lib";
 
 type ProposalRow = typeof talentProposals.$inferSelect;
 const now = () => new Date().toISOString();
+const isLate = ({ validUntil }: Pick<ProposalRow, "validUntil">) => validUntil !== null && validUntil < talentToday();
 
 /* ── The freelancer ────────────────────────────────────────────────────── */
 
 export async function sendTalentProposal(freelancerId: string, jobId: string, input: unknown): Promise<OwnResult<{ proposalId: string }>> {
   const parsed = talentProposalSchema.safeParse(input);
   if (!isUuid(jobId) || !parsed.success) return fail("invalid_input");
-  const offer = parsed.data;
+  const { fileIds, ...offer } = parsed.data;
   if (offer.validUntil && offer.validUntil < talentToday()) return fail("invalid_input");
   return db.transaction(async (tx): Promise<OwnResult<{ proposalId: string }>> => {
     await lockTalentUser(tx, freelancerId);
@@ -41,6 +46,7 @@ export async function sendTalentProposal(freelancerId: string, jobId: string, in
       .for("update", { of: talentJobs });
     if (!job) return fail("not_found");
     if (job.clientId === freelancerId) return fail("own_job");
+    if (await isBlockedPair(tx, freelancerId, job.clientId)) return fail("chat_blocked");
     const mine = await tx.select().from(talentProposals).where(and(eq(talentProposals.jobId, jobId), eq(talentProposals.freelancerId, freelancerId)));
     // A refused offer is an answer. Someone who withdrew can offer again.
     if (mine.some(({ status }) => ["submitted", "shortlisted", "accepted", "rejected"].includes(status))) return fail("already_sent");
@@ -48,6 +54,7 @@ export async function sendTalentProposal(freelancerId: string, jobId: string, in
     const settings = await talentSettings(tx);
     const refused = await talentActionProblem(tx, freelancerId, "send_proposal", settings);
     if (refused) return fail(refused);
+    if (!(await canUseFiles(tx, freelancerId, fileIds, kept ? { proposalId: kept.id } : null))) return fail("file_missing");
 
     const problem = checkTalentFields({ letter: offer.letter, milestones: offer.milestones.map(({ title }) => title) }, settings.blockedWords);
     const set = { ...offer, status: problem ? "needs_changes" : "submitted", adminReason: null, submittedAt: problem ? null : now(), updatedAt: now() };
@@ -55,13 +62,26 @@ export async function sendTalentProposal(freelancerId: string, jobId: string, in
       ? await tx.update(talentProposals).set(set).where(eq(talentProposals.id, kept.id)).returning({ id: talentProposals.id })
       : await tx.insert(talentProposals).values({ jobId, clientId: job.clientId, freelancerId, ...set }).returning({ id: talentProposals.id });
     const proposalId = saved!.id;
+    await putFiles(tx, freelancerId, fileIds, { proposalId });
     if (problem) {
       await recordBlocked(tx, freelancerId, problem, { proposalId }, settings);
       return { success: false, error: "text_blocked", problem };
     }
     if (kept) await dropBlocked(tx, { proposalId });
+    await ringProposalReceived(tx, proposalId);
     return { success: true, proposalId };
   });
+}
+
+/** The client's bell. Admin rings it too, for a proposal it let through. */
+export async function ringProposalReceived(tx: Tx, proposalId: string): Promise<void> {
+  const [row] = await tx
+    .select({ clientId: talentProposals.clientId, jobId: talentJobs.id, title: talentJobs.title, name: freelancers.displayName })
+    .from(talentProposals)
+    .innerJoin(talentJobs, eq(talentJobs.id, talentProposals.jobId))
+    .innerJoin(freelancers, eq(freelancers.userId, talentProposals.freelancerId))
+    .where(eq(talentProposals.id, proposalId));
+  if (row) await ringTalentBell(tx, row.clientId, "proposal_received", proposalId, { title: row.title, name: row.name, ref: row.jobId });
 }
 
 export async function withdrawTalentProposal(freelancerId: string, id: string): Promise<OwnResult> {
@@ -84,9 +104,10 @@ async function holdProposal(tx: Tx, id: string, mine: ReturnType<typeof eq>): Pr
   return job && proposal ? { job, proposal } : null;
 }
 
-type Offer = { id: string; letter: string; price: string; currency: FreelancerCurrency; deliveryDays: number; milestones: Milestone[]; validUntil: string | null; status: ProposalStatus; /** The client can no longer accept it. */ late: boolean; submittedAt: string | null };
-const offerOf = (row: ProposalRow): Offer => ({
+type Offer = { id: string; letter: string; price: string; currency: FreelancerCurrency; deliveryDays: number; milestones: Milestone[]; validUntil: string | null; status: ProposalStatus; /** The client can no longer accept it. */ late: boolean; submittedAt: string | null; files: TalentFile[] };
+const offerOf = (row: ProposalRow, files: Map<string, TalentFile[]>): Offer => ({
   id: row.id,
+  files: files.get(row.id) ?? [],
   letter: row.letter,
   price: row.price,
   currency: row.currency as FreelancerCurrency,
@@ -94,7 +115,7 @@ const offerOf = (row: ProposalRow): Offer => ({
   milestones: row.milestones as Milestone[],
   validUntil: row.validUntil,
   status: row.status as ProposalStatus,
-  late: row.validUntil !== null && row.validUntil < talentToday(),
+  late: isLate(row),
   submittedAt: row.submittedAt,
 });
 
@@ -103,21 +124,23 @@ export type OwnProposal = Offer & { adminReason: string | null; createdAt: strin
 const ownColumns = { row: talentProposals, title: talentJobs.title, shortId: talentJobs.shortId, jobStatus: talentJobs.status, open: sql<boolean>`${talentClients.userId} IS NOT NULL AND ${visibleJob}`, whatsapp: sql<boolean>`${talentJobs.whatsapp} IS NOT NULL`, client: talentClients.displayName };
 const ownProposals = (where: ReturnType<typeof and>) =>
   db.select(ownColumns).from(talentProposals).innerJoin(talentJobs, eq(talentJobs.id, talentProposals.jobId)).leftJoin(talentClients, eq(talentClients.userId, talentProposals.clientId)).where(where).orderBy(desc(talentProposals.createdAt)).limit(200);
-const ownOf = ({ row, title, shortId, jobStatus, open, whatsapp, client }: Awaited<ReturnType<typeof ownProposals>>[number]): OwnProposal => ({
-  ...offerOf(row),
+const ownOf = ({ row, title, shortId, jobStatus, open, whatsapp, client }: Awaited<ReturnType<typeof ownProposals>>[number], files: Map<string, TalentFile[]>): OwnProposal => ({
+  ...offerOf(row, files),
   adminReason: row.adminReason,
   createdAt: row.createdAt,
   job: { id: row.jobId, title, shortId, status: jobStatus as JobStatus, open, client, whatsapp: row.status === "accepted" && whatsapp },
 });
 
 export async function listOwnProposals(freelancerId: string): Promise<OwnProposal[]> {
-  return (await ownProposals(eq(talentProposals.freelancerId, freelancerId))).map(ownOf);
+  const rows = await ownProposals(eq(talentProposals.freelancerId, freelancerId));
+  const files = await filesIn("proposal", rows.map(({ row }) => row.id));
+  return rows.map((row) => ownOf(row, files));
 }
 
 /** The person's last proposal for a job, for its page. */
 export async function getOwnProposal(freelancerId: string, jobId: string): Promise<OwnProposal | null> {
   const [row] = await ownProposals(and(eq(talentProposals.freelancerId, freelancerId), eq(talentProposals.jobId, jobId)));
-  return row ? ownOf(row) : null;
+  return row ? ownOf(row, await filesIn("proposal", [row.row.id])) : null;
 }
 
 /* ── The client ────────────────────────────────────────────────────────── */
@@ -154,7 +177,8 @@ export async function listJobProposals(clientId: string, jobId: string): Promise
     )
     .orderBy(sql`array_position(ARRAY['accepted', 'shortlisted', 'submitted', 'rejected'], ${talentProposals.status})`, desc(talentProposals.submittedAt), talentProposals.id)
     .limit(500);
-  return rows.map(({ row, ratingSum, ...person }) => ({ ...offerOf(row), freelancer: { id: row.freelancerId, ...person, ratingAverage: ratingAverage(person.ratingCount, ratingSum) } }));
+  const files = await filesIn("proposal", rows.map(({ row }) => row.id));
+  return rows.map(({ row, ratingSum, ...person }) => ({ ...offerOf(row, files), freelancer: { id: row.freelancerId, ...person, ratingAverage: ratingAverage(person.ratingCount, ratingSum) } }));
 }
 
 const stillThere = async (tx: Tx, freelancerId: string) => (await tx.select({ id: freelancers.userId }).from(freelancers).where(and(eq(freelancers.userId, freelancerId), visibleFreelancer))).length > 0;
@@ -180,13 +204,15 @@ export async function decideTalentProposal(clientId: string, id: string, accept:
     if (accept) {
       if (job.status !== "open" && job.status !== "paused") return fail("not_found");
       if (!(await stillThere(tx, proposal.freelancerId))) return fail("not_found");
-      if (offerOf(proposal).late) return fail("offer_ended");
+      if (isLate(proposal)) return fail("offer_ended");
     }
     await tx.update(talentProposals).set({ status: accept ? "accepted" : "rejected", decidedAt: now(), updatedAt: now() }).where(eq(talentProposals.id, id));
     if (accept) {
       await tx.update(talentJobs).set({ status: "in_progress", updatedAt: now() }).where(eq(talentJobs.id, job.id));
       await endWaitingProposals(tx, job.id);
     }
+    const [client] = await tx.select({ name: talentClients.displayName }).from(talentClients).where(eq(talentClients.userId, clientId));
+    await ringTalentBell(tx, proposal.freelancerId, accept ? "proposal_accepted" : "proposal_rejected", id, { title: job.title, name: client?.name });
     return { success: true };
   });
 }

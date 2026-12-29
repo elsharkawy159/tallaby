@@ -67,6 +67,9 @@ const SOURCES: Record<TodoType, SQL> = {
     SELECT id::text AS id, NULL::uuid AS seller_id, NULL::uuid AS store_id, review_requested_at AS since,
       jsonb_build_object('about', CASE WHEN proposal_id IS NOT NULL THEN 'proposal' ELSE 'job' END) AS data
     FROM talent_blocked_texts WHERE ${TALENT_REVIEW_WAITING}`,
+  talent_chat_report: sql`
+    SELECT id::text AS id, NULL::uuid AS seller_id, NULL::uuid AS store_id, created_at AS since, '{}'::jsonb AS data
+    FROM talent_chat_reports WHERE resolved_at IS NULL`,
   ad_request: sql`
     SELECT id::text AS id, seller_id, NULL::uuid AS store_id, created_at AS since, jsonb_build_object('amount', amount::text) AS data
     FROM ad_campaign_requests WHERE status = 'pending'`,

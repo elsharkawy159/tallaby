@@ -3,6 +3,7 @@
  * limits, input rules, statuses and labels' keys. Safe on the client.
  */
 import { z } from "zod";
+import { talentFileIds } from "./chat.lib";
 import { FREELANCER_CITY_MAX, FREELANCER_CURRENCIES, freelancerPrice, isFreelancerCategory, isUuid, serviceSlug, talentFields, type FreelancerCurrency } from "./freelancers.lib";
 
 export const JOB_BUDGETS = ["open", "fixed", "range"] as const;
@@ -95,6 +96,7 @@ export const talentJobSchema = z
     /** Null: off. */
     whatsapp: phone.nullable(),
     storeId: z.string().refine(isUuid).nullable(),
+    fileIds: talentFileIds.default([]),
   })
   // Amounts typed before the client picked another kind of budget don't count.
   .transform((job) => ({ ...job, budgetMin: job.budgetType === "open" ? null : job.budgetMin, budgetMax: job.budgetType === "range" ? job.budgetMax : null, city: job.workPlace === "on_site" ? job.city : "" }))
@@ -115,6 +117,7 @@ export const talentProposalSchema = z
     deliveryDays: days,
     milestones: z.array(z.object({ title: text(2, MILESTONE_TITLE_MAX), amount: price.refine((value) => value !== null).transform((value) => value ?? "") })).max(PROPOSAL_MAX_MILESTONES),
     validUntil: z.union([z.literal("").transform(() => null), day]).nullable(),
+    fileIds: talentFileIds.default([]),
   })
   // Steps that don't add up to the price would leave two prices to argue about.
   .refine(({ price, milestones }) => milestones.length === 0 || milestones.reduce((sum, { amount }) => sum + piastres(amount), 0) === piastres(price), { path: ["milestones"] });

@@ -6,10 +6,12 @@ import {
   listFreelancerReports,
   listFreelancerReviews,
   listFreelancersAdmin,
+  listTalentChatReports,
   listTalentJobsAdmin,
   listTalentPauses,
   listTalentReviews,
   ADMIN_JOB_VIEWS,
+  type AdminChatReport,
   type AdminTalentJob,
   type AdminTalentReview,
   type AdminFreelancerRating,
@@ -48,6 +50,7 @@ import { checkAdminPermission } from "@/lib/auth/admin-auth";
 import { AdminPager, buildHref } from "../_components/admin-pager";
 import { menuPage, pageMetadata } from "../_components/layout/sidebar.config";
 import { getTodoCounts } from "../todo/todo.server";
+import { ReportedChat } from "./reported-chat.client";
 import { LiftPause, PauseAction, RatingVisibility, RemoveJob, ResolveReport, ResumeAction, ReviewActions, TakeDownAction, TalentReviewActions, WorkVisibility } from "./freelancers.client";
 import { CategoryEditor, SettingsForm } from "./talent-settings.client";
 import { JOB_STATES, REFUSED_KINDS, SERVICE_STATES, TABS, TAB_LABELS, changedParts, isNewAccount, type FreelancersTab } from "./freelancers.lib";
@@ -77,7 +80,7 @@ const STATUSES = ["active", "paused"] as const;
 const STARS = ["5", "4", "3", "2", "1"] as const;
 const REPORT_VIEWS = ["open", "resolved"] as const;
 
-/** URL params: `tab` (the services to review without it), `page`; `q` and `status` (freelancers), `stars` (ratings), `view` (reports), `jobs` (jobs, with `q`). */
+/** URL params: `tab` (the services to review without it), `page`; `q` and `status` (freelancers), `stars` (ratings), `view` (reports and reported chats), `jobs` (jobs, with `q`). */
 async function FreelancersContent({ searchParams }: PageProps) {
   if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
   const params = await searchParams;
@@ -88,7 +91,7 @@ async function FreelancersContent({ searchParams }: PageProps) {
   const view = pickEnum(params.view, REPORT_VIEWS) ?? "open";
   const jobs = pickEnum(params.jobs, ADMIN_JOB_VIEWS) ?? "open";
   const counts = await getTodoCounts();
-  const waiting: Partial<Record<FreelancersTab, number>> = { review: counts.freelancer_service ?? 0, refused: counts.talent_review ?? 0, reports: counts.freelancer_report ?? 0 };
+  const waiting: Partial<Record<FreelancersTab, number>> = { review: counts.freelancer_service ?? 0, refused: counts.talent_review ?? 0, reports: counts.freelancer_report ?? 0, chats: counts.talent_chat_report ?? 0 };
   return (
     <>
       <UrlTabs baseHref="/freelancers" active={tab} tabs={TABS.map((key) => ({ key, label: TAB_LABELS[key], count: waiting[key] }))} />
@@ -129,7 +132,7 @@ async function FreelancersContent({ searchParams }: PageProps) {
       {tab === "ratings" && (
         <FilterBar filters={[{ id: "stars", title: "Stars", type: "select", options: STARS.map((value) => ({ value, label: value === "1" ? "1 star" : `${value} stars` })) }]} />
       )}
-      {tab === "reports" && (
+      {(tab === "reports" || tab === "chats") && (
         <FilterBar
           filters={[
             {
@@ -152,6 +155,7 @@ async function FreelancersContent({ searchParams }: PageProps) {
         {tab === "freelancers" && <PeopleList q={q ?? ""} status={status} page={page} />}
         {tab === "ratings" && <RatingsList stars={stars} page={page} />}
         {tab === "reports" && <ReportsList view={view} />}
+        {tab === "chats" && <ChatReports view={view} />}
         {tab === "categories" && <CategoryList />}
         {tab === "settings" && <Settings />}
       </Suspense>
@@ -669,6 +673,43 @@ function ReportCard({ row }: { row: AdminFreelancerReport }) {
           </>
         )
       }
+    >
+      <Text>{row.reason}</Text>
+    </ReviewCard>
+  );
+}
+
+async function ChatReports({ view }: { view: (typeof REPORT_VIEWS)[number] }) {
+  if (!(await checkAdminPermission("canManageUsers"))) return <NoAccess />;
+  const rows = await load("reported chats", () => listTalentChatReports(view));
+  if (!rows) return <LoadError message="The reported chats could not be loaded." />;
+  return (
+    <>
+      <p className="max-w-prose text-sm text-muted-foreground">Conversations are private. You can open one only while a report about it is open, and each opening is written to the audit log.</p>
+      {rows.length === 0 ? (
+        <Empty title={view === "open" ? "No open reports." : "No report was resolved yet."} />
+      ) : (
+        <ReviewGrid>
+          {rows.map((row) => (
+            <ChatReport key={row.id} row={row} />
+          ))}
+        </ReviewGrid>
+      )}
+    </>
+  );
+}
+
+function ChatReport({ row }: { row: AdminChatReport }) {
+  return (
+    <ReviewCard
+      title={<NameLink name={row.about} />}
+      subtitle={row.resolvedAt ? `Resolved ${dateTime(row.resolvedAt)}` : `Reported ${dateTime(row.createdAt)}`}
+      aside={row.stopped ? <Pill tone="danger">Stopped</Pill> : <Pill>{row.freelancer ? "Freelancer" : "Client"}</Pill>}
+      facts={[
+        { label: "Reported by", value: <NameLink name={row.reporter} /> },
+        { label: "Messages", value: number(row.messages) },
+      ]}
+      actions={row.resolvedAt ? undefined : <ReportedChat reportId={row.id} name={row.about} stopped={row.stopped} />}
     >
       <Text>{row.reason}</Text>
     </ReviewCard>

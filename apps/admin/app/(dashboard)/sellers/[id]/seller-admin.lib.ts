@@ -133,6 +133,9 @@ export const AUDIT_ACTION_LABELS: Record<AdminAuditAction, string> = {
   refuse_talent_text: "Refused text not allowed",
   lift_talent_pause: "Sending pause ended",
   remove_talent_job: "Job removed",
+  open_talent_chat: "Reported chat opened",
+  resolve_talent_chat_report: "Chat report closed",
+  stop_talent_chat: "Chat stopped",
 };
 
 export function auditActionLabel(action: string): string {

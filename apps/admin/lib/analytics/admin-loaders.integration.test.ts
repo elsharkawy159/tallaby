@@ -253,6 +253,9 @@ describe.skipIf(!TEST_DATABASE_URL)("admin loaders (integration)", { timeout: 60
         .values({ userId: buyer, jobId: job!.id, field: "description", kind: "word", match: "word", reviewRequestedAt: "2026-01-05T10:00:00Z" })
         .returning({ id: d.talentBlockedTexts.id }),
     );
+    const pair = [buyer, seller].sort();
+    const [chat] = await d.db.insert(d.talentConversations).values({ userLow: pair[0]!, userHigh: pair[1]! }).returning({ id: d.talentConversations.id });
+    await one("talent_chat_report", d.db.insert(d.talentChatReports).values({ conversationId: chat!.id, reporterId: buyer, reason: "Rude messages" }).returning({ id: d.talentChatReports.id }));
     await one(
       "ad_request",
       d.db

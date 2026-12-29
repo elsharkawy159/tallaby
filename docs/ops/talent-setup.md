@@ -9,6 +9,7 @@
 - `0227` adds the public addresses, categories and settings. It needs the owner's approval too, and must be applied **before** the push: the seller dashboard and Admin read its columns as soon as they deploy.
 - `0228` adds clients and saved items. Same approval, after `0227` and **before** the push. Only the Talent site reads it.
 - `0229` adds jobs, proposals and the refused texts. Same approval, after `0228` and **before** the push: the Talent site and Admin read its settings columns as soon as they deploy.
+- `0230` adds chat, private files and notifications, with the private bucket `talent-files`. Same approval, after `0229` and **before** the push: the Talent site, Admin and the backend read its tables.
 
 ## 2. Supabase
 
@@ -33,10 +34,12 @@ New app `tallaby-talent` in the "Tallaby" project, from the image above, port 30
 | `DATABASE_URL` | the database |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | sign-in |
 | `NEXT_PUBLIC_ROOT_DOMAIN` | the shared session cookie |
-| `SUPABASE_SERVICE_ROLE_KEY` | picture uploads |
-| `REDIS_CACHE_URL`, `REVALIDATE_SECRET` | shared limits on sign-in and uploads |
+| `SUPABASE_SERVICE_ROLE_KEY` | pictures and private files |
+| `REDIS_CACHE_URL`, `REVALIDATE_SECRET` | shared limits on sign-in and uploads, and live chat when the site runs on more than one server |
 | `BACKEND_API_URL`, `INTERNAL_API_SECRET` | emails about jobs and proposals; without both, none is sent |
 | `TRUST_CLOUDFLARE_HEADERS` = `1` | the visitor's real address, for those limits |
+
+The backend (`tallaby-backend`) sends the emails about unread messages and deletes unused files. It needs `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`; it already uses both for product photos.
 
 **Healthcheck:** type Container command, `node /app/healthcheck.mjs`, interval 5, timeout 5, retries 24, start period 10, then **Enable**.
 
@@ -59,8 +62,9 @@ From then on every push that touches the app redeploys it.
 2. Sign up with a new email, confirm it, and add a service with a picture.
 3. Approve the service in **Admin › Freelancers**. The email arrives. The service now opens at its public address without signing in, and `/sitemap.xml` lists it.
 4. With another email, choose "I want to hire" and save that service. It appears under Saved.
-5. Open `/freelancers` in a seller dashboard and tap WhatsApp.
-6. Turn on the talent line in `.github/workflows/uptime.yml`.
+5. With the second email, write to the freelancer from the service's page. Keep both conversations open in two browsers: a reply shows within a second or two. If it takes about 5 seconds, `/api/stream` is held back by a proxy; chat still works, because the page then asks by itself. Send a phone number: it is refused. Send a PDF: it downloads. Leave a message unread for 10 minutes: the email arrives.
+6. Open `/freelancers` in a seller dashboard and tap WhatsApp.
+7. Turn on the talent line in `.github/workflows/uptime.yml`.
 
 At three live services the home page `/` changes by itself from the freelancers page to the marketplace. `/join` stays the link to share with freelancers.
 

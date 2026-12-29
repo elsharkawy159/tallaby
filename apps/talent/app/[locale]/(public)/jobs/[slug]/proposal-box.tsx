@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import type { ProposalStatus } from "@workspace/lib/freelancers";
 import { getJobViewer, getOwnFreelancer, getOwnProposal, lastBlocked, type PublicJobCard } from "@workspace/lib/freelancers/server";
 import { askProposalReview } from "@/actions/proposals";
+import { ChatLink } from "@/components/chat/chat-link";
 import { ProposalSummary } from "@/components/proposals/proposal-summary";
 import { DETAIL_HEADING } from "@/components/public/detail-parts";
 import { RefusedText } from "@/components/refused-text.client";
@@ -47,6 +48,11 @@ export async function ProposalBox({ job }: { job: PublicJobCard }) {
       {viewer.invited && !draft && (
         <Note tone="info" icon={MailOpen}>
           {t("invited", { client: job.client })}
+          <span className="mt-2 block">
+            <ChatLink about={{ kind: "job", id: job.id }} variant="mini" size="sm">
+              {t("chat")}
+            </ChatLink>
+          </span>
         </Note>
       )}
       {refused && <RefusedText problem={await lastBlocked({ proposalId: draft.id })} reason={draft.adminReason} ask={askProposalReview.bind(null, draft.id)} />}

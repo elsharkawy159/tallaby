@@ -1,5 +1,6 @@
 import { dispatchWebhookEvents, purgeOldWebhookEvents } from "@workspace/lib/webhooks/worker";
 import { anyWhatsAppProviderConfigured, dispatchWhatsAppMessages } from "@workspace/lib/whatsapp/server";
+import { sendUnreadChatEmails } from "../lib/emails/talent-unread-email";
 import { runHousekeeping } from "../lib/housekeeping";
 import { runSouqListingRefresh } from "../lib/souq-listing";
 
@@ -19,6 +20,8 @@ const WEBHOOKS_PURGE_MS = 60 * 60 * 1000;
 const HOUSEKEEPING_MS = 60 * 60 * 1000;
 /** A server that restarts often still cleans. */
 const HOUSEKEEPING_FIRST_MS = 60_000;
+/** Emails about chat messages nobody read (F-189e): the wait itself is 10 minutes. */
+const CHAT_EMAILS_MS = 2 * 60_000;
 /** What Tallaby Souq lists (0218). While it is stopped, Souq falls back to a query of about a second per page. */
 const SOUQ_LISTING_MS = 5 * 60_000;
 const SOUQ_LISTING_FIRST_MS = 10_000;
@@ -71,6 +74,7 @@ export function startBackgroundLoops(): { stop: () => Promise<void> } {
   }
 
   every(HOUSEKEEPING_MS, runHousekeeping, HOUSEKEEPING_FIRST_MS);
+  every(CHAT_EMAILS_MS, sendUnreadChatEmails);
   every(SOUQ_LISTING_MS, runSouqListingRefresh, SOUQ_LISTING_FIRST_MS);
   for (const timer of timers) timer.unref();
 

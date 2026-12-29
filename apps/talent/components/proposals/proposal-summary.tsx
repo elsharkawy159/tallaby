@@ -3,6 +3,8 @@ import { freelancerPrice, jobSlug, type JobStatus, type ProposalStatus } from "@
 import type { JobProposal, OwnProposal } from "@workspace/lib/freelancers/server";
 import { withdrawProposal } from "@/actions/proposals";
 import { ActionButton } from "@/components/action-button.client";
+import { ChatLink } from "@/components/chat/chat-link";
+import { FileList } from "@/components/file-list";
 import { Prose } from "@/components/public/detail-parts";
 import { Button, Card, StatusBadge, type BadgeTone } from "@/components/ui";
 import { WhatsappForm } from "@/components/whatsapp-form";
@@ -63,12 +65,18 @@ export async function ProposalSummary({ proposal, full = false }: { proposal: Ow
       )}
       <OfferTerms offer={proposal} />
       {full && <Prose>{proposal.letter}</Prose>}
+      {full && <FileList files={proposal.files} />}
       {note && <p className="text-[13px] text-(--s-muted)">{t(`notes.${note}`, { client: job.client ?? t("someone") })}</p>}
       <div className="flex flex-wrap items-center gap-2 empty:hidden">
         {writing && job.open && !full && (
           <Button asChild variant="outline" size="sm">
             <Link href={`${href}#proposal`}>{t("open")}</Link>
           </Button>
+        )}
+        {(status === "shortlisted" || status === "accepted") && (
+          <ChatLink about={{ kind: "proposal", id: proposal.id }} variant="solid" size="sm">
+            {t("chat")}
+          </ChatLink>
         )}
         {job.whatsapp && <WhatsappForm about="proposal" id={proposal.id} size="sm" message={t("dealMessage", { title: job.title })} label={t("dealWhatsapp")} />}
         {(writing || status === "submitted" || status === "shortlisted") && (

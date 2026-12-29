@@ -4,7 +4,7 @@ import type { PillTone } from "@/components/admin-ui";
 
 /** Admin › Freelancers (ROADMAP.md F-182): tabs and labels. Pure. */
 
-export const TABS = ["review", "refused", "jobs", "freelancers", "ratings", "reports", "categories", "settings"] as const;
+export const TABS = ["review", "refused", "jobs", "freelancers", "ratings", "reports", "chats", "categories", "settings"] as const;
 export type FreelancersTab = (typeof TABS)[number];
 
 export const TAB_LABELS: Record<FreelancersTab, string> = {
@@ -14,6 +14,7 @@ export const TAB_LABELS: Record<FreelancersTab, string> = {
   freelancers: "Freelancers",
   ratings: "Ratings",
   reports: "Reports",
+  chats: "Reported chats",
   categories: "Categories",
   settings: "Settings",
 };

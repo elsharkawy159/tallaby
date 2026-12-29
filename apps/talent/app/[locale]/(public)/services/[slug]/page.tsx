@@ -97,6 +97,7 @@ export default async function ServicePage({ params }: Props) {
               </dl>
             )}
             <ContactBox
+              chat={{ kind: "service", id: service.id }}
               path={`/freelancers/services/${service.id}`}
               save={<SaveButton wide kind="service" id={service.id} name={service.title} saved={saved && saved.has(service.id)} page={`/services/${service.shortId}`} />}
             />

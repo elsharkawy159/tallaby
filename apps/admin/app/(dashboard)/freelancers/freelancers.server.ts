@@ -6,8 +6,10 @@ import {
   decideFreelancerService,
   decideTalentReview,
   liftTalentPause,
+  readReportedChat,
   removeTalentJob,
   resolveFreelancerReport,
+  resolveTalentChatReport,
   saveTalentCategory,
   saveTalentSettings,
   setFreelancerPaused,
@@ -16,9 +18,11 @@ import {
   takeDownFreelancerService,
   TALENT_BLOCKED_WORDS_MAX,
   TALENT_MAX_SERVICES_LIMIT,
+  type AdminChatMessage,
   type FreelancerAdminError,
   type TalentAdminError,
   type TalentCategoryInput,
+  type TalentChatAdminError,
   type TalentJobsAdminError,
   type TalentSettingsInput,
 } from "@workspace/lib/admin/server";
@@ -32,7 +36,7 @@ import { validateAdminAccess } from "@/lib/auth/admin-auth";
  */
 
 type ActionResult = { success: true; message: string } | { success: false; error: string };
-type AnyError = FreelancerAdminError | TalentAdminError | TalentJobsAdminError;
+type AnyError = FreelancerAdminError | TalentAdminError | TalentJobsAdminError | TalentChatAdminError;
 type Outcome = { success: true; changed?: boolean; stillPaused?: true; sentProposalId?: string | null } | { success: false; error: AnyError };
 
 const ERRORS: Record<AnyError, string> = {
@@ -115,6 +119,28 @@ export async function setRatingHiddenAction(input: { ratingId: string; hidden: b
 
 export async function resolveReportAction(input: { reportId: string }): Promise<ActionResult> {
   return run("freelancer report", (adminId) => resolveFreelancerReport(adminId, String(input?.reportId ?? "")), () => "Report resolved.");
+}
+
+/** Opens a reported conversation. The opening is written to the audit log before anything is shown. */
+export async function readChatAction(input: { reportId: string }): Promise<{ success: true; messages: AdminChatMessage[]; more: boolean } | { success: false; error: string }> {
+  let adminId: string;
+  try {
+    adminId = (await validateAdminAccess("canManageUsers")).id;
+  } catch {
+    return { success: false, error: ERRORS.not_admin };
+  }
+  try {
+    const result = await readReportedChat(adminId, String(input?.reportId ?? ""));
+    return result.success ? result : { success: false, error: ERRORS[result.error] };
+  } catch (error) {
+    logServerError("admin", "reported chat failed", {}, error);
+    return { success: false, error: "Something went wrong. Try again." };
+  }
+}
+
+export async function resolveChatAction(input: { reportId: string; stop: boolean }): Promise<ActionResult> {
+  const stop = input?.stop === true;
+  return run("chat report", (adminId) => resolveTalentChatReport(adminId, String(input?.reportId ?? ""), stop), () => (stop ? "Conversation stopped." : "Report resolved."));
 }
 
 /** One email about a job or a proposal: best effort, after the change is saved. */

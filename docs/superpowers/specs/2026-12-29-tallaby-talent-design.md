@@ -259,3 +259,13 @@ Each step is usable on its own, passes its checks, and gets its own commits and 
 - **A job's store** is a note for the client only. It gives a freelancer no access.
 - **Emails:** new proposal, the answer, an invitation, Admin's decision on a refused text, a removed job. Once each, never with a number.
 - **Left for step 5:** files on jobs and proposals (they need the private bucket) and chat. **Step 6:** projects and reviews.
+
+## Step 5 as built (2026-12-29)
+
+- **Who writes first:** a client to any open freelancer page, service or proposal they received. A freelancer only to a client who invited, shortlisted or accepted them. A pair has one conversation, made with the first message; 20 new ones a day, 60 messages in 10 minutes.
+- **The check:** a message with contact details or a blocked word isn't sent or kept; the sender sees why and the text stays in the box. A number split over messages within 10 minutes is caught. Refusals count towards the same 24-hour pause. After an accepted proposal the pair may share contact details; blocked words stay refused. It can't read text inside pictures or PDFs.
+- **Live:** `/api/stream` (server-sent events) only says "look again"; the page then asks through the normal checks. Without it the page asks every 5 seconds. Not proven through Cloudflare and Coolify until the first deploy.
+- **Files:** messages, jobs and proposals take up to 5 (JPEG, PNG, WebP or PDF, 10 MB each) from the private bucket `talent-files`. The server reads the first bytes before anything uses a file. A link works for 5 minutes, only for people allowed to see the place. A job's files open for signed-in people. The backend deletes unused ones hourly.
+- **Block** stops messages, proposals and invitations both ways. **Report** goes to Admin › Freelancers › Reported chats: Admin can open a conversation only while its report is open, each opening is an audit row, and Admin can stop the conversation.
+- **Bell and emails:** the bell covers proposals, answers, invitations and our decisions. One email when a message is unread for 10 minutes, at most one an hour for each conversation, never with the message; the person can turn it off.
+- **Left for step 6:** quotations, service requests, projects and reviews (`0231`).

@@ -1,9 +1,10 @@
 import Image from "next/image";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { freelancerImageUrl } from "@workspace/lib/freelancers";
+import { freelancerImageUrl, type ChatAbout } from "@workspace/lib/freelancers";
 import { TALLABY_DASHBOARD_ORIGIN } from "@workspace/lib/support/contact";
 import { cn } from "@workspace/ui/lib/utils";
+import { ChatLink } from "@/components/chat/chat-link";
 import { Button } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { localePath, resolveLocale } from "@/i18n/routing";
@@ -17,14 +18,17 @@ export function JsonLd({ data }: { data: object }) {
 
 /**
  * The way to the freelancer. How to reach them is never on a public page: the
- * button opens the same service or profile in the seller dashboard, which
+ * second button opens the same service or profile in the seller dashboard, which
  * shows it to signed-in sellers only (design §5). `path` is that page.
  */
-export async function ContactBox({ path, save }: { path: string; /** The save button. */ save: React.ReactNode }) {
+export async function ContactBox({ chat, path, save }: { chat: ChatAbout; path: string; /** The save button. */ save: React.ReactNode }) {
   const [t, locale] = await Promise.all([getTranslations("public.contact"), getLocale()]);
   return (
     <div className="flex flex-col gap-3">
-      <Button asChild size="wide">
+      <ChatLink about={chat} size="wide">
+        {t("chat")}
+      </ChatLink>
+      <Button asChild variant="outline">
         <a href={`${TALLABY_DASHBOARD_ORIGIN}${localePath(path, resolveLocale(locale))}`}>
           {t("button")}
           <ArrowUpRight aria-hidden className="rtl:-scale-x-100" />

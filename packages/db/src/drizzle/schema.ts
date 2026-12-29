@@ -3754,6 +3754,129 @@ export const talentBlockedTexts = pgTable("talent_blocked_texts", {
 	check("talent_blocked_texts_target_check", sql`num_nonnulls(job_id, proposal_id) <= 1`),
 ]);
 
+/** Talent chat (0230): one conversation per pair of people. The database also has auth.users foreign keys on every person here. */
+export const talentConversations = pgTable("talent_conversations", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	userLow: uuid("user_low").notNull(),
+	userHigh: uuid("user_high").notNull(),
+	/** The number of its last message. */
+	lastSeq: integer("last_seq").default(0).notNull(),
+	lastMessageAt: timestamp("last_message_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	/** Admin stopped it. */
+	closedAt: timestamp("closed_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("talent_conversations_pair_idx").using("btree", table.userLow, table.userHigh),
+	index("talent_conversations_high_idx").using("btree", table.userHigh),
+	check("talent_conversations_pair_check", sql`user_low < user_high`),
+]);
+
+/** The two people of a conversation (0230). */
+export const talentConversationMembers = pgTable("talent_conversation_members", {
+	conversationId: uuid("conversation_id").notNull().references(() => talentConversations.id, { onDelete: "cascade" }),
+	userId: uuid("user_id").notNull(),
+	/** Which of their names the other person sees. */
+	side: text().notNull(),
+	readSeq: integer("read_seq").default(0).notNull(),
+	/** They stopped the other person from writing. */
+	blockedAt: timestamp("blocked_at", { withTimezone: true, mode: 'string' }),
+	emailedAt: timestamp("emailed_at", { withTimezone: true, mode: 'string' }),
+	emailedSeq: integer("emailed_seq").default(0).notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.conversationId, table.userId], name: "talent_conversation_members_pkey" }),
+	index("talent_conversation_members_user_idx").using("btree", table.userId),
+	check("talent_conversation_members_side_check", sql`side IN ('work', 'hire')`),
+]);
+
+/** Chat messages (0230). The page makes the id, so a retry never sends twice. */
+export const talentMessages = pgTable("talent_messages", {
+	id: uuid().primaryKey().notNull(),
+	conversationId: uuid("conversation_id").notNull().references(() => talentConversations.id, { onDelete: "cascade" }),
+	senderId: uuid("sender_id").notNull(),
+	seq: integer().notNull(),
+	body: text().notNull(),
+	jobId: uuid("job_id").references(() => talentJobs.id, { onDelete: "set null" }),
+	serviceId: uuid("service_id").references(() => freelancerServices.id, { onDelete: "set null" }),
+	proposalId: uuid("proposal_id").references(() => talentProposals.id, { onDelete: "set null" }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("talent_messages_seq_idx").using("btree", table.conversationId, table.seq),
+	index("talent_messages_sender_idx").using("btree", table.senderId, table.createdAt.desc()),
+	index("talent_messages_job_idx").using("btree", table.jobId).where(sql`job_id IS NOT NULL`),
+	index("talent_messages_service_idx").using("btree", table.serviceId).where(sql`service_id IS NOT NULL`),
+	index("talent_messages_proposal_idx").using("btree", table.proposalId).where(sql`proposal_id IS NOT NULL`),
+	check("talent_messages_body_check", sql`char_length(body) <= 3000`),
+	check("talent_messages_about_check", sql`num_nonnulls(job_id, service_id, proposal_id) <= 1`),
+]);
+
+/** Files in a message, a job or a proposal (0230). The bytes are in the private bucket `talent-files`. */
+export const talentFiles = pgTable("talent_files", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	ownerId: uuid("owner_id").notNull(),
+	path: text().notNull(),
+	name: text().notNull(),
+	type: text().notNull(),
+	size: integer().notNull(),
+	/** The server read the stored file and it is what it says. */
+	checkedAt: timestamp("checked_at", { withTimezone: true, mode: 'string' }),
+	messageId: uuid("message_id").references(() => talentMessages.id, { onDelete: "cascade" }),
+	jobId: uuid("job_id").references(() => talentJobs.id, { onDelete: "cascade" }),
+	proposalId: uuid("proposal_id").references(() => talentProposals.id, { onDelete: "cascade" }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("talent_files_path_idx").using("btree", table.path),
+	index("talent_files_owner_idx").using("btree", table.ownerId),
+	index("talent_files_message_idx").using("btree", table.messageId).where(sql`message_id IS NOT NULL`),
+	index("talent_files_job_idx").using("btree", table.jobId).where(sql`job_id IS NOT NULL`),
+	index("talent_files_proposal_idx").using("btree", table.proposalId).where(sql`proposal_id IS NOT NULL`),
+	index("talent_files_loose_idx").using("btree", table.createdAt).where(sql`message_id IS NULL AND job_id IS NULL AND proposal_id IS NULL`),
+	check("talent_files_name_check", sql`char_length(name) BETWEEN 1 AND 120`),
+	check("talent_files_type_check", sql`type IN ('image/jpeg', 'image/png', 'image/webp', 'application/pdf')`),
+	check("talent_files_size_check", sql`size BETWEEN 1 AND 10485760`),
+	check("talent_files_place_check", sql`num_nonnulls(message_id, job_id, proposal_id) <= 1`),
+	check("talent_files_checked_check", sql`checked_at IS NOT NULL OR num_nonnulls(message_id, job_id, proposal_id) = 0`),
+]);
+
+/** Reported conversations (0230): the only way Admin gets to read one. */
+export const talentChatReports = pgTable("talent_chat_reports", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	conversationId: uuid("conversation_id").notNull().references(() => talentConversations.id, { onDelete: "cascade" }),
+	reporterId: uuid("reporter_id").notNull(),
+	reason: text().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	resolvedAt: timestamp("resolved_at", { withTimezone: true, mode: 'string' }),
+	resolvedBy: uuid("resolved_by").references(() => users.id, { onDelete: "set null" }),
+}, (table) => [
+	uniqueIndex("talent_chat_reports_open_idx").using("btree", table.conversationId, table.reporterId).where(sql`resolved_at IS NULL`),
+	index("talent_chat_reports_created_idx").using("btree", table.createdAt.desc()),
+	check("talent_chat_reports_reason_check", sql`char_length(reason) BETWEEN 3 AND 500`),
+]);
+
+/** The bell on talent.tallaby.com (0230). */
+export const talentNotifications = pgTable("talent_notifications", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	type: text().notNull(),
+	data: jsonb().default({}).notNull(),
+	/** One per event, so a retry never rings twice. */
+	dedupeKey: text("dedupe_key").notNull(),
+	readAt: timestamp("read_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("talent_notifications_dedupe_idx").using("btree", table.dedupeKey),
+	index("talent_notifications_user_idx").using("btree", table.userId, table.createdAt.desc()),
+	index("talent_notifications_unread_idx").using("btree", table.userId).where(sql`read_at IS NULL`),
+	check("talent_notifications_type_check", sql`char_length(type) BETWEEN 3 AND 40`),
+	check("talent_notifications_data_check", sql`jsonb_typeof(data) = 'object'`),
+]);
+
+/** Someone without a row has every default (0230). */
+export const talentPreferences = pgTable("talent_preferences", {
+	userId: uuid("user_id").primaryKey().notNull(),
+	messageEmails: boolean("message_emails").default(true).notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+});
+
 /** A freelancer's past work (0223). Live at once; Admin can hide one. */
 export const freelancerPortfolioItems = pgTable("freelancer_portfolio_items", {
 	id: uuid().defaultRandom().primaryKey().notNull(),

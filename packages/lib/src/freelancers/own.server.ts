@@ -31,7 +31,7 @@ import { locked, ownServices, serviceImages, waitingContent, workImages, type Se
 
 type FreelancerRow = typeof freelancers.$inferSelect;
 
-export type OwnError = "invalid_input" | "invalid_image" | "not_found" | "limit_reached" | "profile_incomplete" | "paused_by_admin" | "username_taken" | "text_blocked" | "sending_paused" | "daily_limit" | "own_job" | "already_sent" | "offer_ended" | "job_date_passed" | "profile_paused";
+export type OwnError = "invalid_input" | "invalid_image" | "not_found" | "limit_reached" | "profile_incomplete" | "paused_by_admin" | "username_taken" | "text_blocked" | "sending_paused" | "daily_limit" | "own_job" | "already_sent" | "offer_ended" | "job_date_passed" | "profile_paused" | "file_missing" | "client_needed" | "person_blocked" | "chat_blocked" | "chat_closed" | "chat_limit";
 /** `problem` says which text the automatic check refused, with `text_blocked`. */
 export type OwnResult<T = unknown> = ({ success: true } & T) | { success: false; error: OwnError; problem?: TalentFieldProblem };
 

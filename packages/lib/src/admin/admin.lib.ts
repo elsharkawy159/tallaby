@@ -178,6 +178,10 @@ export const ADMIN_AUDIT_ACTIONS = [
   "refuse_talent_text",
   "lift_talent_pause",
   "remove_talent_job",
+  // Reported conversations of Tallaby Talent (0230, F-189e). Opening one is a row of its own
+  "open_talent_chat",
+  "resolve_talent_chat_report",
+  "stop_talent_chat",
 ] as const;
 
 export type AdminAuditAction = (typeof ADMIN_AUDIT_ACTIONS)[number];

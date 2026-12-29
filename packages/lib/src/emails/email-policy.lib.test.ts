@@ -26,6 +26,7 @@ describe("email policy", () => {
       "store_staff_added",
       "talent_job_invitation",
       "talent_job_removed",
+      "talent_message_unread",
       "talent_proposal_decided",
       "talent_proposal_received",
       "talent_text_reviewed",

@@ -5,9 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { getClientCountry } from "@workspace/lib/http/client-ip";
 import { toPhoneCountry } from "@workspace/lib/sellers/phone";
 import { AuthHeading } from "@/components/auth/auth-parts";
-import { Logo } from "@/components/shell/logo";
-import { SignOutButton } from "@/components/shell/sign-out.client";
-import { LanguageSwitch, ThemeSwitch } from "@/components/shell/switches.client";
+import { SingleFrame } from "@/components/shell/single-frame";
 import { Card, IconTile } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { requireNewSide } from "@/lib/auth/session.server";
@@ -28,22 +26,12 @@ type Props = { searchParams: Promise<{ as?: string | string[] }> };
 /** Between a new account and the workspace: to work or to hire, then one short step. The other side can be added later. */
 export default async function WelcomePage({ searchParams }: Props) {
   const side = await requireNewSide(readSide((await searchParams).as));
-  const [t, tCommon] = await Promise.all([getTranslations("welcome"), getTranslations("common")]);
+  const t = await getTranslations("welcome");
   return (
-    <main className="flex min-h-dvh flex-col [background:var(--s-wash),var(--background)] px-4 py-5">
-      <div className="mx-auto flex w-full max-w-[1100px] items-center justify-between gap-2">
-        <Logo alt={tCommon("brand")} />
-        <div className="flex items-center">
-          <LanguageSwitch />
-          <ThemeSwitch />
-          <SignOutButton className="h-10 rounded-[11px] px-2.5 text-(--s-muted) hover:bg-(--s-hover) hover:text-(--s-ink) max-[600px]:[&_span]:sr-only" />
-        </div>
-      </div>
-      <div className="mx-auto flex w-full max-w-[520px] flex-1 flex-col justify-center gap-5 py-8">
-        {side === "work" ? <WorkStep /> : side === "hire" ? <HireStep /> : <Choice />}
-        <p className="text-center text-xs text-pretty text-(--s-faint)">{t("sellerNote")}</p>
-      </div>
-    </main>
+    <SingleFrame>
+      {side === "work" ? <WorkStep /> : side === "hire" ? <HireStep /> : <Choice />}
+      <p className="text-center text-xs text-pretty text-(--s-faint)">{t("sellerNote")}</p>
+    </SingleFrame>
   );
 }
 

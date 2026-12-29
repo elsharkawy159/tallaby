@@ -8,6 +8,8 @@ import { getOwnJob, listJobProposals, type JobProposal, type OwnJob } from "@wor
 import { placeLabel } from "@workspace/lib/places";
 import { decideProposal, shortlistProposal } from "@/actions/proposals";
 import { ActionButton } from "@/components/action-button.client";
+import { ChatLink } from "@/components/chat/chat-link";
+import { FileList } from "@/components/file-list";
 import { OfferTerms, PROPOSAL_TONES } from "@/components/proposals/proposal-summary";
 import { Prose } from "@/components/public/detail-parts";
 import { Rating } from "@/components/service-card";
@@ -130,6 +132,7 @@ async function Proposal({ proposal, job }: { proposal: JobProposal; job: OwnJob 
       </div>
       <OfferTerms offer={proposal} />
       <Prose>{proposal.letter}</Prose>
+      <FileList files={proposal.files} />
       {canAnswer && proposal.late && <p className="text-[13px] font-semibold text-destructive">{t("late")}</p>}
       {canAnswer && (
         <div className="flex flex-wrap items-center gap-2 border-t border-(--s-line-soft) pt-4">
@@ -144,6 +147,9 @@ async function Proposal({ proposal, job }: { proposal: JobProposal; job: OwnJob 
               {t("accept")}
             </ActionButton>
           )}
+          <ChatLink about={{ kind: "proposal", id: proposal.id }} variant="mini" size="sm">
+            {t("chat")}
+          </ChatLink>
           <ActionButton size="sm" variant="mini" action={shortlistProposal.bind(null, proposal.id, !picked)} done={t(picked ? "unshortlistedToast" : "shortlistedToast")}>
             <Star aria-hidden />
             {t(picked ? "unshortlist" : "shortlist")}
@@ -156,7 +162,12 @@ async function Proposal({ proposal, job }: { proposal: JobProposal; job: OwnJob 
       {status === "accepted" && (
         <div className="flex flex-col items-start gap-2 border-t border-(--s-line-soft) pt-4">
           <p className="text-[13px] text-(--s-muted)">{t("clientAcceptedNote")}</p>
-          <WhatsappForm about="proposal" id={proposal.id} size="sm" message={t("clientMessage", { name: freelancer.name, title: job.title })} label={t("clientWhatsapp")} />
+          <div className="flex flex-wrap gap-2">
+            <ChatLink about={{ kind: "proposal", id: proposal.id }} variant="solid" size="sm">
+              {t("chat")}
+            </ChatLink>
+            <WhatsappForm about="proposal" id={proposal.id} size="sm" message={t("clientMessage", { name: freelancer.name, title: job.title })} label={t("clientWhatsapp")} />
+          </div>
         </div>
       )}
     </Card>

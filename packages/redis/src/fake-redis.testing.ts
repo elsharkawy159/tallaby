@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 /** A tiny Redis server for tests: it answers what `reply` returns, and stays silent for `null`. */
 export async function startFakeRedis(reply: (command: string[]) => string | null) {
   const sockets = new Set<Socket>();
+  const subscribers = new Set<Socket>();
   const commands: string[][] = [];
   const server = createServer((socket) => {
     sockets.add(socket);
@@ -21,6 +22,7 @@ export async function startFakeRedis(reply: (command: string[]) => string | null
         else if (name === "hello") socket.write("%1\r\n$5\r\nproto\r\n:3\r\n");
         else {
           commands.push(parsed.args);
+          if (name === "subscribe") subscribers.add(socket);
           const answer = reply(parsed.args);
           if (answer !== null) socket.write(answer);
         }
@@ -31,6 +33,8 @@ export async function startFakeRedis(reply: (command: string[]) => string | null
   return {
     url: `redis://127.0.0.1:${(server.address() as AddressInfo).port}`,
     commands,
+    /** Sends the same bytes to every connection that subscribed, as a message from another instance would arrive. */
+    broadcast: (raw: string) => subscribers.forEach((socket) => socket.write(raw)),
     /** Connections ever made. */
     opened: () => sockets.size,
     stop: async () => {

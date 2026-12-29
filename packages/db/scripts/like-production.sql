@@ -287,8 +287,16 @@ ALTER TABLE public.cart_items
   ADD FOREIGN KEY (gift_rule_id) REFERENCES public.store_discount_rules(id) ON DELETE CASCADE;
 ALTER TABLE public.media_buyers ADD FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 ALTER TABLE public.talent_blocked_texts ADD FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.talent_chat_reports ADD FOREIGN KEY (reporter_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 ALTER TABLE public.talent_clients ADD FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.talent_conversation_members ADD FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.talent_conversations ADD FOREIGN KEY (user_high) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.talent_conversations ADD FOREIGN KEY (user_low) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.talent_files ADD FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 ALTER TABLE public.talent_jobs ADD FOREIGN KEY (client_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.talent_messages ADD FOREIGN KEY (sender_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.talent_notifications ADD FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.talent_preferences ADD FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 ALTER TABLE public.talent_saved ADD FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 ALTER TABLE public.ai_credit_ledger

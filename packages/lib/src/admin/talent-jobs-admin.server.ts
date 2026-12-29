@@ -1,10 +1,12 @@
 import type { SQL } from "drizzle-orm";
 import { and, asc, count, db, desc, eq, freelancers, gt, isNotNull, isNull, sql, talentBlockedTexts, talentClients, talentJobs, talentProposals } from "@workspace/db";
+import { ringTalentBell } from "../freelancers/bell.server";
 import { lockTalentUser } from "../freelancers/blocked.server";
 import { freelancerReasonSchema, isUuid, type TalentTextKind } from "../freelancers";
 import { talentToday, type JobStatus } from "../freelancers/jobs.lib";
 import { endWaitingProposals } from "../freelancers/jobs.server";
 import type { Tx } from "../freelancers/lock.server";
+import { ringProposalReceived } from "../freelancers/proposals.server";
 import { escapeLikePattern } from "../souq/souq-search.lib";
 import { ADMIN_LIST_PAGE_SIZE } from "./saas.lib";
 import { reasonOrDefault, type AdminAuditAction } from "./admin.lib";
@@ -120,6 +122,12 @@ export async function decideTalentReview(adminId: string, input: { reviewId: str
       if (moved.length === 0) return fail("changed");
       if (allow) sentProposalId = review.proposalId;
     }
+    const [about] = await tx
+      .select({ title: talentJobs.title })
+      .from(talentJobs)
+      .where(review.jobId ? eq(talentJobs.id, review.jobId) : sql`${talentJobs.id} = (SELECT tp.job_id FROM talent_proposals tp WHERE tp.id = ${review.proposalId})`);
+    await ringTalentBell(tx, review.userId, allow ? (review.jobId ? "job_allowed" : "proposal_allowed") : "text_refused", reviewId, { title: about?.title ?? "", ref: review.jobId ?? undefined });
+    if (sentProposalId) await ringProposalReceived(tx, sentProposalId);
     await tx.update(talentBlockedTexts).set({ decision: allow ? "allowed" : "refused", decidedAt: at }).where(eq(talentBlockedTexts.id, reviewId));
     await audit(tx, adminId, allow ? "allow_talent_text" : "refuse_talent_text", review.jobId ? "talent_job" : "talent_proposal", (review.jobId ?? review.proposalId)!, { kind: review.kind, match: review.match }, reason);
     return { success: true, sentProposalId };
@@ -213,11 +221,12 @@ export async function removeTalentJob(adminId: string, jobId: string, reason: st
   if (!why) return fail("reason_required");
   if (!isUuid(jobId)) return fail("not_found");
   return asAdmin(adminId, async (tx): Promise<{ success: true } | Refused> => {
-    const [job] = await tx.select({ status: talentJobs.status, title: talentJobs.title }).from(talentJobs).where(eq(talentJobs.id, jobId)).for("update");
+    const [job] = await tx.select({ status: talentJobs.status, title: talentJobs.title, clientId: talentJobs.clientId }).from(talentJobs).where(eq(talentJobs.id, jobId)).for("update");
     if (!job) return fail("not_found");
     if (job.status !== "open" && job.status !== "paused") return fail("changed");
     await tx.update(talentJobs).set({ status: "removed", adminReason: why, updatedAt: now() }).where(eq(talentJobs.id, jobId));
     await endWaitingProposals(tx, jobId);
+    await ringTalentBell(tx, job.clientId, "job_removed", jobId, { title: job.title, ref: jobId });
     await audit(tx, adminId, "remove_talent_job", "talent_job", jobId, { title: job.title }, why);
     return { success: true };
   });

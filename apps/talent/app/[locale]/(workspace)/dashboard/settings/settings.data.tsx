@@ -1,6 +1,7 @@
-import { BriefcaseBusiness, CirclePause, Languages, LockKeyhole, MonitorSmartphone, Search, Trash2, UserRound } from "lucide-react";
+import { BellRing, BriefcaseBusiness, CirclePause, Languages, LockKeyhole, MonitorSmartphone, Search, Trash2, UserRound } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { SUPPORT_WHATSAPP_URL } from "@workspace/lib/support/contact";
+import { wantsMessageEmails } from "@workspace/lib/freelancers/server";
 import { stopHiring } from "@/actions/hiring";
 import { deleteProfile } from "@/actions/profile";
 import { PauseButton } from "@/components/shell/pause-button.client";
@@ -11,13 +12,14 @@ import { requireMember } from "@/lib/auth/session.server";
 import { ClientName } from "./client-name.client";
 import { ConfirmByWord } from "./confirm-by-word.client";
 import { LookSettings } from "./look-settings.client";
+import { MessageEmails } from "./message-emails.client";
 import { PasswordForm } from "./password-form.client";
 import { SignOutOthers } from "./sign-out-others.client";
 
 /** Everything that depends on who is signed in. */
 export async function SettingsData() {
-  const { email, freelancer, client } = await requireMember();
-  const [t, tNav, tPaused] = await Promise.all([getTranslations("settings"), getTranslations("nav"), getTranslations("paused")]);
+  const { userId, email, freelancer, client } = await requireMember();
+  const [messageEmails, t, tNav, tPaused] = await Promise.all([wantsMessageEmails(userId), getTranslations("settings"), getTranslations("nav"), getTranslations("paused")]);
   const paused = freelancer?.status === "paused";
   const byAdmin = freelancer?.pausedBy === "admin";
   const missing = !client ? "hire" : !freelancer ? "work" : null;
@@ -43,6 +45,10 @@ export async function SettingsData() {
           </Button>
         </SectionCard>
       )}
+
+      <SectionCard icon={BellRing} title={t("messages.title")} description={t("messages.description")}>
+        <MessageEmails on={messageEmails} />
+      </SectionCard>
 
       <SectionCard icon={Languages} title={t("look.title")} description={t("look.description")}>
         <LookSettings />

@@ -1,13 +1,17 @@
-import { cache } from "react";
+import { cache, Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { jobSlug, talentCategoryName } from "@workspace/lib/freelancers";
-import { getPublicJob, type PublicJobCard } from "@workspace/lib/freelancers/server";
+import { filesIn, getPublicJob, type PublicJobCard } from "@workspace/lib/freelancers/server";
+import { FileList } from "@/components/file-list";
 import { Crumbs, DETAIL_HEADING, JsonLd, Prose } from "@/components/public/detail-parts";
 import { jobTerms } from "@/components/public/job-card";
 import { Card } from "@/components/ui";
+import { Link } from "@/i18n/navigation";
 import { resolveLocale } from "@/i18n/routing";
+import { signInHref } from "@/lib/auth/next-path.lib";
+import { sessionUserId } from "@/lib/auth/session.server";
 import { formatDate } from "@/lib/i18n/format.lib";
 import { jobsHref } from "@/lib/public/jobs.lib";
 import { excerpt, pageLanguages, publicMetadata } from "@/lib/public/public.lib";
@@ -86,9 +90,31 @@ export default async function JobPage({ params }: Props) {
               </ul>
             </section>
           )}
+          <Suspense fallback={null}>
+            <JobFiles jobId={job.id} page={`/jobs/${job.shortId}`} />
+          </Suspense>
           <ProposalBox job={job} />
         </div>
       </div>
     </>
+  );
+}
+
+/** Anyone sees that a job has files; someone signed in opens them. */
+async function JobFiles({ jobId, page }: { jobId: string; page: string }) {
+  const files = (await filesIn("job", [jobId])).get(jobId) ?? [];
+  if (files.length === 0) return null;
+  const [t, userId] = await Promise.all([getTranslations("files"), sessionUserId()]);
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className={DETAIL_HEADING}>{t("title")}</h2>
+      {userId ? (
+        <FileList files={files} />
+      ) : (
+        <Link href={signInHref("/login", page)} rel="nofollow" prefetch={false} className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-(--s-link) hover:underline">
+          {t("signIn", { count: files.length })}
+        </Link>
+      )}
+    </section>
   );
 }

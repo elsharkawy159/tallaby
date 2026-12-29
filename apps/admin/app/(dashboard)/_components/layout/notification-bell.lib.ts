@@ -145,6 +145,11 @@ export function describeAdminNotification(n: Pick<NotificationItem, 'type' | 'da
         title: 'Posting and sending paused',
         body: `${notificationText(n.data, 'name') || 'Someone'} had too many refused texts today.`,
       }
+    case 'talent_chat_reported':
+      return {
+        title: 'Conversation reported',
+        body: `${notificationText(n.data, 'name') || 'Someone'} reported a conversation on Tallaby Talent.`,
+      }
     case 'domain_order_stuck': {
       const domain = notificationText(n.data, 'domain')
       return {

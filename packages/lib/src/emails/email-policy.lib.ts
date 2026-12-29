@@ -48,6 +48,8 @@ export const EMAIL_RULES = {
   talent_job_invitation: "keep",
   talent_text_reviewed: "keep",
   talent_job_removed: "keep",
+  // A chat message nobody read for 10 minutes (F-189e, 0230): at most one an hour for each conversation, and the person can turn it off
+  talent_message_unread: "keep",
   // The buyer's download links after an online payment (F-108c): the purchase itself, never charged
   digital_delivery: "keep",
   // Store setup reminders, 24 hours and 7 days after signup (F-94; own claim table, 0170)

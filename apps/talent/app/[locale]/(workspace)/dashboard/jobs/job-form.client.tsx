@@ -20,16 +20,19 @@ import {
   JOB_PLACES,
   JOB_TITLE_MAX,
   JOB_TITLE_MIN,
+  TALENT_MAX_FILES,
   talentJobSchema,
   talentToday,
   type FreelancerCurrency,
   type JobBudget,
   type JobLevel,
   type JobPlace,
+  type TalentFile,
 } from "@workspace/lib/freelancers";
 import type { OwnJob } from "@workspace/lib/freelancers/server";
 import { askJobReview, saveJob } from "@/actions/jobs";
 import { ActionErrorNote } from "@/components/action-error.client";
+import { FilesField } from "@/components/file-picker.client";
 import { RefusedText } from "@/components/refused-text.client";
 import { SkillsInput } from "@/components/skills-input.client";
 import { Button, Field, FieldRow, invalidProps, SectionCard, SelectInput, TextArea, TextInput, Toggle } from "@/components/ui";
@@ -37,10 +40,11 @@ import { PhoneField } from "@/components/ui/phone-field.client";
 import { useRouter } from "@/i18n/navigation";
 import { addSkills } from "@/lib/skills.lib";
 import { phoneAnswer, typedNumber, typedPrice } from "@/lib/typed.lib";
+import { useFiles } from "@/lib/use-files.client";
 import { useFields } from "@/lib/use-fields.client";
 import { onSubmitFields, useServerAction } from "@/lib/use-server-action.client";
 
-type Props = { id: string; /** Null for a new one. */ job: OwnJob | null; categories: { key: string; name: string }[]; /** Empty for someone without a store. */ stores: { id: string; name: string }[] };
+type Props = { id: string; /** Null for a new one. */ job: (OwnJob & { files: TalentFile[] }) | null; categories: { key: string; name: string }[]; /** Empty for someone without a store. */ stores: { id: string; name: string }[] };
 
 export function JobForm({ id: givenId, job, categories, stores }: Props) {
   const t = useTranslations("jobs");
@@ -53,6 +57,7 @@ export function JobForm({ id: givenId, job, categories, stores }: Props) {
   // A refresh of the page brings another id for a new job. This form keeps its first one.
   const [jobId] = useState(givenId);
   const [skills, setSkills] = useState(job?.skills ?? []);
+  const files = useFiles(job?.files ?? [], TALENT_MAX_FILES);
   const [budgetType, setBudgetType] = useState<JobBudget>(job?.budgetType ?? "fixed");
   const [place, setPlace] = useState<JobPlace>(job?.workPlace ?? "remote");
   const [whatsappOn, setWhatsappOn] = useState(Boolean(job?.whatsapp));
@@ -86,6 +91,7 @@ export function JobForm({ id: givenId, job, categories, stores }: Props) {
       applyUntil: field("applyUntil"),
       whatsapp: whatsappOn ? phoneAnswer(field("whatsapp"), whatsapp) : null,
       storeId: field("storeId") || null,
+      fileIds: files.ids,
     };
     const dated = talentJobSchema.refine(({ applyUntil }) => applyUntil >= today && applyUntil <= lastDay, { path: ["applyUntil"] });
     if (accepts(dated, input, form)) run(jobId, input, live || button !== "draft");
@@ -127,6 +133,7 @@ export function JobForm({ id: givenId, job, categories, stores }: Props) {
         <Field label={t("skills")} htmlFor={id("skills")} hint={tCommon("optional")} note={tFields("skillsNote", { max: JOB_MAX_SKILLS })} error={skillsError}>
           <SkillsInput id={id("skills")} name="skills" max={JOB_MAX_SKILLS} skills={skills} onChange={setSkills} {...invalidProps(id("skills"), skillsError)} />
         </Field>
+        <FilesField files={files} />
       </SectionCard>
 
       <SectionCard icon={Banknote} title={t("budgetAndTime")}>
@@ -223,11 +230,11 @@ export function JobForm({ id: givenId, job, categories, stores }: Props) {
 
       {refused ? <RefusedText problem={result.problem ?? null} reason={null} ask={() => askJobReview(jobId)} /> : <ActionErrorNote result={result} client />}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={pending} aria-busy={pending} className="max-[600px]:w-full">
+        <Button type="submit" disabled={pending || files.uploading} aria-busy={pending} className="max-[600px]:w-full">
           {pending ? tCommon("saving") : live ? tCommon("save") : t("publish")}
         </Button>
         {!live && (
-          <Button type="submit" name="draft" variant="outline" disabled={pending} className="max-[600px]:w-full">
+          <Button type="submit" name="draft" variant="outline" disabled={pending || files.uploading} className="max-[600px]:w-full">
             {t("saveDraft")}
           </Button>
         )}

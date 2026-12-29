@@ -14,3 +14,6 @@ export const formatMonth = (at: string, locale: string) => new Intl.DateTimeForm
 
 /** The Cairo date of a moment. */
 export const formatDate = (at: string, locale: string) => new Intl.DateTimeFormat(intlLocale(locale), { dateStyle: "medium", timeZone: "Africa/Cairo" }).format(new Date(at));
+
+/** "14:05" in Cairo. */
+export const formatTime = (at: string, locale: string) => new Intl.DateTimeFormat(intlLocale(locale), { hour: "numeric", minute: "2-digit", timeZone: "Africa/Cairo" }).format(new Date(at));

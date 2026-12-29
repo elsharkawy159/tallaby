@@ -1,14 +1,14 @@
 "use client";
 
 import { useTransition } from "react";
-import { Settings } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@workspace/ui/lib/utils";
 import { Link, usePathname } from "@/i18n/navigation";
 import { switchSide } from "@/actions/hiring";
 import { Segmented } from "@/components/ui/segmented.client";
 import { sideOfPage, type Side, type Sides } from "@/lib/side.lib";
-import { BOTTOM_NAV, isActiveLink, SIDEBAR } from "./nav.lib";
+import { useUnread } from "@/lib/unread.client";
+import { BOTTOM_NAV, isActiveLink, SIDEBAR, TOP_NAV, type NavKey } from "./nav.lib";
 
 /** What the person has, and which side they picked last. */
 type Shown = { sides: Sides; side: Side };
@@ -44,6 +44,20 @@ export function SideSwitch({ sides, side }: Shown) {
   );
 }
 
+/** How many are new, beside Messages and Notifications. */
+function NewCount({ of, className }: { of: NavKey; className?: string }) {
+  const t = useTranslations("nav");
+  const unread = useUnread();
+  const count = of === "messages" || of === "notifications" ? unread[of] : 0;
+  if (count === 0) return null;
+  return (
+    <span className={cn("grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10.5px] leading-none font-bold text-accent-foreground", className)}>
+      <span aria-hidden>{count > 99 ? "99+" : count}</span>
+      <span className="sr-only">{t("unread", { count })}</span>
+    </span>
+  );
+}
+
 export function SidebarNav({ sides, side }: Shown) {
   const t = useTranslations("nav");
   const pathname = usePathname();
@@ -60,6 +74,7 @@ export function SidebarNav({ sides, side }: Shown) {
                   <Link href={href} aria-current={active ? "page" : undefined} className={cn(ROW, active && ROW_ACTIVE)}>
                     <Icon aria-hidden className={cn("size-[18px] shrink-0 text-(--s-subtle)", active && "text-current")} />
                     <span className="min-w-0 truncate">{t(key)}</span>
+                    <NewCount of={key} className="ms-auto" />
                   </Link>
                 </li>
               );
@@ -105,18 +120,24 @@ export function BottomNav({ sides, side }: Shown) {
   );
 }
 
-/** The gear in the phone's top bar. */
-export function SettingsLink() {
+/** Messages, notifications and settings in the phone's top bar. */
+export function TopLinks() {
   const t = useTranslations("nav");
-  const active = isActiveLink("/dashboard/settings", usePathname());
-  return (
-    <Link
-      href="/dashboard/settings"
-      aria-label={t("settings")}
-      aria-current={active ? "page" : undefined}
-      className={cn("grid size-10 place-items-center rounded-[11px] text-(--s-muted) transition-colors hover:bg-(--s-hover) hover:text-(--s-ink)", active && "text-(--s-link)")}
-    >
-      <Settings aria-hidden className="size-[18px]" />
-    </Link>
-  );
+  const pathname = usePathname();
+  return TOP_NAV.map(({ key, href, icon: Icon }) => {
+    const active = isActiveLink(href, pathname);
+    return (
+      <Link
+        key={key}
+        href={href}
+        title={t(key)}
+        aria-current={active ? "page" : undefined}
+        className={cn("relative grid size-11 place-items-center rounded-[11px] text-(--s-muted) transition-colors hover:bg-(--s-hover) hover:text-(--s-ink)", active && "text-(--s-link)")}
+      >
+        <Icon aria-hidden className="size-5" />
+        <span className="sr-only">{t(key)}</span>
+        <NewCount of={key} className="absolute end-0.5 top-0.5" />
+      </Link>
+    );
+  });
 }

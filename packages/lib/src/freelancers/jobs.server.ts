@@ -3,6 +3,10 @@ import { and, asc, count, db, desc, eq, freelancers, inArray, sql, stores, talen
 import { escapeLikePattern, normalizeArabicSearch } from "../souq/souq-search.lib";
 import { souqNormalizedSql } from "../souq/souq-sql.server";
 import { dropBlocked, freelancerProblem, lockTalentUser, recordBlocked, talentActionProblem } from "./blocked.server";
+import { ringTalentBell } from "./bell.server";
+import { isBlockedPair } from "./chat.server";
+import type { TalentFile } from "./chat.lib";
+import { canUseFiles, filesIn, putFiles } from "./files.server";
 import { CONTACT_MESSAGE_MAX, contactUrl, isUuid, serviceShortId, type FreelancerCategory, type FreelancerCurrency } from "./freelancers.lib";
 import { addDays, EDITABLE_JOB, JOB_MAX_INVITATIONS, JOB_OPEN_DAYS_MAX, jobMoves, talentJobSchema, talentToday, type JobBudget, type JobLevel, type JobPlace, type JobStatus } from "./jobs.lib";
 import type { Tx } from "./lock.server";
@@ -30,9 +34,9 @@ export const visibleJob = sql`(${talentJobs.status} = 'open' AND ${talentJobs.ap
   AND NOT EXISTS (SELECT 1 FROM users tj_u WHERE tj_u.id = ${talentJobs.clientId} AND tj_u.is_suspended)
   AND NOT EXISTS (SELECT 1 FROM seller_account_deletions tj_d WHERE tj_d.seller_id = ${talentJobs.clientId} AND tj_d.status = 'pending'))`;
 
-/** Proposals the client has in front of them. */
 /** By its table name: Drizzle drops it from a column in a one-table select, and a bare "id" is then the inner row's. */
 const JOB_ID = sql.raw("talent_jobs.id");
+/** Proposals the client has in front of them. */
 const waiting = sql<number>`(SELECT count(*)::int FROM talent_proposals tp WHERE tp.job_id = ${JOB_ID} AND tp.status IN ('submitted', 'shortlisted'))`;
 
 /* ── The client's own jobs ─────────────────────────────────────────────── */
@@ -58,10 +62,10 @@ export async function listOwnJobs(clientId: string): Promise<OwnJob[]> {
   return rows.map(ownJob);
 }
 
-export async function getOwnJob(clientId: string, id: string): Promise<OwnJob | null> {
+export async function getOwnJob(clientId: string, id: string): Promise<(OwnJob & { files: TalentFile[] }) | null> {
   if (!isUuid(id)) return null;
   const [row] = await db.select({ row: talentJobs, proposals: waiting }).from(talentJobs).where(and(eq(talentJobs.id, id), eq(talentJobs.clientId, clientId)));
-  return row ? ownJob(row) : null;
+  return row ? { ...ownJob(row), files: (await filesIn("job", [id])).get(id) ?? [] } : null;
 }
 
 /** The stores a seller can note on a job. Empty for everyone else. */
@@ -78,7 +82,7 @@ export async function listJobStores(clientId: string): Promise<{ id: string; nam
 export async function saveTalentJob(clientId: string, id: string, input: unknown, publish: boolean): Promise<OwnResult<{ status: JobStatus; shortId: string }>> {
   const parsed = talentJobSchema.safeParse(input);
   if (!isUuid(id) || !parsed.success) return fail("invalid_input");
-  const job = parsed.data;
+  const { fileIds, ...job } = parsed.data;
   const today = talentToday();
   if (job.applyUntil < today || job.applyUntil > addDays(today, JOB_OPEN_DAYS_MAX)) return fail("invalid_input");
   return db.transaction(async (tx): Promise<OwnResult<{ status: JobStatus; shortId: string }>> => {
@@ -92,6 +96,7 @@ export async function saveTalentJob(clientId: string, id: string, input: unknown
       const [store] = await tx.select({ id: stores.id }).from(stores).where(and(eq(stores.id, job.storeId), eq(stores.sellerId, clientId)));
       if (!store) return fail("invalid_input");
     }
+    if (!(await canUseFiles(tx, clientId, fileIds, { jobId: id }))) return fail("file_missing");
     const live = before?.status === "open" || before?.status === "paused";
     const settings = await talentSettings(tx);
     if (publish || live) {
@@ -110,6 +115,7 @@ export async function saveTalentJob(clientId: string, id: string, input: unknown
     const [saved] = before
       ? await tx.update(talentJobs).set(set).where(eq(talentJobs.id, id)).returning({ shortId: talentJobs.shortId })
       : await tx.insert(talentJobs).values({ id, clientId, ...set }).returning({ shortId: talentJobs.shortId });
+    await putFiles(tx, clientId, fileIds, { jobId: id });
     if (problem) {
       await recordBlocked(tx, clientId, problem, { jobId: id }, settings);
       return { success: false, error: "text_blocked", problem };
@@ -289,15 +295,17 @@ export async function inviteFreelancer(clientId: string, jobId: string, freelanc
   return db.transaction(async (tx): Promise<OwnResult<{ invitationId: string | null }>> => {
     await lockTalentUser(tx, clientId);
     const [job] = await tx
-      .select({ id: talentJobs.id })
+      .select({ title: talentJobs.title, shortId: talentJobs.shortId, client: talentClients.displayName })
       .from(talentJobs)
       .innerJoin(talentClients, eq(talentClients.userId, talentJobs.clientId))
       .where(and(eq(talentJobs.id, jobId), eq(talentJobs.clientId, clientId), visibleJob));
     const [person] = await tx.select({ id: freelancers.userId }).from(freelancers).where(and(eq(freelancers.userId, freelancerId), visibleFreelancer));
     if (!job || !person) return fail("not_found");
+    if (await isBlockedPair(tx, clientId, freelancerId)) return fail("chat_blocked");
     const [sent] = await tx.select({ count: count() }).from(talentInvitations).where(eq(talentInvitations.jobId, jobId));
     if ((sent?.count ?? 0) >= JOB_MAX_INVITATIONS) return fail("limit_reached");
     const [made] = await tx.insert(talentInvitations).values({ jobId, clientId, freelancerId }).onConflictDoNothing().returning({ id: talentInvitations.id });
+    if (made) await ringTalentBell(tx, freelancerId, "job_invitation", made.id, { title: job.title, name: job.client, ref: job.shortId });
     return { success: true, invitationId: made?.id ?? null };
   });
 }

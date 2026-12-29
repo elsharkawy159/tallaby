@@ -11,6 +11,7 @@ import {
   PROPOSAL_LETTER_MAX,
   PROPOSAL_LETTER_MIN,
   PROPOSAL_MAX_MILESTONES,
+  TALENT_MAX_FILES,
   talentProposalSchema,
   talentToday,
   type FreelancerCurrency,
@@ -18,8 +19,10 @@ import {
 import type { OwnProposal } from "@workspace/lib/freelancers/server";
 import { sendProposal } from "@/actions/proposals";
 import { ActionErrorNote } from "@/components/action-error.client";
+import { FilesField } from "@/components/file-picker.client";
 import { Button, Card, Field, FieldRow, invalidProps, SelectInput, TextArea, TextInput } from "@/components/ui";
 import { typedNumber, typedPrice } from "@/lib/typed.lib";
+import { useFiles } from "@/lib/use-files.client";
 import { useFields } from "@/lib/use-fields.client";
 import { onSubmitFields, useServerAction } from "@/lib/use-server-action.client";
 
@@ -35,6 +38,7 @@ export function ProposalForm({ jobId, currency, proposal }: { jobId: string; cur
   const tCommon = useTranslations("common");
   const { id, isWrong, accepts, onInput } = useFields();
   const [steps, setSteps] = useState(() => (proposal?.milestones ?? []).map(newStep));
+  const files = useFiles(proposal?.files ?? [], TALENT_MAX_FILES);
   const { pending, result, run } = useServerAction(sendProposal, { error: "generic" }, (answer) => {
     if (!answer.error) toast.success(t("sent"));
   });
@@ -47,6 +51,7 @@ export function ProposalForm({ jobId, currency, proposal }: { jobId: string; cur
       deliveryDays: typedNumber(field("deliveryDays")) ?? 0,
       milestones: steps.filter(({ title, amount }) => title.trim() || amount.trim()).map(({ title, amount }) => ({ title, amount })),
       validUntil: field("validUntil"),
+      fileIds: files.ids,
     };
     if (accepts(talentProposalSchema.refine(({ validUntil }) => !validUntil || validUntil >= talentToday(), { path: ["validUntil"] }), input, form)) run(jobId, input);
   });
@@ -111,6 +116,8 @@ export function ProposalForm({ jobId, currency, proposal }: { jobId: string; cur
           <TextInput id={id("validUntil")} name="validUntil" type="date" min={talentToday()} defaultValue={proposal?.validUntil ?? ""} {...invalidProps(id("validUntil"), untilError)} />
         </Field>
 
+        <FilesField files={files} />
+
         <p className="flex items-start gap-2 border-t border-(--s-line-soft) pt-4 text-xs leading-[1.7] text-(--s-muted)">
           <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-(--s-subtle)" />
           <span>
@@ -125,7 +132,7 @@ export function ProposalForm({ jobId, currency, proposal }: { jobId: string; cur
         ) : (
           <ActionErrorNote result={result} />
         )}
-        <Button type="submit" disabled={pending} aria-busy={pending} className="self-start max-[600px]:w-full">
+        <Button type="submit" disabled={pending || files.uploading} aria-busy={pending} className="self-start max-[600px]:w-full">
           {pending ? t("sending") : t(proposal ? "sendAgain" : "submit")}
         </Button>
       </form>

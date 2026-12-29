@@ -60,7 +60,7 @@
       },
       "contact": {
         "title": "Sellers message you",
-        "body": "The message arrives on WhatsApp and names the service."
+        "body": "The message arrives here or on WhatsApp and names the service."
       }
     },
     "get": {
@@ -183,7 +183,10 @@
     "proposals": "My proposals",
     "browseJobs": "Browse jobs",
     "jobsShort": "Jobs",
-    "proposalsShort": "Proposals"
+    "proposalsShort": "Proposals",
+    "messages": "Messages",
+    "notifications": "Notifications",
+    "unread": "{count} new"
   },
   "paused": {
     "self": "Your profile is paused. Nobody can see it now.",
@@ -363,7 +366,7 @@
     "rate_limited": "Too many tries. Wait a little, then try again.",
     "generic": "Something went wrong. Try again.",
     "upload_limit": "You uploaded a lot of pictures today. Try again tomorrow.",
-    "upload_failed": "The picture didn't upload. Try again.",
+    "upload_failed": "The upload didn't finish. Try again.",
     "username_taken": "This user name is taken. Choose another one.",
     "text_blocked": "The text has a word or contact detail that isn't allowed.",
     "sending_paused": "Posting and sending are paused because too many texts were refused. Try again in 24 hours.",
@@ -372,7 +375,15 @@
     "already_sent": "You already sent a proposal for this job.",
     "offer_ended": "This offer is no longer valid. Ask the freelancer for a new one.",
     "job_date_passed": "The last day to apply passed. Edit the job and pick a new one.",
-    "profile_paused": "Your profile is paused. Resume it in Settings first."
+    "profile_paused": "Your profile is paused. Resume it in Settings first.",
+    "file_limit": "You uploaded a lot of files today. Try again tomorrow.",
+    "invalid_file": "This file can't be used. Upload it again as JPEG, PNG, WebP or PDF.",
+    "file_missing": "One of the files is no longer there. Remove it and upload it again.",
+    "client_needed": "Add your name as a client in Settings first.",
+    "person_blocked": "You blocked this person. Unblock them first.",
+    "chat_blocked": "You can't contact this person.",
+    "chat_closed": "Tallaby stopped this conversation.",
+    "chat_limit": "You started many conversations today. Try again tomorrow. You can still answer the ones you have."
   },
   "uploads": {
     "pick": "Pick a picture",
@@ -617,6 +628,11 @@
       "confirmBody": "Your saved list can't be brought back. Type \"{word}\" to confirm.",
       "word": "remove",
       "confirm": "Yes, remove it"
+    },
+    "messages": {
+      "title": "Emails",
+      "description": "We send one email when a message stays unread for 10 minutes, at most one an hour for each conversation.",
+      "toggle": "Email me about new messages"
     }
   },
   "errorPages": {
@@ -658,7 +674,8 @@
       "description": "Description",
       "faqs": "Questions and answers",
       "letter": "Message",
-      "milestones": "Steps"
+      "milestones": "Steps",
+      "message": "Message"
     }
   },
   "languages": {
@@ -746,9 +763,10 @@
       "since": "Member since"
     },
     "contact": {
-      "button": "Contact the freelancer",
-      "account": "Opens in your Tallaby store's dashboard. No store? Post a job and invite the freelancer to it.",
-      "deal": "You agree with the freelancer and pay them directly. Tallaby doesn't collect or guarantee payment."
+      "button": "WhatsApp for Tallaby sellers",
+      "account": "Chat on Tallaby is free and needs no store. WhatsApp opens from your store's dashboard.",
+      "deal": "You agree with the freelancer and pay them directly. Tallaby doesn't collect or guarantee payment.",
+      "chat": "Chat on Tallaby"
     },
     "filters": {
       "any": "Any",
@@ -803,7 +821,7 @@
     "searchBody": "Search the services freelancers offer to stores.",
     "saved": "What you saved",
     "allSaved": "Show all",
-    "contact": "The contact button on a freelancer's page opens your Tallaby store's dashboard. No store? Post a job and invite the freelancer to it.",
+    "contact": "Message any freelancer from their page. You don't need a Tallaby store.",
     "post": "Need something done?",
     "postBody": "Say what you need, and freelancers send you their proposals.",
     "jobs": "Your latest jobs"
@@ -834,7 +852,7 @@
       },
       "contact": {
         "title": "Post a job or get in touch",
-        "body": "Say what you need and get proposals, or message a freelancer from your Tallaby store's dashboard."
+        "body": "Say what you need and get proposals, or message a freelancer from their page."
       },
       "agree": {
         "title": "Agree and pay directly",
@@ -1068,6 +1086,95 @@
     "rejectedToast": "The proposal is rejected.",
     "clientAcceptedNote": "Write down the work and the payment dates before you start. Payment is directly between you, and Tallaby doesn't guarantee it.",
     "clientWhatsapp": "Message on WhatsApp",
-    "clientMessage": "Hi {name}, I accepted your proposal for \"{title}\" on Tallaby."
+    "clientMessage": "Hi {name}, I accepted your proposal for \"{title}\" on Tallaby.",
+    "chat": "Chat"
+  },
+  "files": {
+    "title": "Files",
+    "add": "Add files",
+    "remove": "Remove {name}",
+    "uploading": "Uploading the file",
+    "note": "Up to {max} files, pictures or PDF, {mb} MB each.",
+    "signIn": "{count, plural, one {Sign in to open # file} other {Sign in to open # files}}",
+    "problems": {
+      "type": "Use a JPEG, PNG or WebP picture, or a PDF. We couldn't take: {name}",
+      "size": "This file is over {mb} MB: {name}",
+      "too_many": "You can add {max} files only."
+    }
+  },
+  "chat": {
+    "title": "Messages",
+    "messages": "Messages in this conversation",
+    "with": "Conversation with {name}",
+    "search": "Search names and messages",
+    "nothingFound": "Nothing found.",
+    "emptyTitle": "No messages yet",
+    "emptyBody": "Open a freelancer's or a service's page and write from there.",
+    "pickTitle": "Pick a conversation",
+    "pickBody": "Its messages show here.",
+    "someone": "Someone who left",
+    "you": "You:",
+    "new": "New",
+    "files": "{count, plural, one {# file} other {# files}}",
+    "back": "All messages",
+    "older": "Older messages",
+    "seen": "Seen",
+    "sent": "Sent",
+    "fromYou": "From you:",
+    "fromThem": "From them:",
+    "write": "Write a message",
+    "send": "Send",
+    "notSent": "Not sent",
+    "checkNote": "Phone numbers, links and emails aren't sent before a proposal between you is accepted.",
+    "dealNote": "You agreed to work together, so you can share contact details. You pay each other directly. Tallaby doesn't collect or guarantee payment.",
+    "more": "Conversation options",
+    "block": "Block",
+    "unblock": "Unblock",
+    "report": "Report",
+    "blockTitle": "Block {name}?",
+    "blockBody": "Neither of you can send the other a message, a proposal or an invitation. You can unblock later.",
+    "blockSubmit": "Yes, block",
+    "blockedToast": "Blocked.",
+    "unblockedToast": "Unblocked.",
+    "tryAgain": "Something went wrong. Try again.",
+    "reportTitle": "Report {name}",
+    "reportBody": "Our team reads this conversation to see what happened. We don't tell the other person that you reported them.",
+    "reason": "What happened?",
+    "reportSubmit": "Send report",
+    "reportedToast": "We got your report.",
+    "stopped": {
+      "closed": "Tallaby stopped this conversation. You can only read it.",
+      "blocked_by_me": "You blocked this person. Unblock them from the menu to write.",
+      "blocked": "You can't write in this conversation."
+    },
+    "about": {
+      "job": "About the job:",
+      "service": "About the service:",
+      "proposal": "About a proposal for:",
+      "freelancer": "About the freelancer:"
+    },
+    "newTitle": "New message",
+    "writeTo": "Write to {name}",
+    "nameFirst": "Enter your name once, so the freelancer knows who is writing.",
+    "continue": "Continue",
+    "cantTitle": "You can't start this conversation",
+    "cantBody": "The page may be gone, or the client has to write first.",
+    "cantAction": "Browse freelancers"
+  },
+  "bell": {
+    "title": "Notifications",
+    "description": "Your proposals, jobs and invitations.",
+    "emptyTitle": "No notifications yet",
+    "emptyBody": "We tell you here when a proposal, an invitation or an answer arrives.",
+    "types": {
+      "proposal_received": "{name} sent a proposal for your job \"{title}\".",
+      "proposal_accepted": "{name} accepted your proposal for \"{title}\".",
+      "proposal_rejected": "{name} didn't pick your proposal for \"{title}\".",
+      "job_invitation": "{name} invited you to send a proposal for \"{title}\".",
+      "job_allowed": "We looked at your job \"{title}\" and published it.",
+      "proposal_allowed": "We looked at your proposal for \"{title}\" and allowed the text.",
+      "text_refused": "We looked at the text in \"{title}\". It needs a change.",
+      "job_removed": "Tallaby removed your job \"{title}\"."
+    }
   }
 }

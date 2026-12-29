@@ -177,8 +177,11 @@ function findWord(text: string, extra: readonly string[]): Found | null {
 
 /* ── The check ─────────────────────────────────────────────────────────── */
 
-/** The first problem in a text, or null. `extraWords` are Admin's own. */
-export function checkTalentText(original: string, extraWords: readonly string[] = []): TalentTextProblem | null {
+/**
+ * The first problem in a text, or null. `extraWords` are Admin's own. `only`
+ * leaves one half out: after a deal contact details are fine, bad words never.
+ */
+export function checkTalentText(original: string, extraWords: readonly string[] = [], only?: "contact" | "words"): TalentTextProblem | null {
   const cleaned = clean(original);
   const { text, from, to } = cleaned;
   if (!text.trim()) return null;
@@ -190,6 +193,7 @@ export function checkTalentText(original: string, extraWords: readonly string[] 
     ["word", () => findWord(text, extraWords)],
   ];
   for (const [kind, find] of finders) {
+    if (only && (kind === "word") !== (only === "words")) continue;
     const hit = find();
     if (hit) return { kind, match: original.slice(from[hit.start], to[hit.end - 1]).trim().slice(0, 120) };
   }

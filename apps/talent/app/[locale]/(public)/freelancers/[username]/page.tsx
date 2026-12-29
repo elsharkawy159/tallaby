@@ -105,6 +105,7 @@ export default async function FreelancerPage({ params }: Props) {
             ))}
           </dl>
           <ContactBox
+            chat={{ kind: "freelancer", id: freelancer.id }}
             path={`/freelancers/${freelancer.id}`}
             save={<SaveButton wide kind="freelancer" id={freelancer.id} name={freelancer.name} saved={saved && saved.has(freelancer.id)} page={`/freelancers/${freelancer.username}`} />}
           />

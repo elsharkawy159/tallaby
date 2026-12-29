@@ -19,6 +19,7 @@ export const MANAGER_TYPES: ReadonlySet<TodoType> = new Set<TodoType>([
   "freelancer_service",
   "freelancer_report",
   "talent_review",
+  "talent_chat_report",
 ]);
 
 /** `?type=`, and the rows of Home's "Needs attention". Every type is in exactly one tab. */
@@ -31,7 +32,7 @@ export const TODO_TABS = [
   { key: "integrations", label: "Integrations", types: ["integration"] },
   { key: "fulfillment", label: "Fulfillment", types: ["fulfillment"] },
   { key: "ads", label: "Ad campaigns", types: ["ad_request"] },
-  { key: "freelancers", label: "Freelancers", types: ["freelancer_service", "freelancer_report", "talent_review"] },
+  { key: "freelancers", label: "Freelancers", types: ["freelancer_service", "freelancer_report", "talent_review", "talent_chat_report"] },
   { key: "themes", label: "Theme requests", types: ["theme_request"] },
   { key: "apps", label: "App requests", types: ["app_request"] },
   { key: "products", label: "Products", types: ["product"] },
@@ -53,6 +54,7 @@ export const TODO_LABELS: Record<TodoType, string> = {
   freelancer_service: "Freelancer service",
   freelancer_report: "Freelancer report",
   talent_review: "Refused text",
+  talent_chat_report: "Reported chat",
   ad_request: "Ad campaign",
   fulfillment: "Fulfillment",
   domain: "Domain",
@@ -92,6 +94,8 @@ export function describeTodo({ type, data }: Pick<TodoItem, "type" | "data">): s
       return `Reported ${text(data.freelancer) || "a freelancer"}`;
     case "talent_review":
       return `Look at a refused ${data.about === "proposal" ? "proposal" : "job"}`;
+    case "talent_chat_report":
+      return "Someone reported a conversation";
     case "ad_request":
       return `${amount} campaign to review`;
     case "fulfillment":
@@ -132,6 +136,8 @@ export function todoHref({ type, id, sellerId, subdomain, data }: Pick<TodoItem,
       return "/freelancers?tab=reports";
     case "talent_review":
       return "/freelancers?tab=refused";
+    case "talent_chat_report":
+      return "/freelancers?tab=chats";
     case "ad_request":
       return buildHref("/ad-requests", { status: "pending", seller: sellerId });
     case "fulfillment":

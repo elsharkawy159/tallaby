@@ -65,6 +65,8 @@ export const EMAIL_TYPES = {
   talentJobInvitation: "talent_job_invitation",
   talentTextReviewed: "talent_text_reviewed",
   talentJobRemoved: "talent_job_removed",
+  /** reference_id = a uuid derived from (conversation, person, last message): one email per unread message (F-189e, 0230). */
+  talentMessageUnread: "talent_message_unread",
 } as const;
 
 export type EmailType = (typeof EMAIL_TYPES)[keyof typeof EMAIL_TYPES];

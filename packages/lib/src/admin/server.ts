@@ -13,6 +13,7 @@ export * from "./app-requests-admin.server";
 export * from "./theme-requests-admin.server";
 export * from "./freelancers-admin.server";
 export * from "./talent-admin.server";
+export * from "./talent-chats-admin.server";
 export * from "./talent-jobs-admin.server";
 export * from "./wallet-view.server";
 export * from "./billing-admin.server";
