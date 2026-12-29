@@ -43,8 +43,7 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default function WebsiteDesignPage({ params }: { params: Promise<{ storeId: string }> }) {
   return (
-    // Full width: the settings and a tall live preview side by side on one screen.
-    <PageContainer className="max-w-[1536px]">
+    <PageContainer>
       <Suspense fallback={<><PageHeaderSkeleton /><Skeleton className="h-[640px] rounded-(--s-r-card)" /></>}>
         <WebsiteDesignPageContent params={params} />
       </Suspense>

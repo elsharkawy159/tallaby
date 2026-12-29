@@ -24,7 +24,7 @@ export async function taxonomyPageMetadata(kind: TaxonomyKind): Promise<Metadata
 /** The page frame is in the static shell; the store's list streams under it. */
 export function TaxonomyPage({ kind, params }: { kind: TaxonomyKind; params: StoreParams }) {
   return (
-    <PageContainer narrow>
+    <PageContainer>
       <Suspense
         fallback={
           <>

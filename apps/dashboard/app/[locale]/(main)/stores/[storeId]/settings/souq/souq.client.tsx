@@ -124,7 +124,7 @@ export function SouqListingSettings({ storeId, readOnly, eligibility, q, page, p
 
   return (
     <>
-      <SectionCard icon={Store} title={t("title")} description={t("description")}>
+      <SectionCard aria-label={t("title")}>
         <Note tone={eligibility === "listed" ? "success" : "amber"}>
           <span>
             {t(`status.${eligibility}`)}

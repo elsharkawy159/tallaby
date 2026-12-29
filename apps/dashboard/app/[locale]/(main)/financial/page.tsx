@@ -7,7 +7,7 @@ type Query = Record<string, string | string[] | undefined>;
 
 /**
  * Account statements was merged into the store's Insights › Reports (owner, 2026-12-14):
- * `/financial` → `/stores/<selected store>/insights/reports`, query kept. Sales by payment
+ * `/financial` → `/stores/<selected store>/reports`, query kept. Sales by payment
  * method moved there; the wallet is on /wallet and its ledger on /wallet/transactions.
  * No store yet: My stores. `/financial/top-up` keeps its own redirect page (old Kashier returns).
  */

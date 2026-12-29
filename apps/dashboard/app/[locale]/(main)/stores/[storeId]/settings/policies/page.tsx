@@ -3,6 +3,7 @@ import { SettingsTabSkeleton } from "../settings.skeleton";
 import { getSellerProfile } from "@/lib/sellers/seller-profile.server";
 import { loadStorePageAccess } from "@/lib/stores/store-page.server";
 import { PoliciesSection } from "./policies.client";
+import { SettingsHeader } from "../settings-header";
 
 export const instant = true;
 
@@ -14,9 +15,12 @@ export const instant = true;
  */
 export default function StorePoliciesPage({ params }: { params: Promise<{ storeId: string }> }) {
   return (
-    <Suspense fallback={<SettingsTabSkeleton />}>
-      <StorePoliciesPageContent params={params} />
-    </Suspense>
+    <>
+      <SettingsHeader page="policies" />
+      <Suspense fallback={<SettingsTabSkeleton />}>
+        <StorePoliciesPageContent params={params} />
+      </Suspense>
+    </>
   );
 }
 

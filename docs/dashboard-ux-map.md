@@ -32,7 +32,7 @@ The dashboard has **101 `page.tsx` routes**. About **70 are real pages** and **3
 | Header | `components/layout/dashboard-header.client.tsx` | Hamburger (≤1020px), "Next step" button, bell, install app, language, theme. No page title, no breadcrumb, no search button (commented out at 84-100), no balance chip, no profile menu. |
 | Command palette | `components/layout/dashboard-routes.lib.ts:290-301`, `command-palette-body.client.tsx` | Ctrl/⌘K, or the mobile Search tab. Finds orders by number and products by name/SKU, plus non-store pages and the Products pages. `resolveDashboardRoute` is dead code. |
 | Mobile | `components/layout/bottom-nav.client.tsx`, `bottom-nav.lib.ts` | 4 tabs: Home, Products, Orders, then Mate or Search. Everything else is in the hamburger drawer (same list as the sidebar). |
-| Store settings menu | `app/[locale]/(main)/stores/[storeId]/settings/store-settings-tabs.client.tsx:66-101` | Store / Selling / Account groups. Five items open **outside** the settings frame (Domain, Shipping, App Center, Plan, Delete account), so the menu disappears. |
+| Store settings menu | `components/dashboard/settings-panel.client.tsx`, `…/settings/store-settings-menu.lib.ts` | The sidebar's second panel, with a back row (F-191). |
 | App Center | `stores/[storeId]/apps`, `packages/apps/src/manifests` (59) | 24 apps with their own settings, 20 "feature page" tiles that open an existing page, 8 coming soon. Shipping and payment apps are hidden from the list (`app-center.lib.ts:175-180`). |
 | Home | `app/[locale]/(main)/(home)/page.tsx` | Setup ring and cards, then every metric block (empty for a new seller). |
 | Tallaby Mate | `components/mate/*` | Floating launcher (Ctrl/⌘I) when `mate_enabled` is on. Uses `DOCS_LINKS`. |
@@ -349,7 +349,7 @@ Each task follows CLAUDE.md: rule 5 (store checks on every `?store=` hint), rule
 - Header, palette, mobile: `components/layout/dashboard-header.client.tsx`, `dashboard-routes.lib.ts`, `command-palette-body.client.tsx`, `bottom-nav.lib.ts`
 - Shell and overlays: `app/[locale]/(main)/layout.tsx`, `components/layout/shell.data.tsx`
 - Setup: `app/[locale]/(main)/_components/setup-checklist.lib.ts`, `setup-next-step.lib.ts`, `setup-home.data.tsx`, `packages/lib/src/sellers/store-setup.lib.ts`, `(home)/page.tsx`
-- Settings menu: `stores/[storeId]/settings/store-settings-tabs.client.tsx`
+- Settings menu: `components/dashboard/settings-panel.client.tsx`, `stores/[storeId]/settings/store-settings-menu.lib.ts`
 - Apps: `packages/apps/src/manifests`, `stores/[storeId]/apps/_settings/feature-page/feature-page.lib.ts`, `app-center.lib.ts`
 - Notifications: `packages/lib/src/notifications/notifications.lib.ts:259-329`
 - Related plans: ROADMAP.md F-86, F-87g/i, F-97, F-114, F-129, F-135, F-141; `docs/seller-top-up-rules.md`; `docs/seller-dashboard-design.md`

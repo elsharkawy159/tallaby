@@ -31,7 +31,7 @@ export async function ServiceSection({ params }: { params: Promise<{ serviceId: 
     <>
       <header className="flex flex-col items-start gap-2">
         <BackToFreelancers />
-        <h1 className="text-(length:--s-fs-page) font-bold leading-[1.45] text-(--s-ink) [overflow-wrap:anywhere] max-[600px]:text-[19px]">
+        <h1 className="text-(length:--s-fs-page) font-bold leading-[1.45] text-(--s-ink) [overflow-wrap:anywhere] max-[600px]:text-[22px]">
           <bdi>{service.title}</bdi>
         </h1>
         <div className="flex flex-wrap items-center gap-2.5">

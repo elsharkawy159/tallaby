@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import { PHONE_COMPACT_ACTIONS } from "./buttons";
 import { PageHelpButton } from "./page-help-button.client";
 import { cn } from "@/lib/utils";
+import type { TutorialVideoId } from "@/lib/tutorials/tutorial-videos";
 
 /* Page frame, cards and section headers: the design's `.pg`, `.hd`, `.card`, `.ch`, `.sec`, `.shd`. Server-safe. */
 
@@ -19,8 +20,10 @@ const TONE_CLASSES: Record<Tone, string> = {
 };
 
 /**
- * The page's frame: padding, max width and the gap between sections. Start every
- * converted page with this. `narrow` is the design's 960px form column.
+ * The page's frame: padding, one width and the gap between sections. Every page starts with
+ * it and never sets a width of its own, so the title and "How to use" sit in the same place
+ * everywhere (owner, 2026-12-29, F-191). `narrow` keeps a form readable: what is under the
+ * page header stays 960px wide, at the start of the page.
  */
 export function PageContainer({
   narrow = false,
@@ -31,7 +34,8 @@ export function PageContainer({
     <div
       className={cn(
         "mx-auto flex w-full flex-col gap-(--s-gap-page) p-(--s-pad-page) max-[1020px]:px-4 max-[1020px]:py-5 max-[600px]:gap-3.5 max-[600px]:px-3 max-[600px]:py-4",
-        narrow ? "max-w-[1016px]" : "max-w-[1360px]",
+        "max-w-[1360px]",
+        narrow && "[&>:not(header)]:w-full [&>:not(header)]:max-w-[960px]",
         className,
       )}
       {...props}
@@ -40,53 +44,57 @@ export function PageContainer({
 }
 
 /**
- * Title and actions at the top of a page. Below 720px the actions fill the row and the amber one stretches.
- * A "?" beside the title opens the page's docs page or Tallaby Mate when the page has a DOCS_LINKS entry
- * (F-145g); `help={false}` leaves it out (a header inside a dialog, or a second header on one page).
+ * Title, actions, then "How to use", always last, at the top of a page (F-191). "How to use" keeps its
+ * corner at every width; when the page is short of room (phones, tablets) the actions go on a row of
+ * their own under the title and the amber one stretches.
+ * It plays the page's tutorial video when `video` is set, and opens its guide (page-help-button.client.tsx).
+ * `help={false}` leaves it out (a header inside a dialog, or a second header on one page).
  */
 export function PageHeader({
   title,
   description,
   actions,
+  video,
   className,
   help = true,
 }: {
   title: React.ReactNode;
   description?: React.ReactNode;
   actions?: React.ReactNode;
+  /** The tutorial that teaches this page. */
+  video?: TutorialVideoId;
   className?: string;
   help?: boolean;
 }) {
   return (
     <header
       className={cn(
-        "flex flex-wrap items-end justify-between gap-4 max-[720px]:items-stretch max-[600px]:gap-2.5",
+        "grid grid-cols-[minmax(240px,1fr)_fit-content(70%)_auto] items-start gap-x-2 gap-y-3 max-[1180px]:grid-cols-[minmax(0,1fr)_auto]",
         className,
       )}
     >
       <div className="min-w-0">
-        <div className="flex items-center gap-1">
-          <h1 className="min-w-0 text-(length:--s-fs-page) font-bold leading-[1.35] text-(--s-ink) max-[600px]:text-[19px]">{title}</h1>
-          {help && (
-            <Suspense fallback={null}>
-              <PageHelpButton />
-            </Suspense>
-          )}
-        </div>
+        <h1 className="text-(length:--s-fs-page) font-bold leading-[1.5] text-(--s-ink) max-[600px]:text-[22px]">{title}</h1>
         {description && (
-          <div className="mt-0.5 text-pretty text-(length:--s-fs-lead) leading-[1.7] text-(--s-muted) max-[600px]:text-[13.5px]">
-            {description}
-          </div>
+          <div className="text-pretty text-(length:--s-fs-lead) leading-[1.7] text-(--s-muted) max-[600px]:text-[13.5px]">{description}</div>
         )}
       </div>
       {actions && (
         <div
           className={cn(
-            "flex flex-wrap items-center gap-2 max-[720px]:w-full max-[720px]:[&>[data-sui-button=amber]]:flex-[1_1_auto]",
+            "flex min-w-0 flex-wrap items-center justify-end gap-2 max-[1180px]:order-last max-[1180px]:col-span-full max-[1180px]:justify-start max-[720px]:[&>[data-sui-button=amber]]:flex-[1_1_auto]",
             PHONE_COMPACT_ACTIONS,
           )}
         >
           {actions}
+        </div>
+      )}
+      {help && (
+        // Always the last column, with or without actions.
+        <div className="col-start-3 max-[1180px]:col-start-2 max-[1180px]:row-start-1">
+          <Suspense fallback={null}>
+            <PageHelpButton video={video} />
+          </Suspense>
         </div>
       )}
     </header>
@@ -177,7 +185,8 @@ export function SectionCard({
 }: Omit<React.ComponentProps<"section">, "title"> & {
   icon?: LucideIcon;
   tone?: Tone;
-  title: React.ReactNode;
+  /** Left out on a page with one card: the page header already says it. */
+  title?: React.ReactNode;
   description?: React.ReactNode;
   action?: React.ReactNode;
 }) {
@@ -192,16 +201,18 @@ export function SectionCard({
       {...props}
     >
       {/* Phones: an action that would leave the text under 160px goes below it; a switch still fits beside it. */}
-      <div data-card-head="" className="flex items-start gap-3.5 max-[720px]:gap-2.5 max-[600px]:flex-wrap">
-        {icon && <IconTile icon={icon} tone={tone} className="max-[720px]:size-[34px]" />}
-        <div className="min-w-0 flex-1 max-[600px]:basis-40">
-          <h2 className="flex flex-wrap items-center gap-2 text-(length:--s-fs-section) font-bold leading-normal text-(--s-ink)">
-            {title}
-          </h2>
-          {description && <div className="text-pretty text-[13px] text-(--s-subtle)">{description}</div>}
+      {title && (
+        <div data-card-head="" className="flex items-start gap-3.5 max-[720px]:gap-2.5 max-[600px]:flex-wrap">
+          {icon && <IconTile icon={icon} tone={tone} className="max-[720px]:size-[34px]" />}
+          <div className="min-w-0 flex-1 max-[600px]:basis-40">
+            <h2 className="flex flex-wrap items-center gap-2 text-(length:--s-fs-section) font-bold leading-normal text-(--s-ink)">
+              {title}
+            </h2>
+            {description && <div className="text-pretty text-[13px] text-(--s-subtle)">{description}</div>}
+          </div>
+          {action && <div className="mt-0.5 shrink-0">{action}</div>}
         </div>
-        {action && <div className="mt-0.5 shrink-0">{action}</div>}
-      </div>
+      )}
       {children}
     </SellerCard>
   );

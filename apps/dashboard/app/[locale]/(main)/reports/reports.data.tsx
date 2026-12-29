@@ -105,7 +105,7 @@ export async function StoreReportData({ storeId, range }: { storeId: string; ran
             id="funnel-title"
             title={t("funnel.title")}
             description={t("funnel.description")}
-            action={<HeaderLink href={`/stores/${store.id}/insights/visits`}>{t("funnel.viewAnalytics")}</HeaderLink>}
+            action={<HeaderLink href={`/stores/${store.id}/reports/statistics`}>{t("funnel.viewAnalytics")}</HeaderLink>}
           />
           <div className="px-3 pt-3">
             <FunnelChart steps={steps} />

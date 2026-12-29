@@ -73,11 +73,11 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   // Insights (sidebar since F-145b). Reports and Visits are under the store since F-145d (listed
   // first); the old addresses are kept while their redirect pages exist. `/financial` (Account
   // statements) was merged into Reports (2026-12-14) and is a redirect page too.
-  "/stores/[storeId]/insights/reports": "/start/dashboard-tour#insights",
-  "/stores/[storeId]/insights/visits": "/start/dashboard-tour#insights",
-  "/financial": "/start/dashboard-tour#insights",
-  "/reports": "/start/dashboard-tour#insights",
-  "/stores/[storeId]/analytics": "/start/dashboard-tour#insights",
+  "/stores/[storeId]/reports": "/start/dashboard-tour#reports",
+  "/stores/[storeId]/reports/statistics": "/start/dashboard-tour#reports",
+  "/financial": "/start/dashboard-tour#reports",
+  "/reports": "/start/dashboard-tour#reports",
+  "/stores/[storeId]/analytics": "/start/dashboard-tour#reports",
 
   // Store design.
   "/stores/[storeId]/website/templates": "/design/choose-a-theme",
@@ -192,7 +192,7 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "app:digital_products": "/products/digital-products",
   "app:staff": "/settings/staff",
   "app:phone_alerts": "/settings/phone-alerts",
-  "app:store_visits": "/start/dashboard-tour#insights",
+  "app:store_visits": "/start/dashboard-tour#reports",
   "app:product_import": "/products/import-products#upload-a-file",
   "app:meta_pixel": "/connect/tracking",
   "app:meta_capi": "/connect/tracking#more-for-meta",

@@ -20,7 +20,7 @@ import { FieldHint, SMALL_BUTTON_CLASS } from "@/app/[locale]/(main)/stores/[sto
 import { useProductStoreId } from "@/app/[locale]/(main)/stores/[storeId]/products/_components/product-store.client";
 import { SELLER_IMAGE_ACCEPT_ATTR, useSellerUpload } from "@/components/inputs/use-seller-upload";
 import { RemoteImage } from "@/components/media/remote-image";
-import { TutorialVideoButton } from "@/components/tutorials/tutorial-video-button.client";
+import { PageHeader } from "@/components/seller-ui";
 import { cn, getPublicUrl } from "@/lib/utils";
 import { TAXONOMY_MAX_ITEMS, type TaxonomyErrorKey, type TaxonomyKind } from "./categories-brands.dto";
 import { TAXONOMY_IMAGE_BUCKET, TAXONOMY_UPLOAD_FOLDER } from "./categories-brands.lib";
@@ -34,16 +34,16 @@ export function TaxonomyHeader({ kind, count }: { kind: TaxonomyKind; count: num
   const t = useTranslations("categoriesBrands");
   const k = TAXONOMY_KEY[kind];
   return (
-    <header className="flex items-start justify-between gap-3">
-      <div className="min-w-0">
-        <h1 className="flex items-center gap-2.5 text-[clamp(22px,2.4vw,28px)] font-bold leading-[1.35] text-(--s-ink)">
+    <PageHeader
+      title={
+        <span className="flex items-center gap-2.5">
           {t(`${k}.pageTitle`)}
           <span className="rounded-full bg-primary-soft px-2.5 py-0.5 font-montserrat text-sm font-bold tabular-nums text-primary-ink">{count}</span>
-        </h1>
-        <p className="mt-0.5 text-pretty text-(length:--s-fs-lead) leading-[1.7] text-(--s-muted) max-[600px]:text-[13.5px]">{t(`${k}.pageSubtitle`)}</p>
-      </div>
-      {kind === "category" && <TutorialVideoButton video="T-12" className="mt-1.5" />}
-    </header>
+        </span>
+      }
+      description={t(`${k}.pageSubtitle`)}
+      video={kind === "category" ? "T-12" : undefined}
+    />
   );
 }
 

@@ -26,7 +26,7 @@ export async function ProfileSection({ params }: { params: Promise<{ freelancerI
           <div className="flex items-center gap-4">
             <FreelancerPhoto name={profile.name} path={profile.photoPath} className="size-20 text-xl max-[600px]:size-16" />
             <div className="flex min-w-0 flex-col gap-0.5">
-              <h1 className="text-(length:--s-fs-page) font-bold leading-[1.35] text-(--s-ink) [overflow-wrap:anywhere] max-[600px]:text-[19px]">
+              <h1 className="text-(length:--s-fs-page) font-bold leading-[1.35] text-(--s-ink) [overflow-wrap:anywhere] max-[600px]:text-[22px]">
                 <bdi>{profile.name}</bdi>
               </h1>
               <span className="text-[13.5px] text-(--s-muted) [overflow-wrap:anywhere]">

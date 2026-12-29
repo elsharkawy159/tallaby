@@ -49,21 +49,21 @@ Weights are 600 or 700 in code (`font-semibold`, `font-bold`); on desktop they s
 
 ## Sizes (compact on desktop)
 
-The density of Shopify's admin (owner, 2026-12-26). Sizes are tokens in `app/globals.css` with two values. The compact one applies from 1021px with a mouse, on pages under `data-compact` (the `(main)` layout root). Phones, tablets, `/login`, `/signup`, `/roadmap` and the builder keep the roomy one. **Never write a control height, title size or card radius by hand:** use the token.
+14px text, 24px titles and 36px buttons (owner, 2026-12-29, F-191; it replaced the smaller scale of 2026-12-26). Sizes are tokens in `app/globals.css` with two values. The compact one applies from 1021px with a mouse, on pages under `data-compact` (the `(main)` layout root). Phones, tablets, `/login`, `/signup`, `/roadmap` and the builder keep the roomy one. **Never write a control height, title size or card radius by hand:** use the token.
 
 | Token | Roomy | Compact | Use |
 |---|---|---|---|
-| `h-(--s-h-control)`, `h-(--s-h-field)` | 42, 46 | 32 | Buttons, filter pills, search / inputs and selects |
-| `h-(--s-h-md)`, `h-(--s-h-lg)` | 40, 44 | 32 | Smaller inputs, pagers, menu rows |
-| `h-(--s-h-sm)`, `h-(--s-h-xs)` | 36, 34 | 30, 28 | Small buttons, chips, icon buttons / the smallest |
-| `h-(--s-h-xl)` | 52 | 40 | The one big action of a page (top-up) |
-| `h-(--s-h-tab)`, `h-(--s-h-nav)` | 38 | 28, 30 | Tabs / sidebar rows |
-| `text-(length:--s-fs-page)` | 22–28 | 18 | Page title |
-| `--s-fs-head`, `--s-fs-section`, `--s-fs-card`, `--s-fs-sub` | 17, 16.5, 15.5, 15 | 15, 14, 14, 14 | Headings, section and card titles |
-| `--s-fs-lead`, `--s-fs-md` | 14.5, 13.5 | 13 | Page description / labels and body |
-| `--s-fs-kpi` | 28 | 20 | Headline numbers |
+| `h-(--s-h-control)`, `h-(--s-h-field)` | 42, 46 | 36, 38 | Buttons, filter pills, search / inputs and selects |
+| `h-(--s-h-md)`, `h-(--s-h-lg)` | 40, 44 | 36, 38 | Smaller inputs, pagers, menu rows |
+| `h-(--s-h-sm)`, `h-(--s-h-xs)` | 36, 34 | 32, 30 | Small buttons, chips, icon buttons / the smallest |
+| `h-(--s-h-xl)` | 52 | 44 | The one big action of a page (top-up) |
+| `h-(--s-h-tab)`, `h-(--s-h-nav)` | 38 | 32, 36 | Tabs / sidebar rows |
+| `text-(length:--s-fs-page)` | 22–28 | 24 | Page title |
+| `--s-fs-head`, `--s-fs-section`, `--s-fs-card`, `--s-fs-sub` | 17, 16.5, 15.5, 15 | 16, 16, 15, 15 | Headings, section and card titles |
+| `--s-fs-lead`, `--s-fs-md` | 14.5, 13.5 | 14 | Page description / labels and body |
+| `--s-fs-kpi` | 28 | 24 | Headline numbers |
 | `rounded-(--s-r-card)`, `-row`, `-field` | 24, 20, 14 | 16, 12, 10 | Cards / row lists / inputs |
-| `--s-pad-page`, `--s-pad-card`, `--s-gap-page` | 28, 22, 20 | 20, 16, 16 | Page and card padding, space between sections |
+| `--s-pad-page`, `--s-pad-card`, `--s-gap-page` | 28, 22, 20 | 24, 20, 18 | Page and card padding, space between sections |
 
 `text-sm`, `text-base`, `text-lg`, `rounded-xl` and the like shrink on desktop too. Captions are 12–12.5px everywhere. Everything clickable-and-small is a full pill.
 
@@ -73,8 +73,8 @@ All from `@/components/seller-ui`.
 
 | Part | Usage |
 |---|---|
-| `PageContainer` | `<PageContainer>` wraps every page: padding, 1360px max, section gaps. `narrow` is the 960px form column. |
-| `PageHeader` | `<PageHeader title="…" description="…" actions={<SellerButton…/>} />` holds the page's `h1`. |
+| `PageContainer` | `<PageContainer>` wraps every page: padding, 1360px max, section gaps. Never set another width: the title and "How to use" sit in the same place on every page. `narrow` keeps what is under the header 960px wide, for forms. |
+| `PageHeader` | `<PageHeader title="…" description="…" actions={<SellerButton…/>} />` holds the page's `h1`. "How to use" is always its last button; `video="T-09"` makes it play that tutorial. |
 | `SellerCard` | `<SellerCard>` is the plain card surface. It renders a `section`; pass `aria-labelledby`. |
 | `SellerCardHeader` | `<SellerCardHeader title="…" description="…" action={…} />` for dashboard-style cards (`.ch`). |
 | `SectionCard` | `<SectionCard icon={Truck} title="…" description="…" action={<Toggle/>}>…</SectionCard>` for settings (`.sec`/`.shd`). |

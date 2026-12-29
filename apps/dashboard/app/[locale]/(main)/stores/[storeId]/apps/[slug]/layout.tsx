@@ -26,7 +26,8 @@ type AppParams = Promise<{ storeId: string; slug: string }>;
  */
 export default function AppLayout({ params, children }: { params: AppParams; children: React.ReactNode }) {
   return (
-    <PageContainer className="max-w-[1080px]">
+    // The same frame as every page; an app's own content stays readable at 1024px.
+    <PageContainer className="[&>*]:w-full [&>*]:max-w-[1024px]">
       <Suspense fallback={<AppHeaderSkeleton />}>
         <AppHeader params={params} />
       </Suspense>
@@ -84,7 +85,7 @@ async function AppHeader({ params }: { params: AppParams }) {
           <AppLogo app={manifest.id} connected={current.connected && !current.failing} className="size-16 rounded-(--s-r-row) max-[600px]:size-14 max-[600px]:rounded-[18px]" />
           <div className="min-w-0 flex-1 basis-[220px]">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-[clamp(22px,2.4vw,28px)] font-bold leading-[1.3] text-(--s-ink)">{localize(manifest.name, locale)}</h1>
+              <h1 className="text-(length:--s-fs-page) font-bold leading-[1.3] max-[600px]:text-[22px] text-(--s-ink)">{localize(manifest.name, locale)}</h1>
               <AppStateBadge badge={current.badge} />
               {manifest.status === "beta" && <Tag tone="info">{t("status.beta")}</Tag>}
             </div>

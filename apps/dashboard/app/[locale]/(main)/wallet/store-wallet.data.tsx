@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import {
   AlertTriangle,
   ChevronDown,
@@ -15,8 +14,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { getFeeTrialStatus } from "@workspace/lib/sellers";
 import { cn } from "@workspace/ui/lib/utils";
 import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
-import { IconTile, Note, Row, Rows, SellerCard, SellerCardHeader } from "@/components/seller-ui";
-import { PageHelpButton } from "@/components/seller-ui/page-help-button.client";
+import { IconTile, Note, PageHeader, Row, Rows, SellerCard, SellerCardHeader } from "@/components/seller-ui";
 import { formatDate } from "@/lib/i18n/format";
 import { getStoreWalletOverview } from "./store-wallet.server";
 import { FEE_PER_ORDER_EGP, orderCountValues, ordersCovered, walletMoney } from "./store-wallet.lib";
@@ -65,25 +63,22 @@ export async function StoreWalletSection({
 
   return (
     <>
+      <PageHeader title={t("title")} />
       <section
         id="store-wallet"
         aria-labelledby="store-wallet-title"
         className="sui-rise relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-6 overflow-hidden rounded-[28px] bg-(--s-setup) px-7 py-[26px] text-white before:pointer-events-none before:absolute before:inset-x-[40%_-10%] before:-top-[70%] before:h-[170%] before:bg-[radial-gradient(50%_50%_at_50%_40%,rgb(253_173_40/0.22),transparent_70%)] max-[900px]:grid-cols-1 max-[720px]:rounded-[24px] max-[720px]:px-[18px] max-[720px]:py-[22px]"
       >
         <div className="relative flex min-w-0 flex-col gap-1.5">
-          <h1 id="store-wallet-title" className="flex flex-wrap items-center gap-1.5 text-[13px] font-normal text-white/70">
+          <h2 id="store-wallet-title" className="flex flex-wrap items-center gap-1.5 text-[13px] font-normal text-white/70">
             <Wallet className="size-[15px]" aria-hidden />
-            {t("title")}
+            {t("balanceLabel")}
             {overview.status !== "active" && (
               <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-bold text-white">
                 {t(`walletStatus.${overview.status}`)}
               </span>
             )}
-            {/* The page's "?" (F-145g); the wallet has its own header instead of PageHeader. */}
-            <Suspense fallback={null}>
-              <PageHelpButton className="-my-1.5 size-7 text-white/70 hover:bg-white/10 hover:text-white max-[600px]:size-8" />
-            </Suspense>
-          </h1>
+          </h2>
           <p className="flex flex-wrap items-baseline gap-3">
             <bdi
               className={cn(

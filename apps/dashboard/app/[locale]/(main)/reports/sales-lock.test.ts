@@ -56,7 +56,7 @@ describe("Reports for a seller who isn't activated", () => {
   });
 
   it("Reports shows the locked screen without loading stores", async () => {
-    const { default: Page } = await import("../stores/[storeId]/insights/reports/page");
+    const { default: Page } = await import("../stores/[storeId]/reports/page");
     const { OrdersLocked } = await import("@/components/orders/orders-locked");
     const element = await renderContent(Page({ params: Promise.resolve({ storeId: STORE }), searchParams: Promise.resolve({}) }));
     expect(element.type).toBe(OrdersLocked);
@@ -65,7 +65,7 @@ describe("Reports for a seller who isn't activated", () => {
 
   it("Reports 404s a store that is not the seller's, before the lock", async () => {
     state.locked = false;
-    const { default: Page } = await import("../stores/[storeId]/insights/reports/page");
+    const { default: Page } = await import("../stores/[storeId]/reports/page");
     await expect(renderContent(Page({ params: Promise.resolve({ storeId: "foreign" }), searchParams: Promise.resolve({}) }))).rejects.toThrow("NEXT_NOT_FOUND");
     expect(state.dbTouched).toBe(false);
   });
@@ -74,7 +74,7 @@ describe("Reports for a seller who isn't activated", () => {
     state.locked = false;
     const stores = await import("@/lib/stores/current-store.server");
     vi.spyOn(stores, "getSellerStores").mockResolvedValueOnce({ stores: [{ id: STORE, name: "Store" }], selected: null } as never);
-    const { default: Page } = await import("../stores/[storeId]/insights/reports/page");
+    const { default: Page } = await import("../stores/[storeId]/reports/page");
     const { ReportsShell } = await import("./reports.client");
     const element = await renderContent(Page({ params: Promise.resolve({ storeId: STORE }), searchParams: Promise.resolve({ store: "other", range: "7" }) }));
     expect(element.type).toBe(ReportsShell);

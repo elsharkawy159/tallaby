@@ -6,7 +6,7 @@ import { Skeleton } from "@workspace/ui/components/skeleton";
  * page-lock tests have no env for. Keep the frame in step with PageContainer.
  */
 const FRAME =
-  "mx-auto flex w-full max-w-[1360px] flex-col gap-5 p-7 max-[1020px]:px-4 max-[1020px]:py-5 max-[600px]:gap-3.5 max-[600px]:px-3 max-[600px]:py-4";
+  "mx-auto flex w-full max-w-[1360px] flex-col gap-(--s-gap-page) p-(--s-pad-page) max-[1020px]:px-4 max-[1020px]:py-5 max-[600px]:gap-3.5 max-[600px]:px-3 max-[600px]:py-4";
 
 export function OrdersPageFrame({ children }: { children: React.ReactNode }) {
   return <div className={FRAME}>{children}</div>;

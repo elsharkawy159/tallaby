@@ -150,11 +150,14 @@ describe("moved account pages", () => {
     ["/marketing/catalog", `${S}/marketing/catalog`],
     ["/marketing/subscribers", `${S}/subscribers`],
     ["/reviews", `${S}/reviews`],
-    ["/reports", `${S}/insights/reports`],
+    ["/reports", `${S}/reports`],
     // Account statements was merged into Reports (2026-12-14).
-    ["/financial", `${S}/insights/reports`],
+    ["/financial", `${S}/reports`],
+    ["/stores/reports/statistics", `${S}/reports/statistics`],
+    // Old Insights links still open: those addresses redirect.
     ["/stores/insights/visits", `${S}/insights/visits`],
     ["/stores/insights/reports", `${S}/insights/reports`],
+    ["/stores/reports", `${S}/reports`],
     ["/stores/subscribers", `${S}/subscribers`],
   ])("%s → %s", (from, to) => {
     expect(storelessTarget(segs(from), ID, {})).toBe(to);
@@ -165,8 +168,8 @@ describe("moved account pages", () => {
     expect(storelessTarget(["orders"], ID, { order })).toBe(`${S}/orders?order=${order}`);
     expect(storelessTarget(["orders"], ID, { tab: "new", q: "a b", page: "2" })).toBe(`${S}/orders?tab=new&q=a+b&page=2`);
     expect(storelessTarget(["orders", "customers"], ID, { tag: ["vip", "x"] })).toBe(`${S}/customers?tag=vip&tag=x`);
-    expect(storelessTarget(["reports"], ID, { range: "90" })).toBe(`${S}/insights/reports?range=90`);
-    expect(storelessTarget(["financial"], ID, { range: "7" })).toBe(`${S}/insights/reports?range=7`);
+    expect(storelessTarget(["reports"], ID, { range: "90" })).toBe(`${S}/reports?range=90`);
+    expect(storelessTarget(["financial"], ID, { range: "7" })).toBe(`${S}/reports?range=7`);
     expect(storelessTarget(["marketing", "subscribers"], ID, { q: "a", page: "2" })).toBe(`${S}/subscribers?q=a&page=2`);
   });
 
@@ -191,8 +194,8 @@ describe("moved account pages", () => {
     expect(storePageHref(null, "/orders?order=1")).toBe("/orders?order=1");
     expect(storePageHref(ID, "/coupons")).toBe(`${S}/coupons`);
     expect(storePageHref(ID, "/marketing/subscribers?page=2")).toBe(`${S}/subscribers?page=2`);
-    expect(storePageHref(ID, "/reports?range=7")).toBe(`${S}/insights/reports?range=7`);
-    expect(storePageHref(ID, "/financial")).toBe(`${S}/insights/reports`);
+    expect(storePageHref(ID, "/reports?range=7")).toBe(`${S}/reports?range=7`);
+    expect(storePageHref(ID, "/financial")).toBe(`${S}/reports`);
     // Not a moved page: unchanged.
     expect(storePageHref(ID, "/financial/top-up")).toBe("/financial/top-up");
     expect(storePageHref(ID, "/wallet")).toBe("/wallet");
@@ -231,9 +234,9 @@ describe("toStorelessPath", () => {
     [`${S}/marketing/emails`, "/marketing/emails"],
     [`${S}/reviews`, "/reviews"],
     // Two old addresses open Reports; the copy is always the canonical `/reports`, never `/financial`.
-    [`${S}/insights/reports?range=7`, "/reports?range=7"],
-    [`${S}/insights/reports`, "/reports"],
-    [`${S}/insights/visits`, "/stores/insights/visits"],
+    [`${S}/reports?range=7`, "/reports?range=7"],
+    [`${S}/reports`, "/reports"],
+    [`${S}/reports/statistics`, "/stores/reports/statistics"],
     [`${S}/orders/unknown`, "/stores/orders/unknown"],
     [S, "/stores"],
     [`${S}/`, "/stores"],

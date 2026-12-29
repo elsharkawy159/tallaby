@@ -9,7 +9,6 @@ import { ArrowDown, ArrowUp, Eye, Share2, Zap } from "lucide-react";
 import { SocialIcon } from "@workspace/store-sections/social-icon";
 import { getSocialPlatform, normalizeSocialLink } from "@workspace/store-sections/social";
 import { IconButton, Note, Rows, SaveBar, SectionCard, StatusBadge, TextInput, Toggle } from "@/components/seller-ui";
-import { SettingsPageIntro } from "../../settings/settings-page-intro";
 import { cn } from "@/lib/utils";
 import { saveStoreSocial } from "./social.server";
 import { toSocialPayload, type SocialRow } from "./social.dto";
@@ -74,7 +73,6 @@ export function StoreSocialLinks({
 
   return (
     <>
-      <SettingsPageIntro title={t("title")} description={t("description")} />
       {children}
       {readOnly && <Note>{t("readOnly")}</Note>}
 

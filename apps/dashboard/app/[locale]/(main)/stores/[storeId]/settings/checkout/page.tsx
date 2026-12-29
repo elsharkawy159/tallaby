@@ -6,15 +6,19 @@ import { parseStoreMinOrder } from "@workspace/lib/stores/min-order";
 import { storeUrl } from "@workspace/lib/storefront";
 import { loadStoreSettingsPage } from "@/lib/stores/store-page.server";
 import { StoreCheckoutSettingsForm } from "./checkout-settings.client";
+import { SettingsHeader } from "../settings-header";
 
 export const instant = true;
 
 /** Store settings › Checkout (ROADMAP.md F-25, F-13b): minimum order, extra checkout fields and the thank-you page. */
 export default function StoreCheckoutSettingsPage({ params }: { params: Promise<{ storeId: string }> }) {
   return (
-    <Suspense fallback={<SettingsTabSkeleton />}>
-      <StoreCheckoutSettingsPageContent params={params} />
-    </Suspense>
+    <>
+      <SettingsHeader page="checkout" />
+      <Suspense fallback={<SettingsTabSkeleton />}>
+        <StoreCheckoutSettingsPageContent params={params} />
+      </Suspense>
+    </>
   );
 }
 

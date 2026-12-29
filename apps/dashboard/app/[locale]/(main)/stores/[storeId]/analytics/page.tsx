@@ -7,9 +7,9 @@ type Props = { params: Promise<{ storeId: string }>; searchParams: Promise<Recor
 
 /**
  * Store › Analytics moved to Insights › Visits (F-145d): `/stores/<id>/analytics` →
- * `/stores/<id>/insights/visits`, same store, query kept (`?range=7`; weekly insights
+ * `/stores/<id>/reports/statistics`, same store, query kept (`?range=7`; weekly insights
  * emails already sent link here). The new page checks the store against the session.
  */
 export default async function LegacyStoreAnalyticsPage({ params, searchParams }: Props) {
-  return redirectToStorePage(params, searchParams, "insights/visits");
+  return redirectToStorePage(params, searchParams, "reports/statistics");
 }

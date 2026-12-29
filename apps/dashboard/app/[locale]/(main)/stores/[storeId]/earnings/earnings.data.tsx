@@ -15,6 +15,7 @@ import {
   EmptyState,
   IconTile,
   Note,
+  PageHeader,
   ResponsiveTable,
   Row,
   Rows,
@@ -188,19 +189,19 @@ export async function EarningsSection({
 
   return (
     <>
+      <PageHeader title={t("title", { store: storeName })} description={t("howShort")} />
       <section
         aria-labelledby="earnings-title"
         className="sui-rise relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-6 overflow-hidden rounded-[28px] bg-(--s-setup) px-7 py-[26px] text-white max-[900px]:grid-cols-1 max-[720px]:rounded-[24px] max-[720px]:px-[18px] max-[720px]:py-[22px]"
       >
         <div className="relative flex min-w-0 flex-col gap-1.5">
-          <h1 id="earnings-title" className="flex flex-wrap items-center gap-1.5 text-[13px] font-normal text-white/70">
+          <h2 id="earnings-title" className="flex flex-wrap items-center gap-1.5 text-[13px] font-normal text-white/70">
             <Banknote className="size-[15px]" aria-hidden />
-            {t("title", { store: storeName })}
+            {t("available")}
             {summary.walletStatus === "frozen" && (
               <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-bold text-white">{t("frozenBadge")}</span>
             )}
-          </h1>
-          <p className="text-[13px] text-white/75">{t("available")}</p>
+          </h2>
           <bdi
             dir={dir}
             className={cn(
@@ -210,7 +211,6 @@ export async function EarningsSection({
           >
             {money(summary.available)}
           </bdi>
-          <p className="mt-1 max-w-[560px] text-pretty text-[13px] leading-[1.7] text-white/75">{t("howShort")}</p>
         </div>
         {!summary.withdrawBlock && !readOnly && (
           <div className="relative flex min-w-[220px] flex-col max-[900px]:min-w-0">

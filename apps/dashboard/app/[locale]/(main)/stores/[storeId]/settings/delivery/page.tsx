@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { useTranslations } from "next-intl";
 import { DEFAULT_CURRENCY, parseStoreCurrency } from "@workspace/lib";
 import { getStoreShipping } from "@workspace/lib/stores/server";
 import { parseShippingMode, resolveShippingMode } from "@workspace/lib/shipping/mode";
@@ -18,11 +17,10 @@ import { notFound } from "next/navigation";
 import { StoreSiteStatusNote } from "@/components/stores/store-site-status-note";
 import { loadStoreSettingsPage } from "@/lib/stores/store-page.server";
 import { cn } from "@/lib/utils";
-import { TutorialVideoButton } from "@/components/tutorials/tutorial-video-button.client";
 import { ListCardSkeleton } from "@/app/[locale]/(main)/_components/home.skeletons";
 import { StoreShippingSettings } from "../../shipping/shipping.client";
 import { currencyCountry, type CoverageItem, type TemplateOption, type ZoneView } from "../../shipping/shipping.dto";
-import { SettingsPageIntro } from "../settings-page-intro";
+import { SettingsHeader } from "../settings-header";
 import { Note } from "@/components/seller-ui";
 import { ShippingRulesData } from "../../shipping/rules.data";
 
@@ -42,10 +40,9 @@ export async function generateMetadata(): Promise<Metadata> {
  * and minimum order card.
  */
 export default function StoreDeliverySettingsPage({ params }: { params: StoreParams }) {
-  const t = useTranslations("storeShipping");
   return (
     <>
-      <SettingsPageIntro title={t("pageTitle")} description={t("pageDescription")} actions={<TutorialVideoButton video="T-06" />} />
+      <SettingsHeader page="delivery" video="T-06" />
       <Suspense fallback={<ListCardSkeleton rows={6} />}>
         <StoreShippingContent params={params} />
       </Suspense>

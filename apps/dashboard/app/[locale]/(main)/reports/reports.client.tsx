@@ -16,7 +16,7 @@ import { REPORT_RANGES, type FunnelStep, type ReportRange, type SourceRow } from
 /* Dashboard › Reports controls and charts (ROADMAP.md F-15a). Data comes from the server. */
 
 /**
- * Store + period pickers. Both live in the URL (`/stores/<id>/insights/reports?range=30`,
+ * Store + period pickers. Both live in the URL (`/stores/<id>/reports?range=30`,
  * F-145d) so the server renders the right report; the store is re-checked there
  * against the session's seller. The old report stays on screen, dimmed, while the new one loads.
  */
@@ -48,7 +48,7 @@ export function ReportsShell({
       const query = params.toString();
       // Another store is another address (the sidebar follows it).
       const path =
-        next.storeId && next.storeId !== storeId ? `/stores/${encodeURIComponent(next.storeId)}/insights/reports` : pathname;
+        next.storeId && next.storeId !== storeId ? `/stores/${encodeURIComponent(next.storeId)}/reports` : pathname;
       router.replace(query ? `${path}?${query}` : path, { scroll: false });
     });
   };

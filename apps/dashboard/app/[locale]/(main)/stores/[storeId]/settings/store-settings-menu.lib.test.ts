@@ -6,7 +6,7 @@ const STORE = "33333333-3333-4333-8333-333333333333";
 const OTHER = "44444444-4444-4444-8444-444444444444";
 const BASE = `/stores/${STORE}/settings`;
 
-describe("storeSettingsMenu (the phone dropdown and the drawer panel)", () => {
+describe("storeSettingsMenu (the sidebar's settings panel)", () => {
   it("keeps the four groups and every item in STORE_SETTINGS_MENU order, Delete account last", () => {
     const groups = storeSettingsMenu(STORE, { phoneAlerts: true });
     expect(groups.map((g) => g.key)).toEqual(["store", "selling", "online", "other"]);
@@ -44,21 +44,22 @@ describe("activeStoreSettingsKey", () => {
   });
 });
 
-describe("isStoreSettingsPath (which drawer panel opens)", () => {
+describe("isStoreSettingsPath (which sidebar panel shows)", () => {
   it("is true for the settings frame and its pages", () => {
     expect(isStoreSettingsPath(BASE, STORE)).toBe(true);
     expect(isStoreSettingsPath(`${BASE}/payments`, STORE)).toBe(true);
     expect(isStoreSettingsPath(`${BASE}/delivery/zones/new`, STORE)).toBe(true);
   });
 
-  it("is true for a settings item that opens outside the frame (Delete account)", () => {
+  it("is true for a settings item that opens outside the frame (Plan, Delete account)", () => {
+    expect(isStoreSettingsPath("/settings/plan", STORE)).toBe(true);
     expect(isStoreSettingsPath("/settings/account/delete", STORE)).toBe(true);
   });
 
   it("is false elsewhere, for another store, and with no store", () => {
     expect(isStoreSettingsPath("/", STORE)).toBe(false);
     expect(isStoreSettingsPath(`/stores/${STORE}/settingsx`, STORE)).toBe(false);
-    expect(isStoreSettingsPath("/settings/plan", STORE)).toBe(false);
+    expect(isStoreSettingsPath("/settings/plan", null)).toBe(false);
     expect(isStoreSettingsPath(`/stores/${OTHER}/settings`, STORE)).toBe(false);
     expect(isStoreSettingsPath(BASE, null)).toBe(false);
   });
@@ -67,7 +68,7 @@ describe("isStoreSettingsPath (which drawer panel opens)", () => {
 describe("storeSettingsMenu in a store shared with the user (F-09d)", () => {
   const keys = (permissions: readonly StaffPermission[] | null) =>
     storeSettingsMenu(STORE, { phoneAlerts: true, staff: permissions ? { permissions } : null }).flatMap((g) => g.items.map((i) => i.key));
-  const OWNER_ONLY = ["contact", "policies", "staff", "payments", "domain", "phoneAlerts", "deleteAccount"];
+  const OWNER_ONLY = ["plan", "contact", "policies", "staff", "payments", "domain", "phoneAlerts", "deleteAccount"];
 
   it("lists the store pages to a manager and never an owner-only one", () => {
     const manager = keys(permissionsForRole("manager"));

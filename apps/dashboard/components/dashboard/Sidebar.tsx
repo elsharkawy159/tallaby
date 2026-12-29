@@ -21,7 +21,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Link, usePathname } from "@/i18n/navigation";
 import Image from "next/image";
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import {
   Tooltip,
   TooltipContent,
@@ -53,7 +53,8 @@ import {
 import { useDrawerSwipe } from "./use-drawer-swipe.client";
 import { storeIdFromPath } from "@/lib/navigation/storeless-routes.lib";
 import { isStoreSettingsPath } from "@/app/[locale]/(main)/stores/[storeId]/settings/store-settings-menu.lib";
-import { SettingsDrawerPanel } from "./settings-drawer-panel.client";
+import { CollapsedTip } from "./collapsed-tip.client";
+import { SettingsPanel } from "./settings-panel.client";
 import { hideUpgradeCard } from "./upgrade-card.lib";
 
 interface SidebarProps {
@@ -78,32 +79,33 @@ interface SidebarProps {
   features: Partial<Record<NavFeature, boolean>>;
   /** A Tallaby support account (decided on the server): links get a "copy page link" button. */
   supportTools?: boolean;
-  /** Phone alerts are set up (VAPID keys set): the drawer's Store settings panel lists them. */
+  /** Phone alerts are set up (VAPID keys set): the Store settings panel lists them. */
   phoneAlerts?: boolean;
   /** The seller is on Free: the bottom of the sidebar shows "Upgrade to Basic". */
   showUpgrade?: boolean;
 }
 
 /**
- * The phone drawer's two panels (owner, 2026-12-13): the main list, or the Store
- * settings pages. `animate` is set only when the seller switches panels, so a
- * drawer that opens on the settings panel doesn't slide it in a second time.
+ * The sidebar's two panels (phone drawer: owner, 2026-12-13; desktop: owner, 2026-12-29, F-191):
+ * the main list, or the Store settings pages with a back row on top. `animate` is set only when the
+ * seller switches panels, so a page that opens on the settings panel doesn't slide it in.
  */
-type DrawerPanel = { panel: "main" | "settings"; animate: boolean };
+type PanelState = { panel: "main" | "settings"; animate: boolean };
 
-type DrawerNav = DrawerPanel & {
+type SettingsNav = PanelState & {
   phoneAlerts: boolean;
-  /** The drawer's settings panel store, when it is one shared with the user (F-09d): the role's permissions. */
+  /** The panel's store, when it is one shared with the user (F-09d): the role's permissions. */
   staff: { permissions: readonly StaffPermission[] } | null;
-  setPanel: (panel: "main" | "settings") => void;
-  close: () => void;
+  setPanel: (panel: PanelState["panel"]) => void;
+  /** Phone drawer: Store settings only swaps the panel, and picking a page closes the drawer. */
+  drawer?: { close: () => void };
 };
 
 const MinTopUpContext = createContext<string | null>(null);
 
 /* The design's `.ni` and `.sub a`. */
 const NAV_ITEM =
-  "flex min-h-(--s-h-nav) w-full cursor-pointer items-center gap-[11px] rounded-xl px-3 py-[5px] text-start text-[12.5px] font-medium text-(--s-text) no-underline transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink)";
+  "flex min-h-(--s-h-nav) w-full cursor-pointer items-center gap-[11px] rounded-xl px-3 py-[5px] text-start text-(length:--s-fs-lead) font-medium text-(--s-text) no-underline transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink)";
 const NAV_ITEM_ACTIVE =
   "bg-primary font-bold text-primary-foreground shadow-(--s-shadow-nav) hover:bg-primary hover:text-primary-foreground";
 const NAV_ICON = "size-[18px] shrink-0 text-(--s-subtle)";
@@ -177,26 +179,37 @@ export const Sidebar = ({
   // The eye opens the seller's own selected store; not shown on a shared one.
   const eyeHref = currentShared ? null : storeHref;
 
-  // Each time the drawer opens, it opens on the Store settings panel when the page is one of
-  // them, else on the main list (adjusted while rendering, not in an effect).
-  const [drawerPanel, setDrawerPanel] = useState<DrawerPanel>({ panel: "main", animate: false });
+  // On a Store settings page the sidebar shows the settings pages; elsewhere the main list. "Back"
+  // only swaps the list, so nothing unsaved on the page is lost. Followed again on every move into
+  // or out of the settings, and each time the phone drawer opens (adjusted while rendering, not in an effect).
+  const onSettings = isStoreSettingsPath(pathname, currentStoreId);
+  const followPage: PanelState = { panel: onSettings ? "settings" : "main", animate: false };
+  const [panel, setPanel] = useState(followPage);
+  const [drawerPanel, setDrawerPanel] = useState(followPage);
+  const [seenOnSettings, setSeenOnSettings] = useState(onSettings);
+  if (onSettings !== seenOnSettings) {
+    setSeenOnSettings(onSettings);
+    setPanel(followPage);
+  }
   const [seenMobileOpen, setSeenMobileOpen] = useState(isMobileOpen);
   if (isMobileOpen !== seenMobileOpen) {
     setSeenMobileOpen(isMobileOpen);
-    if (isMobileOpen) {
-      setDrawerPanel({ panel: isStoreSettingsPath(pathname, currentStoreId) ? "settings" : "main", animate: false });
-    }
+    if (isMobileOpen) setDrawerPanel(followPage);
   }
-  // The settings panel lists the selected store's pages; a shared one only those its role may open (F-09d).
-  const drawerSharedRole = stores.some((s) => s.id === selectedStoreId)
-    ? null
-    : (shared.find((s) => s.id === selectedStoreId)?.role ?? null);
-  const drawerNav: DrawerNav = {
+  // In a shared store the panel lists only the pages the role may open (F-09d).
+  const settingsStaff = sharedRole ? { permissions: permissionsForRole(sharedRole) } : null;
+  const desktopNav: SettingsNav = {
+    ...panel,
+    phoneAlerts,
+    staff: settingsStaff,
+    setPanel: (next) => setPanel({ panel: next, animate: true }),
+  };
+  const drawerNav: SettingsNav = {
     ...drawerPanel,
     phoneAlerts,
-    staff: drawerSharedRole ? { permissions: permissionsForRole(drawerSharedRole) } : null,
-    setPanel: (panel) => setDrawerPanel({ panel, animate: true }),
-    close: closeMobile,
+    staff: settingsStaff,
+    setPanel: (next) => setDrawerPanel({ panel: next, animate: true }),
+    drawer: { close: closeMobile },
   };
 
   const content = {
@@ -263,7 +276,7 @@ export const Sidebar = ({
         </div>
         {/* Desktop only: the copy button shows on hover, which touch screens don't have. */}
         <SupportToolsContext.Provider value={supportTools}>
-          <SidebarContent {...content} isCollapsed={isCollapsed} />
+          <SidebarContent {...content} isCollapsed={isCollapsed} settingsNav={desktopNav} />
         </SupportToolsContext.Provider>
       </aside>
 
@@ -294,7 +307,7 @@ export const Sidebar = ({
             </IconButton>
           </div>
         </div>
-        <SidebarContent {...content} isCollapsed={false} drawer={drawerNav} />
+        <SidebarContent {...content} isCollapsed={false} settingsNav={drawerNav} />
       </aside>
     </MinTopUpContext.Provider>
   );
@@ -317,29 +330,6 @@ const SidebarLogo = () => (
   </Link>
 );
 
-/** A label beside a collapsed sidebar item (`[data-tip]` in the design). Radix, so the nav can still scroll. */
-function CollapsedTip({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactElement;
-}) {
-  const rtl = useLocale().startsWith("ar");
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent
-        side={rtl ? "left" : "right"}
-        sideOffset={12}
-        className="rounded-[9px] bg-(--tallaby-teal-900) px-2.5 py-[5px] text-xs font-semibold text-white"
-      >
-        {label}
-      </TooltipContent>
-    </Tooltip>
-  );
-}
-
 interface SidebarContentProps {
   ordersLocked: boolean;
   counts: SidebarCounts;
@@ -353,8 +343,7 @@ interface SidebarContentProps {
   showUpgrade: boolean;
   onHideUpgrade: () => void;
   isCollapsed: boolean;
-  /** Only the phone drawer: Store settings opens its pages as a second panel. */
-  drawer?: DrawerNav;
+  settingsNav: SettingsNav;
 }
 
 const SidebarContent = ({
@@ -370,25 +359,24 @@ const SidebarContent = ({
   showUpgrade,
   onHideUpgrade,
   isCollapsed,
-  drawer,
+  settingsNav,
 }: SidebarContentProps) => {
   const pathname = usePathname();
   const navRef = useRef<HTMLElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
-  const settingsRef = useRef<HTMLButtonElement>(null);
-  const drawerPanel = drawer?.panel;
-  const drawerSwitched = drawer?.animate ?? false;
+  const settingsRef = useRef<HTMLButtonElement & HTMLAnchorElement>(null);
+  const { panel, animate, drawer } = settingsNav;
   // After the seller switches panels, focus moves to the new panel (the back row, or Store
   // settings again in the main list), which also announces the change to screen readers.
   useEffect(() => {
-    if (!drawerSwitched) return;
-    if (drawerPanel === "settings") {
+    if (!animate) return;
+    if (panel === "settings") {
       navRef.current?.scrollTo({ top: 0 });
       backRef.current?.focus({ preventScroll: true });
     } else {
       settingsRef.current?.focus();
     }
-  }, [drawerPanel, drawerSwitched]);
+  }, [panel, animate]);
   const t = useTranslations();
   const format = useFormatter();
   const supportTools = useSupportTools();
@@ -427,7 +415,7 @@ const SidebarContent = ({
           <button
             ref={settingsRef}
             type="button"
-            onClick={() => drawer.setPanel("settings")}
+            onClick={() => settingsNav.setPanel("settings")}
             className={cn(NAV_ITEM, isActive && NAV_ITEM_ACTIVE)}
           >
             {Icon && <Icon className={cn(NAV_ICON, isActive && "text-current")} />}
@@ -445,6 +433,8 @@ const SidebarContent = ({
     const copyLink = supportTools && !isCollapsed && !link.disabled;
     const item = (
       <Link
+        // Already on a settings page (after "Back"): the link changes nothing, so it reopens the panel.
+        {...(link.key === "settingsGroup" ? { ref: settingsRef, onClick: () => isActive && settingsNav.setPanel("settings") } : {})}
         href={link.disabled ? "#" : link.href}
         {...(link.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
         aria-disabled={link.disabled || undefined}
@@ -590,21 +580,22 @@ const SidebarContent = ({
         ref={navRef}
         className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {drawer && drawer.panel === "settings" && selectedStoreId ? (
+        {panel === "settings" && selectedStoreId ? (
           // Slides in from the end; no motion with reduced motion (motion-safe).
           <div
             key="settings"
             className={cn(
-              drawer.animate &&
+              animate &&
                 "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200 motion-safe:ltr:slide-in-from-right-6 motion-safe:rtl:slide-in-from-left-6",
             )}
           >
-            <SettingsDrawerPanel
+            <SettingsPanel
               storeId={selectedStoreId}
-              phoneAlerts={drawer.phoneAlerts}
-              staff={drawer.staff}
-              onBack={() => drawer.setPanel("main")}
-              onNavigate={drawer.close}
+              phoneAlerts={settingsNav.phoneAlerts}
+              staff={settingsNav.staff}
+              isCollapsed={isCollapsed}
+              onBack={() => settingsNav.setPanel("main")}
+              onNavigate={drawer?.close}
               backRef={backRef}
             />
           </div>
@@ -613,7 +604,7 @@ const SidebarContent = ({
             key="main"
             className={cn(
               "flex flex-col gap-px",
-              drawer?.animate &&
+              animate &&
                 "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200 motion-safe:ltr:slide-in-from-left-6 motion-safe:rtl:slide-in-from-right-6",
             )}
           >
@@ -940,7 +931,7 @@ function SidebarGroup({
                     aria-disabled={item.disabled || undefined}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "relative flex min-h-(--s-h-nav-sub) items-center justify-between gap-2 rounded-[9px] px-2.5 py-[5px] text-[12px] text-(--s-body) no-underline transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink) max-[1020px]:min-h-10",
+                      "relative flex min-h-(--s-h-nav-sub) items-center justify-between gap-2 rounded-[9px] px-2.5 py-[5px] text-(length:--s-fs-lead) text-(--s-body) no-underline transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink) max-[1020px]:min-h-10",
                       isActive &&
                         "bg-(--s-hover) font-bold text-(--s-ink) before:absolute before:inset-y-[7px] before:-start-[12.25px] before:w-[3px] before:rounded-[3px] before:bg-(--s-primary)",
                       item.disabled && "pointer-events-none opacity-60",

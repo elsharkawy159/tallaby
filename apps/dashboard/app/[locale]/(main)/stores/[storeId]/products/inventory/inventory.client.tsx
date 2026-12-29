@@ -6,11 +6,10 @@ import Image from "next/image";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { ArrowLeft, BellRing, Boxes, History, PackagePlus, Pencil, X } from "lucide-react";
-import { EmptyState, PageHeader, Row, Rows, SellerButton, SellerCard, StatusBadge, TextAction, TextInput } from "@/components/seller-ui";
+import { BellRing, Boxes, History, PackagePlus, Pencil, X } from "lucide-react";
+import { EmptyState, PageHeader, Row, Rows, SellerButton, SellerCard, StatusBadge, TextInput } from "@/components/seller-ui";
 import { formatDateTime, formatNumber } from "@/lib/i18n/format";
 import { getPublicUrl } from "@/lib/utils";
-import { TutorialVideoButton } from "@/components/tutorials/tutorial-video-button.client";
 import { MAX_RESTOCK, stockLevel } from "./inventory.lib";
 import { restockAction } from "./inventory.server";
 import type { InventoryLine, ProductInventory, StockMovementRow } from "./inventory.types";
@@ -25,19 +24,10 @@ import { useStorePageHref } from "@/lib/navigation/use-store-page-href.client";
  */
 export function InventoryPage({ lowStock, selected }: { lowStock: InventoryLine[]; selected: ProductInventory | null }) {
   const t = useTranslations("products.inventory");
-  const productsHref = useProductsHref();
 
   return (
-    <div className="flex flex-col gap-5 max-[600px]:gap-3.5">
-      <div className="flex flex-col gap-1">
-        <TextAction asChild className="w-fit">
-          <Link href={productsHref()}>
-            <ArrowLeft className="rtl:rotate-180" aria-hidden />
-            {t("back")}
-          </Link>
-        </TextAction>
-        <PageHeader title={t("pageTitle")} description={t("subtitle")} actions={<TutorialVideoButton video="T-13" />} />
-      </div>
+    <div className="flex flex-col gap-(--s-gap-page) max-[600px]:gap-3.5">
+      <PageHeader title={t("pageTitle")} description={t("subtitle")} video="T-13" />
 
       {selected && <ProductHistory product={selected} />}
 

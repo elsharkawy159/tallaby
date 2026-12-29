@@ -132,7 +132,7 @@ export function PushAlertsSection({ publicKey, initialPrefs }: { publicKey: stri
   const on = Boolean(subscription) && permission === "granted";
 
   return (
-    <SectionCard id="push-alerts" icon={BellRing} title={t("title")} description={t("description")}>
+    <SectionCard id="push-alerts" aria-label={t("title")}>
       {support === "checking" ? (
         <p className="text-[13px] text-(--s-muted)">{t("checking")}</p>
       ) : support === "iosInstall" ? (

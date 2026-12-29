@@ -4,15 +4,19 @@ import { appShortName, parseStoreApp } from "@workspace/lib/stores/app";
 import { storeUrl } from "@workspace/lib/storefront";
 import { loadStoreSettingsPage } from "@/lib/stores/store-page.server";
 import { StoreAppSettings } from "./app.client";
+import { SettingsHeader } from "../settings-header";
 
 export const instant = true;
 
 /** Store settings › App (ROADMAP.md F-36): the store website as an installable app. */
 export default function StoreAppPage({ params }: { params: Promise<{ storeId: string }> }) {
   return (
-    <Suspense fallback={<SettingsTabSkeleton />}>
-      <StoreAppPageContent params={params} />
-    </Suspense>
+    <>
+      <SettingsHeader page="storeApp" />
+      <Suspense fallback={<SettingsTabSkeleton />}>
+        <StoreAppPageContent params={params} />
+      </Suspense>
+    </>
   );
 }
 

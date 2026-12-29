@@ -17,7 +17,7 @@
  *   `/settings`).
  * - an account address whose page moved under the store (`MOVED_STORE_PAGES`,
  *   F-145d: `/orders/customers` → `/stores/<id>/customers`, `/reports` →
- *   `/stores/<id>/insights/reports`, and `/financial` too since Account statements
+ *   `/stores/<id>/reports`, and `/financial` too since Account statements
  *   was merged into Reports, 2026-12-14); its old page is a
  *   redirect page that keeps the query (`/orders?order=<id>` from emails, push
  *   and the bell keeps opening the order).
@@ -36,11 +36,13 @@ export const STORE_SECTIONS = [
   "coupons",
   "customers",
   "earnings",
+  // Old Insights addresses, redirect pages (F-191).
   "insights",
   "marketing",
   "offers",
   "orders",
   "products",
+  "reports",
   "reviews",
   "settings",
   "shipping",
@@ -96,16 +98,16 @@ export const MOVED_STORE_PAGES = {
   "marketing/catalog": "marketing/catalog",
   "marketing/subscribers": "subscribers",
   reviews: "reviews",
-  reports: "insights/reports",
+  reports: "reports",
   // Account statements was merged into Reports (owner, 2026-12-14): the old address opens it too.
-  financial: "insights/reports",
+  financial: "reports",
 } as const satisfies Record<string, string>;
 
 export type MovedStorePage = keyof typeof MOVED_STORE_PAGES;
 
 /**
  * Old addresses that only redirect: a store page reached by several old addresses copies
- * as its canonical one, never as these (`insights/reports` copies as `/reports`).
+ * as its canonical one, never as these (`reports` copies as `/reports`).
  */
 const ALIAS_ONLY_PAGES: ReadonlySet<string> = new Set<MovedStorePage>(["financial"]);
 

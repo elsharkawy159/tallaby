@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
 import { useTranslations } from "next-intl";
-import { FileText, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Field, Note, SectionCard, SellerButton, TextArea } from "@/components/seller-ui";
 import { savePolicies } from "./policies.server";
@@ -49,7 +49,7 @@ export function PoliciesSection({
   );
 
   return (
-    <SectionCard id="policies" icon={FileText} title={t("policies.title")} description={t("policies.description")}>
+    <SectionCard id="policies" aria-label={t("policies.title")}>
       {area("returnPolicy", t("policies.returns"))}
       {area("shippingPolicy", t("policies.shipping"))}
       {area("privacyPolicy", t("policies.privacy"), t("policies.privacyHint"))}

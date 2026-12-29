@@ -380,7 +380,7 @@
 }
 
 /*
- * Sizes (owner, 2026-12-26: the density of Shopify's admin). These defaults are
+ * Sizes (owner, 2026-12-29, F-191: 14px text, 24px titles, 36px buttons). These defaults are
  * the roomy sizes: phones, tablets, /login, /signup, /roadmap and the builder.
  * Dashboard pages on a desktop with a mouse take the compact ones below, so a
  * page never writes two sizes: it uses the token. docs/seller-dashboard-design.md
@@ -423,27 +423,27 @@
 
 @media (min-width: 1021px) and (pointer: fine) {
   :root:has([data-compact]) {
-    --s-h-xs: 28px;
-    --s-h-sm: 30px;
-    --s-h-md: 32px;
-    --s-h-control: 32px;
-    --s-h-lg: 32px;
-    --s-h-field: 32px;
-    --s-h-xl: 40px;
-    --s-h-tab: 28px;
-    --s-h-nav: 30px;
-    --s-h-nav-sub: 28px;
-    --s-h-topbar: 52px;
-    --s-w-sidebar: 240px;
+    --s-h-xs: 30px;
+    --s-h-sm: 32px;
+    --s-h-md: 36px;
+    --s-h-control: 36px;
+    --s-h-lg: 38px;
+    --s-h-field: 38px;
+    --s-h-xl: 44px;
+    --s-h-tab: 32px;
+    --s-h-nav: 36px;
+    --s-h-nav-sub: 34px;
+    --s-h-topbar: 56px;
+    --s-w-sidebar: 256px;
 
-    --s-fs-page: 18px;
-    --s-fs-kpi: 20px;
-    --s-fs-head: 15px;
-    --s-fs-section: 14px;
-    --s-fs-card: 14px;
-    --s-fs-sub: 14px;
-    --s-fs-lead: 13px;
-    --s-fs-md: 13px;
+    --s-fs-page: 24px;
+    --s-fs-kpi: 24px;
+    --s-fs-head: 16px;
+    --s-fs-section: 16px;
+    --s-fs-card: 15px;
+    --s-fs-sub: 15px;
+    --s-fs-lead: 14px;
+    --s-fs-md: 14px;
 
     --s-r-card: 16px;
     --s-r-row: 12px;
@@ -451,18 +451,18 @@
     --s-r-dialog: 18px;
     --s-r-menu: 12px;
 
-    --s-pad-page: 20px;
-    --s-pad-card: 16px;
-    --s-pad-control: 14px;
-    --s-pad-cell: 8px;
-    --s-gap-page: 16px;
+    --s-pad-page: 24px;
+    --s-pad-card: 20px;
+    --s-pad-control: 16px;
+    --s-pad-cell: 10px;
+    --s-gap-page: 18px;
 
     /* Tailwind's own scale, so text-sm, font-bold and rounded-2xl follow. */
-    --text-sm: 13px;
-    --text-base: 14px;
-    --text-lg: 15px;
-    --text-xl: 17px;
-    --text-2xl: 20px;
+    --text-sm: 14px;
+    --text-base: 15px;
+    --text-lg: 16px;
+    --text-xl: 18px;
+    --text-2xl: 22px;
     --font-weight-semibold: 500;
     --font-weight-bold: 600;
     --radius: 0.75rem;

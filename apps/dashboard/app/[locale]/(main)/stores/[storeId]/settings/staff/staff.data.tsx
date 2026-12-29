@@ -1,5 +1,4 @@
 import { getTranslations } from "next-intl/server";
-import { Users } from "lucide-react";
 import { effectivePlanId } from "@workspace/lib/billing";
 import { getStaffSeatUsage, listStoreStaff } from "@workspace/lib/staff/server";
 import { Note, SectionCard } from "@/components/seller-ui";
@@ -31,7 +30,7 @@ export async function StaffData({ storeId }: { storeId: string }) {
   } catch (error) {
     if (!isStaffTableMissing(error)) throw error;
     return (
-      <SectionCard icon={Users} title={t("title")} description={t("description")}>
+      <SectionCard aria-label={t("title")}>
         <Note tone="amber">{t("unavailable")}</Note>
       </SectionCard>
     );

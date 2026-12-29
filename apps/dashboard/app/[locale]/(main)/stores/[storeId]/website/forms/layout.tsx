@@ -8,5 +8,5 @@ import { PageContainer } from "@/components/seller-ui";
  * store or a seller outside the rollout is a 404).
  */
 export default function StoreFormsLayout({ children }: { children: React.ReactNode }) {
-  return <PageContainer narrow>{children}</PageContainer>;
+  return <PageContainer>{children}</PageContainer>;
 }

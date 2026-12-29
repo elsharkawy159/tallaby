@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { SettingsTabSkeleton } from "../settings.skeleton";
 import { StaffData } from "./staff.data";
+import { SettingsHeader } from "../settings-header";
 
 export const instant = true;
 
@@ -14,9 +15,12 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Store settings › Staff (ROADMAP.md F-09c): who helps run this store, and what each person can do. Owner only. */
 export default function StoreStaffPage({ params }: { params: Promise<{ storeId: string }> }) {
   return (
-    <Suspense fallback={<SettingsTabSkeleton />}>
-      <StaffContent params={params} />
-    </Suspense>
+    <>
+      <SettingsHeader page="staff" />
+      <Suspense fallback={<SettingsTabSkeleton />}>
+        <StaffContent params={params} />
+      </Suspense>
+    </>
   );
 }
 

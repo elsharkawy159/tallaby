@@ -2,7 +2,7 @@
 title: Sections and pages in the editor
 description: Add ready-made sections to your Tallaby store's pages, reorder them, and create a new page in the editor.
 order: 40
-updated: 2026-12-16
+updated: 2026-12-29
 sources:
   - packages/store-editor/src/panels/add/section-library.client.tsx
   - packages/store-editor/src/panels/pages-panel.client.tsx
@@ -23,7 +23,7 @@ Sections for products, categories and reviews show your store's real data. To bu
 
 - Drag the section on the page or in **Layers**.
 - Use **Duplicate** to copy it, and **Delete** to remove it.
-- Under **Style**, change its colors, spacing and animation.
+- Under **Style**, change its colors and spacing, and pick its animation from small moving previews.
 
 ## Motion
 

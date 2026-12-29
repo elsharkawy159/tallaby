@@ -24,8 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Website › Header & footer (ROADMAP.md F-134): the header, the footer and the store's pages (PLAN.md P4-17). */
 export default function WebsitePagesPage({ params }: { params: Promise<{ storeId: string }> }) {
   return (
-    // Full width: the settings and the live preview side by side.
-    <PageContainer className="max-w-[1536px]">
+    <PageContainer>
       <Suspense fallback={<><PageHeaderSkeleton /><Skeleton className="h-[640px] rounded-(--s-r-card)" /></>}>
         <WebsitePagesPageContent params={params} />
       </Suspense>

@@ -8,7 +8,7 @@ export const instant = false;
  * area now, the store's. `/settings` opens Store settings of the sidebar's
  * selected store (no store yet: My stores). Policies, contact and phone
  * alerts are pages of that menu; an old `/settings#policies` link keeps its
- * hash and the menu sends it on (store-settings-tabs.client.tsx).
+ * hash and General sends it on (old-settings-links.client.tsx).
  */
 export default async function SettingsPage({
   searchParams,

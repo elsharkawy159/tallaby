@@ -7,6 +7,7 @@ import { loadWebsiteStorePage } from "@/lib/stores/website-page.server";
 import { SiteOfflineNote } from "../../website/_components/site-offline-note";
 import { StoreSocialLinks } from "../../website/social/social.client";
 import { toSocialRows } from "../../website/social/social.dto";
+import { SettingsHeader } from "../settings-header";
 
 export const instant = true;
 
@@ -22,9 +23,12 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default function StoreSocialSettingsPage({ params }: { params: Promise<{ storeId: string }> }) {
   return (
-    <Suspense fallback={<FormCardSkeleton rows={4} />}>
-      <StoreSocialSettingsContent params={params} />
-    </Suspense>
+    <>
+      <SettingsHeader page="social" />
+      <Suspense fallback={<FormCardSkeleton rows={4} />}>
+        <StoreSocialSettingsContent params={params} />
+      </Suspense>
+    </>
   );
 }
 

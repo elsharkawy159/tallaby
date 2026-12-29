@@ -2,7 +2,7 @@
 title: Tallaby Pay
 description: Take online payments with no gateway account: turning on Tallaby Pay, the fee, when you get paid, withdrawals and refunds.
 order: 20
-updated: 2026-12-28
+updated: 2026-12-29
 sources:
   - packages/lib/src/tallaby-pay/release.lib.ts
   - packages/lib/src/tallaby-pay/payouts.lib.ts
@@ -30,7 +30,7 @@ Choose **You** to have it taken from each order, or **Your customer** to have it
 
 ## Where is the money?
 
-Under **Insights › Tallaby Pay earnings**, a separate balance for each store. Money stays **Waiting for delivery** until you mark the order **Delivered** and any waiting time in the terms has passed. Then it moves to **Available to withdraw**.
+Under **Reports › Tallaby Pay earnings**, a separate balance for each store. Money stays **Waiting for delivery** until you mark the order **Delivered** and any waiting time in the terms has passed. Then it moves to **Available to withdraw**.
 
 ## Withdraw your earnings
 

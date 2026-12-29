@@ -50,7 +50,7 @@ describe("activeBottomNavKey", () => {
     expect(active("/stores/s1/settings")).toBe("more");
     expect(active("/stores/s1/settings/payments")).toBe("more");
     expect(active("/wallet")).toBe("more");
-    expect(active("/stores/s1/insights/reports")).toBe("more");
+    expect(active("/stores/s1/reports")).toBe("more");
     expect(active("/stores/s1/coupons")).toBe("more");
   });
 
@@ -93,7 +93,7 @@ describe("moreSheetEntries", () => {
   it("lists the sections without a tab, then the account block", () => {
     const { sections, account } = moreSheetEntries("s1", { storeBuilder: true, talent: true });
     expect(sections.map((e) => e.key)).toEqual(["customersGroup", "marketing", "insights", "websiteContent", "domain", "apps", "settingsGroup"]);
-    expect(account.map((e) => e.key)).toEqual(["wallet", "planUsage", "earn", "freelancers", "help", "roadmap"]);
+    expect(account.map((e) => e.key)).toEqual(["wallet", "earn", "freelancers", "help", "roadmap"]);
     // Marketing ends with Sales apps (owner, 2026-12-13), like the sidebar.
     const marketing = sections.find((e) => e.key === "marketing");
     expect(marketing?.kind === "group" ? marketing.items.at(-1)?.href : null).toBe("/stores/s1/apps#sales");

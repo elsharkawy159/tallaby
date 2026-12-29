@@ -31,7 +31,7 @@ const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 
 /**
  * Privacy-enhanced embed URL. Autoplays with sound (never muted) as soon as
- * the dialog opens: the seller's click on «كيف يعمل؟» is the user activation
+ * the dialog opens: the seller's click on «كيف تستخدمها» is the user activation
  * that lets it play. Returns null for an id that isn't a YouTube video id.
  */
 export function tutorialEmbedUrl(youtubeId: string): string | null {

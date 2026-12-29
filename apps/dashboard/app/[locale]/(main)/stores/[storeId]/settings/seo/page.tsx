@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { ChevronRight } from "lucide-react";
 import { appPaths, getApp } from "@workspace/apps";
@@ -15,7 +14,7 @@ import { PagesSeo } from "../../website/seo/pages-seo.client";
 import { loadNoindexReasons, loadSeoDefaults, loadSeoPages } from "../../website/seo/seo.data";
 import { toSeoFormValues } from "../../website/seo/seo.dto";
 import { StoreSeoForm } from "../../website/seo/seo-form.client";
-import { SettingsPageIntro } from "../settings-page-intro";
+import { SettingsHeader } from "../settings-header";
 
 export const instant = true;
 
@@ -30,10 +29,9 @@ export async function generateMetadata(): Promise<Metadata> {
  * Search Console (code, sitemap, robots) is its own app: Apps › Google Search Console.
  */
 export default function StoreSeoSettingsPage({ params }: { params: Promise<{ storeId: string }> }) {
-  const tp = useTranslations("sellerWebsite.seoPage");
   return (
     <>
-      <SettingsPageIntro title={tp("title")} description={tp("description")} />
+      <SettingsHeader page="seo" />
       <Suspense
         fallback={
           <>

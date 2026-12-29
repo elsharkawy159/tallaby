@@ -2,7 +2,7 @@
 title: Dashboard tour
 description: Where everything is in the Tallaby dashboard: home, side menu, search and notifications, and how to install it on your phone.
 order: 20
-updated: 2026-12-28
+updated: 2026-12-29
 sources:
   - apps/dashboard/components/dashboard/sidebar.config.ts
   - apps/dashboard/app/[locale]/(main)/(home)/page.tsx
@@ -10,8 +10,8 @@ sources:
   - apps/dashboard/components/dashboard/profile-menu.client.tsx
   - apps/dashboard/components/dashboard/store-switcher.client.tsx
   - apps/dashboard/components/layout/bottom-nav.client.tsx
-  - apps/dashboard/components/dashboard/settings-drawer-panel.client.tsx
-  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/store-settings-tabs.client.tsx
+  - apps/dashboard/components/dashboard/settings-panel.client.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/store-settings-menu.lib.ts
 ---
 
 The Tallaby dashboard is where you run your store: products, orders, design and wallet. Open it at [dashboard.tallaby.com](https://dashboard.tallaby.com/en) on a computer or phone.
@@ -29,37 +29,37 @@ The top part is about your store:
 | **Orders** | All orders, not completed, pending carts, delivery tracking and your own riders |
 | **Products** | All products, categories, brands and inventory |
 | **Customers** | Customers, reviews and questions, and newsletter subscribers |
-| **Marketing** | Coupons, automatic discounts, offers, email campaigns, the shareable catalog and **Sales apps** (the App Center's marketing apps) |
-| **Insights** | Reports and store visits |
+| **Marketing** | Coupons, automatic discounts, offers, email campaigns and **Sales apps** (the App Center's marketing apps) |
+| **Reports** | Overview, statistics and, if you use Tallaby Pay, its earnings |
 | **Online store** | Your website: design, themes, brand and style, header and footer, blog, forms and media |
 | **Apps** | Apps you can add to your store |
-| **Store settings** | Payments, checkout, delivery prices, domain and the rest of your store's settings. **Delete account** is the last item |
+| **Store settings** | Your plan, payments, checkout, delivery prices, domain and the rest of your store's settings. **Delete account** is the last item |
 
-Under it is your account: **Wallet** with its balance (and the days left in your free trial), **Plan & usage**, **Affiliate program**, **Help & Support** and **Suggest a feature**.
+Under it is your account: **Wallet** with its balance (and the days left in your free trial), **Earn with Tallaby**, **Help & Support** and **Suggest a feature**.
 
 If you have more than one store, switch between them at the top of the menu. Pages show the selected store's data.
 
-## Insights
+## Reports
 
-- **Reports**: one store's sales by source and by payment method, refused orders by area, and its best and weakest products, for 7, 30 or 90 days.
-- **Store visits**: how many people visited your store's website.
+- **Overview**: one store's sales by source and by payment method, refused orders by area, and its best and weakest products, for 7, 30 or 90 days.
+- **Statistics**: how many people visited your store's website.
 - Your wallet balance is on **Wallet**, and its full history on **Wallet activity**.
 
 ## Search and notifications
 
 - Type a page name, a product or an order number in search to go straight to it. On a computer, press **Search** at the top or **Ctrl K** (**⌘ K** on a Mac).
-- Press **?** beside a page's title to get help with that page.
+- Press **How to use** at the top of a page to watch its video or read its guide. On a phone it's a round play button.
 - Orders and alerts reach you in the **Notifications** bell. To get them on your phone, turn on [phone alerts](/settings/phone-alerts).
 
 ## Your menu
 
 Press your store's name at the top of the side menu. There you switch stores, open your store, add a store, change the language and dark mode, install the app or log out. With no store yet, press your name there instead.
 
-On the Starter plan, **Upgrade to Pro** at the bottom of the side menu opens **Plan & usage**.
+On the Starter plan, **Upgrade to Basic** at the bottom of the side menu lets you compare the plans.
 
 On a phone, the bar at the bottom has Home, Orders, Products, Search and **More**. **More** opens every other section and your account.
 
-In the phone menu, **Store settings** shows its pages in the same menu. Tap the arrow at the top to go back. On the settings page itself, pick a page from the list at the top.
+**Store settings** shows its pages in the side menu itself. Press the arrow at the top to go back to the main menu. On a phone, press **All settings** on a settings page to open them.
 
 ## Use it as an app
 

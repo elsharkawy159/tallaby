@@ -3,7 +3,7 @@ import { REFERRAL_QUALIFYING_TOP_UP_PIASTRES } from "@workspace/lib/billing";
 import { getLocale, getTranslations } from "next-intl/server";
 import { REFERRAL_MIN_PAYOUT_PIASTRES, fromPiastres, referralShareUrl } from "@workspace/lib/referrals";
 import { getReferralOverview, type ReferralPayoutView } from "@workspace/lib/referrals/server";
-import { EmptyState, Note, ResponsiveTable, Row, Rows, SectionCard, SellerButton, SellerCard, StatusBadge, TwoColumns } from "@/components/seller-ui";
+import { EmptyState, Note, PageHeader, ResponsiveTable, Row, Rows, SectionCard, SellerButton, SellerCard, StatusBadge, TwoColumns } from "@/components/seller-ui";
 import { STOREFRONT_URL, getSupportWhatsAppUrl } from "@/lib/constants";
 import { formatDate, formatMoney } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
@@ -36,12 +36,12 @@ export async function EarnSection({ sellerId }: { sellerId: string }) {
 
   return (
     <>
+      <PageHeader title={t("title")} />
       {/* The hero is always dark, in both themes. */}
       <section className="sui-rise relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-5 overflow-hidden rounded-[28px] bg-(--tallaby-teal-900) p-7 text-white max-[600px]:grid-cols-1 max-[600px]:rounded-[24px] max-[600px]:p-5">
         <span aria-hidden className="pointer-events-none absolute -inset-y-1/2 start-[45%] end-[-10%] bg-[radial-gradient(50%_50%_at_50%_40%,rgb(253_173_40/.24),transparent_70%)]" />
         <div className="relative min-w-0">
-          <h1 className="text-[clamp(22px,3vw,30px)] font-bold leading-[1.35]">{t("title")}</h1>
-          <p className="mt-1.5 max-w-[560px] text-pretty text-sm text-[#c6d8dc]">{t("intro", { bonus, topUp })}</p>
+          <p className="max-w-[560px] text-pretty text-(length:--s-fs-section) leading-[1.8]">{t("intro", { bonus, topUp })}</p>
         </div>
         <div className="relative grid size-[120px] place-items-center rounded-full border border-white/10 bg-white/5 text-center max-[600px]:size-[96px]">
           <div>

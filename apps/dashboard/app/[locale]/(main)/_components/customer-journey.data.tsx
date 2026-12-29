@@ -68,7 +68,7 @@ export async function CustomerJourneyData({ range, channel = "all" }: { range: H
         description={t("description")}
         action={
           analyticsStoreId && storeIds.length > 0 ? (
-            <HeaderLink href={`/stores/${analyticsStoreId}/insights/visits`}>{t("viewAnalytics")}</HeaderLink>
+            <HeaderLink href={`/stores/${analyticsStoreId}/reports/statistics`}>{t("viewAnalytics")}</HeaderLink>
           ) : undefined
         }
       />

@@ -16,7 +16,6 @@ import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.c
 import { formatDateTime, formatNumber } from "@/lib/i18n/format";
 import { runOnProducts } from "@/lib/products/run-on-products.lib";
 import { cn, getPublicUrl } from "@/lib/utils";
-import { TutorialVideoButton } from "@/components/tutorials/tutorial-video-button.client";
 import { deleteProductsForeverAction, restoreProductsAction } from "@/app/[locale]/(main)/stores/[storeId]/products/trash/trash.server";
 
 /**
@@ -75,8 +74,7 @@ export function ProductTrash({
     });
 
   return (
-    <SectionCard icon={Trash2} title={t("pageTitle")} description={t("subtitle")} action={<TutorialVideoButton video="T-14" />}>
-
+    <SectionCard aria-label={t("pageTitle")}>
       {items.length === 0 ? (
         <EmptyState icon={Trash2} image="/illustrations/empty/trash.png" title={t("emptyTitle")} description={t("emptyDescription")} />
       ) : (

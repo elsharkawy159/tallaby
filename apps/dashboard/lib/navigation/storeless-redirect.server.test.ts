@@ -34,12 +34,12 @@ describe("redirectStorelessPath", () => {
     await expect(redirectStorelessPath(["coupons"], { tab: "a" })).rejects.toThrow(`REDIRECT /stores/${SELECTED}/coupons?tab=a`);
     await expect(redirectStorelessPath(["marketing", "subscribers"], {})).rejects.toThrow(`REDIRECT /stores/${SELECTED}/subscribers`);
     // Account statements was merged into Reports (2026-12-14).
-    await expect(redirectStorelessPath(["financial"], { range: "7" })).rejects.toThrow(`REDIRECT /stores/${SELECTED}/insights/reports?range=7`);
+    await expect(redirectStorelessPath(["financial"], { range: "7" })).rejects.toThrow(`REDIRECT /stores/${SELECTED}/reports?range=7`);
   });
 
   it("prefers one of the seller's own stores when asked, never a foreign one", async () => {
-    await expect(redirectStorelessPath(["reports"], { range: "7" }, OWN)).rejects.toThrow(`REDIRECT /stores/${OWN}/insights/reports?range=7`);
-    await expect(redirectStorelessPath(["reports"], {}, FOREIGN)).rejects.toThrow(`REDIRECT /stores/${SELECTED}/insights/reports`);
+    await expect(redirectStorelessPath(["reports"], { range: "7" }, OWN)).rejects.toThrow(`REDIRECT /stores/${OWN}/reports?range=7`);
+    await expect(redirectStorelessPath(["reports"], {}, FOREIGN)).rejects.toThrow(`REDIRECT /stores/${SELECTED}/reports`);
   });
 
   it("sends a seller with no store to My stores, and 404s a path that is not a store link", async () => {

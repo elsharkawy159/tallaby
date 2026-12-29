@@ -6,6 +6,7 @@ import { Note } from "@/components/seller-ui";
 import { getSellerPushPrefs, getVapidPublicKey } from "@/lib/push/push-alerts.server";
 import { loadStorePageAccess } from "@/lib/stores/store-page.server";
 import { PushAlertsSection } from "./push-alerts.client";
+import { SettingsHeader } from "../settings-header";
 
 export const instant = true;
 
@@ -19,9 +20,12 @@ export const instant = true;
  */
 export default function StorePhoneAlertsPage({ params }: { params: Promise<{ storeId: string }> }) {
   return (
-    <Suspense fallback={<SettingsTabSkeleton />}>
-      <StorePhoneAlertsPageContent params={params} />
-    </Suspense>
+    <>
+      <SettingsHeader page="phoneAlerts" />
+      <Suspense fallback={<SettingsTabSkeleton />}>
+        <StorePhoneAlertsPageContent params={params} />
+      </Suspense>
+    </>
   );
 }
 

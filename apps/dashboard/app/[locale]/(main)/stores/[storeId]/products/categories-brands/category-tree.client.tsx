@@ -140,7 +140,7 @@ export function CategoryManager({ initial }: { initial: CategoryTreeData }) {
   const dialogItem = dialog && "item" in dialog ? dialog.item : null;
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-5">
+    <div className="flex flex-col gap-(--s-gap-page) max-[600px]:gap-3.5">
       <TaxonomyHeader kind="category" count={items.length} />
 
       {noCategoryCount > 0 && items.length > 0 && (

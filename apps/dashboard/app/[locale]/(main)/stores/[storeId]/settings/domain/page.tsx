@@ -1,13 +1,12 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { FormCardSkeleton } from "@/app/[locale]/(main)/_components/page.skeletons";
 import { loadStorePage } from "@/lib/stores/store-page.server";
 import { SiteOfflineNote } from "../../website/_components/site-offline-note";
 import { loadDomainTab } from "../../website/domain/domain.data";
 import { DomainTab } from "../../website/domain/domain-tab.client";
-import { SettingsPageIntro } from "../settings-page-intro";
+import { SettingsHeader } from "../settings-header";
 
 export const instant = true;
 
@@ -22,10 +21,9 @@ export async function generateMetadata(): Promise<Metadata> {
  * buy one. SEO is Store settings › SEO.
  */
 export default function StoreDomainSettingsPage({ params }: { params: Promise<{ storeId: string }> }) {
-  const tw = useTranslations("sellerWebsite.domain");
   return (
     <>
-      <SettingsPageIntro title={tw("title")} description={tw("description")} />
+      <SettingsHeader page="domain" />
       <Suspense fallback={<FormCardSkeleton rows={3} />}>
         <StoreDomainContent params={params} />
       </Suspense>

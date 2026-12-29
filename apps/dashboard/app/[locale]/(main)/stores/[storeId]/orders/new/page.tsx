@@ -8,7 +8,6 @@ import { loadStorePageAccessFor } from "@/lib/stores/store-page.server";
 import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { PageSkeleton } from "@/app/[locale]/(main)/_components/page.skeletons";
 import { ManualOrderForm } from "@/app/[locale]/(main)/orders/new/manual-order.client";
-import { TutorialVideoButton } from "@/components/tutorials/tutorial-video-button.client";
 
 export const instant = true;
 
@@ -46,7 +45,7 @@ async function NewManualOrderContent({ params }: Props) {
       <PageHeader
         title={t("title")}
         description={t("subtitle", { store: store.name })}
-        actions={<TutorialVideoButton video="T-18" />}
+        video="T-18"
       />
       <ManualOrderForm key={store.id} money={storeMoney[store.id]} storeId={store.id} storeName={store.name} feeOnDelivery={feeOnDelivery} />
     </PageContainer>

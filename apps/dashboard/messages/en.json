@@ -1,6 +1,7 @@
 {
   "pageHelp": {
-    "openGuide": "Help for this page",
+    "howToUse": "How to use",
+    "openGuide": "Read the guide",
     "askMate": "Ask Tallaby Mate about this page"
   },
   "bottomNav": {
@@ -466,7 +467,7 @@
     "googleAnalyticsSettings": "Google Analytics 4",
     "searchConsoleSettings": "Google Search Console",
     "marketing": "Marketing",
-    "reports": "Reports",
+    "reports": "Overview",
     "help": "Help & Support",
     "search": "Search products, orders, customers...",
     "profile": "My Account",
@@ -517,7 +518,7 @@
     "domain": "Domain",
     "apps": "Apps",
     "salesApps": "Sales apps",
-    "storeAnalytics": "Store visits",
+    "storeAnalytics": "Statistics",
     "roadmap": "Suggest a feature",
     "finance": "Wallet",
     "fulfillmentShipping": "Store settings",
@@ -545,7 +546,7 @@
     "accountHelp": "Account & help",
     "sellerCategories": "Categories",
     "sellerBrands": "Brands",
-    "earn": "Affiliate program",
+    "earn": "Earn with Tallaby",
     "freelancers": "Freelancers",
     "orderProtection": "Order protection",
     "storeApp": "Store app",
@@ -577,7 +578,7 @@
     "tallabyPayEarnings": "Tallaby Pay earnings",
     "transactions": "Wallet activity",
     "customersGroup": "Customers",
-    "insights": "Insights",
+    "insights": "Reports",
     "offers": "Offers",
     "accountMenu": "Account menu",
     "opensNewTab": "Opens in a new tab",
@@ -729,7 +730,7 @@
     "usage": "Usage"
   },
   "reports": {
-    "title": "Reports & Analytics",
+    "title": "Overview",
     "subtitle": "How your store performs: from visit to delivery, sales by source, refusals by governorate, and best and worst products.",
     "store": "Store",
     "period": "Period",
@@ -1677,7 +1678,7 @@
       "joinGroup": "Join the Tallaby community"
     },
     "affiliate": {
-      "title": "Affiliate program",
+      "title": "Earn with Tallaby",
       "description": "Earn {bonus} for every seller you invite who tops up {topUp}.",
       "unit": "EGP",
       "cta": "Get your link"
@@ -1963,7 +1964,6 @@
     "inventory": {
       "pageTitle": "Inventory",
       "subtitle": "See what's running low, restock in one step, and check every stock change.",
-      "back": "Products",
       "lowStockTitle": "Low or out of stock ({count})",
       "emptyTitle": "Nothing is running low",
       "emptyDescription": "Products at or below their low-stock number show up here.",
@@ -5060,6 +5060,7 @@
       "other": "Other"
     },
     "general": "General",
+    "plan": "Plan & usage",
     "contact": "Contact",
     "policies": "Policies",
     "languages": "Languages",
@@ -5076,7 +5077,26 @@
     "storeApp": "Store app",
     "phoneAlerts": "Phone alerts",
     "trash": "Trash",
-    "deleteAccount": "Delete account"
+    "deleteAccount": "Delete account",
+    "descriptions": {
+      "general": "Your store's name, contact details, languages and currency.",
+      "contact": "How we reach you, and the business details your customers see.",
+      "policies": "Returns, shipping and privacy. Your customers see them on your store.",
+      "staff": "Add people to help run this store. Each person sees only what their role allows.",
+      "payments": "Choose how your customers pay you.",
+      "checkout": "What customers fill in to order, and what they see after.",
+      "delivery": "Set where you deliver, for how much, and who delivers your orders. Customers see changes at checkout right away.",
+      "protection": "Confirm orders and stop fake ones.",
+      "souq": "Show your products on Tallaby Souq for free. Buyers order from your own store.",
+      "domain": "Your store's Tallaby address and your own custom domain.",
+      "seo": "How your store looks on Google and when its link is shared. Empty fields use a good default.",
+      "social": "Your accounts, shown as icons in your store's header and footer.",
+      "tracking": "See where your visitors come from and which ads bring you orders.",
+      "storeApp": "Let customers install your store on their phones.",
+      "phoneAlerts": "Get a notification on this phone or computer for every new order and every update, even when the dashboard is closed.",
+      "trash": "Deleted products wait here for 30 days. Restore one to bring it back as it was, or delete it for good."
+    },
+    "all": "All settings"
   },
   "storeSettings": {
     "save": "Save changes",
@@ -7801,7 +7821,9 @@
       "domainRenewal": "Renewal of {domain} for one year",
       "domainRefund": "Refund: {domain} was not registered",
       "domainRenewalRefund": "Refund: {domain} was not renewed"
-    }
+    },
+    "balanceLabel": "Your balance",
+    "entriesListTitle": "All entries"
   },
   "paymentLogos": {
     "label": "Payment methods",
@@ -9213,7 +9235,7 @@
       },
       "referral_payout_rejected": {
         "title": "Withdrawal not paid",
-        "body": "Your {amount} withdrawal was declined. Open Affiliate program to see why."
+        "body": "Your {amount} withdrawal was declined. Open Earn with Tallaby to see why."
       },
       "welcome_gift_granted": {
         "title": "Welcome gift: {amount}",
@@ -9588,7 +9610,7 @@
     }
   },
   "storeAnalytics": {
-    "title": "Store views",
+    "title": "Statistics",
     "description": "How many people visit {store}'s website.",
     "rangeLabel": "Period",
     "range": "Last {days} days",
@@ -9860,8 +9882,8 @@
     }
   },
   "earn": {
-    "metaTitle": "Affiliate program",
-    "title": "Affiliate program",
+    "metaTitle": "Earn with Tallaby",
+    "title": "Earn with Tallaby",
     "intro": "Share your link with your referral code. You earn {bonus} for every seller who signs up through it and tops up their wallet with {topUp} or more. Paid in cash (bank or Vodafone Cash), not as wallet credit.",
     "stats": {
       "earned": "Total earned",
@@ -11064,8 +11086,6 @@
     }
   },
   "storeSetup": {
-    "settingsTitle": "Store settings",
-    "settingsDescription": "Everything about your store in one place.",
     "whatsappSame": "Same as the phone number",
     "fixedFieldsLabel": "Fixed fields, always required",
     "fixedName": "Name",
@@ -11467,7 +11487,7 @@
     }
   },
   "tutorialVideos": {
-    "button": "How it works?",
+    "button": "How to use",
     "titles": {
       "T-01": "Add a product by hand",
       "T-02": "Add a product with AI",

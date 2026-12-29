@@ -24,7 +24,7 @@ type Props = {
 /** Products › Inventory (0125, ROADMAP.md F-10c): low stock, quick restock, stock history. */
 export default function ProductInventoryPage({ params, searchParams }: Props) {
   return (
-    <PageContainer narrow>
+    <PageContainer>
       <Suspense
         fallback={
           <>

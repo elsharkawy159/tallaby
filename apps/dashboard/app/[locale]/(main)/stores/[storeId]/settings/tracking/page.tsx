@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { useTranslations } from "next-intl";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ChevronRight } from "lucide-react";
@@ -14,7 +13,7 @@ import { FormCardSkeleton } from "@/app/[locale]/(main)/_components/page.skeleto
 import { loadStoreSettingsPage } from "@/lib/stores/store-page.server";
 import { AppLogo } from "../../apps/app-logo";
 import { PixelSettings } from "../../tracking/pixels/pixels.client";
-import { SettingsPageIntro } from "../settings-page-intro";
+import { SettingsHeader } from "../settings-header";
 
 export const instant = true;
 
@@ -41,10 +40,9 @@ export async function generateMetadata(): Promise<Metadata> {
  * settings, F-120, whose old URL redirects here).
  */
 export default function StoreTrackingSettingsPage({ params }: { params: Promise<{ storeId: string }> }) {
-  const t = useTranslations("trackingTools.settings");
   return (
     <>
-      <SettingsPageIntro title={t("title")} description={t("description")} />
+      <SettingsHeader page="tracking" />
       <Suspense
         fallback={
           <>

@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import { SettingsTabSkeleton } from "../settings.skeleton";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Store } from "lucide-react";
 import { SOUQ_SELLER_PAGE_SIZE } from "@workspace/lib/souq";
 import {
   getSouqExclusionTables,
@@ -14,6 +13,7 @@ import { Note, SectionCard } from "@/components/seller-ui";
 import { loadStoreSettingsPage } from "@/lib/stores/store-page.server";
 import { parseSouqSettingsQuery } from "./souq.dto";
 import { SouqListingSettings } from "./souq.client";
+import { SettingsHeader } from "../settings-header";
 
 export const instant = true;
 
@@ -37,9 +37,12 @@ export default function StoreSouqPage({
   searchParams: Promise<{ q?: string | string[]; page?: string | string[] }>;
 }) {
   return (
-    <Suspense fallback={<SettingsTabSkeleton />}>
-      <StoreSouqPageContent params={params} searchParams={searchParams} />
-    </Suspense>
+    <>
+      <SettingsHeader page="souq" />
+      <Suspense fallback={<SettingsTabSkeleton />}>
+        <StoreSouqPageContent params={params} searchParams={searchParams} />
+      </Suspense>
+    </>
   );
 }
 
@@ -56,7 +59,7 @@ async function StoreSouqPageContent({
 
   if (!tables.products) {
     return (
-      <SectionCard icon={Store} title={t("title")} description={t("description")}>
+      <SectionCard aria-label={t("title")}>
         <Note tone="amber">{t("unavailable")}</Note>
       </SectionCard>
     );

@@ -17,14 +17,20 @@ import { getStorefrontUiStatus } from "@workspace/lib/i18n/storefront-ui/server"
 import { toSocialRows } from "../website/social/social.dto";
 import { parseShopFiltersSetting } from "@workspace/lib/stores/shop-filters";
 import { parseShowSku } from "@workspace/lib/stores/show-sku";
+import { SettingsHeader } from "./settings-header";
+import { OldSettingsLinks } from "./old-settings-links.client";
 
 export const instant = true;
 
 export default function StoreGeneralSettingsPage({ params }: { params: Promise<{ storeId: string }> }) {
   return (
-    <Suspense fallback={<SettingsTabSkeleton />}>
-      <StoreGeneralSettingsPageContent params={params} />
-    </Suspense>
+    <>
+      <SettingsHeader page="general" />
+      <Suspense fallback={<SettingsTabSkeleton />}>
+        <StoreGeneralSettingsPageContent params={params} />
+        <OldSettingsLinks />
+      </Suspense>
+    </>
   );
 }
 

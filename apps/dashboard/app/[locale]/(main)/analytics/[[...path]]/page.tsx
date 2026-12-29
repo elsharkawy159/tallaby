@@ -16,5 +16,5 @@ export default async function StorelessAnalyticsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const [{ path }, query] = await Promise.all([params, searchParams]);
-  return redirectStorelessPath(path?.length ? ["analytics", ...path] : ["stores", "insights", "visits"], query);
+  return redirectStorelessPath(path?.length ? ["analytics", ...path] : ["stores", "reports", "statistics"], query);
 }

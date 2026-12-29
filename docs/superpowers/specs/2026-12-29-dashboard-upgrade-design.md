@@ -93,6 +93,8 @@ Every page: `PageContainer` (one width, 1360px) → `PageHeader` (title, subtitl
 **Built as:** the cross-sell dialog asks for the product's details; its options stay in the offer's own list. "Order again" (both kinds) brings back what the shopper filled before. A downsell that needs details opens the product's page, as one with options does. The wishlist has no button that adds to the cart, so nothing changed there. The old Catalog address still opens; Products › Share catalog stays.
 
 ### Phase 1 · Frame and navigation (F-191)
+**Built 2026-12-29, not deployed.** "Back" only swaps the menu and keeps the page open, so nothing unsaved is lost.
+
 *No migration. Starts with a clickable mockup of three screens for your OK: the main sidebar with a list page, Settings › General, and Marketing tools.*
 
 - One width and one header on every page, with a fixed place for "How to use".

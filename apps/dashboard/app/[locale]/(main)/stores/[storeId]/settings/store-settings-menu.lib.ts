@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   CreditCard,
   FileCheck,
+  Gem,
   Globe,
   Headphones,
   Languages,
@@ -24,6 +25,7 @@ import {
 /** Keys under the `storeSettingsMenu` message namespace (an item's label). */
 export type StoreSettingsMenuKey =
   | "general"
+  | "plan"
   | "contact"
   | "policies"
   | "languages"
@@ -46,7 +48,7 @@ export type StoreSettingsMenuItem = {
   key: StoreSettingsMenuKey;
   /** Appended to `/stores/<id>/settings`: "" is General, "#languages" a section of it. */
   path: string;
-  /** An account page outside the settings frame, used instead of `path` (Delete account). */
+  /** An account page outside the settings frame, used instead of `path` (Plan, Delete account). */
   href?: string;
   /** Shown in the destructive colour (Delete account). */
   danger?: boolean;
@@ -66,7 +68,7 @@ export type StoreSettingsMenuGroup = { key: "store" | "selling" | "online" | "ot
 
 /**
  * The store settings menu in four groups (ROADMAP.md F-145c, docs/dashboard-ux-map.md §9.2).
- * One list for the settings frame's menu (store-settings-tabs.client.tsx) and the command
+ * One list for the sidebar's settings panel (settings-panel.client.tsx) and the command
  * palette (command-palette-pages.lib.ts), so a new settings page shows up in both.
  */
 export const STORE_SETTINGS_MENU: StoreSettingsMenuGroup[] = [
@@ -74,6 +76,8 @@ export const STORE_SETTINGS_MENU: StoreSettingsMenuGroup[] = [
     key: "store",
     items: [
       { key: "general", path: "", icon: Store, staff: "store.settings" },
+      // The account's plan page: its URL stays /settings/plan. Owner only.
+      { key: "plan", path: "", href: "/settings/plan", icon: Gem },
       { key: "contact", path: "/contact", icon: Headphones },
       { key: "policies", path: "/policies", icon: FileCheck },
       // A section of General, not a page: the link never shows as the current one.
@@ -145,8 +149,8 @@ export function activeStoreSettingsKey(
 
 /**
  * Whether a pathname is a Store settings page of this store: the settings frame
- * (`/stores/<id>/settings/**`) or an item that opens elsewhere (Delete account).
- * The phone drawer then opens on its Store settings panel (owner, 2026-12-13).
+ * (`/stores/<id>/settings/**`) or an item that opens elsewhere (Plan, Delete account).
+ * The sidebar then shows its Store settings panel (F-191).
  */
 export function isStoreSettingsPath(pathname: string, storeId: string | null): boolean {
   if (!storeId) return false;

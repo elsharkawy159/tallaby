@@ -114,7 +114,7 @@ describe("SIDEBAR_CONFIG", () => {
     // Reviews, subscribers, coupons, marketing and reports followed in F-145d part 2; statements were merged into Reports (2026-12-14).
     expect(groupItems("customersGroup")).toEqual([`${S}/customers`, `${S}/reviews`, `${S}/subscribers`]);
     expect(groupItems("marketing")).toEqual([`${S}/coupons`, `${S}/marketing/discounts`, `${S}/offers`, `${S}/marketing/emails`, `${S}/apps#sales`]);
-    expect(groupItems("insights")).toEqual([`${S}/insights/reports`, `${S}/insights/visits`, `${S}/earnings`]);
+    expect(groupItems("insights")).toEqual([`${S}/reports`, `${S}/reports/statistics`, `${S}/earnings`]);
     expect(groupItems("websiteContent")).toEqual([
       `${S}/website`,
       `${S}/editor`,
@@ -172,7 +172,7 @@ describe("SIDEBAR_CONFIG", () => {
 
   it("keeps every other page reachable", () => {
     const hrefs = allLinks(resolveSidebar(SIDEBAR_CONFIG, { storeId: STORE, features: { talent: true } })).map((l) => l.href);
-    for (const href of ["/", `${S}/orders`, `${S}/orders/delivery`, `${S}/customers`, P, `${P}/categories`, `${P}/brands`, `${S}/reviews`, `${S}/coupons`, `${S}/subscribers`, `${S}/marketing/emails`, `${S}/insights/reports`, `${S}/insights/visits`, "/wallet", "/settings/plan", "/help", "/earn", "/freelancers", "/roadmap"]) {
+    for (const href of ["/", `${S}/orders`, `${S}/orders/delivery`, `${S}/customers`, P, `${P}/categories`, `${P}/brands`, `${S}/reviews`, `${S}/coupons`, `${S}/subscribers`, `${S}/marketing/emails`, `${S}/reports`, `${S}/reports/statistics`, "/wallet", "/help", "/earn", "/freelancers", "/roadmap"]) {
       expect(hrefs, href).toContain(href);
     }
   });
@@ -192,7 +192,7 @@ describe("SIDEBAR_CONFIG", () => {
   it("shows Tallaby Pay earnings in Insights only for a store with Tallaby Pay on", () => {
     const insights = (features: { tallabyPayEarnings?: boolean }) => groupItems("insights", resolveSidebar(SIDEBAR_CONFIG, { storeId: STORE, features }));
     expect(insights({ tallabyPayEarnings: true })).toContain(`${S}/earnings`);
-    expect(insights({})).toEqual([`${S}/insights/reports`, `${S}/insights/visits`]);
+    expect(insights({})).toEqual([`${S}/reports`, `${S}/reports/statistics`]);
   });
 
   it("names each overview page, listed once as the group's first item (owner, 2026-11-27)", () => {
@@ -223,7 +223,7 @@ describe("SIDEBAR_CONFIG", () => {
       "dashboard",
       "ordersGroup",
       "products",
-      // Customers, Marketing and Insights are all store pages (F-145d; statements merged into Reports, 2026-12-14): nothing to list without a store.
+      // Customers, Marketing and Reports are all store pages (F-145d; statements merged into Reports, 2026-12-14): nothing to list without a store.
       "|",
       "wallet",
       "planUsage",
@@ -261,7 +261,9 @@ describe("SIDEBAR_CONFIG", () => {
       websiteContent: "Online store",
       settingsGroup: "Store settings",
       customersGroup: "Customers",
-      storeAnalytics: "Store visits",
+      insights: "Reports",
+      reports: "Overview",
+      storeAnalytics: "Statistics",
       domain: "Domain",
     });
     expect(ar.nav).toMatchObject({
@@ -271,6 +273,9 @@ describe("SIDEBAR_CONFIG", () => {
       websiteContent: "المتجر الإلكتروني",
       settingsGroup: "إعدادات المتجر",
       customersGroup: "العملاء",
+      insights: "التقارير",
+      reports: "نظرة عامة",
+      storeAnalytics: "الإحصائيات",
       domain: "الدومين",
     });
   });
@@ -354,7 +359,7 @@ describe("resolveSidebar", () => {
     expect(group("products").countKey).toBeUndefined();
     expect(group("customersGroup")).toMatchObject({ href: `${S}/customers`, countKey: undefined });
     expect(group("marketing")).toMatchObject({ href: `${S}/coupons` });
-    expect(group("insights")).toMatchObject({ href: `${S}/insights/reports` });
+    expect(group("insights")).toMatchObject({ href: `${S}/reports` });
   });
 
   it("hides a store-scoped landing item with no store, and points the group at its first enabled item", () => {
@@ -420,8 +425,9 @@ describe("findActiveHref", () => {
     expect(active(`${S}/customers`)).toBe(`${S}/customers`);
     expect(groupsOf(`${S}/customers`)).toEqual(["customersGroup"]);
     expect(groupsOf(`${S}/reviews`)).toEqual(["customersGroup"]);
-    expect(groupsOf(`${S}/insights/visits`)).toEqual(["insights"]);
-    expect(active("/settings/plan")).toBe("/settings/plan");
+    expect(groupsOf(`${S}/reports/statistics`)).toEqual(["insights"]);
+    // With a store, Plan is in the Store settings menu (F-191).
+    expect(active("/settings/plan")).toBeNull();
     expect(active(`${S}/settings/payments`)).toBe(`${S}/settings`);
   });
 
@@ -550,8 +556,8 @@ describe("resolveSidebar in a store shared with the user (F-09c)", () => {
       `/stores/${SHARED}/offers`,
       `/stores/${SHARED}/marketing/emails`,
       `/stores/${SHARED}/apps#sales`,
-      `/stores/${SHARED}/insights/reports`,
-      `/stores/${SHARED}/insights/visits`,
+      `/stores/${SHARED}/reports`,
+      `/stores/${SHARED}/reports/statistics`,
       `/stores/${SHARED}/apps`,
       `/stores/${SHARED}/settings`,
     ];

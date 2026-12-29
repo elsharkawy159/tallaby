@@ -49,6 +49,8 @@ export type NavLinkConfig = {
   feature?: NavFeature;
   /** Active only on this exact path (for parents of sibling links, e.g. …/products vs …/products/add). */
   exact?: boolean;
+  /** Listed only while the user has no store: with one, the page is in the Store settings menu (F-191). */
+  noStoreOnly?: boolean;
   /** Opens in a new tab (a page outside the dashboard frame). */
   newTab?: boolean;
   /** A small "New" pill beside a page that just shipped. Remove the flag when it is no longer news. */
@@ -181,15 +183,15 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
       { key: "salesApps", href: "/stores/[storeId]/apps#sales", status: "live", staff: "integrations.manage" },
     ],
   },
-  // Pages that had no menu entry before F-145.
+  // Reports (F-191; was Insights, F-145). Products, Sales channels and Expenses join when their pages are ready.
   {
     kind: "group",
     key: "insights",
     icon: ChartLine,
     items: [
       // Staff tags (F-09d): reports.view (manager), with no wallet, fee or payout figure.
-      { key: "reports", href: "/stores/[storeId]/insights/reports", status: "live", staff: "reports.view" },
-      { key: "storeAnalytics", href: "/stores/[storeId]/insights/visits", status: "live", staff: "reports.view" },
+      { key: "reports", href: "/stores/[storeId]/reports", status: "live", staff: "reports.view" },
+      { key: "storeAnalytics", href: "/stores/[storeId]/reports/statistics", status: "live", staff: "reports.view" },
       // The selected store's Tallaby Pay earnings (F-100f): only while the store has Tallaby Pay on. Owner only.
       { key: "tallabyPayEarnings", href: "/stores/[storeId]/earnings", status: "live", feature: "tallabyPayEarnings" },
     ],
@@ -229,7 +231,7 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
   { kind: "divider", label: "sectionAccount" },
   // Wallet › Transactions opens from the wallet page.
   { kind: "link", key: "wallet", href: "/wallet", icon: Wallet, status: "live", slot: "wallet" },
-  { kind: "link", key: "planUsage", href: "/settings/plan", icon: Gem, status: "live" },
+  { kind: "link", key: "planUsage", href: "/settings/plan", icon: Gem, status: "live", noStoreOnly: true },
   // Affiliate program (F-37): referral link, rewards, withdrawals.
   { kind: "link", key: "earn", href: "/earn", icon: HandCoins, status: "live" },
   // Approved services a seller can contact a freelancer about (F-182). Listed once `talent_open` is on (F-189).
@@ -291,6 +293,7 @@ function resolveHref(href: string, ctx: SidebarContext): string | null {
 
 function resolveLink(link: NavLinkConfig, ctx: SidebarContext): ResolvedLink | null {
   if (link.status === "planned") return null;
+  if (link.noStoreOnly && ctx.storeId) return null;
   if (!staffSees(link.staff, ctx)) return null;
   if (link.feature && !ctx.features[link.feature]) return null;
   const href = resolveHref(link.href, ctx);

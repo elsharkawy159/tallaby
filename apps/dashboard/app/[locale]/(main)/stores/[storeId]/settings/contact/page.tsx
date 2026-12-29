@@ -3,6 +3,7 @@ import { SettingsTabSkeleton } from "../settings.skeleton";
 import { getSellerProfile } from "@/lib/sellers/seller-profile.server";
 import { loadStorePageAccess } from "@/lib/stores/store-page.server";
 import { ContactSettingsForm } from "./contact.client";
+import { SettingsHeader } from "../settings-header";
 
 export const instant = true;
 
@@ -14,9 +15,12 @@ export const instant = true;
  */
 export default function StoreContactPage({ params }: { params: Promise<{ storeId: string }> }) {
   return (
-    <Suspense fallback={<SettingsTabSkeleton />}>
-      <StoreContactPageContent params={params} />
-    </Suspense>
+    <>
+      <SettingsHeader page="contact" />
+      <Suspense fallback={<SettingsTabSkeleton />}>
+        <StoreContactPageContent params={params} />
+      </Suspense>
+    </>
   );
 }
 

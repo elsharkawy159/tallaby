@@ -6,7 +6,7 @@ export const instant = false;
 type Query = Record<string, string | string[] | undefined>;
 
 /**
- * Reports moved under its store (F-145d): `/reports` → `/stores/<id>/insights/reports`.
+ * Reports moved under its store (F-145d): `/reports` → `/stores/<id>/reports`.
  * The old `?store=<id>` picks the store when it is one of the seller's own (else the
  * sidebar's selected store) and is dropped; the rest of the query (`range`) is kept.
  * No store yet: My stores.

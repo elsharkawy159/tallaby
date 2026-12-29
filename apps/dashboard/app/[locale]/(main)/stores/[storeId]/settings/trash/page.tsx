@@ -5,6 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { listTrashedProducts } from "@workspace/lib/products/trash/server";
 import { loadProductStorePage } from "@/lib/products/product-store.server";
 import { ProductTrash } from "./trash.client";
+import { SettingsHeader } from "../settings-header";
 
 export const instant = true;
 
@@ -20,9 +21,12 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default function StoreTrashPage({ params }: { params: Promise<{ storeId: string }> }) {
   return (
-    <Suspense fallback={<SettingsTabSkeleton />}>
-      <StoreTrashPageContent params={params} />
-    </Suspense>
+    <>
+      <SettingsHeader page="trash" video="T-14" />
+      <Suspense fallback={<SettingsTabSkeleton />}>
+        <StoreTrashPageContent params={params} />
+      </Suspense>
+    </>
   );
 }
 

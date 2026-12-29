@@ -11,7 +11,7 @@ import { CardHeaderSkeleton, ChartSkeleton, ListCardSkeleton } from "./home.skel
 export function PageHeaderSkeleton() {
   return (
     <div className="flex flex-col gap-2">
-      <Skeleton className="h-8 w-48 max-w-full max-[600px]:h-7" />
+      <Skeleton className="h-9 w-48 max-w-full max-[600px]:h-8" />
       <Skeleton className="h-4 w-80 max-w-full" />
     </div>
   );
@@ -80,6 +80,7 @@ export function ChartPageSkeleton() {
 export function WalletSkeleton() {
   return (
     <PageContainer>
+      <PageHeaderSkeleton />
       <Skeleton className="h-[200px] w-full rounded-[28px] max-[720px]:rounded-[24px]" />
       <FormCardSkeleton rows={2} />
     </PageContainer>
@@ -90,6 +91,7 @@ export function WalletSkeleton() {
 export function TransactionsSkeleton() {
   return (
     <PageContainer>
+      <PageHeaderSkeleton />
       <ListCardSkeleton rows={6} />
     </PageContainer>
   );

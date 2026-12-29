@@ -12,14 +12,18 @@ import { requireStore } from "@/lib/auth/require-seller.server";
 import { loadStorePage } from "@/lib/stores/store-page.server";
 import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { StorePaymentsSettings } from "./payments.client";
+import { SettingsHeader } from "../settings-header";
 
 export const instant = true;
 
 export default function StorePaymentsPage({ params }: { params: Promise<{ storeId: string }> }) {
   return (
-    <Suspense fallback={<SettingsTabSkeleton />}>
-      <StorePaymentsPageContent params={params} />
-    </Suspense>
+    <>
+      <SettingsHeader page="payments" video="T-07" />
+      <Suspense fallback={<SettingsTabSkeleton />}>
+        <StorePaymentsPageContent params={params} />
+      </Suspense>
+    </>
   );
 }
 

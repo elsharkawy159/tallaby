@@ -17,7 +17,6 @@ import {
   SectionCard,
   SellerButton,
   StatusBadge,
-  Tag,
   TextInput,
 } from "@/components/seller-ui";
 import { useRouter } from "@/i18n/navigation";
@@ -90,9 +89,7 @@ export function StaffManager({
     <>
       <SectionCard
         icon={Users}
-        title={t("title")}
-        description={t("description")}
-        action={<Tag>{t("seats", { used: seats.used, max: seats.max })}</Tag>}
+        title={t("seats", { used: seats.used, max: seats.max })}
       >
         {readOnly && <Note tone="amber">{t("readOnly")}</Note>}
 

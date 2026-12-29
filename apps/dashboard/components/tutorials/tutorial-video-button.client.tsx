@@ -3,16 +3,14 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Play } from "lucide-react";
-import { Modal, SellerButton } from "@/components/seller-ui";
+import { SellerButton } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
-import { TUTORIAL_VIDEOS, tutorialEmbedUrl, type TutorialVideoId } from "@/lib/tutorials/tutorial-videos";
+import type { TutorialVideoId } from "@/lib/tutorials/tutorial-videos";
+import { TutorialVideoDialog } from "./tutorial-video-dialog.client";
 
 /**
- * «كيف يعمل؟» next to the part of the dashboard a tutorial Short teaches
- * (ROADMAP.md F-97d). Opens the video in a dialog, where it autoplays with
- * sound (never muted; the click's user activation is delegated to the iframe
- * through `allow="autoplay"`). The iframe only exists while the dialog is
- * open, so closing it unmounts the iframe and stops the video.
+ * "How to use" on the card of a page a tutorial Short teaches (ROADMAP.md F-97d), e.g. Cross-selling on
+ * the product editor. A page's own video goes on its header instead: `<PageHeader video="T-09" />`.
  */
 export function TutorialVideoButton({
   video,
@@ -26,16 +24,12 @@ export function TutorialVideoButton({
 }) {
   const t = useTranslations("tutorialVideos");
   const [open, setOpen] = useState(false);
-  const src = tutorialEmbedUrl(TUTORIAL_VIDEOS[video].youtubeId);
-  if (!src) return null;
-  const title = t(`titles.${video}`);
 
   return (
-    <Modal
+    <TutorialVideoDialog
+      video={video}
       open={open}
       onOpenChange={setOpen}
-      width={380}
-      title={title}
       trigger={
         <SellerButton
           variant="mini"
@@ -51,19 +45,6 @@ export function TutorialVideoButton({
           <span className={cn(compact && "max-[600px]:sr-only")}>{t("button")}</span>
         </SellerButton>
       }
-    >
-      {open && (
-        <div className="mx-auto aspect-[9/16] w-full max-w-[calc(72dvh*9/16)] overflow-hidden rounded-2xl bg-black">
-          <iframe
-            src={src}
-            title={title}
-            className="size-full border-0"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowFullScreen
-            referrerPolicy="strict-origin-when-cross-origin"
-          />
-        </div>
-      )}
-    </Modal>
+    />
   );
 }

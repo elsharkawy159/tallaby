@@ -41,7 +41,7 @@ export const FEATURE_PAGE_HREFS: Record<AppFeaturePage, (storeId: string) => str
   digital_products: (storeId) => `${store(storeId)}/products/add`,
   staff: (storeId) => `${store(storeId)}/settings/staff`,
   phone_alerts: (storeId) => `${store(storeId)}/settings/notifications`,
-  store_visits: (storeId) => `${store(storeId)}/insights/visits`,
+  store_visits: (storeId) => `${store(storeId)}/reports/statistics`,
   product_import: (storeId) => `${store(storeId)}/products/add/from-file`,
 };
 

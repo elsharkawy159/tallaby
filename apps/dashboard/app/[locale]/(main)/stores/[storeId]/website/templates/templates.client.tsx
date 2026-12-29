@@ -21,7 +21,6 @@ import {
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { Chip, EmptyState, Modal, Note, PageHeader, SellerButton, SellerCard, Tag } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
-import { TutorialVideoButton } from "@/components/tutorials/tutorial-video-button.client";
 import { storeProductsHref } from "@/lib/products/product-routes.lib";
 import { RemoteImage } from "@/components/media/remote-image";
 import { announceStoreLive } from "@/app/[locale]/(main)/_components/store-live.lib";
@@ -245,18 +244,17 @@ export function TemplateGallery({
         className="sui-rise"
         title={t("title")}
         description={t("description")}
+        video="T-04"
         actions={
-          <>
-            <TutorialVideoButton video="T-04" />
-            {data && !showCurrent && (
-              <SellerButton asChild variant="outline">
-                <Link href={`/stores/${storeId}/editor?mode=manual`}>
-                  <Pencil aria-hidden />
-                  {t("openEditor")}
-                </Link>
-              </SellerButton>
-            )}
-          </>
+          data &&
+          !showCurrent && (
+            <SellerButton asChild variant="outline">
+              <Link href={`/stores/${storeId}/editor?mode=manual`}>
+                <Pencil aria-hidden />
+                {t("openEditor")}
+              </Link>
+            </SellerButton>
+          )
         }
       />
       {children}

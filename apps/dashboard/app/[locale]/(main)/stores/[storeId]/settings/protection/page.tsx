@@ -8,15 +8,19 @@ import { parseOrderConfirmTemplate } from "../../../../orders/order-confirm.lib"
 import { BlockedCustomersSettings } from "./protection.client";
 import { OrderConfirmTemplateSettings } from "./order-confirm-template.client";
 import { StoreOrderCountriesSettings } from "./order-countries.client";
+import { SettingsHeader } from "../settings-header";
 
 export const instant = true;
 
 /** Store settings › Order protection (ROADMAP.md F-02): WhatsApp confirm message, phone blocklist, orders from my country only (F-115 A5). */
 export default function StoreOrderProtectionPage({ params }: { params: Promise<{ storeId: string }> }) {
   return (
-    <Suspense fallback={<SettingsTabSkeleton />}>
-      <StoreOrderProtectionPageContent params={params} />
-    </Suspense>
+    <>
+      <SettingsHeader page="protection" />
+      <Suspense fallback={<SettingsTabSkeleton />}>
+        <StoreOrderProtectionPageContent params={params} />
+      </Suspense>
+    </>
   );
 }
 
