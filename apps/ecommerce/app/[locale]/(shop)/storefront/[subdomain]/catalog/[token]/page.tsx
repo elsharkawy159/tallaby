@@ -8,6 +8,7 @@ import { cn } from "@workspace/ui/lib/utils";
 import { Link } from "@/i18n/navigation";
 import { PriceText } from "@/components/storefront/price-text";
 import { resolveSharedCatalog } from "@/lib/catalog-share/catalog-share.server";
+import { storeShareImage } from "@/lib/store-seo/store-seo.lib";
 import { resolveStorefront } from "@/lib/storefront.server";
 import { isStoreOfflineForRequest, STORE_OFFLINE_ROBOTS } from "@/lib/store-site/offline.server";
 import { StoreCardAddToCart } from "../../_components/store-card-add-to-cart.client";
@@ -52,7 +53,9 @@ export async function generateMetadata({ params }: CatalogPageProps): Promise<Me
   const heading = catalogHeading(t, catalog);
   const title = `${heading} | ${store.displayName}`;
   const description = t("ogDescription", { count: catalog.products.length, store: store.displayName });
-  const images = catalog.products.map((p) => p.image).filter((url): url is string => Boolean(url)).slice(0, 4);
+  const photos = catalog.products.map((p) => p.image).filter((url): url is string => Boolean(url)).slice(0, 4);
+  const storeImage = storeShareImage(store);
+  const images = photos.length ? photos : storeImage ? [storeImage] : [];
   const base = storeUrl(store.subdomain, store.customDomain).replace(/\/$/, "");
   const url = `${base}${storeLocalePrefix(locale, store.defaultLocale)}/catalog/${token}`;
   return {

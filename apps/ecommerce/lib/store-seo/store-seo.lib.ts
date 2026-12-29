@@ -18,6 +18,7 @@ import {
 import { CATEGORY_VIEW_ALL } from "@/lib/store-site/category-landing.lib";
 import { shopFilterCount, type ShopFilters } from "@/lib/store-site/shop-filters.lib";
 import { getPublicUrl } from "@workspace/ui/lib/utils";
+import { SHARE_IMAGE_SIZE, SHARE_IMAGE_TYPE } from "@/lib/share-image/share-image.lib";
 import { tabIcon } from "@/lib/store-site/optimize-image.lib";
 import { buildAlternates, buildLocalizedUrl } from "@/lib/sitemap/sitemap.lib";
 import { isStoreLanguage, type StoreLanguage } from "@workspace/lib/i18n/store-languages";
@@ -67,11 +68,8 @@ export function storeKeywords(store: Pick<StoreMetadataInput, "displayName" | "s
 /** One Open Graph image; size and type only when they are known. */
 export type StoreShareImage = { url: string; width?: number; height?: number; type?: string; alt?: string };
 
-/**
- * The last fallback share image (public/og-image.jpg, 1200×630). It is served
- * on every store host too, so it resolves against the store's own address.
- */
-export const DEFAULT_SHARE_IMAGE = { path: "/og-image.jpg", width: 1200, height: 630, type: "image/jpeg" } as const;
+/** The store's logo drawn as a share card on the store's own host (app/share-card.jpg). */
+export const LOGO_SHARE_CARD_PATH = "/share-card.jpg";
 
 /** Link previews show about this much; longer text is cut at a word. */
 export const SHARE_DESCRIPTION_MAX = 200;
@@ -97,13 +95,13 @@ export function storeXHandle(social: StoreMetadataInput["social"]): string | und
 }
 
 /**
- * A large card (every store page has a share image) plus the store's own
+ * A large card when the page has a share image, plus the store's own
  * `twitter:site`. Next fills title, description and image from Open Graph,
  * and this replaces the tallaby.com one of the (shop) layout whole.
  */
-function storeTwitter(store: Pick<StoreMetadataInput, "social">): NonNullable<Metadata["twitter"]> {
+function storeTwitter(store: Pick<StoreMetadataInput, "social">, image: StoreShareImage | null): NonNullable<Metadata["twitter"]> {
   const site = storeXHandle(store.social);
-  return { card: "summary_large_image", ...(site && { site }) };
+  return { card: image ? "summary_large_image" : "summary", ...(site && { site }) };
 }
 
 /** A store content language (any registry code since F-144a; Arabic and English for most stores). */
@@ -159,17 +157,32 @@ export function storeAlternates(
   return { canonical, ...(Object.keys(urls).length > 1 && { languages: buildAlternates(urls, "", first) }) };
 }
 
-/**
- * The share image of a page with none of its own: the store's share image,
- * banner or logo, else Tallaby's default card, so a shared link always shows
- * a picture. Store uploads have unknown sizes, so only the default has them.
- */
-function storeShareImage(store: Pick<StoreMetadataInput, "seo" | "bannerUrl" | "logoUrl" | "subdomain" | "customDomain">): StoreShareImage {
-  const image = store.seo.shareImageUrl || store.bannerUrl || store.logoUrl;
+/** The public URL of a seller's upload or saved link, or null when there is none usable. */
+function sellerImageUrl(image: string | null | undefined): string | null {
   const url = image ? getPublicUrl(image, "sellers") : "";
-  if (/^https?:\/\//i.test(url)) return { url };
-  const { path, ...size } = DEFAULT_SHARE_IMAGE;
-  return { url: `${storeUrl(store.subdomain, store.customDomain)}${path}`, ...size };
+  return /^https?:\/\//i.test(url) ? url : null;
+}
+
+/**
+ * The share image of a page with none of its own (owner, 2026-12-29): the SEO
+ * image the seller uploaded, else the store's logo as a card, else its cover.
+ * A store with none of them has no share image: never Tallaby's.
+ */
+export function storeShareImage(
+  store: Pick<StoreMetadataInput, "displayName" | "seo" | "bannerUrl" | "logoUrl" | "subdomain" | "customDomain">,
+): StoreShareImage | null {
+  const own = sellerImageUrl(store.seo.shareImageUrl);
+  if (own) return { url: own };
+  if (sellerImageUrl(store.logoUrl)) {
+    const version = appIconVersion(store.logoUrl, store.displayName);
+    return {
+      url: `${storeUrl(store.subdomain, store.customDomain)}${LOGO_SHARE_CARD_PATH}?v=${version}`,
+      ...SHARE_IMAGE_SIZE,
+      type: SHARE_IMAGE_TYPE,
+    };
+  }
+  const cover = sellerImageUrl(store.bannerUrl);
+  return cover ? { url: cover } : null;
 }
 
 /** A Next Open Graph image entry with only the keys that have a value. */
@@ -236,7 +249,7 @@ function ogPriceAmount(amount: number): string {
  */
 export function storePageMetadata(store: StoreMetadataInput, locale: string, page: StorePageSeo): Metadata {
   const alternates = storeAlternates(store, locale, page.paths);
-  const image: StoreShareImage =
+  const image =
     (typeof page.image === "string" ? (page.image ? { url: page.image } : null) : page.image) || storeShareImage(store);
   const article = page.article;
   const description = shareDescription(page.description);
@@ -262,10 +275,10 @@ export function storePageMetadata(store: StoreMetadataInput, locale: string, pag
       ...ogLocaleField(locale),
       title: page.title,
       ...(description && { description }),
-      images: [ogImage(image, page.imageAlt)],
+      ...(image && { images: [ogImage(image, page.imageAlt)] }),
     },
     // Next fills the rest from Open Graph.
-    twitter: storeTwitter(store),
+    twitter: storeTwitter(store, image),
     // Next has no product Open Graph type: these render as <meta name=…>, which Facebook and Pinterest read.
     ...(price && {
       other: { "product:price:amount": ogPriceAmount(price.amount), "product:price:currency": price.currency },
@@ -379,6 +392,8 @@ export function buildStoreMetadata(
   const { seo } = store;
   const { title, description } = storeHomeDefaults(store, locale, category);
   const image = storeShareImage(store);
+  const icon = store.faviconUrl || store.logoUrl || null;
+  const iconVersion = appIconVersion(icon, store.displayName);
   const verification = storeVerification(seo);
   const alternates = storeAlternates(store, locale, "");
 
@@ -395,10 +410,10 @@ export function buildStoreMetadata(
       ...ogLocaleField(locale),
       title,
       description,
-      images: [ogImage(image)],
+      ...(image && { images: [ogImage(image)] }),
     },
     // The (shop) layout above this one speaks for tallaby.com: nothing of it stays on a store.
-    twitter: storeTwitter(store),
+    twitter: storeTwitter(store, image),
     // The store's own keywords; tallaby.com's from the (shop) layout never show on a store.
     keywords: storeKeywords(store),
     authors: null,
@@ -406,9 +421,10 @@ export function buildStoreMetadata(
     publisher: null,
     category: null,
     icons: {
-      ...((store.faviconUrl || store.logoUrl) && { icon: tabIcon(getPublicUrl((store.faviconUrl || store.logoUrl)!, "sellers")) }),
+      // With no favicon or logo, the store's initials (app/app-icon): never Tallaby's icon.
+      icon: icon ? tabIcon(getPublicUrl(icon, "sellers")) : `/app-icon/192.png?v=${iconVersion}`,
       // The store app's home-screen icon (ROADMAP.md F-36), drawn from the favicon by /app-icon.
-      apple: `/app-icon/180.png?v=${appIconVersion(store.faviconUrl || store.logoUrl || null, store.displayName)}`,
+      apple: `/app-icon/180.png?v=${iconVersion}`,
     },
     // Added to the iPhone home screen: the store's name, full screen.
     appleWebApp: { capable: true, title: appShortName(store.displayName), statusBarStyle: "default" },
@@ -446,7 +462,7 @@ export function storeHomeMetadata(
   const defaults = storeHomeDefaults(store, locale, category);
   const title = seo.title || defaults.title;
   const description = seo.description || defaults.description;
-  const image: StoreShareImage = seo.ogImage ? { url: getPublicUrl(seo.ogImage, "sellers") } : storeShareImage(store);
+  const image = seo.ogImage ? { url: getPublicUrl(seo.ogImage, "sellers") } : storeShareImage(store);
   return {
     ...(seo.title && {
       title: {
@@ -463,8 +479,9 @@ export function storeHomeMetadata(
       ...ogLocaleField(locale),
       title,
       description,
-      images: [ogImage(image)],
+      ...(image && { images: [ogImage(image)] }),
     },
+    twitter: storeTwitter(store, image),
     ...(seo.noindex && { robots: STORE_NOINDEX }),
     ...(keywords && { keywords }),
   };

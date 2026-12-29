@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 /** A store's logo can be any link its seller saved: the server must never open one inside its own network. */
 const h = vi.hoisted(() => ({ store: { displayName: "Noor", faviconUrl: null as string | null, logoUrl: null as string | null } }));
-vi.mock("@/lib/store-app.server", () => ({ getRequestStoreApp: async () => ({ store: h.store }) }));
+vi.mock("@/lib/store-app.server", () => ({ getRequestStoreBranding: async () => ({ store: h.store }) }));
 vi.mock("next/og", () => ({ ImageResponse: class extends Response { constructor() { super("icon"); } } }));
 
 const { GET } = await import("./route");

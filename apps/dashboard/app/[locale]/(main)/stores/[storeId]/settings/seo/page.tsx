@@ -75,6 +75,7 @@ async function StoreSeoContent({ params }: { params: Promise<{ storeId: string }
       <StoreSeoForm
         storeId={store.id}
         storeName={store.name}
+        storeLogo={store.logoUrl}
         storeHost={liveDomain ?? storeHostname(store.subdomain)}
         initial={toSeoFormValues(seo)}
         defaults={defaults}
