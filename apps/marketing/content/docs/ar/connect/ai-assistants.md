@@ -1,12 +1,13 @@
 ---
 title: اربط Claude أو ChatGPT
-description: اجعل Claude أو ChatGPT أو Claude Code أو Cursor يتابع طلباتك ومنتجاتك ومخزونك. رابط الربط والخطوات وما تطلبه.
+description: اجعل Claude أو ChatGPT أو Cursor أو VS Code أو أداة أخرى تتابع طلباتك ومنتجاتك ومخزونك. رابط الربط والخطوات وما تطلبه.
 order: 2
 group: مساعدو الذكاء الاصطناعي
-updated: 2026-12-03
+updated: 2026-12-29
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/ai-assistants/ai-assistants.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/ai-assistants/assistant-logos.lib.ts
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/connect-ai/page.tsx
   - apps/dashboard/messages/en.json
   - apps/backend/src/mcp/server.ts
   - apps/backend/src/mcp/prompts.ts
@@ -16,7 +17,7 @@ sources:
 
 ## رابط الربط
 
-هو واحد لكل المتاجر:
+انسخه من **إعدادات المتجر › ربط الذكاء الاصطناعي**. وهو واحد لكل المتاجر:
 
 ```text
 https://mcp.tallaby.com/mcp
@@ -64,6 +65,17 @@ claude mcp add --transport http tallaby https://mcp.tallaby.com/mcp
 
 اضغط **Connect** بجانب tallaby لتُفتح صفحة طلبي.
 
+## VS Code
+
+1. اضغط **Ctrl+Shift+P** (أو **Cmd+Shift+P** على Mac) واختر **MCP: Add Server**.
+2. اختر **HTTP**، والصق الرابط، ثم اكتب الاسم tallaby.
+3. ستُفتح صفحة طلبي: سجّل الدخول، واختر متاجرك والصلاحيات، ثم اضغط **موافق**.
+4. افتح **Chat** واختر **Agent**، ثم اطلب ما تحتاجه. المحادثة في VS Code تحتاج إلى GitHub Copilot.
+
+## أدوات أخرى
+
+يمكنك ربط أي أداة تدعم خوادم MCP عن بُعد مع تسجيل الدخول (OAuth). افتح إعدادات MCP فيها، وأضف خادمًا عن بُعد (HTTP)، والصق الرابط. إذا كانت تستخدم ملف إعدادات، فابدأ من مثال Cursor بالأعلى، وراجع مساعدة الأداة لأن بعضها يستخدم شكلًا مختلفًا قليلًا.
+
 ## ماذا تطلب منه
 
 - «لخّص لي اليوم وأمس، وقل لي بماذا أبدأ.»
@@ -89,4 +101,4 @@ claude mcp add --transport http tallaby https://mcp.tallaby.com/mcp
 
 ## إلغاء الربط
 
-افتح في لوحة التحكم **التطبيقات › مساعدو الذكاء الاصطناعي** واضغط **إلغاء الربط** بجانب المساعد. يفقد صلاحيته فورًا. اقرأ [الصلاحيات والأمان](/connect/ai-access-and-security) لتعرف ما يحدث للصلاحية بعدها.
+افتح في لوحة التحكم **إعدادات المتجر › ربط الذكاء الاصطناعي** واضغط **إلغاء الربط** بجانب المساعد. يفقد صلاحيته فورًا. اقرأ [الصلاحيات والأمان](/connect/ai-access-and-security) لتعرف ما يحدث للصلاحية بعدها.

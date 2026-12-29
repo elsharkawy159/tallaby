@@ -73,7 +73,7 @@ async function inStore<T>(
   }
 }
 
-const refreshScreen = (storeId: string) => revalidateDashboardPath(`/stores/${storeId}/apps/developer-api/settings`);
+const refreshScreen = (storeId: string) => revalidateDashboardPath(`/stores/${storeId}/settings/api-keys`);
 
 /** `token` is shown once. The full Auth check: a revoked session must not make a key. */
 export async function createStoreApiKey(storeId: string, input: unknown): Promise<DeveloperApiResult<{ key: ApiKeySummary; token: string }>> {

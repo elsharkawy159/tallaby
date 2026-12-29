@@ -731,9 +731,21 @@
       "types": "./src/stores/stores.lib.ts",
       "default": "./src/stores/stores.lib.ts"
     },
+    "./stores/address": {
+      "types": "./src/stores/store-address.lib.ts",
+      "default": "./src/stores/store-address.lib.ts"
+    },
+    "./stores/address-text": {
+      "types": "./src/stores/store-address-text.lib.ts",
+      "default": "./src/stores/store-address-text.lib.ts"
+    },
     "./stores/app": {
       "types": "./src/stores/store-app.lib.ts",
       "default": "./src/stores/store-app.lib.ts"
+    },
+    "./stores/cache/server": {
+      "types": "./src/stores/store-cache.server.ts",
+      "default": "./src/stores/store-cache.server.ts"
     },
     "./stores/checkout-form": {
       "types": "./src/stores/checkout-form.lib.ts",

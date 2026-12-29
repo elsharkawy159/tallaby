@@ -3,12 +3,14 @@ import type { StaffPermission } from "@workspace/lib/staff";
 import {
   Activity,
   Bell,
+  Bot,
   ClipboardCheck,
   CreditCard,
   FileCheck,
   Gem,
   Globe,
   Headphones,
+  KeyRound,
   Languages,
   SearchCheck,
   Share2,
@@ -19,7 +21,6 @@ import {
   Trash2,
   Truck,
   UserCog,
-  UserX,
 } from "lucide-react";
 
 /** Keys under the `storeSettingsMenu` message namespace (an item's label). */
@@ -41,17 +42,16 @@ export type StoreSettingsMenuKey =
   | "tracking"
   | "storeApp"
   | "phoneAlerts"
-  | "trash"
-  | "deleteAccount";
+  | "connectAi"
+  | "apiKeys"
+  | "trash";
 
 export type StoreSettingsMenuItem = {
   key: StoreSettingsMenuKey;
   /** Appended to `/stores/<id>/settings`: "" is General, "#languages" a section of it. */
   path: string;
-  /** An account page outside the settings frame, used instead of `path` (Plan, Delete account). */
+  /** An account page outside the settings frame, used instead of `path` (Plan). */
   href?: string;
-  /** Shown in the destructive colour (Delete account). */
-  danger?: boolean;
   icon: LucideIcon;
   /** Listed only while phone alerts are set up (VAPID keys set). */
   requiresPhoneAlerts?: boolean;
@@ -64,10 +64,10 @@ export type StoreSettingsMenuItem = {
   staff?: StaffPermission;
 };
 
-export type StoreSettingsMenuGroup = { key: "store" | "selling" | "online" | "other"; items: StoreSettingsMenuItem[] };
+export type StoreSettingsMenuGroup = { key: "store" | "selling" | "online" | "developers" | "other"; items: StoreSettingsMenuItem[] };
 
 /**
- * The store settings menu in four groups (ROADMAP.md F-145c, docs/dashboard-ux-map.md §9.2).
+ * The store settings menu in five groups (ROADMAP.md F-145c, docs/dashboard-ux-map.md §9.2).
  * One list for the sidebar's settings panel (settings-panel.client.tsx) and the command
  * palette (command-palette-pages.lib.ts), so a new settings page shows up in both.
  */
@@ -108,14 +108,19 @@ export const STORE_SETTINGS_MENU: StoreSettingsMenuGroup[] = [
     ],
   },
   {
+    // Owner only: both open the store to other software. Apps until F-192.
+    key: "developers",
+    items: [
+      { key: "connectAi", path: "/connect-ai", icon: Bot },
+      { key: "apiKeys", path: "/api-keys", icon: KeyRound },
+    ],
+  },
+  {
     key: "other",
     items: [
       { key: "phoneAlerts", path: "/notifications", icon: Bell, requiresPhoneAlerts: true },
       // Deleted products wait here 30 days (0123, F-35; moved from Products, owner 2026-11-27).
       { key: "trash", path: "/trash", icon: Trash2, staff: "products.manage" },
-      // Always last (owner, 2026-12-13). An account page: its URL stays /settings/account/delete,
-      // which Google Play links to (ROADMAP.md F-140), so it opens outside the settings frame.
-      { key: "deleteAccount", path: "", href: "/settings/account/delete", icon: UserX, danger: true },
     ],
   },
 ];
@@ -149,7 +154,7 @@ export function activeStoreSettingsKey(
 
 /**
  * Whether a pathname is a Store settings page of this store: the settings frame
- * (`/stores/<id>/settings/**`) or an item that opens elsewhere (Plan, Delete account).
+ * (`/stores/<id>/settings/**`) or an item that opens elsewhere (Plan).
  * The sidebar then shows its Store settings panel (F-191).
  */
 export function isStoreSettingsPath(pathname: string, storeId: string | null): boolean {

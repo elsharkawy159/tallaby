@@ -58,12 +58,14 @@ import { IconButton, Note, PageHeader, SellerButton, SellerCard, Tag } from "@/c
 import { cn } from "@/lib/utils";
 import type { NicheChoice, NicheChoices } from "@/lib/stores/niche-choices.lib";
 import { archiveStoreAction, checkNewStoreSubdomain, createStoreAction, restoreStoreAction } from "./stores.server";
-import type { SharedStoreCardData, StoreCardData, StoreErrorKey } from "./stores.dto";
+import type { DeletedStoreData, SharedStoreCardData, StoreCardData, StoreErrorKey } from "./stores.dto";
+import { DeletedStoresSection } from "./deleted-stores.client";
 import { SharedStoresSection } from "./shared-stores.client";
 
 export function StoresView({
   stores,
   shared = [],
+  deleted = [],
   selectedId,
   maxStores,
   upgradeMaxStores = null,
@@ -75,6 +77,8 @@ export function StoresView({
   stores: StoreCardData[];
   /** Stores shared with the user (F-09c), listed under "Shared with you". */
   shared?: SharedStoreCardData[];
+  /** Stores deleted in the last 30 days, which can still come back. */
+  deleted?: DeletedStoreData[];
   selectedId: string | null;
   maxStores: number;
   /** Pro's store limit when moving to Pro would raise this seller's limit (shown at the limit). */
@@ -153,7 +157,11 @@ export function StoresView({
         ))}
       </div>
 
+      {stores.length === 0 && <Note>{t(deleted.length > 0 ? "noneRestore" : "none")}</Note>}
+
       <SharedStoresSection stores={shared} />
+
+      <DeletedStoresSection stores={deleted} />
 
       <CreateStoreDialog open={createOpen} onOpenChange={setCreateOpen} industries={industries} nicheOptions={nicheOptions} />
     </>

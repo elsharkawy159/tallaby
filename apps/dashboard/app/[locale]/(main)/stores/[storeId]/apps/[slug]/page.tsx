@@ -3,6 +3,7 @@ import { FormCardSkeleton } from "@/app/[locale]/(main)/_components/page.skeleto
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { redirect } from "@/i18n/navigation";
 import { BookOpen, Check, Link2, Rocket } from "lucide-react";
 import { APP_DEVELOPERS, APPS, appPaths, getApp, getAppBySlug, localize } from "@workspace/apps";
 import { getStoreApp } from "@workspace/lib/integrations";
@@ -11,6 +12,7 @@ import { AppActions, AppPrice, PackPrice } from "./app-actions.client";
 import { AppPaymentMethods } from "./app-payment-methods";
 import { loadAppCenterPage } from "../app-center.data";
 import { appCanRemove, appPrimaryAction, appState, isAppCenterListed } from "../app-center.lib";
+import { isMovedApp, movedAppHref } from "../moved-apps.lib";
 import { appStartKind, appStartSteps } from "./app-start.lib";
 import { OtherApps, type OtherApp } from "./other-apps.client";
 import { pickOtherApps } from "./other-apps.lib";
@@ -45,6 +47,7 @@ async function AppDetailPageContent({ params }: { params: Promise<{ storeId: str
   ]);
   // Owner-only and paid apps are not shown to staff (F-09d, app-staff.lib.ts).
   if (staff && !staffMayUseApp(manifest)) notFound();
+  if (isMovedApp(manifest.id)) redirect({ href: movedAppHref(store.id, manifest.id), locale });
   const app = getStoreApp(manifest.id)!;
   const current = appState(app, state);
   const vendor = localize(manifest.vendor, locale);

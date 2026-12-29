@@ -587,7 +587,8 @@
     "upgradeLine": "No order fee, 600 AI credits a month and up to 5 stores.",
     "upgradeCta": "Compare plans",
     "upgradeHide": "Hide for 2 weeks",
-    "trialDaysLeft": "{days, plural, one {# day left} other {# days left}}"
+    "trialDaysLeft": "{days, plural, one {# day left} other {# days left}}",
+    "deleteAccount": "Delete account"
   },
   "errorPages": {
     "notFoundTitle": "This page doesn't exist",
@@ -4928,9 +4929,19 @@
       "rateLimited": "Too many attempts. Please wait and try again.",
       "generic": "Something went wrong. Please try again.",
       "nameTooShort": "Use at least 2 characters.",
-      "nameTooLong": "Use at most 80 characters."
+      "nameTooLong": "Use at most 80 characters.",
+      "primaryStoreDelete": "Delete your other stores first, then your main store.",
+      "nameMismatch": "The name doesn't match. Type the store name exactly.",
+      "readOnly": "This store is archived or suspended, so it can't be deleted."
     },
-    "manage": "Manage store"
+    "manage": "Manage store",
+    "none": "You have no store yet. Create one to start selling.",
+    "noneRestore": "You have no open store. Restore a deleted one below, or create a new one.",
+    "deleted": {
+      "title": "Deleted stores",
+      "description": "Restore a store to bring back its website, products and orders.",
+      "until": "Restore before {date}"
+    }
   },
   "storeSiteStatus": {
     "offline": "Your store is offline: visitors see the \"store unavailable\" page and can't order. Turn on the website status switch on the Website page.",
@@ -5057,7 +5068,8 @@
       "store": "Store",
       "selling": "Selling",
       "online": "Online presence",
-      "other": "Other"
+      "other": "Other",
+      "developers": "Developers"
     },
     "general": "General",
     "plan": "Plan & usage",
@@ -5077,7 +5089,6 @@
     "storeApp": "Store app",
     "phoneAlerts": "Phone alerts",
     "trash": "Trash",
-    "deleteAccount": "Delete account",
     "descriptions": {
       "general": "Your store's name, contact details, languages and currency.",
       "contact": "How we reach you, and the business details your customers see.",
@@ -5094,9 +5105,13 @@
       "tracking": "See where your visitors come from and which ads bring you orders.",
       "storeApp": "Let customers install your store on their phones.",
       "phoneAlerts": "Get a notification on this phone or computer for every new order and every update, even when the dashboard is closed.",
-      "trash": "Deleted products wait here for 30 days. Restore one to bring it back as it was, or delete it for good."
+      "trash": "Deleted products wait here for 30 days. Restore one to bring it back as it was, or delete it for good.",
+      "connectAi": "Run your store by chatting with Claude, ChatGPT, Cursor and other AI tools.",
+      "apiKeys": "Let your own code read and change your store."
     },
-    "all": "All settings"
+    "all": "All settings",
+    "connectAi": "Connect AI",
+    "apiKeys": "API keys & webhooks"
   },
   "storeSettings": {
     "save": "Save changes",
@@ -5105,13 +5120,13 @@
     "readOnly": "This store is archived or suspended, so its settings are read-only. Restore it from My stores to edit.",
     "readOnlyBadge": "Read-only",
     "identity": {
-      "title": "Store identity",
-      "description": "How your store appears to customers: name, logo, description and banner.",
-      "designLink": "Your logo, favicon, colors and fonts are managed in Online store › Brand & style"
+      "title": "Store profile",
+      "description": "Your logo, name and what you sell.",
+      "designLink": "Your tab icon, banner, colors and fonts are in Online store › Brand & style"
     },
     "contact": {
-      "title": "Contact",
-      "description": "Shown in your store footer so customers can reach you.",
+      "title": "Contact & address",
+      "description": "Shown on your store so customers can reach you.",
       "hint": "Leave a field empty to hide it from your store.",
       "social": "Social links",
       "socialHint": "Tap a platform's icon to turn it on, then add your page link.",
@@ -5134,8 +5149,8 @@
     "fields": {
       "name": "Store name",
       "namePlaceholder": "e.g. Faster Store",
-      "description": "Store description",
-      "descriptionPlaceholder": "What do you sell? What makes your store special?",
+      "description": "Slogan or description",
+      "descriptionPlaceholder": "Say what you sell in one or two lines",
       "categoryAr": "Store category (Arabic)",
       "categoryArPlaceholder": "مثال: ملابس رياضية",
       "categoryEn": "Store category (English)",
@@ -5227,6 +5242,49 @@
       "side": { "title": "Side column", "description": "Filters beside the products." },
       "top": { "title": "Top bar", "description": "Filters above the products." },
       "off": { "title": "Off", "description": "No filters." }
+    },
+    "address": {
+      "title": "Store address",
+      "line": "Address",
+      "linePlaceholder": "Building and street",
+      "apartment": "Apartment or floor",
+      "city": "City",
+      "state": "State or governorate",
+      "postalCode": "Postal code",
+      "country": "Country",
+      "countryPlaceholder": "Choose a country",
+      "hint": "New themes show it in the footer and on the contact page. In an older design, add it yourself in the website editor."
+    },
+    "preview": {
+      "title": "How customers see you",
+      "description": "Changes as you type.",
+      "tab": "Browser tab",
+      "link": "Shared link",
+      "noName": "Your store name"
+    },
+    "cache": {
+      "title": "Clear store cache",
+      "description": "Show your latest store and product changes to visitors sooner.",
+      "button": "Clear cache",
+      "confirmTitle": "Clear store cache?",
+      "confirmDescription": "This refreshes your store's saved pages and product feeds. It does not delete products, orders or settings.",
+      "slowTitle": "Your store may be slower for a moment",
+      "slow": "The first visits after this may take longer to open. Use it when a recent change isn't showing yet.",
+      "done": "Cache cleared. Visitors now see your latest changes.",
+      "wait": "{minutes, plural, one {You can clear the cache again in # minute.} other {You can clear the cache again in # minutes.}}",
+      "failed": "Couldn't clear the cache. Try again."
+    },
+    "danger": {
+      "title": "Danger zone",
+      "description": "Think twice before using these.",
+      "deleteTitle": "Delete this store",
+      "deleteDescription": "Your store closes at once. You can restore it for {days} days.",
+      "deleteButton": "Delete store",
+      "mainStore": "This is your main store. Delete your other stores first.",
+      "confirmTitle": "Delete {name}?",
+      "confirmDescription": "Customers can't open the store or order, and you can't open its orders or products. We keep them, and you can restore the store from My stores for {days} days.",
+      "typeName": "Type the store name to confirm: {name}",
+      "done": "Store deleted. You can restore it for {days} days."
     }
   },
   "planLive": {
@@ -7580,6 +7638,26 @@
             "4": "Use Tallaby from the Agent chat."
           },
           "note": "For developers. Cursor's menu names may change between versions."
+        },
+        "vscode": {
+          "name": "VS Code",
+          "steps": {
+            "1": "In VS Code, press Ctrl+Shift+P (Cmd+Shift+P on Mac) and choose “MCP: Add Server”.",
+            "2": "Choose HTTP, paste the connection URL above, then name it tallaby.",
+            "3": "The Tallaby page opens: sign in, choose your stores and permissions, then click Allow.",
+            "4": "Open Chat, choose Agent, and ask what you need."
+          },
+          "note": "For developers. Chat in VS Code needs GitHub Copilot."
+        },
+        "other": {
+          "name": "Other tools",
+          "steps": {
+            "1": "In your tool, open the MCP settings and add a remote (HTTP) server.",
+            "2": "Paste the connection URL above. If the tool uses a settings file, add this to it:",
+            "3": "The Tallaby page opens: sign in, choose your stores and permissions, then click Allow.",
+            "4": "Go back to the tool and ask what you need."
+          },
+          "note": "Works with tools that support remote MCP servers with sign-in (OAuth). Some use a slightly different file format, so check their help."
         }
       },
       "examplesTitle": "Try asking",
@@ -11030,7 +11108,7 @@
   },
   "agentConsent": {
     "title": "{client} wants to manage your store",
-    "subtitle": "Signed in as {name}. You can disconnect it at any time from Apps › AI assistants.",
+    "subtitle": "Signed in as {name}. You can disconnect it at any time from Store settings › Connect AI.",
     "redirectNote": "After you allow it, you'll go back to {host}.",
     "storesTitle": "Which stores?",
     "allStores": "All my stores (and new ones)",

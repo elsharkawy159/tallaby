@@ -13,7 +13,7 @@ import {
   ASSISTANTS,
   type AssistantKey,
   claudeCodeCommand,
-  cursorConfig,
+  mcpServersConfig,
 } from "./assistant-logos.lib";
 
 const EXAMPLES = ["1", "2", "3", "4"] as const;
@@ -27,14 +27,18 @@ function AssistantLogo({ assistant, className }: { assistant: AssistantKey; clas
       style={{ background: brand.bg }}
       aria-hidden
     >
-      <svg viewBox="0 0 24 24" className="size-[62%]" style={{ fill: brand.fg }}>
-        <path d={brand.path} />
-      </svg>
+      {"path" in brand ? (
+        <svg viewBox="0 0 24 24" className="size-[62%]" style={{ fill: brand.fg }}>
+          <path d={brand.path} />
+        </svg>
+      ) : (
+        <brand.icon className="size-[70%]" style={{ color: brand.fg }} />
+      )}
     </span>
   );
 }
 
-/** Store › Apps › AI assistants (ROADMAP.md F-29): one tab of steps per assistant. */
+/** Store settings › Connect AI (ROADMAP.md F-29): one tab of steps per assistant. */
 export function AiAssistantsApp({
   mcpUrl,
   live,
@@ -47,7 +51,6 @@ export function AiAssistantsApp({
 
   return (
     <>
-
       {!live && (
         <Note tone="amber" icon={Clock}>
           <b className="block font-bold">{t("soonTitle")}</b>
@@ -95,7 +98,9 @@ export function AiAssistantsApp({
                 <div className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">
                   <p className="text-pretty text-(length:--s-fs-md) leading-relaxed text-(--s-body)">{t(`tabs.${assistant}.steps.${n}`)}</p>
                   {n === "1" && assistant === "claude_code" && <CopyBox value={claudeCodeCommand(mcpUrl)} multiline />}
-                  {n === "1" && assistant === "cursor" && <CopyBox value={cursorConfig(mcpUrl)} multiline />}
+                  {((n === "1" && assistant === "cursor") || (n === "2" && assistant === "other")) && (
+                    <CopyBox value={mcpServersConfig(mcpUrl)} multiline />
+                  )}
                 </div>
               </li>
             ))}

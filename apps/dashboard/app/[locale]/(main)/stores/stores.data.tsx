@@ -10,6 +10,8 @@ import { builderEnabled } from "../ai-builder/builder-access.server";
 import { StoresView } from "./stores.client";
 import type { SharedStoreCardData, StoreCardData } from "./stores.dto";
 import { SharedStoresOnlyView } from "./shared-stores-only.client";
+import { DELETED_STORE_RESTORE_DAYS } from "@workspace/lib/stores";
+import { listDeletedStores } from "@workspace/lib/stores/server";
 import { customDomainPublicHostSql } from "@workspace/lib/storefront/server";
 
 export async function StoresData({ openCreate }: { openCreate: boolean }) {
@@ -31,6 +33,7 @@ export async function StoresData({ openCreate }: { openCreate: boolean }) {
     throw error;
   }
   const [seller, { stores, selected, maxStores, upgradeMaxStores }, locale] = await Promise.all([requireSeller(), getSellerStores(), getLocale()]);
+  const deletedStores = await listDeletedStores(seller.sellerId);
 
   // Active custom domains (one per store) so cards link to the address customers use.
   const domains = await db
@@ -55,6 +58,10 @@ export async function StoresData({ openCreate }: { openCreate: boolean }) {
     <StoresView
       stores={cards}
       shared={shared}
+      deleted={deletedStores.map(({ deletedAt, ...store }) => ({
+        ...store,
+        restoreUntil: new Date(new Date(deletedAt).getTime() + DELETED_STORE_RESTORE_DAYS * 86_400_000).toISOString(),
+      }))}
       selectedId={selected?.id ?? null}
       maxStores={maxStores}
       upgradeMaxStores={upgradeMaxStores}

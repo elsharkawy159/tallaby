@@ -1,8 +1,8 @@
 ---
 title: Several stores in one account
-description: Create a second store in your Tallaby account, switch between stores, see what they share, and archive one.
+description: Create a second store in your Tallaby account, switch between stores, see what they share, and archive or delete one.
 order: 50
-updated: 2026-12-28
+updated: 2026-12-29
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/stores.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/stores.server.ts
@@ -36,6 +36,8 @@ Choose the store from the same list. Check the store's name before you add a pro
 2. In the store's actions, choose **Archive** and confirm.
 
 The store goes offline and becomes read-only. You can restore it any time. Your main store can't be archived, and archived stores still count toward the limit.
+
+To close a store for good, [delete it](/settings/general#delete-your-store). A deleted store doesn't count toward the limit, and you can restore it for 30 days.
 
 ## What next
 

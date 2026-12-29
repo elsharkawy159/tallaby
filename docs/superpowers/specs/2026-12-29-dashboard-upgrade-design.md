@@ -1,7 +1,7 @@
 # Seller dashboard upgrade: design and phases
 
 Owner request, 2026-12-29. Roadmap ids F-190 to F-201.
-Status: **approved by the owner 2026-12-29, with all four recommendations in §6. Phase 0 is built and waits for the owner's review; not deployed.**
+Status: **approved by the owner 2026-12-29, with all four recommendations in §6. Phases 0, 1 and 2 are built, not deployed; Phase 2 waits for the owner's review.**
 
 ## 1. Goal
 
@@ -106,6 +106,8 @@ Every page: `PageContainer` (one width, 1360px) → `PageHeader` (title, subtitl
 **Done when:** a script checks the title and "How to use" sit at the same position on every main page, in Arabic and English.
 
 ### Phase 2 · General and Developers (F-192)
+
+Built 2026-12-29. No migration: `stores.deleted_at` was already there. A deleted store's monthly apps end with the paid month. Open for the owner: the address in Tallaby Classic, and whether a deleted store's bought domain keeps renewing.
 *Small migration for deleted stores.*
 
 - **Store profile:** logo upload, name, slogan, industry, with "How customers see you" beside it (browser tab, shared link), updating as the seller types.

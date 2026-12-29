@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { useTransition } from "@/hooks/use-transition";
-import { ChevronsUpDown, LogOut, UserIcon } from "lucide-react";
+import { ChevronsUpDown, LogOut, UserIcon, UserX } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Avatar, AvatarFallback, AvatarImage } from "@workspace/ui/components/avatar";
 import { AnchoredSheet } from "@/components/seller-ui";
 import { InstallAppButton } from "@/components/layout/install-app-button.client";
 import { LanguageToggle } from "@/components/layout/language-toggle.client";
 import { ThemeToggle } from "@/components/layout/theme-toggle.client";
+import { Link } from "@/i18n/navigation";
 import { logoutWithDevice } from "@/lib/auth/logout-with-device.client";
 import { cn, getPublicUrl } from "@/lib/utils";
 import { useSiteData } from "@/providers/site-data";
@@ -21,9 +22,10 @@ const ROW =
  * Language, dark mode, install app and Log out (owner, 2026-12-13, F-145). They
  * live in the store menu at the top of the sidebar (owner, 2026-12-14), or in
  * the account menu there for a seller with no store yet, so each one is in one
- * place. Delete account is the last item of the Store settings menu.
+ * place. Delete account sits with Log out (owner, 2026-12-29); Google Play needs it
+ * reachable in the app (F-140).
  */
-export function AccountMenuItems() {
+export function AccountMenuItems({ canDeleteAccount }: { /** Sellers only: a person who just helps in a shared store has no seller account. */ canDeleteAccount: boolean }) {
   const t = useTranslations("nav");
   const [isLoggingOut, startLogout] = useTransition();
   return (
@@ -51,6 +53,12 @@ export function AccountMenuItems() {
           <LogOut aria-hidden className="rtl:-scale-x-100" />
           {t("logout")}
         </button>
+        {canDeleteAccount && (
+          <Link href="/settings/account/delete" className={cn(ROW, "hover:bg-[#dc2626]/10 hover:text-[#dc2626]")}>
+            <UserX aria-hidden />
+            {t("deleteAccount")}
+          </Link>
+        )}
       </div>
     </>
   );
@@ -103,7 +111,7 @@ export function ProfileMenu({ isCollapsed }: { isCollapsed: boolean }) {
       }
     >
       <p className="truncate px-5 pb-0 pt-3.5 text-(length:--s-fs-md) font-bold text-(--s-ink)">{name}</p>
-      <AccountMenuItems />
+      <AccountMenuItems canDeleteAccount />
     </AnchoredSheet>
   );
 }

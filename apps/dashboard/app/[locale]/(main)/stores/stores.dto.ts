@@ -9,6 +9,9 @@ export type StoreErrorKey =
   | "industryRequired"
   | "nicheRequired"
   | "primaryStore"
+  | "primaryStoreDelete"
+  | "nameMismatch"
+  | "readOnly"
   | "notFound"
   | "forbidden"
   | "rateLimited"
@@ -28,6 +31,9 @@ export type StoreCardData = {
   logoUrl: string | null;
   createdAt: string;
 };
+
+/** A store the seller deleted and can still restore. */
+export type DeletedStoreData = { id: string; name: string; subdomain: string; logoUrl: string | null; restoreUntil: string };
 
 /** A store shared with the user on /stores (F-09c): no owner ids. */
 export type SharedStoreCardData = {

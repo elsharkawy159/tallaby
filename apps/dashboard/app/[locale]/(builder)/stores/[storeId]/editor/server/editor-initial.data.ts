@@ -1,3 +1,5 @@
+import { readStoreAddress } from "@workspace/lib/stores/address";
+import { formatStoreAddress } from "@workspace/lib/stores/address-text";
 import { parseStoreCurrency } from "@workspace/lib";
 import { storeProfilePaymentMethods } from "@workspace/lib/payments/store-methods";
 import { getStorefrontGateway } from "@workspace/lib/payments/store-gateways/server";
@@ -99,7 +101,7 @@ export async function loadEditorInitial(store: StoreRow): Promise<EditorInitialL
       bannerUrl: store.bannerUrl,
       url: liveUrl,
       // WhatsApp is its own store setting; sections fall back to the phone number themselves.
-      contact: { phone: contact.phone ?? null, email: contact.email ?? null, whatsapp: contact.whatsapp ?? null },
+      contact: { phone: contact.phone ?? null, email: contact.email ?? null, whatsapp: contact.whatsapp ?? null, address: formatStoreAddress(readStoreAddress(store.contact), store.defaultLocale) },
       social: publicStoreSocialLinks(store.contact),
       paymentMethods: storeProfilePaymentMethods(store.settings, await getStorefrontGateway(store.id, store.sellerId).catch(() => null)),
       currency: parseStoreCurrency(store.settings).currency,

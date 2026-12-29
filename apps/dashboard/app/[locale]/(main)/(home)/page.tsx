@@ -75,6 +75,8 @@ async function VendorDashboardContent({ searchParams }: { searchParams: Promise<
     // The top-up notice waits for a published store with a product (owner, 2026-11-13).
     lockPromise.then(currentGraceNoticeStoreReady),
   ]);
+  // The seller deleted their only store: My stores is where they restore it or start a new one (F-192).
+  if (stores.length === 0) redirect({ href: "/stores", locale: await getLocale() });
   const range = parseHomeRange(rawRange);
   // A store channel must be one of the seller's own stores (never trust the URL); with none, the sidebar's active store.
   const channel = resolveHomeChannel(

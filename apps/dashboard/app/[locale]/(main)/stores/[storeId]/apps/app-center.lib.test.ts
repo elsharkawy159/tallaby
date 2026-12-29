@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { APPS } from "@workspace/apps";
 import { appCanRemove, appEntry, appPrimaryAction, appState, isAppCenterListed, type AppCenterStoreState } from "./app-center.lib";
+import { isMovedApp, movedAppHref } from "./moved-apps.lib";
 
 const EMPTY: AppCenterStoreState = { integrations: [], installs: [], requests: [], googleSheetsEnabled: true, billingLive: true };
 
@@ -114,5 +115,15 @@ describe("App Center list", () => {
     expect(listed.length).toBeGreaterThan(0);
     expect(APPS.some((app) => app.category === "shipping")).toBe(true);
     expect(APPS.some((app) => app.category === "payments")).toBe(true);
+  });
+});
+
+describe("settings that were apps (F-192)", () => {
+  it("leaves Connect AI and API keys out of the App Center and knows their settings page", () => {
+    for (const [id, page] of [["ai_assistants", "connect-ai"], ["developer_api", "api-keys"]] as const) {
+      expect(isAppCenterListed(entry(id).manifest), id).toBe(false);
+      expect(movedAppHref("s1", id)).toBe(`/stores/s1/settings/${page}`);
+    }
+    expect(isMovedApp("size_chart")).toBe(false);
   });
 });

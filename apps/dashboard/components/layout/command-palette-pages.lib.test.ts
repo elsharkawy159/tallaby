@@ -43,7 +43,7 @@ describe("buildPalettePages", () => {
   });
 
   it("lists Sales apps and Delete account once each, found by their words", () => {
-    expect(pages.filter((p) => p.href === "/settings/account/delete").map((p) => p.label)).toEqual([{ ns: "storeSettingsMenu", key: "deleteAccount" }]);
+    expect(pages.filter((p) => p.href === "/settings/account/delete").map((p) => p.label)).toEqual([{ ns: "nav", key: "deleteAccount" }]);
     expect(pages.filter((p) => p.href === `${S}/apps#sales`).map((p) => p.label)).toEqual([{ ns: "nav", key: "salesApps" }]);
     for (const word of ["sales", "بيع", "مبيعات"]) expect(findsBy(pages, word).map((p) => p.label.key), word).toContain("salesApps");
     expect(findsBy(pages, "حذف الحساب").map((p) => p.label.key)).toContain("deleteAccount");
@@ -112,17 +112,14 @@ describe("STORE_SETTINGS_MENU", () => {
       ["store", ["general", "plan", "contact", "policies", "languages", "staff"]],
       ["selling", ["payments", "checkout", "delivery", "protection", "souq"]],
       ["online", ["domain", "seo", "social", "tracking", "storeApp"]],
-      ["other", ["phoneAlerts", "trash", "deleteAccount"]],
+      ["developers", ["connectAi", "apiKeys"]],
+      ["other", ["phoneAlerts", "trash"]],
     ]);
   });
 
   it("drops Phone alerts while push is off", () => {
     const other = storeSettingsMenu(STORE, { phoneAlerts: false }).find((g) => g.key === "other")!;
-    expect(other.items.map((i) => i.href)).toEqual([`${S}/settings/trash`, "/settings/account/delete"]);
+    expect(other.items.map((i) => i.href)).toEqual([`${S}/settings/trash`]);
   });
 
-  it("ends with Delete account, which keeps its account URL (Google Play links to it, F-140)", () => {
-    const last = storeSettingsMenu(STORE, { phoneAlerts: true }).at(-1)!.items.at(-1)!;
-    expect(last).toMatchObject({ key: "deleteAccount", href: "/settings/account/delete", danger: true });
-  });
 });

@@ -392,7 +392,7 @@ second logo and menu.
 | Footer columns (F-134) | seller's settings: **no**; the look: yes | Same: pages, contact, social, payments columns from `menu`/`shop` |
 | Social links | yes | `shop.social` (platform, url, name, icon) |
 | Payment methods | yes | `shop.payment_methods` (image, icon, name) |
-| Contact | yes | `shop.phone`, `phone_url`, `email`, `email_url`, `whatsapp_url` |
+| Contact | yes | `shop.phone`, `phone_url`, `email`, `email_url`, `whatsapp_url`, `address` |
 | Search | yes | `{% store_element 'search' %}` (icon button when no placeholder) |
 | Account | yes | `{% store_element 'account_button' %}` |
 | Language switch | yes | `{% store_element 'language_switch' %}` (nothing in a one-language store) |

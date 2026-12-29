@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formLanguages, toGeneralPatch, type StoreGeneralFormValues } from "./store-settings.dto";
+import { formLanguages, toAddressFormValues, toGeneralPatch, type StoreGeneralFormValues } from "./store-settings.dto";
 
 const values: StoreGeneralFormValues = {
   name: " Faster ",
@@ -12,30 +12,38 @@ const values: StoreGeneralFormValues = {
   phone: "",
   whatsapp: "",
   email: "",
+  address: toAddressFormValues(null),
   defaultLocale: "ar",
   supportedLocales: ["ar", "en"],
   currency: "EGP",
   currencyLabel: "EGP",
 };
 
-describe("toGeneralPatch", () => {
-  it("sends the logo and banner only when Settings owns them (Website › Design does for builder sellers)", () => {
-    const builder = toGeneralPatch(values, { brand: false });
-    expect(builder).not.toHaveProperty("logoUrl");
-    expect(builder).not.toHaveProperty("bannerUrl");
+const NONE = { logo: false, banner: false };
 
-    const classic = toGeneralPatch(values, { brand: true });
-    expect(classic.logoUrl).toBe("stores/logo.png");
-    expect(classic).toHaveProperty("bannerUrl", "stores/banner.png");
+describe("toGeneralPatch", () => {
+  it("sends the logo only when it changed here, and the banner only when Settings owns it", () => {
+    const untouched = toGeneralPatch(values, { logo: false, banner: false });
+    expect(untouched).not.toHaveProperty("logoUrl");
+    expect(untouched).not.toHaveProperty("bannerUrl");
+
+    expect(toGeneralPatch(values, { logo: true, banner: false }).logoUrl).toBe("stores/logo.png");
+    expect(toGeneralPatch(values, { logo: false, banner: true })).toHaveProperty("bannerUrl", "stores/banner.png");
+  });
+
+  it("sends the filled parts of the address, and null when all are empty", () => {
+    expect(toGeneralPatch(values, NONE).contact.address).toBeNull();
+    const address = { ...values.address, line: " 12 Tahrir St ", city: " ", country: "EG" };
+    expect(toGeneralPatch({ ...values, address }, NONE).contact.address).toEqual({ line: "12 Tahrir St", country: "EG" });
   });
 
   it("sends the niche, and null when none is picked", () => {
-    expect(toGeneralPatch({ ...values, niche: "tshirts" }, { brand: false }).niche).toBe("tshirts");
-    expect(toGeneralPatch(values, { brand: false }).niche).toBeNull();
+    expect(toGeneralPatch({ ...values, niche: "tshirts" }, NONE).niche).toBe("tshirts");
+    expect(toGeneralPatch(values, NONE).niche).toBeNull();
   });
 
   it("clears a removed logo", () => {
-    expect(toGeneralPatch({ ...values, logoUrl: "" }, { brand: true }).logoUrl).toBeNull();
+    expect(toGeneralPatch({ ...values, logoUrl: "" }, { logo: true, banner: false }).logoUrl).toBeNull();
   });
 });
 
@@ -47,6 +55,6 @@ describe("store languages (F-144a)", () => {
   });
 
   it("sends extra languages back untouched", () => {
-    expect(toGeneralPatch({ ...values, supportedLocales: ["ar", "en", "fr"] }, { brand: false }).supportedLocales).toEqual(["ar", "en", "fr"]);
+    expect(toGeneralPatch({ ...values, supportedLocales: ["ar", "en", "fr"] }, NONE).supportedLocales).toEqual(["ar", "en", "fr"]);
   });
 });

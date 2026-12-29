@@ -32,6 +32,7 @@ import {
   Users,
   BadgePercent,
   Banknote,
+  UserX,
 } from "lucide-react";
 import {
   STORE_SETTINGS_MENU,
@@ -150,7 +151,9 @@ const KEYWORDS: Record<string, readonly string[]> = {
   "settings.storeApp": ["app", "android", "تطبيق"],
   "settings.phoneAlerts": ["notifications", "push", "alerts", "إشعارات", "تنبيهات"],
   "settings.trash": ["trash", "deleted", "restore", "محذوفات", "استرجاع"],
-  "settings.deleteAccount": ["delete account", "close account", "remove account", "حذف الحساب", "إغلاق الحساب"],
+  "settings.connectAi": ["ai", "mcp", "claude", "chatgpt", "cursor", "ذكاء اصطناعي", "كلود", "مساعد"],
+  "settings.apiKeys": ["api", "webhook", "developer", "مطور", "مفتاح"],
+  "nav.deleteAccount": ["delete account", "close account", "remove account", "حذف الحساب", "إغلاق الحساب"],
 };
 
 const keywordsOf = (label: PaletteLabel) =>
@@ -164,6 +167,8 @@ const EXTRA_PAGES: { href: string; key: NavKey; section?: NavKey; icon: LucideIc
   { href: "/wallet/transactions", key: "transactions", section: "wallet", icon: ReceiptText },
   { href: "/stores/[storeId]/website/blog/categories", key: "blogCategories", section: "websiteContent", icon: FolderTree, feature: "storeBuilder" },
   { href: "/stores", key: "myStores", icon: Store },
+  // In the account menu; Google Play needs it easy to find in the app (F-140).
+  { href: "/settings/account/delete", key: "deleteAccount", icon: UserX },
 ];
 
 /**
@@ -213,11 +218,6 @@ export function buildPalettePages(
         });
       }
     }
-  } else {
-    // Delete account is an account page (Google Play needs it reachable in the app, F-140): a seller with
-    // no store has no Store settings menu, so the palette keeps it for them.
-    const deleteAccount = STORE_SETTINGS_MENU.flatMap((group) => group.items).find((item) => item.key === "deleteAccount");
-    if (deleteAccount?.href) add({ href: deleteAccount.href, label: settingsLabel(deleteAccount.key), icon: deleteAccount.icon });
   }
 
   for (const extra of EXTRA_PAGES) {

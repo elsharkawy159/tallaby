@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { APPS, getAppBySlug } from "@workspace/apps";
 import { LEGACY_APP_ROUTES, slugOfAppPath } from "./legacy-routes.lib";
+import { isMovedApp, movedAppHref } from "./moved-apps.lib";
 
 describe("old app URLs (F-93)", () => {
-  it("send every old app page to a real App Center app", () => {
+  it("send every old app page to a real App Center app, or to the settings page it became (F-192)", () => {
+    const moved = APPS.flatMap((app) => (isMovedApp(app.id) ? [movedAppHref("[storeId]", app.id)] : []));
     for (const route of LEGACY_APP_ROUTES) {
+      if (moved.includes(route.to)) continue;
       const slug = slugOfAppPath(route.to);
       if (route.to === "/stores/[storeId]/apps") continue;
       expect(slug, route.to).not.toBeNull();

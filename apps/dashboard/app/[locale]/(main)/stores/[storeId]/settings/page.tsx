@@ -2,17 +2,24 @@ import { Suspense } from "react";
 import { SettingsTabSkeleton } from "./settings.skeleton";
 import { notFound } from "next/navigation";
 import { parseStoreCurrency } from "@workspace/lib";
-import { STORE_CATALOG_MAX_PRODUCTS, readStoreSocialLinks } from "@workspace/lib/stores";
+import { STORE_CATALOG_MAX_PRODUCTS, parseStoreSeo, readStoreSocialLinks } from "@workspace/lib/stores";
 import { getStoreCatalog } from "@workspace/lib/stores/server";
 import { industryOfCategory, nicheForIndustry, parseStoreNiche } from "@workspace/lib/stores/niche";
 import { getLocale } from "next-intl/server";
+import { storeHostname } from "@workspace/lib/storefront";
+import { readStoreAddress } from "@workspace/lib/stores/address";
+import { countryOptions } from "@workspace/lib/stores/address-text";
+import { findCustomDomainForSubdomain } from "@/lib/stores/store-link.server";
 import { STORE_INDUSTRIES } from "@/lib/stores/industries.lib";
 import { nicheChoices } from "@/lib/stores/niche-choices.lib";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { loadStoreSettingsPage } from "@/lib/stores/store-page.server";
+import { getSellerStores } from "@/lib/stores/current-store.server";
+import { ClearStoreCacheCard } from "./store-cache.client";
+import { DeleteStoreCard } from "./delete-store.client";
 import { StoreGeneralForm } from "./store-general.client";
 import { loadCatalogProducts } from "./catalog.data";
-import { formLanguages, type StoreGeneralFormValues } from "./store-settings.dto";
+import { formLanguages, toAddressFormValues, type StoreGeneralFormValues } from "./store-settings.dto";
 import { getStorefrontUiStatus } from "@workspace/lib/i18n/storefront-ui/server";
 import { toSocialRows } from "../website/social/social.dto";
 import { parseShopFiltersSetting } from "@workspace/lib/stores/shop-filters";
@@ -36,14 +43,17 @@ export default function StoreGeneralSettingsPage({ params }: { params: Promise<{
 
 async function StoreGeneralSettingsPageContent({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
-  const { store } = await loadStoreSettingsPage(storeId, "store.settings");
-  const [catalog, catalogProducts, locale] = await Promise.all([
+  const { store, actor } = await loadStoreSettingsPage(storeId, "store.settings");
+  const owner = actor.kind === "owner";
+  const [catalog, catalogProducts, locale, customDomain, ownStores] = await Promise.all([
     getStoreCatalog(store.sellerId, store.id),
     loadCatalogProducts(store.sellerId, store.id),
     getLocale(),
+    findCustomDomainForSubdomain(store.subdomain).catch(() => null),
+    owner ? getSellerStores() : null,
   ]);
   if (!catalog) notFound();
-  const contact = (store.contact ?? {}) as Record<string, string | undefined>;
+  const contact = (store.contact ?? {}) as { phone?: string; whatsapp?: string; email?: string };
   const languages = formLanguages(store.supportedLocales);
   // Extra languages only (no query for an Arabic/English store): are their shared storefront words ready (F-144a)?
   const languageStatus = await getStorefrontUiStatus(languages);
@@ -62,6 +72,7 @@ async function StoreGeneralSettingsPageContent({ params }: { params: Promise<{ s
     phone: contact.phone ?? "",
     whatsapp: contact.whatsapp ?? "",
     email: contact.email ?? "",
+    address: toAddressFormValues(readStoreAddress(store.contact)),
     defaultLocale: store.defaultLocale === "en" ? "en" : "ar",
     supportedLocales: languages,
     currency: currency.currency,
@@ -69,28 +80,40 @@ async function StoreGeneralSettingsPageContent({ params }: { params: Promise<{ s
   };
 
   return (
-    <StoreGeneralForm
-      languageStatus={languageStatus}
-      social={toSocialRows(readStoreSocialLinks(store.contact))}
-      shopFilters={parseShopFiltersSetting(store.settings)}
-      showSku={parseShowSku(store.settings)}
-      storeId={store.id}
-      initial={initial}
-      nicheOptions={nicheChoices(
-        STORE_INDUSTRIES.map((industry) => industry.id),
-        locale,
+    <>
+      <StoreGeneralForm
+        languageStatus={languageStatus}
+        social={toSocialRows(readStoreSocialLinks(store.contact))}
+        shopFilters={parseShopFiltersSetting(store.settings)}
+        showSku={parseShowSku(store.settings)}
+        storeId={store.id}
+        initial={initial}
+        nicheOptions={nicheChoices(
+          STORE_INDUSTRIES.map((industry) => industry.id),
+          locale,
+        )}
+        readOnly={readOnly}
+        preview={{
+          host: storeHostname(store.subdomain, customDomain),
+          faviconUrl: store.faviconUrl,
+          shareImageUrl: parseStoreSeo(store.seo).shareImageUrl ?? null,
+        }}
+        countries={countryOptions(locale)}
+        // Builder sellers edit the banner in Website › Design.
+        bannerInSettings={!storeBuilderEnabled(store.sellerId)}
+        // Which of the seller's products this store shows (D24); moved here from /catalog.
+        catalog={{
+          initialMode: catalog.mode,
+          initialSelected: catalog.productIds,
+          products: catalogProducts,
+          maxProducts: STORE_CATALOG_MAX_PRODUCTS,
+        }}
+      />
+      {!readOnly && <ClearStoreCacheCard storeId={store.id} />}
+      {!readOnly && ownStores && (
+        // The main store goes last: the account's name and address follow it.
+        <DeleteStoreCard storeId={store.id} storeName={store.name} blocked={store.isPrimary && ownStores.stores.length > 1} />
       )}
-      readOnly={readOnly}
-      // Builder sellers edit the logo, banner and favicon in Website › Design;
-      // the others keep them here.
-      brandInSettings={!storeBuilderEnabled(store.sellerId)}
-      // Which of the seller's products this store shows (D24); moved here from /catalog.
-      catalog={{
-        initialMode: catalog.mode,
-        initialSelected: catalog.productIds,
-        products: catalogProducts,
-        maxProducts: STORE_CATALOG_MAX_PRODUCTS,
-      }}
-    />
+    </>
   );
 }

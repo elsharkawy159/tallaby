@@ -10,6 +10,7 @@ import {
   storeAppProvider,
   type StoreApp,
 } from "@workspace/lib/integrations";
+import { isMovedApp } from "./moved-apps.lib";
 
 /**
  * One store's state for every App Center app (ROADMAP.md F-93). Pure: the
@@ -176,8 +177,8 @@ export function appCanRemove(manifest: AppManifest, state: AppState): boolean {
 const UNLISTED_CATEGORIES: ReadonlySet<AppCategory> = new Set<AppCategory>(["shipping", "payments"]);
 
 /** Whether the App Center list (and the "Other apps" carousel) shows this app. */
-export function isAppCenterListed(manifest: Pick<AppManifest, "category" | "hidden">): boolean {
-  return !manifest.hidden && !UNLISTED_CATEGORIES.has(manifest.category);
+export function isAppCenterListed(manifest: Pick<AppManifest, "id" | "category" | "hidden">): boolean {
+  return !manifest.hidden && !isMovedApp(manifest.id) && !UNLISTED_CATEGORIES.has(manifest.category);
 }
 
 /** Both views of one app; null for an unknown id. */

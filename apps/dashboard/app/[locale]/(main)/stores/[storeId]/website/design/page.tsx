@@ -1,3 +1,5 @@
+import { readStoreAddress } from "@workspace/lib/stores/address";
+import { formatStoreAddress } from "@workspace/lib/stores/address-text";
 import { Suspense } from "react";
 import { PageHeaderSkeleton } from "@/app/[locale]/(main)/_components/page.skeletons";
 import { Skeleton } from "@workspace/ui/components/skeleton";
@@ -94,7 +96,7 @@ async function WebsiteDesignPageContent({ params }: { params: Promise<{ storeId:
           logoUrl: store.logoUrl,
           bannerUrl: store.bannerUrl,
           url: storeUrl(store.subdomain),
-          contact: { phone: contact.phone ?? null, email: contact.email ?? null },
+          contact: { phone: contact.phone ?? null, email: contact.email ?? null, address: formatStoreAddress(readStoreAddress(store.contact), store.defaultLocale) },
           social: publicStoreSocialLinks(store.contact),
           paymentMethods: storeProfilePaymentMethods(store.settings, await getStorefrontGateway(store.id, store.sellerId).catch(() => null)),
           currency: parseStoreCurrency(store.settings).currency,

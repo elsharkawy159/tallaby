@@ -218,9 +218,13 @@ a.cn__ch-link:focus-visible, .cn__option-link:focus-visible, .cn__wa-tile:focus-
 
 const TEXT = (id: string, ar: string, en: string) => ({ id, type: "text", label: bi(ar, en), default: bi("", "") });
 
-export function contact(): KitSection {
+/** The section's own address, else the store's (Store settings › General). */
+const withStoreAddress = (markup: string) => `{%- assign address = section.settings.address | default: shop.address -%}\n${markup.replaceAll("s.address", "address")}`;
+
+/** `storeAddress: false` keeps Classic's captured v11 source byte for byte (CLAUDE.md rule 12). */
+export function contact({ storeAddress = true }: { storeAddress?: boolean } = {}): KitSection {
   return {
-    markup: MARKUP,
+    markup: storeAddress ? withStoreAddress(MARKUP) : MARKUP,
     css: CSS,
     schema: {
       name: bi("تواصل معنا", "Contact"),

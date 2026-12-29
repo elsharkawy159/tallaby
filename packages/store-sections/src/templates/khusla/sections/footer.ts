@@ -22,7 +22,7 @@ const element = (type: string) => `{% store_element '${type}', class: 'ft__el' %
 
 const MARKUP = `{%- assign s = section.settings -%}
 {%- assign about = s.about | default: shop.description -%}
-{%- assign has_contact = false -%}{%- if shop.phone or shop.email or shop.whatsapp_url -%}{%- assign has_contact = true -%}{%- endif -%}
+{%- assign has_contact = false -%}{%- if shop.phone or shop.email or shop.whatsapp_url or shop.address -%}{%- assign has_contact = true -%}{%- endif -%}
 <footer class="ft ft--tile" dir="{{ shop.dir }}">
 <div class="ft__tiles" aria-hidden="true"></div>
 <div class="ft__in">
@@ -37,6 +37,7 @@ ${socialMarkup("ft")}
 {%- if shop.phone -%}<a class="ft__link" href="{{ shop.phone_url }}" dir="ltr">{{ shop.phone }}</a>{%- endif -%}
 {%- if shop.whatsapp_url -%}<a class="ft__link" href="{{ shop.whatsapp_url }}">WhatsApp</a>{%- endif -%}
 {%- if shop.email -%}<a class="ft__link" href="{{ shop.email_url }}">{{ shop.email }}</a>{%- endif -%}
+{%- if shop.address -%}<span class="ft__link">{{ shop.address }}</span>{%- endif -%}
 </nav>{%- endif -%}
 </div>
 <div class="ft__base">

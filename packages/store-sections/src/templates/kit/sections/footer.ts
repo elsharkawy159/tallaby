@@ -17,6 +17,7 @@ const CONTACT = `{%- if s.show_contact and has_contact -%}<nav class="ft__col" a
 {%- if shop.phone -%}<a class="ft__link" href="{{ shop.phone_url }}" dir="ltr">{{ shop.phone }}</a>{%- endif -%}
 {%- if shop.whatsapp_url -%}<a class="ft__link" href="{{ shop.whatsapp_url }}">WhatsApp</a>{%- endif -%}
 {%- if shop.email -%}<a class="ft__link" href="{{ shop.email_url }}">{{ shop.email }}</a>{%- endif -%}
+{%- if shop.address -%}<span class="ft__link">{{ shop.address }}</span>{%- endif -%}
 </nav>{%- endif -%}`;
 
 const PAGES = `{%- if s.show_pages -%}<nav class="ft__col" aria-label="${tr("الصفحات", "Pages")}"><p class="ft__h">${tr("الصفحات", "Pages")}</p>${linkLoop("ft__link")}</nav>{%- endif -%}`;
@@ -57,7 +58,7 @@ ${CONTACT}
   };
   return `{%- assign s = section.settings -%}
 {%- assign about = s.about | default: shop.description -%}
-{%- assign has_contact = false -%}{%- if shop.phone or shop.email or shop.whatsapp_url -%}{%- assign has_contact = true -%}{%- endif -%}
+{%- assign has_contact = false -%}{%- if shop.phone or shop.email or shop.whatsapp_url or shop.address -%}{%- assign has_contact = true -%}{%- endif -%}
 <footer class="ft ft--${variant}" dir="{{ shop.dir }}">
 <div class="ft__in">
 ${body[variant]}

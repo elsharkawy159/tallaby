@@ -9,9 +9,12 @@ import {
   archiveStore,
   checkStoreSubdomain,
   createStore,
+  deleteStore,
   getStore,
+  restoreDeletedStore,
   restoreStore,
 } from "@workspace/lib/stores/server";
+import { wholeStoreInvalidation } from "@workspace/lib/stores/cache/server";
 import { requireSeller, isAccessError } from "@/lib/auth/require-seller.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { SELECTED_STORE_COOKIE } from "@/lib/stores/current-store.server";
@@ -128,6 +131,34 @@ export async function restoreStoreAction(storeId: string): Promise<StoreActionRe
     const result = await restoreStore(seller.sellerId, String(storeId));
     if (!result.success) return { success: false, error: "notFound" };
     await refresh(store?.subdomain);
+    return { success: true, data: null };
+  });
+}
+
+/** Store settings › General › Delete store (F-192): the owner's own store only, with its name typed. */
+export async function deleteStoreAction(storeId: string, typedName: string): Promise<StoreActionResult<null>> {
+  return guard(async () => {
+    const seller = await requireSeller({ forWrite: true, verifiedSession: true });
+    const result = await deleteStore(seller.sellerId, String(storeId), String(typedName ?? "").slice(0, 200));
+    if (!result.success) {
+      const map = { primary_store: "primaryStoreDelete", name_mismatch: "nameMismatch", store_read_only: "readOnly", not_found: "notFound" } as const;
+      return { success: false, error: map[result.error] };
+    }
+    const { id, subdomain } = result.data;
+    await applyInvalidation(await wholeStoreInvalidation({ id, sellerId: seller.sellerId, subdomain }), { from: "dashboard", mode: "action" });
+    await refresh();
+    return { success: true, data: null };
+  });
+}
+
+export async function restoreDeletedStoreAction(storeId: string): Promise<StoreActionResult<null>> {
+  return guard(async () => {
+    const seller = await requireSeller({ forWrite: true });
+    const result = await restoreDeletedStore(seller.sellerId, String(storeId));
+    if (!result.success) return { success: false, error: result.error === "limit_reached" ? "limitReached" : "notFound" };
+    const { id, subdomain } = result.data;
+    await applyInvalidation(await wholeStoreInvalidation({ id, sellerId: seller.sellerId, subdomain }), { from: "dashboard", mode: "action" });
+    await refresh();
     return { success: true, data: null };
   });
 }

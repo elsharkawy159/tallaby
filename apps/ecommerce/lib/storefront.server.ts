@@ -8,6 +8,7 @@
  * actions pick the right cart without callers passing anything.
  */
 
+import { readStoreAddress } from "@workspace/lib/stores/address";
 import { headers } from "next/headers";
 import { parseStoreCurrency, type CurrencyLabel, type StoreCurrency } from "@workspace/lib";
 import { unstable_cache } from "next/cache";
@@ -304,6 +305,8 @@ export function getStorefrontBySubdomain(subdomain: string) {
         supportPhone: contact.phone ?? null,
         /** Store settings WhatsApp number; sections fall back to the phone. */
         supportWhatsapp: contact.whatsapp ?? null,
+        /** Store settings › General › Contact and address; written in the page's language with `formatStoreAddress`. */
+        address: readStoreAddress(row.contact),
         storeCategory: row.storeCategory,
         storeCategoryAr: row.storeCategoryAr,
         /** Website › Domain & SEO (P4-14), re-validated field by field. */
@@ -361,8 +364,8 @@ export function getStorefrontBySubdomain(subdomain: string) {
         defaultLocale: storeBaseLocale(row.defaultLocale),
       };
     },
-    // v26: + trustBadges and countdownBar (F-124j, k). v25: + showSku (F-173). v24: + shopFilters and templateKey (F-154e). v23: + autoOpenCart. v22: + heroBanners (Design page banners). v21: + whatsappButton (WhatsApp button app). v20: + topLoader (Top loader app). v19: + loadingScreen (F-96). v18: + sellerCreatedAt (billing offline fast path). v17: + defaultLocale (unprefixed address language). v16: paymentMethods include the card gateway's logos. v15: + currency. v14: + minOrder (F-13b). v13: + salesPopup (F-22). v12: + app (store app download button). v11: + paymentMethods (footer payment rows). v10: + supportedLocales (header language switcher). v9: + siteStatus (offline stores). v6: + seo (P4-14) and social links (P4-15). v4: resolves through stores (P5-00).
-    [`storefront-v26-${subdomain}`],
+    // v27: + address (F-192). v26: + trustBadges and countdownBar (F-124j, k). v25: + showSku (F-173). v24: + shopFilters and templateKey (F-154e). v23: + autoOpenCart. v22: + heroBanners (Design page banners). v21: + whatsappButton (WhatsApp button app). v20: + topLoader (Top loader app). v19: + loadingScreen (F-96). v18: + sellerCreatedAt (billing offline fast path). v17: + defaultLocale (unprefixed address language). v16: paymentMethods include the card gateway's logos. v15: + currency. v14: + minOrder (F-13b). v13: + salesPopup (F-22). v12: + app (store app download button). v11: + paymentMethods (footer payment rows). v10: + supportedLocales (header language switcher). v9: + siteStatus (offline stores). v6: + seo (P4-14) and social links (P4-15). v4: resolves through stores (P5-00).
+    [`storefront-v27-${subdomain}`],
     { tags: ["sellers", sellerTags.subdomain(subdomain)], revalidate: 3600 },
   )();
 }
@@ -426,13 +429,15 @@ export async function getCartStoreSellerId(): Promise<string | null> {
  */
 export async function isCartStoreOffline(cartId: string): Promise<boolean> {
   const [row] = await db
-    .select({ siteStatus: stores.siteStatus, sellerId: sellers.id, sellerCreatedAt: sellers.createdAt })
+    .select({ siteStatus: stores.siteStatus, status: stores.status, deletedAt: stores.deletedAt, sellerId: sellers.id, sellerCreatedAt: sellers.createdAt })
     .from(carts)
     .innerJoin(stores, eq(stores.id, carts.storeId))
     .innerJoin(sellers, eq(sellers.id, stores.sellerId))
     .where(eq(carts.id, cartId))
     .limit(1);
   if (!row) return false;
+  // Archived, suspended or deleted: its address no longer opens, and a cart left from before can't order.
+  if (row.status !== "active" || row.deletedAt) return true;
   if (isStorefrontOffline({ siteStatus: row.siteStatus as StoreSiteStatus })) return true;
   return isStoreBillingOffline({ id: row.sellerId, sellerCreatedAt: row.sellerCreatedAt }, { fresh: true });
 }

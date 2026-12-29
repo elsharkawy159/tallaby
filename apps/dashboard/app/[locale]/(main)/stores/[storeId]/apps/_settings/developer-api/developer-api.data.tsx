@@ -35,7 +35,7 @@ async function loadWebhooks(owner: Owner): Promise<DeveloperApiScreen["webhooks"
 }
 
 /**
- * Store › Apps › API and webhooks (ROADMAP.md F-17d). `store` is the session
+ * Store settings › API keys and webhooks (ROADMAP.md F-17d). `store` is the session
  * seller's (loadStorePage, rule 5). Never cached, and no list holds a key or a
  * secret. One list that can't be read doesn't hide the other.
  */

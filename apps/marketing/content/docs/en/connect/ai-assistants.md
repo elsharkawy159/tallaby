@@ -1,12 +1,13 @@
 ---
 title: Connect Claude or ChatGPT
-description: Let Claude, ChatGPT, Claude Code or Cursor look after your orders, products and stock. The address, the steps and what to ask.
+description: Let Claude, ChatGPT, Cursor, VS Code and other AI tools look after your orders, products and stock. The address, the steps and what to ask.
 order: 2
 group: AI assistants
-updated: 2026-12-13
+updated: 2026-12-29
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/ai-assistants/ai-assistants.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/ai-assistants/assistant-logos.lib.ts
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/connect-ai/page.tsx
   - apps/dashboard/messages/en.json
   - apps/backend/src/mcp/server.ts
   - apps/backend/src/mcp/prompts.ts
@@ -16,7 +17,7 @@ Connect the AI assistant you already use to Tallaby, then ask it to sum up your 
 
 ## The connection address
 
-It is the same for every store:
+Copy it from **Store settings › Connect AI**. It is the same for every store:
 
 ```text
 https://mcp.tallaby.com/mcp
@@ -64,6 +65,17 @@ Open **Cursor Settings › MCP & Integrations › New MCP server**, or add this 
 
 Press **Connect** next to tallaby, and the Tallaby page opens.
 
+## VS Code
+
+1. Press **Ctrl+Shift+P** (**Cmd+Shift+P** on Mac) and choose **MCP: Add Server**.
+2. Choose **HTTP**, paste the address, then name it tallaby.
+3. The Tallaby page opens: sign in, choose your stores and permissions, then press **Allow**.
+4. Open **Chat**, choose **Agent**, and ask what you need. Chat in VS Code needs GitHub Copilot.
+
+## Other tools
+
+Any tool that supports remote MCP servers with sign-in (OAuth) can connect. Open its MCP settings, add a remote (HTTP) server and paste the address. If it uses a settings file, start from the Cursor example above, and check the tool's help because some use a slightly different format.
+
 ## What to ask for
 
 - "Sum up today and yesterday, and tell me what to do first."
@@ -89,4 +101,4 @@ It can't touch your wallet or payouts, refund or cancel a paid order, publish yo
 
 ## Disconnect
 
-In the dashboard, open **Apps › AI assistants** and press **Disconnect** next to the assistant. It loses its access at once. Read [access and security](/connect/ai-access-and-security) for what happens to the access after that.
+In the dashboard, open **Store settings › Connect AI** and press **Disconnect** next to the assistant. It loses its access at once. Read [access and security](/connect/ai-access-and-security) for what happens to the access after that.

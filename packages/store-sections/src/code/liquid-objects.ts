@@ -121,6 +121,8 @@ export type LiquidShop = {
   whatsapp_url: string | null;
   /** The WhatsApp number as text; null for a WhatsApp username. */
   whatsapp_number: string | null;
+  /** The store's address in one line (Store settings › General). */
+  address: string | null;
   /** The enabled social links, in the seller's order. `name`: in the page's language; `icon`: null for a platform without one. */
   social: { platform: string; url: string; name: string; icon: LiquidHtml | null }[];
   /** What the store's checkout offers, as in a footer's payment row: a logo (`is_card`: the whole card's picture), else an icon for beside the name. */

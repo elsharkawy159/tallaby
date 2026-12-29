@@ -3,7 +3,7 @@ title: الكائنات
 description: كل كائن وكل خانة يقرؤها Liquid في القسم ونوعها. المنتجات والفئات والمقالات والمتجر والقائمة والثيم.
 order: 13
 group: المرجع
-updated: 2026-12-13
+updated: 2026-12-29
 sources:
   - packages/store-sections/src/code/liquid-objects.ts
   - packages/store-sections/src/code/liquid-vocabulary.ts
@@ -144,6 +144,7 @@ sources:
 | `shop.description` | نص أو لا شيء | وصف المتجر |
 | `shop.phone`، `shop.email`، `shop.whatsapp` | نص أو لا شيء | بيانات التواصل كما كتبها التاجر |
 | `shop.phone_url` | نص أو لا شيء | رابط `tel:` |
+| `shop.address` | نص أو لا شيء | عنوان المتجر في سطر واحد بلغة الصفحة |
 | `shop.email_url` | نص أو لا شيء | رابط `mailto:` |
 | `shop.whatsapp_url` | نص أو لا شيء | رابط محادثة WhatsApp. وإذا لم يوجد رقم WhatsApp فرابط رقم الهاتف |
 | `shop.whatsapp_number` | نص أو لا شيء | رقم WhatsApp كنص. ويكون فارغًا إذا كان اسم مستخدم |

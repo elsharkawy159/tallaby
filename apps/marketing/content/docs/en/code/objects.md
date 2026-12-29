@@ -3,7 +3,7 @@ title: Objects
 description: Every object and field Liquid can read in a section, with its type. Products, categories, posts, store, menu and theme.
 order: 13
 group: Reference
-updated: 2026-12-13
+updated: 2026-12-29
 sources:
   - packages/store-sections/src/code/liquid-objects.ts
   - packages/store-sections/src/code/liquid-vocabulary.ts
@@ -144,6 +144,7 @@ An article is a published blog post.
 | `shop.description` | text or nothing | The store's description |
 | `shop.phone`, `shop.email`, `shop.whatsapp` | text or nothing | The contact details as the seller wrote them |
 | `shop.phone_url` | text or nothing | A `tel:` link |
+| `shop.address` | text or nothing | The store's address on one line, in the page's language |
 | `shop.email_url` | text or nothing | A `mailto:` link |
 | `shop.whatsapp_url` | text or nothing | A link to the WhatsApp chat. Without a WhatsApp number, the phone's |
 | `shop.whatsapp_number` | text or nothing | The WhatsApp number as text. Empty for a WhatsApp username |

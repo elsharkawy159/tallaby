@@ -1,5 +1,6 @@
-import { getTranslations } from "next-intl/server";
-import { Mail, MessageCircle, Phone } from "lucide-react";
+import { getLocale, getTranslations } from "next-intl/server";
+import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { formatStoreAddress } from "@workspace/lib/stores/address-text";
 import { Button } from "@workspace/ui/components/button";
 import type { StorePolicyKind } from "@/lib/store-site/store-policy.lib";
 import type { Storefront } from "@/lib/storefront.server";
@@ -16,11 +17,12 @@ export async function StorePolicyPage({
   kind,
   text,
 }: {
-  store: Pick<Storefront, "displayName" | "supportPhone" | "supportEmail" | "supportWhatsapp">;
+  store: Pick<Storefront, "displayName" | "supportPhone" | "supportEmail" | "supportWhatsapp" | "address">;
   kind: StorePolicyKind;
   text: string | null;
 }) {
-  const t = await getTranslations("storefront.policy");
+  const [t, locale] = await Promise.all([getTranslations("storefront.policy"), getLocale()]);
+  const address = formatStoreAddress(store.address, locale);
   const whatsapp = whatsappNumber(store.supportWhatsapp ?? store.supportPhone ?? "");
   const hasContact = Boolean(whatsapp || store.supportPhone || store.supportEmail);
 
@@ -36,6 +38,12 @@ export async function StorePolicyPage({
       ) : (
         <p className="mt-6 leading-relaxed opacity-80">
           {t(hasContact ? `${kind}.empty` : `${kind}.emptyNoContact`, { store: store.displayName })}
+        </p>
+      )}
+      {address && (
+        <p className="mt-8 flex items-start gap-2 leading-relaxed">
+          <MapPin className="mt-1 size-4 shrink-0" aria-hidden />
+          {address}
         </p>
       )}
       {hasContact && (

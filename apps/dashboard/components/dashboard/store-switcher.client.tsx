@@ -315,7 +315,7 @@ export function StoreSwitcher({
       </div>
 
       <hr className="mx-3 border-(--s-line-soft)" />
-      <AccountMenuItems />
+      <AccountMenuItems canDeleteAccount={ownAccount} />
     </AnchoredSheet>
   );
 }

@@ -15,7 +15,7 @@ const element = (type: string) => `{% store_element '${type}', class: 'fb__el' %
 
 const MARKUP = `{%- assign s = section.settings -%}
 {%- assign about = s.about | default: shop.description -%}
-{%- assign has_contact = false -%}{%- if shop.phone or shop.email or shop.whatsapp_url -%}{%- assign has_contact = true -%}{%- endif -%}
+{%- assign has_contact = false -%}{%- if shop.phone or shop.email or shop.whatsapp_url or shop.address -%}{%- assign has_contact = true -%}{%- endif -%}
 <footer class="fb fb--{{ s.tone }}" dir="{{ shop.dir }}">
 <div class="fb__edge fb__edge--{{ s.edge }}" aria-hidden="true"></div>
 <div class="fb__in">
@@ -28,7 +28,8 @@ ${socialMarkup("fb")}</div>
 {%- if s.show_contact and has_contact -%}<div class="fb__col"><p class="fb__h">${tr("تواصل معنا", "Contact")}</p>
 {%- if shop.phone -%}<a class="fb__link" href="{{ shop.phone_url }}" dir="ltr">{{ shop.phone }}</a>{%- endif -%}
 {%- if shop.whatsapp_url -%}<a class="fb__link" href="{{ shop.whatsapp_url }}">WhatsApp</a>{%- endif -%}
-{%- if shop.email -%}<a class="fb__link" href="{{ shop.email_url }}">{{ shop.email }}</a>{%- endif -%}</div>{%- endif -%}
+{%- if shop.email -%}<a class="fb__link" href="{{ shop.email_url }}">{{ shop.email }}</a>{%- endif -%}
+{%- if shop.address -%}<span class="fb__link">{{ shop.address }}</span>{%- endif -%}</div>{%- endif -%}
 </div>
 {%- if s.big_name -%}<p class="fb__big" aria-hidden="true">{{ s.logo_text | default: shop.name }}</p>{%- endif -%}
 <div class="fb__base">

@@ -9,9 +9,12 @@ import {
   archiveStore,
   checkStoreSubdomain,
   createStore,
+  deleteStore,
   getStore,
   getStoreBySubdomain,
+  listDeletedStores,
   listStores,
+  restoreDeletedStore,
   restoreStore,
   updateStoreSettings,
   updateStoreSubdomain,
@@ -230,5 +233,94 @@ describe.skipIf(!TEST_DATABASE_URL)("stores (integration)", { timeout: 120_000 }
     await db.update(s.sellers).set({ status: "suspended" }).where(eq(s.sellers.id, sellerA));
     expect(await getStoreBySubdomain(sub("moved"), db)).toBeNull();
     await db.update(s.sellers).set({ status: "approved" }).where(eq(s.sellers.id, sellerA));
+  });
+
+  describe("delete and restore (F-192)", () => {
+    const seller = randomUUID();
+    let main: string;
+    let second: string;
+    const row = async (id: string) => (await db.select().from(s.stores).where(eq(s.stores.id, id)))[0]!;
+
+    beforeAll(async () => {
+      await createAuthUsers(seller);
+      await db.insert(s.users).values({ id: seller, isGuest: false, role: "seller" });
+      await db.insert(s.sellers).values({
+        id: seller,
+        businessName: "IT Delete",
+        displayName: "IT Delete",
+        slug: `it-${tag}-delete`,
+        subdomain: sub("del-main"),
+        supportEmail: "it@example.com",
+        status: "approved" as const,
+        maxStoresOverride: 2,
+      });
+      main = (await listStores(seller, db))[0]!.id;
+      const created = await createStore(seller, { name: "Second shop", subdomain: sub("del-second") }, db);
+      if (!created.success) throw new Error(created.error);
+      second = created.data.id;
+    }, 180_000);
+
+    afterAll(async () => {
+      await db.delete(s.users).where(eq(s.users.id, seller));
+    }, 180_000);
+
+    it("refuses another seller, a wrong name, and the main store while others are open", async () => {
+      expect(await deleteStore(sellerB, second, "Second shop", db)).toEqual({ success: false, error: "not_found" });
+      expect(await deleteStore(seller, second, "Second", db)).toEqual({ success: false, error: "name_mismatch" });
+      expect(await deleteStore(seller, main, "IT Delete", db)).toEqual({ success: false, error: "primary_store" });
+      expect(await listStores(seller, db)).toHaveLength(2);
+    });
+
+    it("closes the store at once, stops its monthly apps and lists it as deleted for its owner only", async () => {
+      const month = { currentPeriodStart: new Date().toISOString(), currentPeriodEnd: new Date(Date.now() + 20 * 86_400_000).toISOString() };
+      const app = { sellerId: seller, appKey: "remove_branding", pricingModel: "monthly" as const, priceUsdCents: 1, pricePiastres: 100, ...month };
+      await db.insert(s.storeAppInstalls).values([{ ...app, storeId: second }, { ...app, storeId: main }]);
+      expect(await deleteStore(seller, second, " Second  shop ", db)).toMatchObject({ success: true });
+      const apps = await db.select().from(s.storeAppInstalls).where(eq(s.storeAppInstalls.sellerId, seller));
+      expect(apps.find((a) => a.storeId === second)?.cancelAtPeriodEnd).toBe(true);
+      expect(apps.find((a) => a.storeId === main)?.cancelAtPeriodEnd).toBe(false);
+      expect(await getStore(seller, second, db)).toBeNull();
+      expect(await getStoreBySubdomain(sub("del-second"), db)).toBeNull();
+      expect((await listDeletedStores(seller, db)).map((d) => d.id)).toEqual([second]);
+      expect(await listDeletedStores(sellerB, db)).toEqual([]);
+      expect(await deleteStore(seller, second, "Second shop", db)).toEqual({ success: false, error: "not_found" });
+    });
+
+    it("keeps the deleted store's address taken", async () => {
+      expect(await checkStoreSubdomain(sellerB, sub("del-second"), {}, db)).toMatchObject({ status: "taken" });
+    });
+
+    it("restores only for the owner, within the plan's limit and within 30 days", async () => {
+      expect(await restoreDeletedStore(sellerB, second, db)).toMatchObject({ success: false });
+      await db.update(s.sellers).set({ maxStoresOverride: 1 }).where(eq(s.sellers.id, seller));
+      expect(await restoreDeletedStore(seller, second, db)).toEqual({ success: false, error: "limit_reached" });
+      await db.update(s.sellers).set({ maxStoresOverride: 2 }).where(eq(s.sellers.id, seller));
+
+      const day = 86_400_000;
+      await db.update(s.stores).set({ deletedAt: new Date(Date.now() - 31 * day).toISOString() }).where(eq(s.stores.id, second));
+      expect(await listDeletedStores(seller, db)).toEqual([]);
+      expect(await restoreDeletedStore(seller, second, db)).toEqual({ success: false, error: "not_found" });
+
+      await db.update(s.stores).set({ deletedAt: new Date(Date.now() - 29 * day).toISOString() }).where(eq(s.stores.id, second));
+      expect(await restoreDeletedStore(seller, second, db)).toMatchObject({ success: true });
+      expect(await row(second)).toMatchObject({ status: "active", deletedAt: null, isPrimary: false });
+    });
+
+    it("makes the next store the main one after the last store is deleted, and restores the old one beside it", async () => {
+      await deleteStore(seller, second, "Second shop", db);
+      expect(await deleteStore(seller, main, "IT Delete", db)).toMatchObject({ success: true });
+      const fresh = await createStore(seller, { name: "Fresh start", subdomain: sub("del-fresh") }, db);
+      expect(fresh).toMatchObject({ success: true, data: { isPrimary: true } });
+      expect(await row(main)).toMatchObject({ isPrimary: false, name: "IT Delete", subdomain: sub("del-main") });
+      const [account] = await db.select().from(s.sellers).where(eq(s.sellers.id, seller));
+      expect(account).toMatchObject({ subdomain: sub("del-fresh"), displayName: "Fresh start" });
+
+      expect(await restoreDeletedStore(seller, main, db)).toMatchObject({ success: true });
+      const open = await listStores(seller, db);
+      expect(open.map((o) => [o.subdomain, o.isPrimary])).toEqual([
+        [sub("del-fresh"), true],
+        [sub("del-main"), false],
+      ]);
+    });
   });
 });

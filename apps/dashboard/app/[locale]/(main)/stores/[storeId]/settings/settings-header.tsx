@@ -5,7 +5,7 @@ import { AllSettingsButton } from "./all-settings-button.client";
 import type { StoreSettingsMenuKey } from "./store-settings-menu.lib";
 
 /** The settings pages with a header here; the other menu items open a section or a page of their own. */
-type SettingsPage = Exclude<StoreSettingsMenuKey, "languages" | "deleteAccount" | "plan">;
+type SettingsPage = Exclude<StoreSettingsMenuKey, "languages" | "plan">;
 
 /**
  * The header of a store settings page: its name in the settings menu, so the two never differ, and a

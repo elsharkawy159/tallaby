@@ -385,6 +385,7 @@ export function buildCodeScope(
     phone: textOrNull(ctx.store.contact?.phone),
     email: textOrNull(ctx.store.contact?.email),
     whatsapp: textOrNull(ctx.store.contact?.whatsapp),
+    address: textOrNull(ctx.store.contact?.address),
     ...shopLinks(ctx),
   };
   return {

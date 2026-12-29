@@ -1,3 +1,5 @@
+import { readStoreAddress } from "@workspace/lib/stores/address";
+import { formatStoreAddress } from "@workspace/lib/stores/address-text";
 import { and, asc, db, eq, isNull, sql, storeDesignSystems, storePages, stores } from "@workspace/db";
 import { currencyLabelText, parseStoreCurrency, SAUDI_RIYAL_LABEL, saudiRiyalSvg } from "@workspace/lib";
 import { storeProfilePaymentMethods } from "@workspace/lib/payments/store-methods";
@@ -47,13 +49,13 @@ export async function loadCodePreviewStore(sellerId: string, storeId: string, pa
  * as the storefront reads them. `gateway`: the store's connected card gateway, for its card logos.
  */
 export function codePreviewShop(
-  row: { description?: string | null; contact?: unknown; settings?: unknown },
+  row: { description?: string | null; contact?: unknown; settings?: unknown; defaultLocale?: string | null },
   gateway: Parameters<typeof storeProfilePaymentMethods>[1] = null,
 ): Pick<RenderContext["store"], "description" | "contact" | "social" | "paymentMethods"> {
   const contact = (row.contact ?? {}) as { phone?: string; email?: string; whatsapp?: string };
   return {
     description: row.description ?? null,
-    contact: { phone: contact.phone ?? null, email: contact.email ?? null, whatsapp: contact.whatsapp ?? null },
+    contact: { phone: contact.phone ?? null, email: contact.email ?? null, whatsapp: contact.whatsapp ?? null, address: formatStoreAddress(readStoreAddress(row.contact), row.defaultLocale ?? "ar") },
     social: publicStoreSocialLinks(row.contact),
     paymentMethods: storeProfilePaymentMethods(row.settings, gateway),
   };

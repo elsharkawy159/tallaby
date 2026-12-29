@@ -204,10 +204,12 @@ function columnBody(node: ComponentNode, ctx: RenderContext): ComponentNode[] {
   if (source === "brands") return (ctx.catalog.brands ?? []).slice(0, limit).map((b) => like(b.id, brandEntry(b).href, b.name));
   if (source !== "contact") return [];
   const { phone, whatsapp, whatsappNumber, email } = storeContact(ctx);
+  const address = ctx.store.contact?.address?.trim();
   return [
     ...(phone ? [like("phone", `tel:${phone.replace(/[^\d+]/g, "")}`, phone)] : []),
     ...(whatsapp ? [like("whatsapp", whatsapp, `${ctxText(ctx, "whatsappChat")}${whatsappNumber && whatsappNumber !== phone ? ` ${whatsappNumber}` : ""}`)] : []),
     ...(email ? [like("email", `mailto:${email}`, email)] : []),
+    ...(address ? [like("address", `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`, address)] : []),
   ].filter((link) => safeHref(link.props.href));
 }
 

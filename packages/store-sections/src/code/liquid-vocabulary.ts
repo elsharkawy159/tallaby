@@ -49,7 +49,7 @@ export const LIQUID_OBJECT_FIELDS = {
   image: ["src", "alt", "width", "height"],
   collection: ["id", "title", "handle", "url", "image", "products", "products_count"],
   article: ["id", "title", "url", "excerpt", "image", "published_at", "date", "author", "tags"],
-  shop: ["name", "url", "logo", "currency", "locale", "dir", "description", "phone", "email", "whatsapp", "phone_url", "email_url", "whatsapp_url", "whatsapp_number", "social", "payment_methods"],
+  shop: ["name", "url", "logo", "currency", "locale", "dir", "description", "phone", "email", "whatsapp", "phone_url", "email_url", "whatsapp_url", "whatsapp_number", "address", "social", "payment_methods"],
   "shop.social[]": ["platform", "url", "name", "icon"],
   "shop.payment_methods[]": ["type", "name", "image", "is_card", "icon"],
   menu: ["links"],

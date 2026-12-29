@@ -22,10 +22,10 @@ const SETTINGS = [
 
 const DETAIL = (cls: string, label: string, value: string, setting?: string) => `<div class="ct__row ${cls}"><dt class="ct__label">${label}</dt><dd class="ct__value"${setting ? ` data-setting="${setting}"` : ""}>${value}</dd></div>`;
 
-const MARKUP = `{%- assign s = section.settings -%}
+const MARKUP = `{%- assign s = section.settings -%}{%- assign address = s.address | default: shop.address -%}
 ${HEAD_FLAG}
 {%- assign has_form = false -%}{%- if s.form != blank -%}{%- assign has_form = true -%}{%- endif -%}
-{%- assign has_details = false -%}{%- if shop.phone != blank or shop.email != blank or shop.whatsapp_url != blank or s.address != blank or s.hours != blank -%}{%- assign has_details = true -%}{%- endif -%}
+{%- assign has_details = false -%}{%- if shop.phone != blank or shop.email != blank or shop.whatsapp_url != blank or address != blank or s.hours != blank -%}{%- assign has_details = true -%}{%- endif -%}
 {%- if has_head or has_form or has_details -%}
 <section class="ct" dir="{{ shop.dir }}" aria-label="${tr("تواصل معنا", "Contact us")}">
 <div class="wrap ct__inner">
@@ -35,7 +35,7 @@ ${pageHead("ct")}
 {%- if shop.phone != blank and shop.phone_url != blank -%}${DETAIL("ct__row--phone", tr("الهاتف", "Phone"), `<a href="{{ shop.phone_url }}" dir="ltr">{{ shop.phone }}</a>`)}{%- endif -%}
 {%- if shop.whatsapp_url != blank -%}${DETAIL("ct__row--whatsapp", "WhatsApp", `<a href="{{ shop.whatsapp_url }}">{%- if shop.whatsapp_number != blank -%}<span dir="ltr">{{ shop.whatsapp_number }}</span>{%- else -%}${tr("راسلنا", "Message us")}{%- endif -%}</a>`)}{%- endif -%}
 {%- if shop.email != blank and shop.email_url != blank -%}${DETAIL("ct__row--email", tr("البريد", "Email"), `<a href="{{ shop.email_url }}" dir="ltr">{{ shop.email }}</a>`)}{%- endif -%}
-{%- if s.address != blank -%}${DETAIL("ct__row--address", tr("العنوان", "Address"), "{{ s.address }}", "address")}{%- endif -%}
+{%- if address != blank -%}${DETAIL("ct__row--address", tr("العنوان", "Address"), "{{ address }}", "address")}{%- endif -%}
 {%- if s.hours != blank -%}${DETAIL("ct__row--hours ct__hours", tr("مواعيد العمل", "Hours"), "{{ s.hours }}", "hours")}{%- endif -%}
 </dl>{%- endif -%}
 </div>

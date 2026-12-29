@@ -1,3 +1,4 @@
+import { formatStoreAddress } from "@workspace/lib/stores/address-text";
 import { CrossSellOffers } from "@/components/storefront/cross-sell-offers.client";
 import type { CSSProperties, ReactNode } from "react";
 import { currencyLabelText, formatPriceMarked, formatPricePlain, SAUDI_RIYAL_LABEL, saudiRiyalSvg } from "@workspace/lib";
@@ -198,7 +199,7 @@ async function buildContext(
       logoUrl: store.logoUrl,
       bannerUrl: store.bannerUrl,
       url: storeUrl(store.subdomain, store.customDomain),
-      contact: { phone: store.supportPhone, email: store.supportEmail, whatsapp: store.supportWhatsapp ?? null },
+      contact: { phone: store.supportPhone, email: store.supportEmail, whatsapp: store.supportWhatsapp ?? null, address: formatStoreAddress(store.address, locale) },
       social: store.social ?? [],
       paymentMethods: store.paymentMethods.map((key) => ({ key })),
       policies: [],

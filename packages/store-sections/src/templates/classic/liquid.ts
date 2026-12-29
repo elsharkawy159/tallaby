@@ -158,7 +158,7 @@ export const classicAboutSections = (): SectionInstance[] => [
 export const classicContactSections = (): SectionInstance[] => [
   header("contact-header", L("تواصل معنا", "Contact us"), L("تواصل معنا لأي سؤال عن منتج أو طلب.", "Contact us with any question about a product or an order.")),
   // v10's `tallaby-contact`: the contact form and the store's own WhatsApp, phone and email (read from the store; no typed address or hours).
-  section("contact", contact(), { layout: "classic", show_social: false, heading: L("أرسل لنا رسالة", "Send us a message"), form: "contact" }),
+  section("contact", contact({ storeAddress: false }), { layout: "classic", show_social: false, heading: L("أرسل لنا رسالة", "Send us a message"), form: "contact" }),
 ];
 
 const question = (q: Localized, a: Localized): KitBlock => ({ type: "question", settings: { question: q, answer: a } });

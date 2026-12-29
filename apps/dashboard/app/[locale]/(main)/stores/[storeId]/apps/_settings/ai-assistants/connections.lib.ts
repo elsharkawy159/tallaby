@@ -1,7 +1,7 @@
 import type { AgentActivityRow } from "@workspace/lib/agents/server";
 import type { BadgeTone } from "@/components/seller-ui";
 
-/** Pure helpers for the connected assistants on Apps › AI assistants (ROADMAP.md F-29d). */
+/** Pure helpers for the connected assistants on Store settings › Connect AI (ROADMAP.md F-29d). */
 
 /** Tools with their own words under `agentConnections.tools`. A new one works without a line here (see `toolLabelKey`). */
 export const NAMED_TOOLS = [

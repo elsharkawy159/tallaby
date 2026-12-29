@@ -5,6 +5,7 @@ export const CONTACT = `{% assign s = section.settings %}
   {% if shop.email %}<a href="{{ shop.email_url }}">{{ shop.email }}</a>{% endif %}
   {% if shop.phone %}<a href="{{ shop.phone_url }}"><bdi dir="ltr">{{ shop.phone }}</bdi></a>{% endif %}
   {% if shop.whatsapp_url %}<a href="{{ shop.whatsapp_url }}">{{ s.chat }}</a>{% endif %}
+  {% if shop.address %}<span>{{ shop.address }}</span>{% endif %}
   {% for account in shop.social %}<a href="{{ account.url }}">{{ account.name }}</a>{% endfor %}
   <aside><h2>{{ s.guide }}</h2><a href="{{ s.link }}">{{ s.button }}</a></aside>
 </div>

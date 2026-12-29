@@ -6,6 +6,7 @@
  * as `not_found`. Functions accept an optional Drizzle handle (`q`) so tests
  * and callers can run them inside a transaction.
  */
+import { cleanStoreAddress } from "./store-address.lib";
 import {
   and,
   asc,
@@ -26,6 +27,7 @@ import {
   storeShippingZones,
   stores,
   sql,
+  storeAppInstalls,
 } from "@workspace/db";
 import {
   maskPaymentDetails,
@@ -79,7 +81,9 @@ import {
   storeSocialLinksSchema,
   facebookDomainVerificationSchema,
   googleSiteVerificationSchema,
+  DELETED_STORE_RESTORE_DAYS,
   parseStoreSeo,
+  sameStoreName,
   storeSeoSchema,
   subdomainCandidates,
   type StoreSocialLink,
@@ -105,6 +109,8 @@ export type StoreSummary = {
   siteStatus: string;
   createdAt: string;
 };
+
+export type DeletedStore = { id: string; name: string; subdomain: string; logoUrl: string | null; deletedAt: string };
 
 export type StoreRow = typeof stores.$inferSelect;
 
@@ -300,12 +306,37 @@ export async function ensureStoreSiteScaffold(q: Queryable, storeId: string): Pr
     .onConflictDoNothing();
 }
 
+/**
+ * Whether the seller's plan has room for one more store; null: no such seller.
+ * Locks the seller row, so two concurrent creates or restores at the limit
+ * can't both succeed (isolation test 11).
+ */
+async function lockedStoreRoom(tx: Queryable, sellerId: string): Promise<boolean | null> {
+  const [seller] = await tx
+    .select({
+      plan: sellers.plan,
+      planExpiresAt: sellers.planExpiresAt,
+      planGraceUntil: sellers.planGraceUntil,
+      maxStoresOverride: sellers.maxStoresOverride,
+    })
+    .from(sellers)
+    .where(eq(sellers.id, sellerId))
+    .for("update");
+  if (!seller) return null;
+  const [{ value: current } = { value: 0 }] = await tx
+    .select({ value: count() })
+    .from(stores)
+    .where(and(eq(stores.sellerId, sellerId), isNull(stores.deletedAt)));
+  // The plan that applies now: a lapsed paid plan gets Free's limit before the renewal job runs.
+  return canCreateStore(effectivePlanId(seller), current, { maxStoresOverride: seller.maxStoresOverride });
+}
+
 export type CreateStoreError = "invalid_input" | "no_seller" | "limit_reached" | "taken" | StoreSubdomainStatus;
 
 /**
- * Creates a non-primary store. The seller row is locked while counting, so two
- * concurrent creates at the limit cannot both succeed (isolation test 11).
- * Archived stores count toward the limit, deleted ones do not (D26).
+ * Creates a store. It is non-primary, unless the seller deleted every store
+ * they had (F-192): then it becomes the main one. Archived stores count toward
+ * the limit, deleted ones do not (D26).
  */
 export async function createStore(
   sellerId: string,
@@ -324,27 +355,9 @@ export async function createStore(
 
   try {
     const store = await q.transaction(async (tx) => {
-      const [seller] = await tx
-        .select({
-          plan: sellers.plan,
-          planExpiresAt: sellers.planExpiresAt,
-          planGraceUntil: sellers.planGraceUntil,
-          maxStoresOverride: sellers.maxStoresOverride,
-        })
-        .from(sellers)
-        .where(eq(sellers.id, sellerId))
-        .for("update");
-      if (!seller) throw new StoreActionError("no_seller");
-
-      const [{ value: current } = { value: 0 }] = await tx
-        .select({ value: count() })
-        .from(stores)
-        .where(and(eq(stores.sellerId, sellerId), isNull(stores.deletedAt)));
-      // The plan that applies now: a lapsed paid plan gets Free's limit before the renewal job runs.
-      const plan = effectivePlanId(seller);
-      if (!canCreateStore(plan, current, { maxStoresOverride: seller.maxStoresOverride })) {
-        throw new StoreActionError("limit_reached");
-      }
+      const room = await lockedStoreRoom(tx, sellerId);
+      if (room === null) throw new StoreActionError("no_seller");
+      if (!room) throw new StoreActionError("limit_reached");
 
       if (await isStoreSubdomainTaken(tx, subdomain, sellerId)) throw new StoreActionError("taken");
       // Taking back one of the seller's own old addresses: it stops redirecting.
@@ -376,7 +389,12 @@ export async function createStore(
         })
         .returning(SUMMARY_COLUMNS);
       await ensureStoreSiteScaffold(tx, created!.id);
-      return created!;
+      if (primary) return created!;
+      // The deleted main store hands the role over. `name` is in the update too, so the
+      // 0050 triggers copy the new store's address and profile to the account.
+      await tx.update(stores).set({ isPrimary: false }).where(and(eq(stores.sellerId, sellerId), eq(stores.isPrimary, true)));
+      await tx.update(stores).set({ isPrimary: true, name }).where(eq(stores.id, created!.id));
+      return { ...created!, isPrimary: true };
     });
     return { success: true, data: store };
   } catch (error) {
@@ -418,10 +436,17 @@ export async function updateStoreSettings(
 
   // phone / whatsapp / email are edited together and replaced as a set (a
   // cleared field is removed); other contact keys (e.g. social links) are kept.
+  // The address is kept when the save doesn't send it (the MCP contact tool).
   let nextContact: Record<string, unknown> | undefined;
   if (contact) {
     const { phone: _p, whatsapp: _w, email: _e, ...rest } = store.contact as Record<string, unknown>;
-    nextContact = { ...rest, ...contact };
+    const { address, ...lines } = contact;
+    nextContact = { ...rest, ...lines };
+    if (address !== undefined) {
+      const filled = address && cleanStoreAddress(address);
+      if (filled) nextContact.address = filled;
+      else delete nextContact.address;
+    }
   }
 
   // The niche (absent = keep) belongs to the industry the store has after this save:
@@ -505,6 +530,81 @@ export async function updateStoreSettings(
     if (locked.defaultLocale !== defaultLocale) await rebaseStoreDraftsLocale(tx, storeId, locked.defaultLocale, defaultLocale);
     const queuedUiLanguages = await requestStorefrontUiLanguages(tx, addedExtra, sellerId);
     return { success: true, data: { ...updated[0]!, queuedUiLanguages } };
+  });
+}
+
+/** Deleted by the seller and still restorable. */
+const restorable = (sellerId: string) =>
+  and(eq(stores.sellerId, sellerId), sql`${stores.deletedAt} > now() - make_interval(days => ${DELETED_STORE_RESTORE_DAYS})`);
+
+/** The stores the seller deleted in the last 30 days, newest first (My stores › Deleted stores). */
+export async function listDeletedStores(sellerId: string, q: Queryable = db): Promise<DeletedStore[]> {
+  const rows = await q
+    .select({ id: stores.id, name: stores.name, subdomain: stores.subdomain, logoUrl: stores.logoUrl, deletedAt: stores.deletedAt })
+    .from(stores)
+    .where(restorable(sellerId))
+    .orderBy(desc(stores.deletedAt));
+  return rows.map((row) => ({ ...row, deletedAt: row.deletedAt! }));
+}
+
+/**
+ * Deletes a store (F-192): soft, so every read that skips deleted stores loses
+ * it at once, and `archived` too, for the ones that only check the status. Its
+ * products, orders and wallet records stay; its monthly apps end with the month
+ * already paid. `typedName` must be the store's
+ * name. The main store can go only when it is the seller's last one: the
+ * account mirrors it (0050 triggers).
+ */
+export async function deleteStore(
+  sellerId: string,
+  storeId: string,
+  typedName: string,
+  q: Queryable = db,
+): Promise<StoreResult<{ id: string; subdomain: string }, "not_found" | "store_read_only" | "primary_store" | "name_mismatch">> {
+  if (!UUID_RE.test(storeId)) return { success: false, error: "not_found" };
+  return q.transaction(async (tx) => {
+    // The same lock as createStore, so "the last store" can't change meanwhile.
+    await tx.select({ id: sellers.id }).from(sellers).where(eq(sellers.id, sellerId)).for("update");
+    const live = await listStores(sellerId, tx);
+    const store = live.find((s) => s.id === storeId);
+    if (!store) return { success: false, error: "not_found" };
+    if (store.status !== "active") return { success: false, error: "store_read_only" };
+    if (store.isPrimary && live.length > 1) return { success: false, error: "primary_store" };
+    if (!sameStoreName(typedName, store.name)) return { success: false, error: "name_mismatch" };
+    await tx
+      .update(stores)
+      .set({ status: "archived", deletedAt: sql`now()`, updatedAt: sql`now()` })
+      .where(ownStore(sellerId, storeId));
+    // As if the seller pressed Remove on each: the daily renewal ends them instead of charging the wallet.
+    await tx
+      .update(storeAppInstalls)
+      .set({ cancelAtPeriodEnd: true, updatedAt: sql`now()` })
+      .where(
+        and(
+          eq(storeAppInstalls.storeId, storeId),
+          eq(storeAppInstalls.pricingModel, "monthly"),
+          isNull(storeAppInstalls.uninstalledAt),
+        ),
+      );
+    return { success: true, data: { id: storeId, subdomain: store.subdomain } };
+  });
+}
+
+/** Brings back a store deleted in the last 30 days, when the plan has room for it. */
+export async function restoreDeletedStore(
+  sellerId: string,
+  storeId: string,
+  q: Queryable = db,
+): Promise<StoreResult<{ id: string; subdomain: string }, "not_found" | "limit_reached">> {
+  if (!UUID_RE.test(storeId)) return { success: false, error: "not_found" };
+  return q.transaction(async (tx) => {
+    if (!(await lockedStoreRoom(tx, sellerId))) return { success: false, error: "limit_reached" };
+    const [restored] = await tx
+      .update(stores)
+      .set({ status: "active", deletedAt: null, updatedAt: sql`now()` })
+      .where(and(restorable(sellerId), eq(stores.id, storeId)))
+      .returning({ id: stores.id, subdomain: stores.subdomain });
+    return restored ? { success: true, data: restored } : { success: false, error: "not_found" };
   });
 }
 

@@ -59,8 +59,10 @@ export const TOP_LEVEL_STORE_SECTIONS = ["analytics", "apps", "catalog", "earnin
 
 /** The store settings sub-pages (`stores/[storeId]/settings/<page>`, guarded by a test). */
 export const STORE_SETTINGS_PAGES = [
+  "api-keys",
   "app",
   "checkout",
+  "connect-ai",
   "contact",
   "delivery",
   "domain",

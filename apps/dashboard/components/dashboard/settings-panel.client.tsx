@@ -15,7 +15,6 @@ import { CollapsedTip } from "./collapsed-tip.client";
 /* Sidebar.tsx's NAV_ITEM look, so the second panel reads as the same list. */
 const ITEM =
   "flex min-h-(--s-h-nav) w-full items-center gap-[11px] rounded-xl px-3 py-[5px] text-start text-(length:--s-fs-lead) font-medium text-(--s-text) no-underline transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink) aria-[current=page]:bg-primary aria-[current=page]:font-bold aria-[current=page]:text-primary-foreground aria-[current=page]:shadow-(--s-shadow-nav) [&_svg]:size-[18px] [&_svg]:shrink-0 [&_svg]:text-(--s-subtle) aria-[current=page]:[&_svg]:text-current";
-const DANGER = "text-destructive hover:text-destructive [&_svg]:text-destructive";
 
 /**
  * The sidebar's Store settings panel, on desktop and in the phone drawer (owner, 2026-12-29, F-191):
@@ -81,7 +80,7 @@ export function SettingsPanel({
             ) : (
               index > 0 && <li role="separator" className="mx-1.5 my-2 h-px bg-(--s-line-soft)" />
             )}
-            {group.items.map(({ key, href, icon: Icon, danger }) => {
+            {group.items.map(({ key, href, icon: Icon }) => {
               const label = t(`storeSettingsMenu.${key}`);
               return (
                 <li key={key}>
@@ -92,7 +91,7 @@ export function SettingsPanel({
                       onClick={onNavigate}
                       aria-label={isCollapsed ? label : undefined}
                       aria-current={key === activeKey ? "page" : undefined}
-                      className={cn(ITEM, danger && DANGER, isCollapsed && "justify-center px-0")}
+                      className={cn(ITEM, isCollapsed && "justify-center px-0")}
                     >
                       <Icon aria-hidden />
                       {!isCollapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}

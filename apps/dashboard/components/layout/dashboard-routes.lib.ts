@@ -70,6 +70,7 @@ export type NavKey =| "dashboard"| "orders"| "products"
   | "businessContact"
   | "phoneAlerts"
   | "myStores"
+  | "deleteAccount"
   | "planUsage"
   | "wallet"
   // Sidebar regrouping (operations / grow / account & help)

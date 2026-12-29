@@ -2,6 +2,7 @@
  * Pure store rules shared by the dashboard and server code (PLAN.md §8.0,
  * P1-04). No database imports.
  */
+import { storeAddressSchema } from "./store-address.lib";
 import { z } from "zod";
 import { CURRENCY_LABELS, STORE_CURRENCY_CODES, isCurrencyLabelFor } from "../utils/formatPrice";
 import { SOCIAL_PLATFORM_KEYS, SOCIAL_VALUE_MAX, formatPhone, normalizeSocialLink } from "@workspace/store-sections/social";
@@ -104,6 +105,8 @@ export const storeContactSchema = z
     phone: contactPhone.optional(),
     whatsapp: contactPhone.optional(),
     email: z.email().max(254).optional(),
+    /** The store's address; absent keeps the saved one, null (or nothing filled) removes it. */
+    address: storeAddressSchema.nullable().optional(),
   })
   .strict();
 
@@ -365,4 +368,14 @@ export function parseStoreSeo(raw: unknown): StoreSeo {
     facebookDomainVerification: pick(facebookDomainVerification, value.facebookDomainVerification),
     keywords: readSeoKeywords(value.keywords),
   };
+}
+
+/** How long a seller can restore a store they deleted (F-192). */
+export const DELETED_STORE_RESTORE_DAYS = 30;
+
+const plainName = (name: string) => name.normalize("NFC").replace(/\s+/g, " ").trim();
+
+/** The name typed to confirm a deletion is the store's: spaces around and between words don't matter. */
+export function sameStoreName(typed: string, name: string): boolean {
+  return plainName(typed) === plainName(name);
 }

@@ -1,6 +1,7 @@
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Mail, MapPin, MessageCircle, Phone, Star, Store } from "lucide-react";
 import { getGovernorateLabel } from "@workspace/lib/shipping";
+import { formatStoreAddress } from "@workspace/lib/stores/address-text";
 import { SocialIcon, getSocialPlatform } from "@workspace/store-sections/render";
 import { cn } from "@workspace/ui/lib/utils";
 import { Link } from "@/i18n/navigation";
@@ -37,6 +38,7 @@ export async function StorefrontFooter({ store }: { store: Storefront }) {
   const category = storeCategoryLabel(store, locale);
   const ratings = store.totalRatings ?? 0;
   const social = store.social ?? [];
+  const address = formatStoreAddress(store.address, locale);
 
   return (
     <footer className={s.footer}>
@@ -47,12 +49,17 @@ export async function StorefrontFooter({ store }: { store: Storefront }) {
             <div className="min-w-0">
               <h2 className="truncate text-xl font-bold md:text-2xl">{store.displayName}</h2>
               <ul className={s.footerFacts}>
-                {store.governorate && (
+                {address ? (
+                  <li>
+                    <MapPin className="size-4" aria-hidden />
+                    {address}
+                  </li>
+                ) : store.governorate ? (
                   <li>
                     <MapPin className="size-4" aria-hidden />
                     {getGovernorateLabel(store.governorate, locale)}
                   </li>
-                )}
+                ) : null}
                 {category && (
                   <li>
                     <Store className="size-4" aria-hidden />

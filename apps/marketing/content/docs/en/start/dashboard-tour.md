@@ -33,7 +33,7 @@ The top part is about your store:
 | **Reports** | Overview, statistics and, if you use Tallaby Pay, its earnings |
 | **Online store** | Your website: design, themes, brand and style, header and footer, blog, forms and media |
 | **Apps** | Apps you can add to your store |
-| **Store settings** | Your plan, payments, checkout, delivery prices, domain and the rest of your store's settings. **Delete account** is the last item |
+| **Store settings** | Your plan, payments, checkout, delivery prices, domain and the rest of your store's settings. **Delete account** is in the store list at the top of the side menu |
 
 Under it is your account: **Wallet** with its balance (and the days left in your free trial), **Earn with Tallaby**, **Help & Support** and **Suggest a feature**.
 

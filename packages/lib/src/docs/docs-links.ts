@@ -100,6 +100,8 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "/stores/[storeId]/settings/staff": "/settings/staff",
   // A store shared with the user opens here (F-09c).
   "/stores/[storeId]/team-access": "/settings/staff#if-someone-added-you",
+  "/stores/[storeId]/settings/connect-ai": "/connect/ai-assistants",
+  "/stores/[storeId]/settings/api-keys": "/developers/keys",
   "/stores/[storeId]/settings/trash": "/products/trash",
   "/settings/account/delete": "/settings/delete-account",
   "/help": "/settings/help-and-ideas",

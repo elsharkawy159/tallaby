@@ -31,7 +31,9 @@ export function ConfirmActionDialog({
   cancelLabel,
   destructive = false,
   pending = false,
+  confirmDisabled = false,
   onConfirm,
+  children,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -41,7 +43,11 @@ export function ConfirmActionDialog({
   cancelLabel?: string;
   destructive?: boolean;
   pending?: boolean;
+  /** Until the caller's own condition is met, e.g. a typed name. */
+  confirmDisabled?: boolean;
   onConfirm: () => void;
+  /** Anything between the text and the buttons. */
+  children?: ReactNode;
 }) {
   const t = useTranslations("common");
 
@@ -52,10 +58,11 @@ export function ConfirmActionDialog({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           {description && <AlertDialogDescription>{description}</AlertDialogDescription>}
         </AlertDialogHeader>
+        {children}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{cancelLabel ?? t("cancel")}</AlertDialogCancel>
           <AlertDialogAction
-            disabled={pending}
+            disabled={pending || confirmDisabled}
             className={cn(destructive && buttonVariants({ variant: "destructive" }))}
             onClick={(event) => {
               event.preventDefault();
