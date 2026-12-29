@@ -170,6 +170,45 @@ describe.skipIf(!TEST_DATABASE_URL)("plan billing (integration)", { timeout: 120
     expect(await balance()).toBe(1010);
   });
 
+  it("Renew now adds the period after the current end, once for the end the seller saw", async () => {
+    const { startPaidPlan, renewPlanNow } = await load();
+    await setBalance("5000.00");
+    expect(await startPaidPlan(sellerId, sellerId, "basic", "monthly")).toEqual({ success: true });
+    const before = await seller();
+    const end = new Date(before.planExpiresAt!);
+    await setPlan({ planCancelAtPeriodEnd: true, planNext: "free" });
+
+    const results = await Promise.all([1, 2].map(() => renewPlanNow(sellerId, sellerId, "quarterly", end)));
+    expect(results).toContainEqual({ success: true });
+    expect(results).toContainEqual({ success: false, error: "period_changed" });
+
+    const after = await seller();
+    const expected = new Date(end);
+    expected.setUTCMonth(expected.getUTCMonth() + 3);
+    expect(Math.abs(new Date(after.planExpiresAt!).getTime() - expected.getTime())).toBeLessThan(4 * DAY);
+    expect(after).toMatchObject({ plan: "basic", planInterval: "quarterly", planStartedAt: before.planStartedAt, planCancelAtPeriodEnd: false, planNext: null });
+    expect((await planCharges()).slice(-2).map((c) => c.amount)).toEqual([-499, -1497]);
+    expect(await balance()).toBe(3004);
+  });
+
+  it("Renew now the wallet can't pay changes nothing", async () => {
+    const { startPaidPlan, renewPlanNow } = await load();
+    await setBalance("499.00");
+    await startPaidPlan(sellerId, sellerId, "basic", "monthly");
+    const { planExpiresAt } = await seller();
+    expect(await renewPlanNow(sellerId, sellerId, "monthly", new Date(planExpiresAt!))).toEqual({ success: false, error: "insufficient_balance" });
+    expect((await seller()).planExpiresAt).toBe(planExpiresAt);
+  });
+
+  it("renews a half-yearly Pro by the job for EGP 5,995 and six more months", async () => {
+    const { renewOnePlan } = await load();
+    await setBalance("6000.00");
+    await setPlan({ plan: "pro", planInterval: "half_yearly", planExpiresAt: "2026-12-01T09:00:00.000Z" });
+    expect(await renewOnePlan(sellerId, new Date("2026-12-01T10:00:00.000Z"))).toBe("renewed");
+    expect(new Date((await seller()).planExpiresAt!).toISOString()).toBe("2027-06-01T09:00:00.000Z");
+    expect(await balance()).toBe(5);
+  });
+
   it("insufficient balance returns insufficient_balance and changes nothing", async () => {
     const { startPaidPlan } = await load();
     await setBalance("5.00");

@@ -40,7 +40,7 @@ export const PLANS = {
     aiCreditsWeekly: 30,
     emailsMonthly: 500,
     maxStoreLanguages: 2,
-    maxStaff: 2,
+    maxStaff: 3,
     ai: true,
     advancedSettings: false,
     // Custom domains are already available to every seller today.
@@ -69,7 +69,7 @@ export const PLANS = {
     aiCreditsWeekly: 500,
     emailsMonthly: 10000,
     maxStoreLanguages: null,
-    maxStaff: 10,
+    maxStaff: 15,
     ai: true,
     advancedSettings: false,
     customDomain: true,

@@ -124,7 +124,7 @@ describe("COMPARE_GROUPS", () => {
     expect([count(languages.free), count(languages.basic)]).toEqual(["2", "3"]);
     expect(languages.pro).toEqual({ kind: "text", key: "unlimited" });
     const staff = find("staff");
-    expect([count(staff.free), count(staff.basic), count(staff.pro)]).toEqual(["2", "5", "10"]);
+    expect([count(staff.free), count(staff.basic), count(staff.pro)]).toEqual(["3", "5", "15"]);
   });
 
   it("charges an order fee on Free only, and a monthly price on Basic and Pro", () => {

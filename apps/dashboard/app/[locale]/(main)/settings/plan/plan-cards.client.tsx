@@ -3,35 +3,35 @@
 import { Link } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Check, Sparkles } from "lucide-react";
-import type { PlanInterval } from "@workspace/lib/billing/plan-prices";
+import { intervalFreeMonths, PLAN_INTERVALS, type PlanInterval } from "@workspace/lib/billing/plan-prices";
 import { aiCreditsMonthlyShown } from "@workspace/lib/plans";
 import { SellerButton, SellerCard, Tag } from "@/components/seller-ui";
 import { formatPiastres } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { PAID_NAMES, planCardItems, type PlanCardAction, type PlanCardModel } from "./plan.lib";
 
-/** The plan cards and the monthly / yearly switch, shared by Plan & usage and the bottom of /wallet (F-161). */
+/** The plan cards and the payment period switch, shared by Plan & usage and the bottom of /wallet (F-161). */
 
-export type ConfirmableAction = Extract<PlanCardAction, { kind: "start" | "upgrade" | "schedule" | "cancel" }>;
+export type ConfirmableAction = Extract<PlanCardAction, { kind: "start" | "upgrade" | "renew" | "schedule" | "cancel" }>;
 
 export function PlanIntervalSwitch({ value: selected, onChange }: { value: PlanInterval; onChange: (value: PlanInterval) => void }) {
   const t = useTranslations("planLive");
   return (
-    <div role="group" aria-label={t("intervalLabel")} className="inline-flex rounded-full bg-(--s-fill) p-1">
-      {(["monthly", "yearly"] as const).map((value) => (
+    <div role="group" aria-label={t("intervalLabel")} className="inline-grid grid-cols-4 rounded-full bg-(--s-fill) p-1 max-[720px]:w-full max-[720px]:grid-cols-2 max-[720px]:rounded-[22px]">
+      {PLAN_INTERVALS.map((value) => (
         <button
           key={value}
           type="button"
           aria-pressed={selected === value}
           onClick={() => onChange(value)}
           className={cn(
-            "inline-flex h-(--s-h-sm) cursor-pointer items-center gap-1.5 rounded-full px-4 text-[13px] font-bold transition-colors duration-150",
+            "inline-flex h-(--s-h-sm) cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[13px] font-bold max-[720px]:h-10 max-[720px]:px-2 transition-colors duration-150",
             selected === value ? "bg-(--s-surface) text-(--s-ink) shadow-sm" : "text-(--s-muted) hover:text-(--s-ink)",
           )}
         >
           {t(value)}
-          {value === "yearly" && (
-            <span className="rounded-full bg-(--s-tint) px-2 py-0.5 text-[11px] font-bold text-(--s-primary)">{t("yearlyBadge")}</span>
+          {intervalFreeMonths(value) > 0 && (
+            <span className="rounded-full bg-(--s-tint) px-2 py-0.5 text-[11px] font-bold text-(--s-primary)">{t("freeMonths", { count: intervalFreeMonths(value) })}</span>
           )}
         </button>
       ))}
@@ -60,7 +60,6 @@ export function PlanCard({
   const t = useTranslations("planLive");
   const locale = useLocale();
   const { action, limits } = card;
-  const yearly = card.id !== "free" && interval === "yearly";
   // Same lines as the cards on tallaby.com; <b> marks the part that differs between the cards.
   const lines = planCardItems(card.id, limits, aiCreditsMonthlyShown("free")).map((item) => ({
     id: item.key,
@@ -81,7 +80,7 @@ export function PlanCard({
         {card.scheduledHere && action.kind === "none" && <Tag tone="muted">{t("scheduledTag", { date: scheduledDate })}</Tag>}
       </div>
       <p className="mt-1 font-montserrat text-[24px] font-extrabold text-(--s-ink) tabular-nums">
-        <bdi>{t(yearly ? "priceYearly" : "priceMonthly", { price: card.priceText })}</bdi>
+        <bdi>{t("price", { price: card.priceText, interval: card.id === "free" ? "monthly" : interval })}</bdi>
       </p>
       {card.perMonthText && <p className="text-xs text-(--s-subtle)">{t("perMonth", { price: card.perMonthText })}</p>}
       <p className="text-xs font-semibold text-(--s-muted)">
@@ -95,9 +94,10 @@ export function PlanCard({
           </li>
         ))}
       </ul>
+      {card.needsInterval && <p className="mt-5 text-pretty text-xs text-(--s-subtle)">{t("needsInterval", { interval: card.needsInterval })}</p>}
       {action.kind !== "none" && (
         <div className="mt-5">
-          {(action.kind === "start" || action.kind === "upgrade") &&
+          {"chargePiastres" in action &&
             (action.topUp && !payOnline ? (
               <>
                 <SellerButton asChild variant="outline" className="w-full">

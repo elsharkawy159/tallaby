@@ -87,6 +87,7 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "/wallet/transactions": "/payments/wallet#check-your-transactions",
   "/stores/[storeId]/earnings": "/payments/tallaby-pay",
   "/settings/plan": "/payments/plans",
+  "/settings/billing": "/payments/plans#see-your-bills-and-invoices",
 
   // Insights (sidebar since F-145b). Reports and Visits are under the store since F-145d (listed
   // first); the old addresses are kept while their redirect pages exist. `/financial` (Account

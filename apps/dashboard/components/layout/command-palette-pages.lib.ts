@@ -135,6 +135,7 @@ const KEYWORDS: Record<string, readonly string[]> = {
   "nav.myStores": ["stores", "new store", "متاجر", "متجر جديد"],
   "settings.general": ["store name", "logo", "phone", "currency", "اسم المتجر", "شعار", "هاتف", "عملة"],
   "settings.plan": ["plan", "pro", "subscription", "باقة", "اشتراك"],
+  "settings.billing": ["billing", "invoice", "renew", "receipt", "فواتير", "فاتورة", "تجديد"],
   "settings.contact": ["phone", "whatsapp", "email", "هاتف", "واتساب", "البريد الإلكتروني", "تواصل"],
   "settings.policies": ["policy", "returns", "refund", "privacy", "terms", "سياسة", "الاسترجاع", "الاستبدال", "الخصوصية"],
   "settings.languages": ["language", "english", "arabic", "لغة", "إنجليزي", "عربي"],

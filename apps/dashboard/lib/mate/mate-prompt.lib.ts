@@ -5,7 +5,7 @@ import {
 } from "@workspace/lib/billing";
 import type { DocsKnowledgePage } from "@workspace/lib/docs/docs-knowledge/server";
 import { normalizeDocsSearch } from "@workspace/lib/docs/docs-search";
-import { planPiastres, type PaidPlanId } from "@workspace/lib/billing/plan-prices";
+import { intervalMonths, PLAN_INTERVALS, planPiastres, type PaidPlanId } from "@workspace/lib/billing/plan-prices";
 import { AI_CREDITS_WEEKLY_NOT_ACTIVATED, PLANS, aiCreditsMonthlyShown, type PlanId } from "@workspace/lib/plans";
 import type { StoreHealth } from "@workspace/lib/stores/health";
 import { hasMateWord } from "./mate-intent.lib";
@@ -57,9 +57,9 @@ const storesText = (max: number) => (max === 1 ? "1 store" : `up to ${max} store
 /** AI points as granted (weekly) and as shown on the pricing pages (a month = 4 weeks). */
 const pointsText = (plan: PlanId) => `${PLANS[plan].aiCreditsWeekly} AI points a week (shown as ${aiCreditsMonthlyShown(plan)} a month)`;
 
-/** A paid plan's monthly and yearly debit from the store wallet. */
+/** A paid plan's debit from the store wallet for each period it can be paid for. */
 const paidPriceText = (plan: PaidPlanId) =>
-  `${egpText(planPiastres(plan, "monthly"))} a month or ${egpText(planPiastres(plan, "yearly"))} a year (a year costs ${planPiastres(plan, "yearly") / planPiastres(plan, "monthly")} months) from the store wallet`;
+  `${PLAN_INTERVALS.map((interval) => `${egpText(planPiastres(plan, interval))} for ${interval === "monthly" ? "1 month" : `${intervalMonths(interval)} months`}`).join(", ")}, from the store wallet`;
 
 /** Plan facts from code, never typed numbers. */
 export function planFactsText(): string {
@@ -67,7 +67,7 @@ export function planFactsText(): string {
     `Free plan: no monthly price; ${egpText(FREE_ORDER_FEE_PIASTRES)} per order from the store wallet; ${storesText(PLANS.free.maxStores)}; ${pointsText("free")}; ${AI_CREDITS_WEEKLY_NOT_ACTIVATED} a week before the first wallet top-up.`,
     `Basic plan: ${paidPriceText("basic")}; no order fee; ${storesText(PLANS.basic.maxStores)}; ${pointsText("basic")}.`,
     `Pro plan: ${paidPriceText("pro")}; no order fee; ${storesText(PLANS.pro.maxStores)}; ${pointsText("pro")}.`,
-    "AI points renew every week, on Saturday at 00:00 Cairo time; unused weekly points don't carry over. A bigger plan or yearly billing starts now at its full price; a smaller plan or a cancel starts at the end of the paid period, with no refund.",
+    "AI points renew every week, on Saturday at 00:00 Cairo time; unused weekly points don't carry over. A bigger plan starts now at its full price; the same plan for longer, or Renew now, is added after the days already paid; a smaller plan or a cancel starts at the end of the paid period, with no refund.",
     `Extra AI points: ${CREDIT_PACK_CREDITS} for ${egpText(CREDIT_PACK_PIASTRES)} from the wallet. 1 AI point per AI action; a Tallaby Mate answer by AI costs 1 point.`,
   ].join("\n");
 }

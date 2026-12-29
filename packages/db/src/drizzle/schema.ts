@@ -465,11 +465,13 @@ export const sellers = pgTable("sellers", {
 	planAdminGranted: boolean("plan_admin_granted").default(false).notNull(),
 	planStartedAt: timestamp("plan_started_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	planExpiresAt: timestamp("plan_expires_at", { withTimezone: true, mode: 'string' }),
-	/** Billing interval of the current plan period: monthly | yearly (0216). */
+	/** Billing interval of the current plan period: monthly | quarterly | half_yearly | yearly (0216, 0233). */
 	planInterval: text("plan_interval").default('monthly').notNull(),
 	/** Plan taking over at period end (downgrade or cancel): free | basic | pro; NULL = none (0216). */
 	planNext: text("plan_next"),
 	planNextInterval: text("plan_next_interval"),
+	/** Company name, address and tax number for the seller's invoices; NULL = none (0233). */
+	billingDetails: jsonb("billing_details"),
 	/** Audited admin override of the plan's store limit (D27). NULL = plan limit. */
 	maxStoresOverride: integer("max_stores_override"),
 	/** Platform fee plan (flat EGP 5 since 0067); amounts live in @workspace/lib/orders/platform-fee. */
@@ -506,9 +508,9 @@ export const sellers = pgTable("sellers", {
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow(),
 }, (table) => [
 	index("sellers_heard_about_us_idx").using("btree", table.heardAboutUs.asc().nullsLast().op("text_ops")).where(sql`heard_about_us IS NOT NULL`),
-	check("sellers_plan_interval_check", sql`plan_interval IN ('monthly', 'yearly')`),
+	check("sellers_plan_interval_check", sql`plan_interval IN ('monthly', 'quarterly', 'half_yearly', 'yearly')`),
 	check("sellers_plan_next_check", sql`plan_next IS NULL OR plan_next IN ('free', 'basic', 'pro')`),
-	check("sellers_plan_next_interval_check", sql`plan_next_interval IS NULL OR plan_next_interval IN ('monthly', 'yearly')`),
+	check("sellers_plan_next_interval_check", sql`plan_next_interval IS NULL OR plan_next_interval IN ('monthly', 'quarterly', 'half_yearly', 'yearly')`),
 	check("sellers_heard_about_us_check", sql`heard_about_us IS NULL OR heard_about_us IN ('facebook', 'instagram', 'youtube', 'tiktok', 'google', 'friend', 'other')`),
 	check("sellers_heard_about_us_other_check", sql`heard_about_us_other IS NULL OR char_length(heard_about_us_other) <= 120`),
 	uniqueIndex("sellers_subdomain_key").using("btree", table.subdomain.asc().nullsLast().op("text_ops")),

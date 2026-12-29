@@ -5,7 +5,7 @@ import { useTransition } from "@/hooks/use-transition";
 import { Link } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { ChevronDown, LoaderCircle, Minus, Plus } from "lucide-react";
+import { ChevronDown, LoaderCircle, Minus, Plus, RefreshCw } from "lucide-react";
 import {
   CREDIT_PACK_CREDITS,
   CREDIT_PACK_PIASTRES,
@@ -16,6 +16,7 @@ import {
   TOP_UP_MIN_PIASTRES,
 } from "@workspace/lib/billing";
 import type { PlanInterval } from "@workspace/lib/billing/plan-prices";
+import { resolvePlanInterval } from "@workspace/lib/billing/plan-transition";
 import type { AiCreditStatus } from "@workspace/lib/billing/credits";
 import { AI_CREDITS_WEEKLY_NOT_ACTIVATED, aiCreditsMonthlyShown } from "@workspace/lib/plans";
 import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.client";
@@ -24,12 +25,17 @@ import { formatDate, formatNumber, formatPiastres } from "@/lib/i18n/format";
 import { aiCreditsReset } from "@/lib/billing/ai-credits-reset.lib";
 import { cn } from "@/lib/utils";
 import { PlanCard, PlanIntervalSwitch, type ConfirmableAction } from "./plan-cards.client";
-import { PAID_NAMES, buildPlanPage, planErrorView, spendablePiastres, type PlanCardAction, type PlanSellerState, type TopUpPrompt } from "./plan.lib";
+import { PlanCompare } from "./plan-compare";
+import { RenewPlanDialog } from "./renew-plan.client";
+import { UsageMeter } from "./usage-meter";
+import { PAID_NAMES, buildPlanPage, buildRenewModel, planErrorView, spendablePiastres, type PlanCardAction, type PlanSellerState, type TopUpPrompt } from "./plan.lib";
 import { buyCreditPacksAction, schedulePlanAction, startPlanAction, undoPlanChangeAction, type PlanActionState } from "./plan.server";
 
 export type PlanLiveProps = {
   planState: PlanSellerState;
   credits: AiCreditStatus;
+  /** Campaign emails: the plan's monthly number, how many of it are left, and the bought ones left. */
+  emails: { monthly: number; monthlyLeft: number; purchased: number };
   walletBalance: number;
   /** How far below zero a plan charge may take the wallet, in piastres (`seller_wallet.negative_limit`, NULL = 0). */
   overdraftPiastres?: number;
@@ -39,26 +45,29 @@ export type PlanLiveProps = {
 
 /**
  * Plan & usage once the new pricing is live (ROADMAP.md F-55e; Basic plan
- * design). The seller's own numbers come first, then Free, Basic and Pro with a
- * monthly / yearly switch and prices in EGP, which is also what the wallet
+ * design). The seller's own numbers come first, then Free, Basic and Pro with the
+ * period switch, a comparison table and prices in EGP, which is also what the wallet
  * pays. Which button a card has comes from `plan.lib.ts`; the
  * server action decides again and charges.
  */
 export function PlanLive(props: PlanLiveProps) {
-  const { planState, credits, walletBalance, overdraftPiastres = 0, ordersLast30Days } = props;
+  const { planState, credits, emails, walletBalance, overdraftPiastres = 0, ordersLast30Days } = props;
   const t = useTranslations("planLive");
   const locale = useLocale();
   const egp = (piastres: number) => formatPiastres(piastres, locale);
   const walletPiastres = Math.round(walletBalance * 100);
   const [isPending, startTransition] = useTransition();
-  const [interval, setBillingInterval] = useState<PlanInterval>(planState.planInterval === "yearly" ? "yearly" : "monthly");
+  const [interval, setBillingInterval] = useState<PlanInterval>(resolvePlanInterval(planState.planInterval));
   const [confirm, setConfirm] = useState<ConfirmableAction | null>(null);
+  /** The period the Renew dialog opens on; null while it is closed. */
+  const [renewing, setRenewing] = useState<PlanInterval | null>(null);
   const [shortfall, setShortfall] = useState<TopUpPrompt | null>(null);
   const [packs, setPacks] = useState(1);
   const [buyOpen, setBuyOpen] = useState(false);
   const buyPanelId = useId();
 
   const model = buildPlanPage(planState, { interval, locale, walletPiastres, overdraftPiastres });
+  const renewal = buildRenewModel(planState, { locale, walletPiastres, overdraftPiastres });
   const paid = model.current !== "free";
   const currentName = paid ? PAID_NAMES[model.current as keyof typeof PAID_NAMES] : null;
 
@@ -69,7 +78,6 @@ export function PlanLive(props: PlanLiveProps) {
   const format1000 = formatNumber(EMAIL_PACK_EMAILS, locale);
   // monthlyAllowance / monthlyRemaining hold the WEEKLY pool (names predate the weekly switch).
   const reset = credits.stopped ? null : aiCreditsReset(credits.resetsAt, locale);
-  const weeklyShare = credits.monthlyAllowance > 0 ? Math.min(100, (credits.monthlyRemaining / credits.monthlyAllowance) * 100) : 0;
 
   const act = (work: () => Promise<PlanActionState>, done: string, action: PlanCardAction = { kind: "none" }) =>
     startTransition(async () => {
@@ -147,6 +155,12 @@ export function PlanLive(props: PlanLiveProps) {
               </p>
             </>
           )}
+          {renewal && (
+            <SellerButton className="mt-4" disabled={isPending} onClick={() => setRenewing(renewal.current)}>
+              <RefreshCw aria-hidden />
+              {t("actions.renew")}
+            </SellerButton>
+          )}
         </div>
       </section>
 
@@ -175,7 +189,8 @@ export function PlanLive(props: PlanLiveProps) {
             interval={interval}
             pending={isPending}
             scheduledDate={model.scheduled?.dateText ?? ""}
-            onConfirm={setConfirm}
+            // The same plan for longer is a renewal: the dialog shows the new end date.
+            onConfirm={(action) => (action.kind === "renew" ? setRenewing(action.interval) : setConfirm(action))}
             onUndo={() => act(undoPlanChangeAction, t("undone"))}
           />
         ))}
@@ -195,30 +210,33 @@ export function PlanLive(props: PlanLiveProps) {
         </Note>
       )}
 
+      {/* Campaign emails */}
+      <SellerCard className="p-[22px] max-[720px]:p-4">
+        <UsageMeter
+          title={t("emailsTitle")}
+          help={t("emailsHelp")}
+          total={formatNumber(emails.monthlyLeft + emails.purchased, locale)}
+          left={emails.monthlyLeft}
+          allowance={emails.monthly}
+          label={t("emailsLeft", { left: emails.monthlyLeft, total: emails.monthly })}
+        >
+          {emails.purchased > 0 && <> {t("emailsPurchased", { count: emails.purchased })}</>}
+        </UsageMeter>
+      </SellerCard>
+
       {/* AI credits */}
       <SellerCard className="p-[22px] max-[720px]:p-4">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <h2 className="text-(length:--s-fs-section) font-bold text-(--s-ink)">{t("creditsTitle")}</h2>
-            <p className="mt-0.5 text-pretty text-[13px] text-(--s-subtle)">{t("creditsHelp")}</p>
-          </div>
-          <p className="font-montserrat text-[28px] font-extrabold leading-none text-(--s-ink) tabular-nums">{formatNumber(credits.total, locale)}</p>
-        </div>
-        <div
-          className="mt-4 h-2 overflow-hidden rounded-full bg-(--s-fill)"
-          role="progressbar"
-          aria-label={t("weeklyLeft", { left: credits.monthlyRemaining, total: credits.monthlyAllowance })}
-          aria-valuenow={credits.monthlyRemaining}
-          aria-valuemin={0}
-          aria-valuemax={credits.monthlyAllowance}
+        <UsageMeter
+          title={t("creditsTitle")}
+          help={t("creditsHelp")}
+          total={formatNumber(credits.total, locale)}
+          left={credits.monthlyRemaining}
+          allowance={credits.monthlyAllowance}
+          label={t("weeklyLeft", { left: credits.monthlyRemaining, total: credits.monthlyAllowance })}
         >
-          <div className="h-full rounded-full bg-(--s-primary) transition-[width]" style={{ width: `${weeklyShare}%` }} />
-        </div>
-        <p className="mt-2 text-xs text-(--s-subtle)">
-          {t("weeklyLeft", { left: credits.monthlyRemaining, total: credits.monthlyAllowance })}
           {credits.purchasedRemaining > 0 && <> {t("purchasedLeft", { count: credits.purchasedRemaining })}</>}
           {reset && <> {t("resetsIn", reset)}</>}
-        </p>
+        </UsageMeter>
         {credits.notActivated && (
           <Note tone="amber" className="mt-3">
             {credits.stopped
@@ -291,6 +309,12 @@ export function PlanLive(props: PlanLiveProps) {
           </div>
         </div>
       </SellerCard>
+
+      <PlanCompare current={model.current} />
+
+      {renewal && renewing && (
+        <RenewPlanDialog model={renewal} walletPiastres={walletPiastres} initialInterval={renewing} onClose={() => setRenewing(null)} />
+      )}
 
       <ConfirmActionDialog
         open={confirm !== null}

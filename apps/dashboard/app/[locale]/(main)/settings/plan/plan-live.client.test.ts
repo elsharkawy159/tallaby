@@ -9,6 +9,7 @@ import { PlanLive, type PlanLiveProps } from "./plan-live.client";
 vi.mock("@/supabase/client", () => ({ createClient: () => ({}), supabase: {} }));
 vi.mock("./plan.server", () => ({
   buyCreditPacksAction: vi.fn(),
+  renewPlanAction: vi.fn(),
   schedulePlanAction: vi.fn(),
   startPlanAction: vi.fn(),
   undoPlanChangeAction: vi.fn(),
@@ -36,6 +37,7 @@ const base: PlanLiveProps = {
     notActivated: true,
     resetsAt: "2099-01-02T22:00:00.000Z",
   } as PlanLiveProps["credits"],
+  emails: { monthly: 500, monthlyLeft: 500, purchased: 0 },
   walletBalance: 0,
   ordersLast30Days: 42,
 };
@@ -157,7 +159,7 @@ describe("PlanLive plans", () => {
   it("marks Basic current for a Basic seller and offers Pro as an upgrade", () => {
     const planState = { ...FREE_STATE, plan: "basic", planExpiresAt: END };
     const html = render({ planState, walletBalance: 100_000 });
-    expect(html).toContain("أنت على باقة Basic، بدفع شهري.");
+    expect(html).toContain("أنت على باقة Basic، وتدفع كل شهر.");
     expect(html).toContain("الترقية الآن");
     expect(html).toContain("إلغاء الباقة");
     expect(html).not.toContain("أنت على الباقة المجانية.");
@@ -166,7 +168,7 @@ describe("PlanLive plans", () => {
   it("shows a scheduled downgrade with Undo", () => {
     const planState = { ...FREE_STATE, plan: "pro", planExpiresAt: END, planNext: "basic", planNextInterval: "monthly" };
     const html = render({ planState, walletBalance: 100_000 });
-    expect(html).toContain("مُجدول: Basic شهري من");
+    expect(html).toContain("مُجدول: Basic، بدفع كل شهر، من");
     expect(html).toContain("تراجع");
     expect(html).toContain("الاحتفاظ بهذه الباقة");
     expect(html).toContain("تتغير في");
@@ -177,7 +179,7 @@ describe("PlanLive plans", () => {
   it("a yearly seller who scheduled monthly is not told they move to Free", () => {
     const planState = { ...FREE_STATE, plan: "basic", planInterval: "yearly", planExpiresAt: END, planNext: "basic", planNextInterval: "monthly" };
     const html = render({ planState, walletBalance: 100_000 });
-    expect(html).toContain("مُجدول: Basic شهري من");
+    expect(html).toContain("مُجدول: Basic، بدفع كل شهر، من");
     expect(html).not.toContain("تنتقل إلى الباقة المجانية");
   });
 

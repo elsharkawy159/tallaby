@@ -149,8 +149,8 @@ describe("store languages (F-144, owner 2026-12-13)", () => {
 
 describe("staff seats (F-09, owner 2026-12-16)", () => {
   it("gives Free 2 staff seats and Pro 10, and an unknown plan Free's", () => {
-    expect(getPlanLimits("free").maxStaff).toBe(2);
-    expect(getPlanLimits("pro").maxStaff).toBe(10);
-    expect(getPlanLimits("unknown").maxStaff).toBe(2);
+    expect(getPlanLimits("free").maxStaff).toBe(3);
+    expect(getPlanLimits("pro").maxStaff).toBe(15);
+    expect(getPlanLimits("unknown").maxStaff).toBe(3);
   });
 });

@@ -29,9 +29,9 @@ describe("planCardLimits", () => {
   });
 
   it("reads every limit from the plans module", () => {
-    expect(planCardLimits("free")).toEqual({ stores: 1, aiCreditsMonthly: 120, emailsMonthly: 500, storeLanguages: 2, staff: 2, orderFeePiastres: 200 });
+    expect(planCardLimits("free")).toEqual({ stores: 1, aiCreditsMonthly: 120, emailsMonthly: 500, storeLanguages: 2, staff: 3, orderFeePiastres: 200 });
     expect(planCardLimits("basic")).toEqual({ stores: 5, aiCreditsMonthly: 600, emailsMonthly: 3000, storeLanguages: 3, staff: 5, orderFeePiastres: null });
-    expect(planCardLimits("pro")).toEqual({ stores: 10, aiCreditsMonthly: 2000, emailsMonthly: 10_000, storeLanguages: null, staff: 10, orderFeePiastres: null });
+    expect(planCardLimits("pro")).toEqual({ stores: 10, aiCreditsMonthly: 2000, emailsMonthly: 10_000, storeLanguages: null, staff: 15, orderFeePiastres: null });
     for (const id of PLAN_CARD_IDS) {
       expect(planCardLimits(id).stores).toBe(PLANS[id].maxStores);
       expect(planCardLimits(id).aiCreditsMonthly).toBe(aiCreditsMonthlyShown(id));

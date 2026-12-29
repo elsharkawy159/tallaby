@@ -100,7 +100,7 @@ async function BillingContent() {
         <StatCard
           label="Monthly plan income"
           value={price(planIncome)}
-          hint={`${number(pro.basicPaid)} Basic × ${price(BASIC_MONTHLY_PIASTRES)} + ${number(pro.paid)} Pro × ${price(PRO_MONTHLY_PIASTRES)}. A yearly plan counts at the monthly price.`}
+          hint={`${number(pro.basicPaid)} Basic × ${price(BASIC_MONTHLY_PIASTRES)} + ${number(pro.paid)} Pro × ${price(PRO_MONTHLY_PIASTRES)}. A plan paid for 3, 6 or 12 months counts at the monthly price.`}
         />
         <StatCard label="Paid Basic" value={pro.basicPaid} hint="Inside a period they paid for" />
         <StatCard

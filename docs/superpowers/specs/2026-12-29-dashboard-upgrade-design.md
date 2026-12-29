@@ -172,6 +172,23 @@ Built 2026-12-29. A pickup customer gets the order-received and cancelled WhatsA
 - **Team members:** Free 3, Basic 5, Pro 15 (today 2, 5, 10).
 - **Billing page:** Overview (current plan, renewal, wallet), Invoices (from existing wallet charges, printable), Billing details (company name, address, tax number). You named two of the three tabs; the third follows Vondera.
 
+#### Phase 5 build brief
+
+**Prices** (`plan-prices.lib.ts`, one price per month times the months charged): 3 months = 3, 6 months = 5, a year = 10. Basic EGP 499 / 1,497 / 2,495 / 4,990; Pro 1,199 / 3,597 / 5,995 / 11,990.
+
+**Charging** (`plan-transition.lib.ts` decides, `plan-billing.server.ts` charges through `postStoreWalletEntry`):
+- Renew now, and the same plan for a longer period, start at the current end date. Both are refused when the plan is already paid more than 12 months ahead.
+- The client sends back the end date it showed; if it moved, nothing is charged, so a double tap never pays twice.
+- A bigger plan starts now at its full price, for the seller's own period or a longer one. A smaller plan or a shorter period waits for the end date.
+
+**Migration `0233`:** the two interval checks accept the new periods; `sellers.billing_details` for the invoice's company name, address and tax number.
+
+**Billing** (`/settings/billing`, owner only): Overview, Invoices, Invoice details. An invoice is an existing wallet charge for a plan, AI credits, campaign emails, a domain or an app; no new table. Per-order fees stay in Transactions. It says it is proof of payment, not a tax invoice.
+
+**Out of scope:** the public site's monthly / yearly switch, tax invoices, Admin grants.
+
+**Accept when:** current subscribers keep their plan, period and price; the database tests cover a renewal, a double tap and a short wallet; one seller can't open another's invoice.
+
 ### Phase 6 · Team members (F-196)
 *Touches permissions. Migration: permissions per member.*
 

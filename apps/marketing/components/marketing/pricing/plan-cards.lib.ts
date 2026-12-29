@@ -1,5 +1,5 @@
 import { FREE_ORDER_FEE_PIASTRES } from "@workspace/lib/billing";
-import { type PaidPlanId, type PlanInterval, planPiastres, yearlyMonthlyEquivalentPiastres } from "@workspace/lib/billing/plan-prices";
+import { type PaidPlanId, type PlanInterval, monthlyEquivalentPiastres, planPiastres } from "@workspace/lib/billing/plan-prices";
 import { PLANS, aiCreditsMonthlyShown } from "@workspace/lib/plans";
 
 /**
@@ -18,7 +18,7 @@ export type PlanCardId = (typeof PLAN_CARD_IDS)[number];
  */
 export function paidPlanPrice(plan: PaidPlanId, interval: PlanInterval): { total: number; perMonth: number } {
   const total = planPiastres(plan, interval) / 100;
-  return { total, perMonth: interval === "yearly" ? yearlyMonthlyEquivalentPiastres(plan) / 100 : total };
+  return { total, perMonth: interval === "monthly" ? total : monthlyEquivalentPiastres(plan, interval) / 100 };
 }
 
 /** "14,990", "499", "8.33", "7.50": Latin digits, en-US grouping, 2 decimals only when there is a fraction. */

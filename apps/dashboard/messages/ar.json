@@ -1251,6 +1251,9 @@
       "businessNameRequired": "اسم النشاط التجاري مطلوب",
       "displayNameRequired": "الاسم المعروض مطلوب",
       "invalidPhone": "رقم الهاتف غير صالح"
+    },
+    "billing": {
+      "taxNumber": "استخدم حروفًا وأرقامًا فقط."
     }
   },
   "status": {
@@ -5157,7 +5160,8 @@
     "connectAi": "ربط الذكاء الاصطناعي",
     "apiKeys": "مفاتيح API و Webhooks",
     "priceRounding": "تقريب الأسعار",
-    "topLoader": "شريط التحميل"
+    "topLoader": "شريط التحميل",
+    "billing": "الفواتير والتجديد"
   },
   "storeSettings": {
     "save": "حفظ التغييرات",
@@ -5396,26 +5400,26 @@
       "not_upgrade": "هذا التغيير يبدأ فقط في نهاية مدتك.",
       "not_downgrade": "الباقة الأكبر تبدأ الآن. اختر الترقية الآن.",
       "not_paid": "أنت لست على باقة مدفوعة.",
-      "not_found": "لم نجد حسابك. حاول مرة أخرى."
+      "not_found": "لم نجد حسابك. حاول مرة أخرى.",
+      "renewed_ahead": "باقتك مدفوعة لأكثر من سنة قادمة. جدّدها لاحقًا.",
+      "period_changed": "تغيّر تاريخ انتهاء باقتك، ولم نخصم شيئًا. حدّث الصفحة وحاول مرة أخرى."
     },
-    "yourPlanPaid": "أنت على باقة {plan}، بدفع {interval, select, yearly {سنوي} other {شهري}}.",
+    "yourPlanPaid": "أنت على باقة {plan}، وتدفع {interval, select, quarterly {كل 3 أشهر} half_yearly {كل 6 أشهر} yearly {كل سنة} other {كل شهر}}.",
     "paidSummary": "كانت ستكلفك {fees} رسوم طلبات على الباقة المجانية. باقة {plan} بلا رسوم طلبات.",
     "freeButBasicSaves": "كلفتك {fees} رسوم طلبات على الباقة المجانية. كانت Basic ستوفر لك {saves}.",
     "intervalLabel": "الدفع",
     "monthly": "شهري",
     "yearly": "سنوي",
-    "yearlyBadge": "شهران مجانًا",
-    "priceMonthly": "{price} شهريًا",
-    "priceYearly": "{price} سنويًا",
     "perMonth": "حوالي {price} شهريًا",
     "actions": {
       "start": "اختر {plan}",
       "upgrade": "الترقية الآن",
       "schedule": "التحويل في نهاية المدة",
       "cancel": "إلغاء الباقة",
-      "undo": "الاحتفاظ بهذه الباقة"
+      "undo": "الاحتفاظ بهذه الباقة",
+      "renew": "جدّد الآن"
     },
-    "scheduled": "مُجدول: {plan} {interval, select, yearly {سنوي} other {شهري}} من {date}.",
+    "scheduled": "مُجدول: {plan}، بدفع {interval, select, quarterly {كل 3 أشهر} half_yearly {كل 6 أشهر} yearly {كل سنة} other {كل شهر}}، من {date}.",
     "scheduledFree": "مُجدول: الباقة المجانية من {date}.",
     "scheduledTag": "من {date}",
     "undo": "تراجع",
@@ -5425,13 +5429,56 @@
     "cancelledDone": "لن تتجدد باقتك.",
     "topUpMissing": "أضف {amount} إلى محفظتك لتدفع هذه الباقة.",
     "confirmStartTitle": "دفع {amount} من محفظتك؟",
-    "confirmStartBody": "تبدأ {plan} الآن وتتجدد كل {interval, select, yearly {سنة} other {شهر}} من محفظتك. يمكنك الإلغاء في أي وقت.",
+    "confirmStartBody": "تبدأ {plan} الآن وتتجدد {interval, select, quarterly {كل 3 أشهر} half_yearly {كل 6 أشهر} yearly {كل سنة} other {كل شهر}} من محفظتك. يمكنك الإلغاء في أي وقت.",
     "confirmUpgradeTitle": "دفع {amount} من محفظتك؟",
-    "confirmUpgradeBody": "تبدأ {plan} الآن، ومعها مدة {interval, select, yearly {سنة} other {شهر}} جديدة من اليوم. لا يُسترد ما تبقى من مدتك الحالية.",
+    "confirmUpgradeBody": "تبدأ {plan} الآن، ومدتها {interval, select, quarterly {3 أشهر} half_yearly {6 أشهر} yearly {سنة} other {شهر}} من اليوم. لا يُسترد ما تبقى من مدتك الحالية.",
     "confirmScheduleTitle": "التحويل إلى {plan} في {date}؟",
-    "confirmScheduleBody": "تبقى على باقتك حتى {date}، ثم تتجدد {plan} {interval, select, yearly {سنويًا} other {شهريًا}} بـ{amount} من محفظتك. لا يوجد استرداد عن المدة الحالية.",
+    "confirmScheduleBody": "تبقى على باقتك حتى {date}، ثم تتجدد {plan} {interval, select, quarterly {كل 3 أشهر} half_yearly {كل 6 أشهر} yearly {كل سنة} other {كل شهر}} بـ{amount} من محفظتك. لا يوجد استرداد عن المدة الحالية.",
     "confirmCancelTitle": "إلغاء {plan}؟",
-    "confirmCancelBody": "تبقى على {plan} حتى {date}، ثم تنتقل إلى الباقة المجانية. لا يوجد استرداد عن المدة الحالية."
+    "confirmCancelBody": "تبقى على {plan} حتى {date}، ثم تنتقل إلى الباقة المجانية. لا يوجد استرداد عن المدة الحالية.",
+    "quarterly": "كل 3 أشهر",
+    "half_yearly": "كل 6 أشهر",
+    "freeMonths": "{count, plural, one {شهر مجانًا} two {شهران مجانًا} few {{count} أشهر مجانًا} other {{count} شهرًا مجانًا}}",
+    "price": "{price} {interval, select, quarterly {كل 3 أشهر} half_yearly {كل 6 أشهر} yearly {سنويًا} other {شهريًا}}",
+    "needsInterval": "للترقية الآن، اختر الدفع {interval, select, quarterly {كل 3 أشهر} half_yearly {كل 6 أشهر} yearly {كل سنة} other {كل شهر}} أو مدة أطول.",
+    "confirmUpgradeBodyDate": "تبدأ {plan} الآن وتستمر حتى {newEnd}. مدتك الحالية مدفوعة حتى {date}، ولا يُسترد ما تبقى منها.",
+    "confirmRenewTitle": "دفع {amount} من محفظتك؟",
+    "confirmRenewBody": "نضيف المدة الجديدة بعد {date}، فلا تخسر أي يوم. تبقى على {plan} حتى {newEnd}.",
+    "emailsTitle": "رسائل الحملات البريدية",
+    "emailsHelp": "عدد الرسائل التي يمكنك إرسالها هذا الشهر من التسويق عبر البريد.",
+    "emailsLeft": "متبقٍ {left, number} من {total, number} رسالة هذا الشهر.",
+    "emailsPurchased": "بالإضافة إلى {count, number} رسالة مشتراة.",
+    "renew": {
+      "title": "تجديد باقة {plan}",
+      "description": "باقتك مدفوعة حتى {date}. نضيف المدة الجديدة بعدها، فلا تخسر أي يوم.",
+      "until": "مدفوعة حتى {date}",
+      "wallet": "رصيد محفظتك: {balance}",
+      "pay": "ادفع {amount}",
+      "dropsSchedule": "التجديد يلغي التغيير المُجدول، وتبقى على باقتك.",
+      "done": "تم التجديد. باقتك مدفوعة حتى {date}."
+    },
+    "compare": {
+      "title": "قارن الباقات",
+      "description": "بقية المزايا متاحة في كل الباقات.",
+      "noLimit": "بلا حد",
+      "none": "بدون",
+      "yes": "نعم",
+      "no": "لا",
+      "rows": {
+        "monthlyPrice": "السعر الشهري",
+        "orderFee": "رسوم كل طلب",
+        "stores": "المتاجر",
+        "languages": "لغات كل متجر",
+        "staff": "أعضاء الفريق",
+        "credits": "رصيد الذكاء الاصطناعي شهريًا",
+        "emails": "رسائل الحملات شهريًا",
+        "tallabyPay": "طلبي باي",
+        "setup": "تجهيز متجرك مجانًا",
+        "unlimited": "منتجات وطلبات بلا حد",
+        "domain": "نطاقك الخاص",
+        "whatsapp": "تأكيد الطلب على واتساب"
+      }
+    }
   },
   "planUsage": {
     "description": "تحدد باقتك عدد المتاجر التي يمكنك إدارتها والأدوات المتاحة لك.",
@@ -12486,6 +12533,75 @@
         "description": "رمز تطبعه ليفتح متجرك أو منتجًا بعينه.",
         "state": "متاحة دائمًا"
       }
+    }
+  },
+  "billing": {
+    "title": "الفواتير والتجديد",
+    "description": "باقتك وموعد تجديدها، وفواتير ما دفعته لطلبي.",
+    "tabs": {
+      "overview": "نظرة عامة",
+      "invoices": "الفواتير",
+      "details": "بيانات الفاتورة"
+    },
+    "plan": {
+      "title": "باقتك الحالية",
+      "change": "تغيير الباقة",
+      "see": "عرض الباقات"
+    },
+    "renewal": {
+      "date": "التجديد القادم",
+      "amount": "المبلغ",
+      "for": "باقة {plan} لمدة {interval, select, quarterly {3 أشهر} half_yearly {6 أشهر} yearly {سنة} other {شهر}}، من محفظتك",
+      "short": "ينقص محفظتك {amount} لدفع التجديد القادم. اشحنها قبل الموعد."
+    },
+    "wallet": {
+      "title": "رصيد المحفظة",
+      "description": "ندفع منه التجديد وكل ما تشتريه من طلبي.",
+      "topUp": "شحن المحفظة",
+      "transactions": "كل الحركات"
+    },
+    "invoices": {
+      "title": "الفواتير",
+      "description": "الباقات والتطبيقات والنطاقات والرصيد الذي اشتريته. رسوم الطلبات في حركات المحفظة.",
+      "item": "البند",
+      "number": "الرقم",
+      "date": "التاريخ",
+      "status": "الحالة",
+      "amount": "المبلغ",
+      "paid": "مدفوعة",
+      "refunded": "مُستردة",
+      "open": "فتح الفاتورة {number}",
+      "older": "الأقدم",
+      "empty": "لا توجد فواتير بعد",
+      "emptyHint": "تظهر هنا بعد أول باقة أو إضافة تشتريها."
+    },
+    "details": {
+      "title": "بيانات الفاتورة",
+      "description": "تظهر على كل فواتيرك. اترك أي حقل فارغًا إذا لم تحتجه.",
+      "companyName": "اسم الشركة",
+      "taxNumber": "الرقم الضريبي",
+      "address": "العنوان",
+      "save": "حفظ",
+      "saved": "تم الحفظ.",
+      "errors": {
+        "invalid": "راجع الحقول وحاول مرة أخرى.",
+        "unauthorized": "لا يمكنك تعديل هذه البيانات.",
+        "generic": "لم يتم الحفظ. حاول مرة أخرى."
+      }
+    },
+    "invoice": {
+      "title": "فاتورة",
+      "print": "طباعة",
+      "close": "إغلاق",
+      "tallaby": "طلبي",
+      "billedTo": "فاتورة إلى",
+      "taxNumber": "الرقم الضريبي",
+      "item": "البند",
+      "amount": "المبلغ",
+      "total": "الإجمالي",
+      "paid": "مدفوعة من محفظة طلبي.",
+      "refunded": "أُعيد المبلغ إلى محفظة طلبي.",
+      "notTax": "هذا المستند إثبات دفع، وليس فاتورة ضريبية."
     }
   }
 }

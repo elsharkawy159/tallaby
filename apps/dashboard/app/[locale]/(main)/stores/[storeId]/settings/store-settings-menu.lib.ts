@@ -13,6 +13,7 @@ import {
   KeyRound,
   Languages,
   LoaderCircle,
+  ReceiptText,
   SearchCheck,
   Share2,
   ShieldCheck,
@@ -28,6 +29,7 @@ import {
 export type StoreSettingsMenuKey =
   | "general"
   | "plan"
+  | "billing"
   | "contact"
   | "policies"
   | "languages"
@@ -80,6 +82,8 @@ export const STORE_SETTINGS_MENU: StoreSettingsMenuGroup[] = [
       { key: "general", path: "", icon: Store, staff: "store.settings" },
       // The account's plan page: its URL stays /settings/plan. Owner only.
       { key: "plan", path: "", href: "/settings/plan", icon: Gem },
+      // Its invoices and renewal, an account page too (F-195).
+      { key: "billing", path: "", href: "/settings/billing", icon: ReceiptText },
       { key: "contact", path: "/contact", icon: Headphones },
       { key: "policies", path: "/policies", icon: FileCheck },
       // A section of General, not a page: the link never shows as the current one.

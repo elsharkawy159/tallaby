@@ -2,8 +2,9 @@ import { Suspense } from "react";
 import { Link } from "@/i18n/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Check, Gem, Minus, Receipt, Store } from "lucide-react";
-import { and, db, eq, gte, orderItems, sellerWallet, sellers, sql } from "@workspace/db";
+import { and, db, eq, gte, orderItems, sellers, sql } from "@workspace/db";
 import { getAiCreditStatus } from "@workspace/lib/billing/credits";
+import { getEmailAllowance } from "@workspace/lib/email-campaigns/server";
 import { loadBillingState } from "@/lib/billing/billing-state.server";
 import { FEE_TRIAL_DAYS, STANDARD_FEE_MIN_PIASTRES } from "@workspace/lib/orders";
 import { getPlanLimits, resolvePlanId, type PlanFeatures } from "@workspace/lib/plans";
@@ -16,7 +17,7 @@ import { getStoreWalletBalance } from "../../wallet/store-wallet.server";
 import { SignupPixelData } from "../../_components/signup-pixel.data";
 import { PageSkeleton } from "../../_components/page.skeletons";
 import { PlanLive } from "./plan-live.client";
-import { loadPlanState } from "./plan-state.server";
+import { loadOverdraftPiastres, loadPlanState } from "./plan-state.server";
 
 export const instant = true;
 
@@ -162,27 +163,16 @@ function last30DaysStart(): string {
   return new Date(Date.now() - 30 * 86_400_000).toISOString();
 }
 
-/**
- * How far below zero a plan charge may take the wallet, in piastres: the
- * wallet's `negative_limit`, NULL (or no wallet row yet) = 0, the rule
- * `postStoreWalletEntry` enforces with `enforceNegativeLimit` (D21). Display
- * only; the charge itself is checked again in the database.
- */
-async function loadOverdraftPiastres(sellerId: string): Promise<number> {
-  const [row] = await db.select({ limit: sellerWallet.negativeLimit }).from(sellerWallet).where(eq(sellerWallet.sellerId, sellerId));
-  const limit = row?.limit == null ? 0 : Number(row.limit);
-  return Number.isFinite(limit) && limit > 0 ? Math.round(limit * 100) : 0;
-}
-
 /** Plan & usage once the new pricing is live (ROADMAP.md F-55e; Basic, yearly billing, EGP). */
 async function LivePlanPage() {
   const seller = await requireSeller();
   const since = last30DaysStart();
   // A seller who isn't activated doesn't see order numbers (ROADMAP.md F-68), so this one isn't even read.
   const { ordersLocked: locked } = await loadOrderLock(seller.sellerId);
-  const [planState, credits, wallet, orderCount, overdraftPiastres] = await Promise.all([
+  const [planState, credits, emails, wallet, orderCount, overdraftPiastres] = await Promise.all([
     loadPlanState(seller.sellerId),
     getAiCreditStatus(seller.sellerId),
+    getEmailAllowance(seller.sellerId),
     getStoreWalletBalance(seller.sellerId),
     locked
       ? null
@@ -197,6 +187,7 @@ async function LivePlanPage() {
     <PlanLive
       planState={planState}
       credits={credits}
+      emails={{ monthly: emails.monthly, monthlyLeft: Math.max(0, emails.remaining - emails.purchased), purchased: emails.purchased }}
       walletBalance={wallet?.balance ?? 0}
       overdraftPiastres={overdraftPiastres}
       ordersLast30Days={orderCount}

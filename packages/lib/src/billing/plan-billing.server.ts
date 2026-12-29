@@ -13,9 +13,11 @@ import { planCheckoutPiastres, type PaidPlanId, type PlanInterval } from "./plan
 import {
   decideRenewal,
   decideRenewalFailure,
+  decideRenewNow,
   decideSchedule,
   decideStart,
   resolvePlanInterval,
+  type PeriodCharge,
   type PlanSnapshot,
 } from "./plan-transition.lib";
 
@@ -33,7 +35,7 @@ export type PlanActionResult =
   | { success: true }
   | {
       success: false;
-      error: "not_live" | "insufficient_balance" | "already_on_plan" | "not_upgrade" | "not_downgrade" | "not_paid" | "not_found";
+      error: "not_live" | "insufficient_balance" | "already_on_plan" | "not_upgrade" | "not_downgrade" | "not_paid" | "not_found" | "renewed_ahead" | "period_changed";
     };
 
 const PLAN_LABEL: Record<PaidPlanId, string> = { basic: "Tallaby Basic", pro: "Tallaby Pro" };
@@ -88,8 +90,9 @@ const FREE_STATE = {
 } as const;
 
 /**
- * Buy a paid plan or move up (Basic to Pro, monthly to yearly): charged the full
- * price now, a new period starts now, no credit for the old one. An Admin grant
+ * Buy a paid plan or move up (Basic to Pro): charged the full price now, a new
+ * period starts now, no credit for the old one. The same plan for a longer
+ * period follows the time already paid. An Admin grant
  * ends when the seller pays. Moving down goes through `scheduleDowngrade`;
  * asking for the current plan after scheduling a change only clears it.
  */
@@ -124,18 +127,44 @@ export async function startPaidPlan(
   }
 }
 
-/** The new paid period, once it is charged. */
-async function setPaidPlan(
-  tx: Tx,
+/**
+ * "Renew now" (F-195): one more period of the current plan from the wallet,
+ * added after the current end. `expectedEnd` is the end date the seller saw
+ * when they agreed: if it has moved since (a second tap, another tab, the
+ * renewal job), nothing is charged.
+ */
+export async function renewPlanNow(
   sellerId: string,
-  period: { plan: PaidPlanId; interval: PlanInterval; periodStart: Date; expiresAt: Date },
-) {
+  actorId: string,
+  interval: PlanInterval,
+  expectedEnd: Date,
+): Promise<PlanActionResult> {
+  if (!(await getBillingState()).billingLive) return { success: false, error: "not_live" };
+  try {
+    return await db.transaction(async (tx) => {
+      const seller = await lockSeller(tx, sellerId);
+      if (!seller) return { success: false, error: "not_found" } as const;
+      const decision = decideRenewNow(seller, interval, new Date());
+      if (!decision.ok) return { success: false, error: decision.error } as const;
+      if (decision.periodStart.getTime() !== expectedEnd.getTime()) return { success: false, error: "period_changed" } as const;
+      await chargePeriod(tx, sellerId, decision, actorId);
+      await setPaidPlan(tx, sellerId, decision);
+      return { success: true } as const;
+    });
+  } catch (error) {
+    if (error instanceof StoreWalletLimitError) return { success: false, error: "insufficient_balance" };
+    throw error;
+  }
+}
+
+/** The new paid period, once it is charged. A period added after the current one keeps the plan's start date. */
+async function setPaidPlan(tx: Tx, sellerId: string, period: PeriodCharge) {
   await tx
     .update(sellers)
     .set({
       plan: period.plan,
       planInterval: period.interval,
-      planStartedAt: period.periodStart.toISOString(),
+      ...(period.extends ? {} : { planStartedAt: period.periodStart.toISOString() }),
       planExpiresAt: period.expiresAt.toISOString(),
       planCancelAtPeriodEnd: false,
       planGraceUntil: null,
@@ -177,7 +206,7 @@ export async function startPlanFromPayment(
 
 export type PlanCheckoutQuote =
   | { success: true; amountPiastres: number }
-  | { success: false; error: "not_live" | "not_found" | "wallet_inactive" | "already_on_plan" | "not_upgrade" };
+  | { success: false; error: "not_live" | "not_found" | "wallet_inactive" | "already_on_plan" | "not_upgrade" | "renewed_ahead" };
 
 /**
  * What the gateway asks for a plan (owner, 2026-12-26): its full price, plus what

@@ -1251,6 +1251,9 @@
       "businessNameRequired": "Business name is required",
       "displayNameRequired": "Display name is required",
       "invalidPhone": "Invalid phone number"
+    },
+    "billing": {
+      "taxNumber": "Use letters and numbers only."
     }
   },
   "status": {
@@ -5157,7 +5160,8 @@
     "connectAi": "Connect AI",
     "apiKeys": "API keys & webhooks",
     "priceRounding": "Round prices",
-    "topLoader": "Top loader"
+    "topLoader": "Top loader",
+    "billing": "Billing"
   },
   "storeSettings": {
     "save": "Save changes",
@@ -5396,26 +5400,26 @@
       "not_upgrade": "This change can only start at the end of your period.",
       "not_downgrade": "A bigger plan starts now. Use Upgrade now instead.",
       "not_paid": "You're not on a paid plan.",
-      "not_found": "We couldn't find your account. Try again."
+      "not_found": "We couldn't find your account. Try again.",
+      "renewed_ahead": "Your plan is already paid more than a year ahead. Renew it later.",
+      "period_changed": "Your plan's end date has changed, so nothing was charged. Refresh the page and try again."
     },
-    "yourPlanPaid": "You're on {plan}, paid {interval, select, yearly {yearly} other {monthly}}.",
+    "yourPlanPaid": "You're on {plan}, paid {interval, select, quarterly {every 3 months} half_yearly {every 6 months} yearly {every year} other {every month}}.",
     "paidSummary": "On Starter, those would have cost {fees} in order fees. {plan} has none.",
     "freeButBasicSaves": "On Starter, those cost {fees} in order fees. Basic would have saved you {saves}.",
     "intervalLabel": "Pay",
     "monthly": "Monthly",
     "yearly": "Yearly",
-    "yearlyBadge": "2 months free",
-    "priceMonthly": "{price} a month",
-    "priceYearly": "{price} a year",
     "perMonth": "About {price} a month",
     "actions": {
       "start": "Choose {plan}",
       "upgrade": "Upgrade now",
       "schedule": "Switch at period end",
       "cancel": "Cancel plan",
-      "undo": "Keep this plan"
+      "undo": "Keep this plan",
+      "renew": "Renew now"
     },
-    "scheduled": "Scheduled: {plan} {interval, select, yearly {yearly} other {monthly}} from {date}.",
+    "scheduled": "Scheduled: {plan}, paid {interval, select, quarterly {every 3 months} half_yearly {every 6 months} yearly {every year} other {every month}}, from {date}.",
     "scheduledFree": "Scheduled: Starter from {date}.",
     "scheduledTag": "From {date}",
     "undo": "Undo",
@@ -5425,13 +5429,56 @@
     "cancelledDone": "Your plan won't renew.",
     "topUpMissing": "Add {amount} to your wallet to pay for this plan.",
     "confirmStartTitle": "Pay {amount} from your wallet?",
-    "confirmStartBody": "{plan} starts now and renews every {interval, select, yearly {year} other {month}} from your wallet. You can cancel any time.",
+    "confirmStartBody": "{plan} starts now and renews {interval, select, quarterly {every 3 months} half_yearly {every 6 months} yearly {every year} other {every month}} from your wallet. You can cancel any time.",
     "confirmUpgradeTitle": "Pay {amount} from your wallet?",
-    "confirmUpgradeBody": "{plan} starts now, with a new {interval, select, yearly {year} other {month}} from today. What's left of your current period isn't refunded.",
+    "confirmUpgradeBody": "{plan} starts now, for {interval, select, quarterly {3 months} half_yearly {6 months} yearly {a year} other {a month}} from today. What's left of your current period isn't refunded.",
     "confirmScheduleTitle": "Switch to {plan} on {date}?",
-    "confirmScheduleBody": "You keep your plan until {date}. Then {plan} renews {interval, select, yearly {yearly} other {monthly}} at {amount} from your wallet. No refund for the current period.",
+    "confirmScheduleBody": "You keep your plan until {date}. Then {plan} renews {interval, select, quarterly {every 3 months} half_yearly {every 6 months} yearly {every year} other {every month}} at {amount} from your wallet. No refund for the current period.",
     "confirmCancelTitle": "Cancel {plan}?",
-    "confirmCancelBody": "You keep {plan} until {date}, then move to Starter. No refund for the current period."
+    "confirmCancelBody": "You keep {plan} until {date}, then move to Starter. No refund for the current period.",
+    "quarterly": "3 months",
+    "half_yearly": "6 months",
+    "freeMonths": "{count, plural, one {# month free} other {# months free}}",
+    "price": "{price} {interval, select, quarterly {every 3 months} half_yearly {every 6 months} yearly {a year} other {a month}}",
+    "needsInterval": "To upgrade now, choose to pay {interval, select, quarterly {every 3 months} half_yearly {every 6 months} yearly {every year} other {every month}}, or for longer.",
+    "confirmUpgradeBodyDate": "{plan} starts now and lasts until {newEnd}. Your current period is paid until {date}, and what's left of it isn't refunded.",
+    "confirmRenewTitle": "Pay {amount} from your wallet?",
+    "confirmRenewBody": "We add the new period after {date}, so you lose no days. You stay on {plan} until {newEnd}.",
+    "emailsTitle": "Campaign emails",
+    "emailsHelp": "How many emails your campaigns can still send this month.",
+    "emailsLeft": "{left, number} of {total, number} emails left this month.",
+    "emailsPurchased": "Plus {count, number} bought emails.",
+    "renew": {
+      "title": "Renew {plan}",
+      "description": "Your plan is paid until {date}. We add the new period after it, so you lose no days.",
+      "until": "Paid until {date}",
+      "wallet": "Your wallet: {balance}",
+      "pay": "Pay {amount}",
+      "dropsSchedule": "Renewing removes the change you scheduled, and you keep your plan.",
+      "done": "Renewed. Your plan is paid until {date}."
+    },
+    "compare": {
+      "title": "Compare the plans",
+      "description": "Everything else is in every plan.",
+      "noLimit": "No limit",
+      "none": "None",
+      "yes": "Yes",
+      "no": "No",
+      "rows": {
+        "monthlyPrice": "Monthly price",
+        "orderFee": "Fee per order",
+        "stores": "Stores",
+        "languages": "Languages per store",
+        "staff": "Team members",
+        "credits": "AI credits a month",
+        "emails": "Campaign emails a month",
+        "tallabyPay": "Tallaby Pay",
+        "setup": "Free store setup help",
+        "unlimited": "Unlimited products and orders",
+        "domain": "Your own domain",
+        "whatsapp": "WhatsApp order confirmation"
+      }
+    }
   },
   "planUsage": {
     "description": "Your plan decides how many stores you can run and which tools you get.",
@@ -12486,6 +12533,75 @@
         "description": "A code you print that opens your store or one product.",
         "state": "Always available"
       }
+    }
+  },
+  "billing": {
+    "title": "Billing",
+    "description": "Your plan, when it renews, and invoices for what you paid Tallaby.",
+    "tabs": {
+      "overview": "Overview",
+      "invoices": "Invoices",
+      "details": "Invoice details"
+    },
+    "plan": {
+      "title": "Current plan",
+      "change": "Change plan",
+      "see": "See plans"
+    },
+    "renewal": {
+      "date": "Next renewal",
+      "amount": "Amount",
+      "for": "{plan} for {interval, select, quarterly {3 months} half_yearly {6 months} yearly {one year} other {one month}}, from your wallet",
+      "short": "Your wallet is {amount} short for the next renewal. Top it up before then."
+    },
+    "wallet": {
+      "title": "Wallet balance",
+      "description": "It pays for renewals and anything you buy from Tallaby.",
+      "topUp": "Top up",
+      "transactions": "All transactions"
+    },
+    "invoices": {
+      "title": "Invoices",
+      "description": "Plans, apps, domains and credits you bought. Order fees are in your wallet transactions.",
+      "item": "Item",
+      "number": "Number",
+      "date": "Date",
+      "status": "Status",
+      "amount": "Amount",
+      "paid": "Paid",
+      "refunded": "Refunded",
+      "open": "Open invoice {number}",
+      "older": "Older",
+      "empty": "No invoices yet",
+      "emptyHint": "They show here after you buy a plan or an add-on."
+    },
+    "details": {
+      "title": "Invoice details",
+      "description": "Shown on all your invoices. Leave a field empty if you don't need it.",
+      "companyName": "Company name",
+      "taxNumber": "Tax number",
+      "address": "Address",
+      "save": "Save",
+      "saved": "Saved.",
+      "errors": {
+        "invalid": "Check the fields and try again.",
+        "unauthorized": "You can't change these details.",
+        "generic": "Not saved. Try again."
+      }
+    },
+    "invoice": {
+      "title": "Invoice",
+      "print": "Print",
+      "close": "Close",
+      "tallaby": "Tallaby",
+      "billedTo": "Billed to",
+      "taxNumber": "Tax number",
+      "item": "Item",
+      "amount": "Amount",
+      "total": "Total",
+      "paid": "Paid from the Tallaby wallet.",
+      "refunded": "Refunded to the Tallaby wallet.",
+      "notTax": "This is proof of payment, not a tax invoice."
     }
   }
 }

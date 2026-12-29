@@ -7,6 +7,7 @@ export function planPaymentErrorKey(error: PlanPaymentError) {
     case "not_found":
     case "already_on_plan":
     case "not_upgrade":
+    case "renewed_ahead":
       return `planLive.errors.${error}` as const;
     case "not_configured":
     case "provider_error":

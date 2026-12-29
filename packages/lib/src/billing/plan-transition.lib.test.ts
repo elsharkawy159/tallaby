@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PLAN_GRACE_DAYS } from "./billing.lib";
-import { decideRenewal, decideRenewalFailure, decideSchedule, decideStart, type PlanSnapshot } from "./plan-transition.lib";
+import { decideRenewal, decideRenewalFailure, decideRenewNow, decideSchedule, decideStart, type PlanSnapshot } from "./plan-transition.lib";
 
 const NOW = new Date("2026-12-19T10:00:00.000Z");
 const DAY = 86_400_000;
@@ -33,7 +33,15 @@ describe("decideStart", () => {
       chargePiastres: 49_900,
       periodStart: NOW,
       expiresAt: new Date("2027-01-19T10:00:00.000Z"),
+      extends: false,
     });
+  });
+
+  it.each([
+    ["quarterly", 149_700, "2027-03-19T10:00:00.000Z"],
+    ["half_yearly", 249_500, "2027-06-19T10:00:00.000Z"],
+  ] as const)("charges Basic %s and ends that many months later", (interval, chargePiastres, end) => {
+    expect(decideStart(free, "basic", interval, NOW)).toMatchObject({ ok: true, chargePiastres, expiresAt: new Date(end) });
   });
 
   it("charges yearly Pro EGP 11,990 (10 months) and ends one year later", () => {
@@ -46,8 +54,26 @@ describe("decideStart", () => {
     expect(d).toMatchObject({ ok: true, plan: "pro", chargePiastres: 119_900, periodStart: NOW, expiresAt: new Date("2027-01-19T10:00:00.000Z") });
   });
 
-  it("upgrades monthly to yearly on the same plan", () => {
-    expect(decideStart(paid("pro"), "pro", "yearly", NOW)).toMatchObject({ ok: true, chargePiastres: 1_199_000 });
+  it("the same plan for longer is paid now and follows the days already paid", () => {
+    expect(decideStart(paid("pro"), "pro", "yearly", NOW)).toMatchObject({
+      ok: true,
+      chargePiastres: 1_199_000,
+      periodStart: new Date("2026-12-29T10:00:00.000Z"),
+      expiresAt: new Date("2027-12-29T10:00:00.000Z"),
+      extends: true,
+    });
+    expect(decideStart(paid("basic", { planInterval: "quarterly" }), "basic", "half_yearly", NOW)).toMatchObject({ ok: true, extends: true });
+    expect(decideStart(paid("basic", { planInterval: "half_yearly" }), "basic", "quarterly", NOW)).toEqual({ ok: false, error: "not_upgrade" });
+  });
+
+  it("a grant paid for a longer period starts now", () => {
+    expect(decideStart(paid("pro", { planAdminGranted: true, planExpiresAt: null }), "pro", "yearly", NOW)).toMatchObject({ periodStart: NOW, extends: false });
+  });
+
+  it("a higher plan needs the same period or a longer one", () => {
+    const basic = paid("basic", { planInterval: "half_yearly" });
+    expect(decideStart(basic, "pro", "quarterly", NOW)).toEqual({ ok: false, error: "not_upgrade" });
+    expect(decideStart(basic, "pro", "half_yearly", NOW)).toMatchObject({ ok: true, periodStart: NOW, extends: false });
   });
 
   it("refuses the same plan and interval while it is active", () => {
@@ -87,6 +113,39 @@ describe("decideStart", () => {
   it("lets an admin-granted seller upgrade by paying", () => {
     const granted = paid("basic", { planAdminGranted: true, planExpiresAt: null });
     expect(decideStart(granted, "pro", "monthly", NOW)).toMatchObject({ ok: true, chargePiastres: 119_900 });
+  });
+});
+
+describe("decideRenewNow", () => {
+  it("adds the period after the current end", () => {
+    expect(decideRenewNow(paid("basic"), "quarterly", NOW)).toEqual({
+      ok: true,
+      kind: "charge",
+      plan: "basic",
+      interval: "quarterly",
+      chargePiastres: 149_700,
+      periodStart: new Date("2026-12-29T10:00:00.000Z"),
+      expiresAt: new Date("2027-03-29T10:00:00.000Z"),
+      extends: true,
+    });
+  });
+
+  it("in grace, starts at the old end, as the renewal job does", () => {
+    const grace = paid("pro", { planExpiresAt: iso(NOW.getTime() - DAY), planGraceUntil: iso(NOW.getTime() + DAY) });
+    expect(decideRenewNow(grace, "monthly", NOW)).toMatchObject({ ok: true, periodStart: new Date("2026-12-18T10:00:00.000Z") });
+  });
+
+  it("stops once more than a year ahead is paid", () => {
+    expect(decideRenewNow(paid("pro", { planExpiresAt: "2027-12-19T10:00:00.000Z" }), "yearly", NOW)).toMatchObject({ ok: true });
+    const ahead = paid("pro", { planExpiresAt: "2027-12-20T10:00:00.000Z" });
+    expect(decideRenewNow(ahead, "monthly", NOW)).toEqual({ ok: false, error: "renewed_ahead" });
+    expect(decideStart(ahead, "pro", "yearly", NOW)).toEqual({ ok: false, error: "renewed_ahead" });
+  });
+
+  it("refuses Free, lapsed and granted plans", () => {
+    for (const seller of [free, paid("pro", { planExpiresAt: iso(NOW.getTime() - DAY) }), paid("pro", { planAdminGranted: true })]) {
+      expect(decideRenewNow(seller, "monthly", NOW)).toEqual({ ok: false, error: "not_paid" });
+    }
   });
 });
 

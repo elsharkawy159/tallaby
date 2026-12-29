@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import ar from "@/messages/ar.json";
 import en from "@/messages/en.json";
+import type { PlanInterval } from "@workspace/lib/billing/plan-prices";
 import {
   PLAN_ACTION_ERRORS,
   PLAN_MESSAGE_KEYS,
   buildPlanPage,
+  buildRenewModel,
+  nextRenewal,
   planCardItems,
   planErrorView,
   spendablePiastres,
@@ -25,7 +28,7 @@ const FREE: PlanSellerState = {
   planNext: null,
   planNextInterval: null,
 };
-const paid = (plan: "basic" | "pro", interval: "monthly" | "yearly", extra: Partial<PlanSellerState> = {}): PlanSellerState => ({
+const paid = (plan: "basic" | "pro", interval: PlanInterval, extra: Partial<PlanSellerState> = {}): PlanSellerState => ({
   ...FREE,
   plan,
   planInterval: interval,
@@ -62,9 +65,9 @@ describe("plan card prices", () => {
   });
 
   it("takes the card limits from PLANS", () => {
-    expect(card(FREE, "free").limits).toMatchObject({ stores: 1, credits: 120, emails: 500, languages: 2, staff: 2, orderFeePiastres: 200 });
+    expect(card(FREE, "free").limits).toMatchObject({ stores: 1, credits: 120, emails: 500, languages: 2, staff: 3, orderFeePiastres: 200 });
     expect(card(FREE, "basic").limits).toMatchObject({ stores: 5, credits: 600, emails: 3000, languages: 3, staff: 5, orderFeePiastres: 0 });
-    expect(card(FREE, "pro").limits).toMatchObject({ stores: 10, credits: 2000, emails: 10000, languages: null, staff: 10, orderFeePiastres: 0 });
+    expect(card(FREE, "pro").limits).toMatchObject({ stores: 10, credits: 2000, emails: 10000, languages: null, staff: 15, orderFeePiastres: 0 });
   });
 });
 
@@ -80,11 +83,24 @@ describe("plan card actions", () => {
     expect(free.action.kind).toBe("none");
   });
 
-  it("Basic monthly to Basic yearly is upgrade", () => {
-    expect(card(paid("basic", "monthly"), "basic", { interval: "yearly" }).action).toMatchObject({
-      kind: "upgrade",
-      chargePiastres: 499_000,
-    });
+  it("Basic monthly to Basic yearly is a renewal after the days already paid", () => {
+    const action = card(paid("basic", "monthly"), "basic", { interval: "yearly" }).action;
+    expect(action).toMatchObject({ kind: "renew", chargePiastres: 499_000 });
+    if (action.kind !== "renew") throw new Error("expected renew");
+    expect(action.confirm.values).toMatchObject({ date: "Feb 1, 2027", newEnd: "Feb 1, 2028" });
+  });
+
+  it("a bigger plan for a shorter period than the seller's says which period it needs", () => {
+    const pro = card(paid("basic", "half_yearly"), "pro", { interval: "quarterly" });
+    expect(pro.action.kind).toBe("none");
+    expect(pro.needsInterval).toBe("half_yearly");
+    expect(card(paid("basic", "half_yearly"), "pro", { interval: "half_yearly" })).toMatchObject({ needsInterval: null, action: { kind: "upgrade" } });
+  });
+
+  it("an upgrade says when the paid time it ends would have ended", () => {
+    const action = card(paid("basic", "monthly"), "pro").action;
+    if (action.kind !== "upgrade") throw new Error("expected upgrade");
+    expect(action.confirm).toMatchObject({ bodyKey: "confirmUpgradeBodyDate", values: { date: "Feb 1, 2027", newEnd: "Feb 10, 2027" } });
   });
 
   it("Basic yearly to Basic monthly is schedule, from the period end", () => {
@@ -150,6 +166,36 @@ describe("plan card actions", () => {
     const model = page(paid("pro", "monthly", { planExpiresAt: "2027-01-01T00:00:00.000Z" }));
     expect(model.current).toBe("free");
     expect(model.cards.find((c) => c.id === "pro")!.action.kind).toBe("start");
+  });
+});
+
+describe("renew now", () => {
+  const options = { locale: "en", walletPiastres: 200_000, now: NOW };
+
+  it("offers every period, each added after the current end", () => {
+    const model = buildRenewModel(paid("basic", "monthly"), options)!;
+    expect(model).toMatchObject({ plan: "basic", periodEnd: END, current: "monthly", dropsSchedule: false });
+    expect(model.options.map((o) => [o.interval, o.priceText, o.newEndText, o.freeMonths, o.topUp?.missingText ?? null])).toEqual([
+      ["monthly", "499 EGP", "Mar 1, 2027", 0, null],
+      ["quarterly", "1,497 EGP", "May 1, 2027", 0, null],
+      ["half_yearly", "2,495 EGP", "Aug 1, 2027", 1, "495 EGP"],
+      ["yearly", "4,990 EGP", "Feb 1, 2028", 2, "2,990 EGP"],
+    ]);
+  });
+
+  it("has nothing for Free, a grant, or a plan paid more than a year ahead", () => {
+    expect(buildRenewModel(FREE, options)).toBeNull();
+    expect(buildRenewModel(paid("pro", "monthly", { planAdminGranted: true }), options)).toBeNull();
+    expect(buildRenewModel(paid("pro", "yearly", { planExpiresAt: "2028-06-01T10:00:00.000Z" }), options)).toBeNull();
+  });
+
+  it("the next automatic renewal is the scheduled plan, and nothing after a cancel", () => {
+    expect(nextRenewal(paid("pro", "quarterly"), options)).toMatchObject({ plan: "pro", amountText: "3,597 EGP", topUp: { missingText: "1,597 EGP" } });
+    expect(nextRenewal(paid("pro", "monthly", { planNext: "basic", planNextInterval: "quarterly" }), options)).toMatchObject({
+      plan: "basic", interval: "quarterly", amountText: "1,497 EGP", dateText: "Feb 1, 2027", topUp: null,
+    });
+    expect(nextRenewal(paid("pro", "monthly", { planCancelAtPeriodEnd: true }), options)).toBeNull();
+    expect(nextRenewal(FREE, options)).toBeNull();
   });
 });
 

@@ -8,7 +8,7 @@
  */
 
 import { resolvePlanId, type PlanId } from "../plans";
-import type { PlanInterval } from "./plan-prices.lib";
+import { intervalMonths, type PlanInterval } from "./plan-prices.lib";
 
 export {
   BASIC_MONTHLY_PIASTRES,
@@ -265,21 +265,17 @@ export function isPaidActive(seller: PlanDates, at: Date = new Date()): boolean 
   return effectivePlanId(seller, at) !== "free";
 }
 
-/** One calendar month after a date, keeping the end of the month sensible. */
-export function addOneMonth(from: Date): Date {
+/** Calendar months after a date, keeping the end of the month sensible (31 January + 1 is 28 February). */
+export function addMonths(from: Date, months: number): Date {
   const next = new Date(from);
   const day = next.getUTCDate();
-  next.setUTCMonth(next.getUTCMonth() + 1);
+  next.setUTCMonth(next.getUTCMonth() + months);
   if (next.getUTCDate() !== day) next.setUTCDate(0);
   return next;
 }
 
-/** The end of a billing period that starts at `from`: a month or a year later. */
-export function addPeriod(from: Date, interval: PlanInterval): Date {
-  if (interval === "monthly") return addOneMonth(from);
-  const next = new Date(from);
-  const day = next.getUTCDate();
-  next.setUTCFullYear(next.getUTCFullYear() + 1);
-  if (next.getUTCDate() !== day) next.setUTCDate(0);
-  return next;
-}
+/** One calendar month after a date. */
+export const addOneMonth = (from: Date): Date => addMonths(from, 1);
+
+/** The end of a billing period that starts at `from`. */
+export const addPeriod = (from: Date, interval: PlanInterval): Date => addMonths(from, intervalMonths(interval));

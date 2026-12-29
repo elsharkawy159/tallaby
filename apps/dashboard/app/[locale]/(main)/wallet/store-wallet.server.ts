@@ -94,7 +94,7 @@ export function entryCursor(row: Pick<StoreWalletEntryRow, "createdAt" | "id">):
   return `${row.createdAt}|${row.id}`;
 }
 
-function parseCursor(value: string | null | undefined): { at: string; id: string } | null {
+export function parseEntryCursor(value: string | null | undefined): { at: string; id: string } | null {
   const [at, id] = (value ?? "").split("|");
   // Postgres text timestamps ("2026-10-17 14:38:26.41+00"); anything else is ignored.
   return at && id && UUID_RE.test(id) && TIMESTAMP_RE.test(at) ? { at, id } : null;
@@ -113,7 +113,7 @@ export async function listStoreWalletEntries(
       inArray(walletTransactions.type, FILTER_TYPES[options.filter] as (typeof walletTransactions.type.enumValues)[number][]),
     );
   }
-  const cursor = parseCursor(options.before);
+  const cursor = parseEntryCursor(options.before);
   if (cursor) {
     conditions.push(sql`(${walletTransactions.createdAt}, ${walletTransactions.id}) < (${cursor.at}::timestamptz, ${cursor.id}::uuid)`);
   }

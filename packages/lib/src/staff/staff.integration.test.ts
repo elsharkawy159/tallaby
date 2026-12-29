@@ -130,21 +130,22 @@ describe.skipIf(!TEST_DATABASE_URL)("store staff (integration)", { timeout: 120_
     }
   });
 
-  it("counts seats by distinct email across the owner's stores (Free = 2)", async () => {
+  it("counts seats by distinct email across the owner's stores (Free = 3)", async () => {
     const { addStoreStaff, getStaffSeatUsage } = await load();
     const one = freshEmail();
     const two = freshEmail();
     const base = { ownerSellerId: ownerC, actorUserId: ownerC, role: "products", plan: "free" };
     expect((await addStoreStaff({ ...base, storeId: storeC, email: one })).ok).toBe(true);
     expect((await addStoreStaff({ ...base, storeId: storeC, email: two })).ok).toBe(true);
-    expect(await getStaffSeatUsage(ownerC, "free")).toEqual({ used: 2, max: 2 });
+    expect((await addStoreStaff({ ...base, storeId: storeC, email: freshEmail() })).ok).toBe(true);
+    expect(await getStaffSeatUsage(ownerC, "free")).toEqual({ used: 3, max: 3 });
     expect(await addStoreStaff({ ...base, storeId: storeC, email: freshEmail() })).toEqual({ ok: false, code: "seat_limit" });
 
     // The same person in a second store takes no new seat.
     const storeC2 = await newStore(ownerC, "C2");
     expect((await addStoreStaff({ ...base, storeId: storeC2, email: one })).ok).toBe(true);
-    expect(await getStaffSeatUsage(ownerC, "free")).toEqual({ used: 2, max: 2 });
-    // Pro has 10.
+    expect(await getStaffSeatUsage(ownerC, "free")).toEqual({ used: 3, max: 3 });
+    // Pro has 15.
     expect((await addStoreStaff({ ...base, plan: "pro", storeId: storeC, email: freshEmail() })).ok).toBe(true);
   });
 

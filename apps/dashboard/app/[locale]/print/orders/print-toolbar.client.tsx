@@ -17,6 +17,7 @@ export function PrintToolbar({
   title,
   printLabel,
   closeLabel,
+  closeHref,
   docs,
   languages,
 }: {
@@ -24,7 +25,10 @@ export function PrintToolbar({
   title: string;
   printLabel: string;
   closeLabel: string;
-  docs: ToolbarLink[];
+  /** Where Close goes when the page did not open in a tab of its own. */
+  closeHref?: string;
+  /** The document's other forms; left out when it has one. */
+  docs?: ToolbarLink[];
   languages: ToolbarLink[];
 }) {
   useEffect(() => {
@@ -71,15 +75,23 @@ export function PrintToolbar({
     <div className="print-toolbar sticky top-0 z-10 border-b bg-background/95 backdrop-blur">
       <div className="mx-auto flex max-w-[210mm] flex-wrap items-center gap-2 px-4 py-3">
         <p className="me-auto text-sm font-semibold">{title}</p>
-        {tabs(docs)}
+        {docs && tabs(docs)}
         {tabs(languages)}
         <Button onClick={() => window.print()}>
           <Printer className="size-4" aria-hidden />
           {printLabel}
         </Button>
-        <Button variant="outline" size="icon" onClick={() => window.close()} aria-label={closeLabel} title={closeLabel}>
-          <X className="size-4" aria-hidden />
-        </Button>
+        {closeHref ? (
+          <Button asChild variant="outline" size="icon">
+            <Link href={closeHref} aria-label={closeLabel} title={closeLabel}>
+              <X className="size-4" aria-hidden />
+            </Link>
+          </Button>
+        ) : (
+          <Button variant="outline" size="icon" onClick={() => window.close()} aria-label={closeLabel} title={closeLabel}>
+            <X className="size-4" aria-hidden />
+          </Button>
+        )}
       </div>
     </div>
   );

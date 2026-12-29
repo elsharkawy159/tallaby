@@ -3,6 +3,7 @@
  */
 import { z } from "zod";
 import { TOP_UP_MAX_PIASTRES, TOP_UP_MIN_PIASTRES } from "../billing/egp-prices.lib";
+import { PLAN_INTERVALS } from "../billing/plan-prices.lib";
 import { EGYPT_MOBILE_REGEX } from "../fulfillment/validate";
 
 /** EGP 300 to EGP 20,000 per top-up (owner, 2026-12-29; it was EGP 200 before). The constants live in egp-prices.lib. */
@@ -102,7 +103,7 @@ export function topUpCommissionBase(topUp: { amount: string; taxAmount: string |
  */
 const topUpPlanSchema = z.object({
   plan: z.enum(["basic", "pro"]),
-  interval: z.enum(["monthly", "yearly"]),
+  interval: z.enum(PLAN_INTERVALS),
   result: z.string().optional(),
 });
 export type TopUpPlan = z.infer<typeof topUpPlanSchema>;

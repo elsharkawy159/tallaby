@@ -5,7 +5,9 @@ import type { PlanInterval } from "@workspace/lib/billing/plan-prices";
 import { cn } from "@workspace/ui/lib/utils";
 import { usePlanPricing } from "./plan-pricing.client";
 
-const INTERVALS: readonly PlanInterval[] = ["monthly", "yearly"];
+/** The site compares the two ends; the dashboard also offers 3 and 6 months. */
+const INTERVALS = ["monthly", "yearly"] as const satisfies readonly PlanInterval[];
+type SiteInterval = (typeof INTERVALS)[number];
 
 /**
  * Monthly / yearly: a radio group of two buttons (arrow keys move and pick,
@@ -16,7 +18,7 @@ export function BillingSwitch({ label, monthly, yearly, badge }: { label: string
   const pricing = usePlanPricing();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const current = pricing?.interval ?? "monthly";
-  const names: Record<PlanInterval, string> = { monthly, yearly };
+  const names: Record<SiteInterval, string> = { monthly, yearly };
 
   const pick = (index: number) => {
     const next = INTERVALS[(index + INTERVALS.length) % INTERVALS.length]!;

@@ -111,7 +111,7 @@
       "rows": {
         "monthlyFee": {
           "label": "Monthly fee",
-          "desc": "Taken from your store wallet. Pay yearly and get 2 months free."
+          "desc": "Taken from your store wallet. Pay for 6 months and get 1 free, or for a year and get 2 free."
         },
         "orderFee": {
           "label": "Fee per order",
@@ -512,7 +512,7 @@
         },
         {
           "q": "Can I pay yearly?",
-          "a": "Yes. A year of Basic or Pro costs the same as 10 months, so you get 2 months free. The year is taken from your wallet at once."
+          "a": "Yes. A year of Basic or Pro costs the same as 10 months, so you get 2 months free. You can also pay for 3 months, or for 6 months and get 1 free. The whole period is taken from your wallet at once."
         },
         {
           "q": "Do my customers get order messages automatically?",

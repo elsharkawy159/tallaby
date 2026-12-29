@@ -1,11 +1,19 @@
 import { FREE_ORDER_FEE_PIASTRES, effectivePlanId } from "@workspace/lib/billing";
 import {
+  intervalFreeMonths,
+  monthlyEquivalentPiastres,
+  PLAN_INTERVALS,
   planPiastres,
-  yearlyMonthlyEquivalentPiastres,
   type PaidPlanId,
   type PlanInterval,
 } from "@workspace/lib/billing/plan-prices";
-import { decideSchedule, decideStart, resolvePlanInterval, type PlanSnapshot } from "@workspace/lib/billing/plan-transition";
+import {
+  decideRenewNow,
+  decideSchedule,
+  decideStart,
+  resolvePlanInterval,
+  type PlanSnapshot,
+} from "@workspace/lib/billing/plan-transition";
 import { PLANS, aiCreditsMonthlyShown, resolvePlanId, type PlanId } from "@workspace/lib/plans";
 import { formatDate, formatPiastres } from "@/lib/i18n/format";
 
@@ -27,6 +35,8 @@ export type PlanActionError =
   | "not_downgrade"
   | "not_paid"
   | "not_found"
+  | "renewed_ahead"
+  | "period_changed"
   | "unauthorized"
   | "generic";
 
@@ -38,6 +48,8 @@ export const PLAN_ACTION_ERRORS: readonly PlanActionError[] = [
   "not_downgrade",
   "not_paid",
   "not_found",
+  "renewed_ahead",
+  "period_changed",
   "unauthorized",
   "generic",
 ];
@@ -56,7 +68,8 @@ export type ConfirmCopy = {
 export type PlanCardAction =
   | { kind: "none" }
   | {
-      kind: "start" | "upgrade";
+      /** `renew`: the same plan for a longer period, added after the days already paid. */
+      kind: "start" | "upgrade" | "renew";
       plan: PaidPlanId;
       interval: PlanInterval;
       chargePiastres: number;
@@ -77,8 +90,10 @@ export type PlanCardModel = {
   /** The change already scheduled lands on this card. */
   scheduledHere: boolean;
   priceText: string;
-  /** Yearly only: the price of one month of it, rounded. */
+  /** Longer periods only: the price of one month of it, rounded. */
   perMonthText: string | null;
+  /** A bigger plan that can't start for this period: it needs the seller's own period or a longer one. */
+  needsInterval: PlanInterval | null;
   limits: {
     stores: number;
     credits: number;
@@ -183,6 +198,7 @@ export const PLAN_MESSAGE_KEYS = [
   "noFeePerOrder",
   "actions.start",
   "actions.upgrade",
+  "actions.renew",
   "actions.schedule",
   "actions.cancel",
   "actions.undo",
@@ -190,6 +206,9 @@ export const PLAN_MESSAGE_KEYS = [
   "confirmStartBody",
   "confirmUpgradeTitle",
   "confirmUpgradeBody",
+  "confirmUpgradeBodyDate",
+  "confirmRenewTitle",
+  "confirmRenewBody",
   "confirmScheduleTitle",
   "confirmScheduleBody",
   "confirmCancelTitle",
@@ -202,7 +221,13 @@ export const PLAN_MESSAGE_KEYS = [
   "granted",
 ] as const;
 
-const periodDate = (value: string | null, locale: string) =>
+const CONFIRM_KEYS = {
+  start: { titleKey: "confirmStartTitle", bodyKey: "confirmStartBody" },
+  upgrade: { titleKey: "confirmUpgradeTitle", bodyKey: "confirmUpgradeBody" },
+  renew: { titleKey: "confirmRenewTitle", bodyKey: "confirmRenewBody" },
+} as const;
+
+const periodDate = (value: string | Date | null, locale: string) =>
   value ? formatDate(value, locale, { dateStyle: "medium", timeZone: "Africa/Cairo" }) : "";
 
 export function buildPlanPage(state: PlanSellerState, options: PlanPageOptions): PlanPageModel {
@@ -246,6 +271,7 @@ export function buildPlanPage(state: PlanSellerState, options: PlanPageOptions):
       scheduledHere: isTarget,
       priceText: formatPiastres(0, locale),
       perMonthText: null,
+      needsInterval: null,
       limits: limitsOf("free", FREE_ORDER_FEE_PIASTRES),
       action,
     };
@@ -257,6 +283,7 @@ export function buildPlanPage(state: PlanSellerState, options: PlanPageOptions):
     const name = PAID_NAMES[plan];
     const isTarget = scheduled != null && scheduled.plan === plan && scheduled.interval === interval;
     let action: PlanCardAction = { kind: "none" };
+    let needsInterval: PlanInterval | null = null;
 
     if (!adminGranted && !isTarget) {
       const sameAsNow = current === plan && currentInterval === interval;
@@ -265,7 +292,7 @@ export function buildPlanPage(state: PlanSellerState, options: PlanPageOptions):
       } else {
         const start = decideStart(state, plan, interval, now);
         if (start.ok && start.kind === "charge") {
-          const kind = paid ? "upgrade" : "start";
+          const kind = start.extends ? "renew" : paid ? "upgrade" : "start";
           action = {
             kind,
             plan,
@@ -273,11 +300,12 @@ export function buildPlanPage(state: PlanSellerState, options: PlanPageOptions):
             chargePiastres,
             chargeText,
             topUp: shortfall(chargePiastres, spendable, locale),
-            labelKey: kind === "start" ? "actions.start" : "actions.upgrade",
+            labelKey: `actions.${kind}`,
             confirm: {
-              titleKey: kind === "start" ? "confirmStartTitle" : "confirmUpgradeTitle",
-              bodyKey: kind === "start" ? "confirmStartBody" : "confirmUpgradeBody",
-              values: { plan: name, interval, amount: chargeText },
+              ...CONFIRM_KEYS[kind],
+              // The date is said when there is one: an upgrade ends days already paid for.
+              ...(kind === "upgrade" && periodEndText ? { bodyKey: "confirmUpgradeBodyDate" } : {}),
+              values: { plan: name, interval, amount: chargeText, date: periodEndText ?? "", newEnd: periodDate(start.expiresAt, locale) },
             },
           };
         } else if (paid && decideSchedule(state, { plan, interval }, now).ok) {
@@ -294,6 +322,8 @@ export function buildPlanPage(state: PlanSellerState, options: PlanPageOptions):
               values: { plan: name, interval, date, amount: chargeText },
             },
           };
+        } else if (plan === "pro" && current === "basic") {
+          needsInterval = currentInterval;
         }
       }
     }
@@ -303,7 +333,8 @@ export function buildPlanPage(state: PlanSellerState, options: PlanPageOptions):
       current: current === plan,
       scheduledHere: isTarget,
       priceText: chargeText,
-      perMonthText: interval === "yearly" ? formatPiastres(yearlyMonthlyEquivalentPiastres(plan), locale) : null,
+      perMonthText: interval === "monthly" ? null : formatPiastres(monthlyEquivalentPiastres(plan, interval), locale),
+      needsInterval,
       limits: limitsOf(plan, 0),
       action,
     };
@@ -334,6 +365,88 @@ export function buildPlanPage(state: PlanSellerState, options: PlanPageOptions):
   };
 }
 
+export type RenewOption = {
+  interval: PlanInterval;
+  priceText: string;
+  perMonthText: string | null;
+  freeMonths: number;
+  /** The end of the paid time after this renewal. */
+  newEndText: string;
+  chargePiastres: number;
+  topUp: TopUpPrompt | null;
+};
+
+export type RenewModel = {
+  plan: PaidPlanId;
+  /** The end date the seller agrees to extend, sent back so a moved date never charges twice. */
+  periodEnd: string;
+  periodEndText: string;
+  current: PlanInterval;
+  /** A scheduled change or cancel, which renewing drops. */
+  dropsSchedule: boolean;
+  options: RenewOption[];
+};
+
+type WalletOptions = Pick<PlanPageOptions, "locale" | "walletPiastres" | "overdraftPiastres" | "now">;
+
+/**
+ * "Renew now": what each period costs and where it moves the end date. Null when
+ * there is nothing to renew (Free, a grant) or the plan is already paid more
+ * than a year ahead. The server decides again (`renewPlanNow`).
+ */
+export function buildRenewModel(state: PlanSellerState, options: WalletOptions): RenewModel | null {
+  const { locale } = options;
+  const now = options.now ?? new Date();
+  const spendable = spendablePiastres(options.walletPiastres, options.overdraftPiastres);
+  const decisions = PLAN_INTERVALS.flatMap((interval) => {
+    const decision = decideRenewNow(state, interval, now);
+    return decision.ok ? [decision] : [];
+  });
+  const [first] = decisions;
+  if (!first) return null;
+  return {
+    plan: first.plan,
+    periodEnd: first.periodStart.toISOString(),
+    periodEndText: periodDate(first.periodStart, locale),
+    current: resolvePlanInterval(state.planInterval),
+    dropsSchedule: state.planNext != null || state.planCancelAtPeriodEnd,
+    options: decisions.map(({ plan, interval, chargePiastres, expiresAt }) => ({
+      interval,
+      priceText: formatPiastres(chargePiastres, locale),
+      perMonthText: interval === "monthly" ? null : formatPiastres(monthlyEquivalentPiastres(plan, interval), locale),
+      freeMonths: intervalFreeMonths(interval),
+      newEndText: periodDate(expiresAt, locale),
+      chargePiastres,
+      topUp: shortfall(chargePiastres, spendable, locale),
+    })),
+  };
+}
+
+/** What the next automatic renewal takes, from which date, and whether the wallet covers it. Null when nothing renews. */
+export function nextRenewal(
+  state: PlanSellerState,
+  options: WalletOptions,
+): { plan: PaidPlanId; interval: PlanInterval; amountText: string; dateText: string; topUp: TopUpPrompt | null } | null {
+  const { locale } = options;
+  const current = effectivePlanId(
+    { plan: state.plan, planExpiresAt: state.planExpiresAt, planGraceUntil: state.planGraceUntil },
+    options.now ?? new Date(),
+  );
+  if (current === "free" || state.planAdminGranted || state.planCancelAtPeriodEnd || !state.planExpiresAt) return null;
+  const next = state.planNext ? resolvePlanId(state.planNext) : current;
+  if (next === "free") return null;
+  const interval = resolvePlanInterval((state.planNext && state.planNextInterval) || state.planInterval);
+  const chargePiastres = planPiastres(next, interval);
+  return {
+    plan: next,
+    interval,
+    amountText: formatPiastres(chargePiastres, locale),
+    dateText: periodDate(state.planExpiresAt, locale),
+    // A renewal is taken like any plan charge: from the balance and the allowed overdraft.
+    topUp: shortfall(chargePiastres, spendablePiastres(options.walletPiastres, options.overdraftPiastres), locale),
+  };
+}
+
 function limitsOf(plan: PlanId, orderFeePiastres: number): PlanCardModel["limits"] {
   const limits = PLANS[plan];
   return {
@@ -361,7 +474,7 @@ export function planErrorView(
 ): { messageKey: string; topUp: TopUpPrompt | null } {
   const code = KNOWN_ERRORS.has(error) ? error : "generic";
   let topUp: TopUpPrompt | null = null;
-  if (code === "insufficient_balance" && (action.kind === "start" || action.kind === "upgrade")) {
+  if (code === "insufficient_balance" && "chargePiastres" in action) {
     topUp = shortfall(action.chargePiastres, spendable, locale);
   }
   return { messageKey: `errors.${code}`, topUp };

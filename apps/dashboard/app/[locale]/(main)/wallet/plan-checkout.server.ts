@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { PLAN_INTERVALS } from "@workspace/lib/billing/plan-prices";
 import { CARD_TOP_UPS_ENABLED } from "@workspace/lib/store-wallet";
 import { startPlanCheckout, type StartPlanCheckoutError } from "@workspace/lib/store-wallet/server";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
@@ -9,7 +10,7 @@ import { checkoutLimiter, loadCheckoutInput } from "./checkout-input.server";
 export type PlanPaymentError = StartPlanCheckoutError | "rateLimited" | "notAllowed";
 export type PlanPaymentResult = { success: true; sessionUrl: string } | { success: false; error: PlanPaymentError };
 
-const inputSchema = z.object({ plan: z.enum(["basic", "pro"]), interval: z.enum(["monthly", "yearly"]) });
+const inputSchema = z.object({ plan: z.enum(["basic", "pro"]), interval: z.enum(PLAN_INTERVALS) });
 
 /**
  * Opens the payment page for Basic or Pro (ROADMAP.md F-161). The client only says

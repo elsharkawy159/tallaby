@@ -4,15 +4,18 @@
  * charge and which state comes next. `plan-billing.server.ts` applies the
  * answer under the seller row lock and charges through `postStoreWalletEntry`.
  *
- * - Upgrade (Basic to Pro, monthly to yearly): now, full new price, new period
- *   from now, no proration and no credit for the old period.
+ * - Upgrade (Basic to Pro): now, full new price, new period from now, no
+ *   proration and no credit for the old period.
+ * - Renew now, or the same plan for a longer period (owner, 2026-12-29, F-195):
+ *   paid now, and the new period is added after the current end, so no paid
+ *   day is lost.
  * - Downgrade or cancel: at period end (`planNext`), no refund.
- * - Failed renewal: `PLAN_GRACE_DAYS` of grace, then Free; yearly gets no more.
+ * - Failed renewal: `PLAN_GRACE_DAYS` of grace, then Free; a longer period gets no more.
  */
 
 import { resolvePlanId, type PlanId } from "../plans";
-import { addPeriod, effectivePlanId, PLAN_GRACE_DAYS } from "./billing.lib";
-import { planPiastres, type PaidPlanId, type PlanInterval } from "./plan-prices.lib";
+import { addMonths, addPeriod, effectivePlanId, PLAN_GRACE_DAYS } from "./billing.lib";
+import { intervalMonths, PLAN_INTERVALS, planPiastres, type PaidPlanId, type PlanInterval } from "./plan-prices.lib";
 
 export type PlanSnapshot = {
   plan: string | null;
@@ -26,8 +29,10 @@ export type PlanSnapshot = {
 };
 
 export function resolvePlanInterval(value: string | null | undefined): PlanInterval {
-  return value === "yearly" ? "yearly" : "monthly";
+  return PLAN_INTERVALS.find((interval) => interval === value) ?? "monthly";
 }
+
+const isShorter = (next: PlanInterval, current: PlanInterval) => intervalMonths(next) < intervalMonths(current);
 
 const RANK: Record<PlanId, number> = { free: 0, basic: 1, pro: 2 };
 
@@ -35,26 +40,58 @@ const RANK: Record<PlanId, number> = { free: 0, basic: 1, pro: 2 };
 const activePlan = (seller: PlanSnapshot, now: Date): PlanId =>
   effectivePlanId({ plan: seller.plan, planExpiresAt: seller.planExpiresAt, planGraceUntil: seller.planGraceUntil }, now);
 
+/** How far ahead of now the paid time may already reach for one more period to be bought. */
+export const RENEW_AHEAD_MONTHS = 12;
+
+export type PeriodCharge = {
+  ok: true;
+  kind: "charge";
+  plan: PaidPlanId;
+  interval: PlanInterval;
+  chargePiastres: number;
+  periodStart: Date;
+  expiresAt: Date;
+  /** The period follows the one already paid, instead of replacing it. */
+  extends: boolean;
+};
+
+export type RenewNowDecision = PeriodCharge | { ok: false; error: "not_paid" | "renewed_ahead" };
+
+/**
+ * Pays one more period of the current plan now, added after the current end
+ * (after the old end while in grace, as the renewal job does). An Admin grant
+ * has no paid period to add to. Any scheduled change or cancel is dropped.
+ */
+export function decideRenewNow(seller: PlanSnapshot, interval: PlanInterval, now: Date): RenewNowDecision {
+  const plan = activePlan(seller, now);
+  if (plan === "free" || seller.planAdminGranted || !seller.planExpiresAt) return { ok: false, error: "not_paid" };
+  const periodStart = new Date(seller.planExpiresAt);
+  if (periodStart > addMonths(now, RENEW_AHEAD_MONTHS)) return { ok: false, error: "renewed_ahead" };
+  return {
+    ok: true,
+    kind: "charge",
+    plan,
+    interval,
+    chargePiastres: planPiastres(plan, interval),
+    periodStart,
+    expiresAt: addPeriod(periodStart, interval),
+    extends: true,
+  };
+}
+
 export type StartDecision =
-  | {
-      ok: true;
-      kind: "charge";
-      plan: PaidPlanId;
-      interval: PlanInterval;
-      chargePiastres: number;
-      periodStart: Date;
-      expiresAt: Date;
-    }
+  | PeriodCharge
   /** The seller asked to keep the plan they have: drop the scheduled change, charge nothing. */
   | { ok: true; kind: "clear_schedule"; chargePiastres: 0 }
-  | { ok: false; error: "already_on_plan" | "not_upgrade" };
+  | { ok: false; error: "already_on_plan" | "not_upgrade" | "renewed_ahead" };
 
 /**
  * Buying a paid plan now. A Free or lapsed seller can buy any plan; a seller on
  * an active plan (paid, in grace or admin-granted) can only move up: a higher
- * plan on the same or a longer interval, or the same plan from monthly to
- * yearly. A higher plan on a shorter interval (Basic yearly to Pro monthly)
- * would throw away a prepaid year, so it goes through `scheduleDowngrade`.
+ * plan on the same or a longer interval, or the same plan for a longer one,
+ * which follows the time already paid (`decideRenewNow`). A higher plan on a
+ * shorter interval (Basic yearly to Pro monthly) would throw away a prepaid
+ * year, so it is refused.
  * Asking for the current plan and interval after scheduling a change keeps
  * that plan: the schedule is cleared at no charge.
  */
@@ -66,9 +103,12 @@ export function decideStart(seller: PlanSnapshot, plan: PaidPlanId, interval: Pl
       const scheduled = seller.planNext != null || seller.planCancelAtPeriodEnd;
       return scheduled ? { ok: true, kind: "clear_schedule", chargePiastres: 0 } : { ok: false, error: "already_on_plan" };
     }
-    const shorter = currentInterval === "yearly" && interval === "monthly";
-    const up =
-      (RANK[plan] > RANK[current] && !shorter) || (plan === current && currentInterval === "monthly" && interval === "yearly");
+    const longer = isShorter(currentInterval, interval);
+    if (plan === current && longer && !seller.planAdminGranted && seller.planExpiresAt) {
+      const renewal = decideRenewNow(seller, interval, now);
+      return renewal.ok ? renewal : { ok: false, error: "renewed_ahead" };
+    }
+    const up = (RANK[plan] > RANK[current] && !isShorter(interval, currentInterval)) || (plan === current && longer);
     if (!up) return { ok: false, error: "not_upgrade" };
   }
   return {
@@ -79,6 +119,7 @@ export function decideStart(seller: PlanSnapshot, plan: PaidPlanId, interval: Pl
     chargePiastres: planPiastres(plan, interval),
     periodStart: now,
     expiresAt: addPeriod(now, interval),
+    extends: false,
   };
 }
 

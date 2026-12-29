@@ -5,6 +5,7 @@ import { useTransition } from "@/hooks/use-transition";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { planCheckoutPiastres, type PlanInterval } from "@workspace/lib/billing/plan-prices";
+import { resolvePlanInterval } from "@workspace/lib/billing/plan-transition";
 import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.client";
 import { formatPiastres } from "@/lib/i18n/format";
 import { PlanCard, PlanIntervalSwitch, type ConfirmableAction } from "../settings/plan/plan-cards.client";
@@ -27,7 +28,7 @@ export function WalletPlans({ planState, walletBalance }: { planState: PlanSelle
   const [isPending, startTransition] = useTransition();
   /** The payment page is loading: keep the buttons off until the browser leaves. */
   const [leaving, setLeaving] = useState(false);
-  const [interval, setBillingInterval] = useState<PlanInterval>(planState.planInterval === "yearly" ? "yearly" : "monthly");
+  const [interval, setBillingInterval] = useState<PlanInterval>(resolvePlanInterval(planState.planInterval));
   const [confirm, setConfirm] = useState<ConfirmableAction | null>(null);
 
   const model = buildPlanPage(planState, { interval, locale, walletPiastres });
@@ -39,7 +40,7 @@ export function WalletPlans({ planState, walletBalance }: { planState: PlanSelle
     return () => window.removeEventListener("pageshow", onShow);
   }, []);
 
-  const pay = (action: Extract<ConfirmableAction, { kind: "start" | "upgrade" }>) =>
+  const pay = (action: Extract<ConfirmableAction, { kind: "start" | "upgrade" | "renew" }>) =>
     startTransition(async () => {
       const result = await startPlanPayment(action.plan, action.interval);
       setConfirm(null);
@@ -59,18 +60,18 @@ export function WalletPlans({ planState, walletBalance }: { planState: PlanSelle
       else toast.error(tPlan(`errors.${result.error}`));
     });
 
-  // A first plan goes straight to the payment page. An upgrade asks first: it ends a period already paid for.
+  // A first plan goes straight to the payment page. An upgrade asks first: it ends a period already paid for. So does a longer period.
   const onChoose = (action: ConfirmableAction) => (action.kind === "start" ? pay(action) : setConfirm(action));
 
   const runConfirmed = (action: ConfirmableAction) => {
-    if (action.kind === "start" || action.kind === "upgrade") pay(action);
+    if ("chargePiastres" in action) pay(action);
     else if (action.kind === "schedule")
       change(() => schedulePlanAction(action.plan, action.interval), tPlan("scheduledDone", { date: action.dateText }));
     else change(() => schedulePlanAction("free", null), tPlan("cancelledDone"));
   };
 
   const confirmTitle = (action: ConfirmableAction) =>
-    action.kind === "upgrade"
+    "chargePiastres" in action
       ? t("payTitle", { amount: formatPiastres(planCheckoutPiastres(action.chargePiastres, walletPiastres), locale) })
       : tPlan(action.confirm.titleKey, action.confirm.values);
 
@@ -111,7 +112,7 @@ export function WalletPlans({ planState, walletBalance }: { planState: PlanSelle
         onOpenChange={(open) => !open && setConfirm(null)}
         title={confirm ? confirmTitle(confirm) : ""}
         description={confirm ? tPlan(confirm.confirm.bodyKey, confirm.confirm.values) : undefined}
-        confirmLabel={confirm ? (confirm.kind === "upgrade" ? t("pay") : tPlan(confirm.labelKey, confirm.confirm.values)) : ""}
+        confirmLabel={confirm ? ("chargePiastres" in confirm ? t("pay") : tPlan(confirm.labelKey, confirm.confirm.values)) : ""}
         cancelLabel={tPlan("back")}
         destructive={confirm?.kind === "cancel"}
         pending={isPending || leaving}

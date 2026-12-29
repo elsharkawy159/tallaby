@@ -40,12 +40,12 @@ describe("planFactsText", () => {
     expect(PLANS.free.maxStores).toBe(1);
     expect(text).toContain("per order from the store wallet; 1 store;");
     expect(text).toContain(`up to ${PLANS.pro.maxStores} stores`);
-    expect(text).toContain(`Basic plan: ${egpText(BASIC_MONTHLY_PIASTRES)} a month`);
+    expect(text).toContain(`Basic plan: ${egpText(BASIC_MONTHLY_PIASTRES)} for 1 month`);
     expect(text).toContain(`up to ${PLANS.basic.maxStores} stores; ${PLANS.basic.aiCreditsWeekly} AI points a week (shown as ${aiCreditsMonthlyShown("basic")} a month)`);
-    expect(text).toContain(`${egpText(BASIC_MONTHLY_PIASTRES * 10)} a year (a year costs 10 months)`);
+    expect(text).toContain(`${egpText(BASIC_MONTHLY_PIASTRES * 10)} for 12 months`);
     expect(text).toContain("every week, on Saturday at 00:00 Cairo time");
     expect(text).toContain(`${PLANS.pro.aiCreditsWeekly} AI points a week (shown as ${aiCreditsMonthlyShown("pro")} a month)`);
-    expect(text).toContain(`${egpText(PRO_MONTHLY_PIASTRES)} a month`);
+    expect(text).toContain(`${egpText(PRO_MONTHLY_PIASTRES)} for 1 month`);
     expect(text).toContain(`${egpText(FREE_ORDER_FEE_PIASTRES)} per order`);
     expect(text).toContain(`${CREDIT_PACK_PIASTRES / 100}`);
   });
@@ -53,8 +53,8 @@ describe("planFactsText", () => {
   it("writes every price in EGP, never dollars", () => {
     const text = planFactsText();
     expect(text).toContain("Free plan: no monthly price; EGP 2 per order");
-    expect(text).toContain("Basic plan: EGP 499 a month or EGP 4,990 a year (a year costs 10 months)");
-    expect(text).toContain("Pro plan: EGP 1,199 a month or EGP 11,990 a year");
+    expect(text).toContain("Basic plan: EGP 499 for 1 month, EGP 1,497 for 3 months, EGP 2,495 for 6 months, EGP 4,990 for 12 months, from the store wallet");
+    expect(text).toContain("Pro plan: EGP 1,199 for 1 month, EGP 3,597 for 3 months, EGP 5,995 for 6 months, EGP 11,990 for 12 months");
     expect(text).toContain("100 for EGP 50 from the wallet");
     expect(text).not.toContain("$");
   });

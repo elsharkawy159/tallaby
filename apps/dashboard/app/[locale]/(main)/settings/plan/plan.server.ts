@@ -3,7 +3,8 @@
 import { z } from "zod";
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { buyAiCreditPacks } from "@workspace/lib/billing/credits";
-import { scheduleDowngrade, startPaidPlan } from "@workspace/lib/billing/plans";
+import { PLAN_INTERVALS } from "@workspace/lib/billing/plan-prices";
+import { renewPlanNow, scheduleDowngrade, startPaidPlan } from "@workspace/lib/billing/plans";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
 import type { PlanActionError } from "./plan.lib";
@@ -19,7 +20,7 @@ export type PlanActionState = { success: true } | { success: false; error: PlanA
 
 const paidPlanSchema = z.enum(["basic", "pro"]);
 const planSchema = z.enum(["free", "basic", "pro"]);
-const intervalSchema = z.enum(["monthly", "yearly"]);
+const intervalSchema = z.enum(PLAN_INTERVALS);
 
 async function run(action: (seller: { sellerId: string; userId: string }) => Promise<PlanActionState>): Promise<PlanActionState> {
   try {
@@ -28,6 +29,7 @@ async function run(action: (seller: { sellerId: string; userId: string }) => Pro
     const result = await action(seller);
     if (result.success) {
       revalidateDashboardPath("/settings/plan");
+      revalidateDashboardPath("/settings/billing");
       revalidateDashboardPath("/wallet");
     }
     return result;
@@ -46,6 +48,14 @@ export async function startPlanAction(plan: unknown, interval: unknown): Promise
   const parsedInterval = intervalSchema.safeParse(interval);
   if (!parsedPlan.success || !parsedInterval.success) return invalid;
   return run(({ sellerId, userId }) => startPaidPlan(sellerId, userId, parsedPlan.data, parsedInterval.data));
+}
+
+/** Pay one more period of the current plan now, added after `periodEnd`, the end date the seller saw. */
+export async function renewPlanAction(interval: unknown, periodEnd: unknown): Promise<PlanActionState> {
+  const parsedInterval = intervalSchema.safeParse(interval);
+  const parsedEnd = z.iso.datetime().safeParse(periodEnd);
+  if (!parsedInterval.success || !parsedEnd.success) return invalid;
+  return run(({ sellerId, userId }) => renewPlanNow(sellerId, userId, parsedInterval.data, new Date(parsedEnd.data)));
 }
 
 /**
