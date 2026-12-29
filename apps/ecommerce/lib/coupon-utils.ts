@@ -65,7 +65,7 @@ export interface CouponCalculationResult {
  * null or absent on the marketplace and before an address is chosen.
  */
 export type CheckoutStoreShipping = {
-  kind: 'zone' | 'tallaby_rates' | 'not_covered' | 'outside_egypt'
+  kind: 'zone' | 'tallaby_rates' | 'not_covered' | 'outside_egypt' | 'pickup'
   daysMin?: number
   daysMax?: number
   codEnabled?: boolean

@@ -28,6 +28,9 @@ import {
 } from "./order-confirm.lib";
 import { DEFAULT_CURRENCY } from "@workspace/lib";
 import { readOrderDeposit } from "@workspace/lib/orders/cod-deposit";
+import { readCheckoutAnswers } from "@workspace/lib/orders/checkout-answers";
+import { orderEmailRecipient } from "@workspace/lib/orders/notification-email";
+import { pickupLabel } from "@workspace/lib/stores/fulfillment-options";
 import { manualCameFrom } from "@workspace/lib/orders/manual";
 import { isSouqOrderMetadata } from "@workspace/lib/souq";
 import { parseBundleSnapshot } from "@workspace/lib/products/bundles";
@@ -121,7 +124,7 @@ export async function loadOrderSummaries(
   const [list, walletPaid] = await Promise.all([
     db.query.orders.findMany({
       where: and(inArray(orders.id, ids), ownOrders(sellerId), storeId ? eq(orders.storeId, storeId) : undefined),
-      columns: { id: true, status: true, paymentStatus: true, isDigitalOnly: true, storeId: true, isTest: true, depositStatus: true },
+      columns: { id: true, status: true, paymentStatus: true, isDigitalOnly: true, storeId: true, isTest: true, depositStatus: true, deliveryMethod: true },
       with: {
         shipments: { columns: { status: true, sellerId: true, externalId: true, carrier: true, trackingNumber: true } },
         orderItems: { columns: { sellerId: true, fulfillmentType: true } },
@@ -139,8 +142,8 @@ export async function loadOrderSummaries(
         id: o.id,
         storeId: o.storeId,
         flow: orderFlow(sellerId, o, walletPaid),
-        bostaConnected: Boolean(o.storeId && bostaStores.has(o.storeId)),
-        wassalhaConnected: Boolean(o.storeId && wassalhaStores.has(o.storeId)),
+        bostaConnected: Boolean(o.deliveryMethod !== "pickup" && o.storeId && bostaStores.has(o.storeId)),
+        wassalhaConnected: Boolean(o.deliveryMethod !== "pickup" && o.storeId && wassalhaStores.has(o.storeId)),
         wassalhaExported: shipment?.carrier === "wassalha" && shipment.sellerId === sellerId,
         wassalhaTracking: shipment?.carrier === "wassalha" && shipment.sellerId === sellerId ? shipment.trackingNumber : null,
         bosta:
@@ -191,6 +194,7 @@ export async function loadSellerOrders(
       isGift: true,
       giftMessage: true,
       isDigitalOnly: true,
+      deliveryMethod: true,
       isTest: true,
       storeId: true,
       metadata: true,
@@ -373,7 +377,7 @@ export async function loadSellerOrders(
               lines: mine.map((i) => ({ productName: i.productName, variantName: i.variantName, quantity: i.quantity ?? 1 })),
               address: addr
                 ? {
-                    line: [addr.addressLine1, addr.addressLine2].filter(Boolean).join(", "),
+                    line: [o.deliveryMethod === "pickup" && pickupLabel(confirm?.locale ?? "ar"), addr.addressLine1, addr.addressLine2].filter(Boolean).join(", "),
                     area: [addr.city, addr.state].filter(Boolean).join(" , "),
                   }
                 : null,
@@ -396,7 +400,8 @@ export async function loadSellerOrders(
         const risk = risks.get(o.id);
         return hasOrderRisk(risk) ? risk : null;
       })(),
-      customerEmail: resolveCustomerEmail(o),
+      // A guest has no email of their own; the one typed at checkout is on the order.
+      customerEmail: resolveCustomerEmail(o) ?? orderEmailRecipient({ metadata: o.metadata, accountEmail: null }),
       isGuest: o.user?.isGuest ?? false,
       address: addr
         ? {
@@ -411,6 +416,7 @@ export async function loadSellerOrders(
           }
         : null,
       notes: o.notes,
+      answers: readCheckoutAnswers(o.metadata),
       giftMessage: o.isGift ? o.giftMessage : null,
       paymentMethod: o.paymentMethod,
       paymentStatus: o.paymentStatus,
@@ -452,10 +458,10 @@ export async function loadSellerOrders(
       itemCount: mine.reduce((n, i) => n + (i.quantity ?? 1), 0),
       failureReason: shipment?.failureReason ?? null,
       riderName: shipment?.riderId ? (riderNames.get(shipment.riderId) ?? null) : null,
-      bostaConnected: Boolean(o.storeId && bostaStores.has(o.storeId)),
+      bostaConnected: Boolean(o.deliveryMethod !== "pickup" && o.storeId && bostaStores.has(o.storeId)),
       bostaAutoShip: Boolean(o.storeId && bostaStores.get(o.storeId)?.autoShip === "on_confirm"),
       bostaCanCancel: Boolean(o.storeId && bostaStores.get(o.storeId)?.canCancel),
-      wassalhaConnected: Boolean(o.storeId && wassalhaStores.has(o.storeId)),
+      wassalhaConnected: Boolean(o.deliveryMethod !== "pickup" && o.storeId && wassalhaStores.has(o.storeId)),
       wassalhaExported: shipment?.carrier === "wassalha" && shipment.sellerId === sellerId,
       wassalhaTracking: shipment?.carrier === "wassalha" && shipment.sellerId === sellerId ? shipment.trackingNumber : null,
       bosta:
@@ -478,6 +484,7 @@ export async function loadSellerOrders(
       fromSouq: isSouqOrderMetadata(o.metadata),
       // F-108d: the "Digital" badge and the order panel's "Digital delivery".
       isDigitalOnly: Boolean(o.isDigitalOnly),
+      pickup: o.deliveryMethod === "pickup",
       hasDigital: mine.some((i) => i.product?.productType === "digital"),
       canRestockReturn: canRestockReturn(flow.stage, o.metadata, Boolean(flow.readOnly)),
       confirmMessage:

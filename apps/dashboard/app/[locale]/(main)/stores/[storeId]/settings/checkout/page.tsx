@@ -1,6 +1,9 @@
 import { Suspense } from "react";
 import { SettingsTabSkeleton } from "../settings.skeleton";
 import { parseAutoOpenCart, parseStoreCheckoutForm, parseStoreThankYou } from "@workspace/lib/stores/checkout-form";
+import { parseStoreCheckoutPage } from "@workspace/lib/stores/checkout-page";
+import { loadGovernorateNeed } from "@workspace/lib/stores/checkout-rules/server";
+import { parseStoreFulfillment } from "@workspace/lib/stores/fulfillment-options";
 import { parseStoreCurrency } from "@workspace/lib";
 import { parseStoreMinOrder } from "@workspace/lib/stores/min-order";
 import { storeUrl } from "@workspace/lib/storefront";
@@ -10,7 +13,7 @@ import { SettingsHeader } from "../settings-header";
 
 export const instant = true;
 
-/** Store settings › Checkout (ROADMAP.md F-25, F-13b): minimum order, extra checkout fields and the thank-you page. */
+/** Store settings › Checkout (ROADMAP.md F-25, F-13b, F-194): order rules, ways to get an order, the form, the look and the thank-you page. */
 export default function StoreCheckoutSettingsPage({ params }: { params: Promise<{ storeId: string }> }) {
   return (
     <>
@@ -26,20 +29,23 @@ async function StoreCheckoutSettingsPageContent({ params }: { params: Promise<{ 
   const { storeId } = await params;
   const { store } = await loadStoreSettingsPage(storeId, "store.settings");
   const contact = (store.contact ?? {}) as { whatsapp?: string; phone?: string };
-  const readOnly = store.status !== "active";
 
-  // The cross-sell switch moved to Marketing tools › Cross-selling (an App Center app, owner 2026-11-27).
   return (
-    <div className="flex flex-col gap-4">
-      <StoreCheckoutSettingsForm
-        storeId={store.id}
-        siteUrl={storeUrl(store.subdomain, null)}
-        money={parseStoreCurrency(store.settings)}
-        initialMinOrder={parseStoreMinOrder(store.settings)}
-        initial={{ autoOpenCart: parseAutoOpenCart(store.settings), checkoutForm: parseStoreCheckoutForm(store.settings), thankYou: parseStoreThankYou(store.settings) }}
-        hasWhatsapp={Boolean(contact.whatsapp || contact.phone)}
-        readOnly={readOnly}
-      />
-    </div>
+    <StoreCheckoutSettingsForm
+      storeId={store.id}
+      siteUrl={storeUrl(store.subdomain, null)}
+      money={parseStoreCurrency(store.settings)}
+      initialMinOrder={parseStoreMinOrder(store.settings)}
+      initial={{
+        autoOpenCart: parseAutoOpenCart(store.settings),
+        checkoutForm: parseStoreCheckoutForm(store.settings),
+        checkoutPage: parseStoreCheckoutPage(store.settings),
+        fulfillment: parseStoreFulfillment(store.settings),
+        thankYou: parseStoreThankYou(store.settings),
+      }}
+      governorateNeed={await loadGovernorateNeed(store.id, store.settings)}
+      hasWhatsapp={Boolean(contact.whatsapp || contact.phone)}
+      readOnly={store.status !== "active"}
+    />
   );
 }

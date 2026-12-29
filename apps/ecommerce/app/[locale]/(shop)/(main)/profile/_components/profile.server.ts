@@ -246,7 +246,7 @@ export const getUserAddresses = async (): Promise<UserAddress[]> => {
     const addresses = await db
       .select()
       .from(userAddresses)
-      .where(eq(userAddresses.userId, user.id))
+      .where(and(eq(userAddresses.userId, user.id), eq(userAddresses.isPickup, false)))
       .orderBy(desc(userAddresses.isDefault), desc(userAddresses.createdAt));
 
     // Transform the addresses to match our types
@@ -298,7 +298,7 @@ export const createAddress = async (
     const existingAddresses = await db
       .select()
       .from(userAddresses)
-      .where(eq(userAddresses.userId, user.id));
+      .where(and(eq(userAddresses.userId, user.id), eq(userAddresses.isPickup, false)));
 
     if (existingAddresses.length >= 10) {
       return {

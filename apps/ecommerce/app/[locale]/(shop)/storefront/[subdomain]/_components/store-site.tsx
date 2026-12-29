@@ -131,6 +131,11 @@ const PRODUCT_HOOKS: Pick<
   renderProductCrossSell: (product) => <CrossSellOffers mainProductIds={[product.id]} placed />,
 };
 
+/** Store settings › Checkout › "Buy now" off (F-194): the product page keeps only "Add to cart". */
+const NO_BUY_NOW: Pick<RenderContext, "renderProductBuyBox"> = {
+  renderProductBuyBox: (product, props) => PRODUCT_HOOKS.renderProductBuyBox!(product, { ...props, buyNow: false }),
+};
+
 async function buildContext(
   store: Storefront,
   site: SiteConfig,
@@ -252,7 +257,7 @@ async function buildContext(
     forms: Object.fromEntries(Object.entries(forms as Awaited<ReturnType<typeof getCachedPublicStoreForms>>).map(([id, form]) => [id, localizeStarterForm(form, appLocaleFor(locale))])),
     renderForm: (form, instanceId, options) => <StoreForm form={form} instanceId={instanceId} layout={options?.layout} />,
     // A seller-placed low-stock badge (F-34d) takes the alert over from the stock line.
-    ...(product && { product, ...PRODUCT_HOOKS, stockBadgeOnPage: pageHasStockBadge(sections), crossSellOnPage: pageHasCrossSell(sections) }),
+    ...(product && { product, ...PRODUCT_HOOKS, ...(store.buyNow === false && NO_BUY_NOW), stockBadgeOnPage: pageHasStockBadge(sections), crossSellOnPage: pageHasCrossSell(sections) }),
     // Code sections (F-101): drawn here, on the server only; the renderer refuses them when the switch is off or the route doesn't allow code.
     codeSections,
     ...(codeSectionsAllowed(codeSections) && { renderCodeNode }),

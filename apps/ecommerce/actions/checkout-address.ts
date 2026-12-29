@@ -9,6 +9,7 @@ import {
 import { saveCheckoutAddressRow } from "@workspace/lib/shipping/checkout-address/server";
 import { getOrCreateCurrentUserId } from "@/lib/get-current-user-id";
 import { createRateLimiter } from "@workspace/lib/http/rate-limit";
+import { getStorefrontCheckout } from "@/lib/storefront-checkout-form.server";
 
 /**
  * The simple checkout form (ROADMAP.md F-64). The user comes from the session
@@ -28,7 +29,9 @@ export async function saveCheckoutAddress(
 ): Promise<SaveCheckoutAddressResult> {
   try {
     // The saved address's place names: Arabic or English (F-144a).
-    const parsed = parseCheckoutAddress(input, await getAppLocale());
+    // The rules are the store's own (F-194), read here and never sent by the client.
+    const [locale, checkout] = await Promise.all([getAppLocale(), getStorefrontCheckout()]);
+    const parsed = parseCheckoutAddress(input, locale, checkout?.addressRules);
     if (!parsed.ok) return { success: false, errors: parsed.errors, needsGovernorate: parsed.needsGovernorate };
 
     const userId = await getOrCreateCurrentUserId();

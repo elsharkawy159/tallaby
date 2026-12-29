@@ -65,6 +65,8 @@ interface CouponValidationOptions {
   shippingAddressId?: string
   /** The picked payment method, for a store's cash on delivery shipping rule (F-150). */
   paymentMethod?: string
+  /** The customer collects the order from the shop (F-194). */
+  pickup?: boolean
 }
 
 async function resolveShippingAddress(
@@ -253,7 +255,7 @@ export async function validateCoupon(
       options.shippingAddressId,
     )
     const { shippingCost, sellerFreeDeliveryDiscount, storeShipping, addressPlace } =
-      await getCheckoutShipping(cart.cartItems, address, scope, { paymentMethod: options.paymentMethod })
+      await getCheckoutShipping(cart.cartItems, address, scope, { paymentMethod: options.paymentMethod, pickup: options.pickup })
     // A seller's free-delivery coupon waives delivery only on that seller's own
     // store (F-150g), as placeOrderFromCart does; the seller comes from the host.
     const calculationResult = calculateCouponDiscount(
@@ -309,6 +311,7 @@ export async function validateCoupon(
 export async function applyCouponToCart(data: {
   code: string
   shippingAddressId?: string
+  pickup?: boolean
 }) {
   try {
     const userId = await getCurrentUserId()
@@ -353,6 +356,7 @@ export async function applyCouponToCart(data: {
     // Validate the coupon
     const validation = await validateCoupon(normalizedCode, cart, {
       shippingAddressId: data.shippingAddressId,
+      pickup: data.pickup,
     })
     if (!validation.success) {
       return validation
@@ -383,6 +387,7 @@ export async function applyCouponToCart(data: {
  */
 export async function removeCouponFromCart(data?: {
   shippingAddressId?: string
+  pickup?: boolean
 }) {
   try {
     const userId = await getCurrentUserId()
@@ -433,7 +438,7 @@ export async function removeCouponFromCart(data?: {
       data?.shippingAddressId,
     )
     const { shippingCost, sellerFreeDeliveryDiscount, storeShipping, addressPlace } =
-      await getCheckoutShipping(cart.cartItems, address, scope)
+      await getCheckoutShipping(cart.cartItems, address, scope, { pickup: data?.pickup })
     const billedShipping = shippingCost ?? 0
     const total = subtotal + tax + billedShipping
     const offers = await storeCartDiscounts(cart.storeId, cart.cartItems)

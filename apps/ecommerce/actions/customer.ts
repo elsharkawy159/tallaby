@@ -45,6 +45,7 @@ export async function getCustomerProfile() {
       where: eq(users.id, user.user.id),
       with: {
         userAddresses: {
+          where: eq(userAddresses.isPickup, false),
           orderBy: [desc(userAddresses.isDefault)],
         },
         paymentMethods: {
@@ -242,7 +243,7 @@ export async function getAddresses() {
     }
 
     const addresses = await db.query.userAddresses.findMany({
-      where: eq(userAddresses.userId, userId),
+      where: and(eq(userAddresses.userId, userId), eq(userAddresses.isPickup, false)),
       orderBy: [desc(userAddresses.isDefault), desc(userAddresses.createdAt)],
     });
 

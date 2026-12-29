@@ -86,6 +86,7 @@ export async function getUserWithAddresses() {
       where: eq(users.id, session.user.id),
       with: {
         userAddresses: {
+          where: (addresses, { eq }) => eq(addresses.isPickup, false),
           orderBy: (addresses, { desc }) => [desc(addresses.isDefault)],
         },
         paymentMethods: {

@@ -141,6 +141,11 @@ function OrdersTable({
                 {t("digitalBadge")}
               </span>
             )}
+            {row.original.pickup && (
+              <span className="ms-1.5 rounded-full bg-(--s-fill) px-2 py-0.5 text-[11px] font-semibold text-(--s-ink)">
+                {t("pickupBadge")}
+              </span>
+            )}
             <div className="text-xs text-(--s-subtle)">
               {formatDateTime(row.original.createdAt, locale)}
             </div>
@@ -197,7 +202,7 @@ function OrdersTable({
         accessorFn: (row) => row.flow.stage,
         cell: ({ row }) => (
           <div className="flex flex-col items-start gap-1">
-            <OrderStageBadge stage={row.original.flow.stage} />
+            <OrderStageBadge stage={row.original.flow.stage} pickup={row.original.pickup} />
             <BostaChip order={row.original} />
           </div>
         ),

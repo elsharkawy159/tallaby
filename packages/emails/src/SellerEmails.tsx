@@ -91,6 +91,8 @@ export interface SellerNewOrderEmailProps extends SellerEmailProps {
   paymentMethod: string;
   isCashOnDelivery: boolean;
   shipBy?: string | null | undefined;
+  /** The customer collects it from the store (F-194): the address is the pickup place. */
+  pickup?: boolean;
   promisedBy?: string | null | undefined;
   items: EmailLineItem[];
   shippingAddress?: EmailAddress | null | undefined;
@@ -111,6 +113,7 @@ export const SellerNewOrderEmail = ({
   paymentMethod,
   isCashOnDelivery,
   shipBy,
+  pickup = false,
   promisedBy,
   items,
   shippingAddress,
@@ -175,7 +178,7 @@ export const SellerNewOrderEmail = ({
       <Block f={f} divider padding="28px 32px 28px">
         <TwoColumns
           f={f}
-          first={shippingAddress ? [{ title: copy.shipTo, body: <AddressBody address={shippingAddress} phoneLink /> }] : []}
+          first={shippingAddress ? [{ title: pickup ? getEmailMessages(locale).orderReadyForPickup.shippingAddress : copy.shipTo, body: <AddressBody address={shippingAddress} phoneLink /> }] : []}
           second={[{ title: copy.payment, body: paymentMethod }]}
         />
       </Block>

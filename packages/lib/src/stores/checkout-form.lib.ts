@@ -2,32 +2,74 @@ import { whatsAppDigits } from "../address/phone.lib";
 import { normalizeLeadPhone } from "../checkout-leads/checkout-leads.lib";
 
 /**
- * Checkout form & thank-you page settings (ROADMAP.md F-25). Pure, safe on
- * the client.
+ * Checkout form & thank-you page settings (ROADMAP.md F-25, F-194). Pure, safe
+ * on the client.
  *
  * Stored in `stores.settings.checkoutForm` and `stores.settings.thankYou`
  * (other keys kept); no migration. Only store websites read them; the
- * marketplace checkout never does.
+ * marketplace checkout never does. With nothing saved the checkout is exactly
+ * as it was before these settings existed.
  *
- * The delivery address (name, phone, governorate, area, street) is the
- * customer's saved address and always stays required; these settings only
- * cover the extra fields on the checkout page itself. With nothing saved the
- * checkout is exactly as before: the order notes box, optional, and nothing
- * else.
+ * The form is one ordered list of fields. Name, phone and address can't be
+ * hidden: every order needs them. The email goes to
+ * `orders.metadata.notificationEmail`, the customer's note to `orders.notes`,
+ * and the other answers to `orders.metadata.checkoutAnswers`
+ * (orders/checkout-answers.lib.ts).
  */
 
 export function parseAutoOpenCart(settings: unknown): boolean {
   return (settings as { autoOpenCart?: unknown } | null)?.autoOpenCart !== false;
 }
 
-/** Extra checkout fields, in their default order. */
-export const CHECKOUT_FIELDS = ["email", "secondPhone", "customQuestion", "notes"] as const;
-export type CheckoutFieldKey = (typeof CHECKOUT_FIELDS)[number];
-
 export const CHECKOUT_FIELD_MODES = ["hidden", "optional", "required"] as const;
 export type CheckoutFieldMode = (typeof CHECKOUT_FIELD_MODES)[number];
 
-/** The seller's own question (label) and the customer's answer, in characters. */
+/** The ready-made fields, in the default order. "Governorate" and "area" are region and city abroad. */
+export const CHECKOUT_FIELDS = [
+  "fullName",
+  "phone",
+  "email",
+  "country",
+  "governorate",
+  "area",
+  "address",
+  "secondPhone",
+  "notes",
+] as const;
+export type CheckoutFieldKey = (typeof CHECKOUT_FIELDS)[number];
+
+/** What each ready-made field may be. One mode: the seller can't change it. */
+export const CHECKOUT_FIELD_CHOICES: Readonly<Record<CheckoutFieldKey, readonly CheckoutFieldMode[]>> = {
+  fullName: ["required"],
+  phone: ["required"],
+  email: CHECKOUT_FIELD_MODES,
+  country: ["hidden", "required"],
+  governorate: ["hidden", "required"],
+  area: CHECKOUT_FIELD_MODES,
+  address: ["required"],
+  secondPhone: CHECKOUT_FIELD_MODES,
+  notes: CHECKOUT_FIELD_MODES,
+};
+
+const DEFAULT_MODES: Readonly<Record<CheckoutFieldKey, CheckoutFieldMode>> = {
+  fullName: "required",
+  phone: "required",
+  email: "optional",
+  country: "required",
+  governorate: "required",
+  area: "optional",
+  address: "required",
+  secondPhone: "hidden",
+  notes: "optional",
+};
+
+export const CUSTOM_FIELD_TYPES = ["text", "textarea", "number", "select", "checkbox", "date"] as const;
+export type CustomFieldType = (typeof CUSTOM_FIELD_TYPES)[number];
+
+export const CUSTOM_FIELDS_MAX = 10;
+export const CUSTOM_OPTIONS_MAX = 20;
+export const CUSTOM_OPTION_MAX = 60;
+/** A custom field's label and the customer's answer, in characters. */
 export const CHECKOUT_QUESTION_MAX = 80;
 export const CHECKOUT_ANSWER_MAX = 300;
 export const CHECKOUT_EMAIL_MAX = 254;
@@ -36,19 +78,39 @@ export const CHECKOUT_NOTES_MAX = 1000;
 /** Thank-you page message, in characters (plain text, no HTML). */
 export const THANK_YOU_MESSAGE_MAX = 500;
 
+export type CustomFieldKey = `custom_${string}`;
+export type BuiltInItem = { key: CheckoutFieldKey; mode: CheckoutFieldMode };
+export type CustomItem = {
+  key: CustomFieldKey;
+  mode: CheckoutFieldMode;
+  type: CustomFieldType;
+  label: string;
+  /** Only for "select". */
+  options: string[];
+};
+export type CheckoutFormItem = BuiltInItem | CustomItem;
+
 export type StoreCheckoutForm = {
-  fields: Record<CheckoutFieldKey, CheckoutFieldMode>;
-  /** Every field once, in the order the checkout shows them. */
-  order: CheckoutFieldKey[];
-  /** The custom question's label; an empty label hides the question. */
-  question: string;
+  version: 2;
+  /** Every ready-made field once, and the seller's own fields, in the order the checkout shows them. */
+  items: CheckoutFormItem[];
+  /**
+   * A form saved before F-194: what comes after the address stays in its own
+   * card below the payment, where the seller put it. Gone once they edit the form.
+   */
+  detailsAfterPayment?: true;
 };
 
-export const CHECKOUT_FORM_DEFAULTS: StoreCheckoutForm = {
-  fields: { email: "hidden", secondPhone: "hidden", customQuestion: "hidden", notes: "optional" },
-  order: [...CHECKOUT_FIELDS],
-  question: "",
-};
+const CUSTOM_KEY_RE = /^custom_[a-z0-9]{1,24}$/;
+/** The key an old "custom question" gets. */
+const LEGACY_QUESTION_KEY = "custom_question" satisfies CustomFieldKey;
+
+const isBuiltInKey = (key: unknown): key is CheckoutFieldKey => (CHECKOUT_FIELDS as readonly unknown[]).includes(key);
+export const isCustomItem = (item: CheckoutFormItem): item is CustomItem => !isBuiltInKey(item.key);
+
+const defaultItem = (key: CheckoutFieldKey): BuiltInItem => ({ key, mode: DEFAULT_MODES[key] });
+
+export const CHECKOUT_FORM_DEFAULTS: StoreCheckoutForm = { version: 2, items: CHECKOUT_FIELDS.map(defaultItem) };
 
 export type StoreThankYou = {
   /** Shown under "Order placed"; empty shows nothing. */
@@ -75,33 +137,92 @@ function isMode(value: unknown): value is CheckoutFieldMode {
   return typeof value === "string" && (CHECKOUT_FIELD_MODES as readonly string[]).includes(value);
 }
 
-function cleanOrder(value: unknown): CheckoutFieldKey[] {
-  const picked = Array.isArray(value)
-    ? value.filter((key, index): key is CheckoutFieldKey =>
-        (CHECKOUT_FIELDS as readonly unknown[]).includes(key) && value.indexOf(key) === index,
-      )
-    : [];
-  // Missing fields go to the end in their default order.
-  return [...picked, ...CHECKOUT_FIELDS.filter((key) => !picked.includes(key))];
+function parseCustomItem(raw: Record<string, unknown>): CustomItem | null {
+  if (typeof raw.key !== "string" || !CUSTOM_KEY_RE.test(raw.key)) return null;
+  if (!(CUSTOM_FIELD_TYPES as readonly unknown[]).includes(raw.type)) return null;
+  const type = raw.type as CustomFieldType;
+  const label = cleanPlainText(raw.label, CHECKOUT_QUESTION_MAX);
+  // A field with no label can't be asked, and a list with no choices can't be answered.
+  if (!label) return null;
+  const options =
+    type === "select" && Array.isArray(raw.options)
+      ? [...new Set(raw.options.map((option) => cleanPlainText(option, CUSTOM_OPTION_MAX)).filter(Boolean))].slice(0, CUSTOM_OPTIONS_MAX)
+      : [];
+  if (type === "select" && options.length === 0) return null;
+  return { key: raw.key as CustomFieldKey, mode: isMode(raw.mode) ? raw.mode : "optional", type, label, options };
 }
+
+function parseItems(raw: unknown[]): CheckoutFormItem[] {
+  const items: CheckoutFormItem[] = [];
+  const seen = new Set<string>();
+  let customCount = 0;
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object") continue;
+    const value = entry as Record<string, unknown>;
+    if (typeof value.key !== "string" || seen.has(value.key)) continue;
+    if (isBuiltInKey(value.key)) {
+      const allowed = CHECKOUT_FIELD_CHOICES[value.key];
+      items.push({ key: value.key, mode: isMode(value.mode) && allowed.includes(value.mode) ? value.mode : DEFAULT_MODES[value.key] });
+    } else {
+      const custom = customCount < CUSTOM_FIELDS_MAX ? parseCustomItem(value) : null;
+      if (!custom) continue;
+      customCount += 1;
+      items.push(custom);
+    }
+    seen.add(value.key);
+  }
+  // A ready-made field the list lacks goes where it sits by default: after the one before it.
+  CHECKOUT_FIELDS.forEach((key, index) => {
+    if (seen.has(key)) return;
+    const before = index === 0 ? -1 : items.findIndex((item) => item.key === CHECKOUT_FIELDS[index - 1]);
+    items.splice(before + 1, 0, defaultItem(key));
+    seen.add(key);
+  });
+  return items;
+}
+
+const LEGACY_FIELDS = ["email", "secondPhone", "customQuestion", "notes"] as const;
+type LegacyField = (typeof LEGACY_FIELDS)[number];
+
+/** The F-25 shape, `{ fields, order, question }`, as the list it stands for. */
+function readLegacyForm(raw: { fields?: unknown; order?: unknown; question?: unknown }): StoreCheckoutForm {
+  const rawFields = (raw.fields && typeof raw.fields === "object" ? raw.fields : {}) as Record<string, unknown>;
+  const modes: Record<LegacyField, CheckoutFieldMode> = { email: "hidden", secondPhone: "hidden", customQuestion: "hidden", notes: "optional" };
+  for (const key of LEGACY_FIELDS) if (isMode(rawFields[key])) modes[key] = rawFields[key];
+  const question = cleanPlainText(raw.question, CHECKOUT_QUESTION_MAX);
+  if (!question) modes.customQuestion = "hidden";
+  // Only the notes box, as always: the same as nothing saved.
+  if (modes.email === "hidden" && modes.secondPhone === "hidden" && modes.customQuestion === "hidden" && modes.notes === "optional") {
+    return copyForm(CHECKOUT_FORM_DEFAULTS);
+  }
+
+  const given = Array.isArray(raw.order) ? raw.order : [];
+  const order = [...new Set([...given.filter((key): key is LegacyField => LEGACY_FIELDS.includes(key as LegacyField)), ...LEGACY_FIELDS])];
+  const extras = order.flatMap((key): CheckoutFormItem[] => {
+    // A hidden email was still offered, optional, beside the phone.
+    if (key === "email") return modes.email === "hidden" ? [] : [{ key, mode: modes.email }];
+    if (key !== "customQuestion") return [{ key, mode: modes[key] }];
+    return question ? [{ key: LEGACY_QUESTION_KEY, mode: modes.customQuestion, type: "text", label: question, options: [] }] : [];
+  });
+  const place = CHECKOUT_FIELDS.slice(0, CHECKOUT_FIELDS.indexOf("address") + 1)
+    .filter((key) => key !== "email" || modes.email === "hidden")
+    .map(defaultItem);
+  return { version: 2, items: [...place, ...extras], detailsAfterPayment: true };
+}
+
+const copyForm = (form: StoreCheckoutForm): StoreCheckoutForm => ({ ...form, items: form.items.map((item) => ({ ...item })) });
 
 /** The store's checkout form from `stores.settings`, every field re-validated. */
 export function parseStoreCheckoutForm(settings: unknown): StoreCheckoutForm {
   const raw = (settings as { checkoutForm?: unknown } | null | undefined)?.checkoutForm;
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    return { ...CHECKOUT_FORM_DEFAULTS, fields: { ...CHECKOUT_FORM_DEFAULTS.fields }, order: [...CHECKOUT_FORM_DEFAULTS.order] };
-  }
-  const value = raw as { fields?: unknown; order?: unknown; question?: unknown };
-  const rawFields = (value.fields && typeof value.fields === "object" ? value.fields : {}) as Record<string, unknown>;
-  const fields = { ...CHECKOUT_FORM_DEFAULTS.fields };
-  for (const key of CHECKOUT_FIELDS) {
-    const mode = rawFields[key];
-    if (isMode(mode)) fields[key] = mode;
-  }
-  const question = cleanPlainText(value.question, CHECKOUT_QUESTION_MAX);
-  // A question with no label cannot be asked.
-  if (!question) fields.customQuestion = "hidden";
-  return { fields, order: cleanOrder(value.order), question };
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return copyForm(CHECKOUT_FORM_DEFAULTS);
+  const value = raw as { version?: unknown; items?: unknown; detailsAfterPayment?: unknown };
+  if (value.version !== 2) return readLegacyForm(raw);
+  return {
+    version: 2,
+    items: parseItems(Array.isArray(value.items) ? value.items : []),
+    ...(value.detailsAfterPayment === true && { detailsAfterPayment: true as const }),
+  };
 }
 
 /** A save from the dashboard, cleaned the same way (never trusted as sent). */
@@ -130,98 +251,49 @@ export function isDefaultThankYou(value: StoreThankYou): boolean {
   return !value.message && !value.whatsappButton && !value.suggestedProducts;
 }
 
-/** The checkout looks exactly as it does without settings (only the optional notes box). */
+/** The checkout looks exactly as it does without settings. */
 export function isDefaultCheckoutForm(form: StoreCheckoutForm): boolean {
-  return CHECKOUT_FIELDS.every((key) => form.fields[key] === CHECKOUT_FORM_DEFAULTS.fields[key]);
+  return (
+    form.items.length === CHECKOUT_FORM_DEFAULTS.items.length &&
+    form.items.every((item, index) => {
+      const base = CHECKOUT_FORM_DEFAULTS.items[index]!;
+      return item.key === base.key && item.mode === base.mode;
+    })
+  );
 }
 
-/** The fields the checkout shows, in the seller's order, each with whether it is required. */
-export function visibleCheckoutFields(form: StoreCheckoutForm): { key: CheckoutFieldKey; required: boolean }[] {
-  return form.order
-    .filter((key) => form.fields[key] !== "hidden")
-    .map((key) => ({ key, required: form.fields[key] === "required" }));
+export function fieldMode(form: StoreCheckoutForm, key: CheckoutFieldKey): CheckoutFieldMode {
+  return form.items.find((item) => item.key === key)?.mode ?? DEFAULT_MODES[key];
 }
-
-/** What the customer typed in the extra fields (any may be missing). */
-export type CheckoutAnswersInput = {
-  email?: unknown;
-  secondPhone?: unknown;
-  customAnswer?: unknown;
-  notes?: unknown;
-};
-
-export type CheckoutAnswersError =
-  | "emailRequired"
-  | "emailInvalid"
-  | "secondPhoneRequired"
-  | "secondPhoneInvalid"
-  | "customAnswerRequired"
-  | "notesRequired";
-
-export type CheckoutAnswersResult =
-  | { ok: true; notes: string | undefined }
-  | { ok: false; field: CheckoutFieldKey; error: CheckoutAnswersError };
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/** Labels in the seller's order notes: both languages, the seller may use either. */
-const NOTE_LABELS = {
-  email: "البريد الإلكتروني / Email",
-  secondPhone: "رقم تليفون آخر / Second phone",
-} as const;
 
 /**
- * Checks the extra fields against the store's form (server side at checkout,
- * and in the browser for instant errors) and builds the order notes.
- *
- * Hidden fields are ignored whatever was sent; required ones must be filled;
- * the email and second phone must be valid; the answer is capped. The extra
- * answers are written into the order notes (one labelled line each, in the
- * form's order, then the customer's own note), which the seller already sees
- * on the order, its print-out and the export. With the default form the notes
- * pass through exactly as sent.
+ * The form a checkout really uses. The governorate comes back whenever the
+ * delivery price, the courier or the deposit needs it (`canHideGovernorate`),
+ * whatever was saved before that changed. An area can't be asked without it.
  */
-export function applyCheckoutAnswers(form: StoreCheckoutForm, input: CheckoutAnswersInput): CheckoutAnswersResult {
-  if (isDefaultCheckoutForm(form)) {
-    return { ok: true, notes: typeof input.notes === "string" ? input.notes : undefined };
-  }
+export function effectiveCheckoutForm(form: StoreCheckoutForm, options: { canHideGovernorate: boolean }): StoreCheckoutForm {
+  const governorateShown = !options.canHideGovernorate || fieldMode(form, "governorate") !== "hidden";
+  return {
+    ...form,
+    items: form.items.map((item) => {
+      if (item.key === "governorate") return { ...item, mode: governorateShown ? "required" : "hidden" };
+      if (item.key === "area" && !governorateShown) return { ...item, mode: "hidden" };
+      return item;
+    }),
+  };
+}
 
-  const lines: string[] = [];
-  let customerNote = "";
-  for (const { key, required } of visibleCheckoutFields(form)) {
-    if (key === "email") {
-      const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
-      if (!email) {
-        if (required) return { ok: false, field: key, error: "emailRequired" };
-        continue;
-      }
-      if (email.length > CHECKOUT_EMAIL_MAX || !EMAIL_RE.test(email)) return { ok: false, field: key, error: "emailInvalid" };
-      lines.push(`${NOTE_LABELS.email}: ${email}`);
-    } else if (key === "secondPhone") {
-      const raw = typeof input.secondPhone === "string" ? input.secondPhone.trim() : "";
-      if (!raw) {
-        if (required) return { ok: false, field: key, error: "secondPhoneRequired" };
-        continue;
-      }
-      const phone = normalizeLeadPhone(raw);
-      if (!phone) return { ok: false, field: key, error: "secondPhoneInvalid" };
-      lines.push(`${NOTE_LABELS.secondPhone}: ${phone}`);
-    } else if (key === "customQuestion") {
-      const answer = cleanPlainText(input.customAnswer, CHECKOUT_ANSWER_MAX);
-      if (!answer) {
-        if (required) return { ok: false, field: key, error: "customAnswerRequired" };
-        continue;
-      }
-      lines.push(`${form.question}: ${answer}`);
-    } else {
-      const note = cleanPlainText(input.notes, CHECKOUT_NOTES_MAX, { multiline: true });
-      if (!note && required) return { ok: false, field: key, error: "notesRequired" };
-      customerNote = note;
-    }
-  }
+/** The fields the checkout shows, in the seller's order. */
+export function visibleCheckoutFields(form: StoreCheckoutForm): CheckoutFormItem[] {
+  return form.items.filter((item) => item.mode !== "hidden");
+}
 
-  const notes = [lines.join("\n"), customerNote].filter(Boolean).join("\n\n");
-  return { ok: true, notes: notes || undefined };
+/** The shown fields in their two groups: with the address, and below the payment (old forms only). */
+export function checkoutFieldGroups(form: StoreCheckoutForm): { main: CheckoutFormItem[]; afterPayment: CheckoutFormItem[] } {
+  const shown = visibleCheckoutFields(form);
+  if (!form.detailsAfterPayment) return { main: shown, afterPayment: [] };
+  const split = shown.findIndex((item) => item.key === "address") + 1;
+  return { main: shown.slice(0, split), afterPayment: shown.slice(split) };
 }
 
 /** Customer → store WhatsApp message on the thank-you page. */

@@ -30,6 +30,8 @@ export type CheckoutShippingItem = OrderShippingCartItem & { productId?: string;
 export type CheckoutShippingOptions = {
   /** The payment method the customer picked, when known; a cash on delivery rule needs it. */
   paymentMethod?: string | null;
+  /** The customer collects the order from the shop (F-194): delivery costs nothing. */
+  pickup?: boolean;
 };
 
 /** The cart lines as `loadRuleCartLines` takes them; lines without a product are left out. */
@@ -139,6 +141,9 @@ export async function getCheckoutShipping(
   scope: CartScope | null,
   options: CheckoutShippingOptions = {},
 ): Promise<CheckoutShipping> {
+  if (options.pickup && scope && cartHasPhysicalItems(items)) {
+    return { shippingCost: 0, sellerFreeDeliveryDiscount: 0, storeShipping: { kind: "pickup", codEnabled: true }, addressPlace: null };
+  }
   const quote = await checkoutShippingQuote(items, address, scope, options);
   return { ...quote, addressPlace: address ? resolveAddressPlace(address) : null };
 }

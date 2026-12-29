@@ -1,3 +1,4 @@
+import { orderNoteWithAnswers } from "../../orders/checkout-answers.lib";
 import { realEmail, realName } from "../../customers/customers.lib";
 import { readOrderDeposit } from "../../orders/cod-deposit.lib";
 import { parseBundleSnapshot } from "../../products/bundles.lib";
@@ -213,7 +214,8 @@ export function toOrder(order: OrderRow, view: OrderView): ApiOrder {
           instructions: open ? text(address.deliveryInstructions) : null,
         }
       : null,
-    customerNote: open ? text(order.notes) : null,
+    // The answers of the store's checkout form (F-194) come with the note.
+    customerNote: open ? text(orderNoteWithAnswers(order, "en")) : null,
     shipment: shipment ? { carrier: shipment.carrier, trackingNumber: text(shipment.trackingNumber), failureReason: text(shipment.failureReason) } : null,
     viewOnly: viewOnlyReason(orderFlowOf(order, view.sellerId, view.walletPaid)),
     shippedAt: isoOrNull(order.shippedAt),

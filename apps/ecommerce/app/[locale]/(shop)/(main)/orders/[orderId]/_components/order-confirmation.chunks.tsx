@@ -1,6 +1,7 @@
 import {
   CheckCircle,
   Package,
+  Store,
   Truck,
   Calendar,
   ArrowRight,
@@ -59,11 +60,13 @@ export async function OrderConfirmationContent({
 }: OrderConfirmationContentProps) {
   const t = await getTranslations("orders");
   const tCheckout = await getTranslations("checkout");
-  const { order, orderItems, storeSellers, shipments, shippingAddress, summary } = data;
+  const { order, orderItems, storeSellers, shipments, shippingAddress, summary, pickup, answers } = data;
   const metaProductIds = orderItems.map((item) => item.productId);
   const currencyLabel = currencyDefaultLabel(order.currency);
 
   const getStatusLabel = (status: string): string => {
+    if (pickup && status === "out_for_delivery") return t("readyForPickup");
+    if (pickup && status === "delivered") return t("pickedUp");
     // Map status to translation key format
     const statusMap: Record<string, string> = {
       pending: "pending",
@@ -94,6 +97,7 @@ export async function OrderConfirmationContent({
     order.paymentStatus === "pending";
 
   const getPaymentMethodLabel = (paymentMethod: string): string => {
+    if (pickup && paymentMethod === "cash_on_delivery") return t("payAtStore");
     // Map payment method to translation key
     const paymentMethodMap: Record<string, string> = {
       cash_on_delivery: "cashOnDelivery",
@@ -122,6 +126,18 @@ export async function OrderConfirmationContent({
       );
     }
   };
+
+  const nextSteps = pickup
+    ? [
+        { title: t("pickupPreparing"), text: t("pickupPreparingDescription") },
+        { title: t("readyForPickup"), text: t("pickupReadyDescription") },
+        { title: t("pickupCollect"), text: t("pickupCollectDescription") },
+      ]
+    : [
+        { title: t("orderProcessing"), text: t("orderProcessingDescription") },
+        { title: t("shippingNotification"), text: t("shippingNotificationDescription") },
+        { title: t("delivery"), text: t("deliveryDescription") },
+      ];
 
   return (
     <div className="space-y-4 md:space-y-8 px-4 max-w-6xl mx-auto">
@@ -309,9 +325,10 @@ export async function OrderConfirmationContent({
       <OrderStatusTracker
         status={order.status}
         paymentMethod={order.paymentMethod}
+        pickup={pickup !== null}
       />
 
-      <DeliveryTimeline placedAt={order.createdAt} shipments={shipments} />
+      <DeliveryTimeline placedAt={order.createdAt} shipments={shipments} pickup={pickup !== null} />
 
       {shipments.length > 0 && shipments.some((s) => s.trackingNumber) && (
         <Card className="rounded-xl md:rounded-2xl border overflow-hidden pt-0 bg-background">
@@ -481,7 +498,7 @@ export async function OrderConfirmationContent({
       <Card className="rounded-xl md:rounded-2xl border overflow-hidden pt-0 bg-background">
         <div className="bg-primary/5 px-4 md:px-6 py-3 md:py-5 border-b border-border">
           <CardTitle className="flex items-center gap-2 text-sm md:text-xl font-bold text-foreground">
-            <Truck className="h-4 w-4 md:h-5 md:w-5" /> {t("shippingAddress")}
+            {pickup ? <Store className="h-4 w-4 md:h-5 md:w-5" /> : <Truck className="h-4 w-4 md:h-5 md:w-5" />} {t(pickup ? "pickupPlace" : "shippingAddress")}
           </CardTitle>
         </div>
         <CardContent>
@@ -497,8 +514,7 @@ export async function OrderConfirmationContent({
             </p>
           )}
           <p className="text-xs md:text-sm text-muted-foreground">
-            {shippingAddress.city}, {shippingAddress.state}{" "}
-            {shippingAddress.postalCode}
+            {pickup ? shippingAddress.city : `${shippingAddress.city}, ${shippingAddress.state} ${shippingAddress.postalCode}`}
           </p>
           <p className="text-xs md:text-sm text-muted-foreground">
             {shippingAddress.country}
@@ -507,6 +523,9 @@ export async function OrderConfirmationContent({
             <p className="text-xs md:text-sm text-muted-foreground">
               {t("phone")}: {shippingAddress.phone}
             </p>
+          )}
+          {pickup?.note && (
+            <p dir="auto" className="mt-2 text-xs md:text-sm break-words text-foreground">{pickup.note}</p>
           )}
         </CardContent>
       </Card>
@@ -550,6 +569,25 @@ export async function OrderConfirmationContent({
             <p className="text-xs md:text-sm text-foreground italic">
               "{order.giftMessage}"
             </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* The store's own checkout fields (F-194) */}
+      {answers.length > 0 && (
+        <Card className="rounded-xl md:rounded-2xl border overflow-hidden pt-0 bg-background">
+          <div className="bg-primary/5 px-4 md:px-6 py-3 md:py-5 border-b border-border">
+            <CardTitle className="text-sm md:text-xl font-bold text-foreground">{t("yourAnswers")}</CardTitle>
+          </div>
+          <CardContent>
+            <dl className="grid gap-3 text-xs md:text-sm">
+              {answers.map((answer) => (
+                <div key={answer.key} className="min-w-0">
+                  <dt dir="auto" className="break-words text-muted-foreground">{answer.label}</dt>
+                  <dd dir="auto" className="whitespace-pre-wrap break-words font-medium text-foreground">{answer.value}</dd>
+                </div>
+              ))}
+            </dl>
           </CardContent>
         </Card>
       )}
@@ -620,45 +658,17 @@ export async function OrderConfirmationContent({
         </div>
         <CardContent>
           <div className="space-y-2 md:space-y-3">
-            <div className="flex items-start space-x-2 md:space-x-3">
-              <div className="w-5 h-5 md:w-6 md:h-6 bg-primary/10 rounded-full flex items-center justify-center shrink-0 mt-0.5">
-                <span className="text-primary text-xs font-bold">1</span>
+            {nextSteps.map((step, index) => (
+              <div key={step.title} className="flex items-start space-x-2 md:space-x-3">
+                <div className="w-5 h-5 md:w-6 md:h-6 bg-primary/10 rounded-full flex items-center justify-center shrink-0 mt-0.5">
+                  <span className="text-primary text-xs font-bold">{index + 1}</span>
+                </div>
+                <div>
+                  <p className="text-xs md:text-sm font-medium text-foreground">{step.title}</p>
+                  <p className="text-xs md:text-sm text-muted-foreground">{step.text}</p>
+                </div>
               </div>
-              <div>
-                <p className="text-xs md:text-sm font-medium text-foreground">
-                  {t("orderProcessing")}
-                </p>
-                <p className="text-xs md:text-sm text-muted-foreground">
-                  {t("orderProcessingDescription")}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start space-x-2 md:space-x-3">
-              <div className="w-5 h-5 md:w-6 md:h-6 bg-primary/10 rounded-full flex items-center justify-center shrink-0 mt-0.5">
-                <span className="text-primary text-xs font-bold">2</span>
-              </div>
-              <div>
-                <p className="text-xs md:text-sm font-medium text-foreground">
-                  {t("shippingNotification")}
-                </p>
-                <p className="text-xs md:text-sm text-muted-foreground">
-                  {t("shippingNotificationDescription")}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start space-x-2 md:space-x-3">
-              <div className="w-5 h-5 md:w-6 md:h-6 bg-primary/10 rounded-full flex items-center justify-center shrink-0 mt-0.5">
-                <span className="text-primary text-xs font-bold">3</span>
-              </div>
-              <div>
-                <p className="text-xs md:text-sm font-medium text-foreground">
-                  {t("delivery")}
-                </p>
-                <p className="text-xs md:text-sm text-muted-foreground">
-                  {t("deliveryDescription")}
-                </p>
-              </div>
-            </div>
+            ))}
           </div>
         </CardContent>
       </Card>

@@ -1,3 +1,5 @@
+import { answerText } from "@workspace/lib/orders/checkout-answers";
+import type { DeliveryMethod } from "@workspace/lib/stores/fulfillment-options";
 import type { ManualCameFrom } from "@workspace/lib/orders/manual";
 import { amountToCollect } from "@/app/[locale]/print/orders/print-orders.lib";
 import type { SellerOrderStage } from "./order-flow.lib";
@@ -13,6 +15,7 @@ export const ORDER_EXPORT_COLUMNS = [
   "customer",
   "phone",
   "email",
+  "deliveryMethod",
   "address",
   "area",
   "items",
@@ -26,6 +29,7 @@ export const ORDER_EXPORT_COLUMNS = [
   "collect",
   "currency",
   "tracking",
+  "answers",
   "notes",
 ] as const;
 export type OrderExportColumn = (typeof ORDER_EXPORT_COLUMNS)[number];
@@ -34,7 +38,10 @@ export type OrderExportColumn = (typeof ORDER_EXPORT_COLUMNS)[number];
 export interface OrderExportLabels {
   marketplace: string;
   cameFrom: (from: ManualCameFrom) => string;
-  stage: (stage: SellerOrderStage) => string;
+  stage: (stage: SellerOrderStage, pickup?: boolean) => string;
+  deliveryMethod: (method: DeliveryMethod) => string;
+  /** The dashboard's language, for "Yes" and "No" answers. */
+  locale: string;
   paymentMethod: (method: string) => string;
   paymentStatus: (status: string) => string;
 }
@@ -83,11 +90,12 @@ export function orderExportRow(
     date: cairoStamp(order.createdAt),
     channel: order.storeName ?? labels.marketplace,
     cameFrom: order.cameFrom ? labels.cameFrom(order.cameFrom) : "",
-    stage: labels.stage(order.flow.stage),
+    stage: labels.stage(order.flow.stage, order.pickup),
     customer: order.address?.fullName || order.customerName,
     // Text, so Excel keeps the leading 0.
     phone: order.address?.phone || order.customerPhone || "",
     email: order.customerEmail ?? "",
+    deliveryMethod: order.isDigitalOnly ? "" : labels.deliveryMethod(order.pickup ? "pickup" : "delivery"),
     address: order.address?.line ?? "",
     area: order.address?.area ?? "",
     items: order.lines
@@ -103,6 +111,7 @@ export function orderExportRow(
     collect: collect === null ? 0 : egp(collect),
     currency: order.currency,
     tracking: order.bosta?.trackingNumber ?? order.wassalhaTracking ?? "",
+    answers: (order.answers ?? []).map((answer) => `${answer.label}: ${answerText(answer, labels.locale)}`).join(" | "),
     notes: order.notes ?? "",
   };
 }

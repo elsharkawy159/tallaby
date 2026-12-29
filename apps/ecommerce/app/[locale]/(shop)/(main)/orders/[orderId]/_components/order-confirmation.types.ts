@@ -82,6 +82,10 @@ export interface OrderConfirmationData {
   }>;
   storeSellers: StoreSellerReview[];
   shipments: ShipmentInfo[];
+  /** 0232, F-194: collected from the shop; the address is the pickup place, with the seller's note for it. */
+  pickup: { note: string } | null;
+  /** F-194: what the customer answered on the store's checkout form. */
+  answers: { key: string; label: string; value: string }[];
   shippingAddress: {
     fullName: string;
     addressLine1: string;

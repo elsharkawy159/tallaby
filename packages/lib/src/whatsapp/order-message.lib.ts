@@ -229,13 +229,14 @@ export type WhatsAppSkipReason =
   | "opted_out"
   | "by_customer"
   | "provider_not_configured"
-  | "order_moved_on";
+  | "order_moved_on"
+  | "pickup_order";
 
 export interface WhatsAppGateInput {
   configured: boolean;
   settings: WhatsAppGlobalSettings | null;
   event: WhatsAppEvent;
-  order: { storeId: string | null; isTest: boolean; status: string | null } | null;
+  order: { storeId: string | null; isTest: boolean; status: string | null; pickup?: boolean } | null;
   store: StoreWhatsAppRow | null;
   /** The seller stopped messages to this customer (0202). */
   muted: boolean;
@@ -254,6 +255,8 @@ export function whatsAppGateFailure(input: WhatsAppGateInput): WhatsAppSkipReaso
   if (!input.order) return "order_not_found";
   if (!input.order.storeId) return "no_store";
   if (input.order.isTest) return "test_order";
+  // A pickup order (0232, F-194) never ships: only "order received" and "cancelled" are true for it.
+  if (input.order.pickup && input.event !== "order_placed" && input.event !== "order_cancelled") return "pickup_order";
   if (input.event === "order_placed" && input.order.status === "payment_processing") return "awaiting_payment";
   if (!input.store?.enabled) return "store_disabled";
   if (!input.store.events.includes(input.event)) return "store_event_disabled";

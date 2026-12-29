@@ -1,26 +1,48 @@
 ---
 title: Checkout and thank-you page
-description: Add fields to your Tallaby store's checkout, set a minimum order and write the thank-you message.
+description: Sort and add checkout fields, offer store pickup, change the page's design, and write the thank-you message.
 order: 40
-updated: 2026-12-13
+updated: 2026-12-29
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/checkout/page.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/checkout/checkout-settings.client.tsx
+  - packages/lib/src/stores/checkout-form.lib.ts
+  - packages/lib/src/stores/fulfillment-options.lib.ts
   - packages/lib/src/stores/min-order.lib.ts
 ---
 
-You control your Tallaby store's checkout and thank-you page from **Store settings › Checkout & thank you**.
+You control your Tallaby store's checkout and thank-you page from **Store settings › Checkout & thank you**. The preview beside the settings shows both pages as you change them.
 
 ## Add fields to checkout
 
-Name, phone number and address are always required. You can also add:
+In **Checkout form**:
 
-- Email.
-- Another phone number.
-- Order notes.
-- A question you write yourself.
+- **Sort:** Drag & Drop a field to move it.
+- **Hide or show:** press the eye button. Full name, mobile number and address details always stay, because every order needs them.
+- **Require:** tick **Required** beside a field.
+- **Add your own:** press **Your own field**, write its name and choose a type: short text, long text, number, a list of choices, a tick box or a date.
+- **Another phone number:** turn on **Ask for another phone number**.
+- **Phone numbers from abroad:** turn on **Accept numbers from any country**. Shipping companies in Egypt need an Egyptian number.
 
-For each field, choose **Hidden**, **Optional** or **Required**, and set the order. Every extra field can make some customers stop, so ask only for what you need.
+The answers show in the order's details, on its printout and in your orders export. Every extra field can make some customers stop, so ask only for what you need.
+
+## Why can't I hide the governorate?
+
+It stays when something in your store depends on it: delivery prices that change by place, a connected shipping company, or a deposit you ask for in some places only.
+
+## Choose how customers get their orders
+
+In **How customers get their orders**, keep at least one on:
+
+- **Delivery:** to the customer's address, with your [delivery prices](/orders/shipping).
+- **Pickup from your store:** add at least one place with its address and opening hours. The customer pays no delivery fee, and pays cash at your store.
+- **Digital products:** sent to the customer after they pay.
+
+A pickup order has a **Pickup** label in your orders. Press **Ready for pickup** when it's ready, then **Mark picked up** when the customer takes it.
+
+## Change the checkout design
+
+In **Checkout design**, choose the form then the summary, the summary then the form, or one column. Phones always show one column. You can also change the words on the order button and add a note above it.
 
 ## Set a minimum order
 
@@ -28,6 +50,11 @@ For each field, choose **Hidden**, **Optional** or **Required**, and set the ord
 2. Save.
 
 It counts the products' value, without shipping and coupons. The cart tells customers how much more to add.
+
+## Buy now button and email
+
+- **"Buy now" button:** lets customers order one product without the cart. Turn it off to always use the cart.
+- **Require an email:** off at first. Order emails go only to customers who have an email.
 
 ## Edit the thank-you page
 

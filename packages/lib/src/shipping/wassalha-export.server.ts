@@ -10,6 +10,7 @@ import {
 } from "./egypt-post.lib";
 import { isEgyptianCarrierOrder } from "./store-quote";
 import { cashDuePiastres, isDepositPending } from "../orders/cod-deposit.lib";
+import { orderNoteWithAnswers } from "../orders/checkout-answers.lib";
 
 /**
  * Store orders → Wassalha (Egypt Post) upload sheet (ROADMAP.md F-12c).
@@ -27,7 +28,7 @@ const MAX_ORDERS = 500;
 /** Orders in these stages can still be handed to a carrier. */
 const EXPORTABLE_STATUSES = ["pending", "confirmed", "shipping_soon"] as const;
 
-export type WassalhaSkipReason = "not_found" | "not_ready" | "other_carrier" | "has_tracking" | "bad_phone" | "bad_governorate" | "foreign_order";
+export type WassalhaSkipReason = "not_found" | "not_ready" | "other_carrier" | "has_tracking" | "bad_phone" | "bad_governorate" | "foreign_order" | "pickup";
 
 export type WassalhaExportIssue = { orderId: string; orderNumber: string; reason: WassalhaSkipReason };
 
@@ -70,6 +71,11 @@ export async function exportWassalhaOrders(sellerId: string, storeId: string, or
 
   for (const order of found) {
     const orderNumber = String(order.orderNumber);
+    // The customer collects it from the shop (0232, F-194).
+    if (order.deliveryMethod === "pickup") {
+      skipped.push({ orderId: order.id, orderNumber, reason: "pickup" });
+      continue;
+    }
     // An unpaid COD deposit (F-21) keeps the order home, like an unconfirmed one.
     if (!(EXPORTABLE_STATUSES as readonly string[]).includes(order.status ?? "") || isDepositPending(order.depositStatus)) {
       skipped.push({ orderId: order.id, orderNumber, reason: "not_ready" });
@@ -102,7 +108,7 @@ export async function exportWassalhaOrders(sellerId: string, storeId: string, or
     inputs.push({
       orderId: order.id,
       orderNumber,
-      orderNotes: order.notes,
+      orderNotes: orderNoteWithAnswers(order),
       // COD_Value: the remainder once a COD deposit is paid (F-21).
       totalAmount: cashDuePiastres(order) / 100,
       paymentStatus: order.paymentStatus,

@@ -3187,7 +3187,13 @@
       "delivered": "Delivered",
       "returned": "Returned",
       "cancelled": "Cancelled",
-      "refund": "Refund"
+      "refund": "Refund",
+      "pickup": {
+        "to_ship": "Preparing",
+        "out_for_delivery": "Ready for pickup",
+        "failed": "Not picked up",
+        "delivered": "Picked up"
+      }
     },
     "table": {
       "order": "Order",
@@ -3249,6 +3255,11 @@
         "cancelled": "This order was cancelled.",
         "returned": "This order came back to you.",
         "refund": "This order has a refund."
+      },
+      "pickup": {
+        "out_for_delivery": "Ready for pickup",
+        "failed": "Not picked up",
+        "delivered": "Picked up"
       }
     },
     "actions": {
@@ -3298,6 +3309,29 @@
         "reason": "What happened",
         "placeholder": "The customer didn't answer the phone",
         "save": "Save"
+      },
+      "pickup": {
+        "ship": "Ready for pickup",
+        "retry": "Ready for pickup",
+        "deliver": "Mark picked up",
+        "fail": "Not picked up",
+        "reopen": "Back to preparing",
+        "done": {
+          "ship": "Order #{number} is ready for pickup",
+          "retry": "Order #{number} is ready for pickup",
+          "deliver": "Order #{number} was picked up",
+          "fail": "Order #{number} saved as not picked up",
+          "reopen": "Order #{number} is being prepared again"
+        },
+        "dialog": {
+          "deliverTitle": "Was order #{number} picked up?",
+          "returnDescription": "Use this when the customer brought the order back. You can change the status later if needed."
+        },
+        "failDialog": {
+          "title": "Order #{number} wasn't picked up",
+          "description": "Say what happened. You can make it ready for pickup again later.",
+          "placeholder": "The customer didn't come"
+        }
       }
     },
     "notes": {
@@ -3494,7 +3528,9 @@
         "hint": "Your share becomes available to withdraw once the order is delivered.",
         "viewEarnings": "View earnings"
       },
-      "preorderLineNoDate": "Pre-order"
+      "preorderLineNoDate": "Pre-order",
+      "pickupPlace": "Pickup place",
+      "answers": "Customer's answers"
     },
     "channel": {
       "label": "Sales channel",
@@ -3675,7 +3711,9 @@
       "printedAt": "Printed {date}",
       "picked": "Picked",
       "inOrders": "Orders",
-      "includedOrders": "Orders on this list"
+      "includedOrders": "Orders on this list",
+      "pickupFrom": "Pickup from",
+      "collectPickup": "Collect at pickup"
     },
     "printActions": {
       "print": "Print",
@@ -3713,7 +3751,13 @@
         "paymentStatus": "Payment status",
         "collect": "To collect",
         "tracking": "Bosta tracking number",
-        "notes": "Notes"
+        "notes": "Notes",
+        "deliveryMethod": "Delivery or pickup",
+        "answers": "Customer's answers"
+      },
+      "deliveryMethods": {
+        "delivery": "Delivery",
+        "pickup": "Pickup"
       }
     },
     "bulk": {
@@ -3758,7 +3802,8 @@
         "has_tracking": "already has a tracking number",
         "bad_phone": "no valid Egyptian mobile number",
         "bad_governorate": "governorate not recognised",
-        "foreign_order": "outside Egypt or not in EGP"
+        "foreign_order": "outside Egypt or not in EGP",
+        "pickup": "picked up from your store"
       },
       "errors": {
         "notSetUp": "Set up Wassalha first: Apps › Wassalha.",
@@ -3832,7 +3877,8 @@
       "photoAlt": "Customer photo {number}",
       "download": "Download",
       "photosUnavailable": "The photos couldn’t be opened right now. Try again in a moment."
-    }
+    },
+    "pickupBadge": "Pickup"
   },
   "shipping": {
     "title": "Delivery tracking",
@@ -10244,26 +10290,25 @@
     "autoOpenCartHint": "Turn this off to let customers keep shopping until they open the cart themselves.",
     "readOnly": "This store is not active, so its settings can't be changed.",
     "formTitle": "Checkout form",
-    "formDescription": "Choose which extra fields your store website's checkout shows, whether they are required, and their order.",
-    "alwaysRequired": "The customer's name, phone and delivery address (governorate, area and street) are always required. The governorate and area are picked from lists.",
+    "formDescription": "Drag & Drop to sort the fields, and add your own.",
     "fields": {
+      "fullName": "Full name",
+      "phone": "Mobile number",
       "email": "Email",
+      "country": "Country",
+      "governorate": "Governorate",
+      "area": "Area or district",
+      "address": "Address details",
       "secondPhone": "Another phone number",
-      "customQuestion": "Your own question",
       "notes": "Order notes"
     },
     "modes": {
-      "hidden": "Hidden",
-      "optional": "Optional",
       "required": "Required"
     },
-    "moveUp": "Move {field} up",
     "dragField": "Drag {field}",
-    "moveDown": "Move {field} down",
-    "questionLabel": "Question shown to the customer",
-    "questionPlaceholder": "e.g. Which size do you want?",
-    "previewTitle": "Preview: \"Order details\" at checkout",
-    "previewEmpty": "No extra fields: the checkout shows only the address and payment.",
+    "questionLabel": "Name shown to the customer",
+    "questionPlaceholder": "e.g. Gift message",
+    "previewTitle": "Preview",
     "thankYouTitle": "Thank-you page",
     "thankYouDescription": "What the customer sees on your website right after ordering.",
     "messageLabel": "Your message",
@@ -10274,8 +10319,6 @@
     "whatsappMissing": "Add your store's WhatsApp or phone number in Store settings › General first.",
     "productsLabel": "Suggest products",
     "productsHint": "Shows up to 4 of your store's products in stock: best sellers first, then the newest.",
-    "pixelsKept": "Your pixels and analytics still record the purchase on this page as before.",
-    "save": "Save",
     "saved": "Checkout settings saved",
     "viewStore": "View store",
     "errors": {
@@ -10283,8 +10326,94 @@
       "notFound": "Store not found.",
       "rateLimited": "Too many saves. Try again in a few minutes.",
       "invalid": "Some values are not valid. Check the form and try again.",
-      "questionRequired": "Write the question, or hide it.",
       "generic": "Something went wrong. Try again."
+    },
+    "rulesTitle": "Cart and orders",
+    "rulesDescription": "How customers buy on your store.",
+    "buyNow": "\"Buy now\" button",
+    "buyNowHint": "Lets customers order one product straight away, without the cart.",
+    "emailRequired": "Require an email",
+    "emailRequiredHint": "Off: customers can order without one. Order emails go only to customers who have an email.",
+    "requireField": "Make {field} required",
+    "hide": "Hide",
+    "hideField": "Hide {field}",
+    "editField": "Edit {field}",
+    "removeField": "Remove {field}",
+    "alwaysShown": "Always shown: every order needs it",
+    "addField": "Your own field",
+    "types": {
+      "text": "Short text",
+      "textarea": "Long text",
+      "number": "Number",
+      "select": "Choose from a list",
+      "checkbox": "Tick box",
+      "date": "Date"
+    },
+    "customField": {
+      "editTitle": "Edit field",
+      "type": "Type",
+      "options": "Choices",
+      "optionsHint": "One choice per line, up to {max}.",
+      "required": "Customers must fill it in"
+    },
+    "governorateNeeded": {
+      "prices": "The governorate stays because your delivery price depends on it. To hide it, use one delivery price for all of Egypt.",
+      "courier": "The governorate stays because your connected shipping company needs it.",
+      "deposit": "The governorate stays because you ask for a deposit in some places only."
+    },
+    "secondPhone": "Ask for another phone number",
+    "allPhoneCodes": "Accept numbers from any country",
+    "allPhoneCodesHint": "Off: only your store's country. Shipping companies in Egypt need an Egyptian number.",
+    "look": {
+      "title": "Checkout design",
+      "description": "How the page looks on a computer.",
+      "layout": "Layout",
+      "layouts": {
+        "formFirst": "Form, then summary",
+        "summaryFirst": "Summary, then form",
+        "oneColumn": "One column"
+      },
+      "phoneNote": "Phones always show one column.",
+      "buttonText": "Order button",
+      "buttonTextDefault": "Place Order",
+      "buttonTextHint": "Leave it empty to use \"Place Order\".",
+      "note": "Checkout note",
+      "noteHint": "Shown above the order button.",
+      "notePlaceholder": "e.g. We'll call you to confirm your order."
+    },
+    "fulfillment": {
+      "title": "How customers get their orders",
+      "description": "Keep at least one on.",
+      "delivery": "Delivery",
+      "deliveryHint": "To the customer's address.",
+      "deliveryPrices": "Delivery prices",
+      "pickup": "Pickup from your store",
+      "pickupHint": "Customers collect it from you, with no delivery fee. Cash is paid at your store.",
+      "digital": "Digital products",
+      "digitalHint": "Sent to the customer after they pay.",
+      "addPlace": "Add a pickup place",
+      "editTitle": "Edit pickup place",
+      "editPlace": "Edit {name}",
+      "removePlace": "Remove {name}",
+      "name": "Place name",
+      "namePlaceholder": "e.g. Nasr City branch",
+      "address": "Address",
+      "addressPlaceholder": "Street, building and landmark",
+      "note": "Opening hours",
+      "notePlaceholder": "e.g. Every day, 10 am to 10 pm",
+      "optional": "optional",
+      "done": "Done",
+      "cancel": "Cancel",
+      "oneNeeded": "The last one can't be turned off."
+    },
+    "preview": {
+      "checkout": "Checkout",
+      "summary": "Order summary",
+      "payment": "Payment",
+      "delivery": "Delivery",
+      "pickup": "Pickup",
+      "thanks": "Thank you for your order!",
+      "whatsapp": "Confirm on WhatsApp"
     }
   },
   "storeSalesPopup": {

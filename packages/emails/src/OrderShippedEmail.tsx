@@ -32,6 +32,8 @@ export interface OrderShippedEmailProps extends BaseEmailProps {
   paymentMethod?: string | null | undefined;
   /** Cash still to pay the courier (COD), pre-formatted. */
   amountDue?: string | null | undefined;
+  /** The customer collects it from the store (F-194): "ready for pickup", not "shipped". */
+  pickup?: boolean;
   links: { trackOrder: string };
 }
 
@@ -46,13 +48,15 @@ export const OrderShippedEmail = ({
   shippingAddress,
   paymentMethod,
   amountDue,
+  pickup = false,
   links,
   locale = "en",
   brand = PLATFORM_BRAND,
 }: OrderShippedEmailProps) => {
   const f = emailFrame(brand, locale);
-  const copy = getEmailMessages(locale).orderShipped;
-  const kit = getEmailMessages(locale).kit;
+  const messages = getEmailMessages(locale);
+  const copy = pickup ? { ...messages.orderShipped, ...messages.orderReadyForPickup } : messages.orderShipped;
+  const { kit } = messages;
 
   const meta: MetaItem[] = [];
   if (carrier) meta.push({ label: copy.carrier, value: carrier, ltr: /^[\x00-\x7f]+$/.test(carrier) });
@@ -101,7 +105,7 @@ export const OrderShippedEmail = ({
         <Eyebrow f={f}>{copy.eyebrow}</Eyebrow>
         <H1 f={f}>{copy.heading}</H1>
         <Lead f={f}>{copy.lead}</Lead>
-        <Progress f={f} step={1} />
+        {pickup ? null : <Progress f={f} step={1} />}
         {meta.length > 0 ? <MetaGrid f={f} items={meta} /> : null}
         <Cta f={f} href={links.trackOrder} label={copy.track} />
       </Block>

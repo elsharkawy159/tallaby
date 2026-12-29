@@ -176,6 +176,12 @@ export interface PlaceOrderFromCartInput {
   cartId: string
   shippingAddressId?: string
   billingAddressId?: string
+  /**
+   * 'pickup' (0232, F-194): the customer collects it from the shop, so delivery
+   * costs nothing and the shop takes any cash. `shippingAddressId` is then the
+   * `is_pickup` row. Only `createOrder` sets it, after checking the store offers it.
+   */
+  deliveryMethod?: 'delivery' | 'pickup'
   paymentMethod: string
   couponCode?: string
   notes?: string
@@ -309,6 +315,7 @@ export async function placeOrderFromCart(
     cartId,
     shippingAddressId,
     billingAddressId,
+    deliveryMethod = 'delivery',
     paymentMethod,
     couponCode,
     notes,
@@ -403,6 +410,7 @@ export async function placeOrderFromCart(
   const isDigitalOnlyCart = cart.cartItems.every(
     (item) => item.product.productType === 'digital',
   )
+  const isPickup = deliveryMethod === 'pickup' && !isDigitalOnlyCart
 
   let shippingAddress:
     | { id: string; state: string; city: string; country: string; addressLine1: string; phone: string }
@@ -416,6 +424,8 @@ export async function placeOrderFromCart(
       where: and(
         eq(userAddresses.id, shippingAddressId),
         eq(userAddresses.userId, userId),
+        // A pickup row holds the shop's address: never somewhere to deliver to.
+        eq(userAddresses.isPickup, deliveryMethod === 'pickup'),
       ),
     })
 
@@ -571,6 +581,7 @@ export async function placeOrderFromCart(
     cart.storeId &&
     pricingOverrides?.shippingCost == null &&
     !isDigitalOnlyCart &&
+    !isPickup &&
     shippingAddress
   ) {
     const context = await getStorefrontShippingContext(cart.storeId)
@@ -607,9 +618,11 @@ export async function placeOrderFromCart(
   }
   const zoneQuote = storeQuote?.kind === 'zone' ? storeQuote : null
 
-  const calculatedShippingCost = zoneQuote
-    ? zoneQuote.shippingCost
-    : tallabyShippingCost
+  const calculatedShippingCost = isPickup
+    ? 0
+    : zoneQuote
+      ? zoneQuote.shippingCost
+      : tallabyShippingCost
 
   // An admin-entered shipping fee replaces the rate table outright, and every
   // downstream waiver (threshold / seller free delivery) is then measured
@@ -997,7 +1010,9 @@ export async function placeOrderFromCart(
   // details (owner, 2026-10-31; PLAN.md P3-07 Part B), so seller-collected
   // too, with a snapshot of what the customer was shown.
   const sellerTransfer = sellerTransferFor(storefrontPayments, resolvedPaymentMethod)
-  const sellerCollected = Boolean(sellerGateway || sellerTransfer)
+  // Cash for a pickup order is paid at the shop, whoever marks it as picked up.
+  const pickupCash = isPickup && resolvedPaymentMethod === 'cash_on_delivery'
+  const sellerCollected = Boolean(sellerGateway || sellerTransfer || pickupCash)
 
   // COD deposit (ROADMAP.md F-21): a storefront COD order pays the store's
   // percent of the total first, to the seller's own gateway or transfers
@@ -1012,7 +1027,7 @@ export async function placeOrderFromCart(
   const depositSetting =
     offeredDeposit &&
     depositAppliesTo(offeredDeposit, {
-      place: shippingAddress ? resolveAddressPlace(shippingAddress) : null,
+      place: shippingAddress && !isPickup ? resolveAddressPlace(shippingAddress) : null,
       totalPiastres: Math.round(Number(totalAmount) * 100),
     })
       ? offeredDeposit
@@ -1237,6 +1252,7 @@ export async function placeOrderFromCart(
           notes,
           hasDigitalItems,
           isDigitalOnly: isDigitalOnlyCart,
+          deliveryMethod: isPickup ? 'pickup' : 'delivery',
           orderSource,
           paidAt: paymentOverrides?.paidAt ?? null,
           metadata: insertMetadata,

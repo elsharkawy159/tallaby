@@ -6,11 +6,16 @@
  */
 import { and, db, eq, orders, storeShippingZones, stores } from "@workspace/db";
 import {
+  effectiveCheckoutForm,
   parseStoreCheckoutForm,
   parseStoreThankYou,
   type StoreCheckoutForm,
   type StoreThankYou,
 } from "@workspace/lib/stores/checkout-form";
+import { checkoutAddressRules, parseStoreCheckoutPage, type StoreCheckoutPage } from "@workspace/lib/stores/checkout-page";
+import { canHideGovernorate } from "@workspace/lib/stores/checkout-rules/server";
+import { parseStoreFulfillment, type StoreFulfillment } from "@workspace/lib/stores/fulfillment-options";
+import type { CheckoutAddressRules } from "@workspace/lib/shipping/checkout-address";
 import { parseStoreMinOrder, type StoreMinOrder } from "@workspace/lib/stores/min-order";
 import { parseStoreOrderCountries, storeSellingCountries } from "@workspace/lib/stores/order-countries";
 import { getCartScope } from "@/lib/storefront.server";
@@ -26,10 +31,24 @@ async function requestStoreSettings(): Promise<{ storeId: string; sellerId: stri
   return row ? { ...scope, settings: row.settings } : null;
 }
 
-/** The store's checkout form, or null on the marketplace. */
-export async function getStorefrontCheckoutForm(): Promise<StoreCheckoutForm | null> {
+export type StorefrontCheckout = {
+  storeId: string;
+  /** As the checkout really uses it: the governorate is back whenever delivery needs it. */
+  form: StoreCheckoutForm;
+  page: StoreCheckoutPage;
+  fulfillment: StoreFulfillment;
+  addressRules: CheckoutAddressRules;
+};
+
+/** The store's checkout (F-194): form, page and ways to get an order; null on the marketplace. */
+export async function getStorefrontCheckout(): Promise<StorefrontCheckout | null> {
   const row = await requestStoreSettings();
-  return row ? parseStoreCheckoutForm(row.settings) : null;
+  if (!row) return null;
+  const form = effectiveCheckoutForm(parseStoreCheckoutForm(row.settings), {
+    canHideGovernorate: await canHideGovernorate(row.storeId, row.settings),
+  });
+  const page = parseStoreCheckoutPage(row.settings);
+  return { storeId: row.storeId, form, page, fulfillment: parseStoreFulfillment(row.settings), addressRules: checkoutAddressRules(form, page) };
 }
 
 /** The store's minimum order (ROADMAP.md F-13b), read fresh; null on the marketplace. */

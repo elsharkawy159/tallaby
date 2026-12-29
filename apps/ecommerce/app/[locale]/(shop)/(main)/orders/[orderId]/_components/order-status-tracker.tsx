@@ -44,6 +44,8 @@ interface StatusStep {
 interface OrderStatusTrackerProps {
   status: string
   paymentMethod?: string
+  /** The customer collects it (F-194): no "shipped" step, and the last two have their own names. */
+  pickup?: boolean
   className?: string
 }
 
@@ -56,7 +58,7 @@ const BASE_STATUS_FLOW: OrderStatusType[] = [
   "delivered",
 ]
 
-function getStatusFlow(paymentMethod?: string): OrderStatusType[] {
+function getStatusFlow(paymentMethod?: string, pickup = false): OrderStatusType[] {
   const flow: OrderStatusType[] = ["pending"]
 
   // Only the card-payment gateway flow has a real intermediate processing step.
@@ -66,13 +68,17 @@ function getStatusFlow(paymentMethod?: string): OrderStatusType[] {
   }
 
   // Add the rest of the flow (excluding shipping_soon)
-  flow.push("confirmed", "shipped", "out_for_delivery", "delivered")
+  flow.push("confirmed")
+  if (!pickup) flow.push("shipped")
+  flow.push("out_for_delivery", "delivered")
 
   return flow
 }
 
 // Status labels will be retrieved from translations
-const getStatusLabel = (status: OrderStatusType, t: (key: string) => string): string => {
+const getStatusLabel = (status: OrderStatusType, t: (key: string) => string, pickup = false): string => {
+  if (pickup && status === "out_for_delivery") return t("readyForPickup");
+  if (pickup && status === "delivered") return t("pickedUp");
   const statusMap: Record<OrderStatusType, string> = {
     pending: "pending",
     payment_processing: "paymentProcessing",
@@ -104,7 +110,7 @@ const STATUS_ICONS: Record<OrderStatusType, React.ComponentType<{ className?: st
   returned: RotateCcw,
 }
 
-function getStatusSteps(currentStatus: string, paymentMethod: string | undefined, t: (key: string) => string): StatusStep[] {
+function getStatusSteps(currentStatus: string, paymentMethod: string | undefined, t: (key: string) => string, pickup = false): StatusStep[] {
   const currentStatusKey = currentStatus as OrderStatusType
   const isErrorState = ["cancelled", "refund_requested", "refunded", "returned"].includes(
     currentStatus
@@ -124,7 +130,7 @@ function getStatusSteps(currentStatus: string, paymentMethod: string | undefined
   }
 
   // Get the appropriate status flow based on payment method
-  const statusFlow = getStatusFlow(paymentMethod)
+  const statusFlow = getStatusFlow(paymentMethod, pickup)
 
   // For normal flow, show all steps up to current
   const currentIndex = statusFlow.indexOf(currentStatusKey)
@@ -132,20 +138,20 @@ function getStatusSteps(currentStatus: string, paymentMethod: string | undefined
 
   return statusFlow.map((statusKey, index) => ({
     key: statusKey,
-    label: getStatusLabel(statusKey, t),
+    label: getStatusLabel(statusKey, t, pickup),
     icon: STATUS_ICONS[statusKey],
     isActive: index === activeIndex,
     isCompleted: index < activeIndex,
   }))
 }
 
-function getProgressValue(status: string, paymentMethod?: string): number {
+function getProgressValue(status: string, paymentMethod?: string, pickup = false): number {
   const isErrorState = ["cancelled", "refund_requested", "refunded", "returned"].includes(status)
   if (isErrorState) {
     return 0
   }
 
-  const statusFlow = getStatusFlow(paymentMethod)
+  const statusFlow = getStatusFlow(paymentMethod, pickup)
   const currentIndex = statusFlow.indexOf(status as OrderStatusType)
   if (currentIndex === -1) return 0
 
@@ -163,11 +169,12 @@ function getProgressValue(status: string, paymentMethod?: string): number {
 export function OrderStatusTracker({
   status,
   paymentMethod,
+  pickup = false,
   className,
 }: OrderStatusTrackerProps) {
   const t = useTranslations("orders");
-  const steps = getStatusSteps(status, paymentMethod, (key: string) => t(key as any))
-  const progressValue = getProgressValue(status, paymentMethod)
+  const steps = getStatusSteps(status, paymentMethod, (key: string) => t(key as any), pickup)
+  const progressValue = getProgressValue(status, paymentMethod, pickup)
   const isErrorState = ["cancelled", "refund_requested", "refunded", "returned"].includes(status)
   const isCompleted = status === "delivered"
 

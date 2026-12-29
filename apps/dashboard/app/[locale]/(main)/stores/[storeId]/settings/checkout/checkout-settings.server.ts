@@ -11,14 +11,15 @@ import { parseStoreCheckoutSettingsInput, type StoreCheckoutSettings } from "./c
 /**
  * Store settings › Checkout (ROADMAP.md F-25). storeId is explicit and
  * re-checked with requireStore; the input is validated and cleaned on the
- * server. The cart preference is part of the cached storefront profile.
+ * server. The cart preference and the "Buy now" button are part of the cached
+ * storefront profile.
  */
 
 const saveLimiter = createRateLimiter({ limit: 30, windowMs: 10 * 60_000 });
 
 export type StoreCheckoutSettingsResult =
   | { success: true; settings: StoreCheckoutSettings }
-  | { success: false; error: "readOnly" | "notFound" | "rateLimited" | "invalid" | "questionRequired" | "generic" };
+  | { success: false; error: "readOnly" | "notFound" | "rateLimited" | "invalid" | "generic" };
 
 export async function saveStoreCheckoutSettings(storeId: string, input: unknown): Promise<StoreCheckoutSettingsResult> {
   try {

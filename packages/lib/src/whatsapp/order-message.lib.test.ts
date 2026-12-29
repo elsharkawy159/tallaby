@@ -105,6 +105,16 @@ describe("whatsAppGateFailure", () => {
     expect(whatsAppGateFailure(ok)).toBeNull();
   });
 
+  it("never tells a pickup customer their order shipped (F-194)", () => {
+    const pickup = { ...ok.order!, pickup: true };
+    const events = ["order_placed", "order_confirmed", "order_shipped", "order_delivered", "order_cancelled"] as const;
+    const allowed = events.filter(
+      (event) =>
+        whatsAppGateFailure({ ...ok, event, order: pickup, settings: { ...ok.settings!, eventsEnabled: [...events] }, store: { enabled: true, events: [...events] } }) === null,
+    );
+    expect(allowed).toEqual(["order_placed", "order_cancelled"]);
+  });
+
   it("stops at each gate", () => {
     expect(whatsAppGateFailure({ ...ok, configured: false })).toBe("not_configured");
     expect(whatsAppGateFailure({ ...ok, settings: null })).toBe("disabled");

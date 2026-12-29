@@ -26,6 +26,7 @@ vi.mock("@workspace/lib/payments/store-gateways/server", () => ({ createStoreGat
 vi.mock("@/lib/get-current-user-id", () => ({ getCurrentUserId: async () => "user-1", getOrCreateCurrentUserId: async () => "user-1" }));
 vi.mock("@/actions/kashier", () => ({ createKashierCheckoutUrl: vi.fn() }));
 vi.mock("@/actions/paymob", () => ({ createPaymobCheckoutUrl: vi.fn(), getPaymobPaymentOrder: vi.fn() }));
+vi.mock("@/lib/storefront-checkout-form.server", () => ({ getStorefrontCheckout: async () => ({ addressRules: { anyPhone: true } }) }));
 vi.mock("@workspace/lib/shipping/checkout-address", () => ({ parseCheckoutAddress: mocks.parseCheckoutAddress }));
 vi.mock("@workspace/lib/shipping/checkout-address/server", () => ({ saveCheckoutAddressRow: mocks.saveCheckoutAddressRow }));
 
@@ -70,8 +71,8 @@ describe.each([
     expect(mocks.createStoreGatewayCheckout).toHaveBeenCalledWith(expect.objectContaining({ locale: expected, purpose: "deposit" }));
   });
 
-  it("saved checkout address place names", async () => {
+  it("saved checkout address place names, by the store's own form rules", async () => {
     await saveCheckoutAddress({} as Parameters<typeof saveCheckoutAddress>[0]);
-    expect(mocks.parseCheckoutAddress).toHaveBeenCalledWith(expect.anything(), expected);
+    expect(mocks.parseCheckoutAddress).toHaveBeenCalledWith(expect.anything(), expected, { anyPhone: true });
   });
 });

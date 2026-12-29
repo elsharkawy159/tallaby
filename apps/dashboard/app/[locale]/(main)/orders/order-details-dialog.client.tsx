@@ -19,6 +19,8 @@ import { PROGRESS_STEPS, progressIndex } from "./order-flow.lib";
 import { OrderActions } from "./order-actions.client";
 import { OrderRiskNote } from "./order-risk.client";
 import { OrderStageBadge } from "./order-stage-badge";
+import { orderWord } from "./pickup-words.lib";
+import { answerText } from "@workspace/lib/orders/checkout-answers";
 import { OrderPaymentProof } from "./payment-proof.client";
 import { OrderDepositCard } from "./deposit.client";
 import { OrderTallabyPay } from "./tallaby-pay.client";
@@ -63,7 +65,7 @@ function ProgressTrack({ order }: { order: SellerOrderRow }) {
         const done = i < current || (delivered && i === current);
         const active = i === current && !delivered;
         const isFailedStep = failed && i === current;
-        const label = isFailedStep ? t("failed") : t(step);
+        const label = orderWord(t, order.pickup, isFailedStep ? "failed" : step);
         return (
           <li
             key={step}
@@ -191,7 +193,7 @@ export function OrderDetailsDialog({
             <header className="shrink-0 border-b border-(--s-line-soft) px-6 py-4 pe-14 max-[720px]:px-[18px] max-[720px]:pe-12">
               <DialogTitle className="flex flex-wrap items-center gap-2 text-lg font-bold leading-normal text-(--s-ink)">
                 <span className="font-montserrat">{t("title", { number: order.orderNumber })}</span>
-                <OrderStageBadge stage={order.flow.stage} />
+                <OrderStageBadge stage={order.flow.stage} pickup={order.pickup} />
               </DialogTitle>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
                 <DialogDescription className="min-w-0 flex-1 basis-56 text-[13px] text-(--s-muted)">
@@ -213,7 +215,7 @@ export function OrderDetailsDialog({
                     {t("lastAttempt", { reason: order.failureReason })}
                   </p>
                 )}
-                {hasActions && order.flow.stage === "to_ship" && !order.bostaConnected && !order.wassalhaConnected && (
+                {hasActions && !order.pickup && order.flow.stage === "to_ship" && !order.bostaConnected && !order.wassalhaConnected && (
                   <Link
                     href={storePageHref(order.storeId, "/orders/delivery")}
                     className="mx-auto inline-flex items-center text-xs font-semibold text-(--s-link) underline-offset-4 hover:underline max-[600px]:min-h-10"
@@ -351,6 +353,21 @@ export function OrderDetailsDialog({
                     </div>
                   </PanelSection>
 
+                  {order.answers && order.answers.length > 0 && (
+                    <PanelSection title={t("answers")}>
+                      <dl className={cn(BOX, "flex flex-col gap-2.5 text-[13px]")}>
+                        {order.answers.map((answer) => (
+                          <div key={answer.key} className="min-w-0">
+                            <dt className="break-words text-(--s-subtle)" dir="auto">{answer.label}</dt>
+                            <dd className="whitespace-pre-wrap break-words font-semibold text-(--s-text)" dir="auto">
+                              {answer.type === "phone" ? <PhoneText phone={answer.value} /> : answerText(answer, locale)}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </PanelSection>
+                  )}
+
                   {(order.notes || order.giftMessage) && (
                     <PanelSection title={t("orderNote")}>
                       <div className={cn(BOX, "flex flex-col gap-2 text-[13px] text-(--s-body)")}>
@@ -389,7 +406,7 @@ export function OrderDetailsDialog({
                     </div>
                   </PanelSection>
 
-                  <PanelSection title={t("shippingAddress")}>
+                  <PanelSection title={t(order.pickup ? "pickupPlace" : "shippingAddress")}>
                     {order.address ? (
                       <div className={cn(BOX, "flex flex-col items-start gap-2 text-[13px] text-(--s-body)")}>
                         {order.address.fullName && <p className="break-words font-semibold text-(--s-text)">{order.address.fullName}</p>}

@@ -1,3 +1,4 @@
+import { readCheckoutAnswers } from "@workspace/lib/orders/checkout-answers";
 import { and, db, eq, inArray, orderItems, orders, sellerCustomDomains, stores } from "@workspace/db";
 import { storeUrl } from "@workspace/lib/storefront";
 import { resolveCustomerName, resolveCustomerPhone } from "@/app/[locale]/(main)/orders/orders.lib";
@@ -51,6 +52,8 @@ export async function loadPrintOrders(
       storeId: true,
       createdAt: true,
       notes: true,
+      metadata: true,
+      deliveryMethod: true,
       isGift: true,
       giftMessage: true,
       paymentMethod: true,
@@ -164,6 +167,8 @@ export async function loadPrintOrders(
           }
         : null,
       notes: o.notes,
+      answers: readCheckoutAnswers(o.metadata),
+      pickup: o.deliveryMethod === "pickup",
       giftMessage: o.isGift ? o.giftMessage : null,
       paymentMethod: o.paymentMethod,
       paymentStatus: o.paymentStatus,

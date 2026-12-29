@@ -32,7 +32,7 @@ import { ONLINE_CARD_PAYMENT_ENABLED } from "@/lib/constants";
 import { getCheckoutShipping } from "@/lib/shipping.server";
 import { getStorefrontShippingContext } from "@workspace/lib/stores/server";
 import { checkoutCountries, isAddressInCountries } from "@workspace/lib/shipping/store-quote";
-import { getStorefrontCheckoutForm, getStorefrontMinOrder } from "@/lib/storefront-checkout-form.server";
+import { getStorefrontCheckout, getStorefrontMinOrder } from "@/lib/storefront-checkout-form.server";
 import { sendsWhatsAppConfirmation } from "@workspace/lib/whatsapp/confirmation/server";
 import {
   buildSummaryWithCoupon,
@@ -45,7 +45,8 @@ import type { ShippingAddress } from "@workspace/lib/shipping/store-quote";
 import { getUserWalletSummary } from "@workspace/db/wallet";
 import { getPendingCouponCode } from "@/lib/affiliate-coupon-cookie";
 import { getOrderEmailField } from "@workspace/lib/orders/notification-email/server";
-import { visibleCheckoutFields } from "@workspace/lib/stores/checkout-form";
+import { fieldMode } from "@workspace/lib/stores/checkout-form";
+import { deliveryMethodsFor } from "@workspace/lib/stores/fulfillment-options";
 import { withCartBundles } from "@/lib/products/bundle-storefront.server";
 
 const cartWithShippingItems = {
@@ -175,6 +176,8 @@ export async function recalculateCheckoutSummary(data: {
   couponCode?: string;
   /** The picked payment method; sent only when a store rule charges cash on delivery (F-150). */
   paymentMethod?: string;
+  /** The customer collects the order from the shop (F-194). */
+  pickup?: boolean;
 }) {
   try {
     const userId = await getCurrentUserId();
@@ -194,7 +197,7 @@ export async function recalculateCheckoutSummary(data: {
 
     const address = await getShippingAddress(userId, data.shippingAddressId);
     const { shippingCost, sellerFreeDeliveryDiscount, storeShipping, addressPlace } =
-      await getCheckoutShipping(cart.cartItems, address, scope, { paymentMethod: data.paymentMethod });
+      await getCheckoutShipping(cart.cartItems, address, scope, { paymentMethod: data.paymentMethod, pickup: data.pickup });
 
     const offers = await storeCartDiscounts(cart.storeId, cart.cartItems);
     const baseSummary = buildBaseSummary(
@@ -210,6 +213,7 @@ export async function recalculateCheckoutSummary(data: {
       const couponValidation = await validateCoupon(data.couponCode, cart, {
         shippingAddressId: data.shippingAddressId,
         paymentMethod: data.paymentMethod,
+        pickup: data.pickup,
       });
 
       if (couponValidation.success && couponValidation.data?.summary) {
@@ -258,7 +262,7 @@ export async function getCheckoutData() {
     const localizedCart = { ...cart, currency: scope?.currency ?? cart.currency, cartItems: localizedCartItems };
 
     const addresses = await db.query.userAddresses.findMany({
-      where: eq(userAddresses.userId, userId),
+      where: and(eq(userAddresses.userId, userId), eq(userAddresses.isPickup, false)),
       orderBy: [desc(userAddresses.isDefault)],
     });
 
@@ -303,8 +307,13 @@ export async function getCheckoutData() {
     const defaultAddress =
       usableAddresses.find((address) => address.isDefault) ?? usableAddresses[0] ?? null;
 
+    // Store websites: the form, the page and the ways to get an order (F-194).
+    const storeCheckout = scope ? await getStorefrontCheckout() : null;
+    const deliveryMethods = storeCheckout ? deliveryMethodsFor(storeCheckout.fulfillment) : [];
+    const pickupOnly = deliveryMethods.length === 1 && deliveryMethods[0] === "pickup";
+
     const { shippingCost, sellerFreeDeliveryDiscount, storeShipping, addressPlace } =
-      await getCheckoutShipping(localizedCartItems, defaultAddress, scope);
+      await getCheckoutShipping(localizedCartItems, defaultAddress, scope, { pickup: pickupOnly });
 
     const offers = await storeCartDiscounts(cart.storeId, cart.cartItems);
     let summary = buildBaseSummary(
@@ -325,7 +334,7 @@ export async function getCheckoutData() {
         const couponValidation = await validateCoupon(
           pendingCouponCode,
           cart,
-          { shippingAddressId: defaultAddress?.id },
+          { shippingAddressId: defaultAddress?.id, pickup: pickupOnly },
         );
         if (couponValidation.success && couponValidation.data?.summary) {
           summary = couponValidation.data.summary;
@@ -346,14 +355,11 @@ export async function getCheckoutData() {
     const walletSummary = storePayments
       ? null
       : await getUserWalletSummary(db, userId);
-    // Store websites: which extra fields the checkout shows (F-25a).
-    const storeCheckoutForm = storePayments ? await getStorefrontCheckoutForm() : null;
     // Store websites: the store's minimum order (F-13b); createOrder checks it again.
     const storeMinOrder = storePayments ? await getStorefrontMinOrder() : null;
-    // Store websites: an optional email for the order's mail (F-64; every store since 2026-11-08), unless the
-    // store's own checkout form already asks for one.
-    const emailField = storePayments && scope ? await getOrderEmailField(userId, scope.storeId) : null;
-    const formAsksEmail = storeCheckoutForm ? visibleCheckoutFields(storeCheckoutForm).some((f) => f.key === "email") : false;
+    // Store websites: an email for the order's mail (F-64; every store since 2026-11-08), unless the seller hid it.
+    const emailMode = storeCheckout ? fieldMode(storeCheckout.form, "email") : "hidden";
+    const emailField = storePayments && scope && emailMode !== "hidden" ? await getOrderEmailField(userId, scope.storeId) : null;
     // Store websites: whether the order confirmation goes out on WhatsApp (F-127), for the line under the phone.
     // Uncached; any read error is false, so the checkout never breaks on it.
     const whatsappConfirmation = storePayments && scope ? await sendsWhatsAppConfirmation(scope.storeId) : false;
@@ -382,12 +388,21 @@ export async function getCheckoutData() {
         storePayments: storePayments
           ? { ...storePayments, gateway: null }
           : null,
-        storeCheckoutForm,
+        // Only what the page shows: the rest of the store's settings stay on the server.
+        storeCheckout: storeCheckout
+          ? {
+              form: storeCheckout.form,
+              page: storeCheckout.page,
+              digital: storeCheckout.fulfillment.digital,
+              deliveryMethods,
+              pickupPlaces: deliveryMethods.includes("pickup") ? storeCheckout.fulfillment.pickup.places : [],
+            }
+          : null,
         storeMinOrder,
         addressCountries,
         currency: scope?.currency ?? "EGP",
         currencyLabel: scope ? (await getStoreCurrencyLabel(scope.storeId)) : "EGP",
-        orderEmail: emailField?.show && !formAsksEmail ? { lastEmail: emailField.lastEmail } : null,
+        orderEmail: emailField?.show ? { lastEmail: emailField.lastEmail, required: emailMode === "required" } : null,
         whatsappConfirmation,
         // F-108b: the checkout hides cash on delivery (placeOrderFromCart refuses it too).
         digitalNoCod: hasDigitalProduct,

@@ -280,6 +280,51 @@ describe.skipIf(!TEST_DATABASE_URL)('storefront shipping at order placement (int
     })
   })
 
+  describe('pickup from the shop (0232, F-194)', () => {
+    const shop = { id: 'main', name: 'Nasr City shop', address: '12 Abbas El Akkad', note: '' }
+    const collector = { fullName: 'Mona Ali', phone: '01112345678' }
+    let pickupRow = ''
+
+    const pickup = (cartId: string, addressId: string, paymentMethod: string) =>
+      placeOrderFromCart({
+        userId: buyer,
+        cartId,
+        shippingAddressId: addressId,
+        deliveryMethod: 'pickup',
+        paymentMethod,
+        orderSource: 'storefront',
+        sendConfirmationEmail: false,
+      })
+
+    beforeAll(async () => {
+      const { savePickupAddressRow } = await import('../shipping/pickup-address.server')
+      pickupRow = await savePickupAddressRow(buyer, collector, shop)
+      // The same person and shop reuse one row.
+      expect(await savePickupAddressRow(buyer, collector, shop)).toBe(pickupRow)
+    })
+
+    it('costs nothing to deliver, and the shop takes the cash', async () => {
+      const result = await pickup(await cart(w.a.a1, '100.00'), pickupRow, 'cash_on_delivery')
+      if (!result.success) throw new Error(result.error)
+      const [order] = await db.select().from(s.orders).where(eq(s.orders.id, result.data.order.id))
+      expect(order).toMatchObject({ deliveryMethod: 'pickup', shippingCost: '0.00', totalAmount: '100.00' })
+      expect(order!.metadata).toMatchObject({ paymentCollector: 'seller' })
+      expect((order!.metadata as Record<string, unknown>).storeShipping).toBeUndefined()
+    })
+
+    it('never delivers to the shop, and never collects at a home address', async () => {
+      const before = await orderCount()
+      expect((await place(await cart(w.a.a1, '100.00'), pickupRow)).success).toBe(false)
+      expect((await pickup(await cart(w.a.a1, '100.00'), addr.cairo, 'online_payment')).success).toBe(false)
+      expect(await orderCount()).toBe(before)
+    })
+
+    it('leaves a delivered order as it was', async () => {
+      const order = await placeOk(await cart(w.a.a1, '100.00'), addr.cairo)
+      expect(order).toMatchObject({ deliveryMethod: 'delivery', shippingCost: '55.00' })
+    })
+  })
+
   describe('store shipping rules (F-150c)', () => {
     let aswanZone = ''
     let a2Product = ''

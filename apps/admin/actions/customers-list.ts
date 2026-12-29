@@ -259,7 +259,7 @@ export async function getAdminCustomers(query: AdminCustomersQuery = {}) {
       ? await db
           .select()
           .from(userAddresses)
-          .where(inArray(userAddresses.userId, ids))
+          .where(and(inArray(userAddresses.userId, ids), eq(userAddresses.isPickup, false)))
           .orderBy(desc(userAddresses.isDefault), desc(userAddresses.createdAt))
       : [];
     const storeIds = [

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { answerText, readCheckoutAnswers } from "@workspace/lib/orders/checkout-answers";
 import { cn } from "@workspace/ui/lib/utils";
 import { CallButton, WhatsAppButton } from "@workspace/ui/components/contact-buttons";
 import { MapsLinkButton } from "@workspace/ui/components/maps-link-button";
@@ -266,6 +267,12 @@ export function OrderFactsPanel({ order }: { order: OrderDetail }) {
           </Fact>
           <Fact label="Order date">{dateTime(order.createdAt)}</Fact>
           <Fact label="Source">{orderSourceLabel(order.orderSource)}</Fact>
+          {order.deliveryMethod === "pickup" && <Fact label="Delivery">Pickup from the store</Fact>}
+          {readCheckoutAnswers(order.metadata).map((answer) => (
+            <Fact key={answer.key} label={answer.label} className="whitespace-pre-wrap">
+              {answerText(answer, "en")}
+            </Fact>
+          ))}
           {(order.isGift || order.giftMessage) && <Fact label="Gift">{order.giftMessage || "Yes"}</Fact>}
           {order.notes && (
             <Fact label="Notes" className="whitespace-pre-wrap">

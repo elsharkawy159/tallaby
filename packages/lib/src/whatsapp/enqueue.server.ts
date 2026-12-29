@@ -9,6 +9,7 @@
  * fails once, is logged once per process (settings.server.ts), and the result
  * is "disabled".
  */
+import { pickupLabel } from "../stores/fulfillment-options.lib";
 import { asc, db, eq, orderItems, orders, shipments, stores, whatsappContacts, whatsappMessages } from "@workspace/db";
 import { isOrderCustomerMuted } from "../order-messages/order-messages.server";
 import { customerGetsConfirmButtons } from "../orders/customer-order-actions.lib";
@@ -52,6 +53,7 @@ async function loadOrderForMessage(orderId: string) {
       storeId: true,
       isTest: true,
       isDigitalOnly: true,
+      deliveryMethod: true,
       depositStatus: true,
       metadata: true,
       totalAmount: true,
@@ -120,7 +122,7 @@ export async function enqueueOrderWhatsApp(
       configured,
       settings,
       event,
-      order: order ? { storeId: store?.id ?? null, isTest: order.isTest, status: order.status } : null,
+      order: order ? { storeId: store?.id ?? null, isTest: order.isTest, status: order.status, pickup: order.deliveryMethod === "pickup" } : null,
       store: storeSettings,
       muted: order ? await isOrderCustomerMuted(order.id) : false,
       phone,
@@ -188,7 +190,7 @@ export async function enqueueOrderWhatsApp(
             discountAmount: order.discountAmount,
             currency: order.currency,
             lines: ownLines,
-            addressParts: address ? [address.addressLine1, address.addressLine2, address.city, address.state] : [],
+            addressParts: address ? [order.deliveryMethod === "pickup" ? pickupLabel(locale) : null, address.addressLine1, address.addressLine2, address.city, address.state] : [],
           },
           locale
         )

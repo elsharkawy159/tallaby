@@ -1,3 +1,4 @@
+import type { CheckoutAnswer } from "@workspace/lib/orders/checkout-answers";
 import type { OrderRisk } from "@workspace/lib/customers";
 import type { SellerOrderFlow } from "./order-flow.lib";
 import type { DepositStatus } from "@workspace/lib/orders/cod-deposit";
@@ -127,6 +128,10 @@ export interface SellerOrderRow {
   isTest: boolean;
   /** F-118h: `orders.metadata.utm.source` is `tallaby_souq`; badge "From Tallaby Souq". Read-only label. */
   fromSouq?: boolean;
+  /** 0232, F-194: the customer collects it from the shop; its address is the pickup place. */
+  pickup?: boolean;
+  /** F-194: what the customer answered on the store's checkout form. */
+  answers?: CheckoutAnswer[];
   /** F-108d: every line is a digital product (`orders.is_digital_only`); badge "Digital". */
   isDigitalOnly?: boolean;
   /** F-108d: at least one of this seller's lines is a digital product; the panel loads "Digital delivery". */

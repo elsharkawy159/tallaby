@@ -88,6 +88,8 @@ export interface OrderConfirmationEmailProps {
   /** COD with a deposit (ROADMAP.md F-21), formatted: the note asks for the deposit first, then the rest. */
   deposit?: { amount: string; remainder: string } | null;
   shippingAddress?: OrderConfirmationShippingAddress | null;
+  /** The customer collects it from the store (F-194): the address is the pickup place. */
+  pickup?: boolean;
   links: {
     /** Absolute URL to the customer's order page. */
     viewOrder: string;
@@ -122,6 +124,7 @@ export const OrderConfirmationEmail = ({
   isCashOnDelivery = false,
   deposit = null,
   shippingAddress,
+  pickup = false,
   links,
   locale = "en",
   brand = PLATFORM_BRAND,
@@ -213,7 +216,7 @@ export const OrderConfirmationEmail = ({
         <Block f={f} divider>
           <TwoColumns
             f={f}
-            first={shippingAddress ? [{ title: legacy.shippingTo, body: <AddressBody address={addressLines(shippingAddress)} /> }] : []}
+            first={shippingAddress ? [{ title: pickup ? getEmailMessages(locale).orderReadyForPickup.shippingAddress : legacy.shippingTo, body: <AddressBody address={addressLines(shippingAddress)} /> }] : []}
             second={
               paymentMethod
                 ? [

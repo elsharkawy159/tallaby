@@ -58,6 +58,7 @@ import { parseStoreTrustBadges } from "@workspace/lib/stores/trust-badges";
 import { loadingScreenView } from "@workspace/lib/stores/loading-screen";
 import { parseStoreHeroBanners } from "@workspace/lib/stores/hero-banners";
 import { parseAutoOpenCart } from "@workspace/lib/stores/checkout-form";
+import { parseStoreCheckoutPage } from "@workspace/lib/stores/checkout-page";
 import { parseStoreMinOrder } from "@workspace/lib/stores/min-order";
 import { parseShopFiltersSetting } from "@workspace/lib/stores/shop-filters";
 import { parseShowSku } from "@workspace/lib/stores/show-sku";
@@ -343,6 +344,8 @@ export function getStorefrontBySubdomain(subdomain: string) {
         heroBanners: parseStoreHeroBanners(row.settings),
         /** Store settings › Checkout › Minimum order (ROADMAP.md F-13b), for the cart's "add X more". Checkout reads it fresh. */
         autoOpenCart: parseAutoOpenCart(row.settings),
+        /** Store settings › Checkout: the "Buy now" button on product pages (F-194). */
+        buyNow: parseStoreCheckoutPage(row.settings).buyNow,
         minOrder: parseStoreMinOrder(row.settings),
         /** Store settings › General › Products page filters (F-154e): the seller's pick; "auto" follows the theme. */
         shopFilters: parseShopFiltersSetting(row.settings),
@@ -364,8 +367,8 @@ export function getStorefrontBySubdomain(subdomain: string) {
         defaultLocale: storeBaseLocale(row.defaultLocale),
       };
     },
-    // v27: + address (F-192). v26: + trustBadges and countdownBar (F-124j, k). v25: + showSku (F-173). v24: + shopFilters and templateKey (F-154e). v23: + autoOpenCart. v22: + heroBanners (Design page banners). v21: + whatsappButton (WhatsApp button app). v20: + topLoader (Top loader app). v19: + loadingScreen (F-96). v18: + sellerCreatedAt (billing offline fast path). v17: + defaultLocale (unprefixed address language). v16: paymentMethods include the card gateway's logos. v15: + currency. v14: + minOrder (F-13b). v13: + salesPopup (F-22). v12: + app (store app download button). v11: + paymentMethods (footer payment rows). v10: + supportedLocales (header language switcher). v9: + siteStatus (offline stores). v6: + seo (P4-14) and social links (P4-15). v4: resolves through stores (P5-00).
-    [`storefront-v27-${subdomain}`],
+    // v28: + buyNow (F-194). v27: + address (F-192). v26: + trustBadges and countdownBar (F-124j, k). v25: + showSku (F-173). v24: + shopFilters and templateKey (F-154e). v23: + autoOpenCart. v22: + heroBanners (Design page banners). v21: + whatsappButton (WhatsApp button app). v20: + topLoader (Top loader app). v19: + loadingScreen (F-96). v18: + sellerCreatedAt (billing offline fast path). v17: + defaultLocale (unprefixed address language). v16: paymentMethods include the card gateway's logos. v15: + currency. v14: + minOrder (F-13b). v13: + salesPopup (F-22). v12: + app (store app download button). v11: + paymentMethods (footer payment rows). v10: + supportedLocales (header language switcher). v9: + siteStatus (offline stores). v6: + seo (P4-14) and social links (P4-15). v4: resolves through stores (P5-00).
+    [`storefront-v28-${subdomain}`],
     { tags: ["sellers", sellerTags.subdomain(subdomain)], revalidate: 3600 },
   )();
 }

@@ -21,9 +21,6 @@ export const instant = true;
 
 const PAGE_SIZE = 25;
 
-/** The checkout's fixed delivery fields (name, phone, governorate and area, address). */
-const CHECKOUT_FIXED_FIELDS = 4;
-
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("nav");
   return { title: t("forms") };
@@ -117,7 +114,7 @@ async function StoreFormsContent({ params, searchParams }: Props) {
         : null,
     };
   });
-  const checkoutFieldCount = CHECKOUT_FIXED_FIELDS + visibleCheckoutFields(parseStoreCheckoutForm(store.settings)).length;
+  const checkoutFieldCount = visibleCheckoutFields(parseStoreCheckoutForm(store.settings)).length;
   const readOnly = store.status !== "active";
 
   return (

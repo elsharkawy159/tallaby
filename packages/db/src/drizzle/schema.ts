@@ -1242,6 +1242,8 @@ export const userAddresses = pgTable("user_addresses", {
 	accessCode: text("access_code"),
 	latitude: real(),
 	longitude: real(),
+	/** A pickup order's own row (0232, F-194): the customer's name and phone with the shop's address. Never listed as a saved address. */
+	isPickup: boolean("is_pickup").default(false).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow(),
 }, (table) => [
@@ -1768,6 +1770,8 @@ export const orders = pgTable("orders", {
 	metadata: jsonb(),
 	hasDigitalItems: boolean("has_digital_items").default(false),
 	isDigitalOnly: boolean("is_digital_only").default(false),
+	/** How the customer gets it (0232, F-194): 'delivery' | 'pickup'. Digital orders are marked by is_digital_only. */
+	deliveryMethod: text("delivery_method").$type<'delivery' | 'pickup'>().default('delivery').notNull(),
 	/** A test order on a store that isn't activated yet (0155, F-76): no fee, no stock, no buyer messages, out of totals. */
 	isTest: boolean("is_test").default(false).notNull(),
 	/** COD deposit due (0166, F-21), paid to the seller (never Tallaby); NULL = no deposit. */
@@ -1800,6 +1804,7 @@ export const orders = pgTable("orders", {
 	index("orders_deposit_pending_idx").using("btree", table.createdAt.asc().nullsLast().op("timestamptz_ops")).where(sql`deposit_status IN ('awaiting', 'reported')`),
 	check("orders_deposit_check", sql`(deposit_status IS NULL OR deposit_status IN ('awaiting', 'reported', 'paid')) AND (deposit_percent IS NULL OR (deposit_percent >= 1 AND deposit_percent <= 90)) AND (deposit_amount IS NULL OR deposit_amount >= 0) AND ((deposit_status IS NULL) = (deposit_amount IS NULL))`),
 	check("orders_payment_fee_amount_check", sql`payment_fee_amount >= 0`),
+	check("orders_delivery_method_check", sql`delivery_method IN ('delivery', 'pickup')`),
 	index("orders_is_test_idx").using("btree", table.storeId.asc().nullsLast().op("uuid_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")).where(sql`is_test`),
 	foreignKey({
 			columns: [table.storeId],

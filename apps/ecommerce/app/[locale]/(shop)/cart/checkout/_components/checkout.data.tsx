@@ -1,5 +1,5 @@
 "use client";
-import { useTransition, useEffect, useState, useMemo, useCallback } from "react";
+import { Fragment, useTransition, useEffect, useState, useMemo, useCallback } from "react";
 import Image from "next/image";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
@@ -40,7 +40,7 @@ import { updateCartItem } from "@/actions/cart";
 import { SimpleCheckoutForm } from "./simple-checkout-form.client";
 import { useCheckoutAddress, type CheckoutCountries, type SavedCheckoutAddress } from "./use-checkout-address.client";
 import { isAddressInCountries } from "@workspace/lib/shipping/store-quote";
-import { CreditCard, ArrowLeft, Banknote } from "lucide-react";
+import { CreditCard, ArrowLeft, Banknote, Info } from "lucide-react";
 import { OrderSummary } from "@/components/order-summary";
 import { customerTallabyPayFee } from "@workspace/lib/tallaby-pay";
 import { Button } from "@workspace/ui/components/button";
@@ -67,13 +67,21 @@ import {
 import type { StorefrontCheckoutPayments } from "@workspace/lib/payments/store-methods";
 import { depositAppliesTo, splitDeposit } from "@workspace/lib/orders/cod-deposit";
 import {
-  applyCheckoutAnswers,
+  CHECKOUT_FORM_DEFAULTS,
+  CHECKOUT_NOTES_MAX,
+  checkoutFieldGroups,
   isDefaultCheckoutForm,
-  type CheckoutAnswersError,
-  type CheckoutFieldKey,
+  type CheckoutFormItem,
   type StoreCheckoutForm,
 } from "@workspace/lib/stores/checkout-form";
-import { StoreCheckoutFields, type StoreCheckoutAnswers } from "./store-checkout-fields.client";
+import { checkoutAddressRules, type StoreCheckoutPage } from "@workspace/lib/stores/checkout-page";
+import type { DeliveryMethod, PickupPlace } from "@workspace/lib/stores/fulfillment-options";
+import { checkCheckoutAnswers, type CheckoutAnswerError } from "@workspace/lib/orders/checkout-answers";
+import { parseCheckoutContact } from "@workspace/lib/shipping/checkout-address";
+import { EGYPT } from "@workspace/lib/places";
+import { FulfillmentChoice } from "./fulfillment-choice.client";
+import { OrderEmailField } from "./order-email-field.client";
+import { StoreAnswerField, StoreFieldLabel, type StoreCheckoutAnswers } from "./store-answer-field.client";
 import { CheckoutDownsell } from "./checkout-downsell.client";
 import { checkMinOrder, itemsSubtotalPiastres, type StoreMinOrder } from "@workspace/lib/stores/min-order";
 import { useCurrencyLabel } from "@/lib/currency-label.client";
@@ -87,6 +95,15 @@ const CARD_LOGOS = [
 
 /** Tallaby Pay (F-100): the Tallaby mark first, then the cards it takes. */
 const TALLABY_PAY_LOGOS = [{ src: "/logo-mark.png", alt: "Tallaby Pay" }, ...CARD_LOGOS];
+
+/** A store website's checkout settings (F-194); null on the marketplace. */
+type StoreCheckout = {
+  form: StoreCheckoutForm;
+  page: StoreCheckoutPage;
+  digital: boolean;
+  deliveryMethods: DeliveryMethod[];
+  pickupPlaces: PickupPlace[];
+};
 
 export const CheckoutData = ({
   checkoutData,
@@ -137,7 +154,7 @@ export const CheckoutData = ({
   const [savedAddresses, setSavedAddresses] = useState<SavedCheckoutAddress[]>(usableAddresses);
   const [cartLines, setCartLines] = useState<any[]>(cart?.cartItems ?? []);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
-  const orderEmailField: { lastEmail: string | null } | null = checkoutData.orderEmail ?? null;
+  const orderEmailField: { lastEmail: string | null; required: boolean } | null = checkoutData.orderEmail ?? null;
   const [orderEmail, setOrderEmail] = useState<string>(orderEmailField?.lastEmail ?? "");
   const [orderEmailInvalid, setOrderEmailInvalid] = useState(false);
   // Bumped when the saved address or the cart changes, to price the order again.
@@ -148,6 +165,7 @@ export const CheckoutData = ({
     usableDefault || usableAddresses[0] || null;
 
   const t = useTranslations("checkout");
+  const tf = useTranslations("storeCheckoutForm");
   const tToast = useTranslations("toast");
   const locale = useLocale();
   const currencyLabel = useCurrencyLabel();
@@ -184,21 +202,31 @@ export const CheckoutData = ({
   const nonCodFallback: string =
     defaultManualMethod || (checkoutData.onlineCardPaymentEnabled ? "online_payment" : "");
 
-  // Storefront: the store's checkout form (F-25a). Null keeps today's
-  // checkout exactly: the optional order notes box and nothing else.
-  const storeCheckoutForm: StoreCheckoutForm | null =
-    checkoutData.storeCheckoutForm && !isDefaultCheckoutForm(checkoutData.storeCheckoutForm)
-      ? checkoutData.storeCheckoutForm
-      : null;
-  const [checkoutAnswers, setCheckoutAnswers] = useState<StoreCheckoutAnswers>({
-    email: "",
-    secondPhone: "",
-    customAnswer: "",
-  });
-  const [checkoutAnswersError, setCheckoutAnswersError] = useState<{
-    field: CheckoutFieldKey;
-    error: CheckoutAnswersError;
-  } | null>(null);
+  // Storefront: the store's checkout form (F-25a, F-194). The marketplace, and
+  // a store that changed nothing, show the default fields.
+  const storeCheckout: StoreCheckout | null = checkoutData.storeCheckout ?? null;
+  const checkoutForm = storeCheckout?.form ?? CHECKOUT_FORM_DEFAULTS;
+  const customForm = !isDefaultCheckoutForm(checkoutForm);
+  const fieldGroups = useMemo(() => checkoutFieldGroups(checkoutForm), [checkoutForm]);
+  const [checkoutAnswers, setCheckoutAnswers] = useState<StoreCheckoutAnswers>({});
+  const [answerError, setAnswerError] = useState<{ key: string; error: CheckoutAnswerError } | null>(null);
+
+  // Delivered, or collected from one of the store's places. Nothing to hand over when every item is digital.
+  const deliveryMethods = storeCheckout?.deliveryMethods ?? ["delivery"];
+  const pickupPlaces = storeCheckout?.pickupPlaces ?? [];
+  const [chosenMethod, setChosenMethod] = useState<DeliveryMethod>(deliveryMethods[0] ?? "delivery");
+  const [pickupPlaceId, setPickupPlaceId] = useState(pickupPlaces[0]?.id ?? "");
+  const isDigital = (line: any) => line.product?.productType === "digital";
+  const hasPhysical = cartLines.some((line) => !isDigital(line));
+  const isPickup = hasPhysical && chosenMethod === "pickup";
+  const phoneCountry = addressCountries?.default ?? EGYPT;
+  // What the store switched off; the order refuses the same.
+  const unavailable =
+    storeCheckout && !storeCheckout.digital && cartLines.some(isDigital)
+      ? t("digitalUnavailable")
+      : storeCheckout && hasPhysical && deliveryMethods.length === 0
+        ? t("deliveryUnavailable")
+        : null;
 
   const form = useForm<CheckoutFormData>({
     resolver: zodResolver(checkoutFormSchema),
@@ -217,6 +245,8 @@ export const CheckoutData = ({
   const address = useCheckoutAddress({
     initial: activeAddress,
     countries: addressCountries,
+    rules: storeCheckout ? checkoutAddressRules(checkoutForm, storeCheckout.page) : null,
+    paused: isPickup,
     prefill: { fullName: checkoutData.customer?.fullName, phone: checkoutData.customer?.phone },
     onSaved: (saved) => {
       form.setValue("shippingAddressId", saved.id, { shouldDirty: true });
@@ -241,12 +271,12 @@ export const CheckoutData = ({
   const typedEmail = orderEmailField ? parseOptionalOrderEmail(orderEmail) : null;
   const leadEmail = typedEmail?.ok ? typedEmail.email : null;
   useEffect(() => {
-    if (!isStorefront || !shippingAddressId) return;
+    if (!isStorefront || !shippingAddressId || isPickup) return;
     const timer = setTimeout(() => {
       void saveCheckoutLead({ addressId: shippingAddressId, email: leadEmail }).then(trackStoreLead, () => {});
     }, 1000);
     return () => clearTimeout(timer);
-  }, [isStorefront, shippingAddressId, priceRevision, leadEmail]);
+  }, [isStorefront, isPickup, shippingAddressId, priceRevision, leadEmail]);
 
   // Store websites: the seller's zones may not cover the chosen address.
   const storeShipping = summary.storeShipping ?? null;
@@ -283,12 +313,12 @@ export const CheckoutData = ({
   // Under a product's minimum (0151): named here, and refused again by the order.
   const minOrderIssues = cartMinOrderIssues(cartLines, checkoutData.crossSellLineIds ?? []);
   const canPlaceOrder = Boolean(
-    paymentMethod?.trim() && !shippingRefusal && minOrderCheck.ok && minOrderIssues.length === 0 && !busyItemId && (!isForeignCurrency || !noMethodInCurrencyEarly)
+    paymentMethod?.trim() && !unavailable && !shippingRefusal && minOrderCheck.ok && minOrderIssues.length === 0 && !busyItemId && (!isForeignCurrency || !noMethodInCurrencyEarly)
   );
 
   useEffect(() => {
     const addressId = shippingAddressId;
-    if (!addressId && priceRevision === 0) {
+    if (!addressId && priceRevision === 0 && !isPickup) {
       setSummary((prev) => {
         const billedShipping = 0;
         const total = prev.subtotal + prev.tax + billedShipping;
@@ -319,6 +349,7 @@ export const CheckoutData = ({
           shippingAddressId: addressId,
           couponCode: appliedCoupon?.code,
           paymentMethod: quoteMethod,
+          pickup: isPickup,
         });
 
         if (cancelled || !result.success || !result.data?.summary) {
@@ -350,7 +381,7 @@ export const CheckoutData = ({
     return () => {
       cancelled = true;
     };
-  }, [shippingAddressId, priceRevision, appliedCoupon?.code, quoteMethod, form, t]);
+  }, [shippingAddressId, priceRevision, appliedCoupon?.code, quoteMethod, isPickup, form, t]);
 
   const billedShipping = Math.max(
     0,
@@ -476,9 +507,9 @@ export const CheckoutData = ({
             {
               id: "cash_on_delivery",
               value: "cash_on_delivery",
-              title: t("cashOnDelivery"),
+              title: t(isPickup ? "fulfillment.payTitle" : "cashOnDelivery"),
               description: [
-                storePayments?.codNote || t("cashOnDeliveryDescription"),
+                storePayments?.codNote || t(isPickup ? "fulfillment.payDescription" : "cashOnDeliveryDescription"),
                 codDeposit
                   ? codDeposit.amount != null
                     ? t("deposit.codOptionNoteAmount", { amount: formatPricePlain(codDeposit.amount, locale, currencyLabel) })
@@ -547,6 +578,7 @@ export const CheckoutData = ({
     onlineCardPaymentEnabled,
     onlineTallabyPay,
     codAllowed,
+    isPickup,
     isCodEligible,
     isCodEligibleShipping,
     isCodWithinStoreMax,
@@ -588,38 +620,40 @@ export const CheckoutData = ({
   };
 
   const handleSubmit = (data: CheckoutFormData) => {
-    if (orderEmailField && !parseOptionalOrderEmail(orderEmail).ok) {
-      setOrderEmailInvalid(true);
+    // The same checks the server runs, for an instant message; every problem shows at once.
+    const emailInvalid = Boolean(orderEmailField && (!parseOptionalOrderEmail(orderEmail).ok || (orderEmailField.required && !orderEmail.trim())));
+    setOrderEmailInvalid(emailInvalid);
+    const answered = checkCheckoutAnswers(checkoutForm, { values: checkoutAnswers, notes: data.notes });
+    setAnswerError(answered.ok ? null : { key: answered.key, error: answered.error });
+    const contact = isPickup
+      ? parseCheckoutContact(address.values, { anyPhone: storeCheckout?.page.allPhoneCodes }, phoneCountry)
+      : null;
+    if (contact && !contact.ok) address.showErrors(contact.errors);
+    if (emailInvalid || !answered.ok || (contact && !contact.ok)) {
+      // Checks the address too, so its errors show with the others.
+      if (!contact) void address.ensureSaved();
       toast.error(t("simpleForm.fixForm"));
       return;
-    }
-    if (storeCheckoutForm) {
-      // The same check the server runs, for an instant message.
-      const checked = applyCheckoutAnswers(storeCheckoutForm, { ...checkoutAnswers, notes: data.notes });
-      if (!checked.ok) {
-        setCheckoutAnswersError({ field: checked.field, error: checked.error });
-        return;
-      }
-      setCheckoutAnswersError(null);
     }
     startTransition(async () => {
       try {
         // The address goes in first; everything after this works from its row.
-        const addressId = await address.ensureSaved();
-        if (!addressId) {
+        const addressId = contact ? undefined : await address.ensureSaved();
+        if (!contact && !addressId) {
           toast.error(t("simpleForm.fixForm"));
           return;
         }
         const result = await createOrder({
           cartId: cart.id,
-          shippingAddressId: addressId,
-          billingAddressId: addressId,
+          shippingAddressId: addressId ?? undefined,
+          billingAddressId: addressId ?? undefined,
+          ...(contact?.ok && { pickup: { placeId: pickupPlaceId, ...contact.value } }),
           paymentMethod: data.paymentMethod,
           couponCode: data.couponCode,
           notes: data.notes,
           isGift: data.isGift,
           giftMessage: data.giftMessage,
-          ...(storeCheckoutForm && { checkoutAnswers }),
+          ...(customForm && { checkoutAnswers }),
           ...(orderEmailField && { notificationEmail: orderEmail }),
         });
 
@@ -684,9 +718,13 @@ export const CheckoutData = ({
     }
   };
 
-  const noteField = (
+  const noteField = (item: CheckoutFormItem) => (
     <div className="grid gap-1.5">
-      <Label htmlFor="notes">{t("orderNotes")}</Label>
+      {customForm ? (
+        <StoreFieldLabel htmlFor="notes" text={tf("notes")} required={item.mode === "required"} />
+      ) : (
+        <Label htmlFor="notes">{t("orderNotes")}</Label>
+      )}
       <FormField
         control={form.control as any}
         name="notes"
@@ -696,15 +734,52 @@ export const CheckoutData = ({
             id="notes"
             placeholder={t("specialInstructions")}
             rows={2}
+            maxLength={customForm ? CHECKOUT_NOTES_MAX : undefined}
+            aria-invalid={answerError?.key === "notes" || undefined}
             className="w-full resize-none"
           />
         )}
       />
+      {answerError?.key === "notes" && (
+        <p role="alert" className="text-xs text-red-500">{tf("errors.required")}</p>
+      )}
       {form.formState.errors.notes && (
         <p className="text-xs md:text-sm text-red-500">{form.formState.errors.notes.message}</p>
       )}
     </div>
   );
+
+  /** The fields that aren't part of the address: the note, another phone, and the seller's own. */
+  const extraField = (item: CheckoutFormItem) =>
+    item.key === "notes" ? (
+      noteField(item)
+    ) : (
+      <StoreAnswerField
+        item={item}
+        value={checkoutAnswers[item.key]}
+        error={answerError?.key === item.key ? answerError.error : null}
+        onChange={(value) => {
+          setCheckoutAnswers((current) => ({ ...current, [item.key]: value }));
+          setAnswerError(null);
+        }}
+      />
+    );
+
+  const emailField = orderEmailField && {
+    value: orderEmail,
+    required: orderEmailField.required,
+    invalid: orderEmailInvalid,
+    onChange: (value: string) => {
+      setOrderEmail(value);
+      setOrderEmailInvalid(false);
+    },
+  };
+
+  // The seller's layout on a computer; a phone, and a product page, always show one column.
+  const layout = onPage ? "oneColumn" : (storeCheckout?.page.layout ?? "formFirst");
+  const twoColumns = layout !== "oneColumn";
+  const formColumn = layout === "summaryFirst" ? "lg:col-start-2" : "lg:col-start-1";
+  const summaryColumn = layout === "summaryFirst" ? "lg:col-start-1" : "lg:col-start-2";
 
   const handleCouponApplied = useCallback(
     (data: {
@@ -738,29 +813,30 @@ export const CheckoutData = ({
         {/* Two halves on desktop: the form, payment and Buy button, then the
             summary beside them. On phones the summary sits before the button,
             so the total is seen before buying. */}
-        <div className={cn("grid grid-cols-1 gap-4 md:gap-6", !onPage && "lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-10")}>
+        <div className={cn("grid grid-cols-1 gap-4 md:gap-6", twoColumns ? "lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-10" : !onPage && "mx-auto max-w-2xl")}>
           {/* Shipping Information */}
-          <div className={cn("min-w-0 space-y-4 md:space-y-6", !onPage && "lg:col-start-1 lg:row-start-1")}>
+          <div className={cn("min-w-0 space-y-4 md:space-y-6", twoColumns && cn(formColumn, "lg:row-start-1"))}>
+            {storeCheckout && hasPhysical && (deliveryMethods.length > 1 || isPickup) && (
+              <FulfillmentChoice
+                methods={deliveryMethods}
+                method={chosenMethod}
+                onMethodChange={setChosenMethod}
+                places={pickupPlaces}
+                placeId={pickupPlaceId}
+                onPlaceChange={setPickupPlaceId}
+              />
+            )}
             <SimpleCheckoutForm
               address={address}
               saved={savedAddresses}
-              email={
-                orderEmailField
-                  ? {
-                      value: orderEmail,
-                      invalid: orderEmailInvalid,
-                      onChange: (value) => {
-                        setOrderEmail(value);
-                        setOrderEmailInvalid(false);
-                      },
-                    }
-                  : null
-              }
+              email={emailField}
               whatsappNote={checkoutData.whatsappConfirmation === true}
-            >
-              {!storeCheckoutForm && noteField}
-            </SimpleCheckoutForm>
-            {isStorefront && (
+              items={fieldGroups.main}
+              extraField={extraField}
+              pickup={isPickup}
+              phoneHome={storeCheckout?.page.allPhoneCodes ? phoneCountry : null}
+            />
+            {isStorefront && !isPickup && (
               <p className="-mt-2 px-1 text-xs text-gray-500 md:-mt-4">{t("leadConsent")}</p>
             )}
             {/* Store websites only: one offer when the shopper tries to leave (F-116). */}
@@ -956,22 +1032,26 @@ export const CheckoutData = ({
               </CardContent>
             </Card>
 
-            {storeCheckoutForm && (
-              <StoreCheckoutFields
-                form={form}
-                checkoutForm={storeCheckoutForm}
-                answers={checkoutAnswers}
-                onAnswersChange={(next) => {
-                  setCheckoutAnswers(next);
-                  setCheckoutAnswersError(null);
-                }}
-                error={checkoutAnswersError}
-              />
+            {/* A form saved before F-194 keeps its extra fields here, below the payment. */}
+            {fieldGroups.afterPayment.length > 0 && (
+              <Card className="gap-0 overflow-hidden rounded-xl border border-gray-200 p-0 md:rounded-2xl">
+                <div className="border-b border-gray-200 bg-linear-to-r from-gray-50 to-gray-100 px-4 py-3 md:px-6 md:py-5">
+                  <CardTitle className="flex items-center gap-2 text-sm font-bold text-gray-900 md:text-xl">
+                    <Info className="size-4 md:size-5" aria-hidden />
+                    {t("orderDetails")}
+                  </CardTitle>
+                </div>
+                <CardContent className="grid gap-4 p-4 md:p-6">
+                  {fieldGroups.afterPayment.map((item) => (
+                    <Fragment key={item.key}>{item.key === "email" ? emailField && <OrderEmailField {...emailField} /> : extraField(item)}</Fragment>
+                  ))}
+                </CardContent>
+              </Card>
             )}
           </div>
 
           {/* Order Summary Sidebar */}
-          <div className={cn("h-fit min-w-0", !onPage && "lg:sticky lg:top-8 lg:col-start-2 lg:row-span-2 lg:row-start-1")}>
+          <div className={cn("h-fit min-w-0", twoColumns && cn(summaryColumn, "lg:sticky lg:top-8 lg:row-span-2 lg:row-start-1"))}>
             <OrderSummary
               items={cartLines}
               onQuantityChange={handleQuantityChange}
@@ -981,6 +1061,7 @@ export const CheckoutData = ({
               enableCoupons
               isLoggedIn={isLoggedIn}
               shippingAddressId={shippingAddressId}
+              pickup={isPickup}
               isRecalculatingShipping={isRecalculatingShipping}
               onCouponApplied={handleCouponApplied}
               onCouponRemoved={handleCouponRemoved}
@@ -1000,7 +1081,17 @@ export const CheckoutData = ({
           </div>
 
           {/* Buy now */}
-          <div className={cn("space-y-3 self-start md:space-y-4", !onPage && "lg:col-start-1 lg:row-start-2")}>
+          <div className={cn("space-y-3 self-start md:space-y-4", twoColumns && cn(formColumn, "lg:row-start-2"))}>
+            {unavailable && (
+              <p role="alert" className="text-xs md:text-sm text-orange-600">
+                {unavailable}
+              </p>
+            )}
+            {storeCheckout?.page.note && (
+              <p dir="auto" className="text-xs break-words whitespace-pre-line text-gray-600 md:text-sm">
+                {storeCheckout.page.note}
+              </p>
+            )}
             {shippingRefusal && (
               <p role="alert" className="text-xs md:text-sm text-orange-600">
                 {shippingRefusal}
@@ -1044,7 +1135,7 @@ export const CheckoutData = ({
               className="w-full h-10 md:h-12 text-xs md:text-base font-semibold transition-all duration-200 bg-[var(--sf-brand,var(--primary))] text-[var(--sf-brand-ink,var(--primary-foreground))] hover:bg-[var(--sf-brand,var(--primary))] hover:opacity-90"
               disabled={isPending || !canPlaceOrder}
             >
-              {isPending ? t("placingOrder") : t("placeOrder")}
+              <span className="truncate">{isPending ? t("placingOrder") : storeCheckout?.page.buttonText || t("placeOrder")}</span>
             </Button>
 
             {!onPage && <Link href="/cart">

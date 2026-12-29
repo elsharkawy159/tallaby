@@ -1,26 +1,26 @@
 import { describe, expect, it } from "vitest";
 import {
-  CHECKOUT_ANSWER_MAX,
+  CHECKOUT_FIELDS,
   CHECKOUT_FORM_DEFAULTS,
-  CHECKOUT_NOTES_MAX,
-  CHECKOUT_QUESTION_MAX,
+  CUSTOM_FIELDS_MAX,
   THANK_YOU_DEFAULTS,
   THANK_YOU_MESSAGE_MAX,
-  applyCheckoutAnswers,
-  parseAutoOpenCart,
+  checkoutFieldGroups,
+  effectiveCheckoutForm,
+  fieldMode,
   isDefaultCheckoutForm,
   isDefaultThankYou,
   normalizeCheckoutFormInput,
   normalizeThankYouInput,
+  parseAutoOpenCart,
   parseStoreCheckoutForm,
   parseStoreThankYou,
   thankYouWhatsAppUrl,
   visibleCheckoutFields,
-  type StoreCheckoutForm,
 } from "./checkout-form.lib";
 
-const form = (patch: Partial<StoreCheckoutForm["fields"]>, extra: Partial<StoreCheckoutForm> = {}): StoreCheckoutForm =>
-  normalizeCheckoutFormInput({ fields: { ...CHECKOUT_FORM_DEFAULTS.fields, ...patch }, question: "Size?", ...extra });
+const keys = (items: { key: string }[]) => items.map((item) => item.key);
+const v2 = (items: unknown[], extra: object = {}) => normalizeCheckoutFormInput({ version: 2, items, ...extra });
 
 it("only disables automatic cart opening for an explicit false", () => {
   expect(parseAutoOpenCart(null)).toBe(true);
@@ -30,92 +30,88 @@ it("only disables automatic cart opening for an explicit false", () => {
 
 describe("parseStoreCheckoutForm", () => {
   it("defaults when nothing is saved or the value is junk", () => {
-    for (const settings of [null, undefined, {}, { checkoutForm: null }, { checkoutForm: [] }, { checkoutForm: "x" }]) {
+    for (const settings of [null, undefined, {}, { checkoutForm: null }, { checkoutForm: [] }, { checkoutForm: "x" }, { checkoutForm: { version: 2 } }]) {
       expect(parseStoreCheckoutForm(settings)).toEqual(CHECKOUT_FORM_DEFAULTS);
     }
     expect(isDefaultCheckoutForm(parseStoreCheckoutForm(null))).toBe(true);
+    // A caller may change its own copy, never the shared defaults.
+    parseStoreCheckoutForm(null).items[0]!.mode = "hidden";
+    expect(CHECKOUT_FORM_DEFAULTS.items[0]!.mode).toBe("required");
   });
 
-  it("keeps valid modes and drops unknown ones", () => {
-    const parsed = normalizeCheckoutFormInput({ fields: { email: "required", secondPhone: "bogus", notes: "hidden", evil: "required" }, question: "x" });
-    expect(parsed.fields).toEqual({ email: "required", secondPhone: "hidden", customQuestion: "hidden", notes: "hidden" });
+  it("never lets name, phone or address be hidden, and drops unknown keys and modes", () => {
+    const form = v2([{ key: "phone", mode: "hidden" }, { key: "fullName", mode: "optional" }, { key: "address", mode: "hidden" }, { key: "evil", mode: "required" }, { key: "email", mode: "x" }]);
+    for (const key of ["phone", "fullName", "address"] as const) expect(fieldMode(form, key)).toBe("required");
+    expect(fieldMode(form, "email")).toBe("optional");
+    expect(keys(form.items).sort()).toEqual([...CHECKOUT_FIELDS].sort());
   });
 
-  it("hides the custom question when it has no label, and caps the label", () => {
-    expect(normalizeCheckoutFormInput({ fields: { customQuestion: "required" }, question: "   " }).fields.customQuestion).toBe("hidden");
-    const long = normalizeCheckoutFormInput({ fields: { customQuestion: "optional" }, question: "a".repeat(200) });
-    expect(long.question).toHaveLength(CHECKOUT_QUESTION_MAX);
-    expect(long.fields.customQuestion).toBe("optional");
-    expect(normalizeCheckoutFormInput({ question: "<b>Hi</b>\nthere\u0000" }).question).toBe("<b>Hi</b> there");
+  it("keeps the seller's order, once each", () => {
+    const order = ["notes", "phone", "fullName", "address", "governorate", "area", "country", "secondPhone", "email"];
+    expect(keys(v2([...order, "phone"].map((key) => ({ key }))).items)).toEqual(order);
   });
 
-  it("keeps every field once in the order, filling missing ones", () => {
-    expect(normalizeCheckoutFormInput({ order: ["notes", "notes", "x", "email"] }).order).toEqual(["notes", "email", "secondPhone", "customQuestion"]);
+  it("cleans the seller's own fields", () => {
+    const form = v2([
+      { key: "custom_a", type: "select", label: " Size\n", options: ["S", " S ", "", 4, "XL"], mode: "required" },
+      { key: "custom_b", type: "select", label: "No choices", options: [] },
+      { key: "custom_c", type: "text", label: "  " },
+      { key: "custom_<x>", type: "text", label: "Bad key" },
+      { key: "custom_d", type: "html", label: "Bad type" },
+    ]);
+    expect(form.items.filter((item) => item.key.startsWith("custom_"))).toEqual([
+      { key: "custom_a", type: "select", label: "Size", options: ["S", "XL"], mode: "required" },
+    ]);
+    const many = v2(Array.from({ length: 30 }, (_, i) => ({ key: `custom_${i}`, type: "text", label: `Q${i}` })));
+    expect(many.items).toHaveLength(CHECKOUT_FIELDS.length + CUSTOM_FIELDS_MAX);
   });
 });
 
-describe("visibleCheckoutFields", () => {
-  it("lists shown fields in the seller's order with required flags", () => {
-    const f = form({ email: "required", secondPhone: "optional", notes: "hidden" }, { order: ["secondPhone", "notes", "email", "customQuestion"] });
-    expect(visibleCheckoutFields(f)).toEqual([
-      { key: "secondPhone", required: false },
-      { key: "email", required: true },
+describe("forms saved before F-194", () => {
+  it("is the default when only the notes box was shown", () => {
+    const form = normalizeCheckoutFormInput({ fields: { email: "hidden", secondPhone: "hidden", customQuestion: "hidden", notes: "optional" }, order: ["notes"], question: "Old?" });
+    expect(isDefaultCheckoutForm(form)).toBe(true);
+    expect(form.detailsAfterPayment).toBeUndefined();
+  });
+
+  it("keeps the extra fields below the payment, in their order", () => {
+    const form = normalizeCheckoutFormInput({
+      fields: { email: "required", secondPhone: "hidden", customQuestion: "required", notes: "optional" },
+      order: ["customQuestion", "notes", "email", "secondPhone"],
+      question: "Size?",
+    });
+    const { main, afterPayment } = checkoutFieldGroups(form);
+    expect(keys(main)).toEqual(["fullName", "phone", "country", "governorate", "area", "address"]);
+    expect(afterPayment).toEqual([
+      { key: "custom_question", mode: "required", type: "text", label: "Size?", options: [] },
+      { key: "notes", mode: "optional" },
+      { key: "email", mode: "required" },
     ]);
   });
 
-  it("defaults to the optional notes box only", () => {
-    expect(visibleCheckoutFields(CHECKOUT_FORM_DEFAULTS)).toEqual([{ key: "notes", required: false }]);
+  it("still offers the optional email beside the phone when it was hidden", () => {
+    const { main, afterPayment } = checkoutFieldGroups(normalizeCheckoutFormInput({ fields: { secondPhone: "optional" } }));
+    expect(keys(main)).toContain("email");
+    expect(keys(afterPayment)).toEqual(["secondPhone", "notes"]);
+  });
+
+  it("reads the same after it is saved in the new shape", () => {
+    const form = normalizeCheckoutFormInput({ fields: { notes: "hidden" } });
+    expect(normalizeCheckoutFormInput(JSON.parse(JSON.stringify(form)))).toEqual(form);
   });
 });
 
-describe("applyCheckoutAnswers", () => {
-  it("passes notes through untouched with the default form, ignoring extras", () => {
-    expect(applyCheckoutAnswers(CHECKOUT_FORM_DEFAULTS, { notes: "  ring the bell  ", email: "a@b.co", customAnswer: "x" })).toEqual({ ok: true, notes: "  ring the bell  " });
-    expect(applyCheckoutAnswers(CHECKOUT_FORM_DEFAULTS, { notes: "" })).toEqual({ ok: true, notes: "" });
-    expect(applyCheckoutAnswers(CHECKOUT_FORM_DEFAULTS, {})).toEqual({ ok: true, notes: undefined });
+describe("effectiveCheckoutForm", () => {
+  const hidden = v2([{ key: "governorate", mode: "hidden" }, { key: "area", mode: "required" }]);
+  it("brings the governorate back when something needs it", () => {
+    const form = effectiveCheckoutForm(hidden, { canHideGovernorate: false });
+    expect(fieldMode(form, "governorate")).toBe("required");
+    expect(fieldMode(form, "area")).toBe("required");
   });
-
-  it("ignores hidden fields whatever is sent", () => {
-    const f = form({ email: "optional", notes: "hidden" });
-    expect(applyCheckoutAnswers(f, { notes: "secret", secondPhone: "01012345678", customAnswer: "L" })).toEqual({ ok: true, notes: undefined });
-  });
-
-  it("enforces required fields", () => {
-    expect(applyCheckoutAnswers(form({ email: "required" }), { email: " " })).toMatchObject({ ok: false, error: "emailRequired" });
-    expect(applyCheckoutAnswers(form({ secondPhone: "required" }), {})).toMatchObject({ ok: false, error: "secondPhoneRequired" });
-    expect(applyCheckoutAnswers(form({ customQuestion: "required" }), { customAnswer: "\u0000 " })).toMatchObject({ ok: false, error: "customAnswerRequired" });
-    expect(applyCheckoutAnswers(form({ notes: "required", email: "optional" }), { notes: "  " })).toMatchObject({ ok: false, error: "notesRequired" });
-  });
-
-  it("validates email and second phone", () => {
-    expect(applyCheckoutAnswers(form({ email: "optional" }), { email: "not-an-email" })).toMatchObject({ ok: false, field: "email", error: "emailInvalid" });
-    expect(applyCheckoutAnswers(form({ secondPhone: "optional" }), { secondPhone: "12345" })).toMatchObject({ ok: false, error: "secondPhoneInvalid" });
-    expect(applyCheckoutAnswers(form({ email: "optional" }), { email: 42 })).toEqual({ ok: true, notes: undefined });
-  });
-
-  it("writes the answers into the notes in the form's order, then the customer's note", () => {
-    const f = form(
-      { email: "optional", secondPhone: "required", customQuestion: "required", notes: "optional" },
-      { order: ["customQuestion", "secondPhone", "notes", "email"] },
-    );
-    const result = applyCheckoutAnswers(f, { email: " Ali@Mail.COM ", secondPhone: "+20 101 234 5678", customAnswer: "XL", notes: " leave at door " });
-    expect(result).toEqual({
-      ok: true,
-      notes: "Size?: XL\nرقم تليفون آخر / Second phone: 01012345678\nالبريد الإلكتروني / Email: ali@mail.com\n\nleave at door",
-    });
-  });
-
-  it("caps the custom answer", () => {
-    const result = applyCheckoutAnswers(form({ customQuestion: "optional", notes: "hidden" }), { customAnswer: "x".repeat(1000) });
-    expect(result.ok && result.notes).toBe(`Size?: ${"x".repeat(CHECKOUT_ANSWER_MAX)}`);
-  });
-
-  it("caps and cleans the customer's note with a custom form", () => {
-    const result = applyCheckoutAnswers(form({ email: "optional" }), { notes: `a\u0000b\n\n\n\nc${"z".repeat(2000)}` });
-    expect(result.ok).toBe(true);
-    const notes = result.ok ? (result.notes ?? "") : "";
-    expect(notes.startsWith("ab\n\nc")).toBe(true);
-    expect(notes).toHaveLength(CHECKOUT_NOTES_MAX);
+  it("hides the area with it", () => {
+    const form = effectiveCheckoutForm(hidden, { canHideGovernorate: true });
+    expect(keys(visibleCheckoutFields(form))).not.toContain("governorate");
+    expect(keys(visibleCheckoutFields(form))).not.toContain("area");
   });
 });
 

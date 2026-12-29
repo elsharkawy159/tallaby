@@ -71,11 +71,14 @@ import { revalidateCartCheckout } from "@/lib/revalidate-cart-checkout";
 import { isDepositPending } from "@workspace/lib/orders/cod-deposit";
 import { markDepositReported, notifyDeposit } from "@workspace/lib/orders/cod-deposit/server";
 import { clearPendingCouponCode } from "@/lib/affiliate-coupon-cookie";
-import { getStorefrontCheckoutForm, getStorefrontMinOrder, getStorefrontOrderCountries } from "@/lib/storefront-checkout-form.server";
+import { resolveOrderFulfillment, type PickupInput } from "@/lib/order-fulfillment.server";
+import { getStorefrontCheckout, getStorefrontMinOrder, getStorefrontOrderCountries } from "@/lib/storefront-checkout-form.server";
 import { checkOrderCountry } from "@workspace/lib/stores/order-countries";
 import { getClientCountry } from "@workspace/lib/http/client-ip";
-import { resolveOrderNotificationEmail } from "@workspace/lib/orders/notification-email/server";
-import { applyCheckoutAnswers } from "@workspace/lib/stores/checkout-form";
+import { getOrderEmailField, resolveOrderNotificationEmail } from "@workspace/lib/orders/notification-email/server";
+import { checkCheckoutAnswers, type CheckoutAnswer } from "@workspace/lib/orders/checkout-answers";
+import { fieldMode } from "@workspace/lib/stores/checkout-form";
+import type { DeliveryMethod, OrderPickup } from "@workspace/lib/stores/fulfillment-options";
 import { isStoreOrderAllowed, recordStoreOrder, storeOrderRateKeys } from "@/lib/order-rate-limit.server";
 import type { OrderRateKeys } from "@/lib/order-rate-limit.lib";
 import { activeMinOrderPiastres, checkMinOrder, itemsSubtotalPiastres, piastresToEgpText } from "@workspace/lib/stores/min-order";
@@ -113,8 +116,10 @@ export async function createOrder(data: {
   isGift?: boolean;
   giftMessage?: string;
   variantId?: string;
-  /** Store websites (F-25): the extra checkout fields; checked against the store's form. */
-  checkoutAnswers?: { email?: string; secondPhone?: string; customAnswer?: string };
+  /** Store websites (F-25, F-194): the extra checkout fields by key; checked against the store's form. */
+  checkoutAnswers?: Record<string, string | boolean>;
+  /** Store websites (F-194): the customer collects it from the shop, instead of `shippingAddressId`. */
+  pickup?: PickupInput;
   /** Optional, for this order's updates (F-64). Only kept where the store offers the field. */
   notificationEmail?: string;
 }) {
@@ -166,10 +171,15 @@ export async function createOrder(data: {
       return { success: false, error: "Online card payment is unavailable" };
     }
 
-    // Store websites: the store's checkout form (ROADMAP.md F-25a). Hidden
-    // fields are dropped, required ones enforced, and the answers go into the
-    // order notes. Without saved settings the notes pass through unchanged.
+    // Store websites: the store's checkout form (ROADMAP.md F-25a, F-194).
+    // Hidden fields are dropped, required ones enforced, and the answers kept
+    // on the order. Without saved settings the notes pass through unchanged.
     let notes = data.notes;
+    let checkoutAnswers: CheckoutAnswer[] = [];
+    // Store websites: delivered, or collected from the shop (F-194).
+    let deliveryMethod: DeliveryMethod = "delivery";
+    let shippingAddressId = data.shippingAddressId;
+    let pickup: OrderPickup | null = null;
     let notificationEmail: string | null = null;
     // Store websites: the language of the order's WhatsApp messages (F-127), as the shopper saw the checkout.
     let messageLocale: "ar" | "en" | null = null;
@@ -178,7 +188,7 @@ export async function createOrder(data: {
     if (storefrontPayments) {
       const rateScope = await getCartScope();
       if (rateScope) {
-        orderRateKeys = await storeOrderRateKeys({ storeId: rateScope.storeId, userId, shippingAddressId: data.shippingAddressId });
+        orderRateKeys = await storeOrderRateKeys({ storeId: rateScope.storeId, userId, shippingAddressId: data.shippingAddressId, phone: data.pickup?.phone });
         if (!(await isStoreOrderAllowed(orderRateKeys))) {
           const t = await getTranslations("checkout");
           return { success: false, error: t("tooManyOrders") };
@@ -230,26 +240,41 @@ export async function createOrder(data: {
         }
       }
 
-      const checkoutForm = await getStorefrontCheckoutForm();
-      if (checkoutForm) {
-        const checked = applyCheckoutAnswers(checkoutForm, { ...data.checkoutAnswers, notes: data.notes });
+      const checkout = await getStorefrontCheckout();
+      if (checkout) {
+        const checked = checkCheckoutAnswers(checkout.form, { values: data.checkoutAnswers, notes: data.notes });
         if (!checked.ok) {
           const t = await getTranslations("storeCheckoutForm");
           return { success: false, error: t(`errors.${checked.error}`) };
         }
         notes = checked.notes;
-      }
+        checkoutAnswers = checked.answers;
 
-      // The store comes from the host and the user from the session. A store whose
-      // own checkout form asks for an email uses that answer.
-      if (rateScope) {
-        const typed = data.notificationEmail?.trim() || data.checkoutAnswers?.email;
-        const email = await resolveOrderNotificationEmail(userId, rateScope.storeId, typed);
-        if (!email.ok) {
+        // The store comes from the host and the user from the session.
+        const emailMode = fieldMode(checkout.form, "email");
+        if (emailMode !== "hidden") {
           const t = await getTranslations("checkout.simpleForm.errors");
-          return { success: false, error: t("email") };
+          const email = await resolveOrderNotificationEmail(userId, checkout.storeId, data.notificationEmail);
+          if (!email.ok) return { success: false, error: t("email") };
+          // A customer with a real account email already has one, and isn't asked.
+          if (emailMode === "required" && !email.email && (await getOrderEmailField(userId, checkout.storeId)).show) {
+            return { success: false, error: t("emailRequired") };
+          }
+          notificationEmail = email.email;
         }
-        notificationEmail = email.email;
+
+        const fulfillment = await resolveOrderFulfillment({
+          checkout,
+          userId,
+          cartId: data.cartId,
+          shippingAddressId: data.shippingAddressId,
+          pickup: data.pickup,
+        });
+        if (!fulfillment.ok) {
+          const t = await getTranslations("checkout");
+          return { success: false, error: t(fulfillment.error) };
+        }
+        ({ deliveryMethod, shippingAddressId, pickup } = fulfillment);
       }
 
       // Arabic or English (F-144a): a page in another store language sends its messages in English.
@@ -258,14 +283,17 @@ export async function createOrder(data: {
 
     const orderMetadata = {
       ...(notificationEmail && { notificationEmail }),
+      ...(checkoutAnswers.length > 0 && { checkoutAnswers }),
+      ...(pickup && { pickup }),
       ...(messageLocale && { whatsapp: { locale: messageLocale } }),
     };
 
     const result = await placeOrderFromCart({
       userId,
       cartId: data.cartId,
-      shippingAddressId: data.shippingAddressId,
-      billingAddressId: data.billingAddressId,
+      shippingAddressId,
+      billingAddressId: deliveryMethod === "pickup" ? shippingAddressId : data.billingAddressId,
+      deliveryMethod,
       paymentMethod: data.paymentMethod,
       couponCode: data.couponCode,
       notes,

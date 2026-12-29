@@ -143,6 +143,27 @@ Built 2026-12-29. No migration: quantity offers and automatic discounts got a st
 
 **Limit on hiding city or area:** delivery prices and shipping companies use the governorate. If the store charges different prices by governorate or uses a shipping company, the settings page explains this and keeps the governorate on. Otherwise it can be hidden, and we read it from the address when we can.
 
+#### Phase 4 build brief
+
+**Settings (all in `stores.settings`, pure parsers in `packages/lib/src/stores`):**
+- `checkoutForm` v2: one ordered `items` list (built-in and custom fields, each hidden / optional / required). The v1 shape is still read, and its extra fields stay in their own card after payment until the seller edits the form. Nothing saved = today's form.
+- `checkoutPage`: layout, button text, note, all country codes, Buy now button. Defaults = today.
+- `fulfillment`: delivery on, digital on, pickup off with its places. At least one on; pickup needs a place.
+
+**Order:** migration `0232` adds `orders.delivery_method` (`delivery` | `pickup`, default `delivery`) and `user_addresses.is_pickup` (default false). A pickup order still gets an address row (name, phone, the shop's address), so every screen that reads the customer from it keeps working; `is_pickup` rows never show in a saved-address list. The pickup place is snapshotted in `orders.metadata.pickup`, custom answers in `orders.metadata.checkoutAnswers`.
+
+**Money:** pickup costs EGP 0 delivery. Cash paid at the shop sets the existing `paymentCollector: "seller"`, so delivery posts only the order fee. No ledger code changes.
+
+**Pickup never ships:** Bosta, Wassalha and the Tallaby shipping app refuse it. It uses the same steps, named "Ready for pickup" and "Picked up".
+
+**Governorate:** hideable only when one zone covers all Egypt, no courier is connected and the deposit has no place rule. Checked again by the server at every address save, so it comes back by itself if the seller changes delivery prices.
+
+**Out of scope:** pickup for manual orders, public API changes, the marketplace checkout.
+
+**Accept when:** a store that saved nothing has the same checkout; server refuses switched-off methods, missing required answers and unknown places; tests cover v1 reading, placing a pickup order and its fee-only delivery.
+
+Built 2026-12-29. A pickup customer gets the order-received and cancelled WhatsApp messages only, and an "Your order is ready" email in place of the shipped one, because the other WhatsApp templates speak of delivery.
+
 ### Phase 5 · Plans and billing (F-195)
 *Touches money. Migration: quarterly and half-yearly.*
 

@@ -40,10 +40,11 @@ vi.mock("@/actions/auth", () => stubs());
 vi.mock("@/lib/revalidate-cart-checkout", () => stubs());
 vi.mock("@/lib/affiliate-coupon-cookie", () => stubs());
 vi.mock("@/lib/storefront-checkout-form.server", () => ({
-  getStorefrontCheckoutForm: async () => null,
+  getStorefrontCheckout: async () => null,
   getStorefrontMinOrder: async () => null,
   getStorefrontOrderCountries: async () => null,
 }));
+vi.mock("@/lib/order-fulfillment.server", () => stubs());
 vi.mock("@/lib/order-rate-limit.server", () => ({ storeOrderRateKeys: async () => ({}), isStoreOrderAllowed: () => true, recordStoreOrder: vi.fn() }));
 
 const { createOrder } = await import("@/actions/order");

@@ -541,6 +541,7 @@ export function OrderSummaryDepositRows ({ deposit }: { deposit: OrderSummaryDep
 /** The code box shows for every shopper, signed in or guest (owner, 2026-11-29). */
 interface OrderSummaryCouponProps {
   shippingAddressId?: string
+  pickup?: boolean
   itemCount: number
   appliedCoupon?: AppliedCouponInfo | null
   onCouponApplied?: (data: {
@@ -552,6 +553,7 @@ interface OrderSummaryCouponProps {
 
 export function OrderSummaryCoupon ({
   shippingAddressId,
+  pickup,
   itemCount,
   appliedCoupon,
   onCouponApplied,
@@ -574,6 +576,7 @@ export function OrderSummaryCoupon ({
       const result = await applyCouponToCart({
         code: code.trim(),
         shippingAddressId,
+        pickup,
       })
 
       if (result.success && result.data) {
@@ -603,7 +606,7 @@ export function OrderSummaryCoupon ({
 
   const handleRemoveCoupon = () => {
     startTransition(async () => {
-      const result = await removeCouponFromCart({ shippingAddressId })
+      const result = await removeCouponFromCart({ shippingAddressId, pickup })
 
       if (result.success && result.data) {
         toast.success(t('couponRemoved'))

@@ -103,6 +103,11 @@ export function OrderCard({
                   {t("digitalBadge")}
                 </span>
               )}
+              {order.pickup && (
+                <span className="rounded-full bg-(--s-fill) px-2 py-0.5 font-sans text-[11px] font-semibold text-(--s-ink)">
+                  {t("pickupBadge")}
+                </span>
+              )}
               {/* F-118h: the shopper came from Tallaby Souq. */}
               {order.fromSouq && (
                 <span className="rounded-full bg-(--s-fill) px-2 py-0.5 font-sans text-[11px] font-semibold text-(--s-ink)">
@@ -114,7 +119,7 @@ export function OrderCard({
             <p className="break-words text-xs text-(--s-subtle)">{order.storeName ?? t("channel.marketplace")}</p>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
-            <OrderStageBadge stage={order.flow.stage} />
+            <OrderStageBadge stage={order.flow.stage} pickup={order.pickup} />
             <BostaChip order={order} />
           </div>
         </div>

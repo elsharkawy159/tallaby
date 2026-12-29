@@ -1,5 +1,5 @@
 import { getLocale, getTranslations } from "next-intl/server";
-import { AlertTriangle, CheckCircle2, ClipboardList, Truck, UserCheck } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardList, Store, Truck, UserCheck } from "lucide-react";
 import { Card, CardContent, CardTitle } from "@workspace/ui/components/card";
 import { cn } from "@/lib/utils";
 import type { ShipmentInfo } from "./order-confirmation.types";
@@ -11,7 +11,7 @@ type Step = { key: string; at: string | null; icon: typeof Truck; tone?: "danger
  * shipment, which the seller's delivery tracking or the Tallaby rider app
  * update; the page already refreshes live (order-realtime / order-polling).
  */
-export async function DeliveryTimeline({ placedAt, shipments }: { placedAt: string; shipments: ShipmentInfo[] }) {
+export async function DeliveryTimeline({ placedAt, shipments, pickup = false }: { placedAt: string; shipments: ShipmentInfo[]; pickup?: boolean }) {
   const shipment = shipments[0];
   if (!shipment) return null;
   const [t, locale] = await Promise.all([getTranslations("orders"), getLocale()]);
@@ -25,8 +25,8 @@ export async function DeliveryTimeline({ placedAt, shipments }: { placedAt: stri
   const steps: Step[] = [
     { key: "deliveryPlaced", at: placedAt || null, icon: ClipboardList },
     { key: "deliveryAssigned", at: shipment.assignedAt, icon: UserCheck },
-    { key: "deliveryOutForDelivery", at: shipment.shippedAt, icon: Truck },
-    { key: "deliveryDelivered", at: shipment.deliveredAt, icon: CheckCircle2 },
+    { key: pickup ? "readyForPickup" : "deliveryOutForDelivery", at: shipment.shippedAt, icon: pickup ? Store : Truck },
+    { key: pickup ? "pickedUp" : "deliveryDelivered", at: shipment.deliveredAt, icon: CheckCircle2 },
   ];
   const reached = steps.filter((s) => s.at);
   const failed = shipment.status === "failed";
@@ -35,7 +35,7 @@ export async function DeliveryTimeline({ placedAt, shipments }: { placedAt: stri
     <Card className="rounded-xl md:rounded-2xl border overflow-hidden pt-0 bg-background">
       <div className="bg-primary/5 px-4 md:px-6 py-3 md:py-5 border-b border-border">
         <CardTitle className="flex items-center gap-2 text-sm md:text-xl font-bold text-foreground">
-          <Truck className="h-4 w-4 md:h-5 md:w-5" /> {t("deliveryUpdates")}
+          {pickup ? <Store className="h-4 w-4 md:h-5 md:w-5" /> : <Truck className="h-4 w-4 md:h-5 md:w-5" />} {t(pickup ? "orderUpdates" : "deliveryUpdates")}
         </CardTitle>
       </div>
       <CardContent>
@@ -57,9 +57,11 @@ export async function DeliveryTimeline({ placedAt, shipments }: { placedAt: stri
                 <AlertTriangle className="size-3.5" aria-hidden />
               </span>
               <p className="text-xs md:text-sm font-medium text-red-700">
-                {shipment.failureReason
-                  ? t("deliveryFailed", { reason: shipment.failureReason })
-                  : t("deliveryFailedNoReason")}
+                {pickup
+                  ? t("notPickedUp")
+                  : shipment.failureReason
+                    ? t("deliveryFailed", { reason: shipment.failureReason })
+                    : t("deliveryFailedNoReason")}
               </p>
             </li>
           )}

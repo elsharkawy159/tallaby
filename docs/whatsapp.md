@@ -41,7 +41,7 @@ Every message's full text (templates, free replies and the manual wa.me messages
 | --------- | ----------------- | --------------------- | ------- |
 | `order_placed` | Order placed and not `payment_processing` (or online payment confirmed) | `tallaby_order_placed` when the order is `pending` (awaits confirmation); `tallaby_order_received` otherwise | Quick reply **Confirm order / تأكيد الطلب** and **Cancel order / إلغاء الطلب** (pending only) |
 | `order_confirmed` | Seller or admin confirms. **Not sent** when the shopper confirmed by button (they get a free in-session reply instead). | `tallaby_order_confirmed` | — |
-| `order_shipped` | Order goes `shipped` (shipment picked up / Bosta) | `tallaby_order_shipped` | URL button **Track order** → `https://tallaby.com/wa/t/{{1}}` (signed token, redirects to the carrier or store order page) |
+| `order_shipped` | (Not sent for a pickup order, F-194: only `order_placed` and `order_cancelled` are.) Order goes `shipped` (shipment picked up / Bosta) | `tallaby_order_shipped` | URL button **Track order** → `https://tallaby.com/wa/t/{{1}}` (signed token, redirects to the carrier or store order page) |
 | `order_out_for_delivery` | Order or shipment goes `out_for_delivery` | `tallaby_order_out_for_delivery` | URL button (same as shipped) |
 | `order_delivered` | Order goes `delivered` | `tallaby_order_delivered` | — |
 | `order_cancelled` | Order goes `cancelled` (seller, admin, system). **Not sent** when the shopper cancelled by button. | `tallaby_order_cancelled` | — |

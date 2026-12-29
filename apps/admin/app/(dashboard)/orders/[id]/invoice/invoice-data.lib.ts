@@ -1,3 +1,4 @@
+import { orderNoteWithAnswers } from "@workspace/lib/orders/checkout-answers";
 import type { AddressData } from "@workspace/lib/address";
 import { orderCustomer, orderCustomerName } from "../../orders.lib";
 import type { OrderDetail } from "../order-detail.server";
@@ -24,7 +25,7 @@ export function toInvoiceData(order: OrderDetail): InvoiceData {
       discountAmount: order.discountAmount,
       totalAmount: order.totalAmount,
       createdAt: order.createdAt,
-      notes: order.notes,
+      notes: orderNoteWithAnswers(order),
     },
     orderItems: order.orderItems.map((item) => ({
       id: item.id,

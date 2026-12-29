@@ -28,6 +28,7 @@ export function OrderSummary ({
   isRecalculatingShipping = false,
   enableCoupons = false,
   shippingAddressId,
+  pickup,
   appliedCoupon,
   onCouponApplied,
   onCouponRemoved,
@@ -76,6 +77,7 @@ export function OrderSummary ({
             <div className='pb-2'>
               <OrderSummaryCoupon
                 shippingAddressId={shippingAddressId}
+                pickup={pickup}
                 itemCount={itemCount}
                 appliedCoupon={appliedCoupon}
                 onCouponApplied={onCouponApplied}

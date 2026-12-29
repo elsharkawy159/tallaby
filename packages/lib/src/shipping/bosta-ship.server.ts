@@ -13,6 +13,7 @@ import {
 } from "@workspace/db";
 import { getStoreBostaAccount, recordBostaResult, type StoreBostaAccount } from "../integrations/bosta.server";
 import { toPiastres } from "../orders/platform-fee.lib";
+import { orderNoteWithAnswers } from "../orders/checkout-answers.lib";
 import { cashDuePiastres } from "../orders/cod-deposit.lib";
 import { applySellerShipmentStatus } from "./apply-seller-shipment.server";
 import {
@@ -90,8 +91,8 @@ type LoadedOrder = NonNullable<Awaited<ReturnType<typeof loadOrder>>>;
 /** The order, only when it was placed on this store and every line is the store owner's. */
 async function loadOrder(storeId: string, sellerId: string, orderId: string) {
   const order = await db.query.orders.findFirst({
-    // A test order (0155, F-76) never goes to a carrier.
-    where: and(eq(orders.id, orderId), eq(orders.storeId, storeId), eq(orders.isTest, false)),
+    // A test order (0155, F-76) and a pickup order (0232, F-194) never go to a carrier.
+    where: and(eq(orders.id, orderId), eq(orders.storeId, storeId), eq(orders.isTest, false), eq(orders.deliveryMethod, "delivery")),
     columns: {
       id: true,
       orderNumber: true,
@@ -104,6 +105,7 @@ async function loadOrder(storeId: string, sellerId: string, orderId: string) {
       subtotal: true,
       currency: true,
       notes: true,
+      metadata: true,
       shippingAddressId: true,
       userId: true,
     },
@@ -147,7 +149,7 @@ function orderInput(loaded: LoadedOrder, destination: BostaDestination, prepaid:
     addressLine1: address?.addressLine1 ?? "",
     addressLine2: address?.addressLine2 ?? null,
     deliveryInstructions: address?.deliveryInstructions ?? null,
-    orderNote: order.notes,
+    orderNote: orderNoteWithAnswers(order),
     items: order.orderItems.map((item) => ({
       name: item.variantName ? `${item.productName} (${item.variantName})` : item.productName,
       quantity: item.quantity,

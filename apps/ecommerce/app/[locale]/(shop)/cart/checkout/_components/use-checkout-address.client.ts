@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { savedAddressLine, type CheckoutAddressField } from "@workspace/lib/shipping/checkout-address";
+import { savedAddressLine, savedAddressProblem, type CheckoutAddressField, type CheckoutAddressRules } from "@workspace/lib/shipping/checkout-address";
 import { EGYPT, resolveAddressPlace } from "@workspace/lib/places";
 import { reverseGeocode } from "@/components/shared/address-dialog-steps/map-location-step.lib";
 import { saveCheckoutAddress } from "@/actions/checkout-address";
@@ -73,18 +73,27 @@ export function useCheckoutAddress(input: {
   initial: SavedCheckoutAddress | null;
   prefill: Prefill;
   countries?: CheckoutCountries;
+  /** Store websites (F-194): what this store's checkout needs in an address; null on the marketplace. */
+  rules?: CheckoutAddressRules | null;
+  /** The customer collects the order from the shop: nothing is saved while they type. */
+  paused?: boolean;
   onSaved: (address: SavedCheckoutAddress) => void;
   /** A new address was started, so no saved row applies until it's saved. */
   onCleared: () => void;
 }) {
   const countries = input.countries ?? null;
+  const { rules = null, paused = false } = input;
+  // A saved address that misses something this store asks for is saved again with the form's answers.
+  const needsWork = (saved: SavedCheckoutAddress | null) => Boolean(rules && saved && savedAddressProblem(saved, rules));
+  const needsWorkRef = useRef(needsWork);
+  needsWorkRef.current = needsWork;
   const [values, setValues] = useState<Values>(() =>
     input.initial
       ? fromSaved(input.initial, countries)
       : { fullName: input.prefill.fullName ?? "", phone: input.prefill.phone ?? "", address: "", governorate: "", ...blankPlace(countries) },
   );
   const [addressId, setAddressId] = useState<string | null>(input.initial?.id ?? null);
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirty] = useState(() => needsWork(input.initial));
   const [errors, setErrors] = useState<CheckoutAddressField[]>([]);
   const [touched, setTouched] = useState<Partial<Record<CheckoutAddressField, boolean>>>({});
   const [showAll, setShowAll] = useState(false);
@@ -177,12 +186,12 @@ export function useCheckoutAddress(input: {
 
   // Saves when the customer pauses, once every field has something in it.
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty || paused) return;
     const { fullName, phone, address } = values;
     if (!fullName.trim() || !phone.trim() || !address.trim()) return;
     const timer = setTimeout(() => void save(), SAVE_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [dirty, values, save]);
+  }, [dirty, paused, values, save]);
 
   /** Before placing an order: the saved row's id, or null with every error showing. */
   const ensureSaved = useCallback(async (): Promise<string | null> => {
@@ -191,14 +200,21 @@ export function useCheckoutAddress(input: {
     return id;
   }, [save]);
 
+  /** Shows what is wrong, for a check made outside a save (a pickup order's name and phone). */
+  const showErrors = useCallback((next: CheckoutAddressField[]) => {
+    setErrors(next);
+    setShowAll(true);
+  }, []);
+
   const selectSaved = useCallback((address: SavedCheckoutAddress) => {
     editCount.current += 1;
     locationRef.current = null;
     const next = fromSaved(address, countriesRef.current);
+    const incomplete = needsWorkRef.current(address);
     setValues(next);
     setAddressId(address.id);
-    stateRef.current = { values: next, addressId: address.id, dirty: false };
-    setDirty(false);
+    stateRef.current = { values: next, addressId: address.id, dirty: incomplete };
+    setDirty(incomplete);
     setErrors([]);
     setTouched({});
     setShowAll(false);
@@ -272,6 +288,7 @@ export function useCheckoutAddress(input: {
     location,
     setField,
     ensureSaved,
+    showErrors,
     selectSaved,
     startNew,
     detectLocation,

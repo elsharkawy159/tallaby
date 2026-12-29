@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { normalizeCountryPhone } from '../address/phone.lib'
-import { childrenOf, EGYPT, getPlace, normalizePlaceText } from '../places'
+import { normalizeCountryPhone, normalizeForeignPhone } from '../address/phone.lib'
+import { childrenOf, EGYPT, getPlace, normalizePlaceText, resolveAddressPlace } from '../places'
 import { GOVERNORATE_NAME_ALIASES, normalizeGovernorate } from './governorate.lib'
 
 /**
@@ -198,7 +198,17 @@ export const checkoutAddressInputSchema = z.object({
 })
 export type CheckoutAddressInput = z.input<typeof checkoutAddressInputSchema>
 
-export type CheckoutAddressField = 'fullName' | 'phone' | 'address' | 'governorate' | 'region'
+export type CheckoutAddressField = 'fullName' | 'phone' | 'address' | 'governorate' | 'region' | 'area'
+
+/** What the store's checkout form asks for (F-194). The defaults are the form as it was. */
+export type CheckoutAddressRules = {
+  /** The governorate is hidden: an address that names none is saved without one. */
+  governorateHidden?: boolean
+  /** An area (a city abroad) must be picked, where the places have any. */
+  areaRequired?: boolean
+  /** A phone from any country, not only the address's. */
+  anyPhone?: boolean
+}
 
 export type ParsedCheckoutAddress =
   | {
@@ -235,13 +245,14 @@ function parseForeignAddress(
   input: z.output<typeof checkoutAddressInputSchema>,
   countryCode: string,
   locale: string,
+  rules: CheckoutAddressRules,
 ): ParsedCheckoutAddress {
   const errors: CheckoutAddressField[] = []
   const country = getPlace(countryCode)
-  const fullName = input.fullName.trim().replace(/\s+/g, ' ')
-  if (fullName.length > NAME_MAX || (fullName.match(/\p{L}/gu) ?? []).length < NAME_MIN_LETTERS) errors.push('fullName')
+  const fullName = cleanName(input.fullName)
+  if (!fullName) errors.push('fullName')
 
-  const phone = normalizeCountryPhone(countryCode, input.phone)
+  const phone = normalizeCountryPhone(countryCode, input.phone) ?? (rules.anyPhone ? parseAnyPhone(input.phone) : null)
   if (!phone) errors.push('phone')
 
   const addressLine1 = input.address.trim().replace(/\s+/g, ' ')
@@ -253,7 +264,8 @@ function parseForeignAddress(
   const city = region ? (childrenOf(region.key).find((c) => c.key === input.cityKey) ?? null) : null
   if (!country || country.level !== 'country') errors.push('address')
   if (regions.length > 0 && !region) errors.push('region')
-  if (errors.length > 0 || !phone) return { ok: false, errors, needsGovernorate: false }
+  if (rules.areaRequired && region && !city && childrenOf(region.key).length > 0) errors.push('area')
+  if (errors.length > 0 || !phone || !fullName) return { ok: false, errors, needsGovernorate: false }
 
   const name = (key: string | undefined) => (key ? placeName(key, locale) : '')
   const state = name(region?.key) || name(countryCode)
@@ -273,20 +285,34 @@ function parseForeignAddress(
   }
 }
 
+/** The name with its spaces tidied, or null when it isn't a real name. */
+function cleanName(input: string): string | null {
+  const name = input.trim().replace(/\s+/g, ' ')
+  return name.length <= NAME_MAX && (name.match(/\p{L}/gu) ?? []).length >= NAME_MIN_LETTERS ? name : null
+}
+
+/** An Egyptian mobile as typed (spaces and Arabic digits removed), or null. */
+function parseEgyptianPhone(input: string): string | null {
+  const phone = input.replace(/[\s-]/g, '').replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+  return PHONE_RE.test(phone) ? phone : null
+}
+
+const parseAnyPhone = (input: string) => parseEgyptianPhone(input) ?? normalizeForeignPhone(input)
+
 /** Checks the form and works out the columns `user_addresses` needs. */
-export function parseCheckoutAddress(raw: unknown, locale: string): ParsedCheckoutAddress {
+export function parseCheckoutAddress(raw: unknown, locale: string, rules: CheckoutAddressRules = {}): ParsedCheckoutAddress {
   const parsed = checkoutAddressInputSchema.safeParse(raw)
   if (!parsed.success) return { ok: false, errors: ['fullName', 'phone', 'address'], needsGovernorate: false }
   const input = parsed.data
   const countryCode = input.country?.toUpperCase() || EGYPT
-  if (countryCode !== EGYPT) return parseForeignAddress(input, countryCode, locale)
+  if (countryCode !== EGYPT) return parseForeignAddress(input, countryCode, locale, rules)
 
   const errors: CheckoutAddressField[] = []
-  const fullName = input.fullName.trim().replace(/\s+/g, ' ')
-  if (fullName.length > NAME_MAX || (fullName.match(/\p{L}/gu) ?? []).length < NAME_MIN_LETTERS) errors.push('fullName')
+  const fullName = cleanName(input.fullName)
+  if (!fullName) errors.push('fullName')
 
-  const phone = input.phone.replace(/[\s-]/g, '').replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-  if (!PHONE_RE.test(phone)) errors.push('phone')
+  const phone = rules.anyPhone ? parseAnyPhone(input.phone) : parseEgyptianPhone(input.phone)
+  if (!phone) errors.push('phone')
 
   const addressLine1 = input.address.trim().replace(/\s+/g, ' ')
   const addressOk = addressLine1.length >= CHECKOUT_ADDRESS_MIN && addressLine1.length <= CHECKOUT_ADDRESS_MAX
@@ -297,24 +323,59 @@ export function parseCheckoutAddress(raw: unknown, locale: string): ParsedChecko
     ? (resolvePickedPlace(input.governorate, input.cityKey, addressLine1) ??
       resolveCheckoutGovernorate({ address: addressLine1, picked: input.governorate, locationState: input.locationState }))
     : null
-  const needsGovernorate = addressOk && !resolved
+  const needsGovernorate = addressOk && !resolved && !rules.governorateHidden
   if (needsGovernorate) errors.push('governorate')
-  if (errors.length > 0 || !resolved) return { ok: false, errors, needsGovernorate }
+  if (rules.areaRequired && resolved && !resolved.cityKey && childrenOf(`${EGYPT}/${resolved.code}`).length > 0) errors.push('area')
+  if (errors.length > 0 || !phone || !fullName) return { ok: false, errors, needsGovernorate }
 
+  const placeKey = resolved ? (resolved.cityKey ?? `${EGYPT}/${resolved.code}`) : EGYPT
   return {
     ok: true,
     value: {
       fullName,
       phone,
       addressLine1,
-      state: resolved.code,
-      city: placeName(resolved.cityKey ?? `${EGYPT}/${resolved.code}`, locale),
+      state: resolved?.code ?? '',
+      city: resolved ? placeName(placeKey, locale) : '',
       country: 'Egypt',
-      placeKey: resolved.cityKey ?? `${EGYPT}/${resolved.code}`,
+      placeKey,
       latitude: input.latitude ?? null,
       longitude: input.longitude ?? null,
     },
   }
+}
+
+/**
+ * What a saved address lacks for this store's form (F-194), or null. The same
+ * customer's addresses are shared between stores, so one saved where the
+ * governorate was hidden, or with a foreign phone, may not do here.
+ */
+export function savedAddressProblem(
+  address: { state?: string | null; city?: string | null; country?: string | null; addressLine1?: string | null; phone?: string | null },
+  rules: CheckoutAddressRules,
+): 'governorate' | 'area' | 'phone' | null {
+  const place = resolveAddressPlace(address)
+  if (place?.split('/')[0] === EGYPT) {
+    if (!rules.governorateHidden && !address.state?.trim()) return 'governorate'
+    if (!rules.anyPhone && normalizeForeignPhone(address.phone)?.startsWith('+')) return 'phone'
+  }
+  const region = place?.split('/').slice(0, 2).join('/')
+  if (rules.areaRequired && place && region === place && place.includes('/') && childrenOf(place).length > 0) return 'area'
+  return null
+}
+
+/** The customer of a pickup order: only a name and a phone, by the same rules. */
+export function parseCheckoutContact(
+  input: { fullName: unknown; phone: unknown },
+  rules: Pick<CheckoutAddressRules, 'anyPhone'>,
+  country: string = EGYPT,
+): { ok: true; value: { fullName: string; phone: string } } | { ok: false; errors: ('fullName' | 'phone')[] } {
+  const fullName = typeof input.fullName === 'string' ? cleanName(input.fullName) : null
+  const typed = typeof input.phone === 'string' ? input.phone.slice(0, 40) : ''
+  const phone =
+    (country === EGYPT ? parseEgyptianPhone(typed) : normalizeCountryPhone(country, typed)) ?? (rules.anyPhone ? parseAnyPhone(typed) : null)
+  if (fullName && phone) return { ok: true, value: { fullName, phone } }
+  return { ok: false, errors: [...(fullName ? [] : ['fullName' as const]), ...(phone ? [] : ['phone' as const])] }
 }
 
 /** The one line the form shows for a saved address, from whichever columns it has. */

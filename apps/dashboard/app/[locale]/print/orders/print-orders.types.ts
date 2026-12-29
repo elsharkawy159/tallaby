@@ -1,3 +1,5 @@
+import type { CheckoutAnswer } from "@workspace/lib/orders/checkout-answers";
+
 /** The sender on a printout: the store the order was placed on, or Tallaby for marketplace orders. */
 export interface PrintSender {
   name: string;
@@ -42,6 +44,10 @@ export interface PrintOrder {
     instructions: string | null;
   } | null;
   notes: string | null;
+  /** F-194: the customer's answers on the store's checkout form. */
+  answers?: CheckoutAnswer[];
+  /** 0232, F-194: collected from the shop; the address is the pickup place. */
+  pickup?: boolean;
   giftMessage: string | null;
   paymentMethod: string | null;
   paymentStatus: string | null;

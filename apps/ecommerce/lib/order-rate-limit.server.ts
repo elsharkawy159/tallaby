@@ -16,12 +16,14 @@ export async function storeOrderRateKeys(input: {
   storeId: string;
   userId: string;
   shippingAddressId?: string;
+  /** A pickup order has no saved address yet: the phone as typed. */
+  phone?: string;
 }): Promise<OrderRateKeys | null> {
   try {
     const h = await headers();
     const ip = getClientIp(h);
-    let phone: string | null = null;
-    if (input.shippingAddressId) {
+    let phone: string | null = input.phone?.trim() || null;
+    if (!phone && input.shippingAddressId) {
       const address = await db.query.userAddresses.findFirst({
         where: and(eq(userAddresses.id, input.shippingAddressId), eq(userAddresses.userId, input.userId)),
         columns: { phone: true },

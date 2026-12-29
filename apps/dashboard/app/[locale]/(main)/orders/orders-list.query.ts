@@ -150,5 +150,5 @@ export function listFilteredOrderIds(sellerId: string, filters: OrdersQuery, lim
 
 /** Filtered orders of one store still waiting to ship, oldest work included: the Bosta and Wassalha queues. */
 export function listShipQueueIds(sellerId: string, filters: OrdersQuery, limit: number) {
-  return selectIds(sellerId, filters, { limit }, and(stagesCondition(["new", "to_ship"]), notDigitalOnly));
+  return selectIds(sellerId, filters, { limit }, and(stagesCondition(["new", "to_ship"]), notDigitalOnly, eq(orders.deliveryMethod, "delivery")));
 }

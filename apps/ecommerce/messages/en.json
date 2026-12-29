@@ -224,16 +224,16 @@
   },
   "storeCheckoutForm": {
     "optional": "optional",
-    "email": "Email",
     "secondPhone": "Another phone number",
     "errors": {
-      "emailRequired": "Please enter your email.",
-      "emailInvalid": "Please enter a valid email.",
-      "secondPhoneRequired": "Please enter another phone number.",
-      "secondPhoneInvalid": "Please enter a valid Egyptian mobile number (01XXXXXXXXX).",
-      "customAnswerRequired": "Please answer the store's question.",
-      "notesRequired": "Please add your order notes."
-    }
+      "required": "Please fill in the required fields.",
+      "phoneInvalid": "Enter a valid Egyptian mobile number (01XXXXXXXXX).",
+      "numberInvalid": "Enter a valid number.",
+      "dateInvalid": "Choose a valid date.",
+      "choiceInvalid": "Choose from the list."
+    },
+    "choose": "Choose",
+    "notes": "Order notes"
   },
   "storeThankYou": {
     "confirmOnWhatsapp": "Confirm on WhatsApp",
@@ -304,8 +304,14 @@
         "phone": "Enter a valid mobile number, like 01012345678.",
         "address": "Enter your full address.",
         "governorate": "Choose your governorate.",
-        "email": "Enter a valid email, or leave it empty."
-      }
+        "email": "Enter a valid email, or leave it empty.",
+        "area": "Choose your area.",
+        "emailRequired": "Enter your email.",
+        "phoneAnyCountry": "Enter a valid mobile number."
+      },
+      "detailsTitle": "Your details",
+      "emailLabel": "Email",
+      "phoneCode": "Country code"
     },
     "checkout": "Checkout",
     "completeOrderDetails": "Complete your order details",
@@ -517,6 +523,18 @@
         "notImage": "Please choose a JPG, PNG or WebP image.",
         "uploadFailed": "We couldn't upload the screenshot. Please try again."
       }
+    },
+    "digitalUnavailable": "This store isn't selling digital products right now. Remove them from your cart to order.",
+    "deliveryUnavailable": "This store isn't delivering right now.",
+    "pickupUnavailable": "Pickup from this place is no longer available. Refresh the page and choose again.",
+    "fulfillment": {
+      "title": "How you'll get it",
+      "delivery": "Delivery to your address",
+      "pickup": "Pick up from the store",
+      "free": "No delivery fee",
+      "places": "Pickup place",
+      "payTitle": "Pay at the store",
+      "payDescription": "Pay when you pick up your order."
     }
   },
   "storeOffer": {
@@ -982,7 +1000,19 @@
     "keepOrder": "Keep order",
     "cancellingOrder": "Cancelling...",
     "cancelOrderDisabled": "This order can no longer be cancelled.",
-    "cancelOrderDisabledOutForDelivery": "This order is out for delivery and can no longer be cancelled."
+    "cancelOrderDisabledOutForDelivery": "This order is out for delivery and can no longer be cancelled.",
+    "pickupPlace": "Pickup place",
+    "readyForPickup": "Ready for pickup",
+    "pickedUp": "Picked up",
+    "orderUpdates": "Order updates",
+    "notPickedUp": "This order hasn't been picked up. Contact the store.",
+    "yourAnswers": "Details you added",
+    "payAtStore": "Pay at the store",
+    "pickupPreparing": "We prepare your order",
+    "pickupPreparingDescription": "The store gets your items ready.",
+    "pickupReadyDescription": "This page shows it when your order is ready.",
+    "pickupCollect": "Pick up your order",
+    "pickupCollectDescription": "From the pickup place above."
   },
   "addresses": {
     "searchGovernorate": "Search governorate",

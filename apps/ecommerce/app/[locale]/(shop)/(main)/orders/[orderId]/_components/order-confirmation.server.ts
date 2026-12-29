@@ -1,5 +1,7 @@
 "use server";
 
+import { answerText, readCheckoutAnswers } from "@workspace/lib/orders/checkout-answers";
+import { readOrderPickup } from "@workspace/lib/stores/fulfillment-options";
 import { db, eq, and } from "@workspace/db";
 import { orders, reviews } from "@workspace/db";
 import { parseOrderDiscountLines } from "@workspace/lib/orders";
@@ -238,6 +240,8 @@ export async function getOrderConfirmationData(
         deliveredAt: s.deliveredAt ?? null,
         failureReason: s.status === "failed" ? (s.failureReason ?? null) : null,
       })),
+      pickup: order.deliveryMethod === "pickup" ? { note: readOrderPickup(order.metadata)?.note ?? "" } : null,
+      answers: readCheckoutAnswers(order.metadata).map((answer) => ({ key: answer.key, label: answer.label, value: answerText(answer, locale) })),
       shippingAddress: {
         fullName: order.userAddress_shippingAddressId?.fullName || "",
         addressLine1: order.userAddress_shippingAddressId?.addressLine1 || "",

@@ -261,6 +261,10 @@
       "types": "./src/orders/payment.lib.ts",
       "default": "./src/orders/payment.lib.ts"
     },
+    "./address/calling-codes": {
+      "types": "./src/address/calling-codes.data.ts",
+      "default": "./src/address/calling-codes.data.ts"
+    },
     "./address": {
       "types": "./src/address/index.ts",
       "default": "./src/address/index.ts"
@@ -786,6 +790,26 @@
     "./stores/shop-filters": {
       "types": "./src/stores/shop-filters.ts",
       "default": "./src/stores/shop-filters.ts"
+    },
+    "./stores/checkout-page": {
+      "types": "./src/stores/checkout-page.lib.ts",
+      "default": "./src/stores/checkout-page.lib.ts"
+    },
+    "./stores/fulfillment-options": {
+      "types": "./src/stores/fulfillment-options.lib.ts",
+      "default": "./src/stores/fulfillment-options.lib.ts"
+    },
+    "./orders/checkout-answers": {
+      "types": "./src/orders/checkout-answers.lib.ts",
+      "default": "./src/orders/checkout-answers.lib.ts"
+    },
+    "./stores/checkout-rules/server": {
+      "types": "./src/stores/checkout-rules.server.ts",
+      "default": "./src/stores/checkout-rules.server.ts"
+    },
+    "./shipping/pickup-address/server": {
+      "types": "./src/shipping/pickup-address.server.ts",
+      "default": "./src/shipping/pickup-address.server.ts"
     },
     "./stores/min-order": {
       "types": "./src/stores/min-order.lib.ts",

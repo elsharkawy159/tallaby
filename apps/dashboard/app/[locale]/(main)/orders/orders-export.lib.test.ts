@@ -6,7 +6,9 @@ import type { SellerOrderRow } from "./orders.types";
 const labels: OrderExportLabels = {
   marketplace: "Tallaby marketplace",
   cameFrom: (from) => `from:${from}`,
-  stage: (stage) => `stage:${stage}`,
+  stage: (stage, pickup) => `stage:${pickup ? "pickup:" : ""}${stage}`,
+  deliveryMethod: (method) => method,
+  locale: "en",
   paymentMethod: (method) => `pm:${method}`,
   paymentStatus: (status) => `ps:${status}`,
 };
@@ -53,6 +55,22 @@ describe("orders export", () => {
   it("says where a manual order came from, and nothing for the rest (F-170)", () => {
     expect(orderExportRow(order({ cameFrom: "tiktok" }), labels).cameFrom).toBe("from:tiktok");
     expect(orderExportRow(order(), labels).cameFrom).toBe("");
+  });
+
+  it("says which orders are collected, and what the customer answered (F-194)", () => {
+    const row = orderExportRow(
+      order({
+        pickup: true,
+        answers: [
+          { key: "f_1", type: "text", label: "Floor", value: "3" },
+          { key: "f_2", type: "checkbox", label: "Gift wrap", value: "yes" },
+        ],
+      }),
+      labels,
+    );
+    expect(row).toMatchObject({ stage: "stage:pickup:new", deliveryMethod: "pickup", answers: "Floor: 3 | Gift wrap: Yes" });
+    expect(orderExportRow(order(), labels)).toMatchObject({ deliveryMethod: "delivery", answers: "" });
+    expect(orderExportRow(order({ isDigitalOnly: true }), labels).deliveryMethod).toBe("");
   });
 
   it("fills every column", () => {

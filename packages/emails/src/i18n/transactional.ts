@@ -64,6 +64,17 @@ export interface TransactionalCopy {
     payment: string;
     amountDue: string;
   };
+  /** A pickup order (F-194): what differs from "shipped". */
+  orderReadyForPickup: {
+    subject: string;
+    previewNoDate: string;
+    eyebrow: string;
+    heading: string;
+    lead: string;
+    track: string;
+    inShipment: string;
+    shippingAddress: string;
+  };
   orderDelivered: {
     subject: string;
     preview: string;
@@ -422,6 +433,16 @@ export const transactionalEn: TransactionalCopy = {
     shippingAddress: "Shipping address",
     payment: "Payment",
     amountDue: "Amount due:",
+  },
+  orderReadyForPickup: {
+    subject: "Your order {orderNumber} is ready for pickup",
+    previewNoDate: "You can pick up your order {orderNumber} now.",
+    eyebrow: "Ready for pickup",
+    heading: "Your order is ready",
+    lead: "You can pick it up from the store. Have your order number with you.",
+    track: "View order",
+    inShipment: "Your order",
+    shippingAddress: "Pickup place",
   },
   orderDelivered: {
     subject: "Your order {orderNumber} was delivered · rate your purchase",
@@ -835,6 +856,16 @@ export const transactionalAr: TransactionalCopy = {
     shippingAddress: "عنوان الشحن",
     payment: "الدفع",
     amountDue: "المبلغ المطلوب:",
+  },
+  orderReadyForPickup: {
+    subject: "طلبك {orderNumber} جاهز للاستلام",
+    previewNoDate: "يمكنك استلام طلبك {orderNumber} الآن.",
+    eyebrow: "جاهز للاستلام",
+    heading: "طلبك جاهز",
+    lead: "يمكنك استلامه من المتجر. احتفظ برقم الطلب معك.",
+    track: "عرض الطلب",
+    inShipment: "طلبك",
+    shippingAddress: "مكان الاستلام",
   },
   orderDelivered: {
     subject: "تم توصيل طلبك {orderNumber} · قيّم مشترياتك",

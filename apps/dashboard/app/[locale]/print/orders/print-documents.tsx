@@ -4,6 +4,7 @@ import { invoiceExtra, pickingList } from "./print-orders.lib";
 import { OrderBarcode } from "./order-barcode";
 import type { PrintOrder, PrintSender } from "./print-orders.types";
 import { describeCustomerInputs, parseCustomerInputsSnapshot } from "@workspace/lib/products/customer-fields";
+import { answerText } from "@workspace/lib/orders/checkout-answers";
 import { parseBundleSnapshot } from "@workspace/lib/products/bundles";
 
 /** A translator for the `orders` namespace (createTranslator), in the printout's language. */
@@ -108,7 +109,7 @@ function CollectBox({ order, t, locale, large = false }: DocProps & { large?: bo
     <div className="rounded-md border-2 border-black px-3 py-2 text-center">
       {order.collect ? (
         <>
-          <p className="text-xs font-semibold">{t("print.collect")}</p>
+          <p className="text-xs font-semibold">{t(order.pickup ? "print.collectPickup" : "print.collect")}</p>
           <p className={large ? "text-2xl font-extrabold tabular-nums" : "text-xl font-extrabold tabular-nums"} dir={moneyDir(locale, order)}>
             {formatMoney(order.collect, locale, order)}
           </p>
@@ -120,8 +121,9 @@ function CollectBox({ order, t, locale, large = false }: DocProps & { large?: bo
   );
 }
 
-function Notes({ order, t }: { order: PrintOrder; t: PrintT }) {
+function Notes({ order, t, locale }: DocProps) {
   const notes = [
+    ...(order.answers ?? []).map((answer) => [answer.label, answerText(answer, locale)]),
     order.address?.instructions ? [t("print.instructions"), order.address.instructions] : null,
     order.notes ? [t("print.note"), order.notes] : null,
     order.giftMessage ? [t("print.giftMessage"), order.giftMessage] : null,
@@ -129,8 +131,8 @@ function Notes({ order, t }: { order: PrintOrder; t: PrintT }) {
   if (notes.length === 0) return null;
   return (
     <div className="space-y-1 rounded-md border border-neutral-300 p-2 text-xs">
-      {notes.map(([label, text]) => (
-        <p key={label} className="whitespace-pre-wrap">
+      {notes.map(([label, text], index) => (
+        <p key={index} className="whitespace-pre-wrap">
           <span className="font-semibold">{label}: </span>
           {text}
         </p>
@@ -171,7 +173,7 @@ export function InvoiceDocument({ order, t, locale }: DocProps) {
 
       <section className="grid grid-cols-2 gap-6">
         <div>
-          <h2 className="mb-1 text-xs font-bold uppercase text-neutral-500">{t("print.shipTo")}</h2>
+          <h2 className="mb-1 text-xs font-bold uppercase text-neutral-500">{t(order.pickup ? "print.pickupFrom" : "print.shipTo")}</h2>
           <AddressBlock order={order} t={t} />
         </div>
         <div>
@@ -219,7 +221,7 @@ export function InvoiceDocument({ order, t, locale }: DocProps) {
 
       <section className="flex items-start justify-between gap-6">
         <div className="max-w-[55%] flex-1 space-y-3">
-          <Notes order={order} t={t} />
+          <Notes order={order} t={t} locale={locale} />
           {!order.wholeOrder && <p className="text-xs text-neutral-600">{t("print.partialNote")}</p>}
         </div>
         <div className="w-64 shrink-0 space-y-1.5">
@@ -266,7 +268,7 @@ export function SlipDocument({ order, t, locale }: DocProps) {
       </div>
 
       <section>
-        <h2 className="text-[10px] font-bold uppercase text-neutral-500">{t("print.shipTo")}</h2>
+        <h2 className="text-[10px] font-bold uppercase text-neutral-500">{t(order.pickup ? "print.pickupFrom" : "print.shipTo")}</h2>
         <AddressBlock order={order} t={t} large />
       </section>
 
@@ -292,7 +294,7 @@ export function SlipDocument({ order, t, locale }: DocProps) {
         </ul>
       </section>
 
-      <Notes order={order} t={t} />
+      <Notes order={order} t={t} locale={locale} />
     </article>
   );
 }

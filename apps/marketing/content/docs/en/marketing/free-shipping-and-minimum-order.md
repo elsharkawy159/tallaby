@@ -3,7 +3,7 @@ title: Free shipping and minimum order
 description: Make delivery free over an amount, set the smallest order you accept, and see when to use each.
 order: 70
 group: Offers and discounts
-updated: 2026-12-13
+updated: 2026-12-29
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/shipping/shipping.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/checkout/page.tsx
@@ -25,7 +25,7 @@ You pay for the delivery of these orders. The amount covers the delivery areas y
 
 1. Open **Store settings › Checkout & thank you**.
 2. Scroll to **Minimum order** and turn on **Require a minimum order**.
-3. Enter the amount, then press **Save minimum order**.
+3. Enter the amount, then press **Save changes**.
 
 Customers can't place the order until their products reach this amount, and the cart tells them how much is missing. Shipping and coupons don't count.
 

@@ -128,7 +128,7 @@ const ELIGIBLE_ORDER_STATUSES = [
 /**
  * An order is this seller's to ship when every line item is theirs (so a
  * multi-vendor order is never split between two shipping tools) and at least
- * one is seller-fulfilled. Physical orders only.
+ * one is seller-fulfilled. Physical orders that are delivered only.
  */
 function ownedOrderCondition(orderIdColumn: unknown, sellerId: string) {
   // While Tallaby runs no fulfillment services every line is the seller's,
@@ -139,7 +139,9 @@ function ownedOrderCondition(orderIdColumn: unknown, sellerId: string) {
   return and(
     sql`exists (select 1 from order_items oi where oi.order_id = ${orderIdColumn} and oi.seller_id = ${sellerId}${fulfilled})`,
     sql`not exists (select 1 from order_items oi where oi.order_id = ${orderIdColumn} and oi.seller_id <> ${sellerId})`,
-    sql`coalesce(${orders.isDigitalOnly}, false) = false`
+    sql`coalesce(${orders.isDigitalOnly}, false) = false`,
+    // The customer collects a pickup order (0232, F-194): no rider.
+    eq(orders.deliveryMethod, "delivery")
   )!;
 }
 

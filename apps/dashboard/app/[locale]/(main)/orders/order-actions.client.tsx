@@ -16,6 +16,7 @@ import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.c
 import { CheckRow, Field, Modal, SellerButton, TextArea } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
 import type { SellerOrderAction } from "./order-flow.lib";
+import { orderWord } from "./pickup-words.lib";
 import type { SellerOrderRow, StockShortage } from "./orders.types";
 import { restockReturnedOrder, updateSellerOrder } from "./orders.server";
 
@@ -62,6 +63,7 @@ export function OrderActions({
   const { primary, actions, corrections } = order.flow;
   if (!primary && corrections.length === 0 && !order.canRestockReturn) return null;
   const secondary = actions.filter((a) => a !== primary);
+  const word = (key: string, values?: Record<string, string>) => orderWord(t, order.pickup, key, values);
 
   const run = (
     action: SellerOrderAction,
@@ -88,7 +90,7 @@ export function OrderActions({
       toast.success(
         res.tallabyPayRefundRequested
           ? t("done.cancelRefund", { number: order.orderNumber })
-          : t(`done.${actionLabelKey(order, action)}`, { number: order.orderNumber }),
+          : word(`done.${actionLabelKey(order, action)}`, { number: order.orderNumber }),
       );
       if (action === "confirm" && order.bostaAutoShip) {
         // The Bosta shipment is created after the response (BS-09); show it once it exists.
@@ -140,7 +142,7 @@ export function OrderActions({
             }}
           >
             {PrimaryIcon && <PrimaryIcon aria-hidden />}
-            {t(actionLabelKey(order, primary))}
+            {word(actionLabelKey(order, primary))}
           </SellerButton>
         )}
 
@@ -179,7 +181,7 @@ export function OrderActions({
             <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
               {corrections.map((action) => (
                 <DropdownMenuItem key={action} className={destructiveItem(action)} onSelect={() => pick(action)}>
-                  {t(actionLabelKey(order, action))}
+                  {word(actionLabelKey(order, action))}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
@@ -204,7 +206,7 @@ export function OrderActions({
               <DropdownMenuContent align="end">
                 {secondary.map((action) => (
                   <DropdownMenuItem key={action} className={destructiveItem(action)} onSelect={() => pick(action)}>
-                    {t(actionLabelKey(order, action))}
+                    {word(actionLabelKey(order, action))}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
@@ -219,7 +221,7 @@ export function OrderActions({
                 className={cn("max-[720px]:flex-1", DESTRUCTIVE.includes(action) && "text-destructive")}
                 onClick={() => pick(action)}
               >
-                {t(actionLabelKey(order, action))}
+                {word(actionLabelKey(order, action))}
               </SellerButton>
             ))
           ))}
@@ -228,9 +230,9 @@ export function OrderActions({
       <ConfirmActionDialog
         open={confirming !== null}
         onOpenChange={(open) => !open && !isPending && setConfirming(null)}
-        title={confirming ? t(`dialog.${confirming}Title`, { number: order.orderNumber }) : ""}
-        description={confirming ? t(`dialog.${confirming}Description`) : ""}
-        confirmLabel={confirming ? t(confirming) : ""}
+        title={confirming ? word(`dialog.${confirming}Title`, { number: order.orderNumber }) : ""}
+        description={confirming ? word(`dialog.${confirming}Description`) : ""}
+        confirmLabel={confirming ? word(confirming) : ""}
         cancelLabel={t("dialog.back")}
         destructive={confirming === "cancel"}
         pending={isPending}
@@ -240,8 +242,8 @@ export function OrderActions({
       <Modal
         open={failing}
         onOpenChange={(open) => !open && !isPending && setFailing(false)}
-        title={t("failDialog.title", { number: order.orderNumber })}
-        description={t("failDialog.description")}
+        title={word("failDialog.title", { number: order.orderNumber })}
+        description={word("failDialog.description")}
         footer={
           <>
             <SellerButton variant="outline" onClick={() => setFailing(false)} disabled={isPending}>
@@ -262,7 +264,7 @@ export function OrderActions({
             id={`fail-${order.id}`}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder={t("failDialog.placeholder")}
+            placeholder={word("failDialog.placeholder")}
             maxLength={500}
             rows={3}
           />
@@ -273,7 +275,7 @@ export function OrderActions({
         open={returning}
         onOpenChange={(open) => !open && !isPending && setReturning(false)}
         title={t("dialog.returnTitle", { number: order.orderNumber })}
-        description={t("dialog.returnDescription")}
+        description={word("dialog.returnDescription")}
         footer={
           <>
             <SellerButton variant="outline" onClick={() => setReturning(false)} disabled={isPending}>

@@ -141,6 +141,8 @@ export async function sendSellerNewOrders(orderId: string): Promise<Sent> {
     const total = money(subtotal + shippingTotal);
     const copy = getEmailMessages(seller.locale).sellerNewOrder;
     const paymentLabel = sellerPaymentLabel(ctx, seller.locale);
+    const pickup = ctx.order.deliveryMethod === "pickup";
+    const nothingToShip = ctx.order.isDigitalOnly || pickup;
 
     results[sellerId] = await sendOnce({
       emailType: EMAIL_TYPES.sellerNewOrder,
@@ -159,10 +161,11 @@ export async function sendSellerNewOrders(orderId: string): Promise<Sent> {
         shipping: money(shippingTotal),
         paymentMethod: paymentLabel,
         isCashOnDelivery: ctx.isCashOnDelivery,
-        shipBy: ctx.order.isDigitalOnly ? null : formatDate(addDays(ctx.order.createdAt, SHIP_WITHIN_DAYS), seller.locale),
-        promisedBy: ctx.order.isDigitalOnly ? null : formatDate(addDays(ctx.order.createdAt, ESTIMATED_DELIVERY_DAYS), seller.locale),
+        shipBy: nothingToShip ? null : formatDate(addDays(ctx.order.createdAt, SHIP_WITHIN_DAYS), seller.locale),
+        promisedBy: nothingToShip ? null : formatDate(addDays(ctx.order.createdAt, ESTIMATED_DELIVERY_DAYS), seller.locale),
         items: items.map((item) => ({ ...lineItem(ctx, item), price: money(item.subtotal) })),
         shippingAddress: ctx.address,
+        pickup,
         links: { order: orderLink(orderId, ctx.order.storeId) },
       }),
       metadata: { orderId, sellerId },

@@ -6,6 +6,7 @@
  * async functions, so shared query logic that other server-only modules
  * (like a Route Handler) also need to call lives here instead.
  */
+import { orderNoteWithAnswers } from "@workspace/lib/orders/checkout-answers";
 import {
   db,
   and,
@@ -63,6 +64,7 @@ export async function loadBulkAssignOrders(orderIds: string[]): Promise<BulkAssi
       id: true,
       orderNumber: true,
       notes: true,
+      metadata: true,
       totalAmount: true,
       paymentStatus: true,
     },
@@ -92,7 +94,7 @@ export async function loadBulkAssignOrders(orderIds: string[]): Promise<BulkAssi
     return {
       orderId: order.id,
       orderNumber: order.orderNumber,
-      orderNotes: order.notes,
+      orderNotes: orderNoteWithAnswers(order),
       totalAmount: Number(order.totalAmount),
       paymentStatus: order.paymentStatus,
       packageWeightKg: shipment?.packageWeight != null ? Number(shipment.packageWeight) : null,

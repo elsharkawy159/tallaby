@@ -19,9 +19,13 @@ export const address = alias(userAddresses, "ship_addr");
 /**
  * Only physical orders need a courier. `is_digital_only` is nullable, so NULL is
  * treated as physical — an order must never fall out of the shipping queue
- * because a flag was left unset.
+ * because a flag was left unset. A pickup order (0232) is collected from the
+ * seller's shop, so no courier takes it.
  */
-export const SHIPPABLE = or(eq(orders.isDigitalOnly, false), isNull(orders.isDigitalOnly))!;
+export const SHIPPABLE = and(
+  or(eq(orders.isDigitalOnly, false), isNull(orders.isDigitalOnly)),
+  eq(orders.deliveryMethod, "delivery"),
+)!;
 
 /**
  * `orders`/`shipments` have no `stage` column — each tab is this predicate

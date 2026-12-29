@@ -53,7 +53,7 @@ export async function saveCheckoutAddressRow(
     const current =
       addressId && UUID_RE.test(addressId)
         ? await tx.query.userAddresses.findFirst({
-            where: and(eq(userAddresses.id, addressId), eq(userAddresses.userId, userId)),
+            where: and(eq(userAddresses.id, addressId), eq(userAddresses.userId, userId), eq(userAddresses.isPickup, false)),
             columns: { id: true, isDefault: true },
           })
         : null;
@@ -76,6 +76,7 @@ export async function saveCheckoutAddressRow(
     const same = await tx.query.userAddresses.findFirst({
       where: and(
         eq(userAddresses.userId, userId),
+        eq(userAddresses.isPickup, false),
         eq(userAddresses.phone, value.phone),
         eq(userAddresses.addressLine1, value.addressLine1),
         eq(userAddresses.state, value.state),

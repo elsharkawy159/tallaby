@@ -77,6 +77,8 @@ export interface OrderSummaryProps {
   /** No longer used: the coupon box shows for guests too (owner, 2026-11-29). Kept so callers still compile. */
   isLoggedIn?: boolean
   shippingAddressId?: string
+  /** The customer collects the order from the shop (F-194), so a coupon is priced without delivery. */
+  pickup?: boolean
   appliedCoupon?: AppliedCouponInfo | null
   onCouponApplied?: (data: {
     coupon: AppliedCouponInfo

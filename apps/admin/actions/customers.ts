@@ -3,7 +3,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { db } from "@workspace/db";
 import { users, orders, userAddresses } from "@workspace/db";
-import { eq, desc } from "drizzle-orm";
+import { and, eq, desc } from "drizzle-orm";
 import { CUSTOMER_ORDER_TOTALS, averageSale, customerOrderRows } from "@/app/(dashboard)/customers/customers.query";
 import { getAdminUser } from "./auth";
 
@@ -28,7 +28,7 @@ export async function getCustomerById(customerId: string) {
 
     // Get customer's addresses
     const addresses = await db.query.userAddresses.findMany({
-      where: eq(userAddresses.userId, customerId),
+      where: and(eq(userAddresses.userId, customerId), eq(userAddresses.isPickup, false)),
       orderBy: [desc(userAddresses.isDefault), desc(userAddresses.createdAt)],
     });
 

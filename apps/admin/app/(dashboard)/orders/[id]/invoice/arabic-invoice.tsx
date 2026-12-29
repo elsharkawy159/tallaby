@@ -557,7 +557,7 @@ export function ArabicInvoice({ data }: ArabicInvoiceProps) {
             {order.notes ? (
               <section className="rounded-xl border border-[#e2cbcb]/50 p-4">
                 <p className="text-xs font-medium text-[#808080]">ملاحظات</p>
-                <p className="mt-1 text-sm text-[#333333]">{order.notes}</p>
+                <p className="mt-1 text-sm whitespace-pre-line text-[#333333]">{order.notes}</p>
               </section>
             ) : null}
           </div>

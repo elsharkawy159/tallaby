@@ -224,16 +224,16 @@
   },
   "storeCheckoutForm": {
     "optional": "اختياري",
-    "email": "البريد الإلكتروني",
     "secondPhone": "رقم تليفون آخر",
     "errors": {
-      "emailRequired": "من فضلك اكتب بريدك الإلكتروني.",
-      "emailInvalid": "من فضلك اكتب بريد إلكتروني صحيح.",
-      "secondPhoneRequired": "من فضلك اكتب رقم تليفون آخر.",
-      "secondPhoneInvalid": "من فضلك اكتب رقم هاتف مصريًا صحيحًا (01XXXXXXXXX).",
-      "customAnswerRequired": "من فضلك جاوب على سؤال المتجر.",
-      "notesRequired": "من فضلك اكتب ملاحظات الطلب."
-    }
+      "required": "من فضلك أكمل الحقول المطلوبة.",
+      "phoneInvalid": "اكتب رقم هاتف مصريًا صحيحًا (01XXXXXXXXX).",
+      "numberInvalid": "اكتب رقمًا صحيحًا.",
+      "dateInvalid": "اختر تاريخًا صحيحًا.",
+      "choiceInvalid": "اختر من القائمة."
+    },
+    "choose": "اختر",
+    "notes": "ملاحظات الطلب"
   },
   "storeThankYou": {
     "confirmOnWhatsapp": "أكّد الطلب على واتساب",
@@ -304,8 +304,14 @@
         "phone": "اكتب رقم هاتف صحيحًا، مثل 01012345678.",
         "address": "اكتب عنوانك بالكامل.",
         "governorate": "اختر محافظتك.",
-        "email": "اكتب بريدًا إلكترونيًا صحيحًا، أو اتركه فارغًا."
-      }
+        "email": "اكتب بريدًا إلكترونيًا صحيحًا، أو اتركه فارغًا.",
+        "area": "اختر منطقتك.",
+        "emailRequired": "اكتب بريدك الإلكتروني.",
+        "phoneAnyCountry": "اكتب رقم هاتف صحيحًا."
+      },
+      "detailsTitle": "بياناتك",
+      "emailLabel": "البريد الإلكتروني",
+      "phoneCode": "كود الدولة"
     },
     "checkout": "الدفع",
     "completeOrderDetails": "أكمل تفاصيل طلبك",
@@ -517,6 +523,18 @@
         "notImage": "اختر صورة بصيغة JPG أو PNG أو WebP.",
         "uploadFailed": "تعذّر رفع الصورة. حاول مرة أخرى."
       }
+    },
+    "digitalUnavailable": "هذا المتجر لا يبيع المنتجات الرقمية حاليًا. احذفها من السلة وأكمل طلبك.",
+    "deliveryUnavailable": "هذا المتجر لا يوصّل الطلبات حاليًا.",
+    "pickupUnavailable": "لم يعد الاستلام من هذا المكان متاحًا. حدّث الصفحة واختر من جديد.",
+    "fulfillment": {
+      "title": "طريقة الاستلام",
+      "delivery": "توصيل إلى عنوانك",
+      "pickup": "استلام من المتجر",
+      "free": "بلا رسوم توصيل",
+      "places": "مكان الاستلام",
+      "payTitle": "الدفع في المتجر",
+      "payDescription": "ادفع عند استلام طلبك."
     }
   },
   "storeOffer": {
@@ -982,7 +1000,19 @@
     "keepOrder": "الاحتفاظ بالطلب",
     "cancellingOrder": "جارٍ الإلغاء...",
     "cancelOrderDisabled": "لا يمكن إلغاء هذا الطلب بعد الآن.",
-    "cancelOrderDisabledOutForDelivery": "الطلب في الطريق للتوصيل ولا يمكن إلغاؤه."
+    "cancelOrderDisabledOutForDelivery": "الطلب في الطريق للتوصيل ولا يمكن إلغاؤه.",
+    "pickupPlace": "مكان الاستلام",
+    "readyForPickup": "جاهز للاستلام",
+    "pickedUp": "تم الاستلام",
+    "orderUpdates": "تحديثات الطلب",
+    "notPickedUp": "لم يُستلم الطلب بعد. تواصل مع المتجر.",
+    "yourAnswers": "تفاصيل أضفتها",
+    "payAtStore": "الدفع في المتجر",
+    "pickupPreparing": "نجهّز طلبك",
+    "pickupPreparingDescription": "يجهّز المتجر منتجاتك.",
+    "pickupReadyDescription": "تظهر هذه الحالة هنا عندما يجهز طلبك.",
+    "pickupCollect": "استلم طلبك",
+    "pickupCollectDescription": "من مكان الاستلام المكتوب أعلاه."
   },
   "addresses": {
     "searchGovernorate": "ابحث عن المحافظة",

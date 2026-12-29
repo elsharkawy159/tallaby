@@ -2,7 +2,7 @@
 
 import { useTransition } from "@/hooks/use-transition";
 import { Download } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import type { ManualCameFrom } from "@workspace/lib/orders/manual";
 import { SellerButton } from "@/components/seller-ui";
@@ -11,6 +11,8 @@ import { downloadXlsx, todayStamp } from "@/lib/product-excel";
 import { chunk } from "./orders-bulk.lib";
 import { listFilteredOrderIdsAction, loadOrdersForExportAction } from "./orders-list.server";
 import { ORDER_EXPORT_COLUMNS, orderExportRow } from "./orders-export.lib";
+import type { DeliveryMethod } from "@workspace/lib/stores/fulfillment-options";
+import { orderWord } from "./pickup-words.lib";
 import type { SellerOrderRow } from "./orders.types";
 import { BAR_BUTTON } from "./orders-ui";
 import type { OrdersListFilters } from "./orders-view.lib";
@@ -38,6 +40,8 @@ export function ExportOrdersButton({
 }) {
   const t = useTranslations("orders");
   const tStatus = useTranslations("status");
+  const tStage = useTranslations("orders.stage");
+  const locale = useLocale();
   const [exporting, startExporting] = useTransition();
   if (count === 0) return null;
 
@@ -65,7 +69,9 @@ export function ExportOrdersButton({
         const labels = {
           marketplace: t("channel.marketplace"),
           cameFrom: (from: ManualCameFrom) => t(`cameFrom.${from}`),
-          stage: (stage: SellerOrderRow["flow"]["stage"]) => t(`stage.${stage}`),
+          stage: (stage: SellerOrderRow["flow"]["stage"], pickup?: boolean) => orderWord(tStage, pickup, stage),
+          deliveryMethod: (method: DeliveryMethod) => t(`export.deliveryMethods.${method}`),
+          locale,
           paymentMethod: (method: string) =>
             t.has(`details.paymentMethods.${method}`) ? t(`details.paymentMethods.${method}`) : method.replace(/_/g, " "),
           paymentStatus: (status: string) => translateStatus(tStatus, "payment", status),

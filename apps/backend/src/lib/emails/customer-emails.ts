@@ -65,7 +65,8 @@ function customer(ctx: OrderEmailContext) {
 }
 
 function estimatedDelivery(ctx: OrderEmailContext): string | null {
-  if (ctx.order.isDigitalOnly) return null;
+  // Nothing to deliver: a digital order, or one the customer collects (F-194).
+  if (ctx.order.isDigitalOnly || ctx.order.deliveryMethod === "pickup") return null;
   if (ctx.shipment?.estimatedDeliveryDate) return formatDate(ctx.shipment.estimatedDeliveryDate, ctx.locale);
   return formatDate(addDays(ctx.order.createdAt, ESTIMATED_DELIVERY_DAYS), ctx.locale);
 }
@@ -132,6 +133,7 @@ export async function buildOrderConfirmation(orderId: string) {
           phone: ctx.order.userAddress_shippingAddressId.phone,
         }
       : null,
+    pickup: ctx.order.deliveryMethod === "pickup",
     links: { viewOrder: ctx.orderUrl },
   };
   return {
@@ -152,12 +154,14 @@ export async function sendOrderShipped(orderId: string): Promise<SendOnceResult>
   if (!ctx.recipient) return skipped("no_email");
   if (ctx.order.status === "cancelled") return skipped("cancelled");
 
+  const pickup = ctx.order.deliveryMethod === "pickup";
+  const messages = getEmailMessages(ctx.locale);
   return sendOnce({
     emailType: EMAIL_TYPES.orderShipped,
     referenceId: orderId,
     order: { id: orderId, storeId: ctx.order.storeId ?? null },
     recipient: ctx.recipient,
-    subject: interpolate(getEmailMessages(ctx.locale).orderShipped.subject, { orderNumber: ctx.order.orderNumber }),
+    subject: interpolate((pickup ? messages.orderReadyForPickup : messages.orderShipped).subject, { orderNumber: ctx.order.orderNumber }),
     content: createElement(OrderShippedEmail, {
       locale: ctx.locale,
       brand: ctx.brand,
@@ -171,6 +175,7 @@ export async function sendOrderShipped(orderId: string): Promise<SendOnceResult>
       paymentMethod: ctx.paymentMethod,
       // The remainder once a COD deposit is paid (F-21).
       amountDue: ctx.isCashOnDelivery ? ctx.money(cashDuePiastres(ctx.order) / 100) : null,
+      pickup,
       links: { trackOrder: ctx.orderUrl },
     }),
     ...customerSender(ctx),
