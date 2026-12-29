@@ -257,6 +257,13 @@ describe.skipIf(!TEST_DATABASE_URL)("admin loaders (integration)", { timeout: 60
     const [chat] = await d.db.insert(d.talentConversations).values({ userLow: pair[0]!, userHigh: pair[1]! }).returning({ id: d.talentConversations.id });
     await one("talent_chat_report", d.db.insert(d.talentChatReports).values({ conversationId: chat!.id, reporterId: buyer, reason: "Rude messages" }).returning({ id: d.talentChatReports.id }));
     await one(
+      "talent_review_report",
+      d.db
+        .insert(d.freelancerRatings)
+        .values({ freelancerId: buyer, stars: 1, comment: "Late", reportedAt: "2026-01-06T10:00:00Z", reportReason: "Not my client" })
+        .returning({ id: d.freelancerRatings.id }),
+    );
+    await one(
       "ad_request",
       d.db
         .insert(d.adCampaignRequests)
