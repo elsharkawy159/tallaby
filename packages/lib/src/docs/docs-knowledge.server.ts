@@ -184,9 +184,9 @@ type LocaleIndex = { pages: DocsBundlePage[]; prepared: PreparedDocsEntry[]; byP
 
 const indexes = new Map<DocsBundleLocale, LocaleIndex>();
 
-/** A page's text for scoring: code blocks out, inline code apart. */
+/** A page's text for scoring: code blocks and link addresses out (a link to a coupons page doesn't make a page about coupons), inline code apart. */
 function searchFields(body: string): { text: string; code: string } {
-  const prose = body.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, " ");
+  const prose = body.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, " ").replace(/\]\([^)\s]*\)/g, "]");
   const code = [...prose.matchAll(/`([^`\n]+)`/g)].map((match) => match[1]).join(" ");
   return { text: prose, code };
 }
