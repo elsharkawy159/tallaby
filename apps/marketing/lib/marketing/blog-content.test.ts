@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import ar from "../../messages/marketing/blog.ar.json";
 import en from "../../messages/marketing/blog.en.json";
 import { MARKETING_CLIENT_NAMESPACES, pickMessages } from "../../i18n/client-messages.lib";
-import { BLOG_POSTS } from "./blog.data";
+import { loadAllMessages } from "../../i18n/messages";
+import { BLOG_CATEGORIES, BLOG_POSTS } from "./blog.data";
 import { findSolution } from "./solutions.lib";
 
 describe("local marketing articles", () => {
@@ -10,6 +11,11 @@ describe("local marketing articles", () => {
     const slugs = BLOG_POSTS.map((post) => post.id).sort();
     expect(slugs).toEqual(Object.keys(ar.blog.posts).sort());
     expect(slugs).toEqual(Object.keys(en.blog.posts).sort());
+  });
+
+  it.each(["ar", "en"])("has a name for every category (%s)", async (locale) => {
+    const { blog } = (await loadAllMessages(locale)) as { blog: { categories: Record<string, string> } };
+    for (const category of BLOG_CATEGORIES) expect(blog.categories[category], category).toBeTruthy();
   });
 
   it("keeps article bodies out of the shared client translations", () => {
